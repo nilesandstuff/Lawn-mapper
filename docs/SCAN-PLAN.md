@@ -5939,3 +5939,14 @@ labellers called most of the back deck house (section 103's rule). The owner's d
 BUILT: surfaces.py --deck-label (S4 passes it when the yard labeller was read): a square whose built cells are 60% or
 more a floor's by the labels is a deck at any height off the ground, however its railings spread it. Unproven on the
 walks until the next S4.
+
+## 108. The deck by its label, on the walks (S4 run 46182578465, Sat 2026-11-28, 2:42-4:01 pm Eastern)
+
+HARD: the same ten walks and labeller, with --deck-label. OPEN (a deck's boards) 1,141 sq ft (50 in section 107; 1,126
+of it on the lidar's shapes, 15 from the walks alone); SOLID 5,957 (6,890). The lidar's low structure of 943 sq ft
+behind the house is now judged "a deck, not a building" (the walks' built cells on it); decks inside a shape 17 sq ft
+(29). Flat 1-6 ft up by shape alone, as before: 791 sq ft, so the label adds what lies higher or carries railings. The
+built squares walk to walk: walk 1 against walk 2 the same kind on 89% of 289 sq ft, against walk 5 89% of 212 (the
+same kind is now deck or solid, so this is the deck/solid split agreeing across walks). The ground unchanged: walk 1
+against walk 2 96.1% of 2,688 sq ft. Not yet checked against the owner's eye: whether 1,141 sq ft is the deck's real
+size (two levels together) is for the owner to say from the map.
