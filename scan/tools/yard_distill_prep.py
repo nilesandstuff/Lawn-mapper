@@ -16,7 +16,7 @@ For each picture of a named walk, a target on distill_modal.py's grid (TTW x TTH
                                       (neighbouring pictures see the same things: a random quarter would flatter it).
 Also the teachers' own score on the held-out owner pixels, at the same grid, for the yardstick.
 
-    python scan/tools/yard_distill_prep.py data.npz <named walk dir>
+    python scan/tools/yard_distill_prep.py data.npz <named walk dir> [<named walk dir>...] [--owner-only]
 Counts and shares only.
 """
 import json
@@ -62,21 +62,20 @@ def teacher(cs, pn):
     return t
 
 
-def main():
-    out, d = sys.argv[1], sys.argv[2]
+def prep_walk(d, wi, owner_only, torch):
+    """One named walk -> its pictures, lessons, owner cells, held-out run, and the yardstick counts."""
     seg, names = json.load(open(os.path.join(d, "seg.json"))), json.load(open(os.path.join(d, "seg-names.json")))
     truth, shape_maps, _, _, n_named, _ = N.owner_maps(d, seg, names)
     pics = seg["pictures"]
     order = sorted(range(len(pics)), key=lambda p: pics[p]["t"])
-    use = [p for p in order if shape_maps[p] is not None and os.path.exists(os.path.join(d, pics[p]["photo"]))]
+    use = [p for p in order if shape_maps[p] is not None and truth[p] is not None and (truth[p] > 0).any()
+           and os.path.exists(os.path.join(d, pics[p]["photo"]))]
     grid = (TTH, TTW)
     small = lambda m: N.resize_nearest(m, grid)
-    z = np.load(os.path.join(d, "segments-masks.npz"), allow_pickle=False)
-    pan = N.panoptic_maps(z, len(pics))
-    import torch
-    torch.set_num_threads(os.cpu_count() or 2)
+    mf = os.path.join(d, "segments-masks.npz")
+    pan = N.panoptic_maps(np.load(mf, allow_pickle=False), len(pics)) if os.path.exists(mf) else None
     cs = N.clipseg_maps(d, [pics[p]["photo"] for p in use], [grid] * len(use), torch, print)
-    # the held-out run: the quarter of the pictures, by time, holding the most owner pixels' share closest to a quarter
+    # the held-out run: the quarter of the pictures, by time, whose share of the owner's cells is closest to a quarter
     named_px = np.array([(small(truth[p]) > 0).sum() for p in use], np.float64)
     k = max(1, int(round(HOLD * len(use))))
     best, s0 = 0, None
@@ -92,27 +91,51 @@ def main():
         own = to_ours(small(truth[p]))
         c = to_ours(cs[i])
         pn = to_ours(small(pan[p])) if pan is not None else np.full(grid, 255, np.uint8)
-        t = teacher(c, pn)
-        t = np.where(own != 255, own, t)
-        # inside a shape the owner named with no kind we score (movable thing before it was mapped, and the like): nothing
+        # THE OWNER'S NAMES ONLY (the owner, 2026-11-28: "only do training on labels that I made... I avoided labeling
+        # things with ambiguous segments"): what they did not name is not taught at all
+        t = own if owner_only else np.where(own != 255, own, teacher(c, pn))
         blobs.append(open(os.path.join(d, pics[p]["photo"]), "rb").read())
         target.append(t); owner.append(own)
         if hold[i]:
             on = own != 255
-            for nm, m in (("clipseg", c), ("panoptic", pn), ("teacher", teacher(c, pn))):
+            for nm, m in (("clipseg", c), ("panoptic", pn), ("teacher", teacher(c, pn))) if pan is not None else (("clipseg", c),):
                 yard[nm][0] += int((m[on] == own[on]).sum()); yard[nm][1] += int(on.sum())
-    T, O = np.stack(target), np.stack(owner)
+    print(f"  walk {wi + 1}: {len(use)} pictures with the owner's names ({n_named:,} shapes named), {int(hold.sum())} held out, a run of the walk by time holding {100 * named_px[hold == 1].sum() / max(1, named_px.sum()):.0f}% of its owner cells; the yardstick there: "
+          + ", ".join(f"{nm} {100 * a / max(1, b):.0f}%" for nm, (a, b) in yard.items() if b and (nm != "panoptic" or pan is not None)) + ".")
+    return blobs, target, owner, hold, yard
+
+
+def main():
+    args = sys.argv[1:]
+    owner_only = "--owner-only" in args
+    args = [a for a in args if a != "--owner-only"]
+    out, dirs = args[0], [d for d in args[1:] if os.path.isdir(d)]
+    import torch
+    torch.set_num_threads(os.cpu_count() or 2)
+    blobs, target, owner, hold, walk = [], [], [], [], []
+    yard = {}
+    for wi, d in enumerate(dirs):
+        if not os.path.exists(os.path.join(d, "seg-names.json")):
+            print(f"  walk {wi + 1}: no names; left out.")
+            continue
+        b, t, o, h, y = prep_walk(d, wi, owner_only, torch)
+        blobs += b; target += t; owner += o; hold += list(h); walk += [wi] * len(b)
+        for nm, (a, c) in y.items():
+            yard.setdefault(nm, [0, 0]); yard[nm][0] += a; yard[nm][1] += c
+    if not blobs:
+        print("Nothing to teach from."); return 1
+    T, O, H = np.stack(target), np.stack(owner), np.array(hold, np.uint8)
     cuts = np.cumsum([0] + [len(b) for b in blobs]).astype(np.int64)
-    np.savez(out, jpeg=np.frombuffer(b"".join(blobs), np.uint8), cuts=cuts, target=T, owner=O, hold=hold,
-             walk=np.zeros(len(use), np.int64), kinds=json.dumps(KINDS), base_map=json.dumps({}),
+    np.savez(out, jpeg=np.frombuffer(b"".join(blobs), np.uint8), cuts=cuts, target=T, owner=O, hold=H,
+             walk=np.array(walk, np.int64), kinds=json.dumps(KINDS), base_map=json.dumps({}),
              yardstick=json.dumps({nm: round(a / max(1, b), 3) for nm, (a, b) in yard.items()}))
     lab = T != 255
     share = ", ".join(f"{KINDS[j]} {100 * (T == j).sum() / max(1, lab.sum()):.1f}%" for j in range(len(KINDS)) if (T == j).any())
-    own_share = ", ".join(f"{KINDS[j]} {int((O == j).sum()):,}" for j in range(len(KINDS)) if (O == j).any())
-    print(f"Ready: {len(use)} pictures ({int(hold.sum())} held out, a run of the walk by time, holding {100 * named_px[hold == 1].sum() / max(1, named_px.sum()):.0f}% of the owner's pixels), {cuts[-1] / 1e6:.0f} MB of JPEG; {100 * lab.mean():.0f}% of the cells taught, {100 * (O != 255).mean():.0f}% by the owner's names.")
+    held = ", ".join(f"{KINDS[j]} {int((O[H == 1] == j).sum()):,}" for j in range(len(KINDS)) if (O[H == 1] == j).any())
+    print(f"Ready: {len(blobs)} pictures of {len(set(walk))} walks ({int(H.sum())} held out), {cuts[-1] / 1e6:.0f} MB of JPEG; {100 * lab.mean():.0f}% of the cells taught ({'the owner' + chr(39) + 's names only' if owner_only else 'the owner' + chr(39) + 's names, and the teacher elsewhere'}).")
     print(f"  The lessons by kind: {share}.")
-    print(f"  The owner's cells by kind: {own_share}.")
-    print(f"  THE YARDSTICK, on the held-out pictures' owner cells (the share given the owner's kind): " + ", ".join(f"{nm} {100 * a / max(1, b):.0f}%" for nm, (a, b) in yard.items()) + ".")
+    print(f"  The held-out owner cells by kind: {held}.")
+    print(f"  THE YARDSTICK, every held-out owner cell: " + ", ".join(f"{nm} {100 * a / max(1, b):.0f}%" for nm, (a, b) in yard.items() if b) + ".")
     return 0
 
 

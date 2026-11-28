@@ -105,6 +105,20 @@ async function main() {
   // "thermal-index": every walk with a thermal placement filed under its map (2026-11-16: the site's old map rule
   // refused the owner's home map's id, so its walk was converted but never filed and the water site saw none). The
   // key holds the id encoded (scan/src/thermal.js mapKey). Counts only: a map's id is a place, and this log is public.
+  // THE WALKS THE OWNER HAS NAMED (2026-11-28): every walk with seg-names.json, when it was last saved and how many names
+  // it holds. Walk ids, times and counts only: a walk's own title can be a place, and this log is public.
+  if (cmd === 'named') {
+    const rows = (await list(base, token, 'twins/')).filter((o) => /^twins\/\d{13}\/seg-names\.json$/.test(o.key));
+    rows.sort((x, y) => new Date(y.last_modified) - new Date(x.last_modified));
+    console.log(`\nNAMED WALKS: ${rows.length}.`);
+    for (const o of rows) {
+      const w = o.key.split('/')[1];
+      let n = '?';
+      try { const j = JSON.parse(Buffer.from(await readObject(BUCKET, o.key)).toString('utf8')); n = `${Object.values(j.names || {}).filter(Boolean).length} things, ${Object.values(j.shapes || {}).filter(Boolean).length} single shapes`; } catch { /* the count only */ }
+      console.log(`  walk ${w} (begun ${new Date(Number(w)).toISOString().slice(0, 16)} UTC): names saved ${new Date(o.last_modified).toISOString().slice(0, 16)} UTC; ${n}.`);
+    }
+    return;
+  }
   // HOW MUCH THE BUCKET HOLDS, WALK BY WALK (2026-11-20; the owner: the full recordings are "probably over 5 GB... and
   // we've never actually used them"). Sizes and counts only.
   if (cmd === 'sizes') {

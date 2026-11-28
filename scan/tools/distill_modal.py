@@ -131,6 +131,11 @@ def train(data: bytes, epochs: int = 14) -> dict:
         out["held_out"] = {"pictures": len(te), "taught_against_lessons": judge(pred, te)}
         if O is not None:
             out["held_out"]["taught_against_owner"] = judge(pred, te, O)
+            if len(walks) > 1:     # and each walk's held-out run alone (another yard is the real test)
+                for wv in walks:
+                    tw = torch.tensor([int(i) for i in te if int(walk[int(i)]) == wv])
+                    if len(tw):
+                        out["held_out"][f"walk {wv + 1} against owner"] = judge(pred, tw, O)
         del m
     elif len(walks) >= 2:
         hold = walks[-1]

@@ -496,6 +496,8 @@ jobs:
           pip install --quiet pillow numpy scipy
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu > /dev/null
           pip install --quiet "transformers>=4.45,<5" > /dev/null
+          # walk "named": which walks hold the owner's names (ids, times, counts only)
+          if [ "$WALK" = named ]; then node scan/tools/twin-r2.mjs named | tee score.txt; exit 0; fi
           node scan/tools/twin-r2.mjs parts "$WALK" twin seg.json seg-names.json 'seg-*.png' segments-masks.npz 'key-*.sem' 'key-*.jpg' | tail -1 | tee score.txt
           python scan/tools/names_score.py twin 2>&1 | grep -v -i "warn\|slow image processor" | tee -a score.txt
 
