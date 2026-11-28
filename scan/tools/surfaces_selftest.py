@@ -186,6 +186,12 @@ def main():
         sj = json.load(open(os.path.join(tmp, "structures.json")))
         sk = np.frombuffer(zlib.decompress(base64.b64decode(sj["kinds"])), np.uint8).reshape(sj["h"], sj["w"])
         assert not (sk == 6).any(), "no lidar shape here is a tree: nothing taken away"
+        # A DECK BY ITS LABEL (--deck-label): never less deck than by the shape of its cells alone
+        open_of = lambda out_: int(__import__("re").search(r"OPEN \(a deck's boards\) ([0-9,]+) sq ft", out_).group(1).replace(",", ""))
+        rl = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, "--ade", "--deck-label", "--keep", out, "--lidar", lf], capture_output=True, text=True)
+        assert rl.returncode == 0, rl.stderr[-2000:]
+        assert open_of(rl.stdout) >= open_of(r.stdout), f"the deck by its label ({open_of(rl.stdout)} sq ft against {open_of(r.stdout)})"
+        print(f"surfaces selftest, the deck by its label: {open_of(rl.stdout)} sq ft open (by the cells' shape {open_of(r.stdout)})")
         # TWO WALKS, THE SECOND PUT 1 FT EAST AND 1 FT NORTH: the walls against each other say so
         d2 = os.path.join(tmp, "m1-2")
         import shutil

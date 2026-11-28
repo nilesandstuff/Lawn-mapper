@@ -5926,3 +5926,16 @@ workflow), the large and small labellers only where it cannot be read. A pool an
 has a kind for water held.
 SPECULATION: it wins on deck by far (the others 5-37% on the home walk) and is level overall; walk 1794866638147 says it
 is not yet better than the large models on ground everywhere. More names on more yards, or a larger student, next.
+
+## 107. The map with the yard labeller, and a deck told by its label (S4 run 46177485453, Sat 2026-11-28, 1:44-2:40 pm Eastern)
+
+HARD: the same ten walks, every picture labelled by the yard labeller v2 (3,000 pictures on the free CPU). Cells off the
+ground: floors, steps and railings 677,017 (84,790 the night before, section 103), walls 2,700,927 (2,553,389). Yet OPEN
+(a deck's boards) only 50 sq ft (36), decks inside a lidar shape 29 sq ft (0); SOLID 6,890 (6,900). The ground: walk 1
+against walk 2 both call 2,688 sq ft and agree on 96.1% (as before); by the second labeller alone 78-90% walk to walk.
+WHY (the rule): a deck was told by the shape of its cells alone (flat within 0.4 m, 0.3-1.8 m up), because the old
+labellers called most of the back deck house (section 103's rule). The owner's deck has a level about 10 ft up, over
+1.8 m, and railings spread a square's cells past "flat".
+BUILT: surfaces.py --deck-label (S4 passes it when the yard labeller was read): a square whose built cells are 60% or
+more a floor's by the labels is a deck at any height off the ground, however its railings spread it. Unproven on the
+walks until the next S4.

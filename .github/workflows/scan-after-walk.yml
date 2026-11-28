@@ -122,7 +122,7 @@ jobs:
             # (the traced lawn is not read here: the comparison with it is the surfaces task's, by hand)
             # THE SECOND LABELLER (ground_labels.py: SegFormer-B0, small enough for a phone) on the walks' pictures, for the ground
             ADE=""
-            if [ "$TORCH" = 1 ] && python scan/tools/ground_labels.py $DIRS | tee -a after.txt; then ADE="--ade"; else echo "  The second labeller: could not be run; the colour alone." | tee -a after.txt; fi
+            if [ "$TORCH" = 1 ] && python scan/tools/ground_labels.py $DIRS | tee -a after.txt; then ADE="--ade"; if [ -n "$YARD_MODEL" ]; then ADE="--ade --deck-label"; fi; else echo "  The second labeller: could not be run; the colour alone." | tee -a after.txt; fi
             # THE YARD'S THINGS BY NAME (2026-11-27; the owner: "it needs vision labels to determine what is deck. And we'll
             # need more labels for objects around yards"): CLIPSeg told a deck, a hot tub, a fence, a pool... in words, once a
             # walk (yard-labels.npz kept with it); surfaces.py prints what they say on each lidar shape (a study for now)

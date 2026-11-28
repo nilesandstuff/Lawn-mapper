@@ -208,6 +208,11 @@ STAND_TOP_M = 0.6      # m: and reach this high
 FLAT_M = 0.4           # m: a deck's boards are flat: their cells span less than this
 DECK_M = (0.3, 1.8)    # m: the boards' height over the ground
 DECK_MIN_SQFT = 16     # a deck is bigger than a table or a car's hood
+# A DECK BY ITS LABEL (--deck-label, 2026-11-28): where the yard labeller labelled the pictures (taught on the owner's
+# names, deck 90% of their cells; docs/SCAN-PLAN.md 106), a square whose built cells are this share or more a floor's
+# (boards, steps, railings) is a deck at any height and however its railings spread its cells: the owner's deck has two
+# levels, "about 5 feet off the ground and another that's about 10 feet", and the upper one was over DECK_M
+DECK_LABEL_SHARE = 0.6
 HALO_SHARE = 0.2       # a solid square holds at least this share of the most cells on a square within 2 ft (else a wall's smear)
 # THE LIDAR'S SHAPES, CHECKED BY THE WALKS (2026-11-27; the owner: "the lidar shapes are really good, but they have some
 # fuzziness at edges, lidar doesn't actually know how far in the walls sit, and it can get confused when trees touch the
@@ -505,7 +510,8 @@ def load_walk(d):
 
 def main():
     global CELL, REACH, SMOOTH, COLOUR, ADE
-    a = [x for x in sys.argv[1:] if x not in ("--nocast", "--smooth", "--colour", "--ade")]
+    a = [x for x in sys.argv[1:] if x not in ("--nocast", "--smooth", "--colour", "--ade", "--deck-label")]
+    DECK_BY_LABEL = "--deck-label" in sys.argv
     SMOOTH, COLOUR, ADE = "--smooth" in sys.argv, "--colour" in sys.argv, "--ade" in sys.argv
     if "--reach" in a:     # metres: how far a picture's depth is cast onto the ground (CAST_MAX_M by default)
         i = a.index("--reach"); REACH = float(a[i + 1]); a = a[:i] + a[i + 2:]
@@ -801,6 +807,13 @@ def main():
             ns += np.bincount((u_ // 10000000).astype(np.int64), minlength=H * W)
         return n.reshape(H, W), p10.reshape(H, W), p50.reshape(H, W), p90.reshape(H, W), ns.reshape(H, W)
 
+    def deck_by_label(c, n):
+        """--deck-label: squares whose built cells are mostly a floor's, off the ground (none without the flag)."""
+        if not DECK_BY_LABEL:
+            return np.zeros(n.shape, bool)
+        nf, _a, p50f, _b, nsf = sq_stats(c & (BK == 9))
+        return (nf >= MIN_PTS) & (nf >= DECK_LABEL_SHARE * n) & (p50f >= DECK_M[0]) & (nsf >= 2)
+
     def built_of(sel, walks, say=None):
         # WHAT STANDS UP IS SOLID, WHAT LIES FLAT OFF THE GROUND IS A DECK (2026-11-27, after the owner's eyes on the first
         # map): by the shape of the cells over a square, not the label's word between "wall" and "floor" (most of the
@@ -809,7 +822,8 @@ def main():
         c = sel & bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M)
         n, p10, p50, p90, ns = sq_stats(c)
         enough = (n >= MIN_PTS) & (2 * n >= ground_all)
-        stands0 = enough & (p90 - p10 >= STAND_M) & (p90 >= STAND_TOP_M)
+        ld = deck_by_label(c, n) & enough
+        stands0 = enough & (p90 - p10 >= STAND_M) & (p90 >= STAND_TOP_M) & ~ld
         stands = stands0 & (ns >= 2)
         # a wall's smear: a square beside a wall with a fifth or less of the cells of the densest square within 2 ft
         dens = ndimage.maximum_filter(np.where(stands, n, 0), size=5)
@@ -823,7 +837,7 @@ def main():
             small_low = (sz_ * SQ <= GF.SPECK_SQFT) & (np.asarray(top_) < 1.2); small_low[0] = False
             lone_low = small_low[lab_s]
             solid = solid & ~lone_low
-        flat0 = enough & (p90 - p10 < FLAT_M) & (p50 >= DECK_M[0]) & (p50 <= DECK_M[1]) & ~stands0
+        flat0 = (enough & (p90 - p10 < FLAT_M) & (p50 >= DECK_M[0]) & (p50 <= DECK_M[1]) & ~stands0) | ld
         flat = flat0 & (ns >= 2)
         # flat pieces within 2 ft of each other are one deck (S4 of 10:44 pm Thu: 138 sq ft of 187 lying flat fell in
         # pieces under 16 sq ft: the boards are seen in patches between railings, chairs and the parts not looked at)
@@ -892,8 +906,9 @@ def main():
         cw_ = bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M)
         nw, p10w, p50w, p90w, nsw = sq_stats(cw_)
         enough_w = (nw >= MIN_PTS) & (2 * nw >= ground_all)
-        wall_w = enough_w & (p90w - p10w >= STAND_M) & (p90w >= STAND_TOP_M)
-        flat_w = enough_w & (p90w - p10w < FLAT_M) & (p50w >= DECK_M[0]) & (p50w <= DECK_M[1]) & ~wall_w
+        ld_w = deck_by_label(cw_, nw) & enough_w
+        wall_w = enough_w & (p90w - p10w >= STAND_M) & (p90w >= STAND_TOP_M) & ~ld_w
+        flat_w = (enough_w & (p90w - p10w < FLAT_M) & (p50w >= DECK_M[0]) & (p50w <= DECK_M[1]) & ~wall_w) | ld_w
         near_look = ndimage.binary_dilation(looked, structure=np.ones((3, 3)), iterations=3)
         ft_sq = CELL * FT
         l_solid, l_deck = np.zeros((H, W), bool), np.zeros((H, W), bool)
