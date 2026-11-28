@@ -5907,3 +5907,22 @@ MODAL: about $0.15 for this run. RUNNING TOTAL of the $15: about $1.30.
 SPECULATION: deck at 93% is this deck seen from other places in the walk, not decks in general: one walk of one yard.
 The final model (taught on all 319) has seen the pool; whether it knows it is unmeasured. More named walks, other yards
 above all, are what would tell.
+
+## 106. The yard labeller v2: the owner's names only, three walks (S5 run 46173983115, Sat 2026-11-28, 1:05-1:40 pm Eastern)
+
+HARD (the owner, after naming walk 1794855307813: "only do training on labels that I made... I avoided labeling things
+with ambiguous segments"; the same notes as section 104 otherwise). So nothing else is taught: 45% of the cells, the rest
+left out. Three named walks (twin-r2.mjs named): the home walk 1795728070119 (1,149 shapes named, 225 pictures),
+1794855307813 (770, 146) and 1794866638147 (named 2026-11-19; 787, 171). A quarter of each walk, one run by time, held out.
+On the held-out owner cells (the taught model / the best of CLIPSeg, the panoptic model and the two by kind):
+    all three   83% / 81% (teacher; panoptic 78, CLIPSeg 76)
+    home walk   77% / 75%         walk 1794855307813   96% / 84%         walk 1794866638147   81% / 89%  (WORSE)
+    by kind, all three: house 96, grass 95, deck 90, paving 83, shrub 74, tree 73, movable 61, bare ground 60 (to paving),
+    mulch 37 (to bare ground), fence 28; rock, hot tub, shed 0 (12,404, 930 and 2,644 held-out cells); pool not held out.
+Files models/yard-labeller-v2.onnx (15.2 MB) and -8bit (8.0 MB), .json; 302 s on the L4. MODAL about $0.20; RUNNING
+TOTAL of the $15 about $1.50.
+BUILT: S4 now labels the ground and the built things with it (ground_labels.py YARD_MODEL; YARD_LABELLER in the
+workflow), the large and small labellers only where it cannot be read. A pool and a hot tub stand as SOLID until the map
+has a kind for water held.
+SPECULATION: it wins on deck by far (the others 5-37% on the home walk) and is level overall; walk 1794866638147 says it
+is not yet better than the large models on ground everywhere. More names on more yards, or a larger student, next.
