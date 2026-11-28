@@ -54,6 +54,10 @@ async function done(lineArg, dir, placedFile) {
   if (!meta?.map || !ids.length) throw new Error('which walks, and which map?');
   const before = markerOf(await json(`auto/${meta.map}.json`));
   const placed = { ...before.placed };
+  // walks asked for by hand carry no left-out list: the earlier one is kept (less the walks now pooled), else the walks
+  // it named would count as new at the next hourly look and make the map again (2026-11-28)
+  if (!String(lineArg || '').includes('|')) for (const w of before.left || []) if (!ids.includes(w) && !left.includes(w)) left.push(w);
+  for (const w of before.walks || []) if (!String(lineArg || '').includes('|') && !ids.includes(w) && !left.includes(w)) left.push(w);
   if (placedFile) {
     try { for (const l of readFileSync(placedFile, 'utf8').split('\n')) { const [w, how] = l.trim().split(/\s+/); if (walkOk(w) && ['ref', 'own', 'none'].includes(how)) placed[w] = how; } } catch { /* none */ }
   }
