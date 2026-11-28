@@ -29,16 +29,33 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import names_score as N  # noqa: E402
 
-KINDS = ["other", "grass", "mulch", "bare ground", "paving", "rock", "shrub", "tree", "house", "deck", "stairs", "fence",
-         "pool", "hot tub", "shed", "sky", "movable"]
-# names_score's fine kinds -> ours
+# THE KINDS (the owner, 2026-11-28: "I do want to add concrete, blacktop, gravel, and paving (brick and stone) labels.
+# And evergreen, and plant. And we don't need stairs"; the same list as scan/public/label-tools.js KINDS). "pavers" is
+# brick and stone; "tree" a tree that is not an evergreen. A GROUP (200 + n) is a lesson that says only "one of these":
+# the owner's earlier "paving" and "tree", named before the list could tell them apart.
+KINDS = ["other", "grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "rock", "plant", "shrub",
+         "tree", "evergreen", "house", "deck", "fence", "pool", "hot tub", "shed", "sky", "movable"]
+GROUPS = {201: ["concrete", "blacktop", "pavers"], 202: ["tree", "evergreen"]}
+
+
+def code_of(name, saved=KINDS):
+    """A kind's name as a list saved it -> ours: its index, a group's code, or 255 (no longer a kind: stairs)."""
+    if name == "paving" and "concrete" not in saved:
+        return 201
+    if name == "tree" and "evergreen" not in saved:
+        return 202
+    return KINDS.index(name) if name in KINDS else 255
+
+
+# names_score's fine kinds (the owner's earlier names, and the labellers') -> ours
 TO = {"grass": "grass", "mulch": "mulch", "bare ground": "bare ground", "paving": "paving", "rock": "rock",
-      "shrub": "shrub", "tree": "tree", "house": "house", "deck": "deck", "stairs": "stairs", "fence": "fence",
+      "shrub": "shrub", "tree": "tree", "house": "house", "deck": "deck", "fence": "fence",
       "pool": "pool", "hot tub": "hot tub", "shed": "shed", "sky": "sky", "planter": "house", "retaining wall": "house",
       "pergola": "deck", "equipment": "movable", "vehicle": "movable", "furniture": "movable", "person": "movable",
       "water": "pool"}
-CLIPSEG_GOOD = {"grass", "paving", "bare ground", "house", "sky"}
-PANOPTIC_GOOD = {"rock", "stairs", "shrub", "tree", "house", "movable"}
+OLD = ["paving", "tree"]     # names_score's list cannot split these: as the groups
+CLIPSEG_GOOD = {code_of(k, OLD) for k in ("grass", "paving", "bare ground", "house", "sky")}
+PANOPTIC_GOOD = {code_of(k, OLD) for k in ("rock", "shrub", "tree", "house", "movable")}
 TTW, TTH = 80, 176
 HOLD = 0.25
 
@@ -48,14 +65,14 @@ def to_ours(m):
     lut = np.full(len(N.FINE) + 1, 255, np.uint8)
     for i, k in enumerate(N.FINE):
         if k in TO:
-            lut[i + 1] = KINDS.index(TO[k])
+            lut[i + 1] = code_of(TO[k], OLD)
     return lut[m]
 
 
 def teacher(cs, pn):
     """CLIPSeg and the panoptic model, each trusted only on its own good kinds; where both speak and differ, nothing."""
-    good_c = np.isin(cs, [KINDS.index(k) for k in CLIPSEG_GOOD])
-    good_p = np.isin(pn, [KINDS.index(k) for k in PANOPTIC_GOOD])
+    good_c = np.isin(cs, list(CLIPSEG_GOOD))
+    good_p = np.isin(pn, list(PANOPTIC_GOOD))
     t = np.full(cs.shape, 255, np.uint8)
     t[good_c] = cs[good_c]
     t[good_p & ~good_c] = pn[good_p & ~good_c]
@@ -87,7 +104,9 @@ def fix_lessons(d):
     fk = fx.get("kinds") or KINDS
     lut = np.full(256, 255, np.uint8)
     for i, k in enumerate(fk):
-        lut[i + 1] = KINDS.index(k) if k in KINDS else 255
+        lut[i + 1] = code_of(k, fk)
+    for g in GROUPS:
+        lut[g] = g
     out = {}
     for name, meta in (fx.get("photos") or {}).items():
         m = re.fullmatch(r"key-(\d{4})\.jpg", name)
@@ -195,10 +214,13 @@ def main():
     cuts = np.cumsum([0] + [len(b) for b in blobs]).astype(np.int64)
     np.savez(out, jpeg=np.frombuffer(b"".join(blobs), np.uint8), cuts=cuts, target=T, owner=O, hold=H,
              walk=np.array(walk, np.int64), kinds=json.dumps(KINDS), base_map=json.dumps({}),
+             groups=json.dumps({str(g): [KINDS.index(k) for k in m] for g, m in GROUPS.items()}),
              yardstick=json.dumps({nm: round(a / max(1, b), 3) for nm, (a, b) in yard.items()}))
     lab = T != 255
-    share = ", ".join(f"{KINDS[j]} {100 * (T == j).sum() / max(1, lab.sum()):.1f}%" for j in range(len(KINDS)) if (T == j).any())
-    held = ", ".join(f"{KINDS[j]} {int((O[H == 1] == j).sum()):,}" for j in range(len(KINDS)) if (O[H == 1] == j).any())
+    nm = lambda j: KINDS[j] if j < len(KINDS) else " or ".join(GROUPS[j])
+    codes = list(range(len(KINDS))) + list(GROUPS)
+    share = ", ".join(f"{nm(j)} {100 * (T == j).sum() / max(1, lab.sum()):.1f}%" for j in codes if (T == j).any())
+    held = ", ".join(f"{nm(j)} {int((O[H == 1] == j).sum()):,}" for j in codes if (O[H == 1] == j).any())
     print(f"Ready: {len(blobs)} pictures of {len(set(walk))} walks ({int(H.sum())} held out), {cuts[-1] / 1e6:.0f} MB of JPEG; {100 * lab.mean():.0f}% of the cells taught ({'the owner' + chr(39) + 's names only' if owner_only else 'the owner' + chr(39) + 's names, and the teacher elsewhere'}).")
     print(f"  The lessons by kind: {share}.")
     print(f"  The held-out owner cells by kind: {held}.")

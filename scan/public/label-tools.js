@@ -13,7 +13,7 @@
  *   green  where it came from: 1 the owner drew it (red 0 with green 1: the owner said "unsure, do not teach"),
  *          2 the labeller's guess, accepted by the owner pressing "the rest is right",
  *          3 the labeller's guess, NOT yet accepted (never taught; kept only so the photo opens as it was left)
- * fix.json: { v: 1, kinds: [...], grid: [GW, GH], labeller, photos: { "key-NNNN.jpg": { done, at, drawn, accepted,
+ * fix.json: { v: 2, kinds: [...] (red's codes: index + 1, or a GROUP's 200 + n), grid: [GW, GH], labeller, photos: { "key-NNNN.jpg": { done, at, drawn, accepted,
  * unsure } }, at }. Only red > 0 with green 1, or green 2 on a photo marked done, is ever taught (the owner,
  * 2026-11-28: "only do training on labels that I made").
  */
@@ -22,11 +22,36 @@ export const IN_W = 320, IN_H = 704;          // the yard labeller's input (grou
 export const SURE = 0.5;                      // a guess under this is "unsure": shown hatched, never accepted by "the rest is right"
 export const DRAWN = 1, ACCEPTED = 2, GUESSED = 3;
 
+/**
+ * THE KINDS (the owner, 2026-11-28: "I do want to add concrete, blacktop, gravel, and paving (brick and stone) labels.
+ * And evergreen, and plant. And we don't need stairs"). "pavers" is brick and stone, apart from the older "paving",
+ * which meant any paved ground; "tree" is now a tree that is not an evergreen.
+ * A GROUP is a lesson that says only "one of these" (code 200 + n in the file): what an older list could not tell
+ * apart -- the owner's earlier "paving" and "tree", and the yard labeller v2's own guesses of them. The teacher
+ * (distill_modal.py) is told only that the answer is one of the group.
+ */
+export const KINDS = ['other', 'grass', 'mulch', 'bare ground', 'gravel', 'concrete', 'blacktop', 'pavers', 'rock', 'plant', 'shrub',
+  'tree', 'evergreen', 'house', 'deck', 'fence', 'pool', 'hot tub', 'shed', 'sky', 'movable'];
+export const SHOWN = { pavers: 'pavers (brick, stone)', tree: 'tree (not evergreen)', plant: 'plant (low)' };
+export const GROUPS = { 201: { name: 'paved (which kind?)', of: ['concrete', 'blacktop', 'pavers'], colour: [150, 160, 175] },
+  202: { name: 'a tree (evergreen or not?)', of: ['tree', 'evergreen'], colour: [16, 80, 40] } };
+/** A kind's name as a list saved it -> its code now: index + 1, a group's code, or 0 (no longer a kind: stairs). */
+export function codeOf(name, saved = KINDS) {
+  if (name === 'paving' && !saved.includes('concrete')) return 201;
+  if (name === 'tree' && !saved.includes('evergreen')) return 202;
+  const i = KINDS.indexOf(name);
+  return i >= 0 ? i + 1 : 0;
+}
+/** A code's name and colour. */
+export const nameOfCode = (c) => (GROUPS[c] ? GROUPS[c].name : SHOWN[KINDS[c - 1]] || KINDS[c - 1] || '?');
+export const colourOfCode = (c) => (GROUPS[c] ? GROUPS[c].colour : colourOf(KINDS[c - 1] || 'other'));
+
 /** One colour a kind, by name (unknown names a stable grey-ish colour). */
 const COLOURS = {
   other: [148, 163, 184], grass: [74, 222, 128], mulch: [161, 98, 7], 'bare ground': [217, 160, 102], paving: [203, 213, 225],
   rock: [120, 113, 108], shrub: [21, 128, 61], tree: [5, 46, 22], house: [167, 139, 250], deck: [251, 191, 36], stairs: [249, 115, 22],
   fence: [244, 114, 182], pool: [37, 99, 235], 'hot tub': [14, 165, 233], shed: [124, 58, 237], sky: [125, 211, 252], movable: [239, 68, 68],
+  gravel: [168, 162, 158], concrete: [226, 232, 240], blacktop: [51, 65, 85], pavers: [194, 65, 12], plant: [190, 242, 100], evergreen: [6, 95, 70],
 };
 export function colourOf(name) {
   if (COLOURS[name]) return COLOURS[name];
@@ -42,9 +67,10 @@ export function toInput(rgba) {
   return out;
 }
 
-/** The labeller's scores (C x h x w, one image) -> on the label grid: the likeliest kind and how sure (softmax), the
- * scores spread bilinearly so the edges are not the coarse grid's steps. */
-export function guessOf(scores, C, h, w, gw = GW, gh = GH) {
+/** The labeller's scores (C x h x w, one image) -> on the label grid: the likeliest kind's code (lut: the labeller's
+ * kind -> a code here; none given, index + 1) and how sure (softmax), the scores spread bilinearly so the edges are not
+ * the coarse grid's steps. */
+export function guessOf(scores, C, h, w, lut = null, gw = GW, gh = GH) {
   const kind = new Uint8Array(gw * gh), sure = new Float32Array(gw * gh), v = new Float32Array(C);
   for (let y = 0; y < gh; y++) {
     const fy = Math.min(h - 1, Math.max(0, ((y + 0.5) / gh) * h - 0.5)), y0 = Math.floor(fy), y1 = Math.min(h - 1, y0 + 1), ty = fy - y0;
@@ -57,10 +83,10 @@ export function guessOf(scores, C, h, w, gw = GW, gh = GH) {
         v[c] = s; if (s > top) { top = s; best = c; }
       }
       let z = 0; for (let c = 0; c < C; c++) z += Math.exp(v[c] - top);
-      kind[y * gw + x] = best; sure[y * gw + x] = 1 / z;
+      kind[y * gw + x] = lut ? lut[best] : best + 1; sure[y * gw + x] = 1 / z;
     }
   }
-  return { kind, sure };
+  return { code: kind, sure };
 }
 
 /** The cells joined to (x, y), 4-way, whose value in `grid` equals its own. -> Uint8Array mask */
@@ -122,8 +148,8 @@ export function maskToGrid(src, w, h, gw = GW, gh = GH) {
 }
 
 /**
- * One photo's state -> the file's pixels (RGBA, GW x GH). paint: 0 not drawn, 255 drawn "unsure", else kind + 1, drawn
- * by the owner; guess: { kind, sure } or null; done: the owner said the rest is right.
+ * One photo's state -> the file's pixels (RGBA, GW x GH). paint: 0 not drawn, 255 drawn "unsure", else a code (kind +
+ * 1), drawn by the owner; guess: { code, sure } or null (code 0: no kind); done: the owner said the rest is right.
  */
 export function encodeFix(paint, guess, done, gw = GW, gh = GH) {
   const o = new Uint8ClampedArray(gw * gh * 4), tally = { drawn: 0, accepted: 0, unsure: 0 };
@@ -132,7 +158,7 @@ export function encodeFix(paint, guess, done, gw = GW, gh = GH) {
     let r = 0, g = 0;
     if (p === 255) { g = DRAWN; tally.unsure++; }
     else if (p) { r = p; g = DRAWN; tally.drawn++; }
-    else if (guess && guess.sure[i] >= SURE) { r = guess.kind[i] + 1; g = done ? ACCEPTED : GUESSED; if (done) tally.accepted++; }
+    else if (guess && guess.code[i] && guess.sure[i] >= SURE) { r = guess.code[i]; g = done ? ACCEPTED : GUESSED; if (done) tally.accepted++; }
     o[i * 4] = r; o[i * 4 + 1] = g; o[i * 4 + 3] = 255;
   }
   return { rgba: o, tally };

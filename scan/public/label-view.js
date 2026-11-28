@@ -9,7 +9,7 @@
  * the browser, loaded only when that tool is first used), or a brush. Kept beside the walk as fix.json and
  * fix-NNNN.png (admin only); the teacher's prep (scan/tools/yard_distill_prep.py) reads them.
  */
-import { GW, GH, IN_W, IN_H, SURE, colourOf, toInput, guessOf, regionOf, wandOf, stroke, maskToGrid, encodeFix, decodeFix } from './label-tools.js';
+import { GW, GH, IN_W, IN_H, SURE, KINDS, GROUPS, codeOf, nameOfCode, colourOfCode, toInput, guessOf, regionOf, wandOf, stroke, maskToGrid, encodeFix, decodeFix } from './label-tools.js';
 
 const LABELLER = 'yard-labeller-v2';
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
@@ -37,8 +37,12 @@ async function main() {
   try { const f = await part('fix.json'); if (f.ok) S.fix = await f.json(); } catch { /* none yet */ }
   const k = await fetch(`/api/scan/model?name=${LABELLER}.json`, { credentials: 'same-origin' });
   if (!k.ok) { $('#status').textContent = `The labeller's kinds could not be read (${k.status}).`; return; }
-  S.kinds = (await k.json()).kinds;
-  if (!S.fix) S.fix = { v: 1, kinds: S.kinds, grid: [GW, GH], labeller: LABELLER, photos: {} };
+  // THE KINDS are this page's own (label-tools.js KINDS, the owner's list of 2026-11-28); the labeller's kinds are
+  // put onto them by name, an older kind it cannot split shown as a group ("paved (which kind?)")
+  S.modelKinds = (await k.json()).kinds;
+  S.modelLut = Uint8Array.from(S.modelKinds.map((n) => codeOf(n, S.modelKinds)));
+  S.kinds = KINDS;
+  if (!S.fix) S.fix = { v: 2, kinds: S.kinds, grid: [GW, GH], labeller: LABELLER, photos: {} };
   S.fix.labeller = LABELLER;
   $('#at').max = String(S.photos.length - 1);
   buttons(); wire();
@@ -66,7 +70,7 @@ async function guess(bitmap) {
   const x = new S.ort.Tensor('float32', toInput(g.getImageData(0, 0, IN_W, IN_H).data), [1, 3, IN_H, IN_W]);
   const out = await S.sess.run({ pixels: x });
   const t = out.kinds, [, C, h, w] = t.dims;
-  return guessOf(t.data, C, h, w);
+  return guessOf(t.data, C, h, w, S.modelLut);
 }
 
 /* ---------- SlimSAM, for "tap an object" ---------- */
@@ -142,39 +146,42 @@ async function show(p) {
     if (mine === S.token) { say(''); draw(); }
   }
 }
-/** fix.json's kind numbers (as they were saved) -> this labeller's (by name; a kind it no longer has: other). */
+/** fix.json's codes (as they were saved) -> this page's (by name: an older "paving" or "tree" a group, stairs none);
+ * a group's code stays. */
 function kindsLut() {
   const lut = new Uint8Array(256), from = S.fix.kinds || S.kinds;
-  for (let i = 0; i < from.length; i++) { const j = S.kinds.indexOf(from[i]); lut[i + 1] = (j >= 0 ? j : Math.max(0, S.kinds.indexOf('other'))) + 1; }
+  for (let i = 0; i < from.length; i++) lut[i + 1] = codeOf(from[i], from);
+  for (const g of Object.keys(GROUPS)) lut[g] = Number(g);
   return lut;
 }
 /** What is shown at each cell: the owner's drawing, else what they accepted before, else the guess. -> { code, sure } code: kind + 1, UNSURE, or 0 */
 function shown(st, i) {
   if (st.paint[i]) return { code: st.paint[i], own: true };
   if (st.kept[i]) return { code: st.kept[i], own: false, sure: 1 };
-  if (st.guess) return { code: st.guess.kind[i] + 1, own: false, sure: st.guess.sure[i] };
+  if (st.guess) return { code: st.guess.code[i], own: false, sure: st.guess.sure[i] };
   return { code: 0, own: false, sure: 0 };
 }
 /** The guess as the file wants it: what was accepted before counts as sure. */
 function baseGuess(st) {
   if (!st.guess && !st.kept.some((v) => v)) return null;
-  const kind = new Uint8Array(GW * GH), sure = new Float32Array(GW * GH);
+  const code = new Uint8Array(GW * GH), sure = new Float32Array(GW * GH);
   for (let i = 0; i < GW * GH; i++) {
-    if (st.kept[i]) { kind[i] = st.kept[i] - 1; sure[i] = 1; } else if (st.guess) { kind[i] = st.guess.kind[i]; sure[i] = st.guess.sure[i]; }
+    if (st.kept[i]) { code[i] = st.kept[i]; sure[i] = 1; } else if (st.guess) { code[i] = st.guess.code[i]; sure[i] = st.guess.sure[i]; }
   }
-  return { kind, sure };
+  return { code, sure };
 }
 
 function draw() {
   const st = S.cur, g = $('#lab').getContext('2d'), img = g.createImageData(GW, GH), o = img.data;
   if (!S.hide) {
-    const cols = S.kinds.map(colourOf);
+    const cols = new Map();
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
       const i = y * GW + x, s = shown(st, i), k = i * 4;
       if (S.sel && S.sel[i]) { o[k] = 240; o[k + 1] = 70; o[k + 2] = 230; o[k + 3] = 150; continue; }
       if (s.code === UNSURE) { if ((x + y) % 4 < 2) { o[k] = 30; o[k + 1] = 30; o[k + 2] = 30; o[k + 3] = 170; } continue; }
       if (!s.code) continue;
-      const c = cols[s.code - 1] || [128, 128, 128];
+      if (!cols.has(s.code)) cols.set(s.code, colourOfCode(s.code));
+      const c = cols.get(s.code);
       const edge = (x + 1 < GW && shown(st, i + 1).code !== s.code) || (y + 1 < GH && shown(st, i + GW).code !== s.code);
       // the owner's own: solid; a sure guess: lighter; an unsure guess: striped (never taught unless given a kind)
       const a = edge ? 230 : s.own ? 140 : s.sure >= SURE ? 90 : ((x + y) % 4 < 2 ? 110 : 0);
@@ -209,7 +216,7 @@ function apply(code) {
   }
   if (code !== 0 && code !== UNSURE) S.kind = code;
   S.brushCode = code;
-  if (S.tool === 'brush') say(`Painting: ${code === UNSURE ? 'unsure' : code ? S.kinds[code - 1] : 'back to the guess'}. Tap a kind below to change it.`);
+  if (S.tool === 'brush') say(`Painting: ${code === UNSURE ? 'unsure' : code ? nameOfCode(code) : 'back to the guess'}. Tap a kind below to change it.`);
   buttons(); draw();
 }
 function changed() {
@@ -236,7 +243,7 @@ async function flush() {
       S.fix.photos[name] = { done: st.done, at: new Date().toISOString(), ...t };
       S.dirty.delete(name);
     }
-    S.fix.kinds = S.kinds; S.fix.at = new Date().toISOString();
+    S.fix.kinds = S.kinds; S.fix.v = 2; S.fix.at = new Date().toISOString();
     const r = await part('fix.json', { method: 'PUT', body: JSON.stringify(S.fix) });
     if (!r.ok) throw new Error(String(r.status));
     $('#saved').textContent = 'saved'; tally();
@@ -251,7 +258,7 @@ function buttons() {
     b.innerHTML = `<i style="background:${colour}"></i>`; b.append(label);
     b.addEventListener('click', () => apply(code)); box.append(b);
   };
-  S.kinds.forEach((k, i) => { const c = colourOf(k); add(k, i + 1, `rgb(${c[0]},${c[1]},${c[2]})`); });
+  S.kinds.forEach((k, i) => { const c = colourOfCode(i + 1); add(nameOfCode(i + 1), i + 1, `rgb(${c[0]},${c[1]},${c[2]})`); });
   add('unsure: do not teach', UNSURE, 'repeating-linear-gradient(45deg,#111 0 3px,#888 3px 6px)');
   add('the guess (take my painting off)', 0, 'transparent');
 }
@@ -263,7 +270,7 @@ function describe(x, y) {
   const s = shown(S.cur, y * GW + x);
   if (s.code === UNSURE) return 'Here: marked unsure by you.';
   if (!s.code) return 'Here: no guess yet.';
-  return `Here: ${S.kinds[s.code - 1]}${s.own ? ', drawn by you' : s.sure >= SURE ? `, the labeller's guess (${Math.round(100 * s.sure)}% sure)` : `, the labeller's guess but unsure (${Math.round(100 * s.sure)}%)`}.`;
+  return `Here: ${nameOfCode(s.code)}${s.own ? ', drawn by you' : s.sure >= SURE ? `, the labeller's guess (${Math.round(100 * s.sure)}% sure)` : `, the labeller's guess but unsure (${Math.round(100 * s.sure)}%)`}.`;
 }
 async function tap(e) {
   if (!S.cur || S.tool === 'brush') return;
@@ -291,7 +298,7 @@ function wire() {
     $('#lab').classList.toggle('brush', S.tool === 'brush');
     if (S.tool === 'brush' && S.brushCode == null) S.brushCode = S.kind;
     if (S.tool === 'object') sam().catch((e) => { $('#obj-note').textContent = `the outliner could not be loaded (${e.message})`; });
-    say(S.tool === 'brush' ? `Painting: ${S.brushCode === UNSURE ? 'unsure' : S.brushCode ? S.kinds[S.brushCode - 1] : 'back to the guess'}. Tap a kind below to change it.` : '');
+    say(S.tool === 'brush' ? `Painting: ${S.brushCode === UNSURE ? 'unsure' : S.brushCode ? nameOfCode(S.brushCode) : 'back to the guess'}. Tap a kind below to change it.` : '');
     buttons(); draw();
   });
   $('#obj-add').addEventListener('click', () => { S.cut = false; $('#obj-add').classList.add('on'); $('#obj-cut').classList.remove('on'); });

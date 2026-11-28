@@ -59,6 +59,14 @@ def train(data: bytes, epochs: int = 14) -> dict:
     # (taught three times as hard), and a held-out run of the walk by time
     kinds = json.loads(str(z["kinds"])) if "kinds" in z else KINDS
     owner = z["owner"] if "owner" in z else None
+    # GROUPS (2026-11-28, yard_distill_prep.py): a lesson 200 + n says only "one of these kinds" (the owner's earlier
+    # "paving" and "tree", named before the list could split them): taught as the chance of the group as a whole
+    groups = {int(g): m for g, m in json.loads(str(z["groups"])).items()} if "groups" in z else {}
+    member = torch.zeros(256, len(kinds), dtype=torch.bool)
+    for k in range(len(kinds)):
+        member[k, k] = True
+    for g, m in groups.items():
+        member[g, m] = True
     hold_mask = z["hold"] if "hold" in z else None
     n = len(cuts) - 1
     mean = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1); std = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
@@ -92,8 +100,14 @@ def train(data: bytes, epochs: int = 14) -> dict:
                 x = x * (0.8 + 0.4 * torch.rand(len(j), 1, 1, 1, device=dev)) + 0.2 * (torch.rand(len(j), 3, 1, 1, device=dev) - 0.5)
                 lo = m(pixel_values=x).logits
                 lo = F.interpolate(lo, size=y.shape[-2:], mode="bilinear", align_corners=False)
-                ce = F.cross_entropy(lo, y, ignore_index=255, reduction="none")
-                ok = (y != 255).float()
+                if groups:
+                    lp = F.log_softmax(lo, 1)
+                    mem = member.to(dev)[y].permute(0, 3, 1, 2)                 # (B, C, H, W): the kinds the lesson allows
+                    ce = -torch.logsumexp(lp.masked_fill(~mem, -1e4), 1)
+                    ok = mem.any(1).float()
+                else:
+                    ce = F.cross_entropy(lo, y, ignore_index=255, reduction="none")
+                    ok = (y != 255).float()
                 loss = (ce * wt * ok).sum() / (wt * ok).sum().clamp(min=1)
                 opt.zero_grad(); loss.backward(); opt.step(); sched.step()
             print(f"  pass {e + 1} of {ep}: loss {loss.item():.3f} ({round(time.time() - t0)} s)", flush=True)
@@ -103,18 +117,23 @@ def train(data: bytes, epochs: int = 14) -> dict:
     def judge(predict, idx, key=None):
         key = Y if key is None else key
         conf = np.zeros((len(kinds), len(kinds)), np.int64)
+        gt = {g: [0, 0] for g in groups}
         for b in range(0, len(idx), 16):
             j = idx[b:b + 16]
             p = predict(X[j].to(dev)).cpu().numpy(); y = key[j].numpy()
-            ok = y != 255
+            ok = y < len(kinds)
             np.add.at(conf, (y[ok], p[ok]), 1)
+            for g, m in groups.items():    # a group's lesson: right when the answer is any of it
+                gi = y == g
+                gt[g][0] += int(np.isin(p[gi], m).sum()); gt[g][1] += int(gi.sum())
         acc = conf.trace() / max(1, conf.sum())
-        ground = [1, 2, 3, 4]
+        ground = [kinds.index(k) for k in ("grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers") if k in kinds] if "concrete" in kinds else [1, 2, 3, 4]
         gi = np.ix_(ground, ground); gacc = conf[gi].trace() / max(1, conf[ground].sum())
         per = {kinds[k]: round(float(conf[k, k] / max(1, conf[k].sum())), 3) for k in range(len(kinds)) if conf[k].sum()}
         said = {kinds[k]: kinds[int(np.argmax(np.where(np.arange(len(kinds)) == k, -1, conf[k])))] for k in range(len(kinds)) if conf[k].sum() > conf[k, k]}
         return {"agree": round(float(acc), 3), "ground_kinds_agree": round(float(gacc), 3), "per_kind_recall": per,
-                "large_says": {kinds[k]: int(conf[k].sum()) for k in range(len(kinds)) if conf[k].sum()}, "else_mostly": said}
+                "large_says": {kinds[k]: int(conf[k].sum()) for k in range(len(kinds)) if conf[k].sum()}, "else_mostly": said,
+                "groups": {" or ".join(kinds[k] for k in groups[g]): round(a / b, 3) for g, (a, b) in gt.items() if b}}
 
     out = {"pictures": n, "walks": len(walks)}
     # THE YARDSTICK: B0 off the shelf, its 150 classes mapped to ours

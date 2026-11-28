@@ -5984,3 +5984,17 @@ WHAT THE LABELLER KNOWS (asked by the owner the same day; facts of the model, no
 alone, with no memory between photos; the map's update joins the photos afterwards, by depth, square by square. Within
 one photo it sees the whole picture (SegFormer's attention spans it) at 320 x 704, so context can be learned, but only
 what its lessons show.
+
+## 111. The owner's kinds, again (Sat 2026-11-28, 6:20 pm Eastern)
+
+The owner: "I do want to add concrete, blacktop, gravel, and paving (brick and stone) labels. And evergreen, and plant.
+And we don't need stairs." BUILT: one list in label-tools.js KINDS and yard_distill_prep.py KINDS (21): other, grass,
+mulch, bare ground, gravel, concrete, blacktop, pavers (brick, stone), rock, plant (low), shrub, tree (not evergreen),
+evergreen, house, deck, fence, pool, hot tub, shed, sky, movable. "pavers" is named apart from the older "paving",
+which meant any paved ground. THE OLDER LESSONS KEPT AS GROUPS: the owner's earlier names "paving" and "tree", and the
+labeller v2's guesses of them, are lessons that say only "one of these" (paved: concrete, blacktop or pavers; a tree:
+evergreen or not), coded 201 and 202; distill_modal.py teaches a group as the chance of the group as a whole (checked
+against plain cross-entropy on single kinds), and judges it right when the answer is any of it. Stairs: no longer
+taught (the owner's earlier "stairs" names are left out). The map (ground_labels.py): gravel porous (it drains), the three
+paved kinds paved, a low plant a bed's, an evergreen a tree. The next labeller (v3) waits on the owner's corrections:
+taught before them, it would split paved ground by chance.
