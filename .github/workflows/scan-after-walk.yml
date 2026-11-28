@@ -66,12 +66,18 @@ jobs:
           MAPS_READ_TOKEN: ${{ secrets.MAPS_READ_TOKEN }}
           SITE: https://${{ vars.CUSTOM_DOMAIN }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          YARD_LABELLER: yard-labeller-v2
         run: |
           set -o pipefail
           pip install --quiet numpy scipy pillow
           # the picture models (the large labeller for a walk that has none yet, and the small one for the ground), on the CPU
           TORCH=0
           if pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu > /dev/null 2>&1 && pip install --quiet "transformers>=4.45,<5" > /dev/null 2>&1; then TORCH=1; fi
+          # THE YARD LABELLER (2026-11-28; taught on the owner's names, docs/SCAN-PLAN.md 105-106): the ground's and the
+          # built things' kinds from it where it can be read (ground_labels.py), the others where it cannot
+          if [ "$TORCH" = 1 ] && pip install --quiet onnxruntime > /dev/null 2>&1 && node scan/tools/model-get.mjs "$YARD_LABELLER.onnx" yard.onnx && node scan/tools/model-get.mjs "$YARD_LABELLER.json" yard.json; then
+            export YARD_MODEL="$PWD/yard.onnx" YARD_KINDS="$PWD/yard.json"
+          else echo "  The yard labeller: not read; the others label the ground."; fi
           : > after.txt
           n=0
           while IFS= read -r RAW; do

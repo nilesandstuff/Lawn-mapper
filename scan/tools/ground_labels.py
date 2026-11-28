@@ -35,6 +35,12 @@ KIND_OF = {"grass": 1, "field": 1, "plant": 2, "flower": 2, "earth": 3, "sand": 
            "tower": 8, "double door": 8, "screen door": 8,
            "floor": 9, "stairs": 9, "step": 9, "stairway": 9, "pier": 9, "stage": 9, "railing": 9, "bannister": 9,
            "ceiling": 10, "awning": 10}
+# THE YARD LABELLER (2026-11-28, distill_modal.py on the owner's names; docs/SCAN-PLAN.md 105): its kinds -> these.
+# A pool and a hot tub stand as SOLID until the map has a kind of its own for water held (the owner: "pool should be it's
+# own kind since it traps water"); a deck's boards and steps are a floor off the ground (OPEN).
+YARD_TO = {"other": 7, "grass": 1, "mulch": 3, "bare ground": 3, "paving": 4, "rock": 5, "shrub": 2, "tree": 6, "house": 8,
+           "deck": 9, "stairs": 9, "fence": 7, "pool": 8, "hot tub": 8, "shed": 8, "sky": 0, "movable": 7}
+YARD_W, YARD_H = 320, 704
 KIND_NAMES = ["none", "turf", "low plants", "porous", "paved", "rock", "tree", "other", "built", "floor", "roof from under"]
 NK = len(KIND_NAMES)
 
@@ -50,6 +56,17 @@ def main():
     lut = np.full(max(names) + 1, 7, np.uint8)
     for k, v in names.items():
         lut[k] = KIND_OF.get(v, 7)
+    # THE YARD LABELLER FIRST, where it is given (YARD_MODEL: its ONNX file; YARD_KINDS: its .json with "kinds"); on the
+    # owner's names it gave their kind to 84% of the cells of pictures it never saw, the large labeller 59%
+    yard = None
+    if os.environ.get("YARD_MODEL") and os.path.exists(os.environ["YARD_MODEL"]):
+        try:
+            import onnxruntime as ort
+            ykinds = json.load(open(os.environ["YARD_KINDS"]))["kinds"]
+            ylut = np.array([YARD_TO.get(k, 7) for k in ykinds], np.uint8)
+            yard = (ort.InferenceSession(os.environ["YARD_MODEL"], providers=["CPUExecutionProvider"]), ylut)
+        except Exception as e:
+            print(f"  The yard labeller could not be loaded ({str(e)[:100]}); the others alone.")
     for d in dirs:
         keys = []
         for n in sorted(x for x in os.listdir(d) if re.fullmatch(r"keys-\d+\.json", x)):
@@ -78,7 +95,7 @@ def main():
                             names_seen[nm_] = names_seen.get(nm_, 0) + 1
             except Exception as e:
                 print(f"  The large labeller's classes could not be read ({e}); the small one alone.")
-        n_big = 0
+        n_big = n_yard = 0
         for k in keys:
             fj, fr = os.path.join(d, k["name"]), os.path.join(d, k["name"].replace(".jpg", ".rdepth"))
             if not (os.path.exists(fj) and os.path.exists(fr)):
@@ -86,7 +103,14 @@ def main():
             r = np.fromfile(fr, dtype="<u2", count=2)
             nx, ny = int(r[0]), int(r[1])
             jj, ii = np.mgrid[0:ny, 0:nx]
-            if k["name"] in big:
+            if yard is not None:
+                img = np.asarray(Image.open(fj).convert("RGB").resize((YARD_W, YARD_H), Image.BILINEAR), np.float32) / 255.0
+                x = ((img - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None].astype(np.float32)
+                lab = yard[0].run(None, {"pixels": x})[0][0].argmax(0)
+                h, w = lab.shape
+                cls = yard[1][lab[np.clip(((jj + 0.5) / ny * h).astype(int), 0, h - 1), np.clip(((ii + 0.5) / nx * w).astype(int), 0, w - 1)]]
+                n_yard += 1
+            elif k["name"] in big:
                 km = big[k["name"]]; h, w = km.shape
                 cls = km[np.clip(((jj + 0.5) / ny * h).astype(int), 0, h - 1), np.clip(((ii + 0.5) / nx * w).astype(int), 0, w - 1)]
                 n_big += 1
@@ -101,7 +125,7 @@ def main():
             tally += np.bincount(cls.ravel(), minlength=NK)[:NK]
             done += 1
         tot = max(1, int(tally.sum()))
-        print(f"  The second labeller on {os.path.basename(os.path.normpath(d))}: {done} pictures ({n_big} by the large panoptic model, {done - n_big} by SegFormer-B0); their cells "
+        print(f"  The second labeller on {os.path.basename(os.path.normpath(d))}: {done} pictures ({n_yard} by the yard labeller, {n_big} by the large panoptic model, {done - n_big - n_yard} by SegFormer-B0); their cells "
               + ", ".join(f"{KIND_NAMES[i]} {100 * tally[i] / tot:.0f}%" for i in range(1, NK)) + ".")
         if names_seen:
             # which of the large labeller's classes the pictures hold, most first (names and counts only): what a
