@@ -213,6 +213,12 @@ DECK_MIN_SQFT = 16     # a deck is bigger than a table or a car's hood
 # (boards, steps, railings) is a deck at any height and however its railings spread its cells: the owner's deck has two
 # levels, "about 5 feet off the ground and another that's about 10 feet", and the upper one was over DECK_M
 DECK_LABEL_SHARE = 0.6
+# A POOL (the owner, 2026-11-28: "Pool is a bit different though, that needs its own class"): the yard labeller's kind 11.
+# A square is pool where its pool cells are MIN_PTS or more, at least as many as every other labelled cell on it, from
+# two sources or more; pieces under POOL_MIN_SQFT are dropped (a puddle, a bucket, a blue tarp seen once).
+POOL_K = 11
+POOL_LOW_M = -1.5
+POOL_MIN_SQFT = 12
 HALO_SHARE = 0.2       # a solid square holds at least this share of the most cells on a square within 2 ft (else a wall's smear)
 # THE LIDAR'S SHAPES, CHECKED BY THE WALKS (2026-11-27; the owner: "the lidar shapes are really good, but they have some
 # fuzziness at edges, lidar doesn't actually know how far in the walls sit, and it can get confused when trees touch the
@@ -313,7 +319,9 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                 ak_all = ab[4:4 + nx * ny][np.flatnonzero(m)]
         # THE BUILT THINGS AT ANY HEIGHT (2026-11-27): the large labeller's walls, pillars, floors off the ground and
         # roofs seen from under, wherever they stand up to STRUCT_TOP_M, put down onto their squares with their height
-        sb = ~g & np.isin(ak_all, (8, 9, 10)) & (hgt > -0.5) & (hgt <= STRUCT_TOP_M)
+        # and A POOL (11, the yard labeller; 2026-11-28) wherever its cells lie, at the ground or under it: a pool's water is
+        # below its edge, and the depth on water is poor (what it reflects), so from POOL_LOW_M under the ground
+        sb = ((~g & np.isin(ak_all, (8, 9, 10)) & (hgt > -0.5)) | ((ak_all == POOL_K) & (hgt > POOL_LOW_M))) & (hgt <= STRUCT_TOP_M)
         if k["name"] in ylab:
             yi = ylab[k["name"]].ravel()[np.flatnonzero(m)]
             ys = (yi > 0) & (dist[m] <= YARD_MAX_M) & (hgt > -0.5) & (hgt <= STRUCT_TOP_M)
@@ -1133,6 +1141,22 @@ def main():
               f"OPEN {int(deck_sq.sum() * SQ):,} sq ft ({int(l_deck.sum() * SQ):,} from the lidar's shapes, {int((w_deck & deck_sq & ~l_deck).sum() * SQ):,} from the walks alone).")
     if any(Ps):
         print(f"  ARCORE'S SURFACES: {pstat['walls']} walls, {pstat['walls kept']} of them along built things the labels saw (the rest, a fence or a hedge, left out); {pstat['floors']} floors off the ground of 16 sq ft or more, {pstat['floors kept']} where the labels saw a floor; {pstat['ceilings']} ceilings over 6 ft.")
+    # THE POOL'S SQUARES (2026-11-28): its own kind on the map, over the ground and over what the built rule made of it
+    pool_c = (BK == POOL_K) & ~veto_far
+    pool_sq = np.zeros((H, W), bool)
+    if pool_c.any():
+        np_, _a, _b, _c, nsp = sq_stats(pool_c)
+        other_ = bgrid(bok & np.isin(BK, (8, 9, 10))) + grid((Ad > 0) & (Ad != POOL_K))
+        pool_sq = (np_ >= MIN_PTS) & (np_ >= other_) & (nsp >= 2)
+        pool_sq = ndimage.binary_closing(pool_sq, structure=np.ones((3, 3)), iterations=1) | pool_sq
+        plab, pn_ = ndimage.label(pool_sq, structure=np.ones((3, 3)))
+        if pn_:
+            psz = np.bincount(plab.ravel()); psz[0] = 0
+            pool_sq = psz[plab] * SQ >= POOL_MIN_SQFT
+        pool_sq &= ~roofed_sq
+    print(f"  THE POOL: {int(pool_c.sum()):,} cells the yard labeller calls pool; {int(pool_sq.sum() * SQ):,} sq ft of pool on the map "
+          f"(of it called solid by the built rule {int((pool_sq & solid_sq).sum() * SQ):,}, open {int((pool_sq & deck_sq).sum() * SQ):,}); "
+          f"{int(ndimage.label(pool_sq, structure=np.ones((3, 3)))[1]) if pool_sq.any() else 0} piece(s).")
     print(f"  BUILT THINGS: {len(BE):,} cells off the ground ({int((BK == 8).sum()):,} walls, pillars, doors; {int((BK == 9).sum()):,} floors, steps, railings; {int((BK == 10).sum()):,} roofs seen from under); "
           f"SOLID {int(solid_sq.sum() * SQ):,} sq ft (of it under a roof seen from below {int((roofed_sq & solid_sq).sum() * SQ):,}), OPEN (a deck's boards) {int(deck_sq.sum() * SQ):,} sq ft.")
     print(f"  BUILT, WHAT WAS LEFT OUT: cells the phone's own label says are sky, a tree, terrain, a car or a person {int(veto_lab.sum()):,}; "
@@ -1245,6 +1269,7 @@ def main():
             # the built things over all of it: a deck's boards (5), and walls, pillars and what stands under a roof (4)
             g8[deck_sq] = 5
             g8[solid_sq] = 4
+            g8[pool_sq] = 6     # a pool, over all of it (it holds water: neither ground, nor a roof, nor a deck)
             # THE OWNER'S ERASURES of the ground, at the size they were erased at (edits' cellM)
             erased_sq = np.zeros((H, W), bool)
             if edits and isinstance(edits.get("erased"), list):
@@ -1252,7 +1277,7 @@ def main():
                 gone = 0
                 # only where the square is still the kind the owner erased: a square erased as turf that is now called
                 # porous ground is not taken away (the owner erased the turf, not the ground)
-                KV = {"turf": 1, "paving": 2, "porous": 3, "solid": 4, "open": 5}
+                KV = {"turf": 1, "paving": 2, "porous": 3, "solid": 4, "open": 5, "pool": 6}
                 for e in edits["erased"]:
                     if len(e) >= 3 and e[0] == "g":
                         want = KV.get(str(e[3])) if len(e) >= 4 else None
@@ -1300,7 +1325,7 @@ def main():
             print(f"     SPECKS OF TURF INSIDE PAVING (a patch of {GF.SPECK_SQFT} sq ft or less, {100 * GF.SURROUND:.0f}% of what is called round it paving): {pcs:,} patches, {int(ch * SQ):,} sq ft, made paving.")
             # THE GAPS FILLED (the lawn mapper's rules under a tree, public/lib/stage3.js: bridge and reach), never into an
             # erased square, a plant standing on the ground or a built thing; first held out to see how right it is
-            blocked = erased_sq | plant_ground | np.isin(g8, (4, 5))
+            blocked = erased_sq | plant_ground | np.isin(g8, (4, 5, 6))
             ho = GF.holdout(g8, SQ, CELL * FT, blocked)
             for kk, nm_ in ((1, "turf"), (2, "paving")):
                 hd, same, other, left = ho[kk]
@@ -1323,7 +1348,7 @@ def main():
             json.dump(sdoc, open(os.path.join(os.path.dirname(keep) or ".", "structures.json"), "w"))
             print(f"     The built things for the fused model: {int((sk_ == 6).sum() * SQ):,} sq ft where the lidar's built thing is not; {int((sk_ == 4).sum() * SQ):,} sq ft solid (tops in the middle {np.median(tp_[sk_ == 4]) / 10 * FT if (sk_ == 4).any() else 0:.0f} ft), {int((sk_ == 5).sum() * SQ):,} sq ft open (boards in the middle {np.median(tp_[sk_ == 5]) / 10 * FT if (sk_ == 5).any() else 0:.1f} ft up); kept as structures.json ({os.path.getsize(os.path.join(os.path.dirname(keep) or '.', 'structures.json')) / 1e3:.0f} KB).")
             json.dump({"v": 1, "cellM": CELL, "i0": i0, "j0": j0, "w": int(W), "h": int(H), "from": "the walk's ground points by the phone's own labels",
-                       "what": "one byte a square, rows south to north: 0 not called, 1 grass, 2 paved, 3 porous ground: bare soil, woodchips, moss (a patch of 4 sq ft or more), 4 solid structure (walls, pillars, what stands under a roof), 5 open structure (a deck's boards: rain passes through); 9 grass and 10 paved GUESSED (a gap filled, not seen)", "enc": "zlib+base64",
+                       "what": "one byte a square, rows south to north: 0 not called, 1 grass, 2 paved, 3 porous ground: bare soil, woodchips, moss (a patch of 4 sq ft or more), 4 solid structure (walls, pillars, what stands under a roof), 5 open structure (a deck's boards: rain passes through), 6 a pool; 9 grass and 10 paved GUESSED (a gap filled, not seen)", "enc": "zlib+base64",
                        "kinds": base64.b64encode(zlib.compress(g8.tobytes(), 9)).decode()}, open(keep, "w"))
             print(f"     Kept for the start page's map: {os.path.basename(keep)} ({os.path.getsize(keep) / 1e3:.0f} KB).")
     return 0

@@ -5950,3 +5950,16 @@ built squares walk to walk: walk 1 against walk 2 the same kind on 89% of 289 sq
 same kind is now deck or solid, so this is the deck/solid split agreeing across walks). The ground unchanged: walk 1
 against walk 2 96.1% of 2,688 sq ft. Not yet checked against the owner's eye: whether 1,141 sq ft is the deck's real
 size (two levels together) is for the owner to say from the map.
+
+## 109. A pool, its own kind on the map (Sat 2026-11-28, 4:30 pm Eastern)
+
+The owner, 2026-11-28: "Hot tub and shed can count for building honestly, in terms of our purposes they're really
+identical. Pool is a bit different though, that needs its own class." BUILT: the yard labeller's pool is kind 11 in
+key-*.ade (ground_labels.py; a hot tub and a shed stay built, 8); surfaces.py keeps pool cells from 1.5 m under the
+ground up (a pool's water lies below its edge, and depth on water is poor), and a square is POOL (6 in surfaces-map.json,
+drawn blue, its own box under the map, erasable) where its pool cells are 3 or more, at least as many as every other
+labelled cell there, from two sources or more, in pieces of 12 sq ft or more, not under a roof; over whatever the built
+rule made of it. HARD (surfaces_selftest.py, a drawn pool of 21.5 sq ft on the lawn seen by two pictures): 20 sq ft of
+pool, and the lawn before it and the deck behind it are not pool. Not yet on a real walk: the labeller v2 had too few of
+the owner's pool names to be judged (section 106), so a pool on the map waits on the owner's new walk and names for it.
+structures.json (the fused model's) is unchanged: a pool square is no claim there.

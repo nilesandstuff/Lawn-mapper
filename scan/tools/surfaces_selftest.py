@@ -2,7 +2,7 @@
 A DRAWN WALK FOR surfaces.py (core session, 2026-11-27): a twin folder made from a scene of known shapes, run through
 surfaces.py --ade --keep, and the kept squares checked. The scene, in the walk's own metres (y up, the walk's ground
 at y = 0): a lawn, a paved strip down its west side with a 2 ft x 2 ft speck of grass in it, a 3 ft hole in the lawn
-where nothing was seen, a deck's boards 0.6 m up, and a wall. Two pictures look at the deck and the wall.
+where nothing was seen, a deck's boards 0.6 m up, a pool in front of it (by its label alone), and a wall. Two pictures look at the deck and the wall.
 
     python scan/tools/surfaces_selftest.py
 """
@@ -37,6 +37,7 @@ def look_at(eye, target):
 DECK = (2.0, 4.5, -7.0, -4.0, 0.6)     # x0, x1, z0, z1, height
 SHED = (-4.5, -2.5, -8.0, -6.5)        # x0, x1, z0, z1: a shed 2 m tall, only the walk's kept points on its walls
 WALL_Z = -10.0
+POOL = (2.0, 4.0, -3.9, -2.9)          # x0, x1, z0, z1: ground the yard labeller calls pool (2026-11-28), in front of the deck
 
 
 def scene_hit(o, d):
@@ -98,6 +99,7 @@ def make(d):
     # deck, and five along the wall from 4.5 m)
     views = [([1.0, 1.5, -2.5], [3.2, 0.3, -5.5]), ([5.5, 1.5, -3.0], [3.2, 0.3, -5.5])]
     views += [([x0, 1.5, -5.5], [x0, 1.2, WALL_Z]) for x0 in (-4.0, -2.0, 0.0, 2.0, 4.0)]
+    views += [([3.0, 1.5, -0.8], [3.0, 0.0, -3.4]), ([0.6, 1.5, -1.6], [3.0, 0.0, -3.4])]   # two looks at the pool (a pool square wants two sources too)
     for i, (eye, tgt) in enumerate(views):
         C = look_at(eye, tgt)
         name = f"key-{i:04d}.jpg"
@@ -119,6 +121,9 @@ def make(d):
                 dist[k], conf[k] = tt, 1.0
                 sem[k] = (6, 7, 2)[what]          # terrain, structure, building
                 ade[k] = (1, 8, 8)[what]          # turf, and the deck's boards labelled "wall" like the wall (the owner's deck, 2026-11-27): the shape must tell them apart
+                hp = np.asarray(eye, float) + tt * dw
+                if what == 0 and POOL[0] <= hp[0] <= POOL[1] and POOL[2] <= hp[2] <= POOL[3]:
+                    ade[k] = 11                   # a pool (the yard labeller's own kind)
                 yi[k] = (17, 9, 1)[what]          # the yard labeller: lawn, deck, house (yard_labels.THINGS, 1-based)
         r = np.concatenate([[nx, ny], np.round(dist * 1000), np.round(conf * 255)]).astype("<u2")
         r.tofile(os.path.join(d, name.replace(".jpg", ".rdepth")))
@@ -229,6 +234,8 @@ def check(j, r, tmp):
         assert sat(sk, 0.0, WALL_Z + 0.1) == 4 and sat(tp, 0.0, WALL_Z + 0.1) >= 25, "the wall's top for the fused model"
         assert sat(sk, 2.0, -1.0) == 0, "the lawn: looked at, no claim"
         assert at(-1.0, -7.5) != 4, f"a trunk only the walk's points called building is not solid ({at(-1.0, -7.5)})"
+        assert at(3.0, -3.4) == 6, f"the pool, its own kind ({at(3.0, -3.4)})"
+        assert at(3.0, -2.0) != 6 and at(3.0, -4.6) != 6, "the pool no bigger than it is (the lawn before it, the deck behind it)"
         kinds = np.bincount(g.ravel(), minlength=11)
         print("surfaces selftest: ok;", ", ".join(f"{k}: {v}" for k, v in enumerate(kinds) if v))
         return g

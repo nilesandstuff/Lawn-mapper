@@ -29,6 +29,7 @@ SEG_MODEL = "nvidia/segformer-b0-finetuned-ade-512-512"
 # and since 2026-11-27 (the owner: "add structures to the colors... Solid structures, and structures like decks, that water
 # can pass through"): 8 built solid (walls, a house, pillars, doors), 9 a floor off the ground (a deck's or a porch's
 # boards, steps, railings), 10 a roof seen from under it (a porch's ceiling, an awning): surfaces.py reads them at any height
+# and since 2026-11-28: 11 a pool (the yard labeller only; its water and its edge, read by surfaces.py at or below the ground)
 KIND_OF = {"grass": 1, "field": 1, "plant": 2, "flower": 2, "earth": 3, "sand": 3, "dirt track": 3, "land": 3,
            "road": 4, "sidewalk": 4, "path": 4, "runway": 4, "rock": 5, "stone": 5, "tree": 6, "palm": 6,
            "wall": 8, "building": 8, "house": 8, "column": 8, "door": 8, "windowpane": 8, "skyscraper": 8, "hovel": 8,
@@ -36,12 +37,13 @@ KIND_OF = {"grass": 1, "field": 1, "plant": 2, "flower": 2, "earth": 3, "sand": 
            "floor": 9, "stairs": 9, "step": 9, "stairway": 9, "pier": 9, "stage": 9, "railing": 9, "bannister": 9,
            "ceiling": 10, "awning": 10}
 # THE YARD LABELLER (2026-11-28, distill_modal.py on the owner's names; docs/SCAN-PLAN.md 105): its kinds -> these.
-# A pool and a hot tub stand as SOLID until the map has a kind of its own for water held (the owner: "pool should be it's
-# own kind since it traps water"); a deck's boards and steps are a floor off the ground (OPEN).
+# A POOL IS ITS OWN KIND (11; the owner, 2026-11-28: "Hot tub and shed can count for building honestly, in terms of our
+# purposes they're really identical. Pool is a bit different though, that needs its own class"): a hot tub and a shed
+# stand as built (SOLID); a deck's boards and steps are a floor off the ground (OPEN).
 YARD_TO = {"other": 7, "grass": 1, "mulch": 3, "bare ground": 3, "paving": 4, "rock": 5, "shrub": 2, "tree": 6, "house": 8,
-           "deck": 9, "stairs": 9, "fence": 7, "pool": 8, "hot tub": 8, "shed": 8, "sky": 0, "movable": 7}
+           "deck": 9, "stairs": 9, "fence": 7, "pool": 11, "hot tub": 8, "shed": 8, "sky": 0, "movable": 7}
 YARD_W, YARD_H = 320, 704
-KIND_NAMES = ["none", "turf", "low plants", "porous", "paved", "rock", "tree", "other", "built", "floor", "roof from under"]
+KIND_NAMES = ["none", "turf", "low plants", "porous", "paved", "rock", "tree", "other", "built", "floor", "roof from under", "pool"]
 NK = len(KIND_NAMES)
 
 
