@@ -19,7 +19,7 @@ on:
         description: 'The version the files are kept as (models/<name>-v<version>.onnx)'
         default: '1'
       what:
-        description: 'ground: the ground labeller, taught by the large one; yard: the yard labeller, taught by the owner''s names (one named walk)'
+        description: 'ground: the ground labeller, taught by the large one; yard: the yard labeller, taught by the owner''s names and corrections'
         default: 'ground'
 
 permissions:
@@ -48,14 +48,14 @@ jobs:
           set -o pipefail
           pip install --quiet modal numpy scipy pillow "transformers>=4.45,<5"
           : > distill.txt; DIRS=""
-          # THE YARD LABELLER (2026-11-28; scan/tools/yard_distill_prep.py): the owner's names ONLY, on every named walk
+          # THE YARD LABELLER (2026-11-28; scan/tools/yard_distill_prep.py): the owner's names and corrections (label.html) ONLY, on every walk
           # given (the owner: "only do training on labels that I made... I avoided labeling things with ambiguous
           # segments"); CLIPSeg on the free CPU here only for the yardstick
           if [ "$WHAT" = yard ]; then
             pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu > /dev/null
             for W in $(echo "$WALKS" | tr ',' ' '); do
               [[ "$W" =~ ^[0-9]{13}$ ]] || { echo "not a walk id"; exit 1; }
-              node scan/tools/twin-r2.mjs parts "$W" "w-$W" seg.json seg-names.json 'seg-*.png' segments-masks.npz 'key-*.jpg' | tail -1 | tee -a distill.txt
+              node scan/tools/twin-r2.mjs parts "$W" "w-$W" seg.json seg-names.json 'seg-*.png' segments-masks.npz 'key-*.jpg' 'keys-*' fix.json 'fix-*.png' | tail -1 | tee -a distill.txt
               DIRS="$DIRS w-$W"
             done
             python scan/tools/yard_distill_prep.py data.npz $DIRS --owner-only 2>&1 | grep -v -i "warn\|slow image processor" | tee -a distill.txt

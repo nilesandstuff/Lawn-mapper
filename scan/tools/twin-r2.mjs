@@ -108,14 +108,20 @@ async function main() {
   // THE WALKS THE OWNER HAS NAMED (2026-11-28): every walk with seg-names.json, when it was last saved and how many names
   // it holds. Walk ids, times and counts only: a walk's own title can be a place, and this log is public.
   if (cmd === 'named') {
-    const rows = (await list(base, token, 'twins/')).filter((o) => /^twins\/\d{13}\/seg-names\.json$/.test(o.key));
+    // and since 2026-11-28 every walk with the owner's corrections of the labeller (fix.json, scan/public/label.html)
+    const rows = (await list(base, token, 'twins/')).filter((o) => /^twins\/\d{13}\/(seg-names|fix)\.json$/.test(o.key));
     rows.sort((x, y) => new Date(y.last_modified) - new Date(x.last_modified));
     console.log(`\nNAMED WALKS: ${rows.length}.`);
     for (const o of rows) {
       const w = o.key.split('/')[1];
       let n = '?';
-      try { const j = JSON.parse(Buffer.from(await readObject(BUCKET, o.key)).toString('utf8')); n = `${Object.values(j.names || {}).filter(Boolean).length} things, ${Object.values(j.shapes || {}).filter(Boolean).length} single shapes`; } catch { /* the count only */ }
-      console.log(`  walk ${w} (begun ${new Date(Number(w)).toISOString().slice(0, 16)} UTC): names saved ${new Date(o.last_modified).toISOString().slice(0, 16)} UTC; ${n}.`);
+      const fix = o.key.endsWith('/fix.json');
+      try {
+        const j = JSON.parse(Buffer.from(await readObject(BUCKET, o.key)).toString('utf8'));
+        n = fix ? (() => { const ph = Object.values(j.photos || {}); return `${ph.filter((x) => x.done).length} photos corrected and done, ${ph.length} touched, ${ph.reduce((a, x) => a + (x.drawn || 0), 0).toLocaleString()} cells drawn`; })()
+          : `${Object.values(j.names || {}).filter(Boolean).length} things, ${Object.values(j.shapes || {}).filter(Boolean).length} single shapes`;
+      } catch { /* the count only */ }
+      console.log(`  walk ${w} (begun ${new Date(Number(w)).toISOString().slice(0, 16)} UTC): ${fix ? 'corrections' : 'names'} saved ${new Date(o.last_modified).toISOString().slice(0, 16)} UTC; ${n}.`);
     }
     return;
   }

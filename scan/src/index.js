@@ -16,7 +16,7 @@
 
 import { afterWalks } from './after.js';
 import { walks } from './walks.js';
-import { twin, reference, warp, things, plants, marks, surfaces, edits } from './twin.js';
+import { twin, reference, warp, things, plants, marks, surfaces, edits, model } from './twin.js';
 import { recording } from './recording.js';
 import { thermal, noteWalk } from './thermal.js';
 import { noteSnap } from './thermal-snap.js';
@@ -118,6 +118,9 @@ export default {
     // the map's photo stretched onto the lidar (src/twin.js warp): the admin only
     const warped = await warp(request, env, url, { isAdmin });
     if (warped) return warped;
+    // the models the phone runs itself (src/twin.js model; the label corrector): the admin only
+    const modelled = await model(request, env, url, { isAdmin });
+    if (modelled) return modelled;
     // the walks' twins (src/twin.js): the admin only, the same way
     // DEV ONLY: a map's thermal walks, for the water map (src/thermal.js): the admin only
     const heat = await thermal(request, env, url, { isAdmin });

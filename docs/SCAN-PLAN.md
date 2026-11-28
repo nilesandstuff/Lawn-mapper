@@ -5963,3 +5963,24 @@ rule made of it. HARD (surfaces_selftest.py, a drawn pool of 21.5 sq ft on the l
 pool, and the lawn before it and the deck behind it are not pool. Not yet on a real walk: the labeller v2 had too few of
 the owner's pool names to be judged (section 106), so a pool on the map waits on the owner's new walk and names for it.
 structures.json (the fused model's) is unchanged: a pool square is no claim there.
+
+## 110. The owner corrects the labeller's own guess (label.html, Sat 2026-11-28, 5:30 pm Eastern)
+
+The owner, on naming Segment Anything's shapes: "it has a lot of deficiencies regarding the things it chooses to segment
+at all, the things it lumps into one segment, and the things it segments too granularly"; to correcting the guess
+instead: "I like your idea for correcting the naming. Build all of that. The tap an object in the image to select could
+be useful too. Or even a content aware select tool like in Photoshop."
+BUILT: scan/public/label.html (linked from each walk's twin page and the start page's list). The yard labeller runs on
+the phone itself (onnxruntime-web 1.20.1 from jsDelivr; the model from GET /api/scan/model, admin only, the twin
+bucket's models/), its guess on a 160 x 352 grid a photo (twice the teaching grid), unsure (under 50%) striped. Tools: tap
+an area (a patch of one colour), a magic wand (by colour, stopping at edges), tap an object (SlimSAM-77, Apache 2.0, by
+transformers.js 3.1.2 in the browser, loaded on first use: points in and out), a brush; "unsure: do not teach"; "the
+rest is right". Kept as fix.json and fix-NNNN.png beside the walk (label-tools.js has the format). TAUGHT
+(yard_distill_prep.py fix_lessons, S5 fetches them): what the owner drew, and the guess only on a photo they marked done,
+only where it was sure; never "unsure". HARD (a stand-in model and drawn photos, headless Chromium at phone size): every
+tool selects and saves; SlimSAM outlined a drawn square (1,183 of about 1,220 cells); the prep read two corrected photos
+into lessons. Not yet used by the owner.
+WHAT THE LABELLER KNOWS (asked by the owner the same day; facts of the model, not measurements): it labels each photo
+alone, with no memory between photos; the map's update joins the photos afterwards, by depth, square by square. Within
+one photo it sees the whole picture (SegFormer's attention spans it) at 320 x 704, so context can be learned, but only
+what its lessons show.

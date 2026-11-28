@@ -34,7 +34,7 @@ async function studies() {
   }));
   rows.sort((a, b) => (b.at || 0) - (a.at || 0));
   document.getElementById('studies-list').innerHTML = rows.map(({ t, place, at }) =>
-    `<li style="margin:.35rem 0"><a href="/twin.html?walk=${encodeURIComponent(t.walk)}${t.studies ? '#studies' : t.segments ? '#segments' : ''}">${t.studies ? `${t.studies} stud${t.studies === 1 ? 'y' : 'ies'}` : t.segments ? 'Cut into things' : 'Its twin'}</a> &middot; <a href="/cloud.html?walk=${encodeURIComponent(t.walk)}">every point in 3D</a>${t.nameable ? ` &middot; <a href="/name.html?walk=${encodeURIComponent(t.walk)}">name the things</a>` : ''} <span class="dim">: ${esc(place)}, walked ${at ? esc(new Date(at).toLocaleString()) : esc(t.walk)}${t.keys ? `, ${t.keys} photos` : ''}</span></li>`).join('');
+    `<li style="margin:.35rem 0"><a href="/twin.html?walk=${encodeURIComponent(t.walk)}${t.studies ? '#studies' : t.segments ? '#segments' : ''}">${t.studies ? `${t.studies} stud${t.studies === 1 ? 'y' : 'ies'}` : t.segments ? 'Cut into things' : 'Its twin'}</a> &middot; <a href="/cloud.html?walk=${encodeURIComponent(t.walk)}">every point in 3D</a>${t.nameable ? ` &middot; <a href="/name.html?walk=${encodeURIComponent(t.walk)}">name the things</a>` : ''}${t.keys ? ` &middot; <a href="/label.html?walk=${encodeURIComponent(t.walk)}">${t.corrected ? 'correcting the labeller' : 'correct the labeller'}</a>` : ''} <span class="dim">: ${esc(place)}, walked ${at ? esc(new Date(at).toLocaleString()) : esc(t.walk)}${t.keys ? `, ${t.keys} photos` : ''}</span></li>`).join('');
   document.getElementById('studies').hidden = false;
 }
 studies().catch(() => {});

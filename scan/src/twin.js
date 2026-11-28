@@ -21,7 +21,7 @@ import { decodeThings, encodeThings } from '../lib/things.js';
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 export const MAX_PART = 8 * 1024 * 1024;
-export const PART = /^(meta|live|end|splat|fixed|inspect|consensus|thermal-notes|thermal-placement|thermal-snap|view|seg|seg-names|mend|trunks|plants|plants-phone|built|start|owner-trunks|onref|mapwalks|planes)\.json$|^(inspect-points|view-rgb|view-kind|view-dense|view-mended|erased)\.bin$|^(cloud|track|labels|weak|weaklabels)-\d{4}\.bin$|^keys-\d{4}\.json$|^key-\d{4}\.(jpg|depth|sdepth|rdepth|sem)$|^splat\.splat$|^splat-compare\.jpg$|^mesh\.bin$|^seg-\d{4}\.png$|^segments-[a-z-]{1,40}\.(png|jpg)$|^study-[a-z0-9]{1,24}(\.json|-[a-z0-9-]{1,60}\.(png|jpg))$/;
+export const PART = /^(meta|live|end|splat|fixed|inspect|consensus|thermal-notes|thermal-placement|thermal-snap|view|seg|seg-names|mend|trunks|plants|plants-phone|built|start|owner-trunks|onref|mapwalks|planes)\.json$|^(inspect-points|view-rgb|view-kind|view-dense|view-mended|erased)\.bin$|^(cloud|track|labels|weak|weaklabels)-\d{4}\.bin$|^keys-\d{4}\.json$|^key-\d{4}\.(jpg|depth|sdepth|rdepth|sem)$|^splat\.splat$|^splat-compare\.jpg$|^mesh\.bin$|^seg-\d{4}\.png$|^segments-[a-z-]{1,40}\.(png|jpg)$|^study-[a-z0-9]{1,24}(\.json|-[a-z0-9-]{1,60}\.(png|jpg))$|^fix\.json$|^fix-\d{4}\.png$/;
 export const WALK = /^[0-9a-zA-Z_-]{1,40}$/;
 const TYPES = { json: 'application/json', bin: 'application/octet-stream', jpg: 'image/jpeg', png: 'image/png' };
 export const typeOf = (part) => TYPES[part.split('.').pop()] || 'application/octet-stream';
@@ -54,6 +54,7 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
         if (/\/segments-[a-z-]+\.jpg$/.test(o.key)) x.segments = (x.segments || 0) + 1;
         if (/\/study-[a-z0-9]+\.json$/.test(o.key)) x.studies = (x.studies || 0) + 1;
         if (/\/seg\.json$/.test(o.key)) x.nameable = true;
+        if (/\/fix\.json$/.test(o.key)) x.corrected = true;   // the owner has corrected the labeller here (label.html)
         if (/\/view\.json$/.test(o.key)) x.viewable = true; // made ready for the 3D view (cloud.html)
         x.uploaded = Math.max(x.uploaded, Date.parse(o.uploaded) || 0);
         walks.set(w, x);
@@ -81,7 +82,7 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
       if (!o) return json({ error: 'Not found' }, 404);
       // a part that is made again (the 3D view's files, the erasing, the names, the studies) is never kept by the
       // browser: kept an hour, a walk prepared again was shown from its first file (2026-11-21)
-      return new Response(o.body, { headers: { 'Content-Type': typeOf(part), 'Cache-Control': /^(view|erased|seg|study|judged|live|meta|mend|trunks|plants|built|owner-)/.test(part) ? 'private, no-store' : 'private, max-age=3600' } });
+      return new Response(o.body, { headers: { 'Content-Type': typeOf(part), 'Cache-Control': /^(view|erased|seg|study|judged|live|meta|mend|trunks|plants|built|owner-|fix)/.test(part) ? 'private, no-store' : 'private, max-age=3600' } });
     }
     const parts = [];
     let cursor;
@@ -310,4 +311,23 @@ export async function reference(request, env, url, { isAdmin }) {
     return json({ ok: true, map, bytes: body.byteLength });
   }
   return json({ error: 'method' }, 405);
+}
+
+/*
+ * THE MODELS KEPT FOR THE PHONE (core session, 2026-11-28; scan/tools/model-put.mjs writes them under models/): the
+ * label corrector (label.html) runs the yard labeller on the phone itself, so it reads the ONNX file and its kinds.
+ *   GET /api/scan/model?name=yard-labeller-v2.onnx
+ * The admin only. Kept by the browser a day: a new version is a new name.
+ */
+export const MODEL = /^[a-z0-9][a-z0-9.-]{0,79}\.(onnx|json)$/;
+export async function model(request, env, url, { isAdmin }) {
+  if (url.pathname !== '/api/scan/model') return null;
+  if (!(await isAdmin(request, env))) return json({ error: 'Not found' }, 404);
+  if (!env.TWIN) return json({ error: 'no-bucket' }, 503);
+  if (request.method !== 'GET') return json({ error: 'method' }, 405);
+  const name = url.searchParams.get('name') || '';
+  if (!MODEL.test(name)) return json({ error: 'which model?' }, 400);
+  const o = await env.TWIN.get(`models/${name}`);
+  if (!o) return json({ error: 'Not found' }, 404);
+  return new Response(o.body, { headers: { 'Content-Type': name.endsWith('.json') ? 'application/json' : 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' } });
 }

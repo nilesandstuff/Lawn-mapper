@@ -21,6 +21,7 @@ Counts and shares only.
 """
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -62,21 +63,88 @@ def teacher(cs, pn):
     return t
 
 
+def keys_times(d):
+    """The walk's photos' times (keys-*.json), by name."""
+    t = {}
+    for n in sorted(os.listdir(d)):
+        if re.fullmatch(r"keys-\d+\.json", n):
+            for k in json.load(open(os.path.join(d, n))):
+                t[k["name"]] = k.get("t", 0)
+    return t
+
+
+def fix_lessons(d):
+    """THE OWNER'S CORRECTIONS (scan/public/label.html, 2026-11-28; the format in label-tools.js): fix.json and
+    fix-NNNN.png -> { photo: lessons on the teaching grid (ours, 255 none) }. Taught: what the owner drew (green 1), and
+    on a photo they marked done the labeller's guess they accepted (green 2); never "unsure", never an unaccepted guess.
+    The label grid is twice the teaching grid: a teaching cell takes a kind when two or more of its four cells are
+    taught and all of those agree (an edge between two kinds is left untaught)."""
+    f = os.path.join(d, "fix.json")
+    if not os.path.exists(f):
+        return {}
+    from PIL import Image
+    fx = json.load(open(f))
+    fk = fx.get("kinds") or KINDS
+    lut = np.full(256, 255, np.uint8)
+    for i, k in enumerate(fk):
+        lut[i + 1] = KINDS.index(k) if k in KINDS else 255
+    out = {}
+    for name, meta in (fx.get("photos") or {}).items():
+        m = re.fullmatch(r"key-(\d{4})\.jpg", name)
+        png = os.path.join(d, f"fix-{m.group(1)}.png") if m else ""
+        if not (m and os.path.exists(png)):
+            continue
+        a = np.asarray(Image.open(png).convert("RGBA"))
+        r, g = a[..., 0], a[..., 1]
+        teach = (r > 0) & ((g == 1) | (bool(meta.get("done")) & (g == 2)))
+        t = np.where(teach, lut[r], 255).astype(np.int16)
+        H2, W2 = t.shape
+        if (H2, W2) != (2 * TTH, 2 * TTW):
+            t = N.resize_nearest(t.astype(np.uint8), (2 * TTH, 2 * TTW)).astype(np.int16)
+        b = t.reshape(TTH, 2, TTW, 2).transpose(0, 2, 1, 3).reshape(TTH, TTW, 4)
+        ok = b != 255
+        lo, hi = np.where(ok, b, 999).min(-1), np.where(ok, b, -1).max(-1)
+        out[name] = np.where((ok.sum(-1) >= 2) & (lo == hi), lo, 255).astype(np.uint8)
+    return out
+
+
 def prep_walk(d, wi, owner_only, torch):
-    """One named walk -> its pictures, lessons, owner cells, held-out run, and the yardstick counts."""
-    seg, names = json.load(open(os.path.join(d, "seg.json"))), json.load(open(os.path.join(d, "seg-names.json")))
-    truth, shape_maps, _, _, n_named, _ = N.owner_maps(d, seg, names)
-    pics = seg["pictures"]
-    order = sorted(range(len(pics)), key=lambda p: pics[p]["t"])
-    use = [p for p in order if shape_maps[p] is not None and truth[p] is not None and (truth[p] > 0).any()
-           and os.path.exists(os.path.join(d, pics[p]["photo"]))]
+    """One walk -> its pictures, lessons, owner cells, held-out run, and the yardstick counts. Its lessons: the owner's
+    names on the shapes (seg-names.json), and their corrections of the labeller (fix.json), the corrections first
+    where both speak."""
     grid = (TTH, TTW)
     small = lambda m: N.resize_nearest(m, grid)
-    mf = os.path.join(d, "segments-masks.npz")
-    pan = N.panoptic_maps(np.load(mf, allow_pickle=False), len(pics)) if os.path.exists(mf) else None
-    cs = N.clipseg_maps(d, [pics[p]["photo"] for p in use], [grid] * len(use), torch, print)
+    times, own, pan_of, n_named, from_names = keys_times(d), {}, {}, 0, []
+    if os.path.exists(os.path.join(d, "seg.json")) and os.path.exists(os.path.join(d, "seg-names.json")):
+        seg, names = json.load(open(os.path.join(d, "seg.json"))), json.load(open(os.path.join(d, "seg-names.json")))
+        truth, shape_maps, _, _, n_named, _ = N.owner_maps(d, seg, names)
+        pics = seg["pictures"]
+        mf = os.path.join(d, "segments-masks.npz")
+        pan = N.panoptic_maps(np.load(mf, allow_pickle=False), len(pics)) if os.path.exists(mf) else None
+        for p, pic in enumerate(pics):
+            if shape_maps[p] is None or truth[p] is None or not (truth[p] > 0).any() or not os.path.exists(os.path.join(d, pic["photo"])):
+                continue
+            own[pic["photo"]] = to_ours(small(truth[p])); from_names.append(pic["photo"])
+            times.setdefault(pic["photo"], pic["t"])
+            if pan is not None:
+                pan_of[pic["photo"]] = to_ours(small(pan[p]))
+    fixes = fix_lessons(d)
+    n_fixed = 0
+    for nm, t in fixes.items():
+        if not (t != 255).any() or not os.path.exists(os.path.join(d, nm)):
+            continue
+        n_fixed += 1
+        own[nm] = np.where(t != 255, t, own[nm]) if nm in own else t
+    use = sorted(own, key=lambda nm: times.get(nm, 0))
+    yard = {"clipseg": [0, 0], "panoptic": [0, 0], "teacher": [0, 0]}
+    if not use:
+        print(f"  walk {wi + 1}: nothing named or corrected.")
+        return [], [], [], np.zeros(0, np.uint8), yard
+    # CLIPSeg for the yardstick (and the teacher, when not the owner's lessons only), on the named walks' photos only
+    named_use = [nm for nm in use if nm in set(from_names)]
+    cs = dict(zip(named_use, N.clipseg_maps(d, named_use, [grid] * len(named_use), torch, print))) if named_use else {}
     # the held-out run: the quarter of the pictures, by time, whose share of the owner's cells is closest to a quarter
-    named_px = np.array([(small(truth[p]) > 0).sum() for p in use], np.float64)
+    named_px = np.array([(own[nm] != 255).sum() for nm in use], np.float64)
     k = max(1, int(round(HOLD * len(use))))
     best, s0 = 0, None
     for s in range(0, len(use) - k + 1):
@@ -86,22 +154,21 @@ def prep_walk(d, wi, owner_only, torch):
     hold = np.zeros(len(use), np.uint8)
     hold[best:best + k] = 1
     blobs, target, owner = [], [], []
-    yard = {"clipseg": [0, 0], "panoptic": [0, 0], "teacher": [0, 0]}
-    for i, p in enumerate(use):
-        own = to_ours(small(truth[p]))
-        c = to_ours(cs[i])
-        pn = to_ours(small(pan[p])) if pan is not None else np.full(grid, 255, np.uint8)
-        # THE OWNER'S NAMES ONLY (the owner, 2026-11-28: "only do training on labels that I made... I avoided labeling
-        # things with ambiguous segments"): what they did not name is not taught at all
-        t = own if owner_only else np.where(own != 255, own, teacher(c, pn))
-        blobs.append(open(os.path.join(d, pics[p]["photo"]), "rb").read())
-        target.append(t); owner.append(own)
-        if hold[i]:
-            on = own != 255
-            for nm, m in (("clipseg", c), ("panoptic", pn), ("teacher", teacher(c, pn))) if pan is not None else (("clipseg", c),):
-                yard[nm][0] += int((m[on] == own[on]).sum()); yard[nm][1] += int(on.sum())
-    print(f"  walk {wi + 1}: {len(use)} pictures with the owner's names ({n_named:,} shapes named), {int(hold.sum())} held out, a run of the walk by time holding {100 * named_px[hold == 1].sum() / max(1, named_px.sum()):.0f}% of its owner cells; the yardstick there: "
-          + ", ".join(f"{nm} {100 * a / max(1, b):.0f}%" for nm, (a, b) in yard.items() if b and (nm != "panoptic" or pan is not None)) + ".")
+    for i, nm in enumerate(use):
+        o_ = own[nm]
+        c = to_ours(cs[nm]) if nm in cs else np.full(grid, 255, np.uint8)
+        pn = pan_of.get(nm, np.full(grid, 255, np.uint8))
+        # THE OWNER'S LESSONS ONLY (the owner, 2026-11-28: "only do training on labels that I made... I avoided labeling
+        # things with ambiguous segments"): what they did not name or correct is not taught at all
+        t = o_ if owner_only else np.where(o_ != 255, o_, teacher(c, pn))
+        blobs.append(open(os.path.join(d, nm), "rb").read())
+        target.append(t); owner.append(o_)
+        if hold[i] and nm in cs:
+            on = o_ != 255
+            for nm_, m in (("clipseg", c), ("panoptic", pn), ("teacher", teacher(c, pn))):
+                yard[nm_][0] += int((m[on] == o_[on]).sum()); yard[nm_][1] += int(on.sum())
+    print(f"  walk {wi + 1}: {len(use)} pictures with the owner's lessons ({n_named:,} shapes named; {n_fixed} photos corrected), {int(hold.sum())} held out, a run of the walk by time holding {100 * named_px[hold == 1].sum() / max(1, named_px.sum()):.0f}% of its owner cells"
+          + ("; the yardstick there: " + ", ".join(f"{nm} {100 * a / max(1, b):.0f}%" for nm, (a, b) in yard.items() if b) if any(b for _, b in yard.values()) else "") + ".")
     return blobs, target, owner, hold, yard
 
 
@@ -115,8 +182,8 @@ def main():
     blobs, target, owner, hold, walk = [], [], [], [], []
     yard = {}
     for wi, d in enumerate(dirs):
-        if not os.path.exists(os.path.join(d, "seg-names.json")):
-            print(f"  walk {wi + 1}: no names; left out.")
+        if not (os.path.exists(os.path.join(d, "seg-names.json")) or os.path.exists(os.path.join(d, "fix.json"))):
+            print(f"  walk {wi + 1}: no names and no corrections; left out.")
             continue
         b, t, o, h, y = prep_walk(d, wi, owner_only, torch)
         blobs += b; target += t; owner += o; hold += list(h); walk += [wi] * len(b)
