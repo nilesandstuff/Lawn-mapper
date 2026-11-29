@@ -268,16 +268,40 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     tot = sum(len(w["e"]) for w in walks)
     f_ = CLOUD_VOX_M
     # a coarser cube does not shrink a cloud by its square when the cells are noise in the air as well as surfaces
-    # (2026-11-29: one coarsening left 3.8 million points of the cap's 2), so coarsen again until it is under
-    for _ in range(4):
+    # (2026-11-29: one coarsening left 3.8 million points of the cap's 2, and coarsening every point to under the cap
+    # took a 9.6 in cube, too coarse to see a wall's line), so the cells the map did not use are thinned first, again
+    # and again, and the ones it used (the walls and ground the map is made from) only if they alone are over the cap
+    def thin(w, sel, vox):
+        k_ = np.flatnonzero(sel)
+        if not len(k_):
+            return np.zeros(0, np.int64)
+        # one point a cube, as cloud_thin keeps, but as rows of k_
+        keep = np.zeros(len(k_), bool)
+        v = np.floor(np.c_[w["e"][k_], w["h"][k_], w["n"][k_]].astype(np.float32) / vox).astype(np.int64) + (1 << 20)
+        key = (v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2]
+        o = np.argsort(-(w["used"][k_] > 0).astype(np.int8), kind="stable")
+        _, first = np.unique(key[o], return_index=True)
+        keep[o[first]] = True
+        return k_[keep]
+    def take(w, rows):
+        for f in ("e", "h", "n", "kind", "used", "rgb"):
+            w[f] = w[f][rows]
+    fu = CLOUD_VOX_M
+    for _ in range(6):
         if tot <= CLOUD_CAP * 1.05:
             break
-        f_ *= float(np.sqrt(tot / CLOUD_CAP))
-        for w in walks:
-            if not len(w["e"]):
-                continue
-            t_ = cloud_thin([(np.c_[w["e"], w["h"], w["n"]].astype(np.float32), w["kind"], w["used"], w["rgb"])], f_)
-            w["e"], w["h"], w["n"], w["kind"], w["used"], w["rgb"] = t_[0][:, 0], t_[0][:, 1], t_[0][:, 2], t_[1], t_[2], t_[3]
+        n_used = sum(int((w["used"] > 0).sum()) for w in walks)
+        if n_used >= CLOUD_CAP:          # the used alone are over: every point coarser
+            f_ *= float(np.sqrt(tot / CLOUD_CAP)); fu = f_
+            for w in walks:
+                if len(w["e"]):
+                    take(w, np.sort(thin(w, np.ones(len(w["e"]), bool), f_)))
+        else:                            # the unused only, until they fit beside the used
+            fu *= max(1.25, float(np.sqrt((tot - n_used) / max(1, CLOUD_CAP - n_used))))
+            for w in walks:
+                if len(w["e"]):
+                    u_ = w["used"] > 0
+                    take(w, np.sort(np.r_[np.flatnonzero(u_), thin(w, ~u_, fu)]))
         tot = sum(len(w["e"]) for w in walks)
     if not tot:
         return
@@ -292,7 +316,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         for k_, pe, pn, ph in ps_:
             pl.append([q, int(k_), [int(v) for v in np.stack([cm(pe - ce), cm(pn - cn), cm(ph)], 1).ravel()]])
     import ground_labels as GL
-    hdr = {"v": 1, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "middle": [ce, cn], "vox": f_, "n": int(len(used)),
+    hdr = {"v": 1, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "middle": [ce, cn], "vox": f_, "voxUnused": fu, "n": int(len(used)),
            "walks": [{"id": w["name"], "n": int(len(w["e"])), "built": bool(w["built"])} for w in walks],
            "kinds": GL.KIND_NAMES, "grid": {"i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "cellM": CELL},
            "planes": pl}
@@ -301,7 +325,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes())
     with gzip.open(path, "wb", compresslevel=6) as f:
         f.write(body)
-    print(f"     THE 3D VIEW OF EVERY WALK TOGETHER: {len(used):,} points from {len(walks)} walks (" + ", ".join(f"{w['n']:,}" for w in hdr["walks"]) + f"), one a {f_ * 39.37:.1f} in cube a walk; {int((used > 0).sum()):,} of them used by the map; {len(pl)} ARCore surfaces; kept as {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.1f} MB).")
+    print(f"     THE 3D VIEW OF EVERY WALK TOGETHER: {len(used):,} points from {len(walks)} walks (" + ", ".join(f"{w['n']:,}" for w in hdr["walks"]) + f"), one a {f_ * 39.37:.1f} in cube a walk for the cells the map used and {fu * 39.37:.1f} in for the rest; {int((used > 0).sum()):,} of them used by the map; {len(pl)} ARCore surfaces; kept as {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.1f} MB).")
 WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
 # NOISE OFF A WALL IS NOT A WALL (2026-11-29, the owner, on every walk together: "you can clearly see the real building
 # edge with a dense line of points... and then there's relatively few floating points a few feet further than that...

@@ -6159,3 +6159,27 @@ alone are kept, and a one-walk plant 10-14 ft up is left out where another walk'
 SPECULATION: that this is most of the trees' creep. The labellers' sky called tree (the owner's corrections, for v3)
 would make boxes over the lawn that every walk's labels agree on, which no vote among walks can take off. The next map
 update's log line THE WALKS' PLANTS AS ONE says how many were outvoted.
+
+## 121. The trees' outvote and the together file, measured (S4 run 46244820712, Sun 2026-11-29, 3:54-6:10 am Eastern)
+
+HARD, the same 9 walks as section 119 (run 46235881065), section 120's change in the pooling:
+  - kept 33,913 plant squares (35,502): by two walks or more and a third of those that spoke 16,312 (16,315), by one
+    walk not gainsaid 17,601 (19,187);
+  - left out: one walk's plant where another saw the air open through its middle 2,069 (483, when only the ground-up
+    air to over its top counted); OUTVOTED, two walks or more but under a third of those that spoke: 3.
+So the vote among several walks was not what made the trees creep: two walks agreeing on a square that most walks saw
+empty happens 3 times in 16,000. The larger part, and the one still standing, is plant only ONE walk saw where no other
+walk said anything about that air: 17,601 squares, over half of what is kept. The new middle-height test with the
+air empty above 8 ft took 1,586 of those off.
+SPECULATION: those one-walk squares are where the creep is, from depth noise beyond a crown's edge and sky called tree
+(no other walk's lines there to say otherwise). Next to measure: how far each one-walk square stands from a square two
+walks kept (a creep is a fringe), before choosing a rule for them.
+
+HARD, the together file: coarsening every point until under the cap made 2,050,058 points at a 9.6 in cube, 15.7 MB,
+too coarse to see a wall's 8-12 in line by. Now the cells the map used keep their 3 in cube and only the rest are
+coarsened, again and again, to fit beside them (HARD, a made-up wall of 8,000 used cells in 200,000 of noise, cap
+20,000: all 8,000 kept at 3 in, the noise at 30 in).
+
+HARD (surfaces.py load_walk): walk 1795742769217 gives the map nothing because it has 100 or fewer kept points the
+walk itself placed, and the pictures' cast takes its ground from those; so its 186 labelled pictures are never cast.
+Why its kept points are missing (its cloud parts not uploaded, or all flagged) is not yet looked at.
