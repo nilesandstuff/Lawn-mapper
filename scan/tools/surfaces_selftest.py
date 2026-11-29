@@ -178,6 +178,21 @@ def noise_check():
     assert k[5, 2:18].all() and not k[8, 4:9].any() and k[30, 5:9].all(), "noise off a wall left out, a lone faint wall kept"
     assert SF.wmedian(np.array([0.0, 3.0, 0.1, 3.2]), np.array([200.0, 3.0, 180.0, 2.0])) <= 0.1, "the dense wall's offset, not the noise's"
     print("surfaces selftest, noise off a wall: ok")
+    # THE WALLS, POINT BY POINT (wall_study, 2026-11-29): an L of walls, each walk's own cells 2 in thick across, one walk
+    # put 2 in east and 4 in north of the others, 3% of the cells floating a foot or more in front, filled by the
+    # smoothed depth: its shift found, the walks' middles apart, the floating counted and all in front
+    r = np.random.default_rng(3)
+    def walk(sh, n=20000):
+        h = n // 2
+        e1 = r.uniform(0, 12, h); n1 = 5.0 + r.normal(0, 0.02, h); n2 = r.uniform(6, 18, h); e2 = r.normal(0, 0.02, h)
+        k = int(h * 0.03); n1[:k] -= r.uniform(0.4, 1.0, k); e2[:k] -= r.uniform(0.4, 1.0, k)
+        F = np.zeros(n, bool); F[:k] = True; F[h:h + k] = True
+        return (np.r_[e1, e2] + sh[0], np.r_[n1, n2] + sh[1], r.uniform(1, 8, n), F, np.r_[e1, np.full(h, -3.0)], np.r_[np.full(h, 1.0), n2])
+    o = SF.wall_study([walk((0, 0)), walk((0.0508, 0.1016)), walk((0, 0))], quiet=True)
+    e_, n_ = o["shifts"][1][:2]
+    assert abs(e_ - 2) < 0.5 and abs(n_ - 4) < 0.5 and o["shifts"][1][4], f"the misplaced walk's shift found ({e_:.1f}, {n_:.1f} in)"
+    assert 1.5 < o["own"] < 3 and o["apart"] > 1.5 and o["back"] == 0 and o["front"] > 1500 and o["fillFloating"] > 0.95 and o["fillNear"] < 0.05, o
+    print("surfaces selftest, the walls point by point: ok")
 
 
 def main():
@@ -227,6 +242,7 @@ def main():
         cf_ = os.path.join(tmp, "mapcloud.bin")
         r2 = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_], capture_output=True, text=True)
         assert r2.returncode == 0, r2.stderr[-2000:]
+        assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
         # THE 3D VIEW OF EVERY WALK TOGETHER (--cloud): both walks, the wall standing where it is, the map's squares beside
         import gzip
         b_ = gzip.open(cf_).read()

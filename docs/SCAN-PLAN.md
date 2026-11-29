@@ -6233,3 +6233,26 @@ whether a wall's thickness is each walk's own depth noise or the walks placed a 
 within 0.0-0.7 ft, section 116, which alone could make a door a foot thick), and how many floating points came from the
 smoothed depth filling the raw depth's holes (the sky is a hole). Non-destructive here: the walks stay as they are and
 the merged set is made beside them each update.
+
+## 124. The walls, point by point: the measurement before any merging (Sun 2026-11-29, about 11 am Eastern)
+
+The owner, on section 123: "walk A saw a wall here. Walk B saw roughly the same shapes but here... So they must be
+seeing the same shape. That preserves the actual shape of the wall, but doesn't necessarily guarantee the location of
+the wall... So maybe the wall's position can be changed by a vote between walks... each point remembers the vote cast
+on its position by the walks"; the numbers were "pulled out of thin air"; geometry first ("Maybe labels can have more
+say if my corrections improve labelling substantially"); the side a thing is seen from matters, though "whether a fence
+is 0 inches thick or 3 inches thick doesn't really make much of a difference"; "look through, but not around"; and
+"go ahead and try some things. You're still in charge of AR".
+
+The measurement (surfaces.py wall_study, run with --cloud, so on every map update): every wall cell (the labeller's
+built solid, 0.5-2.5 m up) each picture cast, with its range, whether the smoothed depth filled it and where its camera
+stood, placed as the map places its walk. On each 2 ft square of the plan, densest first, where the cells lie in a line
+seen from one side by two walks or more: the line from that square's own cells, then every cell within a foot along
+it and 4 ft across it. Said: across the wall (10th to 90th percentile) all the walks together, each walk alone (and by
+the camera's distance), the walks' middles apart; the cells more than a foot off their own walk's middle, in front or
+behind, and the share the smoothed depth filled; each walk's shift that best explains its middles against the others'
+(only across its walls when they all face one way). HARD (surfaces_selftest.py): on a made-up L of walls a walk put 2
+in east and 4 in north is found at +2.0 and +3.9 in, each walk's own 2 in thickness, and 3% floating in front, all
+filled. If each walk alone is thin and the middles far apart, the walks' placing makes the thickness, and the shape
+matching of the owner's idea (each walk's walls fitted onto the others', its position then voted) comes first; if each
+walk alone is thick, its depth makes it, and merging (section 123) does.
