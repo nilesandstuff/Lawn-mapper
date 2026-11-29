@@ -138,7 +138,9 @@ def make(d):
     wall = [-6, 0, WALL_Z, 6, 0, WALL_Z, 6, 2.8, WALL_Z, -6, 2.8, WALL_Z]
     fence = [5.8, 0, -9, 5.8, 0, -2, 5.8, 1.2, -2, 5.8, 1.2, -9]
     deck = [DECK[0], DECK[4], DECK[2], DECK[1], DECK[4], DECK[2], DECK[1], DECK[4], DECK[3], DECK[0], DECK[4], DECK[3]]
-    json.dump({"v": 1, "planes": [[1, 2, 0, wall], [2, 2, 0, fence], [3, 0, 0, deck]]}, open(os.path.join(d, "planes.json"), "w"))
+    # and a ceiling ARCore placed over the lawn outside the house (2026-11-28: a drifting walk's soffit), 2.6 m up
+    ceil = [0.5, 2.6, -9.0, 2.0, 2.6, -9.0, 2.0, 2.6, -7.8, 0.5, 2.6, -7.8]
+    json.dump({"v": 1, "planes": [[1, 2, 0, wall], [2, 2, 0, fence], [3, 0, 0, deck], [4, 1, 0, ceil]]}, open(os.path.join(d, "planes.json"), "w"))
     np.array(track, np.float32).tofile(os.path.join(d, "track-0.bin"))
     json.dump({"ok": True, "T": {"theta": 0, "tx": 0, "ty": 0, "s": 1}, "n": 3, "worstM": 0.1}, open(os.path.join(d, "fit.json"), "w"))
 
@@ -191,6 +193,8 @@ def main():
         sj = json.load(open(os.path.join(tmp, "structures.json")))
         sk = np.frombuffer(zlib.decompress(base64.b64decode(sj["kinds"])), np.uint8).reshape(sj["h"], sj["w"])
         assert not (sk == 6).any(), "no lidar shape here is a tree: nothing taken away"
+        assert at(1.2, -8.4) != 4, f"a ceiling outside every roof the lidar saw is not under a roof ({at(1.2, -8.4)})"
+        assert "outside every roof the lidar saw and so not taken" in r.stdout
         # A DECK BY ITS LABEL (--deck-label): never less deck than by the shape of its cells alone
         open_of = lambda out_: int(__import__("re").search(r"OPEN \(a deck's boards\) ([0-9,]+) sq ft", out_).group(1).replace(",", ""))
         rl = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, "--ade", "--deck-label", "--keep", out, "--lidar", lf], capture_output=True, text=True)

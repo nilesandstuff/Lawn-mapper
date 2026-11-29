@@ -208,6 +208,7 @@ STAND_TOP_M = 0.6      # m: and reach this high
 FLAT_M = 0.4           # m: a deck's boards are flat: their cells span less than this
 DECK_M = (0.3, 1.8)    # m: the boards' height over the ground
 DECK_MIN_SQFT = 16     # a deck is bigger than a table or a car's hood
+FLOOR_FILL_FT = 3      # an ARCore floor fills a deck's gaps only this near boards seen (labelled, or lying flat)
 # A DECK BY ITS LABEL (--deck-label, 2026-11-28): where the yard labeller labelled the pictures (taught on the owner's
 # names, deck 90% of their cells; docs/SCAN-PLAN.md 106), a square whose built cells are this share or more a floor's
 # (boards, steps, railings) is a deck at any height and however its railings spread its cells: the owner's deck has two
@@ -871,13 +872,20 @@ def main():
                     plane_top[m_] = np.maximum(plane_top[m_], top_)
         solid = solid | add_w
         # a floor ARCore found off the ground, where the labels saw a floor or the cells lie flat on a fifth of it or more, is a floor all over
+        # ... but only within FLOOR_FILL_FT of where it was seen so (2026-11-28: the owner's big walk, the first with the
+        # planes fix, brought 69 floors; a deck's outline ran some 15 ft past the deck, "stretched WAY outside of where
+        # they really are"): ARCore grows a plane past what it saw, and a plane placed by a drifting walk lies off
+        ev_f = (fl > 0) | flat0
+        near_ev = ndimage.binary_dilation(ev_f, structure=np.ones((3, 3)), iterations=max(1, int(round(FLOOR_FILL_FT / (CELL * FT))))) if ev_f.any() else ev_f
         add_f = np.zeros_like(solid)
         for q in walks:
             for m_, top_ in PM[q][1]:
                 pstat["floors"] += 1
-                if (((fl > 0) | flat0) & m_).sum() >= 0.2 * m_.sum():
-                    add_f |= m_; pstat["floors kept"] += 1
-                    plane_floor[m_] = top_
+                if ((ev_f & m_).sum() >= 0.2 * m_.sum()):
+                    add_f |= m_ & near_ev; pstat["floors kept"] += 1
+                    plane_floor[m_ & near_ev] = top_
+        if say is not None:
+            say.update({"deck by floor planes": int((add_f & ~deck & ~solid).sum()), "deck by label": int((deck & ld).sum()), "deck by shape": int((deck & ~ld).sum())})
         deck = (deck | add_f) & ~solid
         near_solid = ndimage.binary_dilation(solid, structure=np.ones((3, 3)), iterations=max(1, int(round(12 / (CELL * FT))))) if solid.any() else solid
         ceil = np.zeros_like(solid)
@@ -885,6 +893,8 @@ def main():
             for m_, _h in PM[q][2]:
                 pstat["ceilings"] += 1; ceil |= m_
         roofed = ((rf >= MIN_PTS) | ceil) & near_solid
+        if say is not None:
+            say.update({"roofed by ceilings": int((ceil & near_solid & ~(rf >= MIN_PTS)).sum()), "roofed by labels": int(((rf >= MIN_PTS) & near_solid).sum())})
         return solid | roofed | (deck & roofed), deck & ~roofed, roofed
     solid_sq, deck_sq, roofed_sq = built_of(np.ones(len(BE), bool), range(len(Ps)), bstat)
     # HOW HIGH (for the fused model; the features session, 2026-11-27: "Without it a wall or shed has no top, and a deck
@@ -901,6 +911,7 @@ def main():
     # in). The lidar is the second witness, so a wall on ONE source counts beside a lidar edge. Solid and open then come
     # from the shapes, and from the walks alone only in pieces of WALK_ONLY_SQFT or more away from any shape.
     not_built = np.zeros((H, W), bool)     # lidar built squares the walks say are not built (a tree read as one; where a tree touches)
+    roof_out_n = None
     if lidar_b is not None:
         from scipy.spatial import cKDTree
         lk_ = np.frombuffer(zlib.decompress(base64.b64decode(lidar_b["kinds"])), np.uint8).reshape(lidar_b["h"], lidar_b["w"])
@@ -1116,6 +1127,13 @@ def main():
             w_solid = bigw[lab_w]
         w_deck = deck_sq & ~claimed_fp
         roofed_l = roofed_sq & ndimage.binary_dilation(l_solid | w_solid, structure=np.ones((3, 3)), iterations=max(1, int(round(12 / ft_sq)))) if (l_solid | w_solid).any() else np.zeros_like(roofed_sq)
+        # UNDER A ROOF ONLY WHERE THE LIDAR SAW A ROOF (2026-11-28: with the planes fix the owner's big walk found 13
+        # ceilings, and 1,564 sq ft became "under a roof", strips of solid up to 12 ft out from the house where there is
+        # none; the owner: the roof over their covered deck is "only like 15'x15' at most"). A roof seen from below is
+        # under the roof the lidar saw from above, a foot of slack round it, or it is not taken.
+        roof_fp = ndimage.binary_dilation(LK > 0, structure=np.ones((3, 3)), iterations=1) if (LK > 0).any() else (LK > 0)
+        roof_out_n = int((roofed_l & ~roof_fp & ~l_solid).sum())
+        roofed_l = roofed_l & roof_fp
         top_solid = np.where(l_solid, l_top, top_solid)
         top_deck = np.where(l_deck, l_top, top_deck)
         solid_sq = (l_solid | w_solid | roofed_l) & ~l_deck
@@ -1159,6 +1177,9 @@ def main():
           f"{int(ndimage.label(pool_sq, structure=np.ones((3, 3)))[1]) if pool_sq.any() else 0} piece(s).")
     print(f"  BUILT THINGS: {len(BE):,} cells off the ground ({int((BK == 8).sum()):,} walls, pillars, doors; {int((BK == 9).sum()):,} floors, steps, railings; {int((BK == 10).sum()):,} roofs seen from under); "
           f"SOLID {int(solid_sq.sum() * SQ):,} sq ft (of it under a roof seen from below {int((roofed_sq & solid_sq).sum() * SQ):,}), OPEN (a deck's boards) {int(deck_sq.sum() * SQ):,} sq ft.")
+    print(f"  BUILT, BY WHAT SAID SO: under a roof by ARCore's ceilings {int(bstat.get('roofed by ceilings', 0) * SQ):,} sq ft, by the labels' roofs seen from under {int(bstat.get('roofed by labels', 0) * SQ):,}"
+          + (f"; of the ceilings' squares, outside every roof the lidar saw and so not taken {int(roof_out_n * SQ):,}" if roof_out_n is not None else "")
+          + f"; a deck's boards by their shape {int(bstat.get('deck by shape', 0) * SQ):,}, by the labels {int(bstat.get('deck by label', 0) * SQ):,}, by ARCore's floors (within {FLOOR_FILL_FT} ft of boards seen) {int(bstat.get('deck by floor planes', 0) * SQ):,}.")
     print(f"  BUILT, WHAT WAS LEFT OUT: cells the phone's own label says are sky, a tree, terrain, a car or a person {int(veto_lab.sum()):,}; "
           f"cells a picture saw from further than {BUILT_MAX_M * FT:.0f} ft {int((veto_far & ~veto_lab).sum()):,}; squares on one source only {int(bstat.get('one source', 0) * SQ):,} sq ft; "
           f"a wall's smear (a fifth or less of the cells of the densest square within 2 ft) {int(bstat.get('smear', 0) * SQ):,} sq ft; small pieces standing alone lower than 4 ft {int(bstat.get('low lone', 0) * SQ):,} sq ft; "

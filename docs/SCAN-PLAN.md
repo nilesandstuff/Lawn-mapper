@@ -6028,3 +6028,19 @@ ceiling, and what stands under it was made SOLID). Built walk 1 against walk 2: 
 before). The lidar's shapes: 10, confirmed with walls 2, a deck 1, not looked at enough 7. The walks in step against the
 newest: shifted by up to 6 ft (walks 4, 5, 6 and 8), 1-2 ft for walks 2 and 7. The pool's own line was not in the log
 (the after-walk filter left it out; added now), so how much pool reached the map is unknown until the next update.
+
+## 113. Solid and deck stretched past the house: the phone's ceilings and floors (Sat 2026-11-28, about 8:45 pm Eastern)
+
+The owner, on the map after section 112 (their screenshot and the aerial photo, kept out of the repository): strips of
+solid and deck "stretched WAY outside of where they really are", the roof's real bump-outs no longer showing; the one
+covered deck's roof is "only like 15'x15' at most". HARD (run 46194493289's log): SOLID 6,564 sq ft of which 5,735 from
+the lidar's shapes and 0 from the walks alone, so about 830 sq ft came from "under a roof seen from below", and with no
+roof label cells at all (0 roofs seen from under) that is ARCore's ceilings alone: the big walk, the first with the planes
+fix, found 13 ceilings over 6 ft (2 before), and any ceiling within 12 ft of a solid square made it solid. OPEN 1,831 sq
+ft, 733 of it from the walks alone; the walk brought 69 floors off the ground, 3 of them kept as decks, each filled whole.
+The walls themselves agree: each walk's walls against the others' on the confirmed faces shift 0.0-0.3 ft. The big walk
+did not come back to itself by 233 in, and the reference matched 35 of its 39 stretches.
+BUILT: a ceiling counts only under a roof the lidar saw (its shapes, a foot of slack); an ARCore floor fills a deck only
+within 3 ft of boards seen (labelled, or lying flat). And the log now says what made each: "BUILT, BY WHAT SAID SO".
+HARD (surfaces_selftest.py): a ceiling drawn over the lawn outside the lidar's house, 20 sq ft, made solid without the
+lidar and not with it. The next update on the same walks is the test.
