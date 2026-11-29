@@ -46,6 +46,7 @@ async function main() {
   S.fix.labeller = LABELLER;
   $('#at').max = String(S.photos.length - 1);
   buttons(); wire();
+  sam().catch((e) => { $('#obj-note').textContent = `the outliner could not be loaded (${e.message})`; });
   S.loading = labeller().catch((e) => { say(`The labeller could not be started (${e.message}). You can still draw.`); return null; });
   const firstTodo = S.photos.findIndex((n) => !S.fix.photos[n]?.done);
   await show(firstTodo >= 0 ? firstTodo : 0);
@@ -68,10 +69,14 @@ async function guess(bitmap) {
   const c = document.createElement('canvas'); c.width = IN_W; c.height = IN_H;
   const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(bitmap, 0, 0, IN_W, IN_H);
   const x = new S.ort.Tensor('float32', toInput(g.getImageData(0, 0, IN_W, IN_H).data), [1, 3, IN_H, IN_W]);
-  const out = await S.sess.run({ pixels: x });
+  const out = await work(() => S.sess.run({ pixels: x }));
   const t = out.kinds, [, C, h, w] = t.dims;
   return guessOf(t.data, C, h, w, S.modelLut);
 }
+
+/** ONE MODEL AT A TIME (the labeller and the outliner share the phone's processor): each heavy job waits its turn. */
+S.q = Promise.resolve(); S.emb = new Map();
+function work(fn) { const r = S.q.then(() => fn()); S.q = r.catch(() => {}); return r; }
 
 /* ---------- SlimSAM, for "tap an object" ---------- */
 async function sam() {
@@ -84,19 +89,37 @@ async function sam() {
   $('#obj-note').textContent = '';
   return S.sam;
 }
+/**
+ * A PHOTO'S LOOK FOR THE OUTLINER, MADE BEFORE IT IS ASKED (the owner, 2026-11-28: "automatically load sam for the next
+ * photo in the queue and when arriving on a photo right away if sam isn't already loaded... I've been using the object
+ * tap on every photo"): the outliner is loaded when the page opens, each photo's look is made on arrival, and the next
+ * photo's (with its guess) while the owner works on this one. The last few are kept.
+ */
+function embedOf(st) {
+  if (!S.emb.has(st.name)) {
+    const pr = sam().then((s) => work(async () => {
+      const image = await s.T.RawImage.fromBlob(st.blob);
+      const inputs = await s.processor(image);
+      return { inputs, emb: await s.model.get_image_embeddings(inputs) };
+    }));
+    pr.catch(() => S.emb.delete(st.name));
+    S.emb.set(st.name, pr);
+    for (const k of [...S.emb.keys()]) if (S.emb.size > 3 && k !== st.name && k !== S.cur?.name) S.emb.delete(k);
+  }
+  return S.emb.get(st.name);
+}
 /** The object at one tap (fx, fy: 0-1 across the photo) -> its outline on the label grid. */
 async function samMask(q) {
   const s = await sam(), cur = S.cur;
-  if (s.photo !== cur.name) {
-    $('#obj-note').textContent = 'looking at this photo…';
-    const image = await s.T.RawImage.fromBlob(cur.blob);
-    s.inputs = await s.processor(image); s.emb = await s.model.get_image_embeddings(s.inputs); s.photo = cur.name;
-  }
-  const [rh, rw] = s.inputs.reshaped_input_sizes[0];
+  let ready = false; const look = embedOf(cur).then((v) => { ready = true; return v; });
+  await Promise.resolve();
+  if (!ready) $('#obj-note').textContent = 'looking at this photo…';
+  const { inputs, emb } = await look;
+  const [rh, rw] = inputs.reshaped_input_sizes[0];
   const input_points = new s.T.Tensor('float32', [q.x * rw, q.y * rh], [1, 1, 1, 2]);
   const input_labels = new s.T.Tensor('int64', BigInt64Array.from([1n]), [1, 1, 1]);
-  const out = await s.model({ ...s.emb, input_points, input_labels });
-  const masks = await s.processor.post_process_masks(out.pred_masks, s.inputs.original_sizes, s.inputs.reshaped_input_sizes);
+  const out = await work(() => s.model({ ...emb, input_points, input_labels }));
+  const masks = await s.processor.post_process_masks(out.pred_masks, inputs.original_sizes, inputs.reshaped_input_sizes);
   const m = masks[0][0], [n, H, W] = m.dims, iou = out.iou_scores.data;
   let best = 0; for (let i = 1; i < n; i++) if (iou[i] > iou[best]) best = i;
   $('#obj-note').textContent = `the outliner is ${Math.min(100, Math.round(100 * iou[best]))}% sure of it`;
@@ -112,6 +135,29 @@ async function show(p) {
   $('#at').value = String(p);
   $('#which').textContent = `photo ${p + 1} of ${S.photos.length}${S.fix.photos[name]?.done ? ', done' : ''}`;
   S.sel = null; S.picks = []; S.undo = []; S.view = { s: 1, tx: 0, ty: 0 };
+  const st = await loadState(name);
+  if (mine !== S.token) return;
+  S.cur = st;
+  const cv = $('#pic'); cv.width = st.bitmap.width; cv.height = st.bitmap.height; cv.getContext('2d').drawImage(st.bitmap, 0, 0);
+  const lab = $('#lab'); lab.width = GW; lab.height = GH;
+  fit();
+  draw(); tally();
+  embedOf(st).catch((e) => { $('#obj-note').textContent = `the outliner could not look at this photo (${e.message})`; });
+  if (!st.guess) {
+    say('The labeller is looking at this photo…');
+    st.guess = await guessOf_(st).catch((e) => { say(`The labeller failed on this photo (${e.message}).`); return null; });
+    if (mine === S.token) { say(''); draw(); }
+  }
+  // the next photo, ready before it is wanted: its picture, its guess, its look for the outliner
+  if (p + 1 < S.photos.length) loadState(S.photos[p + 1]).then((nx) => { if (S.cur === st) { guessOf_(nx).then((g) => { nx.guess = nx.guess || g; }).catch(() => {}); embedOf(nx).catch(() => {}); } }).catch(() => {});
+}
+/** A photo's guess, made once (the same promise for whoever asks). */
+function guessOf_(st) {
+  if (!st.guessing) st.guessing = guess(st.bitmap).then((g) => { if (!g) st.guessing = null; return g; }, (e) => { st.guessing = null; throw e; });
+  return st.guessing;
+}
+/** A photo's picture, colours and saved corrections, read once and kept (the last dozen). */
+async function loadState(name) {
   let st = S.states.get(name);
   if (!st) {
     const blob = await part(name).then((r) => r.blob()), bitmap = await createImageBitmap(blob);
@@ -132,19 +178,9 @@ async function show(p) {
       } catch { /* drawn again */ }
     }
     S.states.set(name, st);
-    if (S.states.size > 12) for (const [k, v] of S.states) { if (k !== name && !S.dirty.has(k)) { v.bitmap.close?.(); S.states.delete(k); break; } }
+    if (S.states.size > 12) for (const [k, v] of S.states) { if (k !== name && k !== S.cur?.name && !S.dirty.has(k)) { v.bitmap.close?.(); S.states.delete(k); break; } }
   }
-  if (mine !== S.token) return;
-  S.cur = st;
-  const cv = $('#pic'); cv.width = st.bitmap.width; cv.height = st.bitmap.height; cv.getContext('2d').drawImage(st.bitmap, 0, 0);
-  const lab = $('#lab'); lab.width = GW; lab.height = GH;
-  fit();
-  draw(); tally();
-  if (!st.guess) {
-    say('The labeller is looking at this photo…');
-    st.guess = await guess(st.bitmap).catch((e) => { say(`The labeller failed on this photo (${e.message}).`); return null; });
-    if (mine === S.token) { say(''); draw(); }
-  }
+  return st;
 }
 /** fix.json's codes (as they were saved) -> this page's (by name: an older "paving" or "tree" a group, stairs none);
  * a group's code stays. */
@@ -416,10 +452,12 @@ function wire() {
     for (const x of document.querySelectorAll('#tools button')) x.classList.toggle('on', x === b);
     $('#opt-brush').hidden = S.tool !== 'brush';
     if (S.tool === 'brush' && S.brushCode == null) S.brushCode = S.kind;
-    if (S.tool === 'object') sam().catch((e) => { $('#obj-note').textContent = `the outliner could not be loaded (${e.message})`; });
     say(S.tool === 'brush' ? `Painting: ${S.brushCode === UNSURE ? 'unsure' : S.brushCode ? nameOfCode(S.brushCode) : 'back to the guess'}. Tap a kind below to change it.` : '');
     buttons(); draw();
   });
+  // CLEAR EVERYTHING (the owner, 2026-11-28: "a button that just clears all existing shapes... I'm clearing most of them on
+  // every pic anyways"): the whole photo unsure (the bare photo, nothing taught) until given kinds
+  $('#wipe').addEventListener('click', () => { if (!S.cur) return; S.undo.push(S.cur.paint.slice()); S.cur.paint.fill(UNSURE); S.sel = null; S.picks = []; changed(); draw(); say('Cleared: now give kinds to what you can tell (it is never taught where you give none).'); });
   $('#clear').addEventListener('click', () => { S.sel = null; S.picks = []; $('#obj-note').textContent = ''; draw(); });
   $('#undo').addEventListener('click', () => { const u = S.undo.pop(); if (u) { S.cur.paint = u; changed(); draw(); } });
   $('#hide').addEventListener('click', () => { S.hide = !S.hide; $('#hide').textContent = S.hide ? 'Show the labels' : 'Hide the labels'; draw(); });
