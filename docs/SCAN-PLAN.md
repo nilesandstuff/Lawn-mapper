@@ -6119,3 +6119,27 @@ where there is one). A share does not grow with the number of walks. HARD (surfa
 cells floating 3 ft off it loses the floating ones, a lone faint wall far from any other keeps its own. The trees' pooling
 (plants-pool.mjs: a square kept where two walks saw plant) has the same flaw; changed next, once this is measured, and
 the labeller's sky (the owner's corrections) is part of it.
+
+## 119. The wall-noise fix, measured (S4 run 46235881065, Sun 2026-11-29, 1:58-3:43 am Eastern)
+
+HARD, the same 9 walks as section 116 (run 46224967121), only section 118's change between them:
+  - wall squares left out as noise beside a wall 10 times denser within 4 ft: 801 sq ft;
+  - added where the walls stand outside the lidar's edge: 236 sq ft (263); the lidar's shapes taken off outside their
+    walls: 748 sq ft (671); edge squares moved out past 1 ft by two walks or more ("additions"): 11 (20);
+  - the additions: north-facing 8 ft long, 1.3 ft out, by 7 walks (16 ft, 1.6 ft, by 8); east-facing 2 ft, 1.8 ft, by 7
+    (the same, by 8); northeast-facing 1 ft, 2.5 ft (the same); the northwest 1 ft at 2.7 ft is gone;
+  - SOLID 5,628 sq ft (5,735), A ROOF OVER OPEN AIR 815 (740; of it by ceilings seen from under 145, was 125), OPEN 1,399;
+  - the walls on the two confirmed shapes: in the middle +0.5 ft inward of the lidar's edge, from -0.5 to +2.5.
+So the noise was moving edges out, and taking it off moved about 100 sq ft of solid back to roof-over-air or ground;
+the north stretch halved. What is left of the additions is agreed by 7 of the 8 walks that see it, so it is not sparse
+noise by this test; what it is (a bump-out, a unit against the wall, a downspout) is for the together view to show.
+
+HARD, the together file's first real build: 3,843,968 points from 9 walks, 1,028,909 of them used by the map, 381
+ARCore surfaces, 28.5 MB zipped. Over its 2,000,000 cap: one coarsening by the square root of the excess left nearly
+twice the cap, because the cells are noise in the air as well as surfaces (a cube shrinks a volume by its cube, a
+surface by its square). write_cloud now coarsens again until under the cap (up to four times; HARD, a made-up volume
+of noise 10 times the cap ends under it); the next map update makes the smaller file.
+
+HARD, the same in both runs: walk 1795742769217 gives the map nothing (0 kept ground points, 0 cells on built things,
+no ARCore surfaces), though its 186 pictures are labelled and its corners fit within 9 in. Its depth or kept points are
+not reaching surfaces.py; not yet looked into.
