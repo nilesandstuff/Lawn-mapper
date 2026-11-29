@@ -9,12 +9,10 @@
  * the browser, loaded only when that tool is first used), or a brush. Kept beside the walk as fix.json and
  * fix-NNNN.png (admin only); the teacher's prep (scan/tools/yard_distill_prep.py) reads them.
  */
-import { GW, GH, IN_W, IN_H, SURE, KINDS, GROUPS, codeOf, nameOfCode, colourOfCode, toInput, guessOf, regionOf, stroke, maskToGrid, encodeFix, decodeFix } from './label-tools.js';
+import { GW, GH, IN_W, IN_H, SURE, KINDS, GROUPS, codeOf, nameOfCode, colourOfCode, regionOf, stroke, encodeFix, decodeFix } from './label-tools.js';
 
 const LABELLER = 'yard-labeller-v2';
-const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
-const HF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2/dist/transformers.min.js';
-const SAM_MODEL = 'Xenova/slimsam-77-uniform';
+const MODEL_URL = `/api/scan/model?name=${LABELLER}.onnx`;
 const UNSURE = 255;
 
 const $ = (s) => document.querySelector(s);
@@ -52,41 +50,45 @@ async function main() {
   await show(firstTodo >= 0 ? firstTodo : 0);
 }
 
+/* ---------- the two models, each in a worker of its own (label-worker.js) ---------- */
+/** THE PAGE NEVER RUNS A MODEL ITSELF (the owner, 2026-11-29: "When going to the next pic, the entire page freezes for
+ * 5-15 seconds"): each one's seconds of work are done off the page's thread, so the buttons answer meanwhile. */
+function helper() {
+  const w = new Worker('/label-worker.js', { type: 'module' }), wait = new Map();
+  let n = 0, dead = null;
+  const fail = (msg) => { dead = msg; for (const [, p] of wait) p[1](new Error(msg)); wait.clear(); };
+  w.onmessage = ({ data }) => { const p = wait.get(data.id); if (!p) return; wait.delete(data.id); if (data.error) p[1](new Error(data.error)); else p[0](data); };
+  w.onerror = (e) => { e.preventDefault?.(); fail(e.message || 'the worker failed'); };
+  const ask = (msg, tr = []) => new Promise((res, rej) => { if (dead) { rej(new Error(dead)); return; } const id = ++n; wait.set(id, [res, rej]); w.postMessage({ ...msg, id }, tr); });
+  ask.post = (msg) => w.postMessage(msg);
+  return ask;
+}
+const LW = helper(), SW = helper();
+S.emb = new Map();
+
 /* ---------- the yard labeller, on the phone ---------- */
 async function labeller() {
   say('Starting the labeller on this phone (about 15 MB the first time)…');
-  const ort = await import(`${ORT}ort.wasm.min.mjs`);
-  ort.env.wasm.wasmPaths = ORT;
-  const m = await fetch(`/api/scan/model?name=${LABELLER}.onnx`, { credentials: 'same-origin' });
-  if (!m.ok) throw new Error(`the model: ${m.status}`);
-  S.sess = await ort.InferenceSession.create(await m.arrayBuffer(), { executionProviders: ['wasm'] });
-  S.ort = ort;
+  await LW({ op: 'load', model: MODEL_URL });
   say('');
-  return S.sess;
+  return true;
 }
 async function guess(bitmap) {
   if (!(await S.loading)) return null;
   const c = document.createElement('canvas'); c.width = IN_W; c.height = IN_H;
   const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(bitmap, 0, 0, IN_W, IN_H);
-  const x = new S.ort.Tensor('float32', toInput(g.getImageData(0, 0, IN_W, IN_H).data), [1, 3, IN_H, IN_W]);
-  const out = await work(() => S.sess.run({ pixels: x }));
-  const t = out.kinds, [, C, h, w] = t.dims;
-  return guessOf(t.data, C, h, w, S.modelLut);
+  const rgba = g.getImageData(0, 0, IN_W, IN_H).data.buffer, lut = S.modelLut.slice().buffer;
+  const r = await LW({ op: 'guess', model: MODEL_URL, rgba, lut }, [rgba, lut]);
+  return { code: r.code, sure: r.sure };
 }
 
-/** ONE MODEL AT A TIME (the labeller and the outliner share the phone's processor): each heavy job waits its turn. */
-S.q = Promise.resolve(); S.emb = new Map();
-function work(fn) { const r = S.q.then(() => fn()); S.q = r.catch(() => {}); return r; }
-
 /* ---------- SlimSAM, for "tap an object" ---------- */
-async function sam() {
-  if (S.sam) return S.sam;
-  $('#obj-note').textContent = 'loading the outliner (about 10 MB, once)…';
-  const T = await import(HF);
-  T.env.allowLocalModels = false;
-  const [model, processor] = await Promise.all([T.SamModel.from_pretrained(SAM_MODEL), T.AutoProcessor.from_pretrained(SAM_MODEL)]);
-  S.sam = { T, model, processor, photo: null, inputs: null, emb: null };
-  $('#obj-note').textContent = '';
+function sam() {
+  if (!S.sam) {
+    $('#obj-note').textContent = 'loading the outliner (about 10 MB, once)…';
+    S.sam = SW({ op: 'sam' }).then(() => { if (/loading the outliner/.test($('#obj-note').textContent)) $('#obj-note').textContent = ''; return true; });
+    S.sam.catch(() => { S.sam = null; });
+  }
   return S.sam;
 }
 /**
@@ -97,39 +99,30 @@ async function sam() {
  */
 function embedOf(st) {
   if (!S.emb.has(st.name)) {
-    const pr = sam().then((s) => work(async () => {
-      const image = await s.T.RawImage.fromBlob(st.blob);
-      const inputs = await s.processor(image);
-      return { inputs, emb: await s.model.get_image_embeddings(inputs) };
-    }));
+    const pr = sam().then(() => SW({ op: 'embed', name: st.name, blob: st.blob }));
     pr.catch(() => S.emb.delete(st.name));
     S.emb.set(st.name, pr);
-    for (const k of [...S.emb.keys()]) if (S.emb.size > 3 && k !== st.name && k !== S.cur?.name) S.emb.delete(k);
+    for (const k of [...S.emb.keys()]) if (S.emb.size > 3 && k !== st.name && k !== S.cur?.name) { S.emb.delete(k); SW.post({ op: 'drop', name: k }); }
   }
   return S.emb.get(st.name);
 }
 /** The object at one tap (fx, fy: 0-1 across the photo) -> its outline on the label grid. */
 async function samMask(q) {
-  const s = await sam(), cur = S.cur;
+  await sam();
+  const cur = S.cur;
   let ready = false; const look = embedOf(cur).then((v) => { ready = true; return v; });
   await Promise.resolve();
   if (!ready) $('#obj-note').textContent = 'looking at this photo…';
-  const { inputs, emb } = await look;
-  const [rh, rw] = inputs.reshaped_input_sizes[0];
-  const input_points = new s.T.Tensor('float32', [q.x * rw, q.y * rh], [1, 1, 1, 2]);
-  const input_labels = new s.T.Tensor('int64', BigInt64Array.from([1n]), [1, 1, 1]);
-  const out = await work(() => s.model({ ...emb, input_points, input_labels }));
-  const masks = await s.processor.post_process_masks(out.pred_masks, inputs.original_sizes, inputs.reshaped_input_sizes);
-  const m = masks[0][0], [n, H, W] = m.dims, iou = out.iou_scores.data;
-  let best = 0; for (let i = 1; i < n; i++) if (iou[i] > iou[best]) best = i;
-  $('#obj-note').textContent = `the outliner is ${Math.min(100, Math.round(100 * iou[best]))}% sure of it`;
-  return maskToGrid(m.data.subarray(best * H * W, (best + 1) * H * W), W, H);
+  await look;
+  const r = await SW({ op: 'mask', name: cur.name, blob: cur.blob, x: q.x, y: q.y });
+  $('#obj-note').textContent = `the outliner is ${Math.min(100, Math.round(100 * r.iou))}% sure of it`;
+  return r.mask;
 }
 
 /* ---------- a photo ---------- */
 const numberOf = (name) => name.match(/\d{4}/)[0];
 async function show(p) {
-  await flush();
+  flush();                                 // saved behind the page: going on never waits for the phone's connection
   S.p = p = Math.max(0, Math.min(S.photos.length - 1, p));
   const mine = ++S.token, name = S.photos[p];
   $('#at').value = String(p);
@@ -321,14 +314,22 @@ function changed() {
   $('#saved').textContent = 'not saved yet';
   void st;
 }
-async function flush() {
+/** One save at a time; asked again while one is going, it goes again after it. */
+function flush() {
   clearTimeout(S.timer);
-  if (!S.dirty.size) return;
+  if (S.flushing) { S.flushAgain = true; return S.flushing; }
+  S.flushing = flush_().finally(() => { S.flushing = null; if (S.flushAgain) { S.flushAgain = false; flush(); } });
+  return S.flushing;
+}
+async function flush_() {
+  if (!S.dirty.size && !S.fixDirty) return;
   $('#saved').textContent = 'saving…';
+  let name = null;
   try {
-    for (const name of [...S.dirty]) {
+    for (name of [...S.dirty]) {
       const st = S.states.get(name);
-      if (!st) { S.dirty.delete(name); continue; }
+      S.dirty.delete(name);                // a change made while this one is sent marks it again
+      if (!st) continue;
       const { rgba, tally: t } = encodeFix(st.paint, baseGuess(st), st.done);
       const c = document.createElement('canvas'); c.width = GW; c.height = GH;
       c.getContext('2d').putImageData(new ImageData(rgba, GW, GH), 0, 0);
@@ -336,13 +337,18 @@ async function flush() {
       const r = await part(`fix-${numberOf(name)}.png`, { method: 'PUT', body: blob });
       if (!r.ok) throw new Error(String(r.status));
       S.fix.photos[name] = { done: st.done, at: new Date().toISOString(), ...t };
-      S.dirty.delete(name);
+      S.fixDirty = true;
     }
+    name = null;
     S.fix.kinds = S.kinds; S.fix.v = 2; S.fix.at = new Date().toISOString();
     const r = await part('fix.json', { method: 'PUT', body: JSON.stringify(S.fix) });
     if (!r.ok) throw new Error(String(r.status));
-    $('#saved').textContent = 'saved'; tally();
-  } catch (e) { $('#saved').textContent = `NOT saved (${e.message}); it will be tried again`; S.timer = setTimeout(flush, 8000); }
+    S.fixDirty = false;
+    $('#saved').textContent = S.dirty.size ? 'not saved yet' : 'saved'; tally();
+  } catch (e) {
+    if (name) S.dirty.add(name);
+    $('#saved').textContent = `NOT saved (${e.message}); it will be tried again`; clearTimeout(S.timer); S.timer = setTimeout(flush, 8000);
+  }
 }
 
 /* ---------- the controls ---------- */
@@ -465,14 +471,16 @@ function wire() {
   $('#done').addEventListener('click', async () => {
     if (!S.cur) return;
     if (!S.cur.guess && !S.cur.kept.some((v) => v)) { say('The labeller has not guessed this photo yet: wait a moment.'); return; }
-    S.cur.done = true; S.dirty.add(S.cur.name); await flush(); show(S.p + 1);
+    S.cur.done = true; S.dirty.add(S.cur.name);
+    S.fix.photos[S.cur.name] = { ...(S.fix.photos[S.cur.name] || {}), done: true };   // so "next to do" skips it before it is saved
+    show(S.p + 1);
   });
   $('#todo').addEventListener('click', () => {
     for (let k = 1; k <= S.photos.length; k++) { const q = (S.p + k) % S.photos.length; if (!S.fix.photos[S.photos[q]]?.done) { show(q); return; } }
     say('Every photo is done.');
   });
   window.addEventListener('resize', fit);
-  window.addEventListener('beforeunload', (e) => { if (S.dirty.size) { flush(); e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', (e) => { if (S.dirty.size || S.flushing) { flush(); e.preventDefault(); e.returnValue = ''; } });
 }
 function paintAt(a, b) {
   const m = new Uint8Array(GW * GH); stroke(m, a.x, a.y, b.x, b.y, Number($('#size').value));

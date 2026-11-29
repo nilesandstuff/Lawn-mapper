@@ -6291,3 +6291,15 @@ labeller's walls, 0.5-2.5 m up, measured across the wall in plan, the middle 80%
 near the top could be in it, and the door's step is real (3-4 in, too little alone for 17). So the next update also
 splits each walk's thickness under and over 1.5 m up, and says how far its upper cells' middle stands toward the
 cameras from its lower's (an eave would stand out; HARD, made up: a plain wall 2 in thick in both, 0 in apart).
+
+## 126. The label corrector froze between photos (the owner, Sun 2026-11-29, about 6 pm Eastern)
+
+The owner: "When going to the next pic, the entire page freezes for 5-15 seconds. Sometimes its literally the entire
+page, and sometimes its just that none of the buttons work". The two models ran on the page's own thread: each photo's
+look for the outliner (and the next photo's, made ahead) and the labeller's guess. HARD (Chromium here, a made-up
+photo): the outliner's look alone takes 11.2 s of processor. And going to the next photo first waited for the save
+(two uploads), so on a slow connection the buttons did nothing. Now both models run in label-worker.js (a module
+worker each, so a guess never waits behind a look), and the save goes on behind the page, one at a time, a change made
+meanwhile saved after it. HARD (the same machine): through the 11.2 s look the page's timer ran every 50 ms (223 of
+223); the outliner's answer at a tap in a red box was the box (5,957 cells, all inside); the labeller's guess through
+the worker gave a whole grid with the kinds put onto codes (a made-up model).
