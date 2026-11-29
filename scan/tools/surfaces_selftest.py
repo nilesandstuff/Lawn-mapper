@@ -167,7 +167,21 @@ def lidar_file(path):
     json.dump({"v": 1, "cellM": c, "i0": i0, "j0": j0, "w": w, "h": h, "enc": "zlib+base64", "kinds": enc(k), "tops": enc(t)}, open(path, "w"))
 
 
+def noise_check():
+    # NOISE OFF A WALL (dense_only, 2026-11-29): a dense wall line, a few cells floating 3 ft off it, and a lone faint
+    # wall far from any other: the floating cells go, the lone wall stays (it has no denser wall near it)
+    sys.path.insert(0, HERE)
+    import surfaces as SF
+    n = np.zeros((40, 20)); n[5, 2:18] = 200; n[8, 4:9] = 3; n[30, 5:9] = 4
+    m = n > 0
+    k = SF.dense_only(m, n, SF.WALL_SHARE, 4)
+    assert k[5, 2:18].all() and not k[8, 4:9].any() and k[30, 5:9].all(), "noise off a wall left out, a lone faint wall kept"
+    assert SF.wmedian(np.array([0.0, 3.0, 0.1, 3.2]), np.array([200.0, 3.0, 180.0, 2.0])) <= 0.1, "the dense wall's offset, not the noise's"
+    print("surfaces selftest, noise off a wall: ok")
+
+
 def main():
+    noise_check()
     with tempfile.TemporaryDirectory() as tmp:
         d = os.path.join(tmp, "m1-1")
         os.makedirs(d)

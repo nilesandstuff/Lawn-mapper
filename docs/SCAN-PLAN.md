@@ -6101,3 +6101,21 @@ arrays to the graphics card as they are, and each walk is a run of them drawn by
 the map's update time in its address, so the browser keeps it until the map changes. HARD (surfaces_selftest.py, a
 headless browser on the made-up yard): two walks, the wall's points at the wall, read and drawn in 0.2 s, each walk
 switched off by its box.
+
+## 118. Noise off a wall makes a false consensus as walks add up (Sun 2026-11-29, about 2:15 am Eastern)
+
+The owner, on every walk together (cloud.html's old all-walks view, their screenshot): "you can clearly see the real
+building edge with a dense line of points (which is itself probably 8-12 inches thick) and then there's relatively few
+floating points a few feet further than that... there's enough of them that there's squares being drawn based on them
+... as more walks add more noise points, it adds a false consensus of points off of the wall. So every walk is causing
+a bit of a creeping outwards", and the same with trees: "the squares for trees are slowly swallowing the whole lawn".
+Right in principle: every test of a wall square was a fixed count (MIN_PTS cells, two sources), which noise passes more
+often the more walks are pooled; and the edge's offset was the plain median of the wall squares near it, so a few
+sparse squares a few feet out pulled it (up to the 1 ft cap, and past it as an "addition" when two walks' noise agreed:
+section 116's north stretch, 1.6 ft out "by 8 walks", is the likely case). NOW: a wall square beside a lidar shape
+holds a tenth or more of the most wall cells on any square within 4 ft (WALL_SHARE, dense_only), each walk's own walls
+the same against that walk's own; and the offset is the median weighted by cells (an ARCore wall plane still wins
+where there is one). A share does not grow with the number of walks. HARD (surfaces_selftest.py): a dense line with
+cells floating 3 ft off it loses the floating ones, a lone faint wall far from any other keeps its own. The trees' pooling
+(plants-pool.mjs: a square kept where two walks saw plant) has the same flaw; changed next, once this is measured, and
+the labeller's sky (the owner's corrections) is part of it.

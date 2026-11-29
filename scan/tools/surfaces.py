@@ -297,6 +297,28 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         f.write(body)
     print(f"     THE 3D VIEW OF EVERY WALK TOGETHER: {len(used):,} points from {len(walks)} walks (" + ", ".join(f"{w['n']:,}" for w in hdr["walks"]) + f"), one a {CLOUD_VOX_M * 39.37:.0f} in cube or coarser; {int((used > 0).sum()):,} of them used by the map; {len(pl)} ARCore surfaces; kept as {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.1f} MB).")
 WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
+# NOISE OFF A WALL IS NOT A WALL (2026-11-29, the owner, on every walk together: "you can clearly see the real building
+# edge with a dense line of points... and then there's relatively few floating points a few feet further than that...
+# as more walks add more noise points, it adds a false consensus of points off of the wall. So every walk is causing a
+# bit of a creeping outwards"): a count passes a fixed threshold more often the more walks there are, a share of the
+# densest wall near it does not. A wall square beside a lidar shape holds this share of the most wall cells on a
+# square within WALL_NEAR_FT, and an edge's offset is the median of its walls weighted by their cells.
+WALL_SHARE = 0.1
+
+
+def dense_only(mask, n, share, r):
+    """mask, less the squares holding under share of the most n on a mask square within r squares."""
+    if not mask.any():
+        return mask
+    from scipy import ndimage as _nd
+    peak = _nd.maximum_filter(np.where(mask, n, 0), size=2 * r + 1)
+    return mask & (n >= share * peak)
+
+
+def wmedian(v, w):
+    """The median of v weighted by w."""
+    o = np.argsort(v); c = np.cumsum(w[o])
+    return float(v[o][min(len(v) - 1, int(np.searchsorted(c, c[-1] / 2)))])
 WALL_SPREAD_FT = 8     # an edge square with no walls near takes the offset of the edge within this that has one
 WALL_INSET_FT = 2      # walls stand 2 ft in from a roof's edge where the walks did not see them (structures.js WALL_INSET_M)
 CONFIRM_SHARE = 0.25   # walls found along this share of the edge the walks looked at: the shape is confirmed
@@ -1025,6 +1047,10 @@ def main():
         enough_w = (nw >= MIN_PTS) & (2 * nw >= ground_all)
         ld_w = deck_by_label(cw_, nw) & enough_w
         wall_w = enough_w & (p90w - p10w >= STAND_M) & (p90w >= STAND_TOP_M) & ~ld_w
+        r_w = max(1, int(round(WALL_NEAR_FT / (CELL * FT))))
+        wall_w0 = wall_w
+        wall_w = dense_only(wall_w, nw, WALL_SHARE, r_w)
+        sparse_n = int((wall_w0 & ~wall_w).sum())
         flat_w = (enough_w & (p90w - p10w < FLAT_M) & (p50w >= DECK_M[0]) & (p50w <= DECK_M[1]) & ~wall_w) | ld_w
         near_look = ndimage.binary_dilation(looked, structure=np.ones((3, 3)), iterations=3)
         ft_sq = CELL * FT
@@ -1045,7 +1071,7 @@ def main():
             for m_, _top in (PM[q][0] if q < len(PM) else []):
                 pq_ |= m_
             plane_q.append(pq_)
-            wall_q.append(((nq_ >= MIN_PTS) & (p90q - p10q >= STAND_M) & (p90q >= STAND_TOP_M)) | pq_)
+            wall_q.append(dense_only((nq_ >= MIN_PTS) & (p90q - p10q >= STAND_M) & (p90q >= STAND_TOP_M), nq_, WALL_SHARE, r_w) | pq_)
         plane_all = np.zeros((H, W), bool)
         for pq_ in plane_q:
             plane_all |= pq_
@@ -1107,11 +1133,12 @@ def main():
                         if len(nb):
                             nb = nb[(w_face[nb] @ ne_[q_]) > 0.7]
                         # an ARCore plane on this face says where the wall is better than the cells do: it alone, if there
+                        by_plane = False
                         if len(nb) and is_plane[wy[nb], wx[nb]].sum() >= 2:
                             nb = nb[is_plane[wy[nb], wx[nb]]]
-                            n_plane_edges += 1
+                            n_plane_edges += 1; by_plane = True
                         if len(nb) >= 2:
-                            off[q_] = float(np.median(sd[wy[nb], wx[nb]]))
+                            off[q_] = float(np.median(sd[wy[nb], wx[nb]])) if by_plane else wmedian(sd[wy[nb], wx[nb]], np.maximum(1.0, nw[y0:y1, x0:x1][wy[nb], wx[nb]]))
                             bits = int(np.bitwise_or.reduce(w_bits[nb]))
                             nwalks[q_] = bin(bits).count("1")
                             for q in range(len(Bs)):
@@ -1278,7 +1305,7 @@ def main():
               f"confirmed with their walls placed {len(cf)}" + (f" (the walls, by stretches, in the middle {np.median(offs_all):+.1f} ft from the lidar's edge, inward +, from {np.percentile(offs_all, 10):+.1f} to {np.percentile(offs_all, 90):+.1f})" if offs_all else "")
               + f"; a deck, not a building {verdict['deck']} (and decks inside a shape {int(deck_part * SQ):,} sq ft); a tree, not a structure {verdict['tree']}; looked round but no wall found {verdict['nothing']} (kept, walls {WALL_INSET_FT} ft in); not looked at enough to judge {verdict['unseen']} (kept so).")
         print(f"     THE SHAPES MADE AGAIN: {int(moved_in * SQ):,} sq ft of the lidar's shapes outside their walls taken off, {int(moved_out * SQ):,} sq ft added where the walls stand outside the lidar's edge; "
-              f"{int(trimmed_tree * SQ):,} sq ft cut where a tree touches and no wall was seen; edge squares moved out more than {WALL_OUT_MAX_FT} ft by two walks or more agreeing (an addition since the flight?) {new_add:,}; edge squares placed by ARCore's wall planes {n_plane_edges:,}"
+              f"{int(trimmed_tree * SQ):,} sq ft cut where a tree touches and no wall was seen; edge squares moved out more than {WALL_OUT_MAX_FT} ft by two walks or more agreeing (an addition since the flight?) {new_add:,}; edge squares placed by ARCore's wall planes {n_plane_edges:,}; wall squares left out as noise beside a wall {1 / WALL_SHARE:.0f} times denser within {WALL_NEAR_FT} ft {sparse_n * SQ:,.0f} sq ft"
               + ("".join(f" [{f_}-facing, {n_} ft long, {o_:.1f} ft out, by {w_} walks, {b_} of its squares on boards lying flat]" for f_, n_, o_, w_, b_ in adds_info))
               + f". SOLID {int(solid_sq.sum() * SQ):,} sq ft ({int((l_solid & solid_sq).sum() * SQ):,} from the lidar's shapes, {int(w_solid.sum() * SQ):,} from the walks alone), "
               f"OPEN {int(deck_sq.sum() * SQ):,} sq ft ({int(l_deck.sum() * SQ):,} from the lidar's shapes, {int((w_deck & deck_sq & ~l_deck).sum() * SQ):,} from the walks alone).")
