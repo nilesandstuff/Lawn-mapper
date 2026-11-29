@@ -194,7 +194,7 @@ def main():
         sk = np.frombuffer(zlib.decompress(base64.b64decode(sj["kinds"])), np.uint8).reshape(sj["h"], sj["w"])
         assert not (sk == 6).any(), "no lidar shape here is a tree: nothing taken away"
         assert at(1.2, -8.4) != 4, f"a ceiling outside every roof the lidar saw is not under a roof ({at(1.2, -8.4)})"
-        assert "outside every roof the lidar saw and so not taken" in r.stdout
+        assert "one walk's alone, not taken, 20" in r.stdout, "the ceiling of one walk alone outside the lidar's roofs"
         # A DECK BY ITS LABEL (--deck-label): never less deck than by the shape of its cells alone
         open_of = lambda out_: int(__import__("re").search(r"OPEN \(a deck's boards\) ([0-9,]+) sq ft", out_).group(1).replace(",", ""))
         rl = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, "--ade", "--deck-label", "--keep", out, "--lidar", lf], capture_output=True, text=True)
@@ -208,6 +208,8 @@ def main():
         json.dump({"ok": True, "T": {"theta": 0, "tx": 0.3048, "ty": 0.3048, "s": 1}, "n": 3, "worstM": 0.1}, open(os.path.join(d2, "fit.json"), "w"))
         r2 = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf], capture_output=True, text=True)
         assert r2.returncode == 0, r2.stderr[-2000:]
+        nr_ = __import__("re").search(r"two walks' ceilings agreeing, ([0-9,]+) sq ft", r2.stdout)
+        assert nr_ and int(nr_.group(1).replace(",", "")) > 0, "the same ceiling seen by two walks outside the lidar's roofs: a roof since the flight"
         al = [l for l in r2.stdout.splitlines() if "THE WALKS' WALLS AGAINST EACH OTHER" in l]
         print(al)
         import re as _re

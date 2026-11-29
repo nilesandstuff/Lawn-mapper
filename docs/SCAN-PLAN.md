@@ -6040,7 +6040,9 @@ fix, found 13 ceilings over 6 ft (2 before), and any ceiling within 12 ft of a s
 ft, 733 of it from the walks alone; the walk brought 69 floors off the ground, 3 of them kept as decks, each filled whole.
 The walls themselves agree: each walk's walls against the others' on the confirmed faces shift 0.0-0.3 ft. The big walk
 did not come back to itself by 233 in, and the reference matched 35 of its 39 stretches.
-BUILT: a ceiling counts only under a roof the lidar saw (its shapes, a foot of slack); an ARCore floor fills a deck only
+BUILT: a ceiling counts under a roof the lidar saw (its shapes, a foot of slack), and outside it only where two walks'
+ceilings or more lie (the owner: "remember that we want to be able to correct/refine lidar shapes and add buildings that
+may have been built since lidar was flown": the lidar is no veto, one drifting walk is not a new roof); an ARCore floor fills a deck only
 within 3 ft of boards seen (labelled, or lying flat). And the log now says what made each: "BUILT, BY WHAT SAID SO".
 HARD (surfaces_selftest.py): a ceiling drawn over the lawn outside the lidar's house, 20 sq ft, made solid without the
-lidar and not with it. The next update on the same walks is the test.
+lidar, not with it from one walk, and taken as a roof since the flight when a second walk saw it too. The next update on the same walks is the test.
