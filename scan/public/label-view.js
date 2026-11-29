@@ -178,7 +178,8 @@ function draw() {
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
       const i = y * GW + x, s = shown(st, i), k = i * 4;
       if (S.sel && S.sel[i]) { o[k] = 240; o[k + 1] = 70; o[k + 2] = 230; o[k + 3] = 150; continue; }
-      if (s.code === UNSURE) { if ((x + y) % 4 < 2) { o[k] = 30; o[k + 1] = 30; o[k + 2] = 30; o[k + 3] = 170; } continue; }
+      // UNSURE: cleared, the photo alone (the owner, 2026-11-28: "Make it so the unsure button clears the shapes completely")
+      if (s.code === UNSURE) continue;
       if (!s.code) continue;
       if (!cols.has(s.code)) cols.set(s.code, colourOfCode(s.code));
       const c = cols.get(s.code);
@@ -222,7 +223,7 @@ function writeNames() {
   const seen = new Uint8Array(n), st_ = [];
   g.font = `600 ${Math.round((13 * f) / zs)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = (3.5 * f) / zs; g.strokeStyle = 'rgba(0,0,0,.85)';
   for (let i0 = 0; i0 < n; i0++) {
-    if (seen[i0] || !code[i0]) continue;
+    if (seen[i0] || !code[i0] || code[i0] === UNSURE) continue;
     const c = code[i0]; let size = 0, best = i0, mine = 0, unsureN = 0;
     seen[i0] = 1; st_.push(i0);
     while (st_.length) {
@@ -317,7 +318,7 @@ function buttons() {
     b.addEventListener('click', () => apply(code)); box.append(b);
   };
   S.kinds.forEach((k, i) => { const c = colourOfCode(i + 1); add(nameOfCode(i + 1), i + 1, `rgb(${c[0]},${c[1]},${c[2]})`); });
-  add('unsure: do not teach', UNSURE, 'repeating-linear-gradient(45deg,#111 0 3px,#888 3px 6px)');
+  add('unsure: clear it (not taught)', UNSURE, 'transparent');
   add('the guess (take my painting off)', 0, 'transparent');
 }
 function cellOf(e) {
