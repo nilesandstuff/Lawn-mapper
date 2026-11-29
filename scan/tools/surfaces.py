@@ -218,6 +218,7 @@ DECK_LABEL_SHARE = 0.6
 # A square is pool where its pool cells are MIN_PTS or more, at least as many as every other labelled cell on it, from
 # two sources or more; pieces under POOL_MIN_SQFT are dropped (a puddle, a bucket, a blue tarp seen once).
 POOL_K = 11
+TREE_KIND = 6  # the second labeller's tree (ground_labels.py KIND_NAMES): in the together file it is thinned with the ground, not with the rest
 POOL_LOW_M = -1.5
 POOL_MIN_SQFT = 12
 HALO_SHARE = 0.2       # a solid square holds at least this share of the most cells on a square within 2 ft (else a wall's smear)
@@ -278,6 +279,7 @@ def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
     R = np.concatenate([w_[2] for _, w_ in parts]); F = np.concatenate([w_[3] for _, w_ in parts])
     CE = np.concatenate([w_[4] for _, w_ in parts]); CN = np.concatenate([w_[5] for _, w_ in parts])
     Q = np.concatenate([np.full(len(w_[0]), q) for q, w_ in parts])
+    PI = np.concatenate([w_[6] if len(w_) > 6 else np.zeros(len(w_[0]), np.int64) for _, w_ in parts])
     from scipy.spatial import cKDTree
     ti, tj = np.floor(E / tile_m).astype(np.int64), np.floor(N / tile_m).astype(np.int64)
     key = (ti << 32) ^ (tj & 0xffffffff)
@@ -289,6 +291,7 @@ def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
     tree = cKDTree(np.c_[E, N]); taken = np.zeros(len(E), bool)
     order = sorted(((b_ - a_, a_, b_) for a_, b_ in zip(brk[:-1], brk[1:]) if b_ - a_ >= 2 * min_cells), reverse=True)
     W_all, W_own, S_mid, rows = [], [], [], {}
+    W_pic, S_pic, kept = [], [], []   # each picture's own thickness; its middles apart within a walk; each square's cells
     rng_bins = [(0, 3), (3, 6), (6, 99)]
     W_rng = [[] for _ in rng_bins]
     fl_front = fl_back = near_n = fl_fill = near_fill = n_cells = 0
@@ -325,6 +328,13 @@ def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
         for q in good_q:
             mq = Q[ix] == q; dq = d[mq]; m_ = float(np.median(dq)); mids.append(m_)
             W_own.append(np.percentile(dq, 90) - np.percentile(dq, 10))
+            pq_, pn_ = np.unique(PI[ix][mq], return_counts=True)
+            pm_ = []
+            for pp_ in pq_[pn_ >= min_cells // 2]:
+                dp_ = dq[PI[ix][mq] == pp_]
+                W_pic.append(np.percentile(dp_, 90) - np.percentile(dp_, 10)); pm_.append(float(np.median(dp_)))
+            if len(pm_) >= 2:
+                S_pic.append(max(pm_) - min(pm_))
             rows.setdefault(int(q), []).append((nrm * sg, m_))
             off = dq - m_
             fl = np.abs(off) > 0.3048; nr = np.abs(off) < 0.1016
@@ -336,6 +346,7 @@ def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
                 if mr.sum() >= min_cells:
                     W_rng[bi].append(np.percentile(dq[mr], 90) - np.percentile(dq[mr], 10))
         S_mid.append(max(mids) - min(mids))
+        kept.append((ix, d, nrm * sg))
         mm = float(np.median(mids))
         for q in good_q:                  # each walk's middle against the others' (their median)
             r_ = rows[int(q)][-1]; rows[int(q)][-1] = (r_[0], r_[1] - mm)
@@ -356,15 +367,32 @@ def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
             n_ = Nq.mean(0); n_ /= max(1e-9, np.linalg.norm(n_)); a__ = float(np.median(dq))
             shifts[q] = (a__ * n_[0] * IN, a__ * n_[1] * IN, float(np.sqrt(np.mean((dq - a__) ** 2))) * IN, len(rr), False)
     med = lambda a__: float(np.median(a__)) * IN if len(a__) else float("nan")  # noqa: E731
+    # WHAT EACH FIX WOULD DO to the walks together, square by square: each walk moved by its shift; only the cells seen
+    # from under 10 ft; only the raw depth's (not filled); all three
+    shm = {q: np.array([e_, n_]) / IN for q, (e_, n_, _, _, _) in shifts.items()}
+    W_fix = {"moved": [], "near": [], "raw": [], "all3": []}
+    p1090 = lambda a__: np.percentile(a__, 90) - np.percentile(a__, 10)  # noqa: E731
+    for ix, d, ns in kept:
+        dm_ = d - np.array([float(shm[int(q)] @ ns) if int(q) in shm else 0.0 for q in Q[ix]])
+        nr_ = R[ix] < 3.0; rw_ = ~F[ix]
+        W_fix["moved"].append(p1090(dm_))
+        if nr_.sum() >= min_cells: W_fix["near"].append(p1090(d[nr_]))
+        if rw_.sum() >= min_cells: W_fix["raw"].append(p1090(d[rw_]))
+        if (nr_ & rw_).sum() >= min_cells: W_fix["all3"].append(p1090(dm_[nr_ & rw_]))
     fl_n = fl_front + fl_back
     out = {"tiles": tiles, "corners": round_, "twoSided": two_sided, "all": med(W_all), "own": med(W_own), "apart": med(S_mid),
            "byRange": [med(x_) for x_ in W_rng], "floating": fl_n, "cells": n_cells, "front": fl_front, "back": fl_back,
-           "fillFloating": fl_fill / max(1, fl_n), "fillNear": near_fill / max(1, near_n), "shifts": shifts}
+           "fillFloating": fl_fill / max(1, fl_n), "fillNear": near_fill / max(1, near_n), "shifts": shifts,
+           "picture": med(W_pic), "picApart": med(S_pic), "fix": {k_: med(v_) for k_, v_ in W_fix.items()},
+           "fixN": {k_: len(v_) for k_, v_ in W_fix.items()}}
     if not quiet:
         print(f"  THE WALLS, POINT BY POINT (each picture's wall cells 0.5-2.5 m up, on 2 ft squares where they lie in a line seen from one side by two walks or more: {tiles:,} squares; "
               f"{round_:,} more not a line, {two_sided:,} seen from both sides): across the wall, 10th to 90th percentile, ALL THE WALKS TOGETHER {out['all']:.1f} in, "
               f"EACH WALK ALONE {out['own']:.1f} in (by the camera's distance: under 10 ft {out['byRange'][0]:.1f}, 10-20 ft {out['byRange'][1]:.1f}, over 20 ft {out['byRange'][2]:.1f}), "
+              f"EACH PICTURE ALONE {out['picture']:.1f} in, ONE WALK'S PICTURES' MIDDLES APART {out['picApart']:.1f} in, "
               f"THE WALKS' MIDDLES APART {out['apart']:.1f} in (the nearest and farthest walk, the middle square); "
+              f"THE WALKS TOGETHER IF each walk were moved by its shift below {out['fix']['moved']:.1f} in, only the cells seen from under 10 ft {out['fix']['near']:.1f} in ({out['fixN']['near']} squares), "
+              f"only the raw depth's {out['fix']['raw']:.1f} in ({out['fixN']['raw']}), all three {out['fix']['all3']:.1f} in ({out['fixN']['all3']}); "
               f"floating more than a foot off their own walk's middle {fl_n:,} of {n_cells:,} cells ({100 * fl_n / max(1, n_cells):.1f}%; in front, on the camera's side, {fl_front:,}, behind {fl_back:,}); "
               f"filled by the smoothed depth: {100 * out['fillFloating']:.0f}% of the floating, {100 * out['fillNear']:.0f}% of those within 4 in of the middle. "
               + "Each walk's shift that best explains its middles against the others': "
@@ -403,7 +431,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             w[f] = w[f][rows]
     # three tiers, thinned from the least: 0 not used, 1 the ground, 2 built (walls, decks, roofs from under); a tier is
     # coarsened only when the ones above it fit under the cap without it
-    tier = lambda w: np.where(w["used"] >= 2, 2, np.where(w["used"] == 1, 1, 0))
+    tier = lambda w: np.where(w["used"] >= 2, 2, np.where((w["used"] == 1) | (w["kind"] == TREE_KIND), 1, 0))
     vx = [CLOUD_VOX_M] * 3
     for _ in range(10):
         if tot <= CLOUD_CAP * 1.05:
@@ -564,7 +592,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             wl_ = sb & (ak_all == 8) & (hgt > 0.5) & (hgt < 2.5)
             if wl_.any():
                 fill_ = hole[m][wl_]
-                WALL_CELLS.append(np.c_[P[wl_, 0], P[wl_, 2], dist[m][wl_], fill_, np.full(int(wl_.sum()), V[0, 3]), np.full(int(wl_.sum()), V[2, 3])].astype(np.float32))
+                WALL_CELLS.append(np.c_[P[wl_, 0], P[wl_, 2], dist[m][wl_], fill_, np.full(int(wl_.sum()), V[0, 3]), np.full(int(wl_.sum()), V[2, 3]), np.full(int(wl_.sum()), len(WALL_CELLS))].astype(np.float32))
             rgb_ = np.zeros((len(P), 3), np.uint8)
             fj_ = os.path.join(d, k["name"])
             if os.path.exists(fj_):
@@ -766,12 +794,12 @@ def load_walk(d):
             YARD_MAP.append((cth * yx_ - sth * (-yz_) + T["tx"], sth * yx_ + cth * (-yz_) + T["ty"], yi_))
     YARD_CELLS.clear()
     if CLOUD_ON:
-        wc_ = np.concatenate(WALL_CELLS) if WALL_CELLS else np.zeros((0, 6), np.float32); WALL_CELLS.clear()
+        wc_ = np.concatenate(WALL_CELLS) if WALL_CELLS else np.zeros((0, 7), np.float32); WALL_CELLS.clear()
         if worst > BUILT_FIT_M and fit.get("by") != "the reference":
             wc_ = wc_[:0]                  # a walk whose built things are left out is left out here too
         pe_ = lambda x__, z__: (cth * x__ - sth * (-z__) + T["tx"], sth * x__ + cth * (-z__) + T["ty"])  # noqa: E731
         we_, wn_ = pe_(wc_[:, 0].astype(np.float64), wc_[:, 1].astype(np.float64)); ce_, cn_ = pe_(wc_[:, 4].astype(np.float64), wc_[:, 5].astype(np.float64))
-        WALL_MAP.append((we_, wn_, wc_[:, 2].astype(np.float64), wc_[:, 3] > 0.5, ce_, cn_))
+        WALL_MAP.append((we_, wn_, wc_[:, 2].astype(np.float64), wc_[:, 3] > 0.5, ce_, cn_, wc_[:, 6].astype(np.int64)))
         t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear()
         left_ = worst > BUILT_FIT_M and fit.get("by") != "the reference"
         if t_ is not None:

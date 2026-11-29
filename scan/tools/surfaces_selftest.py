@@ -187,11 +187,12 @@ def noise_check():
         e1 = r.uniform(0, 12, h); n1 = 5.0 + r.normal(0, 0.02, h); n2 = r.uniform(6, 18, h); e2 = r.normal(0, 0.02, h)
         k = int(h * 0.03); n1[:k] -= r.uniform(0.4, 1.0, k); e2[:k] -= r.uniform(0.4, 1.0, k)
         F = np.zeros(n, bool); F[:k] = True; F[h:h + k] = True
-        return (np.r_[e1, e2] + sh[0], np.r_[n1, n2] + sh[1], r.uniform(1, 8, n), F, np.r_[e1, np.full(h, -3.0)], np.r_[np.full(h, 1.0), n2])
+        return (np.r_[e1, e2] + sh[0], np.r_[n1, n2] + sh[1], r.uniform(1, 8, n), F, np.r_[e1, np.full(h, -3.0)], np.r_[np.full(h, 1.0), n2], r.integers(0, 40, n))
     o = SF.wall_study([walk((0, 0)), walk((0.0508, 0.1016)), walk((0, 0))], quiet=True)
     e_, n_ = o["shifts"][1][:2]
     assert abs(e_ - 2) < 0.5 and abs(n_ - 4) < 0.5 and o["shifts"][1][4], f"the misplaced walk's shift found ({e_:.1f}, {n_:.1f} in)"
     assert 1.5 < o["own"] < 3 and o["apart"] > 1.5 and o["back"] == 0 and o["front"] > 1500 and o["fillFloating"] > 0.95 and o["fillNear"] < 0.05, o
+    assert 1.5 < o["picture"] < 3 and o["fix"]["moved"] < o["all"] - 0.5 and o["fix"]["moved"] < 3.5, (o["picture"], o["all"], o["fix"])
     print("surfaces selftest, the walls point by point: ok")
 
 

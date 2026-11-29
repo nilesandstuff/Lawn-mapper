@@ -6256,3 +6256,31 @@ in east and 4 in north is found at +2.0 and +3.9 in, each walk's own 2 in thickn
 filled. If each walk alone is thin and the middles far apart, the walks' placing makes the thickness, and the shape
 matching of the owner's idea (each walk's walls fitted onto the others', its position then voted) comes first; if each
 walk alone is thick, its depth makes it, and merging (section 123) does.
+
+## 125. The walls, point by point, measured (S4 run 46300825807, Sun 2026-11-29, 2:25-3:37 pm Eastern)
+
+HARD (the 9 walks; walk 4, 1795742769217, gives the map nothing, section 121): 21 squares of 2 ft passed (a line,
+seen from one side, by two walks or more); 1,164 more were not a line and 29 were seen from both sides. On those 21,
+across the wall, 10th to 90th percentile: all the walks together 44.0 in; each walk alone 32.9 in, by the camera's
+distance under 10 ft 16.7 in, 10-20 ft 17.4 in, over 20 ft 39.2 in; the walks' middles apart (nearest to farthest)
+30.1 in. Floating, more than a foot off their own walk's middle: 19,764 of 71,905 cells (27.5%), in front 9,818 and
+behind 9,946. Filled by the smoothed depth: 83% of the floating cells, 64% of those within 4 in of the middle. Each
+walk's shift against the others: walk 1 -2.2 in east -3.2 in north (left over 12.0 in, 15 squares); walk 2 -0.6, -1.3
+(6.8, 11); walk 3 (1795807198787) -17.0, -0.5 (19.3, 15); walk 5 -1.5, -5.2 (12.3, 12); walk 6 -2.0, +1.7 (4.1, 7);
+walk 7 -2.2, -5.6 (11.7, 6); walk 8 (1795557888788) +7.2, +2.3 (16.7, 6); walk 9 (1795556910374) -2.1, +12.9 (8.3, 6).
+
+HARD, the together file with the built tier thinned by its own count (section 122): 2,001,743 points, the built cells
+the map used at a 3.7 in cube (was 6.9), its ground 5.4 in (was 6.9), the rest 112.4 in (was 15.1); 14.1 MB. The rest
+includes the trees (the second labeller's kind 6), which the map does not use, so at 112 in they were all but gone: the
+opposite of the owner's "trunks and outer edges of the canopy". Now trees are thinned with the ground's tier.
+
+SPECULATION, what it says: both causes are there, and neither is the phone's depth alone. A walk alone is already 17
+in thick at under 10 ft, many times what a phone's depth is off by that near, so the thickness inside one walk is
+probably its own pictures placed apart (drift within the walk), which a single shift per walk cannot mend (its fit
+leaves 4-19 in over). The cells over 20 ft away more than double it. Front and behind are even, so it is a scatter about
+the wall, not one side's ghosts. The filled depth has about 2.7 times the odds of floating, but cutting it would cut
+two-thirds of the good cells: not a clean cut. Only 21 squares passed, the cleanest walls, so the real walls are likely
+worse. Measured next, on the same squares (the next map update): each picture's own thickness and one walk's pictures'
+middles apart; and what each fix would do to the walks together: each walk moved by its shift, only the cells seen from
+under 10 ft, only the raw depth's, all three. If one picture is thin and a walk's pictures apart, the shape matching
+goes picture by picture onto the agreed wall, not walk by walk.
