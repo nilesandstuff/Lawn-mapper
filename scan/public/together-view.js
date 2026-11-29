@@ -1,0 +1,172 @@
+/**
+ * EVERY WALK OF THE MAP TOGETHER, IN 3D (core session, 2026-11-29). The owner: "a page where I can see the 3d points
+ * every (accepted and aligned) walk together. And make it so I can toggle the points on and off for individual walks.
+ * Maybe that'll help me find out what's wrong", and "the 3d points page takes a while to load... Because every walk
+ * together is going to take ages".
+ *
+ * So the map's own update makes ONE file (scan/tools/surfaces.py --cloud, kept beside the map's newest walk as
+ * mapcloud.bin): the points the map was made from, every walk placed as the map places it, one a 3 in cube a walk,
+ * 11 bytes a point, zipped. The page reads it in one request, unzips it as it arrives, and hands the arrays to the
+ * graphics card as they are (positions stay whole centimetres; the shader turns them to metres). Each walk is a run of
+ * the same arrays drawn by its own object, so ticking a walk off costs nothing. The file is fetched with the map's
+ * update time in its address, so the browser keeps it until the map changes.
+ */
+import * as THREE from 'three';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import { parseTogether, readTogether } from '/together-file.js';
+
+const $ = (s) => document.querySelector(s);
+const walk = new URLSearchParams(location.search).get('walk');
+const FT = 3.281;
+const WALK_COL = ['#f87171', '#60a5fa', '#facc15', '#4ade80', '#c084fc', '#fb923c', '#22d3ee', '#f472b6', '#a3e635', '#e2e8f0', '#94a3b8', '#fde68a'];
+// the second labeller's kinds (ground_labels.py KIND_NAMES)
+const KIND_COL = ['#64748b', '#4ade80', '#a3e635', '#c0844a', '#cbd5e1', '#a8a29e', '#166534', '#f0abfc', '#ef4444', '#f59e0b', '#d946ef', '#2878ff'];
+const USED = [['not used by the map', '#475569'], ['ground', '#22c55e'], ['built', '#ef4444'], ["built, left out (that walk not placed well enough)", '#7f1d1d']];
+// the map's squares in the start page's colours (app.js)
+const SQUARE = { 1: [79, 224, 210, 1], 2: [184, 184, 204, 1], 3: [192, 132, 74, 1], 4: [132, 104, 232, 1], 5: [240, 196, 60, 1], 6: [40, 120, 255, 1], 7: [196, 180, 255, 0.8], 9: [79, 224, 210, 0.45], 10: [184, 184, 204, 0.45] };
+const SQUARE_NAME = { 4: 'walls', 7: 'roof past the walls', 5: 'deck', 6: 'pool', 1: 'turf', 2: 'paving', 3: 'porous ground' };
+const hex = (h) => new THREE.Color(h);
+const east = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+let renderer, scene, camera, controls;
+const objs = [];        // each walk: { pts, planes, mat }
+const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, kindCol: { value: KIND_COL.map(hex) } };
+
+async function main() {
+  if (!walk) { $('#status').textContent = 'Which walk? Open this from a walk\'s twin page or the map.'; return; }
+  $('#walk-link').href = `/cloud.html?walk=${encodeURIComponent(walk)}`;
+  const tp = (wk, name, init) => fetch(`/api/scan/twin?walk=${encodeURIComponent(wk)}&part=${encodeURIComponent(name)}`, { credentials: 'same-origin', ...init });
+  const mw = await (await tp(walk, 'mapwalks.json', { cache: 'no-store' })).json().catch(() => null);
+  if (!mw?.walks?.length) { $('#status').textContent = 'This walk names no map\'s walks yet: that comes with the map\'s next update.'; return; }
+  const src = mw.cloudWalk || mw.walks[0];
+  const t0 = performance.now();
+  // the map's update time in the address: the browser keeps the file until the map is made again
+  const res = await fetch(`/api/scan/twin?walk=${encodeURIComponent(src)}&part=mapcloud.bin&v=${encodeURIComponent(mw.cloudAt || mw.at || '')}`, { credentials: 'same-origin' });
+  if (!res.ok) { $('#status').textContent = 'The points of every walk together are not made yet: they come with the map\'s next update.'; return; }
+  const buf = await readTogether(res, (got, total) => {
+    $('#status').textContent = `Reading ${(got / 1e6).toFixed(1)}${total ? ` of ${(total / 1e6).toFixed(1)}` : ''} MB…`;
+    if (total) $('#bar').style.width = `${Math.min(100, (100 * got) / total)}%`;
+  });
+  $('#bar').style.width = '0';
+  const T = parseTogether(buf);
+  build(T);
+  walkList(T);
+  controlsUi(T);
+  legend();
+  const zipped = Number(res.headers.get('Content-Length')) || 0;
+  $('#status').textContent = `${T.hdr.n.toLocaleString()} points from ${T.walks.filter((w) => w.n).length} walks, made with the map's update of ${east(Date.parse(T.hdr.at))}${zipped ? `; ${(zipped / 1e6).toFixed(1)} MB` : ''}, read in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
+}
+
+function build(T) {
+  const stage = $('#stage');
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(dpr); uni.px.value = dpr;
+  stage.prepend(renderer.domElement);
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x05080f);
+  camera = new THREE.PerspectiveCamera(60, 1, 0.05, 3000);
+  camera.position.set(0, 28, 26);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 0, 0); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.maxDistance = 600; controls.minDistance = 0.3;
+  // ONE SET OF ARRAYS, every walk a run of it: uploaded to the card once, drawn by each walk's own object
+  const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true), used = new THREE.BufferAttribute(T.used, 1);
+  const shader = {
+    vertexShader: `
+      attribute vec4 col; attribute float used;
+      uniform float size, px, mode, usedOnly, hmax; uniform vec3 wcol; uniform vec3 kindCol[12];
+      varying vec3 vC;
+      void main() {
+        vec3 p = vec3(position.x, position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float d = -mv.z;
+        bool gone = (usedOnly > 0.5 && used < 0.5) || p.y > hmax || d < 0.05;
+        int k = int(col.a * 255.0 + 0.5);
+        vec3 u = used < 0.5 ? vec3(0.28, 0.33, 0.41) : used < 1.5 ? vec3(0.13, 0.77, 0.37) : used < 2.5 ? vec3(0.94, 0.27, 0.27) : vec3(0.5, 0.11, 0.11);
+        vC = mode < 0.5 ? col.rgb : mode < 1.5 ? wcol : mode < 2.5 ? kindCol[k < 12 ? k : 0] : u;
+        gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+        gl_PointSize = clamp(size * px * 3.0 / max(d, 0.4), 1.0 * px, 14.0 * px);
+      }`,
+    fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }',
+  };
+  T.walks.forEach((w, q) => {
+    const mat = new THREE.ShaderMaterial({ ...shader, uniforms: { ...uni, wcol: { value: hex(WALK_COL[q % WALK_COL.length]) } } });
+    let pts = null;
+    if (w.n) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', pos); geo.setAttribute('col', col); geo.setAttribute('used', used);
+      geo.setDrawRange(w.start, w.n);
+      pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+    }
+    const planes = new THREE.Group(); planes.visible = false;
+    for (const [pq, kind, xs] of T.hdr.planes) {
+      if (pq !== q || xs.length < 9) continue;
+      const v = []; for (let i = 0; i < xs.length; i += 3) v.push(new THREE.Vector3(xs[i] / 100, xs[i + 2] / 100, -xs[i + 1] / 100));
+      const ln = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color: WALK_COL[q % WALK_COL.length], transparent: kind !== 2, opacity: kind === 2 ? 1 : 0.6 }));
+      planes.add(ln);
+    }
+    scene.add(planes);
+    objs.push({ pts, planes, mat });
+  });
+  // THE MAP'S SQUARES, flat on the ground, and the lidar's building outline over them
+  const G = T.hdr.grid, [me, mn] = T.hdr.middle, cw = G.cellM;
+  const plane = (rgba, y) => {
+    const tex = new THREE.DataTexture(rgba, G.w, G.h, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(G.w * cw, G.h * cw), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((G.i0 + G.w / 2) * cw - me, y, -((G.j0 + G.h / 2) * cw - mn));
+    scene.add(m); return m;
+  };
+  const sq = new Uint8Array(G.w * G.h * 4);
+  for (let i = 0; i < G.w * G.h; i++) { const c = SQUARE[T.grid[i]]; if (c) { sq[i * 4] = c[0]; sq[i * 4 + 1] = c[1]; sq[i * 4 + 2] = c[2]; sq[i * 4 + 3] = Math.round(c[3] * 150); } }
+  const ol = new Uint8Array(G.w * G.h * 4);
+  const L = T.lidar, inL = (c, r) => c >= 0 && r >= 0 && c < G.w && r < G.h && L[r * G.w + c] > 0;
+  for (let r = 0; r < G.h; r++) for (let c = 0; c < G.w; c++) {
+    if (!inL(c, r) || (inL(c - 1, r) && inL(c + 1, r) && inL(c, r - 1) && inL(c, r + 1))) continue;
+    const i = (r * G.w + c) * 4; ol[i] = ol[i + 1] = ol[i + 2] = 255; ol[i + 3] = 230;
+  }
+  objs.floor = plane(sq, -0.03); objs.lidar = plane(ol, -0.01);
+  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  new ResizeObserver(fit).observe(stage); fit();
+  const loop = () => { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
+  loop();
+}
+
+function walkList(T) {
+  const box = $('#walks');
+  box.innerHTML = '';
+  T.walks.forEach((w, q) => {
+    const lab = document.createElement('label');
+    const ms = Number(w.id);
+    lab.innerHTML = `<input type="checkbox" ${w.n ? 'checked' : 'disabled'}> <i style="background:${WALK_COL[q % WALK_COL.length]}"></i> Walk ${q + 1} <span class="dim">${Number.isFinite(ms) && ms > 1e12 ? east(ms) : w.id} · ${w.n.toLocaleString()} points${w.built ? '' : ' · its built things left out of the map'}</span>`;
+    lab.querySelector('input').addEventListener('change', (e) => show(q, e.target.checked));
+    box.append(lab);
+  });
+}
+const planesOn = () => $('#planes').checked;
+function show(q, on) { const o = objs[q]; if (o.pts) o.pts.visible = on; o.planes.visible = on && planesOn(); }
+
+function controlsUi(T) {
+  const each = (f) => objs.forEach((o) => f(o.mat.uniforms));
+  const boxes = () => [...document.querySelectorAll('#walks input')];
+  $('#all').addEventListener('click', () => boxes().forEach((b, q) => { if (!b.disabled) { b.checked = true; show(q, true); } }));
+  $('#none').addEventListener('click', () => boxes().forEach((b, q) => { b.checked = false; show(q, false); }));
+  $('#colour').addEventListener('change', (e) => { each((u) => { u.mode.value = Number(e.target.value); }); legend(); });
+  $('#used').addEventListener('change', (e) => each((u) => { u.usedOnly.value = e.target.checked ? 1 : 0; }));
+  $('#floor').addEventListener('change', (e) => { objs.floor.visible = e.target.checked; });
+  $('#lidar').addEventListener('change', (e) => { objs.lidar.visible = e.target.checked; });
+  $('#planes').addEventListener('change', () => boxes().forEach((b, q) => show(q, b.checked)));
+  $('#size').addEventListener('input', (e) => each((u) => { u.size.value = Number(e.target.value); }));
+  const hm = () => { const v = Number($('#hmax').value); const top = v >= 61; each((u) => { u.hmax.value = top ? 1e6 : v / FT; }); $('#hmax-say').textContent = top ? 'nothing hidden' : `${v} ft up`; };
+  $('#hmax').addEventListener('input', hm);
+  void T;
+}
+
+function legend() {
+  const m = Number($('#colour').value), sw = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
+  const kinds = ['none', 'turf', 'low plants', 'porous', 'paved', 'rock', 'tree', 'other', 'built', 'floor', 'roof from under', 'pool'];
+  const pts = m === 0 ? 'Points: the photos\' own colour. ' : m === 1 ? 'Points: each walk its colour (the boxes above). ' : m === 2 ? `Points: ${kinds.map((k, i) => sw(KIND_COL[i], k)).join('')}` : `Points: ${USED.map(([t, c]) => sw(c, t)).join('')}`;
+  const sqs = Object.entries(SQUARE_NAME).map(([k, t]) => sw(`rgb(${SQUARE[k].slice(0, 3).join(',')})`, t)).join('');
+  $('#legend').innerHTML = `<div>${pts}</div><div style="margin-top:4px">Squares underneath: ${sqs}${sw('#fff', "the lidar's building outline")}</div>`;
+}
+
+main().catch((e) => { $('#status').textContent = `Could not show it: ${e.message || e}`; });

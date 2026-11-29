@@ -45,7 +45,7 @@ async function main() {
   if (!names.length) { $('#status').textContent = 'No twin was kept for this walk.'; return; }
   const buf = async (n) => (await part(n)).arrayBuffer();
   if (new URLSearchParams(location.search).get('all') && names.includes('mapwalks.json')) { await loadAll(); return; }
-  { const al = $('#all-link'); if (al && names.includes('mapwalks.json')) { al.href = `/cloud.html?walk=${encodeURIComponent(walk)}&all=1`; al.hidden = false; } }
+  { const al = $('#all-link'); if (al && names.includes('mapwalks.json')) { al.href = `/together.html?walk=${encodeURIComponent(walk)}`; al.hidden = false; } }
   const clouds = [], labs = [];
   const got = { cloud: 0, weak: 0, labels: 0, failed: 0 };
   /* THE PHOTOS' OWN DEPTH, JOINED (scan/tools/dense_prep.py, 2026-11-20; ?dense=1): every depth cell of every photo

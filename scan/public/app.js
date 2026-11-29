@@ -2404,6 +2404,8 @@ async function askSurfaces(map) {
     const kinds = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
     if (kinds.length < j.w * j.h || st.map !== map) return;
     st.surfaces = { ...j, kinds };
+    // the 3D view of every walk the map is made from (together.html, 2026-11-29), from the walk the map was last made with
+    { const tl = $('#together-link'); if (tl && j.walk) { tl.href = `/together.html?walk=${encodeURIComponent(j.walk)}`; tl.hidden = false; } }
     const n = new Array(11).fill(0); for (const k of kinds) if (k < 11) n[k]++;
     const sq = (x) => Math.round(x * (j.cellM / 0.3048) ** 2).toLocaleString();
     log(`a walk's ground on the map: ${sq(n[1])} sq ft of turf (blue-green), ${sq(n[2])} of paving (grey), ${sq(n[3])} of porous ground (bare soil, woodchips, moss) in patches of 4 sq ft or more (brown, not counted as turf), ${sq(n[4])} of solid structure (violet), ${sq(n[5])} of open structure, a deck's boards (amber); guessed, a gap filled: ${sq(n[9])} turf, ${sq(n[10])} paving (the same colours, paler)`);

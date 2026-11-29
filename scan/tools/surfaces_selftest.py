@@ -210,8 +210,27 @@ def main():
         import shutil
         shutil.copytree(d, d2)
         json.dump({"ok": True, "T": {"theta": 0, "tx": 0.3048, "ty": 0.3048, "s": 1}, "n": 3, "worstM": 0.1}, open(os.path.join(d2, "fit.json"), "w"))
-        r2 = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf], capture_output=True, text=True)
+        cf_ = os.path.join(tmp, "mapcloud.bin")
+        r2 = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_], capture_output=True, text=True)
         assert r2.returncode == 0, r2.stderr[-2000:]
+        # THE 3D VIEW OF EVERY WALK TOGETHER (--cloud): both walks, the wall standing where it is, the map's squares beside
+        import gzip
+        b_ = gzip.open(cf_).read()
+        assert b_[:4] == b"MCL1", "the together file's mark"
+        hl_ = int(np.frombuffer(b_[4:8], "<u4")[0]); hd_ = json.loads(b_[8:8 + hl_]); o_ = 8 + hl_ + (-(8 + hl_) % 4)
+        n_ = hd_["n"]; P_ = np.frombuffer(b_[o_:o_ + 6 * n_], "<i2").reshape(-1, 3) / 100.0; o_ += 6 * n_ + (-(6 * n_) % 4)
+        C_ = np.frombuffer(b_[o_:o_ + 4 * n_], np.uint8).reshape(-1, 4); o_ += 4 * n_
+        U_ = np.frombuffer(b_[o_:o_ + n_], np.uint8); o_ += n_ + (-n_ % 4)
+        gw_, gh_ = hd_["grid"]["w"], hd_["grid"]["h"]
+        G_ = np.frombuffer(b_[o_:o_ + gw_ * gh_], np.uint8); o_ += gw_ * gh_ + (-(gw_ * gh_) % 4)
+        L_ = np.frombuffer(b_[o_:o_ + gw_ * gh_], np.uint8)
+        assert len(hd_["walks"]) == 2 and sum(w["n"] for w in hd_["walks"]) == n_ and n_ > 1000, f"two walks' points ({hd_['walks']})"
+        assert (U_ == 1).sum() > 100 and (U_ == 2).sum() > 100, f"ground and built points marked as used ({np.bincount(U_)})"
+        ew_ = P_[U_ == 2] + [hd_["middle"][0], hd_["middle"][1], 0]
+        wall_ = ew_[(np.abs(ew_[:, 0]) < 4) & (ew_[:, 2] > 0.5)]
+        assert len(wall_) > 20 and abs(np.median(wall_[:, 1]) - (-WALL_Z)) < 0.6, f"the wall's points stand at the wall ({np.median(wall_[:, 1]) if len(wall_) else None})"
+        assert (G_ == 4).any() and (L_ == 1).any() and len(hd_["planes"]) >= 8, "the map's squares, the lidar's and ARCore's surfaces in the file"
+        print(f"surfaces selftest, every walk together: {n_:,} points, {(U_ > 0).sum():,} used, {len(b_) / 1e3:.0f} KB unzipped")
         nr_ = __import__("re").search(r"two walks' ceilings agreeing, ([0-9,]+) sq ft", r2.stdout)
         assert nr_ and int(nr_.group(1).replace(",", "")) > 0, "the same ceiling seen by two walks outside the lidar's roofs: a roof since the flight"
         al = [l for l in r2.stdout.splitlines() if "THE WALKS' WALLS AGAINST EACH OTHER" in l]

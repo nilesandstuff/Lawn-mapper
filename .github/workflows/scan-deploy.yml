@@ -88,6 +88,7 @@ jobs:
           node scan/test/track.test.js
           node scan/test/worker.test.js
           node scan/test/label.test.js
+          node scan/test/together.test.js
           node scan/test/prepare.test.js
           node scan/test/align.test.js
           node scan/test/locate.test.js

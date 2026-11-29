@@ -232,6 +232,70 @@ BUILT_FIT_M = 0.3      # a walk whose corners agree no better than this gives no
 YARD_MAX_M = 8.0       # the yard labels' cells counted this near the camera
 YARD_CELLS = []        # (x, z session, label) of the walk being read, filled by cast_pictures, moved onto the map by load_walk
 YARD_MAP = []          # (east, north, label) of every walk on the map
+# THE 3D VIEW OF EVERY WALK TOGETHER (--cloud FILE; 2026-11-29, the owner: "a page where I can see the 3d points every
+# (accepted and aligned) walk together. And make it so I can toggle the points on and off for individual walks", and
+# faster than the one walk's view): every depth cell the pictures cast, placed on the map as the map's own squares are,
+# one a CLOUD_VOX_M cube a walk (a cell the map used wins its cube), in one file the page reads whole
+CLOUD_ON = False
+CLOUD_VOX_M = 0.0762   # 3 in
+CLOUD_CAP = 2_000_000  # points in all; past it every walk is thinned to a coarser cube
+CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb), thinned as it goes
+CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb}
+
+
+def cloud_thin(parts, vox):
+    """[(xyz float32 (n, 3), kind, used, rgb (n, 3))] -> one of each, one point a vox cube, a used cell first."""
+    if not parts:
+        return None
+    xyz = np.concatenate([q[0] for q in parts]); kd = np.concatenate([q[1] for q in parts])
+    us = np.concatenate([q[2] for q in parts]); rgb = np.concatenate([q[3] for q in parts])
+    o = np.argsort(-(us > 0).astype(np.int8), kind="stable")
+    v = np.floor(xyz[o] / vox).astype(np.int64) + (1 << 20)
+    key = (v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2]
+    _, first = np.unique(key, return_index=True)
+    k_ = o[first]
+    return xyz[k_], kd[k_], us[k_], rgb[k_]
+
+
+def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
+    """The file the together page reads (scan/public/together-view.js): gzip of 'MCL1', the header's length (u32),
+    the header (JSON), then, sorted by walk, Int16 east, north, height in cm from the header's middle, Uint8 r, g, b and
+    the second labeller's kind, Uint8 what the map used it for (0 nothing, 1 ground, 2 built, 3 built but the walk's
+    built things left out), then the map's squares and the lidar's kinds, one byte a square each. Each part starts on
+    a 4-byte boundary."""
+    import gzip, time
+    walks = CLOUD_MAP                      # every walk on the map, in its order (an ARCore surface names its walk by it)
+    tot = sum(len(w["e"]) for w in walks)
+    if tot > CLOUD_CAP:
+        f_ = float(np.sqrt(tot / CLOUD_CAP)) * CLOUD_VOX_M
+        for w in walks:
+            if not len(w["e"]):
+                continue
+            t_ = cloud_thin([(np.c_[w["e"], w["h"], w["n"]].astype(np.float32), w["kind"], w["used"], w["rgb"])], f_)
+            w["e"], w["h"], w["n"], w["kind"], w["used"], w["rgb"] = t_[0][:, 0], t_[0][:, 1], t_[0][:, 2], t_[1], t_[2], t_[3]
+    if not tot:
+        return
+    E_ = np.concatenate([w["e"] for w in walks]); N_ = np.concatenate([w["n"] for w in walks]); H_ = np.concatenate([w["h"] for w in walks])
+    ce, cn = float(np.median(E_)), float(np.median(N_))
+    cm = lambda a_: np.clip(np.round(a_ * 100), -32767, 32767).astype("<i2")
+    pos = np.stack([cm(E_ - ce), cm(N_ - cn), cm(H_)], 1).ravel()
+    col = np.concatenate([np.c_[w["rgb"], w["kind"]].astype(np.uint8) for w in walks]).ravel()
+    used = np.concatenate([w["used"] for w in walks]).astype(np.uint8)
+    pl = []
+    for q, ps_ in enumerate(Ps):
+        for k_, pe, pn, ph in ps_:
+            pl.append([q, int(k_), [int(v) for v in np.stack([cm(pe - ce), cm(pn - cn), cm(ph)], 1).ravel()]])
+    import ground_labels as GL
+    hdr = {"v": 1, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "middle": [ce, cn], "vox": CLOUD_VOX_M, "n": int(len(used)),
+           "walks": [{"id": w["name"], "n": int(len(w["e"])), "built": bool(w["built"])} for w in walks],
+           "kinds": GL.KIND_NAMES, "grid": {"i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "cellM": CELL},
+           "planes": pl}
+    hb = json.dumps(hdr).encode()
+    pad = lambda b_: b_ + b"\0" * (-len(b_) % 4)
+    body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes())
+    with gzip.open(path, "wb", compresslevel=6) as f:
+        f.write(body)
+    print(f"     THE 3D VIEW OF EVERY WALK TOGETHER: {len(used):,} points from {len(walks)} walks (" + ", ".join(f"{w['n']:,}" for w in hdr["walks"]) + f"), one a {CLOUD_VOX_M * 39.37:.0f} in cube or coarser; {int((used > 0).sum()):,} of them used by the map; {len(pl)} ARCore surfaces; kept as {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.1f} MB).")
 WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
 WALL_SPREAD_FT = 8     # an edge square with no walls near takes the offset of the edge within this that has one
 WALL_INSET_FT = 2      # walls stand 2 ft in from a roof's edge where the walks did not see them (structures.js WALL_INSET_M)
@@ -269,6 +333,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
     except Exception:
         ylab = {}
     YX, YZ, YI = [], [], []
+    CLOUD_CELLS.clear()
     if colour:
         try:
             from PIL import Image
@@ -323,6 +388,19 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         # and A POOL (11, the yard labeller; 2026-11-28) wherever its cells lie, at the ground or under it: a pool's water is
         # below its edge, and the depth on water is poor (what it reflects), so from POOL_LOW_M under the ground
         sb = ((~g & np.isin(ak_all, (8, 9, 10)) & (hgt > -0.5)) | ((ak_all == POOL_K) & (hgt > POOL_LOW_M))) & (hgt <= STRUCT_TOP_M)
+        if CLOUD_ON:
+            rgb_ = np.zeros((len(P), 3), np.uint8)
+            fj_ = os.path.join(d, k["name"])
+            if os.path.exists(fj_):
+                try:
+                    from PIL import Image as _Im
+                    im_ = np.asarray(_Im.open(fj_).convert("RGB")); Hh_, Ww_ = im_.shape[:2]
+                    rgb_ = im_[np.clip(((jj + 0.5) / ny * Hh_).astype(int), 0, Hh_ - 1), np.clip(((ii + 0.5) / nx * Ww_).astype(int), 0, Ww_ - 1)]
+                except Exception:
+                    pass
+            CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_))
+            if len(CLOUD_CELLS) >= 40:
+                t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear(); CLOUD_CELLS.append(t_)
         if k["name"] in ylab:
             yi = ylab[k["name"]].ravel()[np.flatnonzero(m)]
             ys = (yi > 0) & (dist[m] <= YARD_MAX_M) & (hgt > -0.5) & (hgt <= STRUCT_TOP_M)
@@ -511,6 +589,20 @@ def load_walk(d):
         for yx_, yz_, yi_ in YARD_CELLS:
             YARD_MAP.append((cth * yx_ - sth * (-yz_) + T["tx"], sth * yx_ + cth * (-yz_) + T["ty"], yi_))
     YARD_CELLS.clear()
+    if CLOUD_ON:
+        t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear()
+        left_ = worst > BUILT_FIT_M and fit.get("by") != "the reference"
+        if t_ is not None:
+            xs_, hs_, zs_ = (t_[0][:, i].astype(np.float64) for i in range(3))
+            us_ = np.where(left_ & (t_[2] == 2), 3, t_[2]).astype(np.uint8)
+            mw_ = re.search(r"\d{10,}", name)
+            CLOUD_MAP.append({"name": mw_.group(0) if mw_ else name, "e": cth * xs_ - sth * (-zs_) + T["tx"], "n": sth * xs_ + cth * (-zs_) + T["ty"],
+                              "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "built": not left_})
+        else:
+            mw_ = re.search(r"\d{10,}", name)
+            z_ = np.zeros(0)
+            CLOUD_MAP.append({"name": mw_.group(0) if mw_ else name, "e": z_, "n": z_, "h": z_, "kind": np.zeros(0, np.uint8), "used": np.zeros(0, np.uint8),
+                              "rgb": np.zeros((0, 3), np.uint8), "built": not left_})
     if worst > BUILT_FIT_M and fit.get("by") != "the reference":
         built = tuple(a_[:0] for a_ in built); planes = []
         note += f"; ITS BUILT THINGS LEFT OUT (its corners agree only within {worst * 39.37:.0f} in)"
@@ -518,7 +610,7 @@ def load_walk(d):
 
 
 def main():
-    global CELL, REACH, SMOOTH, COLOUR, ADE
+    global CELL, REACH, SMOOTH, COLOUR, ADE, CLOUD_ON
     a = [x for x in sys.argv[1:] if x not in ("--nocast", "--smooth", "--colour", "--ade", "--deck-label")]
     DECK_BY_LABEL = "--deck-label" in sys.argv
     SMOOTH, COLOUR, ADE = "--smooth" in sys.argv, "--colour" in sys.argv, "--ade" in sys.argv
@@ -546,6 +638,10 @@ def main():
         except Exception:
             plants = None
     keep = None
+    if "--cloud" in a:     # the 3D view of every walk together (write_cloud): the file to write
+        i = a.index("--cloud"); cloud_out = a[i + 1]; a = a[:i] + a[i + 2:]; CLOUD_ON = True
+    else:
+        cloud_out = None
     if "--keep" in a:      # where to write the phone's squares for the map (surfaces-keep.mjs puts them beside the map)
         i = a.index("--keep"); keep = a[i + 1]; a = a[:i] + a[i + 2:]
     if "--feet" in a:      # the squares' size (run 570: at 1 ft the walk's paving broke into 30 pieces, three points a square being few)
@@ -1405,6 +1501,8 @@ def main():
                        "what": "one byte a square, rows south to north: 0 not called, 1 grass, 2 paved, 3 porous ground: bare soil, woodchips, moss (a patch of 4 sq ft or more), 4 solid structure (walls, pillars: where a building stands on the ground), 5 open structure (a deck's boards: rain passes through), 6 a pool, 7 a roof over open air (the eaves, a porch's roof); 9 grass and 10 paved GUESSED (a gap filled, not seen)", "enc": "zlib+base64",
                        "kinds": base64.b64encode(zlib.compress(g8.tobytes(), 9)).decode()}, open(keep, "w"))
             print(f"     Kept for the start page's map: {os.path.basename(keep)} ({os.path.getsize(keep) / 1e3:.0f} KB).")
+            if cloud_out:
+                write_cloud(cloud_out, g8, LK if lidar_b is not None else np.zeros((H, W), np.uint8), i0, j0, W, H, Ps)
     return 0
 
 

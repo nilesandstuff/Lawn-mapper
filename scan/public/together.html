@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every walk together</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #0b1220; color: #e2e8f0; }
+  main { max-width: 1100px; margin: 0 auto; padding: 10px; }
+  a { color: #7dd3fc; }
+  #stage { position: relative; width: 100%; height: 66vh; border-radius: 10px; overflow: hidden; background: #05080f; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #bar { position: absolute; left: 0; bottom: 0; height: 4px; background: #38bdf8; width: 0; transition: width .2s; }
+  [hidden] { display: none !important; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 8px 0; }
+  button, select { font: inherit; padding: 8px 11px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; }
+  label { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; }
+  input[type=range] { width: 130px; }
+  .dim { color: #94a3b8; font-size: .86rem; }
+  #walks label { background: #111a2c; border: 1px solid #334155; border-radius: 8px; padding: 6px 9px; }
+  #walks i, #legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid #0008; }
+  #legend span { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
+  details { margin: 8px 0; } summary { cursor: pointer; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<main>
+  <p><a href="/">&larr; Yard AR</a> &middot; <a id="walk-link" href="/cloud.html">One walk's own points</a></p>
+  <strong>Every walk of this map, together</strong> <span class="dim" id="status">Reading…</span>
+  <div id="stage"><div id="bar"></div></div>
+  <div class="row" id="walks"></div>
+  <div class="row">
+    <button type="button" id="all">All walks</button>
+    <button type="button" id="none">No walks</button>
+    <label>Colour by <select id="colour">
+      <option value="0">the photos</option>
+      <option value="1">which walk</option>
+      <option value="2">what the labeller called it</option>
+      <option value="3">what the map used it for</option>
+    </select></label>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="used"> only points the map used</label>
+    <label><input type="checkbox" id="floor" checked> the map's squares underneath</label>
+    <label><input type="checkbox" id="lidar" checked> the lidar's building outline</label>
+    <label><input type="checkbox" id="planes"> the phone's flat surfaces (ARCore)</label>
+  </div>
+  <div class="row">
+    <label>Hide above <input type="range" id="hmax" min="1" max="61" value="61"> <span id="hmax-say">nothing hidden</span></label>
+    <label>Dots <input type="range" id="size" min="1" max="12" value="4"></label>
+  </div>
+  <div id="legend" class="dim"></div>
+  <details>
+    <summary>How to use this</summary>
+    <p class="dim">Every walk the map is made from, each placed on the map the way the map places it, so where the walks disagree you see two copies of the same wall. One finger turns, two fingers move and zoom. Tick a walk off to hide its points.</p>
+    <p class="dim"><b>What the map used it for</b>: green ground, red built (walls, decks, roofs seen from under), dark red built but left out because that walk was not placed well enough, grey not used. <b>The map's squares</b> are drawn flat on the ground in the start page's colours, and the lidar's building outline as a white line, so a wall standing outside the outline, or squares made solid where no wall stands, show at once. <b>Hide above</b> takes off what is high (roofs, tree crowns) to see the walls near the ground.</p>
+    <p class="dim">One point is kept for each 3 inch cube a walk saw (more coarsely if there are very many), and the file is made with the map, so it is as fresh as the map's last update.</p>
+  </details>
+</main>
+<script type="module" src="/together-view.js"></script>
+</body>
+</html>

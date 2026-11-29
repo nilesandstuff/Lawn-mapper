@@ -6085,3 +6085,19 @@ apart, and section 115's guess (two walks shifted alike) is wrong. The edge stre
 or more: north-facing 16 ft long, 1.6 ft out, by 8 walks; east-facing 2 ft, 1.8 ft out; two 1 ft stretches. None is the
 long east-side strip the owner circled, so that strip is the lidar's edge moved out by walls at most 1 ft (WALL_OUT_MAX_FT),
 or the lidar's own outline. Which it is shows on the new map: violet there is walls placed out, pale violet the roof.
+
+## 117. Every walk together in 3D (together.html, Sun 2026-11-29, about 2 am Eastern)
+
+The owner: "a page where I can see the 3d points every (accepted and aligned) walk together. And make it so I can
+toggle the points on and off for individual walks. Maybe that'll help me find out what's wrong", and the one walk's
+3D page "takes a while to load... every walk together is going to take ages". The old all-walks mode of cloud.html
+read every cloud part of every walk one request at a time and placed them in the browser, and showed the walks' kept
+points, not the pictures' depth the map is made from. Now the map's update makes ONE file (surfaces.py --cloud,
+mapcloud.bin beside the newest walk): every depth cell the pictures cast, each walk placed as the map places it, one
+a 3 in cube a walk (a cell the map used wins its cube; coarser past 2,000,000 points in all), 11 bytes a point
+(centimetres as Int16, colour, the labeller's kind, what the map used it for), zipped, with the map's squares, the
+lidar's kinds and every walk's ARCore surfaces. The page reads it in one request, unzips as it arrives, gives the
+arrays to the graphics card as they are, and each walk is a run of them drawn by its own object. It is asked for with
+the map's update time in its address, so the browser keeps it until the map changes. HARD (surfaces_selftest.py, a
+headless browser on the made-up yard): two walks, the wall's points at the wall, read and drawn in 0.2 s, each walk
+switched off by its box.
