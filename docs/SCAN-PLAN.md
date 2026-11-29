@@ -6284,3 +6284,10 @@ worse. Measured next, on the same squares (the next map update): each picture's 
 middles apart; and what each fix would do to the walks together: each walk moved by its shift, only the cells seen from
 under 10 ft, only the raw depth's, all three. If one picture is thin and a walk's pictures apart, the shape matching
 goes picture by picture onto the agreed wall, not walk by walk.
+
+The owner, on the 17 in (about 3:45 pm): "is that wall + eave? Because that would make sense and would represent
+reality. The garage door is also set in like 3-4 inches from the surrounding wall". Not meant to be (the cells are the
+labeller's walls, 0.5-2.5 m up, measured across the wall in plan, the middle 80%), but an eave's soffit labelled wall
+near the top could be in it, and the door's step is real (3-4 in, too little alone for 17). So the next update also
+splits each walk's thickness under and over 1.5 m up, and says how far its upper cells' middle stands toward the
+cameras from its lower's (an eave would stand out; HARD, made up: a plain wall 2 in thick in both, 0 in apart).
