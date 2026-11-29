@@ -6205,3 +6205,31 @@ HARD (S4 run 46266488986, 8:15-9:29 am Eastern): the built cells the map used ar
 so the tiers came out walls 6.9 in, ground 6.9 in, the rest 15.1 in; 1,735,032 points, 13.1 MB. The walls' tier had
 been coarsened by the count of every tier; now by its own count into four fifths of the cap (HARD, made up: a wall
 twice the cap alone, at 3 in, kept at 4.7 in; the ground 10.5 in). The next map update makes it.
+
+## 123. Merge the walks' points, do not shrink them (the owner, Sun 2026-11-29, about 10 am Eastern)
+
+The owner: trees are left alone until their label corrections are done ("Individual walks may be legitimately dedicated
+to looking at canopies"); the labeller "always calls the sky something... But never sky. Fence is the most common, trees
+are the 2nd most common". On the together file: "i don't want it shrunk by removing detail... just thin out the
+redundant points. That would also help with the creep thing... points keep pilling up on essentially the same spots...
+my garage door is atleast a foot thick according to the dots, even though walks have only seen one side of the garage
+so it should only have like .5 inches of depth... is there density threshold that we should stop at and trim out the
+excess... Then of course, we should just outright remove the points that we're sure are useless noise." In the public
+app it becomes "a single file to represent every point... destructive editing of the accumulated walk data, so it needs
+to be done with a very deft hand", with the surface's type respected: walls and solid things are depth-less surfaces of
+any shape ("a point sitting directly in front of or behind (from the cameras view) the real wall, is a fictional
+point"); grass has real depth up to 5-10 in that changes with mowing, "1 or 2 points per square inch column would
+suffice"; paving mostly flat; decks and fences many real surfaces, "a single board only needs so many points";
+trees "the trunks and outer edges of the canopy... The view of the 3d shape can be coarse (maybe 1 point every 3-4 sq
+inches), it's that outer edge that should probably reach a 1 inch resolution". "Think about this hard. If you have
+major issues, let me know."
+
+The core session's answer, 2026-11-29 (SPECULATION until measured, every part): merge, not drop. Points within a
+surface's own noise of each other become one, at the average of where they were seen, carrying how many times and from
+how many walks (the "confidence adds up" of section 114); a point that other views saw THROUGH (the camera saw the wall
+behind it) is noise. The kind of surface decides how far merging reaches, judged by the shape of the points first
+(flat, a line, scattered) and the labeller second, the labels being weak. Measured first, before anything is merged:
+whether a wall's thickness is each walk's own depth noise or the walks placed a few inches apart (the walks' walls agree
+within 0.0-0.7 ft, section 116, which alone could make a door a foot thick), and how many floating points came from the
+smoothed depth filling the raw depth's holes (the sky is a hole). Non-destructive here: the walks stay as they are and
+the merged set is made beside them each update.
