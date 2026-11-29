@@ -6075,3 +6075,13 @@ and the roof's edge is 7, under a soffit plane too; the wall stays 4. NOT YET KN
 real eave. The log now names each edge stretch two walks moved out (which way it faces, how long, how far out, by how
 many walks, how much of it on boards lying flat); the walks against the newest were shifted by up to 6 ft (section 112),
 and two walks shifted alike would agree on a wall where none is (SPECULATION until the log says).
+
+## 116. Walls and eaves on the map, and what the bulge is not (S4 run 46224967121, Sun 2026-11-29, 11:28 pm-12:40 am Eastern)
+
+HARD, the same 9 walks: SOLID 5,735 sq ft (all of it the lidar's shapes with their walls placed), A ROOF OVER OPEN AIR
+740 sq ft (of it by ceilings seen from under 125), OPEN 1,398. The walks' walls against each other on the confirmed
+faces: every walk within 0.0-0.7 ft of the others (left over after the shift 0.6-0.9 ft), so the walks are NOT placed
+apart, and section 115's guess (two walks shifted alike) is wrong. The edge stretches moved out more than 1 ft by two walks
+or more: north-facing 16 ft long, 1.6 ft out, by 8 walks; east-facing 2 ft, 1.8 ft out; two 1 ft stretches. None is the
+long east-side strip the owner circled, so that strip is the lidar's edge moved out by walls at most 1 ft (WALL_OUT_MAX_FT),
+or the lidar's own outline. Which it is shows on the new map: violet there is walls placed out, pale violet the roof.
