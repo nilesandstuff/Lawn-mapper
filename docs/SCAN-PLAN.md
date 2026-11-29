@@ -6059,3 +6059,19 @@ the built rule). Built walk 1 against walk 2: the same kind on 53% of 209 sq ft,
 the ceilings. Not yet known: whether the owner's red-circled strips are the 716 sq ft that went; the owner's look at the
 map is the test. The labels' 698 sq ft of deck is now the largest single source of deck, and the yard labeller v3 (after
 the owner's corrections) is what would move it.
+
+## 115. Walls and eaves both on the map (Sat 2026-11-28, about 11 pm Eastern)
+
+The owner, on the map after section 114: the house is "still bulging out a little bit in one spot... maybe only by about
+2-3 feet", along the deck. My first answer (a ceiling under the lidar's roof outside the walls counts only in pieces 5 ft
+wide or more, taking the bulge for the eave) was wrong twice over, the owner: "it's not the eaves. I'm talking about
+where the eaves actually are" and "we do want to map where the eaves are, and the walls". Withdrawn before its run ended
+(46221077153, cancelled). Now: SOLID (4) is where a building stands on the ground, its walls; a new kind on the start
+page's map, 7 A ROOF OVER OPEN AIR, is the roof past the walls: each building's lidar outline as the walks moved it (out
+with walls two walks agree on, less what a tree or a deck took) and the ceilings seen from under (a porch's roof). Drawn
+pale violet round the walls, its own box. structures.json for the fused model is unchanged in meaning (docs/MAPS.md): a
+ceiling seen from under stays 4, the lidar's eaves are no claim. HARD (surfaces_selftest.py): the eave between the wall
+and the roof's edge is 7, under a soffit plane too; the wall stays 4. NOT YET KNOWN: what pushed the house 2-3 ft past its
+real eave. The log now names each edge stretch two walks moved out (which way it faces, how long, how far out, by how
+many walks, how much of it on boards lying flat); the walks against the newest were shifted by up to 6 ft (section 112),
+and two walks shifted alike would agree on a wall where none is (SPECULATION until the log says).

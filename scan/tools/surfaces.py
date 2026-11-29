@@ -239,7 +239,6 @@ CONFIRM_SHARE = 0.25   # walls found along this share of the edge the walks look
 SEEN_SHARE = 0.5       # the walks looked at this share of a shape's edge: they could judge it
 DECK_SHARE = 0.3       # a low shape with its boards lying flat over this share of what was looked at is a deck
 DECK_TOP_M = 2.5       # a lidar shape no taller than this may be a deck
-EAVE_FT = 5            # under the lidar's roof and outside the walls, a ceiling narrower than this is an eave's soffit, not a porch
 WALK_ONLY_SQFT = 16    # a solid piece the lidar does not have stands on the walks alone only this big
 
 
@@ -912,7 +911,9 @@ def main():
     # in). The lidar is the second witness, so a wall on ONE source counts beside a lidar edge. Solid and open then come
     # from the shapes, and from the walks alone only in pieces of WALK_ONLY_SQFT or more away from any shape.
     not_built = np.zeros((H, W), bool)     # lidar built squares the walks say are not built (a tree read as one; where a tree touches)
-    roof_out_n = roof_new_n = eave_n = None
+    roof_out_n = roof_new_n = None
+    roof_sq = np.zeros((H, W), bool)       # a roof over open air, seen from above: the eaves, a porch's roof (7 on the map)
+    roof_seen = np.zeros((H, W), bool)     # of it, where a ceiling was seen from under (a porch's roof): still 4 for the fused model, docs/MAPS.md
     if lidar_b is not None:
         from scipy.spatial import cKDTree
         lk_ = np.frombuffer(zlib.decompress(base64.b64decode(lidar_b["kinds"])), np.uint8).reshape(lidar_b["h"], lidar_b["w"])
@@ -933,6 +934,7 @@ def main():
         ft_sq = CELL * FT
         l_solid, l_deck = np.zeros((H, W), bool), np.zeros((H, W), bool)
         l_top = np.zeros((H, W))
+        l_roof = np.zeros((H, W), bool)        # THE ROOF FROM ABOVE: each building's lidar outline (its eaves), moved out with its walls, less what a tree or a deck took
         claimed = np.zeros((H, W), bool)       # a shape's footprint and the band round it: no walls of the walks' own there
         claimed_fp = np.zeros((H, W), bool)    # the footprints alone: no deck of the walks' own there (a deck beside a house is in its band)
         deck_part = 0
@@ -1125,6 +1127,7 @@ def main():
                     deck_part += int(dp.sum())
                 moved_in += int((fp & ~newfp).sum()); moved_out += int((newfp & ~fp).sum())
                 sub = l_solid[y0:y1, x0:x1]; sub |= newfp
+                sr_ = l_roof[y0:y1, x0:x1]; sr_ |= ((fp & ~treecut) | newfp) & ~dp
                 l_top[y0:y1, x0:x1] = np.where(newfp, np.maximum(LT[y0:y1, x0:x1], np.where(walls, p90w[y0:y1, x0:x1], 0)), l_top[y0:y1, x0:x1])
                 claimed[y0:y1, x0:x1] |= newfp | band
                 claimed_fp[y0:y1, x0:x1] |= newfp
@@ -1153,20 +1156,14 @@ def main():
         outside = roofed_l & ~roof_fp & ~l_solid
         roof_out_n = int((outside & (ceil_n < 2)).sum()); roof_new_n = int((outside & (ceil_n >= 2)).sum())
         roofed_l = roofed_l & (roof_fp | (ceil_n >= 2))
-        # AN EAVE IS NOT A PORCH (2026-11-29, the owner on the map after section 114: the house "still bulging out a
-        # little bit in one spot... maybe only by about 2-3 feet", along the deck): the lidar's roof reaches past the
-        # walls by the overhang, and from the deck under it the phone saw the soffit as a ceiling. Under the lidar's
-        # roof but outside the walls, a ceiling counts only in pieces wider than EAVE_FT (a porch's roof; the owner's
-        # covered deck is about 15 ft by 15); a strip narrower than that along the walls is the eave.
-        under_e = roofed_l & roof_fp & ~l_solid & ~w_solid
-        rr_ = int(EAVE_FT / 2 / ft_sq)
-        disk_ = np.add.outer(np.arange(-rr_, rr_ + 1) ** 2, np.arange(-rr_, rr_ + 1) ** 2) <= rr_ * rr_ + rr_
-        wide_e = ndimage.binary_opening(under_e, structure=disk_) if under_e.any() else under_e
-        eave_n = int((under_e & ~wide_e).sum())
-        roofed_l = roofed_l & ~(under_e & ~wide_e)
         top_solid = np.where(l_solid, l_top, top_solid)
         top_deck = np.where(l_deck, l_top, top_deck)
-        solid_sq = (l_solid | w_solid | roofed_l) & ~l_deck
+        # WALLS AND EAVES BOTH (2026-11-29, the owner: "we do want to map where the eaves are, and the walls"): SOLID is
+        # where a building stands on the ground (its walls); the roof past the walls, the lidar's outline as the walks
+        # moved it and the ceilings seen from under (a porch's roof), is its own kind over open air
+        solid_sq = (l_solid | w_solid) & ~l_deck
+        roof_sq = (l_roof | roofed_l) & ~solid_sq
+        roof_seen = roofed_l & roof_sq
         deck_sq = (l_deck | w_deck) & ~solid_sq
         cf = verdict["confirmed"]
         yard_study(shapes_info, H, W, i0, j0, SQ)
@@ -1208,9 +1205,9 @@ def main():
           f"(of it called solid by the built rule {int((pool_sq & solid_sq).sum() * SQ):,}, open {int((pool_sq & deck_sq).sum() * SQ):,}); "
           f"{int(ndimage.label(pool_sq, structure=np.ones((3, 3)))[1]) if pool_sq.any() else 0} piece(s).")
     print(f"  BUILT THINGS: {len(BE):,} cells off the ground ({int((BK == 8).sum()):,} walls, pillars, doors; {int((BK == 9).sum()):,} floors, steps, railings; {int((BK == 10).sum()):,} roofs seen from under); "
-          f"SOLID {int(solid_sq.sum() * SQ):,} sq ft (of it under a roof seen from below {int((roofed_sq & solid_sq).sum() * SQ):,}), OPEN (a deck's boards) {int(deck_sq.sum() * SQ):,} sq ft.")
+          f"SOLID {int(solid_sq.sum() * SQ):,} sq ft, A ROOF OVER OPEN AIR (eaves, a porch's roof) {int(roof_sq.sum() * SQ):,} sq ft (of it by ceilings seen from below {int((roof_sq & roofed_sq).sum() * SQ):,}), OPEN (a deck's boards) {int(deck_sq.sum() * SQ):,} sq ft.")
     print(f"  BUILT, BY WHAT SAID SO: under a roof by ARCore's ceilings {int(bstat.get('roofed by ceilings', 0) * SQ):,} sq ft, by the labels' roofs seen from under {int(bstat.get('roofed by labels', 0) * SQ):,}"
-          + (f"; outside every roof the lidar saw: taken as a roof since the flight, two walks' ceilings agreeing, {int(roof_new_n * SQ):,} sq ft; one walk's alone, not taken, {int(roof_out_n * SQ):,}; under the lidar's roof outside the walls in strips under {EAVE_FT} ft wide (an eave), not taken, {int(eave_n * SQ):,}" if roof_out_n is not None else "")
+          + (f"; outside every roof the lidar saw: taken as a roof since the flight, two walks' ceilings agreeing, {int(roof_new_n * SQ):,} sq ft; one walk's alone, not taken, {int(roof_out_n * SQ):,}" if roof_out_n is not None else "")
           + f"; a deck's boards by their shape {int(bstat.get('deck by shape', 0) * SQ):,}, by the labels {int(bstat.get('deck by label', 0) * SQ):,}, by ARCore's floors (within {FLOOR_FILL_FT} ft of boards seen) {int(bstat.get('deck by floor planes', 0) * SQ):,}.")
     print(f"  BUILT, WHAT WAS LEFT OUT: cells the phone's own label says are sky, a tree, terrain, a car or a person {int(veto_lab.sum()):,}; "
           f"cells a picture saw from further than {BUILT_MAX_M * FT:.0f} ft {int((veto_far & ~veto_lab).sum()):,}; squares on one source only {int(bstat.get('one source', 0) * SQ):,} sq ft; "
@@ -1321,6 +1318,7 @@ def main():
             g8[plant_ground] = 0
             # the built things over all of it: a deck's boards (5), and walls, pillars and what stands under a roof (4)
             g8[deck_sq] = 5
+            g8[roof_sq] = 7     # a roof over open air (the eaves, a porch's roof): seen from above it is roof, whatever is under it
             g8[solid_sq] = 4
             g8[pool_sq] = 6     # a pool, over all of it (it holds water: neither ground, nor a roof, nor a deck)
             # THE OWNER'S ERASURES of the ground, at the size they were erased at (edits' cellM)
@@ -1330,7 +1328,7 @@ def main():
                 gone = 0
                 # only where the square is still the kind the owner erased: a square erased as turf that is now called
                 # porous ground is not taken away (the owner erased the turf, not the ground)
-                KV = {"turf": 1, "paving": 2, "porous": 3, "solid": 4, "open": 5, "pool": 6}
+                KV = {"turf": 1, "paving": 2, "porous": 3, "solid": 4, "open": 5, "pool": 6, "roof": 7}
                 for e in edits["erased"]:
                     if len(e) >= 3 and e[0] == "g":
                         want = KV.get(str(e[3])) if len(e) >= 4 else None
@@ -1378,7 +1376,7 @@ def main():
             print(f"     SPECKS OF TURF INSIDE PAVING (a patch of {GF.SPECK_SQFT} sq ft or less, {100 * GF.SURROUND:.0f}% of what is called round it paving): {pcs:,} patches, {int(ch * SQ):,} sq ft, made paving.")
             # THE GAPS FILLED (the lawn mapper's rules under a tree, public/lib/stage3.js: bridge and reach), never into an
             # erased square, a plant standing on the ground or a built thing; first held out to see how right it is
-            blocked = erased_sq | plant_ground | np.isin(g8, (4, 5, 6))
+            blocked = erased_sq | plant_ground | np.isin(g8, (4, 5, 6, 7))
             ho = GF.holdout(g8, SQ, CELL * FT, blocked)
             for kk, nm_ in ((1, "turf"), (2, "paving")):
                 hd, same, other, left = ho[kk]
@@ -1388,12 +1386,15 @@ def main():
             # THE BUILT THINGS FOR THE FUSED MODEL (agreed with the features session, 2026-11-27; docs/MAPS.md plants.structures):
             # kinds 0 no claim, 4 solid, 5 open (a deck), 255 never looked; tops in decimetres over the ground (0 unknown)
             sk_ = np.where(looked, 0, 255).astype(np.uint8)
-            sk_[g8 == 4] = 4; sk_[g8 == 5] = 5
+            # a roof over open air (7): under a ceiling the walk saw from below it is 4 as before (docs/MAPS.md: "anything
+            # under a roof the walk saw from below: rain does not reach it"); the eaves from the lidar's outline are no
+            # claim ("4 over a lidar roof changes nothing (the eaves are roof)"), and a deck under them stays a deck
+            sk_[(g8 == 4) | ((g8 == 7) & roof_seen)] = 4; sk_[(g8 == 5) | ((g8 == 7) & deck_sq & ~roof_seen)] = 5
             # 6: the lidar's built thing is not here (agreed with the features session, 2026-11-27: fuse.js 6 takes it away)
-            sk_[not_built & ~np.isin(g8, (4, 5))] = 6
+            sk_[not_built & ~np.isin(g8, (4, 5, 7))] = 6
             tp_ = np.zeros((H, W), np.uint8)
-            tp_[g8 == 4] = np.clip(np.round(top_solid[g8 == 4] * 10), 0, 254).astype(np.uint8)
-            tp_[g8 == 5] = np.clip(np.round(top_deck[g8 == 5] * 10), 0, 254).astype(np.uint8)
+            tp_[sk_ == 4] = np.clip(np.round(top_solid[sk_ == 4] * 10), 0, 254).astype(np.uint8)
+            tp_[sk_ == 5] = np.clip(np.round(top_deck[sk_ == 5] * 10), 0, 254).astype(np.uint8)
             enc_ = lambda a_: base64.b64encode(zlib.compress(a_.tobytes(), 9)).decode()
             sdoc = {"cellM": CELL, "i0": i0, "j0": j0, "w": int(W), "h": int(H), "enc": "zlib+base64", "notSeen": 255,
                     "kinds": enc_(sk_), "tops": enc_(tp_), "unitDm": 1,
@@ -1401,7 +1402,7 @@ def main():
             json.dump(sdoc, open(os.path.join(os.path.dirname(keep) or ".", "structures.json"), "w"))
             print(f"     The built things for the fused model: {int((sk_ == 6).sum() * SQ):,} sq ft where the lidar's built thing is not; {int((sk_ == 4).sum() * SQ):,} sq ft solid (tops in the middle {np.median(tp_[sk_ == 4]) / 10 * FT if (sk_ == 4).any() else 0:.0f} ft), {int((sk_ == 5).sum() * SQ):,} sq ft open (boards in the middle {np.median(tp_[sk_ == 5]) / 10 * FT if (sk_ == 5).any() else 0:.1f} ft up); kept as structures.json ({os.path.getsize(os.path.join(os.path.dirname(keep) or '.', 'structures.json')) / 1e3:.0f} KB).")
             json.dump({"v": 1, "cellM": CELL, "i0": i0, "j0": j0, "w": int(W), "h": int(H), "from": "the walk's ground points by the phone's own labels",
-                       "what": "one byte a square, rows south to north: 0 not called, 1 grass, 2 paved, 3 porous ground: bare soil, woodchips, moss (a patch of 4 sq ft or more), 4 solid structure (walls, pillars, what stands under a roof), 5 open structure (a deck's boards: rain passes through), 6 a pool; 9 grass and 10 paved GUESSED (a gap filled, not seen)", "enc": "zlib+base64",
+                       "what": "one byte a square, rows south to north: 0 not called, 1 grass, 2 paved, 3 porous ground: bare soil, woodchips, moss (a patch of 4 sq ft or more), 4 solid structure (walls, pillars: where a building stands on the ground), 5 open structure (a deck's boards: rain passes through), 6 a pool, 7 a roof over open air (the eaves, a porch's roof); 9 grass and 10 paved GUESSED (a gap filled, not seen)", "enc": "zlib+base64",
                        "kinds": base64.b64encode(zlib.compress(g8.tobytes(), 9)).decode()}, open(keep, "w"))
             print(f"     Kept for the start page's map: {os.path.basename(keep)} ({os.path.getsize(keep) / 1e3:.0f} KB).")
     return 0

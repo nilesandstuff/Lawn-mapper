@@ -595,12 +595,12 @@ function drawMap() {
     // switched on and off by its box under the map, all of them as strong as the slider says
     /* (2026-11-27, the owner: "add structures to the colors... Solid structures, and structures like decks, that water
        can pass through", and the gaps in turf and paving filled the way the lawn mapper guesses under a tree): solid
-       structure violet, open structure (a deck's boards) amber, a pool blue (2026-11-28: its own kind); a GUESSED square (9 turf, 10 paving: a gap filled, not
+       structure violet, open structure (a deck's boards) amber, a pool blue (2026-11-28: its own kind), a roof over open air pale violet (2026-11-29, the owner: "we do want to map where the eaves are, and the walls": the walls violet, the eaves and a porch's roof round them); a GUESSED square (9 turf, 10 paving: a gap filled, not
        seen) its kind's colour at half strength, shown with its own box */
-    const A = layerAlpha(), fill = { 1: `rgba(79, 224, 210, ${A})`, 2: `rgba(184, 184, 204, ${A})`, 3: `rgba(192, 132, 74, ${A})`, 4: `rgba(132, 104, 232, ${A})`, 5: `rgba(240, 196, 60, ${A})`, 6: `rgba(40, 120, 255, ${A})`,
+    const A = layerAlpha(), fill = { 1: `rgba(79, 224, 210, ${A})`, 2: `rgba(184, 184, 204, ${A})`, 3: `rgba(192, 132, 74, ${A})`, 4: `rgba(132, 104, 232, ${A})`, 5: `rgba(240, 196, 60, ${A})`, 6: `rgba(40, 120, 255, ${A})`, 7: `rgba(196, 180, 255, ${A * 0.7})`,
       9: `rgba(79, 224, 210, ${A * 0.45})`, 10: `rgba(184, 184, 204, ${A * 0.45})` };
     const guess = layerOn('guessed');
-    const on_ = { 1: layerOn('turf'), 2: layerOn('paved'), 3: layerOn('bare'), 4: layerOn('solid'), 5: layerOn('open'), 6: layerOn('pool'), 9: guess && layerOn('turf'), 10: guess && layerOn('paved') };
+    const on_ = { 1: layerOn('turf'), 2: layerOn('paved'), 3: layerOn('bare'), 4: layerOn('solid'), 5: layerOn('open'), 6: layerOn('pool'), 7: layerOn('roof'), 9: guess && layerOn('turf'), 10: guess && layerOn('paved') };
     const er = st.erased, showEr = layerOn('erased') && layers().erased === true;
     for (let r = 0; r < S.h; r++) for (let q = 0; q < S.w; q++) {
       const k = S.kinds[r * S.w + q];
@@ -2327,7 +2327,7 @@ function eraseAt(m) {
     const q0 = Math.floor((m[0] - R - oe) / c) - S.i0, q1 = Math.floor((m[0] + R - oe) / c) - S.i0;
     const r0 = Math.floor((m[1] - R - on) / c) - S.j0, r1 = Math.floor((m[1] + R - on) / c) - S.j0;
     const guess = layerOn('guessed');
-    const vis = { 1: layerOn('turf'), 2: layerOn('paved'), 3: layerOn('bare'), 4: layerOn('solid'), 5: layerOn('open'), 6: layerOn('pool'), 9: guess && layerOn('turf'), 10: guess && layerOn('paved') };
+    const vis = { 1: layerOn('turf'), 2: layerOn('paved'), 3: layerOn('bare'), 4: layerOn('solid'), 5: layerOn('open'), 6: layerOn('pool'), 7: layerOn('roof'), 9: guess && layerOn('turf'), 10: guess && layerOn('paved') };
     for (let r = Math.max(0, r0); r <= Math.min(S.h - 1, r1); r++) for (let q = Math.max(0, q0); q <= Math.min(S.w - 1, q1); q++) {
       const k = S.kinds[r * S.w + q];
       if (!k || !vis[k]) continue;
@@ -2351,7 +2351,7 @@ function undoStroke(keys) { for (const k of keys || []) st.erased?.delete(k); }
 let erasedTimer = null;
 function saveErased() {
   const map = st.map; if (!map || !st.erased) return;
-  const KIND = { 1: 'turf', 2: 'paving', 3: 'porous', 4: 'solid', 5: 'open', 6: 'pool', 9: 'turf', 10: 'paving', plant: 'plant' };
+  const KIND = { 1: 'turf', 2: 'paving', 3: 'porous', 4: 'solid', 5: 'open', 6: 'pool', 7: 'roof', 9: 'turf', 10: 'paving', plant: 'plant' };
   const cells = [...st.erased].map(([key, k]) => { const [layer, ij] = key.split(':'); const [i, j] = ij.split(',').map(Number); return [layer, i, j, KIND[k] || String(k)]; });
   const body = JSON.stringify({ v: 1, at: new Date().toISOString(), cellM: st.surfaces?.cellM || 0.3048, plantsCellM: st.plants?.cellM || 0.3048, groundWalk: st.surfaces?.walk || null, plantsAt: st.plants?.at || null, erased: cells });
   const note = $('#eraser-note'); if (note) note.textContent = `${cells.length} square${cells.length === 1 ? '' : 's'} erased`;
@@ -2369,7 +2369,7 @@ async function askErased(map) {
     const r = await fetch(`/api/scan/edits?map=${encodeURIComponent(map)}`, { credentials: 'same-origin' });
     const j = r.ok ? await r.json() : null;
     if (st.map !== map || !j || j.none || !Array.isArray(j.erased)) return;
-    const K = { turf: 1, paving: 2, porous: 3, solid: 4, open: 5, pool: 6, plant: 'plant' };
+    const K = { turf: 1, paving: 2, porous: 3, solid: 4, open: 5, pool: 6, roof: 7, plant: 'plant' };
     /* PLANT SQUARES ERASED AT ANOTHER SIZE (2026-11-26: erased on 2 ft squares, now drawn a foot a square): each erased
        square becomes the squares it covers now. The size it was erased at: plantsCellM, or for erasures saved before
        that was kept, 2 ft when the plants then were the ones made at 10:39 am 2026-11-26 Eastern or later. */

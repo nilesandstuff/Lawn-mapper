@@ -140,8 +140,8 @@ def make(d):
     deck = [DECK[0], DECK[4], DECK[2], DECK[1], DECK[4], DECK[2], DECK[1], DECK[4], DECK[3], DECK[0], DECK[4], DECK[3]]
     # and a ceiling ARCore placed over the lawn outside the house (2026-11-28: a drifting walk's soffit), 2.6 m up
     ceil = [0.5, 2.6, -9.0, 2.0, 2.6, -9.0, 2.0, 2.6, -7.8, 0.5, 2.6, -7.8]
-    # and the soffit under the house's eave, between the wall and the roof's edge (2026-11-29: the owner's "bulging out
-    # ... about 2-3 feet" along the deck), 2.4 m up: an eave, not a porch's roof
+    # and the soffit under the house's eave, between the wall and the roof's edge, 2.4 m up (2026-11-29, the owner: "we
+    # do want to map where the eaves are, and the walls")
     eave = [-4.0, 2.4, WALL_Z + 0.05, -1.0, 2.4, WALL_Z + 0.05, -1.0, 2.4, WALL_Z + 0.58, -4.0, 2.4, WALL_Z + 0.58]
     json.dump({"v": 1, "planes": [[1, 2, 0, wall], [2, 2, 0, fence], [3, 0, 0, deck], [4, 1, 0, ceil], [5, 1, 0, eave]]}, open(os.path.join(d, "planes.json"), "w"))
     np.array(track, np.float32).tofile(os.path.join(d, "track-0.bin"))
@@ -189,7 +189,7 @@ def main():
         yl = [l for l in r.stdout.splitlines() if "THE YARD LABELS ON THE LIDAR'S SHAPES" in l]
         assert yl and "(building, 80 sq ft, confirmed): " in yl[0] and "house 8" in yl[0] and "a deck): " in yl[0] and "deck 3" in yl[0].split("a deck): ")[1], f"the yard labels on the shapes ({yl})"
         assert "THE LIDAR'S SHAPES, CHECKED BY THE WALKS: 3 shapes" in r.stdout and "confirmed with their walls placed 2" in r.stdout and "a deck, not a building 1" in r.stdout, "the shapes' verdicts"
-        assert at(0.0, WALL_Z + 0.45) != 4, f"under the eaves, between the roof's edge and the wall: not solid ({at(0.0, WALL_Z + 0.45)})"
+        assert at(0.0, WALL_Z + 0.45) == 7, f"under the eaves, between the roof's edge and the wall: not solid, a roof over open air ({at(0.0, WALL_Z + 0.45)})"
         assert at(-5.0, WALL_Z + 0.1) == 4, "the wall, all along the lidar's shape"
         pe_ = __import__("re").search(r"edge squares placed by ARCore's wall planes ([0-9,]+)", r.stdout)
         assert pe_ and int(pe_.group(1).replace(",", "")) > 0, "the house's south face placed by its wall plane"
@@ -198,9 +198,7 @@ def main():
         assert not (sk == 6).any(), "no lidar shape here is a tree: nothing taken away"
         assert at(1.2, -8.4) != 4, f"a ceiling outside every roof the lidar saw is not under a roof ({at(1.2, -8.4)})"
         assert "one walk's alone, not taken, 20" in r.stdout, "the ceiling of one walk alone outside the lidar's roofs"
-        assert at(-2.5, WALL_Z + 0.3) != 4, f"the soffit under the eave is not a porch's roof ({at(-2.5, WALL_Z + 0.3)})"
-        ev_ = __import__("re").search(r"in strips under 5 ft wide \(an eave\), not taken, ([0-9,]+)", r.stdout)
-        assert ev_ and int(ev_.group(1).replace(",", "")) > 0, "the eave's ceiling, counted as left out"
+        assert at(-2.5, WALL_Z + 0.3) == 7, f"under the eave, its soffit seen: a roof over open air ({at(-2.5, WALL_Z + 0.3)})"
         # A DECK BY ITS LABEL (--deck-label): never less deck than by the shape of its cells alone
         open_of = lambda out_: int(__import__("re").search(r"OPEN \(a deck's boards\) ([0-9,]+) sq ft", out_).group(1).replace(",", ""))
         rl = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, "--ade", "--deck-label", "--keep", out, "--lidar", lf], capture_output=True, text=True)
