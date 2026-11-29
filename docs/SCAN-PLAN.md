@@ -6200,3 +6200,8 @@ cap by themselves, so they were thinned together to a 6.9 in cube (the 1,028,909
 built cells it used (the walls) only if they alone are over the cap (HARD, made up: 8,000 wall cells kept at 3 in
 beside 40,000 ground cells and 152,000 of noise, cap 20,000: the ground at 12 in, the noise at 33 in). The next map
 update makes it.
+
+HARD (S4 run 46266488986, 8:15-9:29 am Eastern): the built cells the map used are over the 2,000,000 cap by themselves,
+so the tiers came out walls 6.9 in, ground 6.9 in, the rest 15.1 in; 1,735,032 points, 13.1 MB. The walls' tier had
+been coarsened by the count of every tier; now by its own count into four fifths of the cap (HARD, made up: a wall
+twice the cap alone, at 3 in, kept at 4.7 in; the ground 10.5 in). The next map update makes it.

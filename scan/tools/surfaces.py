@@ -296,7 +296,9 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         c_ = [sum(int((tier(w) == q).sum()) for w in walks) for q in range(3)]
         t = 0 if c_[1] + c_[2] < CLOUD_CAP else 1 if c_[2] < CLOUD_CAP else 2
         above = sum(c_[t + 1:])
-        vx[t] *= max(1.25, float(np.sqrt(sum(c_[:t + 1]) / max(1, CLOUD_CAP - above))))
+        # the tier by its own count, into what the tiers above leave, less a fifth kept for the tiers below it (by the
+        # sum of every tier, 2026-11-29 run 46266488986 took the walls to 6.9 in where about 4.5 in fitted)
+        vx[t] *= max(1.25, float(np.sqrt(c_[t] / max(1, (CLOUD_CAP - above) * (0.8 if t else 1.0)))))
         for q in range(t):
             vx[q] = max(vx[q], vx[t])
         for w in walks:
