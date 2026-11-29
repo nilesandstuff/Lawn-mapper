@@ -6015,3 +6015,16 @@ fingers, two fingers pan, a stroke the first finger of a pinch had begun is take
 tools and taps when it does not move; "Whole photo" zooms out. HARD (headless Chromium, touch events): tap selected 21,440
 cells and the same tap let them go; a pinch zoomed to 3.4 and selected nothing; with the brush a pinch zoomed and painted
 nothing, one finger painted.
+
+## 112. The owner's big walk at home on the map (S4 run 46194493289, Sat 2026-11-28, 5:01-7:59 pm Eastern)
+
+HARD: walk 1795898565063, 849 pictures (the most of any walk), placed through the reference; the map made from 9 walks
+(8 through the reference, 1 by its own corners), every picture labelled by the yard labeller v2 (about 3,500; the run
+took 3 hours, most of it labelling every walk's pictures again on the free CPU). The labeller called 1% of the new walk's
+cells pool. The ground: walk 1 against walk 2 agree on 96.0% of 3,489 sq ft (it was 2,688 sq ft: more ground seen). Built:
+OPEN (a deck's boards) 1,831 sq ft (1,141 in section 108), SOLID 6,564 (5,957), of it under a roof seen from below
+1,564 sq ft (273): new, and not yet understood (a guess, SPECULATION: the walk under the upper deck saw its underside as a
+ceiling, and what stands under it was made SOLID). Built walk 1 against walk 2: the same kind on 53% of 210 sq ft (89%
+before). The lidar's shapes: 10, confirmed with walls 2, a deck 1, not looked at enough 7. The walks in step against the
+newest: shifted by up to 6 ft (walks 4, 5, 6 and 8), 1-2 ft for walks 2 and 7. The pool's own line was not in the log
+(the after-walk filter left it out; added now), so how much pool reached the map is unknown until the next update.
