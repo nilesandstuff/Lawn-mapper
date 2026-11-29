@@ -38,3 +38,21 @@ console.log('plants-pool (the bands): ok');
   assert.deepEqual(r.doc.boxes, [[4, 4, 10, 30]]); assert.equal(r.stats.erasedOut, 1);
   assert.equal(erasedOf({ v: 1, erased: [['p', 3, 3, 'plant']] }).size, 1, 'no size kept and not of that morning: as it is'); }
 console.log('plants-pool (the owner\'s erasures): ok');
+// as walks add up, stray plant is outvoted by the walks that saw the air open through it (a third or more must see
+// plant), and the air empty above 8 ft in any season (clearHigh) speaks against a plant as the ground-up air does
+{ const { poolPlants: pool } = await import('../tools/plants-pool.mjs');
+  const open = (vals) => ({ seen: seen(0, 0, 4, 1, vals) });
+  const hb = (pairs) => ({ cellM: 0.6096, i0: 0, j0: 0, w: 4, h: 1, unitDm: 1, notSeen: 255, enc: 'zlib+base64', bands: deflateSync(Buffer.from(Uint8Array.from(pairs.flat()))).toString('base64') });
+  const P = (b) => ({ v: 1, cellM: 0.3048, boxes: b });
+  const W = [
+    { ...P([[0, 0, 10, 30], [2, 0, 10, 30], [6, 0, 100, 140]]) },
+    { ...P([[0, 0, 10, 30], [2, 0, 10, 30]]), clearHigh: hb([[0, 0], [0, 0], [0, 0], [90, 150]]) },
+    { ...P([[2, 0, 10, 30]]), ...open([255, 255, 255, 255]) },
+    ...[0, 1, 2, 3, 4].map(() => ({ ...P([]), ...open([24, 24, 255, 255]) })),
+  ];
+  const r = pool(W);
+  assert.deepEqual(r.doc.boxes.map((b) => b.slice(0, 2)), [[2, 0]], 'two of seven speaking: out; three of eight: kept; one gainsaid above 8 ft: out');
+  assert.equal(r.stats.outvoted, 1); assert.equal(r.stats.dropped, 1); assert.equal(r.stats.two, 1);
+  // the same two walks alone still keep it: a share, not a count
+  assert.equal(pool(W.slice(0, 2)).doc.boxes.filter((b) => b[0] === 0).length, 1); }
+console.log('plants-pool (outvoted as walks add up): ok');

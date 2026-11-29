@@ -6143,3 +6143,19 @@ of noise 10 times the cap ends under it); the next map update makes the smaller 
 HARD, the same in both runs: walk 1795742769217 gives the map nothing (0 kept ground points, 0 cells on built things,
 no ARCore surfaces), though its 186 pictures are labelled and its corners fit within 9 in. Its depth or kept points are
 not reaching surfaces.py; not yet looked into.
+
+## 120. Trees: a third of the walks that spoke, not two walks (Sun 2026-11-29, about 4 am Eastern)
+
+Section 118's flaw in the trees' pooling (plants-pool.mjs): a square foot's plant was kept when any two walks saw plant
+there, or one did and no other saw the ground-up air open to over its top. Both pass stray plant more often the more
+walks there are (the owner: "the squares for trees are slowly swallowing the whole lawn"). NOW: a walk speaks against a
+plant when the air it saw open holds the plant's middle height (the median of the middles the walks that saw it gave),
+from the ground (`seen`, to 8 ft) or above 8 ft by the air empty in any season (`clearHigh`, wrong on 1.2% of crown
+blocks, section 62; it never spoke here before). Kept: two walks or more that saw plant and are a third or more of the
+walks that spoke (OUTVOTE), or one walk that no other spoke against. A third, not a half, because a line through a bare
+crown misses its twigs more often than not, so in leaf-off months the walks that see past a real crown can outnumber
+those that hit it. HARD (plants-pool.test.js): two of seven speaking are left out, three of eight are kept, the same two
+alone are kept, and a one-walk plant 10-14 ft up is left out where another walk's empty air holds it.
+SPECULATION: that this is most of the trees' creep. The labellers' sky called tree (the owner's corrections, for v3)
+would make boxes over the lawn that every walk's labels agree on, which no vote among walks can take off. The next map
+update's log line THE WALKS' PLANTS AS ONE says how many were outvoted.
