@@ -6303,3 +6303,23 @@ worker each, so a guess never waits behind a look), and the save goes on behind 
 meanwhile saved after it. HARD (the same machine): through the 11.2 s look the page's timer ran every 50 ms (223 of
 223); the outliner's answer at a tap in a red box was the box (5,957 cells, all inside); the labeller's guess through
 the worker gave a whole grid with the kinds put onto codes (a made-up model).
+
+## 127. Not the eaves: one walk's pictures put the wall apart (S4 run 46308560504, Sun 2026-11-29, 3:48-6:10 pm Eastern)
+
+HARD, on the same 21 squares: each walk alone under 5 ft up 27.6 in, over 5 ft 28.1 in, its upper cells' middle 2.5 in
+AWAY from the cameras from its lower's (an eave would stand toward them). Each picture alone 13.5 in; one walk's
+pictures' middles apart (nearest to farthest) 26.8 in; the walks' middles apart 30.1 in. The walks together 44.0 in;
+if each walk were moved by its one shift 44.3 in (no better); only the cells seen from under 10 ft 22.9 in (16
+squares); only the raw depth's 23.0 in (19); all three 20.8 in (11). The rest as section 125.
+
+HARD, the together file with trees in the ground's tier: 2,014,917 points, the built cells 3.7 in, the ground and
+trees 12.4 in (was 5.4 without the trees), the rest 31.9 in; 14.5 MB. The 2,000,000 cap is the limit: the trees are
+bought with the ground's detail.
+
+SPECULATION: so the eave is not it (the owner's question), and neither is a walk misplaced as a whole: the wall moves
+from picture to picture within one walk by about as much as between walks, so the phone's own tracking drifts during a
+walk, and moving a walk as one cannot mend it. A picture alone is still 13.5 in, about half of it the far and the filled
+cells (keeping only near and raw cells halves the walks together). Next, in this order: (1) in the merging, a wall's
+place is taken from near, raw cells, the far and filled ones following it (cheap, measured above); (2) each picture's
+own small shift onto the agreed wall, the owner's shape matching done picture by picture rather than walk by walk,
+proved by pictures the fit did not use (a picture fitted on some of its squares, judged on its others).
