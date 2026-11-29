@@ -54,6 +54,72 @@ TO = {"grass": "grass", "mulch": "mulch", "bare ground": "bare ground", "paving"
       "pergola": "deck", "equipment": "movable", "vehicle": "movable", "furniture": "movable", "person": "movable",
       "water": "pool"}
 OLD = ["paving", "tree"]     # names_score's list cannot split these: as the groups
+# THE OWNER'S OWN WORDS, AS THEY ARE (2026-11-28; the owner: they had already been naming "concrete", "gravel",
+# "paving" for brick and stone, "evergreen" and "plant" on the naming page): a word that is one of our kinds is that
+# kind, not names_score's broader one. "paving" is pavers on a walk where the owner also named concrete (so paving was
+# not concrete), else the paved group; "tree" is a tree that is not an evergreen on a walk where they also named
+# evergreens, else the group. Stairs and a garden bed (soil, mulch and plants together) are not taught.
+OWN_WORD = {"concrete": "concrete", "cement": "concrete", "concrete slab": "concrete", "blacktop": "blacktop",
+            "asphalt": "blacktop", "gravel": "gravel", "pea gravel": "gravel", "crushed stone": "gravel",
+            "paver": "pavers", "pavers": "pavers", "brick paver": "pavers", "stone paver": "pavers", "flagstone": "pavers",
+            "brick and stone": "pavers", "evergreen": "evergreen", "evergreen tree": "evergreen", "pine": "evergreen",
+            "spruce": "evergreen", "fir": "evergreen", "arborvitae": "evergreen", "plant": "plant", "flower": "plant",
+            "ground cover": "plant", "groundcover": "plant", "hosta": "plant"}
+NOT_TAUGHT = {"stairs", "stair", "step", "steps", "garden bed", "chain link", "chain-link"}
+
+
+def plain_word(nm):
+    w = re.sub(r"[-_]+", " ", (nm or "").strip().lower())
+    w = re.sub(r"\s+", " ", re.sub(r"[()]", " ", w)).strip()
+    return w
+
+
+def word_code(nm, has_concrete, has_evergreen):
+    """One of the owner's names -> our code (an index, a group, or 255)."""
+    w = plain_word(nm)
+    for c in (w, w[:-1] if w.endswith("s") else w, re.sub(r"^(a|an|the) ", "", w)):
+        if c in NOT_TAUGHT:
+            return 255
+        if c in OWN_WORD:
+            return KINDS.index(OWN_WORD[c])
+        if c.startswith("paving"):
+            return KINDS.index("pavers") if has_concrete else 201
+        if c in ("tree", "deciduous tree"):
+            return KINDS.index("tree") if (has_evergreen or c == "deciduous tree") else 202
+    k = N.kind_of(nm)
+    return code_of(TO[k], OLD) if k in TO else 255
+
+
+def owner_codes(d, seg, names):
+    """Each picture's shape map -> our code per pixel (255 not named), from the owner's words as they are. -> (maps,
+    shapes named, words seen {word: (code, shapes)})."""
+    from PIL import Image
+    th, sh = names.get("names", {}), names.get("shapes", {})
+    allw = {plain_word(v) for v in list(th.values()) + list(sh.values()) if v}
+    has_c = any(w in ("concrete", "cement") for w in allw)
+    has_e = any(w.startswith("evergreen") or w in ("pine", "spruce", "fir", "arborvitae") for w in allw)
+    maps, n_named, seen = [], 0, {}
+    for p, pic in enumerate(seg["pictures"]):
+        f = os.path.join(d, f"seg-{p:04d}.png")
+        if not os.path.exists(f):
+            maps.append(None)
+            continue
+        rg = np.asarray(Image.open(f).convert("RGB"))
+        m = (rg[..., 0].astype(np.int32) << 8) | rg[..., 1]
+        lut = np.full(int(m.max()) + 1, 255, np.uint8)
+        for sid, (thing, _px, _cells) in pic["shapes"].items():
+            own = sh.get(f"{p}:{sid}")
+            nm = own if own is not None else th.get(str(thing), "")
+            if not nm:
+                continue
+            c = word_code(nm, has_c, has_e)
+            w = plain_word(nm); seen.setdefault(w, [c, 0]); seen[w][1] += 1
+            if c != 255 and int(sid) < len(lut):
+                lut[int(sid)] = c; n_named += 1
+        maps.append(lut[m])
+    return maps, n_named, seen, has_c, has_e
+
+
 CLIPSEG_GOOD = {code_of(k, OLD) for k in ("grass", "paving", "bare ground", "house", "sky")}
 PANOPTIC_GOOD = {code_of(k, OLD) for k in ("rock", "shrub", "tree", "house", "movable")}
 TTW, TTH = 80, 176
@@ -136,14 +202,18 @@ def prep_walk(d, wi, owner_only, torch):
     times, own, pan_of, n_named, from_names = keys_times(d), {}, {}, 0, []
     if os.path.exists(os.path.join(d, "seg.json")) and os.path.exists(os.path.join(d, "seg-names.json")):
         seg, names = json.load(open(os.path.join(d, "seg.json"))), json.load(open(os.path.join(d, "seg-names.json")))
-        truth, shape_maps, _, _, n_named, _ = N.owner_maps(d, seg, names)
+        truth, n_named, seen, has_c, has_e = owner_codes(d, seg, names)
+        nm_ = lambda c: KINDS[c] if c < len(KINDS) else (" or ".join(GROUPS[c]) if c in GROUPS else "not taught")
+        # the owner's words are plain letters (allowed in the log); counts of shapes
+        print(f"  walk {wi + 1}: the owner's words -> kinds (paving as pavers: {'yes, concrete named too' if has_c else 'no'}; tree as not evergreen: {'yes, evergreens named too' if has_e else 'no'}): "
+              + ", ".join(f"{w} -> {nm_(c)} {n}" for w, (c, n) in sorted(seen.items(), key=lambda x: -x[1][1])) + ".")
         pics = seg["pictures"]
         mf = os.path.join(d, "segments-masks.npz")
         pan = N.panoptic_maps(np.load(mf, allow_pickle=False), len(pics)) if os.path.exists(mf) else None
         for p, pic in enumerate(pics):
-            if shape_maps[p] is None or truth[p] is None or not (truth[p] > 0).any() or not os.path.exists(os.path.join(d, pic["photo"])):
+            if truth[p] is None or not (truth[p] != 255).any() or not os.path.exists(os.path.join(d, pic["photo"])):
                 continue
-            own[pic["photo"]] = to_ours(small(truth[p])); from_names.append(pic["photo"])
+            own[pic["photo"]] = small(truth[p]); from_names.append(pic["photo"])
             times.setdefault(pic["photo"], pic["t"])
             if pan is not None:
                 pan_of[pic["photo"]] = to_ours(small(pan[p]))

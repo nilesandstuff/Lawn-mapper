@@ -5998,3 +5998,11 @@ against plain cross-entropy on single kinds), and judges it right when the answe
 taught (the owner's earlier "stairs" names are left out). The map (ground_labels.py): gravel porous (it drains), the three
 paved kinds paved, a low plant a bed's, an evergreen a tree. The next labeller (v3) waits on the owner's corrections:
 taught before them, it would split paved ground by chance.
+ADDED THE SAME EVENING (Sun 2026-11-29, about 12:40 am Eastern): the owner had already been naming "concrete",
+"gravel", "paving" (brick and stone), "evergreen" and "plant" on the naming page, so yard_distill_prep.py now reads
+their words as they are (OWN_WORD), not through names_score's broader kinds: "paving" is pavers on a walk where they
+also named concrete, else the paved group; "tree" is not-evergreen on a walk where they also named evergreens, else the
+group; stairs and "garden bed" are not taught (a garden bed was taught as house before, through "planter"). The prep
+prints each walk's words and the kind each became (plain letters and counts). And the page writes each patch's kind in
+it, at its deepest point, as the naming page did (the owner: "Could you print the name given to an area on the page in
+a shape like it is with the other label page?").

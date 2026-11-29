@@ -189,8 +189,56 @@ function draw() {
     }
   }
   g.putImageData(img, 0, 0);
+  names();
   if (S.tool === 'object' && S.points.length) {
     for (const q of S.points) { g.beginPath(); g.arc(q.x * GW, q.y * GH, 2.5, 0, Math.PI * 2); g.fillStyle = q.on ? '#22c55e' : '#ef4444'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#fff'; g.stroke(); }
+  }
+}
+/**
+ * EACH AREA'S NAME WRITTEN IN IT (the owner, 2026-11-28: "Could you print the name given to an area on the page in a
+ * shape like it is with the other label page?"): every patch of one kind of 120 cells or more gets its kind's name at
+ * its deepest point (the cell farthest from its edge), white where the owner drew it, pale where it is the labeller's
+ * guess, with "?" where the guess is unsure. Drawn a moment after the last change, so a brush stroke stays smooth.
+ */
+let namesTimer = 0;
+function names() { clearTimeout(namesTimer); namesTimer = setTimeout(writeNames, 120); }
+function writeNames() {
+  const st = S.cur, cv = $('#txt');
+  if (!st) return;
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  if (S.hide) return;
+  const n = GW * GH, code = new Uint16Array(n), own = new Uint8Array(n), unsure = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { const s = shown(st, i); code[i] = s.code; own[i] = s.own ? 1 : 0; unsure[i] = !s.own && s.sure < SURE ? 1 : 0; }
+  // distance to the patch's edge (two passes, 1 straight and 1.4 across)
+  const d = new Float32Array(n);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const i = y * GW + x, c = code[i];
+    d[i] = (x === 0 || y === 0 || x === GW - 1 || y === GH - 1 || code[i - 1] !== c || code[i + 1] !== c || code[i - GW] !== c || code[i + GW] !== c) ? 0 : 1e9;
+  }
+  for (let y = 1; y < GH; y++) for (let x = 1; x < GW - 1; x++) { const i = y * GW + x; if (d[i]) d[i] = Math.min(d[i], d[i - 1] + 1, d[i - GW] + 1, d[i - GW - 1] + 1.4, d[i - GW + 1] + 1.4); }
+  for (let y = GH - 2; y >= 0; y--) for (let x = GW - 2; x > 0; x--) { const i = y * GW + x; if (d[i]) d[i] = Math.min(d[i], d[i + 1] + 1, d[i + GW] + 1, d[i + GW + 1] + 1.4, d[i + GW - 1] + 1.4); }
+  // the patches, and each one's deepest cell
+  const seen = new Uint8Array(n), st_ = [];
+  g.font = `600 ${Math.round(13 * dpr)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 3.5 * dpr; g.strokeStyle = 'rgba(0,0,0,.85)';
+  for (let i0 = 0; i0 < n; i0++) {
+    if (seen[i0] || !code[i0]) continue;
+    const c = code[i0]; let size = 0, best = i0, mine = 0, unsureN = 0;
+    seen[i0] = 1; st_.push(i0);
+    while (st_.length) {
+      const i = st_.pop(), x = i % GW; size++; mine += own[i]; unsureN += unsure[i];
+      if (d[i] > d[best]) best = i;
+      if (x + 1 < GW && !seen[i + 1] && code[i + 1] === c) { seen[i + 1] = 1; st_.push(i + 1); }
+      if (x > 0 && !seen[i - 1] && code[i - 1] === c) { seen[i - 1] = 1; st_.push(i - 1); }
+      if (i + GW < n && !seen[i + GW] && code[i + GW] === c) { seen[i + GW] = 1; st_.push(i + GW); }
+      if (i - GW >= 0 && !seen[i - GW] && code[i - GW] === c) { seen[i - GW] = 1; st_.push(i - GW); }
+    }
+    if (size < 120 || d[best] < 2) continue;
+    const label = (c === UNSURE ? 'unsure' : nameOfCode(c)) + (!mine && unsureN * 2 > size ? '?' : '');
+    const px = ((best % GW) + 0.5) / GW * cv.width, py = (Math.floor(best / GW) + 0.5) / GH * cv.height;
+    g.strokeText(label, px, py); g.fillStyle = mine * 2 > size ? '#ffffff' : '#dbeafe'; g.fillText(label, px, py);
   }
 }
 /** The photo as tall as about three fifths of the screen (the tools stay in reach below it), times the zoom. */
@@ -198,6 +246,7 @@ function fit() {
   const st = S.cur; if (!st) return;
   const full = $('#wrap').clientWidth, w = Math.min(full, (0.62 * innerHeight * st.bitmap.width) / st.bitmap.height);
   $('#stage').style.width = `${Math.round(w * S.zoom)}px`;
+  names();
 }
 function tally() {
   const ph = S.fix.photos, done = Object.values(ph).filter((x) => x.done).length, drawn = Object.values(ph).reduce((a, x) => a + (x.drawn || 0), 0);
