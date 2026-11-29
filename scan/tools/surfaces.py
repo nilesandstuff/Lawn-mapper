@@ -239,6 +239,7 @@ CONFIRM_SHARE = 0.25   # walls found along this share of the edge the walks look
 SEEN_SHARE = 0.5       # the walks looked at this share of a shape's edge: they could judge it
 DECK_SHARE = 0.3       # a low shape with its boards lying flat over this share of what was looked at is a deck
 DECK_TOP_M = 2.5       # a lidar shape no taller than this may be a deck
+EAVE_FT = 5            # under the lidar's roof and outside the walls, a ceiling narrower than this is an eave's soffit, not a porch
 WALK_ONLY_SQFT = 16    # a solid piece the lidar does not have stands on the walks alone only this big
 
 
@@ -911,7 +912,7 @@ def main():
     # in). The lidar is the second witness, so a wall on ONE source counts beside a lidar edge. Solid and open then come
     # from the shapes, and from the walks alone only in pieces of WALK_ONLY_SQFT or more away from any shape.
     not_built = np.zeros((H, W), bool)     # lidar built squares the walks say are not built (a tree read as one; where a tree touches)
-    roof_out_n = roof_new_n = None
+    roof_out_n = roof_new_n = eave_n = None
     if lidar_b is not None:
         from scipy.spatial import cKDTree
         lk_ = np.frombuffer(zlib.decompress(base64.b64decode(lidar_b["kinds"])), np.uint8).reshape(lidar_b["h"], lidar_b["w"])
@@ -936,6 +937,7 @@ def main():
         claimed_fp = np.zeros((H, W), bool)    # the footprints alone: no deck of the walks' own there (a deck beside a house is in its band)
         deck_part = 0
         new_add = 0
+        adds_info = []                         # (facing, edge squares, ft out, walks, beside boards lying flat)
         align_rows = {}                        # walk -> [(outward directions, how far its walls sit out from the others')]
         wall_q = []                            # each walk's own walls
         plane_q = []                           # each walk's ARCore wall planes (app 1.28): one smooth surface, not scattered cells
@@ -1068,6 +1070,13 @@ def main():
                 # was flown")
                 added = (off < -WALL_OUT_MAX_FT) & (nwalks >= 2) & (spread_q <= ADD_AGREE_FT)
                 new_add += int(added.sum())
+                if added.any():
+                    # where each addition is, without saying where: which way its face looks, how long, how far out, by how many walks
+                    ang_a = (np.round(np.arctan2(ne_[added, 1], ne_[added, 0]) / (np.pi / 4)).astype(int)) % 8
+                    for a_ in np.unique(ang_a):
+                        ka = np.flatnonzero(added)[ang_a == a_]
+                        adds_info.append((["east", "northeast", "north", "northwest", "west", "southwest", "south", "southeast"][a_], len(ka),
+                                          float(np.median(-off[ka])), int(nwalks[ka].max()), int(flat_w[y0:y1, x0:x1][ey[ka], ex[ka]].sum() + l_deck[y0:y1, x0:x1][ey[ka], ex[ka]].sum())))
                 off = np.where(added, np.clip(off, -LIDAR_BAND_FT, WALL_IN_MAX_FT), np.clip(off, -WALL_OUT_MAX_FT, WALL_IN_MAX_FT))
                 if wall_share >= CONFIRM_SHARE:
                     verdict["confirmed"].append(float(np.median(off[has])))
@@ -1144,6 +1153,17 @@ def main():
         outside = roofed_l & ~roof_fp & ~l_solid
         roof_out_n = int((outside & (ceil_n < 2)).sum()); roof_new_n = int((outside & (ceil_n >= 2)).sum())
         roofed_l = roofed_l & (roof_fp | (ceil_n >= 2))
+        # AN EAVE IS NOT A PORCH (2026-11-29, the owner on the map after section 114: the house "still bulging out a
+        # little bit in one spot... maybe only by about 2-3 feet", along the deck): the lidar's roof reaches past the
+        # walls by the overhang, and from the deck under it the phone saw the soffit as a ceiling. Under the lidar's
+        # roof but outside the walls, a ceiling counts only in pieces wider than EAVE_FT (a porch's roof; the owner's
+        # covered deck is about 15 ft by 15); a strip narrower than that along the walls is the eave.
+        under_e = roofed_l & roof_fp & ~l_solid & ~w_solid
+        rr_ = int(EAVE_FT / 2 / ft_sq)
+        disk_ = np.add.outer(np.arange(-rr_, rr_ + 1) ** 2, np.arange(-rr_, rr_ + 1) ** 2) <= rr_ * rr_ + rr_
+        wide_e = ndimage.binary_opening(under_e, structure=disk_) if under_e.any() else under_e
+        eave_n = int((under_e & ~wide_e).sum())
+        roofed_l = roofed_l & ~(under_e & ~wide_e)
         top_solid = np.where(l_solid, l_top, top_solid)
         top_deck = np.where(l_deck, l_top, top_deck)
         solid_sq = (l_solid | w_solid | roofed_l) & ~l_deck
@@ -1165,7 +1185,9 @@ def main():
               f"confirmed with their walls placed {len(cf)}" + (f" (the walls, by stretches, in the middle {np.median(offs_all):+.1f} ft from the lidar's edge, inward +, from {np.percentile(offs_all, 10):+.1f} to {np.percentile(offs_all, 90):+.1f})" if offs_all else "")
               + f"; a deck, not a building {verdict['deck']} (and decks inside a shape {int(deck_part * SQ):,} sq ft); a tree, not a structure {verdict['tree']}; looked round but no wall found {verdict['nothing']} (kept, walls {WALL_INSET_FT} ft in); not looked at enough to judge {verdict['unseen']} (kept so).")
         print(f"     THE SHAPES MADE AGAIN: {int(moved_in * SQ):,} sq ft of the lidar's shapes outside their walls taken off, {int(moved_out * SQ):,} sq ft added where the walls stand outside the lidar's edge; "
-              f"{int(trimmed_tree * SQ):,} sq ft cut where a tree touches and no wall was seen; edge squares moved out more than {WALL_OUT_MAX_FT} ft by two walks or more agreeing (an addition since the flight?) {new_add:,}; edge squares placed by ARCore's wall planes {n_plane_edges:,}. SOLID {int(solid_sq.sum() * SQ):,} sq ft ({int((l_solid & solid_sq).sum() * SQ):,} from the lidar's shapes, {int(w_solid.sum() * SQ):,} from the walks alone), "
+              f"{int(trimmed_tree * SQ):,} sq ft cut where a tree touches and no wall was seen; edge squares moved out more than {WALL_OUT_MAX_FT} ft by two walks or more agreeing (an addition since the flight?) {new_add:,}; edge squares placed by ARCore's wall planes {n_plane_edges:,}"
+              + ("".join(f" [{f_}-facing, {n_} ft long, {o_:.1f} ft out, by {w_} walks, {b_} of its squares on boards lying flat]" for f_, n_, o_, w_, b_ in adds_info))
+              + f". SOLID {int(solid_sq.sum() * SQ):,} sq ft ({int((l_solid & solid_sq).sum() * SQ):,} from the lidar's shapes, {int(w_solid.sum() * SQ):,} from the walks alone), "
               f"OPEN {int(deck_sq.sum() * SQ):,} sq ft ({int(l_deck.sum() * SQ):,} from the lidar's shapes, {int((w_deck & deck_sq & ~l_deck).sum() * SQ):,} from the walks alone).")
     if any(Ps):
         print(f"  ARCORE'S SURFACES: {pstat['walls']} walls, {pstat['walls kept']} of them along built things the labels saw (the rest, a fence or a hedge, left out); {pstat['floors']} floors off the ground of 16 sq ft or more, {pstat['floors kept']} where the labels saw a floor; {pstat['ceilings']} ceilings over 6 ft.")
@@ -1188,7 +1210,7 @@ def main():
     print(f"  BUILT THINGS: {len(BE):,} cells off the ground ({int((BK == 8).sum()):,} walls, pillars, doors; {int((BK == 9).sum()):,} floors, steps, railings; {int((BK == 10).sum()):,} roofs seen from under); "
           f"SOLID {int(solid_sq.sum() * SQ):,} sq ft (of it under a roof seen from below {int((roofed_sq & solid_sq).sum() * SQ):,}), OPEN (a deck's boards) {int(deck_sq.sum() * SQ):,} sq ft.")
     print(f"  BUILT, BY WHAT SAID SO: under a roof by ARCore's ceilings {int(bstat.get('roofed by ceilings', 0) * SQ):,} sq ft, by the labels' roofs seen from under {int(bstat.get('roofed by labels', 0) * SQ):,}"
-          + (f"; outside every roof the lidar saw: taken as a roof since the flight, two walks' ceilings agreeing, {int(roof_new_n * SQ):,} sq ft; one walk's alone, not taken, {int(roof_out_n * SQ):,}" if roof_out_n is not None else "")
+          + (f"; outside every roof the lidar saw: taken as a roof since the flight, two walks' ceilings agreeing, {int(roof_new_n * SQ):,} sq ft; one walk's alone, not taken, {int(roof_out_n * SQ):,}; under the lidar's roof outside the walls in strips under {EAVE_FT} ft wide (an eave), not taken, {int(eave_n * SQ):,}" if roof_out_n is not None else "")
           + f"; a deck's boards by their shape {int(bstat.get('deck by shape', 0) * SQ):,}, by the labels {int(bstat.get('deck by label', 0) * SQ):,}, by ARCore's floors (within {FLOOR_FILL_FT} ft of boards seen) {int(bstat.get('deck by floor planes', 0) * SQ):,}.")
     print(f"  BUILT, WHAT WAS LEFT OUT: cells the phone's own label says are sky, a tree, terrain, a car or a person {int(veto_lab.sum()):,}; "
           f"cells a picture saw from further than {BUILT_MAX_M * FT:.0f} ft {int((veto_far & ~veto_lab).sum()):,}; squares on one source only {int(bstat.get('one source', 0) * SQ):,} sq ft; "

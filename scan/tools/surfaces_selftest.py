@@ -140,7 +140,10 @@ def make(d):
     deck = [DECK[0], DECK[4], DECK[2], DECK[1], DECK[4], DECK[2], DECK[1], DECK[4], DECK[3], DECK[0], DECK[4], DECK[3]]
     # and a ceiling ARCore placed over the lawn outside the house (2026-11-28: a drifting walk's soffit), 2.6 m up
     ceil = [0.5, 2.6, -9.0, 2.0, 2.6, -9.0, 2.0, 2.6, -7.8, 0.5, 2.6, -7.8]
-    json.dump({"v": 1, "planes": [[1, 2, 0, wall], [2, 2, 0, fence], [3, 0, 0, deck], [4, 1, 0, ceil]]}, open(os.path.join(d, "planes.json"), "w"))
+    # and the soffit under the house's eave, between the wall and the roof's edge (2026-11-29: the owner's "bulging out
+    # ... about 2-3 feet" along the deck), 2.4 m up: an eave, not a porch's roof
+    eave = [-4.0, 2.4, WALL_Z + 0.05, -1.0, 2.4, WALL_Z + 0.05, -1.0, 2.4, WALL_Z + 0.58, -4.0, 2.4, WALL_Z + 0.58]
+    json.dump({"v": 1, "planes": [[1, 2, 0, wall], [2, 2, 0, fence], [3, 0, 0, deck], [4, 1, 0, ceil], [5, 1, 0, eave]]}, open(os.path.join(d, "planes.json"), "w"))
     np.array(track, np.float32).tofile(os.path.join(d, "track-0.bin"))
     json.dump({"ok": True, "T": {"theta": 0, "tx": 0, "ty": 0, "s": 1}, "n": 3, "worstM": 0.1}, open(os.path.join(d, "fit.json"), "w"))
 
@@ -195,6 +198,9 @@ def main():
         assert not (sk == 6).any(), "no lidar shape here is a tree: nothing taken away"
         assert at(1.2, -8.4) != 4, f"a ceiling outside every roof the lidar saw is not under a roof ({at(1.2, -8.4)})"
         assert "one walk's alone, not taken, 20" in r.stdout, "the ceiling of one walk alone outside the lidar's roofs"
+        assert at(-2.5, WALL_Z + 0.3) != 4, f"the soffit under the eave is not a porch's roof ({at(-2.5, WALL_Z + 0.3)})"
+        ev_ = __import__("re").search(r"in strips under 5 ft wide \(an eave\), not taken, ([0-9,]+)", r.stdout)
+        assert ev_ and int(ev_.group(1).replace(",", "")) > 0, "the eave's ceiling, counted as left out"
         # A DECK BY ITS LABEL (--deck-label): never less deck than by the shape of its cells alone
         open_of = lambda out_: int(__import__("re").search(r"OPEN \(a deck's boards\) ([0-9,]+) sq ft", out_).group(1).replace(",", ""))
         rl = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, "--ade", "--deck-label", "--keep", out, "--lidar", lf], capture_output=True, text=True)
