@@ -6184,3 +6184,19 @@ HARD (surfaces.py load_walk): walk 1795742769217 gives the map nothing because i
 walk itself placed, and the pictures' cast takes its ground from those; so its 186 labelled pictures are never cast.
 Why its kept points are missing (its cloud parts not uploaded, or all flagged) is not yet looked at.
 The next update also counts how far each one-walk plant square stands from one two walks kept (plants-pool.mjs, the fringe).
+
+## 122. Where the one-walk tree squares stand; the together file in tiers (S4 run 46256076377, Sun 2026-11-29, 6:12-8:13 am Eastern)
+
+HARD, the 17,601 plant squares only one walk saw (the same 9 walks), from the nearest square two walks kept: within
+1 ft 3,741, 2-3 ft 3,802, 4-6 ft 3,301, farther than 6 ft or alone 6,757. So they are not mostly a fringe round the
+agreed trees: over a third stand on their own. Those may be trees only one walk went near (the walks cover different
+parts of the yard: one walk alone has 40,681 squares) or noise; the pooling cannot tell which, and no rule is chosen yet.
+Next, as a comparison between the groups and not as truth (the lidar is a blunt tool): the share of each group over
+the lidar's canopy, against the share of the two-walk squares.
+
+HARD, the together file: 1,747,531 points, 13.2 MB, but the built and ground cells the map used came to over the
+cap by themselves, so they were thinned together to a 6.9 in cube (the 1,028,909 used of the first file was the same
+6.9 in pass). Now three tiers, thinned from the least: the cells the map did not use, then the ground it used, then the
+built cells it used (the walls) only if they alone are over the cap (HARD, made up: 8,000 wall cells kept at 3 in
+beside 40,000 ground cells and 152,000 of noise, cap 20,000: the ground at 12 in, the noise at 33 in). The next map
+update makes it.
