@@ -56,3 +56,9 @@ console.log('plants-pool (the owner\'s erasures): ok');
   // the same two walks alone still keep it: a share, not a count
   assert.equal(pool(W.slice(0, 2)).doc.boxes.filter((b) => b[0] === 0).length, 1); }
 console.log('plants-pool (outvoted as walks add up): ok');
+// how far the squares one walk saw stand from those two walks kept
+{ const { poolPlants: pool } = await import('../tools/plants-pool.mjs');
+  const P = (b) => ({ v: 1, cellM: 0.3048, boxes: b });
+  const r = pool([P([[0, 0, 10, 30], [1, 0, 10, 30], [3, 0, 10, 30], [20, 0, 10, 30]]), P([[0, 0, 10, 30]])]);
+  assert.deepEqual(r.stats.fringe, [1, 1, 0, 1], 'next to it, 3 ft off, alone'); }
+console.log('plants-pool (the fringe): ok');

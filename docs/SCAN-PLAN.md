@@ -6183,3 +6183,4 @@ coarsened, again and again, to fit beside them (HARD, a made-up wall of 8,000 us
 HARD (surfaces.py load_walk): walk 1795742769217 gives the map nothing because it has 100 or fewer kept points the
 walk itself placed, and the pictures' cast takes its ground from those; so its 186 labelled pictures are never cast.
 Why its kept points are missing (its cloud parts not uploaded, or all flagged) is not yet looked at.
+The next update also counts how far each one-walk plant square stands from one two walks kept (plants-pool.mjs, the fringe).

@@ -109,7 +109,7 @@ export function poolPlants(docs, { erased = new Set() } = {}) {
   const highs = use.map((d) => (typeof d.clearHigh?.bands === 'string' ? { ...d.clearHigh, a: new Uint8Array(inflateSync(Buffer.from(d.clearHigh.bands, 'base64'))) } : null));
   const airs = use.map((d, w) => airOf(seens[w], highs[w], cellM));
   const keys = new Set(); for (const m of per) for (const k of m.keys()) keys.add(k);
-  const boxes = []; let two = 0, one = 0, dropped = 0, outvoted = 0;
+  const boxes = []; let two = 0, one = 0, dropped = 0, outvoted = 0; const twoSet = new Set(), oneList = [];
   let erasedOut = 0;
   for (const k of keys) {
     if (erased.has(k)) { erasedOut++; continue; }
@@ -121,10 +121,21 @@ export function poolPlants(docs, { erased = new Set() } = {}) {
     const mid = mids[(mids.length - 1) >> 1];
     let no = 0;
     per.forEach((m, w) => { if (!m.has(k) && airs[w](i, j).some(([a, b]) => a <= mid && mid <= b)) no++; });
-    if (n >= 2 && n >= OUTVOTE * (n + no)) two++;
-    else if (n === 1 && !no) one++;
+    if (n >= 2 && n >= OUTVOTE * (n + no)) { two++; twoSet.add(k); }
+    else if (n === 1 && !no) { one++; oneList.push([i, j]); }
     else { if (n >= 2) outvoted++; else dropped++; continue; }
     boxes.push([i, j, lo, hi]);
+  }
+  /* A CREEP IS A FRINGE (section 121): how far each square only one walk saw stands from the nearest square two walks
+     kept, in feet (Chebyshev, on the map's squares): next to one, a few feet out, or alone. Counts only. */
+  const fringe = [0, 0, 0, 0];             // within 1 ft, 2-3 ft, 4-6 ft, farther or alone
+  for (const [i, j] of oneList) {
+    let d = 99;
+    for (let r = 1; r <= 6 && d === 99; r++) for (let a = -r; a <= r && d === 99; a++) for (let b = -r; b <= r; b++) {
+      if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
+      if (twoSet.has(`${i + a},${j + b}`)) { d = r; break; }
+    }
+    fringe[d <= 1 ? 0 : d <= 3 ? 1 : d <= 6 ? 2 : 3]++;
   }
   boxes.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const doc = { ...use[0], boxes, walks: use.length, pooled: { walks: use.length, twoOrMore: two, oneWalk: one, leftOut: dropped, outvoted } };
@@ -161,7 +172,7 @@ export function poolPlants(docs, { erased = new Set() } = {}) {
     }
     return { at0, ...best, of: m.size };
   });
-  return { doc, stats: { walks: use.length, boxes: boxes.length, two, one, dropped, outvoted, erasedOut, each: use.map((d) => d.boxes.length), steps } };
+  return { doc, stats: { walks: use.length, boxes: boxes.length, two, one, dropped, outvoted, fringe, erasedOut, each: use.map((d) => d.boxes.length), steps } };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('plants-pool.mjs')) {
@@ -172,6 +183,6 @@ if (process.argv[1] && process.argv[1].endsWith('plants-pool.mjs')) {
   const { doc, stats } = poolPlants(docs, { erased: erasedOf(edits, docs.find(Boolean)?.cellM || 0.3048) });
   if (!doc) { console.log(`The walks' plants as one: none of the ${dirs.length} walks has plants on the map (no fit by agreeing corners).`); process.exit(0); }
   writeFileSync(join(out, 'plants-map.json'), JSON.stringify(doc));
-  console.log(`THE WALKS' PLANTS AS ONE: ${stats.walks} of ${dirs.length} walks have plants on the map (${stats.each.map((n) => n.toLocaleString()).join(', ')} squares each). Kept ${stats.boxes.toLocaleString()} squares: ${stats.two.toLocaleString()} seen by two walks or more and a third or more of the walks that spoke there, ${stats.one.toLocaleString()} by one and not gainsaid; LEFT OUT ${stats.dropped.toLocaleString()} that one walk saw where another saw the air open through its middle, and ${stats.outvoted.toLocaleString()} that two walks or more saw but more than twice as many saw the air open through (outvoted: noise that adds up as walks do).${stats.erasedOut ? ` Left out as the owner erased them: ${stats.erasedOut.toLocaleString()}.` : ''} The air seen open: joined, from the ground and above 8 ft, and the air empty in any season, never through a plant kept.`);
+  console.log(`THE WALKS' PLANTS AS ONE: ${stats.walks} of ${dirs.length} walks have plants on the map (${stats.each.map((n) => n.toLocaleString()).join(', ')} squares each). Kept ${stats.boxes.toLocaleString()} squares: ${stats.two.toLocaleString()} seen by two walks or more and a third or more of the walks that spoke there, ${stats.one.toLocaleString()} by one and not gainsaid; LEFT OUT ${stats.dropped.toLocaleString()} that one walk saw where another saw the air open through its middle, and ${stats.outvoted.toLocaleString()} that two walks or more saw but more than twice as many saw the air open through (outvoted: noise that adds up as walks do). The ones one walk saw, from the nearest square two walks kept: within 1 ft ${stats.fringe[0].toLocaleString()}, 2-3 ft ${stats.fringe[1].toLocaleString()}, 4-6 ft ${stats.fringe[2].toLocaleString()}, farther ${stats.fringe[3].toLocaleString()}.${stats.erasedOut ? ` Left out as the owner erased them: ${stats.erasedOut.toLocaleString()}.` : ''} The air seen open: joined, from the ground and above 8 ft, and the air empty in any season, never through a plant kept.`);
   stats.steps.forEach((x, q) => console.log(`  ARE THE WALKS IN STEP? walk ${q + 2}'s ${x.of.toLocaleString()} squares against the newest's: ${x.at0.toLocaleString()} shared as placed; shifted ${x.dx} ft east, ${x.dy} ft north, ${x.n.toLocaleString()} shared.`));
 }
