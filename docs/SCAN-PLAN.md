@@ -6046,3 +6046,16 @@ may have been built since lidar was flown": the lidar is no veto, one drifting w
 within 3 ft of boards seen (labelled, or lying flat). And the log now says what made each: "BUILT, BY WHAT SAID SO".
 HARD (surfaces_selftest.py): a ceiling drawn over the lawn outside the lidar's house, 20 sq ft, made solid without the
 lidar, not with it from one walk, and taken as a roof since the flight when a second walk saw it too. The next update on the same walks is the test.
+
+## 114. The ceiling rule on the map (S4 run 46212934642, Sat 2026-11-28, 8:45-10:07 pm Eastern)
+
+HARD, the same 9 walks as section 112 with section 113's rule (the panoptic classes cached, so 1 h 20 min, not 3 h):
+SOLID 5,848 sq ft (6,564), of it under a roof seen from below 848 (1,564); still 5,735 from the lidar's shapes and 0
+from the walks alone. ARCore's ceilings said roof over 1,640 sq ft; of the part outside every roof the lidar saw, 716 sq
+ft was one walk's alone and not taken, and 0 had two walks agreeing. OPEN 1,398 sq ft (1,831), 300 from the walks alone
+(733). The deck's boards by what said so: their flat shape 46, the labels 698, ARCore's floors within 3 ft of boards
+seen 456. The pool: 6,545 cells the labeller calls pool, 187 sq ft on the map in 1 piece (24 of it also called open by
+the built rule). Built walk 1 against walk 2: the same kind on 53% of 209 sq ft, unchanged, so that disagreement is not
+the ceilings. Not yet known: whether the owner's red-circled strips are the 716 sq ft that went; the owner's look at the
+map is the test. The labels' 698 sq ft of deck is now the largest single source of deck, and the yard labeller v3 (after
+the owner's corrections) is what would move it.
