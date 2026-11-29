@@ -5,11 +5,11 @@
  * could be useful too. Or even a content aware select tool like in Photoshop." Instead of naming Segment Anything's
  * shapes (which leave half the ground out, lump some things and cut others into boards), each photo shows the yard
  * labeller's own guess, run HERE on the phone (onnxruntime-web; the model from /api/scan/model), and the owner fixes
- * only what is wrong: a patch of one colour, a magic wand by colour, an object outlined by SlimSAM (transformers.js, in
+ * only what is wrong: a patch of one colour, an object outlined by SlimSAM (transformers.js, in
  * the browser, loaded only when that tool is first used), or a brush. Kept beside the walk as fix.json and
  * fix-NNNN.png (admin only); the teacher's prep (scan/tools/yard_distill_prep.py) reads them.
  */
-import { GW, GH, IN_W, IN_H, SURE, KINDS, GROUPS, codeOf, nameOfCode, colourOfCode, toInput, guessOf, regionOf, wandOf, stroke, maskToGrid, encodeFix, decodeFix } from './label-tools.js';
+import { GW, GH, IN_W, IN_H, SURE, KINDS, GROUPS, codeOf, nameOfCode, colourOfCode, toInput, guessOf, regionOf, stroke, maskToGrid, encodeFix, decodeFix } from './label-tools.js';
 
 const LABELLER = 'yard-labeller-v2';
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
@@ -22,7 +22,7 @@ const walk = new URLSearchParams(location.search).get('walk');
 const part = (name, init) => fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=${encodeURIComponent(name)}`, { credentials: 'same-origin', ...init });
 const S = {
   photos: [], p: 0, kinds: [], fix: null, sess: null, ort: null, loading: null, sam: null, states: new Map(),
-  cur: null, tool: 'area', kind: 1, sel: null, points: [], cut: false, undo: [], hide: false, zoom: 1, timer: 0, token: 0, dirty: new Set(),
+  cur: null, tool: 'area', kind: 1, sel: null, picks: [], undo: [], hide: false, view: { s: 1, tx: 0, ty: 0 }, timer: 0, token: 0, dirty: new Set(),
 };
 
 async function main() {
@@ -84,7 +84,8 @@ async function sam() {
   $('#obj-note').textContent = '';
   return S.sam;
 }
-async function samMask() {
+/** The object at one tap (fx, fy: 0-1 across the photo) -> its outline on the label grid. */
+async function samMask(q) {
   const s = await sam(), cur = S.cur;
   if (s.photo !== cur.name) {
     $('#obj-note').textContent = 'looking at this photo…';
@@ -92,14 +93,13 @@ async function samMask() {
     s.inputs = await s.processor(image); s.emb = await s.model.get_image_embeddings(s.inputs); s.photo = cur.name;
   }
   const [rh, rw] = s.inputs.reshaped_input_sizes[0];
-  const pts = S.points.map((q) => [q.x * rw, q.y * rh]);
-  const input_points = new s.T.Tensor('float32', pts.flat(), [1, 1, pts.length, 2]);
-  const input_labels = new s.T.Tensor('int64', BigInt64Array.from(S.points.map((q) => BigInt(q.on ? 1 : 0))), [1, 1, pts.length]);
+  const input_points = new s.T.Tensor('float32', [q.x * rw, q.y * rh], [1, 1, 1, 2]);
+  const input_labels = new s.T.Tensor('int64', BigInt64Array.from([1n]), [1, 1, 1]);
   const out = await s.model({ ...s.emb, input_points, input_labels });
   const masks = await s.processor.post_process_masks(out.pred_masks, s.inputs.original_sizes, s.inputs.reshaped_input_sizes);
   const m = masks[0][0], [n, H, W] = m.dims, iou = out.iou_scores.data;
   let best = 0; for (let i = 1; i < n; i++) if (iou[i] > iou[best]) best = i;
-  $('#obj-note').textContent = `${S.points.length} tap${S.points.length === 1 ? '' : 's'}; the outliner is ${Math.min(100, Math.round(100 * iou[best]))}% sure`;
+  $('#obj-note').textContent = `the outliner is ${Math.min(100, Math.round(100 * iou[best]))}% sure of it`;
   return maskToGrid(m.data.subarray(best * H * W, (best + 1) * H * W), W, H);
 }
 
@@ -111,7 +111,7 @@ async function show(p) {
   const mine = ++S.token, name = S.photos[p];
   $('#at').value = String(p);
   $('#which').textContent = `photo ${p + 1} of ${S.photos.length}${S.fix.photos[name]?.done ? ', done' : ''}`;
-  S.sel = null; S.points = []; S.undo = [];
+  S.sel = null; S.picks = []; S.undo = []; S.view = { s: 1, tx: 0, ty: 0 };
   let st = S.states.get(name);
   if (!st) {
     const blob = await part(name).then((r) => r.blob()), bitmap = await createImageBitmap(blob);
@@ -190,9 +190,6 @@ function draw() {
   }
   g.putImageData(img, 0, 0);
   names();
-  if (S.tool === 'object' && S.points.length) {
-    for (const q of S.points) { g.beginPath(); g.arc(q.x * GW, q.y * GH, 2.5, 0, Math.PI * 2); g.fillStyle = q.on ? '#22c55e' : '#ef4444'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#fff'; g.stroke(); }
-  }
 }
 /**
  * EACH AREA'S NAME WRITTEN IN IT (the owner, 2026-11-28: "Could you print the name given to an area on the page in a
@@ -205,8 +202,9 @@ function names() { clearTimeout(namesTimer); namesTimer = setTimeout(writeNames,
 function writeNames() {
   const st = S.cur, cv = $('#txt');
   if (!st) return;
-  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+  // drawn sharp at the zoom, and as big on the screen whatever the zoom
+  const dpr = window.devicePixelRatio || 1, zs = S.view.s, f = dpr * Math.min(zs, 3);
+  cv.width = Math.max(1, Math.round(cv.offsetWidth * f)); cv.height = Math.max(1, Math.round(cv.offsetHeight * f));
   const g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
   if (S.hide) return;
@@ -222,7 +220,7 @@ function writeNames() {
   for (let y = GH - 2; y >= 0; y--) for (let x = GW - 2; x > 0; x--) { const i = y * GW + x; if (d[i]) d[i] = Math.min(d[i], d[i + 1] + 1, d[i + GW] + 1, d[i + GW + 1] + 1.4, d[i + GW - 1] + 1.4); }
   // the patches, and each one's deepest cell
   const seen = new Uint8Array(n), st_ = [];
-  g.font = `600 ${Math.round(13 * dpr)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 3.5 * dpr; g.strokeStyle = 'rgba(0,0,0,.85)';
+  g.font = `600 ${Math.round((13 * f) / zs)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = (3.5 * f) / zs; g.strokeStyle = 'rgba(0,0,0,.85)';
   for (let i0 = 0; i0 < n; i0++) {
     if (seen[i0] || !code[i0]) continue;
     const c = code[i0]; let size = 0, best = i0, mine = 0, unsureN = 0;
@@ -244,8 +242,19 @@ function writeNames() {
 /** The photo as tall as about three fifths of the screen (the tools stay in reach below it), times the zoom. */
 function fit() {
   const st = S.cur; if (!st) return;
-  const full = $('#wrap').clientWidth, w = Math.min(full, (0.62 * innerHeight * st.bitmap.width) / st.bitmap.height);
-  $('#stage').style.width = `${Math.round(w * S.zoom)}px`;
+  const full = $('main').clientWidth - 20, w = Math.min(full, (0.62 * innerHeight * st.bitmap.width) / st.bitmap.height);
+  $('#wrap').style.width = `${Math.round(w)}px`; $('#wrap').style.margin = '0 auto';
+  view();
+}
+/** THE ZOOM AND PAN (the owner, 2026-11-28: "make the image able to be zoomed with pinch, and the pinch doesn't count
+ * as a touch (especially for the brush). And two fingers to pan in brush, or just 1 finger to pan for other tools"):
+ * the photo scaled and moved inside its frame, never past its own edges. */
+function view() {
+  const v = S.view, st = $('#stage'), W = st.offsetWidth, H = st.offsetHeight;
+  v.s = Math.max(1, Math.min(8, v.s));
+  v.tx = Math.min(0, Math.max(W - W * v.s, v.tx)); v.ty = Math.min(0, Math.max(H - H * v.s, v.ty));
+  st.style.transform = `translate(${v.tx}px, ${v.ty}px) scale(${v.s})`;
+  $('#zoom').disabled = v.s === 1;
   names();
 }
 function tally() {
@@ -260,7 +269,7 @@ function apply(code) {
   if (S.sel) {
     S.undo.push(st.paint.slice());
     for (let i = 0; i < GW * GH; i++) if (S.sel[i]) st.paint[i] = code;
-    S.sel = null; S.points = []; $('#obj-note').textContent = '';
+    S.sel = null; S.picks = []; $('#obj-note').textContent = '';
     changed();
   }
   if (code !== 0 && code !== UNSURE) S.kind = code;
@@ -321,52 +330,99 @@ function describe(x, y) {
   if (!s.code) return 'Here: no guess yet.';
   return `Here: ${nameOfCode(s.code)}${s.own ? ', drawn by you' : s.sure >= SURE ? `, the labeller's guess (${Math.round(100 * s.sure)}% sure)` : `, the labeller's guess but unsure (${Math.round(100 * s.sure)}%)`}.`;
 }
+/** A tap with a selecting tool: what is already selected there is let go; else the patch, or the object, is added. */
 async function tap(e) {
   if (!S.cur || S.tool === 'brush') return;
-  const { x, y, fx, fy } = cellOf(e);
-  if (S.tool === 'area') {
-    const codes = new Uint16Array(GW * GH); for (let i = 0; i < GW * GH; i++) codes[i] = shown(S.cur, i).code;
-    const m = regionOf(codes, x, y); S.sel = S.sel || new Uint8Array(GW * GH); for (let i = 0; i < m.length; i++) if (m[i]) S.sel[i] = 1;
-  } else if (S.tool === 'wand') {
-    const m = wandOf(S.cur.rgb, x, y, Number($('#tol').value)); S.sel = S.sel || new Uint8Array(GW * GH); for (let i = 0; i < m.length; i++) if (m[i]) S.sel[i] = 1;
+  const { x, y, fx, fy } = cellOf(e), i = y * GW + x;
+  const hit = S.picks.findIndex((m) => m[i]);
+  if (hit >= 0) S.picks.splice(hit, 1);
+  else if (S.tool === 'area') {
+    const codes = new Uint16Array(GW * GH); for (let k = 0; k < GW * GH; k++) codes[k] = shown(S.cur, k).code;
+    S.picks.push(regionOf(codes, x, y));
   } else if (S.tool === 'object') {
-    S.points.push({ x: fx, y: fy, on: !S.cut }); draw();
-    try { S.sel = await samMask(); } catch (err) { $('#obj-note').textContent = `the outliner failed (${err.message})`; S.points.pop(); }
+    try { S.picks.push(await samMask({ x: fx, y: fy })); } catch (err) { $('#obj-note').textContent = `the outliner failed (${err.message})`; }
   }
-  say(`${describe(x, y)} ${S.sel ? 'Selected (pink): now tap a kind below.' : ''}`);
+  S.sel = null;
+  if (S.picks.length) { S.sel = new Uint8Array(GW * GH); for (const m of S.picks) for (let k = 0; k < m.length; k++) if (m[k]) S.sel[k] = 1; }
+  say(hit >= 0 ? `Let go.${S.sel ? ' The rest is still selected.' : ''}` : `${describe(x, y)} ${S.sel ? 'Selected (pink): tap a kind below, or tap it again to let it go.' : ''}`);
   draw();
+}
+/** The fingers on the photo: one finger paints with the brush, else pans (and a still one taps); two fingers pinch and
+ * pan, and a stroke the first finger had begun is taken back (a pinch never paints). */
+function gestures() {
+  const wrap = $('#wrap'), P = new Map();
+  let stroke_ = false, last = null, multi = false, moved = false, pan = null, pinch = null;
+  const centre = () => { const a = [...P.values()]; return { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; };
+  const origin = () => { const r = wrap.getBoundingClientRect(); return { x: r.left + wrap.clientLeft, y: r.top + wrap.clientTop }; };
+  wrap.addEventListener('pointerdown', (e) => {
+    if (!S.cur) return;
+    e.preventDefault(); wrap.setPointerCapture(e.pointerId);
+    P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 1) {
+      multi = false; moved = false; pan = null;
+      if (S.tool === 'brush') { S.undo.push(S.cur.paint.slice()); stroke_ = true; last = cellOf(e); paintAt(last, last); }
+      else pan = { x: e.clientX, y: e.clientY, tx: S.view.tx, ty: S.view.ty };
+    } else if (P.size === 2) {
+      multi = true;
+      if (stroke_) { S.cur.paint = S.undo.pop(); stroke_ = false; last = null; draw(); }
+      const c = centre(), o = origin(), v = S.view;
+      pinch = { d: c.d, s: v.s, px: (c.x - o.x - v.tx) / v.s, py: (c.y - o.y - v.ty) / v.s };
+    }
+  });
+  wrap.addEventListener('pointermove', (e) => {
+    if (!P.has(e.pointerId)) return;
+    P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size >= 2 && pinch) {
+      const c = centre(), o = origin(), v = S.view;
+      v.s = Math.max(1, Math.min(8, (pinch.s * c.d) / Math.max(1, pinch.d)));
+      v.tx = c.x - o.x - pinch.px * v.s; v.ty = c.y - o.y - pinch.py * v.s;
+      view();
+    } else if (P.size === 1 && stroke_) { const c = cellOf(e); paintAt(last, c); last = c; }
+    else if (P.size === 1 && pan) {
+      if (Math.hypot(e.clientX - pan.x, e.clientY - pan.y) > 8) moved = true;
+      if (moved) { S.view.tx = pan.tx + e.clientX - pan.x; S.view.ty = pan.ty + e.clientY - pan.y; view(); }
+    }
+  });
+  const up = (e) => {
+    if (!P.has(e.pointerId)) return;
+    P.delete(e.pointerId);
+    if (P.size === 1) {      // one finger left after a pinch: it pans with the tapping tools, does nothing with the brush
+      pinch = null;
+      const q = [...P.values()][0];
+      pan = S.tool === 'brush' ? null : { x: q.x, y: q.y, tx: S.view.tx, ty: S.view.ty }; moved = true;
+    }
+    if (P.size) return;
+    pinch = null;
+    if (stroke_) { stroke_ = false; last = null; changed(); }
+    else if (!multi && !moved && e.type === 'pointerup' && S.tool !== 'brush') tap(e);
+    pan = null;
+  };
+  wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
+  // a mouse's wheel zooms about the pointer (a computer)
+  wrap.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const o = origin(), v = S.view, px = (e.clientX - o.x - v.tx) / v.s, py = (e.clientY - o.y - v.ty) / v.s;
+    v.s = Math.max(1, Math.min(8, v.s * Math.exp(-e.deltaY / 400)));
+    v.tx = e.clientX - o.x - px * v.s; v.ty = e.clientY - o.y - py * v.s; view();
+  }, { passive: false });
 }
 function wire() {
   $('#prev').addEventListener('click', () => show(S.p - 1)); $('#next').addEventListener('click', () => show(S.p + 1));
   $('#at').addEventListener('change', (e) => show(Number(e.target.value)));
-  $('#lab').addEventListener('click', tap);
+  gestures();
   for (const b of document.querySelectorAll('#tools button')) b.addEventListener('click', () => {
-    S.tool = b.dataset.tool; S.sel = null; S.points = [];
+    S.tool = b.dataset.tool; S.sel = null; S.picks = [];
     for (const x of document.querySelectorAll('#tools button')) x.classList.toggle('on', x === b);
-    for (const t of ['wand', 'object', 'brush']) $(`#opt-${t}`).hidden = S.tool !== t;
-    $('#lab').classList.toggle('brush', S.tool === 'brush');
+    $('#opt-brush').hidden = S.tool !== 'brush';
     if (S.tool === 'brush' && S.brushCode == null) S.brushCode = S.kind;
     if (S.tool === 'object') sam().catch((e) => { $('#obj-note').textContent = `the outliner could not be loaded (${e.message})`; });
     say(S.tool === 'brush' ? `Painting: ${S.brushCode === UNSURE ? 'unsure' : S.brushCode ? nameOfCode(S.brushCode) : 'back to the guess'}. Tap a kind below to change it.` : '');
     buttons(); draw();
   });
-  $('#obj-add').addEventListener('click', () => { S.cut = false; $('#obj-add').classList.add('on'); $('#obj-cut').classList.remove('on'); });
-  $('#obj-cut').addEventListener('click', () => { S.cut = true; $('#obj-cut').classList.add('on'); $('#obj-add').classList.remove('on'); });
-  // the brush: drag to paint the chosen kind straight on
-  let last = null;
-  $('#lab').addEventListener('pointerdown', (e) => {
-    if (S.tool !== 'brush' || !S.cur) return;
-    e.preventDefault(); $('#lab').setPointerCapture(e.pointerId);
-    S.undo.push(S.cur.paint.slice()); last = cellOf(e);
-    paintAt(last, last);
-  });
-  $('#lab').addEventListener('pointermove', (e) => { if (!last) return; const c = cellOf(e); paintAt(last, c); last = c; });
-  const end = () => { if (last) { last = null; changed(); } };
-  $('#lab').addEventListener('pointerup', end); $('#lab').addEventListener('pointercancel', end);
-  $('#clear').addEventListener('click', () => { S.sel = null; S.points = []; $('#obj-note').textContent = ''; draw(); });
+  $('#clear').addEventListener('click', () => { S.sel = null; S.picks = []; $('#obj-note').textContent = ''; draw(); });
   $('#undo').addEventListener('click', () => { const u = S.undo.pop(); if (u) { S.cur.paint = u; changed(); draw(); } });
   $('#hide').addEventListener('click', () => { S.hide = !S.hide; $('#hide').textContent = S.hide ? 'Show the labels' : 'Hide the labels'; draw(); });
-  $('#zoom').addEventListener('click', () => { S.zoom = S.zoom >= 3 ? 1 : S.zoom + 1; fit(); $('#zoom').textContent = `Zoom ${S.zoom}×`; });
+  $('#zoom').addEventListener('click', () => { S.view = { s: 1, tx: 0, ty: 0 }; view(); });
   $('#done').addEventListener('click', async () => {
     if (!S.cur) return;
     if (!S.cur.guess && !S.cur.kept.some((v) => v)) { say('The labeller has not guessed this photo yet: wait a moment.'); return; }

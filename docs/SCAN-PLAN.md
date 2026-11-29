@@ -6006,3 +6006,12 @@ group; stairs and "garden bed" are not taught (a garden bed was taught as house 
 prints each walk's words and the kind each became (plain letters and counts). And the page writes each patch's kind in
 it, at its deepest point, as the naming page did (the owner: "Could you print the name given to an area on the page in
 a shape like it is with the other label page?").
+THE PAGE, TWEAKED BY THE OWNER (Sat 2026-11-28, about 7:40 pm Eastern): "tap an object selects it, then tapping a
+selection unselects it"; the magic wand gone; "Clear the selection" and "Done" (was "The rest is right") on the row under
+the tools; "make the image able to be zoomed with pinch, and the pinch doesn't count as a touch (especially for the
+brush). And two fingers to pan in brush, or just 1 finger to pan for other tools." BUILT: each tap with "tap an area" or
+"tap an object" adds that patch or object, a tap on something selected lets it go; pinch zooms (to 8 times) about the
+fingers, two fingers pan, a stroke the first finger of a pinch had begun is taken back; one finger pans with the tapping
+tools and taps when it does not move; "Whole photo" zooms out. HARD (headless Chromium, touch events): tap selected 21,440
+cells and the same tap let them go; a pinch zoomed to 3.4 and selected nothing; with the brush a pinch zoomed and painted
+nothing, one finger painted.

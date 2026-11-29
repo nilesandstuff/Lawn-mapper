@@ -9,13 +9,12 @@
   body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #0b1220; color: #e2e8f0; }
   main { max-width: 760px; margin: 0 auto; padding: 10px; }
   a { color: #7dd3fc; }
-  #wrap { position: relative; width: 100%; overflow: auto; border-radius: 10px; background: #05080f; max-height: 64vh; }
-  #stage { position: relative; width: 100%; margin: 0 auto; }
+  #wrap { position: relative; width: 100%; overflow: hidden; border-radius: 10px; background: #05080f; touch-action: none; }
+  #stage { position: relative; width: 100%; margin: 0 auto; transform-origin: 0 0; }
   .strip { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
   .strip > * { flex: none; }
   #pic, #lab { display: block; width: 100%; height: auto; }
-  #lab { position: absolute; left: 0; top: 0; height: 100%; touch-action: manipulation; }
-  #lab.brush { touch-action: none; }
+  #lab { position: absolute; left: 0; top: 0; height: 100%; touch-action: none; }
   #txt { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
   [hidden] { display: none !important; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
@@ -45,35 +44,30 @@
   <p class="dim" id="say"></p>
   <div class="row strip" id="tools">
     <button type="button" data-tool="area" class="on">Tap an area</button>
-    <button type="button" data-tool="wand">Magic wand</button>
     <button type="button" data-tool="object">Tap an object</button>
     <button type="button" data-tool="brush">Brush</button>
   </div>
-  <div class="row" id="opt-wand" hidden><span class="dim">How alike</span><input type="range" id="tol" min="8" max="120" value="40"></div>
-  <div class="row" id="opt-object" hidden>
-    <button type="button" id="obj-add" class="on">+ part of it</button>
-    <button type="button" id="obj-cut">&minus; not part of it</button>
+  <div class="row">
+    <button type="button" id="clear">Clear the selection</button>
+    <button type="button" id="done" class="go">Done</button>
     <span class="dim" id="obj-note"></span>
   </div>
   <div class="row" id="opt-brush" hidden><span class="dim">Brush size</span><input type="range" id="size" min="1" max="16" value="4"></div>
   <div class="row strip" id="kinds"></div>
   <div class="row">
-    <button type="button" id="clear">Clear the selection</button>
     <button type="button" id="undo">Undo</button>
     <button type="button" id="hide">Hide the labels</button>
-    <button type="button" id="zoom">Zoom 1&times;</button>
-  </div>
-  <div class="row">
-    <button type="button" id="done" class="go">The rest is right &rarr; next photo</button>
+    <button type="button" id="zoom">Whole photo</button>
     <button type="button" id="todo">Next photo not done</button>
     <span class="dim" id="saved"></span>
   </div>
   <details>
     <summary>How this works</summary>
     <p class="dim">Each photo shows the yard labeller's own guess, a colour a kind. Striped areas are where it is unsure. Fix only what is wrong:</p>
-    <p class="dim"><b>Tap an area</b> selects the patch of one colour you tap (tap more patches to add them). <b>Magic wand</b> selects what looks alike around where you tap, stopping at edges ("How alike" sets how far it spreads). <b>Tap an object</b> outlines the thing you tap (the first time it loads a small model, about 10 MB); tap more of it to add, or choose "&minus; not part of it" and tap what it took wrongly. Then tap a kind below to give the selection that kind. <b>Brush</b> paints the kind you choose wherever you drag.</p>
+    <p class="dim"><b>Tap an area</b> selects the patch of one colour you tap. <b>Tap an object</b> outlines the thing you tap (the first time it loads a small model, about 10 MB). Tap more to add more; tap something already selected to let it go. Then tap a kind below to give the selection that kind. <b>Brush</b> paints the kind you choose wherever you drag.</p>
+    <p class="dim">Pinch the photo to zoom. To move around it: one finger with the tapping tools, two fingers with the brush. A pinch never paints or selects. "Whole photo" zooms back out.</p>
     <p class="dim"><b>Unsure</b> marks a part you cannot tell, so it is never taught. <b>The guess</b> takes your own painting off again.</p>
-    <p class="dim">When everything left is right, press <b>The rest is right</b>. Only then is the labeller's guess taught as yours; until then only what you drew is. Striped (unsure) guesses are never taught unless you give them a kind. Saved by itself a few seconds after each change.</p>
+    <p class="dim">When everything left is right, press <b>Done</b> (it goes on to the next photo). Only then is the labeller's guess taught as yours; until then only what you drew is. Striped (unsure) guesses are never taught unless you give them a kind. Saved by itself a few seconds after each change.</p>
   </details>
 </main>
 <script type="module" src="/label-view.js"></script>
