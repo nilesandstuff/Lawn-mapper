@@ -685,7 +685,9 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         if "reliab" in STUDY:
             STUDY_SAID.extend(CS.reliability(walks))
         if {"trust", "trust-apply"} & STUDY:
-            keeps_, said_, _ = CS.trust(walks)
+            opt_ = {k_.split("=")[0]: k_.split("=")[1] for k_ in STUDY if "=" in k_}
+            keeps_, said_, _ = CS.trust(walks, thr=float(opt_.get("trust-thr", 0.5)), built="trust-built" in STUDY,
+                                        thr_tree=float(opt_["trust-tree"]) if "trust-tree" in opt_ else None)
             STUDY_SAID.extend(said_)
             if "trust-apply" in STUDY and said_:
                 kp_ = np.concatenate(keeps_)

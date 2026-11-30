@@ -277,10 +277,12 @@ def _trust_key(w):
 TRUST_BINS = 4 * 3 * 5 * 5 * 3
 
 
-def trust(walks, thr=0.5, min_n=300):
+def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False):
     """WHICH CELLS TO KEEP BY WHAT ONE WALK KNOWS (a study): each bin of _trust_key's confirmed share among the cells
     another walk looked at; a bin under thr is left out (one with fewer than min_n looked-at cells, or any cell the map
     used or of the best depth, stays). Proved two ways round: fitted on half the walks, measured on the other half.
+    thr_tree: the trees' own threshold (their crowns are seldom reachable by any walk's best depth, so seldom
+    confirmed, right or wrong); built: the map's built cells of the weaker depth may go too (the ground never does).
     Walks need "z" and "seen" (own pictures). -> (keep mask a walk, printable lines, the rate table)"""
     W, CL = _confirmed(walks)
     keeps = [np.ones(len(w["e"]), bool) for w in walks]
@@ -299,7 +301,9 @@ def trust(walks, thr=0.5, min_n=300):
     def drop(q, rate):
         w = W[q]
         rt = rate[K[q]]
-        return (rt < thr) & (w["used"] == 0) & (w["q"] < 2)
+        th = np.where((w["kind"] == 6) & (w["used"] == 0), thr if thr_tree is None else thr_tree, thr)
+        ok = (w["used"] == 0) | (built & (w["used"] >= 2) & (w["used"] != 4))
+        return (rt < th) & ok & (w["q"] < 2)
 
     names = ["ground", "built", "tree", "the rest"]
     tot = {g: [0, 0, 0, 0, 0] for g in range(4)}      # looked, dropped, confirmed kept, kept, confirmed dropped
@@ -319,7 +323,8 @@ def trust(walks, thr=0.5, min_n=300):
         if lk:
             parts.append(f"{names[gi]}: of {lk:,} looked at, {100 * dr / lk:.0f}% left out, confirmed {100 * ck / max(kp, 1):.0f}% of the kept "
                          f"and {100 * cd / max(dr, 1):.0f}% of the left out, {100 * cd / max(ck + cd, 1):.0f}% of the confirmed lost")
-    lines.append(f"STUDY KEPT BY WHAT ONE WALK KNOWS (bins under {100 * thr:.0f}% confirmed left out; fitted on half the walks, measured on the other): " + "; ".join(parts) + ".")
+    lines.append(f"STUDY KEPT BY WHAT ONE WALK KNOWS (bins under {100 * thr:.0f}% confirmed left out"
+                 + (f", the trees' under {100 * thr_tree:.0f}%" if thr_tree is not None else "") + (", the map's built of the weaker depth too" if built else "") + "; fitted on half the walks, measured on the other): " + "; ".join(parts) + ".")
     rate = fit(range(len(W)))
     n_all = 0; d_all = np.zeros(4, np.int64); n_g = np.zeros(4, np.int64)
     for q, w in enumerate(W):
