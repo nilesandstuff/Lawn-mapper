@@ -277,26 +277,18 @@ def _trust_key(w):
 TRUST_BINS = 4 * 3 * 5 * 5 * 3
 
 
-def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False):
+def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False, table=None):
     """WHICH CELLS TO KEEP BY WHAT ONE WALK KNOWS (a study): each bin of _trust_key's confirmed share among the cells
     another walk looked at; a bin under thr is left out (one with fewer than min_n looked-at cells, or any cell the map
     used or of the best depth, stays). Proved two ways round: fitted on half the walks, measured on the other half.
     thr_tree: the trees' own threshold (their crowns are seldom reachable by any walk's best depth, so seldom
     confirmed, right or wrong); built: the map's built cells of the weaker depth may go too (the ground never does).
-    Walks need "z" and "seen" (own pictures). -> (keep mask a walk, printable lines, the rate table)"""
+    table: the rates fitted before on many walks (trust-table.json), used when the map has one walk only, as most
+    will. Walks need "z" and "seen" (own pictures). -> (keep mask a walk, printable lines, the rate table)"""
     W, CL = _confirmed(walks)
     keeps = [np.ones(len(w["e"]), bool) for w in walks]
-    if not CL:
-        return keeps, [], None
     K = [_trust_key(w) for w in W]
     at = [i for i, w in enumerate(walks) if len(w["e"])]
-
-    def fit(ix):
-        n = np.zeros(TRUST_BINS); c = np.zeros(TRUST_BINS)
-        for q in ix:
-            cf, lk = CL[q]
-            np.add.at(n, K[q][lk], 1); np.add.at(c, K[q][lk & cf], 1)
-        return np.where(n >= min_n, c / np.maximum(n, 1), np.nan)
 
     def drop(q, rate):
         w = W[q]
@@ -304,6 +296,22 @@ def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False):
         th = np.where((w["kind"] == 6) & (w["used"] == 0), thr if thr_tree is None else thr_tree, thr)
         ok = (w["used"] == 0) | (built & (w["used"] >= 2) & (w["used"] != 4))
         return (rt < th) & ok & (w["q"] < 2)
+
+    if not CL:
+        if table is None or not W:
+            return keeps, [], None
+        rate = np.asarray(table, np.float64)
+        nd = 0
+        for q in range(len(W)):
+            dr = drop(q, rate); keeps[at[q]] = ~dr; nd += int(dr.sum())
+        return keeps, [f"STUDY KEPT BY WHAT ONE WALK KNOWS, by the table fitted before: {nd:,} of {sum(len(w['e']) for w in W):,} cells left out."], rate
+
+    def fit(ix):
+        n = np.zeros(TRUST_BINS); c = np.zeros(TRUST_BINS)
+        for q in ix:
+            cf, lk = CL[q]
+            np.add.at(n, K[q][lk], 1); np.add.at(c, K[q][lk & cf], 1)
+        return np.where(n >= min_n, c / np.maximum(n, 1), np.nan)
 
     names = ["ground", "built", "tree", "the rest"]
     tot = {g: [0, 0, 0, 0, 0] for g in range(4)}      # looked, dropped, confirmed kept, kept, confirmed dropped

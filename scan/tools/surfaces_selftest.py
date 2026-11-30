@@ -283,9 +283,12 @@ def noise_check():
     tw = [walk_(i) for i in range(4)]
     for w_ in tw:
         w_["h"] = w_["z"] = np.r_[w_["h"][:6000], w_["h"][6000:] + 3.0]
-    keeps, said, _ = CS.trust(tw, min_n=100)
+    keeps, said, rt = CS.trust(tw, min_n=100)
     k0 = keeps[0]
     assert k0[:6000].mean() > 0.95 and k0[6000:].mean() < 0.2, (k0[:6000].mean(), k0[6000:].mean(), said)
+    w9 = walk_(9); w9["h"] = w9["z"] = np.r_[w9["h"][:6000], w9["h"][6000:] + 3.0]
+    k1, said1, _ = CS.trust([w9], table=rt)       # a map of ONE walk, by the table fitted on the four
+    assert said1 and k1[0][:6000].mean() > 0.95 and k1[0][6000:].mean() < 0.2, (said1, k1[0][6000:].mean())
     print(f"surfaces selftest, kept by what one walk knows: ok (the wall {100 * k0[:6000].mean():.0f}% kept, the scattered {100 * k0[6000:].mean():.0f}%)")
     # THE PHOTOS' LINES PAST THEIR DEPTH (cloud_study.march): a 6 m building 20 m east of a camera 1.5 m up on flat
     # ground; a line rising slowly toward it stops at its face, one over it goes on, a sky line under its top is told

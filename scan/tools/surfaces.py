@@ -686,9 +686,16 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             STUDY_SAID.extend(CS.reliability(walks))
         if {"trust", "trust-apply"} & STUDY:
             opt_ = {k_.split("=")[0]: k_.split("=")[1] for k_ in STUDY if "=" in k_}
-            keeps_, said_, _ = CS.trust(walks, thr=float(opt_.get("trust-thr", 0.5)), built="trust-built" in STUDY,
-                                        thr_tree=float(opt_["trust-tree"]) if "trust-tree" in opt_ else None)
+            tb_ = None
+            try:       # the rates fitted on the owner's nine walks (docs/SCAN-PLAN.md 139), for a map of one walk
+                tb_ = [np.nan if v_ < 0 else v_ / 100.0 for v_ in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "trust-table.json")))["rates"]]
+            except Exception:
+                tb_ = None
+            keeps_, said_, rt_ = CS.trust(walks, thr=float(opt_.get("trust-thr", 0.5)), built="trust-built" in STUDY,
+                                          thr_tree=float(opt_["trust-tree"]) if "trust-tree" in opt_ else None, table=tb_)
             STUDY_SAID.extend(said_)
+            if rt_ is not None and "trust-table" in STUDY:      # the fitted rates, whole percent (-1 none), to keep
+                STUDY_SAID.append("STUDY TRUST TABLE " + json.dumps([-1 if not np.isfinite(v_) else int(round(100 * v_)) for v_ in rt_], separators=(",", ":")))
             if "trust-apply" in STUDY and said_:
                 kp_ = np.concatenate(keeps_)
                 E_, N_, H_, over, seen = E_[kp_], N_[kp_], H_[kp_], over[kp_], seen[kp_]
