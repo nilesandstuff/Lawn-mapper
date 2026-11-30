@@ -6537,3 +6537,26 @@ SPECULATION:
   - Sky lines under the lidar crowns are leaf-off sky seen through bare crowns, not crowns gone; read alone they say
     how open a crown is in winter, not where its edge is. The owner's colour idea (sky or tree seen from a place
     against what the lidar says) needs the same line counted against the lidar crown's own points, not its top.
+
+## 139. What was kept, what was cut, and the rules for one walk (S6 runs 46492742607-46494490659, Mon 2026-11-30, 2:12-2:25 pm Eastern)
+HARD (on the nine walks' kept folders, 137):
+  - Applied together, "hreg-apply sky-apply far-apply trust-apply trust-tree=0.25 trust-built dedupe": 7,636,168 points
+    to 3,400,487, 58.6 MB to 27.4 MB. PUBLISHED (S6 run 46493914760): the map's together file is this one.
+  - Built points over 6 ft inside the lidar's buildings of neither near nor raw depth: 49,810 (137) to 31,047.
+  - trust, each bin's confirmed share fitted on half the walks and measured on the other half (a bin under 50%
+    left out, trees under 25%, never the ground, the map's best depth or the purple lidar-placed points):
+      ground: 0% left out (one bin of 900 under 50%; the ground was good already);
+      built (the map's weaker built cells): 6% left out, confirmed 77% of the kept against 58% of the left out, 5% of
+        the confirmed lost;
+      tree: 82% left out, confirmed 41% of the kept against 6% of the left out, 39% of the confirmed lost (at a 50%
+        bar 93% went and 71% of the confirmed with it: too many, so the trees' own bar);
+      the rest: 27% left out, 68% against 37%, 16% of the confirmed lost.
+  - The trust table, fitted on all nine (S6 run 46494490659): scan/tools/trust-table.json, 349 of 900 bins with
+    enough cells to say. A map of ONE walk uses it (no other walk to confirm by); a map of more fits its own.
+  - ON BY DEFAULT in surfaces.py (STUDY_DEFAULT), so S4 and the live app get it: hreg-apply sky-apply far-apply
+    trust-apply trust-tree=0.25 trust-built dedupe. reg is not (138: nothing).
+SPECULATION:
+  - The trust table is one lot's in one season (late November, leaf-off). Its tree bins may not hold in summer, and its
+    range bins carry this phone's depth. A second lot's walks would test it.
+  - The trees' 25% bar is a judgement, not a measure: the trees cannot be confirmed above the best depth's reach, so
+    their share understates them. The purple lidar-placed points carry the crowns instead.
