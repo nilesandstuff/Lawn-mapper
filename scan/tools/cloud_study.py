@@ -292,3 +292,80 @@ def march(C, D, code, ground, tomap, L, step=0.3, start=1.0, reach=45.0):
     p = C[k] + D[k] * hit_s[k][:, None]
     gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
     return {"hit": k, "pos": np.c_[p[:, 0], p[:, 1] - G[gj, gi], p[:, 2]], "gy": G[gj, gi], "under": hit_u[k], "what": hit_w[k], "range": hit_s[k], "over": over_sq}
+
+
+def _group_pct(v, g, qs):
+    """per group (g, sorted unique): the percentiles qs of v. -> (groups, counts, array (len(groups), len(qs)))"""
+    o = np.lexsort((v, g)); v, g = v[o], g[o]
+    u, st, cnt = np.unique(g, return_index=True, return_counts=True)
+    out = np.empty((len(u), len(qs)))
+    for j, q in enumerate(qs):
+        pos = st + (cnt - 1) * q / 100.0
+        lo = np.floor(pos).astype(np.int64); hi = np.minimum(lo + 1, st + cnt - 1); fr = pos - lo
+        out[:, j] = v[lo] * (1 - fr) + v[hi] * fr
+    return u, cnt, out
+
+
+def register_heights(x, z, h, kind, pic, sq=0.6096, smooth=5, iters=2):
+    """THE PICTURES SET ONTO THEIR WALK'S AGREED GROUND (the owner, 2026-11-30: of the ground, "the consensus gets
+    clearer the more dots accumulate in the same spot"): each picture's ground cells (the labeller's ground kinds, within
+    2 ft of the walk's ground) against the median of the pictures' middles on each 2 ft square; one height a picture,
+    smoothed over the pictures in order. Fitted on the squares of one parity, measured on the others. -> (the height to
+    take off each picture, by number; what was measured {before, after: the middle of a square's 10th-90th spread;
+    apartBefore/After: the pictures' middles; squares, pictures})"""
+    pic = pic.astype(np.int64)
+    P = int(pic.max()) + 1 if len(pic) else 1
+    g = np.isin(kind, (1, 2, 3, 4, 5)) & (np.abs(h) < 0.6)
+    if g.sum() < 1000:
+        return np.zeros(P), None
+    X, Z, Hh, PI = x[g], z[g], h[g].astype(np.float64), pic[g]
+    key, ix, iz = _tiles(X, Z, sq)
+    u, inv = np.unique(key, return_inverse=True); inv = inv.ravel()
+    par = np.zeros(len(u), np.int64); par[inv] = (ix + iz) & 1
+    k2 = inv.astype(np.int64) * (1 << 24) + PI
+
+    def rows(off, sel):
+        uq, cnt, md = _group_pct(Hh - off[PI], k2, [50])
+        med = md[:, 0]
+        t, p = uq >> 24, uq & ((1 << 24) - 1)
+        keep = sel[t] & (cnt >= 3)
+        t, p, med, cnt = t[keep], p[keep], med[keep], cnt[keep]
+        if not len(t):
+            return t, p, med, cnt, med, t
+        ut, nper, cons = _group_pct(med, t, [50])
+        ti = np.searchsorted(ut, t)
+        ok = nper[ti] >= 3
+        return t[ok], p[ok], med[ok] - cons[ti, 0][ok], cnt[ok], med[ok], ti[ok]
+
+    def fit(sel):
+        off = np.zeros(P)
+        for _ in range(iters):
+            t, p, r, c, _, _ = rows(off, sel)
+            if not len(t):
+                break
+            w = np.minimum(c, 30).astype(np.float64)
+            W = np.bincount(p, w, P)
+            d = np.bincount(p, w * r, P) / np.maximum(W + 5.0, 1e-9)
+            if smooth:
+                d, _ = _fill_smooth(d, d * 0, W > 0, smooth)
+            off += d
+        return off - np.median(off[np.unique(PI)])
+
+    def stats(off, sel):
+        s_ = sel[inv]
+        ut, cnt, pc = _group_pct((Hh - off[PI])[s_], inv[s_], [10, 90])
+        th = (pc[:, 1] - pc[:, 0])[cnt >= 30]
+        t, p, r, c, med, ti = rows(off, sel)
+        ap = []
+        if len(ti):
+            uu, nn, pp = _group_pct(med, ti, [10, 90])
+            ap = (pp[:, 1] - pp[:, 0])[nn >= 3]
+        return (float(np.median(th)) if len(th) else float("nan")), (float(np.median(ap)) if len(ap) else float("nan")), int(len(th))
+    even, odd = par == 0, par == 1
+    off = fit(even)
+    z0 = np.zeros(P)
+    b_th, b_ap, n_s = stats(z0, odd); a_th, a_ap, _ = stats(off, odd)
+    off = fit(np.ones(len(u), bool))
+    seen = np.unique(PI)
+    return off, {"squares": n_s, "pictures": int(len(seen)), "before": b_th, "after": a_th, "apartBefore": b_ap, "apartAfter": a_ap,
+                 "moved50": float(np.median(np.abs(off[seen]))), "moved90": float(np.percentile(np.abs(off[seen]), 90))}

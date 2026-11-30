@@ -1129,6 +1129,24 @@ def load_walk(d):
                         wc_ = wc_.copy(); wc_[:, 0] -= sx_[wp_]; wc_[:, 1] -= sz_[wp_]; wc_[:, 4] -= sx_[wp_]; wc_[:, 5] -= sz_[wp_]
                     SKY_RAYS[:] = [(p_, c_ - np.array([sx_[min(p_, len(sx_) - 1)], 0.0, sz_[min(p_, len(sz_) - 1)]]), d_) for p_, c_, d_ in SKY_RAYS]
                     FAR_RAYS[:] = [(p_, c_ - np.array([sx_[min(p_, len(sx_) - 1)], 0.0, sz_[min(p_, len(sz_) - 1)]]), d_, k_, r_) for p_, c_, d_, k_, r_ in FAR_RAYS]
+        # THE PICTURES SET ONTO THEIR WALK'S AGREED GROUND (study hreg; cloud_study.register_heights)
+        if t_ is not None and ({"hreg", "hreg-apply"} & STUDY):
+            ho_, hs2_ = CS.register_heights(t_[0][:, 0].astype(np.float64), t_[0][:, 2].astype(np.float64), t_[0][:, 1], t_[1], t_[7])
+            if hs2_ is not None:
+                STUDY_SAID.append(f"STUDY THE PICTURES SET ONTO THEIR GROUND, walk {wname_}: {hs2_['pictures']} pictures on {hs2_['squares']} held-out 2 ft squares; "
+                                  f"the ground's thickness (10th-90th) {hs2_['before'] * 39.37:.1f} in before, {hs2_['after'] * 39.37:.1f} in after; the pictures' middles apart "
+                                  f"{hs2_['apartBefore'] * 39.37:.1f} in before, {hs2_['apartAfter'] * 39.37:.1f} in after; each picture moved {hs2_['moved50'] * 39.37:.1f} in (half), {hs2_['moved90'] * 39.37:.1f} in (90%)"
+                                  + ("; APPLIED" if "hreg-apply" in STUDY else "") + ".")
+                if "hreg-apply" in STUDY:
+                    pk_ = t_[7].astype(np.int64)
+                    xyz_ = t_[0].copy(); xyz_[:, 1] -= ho_[pk_].astype(np.float32)
+                    cm_ = t_[6].copy(); cm_[:, 1] -= ho_[pk_].astype(np.float32)
+                    t_ = (xyz_,) + t_[1:6] + (cm_,) + t_[7:]
+                    if len(wc_):
+                        wc_ = wc_.copy(); wc_[:, 7] -= ho_[np.clip(wc_[:, 6].astype(np.int64), 0, len(ho_) - 1)]
+                    up_ = lambda p_: np.array([0.0, ho_[min(p_, len(ho_) - 1)], 0.0])  # noqa: E731
+                    SKY_RAYS[:] = [(p_, c_ - up_(p_), d_) for p_, c_, d_ in SKY_RAYS]
+                    FAR_RAYS[:] = [(p_, c_ - up_(p_), d_, k_, r_) for p_, c_, d_, k_, r_ in FAR_RAYS]
         pe_ = lambda x__, z__: (cth * x__ - sth * (-z__) + T["tx"], sth * x__ + cth * (-z__) + T["ty"])  # noqa: E731
         we_, wn_ = pe_(wc_[:, 0].astype(np.float64), wc_[:, 1].astype(np.float64)); ce_, cn_ = pe_(wc_[:, 4].astype(np.float64), wc_[:, 5].astype(np.float64))
         WALL_MAP.append((we_, wn_, wc_[:, 2].astype(np.float64), wc_[:, 3] > 0.5, ce_, cn_, wc_[:, 6].astype(np.int64), wc_[:, 7].astype(np.float64)))
