@@ -6493,3 +6493,16 @@ BUILT, the studies (cloud_study.py; each measured on what it was not fitted on, 
   reliab              which cells another walk's best depth confirms, by what one walk knows of them: its depth, range,
                       fill, confidence, how many of its own pictures saw that foot, its height
   dedupe              one point a 3 in cube across the walks, the best kept
+
+## 137. The keep rebuild: seen-by and impossible data measured (S4 run 46477010487, Mon 2026-11-30, 12:47-2:05 pm Eastern)
+HARD (the nine walks, labeller v3, the through-the-wall rule and the camera-height rule on): 7,636,168 points (walk 4,
+1795742769217, still 0), 2,605,488 used by the map, 58.6 MB (from 9.18M and 67.1 MB in 134). The prepared walks kept
+for study: 10 files, 865 MB, under study/1795898565063/.
+  - Impossible: 148 of 3,183 pictures had a camera not 1-8 ft over the walk's ground, 95 of them walk 1's; 905,188 cells
+    over 3 ft under the ground left out.
+  - Through a wall: 1,351,158 of 8,850,997 weaker cells left out (built 720,108).
+  - Built points deep inside the lidar's buildings: 56,819 6-12 ft in, 14,767 farther (from 70.6k over 6 ft in, 134;
+    219k before that). Of those over 6 ft in: 49,810 neither near nor raw depth, 19,122 one, 2,654 both.
+  - Seen by (pictures of every walk with a point in its 1 ft block): every point 1: 17%, 2: 13%, 3-4: 18%, 5-9: 25%,
+    10+: 26%. Built 1: 6%, 10+: 43%. Ground 1: 5%, 10+: 52%.
+  - The walks' grounds set on walk 1: -3.4 to -19.8 in, each walk's 80% within 12-23 in. This is what hreg is for.
