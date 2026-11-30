@@ -1,0 +1,70 @@
+name: S6. The together file, studied
+
+# THE TOGETHER FILE MADE AGAIN FROM A MAP'S PREPARED WALKS, IN MINUTES (core session, 2026-11-30; scan/tools/study-r2.mjs
+# says why). S4 run with study "keep" packs each map's walks as surfaces.py reads them (pictures, depth, labels, the
+# lidar's shapes) into the twin bucket; this unpacks them and runs surfaces.py alone, with the study's switches. Nothing
+# is changed on the site unless publish is yes, when the together file made here replaces the map's. Reads the bucket:
+# run it while no S4, S5 or scan-deploy data task is reading it. The log carries counts and distances only.
+on:
+  workflow_dispatch:
+    inputs:
+      map:
+        description: 'The map, by its first walk (as S4 kept it)'
+        default: '1795898565063'
+      study:
+        description: 'The study switches for surfaces.py (SURF_STUDY): words, = and numbers only'
+        default: ''
+      publish:
+        description: 'yes: the together file made here replaces the map''s'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: The map's walks, studied
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MAP: ${{ inputs.map }}
+          SURF_STUDY: ${{ inputs.study }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -o pipefail
+          [[ "$MAP" =~ ^[0-9]{13}$ ]] || { echo "not a map's walk"; exit 1; }
+          [[ "$SURF_STUDY" =~ ^[a-z0-9_.=,\ -]*$ ]] || { echo "the study switches: words, = and numbers only"; exit 1; }
+          export SURF_STUDY
+          pip install --quiet numpy scipy pillow
+          : > study.txt
+          node scan/tools/study-r2.mjs get "$MAP" pack | tee -a study.txt
+          cat pack/study-pack-* | tar -xf - && rm -rf pack
+          DT=$(ls m*-dirs.txt | head -1); n=${DT#m}; n=${n%-dirs.txt}; DIRS=$(cat "$DT")
+          LIDAR=""; [ -f "m$n-lidar.json" ] && LIDAR="--lidar m$n-lidar.json"
+          ADE="--ade"; [ -f "m$n-$MAP/yard-kinds.json" ] && ADE="--ade --deck-label"
+          start=$(date +%s)
+          python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$MAP/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$MAP/surfaces-map.json" --cloud "m$n-$MAP/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|STUDY|POINT BY POINT|Traceback|Error" | cut -c1-12000 | tee -a study.txt || true
+          echo "surfaces.py: $(( $(date +%s) - start )) s" | tee -a study.txt
+          if [ "$PUBLISH" = yes ] && [ -f "m$n-$MAP/mapcloud.bin" ]; then
+            if node scan/tools/twin-r2.mjs put "$MAP" "m$n-$MAP/mapcloud.bin" | tee -a study.txt | grep -q ": kept"; then
+              LINE=$(for D in $DIRS; do printf '%s,' "${D#m$n-}"; done); LINE=${LINE%,}
+              node -e "require('fs').writeFileSync('mapwalks.json', JSON.stringify({ v: 1, walks: process.argv[1].split(','), at: new Date().toISOString(), cloudWalk: process.argv[2], cloudAt: new Date().toISOString().slice(0, 19) + 'Z' }))" "$LINE" "$MAP"
+              for W in ${LINE//,/ }; do node scan/tools/twin-r2.mjs put "$W" mapwalks.json > /dev/null || true; done
+              echo "Published: the map's together file is this one." | tee -a study.txt
+            fi
+          fi
+      - name: The answer
+        if: always()
+        run: |
+          echo "--------------------------------------------------------------"
+          cat study.txt 2>/dev/null | cut -c1-12000 || echo "nothing: see the steps above"

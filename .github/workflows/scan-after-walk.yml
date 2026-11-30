@@ -20,6 +20,9 @@ on:
       adopt:
         description: 'A walk that names no map takes another walk''s: "<walk>:<walk whose map it takes>"; empty for none'
         default: ''
+      study:
+        description: 'keep: also pack each map''s prepared walks into the twin bucket (study/<map>/) for S6 to study in minutes'
+        default: ''
 
 permissions:
   contents: read
@@ -67,6 +70,7 @@ jobs:
           SITE: https://${{ vars.CUSTOM_DOMAIN }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           YARD_LABELLER: yard-labeller-v3
+          STUDY: ${{ inputs.study }}
         run: |
           set -o pipefail
           pip install --quiet numpy scipy pillow
@@ -136,6 +140,14 @@ jobs:
             LIDAR=""
             node scan/tools/lidar-built.mjs "m$n-$FIRST" "m$n-lidar.json" | tee -a after.txt || true
             if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; fi
+            # THE PREPARED WALKS KEPT FOR STUDY (2026-11-30, scan/tools/study-r2.mjs): S6 runs surfaces.py on them alone
+            if [ "$STUDY" = keep ]; then
+              [ -f yard.json ] && cp yard.json "m$n-$FIRST/yard-kinds.json"
+              echo "$DIRS" > "m$n-dirs.txt"
+              tar -cf - m$n-* | split -b 90m - "study-pack-"
+              node scan/tools/study-r2.mjs put "$FIRST" study-pack-* | tee -a after.txt || true
+              rm -f study-pack-*
+            fi
             python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$FIRST/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$FIRST/surfaces-map.json" --cloud "m$n-$FIRST/mapcloud.bin" | grep -E "THE GROUND AS|WALK . AGAINST|THE PHONE'S OWN LABELS|OWN COLOUR|PLANTS ON THE SAME|owner's erasures|SECOND LABELLER|THE COLOUR, WALK|OWNER'S ERASURES|Kept for|BUILT|built things|ARCORE|SPECKS|THE FILL|GAPS FILLED|LIDAR'S SHAPES|SHAPES MADE|YARD LABELS|THE POOL|AWAY FROM EVERY|WALLS AGAINST|POINT BY POINT|EVERY WALK TOGETHER" | cut -c1-4000 | tee -a after.txt || true
             # (S3 run 5, 2026-11-26: cast to 12 m with the smoothed depth in the raw one's holes, the two walks both called
             # 3,937 sq ft and agreed on 94.8% of it; as before, 1,128 sq ft and 93.5%. So kept that way. docs/SCAN-PLAN.md 74)

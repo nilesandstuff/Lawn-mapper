@@ -113,7 +113,12 @@ def main():
                 x = ((img - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None].astype(np.float32)
                 lab = yard[0].run(None, {"pixels": x})[0][0].argmax(0)
                 h, w = lab.shape
-                cls = yard[1][lab[np.clip(((jj + 0.5) / ny * h).astype(int), 0, h - 1), np.clip(((ii + 0.5) / nx * w).astype(int), 0, w - 1)]]
+                yk = lab[np.clip(((jj + 0.5) / ny * h).astype(int), 0, h - 1), np.clip(((ii + 0.5) / nx * w).astype(int), 0, w - 1)]
+                cls = yard[1][yk]
+                # THE YARD LABELLER'S OWN KINDS, SKY AMONG THEM (2026-11-30; the owner: "use the improved sky labels to get a
+                # better view of roof peaks and trees"): beside the .ade, key-NNNN.yk, the same layout, its kinds' numbers
+                # in YARD_KINDS' order (the .ade calls sky "none")
+                np.concatenate([np.array([nx & 255, nx >> 8, ny & 255, ny >> 8], np.uint8), yk.ravel().astype(np.uint8)]).tofile(fj.replace(".jpg", ".yk"))
                 n_yard += 1
             elif k["name"] in big:
                 km = big[k["name"]]; h, w = km.shape
