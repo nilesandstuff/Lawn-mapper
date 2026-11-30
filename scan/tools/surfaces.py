@@ -242,7 +242,7 @@ CLOUD_VOX_M = 0.0762   # 3 in
 # NO CAP (the owner, 2026-11-29: "I don't need there to be a cap at all, I just wanted to make an effort to reduce the
 # size"): None keeps every walk at CLOUD_VOX_M; a number thins the tiers to it (section 122's way)
 CLOUD_CAP = None
-CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality; its ground's height, session), thinned as it goes
+CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality; its ground's height, session; its camera x, y, z session), thinned as it goes
 CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb, q, gy}
 # THE WEAKER DEPTH UNTIL BETTER IS SEEN (the owner, 2026-11-29: "I just want to leave things open for still being able
 # to use points that are still weak when there's not better points available. So basically, use less accurate depth
@@ -260,6 +260,18 @@ BETTER_REACH = (2, 1)
 # ones most likely wrong. Measured still (the wall study's line); left out of the file until it also asks whether a
 # cell stands where better ones say there is only air (docs/SCAN-PLAN.md 130)
 BETTER_ON = False
+# THE DEPTH THAT LOOKED THROUGH A WALL (docs/SCAN-PLAN.md 132-133; the owner, 2026-11-29: "solid straight lines of dots
+# showing well into the center of my house, a good 15 feet away from any wall it could've seen"): 76% of the built
+# points over 6 ft inside the lidar's buildings were far, filled depth. A cell of weaker depth (not both near and raw)
+# whose line from its own camera passes, more than OCC_GAP_M before it, through a OCC_VOX_M block where OCC_MIN built
+# cells of the best depth of the same walk stand, could not have been seen: it is left out. Only built cells stop a
+# line (a line skims the ground), and the gap keeps a wall's own far cells seen along it (under about 14 degrees off it
+# only are they lost). One walk at a time, in its own frame: the walks are placed apart by a foot or more (section 127)
+OCC_ON = True
+OCC_VOX_M = 0.3048
+OCC_MIN = 3
+OCC_GAP_M = 1.2
+OCC_SAID = []          # each walk: (its name, cells tested, left out by quality [0, 1], by used [other, ground, built])
 # THE WALLS, POINT BY POINT (2026-11-29, docs/SCAN-PLAN.md 123-124; the owner: "my garage door is atleast a foot thick
 # according to the dots, even though walks have only seen one side"): is a wall thick in each walk's own points (its
 # depth's noise), or thin in each but placed apart (the walks' placing)? Every wall cell a picture cast, 0.5-2.5 m up,
@@ -275,13 +287,45 @@ def cloud_thin(parts, vox):
         return None
     xyz = np.concatenate([q[0] for q in parts]); kd = np.concatenate([q[1] for q in parts])
     us = np.concatenate([q[2] for q in parts]); rgb = np.concatenate([q[3] for q in parts]); qq = np.concatenate([q[4] for q in parts])
-    gy = np.concatenate([q[5] for q in parts])
+    gy = np.concatenate([q[5] for q in parts]); cm = np.concatenate([q[6] for q in parts])
     o = np.lexsort((-qq.astype(np.int8), -(us > 0).astype(np.int8)))
     v = np.floor(xyz[o] / vox).astype(np.int64) + (1 << 20)
     key = (v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2]
     _, first = np.unique(key, return_index=True)
     k_ = o[first]
-    return xyz[k_], kd[k_], us[k_], rgb[k_], qq[k_], gy[k_]
+    return xyz[k_], kd[k_], us[k_], rgb[k_], qq[k_], gy[k_], cm[k_]
+
+
+def occluded(P, C, q, us, vox=OCC_VOX_M, k=OCC_MIN, gap=OCC_GAP_M):
+    """THE DEPTH THAT LOOKED THROUGH A WALL (see OCC_ON). P cells (n, 3) and C their cameras (n, 3), one frame; q their
+    depth's quality 0-2; us 0 other, 1 ground, 2 built. -> bool (n,): left out"""
+    out = np.zeros(len(P), bool)
+    good = (q >= 2) & (us == 2)
+    if good.sum() < k:
+        return out
+    lo = P[good].min(0) - vox
+    gi = np.floor((P[good] - lo) / vox).astype(np.int64)
+    shape = gi.max(0) + 2
+    while int(np.prod(shape)) > 80_000_000:            # a walk too wide for the blocks: coarser blocks
+        vox *= 2; lo = P[good].min(0) - vox; gi = np.floor((P[good] - lo) / vox).astype(np.int64); shape = gi.max(0) + 2
+    occ = (np.bincount(np.ravel_multi_index(gi.T, shape), minlength=int(np.prod(shape))) >= k)
+    test = np.flatnonzero(q < 2)
+    step = vox / 2
+    for a in range(0, len(test), 500_000):
+        t_ = test[a:a + 500_000]
+        d = P[t_].astype(np.float64) - C[t_]; L = np.linalg.norm(d, axis=1); u = d / np.maximum(L, 1e-6)[:, None]
+        hit = np.zeros(len(t_), bool)
+        for s_ in np.arange(0.3, max(0.3, float(L.max()) - gap), step):
+            on = (s_ < L - gap) & ~hit
+            if not on.any():
+                break
+            x = np.floor((C[t_[on]] + u[on] * s_ - lo) / vox).astype(np.int64)
+            ins = np.all((x >= 0) & (x < shape), 1)
+            h_ = np.zeros(len(x), bool)
+            h_[ins] = occ[np.ravel_multi_index(x[ins].T, shape)]
+            w_ = np.flatnonzero(on); hit[w_[h_]] = True
+        out[t_] = hit
+    return out
 
 
 def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
@@ -627,6 +671,9 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     print(f"     THE 3D VIEW OF EVERY WALK TOGETHER: {len(used):,} points from {len(walks)} walks (" + ", ".join(f"{w['n']:,}" for w in hdr["walks"]) + f"), one a {f_ * 39.37:.1f} in cube a walk for the built cells the map used, {fg * 39.37:.1f} in for its ground and {fu * 39.37:.1f} in for the rest; {int((used > 0).sum()):,} of them used by the map; {len(pl)} ARCore surfaces; kept as {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.1f} MB)."
           + ("" if tr is None else " " + tr[2] + ".")
           + ("" if deep is None else f" BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS: of {deep[0]:,} built, {deep[1][0]:,} 6-12 ft in from the outline, {deep[1][1]:,} farther; of those over 6 ft in, by depth: neither near nor raw {deep[2][0]:,}, one {deep[2][1]:,}, both {deep[2][2]:,}.")
+          + ("" if not OCC_SAID else f" THE DEPTH THAT LOOKED THROUGH A WALL, left out (its line from its camera crossed a wall of the walk's best depth over {OCC_GAP_M * 3.281:.0f} ft before it): "
+             + f"{sum(sum(o_[2]) for o_ in OCC_SAID):,} of {sum(o_[1] for o_ in OCC_SAID):,} cells of the weaker depth (neither near nor raw {sum(o_[2][0] for o_ in OCC_SAID):,}, one {sum(o_[2][1] for o_ in OCC_SAID):,}); "
+             + f"built {sum(o_[3][2] for o_ in OCC_SAID):,}, ground {sum(o_[3][1] for o_ in OCC_SAID):,}, the rest {sum(o_[3][0] for o_ in OCC_SAID):,}; by walk " + ", ".join(f"{sum(o_[2]):,}" for o_ in OCC_SAID) + ".")
           + ("" if bd is None else " The weaker depth left out where better was seen (from under 20 ft, the raw depth): " + "; ".join(
               f"{nm_} {bd['dropped'][g_]:,} of {bd['all'][g_]:,} (kept by depth, neither {bd['kept'][g_][0]:,}, one {bd['kept'][g_][1]:,}, both {bd['kept'][g_][2]:,})" for g_, nm_ in ((1, "built"), (0, "ground"))) + "."))
 WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
@@ -760,7 +807,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     pass
             q_ = ((dist[m] < BETTER_NEAR_M).astype(np.uint8) + (~hole[m]).astype(np.uint8))
             CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_,
-                                gmed[near].astype(np.float32)))
+                                gmed[near].astype(np.float32), np.repeat(V[:3, 3][None, :], len(P), 0).astype(np.float32)))
             if len(CLOUD_CELLS) >= 40:
                 t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear(); CLOUD_CELLS.append(t_)
         if k["name"] in ylab:
@@ -960,6 +1007,13 @@ def load_walk(d):
         WALL_MAP.append((we_, wn_, wc_[:, 2].astype(np.float64), wc_[:, 3] > 0.5, ce_, cn_, wc_[:, 6].astype(np.int64), wc_[:, 7].astype(np.float64)))
         t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear()
         left_ = worst > BUILT_FIT_M and fit.get("by") != "the reference"
+        if t_ is not None and OCC_ON:
+            P_ = np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]].astype(np.float64)
+            oc_ = occluded(P_, t_[6].astype(np.float64), t_[4], t_[2])
+            mw_ = re.search(r"\d{10,}", name)
+            OCC_SAID.append((mw_.group(0) if mw_ else name, int((t_[4] < 2).sum()), [int((oc_ & (t_[4] == j)).sum()) for j in (0, 1)],
+                             [int((oc_ & (t_[2] == j)).sum()) for j in (0, 1, 2)]))
+            t_ = tuple(a_[~oc_] for a_ in t_)
         if t_ is not None:
             xs_, hs_, zs_ = (t_[0][:, i].astype(np.float64) for i in range(3))
             us_ = np.where(left_ & (t_[2] == 2), 3, t_[2]).astype(np.uint8)

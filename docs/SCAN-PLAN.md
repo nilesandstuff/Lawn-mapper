@@ -6416,3 +6416,16 @@ looked at; before section 128's no-cap file the cap's thinning (better first) le
 earlier file read as coherent. The fix is the test the rule lacked, an OCCLUSION test: a cell whose line from its own
 camera passes through a surface that better cells (near and raw) stand on, a foot or more before it, could not have been
 seen and is left out. Cameras outside a house cannot carve its inside, so a free-space test alone would not catch them.
+
+## 133. The depth that looked through a wall, left out (built Mon 2026-11-30, about 4:30 am Eastern)
+
+BUILT (surfaces.py occluded, OCC_ON): each cell of the together file now keeps its own camera. In each walk, in its
+own frame, a cell of weaker depth (not both near and raw) is left out when its line from its camera passes, more than
+4 ft (OCC_GAP_M 1.2 m) before it, through a 1 ft block holding 3 or more built cells of the walk's best depth. Only
+built cells stop a line (a line skims the ground near its end); the gap keeps a wall's own far cells seen along it,
+lost only under about 14 degrees off it. The log counts what it left out, by quality, by used and by walk; the
+deep-inside count (section 132) is taken after it.
+HARD (made up): a camera 5 m from a wall: the weaker cells 2-4 m behind it all out, those in front of it all kept,
+and a side wall's far end, seen at 20-30 degrees, all kept. Not yet on a real walk.
+SPECULATION: across walks it would catch more, but the walks are placed apart by a foot or more (section 127), so one
+walk at a time first.

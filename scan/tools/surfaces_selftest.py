@@ -227,6 +227,26 @@ def noise_check():
     assert abs(rise - 0.15 * 27 * SF.CELL) < 0.05, f"the slope kept ({rise:.2f} m)"
     assert "THE GROUND'S RISE AND FALL" in said and "80% within" in said, said
     print("surfaces selftest, the ground's rise and fall: ok")
+    # THE DEPTH THAT LOOKED THROUGH A WALL (occluded, docs/SCAN-PLAN.md 133): a camera 5 m from a wall seen near and raw;
+    # weaker cells 3 m behind it (the owner's lines in the house) left out; weaker cells in front of it, and the far end
+    # of a side wall seen along it, kept
+    r = np.random.default_rng(6)
+    def pl_(k, x, y, z):
+        return np.c_[x(k), y(k), z(k)]
+    wall = pl_(20000, lambda k: np.full(k, 5.0) + r.normal(0, 0.02, k), lambda k: r.uniform(0, 3, k), lambda k: r.uniform(-2.5, 1.5, k))
+    side = pl_(4000, lambda k: r.uniform(1, 4.5, k), lambda k: r.uniform(0, 3, k), lambda k: np.full(k, 3.0))
+    behind = pl_(3000, lambda k: r.uniform(7, 9, k), lambda k: r.uniform(0.3, 2.5, k), lambda k: r.uniform(-2, 1, k))
+    front = pl_(3000, lambda k: r.uniform(1.5, 3.5, k), lambda k: r.uniform(0.3, 2.5, k), lambda k: r.uniform(-2, 2, k))
+    sfar = pl_(3000, lambda k: r.uniform(4.6, 7.5, k), lambda k: r.uniform(0.5, 2.5, k), lambda k: np.full(k, 3.0))
+    P = np.r_[wall, side, behind, front, sfar]
+    q = np.r_[np.full(24000, 2), np.zeros(6000), np.ones(3000)].astype(np.uint8)
+    us = np.full(len(P), 2, np.uint8)
+    oc = SF.occluded(P, np.tile([0.0, 1.5, 0.0], (len(P), 1)), q, us)
+    assert not oc[:24000].any(), "the best depth is never left out"
+    assert oc[24000:27000].mean() > 0.95, f"behind the wall left out ({oc[24000:27000].mean():.2f})"
+    assert oc[27000:30000].mean() < 0.01, f"in front of it kept ({oc[27000:30000].mean():.2f})"
+    assert oc[30000:].mean() < 0.1, f"the side wall's far end kept ({oc[30000:].mean():.2f})"
+    print(f"surfaces selftest, the depth that looked through a wall: ok (behind {oc[24000:27000].mean():.0%} out, the side wall's far end {oc[30000:].mean():.0%})")
 
 
 def main():
@@ -278,7 +298,7 @@ def main():
         assert r2.returncode == 0, r2.stderr[-2000:]
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
         assert "BY THE TOGETHER FILE'S RULE" in r2.stdout and "The weaker depth left out where better was seen" not in r2.stdout, "the rule measured, not applied to the file (BETTER_ON)"
-        assert "THE GROUND'S RISE AND FALL" in r2.stdout and "BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS" in r2.stdout, "the ground's heights and the points inside the buildings said"
+        assert "THE GROUND'S RISE AND FALL" in r2.stdout and "BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS" in r2.stdout and "THE DEPTH THAT LOOKED THROUGH A WALL" in r2.stdout, "the ground's heights and the points inside the buildings said"
         # THE 3D VIEW OF EVERY WALK TOGETHER (--cloud): both walks, the wall standing where it is, the map's squares beside
         import gzip
         b_ = gzip.open(cf_).read()
