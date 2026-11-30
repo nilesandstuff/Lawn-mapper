@@ -6399,3 +6399,20 @@ SPECULATION: better, from the yardstick margins and from being the same recipe w
 well enough on the overcast and partly-blue walks for the held-out sky (9,539 cells) to come back 98%. Plants and the
 paving kinds are where the owner's next names would teach most; pavers taken for concrete cost the map
 nothing (both paved).
+
+## 132. The together file remade: real heights, the rule out, the labeller v3 (S4 run 46375399782, Mon 2026-11-30, 2:39-3:54 am Eastern)
+
+HARD. Nine walks, every picture labelled by the yard labeller v3 (3,535). The together file: 10,586,715 points (the
+walk 1795742769217 still none), 3,517,585 of them cells the map used (971,070 with the rule of section 128 on: the rule
+had taken 2.5 million), 381 ARCore surfaces; 77.4 MB.
+THE GROUND'S RISE AND FALL: 40,019 squares stood on, 6.2 ft from the 5th to the 95th percentile (the owner: "5-6 feet of
+elevation change between my front and back yard"). The walks set on the biggest by -3.6 to -19.9 in; square by square the
+walks' grounds agree to within 13.5-23.8 in (80%), so a walk's ground is lumpy against another's by a foot or two.
+BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS: of 2,025,183 built points, 170,640 are 6-12 ft in from the lidar's outline
+and 48,622 farther (11% together). Of those over 6 ft in: far and filled 165,337 (76%), one of near or raw 51,268, near
+and raw 2,657 (1%).
+SPECULATION: the owner's lines inside the house are the far, filled depth, a picture's depth carried past the wall it
+looked at; before section 128's no-cap file the cap's thinning (better first) left most of them out, which is why the
+earlier file read as coherent. The fix is the test the rule lacked, an OCCLUSION test: a cell whose line from its own
+camera passes through a surface that better cells (near and raw) stand on, a foot or more before it, could not have been
+seen and is left out. Cameras outside a house cannot carve its inside, so a free-space test alone would not catch them.
