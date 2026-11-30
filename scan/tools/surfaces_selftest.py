@@ -267,6 +267,26 @@ def noise_check():
     on = g[tuple(np.floor((np.array([5.0, 6.5, 0.0]) - [-1.0, 0.0, -1.0]) / 0.3048).astype(int))]
     off = g[tuple(np.floor((np.array([5.0, 1.0, 0.0]) - [-1.0, 0.0, -1.0]) / 0.3048).astype(int))]
     assert on == 150 and off == 0, (on, off)
+    # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
+    # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
+    # of their own); the scattered bins go
+    rg = np.random.default_rng(7)
+    def walk_(s_):
+        n1, n2 = 4000, 4000
+        e = np.r_[rg.uniform(0, 10, n1), rg.uniform(0, 10, n2 // 2), rg.uniform(0, 10, n2 // 2)]
+        nn = np.r_[np.full(n1, 5.0), np.full(n2 // 2, 5.0), rg.uniform(2, 8, n2 // 2)] + rg.normal(0, 0.03, n1 + n2)
+        h = np.r_[rg.uniform(0.2, 2.2, n1), rg.uniform(0.2, 2.2, n2 // 2), rg.uniform(0.2, 2.2, n2 // 2)]
+        return {"e": e, "n": nn, "z": h, "h": h, "q": np.r_[np.full(n1, 2), np.zeros(n2, int)].astype(np.uint8),
+                "used": np.zeros(n1 + n2, np.uint8), "kind": np.full(n1 + n2, 8, np.uint8),
+                "seen": np.r_[np.full(n1, 6), np.full(n2 // 2, 1), np.full(n2 // 2, 1)],
+                "rng": np.r_[np.full(n1, 1.0), np.full(n2 // 2, 9.0), np.full(n2 // 2, 9.0)].astype(np.float32)}
+    tw = [walk_(i) for i in range(4)]
+    for w_ in tw:
+        w_["h"] = w_["z"] = np.r_[w_["h"][:6000], w_["h"][6000:] + 3.0]
+    keeps, said, _ = CS.trust(tw, min_n=100)
+    k0 = keeps[0]
+    assert k0[:6000].mean() > 0.95 and k0[6000:].mean() < 0.2, (k0[:6000].mean(), k0[6000:].mean(), said)
+    print(f"surfaces selftest, kept by what one walk knows: ok (the wall {100 * k0[:6000].mean():.0f}% kept, the scattered {100 * k0[6000:].mean():.0f}%)")
     # THE PHOTOS' LINES PAST THEIR DEPTH (cloud_study.march): a 6 m building 20 m east of a camera 1.5 m up on flat
     # ground; a line rising slowly toward it stops at its face, one over it goes on, a sky line under its top is told
     G = np.zeros((60, 60))
@@ -329,9 +349,9 @@ def main():
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
         # the day's studies run on it (SURF_STUDY; cloud_study.py), the pictures moved
         rs_ = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_ + ".s"], capture_output=True, text=True,
-                             env={**os.environ, "SURF_STUDY": "reg-apply hreg-apply reliab sky far-apply dedupe"})
+                             env={**os.environ, "SURF_STUDY": "reg-apply hreg-apply reliab trust-apply sky far-apply dedupe"})
         assert rs_.returncode == 0, rs_.stderr[-2000:]
-        assert "STUDY CONFIRMED BY ANOTHER WALK" in rs_.stdout, [l_[:300] for l_ in rs_.stdout.splitlines() if "STUDY" in l_ or "TOGETHER" in l_]
+        assert "STUDY CONFIRMED BY ANOTHER WALK" in rs_.stdout and "STUDY KEPT BY WHAT ONE WALK KNOWS" in rs_.stdout, [l_[:300] for l_ in rs_.stdout.splitlines() if "STUDY" in l_ or "TOGETHER" in l_]
         for l_ in rs_.stdout.splitlines():
             if "STUDY" in l_:
                 print("  (study on the made-up walks) " + l_.strip()[:260])

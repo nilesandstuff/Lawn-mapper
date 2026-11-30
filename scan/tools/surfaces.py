@@ -671,7 +671,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     pair_ = np.unique(binv_.astype(np.int64) * (1 << 25) + PC_)
     seen = np.clip(np.bincount(pair_ >> 25, minlength=int(binv_.max()) + 1)[binv_], 0, 255).astype(np.uint8)
     del PC_, bv_, bk_, pair_
-    if "reliab" in STUDY:              # WHICH CELLS ANOTHER WALK CONFIRMS (cloud_study.reliability)
+    if {"reliab", "trust", "trust-apply"} & STUDY:   # WHICH CELLS ANOTHER WALK CONFIRMS (cloud_study.reliability, trust)
         import cloud_study as CS
         for w in walks:
             w["z"] = w["h"] + (lift(w["e"], w["n"]) if len(w["e"]) else 0.0)
@@ -682,7 +682,17 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                 _, iv_ = np.unique(k_, return_inverse=True); iv_ = iv_.ravel()
                 pr_ = np.unique(iv_.astype(np.int64) * (1 << 25) + w["pic"].astype(np.int64))
                 w["seen"] = np.bincount(pr_ >> 25, minlength=int(iv_.max()) + 1)[iv_]
-        STUDY_SAID.extend(CS.reliability(walks))
+        if "reliab" in STUDY:
+            STUDY_SAID.extend(CS.reliability(walks))
+        if {"trust", "trust-apply"} & STUDY:
+            keeps_, said_, _ = CS.trust(walks)
+            STUDY_SAID.extend(said_)
+            if "trust-apply" in STUDY and said_:
+                kp_ = np.concatenate(keeps_)
+                E_, N_, H_, over, seen = E_[kp_], N_[kp_], H_[kp_], over[kp_], seen[kp_]
+                for w, k_ in zip(walks, keeps_):
+                    take(w, np.flatnonzero(k_))
+                    w["z"] = w["z"][k_]; w["seen"] = w["seen"][k_]
     if "dedupe" in STUDY:              # ONE POINT A CUBE ACROSS THE WALKS (study dedupe): where walks agree, one point says it
         U_ = np.concatenate([w["used"] for w in walks]); Q_ = np.concatenate([w["q"] for w in walks])
         v_ = np.floor(np.c_[E_, N_, H_] / CLOUD_VOX_M).astype(np.int64) + (1 << 20)

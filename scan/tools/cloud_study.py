@@ -14,6 +14,8 @@ every rule here works on ONE walk by itself; the many walks only measure it.
                       through each block: a cell where the walk saw sky through is not there
   reliability         which cells another walk's best depth confirms, by what one walk alone knows of them (its depth,
                       its range, how many of its own pictures saw that foot): the rules a single walk can keep
+  trust               those rules as a table (bins of what one walk knows), fitted on half the walks and measured on
+                      the other half; trust-apply leaves out the bins under half confirmed
 
 Counts, shares and distances only: the log is public.
 """
@@ -177,16 +179,15 @@ def sky_counts(rays, lo, shape, vox, reach=30.0, start=0.6):
     return g.reshape(shape)
 
 
-def reliability(walks, block=0.3048, col=1.83, looked_min=20):
-    """WHICH CELLS ANOTHER WALK'S BEST DEPTH CONFIRMS (a study): walks as CLOUD_MAP, heights over the map's ground
-    already lifted into "z". A cell is CONFIRMED when another walk has a cell of the best depth (near and raw) in its
-    1 ft block or one beside it; it is LOOKED AT when another walk has looked_min cells or more in its 6 ft column. Of
-    the looked-at cells, the confirmed share by what one walk alone knows of a cell. -> printable lines"""
+def _confirmed(walks, block=0.3048, col=1.83, looked_min=20):
+    """For each walk with cells: (confirmed, looked) per cell. CONFIRMED: another walk has a cell of the best depth
+    (near and raw) in its 1 ft block or one beside it; LOOKED AT: another walk has looked_min cells or more in its 6 ft
+    column. Heights over the map's ground already lifted into "z"."""
     W = [w for w in walks if len(w["e"])]
     if len(W) < 2:
-        return []
+        return W, []
     from scipy import ndimage
-    E = np.concatenate([w["e"] for w in W]); N = np.concatenate([w["n"] for w in W]); Z = np.concatenate([w["z"] for w in W])
+    E = np.concatenate([w["e"] for w in W]); N = np.concatenate([w["n"] for w in W])
     lo = np.array([np.percentile(E, 0.5), np.percentile(N, 0.5), -3.0]); hi = np.array([np.percentile(E, 99.5), np.percentile(N, 99.5), 15.0])
     shape = np.ceil((hi - lo) / block).astype(np.int64) + 1
     while np.prod(shape) > 60_000_000:
@@ -207,7 +208,7 @@ def reliability(walks, block=0.3048, col=1.83, looked_min=20):
         c = np.floor((np.c_[w["e"], w["n"]] - lo[:2]) / col).astype(np.int64)
         ci = np.all((c >= 0) & (c < cshape), 1)
         np.add.at(cols[q], tuple(c[ci].T), 1)
-    rows = {}
+    out = []
     for q, w in enumerate(W):
         b, ins = idx[q]
         conf = np.zeros(len(b), bool)
@@ -215,7 +216,24 @@ def reliability(walks, block=0.3048, col=1.83, looked_min=20):
         c = np.clip(np.floor((np.c_[w["e"], w["n"]] - lo[:2]) / col).astype(np.int64), 0, cshape - 1)
         oth = np.delete(cols, q, 0)
         looked = (oth[:, c[:, 0], c[:, 1]] >= looked_min).any(0) & ins
-        grp = np.where(w["used"] == 1, 0, np.where(w["used"] >= 2, 1, np.where(w["kind"] == 6, 2, 3)))
+        out.append((conf, looked))
+    return W, out
+
+
+def _group(w):
+    return np.where(w["used"] == 1, 0, np.where(w["used"] >= 2, 1, np.where(w["kind"] == 6, 2, 3)))
+
+
+def reliability(walks, block=0.3048, col=1.83, looked_min=20):
+    """WHICH CELLS ANOTHER WALK'S BEST DEPTH CONFIRMS (a study; see _confirmed). Of the looked-at cells, the confirmed
+    share by what one walk alone knows of a cell. -> printable lines"""
+    W, CL = _confirmed(walks, block, col, looked_min)
+    if not CL:
+        return []
+    rows = {}
+    for q, w in enumerate(W):
+        conf, looked = CL[q]
+        grp = _group(w)
         feats = {
             "depth": np.where(w["q"] >= 2, 2, np.where(w["q"] == 1, 1, 0)),
             "range": np.digitize(w["rng"], [2, 4, 6, 8]),
@@ -245,6 +263,75 @@ def reliability(walks, block=0.3048, col=1.83, looked_min=20):
         if n_:
             out.append(f"STUDY CONFIRMED BY ANOTHER WALK, {gn.upper()} ({100 * c_ / n_:.0f}% of {n_:,} looked at): " + "; ".join(parts) + ".")
     return out
+
+
+def _trust_key(w):
+    """A cell's bin by what ONE walk knows of it: its group (ground, built, tree, the rest), its depth (neither near nor
+    raw, one, both), how many of its walk's own pictures saw its foot (1, 2, 3-4, 5-9, 10+), its range (<6, 6-13, 13-20,
+    20-26, 26+ ft) and its height (under 8 ft, 8-20, 20+)."""
+    d = np.where(w["q"] >= 2, 2, np.where(w["q"] == 1, 1, 0))
+    p = np.digitize(w["seen"], [2, 3, 5, 10]); r = np.digitize(w["rng"], [2, 4, 6, 8]); hb = np.digitize(w["h"], [2.5, 6.0])
+    return (((_group(w) * 3 + d) * 5 + p) * 5 + r) * 3 + hb
+
+
+TRUST_BINS = 4 * 3 * 5 * 5 * 3
+
+
+def trust(walks, thr=0.5, min_n=300):
+    """WHICH CELLS TO KEEP BY WHAT ONE WALK KNOWS (a study): each bin of _trust_key's confirmed share among the cells
+    another walk looked at; a bin under thr is left out (one with fewer than min_n looked-at cells, or any cell the map
+    used or of the best depth, stays). Proved two ways round: fitted on half the walks, measured on the other half.
+    Walks need "z" and "seen" (own pictures). -> (keep mask a walk, printable lines, the rate table)"""
+    W, CL = _confirmed(walks)
+    keeps = [np.ones(len(w["e"]), bool) for w in walks]
+    if not CL:
+        return keeps, [], None
+    K = [_trust_key(w) for w in W]
+    at = [i for i, w in enumerate(walks) if len(w["e"])]
+
+    def fit(ix):
+        n = np.zeros(TRUST_BINS); c = np.zeros(TRUST_BINS)
+        for q in ix:
+            cf, lk = CL[q]
+            np.add.at(n, K[q][lk], 1); np.add.at(c, K[q][lk & cf], 1)
+        return np.where(n >= min_n, c / np.maximum(n, 1), np.nan)
+
+    def drop(q, rate):
+        w = W[q]
+        rt = rate[K[q]]
+        return (rt < thr) & (w["used"] == 0) & (w["q"] < 2)
+
+    names = ["ground", "built", "tree", "the rest"]
+    tot = {g: [0, 0, 0, 0, 0] for g in range(4)}      # looked, dropped, confirmed kept, kept, confirmed dropped
+    halves = [list(range(0, len(W), 2)), list(range(1, len(W), 2))]
+    for a, b in ((0, 1), (1, 0)):
+        rate = fit(halves[a])
+        for q in halves[b]:
+            cf, lk = CL[q]; dr = drop(q, rate); g = _group(W[q])
+            for gi in range(4):
+                s = lk & (g == gi)
+                t = tot[gi]
+                t[0] += int(s.sum()); t[1] += int((s & dr).sum()); t[2] += int((s & ~dr & cf).sum()); t[3] += int((s & ~dr).sum()); t[4] += int((s & dr & cf).sum())
+    lines = []
+    parts = []
+    for gi in range(4):
+        lk, dr, ck, kp, cd = tot[gi]
+        if lk:
+            parts.append(f"{names[gi]}: of {lk:,} looked at, {100 * dr / lk:.0f}% left out, confirmed {100 * ck / max(kp, 1):.0f}% of the kept "
+                         f"and {100 * cd / max(dr, 1):.0f}% of the left out, {100 * cd / max(ck + cd, 1):.0f}% of the confirmed lost")
+    lines.append(f"STUDY KEPT BY WHAT ONE WALK KNOWS (bins under {100 * thr:.0f}% confirmed left out; fitted on half the walks, measured on the other): " + "; ".join(parts) + ".")
+    rate = fit(range(len(W)))
+    n_all = 0; d_all = np.zeros(4, np.int64); n_g = np.zeros(4, np.int64)
+    for q, w in enumerate(W):
+        dr = drop(q, rate); g = _group(w)
+        keeps[at[q]] = ~dr
+        n_all += len(dr)
+        for gi in range(4):
+            d_all[gi] += int((dr & (g == gi)).sum()); n_g[gi] += int((g == gi).sum())
+    nb = [int(np.sum(rate[gi * 225:(gi + 1) * 225] < thr)) for gi in range(4)]
+    lines.append(f"STUDY KEPT BY WHAT ONE WALK KNOWS, fitted on every walk: {int(d_all.sum()):,} of {n_all:,} cells would go ("
+                 + ", ".join(f"{names[gi]} {d_all[gi]:,} of {n_g[gi]:,}, {nb[gi]} bins" for gi in range(4)) + ").")
+    return keeps, lines, rate
 
 
 def march(C, D, code, ground, tomap, L, step=0.3, start=1.0, reach=45.0):
