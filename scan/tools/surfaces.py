@@ -285,8 +285,11 @@ CAM_SAID = []          # each walk: (pictures, left out for the camera, cells le
 SEEN_BLOCK_M = 0.3048
 # THE DAY'S STUDIES (2026-11-30, cloud_study.py; workflow S6 passes SURF_STUDY): reg measures each picture set onto its
 # walk's agreed wall, reg-apply also moves them; sky measures what the walk's sky rays pass through, sky-apply leaves
-# those cells out; reliab, which cells another walk confirms
-STUDY = set(os.environ.get("SURF_STUDY", "").replace(",", " ").split())
+# those cells out; reliab, which cells another walk confirms. THE DEFAULT (S4 and the live app; docs/SCAN-PLAN.md 139):
+# what the nine walks proved worth doing, each by a measure it was not fitted on. reg is not in it (it measured as
+# nothing); S6 sets SURF_STUDY itself, so "" there means none.
+STUDY_DEFAULT = "hreg-apply sky-apply far-apply trust-apply trust-tree=0.25 trust-built dedupe"
+STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
