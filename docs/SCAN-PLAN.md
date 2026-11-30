@@ -6506,3 +6506,34 @@ for study: 10 files, 865 MB, under study/1795898565063/.
   - Seen by (pictures of every walk with a point in its 1 ft block): every point 1: 17%, 2: 13%, 3-4: 18%, 5-9: 25%,
     10+: 26%. Built 1: 6%, 10+: 43%. Ground 1: 5%, 10+: 52%.
   - The walks' grounds set on walk 1: -3.4 to -19.8 in, each walk's 80% within 12-23 in. This is what hreg is for.
+
+## 138. The studies measured on the nine walks (S6 run 46491634431, Mon 2026-11-30, 2:07-2:20 pm Eastern)
+SURF_STUDY "reg hreg sky far reliab dedupe" on the keep run's walks (137): measured only, except dedupe.
+HARD:
+  - reg (each picture set onto its walk's wall): NOTHING. Walls held out 15-19 in thick (10th-90th) before and the same
+    or up to 1 in thicker after, on every walk; only 3-4 held-out wall tiles a walk passed the line test. A wall's
+    thickness is not a drift between pictures that a shift can take out. Not applied.
+  - hreg (each picture's height set onto its walk's ground): small and steady. The held-out ground 14.5-24.5 in thick
+    before, 0-1.4 in less after (walk 1795556910374 17.2 to 15.8, 1795807198787 20.6 to 19.4; one walk +0.2 in); the
+    pictures moved 2-3 in (half), 6-10 in (90%).
+  - sky (cells in a 1 ft block 3 or more of the walk's own sky rays crossed): the ground almost never (480 of 1.13M
+    across the walks; a check the sky is right). Of the rest over 13 ft, most: walk 1 352,896 of its rest; the trees
+    over 13 ft 95k across the walks. Built cells crossed 2-11% a walk (all under 13 ft, the cap), about a third of
+    them the best depth (sky-apply leaves the best depth alone).
+  - far (building and tree photo cells past their depth followed onto the lidar): building cells reached a lidar
+    building's top 68-89% a walk, none hit a crown first; tree cells reached a crown 69-88%, a building first 3-11%.
+    Sky lines under a lidar building's top: 5-26% of those over its squares, mostly under 3 ft (eaves and edges; walk
+    1795807963134 is the odd one, 3,950 3-10 ft under: its fit to the map). Sky lines under a crown's top: 30-65% of
+    those over a crown's squares, much of it 10 ft or more under.
+  - reliab (confirmed by another walk's best depth, of the cells another walk looked at): ground 81%, built 84%, tree
+    12%, the rest 48%. What one walk knows that says the most: its own pictures (built 1: 67%, 3-4: 93%, 10+: 99%;
+    ground 1: 66%, 5-9: 93%), its depth (built neither: 65%, one: 91%, both: 97%) and range (built 26+ ft: 60%, under
+    13 ft: 97%+). Trees: 9% for neither depth, 50% for both; under 3 ft up about 60%, 20 ft+ 2%. Raw confidence
+    says nothing (86-88% ground, 95-96% built, at every level).
+  - dedupe: 7,636,168 points to 6,040,738 (79%), 58.6 to 46.8 MB.
+SPECULATION:
+  - The trees' low share is partly that nothing can confirm them: the best depth rarely reaches a crown, and late
+    November crowns are mostly air. The 20 ft+ "rest" at 2% has no such excuse; the sky says the same of it.
+  - Sky lines under the lidar crowns are leaf-off sky seen through bare crowns, not crowns gone; read alone they say
+    how open a crown is in winter, not where its edge is. The owner's colour idea (sky or tree seen from a place
+    against what the lidar says) needs the same line counted against the lidar crown's own points, not its top.
