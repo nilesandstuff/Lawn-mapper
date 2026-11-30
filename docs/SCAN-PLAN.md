@@ -6466,3 +6466,30 @@ consensus grows with the count. Counts of each in the log.
 NOT BUILT, next: the walls' 3-6 ft are the pictures placed apart within a walk (section 127: pictures' middles 26.8 in
 apart); the fix is each picture set onto the walk's agreed wall. The roofs: from the ground a phone sees eaves and
 gable ends within 26 ft, not a roof's slopes; the lidar has them and the page could draw them.
+
+## 136. The owner's day brief, and the tools for it (Mon 2026-11-30, from about 12:30 pm Eastern)
+
+The owner: "I want you to work on these things to get the most of the data we have and trim the bad data and unnecessary
+data. Refine the walls, the ground, trees, and use the improved sky labels to get a better view of roof peaks and trees.
+Try what you can to both get the most accurate view of these objects and eliminate data that adds nothing. Play around
+with it to find ways to do it programmatically with the goal of having it all work when the eventual live app
+launches. For my property we have the advantage of having a lot of walks, so we have many different views that should
+be educational in regards to finding the types of data that are reliable... Most users of the live app won't have this
+many walks (or walks this large). I kept a recording of the last long walk so that can be replayed if needed."
+So every rule below works on ONE walk by itself; the many walks only measure it.
+BUILT, the tools: S4 with study "keep" packs each map's prepared walks (pictures, depth, labels) into the twin bucket
+under study/<map>/ (study-r2.mjs), and S6 (scan-study.yml) unpacks them and runs surfaces.py alone with SURF_STUDY
+switches, in minutes instead of 70; publish yes puts its together file on the site. ground_labels.py now keeps the yard
+labeller's own kinds beside each photo (key-NNNN.yk), sky among them; lidar-built.mjs keeps the crowns' tops (vtops).
+BUILT, the studies (cloud_study.py; each measured on what it was not fitted on, each with a made-up test):
+  reg / reg-apply     each picture set onto the wall its walk's pictures agree on (a shift in the plan, smoothed over
+                      the pictures in order); made up: a wall 14.7 in thick to 3.0 in, drift found within 3 mm
+  hreg / hreg-apply   the same for the ground's height; made up: 6.3 in to 3.0 in
+  sky / sky-apply     the walk's sky rays (the labeller's sky, its edge left out) through the walk's own cells: a cell
+                      in a block three sky rays crossed is not there
+  far / far-apply     a building's or tree's photo cells the depth did not reach, followed out to where they first go
+                      under the lidar's building top or crown top, and put in there (purple in the page); the sky
+                      lines that go under a lidar top counted (the lidar says something stands where the photo saw sky)
+  reliab              which cells another walk's best depth confirms, by what one walk knows of them: its depth, range,
+                      fill, confidence, how many of its own pictures saw that foot, its height
+  dedupe              one point a 3 in cube across the walks, the best kept
