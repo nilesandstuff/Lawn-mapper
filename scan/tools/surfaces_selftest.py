@@ -195,7 +195,7 @@ def noise_check():
     assert 1.5 < o["low"] < 3 and 1.5 < o["high"] < 3 and abs(o["highOut"]) < 0.5, (o["low"], o["high"], o["highOut"])
     assert 1.5 < o["picture"] < 3 and o["fix"]["moved"] < o["all"] - 0.5 and o["fix"]["moved"] < 3.5, (o["picture"], o["all"], o["fix"])
     print("surfaces selftest, the walls point by point: ok")
-    # THE WEAKER DEPTH UNTIL BETTER IS SEEN (better_depth, the owner 2026-11-30): a wall seen near and raw by one walk and
+    # THE WEAKER DEPTH UNTIL BETTER IS SEEN (better_depth, the owner 2026-11-29): a wall seen near and raw by one walk and
     # far and filled by another, 1 ft off it; a second wall seen only far: the far cells by the near wall left out, the
     # far wall kept whole; the ground and the cells the map did not use untouched
     def cw(e, n, h, used, q):

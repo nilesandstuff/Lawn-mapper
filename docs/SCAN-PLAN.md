@@ -6324,7 +6324,7 @@ place is taken from near, raw cells, the far and filled ones following it (cheap
 own small shift onto the agreed wall, the owner's shape matching done picture by picture rather than walk by walk,
 proved by pictures the fit did not use (a picture fitted on some of its squares, judged on its others).
 
-## 128. No cap on the together file; the weaker depth only until better is seen (the owner, Mon 2026-11-30, just after midnight Eastern)
+## 128. No cap on the together file; the weaker depth only until better is seen (the owner, Sun 2026-11-29, about 9 pm Eastern)
 
 The owner: "I don't need there to be a cap at all, I just wanted to make an effort to reduce the size." And on section
 127: "try what you think works. I just want to leave things open for still being able to use points that are still

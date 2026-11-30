@@ -239,12 +239,12 @@ YARD_MAP = []          # (east, north, label) of every walk on the map
 # one a CLOUD_VOX_M cube a walk (a cell the map used wins its cube), in one file the page reads whole
 CLOUD_ON = False
 CLOUD_VOX_M = 0.0762   # 3 in
-# NO CAP (the owner, 2026-11-30: "I don't need there to be a cap at all, I just wanted to make an effort to reduce the
+# NO CAP (the owner, 2026-11-29: "I don't need there to be a cap at all, I just wanted to make an effort to reduce the
 # size"): None keeps every walk at CLOUD_VOX_M; a number thins the tiers to it (section 122's way)
 CLOUD_CAP = None
 CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality), thinned as it goes
 CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb, q}
-# THE WEAKER DEPTH UNTIL BETTER IS SEEN (the owner, 2026-11-30: "I just want to leave things open for still being able
+# THE WEAKER DEPTH UNTIL BETTER IS SEEN (the owner, 2026-11-29: "I just want to leave things open for still being able
 # to use points that are still weak when there's not better points available. So basically, use less accurate depth
 # points unless/until more accurate points are available"; docs/SCAN-PLAN.md 127-128): a cell's depth is the better for
 # being seen from under BETTER_NEAR_M and for being the phone's raw depth, not the smoothed depth's fill (q 0-2). Among
