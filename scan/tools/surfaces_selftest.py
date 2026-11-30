@@ -195,6 +195,24 @@ def noise_check():
     assert 1.5 < o["low"] < 3 and 1.5 < o["high"] < 3 and abs(o["highOut"]) < 0.5, (o["low"], o["high"], o["highOut"])
     assert 1.5 < o["picture"] < 3 and o["fix"]["moved"] < o["all"] - 0.5 and o["fix"]["moved"] < 3.5, (o["picture"], o["all"], o["fix"])
     print("surfaces selftest, the walls point by point: ok")
+    # THE WEAKER DEPTH UNTIL BETTER IS SEEN (better_depth, the owner 2026-11-30): a wall seen near and raw by one walk and
+    # far and filled by another, 1 ft off it; a second wall seen only far: the far cells by the near wall left out, the
+    # far wall kept whole; the ground and the cells the map did not use untouched
+    def cw(e, n, h, used, q):
+        return {"e": np.asarray(e, float), "n": np.asarray(n, float), "h": np.asarray(h, float), "used": np.asarray(used, np.uint8),
+                "q": np.asarray(q, np.uint8), "kind": np.zeros(len(e), np.uint8), "rgb": np.zeros((len(e), 3), np.uint8)}
+    a = np.linspace(0, 6, 400)
+    near = cw(a, np.full(400, 2.0), np.full(400, 1.0), np.full(400, 2), np.full(400, 2))
+    far = cw(np.r_[a, a + 20, a], np.r_[np.full(400, 2.3), np.full(400, 2.0), np.full(400, 2.3)], np.full(1200, 1.0),
+             np.r_[np.full(800, 2), np.full(400, 1)], np.zeros(1200))
+    far["h"][800:] = 0.0
+    loose = cw(a, np.full(400, 2.2), np.full(400, 1.0), np.zeros(400), np.zeros(400))
+    bd = SF.better_depth([near, far, loose])
+    kf = bd["keep"][1]
+    assert len(bd["keep"][0]) == 400 and len(bd["keep"][2]) == 400, "the better cells and the unused ones all kept"
+    assert not (kf < 400).any() and (kf >= 400).sum() == 800, f"the far wall's cells by the near wall out, the far-only wall and the ground in ({len(kf)})"
+    assert bd["dropped"] == [0, 400] and bd["kept"][1] == [400, 0, 400], bd["kept"]
+    print("surfaces selftest, the weaker depth until better is seen: ok")
 
 
 def main():
@@ -245,6 +263,7 @@ def main():
         r2 = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_], capture_output=True, text=True)
         assert r2.returncode == 0, r2.stderr[-2000:]
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
+        assert "BY THE TOGETHER FILE'S RULE" in r2.stdout and "The weaker depth left out where better was seen" in r2.stdout, "the rule said on a real run"
         # THE 3D VIEW OF EVERY WALK TOGETHER (--cloud): both walks, the wall standing where it is, the map's squares beside
         import gzip
         b_ = gzip.open(cf_).read()

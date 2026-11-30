@@ -239,9 +239,21 @@ YARD_MAP = []          # (east, north, label) of every walk on the map
 # one a CLOUD_VOX_M cube a walk (a cell the map used wins its cube), in one file the page reads whole
 CLOUD_ON = False
 CLOUD_VOX_M = 0.0762   # 3 in
-CLOUD_CAP = 2_000_000  # points in all; past it every walk is thinned to a coarser cube
-CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb), thinned as it goes
-CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb}
+# NO CAP (the owner, 2026-11-30: "I don't need there to be a cap at all, I just wanted to make an effort to reduce the
+# size"): None keeps every walk at CLOUD_VOX_M; a number thins the tiers to it (section 122's way)
+CLOUD_CAP = None
+CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality), thinned as it goes
+CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb, q}
+# THE WEAKER DEPTH UNTIL BETTER IS SEEN (the owner, 2026-11-30: "I just want to leave things open for still being able
+# to use points that are still weak when there's not better points available. So basically, use less accurate depth
+# points unless/until more accurate points are available"; docs/SCAN-PLAN.md 127-128): a cell's depth is the better for
+# being seen from under BETTER_NEAR_M and for being the phone's raw depth, not the smoothed depth's fill (q 0-2). Among
+# the cells the map used (its ground, its built things, each apart), a cell is left out of the together file where
+# BETTER_MIN cells of better depth share a BETTER_BLOCK_M block within BETTER_REACH blocks of it (across, up)
+BETTER_NEAR_M = 6.0
+BETTER_BLOCK_M = 0.3048
+BETTER_MIN = 4
+BETTER_REACH = (2, 1)
 # THE WALLS, POINT BY POINT (2026-11-29, docs/SCAN-PLAN.md 123-124; the owner: "my garage door is atleast a foot thick
 # according to the dots, even though walks have only seen one side"): is a wall thick in each walk's own points (its
 # depth's noise), or thin in each but placed apart (the walks' placing)? Every wall cell a picture cast, 0.5-2.5 m up,
@@ -251,17 +263,18 @@ WALL_MAP = []          # each walk on the map, in CLOUD_MAP's order: (e, n, rang
 
 
 def cloud_thin(parts, vox):
-    """[(xyz float32 (n, 3), kind, used, rgb (n, 3))] -> one of each, one point a vox cube, a used cell first."""
+    """[(xyz float32 (n, 3), kind, used, rgb (n, 3), q)] -> one of each, one point a vox cube, a used cell first, then
+    the better depth."""
     if not parts:
         return None
     xyz = np.concatenate([q[0] for q in parts]); kd = np.concatenate([q[1] for q in parts])
-    us = np.concatenate([q[2] for q in parts]); rgb = np.concatenate([q[3] for q in parts])
-    o = np.argsort(-(us > 0).astype(np.int8), kind="stable")
+    us = np.concatenate([q[2] for q in parts]); rgb = np.concatenate([q[3] for q in parts]); qq = np.concatenate([q[4] for q in parts])
+    o = np.lexsort((-qq.astype(np.int8), -(us > 0).astype(np.int8)))
     v = np.floor(xyz[o] / vox).astype(np.int64) + (1 << 20)
     key = (v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2]
     _, first = np.unique(key, return_index=True)
     k_ = o[first]
-    return xyz[k_], kd[k_], us[k_], rgb[k_]
+    return xyz[k_], kd[k_], us[k_], rgb[k_], qq[k_]
 
 
 def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
@@ -378,7 +391,7 @@ def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
     # WHAT EACH FIX WOULD DO to the walks together, square by square: each walk moved by its shift; only the cells seen
     # from under 10 ft; only the raw depth's (not filled); all three
     shm = {q: np.array([e_, n_]) / IN for q, (e_, n_, _, _, _) in shifts.items()}
-    W_fix = {"moved": [], "near": [], "raw": [], "all3": []}
+    W_fix = {"moved": [], "near": [], "raw": [], "all3": [], "better": []}
     p1090 = lambda a__: np.percentile(a__, 90) - np.percentile(a__, 10)  # noqa: E731
     for ix, d, ns in kept:
         dm_ = d - np.array([float(shm[int(q)] @ ns) if int(q) in shm else 0.0 for q in Q[ix]])
@@ -387,6 +400,11 @@ def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
         if nr_.sum() >= min_cells: W_fix["near"].append(p1090(d[nr_]))
         if rw_.sum() >= min_cells: W_fix["raw"].append(p1090(d[rw_]))
         if (nr_ & rw_).sum() >= min_cells: W_fix["all3"].append(p1090(dm_[nr_ & rw_]))
+        # the together file's own rule (better_depth): the best depth there is on the square, the weaker where none
+        qb_ = (R[ix] < BETTER_NEAR_M).astype(int) + (~F[ix]).astype(int)
+        for L in (2, 1, 0):
+            if (qb_ >= L).sum() >= min_cells:
+                W_fix["better"].append(p1090(d[qb_ >= L])); break
     fl_n = fl_front + fl_back
     out = {"tiles": tiles, "corners": round_, "twoSided": two_sided, "all": med(W_all), "own": med(W_own), "apart": med(S_mid),
            "byRange": [med(x_) for x_ in W_rng], "floating": fl_n, "cells": n_cells, "front": fl_front, "back": fl_back,
@@ -401,11 +419,47 @@ def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
               f"EACH PICTURE ALONE {out['picture']:.1f} in, ONE WALK'S PICTURES' MIDDLES APART {out['picApart']:.1f} in, "
               f"THE WALKS' MIDDLES APART {out['apart']:.1f} in (the nearest and farthest walk, the middle square); "
               f"THE WALKS TOGETHER IF each walk were moved by its shift below {out['fix']['moved']:.1f} in, only the cells seen from under 10 ft {out['fix']['near']:.1f} in ({out['fixN']['near']} squares), "
-              f"only the raw depth's {out['fix']['raw']:.1f} in ({out['fixN']['raw']}), all three {out['fix']['all3']:.1f} in ({out['fixN']['all3']}); "
+              f"only the raw depth's {out['fix']['raw']:.1f} in ({out['fixN']['raw']}), all three {out['fix']['all3']:.1f} in ({out['fixN']['all3']}), "
+              f"BY THE TOGETHER FILE'S RULE (the weaker depth only where no better was seen) {out['fix']['better']:.1f} in; "
               f"floating more than a foot off their own walk's middle {fl_n:,} of {n_cells:,} cells ({100 * fl_n / max(1, n_cells):.1f}%; in front, on the camera's side, {fl_front:,}, behind {fl_back:,}); "
               f"filled by the smoothed depth: {100 * out['fillFloating']:.0f}% of the floating, {100 * out['fillNear']:.0f}% of those within 4 in of the middle. "
               + "Each walk's shift that best explains its middles against the others': "
               + "; ".join(f"walk {q + 1} {e_:+.1f} in east, {n_:+.1f} in north" + ("" if both_ else " (across its walls only: they all face one way)") + f" (left over {r_:.1f} in, {k_} squares)" for q, (e_, n_, r_, k_, both_) in sorted(shifts.items())) + ".")
+    return out
+
+
+def better_depth(walks, block=BETTER_BLOCK_M, k=BETTER_MIN, reach=BETTER_REACH):
+    """THE WEAKER DEPTH UNTIL BETTER IS SEEN (see BETTER_NEAR_M): walks as CLOUD_MAP -> {keep: rows of each walk,
+    dropped, all: [ground, built], kept: [ground, built][q 0, 1, 2]}, or None. The cells the map did not use (the trees
+    among them, left alone until the owner's label corrections) are all kept."""
+    from scipy import ndimage as _nd
+    live = [q for q, w in enumerate(walks) if len(w["e"])]
+    if not live:
+        return None
+    E = np.concatenate([walks[q]["e"] for q in live]); N = np.concatenate([walks[q]["n"] for q in live]); Hh = np.concatenate([walks[q]["h"] for q in live])
+    Q = np.concatenate([walks[q]["q"] for q in live]).astype(np.int8); U = np.concatenate([walks[q]["used"] for q in live])
+    drop = np.zeros(len(E), bool)
+    out = {"dropped": [0, 0], "all": [0, 0], "kept": [[0, 0, 0], [0, 0, 0]]}
+    for g_, sel in enumerate((U == 1, U >= 2)):
+        ix = np.flatnonzero(sel)
+        if not len(ix):
+            continue
+        b = np.floor(np.c_[E[ix], N[ix], Hh[ix]] / block).astype(np.int64); b -= b.min(0)
+        shp = tuple(int(v) + 1 for v in b.max(0))
+        if np.prod(shp, dtype=np.float64) > 8e7:
+            continue                       # a map too wide for one grid: nothing left out
+        flat = np.ravel_multi_index(b.T, shp); q_ = Q[ix]; dr = np.zeros(len(ix), bool)
+        for L in (2, 1):
+            has = (np.bincount(flat[q_ >= L], minlength=int(np.prod(shp))) >= k).reshape(shp)
+            has = _nd.maximum_filter(has, size=(2 * reach[0] + 1, 2 * reach[0] + 1, 2 * reach[1] + 1))
+            dr |= (q_ < L) & has.ravel()[flat]
+        drop[ix] = dr
+        out["dropped"][g_] = int(dr.sum()); out["all"][g_] = len(ix)
+        out["kept"][g_] = [int(((q_ == L) & ~dr).sum()) for L in range(3)]
+    keep, at = [np.zeros(0, np.int64)] * len(walks), 0
+    for q in live:
+        n_ = len(walks[q]["e"]); keep[q] = np.flatnonzero(~drop[at:at + n_]); at += n_
+    out["keep"] = keep
     return out
 
 
@@ -431,19 +485,24 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         keep = np.zeros(len(k_), bool)
         v = np.floor(np.c_[w["e"][k_], w["h"][k_], w["n"][k_]].astype(np.float32) / vox).astype(np.int64) + (1 << 20)
         key = (v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2]
-        o = np.argsort(-(w["used"][k_] > 0).astype(np.int8), kind="stable")
+        o = np.lexsort((-w["q"][k_].astype(np.int8), -(w["used"][k_] > 0).astype(np.int8)))
         _, first = np.unique(key[o], return_index=True)
         keep[o[first]] = True
         return k_[keep]
     def take(w, rows):
-        for f in ("e", "h", "n", "kind", "used", "rgb"):
+        for f in ("e", "h", "n", "kind", "used", "rgb", "q"):
             w[f] = w[f][rows]
+    bd = better_depth(walks)
+    if bd is not None:
+        for w, rows in zip(walks, bd["keep"]):
+            take(w, rows)
+        tot = sum(len(w["e"]) for w in walks)
     # three tiers, thinned from the least: 0 not used, 1 the ground, 2 built (walls, decks, roofs from under); a tier is
     # coarsened only when the ones above it fit under the cap without it
     tier = lambda w: np.where(w["used"] >= 2, 2, np.where((w["used"] == 1) | (w["kind"] == TREE_KIND), 1, 0))
     vx = [CLOUD_VOX_M] * 3
     for _ in range(10):
-        if tot <= CLOUD_CAP * 1.05:
+        if CLOUD_CAP is None or tot <= CLOUD_CAP * 1.05:
             break
         c_ = [sum(int((tier(w) == q).sum()) for w in walks) for q in range(3)]
         t = 0 if c_[1] + c_[2] < CLOUD_CAP else 1 if c_[2] < CLOUD_CAP else 2
@@ -481,7 +540,9 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes())
     with gzip.open(path, "wb", compresslevel=6) as f:
         f.write(body)
-    print(f"     THE 3D VIEW OF EVERY WALK TOGETHER: {len(used):,} points from {len(walks)} walks (" + ", ".join(f"{w['n']:,}" for w in hdr["walks"]) + f"), one a {f_ * 39.37:.1f} in cube a walk for the built cells the map used, {fg * 39.37:.1f} in for its ground and {fu * 39.37:.1f} in for the rest; {int((used > 0).sum()):,} of them used by the map; {len(pl)} ARCore surfaces; kept as {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.1f} MB).")
+    print(f"     THE 3D VIEW OF EVERY WALK TOGETHER: {len(used):,} points from {len(walks)} walks (" + ", ".join(f"{w['n']:,}" for w in hdr["walks"]) + f"), one a {f_ * 39.37:.1f} in cube a walk for the built cells the map used, {fg * 39.37:.1f} in for its ground and {fu * 39.37:.1f} in for the rest; {int((used > 0).sum()):,} of them used by the map; {len(pl)} ARCore surfaces; kept as {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.1f} MB)."
+          + ("" if bd is None else " The weaker depth left out where better was seen (from under 20 ft, the raw depth): " + "; ".join(
+              f"{nm_} {bd['dropped'][g_]:,} of {bd['all'][g_]:,} (kept by depth, neither {bd['kept'][g_][0]:,}, one {bd['kept'][g_][1]:,}, both {bd['kept'][g_][2]:,})" for g_, nm_ in ((1, "built"), (0, "ground"))) + "."))
 WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
 # NOISE OFF A WALL IS NOT A WALL (2026-11-29, the owner, on every walk together: "you can clearly see the real building
 # edge with a dense line of points... and then there's relatively few floating points a few feet further than that...
@@ -611,7 +672,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     rgb_ = im_[np.clip(((jj + 0.5) / ny * Hh_).astype(int), 0, Hh_ - 1), np.clip(((ii + 0.5) / nx * Ww_).astype(int), 0, Ww_ - 1)]
                 except Exception:
                     pass
-            CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_))
+            q_ = ((dist[m] < BETTER_NEAR_M).astype(np.uint8) + (~hole[m]).astype(np.uint8))
+            CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_))
             if len(CLOUD_CELLS) >= 40:
                 t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear(); CLOUD_CELLS.append(t_)
         if k["name"] in ylab:
@@ -816,12 +878,12 @@ def load_walk(d):
             us_ = np.where(left_ & (t_[2] == 2), 3, t_[2]).astype(np.uint8)
             mw_ = re.search(r"\d{10,}", name)
             CLOUD_MAP.append({"name": mw_.group(0) if mw_ else name, "e": cth * xs_ - sth * (-zs_) + T["tx"], "n": sth * xs_ + cth * (-zs_) + T["ty"],
-                              "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "built": not left_})
+                              "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "q": t_[4], "built": not left_})
         else:
             mw_ = re.search(r"\d{10,}", name)
             z_ = np.zeros(0)
             CLOUD_MAP.append({"name": mw_.group(0) if mw_ else name, "e": z_, "n": z_, "h": z_, "kind": np.zeros(0, np.uint8), "used": np.zeros(0, np.uint8),
-                              "rgb": np.zeros((0, 3), np.uint8), "built": not left_})
+                              "rgb": np.zeros((0, 3), np.uint8), "q": np.zeros(0, np.uint8), "built": not left_})
     if worst > BUILT_FIT_M and fit.get("by") != "the reference":
         built = tuple(a_[:0] for a_ in built); planes = []
         note += f"; ITS BUILT THINGS LEFT OUT (its corners agree only within {worst * 39.37:.0f} in)"

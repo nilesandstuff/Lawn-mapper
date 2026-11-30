@@ -6323,3 +6323,21 @@ cells (keeping only near and raw cells halves the walks together). Next, in this
 place is taken from near, raw cells, the far and filled ones following it (cheap, measured above); (2) each picture's
 own small shift onto the agreed wall, the owner's shape matching done picture by picture rather than walk by walk,
 proved by pictures the fit did not use (a picture fitted on some of its squares, judged on its others).
+
+## 128. No cap on the together file; the weaker depth only until better is seen (the owner, Mon 2026-11-30, just after midnight Eastern)
+
+The owner: "I don't need there to be a cap at all, I just wanted to make an effort to reduce the size." And on section
+127: "try what you think works. I just want to leave things open for still being able to use points that are still
+weak when there's not better points available. So basically, use less accurate depth points unless/until more accurate
+points are available."
+
+So (surfaces.py, the together file only; the map's squares and each walk's own files are as before): no cap (each walk
+at its 3 in cube, the cells the map used first, then the better depth); each cell carries its depth's quality, one for
+being seen from under 20 ft (the study's 10-20 ft cells were as good as the nearer ones, the farther twice as thick)
+and one for being the raw depth, not the smoothed fill; and among the cells the map used (the ground, the built things,
+each apart), a cell is left out where four cells of better depth, from any walk, share a 1 ft block within 2 ft across
+and 1 ft up of it. Where nothing better was seen the weaker stays, and a later walk that sees it better takes its place
+at the next update (nothing is thrown away: each walk keeps its own). The trees and the cells the map did not use are
+untouched (the owner's labels first). HARD (surfaces_selftest.py, made up): a wall seen near and raw by one walk and far
+and filled by another 1 ft off it, a second wall seen only far: the far cells by the near wall left out (400), the far
+wall and the ground kept whole. The wall study also says the walls together by this rule, on its squares.
