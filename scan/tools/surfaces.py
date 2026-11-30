@@ -683,6 +683,20 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                 pr_ = np.unique(iv_.astype(np.int64) * (1 << 25) + w["pic"].astype(np.int64))
                 w["seen"] = np.bincount(pr_ >> 25, minlength=int(iv_.max()) + 1)[iv_]
         STUDY_SAID.extend(CS.reliability(walks))
+    if "dedupe" in STUDY:              # ONE POINT A CUBE ACROSS THE WALKS (study dedupe): where walks agree, one point says it
+        U_ = np.concatenate([w["used"] for w in walks]); Q_ = np.concatenate([w["q"] for w in walks])
+        v_ = np.floor(np.c_[E_, N_, H_] / CLOUD_VOX_M).astype(np.int64) + (1 << 20)
+        ky_ = (v_[:, 0] << 42) | (v_[:, 1] << 21) | v_[:, 2]
+        o_ = np.lexsort((-seen.astype(np.int16), -Q_.astype(np.int8), -(U_ > 0).astype(np.int8)))
+        _, fi_ = np.unique(ky_[o_], return_index=True)
+        keep_ = np.zeros(len(E_), bool); keep_[o_[fi_]] = True
+        n0_ = len(E_)
+        E_, N_, H_, over, seen = E_[keep_], N_[keep_], H_[keep_], over[keep_], seen[keep_]
+        st_ = 0
+        for w in walks:
+            nw_ = len(w["e"]); take(w, np.flatnonzero(keep_[st_:st_ + nw_])); st_ += nw_
+        STUDY_SAID.append(f"STUDY ONE POINT A {CLOUD_VOX_M * 39.37:.0f} IN CUBE ACROSS THE WALKS: {n0_:,} points to {int(keep_.sum()):,} ({100 * keep_.mean():.0f}%).")
+        del U_, Q_, v_, ky_, o_, keep_
     sh_ = lambda sel: "; ".join(f"{nm_} {100 * ((seen >= a_) & (seen <= b_) & sel).sum() / max(1, sel.sum()):.0f}%" for nm_, a_, b_ in (("1", 1, 1), ("2", 2, 2), ("3-4", 3, 4), ("5-9", 5, 9), ("10 or more", 10, 255)))  # noqa: E731
     # BUILT CELLS DEEP INSIDE A LIDAR BUILDING (the owner's "solid straight lines of dots ... well into the center of my
     # house"): how many, and of what depth (seen near, the raw depth), to tell a window's view from the depth's fill
