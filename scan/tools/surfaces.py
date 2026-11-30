@@ -242,8 +242,8 @@ CLOUD_VOX_M = 0.0762   # 3 in
 # NO CAP (the owner, 2026-11-29: "I don't need there to be a cap at all, I just wanted to make an effort to reduce the
 # size"): None keeps every walk at CLOUD_VOX_M; a number thins the tiers to it (section 122's way)
 CLOUD_CAP = None
-CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality), thinned as it goes
-CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb, q}
+CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality; its ground's height, session), thinned as it goes
+CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb, q, gy}
 # THE WEAKER DEPTH UNTIL BETTER IS SEEN (the owner, 2026-11-29: "I just want to leave things open for still being able
 # to use points that are still weak when there's not better points available. So basically, use less accurate depth
 # points unless/until more accurate points are available"; docs/SCAN-PLAN.md 127-128): a cell's depth is the better for
@@ -254,6 +254,12 @@ BETTER_NEAR_M = 6.0
 BETTER_BLOCK_M = 0.3048
 BETTER_MIN = 4
 BETTER_REACH = (2, 1)
+# NOT IN THE FILE (the owner, 2026-11-29 about 10:30 pm, on the first file made by it: "Indecipherable... There's solid
+# straight lines of dots showing well into the center of my house, a good 15 feet away from any wall it could've seen"):
+# it took away the weaker cells that agreed with the better ones and left the weaker ones that stood alone, the very
+# ones most likely wrong. Measured still (the wall study's line); left out of the file until it also asks whether a
+# cell stands where better ones say there is only air (docs/SCAN-PLAN.md 130)
+BETTER_ON = False
 # THE WALLS, POINT BY POINT (2026-11-29, docs/SCAN-PLAN.md 123-124; the owner: "my garage door is atleast a foot thick
 # according to the dots, even though walks have only seen one side"): is a wall thick in each walk's own points (its
 # depth's noise), or thin in each but placed apart (the walks' placing)? Every wall cell a picture cast, 0.5-2.5 m up,
@@ -269,12 +275,13 @@ def cloud_thin(parts, vox):
         return None
     xyz = np.concatenate([q[0] for q in parts]); kd = np.concatenate([q[1] for q in parts])
     us = np.concatenate([q[2] for q in parts]); rgb = np.concatenate([q[3] for q in parts]); qq = np.concatenate([q[4] for q in parts])
+    gy = np.concatenate([q[5] for q in parts])
     o = np.lexsort((-qq.astype(np.int8), -(us > 0).astype(np.int8)))
     v = np.floor(xyz[o] / vox).astype(np.int64) + (1 << 20)
     key = (v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2]
     _, first = np.unique(key, return_index=True)
     k_ = o[first]
-    return xyz[k_], kd[k_], us[k_], rgb[k_], qq[k_]
+    return xyz[k_], kd[k_], us[k_], rgb[k_], qq[k_], gy[k_]
 
 
 def wall_study(walks=None, tile_m=0.6096, min_cells=40, quiet=False):
@@ -463,6 +470,65 @@ def better_depth(walks, block=BETTER_BLOCK_M, k=BETTER_MIN, reach=BETTER_REACH):
     return out
 
 
+def terrain_of(walks, i0, j0, W, H, min_shared=30):
+    """THE GROUND'S RISE AND FALL (the owner, 2026-11-29: "the ground is all on one flat plane, the 5-6 feet of elevation
+    change between my front and back yard is not visible at all"): every cell's height is over its own walk's ground,
+    so the together file stood the whole yard on one level. Each walk's ground (its ground cells' own ground height, in
+    its session) on the map's squares; the walks set on one another by the median of their differences where they
+    share 30 squares or more, the biggest first (a walk sharing none with the others set by its median); the squares no
+    walk stood on take the nearest that one did. -> (H x W metres from the middle, {walk: offset m}, said) or None.
+    Proved by the walks agreeing with each other (the spread of their differences), not by the lidar."""
+    from scipy import ndimage as _nd
+    per = {}
+    for q, w in enumerate(walks):
+        sel = w["used"] == 1 if len(w["e"]) else np.zeros(0, bool)
+        if sel.sum() < min_shared:
+            continue
+        r_ = np.floor(w["n"][sel] / CELL).astype(np.int64) - j0; c_ = np.floor(w["e"][sel] / CELL).astype(np.int64) - i0
+        ok = (r_ >= 0) & (r_ < H) & (c_ >= 0) & (c_ < W)
+        k_ = r_[ok] * W + c_[ok]; gy = w["gy"][sel][ok]
+        o = np.argsort(k_, kind="stable"); k_, gy = k_[o], gy[o]
+        u, st = np.unique(k_, return_index=True)
+        per[q] = (u, np.array([np.median(a_) for a_ in np.split(gy, st[1:])]) if len(u) else np.zeros(0))
+    if not per:
+        return None
+    order = sorted(per, key=lambda q: -len(per[q][0]))
+    off, spread, placed = {order[0]: 0.0}, {}, {}
+    for k, v in zip(*per[order[0]]):
+        placed.setdefault(int(k), []).append(v)
+    left = order[1:]
+    while left:
+        best = None
+        for q in left:
+            u, v = per[q]
+            sh = [(v_, float(np.median(placed[int(k)]))) for k, v_ in zip(u, v) if int(k) in placed]
+            if len(sh) >= min_shared and (best is None or len(sh) > best[1]):
+                best = (q, len(sh), sh)
+        if best is None:                   # sharing too little with any walk set so far: by its median
+            q = left[0]; u, v = per[q]
+            off[q] = float(np.median(v) - np.median(np.concatenate([np.asarray(a_) for a_ in placed.values()]))); spread[q] = None
+        else:
+            q, _, sh = best
+            d_ = np.array([a - b for a, b in sh]); off[q] = float(np.median(d_))
+            spread[q] = float(np.percentile(np.abs(d_ - off[q]), 80))
+        u, v = per[q]
+        for k, v_ in zip(u, v):
+            placed.setdefault(int(k), []).append(v_ - off[q])
+        left.remove(q)
+    G = np.full(H * W, np.nan)
+    for k, a_ in placed.items():
+        G[k] = np.median(a_)
+    G = G.reshape(H, W)
+    have = ~np.isnan(G)
+    mid = float(np.median(G[have]))
+    _, (ri, ci) = _nd.distance_transform_edt(~have, return_indices=True)
+    G = G[ri, ci] - mid
+    lo, hi = np.percentile(G[have], [5, 95])
+    said = (f"THE GROUND'S RISE AND FALL: {int(have.sum()):,} squares stood on, {(hi - lo) * 3.281:.1f} ft from the 5th to the 95th percentile; the walks' grounds set on one another, "
+            + ", ".join(f"walk {q + 1} {off[q] * 39.37:+.1f} in" + ("" if q == order[0] else " (by its median: too few squares shared)" if spread[q] is None else f" (80% within {spread[q] * 39.37:.1f} in)") for q in sorted(off)))
+    return G, off, said
+
+
 def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     """The file the together page reads (scan/public/together-view.js): gzip of 'MCL1', the header's length (u32),
     the header (JSON), then, sorted by walk, Int16 east, north, height in cm from the header's middle, Uint8 r, g, b and
@@ -490,9 +556,9 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         keep[o[first]] = True
         return k_[keep]
     def take(w, rows):
-        for f in ("e", "h", "n", "kind", "used", "rgb", "q"):
+        for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy"):
             w[f] = w[f][rows]
-    bd = better_depth(walks)
+    bd = better_depth(walks) if BETTER_ON else None
     if bd is not None:
         for w, rows in zip(walks, bd["keep"]):
             take(w, rows)
@@ -522,6 +588,24 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         return
     E_ = np.concatenate([w["e"] for w in walks]); N_ = np.concatenate([w["n"] for w in walks]); H_ = np.concatenate([w["h"] for w in walks])
     ce, cn = float(np.median(E_)), float(np.median(N_))
+    # each point at its height over the ground PLUS the ground's own height there (terrain_of); the height over the
+    # ground kept apart, a byte a point in tenths of a metre, for the page's "hide above"
+    tr = terrain_of(walks, i0, j0, W, H)
+    lift = lambda e_, n_: (0.0 if tr is None else tr[0][np.clip(np.floor(n_ / CELL).astype(np.int64) - j0, 0, H - 1), np.clip(np.floor(e_ / CELL).astype(np.int64) - i0, 0, W - 1)])  # noqa: E731
+    over = np.clip(np.round(H_ * 10), 0, 255).astype(np.uint8)
+    H_ = H_ + lift(E_, N_)
+    # BUILT CELLS DEEP INSIDE A LIDAR BUILDING (the owner's "solid straight lines of dots ... well into the center of my
+    # house"): how many, and of what depth (seen near, the raw depth), to tell a window's view from the depth's fill
+    deep = None
+    if LK is not None and (LK > 0).any():
+        from scipy import ndimage as _nd
+        inner = _nd.distance_transform_edt(LK > 0) * CELL
+        U_ = np.concatenate([w["used"] for w in walks]); Q_ = np.concatenate([w["q"] for w in walks])
+        rr_ = np.floor(N_ / CELL).astype(np.int64) - j0; cc_ = np.floor(E_ / CELL).astype(np.int64) - i0
+        okk = (rr_ >= 0) & (rr_ < H) & (cc_ >= 0) & (cc_ < W) & (U_ >= 2)
+        dd = np.zeros(len(E_)); dd[okk] = inner[rr_[okk], cc_[okk]]
+        bm = U_ >= 2
+        deep = (int(bm.sum()), [int(((dd > a) & (dd <= b) & bm).sum()) for a, b in ((1.8288, 3.6576), (3.6576, 1e9))], [int(((dd > 1.8288) & bm & (Q_ == L)).sum()) for L in range(3)])
     cm = lambda a_: np.clip(np.round(a_ * 100), -32767, 32767).astype("<i2")
     pos = np.stack([cm(E_ - ce), cm(N_ - cn), cm(H_)], 1).ravel()
     col = np.concatenate([np.c_[w["rgb"], w["kind"]].astype(np.uint8) for w in walks]).ravel()
@@ -529,18 +613,20 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     pl = []
     for q, ps_ in enumerate(Ps):
         for k_, pe, pn, ph in ps_:
-            pl.append([q, int(k_), [int(v) for v in np.stack([cm(pe - ce), cm(pn - cn), cm(ph)], 1).ravel()]])
+            pl.append([q, int(k_), [int(v) for v in np.stack([cm(pe - ce), cm(pn - cn), cm(ph + lift(np.asarray(pe), np.asarray(pn)))], 1).ravel()]])
     import ground_labels as GL
-    hdr = {"v": 1, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "middle": [ce, cn], "vox": f_, "voxGround": fg, "voxUnused": fu, "n": int(len(used)),
+    hdr = {"v": 2, "over": True, "terrain": tr is not None, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "middle": [ce, cn], "vox": f_, "voxGround": fg, "voxUnused": fu, "n": int(len(used)),
            "walks": [{"id": w["name"], "n": int(len(w["e"])), "built": bool(w["built"])} for w in walks],
            "kinds": GL.KIND_NAMES, "grid": {"i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "cellM": CELL},
            "planes": pl}
     hb = json.dumps(hdr).encode()
     pad = lambda b_: b_ + b"\0" * (-len(b_) % 4)
-    body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes())
+    body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes()) + pad(over.tobytes())
     with gzip.open(path, "wb", compresslevel=6) as f:
         f.write(body)
     print(f"     THE 3D VIEW OF EVERY WALK TOGETHER: {len(used):,} points from {len(walks)} walks (" + ", ".join(f"{w['n']:,}" for w in hdr["walks"]) + f"), one a {f_ * 39.37:.1f} in cube a walk for the built cells the map used, {fg * 39.37:.1f} in for its ground and {fu * 39.37:.1f} in for the rest; {int((used > 0).sum()):,} of them used by the map; {len(pl)} ARCore surfaces; kept as {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.1f} MB)."
+          + ("" if tr is None else " " + tr[2] + ".")
+          + ("" if deep is None else f" BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS: of {deep[0]:,} built, {deep[1][0]:,} 6-12 ft in from the outline, {deep[1][1]:,} farther; of those over 6 ft in, by depth: neither near nor raw {deep[2][0]:,}, one {deep[2][1]:,}, both {deep[2][2]:,}.")
           + ("" if bd is None else " The weaker depth left out where better was seen (from under 20 ft, the raw depth): " + "; ".join(
               f"{nm_} {bd['dropped'][g_]:,} of {bd['all'][g_]:,} (kept by depth, neither {bd['kept'][g_][0]:,}, one {bd['kept'][g_][1]:,}, both {bd['kept'][g_][2]:,})" for g_, nm_ in ((1, "built"), (0, "ground"))) + "."))
 WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
@@ -673,7 +759,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                 except Exception:
                     pass
             q_ = ((dist[m] < BETTER_NEAR_M).astype(np.uint8) + (~hole[m]).astype(np.uint8))
-            CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_))
+            CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_,
+                                gmed[near].astype(np.float32)))
             if len(CLOUD_CELLS) >= 40:
                 t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear(); CLOUD_CELLS.append(t_)
         if k["name"] in ylab:
@@ -878,12 +965,12 @@ def load_walk(d):
             us_ = np.where(left_ & (t_[2] == 2), 3, t_[2]).astype(np.uint8)
             mw_ = re.search(r"\d{10,}", name)
             CLOUD_MAP.append({"name": mw_.group(0) if mw_ else name, "e": cth * xs_ - sth * (-zs_) + T["tx"], "n": sth * xs_ + cth * (-zs_) + T["ty"],
-                              "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "q": t_[4], "built": not left_})
+                              "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "q": t_[4], "gy": t_[5].astype(np.float64), "built": not left_})
         else:
             mw_ = re.search(r"\d{10,}", name)
             z_ = np.zeros(0)
             CLOUD_MAP.append({"name": mw_.group(0) if mw_ else name, "e": z_, "n": z_, "h": z_, "kind": np.zeros(0, np.uint8), "used": np.zeros(0, np.uint8),
-                              "rgb": np.zeros((0, 3), np.uint8), "q": np.zeros(0, np.uint8), "built": not left_})
+                              "rgb": np.zeros((0, 3), np.uint8), "q": np.zeros(0, np.uint8), "gy": z_, "built": not left_})
     if worst > BUILT_FIT_M and fit.get("by") != "the reference":
         built = tuple(a_[:0] for a_ in built); planes = []
         note += f"; ITS BUILT THINGS LEFT OUT (its corners agree only within {worst * 39.37:.0f} in)"

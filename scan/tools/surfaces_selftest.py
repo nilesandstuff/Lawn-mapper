@@ -213,6 +213,20 @@ def noise_check():
     assert not (kf < 400).any() and (kf >= 400).sum() == 800, f"the far wall's cells by the near wall out, the far-only wall and the ground in ({len(kf)})"
     assert bd["dropped"] == [0, 400] and bd["kept"][1] == [400, 0, 400], bd["kept"]
     print("surfaces selftest, the weaker depth until better is seen: ok")
+    # THE GROUND'S RISE AND FALL (terrain_of, the owner 2026-11-29: "the 5-6 feet of elevation change between my front and
+    # back yard is not visible at all"): two walks on ground rising 0.15 m a metre northward, their sessions 1.5 m apart
+    # in height, one seeing only the south half: the walks set on one another and the slope kept
+    r = np.random.default_rng(5)
+    def gw_(n_lo, n_hi, base, k=6000):
+        e = r.uniform(0, 12, k); n = r.uniform(n_lo, n_hi, k)
+        return {"e": e, "n": n, "h": np.zeros(k), "used": np.ones(k, np.uint8), "gy": base + 0.15 * n + r.normal(0, 0.01, k)}
+    tw = [gw_(0, 12, 1.0), gw_(0, 6, -0.5)]
+    G, off, said = SF.terrain_of(tw, 0, 0, 40, 40)
+    assert abs((off[1] - off[0]) + 1.5) < 0.02, off
+    rise = G[30:36, 5:35].mean() - G[3:9, 5:35].mean()
+    assert abs(rise - 0.15 * 27 * SF.CELL) < 0.05, f"the slope kept ({rise:.2f} m)"
+    assert "THE GROUND'S RISE AND FALL" in said and "80% within" in said, said
+    print("surfaces selftest, the ground's rise and fall: ok")
 
 
 def main():
@@ -263,7 +277,8 @@ def main():
         r2 = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_], capture_output=True, text=True)
         assert r2.returncode == 0, r2.stderr[-2000:]
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
-        assert "BY THE TOGETHER FILE'S RULE" in r2.stdout and "The weaker depth left out where better was seen" in r2.stdout, "the rule said on a real run"
+        assert "BY THE TOGETHER FILE'S RULE" in r2.stdout and "The weaker depth left out where better was seen" not in r2.stdout, "the rule measured, not applied to the file (BETTER_ON)"
+        assert "THE GROUND'S RISE AND FALL" in r2.stdout and "BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS" in r2.stdout, "the ground's heights and the points inside the buildings said"
         # THE 3D VIEW OF EVERY WALK TOGETHER (--cloud): both walks, the wall standing where it is, the map's squares beside
         import gzip
         b_ = gzip.open(cf_).read()

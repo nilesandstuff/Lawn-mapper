@@ -6350,3 +6350,27 @@ file with no cap: 8,048,661 points, every tier at the 3 in cube, 971,070 of them
 by the rule: built 1,546,498 of 2,016,199 (kept: neither better 121,714, one 53,163, both 294,824); ground 991,556 of
 1,492,925 (kept: neither 37,601, one 51,031, both 412,737). So about 7.1 million of the file's points are cells the map
 did not use (the trees, and whatever else the labeller did not call ground or built), untouched by the rule.
+
+## 130. The together file undone by the rule; the ground's rise and fall (the owner, Sun 2026-11-29, about 10:30 pm Eastern)
+
+The owner, on the file of section 129: "Indecipherable. It was pretty coherent before you made any changes... There's
+solid straight lines of dots showing well into the center of my house, a good 15 feet away from any wall it could've
+seen. And the ground is all on one flat plane, the 5-6 feet of elevation change between my front and back yard is not
+visible at all. (And that's with the 'only points the map used' turned on)".
+
+SPECULATION, why: the rule of section 128 took away 77% of the built cells and 66% of the ground's, the weaker ones
+that stood by better ones, and kept every weaker one that stood alone: so it thinned the true wall and left the strays
+(most likely the far and filled cells deep in the house) standing out. The owner's "unless/until more accurate points
+are available" holds only for weaker cells that are of the same surface; a weaker cell where better ones say there is
+air is not waiting for better, it is wrong. So the rule is out of the file (BETTER_ON) and still measured on the walls;
+what it lacks is the see-through test (the camera saw past where the cell stands), for which each cell needs its
+camera, next.
+
+HARD, the flat ground: it was always flat. Every cell's height in the together file was over its own walk's ground
+(from the first file of section 121), so the yard's slope was never drawn; it may have been less plain among the
+coarser points. Now (terrain_of) each walk's ground is set on the others' by the median of their differences on shared
+squares, the squares' ground kept as a grid, and every point stands at its height over the ground plus the ground's own
+height there; the height over the ground is kept apart for "hide above". HARD (made up): two walks on ground rising 0.15
+m a metre, their sessions 1.5 m apart, found 1.5 m apart and the slope kept within 5 cm. The log also counts the built
+points 6-12 ft and over 12 ft inside the lidar's buildings, by their depth's quality (a window's view against the fill).
+The file is v2 (together-file.js reads both).

@@ -34,4 +34,14 @@ const body = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), len, hb])), 
   assert.equal(seen, z.length);
   assert.deepEqual([...parseTogether(ab).used], [2, 1, 3]);
 }
+{
+  // v2: the height over the ground kept apart after the lidar's kinds; a v1 file's taken from its heights
+  const h2 = { ...hdr, v: 2, over: true }, hb2 = Buffer.from(JSON.stringify(h2)), l2 = Buffer.alloc(4); l2.writeUInt32LE(hb2.length);
+  const b2 = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), l2, hb2])), pad(pos), pad(col), pad(used), pad(grid), pad(lidar), pad(Buffer.from([7, 0, 255]))]);
+  const T2 = parseTogether(b2.buffer.slice(b2.byteOffset, b2.byteOffset + b2.length));
+  assert.deepEqual([...T2.over], [7, 0, 255]);
+  assert.deepEqual([...T2.lidar], [1, 1, 0], 'the lidar\'s kinds as before');
+  const ab = body.buffer.slice(body.byteOffset, body.byteOffset + body.length);
+  assert.deepEqual([...parseTogether(ab).over], [3, 0, 25], 'a v1 file: over from its heights (cm to tenths of a metre, none under 0)');
+}
 console.log('together.test.js: ok');

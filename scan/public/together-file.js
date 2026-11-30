@@ -18,11 +18,16 @@ export function parseTogether(buf) {
   const col = new Uint8Array(buf, o, n * 4); o = up4(o + n * 4);
   const used = new Uint8Array(buf, o, n); o = up4(o + n);
   const grid = new Uint8Array(buf, o, gw * gh); o = up4(o + gw * gh);
-  const lidar = new Uint8Array(buf, o, Math.min(gw * gh, buf.byteLength - o));
+  const lidar = new Uint8Array(buf, o, Math.min(gw * gh, buf.byteLength - o)); o = up4(o + gw * gh);
+  // v2 (2026-11-29): the points stand on the ground's own rise and fall, and each one's height over the ground is kept
+  // apart, a byte in tenths of a metre (for "hide above"); a v1 file's heights were over the ground already
+  let over;
+  if (hdr.over && o + n <= buf.byteLength) over = new Uint8Array(buf, o, n);
+  else { over = new Uint8Array(n); for (let i = 0; i < n; i++) over[i] = Math.max(0, Math.min(255, Math.round(pos[i * 3 + 2] / 10))); }
   // where each walk's points start: they are sorted by walk, in the header's order
   let at = 0;
   const walks = hdr.walks.map((w) => { const r = { ...w, start: at }; at += w.n; return r; });
-  return { hdr, walks, pos, col, used, grid, lidar };
+  return { hdr, walks, pos, col, used, grid, lidar, over };
 }
 
 /** Unzip as it arrives, saying how far it has got (bytes of the zipped file). */

@@ -69,17 +69,17 @@ function build(T) {
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0, 0); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.maxDistance = 600; controls.minDistance = 0.3;
   // ONE SET OF ARRAYS, every walk a run of it: uploaded to the card once, drawn by each walk's own object
-  const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true), used = new THREE.BufferAttribute(T.used, 1);
+  const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true), used = new THREE.BufferAttribute(T.used, 1), over = new THREE.BufferAttribute(T.over, 1);
   const shader = {
     vertexShader: `
-      attribute vec4 col; attribute float used;
+      attribute vec4 col; attribute float used; attribute float over;
       uniform float size, px, mode, usedOnly, hmax; uniform vec3 wcol; uniform vec3 kindCol[12];
       varying vec3 vC;
       void main() {
         vec3 p = vec3(position.x, position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         float d = -mv.z;
-        bool gone = (usedOnly > 0.5 && used < 0.5) || p.y > hmax || d < 0.05;
+        bool gone = (usedOnly > 0.5 && used < 0.5) || over * 0.1 > hmax || d < 0.05;   // hide above: the height over the ground
         int k = int(col.a * 255.0 + 0.5);
         vec3 u = used < 0.5 ? vec3(0.28, 0.33, 0.41) : used < 1.5 ? vec3(0.13, 0.77, 0.37) : used < 2.5 ? vec3(0.94, 0.27, 0.27) : vec3(0.5, 0.11, 0.11);
         vC = mode < 0.5 ? col.rgb : mode < 1.5 ? wcol : mode < 2.5 ? kindCol[k < 12 ? k : 0] : u;
@@ -93,7 +93,7 @@ function build(T) {
     let pts = null;
     if (w.n) {
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', pos); geo.setAttribute('col', col); geo.setAttribute('used', used);
+      geo.setAttribute('position', pos); geo.setAttribute('col', col); geo.setAttribute('used', used); geo.setAttribute('over', over);
       geo.setDrawRange(w.start, w.n);
       pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
     }
