@@ -242,7 +242,7 @@ CLOUD_VOX_M = 0.0762   # 3 in
 # NO CAP (the owner, 2026-11-29: "I don't need there to be a cap at all, I just wanted to make an effort to reduce the
 # size"): None keeps every walk at CLOUD_VOX_M; a number thins the tiers to it (section 122's way)
 CLOUD_CAP = None
-CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality; its ground's height, session; its camera x, y, z session), thinned as it goes
+CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality; its ground's height, session; its camera x, y, z session; its picture; filled; the raw depth's confidence 0-255), thinned as it goes
 CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb, q, gy}
 # THE WEAKER DEPTH UNTIL BETTER IS SEEN (the owner, 2026-11-29: "I just want to leave things open for still being able
 # to use points that are still weak when there's not better points available. So basically, use less accurate depth
@@ -283,6 +283,14 @@ CAM_SAID = []          # each walk: (pictures, left out for the camera, cells le
 # SEEN BY (the owner, 2026-11-30: "the consensus gets clearer the more dots accumulate in the same spot"): each point of
 # the together file carries how many pictures, of every walk, put a point in its SEEN_BLOCK_M block
 SEEN_BLOCK_M = 0.3048
+# THE DAY'S STUDIES (2026-11-30, cloud_study.py; workflow S6 passes SURF_STUDY): reg measures each picture set onto its
+# walk's agreed wall, reg-apply also moves them; sky measures what the walk's sky rays pass through, sky-apply leaves
+# those cells out; reliab, which cells another walk confirms
+STUDY = set(os.environ.get("SURF_STUDY", "").replace(",", " ").split())
+SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
+SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
+SKY_MIN = 3            # sky rays through a block that say it is empty
+STUDY_SAID = []        # printable lines, in the together file's log
 OCC_SAID = []          # each walk: (its name, cells tested, left out by quality [0, 1], by used [other, ground, built])
 # THE WALLS, POINT BY POINT (2026-11-29, docs/SCAN-PLAN.md 123-124; the owner: "my garage door is atleast a foot thick
 # according to the dots, even though walks have only seen one side"): is a wall thick in each walk's own points (its
@@ -293,19 +301,18 @@ WALL_MAP = []          # each walk on the map, in CLOUD_MAP's order: (e, n, rang
 
 
 def cloud_thin(parts, vox):
-    """[(xyz float32 (n, 3), kind, used, rgb (n, 3), q)] -> one of each, one point a vox cube, a used cell first, then
-    the better depth."""
+    """[(xyz float32 (n, 3), kind, used, rgb (n, 3), q, ...the rest)] -> one of each, one point a vox cube, a used cell
+    first, then the better depth. Every field after q is carried as it is (CLOUD_CELLS says which)."""
     if not parts:
         return None
-    xyz = np.concatenate([q[0] for q in parts]); kd = np.concatenate([q[1] for q in parts])
-    us = np.concatenate([q[2] for q in parts]); rgb = np.concatenate([q[3] for q in parts]); qq = np.concatenate([q[4] for q in parts])
-    gy = np.concatenate([q[5] for q in parts]); cm = np.concatenate([q[6] for q in parts]); pc = np.concatenate([q[7] for q in parts])
+    F = [np.concatenate([q[i] for q in parts]) for i in range(len(parts[0]))]
+    xyz, us, qq = F[0], F[2], F[4]
     o = np.lexsort((-qq.astype(np.int8), -(us > 0).astype(np.int8)))
     v = np.floor(xyz[o] / vox).astype(np.int64) + (1 << 20)
     key = (v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2]
     _, first = np.unique(key, return_index=True)
     k_ = o[first]
-    return xyz[k_], kd[k_], us[k_], rgb[k_], qq[k_], gy[k_], cm[k_], pc[k_]
+    return tuple(a[k_] for a in F)
 
 
 def occluded(P, C, q, us, vox=OCC_VOX_M, k=OCC_MIN, gap=OCC_GAP_M):
@@ -612,7 +619,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         keep[o[first]] = True
         return k_[keep]
     def take(w, rows):
-        for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy", "pic"):
+        for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy", "pic", "fill", "conf", "rng"):
             w[f] = w[f][rows]
     bd = better_depth(walks) if BETTER_ON else None
     if bd is not None:
@@ -658,6 +665,18 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     pair_ = np.unique(binv_.astype(np.int64) * (1 << 25) + PC_)
     seen = np.clip(np.bincount(pair_ >> 25, minlength=int(binv_.max()) + 1)[binv_], 0, 255).astype(np.uint8)
     del PC_, bv_, bk_, pair_
+    if "reliab" in STUDY:              # WHICH CELLS ANOTHER WALK CONFIRMS (cloud_study.reliability)
+        import cloud_study as CS
+        for w in walks:
+            w["z"] = w["h"] + (lift(w["e"], w["n"]) if len(w["e"]) else 0.0)
+            w["seen"] = np.zeros(len(w["e"]), np.int64)
+            if len(w["e"]):
+                b_ = np.floor(np.c_[w["e"], w["n"], w["z"]] / SEEN_BLOCK_M).astype(np.int64) + (1 << 14)
+                k_ = (b_[:, 0] << 30) | (b_[:, 1] << 15) | np.clip(b_[:, 2], 0, (1 << 15) - 1)
+                _, iv_ = np.unique(k_, return_inverse=True); iv_ = iv_.ravel()
+                pr_ = np.unique(iv_.astype(np.int64) * (1 << 25) + w["pic"].astype(np.int64))
+                w["seen"] = np.bincount(pr_ >> 25, minlength=int(iv_.max()) + 1)[iv_]
+        STUDY_SAID.extend(CS.reliability(walks))
     sh_ = lambda sel: "; ".join(f"{nm_} {100 * ((seen >= a_) & (seen <= b_) & sel).sum() / max(1, sel.sum()):.0f}%" for nm_, a_, b_ in (("1", 1, 1), ("2", 2, 2), ("3-4", 3, 4), ("5-9", 5, 9), ("10 or more", 10, 255)))  # noqa: E731
     # BUILT CELLS DEEP INSIDE A LIDAR BUILDING (the owner's "solid straight lines of dots ... well into the center of my
     # house"): how many, and of what depth (seen near, the raw depth), to tell a window's view from the depth's fill
@@ -699,6 +718,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
              + f"built {sum(o_[3][2] for o_ in OCC_SAID):,}, ground {sum(o_[3][1] for o_ in OCC_SAID):,}, the rest {sum(o_[3][0] for o_ in OCC_SAID):,}; by walk " + ", ".join(f"{sum(o_[2]):,}" for o_ in OCC_SAID) + ".")
           + ("" if bd is None else " The weaker depth left out where better was seen (from under 20 ft, the raw depth): " + "; ".join(
               f"{nm_} {bd['dropped'][g_]:,} of {bd['all'][g_]:,} (kept by depth, neither {bd['kept'][g_][0]:,}, one {bd['kept'][g_][1]:,}, both {bd['kept'][g_][2]:,})" for g_, nm_ in ((1, "built"), (0, "ground"))) + "."))
+    for l_ in STUDY_SAID:
+        print("     " + l_)
 WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
 # NOISE OFF A WALL IS NOT A WALL (2026-11-29, the owner, on every walk together: "you can clearly see the real building
 # edge with a dense line of points... and then there's relatively few floating points a few feet further than that...
@@ -758,7 +779,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
     except Exception:
         ylab = {}
     YX, YZ, YI = [], [], []
-    CLOUD_CELLS.clear(); WALL_CELLS.clear(); CAM_OFF[0] = CAM_OFF[1] = 0
+    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); CAM_OFF[0] = CAM_OFF[1] = 0
     q_ = None
     if colour:
         try:
@@ -819,7 +840,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             wl_ = sb & (ak_all == 8) & (hgt > 0.5) & (hgt < 2.5)
             if wl_.any():
                 fill_ = hole[m][wl_]
-                WALL_CELLS.append(np.c_[P[wl_, 0], P[wl_, 2], dist[m][wl_], fill_, np.full(int(wl_.sum()), V[0, 3]), np.full(int(wl_.sum()), V[2, 3]), np.full(int(wl_.sum()), len(WALL_CELLS)), hgt[wl_]].astype(np.float32))
+                WALL_CELLS.append(np.c_[P[wl_, 0], P[wl_, 2], dist[m][wl_], fill_, np.full(int(wl_.sum()), V[0, 3]), np.full(int(wl_.sum()), V[2, 3]), np.full(int(wl_.sum()), pic_no), hgt[wl_]].astype(np.float32))
             rgb_ = np.zeros((len(P), 3), np.uint8)
             fj_ = os.path.join(d, k["name"])
             if os.path.exists(fj_):
@@ -836,9 +857,26 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             if not (CAM_LOW_M <= camh_ <= CAM_HIGH_M):
                 CAM_OFF[1] += 1
                 q_ = None
+        if CLOUD_ON and q_ is not None and SKY_IDX is not None and ({"sky", "sky-apply"} & STUDY):
+            fy_ = os.path.join(d, k["name"].replace(".jpg", ".yk"))
+            if os.path.exists(fy_):
+                yb_ = np.fromfile(fy_, dtype=np.uint8)
+                if len(yb_) >= 4 + nx * ny and (int(yb_[0]) | (int(yb_[1]) << 8)) == nx:
+                    sk_ = (yb_[4:4 + nx * ny].reshape(ny, nx) == SKY_IDX)
+                    er_ = sk_.copy()                 # the sky's own edge left out: the labels blur there
+                    er_[1:, :] &= sk_[:-1, :]; er_[:-1, :] &= sk_[1:, :]; er_[:, 1:] &= sk_[:, :-1]; er_[:, :-1] &= sk_[:, 1:]
+                    sj_, si_ = np.nonzero(er_)
+                    if len(sj_):
+                        pk_ = np.random.default_rng(pic_no).choice(len(sj_), min(len(sj_), 300), replace=False)
+                        su_, sv_ = 2 * (si_[pk_] + 0.5) / nx - 1, 1 - 2 * (sj_[pk_] + 0.5) / ny
+                        sa_ = np.stack([su_, sv_, -np.ones_like(su_), np.ones_like(su_)], 1) @ Pi.T
+                        sb_ = np.stack([su_, sv_, np.ones_like(su_), np.ones_like(su_)], 1) @ Pi.T
+                        sw_ = (sb_[:, :3] / sb_[:, 3:4] - sa_[:, :3] / sa_[:, 3:4]) @ V[:3, :3].T
+                        SKY_RAYS.append((pic_no, V[:3, 3].astype(np.float64), sw_ / np.linalg.norm(sw_, axis=1, keepdims=True)))
         if CLOUD_ON and q_ is not None:
             CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_,
-                                gmed[near].astype(np.float32), np.repeat(V[:3, 3][None, :], len(P), 0).astype(np.float32), np.full(len(P), pic_no, np.uint32)))
+                                gmed[near].astype(np.float32), np.repeat(V[:3, 3][None, :], len(P), 0).astype(np.float32), np.full(len(P), pic_no, np.uint32),
+                                hole[m].astype(np.uint8), np.round(conf[m] * 255).astype(np.uint8)))
             if len(CLOUD_CELLS) >= 40:
                 t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear(); CLOUD_CELLS.append(t_)
         if k["name"] in ylab:
@@ -1030,19 +1068,59 @@ def load_walk(d):
             YARD_MAP.append((cth * yx_ - sth * (-yz_) + T["tx"], sth * yx_ + cth * (-yz_) + T["ty"], yi_))
     YARD_CELLS.clear()
     if CLOUD_ON:
+        import cloud_study as CS
+        mw_ = re.search(r"\d{10,}", name)
+        wname_ = mw_.group(0) if mw_ else name
         wc_ = np.concatenate(WALL_CELLS) if WALL_CELLS else np.zeros((0, 8), np.float32); WALL_CELLS.clear()
         if worst > BUILT_FIT_M and fit.get("by") != "the reference":
             wc_ = wc_[:0]                  # a walk whose built things are left out is left out here too
+        t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear()
+        left_ = worst > BUILT_FIT_M and fit.get("by") != "the reference"
+        # THE PICTURES SET ONTO THEIR WALK'S AGREED WALL (study reg; cloud_study.register_pictures)
+        if t_ is not None and ({"reg", "reg-apply"} & STUDY):
+            sx_, sz_, rs_ = CS.register_pictures(t_[0][:, 0].astype(np.float64), t_[0][:, 2].astype(np.float64), t_[0][:, 1], t_[1], t_[7])
+            if rs_ is not None:
+                STUDY_SAID.append(f"STUDY THE PICTURES SET ONTO THEIR WALL, walk {wname_}: {rs_['pictures']} pictures on {rs_['tiles']} held-out 4 ft tiles; "
+                                  f"a wall's thickness (10th-90th) {rs_['before'] * 39.37:.1f} in before, {rs_['after'] * 39.37:.1f} in after; the pictures' middles apart "
+                                  f"{rs_['apartBefore'] * 39.37:.1f} in before, {rs_['apartAfter'] * 39.37:.1f} in after; each picture moved {rs_['moved50'] * 39.37:.1f} in (half), {rs_['moved90'] * 39.37:.1f} in (90%)"
+                                  + ("; APPLIED" if "reg-apply" in STUDY else "") + ".")
+                if "reg-apply" in STUDY:
+                    pk_ = t_[7].astype(np.int64)
+                    xyz_ = t_[0].copy(); xyz_[:, 0] -= sx_[pk_].astype(np.float32); xyz_[:, 2] -= sz_[pk_].astype(np.float32)
+                    cm_ = t_[6].copy(); cm_[:, 0] -= sx_[pk_].astype(np.float32); cm_[:, 2] -= sz_[pk_].astype(np.float32)
+                    t_ = (xyz_,) + t_[1:6] + (cm_,) + t_[7:]
+                    if len(wc_):
+                        wp_ = np.clip(wc_[:, 6].astype(np.int64), 0, len(sx_) - 1)
+                        wc_ = wc_.copy(); wc_[:, 0] -= sx_[wp_]; wc_[:, 1] -= sz_[wp_]; wc_[:, 4] -= sx_[wp_]; wc_[:, 5] -= sz_[wp_]
+                    SKY_RAYS[:] = [(p_, c_ - np.array([sx_[min(p_, len(sx_) - 1)], 0.0, sz_[min(p_, len(sz_) - 1)]]), d_) for p_, c_, d_ in SKY_RAYS]
         pe_ = lambda x__, z__: (cth * x__ - sth * (-z__) + T["tx"], sth * x__ + cth * (-z__) + T["ty"])  # noqa: E731
         we_, wn_ = pe_(wc_[:, 0].astype(np.float64), wc_[:, 1].astype(np.float64)); ce_, cn_ = pe_(wc_[:, 4].astype(np.float64), wc_[:, 5].astype(np.float64))
         WALL_MAP.append((we_, wn_, wc_[:, 2].astype(np.float64), wc_[:, 3] > 0.5, ce_, cn_, wc_[:, 6].astype(np.int64), wc_[:, 7].astype(np.float64)))
-        t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear()
-        left_ = worst > BUILT_FIT_M and fit.get("by") != "the reference"
+        # WHAT THE WALK'S SKY RAYS PASS THROUGH (study sky; cloud_study.sky_counts)
+        if t_ is not None and SKY_RAYS and ({"sky", "sky-apply"} & STUDY):
+            P_ = np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]].astype(np.float64)
+            vx_ = 0.3048
+            lo_ = np.percentile(P_, 0.5, axis=0) - [2.0, 2.0, 2.0]; hi_ = np.percentile(P_, 99.5, axis=0) + [2.0, 12.0, 2.0]
+            sh_ = np.ceil((hi_ - lo_) / vx_).astype(np.int64) + 1
+            while np.prod(sh_) > 60_000_000:
+                vx_ *= 1.5; sh_ = np.ceil((hi_ - lo_) / vx_).astype(np.int64) + 1
+            sg_ = CS.sky_counts([(c_, d_) for _, c_, d_ in SKY_RAYS], lo_, sh_, vx_)
+            bi_ = np.floor((P_ - lo_) / vx_).astype(np.int64)
+            in_ = np.all((bi_ >= 0) & (bi_ < sh_), 1)
+            ns_ = np.zeros(len(P_), np.int32); ns_[in_] = sg_[tuple(bi_[in_].T)]
+            hit_ = ns_ >= SKY_MIN
+            grp_ = np.where(t_[2] == 1, 0, np.where(t_[2] >= 2, 1, np.where(t_[1] == 6, 2, 3)))
+            hh_ = t_[0][:, 1]
+            STUDY_SAID.append(f"STUDY THE SKY SEEN THROUGH, walk {wname_}: {sum(len(d_) for _, _, d_ in SKY_RAYS):,} sky rays from {len(SKY_RAYS)} pictures; cells in a block {SKY_MIN} or more crossed: "
+                              + ", ".join(f"{gn_} {int((hit_ & (grp_ == gi_)).sum()):,} of {int((grp_ == gi_).sum()):,} (best depth {int((hit_ & (grp_ == gi_) & (t_[4] >= 2)).sum()):,}; over 13 ft {int((hit_ & (grp_ == gi_) & (hh_ > 4)).sum()):,})"
+                                          for gi_, gn_ in enumerate(["ground", "built", "tree", "the rest"]))
+                              + ("; LEFT OUT (not the best depth)" if "sky-apply" in STUDY else "") + ".")
+            if "sky-apply" in STUDY:
+                t_ = tuple(a_[~(hit_ & (t_[4] < 2))] for a_ in t_)
         if t_ is not None and OCC_ON:
             P_ = np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]].astype(np.float64)
             oc_ = occluded(P_, t_[6].astype(np.float64), t_[4], t_[2])
-            mw_ = re.search(r"\d{10,}", name)
-            OCC_SAID.append((mw_.group(0) if mw_ else name, int((t_[4] < 2).sum()), [int((oc_ & (t_[4] == j)).sum()) for j in (0, 1)],
+            OCC_SAID.append((wname_, int((t_[4] < 2).sum()), [int((oc_ & (t_[4] == j)).sum()) for j in (0, 1)],
                              [int((oc_ & (t_[2] == j)).sum()) for j in (0, 1, 2)]))
             t_ = tuple(a_[~oc_] for a_ in t_)
         if t_ is not None:
@@ -1052,14 +1130,15 @@ def load_walk(d):
         if t_ is not None:
             xs_, hs_, zs_ = (t_[0][:, i].astype(np.float64) for i in range(3))
             us_ = np.where(left_ & (t_[2] == 2), 3, t_[2]).astype(np.uint8)
-            mw_ = re.search(r"\d{10,}", name)
-            CLOUD_MAP.append({"name": mw_.group(0) if mw_ else name, "e": cth * xs_ - sth * (-zs_) + T["tx"], "n": sth * xs_ + cth * (-zs_) + T["ty"],
-                              "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "q": t_[4], "gy": t_[5].astype(np.float64), "pic": t_[7], "built": not left_})
+            rng_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1).astype(np.float32)
+            CLOUD_MAP.append({"name": wname_, "e": cth * xs_ - sth * (-zs_) + T["tx"], "n": sth * xs_ + cth * (-zs_) + T["ty"],
+                              "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "q": t_[4], "gy": t_[5].astype(np.float64), "pic": t_[7],
+                              "fill": t_[8], "conf": t_[9], "rng": rng_, "built": not left_})
         else:
-            mw_ = re.search(r"\d{10,}", name)
             z_ = np.zeros(0)
-            CLOUD_MAP.append({"name": mw_.group(0) if mw_ else name, "e": z_, "n": z_, "h": z_, "kind": np.zeros(0, np.uint8), "used": np.zeros(0, np.uint8),
-                              "rgb": np.zeros((0, 3), np.uint8), "q": np.zeros(0, np.uint8), "gy": z_, "pic": np.zeros(0, np.uint32), "built": not left_})
+            CLOUD_MAP.append({"name": wname_, "e": z_, "n": z_, "h": z_, "kind": np.zeros(0, np.uint8), "used": np.zeros(0, np.uint8),
+                              "rgb": np.zeros((0, 3), np.uint8), "q": np.zeros(0, np.uint8), "gy": z_, "pic": np.zeros(0, np.uint32),
+                              "fill": np.zeros(0, np.uint8), "conf": np.zeros(0, np.uint8), "rng": np.zeros(0, np.float32), "built": not left_})
     if worst > BUILT_FIT_M and fit.get("by") != "the reference":
         built = tuple(a_[:0] for a_ in built); planes = []
         note += f"; ITS BUILT THINGS LEFT OUT (its corners agree only within {worst * 39.37:.0f} in)"
@@ -1067,7 +1146,7 @@ def load_walk(d):
 
 
 def main():
-    global CELL, REACH, SMOOTH, COLOUR, ADE, CLOUD_ON
+    global CELL, REACH, SMOOTH, COLOUR, ADE, CLOUD_ON, SKY_IDX
     a = [x for x in sys.argv[1:] if x not in ("--nocast", "--smooth", "--colour", "--ade", "--deck-label")]
     DECK_BY_LABEL = "--deck-label" in sys.argv
     SMOOTH, COLOUR, ADE = "--smooth" in sys.argv, "--colour" in sys.argv, "--ade" in sys.argv
@@ -1099,6 +1178,14 @@ def main():
         i = a.index("--cloud"); cloud_out = a[i + 1]; a = a[:i] + a[i + 2:]; CLOUD_ON = True
     else:
         cloud_out = None
+    for d_ in sys.argv[1:]:                # the yard labeller's kinds, for its sky (S4 keeps yard-kinds.json beside the first walk)
+        f_ = os.path.join(d_, "yard-kinds.json")
+        if os.path.isdir(d_) and os.path.exists(f_):
+            try:
+                SKY_IDX = json.load(open(f_))["kinds"].index("sky")
+            except Exception:
+                SKY_IDX = None
+            break
     if "--keep" in a:      # where to write the phone's squares for the map (surfaces-keep.mjs puts them beside the map)
         i = a.index("--keep"); keep = a[i + 1]; a = a[:i] + a[i + 2:]
     if "--feet" in a:      # the squares' size (run 570: at 1 ft the walk's paving broke into 30 pieces, three points a square being few)

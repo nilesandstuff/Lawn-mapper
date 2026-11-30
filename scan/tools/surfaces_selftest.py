@@ -246,6 +246,27 @@ def noise_check():
     assert oc[24000:27000].mean() > 0.95, f"behind the wall left out ({oc[24000:27000].mean():.2f})"
     assert oc[27000:30000].mean() < 0.01, f"in front of it kept ({oc[27000:30000].mean():.2f})"
     assert oc[30000:].mean() < 0.1, f"the side wall's far end kept ({oc[30000:].mean():.2f})"
+    # THE PICTURES SET ONTO THEIR WALK'S AGREED WALL (cloud_study.register_pictures): an L of walls, 60 pictures each put
+    # off by its own drift (up to 8 in, slowly changing); the walls thinner after, on tiles not fitted on
+    import cloud_study as CS
+    r = np.random.default_rng(7)
+    k = 60000
+    pic = np.sort(r.integers(0, 60, k))
+    drift = np.c_[0.2 * np.sin(np.arange(60) / 9.0), 0.2 * np.cos(np.arange(60) / 7.0)]
+    side = r.random(k) < 0.5
+    t = r.uniform(0, 12, k)
+    x = np.where(side, t, 0.0) + r.normal(0, 0.03, k); z = np.where(side, 0.0, t) + r.normal(0, 0.03, k)
+    x += drift[pic, 0]; z += drift[pic, 1]
+    sx, sz, rs = CS.register_pictures(x, z, np.full(k, 1.5), np.full(k, 8, np.uint8), pic)
+    assert rs is not None and rs["after"] < 0.6 * rs["before"] and rs["apartAfter"] < 0.5 * rs["apartBefore"], rs
+    print(f"surfaces selftest, the pictures set onto their wall: ok (a wall {rs['before'] * 39.37:.1f} in thick before, {rs['after'] * 39.37:.1f} in after, on tiles not fitted on)")
+    # THE SKY SEEN THROUGH (cloud_study.sky_counts): three pictures' rays up at 45 degrees cross the blocks along them
+    # and nothing else; a block is counted once a ray
+    dd = np.tile(np.array([[0.7071, 0.7071, 0.0]]), (50, 1))
+    g = CS.sky_counts([(np.array([0.0, 1.5, 0.0]), dd)] * 3, np.array([-1.0, 0.0, -1.0]), np.array([40, 40, 8]), 0.3048, reach=10.0)
+    on = g[tuple(np.floor((np.array([5.0, 6.5, 0.0]) - [-1.0, 0.0, -1.0]) / 0.3048).astype(int))]
+    off = g[tuple(np.floor((np.array([5.0, 1.0, 0.0]) - [-1.0, 0.0, -1.0]) / 0.3048).astype(int))]
+    assert on == 150 and off == 0, (on, off)
     print(f"surfaces selftest, the depth that looked through a wall: ok (behind {oc[24000:27000].mean():.0%} out, the side wall's far end {oc[30000:].mean():.0%})")
 
 
@@ -297,6 +318,11 @@ def main():
         r2 = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_], capture_output=True, text=True)
         assert r2.returncode == 0, r2.stderr[-2000:]
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
+        # the day's studies run on it (SURF_STUDY; cloud_study.py), the pictures moved
+        rs_ = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_ + ".s"], capture_output=True, text=True,
+                             env={**os.environ, "SURF_STUDY": "reg-apply reliab sky"})
+        assert rs_.returncode == 0, rs_.stderr[-2000:]
+        assert "STUDY CONFIRMED BY ANOTHER WALK" in rs_.stdout, [l_[:300] for l_ in rs_.stdout.splitlines() if "STUDY" in l_ or "TOGETHER" in l_]
         assert "BY THE TOGETHER FILE'S RULE" in r2.stdout and "The weaker depth left out where better was seen" not in r2.stdout, "the rule measured, not applied to the file (BETTER_ON)"
         assert "THE GROUND'S RISE AND FALL" in r2.stdout and "BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS" in r2.stdout and "THE DEPTH THAT LOOKED THROUGH A WALL" in r2.stdout and "SEEN BY" in r2.stdout and "LEFT OUT AS IMPOSSIBLE" in r2.stdout, "the ground's heights and the points inside the buildings said"
         # THE 3D VIEW OF EVERY WALK TOGETHER (--cloud): both walks, the wall standing where it is, the map's squares beside

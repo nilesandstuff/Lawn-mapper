@@ -1,0 +1,247 @@
+"""
+THE TOGETHER FILE'S POINTS, STUDIED (core session, 2026-11-30; surfaces.py calls these when SURF_STUDY asks).
+
+The owner, for the day: "work on these things to get the most of the data we have and trim the bad data and unnecessary
+data. Refine the walls, the ground, trees, and use the improved sky labels to get a better view of roof peaks and trees...
+find ways to do it programmatically with the goal of having it all work when the eventual live app launches... For my
+property we have the advantage of having a lot of walks... Most users of the live app won't have this many walks". So
+every rule here works on ONE walk by itself; the many walks only measure it.
+
+  register_pictures   each picture's wall cells set onto the wall its walk's pictures agree on (a shift across the
+                      walls, in the plan), proved on squares it was not fitted on (docs/SCAN-PLAN.md 127: one walk's
+                      pictures stand 26.8 in apart on a wall)
+  sky_counts          how many of a walk's sky rays (the yard labeller's sky, the cells all round it sky too) pass
+                      through each block: a cell where the walk saw sky through is not there
+  reliability         which cells another walk's best depth confirms, by what one walk alone knows of them (its depth,
+                      its range, how many of its own pictures saw that foot): the rules a single walk can keep
+
+Counts, shares and distances only: the log is public.
+"""
+import numpy as np
+
+WALL_K = 8
+
+
+def _tiles(x, z, tile):
+    ix = np.floor(x / tile).astype(np.int64); iz = np.floor(z / tile).astype(np.int64)
+    return ((ix + (1 << 20)) << 21) | (iz + (1 << 20)), ix, iz
+
+
+def _fill_smooth(sx, sz, has, win=5):
+    """The shifts of the pictures with walls, a running median over the pictures in order, carried to the pictures
+    without (the nearest by number): the phone's drift is slow."""
+    idx = np.flatnonzero(has)
+    if not len(idx):
+        return sx * 0, sz * 0
+    hx, hz = sx[idx], sz[idx]
+    mx = np.array([np.median(hx[max(0, i - win // 2):i + win // 2 + 1]) for i in range(len(idx))])
+    mz = np.array([np.median(hz[max(0, i - win // 2):i + win // 2 + 1]) for i in range(len(idx))])
+    allp = np.arange(len(sx))
+    near = idx[np.clip(np.searchsorted(idx, allp), 0, len(idx) - 1)]
+    near2 = idx[np.clip(np.searchsorted(idx, allp) - 1, 0, len(idx) - 1)]
+    pick = np.where(np.abs(near - allp) <= np.abs(near2 - allp), near, near2)
+    pos = np.searchsorted(idx, pick)
+    return mx[pos], mz[pos]
+
+
+def _patches(X, Z, PI, tile=1.2, radius=1.0, across=0.6, min_cells=40, min_pics=3, line=0.2):
+    """The walls' patches: a centre every tile the walls' cells fill, the cells within radius of it, their line by PCA
+    (kept when thin: the smaller spread under line of the larger), and the cells within across of that line. -> [(member
+    indices, normal (2,), centre (2,), parity)]"""
+    from scipy.spatial import cKDTree
+    key, ix, iz = _tiles(X, Z, tile)
+    u, inv = np.unique(key, return_inverse=True); inv = inv.ravel()
+    n = np.bincount(inv, minlength=len(u))
+    cx = np.bincount(inv, X, len(u)) / np.maximum(n, 1); cz = np.bincount(inv, Z, len(u)) / np.maximum(n, 1)
+    par = np.zeros(len(u), np.int64); par[inv] = (ix + iz) & 1
+    tree = cKDTree(np.c_[X, Z])
+    out = []
+    for t in np.flatnonzero(n >= min_cells // 2):
+        m = np.asarray(tree.query_ball_point([cx[t], cz[t]], radius), np.int64)
+        if len(m) < min_cells:
+            continue
+        px, pz = X[m] - X[m].mean(), Z[m] - Z[m].mean()
+        cov = np.array([[px @ px, px @ pz], [px @ pz, pz @ pz]]) / len(m)
+        ev, evec = np.linalg.eigh(cov)
+        if ev[0] > line * ev[1]:
+            continue
+        nrm = evec[:, 0]
+        d = px * nrm[0] + pz * nrm[1]
+        m = m[np.abs(d - np.median(d)) < across]
+        if len(m) < min_cells or len(np.unique(PI[m])) < min_pics:
+            continue
+        out.append((m, nrm, np.array([X[m].mean(), Z[m].mean()]), int(par[t])))
+    return out
+
+
+def register_pictures(x, z, h, kind, pic, tile=1.2, iters=3, smooth=5, ridge=0.5):
+    """THE PICTURES SET ONTO THEIR WALK'S AGREED WALL. x, z (session, m), h over the ground, kind, picture -> (shift x,
+    shift z per picture number (arrays as long as the largest number + 1), what was measured {before, after, apart
+    before/after, pictures, tiles}). Fitted on the patches of one parity, measured on the others; then fitted on all for
+    the shifts returned."""
+    pic = pic.astype(np.int64)
+    P = int(pic.max()) + 1 if len(pic) else 1
+    wl = (kind == WALL_K) & (h > 0.5) & (h < 2.5)
+    if wl.sum() < 500:
+        return np.zeros(P), np.zeros(P), None
+    X, Z, PI = x[wl].astype(np.float64), z[wl].astype(np.float64), pic[wl]
+    pts = _patches(X, Z, PI, tile)
+    if len(pts) < 6:
+        return np.zeros(P), np.zeros(P), None
+
+    def middles(sx, sz, sel):
+        """per (patch, picture): the median across the wall, the count; the agreed middle per patch"""
+        rows = []
+        for i, (m, nrm, c, pr) in enumerate(pts):
+            if not sel(pr):
+                continue
+            d = (X[m] - sx[PI[m]] - c[0]) * nrm[0] + (Z[m] - sz[PI[m]] - c[1]) * nrm[1]
+            o = np.argsort(PI[m], kind="stable"); pp, dd = PI[m][o], d[o]
+            up, st, cnt = np.unique(pp, return_index=True, return_counts=True)
+            med = np.array([np.median(dd[a:a + k]) for a, k in zip(st, cnt)])
+            cons = np.median(med)
+            for p_, md, k in zip(up, med, cnt):
+                rows.append((i, p_, md - cons, k))
+        return np.array(rows, np.float64).reshape(-1, 4)
+
+    def fit(sel):
+        sx = np.zeros(P); sz = np.zeros(P)
+        for _ in range(iters):
+            R = middles(sx, sz, sel)
+            if not len(R):
+                break
+            ti, tp, r, k = R[:, 0].astype(np.int64), R[:, 1].astype(np.int64), R[:, 2], R[:, 3]
+            nx = np.array([pts[i][1][0] for i in ti]); nz = np.array([pts[i][1][1] for i in ti])
+            w = np.minimum(k, 50)
+            Sxx = np.bincount(tp, w * nx * nx, P); Sxz = np.bincount(tp, w * nx * nz, P); Szz = np.bincount(tp, w * nz * nz, P)
+            bx = np.bincount(tp, w * nx * r, P); bz = np.bincount(tp, w * nz * r, P); W = np.bincount(tp, w, P)
+            lam = ridge * W / np.maximum(np.bincount(tp, None, P), 1)
+            a_, b_, c_ = Sxx + lam, Sxz, Szz + lam
+            det = a_ * c_ - b_ * b_
+            ok = (det > 0) & (W > 0)
+            dx = np.where(ok, (c_ * bx - b_ * bz) / np.where(ok, det, 1), 0.0)
+            dz = np.where(ok, (a_ * bz - b_ * bx) / np.where(ok, det, 1), 0.0)
+            if smooth:
+                dx, dz = _fill_smooth(dx, dz, ok, smooth)
+            sx += dx; sz += dz
+        return sx, sz
+
+    def stats(sx, sz, sel):
+        th, ap = [], []
+        for m, nrm, c, pr in pts:
+            if not sel(pr):
+                continue
+            d = (X[m] - sx[PI[m]] - c[0]) * nrm[0] + (Z[m] - sz[PI[m]] - c[1]) * nrm[1]
+            th.append(np.percentile(d, 90) - np.percentile(d, 10))
+            o = np.argsort(PI[m], kind="stable"); pp, dd = PI[m][o], d[o]
+            up, st, cnt = np.unique(pp, return_index=True, return_counts=True)
+            med = np.array([np.median(dd[a:a + k]) for a, k, in zip(st, cnt) if k >= 3])
+            if len(med) >= 3:
+                ap.append(np.percentile(med, 90) - np.percentile(med, 10))
+        return (float(np.median(th)) if th else float("nan")), (float(np.median(ap)) if ap else float("nan")), len(th)
+    z0 = np.zeros(P)
+    sx, sz = fit(lambda pr: pr == 0)
+    b_th, b_ap, n_t = stats(z0, z0, lambda pr: pr == 1)
+    a_th, a_ap, _ = stats(sx, sz, lambda pr: pr == 1)
+    sx, sz = fit(lambda pr: True)
+    seen = np.unique(PI)
+    mv = np.hypot(sx - np.median(sx[seen]), sz - np.median(sz[seen]))
+    said = {"tiles": int(n_t), "pictures": int(len(seen)), "before": b_th, "after": a_th, "apartBefore": b_ap, "apartAfter": a_ap,
+            "moved50": float(np.median(mv[seen])), "moved90": float(np.percentile(mv[seen], 90))}
+    return sx - np.median(sx[seen]), sz - np.median(sz[seen]), said
+
+
+def sky_counts(rays, lo, shape, vox, reach=30.0, start=0.6):
+    """rays: [(camera (3,), directions (k, 3))] in the walk's frame -> int32 grid of shape: how many sky rays crossed
+    each block (from start to reach metres out, within the grid)."""
+    g = np.zeros(int(np.prod(shape)), np.int32)
+    if not rays:
+        return g.reshape(shape)
+    C = np.concatenate([np.repeat(c[None, :], len(dd), 0) for c, dd in rays]); D = np.concatenate([dd for _, dd in rays])
+    step = vox / 2
+    for a in range(0, len(C), 200_000):
+        c_, d_ = C[a:a + 200_000], D[a:a + 200_000]
+        last = np.full(len(c_), -1, np.int64)
+        for s in np.arange(start, reach, step):
+            x = np.floor((c_ + d_ * s - lo) / vox).astype(np.int64)
+            ins = np.all((x >= 0) & (x < shape), 1)
+            if not ins.any():
+                if s > 5:
+                    break
+                continue
+            k = np.full(len(c_), -1, np.int64)
+            k[ins] = np.ravel_multi_index(x[ins].T, shape)
+            new = ins & (k != last)                  # a block once a ray
+            np.add.at(g, k[new], 1)
+            last = np.where(ins, k, last)
+    return g.reshape(shape)
+
+
+def reliability(walks, block=0.3048, col=1.83, looked_min=20):
+    """WHICH CELLS ANOTHER WALK'S BEST DEPTH CONFIRMS (a study): walks as CLOUD_MAP, heights over the map's ground
+    already lifted into "z". A cell is CONFIRMED when another walk has a cell of the best depth (near and raw) in its
+    1 ft block or one beside it; it is LOOKED AT when another walk has looked_min cells or more in its 6 ft column. Of
+    the looked-at cells, the confirmed share by what one walk alone knows of a cell. -> printable lines"""
+    W = [w for w in walks if len(w["e"])]
+    if len(W) < 2:
+        return []
+    from scipy import ndimage
+    E = np.concatenate([w["e"] for w in W]); N = np.concatenate([w["n"] for w in W]); Z = np.concatenate([w["z"] for w in W])
+    lo = np.array([np.percentile(E, 0.5), np.percentile(N, 0.5), -3.0]); hi = np.array([np.percentile(E, 99.5), np.percentile(N, 99.5), 15.0])
+    shape = np.ceil((hi - lo) / block).astype(np.int64) + 1
+    while np.prod(shape) > 60_000_000:
+        block *= 1.5; shape = np.ceil((hi - lo) / block).astype(np.int64) + 1
+    bits = np.zeros(shape, np.uint16)
+    cshape = np.ceil((hi[:2] - lo[:2]) / col).astype(np.int64) + 1
+    cols = np.zeros((len(W),) + tuple(cshape), np.int32)
+    idx = []
+    for q, w in enumerate(W):
+        b = np.floor((np.c_[w["e"], w["n"], w["z"]] - lo) / block).astype(np.int64)
+        ins = np.all((b >= 0) & (b < shape), 1)
+        idx.append((b, ins))
+        g = np.zeros(shape, bool)
+        good = ins & (w["q"] >= 2)
+        g[tuple(b[good].T)] = True
+        g = ndimage.binary_dilation(g, np.ones((3, 3, 3), bool))
+        bits |= (g.astype(np.uint16) << q)
+        c = np.floor((np.c_[w["e"], w["n"]] - lo[:2]) / col).astype(np.int64)
+        ci = np.all((c >= 0) & (c < cshape), 1)
+        np.add.at(cols[q], tuple(c[ci].T), 1)
+    rows = {}
+    for q, w in enumerate(W):
+        b, ins = idx[q]
+        conf = np.zeros(len(b), bool)
+        conf[ins] = (bits[tuple(b[ins].T)] & ~np.uint16(1 << q)) != 0
+        c = np.clip(np.floor((np.c_[w["e"], w["n"]] - lo[:2]) / col).astype(np.int64), 0, cshape - 1)
+        oth = np.delete(cols, q, 0)
+        looked = (oth[:, c[:, 0], c[:, 1]] >= looked_min).any(0) & ins
+        grp = np.where(w["used"] == 1, 0, np.where(w["used"] >= 2, 1, np.where(w["kind"] == 6, 2, 3)))
+        feats = {
+            "depth": np.where(w["q"] >= 2, 2, np.where(w["q"] == 1, 1, 0)),
+            "range": np.digitize(w["rng"], [2, 4, 6, 8]),
+            "filled": w["fill"].astype(np.int64),
+            "raw conf": np.where(w["fill"] > 0, 3, np.digitize(w["conf"], [128, 204])),
+            "own pictures": np.digitize(w["seen"], [2, 3, 5, 10]),
+            "height": np.digitize(w["h"], [0.3, 1.0, 2.5, 4.0, 6.0]),
+        }
+        for gi in range(4):
+            for fn, fv in feats.items():
+                for v in np.unique(fv):
+                    s = looked & (grp == gi) & (fv == v)
+                    a = rows.setdefault((gi, fn, int(v)), [0, 0])
+                    a[0] += int(s.sum()); a[1] += int((s & conf).sum())
+    names = {"depth": ["neither near nor raw", "one", "near and raw"], "range": ["<6 ft", "6-13", "13-20", "20-26", "26+"],
+             "filled": ["raw", "filled"], "raw conf": ["raw <50%", "raw 50-80%", "raw 80%+", "filled"],
+             "own pictures": ["1", "2", "3-4", "5-9", "10+"], "height": ["<1 ft", "1-3", "3-8", "8-13", "13-20", "20+"]}
+    out = []
+    for gi, gn in enumerate(["ground", "built", "tree", "the rest"]):
+        parts = []
+        for fn in names:
+            cells = [f"{names[fn][v]} {100 * c / n:.0f}% of {n:,}" for (g_, f_, v), (n, c) in sorted(rows.items()) if g_ == gi and f_ == fn and n >= 200]
+            if cells:
+                parts.append(f"{fn}: " + ", ".join(cells))
+        tot = [rows[k] for k in rows if k[0] == gi and k[1] == "depth"]
+        n_ = sum(a[0] for a in tot); c_ = sum(a[1] for a in tot)
+        if n_:
+            out.append(f"STUDY CONFIRMED BY ANOTHER WALK, {gn.upper()} ({100 * c_ / n_:.0f}% of {n_:,} looked at): " + "; ".join(parts) + ".")
+    return out
