@@ -6417,7 +6417,7 @@ earlier file read as coherent. The fix is the test the rule lacked, an OCCLUSION
 camera passes through a surface that better cells (near and raw) stand on, a foot or more before it, could not have been
 seen and is left out. Cameras outside a house cannot carve its inside, so a free-space test alone would not catch them.
 
-## 133. The depth that looked through a wall, left out (built Mon 2026-11-30, about 4:30 am Eastern)
+## 133. The depth that looked through a wall, left out (built Mon 2026-11-30, about 3:50 am Eastern)
 
 BUILT (surfaces.py occluded, OCC_ON): each cell of the together file now keeps its own camera. In each walk, in its
 own frame, a cell of weaker depth (not both near and raw) is left out when its line from its camera passes, more than
@@ -6429,3 +6429,15 @@ HARD (made up): a camera 5 m from a wall: the weaker cells 2-4 m behind it all o
 and a side wall's far end, seen at 20-30 degrees, all kept. Not yet on a real walk.
 SPECULATION: across walks it would catch more, but the walks are placed apart by a foot or more (section 127), so one
 walk at a time first.
+
+## 134. The together file with the depth through the walls left out (S4 run 46386087714, Mon 2026-11-30, 3:57-5:05 am Eastern)
+
+HARD. Of 9,486,770 cells of the weaker depth, 1,410,922 left out (15%): far and filled 867,776, one of near or raw
+543,146; built 754,155, ground 65,761, the rest 591,006. The file: 9,175,793 points (10,586,715 before), 2,697,669 used
+by the map (3,517,585), 67.1 MB (77.4). BUILT POINTS OVER 6 FT INSIDE THE LIDAR'S BUILDINGS: 70,576 (219,262 in section
+132, down 68%): far and filled 49,313 (165,337), one 18,606 (51,268), near and raw 2,657 (2,657, untouched by design).
+Built points in all 1,271,028 (2,025,183): 37% of the built points were left out.
+SPECULATION: the 37% is more than the deep strays; some may be true surfaces the line reached past an eave or a soffit
+(roofs from under are built), or walls seen at a slant through the 1 ft blocks. Not yet seen by the owner. If the
+house's walls read thinner or gappy, the next step is to stop lines only with walls (kind 8) and to ask for two blocks
+in a row; if strays remain, the walls of OTHER walks, once a picture is placed onto the agreed wall.
