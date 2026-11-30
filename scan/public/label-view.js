@@ -11,7 +11,7 @@
  */
 import { GW, GH, IN_W, IN_H, SURE, KINDS, GROUPS, codeOf, nameOfCode, colourOfCode, regionOf, stroke, encodeFix, decodeFix } from './label-tools.js';
 
-const LABELLER = 'yard-labeller-v2';
+const LABELLER = 'yard-labeller-v3';
 const MODEL_URL = `/api/scan/model?name=${LABELLER}.onnx`;
 const UNSURE = 255;
 

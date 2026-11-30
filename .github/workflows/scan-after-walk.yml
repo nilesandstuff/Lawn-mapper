@@ -66,7 +66,7 @@ jobs:
           MAPS_READ_TOKEN: ${{ secrets.MAPS_READ_TOKEN }}
           SITE: https://${{ vars.CUSTOM_DOMAIN }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          YARD_LABELLER: yard-labeller-v2
+          YARD_LABELLER: yard-labeller-v3
         run: |
           set -o pipefail
           pip install --quiet numpy scipy pillow

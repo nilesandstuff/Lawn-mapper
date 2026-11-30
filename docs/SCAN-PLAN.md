@@ -6374,3 +6374,28 @@ height there; the height over the ground is kept apart for "hide above". HARD (m
 m a metre, their sessions 1.5 m apart, found 1.5 m apart and the slope kept within 5 cm. The log also counts the built
 points 6-12 ft and over 12 ft inside the lidar's buildings, by their depth's quality (a window's view against the fill).
 The file is v2 (together-file.js reads both).
+
+## 131. The yard labeller v3: the owner's corrections in (S5 run 46364102639, Mon 2026-11-30, 1:05-2:25 am Eastern)
+
+HARD. The same recipe as section 106 on the same three named walks (the nine map walks given carry no owner names and
+are left out by --owner-only); what is new is the owner's corrections from label.html: 100 photos corrected on the home
+walk 1795728070119, 7 on 1794855307813, none on 1794866638147. 542 pictures, 135 held out, 52% of the cells taught
+(45% in v2). Sky is 4.5% of the lessons. On the held-out owner cells (the taught model / the yardstick, the best of
+CLIPSeg, the panoptic model and the teacher):
+    all three   75% / 60%      home walk   63% / 44%      walk 1794855307813   87% / 77%      walk 1794866638147   89% / 85%
+    by kind: house 98, sky 98, tree 94, grass 93, bare ground 84, deck 73, evergreen 64, movable 49, fence 37, shrub 30
+    (to house), mulch 22 (to bare ground), concrete 12, pavers 6 (to concrete), gravel 5 (to bare ground), plant 0 (to
+    grass; 42,329 held-out cells), pool, hot tub, shed 0.
+Files models/yard-labeller-v3.onnx (15.2 MB) and -8bit (8.0 MB), .json; 241 s of teaching on the L4. MODAL about
+$0.20; RUNNING TOTAL of the $15 about $1.70.
+NOT COMPARABLE WITH SECTION 106 AS IT STANDS: the held-out run is chosen by the owner's cells, and the corrections moved
+it. The yardstick on the home walk's held-out run fell from 75% to 44%, so the run held out now is a much harder part of
+the walk (it holds the corrected plants, mulch and pavers). Against the same yardstick on the same pictures v3 is 15
+points ahead overall (v2: 2), 19 on the home walk (v2: 2), 10 and 4 on the other two (v2: 12 and -8). A clean v2-v3
+comparison would need v2's labels taught on v3's split; not done, since the two differ only by more of the owner's
+labels.
+BUILT: the corrections page, S4 (YARD_LABELLER) and the model route's note name v3.
+SPECULATION: better, from the yardstick margins and from being the same recipe with more correct lessons. Sky taught
+well enough on the overcast and partly-blue walks for the held-out sky (9,539 cells) to come back 98%. Plants and the
+paving kinds are where the owner's next names would teach most; pavers taken for concrete cost the map
+nothing (both paved).
