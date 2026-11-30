@@ -291,6 +291,12 @@ SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.jso
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
 STUDY_SAID = []        # printable lines, in the together file's log
+# THE PHOTOS' LINES PAST THEIR DEPTH (study far; cloud_study.march): a building's or a tree's cells the depth did not
+# reach, and the sky, followed out onto the lidar's tops
+FAR_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3), code 1 building 2 tree, rgb (k, 3))
+YK_BUILT, YK_TREE = set(), set()
+WALK_GROUND = []       # the walk being read: (x0, z0, cell, ground height grid [z, x]), session
+LIDAR_GRID = None      # {i0, j0, cell, tops, vtops} metres over the ground, rows south to north
 OCC_SAID = []          # each walk: (its name, cells tested, left out by quality [0, 1], by used [other, ground, built])
 # THE WALLS, POINT BY POINT (2026-11-29, docs/SCAN-PLAN.md 123-124; the owner: "my garage door is atleast a foot thick
 # according to the dots, even though walks have only seen one side"): is a wall thick in each walk's own points (its
@@ -779,7 +785,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
     except Exception:
         ylab = {}
     YX, YZ, YI = [], [], []
-    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); CAM_OFF[0] = CAM_OFF[1] = 0
+    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); CAM_OFF[0] = CAM_OFF[1] = 0
     q_ = None
     if colour:
         try:
@@ -857,7 +863,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             if not (CAM_LOW_M <= camh_ <= CAM_HIGH_M):
                 CAM_OFF[1] += 1
                 q_ = None
-        if CLOUD_ON and q_ is not None and SKY_IDX is not None and ({"sky", "sky-apply"} & STUDY):
+        if CLOUD_ON and q_ is not None and SKY_IDX is not None and ({"sky", "sky-apply", "far", "far-apply"} & STUDY):
             fy_ = os.path.join(d, k["name"].replace(".jpg", ".yk"))
             if os.path.exists(fy_):
                 yb_ = np.fromfile(fy_, dtype=np.uint8)
@@ -873,6 +879,28 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                         sb_ = np.stack([su_, sv_, np.ones_like(su_), np.ones_like(su_)], 1) @ Pi.T
                         sw_ = (sb_[:, :3] / sb_[:, 3:4] - sa_[:, :3] / sa_[:, 3:4]) @ V[:3, :3].T
                         SKY_RAYS.append((pic_no, V[:3, 3].astype(np.float64), sw_ / np.linalg.norm(sw_, axis=1, keepdims=True)))
+                    if {"far", "far-apply"} & STUDY:
+                        ykv_ = yb_[4:4 + nx * ny]
+                        for code_, set_ in ((1, YK_BUILT), (2, YK_TREE)):
+                            fm_ = np.isin(ykv_, list(set_)) & ~m
+                            fi_ = np.flatnonzero(fm_)
+                            if not len(fi_):
+                                continue
+                            fi_ = np.random.default_rng(pic_no * 3 + code_).choice(fi_, min(len(fi_), 150), replace=False)
+                            fj2_, fi2_ = np.divmod(fi_, nx)
+                            fu_, fv_ = 2 * (fi2_ + 0.5) / nx - 1, 1 - 2 * (fj2_ + 0.5) / ny
+                            fa_ = np.stack([fu_, fv_, -np.ones_like(fu_), np.ones_like(fu_)], 1) @ Pi.T
+                            fb_ = np.stack([fu_, fv_, np.ones_like(fu_), np.ones_like(fu_)], 1) @ Pi.T
+                            fw_ = (fb_[:, :3] / fb_[:, 3:4] - fa_[:, :3] / fa_[:, 3:4]) @ V[:3, :3].T
+                            frgb_ = np.zeros((len(fi_), 3), np.uint8)
+                            if colour:
+                                try:
+                                    from PIL import Image as _Im2
+                                    im2_ = np.asarray(_Im2.open(os.path.join(d, k["name"])).convert("RGB")); H2_, W2_ = im2_.shape[:2]
+                                    frgb_ = im2_[np.clip(((fj2_ + 0.5) / ny * H2_).astype(int), 0, H2_ - 1), np.clip(((fi2_ + 0.5) / nx * W2_).astype(int), 0, W2_ - 1)]
+                                except Exception:
+                                    pass
+                            FAR_RAYS.append((pic_no, V[:3, 3].astype(np.float64), fw_ / np.linalg.norm(fw_, axis=1, keepdims=True), code_, frgb_))
         if CLOUD_ON and q_ is not None:
             CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_,
                                 gmed[near].astype(np.float32), np.repeat(V[:3, 3][None, :], len(P), 0).astype(np.float32), np.full(len(P), pic_no, np.uint32),
@@ -1019,6 +1047,13 @@ def load_walk(d):
         o = np.lexsort((gij[:, 1], gij[:, 0])); gs, gy = gij[o], g_[fin][o]
         brk = np.flatnonzero(np.r_[True, (np.diff(gs, axis=0) != 0).any(1)])
         gmed = np.array([np.median(gy[p:q]) for p, q in zip(brk, np.r_[brk[1:], len(gy)])])
+        WALK_GROUND.clear()
+        if CLOUD_ON and ({"far", "far-apply"} & STUDY):
+            from scipy import ndimage as _nd
+            sq_ = gs[brk]; x0_, z0_ = sq_.min(0); ext_ = sq_.max(0) - sq_.min(0) + 1
+            Gm_ = np.full((int(ext_[1]), int(ext_[0])), np.nan); Gm_[sq_[:, 1] - z0_, sq_[:, 0] - x0_] = gmed
+            _, ix_ = _nd.distance_transform_edt(np.isnan(Gm_), return_indices=True)
+            WALK_GROUND.append((float(x0_), float(z0_), 1.0, Gm_[ix_[0], ix_[1]]))
         cast = cast_pictures(d, cut, cKDTree(gs[brk].astype(np.float64)), gmed, float(fit.get("castScale") or 1.0), REACH, SMOOTH, COLOUR)
         if cast is not None:
             cx, cz, cl, used, ccol, crange, cade, cpic, cbuilt = cast
@@ -1093,6 +1128,7 @@ def load_walk(d):
                         wp_ = np.clip(wc_[:, 6].astype(np.int64), 0, len(sx_) - 1)
                         wc_ = wc_.copy(); wc_[:, 0] -= sx_[wp_]; wc_[:, 1] -= sz_[wp_]; wc_[:, 4] -= sx_[wp_]; wc_[:, 5] -= sz_[wp_]
                     SKY_RAYS[:] = [(p_, c_ - np.array([sx_[min(p_, len(sx_) - 1)], 0.0, sz_[min(p_, len(sz_) - 1)]]), d_) for p_, c_, d_ in SKY_RAYS]
+                    FAR_RAYS[:] = [(p_, c_ - np.array([sx_[min(p_, len(sx_) - 1)], 0.0, sz_[min(p_, len(sz_) - 1)]]), d_, k_, r_) for p_, c_, d_, k_, r_ in FAR_RAYS]
         pe_ = lambda x__, z__: (cth * x__ - sth * (-z__) + T["tx"], sth * x__ + cth * (-z__) + T["ty"])  # noqa: E731
         we_, wn_ = pe_(wc_[:, 0].astype(np.float64), wc_[:, 1].astype(np.float64)); ce_, cn_ = pe_(wc_[:, 4].astype(np.float64), wc_[:, 5].astype(np.float64))
         WALL_MAP.append((we_, wn_, wc_[:, 2].astype(np.float64), wc_[:, 3] > 0.5, ce_, cn_, wc_[:, 6].astype(np.int64), wc_[:, 7].astype(np.float64)))
@@ -1127,6 +1163,29 @@ def load_walk(d):
             un_ = (t_[0][:, 1] < -UNDER_M) & ~((t_[1] == POOL_K) & (t_[0][:, 1] > POOL_LOW_M))
             CAM_SAID.append((CAM_OFF[0], CAM_OFF[1], int(un_.sum())))
             t_ = tuple(a_[~un_] for a_ in t_)
+        if t_ is not None and ({"far", "far-apply"} & STUDY) and LIDAR_GRID is not None and WALK_GROUND and (FAR_RAYS or SKY_RAYS):
+            tomap_ = lambda x__, z__: (cth * x__ + sth * z__ + T["tx"], sth * x__ - cth * z__ + T["ty"])  # noqa: E731
+            rays_ = [(c_, d_, np.full(len(d_), k_, np.uint8), r_) for _, c_, d_, k_, r_ in FAR_RAYS] + [(c_, d_, np.zeros(len(d_), np.uint8), np.zeros((len(d_), 3), np.uint8)) for _, c_, d_ in SKY_RAYS]
+            C_ = np.concatenate([np.repeat(c_[None, :], len(d_), 0) for c_, d_, _, _ in rays_]); D_ = np.concatenate([d_ for _, d_, _, _ in rays_])
+            K_ = np.concatenate([k_ for _, _, k_, _ in rays_]); RGB_ = np.concatenate([r_ for _, _, _, r_ in rays_])
+            PIC_ = np.concatenate([np.full(len(d_), p_, np.uint32) for p_, _, d_, _, _ in FAR_RAYS] + [np.full(len(d_), p_, np.uint32) for p_, _, d_ in SKY_RAYS])
+            mr_ = CS.march(C_, D_, K_, WALK_GROUND[0], tomap_, LIDAR_GRID)
+            hk_ = K_[mr_["hit"]]; hw_ = mr_["what"]; hu_ = mr_["under"]
+            def band_(sel_):
+                return ", ".join(f"{nm_} {int((sel_ & (hu_ >= a_) & (hu_ < b_)).sum()):,}" for nm_, a_, b_ in (("under 1 ft", 0, 0.3), ("1-3 ft", 0.3, 1.0), ("3-10 ft", 1.0, 3.0), ("10 ft or more", 3.0, 1e9)))
+            ov_ = mr_["over"]
+            STUDY_SAID.append(f"STUDY THE PHOTOS' LINES PAST THEIR DEPTH, walk {wname_}: building cells {int((K_ == 1).sum()):,} (reached a lidar building's top {int(((hk_ == 1) & (hw_ == 1)).sum()):,}, a crown first {int(((hk_ == 1) & (hw_ == 2)).sum()):,}); "
+                              f"tree cells {int((K_ == 2).sum()):,} (reached a crown {int(((hk_ == 2) & (hw_ == 2)).sum()):,}, a building first {int(((hk_ == 2) & (hw_ == 1)).sum()):,}); "
+                              f"SKY lines {int((K_ == 0).sum()):,}: over a lidar building's squares {int(((K_ == 0) & ((ov_ & 1) > 0)).sum()):,}, under its top {int(((hk_ == 0) & (hw_ == 1)).sum()):,} (by how far under: {band_((hk_ == 0) & (hw_ == 1))}); "
+                              f"over a crown's squares {int(((K_ == 0) & ((ov_ & 2) > 0)).sum()):,}, under its top {int(((hk_ == 0) & (hw_ == 2)).sum()):,} (by how far under: {band_((hk_ == 0) & (hw_ == 2))})"
+                              + ("; the building and tree cells placed on the lidar PUT IN" if "far-apply" in STUDY else "") + ".")
+            if "far-apply" in STUDY:
+                ok_ = ((hk_ == 1) & (hw_ == 1)) | ((hk_ == 2) & (hw_ == 2))
+                hi_ = mr_["hit"][ok_]; ps_ = mr_["pos"][ok_]; n_ = len(hi_)
+                if n_:
+                    add_ = (ps_.astype(np.float32), np.where(K_[hi_] == 1, 8, 6).astype(np.uint8), np.full(n_, 4, np.uint8), RGB_[hi_].astype(np.uint8), np.zeros(n_, np.uint8),
+                            mr_["gy"][ok_].astype(np.float32), C_[hi_].astype(np.float32), PIC_[hi_], np.ones(n_, np.uint8), np.zeros(n_, np.uint8))
+                    t_ = tuple(np.concatenate([a_, b_]) for a_, b_ in zip(t_, add_))
         if t_ is not None:
             xs_, hs_, zs_ = (t_[0][:, i].astype(np.float64) for i in range(3))
             us_ = np.where(left_ & (t_[2] == 2), 3, t_[2]).astype(np.uint8)
@@ -1146,7 +1205,7 @@ def load_walk(d):
 
 
 def main():
-    global CELL, REACH, SMOOTH, COLOUR, ADE, CLOUD_ON, SKY_IDX
+    global CELL, REACH, SMOOTH, COLOUR, ADE, CLOUD_ON, SKY_IDX, LIDAR_GRID
     a = [x for x in sys.argv[1:] if x not in ("--nocast", "--smooth", "--colour", "--ade", "--deck-label")]
     DECK_BY_LABEL = "--deck-label" in sys.argv
     SMOOTH, COLOUR, ADE = "--smooth" in sys.argv, "--colour" in sys.argv, "--ade" in sys.argv
@@ -1166,6 +1225,12 @@ def main():
             lidar_b = json.load(open(lf))
         except Exception:
             lidar_b = None
+        if lidar_b is not None and "tops" in lidar_b:      # the tops for the photos' lines past their depth (study far)
+            import base64 as _b64
+            import zlib as _zl
+            dec_ = lambda k_: np.frombuffer(_zl.decompress(_b64.b64decode(lidar_b[k_])), np.uint8).reshape(lidar_b["h"], lidar_b["w"]).astype(np.float64) / 10.0  # noqa: E731
+            LIDAR_GRID = {"i0": int(lidar_b["i0"]), "j0": int(lidar_b["j0"]), "cell": float(lidar_b["cellM"]), "tops": dec_("tops"),
+                          "vtops": dec_("vtops") if "vtops" in lidar_b else np.zeros((lidar_b["h"], lidar_b["w"]))}
     plants = None
     if "--plants" in a:    # the map's plants as one (plants-pool.mjs): a plant standing on a square takes it from the ground; brown near a plant is leaves
         i = a.index("--plants"); pf = a[i + 1]; a = a[:i] + a[i + 2:]
@@ -1182,7 +1247,10 @@ def main():
         f_ = os.path.join(d_, "yard-kinds.json")
         if os.path.isdir(d_) and os.path.exists(f_):
             try:
-                SKY_IDX = json.load(open(f_))["kinds"].index("sky")
+                yk_ = json.load(open(f_))["kinds"]
+                SKY_IDX = yk_.index("sky")
+                YK_BUILT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("house", "shed", "hot tub"))
+                YK_TREE.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("tree", "evergreen", "tree or evergreen"))
             except Exception:
                 SKY_IDX = None
             break

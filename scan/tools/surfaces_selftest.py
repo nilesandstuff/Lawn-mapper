@@ -267,6 +267,15 @@ def noise_check():
     on = g[tuple(np.floor((np.array([5.0, 6.5, 0.0]) - [-1.0, 0.0, -1.0]) / 0.3048).astype(int))]
     off = g[tuple(np.floor((np.array([5.0, 1.0, 0.0]) - [-1.0, 0.0, -1.0]) / 0.3048).astype(int))]
     assert on == 150 and off == 0, (on, off)
+    # THE PHOTOS' LINES PAST THEIR DEPTH (cloud_study.march): a 6 m building 20 m east of a camera 1.5 m up on flat
+    # ground; a line rising slowly toward it stops at its face, one over it goes on, a sky line under its top is told
+    G = np.zeros((60, 60))
+    Lg = {"i0": 0, "j0": -30, "cell": 1.0, "tops": np.zeros((60, 60)), "vtops": np.zeros((60, 60))}
+    Lg["tops"][:, 20:26] = 6.0
+    tomap = lambda x_, z_: (x_, -z_)
+    Dm = np.array([[1.0, 0.1, 0.0], [1.0, 0.6, 0.0], [1.0, 0.15, 0.0]]); Dm /= np.linalg.norm(Dm, axis=1, keepdims=True)
+    mr = CS.march(np.tile([0.0, 1.5, 0.0], (3, 1)), Dm, np.array([1, 1, 0], np.uint8), (0.0, -30.0, 1.0, G), tomap, Lg)
+    assert list(mr["hit"]) == [0, 2] and abs(mr["pos"][0][0] - 20.0) < 0.5 and 3.0 < mr["pos"][0][1] < 4.0 and list(mr["what"]) == [1, 1], mr
     print(f"surfaces selftest, the depth that looked through a wall: ok (behind {oc[24000:27000].mean():.0%} out, the side wall's far end {oc[30000:].mean():.0%})")
 
 
@@ -320,7 +329,7 @@ def main():
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
         # the day's studies run on it (SURF_STUDY; cloud_study.py), the pictures moved
         rs_ = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_ + ".s"], capture_output=True, text=True,
-                             env={**os.environ, "SURF_STUDY": "reg-apply reliab sky"})
+                             env={**os.environ, "SURF_STUDY": "reg-apply reliab sky far-apply"})
         assert rs_.returncode == 0, rs_.stderr[-2000:]
         assert "STUDY CONFIRMED BY ANOTHER WALK" in rs_.stdout, [l_[:300] for l_ in rs_.stdout.splitlines() if "STUDY" in l_ or "TOGETHER" in l_]
         assert "BY THE TOGETHER FILE'S RULE" in r2.stdout and "The weaker depth left out where better was seen" not in r2.stdout, "the rule measured, not applied to the file (BETTER_ON)"

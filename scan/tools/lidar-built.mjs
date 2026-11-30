@@ -42,7 +42,9 @@ export function mercToLocal(origin, [x, y]) {
 
 /**
  * The lidar file's kinds and tops on 1 ft squares of the map's local frame. -> { cellM, i0, j0, w, h, kinds (Uint8,
- * rows south to north), tops (Uint8 decimetres over the ground, 0 none) }. Only BUILDING (1) and STRUCTURE (4) kept.
+ * rows south to north), tops (Uint8 decimetres over the ground, 0 none), vtops (the same for the trees' crowns, TREE 2 and
+ * SOLID_TREE 3: 2026-11-30, for the photos' sky and trees beyond their depth) }. Only BUILDING (1) and STRUCTURE (4) kept
+ * as kinds.
  */
 export function lidarOnSquares(model, origin, { cellM = CELL_M } = {}) {
   const G = model.meta.grid, cy = G.cellY || G.cell, kind = model.arrays.kind, top = model.arrays.top;
@@ -50,18 +52,23 @@ export function lidarOnSquares(model, origin, { cellM = CELL_M } = {}) {
   const i0 = Math.floor(Math.min(...corners.map((p) => p[0])) / cellM), i1 = Math.ceil(Math.max(...corners.map((p) => p[0])) / cellM);
   const j0 = Math.floor(Math.min(...corners.map((p) => p[1])) / cellM), j1 = Math.ceil(Math.max(...corners.map((p) => p[1])) / cellM);
   const w = i1 - i0, h = j1 - j0;
-  const kinds = new Uint8Array(w * h), tops = new Uint8Array(w * h);
+  const kinds = new Uint8Array(w * h), tops = new Uint8Array(w * h), vtops = new Uint8Array(w * h);
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const [x, y] = localToMerc(origin, [(i0 + c + 0.5) * cellM, (j0 + r + 0.5) * cellM]);
     const cc = Math.floor((x - G.x0) / G.cell), rr = Math.floor((G.y1 - y) / cy);
     if (cc < 0 || rr < 0 || cc >= G.w || rr >= G.h) continue;
     const k = kind[rr * G.w + cc];
+    if (k === 2 || k === 3) {
+      const t = top ? top[rr * G.w + cc] : NaN;
+      vtops[r * w + c] = Number.isFinite(t) && t > 0 ? Math.min(254, Math.round(t * 10)) : 0;
+      continue;
+    }
     if (k !== 1 && k !== 4) continue;
     kinds[r * w + c] = k;
     const t = top ? top[rr * G.w + cc] : NaN;
     tops[r * w + c] = Number.isFinite(t) && t > 0 ? Math.min(254, Math.round(t * 10)) : 0;
   }
-  return { cellM, i0, j0, w, h, kinds, tops };
+  return { cellM, i0, j0, w, h, kinds, tops, vtops };
 }
 
 async function sql(statement, params = []) {
@@ -102,7 +109,7 @@ async function main() {
   for (const k of g.kinds) { if (k === 1) nb++; else if (k === 4) ns++; }
   writeFileSync(out, JSON.stringify({ v: 1, cellM: g.cellM, i0: g.i0, j0: g.j0, w: g.w, h: g.h, enc: 'zlib+base64', lidarAt: model.meta.at || null,
     what: 'the shade map\'s lidar kinds on the map\'s 1 ft squares, rows south to north: 1 building, 4 low structure (structures.js), 0 neither; tops in decimetres over the ground',
-    kinds: enc(g.kinds), tops: enc(g.tops) }));
+    kinds: enc(g.kinds), tops: enc(g.tops), vtops: enc(g.vtops) }));
   console.log(`  THE LIDAR'S BUILT THINGS, for the walks to check: buildings ${nb.toLocaleString('en-US')} sq ft, low structures ${ns.toLocaleString('en-US')} sq ft (the shade map's lidar model of ${String(model.meta.at || '').slice(0, 10) || 'unknown date'}).`);
 }
 

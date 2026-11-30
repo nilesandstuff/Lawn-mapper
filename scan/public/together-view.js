@@ -21,7 +21,8 @@ const FT = 3.281;
 const WALK_COL = ['#f87171', '#60a5fa', '#facc15', '#4ade80', '#c084fc', '#fb923c', '#22d3ee', '#f472b6', '#a3e635', '#e2e8f0', '#94a3b8', '#fde68a'];
 // the second labeller's kinds (ground_labels.py KIND_NAMES)
 const KIND_COL = ['#64748b', '#4ade80', '#a3e635', '#c0844a', '#cbd5e1', '#a8a29e', '#166534', '#f0abfc', '#ef4444', '#f59e0b', '#d946ef', '#2878ff'];
-const USED = [['not used by the map', '#475569'], ['ground', '#22c55e'], ['built', '#ef4444'], ["built, left out (that walk not placed well enough)", '#7f1d1d']];
+const USED = [['not used by the map', '#475569'], ['ground', '#22c55e'], ['built', '#ef4444'], ["built, left out (that walk not placed well enough)", '#7f1d1d'],
+  ["a photo's roof or tree past its depth, placed on the lidar", '#a855f7']];
 // the map's squares in the start page's colours (app.js)
 const SQUARE = { 1: [79, 224, 210, 1], 2: [184, 184, 204, 1], 3: [192, 132, 74, 1], 4: [132, 104, 232, 1], 5: [240, 196, 60, 1], 6: [40, 120, 255, 1], 7: [196, 180, 255, 0.8], 9: [79, 224, 210, 0.45], 10: [184, 184, 204, 0.45] };
 const SQUARE_NAME = { 4: 'walls', 7: 'roof past the walls', 5: 'deck', 6: 'pool', 1: 'turf', 2: 'paving', 3: 'porous ground' };
@@ -86,7 +87,7 @@ function build(T) {
         bool kept = used > 0.5 || k == 6 || k == 8 || k == 9 || k == 10;
         // hide above: the height over the ground; seen by fewer pictures than smin (the 1 ft block's pictures, every walk)
         bool gone = (usedOnly > 0.5 && !kept) || over * 0.1 > hmax || seen < smin || d < 0.05;
-        vec3 u = used < 0.5 ? vec3(0.28, 0.33, 0.41) : used < 1.5 ? vec3(0.13, 0.77, 0.37) : used < 2.5 ? vec3(0.94, 0.27, 0.27) : vec3(0.5, 0.11, 0.11);
+        vec3 u = used < 0.5 ? vec3(0.28, 0.33, 0.41) : used < 1.5 ? vec3(0.13, 0.77, 0.37) : used < 2.5 ? vec3(0.94, 0.27, 0.27) : used < 3.5 ? vec3(0.5, 0.11, 0.11) : vec3(0.66, 0.33, 0.97);
         vC = mode < 0.5 ? col.rgb : mode < 1.5 ? wcol : mode < 2.5 ? kindCol[k < 12 ? k : 0] : u;
         gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
         gl_PointSize = clamp(size * px * 3.0 / max(d, 0.4), 1.0 * px, 14.0 * px);

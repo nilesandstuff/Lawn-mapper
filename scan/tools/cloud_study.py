@@ -245,3 +245,50 @@ def reliability(walks, block=0.3048, col=1.83, looked_min=20):
         if n_:
             out.append(f"STUDY CONFIRMED BY ANOTHER WALK, {gn.upper()} ({100 * c_ / n_:.0f}% of {n_:,} looked at): " + "; ".join(parts) + ".")
     return out
+
+
+def march(C, D, code, ground, tomap, L, step=0.3, start=1.0, reach=45.0):
+    """THE PHOTOS' LINES PAST THEIR DEPTH, ON THE LIDAR (2026-11-30; the owner: "use the improved sky labels to get a
+    better view of roof peaks and trees", and of 2026-11-24: "comparing whether or not tree or sky is visible from a
+    position and comparing that with what the lidar says there should be... And we use the lidar to estimate what the
+    distance should be"). C cameras, D directions (n, 3) in the walk's frame; code 1 a building's cell, 2 a tree's, 0 the
+    sky; ground (x0, z0, cell, G) the walk's ground height on its own squares; tomap(x, z) -> (e, n) the map's frame;
+    L {i0, j0, cell, tops, vtops (metres over the ground, 0 none)}. A building's line stops where it first goes under a
+    lidar building's top, a tree's under a crown's top (or a building's: then said so); a sky line where it first goes
+    under either (the lidar says something stands where the photo saw sky).
+    -> {"hit": ray indices, "pos": (k, 3) session x, height over the ground, z, "under": metres under the lidar top,
+        "what": 1 building, 2 crown, for every stop}"""
+    n = len(C)
+    gx0, gz0, gc, G = ground
+    tops, vtops = L["tops"], L["vtops"]
+    H, W = tops.shape
+    alive = np.ones(n, bool)
+    hit_s = np.full(n, np.nan); hit_w = np.zeros(n, np.uint8); hit_u = np.zeros(n)
+    over_sq = np.zeros(n, np.uint8)        # the line passed over a lidar square of that kind (any height): 1 building, 2 crown, 3 both
+    for s in np.arange(start, reach, step):
+        if not alive.any():
+            break
+        a = np.flatnonzero(alive)
+        p = C[a] + D[a] * s
+        gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
+        hh = p[:, 1] - G[gj, gi]
+        e, nn = tomap(p[:, 0], p[:, 2])
+        c = np.floor(e / L["cell"]).astype(np.int64) - L["i0"]; r = np.floor(nn / L["cell"]).astype(np.int64) - L["j0"]
+        ins = (c >= 0) & (r >= 0) & (c < W) & (r < H)
+        tb = np.zeros(len(a)); tt = np.zeros(len(a))
+        tb[ins] = tops[r[ins], c[ins]]; tt[ins] = vtops[r[ins], c[ins]]
+        over_sq[a] |= ((tb > 0).astype(np.uint8) | ((tt > 0).astype(np.uint8) << 1))
+        under_b = (tb > 0) & (hh <= tb); under_t = (tt > 0) & (hh <= tt)
+        cd = code[a]
+        stop = np.where(cd == 1, under_b, np.where(cd == 2, under_t | under_b, under_b | under_t))
+        if stop.any():
+            k = a[stop]
+            hit_s[k] = s
+            hit_w[k] = np.where(under_b[stop], 1, 2)
+            hit_u[k] = np.where(under_b[stop], tb[stop], tt[stop]) - hh[stop]
+            alive[k] = False
+        alive[a[hh > 40]] = False          # far over everything
+    k = np.flatnonzero(np.isfinite(hit_s))
+    p = C[k] + D[k] * hit_s[k][:, None]
+    gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
+    return {"hit": k, "pos": np.c_[p[:, 0], p[:, 1] - G[gj, gi], p[:, 2]], "gy": G[gj, gi], "under": hit_u[k], "what": hit_w[k], "range": hit_s[k], "over": over_sq}
