@@ -6441,3 +6441,28 @@ SPECULATION: the 37% is more than the deep strays; some may be true surfaces the
 (roofs from under are built), or walls seen at a slant through the 1 ft blocks. Not yet seen by the owner. If the
 house's walls read thinner or gappy, the next step is to stop lines only with walls (kind 8) and to ask for two blocks
 in a row; if strays remain, the walls of OTHER walks, once a picture is placed onto the agreed wall.
+
+## 135. The owner's look at section 134, and what it changed (Mon 2026-11-30, about 12:15 pm Eastern)
+
+The owner: "I'm not seeing any tree points. Not even trunks close to the ground"; walls "still extremely thick... the
+points for one flat wall span a width of 3-6 feet ish at 6ft high. But the density of dots at any one plane isn't that
+high"; the ground "much narrower band where there's a real consensus. Most of the dots fall within about a 6 inch thick
+plane. Even more interesting is the fact that the consensus gets clearer the more dots accumulate in the same spot";
+"sheets of points labeled as house/built being shown like 75 feet away from any house... Rectangular and square shapes
+of dots", the same sheets "largely what still sits inside the house... some that sit well underground. From 5-6 feet
+underground, down to like 30 feet underground"; "there doesn't seem to be any roof points displayed. Everything stops
+about 10-15 feet off the ground... a flat top".
+HARD, from the code: "only points the map used" hid every cell the map did not use, and the map uses no tree cells and
+no built cell over STRUCT_TOP_M (4 m, 13 ft): so with it ticked no tree and a flat top at 13 ft. The ground's thin band
+is partly by definition: a cell is ground only within GROUND_M (8 in) of its own walk's ground, and its height is over
+that ground; a wall has no such rule across it. A picture's depth reaches CAST_MAX_M (8 m, 26 ft) at most, so a cell
+75 ft from a house, or 30 ft under the ground, came from a camera that was itself far off: a picture taken while the
+phone's place was lost, or a far view whose depth was wrong.
+BUILT: the page's box is now "only the ground, built things and trees" (by label, at any height); a picture whose camera
+stood not 1-8 ft over its walk's ground under it puts nothing in the together file; a cell over 3 ft under the ground
+is left out (a pool's from 5 ft); and every point carries SEEN BY, how many pictures of every walk put a point in its
+1 ft block (file v3), with a page slider to hide the points seen by fewer, after the owner's own reading that the
+consensus grows with the count. Counts of each in the log.
+NOT BUILT, next: the walls' 3-6 ft are the pictures placed apart within a walk (section 127: pictures' middles 26.8 in
+apart); the fix is each picture set onto the walk's agreed wall. The roofs: from the ground a phone sees eaves and
+gable ends within 26 ft, not a roof's slopes; the lidar has them and the page could draw them.

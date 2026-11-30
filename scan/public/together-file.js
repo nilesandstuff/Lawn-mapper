@@ -22,12 +22,17 @@ export function parseTogether(buf) {
   // v2 (2026-11-29): the points stand on the ground's own rise and fall, and each one's height over the ground is kept
   // apart, a byte in tenths of a metre (for "hide above"); a v1 file's heights were over the ground already
   let over;
-  if (hdr.over && o + n <= buf.byteLength) over = new Uint8Array(buf, o, n);
-  else { over = new Uint8Array(n); for (let i = 0; i < n; i++) over[i] = Math.max(0, Math.min(255, Math.round(pos[i * 3 + 2] / 10))); }
+  if (hdr.over && o + n <= buf.byteLength) { over = new Uint8Array(buf, o, n); o = up4(o + n); } else { over = new Uint8Array(n); for (let i = 0; i < n; i++) over[i] = Math.max(0, Math.min(255, Math.round(pos[i * 3 + 2] / 10))); }
+  // v3 (2026-11-30): how many pictures, of every walk, put a point in each point's 1 ft block (255 for 255 or more);
+  // an older file's points all count as seen enough
+  let seen;
+  if (hdr.seen && o + n <= buf.byteLength) seen = new Uint8Array(buf, o, n);
+  else seen = new Uint8Array(n).fill(255);
+  o = up4(o + n);
   // where each walk's points start: they are sorted by walk, in the header's order
   let at = 0;
   const walks = hdr.walks.map((w) => { const r = { ...w, start: at }; at += w.n; return r; });
-  return { hdr, walks, pos, col, used, grid, lidar, over };
+  return { hdr, walks, pos, col, used, grid, lidar, over, seen };
 }
 
 /** Unzip as it arrives, saying how far it has got (bytes of the zipped file). */

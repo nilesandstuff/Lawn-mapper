@@ -298,7 +298,7 @@ def main():
         assert r2.returncode == 0, r2.stderr[-2000:]
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
         assert "BY THE TOGETHER FILE'S RULE" in r2.stdout and "The weaker depth left out where better was seen" not in r2.stdout, "the rule measured, not applied to the file (BETTER_ON)"
-        assert "THE GROUND'S RISE AND FALL" in r2.stdout and "BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS" in r2.stdout and "THE DEPTH THAT LOOKED THROUGH A WALL" in r2.stdout, "the ground's heights and the points inside the buildings said"
+        assert "THE GROUND'S RISE AND FALL" in r2.stdout and "BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS" in r2.stdout and "THE DEPTH THAT LOOKED THROUGH A WALL" in r2.stdout and "SEEN BY" in r2.stdout and "LEFT OUT AS IMPOSSIBLE" in r2.stdout, "the ground's heights and the points inside the buildings said"
         # THE 3D VIEW OF EVERY WALK TOGETHER (--cloud): both walks, the wall standing where it is, the map's squares beside
         import gzip
         b_ = gzip.open(cf_).read()

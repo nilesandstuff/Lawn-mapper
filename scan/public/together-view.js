@@ -30,7 +30,7 @@ const east = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/N
 
 let renderer, scene, camera, controls;
 const objs = [];        // each walk: { pts, planes, mat }
-const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, kindCol: { value: KIND_COL.map(hex) } };
+const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, smin: { value: 0 }, kindCol: { value: KIND_COL.map(hex) } };
 
 async function main() {
   if (!walk) { $('#status').textContent = 'Which walk? Open this from a walk\'s twin page or the map.'; return; }
@@ -69,18 +69,23 @@ function build(T) {
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0, 0); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.maxDistance = 600; controls.minDistance = 0.3;
   // ONE SET OF ARRAYS, every walk a run of it: uploaded to the card once, drawn by each walk's own object
-  const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true), used = new THREE.BufferAttribute(T.used, 1), over = new THREE.BufferAttribute(T.over, 1);
+  const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true), used = new THREE.BufferAttribute(T.used, 1), over = new THREE.BufferAttribute(T.over, 1), seen = new THREE.BufferAttribute(T.seen, 1);
   const shader = {
     vertexShader: `
-      attribute vec4 col; attribute float used; attribute float over;
-      uniform float size, px, mode, usedOnly, hmax; uniform vec3 wcol; uniform vec3 kindCol[12];
+      attribute vec4 col; attribute float used; attribute float over; attribute float seen;
+      uniform float size, px, mode, usedOnly, hmax, smin; uniform vec3 wcol; uniform vec3 kindCol[12];
       varying vec3 vC;
       void main() {
         vec3 p = vec3(position.x, position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         float d = -mv.z;
-        bool gone = (usedOnly > 0.5 && used < 0.5) || over * 0.1 > hmax || d < 0.05;   // hide above: the height over the ground
         int k = int(col.a * 255.0 + 0.5);
+        // "only the ground, built things and trees" (the owner, 2026-11-30: "I'm not seeing any tree points"; "Everything
+        // stops about 10-15 feet off the ground"): the map uses no tree cells and no built ones over 13 ft, so the old
+        // "only points the map used" hid every tree and every roof edge; kept now by their label
+        bool kept = used > 0.5 || k == 6 || k == 8 || k == 9 || k == 10;
+        // hide above: the height over the ground; seen by fewer pictures than smin (the 1 ft block's pictures, every walk)
+        bool gone = (usedOnly > 0.5 && !kept) || over * 0.1 > hmax || seen < smin || d < 0.05;
         vec3 u = used < 0.5 ? vec3(0.28, 0.33, 0.41) : used < 1.5 ? vec3(0.13, 0.77, 0.37) : used < 2.5 ? vec3(0.94, 0.27, 0.27) : vec3(0.5, 0.11, 0.11);
         vC = mode < 0.5 ? col.rgb : mode < 1.5 ? wcol : mode < 2.5 ? kindCol[k < 12 ? k : 0] : u;
         gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
@@ -93,7 +98,7 @@ function build(T) {
     let pts = null;
     if (w.n) {
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', pos); geo.setAttribute('col', col); geo.setAttribute('used', used); geo.setAttribute('over', over);
+      geo.setAttribute('position', pos); geo.setAttribute('col', col); geo.setAttribute('used', used); geo.setAttribute('over', over); geo.setAttribute('seen', seen);
       geo.setDrawRange(w.start, w.n);
       pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
     }
@@ -158,6 +163,10 @@ function controlsUi(T) {
   $('#size').addEventListener('input', (e) => each((u) => { u.size.value = Number(e.target.value); }));
   const hm = () => { const v = Number($('#hmax').value); const top = v >= 61; each((u) => { u.hmax.value = top ? 1e6 : v / FT; }); $('#hmax-say').textContent = top ? 'nothing hidden' : `${v} ft up`; };
   $('#hmax').addEventListener('input', hm);
+  // SEEN BY (the owner, 2026-11-30: "the consensus gets clearer the more dots accumulate in the same spot"): a point
+  // stays only if at least this many pictures, of any walk, put a point in its 1 ft block
+  const sm = () => { const v = Number($('#smin').value); each((u) => { u.smin.value = v; }); $('#smin-say').textContent = v <= 1 ? 'every point' : `${v} photos or more`; };
+  if (!T.hdr.seen) { $('#smin').disabled = true; $('#smin-say').textContent = 'not in this file yet'; } else $('#smin').addEventListener('input', sm);
   void T;
 }
 

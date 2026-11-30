@@ -44,4 +44,14 @@ const body = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), len, hb])), 
   const ab = body.buffer.slice(body.byteOffset, body.byteOffset + body.length);
   assert.deepEqual([...parseTogether(ab).over], [3, 0, 25], 'a v1 file: over from its heights (cm to tenths of a metre, none under 0)');
 }
+{
+  // v3: how many pictures saw each point's block, after the height over the ground; older files all seen enough
+  const h3 = { ...hdr, v: 3, over: true, seen: true }, hb3 = Buffer.from(JSON.stringify(h3) + '  '), l3 = Buffer.alloc(4); l3.writeUInt32LE(hb3.length);
+  const b3 = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), l3, hb3])), pad(pos), pad(col), pad(used), pad(grid), pad(lidar), pad(Buffer.from([7, 0, 255])), pad(Buffer.from([1, 4, 255]))]);
+  const T3 = parseTogether(b3.buffer.slice(b3.byteOffset, b3.byteOffset + b3.length));
+  assert.deepEqual([...T3.over], [7, 0, 255]);
+  assert.deepEqual([...T3.seen], [1, 4, 255]);
+  const ab = body.buffer.slice(body.byteOffset, body.byteOffset + body.length);
+  assert.deepEqual([...parseTogether(ab).seen], [255, 255, 255], 'an older file: every point seen enough');
+}
 console.log('together.test.js: ok');

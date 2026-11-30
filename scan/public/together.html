@@ -42,20 +42,21 @@
     </select></label>
   </div>
   <div class="row">
-    <label><input type="checkbox" id="used"> only points the map used</label>
+    <label><input type="checkbox" id="used"> only the ground, built things and trees</label>
     <label><input type="checkbox" id="floor" checked> the map's squares underneath</label>
     <label><input type="checkbox" id="lidar" checked> the lidar's building outline</label>
     <label><input type="checkbox" id="planes"> the phone's flat surfaces (ARCore)</label>
   </div>
   <div class="row">
     <label>Hide above <input type="range" id="hmax" min="1" max="61" value="61"> <span id="hmax-say">nothing hidden</span></label>
+    <label>Seen by <input type="range" id="smin" min="1" max="12" value="1"> <span id="smin-say">every point</span></label>
     <label>Dots <input type="range" id="size" min="1" max="12" value="4"></label>
   </div>
   <div id="legend" class="dim"></div>
   <details>
     <summary>How to use this</summary>
     <p class="dim">Every walk the map is made from, each placed on the map the way the map places it, so where the walks disagree you see two copies of the same wall. One finger turns, two fingers move and zoom. Tick a walk off to hide its points.</p>
-    <p class="dim"><b>What the map used it for</b>: green ground, red built (walls, decks, roofs seen from under), dark red built but left out because that walk was not placed well enough, grey not used. <b>The map's squares</b> are drawn flat on the ground in the start page's colours, and the lidar's building outline as a white line, so a wall standing outside the outline, or squares made solid where no wall stands, show at once. <b>Hide above</b> takes off what is high (roofs, tree crowns) to see the walls near the ground.</p>
+    <p class="dim"><b>What the map used it for</b>: green ground, red built (walls, decks, roofs seen from under), dark red built but left out because that walk was not placed well enough, grey not used. <b>The map's squares</b> are drawn flat on the ground in the start page's colours, and the lidar's building outline as a white line, so a wall standing outside the outline, or squares made solid where no wall stands, show at once. <b>Hide above</b> takes off what is high (roofs, tree crowns) to see the walls near the ground. <b>Seen by</b> keeps only the points where at least that many photos, of any walk, put a point within the same foot: a real surface is seen again and again, a photo's bad depth only once.</p>
     <p class="dim">One point is kept for each 3 inch cube a walk saw (more coarsely if there are very many), and the file is made with the map, so it is as fresh as the map's last update.</p>
   </details>
 </main>
