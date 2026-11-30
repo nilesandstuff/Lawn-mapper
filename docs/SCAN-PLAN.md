@@ -6341,3 +6341,12 @@ at the next update (nothing is thrown away: each walk keeps its own). The trees 
 untouched (the owner's labels first). HARD (surfaces_selftest.py, made up): a wall seen near and raw by one walk and far
 and filled by another 1 ft off it, a second wall seen only far: the far cells by the near wall left out (400), the far
 wall and the ground kept whole. The wall study also says the walls together by this rule, on its squares.
+
+## 129. The rule and no cap, measured (S4 run 46338312109, Sun 2026-11-29, 9:01-10:15 pm Eastern)
+
+HARD: on the wall study's 21 squares the walks together by the together file's rule (the weaker depth only where no
+better was seen) 23.6 in, against 44.0 in for every cell (section 127: near only 22.9, raw only 23.0). The together
+file with no cap: 8,048,661 points, every tier at the 3 in cube, 971,070 of them cells the map used; 56.7 MB. Left out
+by the rule: built 1,546,498 of 2,016,199 (kept: neither better 121,714, one 53,163, both 294,824); ground 991,556 of
+1,492,925 (kept: neither 37,601, one 51,031, both 412,737). So about 7.1 million of the file's points are cells the map
+did not use (the trees, and whatever else the labeller did not call ground or built), untouched by the rule.
