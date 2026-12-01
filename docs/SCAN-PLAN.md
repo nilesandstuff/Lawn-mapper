@@ -6611,3 +6611,9 @@ SPECULATION:
     (133), so some of what the depth carves may be real crown.
   - Trees the lidar never saw need more than anywhere-depth gives: perhaps tree lines from three or more pictures
     from directions 30 degrees or more apart, so a block in front of a crown, seen from one side only, is not taken.
+PUBLISHED (S6 run 46551096800, 8:13 pm Eastern): grown-depth put in; 3,667,130 points, 29.8 MB. Each walk's carved
+crown, from every picture: 167k-352k blocks, of them past the lidar's crowns 40k-97k over the lidar's top, 50k-107k
+under 6 ft out from its edge and 8k-17k 6-8 ft out (the edge of the room). So a third to over half of what the walks
+carve as crown is where the lidar has none: ten years' growth, the lidar's coarse crown tops, or blocks taken in front
+of a crown (SPECULATION; the held-out sky and depth say grown-depth is no worse than lidar-depth by more than a few
+points, above).
