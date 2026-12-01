@@ -6829,3 +6829,38 @@ SPECULATION:
     the 3D view coloured by what the map used a point for shows which are the placed ones.
   - The deck blocks spread too far in the 2D map: not looked into yet (its three sources: boards lying flat 1-6 ft up
     by shape, the labeller's deck and stairs, ARCore's floors within 3 ft of boards seen).
+
+## 147. A built label seen through bare shrubs: the 3D file's built cells held to the map's built squares; a lidar deck shape is not deck all over (S6 46763181388, 46764747882, published 46766171195; Tue 2026-12-01, about 5:00-6:12 pm Eastern)
+
+The owner's answers to 146: in the 3D view by what the map used a point for, "a lot of them do actually go to 'built,
+left out' but most stay built" (so they are the walks' own depth cells that the labeller calls built, not lines put on
+the lidar). And of the deck blocks in the 2D map: "its grass, brick patio, leaf-off shrubs, and dormant/died-back plants.
+The circle brushes against deck stairs, the covered deck, the uncovered hot tub, and house... But none of those things
+are actually in the circle. It's just that this area has all of those things on the perimeter."
+READ FROM THE CODE: a lidar shape judged "a deck" (boards lying flat over 30% of what was looked at of it) made its WHOLE
+footprint deck (l_deck |= fp); and deck_by_label asks only that most built cells on a square be the labeller's floor,
+a foot or more up, on two sources: no height at all in common.
+BUILT: (1) within a lidar shape judged a deck, a square with ground cells (3 or more, and more than its built cells off
+the ground) and no boards within 2 squares is not deck (deck-as-lidar puts the old way back). (2) deck_by_label refuses a
+square whose ground cells are as many as its built cells or more AND whose floor cells' heights spread over 3 ft
+(deck-label-asis). (3) built-on-map-apply (default): in the together file, a cell the labeller calls built standing over
+2 squares off every square the map calls solid, deck, roof or pool is called low plants where 10 or more of the walk's
+own plant cells stand in the 5 by 5 squares round it, else "other", and not used by the map (the photos' lines put on
+the lidar are not asked). Study decks: what stands on the deck squares.
+HARD:
+  - The deck squares before (1,537 sq ft): the ground seen and called turf or paving on 655; ground cells as many as
+    built or more on 702; no built cells at all (a floor plane or a lidar shape alone) 322; the floor cells' heights
+    spread under 1.5 ft on 290, 1.5-3 ft 346, over 3 ft 408; a tenth or more of the yard labeller's cells there named
+    a tree or shrub on 291.
+  - (1) took 126-136 sq ft of the lidar deck shape's 943; (2) with it, the open structure 1,384 sq ft (968 from the
+    lidar's shapes, 416 from the walks alone): 153 sq ft fewer in all.
+  - A built label where the map calls nothing built, by walk: 46,706 of 337,564 (35,747 among plants), 9,294 of 241,564
+    (8,435), 8,847 of 270,292 (7,519), 8,750 of 150,357 (6,987), 5,227 of 143,327 (3,847), 6,427 of 87,507 (5,322),
+    10,678 of 60,235 (8,914), 14,681 of 93,991. Three in four or more stand among the walk's own plant cells.
+  - PUBLISHED 6:12 pm: 3,400,697 points. The 2D map: S4 46767537498, started 6:12 pm.
+SPECULATION:
+  - The one cause of both: the labeller names what shows BEHIND a bare shrub (the house, the deck, the stairs) and the
+    depth stops on the branches, so built and floor cells hang in the shrub. Leaf-on walks may not show it; the
+    labeller could be taught bare shrubs from the owner's corrections (the label-correction page).
+  - 153 sq ft may not be the whole of the owner's circle: 599 sq ft of deck still has the ground seen and called turf
+    or paving under it (a raised deck's ground is seen from the yard, so that alone does not say "no deck").
