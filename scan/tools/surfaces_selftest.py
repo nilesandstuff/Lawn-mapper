@@ -332,6 +332,19 @@ def noise_check():
     assert inside1 > 0.7, (inside1, wt1["said"])
     print(f"surfaces selftest, the trees from the walk alone: ok ({100 * inside:.0f}% of the tree points inside the tree seen all round, {100 * inside1:.0f}% seen from one side; "
           f"held out, the near tree cells held {100 * r_['near'][0] / max(1, r_['near'][1]):.0f}%)")
+    # A CELL'S OWN SIGNALS (cloud_study.cell_signals): a made-up picture, sky over far trees (no depth) over a deck's roof
+    # at 5 m; the three rows of tree just over the roof carry the roof's depth, as the owner saw ("tree was visible
+    # behind the covered deck... the trees about 30 feet further away got closer depth points attached"); a shrub at 3 m
+    # with its own depth all through stands beside
+    Dg_ = np.zeros((128, 72)); Gg_ = np.zeros((128, 72), int); Vg_ = np.zeros((128, 72), bool)
+    Gg_[:30] = 4; Gg_[30:70] = 3; Gg_[70:] = 2; Dg_[70:] = 5.0; Vg_[70:] = True
+    Dg_[67:70] = 5.1; Vg_[67:70] = True
+    Gg_[90:, :20] = 3; Dg_[90:, :20] = 3.0
+    Sg_ = CS.cell_signals(Dg_, Vg_, Gg_); ix_ = CS.SIG.index
+    assert Sg_[68, 40, ix_("borrow")] <= 10 and Sg_[68, 40, ix_("from")] == 2 and Sg_[68, 40, ix_("ownv")] < 125, "the tree over the roof carries the roof's depth, and most of its own kind has none"
+    assert Sg_[110, 5, ix_("borrow")] == 255 and Sg_[110, 5, ix_("ownv")] == 250, "the shrub's own depth is its own"
+    assert Sg_[110, 19, ix_("borrow")] > 80, "the shrub's edge is not at the roof's depth"
+    print("surfaces selftest, a cell's own signals: ok (the tree over a roof found by the roof's depth on it; the shrub beside left alone)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
     # of their own); the scattered bins go
@@ -417,8 +430,9 @@ def main():
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
         # the day's studies run on it (SURF_STUDY; cloud_study.py), the pictures moved
         rs_ = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_ + ".s"], capture_output=True, text=True,
-                             env={**os.environ, "SURF_STUDY": "reg-apply hreg-apply reliab trust-apply sky far-apply dedupe"})
+                             env={**os.environ, "SURF_STUDY": "reg-apply hreg-apply reliab trust-apply sky far-apply signals dedupe"})
         assert rs_.returncode == 0, rs_.stderr[-2000:]
+        assert "STUDY THE CELLS' OWN SIGNALS" in rs_.stdout, "the cells' own signals measured (cloud_study.signals)"
         assert "STUDY CONFIRMED BY ANOTHER WALK" in rs_.stdout and "STUDY KEPT BY WHAT ONE WALK KNOWS" in rs_.stdout, [l_[:300] for l_ in rs_.stdout.splitlines() if "STUDY" in l_ or "TOGETHER" in l_]
         for l_ in rs_.stdout.splitlines():
             if "STUDY" in l_:

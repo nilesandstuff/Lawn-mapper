@@ -731,6 +731,181 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
     return out
 
 
+
+# ---------------------------------------------------------------- what else a depth cell knows of itself (2026-12-01)
+
+SIG = ("edge", "rs", "lab", "borrow", "from", "ownv", "ownr", "inc", "bord", "skyd", "tex", "turn", "speed", "skyx")
+SIG_N = len(SIG)
+SIG_BINS = {      # name: (edges on the stored byte, the bins' names, the byte meaning "not known" or None)
+    "edge": ([10, 30, 80], ("a step under 5% to its neighbours", "5-15%", "15-40%", "40% or more"), 255),
+    "rs": ([10, 30, 80], ("raw and smoothed within 5%", "5-15%", "15-40%", "40% or more"), 255),
+    "lab": ([2, 3, 5, 10], ("1 cell from another label", "2", "3-4", "5-9", "10 or more"), None),
+    "borrow": ([10, 30, 80], ("within 5% of another kind's depth 3 cells round", "5-15%", "15-40%", "40% or more"), 255),
+    "ownv": ([62, 125, 187], ("under a quarter of its own kind round it has depth", "a quarter to a half", "a half to three quarters", "over three quarters"), None),
+    "ownr": ([60, 85, 115], ("under 0.6 of its own kind's depth round it", "0.6-0.85", "0.85-1.15", "over 1.15"), 255),
+    "inc": ([62, 125, 187], ("seen at under 15 degrees to its surface", "15-30", "30-49", "49 or more"), 255),
+    "bord": ([2, 5], ("at the picture's edge (0-1 cells)", "2-4 cells in", "5 or more"), None),
+    "skyd": ([2, 4, 10], ("1 cell from sky", "2-3", "4-9", "no sky within 10"), None),
+    "tex": ([4, 10, 25], ("flat colour (spread under 4)", "4-10", "10-25", "25 or more"), 255),
+    "turn": ([10, 30, 60], ("the camera turning under 10 degrees a second", "10-30", "30-60", "60 or more"), 255),
+    "speed": ([30, 80, 150], ("the camera moving under 1 ft a second", "1-2.6", "2.6-5", "5 or more"), 255),
+}
+SIG_GROUPS = ("none", "ground", "built", "tree", "sky", "pool")     # a picture's label groups (cell_signals' G)
+
+
+def cell_signals(D, valid, G, P=None, cam=None, raw=None, sm=None, lum=None, turn=None, speed=None):
+    """WHAT ELSE A DEPTH CELL KNOWS OF ITSELF, beside its range and how often it was seen (the owner, 2026-12-01: "Are
+    there other signals, besides just raw distance and number of times seen, that we can use to determine the
+    trustworthiness of depth points?... a point is correctly labeled tree, but an object closer to the camera places
+    the depth closer... tree was visible behind the covered deck. Because the roof and the deck was closer to the
+    camera, the trees about 30 feet further away got closer depth points attached"). One picture's grid (ny, nx):
+    D the depth used (m), valid where a cell is kept, G its label group (SIG_GROUPS), P the cells in space (ny, nx, 3)
+    and cam the camera, raw / sm the raw and the smoothed depth (0 where none), lum the picture's brightness spread a
+    cell, turn (degrees a second) and speed (m a second) of the camera. -> uint8 (ny, nx, SIG_N), the columns SIG:
+      edge    the largest step to a kept neighbour (4 round), as a share of the depth, x200 (255: no kept neighbour)
+      rs      raw against smoothed, |raw - sm| / sm x200 (255: one is missing)
+      lab     cells to the nearest cell of another label group (1-10)
+      borrow  the nearest depth among kept cells of ANOTHER solid group within 3 cells, as a share, x200 (255: none):
+              small means this cell's depth is its neighbour's of another kind -- THE NEARER THING'S DEPTH ON A FAR LABEL
+      from    that neighbour's group
+      ownv    of its own group's cells within 5 cells, the share with a kept depth, x250 (a far thing mostly has none)
+      ownr    its depth over the mean depth of its own group's kept cells within 5 cells, x100 (255: none)
+      inc     the sine of the angle between its line of sight and its surface (from its neighbours in space), x250
+      bord    cells from the picture's edge (0-10)
+      skyd    cells to the nearest sky cell (1-10; 10: none within)
+      tex     the picture's brightness spread in the cell (255: no picture)
+      turn, speed   the camera's, clipped (255: not known)
+      skyx    left 0 here: the walk's sky lines through its block, set later"""
+    from scipy import ndimage
+    ny, nx = D.shape
+    S = np.zeros((ny, nx, SIG_N), np.uint8)
+    Dn = np.where(valid, D, np.nan)
+
+    def sh(a, dj, di, fill):
+        out = np.full(a.shape, fill, a.dtype)
+        js, jd = (slice(max(0, -dj), ny - max(0, dj)), slice(max(0, dj), ny - max(0, -dj)))
+        is_, id_ = (slice(max(0, -di), nx - max(0, di)), slice(max(0, di), nx - max(0, -di)))
+        out[jd, id_] = a[js, is_]
+        return out
+
+    with np.errstate(invalid="ignore", divide="ignore"):
+        e = np.full((ny, nx), -1.0)
+        for dj, di in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            r = np.abs(sh(Dn, dj, di, np.nan) - Dn) / Dn
+            e = np.where(np.isfinite(r), np.maximum(e, r), e)
+        S[..., 0] = np.where(e < 0, 255, np.clip(np.round(e * 200), 0, 250))
+        if raw is not None and sm is not None:
+            both = (raw > 0) & (sm > 0)
+            S[..., 1] = np.where(both, np.clip(np.round(np.abs(raw - sm) / np.where(sm > 0, sm, 1) * 200), 0, 250), 255)
+        else:
+            S[..., 1] = 255
+        lab = np.zeros((ny, nx), np.int32)
+        for g in np.unique(G):
+            lab = np.where(G == g, ndimage.distance_transform_cdt(G == g, metric="chessboard"), lab)
+        S[..., 2] = np.clip(np.where(lab <= 0, 10, lab), 1, 10)             # a group filling the picture: 10
+        best = np.full((ny, nx), np.inf); frm = np.zeros((ny, nx), np.uint8)
+        solid = np.isin(G, (1, 2, 3, 5))
+        for dj in range(-3, 4):
+            for di in range(-3, 4):
+                if not (dj or di):
+                    continue
+                Gs = sh(G, dj, di, -1); Ds = sh(Dn, dj, di, np.nan)
+                ok = np.isfinite(Ds) & (Gs != G) & sh(solid, dj, di, False)
+                r = np.where(ok, np.abs(Ds - Dn) / Dn, np.inf)
+                tk = r < best
+                best = np.where(tk, r, best); frm = np.where(tk, Gs, frm).astype(np.uint8)
+        S[..., 3] = np.where(np.isfinite(best), np.clip(np.round(best * 200), 0, 250), 255)
+        S[..., 4] = np.where(np.isfinite(best), frm, 0)
+        ownv = np.zeros((ny, nx)); ownr = np.full((ny, nx), np.nan)
+        for g in np.unique(G):
+            own = G == g
+            cnt = ndimage.uniform_filter(own.astype(np.float64), 11, mode="constant") * 121
+            cv = ndimage.uniform_filter((own & valid).astype(np.float64), 11, mode="constant") * 121
+            sd = ndimage.uniform_filter(np.where(own & valid, D, 0.0).astype(np.float64), 11, mode="constant") * 121
+            ownv = np.where(own, cv / np.maximum(cnt, 1e-9), ownv)
+            ownr = np.where(own & (cv > 0.5), D / np.where(cv > 0.5, sd / np.maximum(cv, 1e-9), 1.0), ownr)
+        S[..., 5] = np.clip(np.round(ownv * 250), 0, 250)
+        S[..., 6] = np.where(np.isfinite(ownr), np.clip(np.round(ownr * 100), 0, 250), 255)
+        if P is not None and cam is not None:
+            Pn = np.where(valid[..., None], P, np.nan)
+            a = sh(Pn, 0, -1, np.nan) - sh(Pn, 0, 1, np.nan); b = sh(Pn, -1, 0, np.nan) - sh(Pn, 1, 0, np.nan)
+            n_ = np.cross(a, b); v = Pn - np.asarray(cam, np.float64)[None, None, :]
+            c = np.abs((n_ * v).sum(2)) / (np.linalg.norm(n_, axis=2) * np.linalg.norm(v, axis=2))
+            S[..., 7] = np.where(np.isfinite(c), np.clip(np.round(c * 250), 0, 250), 255)
+        else:
+            S[..., 7] = 255
+        jj, ii = np.mgrid[0:ny, 0:nx]
+        S[..., 8] = np.clip(np.minimum(np.minimum(ii, nx - 1 - ii), np.minimum(jj, ny - 1 - jj)), 0, 10)
+        sky = G == 4
+        S[..., 9] = np.clip(ndimage.distance_transform_cdt(~sky, metric="chessboard"), 1, 10) if sky.any() else 10
+        S[..., 10] = 255 if lum is None else np.clip(np.round(lum), 0, 250)
+        S[..., 11] = 255 if turn is None else int(np.clip(round(turn), 0, 250))
+        S[..., 12] = 255 if speed is None else int(np.clip(round(speed * 100), 0, 250))
+    return S
+
+
+def signals(walks, sky_min=3, min_n=2000):
+    """WHICH OF A CELL'S OWN SIGNALS SAY IT IS WRONG (a study). Two witnesses, neither the lidar: CONFIRMED, another walk
+    put a cell of the best depth in its 1 ft block or one beside it, among the cells another walk looked at
+    (_confirmed); and SKY THROUGH, sky_min or more of its own walk's sky lines crossed its block (column skyx), among
+    every cell. For each signal's bins and each group (ground, built, tree, the rest): the cells, the confirmed share,
+    WHAT THE TRUST TABLE EXPECTS of the same cells from their group, depth, pictures, range and height alone (139: so a
+    gap between the two is what the signal adds), and the sky-through share. Then the borrowed depth by pairs: a cell
+    of one group whose depth is within 15% of another kind's within 3 cells. -> printable lines"""
+    W, CL = _confirmed(walks)
+    if not CL or not all("sig" in w for w in W):
+        return []
+    K = np.concatenate([_trust_key(w) for w in W]); G = np.concatenate([_group(w) for w in W])
+    cf = np.concatenate([c for c, _ in CL]); lk = np.concatenate([l for _, l in CL])
+    S = np.concatenate([w["sig"] for w in W]); conf = np.concatenate([w["conf"] for w in W]); rng = np.concatenate([w["rng"] for w in W])
+    q = np.concatenate([w["q"] for w in W])
+    n_ = np.bincount(K[lk], minlength=TRUST_BINS).astype(np.float64); c_ = np.bincount(K[lk], weights=cf[lk], minlength=TRUST_BINS)
+    gr = np.array([cf[lk & (G == g)].mean() if (lk & (G == g)).any() else 0.0 for g in range(4)])
+    exp = np.where(n_[K] >= 100, c_[K] / np.maximum(n_[K], 1), gr[G])
+    skyx = S[:, SIG.index("skyx")] >= sky_min
+    names = ("ground", "built", "tree", "the rest")
+    pc = lambda a: f"{100 * float(a):.0f}%"  # noqa: E731
+
+    def row(sel):
+        a = sel & lk
+        if int(a.sum()) < min_n:
+            return f"{int(sel.sum()):,} cells (too few looked at)"
+        return f"{int(sel.sum()):,} cells, confirmed {pc(cf[a].mean())} (the table expects {pc(exp[a].mean())}), sky through {pc(skyx[sel].mean())}"
+
+    out = ["STUDY THE CELLS' OWN SIGNALS (confirmed: another walk's best depth in its block, of the cells another walk looked at; the table: "
+           "what group, depth, pictures, range and height alone expect of the same cells; sky through: 3 or more of its own walk's sky lines cross its block): "
+           + "; ".join(f"{names[g]} {row(G == g)}" for g in range(4)) + "."]
+    cols = dict(SIG_BINS)
+    cols["conf"] = ([127, 191, 229], ("raw confidence under 0.5", "0.5-0.75", "0.75-0.9", "0.9 or more"), None)
+    cols["range"] = ([2, 4, 6, 8, 10, 12, 15], ("under 6 ft", "6-13 ft", "13-20", "20-26", "26-33", "33-39", "39-49", "49 ft or more"), None)
+    for nm, (edges, bn, unk) in cols.items():
+        v = conf if nm == "conf" else rng if nm == "range" else S[:, SIG.index(nm)]
+        b = np.digitize(v, edges)
+        known = np.ones(len(v), bool) if unk is None else (v != unk)
+        for g in range(4):
+            parts = [f"{bn[i]}: {row((G == g) & known & (b == i))}" for i in range(len(bn)) if ((G == g) & known & (b == i)).sum() >= min_n]
+            if unk is not None and ((G == g) & ~known).sum() >= min_n:
+                parts.append(f"not known: {row((G == g) & ~known)}")
+            if parts:
+                out.append(f"STUDY SIGNAL {nm}, {names[g]}: " + "; ".join(parts) + ".")
+    # THE BORROWED DEPTH, by pairs: the cell's own label group in its picture is not kept, so by the map's group
+    bw = S[:, SIG.index("borrow")]; fr = S[:, SIG.index("from")]; lb = S[:, SIG.index("lab")]; ov = S[:, SIG.index("ownv")]
+    near = (bw <= 30) & (lb <= 3)
+    parts = []
+    for g in range(4):
+        for f_ in (1, 2, 3):
+            sel = (G == g) & near & (fr == f_)
+            if sel.sum() >= min_n:
+                parts.append(f"{names[g]} with the depth of {SIG_GROUPS[f_]} beside it: {row(sel)}; and under half of its own kind round it has depth: {row(sel & (ov < 125))}")
+        parts.append(f"{names[g]} with no other kind's depth beside it: {row((G == g) & ~near)}")
+    out.append("STUDY THE NEARER THING'S DEPTH ON ANOTHER LABEL (a cell within 3 cells of another label group whose kept depth is within 15% of its own): " + "; ".join(parts) + ".")
+    # weaker depth only (what a rule could leave out), by depth quality
+    for g in range(4):
+        parts = [f"{nm_}: {row((G == g) & (q == i))}" for i, nm_ in enumerate(("neither near nor raw", "one", "both"))]
+        out.append(f"STUDY SIGNAL depth quality, {names[g]}: " + "; ".join(parts) + ".")
+    return out
+
+
 def _group_pct(v, g, qs):
     """per group (g, sorted unique): the percentiles qs of v. -> (groups, counts, array (len(groups), len(qs)))"""
     o = np.lexsort((v, g)); v, g = v[o], g[o]

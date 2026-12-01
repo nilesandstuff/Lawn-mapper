@@ -296,6 +296,8 @@ SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.jso
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
+SIG_ON = bool({"signals", "bleed", "bleed-apply"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
+SIG_N = 14             # cloud_study.SIG_N
 STUDY_SAID = []        # printable lines, in the together file's log
 # THE PHOTOS' LINES PAST THEIR DEPTH (study far; cloud_study.march): a building's or a tree's cells the depth did not
 # reach, and the sky, followed out onto the lidar's tops
@@ -631,7 +633,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         keep[o[first]] = True
         return k_[keep]
     def take(w, rows):
-        for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy", "pic", "fill", "conf", "rng"):
+        for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy", "pic", "fill", "conf", "rng", "sig"):
             w[f] = w[f][rows]
     bd = better_depth(walks) if BETTER_ON else None
     if bd is not None:
@@ -677,7 +679,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     pair_ = np.unique(binv_.astype(np.int64) * (1 << 25) + PC_)
     seen = np.clip(np.bincount(pair_ >> 25, minlength=int(binv_.max()) + 1)[binv_], 0, 255).astype(np.uint8)
     del PC_, bv_, bk_, pair_
-    if {"reliab", "trust", "trust-apply"} & STUDY:   # WHICH CELLS ANOTHER WALK CONFIRMS (cloud_study.reliability, trust)
+    if {"reliab", "trust", "trust-apply", "signals"} & STUDY:   # WHICH CELLS ANOTHER WALK CONFIRMS (cloud_study.reliability, trust)
         import cloud_study as CS
         for w in walks:
             w["z"] = w["h"] + (lift(w["e"], w["n"]) if len(w["e"]) else 0.0)
@@ -690,6 +692,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                 w["seen"] = np.bincount(pr_ >> 25, minlength=int(iv_.max()) + 1)[iv_]
         if "reliab" in STUDY:
             STUDY_SAID.extend(CS.reliability(walks))
+        if "signals" in STUDY:
+            STUDY_SAID.extend(CS.signals(walks))
         if {"trust", "trust-apply"} & STUDY:
             opt_ = {k_.split("=")[0]: k_.split("=")[1] for k_ in STUDY if "=" in k_}
             tb_ = None
@@ -832,6 +836,18 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             from PIL import Image
         except Exception:
             colour = False
+    MOVES = {}           # each picture's camera turn (degrees a second) and speed (m a second), from the picture before it
+    if SIG_ON:
+        tt_ = np.array([float(k_.get("t", 0)) for k_ in keys])
+        dts_ = np.diff(tt_); dts_ = dts_[dts_ > 0]
+        un_ = 1000.0 if len(dts_) and np.median(dts_) > 50 else 1.0      # the pictures' times in milliseconds or seconds
+        for i_ in range(1, len(keys)):
+            dt_ = (tt_[i_] - tt_[i_ - 1]) / un_
+            if not (0.02 < dt_ <= 3.0) or keys[i_].get("c2w") is None or keys[i_ - 1].get("c2w") is None:
+                continue
+            A_, B_ = np.asarray(keys[i_]["c2w"], np.float64), np.asarray(keys[i_ - 1]["c2w"], np.float64)
+            cs_ = np.clip((np.trace(A_[:3, :3] @ B_[:3, :3].T) - 1) / 2, -1, 1)
+            MOVES[i_] = (float(np.degrees(np.arccos(cs_)) / dt_), float(np.linalg.norm(A_[:3, 3] - B_[:3, 3]) / dt_))
     for pic_no, k in enumerate(keys):
         if k.get("t", 0) < cut:
             continue
@@ -850,10 +866,12 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         # (--smooth) where the raw depth has nothing, ARCore's smoothed depth (key-NNNN.sdepth, no holes), to the same reach
         fsd = os.path.join(d, k["name"].replace(".jpg", ".sdepth"))
         hole = np.zeros(nx * ny, bool)
+        dist0_, sdist_, akg_, lum_ = dist, None, None, None
         if smooth and os.path.exists(fsd):
             sd = np.fromfile(fsd, dtype="<u2")
             if len(sd) >= 2 + nx * ny and int(sd[0]) == nx and int(sd[1]) == ny:
                 sdist = sd[2:2 + nx * ny].astype(np.float64) / 1000.0 * scale
+                sdist_ = sdist
                 hole = ~((dist > 0.4) & (conf >= CAST_CONF)) & (sdist > 0.4) & (sdist <= reach) & (lab < 12) & sure
                 dist = np.where(hole, sdist, dist); m = m | hole
         if not m.any():
@@ -877,6 +895,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             ab = np.fromfile(fa, dtype=np.uint8)
             if len(ab) >= 4 + nx * ny and (int(ab[0]) | (int(ab[1]) << 8)) == nx:
                 ak_all = ab[4:4 + nx * ny][np.flatnonzero(m)]
+                akg_ = ab[4:4 + nx * ny]
         # THE BUILT THINGS AT ANY HEIGHT (2026-11-27): the large labeller's walls, pillars, floors off the ground and
         # roofs seen from under, wherever they stand up to STRUCT_TOP_M, put down onto their squares with their height
         # and A POOL (11, the yard labeller; 2026-11-28) wherever its cells lie, at the ground or under it: a pool's water is
@@ -894,6 +913,9 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     from PIL import Image as _Im
                     im_ = np.asarray(_Im.open(fj_).convert("RGB")); Hh_, Ww_ = im_.shape[:2]
                     rgb_ = im_[np.clip(((jj + 0.5) / ny * Hh_).astype(int), 0, Hh_ - 1), np.clip(((ii + 0.5) / nx * Ww_).astype(int), 0, Ww_ - 1)]
+                    if SIG_ON and Hh_ >= ny and Ww_ >= nx:      # the picture's brightness spread in each depth cell
+                        bh_, bw_ = Hh_ // ny, Ww_ // nx
+                        lum_ = im_[:ny * bh_, :nx * bw_].mean(2).reshape(ny, bh_, nx, bw_).std(axis=(1, 3))
                 except Exception:
                     pass
             q_ = ((dist[m] < BETTER_NEAR_M).astype(np.uint8) + (~hole[m]).astype(np.uint8))
@@ -941,10 +963,34 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                                 except Exception:
                                     pass
                             FAR_RAYS.append((pic_no, V[:3, 3].astype(np.float64), fw_ / np.linalg.norm(fw_, axis=1, keepdims=True), code_, frgb_))
+        sig_ = np.zeros((len(P), SIG_N), np.uint8)
+        if CLOUD_ON and q_ is not None and SIG_ON:
+            import cloud_study as CS
+            gg_ = np.zeros(nx * ny, np.int64)
+            if akg_ is not None:
+                gg_[np.isin(akg_, (1, 2, 3, 4, 5))] = 1; gg_[np.isin(akg_, (8, 9, 10))] = 2; gg_[akg_ == TREE_KIND] = 3; gg_[akg_ == POOL_K] = 5
+            if SKY_IDX is not None:
+                fy0_ = os.path.join(d, k["name"].replace(".jpg", ".yk"))
+                if os.path.exists(fy0_):
+                    y0_ = np.fromfile(fy0_, dtype=np.uint8)
+                    if len(y0_) >= 4 + nx * ny and (int(y0_[0]) | (int(y0_[1]) << 8)) == nx:
+                        gg_[y0_[4:4 + nx * ny] == SKY_IDX] = 4
+            ja_, ia_ = np.divmod(np.arange(nx * ny), nx)
+            ua_, va_ = 2 * (ia_ + 0.5) / nx - 1, 1 - 2 * (ja_ + 0.5) / ny
+            ra_ = np.stack([ua_, va_, -np.ones_like(ua_), np.ones_like(ua_)], 1) @ Pi.T
+            rb_ = np.stack([ua_, va_, np.ones_like(ua_), np.ones_like(ua_)], 1) @ Pi.T
+            da_ = (rb_[:, :3] / rb_[:, 3:4] - ra_[:, :3] / ra_[:, 3:4]) @ V[:3, :3].T
+            da_ /= np.linalg.norm(da_, axis=1, keepdims=True)
+            Pg_ = V[:3, 3][None, :] + da_ * dist[:, None]
+            rawg_ = np.where((dist0_ > 0.4) & (conf >= CAST_CONF), dist0_, 0.0)
+            mv_ = MOVES.get(pic_no, (None, None))
+            sig_ = CS.cell_signals(dist.reshape(ny, nx), m.reshape(ny, nx), gg_.reshape(ny, nx), P=Pg_.reshape(ny, nx, 3), cam=V[:3, 3],
+                                   raw=rawg_.reshape(ny, nx), sm=None if sdist_ is None else sdist_.reshape(ny, nx), lum=lum_,
+                                   turn=mv_[0], speed=mv_[1]).reshape(-1, SIG_N)[np.flatnonzero(m)]
         if CLOUD_ON and q_ is not None:
             CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_,
                                 gmed[near].astype(np.float32), np.repeat(V[:3, 3][None, :], len(P), 0).astype(np.float32), np.full(len(P), pic_no, np.uint32),
-                                hole[m].astype(np.uint8), np.round(conf[m] * 255).astype(np.uint8)))
+                                hole[m].astype(np.uint8), np.round(conf[m] * 255).astype(np.uint8), sig_))
             if len(CLOUD_CELLS) >= 40:
                 t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear(); CLOUD_CELLS.append(t_)
         if k["name"] in ylab:
@@ -1203,6 +1249,8 @@ def load_walk(d):
             in_ = np.all((bi_ >= 0) & (bi_ < sh_), 1)
             ns_ = np.zeros(len(P_), np.int32); ns_[in_] = sg_[tuple(bi_[in_].T)]
             hit_ = ns_ >= SKY_MIN
+            if SIG_ON:
+                t_[10][:, 13] = np.clip(ns_, 0, 255)             # skyx: the walk's sky lines through each cell's block
             grp_ = np.where(t_[2] == 1, 0, np.where(t_[2] >= 2, 1, np.where(t_[1] == 6, 2, 3)))
             hh_ = t_[0][:, 1]
             STUDY_SAID.append(f"STUDY THE SKY SEEN THROUGH, walk {wname_}: {sum(len(d_) for _, _, d_ in SKY_RAYS):,} sky rays from {len(SKY_RAYS)} pictures; cells in a block {SKY_MIN} or more crossed: "
@@ -1286,14 +1334,14 @@ def load_walk(d):
                 hi_ = mr_["hit"][ok_]; ps_ = mr_["pos"][ok_]; n_ = len(hi_)
                 if n_:
                     add_ = (ps_.astype(np.float32), np.where(K_[hi_] == 1, 8, 6).astype(np.uint8), np.full(n_, 4, np.uint8), RGB_[hi_].astype(np.uint8), np.zeros(n_, np.uint8),
-                            mr_["gy"][ok_].astype(np.float32), C_[hi_].astype(np.float32), PIC_[hi_], np.ones(n_, np.uint8), np.zeros(n_, np.uint8))
+                            mr_["gy"][ok_].astype(np.float32), C_[hi_].astype(np.float32), PIC_[hi_], np.ones(n_, np.uint8), np.zeros(n_, np.uint8), np.zeros((n_, SIG_N), np.uint8))
                     t_ = tuple(np.concatenate([a_, b_]) for a_, b_ in zip(t_, add_))
                 if wt_ is not None and "wtrees-apply" in STUDY:
                     cr_ = wt_                                   # the walk's own trees in place of the carved lidar crowns
                 if cr_ is not None and ("crown-apply" in STUDY or "wtrees-apply" in STUDY) and len(cr_["hit"]):
                     hi_ = cr_["hit"]; n_ = len(hi_)
                     add_ = (cr_["pos"].astype(np.float32), np.full(n_, 6, np.uint8), np.full(n_, 4, np.uint8), RGB_[hi_].astype(np.uint8), np.zeros(n_, np.uint8),
-                            cr_["gy"].astype(np.float32), C_[hi_].astype(np.float32), PIC_[hi_], np.ones(n_, np.uint8), np.zeros(n_, np.uint8))
+                            cr_["gy"].astype(np.float32), C_[hi_].astype(np.float32), PIC_[hi_], np.ones(n_, np.uint8), np.zeros(n_, np.uint8), np.zeros((n_, SIG_N), np.uint8))
                     t_ = tuple(np.concatenate([a_, b_]) for a_, b_ in zip(t_, add_))
         if t_ is not None:
             xs_, hs_, zs_ = (t_[0][:, i].astype(np.float64) for i in range(3))
@@ -1301,12 +1349,12 @@ def load_walk(d):
             rng_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1).astype(np.float32)
             CLOUD_MAP.append({"name": wname_, "e": cth * xs_ - sth * (-zs_) + T["tx"], "n": sth * xs_ + cth * (-zs_) + T["ty"],
                               "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "q": t_[4], "gy": t_[5].astype(np.float64), "pic": t_[7],
-                              "fill": t_[8], "conf": t_[9], "rng": rng_, "built": not left_})
+                              "fill": t_[8], "conf": t_[9], "rng": rng_, "sig": t_[10], "built": not left_})
         else:
             z_ = np.zeros(0)
             CLOUD_MAP.append({"name": wname_, "e": z_, "n": z_, "h": z_, "kind": np.zeros(0, np.uint8), "used": np.zeros(0, np.uint8),
                               "rgb": np.zeros((0, 3), np.uint8), "q": np.zeros(0, np.uint8), "gy": z_, "pic": np.zeros(0, np.uint32),
-                              "fill": np.zeros(0, np.uint8), "conf": np.zeros(0, np.uint8), "rng": np.zeros(0, np.float32), "built": not left_})
+                              "fill": np.zeros(0, np.uint8), "conf": np.zeros(0, np.uint8), "rng": np.zeros(0, np.float32), "sig": np.zeros((0, SIG_N), np.uint8), "built": not left_})
     if worst > BUILT_FIT_M and fit.get("by") != "the reference":
         built = tuple(a_[:0] for a_ in built); planes = []
         note += f"; ITS BUILT THINGS LEFT OUT (its corners agree only within {worst * 39.37:.0f} in)"
@@ -1320,6 +1368,7 @@ def main():
     SMOOTH, COLOUR, ADE = "--smooth" in sys.argv, "--colour" in sys.argv, "--ade" in sys.argv
     if "--reach" in a:     # metres: how far a picture's depth is cast onto the ground (CAST_MAX_M by default)
         i = a.index("--reach"); REACH = float(a[i + 1]); a = a[:i] + a[i + 2:]
+    REACH = next((float(k_.split("=")[1]) for k_ in STUDY if k_.startswith("reach-m=")), REACH)     # a study's own reach, metres
     edits = None
     if "--edits" in a:     # the owner's erasures (edits/<map>.json): a ground square erased is not called
         i = a.index("--edits"); ef = a[i + 1]; a = a[:i] + a[i + 2:]
