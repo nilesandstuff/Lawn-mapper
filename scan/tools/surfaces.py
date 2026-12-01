@@ -299,7 +299,7 @@ STUDY_SAID = []        # printable lines, in the together file's log
 # THE PHOTOS' LINES PAST THEIR DEPTH (study far; cloud_study.march): a building's or a tree's cells the depth did not
 # reach, and the sky, followed out onto the lidar's tops
 FAR_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3), code 1 building 2 tree, rgb (k, 3))
-YK_BUILT, YK_TREE = set(), set()
+YK_BUILT, YK_TREE, YK_GROUND = set(), set(), set()
 WALK_GROUND = []       # the walk being read: (x0, z0, cell, ground height grid [z, x]), session
 LIDAR_GRID = None      # {i0, j0, cell, tops, vtops} metres over the ground, rows south to north
 OCC_SAID = []          # each walk: (its name, cells tested, left out by quality [0, 1], by used [other, ground, built])
@@ -920,12 +920,12 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                         SKY_RAYS.append((pic_no, V[:3, 3].astype(np.float64), sw_ / np.linalg.norm(sw_, axis=1, keepdims=True)))
                     if {"far", "far-apply"} & STUDY:
                         ykv_ = yb_[4:4 + nx * ny]
-                        for code_, set_ in ((1, YK_BUILT), (2, YK_TREE)):
-                            fm_ = np.isin(ykv_, list(set_)) & ~m
+                        for code_, set_ in ((1, YK_BUILT), (2, YK_TREE)) + (((4, YK_GROUND),) if {"wtrees", "wtrees-apply"} & STUDY else ()):
+                            fm_ = np.isin(ykv_, list(set_)) & (~m if code_ != 4 else True)
                             fi_ = np.flatnonzero(fm_)
                             if not len(fi_):
                                 continue
-                            fi_ = np.random.default_rng(pic_no * 3 + code_).choice(fi_, min(len(fi_), 400 if (code_ == 2 and {"crown", "crown-apply"} & STUDY) else 150), replace=False)
+                            fi_ = np.random.default_rng(pic_no * 3 + code_).choice(fi_, min(len(fi_), 400 if (code_ == 2 and {"crown", "crown-apply", "wtrees", "wtrees-apply"} & STUDY) else 150), replace=False)
                             fj2_, fi2_ = np.divmod(fi_, nx)
                             fu_, fv_ = 2 * (fi2_ + 0.5) / nx - 1, 1 - 2 * (fj2_ + 0.5) / ny
                             fa_ = np.stack([fu_, fv_, -np.ones_like(fu_), np.ones_like(fu_)], 1) @ Pi.T
@@ -1260,16 +1260,34 @@ def load_walk(d):
                                   + f"; carved from every picture in the room {cs_['use']}: {cs_['carved']:,} blocks, {cs_['stopped']:,} tree lines stopped on it; past the lidar's crowns "
                                   + ", ".join(f"{k_} {v_:,}" for k_, v_ in cs_["beyond"].items())
                                   + ("; PUT IN in place of the lidar's crowns" if "crown-apply" in STUDY else "") + ".")
+            wt_ = None
+            if {"wtrees", "wtrees-apply"} & STUDY:      # THE TREES FROM THE WALK ALONE, NO LIDAR (cloud_study.walk_trees)
+                Pf_ = np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]].astype(np.float64); Cf_ = t_[6].astype(np.float64)
+                fs_ = np.random.default_rng(len(Pf_) + 1).choice(len(Pf_), min(len(Pf_), 150_000), replace=False) if len(Pf_) else np.zeros(0, np.int64)
+                Df_ = Pf_[fs_] - Cf_[fs_]; Rf_ = np.linalg.norm(Df_, axis=1); kf_ = Rf_ > 1.5
+                nt_ = (t_[1] == 6) & (t_[2] == 0) & (np.linalg.norm(Pf_ - Cf_, axis=1) <= TREE_NEAR_M) & (t_[4] >= 1)
+                wt_ = CS.walk_trees(C_, D_, K_, PIC_.astype(np.int64), WALK_GROUND[0], tomap_, LIDAR_GRID,
+                                    free=(Cf_[fs_][kf_], Df_[kf_] / Rf_[kf_, None], Rf_[kf_], t_[7][fs_][kf_].astype(np.int64)),
+                                    near=(Pf_[nt_], t_[7][nt_].astype(np.int64)))
+                ws_ = wt_["said"]
+                pc_ = lambda a__: f"{100 * a__[0] / max(1, a__[1]):.0f}%"  # noqa: E731
+                STUDY_SAID.append(f"STUDY THE TREES FROM THE WALK ALONE, walk {wname_}: {ws_['lines']['tree']:,} tree lines, {ws_['lines']['sky']:,} sky, {ws_['lines']['ground']:,} ground, {ws_['lines']['depth']:,} depth, {ws_['near']:,} near tree cells; held out: "
+                                  + "; ".join(f"{nm_}: {rr_['blocks']:,} blocks, meet {pc_(rr_['sky'])} of the sky, {pc_(rr_['ground'])} of the ground lines, {pc_(rr_['depth'])} of the depth, {pc_(rr_['tree'])} of the tree lines, "
+                                              f"hold {pc_(rr_['near'])} of the near tree cells; its tree points {ws_['placed'][nm_]['n']:,}, under 6 ft up {ws_['placed'][nm_]['low']}%, 6-20 ft {ws_['placed'][nm_]['mid']}%, over 20 ft {ws_['placed'][nm_]['high']}%"
+                                              for nm_, rr_ in ws_["rules"].items())
+                                  + f"; put in by {ws_['use']}: {len(wt_['hit']):,} tree points" + ("; PUT IN" if "wtrees-apply" in STUDY else "") + ".")
             if "far-apply" in STUDY:
                 ok_ = ((hk_ == 1) & (hw_ == 1)) | ((hk_ == 2) & (hw_ == 2))
-                if cr_ is not None and "crown-apply" in STUDY:
+                if (cr_ is not None and "crown-apply" in STUDY) or (wt_ is not None and "wtrees-apply" in STUDY):
                     ok_ = (hk_ == 1) & (hw_ == 1)
                 hi_ = mr_["hit"][ok_]; ps_ = mr_["pos"][ok_]; n_ = len(hi_)
                 if n_:
                     add_ = (ps_.astype(np.float32), np.where(K_[hi_] == 1, 8, 6).astype(np.uint8), np.full(n_, 4, np.uint8), RGB_[hi_].astype(np.uint8), np.zeros(n_, np.uint8),
                             mr_["gy"][ok_].astype(np.float32), C_[hi_].astype(np.float32), PIC_[hi_], np.ones(n_, np.uint8), np.zeros(n_, np.uint8))
                     t_ = tuple(np.concatenate([a_, b_]) for a_, b_ in zip(t_, add_))
-                if cr_ is not None and "crown-apply" in STUDY and len(cr_["hit"]):
+                if wt_ is not None and "wtrees-apply" in STUDY:
+                    cr_ = wt_                                   # the walk's own trees in place of the carved lidar crowns
+                if cr_ is not None and ("crown-apply" in STUDY or "wtrees-apply" in STUDY) and len(cr_["hit"]):
                     hi_ = cr_["hit"]; n_ = len(hi_)
                     add_ = (cr_["pos"].astype(np.float32), np.full(n_, 6, np.uint8), np.full(n_, 4, np.uint8), RGB_[hi_].astype(np.uint8), np.zeros(n_, np.uint8),
                             cr_["gy"].astype(np.float32), C_[hi_].astype(np.float32), PIC_[hi_], np.ones(n_, np.uint8), np.zeros(n_, np.uint8))
@@ -1339,6 +1357,7 @@ def main():
                 SKY_IDX = yk_.index("sky")
                 YK_BUILT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("house", "shed", "hot tub"))
                 YK_TREE.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("tree", "evergreen", "tree or evergreen"))
+                YK_GROUND.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "paving", "rock"))
             except Exception:
                 SKY_IDX = None
             break

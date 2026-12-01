@@ -564,6 +564,148 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-
     return {"pos": np.c_[p[:, 0], p[:, 1] - gyh, p[:, 2]], "gy": gyh, "hit": hit, "said": said}
 
 
+WT_RULES = ("sky+depth", "sky+depth+ground", "+spread", "+spread, 5 pictures")
+
+
+def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+spread", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
+               lo=1.0, hi=25.0, frac=0.05, spread=0.95):
+    """THE TREES FROM THE WALK ALONE (2026-12-01). The owner, of 140-142: "I'm not liking the reliance on the lidar.
+    Lidar is honestly just poor at seeing trees... skinny trees completely just don't show up... trees grow out over
+    time, not just up... homeowners can prune trees dramatically... trees can be planted after the lidar is flown...
+    We have a tremendous advantage over lidar by having on the ground views... I'd rather we figure out how to make
+    better use of that". So no lidar crown here at all: any 2 ft block from lo to hi metres up may be tree. (L gives only
+    the squares' frame, and its buildings' tops, where a line stops: the walk's house, 139.)
+    WHAT EACH LINE SAYS: a tree line (code 2; a tree pixel the depth did not reach) that a tree is somewhere along it;
+    a sky line (0) that its whole way is empty; a GROUND line (4; a pixel of grass, paving, bare ground...) that its way
+    is empty down to where it meets the walk's own ground (what carves the air under and before the crowns, where no
+    sky is seen); a depth line (free: camera, direction, length) that its way is empty to 0.6 m short of its depth.
+    A block is TREE when tree lines of 3 different pictures (5 in the last rule) crossed it, the lines saying empty are
+    at most frac of all, and (+spread) the tree lines through it came from different sides: the length of the mean of
+    their directions in the plan at most spread (0.95: about 35 degrees apart; lines from one place cross by the camera
+    with nothing there, lines from many places cross only where the thing is).
+    Measured on the pictures it was not made from (odd against even, and back): the share of their sky, ground and depth
+    lines meeting it (lower is better), of their tree lines (higher), and of their NEAR TREE CELLS (near: positions and
+    pictures of tree cells within 13 ft of both depths, 138's best tree evidence) in a block of it or one beside.
+    -> {"pos", "gy", "hit": the tree lines placed, "said"}: each tree line at the first block along it crossed by 85% as
+    many pictures' tree lines as the most along it (made up, a tree seen from one side: at half, 52% of the points fell
+    inside it, the rest on the side facing the walk; at 85%, 99%, and still most of its blocks hold a point)"""
+    from scipy import ndimage
+    gx0, gz0, gc, G = ground
+    tops = np.asarray(L["tops"], np.float64)
+    H0, W0 = tops.shape
+    Hb, Wb = -(-H0 // block), -(-W0 // block)
+    nz = int(np.ceil(hi / dz)) + 1
+    shape = (Hb, Wb, nz); nb = int(np.prod(shape))
+    k_lo = int(np.floor(lo / dz))
+    code = np.asarray(code).astype(np.int64); pic = np.asarray(pic).astype(np.int64)
+    ln = np.full(len(C), reach)
+    if free is not None and len(free[0]):
+        C = np.concatenate([C, free[0]]); D = np.concatenate([D, free[1]]); ln = np.r_[ln, np.minimum(free[2] - 0.6, reach)]
+        code = np.r_[code, np.full(len(free[0]), 3)]; pic = np.r_[pic, free[3].astype(np.int64)]
+    n = len(C)
+    li, ls, lk = [], [], []
+    alive = np.ones(n, bool); last = np.full(n, -1, np.int64)
+    for s in np.arange(start, reach, step):
+        alive &= ln > s
+        a = np.flatnonzero(alive)
+        if not len(a):
+            break
+        p = C[a] + D[a] * s
+        gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
+        hh = p[:, 1] - G[gj, gi]
+        e, nn = tomap(p[:, 0], p[:, 2])
+        c = np.floor(e / L["cell"]).astype(np.int64) - L["i0"]; r = np.floor(nn / L["cell"]).astype(np.int64) - L["j0"]
+        ins = (c >= 0) & (r >= 0) & (c < W0) & (r < H0)
+        tb = np.zeros(len(a)); tb[ins] = tops[r[ins], c[ins]]
+        bld = ins & (tb > 0) & (hh <= tb)
+        gnd = (code[a] == 4) & (hh <= 0.15)
+        alive[a[bld | gnd | (hh > hi + 2) | (hh < -1.0)]] = False
+        k_ = np.floor(hh / dz).astype(np.int64)
+        ok = ins & ~bld & ~gnd & (k_ >= k_lo) & (k_ < nz)
+        if ok.any():
+            kk = np.ravel_multi_index((r[ok] // block, c[ok] // block, k_[ok]), shape)
+            ai = a[ok]
+            new = kk != last[ai]
+            li.append(ai[new].astype(np.int32)); ls.append(np.full(int(new.sum()), s, np.float32)); lk.append(kk[new].astype(np.int32))
+            last[ai[new]] = kk[new]
+    li = np.concatenate(li).astype(np.int64) if li else np.zeros(0, np.int64)
+    ls = np.concatenate(ls) if ls else np.zeros(0, np.float32)
+    lk = np.concatenate(lk).astype(np.int64) if lk else np.zeros(0, np.int64)
+    cd = code[li]; par = pic[li] % 2
+    dpl = D[:, [0, 2]] / np.maximum(np.linalg.norm(D[:, [0, 2]], axis=1, keepdims=True), 1e-9)
+    nkey = None
+    if near is not None and len(near[0]):        # the near tree cells' blocks
+        e, nn = tomap(near[0][:, 0], near[0][:, 2])
+        gi = np.clip(np.floor((near[0][:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((near[0][:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
+        rr_ = (np.floor(nn / L["cell"]).astype(np.int64) - L["j0"]) // block; cc_ = (np.floor(e / L["cell"]).astype(np.int64) - L["i0"]) // block
+        kz_ = np.floor((near[0][:, 1] - G[gj, gi]) / dz).astype(np.int64)
+        okn = (rr_ >= 0) & (cc_ >= 0) & (rr_ < Hb) & (cc_ < Wb) & (kz_ >= k_lo) & (kz_ < nz)
+        nkey = (rr_[okn], cc_[okn], kz_[okn], near[1][okn] % 2)
+
+    def carve(sel, rule):
+        tw = sel & (cd == 2)
+        t = np.bincount(lk[tw], minlength=nb)
+        pr = np.unique(lk[tw] * (1 << 20) + (pic[li[tw]] & ((1 << 20) - 1)))
+        tp = np.bincount(pr >> 20, minlength=nb)
+        emp = (cd == 0) | (cd == 3) | ((cd == 4) & (rule != "sky+depth"))
+        e = np.bincount(lk[sel & emp], minlength=nb)
+        vol = (t >= 2) & (tp >= (5 if rule.endswith("5 pictures") else 3)) & (e <= frac * (t + e))
+        if rule.startswith("+spread"):
+            sx = np.bincount(lk[tw], weights=dpl[li[tw], 0], minlength=nb); sz = np.bincount(lk[tw], weights=dpl[li[tw], 1], minlength=nb)
+            vol &= np.hypot(sx, sz) <= spread * np.maximum(t, 1)
+        return vol, tp
+
+    def meets(vol, sel, te):
+        m = vol[lk] & sel
+        hit = np.zeros(n, bool); hit[li[m]] = True
+        out = {}
+        for code_, nm in ((0, "sky"), (2, "tree"), (3, "depth"), (4, "ground")):
+            lines = np.zeros(n, bool); lines[li[sel & (cd == code_)]] = True
+            out[nm] = [int((hit & lines).sum()), int(lines.sum())]
+        if nkey is not None:
+            v3 = ndimage.binary_dilation(vol.reshape(shape), np.ones((3, 3, 3), bool))
+            s_ = nkey[3] == te
+            out["near"] = [int(v3[nkey[0][s_], nkey[1][s_], nkey[2][s_]].sum()), int(s_.sum())]
+        else:
+            out["near"] = [0, 0]
+        return out
+
+    def place(vol, tp):
+        m = np.flatnonzero(vol[lk] & (cd == 2))
+        mx = np.zeros(n); np.maximum.at(mx, li[m], tp[lk[m]].astype(np.float64))
+        m = m[tp[lk[m]] >= 0.85 * mx[li[m]]]
+        first = np.full(n, np.inf)
+        np.minimum.at(first, li[m], ls[m].astype(np.float64))
+        hit = np.flatnonzero(np.isfinite(first)); at = first[hit]
+        p = C[hit] + D[hit] * at[:, None]
+        gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
+        return hit, p, G[gj, gi]
+
+    said = {"lines": {nm: int((code == c_).sum()) for c_, nm in ((2, "tree"), (0, "sky"), (4, "ground"), (3, "depth"))},
+            "near": 0 if nkey is None else len(nkey[0]), "rules": {}, "placed": {}, "use": use}
+    for rule in WT_RULES:
+        tot = {k_: [0, 0] for k_ in ("sky", "tree", "depth", "ground", "near")}; nbk = 0
+        for tr, te in ((0, 1), (1, 0)):
+            vol, _ = carve(par == tr, rule)
+            m_ = meets(vol, par == te, te)
+            for k_ in tot:
+                tot[k_][0] += m_[k_][0]; tot[k_][1] += m_[k_][1]
+            nbk += int(vol.sum())
+        tot["blocks"] = nbk // 2
+        said["rules"][rule] = tot
+    out = None
+    for rule in WT_RULES:
+        vol, tp = carve(np.ones(len(li), bool), rule)
+        hit, p, gy = place(vol, tp)
+        hh = p[:, 1] - gy; k = max(1, len(hh))
+        said["placed"][rule] = {"n": len(hit), "low": round(100 * float(np.sum(hh < 1.83)) / k), "mid": round(100 * float(np.sum((hh >= 1.83) & (hh < 6.1))) / k),
+                                "high": round(100 * float(np.sum(hh >= 6.1)) / k)}
+        if rule == use:
+            out = {"pos": np.c_[p[:, 0], hh, p[:, 2]], "gy": gy, "hit": hit}
+    out["said"] = said
+    return out
+
+
 def _group_pct(v, g, qs):
     """per group (g, sorted unique): the percentiles qs of v. -> (groups, counts, array (len(groups), len(qs)))"""
     o = np.lexsort((v, g)); v, g = v[o], g[o]

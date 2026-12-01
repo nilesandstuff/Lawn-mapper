@@ -301,6 +301,37 @@ def noise_check():
     assert tree_c > 0.9 and np.mean(xs > 12.8) > 0.25 and np.mean(xs < 14.6) > 0.9 and cr["said"]["beyond"]["under 6 ft out"] > 0, (tree_l, tree_c, np.mean(xs > 12.8), cr["said"])
     print(f"surfaces selftest, a crown grown past the lidar: ok (the tree lines meeting the lidar's crown {100 * tree_l:.0f}%, the grown room's carved {100 * tree_c:.0f}%; "
           f"{100 * np.mean(xs > 12.8):.0f}% of the tree points past the lidar's edge, {cr['said']['beyond']['under 6 ft out']:,} blocks under 6 ft out)")
+    # THE TREES FROM THE WALK ALONE (cloud_study.walk_trees): no lidar crown at all; a tree x 10-14 m, 3-8 m up, seen by
+    # pictures all round it and then by pictures from one side only; tree pixels, sky past it and grass before and
+    # round it. Its tree points are put inside it, and the air before it (no sky seen there) is not taken.
+    def wt_case(arc):
+        rg = np.random.default_rng(5)
+        Lw = {"i0": 0, "j0": -50, "cell": 0.3048, "tops": np.zeros((100, 100)), "vtops": np.zeros((100, 100))}
+        real_ = lambda p_: (p_[..., 0] > 10) & (p_[..., 0] < 14) & (np.abs(p_[..., 2]) < 2) & (p_[..., 1] > 3) & (p_[..., 1] < 8)  # noqa: E731
+        Cs, Ds, Ks, Ps = [], [], [], []
+        for pi_ in range(40):
+            a_ = arc[0] + (arc[1] - arc[0]) * pi_ / 39
+            cam = np.array([12 + 10 * np.cos(a_), 1.5, 10 * np.sin(a_)])
+            for code_, lo_, hi_ in ((2, [10.2, 3.2, -1.8], [13.8, 7.8, 1.8]), (0, [6, 9, -8], [18, 14, 8]), (4, [0, 0.0, -14], [24, 0.0, 14])):
+                tg = rg.uniform(lo_, hi_, (80, 3))
+                d_ = tg - cam; d_ /= np.linalg.norm(d_, axis=1, keepdims=True)
+                if code_ != 2:   # a sky or grass line cannot pass through the tree
+                    ss_ = np.arange(0.5, 40, 0.2)
+                    d_ = d_[~real_(cam[None, None, :] + d_[:, None, :] * ss_[None, :, None]).any(1)]
+                Cs.append(np.repeat(cam[None, :], len(d_), 0)); Ds.append(d_); Ks.append(np.full(len(d_), code_, np.uint8)); Ps.append(np.full(len(d_), pi_))
+        C_, D_, K_, P_ = (np.concatenate(v_) for v_ in (Cs, Ds, Ks, Ps))
+        nr_ = rg.uniform([10.2, 3.2, -1.8], [13.8, 7.8, 1.8], (400, 3))
+        wt = CS.walk_trees(C_, D_, K_, P_, (-5.0, -30.0, 1.0, np.zeros((60, 60))), lambda x_, z_: (x_, -z_), Lw, near=(nr_, np.arange(400)))
+        ps = wt["pos"]
+        inside = np.mean((ps[:, 0] > 9.4) & (ps[:, 0] < 14.6) & (np.abs(ps[:, 2]) < 2.6) & (ps[:, 1] > 2.4) & (ps[:, 1] < 8.6))
+        return wt, inside
+    wt, inside = wt_case((0, 2 * np.pi))
+    r_ = wt["said"]["rules"]["+spread"]
+    assert inside > 0.85 and r_["tree"][0] > 0.7 * r_["tree"][1] and r_["sky"][0] < 0.1 * r_["sky"][1] and r_["ground"][0] < 0.1 * max(1, r_["ground"][1]) and r_["near"][0] > 0.7 * r_["near"][1], (inside, r_)
+    wt1, inside1 = wt_case((2 * np.pi / 3, 4 * np.pi / 3))
+    assert inside1 > 0.7, (inside1, wt1["said"])
+    print(f"surfaces selftest, the trees from the walk alone: ok ({100 * inside:.0f}% of the tree points inside the tree seen all round, {100 * inside1:.0f}% seen from one side; "
+          f"held out, the near tree cells held {100 * r_['near'][0] / max(1, r_['near'][1]):.0f}%)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
     # of their own); the scattered bins go
