@@ -6689,3 +6689,58 @@ SPECULATION:
     was seen past them; trunks and shrubs are still there from the phone's own depth within 13 ft.
   - Equal contradiction is not equal canopy: the held-out pictures stand where the walk stood. The canopy's plan from
     above wants a witness that looks down: the NAIP check, still to build.
+
+## 144. What else a depth cell knows of itself, and a nearer thing's depth on a far label (S6 46594692225, 46595360154, 46596227558, 46597030272; Tue 2026-12-01, about 2:00-3:10 am Eastern)
+
+The owner: "take a bit of a step back and look harder at the points... Not just in regards to trees, but everything...
+Are there other signals, besides just raw distance and number of times seen, that we can use to determine the
+trustworthiness of depth points? I think we've observed decent accuracy up to like 60 feet... And other times we've seen
+inaccurate points closer than that." And: "a point is correctly labeled tree, but an object closer to the camera places
+the depth closer... tree was visible behind the covered deck. Because the roof and the deck was closer to the camera, the
+trees about 30 feet further away got closer depth points attached. And beyond that, trees just being barely visible over
+the top of some other object are likely to get closer depth points attached."
+BUILT: cloud_study.cell_signals, a picture's grid at a time, carried with each cell (study signals; SIG): the step to
+its neighbours' depth; raw against smoothed; cells to another label; ANOTHER KIND'S DEPTH BESIDE IT (the nearest depth
+among kept cells of another solid label group within 5 cells) and whose; the share of its own kind round it that has a
+depth, and its depth over theirs; its sight's angle to its surface; cells from the picture's edge and from sky; the
+picture's brightness spread; the camera's turn and speed; the walk's sky lines through its block. cloud_study.signals
+measures each, bin by bin and group by group, against two witnesses, neither the lidar: CONFIRMED (another walk's best
+depth in its 1 ft block or one beside, 138) beside WHAT THE TRUST TABLE EXPECTS of the same cells (139), and SKY THROUGH
+(3 or more of its own walk's sky lines cross its block). And the witness BY KIND: another walk's best-depth ground,
+built or tree there. Two rules, both default from here: sky-label, rim-apply.
+HARD (nine walks, reach 39 ft unless said; cells after the together file's thinning):
+  - A CELL THE YARD LABELLER CALLS SKY: 1,317,573 cells (reach 60 ft; 13% of all): another walk's best depth finds
+    nothing at 97%, the walk's sky lines cross 93%. sky-label leaves them out at the picture: 1,637,531 of 24,939,119
+    cells with a depth; "the rest" then confirmed 59% (48% before), sky through 5% (28%).
+  - WHAT ADDS NOTHING to the table (confirmed within 2 points of expected in every bin of 2,000 cells or more): the
+    camera's turn and speed, the picture's edge, the sight's angle, the brightness spread (apart from sky), the raw
+    confidence, the step to the neighbours under 40%.
+  - WHAT ADDS A LITTLE: raw and smoothed 15% or more apart: ground 68-71% confirmed against 78-81% expected, the rest
+    57-65% against 69-72%, tree at 40%+ 29-32% against 38-41% (built unmoved, 91-94%). A cell under 0.6 of its own
+    kind's depth round it: tree 31-32% against 43-45%, sky through 23-32% (7% for all tree); the rest 61-66% against
+    73-79%. A built cell over 1.15 of its own kind's: 56-58% against 63-68%.
+  - BY RANGE (reach 60 ft; confirmed): built 99% under 6 ft, 97% 6-13, 90% 13-20, 77% 20-26, 71% 26-33, 48% 33-49, 52%
+    past 49; ground 92, 87, 79, 63, 57, 51, 49, 38; tree 58, 55, 26, 15, 9, 6, 4, 5 (a crown is seldom within any
+    walk's best depth, so seldom confirmed, right or wrong).
+  - "CONFIRMED" CANNOT SEE A WRONG LABEL: a tree cell with built's depth beside it is confirmed 42% against 21% expected
+    -- it sits on the built thing. By kind, range for range, the weaker depth (built there / tree there / nothing /
+    sky through):
+        13-26 ft   with built's depth beside it  43% / 33% / 48% / 18%     with no other kind's   5% /  8% / 89% / 11%
+        26 ft+     with built's depth beside it  14% / 12% / 80% / 20%     with no other kind's   1% /  3% / 96% /  6%
+        under 13   with built's depth beside it  89% / 74% /  6% /  5%     with no other kind's  27% / 33% / 63% / 13%
+    the best depth: under 13 ft 79% / 79% / 9% / 7% against 31% / 42% / 53% / 20%; 13-26 ft 74% / 66% / 23% / 10%
+    against 21% / 28% / 69% / 8%. So where such a cell is, a built thing is there more often than a tree, the other way
+    round from tree cells with no other kind's depth beside them.
+  - HOW DEEP IN THE LABEL: flat to 5 cells (13-26 ft: built there 48, 48, 47, 44, 40% at 1-5 cells in). The rule takes 5.
+  - The other way round, a built cell with a tree's depth beside it (weaker depth, 13-26 ft): built there 65% against
+    82%, tree there 39% against 14%; 26 ft+: 35% against 57%. Not acted on.
+  - rim-apply (a tree cell 5 cells or fewer from another label, its depth within 15% of a built cell's within 5 cells,
+    whatever its depth's quality): 92,343 of 1,687,986 tree cells before tree-near.
+SPECULATION:
+  - The cause is the phone's depth, coarser than the labels, spreading a near thing's depth a few cells past its edge
+    onto what shows behind it; 5 cells may not be its whole width (the share had not fallen off by 5).
+  - Under 13 ft both built and tree are there for most such cells (a shrub against a wall, or the witness's 1 ft block
+    and its neighbours holding both), so the rule also takes a real shrub's rim; its inner cells stay.
+  - No witness here looks at the air past a roof's edge, where the owner's deck case puts the far trees' points: sky
+    through (18-20% against 6-11%) is the only one, and it needs sky behind.
+  - Raw against smoothed, and a cell's depth against its own kind's round it, could be added to the trust table's bins.
