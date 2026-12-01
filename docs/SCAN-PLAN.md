@@ -6560,3 +6560,27 @@ SPECULATION:
     range bins carry this phone's depth. A second lot's walks would test it.
   - The trees' 25% bar is a judgement, not a measure: the trees cannot be confirmed above the best depth's reach, so
     their share understates them. The purple lidar-placed points carry the crowns instead.
+
+## 140. The crowns carved by each walk's own sky (S6 run 46549549525, Mon 2026-11-30, about 7:55 pm Eastern)
+The owner, after 139: "The house looks much better. Keep trying with the trees". And their standing idea (2026-11-24):
+compare "whether or not tree or sky is visible from a position" with what the lidar says, the lidar giving the distance.
+BUILT (cloud_study.carve_crowns, crown / crown-apply): the lidar's crowns, a 2 ft block round and 1.5 m over
+their top, from 1 m up, are the room a crown may be in. Every one of a walk's tree lines (tree pixels its depth did not
+reach, now 400 a picture) and sky lines is followed through it; a block is crown when 2 or more tree lines crossed it
+and its sky lines are at most a share of the two (a sky line says the whole of its way is empty; a tree line only that
+something is somewhere along it). crown-apply puts each tree line's point where it first meets the carved crown, in
+place of where it first meets the lidar's (139). Made-up test: a crown with its east half gone, sky lines meeting it
+100% by the lidar, 19% carved, tree lines 100%.
+HARD (each walk carved from its odd pictures and measured on its even, and back):
+  the lidar's crowns met 48-73% of the walk's sky lines through them, and 85-96% of its tree lines;
+  carved at 5% sky: 10-22% of the sky (one walk, 1795557888788, 42%) and 92-95% of the trees;
+  at 15%: 15-29% (52%) and 93-96%; at 30%: 25-38% (62%) and 93-97%.
+  So carved crowns contradict the photos' sky two to five times less than the lidar's, and catch MORE of the tree
+  lines, not fewer. The carved crowns, from every picture: 114k-238k blocks a walk, of the lidar's 940k in the room
+  (each walk sees only part of the crowns). 5% is the default; crown-apply joins STUDY_DEFAULT.
+  The together file with it: 3,569,030 points, 28.9 MB.
+SPECULATION:
+  - The lidar's crowns meeting half the sky is leaf-off (late November) as much as drift: a summer walk would carve
+    less. The carve is the crown as it stands on the day of the walk.
+  - Where a walk saw no tree lines the carved crown is empty, not absent: the fused model should keep the lidar's crown
+    there and take the carved one only where a walk looked.

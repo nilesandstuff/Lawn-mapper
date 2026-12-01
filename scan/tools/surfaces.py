@@ -288,7 +288,7 @@ SEEN_BLOCK_M = 0.3048
 # those cells out; reliab, which cells another walk confirms. THE DEFAULT (S4 and the live app; docs/SCAN-PLAN.md 139):
 # what the nine walks proved worth doing, each by a measure it was not fitted on. reg is not in it (it measured as
 # nothing); S6 sets SURF_STUDY itself, so "" there means none.
-STUDY_DEFAULT = "hreg-apply sky-apply far-apply trust-apply trust-tree=0.25 trust-built dedupe"
+STUDY_DEFAULT = "hreg-apply sky-apply far-apply crown-apply trust-apply trust-tree=0.25 trust-built dedupe"
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session

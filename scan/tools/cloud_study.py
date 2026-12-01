@@ -394,7 +394,7 @@ def march(C, D, code, ground, tomap, L, step=0.3, start=1.0, reach=45.0):
     return {"hit": k, "pos": np.c_[p[:, 0], p[:, 1] - G[gj, gi], p[:, 2]], "gy": G[gj, gi], "under": hit_u[k], "what": hit_w[k], "range": hit_s[k], "over": over_sq}
 
 
-def carve_crowns(C, D, code, pic, ground, tomap, L, block=2, dz=0.5, step=0.25, start=1.0, reach=45.0, tmin=2, fracs=(0.05, 0.15, 0.3), frac=0.15):
+def carve_crowns(C, D, code, pic, ground, tomap, L, block=2, dz=0.5, step=0.25, start=1.0, reach=45.0, tmin=2, fracs=(0.05, 0.15, 0.3), frac=0.05):
     """THE CROWNS CARVED BY THE WALK'S OWN SKY (2026-12-01; the owner: "Keep trying with the trees", and of 2026-11-24:
     "we can rely on color a lot for tweaking canopies beyond the distance of the actual depth finding by comparing
     whether or not tree or sky is visible from a position and comparing that with what the lidar says there should
@@ -402,7 +402,7 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, block=2, dz=0.5, step=0.25, 
     L) round, from 1 m up to 1.5 m over their top, are the room a crown may be in; every tree line (code 2) and sky line
     (code 0) of the walk is followed through it, and each block of it counts the lines of each that crossed it (once a
     line; a line stops where it goes under a lidar building's top). A block is CROWN when tmin or more tree lines
-    crossed it and the sky lines are at most frac of the two. Measured on the pictures it was not carved from (odd
+    crossed it and the sky lines are at most frac of the two (5%: docs/SCAN-PLAN.md 140). Measured on the pictures it was not carved from (odd
     against even and back): the share of their sky lines that meet the crown (lower is better) and of their tree lines
     that do (higher is better), the lidar's crowns as they are against the carved.
     -> {"pos": (k, 3) x, height over the ground, z of each tree line where it first meets the carved crown (carved
