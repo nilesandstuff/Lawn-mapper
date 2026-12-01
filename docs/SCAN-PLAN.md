@@ -6690,7 +6690,7 @@ SPECULATION:
   - Equal contradiction is not equal canopy: the held-out pictures stand where the walk stood. The canopy's plan from
     above wants a witness that looks down: the NAIP check, still to build.
 
-## 144. What else a depth cell knows of itself, and a nearer thing's depth on a far label (S6 46594692225, 46595360154, 46596227558, 46597030272; Tue 2026-12-01, about 2:00-3:10 am Eastern)
+## 144. What else a depth cell knows of itself, and a nearer thing's depth on a far label (S6 46594692225, 46595360154, 46596227558, 46597030272, published 46597733318; Tue 2026-12-01, about 1:35-2:30 am Eastern)
 
 The owner: "take a bit of a step back and look harder at the points... Not just in regards to trees, but everything...
 Are there other signals, besides just raw distance and number of times seen, that we can use to determine the
@@ -6739,6 +6739,8 @@ HARD (nine walks, reach 39 ft unless said; cells after the together file's thinn
     82%, tree there 39% against 14%; 26 ft+: 35% against 57%. Not acted on.
   - rim-apply (a tree cell 5 cells or fewer from another label, its depth within 15% of a built cell's within 5 cells,
     whatever its depth's quality): 92,343 of 1,687,986 tree cells before tree-near.
+  - PUBLISHED (2:28 am, with 143's trees): 3,415,639 points (3,437,407 before); after tree-near the rim rule left out
+    8,255 of the 69,069 tree cells that remained (12%).
 SPECULATION:
   - The cause is the phone's depth, coarser than the labels, spreading a near thing's depth a few cells past its edge
     onto what shows behind it; 5 cells may not be its whole width (the share had not fallen off by 5).
