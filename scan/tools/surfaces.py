@@ -298,7 +298,7 @@ SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.jso
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
-SIG_ON = bool({"signals", "rim", "rim-apply", "thru", "thru-apply"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
+SIG_ON = bool({"signals", "rim", "rim-apply", "thru", "trust-thru"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
 SIG_N = 15             # cloud_study.SIG_N
 RIM_CELLS = next((int(k_.split("=")[1]) for k_ in STUDY if k_.startswith("rim-cells=") and k_.split("=")[1].isdigit()), 5)   # how deep in its label a tree cell with built's depth beside it is left out
 SKY_LABEL = [0, 0]     # (study sky-label) cells the yard labeller calls sky, left out of a walk; every cell with a depth
@@ -703,11 +703,11 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             opt_ = {k_.split("=")[0]: k_.split("=")[1] for k_ in STUDY if "=" in k_}
             tb_ = None
             try:       # the rates fitted on the owner's nine walks (docs/SCAN-PLAN.md 139), for a map of one walk
-                tb_ = [np.nan if v_ < 0 else v_ / 100.0 for v_ in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "trust-table.json")))["rates"]]
+                tb_ = [np.nan if v_ < 0 else v_ / 100.0 for v_ in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "trust-table-thru.json" if "trust-thru" in STUDY else "trust-table.json")))["rates"]]
             except Exception:
                 tb_ = None
             keeps_, said_, rt_ = CS.trust(walks, thr=float(opt_.get("trust-thr", 0.5)), built="trust-built" in STUDY,
-                                          thr_tree=float(opt_["trust-tree"]) if "trust-tree" in opt_ else None, table=tb_)
+                                          thr_tree=float(opt_["trust-tree"]) if "trust-tree" in opt_ else None, table=tb_, thru="trust-thru" in STUDY)
             STUDY_SAID.extend(said_)
             if rt_ is not None and "trust-table" in STUDY:      # the fitted rates, whole percent (-1 none), to keep
                 STUDY_SAID.append("STUDY TRUST TABLE " + json.dumps([-1 if not np.isfinite(v_) else int(round(100 * v_)) for v_ in rt_], separators=(",", ":")))
@@ -1300,7 +1300,7 @@ def load_walk(d):
         if "sky-label" in STUDY and SKY_LABEL[1]:
             SKYL_SAID.append((SKY_LABEL[0], SKY_LABEL[1]))
         # SEEN THROUGH BY THE WALK'S OWN RAW DEPTH (cloud_study.seen_through; docs/SCAN-PLAN.md 145): kept with each cell
-        if t_ is not None and ({"signals", "thru", "thru-apply"} & STUDY) and len(t_) > 10 and len(t_[0]):
+        if t_ is not None and ({"signals", "thru", "trust-thru"} & STUDY) and len(t_) > 10 and len(t_[0]):
             Pt_ = np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]].astype(np.float64)
             t_[10][:, 14] = CS.seen_through(Pt_, t_[6].astype(np.float64), t_[7].astype(np.int64), (t_[8] == 0) & (t_[4] >= 1))
         # A NEARER BUILT THING'S DEPTH ON A TREE LABEL (study rim, rim-apply; docs/SCAN-PLAN.md 144; the owner: "tree was

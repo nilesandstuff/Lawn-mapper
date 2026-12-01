@@ -265,19 +265,26 @@ def reliability(walks, block=0.3048, col=1.83, looked_min=20):
     return out
 
 
-def _trust_key(w):
+def _trust_key(w, thru=False):
     """A cell's bin by what ONE walk knows of it: its group (ground, built, tree, the rest), its depth (neither near nor
     raw, one, both), how many of its walk's own pictures saw its foot (1, 2, 3-4, 5-9, 10+), its range (<6, 6-13, 13-20,
     20-26, 26+ ft) and its height (under 8 ft, 8-20, 20+)."""
     d = np.where(w["q"] >= 2, 2, np.where(w["q"] == 1, 1, 0))
     p = np.digitize(w["seen"], [2, 3, 5, 10]); r = np.digitize(w["rng"], [2, 4, 6, 8]); hb = np.digitize(w["h"], [2.5, 6.0])
-    return (((_group(w) * 3 + d) * 5 + p) * 5 + r) * 3 + hb
+    k = (((_group(w) * 3 + d) * 5 + p) * 5 + r) * 3 + hb
+    if not thru:
+        return k
+    # and (thru, docs/SCAN-PLAN.md 145) how many of its walk's OTHER pictures' raw depth lines pass through its 6 in
+    # block (none, 1-2, 3 or more): not a sign of empty air but of space the walk measured well, and the more the surer
+    t = np.digitize(w["sig"][:, SIG_THRU], [1, 3]) if "sig" in w and len(w["sig"]) else np.zeros(len(k), np.int64)
+    return k * 3 + t
 
 
 TRUST_BINS = 4 * 3 * 5 * 5 * 3
+SIG_THRU = 14          # SIG.index("thru")
 
 
-def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False, table=None):
+def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False, table=None, thru=False):
     """WHICH CELLS TO KEEP BY WHAT ONE WALK KNOWS (a study): each bin of _trust_key's confirmed share among the cells
     another walk looked at; a bin under thr is left out (one with fewer than min_n looked-at cells, or any cell the map
     used or of the best depth, stays). Proved two ways round: fitted on half the walks, measured on the other half.
@@ -287,7 +294,10 @@ def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False, table=None):
     will. Walks need "z" and "seen" (own pictures). -> (keep mask a walk, printable lines, the rate table)"""
     W, CL = _confirmed(walks)
     keeps = [np.ones(len(w["e"]), bool) for w in walks]
-    K = [_trust_key(w) for w in W]
+    K = [_trust_key(w, thru) for w in W]
+    NB = TRUST_BINS * (3 if thru else 1)
+    if table is not None and len(table) != NB:          # a table fitted without (or with) the lines through: not this one's
+        table = None
     at = [i for i, w in enumerate(walks) if len(w["e"])]
 
     def drop(q, rate):
@@ -307,7 +317,7 @@ def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False, table=None):
         return keeps, [f"STUDY KEPT BY WHAT ONE WALK KNOWS, by the table fitted before: {nd:,} of {sum(len(w['e']) for w in W):,} cells left out."], rate
 
     def fit(ix):
-        n = np.zeros(TRUST_BINS); c = np.zeros(TRUST_BINS)
+        n = np.zeros(NB); c = np.zeros(NB)
         for q in ix:
             cf, lk = CL[q]
             np.add.at(n, K[q][lk], 1); np.add.at(c, K[q][lk & cf], 1)
@@ -341,7 +351,7 @@ def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False, table=None):
         n_all += len(dr)
         for gi in range(4):
             d_all[gi] += int((dr & (g == gi)).sum()); n_g[gi] += int((g == gi).sum())
-    nb = [int(np.sum(rate[gi * 225:(gi + 1) * 225] < thr)) for gi in range(4)]
+    nb = [int(np.sum(rate[gi * (NB // 4):(gi + 1) * (NB // 4)] < thr)) for gi in range(4)]
     lines.append(f"STUDY KEPT BY WHAT ONE WALK KNOWS, fitted on every walk: {int(d_all.sum()):,} of {n_all:,} cells would go ("
                  + ", ".join(f"{names[gi]} {d_all[gi]:,} of {n_g[gi]:,}, {nb[gi]} bins" for gi in range(4)) + ").")
     return keeps, lines, rate
