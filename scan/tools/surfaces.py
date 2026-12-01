@@ -1335,6 +1335,11 @@ def load_walk(d):
                 LG_, ss_ = CS.shapes_by_walk(LIDAR_GRID, em_, nm2_, t_[1], t_[4], t_[0][:, 1])
                 SHAPE_SAID.append((ss_["shapes"], ss_["plants"], ss_["sqft"], ss_["unseen"]))
             mr_ = CS.march(C_, D_, K_, WALK_GROUND[0], tomap_, LG_)
+            if "shapes" in STUDY:       # what the walk has on each lidar shape, and the building lines put there (a study's table)
+                bk_ = (mr_["what"] == 1) & (K_[mr_["hit"]] == 1)
+                pe_, pn_ = tomap_(mr_["pos"][bk_, 0].astype(np.float64), mr_["pos"][bk_, 2].astype(np.float64))
+                e0_, n0_ = tomap_(t_[0][:, 0].astype(np.float64), t_[0][:, 2].astype(np.float64))
+                STUDY_SAID.append(f"STUDY THE LIDAR'S SHAPES BY THE WALK'S OWN CELLS, walk {wname_}: " + "; ".join(CS.shapes_table(LIDAR_GRID, e0_, n0_, t_[1], t_[4], t_[0][:, 1], t_[2], pe_, pn_)) + ".")
             hk_ = K_[mr_["hit"]]; hw_ = mr_["what"]; hu_ = mr_["under"]
             def band_(sel_):
                 return ", ".join(f"{nm_} {int((sel_ & (hu_ >= a_) & (hu_ < b_)).sum()):,}" for nm_, a_, b_ in (("under 1 ft", 0, 0.3), ("1-3 ft", 0.3, 1.0), ("3-10 ft", 1.0, 3.0), ("10 ft or more", 3.0, 1e9)))

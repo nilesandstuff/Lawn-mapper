@@ -390,6 +390,42 @@ def shapes_by_walk(L, e, n, kind, q, h, min_n=30, grow=2):
     return out, said
 
 
+
+def shapes_table(L, e, n, kind, q, h, used, pe=None, pn=None, least=20, grow=2):
+    """WHAT A WALK HAS ON EACH LIDAR SHAPE (a study's table, sizes and counts only): for each shape (its squares joined,
+    `grow` squares round them) the walk's own cells off the ground by what the labeller calls them and by the depth's
+    quality, and (pe, pn) the photos' building lines the march put on it. -> printable parts, the largest count first"""
+    from scipy import ndimage
+    tops = np.asarray(L["tops"])
+    lab, k = ndimage.label(tops > 0, structure=np.ones((3, 3)))
+    if not k:
+        return []
+    big = ndimage.grey_dilation(lab, size=(2 * grow + 1, 2 * grow + 1))
+    H, W = tops.shape
+
+    def at(e_, n_):
+        c = np.floor(np.asarray(e_) / L["cell"]).astype(np.int64) - L["i0"]; r = np.floor(np.asarray(n_) / L["cell"]).astype(np.int64) - L["j0"]
+        ok = (c >= 0) & (r >= 0) & (c < W) & (r < H)
+        li = np.zeros(len(c), np.int64); li[ok] = big[r[ok], c[ok]]
+        return li
+    li = at(e, n)
+    up = np.asarray(h) > 0.3
+    grp = np.where(np.isin(kind, (8, 9, 10)), 0, np.where(np.isin(kind, (2, 6)), 1, np.where(np.isin(kind, (1, 3, 4, 5)), 2, 3)))
+    cnt = np.zeros((k + 1, 4, 2), np.int64)
+    np.add.at(cnt, (li[up], grp[up], (np.asarray(q)[up] >= 1).astype(np.int64)), 1)
+    pl = np.bincount(at(pe, pn), minlength=k + 1) if pe is not None and len(pe) else np.zeros(k + 1, np.int64)
+    area = np.bincount(lab.ravel(), minlength=k + 1) * (L["cell"] * 3.281) ** 2
+    top = ndimage.maximum(tops, lab, index=np.arange(k + 1))
+    out = []
+    for i in np.argsort(-(cnt[:, :, :].sum((1, 2)) + pl)):
+        if i == 0 or (cnt[i].sum() + pl[i]) < least:
+            continue
+        c = cnt[i]
+        out.append(f"a shape of {area[i]:,.0f} sq ft, {top[i] * 3.281:.0f} ft tall: the walk's cells called built {c[0].sum():,} (near or raw {c[0, 1]:,}), plants {c[1].sum():,} ({c[1, 1]:,}), "
+                   f"ground {c[2].sum():,} ({c[2, 1]:,}), other {c[3].sum():,} ({c[3, 1]:,}); building lines put on it {pl[i]:,}")
+    return out
+
+
 def march(C, D, code, ground, tomap, L, step=0.3, start=1.0, reach=45.0):
     """THE PHOTOS' LINES PAST THEIR DEPTH, ON THE LIDAR (2026-11-30; the owner: "use the improved sky labels to get a
     better view of roof peaks and trees", and of 2026-11-24: "comparing whether or not tree or sky is visible from a
