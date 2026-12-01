@@ -71,7 +71,7 @@ export function lidarOnSquares(model, origin, { cellM = CELL_M } = {}) {
   return { cellM, i0, j0, w, h, kinds, tops, vtops };
 }
 
-async function sql(statement, params = []) {
+export async function sql(statement, params = []) {
   const token = process.env.CLOUDFLARE_API_TOKEN, h = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const acct = await account(token);
   const j = await (await fetch(`${API}/accounts/${acct}/d1/database?name=lawn-mapper`, { headers: h })).json();

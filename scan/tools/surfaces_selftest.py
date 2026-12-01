@@ -9,6 +9,7 @@ where nothing was seen, a deck's boards 0.6 m up, a pool in front of it (by its 
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -355,6 +356,31 @@ def noise_check():
     Pq_ = np.concatenate(Pq_); th_ = CS.seen_through(Pq_, np.concatenate(Cq_), np.array(pq_), np.ones(len(Pq_), bool))
     assert (th_[:12000] >= 2).mean() < 0.02 and (th_[12000:] >= 2).mean() > 0.7, ((th_[:12000] >= 2).mean(), (th_[12000:] >= 2).mean())
     print(f"surfaces selftest, seen through by the walk's other pictures: ok (the wall {100 * (th_[:12000] >= 2).mean():.0f}%, the sheet hung before it {100 * (th_[12000:] >= 2).mean():.0f}%)")
+    # THE CANOPY FROM ABOVE (cloud_study.naip_canopy; a study's witness only): a made-up lot, a smooth bright lawn, four
+    # rough darker crowns and a grey drive in NAIP; the lidar knows three crowns (the fourth planted since). The map's
+    # canopy: one crown right, the new crown right, and a false sheet over open lawn
+    from scipy import ndimage as _nd
+    rn_ = np.random.default_rng(3); yy_, xx_ = np.mgrid[0:200, 0:200]
+    Rn_ = np.full((200, 200), 60.0); Gn_ = np.full((200, 200), 110.0); Nn_ = np.full((200, 200), 200.0)
+    disc_ = lambda cy_, cx_, rr_: (yy_ - cy_) ** 2 + (xx_ - cx_) ** 2 < rr_ * rr_  # noqa: E731
+    cr_ = disc_(50, 50, 25) | disc_(140, 60, 30) | disc_(90, 150, 28) | disc_(160, 160, 20)
+    tx_ = _nd.uniform_filter(rn_.normal(0, 35, (200, 200)), 3) * 3
+    Nn_[cr_] = 150 + tx_[cr_]; Gn_[cr_] = 80; Rn_[cr_] = 45
+    dv_ = (xx_ > 95) & (xx_ < 110); Rn_[dv_] = Gn_[dv_] = 120; Nn_[dv_] = 100; cr_ &= ~dv_
+    NGt_ = {"i0": 0, "j0": 0, "cell": 0.3048, "r": Rn_.clip(0, 255), "g": Gn_, "b": np.full((200, 200), 60.0), "n": Nn_.clip(0, 255)}
+    LGt_ = {"i0": 0, "j0": 0, "cell": 0.3048, "vtops": np.where(cr_ & ~disc_(160, 160, 20), 8.0, 0.0), "tops": np.zeros((200, 200))}
+
+    def pts_(mk_, n_=4000):
+        j_, i_ = np.nonzero(mk_); k_ = rn_.choice(len(j_), min(n_, len(j_)), replace=False)
+        return (i_[k_] + 0.5) * 0.3048, (j_[k_] + 0.5) * 0.3048
+    te_, tn_ = (np.concatenate(v_) for v_ in zip(pts_(disc_(50, 50, 25)), pts_(disc_(160, 160, 20)), pts_((yy_ > 100) & (yy_ < 120) & (xx_ > 10) & (xx_ < 40))))
+    ge_, gn_ = pts_(~cr_, 20000)
+    wk_ = {"e": np.r_[te_, ge_], "n": np.r_[tn_, gn_], "h": np.r_[np.full(len(te_), 5.0), np.zeros(len(ge_))],
+           "kind": np.r_[np.full(len(te_), 6), np.ones(len(ge_))].astype(np.uint8), "used": np.r_[np.zeros(len(te_)), np.ones(len(ge_))].astype(np.uint8)}
+    nl_ = CS.naip_canopy([wk_], NGt_, LGt_)[0]
+    mm_ = re.search(r"THE MAP'S CANOPY[^:]*: [\d,]+ sq ft; NAIP calls it canopy on (\d+)%, green but not canopy \(lawn\) on (\d+)%", nl_)
+    assert mm_ and 75 <= int(mm_.group(1)) <= 92 and 8 <= int(mm_.group(2)) <= 25, nl_[:400]
+    print(f"surfaces selftest, the canopy from above: ok (the map's canopy {mm_.group(1)}% on NAIP's canopy, the crown planted since the lidar among it; the false sheet over the lawn, {mm_.group(2)}%, called lawn)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
     # of their own); the scattered bins go

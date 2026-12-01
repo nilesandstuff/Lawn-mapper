@@ -1025,6 +1025,104 @@ def signals(walks, sky_min=3, min_n=2000):
     return out
 
 
+
+# ---------------------------------------------------------------- the canopy from above: NAIP, a study's witness (2026-12-01)
+
+def naip_canopy(walks, NG, LG, up=1.83, block_m=10.0, tol=(0.0, 1.0, 2.0, 3.0)):
+    """THE MAP'S CANOPY AGAINST NAIP FROM ABOVE (a study's witness only; the owner: "we can tentatively include an NAIP
+    check, atleast for the pre-production phase... NAIP can still be up to 3 years old, so I don't want to be
+    permanently reliant on it"). walks: the together file's walks (e, n, h, kind, used); NG: NAIP's bands on the map's
+    squares {i0, j0, cell, r, g, b, n (h, w) rows south to north} (naip-squares.mjs); LG: the lidar's squares, the
+    same frame (vtops: its crowns' tops).
+    WHAT NAIP CALLS CANOPY: a picture from above has no heights, and a lawn is as green as a crown. So NAIP is read
+    the way the lidar's crowns teach ON THIS LOT: a small logistic fit of five things a square shows (its greenness
+    (n - r) / (n + r), its green and near infrared brightness, the near infrared's spread over 5 ft and over 11 ft: a
+    crown is rough and shadowed, a lawn smooth and bright) to the lidar's crown / no crown, fitted on one half of
+    the lot in 33 ft blocks (a chequerboard) and measured on the other. The lidar here only teaches what a tree looks
+    like from above; where NAIP then differs from it is NAIP's own word (newer, and never the walks').
+    THE MEASURES: the map's canopy squares (a tree point `up` m or more over the ground) by what NAIP calls them, and
+    how many lie within 0-3 m of NAIP's canopy (a tall crown leans away from the picture's centre by a few metres);
+    the lidar's crowns by the same measure, beside; and of NAIP's canopy where the walks saw the ground within 10 ft,
+    the share the map's canopy reaches. -> printable lines"""
+    from scipy import ndimage
+    R, Gn, B, N = (np.asarray(NG[k_], np.float64) for k_ in ("r", "g", "b", "n"))
+    H, W = N.shape; cell = float(NG["cell"])
+    lit = (R + Gn + B + N) > 0
+    if lit.mean() < 0.5:
+        return ["STUDY THE CANOPY FROM ABOVE: NAIP covers under half of the lot's squares; not measured."]
+    nd = (N - R) / np.maximum(N + R, 1.0)
+    w1, w2 = max(3, int(round(1.5 / cell)) | 1), max(5, int(round(3.3 / cell)) | 1)
+
+    def spread(a, k_):
+        m_ = ndimage.uniform_filter(a, k_, mode="nearest"); m2 = ndimage.uniform_filter(a * a, k_, mode="nearest")
+        return np.sqrt(np.maximum(m2 - m_ * m_, 0.0))
+    F = np.stack([nd, Gn / 255.0, N / 255.0, spread(N, w1) / 64.0, spread(N, w2) / 64.0], -1).reshape(-1, 5)
+    # the lidar's squares on NAIP's frame (the same i0, j0 when both came of lidar-built.mjs; else put over)
+    vt = np.zeros((H, W)); bt = np.zeros((H, W))
+    di, dj = int(LG["i0"]) - int(NG["i0"]), int(LG["j0"]) - int(NG["j0"])
+    lh, lw = LG["vtops"].shape
+    r0, c0 = max(0, dj), max(0, di); r1, c1 = min(H, dj + lh), min(W, di + lw)
+    if r1 > r0 and c1 > c0:
+        vt[r0:r1, c0:c1] = LG["vtops"][r0 - dj:r1 - dj, c0 - di:c1 - di]; bt[r0:r1, c0:c1] = LG["tops"][r0 - dj:r1 - dj, c0 - di:c1 - di]
+    y = (vt >= 2.0).ravel()
+    use = lit.ravel() & (bt.ravel() <= 0)                     # a building's roof teaches nothing of trees
+    jj, ii = np.divmod(np.arange(H * W), W)
+    bk = int(round(block_m / cell)); half = ((jj // bk + ii // bk) % 2) == 0
+    mu = F[use].mean(0); sd = F[use].std(0) + 1e-9
+    X = np.c_[(F - mu) / sd, np.ones(len(F))]
+
+    def fit(sel):
+        k_ = np.flatnonzero(sel)
+        if len(k_) > 300_000:
+            k_ = np.random.default_rng(7).choice(k_, 300_000, replace=False)
+        Xa, ya = X[k_], y[k_].astype(np.float64)
+        wt = np.where(ya > 0, 0.5 / max(ya.mean(), 1e-6), 0.5 / max(1 - ya.mean(), 1e-6))    # crowns and open weigh alike
+        b_ = np.zeros(X.shape[1])
+        for _ in range(400):
+            p_ = 1 / (1 + np.exp(-np.clip(Xa @ b_, -30, 30)))
+            b_ -= 0.5 * (Xa.T @ ((p_ - ya) * wt)) / len(ya)
+        return b_
+    if y[use].sum() < 500 or (~y[use]).sum() < 500:
+        return ["STUDY THE CANOPY FROM ABOVE: the lidar shows too few crowns or too little open ground here to teach NAIP; not measured."]
+    agree = [0, 0, 0, 0]      # crown squares called canopy, crown squares; open called open, open
+    for a_, b_ in ((half, ~half), (~half, half)):
+        w_ = fit(use & a_); te = use & b_
+        pr = (X[te] @ w_) > 0
+        agree[0] += int((pr & y[te]).sum()); agree[1] += int(y[te].sum()); agree[2] += int((~pr & ~y[te]).sum()); agree[3] += int((~y[te]).sum())
+    w_ = fit(use)
+    can = ((X @ w_) > 0).reshape(H, W) & lit & (bt <= 0)
+    can = ndimage.binary_opening(can, np.ones((3, 3), bool))                # a speck of one square is noise
+    veg = (nd > 0.1) & lit
+    # the map's canopy squares, and the ground the walks saw
+    mp = np.zeros((H, W), bool); gr = np.zeros((H, W), bool)
+    for w in walks:
+        if not len(w["e"]):
+            continue
+        c = np.floor(w["e"] / cell).astype(np.int64) - int(NG["i0"]); r = np.floor(w["n"] / cell).astype(np.int64) - int(NG["j0"])
+        ok = (c >= 0) & (r >= 0) & (c < W) & (r < H)
+        t = ok & (w["kind"] == 6) & (w["used"] != 1) & (w["h"] >= up)
+        mp[r[t], c[t]] = True
+        g = ok & (w["used"] == 1)
+        gr[r[g], c[g]] = True
+    sq = (cell * 3.281) ** 2
+    dist = ndimage.distance_transform_edt(~can) * cell
+    lid = (vt >= 2.0) & lit
+
+    def against(m):
+        n_ = max(1, int(m.sum()))
+        return (f"{int(m.sum() * sq):,} sq ft; NAIP calls it canopy on {100 * (m & can).sum() / n_:.0f}%, green but not canopy (lawn) on {100 * (m & ~can & veg).sum() / n_:.0f}%, "
+                f"not green on {100 * (m & ~can & ~veg).sum() / n_:.0f}%; within " + ", ".join(f"{t_ * 3.281:.0f} ft of NAIP's canopy {100 * (m & (dist <= t_ + 1e-9)).sum() / n_:.0f}%" for t_ in tol))
+    near = ndimage.binary_dilation(gr, iterations=max(1, int(round(3.05 / cell)))) & can
+    dm = ndimage.distance_transform_edt(~mp) * cell; dl = ndimage.distance_transform_edt(~lid) * cell
+    nn = max(1, int(near.sum()))
+    return [f"STUDY THE CANOPY FROM ABOVE, NAIP read the way the lidar's crowns teach on this lot (a study's witness only): on the half of the lot not fitted on, "
+            f"NAIP's reading calls {100 * agree[0] / max(1, agree[1]):.0f}% of the lidar's crown squares canopy and {100 * agree[2] / max(1, agree[3]):.0f}% of its open squares open; "
+            f"NAIP's canopy {int(can.sum() * sq):,} sq ft of {int(lit.sum() * sq):,}. "
+            f"THE MAP'S CANOPY (tree points {up * 3.281:.0f} ft up or more): {against(mp)}. THE LIDAR'S CROWNS, the same way: {against(lid)}. "
+            f"NAIP's canopy within 10 ft of ground the walks saw, {int(near.sum() * sq):,} sq ft: the map's canopy within 3 ft of {100 * (near & (dm <= 0.92)).sum() / nn:.0f}%, "
+            f"within 7 ft of {100 * (near & (dm <= 2.0)).sum() / nn:.0f}%; the lidar's crowns within 3 ft of {100 * (near & (dl <= 0.92)).sum() / nn:.0f}%, within 7 ft of {100 * (near & (dl <= 2.0)).sum() / nn:.0f}%."]
+
+
 def _group_pct(v, g, qs):
     """per group (g, sorted unique): the percentiles qs of v. -> (groups, counts, array (len(groups), len(qs)))"""
     o = np.lexsort((v, g)); v, g = v[o], g[o]

@@ -53,6 +53,11 @@ jobs:
           # the lidar's shapes made again (lidar-built.mjs may have learnt more since the pack: the crowns' tops, 2026-11-30)
           node scan/tools/lidar-built.mjs "m$n-$MAP" "m$n-lidar.json" | tee -a study.txt || true
           LIDAR=""; [ -f "m$n-lidar.json" ] && LIDAR="--lidar m$n-lidar.json"
+          # NAIP on the same squares, the canopy from above: a study's witness only (the study word naip; SCAN-PLAN 145)
+          case " ${SURF_STUDY//,/ } " in *" naip "*)
+            [ -f "m$n-lidar.json" ] && node scan/tools/naip-squares.mjs "m$n-$MAP" "m$n-lidar.json" "m$n-naip.json" | tee -a study.txt || true
+            [ -f "m$n-naip.json" ] && LIDAR="$LIDAR --naip m$n-naip.json" ;;
+          esac
           ADE="--ade"; [ -f "m$n-$MAP/yard-kinds.json" ] && ADE="--ade --deck-label"
           start=$(date +%s)
           python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$MAP/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$MAP/surfaces-map.json" --cloud "m$n-$MAP/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|STUDY|POINT BY POINT|Traceback|Error" | cut -c1-12000 | tee -a study.txt || true

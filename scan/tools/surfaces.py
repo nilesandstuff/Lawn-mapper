@@ -308,6 +308,7 @@ STUDY_SAID = []        # printable lines, in the together file's log
 FAR_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3), code 1 building 2 tree, rgb (k, 3))
 YK_BUILT, YK_TREE, YK_GROUND = set(), set(), set()
 WALK_GROUND = []       # the walk being read: (x0, z0, cell, ground height grid [z, x]), session
+NAIP_GRID = None       # (--naip, a study's witness only) NAIP's bands on the map's squares {i0, j0, cell, r, g, b, n}, rows south to north
 LIDAR_GRID = None      # {i0, j0, cell, tops, vtops} metres over the ground, rows south to north
 OCC_SAID = []          # each walk: (its name, cells tested, left out by quality [0, 1], by used [other, ground, built])
 # THE WALLS, POINT BY POINT (2026-11-29, docs/SCAN-PLAN.md 123-124; the owner: "my garage door is atleast a foot thick
@@ -774,6 +775,12 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
              + f"built {sum(o_[3][2] for o_ in OCC_SAID):,}, ground {sum(o_[3][1] for o_ in OCC_SAID):,}, the rest {sum(o_[3][0] for o_ in OCC_SAID):,}; by walk " + ", ".join(f"{sum(o_[2]):,}" for o_ in OCC_SAID) + ".")
           + ("" if bd is None else " The weaker depth left out where better was seen (from under 20 ft, the raw depth): " + "; ".join(
               f"{nm_} {bd['dropped'][g_]:,} of {bd['all'][g_]:,} (kept by depth, neither {bd['kept'][g_][0]:,}, one {bd['kept'][g_][1]:,}, both {bd['kept'][g_][2]:,})" for g_, nm_ in ((1, "built"), (0, "ground"))) + "."))
+    if NAIP_GRID is not None and LIDAR_GRID is not None and "naip" in STUDY:     # THE CANOPY FROM ABOVE (a study's witness only)
+        import cloud_study as CS
+        try:
+            STUDY_SAID.extend(CS.naip_canopy(walks, NAIP_GRID, LIDAR_GRID))
+        except Exception as e_:
+            STUDY_SAID.append(f"STUDY THE CANOPY FROM ABOVE: not measured ({type(e_).__name__}).")
     for l_ in STUDY_SAID:
         print("     " + l_)
 WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
@@ -1394,7 +1401,7 @@ def load_walk(d):
 
 
 def main():
-    global CELL, REACH, SMOOTH, COLOUR, ADE, CLOUD_ON, SKY_IDX, LIDAR_GRID
+    global CELL, REACH, SMOOTH, COLOUR, ADE, CLOUD_ON, SKY_IDX, LIDAR_GRID, NAIP_GRID
     a = [x for x in sys.argv[1:] if x not in ("--nocast", "--smooth", "--colour", "--ade", "--deck-label")]
     DECK_BY_LABEL = "--deck-label" in sys.argv
     SMOOTH, COLOUR, ADE = "--smooth" in sys.argv, "--colour" in sys.argv, "--ade" in sys.argv
@@ -1421,6 +1428,17 @@ def main():
             dec_ = lambda k_: np.frombuffer(_zl.decompress(_b64.b64decode(lidar_b[k_])), np.uint8).reshape(lidar_b["h"], lidar_b["w"]).astype(np.float64) / 10.0  # noqa: E731
             LIDAR_GRID = {"i0": int(lidar_b["i0"]), "j0": int(lidar_b["j0"]), "cell": float(lidar_b["cellM"]), "tops": dec_("tops"),
                           "vtops": dec_("vtops") if "vtops" in lidar_b else np.zeros((lidar_b["h"], lidar_b["w"]))}
+    if "--naip" in a:      # NAIP on the map's squares (naip-squares.mjs): the canopy from above, for a study (cloud_study.naip_canopy)
+        i = a.index("--naip"); nf_ = a[i + 1]; a = a[:i] + a[i + 2:]
+        try:
+            import base64 as _b64n
+            import zlib as _zln
+            nb_ = json.load(open(nf_))
+            NAIP_GRID = {"i0": int(nb_["i0"]), "j0": int(nb_["j0"]), "cell": float(nb_["cellM"])}
+            for k_ in ("r", "g", "b", "n"):
+                NAIP_GRID[k_] = np.frombuffer(_zln.decompress(_b64n.b64decode(nb_[k_])), np.uint8).reshape(nb_["h"], nb_["w"])
+        except Exception:
+            NAIP_GRID = None
     plants = None
     if "--plants" in a:    # the map's plants as one (plants-pool.mjs): a plant standing on a square takes it from the ground; brown near a plant is leaves
         i = a.index("--plants"); pf = a[i + 1]; a = a[:i] + a[i + 2:]
