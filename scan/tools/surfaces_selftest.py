@@ -267,6 +267,33 @@ def noise_check():
     on = g[tuple(np.floor((np.array([5.0, 6.5, 0.0]) - [-1.0, 0.0, -1.0]) / 0.3048).astype(int))]
     off = g[tuple(np.floor((np.array([5.0, 1.0, 0.0]) - [-1.0, 0.0, -1.0]) / 0.3048).astype(int))]
     assert on == 150 and off == 0, (on, off)
+    # THE CROWNS CARVED BY THE WALK'S SKY (cloud_study.carve_crowns): the lidar says a crown 8 m tall stands over
+    # 6 m of plan, but its east half is gone; forty pictures round it see tree where it stands and sky where it went
+    rg = np.random.default_rng(11)
+    Lc = {"i0": 0, "j0": -50, "cell": 0.3048, "tops": np.zeros((100, 100)), "vtops": np.zeros((100, 100))}
+    cx_ = (np.arange(100) + 0.5) * 0.3048; cn_ = (np.arange(100) - 50 + 0.5) * 0.3048
+    Lc["vtops"][np.ix_((np.abs(cn_) < 2.0), (cx_ > 10) & (cx_ < 16))] = 8.0
+    real_ = lambda p_: (p_[..., 0] > 10) & (p_[..., 0] < 13) & (np.abs(p_[..., 2]) < 2) & (p_[..., 1] > 3) & (p_[..., 1] < 8)  # noqa: E731
+    Cs, Ds, Ks, Ps = [], [], [], []
+    for pi_ in range(40):
+        a_ = 2 * np.pi * pi_ / 40
+        cam = np.array([13 + 9 * np.cos(a_), 1.5, 9 * np.sin(a_)])
+        for code_, lo_, hi_ in ((2, [10.2, 3.5, -1.8], [12.8, 7.8, 1.8]), (0, [13.3, 3.5, -1.8], [15.8, 7.8, 1.8])):
+            tg = rg.uniform(lo_, hi_, (60, 3))
+            d_ = tg - cam; d_ /= np.linalg.norm(d_, axis=1, keepdims=True)
+            if code_ == 0:       # a sky line cannot pass through the tree that stands
+                ss_ = np.arange(0.5, 40, 0.2)
+                blocked = real_(cam[None, None, :] + d_[:, None, :] * ss_[None, :, None]).any(1)
+                d_ = d_[~blocked]
+            Cs.append(np.repeat(cam[None, :], len(d_), 0)); Ds.append(d_); Ks.append(np.full(len(d_), code_, np.uint8)); Ps.append(np.full(len(d_), pi_))
+    C_, D_, K_, P_ = (np.concatenate(v_) for v_ in (Cs, Ds, Ks, Ps))
+    cr = CS.carve_crowns(C_, D_, K_, P_, (-5.0, -30.0, 1.0, np.zeros((60, 60))), lambda x_, z_: (x_, -z_), Lc)
+    lm, f5 = cr["said"]["lidarMeets"], cr["said"]["fracs"][0.15]
+    sky_l, sky_c, tree_c = lm["sky"][0] / max(1, lm["sky"][1]), f5["sky"][0] / max(1, f5["sky"][1]), f5["tree"][0] / max(1, f5["tree"][1])
+    assert sky_l > 0.8 and sky_c < 0.5 * sky_l and tree_c > 0.8, (sky_l, sky_c, tree_c, cr["said"])
+    ps = cr["pos"]
+    assert len(ps) > 0.8 * (K_ == 2).sum() and np.mean(ps[:, 0] < 13.6) > 0.9, (len(ps), np.mean(ps[:, 0] < 13.6))
+    print(f"surfaces selftest, the crowns carved by the sky: ok (the sky lines meeting the crown {100 * sky_l:.0f}% by the lidar, {100 * sky_c:.0f}% carved; the tree lines {100 * tree_c:.0f}%)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
     # of their own); the scattered bins go

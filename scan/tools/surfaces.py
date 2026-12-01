@@ -922,7 +922,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                             fi_ = np.flatnonzero(fm_)
                             if not len(fi_):
                                 continue
-                            fi_ = np.random.default_rng(pic_no * 3 + code_).choice(fi_, min(len(fi_), 150), replace=False)
+                            fi_ = np.random.default_rng(pic_no * 3 + code_).choice(fi_, min(len(fi_), 400 if (code_ == 2 and {"crown", "crown-apply"} & STUDY) else 150), replace=False)
                             fj2_, fi2_ = np.divmod(fi_, nx)
                             fu_, fv_ = 2 * (fi2_ + 0.5) / nx - 1, 1 - 2 * (fj2_ + 0.5) / ny
                             fa_ = np.stack([fu_, fv_, -np.ones_like(fu_), np.ones_like(fu_)], 1) @ Pi.T
@@ -1233,12 +1233,29 @@ def load_walk(d):
                               f"SKY lines {int((K_ == 0).sum()):,}: over a lidar building's squares {int(((K_ == 0) & ((ov_ & 1) > 0)).sum()):,}, under its top {int(((hk_ == 0) & (hw_ == 1)).sum()):,} (by how far under: {band_((hk_ == 0) & (hw_ == 1))}); "
                               f"over a crown's squares {int(((K_ == 0) & ((ov_ & 2) > 0)).sum()):,}, under its top {int(((hk_ == 0) & (hw_ == 2)).sum()):,} (by how far under: {band_((hk_ == 0) & (hw_ == 2))})"
                               + ("; the building and tree cells placed on the lidar PUT IN" if "far-apply" in STUDY else "") + ".")
+            cr_ = None
+            if {"crown", "crown-apply"} & STUDY:       # THE CROWNS CARVED BY THE WALK'S OWN SKY (cloud_study.carve_crowns)
+                cr_ = CS.carve_crowns(C_, D_, K_, PIC_.astype(np.int64), WALK_GROUND[0], tomap_, LIDAR_GRID)
+                cs_ = cr_["said"]; lm_ = cs_["lidarMeets"]
+                pc_ = lambda a__: f"{100 * a__[0] / max(1, a__[1]):.0f}%"  # noqa: E731
+                STUDY_SAID.append(f"STUDY THE CROWNS CARVED BY THE WALK'S SKY, walk {wname_}: {cs_['treeLines']:,} tree lines; the room {cs_['blocks']:,} blocks (2 ft, 1.6 ft tall), the lidar's crowns {cs_['lidar']:,}; "
+                                  f"on the pictures not carved from, the lidar's crowns meet {pc_(lm_['sky'])} of the sky lines through them and {pc_(lm_['tree'])} of the tree lines; carved, "
+                                  + ", ".join(f"sky at most {int(100 * f_)}%: {tt_['blocks'] // 2:,} blocks, meet {pc_(tt_['sky'])} of the sky and {pc_(tt_['tree'])} of the trees" for f_, tt_ in cs_["fracs"].items())
+                                  + f"; carved from every picture {cs_['carved']:,} blocks, {cs_['stopped']:,} tree lines stopped on it"
+                                  + ("; PUT IN in place of the lidar's crowns" if "crown-apply" in STUDY else "") + ".")
             if "far-apply" in STUDY:
                 ok_ = ((hk_ == 1) & (hw_ == 1)) | ((hk_ == 2) & (hw_ == 2))
+                if cr_ is not None and "crown-apply" in STUDY:
+                    ok_ = (hk_ == 1) & (hw_ == 1)
                 hi_ = mr_["hit"][ok_]; ps_ = mr_["pos"][ok_]; n_ = len(hi_)
                 if n_:
                     add_ = (ps_.astype(np.float32), np.where(K_[hi_] == 1, 8, 6).astype(np.uint8), np.full(n_, 4, np.uint8), RGB_[hi_].astype(np.uint8), np.zeros(n_, np.uint8),
                             mr_["gy"][ok_].astype(np.float32), C_[hi_].astype(np.float32), PIC_[hi_], np.ones(n_, np.uint8), np.zeros(n_, np.uint8))
+                    t_ = tuple(np.concatenate([a_, b_]) for a_, b_ in zip(t_, add_))
+                if cr_ is not None and "crown-apply" in STUDY and len(cr_["hit"]):
+                    hi_ = cr_["hit"]; n_ = len(hi_)
+                    add_ = (cr_["pos"].astype(np.float32), np.full(n_, 6, np.uint8), np.full(n_, 4, np.uint8), RGB_[hi_].astype(np.uint8), np.zeros(n_, np.uint8),
+                            cr_["gy"].astype(np.float32), C_[hi_].astype(np.float32), PIC_[hi_], np.ones(n_, np.uint8), np.zeros(n_, np.uint8))
                     t_ = tuple(np.concatenate([a_, b_]) for a_, b_ in zip(t_, add_))
         if t_ is not None:
             xs_, hs_, zs_ = (t_[0][:, i].astype(np.float64) for i in range(3))

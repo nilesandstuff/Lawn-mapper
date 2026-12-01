@@ -394,6 +394,109 @@ def march(C, D, code, ground, tomap, L, step=0.3, start=1.0, reach=45.0):
     return {"hit": k, "pos": np.c_[p[:, 0], p[:, 1] - G[gj, gi], p[:, 2]], "gy": G[gj, gi], "under": hit_u[k], "what": hit_w[k], "range": hit_s[k], "over": over_sq}
 
 
+def carve_crowns(C, D, code, pic, ground, tomap, L, block=2, dz=0.5, step=0.25, start=1.0, reach=45.0, tmin=2, fracs=(0.05, 0.15, 0.3), frac=0.15):
+    """THE CROWNS CARVED BY THE WALK'S OWN SKY (2026-12-01; the owner: "Keep trying with the trees", and of 2026-11-24:
+    "we can rely on color a lot for tweaking canopies beyond the distance of the actual depth finding by comparing
+    whether or not tree or sky is visible from a position and comparing that with what the lidar says there should
+    be... And we use the lidar to estimate what the distance should be"). The lidar's crowns, a block (block squares of
+    L) round, from 1 m up to 1.5 m over their top, are the room a crown may be in; every tree line (code 2) and sky line
+    (code 0) of the walk is followed through it, and each block of it counts the lines of each that crossed it (once a
+    line; a line stops where it goes under a lidar building's top). A block is CROWN when tmin or more tree lines
+    crossed it and the sky lines are at most frac of the two. Measured on the pictures it was not carved from (odd
+    against even and back): the share of their sky lines that meet the crown (lower is better) and of their tree lines
+    that do (higher is better), the lidar's crowns as they are against the carved.
+    -> {"pos": (k, 3) x, height over the ground, z of each tree line where it first meets the carved crown (carved
+        from every picture), "gy": the ground there, "hit": the line indices, "said": {...}}"""
+    from scipy import ndimage
+    gx0, gz0, gc, G = ground
+    vt = np.asarray(L["vtops"], np.float64); tops = np.asarray(L["tops"], np.float64)
+    H0, W0 = vt.shape
+    Hb, Wb = -(-H0 // block), -(-W0 // block)
+    pad = np.zeros((Hb * block, Wb * block)); pad[:H0, :W0] = vt
+    vt2 = pad.reshape(Hb, block, Wb, block).max(axis=(1, 3))
+    vtd = ndimage.maximum_filter(vt2, size=3)
+    nz = int(np.ceil((vtd.max() + 1.5) / dz)) + 1 if vtd.max() > 0 else 1
+    zc = (np.arange(nz) + 0.5) * dz
+    room = (vtd[:, :, None] > 0) & (zc[None, None, :] >= 1.0) & (zc[None, None, :] <= vtd[:, :, None] + 1.5)
+    lidar = (vt2[:, :, None] > 0) & (zc[None, None, :] <= vt2[:, :, None])
+    n = len(C)
+    shape = (Hb, Wb, nz)
+    # every line's blocks in the room, in order (a line's index, its step, the block)
+    li, ls, lk = [], [], []
+    alive = np.ones(n, bool); last = np.full(n, -1, np.int64)
+    for s in np.arange(start, reach, step):
+        a = np.flatnonzero(alive)
+        if not len(a):
+            break
+        p = C[a] + D[a] * s
+        gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
+        hh = p[:, 1] - G[gj, gi]
+        e, nn = tomap(p[:, 0], p[:, 2])
+        c = np.floor(e / L["cell"]).astype(np.int64) - L["i0"]; r = np.floor(nn / L["cell"]).astype(np.int64) - L["j0"]
+        ins = (c >= 0) & (r >= 0) & (c < W0) & (r < H0)
+        tb = np.zeros(len(a)); tb[ins] = tops[r[ins], c[ins]]
+        bld = ins & (tb > 0) & (hh <= tb)
+        alive[a[bld | (hh > nz * dz + 2)]] = False
+        k_ = np.floor(hh / dz).astype(np.int64)
+        ok = ins & ~bld & (k_ >= 0) & (k_ < nz)
+        if ok.any():
+            kk = np.ravel_multi_index((r[ok] // block, c[ok] // block, k_[ok]), shape)
+            ai = a[ok]
+            inr = room.ravel()[kk] | lidar.ravel()[kk]
+            new = inr & (kk != last[ai])
+            li.append(ai[new]); ls.append(np.full(int(new.sum()), s)); lk.append(kk[new])
+            last[ai[new]] = kk[new]
+    li = np.concatenate(li) if li else np.zeros(0, np.int64); ls = np.concatenate(ls) if ls else np.zeros(0); lk = np.concatenate(lk) if lk else np.zeros(0, np.int64)
+    cd = code[li]; par = (pic[li] % 2).astype(np.int64)
+
+    def counts(sel):
+        t = np.bincount(lk[sel & (cd == 2)], minlength=int(np.prod(shape))); sk = np.bincount(lk[sel & (cd == 0)], minlength=int(np.prod(shape)))
+        return t, sk
+
+    def carve(t, sk, f):
+        return room.ravel() & (t >= tmin) & (sk <= f * (t + sk))
+
+    def meets(vol, sel):     # the share of the lines (of sel) of each kind that cross a block of vol
+        m = vol[lk] & sel
+        hit = np.zeros(n, bool); hit[li[m]] = True
+        out = {}
+        for code_, nm in ((0, "sky"), (2, "tree")):
+            lines = np.zeros(n, bool); lines[li[sel & (cd == code_)]] = True
+            lines &= (code == code_)
+            out[nm] = (int((hit & lines).sum()), int(lines.sum()))
+        return out
+
+    said = {"blocks": int(room.sum()), "lidar": int(lidar.sum()), "fracs": {}}
+    tot_l = {"sky": [0, 0], "tree": [0, 0]}
+    for f in fracs:
+        tot = {"sky": [0, 0], "tree": [0, 0], "blocks": 0}
+        for tr, te in ((0, 1), (1, 0)):
+            t, sk = counts(par == tr)
+            vol = carve(t, sk, f)
+            m = meets(vol, par == te)
+            for nm in ("sky", "tree"):
+                tot[nm][0] += m[nm][0]; tot[nm][1] += m[nm][1]
+            tot["blocks"] += int(vol.sum())
+            if f == fracs[0]:
+                ml = meets(lidar.ravel(), par == te)
+                for nm in ("sky", "tree"):
+                    tot_l[nm][0] += ml[nm][0]; tot_l[nm][1] += ml[nm][1]
+        said["fracs"][f] = tot
+    said["lidarMeets"] = tot_l
+    # the crown carved from every picture, and each tree line stopped where it first meets it
+    t, sk = counts(np.ones(len(li), bool))
+    vol = carve(t, sk, frac)
+    said["carved"] = int(vol.sum())
+    m = vol[lk] & (cd == 2)
+    first = np.full(n, np.inf)
+    np.minimum.at(first, li[m], ls[m])
+    hit = np.flatnonzero(np.isfinite(first))
+    p = C[hit] + D[hit] * first[hit][:, None]
+    gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
+    said["treeLines"] = int((code == 2).sum()); said["stopped"] = len(hit)
+    return {"pos": np.c_[p[:, 0], p[:, 1] - G[gj, gi], p[:, 2]], "gy": G[gj, gi], "hit": hit, "said": said}
+
+
 def _group_pct(v, g, qs):
     """per group (g, sorted unique): the percentiles qs of v. -> (groups, counts, array (len(groups), len(qs)))"""
     o = np.lexsort((v, g)); v, g = v[o], g[o]
