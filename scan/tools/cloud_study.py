@@ -734,7 +734,7 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
 
 # ---------------------------------------------------------------- what else a depth cell knows of itself (2026-12-01)
 
-SIG = ("edge", "rs", "lab", "borrow", "from", "ownv", "ownr", "inc", "bord", "skyd", "tex", "turn", "speed", "skyx")
+SIG = ("edge", "rs", "lab", "borrow", "from", "ownv", "ownr", "inc", "bord", "skyd", "tex", "turn", "speed", "skyx", "thru")
 SIG_N = len(SIG)
 RIM = 5            # cells: how far round a cell another kind's depth is looked for (cell_signals' borrow)
 SIG_BINS = {      # name: (edges on the stored byte, the bins' names, the byte meaning "not known" or None)
@@ -749,6 +749,7 @@ SIG_BINS = {      # name: (edges on the stored byte, the bins' names, the byte m
     "skyd": ([1, 2, 4, 10], ("called sky itself", "1 cell from sky", "2-3", "4-9", "no sky within 10"), None),
     "tex": ([4, 10, 25], ("flat colour (spread under 4)", "4-10", "10-25", "25 or more"), 255),
     "turn": ([10, 30, 60], ("the camera turning under 10 degrees a second", "10-30", "30-60", "60 or more"), 255),
+    "thru": ([1, 2, 3, 5], ("no other picture's raw depth passes through its 6 in block", "1 picture's", "2", "3-4", "5 or more"), None),
     "speed": ([30, 80, 150], ("the camera moving under 1 ft a second", "1-2.6", "2.6-5", "5 or more"), 255),
 }
 SIG_GROUPS = ("none", "ground", "built", "tree", "sky", "pool")     # a picture's label groups (cell_signals' G)
@@ -776,7 +777,8 @@ def cell_signals(D, valid, G, P=None, cam=None, raw=None, sm=None, lum=None, tur
       skyd    cells to the nearest sky cell (0: called sky itself; 10: none within)
       tex     the picture's brightness spread in the cell (255: no picture)
       turn, speed   the camera's, clipped (255: not known)
-      skyx    left 0 here: the walk's sky lines through its block, set later"""
+      skyx    left 0 here: the walk's sky lines through its block, set later
+      thru    left 0 here: the OTHER pictures of its walk whose raw depth passes through its block (seen_through)"""
     from scipy import ndimage
     ny, nx = D.shape
     S = np.zeros((ny, nx, SIG_N), np.uint8)
@@ -843,6 +845,53 @@ def cell_signals(D, valid, G, P=None, cam=None, raw=None, sm=None, lum=None, tur
         S[..., 11] = 255 if turn is None else int(np.clip(round(turn), 0, 250))
         S[..., 12] = 255 if speed is None else int(np.clip(round(speed * 100), 0, 250))
     return S
+
+
+def seen_through(P, C, pic, src, vox=0.15, margin=0.6, start=0.5, reach=18.0, max_lines=600_000):
+    """HOW MANY OTHER PICTURES OF THE WALK MEASURED A DEPTH STRAIGHT THROUGH A CELL (2026-12-01; the owner's deck: "the
+    trees about 30 feet further away got closer depth points attached" -- a point hung in the air before the far thing,
+    and a picture that looks past it to the ground or the wall behind says the air is empty). P cells (n, 3) and C
+    their cameras, one frame; pic their pictures; src which cells' lines are good enough to say so (the raw depth,
+    not the filled). Each such line runs from start m off its camera to margin short of its depth (the depth is off
+    3-6% of the distance), through vox blocks. -> uint8 (n,): the pictures, other than the cell's own, with a line
+    through its block (a picture's own lines pass its nearer things' edges, and say nothing)."""
+    out = np.zeros(len(P), np.uint8)
+    li = np.flatnonzero(src)
+    if len(li) < 100:
+        return out
+    if len(li) > max_lines:
+        li = np.sort(np.random.default_rng(len(P)).choice(li, max_lines, replace=False))
+    lo = np.percentile(P, 0.5, axis=0) - 1.0; hi = np.percentile(P, 99.5, axis=0) + 1.0
+    shape = np.ceil((hi - lo) / vox).astype(np.int64) + 1
+    while int(np.prod(shape)) > 400_000_000:
+        vox *= 1.25; shape = np.ceil((hi - lo) / vox).astype(np.int64) + 1
+    c0 = C[li].astype(np.float64); d = P[li].astype(np.float64) - c0; ln = np.linalg.norm(d, axis=1)
+    d /= np.maximum(ln, 1e-9)[:, None]
+    stop = np.minimum(ln - margin, reach); pc = pic[li].astype(np.int64)
+    NP = int(pic.max()) + 1
+    keys = []
+    for s_ in np.arange(start, reach, vox * 0.75):
+        a = np.flatnonzero(stop > s_)
+        if not len(a):
+            break
+        b = np.floor((c0[a] + d[a] * s_ - lo) / vox).astype(np.int64)
+        ok = np.all((b >= 0) & (b < shape), 1)
+        if ok.any():
+            keys.append(np.unique(np.ravel_multi_index(b[ok].T, shape) * NP + pc[a[ok]]))
+    if not keys:
+        return out
+    keys = np.unique(np.concatenate(keys))
+    uv, cnt = np.unique(keys // NP, return_counts=True)
+    b = np.floor((P.astype(np.float64) - lo) / vox).astype(np.int64)
+    ins = np.all((b >= 0) & (b < shape), 1)
+    v = np.ravel_multi_index(b[ins].T, shape)
+    j = np.clip(np.searchsorted(uv, v), 0, len(uv) - 1)
+    n = np.where(uv[j] == v, cnt[j], 0)
+    ko = v * NP + pic[ins].astype(np.int64)
+    jo = np.clip(np.searchsorted(keys, ko), 0, len(keys) - 1)
+    n = n - (keys[jo] == ko)
+    out[ins] = np.clip(n, 0, 255)
+    return out
 
 
 def signals(walks, sky_min=3, min_n=2000):
@@ -962,6 +1011,13 @@ def signals(walks, sky_min=3, min_n=2000):
             parts.append(f"{rn3[i]}: with tree's depth beside it {there(base & near & (fr == 3))}; with ground's {there(base & near & (fr == 1))}; with neither {there(base & ~near)}")
         if parts:
             out.append(f"STUDY THE BUILT CELLS IN THEIR LABEL'S RIM, {qn}: " + "; ".join(parts) + ".")
+    # SEEN THROUGH BY THE WALK'S OTHER PICTURES, by what is there and by the depth's quality
+    th = S[:, SIG.index("thru")]; tb = np.digitize(th, [1, 2, 3, 5]); tn = ("none", "1 picture", "2", "3-4", "5 or more")
+    for g in range(4):
+        for qsel, qn in ((q >= 2, "the best depth"), (q < 2, "the weaker depth")):
+            parts = [f"{tn[i]}: {row((G == g) & qsel & (tb == i))}; {there((G == g) & qsel & (tb == i))}" for i in range(5) if ((G == g) & qsel & (tb == i)).sum() >= min_n]
+            if parts:
+                out.append(f"STUDY SEEN THROUGH BY THE WALK'S OTHER PICTURES, {names[g]}, {qn}: " + "; ".join(parts) + ".")
     # weaker depth only (what a rule could leave out), by depth quality
     for g in range(4):
         parts = [f"{nm_}: {row((G == g) & (q == i))}" for i, nm_ in enumerate(("neither near nor raw", "one", "both"))]

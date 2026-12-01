@@ -298,8 +298,8 @@ SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.jso
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
-SIG_ON = bool({"signals", "rim", "rim-apply"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
-SIG_N = 14             # cloud_study.SIG_N
+SIG_ON = bool({"signals", "rim", "rim-apply", "thru", "thru-apply"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
+SIG_N = 15             # cloud_study.SIG_N
 RIM_CELLS = next((int(k_.split("=")[1]) for k_ in STUDY if k_.startswith("rim-cells=") and k_.split("=")[1].isdigit()), 5)   # how deep in its label a tree cell with built's depth beside it is left out
 SKY_LABEL = [0, 0]     # (study sky-label) cells the yard labeller calls sky, left out of a walk; every cell with a depth
 STUDY_SAID = []        # printable lines, in the together file's log
@@ -1292,6 +1292,10 @@ def load_walk(d):
             t_ = tuple(a_[~fr_] for a_ in t_)
         if "sky-label" in STUDY and SKY_LABEL[1]:
             SKYL_SAID.append((SKY_LABEL[0], SKY_LABEL[1]))
+        # SEEN THROUGH BY THE WALK'S OWN RAW DEPTH (cloud_study.seen_through; docs/SCAN-PLAN.md 145): kept with each cell
+        if t_ is not None and ({"signals", "thru", "thru-apply"} & STUDY) and len(t_) > 10 and len(t_[0]):
+            Pt_ = np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]].astype(np.float64)
+            t_[10][:, 14] = CS.seen_through(Pt_, t_[6].astype(np.float64), t_[7].astype(np.int64), (t_[8] == 0) & (t_[4] >= 1))
         # A NEARER BUILT THING'S DEPTH ON A TREE LABEL (study rim, rim-apply; docs/SCAN-PLAN.md 144; the owner: "tree was
         # visible behind the covered deck... the trees about 30 feet further away got closer depth points attached"): a
         # tree cell in the rim of its label (RIM_CELLS from another label) whose depth is within 15% of a built cell's

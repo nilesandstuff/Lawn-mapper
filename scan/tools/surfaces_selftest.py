@@ -345,6 +345,16 @@ def noise_check():
     assert Sg_[110, 5, ix_("borrow")] == 255 and Sg_[110, 5, ix_("ownv")] == 250, "the shrub's own depth is its own"
     assert Sg_[110, 19, ix_("borrow")] > 80, "the shrub's edge is not at the roof's depth"
     print("surfaces selftest, a cell's own signals: ok (the tree over a roof found by the roof's depth on it; the shrub beside left alone)")
+    # SEEN THROUGH BY THE WALK'S OTHER PICTURES (cloud_study.seen_through): a wall 10 m off seen by six pictures, and a
+    # sheet hung in the air 5 m off by the first picture alone; the others' lines to the wall pass through the sheet
+    rs_ = np.random.default_rng(1); Pq_, Cq_, pq_ = [], [], []
+    for k_ in range(6):
+        cm_ = np.array([0.0, k_ * 1.5 - 3.75, 1.5])
+        Pq_.append(np.c_[np.full(2000, 10.0), rs_.uniform(-5, 5, 2000), rs_.uniform(0, 3, 2000)]); Cq_.append(np.repeat(cm_[None], 2000, 0)); pq_ += [k_] * 2000
+    Pq_.append(np.c_[np.full(500, 5.0), rs_.uniform(-2, 2, 500), rs_.uniform(0.5, 2.5, 500)]); Cq_.append(np.repeat(np.array([[0.0, -3.75, 1.5]]), 500, 0)); pq_ += [0] * 500
+    Pq_ = np.concatenate(Pq_); th_ = CS.seen_through(Pq_, np.concatenate(Cq_), np.array(pq_), np.ones(len(Pq_), bool))
+    assert (th_[:12000] >= 2).mean() < 0.02 and (th_[12000:] >= 2).mean() > 0.7, ((th_[:12000] >= 2).mean(), (th_[12000:] >= 2).mean())
+    print(f"surfaces selftest, seen through by the walk's other pictures: ok (the wall {100 * (th_[:12000] >= 2).mean():.0f}%, the sheet hung before it {100 * (th_[12000:] >= 2).mean():.0f}%)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
     # of their own); the scattered bins go
