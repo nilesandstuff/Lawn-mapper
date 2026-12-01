@@ -6712,9 +6712,12 @@ HARD (nine walks, reach 39 ft unless said; cells after the together file's thinn
   - A CELL THE YARD LABELLER CALLS SKY: 1,317,573 cells (reach 60 ft; 13% of all): another walk's best depth finds
     nothing at 97%, the walk's sky lines cross 93%. sky-label leaves them out at the picture: 1,637,531 of 24,939,119
     cells with a depth; "the rest" then confirmed 59% (48% before), sky through 5% (28%).
-  - WHAT ADDS NOTHING to the table (confirmed within 2 points of expected in every bin of 2,000 cells or more): the
-    camera's turn and speed, the picture's edge, the sight's angle, the brightness spread (apart from sky), the raw
-    confidence, the step to the neighbours under 40%.
+  - WHAT ADDS LITTLE OR NOTHING to the table (confirmed within 3 points of expected in nearly every bin): the picture's
+    edge, the sight's angle, the raw confidence, the step to the neighbours under 40% (at 40%+: ground 71% against 78%,
+    the rest 55% against 62%), the brightness spread (apart from sky; flat ground 81% against 77%, the rest at 25+ 66%
+    against 60%), the camera's speed (5 ft a second or more: built 83% against 73%, the wrong way for a fault). The
+    camera turning 60 degrees a second or more: built 69% against 78% (2,268 cells), tree 9% against 15% (8,342): the
+    right way, on few cells.
   - WHAT ADDS A LITTLE: raw and smoothed 15% or more apart: ground 68-71% confirmed against 78-81% expected, the rest
     57-65% against 69-72%, tree at 40%+ 29-32% against 38-41% (built unmoved, 91-94%). A cell under 0.6 of its own
     kind's depth round it: tree 31-32% against 43-45%, sky through 23-32% (7% for all tree); the rest 61-66% against
