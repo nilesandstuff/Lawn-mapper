@@ -1239,7 +1239,7 @@ def load_walk(d):
                 fs_ = np.random.default_rng(len(Pf_)).choice(len(Pf_), min(len(Pf_), 150_000), replace=False) if len(Pf_) else np.zeros(0, np.int64)
                 Df_ = Pf_[fs_] - Cf_[fs_]; Rf_ = np.linalg.norm(Df_, axis=1); kf_ = Rf_ > 1.5
                 free_ = (Cf_[fs_][kf_], Df_[kf_] / Rf_[kf_, None], Rf_[kf_], t_[7][fs_][kf_].astype(np.int64))
-                ru_ = next((k_.split("=")[1] for k_ in STUDY if k_.startswith("crown-room=")), "lidar")
+                ru_ = next((k_.split("=")[1] for k_ in STUDY if k_.startswith("crown-room=")), "grown-depth")      # docs/SCAN-PLAN.md 141
                 cr_ = CS.carve_crowns(C_, D_, K_, PIC_.astype(np.int64), WALK_GROUND[0], tomap_, LIDAR_GRID, free=free_, room_use=ru_ if ru_ in CS.ROOMS else "lidar")
                 cs_ = cr_["said"]; lm_ = cs_["lidarMeets"]
                 pc_ = lambda a__: f"{100 * a__[0] / max(1, a__[1]):.0f}%"  # noqa: E731

@@ -6584,3 +6584,30 @@ SPECULATION:
     less. The carve is the crown as it stands on the day of the walk.
   - Where a walk saw no tree lines the carved crown is empty, not absent: the fused model should keep the lidar's crown
     there and take the carved one only where a walk looked.
+
+## 141. Crowns past the lidar: grown branches and trees it never saw (S6 run 46550591584, Mon 2026-11-30, about 8:07 pm Eastern)
+The owner, after 140: "We also need to be able to add trees... The lidar at my house is like 10 years old, so branches
+will have grown somewhat since then".
+BUILT: carve_crowns now carves in four ROOMS side by side, and the walk's depth lines (150,000 of its cells a walk,
+from the camera to 0.6 m short of the cell) count as saying their way is empty, as the sky lines do:
+  lidar           the lidar's crowns 2 ft round, 1 m up to 1.5 m over their top (140)
+  lidar-depth     the same with the depth lines
+  grown-depth     the lidar's crowns grown 6 ft round and 3 m over their top, with the depth lines
+  anywhere-depth  any block 1-15 m up, with the depth lines (a tree the lidar never saw)
+Made-up test: a crown grown 1.5 m past the lidar's edge, its tree lines meeting the lidar's crown 94% and the grown
+room's carved 100%, 43% of its tree points past the old edge.
+HARD (held out, odd pictures against even and back; the shares are of the lines through the largest room, so they
+compare across the rooms of this run but not with 140's): sky lines met / depth lines met / tree lines met
+  the lidar's crowns as they are   24-52% / 41-70% / 75-93%
+  lidar (140, published at 8:05)    6-25% / 32-58% / 82-91%
+  lidar-depth                       3-17% /  6-14% / 72-83%
+  grown-depth                       8-26% /  9-19% / 84-89%
+  anywhere-depth                   18-45% / 15-31% / 90-96%
+  grown-depth against lidar: its crowns contradict the depth two to four times less, meet more of the tree lines on
+  six walks of eight, and the sky 0-5 points more. anywhere-depth meets the most tree lines but contradicts the sky
+  about twice as often as grown-depth: not yet. grown-depth is the default (crown-room= picks another).
+SPECULATION:
+  - A depth line through a carved block is a contradiction only if the depth is right; the weaker depth overshoots
+    (133), so some of what the depth carves may be real crown.
+  - Trees the lidar never saw need more than anywhere-depth gives: perhaps tree lines from three or more pictures
+    from directions 30 degrees or more apart, so a block in front of a crown, seen from one side only, is not taken.

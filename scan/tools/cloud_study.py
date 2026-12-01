@@ -397,7 +397,7 @@ def march(C, D, code, ground, tomap, L, step=0.3, start=1.0, reach=45.0):
 ROOMS = ("lidar", "lidar-depth", "grown-depth", "anywhere-depth")
 
 
-def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="lidar", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
+def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="grown-depth", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
                  tmin=2, frac=0.05, grow=3, up=3.0, top_any=15.0):
     """THE CROWNS CARVED BY THE WALK'S OWN SKY (2026-12-01; the owner: "Keep trying with the trees", and of 2026-11-24:
     "we can rely on color a lot for tweaking canopies beyond the distance of the actual depth finding by comparing
