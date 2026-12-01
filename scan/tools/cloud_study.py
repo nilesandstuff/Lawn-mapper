@@ -394,11 +394,11 @@ def march(C, D, code, ground, tomap, L, step=0.3, start=1.0, reach=45.0):
     return {"hit": k, "pos": np.c_[p[:, 0], p[:, 1] - G[gj, gi], p[:, 2]], "gy": G[gj, gi], "under": hit_u[k], "what": hit_w[k], "range": hit_s[k], "over": over_sq}
 
 
-ROOMS = ("lidar", "lidar-depth", "grown-depth", "anywhere-depth")
+ROOMS = ("lidar", "lidar-depth", "grown-depth", "shaped-depth", "anywhere-depth")
 
 
-def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="grown-depth", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
-                 tmin=2, frac=0.05, grow=3, up=3.0, top_any=15.0):
+def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-depth", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
+                 tmin=2, pics_min=3, frac=0.05, grow=3, up=3.0, top_any=15.0, base_frac=0.3, base_min=1.5, up_shaped=1.0):
     """THE CROWNS CARVED BY THE WALK'S OWN SKY (2026-12-01; the owner: "Keep trying with the trees", and of 2026-11-24:
     "we can rely on color a lot for tweaking canopies beyond the distance of the actual depth finding by comparing
     whether or not tree or sky is visible from a position and comparing that with what the lidar says there should
@@ -412,7 +412,12 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="grown-d
       lidar           the lidar's crowns a block round, from 1 m up to 1.5 m over their top (docs/SCAN-PLAN.md 140)
       lidar-depth     the same, the walk's depth lines (free: camera, direction, length) also saying their way is empty
       grown-depth     the lidar's crowns grow blocks round and up metres over their top, with the depth lines
+      shaped-depth    grown-depth's plan, but from base_frac of the NEAREST crown's own top (base_min at the least)
+                      to up_shaped over it: the owner, 2026-12-01, of grown-depth: "columns of trees... near crowns,
+                      but extend too high or too low" (its room took the highest crown 6 ft round, 3 m over, from 1 m up)
       anywhere-depth  any block from 1 m to top_any up (a tree the lidar never saw), with the depth lines
+    A block also needs tree lines from pics_min different pictures (lines of one picture are near one another: two of
+    them cross a block by the camera with nothing there).
     Each measured on the pictures it was not carved from (odd against even and back): the share of their sky lines
     that meet the crown and of their depth lines (both lower is better), and of their tree lines (higher is better).
     -> {"pos": (k, 3) x, height over the ground, z of each tree line where it first meets the room_use crown carved
@@ -425,12 +430,19 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="grown-d
     pad = np.zeros((Hb * block, Wb * block)); pad[:H0, :W0] = vt
     vt2 = pad.reshape(Hb, block, Wb, block).max(axis=(1, 3))
     vtd = ndimage.maximum_filter(vt2, size=3); vtg = ndimage.maximum_filter(vt2, size=2 * grow + 1)
+    if (vt2 > 0).any():      # each block's nearest crown, its own top, and how far it is (blocks)
+        dblk, ind = ndimage.distance_transform_edt(~(vt2 > 0), return_indices=True)
+        vtn = vt2[ind[0], ind[1]]
+    else:
+        dblk = np.full(vt2.shape, 1e9); vtn = np.zeros(vt2.shape)
     nz = int(np.ceil(max(top_any, vtg.max() + up) / dz)) + 1
     zc = (np.arange(nz) + 0.5) * dz
     Z = zc[None, None, :]
     rooms = {"lidar": (vtd[:, :, None] > 0) & (Z >= 1.0) & (Z <= vtd[:, :, None] + 1.5)}
     rooms["lidar-depth"] = rooms["lidar"]
     rooms["grown-depth"] = (vtg[:, :, None] > 0) & (Z >= 1.0) & (Z <= vtg[:, :, None] + up)
+    rooms["shaped-depth"] = ((dblk <= grow)[:, :, None] & (vtn[:, :, None] > 0) & (Z >= np.maximum(base_min, base_frac * vtn)[:, :, None])
+                             & (Z <= vtn[:, :, None] + up_shaped))
     rooms["anywhere-depth"] = rooms["grown-depth"] | ((Z >= 1.0) & (Z <= top_any) & np.ones((Hb, Wb, 1), bool))
     lidar = (vt2[:, :, None] > 0) & (Z <= vt2[:, :, None])
     shape = (Hb, Wb, nz); nb = int(np.prod(shape))
@@ -471,9 +483,29 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="grown-d
     cd = code[li]; par = pic[li] % 2
 
     def carve(sel, rm, depth):
-        t = np.bincount(lk[sel & (cd == 2)], minlength=nb)
+        tw = sel & (cd == 2)
+        t = np.bincount(lk[tw], minlength=nb)
+        pr = np.unique(lk[tw] * (1 << 20) + (pic[li[tw]] & ((1 << 20) - 1)))
+        tp = np.bincount(pr >> 20, minlength=nb)       # the different pictures whose tree lines crossed each block
         e = np.bincount(lk[sel & ((cd == 0) | ((cd == 3) & depth))], minlength=nb)
-        return rm.ravel() & (t >= tmin) & (e <= frac * (t + e))
+        return rm.ravel() & (t >= tmin) & (tp >= pics_min) & (e <= frac * (t + e))
+
+    def place(vol):          # each tree line where it first meets vol -> (lines, positions, heights over the ground)
+        m = vol[lk] & (cd == 2)
+        first = np.full(n, np.inf)
+        np.minimum.at(first, li[m], ls[m].astype(np.float64))
+        hit = np.flatnonzero(np.isfinite(first))
+        p = C[hit] + D[hit] * first[hit][:, None]
+        gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
+        return hit, p, G[gj, gi]
+
+    def where(p, gy):        # the placed points against the lidar: past its top, low, out from its crowns
+        e, nn = tomap(p[:, 0], p[:, 2])
+        c = np.clip((np.floor(e / L["cell"]).astype(np.int64) - L["i0"]) // block, 0, Wb - 1); r = np.clip((np.floor(nn / L["cell"]).astype(np.int64) - L["j0"]) // block, 0, Hb - 1)
+        hh = p[:, 1] - gy; top = vtn[r, c]; dd = dblk[r, c] * block * L["cell"]
+        k = max(1, len(p))
+        return {"n": len(p), "over the top 3 ft+": round(100 * float(np.sum(hh > top + 1.0)) / k), "under 6 ft up": round(100 * float(np.sum(hh < 1.83)) / k),
+                "under a third of the top": round(100 * float(np.sum(hh < top / 3)) / k), "out from the crowns": round(100 * float(np.sum(dd > 0.3)) / k)}
 
     def meets(vol, sel):
         m = vol[lk] & sel
@@ -498,14 +530,14 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="grown-d
             vol = carve(par == tr, rooms[nm], nm.endswith("-depth"))
             add(said["rooms"][nm], meets(vol, par == te))
             said["rooms"][nm]["blocks"] += int(vol.sum()) // 2
-    vol = carve(np.ones(len(li), bool), rooms[room_use], room_use.endswith("-depth"))
+    said["placed"] = {}
+    for nm in ROOMS:
+        v_ = carve(np.ones(len(li), bool), rooms[nm], nm.endswith("-depth"))
+        h_, p_, g_ = place(v_)
+        said["placed"][nm] = where(p_, g_)
+        if nm == room_use:
+            vol, hit, p, gyh = v_, h_, p_, g_
     said["carved"] = int(vol.sum()); said["use"] = room_use
-    m = vol[lk] & (cd == 2)
-    first = np.full(n, np.inf)
-    np.minimum.at(first, li[m], ls[m].astype(np.float64))
-    hit = np.flatnonzero(np.isfinite(first))
-    p = C[hit] + D[hit] * first[hit][:, None]
-    gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
     said["stopped"] = len(hit)
     # the carved crown's blocks past the lidar's crowns (grown branches, trees it never saw), by how far out
     vb = vol.reshape(shape)
@@ -515,7 +547,7 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="grown-d
                       "under 6 ft out": int((out_ & ((dist > 0) & (dist <= 1.83))[:, :, None]).sum()),
                       "6-15 ft out": int((out_ & ((dist > 1.83) & (dist <= 4.6))[:, :, None]).sum()),
                       "farther": int((out_ & (dist > 4.6)[:, :, None]).sum())}
-    return {"pos": np.c_[p[:, 0], p[:, 1] - G[gj, gi], p[:, 2]], "gy": G[gj, gi], "hit": hit, "said": said}
+    return {"pos": np.c_[p[:, 0], p[:, 1] - gyh, p[:, 2]], "gy": gyh, "hit": hit, "said": said}
 
 
 def _group_pct(v, g, qs):

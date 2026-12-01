@@ -12,7 +12,13 @@ so plants.py makes its boxes, open air and the rest from them unchanged. The gro
 nearest ground. ONLY IN THE RUNNER'S FOLDER: nothing is sent back. `--undo` takes the two parts away again (surfaces.py
 reads the walk's own points by order with view-rgb.bin and view-kind.bin, which the extra parts would put out of step).
 
-    python scan/tools/cast_plants.py <twin dir> [--reach 12] [--raw-only]
+    python scan/tools/cast_plants.py <twin dir> [--reach 4] [--raw-only]
+
+THE REACH, 12 m TO 4 m (2026-12-01, docs/SCAN-PLAN.md 142): the owner, of the map from above, "the AR page shows
+substantially more tree canopy than the NAIP imagery does... the labeller correctly labeled distant trees, but the
+depth points that fell in those labels were wrong". Measured on the nine walks (138): a tree cell is confirmed by
+another walk's best depth 54-59% within 13 ft, 26% at 13-20 ft, 16% and less beyond. The crown past 13 ft is the
+lidar's, and the walk's sky carving's (cloud_study.carve_crowns).
     python scan/tools/cast_plants.py <twin dir> --undo
 Counts only.
 """
@@ -40,7 +46,7 @@ def main():
             if os.path.exists(f):
                 os.remove(f)
         return 0
-    reach = float(a[a.index("--reach") + 1]) if "--reach" in a else 12.0
+    reach = float(a[a.index("--reach") + 1]) if "--reach" in a else 4.0
     smooth = "--raw-only" not in a
     try:
         fit = json.load(open(os.path.join(d, "fit.json")))

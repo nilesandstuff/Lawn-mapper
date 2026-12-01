@@ -288,7 +288,9 @@ SEEN_BLOCK_M = 0.3048
 # those cells out; reliab, which cells another walk confirms. THE DEFAULT (S4 and the live app; docs/SCAN-PLAN.md 139):
 # what the nine walks proved worth doing, each by a measure it was not fitted on. reg is not in it (it measured as
 # nothing); S6 sets SURF_STUDY itself, so "" there means none.
-STUDY_DEFAULT = "hreg-apply sky-apply far-apply crown-apply trust-apply trust-tree=0.25 trust-built dedupe"
+TREE_NEAR_M = 4.0      # m (13 ft): a tree cell's depth farther than this, unless both near and raw, is left out (142)
+TREE_SAID = []         # each walk: (tree cells, left out as too far)
+STUDY_DEFAULT = "hreg-apply sky-apply far-apply crown-apply tree-near trust-apply trust-tree=0.25 trust-built dedupe"
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
@@ -755,6 +757,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
           + ("" if deep is None else f" BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS: of {deep[0]:,} built, {deep[1][0]:,} 6-12 ft in from the outline, {deep[1][1]:,} farther; of those over 6 ft in, by depth: neither near nor raw {deep[2][0]:,}, one {deep[2][1]:,}, both {deep[2][2]:,}.")
           + f" SEEN BY (the pictures of every walk with a point in its 1 ft block), every point: {sh_(np.ones(len(seen), bool))}; the built: {sh_(used >= 2)}; the ground: {sh_(used == 1)}."
           + ("" if not CAM_SAID else f" LEFT OUT AS IMPOSSIBLE: {sum(c_[1] for c_ in CAM_SAID):,} of {sum(c_[0] for c_ in CAM_SAID):,} pictures (the camera not {CAM_LOW_M * 3.281:.0f}-{CAM_HIGH_M * 3.281:.0f} ft over the ground; by walk " + ", ".join(f"{c_[1]}" for c_ in CAM_SAID) + f"), {sum(c_[2] for c_ in CAM_SAID):,} cells over {UNDER_M * 3.281:.0f} ft under the ground.")
+          + ("" if not TREE_SAID else f" A TREE'S DEPTH PAST {TREE_NEAR_M * 3.281:.0f} FT, left out: {sum(c_[1] for c_ in TREE_SAID):,} of {sum(c_[0] for c_ in TREE_SAID):,} tree cells.")
           + ("" if not OCC_SAID else f" THE DEPTH THAT LOOKED THROUGH A WALL, left out (its line from its camera crossed a wall of the walk's best depth over {OCC_GAP_M * 3.281:.0f} ft before it): "
              + f"{sum(sum(o_[2]) for o_ in OCC_SAID):,} of {sum(o_[1] for o_ in OCC_SAID):,} cells of the weaker depth (neither near nor raw {sum(o_[2][0] for o_ in OCC_SAID):,}, one {sum(o_[2][1] for o_ in OCC_SAID):,}); "
              + f"built {sum(o_[3][2] for o_ in OCC_SAID):,}, ground {sum(o_[3][1] for o_ in OCC_SAID):,}, the rest {sum(o_[3][0] for o_ in OCC_SAID):,}; by walk " + ", ".join(f"{sum(o_[2]):,}" for o_ in OCC_SAID) + ".")
@@ -1217,6 +1220,11 @@ def load_walk(d):
             un_ = (t_[0][:, 1] < -UNDER_M) & ~((t_[1] == POOL_K) & (t_[0][:, 1] > POOL_LOW_M))
             CAM_SAID.append((CAM_OFF[0], CAM_OFF[1], int(un_.sum())))
             t_ = tuple(a_[~un_] for a_ in t_)
+        if t_ is not None and "tree-near" in STUDY:     # A TREE'S DEPTH ONLY NEAR (docs/SCAN-PLAN.md 142): past TREE_NEAR_M a
+            rg_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1)   # tree's depth is
+            fr_ = (t_[1] == 6) & (t_[2] == 0) & (rg_ > TREE_NEAR_M) & (t_[4] < 2)                         # mostly wrong
+            TREE_SAID.append((int((t_[1] == 6).sum()), int(fr_.sum())))
+            t_ = tuple(a_[~fr_] for a_ in t_)
         if t_ is not None and ({"far", "far-apply"} & STUDY) and LIDAR_GRID is not None and WALK_GROUND and (FAR_RAYS or SKY_RAYS):
             tomap_ = lambda x__, z__: (cth * x__ + sth * z__ + T["tx"], sth * x__ - cth * z__ + T["ty"])  # noqa: E731
             rays_ = [(c_, d_, np.full(len(d_), k_, np.uint8), r_) for _, c_, d_, k_, r_ in FAR_RAYS] + [(c_, d_, np.zeros(len(d_), np.uint8), np.zeros((len(d_), 3), np.uint8)) for _, c_, d_ in SKY_RAYS]
@@ -1239,13 +1247,14 @@ def load_walk(d):
                 fs_ = np.random.default_rng(len(Pf_)).choice(len(Pf_), min(len(Pf_), 150_000), replace=False) if len(Pf_) else np.zeros(0, np.int64)
                 Df_ = Pf_[fs_] - Cf_[fs_]; Rf_ = np.linalg.norm(Df_, axis=1); kf_ = Rf_ > 1.5
                 free_ = (Cf_[fs_][kf_], Df_[kf_] / Rf_[kf_, None], Rf_[kf_], t_[7][fs_][kf_].astype(np.int64))
-                ru_ = next((k_.split("=")[1] for k_ in STUDY if k_.startswith("crown-room=")), "grown-depth")      # docs/SCAN-PLAN.md 141
+                ru_ = next((k_.split("=")[1] for k_ in STUDY if k_.startswith("crown-room=")), "shaped-depth")      # docs/SCAN-PLAN.md 142
                 cr_ = CS.carve_crowns(C_, D_, K_, PIC_.astype(np.int64), WALK_GROUND[0], tomap_, LIDAR_GRID, free=free_, room_use=ru_ if ru_ in CS.ROOMS else "lidar")
                 cs_ = cr_["said"]; lm_ = cs_["lidarMeets"]
                 pc_ = lambda a__: f"{100 * a__[0] / max(1, a__[1]):.0f}%"  # noqa: E731
                 STUDY_SAID.append(f"STUDY THE CROWNS CARVED BY THE WALK'S SKY, walk {wname_}: {cs_['treeLines']:,} tree lines, {cs_['depthLines']:,} depth lines; "
                                   f"on the pictures not carved from, the lidar's crowns ({cs_['lidarBlocks']:,} blocks of 2 ft by 1.6 ft) meet {pc_(lm_['sky'])} of the sky lines through them, {pc_(lm_['depth'])} of the depth lines, {pc_(lm_['tree'])} of the tree lines; carved, "
-                                  + "; ".join(f"in the room {nm_} ({rr_['room']:,} blocks): {rr_['blocks']:,} blocks, meet {pc_(rr_['sky'])} of the sky, {pc_(rr_['depth'])} of the depth, {pc_(rr_['tree'])} of the trees" for nm_, rr_ in cs_["rooms"].items())
+                                  + "; ".join(f"in the room {nm_} ({rr_['room']:,} blocks): {rr_['blocks']:,} blocks, meet {pc_(rr_['sky'])} of the sky, {pc_(rr_['depth'])} of the depth, {pc_(rr_['tree'])} of the trees; "
+                                              f"its tree points {cs_['placed'][nm_]['n']:,}: " + ", ".join(f"{k_} {v_}%" for k_, v_ in cs_["placed"][nm_].items() if k_ != "n") for nm_, rr_ in cs_["rooms"].items())
                                   + f"; carved from every picture in the room {cs_['use']}: {cs_['carved']:,} blocks, {cs_['stopped']:,} tree lines stopped on it; past the lidar's crowns "
                                   + ", ".join(f"{k_} {v_:,}" for k_, v_ in cs_["beyond"].items())
                                   + ("; PUT IN in place of the lidar's crowns" if "crown-apply" in STUDY else "") + ".")
