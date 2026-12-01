@@ -1902,6 +1902,7 @@ def main():
         claimed = np.zeros((H, W), bool)       # a shape's footprint and the band round it: no walls of the walks' own there
         claimed_fp = np.zeros((H, W), bool)    # the footprints alone: no deck of the walks' own there (a deck beside a house is in its band)
         deck_part = 0
+        deck_ground = [0, 0]                   # squares of the lidar's deck shapes where the walks saw the ground and no boards; their footprints
         new_add = 0
         adds_info = []                         # (facing, edge squares, ft out, walks, beside boards lying flat)
         align_rows = {}                        # walk -> [(outward directions, how far its walls sit out from the others')]
@@ -1946,8 +1947,22 @@ def main():
                 looked_fp = (near_look[y0:y1, x0:x1] & fp).sum()
                 # a deck: a low shape whose boards lie flat over a good share of what the walks looked at of it
                 if top_o <= DECK_TOP_M and looked_fp and (flat_l & fp).sum() >= DECK_SHARE * looked_fp and (flat_l & fp).sum() > (walls & fp).sum():
-                    sub = l_deck[y0:y1, x0:x1]; sub |= (fp | flat_l)
-                    l_top[y0:y1, x0:x1] = np.where(fp | flat_l, np.where(p50w[y0:y1, x0:x1] > 0, p50w[y0:y1, x0:x1], LT[y0:y1, x0:x1]), l_top[y0:y1, x0:x1])
+                    # NOT THE WHOLE OF THE LIDAR'S FOOTPRINT (2026-12-01; the owner, of deck blocks where there is "grass,
+                    # brick patio, leaf-off shrubs, and dormant/died-back plants... this area has all of those things on
+                    # the perimeter": the deck's stairs, the covered deck, the hot tub, the house): the lidar's low shape
+                    # runs over what lies between the things it joins, and a shape judged a deck was made deck all over.
+                    # Where the walks saw the GROUND (ground cells, and more of them than built cells off the ground) and
+                    # no boards within 2 squares, the footprint is not deck; where they saw neither, it stays the lidar's.
+                    dk_ = fp | flat_l
+                    if "deck-as-lidar" not in STUDY:
+                        ga_ = ground_all[y0:y1, x0:x1]
+                        brd_ = flat_w[y0:y1, x0:x1]
+                        brd_ = ndimage.binary_dilation(brd_, structure=np.ones((3, 3)), iterations=2) if brd_.any() else brd_
+                        og_ = fp & (ga_ >= MIN_PTS) & (ga_ > nw[y0:y1, x0:x1]) & ~brd_
+                        dk_ = dk_ & ~og_
+                        deck_ground[0] += int(og_.sum()); deck_ground[1] += int(fp.sum())
+                    sub = l_deck[y0:y1, x0:x1]; sub |= dk_
+                    l_top[y0:y1, x0:x1] = np.where(dk_, np.where(p50w[y0:y1, x0:x1] > 0, p50w[y0:y1, x0:x1], LT[y0:y1, x0:x1]), l_top[y0:y1, x0:x1])
                     claimed[y0:y1, x0:x1] |= fp | band
                     claimed_fp[y0:y1, x0:x1] |= fp | flat_l
                     verdict["deck"] += 1
@@ -2130,6 +2145,9 @@ def main():
         roof_sq = (l_roof | roofed_l) & ~solid_sq
         roof_seen = roofed_l & roof_sq
         deck_sq = (l_deck | w_deck) & ~solid_sq
+        if deck_ground[1]:
+            STUDY_SAID.append(f"STUDY THE LIDAR'S DECK SHAPES: of their {int(deck_ground[1] * SQ):,} sq ft, {int(deck_ground[0] * SQ):,} where the walks saw the ground (more ground cells than built) and no boards within 2 ft, not called deck; "
+                              f"open structure then {int(deck_sq.sum() * SQ):,} sq ft ({int(l_deck.sum() * SQ):,} from the lidar's shapes, {int((w_deck & deck_sq & ~l_deck).sum() * SQ):,} from the walks alone).")
         cf = verdict["confirmed"]
         yard_study(shapes_info, H, W, i0, j0, SQ)
         if align_rows:
