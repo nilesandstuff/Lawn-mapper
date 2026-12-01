@@ -179,7 +179,7 @@ def sky_counts(rays, lo, shape, vox, reach=30.0, start=0.6):
     return g.reshape(shape)
 
 
-def _confirmed(walks, block=0.3048, col=1.83, looked_min=20):
+def _confirmed(walks, block=0.3048, col=1.83, looked_min=20, good=None):
     """For each walk with cells: (confirmed, looked) per cell. CONFIRMED: another walk has a cell of the best depth
     (near and raw) in its 1 ft block or one beside it; LOOKED AT: another walk has looked_min cells or more in its 6 ft
     column. Heights over the map's ground already lifted into "z"."""
@@ -201,8 +201,8 @@ def _confirmed(walks, block=0.3048, col=1.83, looked_min=20):
         ins = np.all((b >= 0) & (b < shape), 1)
         idx.append((b, ins))
         g = np.zeros(shape, bool)
-        good = ins & (w["q"] >= 2)
-        g[tuple(b[good].T)] = True
+        good_ = ins & (w["q"] >= 2) & (True if good is None else good(w))     # good: which best-depth cells bear witness
+        g[tuple(b[good_].T)] = True
         g = ndimage.binary_dilation(g, np.ones((3, 3, 3), bool))
         bits |= (g.astype(np.uint16) << q)
         c = np.floor((np.c_[w["e"], w["n"]] - lo[:2]) / col).astype(np.int64)
@@ -745,7 +745,7 @@ SIG_BINS = {      # name: (edges on the stored byte, the bins' names, the byte m
     "ownr": ([60, 85, 115], ("under 0.6 of its own kind's depth round it", "0.6-0.85", "0.85-1.15", "over 1.15"), 255),
     "inc": ([62, 125, 187], ("seen at under 15 degrees to its surface", "15-30", "30-49", "49 or more"), 255),
     "bord": ([2, 5], ("at the picture's edge (0-1 cells)", "2-4 cells in", "5 or more"), None),
-    "skyd": ([2, 4, 10], ("1 cell from sky", "2-3", "4-9", "no sky within 10"), None),
+    "skyd": ([1, 2, 4, 10], ("called sky itself", "1 cell from sky", "2-3", "4-9", "no sky within 10"), None),
     "tex": ([4, 10, 25], ("flat colour (spread under 4)", "4-10", "10-25", "25 or more"), 255),
     "turn": ([10, 30, 60], ("the camera turning under 10 degrees a second", "10-30", "30-60", "60 or more"), 255),
     "speed": ([30, 80, 150], ("the camera moving under 1 ft a second", "1-2.6", "2.6-5", "5 or more"), 255),
@@ -772,7 +772,7 @@ def cell_signals(D, valid, G, P=None, cam=None, raw=None, sm=None, lum=None, tur
       ownr    its depth over the mean depth of its own group's kept cells within 5 cells, x100 (255: none)
       inc     the sine of the angle between its line of sight and its surface (from its neighbours in space), x250
       bord    cells from the picture's edge (0-10)
-      skyd    cells to the nearest sky cell (1-10; 10: none within)
+      skyd    cells to the nearest sky cell (0: called sky itself; 10: none within)
       tex     the picture's brightness spread in the cell (255: no picture)
       turn, speed   the camera's, clipped (255: not known)
       skyx    left 0 here: the walk's sky lines through its block, set later"""
@@ -837,7 +837,7 @@ def cell_signals(D, valid, G, P=None, cam=None, raw=None, sm=None, lum=None, tur
         jj, ii = np.mgrid[0:ny, 0:nx]
         S[..., 8] = np.clip(np.minimum(np.minimum(ii, nx - 1 - ii), np.minimum(jj, ny - 1 - jj)), 0, 10)
         sky = G == 4
-        S[..., 9] = np.clip(ndimage.distance_transform_cdt(~sky, metric="chessboard"), 1, 10) if sky.any() else 10
+        S[..., 9] = np.clip(ndimage.distance_transform_cdt(~sky, metric="chessboard"), 0, 10) if sky.any() else 10
         S[..., 10] = 255 if lum is None else np.clip(np.round(lum), 0, 250)
         S[..., 11] = 255 if turn is None else int(np.clip(round(turn), 0, 250))
         S[..., 12] = 255 if speed is None else int(np.clip(round(speed * 100), 0, 250))
@@ -899,6 +899,36 @@ def signals(walks, sky_min=3, min_n=2000):
                 parts.append(f"{names[g]} with the depth of {SIG_GROUPS[f_]} beside it: {row(sel)}; and under half of its own kind round it has depth: {row(sel & (ov < 125))}")
         parts.append(f"{names[g]} with no other kind's depth beside it: {row((G == g) & ~near)}")
     out.append("STUDY THE NEARER THING'S DEPTH ON ANOTHER LABEL (a cell within 3 cells of another label group whose kept depth is within 15% of its own): " + "; ".join(parts) + ".")
+    # WHAT IS THERE BY ANOTHER WALK'S BEST DEPTH, AND OF WHICH KIND: "confirmed" above asks only whether anything is
+    # there, and a tree label carrying a roof's depth sits ON the roof, so it is confirmed (42% against 21% expected,
+    # run 46594692225). Here the witness says its kind: another walk's best-depth ground, built or tree in the block.
+    kt = []
+    for g in range(3):
+        _, cl = _confirmed(walks, good=lambda w, g=g: _group(w) == g)
+        kt.append(np.concatenate([c for c, _ in cl]))
+    kt = np.stack(kt, 1)
+
+    def there(sel):
+        a = sel & lk
+        if int(a.sum()) < min_n:
+            return f"{int(sel.sum()):,} cells (too few looked at)"
+        return (f"{int(sel.sum()):,} cells; another walk's best depth there is ground {pc(kt[a, 0].mean())}, built {pc(kt[a, 1].mean())}, tree {pc(kt[a, 2].mean())}, "
+                f"nothing {pc((~kt[a].any(1)).mean())}; sky through {pc(skyx[sel].mean())}")
+    rb = np.digitize(rng, [4, 8, 12]); rn = ("under 13 ft", "13-26 ft", "26-39 ft", "39 ft or more")
+    for g in range(4):
+        parts = [f"all: {there(G == g)}"] + [f"the weaker depth {rn[i]}: {there((G == g) & (q < 2) & (rb == i))}" for i in range(4) if ((G == g) & (q < 2) & (rb == i)).sum() >= min_n]
+        out.append(f"STUDY WHAT IS THERE BY ANOTHER WALK'S BEST DEPTH, cells called {names[g]}: " + "; ".join(parts) + ".")
+    tr = G == 2
+    parts = [f"a tree cell with the depth of built beside it: {there(tr & near & (fr == 2))}",
+             f"and under half of its own kind round it has depth: {there(tr & near & (fr == 2) & (ov < 125))}",
+             f"and its depth under 0.85 of its own kind's round it: {there(tr & near & (fr == 2) & (S[:, SIG.index('ownr')] < 85))}",
+             f"a tree cell with the depth of ground beside it: {there(tr & near & (fr == 1))}",
+             f"a tree cell with no other kind's depth beside it: {there(tr & ~near)}",
+             f"a cell of the rest with the depth of built beside it: {there((G == 3) & near & (fr == 2))}",
+             f"a cell of the rest with the depth of tree beside it: {there((G == 3) & near & (fr == 3))}",
+             f"a built cell with the depth of tree beside it: {there((G == 1) & near & (fr == 3))}",
+             f"a cell the labeller calls sky: {there(S[:, SIG.index('skyd')] == 0)}"]
+    out.append("STUDY THE NEARER THING'S DEPTH, BY WHAT IS THERE: " + "; ".join(parts) + ".")
     # weaker depth only (what a rule could leave out), by depth quality
     for g in range(4):
         parts = [f"{nm_}: {row((G == g) & (q == i))}" for i, nm_ in enumerate(("neither near nor raw", "one", "both"))]
