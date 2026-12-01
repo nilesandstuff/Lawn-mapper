@@ -381,6 +381,18 @@ def noise_check():
     mm_ = re.search(r"THE MAP'S CANOPY[^:]*: [\d,]+ sq ft; NAIP calls it canopy on (\d+)%, green but not canopy \(lawn\) on (\d+)%", nl_)
     assert mm_ and 75 <= int(mm_.group(1)) <= 92 and 8 <= int(mm_.group(2)) <= 25, nl_[:400]
     print(f"surfaces selftest, the canopy from above: ok (the map's canopy {mm_.group(1)}% on NAIP's canopy, the crown planted since the lidar among it; the false sheet over the lawn, {mm_.group(2)}%, called lawn)")
+    # THE LIDAR'S BUILT SHAPES A WALK'S OWN DEPTH CALLS PLANTS (cloud_study.shapes_by_walk): two lidar shapes, a house
+    # the walk saw walls on and a shrub the lidar took for a structure; the shrub's tops go, the house's stay
+    tp_ = np.zeros((60, 60)); tp_[10:30, 10:30] = 6.0; tp_[40:46, 40:46] = 2.5
+    Ls_ = {"i0": 0, "j0": 0, "cell": 0.3048, "tops": tp_, "vtops": np.zeros((60, 60))}
+    rq_ = np.random.default_rng(5)
+    he_, hn_ = rq_.uniform(10, 30, 400) * 0.3048, rq_.uniform(10, 30, 400) * 0.3048          # the house's walls
+    pe_, pn_ = rq_.uniform(40, 46, 200) * 0.3048, rq_.uniform(40, 46, 200) * 0.3048          # the shrub, called low plants
+    be_, bn_ = rq_.uniform(40, 46, 40) * 0.3048, rq_.uniform(40, 46, 40) * 0.3048            # and a few cells called built on it
+    L2_, sv_ = CS.shapes_by_walk(Ls_, np.r_[he_, pe_, be_], np.r_[hn_, pn_, bn_], np.r_[np.full(400, 8), np.full(200, 2), np.full(40, 8)],
+                                 np.full(640, 2), np.full(640, 1.5))
+    assert sv_["shapes"] == 2 and sv_["plants"] == 1 and (L2_["tops"][40:46, 40:46] == 0).all() and (L2_["tops"][10:30, 10:30] == 6.0).all(), sv_
+    print(f"surfaces selftest, the lidar's shapes a walk calls plants: ok (the shrub's {sv_['sqft']} sq ft taken out, the house kept)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
     # of their own); the scattered bins go
