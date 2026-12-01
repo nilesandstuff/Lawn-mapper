@@ -6750,7 +6750,7 @@ SPECULATION:
     through (18-20% against 6-11%) is the only one, and it needs sky behind.
   - Raw against smoothed, and a cell's depth against its own kind's round it, could be added to the trust table's bins.
 
-## 145. Seen through by the walk's own depth; the canopy from above against NAIP (S6 46695641150, 46697042585, 46697888343, 46699173124; Tue 2026-12-01, about 11:50 am-1:15 pm Eastern)
+## 145. Seen through by the walk's own depth; the canopy from above against NAIP (S6 46695641150, 46697042585, 46697888343, 46699173124; Tue 2026-12-01, about 11:50 am-12:15 pm Eastern)
 
 The owner: "I say that we can tentatively include an NAIP check, atleast for the pre-production phase. The reason I'm
 hesitant to accept it fully is because NAIP can still be up to 3 years old, so I don't want to be permanently reliant on
