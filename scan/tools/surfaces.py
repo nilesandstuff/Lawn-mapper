@@ -295,6 +295,7 @@ STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split(
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
+WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
 STUDY_SAID = []        # printable lines, in the together file's log
 # THE PHOTOS' LINES PAST THEIR DEPTH (study far; cloud_study.march): a building's or a tree's cells the depth did not
 # reach, and the sky, followed out onto the lidar's tops
@@ -912,7 +913,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     er_[1:, :] &= sk_[:-1, :]; er_[:-1, :] &= sk_[1:, :]; er_[:, 1:] &= sk_[:, :-1]; er_[:, :-1] &= sk_[:, 1:]
                     sj_, si_ = np.nonzero(er_)
                     if len(sj_):
-                        pk_ = np.random.default_rng(pic_no).choice(len(sj_), min(len(sj_), 300), replace=False)
+                        pk_ = np.random.default_rng(pic_no).choice(len(sj_), min(len(sj_), 300 * WT_RAYS), replace=False)
                         su_, sv_ = 2 * (si_[pk_] + 0.5) / nx - 1, 1 - 2 * (sj_[pk_] + 0.5) / ny
                         sa_ = np.stack([su_, sv_, -np.ones_like(su_), np.ones_like(su_)], 1) @ Pi.T
                         sb_ = np.stack([su_, sv_, np.ones_like(su_), np.ones_like(su_)], 1) @ Pi.T
@@ -925,7 +926,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                             fi_ = np.flatnonzero(fm_)
                             if not len(fi_):
                                 continue
-                            fi_ = np.random.default_rng(pic_no * 3 + code_).choice(fi_, min(len(fi_), 400 if (code_ == 2 and {"crown", "crown-apply", "wtrees", "wtrees-apply"} & STUDY) else 150), replace=False)
+                            fi_ = np.random.default_rng(pic_no * 3 + code_).choice(fi_, min(len(fi_), 400 if (code_ == 2 and {"crown", "crown-apply", "wtrees", "wtrees-apply"} & STUDY) else 150 * (WT_RAYS if code_ == 4 else 1)), replace=False)
                             fj2_, fi2_ = np.divmod(fi_, nx)
                             fu_, fv_ = 2 * (fi2_ + 0.5) / nx - 1, 1 - 2 * (fj2_ + 0.5) / ny
                             fa_ = np.stack([fu_, fv_, -np.ones_like(fu_), np.ones_like(fu_)], 1) @ Pi.T
@@ -1263,7 +1264,7 @@ def load_walk(d):
             wt_ = None
             if {"wtrees", "wtrees-apply"} & STUDY:      # THE TREES FROM THE WALK ALONE, NO LIDAR (cloud_study.walk_trees)
                 Pf_ = np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]].astype(np.float64); Cf_ = t_[6].astype(np.float64)
-                fs_ = np.random.default_rng(len(Pf_) + 1).choice(len(Pf_), min(len(Pf_), 150_000), replace=False) if len(Pf_) else np.zeros(0, np.int64)
+                fs_ = np.random.default_rng(len(Pf_) + 1).choice(len(Pf_), min(len(Pf_), 150_000 * WT_RAYS), replace=False) if len(Pf_) else np.zeros(0, np.int64)
                 Df_ = Pf_[fs_] - Cf_[fs_]; Rf_ = np.linalg.norm(Df_, axis=1); kf_ = Rf_ > 1.5
                 nt_ = (t_[1] == 6) & (t_[2] == 0) & (np.linalg.norm(Pf_ - Cf_, axis=1) <= TREE_NEAR_M) & (t_[4] >= 1)
                 wt_ = CS.walk_trees(C_, D_, K_, PIC_.astype(np.int64), WALK_GROUND[0], tomap_, LIDAR_GRID,
