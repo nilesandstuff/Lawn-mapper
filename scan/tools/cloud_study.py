@@ -1018,6 +1018,17 @@ def signals(walks, sky_min=3, min_n=2000):
             parts = [f"{tn[i]}: {row((G == g) & qsel & (tb == i))}; {there((G == g) & qsel & (tb == i))}" for i in range(5) if ((G == g) & qsel & (tb == i)).sum() >= min_n]
             if parts:
                 out.append(f"STUDY SEEN THROUGH BY THE WALK'S OTHER PICTURES, {names[g]}, {qn}: " + "; ".join(parts) + ".")
+    # SEEN THROUGH AGAINST SEEN: the count alone goes the wrong way (run 46695641150: the more pictures' lines pass a
+    # cell's block the MORE it is confirmed, tree 73% against 32% expected at 5 or more: a line grazes the things it
+    # passes, so the count says the walk looked there a lot). What may say empty is lines passing where few pictures
+    # put a point: by how many of the walk's pictures have a point in its 1 ft block (seen) and how many pass through
+    sn = np.concatenate([np.asarray(w["seen"]) for w in W]); sb = np.digitize(sn, [2, 4]); snm = ("seen by 1 picture", "by 2-3", "by 4 or more")
+    tb3 = np.digitize(th, [1, 3]); tn3 = ("none through", "1-2 through", "3 or more through")
+    for g in range(4):
+        parts = [f"{snm[a_]}, {tn3[b_]}: {row((G == g) & (q < 2) & (sb == a_) & (tb3 == b_))}" for a_ in range(3) for b_ in range(3)
+                 if ((G == g) & (q < 2) & (sb == a_) & (tb3 == b_)).sum() >= min_n]
+        if parts:
+            out.append(f"STUDY SEEN THROUGH AGAINST SEEN, {names[g]}, the weaker depth: " + "; ".join(parts) + ".")
     # weaker depth only (what a rule could leave out), by depth quality
     for g in range(4):
         parts = [f"{nm_}: {row((G == g) & (q == i))}" for i, nm_ in enumerate(("neither near nor raw", "one", "both"))]
