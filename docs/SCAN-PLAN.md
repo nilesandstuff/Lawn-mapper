@@ -6749,3 +6749,43 @@ SPECULATION:
   - No witness here looks at the air past a roof's edge, where the owner's deck case puts the far trees' points: sky
     through (18-20% against 6-11%) is the only one, and it needs sky behind.
   - Raw against smoothed, and a cell's depth against its own kind's round it, could be added to the trust table's bins.
+
+## 145. Seen through by the walk's own depth; the canopy from above against NAIP (S6 46695641150, 46697042585, 46697888343, 46699173124; Tue 2026-12-01, about 11:50 am-1:15 pm Eastern)
+
+The owner: "I say that we can tentatively include an NAIP check, atleast for the pre-production phase. The reason I'm
+hesitant to accept it fully is because NAIP can still be up to 3 years old, so I don't want to be permanently reliant on
+it." And, of 144: "Yea keep going".
+BUILT: (1) cloud_study.seen_through (a cell's sig column thru): how many of its walk's OTHER pictures' raw depth lines,
+each from 0.5 m off its camera to 0.6 m short of its depth, pass through the cell's 6 in block. (2) naip-squares.mjs:
+NAIP's four bands (the USGS mosaic, its newest) on the lidar's 1 ft squares; cloud_study.naip_canopy: NAIP read as
+canopy / not by a small logistic fit of greenness, brightness and the near infrared's spread to the lidar's crown / no
+crown on half the lot (33 ft chequerboard), measured on the other half; the map's canopy squares (tree points 6 ft up or
+more) by what NAIP calls them. A STUDY'S WITNESS ONLY (the study word naip): nothing the map or the app is made from.
+HARD:
+  - SEEN THROUGH IS NOT A SIGN OF EMPTY AIR. The more pictures' lines pass a cell's block, the MORE another walk confirms
+    it, in every group: tree none 10% (the table expects 11%), 1 picture 30% (24%), 2 39% (27%), 3-4 50% (30%), 5+ 73%
+    (32%); the rest 57 / 74 / 79 / 85 / 92% against 58 / 67 / 68 / 70 / 74%; built 81 / 91 / 90 / 93 / 98% against 82 /
+    87 / 87 / 89 / 95%; ground 79 / 85 / 88 / 92 / 95% against 79 / 84 / 86 / 88 / 89%.
+  - Nor where few pictures put a point: the weaker depth seen by ONE picture with 3 or more through: tree 58% confirmed
+    against 19% expected, the rest 71% against 47%, built 80% against 68%.
+  - So the count is a thing the table does not know, the right way round for KEEPING: 20-40 points over what group,
+    depth, pictures, range and height expect.
+  - NAIP over the lot: 838 x 574 pixels on 251 x 172 m; frames 2024-10-06, 2022-08-23, 2020-07-02, 2018-07-06 (the mosaic
+    shows its newest). Its reading as canopy is BLUNT here: on the half not fitted on it calls 76% of the lidar's crown
+    squares canopy and only 58% of its open squares open; its canopy is 237,504 of 466,170 sq ft (51%, so a canopy
+    square put down at random is "on NAIP's canopy" half the time).
+  - The map's canopy by NAIP (on its canopy / green but not canopy / not green; within 3 ft, within 10 ft of it):
+        the walk alone (143, published)       39,222 sq ft   61% / 34% / 5%   77%, 90%
+        the lidar's crowns carved (142)       19,100 sq ft   70% / 29% / 2%   84%, 95%
+        the lidar's own crowns, whole lot    176,002 sq ft   75% / 25% / 0%   88%, 96%
+  - NAIP's canopy within 10 ft of ground the walks saw (33,865 sq ft): the walk alone reaches within 3 ft of 98% of it,
+    the carved lidar crowns 67%, the lidar's own crowns 53%.
+SPECULATION:
+  - Why seen-through goes the wrong way: a line grazes the things it passes (a wall seen along its length, the ground,
+    a crown's gaps), so many lines through a block say the walk measured that space well, not that it is empty. A test
+    of emptiness wants the line's distance from the POINT, not the block, or the share of lines that stop there.
+  - The walk-alone trees cover the canopy NAIP shows by the walk and the lidar-based do not (98% against 67%), and put
+    more canopy where NAIP shows lawn or no green (39% against 31%), on twice the area. With NAIP's reading this blunt
+    (42% of the lidar's open squares called canopy: growth in ten years, a lawn in a crown's shade, an October picture)
+    neither number is firm. A sharper reading -- a summer frame (2022-08-23), the spread measured on NAIP's own 0.6 m
+    pixels -- comes before any rule is judged by it.
