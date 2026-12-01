@@ -398,7 +398,7 @@ ROOMS = ("lidar", "lidar-depth", "grown-depth", "shaped-depth", "anywhere-depth"
 
 
 def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-depth", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
-                 tmin=2, pics_min=3, frac=0.05, grow=3, up=3.0, top_any=15.0, base_frac=0.3, base_min=1.5, up_shaped=1.0):
+                 tmin=2, pics_min=3, frac=0.05, grow=3, up=3.0, top_any=15.0, base_frac=0.3, base_min=1.5, up_shaped=1.0, place_by="most"):
     """THE CROWNS CARVED BY THE WALK'S OWN SKY (2026-12-01; the owner: "Keep trying with the trees", and of 2026-11-24:
     "we can rely on color a lot for tweaking canopies beyond the distance of the actual depth finding by comparing
     whether or not tree or sky is visible from a position and comparing that with what the lidar says there should
@@ -482,20 +482,32 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-
     lk = np.concatenate(lk).astype(np.int64) if lk else np.zeros(0, np.int64)
     cd = code[li]; par = pic[li] % 2
 
-    def carve(sel, rm, depth):
+    def carve(sel, rm, depth, with_tp=False):
         tw = sel & (cd == 2)
         t = np.bincount(lk[tw], minlength=nb)
         pr = np.unique(lk[tw] * (1 << 20) + (pic[li[tw]] & ((1 << 20) - 1)))
         tp = np.bincount(pr >> 20, minlength=nb)       # the different pictures whose tree lines crossed each block
         e = np.bincount(lk[sel & ((cd == 0) | ((cd == 3) & depth))], minlength=nb)
-        return rm.ravel() & (t >= tmin) & (tp >= pics_min) & (e <= frac * (t + e))
+        vol = rm.ravel() & (t >= tmin) & (tp >= pics_min) & (e <= frac * (t + e))
+        return (vol, tp) if with_tp else vol
 
-    def place(vol):          # each tree line where it first meets vol -> (lines, positions, heights over the ground)
-        m = vol[lk] & (cd == 2)
-        first = np.full(n, np.inf)
-        np.minimum.at(first, li[m], ls[m].astype(np.float64))
-        hit = np.flatnonzero(np.isfinite(first))
-        p = C[hit] + D[hit] * first[hit][:, None]
+    def place(vol, tp=None):
+        """each tree line where it first meets vol; with tp (the pictures whose tree lines crossed each block), at the
+        first block of vol along it that half as many pictures' tree lines cross as the most along it (2026-12-01: placed first-met, 55-89% of the
+        points sat in the room's outer ring, the side of the crown facing the walk, where nothing carves: the hull of
+        a few views is fat toward them; the branches are where lines from many sides meet) -> (lines, positions, ground)"""
+        m = np.flatnonzero(vol[lk] & (cd == 2))
+        if tp is None:
+            first = np.full(n, np.inf)
+            np.minimum.at(first, li[m], ls[m].astype(np.float64))
+            hit = np.flatnonzero(np.isfinite(first)); at = first[hit]
+        else:                # the first block along the line with at least half the line's most
+            mx = np.zeros(n); np.maximum.at(mx, li[m], tp[lk[m]].astype(np.float64))
+            m = m[tp[lk[m]] >= 0.5 * mx[li[m]]]
+            first = np.full(n, np.inf)
+            np.minimum.at(first, li[m], ls[m].astype(np.float64))
+            hit = np.flatnonzero(np.isfinite(first)); at = first[hit]
+        p = C[hit] + D[hit] * at[:, None]
         gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
         return hit, p, G[gj, gi]
 
@@ -532,9 +544,11 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-
             said["rooms"][nm]["blocks"] += int(vol.sum()) // 2
     said["placed"] = {}
     for nm in ROOMS:
-        v_ = carve(np.ones(len(li), bool), rooms[nm], nm.endswith("-depth"))
-        h_, p_, g_ = place(v_)
+        v_, tp_ = carve(np.ones(len(li), bool), rooms[nm], nm.endswith("-depth"), with_tp=True)
+        h_, p_, g_ = place(v_, tp_ if place_by == "most" else None)
         said["placed"][nm] = where(p_, g_)
+        if nm in ("lidar", "shaped-depth"):      # the other way, beside it, for the measure
+            said["placed"][nm + (" first-met" if place_by == "most" else " most-crossed")] = where(*place(v_, None if place_by == "most" else tp_)[1:])
         if nm == room_use:
             vol, hit, p, gyh = v_, h_, p_, g_
     said["carved"] = int(vol.sum()); said["use"] = room_use

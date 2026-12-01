@@ -1254,7 +1254,9 @@ def load_walk(d):
                 STUDY_SAID.append(f"STUDY THE CROWNS CARVED BY THE WALK'S SKY, walk {wname_}: {cs_['treeLines']:,} tree lines, {cs_['depthLines']:,} depth lines; "
                                   f"on the pictures not carved from, the lidar's crowns ({cs_['lidarBlocks']:,} blocks of 2 ft by 1.6 ft) meet {pc_(lm_['sky'])} of the sky lines through them, {pc_(lm_['depth'])} of the depth lines, {pc_(lm_['tree'])} of the tree lines; carved, "
                                   + "; ".join(f"in the room {nm_} ({rr_['room']:,} blocks): {rr_['blocks']:,} blocks, meet {pc_(rr_['sky'])} of the sky, {pc_(rr_['depth'])} of the depth, {pc_(rr_['tree'])} of the trees; "
-                                              f"its tree points {cs_['placed'][nm_]['n']:,}: " + ", ".join(f"{k_} {v_}%" for k_, v_ in cs_["placed"][nm_].items() if k_ != "n") for nm_, rr_ in cs_["rooms"].items())
+                                              f"its tree points {cs_['placed'][nm_]['n']:,}: " + ", ".join(f"{k_} {v_}%" for k_, v_ in cs_["placed"][nm_].items() if k_ != "n")
+                                              + "".join(f" (placed{nf_[len(nm_):]}: " + ", ".join(f"{k_} {v_}%" for k_, v_ in cs_["placed"][nf_].items() if k_ != "n") + ")" for nf_ in cs_["placed"] if nf_.startswith(nm_ + " "))
+                                              for nm_, rr_ in cs_["rooms"].items())
                                   + f"; carved from every picture in the room {cs_['use']}: {cs_['carved']:,} blocks, {cs_['stopped']:,} tree lines stopped on it; past the lidar's crowns "
                                   + ", ".join(f"{k_} {v_:,}" for k_, v_ in cs_["beyond"].items())
                                   + ("; PUT IN in place of the lidar's crowns" if "crown-apply" in STUDY else "") + ".")
