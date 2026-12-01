@@ -6617,3 +6617,36 @@ under 6 ft out from its edge and 8k-17k 6-8 ft out (the edge of the room). So a 
 carve as crown is where the lidar has none: ten years' growth, the lidar's coarse crown tops, or blocks taken in front
 of a crown (SPECULATION; the held-out sky and depth say grown-depth is no worse than lidar-depth by more than a few
 points, above).
+
+## 142. The trees' columns and sheets, and the canopy from above (S6 runs 46566154746-46567504400, Mon 2026-11-30, 10:05-10:25 pm Eastern)
+The owner, with a screenshot of the AR page's map against the aerial photo: "The trees have gotten, column-ified... columns
+of trees that are... in places where they don't belong. Most are near crowns, but extend too high or too low. Some are
+nowhere near actual trees... There's also some of those sheets that are placed in seemingly random spots... the labeller
+correctly labeled distant trees, but the depth points that fell in those labels were wrong... the AR page shows
+substantially more tree canopy than the NAIP imagery does". (It was so before 141.)
+WHY, read from the code: (1) a tree's depth was kept to 8 m in the together file (reach) and 12 m in the map's plants
+(cast_plants.py), where 138 measured it confirmed 26% at 13-20 ft and 16% or less beyond; a far tree's estimated depth
+is one flat distance, a sheet. (2) 141's room took the HIGHEST crown 6 ft round and ran from 1 m up to 3 m over it, and
+the room's low near side, under the crowns, is where no sky line passes and the depth seldom reaches: nothing carved it,
+so the tree lines stopped there, in columns under and over the crowns.
+BUILT: tree-near (default): a tree cell's depth past 13 ft, unless both near and raw, is left out of the together file;
+cast_plants.py's reach 12 m to 4 m (the map's plants, made in S4; not yet remade). carve_crowns: a block needs tree
+lines from 3 different pictures; a new room, shaped-depth (the default), 6 ft round each crown but from 30% of the
+NEAREST crown's own top (1.5 m at least) to 1 m over it; each tree line placed at the first block crossed by half as many
+pictures' lines as the most along it (first-met measured beside).
+HARD (each walk's carved crown from every picture; its tree points against the lidar):
+  - tree-near: 1,495,008 of 1,598,102 tree cells left out (94%).
+  - over the lidar top by 3 ft+ / under 6 ft up / out from the lidar's crown squares, a walk:
+      grown-depth (141, as published at 8:13 pm)   4-14% / 16-46% / 59-87%
+      shaped-depth                                 0-1%  /  4-20% / 55-79%
+    held out, shaped-depth meets 4-13% of the sky lines, 1-3% of the depth, 65-76% of the tree lines (grown-depth
+    8-22%, 4-10%, 79-87%).
+  - Placing by agreement against first-met: 2-6 points fewer out from the crowns, 0-3 fewer low. Small.
+  - PUBLISHED: shaped-depth, 3,422,376 points.
+SPECULATION:
+  - Most of the carved crowns' points still sit outside the lidar's crown squares, mostly within 6 ft: growth, the
+    lidar's crown squares having holes inside a crown (vtops only where it classed TREE), or the hull's near side
+    that only a walk all round a tree carves. The aerial photo, not the lidar, is the witness for the canopy's edge
+    from above: a NAIP-based check of the crown's plan is the next measure.
+  - The map's plants (the 2D map) also come from the walk's own kept points, not only the cast cells; the 4 m reach
+    may not be all of the fix.
