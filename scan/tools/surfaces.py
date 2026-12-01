@@ -292,7 +292,7 @@ TREE_NEAR_M = 4.0      # m (13 ft): a tree cell's depth farther than this, unles
 TREE_SAID = []         # each walk: (tree cells, left out as too far)
 RIM_SAID = []          # each walk: (tree cells, left out as a nearer built thing's depth on a tree label)
 SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
-STUDY_DEFAULT = "hreg-apply sky-apply far-apply wtrees-apply wt-rays=4 tree-near trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143
+STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply wtrees-apply wt-rays=4 tree-near trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143, 144
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
@@ -300,7 +300,7 @@ SKY_MIN = 3            # sky rays through a block that say it is empty
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
 SIG_ON = bool({"signals", "rim", "rim-apply"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
 SIG_N = 14             # cloud_study.SIG_N
-RIM_CELLS = next((int(k_.split("=")[1]) for k_ in STUDY if k_.startswith("rim-cells=") and k_.split("=")[1].isdigit()), 3)   # how deep in its label a tree cell with built's depth beside it is left out
+RIM_CELLS = next((int(k_.split("=")[1]) for k_ in STUDY if k_.startswith("rim-cells=") and k_.split("=")[1].isdigit()), 5)   # how deep in its label a tree cell with built's depth beside it is left out
 SKY_LABEL = [0, 0]     # (study sky-label) cells the yard labeller calls sky, left out of a walk; every cell with a depth
 STUDY_SAID = []        # printable lines, in the together file's log
 # THE PHOTOS' LINES PAST THEIR DEPTH (study far; cloud_study.march): a building's or a tree's cells the depth did not
