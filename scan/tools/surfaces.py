@@ -292,8 +292,9 @@ TREE_NEAR_M = 4.0      # m (13 ft): a tree cell's depth farther than this, unles
 TREE_SAID = []         # each walk: (tree cells, left out as too far)
 SHAPE_SAID = []        # each walk: (the lidar's built squares, those its own depth calls plants, their sq ft, those it has cells round)
 RIM_SAID = []          # each walk: (tree cells, left out as a nearer built thing's depth on a tree label)
+DECK_THRU = [0]        # squares the labeller's deck was not taken on: the ground seen under floor cells hanging over 3 ft of height
 SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
-STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply wtrees-apply wt-rays=4 tree-near trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143, 144
+STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply wtrees-apply wt-rays=4 tree-near built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143, 144, 147
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
@@ -658,12 +659,19 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             on_ = np.zeros(len(c_), bool); on_[in_] = bm_[r_[in_], c_[in_]]
             bl_ = np.isin(w["kind"], (8, 9, 10)) & (w["used"] != 4)
             off_ = bl_ & ~on_
-            parts_.append(f"{int(off_.sum()):,} of {int(bl_.sum()):,}")
+            # what stands there then: a plant where the walk's own plant cells (tree, low plants) stand within 2 squares
+            # (10 or more in the 5 by 5), else "other"; and the map did not use it
+            pg_ = np.bincount(r_[in_ & np.isin(w["kind"], (2, 6))] * W + c_[in_ & np.isin(w["kind"], (2, 6))], minlength=H * W).reshape(H, W).astype(np.float64)
+            pg_ = _ndb.uniform_filter(pg_, 5, mode="constant") * 25
+            pl_ = np.zeros(len(c_), bool); pl_[in_] = pg_[r_[in_], c_[in_]] >= 9.5
+            parts_.append(f"{int(off_.sum()):,} of {int(bl_.sum()):,} ({int((off_ & pl_).sum()):,} among plants)")
             if "built-on-map-apply" in STUDY:
-                for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy", "pic", "fill", "conf", "rng", "sig"):
-                    w[f] = w[f][~off_]
+                w["kind"] = np.where(off_, np.where(pl_, 2, 7), w["kind"]).astype(np.uint8)
+                w["used"] = np.where(off_, 0, w["used"]).astype(np.uint8)
         STUDY_SAID.append("STUDY A BUILT LABEL WHERE THE MAP CALLS NOTHING BUILT (over 2 ft off every solid, deck, roof and pool square), by walk: " + ", ".join(parts_)
-                          + ("; LEFT OUT." if "built-on-map-apply" in STUDY else "."))
+                          + ("; CALLED LOW PLANTS among plants and OTHER elsewhere, and not used by the map." if "built-on-map-apply" in STUDY else "."))
+        if DECK_THRU[0]:
+            STUDY_SAID.append(f"STUDY THE LABELLER'S DECK OVER GROUND PLAINLY SEEN, its floor cells hanging over 3 ft of height: {int(DECK_THRU[0] * (CELL * FT) ** 2):,} sq ft not taken as deck (counted each time the rule was asked).")
     bd = better_depth(walks) if BETTER_ON else None
     if bd is not None:
         for w, rows in zip(walks, bd["keep"]):
@@ -1780,8 +1788,18 @@ def main():
         """--deck-label: squares whose built cells are mostly a floor's, off the ground (none without the flag)."""
         if not DECK_BY_LABEL:
             return np.zeros(n.shape, bool)
-        nf, _a, p50f, _b, nsf = sq_stats(c & (BK == 9))
-        return (nf >= MIN_PTS) & (nf >= DECK_LABEL_SHARE * n) & (p50f >= DECK_M[0]) & (nsf >= 2)
+        nf, f10, p50f, f90, nsf = sq_stats(c & (BK == 9))
+        ok_ = (nf >= MIN_PTS) & (nf >= DECK_LABEL_SHARE * n) & (p50f >= DECK_M[0]) & (nsf >= 2)
+        # NOT BOARDS: A DECK SEEN THROUGH A BARE SHRUB (2026-12-01; the owner: "grass, brick patio, leaf-off shrubs, and
+        # dormant/died-back plants... this area has all of those things on the perimeter"): the labeller names the deck
+        # or the stairs behind the branches and the depth stops on the branches, so the "floor" cells hang at every
+        # height over ground that is plainly seen. Where the ground cells are as many as the built cells or more AND the
+        # floor cells' heights spread over 3 ft, the label alone makes no deck (138 sq ft of the nine walks' 1,411).
+        if "deck-label-asis" not in STUDY:
+            thru_ = (ground_all >= np.maximum(MIN_PTS, n)) & (f90 - f10 >= 0.92)
+            DECK_THRU[0] += int((ok_ & thru_).sum())
+            ok_ = ok_ & ~thru_
+        return ok_
 
     def built_of(sel, walks, say=None):
         # WHAT STANDS UP IS SOLID, WHAT LIES FLAT OFF THE GROUND IS A DECK (2026-11-27, after the owner's eyes on the first
