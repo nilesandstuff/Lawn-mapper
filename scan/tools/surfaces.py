@@ -290,6 +290,7 @@ SEEN_BLOCK_M = 0.3048
 # nothing); S6 sets SURF_STUDY itself, so "" there means none.
 TREE_NEAR_M = 4.0      # m (13 ft): a tree cell's depth farther than this, unless both near and raw, is left out (142)
 TREE_SAID = []         # each walk: (tree cells, left out as too far)
+RIM_SAID = []          # each walk: (tree cells, left out as a nearer built thing's depth on a tree label)
 SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
 STUDY_DEFAULT = "hreg-apply sky-apply far-apply wtrees-apply wt-rays=4 tree-near trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
@@ -297,8 +298,9 @@ SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.jso
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
-SIG_ON = bool({"signals", "bleed", "bleed-apply"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
+SIG_ON = bool({"signals", "rim", "rim-apply"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
 SIG_N = 14             # cloud_study.SIG_N
+RIM_CELLS = next((int(k_.split("=")[1]) for k_ in STUDY if k_.startswith("rim-cells=") and k_.split("=")[1].isdigit()), 3)   # how deep in its label a tree cell with built's depth beside it is left out
 SKY_LABEL = [0, 0]     # (study sky-label) cells the yard labeller calls sky, left out of a walk; every cell with a depth
 STUDY_SAID = []        # printable lines, in the together file's log
 # THE PHOTOS' LINES PAST THEIR DEPTH (study far; cloud_study.march): a building's or a tree's cells the depth did not
@@ -764,6 +766,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
           + ("" if deep is None else f" BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS: of {deep[0]:,} built, {deep[1][0]:,} 6-12 ft in from the outline, {deep[1][1]:,} farther; of those over 6 ft in, by depth: neither near nor raw {deep[2][0]:,}, one {deep[2][1]:,}, both {deep[2][2]:,}.")
           + f" SEEN BY (the pictures of every walk with a point in its 1 ft block), every point: {sh_(np.ones(len(seen), bool))}; the built: {sh_(used >= 2)}; the ground: {sh_(used == 1)}."
           + ("" if not CAM_SAID else f" LEFT OUT AS IMPOSSIBLE: {sum(c_[1] for c_ in CAM_SAID):,} of {sum(c_[0] for c_ in CAM_SAID):,} pictures (the camera not {CAM_LOW_M * 3.281:.0f}-{CAM_HIGH_M * 3.281:.0f} ft over the ground; by walk " + ", ".join(f"{c_[1]}" for c_ in CAM_SAID) + f"), {sum(c_[2] for c_ in CAM_SAID):,} cells over {UNDER_M * 3.281:.0f} ft under the ground.")
+          + ("" if not RIM_SAID else f" A NEARER BUILT THING'S DEPTH ON A TREE LABEL (the label's rim), left out: {sum(c_[1] for c_ in RIM_SAID):,} of {sum(c_[0] for c_ in RIM_SAID):,} tree cells.")
           + ("" if not SKYL_SAID else f" A DEPTH ON A PIXEL THE LABELLER CALLS SKY, left out: {sum(c_[0] for c_ in SKYL_SAID):,} of {sum(c_[1] for c_ in SKYL_SAID):,} cells.")
           + ("" if not TREE_SAID else f" A TREE'S DEPTH PAST {TREE_NEAR_M * 3.281:.0f} FT, left out: {sum(c_[1] for c_ in TREE_SAID):,} of {sum(c_[0] for c_ in TREE_SAID):,} tree cells.")
           + ("" if not OCC_SAID else f" THE DEPTH THAT LOOKED THROUGH A WALL, left out (its line from its camera crossed a wall of the walk's best depth over {OCC_GAP_M * 3.281:.0f} ft before it): "
@@ -1289,6 +1292,16 @@ def load_walk(d):
             t_ = tuple(a_[~fr_] for a_ in t_)
         if "sky-label" in STUDY and SKY_LABEL[1]:
             SKYL_SAID.append((SKY_LABEL[0], SKY_LABEL[1]))
+        # A NEARER BUILT THING'S DEPTH ON A TREE LABEL (study rim, rim-apply; docs/SCAN-PLAN.md 144; the owner: "tree was
+        # visible behind the covered deck... the trees about 30 feet further away got closer depth points attached"): a
+        # tree cell in the rim of its label (RIM_CELLS from another label) whose depth is within 15% of a built cell's
+        # beside it. Whatever its depth's quality: the deck's roof is near, so the phone's best depth says it too.
+        if t_ is not None and ({"rim", "rim-apply"} & STUDY) and len(t_) > 10:
+            sg_ = t_[10]
+            rm_ = (t_[1] == 6) & (t_[2] == 0) & (sg_[:, 3] <= 30) & (sg_[:, 4] == 2) & (sg_[:, 2] <= RIM_CELLS)
+            RIM_SAID.append((int(((t_[1] == 6) & (t_[2] == 0)).sum()), int(rm_.sum())))
+            if "rim-apply" in STUDY:
+                t_ = tuple(a_[~rm_] for a_ in t_)
         if t_ is not None and ({"far", "far-apply"} & STUDY) and LIDAR_GRID is not None and WALK_GROUND and (FAR_RAYS or SKY_RAYS):
             tomap_ = lambda x__, z__: (cth * x__ + sth * z__ + T["tx"], sth * x__ - cth * z__ + T["ty"])  # noqa: E731
             rays_ = [(c_, d_, np.full(len(d_), k_, np.uint8), r_) for _, c_, d_, k_, r_ in FAR_RAYS] + [(c_, d_, np.zeros(len(d_), np.uint8), np.zeros((len(d_), 3), np.uint8)) for _, c_, d_ in SKY_RAYS]

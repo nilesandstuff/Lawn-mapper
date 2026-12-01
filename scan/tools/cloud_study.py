@@ -736,11 +736,12 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
 
 SIG = ("edge", "rs", "lab", "borrow", "from", "ownv", "ownr", "inc", "bord", "skyd", "tex", "turn", "speed", "skyx")
 SIG_N = len(SIG)
+RIM = 5            # cells: how far round a cell another kind's depth is looked for (cell_signals' borrow)
 SIG_BINS = {      # name: (edges on the stored byte, the bins' names, the byte meaning "not known" or None)
     "edge": ([10, 30, 80], ("a step under 5% to its neighbours", "5-15%", "15-40%", "40% or more"), 255),
     "rs": ([10, 30, 80], ("raw and smoothed within 5%", "5-15%", "15-40%", "40% or more"), 255),
     "lab": ([2, 3, 5, 10], ("1 cell from another label", "2", "3-4", "5-9", "10 or more"), None),
-    "borrow": ([10, 30, 80], ("within 5% of another kind's depth 3 cells round", "5-15%", "15-40%", "40% or more"), 255),
+    "borrow": ([10, 30, 80], ("within 5% of another kind's depth 5 cells round", "5-15%", "15-40%", "40% or more"), 255),
     "ownv": ([62, 125, 187], ("under a quarter of its own kind round it has depth", "a quarter to a half", "a half to three quarters", "over three quarters"), None),
     "ownr": ([60, 85, 115], ("under 0.6 of its own kind's depth round it", "0.6-0.85", "0.85-1.15", "over 1.15"), 255),
     "inc": ([62, 125, 187], ("seen at under 15 degrees to its surface", "15-30", "30-49", "49 or more"), 255),
@@ -765,7 +766,7 @@ def cell_signals(D, valid, G, P=None, cam=None, raw=None, sm=None, lum=None, tur
       edge    the largest step to a kept neighbour (4 round), as a share of the depth, x200 (255: no kept neighbour)
       rs      raw against smoothed, |raw - sm| / sm x200 (255: one is missing)
       lab     cells to the nearest cell of another label group (1-10)
-      borrow  the nearest depth among kept cells of ANOTHER solid group within 3 cells, as a share, x200 (255: none):
+      borrow  the nearest depth among kept cells of ANOTHER solid group within RIM (5) cells, as a share, x200 (255: none):
               small means this cell's depth is its neighbour's of another kind -- THE NEARER THING'S DEPTH ON A FAR LABEL
       from    that neighbour's group
       ownv    of its own group's cells within 5 cells, the share with a kept depth, x250 (a far thing mostly has none)
@@ -805,8 +806,8 @@ def cell_signals(D, valid, G, P=None, cam=None, raw=None, sm=None, lum=None, tur
         S[..., 2] = np.clip(np.where(lab <= 0, 10, lab), 1, 10)             # a group filling the picture: 10
         best = np.full((ny, nx), np.inf); frm = np.zeros((ny, nx), np.uint8)
         solid = np.isin(G, (1, 2, 3, 5))
-        for dj in range(-3, 4):
-            for di in range(-3, 4):
+        for dj in range(-RIM, RIM + 1):
+            for di in range(-RIM, RIM + 1):
                 if not (dj or di):
                     continue
                 Gs = sh(G, dj, di, -1); Ds = sh(Dn, dj, di, np.nan)
@@ -890,7 +891,7 @@ def signals(walks, sky_min=3, min_n=2000):
                 out.append(f"STUDY SIGNAL {nm}, {names[g]}: " + "; ".join(parts) + ".")
     # THE BORROWED DEPTH, by pairs: the cell's own label group in its picture is not kept, so by the map's group
     bw = S[:, SIG.index("borrow")]; fr = S[:, SIG.index("from")]; lb = S[:, SIG.index("lab")]; ov = S[:, SIG.index("ownv")]
-    near = (bw <= 30) & (lb <= 3)
+    near = (bw <= 30) & (lb <= RIM)
     parts = []
     for g in range(4):
         for f_ in (1, 2, 3):
@@ -898,7 +899,7 @@ def signals(walks, sky_min=3, min_n=2000):
             if sel.sum() >= min_n:
                 parts.append(f"{names[g]} with the depth of {SIG_GROUPS[f_]} beside it: {row(sel)}; and under half of its own kind round it has depth: {row(sel & (ov < 125))}")
         parts.append(f"{names[g]} with no other kind's depth beside it: {row((G == g) & ~near)}")
-    out.append("STUDY THE NEARER THING'S DEPTH ON ANOTHER LABEL (a cell within 3 cells of another label group whose kept depth is within 15% of its own): " + "; ".join(parts) + ".")
+    out.append("STUDY THE NEARER THING'S DEPTH ON ANOTHER LABEL (a cell within 5 cells of another label group whose kept depth is within 15% of its own): " + "; ".join(parts) + ".")
     # WHAT IS THERE BY ANOTHER WALK'S BEST DEPTH, AND OF WHICH KIND: "confirmed" above asks only whether anything is
     # there, and a tree label carrying a roof's depth sits ON the roof, so it is confirmed (42% against 21% expected,
     # run 46594692225). Here the witness says its kind: another walk's best-depth ground, built or tree in the block.
@@ -908,9 +909,9 @@ def signals(walks, sky_min=3, min_n=2000):
         kt.append(np.concatenate([c for c, _ in cl]))
     kt = np.stack(kt, 1)
 
-    def there(sel):
+    def there(sel, least=None):
         a = sel & lk
-        if int(a.sum()) < min_n:
+        if int(a.sum()) < (min_n if least is None else least):
             return f"{int(sel.sum()):,} cells (too few looked at)"
         return (f"{int(sel.sum()):,} cells; another walk's best depth there is ground {pc(kt[a, 0].mean())}, built {pc(kt[a, 1].mean())}, tree {pc(kt[a, 2].mean())}, "
                 f"nothing {pc((~kt[a].any(1)).mean())}; sky through {pc(skyx[sel].mean())}")
@@ -942,6 +943,15 @@ def signals(walks, sky_min=3, min_n=2000):
             parts.append(f"{rn3[i]}: with built's depth beside it {there(base & near & (fr == 2))}; with ground's {there(base & near & (fr == 1))}; with neither {there(base & ~near)}")
         if parts:
             out.append(f"STUDY THE TREE CELLS IN THEIR LABEL'S RIM, {qn}: " + "; ".join(parts) + ".")
+    # HOW WIDE THE RIM IS: the same tree cells by how many cells they sit from the other label
+    parts = []
+    for i in range(3):
+        base = tr & (rb3 == i) & near & (fr == 2)
+        sub = [f"{c_} cell{'s' if c_ > 1 else ''} in {there(base & (lb == c_), 300)}" for c_ in range(1, RIM + 1) if (base & (lb == c_)).sum() >= min_n // 4]
+        if sub:
+            parts.append(f"{rn3[i]}: " + ", ".join(sub))
+    if parts:
+        out.append("STUDY THE TREE CELLS WITH BUILT'S DEPTH BESIDE THEM, BY HOW DEEP IN THEIR LABEL: " + "; ".join(parts) + ".")
     bl = G == 1
     for qsel, qn in ((q >= 2, "the best depth"), (q < 2, "the weaker depth")):
         parts = []
