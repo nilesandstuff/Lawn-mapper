@@ -929,6 +929,29 @@ def signals(walks, sky_min=3, min_n=2000):
              f"a built cell with the depth of tree beside it: {there((G == 1) & near & (fr == 3))}",
              f"a cell the labeller calls sky: {there(S[:, SIG.index('skyd')] == 0)}"]
     out.append("STUDY THE NEARER THING'S DEPTH, BY WHAT IS THERE: " + "; ".join(parts) + ".")
+    # THE SAME, RANGE FOR RANGE AND DEPTH FOR DEPTH (the rim cells sit nearer the walk than most tree cells, so "more
+    # confirmed" alone says little): a tree cell in the rim of its label (1, 2, 3 cells from another) carrying built's
+    # depth, against the tree cells of the same range and depth quality with no other kind's depth beside them
+    rb3 = np.digitize(rng, [4, 8]); rn3 = ("under 13 ft", "13-26 ft", "26 ft or more")
+    for qsel, qn in ((q >= 2, "the best depth"), (q < 2, "the weaker depth")):
+        parts = []
+        for i in range(3):
+            base = tr & qsel & (rb3 == i)
+            if base.sum() < min_n:
+                continue
+            parts.append(f"{rn3[i]}: with built's depth beside it {there(base & near & (fr == 2))}; with ground's {there(base & near & (fr == 1))}; with neither {there(base & ~near)}")
+        if parts:
+            out.append(f"STUDY THE TREE CELLS IN THEIR LABEL'S RIM, {qn}: " + "; ".join(parts) + ".")
+    bl = G == 1
+    for qsel, qn in ((q >= 2, "the best depth"), (q < 2, "the weaker depth")):
+        parts = []
+        for i in range(3):
+            base = bl & qsel & (rb3 == i)
+            if base.sum() < min_n:
+                continue
+            parts.append(f"{rn3[i]}: with tree's depth beside it {there(base & near & (fr == 3))}; with ground's {there(base & near & (fr == 1))}; with neither {there(base & ~near)}")
+        if parts:
+            out.append(f"STUDY THE BUILT CELLS IN THEIR LABEL'S RIM, {qn}: " + "; ".join(parts) + ".")
     # weaker depth only (what a rule could leave out), by depth quality
     for g in range(4):
         parts = [f"{nm_}: {row((G == g) & (q == i))}" for i, nm_ in enumerate(("neither near nor raw", "one", "both"))]
