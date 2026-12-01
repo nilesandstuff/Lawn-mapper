@@ -641,6 +641,29 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     def take(w, rows):
         for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy", "pic", "fill", "conf", "rng", "sig"):
             w[f] = w[f][rows]
+    # A BUILT LABEL WHERE THE MAP CALLS NOTHING BUILT (study built-on-map; docs/SCAN-PLAN.md 147; the owner, of red points
+    # in the 3D view: "there's no building. There are low plants three 8-10 foot shrubs", the points "built" by what the
+    # map used them for): a cell the labeller calls built that stands more than 2 squares off every square the map
+    # calls solid, deck, roof or pool is left out of the file (the photos' lines put on the lidar are not asked)
+    if {"built-on-map", "built-on-map-apply"} & STUDY:
+        from scipy import ndimage as _ndb
+        bm_ = np.isin(g8, (4, 5, 6, 7))
+        bm_ = _ndb.binary_dilation(bm_, structure=np.ones((3, 3)), iterations=2) if bm_.any() else bm_
+        parts_ = []
+        for w in walks:
+            if not len(w["e"]):
+                continue
+            c_ = np.floor(w["e"] / CELL).astype(np.int64) - i0; r_ = np.floor(w["n"] / CELL).astype(np.int64) - j0
+            in_ = (c_ >= 0) & (r_ >= 0) & (c_ < W) & (r_ < H)
+            on_ = np.zeros(len(c_), bool); on_[in_] = bm_[r_[in_], c_[in_]]
+            bl_ = np.isin(w["kind"], (8, 9, 10)) & (w["used"] != 4)
+            off_ = bl_ & ~on_
+            parts_.append(f"{int(off_.sum()):,} of {int(bl_.sum()):,}")
+            if "built-on-map-apply" in STUDY:
+                for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy", "pic", "fill", "conf", "rng", "sig"):
+                    w[f] = w[f][~off_]
+        STUDY_SAID.append("STUDY A BUILT LABEL WHERE THE MAP CALLS NOTHING BUILT (over 2 ft off every solid, deck, roof and pool square), by walk: " + ", ".join(parts_)
+                          + ("; LEFT OUT." if "built-on-map-apply" in STUDY else "."))
     bd = better_depth(walks) if BETTER_ON else None
     if bd is not None:
         for w, rows in zip(walks, bd["keep"]):
@@ -2253,6 +2276,36 @@ def main():
             # ONE KIND A SQUARE (the owner, 2026-11-26: "only 1 type of ground (paving, turf, porous ground) can occupy the
             # same space vertically. And at ground level, plant has to be mutually exclusive too (but a plant can be ABOVE
             # other types of ground)"): paving over porous over turf, and a plant standing on the square over all three
+            if "decks" in STUDY and deck_sq.any():       # WHAT STANDS ON THE DECK SQUARES (a study; docs/SCAN-PLAN.md 147)
+                try:
+                    import yard_labels as YL_
+                    cb_ = bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M)
+                    nb_, _p10, _p50, _p90, _ns = sq_stats(cb_)
+                    nf_, f10_, f50_, f90_, _nsf = sq_stats(cb_ & (BK == 9))
+                    seen_g_ = grass | paved
+                    pl_ids_ = [i_ + 1 for i_, t_ in enumerate(YL_.THINGS) if t_[2] == "plant"]
+                    yp_ = np.zeros((H, W)); ya_ = np.zeros((H, W))
+                    if YARD_MAP:
+                        ye_ = np.concatenate([a_[0] for a_ in YARD_MAP]); yn_ = np.concatenate([a_[1] for a_ in YARD_MAP]); yi_ = np.concatenate([a_[2] for a_ in YARD_MAP]).astype(int)
+                        yc_, yr_ = np.floor(ye_ / CELL).astype(int) - i0, np.floor(yn_ / CELL).astype(int) - j0
+                        yk_ = (yc_ >= 0) & (yr_ >= 0) & (yc_ < W) & (yr_ < H)
+                        ya_ = np.bincount(yr_[yk_] * W + yc_[yk_], minlength=H * W).reshape(H, W).astype(np.float64)
+                        ypm_ = yk_ & np.isin(yi_, pl_ids_)
+                        yp_ = np.bincount(yr_[ypm_] * W + yc_[ypm_], minlength=H * W).reshape(H, W).astype(np.float64)
+                    sp_ = f90_ - f10_
+                    a_ = lambda m_: f"{int(m_.sum() * SQ):,}"  # noqa: E731
+                    D_ = deck_sq
+                    plsh_ = yp_ / np.maximum(ya_, 1)
+                    STUDY_SAID.append(
+                        f"STUDY THE DECK SQUARES, {a_(D_)} sq ft: the ground seen there and called turf or paving on {a_(D_ & seen_g_)}; ground cells as many as built or more on {a_(D_ & (ground_all >= nb_) & (nb_ > 0))}, "
+                        f"half as many to as many {a_(D_ & (ground_all >= 0.5 * nb_) & (ground_all < nb_))}, no built cells at all (filled by a floor plane or a shape) {a_(D_ & (nb_ == 0))}; "
+                        f"the floor cells' heights spread (10th-90th) under 1.5 ft on {a_(D_ & (nf_ >= MIN_PTS) & (sp_ < 0.46))}, 1.5-3 ft {a_(D_ & (nf_ >= MIN_PTS) & (sp_ >= 0.46) & (sp_ < 0.92))}, over 3 ft {a_(D_ & (nf_ >= MIN_PTS) & (sp_ >= 0.92))}, too few floor cells {a_(D_ & (nf_ < MIN_PTS))}; "
+                        f"the yard labeller's cells there named a plant (tree, shrub) under a tenth on {a_(D_ & (ya_ > 0) & (plsh_ < 0.1))}, a tenth to a third {a_(D_ & (plsh_ >= 0.1) & (plsh_ < 0.333))}, a third or more {a_(D_ & (plsh_ >= 0.333))}; "
+                        f"BOTH the ground seen and a tenth or more plant {a_(D_ & seen_g_ & (plsh_ >= 0.1))}; the ground seen AND the heights spread over 3 ft {a_(D_ & seen_g_ & (nf_ >= MIN_PTS) & (sp_ >= 0.92))}; "
+                        f"a plant on the map's plants there {a_(D_ & plant_ground) if 'plant_ground' in dir() else 'n/a'}. "
+                        f"THE SOLID SQUARES beside, {a_(solid_sq)} sq ft: the ground seen on {a_(solid_sq & seen_g_)}; a tenth or more plant {a_(solid_sq & (plsh_ >= 0.1))}.")
+                except Exception as e_:
+                    STUDY_SAID.append(f"STUDY THE DECK SQUARES: not measured ({type(e_).__name__}: {str(e_)[:80]}).")
             g8 = np.zeros((H, W), np.uint8)
             g8[grass] = 1
             g8[(big_bare | (big_porous if COLOUR else False) | ade_porous) & ~paved] = 3
