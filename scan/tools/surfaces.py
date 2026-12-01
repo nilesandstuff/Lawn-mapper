@@ -769,7 +769,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
           + f" SEEN BY (the pictures of every walk with a point in its 1 ft block), every point: {sh_(np.ones(len(seen), bool))}; the built: {sh_(used >= 2)}; the ground: {sh_(used == 1)}."
           + ("" if not CAM_SAID else f" LEFT OUT AS IMPOSSIBLE: {sum(c_[1] for c_ in CAM_SAID):,} of {sum(c_[0] for c_ in CAM_SAID):,} pictures (the camera not {CAM_LOW_M * 3.281:.0f}-{CAM_HIGH_M * 3.281:.0f} ft over the ground; by walk " + ", ".join(f"{c_[1]}" for c_ in CAM_SAID) + f"), {sum(c_[2] for c_ in CAM_SAID):,} cells over {UNDER_M * 3.281:.0f} ft under the ground.")
           + ("" if not SHAPE_SAID else f" THE LIDAR'S BUILT SQUARES A WALK'S OWN DEPTH CALLS PLANTS, taken out before its photos' lines are put on the lidar: by walk "
-             + ", ".join(f"{c_[2]:,} sq ft of the {c_[3]:,} it has cells round" for c_ in SHAPE_SAID) + ".")
+             + ", ".join(f"{c_[2]:,} sq ft of the {c_[3]:,} it has cells round (and {c_[4]:,} sq ft under 11 ft tall with no built cells of its own round them)" for c_ in SHAPE_SAID) + ".")
           + ("" if not RIM_SAID else f" A NEARER BUILT THING'S DEPTH ON A TREE LABEL (the label's rim), left out: {sum(c_[1] for c_ in RIM_SAID):,} of {sum(c_[0] for c_ in RIM_SAID):,} tree cells; A PLANT'S DEPTH ON A BUILT LABEL, the same way: {sum(c_[3] for c_ in RIM_SAID):,} of {sum(c_[2] for c_ in RIM_SAID):,} built cells.")
           + ("" if not SKYL_SAID else f" A DEPTH ON A PIXEL THE LABELLER CALLS SKY, left out: {sum(c_[0] for c_ in SKYL_SAID):,} of {sum(c_[1] for c_ in SKYL_SAID):,} cells.")
           + ("" if not TREE_SAID else f" A TREE'S DEPTH PAST {TREE_NEAR_M * 3.281:.0f} FT, left out: {sum(c_[1] for c_ in TREE_SAID):,} of {sum(c_[0] for c_ in TREE_SAID):,} tree cells.")
@@ -1333,7 +1333,7 @@ def load_walk(d):
             if "lidar-asis" not in STUDY:
                 em_, nm2_ = tomap_(t_[0][:, 0].astype(np.float64), t_[0][:, 2].astype(np.float64))
                 LG_, ss_ = CS.shapes_by_walk(LIDAR_GRID, em_, nm2_, t_[1], t_[4], t_[0][:, 1])
-                SHAPE_SAID.append((ss_["squares"], ss_["plants"], ss_["sqft"], ss_["seen"]))
+                SHAPE_SAID.append((ss_["squares"], ss_["plants"], ss_["sqft"], ss_["seen"], ss_["low"]))
             mr_ = CS.march(C_, D_, K_, WALK_GROUND[0], tomap_, LG_)
             if "shapes" in STUDY:       # what the walk has on each lidar shape, and the building lines put there (a study's table)
                 bk_ = (mr_["what"] == 1) & (K_[mr_["hit"]] == 1)

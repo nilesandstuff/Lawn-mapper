@@ -358,7 +358,7 @@ def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False, table=None, thr
 
 
 
-def shapes_by_walk(L, e, n, kind, q, h, min_n=10, win=5):
+def shapes_by_walk(L, e, n, kind, q, h, min_n=10, win=5, low=3.5):
     """THE LIDAR'S BUILT SQUARES THE WALK'S OWN DEPTH CALLS PLANTS (2026-12-01; the owner, of built points in the 3D
     view: "suspiciously clustered on the lidar line... that lidar line is false... There's low plants there, but no
     building... three 8-10 foot shrubs"). The photos' building lines past their depth were put where they first go under
@@ -368,11 +368,15 @@ def shapes_by_walk(L, e, n, kind, q, h, min_n=10, win=5):
     cells off the ground with the depth near or raw, plants (the labeller's tree and low plants) against built. A
     square with min_n plant cells or more round it and more of them than built is NOT BUILT to this walk: its top is
     taken out, so a line passes on to what stands behind.
+    AND A LOW SQUARE WANTS THE WALK'S OWN WORD (run 46730887024: with the plant squares out the lines only passed on to
+    the next lidar square behind, 43,107 placed of 43,169): a lidar built square under `low` m tall (a shrub's height,
+    not a roof's) with fewer than min_n built cells of the walk round it takes no line either. A roof stands higher, or
+    over walls the walk saw.
     L {i0, j0, cell, tops}; e, n the cells on the map; kind, q, h theirs. -> (L with those tops out, said)"""
     from scipy import ndimage
     tops = np.asarray(L["tops"])
     H, W = tops.shape
-    said = {"squares": int((tops > 0).sum()), "plants": 0, "sqft": 0, "seen": 0}
+    said = {"squares": int((tops > 0).sum()), "plants": 0, "sqft": 0, "seen": 0, "low": 0}
     c = np.floor(np.asarray(e) / L["cell"]).astype(np.int64) - L["i0"]; r = np.floor(np.asarray(n) / L["cell"]).astype(np.int64) - L["j0"]
     ok = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (np.asarray(q) >= 1) & (np.asarray(h) > 0.3)
     if not ok.any():
@@ -383,11 +387,13 @@ def shapes_by_walk(L, e, n, kind, q, h, min_n=10, win=5):
         return ndimage.uniform_filter(g, win, mode="constant") * win * win
     nb = grid(ok & np.isin(kind, (8, 9, 10))); npl = grid(ok & np.isin(kind, (2, 6)))
     rej = (tops > 0) & (npl >= min_n - 0.5) & (npl > nb)
+    lowq = (tops > 0) & (tops < low) & (nb < min_n - 0.5) & ~rej
+    said["low"] = int(round(lowq.sum() * (L["cell"] * 3.281) ** 2))
     said["seen"] = int(((tops > 0) & ((nb + npl) >= min_n - 0.5)).sum())
     said["plants"] = int(rej.sum()); said["sqft"] = int(round(rej.sum() * (L["cell"] * 3.281) ** 2))
-    if not rej.any():
+    if not (rej | lowq).any():
         return L, said
-    out = dict(L); t2 = tops.copy(); t2[rej] = 0; out["tops"] = t2
+    out = dict(L); t2 = tops.copy(); t2[rej | lowq] = 0; out["tops"] = t2
     return out, said
 
 
