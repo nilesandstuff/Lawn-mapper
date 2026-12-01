@@ -290,7 +290,7 @@ SEEN_BLOCK_M = 0.3048
 # nothing); S6 sets SURF_STUDY itself, so "" there means none.
 TREE_NEAR_M = 4.0      # m (13 ft): a tree cell's depth farther than this, unless both near and raw, is left out (142)
 TREE_SAID = []         # each walk: (tree cells, left out as too far)
-SHAPE_SAID = []        # each walk: (the lidar's built shapes, those its own depth calls plants, their sq ft, those it has too few cells on)
+SHAPE_SAID = []        # each walk: (the lidar's built squares, those its own depth calls plants, their sq ft, those it has cells round)
 RIM_SAID = []          # each walk: (tree cells, left out as a nearer built thing's depth on a tree label)
 SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
 STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply wtrees-apply wt-rays=4 tree-near trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143, 144
@@ -768,8 +768,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
           + ("" if deep is None else f" BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS: of {deep[0]:,} built, {deep[1][0]:,} 6-12 ft in from the outline, {deep[1][1]:,} farther; of those over 6 ft in, by depth: neither near nor raw {deep[2][0]:,}, one {deep[2][1]:,}, both {deep[2][2]:,}.")
           + f" SEEN BY (the pictures of every walk with a point in its 1 ft block), every point: {sh_(np.ones(len(seen), bool))}; the built: {sh_(used >= 2)}; the ground: {sh_(used == 1)}."
           + ("" if not CAM_SAID else f" LEFT OUT AS IMPOSSIBLE: {sum(c_[1] for c_ in CAM_SAID):,} of {sum(c_[0] for c_ in CAM_SAID):,} pictures (the camera not {CAM_LOW_M * 3.281:.0f}-{CAM_HIGH_M * 3.281:.0f} ft over the ground; by walk " + ", ".join(f"{c_[1]}" for c_ in CAM_SAID) + f"), {sum(c_[2] for c_ in CAM_SAID):,} cells over {UNDER_M * 3.281:.0f} ft under the ground.")
-          + ("" if not SHAPE_SAID else f" THE LIDAR'S BUILT SHAPES A WALK'S OWN DEPTH CALLS PLANTS, taken out before its photos' lines are put on the lidar: by walk "
-             + ", ".join(f"{c_[1]} of {c_[0]} ({c_[2]:,} sq ft; {c_[3]} with too few cells to say)" for c_ in SHAPE_SAID) + ".")
+          + ("" if not SHAPE_SAID else f" THE LIDAR'S BUILT SQUARES A WALK'S OWN DEPTH CALLS PLANTS, taken out before its photos' lines are put on the lidar: by walk "
+             + ", ".join(f"{c_[2]:,} sq ft of the {c_[3]:,} it has cells round" for c_ in SHAPE_SAID) + ".")
           + ("" if not RIM_SAID else f" A NEARER BUILT THING'S DEPTH ON A TREE LABEL (the label's rim), left out: {sum(c_[1] for c_ in RIM_SAID):,} of {sum(c_[0] for c_ in RIM_SAID):,} tree cells; A PLANT'S DEPTH ON A BUILT LABEL, the same way: {sum(c_[3] for c_ in RIM_SAID):,} of {sum(c_[2] for c_ in RIM_SAID):,} built cells.")
           + ("" if not SKYL_SAID else f" A DEPTH ON A PIXEL THE LABELLER CALLS SKY, left out: {sum(c_[0] for c_ in SKYL_SAID):,} of {sum(c_[1] for c_ in SKYL_SAID):,} cells.")
           + ("" if not TREE_SAID else f" A TREE'S DEPTH PAST {TREE_NEAR_M * 3.281:.0f} FT, left out: {sum(c_[1] for c_ in TREE_SAID):,} of {sum(c_[0] for c_ in TREE_SAID):,} tree cells.")
@@ -1320,8 +1320,8 @@ def load_walk(d):
             # there 65% against 82% at 13-26 ft, a tree 39% against 14%.
             rb_ = np.isin(t_[1], (8, 9, 10)) & (sg_[:, 3] <= 30) & (sg_[:, 4] == 3) & (sg_[:, 2] <= RIM_CELLS)
             RIM_SAID.append((int(((t_[1] == 6) & (t_[2] == 0)).sum()), int(rm_.sum()), int(np.isin(t_[1], (8, 9, 10)).sum()), int(rb_.sum())))
-            if "rim-apply" in STUDY:
-                t_ = tuple(a_[~(rm_ | rb_)] for a_ in t_)
+            if "rim-apply" in STUDY:        # (the built way round only with rim-built: 140,852 of 1,384,837 built cells, too many on a guess)
+                t_ = tuple(a_[~(rm_ | (rb_ & ("rim-built" in STUDY)))] for a_ in t_)
         if t_ is not None and ({"far", "far-apply"} & STUDY) and LIDAR_GRID is not None and WALK_GROUND and (FAR_RAYS or SKY_RAYS):
             tomap_ = lambda x__, z__: (cth * x__ + sth * z__ + T["tx"], sth * x__ - cth * z__ + T["ty"])  # noqa: E731
             rays_ = [(c_, d_, np.full(len(d_), k_, np.uint8), r_) for _, c_, d_, k_, r_ in FAR_RAYS] + [(c_, d_, np.zeros(len(d_), np.uint8), np.zeros((len(d_), 3), np.uint8)) for _, c_, d_ in SKY_RAYS]
@@ -1333,7 +1333,7 @@ def load_walk(d):
             if "lidar-asis" not in STUDY:
                 em_, nm2_ = tomap_(t_[0][:, 0].astype(np.float64), t_[0][:, 2].astype(np.float64))
                 LG_, ss_ = CS.shapes_by_walk(LIDAR_GRID, em_, nm2_, t_[1], t_[4], t_[0][:, 1])
-                SHAPE_SAID.append((ss_["shapes"], ss_["plants"], ss_["sqft"], ss_["unseen"]))
+                SHAPE_SAID.append((ss_["squares"], ss_["plants"], ss_["sqft"], ss_["seen"]))
             mr_ = CS.march(C_, D_, K_, WALK_GROUND[0], tomap_, LG_)
             if "shapes" in STUDY:       # what the walk has on each lidar shape, and the building lines put there (a study's table)
                 bk_ = (mr_["what"] == 1) & (K_[mr_["hit"]] == 1)

@@ -358,37 +358,37 @@ def trust(walks, thr=0.5, min_n=300, thr_tree=None, built=False, table=None, thr
 
 
 
-def shapes_by_walk(L, e, n, kind, q, h, min_n=30, grow=2):
-    """THE LIDAR'S BUILT SHAPES THE WALK'S OWN DEPTH CALLS PLANTS (2026-12-01; the owner, of built points in the 3D
+def shapes_by_walk(L, e, n, kind, q, h, min_n=10, win=5):
+    """THE LIDAR'S BUILT SQUARES THE WALK'S OWN DEPTH CALLS PLANTS (2026-12-01; the owner, of built points in the 3D
     view: "suspiciously clustered on the lidar line... that lidar line is false... There's low plants there, but no
     building... three 8-10 foot shrubs"). The photos' building lines past their depth were put where they first go under
-    a lidar building's top (march), whatever the walk itself saw there. Here each lidar shape (its squares joined, and
-    `grow` squares round them) is asked of the walk's own cells standing on it (off the ground, the depth near or raw):
-    plants (the labeller's tree and low plants) against built. A shape with min_n plant cells or more and more of them
-    than built is NOT A BUILDING to this walk: its tops are taken out, so no line stops on it.
+    a lidar building's top (march), whatever the walk itself saw there. A shape at a time cannot tell (run 46729123201:
+    the house and all that touches it are ONE lidar shape of 4,414 sq ft, shrubs and all -- "it can get confused when
+    trees touch the building"), so square by square: round each lidar built square (win squares across) the walk's own
+    cells off the ground with the depth near or raw, plants (the labeller's tree and low plants) against built. A
+    square with min_n plant cells or more round it and more of them than built is NOT BUILT to this walk: its top is
+    taken out, so a line passes on to what stands behind.
     L {i0, j0, cell, tops}; e, n the cells on the map; kind, q, h theirs. -> (L with those tops out, said)"""
     from scipy import ndimage
     tops = np.asarray(L["tops"])
-    lab, k = ndimage.label(tops > 0, structure=np.ones((3, 3)))
-    said = {"shapes": int(k), "plants": 0, "sqft": 0, "unseen": 0}
-    if not k:
-        return L, said
-    big = ndimage.grey_dilation(lab, size=(2 * grow + 1, 2 * grow + 1))
     H, W = tops.shape
+    said = {"squares": int((tops > 0).sum()), "plants": 0, "sqft": 0, "seen": 0}
     c = np.floor(np.asarray(e) / L["cell"]).astype(np.int64) - L["i0"]; r = np.floor(np.asarray(n) / L["cell"]).astype(np.int64) - L["j0"]
     ok = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (np.asarray(q) >= 1) & (np.asarray(h) > 0.3)
-    li = np.zeros(len(c), np.int64); li[ok] = big[r[ok], c[ok]]
-    nb = np.bincount(li[ok & np.isin(kind, (8, 9, 10))], minlength=k + 1)
-    npl = np.bincount(li[ok & np.isin(kind, (2, 6))], minlength=k + 1)
-    rej = (npl >= min_n) & (npl > nb); rej[0] = False
-    said["plants"] = int(rej.sum()); said["unseen"] = int(((nb[1:] + npl[1:]) < min_n).sum())
+    if not ok.any():
+        return L, said
+
+    def grid(m):
+        g = np.bincount(r[m] * W + c[m], minlength=H * W).reshape(H, W).astype(np.float64)
+        return ndimage.uniform_filter(g, win, mode="constant") * win * win
+    nb = grid(ok & np.isin(kind, (8, 9, 10))); npl = grid(ok & np.isin(kind, (2, 6)))
+    rej = (tops > 0) & (npl >= min_n - 0.5) & (npl > nb)
+    said["seen"] = int(((tops > 0) & ((nb + npl) >= min_n - 0.5)).sum())
+    said["plants"] = int(rej.sum()); said["sqft"] = int(round(rej.sum() * (L["cell"] * 3.281) ** 2))
     if not rej.any():
         return L, said
-    out = dict(L); t2 = tops.copy(); m = rej[lab]
-    said["sqft"] = int(round(m.sum() * (L["cell"] * 3.281) ** 2))
-    t2[m] = 0; out["tops"] = t2
+    out = dict(L); t2 = tops.copy(); t2[rej] = 0; out["tops"] = t2
     return out, said
-
 
 
 def shapes_table(L, e, n, kind, q, h, used, pe=None, pn=None, least=20, grow=2):
