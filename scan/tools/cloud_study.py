@@ -491,12 +491,12 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-
         vol = rm.ravel() & (t >= tmin) & (tp >= pics_min) & (e <= frac * (t + e))
         return (vol, tp) if with_tp else vol
 
-    def place(vol, tp=None):
+    def place(vol, tp=None, sel=None):
         """each tree line where it first meets vol; with tp (the pictures whose tree lines crossed each block), at the
         first block of vol along it that half as many pictures' tree lines cross as the most along it (2026-12-01: placed first-met, 55-89% of the
         points sat in the room's outer ring, the side of the crown facing the walk, where nothing carves: the hull of
         a few views is fat toward them; the branches are where lines from many sides meet) -> (lines, positions, ground)"""
-        m = np.flatnonzero(vol[lk] & (cd == 2))
+        m = np.flatnonzero(vol[lk] & (cd == 2) & (True if sel is None else sel))
         if tp is None:
             first = np.full(n, np.inf)
             np.minimum.at(first, li[m], ls[m].astype(np.float64))
@@ -507,6 +507,9 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-
             first = np.full(n, np.inf)
             np.minimum.at(first, li[m], ls[m].astype(np.float64))
             hit = np.flatnonzero(np.isfinite(first)); at = first[hit]
+        fm = m[ls[m].astype(np.float64) == first[li[m]]]                     # the entry each line was placed at
+        bk = np.full(n, -1, np.int64); bk[li[fm]] = lk[fm]
+        place.block = bk[hit]
         p = C[hit] + D[hit] * at[:, None]
         gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
         return hit, p, G[gj, gi]
@@ -539,9 +542,17 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-
     for tr, te in ((0, 1), (1, 0)):
         add(said["lidarMeets"], meets(lidar.ravel(), par == te))
         for nm in ROOMS:
-            vol = carve(par == tr, rooms[nm], nm.endswith("-depth"))
+            vol, tq_ = carve(par == tr, rooms[nm], nm.endswith("-depth"), with_tp=True)
             add(said["rooms"][nm], meets(vol, par == te))
             said["rooms"][nm]["blocks"] += int(vol.sum()) // 2
+            if nm == room_use:   # the points it puts on the map against the pictures not used (as walk_trees: "contra", "unseen")
+                place(vol, tq_ if place_by == "most" else None, par == tr); pb = place.block
+                hs = par == te
+                ht = np.bincount(lk[hs & (cd == 2)], minlength=nb)
+                he = np.bincount(lk[hs & ((cd == 0) | (cd == 3) | (cd == 4))], minlength=nb)
+                cu = said.setdefault("held", {"contra": [0, 0], "unseen": [0, 0]})
+                cu["contra"][0] += int(((he[pb] >= 2) & (he[pb] > ht[pb])).sum()); cu["contra"][1] += len(pb)
+                cu["unseen"][0] += int(((he[pb] + ht[pb]) == 0).sum()); cu["unseen"][1] += len(pb)
     said["placed"] = {}
     for nm in ROOMS:
         v_, tp_ = carve(np.ones(len(li), bool), rooms[nm], nm.endswith("-depth"), with_tp=True)
@@ -564,7 +575,7 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-
     return {"pos": np.c_[p[:, 0], p[:, 1] - gyh, p[:, 2]], "gy": gyh, "hit": hit, "said": said}
 
 
-WT_RULES = ("sky+depth", "sky+depth+ground", "+spread", "+spread, 5 pictures")
+WT_RULES = ("sky+depth", "sky+depth+ground", "+spread", "+spread, 5 pictures", "+spread, from 6 ft")
 
 
 def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+spread", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
@@ -650,6 +661,8 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
         emp = (cd == 0) | (cd == 3) | ((cd == 4) & (rule != "sky+depth"))
         e = np.bincount(lk[sel & emp], minlength=nb)
         vol = (t >= 2) & (tp >= (5 if rule.endswith("5 pictures") else 3)) & (e <= frac * (t + e))
+        if rule.endswith("from 6 ft"):          # under 6 ft only the phone's own depth says tree (a trunk, a shrub): no crossing lines
+            vol &= (np.arange(nb) % nz) >= int(np.ceil(1.83 / dz))
         if rule.startswith("+spread"):
             sx = np.bincount(lk[tw], weights=dpl[li[tw], 0], minlength=nb); sz = np.bincount(lk[tw], weights=dpl[li[tw], 1], minlength=nb)
             vol &= np.hypot(sx, sz) <= spread * np.maximum(t, 1)
@@ -670,13 +683,16 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
             out["near"] = [0, 0]
         return out
 
-    def place(vol, tp):
-        m = np.flatnonzero(vol[lk] & (cd == 2))
+    def place(vol, tp, sel=None):
+        m = np.flatnonzero(vol[lk] & (cd == 2) & (True if sel is None else sel))
         mx = np.zeros(n); np.maximum.at(mx, li[m], tp[lk[m]].astype(np.float64))
         m = m[tp[lk[m]] >= 0.85 * mx[li[m]]]
         first = np.full(n, np.inf)
         np.minimum.at(first, li[m], ls[m].astype(np.float64))
         hit = np.flatnonzero(np.isfinite(first)); at = first[hit]
+        fm = m[ls[m].astype(np.float64) == first[li[m]]]                     # the entry each line was placed at
+        bk = np.full(n, -1, np.int64); bk[li[fm]] = lk[fm]
+        place.block = bk[hit]
         p = C[hit] + D[hit] * at[:, None]
         gi = np.clip(np.floor((p[:, 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[:, 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
         return hit, p, G[gj, gi]
@@ -685,12 +701,21 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
             "near": 0 if nkey is None else len(nkey[0]), "rules": {}, "placed": {}, "use": use}
     for rule in WT_RULES:
         tot = {k_: [0, 0] for k_ in ("sky", "tree", "depth", "ground", "near")}; nbk = 0
+        tot["contra"] = [0, 0]; tot["unseen"] = [0, 0]
         for tr, te in ((0, 1), (1, 0)):
-            vol, _ = carve(par == tr, rule)
+            vol, tp_ = carve(par == tr, rule)
             m_ = meets(vol, par == te, te)
-            for k_ in tot:
+            for k_ in m_:
                 tot[k_][0] += m_[k_][0]; tot[k_][1] += m_[k_][1]
             nbk += int(vol.sum())
+            # THE POINTS IT PUTS ON THE MAP, against the pictures not used: a point whose block the held-out pictures saw
+            # empty (2 or more empty lines, more than their tree lines) is contradicted; one no held-out line crossed, unseen
+            place(vol, tp_, par == tr); pb = place.block
+            hs = par == te
+            ht = np.bincount(lk[hs & (cd == 2)], minlength=nb)
+            he = np.bincount(lk[hs & ((cd == 0) | (cd == 3) | (cd == 4))], minlength=nb)
+            tot["contra"][0] += int(((he[pb] >= 2) & (he[pb] > ht[pb])).sum()); tot["contra"][1] += len(pb)
+            tot["unseen"][0] += int(((he[pb] + ht[pb]) == 0).sum()); tot["unseen"][1] += len(pb)
         tot["blocks"] = nbk // 2
         said["rules"][rule] = tot
     out = None

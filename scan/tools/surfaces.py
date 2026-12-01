@@ -1258,6 +1258,8 @@ def load_walk(d):
                                               f"its tree points {cs_['placed'][nm_]['n']:,}: " + ", ".join(f"{k_} {v_}%" for k_, v_ in cs_["placed"][nm_].items() if k_ != "n")
                                               + "".join(f" (placed{nf_[len(nm_):]}: " + ", ".join(f"{k_} {v_}%" for k_, v_ in cs_["placed"][nf_].items() if k_ != "n") + ")" for nf_ in cs_["placed"] if nf_.startswith(nm_ + " "))
                                               for nm_, rr_ in cs_["rooms"].items())
+                                  + (f"; of the points placed in the room {cs_['use']} from one half, the other half saw empty {pc_(cs_['held']['contra'])}, saw nothing {pc_(cs_['held']['unseen'])}" if "held" in cs_ else "")
+                                  + (f"; of the points placed in the room {cs_['use']} from one half, the other half saw empty {pc_(cs_['held']['contra'])}, saw nothing {pc_(cs_['held']['unseen'])}" if "held" in cs_ else "")
                                   + f"; carved from every picture in the room {cs_['use']}: {cs_['carved']:,} blocks, {cs_['stopped']:,} tree lines stopped on it; past the lidar's crowns "
                                   + ", ".join(f"{k_} {v_:,}" for k_, v_ in cs_["beyond"].items())
                                   + ("; PUT IN in place of the lidar's crowns" if "crown-apply" in STUDY else "") + ".")
@@ -1274,7 +1276,7 @@ def load_walk(d):
                 pc_ = lambda a__: f"{100 * a__[0] / max(1, a__[1]):.0f}%"  # noqa: E731
                 STUDY_SAID.append(f"STUDY THE TREES FROM THE WALK ALONE, walk {wname_}: {ws_['lines']['tree']:,} tree lines, {ws_['lines']['sky']:,} sky, {ws_['lines']['ground']:,} ground, {ws_['lines']['depth']:,} depth, {ws_['near']:,} near tree cells; held out: "
                                   + "; ".join(f"{nm_}: {rr_['blocks']:,} blocks, meet {pc_(rr_['sky'])} of the sky, {pc_(rr_['ground'])} of the ground lines, {pc_(rr_['depth'])} of the depth, {pc_(rr_['tree'])} of the tree lines, "
-                                              f"hold {pc_(rr_['near'])} of the near tree cells; its tree points {ws_['placed'][nm_]['n']:,}, under 6 ft up {ws_['placed'][nm_]['low']}%, 6-20 ft {ws_['placed'][nm_]['mid']}%, over 20 ft {ws_['placed'][nm_]['high']}%"
+                                              f"hold {pc_(rr_['near'])} of the near tree cells; of the points placed from one half, the other half saw empty {pc_(rr_['contra'])}, saw nothing {pc_(rr_['unseen'])}; its tree points {ws_['placed'][nm_]['n']:,}, under 6 ft up {ws_['placed'][nm_]['low']}%, 6-20 ft {ws_['placed'][nm_]['mid']}%, over 20 ft {ws_['placed'][nm_]['high']}%"
                                               for nm_, rr_ in ws_["rules"].items())
                                   + f"; put in by {ws_['use']}: {len(wt_['hit']):,} tree points" + ("; PUT IN" if "wtrees-apply" in STUDY else "") + ".")
             if "far-apply" in STUDY:
