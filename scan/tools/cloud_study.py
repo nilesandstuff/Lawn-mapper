@@ -578,7 +578,7 @@ def carve_crowns(C, D, code, pic, ground, tomap, L, free=None, room_use="shaped-
 WT_RULES = ("sky+depth", "sky+depth+ground", "+spread", "+spread, 5 pictures", "+spread, from 6 ft")
 
 
-def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+spread", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
+def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+spread, from 6 ft", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
                lo=1.0, hi=25.0, frac=0.05, spread=0.95):
     """THE TREES FROM THE WALK ALONE (2026-12-01). The owner, of 140-142: "I'm not liking the reliance on the lidar.
     Lidar is honestly just poor at seeing trees... skinny trees completely just don't show up... trees grow out over

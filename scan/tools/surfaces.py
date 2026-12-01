@@ -290,7 +290,7 @@ SEEN_BLOCK_M = 0.3048
 # nothing); S6 sets SURF_STUDY itself, so "" there means none.
 TREE_NEAR_M = 4.0      # m (13 ft): a tree cell's depth farther than this, unless both near and raw, is left out (142)
 TREE_SAID = []         # each walk: (tree cells, left out as too far)
-STUDY_DEFAULT = "hreg-apply sky-apply far-apply crown-apply tree-near trust-apply trust-tree=0.25 trust-built dedupe"
+STUDY_DEFAULT = "hreg-apply sky-apply far-apply wtrees-apply wt-rays=4 tree-near trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session

@@ -6650,3 +6650,42 @@ SPECULATION:
     from above: a NAIP-based check of the crown's plan is the next measure.
   - The map's plants (the 2D map) also come from the walk's own kept points, not only the cast cells; the 4 m reach
     may not be all of the fix.
+
+## 143. The trees from the walk alone, no lidar crown (S4 46568108765; S6 46584173386, 46584972103, 46586007452; Tue 2026-12-01, 12:36-1:10 am Eastern)
+
+The owner, of 140-142: "I'm not liking the reliance on the lidar. Lidar is honestly just poor at seeing trees... skinny
+trees completely just don't show up on lidar - trees grow out over time, not just up... homeowners can prune trees
+dramatically... trees can be planted after the lidar is flown... We have a tremendous advantage over lidar by having on
+the ground views... I'd rather we figure out how to make better use of that, than fall backwards on the technology that
+we're trying to bypass".
+BUILT: cloud_study.walk_trees (study word wtrees / wtrees-apply): any 2 ft block 3-80 ft up may be tree, lidar or no
+lidar. A tree line (a tree pixel the depth did not reach) says a tree is somewhere along it; a sky line, a GROUND line (a
+grass or paving pixel, to where it meets the walk's ground: the air under and before a crown, where no sky is seen) and a
+depth line say their way is empty. A block is tree when 3 pictures' tree lines cross it from different sides (the mean
+of their plan directions 0.95 or less long) and the empty lines are 5% or less of all. Each tree line is placed at the
+first block crossed by 85% as many pictures' lines as the most along it. The lidar is used only to stop a line at a
+building's top. wt-rays=N: N times the sky (300), ground (150) and depth (150,000) lines. "+spread, from 6 ft": no block
+under 6 ft is tree by crossing lines; there only the phone's own depth (kept within 13 ft, tree-near) says tree.
+A NEW MEASURE, of the POINTS it puts on the map: placed from one half of the pictures (odd/even), the share whose block
+the other half saw empty (2 or more empty lines and more than its tree lines). Also added to carve_crowns' room.
+HARD:
+  - The map's plants (S4, cast reach 4 m): 7,599 sq ft pooled; by walk 2,697 / 867 / 1,492 / 1,742 / 846 / 1,020 / 1,383
+    / 2,029 sq ft, against 25,534 / 5,670 / 9,629 / 5,753 / 6,568 / 3,308 / 3,823 / 11,913 before (70-90% less).
+  - Blocks against the held-out lines (the measure of 140-142) put walk_trees well behind the lidar's carved crowns
+    (sky 12-37% against 4-7%); four times the lines barely shrank its blocks (145,030 to 138,465 on walk 1), and the
+    sky share halving was mostly the extra lines being from open-sky pictures. That measure is dominated by blocks that
+    hold no point.
+  - The placed points against the held-out pictures, wt-rays=4, a walk (contradicted / under 6 ft up):
+      lidar shaped-depth (142, published)   1-4% /  4-21%
+      walk alone +spread                    2-5% /  8-47%
+      walk alone +spread, from 6 ft         2-4% /  0%
+      walk alone +spread, 5 pictures        2-4% /  7-47%
+    unseen by the other half 0-2% in all. The walk alone places 0.8-1.2 times the points of shaped-depth.
+  - wt-rays=4 in the sky carving (sky-apply): built cells left out 25,069 to 27,831 on walk 1 (0.5% of its built), tree
+    cells 60,688 to 70,465, ground unchanged.
+  - DEFAULT from here: wtrees-apply wt-rays=4, use "+spread, from 6 ft", in place of crown-apply.
+SPECULATION:
+  - The low points that went (the columns under crowns) are the hull of a few views toward the walk where no grass or sky
+    was seen past them; trunks and shrubs are still there from the phone's own depth within 13 ft.
+  - Equal contradiction is not equal canopy: the held-out pictures stand where the walk stood. The canopy's plan from
+    above wants a witness that looks down: the NAIP check, still to build.
