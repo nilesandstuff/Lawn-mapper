@@ -1235,13 +1235,19 @@ def load_walk(d):
                               + ("; the building and tree cells placed on the lidar PUT IN" if "far-apply" in STUDY else "") + ".")
             cr_ = None
             if {"crown", "crown-apply"} & STUDY:       # THE CROWNS CARVED BY THE WALK'S OWN SKY (cloud_study.carve_crowns)
-                cr_ = CS.carve_crowns(C_, D_, K_, PIC_.astype(np.int64), WALK_GROUND[0], tomap_, LIDAR_GRID)
+                Pf_ = np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]].astype(np.float64); Cf_ = t_[6].astype(np.float64)
+                fs_ = np.random.default_rng(len(Pf_)).choice(len(Pf_), min(len(Pf_), 150_000), replace=False) if len(Pf_) else np.zeros(0, np.int64)
+                Df_ = Pf_[fs_] - Cf_[fs_]; Rf_ = np.linalg.norm(Df_, axis=1); kf_ = Rf_ > 1.5
+                free_ = (Cf_[fs_][kf_], Df_[kf_] / Rf_[kf_, None], Rf_[kf_], t_[7][fs_][kf_].astype(np.int64))
+                ru_ = next((k_.split("=")[1] for k_ in STUDY if k_.startswith("crown-room=")), "lidar")
+                cr_ = CS.carve_crowns(C_, D_, K_, PIC_.astype(np.int64), WALK_GROUND[0], tomap_, LIDAR_GRID, free=free_, room_use=ru_ if ru_ in CS.ROOMS else "lidar")
                 cs_ = cr_["said"]; lm_ = cs_["lidarMeets"]
                 pc_ = lambda a__: f"{100 * a__[0] / max(1, a__[1]):.0f}%"  # noqa: E731
-                STUDY_SAID.append(f"STUDY THE CROWNS CARVED BY THE WALK'S SKY, walk {wname_}: {cs_['treeLines']:,} tree lines; the room {cs_['blocks']:,} blocks (2 ft, 1.6 ft tall), the lidar's crowns {cs_['lidar']:,}; "
-                                  f"on the pictures not carved from, the lidar's crowns meet {pc_(lm_['sky'])} of the sky lines through them and {pc_(lm_['tree'])} of the tree lines; carved, "
-                                  + ", ".join(f"sky at most {int(100 * f_)}%: {tt_['blocks'] // 2:,} blocks, meet {pc_(tt_['sky'])} of the sky and {pc_(tt_['tree'])} of the trees" for f_, tt_ in cs_["fracs"].items())
-                                  + f"; carved from every picture {cs_['carved']:,} blocks, {cs_['stopped']:,} tree lines stopped on it"
+                STUDY_SAID.append(f"STUDY THE CROWNS CARVED BY THE WALK'S SKY, walk {wname_}: {cs_['treeLines']:,} tree lines, {cs_['depthLines']:,} depth lines; "
+                                  f"on the pictures not carved from, the lidar's crowns ({cs_['lidarBlocks']:,} blocks of 2 ft by 1.6 ft) meet {pc_(lm_['sky'])} of the sky lines through them, {pc_(lm_['depth'])} of the depth lines, {pc_(lm_['tree'])} of the tree lines; carved, "
+                                  + "; ".join(f"in the room {nm_} ({rr_['room']:,} blocks): {rr_['blocks']:,} blocks, meet {pc_(rr_['sky'])} of the sky, {pc_(rr_['depth'])} of the depth, {pc_(rr_['tree'])} of the trees" for nm_, rr_ in cs_["rooms"].items())
+                                  + f"; carved from every picture in the room {cs_['use']}: {cs_['carved']:,} blocks, {cs_['stopped']:,} tree lines stopped on it; past the lidar's crowns "
+                                  + ", ".join(f"{k_} {v_:,}" for k_, v_ in cs_["beyond"].items())
                                   + ("; PUT IN in place of the lidar's crowns" if "crown-apply" in STUDY else "") + ".")
             if "far-apply" in STUDY:
                 ok_ = ((hk_ == 1) & (hw_ == 1)) | ((hk_ == 2) & (hw_ == 2))
