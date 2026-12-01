@@ -6793,3 +6793,39 @@ SPECULATION:
     (42% of the lidar's open squares called canopy: growth in ten years, a lawn in a crown's shade, an October picture)
     neither number is firm. A sharper reading -- a summer frame (2022-08-23), the spread measured on NAIP's own 0.6 m
     pixels -- comes before any rule is judged by it.
+
+## 146. Built points where there are only shrubs; the lidar's house and the shrubs touching it are one shape (S6 46727294154, 46729123201, 46730887024, published 46732652636; Tue 2026-12-01, about 1:45-3:08 pm Eastern)
+
+The owner, of the 2D map and the 3D view of 2:28 am (144): "it looks a lot better than it has so far... it
+overwhelmingly only shows trees where there actually is trees... It's much sparser with trees, including areas where
+there previously were dense of tree blocks (that were correct)... the built blocks are better than they have been... the
+deck blocks are spread out too far in one area". And of the 3D view, two circled places by the house: "built points that
+are suspiciously clustered on the lidar line... That's a problem because that lidar line is false... There's low plants
+there, but no building... in the blue and yellow circles, there's no building. There are low plants three 8-10 foot
+shrubs, but no building."
+READ FROM THE CODE: cloud_study.march put each photo's building line past its depth where it first goes under ANY lidar
+built top, whatever the walk saw there (far-apply, 139).
+BUILT: cloud_study.shapes_by_walk, before a walk's lines are put on the lidar: (1) a lidar built square with 10 or more
+of the walk's own plant cells (the labeller's tree and low plants; off the ground, the depth near or raw) within 5 squares
+across, and more of them than built, loses its top for that walk; (2) a lidar built square under 3.5 m tall with fewer
+than 10 built cells of the walk round it loses it too. shapes_table (study shapes): what a walk has on each lidar shape.
+The label groups of 144's signals: low plants now stand with the trees (a shrub is the labeller's low plants). The rim
+rule the other way round, a plant's depth on a built label (rim-built), measured and NOT made the default.
+HARD:
+  - A shape at a time cannot tell: every walk's cells by the house fall on ONE lidar shape of 4,414 sq ft, 27 ft tall
+    (the walk's cells on it, the largest walk: built 256,950, plants 18,978); the other 22 shapes of the lidar's box hold
+    none of any walk's cells (the neighbours'). The first try, by shape, took out 0 of 23.
+  - Square by square: 55-289 sq ft a walk called plants, of the 1,217-2,974 sq ft of lidar built squares it has cells
+    round. And 3,192-3,749 sq ft of lidar built squares under 11 ft tall with none of its built cells round them.
+  - THE BUILDING LINES PUT ON THE HOUSE'S SHAPE BARELY MOVED: the largest walk 39,616 before, 39,550 after (all shapes:
+    43,169, 43,107 with the plant squares out, 42,191 with the low squares out too; the 260 sq ft shape 1,280 to 446).
+    With a square's top out a line passes on to the next lidar square behind it.
+  - rim-built: 140,852 of 1,384,837 built cells (10%) lie in their label's rim with a plant's depth beside them.
+  - PUBLISHED 3:07 pm: 3,413,471 points.
+SPECULATION:
+  - So the built points the owner circled are probably NOT mostly the lines put on the lidar. What else they may be:
+    the walls behind the shrubs labelled built THROUGH the shrubs' bare branches (the walks are of late November), the
+    depth stopping on the branches; or the lines passing on and landing a square or two behind. Not told apart yet:
+    the 3D view coloured by what the map used a point for shows which are the placed ones.
+  - The deck blocks spread too far in the 2D map: not looked into yet (its three sources: boards lying flat 1-6 ft up
+    by shape, the labeller's deck and stairs, ARCore's floors within 3 ft of boards seen).
