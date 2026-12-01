@@ -6770,6 +6770,10 @@ HARD:
     against 19% expected, the rest 71% against 47%, built 80% against 68%.
   - So the count is a thing the table does not know, the right way round for KEEPING: 20-40 points over what group,
     depth, pictures, range and height expect.
+  - IN THE TRUST TABLE IT BUYS NOTHING (trust-thru, run 46700523257: none / 1-2 / 3 or more through as a fourth thing a
+    bin knows; fitted on half the walks, measured on the other; confirmed of the kept against of the left out): built
+    63% / 56% with it and 63% / 56% without; the rest 69% / 41% against 68% / 39%; tree 52% / 11% against 53% / 5%.
+    Not made the default; the table stays as 139 left it.
   - NAIP over the lot: 838 x 574 pixels on 251 x 172 m; frames 2024-10-06, 2022-08-23, 2020-07-02, 2018-07-06 (the mosaic
     shows its newest). Its reading as canopy is BLUNT here: on the half not fitted on it calls 76% of the lidar's crown
     squares canopy and only 58% of its open squares open; its canopy is 237,504 of 466,170 sq ft (51%, so a canopy
