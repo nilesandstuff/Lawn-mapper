@@ -301,6 +301,8 @@ STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near bu
 # canopy). A tree-or-not line does not say how far along it the tree is. The tree points left are the phone's own depth
 # within 13 ft. The study words (wtrees, wtrees-apply, wt-anchor, wt-sky, wt-from) still run it for a measure.
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
+TREE_AGREE = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree=")), 0)   # a tree's depth past TREE_NEAR_M kept where this many pictures put a tree in its 2 ft block (0: none kept; docs/SCAN-PLAN.md 153)
+AGREE_SAID = []        # by walk: far tree cells, of them kept by the pictures agreeing
 WT_FROM = next((float(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-from=")), 0.0)   # m: a tree line places nothing nearer its camera than this (cloud_study.walk_trees)
 WT_SKY = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-sky=")), 0)   # blocks: a walk-only tree block must lie this near air the sky was seen through (0: not asked)
 WT_ANCHOR = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-anchor=")), 0)   # steps a walk-only tree may grow from where the phone's own depth touched a tree (0: not asked)
@@ -798,6 +800,9 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     pos = np.stack([cm(E_ - ce), cm(N_ - cn), cm(H_)], 1).ravel()
     col = np.concatenate([np.c_[w["rgb"], w["kind"]].astype(np.uint8) for w in walks]).ravel()
     used = np.concatenate([w["used"] for w in walks]).astype(np.uint8)
+    if TREE_AGREE:         # in the file only, for the view's colour: 5, a tree past 13 ft that the pictures agree on
+        far_ = np.concatenate([(w["kind"] == 6) & (w["used"] == 0) & (w["rng"] > TREE_NEAR_M) & (w["q"] < 2) for w in walks])
+        used = np.where(far_, 5, used).astype(np.uint8)
     pl = []
     for q, ps_ in enumerate(Ps):
         for k_, pe, pn, ph in ps_:
@@ -822,6 +827,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
           + ("" if not RIM_SAID else f" A NEARER BUILT THING'S DEPTH ON A TREE LABEL (the label's rim), left out: {sum(c_[1] for c_ in RIM_SAID):,} of {sum(c_[0] for c_ in RIM_SAID):,} tree cells; A PLANT'S DEPTH ON A BUILT LABEL, the same way: {sum(c_[3] for c_ in RIM_SAID):,} of {sum(c_[2] for c_ in RIM_SAID):,} built cells.")
           + ("" if not SKYL_SAID else f" A DEPTH ON A PIXEL THE LABELLER CALLS SKY, left out: {sum(c_[0] for c_ in SKYL_SAID):,} of {sum(c_[1] for c_ in SKYL_SAID):,} cells.")
           + ("" if not TREE_SAID else f" A TREE'S DEPTH PAST {TREE_NEAR_M * 3.281:.0f} FT, left out: {sum(c_[1] for c_ in TREE_SAID):,} of {sum(c_[0] for c_ in TREE_SAID):,} tree cells.")
+          + ("" if not AGREE_SAID else f" OF THE TREE CELLS PAST {TREE_NEAR_M * 3.281:.0f} FT, KEPT WHERE {TREE_AGREE} PICTURES OR MORE PUT A TREE IN THE SAME 2 FT BLOCK: {sum(c_[1] for c_ in AGREE_SAID):,} of {sum(c_[0] for c_ in AGREE_SAID):,}.")
           + ("" if not OCC_SAID else f" THE DEPTH THAT LOOKED THROUGH A WALL, left out (its line from its camera crossed a wall of the walk's best depth over {OCC_GAP_M * 3.281:.0f} ft before it): "
              + f"{sum(sum(o_[2]) for o_ in OCC_SAID):,} of {sum(o_[1] for o_ in OCC_SAID):,} cells of the weaker depth (neither near nor raw {sum(o_[2][0] for o_ in OCC_SAID):,}, one {sum(o_[2][1] for o_ in OCC_SAID):,}); "
              + f"built {sum(o_[3][2] for o_ in OCC_SAID):,}, ground {sum(o_[3][1] for o_ in OCC_SAID):,}, the rest {sum(o_[3][0] for o_ in OCC_SAID):,}; by walk " + ", ".join(f"{sum(o_[2]):,}" for o_ in OCC_SAID) + ".")
@@ -1377,6 +1383,17 @@ def load_walk(d):
         if t_ is not None and "tree-near" in STUDY:     # A TREE'S DEPTH ONLY NEAR (docs/SCAN-PLAN.md 142): past TREE_NEAR_M a
             rg_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1)   # tree's depth is
             fr_ = (t_[1] == 6) & (t_[2] == 0) & (rg_ > TREE_NEAR_M) & (t_[4] < 2)                         # mostly wrong
+            # ... UNLESS SEVERAL PICTURES AGREE (study tree-agree=N; docs/SCAN-PLAN.md 153): seen from above, the far tree
+            # cells that 4-9 pictures put in one 2 ft block (1.6 ft high) are canopy as often as the near ones and more
+            # (64% on NAIP's canopy, 92% within 7 ft; one picture alone 46%, 75%). The walk's own depth, no lidar.
+            if TREE_AGREE and fr_.any():
+                ix_ = np.flatnonzero(fr_)
+                b3_ = np.floor(np.c_[t_[0][ix_, 0] / 0.6096, t_[0][ix_, 2] / 0.6096, t_[0][ix_, 1] / 0.5]).astype(np.int64) + (1 << 19)
+                _, inv_ = np.unique((b3_[:, 0] << 40) | (b3_[:, 1] << 20) | b3_[:, 2], return_inverse=True)
+                pk_ = np.unique(inv_.astype(np.int64) * 10_000_000 + (t_[7][ix_].astype(np.int64) % 10_000_000))
+                np_ = np.bincount(pk_ // 10_000_000, minlength=int(inv_.max()) + 1)[inv_]
+                AGREE_SAID.append((len(ix_), int((np_ >= TREE_AGREE).sum())))
+                fr_[ix_[np_ >= TREE_AGREE]] = False
             TREE_SAID.append((int((t_[1] == 6).sum()), int(fr_.sum())))
             t_ = tuple(a_[~fr_] for a_ in t_)
         if "sky-label" in STUDY and SKY_LABEL[1]:
@@ -1465,9 +1482,12 @@ def load_walk(d):
                                               for nm_, rr_ in ws_["rules"].items())
                                   + f"; put in by {ws_['use']}: {len(wt_['hit']):,} tree points" + ("; PUT IN" if "wtrees-apply" in STUDY else "") + ".")
             if "far-apply" in STUDY:
-                ok_ = ((hk_ == 1) & (hw_ == 1)) | ((hk_ == 2) & (hw_ == 2))
-                if (cr_ is not None and "crown-apply" in STUDY) or (wt_ is not None and "wtrees-apply" in STUDY):
-                    ok_ = (hk_ == 1) & (hw_ == 1)
+                # A TREE LINE IS NO LONGER PUT ON THE LIDAR'S CROWN (2026-12-02; the owner: "I'm not liking the reliance on
+                # the lidar. Lidar is honestly just poor at seeing trees"; taking wtrees-apply out of the default had
+                # brought these back). The study word far-trees puts them in for a measure; a roof's far points stay.
+                ok_ = (hk_ == 1) & (hw_ == 1)
+                if "far-trees" in STUDY and not ((cr_ is not None and "crown-apply" in STUDY) or (wt_ is not None and "wtrees-apply" in STUDY)):
+                    ok_ = ok_ | ((hk_ == 2) & (hw_ == 2))
                 hi_ = mr_["hit"][ok_]; ps_ = mr_["pos"][ok_]; n_ = len(hi_)
                 if n_:
                     add_ = (ps_.astype(np.float32), np.where(K_[hi_] == 1, 8, 6).astype(np.uint8), np.full(n_, 4, np.uint8), RGB_[hi_].astype(np.uint8), np.zeros(n_, np.uint8),
