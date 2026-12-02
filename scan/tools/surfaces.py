@@ -2252,10 +2252,15 @@ def main():
     # where the cells the yard labeller names a hot tub (HOT_LABEL) are 3 or more, half or more of the built cells off
     # the ground there, from two sources; closed over, in pieces of 9 sq ft or more. Solid, and no deck's.
     hot_c = bok & (BL == HOT_LABEL) & (BH > 0.15) & (BH <= STRUCT_TOP_M)
+    if YK_HOT:
+        STUDY_SAID.append(f"STUDY THE HOT TUB'S CELLS: the yard labeller's kinds name a hot tub; built cells carrying its name {int((BL == HOT_LABEL).sum()):,}, of them not vetoed and 6 in to {STRUCT_TOP_M * 3.281:.0f} ft up {int(hot_c.sum()):,}"
+                          + (f", by kind: " + ", ".join(f"{k_} {int((hot_c & (BK == k_)).sum()):,}" for k_ in (8, 9, 10, POOL_K)) if hot_c.any() else "") + ".")
     if hot_c.any():
         nh_, _h10, _h50, h90_, nsh_ = sq_stats(hot_c)
         nall_ = bgrid(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M))
         hot_sq = (nh_ >= MIN_PTS) & (2 * nh_ >= nall_) & (nsh_ >= 2)
+        STUDY_SAID.append(f"STUDY THE HOT TUB'S SQUARES: with any cell named so {int((nh_ > 0).sum() * SQ):,} sq ft, with {MIN_PTS} or more {int((nh_ >= MIN_PTS).sum() * SQ):,}, and half the built cells there {int(((nh_ >= MIN_PTS) & (2 * nh_ >= nall_)).sum() * SQ):,}, "
+                          f"and from two sources {int(hot_sq.sum() * SQ):,}; of those on the deck's squares {int((hot_sq & deck_sq).sum() * SQ):,}, on solid {int((hot_sq & solid_sq).sum() * SQ):,}.")
         hot_sq = ndimage.binary_closing(hot_sq, structure=np.ones((3, 3)), iterations=1) | hot_sq
         hl_, hn_ = ndimage.label(hot_sq, structure=np.ones((3, 3)))
         if hn_:
