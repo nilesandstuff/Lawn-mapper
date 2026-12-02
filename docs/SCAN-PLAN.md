@@ -7098,3 +7098,39 @@ SPECULATION:
     and high, not only trees.
   - Most users will have one or two walks; the rule counts pictures within one walk, so it does not need many walks.
     Not measured on one walk alone.
+
+## 154. The owner's look at the agreed far trees: decent; the low ones out; what the lot has of the classes (S6 46839614297, 46840472274 published; Wed 2026-12-02, about 3:00-3:35 am Eastern)
+
+THE OWNER (2026-12-02, of the trial of 153 and the 2D map of 152):
+  - "The hot tub is excellent. The deck and house are excellent in that area too."
+  - "The blue tree points look decent. There's some stray points out of place, but far fewer than the yellow dots
+    were. Overall when looking where there is indeed trees, it does pretty well, but there's also some points too
+    close to the ground, where there aren't actually branches."
+  - of 152's zeros: "There were quite a few label corrections for shed, including that specific shed. But if it calls
+    them house, that's fine." "There is some gravel. Again got a handful of labels on gravel, but I'm sure more will
+    help." "There's not any close blacktop, and the blacktop labels were very sparse and always distant" (the street
+    is blacktop, got close to on one or two walks). "There's no fences on my property. Walks on a new property with
+    fences will be coming soon."
+  So 152's "0 cells fence" is right for this lot; shed is unlearnt but lands in house (solid either way); gravel and
+  blacktop want more labels.
+HARD (nine walks; 46839614297, default words + tree-agree=4):
+  - THE AGREED FAR TREE CELLS BY HEIGHT (cells before the one-a-cube thinning; in brackets those in air the walk saw
+    through to the ground, 3 lines from 2 pictures, cloud_study.ground_through; then the near tree cells beside):
+      under 1 ft     1,975   (249)     near  4,797
+      1-3 ft         9,136   (1,623)   near 14,478
+      3-6 ft        19,233   (567)     near 15,702
+      6-12 ft       47,763   (1)       near 14,013
+      12-25 ft      67,759   (0)       near  4,414
+      25 ft up     105,977   (0)       near     20
+    12% of the agreed cells stand under 6 ft; the ground lines reach only 8% of those (a line to the ground starts at
+    the camera, so it says nothing over about 4 ft).
+  - DONE: an agreed far tree cell under 6 ft is left out (TREE_AGREE_UP, 1.83 m; tree-agree-up=X to study another),
+    and one in seen-through air. Far depth is for what is overhead: a far depth that falls short lands nearer and
+    lower than the tree, and what is low the walker passes within 13 ft of, where the near depth has it. tree-agree=4
+    is in STUDY_DEFAULT (S4 and the live path make the file with it).
+SPECULATION:
+  - That the low agreed cells were short depth rather than real low growth far off; not measured (NAIP sees nothing
+    under a crown). The cost if wrong: a neighbour's shrubs past 13 ft are not drawn.
+  - The strays the owner still sees among the blue: not located. A candidate witness is the walk's own depth lines to
+    built things and ground passing through a point's block from other pictures (cloud_study.seen_through), which
+    reaches higher than the ground lines do; a bare crown is legitimately seen through, so it would need care.
