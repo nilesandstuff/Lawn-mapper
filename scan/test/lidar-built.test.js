@@ -2,6 +2,7 @@
 // map's point lands 4 m east on the squares, a low structure keeps its kind and top, and trees are left out.
 import assert from 'node:assert/strict';
 import { lidarOnSquares, localToMerc, mercToLocal } from '../tools/lidar-built.mjs';
+import { coverOf, withBuiltAndCover } from '../tools/surfaces-keep.mjs';
 
 const origin = [-80, 35];
 for (const p of [[0, 0], [12.5, -40], [-200, 150]]) {
@@ -24,4 +25,23 @@ assert.deepEqual(at(6, 0), [1, 62], 'the building, 6 m east, its top 6.2 m');
 assert.deepEqual(at(3, 0)[0], 0, '3 m east: west of the building');
 assert.deepEqual(at(-7.5, 7.5), [4, 11], 'the shed');
 assert.equal(at(-3.5, -4.5)[0], 0, 'the tree is not a built thing');
+// THE BUILT THINGS AND THE GROUND'S COVER KEPT WITH THE MAP'S PLANTS (scan/tools/surfaces-keep.mjs; docs/MAPS.md
+// plants.structures, plants.cover): the cover is the map's squares and their layers and nothing else of the file; the
+// record's copy leaves the cover out before it goes over its size, and is not written at all when the rest is over.
+{
+  const surf = { v: 1, cellM: 0.3048, i0: -3, j0: 4, w: 2, h: 2, from: 'x', what: 'w', enc: 'zlib+base64', kinds: 'AAAA', detail: 'BBBB', detailKinds: ['not known', 'turf'], standing: 'CCCC', standingKinds: ['not known', 'tree or shrub', 'evergreen'], walk: '1', at: 'then' };
+  const cover = coverOf(surf);
+  assert.deepEqual(Object.keys(cover).sort(), ['cellM', 'detail', 'detailKinds', 'enc', 'h', 'i0', 'j0', 'kinds', 'standing', 'standingKinds', 'w', 'what'], 'the grid and the layers only');
+  assert.equal(coverOf({ ...surf, kinds: undefined }), null, 'no squares, no cover');
+  const doc = { v: 1, boxes: [[0, 0, 10, 20]], walk: '7', at: 'old', cover: { kinds: 'stale' } }, structures = { kinds: 'S' };
+  const a = withBuiltAndCover(doc, structures, cover, 'now');
+  assert.ok(a.withCover && a.doc.cover.kinds === 'AAAA' && a.doc.structures.kinds === 'S' && a.doc.at === 'now' && a.doc.boxes.length === 1, 'both put in, the plants kept');
+  const bare = Buffer.byteLength(JSON.stringify({ ...doc, cover: undefined, structures, at: 'now' }));
+  const b = withBuiltAndCover(doc, structures, cover, 'now', bare + 5);
+  assert.ok(b.doc && !b.withCover && !('cover' in b.doc) && b.doc.structures && /NOT put/.test(b.why), 'too large with the cover: the built things alone, and a stale cover is not left behind');
+  const c = withBuiltAndCover(doc, structures, cover, 'now', 20);
+  assert.ok(c.doc === null && /NOT put/.test(c.why), 'too large either way: nothing written');
+  const d = withBuiltAndCover({ ...doc, structures: { kinds: 'before' } }, null, cover, 'now');
+  assert.equal(d.doc.structures.kinds, 'before', 'no new built things: the ones it had stay');
+}
 console.log('lidar-built: ok');

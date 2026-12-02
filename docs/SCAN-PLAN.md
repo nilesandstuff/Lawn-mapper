@@ -7210,8 +7210,8 @@ HARD (nine walks, the owner's lot, the default words; S6 46944891644):
     tree, evergreen, shrub or plant (3 or more), evergreen where half or more say so, else tree or shrub: the owner's
     "shrubs or trees (the distinction between them is not hugely important)" as one kind and "evergreen... a
     different class". It says the KIND where plants were seen, not where plants are (the plants file's). The start
-    page draws the evergreen squares orange, its own box. From S4 46963118211 on (started 3:25 pm); counts when it
-    is done.
+    page draws the evergreen squares orange, its own box. S4 46963118211 (done 4:40 pm): tree or shrub 13,472 sq ft
+    of squares, evergreen 689; the map file 24 KB. Not yet looked at by the owner; not scored against anything.
   - ONE WALK ALONE (S6's new input `only`; never published). The same rules, the same lidar, one walk's pictures:
 
                                         nine walks    newest walk alone    a shorter walk alone
@@ -7241,10 +7241,26 @@ HARD (nine walks, the owner's lot, the default words; S6 46944891644):
   - ONE THING ONE WALK GETS WRONG THAT NINE DO NOT: the newest walk alone builds a second hot tub piece of 23 sq ft
     (9,702 by-name cells against 99,030 from nine; with nine there is one piece). And the fill from the
     nearest voted square does more of the work (pavers 68 and 103 of about 230 against 12 of 222).
+  - THE FALSE PIECE, FIXED (S6 46977502022, the newest walk alone, the default words; 46976899991 before it failed
+    on a dropped download, nothing read): a hot tub piece by name is kept only where something built BY SHAPE (a
+    deck's boards, solid, or a roof, before the name is asked) already stands on half of it or more; the study word
+    hot-anywhere keeps every piece as before. The two pieces: 59 sq ft, 78% built by shape already, KEPT; 23 sq ft,
+    0% built, LEFT OUT. The hot tub is then 59 sq ft in one piece, as with nine walks; solid 4,456 sq ft (4,479
+    before). On nine walks the one piece stood on 52 sq ft of deck of its 59 (152), so it passes; the nine-walk run
+    with the guard is the S4 after this.
+  - THE DECK'S BOARDS ON A THIRD OF THEIR AREA in the newest walk alone: the walk has 132 thousand of the labeller's
+    deck cells where nine walks have 852 thousand, and 354 sq ft of open structure before any rule takes boards
+    away (14 sq ft are taken where the ground was seen through). It saw less deck; no rule removed it.
+  - THE COVER FOR THE OTHER MAPS (surfaces-keep.mjs; docs/MAPS.md `plants.cover`): the map's squares, `detail` and
+    `standing` are put into the map's plants files beside the built things, on the same grid: always into the whole
+    file (what the scan page fuses from), into the record's copy only while it fits the 180 KB the plants may take.
+    Tested on made-up files only (scan/test/lidar-built.test.js); whether it fits the owner's record is the next
+    S4's own line. No tool reads it yet.
 SPECULATION:
   - The second hot tub piece is the by-name labeller saying the word on something else from one walk's angles; with
-    more walks other pictures outvote it. A floor on how many pictures name a piece's start would drop it, and would
-    also drop a real hot tub seen in few pictures. Not measured (one lot, one hot tub).
+    more walks other pictures outvote it. What it said the word on is not looked at. The guard above rests on a hot
+    tub being a thing with shape (the phone's depth builds something there); a tub sunk level with a deck or the
+    ground, seen only from above, might be built as nothing and be left out. One lot, one hot tub.
   - "The nearest ground within 4 ft" will call a low plant at a bed's edge turf when the bed is mulch and no mulch
     was seen between the plants. The square's own vote is used first for that reason; how often the nearest is wrong
     is not measured (the owner's look at the 2D map's beds).
