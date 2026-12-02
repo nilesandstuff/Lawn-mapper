@@ -6952,3 +6952,24 @@ SPECULATION:
   - The witness is blunt for small things: the own-depth cells' own squares score only 47%. A bare shrub or a young
     tree is under a 0.6 m pixel. So 39% is not "61% wrong".
   - This is the reverse of 143's reading ("contradicted 2-4%"). 143's canopy figure of 39,222 sq ft was mostly air.
+
+## 150. A hot tub is solid; a trees-only colour in the 3D view (S6 46808280679, 46809418645, 46810600933, 46811630849; scan deploy 46808325817; Tue 2026-12-01, about 11:00-11:50 pm Eastern)
+
+WHY: the owner, of the 2D map after 148: "that area looks fantastic... Only note is that the hot tub is marked as
+deck. It should be solid or build." And of the 3D view: '"What the map used it for" doesn't have a color for trees. And
+"what the labeller called it" tree color is too dark to make out.'
+READ FROM THE CODE: a hot tub is a low box with a flat lid, so built_of's shape rule calls it "what lies flat off the
+ground", a deck; and it stands inside the lidar's deck shape, which wins over solid.
+HARD:
+  - The yard labeller (v3) has "hot tub" among its kinds and named 0 pixels so in 2,045 pictures. It cannot be the
+    source until it is taught the word (the label-correction page).
+  - The by-name labeller (yard_labels.py, CLIPSeg) named 99,030 cells a hot tub of 11,518,507 named anything. Squares
+    where it is 5 cells or more and half of the named cells: 17 sq ft, one piece of 14 (12 of it on deck squares).
+  - Grown from that piece through squares where "hot tub" is 3 cells or more and a fifth of the named cells, up to 8
+    squares out, closed and filled: ONE piece of 59 sq ft, 52 of it deck before, 7 nothing built, 0 solid.
+BUILT: that rule, in main before the pool (hot-asis leaves it out): a piece of 9 to 150 sq ft becomes solid and no
+deck's. The yard labeller's own cells (HOT_LABEL in the built cells' label) are read too, for when it learns the word.
+The 3D page: "trees only" (a tree by the phone's own depth bright green, one placed along a picture's line yellow, low
+plants dull green, the rest dark); the labeller view's tree is teal.
+SPECULATION: 59 sq ft is a hot tub's size, but only the owner's eyes say it is the tub's outline and not the deck
+beside it. A lot with two named things close together (a hot tub on a deck by a shed) would test the growing.
