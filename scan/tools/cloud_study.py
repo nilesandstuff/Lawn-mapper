@@ -1035,6 +1035,95 @@ def ground_step(walks, i0, j0, W, H, cell, inside, r=10, low=0.15, kinds=(1, 3, 
             return np.nanmedian(np.stack(ds), 0)
 
 
+def kind_detail(e, n, h, yk, names, i0, j0, W, H, cell, g8, min_cells=3, low=0.15, knee=0.6):
+    """THE YARD LABELLER'S OWN KINDS, SQUARE BY SQUARE (the owner's classes for the other maps, 2026-12-02: pavers apart
+    from concrete and blacktop, gravel apart from mulch and bare ground, evergreen apart from tree and shrub, fences,
+    rocks). The twelve map kinds lump these (ground_labels.py YARD_TO); the labeller's own number is kept per picture
+    (.yk), so each depth cell can still say which. e, n, h: the cells on the map and over their own ground; yk: the
+    labeller's kind number; names: its kinds in that order; g8: the 2D map's squares (1 grass, 2 paved, 3 porous,
+    4 solid, 5 deck, 6 pool, 7 roof over open air). Three height bands: on the ground (within low), low (to knee, the
+    owner's 2 ft), up (over knee). A square votes among a group of kinds when min_cells or more of its cells in the band
+    are of the group. Returns {"lines": what was measured, in sq ft and counts only, "votes": {group: (winner index
+    into its kinds or -1, share of the winner)}}."""
+    nk = len(names); ft2 = (cell * 3.28084) ** 2
+    e = np.asarray(e, np.float64); n = np.asarray(n, np.float64); h = np.asarray(h, np.float64); yk = np.asarray(yk).astype(np.int64)
+    c = np.floor(e / cell).astype(np.int64) - i0; r = np.floor(n / cell).astype(np.int64) - j0
+    band = np.where(np.abs(h) <= low, 0, np.where(h <= knee, 1, 2))
+    ok = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (yk < nk) & (h >= -low)
+    hist = np.bincount(((band[ok] * nk + yk[ok]) * H + r[ok]) * W + c[ok], minlength=3 * nk * H * W).reshape(3, nk, H, W)
+    ix = {k: i for i, k in enumerate(names)}
+    a = lambda m: f"{int(round(m.sum() * ft2)):,}"  # noqa: E731
+    lines, votes = [], {}
+
+    def vote(bands, kinds):
+        ks = [k for k in kinds if k in ix]
+        if not ks:
+            return ks, np.full((H, W), -1), np.zeros((H, W)), np.zeros((H, W), np.int64)
+        sub = np.stack([sum(hist[b][ix[k]] for b in bands) for k in ks])
+        tot = sub.sum(0); win = sub.argmax(0); share = sub.max(0) / np.maximum(tot, 1)
+        return ks, np.where(tot >= min_cells, win, -1), share, tot
+
+    def split(title, where, bands, kinds, key):
+        ks, win, share, tot = vote(bands, kinds)
+        votes[key] = (win, share)
+        if not ks:
+            lines.append(f"{title}: the labeller has none of these kinds."); return
+        got = where & (win >= 0)
+        parts = ", ".join(f"{k} {a(got & (win == i))} (two thirds or more of the vote on {a(got & (win == i) & (share >= 0.667))})" for i, k in enumerate(ks))
+        lines.append(f"{title}, {a(where)} sq ft: {parts}; no vote ({min_cells} cells) on {a(where & (win < 0))}.")
+
+    allg = [k for k in ("grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "paving", "rock") if k in ix]
+    split("THE PAVED SQUARES BY THE LABELLER'S OWN GROUND KINDS", g8 == 2, (0,), allg, "paved")
+    split("THE POROUS SQUARES", g8 == 3, (0,), allg, "porous")
+    split("THE TURF SQUARES", g8 == 1, (0,), allg, "turf")
+    # the pavers against the slab alone, and the gravel against the mulch alone: what a finer map kind would be cut from
+    split("PAVERS AGAINST SLAB on the paved squares (only those three kinds voting)", g8 == 2, (0,), ("pavers", "concrete", "blacktop"), "paved3")
+    split("GRAVEL AGAINST MULCH AND BARE GROUND on the porous squares (only those three)", g8 == 3, (0,), ("gravel", "mulch", "bare ground"), "porous3")
+    # what stands up: tree, evergreen, shrub, low plant, fence, by the cells over the knee
+    ks, win, share, tot = vote((2,), ("tree", "evergreen", "shrub", "plant", "fence", "house", "shed", "hot tub", "deck", "movable"))
+    votes["up"] = (win, share)
+    if ks:
+        seen = win >= 0
+        lines.append(f"WHAT STANDS OVER {knee * 3.28084:.0f} FT, {a(seen)} sq ft of squares with a vote: "
+                     + ", ".join(f"{k} {a(seen & (win == i))} (two thirds or more on {a(seen & (win == i) & (share >= 0.667))})" for i, k in enumerate(ks)) + ".")
+        for k in ("fence", "evergreen", "shrub", "movable"):
+            if k in ks:
+                m = seen & (win == ks.index(k))
+                lines.append(f"  the {k} squares, {a(m)} sq ft, on the map: " + ", ".join(
+                    f"{nm} {a(m & (g8 == v))}" for v, nm in ((0, "nothing"), (1, "grass"), (2, "paved"), (3, "porous"), (4, "solid"), (5, "deck"), (6, "pool"), (7, "roof")) if (m & (g8 == v)).any()) + ".")
+        if "fence" in ks:
+            # a fence is a line: its squares in pieces, and how long against how wide
+            lab, k_ = _label8(seen & (win == ks.index("fence")))
+            if k_:
+                sz = np.bincount(lab.ravel())[1:]
+                big = [i + 1 for i in np.flatnonzero(sz >= 4)]
+                lens = []
+                for i in big:
+                    rr, cc = np.nonzero(lab == i)
+                    d = np.c_[rr - rr.mean(), cc - cc.mean()]
+                    ev = np.sqrt(np.maximum(np.linalg.eigvalsh(d.T @ d / len(d)), 1e-9))
+                    lens.append((ev[1] * 3.46 * cell * 3.28084, ev[0] * 3.46 * cell * 3.28084))
+                thin = sum(1 for L_, w_ in lens if L_ >= 3 * w_)
+                lines.append(f"  the fence squares in {k_} pieces, {len(big)} of 4 squares or more; of those {thin} three times as long as wide"
+                             + (f", together {sum(L_ for L_, w_ in lens if L_ >= 3 * w_):,.0f} ft long" if thin else "") + ".")
+    # low plants (under the knee) and rocks: which ground they stand on
+    for k, bands, nm in (("plant", (1,), f"LOW PLANTS (the labeller's plant, {low * 39.37:.0f} in to {knee * 3.28084:.0f} ft up)"), ("rock", (0, 1), "ROCK (on the ground or low)"), ("shrub", (1,), "SHRUB under the knee")):
+        if k in ix:
+            cnt = sum(hist[b][ix[k]] for b in bands); allc = sum(hist[b].sum(0) for b in bands)
+            m = (cnt >= min_cells) & (cnt * 2 >= allc)
+            lines.append(f"{nm}: half or more of the band's cells on {a(m)} sq ft; on the map: " + (", ".join(
+                f"{n2} {a(m & (g8 == v))}" for v, n2 in ((0, "nothing"), (1, "grass"), (2, "paved"), (3, "porous"), (4, "solid"), (5, "deck"), (6, "pool"), (7, "roof")) if (m & (g8 == v)).any()) or "none") + ".")
+    tot_k = hist.sum(axis=(2, 3))
+    lines.append("THE CELLS BY KIND (on the ground / low / up, thousands): " + ", ".join(
+        f"{k} {tot_k[0, i] / 1e3:.0f}/{tot_k[1, i] / 1e3:.0f}/{tot_k[2, i] / 1e3:.0f}" for i, k in enumerate(names) if tot_k[:, i].sum()) + ".")
+    return {"lines": lines, "votes": votes}
+
+
+def _label8(m):
+    from scipy import ndimage
+    return ndimage.label(m, structure=np.ones((3, 3)))
+
+
 def seen_through(P, C, pic, src, vox=0.15, margin=0.6, start=0.5, reach=18.0, max_lines=600_000):
     """HOW MANY OTHER PICTURES OF THE WALK MEASURED A DEPTH STRAIGHT THROUGH A CELL (2026-12-01; the owner's deck: "the
     trees about 30 feet further away got closer depth points attached" -- a point hung in the air before the far thing,

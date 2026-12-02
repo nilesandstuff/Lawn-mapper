@@ -455,6 +455,24 @@ def noise_check():
     assert abs(np.nanmedian(stp_[20:28, 22:38]) - 0.75) < 0.05 and abs(np.nanmedian(stp_[20:28, 41:49]) - 0.03) < 0.05, (np.nanmedian(stp_[20:28, 22:38]), np.nanmedian(stp_[20:28, 41:49]))
     print(f"surfaces selftest, the ground seen through where boards would lie: ok (the patio's squares crossed at the boards' height {100 * hit_[24:36, 41:47].mean():.0f}%, "
           f"the deck's own {int(hit_[20:40, 20:36].sum())}, though the yard saw the ground under it)")
+    # THE YARD LABELLER'S OWN KINDS, SQUARE BY SQUARE (cloud_study.kind_detail): a paved strip half pavers and half
+    # concrete, a porous bed half gravel and half mulch, a fence line along one side and an evergreen in a corner; a
+    # tenth of every cell's name is wrong
+    rk = np.random.default_rng(11)
+    nm_ = ["other", "grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "rock", "plant", "shrub", "tree", "evergreen", "house", "deck", "fence", "pool", "hot tub", "shed", "sky", "movable"]
+    g8k = np.zeros((60, 60), np.uint8); g8k[:, :] = 1; g8k[10:20, 5:45] = 2; g8k[30:40, 5:45] = 3
+    def kc(n_, c0, c1, r0, r1, kind, h0=0.0, h1=0.0):
+        k_ = np.full(n_, nm_.index(kind)); bad = rk.random(n_) < 0.1; k_[bad] = rk.integers(0, len(nm_), int(bad.sum()))
+        return rk.uniform(c0 * c_, c1 * c_, n_), rk.uniform(r0 * c_, r1 * c_, n_), rk.uniform(h0, h1, n_) + rk.normal(0, 0.02, n_), k_
+    sets_ = [kc(6000, 5, 25, 10, 20, "pavers"), kc(6000, 25, 45, 10, 20, "concrete"), kc(6000, 5, 25, 30, 40, "gravel"), kc(6000, 25, 45, 30, 40, "mulch"),
+             kc(20000, 0, 60, 0, 60, "grass"), kc(3000, 2, 3, 5, 55, "fence", 0.7, 1.6), kc(4000, 48, 56, 48, 56, "evergreen", 1.0, 5.0)]
+    kd_ = CS.kind_detail(*(np.concatenate([s_[i] for s_ in sets_]) for i in range(4)), nm_, 0, 0, 60, 60, c_, g8k)
+    w3_, _ = kd_["votes"]["paved3"]; p3_, _ = kd_["votes"]["porous3"]; up_, _ = kd_["votes"]["up"]
+    assert (w3_[10:20, 5:25] == 0).mean() > 0.95 and (w3_[10:20, 25:45] == 1).mean() > 0.95, ((w3_[10:20, 5:25] == 0).mean(), (w3_[10:20, 25:45] == 1).mean())
+    assert (p3_[30:40, 5:25] == 0).mean() > 0.95 and (p3_[30:40, 25:45] == 1).mean() > 0.95, ((p3_[30:40, 5:25] == 0).mean(), (p3_[30:40, 25:45] == 1).mean())
+    assert (up_[8:52, 2] == 4).mean() > 0.9 and (up_[49:55, 49:55] == 1).mean() > 0.9, ((up_[8:52, 2] == 4).mean(), (up_[49:55, 49:55] == 1).mean())
+    assert any("three times as long as wide" in l_ and " 1 three times" in l_ for l_ in kd_["lines"]), [l_ for l_ in kd_["lines"] if "fence" in l_]
+    print(f"surfaces selftest, the labeller's own kinds square by square: ok ({len(kd_['lines'])} lines; pavers from concrete, gravel from mulch, one fence line, one evergreen)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
     # of their own); the scattered bins go

@@ -318,6 +318,11 @@ STUDY_SAID = []        # printable lines, in the together file's log
 # reach, and the sky, followed out onto the lidar's tops
 FAR_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3), code 1 building 2 tree, rgb (k, 3))
 YK_BUILT, YK_TREE, YK_GROUND = set(), set(), set()
+# THE YARD LABELLER'S OWN KINDS ON THE MAP (study word kinds; cloud_study.kind_detail): its names, the cells of the walk
+# being read (x, z session, height over the ground, kind), and every walk's on the map
+YK_NAMES = []
+YKC_CELLS = []
+YKC_MAP = []
 HOT_SEEN = [0, 0, 0, 0]  # the yard labeller's hot tub: pictures with a .yk, its pixels named so, of them with a depth cell, of them built cells off the ground
 YK_HOT = set()         # the yard labeller's hot tub among its kinds: a low solid thing by name (its built cells carry HOT_LABEL in the phone's label's place)
 HOT_LABEL = 1000
@@ -888,6 +893,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
     except Exception:
         ylab = {}
     YX, YZ, YI = [], [], []
+    KX, KZ, KH, KI = [], [], [], []
     CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); CAM_OFF[0] = CAM_OFF[1] = 0; SKY_LABEL[0] = SKY_LABEL[1] = 0
     q_ = None
     if colour:
@@ -1068,6 +1074,15 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             ys = (yi > 0) & (dist[m] <= YARD_MAX_M) & (hgt > -0.5) & (hgt <= STRUCT_TOP_M)
             if ys.any():
                 YX.append(P[ys, 0]); YZ.append(P[ys, 2]); YI.append(yi[ys])
+        if "kinds" in STUDY and YK_NAMES:
+            fk_ = os.path.join(d, k["name"].replace(".jpg", ".yk"))
+            if os.path.exists(fk_):
+                kb_ = np.fromfile(fk_, dtype=np.uint8)
+                if len(kb_) >= 4 + nx * ny and (int(kb_[0]) | (int(kb_[1]) << 8)) == nx:
+                    kv_ = kb_[4:4 + nx * ny][np.flatnonzero(m)]
+                    ks_ = (dist[m] <= YARD_MAX_M) & (hgt > -0.5)
+                    if ks_.any():
+                        KX.append(P[ks_, 0].astype(np.float32)); KZ.append(P[ks_, 2].astype(np.float32)); KH.append(hgt[ks_].astype(np.float32)); KI.append(kv_[ks_])
         if sb.any():
             SX.append(P[sb, 0]); SZ.append(P[sb, 2]); SH.append(hgt[sb]); SK.append(ak_all[sb]); SP.append(np.full(int(sb.sum()), pic_no, np.int32))
             # A HOT TUB BY NAME (2026-12-01; the owner, of the map: "the hot tub is marked as deck. It should be solid or
@@ -1101,6 +1116,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             Cc.append(cc)
     if YX:
         YARD_CELLS.append((np.concatenate(YX), np.concatenate(YZ), np.concatenate(YI)))
+    if KX:
+        YKC_CELLS.append((np.concatenate(KX), np.concatenate(KZ), np.concatenate(KH), np.concatenate(KI)))
     if not X:
         return None
     built = tuple(np.concatenate(v) for v in (SX, SZ, SH, SK, SP, SR, SL)) if SX else None
@@ -1270,6 +1287,10 @@ def load_walk(d):
     if worst <= BUILT_FIT_M:
         for yx_, yz_, yi_ in YARD_CELLS:
             YARD_MAP.append((cth * yx_ - sth * (-yz_) + T["tx"], sth * yx_ + cth * (-yz_) + T["ty"], yi_))
+    if worst <= BUILT_FIT_M:
+        for kx_, kz_, kh_, ki_ in YKC_CELLS:
+            YKC_MAP.append((cth * kx_ - sth * (-kz_) + T["tx"], sth * kx_ + cth * (-kz_) + T["ty"], kh_, ki_))
+    YKC_CELLS.clear()
     YARD_CELLS.clear()
     if CLOUD_ON:
         import cloud_study as CS
@@ -1540,6 +1561,7 @@ def main():
             try:
                 yk_ = json.load(open(f_))["kinds"]
                 SKY_IDX = yk_.index("sky")
+                YK_NAMES[:] = list(yk_)
                 YK_BUILT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("house", "shed", "hot tub"))
                 YK_HOT.update(i_ for i_, k_ in enumerate(yk_) if k_ == "hot tub")
                 YK_TREE.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("tree", "evergreen", "tree or evergreen"))
@@ -2532,6 +2554,18 @@ def main():
                 print(f"     THE FILL HELD OUT ({nm_}): of {hd:,} squares called {nm_} and hidden in 3 ft blocks, put back {nm_} {100 * same / max(1, hd):.0f}%, as the other kind {100 * other / max(1, hd):.0f}%, left empty {100 * left / max(1, hd):.0f}%.")
             g8, got = GF.fill(g8, SQ, CELL * FT, blocked)
             print(f"     THE GAPS FILLED (bridge: a gap {100 * GF.BRIDGE_SHARE:.0f}% one kind round it; reach: turf {GF.REACH_FT[1]:.0f} ft, paving {GF.REACH_FT[2]:.0f} ft from where it was seen; gaps of {GF.MAX_GAP_SQFT} sq ft or less): turf {int(got[1] * SQ):,} sq ft, paving {int(got[2] * SQ):,} sq ft, kept as GUESSED.")
+            if "kinds" in STUDY:
+                try:
+                    import cloud_study as CS
+                    if YKC_MAP:
+                        kd_ = CS.kind_detail(np.concatenate([a_[0] for a_ in YKC_MAP]), np.concatenate([a_[1] for a_ in YKC_MAP]), np.concatenate([a_[2] for a_ in YKC_MAP]),
+                                             np.concatenate([a_[3] for a_ in YKC_MAP]), YK_NAMES, i0, j0, W, H, CELL, g8)
+                        for l_ in kd_["lines"]:
+                            STUDY_SAID.append("STUDY KINDS: " + l_)
+                    else:
+                        STUDY_SAID.append("STUDY KINDS: no picture carries the yard labeller's own kinds.")
+                except Exception as e_:
+                    STUDY_SAID.append(f"STUDY KINDS: not measured ({type(e_).__name__}: {str(e_)[:80]}).")
             # THE BUILT THINGS FOR THE FUSED MODEL (agreed with the features session, 2026-11-27; docs/MAPS.md plants.structures):
             # kinds 0 no claim, 4 solid, 5 open (a deck), 255 never looked; tops in decimetres over the ground (0 unknown)
             sk_ = np.where(looked, 0, 255).astype(np.uint8)
