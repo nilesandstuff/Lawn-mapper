@@ -333,6 +333,31 @@ def noise_check():
     assert inside1 > 0.7, (inside1, wt1["said"])
     print(f"surfaces selftest, the trees from the walk alone: ok ({100 * inside:.0f}% of the tree points inside the tree seen all round, {100 * inside1:.0f}% seen from one side; "
           f"held out, the near tree cells held {100 * r_['near'][0] / max(1, r_['near'][1]):.0f}%)")
+    # A LAWN RINGED BY TREES (walk_trees' anchor, SCAN-PLAN 149): 48 pictures from a circle of 6 m look at trees standing
+    # in a ring 15 m out, 2-12 m up, the sky seen only over them. Their tree lines cross all over the air above the lawn
+    # and nothing sees it empty, so without the anchor nearly every point is put over the lawn's middle. The phone's own
+    # depth touched the ring's trees low down; grown only from there, none is.
+    def ring_case(anchor):
+        rg = np.random.default_rng(9)
+        Lw = {"i0": -100, "j0": -100, "cell": 0.3048, "tops": np.zeros((200, 200)), "vtops": np.zeros((200, 200))}
+        Cs, Ds, Ks, Ps = [], [], [], []
+        for pi_ in range(48):
+            a_ = 2 * np.pi * pi_ / 48
+            cam = np.array([6 * np.cos(a_), 1.5, 6 * np.sin(a_)])
+            b_ = rg.uniform(0, 2 * np.pi, 240)
+            for code_, tg in ((2, np.c_[15 * np.cos(b_[:160]), rg.uniform(2.0, 12.0, 160), 15 * np.sin(b_[:160])]),
+                              (0, np.c_[15 * np.cos(b_[:80]), rg.uniform(22.0, 34.0, 80), 15 * np.sin(b_[:80])]),
+                              (4, np.c_[rg.uniform(-14, 14, 80), np.zeros(80), rg.uniform(-14, 14, 80)])):
+                d_ = tg - cam; d_ /= np.linalg.norm(d_, axis=1, keepdims=True)
+                Cs.append(np.repeat(cam[None, :], len(d_), 0)); Ds.append(d_); Ks.append(np.full(len(d_), code_, np.uint8)); Ps.append(np.full(len(d_), pi_))
+        C_, D_, K_, P_ = (np.concatenate(v_) for v_ in (Cs, Ds, Ks, Ps))
+        bn_ = rg.uniform(0, 2 * np.pi, 600); rr_ = rg.uniform(14.2, 15.8, 600)
+        nr_ = np.c_[rr_ * np.cos(bn_), rg.uniform(1.0, 3.5, 600), rr_ * np.sin(bn_)]
+        ps = CS.walk_trees(C_, D_, K_, P_, (-30.0, -30.0, 1.0, np.zeros((60, 60))), lambda x_, z_: (x_, -z_), Lw, anchor=anchor, near=(nr_, rg.integers(0, 48, 600)))["pos"]
+        return len(ps), int((np.hypot(ps[:, 0], ps[:, 2]) < 9).sum())
+    (n0_, mid0_), (n2_, mid2_) = ring_case(0), ring_case(2)
+    assert mid0_ > 0.8 * n0_ and n2_ > 1000 and mid2_ == 0, (n0_, mid0_, n2_, mid2_)
+    print(f"surfaces selftest, a lawn ringed by trees: ok (without the anchor {mid0_:,} of {n0_:,} tree points over the lawn's middle; grown from where the depth touched a tree, {mid2_} of {n2_:,})")
     # A CELL'S OWN SIGNALS (cloud_study.cell_signals): a made-up picture, sky over far trees (no depth) over a deck's roof
     # at 5 m; the three rows of tree just over the roof carry the roof's depth, as the owner saw ("tree was visible
     # behind the covered deck... the trees about 30 feet further away got closer depth points attached"); a shrub at 3 m

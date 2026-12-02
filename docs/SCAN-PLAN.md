@@ -6908,3 +6908,47 @@ SPECULATION:
     by-part table is the next step, and nothing more of them goes into the 2D map before it.
   - No single summer frame beat the October mosaic by much: the season was not the main fault. What tells a crown
     from a lawn at 0.6 m may want shadow direction or a second look angle rather than more frames.
+
+## 149. The walk-only trees against NAIP by part: lines alone do not say where along them the tree is; grown only from where the depth touched a tree (S6 46793116800, 46794394383, 46795719917, 46796877420, 46797916746; Tue 2026-12-01, about 9:10-10:00 pm Eastern)
+
+FIRST, A FAULT OF THE REBUILD'S, FOUND AND FIXED: S4 46783038793 (9:09 pm, started without study=keep) made the
+together file with NO sky-label cut and no yard kinds: yard-kinds.json was copied beside the first walk only when the
+pack was kept. 3,071,026 points against 3,399,318; the 2D map's built squares were the same (they do not read it). The
+copy is now unconditional (every rebuild a new walk starts would have had the fault); the 3D file was republished from
+S6 46793116800 at 9:19 pm, 3,399,318 points.
+THE WITNESS (148): NAIP read from every frame together. Within 10 ft of ground the walks saw it calls 79% of the
+lidar's crowns canopy and 21% of the lidar's open ground canopy; a part of the map's canopy can do no better than 79%
+and a part laid at random does about as well as the share of canopy round it.
+HARD, the map's tree points 6 ft up or more, by part (sq ft; on NAIP's canopy; within 7 ft of it):
+  - the walk's own depth 1,619; 55%; 86%. Placed along a picture's line (walk_trees) 38,891; 35%; 61%.
+  - placed, by the camera's distance: within 13 ft 5,519, 23%, 55%; 13-26 ft 29%, 57%; 26-40 ft 32%, 59%; 40-66 ft
+    35%, 61%; beyond 66 ft 36%, 64%. No distance is good.
+  - by height: 6-12 ft 32%, 59%; 12-25 ft 35%, 63%; 25 ft or more 50%, 82%.
+  - by walks agreeing: one 37%, two 31%, three or more 33%. More walks do not help: the fault is not noise.
+  - placed, by distance from any walk's own-depth tree cell (a foot or more up): within 3 ft 8,226, 46%, 76%; 3-7 ft
+    38%, 69%; 7-13 ft 37%, 61%; beyond 26 ft 9,175, 32%, 58%. The own-depth tree cells' squares themselves, any
+    height: 2,796, 47%, 75%.
+  - MADE UP (surfaces_selftest, a lawn ringed by trees: 48 pictures from a 6 m circle looking at a ring of trees 15 m
+    out, the sky seen only over them): 7,074 of 7,633 points are put over the lawn's middle, where nothing is.
+    wt-sky (a block must lie near air the sky crossed) did not help there (7,076); wt-from (no placing near the
+    camera) is not the cause by the table above. Both are left in as options, off.
+BUILT: walk_trees' anchor (wt-anchor=N steps). The blocks over a near tree cell's square (a tree cell with the phone's
+own depth from within 13 ft) and the squares beside start a tree; it grows through the blocks the lines call tree, N
+steps of one block sideways (2 ft) and two up or down. A tree no walk came within 13 ft of is not placed by lines.
+  - wt-anchor=2: the map's canopy 8,828 sq ft; 39% on NAIP's canopy, 71% within 7 ft, 78% within 10 ft; the placed
+    points 8,097 sq ft, 38%, 69%; 25 ft up or more 2,589 sq ft, 50%, 92%. 3,182,803 points.
+  - wt-anchor=4: 12,232 sq ft; 38%, 67%, 75%; the placed 11,602, 37%, 66%. 3,239,196 points.
+  - wt-anchor=2 is the default from here (STUDY_DEFAULT).
+SPECULATION:
+  - Why lines alone fail: a tree-or-not line gives a tree's outline only where something else is seen past it. In a
+    yard ringed by trees every line toward the ring is a tree line, they cross over the lawn from all sides, and no
+    sky, ground or depth line passes that air 6-25 ft up to call it empty. The held-out test of 143 (2-4%
+    contradicted) could not see this: the held-out pictures have no line through that air either.
+  - The anchor bounds the error to a few feet round touched trees; it does not find a crown's true edge. Even the
+    anchored points sit below the own-depth points (38% against 55%). What would place a crown's edge from the ground:
+    the depth itself reaching further for trees, or the same branch matched between two pictures (parallax), neither
+    built. The owner's colour idea (tree against sky from a position) is this method, and it is sound exactly where
+    the sky is behind the tree: the 25 ft and higher points score 50%, 82-92%.
+  - The witness is blunt for small things: the own-depth cells' own squares score only 47%. A bare shrub or a young
+    tree is under a 0.6 m pixel. So 39% is not "61% wrong".
+  - This is the reverse of 143's reading ("contradicted 2-4%"). 143's canopy figure of 39,222 sq ft was mostly air.

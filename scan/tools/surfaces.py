@@ -294,7 +294,7 @@ SHAPE_SAID = []        # each walk: (the lidar's built squares, those its own de
 RIM_SAID = []          # each walk: (tree cells, left out as a nearer built thing's depth on a tree label)
 DECK_THRU = [0]        # squares the labeller's deck was not taken on: the ground seen under floor cells hanging over 3 ft of height
 SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
-STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply wtrees-apply wt-rays=4 tree-near built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143, 144, 147
+STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply wtrees-apply wt-rays=4 wt-anchor=2 tree-near built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143, 144, 147
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 WT_FROM = next((float(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-from=")), 0.0)   # m: a tree line places nothing nearer its camera than this (cloud_study.walk_trees)
 WT_SKY = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-sky=")), 0)   # blocks: a walk-only tree block must lie this near air the sky was seen through (0: not asked)
