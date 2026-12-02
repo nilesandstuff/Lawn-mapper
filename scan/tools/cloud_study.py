@@ -1377,7 +1377,7 @@ def naip_canopy(walks, NG, LG, up=1.83, block_m=10.0, tol=(0.0, 1.0, 2.0, 3.0)):
         plc.append((r[p_], c[p_]))
     if own.any():
         do = ndimage.distance_transform_edt(~own) * cell
-        for lo_, hi_, name_ in ((0, 1.0, "placed within 3 ft of an own-depth tree cell"), (1.0, 2.0, "placed 3-7 ft from one"), (2.0, 4.0, "placed 7-13 ft"), (4.0, 8.0, "placed 13-26 ft"), (8.0, 1e9, "placed beyond 26 ft of any")):
+        for lo_, hi_, name_ in ((0, 1.0, "placed within 3 ft of an own-depth tree cell"), (1.0, 2.0, "placed 3-7 ft from one"), (2.0, 4.0, "placed 7-13 ft from one"), (4.0, 8.0, "placed 13-26 ft from one"), (8.0, 1e9, "placed beyond 26 ft of any")):
             g_ = np.zeros((H, W), bool)
             for r_, c_ in plc:
                 m_ = (do[r_, c_] >= lo_) & (do[r_, c_] < hi_)
