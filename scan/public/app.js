@@ -602,13 +602,19 @@ function drawMap() {
     const guess = layerOn('guessed');
     const on_ = { 1: layerOn('turf'), 2: layerOn('paved'), 3: layerOn('bare'), 4: layerOn('solid'), 5: layerOn('open'), 6: layerOn('pool'), 7: layerOn('roof'), 9: guess && layerOn('turf'), 10: guess && layerOn('paved') };
     const er = st.erased, showEr = layerOn('erased') && layers().erased === true;
+    /* THE GROUND'S FINER KINDS (2026-12-02; the owner's classes for the other maps: pavers apart from concrete and
+       blacktop, gravel apart from mulch and bare ground; surfaces.py detail, cloud_study.cover_detail): where the walk's
+       labels say which, a paved or porous square takes that kind's colour (concrete stays the paving's grey, bare
+       ground the porous brown); its own box. */
+    const fine = S.detail && layerOn('finer') ? FINE_FILL(A) : null;
     for (let r = 0; r < S.h; r++) for (let q = 0; q < S.w; q++) {
       const k = S.kinds[r * S.w + q];
       if (!k) continue;
       const gone = er && er.has(`g:${S.i0 + q},${S.j0 + r}`);
       if (gone ? !showEr : !on_[k]) continue;
       const e0 = oe + (S.i0 + q) * c, n0 = on + (S.j0 + r) * c, a = px([e0, n0 + c]), b = px([e0 + c, n0]);
-      g.fillStyle = gone ? `rgba(230, 60, 60, ${A})` : fill[k];
+      const fk = fine && (k === 2 || k === 3 || k === 10) ? fine[S.detail[r * S.w + q]] : null;
+      g.fillStyle = gone ? `rgba(230, 60, 60, ${A})` : (fk || fill[k]);
       g.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(1, Math.abs(b[0] - a[0])), Math.max(1, Math.abs(b[1] - a[1])));
     }
   }
@@ -2300,6 +2306,8 @@ function layers() {
   return st.layers;
 }
 function layerOn(k) { return layers()[k] !== false; }
+// the finer ground kinds' colours by surfaces.py's detailKinds (2 pavers, 4 blacktop, 5 gravel, 6 mulch, 8 rock; the rest keep their square's own)
+function FINE_FILL(A) { return { 2: `rgba(201, 111, 90, ${A})`, 4: `rgba(84, 84, 100, ${A})`, 5: `rgba(222, 208, 170, ${A})`, 6: `rgba(128, 82, 40, ${A})`, 8: `rgba(150, 150, 150, ${A})` }; }
 function layerAlpha() { const a = Number(layers().alpha); return Number.isFinite(a) ? Math.max(0.1, Math.min(1, a)) : 0.55; }
 function layerControls() {
   const box = $('#layers'); if (!box || box.dataset.wired) return;
@@ -2403,7 +2411,21 @@ async function askSurfaces(map) {
     const raw = Uint8Array.from(atob(j.kinds), (ch) => ch.charCodeAt(0));
     const kinds = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
     if (kinds.length < j.w * j.h || st.map !== map) return;
-    st.surfaces = { ...j, kinds };
+    let detail = null;
+    if (j.detail) {
+      try {
+        const dr = Uint8Array.from(atob(j.detail), (ch) => ch.charCodeAt(0));
+        const d = new Uint8Array(await new Response(new Blob([dr]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+        if (d.length >= j.w * j.h) detail = d;
+      } catch { detail = null; }
+      if (st.map !== map) return;
+    }
+    st.surfaces = { ...j, kinds, detail };
+    if (detail) {
+      const dn = new Array(9).fill(0); for (const v of detail) if (v < 9) dn[v]++;
+      const s2 = (x) => Math.round(x * (j.cellM / 0.3048) ** 2).toLocaleString();
+      log(`the ground's finer kinds: ${s2(dn[2])} sq ft of pavers, ${s2(dn[3])} concrete, ${s2(dn[4])} blacktop, ${s2(dn[5])} gravel, ${s2(dn[6])} mulch, ${s2(dn[7])} bare ground, ${s2(dn[8])} rock`);
+    }
     // the 3D view of every walk the map is made from (together.html, 2026-11-29), from the walk the map was last made with
     { const tl = $('#together-link'); if (tl && j.walk) { tl.href = `/together.html?walk=${encodeURIComponent(j.walk)}`; tl.hidden = false; } }
     const n = new Array(11).fill(0); for (const k of kinds) if (k < 11) n[k]++;

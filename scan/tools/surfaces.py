@@ -1132,13 +1132,13 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             ys = (yi > 0) & (dist[m] <= YARD_MAX_M) & (hgt > -0.5) & (hgt <= STRUCT_TOP_M)
             if ys.any():
                 YX.append(P[ys, 0]); YZ.append(P[ys, 2]); YI.append(yi[ys])
-        if "kinds" in STUDY and YK_NAMES:
+        if YK_NAMES:            # (every cell for the study word kinds; the ground's own for the finer kinds, always)
             fk_ = os.path.join(d, k["name"].replace(".jpg", ".yk"))
             if os.path.exists(fk_):
                 kb_ = np.fromfile(fk_, dtype=np.uint8)
                 if len(kb_) >= 4 + nx * ny and (int(kb_[0]) | (int(kb_[1]) << 8)) == nx:
                     kv_ = kb_[4:4 + nx * ny][np.flatnonzero(m)]
-                    ks_ = (dist[m] <= YARD_MAX_M) & (hgt > -0.5)
+                    ks_ = (dist[m] <= YARD_MAX_M) & ((hgt > -0.5) if "kinds" in STUDY else (np.abs(hgt) <= 0.15))
                     if ks_.any():
                         KX.append(P[ks_, 0].astype(np.float32)); KZ.append(P[ks_, 2].astype(np.float32)); KH.append(hgt[ks_].astype(np.float32)); KI.append(kv_[ks_])
         if sb.any():
@@ -2626,6 +2626,22 @@ def main():
                 print(f"     THE FILL HELD OUT ({nm_}): of {hd:,} squares called {nm_} and hidden in 3 ft blocks, put back {nm_} {100 * same / max(1, hd):.0f}%, as the other kind {100 * other / max(1, hd):.0f}%, left empty {100 * left / max(1, hd):.0f}%.")
             g8, got = GF.fill(g8, SQ, CELL * FT, blocked)
             print(f"     THE GAPS FILLED (bridge: a gap {100 * GF.BRIDGE_SHARE:.0f}% one kind round it; reach: turf {GF.REACH_FT[1]:.0f} ft, paving {GF.REACH_FT[2]:.0f} ft from where it was seen; gaps of {GF.MAX_GAP_SQFT} sq ft or less): turf {int(got[1] * SQ):,} sq ft, paving {int(got[2] * SQ):,} sq ft, kept as GUESSED.")
+            # THE GROUND'S FINER KINDS (2026-12-02, docs/SCAN-PLAN.md 155; cloud_study.cover_detail): beside the map's
+            # squares, never in their place
+            det_, det_doc = None, {}
+            if YKC_MAP:
+                try:
+                    import cloud_study as CS
+                    det_, ds_ = CS.cover_detail(np.concatenate([a_[0] for a_ in YKC_MAP]), np.concatenate([a_[1] for a_ in YKC_MAP]), np.concatenate([a_[2] for a_ in YKC_MAP]),
+                                                np.concatenate([a_[3] for a_ in YKC_MAP]), YK_NAMES, i0, j0, W, H, CELL, g8)
+                    det_doc = {"detail": base64.b64encode(zlib.compress(det_.tobytes(), 9)).decode(), "detailKinds": CS.DETAIL,
+                               "detailWhat": "one byte a square, as kinds: the ground's finer kind by the yard labeller's own names, an index into detailKinds (0 not known: read kinds). "
+                                             "It only refines kinds: a paved square is pavers, concrete or blacktop; a porous one gravel, mulch or bare ground; a square with no vote takes the nearest voted one's in its own piece within 10 ft."}
+                    print("     THE GROUND'S FINER KINDS (sq ft; in brackets taken from the nearest voted square of the same piece): "
+                          + ", ".join(f"{k_} {v_[0]:,.0f} ({v_[1]:,.0f})" for k_, v_ in ds_.items() if k_ != "not known")
+                          + f"; paved or porous and not known {ds_['not known'][0]:,.0f}.")
+                except Exception as e_:
+                    print(f"     THE GROUND'S FINER KINDS: not made ({type(e_).__name__}: {str(e_)[:80]}).")
             if "kinds" in STUDY:
                 try:
                     import cloud_study as CS
@@ -2658,7 +2674,7 @@ def main():
             print(f"     The built things for the fused model: {int((sk_ == 6).sum() * SQ):,} sq ft where the lidar's built thing is not; {int((sk_ == 4).sum() * SQ):,} sq ft solid (tops in the middle {np.median(tp_[sk_ == 4]) / 10 * FT if (sk_ == 4).any() else 0:.0f} ft), {int((sk_ == 5).sum() * SQ):,} sq ft open (boards in the middle {np.median(tp_[sk_ == 5]) / 10 * FT if (sk_ == 5).any() else 0:.1f} ft up); kept as structures.json ({os.path.getsize(os.path.join(os.path.dirname(keep) or '.', 'structures.json')) / 1e3:.0f} KB).")
             json.dump({"v": 1, "cellM": CELL, "i0": i0, "j0": j0, "w": int(W), "h": int(H), "from": "the walk's ground points by the phone's own labels",
                        "what": "one byte a square, rows south to north: 0 not called, 1 grass, 2 paved, 3 porous ground: bare soil, woodchips, moss (a patch of 4 sq ft or more), 4 solid structure (walls, pillars: where a building stands on the ground), 5 open structure (a deck's boards: rain passes through), 6 a pool, 7 a roof over open air (the eaves, a porch's roof); 9 grass and 10 paved GUESSED (a gap filled, not seen)", "enc": "zlib+base64",
-                       "kinds": base64.b64encode(zlib.compress(g8.tobytes(), 9)).decode()}, open(keep, "w"))
+                       "kinds": base64.b64encode(zlib.compress(g8.tobytes(), 9)).decode(), **det_doc}, open(keep, "w"))
             print(f"     Kept for the start page's map: {os.path.basename(keep)} ({os.path.getsize(keep) / 1e3:.0f} KB).")
             if cloud_out:
                 try:

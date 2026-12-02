@@ -1119,6 +1119,50 @@ def kind_detail(e, n, h, yk, names, i0, j0, W, H, cell, g8, min_cells=3, low=0.1
     return {"lines": lines, "votes": votes}
 
 
+DETAIL = ["not known", "turf", "pavers", "concrete", "blacktop", "gravel", "mulch", "bare ground", "rock"]
+
+
+def cover_detail(e, n, h, yk, names, i0, j0, W, H, cell, g8, min_cells=3, share=0.5, reach_ft=10.0, low=0.15):
+    """THE GROUND'S FINER KINDS, A BYTE A SQUARE (the owner's classes for the other maps, 2026-12-02: "paving (brick,
+    stones)" apart from "concrete, blacktop", "gravel" apart from "mulch and bare ground", "rocks, as in boulders"). It
+    only REFINES what the map already calls a square, never contradicts it: a paved square (g8 2, or 10 guessed) is
+    pavers, concrete or blacktop by the vote of the yard labeller's own kinds among its ground cells (within low m of
+    the ground; min_cells of the three, the winner share of them or more); a porous square (3) gravel, mulch or bare
+    ground the same way; a turf square (1, 9) is turf; a ground square where rock is half the ground cells is rock. A
+    square with no vote takes the nearest voted square's kind in its own connected piece of paving (or of porous
+    ground) within reach_ft: a patio is one material. -> (detail uint8 (H, W), indices into DETAIL, 0 not known;
+    {name: (sq ft, of it filled from a neighbour)})."""
+    from scipy import ndimage
+    nk = len(names); ft = cell * 3.28084
+    e = np.asarray(e, np.float64); n = np.asarray(n, np.float64); h = np.asarray(h, np.float64); yk = np.asarray(yk).astype(np.int64)
+    c = np.floor(e / cell).astype(np.int64) - i0; r = np.floor(n / cell).astype(np.int64) - j0
+    ok = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (yk < nk) & (np.abs(h) <= low)
+    hist = np.bincount((yk[ok] * H + r[ok]) * W + c[ok], minlength=nk * H * W).reshape(nk, H, W)
+    ix = {k: i for i, k in enumerate(names)}
+    det = np.zeros((H, W), np.uint8); filled = np.zeros((H, W), bool)
+    det[np.isin(g8, (1, 9))] = 1
+    for group, kinds in ((np.isin(g8, (2, 10)), ("pavers", "concrete", "blacktop")), (g8 == 3, ("gravel", "mulch", "bare ground"))):
+        ks = [k for k in kinds if k in ix]
+        if not ks or not group.any():
+            continue
+        sub = np.stack([hist[ix[k]] for k in ks]); tot = sub.sum(0)
+        win = sub.argmax(0); voted = group & (tot >= min_cells) & (sub.max(0) >= share * tot)
+        code = np.array([DETAIL.index(k) for k in ks], np.uint8)
+        det[voted] = code[win[voted]]
+        if voted.any():
+            lab, _ = ndimage.label(group, structure=np.ones((3, 3)))
+            dist, (ri, ci) = ndimage.distance_transform_edt(~voted, return_indices=True)
+            take = group & ~voted & (dist * ft <= reach_ft) & (lab[ri, ci] == lab)
+            det[take] = det[ri[take], ci[take]]; filled |= take
+    if "rock" in ix:
+        allg = sum(hist[ix[k]] for k in ("grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "paving", "rock") if k in ix)
+        rk = np.isin(g8, (1, 2, 3, 9, 10)) & (hist[ix["rock"]] >= min_cells) & (2 * hist[ix["rock"]] >= allg)
+        det[rk] = DETAIL.index("rock"); filled &= ~rk
+    said = {DETAIL[v]: (float((det == v).sum() * ft * ft), float(((det == v) & filled).sum() * ft * ft)) for v in range(1, len(DETAIL))}
+    said["not known"] = (float(((det == 0) & np.isin(g8, (2, 3, 10))).sum() * ft * ft), 0.0)
+    return det, said
+
+
 def _label8(m):
     from scipy import ndimage
     return ndimage.label(m, structure=np.ones((3, 3)))

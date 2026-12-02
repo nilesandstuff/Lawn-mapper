@@ -472,6 +472,16 @@ def noise_check():
     assert (p3_[30:40, 5:25] == 0).mean() > 0.95 and (p3_[30:40, 25:45] == 1).mean() > 0.95, ((p3_[30:40, 5:25] == 0).mean(), (p3_[30:40, 25:45] == 1).mean())
     assert (up_[8:52, 2] == 4).mean() > 0.9 and (up_[49:55, 49:55] == 1).mean() > 0.9, ((up_[8:52, 2] == 4).mean(), (up_[49:55, 49:55] == 1).mean())
     assert any("three times as long as wide" in l_ and " 1 three times" in l_ for l_ in kd_["lines"]), [l_ for l_ in kd_["lines"] if "fence" in l_]
+    # and the finer kinds a byte a square (cover_detail): the same scene with the pavers' middle unseen (no cells): it
+    # takes the pavers round it; the turf is turf; nothing is called outside what the map calls paved or porous
+    hole_ = [s_ for s_ in sets_]
+    e0_, n0_, h0_, k0_ = (np.concatenate([s_[i] for s_ in sets_]) for i in range(4))
+    out_ = ~((e0_ > 12 * c_) & (e0_ < 18 * c_) & (n0_ > 12 * c_) & (n0_ < 18 * c_))
+    dt_, ds_ = CS.cover_detail(e0_[out_], n0_[out_], h0_[out_], k0_[out_], nm_, 0, 0, 60, 60, c_, g8k)
+    P_, C_, G_, M_ = (CS.DETAIL.index(k_) for k_ in ("pavers", "concrete", "gravel", "mulch"))
+    assert (dt_[10:20, 5:25] == P_).mean() > 0.97 and (dt_[12:18, 12:18] == P_).all() and (dt_[10:20, 25:45] == C_).mean() > 0.97, ((dt_[10:20, 5:25] == P_).mean(), (dt_[10:20, 25:45] == C_).mean())
+    assert (dt_[30:40, 5:25] == G_).mean() > 0.97 and (dt_[30:40, 25:45] == M_).mean() > 0.97 and (dt_[g8k == 1] == 1).all()
+    assert ds_["pavers"][1] >= 30, ds_["pavers"]
     print(f"surfaces selftest, the labeller's own kinds square by square: ok ({len(kd_['lines'])} lines; pavers from concrete, gravel from mulch, one fence line, one evergreen)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
