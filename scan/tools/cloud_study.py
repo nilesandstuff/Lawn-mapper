@@ -664,7 +664,7 @@ WT_RULES = ("sky+depth", "sky+depth+ground", "+spread", "+spread, 5 pictures", "
 
 
 def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+spread, from 6 ft", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
-               lo=1.0, hi=25.0, frac=0.05, spread=0.95, tree_from=0.0):
+               lo=1.0, hi=25.0, frac=0.05, spread=0.95, tree_from=0.0, sky_near=0):
     """THE TREES FROM THE WALK ALONE (2026-12-01). The owner, of 140-142: "I'm not liking the reliance on the lidar.
     Lidar is honestly just poor at seeing trees... skinny trees completely just don't show up... trees grow out over
     time, not just up... homeowners can prune trees dramatically... trees can be planted after the lidar is flown...
@@ -757,6 +757,14 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
         if rule.startswith("+spread"):
             sx = np.bincount(lk[tw], weights=dpl[li[tw], 0], minlength=nb); sz = np.bincount(lk[tw], weights=dpl[li[tw], 1], minlength=nb)
             vol &= np.hypot(sx, sz) <= spread * np.maximum(t, 1)
+        if sky_near:
+            # ONLY WHERE THE SKY BOUNDS IT (sky_near, blocks; 2026-12-01, SCAN-PLAN 149): tree-or-not lines give a tree's
+            # outline only where the sky is seen past it. A block of air 6-25 ft over a lawn ringed by trees is seen
+            # against trees from every side and no sky, ground or depth line passes it, so it passed every test above
+            # (the placed points lay on NAIP's canopy no more often than the lot at large: 35%, at every distance from
+            # their camera). So a block is tree only within sky_near blocks of air that 2 sky lines or more crossed.
+            es = (np.bincount(lk[sel & (cd == 0)], minlength=nb) >= 2).reshape(shape)
+            vol &= ndimage.binary_dilation(es, structure=np.ones((3, 3, 3), bool), iterations=int(sky_near)).ravel() if es.any() else False
         return vol, tp
 
     def meets(vol, sel, te):
@@ -1339,6 +1347,28 @@ def naip_canopy(walks, NG, LG, up=1.83, block_m=10.0, tol=(0.0, 1.0, 2.0, 3.0)):
         g_ = (nwalk == k_) if k_ < 3 else (nwalk >= 3)
         if g_.any():
             parts[name_] = g_
+    # THE PLACED POINTS BY HOW FAR THEY STAND FROM A TREE THE PHONE'S OWN DEPTH TOUCHED (any walk's tree cell with its own
+    # depth, a foot or more up): is a line's tree found where the depth found one?
+    own = np.zeros((H, W), bool); plc = []
+    for w in walks:
+        if not len(w["e"]):
+            continue
+        c = np.floor(w["e"] / cell).astype(np.int64) - int(NG["i0"]); r = np.floor(w["n"] / cell).astype(np.int64) - int(NG["j0"])
+        ok = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (w["kind"] == 6)
+        o_ = ok & (w["used"] != 4) & (w["used"] != 1) & (w["h"] >= 0.3)
+        own[r[o_], c[o_]] = True
+        p_ = ok & (w["used"] == 4) & (w["h"] >= up)
+        plc.append((r[p_], c[p_]))
+    if own.any():
+        do = ndimage.distance_transform_edt(~own) * cell
+        for lo_, hi_, name_ in ((0, 1.0, "placed within 3 ft of an own-depth tree cell"), (1.0, 2.0, "placed 3-7 ft from one"), (2.0, 4.0, "placed 7-13 ft"), (4.0, 8.0, "placed 13-26 ft"), (8.0, 1e9, "placed beyond 26 ft of any")):
+            g_ = np.zeros((H, W), bool)
+            for r_, c_ in plc:
+                m_ = (do[r_, c_] >= lo_) & (do[r_, c_] < hi_)
+                g_[r_[m_], c_[m_]] = True
+            if g_.any():
+                parts[name_] = g_
+        parts["the own-depth tree cells' squares, any height"] = own
     wz = ndimage.binary_dilation(gr, iterations=max(1, int(round(3.05 / cell)))) & lit & (bt <= 0)
     yz = (vt >= 2.0) & wz; oz = ~(vt >= 2.0) & wz
     by_part = (f" BY PART (sq ft; NAIP calls it canopy; within 7 ft of NAIP's canopy), where the reading itself calls {100 * (yz & can).sum() / max(1, yz.sum()):.0f}% of the lidar's crowns canopy and "
