@@ -2254,43 +2254,54 @@ def main():
     # A HOT TUB IS SOLID (2026-12-01, the owner: "the hot tub is marked as deck. It should be solid or build"): squares
     # where the cells the yard labeller names a hot tub (HOT_LABEL) are 3 or more, half or more of the built cells off
     # the ground there, from two sources; closed over, in pieces of 9 sq ft or more. Solid, and no deck's.
+    # TWO LABELLERS KNOW THE NAME, AND ONE OF THEM USES IT (S6 46810600933): the yard labeller (v3) has "hot tub" among its
+    # kinds and named 0 pixels so in 2,045 pictures; the by-name labeller (yard_labels.py, CLIPSeg) named 99,030 cells.
+    # (a) the yard labeller's cells (HOT_LABEL), should it learn the word: 3 or more, half the built cells, two sources.
+    # (b) the by-name labeller's: squares where "hot tub" is 5 cells or more and half of all it names there start a
+    # piece (9 sq ft or more); it grows through the squares where it is 3 or more and a fifth, up to 8 squares out (its
+    # sides and lid are named a deck or a house as often as a hot tub). A piece of 9 to 150 sq ft is a hot tub.
     hot_c = bok & (BL == HOT_LABEL) & (BH > 0.15) & (BH <= STRUCT_TOP_M)
-    if YK_HOT:
-        STUDY_SAID.append(f"STUDY THE HOT TUB IN THE PICTURES: {HOT_SEEN[0]:,} pictures with the yard labeller's kinds (and a built cell); pixels it names a hot tub {HOT_SEEN[1]:,}, of them with a depth cell {HOT_SEEN[2]:,}, of them built cells off the ground {HOT_SEEN[3]:,}.")
-        if YARD_MAP:       # the by-name labeller (yard_labels.py, CLIPSeg) on the same question
-            import yard_labels as YL
-            hi_ = [t_[0] for t_ in YL.THINGS].index("hot tub") + 1
-            ye_ = np.concatenate([a_[0] for a_ in YARD_MAP]); yn_ = np.concatenate([a_[1] for a_ in YARD_MAP]); yi_ = np.concatenate([a_[2] for a_ in YARD_MAP]).astype(int)
-            yc_, yr_ = np.floor(ye_ / CELL).astype(int) - i0, np.floor(yn_ / CELL).astype(int) - j0
-            yo_ = (yc_ >= 0) & (yr_ >= 0) & (yc_ < W) & (yr_ < H)
-            ya_ = np.bincount(yr_[yo_] * W + yc_[yo_], minlength=H * W).reshape(H, W)
-            yh_ = np.bincount((yr_ * W + yc_)[yo_ & (yi_ == hi_)], minlength=H * W).reshape(H, W)
-            cq_ = (yh_ >= 5) & (2 * yh_ >= ya_)
-            cl_, cn_ = ndimage.label(ndimage.binary_closing(cq_, structure=np.ones((3, 3))) | cq_, structure=np.ones((3, 3)))
-            sz_ = np.sort(np.bincount(cl_.ravel())[1:])[::-1] if cn_ else np.zeros(0, int)
-            STUDY_SAID.append(f"STUDY THE HOT TUB BY THE BY-NAME LABELLER: {int((yi_ == hi_).sum()):,} cells named a hot tub of {len(yi_):,} named anything; squares where it is 5 cells or more and half of the named cells {int(cq_.sum() * SQ):,} sq ft "
-                              f"(on deck squares {int((cq_ & deck_sq).sum() * SQ):,}, solid {int((cq_ & solid_sq).sum() * SQ):,}, a roof over open air {int((cq_ & roof_sq & ~deck_sq & ~solid_sq).sum() * SQ):,}, none of those {int((cq_ & ~deck_sq & ~solid_sq & ~roof_sq).sum() * SQ):,}); "
-                              f"its pieces, largest first, sq ft: {', '.join(str(int(v_ * SQ)) for v_ in sz_[:8]) or 'none'}.")
-        STUDY_SAID.append(f"STUDY THE HOT TUB'S CELLS: the yard labeller's kinds name a hot tub; built cells carrying its name {int((BL == HOT_LABEL).sum()):,}, of them not vetoed and 6 in to {STRUCT_TOP_M * 3.281:.0f} ft up {int(hot_c.sum()):,}"
-                          + (f", by kind: " + ", ".join(f"{k_} {int((hot_c & (BK == k_)).sum()):,}" for k_ in (8, 9, 10, POOL_K)) if hot_c.any() else "") + ".")
+    hot_sq = np.zeros((H, W), bool); hot_said = []
     if hot_c.any():
-        nh_, _h10, _h50, h90_, nsh_ = sq_stats(hot_c)
+        nh_, _h10, _h50, _h90, nsh_ = sq_stats(hot_c)
         nall_ = bgrid(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M))
         hot_sq = (nh_ >= MIN_PTS) & (2 * nh_ >= nall_) & (nsh_ >= 2)
-        STUDY_SAID.append(f"STUDY THE HOT TUB'S SQUARES: with any cell named so {int((nh_ > 0).sum() * SQ):,} sq ft, with {MIN_PTS} or more {int((nh_ >= MIN_PTS).sum() * SQ):,}, and half the built cells there {int(((nh_ >= MIN_PTS) & (2 * nh_ >= nall_)).sum() * SQ):,}, "
-                          f"and from two sources {int(hot_sq.sum() * SQ):,}; of those on the deck's squares {int((hot_sq & deck_sq).sum() * SQ):,}, on solid {int((hot_sq & solid_sq).sum() * SQ):,}.")
-        hot_sq = ndimage.binary_closing(hot_sq, structure=np.ones((3, 3)), iterations=1) | hot_sq
-        hl_, hn_ = ndimage.label(hot_sq, structure=np.ones((3, 3)))
-        if hn_:
-            hs_ = np.bincount(hl_.ravel()); big_ = hs_ * SQ >= 9; big_[0] = False
-            hot_sq = big_[hl_]
-        if hot_sq.any():
-            said_ = (f"A HOT TUB BY NAME, BUILT SOLID: {int(hot_sq.sum() * SQ):,} sq ft in {int(big_.sum())} pieces (of it called a deck before {int((hot_sq & deck_sq).sum() * SQ):,}, solid already {int((hot_sq & solid_sq).sum() * SQ):,}, "
-                     f"a roof over open air {int((hot_sq & roof_sq & ~deck_sq & ~solid_sq).sum() * SQ):,}); {int(hot_c.sum()):,} cells named a hot tub.")
-            print("  " + said_); STUDY_SAID.append("STUDY " + said_)
-            top_solid = np.where(hot_sq & ~solid_sq, np.where(h90_ > 0, h90_, top_deck), top_solid)
-            solid_sq = solid_sq | hot_sq
-            deck_sq = deck_sq & ~hot_sq
+    hot_said.append(f"the yard labeller: {HOT_SEEN[1]:,} pixels named so in {HOT_SEEN[0]:,} pictures, {int(hot_c.sum()):,} built cells, {int(hot_sq.sum() * SQ):,} sq ft")
+    if YARD_MAP:
+        import yard_labels as YL
+        hi_ = [t_[0] for t_ in YL.THINGS].index("hot tub") + 1
+        ye_ = np.concatenate([a_[0] for a_ in YARD_MAP]); yn_ = np.concatenate([a_[1] for a_ in YARD_MAP]); yi_ = np.concatenate([a_[2] for a_ in YARD_MAP]).astype(int)
+        yc_, yr_ = np.floor(ye_ / CELL).astype(int) - i0, np.floor(yn_ / CELL).astype(int) - j0
+        yo_ = (yc_ >= 0) & (yr_ >= 0) & (yc_ < W) & (yr_ < H)
+        ya_ = np.bincount(yr_[yo_] * W + yc_[yo_], minlength=H * W).reshape(H, W)
+        yh_ = np.bincount((yr_ * W + yc_)[yo_ & (yi_ == hi_)], minlength=H * W).reshape(H, W)
+        strong_ = (yh_ >= 5) & (2 * yh_ >= ya_)
+        strong_ = ndimage.binary_closing(strong_, structure=np.ones((3, 3))) | strong_
+        cl_, cn_ = ndimage.label(strong_, structure=np.ones((3, 3)))
+        if cn_:
+            cs_ = np.bincount(cl_.ravel()); bg_ = cs_ * SQ >= 9; bg_[0] = False
+            strong_ = bg_[cl_]
+        byname = np.zeros((H, W), bool)
+        if strong_.any():
+            weak_ = strong_ | ((yh_ >= 3) & (5 * yh_ >= ya_))
+            byname = ndimage.binary_dilation(strong_, structure=np.ones((3, 3)), iterations=8, mask=weak_)
+            byname = ndimage.binary_fill_holes(ndimage.binary_closing(byname, structure=np.ones((3, 3))) | byname)
+            gl_h, gn_h = ndimage.label(byname, structure=np.ones((3, 3)))
+            gs_h = np.bincount(gl_h.ravel()); okp_ = (gs_h * SQ >= 9) & (gs_h * SQ <= 150); okp_[0] = False
+            hot_said.append(f"the by-name labeller: {int((yi_ == hi_).sum()):,} cells named so; pieces it starts {int(strong_.sum() * SQ):,} sq ft, grown to (sq ft each) {', '.join(str(int(v_ * SQ)) for v_ in gs_h[1:]) or 'none'}"
+                            + (f", {int((~okp_[1:]).sum())} over 150 sq ft left out" if (~okp_[1:]).any() else ""))
+            byname = okp_[gl_h]
+        else:
+            hot_said.append(f"the by-name labeller: {int((yi_ == hi_).sum()):,} cells named so, no piece of 9 sq ft")
+        hot_sq = hot_sq | byname
+    if hot_sq.any() and "hot-asis" not in STUDY:
+        said_ = (f"A HOT TUB BY NAME, BUILT SOLID: {int(hot_sq.sum() * SQ):,} sq ft (of it called a deck before {int((hot_sq & deck_sq).sum() * SQ):,}, solid already {int((hot_sq & solid_sq).sum() * SQ):,}, "
+                 f"a roof over open air {int((hot_sq & roof_sq & ~deck_sq & ~solid_sq).sum() * SQ):,}, nothing built {int((hot_sq & ~roof_sq & ~deck_sq & ~solid_sq).sum() * SQ):,}); " + "; ".join(hot_said) + ".")
+        print("  " + said_); STUDY_SAID.append("STUDY " + said_)
+        solid_sq = solid_sq | hot_sq
+        deck_sq = deck_sq & ~hot_sq
+    elif YK_HOT or YARD_MAP:
+        STUDY_SAID.append("STUDY A HOT TUB BY NAME: none made solid; " + "; ".join(hot_said) + ".")
     # THE POOL'S SQUARES (2026-11-28): its own kind on the map, over the ground and over what the built rule made of it
     pool_c = (BK == POOL_K) & ~veto_far
     pool_sq = np.zeros((H, W), bool)
