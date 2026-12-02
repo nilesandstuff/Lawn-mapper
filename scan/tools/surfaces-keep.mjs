@@ -9,6 +9,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { inflateSync, deflateSync } from 'node:zlib';
 import { BUCKET, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
 export const RECORD_MAX = 180000;   // bytes the plants may take of the map's record
@@ -23,16 +24,44 @@ export function coverOf(surf) {
 }
 
 /**
- * A plants file with the built things and the ground's cover put in, no larger than `max` bytes: the cover is left
- * out first (the fusing needs the built things more), then nothing is written. A file given neither keeps what it had.
- * -> { doc | null, withCover, why }
+ * The cover on squares twice as wide, for the record's copy when a foot a square does not fit (the plants' own record
+ * copy is made coarser the same way, plants-keep.mjs recordCopy). A wide square's kind is the commonest of its four
+ * (a called kind before "not called" on a tie); its finer kind the commonest among the squares of that kind; its
+ * standing plant the commonest named over any of the four (the layer says what kind of plant, not where plants are).
+ * -> a cover with its own cellM, i0, j0, w, h, or null when the layers cannot be read.
+ */
+export function coarserCover(cover) {
+  try {
+    const { w, h, i0, j0 } = cover;
+    const un = (s) => { if (typeof s !== 'string') return null; const b = inflateSync(Buffer.from(s, 'base64')); if (b.length !== w * h) throw new Error('size'); return b; };
+    const pack = (a) => deflateSync(Buffer.from(a), { level: 9 }).toString('base64');
+    const K = un(cover.kinds), D = un(cover.detail), S = un(cover.standing);
+    const I0 = Math.floor(i0 / 2), J0 = Math.floor(j0 / 2), W = Math.floor((i0 + w - 1) / 2) - I0 + 1, H = Math.floor((j0 + h - 1) / 2) - J0 + 1;
+    const k2 = new Uint8Array(W * H), d2 = D && new Uint8Array(W * H), s2 = S && new Uint8Array(W * H);
+    const most = (vals, zero) => { let best = 0, n = 0; const m = new Map(); for (const v of vals) { if (!v && !zero) continue; const c = (m.get(v) || 0) + 1; m.set(v, c); if (c > n || (c === n && !best && v)) { best = v; n = c; } } return best; };
+    for (let R = 0; R < H; R++) for (let C = 0; C < W; C++) {
+      const at = [];
+      for (let dr = 0; dr < 2; dr++) for (let dc = 0; dc < 2; dc++) { const c = (I0 + C) * 2 + dc - i0, r = (J0 + R) * 2 + dr - j0; if (c >= 0 && c < w && r >= 0 && r < h) at.push(r * w + c); }
+      const k = most(at.map((q) => K[q]), true), o = R * W + C;
+      k2[o] = k;
+      if (d2) d2[o] = most(at.filter((q) => K[q] === k).map((q) => D[q]), false);
+      if (s2) s2[o] = most(at.map((q) => S[q]), false);
+    }
+    return { ...cover, cellM: cover.cellM * 2, i0: I0, j0: J0, w: W, h: H, kinds: pack(k2), ...(d2 ? { detail: pack(d2) } : {}), ...(s2 ? { standing: pack(s2) } : {}) };
+  } catch { return null; }
+}
+
+/**
+ * A plants file with the built things and the ground's cover put in, no larger than `max` bytes: the cover is made
+ * coarser first (2 ft squares, then 4), then left out (the fusing needs the built things more), then nothing is
+ * written. A file given neither keeps what it had. -> { doc | null, withCover, coverCellM, why }
  */
 export function withBuiltAndCover(doc, structures, cover, at, max = Infinity) {
   const size = (d) => Buffer.byteLength(JSON.stringify(d));
   const base = { ...doc, ...(structures ? { structures } : {}), at };
-  if (cover) {
-    const full = { ...base, cover };
-    if (size(full) <= max) return { doc: full, withCover: true, why: '' };
+  for (let c = cover, n = 0; c && n < 3; c = coarserCover(c), n++) {
+    const full = { ...base, cover: c };
+    if (size(full) <= max) return { doc: full, withCover: true, coverCellM: c.cellM, why: n ? `The ground's cover in the record's copy is on ${Math.round(c.cellM * 3.281)} ft squares (${(size(c) / 1e3).toFixed(0)} KB), to fit the ${(max / 1e3).toFixed(0)} KB the plants may take of the record; the whole file has it a foot a square.` : '' };
   }
   const { cover: _old, ...bare } = base;
   if (size(bare) <= max) return { doc: bare, withCover: false, why: cover ? `The ground's cover NOT put into the record's copy: with it the copy would be over the ${(max / 1e3).toFixed(0)} KB the plants may take of the record.` : '' };
@@ -57,7 +86,7 @@ async function main() {
      scan page puts the record's copy into the map's record when the map next opens and the fusing sees a new walk side.
      AND THE GROUND'S COVER (2026-12-02; docs/MAPS.md plants.cover; the owner's classes "that are important for the
      other maps"): the map's squares, their finer kinds and what kind of plant stands over them, the same bytes the
-     start page draws, on the same grid convention as structures. The record's copy takes it only while it fits. */
+     start page draws, on the same grid convention as structures. The record's copy takes it a foot a square while it fits, then on 2 or 4 ft squares, then not at all. */
   const sf = join(dir, 'structures.json');
   const structures = existsSync(sf) ? JSON.parse(readFileSync(sf, 'utf8')) : null;
   const cover = coverOf(surf);

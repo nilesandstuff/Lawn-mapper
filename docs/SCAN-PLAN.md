@@ -7246,16 +7246,22 @@ HARD (nine walks, the owner's lot, the default words; S6 46944891644):
     deck's boards, solid, or a roof, before the name is asked) already stands on half of it or more; the study word
     hot-anywhere keeps every piece as before. The two pieces: 59 sq ft, 78% built by shape already, KEPT; 23 sq ft,
     0% built, LEFT OUT. The hot tub is then 59 sq ft in one piece, as with nine walks; solid 4,456 sq ft (4,479
-    before). On nine walks the one piece stood on 52 sq ft of deck of its 59 (152), so it passes; the nine-walk run
-    with the guard is the S4 after this.
+    before). On nine walks the one piece stood on 52 sq ft of deck of its 59 (152), so it passes. NINE WALKS WITH THE
+    GUARD (S4 46979002992, 4:52-6:00 pm): one piece, 59 sq ft, 88% built by shape already (deck before 52, nothing
+    built 7); solid 5,722, a roof over open air 787, open 932 sq ft; 3,257,996 points; tree or shrub 13,472 and
+    evergreen 689 sq ft of squares, all as before the guard.
   - THE DECK'S BOARDS ON A THIRD OF THEIR AREA in the newest walk alone: the walk has 132 thousand of the labeller's
     deck cells where nine walks have 852 thousand, and 354 sq ft of open structure before any rule takes boards
     away (14 sq ft are taken where the ground was seen through). It saw less deck; no rule removed it.
   - THE COVER FOR THE OTHER MAPS (surfaces-keep.mjs; docs/MAPS.md `plants.cover`): the map's squares, `detail` and
     `standing` are put into the map's plants files beside the built things, on the same grid: always into the whole
     file (what the scan page fuses from), into the record's copy only while it fits the 180 KB the plants may take.
-    Tested on made-up files only (scan/test/lidar-built.test.js); whether it fits the owner's record is the next
-    S4's own line. No tool reads it yet.
+    S4 46979002992: the cover is 24 KB; INTO THE WHOLE FILE, NOT INTO THE RECORD'S COPY (plants 147 KB + built
+    things 12 KB + 24 KB is 3 KB over the 180). So since then (the same evening) the record's copy takes the cover on
+    2 ft squares when a foot does not fit, then 4 ft, then not at all, the way the plants' own record copy is made
+    coarser (coarserCover; a wide square's kind is the commonest of its four). Tested on made-up squares only
+    (scan/test/lidar-built.test.js); what it weighs at the owner's lot is the next S4's own line. No tool reads it
+    yet.
 SPECULATION:
   - The second hot tub piece is the by-name labeller saying the word on something else from one walk's angles; with
     more walks other pictures outvote it. What it said the word on is not looked at. The guard above rests on a hot

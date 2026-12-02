@@ -2,7 +2,8 @@
 // map's point lands 4 m east on the squares, a low structure keeps its kind and top, and trees are left out.
 import assert from 'node:assert/strict';
 import { lidarOnSquares, localToMerc, mercToLocal } from '../tools/lidar-built.mjs';
-import { coverOf, withBuiltAndCover } from '../tools/surfaces-keep.mjs';
+import { deflateSync, inflateSync } from 'node:zlib';
+import { coverOf, coarserCover, withBuiltAndCover } from '../tools/surfaces-keep.mjs';
 
 const origin = [-80, 35];
 for (const p of [[0, 0], [12.5, -40], [-200, 150]]) {
@@ -43,5 +44,23 @@ assert.equal(at(-3.5, -4.5)[0], 0, 'the tree is not a built thing');
   assert.ok(c.doc === null && /NOT put/.test(c.why), 'too large either way: nothing written');
   const d = withBuiltAndCover({ ...doc, structures: { kinds: 'before' } }, null, cover, 'now');
   assert.equal(d.doc.structures.kinds, 'before', 'no new built things: the ones it had stay');
+  // THE RECORD'S COPY ON WIDER SQUARES: a 5 x 4 grid whose west column is odd (i0 = -3), so the wide squares start
+  // one column to its west; grass with a paved 2 x 2 block, an evergreen over one square of it
+  const pk = (a) => deflateSync(Buffer.from(a)).toString('base64'), un = (s2) => [...inflateSync(Buffer.from(s2, 'base64'))];
+  const W5 = 5, H4 = 4, K = new Uint8Array(W5 * H4).fill(1), D = new Uint8Array(W5 * H4).fill(1), S = new Uint8Array(W5 * H4);
+  for (const [c, r] of [[1, 0], [2, 0], [1, 1], [2, 1]]) { K[r * W5 + c] = 2; D[r * W5 + c] = 3; }
+  K[3 * W5 + 4] = 0; D[3 * W5 + 4] = 0; S[1 * W5 + 2] = 2; S[3 * W5 + 0] = 1;
+  const real = { cellM: 0.3048, i0: -3, j0: 4, w: W5, h: H4, enc: 'zlib+base64', kinds: pk(K), detail: pk(D), detailKinds: ['not known', 'turf', 'pavers', 'concrete'], standing: pk(S), standingKinds: ['not known', 'tree or shrub', 'evergreen'] };
+  const half = coarserCover(real);
+  assert.deepEqual([half.cellM, half.i0, half.j0, half.w, half.h], [0.6096, -2, 2, 3, 2], 'the wide grid covers the same ground, from an even column');
+  assert.deepEqual(un(half.kinds), [1, 2, 1, 1, 1, 1], 'the paved block is one wide square; the lone uncalled square is outvoted');
+  assert.deepEqual(un(half.detail), [1, 3, 1, 1, 1, 1], 'the finer kind of the squares of the chosen kind');
+  assert.deepEqual(un(half.standing), [0, 2, 0, 1, 0, 0], 'a plant named over any of the four');
+  assert.equal(coarserCover(cover), null, 'layers that cannot be read: no coarser cover');
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;   // squares with no pattern, so the size is the squares'
+  const big = { ...real, i0: -4, w: 200, h: 200, kinds: pk(Uint8Array.from({ length: 40000 }, () => 1 + (rnd() < 0.3 ? 1 : 0))), detail: undefined, standing: undefined };
+  const fullSize = Buffer.byteLength(JSON.stringify({ ...doc, cover: big, structures, at: 'now' }));
+  const e = withBuiltAndCover(doc, structures, big, 'now', fullSize - 100);
+  assert.ok(e.withCover && Math.abs(e.coverCellM - 0.6096) < 1e-9 && e.doc.cover.w === 100 && / ft squares/.test(e.why), 'too large a foot a square: the cover on wider squares');
 }
 console.log('lidar-built: ok');
