@@ -1493,6 +1493,9 @@ def main():
             NAIP_GRID = {"i0": int(nb_["i0"]), "j0": int(nb_["j0"]), "cell": float(nb_["cellM"])}
             for k_ in ("r", "g", "b", "n"):
                 NAIP_GRID[k_] = np.frombuffer(_zln.decompress(_b64n.b64decode(nb_[k_])), np.uint8).reshape(nb_["h"], nb_["w"])
+            # each frame by itself at its own pixels (naip_frames.py): r, g, b, n and t, the near infrared's spread there
+            NAIP_GRID["each"] = [{"date": f_.get("date"), **{k_: np.frombuffer(_zln.decompress(_b64n.b64decode(f_[k_])), np.uint8).reshape(nb_["h"], nb_["w"]) for k_ in ("r", "g", "b", "n", "t")}}
+                                 for f_ in (nb_.get("each") or [])]
         except Exception:
             NAIP_GRID = None
     plants = None

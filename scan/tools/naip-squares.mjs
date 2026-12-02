@@ -10,7 +10,8 @@
  * USGS mosaic, its newest, 0.6 m) are put onto the same 1 ft squares as the lidar's kinds (lidar-built.mjs: the map's
  * local metres east and north of its point), rows south to north. cloud_study.naip_canopy reads it.
  *
- *   node scan/tools/naip-squares.mjs <a walk's twin dir> <the lidar's squares, lidar-built.mjs's json> <out.json>
+ *   node scan/tools/naip-squares.mjs <a walk's twin dir> <the lidar's squares, lidar-built.mjs's json> <out.json> [<ask.json>]
+ *   python scan/tools/naip_frames.py <ask.json> <out.json>      each frame by itself, added to out.json (and the ask deleted)
  *
  * Prints sizes and dates only: no ids, no places.
  */
@@ -41,8 +42,11 @@ async function dates(ring) {
   const res = await fetch(STAC, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(60000),
     body: JSON.stringify({ collections: ['naip'], intersects: { type: 'Polygon', coordinates: [[...ring, ring[0]]] }, limit: 100 }) });
   if (!res.ok) return [];
-  return [...new Set(((await res.json())?.features || []).map((f) => f.properties?.datetime?.slice(0, 10)).filter(Boolean))].sort().reverse();
+  const fs = (await res.json())?.features || [];
+  FRAMES.push(...fs.map((f) => ({ date: f.properties?.datetime?.slice(0, 10), href: f.assets?.image?.href, gsd: f.properties?.gsd })).filter((f) => f.date && /^https:\/\/[a-z0-9]+\.blob\.core\.windows\.net\//.test(f.href || '')));
+  return [...new Set(fs.map((f) => f.properties?.datetime?.slice(0, 10)).filter(Boolean))].sort().reverse();
 }
+const FRAMES = [];     // every frame the catalogue lists over the lot: { date, href, gsd } (for naip_frames.py)
 
 /** The crop's pixels read onto the squares (nearest), rows south to north. -> { r, g, b, n } Uint8Array (w * h) */
 export function onSquares(buf, W, H, bbox, grid, origin) {
@@ -57,7 +61,7 @@ export function onSquares(buf, W, H, bbox, grid, origin) {
 }
 
 async function main() {
-  const [dir, lidarFile, out] = process.argv.slice(2);
+  const [dir, lidarFile, out, ask] = process.argv.slice(2);
   if (!dir || !lidarFile || !out) throw new Error('a twin dir, the lidar\'s squares and an out file');
   const L = JSON.parse(readFileSync(lidarFile, 'utf8'));
   const key = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')).map;
@@ -79,6 +83,10 @@ async function main() {
   writeFileSync(out, JSON.stringify({ v: 1, ...grid, enc: 'zlib+base64', source: 'the USGS NAIP mosaic (its newest)', frames: ds.slice(0, 4),
     what: 'NAIP red, green, blue and near infrared on the map\'s 1 ft squares, rows south to north; a study\'s witness only',
     r: enc(S.r), g: enc(S.g), b: enc(S.b), n: enc(S.n) }));
+  // EACH FRAME BY ITSELF (2026-12-01, SCAN-PLAN 148): the mosaic shows only its newest, here an October one; the summer
+  // frames and each frame's own 0.6 m pixels are read by naip_frames.py from this ask (a file on the runner only: it
+  // holds the map's point, and naip_frames.py deletes it)
+  if (ask && FRAMES.length) writeFileSync(ask, JSON.stringify({ origin, grid, frames: FRAMES }));
   console.log(`  NAIP ON THE SQUARES, a study's witness: ${W} x ${H} pixels over ${(L.w * L.cellM).toFixed(0)} x ${(L.h * L.cellM).toFixed(0)} m, ${Math.round((100 * lit) / S.n.length)}% of the squares lit; ` +
     `NAIP frames over the lot, newest first: ${ds.slice(0, 4).join(', ') || 'not listed'} (the mosaic shows its newest).`);
 }

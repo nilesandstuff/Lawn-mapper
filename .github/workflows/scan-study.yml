@@ -55,7 +55,10 @@ jobs:
           LIDAR=""; [ -f "m$n-lidar.json" ] && LIDAR="--lidar m$n-lidar.json"
           # NAIP on the same squares, the canopy from above: a study's witness only (the study word naip; SCAN-PLAN 145)
           case " ${SURF_STUDY//,/ } " in *" naip "*)
-            [ -f "m$n-lidar.json" ] && node scan/tools/naip-squares.mjs "m$n-$MAP" "m$n-lidar.json" "m$n-naip.json" | tee -a study.txt || true
+            [ -f "m$n-lidar.json" ] && node scan/tools/naip-squares.mjs "m$n-$MAP" "m$n-lidar.json" "m$n-naip.json" "m$n-naip-ask.json" | tee -a study.txt || true
+            # each frame by itself at its own pixels (the summer ones among them); the ask holds the map's point and is deleted
+            if [ -f "m$n-naip-ask.json" ] && [ -f "m$n-naip.json" ]; then pip install --quiet rasterio > /dev/null 2>&1 && python scan/tools/naip_frames.py "m$n-naip-ask.json" "m$n-naip.json" | tee -a study.txt || true; fi
+            rm -f "m$n-naip-ask.json"
             [ -f "m$n-naip.json" ] && LIDAR="$LIDAR --naip m$n-naip.json" ;;
           esac
           ADE="--ade"; [ -f "m$n-$MAP/yard-kinds.json" ] && ADE="--ade --deck-label"

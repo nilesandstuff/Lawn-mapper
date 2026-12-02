@@ -381,6 +381,16 @@ def noise_check():
     mm_ = re.search(r"THE MAP'S CANOPY[^:]*: [\d,]+ sq ft; NAIP calls it canopy on (\d+)%, green but not canopy \(lawn\) on (\d+)%", nl_)
     assert mm_ and 75 <= int(mm_.group(1)) <= 92 and 8 <= int(mm_.group(2)) <= 25, nl_[:400]
     print(f"surfaces selftest, the canopy from above: ok (the map's canopy {mm_.group(1)}% on NAIP's canopy, the crown planted since the lidar among it; the false sheet over the lawn, {mm_.group(2)}%, called lawn)")
+    # EACH FRAME BY ITSELF (naip_frames.py): the mosaic an autumn one whose crowns read as the lawn does (the same
+    # bands, smooth), and a summer frame at its own pixels where the crowns are rough: the reading is taken from the
+    # frame that agrees best with the lidar's crowns on the half not fitted on
+    Nf_ = np.full((200, 200), 200.0); Nf_[dv_] = 100
+    flat_ = {"i0": 0, "j0": 0, "cell": 0.3048, "r": np.where(dv_, 120.0, 60.0), "g": np.where(dv_, 120.0, 110.0), "b": np.full((200, 200), 60.0), "n": Nf_,
+             "each": [{"date": "2022-08-23", "r": NGt_["r"], "g": NGt_["g"], "b": NGt_["b"], "n": NGt_["n"], "t": np.where(cr_ | disc_(160, 160, 20), 90.0, 6.0)}]}
+    nl2_ = CS.naip_canopy([wk_], flat_, LGt_)[0]
+    m2_ = re.search(r"calls (\d+)% of the lidar's crown squares canopy and (\d+)% of its open squares open \(READ FROM ([^;]+);", nl2_)
+    assert m2_ and m2_.group(3) == "2022-08-23" and int(m2_.group(1)) >= 85 and int(m2_.group(2)) >= 85, nl2_[:500]
+    print(f"surfaces selftest, the canopy from above by each frame: ok (read from {m2_.group(3)}: {m2_.group(1)}% of the crowns, {m2_.group(2)}% of the open)")
     # THE LIDAR'S BUILT SQUARES A WALK'S OWN DEPTH CALLS PLANTS (cloud_study.shapes_by_walk): ONE lidar shape, a house
     # with a shrub touching it that the lidar took into the building; the walk saw walls on the house and plants on the
     # shrub (and a few cells called built there): the shrub's squares' tops go, the house's stay
