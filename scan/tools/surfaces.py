@@ -313,6 +313,8 @@ STUDY_SAID = []        # printable lines, in the together file's log
 # reach, and the sky, followed out onto the lidar's tops
 FAR_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3), code 1 building 2 tree, rgb (k, 3))
 YK_BUILT, YK_TREE, YK_GROUND = set(), set(), set()
+YK_HOT = set()         # the yard labeller's hot tub among its kinds: a low solid thing by name (its built cells carry HOT_LABEL in the phone's label's place)
+HOT_LABEL = 1000
 WALK_GROUND = []       # the walk being read: (x0, z0, cell, ground height grid [z, x]), session
 NAIP_GRID = None       # (--naip, a study's witness only) NAIP's bands on the map's squares {i0, j0, cell, r, g, b, n}, rows south to north
 LIDAR_GRID = None      # {i0, j0, cell, tops, vtops} metres over the ground, rows south to north
@@ -1062,7 +1064,18 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                 YX.append(P[ys, 0]); YZ.append(P[ys, 2]); YI.append(yi[ys])
         if sb.any():
             SX.append(P[sb, 0]); SZ.append(P[sb, 2]); SH.append(hgt[sb]); SK.append(ak_all[sb]); SP.append(np.full(int(sb.sum()), pic_no, np.int32))
-            SR.append(dist[m][sb]); SL.append(lab[m][sb].astype(np.int16))
+            # A HOT TUB BY NAME (2026-12-01; the owner, of the map: "the hot tub is marked as deck. It should be solid or
+            # build"): a hot tub is a low box with a flat lid, so by its shape it is "what lies flat off the ground", a
+            # deck, and it stands inside the lidar's deck shape. The yard labeller knows it by name (.yk); its built
+            # cells carry HOT_LABEL where the phone's own label would be, and their squares are made solid (main).
+            sl_ = lab[m][sb].astype(np.int16)
+            if YK_HOT:
+                fh_ = os.path.join(d, k["name"].replace(".jpg", ".yk"))
+                if os.path.exists(fh_):
+                    hb_ = np.fromfile(fh_, dtype=np.uint8)
+                    if len(hb_) >= 4 + nx * ny and (int(hb_[0]) | (int(hb_[1]) << 8)) == nx:
+                        sl_ = np.where(np.isin(hb_[4:4 + nx * ny][np.flatnonzero(m)][sb], list(YK_HOT)), HOT_LABEL, sl_).astype(np.int16)
+            SR.append(dist[m][sb]); SL.append(sl_)
         if g.any():
             X.append(P[g, 0]); Z.append(P[g, 2]); Lb.append(lab[m][g] + 1); R.append(dist[m][g]); used += 1
             ak = ak_all[g]
@@ -1520,6 +1533,7 @@ def main():
                 yk_ = json.load(open(f_))["kinds"]
                 SKY_IDX = yk_.index("sky")
                 YK_BUILT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("house", "shed", "hot tub"))
+                YK_HOT.update(i_ for i_, k_ in enumerate(yk_) if k_ == "hot tub")
                 YK_TREE.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("tree", "evergreen", "tree or evergreen"))
                 YK_GROUND.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "paving", "rock"))
             except Exception:
@@ -2234,6 +2248,26 @@ def main():
                           f"taken off {int(cut_.sum() * SQ):,} (one line or more, not enough to take off, on {int((deck_sq & ~thr_ & (gl_[lv_, yy_, xx_] >= 1)).sum() * SQ):,} more); open structure then {int((deck_sq & ~cut_).sum() * SQ):,} sq ft. "
                           f"THE SOLID SQUARES, the same test counted and not applied: {int(sol_.sum() * SQ):,} of {int(solid_sq.sum() * SQ):,} sq ft.")
         deck_sq = deck_sq & ~cut_
+    # A HOT TUB IS SOLID (2026-12-01, the owner: "the hot tub is marked as deck. It should be solid or build"): squares
+    # where the cells the yard labeller names a hot tub (HOT_LABEL) are 3 or more, half or more of the built cells off
+    # the ground there, from two sources; closed over, in pieces of 9 sq ft or more. Solid, and no deck's.
+    hot_c = bok & (BL == HOT_LABEL) & (BH > 0.15) & (BH <= STRUCT_TOP_M)
+    if hot_c.any():
+        nh_, _h10, _h50, h90_, nsh_ = sq_stats(hot_c)
+        nall_ = bgrid(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M))
+        hot_sq = (nh_ >= MIN_PTS) & (2 * nh_ >= nall_) & (nsh_ >= 2)
+        hot_sq = ndimage.binary_closing(hot_sq, structure=np.ones((3, 3)), iterations=1) | hot_sq
+        hl_, hn_ = ndimage.label(hot_sq, structure=np.ones((3, 3)))
+        if hn_:
+            hs_ = np.bincount(hl_.ravel()); big_ = hs_ * SQ >= 9; big_[0] = False
+            hot_sq = big_[hl_]
+        if hot_sq.any():
+            said_ = (f"A HOT TUB BY NAME, BUILT SOLID: {int(hot_sq.sum() * SQ):,} sq ft in {int(big_.sum())} pieces (of it called a deck before {int((hot_sq & deck_sq).sum() * SQ):,}, solid already {int((hot_sq & solid_sq).sum() * SQ):,}, "
+                     f"a roof over open air {int((hot_sq & roof_sq & ~deck_sq & ~solid_sq).sum() * SQ):,}); {int(hot_c.sum()):,} cells named a hot tub.")
+            print("  " + said_); STUDY_SAID.append("STUDY " + said_)
+            top_solid = np.where(hot_sq & ~solid_sq, np.where(h90_ > 0, h90_, top_deck), top_solid)
+            solid_sq = solid_sq | hot_sq
+            deck_sq = deck_sq & ~hot_sq
     # THE POOL'S SQUARES (2026-11-28): its own kind on the map, over the ground and over what the built rule made of it
     pool_c = (BK == POOL_K) & ~veto_far
     pool_sq = np.zeros((H, W), bool)
