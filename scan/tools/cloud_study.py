@@ -1301,6 +1301,39 @@ def naip_canopy(walks, NG, LG, up=1.83, block_m=10.0, tol=(0.0, 1.0, 2.0, 3.0)):
         n_ = max(1, int(m.sum()))
         return (f"{int(m.sum() * sq):,} sq ft; NAIP calls it canopy on {100 * (m & can).sum() / n_:.0f}%, green but not canopy (lawn) on {100 * (m & ~can & veg).sum() / n_:.0f}%, "
                 f"not green on {100 * (m & ~can & ~veg).sum() / n_:.0f}%; within " + ", ".join(f"{t_ * 3.281:.0f} ft of NAIP's canopy {100 * (m & (dist <= t_ + 1e-9)).sum() / n_:.0f}%" for t_ in tol))
+    # WHICH OF THE MAP'S TREE POINTS THE VIEW FROM ABOVE AGREES WITH (2026-12-01, SCAN-PLAN 148): the same measure on
+    # parts of the map's canopy, a square counted in each part that has a point on it: by how the point got its place
+    # (the walk's own depth, or placed along a picture's line: used 4), by its height, by the camera's distance for the
+    # walk's own depth, and by how many walks put a tree there. Beside them the reading's own two rates WHERE THE WALKS
+    # WENT (within 10 ft of ground they saw), for a part can do no better than the reading does on the lidar's crowns.
+    parts = {}
+
+    def part(name_, r_, c_):
+        g_ = parts.setdefault(name_, np.zeros((H, W), bool)); g_[r_, c_] = True
+    nwalk = np.zeros((H, W), np.int32)
+    for w in walks:
+        if not len(w["e"]):
+            continue
+        c = np.floor(w["e"] / cell).astype(np.int64) - int(NG["i0"]); r = np.floor(w["n"] / cell).astype(np.int64) - int(NG["j0"])
+        t = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (w["kind"] == 6) & (w["used"] != 1) & (w["h"] >= up)
+        if not t.any():
+            continue
+        one = np.zeros((H, W), bool); one[r[t], c[t]] = True; nwalk += one
+        pl = w["used"] == 4; rg = w["rng"] if "rng" in w else np.zeros(len(c))
+        for name_, m_ in (("the walk's own depth", t & ~pl), ("placed along a picture's line", t & pl),
+                          ("own depth, the camera within 13 ft", t & ~pl & (rg <= 4.0)), ("own depth, 13-26 ft", t & ~pl & (rg > 4.0) & (rg <= 8.0)), ("own depth, beyond 26 ft", t & ~pl & (rg > 8.0)),
+                          ("6-12 ft up", t & (w["h"] < 3.66)), ("12-25 ft up", t & (w["h"] >= 3.66) & (w["h"] < 7.62)), ("25 ft up or more", t & (w["h"] >= 7.62))):
+            if m_.any():
+                part(name_, r[m_], c[m_])
+    for k_, name_ in ((1, "one walk alone"), (2, "two walks"), (3, "three walks or more")):
+        g_ = (nwalk == k_) if k_ < 3 else (nwalk >= 3)
+        if g_.any():
+            parts[name_] = g_
+    wz = ndimage.binary_dilation(gr, iterations=max(1, int(round(3.05 / cell)))) & lit & (bt <= 0)
+    yz = (vt >= 2.0) & wz; oz = ~(vt >= 2.0) & wz
+    by_part = (f" BY PART (sq ft; NAIP calls it canopy; within 7 ft of NAIP's canopy), where the reading itself calls {100 * (yz & can).sum() / max(1, yz.sum()):.0f}% of the lidar's crowns canopy and "
+               f"{100 * (oz & can).sum() / max(1, oz.sum()):.0f}% of the lidar's open ground canopy within 10 ft of ground the walks saw: "
+               + "; ".join(f"{n_} {int(g_.sum() * sq):,}, {100 * (g_ & can).sum() / max(1, g_.sum()):.0f}%, {100 * (g_ & (dist <= 2.0)).sum() / max(1, g_.sum()):.0f}%" for n_, g_ in parts.items()) + ".") if parts else ""
     near = ndimage.binary_dilation(gr, iterations=max(1, int(round(3.05 / cell)))) & can
     dm = ndimage.distance_transform_edt(~mp) * cell; dl = ndimage.distance_transform_edt(~lid) * cell
     nn = max(1, int(near.sum()))
@@ -1310,7 +1343,7 @@ def naip_canopy(walks, NG, LG, up=1.83, block_m=10.0, tol=(0.0, 1.0, 2.0, 3.0)):
             f"NAIP's canopy {int(can.sum() * sq):,} sq ft of {int(lit.sum() * sq):,}. "
             f"THE MAP'S CANOPY (tree points {up * 3.281:.0f} ft up or more): {against(mp)}. THE LIDAR'S CROWNS, the same way: {against(lid)}. "
             f"NAIP's canopy within 10 ft of ground the walks saw, {int(near.sum() * sq):,} sq ft: the map's canopy within 3 ft of {100 * (near & (dm <= 0.92)).sum() / nn:.0f}%, "
-            f"within 7 ft of {100 * (near & (dm <= 2.0)).sum() / nn:.0f}%; the lidar's crowns within 3 ft of {100 * (near & (dl <= 0.92)).sum() / nn:.0f}%, within 7 ft of {100 * (near & (dl <= 2.0)).sum() / nn:.0f}%."]
+            f"within 7 ft of {100 * (near & (dm <= 2.0)).sum() / nn:.0f}%; the lidar's crowns within 3 ft of {100 * (near & (dl <= 0.92)).sum() / nn:.0f}%, within 7 ft of {100 * (near & (dl <= 2.0)).sum() / nn:.0f}%.{by_part}"]
 
 
 def _group_pct(v, g, qs):

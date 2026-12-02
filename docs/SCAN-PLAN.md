@@ -6864,3 +6864,47 @@ SPECULATION:
     labeller could be taught bare shrubs from the owner's corrections (the label-correction page).
   - 153 sq ft may not be the whole of the owner's circle: 599 sq ft of deck still has the ground seen and called turf
     or paving under it (a raised deck's ground is seen from the yard, so that alone does not say "no deck").
+
+## 148. No deck where the ground was seen down through the boards' height; NAIP read from each frame (S6 46780656765, 46782030978; S4 46783038793 started 7:56 pm; Tue 2026-12-01, about 7:35-7:56 pm Eastern)
+
+WHY: 147 left 1,384 sq ft of deck with the ground seen and called turf or paving on 599 of it, and no rule to cut on
+that alone (a raised deck's ground is seen from the yard). The owner's circle is "grass, brick patio, leaf-off shrubs,
+and dormant/died-back plants" with deck things only on its perimeter.
+BUILT (1), cloud_study.ground_through: a deck's boards hide the ground under them from a camera ABOVE them. A sight
+line that ends on the ground (a ground label AND within 6 in of the ground, depth of quality 1 or better, within 20 ft)
+and crossed the boards' height over a square says no boards lie there; the ground under a raised deck seen from the
+yard is no such line (it crosses the boards' height outside the deck). The 2D map takes a deck square off on 3 lines
+from 2 pictures or more (deck-seen=N; deck-thru-asis puts the old way back). Kept all the same: squares where boards
+lie flat by their SHAPE, and squares where the walks' own ground stands half the deck's top or more (and 8 in or more)
+over the yard within 10 ft (cloud_study.ground_step: a walk that took the boards for its ground). It needs the 3D
+cells' cameras (CLOUD_MAP now holds ce, cn, ch), so it speaks only with --cloud. One walk is enough for it.
+BUILT (2), scan/tools/naip_frames.py and naip_canopy: the mosaic shows only its newest frame, resampled (here
+2024-10-06). Each frame the catalogue lists is read at its own 0.6 m pixels (bands, and the near infrared's spread over
+3 x 3 of them); naip_canopy fits the mosaic, each frame and every frame together and uses the reading that agrees best
+with the lidar's crowns on the half of the lot not fitted on. A study's witness only, as before. A by-part table of
+the map's tree points against it is written (how placed, height, range, how many walks) and NOT YET RUN.
+HARD:
+  - Of the 1,384 sq ft of deck, the ground was seen down through the boards' height on 417; boards lying flat by shape
+    there 1-2 sq ft. Taken off 400, the deck then 984 sq ft (415 and 969 before the ground-step guard).
+  - Squares with no built cells at all (the lidar's shape or a floor plane alone): 269 sq ft before the test, 49 after.
+  - The guard: on the 408 sq ft where it could be measured, the walks' ground stands +1 in over the yard within 10 ft
+    in the middle (10th-90th -5 to +5 in), where the decks' tops are 13 in. Boards taken for ground: 16 sq ft, kept.
+  - The same test on the SOLID squares, counted and not applied: 23 of 5,663 sq ft.
+  - The built labels off the map's built squares, with the smaller deck: 49,275 of 337,564 on the biggest walk
+    (37,983 among plants).
+  - NAIP by what it is read from, on the half not fitted on (lidar crowns called canopy / open called open): the mosaic
+    76% / 58%; 2024-10-06 66% / 64%; 2022-08-23 76% / 61%; 2020-07-02 72% / 63%; 2018-07-06 74% / 69%; every frame
+    together 78% / 71%. NAIP's canopy then 199,831 sq ft of 466,170 (43%; 51% by the mosaic).
+  - By every frame together: the map's canopy (tree points 6 ft up or more, 39,304 sq ft) is called canopy on 35%,
+    green but not canopy on 60%, not green on 5%; within 3 / 7 / 10 ft of NAIP's canopy 50% / 61% / 69%. The lidar's
+    crowns: 76%, within 7 ft 95%. NAIP's canopy within 10 ft of ground the walks saw (20,346 sq ft): the map's canopy
+    within 3 ft of 96%, the lidar's crowns 82%.
+SPECULATION:
+  - 400 sq ft is more than the owner's circle looked; the guard and the solid count say the cut is not real deck, but
+    only the owner's eyes say whether the circle is clear and the real decks whole.
+  - The map's canopy read 61% on NAIP's canopy by the mosaic (145) and 35% by every frame together. The reading is
+    still blunt (29% of open ground called canopy), and the map's "tree 6 ft up" includes tall shrubs and bare
+    branches a view from above may not call canopy. Neither number is yet a verdict on the walk-only trees; the
+    by-part table is the next step, and nothing more of them goes into the 2D map before it.
+  - No single summer frame beat the October mosaic by much: the season was not the main fault. What tells a crown
+    from a lawn at 0.6 m may want shadow direction or a second look angle rather than more frames.
