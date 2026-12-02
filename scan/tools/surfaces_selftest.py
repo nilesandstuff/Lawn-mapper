@@ -556,7 +556,7 @@ def noise_check():
     on_ = (tb_ > 0) & np.isfinite(ce_)
     assert (ce_[on_] - tb_[on_]).min() >= -0.5, float((ce_[on_] - tb_[on_]).min())
     rs_ = CS.roof_sky_said([("1", ln_, pc_)], Lr)
-    assert len(rs_) == 1 and "RIDGE" in rs_[0], rs_
+    assert len(rs_) == 1 and "RIDGE" in rs_[0] and "CROWN blocks with no building 0 sq ft" in rs_[0], rs_
     print(f"surfaces selftest, a roof's top from the sky: ok (the ridge {np.median(gap_) * 3.281:+.1f} ft from the roof's own in the middle, on {int(rid_.sum())} blocks; the whole roof never more than {-(ce_[on_] - tb_[on_]).min() * 3.281:.1f} ft under)")
     print(f"surfaces selftest, the depth that looked through a wall: ok (behind {oc[24000:27000].mean():.0%} out, the side wall's far end {oc[30000:].mean():.0%})")
 

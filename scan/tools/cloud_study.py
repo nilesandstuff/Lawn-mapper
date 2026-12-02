@@ -553,17 +553,21 @@ def roof_sky_said(walks_lp, L, block=2, dz=SKY_DZ):
     # measured against the MEAN of a block's roof squares: over a pitched roof a line along the slope passes lower
     # over a block's low side than its high side stands, so the sky is rightly seen down to between the two
     top = np.where(bld, t4.sum(axis=(1, 3)) / np.maximum((t4 > 0).sum(axis=(1, 3)), 1), 0.0)
+    # and the lidar's crowns beside, for what the same sky says of a tree's top (bare branches let the sky through)
+    v4 = np.zeros((Hb * block, Wb * block)); v4[:H, :W] = np.asarray(L["vtops"], np.float64); v4 = v4.reshape(Hb, block, Wb, block)
+    crown = ((v4 >= 2.0).mean(axis=(1, 3)) >= 0.5) & ~(t4 > 0).any(axis=(1, 3))
+    vtop = np.where(crown, np.where(v4 >= 2.0, v4, 0).sum(axis=(1, 3)) / np.maximum((v4 >= 2.0).sum(axis=(1, 3)), 1), 0.0)
     ft = 3.281; bft = (block * float(L["cell"]) * ft) ** 2
     bands = ((-1e9, -0.91, "over 3 ft UNDER the lidar's top"), (-0.91, -0.3, "1-3 ft under"), (-0.3, 0.3, "within 1 ft"), (0.3, 0.91, "1-3 ft over"), (0.91, 1.83, "3-6 ft over"), (1.83, 3.05, "6-10 ft over"), (3.05, 1e9, "over 10 ft over"))
 
     def said(lines, pics):
         ce = sky_ceiling(lines, pics, dz)
         out = []
-        for nm, m in (("the lidar's building blocks", bld), ("its RIDGE blocks", ridge)):
+        for nm, m, tp in (("the lidar's building blocks", bld, top), ("its RIDGE blocks", ridge, top), ("the lidar's CROWN blocks with no building", crown, vtop)):
             k = m & np.isfinite(ce)
             if not k.any():
                 out.append(f"{nm} {int(m.sum() * bft):,} sq ft, the sky seen down to none"); continue
-            g = ce[k] - top[k]
+            g = ce[k] - tp[k]
             out.append(f"{nm} {int(m.sum() * bft):,} sq ft, the sky seen down to {100 * k.sum() / max(1, m.sum()):.0f}%: that height less the lidar's top in the middle {np.median(g) * ft:+.1f} ft "
                        f"(10th-90th {np.percentile(g, 10) * ft:+.1f} to {np.percentile(g, 90) * ft:+.1f}); " + ", ".join(f"{b_} {100 * ((g >= lo) & (g < hi)).mean():.0f}%" for lo, hi, b_ in bands))
         return "; ".join(out)
