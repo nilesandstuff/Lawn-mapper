@@ -664,7 +664,7 @@ WT_RULES = ("sky+depth", "sky+depth+ground", "+spread", "+spread, 5 pictures", "
 
 
 def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+spread, from 6 ft", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
-               lo=1.0, hi=25.0, frac=0.05, spread=0.95):
+               lo=1.0, hi=25.0, frac=0.05, spread=0.95, tree_from=0.0):
     """THE TREES FROM THE WALK ALONE (2026-12-01). The owner, of 140-142: "I'm not liking the reliance on the lidar.
     Lidar is honestly just poor at seeing trees... skinny trees completely just don't show up... trees grow out over
     time, not just up... homeowners can prune trees dramatically... trees can be planted after the lidar is flown...
@@ -718,6 +718,12 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
         alive[a[bld | gnd | (hh > hi + 2) | (hh < -1.0)]] = False
         k_ = np.floor(hh / dz).astype(np.int64)
         ok = ins & ~bld & ~gnd & (k_ >= k_lo) & (k_ < nz)
+        if s < tree_from:
+            # A TREE LINE SAYS NOTHING OF THE AIR NEAR ITS CAMERA (tree_from, m; 2026-12-01, SCAN-PLAN 149): a tree line
+            # is a tree pixel whose depth was past the cast's reach or none, and near the camera the phone's own depth is
+            # the witness of a tree. Lines from all round a lawn ringed by trees cross over its middle, where no sky,
+            # ground or depth line passes 6-25 ft up to say it is empty.
+            ok &= code[a] != 2
         if ok.any():
             kk = np.ravel_multi_index((r[ok] // block, c[ok] // block, k_[ok]), shape)
             ai = a[ok]
