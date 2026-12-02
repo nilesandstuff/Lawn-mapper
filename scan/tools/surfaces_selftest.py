@@ -558,7 +558,7 @@ def main():
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
         # the day's studies run on it (SURF_STUDY; cloud_study.py), the pictures moved
         rs_ = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_ + ".s"], capture_output=True, text=True,
-                             env={**os.environ, "SURF_STUDY": "reg-apply hreg-apply reliab trust-apply trust-thru sky far-apply signals sky-label rim-apply shapes decks built-on-map-apply deck-seen=3 dedupe"})
+                             env={**os.environ, "SURF_STUDY": "tree-near tree-agree=2 kinds reg-apply hreg-apply reliab trust-apply trust-thru sky far-apply signals sky-label rim-apply shapes decks built-on-map-apply deck-seen=3 dedupe"})
         assert rs_.returncode == 0, rs_.stderr[-2000:]
         assert "STUDY THE CELLS' OWN SIGNALS" in rs_.stdout, "the cells' own signals measured (cloud_study.signals)"
         assert "STUDY CONFIRMED BY ANOTHER WALK" in rs_.stdout and "STUDY KEPT BY WHAT ONE WALK KNOWS" in rs_.stdout, [l_[:300] for l_ in rs_.stdout.splitlines() if "STUDY" in l_ or "TOGETHER" in l_]

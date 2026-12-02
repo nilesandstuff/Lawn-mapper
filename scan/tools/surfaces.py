@@ -303,6 +303,7 @@ STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near bu
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 TREE_AGREE = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree=")), 0)   # a tree's depth past TREE_NEAR_M kept where this many pictures put a tree in its 2 ft block (0: none kept; docs/SCAN-PLAN.md 153)
 AGREE_SAID = []        # by walk: far tree cells, of them kept by the pictures agreeing
+TREE_AGREE_UP = next((float(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree-up=")), 0.0)   # m: an agreed far tree cell lower than this is left out (0: none)
 WT_FROM = next((float(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-from=")), 0.0)   # m: a tree line places nothing nearer its camera than this (cloud_study.walk_trees)
 WT_SKY = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-sky=")), 0)   # blocks: a walk-only tree block must lie this near air the sky was seen through (0: not asked)
 WT_ANCHOR = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-anchor=")), 0)   # steps a walk-only tree may grow from where the phone's own depth touched a tree (0: not asked)
@@ -773,6 +774,45 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                 for w, k_ in zip(walks, keeps_):
                     take(w, np.flatnonzero(k_))
                     w["z"] = w["z"][k_]; w["seen"] = w["seen"][k_]
+    # THE AGREED FAR TREE CELLS, HOW LOW, AND THE AIR THE WALK SAW THROUGH (2026-12-02, docs/SCAN-PLAN.md 154; the owner,
+    # of the blue points: "some points too close to the ground, where there aren't actually branches"). A far tree's
+    # depth that falls short lands nearer and lower than the tree. Where sight lines that ended on the ground came down
+    # through a point's height over its square (cloud_study.ground_through, as for the deck's boards: 3 lines, 2
+    # pictures), the walk itself saw that air empty, and the point goes. tree-agree-up=X (m) leaves out the lower ones.
+    if TREE_AGREE and any("ce" in w for w in walks):
+        try:
+            import cloud_study as CS
+            gl_, gp_ = CS.ground_through(walks, i0, j0, W, H, CELL)
+            nl_ = gl_.shape[0]
+            bands_ = ((-9, 0.3, "under 1 ft"), (0.3, 0.91, "1-3 ft"), (0.91, 1.83, "3-6 ft"), (1.83, 3.66, "6-12 ft"), (3.66, 7.62, "12-25 ft"), (7.62, 1e9, "25 ft up or more"))
+            tot_ = np.zeros(len(bands_), np.int64); thr_ = np.zeros(len(bands_), np.int64); near_ = np.zeros(len(bands_), np.int64); keeps_ = []
+            for w in walks:
+                if not len(w["e"]):
+                    keeps_.append(np.zeros(0, bool)); continue
+                tr_ = (w["kind"] == 6) & (w["used"] == 0)
+                far_ = tr_ & (w["rng"] > TREE_NEAR_M) & (w["q"] < 2)
+                c_ = np.floor(w["e"] / CELL).astype(np.int64) - i0; r_ = np.floor(w["n"] / CELL).astype(np.int64) - j0
+                lv_ = np.clip(np.round((w["h"] - 0.3) / 0.15), 0, nl_ - 1).astype(np.int64)
+                in_ = far_ & (c_ >= 0) & (r_ >= 0) & (c_ < W) & (r_ < H) & (w["h"] >= 0.225) & (w["h"] < 0.3 + 0.15 * (nl_ - 0.5))
+                sn_ = np.zeros(len(far_), bool)
+                sn_[in_] = (gl_[lv_[in_], r_[in_], c_[in_]] >= DECK_SEEN) & (gp_[lv_[in_], r_[in_], c_[in_]] >= 2)
+                for b_, (lo_, hi_, _n) in enumerate(bands_):
+                    hb_ = (w["h"] >= lo_) & (w["h"] < hi_)
+                    tot_[b_] += int((far_ & hb_).sum()); thr_[b_] += int((sn_ & hb_).sum()); near_[b_] += int((tr_ & ~far_ & hb_).sum())
+                keeps_.append(~(sn_ | (far_ & (w["h"] < TREE_AGREE_UP))))
+            STUDY_SAID.append("STUDY THE AGREED FAR TREE CELLS BY HEIGHT (cells; of them in air the walk saw through to the ground; beside them the near tree cells): "
+                              + ", ".join(f"{n_} {int(tot_[b_]):,} ({int(thr_[b_]):,}; near {int(near_[b_]):,})" for b_, (_l, _h, n_) in enumerate(bands_))
+                              + f"; left out {int(sum((~k_).sum() for k_ in keeps_)):,}" + (f" (with those under {TREE_AGREE_UP * 3.281:.0f} ft)" if TREE_AGREE_UP else "") + ".")
+            if "tree-agree-asis" not in STUDY:
+                kp_ = np.concatenate(keeps_)
+                E_, N_, H_, over, seen = E_[kp_], N_[kp_], H_[kp_], over[kp_], seen[kp_]
+                for w, k_ in zip(walks, keeps_):
+                    if len(k_):
+                        take(w, np.flatnonzero(k_))
+                        if "z" in w:
+                            w["z"] = w["z"][k_]; w["seen"] = w["seen"][k_]
+        except Exception as e_:
+            STUDY_SAID.append(f"STUDY THE AGREED FAR TREE CELLS BY HEIGHT: not measured ({type(e_).__name__}: {str(e_)[:80]}).")
     if "dedupe" in STUDY:              # ONE POINT A CUBE ACROSS THE WALKS (study dedupe): where walks agree, one point says it
         U_ = np.concatenate([w["used"] for w in walks]); Q_ = np.concatenate([w["q"] for w in walks])
         v_ = np.floor(np.c_[E_, N_, H_] / CLOUD_VOX_M).astype(np.int64) + (1 << 20)
