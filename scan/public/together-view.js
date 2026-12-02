@@ -20,7 +20,7 @@ const walk = new URLSearchParams(location.search).get('walk');
 const FT = 3.281;
 const WALK_COL = ['#f87171', '#60a5fa', '#facc15', '#4ade80', '#c084fc', '#fb923c', '#22d3ee', '#f472b6', '#a3e635', '#e2e8f0', '#94a3b8', '#fde68a'];
 // the second labeller's kinds (ground_labels.py KIND_NAMES)
-const KIND_COL = ['#64748b', '#4ade80', '#a3e635', '#c0844a', '#cbd5e1', '#a8a29e', '#14b8a6', '#f0abfc', '#ef4444', '#f59e0b', '#d946ef', '#2878ff'];
+const KIND_COL = ['#64748b', '#4ade80', '#a3e635', '#c0844a', '#cbd5e1', '#a8a29e', '#14b8a6', '#f0abfc', '#ef4444', '#f59e0b', '#d946ef', '#2878ff', '#fb923c'];   // (12, in the file only: an evergreen, orange)
 const USED = [['not used by the map', '#475569'], ['ground', '#22c55e'], ['built', '#ef4444'], ["built, left out (that walk not placed well enough)", '#7f1d1d'],
   ["a photo's roof past its depth, placed on the lidar", '#a855f7'], ['a tree past 13 ft that four pictures or more agree on (not used by the map)', '#38bdf8']];
 // the map's squares in the start page's colours (app.js)
@@ -74,7 +74,7 @@ function build(T) {
   const shader = {
     vertexShader: `
       attribute vec4 col; attribute float used; attribute float over; attribute float seen;
-      uniform float size, px, mode, usedOnly, hmax, smin; uniform vec3 wcol; uniform vec3 kindCol[12];
+      uniform float size, px, mode, usedOnly, hmax, smin; uniform vec3 wcol; uniform vec3 kindCol[13];
       varying vec3 vC;
       void main() {
         vec3 p = vec3(position.x, position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
@@ -84,7 +84,7 @@ function build(T) {
         // "only the ground, built things and trees" (the owner, 2026-11-30: "I'm not seeing any tree points"; "Everything
         // stops about 10-15 feet off the ground"): the map uses no tree cells and no built ones over 13 ft, so the old
         // "only points the map used" hid every tree and every roof edge; kept now by their label
-        bool kept = used > 0.5 || k == 6 || k == 8 || k == 9 || k == 10;
+        bool kept = used > 0.5 || k == 6 || k == 12 || k == 8 || k == 9 || k == 10;
         // hide above: the height over the ground; seen by fewer pictures than smin (the 1 ft block's pictures, every walk)
         bool gone = (usedOnly > 0.5 && !kept) || over * 0.1 > hmax || seen < smin || d < 0.05;
         vec3 u = used < 0.5 ? vec3(0.28, 0.33, 0.41) : used < 1.5 ? vec3(0.13, 0.77, 0.37) : used < 2.5 ? vec3(0.94, 0.27, 0.27) : used < 3.5 ? vec3(0.5, 0.11, 0.11) : used < 4.5 ? vec3(0.66, 0.33, 0.97) : vec3(0.22, 0.74, 0.97);
@@ -92,8 +92,8 @@ function build(T) {
         // labeller called it" tree color is too dark to make out'): a tree point with the phone's own depth bright
         // green, one past 13 ft that several pictures agree on blue (used 5), one placed along a picture's line yellow,
         // low plants a dull green, all else dark
-        vec3 t = k == 6 ? (used > 4.5 ? vec3(0.22, 0.74, 0.97) : used > 3.5 ? vec3(0.98, 0.8, 0.08) : vec3(0.29, 1.0, 0.4)) : k == 2 ? vec3(0.3, 0.42, 0.2) : vec3(0.17, 0.19, 0.24);
-        vC = mode < 0.5 ? col.rgb : mode < 1.5 ? wcol : mode < 2.5 ? kindCol[k < 12 ? k : 0] : mode < 3.5 ? u : t;
+        vec3 t = k == 12 ? vec3(0.98, 0.57, 0.24) : k == 6 ? (used > 4.5 ? vec3(0.22, 0.74, 0.97) : used > 3.5 ? vec3(0.98, 0.8, 0.08) : vec3(0.29, 1.0, 0.4)) : k == 2 ? vec3(0.3, 0.42, 0.2) : vec3(0.17, 0.19, 0.24);
+        vC = mode < 0.5 ? col.rgb : mode < 1.5 ? wcol : mode < 2.5 ? kindCol[k < 13 ? k : 0] : mode < 3.5 ? u : t;
         gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
         gl_PointSize = clamp(size * px * 3.0 / max(d, 0.4), 1.0 * px, 14.0 * px);
       }`,
@@ -180,7 +180,7 @@ function legend() {
   const m = Number($('#colour').value), sw = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
   const kinds = ['none', 'turf', 'low plants', 'porous', 'paved', 'rock', 'tree', 'other', 'built', 'floor', 'roof from under', 'pool'];
   const pts = m === 0 ? 'Points: the photos\' own colour. ' : m === 1 ? 'Points: each walk its colour (the boxes above). ' : m === 2 ? `Points: ${kinds.map((k, i) => sw(KIND_COL[i], k)).join('')}` : m === 3 ? `Points: ${USED.map(([t, c]) => sw(c, t)).join('')}`
-    : `Points: ${sw('#4aff66', "a tree, by the phone's own depth")}${sw('#38bdf8', 'a tree past 13 ft, by the phone\'s own depth, where four pictures or more agree')}${sw('#facc15', "a tree placed along a picture's line (none since 2 Dec)")}${sw('#4d6b33', 'low plants')}${sw('#2b303d', 'everything else')}`;
+    : `Points: ${sw('#4aff66', "a tree, by the phone's own depth")}${sw('#38bdf8', 'a tree past 13 ft, by the phone\'s own depth, where four pictures or more agree')}${sw('#facc15', "a tree placed along a picture's line (none since 2 Dec)")}${sw('#fb923c', 'an evergreen, by the labeller\'s own name')}${sw('#4d6b33', 'low plants')}${sw('#2b303d', 'everything else')}`;
   const sqs = Object.entries(SQUARE_NAME).map(([k, t]) => sw(`rgb(${SQUARE[k].slice(0, 3).join(',')})`, t)).join('');
   $('#legend').innerHTML = `<div>${pts}</div><div style="margin-top:4px">Squares underneath: ${sqs}${sw('#fff', "the lidar's building outline")}</div>`;
 }

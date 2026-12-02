@@ -849,7 +849,44 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         deep = (int(bm.sum()), [int(((dd > a) & (dd <= b) & bm).sum()) for a, b in ((1.8288, 3.6576), (3.6576, 1e9))], [int(((dd > 1.8288) & bm & (Q_ == L)).sum()) for L in range(3)])
     cm = lambda a_: np.clip(np.round(a_ * 100), -32767, 32767).astype("<i2")
     pos = np.stack([cm(E_ - ce), cm(N_ - cn), cm(H_)], 1).ravel()
-    col = np.concatenate([np.c_[w["rgb"], w["kind"]].astype(np.uint8) for w in walks]).ravel()
+    # AN EVERGREEN, IN THE FILE ONLY (2026-12-02; the owner's classes: "evergreen. This does need a different class from
+    # trees and shrubs"; the map's twelve kinds lump it with tree, and every rule here reads 6): a tree point is 12
+    # where the yard labeller's own cells in its 2 ft block (1.6 ft high; 3 or more named tree or evergreen, within 26
+    # ft of their cameras) are half or more evergreen, or, with no such block, in its 2 ft column: an evergreen is one
+    # from top to bottom.
+    kindf = [w["kind"].astype(np.uint8).copy() for w in walks]; ever_said = ""
+    if YKC_MAP and "evergreen" in YK_NAMES:
+        try:
+            ev_ = YK_NAMES.index("evergreen")
+            ke_ = np.concatenate([a_[0] for a_ in YKC_MAP]); kn_ = np.concatenate([a_[1] for a_ in YKC_MAP]); kh_ = np.concatenate([a_[2] for a_ in YKC_MAP]); ki_ = np.concatenate([a_[3] for a_ in YKC_MAP])
+            mt_ = np.isin(ki_, list(YK_TREE)) & (kh_ > 0.6)
+            bk_ = lambda e_, n_, h_: ((np.floor(e_ / 0.6096).astype(np.int64) + (1 << 19)) << 40) | ((np.floor(n_ / 0.6096).astype(np.int64) + (1 << 19)) << 20) | np.clip(np.floor(h_ / 0.5), 0, 1023).astype(np.int64)  # noqa: E731
+            ck_ = lambda e_, n_: ((np.floor(e_ / 0.6096).astype(np.int64) + (1 << 19)) << 40) | ((np.floor(n_ / 0.6096).astype(np.int64) + (1 << 19)) << 20)  # noqa: E731
+
+            def tally(keys_, isev_):
+                u_, iv_ = np.unique(keys_, return_inverse=True)
+                return u_, np.bincount(iv_, minlength=len(u_)), np.bincount(iv_, weights=isev_.astype(np.float64), minlength=len(u_))
+            ub_, nb_, eb_ = tally(bk_(ke_[mt_], kn_[mt_], kh_[mt_]), ki_[mt_] == ev_)
+            uc_, nc_, ec_ = tally(ck_(ke_[mt_], kn_[mt_]), ki_[mt_] == ev_)
+
+            def look(u_, n_, e_, keys_):
+                if not len(u_):
+                    return np.zeros(len(keys_), bool), np.zeros(len(keys_), bool)
+                j_ = np.clip(np.searchsorted(u_, keys_), 0, len(u_) - 1); hit_ = (u_[j_] == keys_) & (n_[j_] >= 3)
+                return hit_, hit_ & (2 * e_[j_] >= n_[j_])
+            nt_ = ne_ = 0
+            for w, kf_ in zip(walks, kindf):
+                tr_ = np.flatnonzero(w["kind"] == 6)
+                if not len(tr_):
+                    continue
+                hb_, evb_ = look(ub_, nb_, eb_, bk_(w["e"][tr_], w["n"][tr_], w["h"][tr_]))
+                hc_, evc_ = look(uc_, nc_, ec_, ck_(w["e"][tr_], w["n"][tr_]))
+                is_ = np.where(hb_, evb_, evc_)
+                kf_[tr_[is_]] = 12; nt_ += len(tr_); ne_ += int(is_.sum())
+            ever_said = f" EVERGREEN by the yard labeller's own name (the file's kind 12): {ne_:,} of {nt_:,} tree points."
+        except Exception as e_:
+            ever_said = f" EVERGREEN: not marked ({type(e_).__name__})."
+    col = np.concatenate([np.c_[w["rgb"], kf_].astype(np.uint8) for w, kf_ in zip(walks, kindf)]).ravel()
     used = np.concatenate([w["used"] for w in walks]).astype(np.uint8)
     if TREE_AGREE:         # in the file only, for the view's colour: 5, a tree past 13 ft that the pictures agree on
         far_ = np.concatenate([(w["kind"] == 6) & (w["used"] == 0) & (w["rng"] > TREE_NEAR_M) & (w["q"] < 2) for w in walks])
@@ -861,7 +898,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     import ground_labels as GL
     hdr = {"v": 3, "over": True, "seen": True, "terrain": tr is not None, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "middle": [ce, cn], "vox": f_, "voxGround": fg, "voxUnused": fu, "n": int(len(used)),
            "walks": [{"id": w["name"], "n": int(len(w["e"])), "built": bool(w["built"])} for w in walks],
-           "kinds": GL.KIND_NAMES, "grid": {"i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "cellM": CELL},
+           "kinds": GL.KIND_NAMES + ["evergreen"], "grid": {"i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "cellM": CELL},
            "planes": pl}
     hb = json.dumps(hdr).encode()
     pad = lambda b_: b_ + b"\0" * (-len(b_) % 4)
@@ -877,6 +914,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
              + ", ".join(f"{c_[2]:,} sq ft of the {c_[3]:,} it has cells round (and {c_[4]:,} sq ft under 11 ft tall with no built cells of its own round them)" for c_ in SHAPE_SAID) + ".")
           + ("" if not RIM_SAID else f" A NEARER BUILT THING'S DEPTH ON A TREE LABEL (the label's rim), left out: {sum(c_[1] for c_ in RIM_SAID):,} of {sum(c_[0] for c_ in RIM_SAID):,} tree cells; A PLANT'S DEPTH ON A BUILT LABEL, the same way: {sum(c_[3] for c_ in RIM_SAID):,} of {sum(c_[2] for c_ in RIM_SAID):,} built cells.")
           + ("" if not SKYL_SAID else f" A DEPTH ON A PIXEL THE LABELLER CALLS SKY, left out: {sum(c_[0] for c_ in SKYL_SAID):,} of {sum(c_[1] for c_ in SKYL_SAID):,} cells.")
+          + ever_said
           + ("" if not TREE_SAID else f" A TREE'S DEPTH PAST {TREE_NEAR_M * 3.281:.0f} FT, left out: {sum(c_[1] for c_ in TREE_SAID):,} of {sum(c_[0] for c_ in TREE_SAID):,} tree cells.")
           + ("" if not AGREE_SAID else f" OF THE TREE CELLS PAST {TREE_NEAR_M * 3.281:.0f} FT, KEPT WHERE {TREE_AGREE} PICTURES OR MORE PUT A TREE IN THE SAME 2 FT BLOCK: {sum(c_[1] for c_ in AGREE_SAID):,} of {sum(c_[0] for c_ in AGREE_SAID):,}.")
           + ("" if not OCC_SAID else f" THE DEPTH THAT LOOKED THROUGH A WALL, left out (its line from its camera crossed a wall of the walk's best depth over {OCC_GAP_M * 3.281:.0f} ft before it): "
@@ -1138,7 +1176,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                 kb_ = np.fromfile(fk_, dtype=np.uint8)
                 if len(kb_) >= 4 + nx * ny and (int(kb_[0]) | (int(kb_[1]) << 8)) == nx:
                     kv_ = kb_[4:4 + nx * ny][np.flatnonzero(m)]
-                    ks_ = (dist[m] <= YARD_MAX_M) & ((hgt > -0.5) if "kinds" in STUDY else (np.abs(hgt) <= 0.15))
+                    # (the ground's own cells for the finer kinds; the cells named tree or evergreen over 2 ft, for the evergreens)
+                    ks_ = (dist[m] <= YARD_MAX_M) & ((hgt > -0.5) if "kinds" in STUDY else ((np.abs(hgt) <= 0.15) | ((hgt > 0.6) & np.isin(kv_, list(YK_TREE)))))
                     if ks_.any():
                         KX.append(P[ks_, 0].astype(np.float32)); KZ.append(P[ks_, 2].astype(np.float32)); KH.append(hgt[ks_].astype(np.float32)); KI.append(kv_[ks_])
         if sb.any():
