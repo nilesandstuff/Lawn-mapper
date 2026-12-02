@@ -1207,6 +1207,30 @@ def low_plant_ground(e, n, h, yk, names, i0, j0, W, H, cell, g8, blocked=None, m
     return out, said
 
 
+STANDING = ["not known", "tree or shrub", "evergreen"]
+
+
+def standing_kinds(e, n, h, yk, names, i0, j0, W, H, cell, min_cells=3, knee=0.6):
+    """WHAT STANDS OVER 2 FT, A BYTE A SQUARE, BY THE YARD LABELLER'S OWN NAMES (the owner's classes, 2026-12-02:
+    "shrubs or trees (the distinction between them is not hugely important)"; "evergreen. This does need a different
+    class from trees and shrubs"). Among a square's cells over knee m that the labeller calls tree, evergreen, shrub or
+    plant (min_cells or more): evergreen (2) where half or more say evergreen, else tree or shrub (1). It says what
+    KIND the plants are where the labeller saw plants; where plants ARE is the plants file's and the 3D file's.
+    -> (uint8 (H, W), indices into STANDING; {name: sq ft})."""
+    nk = len(names); ft = cell * 3.28084
+    e = np.asarray(e, np.float64); n = np.asarray(n, np.float64); h = np.asarray(h, np.float64); yk = np.asarray(yk).astype(np.int64)
+    c = np.floor(e / cell).astype(np.int64) - i0; r = np.floor(n / cell).astype(np.int64) - j0
+    ix = {k: i for i, k in enumerate(names)}
+    ev = np.isin(yk, [ix[k] for k in ("evergreen",) if k in ix]); pl = np.isin(yk, [ix[k] for k in ("tree", "shrub", "plant", "tree or evergreen") if k in ix])
+    ok = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (h > knee) & (ev | pl)
+    ne = np.bincount((r[ok & ev]) * W + c[ok & ev], minlength=H * W).reshape(H, W)
+    np_ = np.bincount((r[ok & pl]) * W + c[ok & pl], minlength=H * W).reshape(H, W)
+    out = np.zeros((H, W), np.uint8)
+    seen = (ne + np_) >= min_cells
+    out[seen] = 1; out[seen & (ne >= np_)] = 2
+    return out, {STANDING[v]: float((out == v).sum() * ft * ft) for v in (1, 2)}
+
+
 def _label8(m):
     from scipy import ndimage
     return ndimage.label(m, structure=np.ones((3, 3)))

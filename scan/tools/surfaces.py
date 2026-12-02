@@ -2700,6 +2700,14 @@ def main():
                     det_doc = {"detail": base64.b64encode(zlib.compress(det_.tobytes(), 9)).decode(), "detailKinds": CS.DETAIL,
                                "detailWhat": "one byte a square, as kinds: the ground's finer kind by the yard labeller's own names, an index into detailKinds (0 not known: read kinds). "
                                              "It only refines kinds: a paved square is pavers, concrete or blacktop; a porous one gravel, mulch or bare ground; a square with no vote takes the nearest voted one's in its own piece within 10 ft."}
+                    # and what stands over 2 ft, by name (156): trees and shrubs one kind, evergreens their own
+                    sd_, ss_ = CS.standing_kinds(np.concatenate([a_[0] for a_ in YKC_MAP]), np.concatenate([a_[1] for a_ in YKC_MAP]), np.concatenate([a_[2] for a_ in YKC_MAP]),
+                                                 np.concatenate([a_[3] for a_ in YKC_MAP]), YK_NAMES, i0, j0, W, H, CELL)
+                    det_doc.update({"standing": base64.b64encode(zlib.compress(sd_.tobytes(), 9)).decode(), "standingKinds": CS.STANDING,
+                                    "standingWhat": "one byte a square, as kinds: what KIND of plant stands over 2 ft there by the yard labeller's own names, an index into standingKinds "
+                                                    "(0 not known or no plant seen; trees and shrubs are one kind; evergreen where half or more of the square's plant cells say so). "
+                                                    "It does not say where plants are: read the plants file for that."})
+                    print("     WHAT STANDS OVER 2 FT, BY NAME (sq ft of squares): " + ", ".join(f"{k_} {v_:,.0f}" for k_, v_ in ss_.items()) + ".")
                     print("     THE GROUND'S FINER KINDS (sq ft; in brackets taken from the nearest voted square of the same piece): "
                           + ", ".join(f"{k_} {v_[0]:,.0f} ({v_[1]:,.0f})" for k_, v_ in ds_.items() if k_ != "not known")
                           + f"; paved or porous and not known {ds_['not known'][0]:,.0f}.")

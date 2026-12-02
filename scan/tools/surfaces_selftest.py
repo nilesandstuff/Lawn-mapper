@@ -493,6 +493,10 @@ def noise_check():
     assert (g8q[20:26, 10:30] == 3).mean() > 0.95 and (g8q[20:26, 30:44] == 9).mean() > 0.95, ((g8q[20:26, 10:30] == 3).mean(), (g8q[20:26, 30:44] == 9).mean())
     assert (g8q[20:26, 44:50] == 0).all() and (g8q[40:46, 10:20] == 0).all() and (g8q[g8p == 1] == 1).all(), (int((g8q[20:26, 44:50] != 0).sum()), int((g8q[40:46, 10:20] != 0).sum()))
     assert lq_["own"] > 100 and lq_["near"] > 60 and lq_["to"][10] == 0, lq_
+    # and what stands over 2 ft by name (standing_kinds): the evergreen's corner is evergreen, a tree beside a shrub one kind
+    st_sets = sets_ + [kc(4000, 30, 38, 48, 56, "tree", 1.0, 5.0), kc(2000, 38, 44, 48, 56, "shrub", 0.7, 1.5)]
+    sd_, ss_ = CS.standing_kinds(*(np.concatenate([s_[i] for s_ in st_sets]) for i in range(4)), nm_, 0, 0, 60, 60, c_)
+    assert (sd_[49:55, 49:55] == 2).mean() > 0.95 and (sd_[49:55, 31:43] == 1).mean() > 0.95 and (sd_[10:20, 5:45] == 0).mean() > 0.95, ((sd_[49:55, 49:55] == 2).mean(), (sd_[49:55, 31:43] == 1).mean(), (sd_[10:20, 5:45] == 0).mean())
     print(f"surfaces selftest, the labeller's own kinds square by square: ok ({len(kd_['lines'])} lines; pavers from concrete, gravel from mulch, one fence line, one evergreen)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins

@@ -642,6 +642,18 @@ function drawMap() {
       g.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(1, Math.abs(b[0] - a[0])), Math.max(1, Math.abs(b[1] - a[1])));
     }
   }
+  /* EVERGREENS BY NAME (2026-12-02; the owner's classes: "evergreen. This does need a different class from trees and
+     shrubs"; surfaces.py standing, cloud_study.standing_kinds): the squares where what stands over 2 ft is an
+     evergreen by the yard labeller's own name, orange as in the 3D view, over the plants; its own box. */
+  if (st.surfaces?.standing && st.frame && st.origin && layerOn('evergreen')) {
+    const S = st.surfaces, c = S.cellM || 0.3048, [oe, on] = Array.isArray(S.origin) ? toLocal(st.origin, S.origin) : [0, 0];
+    g.fillStyle = `rgba(251, 146, 60, ${Math.min(1, layerAlpha() * 1.1)})`;
+    for (let r = 0; r < S.h; r++) for (let q = 0; q < S.w; q++) {
+      if (S.standing[r * S.w + q] !== 2) continue;
+      const e0 = oe + (S.i0 + q) * c, n0 = on + (S.j0 + r) * c, a = px([e0, n0 + c]), b = px([e0 + c, n0]);
+      g.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(1, Math.abs(b[0] - a[0])), Math.max(1, Math.abs(b[1] - a[1])));
+    }
+  }
   // the things placed on earlier walks (things.js), by their ids, so the list under the map says which is which
   if (layerOn('things')) for (const t of st.placed || []) if (!t.gone && t.at) dot(t.at, THING_CSS[t.kind] || '#ddd', t.id, 7);
   roofMarks(g, u);
@@ -2420,7 +2432,17 @@ async function askSurfaces(map) {
       } catch { detail = null; }
       if (st.map !== map) return;
     }
-    st.surfaces = { ...j, kinds, detail };
+    // what kind of plant stands over 2 ft, by the yard labeller's own names (surfaces.py standing; 2 an evergreen)
+    let standing = null;
+    if (j.standing) {
+      try {
+        const sr = Uint8Array.from(atob(j.standing), (ch) => ch.charCodeAt(0));
+        const d = new Uint8Array(await new Response(new Blob([sr]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+        if (d.length >= j.w * j.h) standing = d;
+      } catch { standing = null; }
+      if (st.map !== map) return;
+    }
+    st.surfaces = { ...j, kinds, detail, standing };
     if (detail) {
       const dn = new Array(9).fill(0); for (const v of detail) if (v < 9) dn[v]++;
       const s2 = (x) => Math.round(x * (j.cellM / 0.3048) ** 2).toLocaleString();
