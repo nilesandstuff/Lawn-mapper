@@ -1163,6 +1163,50 @@ def cover_detail(e, n, h, yk, names, i0, j0, W, H, cell, g8, min_cells=3, share=
     return det, said
 
 
+def low_plant_ground(e, n, h, yk, names, i0, j0, W, H, cell, g8, blocked=None, min_cells=3, low=0.15, knee=0.6, reach_ft=4.0):
+    """LOW PLANTS AS THE GROUND THEY STAND ON (the owner's classes, 2026-12-02: "low plants, but low plants under 2 feet
+    can be lumped in with whatever ground cover they're on"). A square the map calls nothing (g8 0, not blocked), where
+    the yard labeller's plant or shrub cells stand 6 in to knee (2 ft) up, min_cells or more, and no more of its plant,
+    shrub, tree or evergreen cells stand over the knee than in that band (a LOW plant, not a shrub's skirt). Its ground:
+    the square's own ground cells' vote (grass -> guessed turf 9; pavers, concrete, blacktop -> guessed paving 10; mulch,
+    bare ground, gravel -> porous 3), else the nearest square of ground the map calls within reach_ft (turf 9, paving
+    10, porous 3). -> (g8 with them written, {"low": squares found, "own": by their own vote, "near": by the nearest,
+    "left": no ground within reach, "to": {9: n, 10: n, 3: n}, "on": {map kind: low plant squares already on it}})."""
+    from scipy import ndimage
+    nk = len(names); ft = cell * 3.28084
+    e = np.asarray(e, np.float64); n = np.asarray(n, np.float64); h = np.asarray(h, np.float64); yk = np.asarray(yk).astype(np.int64)
+    c = np.floor(e / cell).astype(np.int64) - i0; r = np.floor(n / cell).astype(np.int64) - j0
+    band = np.where(np.abs(h) <= low, 0, np.where(h <= knee, 1, 2))
+    ok = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (yk < nk) & (h >= -low)
+    hist = np.bincount(((band[ok] * nk + yk[ok]) * H + r[ok]) * W + c[ok], minlength=3 * nk * H * W).reshape(3, nk, H, W)
+    ix = {k: i for i, k in enumerate(names)}
+    S = lambda b, ks: sum((hist[b][ix[k]] for k in ks if k in ix), np.zeros((H, W), np.int64))  # noqa: E731
+    lowp = S(1, ("plant", "shrub")); up = S(2, ("plant", "shrub", "tree", "evergreen", "tree or evergreen"))
+    isl = (lowp >= min_cells) & (up <= lowp)
+    out = g8.copy(); free = (g8 == 0) & (~blocked if blocked is not None else True)
+    said = {"low": int(isl.sum()), "own": 0, "near": 0, "left": 0, "to": {9: 0, 10: 0, 3: 0},
+            "on": {int(v): int((isl & (g8 == v)).sum()) for v in np.unique(g8[isl])} if isl.any() else {}}
+    todo = isl & free
+    if not todo.any():
+        return out, said
+    votes = np.stack([S(0, ("grass",)), S(0, ("pavers", "concrete", "blacktop", "paving")), S(0, ("mulch", "bare ground", "gravel"))])
+    code = np.array([9, 10, 3], np.uint8)
+    tot = votes.sum(0); own = todo & (tot >= min_cells) & (2 * votes.max(0) >= tot)
+    out[own] = code[votes.argmax(0)[own]]; said["own"] = int(own.sum())
+    ground = np.isin(g8, (1, 2, 3, 9, 10))
+    rest = todo & ~own
+    if rest.any() and ground.any():
+        dist, (ri, ci) = ndimage.distance_transform_edt(~ground, return_indices=True)
+        near = rest & (dist * ft <= reach_ft)
+        src = g8[ri[near], ci[near]]
+        out[near] = np.where(np.isin(src, (1, 9)), 9, np.where(np.isin(src, (2, 10)), 10, 3)).astype(np.uint8)
+        said["near"] = int(near.sum()); rest = rest & ~near
+    said["left"] = int(rest.sum())
+    for v in (9, 10, 3):
+        said["to"][v] = int(((out == v) & todo).sum())
+    return out, said
+
+
 def _label8(m):
     from scipy import ndimage
     return ndimage.label(m, structure=np.ones((3, 3)))

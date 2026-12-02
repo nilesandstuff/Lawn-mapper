@@ -482,6 +482,17 @@ def noise_check():
     assert (dt_[10:20, 5:25] == P_).mean() > 0.97 and (dt_[12:18, 12:18] == P_).all() and (dt_[10:20, 25:45] == C_).mean() > 0.97, ((dt_[10:20, 5:25] == P_).mean(), (dt_[10:20, 25:45] == C_).mean())
     assert (dt_[30:40, 5:25] == G_).mean() > 0.97 and (dt_[30:40, 25:45] == M_).mean() > 0.97 and (dt_[g8k == 1] == 1).all()
     assert ds_["pavers"][1] >= 30, ds_["pavers"]
+    # LOW PLANTS AS THE GROUND THEY STAND ON (cloud_study.low_plant_ground): a bed the map calls nothing, low plants in
+    # it with mulch seen between them on one half and no ground seen on the other (it takes the turf beside it, within
+    # 4 ft); a shrub 5 ft tall on nothing stays nothing; a low plant on an erased square stays nothing
+    g8p = np.ones((60, 60), np.uint8); g8p[20:26, 10:50] = 0; g8p[40:46, 10:20] = 0
+    lp_sets = [kc(3000, 10, 30, 20, 26, "plant", 0.2, 0.5), kc(2000, 10, 30, 20, 26, "mulch"), kc(3000, 30, 50, 20, 26, "plant", 0.2, 0.5),
+               kc(2000, 10, 20, 40, 46, "shrub", 0.2, 0.55), kc(4000, 10, 20, 40, 46, "shrub", 0.7, 1.6)]
+    er_ = np.zeros((60, 60), bool); er_[20:26, 44:50] = True
+    g8q, lq_ = CS.low_plant_ground(*(np.concatenate([s_[i] for s_ in lp_sets]) for i in range(4)), nm_, 0, 0, 60, 60, c_, g8p, blocked=er_)
+    assert (g8q[20:26, 10:30] == 3).mean() > 0.95 and (g8q[20:26, 30:44] == 9).mean() > 0.95, ((g8q[20:26, 10:30] == 3).mean(), (g8q[20:26, 30:44] == 9).mean())
+    assert (g8q[20:26, 44:50] == 0).all() and (g8q[40:46, 10:20] == 0).all() and (g8q[g8p == 1] == 1).all(), (int((g8q[20:26, 44:50] != 0).sum()), int((g8q[40:46, 10:20] != 0).sum()))
+    assert lq_["own"] > 100 and lq_["near"] > 60 and lq_["to"][10] == 0, lq_
     print(f"surfaces selftest, the labeller's own kinds square by square: ok ({len(kd_['lines'])} lines; pavers from concrete, gravel from mulch, one fence line, one evergreen)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins

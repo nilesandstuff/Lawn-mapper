@@ -328,6 +328,7 @@ STUDY_SAID = []        # printable lines, in the together file's log
 # reach, and the sky, followed out onto the lidar's tops
 FAR_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3), code 1 building 2 tree, rgb (k, 3))
 YK_BUILT, YK_TREE, YK_GROUND = set(), set(), set()
+YK_PLANT = set()       # the labeller's plant and shrub: kept at every height, for the low plants counted as their ground
 # THE YARD LABELLER'S OWN KINDS ON THE MAP (study word kinds; cloud_study.kind_detail): its names, the cells of the walk
 # being read (x, z session, height over the ground, kind), and every walk's on the map
 YK_NAMES = []
@@ -1177,7 +1178,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                 if len(kb_) >= 4 + nx * ny and (int(kb_[0]) | (int(kb_[1]) << 8)) == nx:
                     kv_ = kb_[4:4 + nx * ny][np.flatnonzero(m)]
                     # (the ground's own cells for the finer kinds; the cells named tree or evergreen over 2 ft, for the evergreens)
-                    ks_ = (dist[m] <= YARD_MAX_M) & ((hgt > -0.5) if "kinds" in STUDY else ((np.abs(hgt) <= 0.15) | ((hgt > 0.6) & np.isin(kv_, list(YK_TREE)))))
+                    ks_ = (dist[m] <= YARD_MAX_M) & ((hgt > -0.5) if "kinds" in STUDY else ((np.abs(hgt) <= 0.15) | ((hgt > 0.6) & np.isin(kv_, list(YK_TREE))) | ((hgt > 0.15) & np.isin(kv_, list(YK_PLANT)))))
                     if ks_.any():
                         KX.append(P[ks_, 0].astype(np.float32)); KZ.append(P[ks_, 2].astype(np.float32)); KH.append(hgt[ks_].astype(np.float32)); KI.append(kv_[ks_])
         if sb.any():
@@ -1676,6 +1677,7 @@ def main():
                 YK_BUILT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("house", "shed", "hot tub"))
                 YK_HOT.update(i_ for i_, k_ in enumerate(yk_) if k_ == "hot tub")
                 YK_TREE.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("tree", "evergreen", "tree or evergreen"))
+                YK_PLANT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("plant", "shrub"))
                 YK_GROUND.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "paving", "rock"))
             except Exception:
                 SKY_IDX = None
@@ -2665,6 +2667,26 @@ def main():
                 print(f"     THE FILL HELD OUT ({nm_}): of {hd:,} squares called {nm_} and hidden in 3 ft blocks, put back {nm_} {100 * same / max(1, hd):.0f}%, as the other kind {100 * other / max(1, hd):.0f}%, left empty {100 * left / max(1, hd):.0f}%.")
             g8, got = GF.fill(g8, SQ, CELL * FT, blocked)
             print(f"     THE GAPS FILLED (bridge: a gap {100 * GF.BRIDGE_SHARE:.0f}% one kind round it; reach: turf {GF.REACH_FT[1]:.0f} ft, paving {GF.REACH_FT[2]:.0f} ft from where it was seen; gaps of {GF.MAX_GAP_SQFT} sq ft or less): turf {int(got[1] * SQ):,} sq ft, paving {int(got[2] * SQ):,} sq ft, kept as GUESSED.")
+            # LOW PLANTS AS THE GROUND THEY STAND ON (the owner's classes, 2026-12-02: "low plants under 2 feet can be lumped
+            # in with whatever ground cover they're on"; docs/SCAN-PLAN.md 156): a square the map calls nothing where the
+            # yard labeller's plants stand under 2 ft takes its own ground cells' kind, else the nearest ground's within
+            # 4 ft, as guessed turf or paving, or porous. Never an erased square or a built one. Study word low-asis
+            # counts and leaves the map as it was.
+            if YKC_MAP:
+                try:
+                    import cloud_study as CS
+                    g8l_, lp_ = CS.low_plant_ground(np.concatenate([a_[0] for a_ in YKC_MAP]), np.concatenate([a_[1] for a_ in YKC_MAP]), np.concatenate([a_[2] for a_ in YKC_MAP]),
+                                                    np.concatenate([a_[3] for a_ in YKC_MAP]), YK_NAMES, i0, j0, W, H, CELL, g8, blocked=erased_sq | np.isin(g8, (4, 5, 6, 7)))
+                    nm8_ = {0: "nothing", 1: "turf", 2: "paving", 3: "porous", 4: "solid", 5: "deck", 6: "pool", 7: "a roof over open air", 9: "guessed turf", 10: "guessed paving"}
+                    print(f"     LOW PLANTS AS THEIR GROUND (the yard labeller's plants 6 in to 2 ft up, none taller over them): {lp_['low'] * SQ:,.0f} sq ft of squares; already on "
+                          + (", ".join(f"{nm8_.get(k_, k_)} {v_ * SQ:,.0f}" for k_, v_ in sorted(lp_["on"].items())) or "none")
+                          + f"; of those on nothing, by the square's own ground cells {lp_['own'] * SQ:,.0f}, by the nearest ground within 4 ft {lp_['near'] * SQ:,.0f}, left as nothing {lp_['left'] * SQ:,.0f}"
+                          + f"; made guessed turf {lp_['to'][9] * SQ:,.0f}, guessed paving {lp_['to'][10] * SQ:,.0f}, porous {lp_['to'][3] * SQ:,.0f}"
+                          + (" (COUNTED ONLY, the map as it was)." if "low-asis" in STUDY else "."))
+                    if "low-asis" not in STUDY:
+                        g8 = g8l_
+                except Exception as e_:
+                    print(f"     LOW PLANTS AS THEIR GROUND: not made ({type(e_).__name__}: {str(e_)[:80]}).")
             # THE GROUND'S FINER KINDS (2026-12-02, docs/SCAN-PLAN.md 155; cloud_study.cover_detail): beside the map's
             # squares, never in their place
             det_, det_doc = None, {}
