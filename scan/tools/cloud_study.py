@@ -1363,6 +1363,31 @@ def naip_canopy(walks, NG, LG, up=1.83, block_m=10.0, tol=(0.0, 1.0, 2.0, 3.0)):
         g_ = (nwalk == k_) if k_ < 3 else (nwalk >= 3)
         if g_.any():
             parts[name_] = g_
+    # THE WALK'S OWN TREE DEPTH PAST 13 FT, BY HOW MANY PICTURES AGREE (2026-12-02, SCAN-PLAN 151's next step): a tree's
+    # depth from far is poor one picture at a time (138: 16-26% confirmed). Where pictures taken from different places
+    # put a tree cell in the same 2 ft block (1.6 ft high), is it a tree from above? By the pictures in the block and by
+    # how far apart their cameras stood. (Only when the far tree cells are in the file: without tree-near.)
+    for w in walks:
+        if not len(w["e"]) or "ce" not in w:
+            continue
+        t = (w["kind"] == 6) & (w["used"] != 1) & (w["used"] != 4) & (w["h"] >= up) & (w["rng"] > 4.0)
+        if t.sum() < 10:
+            continue
+        c = np.floor(w["e"][t] / cell).astype(np.int64) - int(NG["i0"]); r = np.floor(w["n"][t] / cell).astype(np.int64) - int(NG["j0"])
+        ok = (c >= 0) & (r >= 0) & (c < W) & (r < H)
+        c, r = c[ok], r[ok]; k3 = ((r // 2) * W + (c // 2)) * 64 + np.clip(np.floor(w["h"][t][ok] / 0.5), 0, 63).astype(np.int64)
+        pic_ = w["pic"][t][ok].astype(np.int64); ce_, cn_ = w["ce"][t][ok], w["cn"][t][ok]
+        u, inv = np.unique(k3, return_inverse=True)
+        pk = np.unique(inv * 1_000_000 + (pic_ % 1_000_000)); npic = np.bincount(pk // 1_000_000, minlength=len(u))
+        lo_e = np.full(len(u), np.inf); hi_e = np.full(len(u), -np.inf); lo_n = np.full(len(u), np.inf); hi_n = np.full(len(u), -np.inf)
+        np.minimum.at(lo_e, inv, ce_); np.maximum.at(hi_e, inv, ce_); np.minimum.at(lo_n, inv, cn_); np.maximum.at(hi_n, inv, cn_)
+        base = np.hypot(hi_e - lo_e, hi_n - lo_n)[inv]; npc = npic[inv]
+        for name_, m_ in (("own depth past 13 ft, 1 picture in its block", npc == 1), ("past 13 ft, 2-3 pictures", (npc >= 2) & (npc <= 3)), ("past 13 ft, 4-9 pictures", (npc >= 4) & (npc <= 9)),
+                          ("past 13 ft, 10 pictures or more", npc >= 10),
+                          ("past 13 ft, 4 pictures or more, cameras under 3 ft apart", (npc >= 4) & (base < 1.0)), ("past 13 ft, 4 or more, cameras 3-10 ft apart", (npc >= 4) & (base >= 1.0) & (base < 3.0)),
+                          ("past 13 ft, 4 or more, cameras 10 ft or more apart", (npc >= 4) & (base >= 3.0)), ("past 13 ft, 10 or more, cameras 10 ft or more apart", (npc >= 10) & (base >= 3.0))):
+            if m_.any():
+                part(name_, r[m_], c[m_])
     # THE PLACED POINTS BY HOW FAR THEY STAND FROM A TREE THE PHONE'S OWN DEPTH TOUCHED (any walk's tree cell with its own
     # depth, a foot or more up): is a line's tree found where the depth found one?
     own = np.zeros((H, W), bool); plc = []
