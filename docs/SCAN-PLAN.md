@@ -6973,3 +6973,48 @@ The 3D page: "trees only" (a tree by the phone's own depth bright green, one pla
 plants dull green, the rest dark); the labeller view's tree is teal.
 SPECULATION: 59 sq ft is a hot tub's size, but only the owner's eyes say it is the tub's outline and not the deck
 beside it. A lot with two named things close together (a hot tub on a deck by a shed) would test the growing.
+
+## 151. The owner's look at the anchored trees: the line-placed points are misses, and are taken out; the classes the other maps need (Wed 2026-12-02, about 12:30 am Eastern)
+
+THE OWNER'S LOOK (the 3D view of 10:07 pm, 149's wt-anchor=2, in the new "trees only" colour; the yellow points are
+the ones placed along a picture's line): "there's quite a lot of misses. Every yellow point in the red circles is not
+a tree" (three areas, most of the yellow near the house). Spots "above the house where there is definitely not a tree,
+but I'm fairly confident that a tree was visible in the distant background above the house". Two strips "where there
+could feasibly be real tree canopy over 12 feet from the ground at the edges". Shrubs: in one place "it doesn't look
+like the shapes of those shrubs are being represented by the yellow dots"; in another "the shrubs are being shown by
+green dots (so that's good)" (green: the phone's own depth). Of the 2D map (9:09 pm, before 150 landed): the deck
+squares by the open lawn "should be hot tub"; and "i did make some label corrections for the hot tub prior to the last
+time it was trained. Admittedly not that many."
+HARD:
+  - By the owner's eyes the anchored line-placed points are wrong over most of their area; by NAIP they lay on canopy
+    38% of the time (149). Two witnesses, one answer.
+  - The yard labeller (v3) was trained with a few hot tub corrections and still names 0 pixels a hot tub (150).
+READ FROM THE CODE, why the anchor made columns over the house: a near tree cell (a shrub by the wall called tree,
+within 13 ft) starts the WHOLE column over its square and the squares beside; a line to a far tree over the roof
+crosses that column 10-25 ft up and is placed there.
+DONE: wtrees-apply is out of STUDY_DEFAULT. No tree is placed along a picture's line; the tree points left are the
+phone's own depth within 13 ft (55% on NAIP's canopy, 86% within 7 ft; the owner's "green dots... that's good"). The
+study words still run walk_trees for a measure.
+THE CLASSES THE OTHER MAPS NEED (the owner's list, verbatim in CLAUDE.md), against what the pipeline keeps today:
+  the owner's class                      the yard labeller's kind(s)      the map's kind (YARD_TO)      kept apart?
+  paving (brick, stones)                 pavers                           4 paved                       NO (with slab)
+  concrete, blacktop                     concrete, blacktop               4 paved                       NO (with pavers)
+  gravel                                 gravel                           3 porous                      NO (with mulch)
+  mulch and bare ground                  mulch, bare ground               3 porous                      lumped, allowed
+  low plants (under 2 ft: the ground's)  plant                            2 low plants                  yes; the 2 ft rule not built
+  shrubs or trees                        shrub, tree                      shrub 2, tree 6               SPLIT THE WRONG WAY
+  evergreen                              evergreen                        6 tree                        NO
+  turf                                   grass                            1 turf                        yes
+  fences                                 fence                            7 other                       NO
+  rocks (boulders)                       rock                             5 rock                        yes
+  solid objects (hot tub, shed, ac unit) house, shed, hot tub             8 built                       yes; no "ac unit" kind
+  pool                                   pool                             11 pool                       yes
+  movable objects (not mapped)           movable                          7 other                       yes (other is not mapped)
+  trampoline                             none (too few pictures)          -                             -
+  The .yk file beside each picture keeps the yard labeller's own kind, so nothing is lost before the lump.
+SPECULATION:
+  - What could place a far tree from the ground is depth that two pictures agree on, not a label's line: the tree
+    cells past 13 ft (1.47 million, left out by tree-near) kept where pictures from different places put a tree in the
+    same block. Next to measure, against NAIP by part.
+  - Shrub into the tree kind (the owner's list) would show shrubs as trees in the 3D view and change which cells
+    tree-near and the rim rule ask; to be measured, not done blind.

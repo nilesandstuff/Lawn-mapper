@@ -287,6 +287,32 @@ ADDED TO THE ROADMAP BY THE OWNER, 2026-11-22 ("fit this in whenever and however
 prioritize the more feasible things if you get stuck on the harder ones." Where the work stands against each line of
 this is kept at the top of docs/SCAN-REVIEW.md; update it when a line moves.
 
+## The label classes the other maps need (owner, 2026-12-02: "commit this to memory and write it down")
+
+"just a reminder of the label classes that are important for the other maps":
+
+  - "paving (brick, stones)"
+  - "concrete, blacktop"
+  - "gravel"
+  - "mulch and bare ground ( can be lumped together if needed)"
+  - "low plants, but low plants under 2 feet can be lumped in with whatever ground cover they're on"
+  - "shrubs or trees (the distinction between them is not hugely important)"
+  - "evergreen. This does need a different class from trees and shrubs"
+  - "turf of course"
+  - "fences"
+  - "rocks, as in boulders"
+  - "solid objects. These are any permanent structures that completely block wind, light, and are impervious to
+    water. So hot tub can be called built. As can a shed or ac unit."
+  - "pool. This is important because an aboveground pool is solid, so blocks wind and light. But it's different from
+    solid because rain water just stays in the pool (until it eventually evaporates)"
+  - "movable objects. Solid or open objects that are temporary. These don't get mapped at all."
+  - "trampoline... But there were not enough pics of one to label it."
+
+The yard labeller's own kinds (scan/public/label-tools.js KINDS) already tell these apart. Where they are LOST is the
+lump into the twelve map kinds (scan/tools/ground_labels.py YARD_TO): gravel goes into porous with mulch and bare
+ground; concrete, blacktop and pavers into one paved; evergreen into tree; shrub into low plants (the owner puts it
+with trees); fence into other. docs/SCAN-PLAN.md 151 has the table. A change to a map's kinds starts from this list.
+
 ## One way to read lidar (owner, 2026-11-03)
 
 "I want as much cohesiveness between the different ways to read lidar as
