@@ -298,6 +298,7 @@ STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply wtrees-apply
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 WT_FROM = next((float(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-from=")), 0.0)   # m: a tree line places nothing nearer its camera than this (cloud_study.walk_trees)
 WT_SKY = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-sky=")), 0)   # blocks: a walk-only tree block must lie this near air the sky was seen through (0: not asked)
+WT_ANCHOR = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-anchor=")), 0)   # steps a walk-only tree may grow from where the phone's own depth touched a tree (0: not asked)
 DECK_SEEN = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("deck-seen=")), 3)   # sight lines to the ground through a deck's height for "no boards here"
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
@@ -1410,7 +1411,7 @@ def load_walk(d):
                 fs_ = np.random.default_rng(len(Pf_) + 1).choice(len(Pf_), min(len(Pf_), 150_000 * WT_RAYS), replace=False) if len(Pf_) else np.zeros(0, np.int64)
                 Df_ = Pf_[fs_] - Cf_[fs_]; Rf_ = np.linalg.norm(Df_, axis=1); kf_ = Rf_ > 1.5
                 nt_ = (t_[1] == 6) & (t_[2] == 0) & (np.linalg.norm(Pf_ - Cf_, axis=1) <= TREE_NEAR_M) & (t_[4] >= 1)
-                wt_ = CS.walk_trees(C_, D_, K_, PIC_.astype(np.int64), WALK_GROUND[0], tomap_, LG_, tree_from=WT_FROM, sky_near=WT_SKY,
+                wt_ = CS.walk_trees(C_, D_, K_, PIC_.astype(np.int64), WALK_GROUND[0], tomap_, LG_, tree_from=WT_FROM, sky_near=WT_SKY, anchor=WT_ANCHOR,
                                     free=(Cf_[fs_][kf_], Df_[kf_] / Rf_[kf_, None], Rf_[kf_], t_[7][fs_][kf_].astype(np.int64)),
                                     near=(Pf_[nt_], t_[7][nt_].astype(np.int64)))
                 ws_ = wt_["said"]

@@ -664,7 +664,7 @@ WT_RULES = ("sky+depth", "sky+depth+ground", "+spread", "+spread, 5 pictures", "
 
 
 def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+spread, from 6 ft", block=2, dz=0.5, step=0.25, start=1.0, reach=45.0,
-               lo=1.0, hi=25.0, frac=0.05, spread=0.95, tree_from=0.0, sky_near=0):
+               lo=1.0, hi=25.0, frac=0.05, spread=0.95, tree_from=0.0, sky_near=0, anchor=0):
     """THE TREES FROM THE WALK ALONE (2026-12-01). The owner, of 140-142: "I'm not liking the reliance on the lidar.
     Lidar is honestly just poor at seeing trees... skinny trees completely just don't show up... trees grow out over
     time, not just up... homeowners can prune trees dramatically... trees can be planted after the lidar is flown...
@@ -744,7 +744,7 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
         okn = (rr_ >= 0) & (cc_ >= 0) & (rr_ < Hb) & (cc_ < Wb) & (kz_ >= k_lo) & (kz_ < nz)
         nkey = (rr_[okn], cc_[okn], kz_[okn], near[1][okn] % 2)
 
-    def carve(sel, rule):
+    def carve(sel, rule, seed_par=None):
         tw = sel & (cd == 2)
         t = np.bincount(lk[tw], minlength=nb)
         pr = np.unique(lk[tw] * (1 << 20) + (pic[li[tw]] & ((1 << 20) - 1)))
@@ -765,6 +765,22 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
             # their camera). So a block is tree only within sky_near blocks of air that 2 sky lines or more crossed.
             es = (np.bincount(lk[sel & (cd == 0)], minlength=nb) >= 2).reshape(shape)
             vol &= ndimage.binary_dilation(es, structure=np.ones((3, 3, 3), bool), iterations=int(sky_near)).ravel() if es.any() else False
+        if anchor:
+            # ONLY ROUND A TREE THE PHONE'S OWN DEPTH TOUCHED (anchor, steps; 2026-12-01, SCAN-PLAN 149). Tree-or-not lines
+            # cannot say how far along them the tree is: over a lawn ringed by trees they cross in the air over its
+            # middle, and nothing in the walk sees that air empty 6-25 ft up. What the walk does know is where its depth
+            # found a tree from within 13 ft (the near tree cells). So the crossing lines only EXTEND those trees, up and
+            # out past the depth's reach: the blocks over a near tree cell's square (and the squares beside) start it,
+            # and it grows through the blocks the lines call tree, `anchor` steps of one block sideways (2 ft) and two up
+            # or down. A tree no walk came within 13 ft of is not placed by lines at all.
+            v3 = vol.reshape(shape)
+            if nkey is None or not len(nkey[0]):
+                return np.zeros(nb, bool), tp
+            sk = np.ones(len(nkey[0]), bool) if seed_par is None else (nkey[3] == seed_par)
+            col = np.zeros((Hb, Wb), bool); col[nkey[0][sk], nkey[1][sk]] = True
+            col = ndimage.binary_dilation(col, structure=np.ones((3, 3), bool))
+            seed = v3 & col[:, :, None]
+            vol = (ndimage.binary_dilation(seed, structure=np.ones((3, 3, 5), bool), iterations=int(anchor), mask=v3) if seed.any() else seed).ravel()
         return vol, tp
 
     def meets(vol, sel, te):
@@ -802,7 +818,7 @@ def walk_trees(C, D, code, pic, ground, tomap, L, free=None, near=None, use="+sp
         tot = {k_: [0, 0] for k_ in ("sky", "tree", "depth", "ground", "near")}; nbk = 0
         tot["contra"] = [0, 0]; tot["unseen"] = [0, 0]
         for tr, te in ((0, 1), (1, 0)):
-            vol, tp_ = carve(par == tr, rule)
+            vol, tp_ = carve(par == tr, rule, tr)
             m_ = meets(vol, par == te, te)
             for k_ in m_:
                 tot[k_][0] += m_[k_][0]; tot[k_][1] += m_[k_][1]
