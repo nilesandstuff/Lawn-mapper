@@ -932,6 +932,43 @@ def cell_signals(D, valid, G, P=None, cam=None, raw=None, sm=None, lum=None, tur
     return S
 
 
+def ground_through(walks, i0, j0, W, H, cell, lev0=0.3, step=0.15, nlev=11, reach=6.0, low=0.15, kinds=(1, 3, 4, 5)):
+    """THE GROUND SEEN THROUGH WHERE BOARDS WOULD LIE (2026-12-01; the owner, of deck squares where there is "grass,
+    brick patio, leaf-off shrubs, and dormant/died-back plants"): a deck's boards hide the ground under them from a
+    camera above them. So a sight line that ends on the GROUND (a ground label AND within `low` m of the ground, the
+    two agreeing; depth of quality 1 or better; within `reach` m) and came down through a height z over some square
+    says no boards lie at z there. The ground under a raised deck seen from the yard is no such line: it goes in
+    under the boards and crosses their height outside the deck. Needs only one walk.
+
+    walks: CLOUD_MAP's entries with ce, cn (the camera, on the map) and ch (the camera over the cell's ground).
+    -> (lines, pictures): uint16 (nlev, H, W), the lines crossing level lev0 + l * step over each square, and how
+    many pictures they came from. The ground between the cell and the crossing is taken as level."""
+    lines = np.zeros(nlev * H * W, np.int64); pics = np.zeros(nlev * H * W, np.int64)
+    for q, w in enumerate(walks):
+        if "ce" not in w or not len(w["e"]):
+            continue
+        m = np.isin(w["kind"], kinds) & (np.abs(w["h"]) <= low) & (w["q"] >= 1) & (w["rng"] <= reach) & (w["rng"] > 0.5) & (w["used"] != 4)
+        if not m.any():
+            continue
+        e, n, h = w["e"][m], w["n"][m], w["h"][m]
+        ce, cn, ch = w["ce"][m], w["cn"][m], w["ch"][m]
+        src = q * 100000 + (w["pic"][m].astype(np.int64) % 100000)
+        for l in range(nlev):
+            z = lev0 + l * step
+            ok = ch > z + 0.3                       # the camera a foot or more over the level
+            if not ok.any():
+                continue
+            f = (z - h[ok]) / (ch[ok] - h[ok])
+            ci = np.floor((e[ok] + f * (ce[ok] - e[ok])) / cell).astype(np.int64) - i0
+            cj = np.floor((n[ok] + f * (cn[ok] - n[ok])) / cell).astype(np.int64) - j0
+            inb = (ci >= 0) & (cj >= 0) & (ci < W) & (cj < H)
+            k = (l * H + cj[inb]) * W + ci[inb]
+            lines += np.bincount(k, minlength=len(lines))
+            u = np.unique(k * 10_000_000 + src[ok][inb]) // 10_000_000
+            pics += np.bincount(u, minlength=len(pics))
+    return (np.minimum(lines, 65535).astype(np.uint16).reshape(nlev, H, W), np.minimum(pics, 65535).astype(np.uint16).reshape(nlev, H, W))
+
+
 def seen_through(P, C, pic, src, vox=0.15, margin=0.6, start=0.5, reach=18.0, max_lines=600_000):
     """HOW MANY OTHER PICTURES OF THE WALK MEASURED A DEPTH STRAIGHT THROUGH A CELL (2026-12-01; the owner's deck: "the
     trees about 30 feet further away got closer depth points attached" -- a point hung in the air before the far thing,

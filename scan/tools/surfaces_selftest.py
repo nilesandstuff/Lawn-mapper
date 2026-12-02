@@ -394,6 +394,25 @@ def noise_check():
                                  np.full(5350, 2), np.full(5350, 1.5))
     assert (L2_["tops"][33:38, 14:22] == 0).all() and (L2_["tops"][10:27, 10:30] == 6.0).all(), sv_
     print(f"surfaces selftest, the lidar's squares a walk calls plants: ok (the shrub's {sv_['sqft']} sq ft taken out of the one shape, the house kept)")
+    # THE GROUND SEEN THROUGH WHERE BOARDS WOULD LIE (cloud_study.ground_through): a deck 0.75 m up over squares 20-40
+    # east, and a patio east of it, squares 40-50, that a lidar shape also called deck. One camera stands ON the deck
+    # and sees the patio and the lawn past the deck's edge; one stands in the yard to the south and sees the ground
+    # UNDER the deck. The patio's squares are crossed at the boards' height by lines that end on the ground; the
+    # deck's own are not 
+    rt_ = np.random.default_rng(11); c_ = 0.3048
+    def gcells(n_, x0, x1, y0, y1, cam, pic):
+        e_, n2_ = rt_.uniform(x0, x1, n_) * c_, rt_.uniform(y0, y1, n_) * c_
+        return {"e": e_, "n": n2_, "h": rt_.normal(0, 0.03, n_), "kind": np.full(n_, 4, np.uint8), "used": np.ones(n_, np.uint8), "q": np.full(n_, 2, np.uint8),
+                "rng": np.hypot(np.hypot(e_ - cam[0], n2_ - cam[1]), cam[2]).astype(np.float32), "pic": rt_.integers(pic, pic + 4, n_).astype(np.uint32),
+                "ce": np.full(n_, cam[0]), "cn": np.full(n_, cam[1]), "ch": np.full(n_, cam[2])}
+    on_deck = gcells(8000, 42.3, 56, 20, 40, (36 * c_, 30 * c_, 0.75 + 1.4), 0)     # from on the deck: the patio, as near as the edge lets it see
+    in_yard = gcells(3000, 22, 38, 22, 30, (30 * c_, 8 * c_, 1.4), 10)             # from the yard: the ground under the deck
+    gl_, gp_ = CS.ground_through([{k_: np.concatenate([on_deck[k_], in_yard[k_]]) for k_ in on_deck}], 0, 0, 60, 60, c_)
+    lv_ = int(round((0.75 - 0.3) / 0.15))
+    hit_ = (gl_[lv_] >= 3) & (gp_[lv_] >= 2)
+    assert hit_[24:36, 41:47].mean() > 0.9 and not hit_[20:40, 20:36].any(), (hit_[24:36, 41:47].mean(), int(hit_[20:40, 20:36].sum()))
+    print(f"surfaces selftest, the ground seen through where boards would lie: ok (the patio's squares crossed at the boards' height {100 * hit_[24:36, 41:47].mean():.0f}%, "
+          f"the deck's own {int(hit_[20:40, 20:36].sum())}, though the yard saw the ground under it)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each
     # also keeps weaker depth from far off, half on the wall and half scattered in the air before it (higher, so in bins
     # of their own); the scattered bins go
@@ -479,7 +498,7 @@ def main():
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
         # the day's studies run on it (SURF_STUDY; cloud_study.py), the pictures moved
         rs_ = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_ + ".s"], capture_output=True, text=True,
-                             env={**os.environ, "SURF_STUDY": "reg-apply hreg-apply reliab trust-apply trust-thru sky far-apply signals sky-label rim-apply shapes decks built-on-map-apply dedupe"})
+                             env={**os.environ, "SURF_STUDY": "reg-apply hreg-apply reliab trust-apply trust-thru sky far-apply signals sky-label rim-apply shapes decks built-on-map-apply deck-seen=3 dedupe"})
         assert rs_.returncode == 0, rs_.stderr[-2000:]
         assert "STUDY THE CELLS' OWN SIGNALS" in rs_.stdout, "the cells' own signals measured (cloud_study.signals)"
         assert "STUDY CONFIRMED BY ANOTHER WALK" in rs_.stdout and "STUDY KEPT BY WHAT ONE WALK KNOWS" in rs_.stdout, [l_[:300] for l_ in rs_.stdout.splitlines() if "STUDY" in l_ or "TOGETHER" in l_]

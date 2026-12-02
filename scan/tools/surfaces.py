@@ -296,6 +296,7 @@ DECK_THRU = [0]        # squares the labeller's deck was not taken on: the groun
 SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
 STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply wtrees-apply wt-rays=4 tree-near built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143, 144, 147
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
+DECK_SEEN = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("deck-seen=")), 3)   # sight lines to the ground through a deck's height for "no boards here"
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
@@ -1439,7 +1440,11 @@ def load_walk(d):
             rng_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1).astype(np.float32)
             CLOUD_MAP.append({"name": wname_, "e": cth * xs_ - sth * (-zs_) + T["tx"], "n": sth * xs_ + cth * (-zs_) + T["ty"],
                               "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "q": t_[4], "gy": t_[5].astype(np.float64), "pic": t_[7],
-                              "fill": t_[8], "conf": t_[9], "rng": rng_, "sig": t_[10], "built": not left_})
+                              "fill": t_[8], "conf": t_[9], "rng": rng_, "sig": t_[10], "built": not left_,
+                              # the camera on the map and over the cell's own ground (cloud_study.ground_through)
+                              "ce": cth * t_[6][:, 0].astype(np.float64) - sth * (-t_[6][:, 2].astype(np.float64)) + T["tx"],
+                              "cn": sth * t_[6][:, 0].astype(np.float64) + cth * (-t_[6][:, 2].astype(np.float64)) + T["ty"],
+                              "ch": t_[6][:, 1].astype(np.float64) - t_[5].astype(np.float64)})
         else:
             z_ = np.zeros(0)
             CLOUD_MAP.append({"name": wname_, "e": z_, "n": z_, "h": z_, "kind": np.zeros(0, np.uint8), "used": np.zeros(0, np.uint8),
@@ -2189,6 +2194,30 @@ def main():
               f"OPEN {int(deck_sq.sum() * SQ):,} sq ft ({int(l_deck.sum() * SQ):,} from the lidar's shapes, {int((w_deck & deck_sq & ~l_deck).sum() * SQ):,} from the walks alone).")
     if any(Ps):
         print(f"  ARCORE'S SURFACES: {pstat['walls']} walls, {pstat['walls kept']} of them along built things the labels saw (the rest, a fence or a hedge, left out); {pstat['floors']} floors off the ground of 16 sq ft or more, {pstat['floors kept']} where the labels saw a floor; {pstat['ceilings']} ceilings over 6 ft.")
+    # NO BOARDS WHERE THE GROUND WAS SEEN THROUGH THEIR HEIGHT (2026-12-01, docs/SCAN-PLAN.md 148; the owner, of deck
+    # squares that are "grass, brick patio, leaf-off shrubs, and dormant/died-back plants" with the deck's stairs, the
+    # covered deck, the hot tub and the house only "on the perimeter"). A deck's boards hide the ground under them from
+    # a camera above them: a sight line that ended on the ground and came down through the boards' height over a square
+    # says there are none there (cloud_study.ground_through; DECK_SEEN lines from 2 pictures or more). Boards lying
+    # flat by their SHAPE in the square are believed over it (a line through a railing's foot, a walk set a foot off).
+    # It needs the 3D cells' cameras, so it speaks only when the together file is being made (--cloud).
+    if CLOUD_MAP and deck_sq.any() and "deck-thru-asis" not in STUDY and any("ce" in w_ for w_ in CLOUD_MAP):
+        import cloud_study as CS
+        gl_, gp_ = CS.ground_through(CLOUD_MAP, i0, j0, W, H, CELL)
+        lv_ = np.clip(np.round((top_deck - 0.3) / 0.15), 0, gl_.shape[0] - 1).astype(int)
+        yy_, xx_ = np.mgrid[0:H, 0:W]
+        thr_ = (gl_[lv_, yy_, xx_] >= DECK_SEEN) & (gp_[lv_, yy_, xx_] >= 2)
+        nb_, p10b, p50b, p90b, _nsb = sq_stats(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M))
+        boards_ = (nb_ >= MIN_PTS) & (2 * nb_ >= ground_all) & (p90b - p10b < FLAT_M) & (p50b >= DECK_M[0]) & (p50b <= DECK_M[1])
+        cut_ = deck_sq & thr_ & ~boards_
+        # the same test on the solid squares, counted and not applied (a wall hides the ground behind it as boards do)
+        ls_ = np.clip(np.round((np.minimum(top_solid, 1.8) - 0.3) / 0.15), 0, gl_.shape[0] - 1).astype(int)
+        sol_ = solid_sq & (gl_[ls_, yy_, xx_] >= DECK_SEEN) & (gp_[ls_, yy_, xx_] >= 2)
+        STUDY_SAID.append(f"STUDY NO BOARDS WHERE THE GROUND WAS SEEN THROUGH THEIR HEIGHT: of the {int(deck_sq.sum() * SQ):,} sq ft of open structure, the ground seen down through the boards' height "
+                          f"({DECK_SEEN} lines or more, from 2 pictures or more) on {int((deck_sq & thr_).sum() * SQ):,}; boards lying flat by their shape there, kept, {int((deck_sq & thr_ & boards_).sum() * SQ):,}; "
+                          f"taken off {int(cut_.sum() * SQ):,} (one line or more, not enough to take off, on {int((deck_sq & ~thr_ & (gl_[lv_, yy_, xx_] >= 1)).sum() * SQ):,} more); open structure then {int((deck_sq & ~cut_).sum() * SQ):,} sq ft. "
+                          f"THE SOLID SQUARES, the same test counted and not applied: {int(sol_.sum() * SQ):,} of {int(solid_sq.sum() * SQ):,} sq ft.")
+        deck_sq = deck_sq & ~cut_
     # THE POOL'S SQUARES (2026-11-28): its own kind on the map, over the ground and over what the built rule made of it
     pool_c = (BK == POOL_K) & ~veto_far
     pool_sq = np.zeros((H, W), bool)
