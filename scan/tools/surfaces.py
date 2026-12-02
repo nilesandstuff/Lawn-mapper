@@ -313,6 +313,7 @@ STUDY_SAID = []        # printable lines, in the together file's log
 # reach, and the sky, followed out onto the lidar's tops
 FAR_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3), code 1 building 2 tree, rgb (k, 3))
 YK_BUILT, YK_TREE, YK_GROUND = set(), set(), set()
+HOT_SEEN = [0, 0, 0, 0]  # the yard labeller's hot tub: pictures with a .yk, its pixels named so, of them with a depth cell, of them built cells off the ground
 YK_HOT = set()         # the yard labeller's hot tub among its kinds: a low solid thing by name (its built cells carry HOT_LABEL in the phone's label's place)
 HOT_LABEL = 1000
 WALK_GROUND = []       # the walk being read: (x0, z0, cell, ground height grid [z, x]), session
@@ -1074,6 +1075,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                 if os.path.exists(fh_):
                     hb_ = np.fromfile(fh_, dtype=np.uint8)
                     if len(hb_) >= 4 + nx * ny and (int(hb_[0]) | (int(hb_[1]) << 8)) == nx:
+                        hp_ = np.isin(hb_[4:4 + nx * ny], list(YK_HOT))
+                        HOT_SEEN[0] += 1; HOT_SEEN[1] += int(hp_.sum()); HOT_SEEN[2] += int(hp_[np.flatnonzero(m)].sum()); HOT_SEEN[3] += int(hp_[np.flatnonzero(m)][sb].sum())
                         sl_ = np.where(np.isin(hb_[4:4 + nx * ny][np.flatnonzero(m)][sb], list(YK_HOT)), HOT_LABEL, sl_).astype(np.int16)
             SR.append(dist[m][sb]); SL.append(sl_)
         if g.any():
@@ -2253,6 +2256,21 @@ def main():
     # the ground there, from two sources; closed over, in pieces of 9 sq ft or more. Solid, and no deck's.
     hot_c = bok & (BL == HOT_LABEL) & (BH > 0.15) & (BH <= STRUCT_TOP_M)
     if YK_HOT:
+        STUDY_SAID.append(f"STUDY THE HOT TUB IN THE PICTURES: {HOT_SEEN[0]:,} pictures with the yard labeller's kinds (and a built cell); pixels it names a hot tub {HOT_SEEN[1]:,}, of them with a depth cell {HOT_SEEN[2]:,}, of them built cells off the ground {HOT_SEEN[3]:,}.")
+        if YARD_MAP:       # the by-name labeller (yard_labels.py, CLIPSeg) on the same question
+            import yard_labels as YL
+            hi_ = [t_[0] for t_ in YL.THINGS].index("hot tub") + 1
+            ye_ = np.concatenate([a_[0] for a_ in YARD_MAP]); yn_ = np.concatenate([a_[1] for a_ in YARD_MAP]); yi_ = np.concatenate([a_[2] for a_ in YARD_MAP]).astype(int)
+            yc_, yr_ = np.floor(ye_ / CELL).astype(int) - i0, np.floor(yn_ / CELL).astype(int) - j0
+            yo_ = (yc_ >= 0) & (yr_ >= 0) & (yc_ < W) & (yr_ < H)
+            ya_ = np.bincount(yr_[yo_] * W + yc_[yo_], minlength=H * W).reshape(H, W)
+            yh_ = np.bincount((yr_ * W + yc_)[yo_ & (yi_ == hi_)], minlength=H * W).reshape(H, W)
+            cq_ = (yh_ >= 5) & (2 * yh_ >= ya_)
+            cl_, cn_ = ndimage.label(ndimage.binary_closing(cq_, structure=np.ones((3, 3))) | cq_, structure=np.ones((3, 3)))
+            sz_ = np.sort(np.bincount(cl_.ravel())[1:])[::-1] if cn_ else np.zeros(0, int)
+            STUDY_SAID.append(f"STUDY THE HOT TUB BY THE BY-NAME LABELLER: {int((yi_ == hi_).sum()):,} cells named a hot tub of {len(yi_):,} named anything; squares where it is 5 cells or more and half of the named cells {int(cq_.sum() * SQ):,} sq ft "
+                              f"(on deck squares {int((cq_ & deck_sq).sum() * SQ):,}, solid {int((cq_ & solid_sq).sum() * SQ):,}, a roof over open air {int((cq_ & roof_sq & ~deck_sq & ~solid_sq).sum() * SQ):,}, none of those {int((cq_ & ~deck_sq & ~solid_sq & ~roof_sq).sum() * SQ):,}); "
+                              f"its pieces, largest first, sq ft: {', '.join(str(int(v_ * SQ)) for v_ in sz_[:8]) or 'none'}.")
         STUDY_SAID.append(f"STUDY THE HOT TUB'S CELLS: the yard labeller's kinds name a hot tub; built cells carrying its name {int((BL == HOT_LABEL).sum()):,}, of them not vetoed and 6 in to {STRUCT_TOP_M * 3.281:.0f} ft up {int(hot_c.sum()):,}"
                           + (f", by kind: " + ", ".join(f"{k_} {int((hot_c & (BK == k_)).sum()):,}" for k_ in (8, 9, 10, POOL_K)) if hot_c.any() else "") + ".")
     if hot_c.any():
