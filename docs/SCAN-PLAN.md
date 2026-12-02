@@ -7055,3 +7055,46 @@ SPECULATION:
     10-68 pictures a walk, but it also holds "sandbox" in 79-265, so its word alone is no witness.
   - A finer cover layer (pavers / slab, gravel / mulch-bare, evergreen) could be written beside the map's squares from
     this vote without touching the twelve kinds the geometry rules read. Not built.
+
+## 153. Far trees from the phone's own depth where pictures agree; no tree line on the lidar's crowns (S6 46830531324, 46832172983 published 2:27 am, 46832894547, 46833444477, 46834072031 published; Wed 2026-12-02, about 2:05-2:45 am Eastern)
+
+FOUND, a mistake of 151: taking wtrees-apply out of STUDY_DEFAULT let far-apply put tree lines back ON THE LIDAR'S
+CROWNS (used 4, as before 143), so the 2:04 am file still had line-placed tree points (4,975 sq ft of squares 6 ft up
+or more; 70% on NAIP's canopy, 93% within 7 ft, as the lidar's own crowns are). The owner: "I'm not liking the
+reliance on the lidar." far-apply now places built lines only; the study word far-trees puts the tree ones back for a
+measure. Republished 2:27 am (46832172983): 3,056,618 points, no placed tree; THE MAP'S CANOPY 6 ft up or more is then
+1,626 sq ft (55% on NAIP's canopy, 86% within 7 ft).
+ALSO FOUND: the together file's thinning dropped each point's camera (ce, cn, ch), so the first run of the far-tree
+rows failed (IndexError); take() carries them now.
+HARD (nine walks; NAIP read from every frame together, which calls 79% of the lidar's crowns canopy and 21% of the
+lidar's open ground canopy near the walks; "on" = on NAIP's canopy, "near" = within 7 ft of it):
+  - EVERY TREE CELL KEPT, NO tree-near, NO trust (46830531324), by part, squares 6 ft up or more:
+      own depth, camera within 13 ft        1,003 sq ft   on 51%   near 84%
+      own depth, 13-26 ft                   9,966         50%      81%
+      own depth, beyond 26 ft              26,442         46%      75%
+      past 13 ft, 1 picture in its block   26,525         46%      75%     (2 ft square, 1.6 ft high, one walk)
+      past 13 ft, 2-3 pictures             16,100         51%      83%
+      past 13 ft, 4-9 pictures              3,700         64%      92%
+      past 13 ft, 10 or more                   76         42%     100%
+      4 or more, cameras under 3 ft apart     960         65%      95%
+      4 or more, cameras 3-10 ft apart      1,563         62%      90%
+      4 or more, cameras 10 ft or more      2,589         68%      95%
+      one walk alone / two / three or more 17,382 / 6,810 / 6,741   41% / 51% / 60%   69% / 81% / 89%
+    How far apart the cameras stood makes no difference; how many pictures does.
+  - tree-agree=4 (a tree cell past 13 ft, not both near and raw, KEPT where 4 pictures or more of its walk put a tree
+    cell in its block): 260,928 of 1,495,398 far tree cells kept. With the default's trust cut after it (46832894547):
+    the trust table took 212,475 of 312,564 tree cells, the map's canopy 2,707 sq ft, 55% / 85%. With the agreed
+    cells exempt from the trust cut (46833444477): the map's canopy 4,994 sq ft, 58% / 87%; own depth 13-26 ft 2,650
+    sq ft 62% / 92%, beyond 26 ft 3,648 sq ft 62% / 90%; 12-25 ft up 2,485 sq ft 68% / 95%, 25 ft up or more 1,694
+    sq ft 70% / 97%; two walks 951 sq ft 74% / 97%. NAIP's canopy within 10 ft of ground the walks saw (20,346 sq
+    ft): the map's canopy within 7 ft of 47% of it (the lidar's crowns 93%).
+  - PUBLISHED AS A TRIAL (46834072031), for the owner's look: the agreed far tree points carry 5 in the file's "used"
+    byte and show blue in the trees-only view. NOT in STUDY_DEFAULT: an S4 after a walk makes the file without them.
+SPECULATION:
+  - That these far points are trees to the owner's eye. NAIP rates them above the near depth the owner called good
+    (50% / 83%), but NAIP rated nothing the owner rejected this well either, so it has not yet been wrong in this
+    direction; the look decides.
+  - The trust table's "confirmed" (another walk's best depth in the block) may be the wrong witness for anything far
+    and high, not only trees.
+  - Most users will have one or two walks; the rule counts pictures within one walk, so it does not need many walks.
+    Not measured on one walk alone.
