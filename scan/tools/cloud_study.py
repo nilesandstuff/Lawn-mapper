@@ -1477,6 +1477,17 @@ def naip_canopy(walks, NG, LG, up=1.83, block_m=10.0, tol=(0.0, 1.0, 2.0, 3.0)):
                           ("past 13 ft, 4 or more, cameras 10 ft or more apart", (npc >= 4) & (base >= 3.0)), ("past 13 ft, 10 or more, cameras 10 ft or more apart", (npc >= 10) & (base >= 3.0))):
             if m_.any():
                 part(name_, r[m_], c[m_])
+        # ... AND BY HOW MANY OTHER PICTURES OF THE WALK MEASURED A DEPTH STRAIGHT THROUGH THE CELL (seen_through, the
+        # study word thru; 2026-12-02, the strays the owner still sees among the agreed far trees): a bare crown is
+        # legitimately seen through, so the question is whether the count separates canopy from not at all.
+        if "sig" in w and w["sig"].shape[1] > 14 and w["sig"][:, 14].any():
+            th = w["sig"][:, 14][t][ok].astype(np.int64); hh = w["h"][t][ok]
+            for name_, m_ in (("past 13 ft, no other picture's depth through it", th == 0), ("past 13 ft, 1-2 pictures' depth through it", (th >= 1) & (th <= 2)),
+                              ("past 13 ft, 3-9 through it", (th >= 3) & (th <= 9)), ("past 13 ft, 10 or more through it", th >= 10),
+                              ("past 13 ft, 6-12 ft up, none through it", (th == 0) & (hh < 3.66)), ("past 13 ft, 6-12 ft up, 3 or more through it", (th >= 3) & (hh < 3.66)),
+                              ("past 13 ft, 12 ft up or more, none through it", (th == 0) & (hh >= 3.66)), ("past 13 ft, 12 ft up or more, 3 or more through it", (th >= 3) & (hh >= 3.66))):
+                if m_.any():
+                    part(name_, r[m_], c[m_])
     # THE PLACED POINTS BY HOW FAR THEY STAND FROM A TREE THE PHONE'S OWN DEPTH TOUCHED (any walk's tree cell with its own
     # depth, a foot or more up): is a line's tree found where the depth found one?
     own = np.zeros((H, W), bool); plc = []
