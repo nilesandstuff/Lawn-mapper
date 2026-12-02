@@ -2682,7 +2682,7 @@ def main():
                     nm8_ = {0: "nothing", 1: "turf", 2: "paving", 3: "porous", 4: "solid", 5: "deck", 6: "pool", 7: "a roof over open air", 9: "guessed turf", 10: "guessed paving"}
                     print(f"     LOW PLANTS AS THEIR GROUND (the yard labeller's plants 6 in to 2 ft up, none taller over them): {lp_['low'] * SQ:,.0f} sq ft of squares; already on "
                           + (", ".join(f"{nm8_.get(k_, k_)} {v_ * SQ:,.0f}" for k_, v_ in sorted(lp_["on"].items())) or "none")
-                          + f"; of those on nothing, by the square's own ground cells {lp_['own'] * SQ:,.0f}, by the nearest ground within 4 ft {lp_['near'] * SQ:,.0f}, left as nothing {lp_['left'] * SQ:,.0f}"
+                          + f"; of those on nothing and not erased by the owner, by the square's own ground cells {lp_['own'] * SQ:,.0f}, by the nearest ground within 4 ft {lp_['near'] * SQ:,.0f}, left as nothing {lp_['left'] * SQ:,.0f}"
                           + f"; made guessed turf {lp_['to'][9] * SQ:,.0f}, guessed paving {lp_['to'][10] * SQ:,.0f}, porous {lp_['to'][3] * SQ:,.0f}"
                           + (" (COUNTED ONLY, the map as it was)." if "low-asis" in STUDY else "."))
                     if "low-asis" not in STUDY:
