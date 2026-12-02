@@ -304,6 +304,8 @@ STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tr
 # 2026-12-02: "The blue tree points look decent. There's some stray points out of place, but far fewer than the yellow
 # dots were"; 153, 154).
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
+if "default" in STUDY:      # the word default: the default's words, and whatever is written beside it (S6 with no words means none,
+    STUDY = (STUDY - {"default"}) | set(STUDY_DEFAULT.split())   # which once published an unfiltered file, 2026-12-02 1:50 pm)
 TREE_AGREE = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree=")), 0)   # a tree's depth past TREE_NEAR_M kept where this many pictures put a tree in its 2 ft block (0: none kept; docs/SCAN-PLAN.md 153)
 AGREE_SAID = []        # by walk: far tree cells, of them kept by the pictures agreeing
 # m (6 ft): an agreed far tree cell lower than this is left out. FAR DEPTH IS FOR WHAT IS OVERHEAD (2026-12-02, docs/

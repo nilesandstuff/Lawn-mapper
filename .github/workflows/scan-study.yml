@@ -12,7 +12,7 @@ on:
         description: 'The map, by its first walk (as S4 kept it)'
         default: '1795898565063'
       study:
-        description: 'The study switches for surfaces.py (SURF_STUDY): words, = and numbers only'
+        description: 'The study switches for surfaces.py (SURF_STUDY): words, = and numbers only. EMPTY MEANS NONE: write default for the live rules, and more words beside it'
         default: ''
       publish:
         description: 'yes: the together file made here replaces the map''s'
