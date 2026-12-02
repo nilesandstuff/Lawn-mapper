@@ -479,6 +479,102 @@ def march(C, D, code, ground, tomap, L, step=0.3, start=1.0, reach=45.0):
     return {"hit": k, "pos": np.c_[p[:, 0], p[:, 1] - G[gj, gi], p[:, 2]], "gy": G[gj, gi], "under": hit_u[k], "what": hit_w[k], "range": hit_s[k], "over": over_sq}
 
 
+# ---------------------------------------------------------------- a roof's top from the walk's own sky (2026-12-02)
+
+SKY_DZ = 0.25      # m: a block's height
+SKY_NZ = 80        # blocks up: 20 m over the walk's ground
+
+
+def sky_blocks(C, D, pic, ground, tomap, L, block=2, dz=SKY_DZ, nz=SKY_NZ, step=0.25, start=1.0, reach=45.0):
+    """THE AIR THE SKY WAS SEEN THROUGH, IN BLOCKS OVER THE MAP (the owner, 2026-11-30: "use the improved sky labels to
+    get a better view of roof peaks"). C cameras, D directions (n, 3) of the pixels the yard labeller calls sky, pic
+    their pictures; ground and tomap as march's; L only for its squares (i0, j0, cell, the shape of tops): a block is
+    `block` of them square and dz high over the walk's own ground. A sky line says the whole of its way is empty.
+    -> (lines, pics) int32 (nz, Hb, Wb): the sky lines that crossed each block (once a line), and the pictures."""
+    gx0, gz0, gc, G = ground
+    H, W = L["tops"].shape
+    Hb, Wb = -(-H // block), -(-W // block)
+    lines = np.zeros(nz * Hb * Wb, np.int32); pics = np.zeros(nz * Hb * Wb, np.int32)
+    if not len(C):
+        return lines.reshape(nz, Hb, Wb), pics.reshape(nz, Hb, Wb)
+    S = np.arange(start, reach, step)
+    order = np.argsort(pic, kind="stable")
+    for idx in np.split(order, np.flatnonzero(np.diff(np.asarray(pic)[order])) + 1):
+        mine = []
+        for a in range(0, len(idx), 2000):
+            ix = idx[a:a + 2000]
+            p = C[ix][:, None, :] + D[ix][:, None, :] * S[None, :, None]
+            gi = np.clip(np.floor((p[..., 0] - gx0) / gc).astype(np.int64), 0, G.shape[1] - 1); gj = np.clip(np.floor((p[..., 2] - gz0) / gc).astype(np.int64), 0, G.shape[0] - 1)
+            z = np.floor((p[..., 1] - G[gj, gi]) / dz).astype(np.int64)
+            e, n = tomap(p[..., 0], p[..., 2])
+            c = np.floor(e / L["cell"]).astype(np.int64) - L["i0"]; r = np.floor(n / L["cell"]).astype(np.int64) - L["j0"]
+            ok = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (z >= 0) & (z < nz)
+            if not ok.any():
+                continue
+            key = (z[ok] * Hb + r[ok] // block) * Wb + c[ok] // block
+            ray = np.broadcast_to(np.arange(len(ix))[:, None], ok.shape)[ok]
+            vox = np.unique(key * len(ix) + ray) // len(ix)             # a block once a line
+            np.add.at(lines, vox, 1)
+            mine.append(vox)
+        if mine:
+            pics[np.unique(np.concatenate(mine))] += 1                  # a block once a picture
+    return lines.reshape(nz, Hb, Wb), pics.reshape(nz, Hb, Wb)
+
+
+def sky_ceiling(lines, pics, dz=SKY_DZ, lines_min=3, pics_min=2, run=4):
+    """THE LOWEST HEIGHT THE SKY WAS SEEN DOWN TO over each block column: the bottom of the lowest `run` blocks in a row
+    (1 m) that each had lines_min sky lines from pics_min pictures through them. A line or two that the labeller
+    called sky on a wall crosses a column in one block's height; a metre of them in a row from several pictures is
+    open air. Whatever stands in the column is no higher than this: from the ground a roof's RIDGE makes the line
+    against the sky when it is seen from far enough off, its eave when from near, so the height is the roof's own at
+    those and over it in between. -> float (Hb, Wb) metres over the ground, nan where the sky was not seen so."""
+    seen = (lines >= lines_min) & (pics >= pics_min)
+    nz = seen.shape[0]
+    ok = seen[:nz - run + 1].copy()
+    for k in range(1, run):
+        ok &= seen[k:nz - run + 1 + k]
+    first = np.argmax(ok, axis=0).astype(np.float64)
+    return np.where(ok.any(axis=0), first * dz, np.nan)
+
+
+def roof_sky_said(walks_lp, L, block=2, dz=SKY_DZ):
+    """THE ROOFS' TOPS FROM THE WALK'S OWN SKY, AGAINST THE LIDAR'S (a study's measure; the lidar is the witness, roofs
+    being what it sees best). walks_lp: [(name, lines, pics)] of sky_blocks, one a walk. For every walk pooled and
+    for each alone: of the lidar's building blocks (half or more of a block's squares under a lidar building; its top
+    the mean of them), how many the sky was seen down to, and that height less the lidar's top; the same for the
+    RIDGE blocks (the highest square within 6 in of the highest within 2 blocks every way, 8 ft up or more). -> printable lines"""
+    from scipy import ndimage
+    tops = np.asarray(L["tops"], np.float64)
+    H, W = tops.shape; Hb, Wb = -(-H // block), -(-W // block)
+    pad = np.zeros((Hb * block, Wb * block)); pad[:H, :W] = tops
+    t4 = pad.reshape(Hb, block, Wb, block)
+    top = t4.max(axis=(1, 3)); bld = (t4 > 0).mean(axis=(1, 3)) >= 0.5
+    ridge = bld & (top >= 2.44) & (top >= ndimage.maximum_filter(top, size=5) - 0.15)
+    # measured against the MEAN of a block's roof squares: over a pitched roof a line along the slope passes lower
+    # over a block's low side than its high side stands, so the sky is rightly seen down to between the two
+    top = np.where(bld, t4.sum(axis=(1, 3)) / np.maximum((t4 > 0).sum(axis=(1, 3)), 1), 0.0)
+    ft = 3.281; bft = (block * float(L["cell"]) * ft) ** 2
+    bands = ((-1e9, -0.91, "over 3 ft UNDER the lidar's top"), (-0.91, -0.3, "1-3 ft under"), (-0.3, 0.3, "within 1 ft"), (0.3, 0.91, "1-3 ft over"), (0.91, 1.83, "3-6 ft over"), (1.83, 3.05, "6-10 ft over"), (3.05, 1e9, "over 10 ft over"))
+
+    def said(lines, pics):
+        ce = sky_ceiling(lines, pics, dz)
+        out = []
+        for nm, m in (("the lidar's building blocks", bld), ("its RIDGE blocks", ridge)):
+            k = m & np.isfinite(ce)
+            if not k.any():
+                out.append(f"{nm} {int(m.sum() * bft):,} sq ft, the sky seen down to none"); continue
+            g = ce[k] - top[k]
+            out.append(f"{nm} {int(m.sum() * bft):,} sq ft, the sky seen down to {100 * k.sum() / max(1, m.sum()):.0f}%: that height less the lidar's top in the middle {np.median(g) * ft:+.1f} ft "
+                       f"(10th-90th {np.percentile(g, 10) * ft:+.1f} to {np.percentile(g, 90) * ft:+.1f}); " + ", ".join(f"{b_} {100 * ((g >= lo) & (g < hi)).mean():.0f}%" for lo, hi, b_ in bands))
+        return "; ".join(out)
+    L_ = sum(a_[1].astype(np.int64) for a_ in walks_lp); P_ = sum(a_[2].astype(np.int64) for a_ in walks_lp)
+    lines_ = [f"STUDY THE ROOFS' TOPS FROM THE WALK'S OWN SKY (blocks of {block * float(L['cell']) * ft:.0f} ft, {dz * 39.37:.0f} in high; the sky seen down to: the bottom of the lowest metre of blocks each with 3 sky lines from 2 pictures), every walk: " + said(L_, P_) + "."]
+    for nm, l_, p_ in walks_lp:
+        if len(walks_lp) > 1:
+            lines_.append(f"STUDY THE ROOFS' TOPS FROM THE WALK'S OWN SKY, walk {nm} alone: " + said(l_, p_) + ".")
+    return lines_
+
+
 ROOMS = ("lidar", "lidar-depth", "grown-depth", "shaped-depth", "anywhere-depth")
 
 

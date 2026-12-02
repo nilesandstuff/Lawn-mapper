@@ -530,6 +530,34 @@ def noise_check():
     Dm = np.array([[1.0, 0.1, 0.0], [1.0, 0.6, 0.0], [1.0, 0.15, 0.0]]); Dm /= np.linalg.norm(Dm, axis=1, keepdims=True)
     mr = CS.march(np.tile([0.0, 1.5, 0.0], (3, 1)), Dm, np.array([1, 1, 0], np.uint8), (0.0, -30.0, 1.0, G), tomap, Lg)
     assert list(mr["hit"]) == [0, 2] and abs(mr["pos"][0][0] - 20.0) < 0.5 and 3.0 < mr["pos"][0][1] < 4.0 and list(mr["what"]) == [1, 1], mr
+    # A ROOF'S TOP FROM THE WALK'S OWN SKY (cloud_study.sky_blocks, sky_ceiling): a gable roof 8 m by 10 m, eaves 3 m
+    # up, the ridge 6 m, on flat ground; cameras 1.5 m up on a ring 14 m off and on one 6 m off, each looking every
+    # way; a pixel is sky where its line never goes under the roof (march, the roof as the lidar's top). From the sky
+    # lines alone the ridge comes out within 2 ft of 6 m and is never put under the roof.
+    Gr = np.zeros((80, 80))
+    Lr = {"i0": -40, "j0": -40, "cell": 0.5, "tops": np.zeros((80, 80)), "vtops": np.zeros((80, 80))}
+    xs_ = (np.arange(80) - 40 + 0.5) * 0.5
+    Lr["tops"][20:60, 24:56] = np.broadcast_to(6.0 - 3.0 * np.abs(xs_[24:56]) / 4.0, (40, 32))        # e -4..4, n -10..10
+    az_, el_ = np.meshgrid(np.radians(np.arange(0, 360, 3)), np.radians(np.arange(2, 60, 2)))
+    Dr = np.c_[(np.cos(el_) * np.cos(az_)).ravel(), np.sin(el_).ravel(), (np.cos(el_) * np.sin(az_)).ravel()]
+    cams_ = [(rr_ * np.cos(a_), 1.5, rr_ * np.sin(a_)) for rr_ in (14.0, 9.0) for a_ in np.radians(np.arange(0, 360, 20))]
+    Cr = np.concatenate([np.tile(c_, (len(Dr), 1)) for c_ in cams_]); Dr2 = np.tile(Dr, (len(cams_), 1))
+    Pr = np.repeat(np.arange(len(cams_)), len(Dr))
+    gr_ = (-40.0, -40.0, 1.0, Gr)
+    mrr = CS.march(Cr, Dr2, np.zeros(len(Cr), np.uint8), gr_, tomap, Lr, step=0.1)
+    sky_ = np.ones(len(Cr), bool); sky_[mrr["hit"]] = False
+    ln_, pc_ = CS.sky_blocks(Cr[sky_], Dr2[sky_], Pr[sky_], gr_, tomap, Lr)
+    ce_ = CS.sky_ceiling(ln_, pc_)
+    tb_ = Lr["tops"].reshape(40, 2, 40, 2).mean(axis=(1, 3))          # a block's roof in the middle (roof_sky_said's own measure)
+    rid_ = (tb_ >= 5.5) & np.isfinite(ce_)
+    assert rid_.sum() >= 10, int(rid_.sum())
+    gap_ = ce_[rid_] - tb_[rid_]
+    assert np.median(np.abs(gap_)) <= 0.4 and gap_.min() >= -0.4, (float(np.median(gap_)), float(gap_.min()), float(gap_.max()))
+    on_ = (tb_ > 0) & np.isfinite(ce_)
+    assert (ce_[on_] - tb_[on_]).min() >= -0.5, float((ce_[on_] - tb_[on_]).min())
+    rs_ = CS.roof_sky_said([("1", ln_, pc_)], Lr)
+    assert len(rs_) == 1 and "RIDGE" in rs_[0], rs_
+    print(f"surfaces selftest, a roof's top from the sky: ok (the ridge {np.median(gap_) * 3.281:+.1f} ft from the roof's own in the middle, on {int(rid_.sum())} blocks; the whole roof never more than {-(ce_[on_] - tb_[on_]).min() * 3.281:.1f} ft under)")
     print(f"surfaces selftest, the depth that looked through a wall: ok (behind {oc[24000:27000].mean():.0%} out, the side wall's far end {oc[30000:].mean():.0%})")
 
 

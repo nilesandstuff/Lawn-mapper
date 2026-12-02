@@ -320,6 +320,7 @@ DECK_SEEN = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("deck-s
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
+ROOF_SKY = []          # (study roof-sky) by walk: (name, sky lines through each block over the map, pictures); cloud_study.sky_blocks
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
 SIG_ON = bool({"signals", "rim", "rim-apply", "thru", "trust-thru"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
 SIG_N = 15             # cloud_study.SIG_N
@@ -931,6 +932,12 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             STUDY_SAID.extend(CS.naip_canopy(walks, NAIP_GRID, LIDAR_GRID))
         except Exception as e_:
             STUDY_SAID.append(f"STUDY THE CANOPY FROM ABOVE: not measured ({type(e_).__name__}).")
+    if ROOF_SKY and LIDAR_GRID is not None:
+        import cloud_study as CS
+        try:
+            STUDY_SAID.extend(CS.roof_sky_said(ROOF_SKY, LIDAR_GRID))
+        except Exception as e_:
+            STUDY_SAID.append(f"STUDY THE ROOFS' TOPS FROM THE WALK'S OWN SKY: not measured ({type(e_).__name__}: {str(e_)[:80]}).")
     for l_ in STUDY_SAID:
         print("     " + l_)
 WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
@@ -1523,6 +1530,10 @@ def load_walk(d):
                 LG_, ss_ = CS.shapes_by_walk(LIDAR_GRID, em_, nm2_, t_[1], t_[4], t_[0][:, 1])
                 SHAPE_SAID.append((ss_["squares"], ss_["plants"], ss_["sqft"], ss_["seen"], ss_["low"]))
             mr_ = CS.march(C_, D_, K_, WALK_GROUND[0], tomap_, LG_)
+            if "roof-sky" in STUDY:     # A ROOF'S TOP FROM THE WALK'S OWN SKY, against the lidar's (a study's measure; SCAN-PLAN 157)
+                ks_ = K_ == 0
+                rl_, rp_ = CS.sky_blocks(C_[ks_], D_[ks_], PIC_[ks_].astype(np.int64), WALK_GROUND[0], tomap_, LIDAR_GRID)
+                ROOF_SKY.append((wname_, np.minimum(rl_, 65535).astype(np.uint16), np.minimum(rp_, 65535).astype(np.uint16)))
             if "shapes" in STUDY:       # what the walk has on each lidar shape, and the building lines put there (a study's table)
                 bk_ = (mr_["what"] == 1) & (K_[mr_["hit"]] == 1)
                 pe_, pn_ = tomap_(mr_["pos"][bk_, 0].astype(np.float64), mr_["pos"][bk_, 2].astype(np.float64))
