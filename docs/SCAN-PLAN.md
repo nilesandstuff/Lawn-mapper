@@ -7019,3 +7019,39 @@ SPECULATION:
     same block. Next to measure, against NAIP by part.
   - Shrub into the tree kind (the owner's list) would show shrubs as trees in the 3D view and change which cells
     tree-near and the rim rule ask; to be measured, not done blind.
+
+## 152. The hot tub solid on the 2D map; the 3D file without line-placed trees; the labeller's own kinds square by square (S4 46812793384 done 1:58 am; S6 46829022951 published 2:04 am; Wed 2026-12-02 Eastern)
+
+HARD (nine walks, the owner's lot):
+  - THE 2D MAP (S4 46812793384): a hot tub by name built solid on 59 sq ft (52 a deck before, 7 nothing built); solid
+    5,722 sq ft, a roof over open air 787, open (a deck's boards) 932.
+  - THE 3D FILE (S6 46829022951, the default study words, published): 3,163,687 points, no tree placed along a
+    picture's line.
+  - THE YARD LABELLER'S OWN KINDS ON THE MAP'S SQUARES (study word kinds, cloud_study.kind_detail; cells within 26 ft
+    of the camera; a square votes with 3 cells or more of the kinds asked):
+      the paved squares, 3,293 sq ft, among pavers / concrete / blacktop: concrete 2,518 (two thirds or more of the
+        vote on 2,493), pavers 189 (173), blacktop 0; no vote 586. Among every ground kind: concrete 2,489, pavers
+        180, grass 93, bare ground 11, mulch 1; no vote 519.
+      the porous squares, 2,198 sq ft, among gravel / mulch / bare ground: bare ground 764 (732), mulch 317 (261),
+        gravel 12 (12); no vote 1,105. Among every ground kind: bare ground 718, mulch 299, grass 193, concrete 35.
+      the turf squares, 19,561 sq ft: grass 12,888, every other kind 147 together; no vote 6,526.
+      what stands over 2 ft, 17,596 sq ft of squares with a vote: tree 9,137 (8,524), house 4,412, deck 1,971,
+        plant 764 (439), shrub 597 (340), movable 430 (319), evergreen 284 (162), fence 1, shed 0, hot tub 0.
+      the movable squares, 430 sq ft, on the map: paved 176, grass 134, nothing 54, solid 30, porous 15, deck 3.
+      low plants (6 in to 2 ft up, half or more of the band's cells) 869 sq ft: on nothing 439, grass 123, paved 109,
+        porous 55, solid 43, roof 29, deck 14.
+      the cells by kind (thousands; on the ground / to 2 ft / over): grass 2522/492/237, concrete 420/95/75, pavers
+        222/24/4, mulch 233/73/11, bare ground 166/97/43, gravel 21/6/4, rock 1/1/0, plant 317/262/123, shrub
+        19/54/111, tree 9/23/601, evergreen 30/64/78, house 62/214/2563, deck 83/162/607, pool 16/36/26, movable
+        38/56/68; fence 0, blacktop 0, hot tub 0, shed 0.
+  - SO: where a square has a vote, pavers against slab and mulch against bare ground are told apart decisively (two
+    thirds or more of the vote on 95-99% of the voted paved squares). THE LABELLER NAMES NO CELL AT ALL fence, hot
+    tub, shed or blacktop on these nine walks, and rock on a thousand: those classes cannot come from it as trained.
+    Half the porous squares have no vote: they are porous by the picture's colour or the phone's label, not by the
+    yard labeller's cells.
+SPECULATION:
+  - Whether the lot has a fence, blacktop or gravel at all is not known here; "0 cells" is the labeller never saying
+    the word, which is the same thing whether the thing is absent or unlearnt. The by-name labeller holds "fence" in
+    10-68 pictures a walk, but it also holds "sandbox" in 79-265, so its word alone is no witness.
+  - A finer cover layer (pavers / slab, gravel / mulch-bare, evergreen) could be written beside the map's squares from
+    this vote without touching the twelve kinds the geometry rules read. Not built.
