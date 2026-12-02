@@ -294,16 +294,23 @@ SHAPE_SAID = []        # each walk: (the lidar's built squares, those its own de
 RIM_SAID = []          # each walk: (tree cells, left out as a nearer built thing's depth on a tree label)
 DECK_THRU = [0]        # squares the labeller's deck was not taken on: the ground seen under floor cells hanging over 3 ft of height
 SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
-STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143, 144, 147
+STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tree-agree=4 built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe"   # docs/SCAN-PLAN.md 143, 144, 147, 154
 # NO TREE IS PLACED ALONG A PICTURE'S LINE (2026-12-02, docs/SCAN-PLAN.md 151): wtrees-apply is out of the default. The
 # owner's look at the anchored ones: "there's quite a lot of misses. Every yellow point in the red circles is not a
 # tree", and over the house where "a tree was visible in the distant background". NAIP said the same (149: 35-39% on
 # canopy). A tree-or-not line does not say how far along it the tree is. The tree points left are the phone's own depth
 # within 13 ft. The study words (wtrees, wtrees-apply, wt-anchor, wt-sky, wt-from) still run it for a measure.
+# AND PAST 13 FT WHERE 4 PICTURES AGREE, 6 FT UP OR MORE (tree-agree=4, in the default since the owner's look of
+# 2026-12-02: "The blue tree points look decent. There's some stray points out of place, but far fewer than the yellow
+# dots were"; 153, 154).
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
 TREE_AGREE = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree=")), 0)   # a tree's depth past TREE_NEAR_M kept where this many pictures put a tree in its 2 ft block (0: none kept; docs/SCAN-PLAN.md 153)
 AGREE_SAID = []        # by walk: far tree cells, of them kept by the pictures agreeing
-TREE_AGREE_UP = next((float(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree-up=")), 0.0)   # m: an agreed far tree cell lower than this is left out (0: none)
+# m (6 ft): an agreed far tree cell lower than this is left out. FAR DEPTH IS FOR WHAT IS OVERHEAD (2026-12-02, docs/
+# SCAN-PLAN.md 154; the owner, of the agreed points: "some points too close to the ground, where there aren't actually
+# branches"): a far depth that falls short lands nearer and LOWER than the tree, and what is low the walker passes
+# within 13 ft of sooner or later, where the near depth has it. 12% of the agreed cells were under 6 ft.
+TREE_AGREE_UP = next((float(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree-up=")), 1.83)
 WT_FROM = next((float(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-from=")), 0.0)   # m: a tree line places nothing nearer its camera than this (cloud_study.walk_trees)
 WT_SKY = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-sky=")), 0)   # blocks: a walk-only tree block must lie this near air the sky was seen through (0: not asked)
 WT_ANCHOR = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("wt-anchor=")), 0)   # steps a walk-only tree may grow from where the phone's own depth touched a tree (0: not asked)
@@ -802,7 +809,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                 keeps_.append(~(sn_ | (far_ & (w["h"] < TREE_AGREE_UP))))
             STUDY_SAID.append("STUDY THE AGREED FAR TREE CELLS BY HEIGHT (cells; of them in air the walk saw through to the ground; beside them the near tree cells): "
                               + ", ".join(f"{n_} {int(tot_[b_]):,} ({int(thr_[b_]):,}; near {int(near_[b_]):,})" for b_, (_l, _h, n_) in enumerate(bands_))
-                              + f"; left out {int(sum((~k_).sum() for k_ in keeps_)):,}" + (f" (with those under {TREE_AGREE_UP * 3.281:.0f} ft)" if TREE_AGREE_UP else "") + ".")
+                              + f"; left out {int(sum((~k_).sum() for k_ in keeps_)):,}: those in seen-through air and every one under {TREE_AGREE_UP * 3.281:.0f} ft (or under the ground).")
             if "tree-agree-asis" not in STUDY:
                 kp_ = np.concatenate(keeps_)
                 E_, N_, H_, over, seen = E_[kp_], N_[kp_], H_[kp_], over[kp_], seen[kp_]
