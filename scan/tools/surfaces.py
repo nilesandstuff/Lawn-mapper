@@ -764,6 +764,10 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             if rt_ is not None and "trust-table" in STUDY:      # the fitted rates, whole percent (-1 none), to keep
                 STUDY_SAID.append("STUDY TRUST TABLE " + json.dumps([-1 if not np.isfinite(v_) else int(round(100 * v_)) for v_ in rt_], separators=(",", ":")))
             if "trust-apply" in STUDY and said_:
+                if TREE_AGREE:         # the far tree cells the pictures agree on have their own witness: not cut by this
+                    # one (its "confirmed" is another walk's best depth there, which seldom reaches a far crown: of
+                    # 260,928 agreed cells it left 790 sq ft of 3,700; docs/SCAN-PLAN.md 153)
+                    keeps_ = [k_ | ((w["kind"] == 6) & (w["used"] == 0) & (w["rng"] > TREE_NEAR_M) & (w["q"] < 2)) for w, k_ in zip(walks, keeps_)]
                 kp_ = np.concatenate(keeps_)
                 E_, N_, H_, over, seen = E_[kp_], N_[kp_], H_[kp_], over[kp_], seen[kp_]
                 for w, k_ in zip(walks, keeps_):
