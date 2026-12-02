@@ -17,6 +17,9 @@ on:
       publish:
         description: 'yes: the together file made here replaces the map''s'
         default: ''
+      only:
+        description: 'Only these walks of the map (ids, comma separated): what a map of fewer walks would get. Never published.'
+        default: ''
 
 permissions:
   contents: read
@@ -40,6 +43,7 @@ jobs:
           MAP: ${{ inputs.map }}
           SURF_STUDY: ${{ inputs.study }}
           PUBLISH: ${{ inputs.publish }}
+          ONLY: ${{ inputs.only }}
         run: |
           set -o pipefail
           [[ "$MAP" =~ ^[0-9]{13}$ ]] || { echo "not a map's walk"; exit 1; }
@@ -50,6 +54,18 @@ jobs:
           node scan/tools/study-r2.mjs get "$MAP" pack | tee -a study.txt
           cat pack/study-pack-* | tar -xf - && rm -rf pack
           DT=$(ls m*-dirs.txt | head -1); n=${DT#m}; n=${n%-dirs.txt}; DIRS=$(cat "$DT")
+          # ONLY SOME OF THE MAP'S WALKS (2026-12-02; the owner: "Most users of the live app won't have this many walks"):
+          # what a map of one or two walks would get from the same rules. A study only: it is never published.
+          [[ "$ONLY" =~ ^[0-9,]*$ ]] || { echo "only: walk ids and commas"; exit 1; }
+          if [ -n "$ONLY" ]; then
+            KEEP=""; for D in $DIRS; do case ",$ONLY," in *",${D#m$n-},"*) KEEP="$KEEP $D" ;; esac; done
+            KEEP=${KEEP# }
+            [ -n "$KEEP" ] || { echo "none of those walks is in the map's pack"; exit 1; }
+            F=${KEEP%% *}
+            if [ -f "m$n-$MAP/yard-kinds.json" ] && [ ! -f "$F/yard-kinds.json" ]; then cp "m$n-$MAP/yard-kinds.json" "$F/"; fi
+            DIRS=$KEEP; PUBLISH=no
+            echo "ONLY $(echo $DIRS | wc -w) of the map's walks: a study, never published." | tee -a study.txt
+          fi
           # the lidar's shapes made again (lidar-built.mjs may have learnt more since the pack: the crowns' tops, 2026-11-30)
           node scan/tools/lidar-built.mjs "m$n-$MAP" "m$n-lidar.json" | tee -a study.txt || true
           LIDAR=""; [ -f "m$n-lidar.json" ] && LIDAR="--lidar m$n-lidar.json"
@@ -63,7 +79,7 @@ jobs:
           esac
           ADE="--ade"; [ -f "m$n-$MAP/yard-kinds.json" ] && ADE="--ade --deck-label"
           start=$(date +%s)
-          python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$MAP/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$MAP/surfaces-map.json" --cloud "m$n-$MAP/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|STUDY|POINT BY POINT|Traceback|Error" | cut -c1-12000 | tee -a study.txt || true
+          python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$MAP/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$MAP/surfaces-map.json" --cloud "m$n-$MAP/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|STUDY|POINT BY POINT|BUILT THINGS:|FINER KINDS|Traceback|Error" | cut -c1-12000 | tee -a study.txt || true
           echo "surfaces.py: $(( $(date +%s) - start )) s" | tee -a study.txt
           if [ "$PUBLISH" = yes ] && [ -f "m$n-$MAP/mapcloud.bin" ]; then
             if node scan/tools/twin-r2.mjs put "$MAP" "m$n-$MAP/mapcloud.bin" | tee -a study.txt | grep -q ": kept"; then
