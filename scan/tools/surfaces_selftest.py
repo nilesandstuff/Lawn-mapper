@@ -421,6 +421,13 @@ def noise_check():
     lv_ = int(round((0.75 - 0.3) / 0.15))
     hit_ = (gl_[lv_] >= 3) & (gp_[lv_] >= 2)
     assert hit_[24:36, 41:47].mean() > 0.9 and not hit_[20:40, 20:36].any(), (hit_[24:36, 41:47].mean(), int(hit_[20:40, 20:36].sum()))
+    # and where a walk takes the boards for its ground: its ground on the deck stands the deck's height over the yard
+    yd_ = gcells(6000, 0, 60, 0, 18, (30 * c_, 8 * c_, 1.4), 20); yd_["gy"] = np.full(6000, 10.0)
+    bd_ = gcells(4000, 20, 40, 20, 40, (30 * c_, 30 * c_, 1.4), 30); bd_["gy"] = np.full(4000, 10.75)        # the boards, called ground
+    pt_ = gcells(2000, 40, 50, 20, 40, (30 * c_, 30 * c_, 1.4), 40); pt_["gy"] = np.full(2000, 10.03)        # the patio, level with the yard
+    ins_ = np.zeros((60, 60), bool); ins_[20:40, 20:50] = True
+    stp_ = CS.ground_step([{k_: np.concatenate([yd_[k_], bd_[k_], pt_[k_]]) for k_ in yd_}], 0, 0, 60, 60, c_, ins_, r=14)
+    assert abs(np.nanmedian(stp_[20:28, 22:38]) - 0.75) < 0.05 and abs(np.nanmedian(stp_[20:28, 41:49]) - 0.03) < 0.05, (np.nanmedian(stp_[20:28, 22:38]), np.nanmedian(stp_[20:28, 41:49]))
     print(f"surfaces selftest, the ground seen through where boards would lie: ok (the patio's squares crossed at the boards' height {100 * hit_[24:36, 41:47].mean():.0f}%, "
           f"the deck's own {int(hit_[20:40, 20:36].sum())}, though the yard saw the ground under it)")
     # KEPT BY WHAT ONE WALK KNOWS (cloud_study.trust): four walks see one wall with their best depth near by, and each

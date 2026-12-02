@@ -969,6 +969,42 @@ def ground_through(walks, i0, j0, W, H, cell, lev0=0.3, step=0.15, nlev=11, reac
     return (np.minimum(lines, 65535).astype(np.uint16).reshape(nlev, H, W), np.minimum(pics, 65535).astype(np.uint16).reshape(nlev, H, W))
 
 
+def ground_step(walks, i0, j0, W, H, cell, inside, r=10, low=0.15, kinds=(1, 3, 4, 5)):
+    """HOW HIGH THE GROUND A WALK SAW ON A SQUARE STANDS OVER THE YARD BESIDE IT (2026-12-01; for ground_through's
+    one way of being wrong: where a walk takes a deck's BOARDS for its ground, the boards are "ground cells at ground
+    height" and the camera's lines to them cross the lidar's deck height over the deck itself). Each walk by itself,
+    for its heights are its own: the mean height of its ground cells on a square, less the mean over the squares NOT
+    `inside` (no structure, nor within 2 squares of one) within r squares. Boards stand a deck's height over the yard;
+    a patio does not. -> (H, W) the middle of the walks' answers, nan where no walk saw both."""
+    from scipy import ndimage
+    out_ok = ~ndimage.binary_dilation(inside, structure=np.ones((3, 3), bool), iterations=2) if inside.any() else ~inside
+    ds = []
+    for w in walks:
+        if not len(w["e"]):
+            continue
+        m = np.isin(w["kind"], kinds) & (np.abs(w["h"]) <= low) & (w["q"] >= 1) & (w["used"] != 4)
+        ci = np.floor(w["e"][m] / cell).astype(np.int64) - i0; cj = np.floor(w["n"][m] / cell).astype(np.int64) - j0
+        ok = (ci >= 0) & (cj >= 0) & (ci < W) & (cj < H)
+        if ok.sum() < 50:
+            continue
+        k = cj[ok] * W + ci[ok]
+        cnt = np.bincount(k, minlength=H * W).reshape(H, W).astype(np.float64)
+        sm = np.bincount(k, weights=w["gy"][m][ok], minlength=H * W).reshape(H, W)
+        has = cnt >= 3
+        g = np.where(has, sm / np.maximum(cnt, 1), 0.0)
+        o = (has & out_ok).astype(np.float64)
+        on = ndimage.uniform_filter(o, 2 * r + 1, mode="constant"); og = ndimage.uniform_filter(g * o, 2 * r + 1, mode="constant")
+        need = 8.0 / (2 * r + 1) ** 2                                   # eight yard squares or more to stand against
+        ds.append(np.where(has & (on >= need), g - og / np.maximum(on, 1e-12), np.nan))
+    if not ds:
+        return np.full((H, W), np.nan)
+    with np.errstate(all="ignore"):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return np.nanmedian(np.stack(ds), 0)
+
+
 def seen_through(P, C, pic, src, vox=0.15, margin=0.6, start=0.5, reach=18.0, max_lines=600_000):
     """HOW MANY OTHER PICTURES OF THE WALK MEASURED A DEPTH STRAIGHT THROUGH A CELL (2026-12-01; the owner's deck: "the
     trees about 30 feet further away got closer depth points attached" -- a point hung in the air before the far thing,

@@ -2212,12 +2212,22 @@ def main():
         thr_ = (gl_[lv_, yy_, xx_] >= DECK_SEEN) & (gp_[lv_, yy_, xx_] >= 2)
         nb_, p10b, p50b, p90b, _nsb = sq_stats(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M))
         boards_ = (nb_ >= MIN_PTS) & (2 * nb_ >= ground_all) & (p90b - p10b < FLAT_M) & (p50b >= DECK_M[0]) & (p50b <= DECK_M[1])
+        # ITS ONE WAY OF BEING WRONG: a walk that takes a deck's boards for its ground (the boards then ARE ground cells
+        # at ground height, and lines to them cross the lidar's deck height over the deck). There the walk's ground
+        # stands a deck's height over the yard beside it; a patio's does not (cloud_study.ground_step). A square whose
+        # ground stands half the deck's top or more (and 8 in or more) over the yard within 10 ft is kept as boards.
+        st_ = CS.ground_step(CLOUD_MAP, i0, j0, W, H, CELL, deck_sq | solid_sq)
+        raised_ = np.isfinite(st_) & (st_ >= np.maximum(0.2, 0.5 * top_deck))
+        boards_ = boards_ | raised_
         cut_ = deck_sq & thr_ & ~boards_
+        kn_ = deck_sq & thr_ & np.isfinite(st_)
         # the same test on the solid squares, counted and not applied (a wall hides the ground behind it as boards do)
         ls_ = np.clip(np.round((np.minimum(top_solid, 1.8) - 0.3) / 0.15), 0, gl_.shape[0] - 1).astype(int)
         sol_ = solid_sq & (gl_[ls_, yy_, xx_] >= DECK_SEEN) & (gp_[ls_, yy_, xx_] >= 2)
         STUDY_SAID.append(f"STUDY NO BOARDS WHERE THE GROUND WAS SEEN THROUGH THEIR HEIGHT: of the {int(deck_sq.sum() * SQ):,} sq ft of open structure, the ground seen down through the boards' height "
-                          f"({DECK_SEEN} lines or more, from 2 pictures or more) on {int((deck_sq & thr_).sum() * SQ):,}; boards lying flat by their shape there, kept, {int((deck_sq & thr_ & boards_).sum() * SQ):,}; "
+                          f"({DECK_SEEN} lines or more, from 2 pictures or more) on {int((deck_sq & thr_).sum() * SQ):,}; boards lying flat by their shape there, kept, {int((deck_sq & thr_ & boards_ & ~raised_).sum() * SQ):,}; "
+                          f"of the squares the ground was seen through, the walks' ground there against the yard's within 10 ft known on {int(kn_.sum() * SQ):,}: standing half the deck's top or more over it (boards taken for ground, kept) {int((deck_sq & thr_ & raised_).sum() * SQ):,}, "
+                          f"in the middle {(np.median(st_[kn_]) * 39.37 if kn_.any() else 0):+.0f} in (10th-90th {(np.percentile(st_[kn_], 10) * 39.37 if kn_.any() else 0):+.0f} to {(np.percentile(st_[kn_], 90) * 39.37 if kn_.any() else 0):+.0f}), the decks' tops there in the middle {(np.median(top_deck[kn_]) * 39.37 if kn_.any() else 0):.0f} in; "
                           f"taken off {int(cut_.sum() * SQ):,} (one line or more, not enough to take off, on {int((deck_sq & ~thr_ & (gl_[lv_, yy_, xx_] >= 1)).sum() * SQ):,} more); open structure then {int((deck_sq & ~cut_).sum() * SQ):,} sq ft. "
                           f"THE SOLID SQUARES, the same test counted and not applied: {int(sol_.sum() * SQ):,} of {int(solid_sq.sum() * SQ):,} sq ft.")
         deck_sq = deck_sq & ~cut_
