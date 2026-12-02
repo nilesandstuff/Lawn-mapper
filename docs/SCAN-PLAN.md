@@ -7134,3 +7134,46 @@ SPECULATION:
   - The strays the owner still sees among the blue: not located. A candidate witness is the walk's own depth lines to
     built things and ground passing through a point's block from other pictures (cloud_study.seen_through), which
     reaches higher than the ground lines do; a bare crown is legitimately seen through, so it would need care.
+
+## 155. The strays among the agreed far trees: two witnesses measured as nothing; the ground's finer kinds beside the map's squares (S6 46929286921, 46930189293; S4 46930877512 started 12:02 pm; Wed 2026-12-02, about 11:50 am-12:05 pm Eastern)
+
+HARD (nine walks; the default words with tree-agree=4, the 6 ft floor in; NAIP read from every frame together; "on" =
+on NAIP's canopy, "near" = within 7 ft; the map's canopy 4,995 sq ft, 58% / 87%):
+  - SEEN THROUGH BY THE WALK'S OTHER PICTURES (cloud_study.seen_through, the word thru; pictures other than the cell's
+    own whose depth line passes through its 6 in block), the tree cells past 13 ft:
+      none through it            4,478 sq ft   on 60%   near 89%
+      1-2 pictures               1,163         62%      87%
+      3-9                          239         50%      90%
+      10 or more                     8          0%     100%
+      6-12 ft up, none / 3 or more          2,562 / 145     58% / 66%    86% / 85%
+      12 ft up or more, none / 3 or more    3,144 / 102     66% / 26%    95% / 97%
+    It does not separate canopy from not: the two big rows are the same, and the rows that differ are 100-240 sq ft.
+  - BY THE CLUMP OF TREE A CELL STANDS IN (every walk's tree cells in 2 ft blocks 1.6 ft high, blocks touching by a
+    face, edge or corner one clump), the tree cells past 13 ft:
+      a clump of 1-2 blocks        121 sq ft   on 68%   near 93%
+      3-9 blocks                   279         34%      72%
+      10-49                        237         59%      95%
+      50-499                       779         59%      92%
+      500 or more                3,182         61%      89%
+    No trend with size: the smallest clumps score highest, and the one low row is 279 sq ft.
+  - SO NEITHER IS APPLIED. The strays the owner sees ("some stray points out of place") are not found by either, or
+    are too few for this witness to see: NAIP at 2 ft squares cannot weigh a few hundred sq ft.
+DONE, THE GROUND'S FINER KINDS (the owner's classes of 2026-12-02; 152's vote made into a layer):
+  - surfaces.py writes, beside the map's squares (`kinds`, unchanged), `detail`: one byte a square, an index into
+    `detailKinds` = not known, turf, pavers, concrete, blacktop, gravel, mulch, bare ground, rock
+    (cloud_study.cover_detail). It only refines: a paved square (2, or 10 guessed) is pavers, concrete or blacktop by
+    the vote of the yard labeller's own kinds among its ground cells (3 cells of the three, the winner half or more);
+    a porous square (3) gravel, mulch or bare ground the same way; turf is turf; rock where rock is half a ground
+    square's cells. A square with no vote takes the nearest voted square's kind in its own connected piece within 10
+    ft (a patio is one material). The owner lumps concrete with blacktop and allows mulch with bare ground; the codes
+    keep them apart and a reader may lump.
+  - The yard labeller's ground cells are kept for it on every run (the cells within 6 in of the ground and 26 ft of
+    the camera); every cell only under the study word kinds.
+  - The start page draws them (pavers brick red, blacktop dark grey, gravel pale tan, mulch dark brown; concrete stays
+    the paving's grey, bare ground the porous brown), with a box "Finer ground" beside the others.
+  - NOT DONE of the list: evergreen apart from tree (the plants are another file, plants.py boxes: a flag per box);
+    shrub with trees (the lump YARD_TO shrub -> low plants); fence (no fence on the lot; the new property's walks);
+    low plants under 2 ft as the ground they stand on (they are not drawn as ground or plant today).
+SPECULATION:
+  - The 10 ft fill within a piece is right for a patio and wrong where a concrete walk meets a paver patio with no
+    gap: the piece is one and each unvoted square takes the nearer. Not measured; the owner's look at the 2D map.
