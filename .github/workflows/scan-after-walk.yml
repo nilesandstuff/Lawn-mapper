@@ -141,8 +141,11 @@ jobs:
             node scan/tools/lidar-built.mjs "m$n-$FIRST" "m$n-lidar.json" | tee -a after.txt || true
             if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; fi
             # THE PREPARED WALKS KEPT FOR STUDY (2026-11-30, scan/tools/study-r2.mjs): S6 runs surfaces.py on them alone
+            # THE YARD LABELLER'S KINDS BESIDE THE FIRST WALK, ALWAYS (2026-12-01): surfaces.py reads its sky, built and tree
+            # kinds from this file. It was copied only when the pack was kept, so a rebuild without "keep" (S4 46783038793,
+            # and every rebuild a new walk starts by itself) made the together file without the sky-label cut.
+            if [ -f yard.json ]; then cp yard.json "m$n-$FIRST/yard-kinds.json"; fi
             if [ "$STUDY" = keep ]; then
-              [ -f yard.json ] && cp yard.json "m$n-$FIRST/yard-kinds.json"
               echo "$DIRS" > "m$n-dirs.txt"
               tar -cf - m$n-* | split -b 90m - "study-pack-"
               node scan/tools/study-r2.mjs put "$FIRST" study-pack-* | tee -a after.txt || true
