@@ -657,8 +657,9 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         keep[o[first]] = True
         return k_[keep]
     def take(w, rows):
-        for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy", "pic", "fill", "conf", "rng", "sig"):
-            w[f] = w[f][rows]
+        for f in ("e", "h", "n", "kind", "used", "rgb", "q", "gy", "pic", "fill", "conf", "rng", "sig", "ce", "cn", "ch"):
+            if f in w:                     # (the camera's place, ce cn ch, is not on a walk with no points)
+                w[f] = w[f][rows]
     # A BUILT LABEL WHERE THE MAP CALLS NOTHING BUILT (study built-on-map; docs/SCAN-PLAN.md 147; the owner, of red points
     # in the 3D view: "there's no building. There are low plants three 8-10 foot shrubs", the points "built" by what the
     # map used them for): a cell the labeller calls built that stands more than 2 squares off every square the map
