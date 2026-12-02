@@ -2430,8 +2430,18 @@ def main():
             byname = ndimage.binary_fill_holes(ndimage.binary_closing(byname, structure=np.ones((3, 3))) | byname)
             gl_h, gn_h = ndimage.label(byname, structure=np.ones((3, 3)))
             gs_h = np.bincount(gl_h.ravel()); okp_ = (gs_h * SQ >= 9) & (gs_h * SQ <= 150); okp_[0] = False
-            hot_said.append(f"the by-name labeller: {int((yi_ == hi_).sum()):,} cells named so; pieces it starts {int(strong_.sum() * SQ):,} sq ft, grown to (sq ft each) {', '.join(str(int(v_ * SQ)) for v_ in gs_h[1:]) or 'none'}"
-                            + (f", {int((~okp_[1:]).sum())} over 150 sq ft left out" if (~okp_[1:]).any() else ""))
+            # A HOT TUB IS A BUILT THING BY ITS SHAPE TOO (2026-12-02, docs/SCAN-PLAN.md 156: the newest walk alone built
+            # a second piece of 23 sq ft that nine walks do not; the real one stood on 88-93% deck by shape): a piece is
+            # kept where half or more of its squares already hold something built by shape (a deck, solid, a roof).
+            # Study word hot-anywhere keeps every piece, as before.
+            bs_ = np.r_[0.0, ndimage.mean((deck_sq | solid_sq | roof_sq).astype(np.float64), gl_h, index=np.arange(1, gn_h + 1))] if gn_h else np.zeros(1)
+            nob_ = okp_ & (bs_ < 0.5)
+            hot_said.append(f"the by-name labeller: {int((yi_ == hi_).sum()):,} cells named so; pieces it starts {int(strong_.sum() * SQ):,} sq ft, grown to (sq ft each; of it built by shape already) "
+                            + (", ".join(f"{int(v_ * SQ)} ({100 * b_:.0f}%)" for v_, b_ in zip(gs_h[1:], bs_[1:])) or "none")
+                            + (f", {int(((gs_h * SQ > 150))[1:].sum())} over 150 sq ft left out" if (gs_h * SQ > 150)[1:].any() else "")
+                            + (f", {int(nob_.sum())} under half built by shape " + ("kept all the same (hot-anywhere)" if "hot-anywhere" in STUDY else "left out") if nob_.any() else ""))
+            if "hot-anywhere" not in STUDY:
+                okp_ = okp_ & ~nob_
             byname = okp_[gl_h]
         else:
             hot_said.append(f"the by-name labeller: {int((yi_ == hi_).sum()):,} cells named so, no piece of 9 sq ft")

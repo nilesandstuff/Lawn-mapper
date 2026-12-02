@@ -7203,6 +7203,15 @@ HARD (nine walks, the owner's lot, the default words; S6 46944891644):
     paving 62, guessed turf 18, and ON NOTHING 595. Of those on nothing and not erased by the owner: 331 take the
     kind of the square's own ground cells (seen between the plants), 171 the nearest ground's within 4 ft, 9 are
     left. They become guessed turf 236, guessed paving 84, porous 182. In the 2D map from S4 46946531003 on.
+  - S4 46946531003 DONE 3:16 pm: the 2D map carries the low plants' ground (the same counts as above) and the 3D
+    file its 3,257,996 points with 17,481 evergreen.
+  - WHAT KIND OF PLANT STANDS OVER 2 FT, A BYTE A SQUARE (cloud_study.standing_kinds; surfaces-map.json `standing`,
+    `standingKinds` = not known, tree or shrub, evergreen): among a square's cells over 2 ft that the labeller calls
+    tree, evergreen, shrub or plant (3 or more), evergreen where half or more say so, else tree or shrub: the owner's
+    "shrubs or trees (the distinction between them is not hugely important)" as one kind and "evergreen... a
+    different class". It says the KIND where plants were seen, not where plants are (the plants file's). The start
+    page draws the evergreen squares orange, its own box. From S4 46963118211 on (started 3:25 pm); counts when it
+    is done.
   - ONE WALK ALONE (S6's new input `only`; never published). The same rules, the same lidar, one walk's pictures:
 
                                         nine walks    newest walk alone    a shorter walk alone
