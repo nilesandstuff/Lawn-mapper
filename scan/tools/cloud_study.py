@@ -1321,6 +1321,10 @@ def naip_canopy(walks, NG, LG, up=1.83, block_m=10.0, tol=(0.0, 1.0, 2.0, 3.0)):
         one = np.zeros((H, W), bool); one[r[t], c[t]] = True; nwalk += one
         pl = w["used"] == 4; rg = w["rng"] if "rng" in w else np.zeros(len(c))
         for name_, m_ in (("the walk's own depth", t & ~pl), ("placed along a picture's line", t & pl),
+                          ("placed within 13 ft of its camera", t & pl & (rg <= 4.0)), ("placed 13-26 ft", t & pl & (rg > 4.0) & (rg <= 8.0)), ("placed 26-40 ft", t & pl & (rg > 8.0) & (rg <= 12.2)),
+                          ("placed 40-66 ft", t & pl & (rg > 12.2) & (rg <= 20.0)), ("placed beyond 66 ft", t & pl & (rg > 20.0)),
+                          ("placed 6-12 ft up, within 40 ft", t & pl & (w["h"] < 3.66) & (rg <= 12.2)), ("placed 6-12 ft up, beyond 40 ft", t & pl & (w["h"] < 3.66) & (rg > 12.2)),
+                          ("placed 12 ft up or more, within 40 ft", t & pl & (w["h"] >= 3.66) & (rg <= 12.2)), ("placed 12 ft up or more, beyond 40 ft", t & pl & (w["h"] >= 3.66) & (rg > 12.2)),
                           ("own depth, the camera within 13 ft", t & ~pl & (rg <= 4.0)), ("own depth, 13-26 ft", t & ~pl & (rg > 4.0) & (rg <= 8.0)), ("own depth, beyond 26 ft", t & ~pl & (rg > 8.0)),
                           ("6-12 ft up", t & (w["h"] < 3.66)), ("12-25 ft up", t & (w["h"] >= 3.66) & (w["h"] < 7.62)), ("25 ft up or more", t & (w["h"] >= 7.62))):
             if m_.any():
