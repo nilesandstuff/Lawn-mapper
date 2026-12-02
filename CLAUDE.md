@@ -307,6 +307,8 @@ this is kept at the top of docs/SCAN-REVIEW.md; update it when a line moves.
     solid because rain water just stays in the pool (until it eventually evaporates)"
   - "movable objects. Solid or open objects that are temporary. These don't get mapped at all."
   - "trampoline... But there were not enough pics of one to label it."
+  - decks (the owner, the same night: "Oh and i forgot to include decks on the list"). An open structure: rain passes
+    through the boards (the map's own kind 5, the labeller's "deck").
 
 The yard labeller's own kinds (scan/public/label-tools.js KINDS) already tell these apart. Where they are LOST is the
 lump into the twelve map kinds (scan/tools/ground_labels.py YARD_TO): gravel goes into porous with mulch and bare

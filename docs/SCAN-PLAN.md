@@ -7010,6 +7010,7 @@ THE CLASSES THE OTHER MAPS NEED (the owner's list, verbatim in CLAUDE.md), again
   solid objects (hot tub, shed, ac unit) house, shed, hot tub             8 built                       yes; no "ac unit" kind
   pool                                   pool                             11 pool                       yes
   movable objects (not mapped)           movable                          7 other                       yes (other is not mapped)
+  decks (added by the owner after)       deck                             9 floor (the map's open 5)    yes
   trampoline                             none (too few pictures)          -                             -
   The .yk file beside each picture keeps the yard labeller's own kind, so nothing is lost before the lump.
 SPECULATION:
