@@ -1532,6 +1532,32 @@ def naip_canopy(walks, NG, LG, up=1.83, block_m=10.0, tol=(0.0, 1.0, 2.0, 3.0)):
                               ("past 13 ft, 12 ft up or more, none through it", (th == 0) & (hh >= 3.66)), ("past 13 ft, 12 ft up or more, 3 or more through it", (th >= 3) & (hh >= 3.66))):
                 if m_.any():
                     part(name_, r[m_], c[m_])
+    # ... AND BY HOW MUCH TREE STANDS TOGETHER (2026-12-02; the owner, of the agreed far trees: "some stray points out of
+    # place"): every walk's tree cells in 2 ft blocks 1.6 ft high, the blocks that touch (corners too) taken as one
+    # clump; is a far tree cell in a small clump a tree from above as often as one in a large clump?
+    try:
+        B3 = np.zeros((H // 2 + 1, W // 2 + 1, 64), bool); far3 = []
+        for w in walks:
+            if not len(w["e"]):
+                continue
+            c = np.floor(w["e"] / cell).astype(np.int64) - int(NG["i0"]); r = np.floor(w["n"] / cell).astype(np.int64) - int(NG["j0"])
+            t = (c >= 0) & (r >= 0) & (c < W) & (r < H) & (w["kind"] == 6) & (w["used"] != 1) & (w["used"] != 4) & (w["h"] >= 0.3)
+            z = np.clip(np.floor(w["h"] / 0.5), 0, 63).astype(np.int64)
+            B3[r[t] // 2, c[t] // 2, z[t]] = True
+            f = t & (w["h"] >= up) & ((w["rng"] > 4.0) if "rng" in w else False)
+            far3.append((r[f], c[f], z[f]))
+        lab3, _n3 = ndimage.label(B3, structure=np.ones((3, 3, 3)))
+        sz3 = np.bincount(lab3.ravel())
+        for r_, c_, z_ in far3:
+            if not len(r_):
+                continue
+            s_ = sz3[lab3[r_ // 2, c_ // 2, z_]]
+            for name_, m_ in (("past 13 ft, in a clump of 1-2 blocks", s_ <= 2), ("past 13 ft, a clump of 3-9 blocks", (s_ >= 3) & (s_ <= 9)), ("past 13 ft, a clump of 10-49", (s_ >= 10) & (s_ <= 49)),
+                              ("past 13 ft, a clump of 50-499", (s_ >= 50) & (s_ <= 499)), ("past 13 ft, a clump of 500 blocks or more", s_ >= 500)):
+                if m_.any():
+                    part(name_, r_[m_], c_[m_])
+    except MemoryError:
+        pass
     # THE PLACED POINTS BY HOW FAR THEY STAND FROM A TREE THE PHONE'S OWN DEPTH TOUCHED (any walk's tree cell with its own
     # depth, a foot or more up): is a line's tree found where the depth found one?
     own = np.zeros((H, W), bool); plc = []
