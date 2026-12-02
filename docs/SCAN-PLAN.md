@@ -7174,6 +7174,70 @@ DONE, THE GROUND'S FINER KINDS (the owner's classes of 2026-12-02; 152's vote ma
   - NOT DONE of the list: evergreen apart from tree (the plants are another file, plants.py boxes: a flag per box);
     shrub with trees (the lump YARD_TO shrub -> low plants); fence (no fence on the lot; the new property's walks);
     low plants under 2 ft as the ground they stand on (they are not drawn as ground or plant today).
+    (Since, 156: evergreen is its own kind in the 3D file, and low plants take their ground. Still not done: the
+    evergreen flag in the plants file, shrub with trees, fence.)
 SPECULATION:
   - The 10 ft fill within a piece is right for a patio and wrong where a concrete walk meets a paver patio with no
     gap: the piece is one and each unvoted square takes the nearer. Not measured; the owner's look at the 2D map.
+
+## 156. Evergreens in the 3D file; low plants as the ground they stand on; what ONE walk alone gets from the same rules (S4 46930877512 done 1:19 pm; S6 46938697280, 46944891644 published 1:57 pm, 46945694617, 46946160482; S4 46946531003 started 2:02 pm; Wed 2026-12-02 Eastern)
+
+A MISTAKE, FOR THE RECORD: S6 46938697280 was dispatched with publish=yes and NO study words. In S6 no words means
+no rules (surfaces.py: "S6 sets SURF_STUDY itself, so "" there means none"), so the together file it published about
+1:50 pm held 7,636,168 unfiltered points (58.6 MB). Put right by 46944891644 at 1:57 pm (3,257,996 points, 26.0 MB).
+SINCE THEN the study word `default` stands for the live rules, with more words beside it ("default naip kinds"); the
+workflow's own description says an empty box means none.
+
+HARD (nine walks, the owner's lot, the default words; S6 46944891644):
+  - THE 2D MAP WITH THE FINER KINDS is live (S4 46930877512; the file went from 10 KB to 18 KB; its log line was not
+    shown by S4's filter, now is). The same rules in S6, sq ft (in brackets taken from the nearest voted square of
+    the piece): turf 21,296; concrete 3,180 (569); pavers 222 (12); blacktop 0; bare ground 1,439 (603); mulch 448
+    (77); gravel 16; rock 1; paved or porous and not known 659.
+  - EVERGREEN IN THE 3D FILE (kind 12, the yard labeller's own name, half or more of the labeller's tree-or-evergreen
+    cells in a point's 2 ft block, else its 2 ft column): 17,481 of 265,706 tree points. Not yet looked at by the
+    owner; not scored against anything.
+  - LOW PLANTS AS THE GROUND THEY STAND ON (cloud_study.low_plant_ground; the owner: "low plants under 2 feet can be
+    lumped in with whatever ground cover they're on"). A low-plant square: 3 or more of the labeller's plant or shrub
+    cells 6 in to 2 ft up, and no more plant, shrub, tree or evergreen cells over 2 ft than in that band. 1,804 sq ft
+    of such squares: on turf 364, paving 258, solid 219, porous 114, a roof over open air 104, deck 70, guessed
+    paving 62, guessed turf 18, and ON NOTHING 595. Of those on nothing and not erased by the owner: 331 take the
+    kind of the square's own ground cells (seen between the plants), 171 the nearest ground's within 4 ft, 9 are
+    left. They become guessed turf 236, guessed paving 84, porous 182. In the 2D map from S4 46946531003 on.
+  - ONE WALK ALONE (S6's new input `only`; never published). The same rules, the same lidar, one walk's pictures:
+
+                                        nine walks    newest walk alone    a shorter walk alone
+        pictures (left out as impossible)  3,183 (148)   841 (95)            288 (23)
+        points in the 3D file            3,257,996      901,517              417,648
+        solid, sq ft                     5,722          4,479                3,386
+        a roof over open air             787            601                  237
+        open (a deck's boards)           932            305                  850
+        the hot tub, solid               59 (1 piece)   82 (2 pieces: 59, 23)  60 (1 piece)
+        turf                             21,296         10,431               2,419
+        concrete (filled from near)      3,180 (569)    2,211 (648)          631 (154)
+        pavers                           222 (12)       229 (68)             238 (103)
+        bare ground                      1,439 (603)    768 (230)            292 (59)
+        mulch                            448 (77)       67 (2)               129 (15)
+        gravel                           16             23                   22
+        paved or porous, not known       659            444                  52
+        canopy 6 ft up or more, sq ft    4,995          1,267                957
+          NAIP calls it canopy / within 7 ft   58% / 87%   60% / 91%         64% / 93%
+        evergreen, of the tree points    17,481 of 265,706   5,513 of 58,108   1,114 of 37,036
+        low-plant squares on nothing made ground   502     245                293
+
+  - SO, OF ONE WALK: what it calls is as right as what nine call, by the only witnesses here (the canopy's NAIP
+    score is the same or a little higher; the hot tub is found and built solid by both; pavers against concrete and
+    gravel against mulch are still decided two thirds or more on 94-100% of the voted squares). What one walk lacks
+    is COVERAGE, not correctness: a quarter of the canopy, half the turf or a ninth of it by where the walk went,
+    and the deck's boards on a third of their area in the newest walk (why is not looked into).
+  - ONE THING ONE WALK GETS WRONG THAT NINE DO NOT: the newest walk alone builds a second hot tub piece of 23 sq ft
+    (9,702 by-name cells against 99,030 from nine; with nine there is one piece). And the fill from the
+    nearest voted square does more of the work (pavers 68 and 103 of about 230 against 12 of 222).
+SPECULATION:
+  - The second hot tub piece is the by-name labeller saying the word on something else from one walk's angles; with
+    more walks other pictures outvote it. A floor on how many pictures name a piece's start would drop it, and would
+    also drop a real hot tub seen in few pictures. Not measured (one lot, one hot tub).
+  - "The nearest ground within 4 ft" will call a low plant at a bed's edge turf when the bed is mulch and no mulch
+    was seen between the plants. The square's own vote is used first for that reason; how often the nearest is wrong
+    is not measured (the owner's look at the 2D map's beds).
+  - The canopy's NAIP score for one walk rests on about 1,000 sq ft, where NAIP at 2 ft squares is a coarse witness
+    (155). "As right as nine" is no stronger than that.
