@@ -7543,3 +7543,61 @@ SPECULATION:
     used to take its drift out of itself, with no lidar; (3) the same two-halves test, and on the second lot its
     stairs and drops looked at by the owner in the 3D view.
 
+## 162. ARCore's own ground planes against the depth's ground; the owner's two leads; fences by a public set (S6 47069354402, 47069552586; Thu 2026-12-03, about 1:30-3:50 am Eastern)
+
+THE OWNER (2026-12-03, about 1:15 am): "So we're taking depth points to find the ground... I did some reading... 1:
+arcore's camera position vs ground plane is reliable in small areas, but not area to area... So that could be a
+periodic check on the ground points to be sure the depth points hit the real ground. (Because our "ground" is still a
+pretty thick layer of depth points with varying heights) 2. Something called Direct point/ray method... I can't
+explain that one." And of 158's trial: "regarding the fences, some of the pink squares are right, but not all. Is
+there a dataset on huggingface that we could use to get some free training data for our labeller? Even if I have to
+manually curate it, i think that could be shortcut".
+HARD:
+  - THE FENCE TRIAL, BY THE OWNER'S EYES: of the lines by shape AND by name (pink), some are fences and some are not.
+    So shape with the by-name labeller's word is not enough to place a fence; which lines are which is not recorded.
+  - ARCORE'S PLANES FACING UP, WITHIN 20 IN OF THE WALK'S DEPTH GROUND (planes.json's last outline of each plane; the
+    plane's corners against the walk's 1 m depth ground under them):
+                                   planes   sq ft in all   the largest   a plane over the depth's ground, plane by plane
+                                                                          (middle; 10th-90th)
+      the second lot's walk          309      93,177        6,243         -0.2 in; -10.8 to +8.8
+      the first lot, its big walk    218      77,026       12,487         +0.5 in; -12.7 to +12.3
+      the first lot, two more         14       3,215        1,460         -0.1 in;  -4.4 to +10.0
+                                      11       1,368          755        -11.1 in; -15.6 to +15.0
+    (five of the first lot's walks have no planes kept: made before the app kept them.) Under one plane of 16 sq ft
+    or more the depth's ground at the plane's corners spans 14-37 in in the middle walk-by-walk, 24-106 in on the
+    worst fifth.
+  - WHAT THAT DOES AND DOES NOT SAY. In the middle a plane sits on the depth's ground (within half an inch on the
+    three walks with many planes): the depth's ground is not high or low as a whole. But the planes as kept CANNOT
+    be the check the owner means: one plane is level by ARCore's making and its last outline is 6,000-12,000 sq ft
+    on lots that rise 6 and 25 ft; their outlines add to 5 times the ground the walk stood on. ARCore grows a plane
+    far past where it measured it (section 110's decks did the same), so the "wobble under one plane" here is the
+    lot's own slope under an outline that should not be there, not the depth's thickness. The measure asked for is
+    not made by this file.
+SPECULATION (the two leads, and what would make them usable; none measured):
+  - "Reliable in small areas, not area to area" is what 159-161 found of the walks' heights (a foot of wander over a
+    walk, a few inches left once it is out). A plane is that small area made explicit, but only AT THE MOMENT AND
+    PLACE ARCore is measuring it: under and just ahead of the camera. What the app keeps is each plane's last grown
+    outline, with no word of where it was ever really seen.
+  - "Direct point/ray" is taken here to mean the hit test: a line of sight from the camera through a pixel, met with
+    the plane ARCore holds there, instead of that pixel's own depth. The answer has the plane's and the camera's
+    precision, not the depth map's 3-6% of the distance. (The core session's reading of two words; the owner could
+    not say more, and it may not be what they read.) The app already does one such test, for the crosshair.
+  - SO THE THING TO BUILD is at the phone, not after the walk: with each key picture, a handful of hit tests through
+    points in the lower half of the view, kept only where the thing hit is a plane facing up and the hit lies
+    inside it and within a few yards: [where in the picture, where it hit, which plane, how far]. That is the
+    ground under and ahead of the feet as ARCore itself holds it at that moment, a few points a picture. The walk's
+    ground is then those points, the depth filling between them and CHECKED by them (how far the depth's ground
+    cells near a hit sit from it is the "thickness" the owner asks about, measured where it means something). On a
+    slope ARCore may hold no plane or a wrong level one; whether it does on the second lot's drops and stairs is
+    the first thing the new record would show. Its test is 161's: two halves of the walks must draw the same shape.
+  - It needs an app build (a new bridge field) and a walk made with it; the walks already made cannot be given it.
+  - FENCES FROM A PUBLIC SET: ADE20K (Hugging Face scene_parse_150) has a fence class beside grass, earth, path,
+    house, tree, plant, pool, rock; COCO-Stuff is there in several copies (annotations CC BY 4.0; fence not yet
+    confirmed in the copies' label maps). Their PHOTOS' terms (ADE20K research use as far as known, COCO Flickr's)
+    are to be checked before a live app, not before a trial. And the large panoptic labeller already run on every
+    new walk was taught on ADE20K: it says fence in 93 of the second lot's 795 pictures, and that is not yet handed
+    to the yard labeller as a lesson (yard_distill_prep.py takes fence from the owner's names only, the first lot
+    having none to score a teacher by). Proposed to the owner: its fence on their own pictures offered on the label
+    page as a suggestion to confirm or fix; then a retraining; a curated slice of a public set only if that falls
+    short.
+
