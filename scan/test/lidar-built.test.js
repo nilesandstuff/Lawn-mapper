@@ -19,13 +19,23 @@ for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
   if (c >= 2 && c < 4 && r >= 2 && r < 4) { kind[r * w + c] = 4; top[r * w + c] = 1.1; }    // a shed
   if (c >= 6 && c < 8 && r >= 14 && r < 16) kind[r * w + c] = 2;                          // a tree
 }
-const model = { meta: { grid: { w, h, x0: ox, y1: oy, cell: k, cellY: k } }, arrays: { kind, top } };
+// the ground a plane rising 10 cm a metre to the east from 100 m at the grid's west edge
+const ground = new Float32Array(w * h); for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) ground[r * w + c] = 100 + 0.1 * (c + 0.5);
+const model = { meta: { grid: { w, h, x0: ox, y1: oy, cell: k, cellY: k } }, arrays: { kind, top, ground } };
 const g = lidarOnSquares(model, origin);
 const at = (e, n) => { const c = Math.floor(e / g.cellM) - g.i0, r = Math.floor(n / g.cellM) - g.j0; return [g.kinds[r * g.w + c], g.tops[r * g.w + c]]; };
 assert.deepEqual(at(6, 0), [1, 62], 'the building, 6 m east, its top 6.2 m');
 assert.deepEqual(at(3, 0)[0], 0, '3 m east: west of the building');
 assert.deepEqual(at(-7.5, 7.5), [4, 11], 'the shed');
 assert.equal(at(-3.5, -4.5)[0], 0, 'the tree is not a built thing');
+// the lidar's ground on the squares: read between the columns' middles, so a slope has no steps a metre wide
+{
+  const gAt = (e, n) => { const c = Math.floor(e / g.cellM) - g.i0, r = Math.floor(n / g.cellM) - g.j0; return g.groundBaseM + g.ground[r * g.w + c] / 100; };
+  assert.ok(Math.abs(g.groundBaseM - 100.05) < 1e-3, 'the base is the lowest ground');
+  for (const e of [-7.3, -2.1, 0.4, 5.9]) assert.ok(Math.abs(gAt(e, 0.2) - (100 + 0.1 * (e + 10))) < 0.03, `the ground ${e} m east is on the plane`);
+  assert.ok(Math.abs(gAt(0.2, 0.2) - gAt(0.5, 0.2)) > 0.01, 'two squares a foot apart inside one lidar column differ: no steps');
+  assert.equal(lidarOnSquares({ meta: model.meta, arrays: { kind, top } }, origin).ground, null, 'a model with no ground: none');
+}
 // THE BUILT THINGS AND THE GROUND'S COVER KEPT WITH THE MAP'S PLANTS (scan/tools/surfaces-keep.mjs; docs/MAPS.md
 // plants.structures, plants.cover): the cover is the map's squares and their layers and nothing else of the file; the
 // record's copy leaves the cover out before it goes over its size, and is not written at all when the rest is over.

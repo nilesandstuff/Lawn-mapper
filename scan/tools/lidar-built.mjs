@@ -53,10 +53,30 @@ export function lidarOnSquares(model, origin, { cellM = CELL_M } = {}) {
   const j0 = Math.floor(Math.min(...corners.map((p) => p[1])) / cellM), j1 = Math.ceil(Math.max(...corners.map((p) => p[1])) / cellM);
   const w = i1 - i0, h = j1 - j0;
   const kinds = new Uint8Array(w * h), tops = new Uint8Array(w * h), vtops = new Uint8Array(w * h);
+  /* THE LIDAR'S GROUND ON THE SAME SQUARES (2026-12-02; the owner: "I want walks to be able map ground slope... I do
+     think you should standardize the ground fixing"): the model's ground (absolute metres, ground.js's one surface)
+     read between its columns' middles, in centimetres over groundBaseM, -32768 where it has none. What the walks'
+     own ground is set on and measured against (public/lib/walk-ground.js). */
+  const gnd = model.arrays.ground || null, ground = new Int16Array(w * h).fill(-32768);
+  let groundBaseM = Infinity;
+  if (gnd) for (let k = 0; k < gnd.length; k++) if (Number.isFinite(gnd[k]) && gnd[k] < groundBaseM) groundBaseM = gnd[k];
+  if (!Number.isFinite(groundBaseM)) groundBaseM = 0;
+  const groundAt = (x, y) => {
+    const fx = (x - G.x0) / G.cell - 0.5, fy = (G.y1 - y) / cy - 0.5, c0 = Math.floor(fx), r0 = Math.floor(fy), tx = fx - c0, ty = fy - r0;
+    let sum = 0, wt = 0;
+    for (const [dc, dr, ww] of [[0, 0, (1 - tx) * (1 - ty)], [1, 0, tx * (1 - ty)], [0, 1, (1 - tx) * ty], [1, 1, tx * ty]]) {
+      const cc = c0 + dc, rr = r0 + dr;
+      if (cc < 0 || rr < 0 || cc >= G.w || rr >= G.h || ww <= 0) continue;
+      const v = gnd[rr * G.w + cc];
+      if (Number.isFinite(v)) { sum += v * ww; wt += ww; }
+    }
+    return wt > 0.25 ? sum / wt : NaN;
+  };
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const [x, y] = localToMerc(origin, [(i0 + c + 0.5) * cellM, (j0 + r + 0.5) * cellM]);
     const cc = Math.floor((x - G.x0) / G.cell), rr = Math.floor((G.y1 - y) / cy);
     if (cc < 0 || rr < 0 || cc >= G.w || rr >= G.h) continue;
+    if (gnd) { const gv = groundAt(x, y); if (Number.isFinite(gv)) ground[r * w + c] = Math.max(-32767, Math.min(32767, Math.round((gv - groundBaseM) * 100))); }
     const k = kind[rr * G.w + cc];
     if (k === 2 || k === 3) {
       const t = top ? top[rr * G.w + cc] : NaN;
@@ -68,7 +88,7 @@ export function lidarOnSquares(model, origin, { cellM = CELL_M } = {}) {
     const t = top ? top[rr * G.w + cc] : NaN;
     tops[r * w + c] = Number.isFinite(t) && t > 0 ? Math.min(254, Math.round(t * 10)) : 0;
   }
-  return { cellM, i0, j0, w, h, kinds, tops, vtops };
+  return { cellM, i0, j0, w, h, kinds, tops, vtops, ground: gnd ? ground : null, groundBaseM };
 }
 
 export async function sql(statement, params = []) {
@@ -109,7 +129,8 @@ async function main() {
   for (const k of g.kinds) { if (k === 1) nb++; else if (k === 4) ns++; }
   writeFileSync(out, JSON.stringify({ v: 1, cellM: g.cellM, i0: g.i0, j0: g.j0, w: g.w, h: g.h, enc: 'zlib+base64', lidarAt: model.meta.at || null,
     what: 'the shade map\'s lidar kinds on the map\'s 1 ft squares, rows south to north: 1 building, 4 low structure (structures.js), 0 neither; tops in decimetres over the ground',
-    kinds: enc(g.kinds), tops: enc(g.tops), vtops: enc(g.vtops) }));
+    kinds: enc(g.kinds), tops: enc(g.tops), vtops: enc(g.vtops),
+    ...(g.ground ? { ground: enc(g.ground), groundBaseM: g.groundBaseM, groundWhat: 'the lidar model\'s ground on the same squares: Int16 little-endian, centimetres over groundBaseM (absolute metres), -32768 none' } : {}) }));
   console.log(`  THE LIDAR'S BUILT THINGS, for the walks to check: buildings ${nb.toLocaleString('en-US')} sq ft, low structures ${ns.toLocaleString('en-US')} sq ft (the shade map's lidar model of ${String(model.meta.at || '').slice(0, 10) || 'unknown date'}).`);
 }
 

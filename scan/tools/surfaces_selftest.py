@@ -222,7 +222,7 @@ def noise_check():
         e = r.uniform(0, 12, k); n = r.uniform(n_lo, n_hi, k)
         return {"e": e, "n": n, "h": np.zeros(k), "used": np.ones(k, np.uint8), "gy": base + 0.15 * n + r.normal(0, 0.01, k)}
     tw = [gw_(0, 12, 1.0), gw_(0, 6, -0.5)]
-    G, off, said, _have = SF.terrain_of(tw, 0, 0, 40, 40)
+    G, off, said, _have, _spread = SF.terrain_of(tw, 0, 0, 40, 40)
     assert abs((off[1] - off[0]) + 1.5) < 0.02, off
     rise = G[30:36, 5:35].mean() - G[3:9, 5:35].mean()
     assert abs(rise - 0.15 * 27 * SF.CELL) < 0.05, f"the slope kept ({rise:.2f} m)"
@@ -611,8 +611,9 @@ def main():
         assert "THE WALLS, POINT BY POINT (" in r2.stdout, "the walls measured point by point on a real run"
         # the day's studies run on it (SURF_STUDY; cloud_study.py), the pictures moved
         rs_ = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out, "--lidar", lf, "--cloud", cf_ + ".s"], capture_output=True, text=True,
-                             env={**os.environ, "SURF_STUDY": "tree-near tree-agree=2 kinds reg-apply hreg-apply reliab trust-apply trust-thru sky far-apply signals sky-label rim-apply shapes decks built-on-map-apply deck-seen=3 dedupe"})
+                             env={**os.environ, "SURF_STUDY": "ground tree-near tree-agree=2 kinds reg-apply hreg-apply reliab trust-apply trust-thru sky far-apply signals sky-label rim-apply shapes decks built-on-map-apply deck-seen=3 dedupe"})
         assert rs_.returncode == 0, rs_.stderr[-2000:]
+        assert "STUDY THE WALKS' GROUND, THREE WAYS" in rs_.stdout and "THREE WAYS: not measured" not in rs_.stdout, "the walks' ground measured three ways"
         assert "STUDY THE CELLS' OWN SIGNALS" in rs_.stdout, "the cells' own signals measured (cloud_study.signals)"
         assert "STUDY CONFIRMED BY ANOTHER WALK" in rs_.stdout and "STUDY KEPT BY WHAT ONE WALK KNOWS" in rs_.stdout, [l_[:300] for l_ in rs_.stdout.splitlines() if "STUDY" in l_ or "TOGETHER" in l_]
         for l_ in rs_.stdout.splitlines():

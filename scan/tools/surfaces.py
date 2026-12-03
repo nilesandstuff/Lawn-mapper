@@ -320,6 +320,7 @@ DECK_SEEN = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("deck-s
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
+GROUND_MODE = "own" if "ground-own" in STUDY else "near" if "ground-near" in STUDY else "cell"    # which height a square of the walks' ground takes (terrain_of); the study word ground-own or ground-near to try another
 ROOF_SKY = []          # (study roof-sky) by walk: (name, sky lines through each block over the map, pictures); cloud_study.sky_blocks
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
 SIG_ON = bool({"signals", "rim", "rim-apply", "thru", "trust-thru"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
@@ -585,26 +586,39 @@ def better_depth(walks, block=BETTER_BLOCK_M, k=BETTER_MIN, reach=BETTER_REACH):
     return out
 
 
-def terrain_of(walks, i0, j0, W, H, min_shared=30):
+def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cells=3):
     """THE GROUND'S RISE AND FALL (the owner, 2026-11-29: "the ground is all on one flat plane, the 5-6 feet of elevation
     change between my front and back yard is not visible at all"): every cell's height is over its own walk's ground,
     so the together file stood the whole yard on one level. Each walk's ground (its ground cells' own ground height, in
     its session) on the map's squares; the walks set on one another by the median of their differences where they
     share 30 squares or more, the biggest first (a walk sharing none with the others set by its median); the squares no
     walk stood on take the nearest that one did. -> (H x W metres from the middle, {walk: offset m}, said) or None.
-    Proved by the walks agreeing with each other (the spread of their differences), not by the lidar."""
+    Proved by the walks agreeing with each other (the spread of their differences), not by the lidar.
+    WHICH HEIGHT A SQUARE TAKES (mode; GROUND_MODE when none is given; docs/SCAN-PLAN.md 159): "cell" the ground under
+    its cells as the walk's own 1 m ground has it (a slope comes out in steps a metre wide, the "levels about 5 in
+    apart" the owner saw); "own" the middle of its ground cells' OWN heights (min_cells or more); "near" the same
+    from the cells seen within `near` m, where the depth is at its best. -> also the squares stood on, and each
+    walk's spread against the others (80% of their differences within, m)."""
     from scipy import ndimage as _nd
+    mode = mode or GROUND_MODE
     per = {}
     for q, w in enumerate(walks):
         sel = w["used"] == 1 if len(w["e"]) else np.zeros(0, bool)
+        if mode == "near" and len(w["e"]):
+            sel = sel & (np.nan_to_num(np.asarray(w["rng"], np.float64), nan=1e9) <= near)
         if sel.sum() < min_shared:
             continue
         r_ = np.floor(w["n"][sel] / CELL).astype(np.int64) - j0; c_ = np.floor(w["e"][sel] / CELL).astype(np.int64) - i0
         ok = (r_ >= 0) & (r_ < H) & (c_ >= 0) & (c_ < W)
-        k_ = r_[ok] * W + c_[ok]; gy = w["gy"][sel][ok]
+        k_ = r_[ok] * W + c_[ok]; gy = w["gy"][sel][ok] + (0.0 if mode == "cell" else np.asarray(w["h"], np.float64)[sel][ok])
         o = np.argsort(k_, kind="stable"); k_, gy = k_[o], gy[o]
-        u, st = np.unique(k_, return_index=True)
-        per[q] = (u, np.array([np.median(a_) for a_ in np.split(gy, st[1:])]) if len(u) else np.zeros(0))
+        u, st, cnt = np.unique(k_, return_index=True, return_counts=True)
+        med = np.array([np.median(a_) for a_ in np.split(gy, st[1:])]) if len(u) else np.zeros(0)
+        if mode != "cell":
+            u, med = u[cnt >= min_cells], med[cnt >= min_cells]
+        if len(u) < min_shared:
+            continue
+        per[q] = (u, med)
     if not per:
         return None
     order = sorted(per, key=lambda q: -len(per[q][0]))
@@ -641,7 +655,64 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30):
     lo, hi = np.percentile(G[have], [5, 95])
     said = (f"THE GROUND'S RISE AND FALL: {int(have.sum()):,} squares stood on, {(hi - lo) * 3.281:.1f} ft from the 5th to the 95th percentile; the walks' grounds set on one another, "
             + ", ".join(f"walk {q + 1} {off[q] * 39.37:+.1f} in" + ("" if q == order[0] else " (by its median: too few squares shared)" if spread[q] is None else f" (80% within {spread[q] * 39.37:.1f} in)") for q in sorted(off)))
-    return G, off, said, have
+    return G, off, said, have, spread
+
+
+def ground_study(walks, i0, j0, W, H, L):
+    """THE WALKS' GROUND, THREE WAYS (study word ground; docs/SCAN-PLAN.md 159; the owner, 2026-12-02: "Lidar is coarse
+    and has a tendency to smooth out sharp elevation changes or make them too sudden... that's why I want walks to be
+    able map ground slope"). For each way a square's height is taken (terrain_of's mode): the squares stood on; how
+    the walks agree with EACH OTHER (each walk's spread against the rest, the middle and the worst walk); and, set on
+    the lidar's ground by the middle of the differences, how far from it they lie (the middle, 80% and 95% of the
+    squares), every walk pooled and each walk alone (the middle of the walks' 80%), and the same once both are
+    averaged over 5 ft (what is left then is shape, not noise). The lidar is a witness here, not the truth: where a
+    wall or a bank is, it is the one that is wrong. -> printable lines"""
+    from scipy import ndimage as _nd
+    lg = None
+    if L is not None and "ground" in L:
+        lg = np.full((H, W), np.nan)
+        rr = np.arange(H) + j0 - int(L["j0"]); cc = np.arange(W) + i0 - int(L["i0"])
+        okr = (rr >= 0) & (rr < L["ground"].shape[0]); okc = (cc >= 0) & (cc < L["ground"].shape[1])
+        lg[np.ix_(okr, okc)] = L["ground"][np.ix_(rr[okr], cc[okc])]
+    inch = 39.37
+
+    def against(G, have):
+        if lg is None:
+            return None
+        m = have & np.isfinite(lg)
+        if m.sum() < 100:
+            return None
+        d = G[m] - lg[m]; off = float(np.median(d)); r = np.abs(d - off)
+        # averaged over 5 ft, where both have a value
+        wgt = _nd.uniform_filter(m.astype(np.float64), size=5)
+        sm = lambda a: _nd.uniform_filter(np.where(m, a, 0.0), size=5) / np.maximum(wgt, 1e-9)  # noqa: E731
+        ds = (sm(G) - sm(lg))[m & (wgt > 0.6)]
+        rs = np.abs(ds - np.median(ds)) if len(ds) else np.zeros(1)
+        return off, np.percentile(r, [50, 80, 95]), np.percentile(rs, [50, 80, 95]), int(m.sum())
+    out = []
+    for mode, nm in (("cell", "THE 1 M GROUND UNDER THE CELLS (as it was)"), ("own", "THE GROUND CELLS' OWN HEIGHTS"), ("near", "THEIR OWN HEIGHTS, SEEN WITHIN 13 FT")):
+        t = terrain_of(walks, i0, j0, W, H, mode=mode)
+        if t is None:
+            out.append(f"{nm}: no ground"); continue
+        G, off, _said, have, spread = t
+        sp = [v for v in spread.values() if v is not None]
+        s_ = f"{nm}: {int(have.sum()):,} squares stood on"
+        if sp:
+            s_ += f"; the walks against each other (80% of a walk's squares within), the middle walk {np.median(sp) * inch:.1f} in, the worst {max(sp) * inch:.1f} in"
+        a = against(G, have)
+        if a:
+            s_ += (f"; set on the lidar's ground, away from it in the middle {a[1][0] * inch:.1f} in, 80% within {a[1][1] * inch:.1f} in, 95% within {a[1][2] * inch:.1f} in ({a[3]:,} squares)"
+                   f"; both averaged over 5 ft: {a[2][0] * inch:.1f}, {a[2][1] * inch:.1f}, {a[2][2] * inch:.1f} in")
+            alone = []
+            for w in walks:
+                t1 = terrain_of([w], i0, j0, W, H, mode=mode)
+                a1 = against(t1[0], t1[3]) if t1 is not None else None
+                if a1:
+                    alone.append(a1[1][1])
+            if alone:
+                s_ += f"; each walk alone, 80% within: the middle walk {np.median(alone) * inch:.1f} in, the worst {max(alone) * inch:.1f} in ({len(alone)} walks)"
+        out.append(s_)
+    return ["STUDY THE WALKS' GROUND, THREE WAYS" + ("" if lg is not None else " (no lidar ground to set it on)") + ": " + "; ".join(out) + "."]
 
 
 def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
@@ -932,6 +1003,11 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             STUDY_SAID.extend(CS.naip_canopy(walks, NAIP_GRID, LIDAR_GRID))
         except Exception as e_:
             STUDY_SAID.append(f"STUDY THE CANOPY FROM ABOVE: not measured ({type(e_).__name__}).")
+    if "ground" in STUDY:
+        try:
+            STUDY_SAID.extend(ground_study(walks, i0, j0, W, H, LIDAR_GRID))
+        except Exception as e_:
+            STUDY_SAID.append(f"STUDY THE WALKS' GROUND, THREE WAYS: not measured ({type(e_).__name__}: {str(e_)[:80]}).")
     if ROOF_SKY and LIDAR_GRID is not None:
         import cloud_study as CS
         try:
@@ -1658,6 +1734,9 @@ def main():
             dec_ = lambda k_: np.frombuffer(_zl.decompress(_b64.b64decode(lidar_b[k_])), np.uint8).reshape(lidar_b["h"], lidar_b["w"]).astype(np.float64) / 10.0  # noqa: E731
             LIDAR_GRID = {"i0": int(lidar_b["i0"]), "j0": int(lidar_b["j0"]), "cell": float(lidar_b["cellM"]), "tops": dec_("tops"),
                           "vtops": dec_("vtops") if "vtops" in lidar_b else np.zeros((lidar_b["h"], lidar_b["w"]))}
+            if "ground" in lidar_b:                      # the lidar's own ground on the squares, absolute metres, nan none
+                gq_ = np.frombuffer(_zl.decompress(_b64.b64decode(lidar_b["ground"])), "<i2").reshape(lidar_b["h"], lidar_b["w"]).astype(np.float64)
+                LIDAR_GRID["ground"] = np.where(gq_ <= -32768, np.nan, gq_ / 100.0 + float(lidar_b.get("groundBaseM") or 0.0))
     if "--naip" in a:      # NAIP on the map's squares (naip-squares.mjs): the canopy from above, for a study (cloud_study.naip_canopy)
         i = a.index("--naip"); nf_ = a[i + 1]; a = a[:i] + a[i + 2:]
         try:
