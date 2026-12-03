@@ -560,8 +560,8 @@ def roof_sky_said(walks_lp, L, block=2, dz=SKY_DZ):
     ft = 3.281; bft = (block * float(L["cell"]) * ft) ** 2
     bands = ((-1e9, -0.91, "over 3 ft UNDER the lidar's top"), (-0.91, -0.3, "1-3 ft under"), (-0.3, 0.3, "within 1 ft"), (0.3, 0.91, "1-3 ft over"), (0.91, 1.83, "3-6 ft over"), (1.83, 3.05, "6-10 ft over"), (3.05, 1e9, "over 10 ft over"))
 
-    def said(lines, pics):
-        ce = sky_ceiling(lines, pics, dz)
+    def said(lines, pics, ce=None):
+        ce = sky_ceiling(lines, pics, dz) if ce is None else ce
         out = []
         for nm, m, tp in (("the lidar's building blocks", bld, top), ("its RIDGE blocks", ridge, top), ("the lidar's CROWN blocks with no building", crown, vtop)):
             k = m & np.isfinite(ce)
@@ -573,6 +573,14 @@ def roof_sky_said(walks_lp, L, block=2, dz=SKY_DZ):
         return "; ".join(out)
     L_ = sum(a_[1].astype(np.int64) for a_ in walks_lp); P_ = sum(a_[2].astype(np.int64) for a_ in walks_lp)
     lines_ = [f"STUDY THE ROOFS' TOPS FROM THE WALK'S OWN SKY (blocks of {block * float(L['cell']) * ft:.0f} ft, {dz * 39.37:.0f} in high; the sky seen down to: the bottom of the lowest metre of blocks each with 3 sky lines from 2 pictures), every walk: " + said(L_, P_) + "."]
+    if len(walks_lp) > 1:
+        # a lowest height is pulled down by every wrong line there is, and nine walks have nine walks' wrong lines:
+        # the same with more asked of a block, and with two walks asked to agree (the second lowest of their own)
+        lines_.append("STUDY THE ROOFS' TOPS FROM THE WALK'S OWN SKY, every walk, MORE ASKED OF A BLOCK (12 sky lines from 4 pictures): " + said(L_, P_, sky_ceiling(L_, P_, dz, 12, 4)) + ".")
+        own = np.stack([sky_ceiling(a_[1], a_[2], dz) for a_ in walks_lp])
+        n_ = np.isfinite(own).sum(0); srt = np.sort(np.where(np.isfinite(own), own, np.inf), axis=0)
+        lines_.append("STUDY THE ROOFS' TOPS FROM THE WALK'S OWN SKY, TWO WALKS AGREEING (the second lowest of the walks' own heights, where two or more saw the sky): "
+                      + said(L_, P_, np.where(n_ >= 2, srt[1], np.nan)) + ".")
     for nm, l_, p_ in walks_lp:
         if len(walks_lp) > 1:
             lines_.append(f"STUDY THE ROOFS' TOPS FROM THE WALK'S OWN SKY, walk {nm} alone: " + said(l_, p_) + ".")
