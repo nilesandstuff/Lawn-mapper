@@ -1391,10 +1391,14 @@ def load_walk(d):
     # the newest walk's corners agreeing only within 37 in, and two walks sitting 6 ft north of it): its built things
     # are left out when its corners agree no better than BUILT_FIT_M
     worst = float(fit.get("worstM") or 0)
-    if worst <= BUILT_FIT_M:
+    # (a walk placed through the reference is in place whatever its own corners say, as for its built things below:
+    # until 2026-12-02 these two left it out, so a map's first walk on two corners had no things by name, no finer
+    # ground and no evergreens: the new property's walk, S4 46990610052)
+    in_place_ = worst <= BUILT_FIT_M or fit.get("by") == "the reference"
+    if in_place_:
         for yx_, yz_, yi_ in YARD_CELLS:
             YARD_MAP.append((cth * yx_ - sth * (-yz_) + T["tx"], sth * yx_ + cth * (-yz_) + T["ty"], yi_))
-    if worst <= BUILT_FIT_M:
+    if in_place_:
         for kx_, kz_, kh_, ki_ in YKC_CELLS:
             YKC_MAP.append((cth * kx_ - sth * (-kz_) + T["tx"], sth * kx_ + cth * (-kz_) + T["ty"], kh_, ki_))
     YKC_CELLS.clear()
