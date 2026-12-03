@@ -758,6 +758,32 @@ def ground_study(walks, i0, j0, W, H, L):
                     seg += f"; the pooled ground from the lidar's {np.percentile(r, 50) * inch:.1f} in, 80% within {np.percentile(r, 80) * inch:.1f}, 95% within {np.percentile(r, 95) * inch:.1f}, over 6 in on {int((r > 0.152).sum()):,} squares of {int(pm.sum()):,}"
                 parts.append(seg)
             lines.append(f"STUDY THE WALKS' GROUND WITH THE DRIFT TAKEN OUT, {nm} ({len(per)} walks): " + "; ".join(parts) + ".")
+            # DO THE WALKS AGREE ON WHERE THE LIDAR IS WRONG? What the walks say that the lidar does not is no bigger
+            # than what they say against each other, so its size proves nothing. The test: the walks in two halves
+            # (every other one), each half's pooled ground less the lidar's, averaged over 3 ft; if a bank or a dip
+            # the lidar smoothed away is really there, both halves find it in the same place with the same sign.
+            if len(per) >= 2:
+                for win in (11, 21):
+                    halves = []
+                    for part in (per[0::2], per[1::2]):
+                        fx = []
+                        for G, m in part:
+                            wgt = _nd.uniform_filter(m.astype(np.float64), size=win)
+                            c = _nd.uniform_filter(np.where(m, lg - G, 0.0), size=win) / np.maximum(wgt, 1e-9)
+                            fx.append(np.where(m & (wgt * win * win >= 25), G + c, np.nan))
+                        st = np.stack(fx)
+                        res = (np.nanmedian(st, axis=0) if len(fx) > 1 else st[0]) - lg
+                        mm = np.isfinite(res); w3 = _nd.uniform_filter(mm.astype(np.float64), size=3)
+                        halves.append(np.where(mm & (w3 > 0.6), _nd.uniform_filter(np.where(mm, res, 0.0), size=3) / np.maximum(w3, 1e-9), np.nan))
+                    both = np.isfinite(halves[0]) & np.isfinite(halves[1])
+                    if both.sum() >= 200:
+                        a_, b_ = halves[0][both], halves[1][both]
+                        r_ = float(np.corrcoef(a_, b_)[0, 1])
+                        big = (np.abs(a_) > 0.076) & (np.abs(b_) > 0.076)
+                        same = big & (np.sign(a_) == np.sign(b_))
+                        one_big = (np.abs(a_) > 0.076) | (np.abs(b_) > 0.076)
+                        lines.append(f"STUDY DO THE WALKS AGREE ON WHERE THE LIDAR IS WRONG, {nm}, the drift broader than {win - 1} ft out, the walks in two halves ({len(per[0::2])} and {len(per[1::2])}), each half's ground less the lidar's over 3 ft, on {int(both.sum()):,} squares both halves stood on: "
+                                     f"the two halves' differences from the lidar go together {r_:+.2f} (1 the same, 0 nothing in common); either half over 3 in from the lidar on {int(one_big.sum()):,} squares, BOTH over 3 in on {int(big.sum()):,}, both and the same way on {int(same.sum()):,}.")
     return lines
 
 
