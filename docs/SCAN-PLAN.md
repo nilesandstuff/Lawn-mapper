@@ -7710,3 +7710,56 @@ SPECULATION:
     pictures. Its test is ready: after it, do the two halves of the walks draw the same fine shape? The lidar's part
     stays the owner's: the frame over tens of feet, never the shape within a few.
 
+## 165. Public sets for the labeller: each one's own licence and classes, read (Thu 2026-12-03, about 1 pm Eastern)
+
+For the owner's "curated dataset that includes samples from residential areas... datasets meant for robot mowers...
+Not autonomous cars or drones" (163; CLAUDE.md). Read by a helper pass on each set's own page, archive listing or
+paper; "not found" means the page says nothing. Not opened: the TrimBot2020 site (503), every Roboflow Universe page
+(403), so Roboflow's facts are search snippets and unconfirmed.
+HARD (what the pages say):
+  - NOTHING PUBLIC IS THE TARGET: ground-level residential yards, many classes, a licence that allows a commercial app.
+  - RUGD (rugd.vision): 7,436 frames, 688 x 550, a Husky robot under 10 in off the ground; creek, park, trail, village,
+    no private gardens, trail-heavy. Classes: dirt, sand, grass, tree, pole, water, sky, vehicle, container, asphalt,
+    gravel, building, mulch, rock-bed, log, bicycle, person, fence, bush, sign, rock, bridge, concrete, picnic-table.
+    The only set with mulch, gravel, asphalt, concrete, fence, bush, building and rock together. NO LICENCE STATED
+    anywhere (site, paper, archives); authors at the Army Research Laboratory. Direct download, 5.3 GB.
+  - THE BREMEN ROBOT-MOWER SET: 7,491 pictures, 4000 x 3000, a camera 12 in off the ground, two parks and 16 private
+    gardens in northern Germany, autumn. Mowable or not, nothing else. No licence stated ("please cite the thesis").
+    29.4 GB.
+  - TRIMBOT2020'S REAL GARDEN (3DRMS 2017): 216 labelled frames (and 268 more in 2018's), 752 x 480, one garden in the
+    Netherlands. Grass, ground, pavement, hedge, topiary, rose, obstacle, tree, background. "You are free to use the
+    contents of this page" with an acknowledgement; commercial use not addressed. 224 MB. EDEN, its synthetic
+    counterpart (369,663 rendered pictures): the full label set with gravel, mulch, woodchip, pebble, pavement,
+    hedge, fence, step, stone; no licence stated; 333 GB.
+  - GRASS8K: 8,191 multispectral pictures from a mowing robot (a 2026 paper); no release, classes or licence found.
+  - ADE20K: THE PHOTOS ARE NON-COMMERCIAL ("only for non-commercial research and educational purposes", and a
+    for-profit employer is bound by it); the annotations BSD-3. Its 150 classes have fence, house, building, grass,
+    earth, path, sidewalk, road, rock, plant, tree, palm, swimming pool, hovel; no mulch, gravel, concrete, pavers,
+    shrub, deck, shed. Its scene names can pick out about 530 residential-outdoor pictures (house 55, yard 23,
+    driveway 23, outdoor pool 21, lawn 11, shed 11, sun deck 11, outdoor hot tub 10, patio 9, ...).
+  - GOOSE: "published under the CC BY-SA 4.0 License" (commercial use with attribution and share-alike; whether
+    share-alike reaches a model taught on it is not said). 10,000 frames from behind a car's windshield and 5,000
+    more from an excavator and a walking robot, German off-road. 64 classes with fence, hedge, bush, low and high
+    grass, gravel, cobble, asphalt, soil, leaves, moss, wall, rock, building, tree crown / trunk / root. No mulch,
+    evergreen, shed, deck, pool. 22.5 GB.
+  - COCO-STUFF: annotations CC BY 4.0, the photos under Flickr's terms (each photo's own). Stuff classes with grass,
+    dirt, gravel, pavement, road, rock, stone, bush, tree, plant, fence, railing, house, roof, brick / concrete /
+    stone / wood wall, stairs. No mulch, concrete or asphalt apart, pavers, evergreen, shed, deck, pool. 164,000
+    ordinary photos, not yards as such.
+  - A SMALL REAL YARD SET ON HUGGING FACE (beersrobert/real-world-residential-yard-v1): 335 phone pictures of one
+    yard, CC BY 4.0, tags only (chain-link fencing, shed, shrubs...), no masks.
+  - ROBOFLOW (snippets only): "lawn-recognition", 4,733 pictures with fence, house, wall, bush, lawn, path among its
+    classes, licence not seen; "Lawn and Grass", 1,776, grass or not, CC BY 4.0; others of two classes.
+  - Not for a commercial app as they stand: ADE20K's photos, BotanicGarden ("academic purposes"), Apple's material
+    set and the Belgian sidewalk set (CC BY-NC). No licence at all, so permission would have to be asked: RUGD,
+    Bremen, EDEN.
+SPECULATION:
+  - For TRYING IT NOW, RUGD is the one whose classes are the owner's (and it is a ground robot's view); ADE20K's 530
+    yard scenes and COCO-Stuff's outdoor photos are where houses, fences and pools from many regions are; Bremen's
+    16 gardens are real yards for the turf's edge alone. For A LIVE APP only GOOSE and COCO-Stuff's annotations (on
+    photos whose own licence allows) are clear today, and neither is yards; RUGD's and Bremen's authors could be
+    asked.
+  - A labeller taught on a research-only set may not be shippable even if the set is never shipped: unsettled, and
+    the owner's call before launch. The trial does not wait on it.
+  - The honest gap: decks, sheds, hot tubs, pavers, evergreens are in none of them. Those stay the owner's names.
+
