@@ -1562,6 +1562,26 @@ def load_walk(d):
                 continue
             _, nn = cKDTree(gs[brk].astype(np.float64)).query(np.floor(xyz[:, [0, 2]]))
             planes.append((int(pl[1]), xyz[:, 0], xyz[:, 2], xyz[:, 1] - gmed[nn]))
+    # ARCORE'S OWN GROUND PLANES AGAINST THE DEPTH'S GROUND (2026-12-03; the owner's reading: "arcore's camera position vs
+    # ground plane is reliable in small areas, but not area to area... So that could be a periodic check on the ground
+    # points to be sure the depth points hit the real ground. (Because our 'ground' is still a pretty thick layer of
+    # depth points with varying heights)"). The planes facing up that lie within 20 in of the walk's depth ground: how
+    # much ground they cover, how far each sits from the depth's ground under it, and how much that depth ground
+    # wobbles under ONE flat plane (a plane is level by ARCore's own making, so the wobble is the depth's).
+    try:
+        gp_ = [(px_, pz_, ph_) for k_, px_, pz_, ph_ in planes if k_ == 0 and len(ph_) >= 3 and abs(float(np.median(ph_))) <= 0.5]
+        if gp_:
+            ar_ = np.array([0.5 * abs(float(np.dot(px_, np.roll(pz_, 1)) - np.dot(pz_, np.roll(px_, 1)))) for px_, pz_, ph_ in gp_])
+            md_ = np.array([float(np.median(ph_)) for px_, pz_, ph_ in gp_])
+            wb_ = np.array([float(np.percentile(ph_, 90) - np.percentile(ph_, 10)) for px_, pz_, ph_ in gp_])
+            big_ = ar_ >= 1.5                                   # 16 sq ft or more: a plane big enough to say something
+            STUDY_SAID.append(f"STUDY ARCORE'S GROUND PLANES AGAINST THE DEPTH'S GROUND, walk {name[-13:]}: {len(gp_)} planes facing up within 20 in of the depth's ground, {ar_.sum() * 10.764:,.0f} sq ft in all "
+                              f"({int(big_.sum())} of 16 sq ft or more, {ar_[big_].sum() * 10.764:,.0f} sq ft; the largest {ar_.max() * 10.764:,.0f}); a plane's height over the depth's 1 m ground under it, plane by plane: "
+                              f"in the middle {np.median(md_) * 39.37:+.1f} in, 10th-90th {np.percentile(md_, 10) * 39.37:+.1f} to {np.percentile(md_, 90) * 39.37:+.1f}; "
+                              + (f"under one plane of 16 sq ft or more the depth's ground wobbles (10th-90th of its own heights round the plane's edge) {np.median(wb_[big_]) * 39.37:.1f} in in the middle, "
+                                 f"{np.percentile(wb_[big_], 80) * 39.37:.1f} in on the worst fifth." if big_.any() else "no plane of 16 sq ft."))
+    except Exception:
+        pass
     bx, bz = np.concatenate(BX), np.concatenate(BZ)
     built = (cth * bx - sth * (-bz) + T["tx"], sth * bx + cth * (-bz) + T["ty"], np.concatenate(BH), np.concatenate(BK), np.concatenate(BP),
              np.concatenate(BR), np.concatenate(BL))
