@@ -712,3 +712,22 @@ def _fence_lines_test():
 
 
 _fence_lines_test()
+
+
+# THE GROUND UNDER THE FEET (cloud_study.feet_said, bridge 11): the phone 5 ft over the plane, the depth 2 in high near
+# and 6 in high far; a record with nothing usable is passed over
+def _feet_test():
+    import cloud_study as CS
+    rng = np.random.default_rng(3); recs = []
+    for k in range(200):
+        cy = 0.3 + 0.01 * k; py = cy - 1.524
+        recs.append([k * 1000.0, 0.0, cy, 0.0, [[0.5, 0.84, 0.0, py, 1.0, 3, 1.5, py + 0.05 + rng.normal(0, 0.01), 1.5], [0.5, 0.62, 0.0, py, 4.5, 3, 4.8, py + 0.15 + rng.normal(0, 0.02), 4.7], [0.25, 0.94, 0.0, py, 0.5, 4, 1.2, None, None]]])
+    recs.append("junk")
+    said = CS.feet_said(recs)
+    assert "200 moments, 600 lines" in said and "in the middle 5.0 ft" in said and "between 4 and 6 ft on 100%" in said, said
+    assert "within 6.5 ft (200 lines) +2.0 in" in said and "farther (200 lines) +5.9 in" in said, said
+    assert CS.feet_said([]) is None
+    print("the ground under the feet: ok (the phone 5.0 ft over the plane; the depth 2 in high near, 6 in far)")
+
+
+_feet_test()

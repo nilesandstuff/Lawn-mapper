@@ -1562,6 +1562,20 @@ def load_walk(d):
                 continue
             _, nn = cKDTree(gs[brk].astype(np.float64)).query(np.floor(xyz[:, [0, 2]]))
             planes.append((int(pl[1]), xyz[:, 0], xyz[:, 2], xyz[:, 1] - gmed[nn]))
+    # THE GROUND UNDER THE FEET, AS ARCORE HELD IT AT EACH MOMENT (bridge 11, 2026-12-03; feet-NNNN.json beside the walk;
+    # cloud_study.feet_said): the phone's measured height over the plane under it, and the depth against that plane on
+    # the same line. A walk from before bridge 11 has none and says nothing.
+    try:
+        fr_ = []
+        for fn_ in sorted(x for x in os.listdir(d) if re.fullmatch(r"feet-\d{4}\.json", x)):
+            fr_ += (json.load(open(os.path.join(d, fn_))).get("feet") or [])
+        if fr_:
+            import cloud_study as CS
+            fs_ = CS.feet_said(fr_)
+            if fs_:
+                STUDY_SAID.append(f"STUDY {fs_[:-1]} (walk {name[-13:]}).")
+    except Exception:
+        pass
     # ARCORE'S OWN GROUND PLANES AGAINST THE DEPTH'S GROUND (2026-12-03; the owner's reading: "arcore's camera position vs
     # ground plane is reliable in small areas, but not area to area... So that could be a periodic check on the ground
     # points to be sure the depth points hit the real ground. (Because our 'ground' is still a pretty thick layer of

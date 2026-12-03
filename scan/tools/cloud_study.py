@@ -1339,6 +1339,42 @@ def standing_kinds(e, n, h, yk, names, i0, j0, W, H, cell, min_cells=3, knee=0.6
     return out, {STANDING[v]: float((out == v).sum() * ft * ft) for v in (1, 2)}
 
 
+def feet_said(records):
+    """THE GROUND UNDER THE FEET, AS ARCORE HELD IT (bridge 11, scan/lib/feet.js; docs/SCAN-PLAN.md 162): a walk's
+    feet-NNNN.json records, [t ms, camera x, y, z, [[u, v, x, y, z, plane id, how far, the depth's y on the same line
+    or None, how far that was or None], ...]]. What they say, in counts and inches only: how many moments and lines;
+    HOW HIGH THE PHONE WAS CARRIED over the plane under it (measured, never assumed: the owner, 2026-12-02, "4-6 feet
+    probably 90% of the time"); and THE DEPTH AGAINST THE PLANE ON THE SAME LINE, the owner's check ("to be sure the
+    depth points hit the real ground"): the depth's height less the plane's, in the middle and its spread, near and
+    far. -> a printable line, or None when there are no records."""
+    cam, rows = [], []
+    for r in records or []:
+        try:
+            cy = float(r[2])
+            for h in r[4]:
+                rows.append((cy, float(h[3]), float(h[6]), float(h[7]) if h[7] is not None else np.nan, int(h[5])))
+            cam.append(cy)
+        except Exception:
+            continue
+    if not rows:
+        return None
+    a = np.array(rows, np.float64); ft, inch = 3.28084, 39.37
+    up = a[:, 0] - a[:, 1]                                  # the camera over the plane the line met
+    d = a[:, 3] - a[:, 1]; has = np.isfinite(d)
+    out = (f"{len(cam):,} moments, {len(a):,} lines that met a plane facing up under the camera ({len(set(a[:, 4].astype(int)))} planes); "
+           f"the phone over that plane: in the middle {np.median(up) * ft:.1f} ft, 5th-95th {np.percentile(up, 5) * ft:.1f} to {np.percentile(up, 95) * ft:.1f} ft, between 4 and 6 ft on {100 * ((up >= 1.219) & (up <= 1.829)).mean():.0f}% of the lines")
+    if has.sum() >= 20:
+        parts = []
+        for lo, hi, nm in ((0, 2.0, "within 6.5 ft"), (2.0, 4.0, "6.5-13 ft"), (4.0, 99, "farther")):
+            m = has & (a[:, 2] >= lo) & (a[:, 2] < hi)
+            if m.sum() >= 10:
+                parts.append(f"{nm} ({int(m.sum()):,} lines) {np.median(d[m]) * inch:+.1f} in in the middle, 10th-90th {np.percentile(d[m], 10) * inch:+.1f} to {np.percentile(d[m], 90) * inch:+.1f}")
+        out += f"; THE DEPTH'S GROUND LESS THE PLANE'S ON THE SAME LINE ({int(has.sum()):,} lines with both): " + ("; ".join(parts) if parts else "too few in any band")
+    else:
+        out += "; too few lines with the depth beside the plane to compare"
+    return "THE GROUND UNDER THE FEET, AS ARCORE HELD IT: " + out + "."
+
+
 def thin_pieces(m, cell, min_len_ft=6.0, max_thick_sq=3, close=True):
     """THE LINE-LIKE PIECES OF A SET OF SQUARES (a fence is a line, whatever it is called): its pieces, joined by a face
     or a corner after one-square gaps are closed, that are nowhere thicker than max_thick_sq squares and whose box is

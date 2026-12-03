@@ -7600,4 +7600,19 @@ SPECULATION (the two leads, and what would make them usable; none measured):
     having none to score a teacher by). Proposed to the owner: its fence on their own pictures offered on the label
     page as a suggestion to confirm or fix; then a retraining; a curated slice of a public set only if that falls
     short.
+DONE THE SAME NIGHT (about 4:00-4:20 am), THE RECORD AT THE PHONE (bridge 11):
+  - THE APP (android ArEngine.kt feet; build.gradle.kts BRIDGE 11): about once a second, six lines of sight through the
+    lower half of the view, each met with ARCore's hit test: the first plane FACING UP the line lands inside, under
+    the camera and within 6 m; beside it the depth's own answer on the same line where there is one. No carrying
+    height is assumed anywhere.
+  - THE PAGE (scan/lib/feet.js, scan/test/feet.test.js, in the test line; track.js NATIVE_OPTIONS feetEveryMs 1000):
+    one record a moment with the camera's place, kept with the walk in chunks sent once each, feet-NNNN.json (about
+    two minutes a chunk; the twin's route takes the name).
+  - THE READER (cloud_study.feet_said; surfaces.py load_walk; S4 fetches feet-*): a study line a walk: the phone's
+    MEASURED height over the plane under it (middle, 5th-95th, the share between 4 and 6 ft, the owner's own figure
+    to hold it against), and the depth's ground less the plane's on the same line, within 6.5 ft, 6.5-13 ft and
+    farther: the "thickness" the owner asked to have checked, where a plane is really being measured.
+  - NOTHING USES IT YET: no ground is made from it and no rule reads it. It is in no walk until one is made with the
+    new app; tested on made-up records only. What it must show before it is built on: that ARCore holds a plane at
+    all on the second lot's slopes, drops and stairs, and that two walks' feet agree where they cross.
 
