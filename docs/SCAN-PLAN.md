@@ -7619,3 +7619,54 @@ DONE THE SAME NIGHT (about 4:00-4:20 am), THE RECORD AT THE PHONE (bridge 11):
     9c92e8f: "live (admin only)"). A walk made with 1.29 keeps its feet; an older app sends none and the page and the
     map's update go on as before.
 
+## 163. The owner's second reading: the ground is the depth's points with a local plane fitted, an ARCore plane only a reference; labels from curated residential sets (Thu 2026-12-03, about 4:30-5:30 am Eastern)
+
+THE OWNER (2026-12-03, about 4:25 am): "in the 3d viewer the planes are very odd... They're basically circles/ovals/
+spike lines with really odd geometry that I can't really make sense of." (162's finding from the other side: each is
+a plane's last grown outline, cut to 32 corners. The viewer's box now says so.) And what another assistant told them,
+relayed in full; in short:
+  - "Direct point/ray method: Unproject ground-classified or high-confidence depth pixels (or raycast downward/
+    forward onto turf) into world coordinates, then take the vertical difference (camera_y - ground_y ...)";
+  - "Local ground-plane fit: ... fit a local horizontal/tilted plane to a small cluster of high-confidence ground
+    points near your feet/aim point, and compute the perpendicular distance from the camera position to that local
+    plane";
+  - "a detected ARCore plane is an idealized mathematical surface fitted to features... Using a detected plane's Y
+    as ground_y gives you a smoothed reference elevation, not true local ground height"; "Do not use a global
+    ARCore Plane to measure lawn bumps or hollows"; "Use raycast / unprojected depth points for local relief";
+    "neither gives true sea-level/NAVD88 elevation on its own until tied to your 3DEP reference".
+The owner's own word on it: "we should treat 3dep as a globally consistent reference, and remember that ar has the
+potential to be locally more precise." (CLAUDE.md, "One way to read lidar".)
+WHAT THAT CHANGES:
+  - 162 took "direct point/ray" to mean a line of sight met with ARCORE'S PLANE. By this account it is the depth's own
+    points unprojected. So bridge 11's plane hits are a reference and a check beside the depth (it keeps the depth's
+    answer on the same line for exactly that), NOT the ground to build on. The app stays as built; what is made of
+    its record changes.
+  - THE GROUND TO BUILD ON: each picture's own sure ground cells near the feet, a small tilted plane fitted through
+    them (cloud_study.local_ground_fit: least squares, the cells off it by 2.5 of their own spread left out, four
+    times; none under 60 cells, under half kept, or steeper than 35 degrees). The cells: the ones the phone itself
+    calls road, sidewalk or terrain, by the RAW depth, half sure or more, within 10 ft of the camera's foot and 16
+    in to 8.5 ft under it. A square's height is the middle of the pictures' planes there (terrain_of mode "fit"; the
+    study word ground-fit). The phone's height over its own fitted ground is measured picture by picture.
+  - It can be tried on the walks already made, and is: the ground study's fourth way, with lidar (a loose check) and
+    with none (161's two halves). The result is the next entry.
+HARD (looked up 2026-12-03; what the pages say, licences NOT yet read on the sets' own pages):
+  - No public set was found that is residential yards from the ground with all the owner's classes and a stated open
+    licence. The nearest in kind: RUGD (a small ground robot; 7,436 pictures, 24 classes that include grass, mulch,
+    gravel, fence, tree, bush; licence not found); the Bremen robot-mower set (about 7,500 pictures of two parks and
+    16 private gardens with stones, fences and hedges, labelled only mowable or not; licence not found); TrimBot2020
+    (a garden robot; real garden pictures with labels and a synthetic counterpart; classes and licence not
+    confirmed); Grass8K (8,191 lawn pictures; licence not found); small robot-mower sets on Roboflow Universe (CC BY
+    4.0: 1,776 and 1,080 pictures; one with fence, lawn and bush, licence not shown); GOOSE (64 classes, CC BY-SA
+    4.0, but an off-road vehicle's view); ADE20K (fence beside the yard classes; its scene names could pick out
+    yards and gardens; the photos' terms to be checked).
+SPECULATION:
+  - A fitted plane averages hundreds of cells, so a picture's ground should be good to well under the depth's 3-6%
+    of the distance; whether the PICTURES then agree is what was missing in 159-161, and is the test.
+  - The fit takes the phone's own "terrain" label as ground: tall vegetation and a leaf pile are terrain to it, so
+    on the second lot the plane will ride up on them. The yard labeller's grass / plant / bare ground could choose
+    the cells better; not done.
+  - For the labeller: RUGD's classes fit the owner's list best of anything found, and it is a ground robot's view;
+    it is parks and trails more than yards. The mower sets are the right place and the wrong labels (one or two
+    classes). A mix, curated by the owner, with ADE20K's yard scenes for fences and buildings from many regions, is
+    the likely shape; each set's licence and class list is read first.
+

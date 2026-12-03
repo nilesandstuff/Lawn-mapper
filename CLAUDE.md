@@ -404,6 +404,24 @@ determine that)"; "lots of slopes, steep drops, stairs, some leaf piles"; "lots 
 Some of which are unavoidable to be pass between (which could momentarily confuse arcore, and could result in
 different ground heights from different angles)". What works only on the first lot's open lawn is not done.
 
+WHAT EACH IS FOR (the owner, 2026-12-03): "we should treat 3dep as a globally consistent reference, and remember that
+ar has the potential to be locally more precise." So the lidar may say how high above the sea a walk's ground is and
+hold a walk's slow wander over tens of feet to one frame; the shape of the ground within a few feet is the walk's to
+say. And an ARCore PLANE is not the ground either (the owner's reading the same day: a detected plane "is an
+idealized mathematical surface fitted to features... a smoothed reference elevation, not true local ground height";
+"Do not use a global ARCore Plane to measure lawn bumps or hollows"): the ground comes from the depth's own points,
+unprojected, with a small tilted plane fitted to the sure ones near the feet (cloud_study.local_ground_fit); a plane
+hit (bridge 11) is a check beside it.
+
+THE LABELLER IS NOT TO BE TAUGHT ONLY ON THE OWNER'S WALKS (the owner, 2026-12-03, of the proposal to teach fences
+from the large labeller's guesses on their own pictures): "it limits the training to only things seen on my walks...
+fences (and plants, trees, buildings, etc) can only ever be based on things that I've seen... It won't take into
+account the way that those things can look different in different regions. I think a curated dataset that includes
+samples from residential areas would help us solve labelling on a more widespread scale. So, maybe datasets meant
+for robot mowers... Not autonomous cars or drones." And earlier the same night: "Even if I have to manually curate
+it". So lessons come from the owner's names AND from curated public pictures of residential yards seen from the
+ground; a set's licence is checked before anything taught on it goes into a live app.
+
 DO NOT PUT WORDS IN THE OWNER'S MOUTH. On 2026-12-02 the core session told the owner they had "noticed" the ground's
 5 in levels; they had not ("im not sure what 5 inch steps you're talking about... You said I mentioned that, but I
 don't remember that"): it was the core session's own measurement (docs/SCAN-REVIEW.md section 1). What the owner said
