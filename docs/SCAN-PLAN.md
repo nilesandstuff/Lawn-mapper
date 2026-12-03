@@ -7615,4 +7615,7 @@ DONE THE SAME NIGHT (about 4:00-4:20 am), THE RECORD AT THE PHONE (bridge 11):
   - NOTHING USES IT YET: no ground is made from it and no rule reads it. It is in no walk until one is made with the
     new app; tested on made-up records only. What it must show before it is built on: that ARCore holds a plane at
     all on the second lot's slopes, drops and stairs, and that two walks' feet agree where they cross.
+  - LIVE: the app 1.29 (code 129, bridge 11; android run 47072041359: "Published") and the scan site (run 47072046580,
+    9c92e8f: "live (admin only)"). A walk made with 1.29 keeps its feet; an older app sends none and the page and the
+    map's update go on as before.
 
