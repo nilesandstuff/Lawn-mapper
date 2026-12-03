@@ -7404,3 +7404,66 @@ SPECULATION:
   - The cure is the labeller's: fence corrections on this walk's pictures (the label page) and a retraining. That
     needs the owner's hands; the trial layer is to find out how much shape alone gets before then.
   - ARCore's planes: 10 walls not along built things, only 33 ft of them off the built squares; too few to lean on.
+
+## 159. The walks' ground against the lidar's: a foot of drift, then noise; one home for the fix, switched off (S6 47033179865, 47033598331, 47033853642, 47034489691, 47034849978; Wed 2026-12-02, about 10:50-11:30 pm Eastern)
+
+THE OWNER (2026-12-02, about 9:30 pm, of 158's "a reader standing them on its own lidar ground has them at the right
+elevation"): "Lidar is coarse and has a tendency to smooth out sharp elevation changes or make them too sudden (both
+of which can have huge implications for shade and water movement), that's why I want walks to be able map ground
+slope. I do think you should standardize the ground fixing, because if we have to make tweaks to the AR side, that
+might effect that... So I want it to be cohesive."
+
+DONE, THE ONE HOME:
+  - public/lib/walk-ground.js (tools/walk-ground.test.js, in package.json's test line): walkGroundM (the cover's
+    `ground` as metres), fixWalkGround (the walks' ground set on the lidar's by the middle of the differences, and how
+    far the two then lie apart), fuseGround (what is fused is the CORRECTION, the walk's ground less the lidar's:
+    whole where a walk stood and across gaps up to 4 squares, let go over 6 squares more, so the seam is a slope).
+    Tested on made-up ground: a 16 in bank the lidar had smoothed into its slope is in the fused ground whole, a
+    square nobody caught is no pock, no step at the seam, the lidar untouched.
+  - scan/tools/lidar-built.mjs puts THE LIDAR'S OWN GROUND on the map's squares (read between its columns' middles),
+    and scan/tools/ground-fix.mjs, after surfaces.py in S4 and S6, applies the module and keeps `groundFix` beside
+    `ground` in the map's file and the cover: { zeroM, n, within50M, within80M, within95M, lidarAt, believed, why }.
+  - THE SWITCH: ground-fix.mjs BELIEVED = false. Every fix kept says so, and fuseGround fuses nothing while it does.
+HARD (the owner's lot, nine walks, eight with ground; and the new lot's one walk; the default words + ground):
+  - A SQUARE'S HEIGHT TAKEN THREE WAYS (terrain_of's mode), the owner's lot / the new lot:
+                                           squares stood on   walks from each other   from the lidar, set on it by one number
+                                                              (80% within; worst walk) (middle; 80%; 95%)        (averaged over 5 ft)
+      the walk's 1 m ground (as it was)    38,088 / 17,869    18.7 in; 23.4            6.0; 13.5; 30.6 / 6.0; 16.2; 37.1    5.2; 11.2; 22.4
+      the ground cells' own heights        32,337 / 15,043    17.7; 24.6               6.8; 14.5; 29.1 / 5.8; 14.6; 31.6    5.7; 11.1; 19.6
+      their own, seen within 13 ft         15,510 /  7,956    13.1; 17.7               5.1; 10.6; 17.9 / 4.7;  9.9; 19.2    4.1;  8.4; 15.5
+    The walks lie about a foot from each other and from the lidar on a fifth of the squares, and averaging over 5 ft
+    takes off only a fifth of that: it is not jitter. The nearer cells are the best of the three and cover under
+    half the squares.
+  - THE DRIFT TAKEN OUT (each walk alone: the part of its difference from the lidar broader than a window removed),
+    the owner's lot, own heights within 13 ft, the walks from their middle on the squares two or more stood on
+    (middle; 80%; 95%), then the pooled ground from the lidar's:
+      set on the lidar by one number          3.7; 8.2; 14.2 in
+      the drift broader than 10 ft out        1.8; 4.3;  8.3     pooled from the lidar 2.0; 4.0;  7.1
+      broader than 20 ft out                  2.3; 5.5; 10.0     2.6; 5.3;  9.7
+      broader than 40 ft out                  2.7; 6.3; 11.3     3.1; 6.1; 11.3
+    (all the ground cells' own heights: 11.0 in at 80% by one number, 6.2 with the 10 ft drift out.) Most of the
+    foot was each walk's own height wandering as it went. What is left between the walks is THE SAME SIZE as what
+    the pooled walks say against the lidar.
+  - DO THE WALKS AGREE ON WHERE THE LIDAR IS WRONG? The eight walks in two halves (every other one), each half's
+    pooled ground less the lidar's, averaged over 3 ft, on the squares both halves stood on: the two halves'
+    differences from the lidar go together +0.13 (within 13 ft, 10 ft drift out; 4,464 squares), +0.12 (20 ft),
+    +0.08 and +0.10 (all own heights). Where BOTH halves are over 3 in from the lidar they point the same way on
+    114 of 178 squares, 393 of 632, 518 of 853, 1,219 of 2,072: 59-64%, where chance is 50%.
+  - SO: TODAY A WALK'S GROUND IS NOT A BETTER WITNESS OF THE GROUND'S SHAPE THAN THE LIDAR. At the size of a few
+    feet, what the walks say against the lidar is almost all their own error; the walks do not find the same banks
+    and dips twice. The `ground` layer stays in the cover as what it is (the 1 m ground, set on the lidar by one
+    number, 13.4 in from it at 80% on the owner's lot and 17.3 on the new one), and nothing fuses it.
+SPECULATION (why, and what might make a walk's ground good; none measured):
+  - A ground cell's height comes from a depth that is off 3-6% of its distance: 5-9 in at 13 ft, and worse with the
+    camera's tilt a degree out. The cells within 6 ft would be 2-4 in; not tried (they cover a narrow strip).
+  - THE WALKER'S OWN PATH is the better instrument and is not used: the phone's track is good to an inch or so over
+    a few yards, and the phone is carried at a height that hardly changes, so the track's own rise and fall IS the
+    ground's along the path, a step and a bank included, with no depth in it. It gives a line, not an area; the
+    near depth would fill the strip beside it, hung from that line. This is the next thing to try, and its test is
+    the same: two walks over the same ground must draw the same profile.
+  - A walk a foot or two out of place on a slope reads a wrong height for the right ground; the drift window hides
+    that only where the slope is broad.
+  - The lidar's own ground is good to about 4 in by its makers' figures and coarse in between its hits; where it is
+    "too sudden or too smooth" is exactly where a 10 ft window would also flatten the walk toward it. So the window
+    is a crutch for the drift, not the standard: the standard has to be a walk whose own heights do not drift.
+

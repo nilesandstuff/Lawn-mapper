@@ -86,15 +86,21 @@ export const FROM = { NONE: 0, LIDAR: 1, WALK: 2, EASED: 3 };
  *   - from there, over `feather` squares more, the correction is let go in proportion: the seam is a slope, never a
  *     cliff;
  *   - everywhere else, the lidar's ground as it is.
- * Where the lidar has no ground and a walk stood, the walk's alone. A fix that is not ok fuses nothing: the lidar's
- * ground comes back. Neither source is written to.
+ * Where the lidar has no ground and a walk stood, the walk's alone. A fix that is not ok, or that says
+ * `believed: false`, fuses nothing: the lidar's ground comes back. Neither source is written to.
+ *
+ * NOT BELIEVED YET (2026-12-02, docs/SCAN-PLAN.md 159): the map's update writes `believed: false` into every fix it
+ * keeps. Measured on the owner's lot, eight walks in two halves: with each walk's drift taken out, the two halves'
+ * differences from the lidar have next to nothing in common (+0.08 to +0.13), so what a walk's ground says against
+ * the lidar is, today, the walk's own error. The day the walks agree with each other on where the lidar is wrong,
+ * that one flag changes at the map's update and every tool that fuses through here follows.
  * -> { ground: Float32Array absolute metres (NaN where neither knows), from: Uint8Array of FROM, walked: the squares
  *      the walk decided, eased: the squares it leaned on }
  */
 export function fuseGround(walk, lidar, w, h, fix, { feather = 6, hold = 2, trust = null } = {}) {
   const n = w * h, ground = new Float32Array(n), from = new Uint8Array(n);
   const use = new Uint8Array(n), src = new Uint8Array(n);
-  if (fix && fix.ok) for (let k = 0; k < n; k++) {
+  if (fix && fix.ok && fix.believed !== false) for (let k = 0; k < n; k++) {
     use[k] = Number.isFinite(walk[k]) && (!trust || trust[k]) ? 1 : 0;
     src[k] = use[k] && Number.isFinite(lidar[k]) ? 1 : 0;
   }

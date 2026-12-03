@@ -369,6 +369,16 @@ detector's Python copy is the core session's and is changed only with a
 run to measure it (it feeds the live model's lidar veto). Map-specific,
 and staying so: the water map's ground hollows, spot kinds and paving.
 
+THE WALK'S GROUND HAS ONE HOME TOO (the owner, 2026-12-02): "Lidar is coarse and has a tendency to smooth out sharp
+elevation changes or make them too sudden (both of which can have huge implications for shade and water movement),
+that's why I want walks to be able map ground slope. I do think you should standardize the ground fixing, because if
+we have to make tweaks to the AR side, that might effect that... So I want it to be cohesive." The home is
+public/lib/walk-ground.js (the core session's): how a walk's ground is set on the lidar's and fused with it. No tool
+fixes or fuses a walk's ground another way. Whether the walks' ground is believed over the lidar's is ONE switch
+(scan/tools/ground-fix.mjs BELIEVED), off as of 2026-12-02 because the walks did not agree with each other on where
+the lidar is wrong (docs/SCAN-PLAN.md 159). Do not tell the owner the lidar's ground is good enough: the goal is the
+walks' own.
+
 ## The water session: a third session with a site of its own
 
 Since 2026-10-16 a THIRD session builds the lawn water tool (rain,

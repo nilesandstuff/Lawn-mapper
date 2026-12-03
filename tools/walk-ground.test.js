@@ -57,6 +57,8 @@ assert.equal(was(57, 37), FROM.LIDAR);
   const trust = new Uint8Array(n).fill(1); for (let r = 0; r < h; r++) for (let c = 30; c < w; c++) trust[r * w + c] = 0;
   const F3 = fuseGround(walk, lidar, w, h, fix, { trust });
   assert.notEqual(F3.from[20 * w + 40], FROM.WALK, 'not trusted: not the walk\'s');
+  const F5 = fuseGround(walk, lidar, w, h, { ...fix, believed: false });
+  assert.ok(F5.walked === 0 && F5.eased === 0 && F5.ground.every((v, k) => v === lidar[k]), 'a fix not believed yet: the lidar\'s ground comes back');
   const F4 = fuseGround(walk, lidar, w, h, { ok: false, offsetM: 0 });
   assert.ok(F4.walked === 0 && F4.eased === 0 && F4.ground.every((v, k) => v === lidar[k]), 'no fix: the lidar\'s ground comes back');
 }
