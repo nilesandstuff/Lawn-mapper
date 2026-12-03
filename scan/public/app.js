@@ -444,7 +444,7 @@ function photoTools() {
   s.classList.toggle('plain', st.photoChoice !== 'stretched');
   const crisp = pref('scan-crisp', '1') !== '0';
   c.classList.toggle('plain', !crisp); c.setAttribute('aria-pressed', String(crisp));
-  if (st.photoChoice === 'lidar') { const M = st.lid.overlay?.picture?.marks; $('#photo-why').textContent = `The lidar itself. Raised things (roofs, decks, walls, sheds, hot tubs) have straight edges fitted to the laser's hits; paving the laser tells apart by brightness (darker than the grass) is dashed blue: its corners always less sure, and a curved drive or a road only traced, with no corners. A point snaps to a corner: a white dot is pinned to about a foot, a yellow ring is less sure (the laser's last hit may stop short), a white cross is a small thing's middle. In the walk, aim at that corner itself, at any height. The ground shows by brightness; trees are green outlines.${M ? ` ${M.corners.filter((c) => c.sure && onPhoto(c.at)).length} sure corners here.` : ''}`; return; }
+  if (st.photoChoice === 'lidar') { const M = st.lid.overlay?.picture?.marks; $('#photo-why').textContent = `The lidar itself. Raised things (roofs, decks, walls, sheds, hot tubs) have straight edges fitted to the laser's hits. A point snaps to a corner: a white dot is pinned to about a foot, a yellow ring is less sure (the laser's last hit may stop short), a white cross is a small thing's middle. In the walk, aim at that corner itself, at any height. The ground shows by brightness; trees are green outlines.${M ? ` ${M.corners.filter((c) => c.sure && onPhoto(c.at)).length} sure corners here.` : ''}`; return; }
   if (st.photoChoice === 'ground') { const L = st.lid.ground; $('#photo-why').textContent = `The lidar's ground alone, everything above it hidden (grey: no ground seen, under a roof or a thick crown). Hard-edged on purpose: light is grass, dark is paving (blacktop darker than concrete), each edge put halfway between the laser's light and dark hits. One hit every ${L ? (L.spacing * 3.281).toFixed(1) : '?'} ft, drawn on ${L ? (L.cell * 39.37).toFixed(0) : '?'} in cells.`; return; }
   if (st.photoChoice === 'naip') { $('#photo-why').textContent = `NAIP, the USDA's aerial photo (${st.naipNote || ''}), as delivered: not moved onto the lidar.`; return; }
   $('#photo-why').textContent = st.photos?.stretched
@@ -708,12 +708,21 @@ function drawMap() {
 const onPhoto = (at) => { if (!at || !st.frame) return true; const q = toPx(st.frame, st.origin, at, photoW(), photoH()); return q[0] >= 0 && q[1] >= 0 && q[0] <= photoW() && q[1] <= photoH(); };
 // a thing's middle (2026-11-10: the worker did not send it, onPhoto threw, and nothing was drawn): its ring's otherwise
 const middleOf = (o) => o.middle || (o.ring?.length ? [o.ring.reduce((t, p) => t + p[0], 0) / o.ring.length, o.ring.reduce((t, p) => t + p[1], 0) / o.ring.length] : null);
+/* NO PAVING SHAPES ON THE LIDAR PICTURE (the owner, 2026-12-02: "get rid of the blue pavement outline shapes on the
+   lidar map"): the slabs and drives the laser told apart by brightness were dashed blue, their corners never sure.
+   They are taken out of the marks as they arrive, shapes and corners both, so nothing snaps to a corner that is not
+   drawn. lib/lidar-marks.js still finds them (its tests, and the ground picture, are as they were). */
+const noPaving = (M) => {
+  if (!M || !Array.isArray(M.objects)) return M;
+  const gone = new Set(M.objects.filter((o) => o.kind === 'paving').map((o) => o.id));
+  return gone.size ? { ...M, objects: M.objects.filter((o) => o.kind !== 'paving'), corners: (M.corners || []).filter((c) => !gone.has(c.of)) } : M;
+};
 function lidarLines(g, u) {
   const M = st.lid.overlay?.picture?.marks; if (!M) return;
   for (const o of M.objects) {
     if (!o.ring || o.ring.length < 3 || !onPhoto(middleOf(o))) continue;
     g.beginPath(); o.ring.forEach((p, i) => { const [x, y] = px(p); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath();
-    if (o.kind === 'paving') { g.fillStyle = 'rgba(120,170,255,.22)'; g.fill(); g.setLineDash([5 * u, 3 * u]); g.lineWidth = 2 * u; g.strokeStyle = '#9cc4ff'; g.stroke(); g.setLineDash([]); continue; }
+    if (o.kind === 'paving') continue;
     g.fillStyle = o.kind === 'building' ? 'rgba(18,18,22,.85)' : o.top > 2.5 ? 'rgba(210,95,0,.7)' : 'rgba(255,150,40,.6)';
     g.fill(); g.lineWidth = 2 * u; g.strokeStyle = '#fff'; g.stroke();
   }
@@ -938,7 +947,7 @@ function startLidar(m) {
       if (data.roofs) { st.lid.roofs = data.roofs; st.lid.roofsAny = data.roofsAny || []; log(`roof corners offered: ${data.roofs.length} (of ${st.lid.roofsAny.length} building corners with an eave)`); backOnCorners(); roofsFromPoints(); drawMap(); listPoints(); }
       if (data.ground) { st.lid.ground = data.ground; groundPhoto().catch((e) => log(`lidar ground picture: ${e.message}`)); }
       if (data.marks && st.L) st.L.spacing = data.marks.spacing ?? st.L.spacing;   // each mark's own allowance (locate.js mark)
-      if (data.marks && st.lid.overlay?.picture) { st.lid.overlay.picture.marks = data.marks; backOnCorners(); if (st.photoChoice === 'lidar') { photoTools(); drawMap(); } }
+      if (data.marks && st.lid.overlay?.picture) { st.lid.overlay.picture.marks = noPaving(data.marks); backOnCorners(); if (st.photoChoice === 'lidar') { photoTools(); drawMap(); } }
       if (data.overlay) { st.lid.overlay = data.overlay; st.lid.meshes = null; lidarPhoto().catch((e) => log(`lidar picture: ${e.message}`)); log(`lidar overlay: ${data.overlay.solids.length / 4} solid cells, ${data.overlay.tall.length / 5} tall cells`); }
       if (data.error) { st.lid.error = data.error; log(`lidar: ${data.error}`); showLidar(); if (/no lidar model yet/.test(data.error)) keepShadeFresh(m, null); }
       if (data.walk && st.L && st.walkAsk && data.id === st.walkAsk.id) {

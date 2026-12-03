@@ -7345,8 +7345,9 @@ HARD (walk 1796247961444 alone, a map of its own, the fix of 157 in; S4 47002984
     16 KB, into both plants files. Of the lidar's 8 shapes: 1 confirmed with its walls placed, 2 looked round with
     no wall found, 5 not looked at enough. NOT YET LOOKED AT BY THE OWNER; nothing here is scored against anything.
   - THE HOT TUB GUARD OF 156 ON A SECOND LOT: the by-name labeller named 11,726 cells a hot tub and grew one piece of
-    108 sq ft, 16% of it built by shape; LEFT OUT by the guard. The yard labeller names none. Whether that lot has a
-    hot tub is the owner's to say.
+    108 sq ft, 16% of it built by shape; LEFT OUT by the guard. The yard labeller names none. THE OWNER (about 9:30
+    pm): "no there's no hotub on this property". So the guard was right there: two lots, one real tub kept, two
+    false pieces left out.
   - THE YARD LABELLER DOES NOT KNOW A FENCE (it was taught on a lot with none): of its cells over 2 ft, fence wins on
     26 sq ft, in 5 pieces, none of them a line; about 1 thousand fence cells among 1.2 million standing. The by-name
     labeller holds a fence in 143 of 795 pictures.
@@ -7391,6 +7392,9 @@ DONE:
     on, two bytes a square, only where a walk stood. It is a shape, not an elevation above sea level (a reader sets
     it on its own ground by the middle of the differences); it has the 5 in levels the owner saw in the 3D view,
     and it is not scored against anything (the lidar's ground on the same squares is the obvious witness; not done).
+  - THE PAVING SHAPES OFF THE LIDAR PICTURE (the owner, about 9:30 pm: "get rid of the blue pavement outline shapes on
+    the lidar map"): the dashed blue slabs and their corners are taken out of the marks as they reach the page
+    (app.js noPaving); lib/lidar-marks.js still finds them.
 SPECULATION:
   - That the fences are among the built cells' lines (a fence the labeller has no word for is "house" to it), and
     that what else is in them is a neighbour's wall seen across the line, a retaining wall, a parked car's side.
