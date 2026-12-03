@@ -1368,6 +1368,50 @@ def local_ground_fit(P, min_n=60, max_slope=0.7, iters=4, floor=0.03):
     return float(co[0]), float(co[1]), float(co[2]), mid, keep, float(np.sqrt(np.mean(res ** 2)))
 
 
+def level_pictures(e, n, y, pic, cell, min_shared=20, prior=0.05):
+    """THE PICTURES TIED TO EACH OTHER: A LEVELLING RUN THROUGH A WALK'S PICTURES (2026-12-03, docs/SCAN-PLAN.md 164-165).
+    Each picture's fitted ground (local_ground_fit) is flat to half an inch in itself and sits inches off its
+    neighbours' as a whole. Two pictures that look at the same squares measure how far each is off: the mean of the
+    difference of their planes over the squares both cover. One height correction a picture is solved for, by least
+    squares over every pair sharing min_shared squares or more (a pair counts in proportion to what it shares, up to
+    100 squares), held loosely to nought (`prior`: the walk's own track is believed where the pictures say nothing).
+    Only heights are moved, by one number a picture: no tilt, nothing from the lidar, no picture bent.
+    e, n, y: the fitted cells on the map and their plane's height (the walk's frame); pic: each cell's picture.
+    -> (y with each picture's correction taken off, {"pictures", "pairs", "before": the pairs' differences rms m,
+        "after", "moved": the corrections' middle size m, "moved90"}) ; y unchanged and None when under 3 pictures tie."""
+    e = np.asarray(e, np.float64); n = np.asarray(n, np.float64); y = np.asarray(y, np.float64); pic = np.asarray(pic)
+    up, pi = np.unique(pic, return_inverse=True); pi = pi.ravel()
+    c = np.floor(e / cell).astype(np.int64); r = np.floor(n / cell).astype(np.int64)
+    sq = (r - r.min()) * (int(c.max() - c.min()) + 1) + (c - c.min())
+    us, si = np.unique(sq, return_inverse=True); si = si.ravel()
+    P, S = len(up), len(us)
+    if P < 3:
+        return y, None
+    # each picture's height on each square it covers (the mean of its cells there)
+    key = pi.astype(np.int64) * S + si
+    uk, ki, cnt = np.unique(key, return_inverse=True, return_counts=True)
+    hsum = np.bincount(ki.ravel(), weights=y, minlength=len(uk))
+    from scipy import sparse
+    rows, cols = uk // S, uk % S
+    M = sparse.csr_matrix((hsum / cnt, (rows, cols)), shape=(P, S))
+    B = sparse.csr_matrix((np.ones(len(uk)), (rows, cols)), shape=(P, S))
+    N = (B @ B.T).toarray()
+    D = (M @ B.T - B @ M.T).toarray()                    # the sum over shared squares of (picture i - picture j)
+    iu, ju = np.nonzero(np.triu(N >= min_shared, 1))
+    if len(iu) < 2:
+        return y, None
+    d = D[iu, ju] / N[iu, ju]; w = np.sqrt(np.minimum(1.0, N[iu, ju] / 100.0))
+    A = np.zeros((len(iu) + P, P)); b = np.zeros(len(iu) + P)
+    A[np.arange(len(iu)), iu] = w; A[np.arange(len(iu)), ju] = -w; b[:len(iu)] = w * d
+    A[len(iu) + np.arange(P), np.arange(P)] = np.sqrt(prior)
+    delta, *_r = np.linalg.lstsq(A, b, rcond=None)
+    tied = np.zeros(P, bool); tied[iu] = True; tied[ju] = True
+    delta = np.where(tied, delta, 0.0)
+    after = d - (delta[iu] - delta[ju])
+    return y - delta[pi], {"pictures": int(tied.sum()), "pairs": int(len(iu)), "before": float(np.sqrt(np.mean(d ** 2))), "after": float(np.sqrt(np.mean(after ** 2))),
+                           "moved": float(np.median(np.abs(delta[tied]))), "moved90": float(np.percentile(np.abs(delta[tied]), 90))}
+
+
 def feet_said(records):
     """THE GROUND UNDER THE FEET, AS ARCORE HELD IT (bridge 11, scan/lib/feet.js; docs/SCAN-PLAN.md 162): a walk's
     feet-NNNN.json records, [t ms, camera x, y, z, [[u, v, x, y, z, plane id, how far, the depth's y on the same line

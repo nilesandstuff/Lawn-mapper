@@ -320,7 +320,7 @@ DECK_SEEN = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("deck-s
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
-GROUND_MODE = "own" if "ground-own" in STUDY else "near" if "ground-near" in STUDY else "fit" if "ground-fit" in STUDY else "cell"    # which height a square of the walks' ground takes (terrain_of); the study word ground-own or ground-near to try another
+GROUND_MODE = "own" if "ground-own" in STUDY else "near" if "ground-near" in STUDY else "fit" if "ground-fit" in STUDY else "level" if "ground-level" in STUDY else "cell"    # which height a square of the walks' ground takes (terrain_of); the study word ground-own or ground-near to try another
 FIT_R_M, FIT_CONF = 3.0, 0.5    # a picture's ground fit: its ground-labelled raw-depth cells this near the camera's foot, this sure
 FIT_CELLS = []         # by picture of the walk being read: (x, z, the fitted plane's y there, the camera over the plane m, the cells' spread m)
 ROOF_SKY = []          # (study roof-sky) by walk: (name, sky lines through each block over the map, pictures); cloud_study.sky_blocks
@@ -605,13 +605,13 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
     mode = mode or GROUND_MODE
     per = {}
     for q, w in enumerate(walks):
-        if mode == "fit":                  # each picture's own fitted plane, a square's height the middle of the pictures' planes there
+        if mode in ("fit", "level"):       # each picture's own fitted plane ("level": after the pictures are tied to each other), a square's height the middle of the pictures' planes there
             ft_ = w.get("fit")
-            if ft_ is None or len(ft_[0]) < min_shared:
+            if ft_ is None or len(ft_[0]) < min_shared or (mode == "level" and len(ft_) < 4):
                 continue
             r_ = np.floor(ft_[1] / CELL).astype(np.int64) - j0; c_ = np.floor(ft_[0] / CELL).astype(np.int64) - i0
             ok = (r_ >= 0) & (r_ < H) & (c_ >= 0) & (c_ < W)
-            k_ = r_[ok] * W + c_[ok]; gy = ft_[2][ok]
+            k_ = r_[ok] * W + c_[ok]; gy = ft_[3 if mode == "level" else 2][ok]
             o = np.argsort(k_, kind="stable"); k_, gy = k_[o], gy[o]
             u, st, cnt = np.unique(k_, return_index=True, return_counts=True)
             med = np.array([np.median(a_) for a_ in np.split(gy, st[1:])]) if len(u) else np.zeros(0)
@@ -707,7 +707,7 @@ def ground_study(walks, i0, j0, W, H, L):
         return off, np.percentile(r, [50, 80, 95]), np.percentile(rs, [50, 80, 95]), int(m.sum())
     out = []
     for mode, nm in (("cell", "THE 1 M GROUND UNDER THE CELLS (as it was)"), ("own", "THE GROUND CELLS' OWN HEIGHTS"), ("near", "THEIR OWN HEIGHTS, SEEN WITHIN 13 FT"),
-                     ("fit", "A SMALL PLANE FITTED TO EACH PICTURE'S GROUND WITHIN 10 FT OF THE FEET")):
+                     ("fit", "A SMALL PLANE FITTED TO EACH PICTURE'S GROUND WITHIN 10 FT OF THE FEET"), ("level", "THE FITTED PLANES WITH THE PICTURES TIED TO EACH OTHER")):
         t = terrain_of(walks, i0, j0, W, H, mode=mode)
         if t is None:
             out.append(f"{nm}: no ground"); continue
@@ -807,7 +807,7 @@ def ground_study(walks, i0, j0, W, H, L):
     # walk's ground less ITS OWN average over a window: what is left is the walk's own fine shape, a bank, a step, a
     # dip, with the walk's drift and the lot's broad slope gone and nothing borrowed from the lidar. The walks in two
     # halves again: do the two halves draw the same fine shape on the squares both stood on?
-    for mode, nm in (("fit", "A SMALL PLANE FITTED TO EACH PICTURE'S GROUND WITHIN 10 FT OF THE FEET"), ("near", "OWN HEIGHTS WITHIN 13 FT"), ("own", "OWN HEIGHTS")):
+    for mode, nm in (("level", "THE FITTED PLANES WITH THE PICTURES TIED TO EACH OTHER"), ("fit", "A SMALL PLANE FITTED TO EACH PICTURE'S GROUND WITHIN 10 FT OF THE FEET"), ("near", "OWN HEIGHTS WITHIN 13 FT"), ("own", "OWN HEIGHTS")):
         per = []
         for w in walks:
             t1 = terrain_of([w], i0, j0, W, H, mode=mode)
@@ -1286,7 +1286,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     pk_ = P[fs_][kp_f]
                     yf_ = a_f * (pk_[:, 0] - mid_f[0]) + b_f * (pk_[:, 2] - mid_f[1]) + c_f
                     camh_f = (V[1, 3] - (a_f * (V[0, 3] - mid_f[0]) + b_f * (V[2, 3] - mid_f[1]) + c_f)) / np.sqrt(1 + a_f * a_f + b_f * b_f)
-                    FIT_CELLS.append((pk_[:, 0].astype(np.float32), pk_[:, 2].astype(np.float32), yf_.astype(np.float32), float(camh_f), sp_f))
+                    FIT_CELLS.append((pk_[:, 0].astype(np.float32), pk_[:, 2].astype(np.float32), yf_.astype(np.float32), float(camh_f), sp_f, pic_no))
         except Exception:
             pass
         fa = os.path.join(d, k["name"].replace(".jpg", ".ade"))
@@ -1665,6 +1665,17 @@ def load_walk(d):
         if FIT_CELLS:
             fx_ = np.concatenate([a_[0] for a_ in FIT_CELLS]).astype(np.float64); fz_ = np.concatenate([a_[1] for a_ in FIT_CELLS]).astype(np.float64)
             fit_w_ = (cth * fx_ - sth * (-fz_) + T["tx"], sth * fx_ + cth * (-fz_) + T["ty"], np.concatenate([a_[2] for a_ in FIT_CELLS]).astype(np.float64))
+            # THE PICTURES TIED TO EACH OTHER (cloud_study.level_pictures, docs/SCAN-PLAN.md 165): one height correction a
+            # picture so that pictures looking at the same squares agree; kept beside the planes as they were
+            try:
+                fp_ = np.concatenate([np.full(len(a_[0]), a_[5], np.int64) for a_ in FIT_CELLS])
+                yl_, lv_ = CS.level_pictures(fit_w_[0], fit_w_[1], fit_w_[2], fp_, CELL)
+                fit_w_ = fit_w_ + (yl_,)
+                if lv_:
+                    STUDY_SAID.append(f"STUDY THE PICTURES TIED TO EACH OTHER, walk {wname_}: {lv_['pictures']:,} pictures in {lv_['pairs']:,} pairs sharing 20 squares or more; two pictures' planes over the squares both cover differ "
+                                      f"{lv_['before'] * 39.37:.1f} in (rms) as fitted, {lv_['after'] * 39.37:.1f} in once each picture has its one correction; the corrections {lv_['moved'] * 39.37:.1f} in in the middle, {lv_['moved90'] * 39.37:.1f} in on the largest tenth.")
+            except Exception as e_:
+                STUDY_SAID.append(f"STUDY THE PICTURES TIED TO EACH OTHER, walk {wname_}: not done ({type(e_).__name__}: {str(e_)[:80]}).")
             ch_ = np.array([a_[3] for a_ in FIT_CELLS]); sp_ = np.array([a_[4] for a_ in FIT_CELLS])
             STUDY_SAID.append(f"STUDY A SMALL PLANE FITTED TO EACH PICTURE'S OWN GROUND NEAR THE FEET, walk {wname_}: {len(FIT_CELLS):,} pictures with one ({len(fx_):,} cells; ground cells the phone calls road, sidewalk or terrain, raw depth, within {FIT_R_M * 3.281:.0f} ft); "
                               f"the cells about their plane {np.median(sp_) * 39.37:.1f} in in the middle picture, {np.percentile(sp_, 90) * 39.37:.1f} in on the worst tenth; THE PHONE OVER ITS OWN GROUND, measured: in the middle {np.median(ch_) * 3.281:.1f} ft, "

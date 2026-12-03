@@ -750,3 +750,27 @@ def _fit_test():
 
 
 _fit_test()
+
+
+# THE PICTURES TIED TO EACH OTHER (cloud_study.level_pictures): twelve pictures along a path over a 6% slope with a 4
+# in step in it, each picture's whole patch 0-3 in too high or low: tied, they agree and the step and the slope stand
+def _level_test():
+    import cloud_study as CS
+    rng = np.random.default_rng(11); cell = 0.3048
+    truth = lambda e_, n_: 0.06 * e_ + np.where(e_ > 6.0, 0.10, 0.0)  # noqa: E731
+    E, N, Y, Pc, off = [], [], [], [], rng.uniform(-0.075, 0.075, 12)
+    for k in range(12):
+        e_ = rng.uniform(k * 1.0, k * 1.0 + 3.0, 900); n_ = rng.uniform(0, 3, 900)
+        E.append(e_); N.append(n_); Y.append(truth(e_, n_) + off[k]); Pc.append(np.full(900, k))
+    E, N, Y, Pc = map(np.concatenate, (E, N, Y, Pc))
+    yl, st = CS.level_pictures(E, N, Y, Pc, cell)
+    assert st and st["pictures"] == 12 and st["after"] < 0.2 * st["before"] and st["after"] < 0.006, st
+    err = (yl - truth(E, N)); err -= np.median(err)
+    assert np.percentile(np.abs(err), 90) < 0.02, float(np.percentile(np.abs(err), 90))
+    lo, hi = np.median(yl[(E > 5.4) & (E < 5.9)]), np.median(yl[(E > 6.1) & (E < 6.6)])
+    assert 0.10 < hi - lo < 0.19, (hi - lo)
+    assert CS.level_pictures(E[:900], N[:900], Y[:900], Pc[:900], cell)[1] is None, "one picture: nothing to tie"
+    print(f"the pictures tied to each other: ok (pairs apart {st['before'] * 39.37:.1f} in before, {st['after'] * 39.37:.2f} after; the step kept: {(hi - lo) * 39.37:.1f} in across it)")
+
+
+_level_test()
