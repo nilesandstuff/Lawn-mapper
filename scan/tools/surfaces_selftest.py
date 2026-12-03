@@ -731,3 +731,22 @@ def _feet_test():
 
 
 _feet_test()
+
+
+# A SMALL TILTED PLANE THROUGH A PICTURE'S GROUND CELLS (cloud_study.local_ground_fit): a 10% slope with an inch of
+# noise, a clump of tall grass and a stray depth on it: the plane is the slope, the clump left out; a wall is not ground
+def _fit_test():
+    import cloud_study as CS
+    rng = np.random.default_rng(5)
+    x = rng.uniform(-2, 2, 600); z = rng.uniform(1, 4, 600); y = -1.5 + 0.1 * x + 0.02 * z + rng.normal(0, 0.012, 600)
+    y[:40] += 0.25; y[40:45] -= 0.6
+    a, b, c, mid, keep, sp = CS.local_ground_fit(np.c_[x, y, z])
+    assert abs(a - 0.1) < 0.01 and abs(b - 0.02) < 0.01 and not keep[:45].any() and keep[45:].mean() > 0.95 and sp < 0.02, (a, b, keep[:45].sum(), sp)
+    at = lambda px, pz: a * (px - mid[0]) + b * (pz - mid[1]) + c  # noqa: E731
+    assert abs(at(0, 2) - (-1.5 + 0.04)) < 0.01, at(0, 2)
+    assert CS.local_ground_fit(np.c_[x[:30], y[:30], z[:30]]) is None, "too few cells"
+    assert CS.local_ground_fit(np.c_[x, 2.0 * x + rng.normal(0, 0.01, 600), z]) is None, "a wall is not ground"
+    print(f"a small plane through a picture's ground: ok (the slope {a:.3f}, the cells {sp * 39.37:.1f} in about it, the tall grass left out)")
+
+
+_fit_test()

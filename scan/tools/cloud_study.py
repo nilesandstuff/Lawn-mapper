@@ -1339,6 +1339,35 @@ def standing_kinds(e, n, h, yk, names, i0, j0, W, H, cell, min_cells=3, knee=0.6
     return out, {STANDING[v]: float((out == v).sum() * ft * ft) for v in (1, 2)}
 
 
+def local_ground_fit(P, min_n=60, max_slope=0.7, iters=4, floor=0.03):
+    """A SMALL TILTED PLANE THROUGH ONE PICTURE'S SURE GROUND CELLS NEAR THE FEET (2026-12-03; the owner's reading,
+    by way of another assistant: "fit a local horizontal/tilted plane to a small cluster of high-confidence ground
+    points near your feet/aim point, and compute the perpendicular distance from the camera position to that local
+    plane"; and "do not use a global ARCore Plane to measure lawn bumps"). P: (n, 3) cells in the walk's own frame, y
+    up. Least squares y = a x + b z + c about the cells' middle, the cells farther from it than 2.5 of their own
+    spread (never under `floor` m) left out and fitted again, `iters` times: a grass blade, a leaf pile's edge, a
+    stray depth do not tilt it. None when fewer than min_n cells are left, or under half of them, or the plane is
+    steeper than max_slope (rise over run): that is not ground seen well.
+    -> (a, b, c with x and z measured from mid, mid (x, z), the cells kept (bool), their spread about the plane m)"""
+    P = np.asarray(P, np.float64)
+    if len(P) < min_n:
+        return None
+    mid = np.array([P[:, 0].mean(), P[:, 2].mean()])
+    A = np.c_[P[:, 0] - mid[0], P[:, 2] - mid[1], np.ones(len(P))]
+    keep = np.ones(len(P), bool); co = None
+    for _ in range(iters):
+        if keep.sum() < min_n:
+            return None
+        co, *_r = np.linalg.lstsq(A[keep], P[keep, 1], rcond=None)
+        res = P[:, 1] - A @ co
+        sp = 1.4826 * float(np.median(np.abs(res[keep] - np.median(res[keep]))))
+        keep = np.abs(res) <= max(floor, 2.5 * sp)
+    if keep.sum() < max(min_n, 0.5 * len(P)) or float(np.hypot(co[0], co[1])) > max_slope:
+        return None
+    res = P[keep, 1] - A[keep] @ co
+    return float(co[0]), float(co[1]), float(co[2]), mid, keep, float(np.sqrt(np.mean(res ** 2)))
+
+
 def feet_said(records):
     """THE GROUND UNDER THE FEET, AS ARCORE HELD IT (bridge 11, scan/lib/feet.js; docs/SCAN-PLAN.md 162): a walk's
     feet-NNNN.json records, [t ms, camera x, y, z, [[u, v, x, y, z, plane id, how far, the depth's y on the same line

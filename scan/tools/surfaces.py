@@ -320,7 +320,9 @@ DECK_SEEN = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("deck-s
 SKY_IDX = None         # the yard labeller's sky among its kinds (yard-kinds.json beside a walk), when known
 SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions (k, 3)), session
 SKY_MIN = 3            # sky rays through a block that say it is empty
-GROUND_MODE = "own" if "ground-own" in STUDY else "near" if "ground-near" in STUDY else "cell"    # which height a square of the walks' ground takes (terrain_of); the study word ground-own or ground-near to try another
+GROUND_MODE = "own" if "ground-own" in STUDY else "near" if "ground-near" in STUDY else "fit" if "ground-fit" in STUDY else "cell"    # which height a square of the walks' ground takes (terrain_of); the study word ground-own or ground-near to try another
+FIT_R_M, FIT_CONF = 3.0, 0.5    # a picture's ground fit: its ground-labelled raw-depth cells this near the camera's foot, this sure
+FIT_CELLS = []         # by picture of the walk being read: (x, z, the fitted plane's y there, the camera over the plane m, the cells' spread m)
 ROOF_SKY = []          # (study roof-sky) by walk: (name, sky lines through each block over the map, pictures); cloud_study.sky_blocks
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
 SIG_ON = bool({"signals", "rim", "rim-apply", "thru", "trust-thru"} & STUDY)   # each cell's own signals carried with it (cloud_study.cell_signals; docs/SCAN-PLAN.md 144)
@@ -603,6 +605,20 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
     mode = mode or GROUND_MODE
     per = {}
     for q, w in enumerate(walks):
+        if mode == "fit":                  # each picture's own fitted plane, a square's height the middle of the pictures' planes there
+            ft_ = w.get("fit")
+            if ft_ is None or len(ft_[0]) < min_shared:
+                continue
+            r_ = np.floor(ft_[1] / CELL).astype(np.int64) - j0; c_ = np.floor(ft_[0] / CELL).astype(np.int64) - i0
+            ok = (r_ >= 0) & (r_ < H) & (c_ >= 0) & (c_ < W)
+            k_ = r_[ok] * W + c_[ok]; gy = ft_[2][ok]
+            o = np.argsort(k_, kind="stable"); k_, gy = k_[o], gy[o]
+            u, st, cnt = np.unique(k_, return_index=True, return_counts=True)
+            med = np.array([np.median(a_) for a_ in np.split(gy, st[1:])]) if len(u) else np.zeros(0)
+            u, med = u[cnt >= min_cells], med[cnt >= min_cells]
+            if len(u) >= min_shared:
+                per[q] = (u, med)
+            continue
         sel = w["used"] == 1 if len(w["e"]) else np.zeros(0, bool)
         if mode == "near" and len(w["e"]):
             sel = sel & (np.nan_to_num(np.asarray(w["rng"], np.float64), nan=1e9) <= near)
@@ -690,7 +706,8 @@ def ground_study(walks, i0, j0, W, H, L):
         rs = np.abs(ds - np.median(ds)) if len(ds) else np.zeros(1)
         return off, np.percentile(r, [50, 80, 95]), np.percentile(rs, [50, 80, 95]), int(m.sum())
     out = []
-    for mode, nm in (("cell", "THE 1 M GROUND UNDER THE CELLS (as it was)"), ("own", "THE GROUND CELLS' OWN HEIGHTS"), ("near", "THEIR OWN HEIGHTS, SEEN WITHIN 13 FT")):
+    for mode, nm in (("cell", "THE 1 M GROUND UNDER THE CELLS (as it was)"), ("own", "THE GROUND CELLS' OWN HEIGHTS"), ("near", "THEIR OWN HEIGHTS, SEEN WITHIN 13 FT"),
+                     ("fit", "A SMALL PLANE FITTED TO EACH PICTURE'S GROUND WITHIN 10 FT OF THE FEET")):
         t = terrain_of(walks, i0, j0, W, H, mode=mode)
         if t is None:
             out.append(f"{nm}: no ground"); continue
@@ -790,7 +807,7 @@ def ground_study(walks, i0, j0, W, H, L):
     # walk's ground less ITS OWN average over a window: what is left is the walk's own fine shape, a bank, a step, a
     # dip, with the walk's drift and the lot's broad slope gone and nothing borrowed from the lidar. The walks in two
     # halves again: do the two halves draw the same fine shape on the squares both stood on?
-    for mode, nm in (("near", "OWN HEIGHTS WITHIN 13 FT"), ("own", "OWN HEIGHTS")):
+    for mode, nm in (("fit", "A SMALL PLANE FITTED TO EACH PICTURE'S GROUND WITHIN 10 FT OF THE FEET"), ("near", "OWN HEIGHTS WITHIN 13 FT"), ("own", "OWN HEIGHTS")):
         per = []
         for w in walks:
             t1 = terrain_of([w], i0, j0, W, H, mode=mode)
@@ -1183,7 +1200,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         ylab = {}
     YX, YZ, YI = [], [], []
     KX, KZ, KH, KI = [], [], [], []
-    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); CAM_OFF[0] = CAM_OFF[1] = 0; SKY_LABEL[0] = SKY_LABEL[1] = 0
+    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear(); CAM_OFF[0] = CAM_OFF[1] = 0; SKY_LABEL[0] = SKY_LABEL[1] = 0
     q_ = None
     if colour:
         try:
@@ -1253,6 +1270,25 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         _, near = gtree.query(np.floor(P[:, [0, 2]]))
         hgt = P[:, 1] - gmed[near]
         g = np.abs(hgt) <= GROUND_M
+        # A SMALL TILTED PLANE THROUGH THIS PICTURE'S OWN SURE GROUND CELLS NEAR THE FEET (2026-12-03, docs/SCAN-PLAN.md
+        # 163; cloud_study.local_ground_fit): the cells the phone itself calls road, sidewalk or terrain, by the RAW
+        # depth (never the smoothed fill), sure, within FIT_R_M of the camera's foot and 16 in to 8.5 ft under it. The
+        # walk's 1 m ground is not asked: this is the picture's own ground, in the walk's own frame, with the camera's
+        # height over it MEASURED (the owner: the phone is not carried at one height).
+        try:
+            hd_ = np.hypot(P[:, 0] - V[0, 3], P[:, 2] - V[2, 3]); dr_ = V[1, 3] - P[:, 1]
+            fs_ = np.isin(lab[m], (4, 5, 6)) & ~hole[m] & (conf[m] >= FIT_CONF) & (hd_ <= FIT_R_M) & (dr_ > 0.4) & (dr_ < 2.6)
+            if fs_.sum() >= 60:
+                import cloud_study as _CSF
+                lf_ = _CSF.local_ground_fit(P[fs_])
+                if lf_ is not None:
+                    a_f, b_f, c_f, mid_f, kp_f, sp_f = lf_
+                    pk_ = P[fs_][kp_f]
+                    yf_ = a_f * (pk_[:, 0] - mid_f[0]) + b_f * (pk_[:, 2] - mid_f[1]) + c_f
+                    camh_f = (V[1, 3] - (a_f * (V[0, 3] - mid_f[0]) + b_f * (V[2, 3] - mid_f[1]) + c_f)) / np.sqrt(1 + a_f * a_f + b_f * b_f)
+                    FIT_CELLS.append((pk_[:, 0].astype(np.float32), pk_[:, 2].astype(np.float32), yf_.astype(np.float32), float(camh_f), sp_f))
+        except Exception:
+            pass
         fa = os.path.join(d, k["name"].replace(".jpg", ".ade"))
         ak_all = np.zeros(len(P), np.uint8)
         if ADE and os.path.exists(fa):
@@ -1624,6 +1660,16 @@ def load_walk(d):
         import cloud_study as CS
         mw_ = re.search(r"\d{10,}", name)
         wname_ = mw_.group(0) if mw_ else name
+        # each picture's own fitted ground (FIT_CELLS), on the map: (east, north, the plane's height in the walk's frame)
+        fit_w_ = None
+        if FIT_CELLS:
+            fx_ = np.concatenate([a_[0] for a_ in FIT_CELLS]).astype(np.float64); fz_ = np.concatenate([a_[1] for a_ in FIT_CELLS]).astype(np.float64)
+            fit_w_ = (cth * fx_ - sth * (-fz_) + T["tx"], sth * fx_ + cth * (-fz_) + T["ty"], np.concatenate([a_[2] for a_ in FIT_CELLS]).astype(np.float64))
+            ch_ = np.array([a_[3] for a_ in FIT_CELLS]); sp_ = np.array([a_[4] for a_ in FIT_CELLS])
+            STUDY_SAID.append(f"STUDY A SMALL PLANE FITTED TO EACH PICTURE'S OWN GROUND NEAR THE FEET, walk {wname_}: {len(FIT_CELLS):,} pictures with one ({len(fx_):,} cells; ground cells the phone calls road, sidewalk or terrain, raw depth, within {FIT_R_M * 3.281:.0f} ft); "
+                              f"the cells about their plane {np.median(sp_) * 39.37:.1f} in in the middle picture, {np.percentile(sp_, 90) * 39.37:.1f} in on the worst tenth; THE PHONE OVER ITS OWN GROUND, measured: in the middle {np.median(ch_) * 3.281:.1f} ft, "
+                              f"5th-95th {np.percentile(ch_, 5) * 3.281:.1f} to {np.percentile(ch_, 95) * 3.281:.1f} ft, between 4 and 6 ft in {100 * ((ch_ >= 1.219) & (ch_ <= 1.829)).mean():.0f}% of the pictures.")
+        FIT_CELLS.clear()
         wc_ = np.concatenate(WALL_CELLS) if WALL_CELLS else np.zeros((0, 8), np.float32); WALL_CELLS.clear()
         if worst > BUILT_FIT_M and fit.get("by") != "the reference":
             wc_ = wc_[:0]                  # a walk whose built things are left out is left out here too
@@ -1831,7 +1877,7 @@ def load_walk(d):
             rng_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1).astype(np.float32)
             CLOUD_MAP.append({"name": wname_, "e": cth * xs_ - sth * (-zs_) + T["tx"], "n": sth * xs_ + cth * (-zs_) + T["ty"],
                               "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "q": t_[4], "gy": t_[5].astype(np.float64), "pic": t_[7],
-                              "fill": t_[8], "conf": t_[9], "rng": rng_, "sig": t_[10], "built": not left_,
+                              "fill": t_[8], "conf": t_[9], "rng": rng_, "sig": t_[10], "built": not left_, "fit": fit_w_,
                               # the camera on the map and over the cell's own ground (cloud_study.ground_through)
                               "ce": cth * t_[6][:, 0].astype(np.float64) - sth * (-t_[6][:, 2].astype(np.float64)) + T["tx"],
                               "cn": sth * t_[6][:, 0].astype(np.float64) + cth * (-t_[6][:, 2].astype(np.float64)) + T["ty"],
