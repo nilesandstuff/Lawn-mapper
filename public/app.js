@@ -1586,6 +1586,23 @@ const DETECT_STEPS = [
   'Refining the edges',
   'Drawing your lawn',
 ];
+/*
+ * THE PROMPT MODELS ARE NOT PACED (owner, 2026-12-02: "is the lidar actually
+ * being sent to sam-prompt? ... If none of the above, make it so the
+ * artificial time extension isnt happening... It feels too slow for SAM").
+ * Find grass, Exclude objects and Testing send the aerial photograph and a
+ * prompt to the hosted SAM and nothing else: no lidar, no infrared. So the
+ * lines above are not theirs, and neither is the wait that lets them play:
+ * their outline is drawn the moment it is back. Only the trained model
+ * (fixedPolarity, Turf Trace) keeps the lines and the 40 s.
+ */
+const SAM_STEPS = [
+  'Fetching the aerial photograph of your lot',
+  'The vision model is looking over the photograph',
+  'Drawing the outline',
+];
+const pacedRun = (run) => Boolean(modelInfo(run.model).fixedPolarity);
+const stepsOf = (run) => (pacedRun(run) ? DETECT_STEPS : SAM_STEPS);
 const DETECT_STEP_MS = 5000;
 const DETECT_LAST = DETECT_STEPS.length - 1;
 /* An early outline waits at least this long after it came back... */
@@ -1599,7 +1616,8 @@ function detectStepAt(run, now = Date.now()) {
   const i = r
     ? r.from + Math.floor((now - r.at) / r.slot)
     : Math.floor((now - run.started) / DETECT_STEP_MS);
-  return DETECT_STEPS[Math.min(DETECT_LAST, i)];
+  const steps = stepsOf(run);
+  return steps[Math.min(steps.length - 1, i)];
 }
 
 /*
@@ -1610,6 +1628,7 @@ function detectStepAt(run, now = Date.now()) {
  * on the last line: no wait.
  */
 function detectRush(run, now = Date.now()) {
+  if (!pacedRun(run)) return 0;          // a prompt model's outline is shown as it comes back
   const from = Math.floor((now - run.started) / DETECT_STEP_MS);
   if (from >= DETECT_LAST) return 0;
   const wait = Math.max(DETECT_RUSH_MS, DETECT_MIN_MS - (now - run.started));
