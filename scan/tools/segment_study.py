@@ -156,11 +156,26 @@ def cam_at(track, t):
     return track[i, 1:4]
 
 
+BAD_KEYS = [0]         # pictures left out by pose_keys for having no pose kept with them
+
+
 def pose_keys(keys, track):
     """Each key gets "c2w", its camera-to-session matrix. A picture's `view` was kept two ways: the web page's WebXR
     walks kept the camera's own matrix (camera to session); the app's walks keep ARCore's VIEW matrix (session to
     camera; found here 2026-11-18, when 2% of an app walk's points fell in its pictures). Whichever puts the cameras
     where the track says they were is the one. -> 'camera to session' | 'session to camera' | 'unknown (no track)'."""
+    # A PICTURE KEPT WITH NO POSE (2026-12-03: the second lot's second walk, made on app 1.30 with its parts sent after
+    # the walk, has a key whose `view` is not sixteen numbers; cast_plants.py and surfaces.py both stopped on it and
+    # the walk's whole update was lost). Such a key is left out, here, for every tool; BAD_KEYS says how many.
+    def _m16(v):
+        try:
+            a = np.asarray(v, dtype=np.float64)
+            return a.size == 16 and bool(np.isfinite(a).all())
+        except Exception:
+            return False
+    n0 = len(keys)
+    keys[:] = [k for k in keys if _m16(k.get("view")) and _m16(k.get("proj"))]
+    BAD_KEYS[0] += n0 - len(keys)
     Ms = [np.array(k["view"], dtype=np.float64).reshape(4, 4).T for k in keys]
     which = "unknown (no track)"
     inv = False

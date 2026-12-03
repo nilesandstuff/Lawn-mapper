@@ -1188,7 +1188,10 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
     # web page kept camera to session; segment_study.pose_keys tells which by the track. This tool read every app walk's
     # pictures inside out until today, so what it said of pictures before then is void.
     import segment_study as SS
+    bad0_ = SS.BAD_KEYS[0]
     SS.pose_keys(keys, SS.read_track(d))
+    if SS.BAD_KEYS[0] > bad0_:
+        print(f"  {os.path.basename(os.path.normpath(d))}: {SS.BAD_KEYS[0] - bad0_} picture(s) kept with no pose, LEFT OUT (of {len(keys) + SS.BAD_KEYS[0] - bad0_}).")
     X, Z, Lb, Cc, R, Ad, used = [], [], [], [], [], [], 0
     Pn, SX, SZ, SH, SK, SP, SR, SL = [], [], [], [], [], [], [], []   # each ground cell's picture; the built cells (x, z, height, kind, picture, range, the phone's own label)
     reach = CAST_MAX_M if reach is None else reach
