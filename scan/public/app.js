@@ -1050,7 +1050,9 @@ async function startAR(engine, { anyway = false } = {}) {
   /* SENT AFTER THE WALK, NOT DURING IT, when asked (2026-11-24; the owner: "I'm wonder if the continuous upload during
      the walks is part of the problem with stuttering and jumps"): parts are still kept on the phone as they come, and
      go when the walk ends. The walk's summary says which way it was made and how its frames went while parts were
-     being sent and while none were (lib/perf.js), so two walks answer the question. */
+     being sent and while none were (lib/perf.js), so two walks answer the question.
+     THE DEFAULT SINCE 2026-12-03 (the owner, after a walk on 1.30: "set it to delay sending until after the walk by
+     default, that does seem to make a difference in performance"): the box starts ticked. */
   st.holdUploads = st.holdLast = !!$('#hold-uploads')?.checked;
   if (st.holdUploads) st.outbox?.hold?.(true);
   tellApp(st.upStatus || { pending: 0 });   // the keep-running service starts now, while the app is in front
