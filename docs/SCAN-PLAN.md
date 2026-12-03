@@ -7366,7 +7366,19 @@ DONE:
     percentile 2.5 ft or more, no built cells higher than 8.5 ft on the square or beside it (a building's wall goes
     on up), off every built square by 2 ft. Then by NAME: pink where the by-name labeller's fence lies within 2 ft
     of a third or more of the line, white where it does not, lime for a line the name alone draws. No rule and no
-    other map reads it; it is not in the cover. Its counts on the new lot are the S4 after the owner's nine-walk one.
+    other map reads it; it is not in the cover.
+  - THE TRIAL ON THE NEW LOT (S4 47016021532, done about 9:10 pm): BY SHAPE AND NAMED, 6 lines, about 104 ft, tops in
+    the middle 5.2 ft; BY SHAPE ALONE, 1 line, about 51 ft, tops 5.7 ft; BY NAME ALONE, 9 lines, about 156 ft. Not
+    judged: whether those 155 ft by shape are the lot's fences, and what the 156 ft by name alone are, is the
+    owner's look at the start page's map (pink, white, lime).
+  - THE GROUND'S OWN HEIGHT ON THE NEW LOT (the same run): 18,367 squares stood on, 25.6 ft from the lowest to the
+    highest; in the map's file (33 KB with it) and in the cover (31 KB), both plants files.
+  - THE OWNER'S LOT WITH THE LARGER CAP (S4 47005841452, done about 9:00 pm, the nine walks): the cover (24 KB) INTO
+    BOTH plants files a foot a square (the record's copy: plants 147 KB, built things 12 KB, cover 24 KB); the hot
+    tub one piece of 59 sq ft; the counts those of 157 with its fix. That run was before the ground's height and
+    the fence layer: the owner's lot gets both at its next update.
+  - TOLD: the features session and the water session, each by a one-time Routine at 9:18 and 9:19 pm (plants.cover,
+    its `ground`, and the 512 KB scan part), as information.
   - THE NEW WALK WAS NOT IN THE START PAGE'S LIST (the owner, about 8:15 pm: "I'm not seeing any link to do label
     corrections for this property"): the list held only walks with a study or a 3D view made by hand. It now holds
     every walk with photos, each with "correct the labeller" (studies.js).
