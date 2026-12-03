@@ -641,7 +641,7 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30):
     lo, hi = np.percentile(G[have], [5, 95])
     said = (f"THE GROUND'S RISE AND FALL: {int(have.sum()):,} squares stood on, {(hi - lo) * 3.281:.1f} ft from the 5th to the 95th percentile; the walks' grounds set on one another, "
             + ", ".join(f"walk {q + 1} {off[q] * 39.37:+.1f} in" + ("" if q == order[0] else " (by its median: too few squares shared)" if spread[q] is None else f" (80% within {spread[q] * 39.37:.1f} in)") for q in sorted(off)))
-    return G, off, said
+    return G, off, said, have
 
 
 def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
@@ -2824,9 +2824,30 @@ def main():
                     "what": "kinds: one byte a square, rows south to north: 0 no claim, 4 solid structure, 5 open structure (a deck's boards), 6 the lidar's built thing is not here, 255 never looked; tops: decimetres over the ground (a solid's top, a deck's walking surface; 0 not known)"}
             json.dump(sdoc, open(os.path.join(os.path.dirname(keep) or ".", "structures.json"), "w"))
             print(f"     The built things for the fused model: {int((sk_ == 6).sum() * SQ):,} sq ft where the lidar's built thing is not; {int((sk_ == 4).sum() * SQ):,} sq ft solid (tops in the middle {np.median(tp_[sk_ == 4]) / 10 * FT if (sk_ == 4).any() else 0:.0f} ft), {int((sk_ == 5).sum() * SQ):,} sq ft open (boards in the middle {np.median(tp_[sk_ == 5]) / 10 * FT if (sk_ == 5).any() else 0:.1f} ft up); kept as structures.json ({os.path.getsize(os.path.join(os.path.dirname(keep) or '.', 'structures.json')) / 1e3:.0f} KB).")
+            # THE GROUND'S OWN HEIGHT, A SQUARE AT A TIME (2026-12-02; the owner: "are 2d map squares fixed to their true
+            # elevation? So when the water map and shade map get them, they'll be able to adjust their elevations
+            # accordingly?"). They were not: every height in these files is OVER THE GROUND, and the walks' own ground
+            # (terrain_of: each walk's ground set on the others') went only into the 3D file. Kept here beside the
+            # squares: centimetres over the lowest square stood on, two bytes a square, only where a walk stood (the 3D
+            # file's fill from the nearest is not in it). It is the walks' own shape of the ground, not an elevation
+            # above sea level: a reader sets it on its own ground by the middle of the differences.
+            ground_doc = {}
+            if CLOUD_ON:
+                try:
+                    tg_ = terrain_of(CLOUD_MAP, i0, j0, W, H)
+                    if tg_ is not None and tg_[3].any():
+                        gh_ = tg_[0]; hv_ = tg_[3]; lo_ = float(gh_[hv_].min())
+                        gc_ = np.where(hv_, np.clip(np.round((gh_ - lo_) * 100), 0, 65534), 65535).astype("<u2")
+                        ground_doc = {"ground": base64.b64encode(zlib.compress(gc_.tobytes(), 9)).decode(), "groundNotSeen": 65535,
+                                      "groundWhat": "TWO bytes a square (little-endian), rows south to north: the ground's own height in centimetres over the lowest square a walk stood on; 65535 where no walk stood. "
+                                                    "The walks' own shape of the ground (each walk's ground set on the others'), not an elevation above sea level: set it on your own ground by the middle of the differences. "
+                                                    "Every other height in these files is over the ground under it."}
+                        print(f"     THE GROUND'S OWN HEIGHT, kept a square at a time: {int(hv_.sum()):,} squares stood on, {(float(gh_[hv_].max()) - lo_) * FT:.1f} ft from the lowest to the highest.")
+                except Exception as e_:
+                    print(f"     THE GROUND'S OWN HEIGHT: not kept ({type(e_).__name__}: {str(e_)[:80]}).")
             json.dump({"v": 1, "cellM": CELL, "i0": i0, "j0": j0, "w": int(W), "h": int(H), "from": "the walk's ground points by the phone's own labels",
                        "what": "one byte a square, rows south to north: 0 not called, 1 grass, 2 paved, 3 porous ground: bare soil, woodchips, moss (a patch of 4 sq ft or more), 4 solid structure (walls, pillars: where a building stands on the ground), 5 open structure (a deck's boards: rain passes through), 6 a pool, 7 a roof over open air (the eaves, a porch's roof); 9 grass and 10 paved GUESSED (a gap filled, not seen)", "enc": "zlib+base64",
-                       "kinds": base64.b64encode(zlib.compress(g8.tobytes(), 9)).decode(), **det_doc, **fence_doc}, open(keep, "w"))
+                       "kinds": base64.b64encode(zlib.compress(g8.tobytes(), 9)).decode(), **det_doc, **fence_doc, **ground_doc}, open(keep, "w"))
             print(f"     Kept for the start page's map: {os.path.basename(keep)} ({os.path.getsize(keep) / 1e3:.0f} KB).")
             if cloud_out:
                 try:

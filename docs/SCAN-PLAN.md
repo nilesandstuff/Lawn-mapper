@@ -7367,6 +7367,18 @@ DONE:
     on up), off every built square by 2 ft. Then by NAME: pink where the by-name labeller's fence lies within 2 ft
     of a third or more of the line, white where it does not, lime for a line the name alone draws. No rule and no
     other map reads it; it is not in the cover. Its counts on the new lot are the S4 after the owner's nine-walk one.
+  - THE NEW WALK WAS NOT IN THE START PAGE'S LIST (the owner, about 8:15 pm: "I'm not seeing any link to do label
+    corrections for this property"): the list held only walks with a study or a 3D view made by hand. It now holds
+    every walk with photos, each with "correct the labeller" (studies.js).
+  - THE GROUND'S OWN HEIGHT BESIDE THE SQUARES (the owner, the same message: "are 2d map squares fixed to their true
+    elevation? So when the water map and shade map get them, they'll be able to adjust their elevations
+    accordingly?"). They were not: the squares are places only, and every height kept with them (plants,
+    structures' tops) is over the ground under it, so a reader standing them on its own lidar ground has them at
+    the right elevation already. What no other map had was the walks' own ground: terrain_of's heights went only
+    into the 3D file. Now surfaces-map.json and the cover carry `ground`: centimetres over the lowest square stood
+    on, two bytes a square, only where a walk stood. It is a shape, not an elevation above sea level (a reader sets
+    it on its own ground by the middle of the differences); it has the 5 in levels the owner saw in the 3D view,
+    and it is not scored against anything (the lidar's ground on the same squares is the obvious witness; not done).
 SPECULATION:
   - That the fences are among the built cells' lines (a fence the labeller has no word for is "house" to it), and
     that what else is in them is a neighbour's wall seen across the line, a retaining wall, a parked car's side.

@@ -222,7 +222,7 @@ def noise_check():
         e = r.uniform(0, 12, k); n = r.uniform(n_lo, n_hi, k)
         return {"e": e, "n": n, "h": np.zeros(k), "used": np.ones(k, np.uint8), "gy": base + 0.15 * n + r.normal(0, 0.01, k)}
     tw = [gw_(0, 12, 1.0), gw_(0, 6, -0.5)]
-    G, off, said = SF.terrain_of(tw, 0, 0, 40, 40)
+    G, off, said, _have = SF.terrain_of(tw, 0, 0, 40, 40)
     assert abs((off[1] - off[0]) + 1.5) < 0.02, off
     rise = G[30:36, 5:35].mean() - G[3:9, 5:35].mean()
     assert abs(rise - 0.15 * 27 * SF.CELL) < 0.05, f"the slope kept ({rise:.2f} m)"
@@ -620,6 +620,13 @@ def main():
                 print("  (study on the made-up walks) " + l_.strip()[:260])
         assert "BY THE TOGETHER FILE'S RULE" in r2.stdout and "The weaker depth left out where better was seen" not in r2.stdout, "the rule measured, not applied to the file (BETTER_ON)"
         assert "THE GROUND'S RISE AND FALL" in r2.stdout and "BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS" in r2.stdout and "THE DEPTH THAT LOOKED THROUGH A WALL" in r2.stdout and "SEEN BY" in r2.stdout and "LEFT OUT AS IMPOSSIBLE" in r2.stdout, "the ground's heights and the points inside the buildings said"
+        # THE GROUND'S OWN HEIGHT BESIDE THE SQUARES (2026-12-02): two bytes a square, centimetres over the lowest stood
+        # on, 65535 where no walk stood; the made-up yard is level, so what was stood on is within a few inches
+        import base64 as _b64g, zlib as _zg
+        kj_ = json.load(open(out))
+        assert "THE GROUND'S OWN HEIGHT, kept a square at a time" in r2.stdout and "ground" in kj_ and kj_["groundNotSeen"] == 65535, "the ground's own height kept with the squares"
+        gq_ = np.frombuffer(_zg.decompress(_b64g.b64decode(kj_["ground"])), "<u2")
+        assert len(gq_) == kj_["w"] * kj_["h"] and (gq_ != 65535).sum() > 50 and gq_[gq_ != 65535].min() == 0 and gq_[gq_ != 65535].max() < 60, (len(gq_), int((gq_ != 65535).sum()), int(gq_[gq_ != 65535].max()))
         # THE 3D VIEW OF EVERY WALK TOGETHER (--cloud): both walks, the wall standing where it is, the map's squares beside
         import gzip
         b_ = gzip.open(cf_).read()

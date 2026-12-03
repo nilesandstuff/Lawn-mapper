@@ -56,6 +56,8 @@ assert.equal(at(-3.5, -4.5)[0], 0, 'the tree is not a built thing');
   assert.deepEqual(un(half.kinds), [1, 2, 1, 1, 1, 1], 'the paved block is one wide square; the lone uncalled square is outvoted');
   assert.deepEqual(un(half.detail), [1, 3, 1, 1, 1, 1], 'the finer kind of the squares of the chosen kind');
   assert.deepEqual(un(half.standing), [0, 2, 0, 1, 0, 0], 'a plant named over any of the four');
+  assert.ok(!('ground' in JSON.parse(JSON.stringify(coarserCover({ ...real, ground: 'GG', groundNotSeen: 65535, groundWhat: 'w' })))), 'the ground height is left out of a coarser copy');
+  assert.equal(coverOf({ ...surf, ground: 'GG', groundNotSeen: 65535 }).ground, 'GG', 'the ground height goes with the cover');
   assert.equal(coarserCover(cover), null, 'layers that cannot be read: no coarser cover');
   let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;   // squares with no pattern, so the size is the squares'
   const big = { ...real, i0: -4, w: 200, h: 200, kinds: pk(Uint8Array.from({ length: 40000 }, () => 1 + (rnd() < 0.3 ? 1 : 0))), detail: undefined, standing: undefined };

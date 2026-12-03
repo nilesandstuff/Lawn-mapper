@@ -13,7 +13,7 @@ import { inflateSync, deflateSync } from 'node:zlib';
 import { BUCKET, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
 export const RECORD_MAX = 480000;   // bytes the plants, the built things and the cover may take of the map's record (the scan part is 512 KB since 2026-12-02; 180000 of 192 KB until then)
-const COVER_KEYS = ['cellM', 'i0', 'j0', 'w', 'h', 'enc', 'kinds', 'what', 'detail', 'detailKinds', 'detailWhat', 'standing', 'standingKinds', 'standingWhat'];
+const COVER_KEYS = ['cellM', 'i0', 'j0', 'w', 'h', 'enc', 'kinds', 'what', 'detail', 'detailKinds', 'detailWhat', 'standing', 'standingKinds', 'standingWhat', 'ground', 'groundNotSeen', 'groundWhat'];
 
 /** The ground's cover out of surfaces-map.json: its grid and its layers, nothing else (null with no squares). */
 export function coverOf(surf) {
@@ -47,7 +47,8 @@ export function coarserCover(cover) {
       if (d2) d2[o] = most(at.filter((q) => K[q] === k).map((q) => D[q]), false);
       if (s2) s2[o] = most(at.map((q) => S[q]), false);
     }
-    return { ...cover, cellM: cover.cellM * 2, i0: I0, j0: J0, w: W, h: H, kinds: pack(k2), ...(d2 ? { detail: pack(d2) } : {}), ...(s2 ? { standing: pack(s2) } : {}) };
+    // (the ground's own height, two bytes a square, is not made coarser: it is left out of a coarser copy)
+    return { ...cover, cellM: cover.cellM * 2, i0: I0, j0: J0, w: W, h: H, kinds: pack(k2), ...(d2 ? { detail: pack(d2) } : {}), ...(s2 ? { standing: pack(s2) } : {}), ground: undefined, groundNotSeen: undefined, groundWhat: undefined };
   } catch { return null; }
 }
 
@@ -107,6 +108,6 @@ async function main() {
   }
   const sz = structures ? Buffer.byteLength(JSON.stringify(structures)) : 0, cz = cover ? Buffer.byteLength(JSON.stringify(cover)) : 0;
   console.log(n ? `Built things put with the map's plants (${n} files, ${(sz / 1e3).toFixed(0)} KB): the scan page puts them into the map's record when the map next opens, for the fused model.` : 'Built things NOT put with the plants: the map has no plants kept.');
-  if (n && cover) console.log(`The ground's cover put with the map's plants (${nc} of ${n} files, ${(cz / 1e3).toFixed(0)} KB): the map's squares${cover.detail ? ', their finer kinds' : ''}${cover.standing ? ', what kind of plant stands over them' : ''}.`);
+  if (n && cover) console.log(`The ground's cover put with the map's plants (${nc} of ${n} files, ${(cz / 1e3).toFixed(0)} KB): the map's squares${cover.detail ? ', their finer kinds' : ''}${cover.standing ? ', what kind of plant stands over them' : ''}${cover.ground ? ", the ground's own height" : ''}.`);
 }
 if (process.argv[1] && process.argv[1].endsWith('surfaces-keep.mjs')) main().catch((e) => { console.log(`Ground: ${e.message}`); process.exit(1); });

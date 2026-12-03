@@ -79,7 +79,7 @@ jobs:
           esac
           ADE="--ade"; [ -f "m$n-$MAP/yard-kinds.json" ] && ADE="--ade --deck-label"
           start=$(date +%s)
-          python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$MAP/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$MAP/surfaces-map.json" --cloud "m$n-$MAP/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|STUDY|POINT BY POINT|BUILT THINGS:|FINER KINDS|THE FENCES|LOW PLANTS AS|WHAT STANDS OVER|Traceback|Error" | cut -c1-12000 | tee -a study.txt || true
+          python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$MAP/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$MAP/surfaces-map.json" --cloud "m$n-$MAP/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|STUDY|POINT BY POINT|BUILT THINGS:|FINER KINDS|THE FENCES|GROUND'S OWN HEIGHT|LOW PLANTS AS|WHAT STANDS OVER|Traceback|Error" | cut -c1-12000 | tee -a study.txt || true
           echo "surfaces.py: $(( $(date +%s) - start )) s" | tee -a study.txt
           if [ "$PUBLISH" = yes ] && [ -f "m$n-$MAP/mapcloud.bin" ]; then
             if node scan/tools/twin-r2.mjs put "$MAP" "m$n-$MAP/mapcloud.bin" | tee -a study.txt | grep -q ": kept"; then
