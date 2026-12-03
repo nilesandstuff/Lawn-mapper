@@ -1677,7 +1677,7 @@ def load_walk(d):
                 # lower down a slope, higher up one, much higher looking at a roof), so each picture's measured height is
                 # held to the middle of the pictures taken within about 3 s of it (three or more), and its ground moved
                 # by the difference. No carrying height is assumed: only that it does not jump between pictures.
-                pn_ = np.array([a_[5] for a_ in FIT_CELLS], np.int64)
+                pn_ = np.array([a_[5] for a_ in FIT_CELLS], np.int64); ch_ = np.array([a_[3] for a_ in FIT_CELLS])
                 near_ = np.abs(pn_[:, None] - pn_[None, :]) <= 4
                 sm_ = np.array([np.median(ch_[near_[k_]]) for k_ in range(len(pn_))])
                 sh_ = np.where(near_.sum(1) >= 3, ch_ - sm_, 0.0)
