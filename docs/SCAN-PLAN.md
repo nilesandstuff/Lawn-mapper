@@ -7515,3 +7515,31 @@ are few under heavy cover. And more of the walk's: ground read at the top of 3 f
 foot or more high, and differs by the side it is seen from. The labeller's "plant" and "bare ground" on those
 squares, and whether two passes agree there, are the things to look at.
 
+## 161. The walks' own fine shape of the ground, with no lidar in it (S6 47047086122; Thu 2026-12-03, about 1:05 am Eastern)
+
+THE MEASURE (160): each walk's ground less ITS OWN average over a window, so the walk's drift and the lot's broad slope
+are gone and nothing is borrowed from the lidar; the eight walks in two halves, each half's middle, averaged over 3 ft,
+on the squares both halves stood on. If the walks draw banks, steps and dips that are there, the two halves draw the
+same ones.
+HARD (the owner's lot, eight walks with ground, 4 and 4):
+                                              squares   the halves go    a half's own shape    the two halves apart   both over 2 in:
+                                                        together         (middle; 80%)         (middle; 80%)          the same way
+      own heights within 13 ft, 10 ft window   4,464    +0.19            1.6; 3.3 in           2.1; 3.9 in            520 of 791 (66%)
+      own heights within 13 ft, 20 ft window   4,532    +0.29            2.6; 5.3              2.9; 5.8               1,188 of 1,665 (71%)
+      all own heights, 10 ft window            9,702    +0.09            2.0; 4.9              2.6; 5.8               1,335 of 2,190 (61%)
+      all own heights, 20 ft window           10,048    +0.14            3.4; 7.9              4.0; 9.0               2,713 of 4,253 (64%)
+  - SO, WITH NO LIDAR IN IT, THE SAME ANSWER AS 159: the two halves lie FARTHER from each other than either lies from
+    flat. There is a faint shape in common (+0.19 to +0.29 with the near cells, 66-71% the same way where both say
+    over 2 in), and most of what a walk draws at this size is its own error. The switch stays off on this alone.
+  - THE NEARER CELLS ARE BETTER AGAIN (twice what all the cells have in common), as in 159's three ways: the ground
+    is read best close to the feet.
+SPECULATION:
+  - The first lot's lawn may simply have little fine shape to find (an open lawn, a 6 ft rise over its length), so a
+    low agreement here is partly "nothing there to agree on"; the second lot, with drops and stairs, is where a walk
+    that works would show it. One walk there; the test needs two over the same ground.
+  - What to build next, in the order it should be tried: (1) the ground from cells within about 6 ft of the feet
+    only, each picture's camera height over the ground MEASURED from them (CLAUDE.md, how the phone is carried);
+    (2) a walk's own revisits (the same square a minute apart, 12-35 in apart in height in section 3667's measure)
+    used to take its drift out of itself, with no lidar; (3) the same two-halves test, and on the second lot its
+    stairs and drops looked at by the owner in the 3D view.
+
