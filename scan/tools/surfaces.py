@@ -1287,7 +1287,10 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     pk_ = P[fs_][kp_f]
                     yf_ = a_f * (pk_[:, 0] - mid_f[0]) + b_f * (pk_[:, 2] - mid_f[1]) + c_f
                     camh_f = (V[1, 3] - (a_f * (V[0, 3] - mid_f[0]) + b_f * (V[2, 3] - mid_f[1]) + c_f)) / np.sqrt(1 + a_f * a_f + b_f * b_f)
-                    FIT_CELLS.append((pk_[:, 0].astype(np.float32), pk_[:, 2].astype(np.float32), yf_.astype(np.float32), float(camh_f), sp_f, pic_no))
+                    # the plane's slope ALONG the line from the camera's foot to the patch and ACROSS it (rise over run), and how far off the patch lies
+                    vx_, vz_ = mid_f[0] - V[0, 3], mid_f[1] - V[2, 3]; vn_ = float(np.hypot(vx_, vz_)) or 1.0
+                    FIT_CELLS.append((pk_[:, 0].astype(np.float32), pk_[:, 2].astype(np.float32), yf_.astype(np.float32), float(camh_f), sp_f, pic_no,
+                                      float((a_f * vx_ + b_f * vz_) / vn_), float((-a_f * vz_ + b_f * vx_) / vn_), vn_))
         except Exception:
             pass
         fa = os.path.join(d, k["name"].replace(".jpg", ".ade"))
@@ -1688,6 +1691,12 @@ def load_walk(d):
                                       f"{np.percentile(np.abs(sh_[near_.sum(1) >= 3]), 90) * 39.37:.1f} in on the largest tenth; two pictures within about 5 s then differ over the squares both cover {lv0_['near'][0] * 39.37:.1f} in (rms, {lv0_['near'][1]} pairs), every pair {lv0_['before'] * 39.37:.1f} in.")
                 yl_, lv_ = CS.level_pictures(fit_w_[0], fit_w_[1], fit_w_[2], fp_, CELL, min_shared=10)
                 fit_w_ = fit_w_ + (yl_, ys_, _y0)
+                # WHICH WAY THE PLANES TILT (docs/SCAN-PLAN.md 167): a lawn's real slope has no reason to follow where the
+                # camera happens to look, so the planes' slopes along the line of sight and across it should spread
+                # alike. A depth that is off by more the farther it reaches tilts every plane along the line of sight.
+                al_ = np.array([a_[6] for a_ in FIT_CELLS]); ac_ = np.array([a_[7] for a_ in FIT_CELLS]); vd_ = np.array([a_[8] for a_ in FIT_CELLS])
+                STUDY_SAID.append(f"STUDY WHICH WAY THE FITTED PLANES TILT, walk {wname_}: {len(al_):,} pictures, their patch {np.median(vd_) * 3.281:.1f} ft from the camera's foot in the middle; the plane's rise over run ALONG the line from the foot to the patch: "
+                                  f"in the middle {100 * np.median(al_):+.1f}%, 10th-90th {100 * np.percentile(al_, 10):+.1f} to {100 * np.percentile(al_, 90):+.1f}%; ACROSS it: in the middle {100 * np.median(ac_):+.1f}%, 10th-90th {100 * np.percentile(ac_, 10):+.1f} to {100 * np.percentile(ac_, 90):+.1f}%.")
                 if lv_:
                     STUDY_SAID.append(f"STUDY THE PICTURES TIED TO EACH OTHER, walk {wname_}: {lv_['pictures']:,} pictures in {lv_['pairs']:,} pairs sharing 10 squares or more; two pictures' planes over the squares both cover differ "
                                       f"{lv_['before'] * 39.37:.1f} in (rms) as fitted, {lv_['after'] * 39.37:.1f} in once each picture has its one correction; the corrections {lv_['moved'] * 39.37:.1f} in in the middle, {lv_['moved90'] * 39.37:.1f} in on the largest tenth. BY HOW FAR APART THE TWO PICTURES WERE TAKEN, as fitted: "
