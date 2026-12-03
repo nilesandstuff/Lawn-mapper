@@ -29,8 +29,11 @@ export const TOOL_MAX_BYTES = 64 * 1024;
 /* THE YARD WALK'S PART IS BIGGER (core session, 2026-11-24): a walk's plants on the map, where it saw open air, and
    where it saw air in any season (docs/MAPS.md, the scan part) filled 52 KB of the 64 at the owner's lot with the
    phone's own labels, before the things placed and the air cleared in leaf-off months. Up to this, for the scan tool
-   alone; every other tool's part stays at TOOL_MAX_BYTES. */
-export const TOOL_MAX_BYTES_OF = { scan: 192 * 1024 };
+   alone; every other tool's part stays at TOOL_MAX_BYTES.
+   512 KB SINCE 2026-12-02 (192 until then; the owner, when the ground's cover was 3 KB too many for the record and was
+   about to be kept on wider squares: "I'd rather raise the file size cap than lose detail"). A part is one D1 string,
+   which may be 2 MB; it is read only when one map is opened, never in the list of maps. */
+export const TOOL_MAX_BYTES_OF = { scan: 512 * 1024 };
 export const toolMaxBytes = (tool) => TOOL_MAX_BYTES_OF[tool] || TOOL_MAX_BYTES;
 
 export const GUEST_COOKIE = 'lm_guest';

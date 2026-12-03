@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { inflateSync, deflateSync } from 'node:zlib';
 import { BUCKET, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
-export const RECORD_MAX = 180000;   // bytes the plants may take of the map's record
+export const RECORD_MAX = 480000;   // bytes the plants, the built things and the cover may take of the map's record (the scan part is 512 KB since 2026-12-02; 180000 of 192 KB until then)
 const COVER_KEYS = ['cellM', 'i0', 'j0', 'w', 'h', 'enc', 'kinds', 'what', 'detail', 'detailKinds', 'detailWhat', 'standing', 'standingKinds', 'standingWhat'];
 
 /** The ground's cover out of surfaces-map.json: its grid and its layers, nothing else (null with no squares). */
@@ -86,7 +86,9 @@ async function main() {
      scan page puts the record's copy into the map's record when the map next opens and the fusing sees a new walk side.
      AND THE GROUND'S COVER (2026-12-02; docs/MAPS.md plants.cover; the owner's classes "that are important for the
      other maps"): the map's squares, their finer kinds and what kind of plant stands over them, the same bytes the
-     start page draws, on the same grid convention as structures. The record's copy takes it a foot a square while it fits, then on 2 or 4 ft squares, then not at all. */
+     start page draws, on the same grid convention as structures. The record's copy takes it a foot a square while it fits (the owner, 2026-12-02: "I'd rather raise the file size
+     cap than lose detail", so the cap was raised and at the owner's lot it fits); only past the larger cap on 2 or 4 ft
+     squares, then not at all. */
   const sf = join(dir, 'structures.json');
   const structures = existsSync(sf) ? JSON.parse(readFileSync(sf, 'utf8')) : null;
   const cover = coverOf(surf);

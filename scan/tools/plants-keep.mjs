@@ -17,7 +17,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUCKET, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
-export const MAX_BYTES = 160000;  // of the 192 KB the scan tool's part of a map's record may hold (docs/MAPS.md; 64 KB until 2026-11-24); the placed things have the rest
+export const MAX_BYTES = 400000;  // of the 512 KB the scan tool's part of a map's record may hold (docs/MAPS.md; 64 KB until 2026-11-24, 192 KB and 160000 here until 2026-12-02: the owner, "I'd rather raise the file size cap than lose detail"); the built things, the ground's cover and the placed things have the rest
 
 async function main() {
   const [walk, dir] = process.argv.slice(2);
@@ -32,7 +32,7 @@ async function main() {
   /* TWO FILES (2026-11-26; the owner: "can we do anything to get back to the 1ft resolution? Make the file size cap
      bigger? Split files? Only a fraction of my yard has been mapped"). plants/<map>.json holds them WHOLE, a foot a
      square, with all the open air: the scan page draws it and fuses from it, and the bucket has no small cap.
-     plants/<map>-record.json is the copy that goes into the map's record (docs/MAPS.md, the scan part, 192 KB in all),
+     plants/<map>-record.json is the copy that goes into the map's record (docs/MAPS.md, the scan part, 512 KB in all),
      for the tools that read the record: the squares made 2, 4, 8 ft until it fits, the open air left out only when
      even 8 ft is too much. Both say their cellM. */
   const whole = Buffer.from(JSON.stringify(out));

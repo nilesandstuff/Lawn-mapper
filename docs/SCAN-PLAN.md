@@ -7260,8 +7260,11 @@ HARD (nine walks, the owner's lot, the default words; S6 46944891644):
     things 12 KB + 24 KB is 3 KB over the 180). So since then (the same evening) the record's copy takes the cover on
     2 ft squares when a foot does not fit, then 4 ft, then not at all, the way the plants' own record copy is made
     coarser (coarserCover; a wide square's kind is the commonest of its four). Tested on made-up squares only
-    (scan/test/lidar-built.test.js); what it weighs at the owner's lot is the next S4's own line. No tool reads it
-    yet.
+    (scan/test/lidar-built.test.js). THE OWNER, the same evening: "I'd rather raise the file size cap than lose
+    detail." So the scan part of a map's record may be 512 KB (worker/src/unified.js; 192 until then; a D1 string
+    may be 2 MB, and a part is read only when one map is opened), the plants' record copy up to 400 KB before it is
+    made coarser (160) and plants, built things and cover together 480 KB (180): at the owner's lot all three go in
+    a foot a square. The wider squares stay as what happens past the larger cap. No tool reads the cover yet.
 SPECULATION:
   - The second hot tub piece is the by-name labeller saying the word on something else from one walk's angles; with
     more walks other pictures outvote it. What it said the word on is not looked at. The guard above rests on a hot

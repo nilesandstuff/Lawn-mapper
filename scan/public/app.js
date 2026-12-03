@@ -2477,7 +2477,8 @@ async function askPlants(map) {
     }
     st.plants = j; drawMap();
     if (had.plants?.at === j.at) return;
-    /* THE RECORD TAKES THE COARSER COPY (2026-11-26: a foot a square no longer fits the record's 192 KB): the page draws
+    /* THE RECORD TAKES ITS OWN COPY (2026-11-26: a foot a square no longer fitted the record's 192 KB; 512 KB since
+       2026-12-02, so the copy is a foot a square again until a map outgrows that): the page draws
        and fuses from the whole file; the record, read by the other tools, gets the copy made to fit (plants-keep.mjs) */
     let forRecord = j;
     try { const rr0 = await fetch(`/api/scan/plants?map=${encodeURIComponent(map)}&for=record`, { credentials: 'same-origin' }); const jr = rr0.ok ? await rr0.json() : null; if (jr && Array.isArray(jr.boxes) && jr.at === j.at) forRecord = jr; } catch { /* the whole one, as before */ }
