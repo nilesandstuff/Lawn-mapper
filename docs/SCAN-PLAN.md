@@ -7466,4 +7466,19 @@ SPECULATION (why, and what might make a walk's ground good; none measured):
   - The lidar's own ground is good to about 4 in by its makers' figures and coarse in between its hits; where it is
     "too sudden or too smooth" is exactly where a 10 ft window would also flatten the walk toward it. So the window
     is a crutch for the drift, not the standard: the standard has to be a walk whose own heights do not drift.
+FROM THE WATER SESSION (its answer to the core session's question, 2026-12-02 about 11:43 pm; its view, not measured
+here), where the ground's shape matters most to the water map, most first: (1) the first 3 m from a wall, whether the
+ground falls away or toward the house (about 15 cm over 3 m decides it; the lidar is worst there, under eaves and
+beside shrubs); (2) edges that turn water, a kerb, a patio's or bed's edge, 5-15 cm: that the step exists and which
+side is high; (3) shallow swales and the saddle between two yards, 0.3-1 m wide and 5-15 cm deep, to 2-3 cm at the
+outlet; (4) a hollow's rim, to about 2 cm; (5) retaining walls and terrace steps, top and foot to about 0.3 m; (6)
+the first 1-2 m from a downspout's outlet; (7) the lawn's broad slope least, where the lidar is good. Its grid is 1 m
+and smoothed, blind to steps under about 10 cm. "A ground that comes in levels 5 in apart makes false steps and false
+hollows at every level line, which is worse than the lidar's smoothing." It would take a walk's ground only as
+differences over short distances laid on the lidar's broad shape (fuseGround's correction), and asks for a measure of
+trust a square (how many walks, how far they agree) so it can keep the lidar where walks disagree by over about 3 cm.
+It offers a check: its hollows and wall grades on the lidar's ground against a fused ground, the ones that appear,
+vanish or flip, for the owner to judge after rain.
+WHAT THAT SETS FOR THE NEXT ESTIMATOR: the bar is 2-3 cm on rims and edges, and tonight's walks are at 4 in (10 cm)
+between themselves; a trust-a-square layer belongs in `groundFix`'s company before the switch is turned on.
 
