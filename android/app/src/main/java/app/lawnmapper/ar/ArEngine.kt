@@ -35,7 +35,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
     class Options(
         var grabW: Int = 480, var jpegQ: Int = 80, var rgbaStep: Int = 1, var near: Float = 0.05f, var far: Float = 300f,
         var depthEveryMs: Long = 200, var pictureEveryMs: Long = 700, var geoEveryMs: Long = 1000,
-        var semEveryMs: Long = 500, var anchorsEveryMs: Long = 1000, var planesEveryMs: Long = 0, var feetEveryMs: Long = 0,
+        var semEveryMs: Long = 500, var anchorsEveryMs: Long = 1000, var planesEveryMs: Long = 0, var feetEveryMs: Long = 0, var pointsEveryMs: Long = 0,
     )
 
     @Volatile var session: Session? = null
@@ -151,6 +151,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         if ((anchors.isNotEmpty()) && now - lastAnchors >= options.anchorsEveryMs) { lastAnchors = now; anchorsJson = anchorPoses() }
         if (tracking && options.planesEveryMs > 0 && now - lastPlanes >= options.planesEveryMs) { lastPlanes = now; planesJson = try { planes(s) } catch (_: Exception) { null } }
         if (tracking && options.feetEveryMs > 0 && now - lastFeet >= options.feetEveryMs) { lastFeet = now; feetJson = try { feet(frame) } catch (_: Exception) { null } }
+        if (tracking && options.pointsEveryMs > 0 && now - lastPoints >= options.pointsEveryMs) { lastPoints = now; pointsJson = try { mapPoints(frame) } catch (_: Exception) { null } }
         if (inFlight) return
         inFlight = true
         send(frameJson(frame, tracking))
@@ -179,6 +180,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         anchorsJson?.let { sb.append(",\"anchors\":").append(it); anchorsJson = null }
         planesJson?.let { sb.append(",\"planes\":").append(it); planesJson = null }
         feetJson?.let { sb.append(",\"feet\":").append(it); feetJson = null }
+        pointsJson?.let { sb.append(",\"pts\":").append(it); pointsJson = null }
         if (replayed.isNotEmpty()) { sb.append(",\"events\":[").append(replayed).append(']'); replayed.setLength(0) }
         sb.append('}')
         return sb.toString()
@@ -324,6 +326,39 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         return sb.append(']').toString()
     }
     private fun r2(v: Float) = Math.round(v * 100) / 100.0
+
+    /* THE POINTS ARCORE ITSELF TRACKS (bridge 12, 2026-12-03; docs/SCAN-PLAN.md 167). ARCore knows where the phone is by
+       following points of the scene from picture to picture; each is placed by many pictures together, so they are not
+       bent the way one picture's depth is (every picture's ground came out tilted about 10% either way, a smooth warp
+       of that picture's depth; SCAN-PLAN 167). They are few, and they are there on a slope or a stair where ARCore
+       finds no plane. Every pointsEveryMs, those in this picture within 8 m of the camera and not unsure:
+       [id (the session's own, the same point keeps it), x, y, z (session metres), confidence 0-1], at most 300 a send.
+       The page keeps each id's latest place (lib/mappoints.js). The owner, 2026-12-03: "Make 1.3 if you need to". */
+    private var lastPoints = 0L
+    @Volatile private var pointsJson: String? = null
+    private fun mapPoints(frame: Frame): String? {
+        val cam = frame.camera.pose
+        val pc = frame.acquirePointCloud()
+        try {
+            val pts = pc.points; val ids = pc.ids
+            val p0 = pts.position(); val i0 = ids.position()
+            val n = minOf(ids.remaining(), pts.remaining() / 4)
+            if (n <= 0) return null
+            val sb = StringBuilder("[")
+            var kept = 0; var i = 0
+            while (i < n && kept < 300) {
+                val x = pts.get(p0 + 4 * i); val y = pts.get(p0 + 4 * i + 1); val z = pts.get(p0 + 4 * i + 2); val c = pts.get(p0 + 4 * i + 3)
+                val id = ids.get(i0 + i); i++
+                if (c < 0.2f) continue
+                val dx = x - cam.tx(); val dz = z - cam.tz()
+                if (dx * dx + dz * dz > 64f) continue
+                if (kept > 0) sb.append(',')
+                sb.append('[').append(id).append(',').append(r3(x)).append(',').append(r3(y)).append(',').append(r3(z)).append(',').append(r2(c)).append(']')
+                kept++
+            }
+            return if (kept == 0) null else sb.append(']').toString()
+        } finally { pc.release() }
+    }
 
     /* THE GROUND UNDER AND AHEAD OF THE FEET, AS ARCORE HOLDS IT AT THIS MOMENT (bridge 11, 2026-12-03; the owner's
        reading: "arcore's camera position vs ground plane is reliable in small areas, but not area to area... So that

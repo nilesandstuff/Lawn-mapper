@@ -7828,4 +7828,14 @@ SPECULATION:
   - Many pictures of one square from different places average a tilt out (each picture's is its own): the squares
     seen by ten pictures should be far better than those seen by one. Not yet looked at by how many pictures saw a
     square; the fitted patches reach a sixth of the ground, so few squares have many.
+DONE, BRIDGE 12 (the owner, about 1:35 pm: "Make 1.3 if you need to, I'll do a walk then"):
+  - THE APP (ArEngine.kt mapPoints; BRIDGE 12): about once a second, the points ARCore itself tracks that are in the
+    picture, within 8 m and not unsure, each [id, x, y, z, confidence], 300 a send at most.
+  - THE PAGE (scan/lib/mappoints.js, scan/test/mappoints.test.js, in the test line): each id's latest place with how
+    often and when it was seen; a point not seen for 20 s is settled and sent once, 3,000 a chunk (pts-NNNN.json).
+  - THE READER (surfaces.py load_walk; S4 fetches pts-*): a study line a walk: how many points, how many seen twice
+    and five times, and those within 12 in of the depth's ground against it. Nothing is made from them yet.
+  - Tested on made-up records only. What the first walk with it must show: how many such points fall on the ground
+    at all (a mown lawn has little for ARCore to hold on to), and whether they are there on the second lot's slopes
+    and stairs where the planes are not.
 

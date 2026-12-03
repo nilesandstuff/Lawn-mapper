@@ -1616,6 +1616,23 @@ def load_walk(d):
                 STUDY_SAID.append(f"STUDY {fs_[:-1]} (walk {name[-13:]}).")
     except Exception:
         pass
+    # THE POINTS ARCORE ITSELF TRACKS (bridge 12, 2026-12-03; pts-NNNN.json beside the walk; scan/lib/mappoints.js): each
+    # id's latest place. How many, how often seen, and those lying by the depth's ground against it. A walk from before
+    # bridge 12 has none and says nothing. They are kept on the walk's entry for the ground to be made from (not yet).
+    try:
+        mp_ = []
+        for fn_ in sorted(x for x in os.listdir(d) if re.fullmatch(r"pts-\d{4}\.json", x)):
+            mp_ += (json.load(open(os.path.join(d, fn_))).get("points") or [])
+        if mp_ and fin.sum() > 100:
+            mp_ = np.asarray([r_[:6] for r_ in mp_ if len(r_) >= 6], np.float64)
+            _, mnn_ = cKDTree(gs[brk].astype(np.float64)).query(np.floor(mp_[:, [1, 3]]))
+            mh_ = mp_[:, 2] - gmed[mnn_]
+            lowm_ = np.abs(mh_) <= 0.3
+            STUDY_SAID.append(f"STUDY THE POINTS ARCORE ITSELF TRACKS, walk {name[-13:]}: {len(mp_):,} points kept ({int((mp_[:, 5] >= 2).sum()):,} seen twice or more, {int((mp_[:, 5] >= 5).sum()):,} five times or more); "
+                              f"{int(lowm_.sum()):,} within 12 in of the depth's 1 m ground"
+                              + (f", lying from it {np.median(mh_[lowm_]) * 39.37:+.1f} in in the middle, 10th-90th {np.percentile(mh_[lowm_], 10) * 39.37:+.1f} to {np.percentile(mh_[lowm_], 90) * 39.37:+.1f}" if lowm_.sum() >= 20 else "") + ".")
+    except Exception:
+        pass
     # ARCORE'S OWN GROUND PLANES AGAINST THE DEPTH'S GROUND (2026-12-03; the owner's reading: "arcore's camera position vs
     # ground plane is reliable in small areas, but not area to area... So that could be a periodic check on the ground
     # points to be sure the depth points hit the real ground. (Because our 'ground' is still a pretty thick layer of
