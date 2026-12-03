@@ -679,3 +679,19 @@ def check(j, r, tmp):
 
 if __name__ == "__main__":
     main()
+
+
+# A FENCE IS A LINE (cloud_study.thin_pieces, the study word fence): a line that turns a corner is kept whole, a blob
+# and a stub are not, and its length is its squares
+def _fence_lines_test():
+    import cloud_study as CS
+    m = np.zeros((60, 60), bool); m[10, 5:40] = True; m[10:30, 40] = True; m[40:50, 40:50] = True; m[55, 2:5] = True
+    thin, k, kk, ln = CS.thin_pieces(m, 0.3048)
+    assert (k, kk) == (3, 1) and thin[10, 20] and thin[25, 40] and not thin[45, 45] and not thin[55, 3], (k, kk)
+    assert 50 <= ln <= 60, ln
+    said = CS.fence_said([("a", m), ("b", m)], np.zeros_like(m), 0.3048)
+    assert "within 2 ft of b 100%" in said[1], said[1]
+    print(f"a fence is a line: ok ({ln:.0f} ft of line from 55 squares; the blob and the stub left out)")
+
+
+_fence_lines_test()

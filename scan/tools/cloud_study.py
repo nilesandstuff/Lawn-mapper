@@ -1339,6 +1339,58 @@ def standing_kinds(e, n, h, yk, names, i0, j0, W, H, cell, min_cells=3, knee=0.6
     return out, {STANDING[v]: float((out == v).sum() * ft * ft) for v in (1, 2)}
 
 
+def thin_pieces(m, cell, min_len_ft=6.0, max_thick_sq=3, close=True):
+    """THE LINE-LIKE PIECES OF A SET OF SQUARES (a fence is a line, whatever it is called): its pieces, joined by a face
+    or a corner after one-square gaps are closed, that are nowhere thicker than max_thick_sq squares and whose box is
+    min_len_ft or more from corner to corner (so a fence that turns a corner is still one line; a blob is not).
+    -> (bool mask of the squares of m in such pieces, pieces in all, pieces kept, their length in ft: each one's
+    squares over its own mean thickness)."""
+    from scipy import ndimage
+    m = np.asarray(m, bool)
+    if not m.any():
+        return np.zeros_like(m), 0, 0, 0.0
+    j = (ndimage.binary_closing(m, structure=np.ones((3, 3))) | m) if close else m
+    lab, k = ndimage.label(j, structure=np.ones((3, 3)))
+    dt = ndimage.distance_transform_cdt(np.pad(j, 1), metric="chessboard")[1:-1, 1:-1]
+    thick = ndimage.maximum(dt, lab, index=np.arange(1, k + 1)) * 2 - 1
+    keep = np.zeros(k + 1, bool); length = 0.0; ft = cell * 3.28084
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        if thick[i] > max_thick_sq:
+            continue
+        h_, w_ = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if np.hypot(h_, w_) * ft < min_len_ft:
+            continue
+        keep[i + 1] = True
+        piece = lab[sl] == i + 1
+        length += piece.sum() / max(1.0, float((dt[sl][piece] * 2 - 1).mean())) * ft
+    return keep[lab] & m, int(k), int(keep.sum()), float(length)
+
+
+def fence_said(witnesses, built, cell, near_ft=2.0):
+    """THE FENCE'S WITNESSES AGAINST EACH OTHER (a study's measure; docs/SCAN-PLAN.md 158). witnesses: [(name, bool
+    squares)], each a different thing that might mark a fence; built: the map's solid, deck and roof squares (a wall of
+    a house is not a fence). For each: its squares off the built ones, its line-like pieces (thin_pieces) and their
+    length; then, for each pair, how much of one's lines lies within near_ft of the other's squares. Counts and feet
+    only. -> printable lines"""
+    from scipy import ndimage
+    ft2 = (cell * 3.28084) ** 2; it = max(1, int(round(near_ft / (cell * 3.28084))))
+    off = ~ndimage.binary_dilation(built, structure=np.ones((3, 3)), iterations=it) if built.any() else np.ones_like(built)
+    got, parts = [], []
+    for nm, m in witnesses:
+        m = np.asarray(m, bool) & off
+        thin, k, kk, ln = thin_pieces(m, cell)
+        got.append((nm, m, thin))
+        parts.append(f"{nm}: {int(m.sum() * ft2):,} sq ft off the built squares, in {k} pieces, {kk} of them lines (thin, 6 ft or more), about {ln:,.0f} ft of line")
+    pair = []
+    for a, (na, ma, ta) in enumerate(got):
+        for b, (nb, mb, tb) in enumerate(got):
+            if a == b or not ta.any():
+                continue
+            nb_ = ndimage.binary_dilation(mb, structure=np.ones((3, 3)), iterations=it) if mb.any() else mb
+            pair.append(f"of the lines of {na}, within {near_ft:.0f} ft of {nb} {100 * (ta & nb_).sum() / ta.sum():.0f}%")
+    return ["STUDY THE FENCE'S WITNESSES: " + "; ".join(parts) + ".", "STUDY THE FENCE'S WITNESSES, EACH BY THE OTHERS: " + ("; ".join(pair) or "no lines") + "."]
+
+
 def _label8(m):
     from scipy import ndimage
     return ndimage.label(m, structure=np.ones((3, 3)))

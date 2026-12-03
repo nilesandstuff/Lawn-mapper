@@ -2469,6 +2469,35 @@ def main():
         deck_sq = deck_sq & ~hot_sq
     elif YK_HOT or YARD_MAP:
         STUDY_SAID.append("STUDY A HOT TUB BY NAME: none made solid; " + "; ".join(hot_said) + ".")
+    # THE FENCE'S WITNESSES (study word fence; docs/SCAN-PLAN.md 158; the goal's "automatically place fences", and the
+    # first walk of a property that has them, 2026-12-02): the by-name labeller's fence, ARCore's walls along nothing
+    # built, and the yard labeller's built cells standing where the map has nothing built, each as squares and as
+    # lines, and each by the others. A measure only.
+    if "fence" in STUDY:
+        try:
+            import cloud_study as CS
+            wit_ = []
+            if YARD_MAP:
+                import yard_labels as YL
+                fi_ = [t_[0] for t_ in YL.THINGS].index("fence") + 1
+                ye_ = np.concatenate([a_[0] for a_ in YARD_MAP]); yn_ = np.concatenate([a_[1] for a_ in YARD_MAP]); yi_ = np.concatenate([a_[2] for a_ in YARD_MAP]).astype(int)
+                yc_, yr_ = np.floor(ye_ / CELL).astype(int) - i0, np.floor(yn_ / CELL).astype(int) - j0
+                yo_ = (yc_ >= 0) & (yr_ >= 0) & (yc_ < W) & (yr_ < H)
+                ya_ = np.bincount(yr_[yo_] * W + yc_[yo_], minlength=H * W).reshape(H, W)
+                yf_ = np.bincount((yr_ * W + yc_)[yo_ & (yi_ == fi_)], minlength=H * W).reshape(H, W)
+                wit_.append(("the by-name labeller's fence (3 cells, half or more of the named cells)", (yf_ >= MIN_PTS) & (2 * yf_ >= ya_)))
+                wit_.append(("the by-name fence, any 3 cells", yf_ >= MIN_PTS))
+            arw_ = np.zeros((H, W), bool); near_b_ = ndimage.binary_dilation(solid_sq, structure=np.ones((3, 3))) if solid_sq.any() else solid_sq
+            for pm_ in PM:
+                for m_, top_ in pm_[0]:
+                    if (m_ & near_b_).sum() < 0.3 * m_.sum():
+                        arw_ |= m_
+            wit_.append(("ARCore's walls along nothing built", arw_))
+            nb_ = bgrid(bok & (BK == 8) & (BH > 0.3) & (BH <= 2.5))
+            wit_.append(("the yard labeller's built cells 1-8 ft up (3 or more)", nb_ >= MIN_PTS))
+            STUDY_SAID.extend(CS.fence_said(wit_, solid_sq | deck_sq | roof_sq, CELL))
+        except Exception as e_:
+            STUDY_SAID.append(f"STUDY THE FENCE'S WITNESSES: not made ({type(e_).__name__}: {str(e_)[:120]}).")
     # THE POOL'S SQUARES (2026-11-28): its own kind on the map, over the ground and over what the built rule made of it
     pool_c = (BK == POOL_K) & ~veto_far
     pool_sq = np.zeros((H, W), bool)
