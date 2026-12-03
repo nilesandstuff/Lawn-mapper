@@ -1,0 +1,63 @@
+/* THE WALKS' GROUND SET ON THE LIDAR'S, AND FUSED (public/lib/walk-ground.js): the one home of that rule. */
+import assert from 'node:assert/strict';
+import { walkGroundM, fixWalkGround, fuseGround, FROM, GROUND_NOT_SEEN } from '../public/lib/walk-ground.js';
+
+const w = 60, h = 40, n = w * h;
+// THE LIDAR: a smooth slope, 5 cm a square to the east, 200 m up. THE TRUTH: the same slope with a bank the lidar
+// smoothed away, 40 cm down across one square at column 30. THE WALK: the truth, from a zero of its own, on the
+// squares it stood on (columns 15-44, rows 8-31), with a hole nobody's camera caught and a corner it never reached.
+const lidar = new Float32Array(n), truth = new Float32Array(n), walk = new Float32Array(n).fill(NaN);
+for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+  const k = r * w + c;
+  lidar[k] = 200 + 0.05 * c;
+  truth[k] = 200 + 0.05 * c - (c >= 30 ? 0.4 : 0);
+  if (c >= 15 && c < 45 && r >= 8 && r < 32 && !(c === 22 && r === 20)) walk[k] = truth[k] - 187.3;
+}
+// the cover's bytes and back
+{
+  const lo = Math.min(...[...walk].filter(Number.isFinite)), bytes = new Uint8Array(2 * n);
+  for (let k = 0; k < n; k++) { const v = Number.isFinite(walk[k]) ? Math.round((walk[k] - lo) * 100) : GROUND_NOT_SEEN; bytes[2 * k] = v & 255; bytes[2 * k + 1] = v >> 8; }
+  const back = walkGroundM(bytes, w, h);
+  assert.ok(Number.isNaN(back[0]) && Math.abs(back[20 * w + 20] - (walk[20 * w + 20] - lo)) < 0.006, 'two bytes a square, centimetres, NaN where no walk stood');
+  assert.ok(walkGroundM(null, w, h).every(Number.isNaN), 'no layer: nothing stood on');
+}
+// THE FIX: one number, the middle of the differences; the bank's side does not drag it more than its share
+const fix = fixWalkGround(walk, lidar);
+assert.ok(fix.ok && fix.n === 30 * 24 - 1, 'every square both have');
+assert.ok(fix.offsetM >= 187.3 - 1e-3 && fix.offsetM <= 187.7 + 1e-3, `the walk's zero set on the lidar's, between the two sides of the bank (${fix.offsetM.toFixed(2)})`);
+assert.ok(fix.within95M <= 0.41, 'the fixed walk lies within the bank\'s height of the lidar');
+assert.equal(fixWalkGround(walk.map((v, k) => (k % 50 ? NaN : v)), lidar).ok, false, 'too few shared squares: no fix');
+// THE FUSED GROUND
+const F = fuseGround(walk, lidar, w, h, fix);
+const at = (c, r) => F.ground[r * w + c], was = (c, r) => F.from[r * w + c];
+// where a walk stood: the walk's own shape, so the bank the lidar smoothed away is there, whole
+assert.equal(was(20, 20), FROM.WALK);
+assert.ok(Math.abs((at(29, 20) - at(30, 20)) - (0.4 - 0.05)) < 1e-4, `the bank is in the fused ground (${(at(29, 20) - at(30, 20)).toFixed(3)} m down across one square)`);
+assert.ok(Math.abs((lidar[20 * w + 29] - lidar[20 * w + 30]) + 0.05) < 1e-4, 'and the lidar is not written to');
+// the hole in the middle of the walked lawn is no pock: the lidar's shape with its neighbours' correction
+assert.equal(was(22, 20), FROM.EASED);
+assert.ok(Math.abs(at(22, 20) - (at(21, 20) + at(23, 20)) / 2) < 0.02, 'a square nobody caught, in a walked lawn, lies between its neighbours');
+// the seam is a slope: no step bigger than the slope's own plus a share of the correction between any two squares off the walked ground
+let worst = 0;
+for (let r = 0; r < h; r++) for (let c = 1; c < 15; c++) worst = Math.max(worst, Math.abs((at(c, r) - at(c - 1, r)) - 0.05));
+assert.ok(worst < 0.4 / 6 + 0.01, `no cliff at the seam (the worst step off the slope ${worst.toFixed(3)} m)`);
+assert.ok(Math.abs(at(14, 20) - (lidar[20 * w + 14] + (walk[20 * w + 15] + fix.offsetM - lidar[20 * w + 15]))) < 1e-4, 'the first squares off the walked ground carry its correction whole');
+// far from any walk: the lidar's ground as it is
+assert.equal(was(2, 2), FROM.LIDAR); assert.equal(at(2, 2), lidar[2 * w + 2]);
+assert.equal(was(57, 37), FROM.LIDAR);
+// where the lidar has none and a walk stood: the walk's alone; where neither: nothing
+{
+  const L2 = Float32Array.from(lidar); L2[20 * w + 25] = NaN; L2[1] = NaN;
+  const F2 = fuseGround(walk, L2, w, h, fix);
+  assert.equal(F2.from[20 * w + 25], FROM.WALK); assert.ok(Math.abs(F2.ground[20 * w + 25] - (walk[20 * w + 25] + fix.offsetM)) < 1e-6);
+  assert.equal(F2.from[1], FROM.NONE); assert.ok(Number.isNaN(F2.ground[1]));
+}
+// a walk not to be believed somewhere (trust) is not used there; a fix that is not ok fuses nothing
+{
+  const trust = new Uint8Array(n).fill(1); for (let r = 0; r < h; r++) for (let c = 30; c < w; c++) trust[r * w + c] = 0;
+  const F3 = fuseGround(walk, lidar, w, h, fix, { trust });
+  assert.notEqual(F3.from[20 * w + 40], FROM.WALK, 'not trusted: not the walk\'s');
+  const F4 = fuseGround(walk, lidar, w, h, { ok: false, offsetM: 0 });
+  assert.ok(F4.walked === 0 && F4.eased === 0 && F4.ground.every((v, k) => v === lidar[k]), 'no fix: the lidar\'s ground comes back');
+}
+console.log(`walk-ground: ok (the bank kept: ${(at(29, 20) - at(30, 20)).toFixed(2)} m across a square the lidar had as ${(lidar[20 * w + 29] - lidar[20 * w + 30]).toFixed(2)}; ${F.walked} squares the walk's, ${F.eased} leaned on)`);

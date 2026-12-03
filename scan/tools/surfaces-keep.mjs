@@ -13,7 +13,7 @@ import { inflateSync, deflateSync } from 'node:zlib';
 import { BUCKET, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
 export const RECORD_MAX = 480000;   // bytes the plants, the built things and the cover may take of the map's record (the scan part is 512 KB since 2026-12-02; 180000 of 192 KB until then)
-const COVER_KEYS = ['cellM', 'i0', 'j0', 'w', 'h', 'enc', 'kinds', 'what', 'detail', 'detailKinds', 'detailWhat', 'standing', 'standingKinds', 'standingWhat', 'ground', 'groundNotSeen', 'groundWhat'];
+const COVER_KEYS = ['cellM', 'i0', 'j0', 'w', 'h', 'enc', 'kinds', 'what', 'detail', 'detailKinds', 'detailWhat', 'standing', 'standingKinds', 'standingWhat', 'ground', 'groundNotSeen', 'groundWhat', 'groundFix'];
 
 /** The ground's cover out of surfaces-map.json: its grid and its layers, nothing else (null with no squares). */
 export function coverOf(surf) {
@@ -48,7 +48,7 @@ export function coarserCover(cover) {
       if (s2) s2[o] = most(at.map((q) => S[q]), false);
     }
     // (the ground's own height, two bytes a square, is not made coarser: it is left out of a coarser copy)
-    return { ...cover, cellM: cover.cellM * 2, i0: I0, j0: J0, w: W, h: H, kinds: pack(k2), ...(d2 ? { detail: pack(d2) } : {}), ...(s2 ? { standing: pack(s2) } : {}), ground: undefined, groundNotSeen: undefined, groundWhat: undefined };
+    return { ...cover, cellM: cover.cellM * 2, i0: I0, j0: J0, w: W, h: H, kinds: pack(k2), ...(d2 ? { detail: pack(d2) } : {}), ...(s2 ? { standing: pack(s2) } : {}), ground: undefined, groundNotSeen: undefined, groundWhat: undefined, groundFix: undefined };
   } catch { return null; }
 }
 

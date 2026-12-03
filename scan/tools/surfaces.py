@@ -712,7 +712,53 @@ def ground_study(walks, i0, j0, W, H, L):
             if alone:
                 s_ += f"; each walk alone, 80% within: the middle walk {np.median(alone) * inch:.1f} in, the worst {max(alone) * inch:.1f} in ({len(alone)} walks)"
         out.append(s_)
-    return ["STUDY THE WALKS' GROUND, THREE WAYS" + ("" if lg is not None else " (no lidar ground to set it on)") + ": " + "; ".join(out) + "."]
+    lines = ["STUDY THE WALKS' GROUND, THREE WAYS" + ("" if lg is not None else " (no lidar ground to set it on)") + ": " + "; ".join(out) + "."]
+    # THE DRIFT TAKEN OUT (2026-12-02): the walks lie a foot from each other and from the lidar even averaged over 5 ft,
+    # which is not noise but each walk's own height wandering as it goes. So, for each walk alone: the part of its
+    # difference from the lidar that is BROADER than a window is taken out (the difference averaged over the window,
+    # added back), leaving the walk's own shape at every size smaller than that. Judged by the walks agreeing with EACH
+    # OTHER afterwards on the squares two or more stood on (their distance from the middle of the walks there), not by
+    # the lidar: a window that only copied the lidar would make them agree perfectly, so the window's size is the
+    # question, and what the walks then say that the lidar does not (the pooled ground against the lidar) the answer.
+    if lg is not None and len(walks) >= 1:
+        for mode, nm in (("near", "OWN HEIGHTS WITHIN 13 FT"), ("own", "OWN HEIGHTS")):
+            per = []
+            for w in walks:
+                t1 = terrain_of([w], i0, j0, W, H, mode=mode)
+                if t1 is not None and (t1[3] & np.isfinite(lg)).sum() >= 100:
+                    per.append((t1[0], t1[3] & np.isfinite(lg)))
+            if not per:
+                continue
+
+            def agree(stack):
+                cnt = np.isfinite(stack).sum(0); m2 = cnt >= 2
+                if m2.sum() < 100:
+                    return None
+                dev = np.abs(stack[:, m2] - np.nanmedian(stack[:, m2], axis=0)); dev = dev[np.isfinite(dev)]
+                return np.percentile(dev, [50, 80, 95]), int(m2.sum())
+            parts = []
+            one = np.stack([np.where(m, G + np.median((lg - G)[m]), np.nan) for G, m in per])
+            a0 = agree(one)
+            if a0:
+                parts.append(f"each walk set on the lidar by ONE number: the walks from their middle {a0[0][0] * inch:.1f} in, 80% within {a0[0][1] * inch:.1f}, 95% within {a0[0][2] * inch:.1f} ({a0[1]:,} squares two or more stood on)")
+            for win in (11, 21, 41):
+                fixed = []
+                for G, m in per:
+                    wgt = _nd.uniform_filter(m.astype(np.float64), size=win)
+                    c = _nd.uniform_filter(np.where(m, lg - G, 0.0), size=win) / np.maximum(wgt, 1e-9)
+                    fixed.append(np.where(m & (wgt * win * win >= 25), G + c, np.nan))
+                st = np.stack(fixed); a1 = agree(st)
+                pooled = np.nanmedian(st, axis=0) if len(fixed) > 1 else st[0]
+                pm = np.isfinite(pooled)
+                r = np.abs(pooled[pm] - lg[pm])
+                seg = f"the drift broader than {win - 1} ft taken out"
+                if a1:
+                    seg += f": the walks from their middle {a1[0][0] * inch:.1f} in, 80% within {a1[0][1] * inch:.1f}, 95% within {a1[0][2] * inch:.1f}"
+                if len(r):
+                    seg += f"; the pooled ground from the lidar's {np.percentile(r, 50) * inch:.1f} in, 80% within {np.percentile(r, 80) * inch:.1f}, 95% within {np.percentile(r, 95) * inch:.1f}, over 6 in on {int((r > 0.152).sum()):,} squares of {int(pm.sum()):,}"
+                parts.append(seg)
+            lines.append(f"STUDY THE WALKS' GROUND WITH THE DRIFT TAKEN OUT, {nm} ({len(per)} walks): " + "; ".join(parts) + ".")
+    return lines
 
 
 def write_cloud(path, g8, LK, i0, j0, W, H, Ps):

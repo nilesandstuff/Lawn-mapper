@@ -1,0 +1,113 @@
+/**
+ * THE WALKS' GROUND, SET ON THE LIDAR'S AND FUSED WITH IT: THE ONE HOME OF THAT RULE (core session, 2026-12-02).
+ *
+ * The owner, 2026-12-02: "Lidar is coarse and has a tendency to smooth out sharp elevation changes or make them too
+ * sudden (both of which can have huge implications for shade and water movement), that's why I want walks to be able
+ * map ground slope. I do think you should standardize the ground fixing, because if we have to make tweaks to the AR
+ * side, that might effect that... So I want it to be cohesive."
+ *
+ * So there is one way, here, and every tool that stands anything on a walk's ground imports this file (or has it
+ * copied in unchanged at build time, as the scan and water sites copy the shade map's readers). A tweak to how a
+ * walk's ground is fixed is made HERE and reaches the yard AR tool, the fused model, the shade map and the water map
+ * together; no tool keeps a version of its own (CLAUDE.md, "One way to read lidar").
+ *
+ * WHAT A WALK KNOWS AND DOES NOT. A walk measures the SHAPE of the ground it stood on, finely: a bank, a step, a
+ * swale a foot wide. It does not know how high above the sea that ground is, and it knows nothing where nobody
+ * walked. The lidar knows the height above the sea everywhere, coarsely. The fix gives the walk's shape the lidar's
+ * height; the fusing keeps the walk's shape where a walk stood and the lidar's ground everywhere else, with no step
+ * where the two meet.
+ *
+ *   walkGroundM   the cover's `ground` layer (docs/MAPS.md plants.cover) as metres, NaN where no walk stood
+ *   fixWalkGround the walk's ground set on the lidar's: ONE number, the middle of the differences over the squares
+ *                 both have; and how well the two then agree
+ *   fuseGround    the fused ground: the walk's, fixed, where a walk stood; just off it the lidar's ground carrying
+ *                 the walk's correction, let go over `feather` squares; the lidar's elsewhere
+ *
+ * Both grounds are given on THE SAME SQUARES (row-major, w * h); putting them on the same squares is the caller's,
+ * as it is for every other layer of the cover. Pure: no reads, no writes, nothing but numbers in and out.
+ */
+export const GROUND_NOT_SEEN = 65535;
+export const WALK_GROUND_V = 1;
+
+/** The cover's `ground` bytes (two a square, little-endian, centimetres over the lowest square stood on) -> Float32Array metres, NaN where no walk stood. */
+export function walkGroundM(bytes, w, h, notSeen = GROUND_NOT_SEEN) {
+  const n = w * h, out = new Float32Array(n).fill(NaN);
+  if (!bytes || bytes.length < 2 * n) return out;
+  for (let k = 0; k < n; k++) { const v = bytes[2 * k] | (bytes[2 * k + 1] << 8); if (v !== notSeen) out[k] = v / 100; }
+  return out;
+}
+
+const pct = (sorted, p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * p)))] : NaN);
+
+/**
+ * THE FIX. walk: the walk's ground, metres from any zero of its own, NaN where no walk stood; lidar: the lidar's
+ * ground, absolute metres, NaN where it has none. The walk's zero is put where the MIDDLE of (lidar - walk) says,
+ * over the squares both have: one number, so the walk's shape is not bent to the lidar's (a tilt or a warp fitted to
+ * the lidar would hand the lidar's smoothing back to the walk).
+ * -> { ok, offsetM (add to the walk's to make it absolute), n (squares both have), within50M, within80M, within95M
+ *      (how far the fixed walk then lies from the lidar: the middle, 80% and 95% of the squares), why }
+ * ok is false, and nothing should be fused, when fewer than minSquares squares are shared.
+ */
+export function fixWalkGround(walk, lidar, { minSquares = 100 } = {}) {
+  const d = [];
+  for (let k = 0; k < walk.length; k++) { const a = walk[k], b = lidar[k]; if (Number.isFinite(a) && Number.isFinite(b)) d.push(b - a); }
+  if (d.length < minSquares) return { ok: false, offsetM: 0, n: d.length, within50M: NaN, within80M: NaN, within95M: NaN, why: `only ${d.length} squares where a walk stood and the lidar has ground (${minSquares} are needed)` };
+  d.sort((x, y) => x - y);
+  const offsetM = pct(d, 0.5);
+  const r = d.map((v) => Math.abs(v - offsetM)).sort((x, y) => x - y);
+  return { ok: true, offsetM, n: d.length, within50M: pct(r, 0.5), within80M: pct(r, 0.8), within95M: pct(r, 0.95), why: '' };
+}
+
+/**
+ * For every square, how many squares (a king's moves) to the nearest square where src is 1, and which square that is.
+ * -> { dist: Float32Array (0 on a source, Infinity when there is none), near: Int32Array (its index, -1 none) }
+ */
+function nearestSource(src, w, h) {
+  const n = w * h, dist = new Float32Array(n).fill(Infinity), near = new Int32Array(n).fill(-1);
+  for (let k = 0; k < n; k++) if (src[k]) { dist[k] = 0; near[k] = k; }
+  const take = (k, c, r) => {
+    if (c < 0 || r < 0 || c >= w || r >= h) return;
+    const j = r * w + c;
+    if (dist[j] + 1 < dist[k]) { dist[k] = dist[j] + 1; near[k] = near[j]; }
+  };
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { const k = r * w + c; if (!dist[k]) continue; take(k, c - 1, r); take(k, c, r - 1); take(k, c - 1, r - 1); take(k, c + 1, r - 1); }
+  for (let r = h - 1; r >= 0; r--) for (let c = w - 1; c >= 0; c--) { const k = r * w + c; if (!dist[k]) continue; take(k, c + 1, r); take(k, c, r + 1); take(k, c + 1, r + 1); take(k, c - 1, r + 1); }
+  return { dist, near };
+}
+
+export const FROM = { NONE: 0, LIDAR: 1, WALK: 2, EASED: 3 };
+
+/**
+ * THE FUSED GROUND. What is fused is the CORRECTION, the walk's ground (fixed) less the lidar's:
+ *   - where a walk stood (and `trust`, if given, says the walk is to be believed there): the walk's ground, exactly;
+ *   - a gap in what was walked up to 2 * `hold` squares across, and the first `hold` squares off its edge: the
+ *     lidar's ground with the correction of the nearest walked square, whole (so a square nobody's camera caught in
+ *     the middle of a walked lawn is not a pock, and takes the lidar's own shape across the gap);
+ *   - from there, over `feather` squares more, the correction is let go in proportion: the seam is a slope, never a
+ *     cliff;
+ *   - everywhere else, the lidar's ground as it is.
+ * Where the lidar has no ground and a walk stood, the walk's alone. A fix that is not ok fuses nothing: the lidar's
+ * ground comes back. Neither source is written to.
+ * -> { ground: Float32Array absolute metres (NaN where neither knows), from: Uint8Array of FROM, walked: the squares
+ *      the walk decided, eased: the squares it leaned on }
+ */
+export function fuseGround(walk, lidar, w, h, fix, { feather = 6, hold = 2, trust = null } = {}) {
+  const n = w * h, ground = new Float32Array(n), from = new Uint8Array(n);
+  const use = new Uint8Array(n), src = new Uint8Array(n);
+  if (fix && fix.ok) for (let k = 0; k < n; k++) {
+    use[k] = Number.isFinite(walk[k]) && (!trust || trust[k]) ? 1 : 0;
+    src[k] = use[k] && Number.isFinite(lidar[k]) ? 1 : 0;
+  }
+  const { dist, near } = nearestSource(src, w, h);
+  let walked = 0, eased = 0;
+  for (let k = 0; k < n; k++) {
+    const L = lidar[k], hasL = Number.isFinite(L);
+    if (use[k]) { ground[k] = walk[k] + fix.offsetM; from[k] = FROM.WALK; walked++; continue; }
+    if (!hasL) { ground[k] = NaN; from[k] = FROM.NONE; continue; }
+    const t = near[k] < 0 ? 0 : feather > 0 ? Math.max(0, Math.min(1, 1 - (dist[k] - hold) / feather)) : dist[k] <= hold ? 1 : 0;
+    if (t <= 0) { ground[k] = L; from[k] = FROM.LIDAR; continue; }
+    const j = near[k];
+    ground[k] = L + t * (walk[j] + fix.offsetM - lidar[j]); from[k] = FROM.EASED; eased++;
+  }
+  return { ground, from, walked, eased };
+}

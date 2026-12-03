@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { lidarOnSquares, localToMerc, mercToLocal } from '../tools/lidar-built.mjs';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { coverOf, coarserCover, withBuiltAndCover } from '../tools/surfaces-keep.mjs';
+import { groundFixOf, lidarOnMapSquares } from '../tools/ground-fix.mjs';
 
 const origin = [-80, 35];
 for (const p of [[0, 0], [12.5, -40], [-200, 150]]) {
@@ -74,5 +75,22 @@ assert.equal(at(-3.5, -4.5)[0], 0, 'the tree is not a built thing');
   const fullSize = Buffer.byteLength(JSON.stringify({ ...doc, cover: big, structures, at: 'now' }));
   const e = withBuiltAndCover(doc, structures, big, 'now', fullSize - 100);
   assert.ok(e.withCover && Math.abs(e.coverCellM - 0.6096) < 1e-9 && e.doc.cover.w === 100 && / ft squares/.test(e.why), 'too large a foot a square: the cover on wider squares');
+}
+// THE WALKS' GROUND SET ON THE LIDAR'S AT THE MAP'S UPDATE (scan/tools/ground-fix.mjs; the rule is
+// public/lib/walk-ground.js): the lidar file's squares and the map file's are the same squares with different corners
+{
+  const pkb = (a) => deflateSync(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).toString('base64');
+  const lid = { cellM: 0.3048, i0: -10, j0: -10, w: 40, h: 40, groundBaseM: 150, lidarAt: 'then' }, lq = new Int16Array(40 * 40);
+  for (let r = 0; r < 40; r++) for (let c = 0; c < 40; c++) lq[r * 40 + c] = c === 39 ? -32768 : 10 * c;     // 10 cm a square to the east
+  lid.ground = pkb(lq);
+  const map = { cellM: 0.3048, i0: 0, j0: -5, w: 20, h: 20, groundNotSeen: 65535 }, mq = new Uint16Array(20 * 20).fill(65535);
+  for (let r = 2; r < 18; r++) for (let c = 2; c < 18; c++) mq[r * 20 + c] = 10 * (c - 2);                    // the same slope, from its own zero
+  map.ground = pkb(mq);
+  const onMap = lidarOnMapSquares(lid, map);
+  assert.ok(Math.abs(onMap[0] - (150 + 0.1 * 10)) < 1e-4 && Math.abs(onMap[19] - (150 + 0.1 * 29)) < 1e-4, 'the lidar\'s ground moved onto the map\'s squares');
+  const g = groundFixOf(map, lid);
+  assert.ok(g.fix.ok && g.fix.n === 16 * 16 && Math.abs(g.fix.offsetM - (150 + 0.1 * 12)) < 1e-3 && g.fix.within95M < 1e-3, `the walk's zero is the lidar's height there (${g.fix.offsetM})`);
+  assert.equal(groundFixOf({ ...map, ground: undefined }, lid), null, 'no walked ground: nothing to fix');
+  assert.equal(groundFixOf(map, { ...lid, ground: undefined }), null, 'a lidar file with no ground: nothing to fix on');
 }
 console.log('lidar-built: ok');
