@@ -1431,7 +1431,7 @@ def feet_said(records):
         try:
             cy = float(r[2])
             for h in r[4]:
-                rows.append((cy, float(h[3]), float(h[6]), float(h[7]) if h[7] is not None else np.nan, int(h[5])))
+                rows.append((cy, float(h[3]), float(h[6]), float(h[7]) if h[7] is not None else np.nan, int(h[5]), float(r[0])))
             cam.append(cy)
         except Exception:
             continue
@@ -1451,6 +1451,18 @@ def feet_said(records):
         out += f"; THE DEPTH'S GROUND LESS THE PLANE'S ON THE SAME LINE ({int(has.sum()):,} lines with both): " + ("; ".join(parts) if parts else "too few in any band")
     else:
         out += "; too few lines with the depth beside the plane to compare"
+    # minute by minute, by the lines that met the plane within 6.5 ft (the nearest look at the ground): the phone over
+    # the plane, and over the depth's ground on the same line. For a walk whose carrying height the owner measured.
+    nearl = a[:, 2] < 2.0
+    if nearl.sum() >= 30:
+        mn = np.floor((a[:, 5] - a[:, 5].min()) / 60000.0).astype(int)
+        seq = []
+        for k in range(int(mn.max()) + 1):
+            m = nearl & (mn == k)
+            if m.sum() >= 5:
+                dm = m & has
+                seq.append(f"{k + 1}: {np.median(up[m]) * ft:.1f}" + (f"/{np.median((a[:, 0] - a[:, 3])[dm]) * ft:.1f}" if dm.sum() >= 5 else ""))
+        out += "; MINUTE BY MINUTE, the phone over the plane / over the depth's ground on the same line, ft: " + ", ".join(seq)
     return "THE GROUND UNDER THE FEET, AS ARCORE HELD IT: " + out + "."
 
 
