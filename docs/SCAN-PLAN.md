@@ -7841,3 +7841,18 @@ DONE, BRIDGE 12 (the owner, about 1:35 pm: "Make 1.3 if you need to, I'll do a w
   - LIVE (about 2:10 pm): the app 1.30 (code 130, bridge 12; android run 47181491542: "Published") and the scan site
     (run 47181495594, 732e15c: "live (admin only)"). The viewer's box for ARCore's flat surfaces says what they are.
 
+## 168. The second lot's second walk, on app 1.30: what the owner said of it (Thu 2026-12-03, about 5:30 pm Eastern)
+
+THE OWNER (the walk's own facts, to hold the measures against; the walk's update is S4 47212838642):
+  - "I did my best to maintain the phone height very steady. The majority of the time it was at 3 foot 11 inches high
+    (measured at the cameras). Roof corner looks got to about 5 foot to 5 foot 6 inches." "There was a point in the
+    last 3 minutes of the walk where I nudged the camera up to 4.5 feet ish, hopefully you can detect that."
+  - "I did notice some stutters, but the roof marks stayed consistent... set it to delay sending until after the walk
+    by default, that does seem to make a difference in performance." DONE: the start page's box starts ticked
+    (48f0f24; scan deploy after it).
+  - "i accidentally remarked a roof wrong at one point. I believe i was going for a 2nd mark of r2, and I accidentally
+    had r1 selected... I marked it correctly right after... I think... So you might need to manually correct that".
+  - "I didn't quite do the wall/ground scan how you instructed".
+  - Earlier the same day: there is no hot tub on this lot (158); some of the trial's pink fence lines are right and
+    some are not (162).
+
