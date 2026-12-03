@@ -7670,3 +7670,43 @@ SPECULATION:
     classes). A mix, curated by the owner, with ADE20K's yard scenes for fences and buildings from many regions, is
     the likely shape; each set's licence and class list is read first.
 
+## 164. The ground from a small plane fitted to each picture: flat to half an inch inside a picture, inches apart between pictures (S6 47166676078, 47167549355; Thu 2026-12-03 Eastern)
+
+HARD (the owner's lot, eight walks with ground; the second lot, one walk; the default words + ground; 163's fit):
+  - HOW MANY PICTURES GET A PLANE: 89-139 a walk on the first lot (of 3,179 pictures in all, 837 have one), 222 of 796
+    on the second. The rest have fewer than 60 sure raw-depth ground cells within 10 ft of the feet.
+  - INSIDE ONE PICTURE THE GROUND IS FLAT TO HALF AN INCH: the cells lie 0.5-0.7 in about their own plane in the
+    middle picture of every walk, 0.9-1.4 in on the worst tenth (1.9 on the second lot). The depth's 3-6% of the
+    distance is NOT scatter from cell to cell inside a picture.
+  - THE PHONE OVER ITS OWN GROUND, MEASURED (the perpendicular distance from the camera to the picture's plane), the
+    eight walks: in the middle 4.2 to 4.7 ft; 5th-95th about 3.5 to 5.4 ft (two walks reach down to 2.2 and 3.0);
+    between 4 and 6 ft in 60%, 68%, 75%, 77%, 82%, 87%, 90%, 97% of a walk's pictures. The second lot: 4.0 ft in the
+    middle, 1.8 to 5.2, between 4 and 6 ft in 49%. (The owner's own figure: "4-6 feet probably 90% of the time".
+    These are only the pictures that look at ground near the feet, which a phone held up to a roof does not.)
+  - THE FOUR WAYS SIDE BY SIDE, the first lot (walks against each other, 80% of a walk's squares within, middle walk
+    / worst; then, as a loose check, from the lidar's ground set on it by one number: middle; 80%; 95%):
+      the walk's 1 m ground             38,088 squares   18.7 / 23.4 in    6.0; 13.5; 30.6 in
+      the ground cells' own heights     32,337           17.7 / 24.6       6.8; 14.5; 29.1
+      their own, within 13 ft           15,510           13.1 / 17.7       5.1; 10.6; 17.9
+      a plane fitted to each picture     6,001            9.4 / 14.2       3.7;  9.2; 16.9
+    and one walk alone from the lidar's, 80% within: 12.4, 12.6, 9.2, 6.7 in. The second lot's one walk: 16.2,
+    14.6, 9.9, 7.7 in. The fitted planes are the best of the four by every one of these, on a sixth of the squares.
+  - AND THE FINE SHAPE STILL DOES NOT REPEAT (161's test, no lidar): the fitted ground less its own average over 10
+    ft, the two halves of the walks go together +0.09 on 1,095 squares (20 ft: +0.17 on 1,161); a half's own shape
+    1.2 in in the middle (80% within 2.5), the two halves 2.0 in apart (80% within 4.4); both over 2 in the same way
+    on 77 of 140 squares. No better than the near cells' +0.19, on a quarter of their squares.
+  - SO THE SWITCH STAYS OFF. And the error is now placed: a picture's ground is good to half an inch IN ITSELF, and
+    the pictures disagree with one another by inches. What is wrong is each picture's whole plane (how high and how
+    tilted it sits), not its cells.
+SPECULATION:
+  - Each picture's plane is set by that picture's own pose and its depth's own scale: a depth 3% long at 5 ft is 2
+    in of height for the whole picture at once, and a degree of tilt is 2 in at 10 ft. That is the size seen.
+  - The second lot's phone "1.8 ft over its ground" at the 5th percentile, and under half the pictures at 4-6 ft, is
+    what a plane riding on 3 ft vegetation or a leaf pile, or fitted across the lip of a drop, would give (163).
+  - WHAT FOLLOWS FROM IT, AND IS THE NEXT THING TO BUILD: tie the pictures to each other. Two pictures a second
+    apart look at mostly the same ground, so the difference between their planes where they overlap is a direct
+    measure of how far each is off; solving for one small height (and tilt) correction a picture that makes
+    overlapping pictures agree, held loosely to the walk's own track, is a surveyor's levelling run through the
+    pictures. Its test is ready: after it, do the two halves of the walks draw the same fine shape? The lidar's part
+    stays the owner's: the frame over tens of feet, never the shape within a few.
+
