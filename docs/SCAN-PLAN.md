@@ -7763,3 +7763,35 @@ SPECULATION:
     the owner's call before launch. The trial does not wait on it.
   - The honest gap: decks, sheds, hot tubs, pavers, evergreens are in none of them. Those stay the owner's names.
 
+## 166. Two pictures seconds apart put the same ground 6-8 in apart: a picture's depth is off as a whole (S6 47168336722, 47169355448, 47169872967; Thu 2026-12-03, about 1:00-1:15 pm Eastern)
+
+HARD (the owner's lot, eight walks; the second lot's one; 164's fitted planes):
+  - A PICTURE'S PATCH IS SMALL: 15-25 squares (sq ft) in the middle picture, 33-42 on the largest tenth.
+  - THE PICTURES TIED TO EACH OTHER (cloud_study.level_pictures: one height correction a picture, from the mean
+    difference of two pictures' planes over the squares both cover, least squares, held loosely to nought). With
+    pairs sharing 20 squares only 11-40 pictures a walk tie (7-52 pairs); sharing 10, 34-97 pictures (25-178 pairs).
+  - TWO PICTURES OVER THE SAME SQUARES DIFFER 6.4 TO 9.7 IN (rms) AS FITTED, walk by walk. BY HOW FAR APART THEY WERE
+    TAKEN: within about 5 s, 5.8 to 8.5 in (24-97 pairs a walk); 5-30 s, 6.7 to 11.6 in where there are pairs enough;
+    half a minute or more, 7.8 to 13.0 in. So NEIGHBOURS ARE ALREADY INCHES APART: it is each picture, not only the
+    walk wandering. After each picture's one correction the pairs differ 0.8-1.4 in (that they then agree is the
+    solving's own doing and proves nothing).
+  - The corrections: 1.4-2.7 in in the middle picture, 5.4-8.5 in on the largest tenth.
+  - THE TWO HALVES OF THE WALKS AFTERWARDS (161's test, no lidar; the tied planes less their own average over 10 ft,
+    1,095 squares): go together +0.18 (as fitted +0.09); a half's own shape 0.9 in in the middle, 80% within 1.8;
+    the two halves 1.4 in apart in the middle, 80% within 3.3 (as fitted 2.0 and 4.4); both over 2 in the same way
+    on 56 of 84 squares. Over 20 ft: +0.19 (as fitted +0.17). With pairs of 20 squares it had not moved at all.
+  - So tying the pictures takes a quarter off the halves' disagreement and the switch stays off: the halves are
+    still farther from each other (1.4 in) than either is from flat (0.9 in). ON THIS LAWN THE FINE SHAPE ITSELF IS
+    ABOUT AN INCH, so this lot can only pass the test with a ground good to well under an inch.
+SPECULATION:
+  - WHY A WHOLE PICTURE IS OFF, FLAT IN ITSELF: a depth picture that is a few percent long or short moves every
+    ground cell straight up or down by that share of the camera's height (the cell's distance times how steeply the
+    line of sight drops is the camera's height, for every cell). 6% of 4.5 ft is 3 in a picture, 6-8 in between two
+    if the error is nearer 10%. That is ARCore's depth from motion: its scale is set afresh each frame.
+  - WHAT WOULD TAKE IT OUT WITHOUT ASSUMING A CARRYING HEIGHT: the phone's real height over the ground changes over
+    seconds, not between pictures 0.7 s apart, while the depth's scale error is new every picture. Holding each
+    picture's measured height to the middle of the pictures within about 3 s of it (surfaces.py, the ways "steady"
+    and "steady-level") uses only that. Measured next.
+  - More of each picture is wanted: a 20 sq ft patch a picture, a quarter of the pictures, is a sixth of the ground
+    the walk covered.
+
