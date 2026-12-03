@@ -13,6 +13,7 @@ import { newWalk, step, dropPin, checkPin, measure, tapeFor, undo, far, summary,
 import { makeDrawer, lidarMeshes, OCC_RANGE, OCC_RANGE_FULL } from '/lib/draw.js';
 import { lookMeshes } from '/lib/look.js';
 import { snapTo } from '/lib/lidar-marks.js';
+import { feetRecord, feetBuffer } from '/lib/feet.js';
 import { mergePlanes } from '/lib/planes.js';
 import { levelDist, toLocal, fromLocal } from '/lib/frames.js';
 import { frameFor, bboxOf, toPx, fromPx, ringsOf, toMerc } from '/lib/photo.js';
@@ -1052,7 +1053,7 @@ async function startAR(engine, { anyway = false } = {}) {
   st.holdUploads = st.holdLast = !!$('#hold-uploads')?.checked;
   if (st.holdUploads) st.outbox?.hold?.(true);
   tellApp(st.upStatus || { pending: 0 });   // the keep-running service starts now, while the app is in front
-  st.dy = null; st.dyFrom = null; st.planes = null; st.planesSentAt = 0; st.gpsTrail = []; st.anchors = newAnchors(); st.nudge = null; st.depthFill = null; st.geoTrail = []; st.geoSeen = null; st.sem = newSemCount(); st.lastSem = null; st.semDims = null; st.occ = null; st.occFull = 0; st.occAt = 0; st.walkGround = new Map(); st.spikes = { pictures: 0, cells: 0, flagged: 0 }; st.walkAsk = null; st.walkAt = 0; st.walkStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null }; st.crumbs = newCrumbs();
+  st.dy = null; st.dyFrom = null; st.planes = null; st.feet = null; st.planesSentAt = 0; st.gpsTrail = []; st.anchors = newAnchors(); st.nudge = null; st.depthFill = null; st.geoTrail = []; st.geoSeen = null; st.sem = newSemCount(); st.lastSem = null; st.semDims = null; st.occ = null; st.occFull = 0; st.occAt = 0; st.walkGround = new Map(); st.spikes = { pictures: 0, cells: 0, flagged: 0 }; st.walkAsk = null; st.walkAt = 0; st.walkStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null }; st.crumbs = newCrumbs();
   st.walk.checks = [];
   st.L = newLocate(); st.L.spacing = st.lid.overlay?.picture?.marks?.spacing ?? null; st.sight = null; st.sightPaused = false; st.sightEndedAt = 0; st.roofsDone = null; st.resighted = new Set(); st.resightOf = null; st.rescan = null;
   st.prevStand = new Map(); st.prevGround = new Map(); st.prevAsk = null; st.prevCand = null; st.prevAt = 0; st.prevStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null, lastMs: null };
@@ -1341,6 +1342,7 @@ function frameWork(f) {
   // the depth picture as points round the phone, four times a second; then, when it is time, a match
   if (f.geo) noteGeo(f, odo);
   if (f.planes) notePlanes(f.planes);
+  if (f.feet && f.pose && st.twin) { const part = (st.feet ||= feetBuffer()).add(feetRecord(f.t, f.pose.position, f.feet)); if (part) sendTwin([part]); }   // bridge 11 (lib/feet.js)
   if (f.sem) st.lastSem = { t: f.t, sem: f.sem };
   // THE DRIFT LOG (bridge 2, semantics.js): an ARCore anchor every 10 m at the camera; how far ARCore has moved each
   // by the walk's end is the drift it corrected
@@ -2138,6 +2140,7 @@ function finish() {
   try { s.perf = perfOf(st.wperf); st.upPerf = { perf: st.wperf, id: s.id }; } catch (e) { log(`speed numbers: ${e.message}`); }
   if (st.twin) {
     sendPlanes();
+    { const rest = st.feet?.flush(); if (rest) sendTwin([rest]); if (st.feet) log(`the ground under the feet, as ARCore held it: ${st.feet.count} moments kept with the walk`); }
     sendTwin(flush(st.twin, Date.now(), liveOf(L, w, { ended: true, summary: s.id, crumbs: crumbs ? crumbs.list : null, walk: L?.walk?.ok ? { T: L.walk.T, share: L.walk.share, margin: L.walk.margin, walkedM: L.walk.walkedM, from: L.walk.from } : null, recordOnly: !!st.recordOnly, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: st.anchors ? anchorsKept(st.anchors) : null, prev: prevKept() })));
     s.twin = { ...st.twin.counts, camera: st.twin.camera, off: st.twinUp.off };
   }

@@ -35,7 +35,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
     class Options(
         var grabW: Int = 480, var jpegQ: Int = 80, var rgbaStep: Int = 1, var near: Float = 0.05f, var far: Float = 300f,
         var depthEveryMs: Long = 200, var pictureEveryMs: Long = 700, var geoEveryMs: Long = 1000,
-        var semEveryMs: Long = 500, var anchorsEveryMs: Long = 1000, var planesEveryMs: Long = 0,
+        var semEveryMs: Long = 500, var anchorsEveryMs: Long = 1000, var planesEveryMs: Long = 0, var feetEveryMs: Long = 0,
     )
 
     @Volatile var session: Session? = null
@@ -150,6 +150,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         if (tracking) anchorWork(s)
         if ((anchors.isNotEmpty()) && now - lastAnchors >= options.anchorsEveryMs) { lastAnchors = now; anchorsJson = anchorPoses() }
         if (tracking && options.planesEveryMs > 0 && now - lastPlanes >= options.planesEveryMs) { lastPlanes = now; planesJson = try { planes(s) } catch (_: Exception) { null } }
+        if (tracking && options.feetEveryMs > 0 && now - lastFeet >= options.feetEveryMs) { lastFeet = now; feetJson = try { feet(frame) } catch (_: Exception) { null } }
         if (inFlight) return
         inFlight = true
         send(frameJson(frame, tracking))
@@ -177,6 +178,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         semJson?.let { sb.append(",\"sem\":").append(it); semJson = null }
         anchorsJson?.let { sb.append(",\"anchors\":").append(it); anchorsJson = null }
         planesJson?.let { sb.append(",\"planes\":").append(it); planesJson = null }
+        feetJson?.let { sb.append(",\"feet\":").append(it); feetJson = null }
         if (replayed.isNotEmpty()) { sb.append(",\"events\":[").append(replayed).append(']'); replayed.setLength(0) }
         sb.append('}')
         return sb.toString()
@@ -322,6 +324,47 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         return sb.append(']').toString()
     }
     private fun r2(v: Float) = Math.round(v * 100) / 100.0
+
+    /* THE GROUND UNDER AND AHEAD OF THE FEET, AS ARCORE HOLDS IT AT THIS MOMENT (bridge 11, 2026-12-03; the owner's
+       reading: "arcore's camera position vs ground plane is reliable in small areas, but not area to area... So that
+       could be a periodic check on the ground points to be sure the depth points hit the real ground", and "Direct
+       point/ray method"). Every feetEveryMs, a line of sight through each of a few points in the lower half of the
+       view is met with what ARCore holds there (its hit test): the first plane FACING UP that the line lands inside,
+       under the camera and within 6 m, and beside it the depth's own answer on the same line when there is one. Each:
+       [u, v (where in the view, 0-1), x, y, z (where the line met the plane, session metres), the plane's id (the same
+       ids as planes()), how far, the depth's y on the same line or null, how far that was or null].
+       The planes kept after a walk are each plane's LAST GROWN OUTLINE and say nothing of where it was really seen
+       (docs/SCAN-PLAN.md 162: outlines of 6,000-12,000 sq ft, level, on lots that rise 6-25 ft); this is the plane
+       where and when ARCore is measuring it. No carrying height is assumed (the owner: the phone goes lower down a
+       slope, higher up one, much higher looking at a roof). */
+    private val feetAt = floatArrayOf(0.5f, 0.62f, 0.25f, 0.74f, 0.75f, 0.74f, 0.5f, 0.84f, 0.25f, 0.94f, 0.75f, 0.94f)
+    private var lastFeet = 0L
+    @Volatile private var feetJson: String? = null
+    private fun feet(frame: Frame): String? {
+        val cam = frame.camera.pose
+        val sb = StringBuilder("[")
+        var i = 0
+        while (i < feetAt.size) {
+            val u = feetAt[i]; val v = feetAt[i + 1]; i += 2
+            var depthY: Float? = null; var depthD = 0f
+            for (h in frame.hitTest(u * viewW, v * viewH)) {
+                val tr = h.trackable
+                if (tr is DepthPoint) { if (depthY == null) { depthY = h.hitPose.ty(); depthD = h.distance }; continue }
+                if (tr !is Plane) continue
+                if (tr.type != Plane.Type.HORIZONTAL_UPWARD_FACING || !tr.isPoseInPolygon(h.hitPose)) continue
+                val p = h.hitPose
+                if (p.ty() > cam.ty() - 0.3f || h.distance > 6f) break      // not under the camera, or too far to say
+                val id = planeIds.getOrPut(tr) { planeIds.size + 1 }
+                if (sb.length > 1) sb.append(',')
+                sb.append('[').append(r2(u)).append(',').append(r2(v)).append(',').append(r3(p.tx())).append(',').append(r3(p.ty())).append(',').append(r3(p.tz()))
+                    .append(',').append(id).append(',').append(r2(h.distance)).append(',')
+                if (depthY != null) sb.append(r3(depthY)).append(',').append(r2(depthD)) else sb.append("null,null")
+                sb.append(']')
+                break
+            }
+        }
+        return if (sb.length == 1) null else sb.append(']').toString()
+    }
 
     /** [[id, x, y, z, state], ...]: state 0 tracking, 1 paused, 2 stopped for good. */
     private fun anchorPoses(): String {
