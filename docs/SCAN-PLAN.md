@@ -7855,4 +7855,42 @@ THE OWNER (the walk's own facts, to hold the measures against; the walk's update
   - "I didn't quite do the wall/ground scan how you instructed".
   - Earlier the same day: there is no hot tub on this lot (158); some of the trial's pink fence lines are right and
     some are not (162).
+HARD (the walk 1796332044737, app 1.30, its parts sent after it; S4 47212838642 failed, 47224039267 made the map; S6
+47229121423; with walk 1796247961444 on the same map):
+  - THE FIRST UPDATE STOPPED on a picture kept with no pose (a key whose `view` is not sixteen numbers): cast_plants.py
+    and surfaces.py both stopped, the map's ground was not remade. FIXED (segment_study.pose_keys leaves such a
+    picture out for every tool and counts it; b168182). How many there were is not yet read from a log.
+  - THE MAP: two walks, both placed through the reference (their own corners agree within 9 and 17 in); turf 10,329
+    sq ft, concrete 2,197, bare ground 1,828, mulch 216, pavers 130, gravel 23; solid 5,248, a roof over open air
+    1,255, open 689; tree or shrub 7,132 sq ft of squares, evergreen 220. The fence trial: 7 lines by shape and
+    name, about 141 ft (tops 4.9 ft); none by shape alone; 8 by name alone, about 120 ft.
+  - THE PHONE'S HEIGHT, AGAINST THE OWNER'S TAPE (3 ft 11 in at the cameras, most of the walk):
+      a small plane fitted to each picture's own raw-depth ground (516 pictures)   3.8 ft in the middle, 5th-95th 2.9-4.5
+      the line of sight met with ARCore's plane (bridge 11; 3,978 lines, 96 planes)  3.7 ft, 5th-95th 1.5-4.6
+    Both within 1.5-2.5 in of the tape in the middle (and turf's own height is in that). On the FIRST walk of this
+    lot, unmeasured by tape, the fit said 4.0 ft.
+  - THE DEPTH THAT THE HIT TEST GIVES (ARCore's own depth point on the same line) LIES 5.8 IN OVER THE PLANE in the
+    middle within 6.5 ft (696 lines; 10th-90th +3.9 to +10.2), 7.1 in at 6.5-13 ft (69 lines). That is the hit
+    test's depth, not the raw depth the fit uses: the fit's ground and the plane agree to about an inch in the
+    middle (3.8 against 3.7 ft). WRONGLY TOLD TO THE OWNER at first as "the depth reads the ground half a foot too
+    high"; put right in the next message.
+  - THE NUDGE TO ABOUT 4.5 FT IN THE LAST THREE MINUTES IS NOT SEEN in the feet record minute by minute (the phone
+    over the plane, lines within 6.5 ft): 3.8, 3.7, 4.1, 3.6, 2.4, 3.1, 3.4, 4.0, 3.9, 2.6, 2.2, 3.6, 3.9, 3.9 ft. The
+    minutes swing by more than the nudge (a level plane met ahead of the feet on a slope is not the ground under
+    them). The fitted planes' heights by time are not yet printed.
+  - THE POINTS ARCORE TRACKS: 92,604 kept, 13,389 seen twice or more, 853 five times or more; 32,208 within 12 in of
+    the depth's ground, lying from it -0.4 in in the middle, 10th-90th -8.7 to +9.7.
+  - THE FITTED PLANES ON THIS WALK: 516 of 697 pictures have one (the first walk 222 of 796): pointing the camera at
+    the ground near the feet shows. Patch 27 squares; flat to 0.6 in; neighbours within 5 s still 6.8 in apart (683
+    pairs); tilts along the line of sight +1.6% in the middle, -11.8 to +18.8%; across -11.0 to +7.5%.
+  - THE TWO WALKS OF THIS LOT AGAINST EACH OTHER (161's test, no lidar, one walk a half): the fitted planes +0.08
+    (10 ft) and +0.04 (20 ft) on about 590 squares; tied +0.16 and +0.16; all the cells' own heights +0.07 and
+    +0.26 on about 4,580 squares. No better than the first lot: the switch stays off.
+  - THE LARGE LABELLER IS OFF THE WALK'S UPDATE unless asked for (the owner: "Why does it need to label the walk?
+    Isn't that what the phone sized labeler is for?"): scan-after-walk.yml input big, default no.
+SPECULATION:
+  - Why the hit test's depth is half a foot high and the raw depth is not: the hit test reads ARCore's smoothed, filled
+    depth picture, which leans on what is round a pixel; not looked into.
+  - The plane's 3.7 ft and the fit's 3.8 ft being a little under the tape is the turf (the phone sees the grass's top,
+    the tape reached the soil), or chance; one walk.
 

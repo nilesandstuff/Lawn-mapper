@@ -23,6 +23,9 @@ on:
       study:
         description: 'keep: also pack each map''s prepared walks into the twin bucket (study/<map>/) for S6 to study in minutes'
         default: ''
+      big:
+        description: 'yes: also run the large labeller on a walk that has none (half an hour for 700 pictures; only wanted before a retraining)'
+        default: 'no'
 
 permissions:
   contents: read
@@ -71,6 +74,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           YARD_LABELLER: yard-labeller-v3
           STUDY: ${{ inputs.study }}
+          BIG: ${{ inputs.big }}
         run: |
           set -o pipefail
           pip install --quiet numpy scipy pillow
@@ -96,7 +100,11 @@ jobs:
               # THE LARGE LABELLER ON EVERY NEW WALK (2026-11-26): Mask2Former on the free CPU (classes_cpu.py, 2-3 s a picture),
               # once a walk; its classes are kept with the walk, so a walk already classed is not classed again. Until now this
               # ran only by hand (scan-deploy task classes), and a walk without it fell back to the small labeller off the shelf.
-              if [ "$TORCH" = 1 ] && [ ! -f "$D/segments-masks.npz" ] && ls "$D"/key-*.jpg > /dev/null 2>&1; then
+              # NOT ON EVERY WALK ANY MORE (2026-12-03; the owner: "Why does it need to label the walk? Isn't that what the
+              # phone sized labeler is for?"). It is: the yard labeller labelled 795 of 795 of the second lot's first
+              # walk and the large one none of what the map used, at 1,931 s. The large labeller's classes are lessons
+              # for a retraining and a fallback where the yard labeller cannot be read; asked for with big: yes.
+              if [ "$BIG" = yes ] && [ "$TORCH" = 1 ] && [ ! -f "$D/segments-masks.npz" ] && ls "$D"/key-*.jpg > /dev/null 2>&1; then
                 if timeout 50m python scan/tools/classes_cpu.py "$D" 800 2>&1 | grep -v -i "key-[0-9]" | tail -2 | tee -a after.txt && [ -f "$D/segments-masks.npz" ]; then
                   node scan/tools/twin-r2.mjs put "$W" "$D/segments-masks.npz" | tail -1 | tee -a after.txt || true
                 else echo "  $W: the large labeller did not finish; the small one reads its ground" | tee -a after.txt; rm -f "$D/segments-masks.npz"; fi
