@@ -595,8 +595,8 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
     walk stood on take the nearest that one did. -> (H x W metres from the middle, {walk: offset m}, said) or None.
     Proved by the walks agreeing with each other (the spread of their differences), not by the lidar.
     WHICH HEIGHT A SQUARE TAKES (mode; GROUND_MODE when none is given; docs/SCAN-PLAN.md 159): "cell" the ground under
-    its cells as the walk's own 1 m ground has it (a slope comes out in steps a metre wide, the "levels about 5 in
-    apart" the owner saw); "own" the middle of its ground cells' OWN heights (min_cells or more); "near" the same
+    its cells as the walk's own 1 m ground has it (a slope comes out in steps a metre wide: the "levels about 5 in
+    apart" measured here, docs/SCAN-REVIEW.md section 1; the core session's own words, not the owner's); "own" the middle of its ground cells' OWN heights (min_cells or more); "near" the same
     from the cells seen within `near` m, where the depth is at its best. -> also the squares stood on, and each
     walk's spread against the others (80% of their differences within, m)."""
     from scipy import ndimage as _nd
@@ -784,6 +784,41 @@ def ground_study(walks, i0, j0, W, H, L):
                         one_big = (np.abs(a_) > 0.076) | (np.abs(b_) > 0.076)
                         lines.append(f"STUDY DO THE WALKS AGREE ON WHERE THE LIDAR IS WRONG, {nm}, the drift broader than {win - 1} ft out, the walks in two halves ({len(per[0::2])} and {len(per[1::2])}), each half's ground less the lidar's over 3 ft, on {int(both.sum()):,} squares both halves stood on: "
                                      f"the two halves' differences from the lidar go together {r_:+.2f} (1 the same, 0 nothing in common); either half over 3 in from the lidar on {int(one_big.sum()):,} squares, BOTH over 3 in on {int(big.sum()):,}, both and the same way on {int(same.sum()):,}.")
+    # THE SAME QUESTION WITH NO LIDAR IN IT (the owner, 2026-12-02 late: "you can use lidar as a loose check... For now.
+    # But I absolutely do not want rigid rules based on lidar... 3dep can be off by +-10cm at best, and averages out
+    # features within its 1m square... when it comes to AR at its best vs. lidar at its best, ar wins handily"). Each
+    # walk's ground less ITS OWN average over a window: what is left is the walk's own fine shape, a bank, a step, a
+    # dip, with the walk's drift and the lot's broad slope gone and nothing borrowed from the lidar. The walks in two
+    # halves again: do the two halves draw the same fine shape on the squares both stood on?
+    for mode, nm in (("near", "OWN HEIGHTS WITHIN 13 FT"), ("own", "OWN HEIGHTS")):
+        per = []
+        for w in walks:
+            t1 = terrain_of([w], i0, j0, W, H, mode=mode)
+            if t1 is not None and t1[3].sum() >= 100:
+                per.append((t1[0], t1[3]))
+        if len(per) < 2:
+            continue
+        for win in (11, 21):
+            halves = []
+            for part in (per[0::2], per[1::2]):
+                hp = []
+                for G, m in part:
+                    wgt = _nd.uniform_filter(m.astype(np.float64), size=win)
+                    own = _nd.uniform_filter(np.where(m, G, 0.0), size=win) / np.maximum(wgt, 1e-9)
+                    hp.append(np.where(m & (wgt * win * win >= 25), G - own, np.nan))
+                st = np.stack(hp)
+                res = np.nanmedian(st, axis=0) if len(hp) > 1 else st[0]
+                mm = np.isfinite(res); w3 = _nd.uniform_filter(mm.astype(np.float64), size=3)
+                halves.append(np.where(mm & (w3 > 0.6), _nd.uniform_filter(np.where(mm, res, 0.0), size=3) / np.maximum(w3, 1e-9), np.nan))
+            both = np.isfinite(halves[0]) & np.isfinite(halves[1])
+            if both.sum() < 200:
+                continue
+            a_, b_ = halves[0][both], halves[1][both]
+            r_ = float(np.corrcoef(a_, b_)[0, 1])
+            big = (np.abs(a_) > 0.05) & (np.abs(b_) > 0.05); same = big & (np.sign(a_) == np.sign(b_))
+            lines.append(f"STUDY THE WALKS' OWN FINE SHAPE OF THE GROUND, NO LIDAR, {nm}: each walk's ground less its own average over {win - 1} ft, the walks in two halves ({len(per[0::2])} and {len(per[1::2])}), over 3 ft, on {int(both.sum()):,} squares both halves stood on: "
+                         f"the two halves' shapes go together {r_:+.2f} (1 the same, 0 nothing in common); a half's shape in the middle {np.median(np.abs(a_)) * inch:.1f} in, 80% within {np.percentile(np.abs(a_), 80) * inch:.1f} in; "
+                         f"the two halves apart in the middle {np.median(np.abs(a_ - b_)) * inch:.1f} in, 80% within {np.percentile(np.abs(a_ - b_), 80) * inch:.1f} in; BOTH over 2 in on {int(big.sum()):,} squares, the same way on {int(same.sum()):,}.")
     return lines
 
 

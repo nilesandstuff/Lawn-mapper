@@ -379,6 +379,36 @@ fixes or fuses a walk's ground another way. Whether the walks' ground is believe
 the lidar is wrong (docs/SCAN-PLAN.md 159). Do not tell the owner the lidar's ground is good enough: the goal is the
 walks' own.
 
+THE LIDAR IS A LOOSE CHECK ON THE WALK, NEVER A RULE (the owner, 2026-12-02 late, after the core session judged the
+walks' ground by its distance from the lidar's): "you can use lidar as a loose check... For now. But I absolutely do
+not want rigid rules based on lidar. I'm reading that 3dep can be off by +-10cm at best, and averages out features
+within its 1m square... So a bird bath will bring the average up a foot or 2 for a spot that's otherwise flat. If you
+account for those weaknesses, you can use lidar as reference, but when it comes to AR at its best vs. lidar at its
+best, ar wins handily." So: a walk's ground (or wall, or tree) is judged by the walks agreeing with THEMSELVES and
+each other; a number against the lidar is a loose check with the lidar's own 4 in and its 1 m averaging said beside
+it; nothing is kept, dropped or bent because the lidar says so. The job is to get the AR to its best, not to grade it
+against the lidar.
+
+HOW THE PHONE IS CARRIED (the owner, the same message, correcting the core session's "carried at a height that hardly
+changes"): "Phone is not always held at the same height. It trends lower when walking down a slope, higher when going
+up a slope, and much higher when looking at roofs or trees. Not to mention, it could go much higher or lower for any
+number of reasons (sneezing, dropping the phone, picking up an object on the ground for unrelated reasons, trying to
+get a vantage point for the phone to see over an object, etc). But for the most part, there's probably a decently
+steady range that the phone could be in the majority of the time... 4-6 feet probably 90% of the time... For my
+height specifically." No step may assume a carrying height; the camera's height over the ground is something to
+MEASURE each moment (the depth to the ground near the feet), with 4-6 ft as a loose sanity range for this owner only.
+
+THE SECOND LOT IS A HARD ONE ON PURPOSE (the owner, the same message; the lot the owner is moving to, walked first on
+2026-12-02): "Lots of tree cover, including over building corners (so roof corners might be off, still need to
+determine that)"; "lots of slopes, steep drops, stairs, some leaf piles"; "lots of vegetation, some 3 feet high...
+Some of which are unavoidable to be pass between (which could momentarily confuse arcore, and could result in
+different ground heights from different angles)". What works only on the first lot's open lawn is not done.
+
+DO NOT PUT WORDS IN THE OWNER'S MOUTH. On 2026-12-02 the core session told the owner they had "noticed" the ground's
+5 in levels; they had not ("im not sure what 5 inch steps you're talking about... You said I mentioned that, but I
+don't remember that"): it was the core session's own measurement (docs/SCAN-REVIEW.md section 1). What the owner said
+goes in quotes with its date; what was measured here is said as measured here.
+
 ## The water session: a third session with a site of its own
 
 Since 2026-10-16 a THIRD session builds the lawn water tool (rain,

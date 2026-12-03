@@ -7390,7 +7390,8 @@ DONE:
     the right elevation already. What no other map had was the walks' own ground: terrain_of's heights went only
     into the 3D file. Now surfaces-map.json and the cover carry `ground`: centimetres over the lowest square stood
     on, two bytes a square, only where a walk stood. It is a shape, not an elevation above sea level (a reader sets
-    it on its own ground by the middle of the differences); it has the 5 in levels the owner saw in the 3D view,
+    it on its own ground by the middle of the differences); it comes in levels about 5 in apart (measured here, docs/SCAN-REVIEW.md section 1: the core session's own
+    finding, WRONGLY put in the owner's mouth in this note and in a message to them until they said so, 2026-12-02),
     and it is not scored against anything (the lidar's ground on the same squares is the obvious witness; not done).
   - THE PAVING SHAPES OFF THE LIDAR PICTURE (the owner, about 9:30 pm: "get rid of the blue pavement outline shapes on
     the lidar map"): the dashed blue slabs and their corners are taken out of the marks as they reach the page
@@ -7481,4 +7482,36 @@ It offers a check: its hollows and wall grades on the lidar's ground against a f
 vanish or flip, for the owner to judge after rain.
 WHAT THAT SETS FOR THE NEXT ESTIMATOR: the bar is 2-3 cm on rims and edges, and tonight's walks are at 4 in (10 cm)
 between themselves; a trust-a-square layer belongs in `groundFix`'s company before the switch is turned on.
+
+## 160. The owner on 159: the lidar a loose check and never a rule; how the phone is carried; the second lot; a wrong attribution (Wed 2026-12-02, about 11:50 pm Eastern)
+
+THE OWNER (in full in CLAUDE.md, "One way to read lidar"): the lidar may be "a loose check... For now. But I
+absolutely do not want rigid rules based on lidar"; 3DEP is "off by +-10cm at best, and averages out features within
+its 1m square... a bird bath will bring the average up a foot or 2"; "when it comes to AR at its best vs. lidar at its
+best, ar wins handily". The phone "is not always held at the same height" (lower going down a slope, higher going up,
+much higher looking at roofs or trees; "4-6 feet probably 90% of the time... For my height specifically"). The second
+lot is hard: tree cover over building corners, slopes, steep drops, stairs, leaf piles, vegetation 3 ft high that has
+to be walked between. And: "im not sure what 5 inch steps you're talking about... You said I mentioned that".
+WHAT THAT CHANGES IN 159:
+  - THE ATTRIBUTION WAS WRONG AND IS PUT RIGHT: "levels about 5 in apart" is this file's own measurement
+    (docs/SCAN-REVIEW.md section 1), not the owner's. The owner's own remark on height (44, 2026-11-21) was that a 6
+    ft hill "reads 4.5-5 ft in the points (not said with full confidence)".
+  - 159's SPECULATION "the phone is carried at a height that hardly changes, so the track's own rise and fall IS the
+    ground's" IS WITHDRAWN: the owner says it is not so. What stands of the idea: the phone's TRACK is the precise
+    thing a walk has, and the camera's height over the ground has to be MEASURED at each moment (the depth to the
+    ground nearest the feet, a few feet of range, where the depth is at its best), not assumed.
+  - 159's switch stays off, and its reason is the walks' disagreement with EACH OTHER, which needs no lidar. But two
+    of its three measures were written as distances from the lidar and one (the drift window) bends each walk to the
+    lidar's broad shape; that one was a study and is not to become the standard. The measure is said again with no
+    lidar in it: each walk's ground less its OWN average over a window, the walks in two halves (the study word
+    ground; the result is the next entry).
+  - What "accounting for the lidar's weaknesses" means where it is still used: the walk's zero is set by the MIDDLE
+    of the differences over every square (a bird bath moves a middle by nothing); a square's own distance from the
+    lidar is never a reason to keep or drop it; any number against the lidar is given with the lidar's 4 in and 1 m
+    beside it.
+SPECULATION (the second lot, none measured): its 16-17 in from the lidar at 80% (159) will hold more of the LIDAR'S
+error than the first lot's does: steep drops and stairs are where a 1 m average is most wrong, and ground returns
+are few under heavy cover. And more of the walk's: ground read at the top of 3 ft vegetation or of a leaf pile is a
+foot or more high, and differs by the side it is seen from. The labeller's "plant" and "bare ground" on those
+squares, and whether two passes agree there, are the things to look at.
 
