@@ -7795,3 +7795,37 @@ SPECULATION:
   - More of each picture is wanted: a 20 sq ft patch a picture, a quarter of the pictures, is a sixth of the ground
     the walk covered.
 
+## 167. Steadying the phone's height did nothing; every picture's ground is tilted, by about 10% either way (S6 47171108065, 47172414222, 47173169065; Thu 2026-12-03, about 1:15-1:25 pm Eastern)
+
+HARD (the owner's lot, eight walks; the second lot's one):
+  - THE PHONE'S HEIGHT STEADIED (each picture's measured height over its ground held to the middle of the pictures
+    within about 3 s; 75-130 pictures a walk moved, 1.4-2.3 in in the middle, 5.7-15.1 in on the largest tenth): two
+    pictures within about 5 s STILL differ 4.9 to 10.2 in over the squares both cover (5.8-8.5 before). The two
+    halves: +0.08 steadied alone (as fitted +0.09), +0.17 steadied then tied (tied alone +0.18). NOTHING GAINED.
+    166's guess, that a picture's depth is long or short as a whole, is not what is wrong.
+  - WHICH WAY THE FITTED PLANES TILT (rise over run; the patch lies 4-6 ft from the camera's foot):
+      along the line from the foot to the patch   in the middle +1.7 to +5.5% in every one of the nine walks;
+                                                  10th-90th about -6 to +16% (the second lot -12 to +20%)
+      across it                                   in the middle -0.6 to -3.7% in every walk;
+                                                  10th-90th about -10 to +9% (the second lot -22 to +10%)
+    The first lot rises 6 ft in about 150: 4%, less over most of it. So the planes tilt about 10% either way, in
+    BOTH directions, far more than the lawn does; and they lean a few percent up and away from the camera in every
+    walk (the far ground reads high).
+  - THAT IS THE 6-8 IN: a tilt wrong by 10% is 6 in of height at 5 ft from the camera's foot, where the patch lies.
+    A picture's ground is flat to half an inch because the depth's error across so small a patch is smooth: the
+    patch comes out a clean plane, the wrong one.
+SPECULATION:
+  - ARCore's depth is made from the camera's own motion and is smooth by its making: its errors are broad warps of
+    the whole depth picture, not speckle. A broad warp seen through a 20 sq ft window is a tilt. One height
+    correction a picture (166) cannot take a tilt out; a tilt and a height a picture, solved from overlaps of 10-20
+    squares, is three unknowns on very little.
+  - What is NOT warped that way: the points ARCore tracks from picture to picture to know where the phone is (its
+    own map of the scene). They are few, but each is placed by many pictures together, and a plane ARCore finds is
+    fitted to them. So bridge 11's plane hits may turn out the better height near the feet after all (flat where
+    the ground is not, as the owner's reading warns, but not tilted picture by picture); the first walk with 1.29
+    says, by the depth's height against the plane's on the same line. And those points themselves could be kept
+    (they exist on a slope or a stair, where ARCore finds no plane): a bridge 12.
+  - Many pictures of one square from different places average a tilt out (each picture's is its own): the squares
+    seen by ten pictures should be far better than those seen by one. Not yet looked at by how many pictures saw a
+    square; the fitted patches reach a sixth of the ground, so few squares have many.
+
