@@ -7838,4 +7838,6 @@ DONE, BRIDGE 12 (the owner, about 1:35 pm: "Make 1.3 if you need to, I'll do a w
   - Tested on made-up records only. What the first walk with it must show: how many such points fall on the ground
     at all (a mown lawn has little for ARCore to hold on to), and whether they are there on the second lot's slopes
     and stairs where the planes are not.
+  - LIVE (about 2:10 pm): the app 1.30 (code 130, bridge 12; android run 47181491542: "Published") and the scan site
+    (run 47181495594, 732e15c: "live (admin only)"). The viewer's box for ARCore's flat surfaces says what they are.
 
