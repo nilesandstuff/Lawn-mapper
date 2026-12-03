@@ -7272,3 +7272,55 @@ SPECULATION:
     is not measured (the owner's look at the 2D map's beds).
   - The canopy's NAIP score for one walk rests on about 1,000 sq ft, where NAIP at 2 ft squares is a coarse witness
     (155). "As right as nine" is no stronger than that.
+
+## 157. A roof's top from the walk's own sky: within about 5 ft, not within 1; a first walk placed on two corners had lost its names (S4 46979002992, 46990610052; S6 47001717271, 47002382115; Wed 2026-12-02, 6:00-7:25 pm Eastern)
+
+THE QUESTION (the owner's day brief: "use the improved sky labels to get a better view of roof peaks and trees"): the
+pixels the yard labeller calls sky are lines of open air. Over each 2 ft block of the lidar's squares, the lowest
+height the sky was seen down to (cloud_study.sky_blocks, sky_ceiling: the bottom of the lowest metre of 10 in blocks
+each with 3 sky lines from 2 pictures) is a height nothing there stands above. Measured against the lidar's own roof
+tops (the mean of a block's roof squares), roofs being what the lidar sees best; the study word roof-sky; nothing
+in the map or the 3D file is changed by it.
+
+HARD (nine walks, the owner's lot and the neighbours' roofs within 150 ft of the walks; the default words):
+  - HOW MUCH ROOF THE SKY REACHES: the sky was seen down to 15% of the lidar's building blocks (34,447 sq ft of them
+    on the lidar's squares) and 16% of their ridge blocks (4,088 sq ft); one walk alone 7-15%.
+  - THAT HEIGHT LESS THE LIDAR'S TOP, at the RIDGE blocks (middle; 10th to 90th; within 1 ft; more than 1 ft UNDER):
+      every walk pooled, 3 lines from 2 pictures      -0.3 ft   -6.1 to +10.9   16%   46%
+      every walk pooled, 12 lines from 4 pictures     +0.5 ft   -4.3 to +5.0    23%   31%
+      two walks agreeing (the second lowest of each walk's own)   +1.1 ft   -4.2 to +5.9   22%   26%
+      each walk alone, the nine                       +1.0 to +15.4 ft in the middle; within 1 ft 4-26%
+    and over all the building blocks: pooled +0.7 ft (-4.3 to +8.7), within 1 ft 28%, more than 1 ft under 27%.
+  - SO IT IS NOT A ROOF'S TOP TO A FOOT. The middle is right, the spread is about 5 ft each way, and a quarter or
+    more of the blocks have "open sky" more than a foot UNDER a roof the lidar measured, which cannot be: wrong
+    lines, or walks out of place, pull a lowest height down. Asking more of a block, or two walks, halves the worst
+    of that and no more. One walk alone sits feet over the roof (too few places stood in). NOT APPLIED to any top.
+  - THE SAME SKY OVER THE LIDAR'S CROWNS (189,390 sq ft of crown blocks with no building): seen down to 8% of them,
+    and there in the middle 20.8 ft OVER the lidar's top (79% more than 10 ft over); on 12% more than 3 ft under
+    it. From the ground the sky over a crown is seen past its near edge, far above the rest; it bounds a crown's top
+    hardly at all.
+  - A BUG FOUND BY THE NEW PROPERTY'S FIRST WALK (walk 1796247961444, begun by the site at 6:00 pm, S4 46990610052; a
+    map of its own): its corners agree only within 17 in (2 corners), it is placed through the reference, and it
+    kept its built things and its points but had NO things by name, NO finer ground and NO evergreens: two gates in
+    surfaces.py (the by-name cells and the yard labeller's kinds onto the map) still wanted the walk's own corners
+    within 12 in, without the exception a walk placed through the reference has had since 2026-11-27 for its built
+    things. Fixed (4d463c4). On the owner's nine walks the same fix lets a little more in (S6 47001717271 against S4
+    46979002992): the by-name cells 106,284 (99,030), tree or shrub 14,020 sq ft (13,472), evergreen 735 (689),
+    mulch 489 (448), bare ground 1,497 (1,439), pavers 236 (222), paved or porous and not known 566 (659); the hot
+    tub still one piece of 59 sq ft; solid, roof and open unchanged (5,722, 787, 932).
+  - THE NEW WALK AS IT CAME IN (before the fix; counts only): 796 pictures; placed through the reference on 43 of 46
+    stretches; 905,228 points in its 3D file; the ground rises 19.1 ft from the 5th to the 95th percentile of the
+    squares stood on (the owner's lot: 6.2); solid 5,168 sq ft, a roof over open air 1,234, open 297; plants 3,753
+    sq ft of squares; the by-name labeller holds a fence in 143 pictures and the yard labeller in 93; ARCore found
+    19 walls, 10 of them not along anything the labels call built ("a fence or a hedge", left out as before).
+    Rebuilt with the fix and a study pack by the S4 after this.
+SPECULATION:
+  - Why the sky is "seen" under real roofs: the neighbours' roofs are most of the 34,447 sq ft and stand 60-150 ft
+    off, where a degree of a picture's tilt is 1-2.6 ft of height and a walk a foot or two out of place moves a
+    line across a ridge; and the labeller's sky may bleed a pixel or two over a roof's edge. Not measured by
+    distance. If it is distance, the measure may still be good on the lot's own house; that split is not made.
+  - The lidar is the witness here and is itself a blunt tool; but a roof's top is its best case, and the walks
+    disagreeing with EACH OTHER by feet (each alone +1 to +15 ft) says the looseness is the walks'.
+  - Where it could still earn its place: not a height, but a veto. A built thing or a tree point standing a metre
+    or more INTO air that several pictures of two walks call sky is suspect; that is what sky-apply already does
+    point by point for the 3D file.
