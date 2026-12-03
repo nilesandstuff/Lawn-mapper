@@ -1669,15 +1669,17 @@ def load_walk(d):
             # picture so that pictures looking at the same squares agree; kept beside the planes as they were
             try:
                 fp_ = np.concatenate([np.full(len(a_[0]), a_[5], np.int64) for a_ in FIT_CELLS])
-                yl_, lv_ = CS.level_pictures(fit_w_[0], fit_w_[1], fit_w_[2], fp_, CELL)
+                yl_, lv_ = CS.level_pictures(fit_w_[0], fit_w_[1], fit_w_[2], fp_, CELL, min_shared=10)
                 fit_w_ = fit_w_ + (yl_,)
                 if lv_:
-                    STUDY_SAID.append(f"STUDY THE PICTURES TIED TO EACH OTHER, walk {wname_}: {lv_['pictures']:,} pictures in {lv_['pairs']:,} pairs sharing 20 squares or more; two pictures' planes over the squares both cover differ "
-                                      f"{lv_['before'] * 39.37:.1f} in (rms) as fitted, {lv_['after'] * 39.37:.1f} in once each picture has its one correction; the corrections {lv_['moved'] * 39.37:.1f} in in the middle, {lv_['moved90'] * 39.37:.1f} in on the largest tenth.")
+                    STUDY_SAID.append(f"STUDY THE PICTURES TIED TO EACH OTHER, walk {wname_}: {lv_['pictures']:,} pictures in {lv_['pairs']:,} pairs sharing 10 squares or more; two pictures' planes over the squares both cover differ "
+                                      f"{lv_['before'] * 39.37:.1f} in (rms) as fitted, {lv_['after'] * 39.37:.1f} in once each picture has its one correction; the corrections {lv_['moved'] * 39.37:.1f} in in the middle, {lv_['moved90'] * 39.37:.1f} in on the largest tenth. BY HOW FAR APART THE TWO PICTURES WERE TAKEN, as fitted: "
+                                      + "; ".join(f"{nm_} {lv_[k_][0] * 39.37:.1f} in ({lv_[k_][1]} pairs)" if lv_[k_][1] else f"{nm_} no pairs" for k_, nm_ in (("near", "within about 5 s"), ("mid", "5-30 s"), ("far", "half a minute or more"))) + ".")
             except Exception as e_:
                 STUDY_SAID.append(f"STUDY THE PICTURES TIED TO EACH OTHER, walk {wname_}: not done ({type(e_).__name__}: {str(e_)[:80]}).")
             ch_ = np.array([a_[3] for a_ in FIT_CELLS]); sp_ = np.array([a_[4] for a_ in FIT_CELLS])
-            STUDY_SAID.append(f"STUDY A SMALL PLANE FITTED TO EACH PICTURE'S OWN GROUND NEAR THE FEET, walk {wname_}: {len(FIT_CELLS):,} pictures with one ({len(fx_):,} cells; ground cells the phone calls road, sidewalk or terrain, raw depth, within {FIT_R_M * 3.281:.0f} ft); "
+            sqn_ = np.array([len(np.unique(np.floor(a_[0].astype(np.float64) / CELL).astype(np.int64) * 100003 + np.floor(a_[1].astype(np.float64) / CELL).astype(np.int64))) for a_ in FIT_CELLS])
+            STUDY_SAID.append(f"STUDY A SMALL PLANE FITTED TO EACH PICTURE'S OWN GROUND NEAR THE FEET, walk {wname_}: {len(FIT_CELLS):,} pictures with one ({len(fx_):,} cells; a picture's patch {np.median(sqn_):.0f} squares in the middle, {np.percentile(sqn_, 90):.0f} on the largest tenth; ground cells the phone calls road, sidewalk or terrain, raw depth, within {FIT_R_M * 3.281:.0f} ft); "
                               f"the cells about their plane {np.median(sp_) * 39.37:.1f} in in the middle picture, {np.percentile(sp_, 90) * 39.37:.1f} in on the worst tenth; THE PHONE OVER ITS OWN GROUND, measured: in the middle {np.median(ch_) * 3.281:.1f} ft, "
                               f"5th-95th {np.percentile(ch_, 5) * 3.281:.1f} to {np.percentile(ch_, 95) * 3.281:.1f} ft, between 4 and 6 ft in {100 * ((ch_ >= 1.219) & (ch_ <= 1.829)).mean():.0f}% of the pictures.")
         FIT_CELLS.clear()

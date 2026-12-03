@@ -1408,8 +1408,14 @@ def level_pictures(e, n, y, pic, cell, min_shared=20, prior=0.05):
     tied = np.zeros(P, bool); tied[iu] = True; tied[ju] = True
     delta = np.where(tied, delta, 0.0)
     after = d - (delta[iu] - delta[ju])
+    # the pairs by how far apart in the walk the two pictures were taken (their numbers run with time, about 0.7 s a
+    # picture): neighbours within about 5 s, against revisits half a minute or more later. Neighbours apart by inches
+    # is each picture's own error; only revisits apart is the walk's height wandering as it goes.
+    gap = np.abs(up[iu].astype(np.int64) - up[ju].astype(np.int64))
+    rms = lambda m: (float(np.sqrt(np.mean(d[m] ** 2))), int(m.sum())) if m.any() else (float("nan"), 0)  # noqa: E731
     return y - delta[pi], {"pictures": int(tied.sum()), "pairs": int(len(iu)), "before": float(np.sqrt(np.mean(d ** 2))), "after": float(np.sqrt(np.mean(after ** 2))),
-                           "moved": float(np.median(np.abs(delta[tied]))), "moved90": float(np.percentile(np.abs(delta[tied]), 90))}
+                           "moved": float(np.median(np.abs(delta[tied]))), "moved90": float(np.percentile(np.abs(delta[tied]), 90)),
+                           "near": rms(gap <= 7), "mid": rms((gap > 7) & (gap <= 40)), "far": rms(gap > 40)}
 
 
 def feet_said(records):
