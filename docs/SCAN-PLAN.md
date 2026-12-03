@@ -7327,3 +7327,52 @@ SPECULATION:
   - Where it could still earn its place: not a height, but a veto. A built thing or a tree point standing a metre
     or more INTO air that several pictures of two walks call sky is suspect; that is what sky-apply already does
     point by point for the 3D file.
+
+## 158. The first walk of a property with fences: what one walk on a new lot gets; the fence's witnesses; a trial fence layer; the record's cap raised (S4 47002984271; S6 47005142933, 47005564275; main deploy 47004233846; Wed 2026-12-02, 7:25-8:10 pm Eastern)
+
+THE OWNER (2026-12-02, of the cover going onto 2 ft squares to fit the record): "I'd rather raise the file size cap than
+lose detail." DONE: the scan part of a map's record may be 512 KB (192 until then; worker/src/unified.js, live with
+the main deploy 47004233846 at d62b84f: "Deployed.", training images ON, no database warning). The plants' record copy
+is made coarser only past 400 KB, and plants, built things and cover together may take 480 KB. The wider squares of
+156 stay in the code as what happens past that; at the owner's lot nothing is made coarser (about 183 KB).
+
+HARD (walk 1796247961444 alone, a map of its own, the fix of 157 in; S4 47002984271, the default words):
+  - THE MAP ONE WALK MAKES ON A NEW LOT: turf 8,869 sq ft; concrete 1,821 (703 of it taken from the nearest voted
+    square); bare ground 2,041 (589); pavers 182 (69); mulch 178 (18); gravel 27 (16); blacktop 0; paved or porous
+    and not known 632. Solid 5,168 sq ft (5,097 from the lidar's shapes, 71 from the walk alone), a roof over open
+    air 1,234, open 297. Tree or shrub over 2 ft 5,911 sq ft of squares, evergreen 252; 7,099 of 57,638 tree points
+    evergreen. Low-plant squares on nothing made ground: 506 of 608. 905,228 points; the map's file 17 KB, the cover
+    16 KB, into both plants files. Of the lidar's 8 shapes: 1 confirmed with its walls placed, 2 looked round with
+    no wall found, 5 not looked at enough. NOT YET LOOKED AT BY THE OWNER; nothing here is scored against anything.
+  - THE HOT TUB GUARD OF 156 ON A SECOND LOT: the by-name labeller named 11,726 cells a hot tub and grew one piece of
+    108 sq ft, 16% of it built by shape; LEFT OUT by the guard. The yard labeller names none. Whether that lot has a
+    hot tub is the owner's to say.
+  - THE YARD LABELLER DOES NOT KNOW A FENCE (it was taught on a lot with none): of its cells over 2 ft, fence wins on
+    26 sq ft, in 5 pieces, none of them a line; about 1 thousand fence cells among 1.2 million standing. The by-name
+    labeller holds a fence in 143 of 795 pictures.
+  - THE FENCE'S WITNESSES (study word fence, S6 47005564275; squares off every solid, deck and roof square by 2 ft;
+    a "line" is a piece nowhere thicker than 3 squares and 6 ft or more corner to corner, cloud_study.thin_pieces):
+      the by-name fence, half or more of a square's named cells   413 sq ft   15 pieces   2 lines   about 23 ft
+      the by-name fence, any 3 cells                              691         31          11        172
+      ARCore's walls along nothing built                           35          4           3         33
+      the yard labeller's built cells 1-8 ft up (3 or more)       586         45          13        368
+    and each by the others, within 2 ft: of the by-name (any 3) lines 47% lie by built cells and 0% by an ARCore
+    wall; of the built cells' lines 31% lie by the by-name fence (any 3) and 9% by an ARCore wall; of ARCore's lines
+    42% by built cells, 33% by the by-name fence. NO TWO AGREE ON MOST OF THEIR LENGTH, and nothing here says which
+    is the fence: the witness for that is the owner's eyes on the map.
+DONE:
+  - A TRIAL FENCE LAYER (cloud_study.fence_trial; surfaces-map.json `fence`, `fenceKinds`, `fenceTops`; the start
+    page's box "Fences, a trial"): by SHAPE, a line of squares with 3 or more built cells 1-8 ft up, their 90th
+    percentile 2.5 ft or more, no built cells higher than 8.5 ft on the square or beside it (a building's wall goes
+    on up), off every built square by 2 ft. Then by NAME: pink where the by-name labeller's fence lies within 2 ft
+    of a third or more of the line, white where it does not, lime for a line the name alone draws. No rule and no
+    other map reads it; it is not in the cover. Its counts on the new lot are the S4 after the owner's nine-walk one.
+SPECULATION:
+  - That the fences are among the built cells' lines (a fence the labeller has no word for is "house" to it), and
+    that what else is in them is a neighbour's wall seen across the line, a retaining wall, a parked car's side.
+    The 2.5 ft floor and the nothing-taller rule are guesses at telling those apart; unmeasured.
+  - That the by-name labeller smears "fence" over what stands behind it (blobs, not lines: 2 lines of 15 pieces),
+    so it is a namer of lines found otherwise and not a finder.
+  - The cure is the labeller's: fence corrections on this walk's pictures (the label page) and a retraining. That
+    needs the owner's hands; the trial layer is to find out how much shape alone gets before then.
+  - ARCore's planes: 10 walls not along built things, only 33 ft of them off the built squares; too few to lean on.
