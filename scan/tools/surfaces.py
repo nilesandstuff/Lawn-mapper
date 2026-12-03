@@ -2469,35 +2469,62 @@ def main():
         deck_sq = deck_sq & ~hot_sq
     elif YK_HOT or YARD_MAP:
         STUDY_SAID.append("STUDY A HOT TUB BY NAME: none made solid; " + "; ".join(hot_said) + ".")
-    # THE FENCE'S WITNESSES (study word fence; docs/SCAN-PLAN.md 158; the goal's "automatically place fences", and the
-    # first walk of a property that has them, 2026-12-02): the by-name labeller's fence, ARCore's walls along nothing
-    # built, and the yard labeller's built cells standing where the map has nothing built, each as squares and as
-    # lines, and each by the others. A measure only.
-    if "fence" in STUDY:
-        try:
-            import cloud_study as CS
-            wit_ = []
+    # THE FENCES, A TRIAL (2026-12-02; docs/SCAN-PLAN.md 158; the goal's "automatically place fences", the owner's class
+    # "fences", and the first walk of a property that has them). The yard labeller was never shown a fence and finds
+    # none (26 sq ft on that walk), so this goes by SHAPE: a thin line of built cells 1-8 ft up, 2.5 ft tall or more,
+    # with nothing built taller beside it (a house's wall goes on up), off every solid, deck and roof square. The
+    # by-name labeller's fence then says which of those lines it would call a fence. Kept beside the map's squares as
+    # its own layer for the owner's eyes; no rule and no other map reads it.
+    fence_doc = {}
+    try:
+        import cloud_study as CS
+        two_ = max(1, int(round(2 / (CELL * FT))))
+        fb_ = bok & (BK == 8)
+        nlo_, _f10, _f50, f90_, _fns = sq_stats(fb_ & (BH > 0.3) & (BH <= 2.5))
+        tall_ = ndimage.binary_dilation(bgrid(fb_ & (BH > 2.6)) >= MIN_PTS, structure=np.ones((3, 3)))
+        built_sq_ = solid_sq | deck_sq | roof_sq
+        off_ = ~ndimage.binary_dilation(built_sq_, structure=np.ones((3, 3)), iterations=two_) if built_sq_.any() else np.ones((H, W), bool)
+        yf_ = np.zeros((H, W), np.int64); ya_ = np.zeros((H, W), np.int64)
+        if YARD_MAP:
+            import yard_labels as YL
+            fi_ = [t_[0] for t_ in YL.THINGS].index("fence") + 1
+            ye_ = np.concatenate([a_[0] for a_ in YARD_MAP]); yn_ = np.concatenate([a_[1] for a_ in YARD_MAP]); yi_ = np.concatenate([a_[2] for a_ in YARD_MAP]).astype(int)
+            yc_, yr_ = np.floor(ye_ / CELL).astype(int) - i0, np.floor(yn_ / CELL).astype(int) - j0
+            yo_ = (yc_ >= 0) & (yr_ >= 0) & (yc_ < W) & (yr_ < H)
+            ya_ = np.bincount(yr_[yo_] * W + yc_[yo_], minlength=H * W).reshape(H, W)
+            yf_ = np.bincount((yr_ * W + yc_)[yo_ & (yi_ == fi_)], minlength=H * W).reshape(H, W)
+        named_ = yf_ >= MIN_PTS
+        fg_, shape_ = CS.fence_trial(nlo_, f90_, tall_, off_, named_, CELL, MIN_PTS)
+        ftop_ = np.where(np.isin(fg_, (1, 2)), np.clip(np.round(np.nan_to_num(f90_) * 10), 0, 254), 0).astype(np.uint8)
+        lens_ = [CS.thin_pieces(fg_ == v_, CELL, min_len_ft=0.0) for v_ in (1, 2, 3)]
+        said_ = (f"THE FENCES, A TRIAL (thin lines of built cells 1-8 ft up, 2.5 ft tall or more, nothing taller beside them, off every built square; 6 ft long or more): "
+                 f"BY SHAPE AND NAMED A FENCE by the by-name labeller along a third or more: {lens_[0][1]} lines, about {lens_[0][3]:,.0f} ft"
+                 + (f" (tops in the middle {np.median(ftop_[fg_ == 1]) / 10 * FT:.1f} ft)" if (fg_ == 1).any() else "")
+                 + f"; BY SHAPE ALONE: {lens_[1][1]} lines, about {lens_[1][3]:,.0f} ft"
+                 + (f" (tops in the middle {np.median(ftop_[fg_ == 2]) / 10 * FT:.1f} ft)" if (fg_ == 2).any() else "")
+                 + f"; BY NAME ALONE, in lines: {lens_[2][1]}, about {lens_[2][3]:,.0f} ft. Not judged by anyone yet; no rule reads it.")
+        print("  " + said_); STUDY_SAID.append("STUDY " + said_)
+        if fg_.any():
+            enc_f_ = lambda a_: base64.b64encode(zlib.compress(a_.tobytes(), 9)).decode()  # noqa: E731
+            fence_doc = {"fence": enc_f_(fg_), "fenceTops": enc_f_(ftop_), "fenceKinds": ["none", "by shape and by name", "by shape alone", "by name alone"],
+                         "fenceWhat": "A TRIAL, not judged: one byte a square, as kinds: an index into fenceKinds. By shape: a thin line of built cells 1-8 ft up with nothing taller beside it, off every built square; "
+                                      "by name: the by-name labeller calls it a fence. fenceTops: decimetres over the ground for the lines by shape, 0 not known."}
+        # THE FENCE'S WITNESSES (study word fence): each thing that might mark a fence, as squares and as lines, and each by the others
+        if "fence" in STUDY:
+            wit_ = [("the trial's lines by shape", shape_)]
             if YARD_MAP:
-                import yard_labels as YL
-                fi_ = [t_[0] for t_ in YL.THINGS].index("fence") + 1
-                ye_ = np.concatenate([a_[0] for a_ in YARD_MAP]); yn_ = np.concatenate([a_[1] for a_ in YARD_MAP]); yi_ = np.concatenate([a_[2] for a_ in YARD_MAP]).astype(int)
-                yc_, yr_ = np.floor(ye_ / CELL).astype(int) - i0, np.floor(yn_ / CELL).astype(int) - j0
-                yo_ = (yc_ >= 0) & (yr_ >= 0) & (yc_ < W) & (yr_ < H)
-                ya_ = np.bincount(yr_[yo_] * W + yc_[yo_], minlength=H * W).reshape(H, W)
-                yf_ = np.bincount((yr_ * W + yc_)[yo_ & (yi_ == fi_)], minlength=H * W).reshape(H, W)
                 wit_.append(("the by-name labeller's fence (3 cells, half or more of the named cells)", (yf_ >= MIN_PTS) & (2 * yf_ >= ya_)))
-                wit_.append(("the by-name fence, any 3 cells", yf_ >= MIN_PTS))
+                wit_.append(("the by-name fence, any 3 cells", named_))
             arw_ = np.zeros((H, W), bool); near_b_ = ndimage.binary_dilation(solid_sq, structure=np.ones((3, 3))) if solid_sq.any() else solid_sq
             for pm_ in PM:
                 for m_, top_ in pm_[0]:
                     if (m_ & near_b_).sum() < 0.3 * m_.sum():
                         arw_ |= m_
             wit_.append(("ARCore's walls along nothing built", arw_))
-            nb_ = bgrid(bok & (BK == 8) & (BH > 0.3) & (BH <= 2.5))
-            wit_.append(("the yard labeller's built cells 1-8 ft up (3 or more)", nb_ >= MIN_PTS))
-            STUDY_SAID.extend(CS.fence_said(wit_, solid_sq | deck_sq | roof_sq, CELL))
-        except Exception as e_:
-            STUDY_SAID.append(f"STUDY THE FENCE'S WITNESSES: not made ({type(e_).__name__}: {str(e_)[:120]}).")
+            wit_.append(("the yard labeller's built cells 1-8 ft up (3 or more)", nlo_ >= MIN_PTS))
+            STUDY_SAID.extend(CS.fence_said(wit_, built_sq_, CELL))
+    except Exception as e_:
+        print(f"  THE FENCES, A TRIAL: not made ({type(e_).__name__}: {str(e_)[:120]}).")
     # THE POOL'S SQUARES (2026-11-28): its own kind on the map, over the ground and over what the built rule made of it
     pool_c = (BK == POOL_K) & ~veto_far
     pool_sq = np.zeros((H, W), bool)
@@ -2799,7 +2826,7 @@ def main():
             print(f"     The built things for the fused model: {int((sk_ == 6).sum() * SQ):,} sq ft where the lidar's built thing is not; {int((sk_ == 4).sum() * SQ):,} sq ft solid (tops in the middle {np.median(tp_[sk_ == 4]) / 10 * FT if (sk_ == 4).any() else 0:.0f} ft), {int((sk_ == 5).sum() * SQ):,} sq ft open (boards in the middle {np.median(tp_[sk_ == 5]) / 10 * FT if (sk_ == 5).any() else 0:.1f} ft up); kept as structures.json ({os.path.getsize(os.path.join(os.path.dirname(keep) or '.', 'structures.json')) / 1e3:.0f} KB).")
             json.dump({"v": 1, "cellM": CELL, "i0": i0, "j0": j0, "w": int(W), "h": int(H), "from": "the walk's ground points by the phone's own labels",
                        "what": "one byte a square, rows south to north: 0 not called, 1 grass, 2 paved, 3 porous ground: bare soil, woodchips, moss (a patch of 4 sq ft or more), 4 solid structure (walls, pillars: where a building stands on the ground), 5 open structure (a deck's boards: rain passes through), 6 a pool, 7 a roof over open air (the eaves, a porch's roof); 9 grass and 10 paved GUESSED (a gap filled, not seen)", "enc": "zlib+base64",
-                       "kinds": base64.b64encode(zlib.compress(g8.tobytes(), 9)).decode(), **det_doc}, open(keep, "w"))
+                       "kinds": base64.b64encode(zlib.compress(g8.tobytes(), 9)).decode(), **det_doc, **fence_doc}, open(keep, "w"))
             print(f"     Kept for the start page's map: {os.path.basename(keep)} ({os.path.getsize(keep) / 1e3:.0f} KB).")
             if cloud_out:
                 try:

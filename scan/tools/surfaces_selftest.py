@@ -691,7 +691,16 @@ def _fence_lines_test():
     assert 50 <= ln <= 60, ln
     said = CS.fence_said([("a", m), ("b", m)], np.zeros_like(m), 0.3048)
     assert "within 2 ft of b 100%" in said[1], said[1]
-    print(f"a fence is a line: ok ({ln:.0f} ft of line from 55 squares; the blob and the stub left out)")
+    # the trial's rule: a fence named along half of it (1), one not named (2), a house's wall with taller cells beside
+    # it (none), a line right by a built square (none), a line the name alone says (3)
+    n = np.zeros((80, 80), np.int64); top = np.zeros((80, 80)); tall = np.zeros((80, 80), bool); off = np.ones((80, 80), bool); named = np.zeros((80, 80), bool)
+    for r in (10, 20, 30, 40):
+        n[r, 5:45] = 6; top[r, 5:45] = 1.5
+    named[11, 5:25] = True; tall[29:32, 5:45] = True; off[39:42, :] = False; named[60, 5:45] = True
+    n[50, 5:45] = 6; top[50, 5:45] = 0.4                                    # a planter's edge: too low
+    g, shape = CS.fence_trial(n, top, tall, off, named, 0.3048)
+    assert (g[10, 5:45] == 1).all() and (g[20, 5:45] == 2).all() and not g[30].any() and not g[40].any() and not g[50].any() and (g[60, 5:45] == 3).all(), [int(g[r, 20]) for r in (10, 20, 30, 40, 50, 60)]
+    print(f"a fence is a line: ok ({ln:.0f} ft of line from 55 squares; the blob and the stub left out; named, unnamed, a wall, by a building, too low, name alone told apart)")
 
 
 _fence_lines_test()

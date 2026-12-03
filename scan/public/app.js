@@ -654,6 +654,21 @@ function drawMap() {
       g.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(1, Math.abs(b[0] - a[0])), Math.max(1, Math.abs(b[1] - a[1])));
     }
   }
+  /* THE FENCES, A TRIAL (2026-12-02; docs/SCAN-PLAN.md 158; the goal's "automatically place fences"): thin lines of
+     built cells with nothing taller beside them, off every built square. Pink where a second labeller also calls the
+     line a fence, white where only the shape says so, lime where only the name does. For the owner's eyes: nothing
+     reads it yet. Drawn a little wider than a square so a one-square line can be seen. */
+  if (st.surfaces?.fence && st.frame && st.origin && layerOn('fence')) {
+    const S = st.surfaces, c = S.cellM || 0.3048, [oe, on] = Array.isArray(S.origin) ? toLocal(st.origin, S.origin) : [0, 0];
+    const tint = { 1: 'rgba(236, 72, 153, 0.95)', 2: 'rgba(255, 255, 255, 0.9)', 3: 'rgba(163, 230, 53, 0.9)' };
+    for (let r = 0; r < S.h; r++) for (let q = 0; q < S.w; q++) {
+      const v = S.fence[r * S.w + q];
+      if (!tint[v]) continue;
+      const e0 = oe + (S.i0 + q) * c, n0 = on + (S.j0 + r) * c, a = px([e0, n0 + c]), b = px([e0 + c, n0]);
+      g.fillStyle = tint[v];
+      g.fillRect(Math.min(a[0], b[0]) - 0.5, Math.min(a[1], b[1]) - 0.5, Math.max(2, Math.abs(b[0] - a[0]) + 1), Math.max(2, Math.abs(b[1] - a[1]) + 1));
+    }
+  }
   // the things placed on earlier walks (things.js), by their ids, so the list under the map says which is which
   if (layerOn('things')) for (const t of st.placed || []) if (!t.gone && t.at) dot(t.at, THING_CSS[t.kind] || '#ddd', t.id, 7);
   roofMarks(g, u);
@@ -2442,7 +2457,17 @@ async function askSurfaces(map) {
       } catch { standing = null; }
       if (st.map !== map) return;
     }
-    st.surfaces = { ...j, kinds, detail, standing };
+    // the fences, a trial (surfaces.py fence: 1 by shape and by name, 2 by shape alone, 3 by name alone)
+    let fence = null;
+    if (j.fence) {
+      try {
+        const fr = Uint8Array.from(atob(j.fence), (ch) => ch.charCodeAt(0));
+        const d = new Uint8Array(await new Response(new Blob([fr]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+        if (d.length >= j.w * j.h) fence = d;
+      } catch { fence = null; }
+      if (st.map !== map) return;
+    }
+    st.surfaces = { ...j, kinds, detail, standing, fence };
     if (detail) {
       const dn = new Array(9).fill(0); for (const v of detail) if (v < 9) dn[v]++;
       const s2 = (x) => Math.round(x * (j.cellM / 0.3048) ** 2).toLocaleString();

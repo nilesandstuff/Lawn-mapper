@@ -1366,6 +1366,29 @@ def thin_pieces(m, cell, min_len_ft=6.0, max_thick_sq=3, close=True):
     return keep[lab] & m, int(k), int(keep.sum()), float(length)
 
 
+def fence_trial(n_low, top, tall, off, named, cell, min_cells=3, min_top=0.8, near_ft=2.0):
+    """THE FENCES BY SHAPE, THEN BY NAME (a trial, docs/SCAN-PLAN.md 158). n_low: built cells 1-8 ft up a square; top:
+    their 90th percentile height (m); tall: squares with built cells higher than a fence, or beside one (a building's
+    wall); off: squares away from every built square of the map; named: squares a labeller calls fence. A fence by
+    shape is a line (thin_pieces) of squares with min_cells such cells standing min_top or more and nothing taller
+    beside. -> (uint8: 1 a line by shape named a fence along a third or more of it, 2 a line by shape not named, 3 a
+    line by name alone and not within near_ft of one by shape; bool: the lines by shape)."""
+    from scipy import ndimage
+    it = max(1, int(round(near_ft / (cell * 3.28084)))); one = np.ones((3, 3))
+    cand = (n_low >= min_cells) & (np.nan_to_num(top) >= min_top) & ~tall & off
+    shape = thin_pieces(cand, cell)[0]
+    g = np.zeros(cand.shape, np.uint8)
+    if shape.any():
+        lab, k = ndimage.label(ndimage.binary_closing(shape, structure=one) | shape, structure=one)
+        near = ndimage.binary_dilation(named, structure=one, iterations=it) if named.any() else named
+        share = np.r_[0.0, ndimage.mean(near.astype(np.float64), np.where(shape, lab, 0), index=np.arange(1, k + 1))]
+        g[shape] = np.where(np.nan_to_num(share)[lab[shape]] >= 1 / 3, 1, 2)
+    lines = thin_pieces(named & off, cell)[0]
+    if lines.any():
+        g[lines & (g == 0) & ~(ndimage.binary_dilation(shape, structure=one, iterations=it) if shape.any() else shape)] = 3
+    return g, shape
+
+
 def fence_said(witnesses, built, cell, near_ft=2.0):
     """THE FENCE'S WITNESSES AGAINST EACH OTHER (a study's measure; docs/SCAN-PLAN.md 158). witnesses: [(name, bool
     squares)], each a different thing that might mark a fence; built: the map's solid, deck and roof squares (a wall of
