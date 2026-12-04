@@ -1652,6 +1652,19 @@ def load_walk(d):
                 STUDY_SAID.append(f"STUDY {fs_[:-1]} (walk {name[-13:]}).")
     except Exception:
         pass
+    # THE GROUND NEAR THE FEET BY EVERY DEPTH PICTURE (bridge 13, 2026-12-04; near-NNNN.json beside the walk;
+    # scan/lib/near.js; cloud_study.near_said): do looks 0.4 s apart err separately, and how good is a square with many?
+    try:
+        nl_ = []
+        for fn_ in sorted(x for x in os.listdir(d) if re.fullmatch(r"near-\d{4}\.json", x)):
+            nl_ += (json.load(open(os.path.join(d, fn_))).get("looks") or [])
+        if nl_:
+            import cloud_study as CS
+            ns_ = CS.near_said(nl_)
+            if ns_:
+                STUDY_SAID.append(f"STUDY {ns_[:-1]} (walk {name[-13:]}).")
+    except Exception as e_:
+        STUDY_SAID.append(f"STUDY the ground near the feet (bridge 13) could not be read: {type(e_).__name__}")
     # THE POINTS ARCORE ITSELF TRACKS (bridge 12, 2026-12-03; pts-NNNN.json beside the walk; scan/lib/mappoints.js): each
     # id's latest place. How many, how often seen, and those lying by the depth's ground against it. A walk from before
     # bridge 12 has none and says nothing. They are kept on the walk's entry for the ground to be made from (not yet).

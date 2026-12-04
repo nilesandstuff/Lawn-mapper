@@ -323,7 +323,10 @@ ground, and we don't know where the actual ground is'. Also add 'other solid' an
 kind and no known height (the maps take it as "other" until a rule reads it; the ground's height is not yet kept off
 it). Other solid / other open: a permanent thing that is none of the named kinds, solid or open for the maps. AND "water body" (the owner, 2026-12-04: "I suppose we should also have 'water body'
 label"): a pond, stream or lake; the maps take it as a pool for now (water that stays), which is wrong in one way: a
-pool stands up and blocks light and wind, a pond does not. To be given its own map kind when a map reads it.
+pool stands up and blocks light and wind, a pond does not. To be given its own map kind when a map reads it. (THE
+OWNER'S CORRECTION of that, 2026-12-04: "pools can be in ground or aboveground... But in ground pools are inherently
+less visible from a distance, so I'm not sure if it'll matter." So a pool does not always stand up either; whether
+it does is the depth's to say, not the label's.)
 
 The yard labeller's own kinds (scan/public/label-tools.js KINDS) already tell these apart. Where they are LOST is the
 lump into the twelve map kinds (scan/tools/ground_labels.py YARD_TO): gravel goes into porous with mulch and bare
