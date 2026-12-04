@@ -31,15 +31,21 @@ export const DRAWN = 1, ACCEPTED = 2, GUESSED = 3;
  * (distill_modal.py) is told only that the answer is one of the group.
  */
 export const KINDS = ['other', 'grass', 'mulch', 'bare ground', 'gravel', 'concrete', 'blacktop', 'pavers', 'rock', 'plant', 'shrub',
-  'tree', 'evergreen', 'house', 'deck', 'fence', 'pool', 'hot tub', 'shed', 'sky', 'movable'];
-export const SHOWN = { pavers: 'pavers (brick, stone)', tree: 'tree (not evergreen)', plant: 'plant (low)' };
+  'tree', 'evergreen', 'building', 'deck', 'fence', 'pool', 'hot tub', 'sky', 'movable'];
+/** ONE KIND FOR A HOUSE AND A SHED (the owner, 2026-12-04: "I think we should just fold 'house' and 'shed' into building.
+ * They're the same for our purposes. That also helps lump in more vague things like playsets"). A list saved before
+ * that, and the labeller's own kinds until it is taught again, still say house and shed: both are read as building. */
+export const ALIAS = { house: 'building', shed: 'building' };
+// "tree" is just tree (the owner, 2026-12-04: "the evergreen label is only given when there's a segment composed of only
+// evergreens, so 'tree' could mean a row of deciduous trees with an evergreen in it")
+export const SHOWN = { pavers: 'pavers (brick, stone)', plant: 'plant (low)' };
 export const GROUPS = { 201: { name: 'paved (which kind?)', of: ['concrete', 'blacktop', 'pavers'], colour: [150, 160, 175] },
   202: { name: 'a tree (evergreen or not?)', of: ['tree', 'evergreen'], colour: [16, 80, 40] } };
 /** A kind's name as a list saved it -> its code now: index + 1, a group's code, or 0 (no longer a kind: stairs). */
 export function codeOf(name, saved = KINDS) {
   if (name === 'paving' && !saved.includes('concrete')) return 201;
   if (name === 'tree' && !saved.includes('evergreen')) return 202;
-  const i = KINDS.indexOf(name);
+  const i = KINDS.indexOf(ALIAS[name] || name);
   return i >= 0 ? i + 1 : 0;
 }
 /** A code's name and colour. */
@@ -49,7 +55,7 @@ export const colourOfCode = (c) => (GROUPS[c] ? GROUPS[c].colour : colourOf(KIND
 /** One colour a kind, by name (unknown names a stable grey-ish colour). */
 const COLOURS = {
   other: [148, 163, 184], grass: [74, 222, 128], mulch: [161, 98, 7], 'bare ground': [217, 160, 102], paving: [203, 213, 225],
-  rock: [120, 113, 108], shrub: [21, 128, 61], tree: [5, 46, 22], house: [167, 139, 250], deck: [251, 191, 36], stairs: [249, 115, 22],
+  rock: [120, 113, 108], shrub: [21, 128, 61], tree: [5, 46, 22], house: [167, 139, 250], building: [167, 139, 250], deck: [251, 191, 36], stairs: [249, 115, 22],
   fence: [244, 114, 182], pool: [37, 99, 235], 'hot tub': [14, 165, 233], shed: [124, 58, 237], sky: [125, 211, 252], movable: [239, 68, 68],
   gravel: [168, 162, 158], concrete: [226, 232, 240], blacktop: [51, 65, 85], pavers: [194, 65, 12], plant: [190, 242, 100], evergreen: [6, 95, 70],
 };

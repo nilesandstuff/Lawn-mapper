@@ -40,7 +40,7 @@ KIND_OF = {"grass": 1, "field": 1, "plant": 2, "flower": 2, "earth": 3, "sand": 
 # A POOL IS ITS OWN KIND (11; the owner, 2026-11-28: "Hot tub and shed can count for building honestly, in terms of our
 # purposes they're really identical. Pool is a bit different though, that needs its own class"): a hot tub and a shed
 # stand as built (SOLID); a deck's boards and steps are a floor off the ground (OPEN).
-YARD_TO = {"other": 7, "grass": 1, "mulch": 3, "bare ground": 3, "paving": 4, "rock": 5, "shrub": 2, "tree": 6, "house": 8,
+YARD_TO = {"other": 7, "grass": 1, "mulch": 3, "bare ground": 3, "paving": 4, "rock": 5, "shrub": 2, "tree": 6, "house": 8, "building": 8,
            "deck": 9, "stairs": 9, "fence": 7, "pool": 11, "hot tub": 8, "shed": 8, "sky": 0, "movable": 7,
            # the owner's kinds of 2026-11-28 (label-tools.js KINDS): gravel drains, so porous; the three paved kinds paved;
            # a low plant a bed's; an evergreen a tree

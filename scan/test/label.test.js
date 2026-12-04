@@ -72,6 +72,9 @@ const N = GW * GH;
   assert.equal(codeOf('paving', old), 201); assert.equal(codeOf('tree', old), 202); assert.equal(codeOf('stairs', old), 0);
   assert.equal(codeOf('tree', KINDS), KINDS.indexOf('tree') + 1, 'a list that has evergreen: tree is tree');
   assert.equal(codeOf('grass', old), KINDS.indexOf('grass') + 1);
+  // a house and a shed are one kind, building (the owner, 2026-12-04); older lists that say either are read as it
+  assert.ok(KINDS.includes('building') && !KINDS.includes('house') && !KINDS.includes('shed'));
+  assert.equal(codeOf('house', old), KINDS.indexOf('building') + 1); assert.equal(codeOf('shed', old), KINDS.indexOf('building') + 1);
   assert.ok(!KINDS.includes('stairs') && ['concrete', 'blacktop', 'gravel', 'pavers', 'evergreen', 'plant'].every((k) => KINDS.includes(k)));
   assert.ok(GROUPS[201].of.every((k) => KINDS.includes(k)) && GROUPS[202].of.every((k) => KINDS.includes(k)));
   assert.equal(nameOfCode(201), 'paved (which kind?)');

@@ -34,7 +34,11 @@ import names_score as N  # noqa: E402
 # brick and stone; "tree" a tree that is not an evergreen. A GROUP (200 + n) is a lesson that says only "one of these":
 # the owner's earlier "paving" and "tree", named before the list could tell them apart.
 KINDS = ["other", "grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "rock", "plant", "shrub",
-         "tree", "evergreen", "house", "deck", "fence", "pool", "hot tub", "shed", "sky", "movable"]
+         "tree", "evergreen", "building", "deck", "fence", "pool", "hot tub", "sky", "movable"]
+# ONE KIND FOR A HOUSE AND A SHED (the owner, 2026-12-04: "fold 'house' and 'shed' into building. They're the same for our
+# purposes. That also helps lump in more vague things like playsets"); and "tree" is any tree that is not a segment of
+# evergreens only. Lists saved before that, and the words below, still say house and shed: both are building.
+ALIAS = {"house": "building", "shed": "building"}
 GROUPS = {201: ["concrete", "blacktop", "pavers"], 202: ["tree", "evergreen"]}
 
 
@@ -44,6 +48,7 @@ def code_of(name, saved=KINDS):
         return 201
     if name == "tree" and "evergreen" not in saved:
         return 202
+    name = ALIAS.get(name, name)
     return KINDS.index(name) if name in KINDS else 255
 
 
@@ -81,7 +86,7 @@ def word_code(nm, has_concrete, has_evergreen):
         if c in NOT_TAUGHT:
             return 255
         if c in OWN_WORD:
-            return KINDS.index(OWN_WORD[c])
+            return code_of(OWN_WORD[c])
         if c.startswith("paving"):
             return KINDS.index("pavers") if has_concrete else 201
         if c in ("tree", "deciduous tree"):

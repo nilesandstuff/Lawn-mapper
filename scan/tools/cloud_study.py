@@ -1188,7 +1188,7 @@ def kind_detail(e, n, h, yk, names, i0, j0, W, H, cell, g8, min_cells=3, low=0.1
     split("PAVERS AGAINST SLAB on the paved squares (only those three kinds voting)", g8 == 2, (0,), ("pavers", "concrete", "blacktop"), "paved3")
     split("GRAVEL AGAINST MULCH AND BARE GROUND on the porous squares (only those three)", g8 == 3, (0,), ("gravel", "mulch", "bare ground"), "porous3")
     # what stands up: tree, evergreen, shrub, low plant, fence, by the cells over the knee
-    ks, win, share, tot = vote((2,), ("tree", "evergreen", "shrub", "plant", "fence", "house", "shed", "hot tub", "deck", "movable"))
+    ks, win, share, tot = vote((2,), ("tree", "evergreen", "shrub", "plant", "fence", "house", "shed", "building", "hot tub", "deck", "movable"))
     votes["up"] = (win, share)
     if ks:
         seen = win >= 0

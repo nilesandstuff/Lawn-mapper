@@ -310,6 +310,12 @@ this is kept at the top of docs/SCAN-REVIEW.md; update it when a line moves.
   - decks (the owner, the same night: "Oh and i forgot to include decks on the list"). An open structure: rain passes
     through the boards (the map's own kind 5, the labeller's "deck").
 
+THE LABELLER'S OWN LIST, TWO CHANGES (the owner, 2026-12-04): "we should just fold 'house' and 'shed' into building.
+They're the same for our purposes. That also helps lump in more vague things like playsets." And "change 'tree (not
+evergreen)' to just tree... Because the evergreen label is only given when there's a segment composed of only
+evergreens, so 'tree' could mean a row of deciduous trees with an evergreen in it." So: building (no house, no shed);
+tree; evergreen only for a segment of evergreens alone.
+
 The yard labeller's own kinds (scan/public/label-tools.js KINDS) already tell these apart. Where they are LOST is the
 lump into the twelve map kinds (scan/tools/ground_labels.py YARD_TO): gravel goes into porous with mulch and bare
 ground; concrete, blacktop and pavers into one paved; evergreen into tree; shrub into low plants (the owner puts it
