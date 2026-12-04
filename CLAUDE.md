@@ -321,7 +321,9 @@ advice on the owner's "And a pergola type thing?"; NOT yet the owner's yes): ope
 open for the maps like a deck. AND (the owner, 2026-12-04): "Should probably add snow, as a way to measure 'unknown
 ground, and we don't know where the actual ground is'. Also add 'other solid' and other open". Snow: ground of no known
 kind and no known height (the maps take it as "other" until a rule reads it; the ground's height is not yet kept off
-it). Other solid / other open: a permanent thing that is none of the named kinds, solid or open for the maps.
+it). Other solid / other open: a permanent thing that is none of the named kinds, solid or open for the maps. AND "water body" (the owner, 2026-12-04: "I suppose we should also have 'water body'
+label"): a pond, stream or lake; the maps take it as a pool for now (water that stays), which is wrong in one way: a
+pool stands up and blocks light and wind, a pond does not. To be given its own map kind when a map reads it.
 
 The yard labeller's own kinds (scan/public/label-tools.js KINDS) already tell these apart. Where they are LOST is the
 lump into the twelve map kinds (scan/tools/ground_labels.py YARD_TO): gravel goes into porous with mulch and bare

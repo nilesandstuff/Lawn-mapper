@@ -34,7 +34,7 @@ import names_score as N  # noqa: E402
 # brick and stone; "tree" a tree that is not an evergreen. A GROUP (200 + n) is a lesson that says only "one of these":
 # the owner's earlier "paving" and "tree", named before the list could tell them apart.
 KINDS = ["other", "grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "rock", "plant", "shrub",
-         "tree", "evergreen", "building", "wall", "deck", "pergola", "fence", "pool", "hot tub", "sky", "movable", "snow", "other solid", "other open"]   # "wall": low freestanding masonry (the owner, 2026-12-04)
+         "tree", "evergreen", "building", "wall", "deck", "pergola", "fence", "pool", "hot tub", "sky", "movable", "snow", "other solid", "other open", "water body"]   # "wall": low freestanding masonry (the owner, 2026-12-04)
 # ONE KIND FOR A HOUSE AND A SHED (the owner, 2026-12-04: "fold 'house' and 'shed' into building. They're the same for our
 # purposes. That also helps lump in more vague things like playsets"); and "tree" is any tree that is not a segment of
 # evergreens only. Lists saved before that, and the words below, still say house and shed: both are building.
