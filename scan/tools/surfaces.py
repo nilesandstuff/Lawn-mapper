@@ -322,6 +322,11 @@ SKY_RAYS = []          # the walk being read: (picture, camera (3,), directions 
 SKY_MIN = 3            # sky rays through a block that say it is empty
 GROUND_MODE = "own" if "ground-own" in STUDY else "near" if "ground-near" in STUDY else "fit" if "ground-fit" in STUDY else "level" if "ground-level" in STUDY else "cell"    # which height a square of the walks' ground takes (terrain_of); the study word ground-own or ground-near to try another
 FIT_R_M, FIT_CONF = 3.0, 0.5    # a picture's ground fit: its ground-labelled raw-depth cells this near the camera's foot, this sure
+_word = lambda w_, d_: next((float(x_.split("=")[1]) for x_ in STUDY if x_.startswith(w_ + "=")), d_)   # noqa: E731
+# TRIALS OF THE PATCH (2026-12-04, docs/SCAN-PLAN.md 172; study words fit-r=, fit-conf=, fit-ramp=): how far from the foot
+# a picture's ground is taken, how sure, and a ramp taken off its heights (rise over run from the camera's foot: 167
+# found the far ground reading high, +1.7 to +5.5% along the line of sight in every walk)
+FIT_R_M, FIT_CONF, FIT_RAMP = _word("fit-r", FIT_R_M), _word("fit-conf", FIT_CONF), _word("fit-ramp", 0.0)
 FIT_MODES = {"fit": 2, "level": 3, "steady": 4, "steady-level": 5}     # terrain_of's ways that read the fitted planes, and where each keeps its heights
 PT_CHECK = []          # by picture with a fitted ground and 8 or more of ARCore's tracked points over its patch: (points, their plane's height less the depth's at the patch's middle, its slope along and across, the depth plane's along and across, the points off the depth plane in the middle, the patch's reach)
 FIT_CELLS = []         # by picture of the walk being read: (x, z, the fitted plane's y there, the camera over the plane m, the cells' spread m)
@@ -1303,6 +1308,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     a_f, b_f, c_f, mid_f, kp_f, sp_f = lf_
                     pk_ = P[fs_][kp_f]
                     yf_ = a_f * (pk_[:, 0] - mid_f[0]) + b_f * (pk_[:, 2] - mid_f[1]) + c_f
+                    if FIT_RAMP:
+                        yf_ = yf_ - FIT_RAMP * hd_[fs_][kp_f]
                     camh_f = (V[1, 3] - (a_f * (V[0, 3] - mid_f[0]) + b_f * (V[2, 3] - mid_f[1]) + c_f)) / np.sqrt(1 + a_f * a_f + b_f * b_f)
                     # THE SAME PATCH BY THE POINTS ARCORE TRACKS (docs/SCAN-PLAN.md 169): those seen twice or more that lie
                     # over this picture's patch and within 16 in of its plane; with 8 or more, a plane through them alone.
@@ -1779,7 +1786,7 @@ def load_walk(d):
                 STUDY_SAID.append(f"STUDY THE PICTURES TIED TO EACH OTHER, walk {wname_}: not done ({type(e_).__name__}: {str(e_)[:80]}).")
             ch_ = np.array([a_[3] for a_ in FIT_CELLS]); sp_ = np.array([a_[4] for a_ in FIT_CELLS])
             sqn_ = np.array([len(np.unique(np.floor(a_[0].astype(np.float64) / CELL).astype(np.int64) * 100003 + np.floor(a_[1].astype(np.float64) / CELL).astype(np.int64))) for a_ in FIT_CELLS])
-            STUDY_SAID.append(f"STUDY A SMALL PLANE FITTED TO EACH PICTURE'S OWN GROUND NEAR THE FEET, walk {wname_}: {len(FIT_CELLS):,} pictures with one ({len(fx_):,} cells; a picture's patch {np.median(sqn_):.0f} squares in the middle, {np.percentile(sqn_, 90):.0f} on the largest tenth; ground cells the phone calls road, sidewalk or terrain, raw depth, within {FIT_R_M * 3.281:.0f} ft); "
+            STUDY_SAID.append(f"STUDY A SMALL PLANE FITTED TO EACH PICTURE'S OWN GROUND NEAR THE FEET, walk {wname_}: [patch within {FIT_R_M * 3.281:.1f} ft of the foot, sure {FIT_CONF:.2f}, ramp off {100 * FIT_RAMP:.1f}%] {len(FIT_CELLS):,} pictures with one ({len(fx_):,} cells; a picture's patch {np.median(sqn_):.0f} squares in the middle, {np.percentile(sqn_, 90):.0f} on the largest tenth; ground cells the phone calls road, sidewalk or terrain, raw depth, within {FIT_R_M * 3.281:.0f} ft); "
                               f"the cells about their plane {np.median(sp_) * 39.37:.1f} in in the middle picture, {np.percentile(sp_, 90) * 39.37:.1f} in on the worst tenth; THE PHONE OVER ITS OWN GROUND, measured: in the middle {np.median(ch_) * 3.281:.1f} ft, "
                               f"5th-95th {np.percentile(ch_, 5) * 3.281:.1f} to {np.percentile(ch_, 95) * 3.281:.1f} ft, between 4 and 6 ft in {100 * ((ch_ >= 1.219) & (ch_ <= 1.829)).mean():.0f}% of the pictures.")
         FIT_CELLS.clear()
