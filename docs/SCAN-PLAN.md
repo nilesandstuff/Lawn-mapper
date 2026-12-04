@@ -7994,3 +7994,11 @@ NEXT: the owner goes through them; then yard_distill_prep.py takes lessonOf's pi
 own (crops to the labeller's portrait frame), the labeller is retrained, and scored on the owner's held-back photos
 with and without the public pictures, and with and without the ground-level ones.
 
+CHANGED THE SAME NIGHT, BY THE OWNER'S WORD (2026-12-04): "Just get rid of the buttons to set it for every pic, every
+label and every translation will be per pic." So no answer is ever for a whole source: only a picture's own answers
+are decisions (lib/lessons.js kindFor); a first guess, and any answer given "for every picture" before this, colours
+later pictures as a guess and is kept for a picture only when the owner approves that picture. "Not set" and "leave
+out" taught the same thing (nothing), so there is one: leave out. Tapping a class, in the list or on the picture,
+dims the rest and leaves the class bare ("I need to actually be able to see the thing I'm labeling"), brings it to
+the top of the list and opens a drawer of kind buttons; the picture pinches to zoom.
+

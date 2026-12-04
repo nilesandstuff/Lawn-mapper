@@ -14,7 +14,9 @@
   .dim { color: #94a3b8; font-size: .86rem; }
   button, select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; }
   button.on { background: #0369a1; border-color: #38bdf8; }
-  #wrap { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #05080f; }
+  #wrap { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #05080f; touch-action: none; }
+  #stage { position: relative; transform-origin: 0 0; }
+  #unzoom { position: absolute; right: 6px; top: 6px; padding: 5px 8px; background: #0b1220cc; }
   #pic, #lab { display: block; width: 100%; height: auto; }
   #lab { position: absolute; left: 0; top: 0; height: 100%; }
   #rows { list-style: none; margin: 8px 0; padding: 0; }
@@ -54,7 +56,7 @@
     <select id="from" aria-label="Which source"><option value="">Every source</option></select>
     <span class="dim" id="which"></span>
   </div>
-  <div id="wrap"><canvas id="pic"></canvas><canvas id="lab"></canvas></div>
+  <div id="wrap"><div id="stage"><canvas id="pic"></canvas><canvas id="lab"></canvas></div><button type="button" id="unzoom" hidden>Whole picture</button></div>
   <div class="row">
     <span class="dim">Labels</span><input type="range" id="alpha" min="0" max="100" value="55" aria-label="How strongly the labels show">
     <span id="verdict" class="dim"></span>
@@ -62,13 +64,9 @@
   <p class="dim" id="credit"></p>
   <ul id="rows"></ul>
   <p class="dim" id="note"></p>
-  <details id="all-wrap">
-    <summary>Every class of this source</summary>
-    <ul id="all"></ul>
-  </details>
   <details>
     <summary>How this works</summary>
-    <p class="dim">Each picture comes with its source's own labels. Say what each of the source's classes is in our kinds (a colour with a yellow "guess" is my first guess, not a decision). Tap a class in the list, or tap it on the picture: it lights up on the picture, moves to the top of the list and opens its kinds. "This picture only" changes one picture: for a "tree" that is an evergreen here, or a "plant" that is a shrub. "Leave out" means the labeller is taught nothing about that part. Approving a picture keeps the guesses it shows for the whole source. Nothing is taught until you approve a picture, and only what you set is used.</p>
+    <p class="dim">Each picture comes with its source's own labels. Tap a class in the list, or tap it on the picture: the rest of the picture dims so you can see the thing itself, it moves to the top of the list and its kinds open. The Labels slider sets how strong the colours are, and how dark the dimming is. Pinch to zoom, drag to move. Every answer is for this picture only. A colour with a yellow "guess" is my first guess; approving a picture keeps the guesses it shows, for that picture. Anything you have not given a kind is left out: the labeller is taught nothing about that part. Nothing is taught until you approve a picture.</p>
   </details>
 </main>
 <div id="bar"><div class="row">

@@ -8,7 +8,7 @@
  * translations: "I'll determine those", so a first guess (the index's `suggest`) is NOT a decision: it colours the
  * picture, marked as a guess, and counts only once the owner has set it or approved a picture showing it.
  *
- *   state  { v: 1, at, kinds: [names the owner added], map: { set: { class: kind } },
+ *   state  { v: 1, at, kinds: [names the owner added], map: { set: { class: kind } } (no longer written: see kindFor),
  *            pics: { id: { ok: 1 approved | 0 rejected, over: { class: kind } } } }
  *   a kind is one of the labeller's (label-tools.js KINDS), one the owner added, or LEAVE_OUT ("do not teach this")
  */
@@ -42,26 +42,28 @@ export function cleanState(j) {
 }
 
 /**
- * What one class of one picture is in our kinds, and who said so.
- * -> { kind: a name, LEAVE_OUT, or '' (not set), from: 'picture' | 'set' | 'guess' | '' }
+ * What one class of one picture is in our kinds, and who said so. EVERY ANSWER IS ONE PICTURE'S (the owner,
+ * 2026-12-04: "Just get rid of the buttons to set it for every pic, every label and every translation will be per
+ * pic"): only `pics[id].over` is a decision. A first guess (the index's `suggest`, or an answer the owner gave "for
+ * every picture" before that rule, still in `map`) colours the picture and is no more than a guess.
+ * -> { kind: a name, LEAVE_OUT, or '' (nothing said: left out), from: 'picture' | 'guess' | '' }
  */
 export function kindFor(state, sets, item, cls) {
   const over = state.pics[item.id]?.over?.[cls];
   if (over) return { kind: over, from: 'picture' };
-  const set = state.map[item.set]?.[cls];
-  if (set) return { kind: set, from: 'set' };
-  const guess = sets[item.set]?.suggest?.[cls];
+  const guess = state.map[item.set]?.[cls] || sets[item.set]?.suggest?.[cls];
   if (guess) return { kind: guess, from: 'guess' };
   return { kind: '', from: '' };
 }
 
-/** The guesses a picture shows become the owner's for its set (called when they approve it). -> how many. */
+/** The guesses a picture shows become the owner's FOR THAT PICTURE (called when they approve it). -> how many. */
 export function keepGuesses(state, sets, item, minShare = 0) {
   let n = 0;
   for (const [i, share] of item.has || []) {
     const cls = sets[item.set]?.classes?.[i];
     if (!cls || share < minShare) continue;
-    if (kindFor(state, sets, item, cls).from === 'guess') { (state.map[item.set] ||= {})[cls] = sets[item.set].suggest[cls]; n++; }
+    const k = kindFor(state, sets, item, cls);
+    if (k.from === 'guess') { ((state.pics[item.id] ||= {}).over ||= {})[cls] = k.kind; n++; }
   }
   return n;
 }

@@ -12,13 +12,16 @@ assert.equal(lessonOf(s, sets, item), null, 'no lesson before the picture is app
 s.pics[item.id] = { ok: 1 };
 assert.deepEqual(lessonOf(s, sets, item), [null, null, null, null], 'a guess nobody kept teaches nothing');
 
-// approving keeps the guesses the picture shows; the set's and the picture's own answers stack over them
+// approving keeps the guesses the picture shows, for that picture only; nothing is ever set for a whole source
 assert.equal(keepGuesses(s, sets, item), 2);
-s.map.rugd.tree = 'tree';
-assert.deepEqual(lessonOf(s, sets, item), [null, 'grass', 'tree', 'fence']);
-s.pics[item.id].over = { tree: 'evergreen', fence: LEAVE_OUT };
+assert.deepEqual(s.map, {});
+assert.deepEqual(lessonOf(s, sets, item), [null, 'grass', null, 'fence']);
+s.pics[item.id].over.tree = 'evergreen'; s.pics[item.id].over.fence = LEAVE_OUT;
 assert.deepEqual(lessonOf(s, sets, item), [null, 'grass', 'evergreen', null]);
-assert.deepEqual(kindFor(s, sets, { id: 'rugd-2', set: 'rugd' }, 'tree'), { kind: 'tree', from: 'set' }, 'one picture\'s answer stays on that picture');
+assert.deepEqual(kindFor(s, sets, { id: 'rugd-2', set: 'rugd' }, 'tree'), { kind: '', from: '' }, 'one picture\'s answer stays on that picture');
+// an answer given "for every picture" before the rule is a guess now
+s.map.rugd = { tree: 'tree' };
+assert.deepEqual(kindFor(s, sets, { id: 'rugd-2', set: 'rugd' }, 'tree'), { kind: 'tree', from: 'guess' });
 
 // what the Worker keeps is only what a state may hold
 const c = cleanState({ v: 1, at: 'now', kinds: ['trampoline', 'x'.repeat(50), LEAVE_OUT, 'trampoline'], map: { rugd: { tree: 'tree', bad: 7 }, 'NOT A SET': {} },
