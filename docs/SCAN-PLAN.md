@@ -7901,4 +7901,16 @@ SPECULATION:
     tape, and the measure tells a steady walk from one that was not. THE NUDGE TO 4.5 FT IN THE LAST THREE MINUTES IS
     STILL NOT SEEN (3.9, 3.6, 3.9), nor are the roof looks as a group (7 pictures over 4.9 ft): a picture only gets
     a fitted ground when it looks at ground near the feet, which a phone raised to look at something does not.
+  - EACH PICTURE'S FITTED GROUND AGAINST THE POINTS ARCORE TRACKS OVER THE SAME PATCH (S6 47244181450; the points seen
+    twice or more, within 16 in of the picture's plane; 125 pictures have 8 or more, 80 in the middle): the points
+    lie 7.8 in off the depth's plane in the middle picture; a plane through the points alone sits 8.2 in OVER the
+    depth's at the patch's middle (10th-90th -6.0 to +17.6); its slopes spread as widely as the depth's (along the
+    line of sight -13.4 to +13.2% against the depth's -18.2 to +12.9%; across -8.6 to +15.9% against -14.3 to
+    +7.0%), and the two planes' slopes differ picture by picture by -19 to +20%.
+  - SO THE TRACKED POINTS ARE NOT A GROUND TO STRAIGHTEN A PICTURE BY. They sit some 8 in over the ground the depth
+    and the tape agree on, and scatter as much. 167's hope for them is not borne out on this walk.
+SPECULATION: ARCore holds on to what has contrast and corners: stems, leaves, a twig, the edge of a leaf pile, not
+the turf's own surface, and this lot is full of them; a mown lawn might give it nothing at all. What is left that
+agrees with the tape in the middle: the raw depth's fitted plane and ARCore's plane. A picture's tilt has still to
+be averaged out by many pictures of the same square, or taken out by the pictures agreeing with each other.
 
