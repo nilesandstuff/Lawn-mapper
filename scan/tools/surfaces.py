@@ -1326,7 +1326,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     # the plane's slope ALONG the line from the camera's foot to the patch and ACROSS it (rise over run), and how far off the patch lies
                     vx_, vz_ = mid_f[0] - V[0, 3], mid_f[1] - V[2, 3]; vn_ = float(np.hypot(vx_, vz_)) or 1.0
                     FIT_CELLS.append((pk_[:, 0].astype(np.float32), pk_[:, 2].astype(np.float32), yf_.astype(np.float32), float(camh_f), sp_f, pic_no,
-                                      float((a_f * vx_ + b_f * vz_) / vn_), float((-a_f * vz_ + b_f * vx_) / vn_), vn_, float(k.get("t", 0))))
+                                      float((a_f * vx_ + b_f * vz_) / vn_), float((-a_f * vz_ + b_f * vx_) / vn_), vn_, float(k.get("t", 0)), hd_[fs_][kp_f].astype(np.float32)))
         except Exception:
             pass
         fa = os.path.join(d, k["name"].replace(".jpg", ".ade"))
@@ -1754,8 +1754,12 @@ def load_walk(d):
                     mh_ = par_ == hp_
                     if mh_.sum() > 100:
                         yi_[mh_] = CS.level_pictures(fit_w_[0][mh_], fit_w_[1][mh_], fit_w_[2][mh_], fp_[mh_], CELL, min_shared=10)[0]
-                for nm_h, yy_h in (("as fitted", fit_w_[2]), ("the pictures tied to each other", yl_), ("EACH HALF'S PICTURES TIED AMONG THEMSELVES ONLY", yi_)):
-                    hb_ = CS.halves_by_count(fit_w_[0], fit_w_[1], yy_h, fp_, CELL)
+                # A LOOK FROM NEAR COUNTS FOR MORE (2026-12-04, 172): each cell weighed by one over the square of how far it
+                # lies from its camera's foot (never nearer than 3 ft counted), a square's height the weighted middle
+                hd_w = np.concatenate([a_[10] for a_ in FIT_CELLS]).astype(np.float64); wt_h = 1.0 / np.maximum(hd_w, 0.9) ** 2
+                for nm_h, yy_h, ww_h in (("as fitted", fit_w_[2], None), ("AS FITTED, A LOOK FROM NEAR COUNTING FOR MORE (one over its distance squared)", fit_w_[2], wt_h),
+                                         ("the pictures tied to each other", yl_, None), ("EACH HALF'S PICTURES TIED AMONG THEMSELVES ONLY", yi_, None)):
+                    hb_ = CS.halves_by_count(fit_w_[0], fit_w_[1], yy_h, fp_, CELL, w=ww_h)
                     if hb_:
                         STUDY_SAID.append(f"STUDY A SQUARE SEEN BY MANY PICTURES, walk {wname_}, {nm_h}: the walk's pictures in two halves (every other one), a square's height in each the middle of its pictures there; the two halves apart, by how many pictures each half had of the square: "
                                           + "; ".join(f"{k_} or more ({n_:,} squares) {a_ * 39.37:.1f} in in the middle, 80% within {b_ * 39.37:.1f}" for k_, n_, a_, b_ in hb_) + ".")
