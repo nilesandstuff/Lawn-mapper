@@ -57,6 +57,22 @@ COCO_IMG = "http://images.cocodataset.org/val2017/%012d.jpg"
 # Left out: 1-3 (non-commercial) and 6 (no derivatives: a resized, relabelled copy is one)
 COCO_FREE = {4: "CC BY 2.0", 5: "CC BY-SA 2.0", 7: "no known copyright restrictions", 8: "US government work"}
 
+# OPEN IMAGES V7 (2026-12-04): the pictures only. The owner threw the sources' own labels away ("they all had issues")
+# and asked for photographs "taken at smartphone height... of lawns, and at various geographies"; no such set was found,
+# and this is the nearest: handheld Flickr photographs from around the world, each listed CC BY 2.0 with its author,
+# with people's own checks of what is in each ("Backyard", "Yard", "Lawn"). Its validation part is used: the checks
+# there were made by people. Google gives no warranty of a photograph's licence, so each keeps its author and page.
+OI = "https://storage.googleapis.com/openimages/"
+OI_CLASSES = OI + "v7/oidv7-class-descriptions.csv"
+OI_LABELS = OI + "v7/oidv7-val-annotations-human-imagelabels.csv"
+OI_IMAGES = OI + "2018_04/validation/validation-images-with-rotation.csv"
+OI_IMG = "https://open-images-dataset.s3.amazonaws.com/validation/%s.jpg"
+OI_WANT = {"Backyard": 3, "Yard": 3, "Lawn": 1.5}
+OI_HOME = {"House": 1.5, "Home": 1, "Shed": 2, "Fence": 2, "Home fencing": 2.5, "Picket fence": 2.5, "Residential area": 1.5, "Mulch": 2.5, "Driveway": 2, "Patio": 1.5, "Porch": 1, "Landscaping": 1,
+           "Cottage": 1, "Walkway": 1, "Shrub (Plant)": 1, "Gravel": 2, "Flagstone": 2, "Property": 0.5, "Real estate": 0.5, "Hedge": 1.5, "Deck": 2, "Garden": 0.5}
+OI_NOT = {"Person", "Man", "Woman", "Girl", "Boy", "Child", "Sports", "Sports venue", "Ball game", "Play", "Mammal", "Dog", "Cat", "Artificial turf", "Botanical garden", "Park", "Cemetery",
+          "Golf course", "Stadium", "Human body", "Clothing", "Crowd", "Wedding", "Team sport", "Meadow", "Pasture", "Farm", "Vehicle", "Land vehicle", "Castle", "Public space", "Plaza", "Bird", "Toy"}
+
 # TrimBot's label numbers, read off its pictures (2026-12-04: 1, 3, 4, 7, 8 and 9 checked by eye against one frame);
 # 10 and 11 are in the files and in no list found
 TRIMBOT_CLASSES = ["unknown", "grass", "ground", "pavement", "hedge", "topiary", "rose", "obstacle", "tree", "background", "class 10", "class 11"]
@@ -68,6 +84,8 @@ SETS = {
               "cite": "Mortimer et al.: The GOOSE Dataset for Perception in Unstructured Environments, ICRA 2024"},
     "coco": {"name": "COCO-Stuff", "licence": "labels CC BY 4.0; each photograph its own (only CC BY, CC BY-SA, no known restrictions and US government work are taken)",
              "link": "https://github.com/nightrome/cocostuff", "cite": "Caesar, Uijlings, Ferrari: COCO-Stuff: Thing and Stuff Classes in Context, CVPR 2018; Lin et al.: Microsoft COCO, ECCV 2014"},
+    "openimages": {"name": "Open Images", "licence": "each photograph CC BY 2.0 (as listed; its author and page kept)", "link": "https://storage.googleapis.com/openimages/web/index.html",
+                   "cite": "Kuznetsova et al.: The Open Images Dataset V4, IJCV 2020; the photographs are their authors', CC BY 2.0"},
     "trimbot": {"name": "TrimBot2020 garden", "licence": "free to use with acknowledgement", "link": "https://homepages.inf.ed.ac.uk/rbf/TrimBot2020git/public/",
                 "cite": "We thank the TrimBot2020 project, which was funded by the European Commission under Horizon 2020 project IST 688007."},
 }
@@ -298,6 +316,42 @@ def trimbot(out_dir, items, n, rng):
     return classes, len(cands), held
 
 
+def openimages(out_dir, items, n, rng):
+    import csv
+    names = {r[0]: r[1] for r in csv.reader(io.StringIO(get(OI_CLASSES).decode()))}
+    said = {}
+    for r in csv.DictReader(io.StringIO(get(OI_LABELS).decode())):
+        if float(r["Confidence"]) >= 1:
+            said.setdefault(r["ImageID"], set()).add(names.get(r["LabelName"], ""))
+    cands = []
+    for iid, has in said.items():
+        if not (has & set(OI_WANT)) or (has & OI_NOT):
+            continue
+        cands.append((sum(v for k, v in {**OI_WANT, **OI_HOME}.items() if k in has) + rng.random() * 2, iid))
+    cands.sort(reverse=True)
+    take = {iid for _, iid in cands[:n]}
+    meta = {r["ImageID"]: r for r in csv.DictReader(io.StringIO(get(OI_IMAGES).decode("utf-8", "replace"))) if r["ImageID"] in take}
+    classes, held, kept = ["not labelled"], {}, 0
+    for _, iid in cands[:n]:
+        m = meta.get(iid)
+        if not m or "creativecommons.org/licenses/by/2.0" not in m.get("License", ""):
+            continue
+        try:
+            im = Image.open(io.BytesIO(get(OI_IMG % iid, tries=2)))
+        except Exception:  # noqa: BLE001 -- a photograph gone from the bucket is one fewer
+            continue
+        rot = int(float(m.get("Rotation") or 0))
+        if rot:
+            im = im.rotate(rot, expand=True)
+        keep(out_dir, items, "openimages", iid, im, np.zeros((im.height, im.width), np.uint8), classes,
+             {"lic": "CC BY 2.0", "by": m.get("OriginalLandingURL", ""), "author": m.get("Author", "")[:80], "said": sorted(x for x in said[iid] if x in OI_WANT or x in OI_HOME)})
+        kept += 1
+        for x in said[iid]:
+            if x in OI_WANT or x in OI_HOME:
+                held[x] = held.get(x, 0) + 1
+    return classes, len(cands), dict(sorted(held.items(), key=lambda kv: -kv[1]))
+
+
 def main():
     out_dir = sys.argv[1]
     arg = dict(a.split("=", 1) for a in sys.argv[2:] if "=" in a)
@@ -305,8 +359,8 @@ def main():
     for d in ("img", "mask"):
         os.makedirs(os.path.join(out_dir, d), exist_ok=True)
     items, sets = [], {}
-    fns = {"rugd": rugd, "goose": goose, "coco": coco, "trimbot": trimbot}
-    default = {"rugd": 50, "goose": 50, "coco": 50, "trimbot": 30}
+    fns = {"rugd": rugd, "goose": goose, "coco": coco, "trimbot": trimbot, "openimages": openimages}
+    default = {"rugd": 0, "goose": 0, "coco": 0, "trimbot": 0, "openimages": 150}   # the first four: tried 2026-12-04, their labels thrown away
     for key, fn in fns.items():
         n = int(arg.get(key, default[key]))
         if n <= 0:

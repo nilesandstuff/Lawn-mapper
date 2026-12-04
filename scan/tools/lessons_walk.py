@@ -13,7 +13,7 @@ picture that is already tall, up to two side by side from a wide one. The cuts a
 meta.json that keeps each one's source and licence, and put in the twin bucket as a walk named e.g. public-1 (not a
 13-digit id, so no automatic step ever takes it for a real walk).
 
-  python scan/tools/lessons_walk.py <lessons dir (index.json, img/, state.json if any)> <out dir> [seed=1]
+  python scan/tools/lessons_walk.py <lessons dir (index.json, img/, state.json if any)> <out dir> [seed=1] [only=openimages]
 
 Left out: a picture the owner REJECTED on the first page (state.json), and a cut that would be under 200 px wide.
 Prints counts only.
@@ -50,7 +50,9 @@ def cuts_of(w, h, rng):
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
-    seed = int(dict(a.split("=", 1) for a in sys.argv[3:] if "=" in a).get("seed", 1))
+    arg = dict(a.split("=", 1) for a in sys.argv[3:] if "=" in a)
+    seed = int(arg.get("seed", 1))
+    only = set(filter(None, arg.get("only", "").split(",")))   # the sources taken (none given: all)
     rng = random.Random(seed)
     index = json.load(open(os.path.join(src, "index.json")))
     state = {}
@@ -59,6 +61,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     made, rejected, small, missing, by_set = [], 0, 0, 0, {}
     for it in index["items"]:
+        if only and it["set"] not in only:
+            continue
         if state.get(it["id"], {}).get("ok") == 0:
             rejected += 1
             continue
@@ -75,7 +79,7 @@ def main():
             if c.height > MAX_H:
                 c = c.resize((round(c.width * MAX_H / c.height), MAX_H), Image.LANCZOS)
             s = index["sets"][it["set"]]
-            made.append((c, {"set": it["set"], "source": s["name"], "src": it["src"], "licence": it.get("lic") or s["licence"], "by": it.get("by", ""), "cite": s["cite"],
+            made.append((c, {"set": it["set"], "source": s["name"], "src": it["src"], "licence": it.get("lic") or s["licence"], "by": it.get("by", ""), "author": it.get("author", ""), "cite": s["cite"],
                              "approved": state.get(it["id"], {}).get("ok") == 1}))
     rng.shuffle(made)
     photos = {}
@@ -85,7 +89,7 @@ def main():
         photos[name] = info
         by_set[info["source"]] = by_set.get(info["source"], 0) + 1
     json.dump({"v": 1, "kind": "public pictures", "title": "Public pictures", "photos": photos}, open(os.path.join(out, "meta.json"), "w"))
-    print(f"lessons-walk: {len(made)} portrait cuts from {len(index['items']) - rejected - missing} pictures ({rejected} rejected by the owner left out, {small} cuts too narrow, {missing} not found): "
+    print(f"lessons-walk: {len(made)} portrait cuts from the pictures taken ({rejected} rejected by the owner left out, {small} cuts too narrow, {missing} not found): "
           + ", ".join(f"{k} {v}" for k, v in sorted(by_set.items())), flush=True)
 
 

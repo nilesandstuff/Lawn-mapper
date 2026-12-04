@@ -8002,3 +8002,45 @@ out" taught the same thing (nothing), so there is one: leave out. Tapping a clas
 dims the rest and leaves the class bare ("I need to actually be able to see the thing I'm labeling"), brings it to
 the top of the list and opens a drawer of kind buttons; the picture pinches to zoom.
 
+## 171. The public sets' own labels are thrown away; the pictures go through the label-correction page (Fri 2026-12-04, about 2 am Eastern)
+
+THE OWNER, having gone through section 170's page: "These labels aren't good, and the segments aren't consistently
+good either." Of which sources: "Yea they all had issues." And the way on: "Let's do the second option" (the sources'
+labels dropped, the pictures put through label.html, where the outlines are Segment Anything's at the owner's taps
+and the names are the owner's). "I liked the way that page was set up... and liked the way sam worked the last time
+we used the label corrections page, because I was able to tap in different spots to get the segments just right. Only
+issue I had with it is that it would freeze up the page while it loaded, pre loading the next picture helped, but it
+still could've been better." And: "are there blank datasets taken at smartphone height with a smartphone, of lawns,
+and at various geographies?"
+
+HARD (what was looked up and built):
+
+  - NO SUCH SET WAS FOUND (a search of about forty candidates, 2026-12-04): nothing ready-made of handheld,
+    standing-height photographs of ordinary home yards across regions with a licence that allows commercial use. The
+    nearest is OPEN IMAGES V7: Flickr photographs from around the world, each listed CC BY 2.0 with its author, with
+    labels "Backyard", "Yard", "Lawn". Counted there: 6,649 Backyard-or-Yard pictures in the part that can be
+    downloaded directly (13,944 with Lawn), by machine labels; 294 in the validation part, checked by people.
+    Places365 and SUN have the right pictures and no clear licence; Pexels and Pixabay forbid training; iNaturalist
+    and the weed sets are close-ups. Wikimedia Commons has a few hundred, by country. YFCC100M (the pool Open Images
+    was drawn from) has tags and geotags, so regions could be picked on purpose: not tried.
+  - scan/tools/lessons_fetch.py takes Open Images' validation pictures that people marked Backyard, Yard or Lawn and
+    did not mark with a person, a sport, an animal, a park and the like, favouring those also marked with a house, a
+    fence, mulch, a driveway, a patio. Pictures only; each keeps its author and its page.
+  - scan/tools/lessons_walk.py cuts pictures to the phone's frame (320 x 704: the labeller's input and the label
+    page's grid), up to two cuts side by side from a wide picture, and keeps them in the twin bucket as a walk named
+    public-N, so label.html, its outliner and the teacher's prep need no second way of working. A name that is not
+    thirteen digits is never taken for a real walk by the automatic steps (after.js reads only thirteen digits).
+  - A dozen test cuts, looked at by the core session: all twelve were home yards (wood fences, pavers, mulch beds,
+    porches, lawns). A dozen is not a rate.
+  - THE FREEZE, ONE CAUSE FOUND IN THE CODE (not measured on the phone): the page had ONE outliner worker, which does
+    one job at a time, and made the NEXT photo's look in it while the owner worked; a tap on the current photo then
+    waited behind that look (5-15 s on a phone). Now two outliners take turns by photo (label-view.js SWS), so the
+    next photo's look is never in a tap's way.
+
+SPECULATION: that the two outliners together do not slow the phone more than the wait they remove (two models in
+memory, two looks at once on arrival at a new photo only when stepping fast); that Flickr's 2005-2015 camera pictures
+teach a labeller that will see a phone's; that warm-season lawns are among them in useful number.
+
+NOT DONE: the teacher's prep (yard_distill_prep.py) does not yet read a public-N walk (it wants a walk's times for
+its held-out run; a public walk is never held out, the owner's own photos are the test).
+
