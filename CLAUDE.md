@@ -316,7 +316,9 @@ evergreen)' to just tree... Because the evergreen label is only given when there
 evergreens, so 'tree' could mean a row of deciduous trees with an evergreen in it." So: building (no house, no shed);
 tree; evergreen only for a segment of evergreens alone. AND "wall" (the owner, the same day: "Yea add wall"): a low
 freestanding wall of stone, brick or concrete, and a built fire ring (a ring of loose boulders is rock, a metal fire
-bowl movable); solid for the maps, like building. What holds water (a fountain's rim and basin) is pool.
+bowl movable); solid for the maps, like building. What holds water (a fountain's rim and basin) is pool. AND "pergola" (added by the core session the same day with its
+advice on the owner's "And a pergola type thing?"; NOT yet the owner's yes): open beams overhead with their posts,
+open for the maps like a deck.
 
 The yard labeller's own kinds (scan/public/label-tools.js KINDS) already tell these apart. Where they are LOST is the
 lump into the twelve map kinds (scan/tools/ground_labels.py YARD_TO): gravel goes into porous with mulch and bare
