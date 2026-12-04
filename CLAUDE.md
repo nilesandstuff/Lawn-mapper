@@ -318,7 +318,10 @@ tree; evergreen only for a segment of evergreens alone. AND "wall" (the owner, t
 freestanding wall of stone, brick or concrete, and a built fire ring (a ring of loose boulders is rock, a metal fire
 bowl movable); solid for the maps, like building. What holds water (a fountain's rim and basin) is pool. AND "pergola" (added by the core session the same day with its
 advice on the owner's "And a pergola type thing?"; NOT yet the owner's yes): open beams overhead with their posts,
-open for the maps like a deck.
+open for the maps like a deck. AND (the owner, 2026-12-04): "Should probably add snow, as a way to measure 'unknown
+ground, and we don't know where the actual ground is'. Also add 'other solid' and other open". Snow: ground of no known
+kind and no known height (the maps take it as "other" until a rule reads it; the ground's height is not yet kept off
+it). Other solid / other open: a permanent thing that is none of the named kinds, solid or open for the maps.
 
 The yard labeller's own kinds (scan/public/label-tools.js KINDS) already tell these apart. Where they are LOST is the
 lump into the twelve map kinds (scan/tools/ground_labels.py YARD_TO): gravel goes into porous with mulch and bare
