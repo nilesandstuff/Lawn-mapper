@@ -7914,3 +7914,32 @@ the turf's own surface, and this lot is full of them; a mown lawn might give it 
 agrees with the tape in the middle: the raw depth's fitted plane and ARCore's plane. A picture's tilt has still to
 be averaged out by many pictures of the same square, or taken out by the pictures agreeing with each other.
 
+## 169. A square seen by many pictures: the tilt averages out; tying the pictures does not prove out (S6 47244641433, 47245053083; Thu 2026-12-03, about 8:35 pm Eastern)
+
+THE MEASURE (cloud_study.halves_by_count): ONE walk's fitted ground, its pictures in two halves (every other picture as
+taken), a square's height in each half the middle of that half's pictures there; how far apart the halves put the
+squares each half saw with k pictures or more. No lidar and no second walk in it.
+HARD (the second lot's second walk, 516 pictures with a fitted ground; in brackets the first walk, 222):
+      pictures of the square in each half      1 or more       2 or more       4 or more      8 or more
+      squares                                  2,424 (880)     1,232 (166)     411            74
+      AS FITTED, apart in the middle; 80%      2.4; 5.5 in     2.1; 4.5        1.4; 3.2       0.9; 2.4
+                                               (3.0; 7.0)      (2.3; 4.0)
+      every picture tied to every other        0.9; 2.3        0.8; 1.7        0.4; 1.1       0.3; 0.8
+      each half tied among itself only         2.3; 4.8        2.0; 4.1        1.9; 3.4       1.8; 2.6
+  - MANY PICTURES OF ONE SQUARE DO AVERAGE A PICTURE'S TILT OUT: as fitted, the halves close from 2.4 in to 0.9 in as
+    each half goes from one picture of a square to eight. That is the honest row.
+  - THE TIED ROW IS PARTLY ITS OWN DOING, as feared: tied all together the halves are 0.3-0.9 in apart, but with each
+    half tied among its own pictures only they are 1.8-2.3 in apart and no longer close as pictures are added (worse
+    than as fitted from 4 pictures up). The tying moves each half as a body by an amount nothing holds, so two
+    separate tyings need not meet. 166's "a quarter off the halves' disagreement" between walks stands as measured;
+    its use inside one walk does not prove out here.
+  - WHAT LIMITS IT IS LOOKS, NOT METHOD: 74 squares of 2,424 had eight pictures in each half; 411 had four.
+SPECULATION:
+  - What a walk can do about it: more pictures that hold ground near the feet (this walk, asked to, got 516 of 697
+    against 222 of 796), ground seen again later in the walk, and a larger patch from each picture (it is 27
+    squares now; the rule takes only raw-depth cells within 10 ft that the phone calls ground and is half sure of).
+  - What the map's update can do: say, a square at a time, how many pictures stood behind its height, and let a
+    reader take the walk's ground only where that is 8 or more a half (the "trust a square" the water session asked
+    for, 159). On this walk that is 3% of the squares with a fitted ground.
+  - The water session's bar was 2-3 cm (about an inch) on rims and edges: reached here only at eight looks a half.
+
