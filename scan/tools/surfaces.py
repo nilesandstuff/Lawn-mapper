@@ -1739,7 +1739,15 @@ def load_walk(d):
                 fit_w_ = fit_w_ + (yl_, ys_, _y0)
                 # HOW GOOD IS A SQUARE SEEN BY MANY PICTURES? (cloud_study.halves_by_count): the walk's own pictures in two
                 # halves, as fitted and with the pictures tied to each other
-                for nm_h, yy_h in (("as fitted", fit_w_[2]), ("the pictures tied to each other", yl_)):
+                # (tied within each half BY ITSELF as well: tied all together, the two halves have been made to agree with
+                # each other by the tying, and their closeness would be partly the tying's own doing)
+                _u, pi_h = np.unique(fp_, return_inverse=True); par_ = pi_h.ravel() % 2
+                yi_ = fit_w_[2].copy()
+                for hp_ in (0, 1):
+                    mh_ = par_ == hp_
+                    if mh_.sum() > 100:
+                        yi_[mh_] = CS.level_pictures(fit_w_[0][mh_], fit_w_[1][mh_], fit_w_[2][mh_], fp_[mh_], CELL, min_shared=10)[0]
+                for nm_h, yy_h in (("as fitted", fit_w_[2]), ("the pictures tied to each other", yl_), ("EACH HALF'S PICTURES TIED AMONG THEMSELVES ONLY", yi_)):
                     hb_ = CS.halves_by_count(fit_w_[0], fit_w_[1], yy_h, fp_, CELL)
                     if hb_:
                         STUDY_SAID.append(f"STUDY A SQUARE SEEN BY MANY PICTURES, walk {wname_}, {nm_h}: the walk's pictures in two halves (every other one), a square's height in each the middle of its pictures there; the two halves apart, by how many pictures each half had of the square: "
