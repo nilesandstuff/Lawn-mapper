@@ -8044,3 +8044,50 @@ teach a labeller that will see a phone's; that warm-season lawns are among them 
 NOT DONE: the teacher's prep (yard_distill_prep.py) does not yet read a public-N walk (it wants a walk's times for
 its held-out run; a public walk is never held out, the owner's own photos are the test).
 
+## 172. The ground near the feet is the better ground; counting near looks for more is not; the app now sends the near ground with every depth picture (S6 47392452385 to 47395189051; Fri 2026-12-04, Eastern)
+
+THE QUESTION (169 left it): what gives a square more and better looks? Tried on the second lot's two walks, by the
+same measure as 169 (one walk's pictures in two halves; how far apart the halves put a square, by how many pictures
+each half had of it; no lidar in it). In brackets, how many squares.
+HARD (the second walk, 516 pictures with a fitted ground at the rule as it was):
+      a picture's ground taken              1 look or more    2 or more        4 or more       8 or more
+      within 10 ft, half sure (as it was)   2.4 in (2,424)    2.1 (1,232)      1.4 (411)       0.9 (74)
+      within 6.6 ft                         2.1 (1,961)       1.7 (872)        1.0 (211)       too few
+      within 15 ft, 0.3 sure                2.6 (3,365)       2.3 (1,888)      1.7 (749)       1.2 (150)
+      10 ft, 3.5% taken off with distance   2.4               2.1              1.5             1.1
+      6.6 ft, the same ramp off             2.2               1.7              1.2
+      10 ft, a look weighed by 1/dist^2     2.4               2.1              1.6             1.1
+      15 ft, weighed the same               2.8               2.5              1.9             1.4
+  The first walk (222 pictures) says the same in every row it can fill: 3.0 in at one look within 10 ft, 2.6 within
+  6.6 ft, 3.8 within 15 ft; at two looks 2.3, 0.8 (35 squares only) and 3.1.
+  - NEARER IS BETTER, LOOK FOR LOOK: within 6.6 ft, four looks a half agree to 1.0 in; within 10 ft it takes eight to
+    reach 0.9. Reaching out to 15 ft buys squares (3,365 against 2,424) with worse heights at every count.
+  - TAKING A RAMP OFF THE FAR GROUND DOES NOTHING (167's "the far ground reads high", 3.5%): no row moves by more
+    than 0.2 in, and those move the wrong way. That lean is a middle value; a picture's own tilt is three times it
+    and of either sign.
+  - COUNTING A NEAR LOOK FOR MORE IS WORSE THAN COUNTING ALL ALIKE (the weighted middle, one over distance squared):
+    worse in every row of both walks. A weighted middle listens to fewer looks, and it is the number of looks that
+    takes a tilt out.
+  So the rule that follows is plain: MANY looks, each from NEAR. The pictures kept with a walk cannot give that:
+  they come every 0.7 s, a walker covers about 3 ft in that, and the near patch is 6 ft across: about two near looks
+  for a square beside the path.
+
+BUILT ON THAT (bridge 13, app 1.31; nothing measured with it yet): the app's raw depth picture is new several times
+a second, and until now only the pictures' own depth was kept for the ground. Every 0.4 s the app now takes each
+sure pixel of a NEW raw depth picture (confidence a half or more, every other pixel each way) that lies within 2.5 m
+of the camera's foot and 0.4 to 2.6 m under the camera, puts it in a quarter-metre square of the session's frame,
+and sends each square that got 3 pixels or more with their mean height (Snapshots.kt nearGround; lib/near.js; the
+walk's parts near-NNNN.json; S4 fetches them). A few hundred whole numbers a look, no picture, computed in the app
+(the page is not asked to do more: the owner has seen stutters). It reads no label: a shrub and a chair are in that
+band too, and what is ground is to be decided afterwards from the labelled pictures' squares.
+
+SPECULATION:
+  - That depth pictures 0.4 s apart err independently enough to average. The pictures 0.7 s apart do (166: "the
+    depth's scale error is new every picture"); at 0.4 s ARCore may be working from much the same frames. The first
+    walk with 1.31 answers it: the halves measure on the near looks, against the same walk's pictures.
+  - That about five near looks a half (what 0.4 s should give beside the path) brings a walked square to about an
+    inch, the water session's bar for rims and edges (159).
+  - That the band 0.4-2.6 m under the camera with no label is clean enough after the map's own kinds are laid on it.
+
+NOT DONE: surfaces.py does not read near-NNNN.json yet (there is no walk with them); BELIEVED stays off.
+

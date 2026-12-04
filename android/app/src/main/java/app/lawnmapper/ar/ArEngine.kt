@@ -35,7 +35,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
     class Options(
         var grabW: Int = 480, var jpegQ: Int = 80, var rgbaStep: Int = 1, var near: Float = 0.05f, var far: Float = 300f,
         var depthEveryMs: Long = 200, var pictureEveryMs: Long = 700, var geoEveryMs: Long = 1000,
-        var semEveryMs: Long = 500, var anchorsEveryMs: Long = 1000, var planesEveryMs: Long = 0, var feetEveryMs: Long = 0, var pointsEveryMs: Long = 0,
+        var semEveryMs: Long = 500, var anchorsEveryMs: Long = 1000, var planesEveryMs: Long = 0, var feetEveryMs: Long = 0, var pointsEveryMs: Long = 0, var nearEveryMs: Long = 0,
     )
 
     @Volatile var session: Session? = null
@@ -181,6 +181,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         planesJson?.let { sb.append(",\"planes\":").append(it); planesJson = null }
         feetJson?.let { sb.append(",\"feet\":").append(it); feetJson = null }
         pointsJson?.let { sb.append(",\"pts\":").append(it); pointsJson = null }
+        nearJson?.let { sb.append(",\"near\":").append(it); nearJson = null }
         if (replayed.isNotEmpty()) { sb.append(",\"events\":[").append(replayed).append(']'); replayed.setLength(0) }
         sb.append('}')
         return sb.toString()
@@ -243,6 +244,12 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
                 if (img.timestamp != lastRawImageTs) {
                     lastRawImageTs = img.timestamp
                     frame.acquireRawDepthConfidenceImage().use { ci -> depthRaw = make("raw", img, ci) }
+                    // bridge 13: the ground near the feet by this new raw depth picture (Snapshots.kt nearGround)
+                    val nowNear = System.currentTimeMillis()
+                    if (options.nearEveryMs > 0 && nowNear - lastNear >= options.nearEveryMs) {
+                        lastNear = nowNear
+                        nearJson = try { depthRaw?.nearGround(0.25f, 2.5f, 128, 2) } catch (_: Exception) { null }
+                    }
                 }
             }
         } catch (_: Exception) { }
@@ -336,6 +343,8 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
        The page keeps each id's latest place (lib/mappoints.js). The owner, 2026-12-03: "Make 1.3 if you need to". */
     private var lastPoints = 0L
     @Volatile private var pointsJson: String? = null
+    @Volatile private var nearJson: String? = null
+    private var lastNear = 0L
     private fun mapPoints(frame: Frame): String? {
         val cam = frame.camera.pose
         val pc = frame.acquirePointCloud()

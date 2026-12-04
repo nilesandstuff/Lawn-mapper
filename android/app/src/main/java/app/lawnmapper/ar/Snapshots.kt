@@ -58,6 +58,59 @@ class DepthSnapshot(
         return Base64.encodeToString(out, Base64.NO_WRAP)
     }
 
+    /**
+     * THE GROUND NEAR THE FEET, BY THIS DEPTH PICTURE ALONE (bridge 13, 2026-12-04; docs/SCAN-PLAN.md 172). Measured on
+     * two walks: a picture's ground within 6.6 ft of the camera's foot agrees with other pictures' better than its
+     * ground out to 10 ft (two halves of a walk 1.0 in apart at four looks each against 1.4), and the more pictures
+     * look at a square the closer they come (2.4 in at one look, 0.9 at eight). The pictures kept with a walk come
+     * every 0.7 s, so a square near the path gets about two near looks; the depth itself is new far more often. So
+     * every nearEveryMs, each sure pixel of the RAW depth (every `step`th each way) that falls within `reach` of the
+     * camera's foot and 0.4 to 2.6 m under the camera is put in a `cell`-metre square of the session's own frame, and
+     * each square with 3 pixels or more is sent with their mean height: a few hundred numbers, no picture.
+     * -> {"c":[camera x, y, z],"s":[square x, square z, height mm, pixels, ...]} or null when no square has enough.
+     * Not only ground falls in that band (a shrub, a chair): what is ground is decided afterwards, from the walk's
+     * labelled pictures. Nothing here reads a label.
+     */
+    fun nearGround(cell: Float, reach: Float, minConf: Int, step: Int): String? {
+        val camX = pose[12]; val camY = pose[13]; val camZ = pose[14]
+        val sumY = HashMap<Long, FloatArray>()
+        val r2 = reach * reach
+        var iy = 0
+        while (iy < h) {
+            var ix = 0
+            while (ix < w) {
+                val k = iy * w + ix
+                val z = (mm[k].toInt() and 0xFFFF) / 1000f
+                val cf = if (conf != null) (conf[k].toInt() and 0xFF) else 255
+                val px = ix + 0.5f; val py = iy + 0.5f
+                ix += step
+                if (z < 0.4f || z > 6f || cf < minConf) continue
+                val x = (px - cx) / fx * z
+                val y = (py - cy) / fy * z
+                val ax = x; val ay = -y; val az = -z      // the camera looks down -Z with +Y up; the picture's rows run down (as gridJson)
+                val wx = pose[0] * ax + pose[4] * ay + pose[8] * az + pose[12]
+                val wy = pose[1] * ax + pose[5] * ay + pose[9] * az + pose[13]
+                val wz = pose[2] * ax + pose[6] * ay + pose[10] * az + pose[14]
+                val dx = wx - camX; val dz = wz - camZ; val under = camY - wy
+                if (dx * dx + dz * dz > r2 || under < 0.4f || under > 2.6f) continue
+                val gx = floor(wx / cell).toInt(); val gz = floor(wz / cell).toInt()
+                val key = ((gx + 1048576).toLong() shl 22) or (gz + 1048576).toLong()
+                val a = sumY.getOrPut(key) { FloatArray(2) }
+                a[0] += wy; a[1] += 1f
+            }
+            iy += step
+        }
+        val sb = StringBuilder(sumY.size * 20)
+        for ((key, a) in sumY) {
+            if (a[1] < 3f) continue
+            val gx = (key shr 22).toInt() - 1048576; val gz = (key and 0x3FFFFF).toInt() - 1048576
+            if (sb.isNotEmpty()) sb.append(',')
+            sb.append(gx).append(',').append(gz).append(',').append(Math.round(a[0] / a[1] * 1000f)).append(',').append(a[1].toInt())
+        }
+        if (sb.isEmpty()) return null
+        return "{\"c\":[${r3(camX)},${r3(camY)},${r3(camZ)}],\"s\":[$sb]}"
+    }
+
     fun gridJson(nx: Int, ny: Int, minConf: Int): String {
         val p = StringBuilder(nx * ny * 24)
         val d = StringBuilder(nx * ny * 6)
