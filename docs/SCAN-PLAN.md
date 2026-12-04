@@ -7893,4 +7893,12 @@ SPECULATION:
     depth picture, which leans on what is round a pixel; not looked into.
   - The plane's 3.7 ft and the fit's 3.8 ft being a little under the tape is the turf (the phone sees the grass's top,
     the tape reached the soil), or chance; one walk.
+  - THE PHONE OVER ITS OWN FITTED GROUND, MINUTE BY MINUTE (S6 47243593306; ft, with the pictures in each minute). The
+    walk held at 3 ft 11 in by the tape: 3.8, 3.5, 3.8, 3.6, 3.8, 3.7, 3.7, 3.9, 3.9, 4.0, 3.8, 3.9, 3.6, 3.9 (20-53
+    pictures a minute; over 4.3 ft in 42 pictures of 516, over 4.9 ft in 7). The first walk of the same lot, not
+    held steady: 3.6, 3.9, 4.2, 4.2, 4.6, 4.6, 4.0, 4.3, 3.4, 4.1, 4.1, 3.8, 4.3, 4.1, 4.0 (3-34 a minute; over 4.3
+    ft in 68 of 222). So a minute's middle is steady to a few inches on the steady walk and sits 1-5 in under the
+    tape, and the measure tells a steady walk from one that was not. THE NUDGE TO 4.5 FT IN THE LAST THREE MINUTES IS
+    STILL NOT SEEN (3.9, 3.6, 3.9), nor are the roof looks as a group (7 pictures over 4.9 ft): a picture only gets
+    a fitted ground when it looks at ground near the feet, which a phone raised to look at something does not.
 

@@ -323,6 +323,7 @@ SKY_MIN = 3            # sky rays through a block that say it is empty
 GROUND_MODE = "own" if "ground-own" in STUDY else "near" if "ground-near" in STUDY else "fit" if "ground-fit" in STUDY else "level" if "ground-level" in STUDY else "cell"    # which height a square of the walks' ground takes (terrain_of); the study word ground-own or ground-near to try another
 FIT_R_M, FIT_CONF = 3.0, 0.5    # a picture's ground fit: its ground-labelled raw-depth cells this near the camera's foot, this sure
 FIT_MODES = {"fit": 2, "level": 3, "steady": 4, "steady-level": 5}     # terrain_of's ways that read the fitted planes, and where each keeps its heights
+PT_CHECK = []          # by picture with a fitted ground and 8 or more of ARCore's tracked points over its patch: (points, their plane's height less the depth's at the patch's middle, its slope along and across, the depth plane's along and across, the points off the depth plane in the middle, the patch's reach)
 FIT_CELLS = []         # by picture of the walk being read: (x, z, the fitted plane's y there, the camera over the plane m, the cells' spread m)
 ROOF_SKY = []          # (study roof-sky) by walk: (name, sky lines through each block over the map, pictures); cloud_study.sky_blocks
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
@@ -1204,7 +1205,19 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         ylab = {}
     YX, YZ, YI = [], [], []
     KX, KZ, KH, KI = [], [], [], []
-    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear(); CAM_OFF[0] = CAM_OFF[1] = 0; SKY_LABEL[0] = SKY_LABEL[1] = 0
+    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear();
+    # THE POINTS ARCORE ITSELF TRACKS (bridge 12), seen twice or more, for holding each picture's fitted ground against
+    PT_CHECK.clear(); mpts_ = None
+    try:
+        rows_ = []
+        for fn_ in sorted(x for x in os.listdir(d) if x.startswith("pts-") and x.endswith(".json")):
+            rows_ += (json.load(open(os.path.join(d, fn_))).get("points") or [])
+        if rows_:
+            mpts_ = np.asarray([r_[1:6] for r_ in rows_ if len(r_) >= 6 and r_[5] >= 2], np.float64) * np.array([scale, scale, scale, 1, 1])
+            if len(mpts_) < 50:
+                mpts_ = None
+    except Exception:
+        mpts_ = None CAM_OFF[0] = CAM_OFF[1] = 0; SKY_LABEL[0] = SKY_LABEL[1] = 0
     q_ = None
     if colour:
         try:
@@ -1290,6 +1303,18 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     pk_ = P[fs_][kp_f]
                     yf_ = a_f * (pk_[:, 0] - mid_f[0]) + b_f * (pk_[:, 2] - mid_f[1]) + c_f
                     camh_f = (V[1, 3] - (a_f * (V[0, 3] - mid_f[0]) + b_f * (V[2, 3] - mid_f[1]) + c_f)) / np.sqrt(1 + a_f * a_f + b_f * b_f)
+                    # THE SAME PATCH BY THE POINTS ARCORE TRACKS (docs/SCAN-PLAN.md 169): those seen twice or more that lie
+                    # over this picture's patch and within 16 in of its plane; with 8 or more, a plane through them alone.
+                    if mpts_ is not None:
+                        rad_ = float(np.hypot(pk_[:, 0] - mid_f[0], pk_[:, 2] - mid_f[1]).max())
+                        py_ = a_f * (mpts_[:, 0] - mid_f[0]) + b_f * (mpts_[:, 2] - mid_f[1]) + c_f
+                        mk_ = (np.hypot(mpts_[:, 0] - mid_f[0], mpts_[:, 2] - mid_f[1]) <= rad_) & (np.abs(mpts_[:, 1] - py_) <= 0.4)
+                        if mk_.sum() >= 8:
+                            A_ = np.c_[mpts_[mk_, 0] - mid_f[0], mpts_[mk_, 2] - mid_f[1], np.ones(int(mk_.sum()))]
+                            cp_, *_r = np.linalg.lstsq(A_, mpts_[mk_, 1], rcond=None)
+                            vx0_, vz0_ = mid_f[0] - V[0, 3], mid_f[1] - V[2, 3]; vn0_ = float(np.hypot(vx0_, vz0_)) or 1.0
+                            PT_CHECK.append((int(mk_.sum()), float(cp_[2] - c_f), float((cp_[0] * vx0_ + cp_[1] * vz0_) / vn0_), float((-cp_[0] * vz0_ + cp_[1] * vx0_) / vn0_),
+                                             float((a_f * vx0_ + b_f * vz0_) / vn0_), float((-a_f * vz0_ + b_f * vx0_) / vn0_), float(np.median(np.abs(mpts_[mk_, 1] - py_[mk_]))), rad_))
                     # the plane's slope ALONG the line from the camera's foot to the patch and ACROSS it (rise over run), and how far off the patch lies
                     vx_, vz_ = mid_f[0] - V[0, 3], mid_f[1] - V[2, 3]; vn_ = float(np.hypot(vx_, vz_)) or 1.0
                     FIT_CELLS.append((pk_[:, 0].astype(np.float32), pk_[:, 2].astype(np.float32), yf_.astype(np.float32), float(camh_f), sp_f, pic_no,
@@ -1714,6 +1739,12 @@ def load_walk(d):
                 # WHICH WAY THE PLANES TILT (docs/SCAN-PLAN.md 167): a lawn's real slope has no reason to follow where the
                 # camera happens to look, so the planes' slopes along the line of sight and across it should spread
                 # alike. A depth that is off by more the farther it reaches tilts every plane along the line of sight.
+                if len(PT_CHECK) >= 10:
+                    pc_ = np.array(PT_CHECK); pr_ = lambda v_: f"{100 * np.percentile(v_, 10):+.1f} to {100 * np.percentile(v_, 90):+.1f}%"  # noqa: E731
+                    STUDY_SAID.append(f"STUDY EACH PICTURE'S FITTED GROUND AGAINST THE POINTS ARCORE TRACKS, walk {wname_}: {len(pc_):,} pictures with 8 or more such points (seen twice or more) over their patch, {np.median(pc_[:, 0]):.0f} in the middle (the patch reaches {np.median(pc_[:, 7]) * 3.281:.1f} ft from its middle); "
+                                      f"the points lie off the depth's plane {np.median(pc_[:, 6]) * 39.37:.1f} in in the middle picture; a plane through the points alone, less the depth's, at the patch's middle: {np.median(pc_[:, 1]) * 39.37:+.1f} in in the middle, 10th-90th {np.percentile(pc_[:, 1], 10) * 39.37:+.1f} to {np.percentile(pc_[:, 1], 90) * 39.37:+.1f}; "
+                                      f"SLOPES ON THE SAME PICTURES, 10th-90th: the depth's plane along the line of sight {pr_(pc_[:, 4])}, across {pr_(pc_[:, 5])}; the points' plane along {pr_(pc_[:, 2])}, across {pr_(pc_[:, 3])}; "
+                                      f"the two planes' slopes apart (points less depth), along: in the middle {100 * np.median(pc_[:, 2] - pc_[:, 4]):+.1f}%, 10th-90th {pr_(pc_[:, 2] - pc_[:, 4])}; across {pr_(pc_[:, 3] - pc_[:, 5])}.")
                 # THE PHONE'S MEASURED HEIGHT, MINUTE BY MINUTE (2026-12-03; the owner carried it at 3 ft 11 in by the tape on
                 # the second lot's second walk, raised it to about 4.5 ft in the last three minutes and to 5-5.5 ft at roof
                 # corners): each minute's middle of the pictures' own heights over their fitted ground, and how many pictures.
