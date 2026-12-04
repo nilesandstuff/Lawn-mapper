@@ -7943,3 +7943,54 @@ SPECULATION:
     for, 159). On this walk that is 3% of the squares with a fitted ground.
   - The water session's bar was 2-3 cm (about an inch) on rims and edges: reached here only at eight looks a half.
 
+## 170. Public pictures for the yard labeller: the owner's decisions, and a page to go through them (Thu 2026-12-03 night into Fri 2026-12-04, Eastern)
+
+THE OWNER'S DECISIONS on the sets of section 165 (2026-12-04, having read the licences themselves):
+
+  - RUGD: "free to use with citation. Lots of object classes and the segmentation looks good. We'd just have to fold
+    the different classes into the categories that are relevant to us. I'll determine those translations."
+  - Bremen: "also free to use with citation. Only mow able and non mowable... Looks like mowable = grass, but I've
+    only seen a small slice. The grass is a cool season lawn (we need cool season and warm season)." Not in the first
+    batch (the core session's choice: 29 GB for a two-way label); not ruled out.
+  - TrimBot2020: the acknowledgement quoted on its page is all it asks; "So that's good to go."
+  - "Let's skip the computer generated one, and the single lawn."
+  - ADE20K: "let's leave that alone for now... This project is so far non-commercial, but I'm not sure I'm ready to
+    close the door fully on the AR aspect being commercial."
+  - "Goose is fine for us to use. Coco stuff is fine to use. The roboflow set you said looks promising seems okay."
+  - And an open worry of the owner's: "a lot of the mower-centric ones are taken close to ground level... So I'm not
+    sure if we should even include those at all." NOT MEASURED. The plan: a modest share goes in, every picture
+    keeps its source, and the labeller is scored on the owner's held-back photos with and without them.
+
+WHAT WAS BUILT (HARD: it exists and its test passes; nothing is taught by it yet):
+
+  - scan/tools/lessons_fetch.py (workflow S7, scan-lessons.yml) picks a modest shuffled set from RUGD, GOOSE (its
+    validation part), COCO-Stuff (validation) and TrimBot2020 2017, reading the archives a few files at a time, and
+    weights the pick to the kinds the labeller has had few lessons in (fence first). Pictures, their source labels
+    and one index go to the private twin bucket under lessons/.
+  - COCO: a photograph is taken only when ITS OWN licence allows any use with credit (CC BY, CC BY-SA, no known
+    restrictions, US government work), because of the owner's words on ADE20K above. The non-commercial and
+    no-derivatives photographs are left out. Each kept photograph carries its licence and its page.
+  - TrimBot's label numbers are not in any file found: 1 grass, 3 pavement, 4 hedge, 7 obstacle, 8 tree and 9
+    background were checked by eye against one frame; the others follow the order of the project's class list;
+    10 and 11 occur in the files and are named "class 10" and "class 11".
+  - Roboflow "lawn-recognition": NOT fetched. Its pages refused this session (403) and a download needs an account's
+    key; its licence and viewpoint are still unread by the core session.
+  - The page, <scan site>/lessons.html (scan/public/lessons-view.js; the rules in scan/lib/lessons.js, tested): one
+    picture at a time with its labels coloured by OUR kind; each class of the source set to a kind, for the whole
+    source or for this picture only; a new kind can be added; leave out; approve; reject. The core session's first
+    guesses show as guesses and count only once the owner sets one or approves a picture showing it; a lesson
+    (lessonOf) comes only from an approved picture and only from what the owner set.
+
+MEASURED WHILE BUILDING: of 300 COCO validation photographs with a free licence, 5 passed the yard test (grass 10%
+or more, something of a yard beside it, little of what says "not a yard"); the grass bar is now 6% and every
+free-licence validation photograph is looked at. The first of the five was a public park with people on benches, so
+the yard test is loose: the owner's reject button is the real filter.
+
+SPECULATION: that ground-level robot pictures help more than they hurt; that these sets' fences look enough like
+American yard fences (GOOSE is Germany, TrimBot the Netherlands and the UK); that about 180 pictures is enough to
+move the labeller on fence at all.
+
+NEXT: the owner goes through them; then yard_distill_prep.py takes lessonOf's pictures as lessons beside the owner's
+own (crops to the labeller's portrait frame), the labeller is retrained, and scored on the owner's held-back photos
+with and without the public pictures, and with and without the ground-level ones.
+

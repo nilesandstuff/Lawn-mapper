@@ -16,6 +16,7 @@
 
 import { afterWalks } from './after.js';
 import { walks } from './walks.js';
+import { lessons } from './lessons.js';
 import { twin, reference, warp, things, plants, marks, surfaces, edits, model } from './twin.js';
 import { recording } from './recording.js';
 import { thermal, noteWalk } from './thermal.js';
@@ -121,6 +122,9 @@ export default {
     // the models the phone runs itself (src/twin.js model; the label corrector): the admin only
     const modelled = await model(request, env, url, { isAdmin });
     if (modelled) return modelled;
+    // the public pictures the owner goes through for the labeller (src/lessons.js): the admin only
+    const taught = await lessons(request, env, url, { isAdmin });
+    if (taught) return taught;
     // the walks' twins (src/twin.js): the admin only, the same way
     // DEV ONLY: a map's thermal walks, for the water map (src/thermal.js): the admin only
     const heat = await thermal(request, env, url, { isAdmin });

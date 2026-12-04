@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Public pictures for the labeller</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #0b1220; color: #e2e8f0; }
+  main { max-width: 760px; margin: 0 auto; padding: 10px 10px 96px; }
+  a { color: #7dd3fc; }
+  [hidden] { display: none !important; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+  .dim { color: #94a3b8; font-size: .86rem; }
+  button, select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; }
+  button.on { background: #0369a1; border-color: #38bdf8; }
+  #wrap { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #05080f; }
+  #pic, #lab { display: block; width: 100%; height: auto; }
+  #lab { position: absolute; left: 0; top: 0; height: 100%; }
+  #rows { list-style: none; margin: 8px 0; padding: 0; }
+  #rows li, #all li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #1e293b; }
+  #rows li.hit { background: #1e3a5f; }
+  #rows li i, #all li i { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 1px solid #0008; }
+  #rows li span, #all li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #rows li select, #all li select { flex: none; max-width: 46%; padding: 6px; }
+  #rows li small, #all li small { color: #94a3b8; }
+  #rows li small.guess { color: #fbbf24; }
+  #rows li small.own { color: #f0abfc; }
+  #all { list-style: none; margin: 6px 0; padding: 0; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; background: #0b1220f2; border-top: 1px solid #1e293b; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  #bar .row { max-width: 760px; margin: 0 auto; flex-wrap: nowrap; }
+  #bar button { flex: 1; padding: 12px 6px; }
+  #no { background: #7f1d1d; border-color: #ef4444; }
+  #yes { background: #14532d; border-color: #22c55e; }
+  #verdict { font-weight: 600; }
+  details { margin: 10px 0; } summary { cursor: pointer; }
+  input[type=range] { flex: 1; min-width: 100px; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="/">&larr; Yard AR</a></p>
+  <strong>Public pictures for the labeller</strong> <span class="dim" id="status">Reading…</span>
+  <p class="dim" id="count"></p>
+  <div class="row">
+    <select id="show" aria-label="Which pictures">
+      <option value="todo">Not decided yet</option><option value="yes">Approved</option><option value="no">Rejected</option><option value="all">All</option>
+    </select>
+    <select id="from" aria-label="Which source"><option value="">Every source</option></select>
+    <span class="dim" id="which"></span>
+  </div>
+  <div id="wrap"><canvas id="pic"></canvas><canvas id="lab"></canvas></div>
+  <div class="row">
+    <span class="dim">Labels</span><input type="range" id="alpha" min="0" max="100" value="55" aria-label="How strongly the labels show">
+    <span id="verdict" class="dim"></span>
+  </div>
+  <p class="dim" id="credit"></p>
+  <div class="row">
+    <span class="dim">A change below is for</span>
+    <button type="button" id="scope-set" class="on">every picture of this source</button>
+    <button type="button" id="scope-pic">this picture only</button>
+  </div>
+  <ul id="rows"></ul>
+  <p class="dim" id="note"></p>
+  <details id="all-wrap">
+    <summary>Every class of this source</summary>
+    <ul id="all"></ul>
+  </details>
+  <details>
+    <summary>How this works</summary>
+    <p class="dim">Each picture comes with its source's own labels. Say what each of the source's classes is in our kinds (a colour with a yellow "guess" is my first guess, not a decision). Tap the picture to see which class is under your finger. "This picture only" changes one picture: for a "tree" that is an evergreen here, or a "plant" that is a shrub. "Leave out" means the labeller is taught nothing about that part. Approving a picture keeps the guesses it shows for the whole source. Nothing is taught until you approve a picture, and only what you set is used.</p>
+  </details>
+</main>
+<div id="bar"><div class="row">
+  <button type="button" id="back">&larr;</button>
+  <button type="button" id="no">Reject</button>
+  <button type="button" id="yes">Approve</button>
+  <button type="button" id="skip">&rarr;</button>
+</div></div>
+<script type="module" src="/lessons-view.js"></script>
+</body>
+</html>

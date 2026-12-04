@@ -1,0 +1,60 @@
+name: S7. Public pictures for the yard labeller, picked
+
+# A MODEST, SHUFFLED SET OF PUBLIC PICTURES FOR THE OWNER TO GO THROUGH (core session, 2026-12-04;
+# scan/tools/lessons_fetch.py says which sources and why). The owner: "let's cherry pick what we need, display it to me
+# on a web page so I can flip through and approve them one by one... don't go overboard in terms of total numbers."
+# The pictures go to the private twin bucket under lessons/ and are shown at <scan site>/lessons.html. Nothing is
+# taught by this: a picture teaches only once the owner has approved it there.
+# A second run ADDS pictures (another seed); the owner's decisions are kept by picture and never touched.
+# The log carries counts and class names only.
+on:
+  workflow_dispatch:
+    inputs:
+      counts:
+        description: 'How many from each source'
+        default: 'rugd=50 goose=50 coco=50 trimbot=30'
+      seed:
+        description: 'Which pictures (another number, other pictures)'
+        default: '1'
+      fresh:
+        description: 'yes: replace the list instead of adding to it'
+        default: 'no'
+
+permissions:
+  contents: read
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: The pictures, picked
+        env:
+          COUNTS: ${{ inputs.counts }}
+          SEED: ${{ inputs.seed }}
+        run: |
+          set -o pipefail
+          [[ "$COUNTS" =~ ^[a-z0-9=\ ]{1,80}$ && "$SEED" =~ ^[0-9]{1,6}$ ]] || { echo "counts like rugd=50 goose=50, a number for the seed"; exit 1; }
+          pip install --quiet numpy pillow requests remotezip
+          python -I scan/tools/lessons_fetch.py "$RUNNER_TEMP/lessons" $COUNTS seed=$SEED | tee lessons.txt
+      - name: Into the bucket
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FRESH: ${{ inputs.fresh }}
+        run: |
+          set -o pipefail
+          node scan/tools/lessons-r2.mjs put "$RUNNER_TEMP/lessons" $([ "$FRESH" = yes ] && echo fresh) | tee -a lessons.txt
+      - name: What was picked
+        if: always()
+        run: |
+          echo "=============================================================="
+          cat lessons.txt 2>/dev/null | tail -12
+          echo "The owner goes through them at the Yard AR site, /lessons.html"
