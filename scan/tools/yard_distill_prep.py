@@ -34,7 +34,7 @@ import names_score as N  # noqa: E402
 # brick and stone; "tree" a tree that is not an evergreen. A GROUP (200 + n) is a lesson that says only "one of these":
 # the owner's earlier "paving" and "tree", named before the list could tell them apart.
 KINDS = ["other", "grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "rock", "plant", "shrub",
-         "tree", "evergreen", "building", "deck", "fence", "pool", "hot tub", "sky", "movable"]
+         "tree", "evergreen", "building", "wall", "deck", "fence", "pool", "hot tub", "sky", "movable"]   # "wall": low freestanding masonry (the owner, 2026-12-04)
 # ONE KIND FOR A HOUSE AND A SHED (the owner, 2026-12-04: "fold 'house' and 'shed' into building. They're the same for our
 # purposes. That also helps lump in more vague things like playsets"); and "tree" is any tree that is not a segment of
 # evergreens only. Lists saved before that, and the words below, still say house and shed: both are building.
@@ -55,7 +55,7 @@ def code_of(name, saved=KINDS):
 # names_score's fine kinds (the owner's earlier names, and the labellers') -> ours
 TO = {"grass": "grass", "mulch": "mulch", "bare ground": "bare ground", "paving": "paving", "rock": "rock",
       "shrub": "shrub", "tree": "tree", "house": "house", "deck": "deck", "fence": "fence",
-      "pool": "pool", "hot tub": "hot tub", "shed": "shed", "sky": "sky", "planter": "house", "retaining wall": "house",
+      "pool": "pool", "hot tub": "hot tub", "shed": "shed", "sky": "sky", "planter": "house", "retaining wall": "wall",
       "pergola": "deck", "equipment": "movable", "vehicle": "movable", "furniture": "movable", "person": "movable",
       "water": "pool"}
 OLD = ["paving", "tree"]     # names_score's list cannot split these: as the groups
