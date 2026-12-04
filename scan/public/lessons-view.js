@@ -9,7 +9,7 @@ import { LEAVE_OUT, emptyState, kindFor, keepGuesses, tally } from './lib/lesson
 
 const $ = (id) => document.getElementById(id);
 const pic = $('pic'), lab = $('lab');
-let index = null, state = emptyState(), list = [], at = 0, mask = null, scope = 'set', hit = -1, hitTimer = 0, saveTimer = 0, loadNo = 0;
+let index = null, state = emptyState(), list = [], at = 0, mask = null, scope = 'set', sel = -1, selIn = 'pic', saveTimer = 0, loadNo = 0;
 
 const sets = () => index.sets;
 const item = () => list[at] || null;
@@ -42,14 +42,6 @@ function refill(keep = null) {
   $('count').textContent = `${index.items.length} pictures: ${t.yes} approved, ${t.no} rejected, ${t.todo} to go.`;
 }
 
-function options(sel, now) {
-  const o = [`<option value="">not set</option>`];
-  for (const k of kindsNow()) o.push(`<option value="${esc(k)}"${k === now ? ' selected' : ''}>${esc(shown(k))}</option>`);
-  o.push(`<option value="${esc(LEAVE_OUT)}"${now === LEAVE_OUT ? ' selected' : ''}>leave out</option>`, '<option value="+">+ a new kind…</option>');
-  if (now && now !== LEAVE_OUT && !kindsNow().includes(now)) o.push(`<option value="${esc(now)}" selected>${esc(now)}</option>`);
-  sel.innerHTML = o.join('');
-}
-
 const tint = (kind) => (!kind ? null : kind === LEAVE_OUT ? [30, 30, 30] : colourOf(kind));
 const css = (c) => (c ? `rgb(${c[0]},${c[1]},${c[2]})` : 'repeating-linear-gradient(45deg,#475569 0 3px,#0b1220 3px 6px)');
 
@@ -74,16 +66,52 @@ function setKind(it, cls, kind, where) {
   return true;
 }
 
+/** Tapping a class (in a list or on the picture): it is lit on the picture, goes to the top of the picture's list and
+ * opens its drawer of kinds. Tapping it again puts it away. (The owner, 2026-12-04.) */
+function choose(i, where) {
+  if (sel === i && selIn === where) sel = -1; else { sel = i; selIn = where; }
+  paint();
+  if (sel >= 0) document.querySelector('li.sel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function drawer(it, cls, now, where) {
+  const d = document.createElement('div');
+  d.className = 'drawer';
+  if (where === 'pic') {
+    const f = document.createElement('div');
+    f.className = 'for';
+    f.innerHTML = `<button type="button" data-scope="set" class="${scope === 'set' ? 'on' : ''}">every ${esc(sets()[it.set].name)} picture</button><button type="button" data-scope="picture" class="${scope === 'picture' ? 'on' : ''}">this picture only</button>`;
+    f.addEventListener('click', (e) => { const v = e.target.dataset?.scope; if (v) { scope = v; paint(); } });
+    d.append(f);
+  }
+  const kinds = kindsNow();
+  if (now && now !== LEAVE_OUT && !kinds.includes(now)) kinds.push(now);
+  const add = (label, value, colour, on) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (on) b.className = 'on';
+    b.innerHTML = `${colour === undefined ? '' : `<i style="background:${css(colour)}"></i>`}${esc(label)}`;
+    b.addEventListener('click', () => { if (setKind(it, cls, value, where === 'all' ? 'set' : scope)) sel = -1; paint(); });
+    d.append(b);
+  };
+  for (const k of kinds) add(shown(k), k, tint(k), k === now);
+  add('leave out', LEAVE_OUT, tint(LEAVE_OUT), now === LEAVE_OUT);
+  add('not set', '', null, !now);
+  add('+ a new kind…', '+');
+  return d;
+}
+
 function row(it, i, share, where) {
   const cls = sets()[it.set].classes[i];
   const { kind, from } = kindFor(state, sets(), where === 'all' ? { id: '', set: it.set } : it, cls);
   const li = document.createElement('li');
-  li.dataset.cls = i;
   const tag = from === 'guess' ? '<small class="guess">guess</small>' : from === 'picture' ? '<small class="own">this picture</small>' : '';
-  li.innerHTML = `<i style="background:${css(tint(kind))}"></i><span>${esc(cls)}${share === null ? '' : ` <small>${share}%</small>`} ${tag}</span><select aria-label="${esc(cls)} is"></select>`;
-  const sel = li.querySelector('select');
-  options(sel, kind);
-  sel.addEventListener('change', () => { setKind(it, cls, sel.value, where === 'all' ? 'set' : scope); paint(); });
+  const head = document.createElement('div');
+  head.className = 'head';
+  head.innerHTML = `<i style="background:${css(tint(kind))}"></i><span>${esc(cls)}${share === null ? '' : ` <small>${share}%</small>`} ${tag}</span><b>${kind ? esc(kind === LEAVE_OUT ? 'leave out' : shown(kind)) : '<small>not set</small>'}</b>`;
+  head.addEventListener('click', () => choose(i, where));
+  li.append(head);
+  if (sel === i && selIn === where) { li.classList.add('sel'); li.append(drawer(it, cls, kind, where)); }
   return li;
 }
 
@@ -99,11 +127,12 @@ function paint() {
   }
   const set = sets()[it.set];
   let unset = 0, guesses = 0;
-  for (const [i, share] of it.has) {
-    if (share < 0.5) continue;
-    const li = row(it, i, share, 'pic');
-    if (i === hit) li.classList.add('hit');
-    $('rows').append(li);
+  // the chosen class first, and listed even when it is a sliver of the picture
+  const order = [...it.has].sort((a, b) => (b[0] === sel) - (a[0] === sel));
+  if (sel >= 0 && selIn === 'pic' && !order.some(([i]) => i === sel)) order.unshift([sel, 0]);
+  for (const [i, share] of order) {
+    if (share < 0.5 && !(i === sel && selIn === 'pic')) continue;
+    $('rows').append(row(it, i, share, 'pic'));
     const k = kindFor(state, sets(), it, set.classes[i]);
     if (!k.kind) unset++; else if (k.from === 'guess') guesses++;
   }
@@ -123,7 +152,12 @@ function draw() {
   const cols = set.classes.map((c) => tint(kindFor(state, sets(), it, c).kind));
   for (let k = 0; k < n; k++) {
     const v = mask.v[k], c = cols[v];
-    if (hit >= 0) { if (v === hit) { out.data[4 * k] = 255; out.data[4 * k + 1] = 255; out.data[4 * k + 2] = 255; out.data[4 * k + 3] = 150; } continue; }
+    // a chosen class is lit (in its kind's colour; white while it has none) and the rest fall back
+    if (sel >= 0) {
+      if (v === sel) { const w = c || [255, 255, 255]; out.data[4 * k] = w[0]; out.data[4 * k + 1] = w[1]; out.data[4 * k + 2] = w[2]; out.data[4 * k + 3] = c ? 190 : 130; }
+      else { out.data[4 * k + 3] = 110; }
+      continue;
+    }
     if (!c) continue;
     out.data[4 * k] = c[0]; out.data[4 * k + 1] = c[1]; out.data[4 * k + 2] = c[2]; out.data[4 * k + 3] = a;
   }
@@ -140,7 +174,7 @@ async function bitmap(url) {
 
 async function open() {
   const it = item(), no = ++loadNo;
-  mask = null; hit = -1;
+  mask = null; sel = -1;
   paint();
   if (!it) return;
   try { localStorage.setItem('lessons-at', it.id); } catch { /* no memory of the place, that is all */ }
@@ -179,11 +213,9 @@ lab.addEventListener('click', (e) => {
   if (!mask) return;
   const r = lab.getBoundingClientRect();
   const x = Math.min(mask.w - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * mask.w))), y = Math.min(mask.h - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * mask.h)));
-  hit = mask.v[y * mask.w + x];
-  paint();
-  $('rows').querySelector('li.hit')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  clearTimeout(hitTimer);
-  hitTimer = setTimeout(() => { hit = -1; paint(); }, 1400);
+  const i = mask.v[y * mask.w + x];
+  if (sel === i && selIn === 'pic') return;   // a second tap on the lit class leaves it open
+  choose(i, 'pic');
 });
 $('alpha').addEventListener('input', draw);
 $('yes').addEventListener('click', () => decide(1));
@@ -193,7 +225,6 @@ $('skip').addEventListener('click', () => step(1));
 $('show').addEventListener('change', () => { refill(); open(); });
 $('from').addEventListener('change', () => { refill(); open(); });
 $('all-wrap').addEventListener('toggle', paint);
-for (const [id, v] of [['scope-set', 'set'], ['scope-pic', 'picture']]) $(id).addEventListener('click', () => { scope = v; $('scope-set').classList.toggle('on', v === 'set'); $('scope-pic').classList.toggle('on', v === 'picture'); });
 
 (async () => {
   try {

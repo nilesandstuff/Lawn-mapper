@@ -18,14 +18,19 @@
   #pic, #lab { display: block; width: 100%; height: auto; }
   #lab { position: absolute; left: 0; top: 0; height: 100%; }
   #rows { list-style: none; margin: 8px 0; padding: 0; }
-  #rows li, #all li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #1e293b; }
-  #rows li.hit { background: #1e3a5f; }
-  #rows li i, #all li i { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 1px solid #0008; }
-  #rows li span, #all li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  #rows li select, #all li select { flex: none; max-width: 46%; padding: 6px; }
-  #rows li small, #all li small { color: #94a3b8; }
-  #rows li small.guess { color: #fbbf24; }
-  #rows li small.own { color: #f0abfc; }
+  #rows li, #all li { padding: 0; border-bottom: 1px solid #1e293b; }
+  .head { display: flex; align-items: center; gap: 8px; padding: 9px 4px; cursor: pointer; }
+  .head i, .drawer button i { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 1px solid #0008; display: inline-block; }
+  .head span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .head b { flex: none; font-weight: 500; color: #cbd5e1; }
+  .head small { color: #94a3b8; } .head small.guess { color: #fbbf24; } .head small.own { color: #f0abfc; }
+  li.sel { background: #13233d; border-radius: 8px; }
+  li.sel .head span { font-weight: 600; }
+  .drawer { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 6px 10px; }
+  .drawer button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 9px; }
+  .drawer button.on { outline: 2px solid #f0abfc; }
+  .drawer .for { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; }
+  .drawer .for button.on { outline: none; }
   #all { list-style: none; margin: 6px 0; padding: 0; }
   #bar { position: fixed; left: 0; right: 0; bottom: 0; background: #0b1220f2; border-top: 1px solid #1e293b; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
   #bar .row { max-width: 760px; margin: 0 auto; flex-wrap: nowrap; }
@@ -55,11 +60,6 @@
     <span id="verdict" class="dim"></span>
   </div>
   <p class="dim" id="credit"></p>
-  <div class="row">
-    <span class="dim">A change below is for</span>
-    <button type="button" id="scope-set" class="on">every picture of this source</button>
-    <button type="button" id="scope-pic">this picture only</button>
-  </div>
   <ul id="rows"></ul>
   <p class="dim" id="note"></p>
   <details id="all-wrap">
@@ -68,7 +68,7 @@
   </details>
   <details>
     <summary>How this works</summary>
-    <p class="dim">Each picture comes with its source's own labels. Say what each of the source's classes is in our kinds (a colour with a yellow "guess" is my first guess, not a decision). Tap the picture to see which class is under your finger. "This picture only" changes one picture: for a "tree" that is an evergreen here, or a "plant" that is a shrub. "Leave out" means the labeller is taught nothing about that part. Approving a picture keeps the guesses it shows for the whole source. Nothing is taught until you approve a picture, and only what you set is used.</p>
+    <p class="dim">Each picture comes with its source's own labels. Say what each of the source's classes is in our kinds (a colour with a yellow "guess" is my first guess, not a decision). Tap a class in the list, or tap it on the picture: it lights up on the picture, moves to the top of the list and opens its kinds. "This picture only" changes one picture: for a "tree" that is an evergreen here, or a "plant" that is a shrub. "Leave out" means the labeller is taught nothing about that part. Approving a picture keeps the guesses it shows for the whole source. Nothing is taught until you approve a picture, and only what you set is used.</p>
   </details>
 </main>
 <div id="bar"><div class="row">
