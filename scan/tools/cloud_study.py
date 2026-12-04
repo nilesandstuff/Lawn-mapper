@@ -1418,6 +1418,39 @@ def level_pictures(e, n, y, pic, cell, min_shared=20, prior=0.05):
                            "near": rms(gap <= 7), "mid": rms((gap > 7) & (gap <= 40)), "far": rms(gap > 40)}
 
 
+def halves_by_count(e, n, y, pic, cell, counts=(1, 2, 4, 8)):
+    """HOW GOOD IS A SQUARE SEEN BY MANY PICTURES? (docs/SCAN-PLAN.md 169). One walk's fitted ground: its pictures in two
+    halves (every other picture as taken), each square's height in each half the middle of that half's pictures there.
+    For the squares each half saw with k pictures or more: how far apart the two halves put it. A picture's tilt is
+    its own, so many pictures of one square should average it out: if they do, the halves close up as k grows.
+    -> [(k, squares, the halves apart in the middle m, 80% within m)]"""
+    e = np.asarray(e, np.float64); n = np.asarray(n, np.float64); y = np.asarray(y, np.float64); pic = np.asarray(pic)
+    up, pi = np.unique(pic, return_inverse=True); pi = pi.ravel()
+    c = np.floor(e / cell).astype(np.int64); r = np.floor(n / cell).astype(np.int64)
+    sq = (r - r.min()) * (int(c.max() - c.min()) + 1) + (c - c.min())
+    us, si = np.unique(sq, return_inverse=True); si = si.ravel(); S = len(us)
+    key = pi.astype(np.int64) * S + si
+    uk, ki, cnt = np.unique(key, return_inverse=True, return_counts=True)
+    h = np.bincount(ki.ravel(), weights=y, minlength=len(uk)) / cnt          # one height a picture a square
+    kp, ks = uk // S, uk % S
+    out = []
+    med = {}
+    for half in (0, 1):
+        m = (kp % 2) == half
+        o = np.argsort(ks[m], kind="stable"); s_, h_ = ks[m][o], h[m][o]
+        u, st, ct = np.unique(s_, return_index=True, return_counts=True)
+        md = np.array([np.median(a_) for a_ in np.split(h_, st[1:])]) if len(u) else np.zeros(0)
+        full = np.full(S, np.nan); num = np.zeros(S, np.int64); full[u] = md; num[u] = ct
+        med[half] = (full, num)
+    for k in counts:
+        both = (med[0][1] >= k) & (med[1][1] >= k)
+        if both.sum() < 30:
+            continue
+        d = np.abs(med[0][0][both] - med[1][0][both])
+        out.append((k, int(both.sum()), float(np.median(d)), float(np.percentile(d, 80))))
+    return out
+
+
 def feet_said(records):
     """THE GROUND UNDER THE FEET, AS ARCORE HELD IT (bridge 11, scan/lib/feet.js; docs/SCAN-PLAN.md 162): a walk's
     feet-NNNN.json records, [t ms, camera x, y, z, [[u, v, x, y, z, plane id, how far, the depth's y on the same line

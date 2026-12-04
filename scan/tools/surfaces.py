@@ -1737,6 +1737,13 @@ def load_walk(d):
                                       f"{np.percentile(np.abs(sh_[near_.sum(1) >= 3]), 90) * 39.37:.1f} in on the largest tenth; two pictures within about 5 s then differ over the squares both cover {lv0_['near'][0] * 39.37:.1f} in (rms, {lv0_['near'][1]} pairs), every pair {lv0_['before'] * 39.37:.1f} in.")
                 yl_, lv_ = CS.level_pictures(fit_w_[0], fit_w_[1], fit_w_[2], fp_, CELL, min_shared=10)
                 fit_w_ = fit_w_ + (yl_, ys_, _y0)
+                # HOW GOOD IS A SQUARE SEEN BY MANY PICTURES? (cloud_study.halves_by_count): the walk's own pictures in two
+                # halves, as fitted and with the pictures tied to each other
+                for nm_h, yy_h in (("as fitted", fit_w_[2]), ("the pictures tied to each other", yl_)):
+                    hb_ = CS.halves_by_count(fit_w_[0], fit_w_[1], yy_h, fp_, CELL)
+                    if hb_:
+                        STUDY_SAID.append(f"STUDY A SQUARE SEEN BY MANY PICTURES, walk {wname_}, {nm_h}: the walk's pictures in two halves (every other one), a square's height in each the middle of its pictures there; the two halves apart, by how many pictures each half had of the square: "
+                                          + "; ".join(f"{k_} or more ({n_:,} squares) {a_ * 39.37:.1f} in in the middle, 80% within {b_ * 39.37:.1f}" for k_, n_, a_, b_ in hb_) + ".")
                 # WHICH WAY THE PLANES TILT (docs/SCAN-PLAN.md 167): a lawn's real slope has no reason to follow where the
                 # camera happens to look, so the planes' slopes along the line of sight and across it should spread
                 # alike. A depth that is off by more the farther it reaches tilts every plane along the line of sight.
