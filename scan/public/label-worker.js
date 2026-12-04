@@ -19,7 +19,7 @@ import { IN_W, IN_H, toInput, guessOf, maskToGrid } from '/label-tools.js';
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
 const HF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2/dist/transformers.min.js';
 const SAM_MODEL = 'Xenova/slimsam-77-uniform';
-const KEEP = 4;                                    // the photos' looks kept (this one, the next, a step back)
+const KEEP = 2;                                    // the looks kept in EACH of the two outliners (this photo or the next, and a step back)
 
 let lab = null, sam = null;
 const looks = new Map();

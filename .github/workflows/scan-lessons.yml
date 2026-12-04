@@ -10,6 +10,12 @@ name: S7. Public pictures for the yard labeller, picked
 on:
   workflow_dispatch:
     inputs:
+      task:
+        description: 'pick: fetch pictures from the sources. walk: cut the picked pictures (less the rejected) to the phone frame and keep them as a walk for the label-correction page'
+        default: 'pick'
+      walk:
+        description: 'task walk: the name the pictures are kept under (public-N)'
+        default: 'public-1'
       counts:
         description: 'How many from each source'
         default: 'rugd=50 goose=50 coco=50 trimbot=30'
@@ -36,6 +42,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: The pictures, picked
+        if: inputs.task != 'walk'
         env:
           COUNTS: ${{ inputs.counts }}
           SEED: ${{ inputs.seed }}
@@ -45,6 +52,7 @@ jobs:
           pip install --quiet numpy pillow requests remotezip
           python -I scan/tools/lessons_fetch.py "$RUNNER_TEMP/lessons" $COUNTS seed=$SEED | tee lessons.txt
       - name: Into the bucket
+        if: inputs.task != 'walk'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -52,6 +60,21 @@ jobs:
         run: |
           set -o pipefail
           node scan/tools/lessons-r2.mjs put "$RUNNER_TEMP/lessons" $([ "$FRESH" = yes ] && echo fresh) | tee -a lessons.txt
+      - name: The picked pictures as a walk for the label-correction page
+        if: inputs.task == 'walk'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WALK: ${{ inputs.walk }}
+          SEED: ${{ inputs.seed }}
+        run: |
+          set -o pipefail
+          [[ "$WALK" =~ ^public-[0-9]{1,3}$ && "$SEED" =~ ^[0-9]{1,6}$ ]] || { echo "a walk named public-N, a number for the seed"; exit 1; }
+          pip install --quiet pillow
+          node scan/tools/lessons-r2.mjs get "$RUNNER_TEMP/lessons" | tee lessons.txt
+          python -I scan/tools/lessons_walk.py "$RUNNER_TEMP/lessons" "$RUNNER_TEMP/walk" seed=$SEED | tee -a lessons.txt
+          node scan/tools/twin-r2.mjs put "$WALK" "$RUNNER_TEMP"/walk/* | tail -1 | tee -a lessons.txt
+          echo "The owner labels them at the Yard AR site, /label.html?walk=$WALK" | tee -a lessons.txt
       - name: What was picked
         if: always()
         run: |

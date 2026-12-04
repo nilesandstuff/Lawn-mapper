@@ -63,7 +63,12 @@ function helper() {
   ask.post = (msg) => w.postMessage(msg);
   return ask;
 }
-const LW = helper(), SW = helper();
+// TWO OUTLINERS, TURN ABOUT (2026-12-04; the owner: "it would freeze up the page while it loaded, pre loading the next
+// picture helped, but it still could've been better"). A worker does one job at a time, and a photo's look takes it
+// 5-15 s on a phone: with one outliner, a tap on THIS photo waited behind the NEXT photo's look being made ahead.
+// Even photos use one worker and odd photos the other, so the next photo's look never stands in a tap's way.
+const LW = helper(), SWS = [helper(), helper()];
+const sideOf = (name) => Math.max(0, S.photos.indexOf(name)) & 1;
 S.emb = new Map();
 
 /* ---------- the yard labeller, on the phone ---------- */
@@ -83,13 +88,14 @@ async function guess(bitmap) {
 }
 
 /* ---------- SlimSAM, for "tap an object" ---------- */
-function sam() {
-  if (!S.sam) {
-    $('#obj-note').textContent = 'loading the outliner (about 10 MB, once)…';
-    S.sam = SW({ op: 'sam' }).then(() => { if (/loading the outliner/.test($('#obj-note').textContent)) $('#obj-note').textContent = ''; return true; });
-    S.sam.catch(() => { S.sam = null; });
+function sam(side = 0) {
+  S.sam ||= [null, null];
+  if (!S.sam[side]) {
+    if (!S.sam[1 - side]) $('#obj-note').textContent = 'loading the outliner (about 10 MB, once)…';
+    S.sam[side] = SWS[side]({ op: 'sam' }).then(() => { if (/loading the outliner/.test($('#obj-note').textContent)) $('#obj-note').textContent = ''; return true; });
+    S.sam[side].catch(() => { S.sam[side] = null; });
   }
-  return S.sam;
+  return S.sam[side];
 }
 /**
  * A PHOTO'S LOOK FOR THE OUTLINER, MADE BEFORE IT IS ASKED (the owner, 2026-11-28: "automatically load sam for the next
@@ -99,22 +105,22 @@ function sam() {
  */
 function embedOf(st) {
   if (!S.emb.has(st.name)) {
-    const pr = sam().then(() => SW({ op: 'embed', name: st.name, blob: st.blob }));
+    const side = sideOf(st.name), pr = sam(side).then(() => SWS[side]({ op: 'embed', name: st.name, blob: st.blob }));
     pr.catch(() => S.emb.delete(st.name));
     S.emb.set(st.name, pr);
-    for (const k of [...S.emb.keys()]) if (S.emb.size > 3 && k !== st.name && k !== S.cur?.name) { S.emb.delete(k); SW.post({ op: 'drop', name: k }); }
+    for (const k of [...S.emb.keys()]) if (S.emb.size > 3 && k !== st.name && k !== S.cur?.name) { S.emb.delete(k); SWS[sideOf(k)].post({ op: 'drop', name: k }); }
   }
   return S.emb.get(st.name);
 }
 /** The object at one tap (fx, fy: 0-1 across the photo) -> its outline on the label grid. */
 async function samMask(q) {
-  await sam();
-  const cur = S.cur;
+  const cur = S.cur, side = sideOf(cur.name);
+  await sam(side);
   let ready = false; const look = embedOf(cur).then((v) => { ready = true; return v; });
   await Promise.resolve();
   if (!ready) $('#obj-note').textContent = 'looking at this photo…';
   await look;
-  const r = await SW({ op: 'mask', name: cur.name, blob: cur.blob, x: q.x, y: q.y });
+  const r = await SWS[side]({ op: 'mask', name: cur.name, blob: cur.blob, x: q.x, y: q.y });
   $('#obj-note').textContent = `the outliner is ${Math.min(100, Math.round(100 * r.iou))}% sure of it`;
   return r.mask;
 }

@@ -42,7 +42,7 @@ from PIL import Image
 
 # one host answers 406 to a bare client name
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) lessons-fetch"}
-MAX_SIDE = 800
+MAX_SIDE = 1600   # large enough to cut a phone-shaped frame out of (lessons_walk.py); the first batch was kept at 800
 MIN_SHARE = 0.02          # a class counts as in a picture from this share of it
 
 RUGD_FRAMES = "http://rugd.vision/data/RUGD_frames-with-annotations.zip"
