@@ -1293,7 +1293,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     # the plane's slope ALONG the line from the camera's foot to the patch and ACROSS it (rise over run), and how far off the patch lies
                     vx_, vz_ = mid_f[0] - V[0, 3], mid_f[1] - V[2, 3]; vn_ = float(np.hypot(vx_, vz_)) or 1.0
                     FIT_CELLS.append((pk_[:, 0].astype(np.float32), pk_[:, 2].astype(np.float32), yf_.astype(np.float32), float(camh_f), sp_f, pic_no,
-                                      float((a_f * vx_ + b_f * vz_) / vn_), float((-a_f * vz_ + b_f * vx_) / vn_), vn_))
+                                      float((a_f * vx_ + b_f * vz_) / vn_), float((-a_f * vz_ + b_f * vx_) / vn_), vn_, float(k.get("t", 0))))
         except Exception:
             pass
         fa = os.path.join(d, k["name"].replace(".jpg", ".ade"))
@@ -1714,6 +1714,13 @@ def load_walk(d):
                 # WHICH WAY THE PLANES TILT (docs/SCAN-PLAN.md 167): a lawn's real slope has no reason to follow where the
                 # camera happens to look, so the planes' slopes along the line of sight and across it should spread
                 # alike. A depth that is off by more the farther it reaches tilts every plane along the line of sight.
+                # THE PHONE'S MEASURED HEIGHT, MINUTE BY MINUTE (2026-12-03; the owner carried it at 3 ft 11 in by the tape on
+                # the second lot's second walk, raised it to about 4.5 ft in the last three minutes and to 5-5.5 ft at roof
+                # corners): each minute's middle of the pictures' own heights over their fitted ground, and how many pictures.
+                tm_ = np.array([a_[9] for a_ in FIT_CELLS]); mn_ = np.floor((tm_ - tm_.min()) / 60.0).astype(int)
+                STUDY_SAID.append(f"STUDY THE PHONE OVER ITS OWN FITTED GROUND, MINUTE BY MINUTE, walk {wname_} (ft, pictures): "
+                                  + ", ".join(f"{k_ + 1}: {np.median(ch_[mn_ == k_]) * 3.281:.1f} ({int((mn_ == k_).sum())})" for k_ in range(int(mn_.max()) + 1) if (mn_ == k_).sum() >= 3)
+                                  + f"; over 4.3 ft in {int((ch_ > 1.31).sum())} pictures, over 4.9 ft in {int((ch_ > 1.49).sum())}.")
                 al_ = np.array([a_[6] for a_ in FIT_CELLS]); ac_ = np.array([a_[7] for a_ in FIT_CELLS]); vd_ = np.array([a_[8] for a_ in FIT_CELLS])
                 STUDY_SAID.append(f"STUDY WHICH WAY THE FITTED PLANES TILT, walk {wname_}: {len(al_):,} pictures, their patch {np.median(vd_) * 3.281:.1f} ft from the camera's foot in the middle; the plane's rise over run ALONG the line from the foot to the patch: "
                                   f"in the middle {100 * np.median(al_):+.1f}%, 10th-90th {100 * np.percentile(al_, 10):+.1f} to {100 * np.percentile(al_, 90):+.1f}%; ACROSS it: in the middle {100 * np.median(ac_):+.1f}%, 10th-90th {100 * np.percentile(ac_, 10):+.1f} to {100 * np.percentile(ac_, 90):+.1f}%.")
