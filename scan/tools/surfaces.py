@@ -1217,7 +1217,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             if len(mpts_) < 50:
                 mpts_ = None
     except Exception:
-        mpts_ = None CAM_OFF[0] = CAM_OFF[1] = 0; SKY_LABEL[0] = SKY_LABEL[1] = 0
+        mpts_ = None
+    CAM_OFF[0] = CAM_OFF[1] = 0; SKY_LABEL[0] = SKY_LABEL[1] = 0
     q_ = None
     if colour:
         try:
