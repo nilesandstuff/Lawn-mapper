@@ -8224,3 +8224,32 @@ owner's) is the test. Gravel, pool and hot tub are not learnt by any of these; t
 another labeller (155) and is not touched by this.
 MODAL RUNNING TOTAL of the $15: about $2.90.
 
+## 177. A replay on app 1.31: the depth is alive, and the near looks of separate stretches agree to about an inch (S8, walk 1796454517389; Sat 2026-12-05)
+
+THE WALK: a REPLAY of an earlier daylight recording through app 1.31 (the owner: "I did a replay and it uploaded.
+Didn't do the whole replay though"): 5.7 minutes, 307 pictures. Which recording was replayed is not known here.
+HARD:
+  - THE DEPTH IS ALIVE ON 1.31: the pictures' raw depth fills 92 to 98% of the grid each minute (the dusk walk of 173:
+    0%; the walk before it: 81-97%). So 1.31 did not take the depth away; 173's "most likely the light" stands, with
+    the app ruled out.
+  - A replay makes the near looks and sends them like a walk: 340 looks, 0.46 s apart in the middle.
+  - Of the 340, 106 had a fitted ground (20 squares or more on one plane), 31 quarter-metre squares in the middle
+    look, 0.5 in about their plane; the phone 4.29 ft over it in the middle (3.96 to 4.73). Many looks hold a few
+    squares only: of the depth's cells 1 to 9% a minute are sure a half or more, and the camera looked 17 degrees
+    down in the middle picture (the dusk walk 31, the second lot's second walk 37).
+  - DO LOOKS CLOSE IN TIME ERR TOGETHER? Somewhat. The same squares in two halves, the halves made three ways:
+        every other look        1+ looks a half (395 sq) 0.6 in, 80% within 1.5;  2+ (225) 0.4;  4+ (99) 0.3
+        every other 2 s         1+ (282 sq) 0.8 in, 80% within 1.7;  2+ (111) 0.5
+        every other 10 s        1+ (158 sq) 0.9 in, 80% within 1.7
+    Halves of alternate looks agree better (0.6 in) than halves of alternate 10 s (0.9 in): neighbours share some of
+    their error. But two SEPARATE 10 s stretches over the same square already agree to 0.9 in in the middle. The
+    pictures' own fitted ground, one look a half, gave 2.1 to 2.4 in (172, another walk and lot: not the same
+    squares, so the two are set side by side, not subtracted).
+SPECULATION:
+  - That an inch between separate stretches holds on a whole live walk, on slopes, and between walks. This is 158
+    squares of one replay.
+  - That the sureness bar (a half) is right for the app: it throws out over nine cells in ten. 172 found that a lower
+    bar with a longer reach was worse on the pictures; the near looks' own bar has not been tried lower.
+NEXT: a whole live walk in daylight on 1.31; then the near looks laid on the map's squares beside the pictures' ground,
+and the walks' halves and each other asked again with both.
+
