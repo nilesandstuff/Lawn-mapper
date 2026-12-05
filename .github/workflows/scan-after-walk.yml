@@ -72,7 +72,7 @@ jobs:
           MAPS_READ_TOKEN: ${{ secrets.MAPS_READ_TOKEN }}
           SITE: https://${{ vars.CUSTOM_DOMAIN }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          YARD_LABELLER: yard-labeller-v3
+          YARD_LABELLER: yard-labeller-v6
           STUDY: ${{ inputs.study }}
           BIG: ${{ inputs.big }}
         run: |

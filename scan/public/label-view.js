@@ -11,7 +11,7 @@
  */
 import { GW, GH, IN_W, IN_H, SURE, KINDS, GROUPS, codeOf, nameOfCode, colourOfCode, regionOf, stroke, encodeFix, decodeFix } from './label-tools.js';
 
-const LABELLER = 'yard-labeller-v3';
+const LABELLER = 'yard-labeller-v6';   // v6 (2026-12-05, docs/SCAN-PLAN.md 176): the owner's public pictures in, a public shrub taught as 'a shrub or an evergreen'
 const MODEL_URL = `/api/scan/model?name=${LABELLER}.onnx`;
 const UNSURE = 255;
 

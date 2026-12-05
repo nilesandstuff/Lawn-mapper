@@ -8198,3 +8198,29 @@ same 135 held-out pictures, the two runs side by side:
 NOT SWITCHED: the page and the maps stay on v3. On the map an evergreen taken for a shrub becomes "low plants", which
 is worse than v3's mistake of the other kind. MODAL RUNNING TOTAL of the $15: about $2.50.
 
+## 176. A public picture's "shrub" taught as "a shrub or an evergreen": evergreen comes back and the whole is the best yet; v6 is the labeller (S5 47490466393, 47492623120; Sat 2026-12-05)
+
+THE OWNER, asked how hedges and conifers were named on the public pictures: "I suppose I wasn't very consistent with
+hedges like boxwoods, i think they might have been sometimes called shrub on the public photos. I was very consistent
+with arborvitaes and evergreen trees though. And made an effort to single out evergreen trees when amongst
+deciduous." To the change below: "Agreed, good plan".
+THE CHANGE (yard_distill_prep.py, group 203): on a public picture a cell named shrub says only "a shrub or an
+evergreen" (67,516 cells); everything else as named; the owner's own walks untouched.
+HARD (two runs, v6 and v7, the same 135 held-out pictures of the owner's walks as 175):
+      every held-out owner cell   83.7, 83.7     (175: with the public pictures as named 80.6, 78.7; without 76.5, 74.8)
+      evergreen 87, 83   (as named 13, 20; without 72, 56)        pavers 73, 68 (without 0, 0)
+      plant 61, 58 (without 0, 0)      fence 58, 66 (without 55, 50)      grass 95, 94      tree 94, 94
+      building 95, 98      sky 98, 98      deck 74, 78 (without 86, 80)      bare ground 88, 86      movable 57, 51
+      mulch 42, 49      concrete 39, 77      gravel 7, 6      SHRUB 4, 3 (without 36, 41)      pool, hot tub 0
+  - Evergreen is now better than it was without the public pictures, and the whole is 7-9 points over that.
+  - THE COST IS SHRUB: 4 and 3% of the owner's own held-out shrub cells (9,877 of them) are found. Told that a public
+    shrub may be an evergreen, the labeller gives up shrub nearly everywhere. The owner's list puts shrub with trees
+    ("the distinction between them is not hugely important") and evergreen apart, so this is the cheaper mistake;
+    where the shrubs now go (evergreen, plant, tree) was not read from these runs.
+  - Deck is 2-12 points under the labeller without the public pictures in all four runs with them.
+SWITCHED: the corrections page and the map's update (S4) now use v6. Both lots' maps to be made again with it.
+SPECULATION: that the map is better for it. The score is on 135 pictures of three walks; the map's own look (the
+owner's) is the test. Gravel, pool and hot tub are not learnt by any of these; the map's hot tub comes by name from
+another labeller (155) and is not touched by this.
+MODAL RUNNING TOTAL of the $15: about $2.90.
+

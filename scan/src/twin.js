@@ -319,7 +319,7 @@ export async function reference(request, env, url, { isAdmin }) {
 /*
  * THE MODELS KEPT FOR THE PHONE (core session, 2026-11-28; scan/tools/model-put.mjs writes them under models/): the
  * label corrector (label.html) runs the yard labeller on the phone itself, so it reads the ONNX file and its kinds.
- *   GET /api/scan/model?name=yard-labeller-v3.onnx
+ *   GET /api/scan/model?name=yard-labeller-v6.onnx
  * The admin only. Kept by the browser a day: a new version is a new name.
  */
 export const MODEL = /^[a-z0-9][a-z0-9.-]{0,79}\.(onnx|json)$/;
