@@ -8258,3 +8258,31 @@ study too. First lot: ten walks, 3,535 + 897 pictures labelled by v6; 8 placed t
 corners, the dusk walk not placed; 7,599 plant squares for the record. Second lot: two walks, 1,508 pictures, both
 placed through the reference; 4,121 plant squares. NOT LOOKED AT by anyone yet: the owner's look is the test (176).
 
+## 178. The walk says while it is being walked that it is being wasted (lib/health.js; Sat 2026-12-05)
+
+THE OWNER, 2026-12-05: "Can we add some sort of in-app checks to let the user know if the walk is being wasted? Like
+if there's not enough good depth points because of lighting or the device? It sucks to do a walk only to have it
+discarded. Same goes for getting a fix. Like with that walk yesterday I checked the corners so many times... whenever
+i looked at a roof corner, the points In placed were still within a few inches of the roof corners, there was only
+big jumps towards the end. It feels like there should've been something usable from that... But even if there wasn't,
+I would've preferred to cut the walk short rather than keep trying. For either, we need to make sure it's not adding
+new stutters. And it needs to not be too aggressive... Only flagging walks that will be completely thrown out... it
+would be nice if it could provide guidance on how to recover the walk." (And of 177: "the recording I replayed was
+taken with a previous version of the app": so 177 shows app 1.31 READING a recording's depth, ARCore working it out
+again from the recorded pictures; a live walk on 1.31 in daylight has still not been made.)
+BUILT (HARD only in that its test passes; not yet seen on a phone):
+  - Three messages that STAY on the walk's screen while they are true and go when they are not: no depth for 15 s on
+    end (how to get it back); the phone's place lost for 10 s on end (how to get it back); and, from two minutes in,
+    a walk that has had depth for under a fifth of its time ("cannot be mapped as it stands: stop, or carry on only
+    if..."). A good walk is told nothing; a walk that loses its depth late is told only that there is none now. The
+    dusk walk of 173 would have been told at 21 s and at 2 minutes. The 2.4 s flash of 173 is replaced by these.
+  - No new work a frame: the page already counted each depth picture's holes on 8 x 14 cells for its own record; the
+    rule reads that one number.
+  - At the walk's end its log says what share of its time had depth; the same is kept in the walk's summary.
+NOT BUILT, AND OWED: (1) THE FIX. Corners that drift apart do not by themselves lose a walk (the map's update places
+a walk by what its depth saw, a stretch at a time; 8 of the first lot's 10 walks are placed so with their corners
+disagreeing). So no message is given for drift. What is owed is the other half of the owner's point: a walk whose
+track jumps LATE should keep its earlier stretches even when the reference cannot be matched, by its corners up to
+the jump (walk-fit.mjs takes the whole walk or nothing today). (2) A check of the DEVICE before a walk (does this
+phone give raw depth at all).
+

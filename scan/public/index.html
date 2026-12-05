@@ -73,6 +73,9 @@
   #bar button[hidden] { display: none; }
   #flash { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(0,0,0,.7); padding: 6px 12px; border-radius: 8px; opacity: 0; transition: opacity .2s; white-space: nowrap; max-width: 92vw; }
   #flash.show { opacity: 1; }
+  /* the walk's health (lib/health.js): stays on the screen while it is true */
+  #health { position: absolute; left: 8px; right: 8px; top: 22%; z-index: 6; background: rgba(120, 53, 15, .92); color: #fff; padding: 10px 12px; border-radius: 10px; font-size: .95rem; line-height: 1.35; border: 1px solid #f59e0b; pointer-events: none; }
+  #health[data-kind=wasted] { background: rgba(127, 29, 29, .94); border-color: #ef4444; }
   /* what the pin just dropped is (lib/things.js): a row over the buttons, gone by itself after a few seconds */
   #kinds { position: absolute; left: 8px; right: 8px; top: 64%; display: flex; flex-wrap: wrap; gap: 6px; z-index: 6; }
   #kinds[hidden] { display: none; }
@@ -193,6 +196,7 @@
   <div id="cross"></div>
   <div id="hud">Starting…</div>
   <div id="flash"></div>
+  <div id="health" hidden></div>
   <div id="kinds" hidden></div>
   <div id="guide" hidden><strong id="guide-say"></strong><span id="guide-detail"></span><i><b id="guide-bar"></b></i></div>
   <canvas id="mini" aria-label="Mini map: drag to move, pinch to zoom, double-tap to follow again"></canvas>

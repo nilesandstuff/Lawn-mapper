@@ -16,6 +16,7 @@ import { snapTo } from '/lib/lidar-marks.js';
 import { feetRecord, feetBuffer } from '/lib/feet.js';
 import { pointsBuffer } from '/lib/mappoints.js';
 import { nearRecord, nearBuffer } from '/lib/near.js';
+import { newHealth, noteHealth, healthSummary } from '/lib/health.js';
 import { mergePlanes } from '/lib/planes.js';
 import { levelDist, toLocal, fromLocal } from '/lib/frames.js';
 import { frameFor, bboxOf, toPx, fromPx, ringsOf, toMerc } from '/lib/photo.js';
@@ -1021,6 +1022,14 @@ function showLidar() {
 
 /* --------------------------------------------------------------- the AR */
 
+/** The walk's health on the screen (lib/health.js): a message that STAYS while it is true, and goes when it is not. */
+function sayHealth(r) {
+  if (!r) return;
+  const el = $('#health'); if (!el) return;
+  if (r.kind === 'ok') { if (!el.hidden) log('the walk is healthy again'); el.hidden = true; el.textContent = ''; return; }
+  el.textContent = r.text; el.hidden = false; el.dataset.kind = r.kind;
+  log(`walk health: ${r.kind}`);
+}
 function flash(text) { const f = $('#flash'); f.textContent = text; f.classList.add('show'); clearTimeout(flash.t); flash.t = setTimeout(() => f.classList.remove('show'), 2400); }
 const log = (what) => { st.errors.push({ t: Date.now(), what }); if (st.errors.length > 80) st.errors.shift(); };
 
@@ -1057,7 +1066,7 @@ async function startAR(engine, { anyway = false } = {}) {
   st.holdUploads = st.holdLast = !!$('#hold-uploads')?.checked;
   if (st.holdUploads) st.outbox?.hold?.(true);
   tellApp(st.upStatus || { pending: 0 });   // the keep-running service starts now, while the app is in front
-  st.dy = null; st.dyFrom = null; st.planes = null; st.feet = null; st.pts = null; st.near = null; st.noDepth = 0; st.noDepthSaid = 0; st.noDepthTimes = 0; st.planesSentAt = 0; st.gpsTrail = []; st.anchors = newAnchors(); st.nudge = null; st.depthFill = null; st.geoTrail = []; st.geoSeen = null; st.sem = newSemCount(); st.lastSem = null; st.semDims = null; st.occ = null; st.occFull = 0; st.occAt = 0; st.walkGround = new Map(); st.spikes = { pictures: 0, cells: 0, flagged: 0 }; st.walkAsk = null; st.walkAt = 0; st.walkStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null }; st.crumbs = newCrumbs();
+  st.dy = null; st.dyFrom = null; st.planes = null; st.feet = null; st.pts = null; st.near = null; st.health = newHealth(); st.tracked = false; sayHealth({ kind: 'ok' }); st.planesSentAt = 0; st.gpsTrail = []; st.anchors = newAnchors(); st.nudge = null; st.depthFill = null; st.geoTrail = []; st.geoSeen = null; st.sem = newSemCount(); st.lastSem = null; st.semDims = null; st.occ = null; st.occFull = 0; st.occAt = 0; st.walkGround = new Map(); st.spikes = { pictures: 0, cells: 0, flagged: 0 }; st.walkAsk = null; st.walkAt = 0; st.walkStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null }; st.crumbs = newCrumbs();
   st.walk.checks = [];
   st.L = newLocate(); st.L.spacing = st.lid.overlay?.picture?.marks?.spacing ?? null; st.sight = null; st.sightPaused = false; st.sightEndedAt = 0; st.roofsDone = null; st.resighted = new Set(); st.resightOf = null; st.rescan = null;
   st.prevStand = new Map(); st.prevGround = new Map(); st.prevAsk = null; st.prevCand = null; st.prevAt = 0; st.prevStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null, lastMs: null };
@@ -1347,6 +1356,8 @@ function frameWork(f) {
   if (f.geo) noteGeo(f, odo);
   if (f.planes) notePlanes(f.planes);
   if (f.feet && f.pose && st.twin) { const part = (st.feet ||= feetBuffer()).add(feetRecord(f.t, f.pose.position, f.feet)); if (part) sendTwin([part]); }   // bridge 11 (lib/feet.js)
+  // the walk's health, every moment (lib/health.js): the phone's place counts as lost only once it has had one
+  if (st.health && st.walk) { if (f.tracking === 'normal') st.tracked = true; sayHealth(noteHealth(st.health, { t: f.t, tracking: !st.tracked || f.tracking === 'normal' })); }
   if (f.near && st.twin) { const part = (st.near ||= nearBuffer()).add(nearRecord(f.t, f.near)); if (part) sendTwin([part]); }   // bridge 13 (lib/near.js)
   if (f.pts && st.twin) { for (const part of (st.pts ||= pointsBuffer()).add(f.t, f.pts)) sendTwin([part]); }   // bridge 12 (lib/mappoints.js)
   if (f.sem) st.lastSem = { t: f.t, sem: f.sem };
@@ -1415,18 +1426,8 @@ function frameWork(f) {
         if (d > 0 && f.depth.conf && f.depth.minConf != null) { const c = f.depth.conf(x, y); if (c != null && c < f.depth.minConf) df.weak++; }
       }
     }
-    /* THE PHONE HAS LOST ITS DEPTH: SAY SO DURING THE WALK (2026-12-04). A walk begun at dusk kept depth for its first six
-       seconds and none for the next 24 minutes (its pictures' raw depth 0% filled, against 81-97% the day before): no
-       ground, no walls, a fix that wandered 41 ft, and nothing said until the map could not place it. Ten seconds of
-       depth pictures that are nearly all holes is said on the screen, and again each minute it goes on. */
-    if (f.depth.m && typeof holes === 'number') {
-      st.noDepth = holes >= 0.95 * 112 ? (st.noDepth || 0) + 1 : 0;
-      if (st.noDepth >= 40 && Date.now() - (st.noDepthSaid || 0) > 60000) {
-        st.noDepthSaid = Date.now(); st.noDepthTimes = (st.noDepthTimes || 0) + 1;
-        flash('No depth: the phone cannot measure distances right now (too dark, or moving too fast). This part of the walk will not map.');
-        log(`no depth for ${Math.round(st.noDepth * DEPTH_EVERY / 1000)} s (said ${st.noDepthTimes} time${st.noDepthTimes === 1 ? '' : 's'})`);
-      }
-    }
+    // IS THE WALK BEING WASTED? (lib/health.js, 2026-12-05): this depth picture's holes, counted above on 8 x 14 cells
+    if (f.depth.m && typeof holes === 'number' && st.health) sayHealth(noteHealth(st.health, { t: f.t, holes: holes / 112, tracking: true }));
     const near = pts.filter((p) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) <= LIVE_RANGE);
     // THE WHOLE WALK'S GROUND (walkfix.js): one ARCore ground point per half metre of the walk, for its placement
     if (L.groundY != null && st.walkGround && st.walkGround.size < 8000) for (const p of near) {
@@ -2162,6 +2163,7 @@ function finish() {
     sendPlanes();
     { const rest = st.feet?.flush(); if (rest) sendTwin([rest]); if (st.feet) log(`the ground under the feet, as ARCore held it: ${st.feet.count} moments kept with the walk`); }
     { const rest = st.near?.flush(); if (rest) sendTwin([rest]); if (st.near) log(`the ground near the feet, by each depth picture: ${st.near.count.toLocaleString()} looks kept with the walk`); }
+    if (st.health) { try { const hs = healthSummary(st.health); s.health = hs; if (hs.depthShare != null) log(`this walk had depth for ${Math.round(100 * hs.depthShare)}% of its time${hs.lostS ? `, and the phone lost its place for ${hs.lostS} s` : ''}${hs.worst === 'wasted' ? ': AS IT STANDS IT CANNOT BE MAPPED' : ''}`); } catch { /* the walk ends either way */ } sayHealth({ kind: 'ok' }); }
     if (st.pts) { for (const part of st.pts.flush()) sendTwin([part]); log(`the points ARCore itself tracks: ${st.pts.count.toLocaleString()} kept with the walk`); }
     sendTwin(flush(st.twin, Date.now(), liveOf(L, w, { ended: true, summary: s.id, crumbs: crumbs ? crumbs.list : null, walk: L?.walk?.ok ? { T: L.walk.T, share: L.walk.share, margin: L.walk.margin, walkedM: L.walk.walkedM, from: L.walk.from } : null, recordOnly: !!st.recordOnly, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: st.anchors ? anchorsKept(st.anchors) : null, prev: prevKept() })));
     s.twin = { ...st.twin.counts, camera: st.twin.camera, off: st.twinUp.off };
