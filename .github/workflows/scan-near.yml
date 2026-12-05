@@ -37,6 +37,6 @@ jobs:
           [[ "$WALK" =~ ^[0-9]{13}$ ]] || { echo "not a walk id"; exit 1; }
           echo "THE WALK: $WALK"
           pip install --quiet numpy scipy
-          node scan/tools/twin-r2.mjs parts "$WALK" w 'near-*' 'feet-*' meta.json live.json 'keys-*' 'key-*.rdepth' 'track-*' | tail -1
+          node scan/tools/twin-r2.mjs parts "$WALK" w 'near-*' 'feet-*' meta.json live.json 'keys-*' 'key-*.rdepth' 'key-*.sdepth' 'track-*' | tail -1
           echo "=============================================================="
           python -I scan/tools/near_study.py w | cut -c1-6000

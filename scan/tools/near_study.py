@@ -124,3 +124,36 @@ try:
         print("near-study: the walk's own record says " + json.dumps(keep)[:900] + "; its fields: " + ", ".join(sorted(j.keys()))[:500])
 except Exception as e:  # noqa: BLE001
     print(f"near-study: the feet's depth could not be read ({type(e).__name__})")
+
+# THE SMOOTHED DEPTH BESIDE THE RAW (2026-12-05; the owner, of the dusk walk: "it had just no good depth at all? That's...
+# Weird. To me that seems like a separate issue rather than lighting. Because the hit test cursor being displayed was
+# working"). Each kept picture also has ARCore's SMOOTHED depth (key-NNNN.sdepth, the one its hit test reads): is that
+# empty too, or only the raw one?
+try:
+    import numpy as np
+    S_ = []
+    for k in (keys if "keys" in dir() else []):
+        fsd, fr = os.path.join(d, k["name"].replace(".jpg", ".sdepth")), os.path.join(d, k["name"].replace(".jpg", ".rdepth"))
+        if not (os.path.exists(fsd) and os.path.exists(fr)):
+            continue
+        sd, r = np.fromfile(fsd, dtype="<u2"), np.fromfile(fr, dtype="<u2")
+        nx, ny = int(sd[0]), int(sd[1])
+        if len(sd) < 2 + nx * ny or len(r) < 2 + nx * ny:
+            continue
+        a, b = sd[2:2 + nx * ny] / 1000.0, r[2:2 + nx * ny] / 1000.0
+        both = (a > 0.4) & (b > 0.4)
+        S_.append((float(k.get("t", 0)), float((a > 0.4).mean()), float((b > 0.4).mean()), float(np.median(a[a > 0.4])) if (a > 0.4).any() else float("nan"),
+                   float(np.median(np.abs(a[both] - b[both]))) if both.sum() > 50 else float("nan"), float(np.std(a[a > 0.4])) if (a > 0.4).any() else float("nan")))
+    if S_:
+        A = np.array(S_); t0 = A[:, 0].min(); un = 1000.0 if np.median(np.diff(np.sort(A[:, 0]))) > 50 else 1.0
+        mn = np.floor((A[:, 0] - t0) / un / 60.0).astype(int)
+        print(f"STUDY THE SMOOTHED DEPTH BESIDE THE RAW, {len(A):,} pictures, minute by minute (the smoothed grid filled %; the raw grid filled %; the smoothed's middle distance ft; how far its distances spread within a picture, ft): "
+              + "; ".join(f"{100 * np.median(A[mn == q, 1]):.0f}, {100 * np.median(A[mn == q, 2]):.0f}, {np.nanmedian(A[mn == q, 3]) * 3.281:.0f}, {np.nanmedian(A[mn == q, 5]) * 3.281:.0f}" for q in range(int(mn.max()) + 1) if (mn == q).any()))
+        # does the smoothed depth CHANGE from picture to picture (alive), or is it one picture held (dead)?
+        ch = [float(np.mean(np.abs(np.fromfile(os.path.join(d, x1["name"].replace(".jpg", ".sdepth")), dtype="<u2")[2:].astype(np.float64) - np.fromfile(os.path.join(d, x0["name"].replace(".jpg", ".sdepth")), dtype="<u2")[2:].astype(np.float64))) / 1000.0)
+              for x0, x1 in zip(keys[100:400:10], keys[101:401:10]) if os.path.exists(os.path.join(d, x0["name"].replace(".jpg", ".sdepth"))) and os.path.exists(os.path.join(d, x1["name"].replace(".jpg", ".sdepth")))
+              and os.path.getsize(os.path.join(d, x0["name"].replace(".jpg", ".sdepth"))) == os.path.getsize(os.path.join(d, x1["name"].replace(".jpg", ".sdepth")))]
+        if ch:
+            print(f"STUDY THE SMOOTHED DEPTH FROM ONE PICTURE TO THE NEXT ({len(ch)} pairs through the walk): its cells change by {np.median(ch) * 3.281:.2f} ft in the middle pair, {np.percentile(ch, 10) * 3.281:.2f} at the stillest tenth (0.00 would be one picture held)")
+except Exception as e:  # noqa: BLE001
+    print(f"near-study: the smoothed depth could not be read ({type(e).__name__}: {str(e)[:100]})")
