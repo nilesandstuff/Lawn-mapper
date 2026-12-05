@@ -55,6 +55,7 @@ try:
     if keys:
         SS.pose_keys(keys, SS.read_track(d))
         rows = []
+        DEPTHS = []
         for k in keys:
             fr = os.path.join(d, k["name"].replace(".jpg", ".rdepth"))
             if not os.path.exists(fr) or k.get("c2w") is None:
@@ -79,6 +80,8 @@ try:
             band = (dr > 0.4) & (dr < 2.6)
             c = conf[m]
             fwd = -V[:3, 2]   # the camera looks down its own -Z
+            DEPTHS.append((float(k.get('t', 0)), float((dist > 0.4).mean()), float(np.median(dist[dist > 0.4])) if (dist > 0.4).any() else float('nan'), float((conf[dist > 0.4] >= 0.5).mean()) if (dist > 0.4).any() else 0.0,
+                           float(band.sum()) / max(1, int(m.sum())), float(np.median(dr[hd <= 2.5])) if (hd <= 2.5).any() else float('nan')))
             rows.append((float(k.get("t", 0)), int((band & (hd <= 2.5) & (c >= 0.5)).sum()), int((band & (hd <= 2.5)).sum()), int((band & (hd <= 3.5) & (c >= 0.5)).sum()),
                          int((band & (hd <= 4.5) & (c >= 0.5)).sum()), float(hd[band & (c >= 0.5)].min()) if (band & (c >= 0.5)).any() else float("nan"),
                          float(np.degrees(np.arcsin(np.clip(fwd[1], -1, 1)))), nx * ny))
@@ -93,5 +96,10 @@ try:
             t0 = a[:, 0].min(); un = 1000.0 if np.median(np.diff(np.sort(a[:, 0]))) > 50 else 1.0
             mn = np.floor((a[:, 0] - t0) / un / 60.0).astype(int)
             print("STUDY THE SAME, minute by minute (pictures; of them with 10 such cells within 2.5 m): " + ", ".join(f"{int((mn == q).sum())}/{int(((mn == q) & (a[:, 1] >= 10)).sum())}" for q in range(int(mn.max()) + 1)))
+        if DEPTHS:
+            D = np.array(DEPTHS); t0 = D[:, 0].min(); un = 1000.0 if np.median(np.diff(np.sort(D[:, 0]))) > 50 else 1.0
+            mn = np.floor((D[:, 0] - t0) / un / 60.0).astype(int)
+            print("STUDY THE PICTURES' RAW DEPTH ITSELF, minute by minute (the share of the grid with any depth %; the middle distance ft; of the cells with depth, sure a half or more %; of them, 0.4-2.6 m under the camera %; the cells within 2.5 m of the foot lie this far under the camera, ft): "
+                  + "; ".join(f"{100 * np.median(D[mn == q, 1]):.0f}, {np.nanmedian(D[mn == q, 2]) * 3.281:.0f}, {100 * np.median(D[mn == q, 3]):.0f}, {100 * np.median(D[mn == q, 4]):.0f}, {np.nanmedian(D[mn == q, 5]) * 3.281:.1f}" for q in range(int(mn.max()) + 1) if (mn == q).any()))
 except Exception as e:  # noqa: BLE001
     print(f"near-study: the pictures could not be put to the rule ({type(e).__name__}: {str(e)[:120]})")
