@@ -19,6 +19,16 @@ files = sorted(x for x in os.listdir(d) if re.fullmatch(r"near-\d{4}\.json", x))
 for f in files:
     looks += (json.load(open(os.path.join(d, f))).get("looks") or [])
 print(f"near-study: {len(files)} files, {len(looks):,} looks", flush=True)
+# when the looks came and how much each held (seconds from the first; squares; depth pixels), and the feet records beside them
+if looks:
+    t0 = min(float(r[0]) for r in looks)
+    print("near-study: looks at s " + ", ".join(f"{(float(r[0]) - t0) / 1000:.0f} ({len(r[4]) // 4} sq, {sum(r[4][3::4])} px)" for r in looks[:60]))
+ft = []
+for f in sorted(x for x in os.listdir(d) if re.fullmatch(r"feet-\d{4}\.json", x)):
+    ft += (json.load(open(os.path.join(d, f))).get("feet") or [])
+if ft:
+    tf = sorted(float(r[0]) for r in ft)
+    print(f"near-study: the feet records beside them (bridge 11, asked every second): {len(ft):,} over {(tf[-1] - tf[0]) / 60000:.1f} minutes" + (f"; the first near look came {(min(float(r[0]) for r in looks) - tf[0]) / 1000:.0f} s after the first feet record" if looks else ""))
 if looks:
     ts = sorted(float(r[0]) for r in looks)
     span = (ts[-1] - ts[0]) / 60000.0
