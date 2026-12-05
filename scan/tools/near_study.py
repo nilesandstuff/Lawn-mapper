@@ -103,3 +103,24 @@ try:
                   + "; ".join(f"{100 * np.median(D[mn == q, 1]):.0f}, {np.nanmedian(D[mn == q, 2]) * 3.281:.0f}, {100 * np.median(D[mn == q, 3]):.0f}, {100 * np.median(D[mn == q, 4]):.0f}, {np.nanmedian(D[mn == q, 5]) * 3.281:.1f}" for q in range(int(mn.max()) + 1) if (mn == q).any()))
 except Exception as e:  # noqa: BLE001
     print(f"near-study: the pictures could not be put to the rule ({type(e).__name__}: {str(e)[:120]})")
+
+# DID ARCORE ITSELF HAVE DEPTH? The feet records (bridge 11) carry, beside each plane hit, the depth ARCore's own hit
+# test found on the same line (its smoothed depth, not read through this app's grid): none there too means ARCore had
+# no depth, not that the app stopped reading it.
+try:
+    if ft:
+        tf0 = min(float(r[0]) for r in ft)
+        per = {}
+        for r in ft:
+            q = int((float(r[0]) - tf0) / 60000.0)
+            a = per.setdefault(q, [0, 0])
+            for h in r[4]:
+                a[0] += 1; a[1] += 1 if (len(h) > 7 and h[7] is not None) else 0
+        print("STUDY ARCORE'S OWN DEPTH ON THE FEET'S LINES, minute by minute (plane hits / of them with a depth on the same line): " + ", ".join(f"{v[0]}/{v[1]}" for _, v in sorted(per.items())))
+    lv = os.path.join(d, "live.json")
+    if os.path.exists(lv):
+        j = json.load(open(lv))
+        keep = {k: j[k] for k in ("depthType", "depthFill", "app", "bridge", "engine", "spikes", "counts") if k in j}
+        print("near-study: the walk's own record says " + json.dumps(keep)[:900] + "; its fields: " + ", ".join(sorted(j.keys()))[:500])
+except Exception as e:  # noqa: BLE001
+    print(f"near-study: the feet's depth could not be read ({type(e).__name__})")
