@@ -8253,3 +8253,8 @@ SPECULATION:
 NEXT: a whole live walk in daylight on 1.31; then the near looks laid on the map's squares beside the pictures' ground,
 and the walks' halves and each other asked again with both.
 
+BOTH LOTS' MAPS MADE AGAIN WITH v6 (S4 47494847792, 47508237189; Sat 2026-12-05, done 6:09 am Eastern), each kept for
+study too. First lot: ten walks, 3,535 + 897 pictures labelled by v6; 8 placed through the reference, 1 by its own
+corners, the dusk walk not placed; 7,599 plant squares for the record. Second lot: two walks, 1,508 pictures, both
+placed through the reference; 4,121 plant squares. NOT LOOKED AT by anyone yet: the owner's look is the test (176).
+
