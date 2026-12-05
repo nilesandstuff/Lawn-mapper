@@ -8146,3 +8146,35 @@ SPECULATION (nothing counted yet):
   - A rule to try: a tree-named point within a few inches of a wall's own face (the walls point by point, 131-134) and
     with built points all round it in the same picture is the wall. To be measured before it is believed.
 
+## 175. The yard labeller taught with and without the owner's public pictures: one run each (S5 47470179950, 47473830059; Sat 2026-12-05, Eastern)
+
+THE OWNER, 2026-12-05: "I label corrected 86 pictures. I think that's good for now. It may or may not help anything
+with my 2 properties, but it'll certainly help in the long term because there were lots of examples from other
+regions." Of the 266 cuts of public-1, 81 came out with lessons.
+WHAT WAS RUN: the same recipe as 131 (the owner's names and corrections only, SegFormer-B0, 14 passes), the kinds as
+they now stand (26: building for house and shed, wall, pergola, snow, other solid, other open, water body), on the
+three named walks (the second lot's two walks carry no names and no corrections yet and were left out); once WITH
+public-1 (623 pictures; kept as v4) and once WITHOUT (542; kept as v94, a trial's name). The public pictures are
+taught on and never held out, so both are judged on the SAME 135 held-out pictures of the owner's own walks.
+HARD (ONE RUN EACH; how much two runs of one recipe differ has NOT been measured, so a kind's swing is not yet a
+finding):
+      every held-out owner cell     with 80.6%     without 76.5%     (the yardstick, CLIPSeg, on them: 60%)
+      by kind, with / without (held-out cells):
+        grass 96 / 90 (294,956)        building 97.5 / 97.8 (224,082)   deck 76 / 86 (93,598)
+        bare ground 93 / 95 (78,908)   pavers 67 / 0 (63,902)           evergreen 13 / 72 (46,095)
+        tree 92 / 93 (45,991)          plant 48 / 0 (42,329)            movable 57 / 53 (37,978)
+        mulch 29 / 34 (19,613)         hot tub 0 / 0 (11,358)           shrub 7 / 37 (9,877)
+        sky 98 / 98 (9,539)            gravel 4 / 4 (8,758)             fence 72 / 55 (3,383)
+        concrete 80 / 51 (1,047)       pool 0 / 0 (138)
+  - With the public pictures the whole is 4 points better on the owner's own yards, pavers and low plants are found
+    where they were not at all, and fence is up 17 points on few cells.
+  - EVERGREEN FELL FROM 72 TO 13 (taken mostly for shrub), shrub from 37 to 7, deck from 86 to 76. The owner's list
+    wants evergreen apart from tree and shrub, so this is the row that matters.
+SPECULATION:
+  - Why evergreen fell: the public pictures name "tree" for any stand that is not evergreens alone (the owner's rule
+    of 2026-12-04), and hold many clipped shrubs and hedges that are evergreen in fact and "shrub" by name; the
+    labeller may have learnt that dark dense green is shrub. Or it is one run's luck. Not known.
+  - That the gain on pavers and plants is the public pictures' doing and not a run's luck.
+NEXT: the same two again (v5, v95) to see how far two runs of one recipe lie apart; nothing is switched to v4 until
+then. MODAL: about $0.20 a run; RUNNING TOTAL of the $15 about $2.10 after these two, about $2.50 after the next two.
+
