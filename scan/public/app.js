@@ -1057,7 +1057,7 @@ async function startAR(engine, { anyway = false } = {}) {
   st.holdUploads = st.holdLast = !!$('#hold-uploads')?.checked;
   if (st.holdUploads) st.outbox?.hold?.(true);
   tellApp(st.upStatus || { pending: 0 });   // the keep-running service starts now, while the app is in front
-  st.dy = null; st.dyFrom = null; st.planes = null; st.feet = null; st.pts = null; st.near = null; st.planesSentAt = 0; st.gpsTrail = []; st.anchors = newAnchors(); st.nudge = null; st.depthFill = null; st.geoTrail = []; st.geoSeen = null; st.sem = newSemCount(); st.lastSem = null; st.semDims = null; st.occ = null; st.occFull = 0; st.occAt = 0; st.walkGround = new Map(); st.spikes = { pictures: 0, cells: 0, flagged: 0 }; st.walkAsk = null; st.walkAt = 0; st.walkStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null }; st.crumbs = newCrumbs();
+  st.dy = null; st.dyFrom = null; st.planes = null; st.feet = null; st.pts = null; st.near = null; st.noDepth = 0; st.noDepthSaid = 0; st.noDepthTimes = 0; st.planesSentAt = 0; st.gpsTrail = []; st.anchors = newAnchors(); st.nudge = null; st.depthFill = null; st.geoTrail = []; st.geoSeen = null; st.sem = newSemCount(); st.lastSem = null; st.semDims = null; st.occ = null; st.occFull = 0; st.occAt = 0; st.walkGround = new Map(); st.spikes = { pictures: 0, cells: 0, flagged: 0 }; st.walkAsk = null; st.walkAt = 0; st.walkStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null }; st.crumbs = newCrumbs();
   st.walk.checks = [];
   st.L = newLocate(); st.L.spacing = st.lid.overlay?.picture?.marks?.spacing ?? null; st.sight = null; st.sightPaused = false; st.sightEndedAt = 0; st.roofsDone = null; st.resighted = new Set(); st.resightOf = null; st.rescan = null;
   st.prevStand = new Map(); st.prevGround = new Map(); st.prevAsk = null; st.prevCand = null; st.prevAt = 0; st.prevStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null, lastMs: null };
@@ -1403,14 +1403,28 @@ function frameWork(f) {
       }
       st.occ = { w: OW, h: OH, data: od, t: f.t };
     }
+    let holes = null;
     if (f.depth.m) {
       const df = (st.depthFill ||= { frames: 0, cells: 0, zero: 0, far: 0, weak: 0, minConf: f.depth.minConf ?? null });
       df.frames++;
+      holes = 0;
       for (let i = 0; i < 8; i++) for (let j = 0; j < 14; j++) {
         const x = (i + 0.5) / 8, y = (j + 0.5) / 14, d = f.depth.m(x, y); df.cells++;
-        if (d === 0) df.zero++; else if (d > 8) df.far++;
+        if (d === 0) { df.zero++; holes++; } else if (d > 8) df.far++;
         // depth given but under the app's confidence cut (the app's grids only): dropped
         if (d > 0 && f.depth.conf && f.depth.minConf != null) { const c = f.depth.conf(x, y); if (c != null && c < f.depth.minConf) df.weak++; }
+      }
+    }
+    /* THE PHONE HAS LOST ITS DEPTH: SAY SO DURING THE WALK (2026-12-04). A walk begun at dusk kept depth for its first six
+       seconds and none for the next 24 minutes (its pictures' raw depth 0% filled, against 81-97% the day before): no
+       ground, no walls, a fix that wandered 41 ft, and nothing said until the map could not place it. Ten seconds of
+       depth pictures that are nearly all holes is said on the screen, and again each minute it goes on. */
+    if (f.depth.m && typeof holes === 'number') {
+      st.noDepth = holes >= 0.95 * 112 ? (st.noDepth || 0) + 1 : 0;
+      if (st.noDepth >= 40 && Date.now() - (st.noDepthSaid || 0) > 60000) {
+        st.noDepthSaid = Date.now(); st.noDepthTimes = (st.noDepthTimes || 0) + 1;
+        flash('No depth: the phone cannot measure distances right now (too dark, or moving too fast). This part of the walk will not map.');
+        log(`no depth for ${Math.round(st.noDepth * DEPTH_EVERY / 1000)} s (said ${st.noDepthTimes} time${st.noDepthTimes === 1 ? '' : 's'})`);
       }
     }
     const near = pts.filter((p) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) <= LIVE_RANGE);

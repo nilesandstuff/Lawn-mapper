@@ -8091,3 +8091,45 @@ SPECULATION:
 
 NOT DONE: surfaces.py does not read near-NNNN.json yet (there is no walk with them); BELIEVED stays off.
 
+## 173. The first walk on app 1.31 had no depth after its first six seconds; what the near looks can say waits for a walk in daylight (S4 47446001536; S8 runs of Fri 2026-12-04, 8-9 pm Eastern)
+
+THE WALK: the owner's first lot, 1796420902873, 897 pictures over 24 minutes, begun about 4:50 pm Eastern. The owner:
+"it was overcast and a ln overall dreary day, and it started to get darker towards the end of the walk. I believe that
+explains the fix getting lost towards the end"; "there were some stutters"; "i did the wall-ground looks very very
+thoroughly, and looked at many spots several times".
+HARD:
+  - THE MAP COULD NOT PLACE IT: a corner marked again lay 493 in (41 ft) from itself, and no stretch of the walk could
+    be matched to the map's reference (49 tried). So nothing of it is on the map.
+  - THE NEAR LOOKS (bridge 13) WORK AND THEN STOP: 13 looks in the walk's first 6 seconds, 0.4-0.5 s apart, 38 to 65
+    quarter-metre squares each from 550 to 2,300 depth pixels, falling away look by look (2,316, 2,081, 2,042, 1,999,
+    1,451, 1,312, 1,127, 1,264, 747, 554, 76) and then none for 24 minutes. The feet records beside them (asked every
+    second) came all walk long: 1,108.
+  - IT WAS THE DEPTH, NOT THE SAMPLER. The walk's own kept pictures, their raw depth on its 9,216-cell grid: 0% of the
+    grid holds any depth in the middle picture of every minute of the walk. The second lot's walk of the day before,
+    by the same tool: 81 to 97% a minute. Put to the app's own rule (sure a half or more, 0.4-2.6 m under the camera,
+    within 2.5 m of its foot), 6 of this walk's 897 pictures have 10 such cells, all in its first minute; reaching to
+    4.5 m changes nothing (6); the walk before: 572 of 713 (80%). The camera looked 31 degrees down in the middle
+    picture, so there was ground to see.
+  - ARCore's own hit test still found a depth point on some of the feet's lines: 0 to 122 a minute of 34 to 354 plane
+    hits (the walk before: 0 to 113 of 171 to 348). So ARCore's smoothed depth was not wholly gone; its raw depth was.
+SPECULATION:
+  - WHY. Most likely the light: the walk began at about sunset under cloud, and ARCore's depth comes from the camera's
+    own pictures moving. The first seconds, with the phone held still at the start, kept a little. NOT RULED OUT: that
+    app 1.31 itself is at fault. It is the only walk made with 1.31, and 1.31's one change sits where the raw depth is
+    read (it reads the copy, after the copy is made, and changes nothing; but that is an argument, not a measurement).
+    A minute's walk on 1.31 in daylight settles it: S8 says in a minute whether its pictures hold depth.
+  - That the lost fix (41 ft) is the same cause: with no depth the page has no walls or ground to hold the walk to
+    the map by.
+BUILT ON IT:
+  - The page now SAYS SO DURING THE WALK: ten seconds of depth pictures that are nearly all holes puts "No depth..."
+    on the screen, and again each minute it goes on (app.js). Until now the first word of it came from the map
+    failing to place the walk, an hour after.
+  - S8 (scan-near.yml, near_study.py): one walk's near looks, feet and pictures' raw depth studied in the walk's own
+    frame, no map needed, in about a minute.
+  - Two faults of the automatic update, found on this walk and mended (after.js, afterplan.js settledOf): a walk whose
+    parts are sent after the walk passed for finished while it was still being walked (the map was made again from
+    6 of its pictures, and from a 6-picture false start 55 s before it); and a second run was started 50 minutes into
+    the first, which threw out a run started by hand.
+NOT ANSWERED, STILL: whether looks 0.4 s apart err separately (172). The measure is ready (near_said: halves of every
+other look, of every other 2 s, of every other 10 s).
+
