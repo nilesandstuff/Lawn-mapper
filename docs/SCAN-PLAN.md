@@ -8178,3 +8178,23 @@ SPECULATION:
 NEXT: the same two again (v5, v95) to see how far two runs of one recipe lie apart; nothing is switched to v4 until
 then. MODAL: about $0.20 a run; RUNNING TOTAL of the $15 about $2.10 after these two, about $2.50 after the next two.
 
+THE SAME TWO AGAIN (S5 47476937610 kept as v5, 47480212593 as v95; Sat 2026-12-05): HARD, now two runs each on the
+same 135 held-out pictures, the two runs side by side:
+      every held-out owner cell     with 80.6, 78.7     without 76.5, 74.8
+      pavers      with 67, 73    without 0, 0         plant     with 48, 46    without 0, 0
+      fence       with 72, 66    without 55, 50       evergreen with 13, 20    without 72, 56
+      deck        with 76, 77    without 86, 80       grass     with 96, 93    without 90, 86
+      concrete    with 80, 68    without 51, 0        shrub     with 7, 34     without 36, 41
+      bare ground with 93, 60    without 95, 94       mulch     with 29, 37    without 34, 75
+      gravel      with 4, 16     without 4, 5         movable   with 57, 61    without 53, 53
+      building 98, tree 92-95, sky 98 in all four; pool and hot tub 0 in all four.
+  - TWO RUNS OF ONE RECIPE differ by about 2 points on the whole, and by tens of points on the small kinds (mulch 34
+    and 75, bare ground 93 and 60, shrub 7 and 34, concrete 51 and 0): those rows say nothing yet.
+  - WHAT HOLDS IN BOTH PAIRS: with the public pictures the whole is about 4 points better; pavers and low plants are
+    found (none without); fence is 16-17 points better; grass 6-7 better. AND EVERGREEN IS FAR WORSE (13 and 20
+    against 72 and 56); deck a little worse (76-77 against 80-86).
+  - So 175's evergreen fall is not one run's luck. Why is still SPECULATION (how evergreen hedges and conifers were
+    named on the public pictures has been asked of the owner).
+NOT SWITCHED: the page and the maps stay on v3. On the map an evergreen taken for a shrub becomes "low plants", which
+is worse than v3's mistake of the other kind. MODAL RUNNING TOTAL of the $15: about $2.50.
+
