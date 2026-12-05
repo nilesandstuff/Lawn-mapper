@@ -8314,3 +8314,36 @@ BUILT ON IT (app 1.32, bridge 14; not yet seen to work):
     after it. Whether a restart brings a stopped depth back is unknown; it costs nothing to a walk with none.
   - The messages of 178 already catch it whatever the cause (they read the raw depth's holes).
 
+## 180. The first whole live walk with the near looks (app 1.32): the depth held, and separate stretches agree to about an inch (S8, walk 1796506957481; Sat 2026-12-05, about 5:30 pm Eastern)
+
+THE WALK: 13.3 minutes, 697 pictures, live, on app 1.32 (the owner: "Did a walk on 1.32"). Which lot is not read here.
+HARD:
+  - THE DEPTH HELD ALL WALK: the pictures' raw depth fills 91 to 99% of the grid every minute; the smoothed depth
+    changes 1.57 ft from one picture to the next in the middle pair (the dusk walk 0.07, 179). So a live walk on the
+    app that carries the near looks keeps its depth: 179's stop was not the near looks' doing as such. Whether a
+    restart (bridge 14) was ever asked for on this walk is in its own log, not read here.
+  - THE NEAR LOOKS: 1,193 looks 0.43 s apart, 872 with a fitted ground, 38 quarter-metre squares in the middle look,
+    0.7 in about their plane; the phone 3.96 ft over it in the middle (3.20 to 4.52). The camera looked 36 degrees
+    down in the middle picture; 591 of the 697 pictures (85%) hold ground the app's rule takes.
+  - ONE WALK'S LOOKS IN TWO HALVES, a square foot's own height in each, the halves made three ways (in the middle;
+    80% within; squares):
+        every other look     1+ a half 0.4 in; 0.9 (2,388)   4+ 0.3; 0.6 (1,033)   16+ 0.2; 0.3 (103)
+        every other 2 s      1+ 0.7; 1.6 (1,970)             4+ 0.5; 1.1 (361)     8+ 0.4; 0.8 (35)
+        every other 10 s     1+ 1.0; 2.4 (1,517)             2+ 0.8; 2.0 (435)
+    The fitted plane's heights do a little worse than the squares' own in every row (10 s: 1.3 and 1.2 in).
+    By thirds of the walk the 10 s row reads 1.3, 0.8 and 0.7 in at one stretch a half.
+  - SO: looks close in time DO share their error (0.4 in between alternate looks, 1.0 between alternate 10 s), and
+    counting looks 0.4 s apart as separate would flatter the ground by more than half. The honest unit is a STRETCH of
+    the walk. Two separate stretches over a square agree to 1.0 in in the middle and 2.4 in at 80%; with two
+    stretches a half, 0.8 and 2.0.
+  - BESIDE THE PICTURES' OWN FITTED GROUND (172, the second lot's second walk, another day): 2.1 to 2.4 in at one
+    look a half and 0.9 to 1.0 at four to eight. The near looks reach that with ONE stretch a half, on 1,517 squares
+    against 211 to 411.
+SPECULATION:
+  - That the 80% figure (2.4 in) is the walk's slow wander over minutes and not the depth: the same square seen in
+    stretches minutes apart carries the track's drift. Not separated here.
+  - That the squares' own heights keep real small shape the plane smooths away (they agree better than the plane's).
+NEXT: the near looks laid on the map's squares as the walk's ground (a height and how many separate stretches stood
+behind it, a square at a time), beside the pictures' fitted ground; then the walks asked of each other again, and
+BELIEVED looked at anew. It stays off until then.
+
