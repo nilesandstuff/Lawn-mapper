@@ -8286,3 +8286,31 @@ track jumps LATE should keep its earlier stretches even when the reference canno
 the jump (walk-fit.mjs takes the whole walk or nothing today). (2) A check of the DEVICE before a walk (does this
 phone give raw depth at all).
 
+## 179. The dusk walk's depth did not fade, it STOPPED: the smoothed depth is one picture held for 24 minutes (S8; Sat 2026-12-05)
+
+THE OWNER, told the walk had no depth: "Oh it had just no good depth at all? That's... Weird. To me that seems like a
+separate issue rather than lighting. Because the hit test cursor being displayed was working".
+HARD (each kept picture has ARCore's SMOOTHED depth beside the raw; the same tool on both walks):
+                                        the dusk walk 1796420902873        the second lot's walk the day before
+      raw grid filled, a minute         0% every minute                    81 to 97%
+      smoothed grid filled              100% every minute                  100%
+      the smoothed's middle distance    13 ft, EVERY minute after the 1st  5 to 8 ft, changing
+      and its spread within a picture   35 ft, EVERY minute after the 1st  2 to 11 ft, changing
+      a picture's smoothed depth less   0.07 ft in the middle pair,        1.39 ft in the middle pair,
+      the next picture's, cell by cell  0.01 at the stillest tenth         0.51 at the stillest tenth
+  - So the owner is right, and 173's "most likely the light" was too easy. ARCore's depth did not get poor: it
+    STOPPED about six seconds into the walk and never came back. The smoothed depth the hit test reads went on being
+    handed out, the same picture for 24 minutes; the raw depth, which holds only what is measured afresh, was empty.
+    The tracking, the planes and the hit-test cursor (which rests on planes) went on.
+SPECULATION (what stopped it is NOT known):
+  - The dusk (ARCore works its depth out from the moving camera picture, and may give up when the picture is too dark
+    or too blurred to match). The phone itself (heat, a power-saving state, another app holding the camera's second
+    stream). App 1.31, the only live walk made on it (177 cleared only its READING of a recording's depth). A fault
+    of ARCore's own that a new session clears.
+BUILT ON IT (app 1.32, bridge 14; not yet seen to work):
+  - A DEPTH THAT HAS STOPPED IS STARTED AGAIN: when a walk has had no depth for 15 s the page asks the app, and the
+    app switches the session's depth off and half a second later on, on its drawing thread; again every 30 s, three
+    times a walk at the most; never in a replay. The walk's log says each try and whether the walk was healthy again
+    after it. Whether a restart brings a stopped depth back is unknown; it costs nothing to a walk with none.
+  - The messages of 178 already catch it whatever the cause (they read the raw depth's holes).
+

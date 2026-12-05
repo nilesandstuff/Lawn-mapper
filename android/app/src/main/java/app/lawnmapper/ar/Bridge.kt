@@ -47,6 +47,11 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface
     fun setCross(x: Float, y: Float) { a.engine.crossX = x; a.engine.crossY = y }
 
+    /** Bridge 14: ARCore's depth switched off and on again (ArEngine.askDepthRestart), asked by the page when a walk has
+     *  had no depth for a while. -> how many times it has been asked, or -1 (one under way, or a replay). */
+    @JavascriptInterface
+    fun restartDepth(): Int = a.engine.askDepthRestart()
+
     /** The latest depth as a grid over the screen (DepthSnapshot.gridJson); kind "raw" or "smooth"; null when none. */
     @JavascriptInterface
     fun depthGrid(nx: Int, ny: Int, kind: String, minConf: Int): String {

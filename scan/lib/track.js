@@ -574,6 +574,8 @@ async function startNative({ canvas, onFrame, onEvent, nativeOptions = {}, nativ
     anchor: async (p) => { if (!anchorsOn || !live) return null; const id = N.anchor(p.x, p.y, p.z); return id > 0 ? id : null; },
     anchorAt: (id) => { const a = anchorPos.get(id); return a && a.state !== 2 ? { x: a.x, y: a.y, z: a.z } : null; },
     dropAnchor: (id) => { if (anchorsOn) { try { N.dropAnchor(id); } catch { /* gone */ } anchorPos.delete(id); } },
+    // bridge 14: ARCore's depth switched off and on again, for a walk whose depth has stopped (app.js; lib/health.js)
+    restartDepth: bridge >= 14 ? () => { try { return N.restartDepth(); } catch { return -1; } } : null,
     // bridge 3: something the page did, kept in the walk's recording with this frame
     recordAction: bridge >= 3 && opt.record ? (a) => { try { N.record(JSON.stringify(a)); } catch { /* gone */ } } : null,
     stop: () => { try { N.stop(); } catch { /* gone */ } },

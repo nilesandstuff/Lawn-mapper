@@ -4,6 +4,7 @@ import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.view.Surface
 import com.google.ar.core.Anchor
+import com.google.ar.core.Config
 import com.google.ar.core.Coordinates2d
 import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
@@ -85,6 +86,42 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         return id
     }
     fun dropAnchor(id: Int) { anchorDrops.add(id) }
+
+    /* THE DEPTH STARTED AGAIN (bridge 14, 2026-12-05; docs/SCAN-PLAN.md 179). A walk at dusk had ARCore's depth for its
+       first six seconds and none after: the raw depth all holes, the smoothed depth one picture held for 24 minutes,
+       while the tracking and the planes went on. Nothing in the app could bring it back short of starting the walk
+       again. The page (lib/health.js) asks this when a walk has had no depth for 15 s: the session's depth is switched
+       off here, on the drawing thread, and on again half a second later. Whether that brings a stopped depth back is
+       NOT known: it is tried because it costs a walk nothing that has no depth anyway. Never during a replay.
+       -> how many restarts have been asked for, or -1 when one is under way or this is a replay. */
+    @Volatile private var depthRestart = 0
+    private var depthRestartAt = 0L
+    @Volatile var depthRestarts = 0
+    fun askDepthRestart(): Int {
+        if (playback || depthRestart != 0) return -1
+        depthRestart = 1
+        return ++depthRestarts
+    }
+    private fun depthRestartStep(s: Session) {
+        val st = depthRestart
+        if (st == 0) return
+        val now = System.currentTimeMillis()
+        try {
+            if (st == 1) {
+                val c = s.config; c.depthMode = Config.DepthMode.DISABLED; s.configure(c)
+                depthRestartAt = now; depthRestart = 2
+            } else if (now - depthRestartAt >= 500) {
+                val c = s.config
+                if (s.isDepthModeSupported(Config.DepthMode.AUTOMATIC)) c.depthMode = Config.DepthMode.AUTOMATIC
+                s.configure(c)
+                depthRestart = 0
+            }
+        } catch (_: Exception) {
+            // left as it is: the next ask tries again; a session that would not take the change keeps what it had
+            if (st == 2) { try { val c = s.config; c.depthMode = Config.DepthMode.AUTOMATIC; s.configure(c) } catch (_: Exception) { } }
+            depthRestart = 0
+        }
+    }
     /** A new session: the old one's anchors died with it. */
     fun reset() { planeIds.clear(); anchors.clear(); anchorAsks.clear(); anchorDrops.clear(); lastRawImageTs = 0L; depthRaw = null; depthSmooth = null; toRecord.clear(); replayed.setLength(0); playbackEnded = false }
 
@@ -123,6 +160,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         if (textureFor !== s) { s.setCameraTextureName(bg.textureId); textureFor = s }
         if (geometryFor !== s) { s.setDisplayGeometry(Surface.ROTATION_0, viewW, viewH); geometryFor = s }
         val frame = try { s.update() } catch (e: Exception) { return }
+        depthRestartStep(s)
         bg.draw(frame)
         if (recording) while (true) { val j = toRecord.poll() ?: break; try { frame.recordTrackData(TRACK, ByteBuffer.wrap(j.toByteArray())) } catch (_: Exception) { } }
         if (playback) {

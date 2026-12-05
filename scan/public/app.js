@@ -1026,7 +1026,7 @@ function showLidar() {
 function sayHealth(r) {
   if (!r) return;
   const el = $('#health'); if (!el) return;
-  if (r.kind === 'ok') { if (!el.hidden) log('the walk is healthy again'); el.hidden = true; el.textContent = ''; return; }
+  if (r.kind === 'ok') { if (!el.hidden) log(`the walk is healthy again${st.depthRestartAt && Date.now() - st.depthRestartAt < 30000 ? ` (${Math.round((Date.now() - st.depthRestartAt) / 1000)} s after the depth was switched off and on)` : ''}`); el.hidden = true; el.textContent = ''; return; }
   el.textContent = r.text; el.hidden = false; el.dataset.kind = r.kind;
   log(`walk health: ${r.kind}`);
 }
@@ -1066,7 +1066,7 @@ async function startAR(engine, { anyway = false } = {}) {
   st.holdUploads = st.holdLast = !!$('#hold-uploads')?.checked;
   if (st.holdUploads) st.outbox?.hold?.(true);
   tellApp(st.upStatus || { pending: 0 });   // the keep-running service starts now, while the app is in front
-  st.dy = null; st.dyFrom = null; st.planes = null; st.feet = null; st.pts = null; st.near = null; st.health = newHealth(); st.tracked = false; sayHealth({ kind: 'ok' }); st.planesSentAt = 0; st.gpsTrail = []; st.anchors = newAnchors(); st.nudge = null; st.depthFill = null; st.geoTrail = []; st.geoSeen = null; st.sem = newSemCount(); st.lastSem = null; st.semDims = null; st.occ = null; st.occFull = 0; st.occAt = 0; st.walkGround = new Map(); st.spikes = { pictures: 0, cells: 0, flagged: 0 }; st.walkAsk = null; st.walkAt = 0; st.walkStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null }; st.crumbs = newCrumbs();
+  st.dy = null; st.dyFrom = null; st.planes = null; st.feet = null; st.pts = null; st.near = null; st.depthRestarts = 0; st.depthRestartAt = 0; st.health = newHealth(); st.tracked = false; sayHealth({ kind: 'ok' }); st.planesSentAt = 0; st.gpsTrail = []; st.anchors = newAnchors(); st.nudge = null; st.depthFill = null; st.geoTrail = []; st.geoSeen = null; st.sem = newSemCount(); st.lastSem = null; st.semDims = null; st.occ = null; st.occFull = 0; st.occAt = 0; st.walkGround = new Map(); st.spikes = { pictures: 0, cells: 0, flagged: 0 }; st.walkAsk = null; st.walkAt = 0; st.walkStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null }; st.crumbs = newCrumbs();
   st.walk.checks = [];
   st.L = newLocate(); st.L.spacing = st.lid.overlay?.picture?.marks?.spacing ?? null; st.sight = null; st.sightPaused = false; st.sightEndedAt = 0; st.roofsDone = null; st.resighted = new Set(); st.resightOf = null; st.rescan = null;
   st.prevStand = new Map(); st.prevGround = new Map(); st.prevAsk = null; st.prevCand = null; st.prevAt = 0; st.prevStats = { asks: 0, ok: 0, lastWhy: null, firstOkM: null, lastMs: null };
@@ -1428,6 +1428,12 @@ function frameWork(f) {
     }
     // IS THE WALK BEING WASTED? (lib/health.js, 2026-12-05): this depth picture's holes, counted above on 8 x 14 cells
     if (f.depth.m && typeof holes === 'number' && st.health) sayHealth(noteHealth(st.health, { t: f.t, holes: holes / 112, tracking: true }));
+    // ...and a depth that has stopped is started again (bridge 14): after 15 s without any, then every 30 s, three times
+    // at the most a walk. Whether it helps is not known; what it did is in the walk's log either way.
+    if (st.health && st.health.noDepthRun >= 15 && st.tracker?.restartDepth && (st.depthRestarts || 0) < 3 && Date.now() - (st.depthRestartAt || 0) > 30000) {
+      st.depthRestartAt = Date.now(); const n = st.tracker.restartDepth();
+      if (n > 0) { st.depthRestarts = (st.depthRestarts || 0) + 1; log(`no depth for ${Math.round(st.health.noDepthRun)} s: the phone's depth was switched off and on again (try ${st.depthRestarts} of 3)`); }
+    }
     const near = pts.filter((p) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) <= LIVE_RANGE);
     // THE WHOLE WALK'S GROUND (walkfix.js): one ARCore ground point per half metre of the walk, for its placement
     if (L.groundY != null && st.walkGround && st.walkGround.size < 8000) for (const p of near) {
