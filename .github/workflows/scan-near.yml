@@ -1,0 +1,40 @@
+name: S8. A walk's ground near the feet, studied by itself
+
+# ONE WALK'S NEAR-GROUND LOOKS (bridge 13, app 1.31), IN THE WALK'S OWN FRAME (core session, 2026-12-04;
+# scan/tools/near_study.py). No map and no placing: a walk the map could not place can still be asked whether looks
+# 0.4 s apart err separately and how good a square with many looks is. Reads only the walk's near-*.json. Counts and
+# inches in the log, nothing else.
+on:
+  workflow_dispatch:
+    inputs:
+      walk:
+        description: 'The walk (its 13-digit id)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  near:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: The near looks, studied
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WALK: ${{ inputs.walk }}
+        run: |
+          set -o pipefail
+          [[ "$WALK" =~ ^[0-9]{13}$ ]] || { echo "not a walk id"; exit 1; }
+          pip install --quiet numpy scipy
+          node scan/tools/twin-r2.mjs parts "$WALK" w 'near-*' 'feet-*' meta.json | tail -1
+          echo "=============================================================="
+          python -I scan/tools/near_study.py w | cut -c1-6000
