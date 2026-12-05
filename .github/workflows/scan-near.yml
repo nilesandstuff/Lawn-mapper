@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       walk:
-        description: 'The walk (its 13-digit id)'
+        description: 'The walk (its 13-digit id), or latest for the newest walk sent'
         required: true
 
 permissions:
@@ -33,7 +33,9 @@ jobs:
           WALK: ${{ inputs.walk }}
         run: |
           set -o pipefail
+          if [ "$WALK" = latest ]; then node scan/tools/twin-latest.mjs | tee latest.txt; WALK=$(tail -1 latest.txt); fi
           [[ "$WALK" =~ ^[0-9]{13}$ ]] || { echo "not a walk id"; exit 1; }
+          echo "THE WALK: $WALK"
           pip install --quiet numpy scipy
           node scan/tools/twin-r2.mjs parts "$WALK" w 'near-*' 'feet-*' meta.json live.json 'keys-*' 'key-*.rdepth' 'track-*' | tail -1
           echo "=============================================================="
