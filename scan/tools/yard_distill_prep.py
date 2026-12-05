@@ -39,7 +39,13 @@ KINDS = ["other", "grass", "mulch", "bare ground", "gravel", "concrete", "blackt
 # purposes. That also helps lump in more vague things like playsets"); and "tree" is any tree that is not a segment of
 # evergreens only. Lists saved before that, and the words below, still say house and shed: both are building.
 ALIAS = {"house": "building", "shed": "building"}
-GROUPS = {201: ["concrete", "blacktop", "pavers"], 202: ["tree", "evergreen"]}
+GROUPS = {201: ["concrete", "blacktop", "pavers"], 202: ["tree", "evergreen"], 203: ["shrub", "evergreen"]}
+# 203, A SHRUB THAT MAY BE AN EVERGREEN (2026-12-05, docs/SCAN-PLAN.md 175-176): taught with the public pictures, the
+# labeller found the owner's own evergreens 13-20% of the time against 56-72% without them, taking them for shrubs. The
+# owner: "I wasn't very consistent with hedges like boxwoods, i think they might have been sometimes called shrub on
+# the public photos. I was very consistent with arborvitaes and evergreen trees". So a public picture's "shrub" says
+# only "a shrub or an evergreen": it no longer teaches that dense dark green is NOT evergreen. Study word in the
+# environment YARD_PUBLIC_SHRUB=asis puts it back as named.
 
 
 def code_of(name, saved=KINDS):
@@ -223,6 +229,16 @@ def prep_walk(d, wi, owner_only, torch):
             if pan is not None:
                 pan_of[pic["photo"]] = to_ours(small(pan[p]))
     fixes = fix_lessons(d)
+    try:
+        public_ = json.load(open(os.path.join(d, "meta.json"))).get("kind") == "public pictures"
+    except Exception:
+        public_ = False
+    if public_ and os.environ.get("YARD_PUBLIC_SHRUB") != "asis":
+        sh_ = KINDS.index("shrub"); moved_ = 0
+        for nm in fixes:
+            moved_ += int((fixes[nm] == sh_).sum())
+            fixes[nm] = np.where(fixes[nm] == sh_, 203, fixes[nm]).astype(np.uint8)
+        print(f"  walk {wi + 1}: PUBLIC PICTURES, {moved_:,} cells named shrub taught as 'a shrub or an evergreen'.")
     n_fixed = 0
     for nm, t in fixes.items():
         if not (t != 255).any() or not os.path.exists(os.path.join(d, nm)):
