@@ -41,3 +41,57 @@ if looks:
         print(f"STUDY THE SAME, minutes {k * span / 3:.0f} to {(k + 1) * span / 3:.0f} of the walk only: " + (s.split("ONE WALK'S LOOKS IN TWO HALVES", 1)[-1] if s else "too few."))
 else:
     print("near-study: this walk has no near looks (an app before 1.31, or none were sent)")
+
+# WHAT THE WALK'S OWN PICTURES SAY THE APP SHOULD HAVE FOUND (2026-12-04): the app sent 13 looks in the first 6 s of a
+# 24 minute walk and then none. Each kept picture has its raw depth on a grid; the app's own rule (sure a half or more,
+# 0.4-2.6 m under the camera, within `reach` of its foot) is put to those grids here. Many pictures with plenty of
+# such cells: the app stopped looking. Next to none: the rule's reach is short of where this phone sees ground.
+try:
+    import numpy as np
+    import segment_study as SS
+    keys = []
+    for n in sorted(x for x in os.listdir(d) if re.fullmatch(r"keys-\d+\.json", x)):
+        keys += json.load(open(os.path.join(d, n)))
+    if keys:
+        SS.pose_keys(keys, SS.read_track(d))
+        rows = []
+        for k in keys:
+            fr = os.path.join(d, k["name"].replace(".jpg", ".rdepth"))
+            if not os.path.exists(fr) or k.get("c2w") is None:
+                continue
+            r = np.fromfile(fr, dtype="<u2")
+            nx, ny = int(r[0]), int(r[1])
+            if len(r) < 2 + 2 * nx * ny:
+                continue
+            dist = r[2:2 + nx * ny] / 1000.0
+            conf = r[2 + nx * ny:2 + 2 * nx * ny] / 255.0
+            V = np.asarray(k["c2w"], np.float64)
+            Pi = np.linalg.inv(np.asarray(k["proj"], np.float64).reshape(4, 4).T)
+            m = dist > 0.4
+            jj, ii = np.divmod(np.flatnonzero(m), nx)
+            u, v = 2 * (ii + 0.5) / nx - 1, 1 - 2 * (jj + 0.5) / ny
+            a4 = np.stack([u, v, -np.ones_like(u), np.ones_like(u)], 1) @ Pi.T
+            b4 = np.stack([u, v, np.ones_like(u), np.ones_like(u)], 1) @ Pi.T
+            dw = (b4[:, :3] / b4[:, 3:4] - a4[:, :3] / a4[:, 3:4]) @ V[:3, :3].T
+            dw /= np.linalg.norm(dw, axis=1, keepdims=True)
+            P = V[:3, 3][None, :] + dw * dist[m][:, None]
+            hd = np.hypot(P[:, 0] - V[0, 3], P[:, 2] - V[2, 3]); dr = V[1, 3] - P[:, 1]
+            band = (dr > 0.4) & (dr < 2.6)
+            c = conf[m]
+            fwd = -V[:3, 2]   # the camera looks down its own -Z
+            rows.append((float(k.get("t", 0)), int((band & (hd <= 2.5) & (c >= 0.5)).sum()), int((band & (hd <= 2.5)).sum()), int((band & (hd <= 3.5) & (c >= 0.5)).sum()),
+                         int((band & (hd <= 4.5) & (c >= 0.5)).sum()), float(hd[band & (c >= 0.5)].min()) if (band & (c >= 0.5)).any() else float("nan"),
+                         float(np.degrees(np.arcsin(np.clip(fwd[1], -1, 1)))), nx * ny))
+        if rows:
+            a = np.array(rows)
+            n = len(a)
+            print(f"STUDY THE APP'S RULE PUT TO THE WALK'S OWN {n:,} PICTURES (their raw depth, a grid of {int(a[0, 7]):,} cells; the app reads every other pixel of the whole depth picture, far more): "
+                  f"pictures with 10 or more cells sure a half or more, 0.4-2.6 m under the camera, within 2.5 m of its foot: {int((a[:, 1] >= 10).sum()):,} ({100 * (a[:, 1] >= 10).mean():.0f}%); "
+                  f"the same at any sureness: {int((a[:, 2] >= 10).sum()):,}; sure, within 3.5 m: {int((a[:, 3] >= 10).sum()):,}; within 4.5 m: {int((a[:, 4] >= 10).sum()):,}. "
+                  f"The nearest such sure cell, from the foot: {np.nanmedian(a[:, 5]) * 3.281:.1f} ft in the middle picture, 10th-90th {np.nanpercentile(a[:, 5], 10) * 3.281:.1f} to {np.nanpercentile(a[:, 5], 90) * 3.281:.1f}. "
+                  f"The camera looks {np.median(a[:, 6]):+.0f} degrees from level in the middle picture (down is minus), 10th-90th {np.percentile(a[:, 6], 10):+.0f} to {np.percentile(a[:, 6], 90):+.0f}.")
+            t0 = a[:, 0].min(); un = 1000.0 if np.median(np.diff(np.sort(a[:, 0]))) > 50 else 1.0
+            mn = np.floor((a[:, 0] - t0) / un / 60.0).astype(int)
+            print("STUDY THE SAME, minute by minute (pictures; of them with 10 such cells within 2.5 m): " + ", ".join(f"{int((mn == q).sum())}/{int(((mn == q) & (a[:, 1] >= 10)).sum())}" for q in range(int(mn.max()) + 1)))
+except Exception as e:  # noqa: BLE001
+    print(f"near-study: the pictures could not be put to the rule ({type(e).__name__}: {str(e)[:120]})")
