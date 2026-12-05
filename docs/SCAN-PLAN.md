@@ -8133,3 +8133,16 @@ BUILT ON IT:
 NOT ANSWERED, STILL: whether looks 0.4 s apart err separately (172). The measure is ready (near_said: halves of every
 other look, of every other 2 s, of every other 10 s).
 
+## 174. Reflections fool the labeller (the owner's observation, Sat 2026-12-05; NOT measured here)
+
+The owner, 2026-12-05: "The labeler can be fooled by reflections in glass. So if there's a tree reflected in glass,
+water, and even shiny cars, it might end up causing points labeled tree to fall on the object that is reflecting."
+SPECULATION (nothing counted yet):
+  - How often, and how much of a map's tree points on walls and windows it explains. The depth of such a pixel is the
+    glass's own (the phone's depth does not see through a reflection), so the point lands ON the window or the car
+    with a tree's name: a tree point lying on a built face, or inside a thing called movable.
+  - Lessons: a reflection is to be named for the thing that reflects (building, pool, water body, movable), never for
+    what shows in it. Whether the owner's corrections so far did so is not known.
+  - A rule to try: a tree-named point within a few inches of a wall's own face (the walls point by point, 131-134) and
+    with built points all round it in the same picture is the wall. To be measured before it is believed.
+
