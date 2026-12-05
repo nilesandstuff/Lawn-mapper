@@ -5,6 +5,21 @@
 export const SETTLED_MS = 30 * 60 * 1000, RECENT_MS = 4 * 86400 * 1000, POOL_MAX = 10;   // 6 until 2026-11-27 (the owner: "raise it to 10 and pick the well-aligned ones")
 export const FROM_MS = Date.UTC(2026, 10, 24);   // walks before the app sent whole walks (1.25) are not taken up by themselves
 
+export const STALE_MS = 6 * 3600 * 1000;
+
+/**
+ * IS A WALK ALL HERE? (2026-12-04.) Half an hour with nothing new kept used to be the whole test. Since the walk's
+ * parts are sent AFTER the walk by default (the owner, 2026-12-03), a walk's first few parts arrive at its start and
+ * then nothing does until its end: on 2026-12-04 a walk still being WALKED passed for settled, and the map was made
+ * again from 6 of its pictures. So: nothing new for half an hour AND the walk has said it ended (its live.json, written
+ * at the end with ended: true). A walk that never says so (the app closed, the phone died) is taken as it is once
+ * nothing has come for six hours.
+ */
+export function settledOf(now, lastKept, live) {
+  const quiet = now - lastKept;
+  return quiet > SETTLED_MS && (live?.ended === true || quiet > STALE_MS);
+}
+
 /** The id prefixes (twins/<first digits>) that cover walk ids from lo to hi (ms). */
 export function prefixesOf(lo, hi, digits = 5) {
   const unit = 10 ** (13 - digits), out = [];

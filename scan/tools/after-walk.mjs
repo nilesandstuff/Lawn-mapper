@@ -21,7 +21,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUCKET, API, account, list, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
-import { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf } from '../lib/afterplan.js';
+import { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf, settledOf } from '../lib/afterplan.js';
 export { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf };
 
 const json = async (key) => { const b = await readObject(BUCKET, key).catch(() => null); if (!b) return null; try { return JSON.parse(Buffer.from(b).toString('utf8')); } catch { return null; } };
@@ -36,7 +36,7 @@ async function plan(outFile = 'after-plan.txt') {
     newest.set(m[1], Math.max(newest.get(m[1]) || 0, t));
   }
   const walks = [];
-  for (const [id, t] of newest) { const meta = await json(`twins/${id}/meta.json`); walks.push({ id, map: meta?.map || null, settled: now - t > SETTLED_MS }); }
+  for (const [id, t] of newest) { const meta = await json(`twins/${id}/meta.json`); walks.push({ id, map: meta?.map || null, settled: settledOf(now, t, await json(`twins/${id}/live.json`)) }); }
   const markers = new Map();
   for (const map of new Set(walks.map((w) => w.map).filter(Boolean))) markers.set(map, await json(`auto/${map}.json`));
   const due = planOf(walks, markers, { repool: process.env.REPOOL === '1' });

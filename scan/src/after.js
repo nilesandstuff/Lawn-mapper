@@ -7,7 +7,7 @@
  * fine-grained token on this repository, Actions read and write, kept as the Worker's secret GH_DISPATCH_TOKEN; never
  * logged). Not more than once in 50 minutes; what was done is kept in auto/_dispatch.json.
  */
-import { prefixesOf, planOf, SETTLED_MS, RECENT_MS, FROM_MS } from '../lib/afterplan.js';
+import { prefixesOf, planOf, settledOf, RECENT_MS, FROM_MS } from '../lib/afterplan.js';
 
 export const AGAIN_MS = 50 * 60 * 1000;
 const WORKFLOW = 'scan-after-walk.yml';
@@ -35,7 +35,7 @@ export async function afterWalks(env, now = Date.now(), fetcher = fetch) {
     } while (cursor);
   }
   const walks = [];
-  for (const [id, t] of newest) walks.push({ id, map: (await readJson(B, `twins/${id}/meta.json`))?.map || null, settled: now - t > SETTLED_MS });
+  for (const [id, t] of newest) walks.push({ id, map: (await readJson(B, `twins/${id}/meta.json`))?.map || null, settled: settledOf(now, t, await readJson(B, `twins/${id}/live.json`)) });
   const markers = new Map();
   for (const map of new Set(walks.map((w) => w.map).filter(Boolean))) markers.set(map, await readJson(B, `auto/${map}.json`));
   const due = planOf(walks, markers);
@@ -43,6 +43,16 @@ export async function afterWalks(env, now = Date.now(), fetcher = fetch) {
   const last = await readJson(B, 'auto/_dispatch.json');
   if (last?.at && now - Date.parse(last.at) < AGAIN_MS) return { due: due.length, walks: walks.length, dispatched: false, why: 'started not long ago' };
   if (!env.GH_DISPATCH_TOKEN || !env.GH_REPO) return { due: due.length, walks: walks.length, dispatched: false, why: 'no token' };
+  // NOT WHILE ONE IS RUNNING OR WAITING (2026-12-04): a run takes over an hour and names the walk in the marker only at
+  // its end, so the map stayed due and a second was started 50 minutes into the first; and GitHub keeps one waiting run
+  // a group, so that second one threw out a run started by hand. If GitHub cannot be asked, nothing is started.
+  const gh = { Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'lawn-scan-worker' };
+  for (const status of ['in_progress', 'queued', 'pending']) {
+    let n = null;
+    try { const q = await fetcher(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/${WORKFLOW}/runs?status=${status}&per_page=1`, { headers: gh }); n = q.ok ? (await q.json()).total_count : null; } catch { n = null; }
+    if (n == null) return { due: due.length, walks: walks.length, dispatched: false, why: 'GitHub would not say whether one is running' };
+    if (n > 0) return { due: due.length, walks: walks.length, dispatched: false, why: 'one is running or waiting' };
+  }
   const r = await fetcher(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'lawn-scan-worker', 'Content-Type': 'application/json' },
