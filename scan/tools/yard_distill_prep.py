@@ -247,6 +247,16 @@ def prep_walk(d, wi, owner_only, torch):
             best, s0 = s, abs(share - HOLD)
     hold = np.zeros(len(use), np.uint8)
     hold[best:best + k] = 1
+    # PUBLIC PICTURES ARE NEVER HELD OUT (2026-12-05; scan/tools/lessons_walk.py; docs/SCAN-PLAN.md 171): a "walk" of
+    # public pictures cut to the phone's frame teaches only. The test stays the owner's own held-out photos, so a
+    # labeller taught with the public pictures and one taught without them are judged on the same pictures.
+    try:
+        public = json.load(open(os.path.join(d, "meta.json"))).get("kind") == "public pictures"
+    except Exception:
+        public = False
+    if public:
+        hold[:] = 0
+        print(f"  walk {wi + 1}: PUBLIC PICTURES, none held out.")
     blobs, target, owner = [], [], []
     for i, nm in enumerate(use):
         o_ = own[nm]
