@@ -768,7 +768,7 @@ def ground_study(walks, i0, j0, W, H, L):
     # the lidar: a window that only copied the lidar would make them agree perfectly, so the window's size is the
     # question, and what the walks then say that the lidar does not (the pooled ground against the lidar) the answer.
     if lg is not None and len(walks) >= 1:
-        for mode, nm in (("near", "OWN HEIGHTS WITHIN 13 FT"), ("own", "OWN HEIGHTS")):
+        for mode, nm in (("looks", "THE NEAR LOOKS WHERE A WALK HAS THEM, ITS PICTURES' FITTED GROUND WHERE NOT"), ("fit", "THE PICTURES' FITTED GROUND"), ("near", "OWN HEIGHTS WITHIN 13 FT"), ("own", "OWN HEIGHTS")):
             per = []
             for w in walks:
                 t1 = terrain_of([w], i0, j0, W, H, mode=mode)
