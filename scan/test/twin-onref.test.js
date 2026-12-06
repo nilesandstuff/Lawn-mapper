@@ -15,7 +15,22 @@ const view = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -1, -1.5, 2, 1];              
 writeFileSync(join(d, 'keys-0000.json'), JSON.stringify([{ t: 1, odo: 5, view }]));
 // a wall ARCore found (planes.json, bridge 10): moved like the points
 writeFileSync(join(d, 'planes.json'), JSON.stringify({ v: 1, planes: [[7, 2, 0, [2, 0, -6, 3, 0, -6, 3, 2, -6]]] }));
+// THE NEAR LOOKS (bridge 13) have the frame's own clock (ms), not the track's seconds: set on it by place, then moved
+// with their moment's stretch. A track of 40 records along a line, the looks 500 s off on their own clock.
+{
+  const tr = [], looks = [];
+  for (let i = 0; i < 40; i++) tr.push(10 + i * 0.2, 5 + i * 0.1, 1 + i * 0.1, 1.5, -2, 0, 0, 0, 1, 0);
+  writeFileSync(join(d, 'track-0001.bin'), Buffer.from(Float32Array.from(tr).buffer));
+  for (let i = 0; i < 40; i++) looks.push([(10 + i * 0.2 + 500) * 1000, 1 + i * 0.1, 1.5, -2, [8, -24, 250, 9]]);   // a square at x 2.125, z -5.875, 0.25 m up
+  writeFileSync(join(d, 'near-0000.json'), JSON.stringify({ v: 1, cellM: 0.25, looks }));
+}
 const r = moveTwin(d, () => T);
+{
+  const j = JSON.parse(readFileSync(join(d, 'near-0000.json'), 'utf8'));
+  assert.equal(j.moved, true); assert.equal(r.looks, 40); assert.ok(Math.abs(r.clockOff + 500) < 0.3, `the clocks set on one another (${r.clockOff})`);
+  const [se, sn] = place(T, 2.125, 5.875), q = j.looks[0][4];
+  assert.ok(Math.abs(q[0] / 1000 - se) < 2e-3 && Math.abs(-q[1] / 1000 - sn) < 2e-3 && q[2] === Math.round(250 * 1.04) && q[3] === 9, `a look's square on the map (${q})`);
+}
 assert.equal(r.planes, 1, 'the plane moved');
 { const pl = JSON.parse(readFileSync(join(d, 'planes.json'), 'utf8')).planes[0]; const [pe, pn] = place(T, 2, 6); assert.ok(pl[0] === 7 && pl[1] === 2 && Math.abs(pl[3][0] - pe) < 1e-3 && Math.abs(-pl[3][2] - pn) < 1e-3 && Math.abs(pl[3][7] - 2 * 1.04) < 1e-3, `the plane on the map (${pl[3]})`); }
 assert.equal(r.pts, 1); assert.equal(r.keys, 1); assert.equal(r.appWay, true, 'the app\'s way found from the track');

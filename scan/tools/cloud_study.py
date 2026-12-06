@@ -2095,27 +2095,29 @@ def register_heights(x, z, h, kind, pic, sq=0.6096, smooth=5, iters=2):
                  "moved50": float(np.median(np.abs(off[seen]))), "moved90": float(np.percentile(np.abs(off[seen]), 90))}
 
 
-def near_said(looks, cell_m=0.25, sq=0.3048):
-    """THE GROUND NEAR THE FEET BY EVERY DEPTH PICTURE (bridge 13, 2026-12-04; near-NNNN.json; docs/SCAN-PLAN.md 172-173).
-    looks: [t ms, camera x, y, z, [square x, square z, height mm, pixels, ...]] in the walk's own frame, y up.
+def near_cells(looks, cell_m=0.25, moved=False, stretch_s=10.0):
+    """THE NEAR LOOKS AS GROUND CELLS (bridge 13; docs/SCAN-PLAN.md 172-181). looks: [t ms, camera x, y, z, squares
+    flat]; a square is [square x, square z, height mm, pixels] in quarter-metre squares of the session, or, once a walk
+    has been moved onto the map (twin-onref.mjs, moved=True), [x mm, z mm, height mm, pixels] as a point of the map.
     Each look's squares are fitted with a small tilted plane (local_ground_fit: what stands off it, a shrub, a chair,
-    is left out), and the squares kept give two heights: their OWN (the depth's mean there) and the PLANE's there.
-    THE QUESTION IS WHETHER LOOKS 0.4 s APART ERR SEPARATELY. So the halves measure (halves_by_count) is taken three
-    ways: every other LOOK, every other 2 s of the walk, every other 10 s. If looks close in time share their error,
-    halves made of alternate looks agree with each other better than halves made of alternate 10 s do.
-    -> a sentence, or "" when there are too few looks."""
-    E_, N_, Yo, Yp, L_, T_, camh, rms, nsq = [], [], [], [], [], [], [], [], []
-    ts = []
+    is left out) and the squares kept are given back with their OWN heights and the PLANE's there.
+    A STRETCH is `stretch_s` seconds of the walk: looks 0.4 s apart share their error (180), so the honest count behind
+    a square's height is how many separate stretches saw it, not how many looks.
+    -> {"x", "z", "y" (own), "yp" (plane), "look", "t" (ms), "stretch", "camh" (per look kept), "rms", "nsq", "ts"}"""
+    E_, N_, Yo, Yp, L_, T_, camh, rms, nsq, ts = [], [], [], [], [], [], [], [], [], []
     for i, r in enumerate(looks):
         try:
-            t, cx, cy, cz, s = r
+            t, cx, cy, cz, s = r[:5]
             a = np.asarray(s, np.float64).reshape(-1, 4)
         except Exception:
             continue
         ts.append(float(t))
         if len(a) < 20:
             continue
-        P = np.c_[(a[:, 0] + 0.5) * cell_m, a[:, 2] / 1000.0, (a[:, 1] + 0.5) * cell_m]
+        if moved:
+            P = np.c_[a[:, 0] / 1000.0, a[:, 2] / 1000.0, a[:, 1] / 1000.0]
+        else:
+            P = np.c_[(a[:, 0] + 0.5) * cell_m, a[:, 2] / 1000.0, (a[:, 1] + 0.5) * cell_m]
         f = local_ground_fit(P, min_n=20)
         if f is None:
             continue
@@ -2126,12 +2128,26 @@ def near_said(looks, cell_m=0.25, sq=0.3048):
         L_.append(np.full(len(pk), i, np.int64)); T_.append(np.full(len(pk), float(t)))
         camh.append((cy - (af * (cx - mid[0]) + bf * (cz - mid[1]) + cf)) / np.sqrt(1 + af * af + bf * bf))
         rms.append(sp); nsq.append(len(pk))
+    if not E_:
+        return None
+    tt = np.concatenate(T_)
+    return {"x": np.concatenate(E_), "z": np.concatenate(N_), "y": np.concatenate(Yo), "yp": np.concatenate(Yp), "look": np.concatenate(L_), "t": tt,
+            "stretch": np.floor((tt - tt.min()) / (1000.0 * stretch_s)).astype(np.int64), "camh": np.array(camh), "rms": np.array(rms), "nsq": np.array(nsq), "ts": np.array(sorted(ts))}
+
+
+def near_said(looks, cell_m=0.25, sq=0.3048, moved=False):
+    """THE GROUND NEAR THE FEET BY EVERY DEPTH PICTURE (bridge 13, 2026-12-04; near-NNNN.json; docs/SCAN-PLAN.md 172-173).
+    THE QUESTION IS WHETHER LOOKS 0.4 s APART ERR SEPARATELY. So the halves measure (halves_by_count) is taken three
+    ways: every other LOOK, every other 2 s of the walk, every other 10 s. If looks close in time share their error,
+    halves made of alternate looks agree with each other better than halves made of alternate 10 s do.
+    -> a sentence, or "" when there are too few looks."""
+    c = near_cells(looks, cell_m, moved)
+    if c is None:
+        return ""
+    e, n, yo, yp, lk, tt, camh, rms, nsq, ts = c["x"], c["z"], c["y"], c["yp"], c["look"], c["t"], c["camh"], c["rms"], c["nsq"], c["ts"]
     if len(camh) < 40:
         return ""
-    e = np.concatenate(E_); n = np.concatenate(N_); yo = np.concatenate(Yo); yp = np.concatenate(Yp)
-    lk = np.concatenate(L_); tt = np.concatenate(T_)
-    ts = np.array(sorted(ts)); gap = float(np.median(np.diff(ts))) if len(ts) > 2 else float("nan")
-    camh = np.array(camh)
+    gap = float(np.median(np.diff(ts))) if len(ts) > 2 else float("nan")
     out = (f"THE GROUND NEAR THE FEET BY EVERY DEPTH PICTURE (bridge 13): {len(ts):,} looks, {gap / 1000:.2f} s apart in the middle, {len(camh):,} with a fitted ground "
            f"({np.median(nsq):.0f} quarter-metre squares kept in the middle look, {np.median(rms) * 39.37:.1f} in about their plane); the phone over it {np.median(camh) * 3.281:.2f} ft in the middle, "
            f"10th-90th {np.percentile(camh, 10) * 3.281:.2f} to {np.percentile(camh, 90) * 3.281:.2f}. ONE WALK'S LOOKS IN TWO HALVES, a square foot's height in each the middle of its looks there, the halves apart by how many each had: ")

@@ -117,6 +117,67 @@ export function moveTwin(dir, at) {
     }
     writeFileSync(join(dir, f), JSON.stringify(list));
   }
+  // THE NEAR LOOKS, THE FEET AND THE TRACKED POINTS (bridges 13, 11, 12; 2026-12-06): each by its own moment of the walk
+  // (the track's record nearest in time gives the odometer, the odometer the stretch's place). Until now they were left
+  // in the session's frame beside pictures that had been moved: on a walk put on the map through the reference they did
+  // not lie where its pictures did. A near look's squares are quarter-metre squares of the SESSION, which a turn does
+  // not keep square, so each is moved as its middle point and written in the map's millimetres (moved: true; the
+  // reader, cloud_study.near_cells, takes either form). What falls in no placed stretch is dropped.
+  // THEIR CLOCK IS NOT THE TRACK'S: these carry the frame's own clock in milliseconds, the track the seconds since the
+  // twin began. The two are set on one another by PLACE: wherever a record's camera lies within 2 in of a track
+  // record, the difference of their clocks is a vote; the second with the most votes is the offset (a place passed
+  // twice votes twice, once wrongly, and is outvoted). No offset found: nothing of these is moved, and they are left out.
+  const recs = [];
+  for (const f of readdirSync(dir).filter((x) => /^(near|feet)-\d{4}\.json$/.test(x))) { const j = readJson(dir, f); if (j && !j.moved) for (const R of (j.looks || j.feet || [])) recs.push(R); }
+  let off = null;
+  if (recs.length && track.length) {
+    const votes = [], step = Math.max(1, Math.floor(recs.length / 400));
+    for (let i = 0; i < recs.length; i += step) { const R = recs[i]; for (const r of track) if (Math.abs(r[2] - R[1]) < 0.05 && Math.abs(r[4] - R[3]) < 0.05 && Math.abs(r[3] - R[2]) < 0.05) votes.push(r[0] - R[0] / 1000); }
+    votes.sort((a, b) => a - b);
+    let best = 0, at0 = 0;
+    for (let i = 0, j = 0; i < votes.length; i++) { while (votes[i] - votes[j] > 1) j++; if (i - j + 1 > best) { best = i - j + 1; at0 = j; } }
+    if (best >= 20) off = votes[at0 + (best >> 1)];
+  }
+  const nearMs = (ms) => (off == null ? null : near(ms / 1000 + off));
+  let looks = 0, looksOut = 0;
+  for (const f of readdirSync(dir).filter((x) => /^near-\d{4}\.json$/.test(x))) {
+    const j = readJson(dir, f); if (!j || !Array.isArray(j.looks) || j.moved) continue;
+    const cell = j.cellM || 0.25, kept = [];
+    for (const L of j.looks) {
+      const r = nearMs(L[0]), T = r ? at(r[1]) : null;
+      if (!T) { looksOut++; continue; }
+      const sc = T.s ?? 1, [ce, cn] = place(T, L[1], -L[3]), sq = L[4], out = [];
+      for (let i = 0; i + 3 < sq.length; i += 4) {
+        const [e, n] = place(T, (sq[i] + 0.5) * cell, -((sq[i + 1] + 0.5) * cell));
+        out.push(Math.round(e * 1000), Math.round(-n * 1000), Math.round(sq[i + 2] * sc), sq[i + 3]);
+      }
+      kept.push([L[0], +ce.toFixed(3), +(L[2] * sc).toFixed(3), +(-cn).toFixed(3), out]); looks++;
+    }
+    writeFileSync(join(dir, f), JSON.stringify({ ...j, moved: true, frame: "the map's metres (x east, z south, y up), a square as its middle point in millimetres", looks: kept }));
+  }
+  for (const f of readdirSync(dir).filter((x) => /^feet-\d{4}\.json$/.test(x))) {
+    const j = readJson(dir, f); if (!j || !Array.isArray(j.feet) || j.moved) continue;
+    const kept = [];
+    for (const R of j.feet) {
+      const r = nearMs(R[0]), T = r ? at(r[1]) : null;
+      if (!T) continue;
+      const sc = T.s ?? 1, [ce, cn] = place(T, R[1], -R[3]);
+      const hits = (R[4] || []).map((h) => { const [e, n] = place(T, h[2], -h[4]); return [h[0], h[1], +e.toFixed(3), +(h[3] * sc).toFixed(3), +(-n).toFixed(3), h[5], h[6], h[7] == null ? null : +(h[7] * sc).toFixed(3), h[8] ?? null]; });
+      kept.push([R[0], +ce.toFixed(3), +(R[2] * sc).toFixed(3), +(-cn).toFixed(3), hits]);
+    }
+    writeFileSync(join(dir, f), JSON.stringify({ ...j, moved: true, feet: kept }));
+  }
+  for (const f of readdirSync(dir).filter((x) => /^pts-\d{4}\.json$/.test(x))) {
+    const j = readJson(dir, f); if (!j || !Array.isArray(j.points) || j.moved) continue;
+    const kept = [];
+    for (const P of j.points) {
+      const r = nearMs(P[7]), T = r ? at(r[1]) : null;      // by when it was last seen: its place then is the one kept
+      if (!T) continue;
+      const sc = T.s ?? 1, [e, n] = place(T, P[1], -P[3]);
+      kept.push([P[0], +e.toFixed(3), +(P[2] * sc).toFixed(3), +(-n).toFixed(3), P[4], P[5], P[6], P[7]]);
+    }
+    writeFileSync(join(dir, f), JSON.stringify({ ...j, moved: true, points: kept }));
+  }
   // THE SURFACES ARCORE FOUND (planes.json, bridge 10): each plane by the moment of the walk nearest it, the track's
   // point nearest its middle (a plane has no moment of its own: ARCore keeps moving it as it sees more)
   let planes = 0;
@@ -140,7 +201,7 @@ export function moveTwin(dir, at) {
     writeFileSync(join(dir, 'planes.json'), JSON.stringify({ ...pj, moved: 'onto the map by the reference', planes: kept }));
     planes = kept.length;
   }
-  return { pts, dropped, keys, appWay, planes };
+  return { looks, looksOut, clockOff: off, pts, dropped, keys, appWay, planes };
 }
 
 async function main() {
