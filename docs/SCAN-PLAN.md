@@ -8347,3 +8347,44 @@ NEXT: the near looks laid on the map's squares as the walk's ground (a height an
 behind it, a square at a time), beside the pictures' fitted ground; then the walks asked of each other again, and
 BELIEVED looked at anew. It stays off until then.
 
+## 181. The near looks on the map: the same walk two ways, the three walks against each other, and the lidar holding a walk's wander (S4 47607359700; S6 47611025879, 47611379285; Sun 2026-12-06, Eastern)
+
+BUILT:
+  - twin-onref.mjs now moves a walk's near looks (and its feet records and tracked points, which had been LEFT in
+    the session's frame beside pictures that were moved: what 162-169 said of the feet's and the tracked points'
+    places against the pictures on a walk placed through the reference is in doubt for that reason; the heights
+    they compared are not). Their clock (the frame's, ms) is not the track's (seconds since the twin began): the two
+    are set on one another by place.
+  - surfaces.py: a ground mode "looks" (study word ground-looks): a walk with near looks takes a square's height as
+    the middle over the SEPARATE 10 s stretches that saw it; a walk without falls back to its pictures' fitted ground.
+  - public/lib/walk-ground.js holdDrift (tested; used by nothing yet): the difference lidar less walk averaged over
+    a window, added to the walk a square at a time, so what is broader than the window follows the lidar and what is
+    finer stays the walk's; fuseGround takes it in place of the one number.
+HARD (the second lot, three walks; only the newest, 1796506957481, has near looks):
+  - ONE WALK, TWO WAYS, THE SAME SQUARES: the near looks give 2,729 square feet a height (one stretch behind 942 of
+    them, two behind 737, three or more behind 1,050); the pictures' fitted ground gives 2,902. On the 2,496 both
+    have, set on one another, they differ by 1.5 in in the middle and 4.0 in at 80%. (The fitted ground alone was
+    2.1-2.4 in from itself at one look, 172: most of that 1.5 is likely its side.)
+  - THE THREE WALKS AGAINST EACH OTHER, each set on the next by one number (terrain_of): 80% of a walk's squares
+    within 9.9 in for the middle walk, 13.6 for the worst, by the looks-or-fitted ground; 10.1 and 13.5 by the
+    fitted ground alone. One walk of three having looks changes nothing here: what parts the walks is not a
+    square's noise.
+  - IT IS THE WALKS' SLOW WANDER. Each walk set on the lidar by one number and compared where two or more stood
+    (2,068 squares): from their middle 1.5 in, 80% within 5.0, 95% within 13.7. With the part of each walk's
+    difference from the lidar broader than a window taken out:
+        broader than 10 ft out   1.1 in in the middle, 80% within 3.6, 95% within 8.9
+        broader than 20 ft out   1.7; 5.4; 11.7
+        broader than 40 ft out   2.1; 6.7; 12.8
+    (the fitted ground alone: 1.3; 3.5 at 10 ft, 1.7; 5.0 at 20 ft, 2.2; 6.6 at 40 ft.)
+    And the pooled ground then lies from the lidar's 1.9 in in the middle, 80% within 4.7 (10 ft), 2.5 and 6.1
+    (20 ft), 3.2 and 7.5 (40 ft): said beside the lidar's own 4 in and its 1 m averaging, a loose check only.
+SPECULATION:
+  - That with EVERY walk on near looks the walks, their wander held, agree to about an inch: one walk's separate
+    stretches do (180). Not shown: it takes a second walk of this lot on app 1.31 or later.
+  - Which window. A short one makes the walks agree and hands more of the lidar's own shape to the result; a long
+    one keeps more of the walk and more of its wander. 10 to 20 ft is where the walks begin to agree; whether the
+    lidar's faults at that size (a bank smoothed over 3 ft is not one; a wrong 15 ft slab under a deck is) come
+    through is not measured.
+NOT SWITCHED: BELIEVED stays off. The test for turning it on: two walks of one lot, both by near looks, their wander
+held over the same window, agreeing to an inch or so in the middle and a couple at 80%.
+

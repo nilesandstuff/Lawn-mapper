@@ -20,6 +20,7 @@
  *   walkGroundM   the cover's `ground` layer (docs/MAPS.md plants.cover) as metres, NaN where no walk stood
  *   fixWalkGround the walk's ground set on the lidar's: ONE number, the middle of the differences over the squares
  *                 both have; and how well the two then agree
+ *   holdDrift     the walk's slow wander held by the lidar: the difference averaged over a window, a square at a time
  *   fuseGround    the fused ground: the walk's, fixed, where a walk stood; just off it the lidar's ground carrying
  *                 the walk's correction, let go over `feather` squares; the lidar's elsewhere
  *
@@ -56,6 +57,40 @@ export function fixWalkGround(walk, lidar, { minSquares = 100 } = {}) {
   const offsetM = pct(d, 0.5);
   const r = d.map((v) => Math.abs(v - offsetM)).sort((x, y) => x - y);
   return { ok: true, offsetM, n: d.length, within50M: pct(r, 0.5), within80M: pct(r, 0.8), within95M: pct(r, 0.95), why: '' };
+}
+
+/**
+ * THE WALK'S SLOW WANDER HELD BY THE LIDAR (2026-12-06, docs/SCAN-PLAN.md 181). Measured: one walk's near ground agrees
+ * with itself to about an inch between separate stretches, yet two walks of one lot lie 10 in apart at 80%, because a
+ * phone's own height drifts as it walks (inches over tens of feet). The owner, 2026-12-03: "we should treat 3dep as a
+ * globally consistent reference, and remember that ar has the potential to be locally more precise." So ONE number
+ * (fixWalkGround) is not enough to set a walk on the lidar: the difference (lidar - walk) is AVERAGED over a window
+ * `window` squares across, wherever both have ground, and that smooth field is what is added to the walk. Whatever is
+ * broader than the window follows the lidar (the height above the sea, the wander taken out); whatever is finer is the
+ * walk's own (a bank, a step, a swale), untouched. The lidar's own faults finer than the window (its 1 m averaging, a
+ * bird bath lifting a square) do not reach the result. A square with too little shared ground round it (under
+ * `minShare` of the window) gets no correction (NaN): the walk is not believed there.
+ * -> Float32Array: add it to the walk's ground, square by square.
+ */
+export function holdDrift(walk, lidar, w, h, { window = 20, minShare = 0.15 } = {}) {
+  const n = w * h, d = new Float64Array(n), m = new Float64Array(n);
+  for (let k = 0; k < n; k++) { const a = walk[k], b = lidar[k]; if (Number.isFinite(a) && Number.isFinite(b)) { d[k] = b - a; m[k] = 1; } }
+  // a box average by summed-area tables: exact, and the same in every tool that fuses through here
+  const r = Math.max(1, Math.floor(window / 2)), W1 = w + 1;
+  const sd = new Float64Array(W1 * (h + 1)), sm = new Float64Array(W1 * (h + 1));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = y * w + x, i = (y + 1) * W1 + (x + 1);
+    sd[i] = d[k] + sd[i - 1] + sd[i - W1] - sd[i - W1 - 1];
+    sm[i] = m[k] + sm[i - 1] + sm[i - W1] - sm[i - W1 - 1];
+  }
+  const out = new Float32Array(n).fill(NaN), need = minShare * (2 * r + 1) * (2 * r + 1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1), y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    const box = (t) => t[y1 * W1 + x1] - t[y0 * W1 + x1] - t[y1 * W1 + x0] + t[y0 * W1 + x0];
+    const c = box(sm);
+    if (c >= need) out[y * w + x] = box(sd) / c;
+  }
+  return out;
 }
 
 /**
@@ -100,20 +135,23 @@ export const FROM = { NONE: 0, LIDAR: 1, WALK: 2, EASED: 3 };
 export function fuseGround(walk, lidar, w, h, fix, { feather = 6, hold = 2, trust = null } = {}) {
   const n = w * h, ground = new Float32Array(n), from = new Uint8Array(n);
   const use = new Uint8Array(n), src = new Uint8Array(n);
+  // fix.drift (holdDrift): the walk's wander held by the lidar, a square at a time; without it, the one number
+  const drift = fix && fix.drift && fix.drift.length === n ? fix.drift : null;
+  const off = (k) => (drift ? drift[k] : fix.offsetM);
   if (fix && fix.ok && fix.believed !== false) for (let k = 0; k < n; k++) {
-    use[k] = Number.isFinite(walk[k]) && (!trust || trust[k]) ? 1 : 0;
+    use[k] = Number.isFinite(walk[k]) && (!trust || trust[k]) && (!drift || Number.isFinite(drift[k])) ? 1 : 0;
     src[k] = use[k] && Number.isFinite(lidar[k]) ? 1 : 0;
   }
   const { dist, near } = nearestSource(src, w, h);
   let walked = 0, eased = 0;
   for (let k = 0; k < n; k++) {
     const L = lidar[k], hasL = Number.isFinite(L);
-    if (use[k]) { ground[k] = walk[k] + fix.offsetM; from[k] = FROM.WALK; walked++; continue; }
+    if (use[k]) { ground[k] = walk[k] + off(k); from[k] = FROM.WALK; walked++; continue; }
     if (!hasL) { ground[k] = NaN; from[k] = FROM.NONE; continue; }
     const t = near[k] < 0 ? 0 : feather > 0 ? Math.max(0, Math.min(1, 1 - (dist[k] - hold) / feather)) : dist[k] <= hold ? 1 : 0;
     if (t <= 0) { ground[k] = L; from[k] = FROM.LIDAR; continue; }
     const j = near[k];
-    ground[k] = L + t * (walk[j] + fix.offsetM - lidar[j]); from[k] = FROM.EASED; eased++;
+    ground[k] = L + t * (walk[j] + off(j) - lidar[j]); from[k] = FROM.EASED; eased++;
   }
   return { ground, from, walked, eased };
 }

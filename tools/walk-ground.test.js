@@ -1,6 +1,6 @@
 /* THE WALKS' GROUND SET ON THE LIDAR'S, AND FUSED (public/lib/walk-ground.js): the one home of that rule. */
 import assert from 'node:assert/strict';
-import { walkGroundM, fixWalkGround, fuseGround, FROM, GROUND_NOT_SEEN } from '../public/lib/walk-ground.js';
+import { walkGroundM, fixWalkGround, fuseGround, holdDrift, FROM, GROUND_NOT_SEEN } from '../public/lib/walk-ground.js';
 
 const w = 60, h = 40, n = w * h;
 // THE LIDAR: a smooth slope, 5 cm a square to the east, 200 m up. THE TRUTH: the same slope with a bank the lidar
@@ -61,5 +61,26 @@ assert.equal(was(57, 37), FROM.LIDAR);
   assert.ok(F5.walked === 0 && F5.eased === 0 && F5.ground.every((v, k) => v === lidar[k]), 'a fix not believed yet: the lidar\'s ground comes back');
   const F4 = fuseGround(walk, lidar, w, h, { ok: false, offsetM: 0 });
   assert.ok(F4.walked === 0 && F4.eased === 0 && F4.ground.every((v, k) => v === lidar[k]), 'no fix: the lidar\'s ground comes back');
+}
+// THE WALK'S SLOW WANDER HELD BY THE LIDAR (holdDrift): a lawn that truly rises 1 m across 80 squares, with a 0.25 m
+// step in it the lidar smooths away; a walk that has the step exactly but whose height wanders by 0.4 m across the lot
+// and sits 3 m off. Held over 20 squares: the wander and the 3 m are gone, the step is the walk's, sharp.
+{
+  const W = 80, H = 30, truth = new Float32Array(W * H), lid = new Float32Array(W * H), wk = new Float32Array(W * H).fill(NaN);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x; truth[k] = 100 + x / 80 + (x >= 40 ? 0.25 : 0);
+    lid[k] = 100 + x / 80 + 0.25 / (1 + Math.exp(-(x - 39.5) / 3));           // the step smeared over about ten squares
+    if (y >= 5 && y < 25) wk[k] = truth[k] - 97 + 0.4 * Math.sin(x / 25);      // walked in a band; drifting; 3 m off
+  }
+  const drift = holdDrift(wk, lid, W, H, { window: 20 });
+  const at = (x, y) => wk[y * W + x] + drift[y * W + x];
+  assert.ok(Math.abs((at(40, 15) - at(39, 15)) - (0.25 + 1 / 80)) < 0.02, `the step is the walk's (${(at(40, 15) - at(39, 15)).toFixed(3)} m across one square)`);
+  let worst = 0; for (let x = 12; x < 68; x++) if (Math.abs(x - 40) > 12) worst = Math.max(worst, Math.abs(at(x, 15) - truth[15 * W + x]));
+  assert.ok(worst < 0.03, `away from the step the wander is gone (${worst.toFixed(3)} m at the worst)`);
+  // where nothing was walked nearby there is no correction, and the fusing leaves the lidar's ground there
+  const far = new Float32Array(W * H).fill(NaN); far[15 * W + 40] = 3;
+  assert.ok(Number.isNaN(holdDrift(far, lid, W, H, { window: 20 })[15 * W + 40]), 'one square alone is not believed');
+  const Fd = fuseGround(wk, lid, W, H, { ok: true, offsetM: 0, drift });
+  assert.ok(Math.abs(Fd.ground[15 * W + 60] - truth[15 * W + 60]) < 0.03 && Fd.from[15 * W + 60] === FROM.WALK && Fd.from[0] !== FROM.WALK && Math.abs(Fd.ground[0] - lid[0]) < 0.05, 'fused with the drift held: the walk where it stood, the lidar (eased) elsewhere');
 }
 console.log(`walk-ground: ok (the bank kept: ${(at(29, 20) - at(30, 20)).toFixed(2)} m across a square the lidar had as ${(lidar[20 * w + 29] - lidar[20 * w + 30]).toFixed(2)}; ${F.walked} squares the walk's, ${F.eased} leaned on)`);
