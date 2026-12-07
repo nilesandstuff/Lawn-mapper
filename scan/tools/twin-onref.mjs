@@ -25,6 +25,7 @@ import { keepPlan, placeOnShape, compose } from '../lib/refkeep.js';
 import { twinPoints } from './reference-build.mjs';
 import { BUCKET, readObject } from './twin-r2.mjs';
 import { fitOf } from './walk-fit.mjs';
+import { fitAt } from '../lib/align.js';
 
 const TRACK_REC = 10, FT = 3.28084;
 const readJson = (d, n) => { try { return JSON.parse(readFileSync(join(d, n), 'utf8')); } catch { return null; } };
@@ -67,6 +68,51 @@ export function placerOf(wins, P, fallback = null) {
     for (const w of ok) { const d = Math.abs(w.c - odo); if (d < bd) { bd = d; best = w; } }
     return best && bd <= 30 ? best.M : fallback;
   };
+}
+
+/**
+ * A WALK PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME (2026-12-07; docs/SCAN-PLAN.md 183). The owner, of a walk whose
+ * track jumped late: "whenever i looked at a roof corner, the points In placed were still within a few inches of the
+ * roof corners, there was only big jumps towards the end. It feels like there should've been something usable from
+ * that". When a walk cannot be matched to the map's reference, its own corners were its only other way onto the map,
+ * and that way took ONE fit for the whole walk or nothing: a corner marked again far from itself threw the whole walk
+ * out. Here each moment of the walk is placed by the corners marked NEAR it in the walk (align.js fitAt, the live
+ * page's own fit): two different corners or more within `reach` metres of walking, all of them landing within `maxRes`
+ * of their places on the map under that fit. A stretch with no such corners, or whose corners disagree, is not placed
+ * (its points are dropped), and the rest of the walk is kept.
+ * marks: [{ id, ar: [u, v], map: [e, n], odo }]. -> (odo) -> the fit there, or null.
+ */
+export function cornersPlacer(marks, { reach = 40, maxRes = 0.6 } = {}) {
+  const M = (marks || []).filter((m) => m?.ar && m?.map && Number.isFinite(m.odo));
+  const memo = new Map();
+  return (odo) => {
+    const k = Math.round(odo);                     // a fit a metre of walking is plenty: the corners are tens of metres apart
+    if (memo.has(k)) return memo.get(k);
+    const by = M.filter((m) => Math.abs(m.odo - k) <= reach);
+    let T = null;
+    if (new Set(by.map((m) => m.id)).size >= 2) {
+      T = fitAt(by, k);
+      if (T) for (const m of by) { const [e, n] = place(T, m.ar[0], m.ar[1]); if (Math.hypot(e - m.map[0], n - m.map[1]) > maxRes) { T = null; break; } }
+    }
+    memo.set(k, T);
+    return T;
+  };
+}
+
+/** A walk's own corners, tried a stretch at a time, when the reference could not place it. -> true when it was moved. */
+function byCorners(dir, marks, g, own, why) {
+  const at = cornersPlacer(marks);
+  // how much of the walk that places: the track's own records
+  let all = 0, placed = 0;
+  for (const f of readdirSync(dir).filter((x) => /^track-\d{4}\.bin$/.test(x))) {
+    const b = readFileSync(join(dir, f)), a = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + Math.floor(b.byteLength / 4) * 4));
+    for (let i = 0; i + TRACK_REC <= a.length; i += TRACK_REC) { all++; if (at(a[i + 1])) placed++; }
+  }
+  if (!all || placed < 0.2 * all) { console.log(`On the reference: NOT done (${why}); its own corners, a stretch at a time, place ${all ? Math.round(100 * placed / all) : 0}% of the walk: too little, left by its own fit.`); return false; }
+  const mv = moveTwin(dir, at);
+  writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, n: g.n, worstM: 0.6, by: 'its corners, a stretch at a time', share: +(placed / all).toFixed(3), closing: own.closing || null }));
+  console.log(`On the reference: NOT done (${why}). PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME: ${Math.round(100 * placed / all)}% of the walk has two corners or more marked near it that agree; ${mv.pts.toLocaleString()} points moved onto the map, ${mv.dropped.toLocaleString()} in the rest dropped; ${mv.keys} pictures' poses moved.`);
+  return true;
 }
 
 export function moveTwin(dir, at) {
@@ -212,16 +258,18 @@ async function main() {
   if (!g?.ok) { console.log(`On the reference: NOT done (its corners cannot be trusted: ${g?.why || 'none agree'}); left by its own fit.`); return; }
   const bytes = refFile ? readFileSync(refFile) : await readObject(BUCKET, `refs/${meta.map}.bin`).catch(() => null);
   const ref = bytes ? decodeRef(new Uint8Array(bytes)) : null;
-  if (!ref) { console.log('On the reference: NOT done (the map has no reference); left by its own fit.'); return; }
   const left = new Set(g.left || []);
   const marks = (live.marks || []).filter((m) => !left.has(m.id));
+  const own0 = fitOf(live);
+  // (a walk its own single fit already places is left to it, as before: only a walk with NO fit is tried a stretch at a time)
+  if (!ref) { if (own0.ok || !byCorners(dir, marks, g, own0, 'the map has no reference')) console.log('On the reference: NOT done (the map has no reference); left by its own fit.'); return; }
   const res = placeOnShape(ref, twinPoints(dir), marks, []);
   const own = fitOf(live);
   const at = placerOf(res.windows, ref.P || { theta: 0, tx: 0, ty: 0 }, own.ok ? own.T : null);
   const ok = res.windows.filter((w) => w.T);
   // a walk with no stretch at all (0 of 0) was taken as placed and ranked with the well placed (2026-11-27 repool run)
-  if (!ok.length) { console.log(`On the reference: NOT done (no stretch of it could be matched: ${res.windows.length} tried); left by its own fit.`); return; }
-  if (ok.length < res.windows.length / 2) { console.log(`On the reference: NOT done (only ${ok.length} of ${res.windows.length} stretches matched); left by its own fit.`); return; }
+  if (!ok.length) { if (own.ok || !byCorners(dir, marks, g, own, `no stretch of it could be matched: ${res.windows.length} tried`)) console.log(`On the reference: NOT done (no stretch of it could be matched: ${res.windows.length} tried); left by its own fit.`); return; }
+  if (ok.length < res.windows.length / 2) { if (own.ok || !byCorners(dir, marks, g, own, `only ${ok.length} of ${res.windows.length} stretches matched`)) console.log(`On the reference: NOT done (only ${ok.length} of ${res.windows.length} stretches matched); left by its own fit.`); return; }
   // how far the reference puts the walk from where its own corners did, along the walk (the gap the old way left)
   const gaps = own.ok ? ok.map((w) => { const M = compose({ ...(ref.P || {}), s: 1 }, w.T); const pc = w.part.stand[Math.floor(w.part.stand.length / 2)]; if (!pc) return null; const a = place(M, pc[0], pc[1]), b = place(own.T, pc[0], pc[1]); return Math.hypot(a[0] - b[0], a[1] - b[1]); }).filter((x) => x != null).sort((a, b) => a - b) : [];
   const mv = moveTwin(dir, at);

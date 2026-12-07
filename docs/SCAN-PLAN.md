@@ -8418,3 +8418,23 @@ hot tub 31, gravel 25, trampoline 3 (a photograph can hold two). Cut to the phon
 photograph already in public-1 is left out. The corrections page shows a "Show" list on such a set: every picture, or
 those picked for one topic. Hot tubs are scarce in the source (about 60 marked in all, 31 after the leave-outs).
 
+## 183. A walk the reference cannot place is placed by its own corners a stretch at a time (twin-onref.mjs; Mon 2026-12-07)
+
+THE OWNER, 2026-12-05, of the dusk walk: "I checked the corners so many times... whenever i looked at a roof corner,
+the points In placed were still within a few inches of the roof corners, there was only big jumps towards the end. It
+feels like there should've been something usable from that".
+AS IT WAS: a walk goes on the map through the map's reference, a stretch at a time, by what its depth saw; failing
+that, by ONE fit of its own corners for the whole walk, refused when a corner marked again lies over CLOSE_M from
+itself. So a walk that could not be matched and whose track jumped once gave nothing.
+BUILT (tested on made-up corners only; no real walk has gone through it): when the reference cannot place a walk and
+its one fit is refused, each moment of the walk is placed by the corners marked NEAR it in the walk (align.js fitAt,
+the live page's own fit): two different corners or more within 40 m of walking, every one landing within 0.6 m of its
+place under that fit. A stretch with no such corners, or whose corners disagree (the jump fell among them), is not
+placed and its points are dropped; the rest is kept. Under a fifth of the walk placed: left as before. Such a walk
+gives ground and plants; its BUILT things are still left out (the 0.3 m bar of BUILT_FIT_M), as for any walk placed
+by its corners.
+NOT A RESCUE OF THE DUSK WALK ITSELF: it had no depth (179), so there is nothing of it to put anywhere but its
+pictures' places.
+SPECULATION: that 40 m and 0.6 m are the right reach and bar. They are the live page's drift length (12 m) widened,
+and twice the built bar; neither has been measured against a real walk that jumped.
+
