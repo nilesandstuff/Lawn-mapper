@@ -8388,3 +8388,33 @@ SPECULATION:
 NOT SWITCHED: BELIEVED stays off. The test for turning it on: two walks of one lot, both by near looks, their wander
 held over the same window, agreeing to an inch or so in the middle and a couple at 80%.
 
+## 182. The fences' trial with the yard labeller's own fence; more public pictures by topic (S6 47858652395, 47859357154; S7; Mon 2026-12-07, Eastern)
+
+THE OWNER, 2026-12-07, of going on with fences: "I don't expect the fence labels to be perfect yet because I think we
+probably need more labels, because there's a pretty big variety in how fences can look (various wood fence designs,
+age of wood/color of stain, vinyl, etc). So let's do what we can with it for now, and then possibly find more public
+photos of fences and let me filter by fences in the public pics queue. (Same for pools and hot tubs)".
+A FAULT FOUND FIRST: the trial read a fence's SHAPE from the cells the labeller's kind maps to "built". Until v4 the
+labeller had never been taught a fence and called one built, so that worked; v6 calls a fence a fence, whose map kind
+is "other". From the day v6 went in (176) the trial was reading its shapes from fewer cells than before. Now the
+labeller's own fence cells 1-8 ft up join the built ones for the shape, and are a second name beside the by-name
+labeller's.
+HARD (the trial's lines, 6 ft or longer, off every built square; not judged by anyone):
+                                              the lot being moved to (3 walks)    the owner's first lot (10 walks)
+      by shape and named by either labeller   8 lines, about 180 ft               5 lines, about 58 ft
+      of those, by the yard labeller alone    3 lines, about 68 ft                4 lines, about 43 ft
+      by shape alone                          1 line, 13 ft                       8 lines, 123 ft (tops 6.6 ft)
+      by name alone, in lines                 8, about 135 ft                     13, about 179 ft
+      squares with the yard labeller's fence  50                                  247
+      squares with the by-name labeller's     1,703                               1,738
+  - The yard labeller's own fence is THIN on the map: 50 and 247 squares where the by-name labeller marks 1,700. On
+    the lot being moved to, a third of the shape's lines lie within 2 ft of it (34%) against 81% for the by-name
+    labeller's. The owner's reading holds: it has seen few kinds of fence.
+SPECULATION: which of these lines are fences. The first lot's eight lines by shape alone stand 6.6 ft in the middle,
+taller than its named ones (4.3 ft): hedges or screens, perhaps.
+BUILT FOR MORE LESSONS: lessons_fetch.py oitopics picks from Open Images' validation AND test parts (both checked by
+people; 166,634 pictures) by topic: 299 photographs kept, holding fence 143, pool 61, deck/pergola/gazebo 40, shed 37,
+hot tub 31, gravel 25, trampoline 3 (a photograph can hold two). Cut to the phone's frame as the set public-2; a
+photograph already in public-1 is left out. The corrections page shows a "Show" list on such a set: every picture, or
+those picked for one topic. Hot tubs are scarce in the source (about 60 marked in all, 31 after the leave-outs).
+
