@@ -30,6 +30,30 @@ async function main() {
   if (!r.ok) { $('#status').textContent = `Could not read the walk (${r.status}).`; return; }
   const names = (await r.json()).parts.map((x) => x.name);
   S.photos = names.filter((n) => /^key-\d{4}\.jpg$/.test(n)).sort();
+  S.allPhotos = S.photos;
+  // A SET OF PUBLIC PICTURES BY TOPIC (2026-12-07; scan/tools/lessons_fetch.py oitopics): its meta.json says what each
+  // picture was picked for. The owner: "let me filter by fences in the public pics queue. (Same for pools and hot tubs)"
+  if (names.includes('meta.json')) {
+    try {
+      const m = await (await part('meta.json')).json();
+      if (m?.kind === 'public pictures' && m.photos) {
+        S.tags = {}; const count = new Map();
+        for (const [n, info] of Object.entries(m.photos)) { S.tags[n] = info.tags || []; for (const t of S.tags[n]) count.set(t, (count.get(t) || 0) + 1); }
+        const sel = $('#tag');
+        if (sel && count.size) {
+          sel.innerHTML = `<option value="">Every picture (${S.photos.length})</option>` + [...count].sort((a, b) => b[1] - a[1]).map(([t, c]) => `<option value="${t}">${t} (${c})</option>`).join('');
+          $('#tag-wrap').hidden = false;
+          sel.addEventListener('change', () => {
+            S.photos = sel.value ? S.allPhotos.filter((n) => (S.tags[n] || []).includes(sel.value)) : S.allPhotos;
+            if (!S.photos.length) S.photos = S.allPhotos;
+            $('#at').max = String(S.photos.length - 1);
+            const todo = S.photos.findIndex((n) => !S.fix.photos[n]?.done);
+            show(todo >= 0 ? todo : 0);
+          });
+        }
+      }
+    } catch { /* no topics: every picture, as before */ }
+  }
   if (names.includes('seg.json')) { const a = $('#name-link'); $('#name-wrap').hidden = false; a.href = `/name.html?walk=${encodeURIComponent(walk)}`; }
   if (!S.photos.length) { $('#status').textContent = 'This walk kept no photos.'; return; }
   try { const f = await part('fix.json'); if (f.ok) S.fix = await f.json(); } catch { /* none yet */ }

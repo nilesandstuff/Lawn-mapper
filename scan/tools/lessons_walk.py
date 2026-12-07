@@ -60,8 +60,15 @@ def main():
         state = json.load(open(os.path.join(src, "state.json"))).get("pics", {})
     os.makedirs(out, exist_ok=True)
     made, rejected, small, missing, by_set = [], 0, 0, 0, {}
+    # a photograph already in an earlier set (the same source picture picked twice, by yard and by topic) is not cut
+    # again: the owner has been through it once
+    elsewhere = {it["src"] for it in index["items"] if only and it["set"] not in only}
+    again = 0
     for it in index["items"]:
         if only and it["set"] not in only:
+            continue
+        if it["src"] in elsewhere:
+            again += 1
             continue
         if state.get(it["id"], {}).get("ok") == 0:
             rejected += 1
@@ -79,7 +86,7 @@ def main():
             if c.height > MAX_H:
                 c = c.resize((round(c.width * MAX_H / c.height), MAX_H), Image.LANCZOS)
             s = index["sets"][it["set"]]
-            made.append((c, {"set": it["set"], "source": s["name"], "src": it["src"], "licence": it.get("lic") or s["licence"], "by": it.get("by", ""), "author": it.get("author", ""), "cite": s["cite"],
+            made.append((c, {"set": it["set"], "source": s["name"], "src": it["src"], "licence": it.get("lic") or s["licence"], "by": it.get("by", ""), "author": it.get("author", ""), "tags": it.get("tags", []), "cite": s["cite"],
                              "approved": state.get(it["id"], {}).get("ok") == 1}))
     rng.shuffle(made)
     photos = {}
@@ -89,7 +96,7 @@ def main():
         photos[name] = info
         by_set[info["source"]] = by_set.get(info["source"], 0) + 1
     json.dump({"v": 1, "kind": "public pictures", "title": "Public pictures", "photos": photos}, open(os.path.join(out, "meta.json"), "w"))
-    print(f"lessons-walk: {len(made)} portrait cuts from the pictures taken ({rejected} rejected by the owner left out, {small} cuts too narrow, {missing} not found): "
+    print(f"lessons-walk: {len(made)} portrait cuts from the pictures taken ({rejected} rejected by the owner left out, {again} already in an earlier set left out, {small} cuts too narrow, {missing} not found): "
           + ", ".join(f"{k} {v}" for k, v in sorted(by_set.items())), flush=True)
 
 

@@ -86,6 +86,8 @@ SETS = {
              "link": "https://github.com/nightrome/cocostuff", "cite": "Caesar, Uijlings, Ferrari: COCO-Stuff: Thing and Stuff Classes in Context, CVPR 2018; Lin et al.: Microsoft COCO, ECCV 2014"},
     "openimages": {"name": "Open Images", "licence": "each photograph CC BY 2.0 (as listed; its author and page kept)", "link": "https://storage.googleapis.com/openimages/web/index.html",
                    "cite": "Kuznetsova et al.: The Open Images Dataset V4, IJCV 2020; the photographs are their authors', CC BY 2.0"},
+    "oitopics": {"name": "Open Images (by topic)", "licence": "each photograph CC BY 2.0 (as listed; its author and page kept)", "link": "https://storage.googleapis.com/openimages/web/index.html",
+                 "cite": "Kuznetsova et al.: The Open Images Dataset V4, IJCV 2020; the photographs are their authors', CC BY 2.0"},
     "trimbot": {"name": "TrimBot2020 garden", "licence": "free to use with acknowledgement", "link": "https://homepages.inf.ed.ac.uk/rbf/TrimBot2020git/public/",
                 "cite": "We thank the TrimBot2020 project, which was funded by the European Commission under Horizon 2020 project IST 688007."},
 }
@@ -352,6 +354,63 @@ def openimages(out_dir, items, n, rng):
     return classes, len(cands), dict(sorted(held.items(), key=lambda kv: -kv[1]))
 
 
+# MORE OF WHAT THE LABELLER IS SHORT OF, BY TOPIC (2026-12-07). The owner, of fences: "there's a pretty big variety in how
+# fences can look (various wood fence designs, age of wood/color of stain, vinyl, etc)... possibly find more public
+# photos of fences and let me filter by fences in the public pics queue. (Same for pools and hot tubs)". Open Images'
+# validation AND test parts (both checked by people): a picture is taken for a topic when people marked one of the
+# topic's labels on it and none of OI_NOT; those that also look like a home (OI_HOME, OI_WANT) come first. Each keeps
+# its topics as tags, which the corrections page can filter by. How many of each: TOPICS, scaled by the number asked.
+OI_SPLITS = {"validation": ("v7/oidv7-val-annotations-human-imagelabels.csv", "2018_04/validation/validation-images-with-rotation.csv"),
+             "test": ("v7/oidv7-test-annotations-human-imagelabels.csv", "2018_04/test/test-images-with-rotation.csv")}
+TOPICS = {"fence": (140, {"Fence", "Home fencing", "Picket fence", "Split-rail fence", "Chain-link fencing", "Wire fencing"}),
+          "pool": (60, {"Swimming pool"}), "hot tub": (60, {"Jacuzzi", "Jacuzzi (Brand)"}), "gravel": (25, {"Gravel"}),
+          "deck": (30, {"Deck (Building)", "Pergola", "Gazebo"}), "shed": (20, {"Shed"}), "trampoline": (15, {"Trampoline"})}
+OI_NOT_TOPIC = OI_NOT - {"Vehicle", "Land vehicle", "Toy"} | {"Fencing weapon", "Sabre (Fencing)", "Horse", "Cattle", "Sheep", "Livestock", "Swimmer", "Swimming", "Water park", "Resort", "Hotel", "Zoo"}
+
+
+def oitopics(out_dir, items, n, rng):
+    import csv
+    names = {r[0]: r[1] for r in csv.reader(io.StringIO(get(OI + "v7/oidv7-class-descriptions.csv").decode()))}
+    said, where = {}, {}
+    for split, (lab, _meta) in OI_SPLITS.items():
+        for r in csv.DictReader(io.StringIO(get(OI + lab).decode())):
+            if float(r["Confidence"]) >= 1:
+                said.setdefault(r["ImageID"], set()).add(names.get(r["LabelName"], "")); where[r["ImageID"]] = split
+    home = {**OI_WANT, **OI_HOME}
+    total = sum(q for q, _ in TOPICS.values())
+    taken, picks = set(), []
+    for topic, (quota, labels) in TOPICS.items():
+        c = [(sum(v for k, v in home.items() if k in has) + rng.random() * 2, iid) for iid, has in said.items() if (has & labels) and not (has & OI_NOT_TOPIC) and iid not in taken]
+        c.sort(reverse=True)
+        for _, iid in c[: max(1, round(quota * n / total))]:
+            taken.add(iid); picks.append(iid)
+    meta = {}
+    for split, (_lab, mfile) in OI_SPLITS.items():
+        need = {i for i in picks if where[i] == split}
+        if need:
+            for r in csv.DictReader(io.StringIO(get(OI + mfile).decode("utf-8", "replace"))):
+                if r["ImageID"] in need:
+                    meta[r["ImageID"]] = r
+    classes, held = ["not labelled"], {}
+    for iid in picks:
+        m = meta.get(iid)
+        if not m or "creativecommons.org/licenses/by/2.0" not in m.get("License", ""):
+            continue
+        try:
+            im = Image.open(io.BytesIO(get(f"https://open-images-dataset.s3.amazonaws.com/{where[iid]}/{iid}.jpg", tries=2)))
+        except Exception:  # noqa: BLE001
+            continue
+        rot = int(float(m.get("Rotation") or 0))
+        if rot:
+            im = im.rotate(rot, expand=True)
+        tags = [t for t, (_q, labels) in TOPICS.items() if said[iid] & labels]
+        keep(out_dir, items, "oitopics", iid, im, np.zeros((im.height, im.width), np.uint8), classes,
+             {"lic": "CC BY 2.0", "by": m.get("OriginalLandingURL", ""), "author": m.get("Author", "")[:80], "tags": tags, "said": sorted(x for x in said[iid] if x in home)})
+        for t in tags:
+            held[t] = held.get(t, 0) + 1
+    return classes, len(said), dict(sorted(held.items(), key=lambda kv: -kv[1]))
+
+
 def main():
     out_dir = sys.argv[1]
     arg = dict(a.split("=", 1) for a in sys.argv[2:] if "=" in a)
@@ -359,8 +418,8 @@ def main():
     for d in ("img", "mask"):
         os.makedirs(os.path.join(out_dir, d), exist_ok=True)
     items, sets = [], {}
-    fns = {"rugd": rugd, "goose": goose, "coco": coco, "trimbot": trimbot, "openimages": openimages}
-    default = {"rugd": 0, "goose": 0, "coco": 0, "trimbot": 0, "openimages": 150}   # the first four: tried 2026-12-04, their labels thrown away
+    fns = {"rugd": rugd, "goose": goose, "coco": coco, "trimbot": trimbot, "openimages": openimages, "oitopics": oitopics}
+    default = {"rugd": 0, "goose": 0, "coco": 0, "trimbot": 0, "openimages": 150, "oitopics": 0}   # the first four: tried 2026-12-04, their labels thrown away
     for key, fn in fns.items():
         n = int(arg.get(key, default[key]))
         if n <= 0:
