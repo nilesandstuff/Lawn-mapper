@@ -157,7 +157,7 @@ async function show(p) {
   const mine = ++S.token, name = S.photos[p];
   $('#at').value = String(p);
   $('#which').textContent = `photo ${p + 1} of ${S.photos.length}${S.fix.photos[name]?.done ? ', done' : ''}`;
-  S.sel = null; S.picks = []; S.undo = []; S.view = { s: 1, tx: 0, ty: 0 };
+  S.sel = null; S.picks = []; S.poly = []; S.undo = []; S.view = { s: 1, tx: 0, ty: 0 };
   const st = await loadState(name);
   if (mine !== S.token) return;
   S.cur = st;
@@ -250,6 +250,7 @@ function draw() {
   }
   g.putImageData(img, 0, 0);
   names();
+  drawShape();
 }
 /**
  * EACH AREA'S NAME WRITTEN IN IT (the owner, 2026-11-28: "Could you print the name given to an area on the page in a
@@ -262,6 +263,7 @@ function names() { clearTimeout(namesTimer); namesTimer = setTimeout(writeNames,
 function writeNames() {
   const st = S.cur, cv = $('#txt');
   if (!st) return;
+  drawShape();
   // drawn sharp at the zoom, and as big on the screen whatever the zoom
   const dpr = window.devicePixelRatio || 1, zs = S.view.s, f = dpr * Math.min(zs, 3);
   cv.width = Math.max(1, Math.round(cv.offsetWidth * f)); cv.height = Math.max(1, Math.round(cv.offsetHeight * f));
@@ -329,7 +331,7 @@ function apply(code) {
   if (S.sel) {
     S.undo.push(st.paint.slice());
     for (let i = 0; i < GW * GH; i++) if (S.sel[i]) st.paint[i] = code;
-    S.sel = null; S.picks = []; $('#obj-note').textContent = '';
+    S.sel = null; S.picks = []; S.poly = []; $('#obj-note').textContent = '';
     changed();
   }
   if (code !== 0 && code !== UNSURE) S.kind = code;
@@ -403,10 +405,67 @@ function describe(x, y) {
   if (!s.code) return 'Here: no guess yet.';
   return `Here: ${nameOfCode(s.code)}${s.own ? ', drawn by you' : s.sure >= SURE ? `, the labeller's guess (${Math.round(100 * s.sure)}% sure)` : `, the labeller's guess but unsure (${Math.round(100 * s.sure)}%)`}.`;
 }
+/* ---------- the shape tool ---------- */
+/**
+ * A SHAPE DRAWN CORNER BY CORNER (the owner, 2026-12-07: "a shape tool to draw the window shapes more easily. So tap to
+ * add corners, tap an existing corner to remove it, and then a checkmark to indicate that it's done (or it's done when
+ * the label is added. Don't restrict the shape tool to only windows)"). The corners are kept as places on the photo
+ * (0-1 across and down), so they stay put under a zoom. Three or more make a selection like any other tool's: a kind
+ * tapped names it. The check mark closes this shape and lets another be begun, both still selected.
+ */
+function polyMask(poly) {
+  const m = new Uint8Array(GW * GH);
+  if (poly.length < 3) return m;
+  let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+  for (const p of poly) { x0 = Math.min(x0, p.fx); x1 = Math.max(x1, p.fx); y0 = Math.min(y0, p.fy); y1 = Math.max(y1, p.fy); }
+  for (let y = Math.max(0, Math.floor(y0 * GH)); y <= Math.min(GH - 1, Math.ceil(y1 * GH)); y++) for (let x = Math.max(0, Math.floor(x0 * GW)); x <= Math.min(GW - 1, Math.ceil(x1 * GW)); x++) {
+    const px = (x + 0.5) / GW, py = (y + 0.5) / GH; let inside = false;
+    for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
+      const A = poly[a], B = poly[b];
+      if ((A.fy > py) !== (B.fy > py) && px < ((B.fx - A.fx) * (py - A.fy)) / (B.fy - A.fy) + A.fx) inside = !inside;
+    }
+    if (inside) m[y * GW + x] = 1;
+  }
+  return m;
+}
+/** What is selected: every pick, and the shape being drawn once it has three corners. */
+function rebuildSel() {
+  const parts = [...S.picks]; if ((S.poly || []).length >= 3) parts.push(polyMask(S.poly));
+  S.sel = null;
+  if (parts.length) { S.sel = new Uint8Array(GW * GH); for (const m of parts) for (let k = 0; k < m.length; k++) if (m[k]) S.sel[k] = 1; }
+}
+function shapeTap(e, fx, fy) {
+  S.poly ||= [];
+  const r = $('#lab').getBoundingClientRect();
+  const hit = S.poly.findIndex((p) => Math.hypot(r.left + p.fx * r.width - e.clientX, r.top + p.fy * r.height - e.clientY) <= 22);
+  if (hit >= 0) S.poly.splice(hit, 1); else S.poly.push({ fx, fy });
+  rebuildSel();
+  const n = S.poly.length;
+  say(hit >= 0 ? `Corner taken away: ${n} left.` : n < 3 ? `${n} corner${n === 1 ? '' : 's'}: tap the next (three make a shape). Tap a corner again to take it away.` : `${n} corners. Tap a kind below to name the shape, tap ✓ to close it and draw another, or tap on for more corners.`);
+  draw();
+}
+function shapeDone() {
+  if ((S.poly || []).length >= 3) { S.picks.push(polyMask(S.poly)); S.poly = []; rebuildSel(); say('Shape closed. Tap a kind below to name it, or draw another shape first.'); draw(); } else say('A shape needs three corners.');
+}
+/** The shape being drawn, over the photo: its outline and its corners, as big on the screen whatever the zoom. */
+function drawShape() {
+  const cv = $('#shape'); if (!cv) return;
+  const dpr = window.devicePixelRatio || 1, zs = S.view.s, f = dpr * Math.min(zs, 3);
+  cv.width = Math.max(1, Math.round(cv.offsetWidth * f)); cv.height = Math.max(1, Math.round(cv.offsetHeight * f));
+  const g = cv.getContext('2d'), P = S.poly || [];
+  g.clearRect(0, 0, cv.width, cv.height);
+  if (!P.length || S.tool !== 'shape') return;
+  g.lineWidth = (2.5 * f) / zs; g.strokeStyle = '#f0abfc'; g.lineJoin = 'round';
+  g.beginPath(); P.forEach((p, k) => (k ? g.lineTo(p.fx * cv.width, p.fy * cv.height) : g.moveTo(p.fx * cv.width, p.fy * cv.height)));
+  if (P.length >= 3) g.closePath();
+  g.stroke();
+  for (const p of P) { g.beginPath(); g.arc(p.fx * cv.width, p.fy * cv.height, (6 * f) / zs, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = (2 * f) / zs; g.strokeStyle = '#a21caf'; g.stroke(); }
+}
 /** A tap with a selecting tool: what is already selected there is let go; else the patch, or the object, is added. */
 async function tap(e) {
   if (!S.cur || S.tool === 'brush') return;
   const { x, y, fx, fy } = cellOf(e), i = y * GW + x;
+  if (S.tool === 'shape') { shapeTap(e, fx, fy); return; }
   const hit = S.picks.findIndex((m) => m[i]);
   if (hit >= 0) S.picks.splice(hit, 1);
   else if (S.tool === 'area') {
@@ -415,8 +474,7 @@ async function tap(e) {
   } else if (S.tool === 'object') {
     try { S.picks.push(await samMask({ x: fx, y: fy })); } catch (err) { $('#obj-note').textContent = `the outliner failed (${err.message})`; }
   }
-  S.sel = null;
-  if (S.picks.length) { S.sel = new Uint8Array(GW * GH); for (const m of S.picks) for (let k = 0; k < m.length; k++) if (m[k]) S.sel[k] = 1; }
+  rebuildSel();
   say(hit >= 0 ? `Let go.${S.sel ? ' The rest is still selected.' : ''}` : `${describe(x, y)} ${S.sel ? 'Selected (pink): tap a kind below, or tap it again to let it go.' : ''}`);
   draw();
 }
@@ -484,7 +542,9 @@ function wire() {
   $('#at').addEventListener('change', (e) => show(Number(e.target.value)));
   gestures();
   for (const b of document.querySelectorAll('#tools button')) b.addEventListener('click', () => {
-    S.tool = b.dataset.tool; S.sel = null; S.picks = [];
+    S.tool = b.dataset.tool; S.sel = null; S.picks = []; S.poly = [];
+    $('#opt-shape').hidden = S.tool !== 'shape';
+    if (S.tool === 'shape') say('Tap the corners of the shape, one by one. Tap a corner again to take it away.');
     for (const x of document.querySelectorAll('#tools button')) x.classList.toggle('on', x === b);
     $('#opt-brush').hidden = S.tool !== 'brush';
     if (S.tool === 'brush' && S.brushCode == null) S.brushCode = S.kind;
@@ -494,7 +554,9 @@ function wire() {
   // CLEAR EVERYTHING (the owner, 2026-11-28: "a button that just clears all existing shapes... I'm clearing most of them on
   // every pic anyways"): the whole photo unsure (the bare photo, nothing taught) until given kinds
   $('#wipe').addEventListener('click', () => { if (!S.cur) return; S.undo.push(S.cur.paint.slice()); S.cur.paint.fill(UNSURE); S.sel = null; S.picks = []; changed(); draw(); say('Cleared: now give kinds to what you can tell (it is never taught where you give none).'); });
-  $('#clear').addEventListener('click', () => { S.sel = null; S.picks = []; $('#obj-note').textContent = ''; draw(); });
+  $('#shape-done').addEventListener('click', shapeDone);
+  $('#shape-back').addEventListener('click', () => { if ((S.poly || []).length) { S.poly.pop(); rebuildSel(); draw(); } });
+  $('#clear').addEventListener('click', () => { S.poly = []; S.sel = null; S.picks = []; $('#obj-note').textContent = ''; draw(); });
   $('#undo').addEventListener('click', () => { const u = S.undo.pop(); if (u) { S.cur.paint = u; changed(); draw(); } });
   $('#hide').addEventListener('click', () => { S.hide = !S.hide; $('#hide').textContent = S.hide ? 'Show the labels' : 'Hide the labels'; draw(); });
   $('#zoom').addEventListener('click', () => { S.view = { s: 1, tx: 0, ty: 0 }; view(); });

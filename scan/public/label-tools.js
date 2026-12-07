@@ -31,7 +31,10 @@ export const DRAWN = 1, ACCEPTED = 2, GUESSED = 3;
  * (distill_modal.py) is told only that the answer is one of the group.
  */
 export const KINDS = ['other', 'grass', 'mulch', 'bare ground', 'gravel', 'concrete', 'blacktop', 'pavers', 'rock', 'plant', 'shrub',
-  'tree', 'evergreen', 'building', 'wall', 'deck', 'pergola', 'fence', 'pool', 'hot tub', 'sky', 'movable', 'snow', 'other solid', 'other open', 'water body'];
+  'tree', 'evergreen', 'building', 'wall', 'deck', 'pergola', 'fence', 'pool', 'hot tub', 'sky', 'movable', 'snow', 'other solid', 'other open', 'water body', 'window'];
+// "window" (the owner, 2026-12-07: "Yea add a window button"): the whole pane, frame to frame, whatever shows in it (a
+// reflected tree, the sky, a curtain, plain dark glass). The labeller named reflections for what they showed (the
+// owner, 2026-12-05); a window of its own gives it the pane's setting to go by. Building for the maps.
 // "water body" (the owner, 2026-12-04: "I suppose we should also have 'water body' label"): a pond, a stream, a lake,
 // standing or running water in the ground. Not a pool: nothing stands above the ground to block light or wind.
 // "snow", "other solid", "other open" (the owner, 2026-12-04: "Should probably add snow, as a way to measure 'unknown
@@ -68,7 +71,7 @@ export const colourOfCode = (c) => (GROUPS[c] ? GROUPS[c].colour : colourOf(KIND
 /** One colour a kind, by name (unknown names a stable grey-ish colour). */
 const COLOURS = {
   other: [148, 163, 184], grass: [74, 222, 128], mulch: [161, 98, 7], 'bare ground': [217, 160, 102], paving: [203, 213, 225],
-  rock: [120, 113, 108], shrub: [21, 128, 61], tree: [5, 46, 22], house: [167, 139, 250], building: [167, 139, 250], wall: [217, 119, 87], pergola: [250, 204, 21], snow: [240, 249, 255], 'water body': [8, 145, 178], 'other solid': [109, 40, 217], 'other open': [202, 138, 4], deck: [251, 191, 36], stairs: [249, 115, 22],
+  rock: [120, 113, 108], shrub: [21, 128, 61], tree: [5, 46, 22], house: [167, 139, 250], building: [167, 139, 250], wall: [217, 119, 87], pergola: [250, 204, 21], snow: [240, 249, 255], 'water body': [8, 145, 178], window: [56, 189, 248], 'other solid': [109, 40, 217], 'other open': [202, 138, 4], deck: [251, 191, 36], stairs: [249, 115, 22],
   fence: [244, 114, 182], pool: [37, 99, 235], 'hot tub': [14, 165, 233], shed: [124, 58, 237], sky: [125, 211, 252], movable: [239, 68, 68],
   gravel: [168, 162, 158], concrete: [226, 232, 240], blacktop: [51, 65, 85], pavers: [194, 65, 12], plant: [190, 242, 100], evergreen: [6, 95, 70],
 };

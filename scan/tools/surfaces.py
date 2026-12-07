@@ -2152,7 +2152,7 @@ def main():
                 yk_ = json.load(open(f_))["kinds"]
                 SKY_IDX = yk_.index("sky")
                 YK_NAMES[:] = list(yk_)
-                YK_BUILT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("house", "shed", "building", "wall", "other solid", "hot tub"))
+                YK_BUILT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("house", "shed", "building", "wall", "window", "other solid", "hot tub"))
                 YK_HOT.update(i_ for i_, k_ in enumerate(yk_) if k_ == "hot tub")
                 YK_FENCE.update(i_ for i_, k_ in enumerate(yk_) if k_ == "fence")
                 YK_TREE.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("tree", "evergreen", "tree or evergreen"))

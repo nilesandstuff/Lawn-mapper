@@ -323,7 +323,9 @@ ground, and we don't know where the actual ground is'. Also add 'other solid' an
 kind and no known height (the maps take it as "other" until a rule reads it; the ground's height is not yet kept off
 it). Other solid / other open: a permanent thing that is none of the named kinds, solid or open for the maps. AND "water body" (the owner, 2026-12-04: "I suppose we should also have 'water body'
 label"): a pond, stream or lake; the maps take it as a pool for now (water that stays), which is wrong in one way: a
-pool stands up and blocks light and wind, a pond does not. To be given its own map kind when a map reads it. (THE
+pool stands up and blocks light and wind, a pond does not. To be given its own map kind when a map reads it. AND "window" (the owner, 2026-12-07: "Yea add a window button"): the
+whole pane, frame to frame, whatever shows in it; building for the maps; so a reflection is not named for what it
+shows. (THE
 OWNER'S CORRECTION of that, 2026-12-04: "pools can be in ground or aboveground... But in ground pools are inherently
 less visible from a distance, so I'm not sure if it'll matter." So a pool does not always stand up either; whether
 it does is the depth's to say, not the label's.)
