@@ -75,28 +75,69 @@ export function placerOf(wins, P, fallback = null) {
  * track jumped late: "whenever i looked at a roof corner, the points In placed were still within a few inches of the
  * roof corners, there was only big jumps towards the end. It feels like there should've been something usable from
  * that". When a walk cannot be matched to the map's reference, its own corners were its only other way onto the map,
- * and that way took ONE fit for the whole walk or nothing: a corner marked again far from itself threw the whole walk
- * out. Here each moment of the walk is placed by the corners marked NEAR it in the walk (align.js fitAt, the live
- * page's own fit): two different corners or more within `reach` metres of walking, all of them landing within `maxRes`
- * of their places on the map under that fit. A stretch with no such corners, or whose corners disagree, is not placed
- * (its points are dropped), and the rest of the walk is kept.
- * marks: [{ id, ar: [u, v], map: [e, n], odo }]. -> (odo) -> the fit there, or null.
+ * and that way took ONE fit for the whole walk or nothing.
+ *
+ * THE RULE, AS THE OWNER CORRECTED ITS FIRST FORM THE SAME DAY (which asked for two corners within 130 ft of walking,
+ * every one within 2 ft): "130 feet is probably too strict... a perimeter walk around the outside of the yard or just
+ * a deep backyard"; "2 strongly agreeing corners should override a 3rd off corner" (a wrong corner marked by mistake:
+ * "the other corners were correct within inches"); "every corner having to agree within 2 feet penalizes using many
+ * corners as references". So:
+ *   - NO REACH. A stretch far from any mark is placed by the marks it has, however far back, as one fit always was.
+ *   - THE MARKS ARE READ IN THE ORDER THEY WERE MADE, AS GROUPS THAT AGREE. A mark joins the group before it when it
+ *     lands within `tol` of its place under that group's fit AT ITS OWN MOMENT (the fit leans on the marks nearest in
+ *     the walk, so slow drift between marks far apart is not a disagreement).
+ *   - A MARK THAT DOES NOT JOIN is one of two things, told apart by what comes after it. If the marks after it go on
+ *     agreeing with the group, it is A WRONG MARK (the wrong corner aimed at) and is left out by itself: the others
+ *     stand. If the marks after it agree with IT, the track JUMPED: the group ends at its last mark, a new one begins
+ *     here, and only the stretch between the two (where the jump fell) is not placed.
+ *   - A group needs two different corners to place anything. The first group also places the walk before its first
+ *     mark, the last the walk after its last.
+ * marks: [{ id, ar: [u, v], map: [e, n], odo }]. -> (odo) -> the fit there, or null; .groups and .left say what was made.
  */
-export function cornersPlacer(marks, { reach = 40, maxRes = 0.6 } = {}) {
-  const M = (marks || []).filter((m) => m?.ar && m?.map && Number.isFinite(m.odo));
-  const memo = new Map();
-  return (odo) => {
-    const k = Math.round(odo);                     // a fit a metre of walking is plenty: the corners are tens of metres apart
-    if (memo.has(k)) return memo.get(k);
-    const by = M.filter((m) => Math.abs(m.odo - k) <= reach);
-    let T = null;
-    if (new Set(by.map((m) => m.id)).size >= 2) {
-      T = fitAt(by, k);
-      if (T) for (const m of by) { const [e, n] = place(T, m.ar[0], m.ar[1]); if (Math.hypot(e - m.map[0], n - m.map[1]) > maxRes) { T = null; break; } }
+export function cornersPlacer(marks, { tol = 0.6, ahead = 4 } = {}) {
+  const M = (marks || []).filter((m) => m?.ar && m?.map && Number.isFinite(m.odo)).sort((a, b) => a.odo - b.odo);
+  const distinct = (g) => new Set(g.map((m) => m.id)).size;
+  const dAr = (a, b) => Math.hypot(a.ar[0] - b.ar[0], a.ar[1] - b.ar[1]), dMap = (a, b) => Math.hypot(a.map[0] - b.map[0], a.map[1] - b.map[1]);
+  /** Does m agree with the group g (at m's own moment)? */
+  const joins = (g, m) => {
+    if (distinct(g) >= 2) {
+      const T = fitAt(g, m.odo); if (!T) return false;
+      const [e, n] = place(T, m.ar[0], m.ar[1]);
+      return Math.hypot(e - m.map[0], n - m.map[1]) <= tol;
     }
+    // one corner so far: the two marks must lie as far apart for the phone as on the map
+    return g.every((q) => Math.abs(dAr(q, m) - dMap(q, m)) <= tol);
+  };
+  const groups = [], left = [];
+  let g = [];
+  for (let i = 0; i < M.length; i++) {
+    const m = M[i];
+    if (!g.length || joins(g, m)) { g.push(m); continue; }
+    // what do the next few marks say: with the group (m is a wrong mark), or with m (the track jumped)?
+    let withGroup = 0, withMark = 0, trial = [...g], fresh = [m];
+    for (const q of M.slice(i + 1, i + 1 + ahead)) {
+      if (joins(trial, q)) { withGroup++; trial.push(q); }
+      if (joins(fresh, q)) { withMark++; fresh.push(q); }
+    }
+    if (withGroup > 0 && withGroup >= withMark) { left.push(m); continue; }
+    if (withMark === 0 && withGroup === 0 && i + 1 < M.length) { left.push(m); continue; }   // nobody agrees with it, and the walk goes on: a wrong mark
+    groups.push(g); g = [m];
+  }
+  if (g.length) groups.push(g);
+  const good = groups.filter((x) => distinct(x) >= 2);
+  const spans = good.map((x, k) => ({ g: x, from: k === 0 && groups[0] === x ? -Infinity : x[0].odo, to: k === good.length - 1 && groups[groups.length - 1] === x ? Infinity : x[x.length - 1].odo }));
+  const memo = new Map();
+  const at = (odo) => {
+    const k = Math.round(odo);                     // a fit a metre of walking is plenty
+    if (memo.has(k)) return memo.get(k);
+    const sp = spans.find((x) => k >= x.from && k <= x.to);
+    const T = sp ? fitAt(sp.g, k) : null;
     memo.set(k, T);
     return T;
   };
+  at.groups = groups.map((x) => ({ marks: x.length, corners: distinct(x), from: x[0].odo, to: x[x.length - 1].odo }));
+  at.left = left.map((m) => m.id);
+  return at;
 }
 
 /** A walk's own corners, tried a stretch at a time, when the reference could not place it. -> true when it was moved. */
@@ -111,7 +152,7 @@ function byCorners(dir, marks, g, own, why) {
   if (!all || placed < 0.2 * all) { console.log(`On the reference: NOT done (${why}); its own corners, a stretch at a time, place ${all ? Math.round(100 * placed / all) : 0}% of the walk: too little, left by its own fit.`); return false; }
   const mv = moveTwin(dir, at);
   writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, n: g.n, worstM: 0.6, by: 'its corners, a stretch at a time', share: +(placed / all).toFixed(3), closing: own.closing || null }));
-  console.log(`On the reference: NOT done (${why}). PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME: ${Math.round(100 * placed / all)}% of the walk has two corners or more marked near it that agree; ${mv.pts.toLocaleString()} points moved onto the map, ${mv.dropped.toLocaleString()} in the rest dropped; ${mv.keys} pictures' poses moved.`);
+  console.log(`On the reference: NOT done (${why}). PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME: ${Math.round(100 * placed / all)}% of the walk placed, by ${at.groups.filter((x) => x.corners >= 2).length} group${at.groups.filter((x) => x.corners >= 2).length === 1 ? '' : 's'} of marks that agree (${at.groups.length - 1} jump${at.groups.length === 2 ? '' : 's'} found, ${at.left.length} mark${at.left.length === 1 ? '' : 's'} left out as wrong); ${mv.pts.toLocaleString()} points moved onto the map, ${mv.dropped.toLocaleString()} in the rest dropped; ${mv.keys} pictures' poses moved.`);
   return true;
 }
 

@@ -8438,3 +8438,26 @@ pictures' places.
 SPECULATION: that 40 m and 0.6 m are the right reach and bar. They are the live page's drift length (12 m) widened,
 and twice the built bar; neither has been measured against a real walk that jumped.
 
+THE RULE CORRECTED BY THE OWNER THE SAME DAY (2026-12-07). Of the first form above (two corners within 130 ft of
+walking, every one within 2 ft): "130 feet is probably too strict in terms of limiting the apps usefulness. I can
+picture scenarios where that wouldn't be possible, like a perimeter walk around the outside of the yard or just a
+deep backyard"; "I've definitely been in situations in testing where a corner seems to always be off... Only to
+realize that I'm actually marking the wrong corner because the lidar app with the shapes isn't the easiest to read...
+But the other corners were correct within inches. That's kind of a separate problem that we'll get to much later...
+Still, the point remains that 2 strongly agreeing corners should override a 3rd off corner. Lastly, every corner
+having to agree within 2 feet penalizes using many corners as references."
+AS BUILT NOW (cornersPlacer; tested on made-up corners: a late jump, a deep back yard, one wrong corner among five,
+ten marks drifting 14 in between them, a last mark far off):
+  - No reach: a stretch far from any mark is placed by the marks it has.
+  - The marks are read in the order made, as groups that agree. A mark joins the group before it when it lands within
+    2 ft of its place under that group's fit AT ITS OWN MOMENT (the fit leans on the marks nearest in the walk, so
+    slow drift between marks far apart is not a disagreement, and a mark is judged once, not by every other mark).
+  - A mark that does not join is a WRONG MARK when the marks after it go on agreeing with the group (it alone is left
+    out), and a JUMP when they agree with it (a new group begins; only the stretch between the last mark before and
+    the first after is not placed).
+  - A last mark that disagrees with nothing after it to say which is taken as a jump somewhere since the last mark
+    that agreed: the walk up to that mark is kept, the rest is not. (So a corner marked again soon after anything odd
+    keeps more of a walk.)
+OWED, the owner's "separate problem... much later": the lidar's shapes on the marking screen are hard to read, and a
+wrong corner gets marked.
+

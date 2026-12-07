@@ -48,23 +48,44 @@ const inv = (m) => { // rigid-with-scale inverse is enough to read the place: so
   const D = det(A); return [0, 1, 2].map((c) => det(A.map((row, i) => row.map((v, j) => (j === c ? b[i] : v)))) / D); };
 const cam = inv(k.view);
 assert.ok(Math.hypot(cam[0] - tr[2], cam[1] - tr[3], cam[2] - tr[4]) < 1e-4, `the picture's camera on the moved track (${cam} vs ${[tr[2], tr[3], tr[4]]})`);
-// A WALK PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME: three corners marked early agree; late in the walk the track has
-// jumped 12 m, and the same corners marked again say so. One fit for the whole walk has nothing; a stretch at a time,
-// the early part is placed as it was and the late part by its own late marks; between them, where no two corners
-// lie within reach, nothing is placed.
+// A WALK PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME (the owner's rule of 2026-12-07)
 {
-  const corner = { a: [0, 0], b: [10, 0], c: [10, 8] };
-  const mk = (id, odo, shift) => ({ id, odo, map: corner[id], ar: [corner[id][0] + shift, corner[id][1]] });
-  const marks = [mk('a', 5, 0), mk('b', 20, 0), mk('c', 35, 0), mk('a', 205, 12), mk('b', 220, 12), mk('c', 235, 12)];
-  const at = cornersPlacer(marks);
-  const early = at(20), late = at(220);
-  assert.ok(early && late, 'both ends of the walk are placed');
-  const [e1, n1] = place(early, 5, 4), [e2, n2] = place(late, 17, 4);
-  assert.ok(Math.hypot(e1 - 5, n1 - 4) < 0.05 && Math.hypot(e2 - 5, n2 - 4) < 0.05, `each end by its own marks (${e1.toFixed(2)}, ${n1.toFixed(2)}; ${e2.toFixed(2)}, ${n2.toFixed(2)})`);
-  assert.equal(at(120), null, 'the middle, with no corner within reach, is not placed');
-  // corners near each other in the walk that DISAGREE (the jump fell between them) place nothing there
-  const torn = cornersPlacer([mk('a', 100, 0), mk('b', 110, 0), mk('c', 120, 12)]);
-  assert.equal(torn(110), null, 'corners that disagree place nothing');
+  const corner = { a: [0, 0], b: [10, 0], c: [10, 8], d: [0, 8], e: [5, 12] };
+  const mk = (id, odo, shift = 0, off = [0, 0]) => ({ id, odo, map: corner[id], ar: [corner[id][0] + shift + off[0], corner[id][1] + off[1]] });
+  const near = (T, u, v, e, n) => { const [x, y] = place(T, u, v); return Math.hypot(x - e, y - n) < 0.05; };
+  // 1. THE TRACK JUMPS 12 m LATE: the corners marked again say so. Before the jump by the early marks, after it by the
+  //    late ones; only the stretch between the last early mark and the first late one is not placed.
+  {
+    const at = cornersPlacer([mk('a', 5), mk('b', 20), mk('c', 35), mk('a', 205, 12), mk('b', 220, 12), mk('c', 235, 12)]);
+    assert.ok(near(at(20), 5, 4, 5, 4) && near(at(220), 17, 4, 5, 4), 'each side of the jump by its own marks');
+    assert.equal(at(120), null, 'between the last mark before the jump and the first after it: not placed');
+    assert.ok(at(0) && at(600), 'before the first mark and after the last: placed');
+    assert.equal(at.groups.length, 2); assert.deepEqual(at.left, []);
+  }
+  // 2. NO REACH: a deep back yard, the corners all marked in the first 40 m, then 300 m of walking. All of it is placed.
+  {
+    const at = cornersPlacer([mk('a', 5), mk('b', 20), mk('c', 35)]);
+    assert.ok(near(at(340), 3, 30, 3, 30), 'far from every mark, the walk is still placed by the marks it has');
+  }
+  // 3. A WRONG CORNER AIMED AT: one mark 3 m off among four that agree within inches. It is left out by itself.
+  {
+    const at = cornersPlacer([mk('a', 5), mk('b', 20), mk('c', 35, 0, [3, 0]), mk('d', 50), mk('e', 65), mk('a', 90)]);
+    assert.deepEqual(at.left, ['c']); assert.equal(at.groups.length, 1);
+    assert.ok(near(at(35), 5, 4, 5, 4), 'the others stand, and place the walk where the wrong mark was made');
+  }
+  // 4. MANY CORNERS, EACH A LITTLE OFF, AND SLOW DRIFT: five corners marked twice round, the phone's track sliding 4 cm
+  //    a mark (0.36 m by the last): no single mark vetoes; one group, nothing left out.
+  {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'a', 'b', 'c', 'd', 'e'];
+    const at = cornersPlacer(ids.map((id, i) => mk(id, 10 + 25 * i, 0.04 * i, [0.05 * ((i % 3) - 1), 0.05 * ((i % 2) ? 1 : -1)])));
+    assert.equal(at.groups.length, 1); assert.deepEqual(at.left, []);
+  }
+  // 5. the last mark of a walk far off, with nothing after it to say which: taken as a jump somewhere since the last
+  //    mark that agreed; the walk up to that mark is kept, the rest (one mark cannot place it) is not
+  {
+    const at = cornersPlacer([mk('a', 5), mk('b', 20), mk('c', 35), mk('a', 300, 12)]);
+    assert.ok(at(0) && at(35), 'up to the last mark that agrees: placed'); assert.equal(at(100), null, 'where the jump fell between the two is not known: not placed'); assert.equal(at(400), null);
+  }
 }
 void c2w; void m4Of;
 console.log('twin-onref: ok');
