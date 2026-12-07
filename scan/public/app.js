@@ -88,6 +88,9 @@ const st = {
 const pagePerf = newPerf();
 try { st.tapMode = localStorage.getItem('yard-ar-tap-mode') === '1'; } catch { st.tapMode = false; }
 st.wperf = null;
+/* THE PAGE'S WORK THAT IS NOT A FRAME (2026-12-07): the browser says each task that held the page's thread over 50 ms.
+   The walk's stopwatch sets them against its stalls, so a stall says whether the page was busy or sat waiting. */
+try { new PerformanceObserver((l) => { const wp = st.wperf; if (wp?.longTask) for (const e of l.getEntries()) wp.longTask(e.startTime, e.duration); }).observe({ entryTypes: ['longtask'] }); } catch { /* a browser without it: the stalls are told apart without this part */ }
 /** The walk's numbers with the page's opening and what was downloaded. Times, sizes and counts only. */
 function perfOf(wp) {
   let res = {};
@@ -1306,7 +1309,7 @@ function onFrame(f) {
   const t0 = performance.now();
   if (st.wperf && st.wperfAsked != null) { st.wperf.time('AR asked to first frame', t0 - st.wperfAsked); st.wperfAsked = null; pagePerf.stage('first frame'); }
   try { frameWork(f); } finally {
-    if (st.wperf && st.walk) { st.wperf.frame(t0, performance.now(), !!(st.upStatus?.sending && !st.holdUploads)); if (f.pose?.position && f.tracking !== false) st.wperf.pose(f.pose.position, t0 / 1000); }
+    if (st.wperf && st.walk) { st.wperf.frame(t0, performance.now(), !!(st.upStatus?.sending && !st.holdUploads)); if (f.pose?.position && f.tracking !== false) st.wperf.pose(f.pose.position, t0 / 1000); st.wperf.cameraPose(f.pose?.position && f.tracking === 'normal' ? f.pose.position : null, f.t, t0); if (f.loop) st.wperf.loop(f.loop, t0); }
   }
 }
 function frameWork(f) {

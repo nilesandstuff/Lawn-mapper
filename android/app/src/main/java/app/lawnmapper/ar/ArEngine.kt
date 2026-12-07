@@ -36,7 +36,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
     class Options(
         var grabW: Int = 480, var jpegQ: Int = 80, var rgbaStep: Int = 1, var near: Float = 0.05f, var far: Float = 300f,
         var depthEveryMs: Long = 200, var pictureEveryMs: Long = 700, var geoEveryMs: Long = 1000,
-        var semEveryMs: Long = 500, var anchorsEveryMs: Long = 1000, var planesEveryMs: Long = 0, var feetEveryMs: Long = 0, var pointsEveryMs: Long = 0, var nearEveryMs: Long = 0,
+        var semEveryMs: Long = 500, var anchorsEveryMs: Long = 1000, var planesEveryMs: Long = 0, var feetEveryMs: Long = 0, var pointsEveryMs: Long = 0, var nearEveryMs: Long = 0, var loopEveryMs: Long = 0,
     )
 
     @Volatile var session: Session? = null
@@ -123,7 +123,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         }
     }
     /** A new session: the old one's anchors died with it. */
-    fun reset() { planeIds.clear(); anchors.clear(); anchorAsks.clear(); anchorDrops.clear(); lastRawImageTs = 0L; depthRaw = null; depthSmooth = null; toRecord.clear(); replayed.setLength(0); playbackEnded = false }
+    fun reset() { loop.reset(); loopJson = null; planeIds.clear(); anchors.clear(); anchorAsks.clear(); anchorDrops.clear(); lastRawImageTs = 0L; depthRaw = null; depthSmooth = null; toRecord.clear(); replayed.setLength(0); playbackEnded = false }
 
     private val bg = BackgroundRenderer()
     private val worker = Executors.newSingleThreadExecutor()
@@ -142,6 +142,10 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
 
     fun delivered() { inFlight = false }
 
+    // the drawing loop's own stopwatch (bridge 15); its counts ride to the page every loopEveryMs
+    private val loop = LoopWatch()
+    private var loopJson: String? = null
+
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         bg.create()
@@ -159,9 +163,14 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         val s = session ?: return
         if (textureFor !== s) { s.setCameraTextureName(bg.textureId); textureFor = s }
         if (geometryFor !== s) { s.setDisplayGeometry(Surface.ROTATION_0, viewW, viewH); geometryFor = s }
+        // the loop's own stopwatch (bridge 15, LoopWatch.kt): a turn begins; each thing below is a lap under its name
+        val lw = loop
+        lw.turn(System.nanoTime())
         val frame = try { s.update() } catch (e: Exception) { return }
+        lw.lap(LoopWatch.UPDATE, System.nanoTime())
         depthRestartStep(s)
         bg.draw(frame)
+        lw.lap(LoopWatch.DRAW, System.nanoTime())
         if (recording) while (true) { val j = toRecord.poll() ?: break; try { frame.recordTrackData(TRACK, ByteBuffer.wrap(j.toByteArray())) } catch (_: Exception) { } }
         if (playback) {
             try {
@@ -175,24 +184,34 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
             if (!playbackEnded && ps != PlaybackStatus.OK && ps != PlaybackStatus.NONE) { playbackEnded = true; onPlaybackEnd?.invoke(ps.name) }
         }
         val ts = frame.timestamp
-        if (ts == 0L || ts == lastTs) return
+        if (ts == 0L || ts == lastTs) { lw.camera(ts, false); return }
         lastTs = ts
+        lw.camera(ts, true)
         val cam = frame.camera
         val tracking = cam.trackingState == TrackingState.TRACKING
+        run { val p = cam.pose; lw.pose(ts, p.tx(), p.ty(), p.tz(), tracking, System.nanoTime()) }
         Extras.arFrame(ts, cam.pose, tracking)   // the dev build's thermal camera keeps ARCore's raw pose and clock (nothing in the store build)
         val now = System.currentTimeMillis()
-        if (tracking && now - lastDepth >= options.depthEveryMs) { lastDepth = now; snapDepth(frame) }
-        if (tracking && !pictureBusy && now - lastPicture >= options.pictureEveryMs) { lastPicture = now; snapPicture(frame) }
-        if (geoOn && now - lastGeo >= options.geoEveryMs) { lastGeo = now; geoJson = geo(s) }
-        if (semOn && now - lastSem >= options.semEveryMs) { lastSem = now; semJson = semShares(frame) }
+        lw.skip(System.nanoTime())
+        if (tracking && now - lastDepth >= options.depthEveryMs) { lastDepth = now; snapDepth(frame); lw.lap(LoopWatch.DEPTH, System.nanoTime()) }
+        if (tracking && !pictureBusy && now - lastPicture >= options.pictureEveryMs) { lastPicture = now; snapPicture(frame); lw.lap(LoopWatch.PICTURE, System.nanoTime()) }
+        if (geoOn && now - lastGeo >= options.geoEveryMs) { lastGeo = now; geoJson = geo(s); lw.lap(LoopWatch.GEO, System.nanoTime()) }
+        if (semOn && now - lastSem >= options.semEveryMs) { lastSem = now; semJson = semShares(frame); lw.lap(LoopWatch.LABELS, System.nanoTime()) }
         if (tracking) anchorWork(s)
         if ((anchors.isNotEmpty()) && now - lastAnchors >= options.anchorsEveryMs) { lastAnchors = now; anchorsJson = anchorPoses() }
-        if (tracking && options.planesEveryMs > 0 && now - lastPlanes >= options.planesEveryMs) { lastPlanes = now; planesJson = try { planes(s) } catch (_: Exception) { null } }
-        if (tracking && options.feetEveryMs > 0 && now - lastFeet >= options.feetEveryMs) { lastFeet = now; feetJson = try { feet(frame) } catch (_: Exception) { null } }
-        if (tracking && options.pointsEveryMs > 0 && now - lastPoints >= options.pointsEveryMs) { lastPoints = now; pointsJson = try { mapPoints(frame) } catch (_: Exception) { null } }
-        if (inFlight) return
+        lw.lap(LoopWatch.ANCHORS, System.nanoTime())
+        if (tracking && options.planesEveryMs > 0 && now - lastPlanes >= options.planesEveryMs) { lastPlanes = now; planesJson = try { planes(s) } catch (_: Exception) { null }; lw.lap(LoopWatch.PLANES, System.nanoTime()) }
+        if (tracking && options.feetEveryMs > 0 && now - lastFeet >= options.feetEveryMs) { lastFeet = now; feetJson = try { feet(frame) } catch (_: Exception) { null }; lw.lap(LoopWatch.FEET, System.nanoTime()) }
+        if (tracking && options.pointsEveryMs > 0 && now - lastPoints >= options.pointsEveryMs) { lastPoints = now; pointsJson = try { mapPoints(frame) } catch (_: Exception) { null }; lw.lap(LoopWatch.POINTS, System.nanoTime()) }
+        if (inFlight) { lw.sent(false); return }
         inFlight = true
-        send(frameJson(frame, tracking))
+        lw.sent(true)
+        if (options.loopEveryMs > 0) lw.report(System.nanoTime(), options.loopEveryMs * 1_000_000L)?.let { loopJson = it }
+        lw.skip(System.nanoTime())
+        val json = frameJson(frame, tracking)
+        lw.lap(LoopWatch.FRAME, System.nanoTime())
+        send(json)
+        lw.lap(LoopWatch.SEND, System.nanoTime())
     }
 
     /** One frame for the page: the display's camera pose, view and projection, the crosshair's hit, ARCore's state. */
@@ -220,6 +239,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         feetJson?.let { sb.append(",\"feet\":").append(it); feetJson = null }
         pointsJson?.let { sb.append(",\"pts\":").append(it); pointsJson = null }
         nearJson?.let { sb.append(",\"near\":").append(it); nearJson = null }
+        loopJson?.let { sb.append(",\"loop\":").append(it); loopJson = null }
         if (replayed.isNotEmpty()) { sb.append(",\"events\":[").append(replayed).append(']'); replayed.setLength(0) }
         sb.append('}')
         return sb.toString()

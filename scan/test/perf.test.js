@@ -44,7 +44,7 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
   const text = JSON.stringify(out);
   check('nothing in it the site would refuse (no coordinates, no addresses)', !/"(lng|lat|latitude|longitude|address)"/.test(text));
   const lines = perfLines(out);
-  check('the lines say it in words', lines.length === 8 && /median 33 ms/.test(lines[2]) && /1 jumps/.test(lines[3]) && /10 sends/.test(lines[6]), lines.join('\n'));
+  check('the lines say it in words', lines.length >= 8 && /median 33 ms/.test(lines[2]) && /1 jumps/.test(lines[3]) && /10 sends/.test(lines[6]), lines.join('\n'));
   check('a frame\'s parts are shared out, the biggest first', /top box 60% \(60\.0 ms a time x1, worst 60 ms\); drawing 40%/.test(lines[4]) && !/frame:/.test(lines[5]), lines[4]);
   check('an older walk says it was not measured', /not measured/.test(perfLines(null)[0]));
 }
@@ -67,6 +67,39 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
   const f = P.summary().frames, m = f.byMinute;
   check('minute by minute: two minutes, the second all stalls', m.length === 2 && m[0].stalls === 0 && m[0].workMs === 10 && m[1].stalls > 100 && m[1].workMs === 30, JSON.stringify(m));
   check('and a line for it', perfLines(P.summary()).some((l) => l.startsWith('speed, minute by minute') && l.includes('2: ')), '');
+}
+// the stalls one by one, the tracking's jumps by the camera's clock, and the app's own loop (2026-12-07)
+{
+  const P = newPerf({ now: () => 0 });
+  let t = 0;
+  const fr = (gapBefore, work, part) => { t += gapBefore; P.time(`frame: ${part}`, work); P.frame(t, t + work); };
+  fr(0, 10, 'drawing'); fr(33, 10, 'drawing');
+  fr(33, 300, 'depth picture to points');   // a long frame
+  fr(320, 10, 'drawing');                   // ...and the stall after it is the page's own frame work
+  fr(33, 10, 'drawing');
+  P.longTask(t + 12, 400);                  // the page busy with something else
+  fr(450, 10, 'drawing');
+  fr(33, 10, 'drawing');
+  fr(900, 10, 'drawing');                   // nothing of the page's in it: the frame came late
+  const f = P.summary().frames;
+  check('three stalls, one of each kind', f.stalls === 3 && f.stallsBy.frame === 1 && f.stallsBy.other === 1 && f.stallsBy.idle === 1, JSON.stringify(f.stallsBy));
+  check('each kept with what came before it', f.stallLog.length === 3 && f.stallLog[0].top === 'depth picture to points' && f.stallLog[0].workMs === 300 && f.stallLog[1].otherMs === 400 && f.stallLog[2].idleMs > 850, JSON.stringify(f.stallLog));
+  check('the minute says its largest parts', f.byMinute[0].top[0][0] === 'depth picture to points', JSON.stringify(f.byMinute[0].top));
+  // the camera's clock: walking 1.4 m/s is no jump, however late the page takes the frame; half a metre in 33 ms is
+  P.cameraPose([0, 0, 0], 1000, t); P.cameraPose([0.05, 0, 0], 1033, t + 33); P.cameraPose([1.4, 0, 0], 2000, t + 1000);
+  P.cameraPose([1.45, 0, 0], 2033, t + 1033); P.cameraPose([1.95, 0, 0], 2066, t + 1066);
+  P.cameraPose(null, 2100, t + 1100); P.cameraPose([9, 0, 0], 2133, t + 1133);   // tracking lost between: nothing said
+  const j = P.summary().jitter?.tracking;
+  P.pose([0, 0, 0], 1);
+  const j2 = P.summary().jitter.tracking;
+  check('one jump by the camera\'s clock, and it came within 2 s of a stall', j2.jumps === 1 && j2.worstCm === 50 && j2.afterStall === 1, JSON.stringify(j2 || j));
+  P.loop({ s: 5, n: 140, gap: [35, 180], over: [20, 3, 0], cam: [138, 99, 4, 2], sent: 120, busy: 18, ms: { update: [140, 14000, 40], depth: [25, 5000, 62] }, jumps: [[2066, 50, 33, 180]], jumpsAll: 1 }, t);
+  P.loop({ s: 5, n: 150, gap: [33, 60], over: [2, 0, 0], cam: [150, 40, 0, 0], sent: 150, busy: 0, ms: { update: [150, 12000, 20] } }, t);
+  const L = P.summary().loop;
+  check('the app\'s loop adds up', L.n === 290 && L.perS === 29 && L.gapMax === 180 && L.over100 === 3 && L.camOver50 === 4 && L.busy === 18 && L.ms.update.ms === 2600 && L.ms.depth.longestMs === 62 && L.jumps[0].loopGapBeforeMs === 180, JSON.stringify(L));
+  const lines = perfLines(P.summary());
+  check('lines for all of it', lines.some((l) => /THE PAGE IDLE, the frame late from the app 1/.test(l)) && lines.some((l) => /the tracking's jumps .*: 1, the largest 50 cm; 1 within 2 s/.test(l)) && lines.some((l) => /THE APP'S OWN LOOP \(bridge 15\): 290 turns/.test(l)) && lines.some((l) => /50\/33 after 180/.test(l)), lines.slice(-8).join('\n'));
+  check('nothing in it the site would refuse', !/"(lng|lat|latitude|longitude|address)"/.test(JSON.stringify(P.summary())));
 }
 console.log(failures ? `\n${failures} FAILED` : '\nperf: ok');
 process.exit(failures ? 1 : 0);
