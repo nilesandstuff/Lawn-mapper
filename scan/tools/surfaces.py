@@ -350,6 +350,7 @@ YK_NAMES = []
 YKC_CELLS = []
 YKC_MAP = []
 HOT_SEEN = [0, 0, 0, 0]  # the yard labeller's hot tub: pictures with a .yk, its pixels named so, of them with a depth cell, of them built cells off the ground
+YK_FENCE = set()       # the yard labeller's fence among its kinds (taught from v4 on, 2026-12-05): its cells 1-8 ft up are kept for the fences' trial
 YK_HOT = set()         # the yard labeller's hot tub among its kinds: a low solid thing by name (its built cells carry HOT_LABEL in the phone's label's place)
 HOT_LABEL = 1000
 WALK_GROUND = []       # the walk being read: (x0, z0, cell, ground height grid [z, x]), session
@@ -1469,7 +1470,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                 if len(kb_) >= 4 + nx * ny and (int(kb_[0]) | (int(kb_[1]) << 8)) == nx:
                     kv_ = kb_[4:4 + nx * ny][np.flatnonzero(m)]
                     # (the ground's own cells for the finer kinds; the cells named tree or evergreen over 2 ft, for the evergreens)
-                    ks_ = (dist[m] <= YARD_MAX_M) & ((hgt > -0.5) if "kinds" in STUDY else ((np.abs(hgt) <= 0.15) | ((hgt > 0.6) & np.isin(kv_, list(YK_TREE))) | ((hgt > 0.15) & np.isin(kv_, list(YK_PLANT)))))
+                    ks_ = (dist[m] <= YARD_MAX_M) & ((hgt > -0.5) if "kinds" in STUDY else ((np.abs(hgt) <= 0.15) | ((hgt > 0.6) & np.isin(kv_, list(YK_TREE))) | ((hgt > 0.15) & np.isin(kv_, list(YK_PLANT))) | ((hgt > 0.3) & (hgt <= 2.6) & np.isin(kv_, list(YK_FENCE)))))
                     if ks_.any():
                         KX.append(P[ks_, 0].astype(np.float32)); KZ.append(P[ks_, 2].astype(np.float32)); KH.append(hgt[ks_].astype(np.float32)); KI.append(kv_[ks_])
         if sb.any():
@@ -2153,6 +2154,7 @@ def main():
                 YK_NAMES[:] = list(yk_)
                 YK_BUILT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("house", "shed", "building", "wall", "other solid", "hot tub"))
                 YK_HOT.update(i_ for i_, k_ in enumerate(yk_) if k_ == "hot tub")
+                YK_FENCE.update(i_ for i_, k_ in enumerate(yk_) if k_ == "fence")
                 YK_TREE.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("tree", "evergreen", "tree or evergreen"))
                 YK_PLANT.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("plant", "shrub"))
                 YK_GROUND.update(i_ for i_, k_ in enumerate(yk_) if k_ in ("grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "paving", "rock"))
@@ -2953,12 +2955,30 @@ def main():
             yo_ = (yc_ >= 0) & (yr_ >= 0) & (yc_ < W) & (yr_ < H)
             ya_ = np.bincount(yr_[yo_] * W + yc_[yo_], minlength=H * W).reshape(H, W)
             yf_ = np.bincount((yr_ * W + yc_)[yo_ & (yi_ == fi_)], minlength=H * W).reshape(H, W)
-        named_ = yf_ >= MIN_PTS
+        named_by_name_ = yf_ >= MIN_PTS
+        # THE YARD LABELLER'S OWN FENCE (2026-12-07, docs/SCAN-PLAN.md 182). Until v4 it had never been shown a fence, so a
+        # fence came out "built" and the trial took its shape from the built cells. Taught one (v6: 58-66% of the owner's
+        # held-out fence cells), it calls a fence a fence, and its map kind for that is "other", not built: the built
+        # cells no longer hold the fences. So its fence cells 1-8 ft up join the built ones for the SHAPE, and are a
+        # second NAME beside the by-name labeller's.
+        kf_ = np.zeros((H, W), np.int64); ktop_ = np.zeros((H, W))
+        if YKC_MAP and YK_FENCE:
+            ke2_ = np.concatenate([a_[0] for a_ in YKC_MAP]); kn2_ = np.concatenate([a_[1] for a_ in YKC_MAP]); kh2_ = np.concatenate([a_[2] for a_ in YKC_MAP]); ki2_ = np.concatenate([a_[3] for a_ in YKC_MAP])
+            fm_ = np.isin(ki2_, list(YK_FENCE)) & (kh2_ > 0.3) & (kh2_ <= 2.5)
+            kc_, kr_ = np.floor(ke2_[fm_] / CELL).astype(int) - i0, np.floor(kn2_[fm_] / CELL).astype(int) - j0
+            ko_ = (kc_ >= 0) & (kr_ >= 0) & (kc_ < W) & (kr_ < H)
+            kf_ = np.bincount(kr_[ko_] * W + kc_[ko_], minlength=H * W).reshape(H, W)
+            kt_ = np.zeros(H * W); np.maximum.at(kt_, kr_[ko_] * W + kc_[ko_], kh2_[fm_][ko_]); ktop_ = kt_.reshape(H, W)
+        named_lab_ = kf_ >= MIN_PTS
+        named_ = named_by_name_ | named_lab_
+        nlo_ = nlo_ + kf_; f90_ = np.maximum(np.nan_to_num(f90_), ktop_)
         fg_, shape_ = CS.fence_trial(nlo_, f90_, tall_, off_, named_, CELL, MIN_PTS)
+        _fl, shape_lab_ = CS.fence_trial(nlo_, f90_, tall_, off_, named_lab_, CELL, MIN_PTS)
+        lab_lines_ = CS.thin_pieces(_fl == 1, CELL, min_len_ft=0.0)
         ftop_ = np.where(np.isin(fg_, (1, 2)), np.clip(np.round(np.nan_to_num(f90_) * 10), 0, 254), 0).astype(np.uint8)
         lens_ = [CS.thin_pieces(fg_ == v_, CELL, min_len_ft=0.0) for v_ in (1, 2, 3)]
         said_ = (f"THE FENCES, A TRIAL (thin lines of built cells 1-8 ft up, 2.5 ft tall or more, nothing taller beside them, off every built square; 6 ft long or more): "
-                 f"BY SHAPE AND NAMED A FENCE by the by-name labeller along a third or more: {lens_[0][1]} lines, about {lens_[0][3]:,.0f} ft"
+                 f"BY SHAPE AND NAMED A FENCE by either labeller along a third or more: {lens_[0][1]} lines, about {lens_[0][3]:,.0f} ft (by the yard labeller's own fence alone: {lab_lines_[1]} lines, about {lab_lines_[3]:,.0f} ft; its fence cells 1-8 ft up fill {int(named_lab_.sum()):,} squares, the by-name labeller's {int(named_by_name_.sum()):,})"
                  + (f" (tops in the middle {np.median(ftop_[fg_ == 1]) / 10 * FT:.1f} ft)" if (fg_ == 1).any() else "")
                  + f"; BY SHAPE ALONE: {lens_[1][1]} lines, about {lens_[1][3]:,.0f} ft"
                  + (f" (tops in the middle {np.median(ftop_[fg_ == 2]) / 10 * FT:.1f} ft)" if (fg_ == 2).any() else "")
@@ -2966,7 +2986,7 @@ def main():
         print("  " + said_); STUDY_SAID.append("STUDY " + said_)
         if fg_.any():
             enc_f_ = lambda a_: base64.b64encode(zlib.compress(a_.tobytes(), 9)).decode()  # noqa: E731
-            fence_doc = {"fence": enc_f_(fg_), "fenceTops": enc_f_(ftop_), "fenceKinds": ["none", "by shape and by name", "by shape alone", "by name alone"],
+            fence_doc = {"fence": enc_f_(fg_), "fenceTops": enc_f_(ftop_), "fenceKinds": ["none", "by shape and by name", "by shape alone", "by name alone"], "fenceBy": "v2: the yard labeller's own fence beside the by-name labeller's",
                          "fenceWhat": "A TRIAL, not judged: one byte a square, as kinds: an index into fenceKinds. By shape: a thin line of built cells 1-8 ft up with nothing taller beside it, off every built square; "
                                       "by name: the by-name labeller calls it a fence. fenceTops: decimetres over the ground for the lines by shape, 0 not known."}
         # THE FENCE'S WITNESSES (study word fence): each thing that might mark a fence, as squares and as lines, and each by the others
@@ -2974,14 +2994,15 @@ def main():
             wit_ = [("the trial's lines by shape", shape_)]
             if YARD_MAP:
                 wit_.append(("the by-name labeller's fence (3 cells, half or more of the named cells)", (yf_ >= MIN_PTS) & (2 * yf_ >= ya_)))
-                wit_.append(("the by-name fence, any 3 cells", named_))
+                wit_.append(("the by-name fence, any 3 cells", named_by_name_))
             arw_ = np.zeros((H, W), bool); near_b_ = ndimage.binary_dilation(solid_sq, structure=np.ones((3, 3))) if solid_sq.any() else solid_sq
             for pm_ in PM:
                 for m_, top_ in pm_[0]:
                     if (m_ & near_b_).sum() < 0.3 * m_.sum():
                         arw_ |= m_
             wit_.append(("ARCore's walls along nothing built", arw_))
-            wit_.append(("the yard labeller's built cells 1-8 ft up (3 or more)", nlo_ >= MIN_PTS))
+            wit_.append(("the yard labeller's built or fence cells 1-8 ft up (3 or more)", nlo_ >= MIN_PTS))
+            wit_.append(("the yard labeller's own fence cells 1-8 ft up (3 or more)", named_lab_))
             STUDY_SAID.extend(CS.fence_said(wit_, built_sq_, CELL))
     except Exception as e_:
         print(f"  THE FENCES, A TRIAL: not made ({type(e_).__name__}: {str(e_)[:120]}).")
