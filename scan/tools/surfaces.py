@@ -3006,6 +3006,32 @@ def main():
             STUDY_SAID.extend(CS.fence_said(wit_, built_sq_, CELL))
     except Exception as e_:
         print(f"  THE FENCES, A TRIAL: not made ({type(e_).__name__}: {str(e_)[:120]}).")
+    # REFLECTIONS: A TREE'S NAME ON A BUILT FACE (2026-12-07, docs/SCAN-PLAN.md 174, 184; the owner, 2026-12-05: "The
+    # labeler can be fooled by reflections in glass. So if there's a tree reflected in glass, water, and even shiny cars,
+    # it might end up causing points labeled tree to fall on the object that is reflecting"). A count only, no rule: of
+    # the cells the yard labeller names tree or evergreen (2 ft up or more), how many stand in a square the map calls
+    # SOLID, under that square's own built top (a crown over a roof is above it and is not counted), and how many of
+    # those are in squares with no tree cell over the built top at all (no real crown there to have leaned in).
+    try:
+        if YKC_MAP and YK_TREE:
+            te_ = np.concatenate([a_[0] for a_ in YKC_MAP]); tn_ = np.concatenate([a_[1] for a_ in YKC_MAP]); th_ = np.concatenate([a_[2] for a_ in YKC_MAP]); ti_ = np.concatenate([a_[3] for a_ in YKC_MAP])
+            tm_ = np.isin(ti_, list(YK_TREE)) & (th_ > 0.6)
+            tc_, tr_ = np.floor(te_[tm_] / CELL).astype(int) - i0, np.floor(tn_[tm_] / CELL).astype(int) - j0
+            to_ = (tc_ >= 0) & (tr_ >= 0) & (tc_ < W) & (tr_ < H)
+            tk_ = tr_[to_] * W + tc_[to_]; thh_ = th_[tm_][to_]
+            _bn, _b10, _b50, b90_, _bs = sq_stats(bok & (BK == 8))
+            top_ = np.nan_to_num(b90_).ravel()[tk_]; in_solid_ = solid_sq.ravel()[tk_]
+            on_ = in_solid_ & (top_ > 0.6) & (thh_ <= top_ + 0.3)
+            over_ = np.zeros(H * W, bool); over_[tk_[in_solid_ & (thh_ > top_ + 0.3)]] = True
+            lone_ = on_ & ~over_[tk_]
+            # how deep in from the solid's edge those squares lie (a face's own squares are at its edge)
+            edge_ = solid_sq & ~ndimage.binary_erosion(solid_sq, structure=np.ones((3, 3)))
+            said_ = (f"A TREE'S NAME ON A BUILT FACE (reflections; a count, no rule): of {int(to_.sum()):,} cells the yard labeller names tree or evergreen 2 ft up or more, {int(in_solid_.sum()):,} stand in a solid square, "
+                     f"{int(on_.sum()):,} of them at or under that square's built top ({100 * on_.sum() / max(1, to_.sum()):.1f}% of all tree cells), {int(lone_.sum()):,} in squares with no tree cell over the top; "
+                     f"of those {int(on_.sum()):,}, {int((on_ & edge_.ravel()[tk_]).sum()):,} are in the solid's edge squares (its faces); they fill {len(np.unique(tk_[on_])):,} squares of the {int(solid_sq.sum()):,} solid.")
+            print("  " + said_); STUDY_SAID.append("STUDY " + said_)
+    except Exception as e_:
+        print(f"  A TREE'S NAME ON A BUILT FACE: not counted ({type(e_).__name__}: {str(e_)[:100]}).")
     # THE POOL'S SQUARES (2026-11-28): its own kind on the map, over the ground and over what the built rule made of it
     pool_c = (BK == POOL_K) & ~veto_far
     pool_sq = np.zeros((H, W), bool)
