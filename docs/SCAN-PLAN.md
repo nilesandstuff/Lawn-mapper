@@ -8461,3 +8461,56 @@ ten marks drifting 14 in between them, a last mark far off):
 OWED, the owner's "separate problem... much later": the lidar's shapes on the marking screen are hard to read, and a
 wrong corner gets marked.
 
+
+
+## 184. The stutters again: what the December walks say, and a stopwatch inside the app's own loop (2026-12-07)
+
+The owner, 2026-12-07: "Don't forget the stutters and performance stuff, i think a decent amount of the jumps and
+drift are due to stutters."
+
+HARD (task `walks`, run 47941894998; sending held to the end on all four, so sending is not in it):
+
+  walk                              frames a s   stalls over 250 ms   page work a frame (median / 95%)   worst gap
+  1796674435810 (7 Dec, 20.6 min)   24.1         38                   7 / 38 ms                          1.2 s
+  1796506957481 (5 Dec, 13.3 min)   18.2         85                   12 / 69 ms                         1.7 s
+  the 6 min replay                  25.6         0                    5 / 27 ms                          0.15 s
+  1796420902873 (dusk, 24.4 min)    28.8         9                    6 / 16 ms                          2.4 s
+
+  - The stalls come in runs of minutes, not evenly: on the 7 Dec walk minutes 8-13 hold 29 of the 38 (the page's
+    work a frame 18-28 ms there against 8-12 before and after, frames 960-1,230 a minute against 1,400-1,670); on the
+    5 Dec walk the page's work a frame climbs from 10 to 37 ms over 13 minutes and the stalls with it (0-2 a minute at
+    first, 10-15 at the end).
+  - The page's own frame work does not explain the stalls: on the 7 Dec walk it is under 38 ms 19 times in 20 and its
+    worst is 292 ms, while the worst gap is 1.2 s.
+  - Where the page's frame work goes on both: drawing the AR shapes 38-43%, the depth picture to points 22-29%, roof
+    sighting 9-12%, the camera picture read 11-12%.
+  - The 7 Dec walk's poses (task `jumps`, run 47943236614; 5,423 poses): three steps of 30-36 in between poses under
+    half a second apart, at 7.8, 12.0 and 12.9 min, ALL THREE inside the run of stalls (minutes 8-13).
+  - The count "jumps over 5 cm in one frame" (2,599 on that walk) is not a count of jumps: 5 cm in a 36 ms frame is
+    1.4 m/s, a walk. It was also timed by the page's clock, so a late frame looked like a jump.
+
+SPECULATION, nothing here measured:
+  - That those three steps are the tracking going wrong BECAUSE of the stalls. Three of three in the bad minutes fits
+    the owner's hunch; it would also fit a third thing causing both (the phone hot, or a part of the yard where the
+    camera sees little and the page draws much), and section 59 found steps of this size that were NOT to be undone.
+  - That the stalls are in the app's own drawing loop. ARCore's update runs there, and so does everything the app
+    makes for the page (five depth pictures a second, the near-ground looks, the labels' shares, the planes, the
+    feet, ARCore's points); a slow turn there is a late camera frame for ARCore whatever the page does. The page
+    could not see that loop at all.
+  - That the 5 Dec walk's climb is the AR shapes or the cloud getting heavier as the walk adds to them.
+
+BUILT so the next walk says which:
+  - APP 1.33, bridge 15 (android LoopWatch.kt): each turn of the drawing loop timed: the gap since the last turn,
+    ARCore's update, each thing made for the page under its name, the camera's own frame gaps by ARCore's clock, the
+    frames not handed over because the page still had the last; and every step of the phone's place too fast to be
+    walking (over 15 cm between two camera frames at over 3 m/s), with the loop's longest gap in the 2 s before it.
+    Counts ride to the page every 5 s.
+  - THE PAGE (scan/lib/perf.js): each stall kept with the page's work on the frame before it (and its largest part),
+    the page's other long tasks inside the gap (the browser's own "long task" list), and what is left, the page
+    idle: the frame came late from the app. The frame's two largest parts by the minute. The tracking's jumps by
+    ARCore's frame time, and whether a stall of the page came within 2 s before. The app loop's counts by the minute.
+    Task `walks` prints all of it.
+
+WHAT THE NEXT WALK ANSWERS: whether stalls are the page's frame work, its other work, or the app's loop (and which
+part of it); what grows through a walk; and whether the tracking's real jumps follow a long gap of the loop. The fix
+is chosen by that, not before it.
