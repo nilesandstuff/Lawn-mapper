@@ -2389,8 +2389,39 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
     (vkd[eastF] === 2) && vw[eastF] === 6 && Math.abs(vm[eastF * nz + L(2)] - PLANT_MU) < 1e-4 && colOf(eastF).every((v) => v < 4.5)
       && vkd[westF] === OPEN_STRUCTURE && vw[westF] === 5 && vb.open[westF] >= 0.5 && Math.abs(vm[westF * nz + L(0.5)] + vb.open[westF] * Math.log(1 - DECK_STOP) / dz) < 1e-4 && vm[westF * nz + L(3)] === 0
       && vkd[midF] === 1 && Math.abs(vm[midF * nz + L(2)] - 4.6) < 1e-3 && vkd[sliverF] === 1 && Math.abs(vm[sliverF * nz + L(2)] - 4.6) < 1e-3
-      && vo.meta.fused.notBuilt > 0 && vo.meta.fused.toDeck > 0 && vo.meta.fused.version === 6,
+      && vo.meta.fused.notBuilt > 0 && vo.meta.fused.toDeck > 0 && vo.meta.fused.version >= 6,
     `east kind ${vkd[eastF]} walk ${vw[eastF]} col ${colOf(eastF)}; west kind ${vkd[westF]} col ${colOf(westF)}; mid ${vkd[midF]}; sliver ${vkd[sliverF]} share ${vb.notBuilt[sliverF].toFixed(2)}; ${vo.meta.fused.notBuilt}/${vo.meta.fused.toDeck}`);
+
+  /* THE WALKS' GROUND (plants.cover ground + groundTrust, fusing 7; the owner, 2026-12-08): a bank rising 30 cm east
+     across a walked patch (e 2-8 m, n 20-26 m), believed there (trust 3); a strip just east of it walked but NOT
+     believed (trust 0). The fused ground is the walks' on the patch, eased back to the lidar's (100 m) round it, the
+     lidar's far off; the lidar file is not written; a fix that is not believed, or older than v 2, fuses nothing. */
+  const { walkGroundFromCover } = await import('../public/shade/fuse.js');
+  const gq = 100, zeroM = 99.5, gBytes = new Uint8Array(2 * gq * gq), gTrust = new Uint8Array(gq * gq);
+  for (let q = 0; q < gq * gq; q++) { gBytes[2 * q] = 0xff; gBytes[2 * q + 1] = 0xff; }
+  const bankAt = (e) => 100 + 0.05 * (e - 2);
+  for (let j = 0; j < gq; j++) for (let i = 0; i < gq; i++) {
+    const e = (i + 0.5) * cm, n = (j + 0.5) * cm, q = j * gq + i;
+    if (n > 20 && n < 26 && e > 2 && e < 10) {
+      const v = Math.round((bankAt(e) - zeroM) * 100); gBytes[2 * q] = v & 255; gBytes[2 * q + 1] = v >> 8;
+      gTrust[q] = e < 8 ? 3 : 0;
+    }
+  }
+  const coverOf = (fix) => ({ cellM: cm, i0: 0, j0: 0, w: gq, h: gq, enc: 'zlib+base64', ground: zdef2(Buffer.from(gBytes)).toString('base64'), groundNotSeen: 65535, groundTrust: zdef2(Buffer.from(gTrust)).toString('base64'), groundFix: fix });
+  const wgOk = await walkGroundFromCover(coverOf({ v: 2, zeroM, believed: true }), origin, fusedGridH(lidar.meta));
+  const wgNo = await walkGroundFromCover(coverOf({ v: 2, zeroM, believed: false }), origin, fusedGridH(lidar.meta));
+  const wgOld = await walkGroundFromCover(coverOf({ v: 1, zeroM, believed: true }), origin, fusedGridH(lidar.meta));
+  const gOut = fuseModel(lidar, { cellM: cm, boxes: [] }, origin, { walkGround: wgOk });
+  const gG = gOut.arrays.ground, gf = gOut.meta.fused.ground;
+  const mid = gG[fAt(5.25, 23.25)], eastMid = gG[fAt(7.25, 23.25)], far = gG[fAt(25.25, 20.25)], strip = gG[fAt(9.25, 23.25)], ease = gG[fAt(5.25, 26.75)];
+  check('fuse: the walks\' believed ground (plants.cover, walk-ground.js fuseGround) stands the fused ground on the walked bank; a strip walked but not believed only leans on it; eased back to the lidar\'s round it; the lidar\'s far off and in the lidar file; a fix not believed or older than v 2 fuses nothing',
+    wgOk && wgNo === null && wgOld === null && wgOk.believed > 0
+      && Math.abs(mid - bankAt(5.25)) < 0.02 && Math.abs(eastMid - bankAt(7.25)) < 0.02 && far === 100
+      && strip > 100 && Math.abs(strip - bankAt(9.25)) > 0.02 && ease > 100 && ease < bankAt(5.25)
+      && lidar.arrays.ground.every((v) => v === 100) && gOut.meta.fused.version >= 7
+      && gf && gf.walkedCells > 0 && gf.easedCells > 0 && Math.abs(gf.shift95M - 0.3) < 0.05
+      && fuseModel(lidar, { cellM: cm, boxes: [] }, origin).meta.fused.ground === null,
+    `mid ${mid?.toFixed(3)} want ${bankAt(5.25).toFixed(3)}; east ${eastMid?.toFixed(3)} want ${bankAt(7.25).toFixed(3)}; strip ${strip?.toFixed(3)} (bank ${bankAt(9.25).toFixed(3)}); eased ${ease?.toFixed(3)}; far ${far}; ${JSON.stringify(gf)}`);
 
   /* WHERE THE WALK SAW OPEN AIR (plants.seen): the lidar's skirt under the tree, 1.5-2.5 m up on its east side, seen open
      to 2.4 m -> emptied there; a cube seen open in half its cells keeps its density in the other half. */

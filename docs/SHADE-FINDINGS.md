@@ -1875,6 +1875,21 @@ LIVE 2026-11-27, 1:57 am Eastern (core session's deploy). Its fuse-check on the 
 a deck inside a shape, 9 sq ft not built): 242 half-metre cells of structure added, 32 of deck; 1 lidar built cell
 taken away, 20 made a deck. Counts, not a measure of the light.
 
+2026-12-08 (FUSE_VERSION 7). The walks' ground. The owner, 2026-12-08: "Can you explain why the ground height isn't
+being used for the other maps? That is, after-all, the whole point of this... To use the data from AR to improve the
+data given to the other maps." The core session made it believable a square at a time (plants.cover `groundTrust`:
+two separate passes or more agreeing within 2 in; docs/SCAN-PLAN.md 186) and put the one way to fuse it in
+public/lib/walk-ground.js fuseGround. fuse.js walkGroundFromCover reads the cover's ground, trust and fix (null unless
+groundFix v 2 says believed) and fuseModel, FIRST, fuses it on the cover's own squares: the walks' ground where
+believed, eased out over 8 squares, the lidar's elsewhere; each half-metre cell takes the mean correction over the
+cover squares whose middles fall in it, and a cell no correction reaches keeps the lidar's ground exactly. Everything
+that stands on the ground (the walk's plants, its walls and decks, the light's phone height) stands on the fused one;
+the lidar's cubes keep their absolute heights; the tree-gone count and the tree move still read the lidar's own ground.
+meta.fused.ground { believedSquares, walkedSquares, easedSquares, walkedCells, easedCells, shift50M/80M/95M }.
+Tested on the synthetic lot only (a 30 cm bank: the walks' to 2 cm on believed cells, a strip walked but not believed
+only eased, the lidar's 100 m far off and in the lidar file untouched). NOT MEASURED: anything on a real lot, and
+whether the light or the water moves the way the owner expects on a bank the lidar smoothed.
+
 ## Speculation
 
 - FENCES (2026-10-27, IN USE, unmeasured; fences.js): drawn by the visitor
