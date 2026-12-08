@@ -13,11 +13,40 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { walkGroundM, fixWalkGround, fuseGround, WALK_GROUND_V } from '../../public/lib/walk-ground.js';
+import { deflateSync } from 'node:zlib';
+import { dirname, join } from 'node:path';
+import { walkGroundM, fixWalkGround, fuseGround, poolPasses, WALK_GROUND_V } from '../../public/lib/walk-ground.js';
 
-/* IS THE WALKS' GROUND TO BE BELIEVED OVER THE LIDAR'S? Not yet (docs/SCAN-PLAN.md 159). This is the one switch: every
-   fix kept with a map carries it, and public/lib/walk-ground.js fuseGround fuses nothing while it is false. */
+/* IS THE WALKS' GROUND TO BE BELIEVED OVER THE LIDAR'S? As a WHOLE LOT, no (docs/SCAN-PLAN.md 159): this switch stays
+   off for a map with no passes kept. Since 2026-12-08 (docs/SCAN-PLAN.md 186) the belief is a SQUARE'S: where the map's
+   update kept the walks' passes (ground-passes.json), pooledGround below writes the ground with `groundTrust`, and the
+   fix says believed when BELIEVED_SQUARES or more are. fuseGround takes the trust and leaves the lidar's ground
+   everywhere else. */
 export const BELIEVED = false;
+export const BELIEVED_SQUARES = 50;
+export const AGREE_M = 0.05;      // 2 in: two passes this close are one ground
+
+const unb = (s, T) => { const b = inflateSync(Buffer.from(s, 'base64')); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+
+/** The passes file of surfaces.py and the lidar file -> what goes into the map's file, or null. */
+export function pooledGround(passes, map, lid) {
+  if (!passes?.walks?.length || !lid?.ground || passes.w !== map.w || passes.h !== map.h || passes.i0 !== map.i0 || passes.j0 !== map.j0) return null;
+  if (Math.abs((map.cellM || 0) - (lid.cellM || 0)) > 1e-6) return null;
+  const lidar = lidarOnMapSquares(lid, map);
+  const walks = passes.walks.map((d) => ({ k: unb(d.k, Int32Array), z: unb(d.z, Float32Array), ...(d.sk ? { sk: unb(d.sk, Int32Array), sz: unb(d.sz, Float32Array) } : {}) }));
+  const p = poolPasses(walks, lidar, map.w, map.h, { agreeM: AGREE_M });
+  if (!p.passed) return null;
+  let lo = Infinity; for (const v of p.ground) if (Number.isFinite(v) && v < lo) lo = v;
+  const baseM = Math.floor(lo * 100) / 100, n = map.w * map.h, cm = new Uint16Array(n).fill(65535), d = [];
+  for (let k = 0; k < n; k++) {
+    const v = p.ground[k]; if (!Number.isFinite(v)) continue;
+    cm[k] = Math.max(0, Math.min(65534, Math.round((v - baseM) * 100)));
+    if (p.trust[k] && Number.isFinite(lidar[k])) d.push(Math.abs(v - lidar[k]));
+  }
+  d.sort((x, y) => x - y);
+  const at = (q) => (d.length ? d[Math.min(d.length - 1, Math.round((d.length - 1) * q))] : NaN);
+  return { ...p, baseM, cm, lidar50M: at(0.5), lidar80M: at(0.8), lidar95M: at(0.95), walks: walks.length, byStretches: walks.filter((x) => x.sk).length };
+}
 
 /** The lidar file's ground (Int16 cm over groundBaseM, -32768 none) on the map file's squares -> Float32Array metres, NaN none. */
 export function lidarOnMapSquares(lid, map) {
@@ -49,9 +78,29 @@ function main() {
   if (!mapFile || !existsSync(mapFile)) { console.log('     THE GROUND, SET ON THE LIDAR\'S: no map file.'); return; }
   const map = JSON.parse(readFileSync(mapFile, 'utf8'));
   const lid = lidFile && existsSync(lidFile) ? JSON.parse(readFileSync(lidFile, 'utf8')) : null;
+  const inch = (m) => (m * 39.37).toFixed(1), num = (v) => v.toLocaleString('en-US');
+  const pf = join(dirname(mapFile), 'ground-passes.json');
+  const pg = existsSync(pf) ? pooledGround(JSON.parse(readFileSync(pf, 'utf8')), map, lid) : null;
+  if (pg) {
+    const believed = pg.believed >= BELIEVED_SQUARES;
+    map.ground = deflateSync(Buffer.from(pg.cm.buffer), { level: 9 }).toString('base64'); map.groundNotSeen = 65535;
+    map.groundTrust = deflateSync(Buffer.from(pg.trust.buffer), { level: 9 }).toString('base64');
+    map.groundWhat = 'ground: TWO bytes a square (little-endian), rows south to north: the walks\' ground in centimetres over groundFix.zeroM, which is metres in the lidar\'s own datum; 65535 where no walk stood. '
+      + 'Each walk\'s slow wander was held on the lidar by itself (public/lib/walk-ground.js holdDrift) and the walks then pooled (poolPasses). groundTrust: ONE byte a square: how many separate passes (walks, or stretches of a walk) '
+      + 'agreed within 2 in there; 0 = not believed, take the lidar\'s ground. Fuse with fuseGround(walkGroundM(ground), lidar, w, h, { ok: true, offsetM: groundFix.zeroM, believed: groundFix.believed }, { trust: groundTrust }) and no other way. '
+      + 'Every other height in these files is over the ground under it.';
+    map.groundFix = { v: 2, zeroM: pg.baseM, n: pg.believed, passed: pg.passed, twice: pg.twice, agreeM: AGREE_M, bandM: +(pg.bandM || 0).toFixed(3),
+      within50M: +pg.lidar50M.toFixed(3), within80M: +pg.lidar80M.toFixed(3), within95M: +pg.lidar95M.toFixed(3), lidarAt: lid.lidarAt || null,
+      by: 'public/lib/walk-ground.js poolPasses: each walk held on the lidar by itself, a square believed where two passes or more agree within agreeM',
+      believed, why: believed ? '' : `only ${pg.believed} squares where two passes agree` };
+    writeFileSync(mapFile, JSON.stringify(map));
+    console.log(`     THE WALKS' GROUND, BELIEVED A SQUARE AT A TIME (public/lib/walk-ground.js poolPasses): ${pg.walks} walks (${pg.byStretches} by their near looks' stretches); ${num(pg.passed)} squares stood on, ${num(pg.twice)} by two passes or more, `
+      + `${num(pg.believed)} BELIEVED (two thirds of the passes within 2.0 in of one another; they lie ${inch(pg.bandM || 0)} in apart in the middle). ${believed ? 'The fused ground takes the walks\' there and the lidar\'s elsewhere.' : 'Too few: the lidar\'s ground stays everywhere.'} `
+      + `A LOOSE CHECK, not a rule (the lidar is good to about 4 in and averages each 1 m square): the believed squares lie from the lidar's ${inch(pg.lidar50M)} in in the middle, within ${inch(pg.lidar80M)} in on 80%, ${inch(pg.lidar95M)} in on 95%.`);
+    return;
+  }
   const g = groundFixOf(map, lid);
   if (!g) { console.log(`     THE GROUND, SET ON THE LIDAR'S: not done (${!map.ground ? 'the map has no ground of its own' : 'the lidar file has no ground: the map\'s lidar model is from before it was kept'}).`); return; }
-  const inch = (m) => (m * 39.37).toFixed(1);
   if (!g.fix.ok) { console.log(`     THE GROUND, SET ON THE LIDAR'S: not done (${g.fix.why}).`); return; }
   map.groundFix = { v: WALK_GROUND_V, zeroM: +g.fix.offsetM.toFixed(3), n: g.fix.n, within50M: +g.fix.within50M.toFixed(3), within80M: +g.fix.within80M.toFixed(3), within95M: +g.fix.within95M.toFixed(3),
     lidarAt: lid.lidarAt || null, by: 'public/lib/walk-ground.js fixWalkGround: the middle of (lidar - walk) over the squares both have',

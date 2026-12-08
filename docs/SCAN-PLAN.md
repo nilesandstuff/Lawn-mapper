@@ -8595,3 +8595,30 @@ OWED, the owner the same day:
     tree cells looked at, 63,847 left out by the one-walk trust rule; the far cells four pictures agree on 103,870,
     30,000 of them left out; nothing is placed past the depth's reach since the lidar's crowns were taken out
     (2026-12-02); by name, "evergreen" stands on 101 sq ft against 11,291 for tree or shrub.
+
+## 186. The walks' ground believed a square at a time (2026-12-08)
+
+The owner, 2026-12-08: "Can you explain why the ground height isn't being used for the other maps? That is,
+after-all, the whole point of this... To use the data from AR to improve the data given to the other maps."
+
+WHY IT WAS NOT (HARD): the one switch (ground-fix.mjs BELIEVED) was for a whole lot and its bar was set on every
+square at once (sections 159, 181, 185). Most squares of a walk are passed once, so a lot never met it, and the
+squares passed often (an inch apart between stretches, section 180) were held back with the rest. Also HARD, S4
+48025123056, the second lot's four walks set on one another by ONE number a walk: +9.8 in (80% within 13.6 in),
++15.2 in (22.5 in), -5.9 in (17.7 in). One number a walk cannot pool these walks.
+
+BUILT (the rule's home is public/lib/walk-ground.js poolPasses, tested in tools/walk-ground.test.js):
+  - surfaces.py keeps each walk's ground on the squares in its own frame (ground-passes.json, in the run only): the
+    near looks' stretches where a walk has them, its pictures' fitted ground where not;
+  - ground-fix.mjs holds each walk's slow wander on the lidar BY ITSELF (holdDrift, 20 squares), then pools;
+  - a square's passes are its walks, and a walk's separate stretches; a square is BELIEVED where two passes or more,
+    and two thirds of all its passes, lie within 2 in of one another, and two believed squares or more touch it;
+  - the map's file gets `ground` (cm over groundFix.zeroM, the lidar's datum), `groundTrust` (a byte a square: how
+    many passes agreed; 0 not believed) and `groundFix` v 2, believed when 50 squares or more are. fuseGround with
+    `trust` takes the walks' ground on believed squares, eases it out over 8 squares, and leaves the lidar's
+    elsewhere. The lidar has no say in whether a square is believed; its distance is printed as a loose check.
+
+SPECULATION until a run says: how many squares are believed on each lot; whether believed squares in two halves of
+the walks say the same thing about the ground's shape (the section 159 question, now asked only of believed
+squares). No tool reads the cover's ground yet (docs/MAPS.md): the shade and water sessions are told once a run
+shows the numbers.

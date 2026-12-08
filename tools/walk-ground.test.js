@@ -1,6 +1,6 @@
 /* THE WALKS' GROUND SET ON THE LIDAR'S, AND FUSED (public/lib/walk-ground.js): the one home of that rule. */
 import assert from 'node:assert/strict';
-import { walkGroundM, fixWalkGround, fuseGround, holdDrift, FROM, GROUND_NOT_SEEN } from '../public/lib/walk-ground.js';
+import { walkGroundM, fixWalkGround, fuseGround, holdDrift, poolPasses, FROM, GROUND_NOT_SEEN } from '../public/lib/walk-ground.js';
 
 const w = 60, h = 40, n = w * h;
 // THE LIDAR: a smooth slope, 5 cm a square to the east, 200 m up. THE TRUTH: the same slope with a bank the lidar
@@ -84,3 +84,36 @@ assert.equal(was(57, 37), FROM.LIDAR);
   assert.ok(Math.abs(Fd.ground[15 * W + 60] - truth[15 * W + 60]) < 0.03 && Fd.from[15 * W + 60] === FROM.WALK && Fd.from[0] !== FROM.WALK && Math.abs(Fd.ground[0] - lid[0]) < 0.05, 'fused with the drift held: the walk where it stood, the lidar (eased) elsewhere');
 }
 console.log(`walk-ground: ok (the bank kept: ${(at(29, 20) - at(30, 20)).toFixed(2)} m across a square the lidar had as ${(lidar[20 * w + 29] - lidar[20 * w + 30]).toFixed(2)}; ${F.walked} squares the walk's, ${F.eased} leaned on)`);
+
+// BELIEVED A SQUARE AT A TIME (poolPasses, 2026-12-08): two walks with zeros of their own and a slow wander each, over a
+// lawn with a bank the lidar smooths away; a strip only one walk saw; a patch where the two disagree by 6 in.
+{
+  const W = 60, H = 40, N = W * H, truth = new Float32Array(N), lid = new Float32Array(N);
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    truth[r * W + c] = 100 + 0.01 * c + (c >= 30 ? 0.3 : 0);                       // a 1 ft bank at column 30
+    lid[r * W + c] = 100 + 0.01 * c + 0.3 / (1 + Math.exp(-(c - 29.5) / 3));       // the lidar's: the same rise, smeared over 20 ft
+  }
+  const mk = (zero, tilt, rows, bad) => { const k = [], z = [];
+    for (let r = rows[0]; r < rows[1]; r++) for (let c = 2; c < W - 2; c++) { const q = r * W + c; k.push(q); z.push(truth[q] - zero + tilt * (c / W) + (bad && bad(c, r) ? 0.15 : 0)); }
+    return { k: Int32Array.from(k), z: Float32Array.from(z) }; };
+  const a = mk(97.2, 0.10, [2, 30]), b = mk(12.5, -0.08, [10, 38], (c, r) => c >= 44 && c < 50 && r >= 14 && r < 20);
+  const p = poolPasses([a, b], lid, W, H);
+  const sq = (c, r) => r * W + c;
+  assert.ok(p.trust[sq(20, 20)] === 2 && p.trust[sq(40, 20)] === 2, 'where both walks stood and agree: believed');
+  assert.equal(p.trust[sq(20, 5)], 0, 'a strip one walk alone saw: not believed');
+  assert.equal(p.trust[sq(46, 16)], 0, 'where the two walks lie 6 in apart: not believed');
+  assert.ok(Number.isFinite(p.ground[sq(20, 5)]), 'but its ground is still kept, for the eye');
+  const step = p.ground[sq(31, 20)] - p.ground[sq(28, 20)], lstep = lid[sq(31, 20)] - lid[sq(28, 20)];
+  assert.ok(Math.abs(step - 0.33) < 0.03 && lstep < 0.2, `the bank is the walks' own, not the lidar's smear (${step.toFixed(3)} m over 3 squares; the lidar ${lstep.toFixed(3)})`);
+  assert.ok(Math.abs(p.ground[sq(10, 20)] - truth[sq(10, 20)]) < 0.05, `and far from the bank the pooled ground sits on the lidar's frame (${(p.ground[sq(10, 20)] - truth[sq(10, 20)]).toFixed(3)} m off)`);
+  const F2 = fuseGround(p.ground, lid, W, H, { ok: true, offsetM: 0, believed: true }, { trust: p.trust, hold: 0, feather: 0 });
+  assert.equal(F2.from[sq(20, 5)], FROM.LIDAR, 'fused: the lidar\'s ground where the walks are not believed');
+  assert.equal(F2.from[sq(20, 20)], FROM.WALK, 'fused: the walks\' where they are');
+  // one walk in stretches: two stretches over the same squares are two passes
+  const s1 = mk(50, 0.05, [2, 20]);
+  const p2 = poolPasses([{ k: s1.k, z: s1.z, sk: Int32Array.from([...s1.k, ...s1.k]), sz: Float32Array.from([...s1.z, ...Array.from(s1.z, (v) => v + 0.01)]) }], lid, W, H);
+  assert.equal(p2.trust[sq(20, 10)], 2, 'two stretches of one walk agreeing: believed');
+  const p3 = poolPasses([s1], lid, W, H);
+  assert.equal(p3.believed, 0, 'one walk, one pass: nothing believed');
+}
+console.log('walk-ground: pooled passes ok');

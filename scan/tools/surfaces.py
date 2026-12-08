@@ -598,7 +598,7 @@ def better_depth(walks, block=BETTER_BLOCK_M, k=BETTER_MIN, reach=BETTER_REACH):
     return out
 
 
-def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cells=3):
+def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cells=3, out=None):
     """THE GROUND'S RISE AND FALL (the owner, 2026-11-29: "the ground is all on one flat plane, the 5-6 feet of elevation
     change between my front and back yard is not visible at all"): every cell's height is over its own walk's ground,
     so the together file stood the whole yard on one level. Each walk's ground (its ground cells' own ground height, in
@@ -633,6 +633,8 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
             med = np.array([np.median(a_) for a_ in np.split(hs_, st[1:])]) if len(u) else np.zeros(0)
             if len(u) >= min_shared:
                 per[q] = (u, med); LOOK_STRETCHES[q] = dict(zip(u.tolist(), cnt.tolist()))
+                if out is not None:               # every stretch's own height on every square: the passes, for the trust a square at a time
+                    out.setdefault("stretch", {})[q] = (sqk_.astype(np.int64), hs_.astype(np.float64))
             continue
         fmode_ = "fit" if mode == "looks" else mode
         if fmode_ in FIT_MODES:              # each picture's own fitted plane (as fitted; the pictures tied to each other; the phone's height steadied; both), a square's height the middle of the pictures' planes there
@@ -665,6 +667,8 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
         if len(u) < min_shared:
             continue
         per[q] = (u, med)
+    if out is not None:
+        out["per"] = per
     if not per:
         return None
     order = sorted(per, key=lambda q: -len(per[q][0]))
@@ -3395,6 +3399,27 @@ def main():
                                       "groundWhat": "TWO bytes a square (little-endian), rows south to north: the ground's own height in centimetres over the lowest square a walk stood on; 65535 where no walk stood. "
                                                     "The walks' own shape of the ground (each walk's ground set on the others'), not an elevation above sea level: set it on your own ground by the middle of the differences. "
                                                     "Every other height in these files is over the ground under it."}
+                        # THE PASSES, FOR THE TRUST A SQUARE AT A TIME (2026-12-08, docs/SCAN-PLAN.md 186; the owner: "Can you
+                        # explain why the ground height isn't being used for the other maps? That is, after-all, the whole
+                        # point of this"). Each walk's ground on the squares in its OWN frame (its near looks' stretches
+                        # where it has them, its pictures' fitted ground where not), for scan/tools/ground-fix.mjs: the
+                        # rule (hold each walk's wander, pool, believe a square two passes agree on) is
+                        # public/lib/walk-ground.js poolPasses and nowhere else. Kept beside the map in the run only.
+                        try:
+                            po_ = {}
+                            terrain_of(CLOUD_MAP, i0, j0, W, H, mode="looks", out=po_)
+                            b64_ = lambda a_, t_: base64.b64encode(zlib.compress(np.ascontiguousarray(a_, t_).tobytes(), 6)).decode()
+                            wl_ = []
+                            for q_, (u_, m_) in sorted((po_.get("per") or {}).items()):
+                                d_ = {"k": b64_(u_, "<i4"), "z": b64_(m_, "<f4")}
+                                if q_ in (po_.get("stretch") or {}):
+                                    sk_2, sz_2 = po_["stretch"][q_]; d_["sk"] = b64_(sk_2, "<i4"); d_["sz"] = b64_(sz_2, "<f4")
+                                wl_.append(d_)
+                            json.dump({"v": 1, "cellM": CELL, "i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "walks": wl_},
+                                      open(os.path.join(os.path.dirname(keep) or ".", "ground-passes.json"), "w"))
+                            print(f"     THE GROUND'S PASSES kept for the trust a square at a time: {len(wl_)} walks, {sum(1 for d_ in wl_ if 'sk' in d_)} by their near looks' stretches.")
+                        except Exception as e_:
+                            print(f"     THE GROUND'S PASSES: not kept ({type(e_).__name__}: {str(e_)[:80]}).")
                         print(f"     THE GROUND'S OWN HEIGHT, kept a square at a time: {int(hv_.sum()):,} squares stood on, {(float(gh_[hv_].max()) - lo_) * FT:.1f} ft from the lowest to the highest.")
                 except Exception as e_:
                     print(f"     THE GROUND'S OWN HEIGHT: not kept ({type(e_).__name__}: {str(e_)[:80]}).")

@@ -28,7 +28,7 @@
  * as it is for every other layer of the cover. Pure: no reads, no writes, nothing but numbers in and out.
  */
 export const GROUND_NOT_SEEN = 65535;
-export const WALK_GROUND_V = 1;
+export const WALK_GROUND_V = 1;      // the whole-lot fix; a pooled, square-by-square fix says v 2 (scan/tools/ground-fix.mjs)
 
 /** The cover's `ground` bytes (two a square, little-endian, centimetres over the lowest square stood on) -> Float32Array metres, NaN where no walk stood. */
 export function walkGroundM(bytes, w, h, notSeen = GROUND_NOT_SEEN) {
@@ -154,4 +154,77 @@ export function fuseGround(walk, lidar, w, h, fix, { feather = 6, hold = 2, trus
     ground[k] = L + t * (walk[j] + off(j) - lidar[j]); from[k] = FROM.EASED; eased++;
   }
   return { ground, from, walked, eased };
+}
+
+/**
+ * THE WALKS' GROUND, BELIEVED A SQUARE AT A TIME (2026-12-08, docs/SCAN-PLAN.md 186). The owner, 2026-12-08: "Can you
+ * explain why the ground height isn't being used for the other maps? That is, after-all, the whole point of this...
+ * To use the data from AR to improve the data given to the other maps." It was not used because the one switch was for
+ * a whole lot, and a lot is mostly squares passed once. The owner's own rule (2026-11-22) is a square's: a walk "only
+ * overwrites existing reference shapes if there's a high degree of confidence that the new info is actually better."
+ *
+ * walks: [{ k: Int32Array of squares, z: Float32Array, the walk's ground there in metres from a zero of ITS OWN,
+ *           sk, sz: (optional) the same for every separate STRETCH of the walk that saw a square, a square once a
+ *           stretch }]
+ * lidar: the lidar's ground on the same squares, absolute metres, NaN none.
+ *   1. each walk's slow wander is held on the lidar BY ITSELF (holdDrift), before the walks are put together: one
+ *      number a walk left them 10-20 in apart at 80% on the second lot;
+ *   2. a square's PASSES are then its walks, and for a walk with stretches its stretches (separate in time, so not
+ *      sharing a moment's error);
+ *   3. a square is BELIEVED when two passes or more, and two thirds of all its passes, lie within `agreeM` of one
+ *      another; its ground is their mean. A believed square with fewer than `minNear` believed squares touching it
+ *      is not believed (one lucky square would bend 8 ft of the fused ground round it);
+ *   4. a square not believed keeps the middle of its passes, for the eye, with trust 0: fuseGround's `trust` leaves the
+ *      lidar's ground there.
+ * The lidar says nothing here about whether a square is believed: the walks agree with themselves or they do not.
+ * -> { ground: Float32Array absolute metres (NaN none), trust: Uint8Array (how many passes agreed; 0 not believed),
+ *      passed, twice, believed (counts of squares), bandM (the agreeing passes' spread, the middle over believed squares) }
+ */
+export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, minShare = 0.15, minNear = 2 } = {}) {
+  const n = w * h, lists = new Array(n);
+  for (const wk of walks || []) {
+    const g = new Float32Array(n).fill(NaN);
+    for (let i = 0; i < wk.k.length; i++) { const k = wk.k[i]; if (k >= 0 && k < n) g[k] = wk.z[i]; }
+    const drift = holdDrift(g, lidar, w, h, { window, minShare });
+    const push = (k, z) => { const d = drift[k]; if (k >= 0 && k < n && Number.isFinite(d) && Number.isFinite(z)) (lists[k] || (lists[k] = [])).push(z + d); };
+    if (wk.sk && wk.sz && wk.sk.length) for (let i = 0; i < wk.sk.length; i++) push(wk.sk[i], wk.sz[i]);
+    else for (let i = 0; i < wk.k.length; i++) push(wk.k[i], wk.z[i]);
+  }
+  const ground = new Float32Array(n).fill(NaN), trust = new Uint8Array(n), band = new Float32Array(n);
+  let passed = 0, twice = 0;
+  for (let k = 0; k < n; k++) {
+    const a = lists[k]; if (!a) continue;
+    passed++; a.sort((x, y) => x - y);
+    ground[k] = a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
+    if (a.length < 2) continue;
+    twice++;
+    let best = 0, b0 = 0, bw = Infinity;                 // the most passes within agreeM of one another; of equals, the tightest
+    for (let i = 0, j = 0; i < a.length; i++) {
+      if (j < i) j = i;
+      while (j + 1 < a.length && a[j + 1] - a[i] <= agreeM) j++;
+      const c = j - i + 1, wd = a[j] - a[i];
+      if (c > best || (c === best && wd < bw)) { best = c; b0 = i; bw = wd; }
+    }
+    if (best >= 2 && best * 3 >= a.length * 2) {
+      let s = 0; for (let i = b0; i < b0 + best; i++) s += a[i];
+      ground[k] = s / best; trust[k] = Math.min(255, best); band[k] = bw;
+    }
+  }
+  if (minNear > 0) {
+    const lone = [];
+    for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+      const k = r * w + c; if (!trust[k]) continue;
+      let m = 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < h && cc >= 0 && cc < w && trust[rr * w + cc]) m++;
+      }
+      if (m < minNear) lone.push(k);
+    }
+    for (const k of lone) trust[k] = 0;
+  }
+  const bands = []; let believed = 0;
+  for (let k = 0; k < n; k++) if (trust[k]) { believed++; bands.push(band[k]); }
+  bands.sort((x, y) => x - y);
+  return { ground, trust, passed, twice, believed, bandM: pct(bands, 0.5) };
 }
