@@ -1889,6 +1889,14 @@ meta.fused.ground { believedSquares, walkedSquares, easedSquares, walkedCells, e
 Tested on the synthetic lot only (a 30 cm bank: the walks' to 2 cm on believed cells, a strip walked but not believed
 only eased, the lidar's 100 m far off and in the lidar file untouched). NOT MEASURED: anything on a real lot, and
 whether the light or the water moves the way the owner expects on a bank the lidar smoothed.
+LIVE 2026-12-08, 7:46 am Eastern (core session's deploys, c293777). Its fuse-check on the kept plants (scan-deploy runs
+48116350057, 48116422839): first lot 449 believed squares, 278 half-metre cells on the walks' ground, 2,118 eased,
+the walks' ground from the lidar's 1.2 / 2.6 / 4.1 in (middle / 80% / 95% of walked cells); second lot 1,329
+squares, 702 cells, 2,835 eased, 1.5 / 2.9 / 5.8 in. Fewer cells than squares is the grid: a 1 ft square is 0.093
+sq m, a half-metre cell 0.25, so about 2.7 middles fall in a cell; 1.6 and 1.9 squares a walked cell say the believed
+squares lie scattered and in strips. A cell takes the MEAN correction of the squares in it, so at a patch's edge it
+carries only part of the walks' height. Counts, not a measure of the light or the water. (The lidar's own ground is
+good to about 4 in and averages each 1 m square: these differences are a loose check, not a grade, CLAUDE.md.)
 
 ## Speculation
 
