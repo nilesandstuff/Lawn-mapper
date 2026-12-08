@@ -130,15 +130,21 @@ def pick(sc, zs):
     return np.where(ok, 1.0 / np.maximum(iz, 1e-6), np.nan)
 
 
-MISS = np.arange(-72, 73, 3, dtype=np.float32)   # px: how far round the foretold spot the same patch is looked for
+MISS = np.arange(-60, 61, 2, dtype=np.float32)   # half-size px: how far round the foretold spot is looked (120 px of the picture)
 
 
 def miss(ref_img, k, C, D, dist, px, py, partners, sides):
     """Where the phone's depth is sure: the points it gives are put into each partner picture, and ONE shift of the
-    whole picture looked for (within 72 px) that makes the patches alike together. A pose a little off in its
-    pointing shifts every point alike; a method that cannot match shifts nothing into place.
+    whole picture looked for (within 120 px) that makes the patches alike together, on the pictures at half size (a
+    patch is then 18 px of the picture: more to hold on to, and less hurt by the view changing). A pose a little off
+    in its pointing shifts every point alike; a method that cannot match shifts nothing into place.
     -> a row a pair: (side m, shift px, points, share alike at the foretold spot, share alike at the one shift)."""
-    rp, _ = patches(ref_img, px, py)
+    half = lambda im: im[:im.shape[0] // 2 * 2, :im.shape[1] // 2 * 2].reshape(im.shape[0] // 2, 2, im.shape[1] // 2, 2).mean((1, 3))
+    rh = half(ref_img)
+    if len(dist) > 60:
+        dist, px, py, D = dist[:60], px[:60], py[:60], D[:60]
+    hx, hy = (px - 0.5) / 2, (py - 0.5) / 2
+    rp, rin = patches(rh, hx, hy)
     rn, rstd = znorm(rp)
     P = C[None, :] + D * dist[:, None]
     oy, ox = np.meshgrid(MISS, MISS, indexing="ij")
@@ -147,14 +153,16 @@ def miss(ref_img, k, C, D, dist, px, py, partners, sides):
     rows = []
     for (kj, imj), side in zip(partners, sides):
         x, y, ok = project(kj, P, imj.shape[1], imj.shape[0])
-        g = ok & (rstd >= MIN_STD) & (x >= HALF) & (y >= HALF) & (x <= imj.shape[1] - 1 - HALF) & (y <= imj.shape[0] - 1 - HALF)
-        if g.sum() < 20:
+        jh = half(imj)
+        x, y = (x - 0.5) / 2, (y - 0.5) / 2
+        g = ok & rin & (rstd >= MIN_STD / 2) & (x >= HALF) & (y >= HALF) & (x <= jh.shape[1] - 1 - HALF) & (y <= jh.shape[0] - 1 - HALF)
+        if g.sum() < 12:
             continue
-        pp, ins = patches(imj, x[g, None] + ox[None, :], y[g, None] + oy[None, :])
+        pp, ins = patches(jh, x[g, None] + ox[None, :], y[g, None] + oy[None, :])
         pn, _ = znorm(pp)
         sc = np.where(ins, (pn * rn[g][:, None, :]).mean(-1), 0.0)
         b = int(sc.mean(0).argmax())
-        rows.append((side, float(np.hypot(ox[b], oy[b])), int(g.sum()), float((sc[:, mid] >= MIN_SCORE).mean()), float((sc[:, b] >= MIN_SCORE).mean())))
+        rows.append((side, 2 * float(np.hypot(ox[b], oy[b])), int(g.sum()), float((sc[:, mid] >= MIN_SCORE).mean()), float((sc[:, b] >= MIN_SCORE).mean())))
     return rows
 
 
@@ -256,6 +264,8 @@ def main():
             if s == "near":
                 size = (W, H, nx, ny)
                 M += miss(im.astype(np.float32), k, C, D, dist[ix], px, py, [(kj, imj.astype(np.float32)) for kj, imj in partners], [s_ for s_, _ in part])
+                nb = [j for j in (i - 1, i + 1) if 0 <= j < len(keys) and img(j) is not None and img(j).shape == im.shape]
+                M += miss(im.astype(np.float32), k, C, D, dist[ix], px, py, [(keys[j], img(j).astype(np.float32)) for j in nb], [-float(np.linalg.norm(cams[j] - cams[i])) for j in nb])
             sc, rstd = sweep(im.astype(np.float32), k, C, D, px, py, [(kj, imj.astype(np.float32)) for kj, imj in partners], zs)
             tex = rstd >= MIN_STD
             z = np.where(tex, pick(sc, zs), np.nan)
@@ -304,11 +314,16 @@ def main():
           + (f" (in the middle {np.median(q['z']) * FT:.0f} ft)" if q["z"] else "") + ".")
     if M:
         m = np.array(M)
-        print(f"  5. WHY: THE PHONE'S OWN SURE POINTS (5-13 FT) PUT INTO A PARTNER PICTURE, and one shift of the whole picture looked for (within 72 px) that sets them right together"
-              f" (pictures {size[0]} x {size[1]}, depth {size[2]} x {size[3]}): {len(m):,} pairs of pictures, {int(m[:, 2].sum()):,} points; "
-              f"points alike (0.6 or more) where foretold {100 * np.average(m[:, 3], weights=m[:, 2]):.0f}%, after the pair's one shift {100 * np.average(m[:, 4], weights=m[:, 2]):.0f}%; "
-              f"the shift: {np.median(m[:, 1]):.0f} px in the middle, {np.percentile(m[:, 1], 20):.0f} on the best fifth, {np.percentile(m[:, 1], 80):.0f} on 80%; "
-              f"pairs where the shift sets half the points or more right: {pct(int((m[:, 4] >= 0.5).sum()), len(m))}, a quarter or more: {pct(int((m[:, 4] >= 0.25).sum()), len(m))}.")
+        print(f"  5. WHY: THE PHONE'S OWN SURE POINTS (5-13 FT) PUT INTO ANOTHER PICTURE, and one shift of the whole picture looked for (within 120 px) that sets them right together"
+              f" (pictures {size[0]} x {size[1]}, depth {size[2]} x {size[3]}; matched at half size):")
+        for nm_, q in (("the partners to the side", m[m[:, 0] > 0]), ("THE VERY NEXT OR LAST PICTURE", m[m[:, 0] <= 0])):
+            if not len(q):
+                continue
+            print(f"     {nm_}: {len(q):,} pairs of pictures, {int(q[:, 2].sum()):,} points, the cameras {np.median(np.abs(q[:, 0])) * FT:.1f} ft apart in the middle; "
+                  f"points alike (0.6 or more) where foretold {100 * np.average(q[:, 3], weights=q[:, 2]):.0f}%, after the pair's one shift {100 * np.average(q[:, 4], weights=q[:, 2]):.0f}%; "
+                  f"the shift: {np.median(q[:, 1]):.0f} px in the middle, {np.percentile(q[:, 1], 20):.0f} on the best fifth, {np.percentile(q[:, 1], 80):.0f} on 80%; "
+                  f"pairs where the shift sets half the points or more right: {pct(int((q[:, 4] >= 0.5).sum()), len(q))}, a quarter or more: {pct(int((q[:, 4] >= 0.25).sum()), len(q))}"
+                  + (f"; in those, the shift {np.median(q[q[:, 4] >= 0.25, 1]):.0f} px in the middle" if (q[:, 4] >= 0.25).any() else "") + ".")
     return 0
 
 
