@@ -8635,3 +8635,31 @@ SPECULATION still: whether believed squares in two halves of
 the walks say the same thing about the ground's shape (the section 159 question, now asked only of believed
 squares). No tool reads the cover's ground yet (docs/MAPS.md): the shade and water sessions are told once a run
 shows the numbers.
+
+## 187. Why the trees are thin: the depth stops at the height where the crowns begin (2026-12-08)
+
+The owner, 2026-12-08: "trees are extremely thin, despite many good views of trees from various distances, including
+some large evergreens. And many of the sparse tree shapes don't appear to be well placed".
+
+HARD, read off a study already run (S6 48038275677, the second lot, four walks, the default words; no new run):
+
+  - THE NEAR TREE POINTS STOP AT 25 FT. By height: under 1 ft 3,898, 1-3 ft 8,136, 3-6 ft 11,676, 6-12 ft 14,298,
+    12-25 ft 3,833, 25 ft up or more 0. They are the phone's depth within 13 ft, so they are what is beside the
+    walker: trunks, shrubs, low limbs.
+  - OVER 12 FT THE MAP HAS ONLY THE AGREED FAR CELLS: 36,500 at 12-25 ft and 15,216 at 25 ft or more (70,130 far
+    points in the 3D file in all, of 2,114,219). 30,000 agreed ones were left out (seen-through air, or under 6 ft).
+  - THE PICTURES DO SEE THE TREES. 217,580 tree-named lines ran past the depth's reach (67,012 + 31,507 + 32,158 +
+    86,903 by walk) and place NOTHING: a line says a tree is somewhere along it, not how far (section 151, where
+    placing them along the line was taken out after the owner's look found many misses). As a loose check only, 89%
+    of those lines pass through a lidar crown.
+  - Evergreen by name: 101 sq ft of squares, against 11,291 for tree or shrub (S4 48025123056).
+
+So the thin trees are not a filter cutting good points: there is no distance for most of what the pictures name tree.
+The misplaced sparse shapes are the agreed far cells, whose depth past 13 ft is the weak one (task: the strays).
+
+SPECULATION, to be measured when the bucket's reader is free: section 151's lines were crossed within ONE walk, a
+sample of 400 a picture, three pictures to a block. The second lot has four walks round the same trees. Crossing the
+tree lines of EVERY walk together (blocks kept only where lines from well-separated places meet, and no sky, ground
+or depth line passes through), judged on pictures held out and on the near tree cells, may place crowns where one
+walk could not. Not known to work: 151's result stands until a pooled run says otherwise. The owner's own idea (sky
+blue against branches, from many places) is the same crossing with the sky lines doing the carving.
