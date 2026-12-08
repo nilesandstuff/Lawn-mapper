@@ -130,28 +130,31 @@ def pick(sc, zs):
     return np.where(ok, 1.0 / np.maximum(iz, 1e-6), np.nan)
 
 
-MISS = np.arange(-24, 25, 2, dtype=np.float32)   # px: how far round the foretold spot the same patch is looked for
+MISS = np.arange(-72, 73, 3, dtype=np.float32)   # px: how far round the foretold spot the same patch is looked for
 
 
 def miss(ref_img, k, C, D, dist, px, py, partners, sides):
-    """Where the phone's depth is sure: the point it gives is put into each partner picture, and the same patch looked
-    for round the spot it should be at. -> rows (side m, likeness at the spot, best likeness nearby, px to it)."""
+    """Where the phone's depth is sure: the points it gives are put into each partner picture, and ONE shift of the
+    whole picture looked for (within 72 px) that makes the patches alike together. A pose a little off in its
+    pointing shifts every point alike; a method that cannot match shifts nothing into place.
+    -> a row a pair: (side m, shift px, points, share alike at the foretold spot, share alike at the one shift)."""
     rp, _ = patches(ref_img, px, py)
     rn, rstd = znorm(rp)
     P = C[None, :] + D * dist[:, None]
     oy, ox = np.meshgrid(MISS, MISS, indexing="ij")
     ox, oy = ox.ravel(), oy.ravel()
+    mid = len(ox) // 2
     rows = []
     for (kj, imj), side in zip(partners, sides):
         x, y, ok = project(kj, P, imj.shape[1], imj.shape[0])
-        pp, ins = patches(imj, x[:, None] + ox[None, :], y[:, None] + oy[None, :])
+        g = ok & (rstd >= MIN_STD) & (x >= HALF) & (y >= HALF) & (x <= imj.shape[1] - 1 - HALF) & (y <= imj.shape[0] - 1 - HALF)
+        if g.sum() < 20:
+            continue
+        pp, ins = patches(imj, x[g, None] + ox[None, :], y[g, None] + oy[None, :])
         pn, _ = znorm(pp)
-        sc = np.where(ins, (pn * rn[:, None, :]).mean(-1), -1.0)
-        b = sc.argmax(1)
-        at = sc[:, len(ox) // 2]
-        good = ok & (rstd >= MIN_STD) & ins[:, len(ox) // 2]
-        for g in np.flatnonzero(good):
-            rows.append((side, float(at[g]), float(sc[g, b[g]]), float(np.hypot(ox[b[g]], oy[b[g]]))))
+        sc = np.where(ins, (pn * rn[g][:, None, :]).mean(-1), 0.0)
+        b = int(sc.mean(0).argmax())
+        rows.append((side, float(np.hypot(ox[b], oy[b])), int(g.sum()), float((sc[:, mid] >= MIN_SCORE).mean()), float((sc[:, b] >= MIN_SCORE).mean())))
     return rows
 
 
@@ -301,14 +304,11 @@ def main():
           + (f" (in the middle {np.median(q['z']) * FT:.0f} ft)" if q["z"] else "") + ".")
     if M:
         m = np.array(M)
-        print(f"  5. WHY: THE PHONE'S OWN SURE POINT (5-13 FT) PUT INTO THE PARTNER PICTURE, and the same patch looked for within 24 pixels of where it should be"
-              f" (pictures {size[0]} x {size[1]}, depth {size[2]} x {size[3]}): {len(m):,} tries; ")
-        for nm_, sel in (("all", m[:, 0] > 0), ("partners under 3 ft to the side", m[:, 0] < 0.91), ("3 ft or more", m[:, 0] >= 0.91)):
-            if not sel.any():
-                continue
-            q = m[sel]; f = q[:, 2] >= MIN_SCORE
-            print(f"     {nm_}: {int(sel.sum()):,}; alike (0.6 or more) AT the spot {pct(int((q[:, 1] >= MIN_SCORE).sum()), len(q))}, alike SOMEWHERE within 24 px {pct(int(f.sum()), len(q))}"
-                  + (f"; where found, {np.median(q[f, 3]):.0f} px off in the middle, {np.percentile(q[f, 3], 80):.0f} px on 80%, within 3 px {pct(int((q[f, 3] <= 3).sum()), int(f.sum()))}" if f.any() else "") + ".")
+        print(f"  5. WHY: THE PHONE'S OWN SURE POINTS (5-13 FT) PUT INTO A PARTNER PICTURE, and one shift of the whole picture looked for (within 72 px) that sets them right together"
+              f" (pictures {size[0]} x {size[1]}, depth {size[2]} x {size[3]}): {len(m):,} pairs of pictures, {int(m[:, 2].sum()):,} points; "
+              f"points alike (0.6 or more) where foretold {100 * np.average(m[:, 3], weights=m[:, 2]):.0f}%, after the pair's one shift {100 * np.average(m[:, 4], weights=m[:, 2]):.0f}%; "
+              f"the shift: {np.median(m[:, 1]):.0f} px in the middle, {np.percentile(m[:, 1], 20):.0f} on the best fifth, {np.percentile(m[:, 1], 80):.0f} on 80%; "
+              f"pairs where the shift sets half the points or more right: {pct(int((m[:, 4] >= 0.5).sum()), len(m))}, a quarter or more: {pct(int((m[:, 4] >= 0.25).sum()), len(m))}.")
     return 0
 
 
