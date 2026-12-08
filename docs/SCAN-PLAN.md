@@ -8576,3 +8576,22 @@ ground ground-looks fence", not published):
     a reflection from a branch in front of a wall or a walk set a foot off.
   - THE FENCES, A TRIAL: by shape and named 8 lines, about 131 ft; by name alone 9 lines, about 164 ft; the yard
     labeller's own fence cells fill 289 squares against the by-name labeller's 2,312.
+
+THE OWNER'S LOOK, 2026-12-08: "I actually can't see any difference at all in either the 2d or 3d map." HARD, why:
+S6 with publish=yes replaces the 3D file only; the 2D map is written only by S4, so the 2D map was the old one. The
+3D file did change (2,151,482 points to 2,114,761, the map's used 1,271,010 to 1,239,859: the points placed on the
+lidar's roofs gone), a change too small to see beside the rest. And the fill was kept only where it touched a wall
+the walks saw, so the lidar's scattered boxes stayed scattered. CHANGED: an unseen hole inside a building is building
+whether or not a walk's wall touches it; S4 48025123056 remakes both files.
+
+OWED, the owner the same day:
+  - "Can you explain why the ground height isn't being used for the other maps? That is, after-all, the whole point
+    of this." The switch (ground-fix.mjs BELIEVED) is all or nothing, and the bar was set on all squares; most squares
+    of a walk are passed once. TO BUILD: believed square by square: the near looks as the map's ground, each walk's
+    slow wander held on the lidar by itself before the walks are pooled, and a square believed where two separate
+    passes (stretches or walks) agree within 2 in; the lidar's ground everywhere else (fuseGround's `trust`).
+  - "trees are extremely thin, despite many good views of trees from various distances, including some large
+    evergreens. And many of the sparse tree shapes don't appear to be well placed". HARD from the same run: 146,605
+    tree cells looked at, 63,847 left out by the one-walk trust rule; the far cells four pictures agree on 103,870,
+    30,000 of them left out; nothing is placed past the depth's reach since the lidar's crowns were taken out
+    (2026-12-02); by name, "evergreen" stands on 101 sq ft against 11,291 for tree or shrub.
