@@ -8556,3 +8556,23 @@ the first lot, where a wide smear once bulged out from the real walls (2026-11-2
 bulge again (the tenth-of-the-densest rule and the two sources are what stand against it now); that 8 ft is the right
 reach for the inside. The unseen south and west sides of the outbuilding still come from the lidar's boxes: only a
 walk along them, or the roof seen against the sky, can say better.
+
+HARD, the second lot's four walks (S4 47943121622, then S6 47955896275 "default", published; S6 47956572026 "default
+ground ground-looks fence", not published):
+  - THE WALKS' WALLS FIRST: solid before 5,667 sq ft; the walks' own walls the lidar's shapes had kept out 102 sq ft,
+    all of it within 6 ft of a lidar shape; never-seen squares filled as a building's inside 199 sq ft; solid now
+    5,968 sq ft. Built points still over 2 ft off every built square and not used, by walk: 34,353 of 187,119,
+    11,803 of 181,667, 36,384 of 139,279, 40,081 of 220,345 (the count before the change was not kept, so how many
+    came back is NOT known). Whether the outline now follows the owner's line is the owner's to say.
+  - THE GROUND, the newest walk and the one before it both with near looks (the test of section 181: about 1 in in
+    the middle and 2 in at 80%): each walk set on the lidar by one number, the walks from their middle 1.6 in, 80%
+    within 4.5; the drift broader than 10 ft out, 1.1 in, 80% within 3.2, 95% within 8.2 (2,822 squares). The fitted
+    ground alone 1.4 / 3.8; own heights within 13 ft 1.9 / 4.5. The middle passes, the 80% mark does not: BELIEVED
+    stays off. The near looks by walk: 3,301 and 2,702 sq ft with a height; most of the newest walk's squares rest on
+    ONE 10 s stretch (2,210 of 3,301).
+  - A TREE'S NAME ON A BUILT FACE (the reflections count, no rule): of 524,366 tree or evergreen cells 2 ft up or
+    more, 24,220 (4.6%) stand in a solid square at or under its built top, 15,716 of them in the solid's edge squares;
+    2,270 in squares with no tree cell over the top; they touch 494 of the 5,968 solid squares. The count cannot tell
+    a reflection from a branch in front of a wall or a walk set a foot off.
+  - THE FENCES, A TRIAL: by shape and named 8 lines, about 131 ft; by name alone 9 lines, about 164 ft; the yard
+    labeller's own fence cells fill 289 squares against the by-name labeller's 2,312.
