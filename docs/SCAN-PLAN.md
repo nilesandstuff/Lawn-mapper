@@ -8636,6 +8636,14 @@ nothing; scan/tools/twin-r2.mjs account() now asks again): the same 6,474 / 3,25
 lidar's built things read (SOLID 7,298 sq ft, as before the failure); the cover put with the map's plants, 2 of 2
 files, the ground's own height in it.
 
+HARD, the believed ground IN THE FUSED MODEL (fuse-check on both lots, scan-deploy 48116350057 and 48116422839; the
+shade map's fusing version 7 run on the kept plants): first lot 449 believed squares, 278 fused cells take the walks'
+height, 2,118 eased round them, the walked cells moved from the lidar's by 1.2 in in the middle, 2.6 in on 80%, 4.1 in
+on 95%; second lot 1,329 believed, 702 cells walked, 2,835 eased, moved 1.5 / 2.9 / 5.8 in. NOT UNDERSTOOD: fewer
+fused cells take the walks' height than there are believed squares (278 of 449, 702 of 1,329); asked of the features
+session, whose fusing it is. And so small a move (an inch or two over a few hundred cells) is why the owner sees no
+change in the maps: the shade a lawn gets does not turn on an inch of ground.
+
 SPECULATION still: whether believed squares in two halves of
 the walks say the same thing about the ground's shape (the section 159 question, now asked only of believed
 squares). No tool reads the cover's ground yet (docs/MAPS.md): the shade and water sessions are told once a run
