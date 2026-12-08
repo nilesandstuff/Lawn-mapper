@@ -8639,9 +8639,10 @@ files, the ground's own height in it.
 HARD, the believed ground IN THE FUSED MODEL (fuse-check on both lots, scan-deploy 48116350057 and 48116422839; the
 shade map's fusing version 7 run on the kept plants): first lot 449 believed squares, 278 fused cells take the walks'
 height, 2,118 eased round them, the walked cells moved from the lidar's by 1.2 in in the middle, 2.6 in on 80%, 4.1 in
-on 95%; second lot 1,329 believed, 702 cells walked, 2,835 eased, moved 1.5 / 2.9 / 5.8 in. NOT UNDERSTOOD: fewer
-fused cells take the walks' height than there are believed squares (278 of 449, 702 of 1,329); asked of the features
-session, whose fusing it is. And so small a move (an inch or two over a few hundred cells) is why the owner sees no
+on 95%; second lot 1,329 believed, 702 cells walked, 2,835 eased, moved 1.5 / 2.9 / 5.8 in. Fewer fused cells than believed
+squares (278 of 449, 702 of 1,329) is the grid, not a loss (the features session, 2026-12-08, of its own fusing): a
+cover square is 1 ft and a fused cell half a metre, so about 2.7 squares fall in a cell; a cell with one believed
+square and two not takes the mean of the three, so a believed patch's edge cells carry only part of the walks' height. And so small a move (an inch or two over a few hundred cells) is why the owner sees no
 change in the maps: the shade a lawn gets does not turn on an inch of ground.
 
 SPECULATION still: whether believed squares in two halves of
