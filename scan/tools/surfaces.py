@@ -1201,6 +1201,7 @@ SEEN_SHARE = 0.5       # the walks looked at this share of a shape's edge: they 
 DECK_SHARE = 0.3       # a low shape with its boards lying flat over this share of what was looked at is a deck
 DECK_TOP_M = 2.5       # a lidar shape no taller than this may be a deck
 WALK_ONLY_SQFT = 16    # a solid piece the lidar does not have stands on the walks alone only this big
+WALLS_FILL_FT = 8      # never-seen squares between the walks' own walls and the lidar's pieces, within this, are the building's inside
 
 
 def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colour=False):
@@ -2051,7 +2052,11 @@ def load_walk(d):
                 # A TREE LINE IS NO LONGER PUT ON THE LIDAR'S CROWN (2026-12-02; the owner: "I'm not liking the reliance on
                 # the lidar. Lidar is honestly just poor at seeing trees"; taking wtrees-apply out of the default had
                 # brought these back). The study word far-trees puts them in for a measure; a roof's far points stay.
-                ok_ = (hk_ == 1) & (hw_ == 1)
+                # NOR IS A BUILDING LINE PUT ON THE LIDAR'S ROOF (2026-12-08, docs/SCAN-PLAN.md 185; the owner: "it still looks
+                # like building points are being snapped to lidar"): a point made at the lidar's top is the lidar's shape
+                # in the walk's colours, and on a building the lidar has badly it draws the bad outline. The study word
+                # far-roofs puts them in for a measure.
+                ok_ = (hk_ == 1) & (hw_ == 1) & ("far-roofs" in STUDY)
                 if "far-trees" in STUDY and not ((cr_ is not None and "crown-apply" in STUDY) or (wt_ is not None and "wtrees-apply" in STUDY)):
                     ok_ = ok_ | ((hk_ == 2) & (hw_ == 2))
                 hi_ = mr_["hit"][ok_]; ps_ = mr_["pos"][ok_]; n_ = len(hi_)
@@ -2522,6 +2527,7 @@ def main():
             say.update({"roofed by ceilings": int((ceil & near_solid & ~(rf >= MIN_PTS)).sum()), "roofed by labels": int(((rf >= MIN_PTS) & near_solid).sum())})
         return solid | roofed | (deck & roofed), deck & ~roofed, roofed
     solid_sq, deck_sq, roofed_sq = built_of(np.ones(len(BE), bool), range(len(Ps)), bstat)
+    own_solid_sq = solid_sq & ~roofed_sq      # the walks' own walls, no lidar in them (kept for WALLS FIRST, below)
     # HOW HIGH (for the fused model; the features session, 2026-11-27: "Without it a wall or shed has no top, and a deck
     # has no height for its boards"): a solid square's top is the highest built cell over it (or its wall plane's
     # top), a deck's boards the median height of the floor cells on it (or its floor plane's)
@@ -2807,6 +2813,46 @@ def main():
         # where a building stands on the ground (its walls); the roof past the walls, the lidar's outline as the walks
         # moved it and the ceilings seen from under (a porch's roof), is its own kind over open air
         solid_sq = (l_solid | w_solid) & ~l_deck
+        # THE WALKS' WALLS FIRST (2026-12-08, docs/SCAN-PLAN.md 185). The owner, of the second lot's outbuilding, which
+        # the lidar has as scattered boxes under tree cover and metal roofs: "it still looks like building points are
+        # being snapped to lidar... the building points are clustered along the bad lidar outlines... This is why I
+        # don't want to be strictly tied to lidar." They were: above, solid comes from the lidar's shapes, a wall of
+        # the walks' own may move an edge OUT by a foot at most (more only on two walks agreeing), and inside a shape's
+        # 6 ft band the walks' own walls are not used at all ("claimed"); then a built point over 2 ft off every solid
+        # square is called a plant (built-on-map-apply), so the true wall's points were thrown out for standing off a
+        # bad outline. Now:
+        #   - a wall the walks saw is solid WHEREVER it stands, a lidar shape near or not: the dense ones (a share of
+        #     the densest wall near, on two sources), in pieces of WALK_ONLY_SQFT or more;
+        #   - what lies between those walls and the lidar's pieces, never seen (no ground seen there), within
+        #     WALLS_FILL_FT, is the inside of the building: filled (a building's inside is not seen from a yard);
+        #   - where the walks did not look, the lidar's shape stays: it fills what the walk could not see, as agreed
+        #     for the fused model. It is no longer what a wall is measured against.
+        # The study word solid-as-lidar leaves the squares as they were, for the measure.
+        if "solid-as-lidar" not in STUDY:
+            own_w = own_solid_sq & dense_only(own_solid_sq, nw, WALL_SHARE, r_w) & ~l_deck
+            lab_o, no_ = ndimage.label(own_w, structure=np.ones((3, 3)))
+            if no_:
+                szo = np.bincount(lab_o.ravel()); bigo = szo * SQ >= WALK_ONLY_SQFT; bigo[0] = False
+                own_w = bigo[lab_o]
+            seen_ground = (ground_all >= MIN_PTS) & (ground_all > nw)
+            base_ = solid_sq | own_w
+            r_fill = max(1, int(round(WALLS_FILL_FT / ft_sq)))
+            yy_f, xx_f = np.ogrid[-r_fill:r_fill + 1, -r_fill:r_fill + 1]
+            disc_ = (yy_f * yy_f + xx_f * xx_f) <= r_fill * r_fill
+            pad_ = np.pad(base_, r_fill)
+            closed_ = ndimage.binary_closing(pad_, structure=disc_)[r_fill:-r_fill, r_fill:-r_fill]
+            fill_ = closed_ & ~base_ & ~seen_ground & ~l_deck & ~w_deck & ~plant_ground
+            # only what touches the walks' own walls or lies between pieces: a fill is kept where its piece touches own_w
+            lab_f2, nf2_ = ndimage.label(fill_ | own_w, structure=np.ones((3, 3)))
+            if nf2_:
+                has_own = np.zeros(nf2_ + 1, bool); has_own[np.unique(lab_f2[own_w])] = True; has_own[0] = False
+                fill_ = fill_ & has_own[lab_f2]
+            add_own = own_w & ~solid_sq
+            top_near = ndimage.maximum_filter(np.where(base_, top_solid, 0), size=2 * r_fill + 1)
+            top_solid = np.where(fill_, top_near, top_solid)
+            solid_sq = (solid_sq | own_w | fill_) & ~l_deck
+            STUDY_SAID.append(f"STUDY THE WALKS' WALLS FIRST: solid from the lidar's shapes and the walks' lone pieces {int(base_.sum() * SQ - add_own.sum() * SQ):,} sq ft; the walks' own walls added where the lidar's shapes kept them out {int(add_own.sum() * SQ):,} sq ft "
+                              f"({int((add_own & claimed).sum() * SQ):,} of it within {LIDAR_BAND_FT} ft of a lidar shape); never-seen squares between those walls and the lidar's pieces filled as the building's inside {int(fill_.sum() * SQ):,} sq ft (within {WALLS_FILL_FT} ft); SOLID now {int(solid_sq.sum() * SQ):,} sq ft.")
         roof_sq = (l_roof | roofed_l) & ~solid_sq
         roof_seen = roofed_l & roof_sq
         deck_sq = (l_deck | w_deck) & ~solid_sq
