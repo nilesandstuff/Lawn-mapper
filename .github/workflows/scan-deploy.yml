@@ -31,6 +31,7 @@ on:
       - 'public/shade/las.js'
       # the fusing's one home (docs/MAPS.md "The fused model"): the scan page runs it too, so a change redeploys this site
       - 'public/shade/fuse.js'
+      - 'public/lib/walk-ground.js'
       - 'public/shade/model-out.js'
   workflow_dispatch:
     inputs:
