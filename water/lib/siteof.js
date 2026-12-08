@@ -26,6 +26,11 @@ export function siteOf(s, id) {
     // the photo the lawn was traced on (owner 2026-10-19: a county photo if one was saved, Mapbox if Mapbox)
     tracedOn: tracedOn(s),
     water: s.tools?.water?.data || null,
+    /* the ground's cover as the yard walks saw it (docs/MAPS.md plants.cover), with the walks' own ground heights:
+       fused into the water map's ground where believed (lib/walkground.js). Measured from plants.origin when the
+       plants are lent from the account's other map of the lot, else from this map's own point. */
+    cover: s.tools?.scan?.data?.plants?.cover || null,
+    coverOrigin: Array.isArray(s.tools?.scan?.data?.plants?.origin) ? s.tools.scan.data.plants.origin : null,
     // what the Yard AR tool placed in its walks (sprinkler heads, gutter tops and outlets): offered, lib/things.js
     things: Array.isArray(s.tools?.scan?.data?.things) ? s.tools.scan.data.things : [],
   };

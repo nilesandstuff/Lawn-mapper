@@ -14,6 +14,7 @@
 import { flightSeason } from './leaf.js';
 import { pointsIn, toMerc, mercScale } from './ept.js';
 import { analyse, spotRecords } from './lowspots.js';
+import { coverGround } from './walkground.js';
 import { boundsOf, maskOf, maskBox } from './geo.js';
 import { gridFor } from './surface.js';
 import { imperviousness, weightedFlow, runOnSources } from './impervious.js';
@@ -88,7 +89,9 @@ export async function runSite(site, io, pickCloud, { progress = () => {}, nullRu
   try { green = await greenOver(shadeGrid, { flownMs: flown?.mid || null }); greenFrame = green?.frame || null; } catch { green = null; }
   if (green && green.length !== g.W * g.H) green = null; // the two grids are the same 1 m cells over the same box; if not, do without
   if (!green && photo) { green = ndvi(photo); greenFrame = { id: 'usgs-mosaic', date: null, source: 'usgs (the water map\'s own reading)' }; }
-  const res = analyse(cols, bbox, site.lat, { epoch, within, nullRuns, shift: kept && Array.isArray(kept.shift) ? kept.shift : null, overture: ovMasks, ndvi: green });
+  // the yard walks' ground, where the map's record carries squares the core's rule believes (lib/walkground.js)
+  const walkGround = site.cover ? await coverGround(site.cover, site.coverOrigin || [site.lng, site.lat]).catch(() => null) : null;
+  const res = analyse(cols, bbox, site.lat, { epoch, within, nullRuns, shift: kept && Array.isArray(kept.shift) ? kept.shift : null, overture: ovMasks, ndvi: green, walkGround });
 
   const onParcel = parcelMask ? spotsOn(res, parcelMask) : [];
   const onLawn = lawnMask ? spotsOn(res, lawnMask) : [];

@@ -10,6 +10,7 @@
  */
 
 import { fromMerc } from './ept.js';
+import { fuseOnGrid } from './walkground.js';
 import { makeColumns } from './las.js';
 import { gridFor, groundSurface, inpaint, buildingMask } from './surface.js';
 import { lowSpots, flow, foundation, MIN_AREA } from './hydro.js';
@@ -80,7 +81,7 @@ export function greenVeto(mask, ndvi, ref, keep = null) {
   return Uint8Array.from(mask, (v, i) => (v && (keep?.[i] || !(ndvi[i] >= cut)) ? 1 : 0));
 }
 
-export function analyse(cols0, bbox, lat, { epoch = null, shift: givenShift = null, cell = 1, within = null, nullRuns = 8, floor = null, useShadeRoofs = cell === 1, overture = null, ndvi = null, roofRule = 'core' } = {}) {
+export function analyse(cols0, bbox, lat, { epoch = null, shift: givenShift = null, cell = 1, within = null, nullRuns = 8, floor = null, useShadeRoofs = cell === 1, overture = null, ndvi = null, roofRule = 'core', walkGround = null } = {}) {
   /* THE FRAME, THE SHADE MAP'S (owner, 2026-10-17: "make sure your system is the exact same as the shade
      map"): the cloud is moved onto the web map's ground BEFORE it is gridded, by the published NAD83 ->
      ITRF transformation at the flight's epoch (lib/datum.js), as the shade map's cellOf(..., shift) does.
@@ -98,7 +99,12 @@ export function analyse(cols0, bbox, lat, { epoch = null, shift: givenShift = nu
     cols = { ...cols0, x: Float64Array.from(cols0.x, (v) => v + datum.east / g.k), y: Float64Array.from(cols0.y, (v) => v + datum.north / g.k) };
   }
   const raw = groundSurface(g, cols);
-  const z = inpaint(g, raw.z);
+  /* THE WALKS' GROUND FUSED IN, where the map's yard walks have ground the core's rule believes (lib/walkground.js,
+     the core session's fuseGround; owner 2026-12-08). Everything below stands on the fused ground; the lidar's own is
+     kept (zLidar) to say what the walks changed. */
+  const zLidar = inpaint(g, raw.z);
+  const fusedGround = walkGround ? fuseOnGrid(g, zLidar, walkGround) : null;
+  const z = fusedGround ? fusedGround.z : zLidar;
   const { mask: ownRoofs, fromClass6 } = buildingMask(g, cols, raw.z, z);
   /* ROOFS: the water map's own finder OR the shade map's (lib/roofs.js). Scored on the Chesapeake land use
      (FINDINGS H13): either alone is IoU 0.71-0.72, but they miss different roofs; together they find 91% of
@@ -163,6 +169,17 @@ export function analyse(cols0, bbox, lat, { epoch = null, shift: givenShift = nu
   const nf = floor !== null ? { floor, runs: [] } : nullRuns ? noiseFloor(bbox, lat, groundPerM2, scatter, { runs: nullRuns, within }) : { floor: 0, runs: [] };
 
   const spots = lowSpots(g, z, se, wall, { floor: nf.floor });
+  /* WHAT THE WALKS' GROUND CHANGED: the same low-spot and wall readings on the lidar's ground alone, counted beside
+     the fused ground's (cells that pond 1 cm or more; walls the ground now falls toward, or no longer does) */
+  let groundChange = null;
+  if (fusedGround) {
+    const was = lowSpots(g, zLidar, se, wall, { floor: nf.floor });
+    const wet = (d) => { let n = 0; for (let i = 0; i < d.length; i++) if (d[i] >= 0.01) n++; return n; };
+    let gained = 0, lost = 0;
+    for (let i = 0; i < z.length; i++) { const a = was.depth[i] >= 0.01, b = spots.depth[i] >= 0.01; if (b && !a) gained++; else if (a && !b) lost++; }
+    groundChange = { cells: fusedGround.cells, walkedM2: Math.round(fusedGround.walkedM2), easedM2: Math.round(fusedGround.easedM2), upM: fusedGround.up, downM: fusedGround.down,
+      spotsWas: was.spots.length, spotsNow: spots.spots.length, pondCellsWas: wet(was.depth), pondCellsNow: wet(spots.depth), pondGained: gained, pondLost: lost };
+  }
   // every return per cell, and the survey's water (class 9): what kind of spot each is (lib/kinds.js)
   const N = g.W * g.H;
   const perCell = { all: new Uint16Array(N), single: new Uint16Array(N), class9: new Uint16Array(N), tall: new Uint16Array(N), groundI: new Float64Array(N), groundN: new Uint16Array(N), roofI: new Float64Array(N), roofN: new Uint16Array(N), groundP75: 0 };
@@ -185,6 +202,12 @@ export function analyse(cols0, bbox, lat, { epoch = null, shift: givenShift = nu
   sortSpots(g, spots.spots, spots.depth, perCell, wall);
   const runoff = flow(g, z, wall);
   const beside = foundation(g, z, groundOk, wall);
+  if (groundChange) {
+    const before = new Map(foundation(g, zLidar, groundOk, wall).walls.map((w) => [w.i, w.fallAway]));
+    let flipped = 0;
+    for (const w of beside.walls) { const b = before.get(w.i); if (Number.isFinite(b) && Number.isFinite(w.fallAway) && (b < 0) !== (w.fallAway < 0)) flipped++; }
+    groundChange.wallsFlipped = flipped; groundChange.walls = beside.walls.length;
+  }
 
   // places: the grid is already on the web map's ground (the datum was applied to the points)
   const shift = { east: 0, north: 0 };
@@ -193,7 +216,7 @@ export function analyse(cols0, bbox, lat, { epoch = null, shift: givenShift = nu
   const seVals = Array.from(raw.se).filter(Number.isFinite).sort((a, b) => a - b);
 
   return {
-    grid: g, z, rawZ: raw.z, sd: raw.sd, se, wall, ownRoofs, groundOk, spots, runoff, beside, shift, datum, lngLat, perCell, points: cols, trunks, crowns,
+    grid: g, z, zLidar: fusedGround ? zLidar : null, groundChange, rawZ: raw.z, sd: raw.sd, se, wall, ownRoofs, groundOk, spots, runoff, beside, shift, datum, lngLat, perCell, points: cols, trunks, crowns,
     stats: {
       cells: g.W * g.H,
       groundPointsPerM2: groundPerM2,

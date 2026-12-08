@@ -722,6 +722,7 @@ async function start(site, inputs) {
   const out = {
     grid: { W: g.W, H: g.H, cell: g.cell, k: g.k, bbox: g.bbox, lat: g.lat },
     shift: res.shift,
+    groundChange: res.groundChange || null, // what the yard walks' ground changed (lib/walkground.js), for the page's note
     depth: res.spots.depth.slice(), reported, z: Float32Array.from(res.z), flow: (r.weightedFlow || res.runoff.area).slice(), weighted: !!r.weightedFlow, wall: res.wall.slice(), grade,
     paved: r.impervious ? r.impervious.paved.slice() : null,
     parcelMask: r.parcelMask, lawnMask: r.lawnMask,

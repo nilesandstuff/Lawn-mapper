@@ -806,6 +806,12 @@ function planReport(p) {
     if (!el) { $('#plan')?.insertAdjacentHTML('afterend', '<p id="shape-note" class="dim"></p>'); el = $('#shape-note'); }
     if (el) el.textContent = p.shape?.model === 'fused' ? 'Shade: worked out by the shade map on this lawn\'s fused 3D model (the lidar refined by a Yard AR walk).'
       : p.shape?.why && !/asked for/.test(p.shape.why) ? `Shade: worked out by the shade map on the lidar; ${p.shape.why}.` : p.shape ? 'Shade: worked out by the shade map on the lidar (this lawn has no Yard AR walk fused in yet).' : '';
+    // the ground: where yard walks refined the lidar's, and what that changed in the low spots and at the walls
+    const gc = view.data?.groundChange;
+    if (el && gc && gc.walkedM2 > 0) {
+      const ft2 = Math.round(gc.walkedM2 * 10.764), inch = (m) => (Math.abs(m) * 39.37).toFixed(1);
+      el.textContent += ` Ground: your Yard AR walks refined the lidar's ground over ${ft2.toLocaleString()} sq ft (by up to ${inch(Math.max(gc.upM, -gc.downM))} in); the rest is the lidar's. Low spots: ${gc.spotsWas} before, ${gc.spotsNow} now${gc.pondGained || gc.pondLost ? ` (${gc.pondGained} sq m newly ponding, ${gc.pondLost} no longer)` : ''}${gc.wallsFlipped ? `; at ${gc.wallsFlipped} stretch${gc.wallsFlipped === 1 ? '' : 'es'} of wall the ground's fall changed direction` : ''}.`;
+    }
   } catch { /* a note only */ }
   $('#save-pdf')?.addEventListener('click', savePdf);
 }
