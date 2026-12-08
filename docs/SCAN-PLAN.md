@@ -8514,3 +8514,45 @@ BUILT so the next walk says which:
 WHAT THE NEXT WALK ANSWERS: whether stalls are the page's frame work, its other work, or the app's loop (and which
 part of it); what grows through a walk; and whether the tracking's real jumps follow a long gap of the loop. The fix
 is chosen by that, not before it.
+
+
+## 185. The walks' walls first: solid no longer comes from the lidar's shapes (2026-12-08)
+
+The owner, 2026-12-07, with the second lot's map and its every-walk 3D view, of the outbuilding there: "I'm noticing
+it still looks like building points are being snapped to lidar. On my new property, there's one building that shows
+up very poorly on lidar, and the building points are clustered along the bad lidar outlines... In the 2D map you can
+see the preference for squares falling on the lidar outline... This is why I don't want to be strictly tied to
+lidar, because as you can see, the lidar outline is bad... In part because there's tree cover over the southeast
+corner... I'm not sure why the rest is so bad according to lidar... A little bit of tree cover, but also maybe
+because there's a few sections with metal roofs". The owner drew the real building on the 3D view: its north and
+east walls lie along dense lines of the walks' points, outside the lidar's scattered boxes.
+
+HARD, from the code (scan/tools/surfaces.py, the step of 2026-11-27 "the lidar's shapes, checked by the walks"):
+  - SOLID came from the lidar's shapes. A wall the walks saw could move a shape's edge OUT by 1 ft at most
+    (WALL_OUT_MAX_FT; further only where two walks agreed), and within 6 ft of any lidar shape the walks' own walls
+    were not used at all ("claimed"). The walks alone made solid only 16 sq ft or more AWAY from every shape.
+  - Then built-on-map-apply (in the default) called every built point over 2 ft off every solid, deck, roof and pool
+    square a low plant or "other" and kept it from the map. So where the lidar's outline is bad, the walks' points on
+    the TRUE wall were thrown out for standing off it, and the ones left were those on the bad outline.
+  - And far-apply (in the default) made a point where a building line past its depth met the lidar's roof top: the
+    lidar's shape drawn in the walk's colours.
+  All three are rules by the lidar, which the owner ruled out on 2026-12-02 ("I absolutely do not want rigid rules
+  based on lidar"); the first was written before that and never turned round.
+
+CHANGED (the default; the old behaviour by the study words solid-as-lidar and far-roofs, for a measure):
+  - A wall the walks saw is solid WHEREVER it stands: the walks' own solid squares (two sources, the smear and the
+    low lone pieces out, as before), those holding a tenth or more of the densest wall near them, in pieces of 16 sq
+    ft or more, a lidar shape near or not.
+  - The never-seen squares between those walls and the lidar's pieces, within WALLS_FILL_FT (8 ft), where no ground
+    was seen and no plant or deck stands, are the building's inside (a closing of the pieces; kept only where it
+    touches a wall the walks saw).
+  - Where the walks did not look, the lidar's shape stays: it fills what the walk could not see. It is no longer what
+    a wall is measured against.
+  - No building line is placed on the lidar's roof top.
+  The line "STUDY THE WALKS' WALLS FIRST" says how many sq ft each part adds.
+
+NOT MEASURED YET (SPECULATION until the runs say): that the outbuilding's outline now follows the owner's line; that
+the first lot, where a wide smear once bulged out from the real walls (2026-11-27, the reason for "claimed"), does not
+bulge again (the tenth-of-the-densest rule and the two sources are what stand against it now); that 8 ft is the right
+reach for the inside. The unseen south and west sides of the outbuilding still come from the lidar's boxes: only a
+walk along them, or the roof seen against the sky, can say better.
