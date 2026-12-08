@@ -1,0 +1,48 @@
+name: S9. A far tree's distance, by matching between a walk's pictures
+
+# ONE WALK'S PICTURES, IN THE WALK'S OWN FRAME (core session, 2026-12-08; scan/tools/parallax_study.py; docs/SCAN-PLAN.md
+# 187). A study: nothing is written back and no map changes. It asks whether the same branch seen in two pictures a few
+# feet apart gives a far tree's distance, judged where the phone's own depth is sure. Reads the walk's pictures from the
+# private bucket, so run it while no S4 or S6 is reading. Counts, shares and distances in the log, nothing else.
+on:
+  workflow_dispatch:
+    inputs:
+      walk:
+        description: 'The walk (its 13-digit id), or latest for the newest walk sent'
+        required: true
+      pictures:
+        description: 'How many pictures to match from, spread over the walk'
+        required: false
+        default: '120'
+
+permissions:
+  contents: read
+
+jobs:
+  parallax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: The pictures, matched
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WALK: ${{ inputs.walk }}
+          PICTURES: ${{ inputs.pictures }}
+        run: |
+          set -o pipefail
+          if [ "$WALK" = latest ]; then node scan/tools/twin-latest.mjs | tee latest.txt; WALK=$(tail -1 latest.txt); fi
+          [[ "$WALK" =~ ^[0-9]{13}$ ]] || { echo "not a walk id"; exit 1; }
+          [[ "$PICTURES" =~ ^[0-9]{1,4}$ ]] || { echo "pictures: a number"; exit 1; }
+          echo "THE WALK: $WALK"
+          pip install --quiet numpy scipy pillow
+          node scan/tools/twin-r2.mjs parts "$WALK" w meta.json 'keys-*' 'key-*.jpg' 'key-*.rdepth' 'key-*.sem' 'track-*' | tail -1
+          echo "=============================================================="
+          python -I scan/tools/parallax_study.py w "pictures=$PICTURES" | cut -c1-6000
