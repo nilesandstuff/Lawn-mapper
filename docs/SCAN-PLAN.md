@@ -8668,3 +8668,45 @@ tree lines of EVERY walk together (blocks kept only where lines from well-separa
 or depth line passes through), judged on pictures held out and on the near tree cells, may place crowns where one
 walk could not. Not known to work: 151's result stands until a pooled run says otherwise. The owner's own idea (sky
 blue against branches, from many places) is the same crossing with the sky lines doing the carving.
+
+## 188. A far tree's distance by matching between a walk's pictures: measured, and not on the pictures kept now (2026-12-08)
+
+What 149 named and 187 proposed to try: the same branch found in two pictures taken to the side of one another gives
+its distance. Built as a study (scan/tools/parallax_study.py, workflow S9; every distance along a cell's line tried in
+up to four partner pictures, 9 x 9 patches compared). On made-up pictures it is right to under 2% at 10, 30 and 80 ft.
+
+HARD (the second lot's first walk, 1796247961444; 97 pictures matched from, partners 4.8 ft to the side in the middle;
+S9 48108216582):
+  - THE JUDGE FAILED. Where the phone's depth is sure and 5-13 ft: 6% of 5,058 cells given a distance; those apart
+    from the phone's depth by 39% in the middle, 21% within a tenth.
+  - Tree cells with no depth within 13 ft: 6% of 26,493 given a distance; two separate sets of partner pictures apart
+    by 40% in the middle, 22% within a tenth. Nothing to place a tree by.
+  - Against the phone's far depth the matched distance is noisy but not biased: ratio 1.07 at 13-20 ft, 1.01 at
+    20-30 ft, 0.98 at 30-39 ft; apart 33%, 19%, 21% in the middle.
+  - Sky: 2% given a distance all the same.
+
+HARD, why (S9 48109869600, 48112242402, 48114408246; the phone's sure near points put into another picture):
+  - The patch is alike (0.6 or more) where foretold 4% of the time at full size, 6% at half size (18 px patches); the
+    same for partners under and over 3 ft to the side.
+  - One shift of the whole picture (within 120 px) raises that only to 14%; it sets a quarter of the points or more
+    right in 22% of pairs, and there it is 21 px in the middle.
+  - THE VERY NEXT OR LAST PICTURE (the cameras 2.2 ft apart in the middle; pictures are kept about one a second):
+    19% alike where foretold, 31% after the pair's shift; a quarter or more of points right in 49% of pairs, half or
+    more in 23%; in those the shift is 7 px in the middle (of 480 across).
+  So two things at once: a picture's kept pose points several pixels off the picture itself (7 px where it could be
+  measured, about a degree), and even neighbouring pictures stand too far apart for a small patch of yard 5-13 ft off
+  to look the same. The made-up test finds a 3 degree turn as one shift and sets 90% of points right, so the measure
+  itself works.
+
+So: NOT a way to place far crowns from the pictures as the app keeps them today. Nothing in the maps was changed.
+
+SPECULATION (none measured):
+  - Pictures kept closer together (several a second for a stretch, or at more than 480 across) would give pairs a few
+    inches apart, where a patch does look the same; a far crown still moves enough between the first and last of such
+    a stretch. This is an app change and more bytes a walk.
+  - The several-pixel pose error may be a lag between the frame and the pose kept with it (the owner's stutters), or
+    the picture's grab landing on a later frame than its pose. Not told apart here.
+  - A learned matcher with the poses refitted (what photogrammetry tools do) may work on today's pictures; it is
+    heavy, and runs on a server, against the owner's wish that the phone do the work.
+  - The judge is near ground and walls seen from 4 ft to the side, harder than a far crown; the far-depth ratios near
+    1.0 hint that far things match better than the judge says. A hint only.
