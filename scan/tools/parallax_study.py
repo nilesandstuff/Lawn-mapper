@@ -130,6 +130,31 @@ def pick(sc, zs):
     return np.where(ok, 1.0 / np.maximum(iz, 1e-6), np.nan)
 
 
+MISS = np.arange(-24, 25, 2, dtype=np.float32)   # px: how far round the foretold spot the same patch is looked for
+
+
+def miss(ref_img, k, C, D, dist, px, py, partners, sides):
+    """Where the phone's depth is sure: the point it gives is put into each partner picture, and the same patch looked
+    for round the spot it should be at. -> rows (side m, likeness at the spot, best likeness nearby, px to it)."""
+    rp, _ = patches(ref_img, px, py)
+    rn, rstd = znorm(rp)
+    P = C[None, :] + D * dist[:, None]
+    oy, ox = np.meshgrid(MISS, MISS, indexing="ij")
+    ox, oy = ox.ravel(), oy.ravel()
+    rows = []
+    for (kj, imj), side in zip(partners, sides):
+        x, y, ok = project(kj, P, imj.shape[1], imj.shape[0])
+        pp, ins = patches(imj, x[:, None] + ox[None, :], y[:, None] + oy[None, :])
+        pn, _ = znorm(pp)
+        sc = np.where(ins, (pn * rn[:, None, :]).mean(-1), -1.0)
+        b = sc.argmax(1)
+        at = sc[:, len(ox) // 2]
+        good = ok & (rstd >= MIN_STD) & ins[:, len(ox) // 2]
+        for g in np.flatnonzero(good):
+            rows.append((side, float(at[g]), float(sc[g, b[g]]), float(np.hypot(ox[b[g]], oy[b[g]]))))
+    return rows
+
+
 def main():
     a = sys.argv[1:]
     if not a or not os.path.isdir(a[0]):
@@ -169,6 +194,7 @@ def main():
     refs = np.unique(np.linspace(0, len(keys) - 1, min(n_ref, len(keys))).astype(int))
     R = {s: {"n": 0, "flat": 0, "got": 0, "z": [], "phone": [], "up": [], "two": 0, "za": [], "zb": []} for s in PER}
     used, nopart, bases = 0, 0, []
+    M, size = [], None
     for i in refs:
         k = keys[i]
         fs, fr = os.path.join(d, k["name"].replace(".jpg", ".sem")), os.path.join(d, k["name"].replace(".jpg", ".rdepth"))
@@ -224,6 +250,9 @@ def main():
             ix, ii, jj, D, px, py = ix[inb], ii[inb], jj[inb], D[inb], px[inb], py[inb]
             if not len(ix):
                 continue
+            if s == "near":
+                size = (W, H, nx, ny)
+                M += miss(im.astype(np.float32), k, C, D, dist[ix], px, py, [(kj, imj.astype(np.float32)) for kj, imj in partners], [s_ for s_, _ in part])
             sc, rstd = sweep(im.astype(np.float32), k, C, D, px, py, [(kj, imj.astype(np.float32)) for kj, imj in partners], zs)
             tex = rstd >= MIN_STD
             z = np.where(tex, pick(sc, zs), np.nan)
@@ -270,6 +299,16 @@ def main():
     q = R["sky"]
     print(f"  4. THE SKY (should match nowhere): {q['n']:,} cells, {pct(q['flat'], q['n'])} too flat to match, {pct(q['got'], q['n'])} given a distance all the same"
           + (f" (in the middle {np.median(q['z']) * FT:.0f} ft)" if q["z"] else "") + ".")
+    if M:
+        m = np.array(M)
+        print(f"  5. WHY: THE PHONE'S OWN SURE POINT (5-13 FT) PUT INTO THE PARTNER PICTURE, and the same patch looked for within 24 pixels of where it should be"
+              f" (pictures {size[0]} x {size[1]}, depth {size[2]} x {size[3]}): {len(m):,} tries; ")
+        for nm_, sel in (("all", m[:, 0] > 0), ("partners under 3 ft to the side", m[:, 0] < 0.91), ("3 ft or more", m[:, 0] >= 0.91)):
+            if not sel.any():
+                continue
+            q = m[sel]; f = q[:, 2] >= MIN_SCORE
+            print(f"     {nm_}: {int(sel.sum()):,}; alike (0.6 or more) AT the spot {pct(int((q[:, 1] >= MIN_SCORE).sum()), len(q))}, alike SOMEWHERE within 24 px {pct(int(f.sum()), len(q))}"
+                  + (f"; where found, {np.median(q[f, 3]):.0f} px off in the middle, {np.percentile(q[f, 3], 80):.0f} px on 80%, within 3 px {pct(int((q[f, 3] <= 3).sum()), int(f.sum()))}" if f.any() else "") + ".")
     return 0
 
 
