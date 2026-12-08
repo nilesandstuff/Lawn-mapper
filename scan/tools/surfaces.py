@@ -1135,7 +1135,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes()) + pad(over.tobytes()) + pad(seen.tobytes())
     with gzip.open(path, "wb", compresslevel=6) as f:
         f.write(body)
-    print("     THE 3D VIEW'S POINTS BY USE (0 not used, 1 ground, 2 built, 3 built left out, 4 placed on the lidar, 5 far trees agreed): " + ", ".join(f"{u_}: {int((used == u_).sum()):,}" for u_ in range(6)) + ".")
+    print("     STUDY THE 3D VIEW'S POINTS BY USE (0 not used, 1 ground, 2 built, 3 built left out, 4 placed on the lidar, 5 far trees agreed): " + ", ".join(f"{u_}: {int((used == u_).sum()):,}" for u_ in range(6)) + ".")
     print(f"     THE 3D VIEW OF EVERY WALK TOGETHER: {len(used):,} points from {len(walks)} walks (" + ", ".join(f"{w['n']:,}" for w in hdr["walks"]) + f"), one a {f_ * 39.37:.1f} in cube a walk for the built cells the map used, {fg * 39.37:.1f} in for its ground and {fu * 39.37:.1f} in for the rest; {int((used > 0).sum()):,} of them used by the map; {len(pl)} ARCore surfaces; kept as {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.1f} MB)."
           + ("" if tr is None else " " + tr[2] + ".")
           + ("" if deep is None else f" BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS: of {deep[0]:,} built, {deep[1][0]:,} 6-12 ft in from the outline, {deep[1][1]:,} farther; of those over 6 ft in, by depth: neither near nor raw {deep[2][0]:,}, one {deep[2][1]:,}, both {deep[2][2]:,}.")
