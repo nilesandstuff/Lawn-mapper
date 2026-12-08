@@ -122,7 +122,9 @@ jobs:
           docker rm -f wbcheck > /dev/null 2>&1 || true
           if [ "$ok" != 1 ]; then echo "BUILDER_STATE=the image did not answer /health when run: see its log above" >> "$GITHUB_ENV"; exit 1; fi
           echo "the image answers /health when run"
-          if npx wrangler deploy --config water/builder/wrangler.toml 2>&1 | tee builder-deploy.log | tail -12; then
+          # a newer wrangler for this step alone (2026-12-08): the repository's pinned 4.129 pushes the image and then
+          # stops at "Deploy a container application" with '"undefined" is not valid JSON'; it names 4.171.1 itself
+          if npx --yes wrangler@4.171.1 deploy --config water/builder/wrangler.toml 2>&1 | tee builder-deploy.log | tail -12; then
             echo "BUILDER_STATE=deployed: now run the task deploy, which binds the water site to it" >> "$GITHUB_ENV"
           else
             tail -30 builder-deploy.log
