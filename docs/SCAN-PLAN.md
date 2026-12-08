@@ -8631,6 +8631,11 @@ the middle; from the lidar's 1.3 in in the middle, 2.5 in on 80%, 3.8 in on 95% 
 with the walls first (section 185): SOLID 6,301 sq ft, 5,651 of it the lidar's shapes; not yet looked at by the owner
 for the old bulge beside the walls.
 
+HARD, the second lot SAVED (S4 48094314916, after S4 48054677710 failed at the hosting account's lookup and saved
+nothing; scan/tools/twin-r2.mjs account() now asks again): the same 6,474 / 3,250 / 1,329 believed, 1.0 in apart; the
+lidar's built things read (SOLID 7,298 sq ft, as before the failure); the cover put with the map's plants, 2 of 2
+files, the ground's own height in it.
+
 SPECULATION still: whether believed squares in two halves of
 the walks say the same thing about the ground's shape (the section 159 question, now asked only of believed
 squares). No tool reads the cover's ground yet (docs/MAPS.md): the shade and water sessions are told once a run
