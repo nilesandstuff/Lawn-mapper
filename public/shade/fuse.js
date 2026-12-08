@@ -83,14 +83,27 @@
  *   so the refine then thins or moves it by what the walk saw; kind 5 ("a deck, not a building") clears the opaque
  *   cubes and lays the deck's slab. Kind 4 over a lidar roof changes nothing (eaves are roof).
  *
+ *   THE WALKS' GROUND (the owner, 2026-12-08: "Can you explain why the ground height isn't being used for the other
+ *   maps? That is, after-all, the whole point of this... To use the data from AR to improve the data given to the
+ *   other maps"; walkGroundFromCover): the cover's `ground`, on the squares its `groundTrust` believes (two separate
+ *   passes or more agreeing within 2 in, the core session's poolPasses), is fused with the lidar's ground by
+ *   public/lib/walk-ground.js fuseGround and NO OTHER WAY (CLAUDE.md, "The walk's ground has one home too"): the walks'
+ *   ground on believed squares, eased out over 8 squares, the lidar's everywhere else. Each half-metre cell takes the
+ *   mean of the correction (fused less lidar) over the cover squares whose middles fall in it; a cell no correction
+ *   reaches keeps the lidar's ground exactly. It is done FIRST, so everything that stands on the ground (the walk's
+ *   plants, its walls and decks, the light's phone height) stands on the fused one. The lidar's cubes stay where the
+ *   lidar put them (absolute heights). The tree-gone count and the tree move still read the lidar's own ground: they
+ *   judge the lidar's crown in the lidar's place.
+ *
  * muOn (the summer copy) is fused the same way; plant added from the walk gets the same density in both.
  */
 import { toMerc, mercScale } from './ept.js';
 import { leafOfMs, LEAF_ON } from './las.js';
 import { SOLID_MU } from './canopy.js';
+import { walkGroundM, fuseGround, FROM, GROUND_NOT_SEEN } from '../lib/walk-ground.js';
 
 /** The fusing's own build, written into meta.fused.version: bump it whenever what fuseModel makes changes. */
-export const FUSE_VERSION = 6; // 2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
+export const FUSE_VERSION = 7; // 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
 export const FUSE_SUB = 2;            // half-metre cells per lidar metre
 export const PLANT_TRUST_M = Infinity; // no cap on the walk's heights (the owner, 2026-11-23)
 export const PLANT_MU = 2.3;          // a cube of plant the lidar did not see: stops 90% of the light a metre
@@ -239,6 +252,37 @@ export async function structuresFromWalk(structures, origin, grid, { inflate = n
   return out;
 }
 
+/**
+ * The walks' ground from the cover (plants.cover, docs/MAPS.md "THE COVER'S GROUND, SINCE 2026-12-08"), ready for
+ * fuseModel: its own squares (the cover's cellM, i0, j0, w, h), the walk's ground in metres over groundFix.zeroM, the
+ * trust byte per square, the fix fuseGround takes, and for every square the fused-grid cell its middle falls in (-1
+ * off the grid). null when there is nothing to fuse: no ground or trust layer, a fix older than v 2, or one that does
+ * not say believed (fuseGround would hand the lidar's ground back anyway). Async: the bytes are deflated (zlib).
+ */
+export async function walkGroundFromCover(cover, origin, grid, { inflate = null } = {}) {
+  const fx = cover?.groundFix;
+  if (!cover?.ground || !cover?.groundTrust || !fx || !(fx.v >= 2) || fx.believed !== true || !Number.isFinite(fx.zeroM)) return null;
+  const gw = cover.w, gh = cover.h;
+  if (!(gw > 0) || !(gh > 0)) return null;
+  const unpack = async (b64) => {
+    const raw = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    return inflate ? inflate(raw) : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  };
+  const bytes = await unpack(cover.ground), trust = await unpack(cover.groundTrust), nq = gw * gh;
+  if (bytes.length < 2 * nq || trust.length < nq) return null;
+  const walk = walkGroundM(bytes, gw, gh, cover.groundNotSeen ?? GROUND_NOT_SEEN);
+  const cm = cover.cellM || 0.3048, cy = grid.cellY || grid.cell, cellOf = new Int32Array(nq).fill(-1);
+  let believed = 0;
+  for (let r = 0; r < gh; r++) for (let c = 0; c < gw; c++) {
+    const q = r * gw + c;
+    if (trust[q] && Number.isFinite(walk[q])) believed++;
+    const [x, y] = toMerc(fromLocal(origin, [(cover.i0 + c + 0.5) * cm, (cover.j0 + r + 0.5) * cm]));
+    const cc = Math.floor((x - grid.x0) / grid.cell), rr = Math.floor((grid.y1 - y) / cy);
+    if (cc >= 0 && rr >= 0 && cc < grid.w && rr < grid.h) cellOf[q] = rr * grid.w + cc;
+  }
+  return { w: gw, h: gh, walk, trust, cellOf, believed, fix: { ok: true, offsetM: fx.zeroM, believed: true } };
+}
+
 /** The fused grid for a lidar file (the same corner, FUSE_SUB cells to the lidar's metre). */
 export function fusedGrid(meta) {
   const G = meta.grid;
@@ -271,7 +315,7 @@ function clumpsOf(kind, w, h) {
  * read ({ meta, arrays }, joined with any overflow), `plants` the scan tool's record, `origin` the map's [lng, lat]
  * (the point the walk's metres are measured from).
  */
-export function fuseModel(lidar, plants, origin, { now = new Date(), open = null, openHigh = null, openBare = null, built = null } = {}) {
+export function fuseModel(lidar, plants, origin, { now = new Date(), open = null, openHigh = null, openBare = null, built = null, walkGround = null } = {}) {
   const { meta, arrays } = lidar;
   const G = meta.grid, { z0, dz, nz } = meta.layers;
   const W = G.w, H = G.h, S = FUSE_SUB, w = W * S, h = H * S;
@@ -279,6 +323,34 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
   const parent = (c, r) => ((r / S) | 0) * W + ((c / S) | 0);
   const ground = new Float32Array(w * h);
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) ground[r * w + c] = arrays.ground[parent(c, r)];
+
+  /* THE WALKS' GROUND, first, so everything that stands on the ground stands on it (walkGroundFromCover; the one way
+     to fuse it is walk-ground.js fuseGround). A cell takes the mean correction over the cover squares in it. */
+  let groundFused = null;
+  if (walkGround?.walk && walkGround.cellOf) {
+    const { w: gw, h: gh, walk: wg, trust, cellOf, fix } = walkGround, nq = gw * gh;
+    const lidarSq = new Float32Array(nq).fill(NaN);
+    for (let q = 0; q < nq; q++) if (cellOf[q] >= 0) lidarSq[q] = ground[cellOf[q]];
+    const fg = fuseGround(wg, lidarSq, gw, gh, fix, { trust });
+    const sum = new Float64Array(w * h), cnt = new Uint16Array(w * h), how = new Uint8Array(w * h); // how: 2 walked, 1 eased
+    for (let q = 0; q < nq; q++) {
+      const f = cellOf[q]; if (f < 0) continue;
+      cnt[f]++;
+      const fr = fg.from[q], d = fg.ground[q] - lidarSq[q];
+      if ((fr === FROM.WALK || fr === FROM.EASED) && Number.isFinite(d)) { sum[f] += d; how[f] = Math.max(how[f], fr === FROM.WALK ? 2 : 1); }
+    }
+    const shifts = [];
+    let walkedCells = 0, easedCells = 0;
+    for (let f = 0; f < w * h; f++) {
+      if (!how[f] || !cnt[f] || !Number.isFinite(ground[f])) continue;
+      const d = sum[f] / cnt[f];
+      ground[f] += d;
+      if (how[f] === 2) { walkedCells++; shifts.push(Math.abs(d)); } else easedCells++;
+    }
+    shifts.sort((a, b) => a - b);
+    const at = (p) => (shifts.length ? +shifts[Math.min(shifts.length - 1, Math.round((shifts.length - 1) * p))].toFixed(3) : 0);
+    groundFused = { believedSquares: walkGround.believed ?? fg.walked, walkedSquares: fg.walked, easedSquares: fg.eased, walkedCells, easedCells, shift50M: at(0.5), shift80M: at(0.8), shift95M: at(0.95), by: 'public/lib/walk-ground.js fuseGround on plants.cover ground and groundTrust' };
+  }
   const share = plantShare(plants, origin, grid, { z0, dz, nz }, (c, r) => ground[r * w + c]);
   const layerOf = (m) => Math.floor((m - z0) / dz);
   const kind = arrays.kind || new Uint8Array(W * H);
@@ -544,7 +616,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
   const out = {
     meta: {
       v: meta.v, tool: 'shade', build: meta.build, at: now.toISOString(), basedOn: meta.basedOn || null,
-      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck },
+      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck, ground: groundFused },
       fences: meta.fences || [], grid, layers: { z0, dz, nz }, lidar: meta.lidar || null, photo: meta.photo || null, rule: meta.rule, leaves: meta.leaves,
     },
     arrays: { ground, kind: kindF, top, mu, walk },
