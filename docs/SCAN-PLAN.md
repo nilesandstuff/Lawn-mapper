@@ -8625,7 +8625,13 @@ on it over 20 ft, so nearness to it is partly by construction): the believed squ
 the middle, within 2.7 in on 80%, 5.2 in on 95%. So about a fifth of the ground stood on is believed today, and it
 grows with every walk that passes a square again.
 
-SPECULATION still: how many squares are believed on the first lot; whether believed squares in two halves of
+HARD, the first lot (S4 48039072059, published with the map's cover): 8 walks with ground of this kind, none with
+near looks (all from before them); 4,505 squares stood on, 1,582 by two passes or more, 449 BELIEVED, 1.0 in apart in
+the middle; from the lidar's 1.3 in in the middle, 2.5 in on 80%, 3.8 in on 95% (the same loose check). The same run
+with the walls first (section 185): SOLID 6,301 sq ft, 5,651 of it the lidar's shapes; not yet looked at by the owner
+for the old bulge beside the walls.
+
+SPECULATION still: whether believed squares in two halves of
 the walks say the same thing about the ground's shape (the section 159 question, now asked only of believed
 squares). No tool reads the cover's ground yet (docs/MAPS.md): the shade and water sessions are told once a run
 shows the numbers.
