@@ -19,10 +19,18 @@ const TYPES = { json: 'application/json', jpg: 'image/jpeg', splat: 'application
 
 export async function account(token) {
   if (process.env.CLOUDFLARE_ACCOUNT_ID) return process.env.CLOUDFLARE_ACCOUNT_ID;
-  const j = await (await fetch(`${API}/accounts?per_page=5`, { headers: { Authorization: `Bearer ${token}` } })).json();
-  const id = j.result?.[0]?.id;
-  if (!id) throw new Error('no account for the token');
-  return id;
+  // ASKED AGAIN WHEN THE SERVICE DOES NOT ANSWER (2026-12-08): a rebuild of four walks ran 3 h 20 min and lost
+  // everything because this one question was refused (a rate limit, while two deploys ran) and nothing asked twice.
+  for (let n = 0; ; n++) {
+    let id = null;
+    try {
+      const j = await (await fetch(`${API}/accounts?per_page=5`, { headers: { Authorization: `Bearer ${token}` } })).json();
+      id = j.result?.[0]?.id;
+    } catch { /* asked again below */ }
+    if (id) return (process.env.CLOUDFLARE_ACCOUNT_ID = id);
+    if (n >= 6) throw new Error('no account for the token');
+    await new Promise((r) => setTimeout(r, 20000 * (n + 1)));
+  }
 }
 
 export async function list(base, token, prefix) {
