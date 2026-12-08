@@ -8618,7 +8618,14 @@ BUILT (the rule's home is public/lib/walk-ground.js poolPasses, tested in tools/
     `trust` takes the walks' ground on believed squares, eases it out over 8 squares, and leaves the lidar's
     elsewhere. The lidar has no say in whether a square is believed; its distance is printed as a loose check.
 
-SPECULATION until a run says: how many squares are believed on each lot; whether believed squares in two halves of
+HARD, the second lot's four walks (S6 48038275677, nothing published): 6,474 squares stood on by the near looks or
+the pictures' fitted ground; 3,250 by two passes or more; 1,329 BELIEVED, their agreeing passes 1.0 in apart in the
+middle. As a loose check (the lidar is good to about 4 in and averages a 1 m square; and each walk's wander was held
+on it over 20 ft, so nearness to it is partly by construction): the believed squares lie 1.3 in from the lidar's in
+the middle, within 2.7 in on 80%, 5.2 in on 95%. So about a fifth of the ground stood on is believed today, and it
+grows with every walk that passes a square again.
+
+SPECULATION still: how many squares are believed on the first lot; whether believed squares in two halves of
 the walks say the same thing about the ground's shape (the section 159 question, now asked only of believed
 squares). No tool reads the cover's ground yet (docs/MAPS.md): the shade and water sessions are told once a run
 shows the numbers.
