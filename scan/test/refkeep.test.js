@@ -276,5 +276,9 @@ console.log('refkeep (every walk counted): ok');
   assert.ok(closingOf(soundMarks(w2).marks, []).m < 1.1, 'and the walk closes without it');
   // a corner with one mark of its own is not judged by the second rule (nothing says which is wrong)
   assert.equal(misMarks([mk('r1', [12, 9], 4), mk('r3', [12.1, 9], 200)]).length, 0);
+  // the odd one out of three: r1 marked at 4, far off at 442, right at 456; nothing else marked near the far one
+  const w3 = [mk('r1', [0, 0], 4), mk('r2', [12, 0.1], 18), mk('r1', [7, 8], 442), mk('r1', [0.5, 0.8], 456), mk('r2', [12.3, 0.4], 482)];
+  assert.deepEqual(misMarks(w3).map((x) => [x.i, !!x.odd]), [[2, true]], 'the odd one of three is the mistake');
+  assert.equal(misMarks([mk('r1', [0, 0], 4), mk('r1', [1.2, 0.9], 300), mk('r1', [2.2, 1.5], 600)]).length, 0, 'a corner sliding as the walk goes is not a mistake');
   console.log('refkeep: the wrong corner tapped ok');
 }

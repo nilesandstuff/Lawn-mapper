@@ -181,12 +181,23 @@ export function misMarks(marks, { sameM = MIS_SAME_M, soonM = MIS_SOON_M, apartM
     for (const b of M) if (ok(b) && b.id !== a.id && dm(a, b) >= apartM && d(a, b) <= onM && (!best || d(a, b) < best.m)) best = { m: d(a, b), b };
     if (best) { out.push({ i, id: a.id, by: best.b.id, m: best.m, walkedM: Math.abs(best.b.odo - a.odo), on: true }); seen.add(i); }
   }
+  // 3. THE ODD ONE OUT OF THREE OR MORE: a corner marked three times or more, the others within 2 m of one another, and
+  //    this one `apartM` or more (and three times their own spread) from every one of them. Whatever it was aimed at,
+  //    it was not this corner. (Two marks far apart are not judged: nothing says which is the wrong one.)
+  for (let i = 0; i < M.length; i++) {
+    const a = M[i]; if (!ok(a) || seen.has(i)) continue;
+    const own = M.filter((b, j) => j !== i && ok(b) && b.id === a.id && !seen.has(j));
+    if (own.length < 2) continue;
+    let spread = 0; for (const x of own) for (const y of own) spread = Math.max(spread, d(x, y));
+    const near = Math.min(...own.map((b) => d(a, b)));
+    if (spread <= 2 && near >= Math.max(apartM, 3 * spread)) { out.push({ i, id: a.id, by: null, m: near, walkedM: 0, odd: true, spreadM: spread }); seen.add(i); }
+  }
   return out.sort((x, y) => x.i - y.i);
 }
 /** The marks without the mistaken ones -> { marks, taken: [the marks taken out, each with why] }. */
 export function soundMarks(marks) {
   const mis = misMarks(marks), at = new Map(mis.map((x) => [x.i, x]));
-  return { marks: (marks || []).filter((_, i) => !at.has(i)), taken: (marks || []).map((m, i) => (at.has(i) ? { ...m, void: true, why: `the wrong corner tapped: it sits where ${at.get(i).by} was marked` } : null)).filter(Boolean) };
+  return { marks: (marks || []).filter((_, i) => !at.has(i)), taken: (marks || []).map((m, i) => (at.has(i) ? { ...m, void: true, why: at.get(i).odd ? 'the wrong corner tapped: it lies far from this corner\'s other marks, which agree' : `the wrong corner tapped: it sits where ${at.get(i).by} was marked` } : null)).filter(Boolean) };
 }
 
 /* EVERY WALK IS KEPT (the owner, 2026-11-16: "When I do a walk, i want it to be saved as a reference... Always" and,
