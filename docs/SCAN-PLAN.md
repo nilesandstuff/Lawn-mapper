@@ -8764,3 +8764,22 @@ lot). An outline bounds a solid thing against sky; a December crown is neither.
 SPECULATION: a block's SHARE of tree lines as how thick the crown is there (the owner's "objects with opacity"), kept
 above some share and where blocks beside it agree; the lidar's crown as a loose check on which share to keep. Neither
 measured. The owner has not seen any of these shapes.
+
+HARD, added the same night. THE MAPS SAVED WITH THE NEW GROUND RULE: the second lot (S4 48209025844) 1,689 believed,
+SOLID 7,298 sq ft; the first lot (S4 48219257594, 8 walks, all read a stretch at a time) 4,502 squares stood on:
+passed once 2,249, twice 1,301, three times 490, 4-5 times 308, 6-10 times 143, 11 or more 11; BELIEVED 652 (14%; was
+449): 623 by two thirds within 2 in, 29 by many passes; one pass off 3.5 in in the middle, 7.7 in on 80%, 13.8 in on
+95% (3,971 passes); the halves of 98 believed squares 1.5 in apart in the middle, 3.0 in on 80%; SOLID 6,360 sq ft.
+The first lot's single pass is noisier than the second's (3.5 against 2.3 in): its walks are from before the near looks.
+
+HARD, THE TREE SHAPE WITH NO VETO (a block kept by the share of ALL lines through it that end on tree, from sides a
+quarter turn apart; S9 48230216435 and 48230892375), left-out pictures as judge: tree cells covered / sky wrongly stood
+before:
+  the second lot   50%: 95% / 88%     65%: 74% / 48%     80%: 55% / 35%     (90% with the veto: 49% / 16.5%)
+  the first lot    50%: 42% / 20%     65%: 18% / 3.9%    80%:  8% / 0.8%
+No share gives most of the tree without much of the sky on either lot. And the judge only sees outlines: it cannot say
+a kept block is at the right DISTANCE, which was the owner's complaint ("many of the sparse tree shapes don't appear to
+be well placed"). So the phone's tree-or-sky labels alone, from one walk, do not make a crown to put on a map.
+SPECULATION: what is missing is a distance, and the two honest sources of one are the lidar's crown (the owner's
+standing idea, 2026-11-24: "we use the lidar to estimate what the distance should be for the edits") and all the walks
+of a lot together (four and eight walks see a crown from more sides than one does). Neither measured here.
