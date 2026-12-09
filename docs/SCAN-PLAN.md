@@ -8719,3 +8719,48 @@ SPECULATION (none measured):
     heavy, and runs on a server, against the owner's wish that the phone do the work.
   - The judge is near ground and walls seen from 4 ft to the side, harder than a far crown; the far-depth ratios near
     1.0 hint that far things match better than the judge says. A hint only.
+
+## 189. The ground's trust re-measured with stretches for every walk; a tree's shape from its outline against the sky (2026-12-09)
+
+The owner, 2026-12-09: "I'm a bit confused why so little ground is considered trustworthy. A. There had to have been
+many spots that were only seen once, but still have accurate placement of the ground. B. I swear I walked past the same
+spots numerous times on walks that were kept." And of trees: "We're not trying to reconstruct everything on the level
+of a single twig, leaf, board, etc. were trying to see overall shape... It's the silhouette that matters most."
+
+THE GROUND. READ FROM THE CODE: a walk from before the near looks counted as ONE pass on a square however often it came
+by (B was the rule's fault); a square passed once was never believed (A); and passes that scatter past 2 in were not
+believed however many. CHANGED: every walk is read a ten-picture (about ten-second) stretch at a time
+(surfaces.py FIT_STRETCH_PICS); a square of four passes or more is believed at its middle when the middle is sure to an
+inch (poolPasses manyN, seM); the run prints what one pass is worth.
+HARD (the second lot, four walks, S6 48208621987, nothing published):
+  - 6,467 squares stood on: passed once 2,553, twice 1,327, three times 757, 4-5 times 790, 6-10 times 712, 11 or more 328.
+  - BELIEVED 1,689 (26%; was 1,329): 1,331 by two thirds within 2 in, 358 by many passes pinning their middle.
+  - WHAT ONE PASS IS WORTH (15,253 passes, each against the middle of the others on its square): off 2.3 in in the
+    middle, 6.1 in on 80%, 14.2 in on 95%. So a square seen once is NOT known to an inch or two: one time in five it is
+    half a foot off, and nothing in the pass says which time. A is answered by this, not by the rule.
+  - The walks against themselves (816 believed squares of four passes or more, every other pass against the rest): 0.9 in
+    apart in the middle, 2.1 in on 80%, 4.1 in on 95%.
+  - Loose check only: the believed squares 1.4 in from the lidar's in the middle, 2.9 in on 80%, 5.7 in on 95%.
+SPECULATION: the way to more trusted ground is a less noisy single pass (a stretch's ground is the mean of raw fitted
+planes, each of which can sit 6-8 in off as a whole, 166), not a looser rule. Not measured: whether the steadied or
+tied heights (165, 166) as the stretches' heights tighten "what one pass is worth".
+
+THE TREES (scan/tools/tree_hull_study.py, S9 with study=hull; half-metre blocks, a picture says of a block EMPTY (sky
+with sky round it, sure depth or ground well past it), TREE maybe, or nothing; every fifth picture left out as judge).
+HARD, the second lot's first walk (795 pictures; S9 48206675372). The phone calls 4% of its cells sky, 34% tree.
+  - Blocks with six tree lines or more 1,235,912; 26% cut away; 914,756 left, standing on some 56,000-65,000 sq ft. The
+    left-out pictures: it covers 100% of their tree cells and stands before 72% of their sky. A blob.
+  - Kept only where 90% or more of ALL lines through a block end on tree: 309,550 blocks; it covers 49% of the left-out
+    tree cells, is tree 96% of the time where it stands before sky or tree, and stands before 16.5% of the sky. At 97%:
+    171,716 blocks, 32% covered, 7.4% of sky.
+HARD, the first lot's newest walk (897 pictures; S9 48207458267). Sky 5%, tree 17%.
+  - 394,580 blocks with six tree lines; 42% cut away; 230,637 left; covers 97% of left-out tree cells, stands before
+    37% of sky.
+  - At 90% of all lines: 4,894 blocks, covering 2% of the left-out tree cells. The strict test that half works on the
+    wooded lot finds almost nothing on the open one.
+READ FROM THIS: leaf-off, a bare crown is seen THROUGH: lines pass it to sky, wall or ground, so "no line may see past
+it" removes real crowns (first lot), while under a closed wood every line ends on tree and nothing is removed (second
+lot). An outline bounds a solid thing against sky; a December crown is neither.
+SPECULATION: a block's SHARE of tree lines as how thick the crown is there (the owner's "objects with opacity"), kept
+above some share and where blocks beside it agree; the lidar's crown as a loose check on which share to keep. Neither
+measured. The owner has not seen any of these shapes.
