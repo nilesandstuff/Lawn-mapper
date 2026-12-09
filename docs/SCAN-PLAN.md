@@ -8827,3 +8827,26 @@ HARD, THE TRIAL PUBLISHED (S6 48248918944 "default tree-green", the second lot's
 past 13 ft, 48,767 kept for being green and 95,066 more by four pictures agreeing; far tree points in the file 92,306
 (was 70,130): 6-12 ft 26,385, 12-25 ft 46,546 (was 36,500), 25 ft up 23,529 (was 15,216); 41,934 left out as under
 6 ft or in seen-through air. Awaiting the owner's look.
+
+## 191. A wrong corner tapped: found and taken out by rule (2026-12-09)
+
+The owner, 2026-12-09, of the second lot's fifth walk (1796846156385, 797 pictures, 1,671 ft walked, "paid extra
+attention to trees"): "i accidentally mismarked a corner. Towards the end of the walk. I immediately marked the correct
+corner and went back through the other 2 corners to mark them correctly. So that might need to be manually corrected,
+if we don't already have mechanisms in place to correct such mistakes (and we should add such a mechanism if we don't
+have one)".
+READ FROM THE CODE: there was one for a CHECK mark (postfix.js checkMarks: the last mark counts) and none for a corner
+(ref) mark: the wrong one stayed, was read by closingOf as the walk having slid by its whole distance, and by that
+(CLOSE_M) would have kept the walk out of the reference.
+HARD (the walk's own record): one corner marked at 13, 1,451 and 1,495 ft walked; the middle mark 33 ft 1 in from the
+first and 30 ft 5 in from the third, the first and third 3 ft 2 in apart. The other two corners' marks 18-21 in apart.
+BUILT: scan/lib/refkeep.js misMarks, three shapes of the mistake: (1) two marks of different corners at one spot one
+right after the other, the earlier the mistake; (2) a mark far from its corner's other marks and sitting where another
+corner is marked; (3) the odd one out of three or more marks of a corner, the others within 2 m of one another and it
+3 m or more (and three times their spread) away. scan/tools/marks-fix.mjs takes such marks out of the walk's kept
+state (kept beside as voidMarks, the old state as a backup); S4 runs it on every walk before anything reads the marks;
+by hand: scan-deploy task placed, walk "<id>:mismark" (or ":mismark:dry").
+HARD (dry run on that walk): the 1,451 ft mark found by shape 3; the walk's own closing with it 33 ft 1 in, without it
+3 ft 2 in. Shapes 1 and 2 did not match it (no other corner's mark lies within 8 ft of the wrong one).
+NOT BUILT: the live page still takes the wrong tap as the walk sliding while walking (app.js "marked again: the phone
+has it ... from where it had it"). Two marks of one corner far apart, with no third, are not judged.
