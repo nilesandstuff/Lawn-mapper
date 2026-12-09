@@ -122,6 +122,7 @@ def build(keys, P, reach):
     """Every picture's word on every block -> tree lines, empty words, the sides the tree lines came from (8 bits)."""
     n = len(P)
     T = np.zeros(n, np.uint16); E = np.zeros(n, np.uint16); bins = np.zeros(n, np.uint8)
+    O = build.other = np.zeros(n, np.uint16)       # lines through a block that end on something else (a wall, the ground), not known to be hidden from it
     for k in keys:
         sky, tree, free = says(k)
         ok, ix, iy, dist = see(k, P, reach)
@@ -132,6 +133,10 @@ def build(keys, P, reach):
         emp = sky[cy, cx] | (free[cy, cx] > dd + MARGIN_M)
         tr = tree[cy, cx] & ~emp
         E[g[emp]] += 1
+        # something else at the line's end, and no sure depth nearer than the block: a true crown block would have been
+        # called tree here (unless a wall stands before it, which the phone's depth past 13 ft cannot say)
+        oth = ~emp & ~tr & ~((free[cy, cx] > 0) & (free[cy, cx] < dd))
+        O[g[oth]] += 1
         gt = g[tr]
         T[gt] += 1
         C = np.asarray(k["c2w"], np.float64)[:3, 3]
@@ -199,16 +204,28 @@ def main():
         return clean, spr
 
     T, E, bins = build(keys, P, reach)
+    O = build.other
     tell("ALL THE PICTURES", T, E, bins)
+    # A CROWN IS CALLED TREE FROM EVERYWHERE: of all the lines through a block, how many end on a tree
+    clean0, spr0 = shape(T, E, bins)
+    sh = T / np.maximum(1, T.astype(np.float32) + E + O)
+    h0 = (P[:, 1] - foot) * FT
+    for need in (0.8, 0.9, 0.97):
+        m = clean0 & (sh >= need)
+        hb = [int(((h0 >= a_) & (h0 < b_) & m).sum()) for a_, b_ in ((-99, 6), (6, 12), (12, 25), (25, 40), (40, 999))]
+        print(f"     AND CALLED TREE BY {int(need * 100)}% OR MORE OF ALL THE LINES THROUGH IT: {int(m.sum()):,} blocks ({int((m & (spr0 >= 2)).sum()):,} from sides a quarter turn apart); by height under 6 ft {hb[0]:,}, 6-12 ft {hb[1]:,}, 12-25 ft {hb[2]:,}, 25-40 ft {hb[3]:,}, 40 ft up {hb[4]:,}; "
+              f"standing on {len(np.unique((gx.ravel()[m] * dims[2] + gz.ravel()[m]))) * (S * FT) ** 2:,.0f} sq ft of ground.")
 
     # THE JUDGE: every fifth picture left out
     held = keys[2::5]; rest = [k for i, k in enumerate(keys) if i % 5 != 2]
     T2, E2, b2 = build(rest, P, reach)
+    O2 = build.other
     clean, spr = shape(T2, E2, b2)
+    sh2 = T2 / np.maximum(1, T2.astype(np.float32) + E2 + O2)
     grid = np.zeros(tuple(dims), np.uint8)
-    grid[gx.ravel()[clean], gy.ravel()[clean], gz.ravel()[clean]] = np.where(spr[clean] >= 2, 2, 1)
+    grid[gx.ravel()[clean], gy.ravel()[clean], gz.ravel()[clean]] = np.where(sh2[clean] >= 0.97, 4, np.where(sh2[clean] >= 0.9, 3, np.where(spr[clean] >= 2, 2, 1)))
     steps = np.arange(1.0, reach, S * 0.9, dtype=np.float32)
-    R = {1: [0, 0, 0], 2: [0, 0, 0]}       # by tier (1 any side, 2 a quarter turn): shape before sky, shape before tree, tree cells
+    R = {1: [0, 0, 0], 2: [0, 0, 0], 3: [0, 0, 0], 4: [0, 0, 0]}       # by tier (1 any side, 2 a quarter turn): shape before sky, shape before tree, tree cells
     tree_cells = sky_cells = 0
     for k in held:
         V = np.asarray(k["c2w"], np.float64)
@@ -229,11 +246,11 @@ def main():
             best[ins] = np.maximum(best[ins], grid[q[ins, 0], q[ins, 1], q[ins, 2]])
         is_tree = k["lab"].ravel()[sel] == TREE
         tree_cells += int(is_tree.sum()); sky_cells += int((~is_tree).sum())
-        for tier in (1, 2):
+        for tier in (1, 2, 3, 4):
             hit = best >= tier
             R[tier][0] += int((hit & ~is_tree).sum()); R[tier][1] += int((hit & is_tree).sum())
     print(f"  THE JUDGE, {len(held):,} pictures left out and the shape made from the other {len(rest):,}: their cells that are tree {tree_cells:,}, sky {sky_cells:,}.")
-    for tier, nm in ((1, "the whole shape left"), (2, "only what was seen from sides a quarter turn apart")):
+    for tier, nm in ((1, "the whole shape left"), (2, "only what was seen from sides a quarter turn apart (or called tree by 90% of lines)"), (3, "only what 90% or more of all lines call tree"), (4, "only what 97% or more call tree")):
         s_, t_, = R[tier][0], R[tier][1]
         print(f"     {nm}: where it stands before a left-out picture's sky or tree, the picture says TREE {100 * t_ / max(1, s_ + t_):.0f}% of the time ({t_:,} of {s_ + t_:,}); "
               f"of the left-out pictures' tree cells it covers {100 * t_ / max(1, tree_cells):.0f}%; of their sky cells it wrongly stands before {100 * s_ / max(1, sky_cells):.1f}%.")
