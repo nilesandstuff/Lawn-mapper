@@ -154,26 +154,39 @@ export function closingOf(marks, pins) {
    `apartM` or more apart on the map: both cannot be right, and the person put it right second, so THE EARLIER IS THE
    MISTAKE. -> the mistaken marks, each { i (its place in marks), id, by (the corner marked right after), m (how far
    apart the two marks' aims), walkedM }. Marks without a place on the map are not judged. */
-export const MIS_SAME_M = 1.5, MIS_SOON_M = 20, MIS_APART_M = 3;
-export function misMarks(marks, { sameM = MIS_SAME_M, soonM = MIS_SOON_M, apartM = MIS_APART_M } = {}) {
-  const out = [], M = marks || [];
+export const MIS_SAME_M = 1.5, MIS_SOON_M = 20, MIS_APART_M = 3, MIS_ON_M = 2.5;
+export function misMarks(marks, { sameM = MIS_SAME_M, soonM = MIS_SOON_M, apartM = MIS_APART_M, onM = MIS_ON_M } = {}) {
+  const out = [], M = marks || [], seen = new Set();
   const ok = (m) => m && !m.void && Array.isArray(m.ar) && Array.isArray(m.map) && Number.isFinite(m.odo) && (m.kind || 'ref') === 'ref';
+  const d = (a, b) => Math.hypot(a.ar[0] - b.ar[0], a.ar[1] - b.ar[1]), dm = (a, b) => Math.hypot(a.map[0] - b.map[0], a.map[1] - b.map[1]);
+  // 1. two marks of different corners at one spot, one right after the other: the earlier is the mistake
   for (let i = 0; i < M.length; i++) {
     const a = M[i]; if (!ok(a)) continue;
     for (let j = i + 1; j < M.length; j++) {
       const b = M[j]; if (!ok(b)) continue;
       if (b.odo - a.odo > soonM) break;
       if (b.id === a.id) continue;
-      const m = Math.hypot(a.ar[0] - b.ar[0], a.ar[1] - b.ar[1]);
-      if (m <= sameM && Math.hypot(a.map[0] - b.map[0], a.map[1] - b.map[1]) >= apartM) { out.push({ i, id: a.id, by: b.id, m, walkedM: b.odo - a.odo }); break; }
+      if (d(a, b) <= sameM && dm(a, b) >= apartM) { out.push({ i, id: a.id, by: b.id, m: d(a, b), walkedM: b.odo - a.odo }); seen.add(i); break; }
     }
   }
-  return out;
+  // 2. A MARK OF ONE CORNER SITTING ON ANOTHER (the walk of 2026-12-09: a corner marked 33 ft from its two other marks,
+  //    and marked right 44 ft of walking later): it lies `apartM` or more from every other mark of its own corner (one
+  //    or more of them), and within `onM` of a mark of a different corner that stands `apartM` or more from its own on
+  //    the map. A walk's slow slide moves a corner's marks a foot or two apart, never onto another corner.
+  for (let i = 0; i < M.length; i++) {
+    const a = M[i]; if (!ok(a) || seen.has(i)) continue;
+    const own = M.filter((b, j) => j !== i && ok(b) && b.id === a.id && !seen.has(j));
+    if (!own.length || own.some((b) => d(a, b) < apartM)) continue;
+    let best = null;
+    for (const b of M) if (ok(b) && b.id !== a.id && dm(a, b) >= apartM && d(a, b) <= onM && (!best || d(a, b) < best.m)) best = { m: d(a, b), b };
+    if (best) { out.push({ i, id: a.id, by: best.b.id, m: best.m, walkedM: Math.abs(best.b.odo - a.odo), on: true }); seen.add(i); }
+  }
+  return out.sort((x, y) => x.i - y.i);
 }
 /** The marks without the mistaken ones -> { marks, taken: [the marks taken out, each with why] }. */
 export function soundMarks(marks) {
   const mis = misMarks(marks), at = new Map(mis.map((x) => [x.i, x]));
-  return { marks: (marks || []).filter((_, i) => !at.has(i)), taken: (marks || []).map((m, i) => (at.has(i) ? { ...m, void: true, why: `the wrong corner tapped: ${at.get(i).by} was marked at the same spot right after` } : null)).filter(Boolean) };
+  return { marks: (marks || []).filter((_, i) => !at.has(i)), taken: (marks || []).map((m, i) => (at.has(i) ? { ...m, void: true, why: `the wrong corner tapped: it sits where ${at.get(i).by} was marked` } : null)).filter(Boolean) };
 }
 
 /* EVERY WALK IS KEPT (the owner, 2026-11-16: "When I do a walk, i want it to be saved as a reference... Always" and,

@@ -30,7 +30,7 @@ async function main() {
   const before = closingOf(live.marks || [], live.pins || []);
   const s = soundMarks(live.marks);
   const after = closingOf(s.marks, live.pins || []);
-  for (const x of mis) console.log(`  ${walk}: THE WRONG CORNER TAPPED: a mark of ${x.id} at ${Math.round((live.marks[x.i].odo || 0) * FT)} ft walked, and ${x.by} marked ${ftIn(x.m)} from the same spot ${Math.round(x.walkedM * FT)} ft of walking later -> the mark of ${x.id} ${dry ? 'WOULD BE taken out' : 'TAKEN OUT'}.`);
+  for (const x of mis) console.log(`  ${walk}: THE WRONG CORNER TAPPED: a mark of ${x.id} at ${Math.round((live.marks[x.i].odo || 0) * FT)} ft walked, ${x.on ? `${ftIn(x.m)} from where ${x.by} is marked and far from its own other marks` : `and ${x.by} marked ${ftIn(x.m)} from the same spot ${Math.round(x.walkedM * FT)} ft of walking later`} -> the mark of ${x.id} ${dry ? 'WOULD BE taken out' : 'TAKEN OUT'}.`);
   console.log(`    The walk's own closing with it: ${before ? `${ftIn(before.m)} out (${before.by})` : 'no reading'}; without it: ${after ? `${ftIn(after.m)} out (${after.by})` : 'no reading'}. ${s.marks.length} marks stand.`);
   if (dry) { console.log('    A dry run: nothing written.'); return; }
   const next = { ...live, marks: s.marks, voidMarks: [...(live.voidMarks || []), ...s.taken] };

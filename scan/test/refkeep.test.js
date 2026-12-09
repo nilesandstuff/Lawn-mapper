@@ -269,5 +269,12 @@ console.log('refkeep (every walk counted): ok');
   assert.equal(misMarks([mk('r1', [0, 0], 1), mk('r2', [12, 0], 14), mk('r1', [0.6, 0.4], 90)]).length, 0, 'the same corner again: a refinement');
   assert.equal(misMarks([{ id: 'a', ar: [0, 0], map: [0, 0], odo: 1 }, { id: 'b', ar: [1, 0], map: [1.2, 0], odo: 3 }]).length, 0, 'two corners a metre apart are two corners');
   assert.equal(misMarks(s.marks).length, 0, 'run again: nothing more');
+  // the walk of 2026-12-09: r1 tapped while at r3's place, r1 marked right 13 m of walking later, r2 and r3 after
+  const w2 = [mk('r1', [0, 0], 4), mk('r2', [12, 0.1], 18), mk('r3', [12.1, 9], 43), mk('r3', [12.4, 9.3], 168), mk('r1', [12.3, 9.6], 442), mk('r1', [0.5, 0.8], 456), mk('r2', [12.3, 0.4], 482), mk('r3', [12.2, 9.1], 507)];
+  const m2 = misMarks(w2);
+  assert.deepEqual(m2.map((x) => [x.i, x.id, x.by]), [[4, 'r1', 'r3']], 'the r1 that sits on r3 is the mistake, and only it');
+  assert.ok(closingOf(soundMarks(w2).marks, []).m < 1.1, 'and the walk closes without it');
+  // a corner with one mark of its own is not judged by the second rule (nothing says which is wrong)
+  assert.equal(misMarks([mk('r1', [12, 9], 4), mk('r3', [12.1, 9], 200)]).length, 0);
   console.log('refkeep: the wrong corner tapped ok');
 }
