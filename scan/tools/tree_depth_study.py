@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 FT = 3.28084
 SKY, TREE = 1, 3
 BLOCK = 0.6            # m (2 ft)
-STRETCH = 10           # pictures (about seconds) to a stretch
+CAM_CELL = 4.0         # m (13 ft): pictures taken from one such square count as one place
 GREEN_MIN = 0.04       # (2G - R - B) / (R + G + B): over this a cell is green
 BANDS = ((0.4, 4.0, "within 13 ft"), (4.0, 6.1, "13-20 ft"), (6.1, 9.1, "20-30 ft"), (9.1, 15.2, "30-50 ft"), (15.2, 65.0, "50 ft or more"))
 
@@ -57,6 +57,7 @@ def main():
     print(f"  The pictures: {len(keys):,} with a pose.")
     cams_y = np.array([np.asarray(k["c2w"], np.float64)[1, 3] for k in keys])
     foot = float(np.median(cams_y)) - 1.4            # about where the ground is, only to say heights by
+    rng = np.random.default_rng(3)
     rows = []                                        # per tree point: block key, stretch, band, green, solid, sure, height
     n_tree = n_green = n_solid = n_gs = 0
     for pi, k in enumerate(keys):
@@ -91,28 +92,43 @@ def main():
         q = np.floor(P / BLOCK).astype(np.int64)
         key = (q[:, 0] + 100000) * 400000 * 400000 + (q[:, 1] + 100000) * 400000 + (q[:, 2] + 100000)
         band = np.searchsorted([b_[1] for b_ in BANDS], dist[ix], side="left").clip(0, len(BANDS) - 1)
-        rows.append(np.stack([key, np.full(len(ix), pi // STRETCH), band, green[ix], solid[ix], conf[ix] >= 0.5, np.round((P[:, 1] - foot) * 100)], 1).astype(np.int64))
+        cc = np.floor(C / CAM_CELL).astype(np.int64)
+        camcell = int((cc[0] + 5000) * 10000 + (cc[2] + 5000))
+        # THE SAME POINTS WITH THE PICTURE'S DEPTH WRONG ON PURPOSE (every distance of this picture times one number, 0.6
+        # to 0.8 or 1.25 to 1.6): what a wrong depth looks like, a whole picture off together. How often such points are
+        # "confirmed" is the test's own false alarm.
+        f_ = rng.uniform(0.6, 0.8) if rng.random() < 0.5 else rng.uniform(1.25, 1.6)
+        qf = np.floor((C[None, :] + D * (dist[ix] * f_)[:, None]) / BLOCK).astype(np.int64)
+        keyf = (qf[:, 0] + 100000) * 400000 * 400000 + (qf[:, 1] + 100000) * 400000 + (qf[:, 2] + 100000)
+        rows.append(np.stack([key, np.full(len(ix), camcell), band, green[ix], solid[ix], conf[ix] >= 0.5, np.round((P[:, 1] - foot) * 100), keyf], 1).astype(np.int64))
     if not rows:
         print("  No tree cells with a depth.")
         return 0
     R = np.concatenate(rows)
-    R[:, 0] = np.unique(R[:, 0], return_inverse=True)[1].ravel()          # the blocks numbered from 0
     print(f"  The phone's tree cells: {n_tree:,}; GREEN in the picture {100 * n_green / max(1, n_tree):.0f}%; SOLID (tree all round, no sky through) {100 * n_solid / max(1, n_tree):.0f}%; both {100 * n_gs / max(1, n_tree):.0f}%. With a depth: {len(R):,}.")
-    # how many separate stretches put a tree point in each block
-    ks = np.unique(R[:, 0] * 100000 + R[:, 1])
-    blk, cnt = np.unique(ks // 100000, return_counts=True)
-    per = cnt[np.searchsorted(blk, R[:, 0])]
-    conf3 = per >= 3                      # its own stretch and two others
+    # from how many separate PLACES (the camera's 13 ft squares) a tree point was put in each block. Two pictures from
+    # one spot share their error; pictures from places 13 ft apart, looking from different sides, do not
+    ukeys, bid = np.unique(R[:, 0], return_inverse=True); bid = bid.ravel()
+    cu, ci = np.unique(R[:, 1], return_inverse=True); ci = ci.ravel()
+    pair = np.unique(bid.astype(np.int64) * len(cu) + ci)
+    nplaces = np.bincount((pair // len(cu)).astype(np.int64), minlength=len(ukeys))
+    per = nplaces[bid]
+    conf3 = per >= 3                      # its own place and two others
+    # the wrong-on-purpose copy against the REAL points' blocks: places other than its own
+    fi = np.searchsorted(ukeys, R[:, 7]); fi_ok = (fi < len(ukeys)) & (ukeys[np.minimum(fi, len(ukeys) - 1)] == R[:, 7])
+    fi = np.minimum(fi, len(ukeys) - 1)
+    own = np.isin(fi.astype(np.int64) * len(cu) + ci, pair)
+    fake3 = fi_ok & ((nplaces[fi] - own.astype(np.int64)) >= 2)
     h = R[:, 6] / 100.0 * FT
 
     def line(nm, m):
         if m.sum() < 200:
             return f"{nm}: too few ({int(m.sum()):,})"
-        return f"{nm}: {int(m.sum()):,} points, the phone sure of {100 * R[m, 5].mean():.0f}%, CONFIRMED {100 * conf3[m].mean():.0f}%"
+        return f"{nm}: {int(m.sum()):,} points, the phone sure of {100 * R[m, 5].mean():.0f}%, CONFIRMED {100 * conf3[m].mean():.0f}% (the same points with their depth wrong on purpose: {100 * fake3[m].mean():.0f}%)"
 
     kinds = (("GREEN AND SOLID (a pine's face)", (R[:, 3] == 1) & (R[:, 4] == 1)), ("green, sky showing near", (R[:, 3] == 1) & (R[:, 4] == 0)),
              ("not green, solid", (R[:, 3] == 0) & (R[:, 4] == 1)), ("NOT GREEN, SKY SHOWING NEAR (a bare crown)", (R[:, 3] == 0) & (R[:, 4] == 0)))
-    print("  A TREE POINT CONFIRMED = two other ten-second stretches of the walk put a tree point in its 2 ft block. By how far the phone says it is:")
+    print("  A TREE POINT CONFIRMED = pictures taken from two OTHER places (13 ft squares the camera stood in) put a tree point in its 2 ft block. By how far the phone says it is:")
     for bi, (_lo, _hi, bn) in enumerate(BANDS):
         mb = R[:, 2] == bi
         print(f"     {bn}: " + "; ".join(line(nm, mb & mk) for nm, mk in kinds) + ".")
@@ -133,7 +149,7 @@ def main():
     for nm, m in (("PAST 13 FT, green and solid, confirmed", ~near & (R[:, 3] == 1) & (R[:, 4] == 1) & conf3),
                   ("past 13 ft, green (solid or not), confirmed", ~near & (R[:, 3] == 1) & conf3),
                   ("past 13 ft, any tree point, confirmed", ~near & conf3),
-                  ("past 13 ft, confirmed by FOUR other stretches, any tree point", ~near & (per >= 5))):
+                  ("past 13 ft, confirmed from FOUR other places, any tree point", ~near & (per >= 5))):
         print(f"     {nm}: {blocks(m)}.")
     return 0
 
