@@ -8822,3 +8822,8 @@ tree-all lifts the rule for every tree cell (a measure's word). The far cells ke
 those in air the walk saw through (154). Not in the default.
 SPECULATION: only 8-12% of tree cells are green by that test; whether that is the pines' true share of what was seen or
 dark pine in shade failing the test is not known.
+
+HARD, THE TRIAL PUBLISHED (S6 48248918944 "default tree-green", the second lot's 3D file only): of 623,413 tree cells
+past 13 ft, 48,767 kept for being green and 95,066 more by four pictures agreeing; far tree points in the file 92,306
+(was 70,130): 6-12 ft 26,385, 12-25 ft 46,546 (was 36,500), 25 ft up 23,529 (was 15,216); 41,934 left out as under
+6 ft or in seen-through air. Awaiting the owner's look.
