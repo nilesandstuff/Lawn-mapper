@@ -224,8 +224,21 @@ def main():
     sh2 = T2 / np.maximum(1, T2.astype(np.float32) + E2 + O2)
     grid = np.zeros(tuple(dims), np.uint8)
     grid[gx.ravel()[clean], gy.ravel()[clean], gz.ravel()[clean]] = np.where(sh2[clean] >= 0.97, 4, np.where(sh2[clean] >= 0.9, 3, np.where(spr[clean] >= 2, 2, 1)))
+    # A CROWN WITH HOLES IN IT (the owner, 2026-12-09: "3d objects with opacity"): no line's sky is a veto; a block is
+    # kept by the SHARE of all the lines through it that end on tree, sky and all else counted against (tiers 5-7)
+    soft = (T2 >= MIN_TREE) & (spr >= 2)
+    for tier_, need_ in ((5, 0.5), (6, 0.65), (7, 0.8)):
+        m_ = soft & (sh2 >= need_)
+        g_ = grid[gx.ravel()[m_], gy.ravel()[m_], gz.ravel()[m_]]
+        grid[gx.ravel()[m_], gy.ravel()[m_], gz.ravel()[m_]] = np.maximum(g_, 0) | (1 << (tier_ - 1))
+    h2 = (P[:, 1] - foot) * FT
+    for need_ in (0.5, 0.65, 0.8):
+        m_ = soft & (sh2 >= need_)
+        hb = [int(((h2 >= a_) & (h2 < b_) & m_).sum()) for a_, b_ in ((-99, 6), (6, 12), (12, 25), (25, 40), (40, 999))]
+        print(f"     NO VETO, tree by {int(need_ * 100)}% or more of all lines and from sides a quarter turn apart: {int(m_.sum()):,} blocks; by height under 6 ft {hb[0]:,}, 6-12 ft {hb[1]:,}, 12-25 ft {hb[2]:,}, 25-40 ft {hb[3]:,}, 40 ft up {hb[4]:,}; "
+              f"standing on {len(np.unique((gx.ravel()[m_] * dims[2] + gz.ravel()[m_]))) * (S * FT) ** 2:,.0f} sq ft of ground.")
     steps = np.arange(1.0, reach, S * 0.9, dtype=np.float32)
-    R = {1: [0, 0, 0], 2: [0, 0, 0], 3: [0, 0, 0], 4: [0, 0, 0]}       # by tier (1 any side, 2 a quarter turn): shape before sky, shape before tree, tree cells
+    R = {t_: [0, 0, 0] for t_ in range(1, 8)}       # by tier (1 any side, 2 a quarter turn): shape before sky, shape before tree, tree cells
     tree_cells = sky_cells = 0
     for k in held:
         V = np.asarray(k["c2w"], np.float64)
@@ -243,14 +256,16 @@ def main():
         for t in steps:
             q = np.floor((V[:3, 3].astype(np.float32) + dw * t - lo.astype(np.float32)) / S).astype(np.int32)
             ins = (q >= 0).all(1) & (q < dims).all(1)
-            best[ins] = np.maximum(best[ins], grid[q[ins, 0], q[ins, 1], q[ins, 2]])
+            gv = grid[q[ins, 0], q[ins, 1], q[ins, 2]]
+            best[ins] = np.maximum(best[ins] & 15, gv & 15) | ((best[ins] | gv) & 0xF0)
         is_tree = k["lab"].ravel()[sel] == TREE
         tree_cells += int(is_tree.sum()); sky_cells += int((~is_tree).sum())
-        for tier in (1, 2, 3, 4):
-            hit = best >= tier
+        for tier in range(1, 8):
+            hit = (best & 15) >= tier if tier <= 4 else ((best >> (tier - 1)) & 1) > 0
             R[tier][0] += int((hit & ~is_tree).sum()); R[tier][1] += int((hit & is_tree).sum())
     print(f"  THE JUDGE, {len(held):,} pictures left out and the shape made from the other {len(rest):,}: their cells that are tree {tree_cells:,}, sky {sky_cells:,}.")
-    for tier, nm in ((1, "the whole shape left"), (2, "only what was seen from sides a quarter turn apart (or called tree by 90% of lines)"), (3, "only what 90% or more of all lines call tree"), (4, "only what 97% or more call tree")):
+    for tier, nm in ((1, "the whole shape left"), (2, "only what was seen from sides a quarter turn apart (or called tree by 90% of lines)"), (3, "only what 90% or more of all lines call tree"), (4, "only what 97% or more call tree"),
+                     (5, "NO VETO, tree by 50% of lines or more"), (6, "NO VETO, 65%"), (7, "NO VETO, 80%")):
         s_, t_, = R[tier][0], R[tier][1]
         print(f"     {nm}: where it stands before a left-out picture's sky or tree, the picture says TREE {100 * t_ / max(1, s_ + t_):.0f}% of the time ({t_:,} of {s_ + t_:,}); "
               f"of the left-out pictures' tree cells it covers {100 * t_ / max(1, tree_cells):.0f}%; of their sky cells it wrongly stands before {100 * s_ / max(1, sky_cells):.1f}%.")
