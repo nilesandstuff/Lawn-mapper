@@ -599,6 +599,58 @@ def better_depth(walks, block=BETTER_BLOCK_M, k=BETTER_MIN, reach=BETTER_REACH):
     return out
 
 
+def tree_depth_said(walks, LG):
+    """IS A TREE'S DEPTH PAST 13 FT ANY GOOD, AND IS A PINE'S BETTER? (2026-12-09; the owner: "the new lot has lots of
+    pines that are as visible as they'll ever be. I'm not sure if we're being too restrictive with depth points or
+    what... But something is definitely missing.") Run with the words tree-all tree-depth, so every tree cell is here.
+    Pictures agreeing in a block could not judge it (docs/SCAN-PLAN.md 190: points with their depth wrong on purpose
+    agreed as often). So A LOOSE CHECK BY THE LIDAR'S CROWNS, the one witness that knows how far: a tree cell is IN A
+    CROWN when the lidar has a crown top within 3 ft of its square that is not more than 5 ft under the cell. The
+    lidar is years old, has holes inside crowns and smooths a metre; so the number is read AGAINST THE SAME CELLS WITH
+    THEIR DEPTH WRONG ON PURPOSE (each slid along its own line from the camera to 0.7 and to 1.4 of its distance): a
+    good depth lands in a crown much more often than its wrong copies do. Not a rule: nothing is kept or cut by it."""
+    from scipy.ndimage import maximum_filter
+    vt = np.nan_to_num(np.asarray(LG["vtops"], np.float64))
+    cell = float(LG["cell"]); r = max(1, int(round(0.9 / cell)))
+    vmax = maximum_filter(vt, size=2 * r + 1, mode="constant")
+
+    def crown(e, n, h):
+        i = np.floor(e / cell).astype(np.int64) - int(LG["i0"]); j = np.floor(n / cell).astype(np.int64) - int(LG["j0"])
+        ok = (i >= 0) & (j >= 0) & (i < vt.shape[1]) & (j < vt.shape[0])
+        v = np.zeros(len(e)); v[ok] = vmax[j[ok], i[ok]]
+        return ok, (v >= 2.0) & (h <= v + 1.5) & (h >= 0.3)
+
+    rows = []
+    for w in walks:
+        if not len(w["e"]) or "ce" not in w:
+            continue
+        m = (w["kind"] == 6) & (w["used"] == 0)
+        if not m.any():
+            continue
+        e, n, h, ce, cn, ch, rg = (np.asarray(w[k_], np.float64)[m] for k_ in ("e", "n", "h", "ce", "cn", "ch", "rng"))
+        rgb = w["rgb"][m].astype(np.float64)
+        green = (2 * rgb[:, 1] - rgb[:, 0] - rgb[:, 2]) / (rgb.sum(1) + 1.0) >= 0.04
+        ok, inc = crown(e, n, h)
+        res = [ok, inc]
+        for f_ in (0.7, 1.4):
+            okf, incf = crown(ce + f_ * (e - ce), cn + f_ * (n - cn), ch + f_ * (h - ch))
+            res += [okf, incf]
+        rows.append(np.c_[rg, h, green, w["q"][m], np.stack(res, 1)])
+    if not rows:
+        return ["STUDY A TREE'S DEPTH BY HOW FAR: no tree cells."]
+    R = np.concatenate(rows)
+    out = [f"STUDY A TREE'S DEPTH BY HOW FAR, AGAINST THE LIDAR'S CROWNS (a loose check; {len(R):,} tree cells of {len(rows)} walks; green in the picture {100 * R[:, 2].mean():.0f}%). "
+           "IN A CROWN = the lidar has a crown within 3 ft of the square, its top not more than 5 ft under the cell. Each line: cells, IN A CROWN as the phone placed it / slid to 0.7 of its distance / slid to 1.4:"]
+    bands = ((0, 4.0, "within 13 ft"), (4.0, 6.1, "13-20 ft"), (6.1, 9.1, "20-30 ft"), (9.1, 15.2, "30-50 ft"), (15.2, 1e9, "50 ft or more"))
+    kinds = (("GREEN (a pine)", R[:, 2] == 1), ("not green", R[:, 2] == 0), ("green, the depth both near and raw", (R[:, 2] == 1) & (R[:, 3] >= 2)), ("green, 12 ft up or more", (R[:, 2] == 1) & (R[:, 1] >= 3.66)),
+             ("not green, 12 ft up or more", (R[:, 2] == 0) & (R[:, 1] >= 3.66)))
+    sh = lambda okc, inc, m_: f"{100 * R[m_ & (R[:, okc] == 1), inc].mean():.0f}%" if (m_ & (R[:, okc] == 1)).sum() >= 100 else "-"
+    for lo, hi, bn in bands:
+        mb = (R[:, 0] > lo) & (R[:, 0] <= hi)
+        out.append(f"STUDY   {bn}: " + "; ".join(f"{nm_} {int((mb & mk_).sum()):,}: {sh(4, 5, mb & mk_)} / {sh(6, 7, mb & mk_)} / {sh(8, 9, mb & mk_)}" for nm_, mk_ in kinds) + ".")
+    return out
+
+
 def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cells=3, out=None):
     """THE GROUND'S RISE AND FALL (the owner, 2026-11-29: "the ground is all on one flat plane, the 5-6 feet of elevation
     change between my front and back yard is not visible at all"): every cell's height is over its own walk's ground,
@@ -897,6 +949,11 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     a 4-byte boundary."""
     import gzip, time
     walks = CLOUD_MAP                      # every walk on the map, in its order (an ARCore surface names its walk by it)
+    if "tree-depth" in STUDY and LIDAR_GRID is not None:
+        try:
+            STUDY_SAID.extend(tree_depth_said(walks, LIDAR_GRID))
+        except Exception as e_:
+            STUDY_SAID.append(f"STUDY A TREE'S DEPTH BY HOW FAR: not measured ({type(e_).__name__}: {str(e_)[:80]}).")
     tot = sum(len(w["e"]) for w in walks)
     f_ = CLOUD_VOX_M
     # a coarser cube does not shrink a cloud by its square when the cells are noise in the air as well as surfaces
@@ -1964,7 +2021,7 @@ def load_walk(d):
             un_ = (t_[0][:, 1] < -UNDER_M) & ~((t_[1] == POOL_K) & (t_[0][:, 1] > POOL_LOW_M))
             CAM_SAID.append((CAM_OFF[0], CAM_OFF[1], int(un_.sum())))
             t_ = tuple(a_[~un_] for a_ in t_)
-        if t_ is not None and "tree-near" in STUDY:     # A TREE'S DEPTH ONLY NEAR (docs/SCAN-PLAN.md 142): past TREE_NEAR_M a
+        if t_ is not None and "tree-near" in STUDY and "tree-all" not in STUDY:     # A TREE'S DEPTH ONLY NEAR (docs/SCAN-PLAN.md 142): past TREE_NEAR_M a
             rg_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1)   # tree's depth is
             fr_ = (t_[1] == 6) & (t_[2] == 0) & (rg_ > TREE_NEAR_M) & (t_[4] < 2)                         # mostly wrong
             # ... UNLESS SEVERAL PICTURES AGREE (study tree-agree=N; docs/SCAN-PLAN.md 153): seen from above, the far tree
