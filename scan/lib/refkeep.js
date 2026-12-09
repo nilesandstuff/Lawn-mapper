@@ -142,6 +142,40 @@ export function closingOf(marks, pins) {
   return worst;
 }
 
+/* THE WRONG CORNER TAPPED, THEN PUT RIGHT (the owner, 2026-12-09: "i accidentally mismarked a corner. Towards the end
+   of the walk. I immediately marked the correct corner and went back through the other 2 corners to mark them
+   correctly. So that might need to be manually corrected, if we don't already have mechanisms in place to correct such
+   mistakes (and we should add such a mechanism if we don't have one)"). There was none for a corner mark: the wrong
+   mark stayed in the walk, read as the walk having slid by the whole distance between two corners (closingOf), and
+   pulled the fit round it.
+   The mistake has a shape nothing else has: TWO MARKS OF DIFFERENT CORNERS AT ONE SPOT. A mark's `ar` is where the
+   phone had the corner aimed at; the wrong tap and the right one aim at the same real corner, so they sit within
+   `sameM` of each other in the phone's frame, made within `soonM` of walking, while the two corners they name stand
+   `apartM` or more apart on the map: both cannot be right, and the person put it right second, so THE EARLIER IS THE
+   MISTAKE. -> the mistaken marks, each { i (its place in marks), id, by (the corner marked right after), m (how far
+   apart the two marks' aims), walkedM }. Marks without a place on the map are not judged. */
+export const MIS_SAME_M = 1.5, MIS_SOON_M = 20, MIS_APART_M = 3;
+export function misMarks(marks, { sameM = MIS_SAME_M, soonM = MIS_SOON_M, apartM = MIS_APART_M } = {}) {
+  const out = [], M = marks || [];
+  const ok = (m) => m && !m.void && Array.isArray(m.ar) && Array.isArray(m.map) && Number.isFinite(m.odo) && (m.kind || 'ref') === 'ref';
+  for (let i = 0; i < M.length; i++) {
+    const a = M[i]; if (!ok(a)) continue;
+    for (let j = i + 1; j < M.length; j++) {
+      const b = M[j]; if (!ok(b)) continue;
+      if (b.odo - a.odo > soonM) break;
+      if (b.id === a.id) continue;
+      const m = Math.hypot(a.ar[0] - b.ar[0], a.ar[1] - b.ar[1]);
+      if (m <= sameM && Math.hypot(a.map[0] - b.map[0], a.map[1] - b.map[1]) >= apartM) { out.push({ i, id: a.id, by: b.id, m, walkedM: b.odo - a.odo }); break; }
+    }
+  }
+  return out;
+}
+/** The marks without the mistaken ones -> { marks, taken: [the marks taken out, each with why] }. */
+export function soundMarks(marks) {
+  const mis = misMarks(marks), at = new Map(mis.map((x) => [x.i, x]));
+  return { marks: (marks || []).filter((_, i) => !at.has(i)), taken: (marks || []).map((m, i) => (at.has(i) ? { ...m, void: true, why: `the wrong corner tapped: ${at.get(i).by} was marked at the same spot right after` } : null)).filter(Boolean) };
+}
+
 /* EVERY WALK IS KEPT (the owner, 2026-11-16: "When I do a walk, i want it to be saved as a reference... Always" and,
    of a corner sighted again, "A repeat corner check should be a refinement, not throwing away other data"). goodPart
    still says which marks agree, and the walk still asks again for one that does not (locate.js); but what is kept is

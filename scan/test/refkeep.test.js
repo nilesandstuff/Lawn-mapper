@@ -250,3 +250,24 @@ console.log('refkeep (shape and place): ok');
   const big = mergeCounted(null, { stand: F(...many), ground: F(), at: 1 });
   assert.ok(big.ref.stand.length / 3 <= 60000); }
 console.log('refkeep (every walk counted): ok');
+
+// THE WRONG CORNER TAPPED, THEN PUT RIGHT (2026-12-09)
+{
+  const { misMarks, soundMarks, closingOf } = await import('../lib/refkeep.js');
+  const C = { r1: [0, 0], r2: [12, 0], r3: [12, 9] };
+  const mk = (id, ar, odo) => ({ id, ar, map: C[id], odo, kind: 'ref' });
+  // a walk: r1, r2, r3 marked; 60 m later at r2's real spot r3 is tapped by mistake, then r2; then r3 and r1 again
+  const marks = [mk('r1', [0, 0], 1), mk('r2', [12, 0.1], 14), mk('r3', [12.1, 9], 24), mk('r3', [12.2, 0.3], 84), mk('r2', [12.1, 0.2], 85), mk('r3', [12.2, 9.1], 95), mk('r1', [0.1, 0.1], 110)];
+  const mis = misMarks(marks);
+  assert.equal(mis.length, 1, 'one mistaken mark');
+  assert.equal(mis[0].i, 3, 'the earlier of the two at one spot'); assert.equal(mis[0].id, 'r3'); assert.equal(mis[0].by, 'r2');
+  const s = soundMarks(marks);
+  assert.equal(s.marks.length, 6); assert.equal(s.taken.length, 1); assert.ok(s.taken[0].void);
+  assert.ok(closingOf(marks, []).m > 8, 'with it the walk reads as slid by the distance between two corners');
+  assert.ok(closingOf(s.marks, []).m < 0.5, 'without it the walk closes');
+  // a corner marked again where it is (drift, not a mistake) is not taken; nor two corners that stand close together
+  assert.equal(misMarks([mk('r1', [0, 0], 1), mk('r2', [12, 0], 14), mk('r1', [0.6, 0.4], 90)]).length, 0, 'the same corner again: a refinement');
+  assert.equal(misMarks([{ id: 'a', ar: [0, 0], map: [0, 0], odo: 1 }, { id: 'b', ar: [1, 0], map: [1.2, 0], odo: 3 }]).length, 0, 'two corners a metre apart are two corners');
+  assert.equal(misMarks(s.marks).length, 0, 'run again: nothing more');
+  console.log('refkeep: the wrong corner tapped ok');
+}

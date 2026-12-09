@@ -392,6 +392,9 @@ jobs:
             *:doubled) node scan/tools/things-fix.mjs "${WALK%%:*}" | tee placed.txt ;;
             # "<walk>:fused": why is there no fused map? the owner's maps of the walk's place, which holds the walk's plants,
             # which has a fused model, and the fusing run here on the real files (scan/tools/fuse-check.mjs). No ids, no places.
+            # "<walk>:mismark" (or ":mismark:dry"): a wrong corner tapped and put right, taken out of the walk's marks (marks-fix.mjs)
+            *:mismark:dry) node scan/tools/marks-fix.mjs "${WALK%%:*}" dry | tee placed.txt ;;
+            *:mismark) node scan/tools/marks-fix.mjs "${WALK%%:*}" | tee placed.txt ;;
             *:fused) node scan/tools/fuse-check.mjs "${WALK%%:*}" | tee placed.txt ;;
             # "<walk>:info" or "<walk>:info:<other walk>[,<other>]": what the walk's own record says (walk-info.mjs)
             *:info*) O="${WALK#*:info}"; O="${O#:}"; node scan/tools/walk-info.mjs "${WALK%%:*}" ${O//,/ } | tee placed.txt; node scan/tools/placed.mjs "${WALK%%:*}" | tee -a placed.txt || true ;;

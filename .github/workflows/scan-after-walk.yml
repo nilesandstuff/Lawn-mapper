@@ -97,6 +97,8 @@ jobs:
             for W in ${LINE//,/ }; do
               D="m$n-$W"
               node scan/tools/twin-r2.mjs parts "$W" "$D" 'cloud-*' 'labels-*' view-kind.bin view-rgb.bin view.json start.json owner-trunks.json live.json meta.json 'track-*' 'keys-*' 'key-*.sem' 'key-*.rdepth' 'key-*.sdepth' 'key-*.jpg' segments-masks.npz planes.json 'feet-*' 'pts-*' 'near-*' yard-labels.npz | tail -1 | tee -a after.txt
+              # A WRONG CORNER TAPPED AND PUT RIGHT is taken out of the walk's marks before anything reads them (marks-fix.mjs)
+              node scan/tools/marks-fix.mjs "$W" "$D" | tee -a after.txt || true
               # THE LARGE LABELLER ON EVERY NEW WALK (2026-11-26): Mask2Former on the free CPU (classes_cpu.py, 2-3 s a picture),
               # once a walk; its classes are kept with the walk, so a walk already classed is not classed again. Until now this
               # ran only by hand (scan-deploy task classes), and a walk without it fell back to the small labeller off the shelf.
