@@ -1,4 +1,4 @@
-name: S9. A far tree's distance, by matching between a walk's pictures
+name: S9. A far tree from a walk's own pictures (its outline against the sky, or matching)
 
 # ONE WALK'S PICTURES, IN THE WALK'S OWN FRAME (core session, 2026-12-08; scan/tools/parallax_study.py; docs/SCAN-PLAN.md
 # 187). A study: nothing is written back and no map changes. It asks whether the same branch seen in two pictures a few
@@ -14,6 +14,10 @@ on:
         description: 'How many pictures to match from, spread over the walk'
         required: false
         default: '120'
+      study:
+        description: 'hull: the tree shape from its outline against the sky (tree_hull_study.py). parallax: patches matched between pictures (188: does not work)'
+        required: false
+        default: 'hull'
 
 permissions:
   contents: read
@@ -36,6 +40,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WALK: ${{ inputs.walk }}
           PICTURES: ${{ inputs.pictures }}
+          STUDY: ${{ inputs.study }}
         run: |
           set -o pipefail
           if [ "$WALK" = latest ]; then node scan/tools/twin-latest.mjs | tee latest.txt; WALK=$(tail -1 latest.txt); fi
@@ -43,6 +48,12 @@ jobs:
           [[ "$PICTURES" =~ ^[0-9]{1,4}$ ]] || { echo "pictures: a number"; exit 1; }
           echo "THE WALK: $WALK"
           pip install --quiet numpy scipy pillow
-          node scan/tools/twin-r2.mjs parts "$WALK" w meta.json 'keys-*' 'key-*.jpg' 'key-*.rdepth' 'key-*.sem' 'track-*' | tail -1
-          echo "=============================================================="
-          python -I scan/tools/parallax_study.py w "pictures=$PICTURES" | cut -c1-6000
+          if [ "$STUDY" = parallax ]; then
+            node scan/tools/twin-r2.mjs parts "$WALK" w meta.json 'keys-*' 'key-*.jpg' 'key-*.rdepth' 'key-*.sem' 'track-*' | tail -1
+            echo "=============================================================="
+            python -I scan/tools/parallax_study.py w "pictures=$PICTURES" | cut -c1-6000
+          else
+            node scan/tools/twin-r2.mjs parts "$WALK" w meta.json 'keys-*' 'key-*.rdepth' 'key-*.sem' 'track-*' | tail -1
+            echo "=============================================================="
+            python -I scan/tools/tree_hull_study.py w | cut -c1-6000
+          fi

@@ -115,5 +115,14 @@ console.log(`walk-ground: ok (the bank kept: ${(at(29, 20) - at(30, 20)).toFixed
   assert.equal(p2.trust[sq(20, 10)], 2, 'two stretches of one walk agreeing: believed');
   const p3 = poolPasses([s1], lid, W, H);
   assert.equal(p3.believed, 0, 'one walk, one pass: nothing believed');
+  // many passes that scatter pin their middle down (2026-12-09): six stretches spread over 3.5 in, no two thirds within 2 in
+  const off = [-0.045, -0.03, -0.01, 0.01, 0.03, 0.045];
+  const p4 = poolPasses([{ k: s1.k, z: s1.z, sk: Int32Array.from(off.flatMap(() => [...s1.k])), sz: Float32Array.from(off.flatMap((d) => Array.from(s1.z, (v) => v + d))) }], lid, W, H);
+  assert.equal(p4.trust[sq(20, 10)], 6, 'six scattered stretches: believed at their middle');
+  assert.ok(p4.byMany > 0 && p4.passes[6] > 0 && p4.onePass.n > 0 && p4.halves.n > 0, 'and counted as such, with the measures of itself');
+  // two camps 8 in apart are not believed however many
+  const camp = [-0.1, -0.1, -0.1, 0.1, 0.1, 0.1];
+  const p5 = poolPasses([{ k: s1.k, z: s1.z, sk: Int32Array.from(camp.flatMap(() => [...s1.k])), sz: Float32Array.from(camp.flatMap((d) => Array.from(s1.z, (v) => v + d))) }], lid, W, H);
+  assert.equal(p5.believed, 0, 'two camps that disagree: not believed');
 }
 console.log('walk-ground: pooled passes ok');

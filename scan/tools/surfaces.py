@@ -331,6 +331,7 @@ LOOK_STRETCHES = {}    # terrain_of's last run in mode looks: by walk, {square: 
 FIT_MODES = {"fit": 2, "level": 3, "steady": 4, "steady-level": 5}     # terrain_of's ways that read the fitted planes, and where each keeps its heights
 PT_CHECK = []          # by picture with a fitted ground and 8 or more of ARCore's tracked points over its patch: (points, their plane's height less the depth's at the patch's middle, its slope along and across, the depth plane's along and across, the points off the depth plane in the middle, the patch's reach)
 NEAR_CELLS = [None]    # the walk being read: its near looks as ground cells (cloud_study.near_cells), in the walk's own frame; None when it has none
+FIT_STRETCH_PICS = 10  # pictures (about seconds) to a stretch of a walk whose ground is its pictures' fitted planes
 FIT_CELLS = []         # by picture of the walk being read: (x, z, the fitted plane's y there, the camera over the plane m, the cells' spread m)
 ROOF_SKY = []          # (study roof-sky) by walk: (name, sky lines through each block over the map, pictures); cloud_study.sky_blocks
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
@@ -650,6 +651,20 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
             u, med = u[cnt >= min_cells], med[cnt >= min_cells]
             if len(u) >= min_shared:
                 per[q] = (u, med)
+                # THE STRETCHES OF A WALK FROM BEFORE THE NEAR LOOKS (2026-12-09; the owner: "I swear I walked past the
+                # same spots numerous times on walks that were kept"): such a walk counted as ONE pass on a square
+                # however often it came by. Its pictures are numbered about one a second, so ten pictures are a
+                # stretch as ten seconds are for the near looks; a stretch's height on a square is the mean of its
+                # pictures' planes there (min_cells or more), and each stretch is a pass.
+                if out is not None and mode == "looks" and len(ft_) > 6:
+                    st2_ = (np.asarray(ft_[6])[ok][o] // FIT_STRETCH_PICS).astype(np.int64)
+                    S2_ = int(st2_.max()) + 1 if len(st2_) else 1
+                    ks2_, inv2_, cn2_ = np.unique(k_ * S2_ + st2_, return_inverse=True, return_counts=True)
+                    hs2_ = np.bincount(inv2_.ravel(), weights=gy, minlength=len(ks2_)) / cn2_
+                    kp2_ = (cn2_ >= min_cells) & np.isin(ks2_ // S2_, u)
+                    if kp2_.any():
+                        out.setdefault("stretch", {})[q] = ((ks2_ // S2_)[kp2_].astype(np.int64), hs2_[kp2_].astype(np.float64))
+                        out.setdefault("fit_stretch", set()).add(q)
             continue
         sel = w["used"] == 1 if len(w["e"]) else np.zeros(0, bool)
         if mode == "near" and len(w["e"]):
@@ -1794,6 +1809,7 @@ def load_walk(d):
                                       f"{np.percentile(np.abs(sh_[near_.sum(1) >= 3]), 90) * 39.37:.1f} in on the largest tenth; two pictures within about 5 s then differ over the squares both cover {lv0_['near'][0] * 39.37:.1f} in (rms, {lv0_['near'][1]} pairs), every pair {lv0_['before'] * 39.37:.1f} in.")
                 yl_, lv_ = CS.level_pictures(fit_w_[0], fit_w_[1], fit_w_[2], fp_, CELL, min_shared=10)
                 fit_w_ = fit_w_ + (yl_, ys_, _y0)
+                fit_w_ = fit_w_ + (fp_,)          # [6] the picture each cell came from (about one a second): the stretches of a walk from before the near looks
                 # HOW GOOD IS A SQUARE SEEN BY MANY PICTURES? (cloud_study.halves_by_count): the walk's own pictures in two
                 # halves, as fitted and with the pictures tied to each other
                 # (tied within each half BY ITSELF as well: tied all together, the two halves have been made to agree with
@@ -3417,7 +3433,7 @@ def main():
                                 wl_.append(d_)
                             json.dump({"v": 1, "cellM": CELL, "i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "walks": wl_},
                                       open(os.path.join(os.path.dirname(keep) or ".", "ground-passes.json"), "w"))
-                            print(f"     THE GROUND'S PASSES kept for the trust a square at a time: {len(wl_)} walks, {sum(1 for d_ in wl_ if 'sk' in d_)} by their near looks' stretches.")
+                            print(f"     THE GROUND'S PASSES kept for the trust a square at a time: {len(wl_)} walks, {sum(1 for d_ in wl_ if 'sk' in d_) - len(po_.get('fit_stretch') or ())} by their near looks' stretches, {len(po_.get('fit_stretch') or ())} by stretches of their pictures' fitted ground (ten pictures a stretch).")
                         except Exception as e_:
                             print(f"     THE GROUND'S PASSES: not kept ({type(e_).__name__}: {str(e_)[:80]}).")
                         print(f"     THE GROUND'S OWN HEIGHT, kept a square at a time: {int(hv_.sum()):,} squares stood on, {(float(gh_[hv_].max()) - lo_) * FT:.1f} ft from the lowest to the highest.")

@@ -174,13 +174,14 @@ export function fuseGround(walk, lidar, w, h, fix, { feather = 6, hold = 2, trus
  *   3. a square is BELIEVED when two passes or more, and two thirds of all its passes, lie within `agreeM` of one
  *      another; its ground is their mean. A believed square with fewer than `minNear` believed squares touching it
  *      is not believed (one lucky square would bend 8 ft of the fused ground round it);
+ *      3b. (2026-12-09) or when `manyN` passes or more pin their middle down to `seM` though they scatter (see below);
  *   4. a square not believed keeps the middle of its passes, for the eye, with trust 0: fuseGround's `trust` leaves the
  *      lidar's ground there.
  * The lidar says nothing here about whether a square is believed: the walks agree with themselves or they do not.
  * -> { ground: Float32Array absolute metres (NaN none), trust: Uint8Array (how many passes agreed; 0 not believed),
  *      passed, twice, believed (counts of squares), bandM (the agreeing passes' spread, the middle over believed squares) }
  */
-export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, minShare = 0.15, minNear = 2 } = {}) {
+export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, minShare = 0.15, minNear = 2, manyN = 4, seM = 0.025 } = {}) {
   const n = w * h, lists = new Array(n);
   for (const wk of walks || []) {
     const g = new Float32Array(n).fill(NaN);
@@ -192,9 +193,15 @@ export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, min
   }
   const ground = new Float32Array(n).fill(NaN), trust = new Uint8Array(n), band = new Float32Array(n);
   let passed = 0, twice = 0;
+  const hist = new Array(12).fill(0), one = [], halves = [], many = new Uint8Array(n);
   for (let k = 0; k < n; k++) {
     const a = lists[k]; if (!a) continue;
-    passed++; a.sort((x, y) => x - y);
+    passed++; const asCame = a.slice(); a.sort((x, y) => x - y);
+    hist[Math.min(hist.length - 1, a.length)]++;
+    if (a.length >= 3) for (let i = 0; i < a.length; i++) {         // ONE PASS against the middle of the others: what a square seen once is worth
+      const o = a.filter((_, j) => j !== i), m = o.length % 2 ? o[(o.length - 1) / 2] : (o[o.length / 2 - 1] + o[o.length / 2]) / 2;
+      one.push(Math.abs(a[i] - m));
+    }
     ground[k] = a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
     if (a.length < 2) continue;
     twice++;
@@ -208,6 +215,19 @@ export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, min
     if (best >= 2 && best * 3 >= a.length * 2) {
       let s = 0; for (let i = b0; i < b0 + best; i++) s += a[i];
       ground[k] = s / best; trust[k] = Math.min(255, best); band[k] = bw;
+    } else if (a.length >= manyN) {
+      // MANY PASSES THAT SCATTER STILL PIN THEIR MIDDLE DOWN (2026-12-09; the owner: "I swear I walked past the same
+      // spots numerous times"): a square passed manyN times or more is believed at its middle when the middle is sure
+      // to seM (the passes' spread by their middle deviation, over the root of how many), though no two thirds of them
+      // sit within agreeM. Two camps that disagree spread wide and are not believed.
+      const med = ground[k], dev = a.map((v) => Math.abs(v - med)).sort((x, y) => x - y);
+      const mad = dev.length % 2 ? dev[(dev.length - 1) / 2] : (dev[dev.length / 2 - 1] + dev[dev.length / 2]) / 2;
+      const se = 1.25 * 1.4826 * mad / Math.sqrt(a.length);
+      if (se <= seM) { trust[k] = Math.min(255, a.length); band[k] = 2 * se; many[k] = 1; }
+    }
+    if (trust[k] && asCame.length >= 4) {                             // THE WALKS AGAINST THEMSELVES: every other pass against the rest
+      const mid = (v) => { v.sort((x, y) => x - y); return v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2; };
+      halves.push(Math.abs(mid(asCame.filter((_, i) => i % 2 === 0)) - mid(asCame.filter((_, i) => i % 2 === 1))));
     }
   }
   if (minNear > 0) {
@@ -223,8 +243,12 @@ export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, min
     }
     for (const k of lone) trust[k] = 0;
   }
-  const bands = []; let believed = 0;
-  for (let k = 0; k < n; k++) if (trust[k]) { believed++; bands.push(band[k]); }
-  bands.sort((x, y) => x - y);
-  return { ground, trust, passed, twice, believed, bandM: pct(bands, 0.5) };
+  const bands = []; let believed = 0, byMany = 0;
+  for (let k = 0; k < n; k++) if (trust[k]) { believed++; if (many[k]) byMany++; bands.push(band[k]); }
+  bands.sort((x, y) => x - y); one.sort((x, y) => x - y); halves.sort((x, y) => x - y);
+  // passes: how many squares had 1, 2, ... 10, 11 or more passes (index = passes); onePass: one pass against the middle
+  // of the others where three or more passed; halves: every other pass against the rest on believed squares of 4+
+  return { ground, trust, passed, twice, believed, byMany, bandM: pct(bands, 0.5), passes: hist,
+    onePass: { n: one.length, m50: pct(one, 0.5), m80: pct(one, 0.8), m95: pct(one, 0.95) },
+    halves: { n: halves.length, m50: pct(halves, 0.5), m80: pct(halves, 0.8), m95: pct(halves, 0.95) } };
 }

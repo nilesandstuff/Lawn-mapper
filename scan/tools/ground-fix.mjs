@@ -87,16 +87,21 @@ function main() {
     map.groundTrust = deflateSync(Buffer.from(pg.trust.buffer), { level: 9 }).toString('base64');
     map.groundWhat = 'ground: TWO bytes a square (little-endian), rows south to north: the walks\' ground in centimetres over groundFix.zeroM, which is metres in the lidar\'s own datum; 65535 where no walk stood. '
       + 'Each walk\'s slow wander was held on the lidar by itself (public/lib/walk-ground.js holdDrift) and the walks then pooled (poolPasses). groundTrust: ONE byte a square: how many separate passes (walks, or stretches of a walk) '
-      + 'agreed within 2 in there; 0 = not believed, take the lidar\'s ground. Fuse with fuseGround(walkGroundM(ground), lidar, w, h, { ok: true, offsetM: groundFix.zeroM, believed: groundFix.believed }, { trust: groundTrust }) and no other way. '
+      + 'stand behind it there (agreeing within 2 in, or four or more pinning their middle to an inch); 0 = not believed, take the lidar\'s ground. Fuse with fuseGround(walkGroundM(ground), lidar, w, h, { ok: true, offsetM: groundFix.zeroM, believed: groundFix.believed }, { trust: groundTrust }) and no other way. '
       + 'Every other height in these files is over the ground under it.';
     map.groundFix = { v: 2, zeroM: pg.baseM, n: pg.believed, passed: pg.passed, twice: pg.twice, agreeM: AGREE_M, bandM: +(pg.bandM || 0).toFixed(3),
       within50M: +pg.lidar50M.toFixed(3), within80M: +pg.lidar80M.toFixed(3), within95M: +pg.lidar95M.toFixed(3), lidarAt: lid.lidarAt || null,
       by: 'public/lib/walk-ground.js poolPasses: each walk held on the lidar by itself, a square believed where two passes or more agree within agreeM',
       believed, why: believed ? '' : `only ${pg.believed} squares where two passes agree` };
     writeFileSync(mapFile, JSON.stringify(map));
-    console.log(`     THE WALKS' GROUND, BELIEVED A SQUARE AT A TIME (public/lib/walk-ground.js poolPasses): ${pg.walks} walks (${pg.byStretches} by their near looks' stretches); ${num(pg.passed)} squares stood on, ${num(pg.twice)} by two passes or more, `
-      + `${num(pg.believed)} BELIEVED (two thirds of the passes within 2.0 in of one another; they lie ${inch(pg.bandM || 0)} in apart in the middle). ${believed ? 'The fused ground takes the walks\' there and the lidar\'s elsewhere.' : 'Too few: the lidar\'s ground stays everywhere.'} `
-      + `A LOOSE CHECK, not a rule (the lidar is good to about 4 in and averages each 1 m square): the believed squares lie from the lidar's ${inch(pg.lidar50M)} in in the middle, within ${inch(pg.lidar80M)} in on 80%, ${inch(pg.lidar95M)} in on 95%.`);
+    const h = pg.passes || [], share = (a) => `${Math.round(100 * a / Math.max(1, pg.passed))}%`;
+    console.log(`     THE WALKS' GROUND, BELIEVED A SQUARE AT A TIME (public/lib/walk-ground.js poolPasses): ${pg.walks} walks (${pg.byStretches} read a stretch at a time); ${num(pg.passed)} squares stood on, ${num(pg.twice)} by two passes or more, `
+      + `${num(pg.believed)} BELIEVED (${share(pg.believed)}): ${num(pg.believed - (pg.byMany || 0))} where two thirds of the passes lie within 2.0 in of one another, ${num(pg.byMany || 0)} where four passes or more scatter but pin their middle to an inch. `
+      + `${believed ? 'The fused ground takes the walks\' there and the lidar\'s elsewhere.' : 'Too few: the lidar\'s ground stays.'}`);
+    console.log(`       HOW OFTEN A SQUARE WAS PASSED (a pass = a walk, or a ten-second stretch of one): once ${num(h[1] || 0)}, twice ${num(h[2] || 0)}, 3 ${num(h[3] || 0)}, 4-5 ${num((h[4] || 0) + (h[5] || 0))}, 6-10 ${num(h.slice(6, 11).reduce((x, y) => x + y, 0))}, 11 or more ${num(h[11] || 0)}.`);
+    if (pg.onePass?.n) console.log(`       WHAT ONE PASS IS WORTH (each pass against the middle of the others, where three or more passed; ${num(pg.onePass.n)} passes): off by ${inch(pg.onePass.m50)} in in the middle, ${inch(pg.onePass.m80)} in on 80%, ${inch(pg.onePass.m95)} in on 95%.`);
+    if (pg.halves?.n) console.log(`       THE WALKS AGAINST THEMSELVES (believed squares of four passes or more, every other pass against the rest; ${num(pg.halves.n)} squares): the two halves lie ${inch(pg.halves.m50)} in apart in the middle, ${inch(pg.halves.m80)} in on 80%, ${inch(pg.halves.m95)} in on 95%.`);
+    console.log(`       A LOOSE CHECK, not a rule (the lidar is good to about 4 in and averages each 1 m square): the believed squares lie from the lidar's ${inch(pg.lidar50M)} in in the middle, within ${inch(pg.lidar80M)} in on 80%, ${inch(pg.lidar95M)} in on 95%.`);
     return;
   }
   const g = groundFixOf(map, lid);
