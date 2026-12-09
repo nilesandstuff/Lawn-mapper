@@ -307,6 +307,8 @@ STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split(
 if "default" in STUDY:      # the word default: the default's words, and whatever is written beside it (S6 with no words means none,
     STUDY = (STUDY - {"default"}) | set(STUDY_DEFAULT.split())   # which once published an unfiltered file, 2026-12-02 1:50 pm)
 TREE_AGREE = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree=")), 0)   # a tree's depth past TREE_NEAR_M kept where this many pictures put a tree in its 2 ft block (0: none kept; docs/SCAN-PLAN.md 153)
+TREE_GREEN_MIN = 0.04  # (2G - R - B) / (R + G + B) of a cell's colour in its picture: over this it is green (a pine in December)
+GREEN_SAID = []        # by walk: far tree cells, of them green and so kept (tree-green)
 AGREE_SAID = []        # by walk: far tree cells, of them kept by the pictures agreeing
 # m (6 ft): an agreed far tree cell lower than this is left out. FAR DEPTH IS FOR WHAT IS OVERHEAD (2026-12-02, docs/
 # SCAN-PLAN.md 154; the owner, of the agreed points: "some points too close to the ground, where there aren't actually
@@ -1223,6 +1225,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
           + ("" if not SKYL_SAID else f" A DEPTH ON A PIXEL THE LABELLER CALLS SKY, left out: {sum(c_[0] for c_ in SKYL_SAID):,} of {sum(c_[1] for c_ in SKYL_SAID):,} cells.")
           + ever_said
           + ("" if not TREE_SAID else f" A TREE'S DEPTH PAST {TREE_NEAR_M * 3.281:.0f} FT, left out: {sum(c_[1] for c_ in TREE_SAID):,} of {sum(c_[0] for c_ in TREE_SAID):,} tree cells.")
+          + ("" if not GREEN_SAID else f" OF THE TREE CELLS PAST {TREE_NEAR_M * 3.281:.0f} FT, KEPT FOR BEING GREEN IN THE PICTURE (a pine; tree-green, a trial): {sum(c_[1] for c_ in GREEN_SAID):,} of {sum(c_[0] for c_ in GREEN_SAID):,}.")
           + ("" if not AGREE_SAID else f" OF THE TREE CELLS PAST {TREE_NEAR_M * 3.281:.0f} FT, KEPT WHERE {TREE_AGREE} PICTURES OR MORE PUT A TREE IN THE SAME 2 FT BLOCK: {sum(c_[1] for c_ in AGREE_SAID):,} of {sum(c_[0] for c_ in AGREE_SAID):,}.")
           + ("" if not OCC_SAID else f" THE DEPTH THAT LOOKED THROUGH A WALL, left out (its line from its camera crossed a wall of the walk's best depth over {OCC_GAP_M * 3.281:.0f} ft before it): "
              + f"{sum(sum(o_[2]) for o_ in OCC_SAID):,} of {sum(o_[1] for o_ in OCC_SAID):,} cells of the weaker depth (neither near nor raw {sum(o_[2][0] for o_ in OCC_SAID):,}, one {sum(o_[2][1] for o_ in OCC_SAID):,}); "
@@ -2024,6 +2027,15 @@ def load_walk(d):
         if t_ is not None and "tree-near" in STUDY and "tree-all" not in STUDY:     # A TREE'S DEPTH ONLY NEAR (docs/SCAN-PLAN.md 142): past TREE_NEAR_M a
             rg_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1)   # tree's depth is
             fr_ = (t_[1] == 6) & (t_[2] == 0) & (rg_ > TREE_NEAR_M) & (t_[4] < 2)                         # mostly wrong
+            # A PINE'S DEPTH IS NOT A BARE CROWN'S (study word tree-green, 2026-12-09, docs/SCAN-PLAN.md 190; the owner:
+            # "the new lot has lots of pines that are as visible as they'll ever be... something is definitely
+            # missing"): the 13 ft rule was measured on bare trees. A tree cell GREEN in its picture keeps its depth at
+            # any distance. A TRIAL for the owner's eye: no witness here could tell its depth right from wrong (190).
+            if "tree-green" in STUDY and fr_.any():
+                c3_ = t_[3][:, :3].astype(np.float64)
+                gr_ = (2 * c3_[:, 1] - c3_[:, 0] - c3_[:, 2]) / (c3_.sum(1) + 1.0) >= TREE_GREEN_MIN
+                GREEN_SAID.append((int(fr_.sum()), int((fr_ & gr_).sum())))
+                fr_ &= ~gr_
             # ... UNLESS SEVERAL PICTURES AGREE (study tree-agree=N; docs/SCAN-PLAN.md 153): seen from above, the far tree
             # cells that 4-9 pictures put in one 2 ft block (1.6 ft high) are canopy as often as the near ones and more
             # (64% on NAIP's canopy, 92% within 7 ft; one picture alone 46%, 75%). The walk's own depth, no lidar.

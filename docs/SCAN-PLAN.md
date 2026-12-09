@@ -8783,3 +8783,42 @@ be well placed"). So the phone's tree-or-sky labels alone, from one walk, do not
 SPECULATION: what is missing is a distance, and the two honest sources of one are the lidar's crown (the owner's
 standing idea, 2026-11-24: "we use the lidar to estimate what the distance should be for the edits") and all the walks
 of a lot together (four and eight walks see a crown from more sides than one does). Neither measured here.
+
+## 190. The pines: no witness on the second lot can tell a far tree's depth right from wrong; a trial for the owner's eye (2026-12-09)
+
+The owner, 2026-12-09: "you're right about bare trees being hard, I definitely don't expect perfection there. I'd like
+to get what we can with that, especially thick branches and trunks. What concerns me is the new lot has lots of pines
+that are as visible as they'll ever be. I'm not sure if we're being too restrictive with depth points or what... But
+something is definitely missing." (And: trees only for a while; the ground waits.)
+
+READ FROM THE CODE: a tree cell's depth past 13 ft is left out (tree-near, 142) unless four pictures put a tree in its
+2 ft block and it is 6 ft up (tree-agree, 153-154). Both were measured on the first lot's bare trees. A pine's crown
+is mostly more than 13 ft from where anyone can stand.
+
+HARD (the second lot's first walk, scan/tools/tree_depth_study.py, S9 48245561910 and 48246598190; 1,974,457 tree cells
+with a depth; green in the picture 12%, tree all round with no sky showing 87%; the phone sure of 4-13% of them at
+every distance):
+  - "Confirmed" by two other ten-second stretches: 70-90% of every kind at every distance to 50 ft. Too easy.
+  - "Confirmed" by pictures from two other PLACES (13 ft squares), beside the same points with each picture's depth
+    made wrong on purpose (times 0.6-0.8 or 1.25-1.6): green and solid 13-20 ft 86% against 76% wrong; 20-30 ft 83 / 78;
+    30-50 ft 77 / 65; not green and solid 92 / 84, 82 / 77, 72 / 63. Where the phone is sure of its depth the gap is
+    wider (30-50 ft, green and solid: 91 / 58) but those are 1,709 points of 23,732.
+  So PICTURES AGREEING IN A BLOCK DOES NOT JUDGE A TREE'S DEPTH ON THIS LOT: tree points fill the air and a wrong one is
+  agreed with nearly as often. That is also what tree-agree=4 is, so what it keeps here is not proved by it.
+HARD (all four walks with the 13 ft rule off, S6 48248123467 "default tree-all tree-depth", nothing published; 632,451
+tree cells, green 8%; a cell IN A CROWN when the lidar has a crown within 3 ft whose top is not more than 5 ft under it;
+as placed / slid to 0.7 of its distance / slid to 1.4):
+  - green: 13-20 ft 59 / 66 / 54%; 20-30 ft 74 / 70 / 74; 30-50 ft 81 / 80 / 80. 12 ft up or more: 88 / 83 / 97, 96 / 90 / 93,
+    96 / 96 / 91.
+  - not green: 64 / 65 / 63; 70 / 69 / 64; 74 / 73 / 67. 12 ft up or more: 87 / 78 / 88, 86 / 86 / 77, 85 / 86 / 74.
+  The lidar's crowns cover so much of this lot that a cell slid 30% nearer or 40% farther is in a crown as often. THE
+  LIDAR CANNOT JUDGE IT HERE EITHER. (Nothing reaches the file from past 50 ft.)
+So three witnesses (the walk's own agreement, the same from other places, the lidar's crowns) and none tells right from
+wrong on a wooded lot. Not "the depth is good", not "it is bad": not known.
+
+BUILT, A TRIAL FOR THE OWNER'S EYE (the one witness left): the study word tree-green keeps a far tree cell's depth when
+the cell is green in its picture ((2G - R - B) / (R + G + B) of 0.04 or more), bare crowns staying under the old rule;
+tree-all lifts the rule for every tree cell (a measure's word). The far cells kept still lose those under 6 ft and
+those in air the walk saw through (154). Not in the default.
+SPECULATION: only 8-12% of tree cells are green by that test; whether that is the pines' true share of what was seen or
+dark pine in shade failing the test is not known.
