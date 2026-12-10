@@ -8861,3 +8861,7 @@ HARD (S6 48435352653, "default tree-green" publish=yes, five walks; section 190'
 (with four walks 92,306): 12-25 ft 321,601, 25 ft up 205,721. The new walk's pictures are 41% tree (the others 5-24%).
 NOT MEASURED: how much of the rise is the new walk and how much the green rule (no "default" run on five walks'
 far-tree count read beside it); whether the points sit on the pines (the owner's look).
+HARD (the same S4, no green rule): kept where 4 pictures agree 619,721 of the same 1,402,812 cells; with the green
+rule 677,237 (163,572 + 513,665), so the rule adds 9% of cells and the new walk is most of the rise (far tree cells
+623,413 with four walks). The S4's and S6's point counts for use 5 differ (146,646 against 539,522) and are NOT
+reconciled; compare cells, or S6 with S6.
