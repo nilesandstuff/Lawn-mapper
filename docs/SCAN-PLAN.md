@@ -8850,3 +8850,14 @@ HARD (dry run on that walk): the 1,451 ft mark found by shape 3; the walk's own 
 3 ft 2 in. Shapes 1 and 2 did not match it (no other corner's mark lies within 8 ft of the wrong one).
 NOT BUILT: the live page still takes the wrong tap as the walk sliding while walking (app.js "marked again: the phone
 has it ... from where it had it"). Two marks of one corner far apart, with no third, are not judged.
+
+HARD (S4 48418576717, the second lot's five walks, 2026-12-10): applied for real. Walk 1796846156385: the 1,451 ft
+mark TAKEN OUT (shape 3), 7 marks stand, closing 33 ft 1 in -> 3 ft 2 in. And one NOT known of before: walk
+1796332044737, a mark at 1,174 ft, 7 in from another corner's mark and far from its own (shape 2), TAKEN OUT; closing
+44 ft 5 in -> 8 in, 5 marks stand. The other three walks: none. Ground with five walks: 6,692 squares stood on, 2,238
+BELIEVED (1,708 + 530 by many passes; was 1,689). SOLID 7,467 sq ft (was 7,298).
+HARD (S6 48435352653, "default tree-green" publish=yes, five walks; section 190's trial again): kept for green
+163,572 of 1,402,812 far tree cells; kept where 4 pictures agree 513,665 of 1,239,240; far tree points 539,522
+(with four walks 92,306): 12-25 ft 321,601, 25 ft up 205,721. The new walk's pictures are 41% tree (the others 5-24%).
+NOT MEASURED: how much of the rise is the new walk and how much the green rule (no "default" run on five walks'
+far-tree count read beside it); whether the points sit on the pines (the owner's look).
