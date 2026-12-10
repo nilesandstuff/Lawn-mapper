@@ -134,6 +134,8 @@ def main():
     by_sky = judged & (sky * 2 >= say)
     backed = judged & (tre * 5 >= say * 4)
     R, NEAR, FAR = slice(0, N), slice(N, 2 * N), slice(2 * N, 3 * N)
+    sky1, sky2, sky3n = judged & (sky >= 1), judged & (sky >= 2), judged & (sky >= 3)
+    thr2 = judged & (thru >= 2)
 
     def pc(x, m):
         return f"{100 * x[m].mean():.0f}%" if m.sum() else "-"
@@ -146,7 +148,22 @@ def main():
         return (f"     {nm}: {int(m.sum()):,} points, {int(j.sum()):,} judged; REFUTED {pc(refuted[R], j)} (by sky alone {pc(by_sky[R], j)}), backed {pc(backed[R], j)}"
                 f" | wrong on purpose, too near: refuted {pc(refuted[NEAR], jn)}, backed {pc(backed[NEAR], jn)}; too far: refuted {pc(refuted[FAR], jf)}, backed {pc(backed[FAR], jf)}")
 
+    def row2(nm, m):
+        if m.sum() < 150:
+            return f"     {nm}: too few ({int(m.sum()):,})"
+        j, jn, jf = judged[R] & m, judged[NEAR] & m, judged[FAR] & m
+        return (f"     {nm}: {int(j.sum()):,} judged; sky there in 1 picture or more {pc(sky1[R], j)}, 2 or more {pc(sky2[R], j)}, 3 or more {pc(sky3n[R], j)}; seen through by 2 or more {pc(thr2[R], j)}"
+                f" | too near on purpose: {pc(sky1[NEAR], jn)}, {pc(sky2[NEAR], jn)}, {pc(sky3n[NEAR], jn)}; {pc(thr2[NEAR], jn)}"
+                f" | too far on purpose: {pc(sky1[FAR], jf)}, {pc(sky2[FAR], jf)}, {pc(sky3n[FAR], jf)}; {pc(thr2[FAR], jf)}")
+
     every = np.ones(N, bool)
+    print("  A STRICTER READING: ANY PICTURE THAT SHOWS SKY THERE COUNTS (not half of them), by distance then by confidence past 13 ft:")
+    print(row2("all", every))
+    for bi, (_lo, _hi, bn) in enumerate(BANDS):
+        print(row2(bn, BAND == bi))
+    for lo, hi, cn in CONFS:
+        print(row2("confidence " + cn, (CONF >= lo) & (CONF < hi) & (BAND > 0)))
+    print(f"  THE PHONE'S CONFIDENCE ON TREE CELLS: " + ", ".join(f"{cn} {100 * ((CONF >= lo) & (CONF < hi)).mean():.0f}%" for lo, hi, cn in CONFS) + ".")
     print(f"  JUDGED = {MIN_SAY} pictures or more, taken {APART_M * 3.28084:.0f} ft or more from the point's own, have a say. REFUTED = half or more of them see sky there or see through. BACKED = four in five see tree there.")
     print("  EVERY TREE POINT:")
     print(row("all", every))
