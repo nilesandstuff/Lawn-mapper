@@ -8865,3 +8865,26 @@ HARD (the same S4, no green rule): kept where 4 pictures agree 619,721 of the sa
 rule 677,237 (163,572 + 513,665), so the rule adds 9% of cells and the new walk is most of the rise (far tree cells
 623,413 with four walks). The S4's and S6's point counts for use 5 differ (146,646 against 539,522) and are NOT
 reconciled; compare cells, or S6 with S6.
+
+## 192. A tree depth point checked by the other pictures: no teeth on the second lot (2026-12-10)
+
+The owner, 2026-12-10: "Should we use a hybrid approach, of depth points + pictures to match the shape of trees?
+Basically a sanity check on the points? Even if just for studying to see which depth confidence numbers we should
+trust". Built as a study: scan/tools/tree_sight_study.py, S9 study=sight. Up to 500 tree points a picture, each looked
+for in every picture taken 2 m or more from its own: sky there (a cell and its eight neighbours), seen through (a sure
+depth well past it), tree there, or hidden. The same points too near (x0.6-0.8) and too far (x1.25-1.6) on purpose.
+
+HARD (S9 48462099159, 48463926860; walk 1796846156385, 796 pictures, sky in 352, 352,340 points, 346,202 judged):
+  - half the witnesses refuting: real 0% refuted, 98% backed; too near 1% / 98%; too far 1% / 97%.
+  - ANY picture showing sky there: real 19% (2 or more 8%, 3 or more 4%); too near 20% / 8% / 5%; too far 21% / 11% /
+    7%. Seen through by 2 or more: real 4%, too near 7%, too far 3%. No band of distance separates them; the points
+    WITHIN 13 FT (kept today, trusted) have sky there 18% of the time themselves.
+  - by confidence past 13 ft: real points of 95-100% confidence have sky there MORE often (25%) than those of 0-10%
+    (19%); the wrong-on-purpose copies run within a few points of the real ones in every bin.
+  - THE PHONE'S CONFIDENCE ON TREE CELLS: 0-10% 86%, 10-30% 5%, 30-50% 3%, 50-75% 3%, 75-95% 1%, 95-100% 2%.
+So: this check does not tell a right tree depth from a wrong one here, and says nothing about which confidence to
+trust. With 189 and 190 that is four witnesses that saturate on this lot.
+SPECULATION (why): a crown is see-through and the lot is tree in every direction, so "tree there" is true nearly
+anywhere and "sky there" is true of real crown too; the walk's own pose error (about a degree, 188) moves a far point
+by a cell or more of the 72 x 128 label grid.
+NOT TRIED: the first lot (isolated bare trees against open sky), where the sky has more to say.
