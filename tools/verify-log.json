@@ -32,7 +32,7 @@
   "in-statewide": {
     "at": "2026-12-12",
     "ok": true,
-    "acres": 10.486
+    "acres": 1.66
   },
   "md-statewide": {
     "at": "2026-12-12",
@@ -3710,74 +3710,74 @@
     "acres": 19.371
   },
   "ok-osage": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 98.666
   },
   "ok-rogers": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 11.166
   },
   "ok-tulsa": {
-    "at": "2026-10-10",
-    "ok": false,
-    "why": "returned no parcels",
-    "since": "2026-10-10",
-    "strikes": 1
+    "at": "2026-12-12",
+    "ok": true,
+    "acres": 1.149
   },
   "ok-wagoner": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 0.765
   },
   "or-clackamas": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
-    "acres": 0.809
+    "acres": 106.88
   },
   "or-clatsop": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 96.75
   },
   "or-columbia": {
-    "at": "2026-10-10",
-    "ok": true,
-    "acres": 0.038
+    "at": "2026-12-12",
+    "ok": false,
+    "why": "layer metadata: fetch failed",
+    "since": "2026-12-12",
+    "strikes": 1
   },
   "or-coos": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 9.836
   },
   "or-crook": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 158.474
   },
   "or-curry": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 56.612
   },
   "or-deschutes": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
-    "acres": 1.091
+    "acres": 0.527
   },
   "or-douglas": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 121.758
   },
   "or-gilliam": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 141.961
   },
   "or-grant": {
-    "at": "2026-10-10",
+    "at": "2026-12-12",
     "ok": true,
     "acres": 0.161
   },

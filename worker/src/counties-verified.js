@@ -27,7 +27,7 @@
  * overwritten; change an importer or the verifier instead.
  *
  * 886 entries (25 statewide), of 1008 candidates.
- * Last run 2026-12-12: 49 verified of 60 tried.
+ * Last run 2026-12-12: 50 verified of 60 tried.
  */
 
 const VERIFIED_COUNTIES = {
@@ -5282,7 +5282,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"ParcelId","address":null},
     box: [-97.065,36.16,-95.969,37],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'ok-rogers': {
     name: "Rogers County, OK",
@@ -5291,7 +5291,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"CADASTRAL","address":null},
     box: [-95.816,36.075,-95.328,36.598],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'ok-tulsa': {
     name: "Tulsa County, OK",
@@ -5300,7 +5300,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"ParcelNo","address":null},
     box: [-96.299,35.856,-95.761,36.424],
-    checked: "2026-09-18",
+    checked: "2026-12-12",
   },
   'ok-wagoner': {
     name: "Wagoner County, OK",
@@ -5309,7 +5309,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"PARCELID","address":null},
     box: [-95.82,35.763,-95.207,36.163],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-clackamas': {
     name: "Clackamas County, OR",
@@ -5318,7 +5318,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"TLNO","address":null},
     box: [-122.869,44.885,-121.65,45.462],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-clatsop': {
     name: "Clatsop County, OR",
@@ -5327,7 +5327,7 @@ const VERIFIED_COUNTIES = {
     layer: 1,
     fields: {"pin":"TAXLOTKEY","address":null},
     box: [-124.092,45.759,-123.345,46.311],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-columbia': {
     name: "Columbia County, OR",
@@ -5345,7 +5345,7 @@ const VERIFIED_COUNTIES = {
     layer: 4,
     fields: {"pin":"TLID","address":null},
     box: [-124.522,42.655,-123.674,43.626],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-crook': {
     name: "Crook County, OR",
@@ -5354,7 +5354,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"MAPTAXLOT","address":null},
     box: [-121.109,43.697,-119.655,44.565],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-curry': {
     name: "Curry County, OR",
@@ -5363,7 +5363,7 @@ const VERIFIED_COUNTIES = {
     layer: 20,
     fields: {"pin":null,"address":null},
     box: [-124.575,41.973,-123.676,42.979],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-deschutes': {
     name: "Deschutes County, OR",
@@ -5372,7 +5372,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"TAXLOT","address":null},
     box: [-122.002,43.611,-119.896,44.394],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-douglas': {
     name: "Douglas County, OR",
@@ -5381,7 +5381,7 @@ const VERIFIED_COUNTIES = {
     layer: 7,
     fields: {"pin":"TAXID","address":null},
     box: [-124.238,42.676,-121.962,43.983],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-gilliam': {
     name: "Gilliam County, OR",
@@ -5390,7 +5390,7 @@ const VERIFIED_COUNTIES = {
     layer: 6,
     fields: {"pin":null,"address":null},
     box: [-120.652,45.063,-119.751,45.814],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-grant': {
     name: "Grant County, OR",
@@ -5399,7 +5399,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"MapTaxlot","address":null},
     box: [-119.687,43.939,-118.191,45.01],
-    checked: "2026-10-10",
+    checked: "2026-12-12",
   },
   'or-harney': {
     name: "Harney County, OR",
