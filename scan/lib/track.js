@@ -426,7 +426,7 @@ export function pictureOf(str) {
     let g; try { g = JSON.parse(str); } catch { return null; }
     if (!g) return null;
     const px = b64bytes(g.rgba);
-    return { w: g.w, h: g.h, pixels: px, rgb: (k) => [px[k * 4], px[k * 4 + 1], px[k * 4 + 2]], blob: Promise.resolve(new Blob([b64bytes(g.jpeg)], { type: 'image/jpeg' })), proj: g.proj, view: g.view };
+    return { w: g.w, h: g.h, pixels: px, rgb: (k) => [px[k * 4], px[k * 4 + 1], px[k * 4 + 2]], blob: Promise.resolve(new Blob([b64bytes(g.jpeg)], { type: 'image/jpeg' })), proj: g.proj, view: g.view, t: g.t ?? null };
   }
   let head; try { head = JSON.parse(`${str.slice(0, i)}}`); } catch { return null; }
   const r0 = i + 9, jpeg = str.slice(j + 10, str.length - 2);
@@ -441,7 +441,7 @@ export function pictureOf(str) {
   const rw = head.rw || head.w, rh = head.rh || head.h, small = rw !== head.w || rh !== head.h;
   const idx = small ? (k) => Math.min(rh - 1, Math.floor((Math.floor(k / head.w) * rh) / head.h)) * rw + Math.min(rw - 1, Math.floor(((k % head.w) * rw) / head.w)) : (k) => k;
   return {
-    w: head.w, h: head.h, pw: rw, ph: rh, proj: head.proj, view: head.view,
+    w: head.w, h: head.h, pw: rw, ph: rh, proj: head.proj, view: head.view, t: head.t ?? null,
     rgb: (k0) => { const k = idx(k0); return [at(k * 4), at(k * 4 + 1), at(k * 4 + 2)]; },
     get pixels() { if (!all) all = b64bytes(str.slice(r0, j)); return all; },
     blob: Promise.resolve(new Blob([b64bytes(jpeg)], { type: 'image/jpeg' })),

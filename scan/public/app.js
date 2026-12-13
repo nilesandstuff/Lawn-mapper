@@ -14,6 +14,7 @@ import { makeDrawer, lidarMeshes, OCC_RANGE, OCC_RANGE_FULL } from '/lib/draw.js
 import { lookMeshes } from '/lib/look.js';
 import { snapTo } from '/lib/lidar-marks.js';
 import { feetRecord, feetBuffer } from '/lib/feet.js';
+import { intoPicture, frameRing, turnBetween } from '/lib/keyframe.js';
 import { pointsBuffer } from '/lib/mappoints.js';
 import { nearRecord, nearBuffer } from '/lib/near.js';
 import { newHealth, noteHealth, healthSummary } from '/lib/health.js';
@@ -1306,6 +1307,7 @@ function nextTarget() {
 }
 
 function onFrame(f) {
+  if (f.view && f.proj && f.t != null) FRAMES.add(f.t, f.view, f.proj);   // which frame a depth snapshot came from is looked up here (inPicture)
   const t0 = performance.now();
   if (st.wperf && st.wperfAsked != null) { st.wperf.time('AR asked to first frame', t0 - st.wperfAsked); st.wperfAsked = null; pagePerf.stage('first frame'); }
   try { frameWork(f); } finally {
@@ -1552,12 +1554,12 @@ function frameWork(f) {
         const name = addKey(st.twin, now, odo, f.pose.position, f.pose.quaternion, g);
         g.blob.then((b) => b && sendTwin([{ name, type: 'image/jpeg', body: b }]), () => {});
         lap('twin: track, a picture');
-        const dep = keyDepth(f, name);
+        const dep = keyDepth(f, name, g);
         if (dep) sendTwin([dep]);
         /* THE OTHER TWO GRIDS IN TURNS OF THEIR OWN (2026-11-25): the three together held the page 124 ms a picture
            (worst 376) on the walk of 2026-11-24 21:48; each now waits for the frame to be drawn first. */
-        setTimeout(() => { try { const rdep = keyRaw(f, name); if (rdep) sendTwin(rdep.sem ? [rdep, rdep.sem] : [rdep]); } catch (e) { log(`twin raw depth: ${e.message}`); } }, 0);
-        setTimeout(() => { try { const sdep = keySmooth(f, name); if (sdep) sendTwin([sdep]); } catch (e) { log(`twin smooth depth: ${e.message}`); } }, 30);
+        setTimeout(() => { try { const rdep = keyRaw(f, name, g); if (rdep) sendTwin(rdep.sem ? [rdep, rdep.sem] : [rdep]); } catch (e) { log(`twin raw depth: ${e.message}`); } }, 0);
+        setTimeout(() => { try { const sdep = keySmooth(f, name, g); if (sdep) sendTwin([sdep]); } catch (e) { log(`twin smooth depth: ${e.message}`); } }, 30);
         lap('twin: a picture\'s three depth grids');
       }
     }
@@ -2884,14 +2886,16 @@ function prevKept() {
 }
 
 /** The depth grid of a picture just taken: key-NNNN.depth (see KEY_DEPTH), or null when there is no depth. */
-function keyDepth(f, name) {
+function keyDepth(f, name, g) {
   try {
     const D = f.depth?.dense ? f.depth.dense(KEY_DEPTH.nx, KEY_DEPTH.ny) : f.depth;
     if (!D?.at || !f.pose) return null;
     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + nx * ny);
     a[0] = nx; a[1] = ny;
     let n = 0;
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const R = inPicture(D, g, name, nx, ny, 65);
+    if (R) { for (let k = 0; k < nx * ny; k++) if (R.dist[k] > 0) { a[2 + k] = Math.round(R.dist[k] * 1000); n++; } }
+    else for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const p = D.at((i + 0.5) / nx, (j + 0.5) / ny);
       if (!p) continue;
       const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
@@ -2907,14 +2911,16 @@ function keyDepth(f, name) {
  *  not be matched from photo to photo or placed in 3D. ARCore also keeps a SMOOTHED depth with no holes (what hides
  *  the drawing behind real things). It is less sure, so it is kept apart and never read as measurement: a study may
  *  use it to say which shape of one photo is which shape of the next. The app only (bridge 5). */
-function keySmooth(f, name) {
+function keySmooth(f, name, g) {
   try {
     const D = f.depth?.smooth ? f.depth.smooth(KEY_DEPTH.nx, KEY_DEPTH.ny) : null;
     if (!D?.at || !f.pose) return null;
     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + nx * ny);
     a[0] = nx; a[1] = ny;
     let n = 0;
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const R = inPicture(D, g, name, nx, ny, 65);
+    if (R) { for (let k = 0; k < nx * ny; k++) if (R.dist[k] > 0) { a[2 + k] = Math.round(R.dist[k] * 1000); n++; } }
+    else for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const p = D.at((i + 0.5) / nx, (j + 0.5) / ny);
       if (!p) continue;
       const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
@@ -2924,26 +2930,47 @@ function keySmooth(f, name) {
   } catch { return null; }
 }
 
+/** A PICTURE'S DEPTH IN THE PICTURE'S OWN FRAME (2026-12-13; lib/keyframe.js; docs/SCAN-PLAN.md 193). The picture g
+ *  carries the pose of the camera frame it came from; the depth snapshot D came from another frame (its time D.t),
+ *  found in the page's memory of frames. -> intoPicture's result, or null when the frame is not known (then the old
+ *  way: cell for cell). What was done is noted on the picture's key: dms (the depth's frame after the picture's, ms),
+ *  dturn (degrees between them), re (1 = put into the picture's frame). */
+const FRAMES = frameRing(120);
+function inPicture(D, g, name, nx, ny, far) {
+  try {
+    if (!D?.at || !D.kind || D.t == null || !g?.view || !g?.proj) return null;   // the app's depth only (it says its frame's time)
+    const fr = FRAMES.at(D.t, 1);
+    const key = st.twin?.keys?.find((k) => k.name === name);
+    if (!fr) { if (key && key.re == null) key.re = 0; return null; }
+    const out = intoPicture(D, fr, { view: g.view, proj: g.proj }, nx, ny, { far });
+    if (out && key && key.re == null) { key.re = 1; if (g.t != null) key.dms = Math.round(fr.t - g.t); key.dturn = +turnBetween(fr.view, g.view).toFixed(2); }
+    return out;
+  } catch { return null; }
+}
+
 /** THE RAW DEPTH OF A PICTURE WITH NOTHING THROWN AWAY: key-NNNN.rdepth (the owner, 2026-11-20: "Every photo is
  *  supposed to have depth. That's why we switched to the raw depth API"). key-NNNN.depth is the raw depth too, but
  *  at the live confidence cut and to 30 m, and that left a distance under a fifth of its cells. This keeps every
  *  cell the camera gave, to 65 m, with how sure it was: Uint16 [nx, ny, nx*ny distances in mm (0 none), nx*ny
  *  confidences x 255]. A study chooses its cut afterwards. */
-function keyRaw(f, name) {
+function keyRaw(f, name, g) {
   try {
     const D = f.depth?.rawAll ? f.depth.rawAll(KEY_DEPTH.nx, KEY_DEPTH.ny) : null;
     if (!D?.at || !f.pose) return null;
     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + 2 * nx * ny);
     a[0] = nx; a[1] = ny;
     let n = 0;
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const R = inPicture(D, g, name, nx, ny, 65);
+    if (R) {
+      for (let k = 0; k < nx * ny; k++) if (R.dist[k] > 0) { a[2 + k] = Math.round(R.dist[k] * 1000); a[2 + nx * ny + k] = Math.round(255 * (R.conf ? R.conf[k] : 0)); n++; }
+    } else for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const x = (i + 0.5) / nx, y = (j + 0.5) / ny, p = D.at(x, y);
       if (!p) continue;
       const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
       if (d > 0 && d < 65) { a[2 + j * nx + i] = Math.round(d * 1000); a[2 + nx * ny + j * nx + i] = Math.round(255 * (D.conf(x, y) ?? 0)); n++; }
     }
     const out = n ? { name: name.replace(/\.jpg$/, '.rdepth'), type: 'application/octet-stream', body: new Blob([a.buffer]) } : null;
-    const sem = keySem(D, name, nx, ny);
+    const sem = keySem(D, name, nx, ny, R);
     return out ? Object.assign(out, { sem }) : sem ? { name: sem.name, type: sem.type, body: sem.body } : null;
   } catch { return null; }
 }
@@ -2955,16 +2982,16 @@ function keyRaw(f, name) {
  *  frame: Uint8 [nx lo, nx hi, ny lo, ny hi, nx*ny labels (ARCore's numbers 0 unlabeled, 1 sky, 2 building, 3 tree,
  *  ...; 255 none), nx*ny confidences x 255], rows from the top. Read by scan/tools/crown_sky_study.py: where the
  *  pictures say sky against where the lidar says crown, the owner's idea for what the depth cannot reach. */
-function keySem(D, name, nx, ny) {
+function keySem(D, name, nx, ny, R = null) {
   try {
     if (!D?.label) return null;
     const a = new Uint8Array(4 + 2 * nx * ny);
     a[0] = nx & 255; a[1] = nx >> 8; a[2] = ny & 255; a[3] = ny >> 8;
     let n = 0;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const x = (i + 0.5) / nx, y = (j + 0.5) / ny, l = D.label(x, y), k = SEM_LABELS.indexOf(l);
-      a[4 + j * nx + i] = k >= 0 ? k : 255;
-      a[4 + nx * ny + j * nx + i] = Math.round(255 * (D.labelConf ? D.labelConf(x, y) ?? 0 : 0));
+      const x = (i + 0.5) / nx, y = (j + 0.5) / ny, q = j * nx + i, l = R?.label ? R.label[q] : D.label(x, y), k = SEM_LABELS.indexOf(l);
+      a[4 + q] = k >= 0 ? k : 255;
+      a[4 + nx * ny + q] = Math.round(255 * (R?.labelConf ? R.labelConf[q] : D.labelConf ? D.labelConf(x, y) ?? 0 : 0));
       if (k >= 0) n++;
     }
     return n ? { name: name.replace(/\.jpg$/, '.sem'), type: 'application/octet-stream', body: new Blob([a.buffer]) } : null;

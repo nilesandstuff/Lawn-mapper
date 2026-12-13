@@ -8888,3 +8888,36 @@ SPECULATION (why): a crown is see-through and the lot is tree in every direction
 anywhere and "sky there" is true of real crown too; the walk's own pose error (about a degree, 188) moves a far point
 by a cell or more of the 72 x 128 label grid.
 NOT TRIED: the first lot (isolated bare trees against open sky), where the sky has more to say.
+
+## 193. A picture's depth came from another moment than the picture: the owner's lag, found and fixed in the page (2026-12-13)
+
+The owner, 2026-12-13, of 188's "about a degree": "That's... Odd... How could that be possible? Are you sure it's not
+that the photos and the AR at the same moment are suffering some sort of lag?"
+
+HARD (read from the code):
+  - A kept picture carries the pose of its OWN camera frame (ArEngine.snapPicture: one Frame gives the picture, its
+    view and its projection). Picture and pose are not out of step.
+  - Its grids are: the page takes the latest picture the app made (one every 0.7 s), and fills key-NNNN.depth,
+    .rdepth, .sdepth and .sem from the latest DEPTH snapshot (one every 0.2 s), cell for cell, the distance measured
+    from where the phone is at that moment. Every tool then casts those cells along the PICTURE'S rays.
+  - The raw depth picture inside a snapshot is given the pose and time of the frame it was fetched in, not its own
+    time (ArEngine.snapDepth: img.timestamp is read only to tell a new picture from a repeat). How old it is: NOT
+    MEASURED, not kept.
+HARD (S9 study=lag, 49172344524; walk 1796846156385, 797 pictures; scan/tools/lag_study.py): between a picture's own
+frame and the moment the page kept it the phone had TURNED 4.8 degrees in the middle (10.6 on 80%, 20.8 on 95%; over
+1 degree in 95% of pictures, over 3 in 69%) and MOVED 9.0 in (17.4 on 80%). It turns 14 degrees a second in the middle
+as it is carried (25 on 80%), so the turn seen is about 350 ms: half the 0.7 s between the app's pictures. A degree is
+8 of a picture's 480 pixels and 1.2 of the grid's 72 cells, so the grids sat about 6 cells off their picture in the
+middle. 188's "7 px" was the pairs that could be measured at all: the ones that had hardly turned.
+WHAT THIS TOUCHES: everything read from a picture's grids along the picture's rays or against the picture's pixels:
+the pictures' plants and far trees, the yard labeller's names put on depth cells, the green test, the near ground
+from pictures, 188-192's studies. NOT the walk's own live points (placed in the world by the depth's own pose).
+FIXED IN THE PAGE (scan/lib/keyframe.js intoPicture, scan/test/keyframe.test.js; app.js inPicture): the page keeps
+the last 120 frames' poses; a depth snapshot's frame is found by its time; its cells with a depth go, as points in
+the world, to the picture's cell they are seen in, with the distance from the picture's camera; cells with none
+(sky) are turned as directions. Each key now says re (1 = done), dms (depth's frame after the picture's, ms) and
+dturn (degrees). No app build needed. Walks made before this cannot be mended: the depth frame's pose was not kept.
+NOT DONE: the raw depth picture's own age (an app change: keep img.timestamp and the pose of that time); the tools
+do not yet read `re` to weigh old walks' picture grids less.
+SPECULATION: how much of the trees' mess, the walls' smear and one pass's 2-6 in of ground noise this was. To be
+measured on the first walk made after it: 189-192's studies again, and one pass's worth in ground-fix.
