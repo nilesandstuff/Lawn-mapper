@@ -36,7 +36,7 @@ async function plan(outFile = 'after-plan.txt') {
     newest.set(m[1], Math.max(newest.get(m[1]) || 0, t));
   }
   const walks = [];
-  for (const [id, t] of newest) { const meta = await json(`twins/${id}/meta.json`); walks.push({ id, map: meta?.map || null, settled: settledOf(now, t, await json(`twins/${id}/live.json`)) }); }
+  for (const [id, t] of newest) { const meta = await json(`twins/${id}/meta.json`); walks.push({ id, map: meta?.map || null, replayOf: meta?.replayOf || null, settled: settledOf(now, t, await json(`twins/${id}/live.json`)) }); }
   const markers = new Map();
   for (const map of new Set(walks.map((w) => w.map).filter(Boolean))) markers.set(map, await json(`auto/${map}.json`));
   const due = planOf(walks, markers, { repool: process.env.REPOOL === '1' });

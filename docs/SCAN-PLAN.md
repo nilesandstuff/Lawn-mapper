@@ -8921,3 +8921,12 @@ NOT DONE: the raw depth picture's own age (an app change: keep img.timestamp and
 do not yet read `re` to weigh old walks' picture grids less.
 SPECULATION: how much of the trees' mess, the walls' smear and one pass's 2-6 in of ground noise this was. To be
 measured on the first walk made after it: 189-192's studies again, and one pass's worth in ground-fix.
+
+THE TEST OF 193 MAY BE A REPLAY (the owner, 2026-12-14: "Would replaying recorded walks suffice?"). Yes: a replay runs
+ARCore on the recording and the page keeps its pictures and grids as on a live walk, so intoPicture runs; and the same
+walk is then had both ways, which a new walk is not. HARD (scan-deploy walks, 2026-12-14): recordings on the site, 7:
+1796674435810 (1,390 MB, second lot), 1796506957481 (900 MB, second lot), 1795898565063 (1,079 MB, first lot),
+1795728472189, 1795720228639, 1795203591368, 1795203504329. The tree walk 1796846156385 was not recorded. A replay now
+says replayOf in its meta.json and the automatic map update leaves it out (afterplan.js planOf): nothing left it out
+before, so it would have been pooled with the walk it replays. NOT A TEST OF: the raw depth picture's own age (the
+same in a replay), or anything a new route would see.

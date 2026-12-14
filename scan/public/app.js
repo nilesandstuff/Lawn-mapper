@@ -1082,7 +1082,7 @@ async function startAR(engine, { anyway = false } = {}) {
   st.surfCount = { grass: 0, pave: 0 };
   st.chosen = null; st.undoMarks = [];
   // the walk's twin (scan/lib/twin.js): its points, track and pictures go up to the site as it goes (src/twin.js)
-  st.twin = newTwin({ walk: `${st.walk.startedAt}`, map: st.map || null, engine, started: st.walk.startedAt });
+  st.twin = newTwin({ walk: `${st.walk.startedAt}`, map: st.map || null, engine, started: st.walk.startedAt, replayOf: st.replayOf || null });   // a replay says so in its meta.json: the map's update leaves it out (afterplan.js)
   st.twinUp = { queue: [], busy: false, off: null, sent: 0, failed: 0 };
   // for what only a dev build adds (the thermal camera, public/thermal.js): a walk began
   document.dispatchEvent(new CustomEvent('yard-walk', { detail: { phase: 'start', walk: `${st.walk.startedAt}`, replay: !!st.replayOf, placement: placementNow, send: (name, body) => sendTwin([{ name, type: 'application/json', body }]) } }));

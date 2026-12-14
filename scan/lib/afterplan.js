@@ -49,7 +49,9 @@ const RANK = { ref: 1, undefined: 2, own: 3, none: 4 };
  */
 export function planOf(walks, markers, { repool = false } = {}) {
   const byMap = new Map();
-  for (const w of walks) { if (!w.map || !w.settled) continue; if (!byMap.has(w.map)) byMap.set(w.map, []); byMap.get(w.map).push(w.id); }
+  // A REPLAY IS NOT A WALK OF ITS MAP (2026-12-14): it is an earlier walk run through ARCore again, a test; pooled
+  // with the walk it replays it would vouch for that walk's points a second time
+  for (const w of walks) { if (!w.map || !w.settled || w.replayOf) continue; if (!byMap.has(w.map)) byMap.set(w.map, []); byMap.get(w.map).push(w.id); }
   const out = [];
   for (const [map, ids] of byMap) {
     const mk = markerOf(markers.get(map)), known = new Set([...mk.walks, ...mk.left]);

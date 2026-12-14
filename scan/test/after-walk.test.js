@@ -7,6 +7,9 @@ const W = (id, map, settled = true) => ({ id, map, settled });
 const P = (plan) => plan.map(([pool, left]) => [pool.join(','), left.join(',')]);
 assert.deepEqual(P(planOf([W('3', 'a'), W('2', 'a'), W('9', 'b'), W('8', 'c', false), W('7', null)], new Map([['a', ['2', '1']], ['b', ['9']]]))), [['3,2,1', '']]);
 assert.deepEqual(P(planOf([W('5', 'a')], new Map())), [['5', '']]);
+// a replay is left out of its map's update: it would vouch for the walk it replays a second time
+assert.deepEqual(P(planOf([W('5', 'a'), { ...W('6', 'a'), replayOf: '5' }], new Map())), [['5', '']]);
+assert.deepEqual(P(planOf([{ ...W('6', 'a'), replayOf: '5' }], new Map())), []);
 // ten at the most (six until 2026-11-27); the rest named as left out
 const many = ['20', '19', '18', '17', '16', '15', '14', '13', '12', '11'];
 assert.deepEqual(P(planOf([W('21', 'a'), W('3', 'a')], new Map([['a', { walks: many, left: ['3'], placed: {} }]]))), [['21,20,19,18,17,16,15,14,13,12', '11,3']]);

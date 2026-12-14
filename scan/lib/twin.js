@@ -50,8 +50,8 @@ export const CLOUD_REC = 6, TRACK_REC = 10, LABEL_REC = 4;
 export const LABELS = ['unlabeled', 'sky', 'building', 'tree', 'road', 'sidewalk', 'terrain', 'structure', 'object', 'vehicle', 'person', 'water'];
 export const FLUSH_EVERY = 15000;    // ms between uploads of what has piled up
 
-export function newTwin({ walk, map = null, engine = null, started = Date.now() } = {}) {
-  return { walk: String(walk), map, engine, started, cloud: [], labels: [], labelled: false, weak: [], weakLabels: [], track: [], keys: [], vox: new Map(), seq: { cloud: 0, track: 0, key: 0 }, lastPose: -Infinity, lastKey: null, flushedAt: started, counts: { points: 0, poses: 0, keys: 0, parts: 0, failed: 0 }, camera: null };
+export function newTwin({ walk, map = null, engine = null, started = Date.now(), replayOf = null } = {}) {
+  return { walk: String(walk), map, engine, started, replayOf: replayOf ? String(replayOf) : null, cloud: [], labels: [], labelled: false, weak: [], weakLabels: [], track: [], keys: [], vox: new Map(), seq: { cloud: 0, track: 0, key: 0 }, lastPose: -Infinity, lastKey: null, flushedAt: started, counts: { points: 0, poses: 0, keys: 0, parts: 0, failed: 0 }, camera: null };
 }
 
 const sec = (tw, now) => (now - tw.started) / 1000;
@@ -159,7 +159,7 @@ export function flush(tw, now, live = null) {
   tw.counts.parts += out.length;
   return out;
 }
-export const metaOf = (tw) => ({ walk: tw.walk, map: tw.map, engine: tw.engine, depthType: tw.depthType || null, started: new Date(tw.started).toISOString(), camera: tw.camera, voxelM: VOXEL, cloudRecord: ['t', 'odo', 'x', 'y', 'z', 'ground'], labelRecord: ['label + 1 (0 none)', 'label confidence x 255', 'depth confidence x 255 (0 not given)', 'flags (1 spike, 2 geospatial depth, 4 weak: depth under the live confidence cut, 8 seen again from another place)'], labels: LABELS, trackRecord: ['t', 'odo', 'x', 'y', 'z', 'qx', 'qy', 'qz', 'qw', 'tracking'] });
+export const metaOf = (tw) => ({ walk: tw.walk, map: tw.map, ...(tw.replayOf ? { replayOf: tw.replayOf } : {}), engine: tw.engine, depthType: tw.depthType || null, started: new Date(tw.started).toISOString(), camera: tw.camera, voxelM: VOXEL, cloudRecord: ['t', 'odo', 'x', 'y', 'z', 'ground'], labelRecord: ['label + 1 (0 none)', 'label confidence x 255', 'depth confidence x 255 (0 not given)', 'flags (1 spike, 2 geospatial depth, 4 weak: depth under the live confidence cut, 8 seen again from another place)'], labels: LABELS, trackRecord: ['t', 'odo', 'x', 'y', 'z', 'qx', 'qy', 'qz', 'qw', 'tracking'] });
 
 /**
  * The state worth keeping as it stands: the lidar's kept fixes and the references' marks (each with its moment of
