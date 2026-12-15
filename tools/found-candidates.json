@@ -1,6 +1,6 @@
 {
   "foundBy": "tools/find-parcels.js",
-  "foundAt": "2026-12-13",
+  "foundAt": "2026-12-15",
   "note": "Candidates only, from parcel_gaps. Nothing here is coverage until verify-counties.js says so.",
   "candidates": [
     {
@@ -53,6 +53,44 @@
         "address": null
       },
       "fallbacks": []
+    },
+    {
+      "key": "mi-livingston",
+      "name": "Livingston County, MI",
+      "fips": "26093",
+      "service": "https://services2.arcgis.com/PrYwGqAi1wKjoFb1/arcgis/rest/services/Livingston_County_Parcels/FeatureServer",
+      "layer": 0,
+      "layerName": "Livingston County Parcels",
+      "fields": {
+        "pin": null,
+        "address": "P_ADDR_F"
+      },
+      "fallbacks": [
+        {
+          "service": "https://services.arcgis.com/UXQEHQCHWaibJCHV/arcgis/rest/services/Oceola_TaxParcels/FeatureServer",
+          "layer": 0,
+          "fields": {
+            "pin": null,
+            "address": "P_ADDR_F"
+          }
+        },
+        {
+          "service": "https://services8.arcgis.com/Xw2noN9QenxLDAX7/arcgis/rest/services/Parcels/FeatureServer",
+          "layer": 0,
+          "fields": {
+            "pin": null,
+            "address": "P_ADDR_F"
+          }
+        },
+        {
+          "service": "https://services.arcgis.com/yeYg03mjbtMq0AyY/arcgis/rest/services/Hartland_Parcels_And_Zoning_Layers_2025_(local)/FeatureServer",
+          "layer": 1,
+          "fields": {
+            "pin": null,
+            "address": "P_ADDR_F"
+          }
+        }
+      ]
     },
     {
       "key": "mi-washtenaw",
