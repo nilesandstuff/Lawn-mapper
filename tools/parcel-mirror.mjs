@@ -35,7 +35,11 @@ import { waterIdOf, WATER_PREFIX } from '../worker/src/water-copy.js';
 
 export const TILE = 0.5;                       // degrees: 10 x 10 cells
 const PER = Math.round(TILE / CELL);
-const MAX_AGE_DAYS = Number(process.env.MAX_AGE_DAYS || 30);
+/* SIX MONTHS, NOT ONE (the owner, 2026-12-15: "Yes, change it to every 6 months"). At a month, the copy had no sooner
+   finished than it began again: 40,000 to 75,000 cells written a day without end, 2.3 million R2 writes from
+   2026-11-15 to 12-14 against a free million, $9 on the bill (workflow 49, tools/r2-usage.mjs). Parcel lines change
+   slowly, and the site says how old a copy is when it uses one. */
+const MAX_AGE_DAYS = Number(process.env.MAX_AGE_DAYS || 180);
 const RETRY_FAILED_DAYS = 3;
 export const FALLBACKS_AT = '2026-11-18T05:40:00Z';   // smaller squares, pages by count, halved pages, the wider file search, the whole layer by ids (every endpoint), pages without the number, waiting out a 429
 const BUDGET_MS = Math.min(320, Number(process.env.BUDGET_MIN) || 320) * 60e3;

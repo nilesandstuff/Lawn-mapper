@@ -3,7 +3,7 @@ name: P2. Parcel mirror
 # OUR OWN COPY OF EVERY COUNTY'S PARCELS (tools/parcel-mirror.mjs, worker/src/parcel-mirror.js; core session,
 # 2026-11-09). The owner, after a county's parcel server began asking for a login: fetch every parcel of every county
 # hooked up, "so this can't happen again". Each run copies the stalest services for about five hours and the next run
-# carries on; a service is copied again once its copy is a month old. The site uses the copy only when a county's
+# carries on; a service is copied again once its copy is six months old (the owner, 2026-12-15; a month cost $9 of R2 writes). The site uses the copy only when a county's
 # server cannot be asked, and says how old it is. A server that cannot be copied (it refuses, or will not list its
 # parcels) is copied from the parcel file its county publishes on its own portal, when there is one.
 #
