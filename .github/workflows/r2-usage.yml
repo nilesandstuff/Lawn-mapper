@@ -1,0 +1,29 @@
+name: 49. What is writing to R2 (the bill's Class A operations)
+
+# The owner's Cloudflare bill, 2026-12-15: "R2 Storage Class A Operations... $9". Cloudflare's own analytics, asked
+# with the deploy's token: writes and listings by bucket, by kind and by day (tools/r2-usage.mjs). Counts and bucket
+# names only. Free.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'How many days back (at most 90)'
+        default: '35'
+
+jobs:
+  usage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: The operations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DAYS: ${{ inputs.days || '35' }}
+        run: |
+          [[ "$DAYS" =~ ^[0-9]{1,2}$ ]] || { echo "days: a number"; exit 1; }
+          node tools/r2-usage.mjs "days=$DAYS"
