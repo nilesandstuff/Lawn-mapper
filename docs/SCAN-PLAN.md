@@ -8979,4 +8979,32 @@ the sparse truth).
 HARD (S10 49924716292, the shortest recording): the video is 640 x 480, 28 frames a second, with 12 data streams
 beside it. Ubuntu's packaged COLMAP does not start (a library of its own missing): the runner uses COLMAP's own image.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far $0.
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $1 (an estimate: Modal's bill cannot be read from here).
+  - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand;
+    most likely the dense step (PatchMatch at its defaults on every frame). About $1 at L4's rate. Since then each
+    step says it is alive every minute, dense depth is on every second frame with lighter settings, and it has a
+    time limit.
+
+## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
+
+The owner's replay 1797457489763 (of the second lot's walk 1796674435810; 11 min, 557 pictures; the page of
+2026-12-14). HARD:
+  - THE FIX RAN (S9 lag 49926359480): 537 of 556 pictures had their grids put into the picture's frame (19: the
+    depth's frame not found); the depth's frame 300 ms after the picture's in the middle (-40 to 640); the turn taken
+    out 3.3 degrees in the middle, 8.2 on 80%, 15.7 on 95%.
+  - MATCHING BETWEEN PICTURES AGAINST THE PHONE'S OWN DEPTH (S9 parallax; the replay 49926504961, the original
+    49927858737; 120 pictures each, the same study as 188):
+        the phone's sure depth        the original (no fix)                  the replay (fixed)
+        5-13 ft (the judge)           apart 38% in the middle, 25% within 10%   14%, 45% within 10%
+        13-20 ft                      25%, 43% within 15%                       5%, 65% within 15%
+        20-30 ft                      19%, 48% within 15%                       5%, 72% within 15%
+        30-39 ft                      13%, 52% within 15%                       18%, 44% within 15% (59 cells)
+    the phone's sure points put into the very next picture: alike where foretold 13% -> 19%, the one shift that
+    sets them right 13 px -> 6 px in the middle.
+  So 188's verdict is withdrawn in part: where matching gives a distance at all it agrees with the phone's sure depth
+  to 5% at 13-30 ft once the grids sit on their pictures. STILL TRUE: it gives a distance to only 5-8% of cells, and
+  pictures a second apart (2.3 ft) show a near thing too differently to match (19% alike).
+  - THE OTHER PICTURES AS WITNESS (192's study; the replay 49931320042): still no teeth overall (sky there in 1
+    picture or more: real 4%, too near 4%, too far 4%). One thing new, on few points: among the phone's SURE tree
+    points past 13 ft (confidence 95-100%, 1,546), seen through by 2 pictures or more: real 0%, too near on purpose
+    12%, too far 0%. The original's and the depth study's numbers follow.
