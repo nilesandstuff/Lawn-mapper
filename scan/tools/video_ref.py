@@ -112,6 +112,9 @@ def read_model(d):
     cams.sort(key=lambda c: c[0])
     xyz, rgb, err, seen = [], [], [], []
     pf = os.path.join(d, "points3D.txt")
+    if os.path.exists(os.path.join(d, "points.npz")):          # the points as arrays (video_ref_modal.py)
+        z = np.load(os.path.join(d, "points.npz"))
+        return cams, z["xyz"].astype(np.float64), z["rgb"], z["err"].astype(np.float64), z["seen"].astype(np.int64)
     if os.path.exists(pf):
         with open(pf) as f:
             for ln in f:
@@ -374,19 +377,40 @@ def do_probe(mp4):
 
 
 def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096):
-    """COLMAP on this machine's processor: one camera for every frame, neighbours in time matched (and, with a
-    vocabulary file, places come back to), every camera solved together."""
+    """COLMAP on this machine's processor: one camera for every frame, neighbours in time matched and places come back
+    to matched too (a vocabulary of picture words finds them), every camera solved together. The option names differ
+    between COLMAP's versions, so they are read from its own help."""
     os.makedirs(work, exist_ok=True)
     db, sp = os.path.join(work, "db.db"), os.path.join(work, "sparse")
     os.makedirs(sp, exist_ok=True)
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
-    run = lambda a: subprocess.run(["colmap"] + a, check=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    logf = os.path.join(work, "colmap.log")
+
+    def run(a):
+        with open(logf, "ab") as f:
+            r = subprocess.run(["colmap"] + a, env=env, stdout=f, stderr=subprocess.STDOUT)
+        if r.returncode != 0:
+            tail = subprocess.run(["tail", "-n", "8", logf], capture_output=True, text=True).stdout
+            raise RuntimeError(f"colmap {a[0]} failed: " + re.sub(r"f\d{6}\.jpg", "a frame", tail)[-900:])
+
+    helped = lambda c: (lambda r: (r.stdout or "") + (r.stderr or ""))(subprocess.run(["colmap", c, "-h"], capture_output=True, text=True, env=env))
+    gx = "--FeatureExtraction.use_gpu" if "FeatureExtraction.use_gpu" in helped("feature_extractor") else "--SiftExtraction.use_gpu"
+    gm = "--FeatureMatching.use_gpu" if "FeatureMatching.use_gpu" in helped("sequential_matcher") else "--SiftMatching.use_gpu"
     run(["feature_extractor", "--database_path", db, "--image_path", frames_dir, "--ImageReader.single_camera", "1", "--ImageReader.camera_model", "OPENCV",
-         "--SiftExtraction.use_gpu", "0", "--SiftExtraction.max_num_features", str(feats)])
-    m = ["sequential_matcher", "--database_path", db, "--SiftMatching.use_gpu", "0", "--SequentialMatching.overlap", str(overlap), "--SequentialMatching.quadratic_overlap", "1"]
-    if vocab and os.path.exists(vocab):
-        m += ["--SequentialMatching.loop_detection", "1", "--SequentialMatching.vocab_tree_path", vocab, "--SequentialMatching.loop_detection_period", "5", "--SequentialMatching.loop_detection_num_images", "30"]
-    run(m)
+         gx, "0", "--SiftExtraction.max_num_features", str(feats)])
+    base = ["sequential_matcher", "--database_path", db, gm, "0", "--SequentialMatching.overlap", str(overlap), "--SequentialMatching.quadratic_overlap", "1"]
+    loop = ["--SequentialMatching.loop_detection", "1", "--SequentialMatching.loop_detection_period", "5", "--SequentialMatching.loop_detection_num_images", "30"]
+    tied = None
+    for how, extra in (("its own vocabulary", []), ("the older vocabulary file", ["--SequentialMatching.vocab_tree_path", vocab] if vocab and os.path.exists(vocab) else None), (None, [])):
+        if extra is None:
+            continue
+        try:
+            run(base + (loop + extra if how else []))
+            tied = how
+            break
+        except RuntimeError as e:
+            print(f"  (matching with {how or 'no vocabulary'}: {str(e)[:160]})")
+    print("  Places come back to: " + (f"tied by {tied}." if tied else "NOT TIED (neighbours in time only)."))
     run(["mapper", "--database_path", db, "--image_path", frames_dir, "--output_path", sp])
     best, bn = None, -1
     for d in sorted(os.listdir(sp)):

@@ -80,14 +80,16 @@ jobs:
         run: |
           set -o pipefail
           [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ ]] || { echo "fps, width, seconds: numbers"; exit 1; }
-          sudo apt-get install -y -qq colmap > /dev/null
-          colmap -h 2>&1 | head -2 || true
+          # COLMAP FROM ITS OWN IMAGE (2026-12-16: Ubuntu's packaged colmap will not start, a library of its own missing):
+          # a small script named colmap runs it in the image, this folder shared at the same path
+          docker pull -q colmap/colmap:latest > /dev/null
+          printf '#!/bin/sh\nexec docker run --rm -u "$(id -u):$(id -g)" -e QT_QPA_PLATFORM=offscreen -e HOME=/tmp -v "%s:%s" -w "%s" colmap/colmap:latest colmap "$@"\n' "$PWD" "$PWD" "$PWD" | sudo tee /usr/local/bin/colmap > /dev/null
+          sudo chmod +x /usr/local/bin/colmap
+          colmap help 2>&1 | head -1 | cut -c1-80 || true
           SRC=rec/recording.mp4
           if [ "$SECONDS_" != 0 ]; then ffmpeg -v error -i rec/recording.mp4 -t "$SECONDS_" -map 0:v -c copy rec/cut.mp4 && SRC=rec/cut.mp4; fi
           python -I scan/tools/video_ref.py frames "$SRC" frames "fps=$FPS" "width=$WIDTH"
-          curl -sS -L --max-time 300 -o vocab.bin https://demuc.de/colmap/vocab_tree_flickr100K_words32K.bin || rm -f vocab.bin
-          [ -s vocab.bin ] && echo "  The vocabulary for coming back to a place: $(( $(stat -c %s vocab.bin) / 1000000 )) MB." || echo "  No vocabulary file: places come back to are not tied (neighbours in time only)."
-          /usr/bin/time -f "  COLMAP took %e s" python -I scan/tools/video_ref.py sfm frames work $([ -s vocab.bin ] && echo "vocab=vocab.bin")
+          /usr/bin/time -f "  COLMAP took %e s" python -I scan/tools/video_ref.py sfm "$PWD/frames" "$PWD/work"
           mkdir -p model && cp work/model/*.txt model/
       - name: Solved on Modal's GPU
         if: ${{ inputs.where == 'modal' }}

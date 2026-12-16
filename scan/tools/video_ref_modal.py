@@ -1,0 +1,231 @@
+"""
+A WALK'S VIDEO SOLVED TOGETHER, ON MODAL (core session, 2026-12-16; docs/SCAN-PLAN.md 195; scan/tools/video_ref.py has
+the why and how the result is laid on the walk). Run by workflow S10 with where=modal. PAID: the AR allotment
+(CLAUDE.md), its running total kept in docs/SCAN-PLAN.md.
+
+    modal run scan/tools/video_ref_modal.py --mp4 rec/recording.mp4 --out model --fps 4 --dense no --tag <walk>
+
+Three steps, each on the machine it needs, sharing one private volume (lawn-scan-video/<tag>/):
+  match   (GPU, minutes)   frames from the video; COLMAP's features; neighbours in time matched, and places come back
+                           to found by a vocabulary of picture words and matched too (loop closure)
+  solve   (processors)     every camera and point solved together (COLMAP's mapper); the largest piece kept
+  dense   (GPU, optional)  each frame's depth from its neighbours (PatchMatch stereo), kept only where frames agree,
+                           fused to one cloud
+
+Out, in --out: images.txt (each frame's pose; COLMAP's own format, the 2D points left out), points.npz (the matched
+points: xyz, rgb, err px, seen frames), cameras.txt, and with dense fused.ply (one point a 2 cm cube), plus run.json
+(counts and seconds). The log carries counts and seconds only: no frame names, no pictures.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+import modal
+
+GPU = os.environ.get("MODAL_GPU", "L4")
+app = modal.App("lawn-scan-video")
+vol = modal.Volume.from_name("lawn-scan-video", create_if_missing=True)
+image = (
+    modal.Image.from_registry("colmap/colmap:latest", add_python="3.11")
+    .entrypoint([])
+    .apt_install("ffmpeg", "curl")
+    .pip_install("numpy<2")
+)
+ROOT = "/v"
+
+
+def sh(args, log, timeout=None):
+    """A command, its output kept in a file on the volume (COLMAP names every frame as it goes). -> seconds."""
+    t0 = time.time()
+    with open(log, "ab") as f:
+        f.write((" ".join(args) + "\n").encode())
+        r = subprocess.run(args, stdout=f, stderr=subprocess.STDOUT, timeout=timeout, env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
+    if r.returncode != 0:
+        tail = subprocess.run(["tail", "-n", "12", log], capture_output=True, text=True).stdout
+        import re
+        raise RuntimeError(f"{args[1] if len(args) > 1 else args[0]} failed ({r.returncode}): " + re.sub(r"f\d{6}\.jpg", "a frame", tail)[-1200:])
+    return time.time() - t0
+
+
+def colmap_help(cmd):
+    r = subprocess.run(["colmap", cmd, "-h"], capture_output=True, text=True, env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
+    return (r.stdout or "") + (r.stderr or "")
+
+
+@app.function(image=image, gpu=GPU, volumes={ROOT: vol}, timeout=60 * 60, cpu=8.0, memory=16384)
+def match(tag: str, fps: float, width: int, seconds: int, feats: int = 8192) -> dict:
+    d = f"{ROOT}/{tag}"
+    fr, db, log = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt"
+    subprocess.run(["rm", "-rf", fr, db, f"{d}/sparse", f"{d}/dense", log, f"{d}/out"])
+    os.makedirs(fr, exist_ok=True)
+    out = {}
+    # the video's largest picture stream, as the camera took it
+    pr = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", f"{d}/recording.mp4"], capture_output=True, text=True).stdout or "{}")
+    vids = [s for s in pr.get("streams", []) if s.get("codec_type") == "video"]
+    if not vids:
+        raise RuntimeError("no video in the recording")
+    v = max(vids, key=lambda s: (s.get("width") or 0) * (s.get("height") or 0))
+    vf = f"fps={fps}" + (f",scale={width}:-2" if width and width < (v.get("width") or 0) else "")
+    t = sh(["ffmpeg", "-v", "error", "-noautorotate"] + (["-t", str(seconds)] if seconds else []) + ["-i", f"{d}/recording.mp4", "-map", f"0:{v['index']}", "-vf", vf, "-q:v", "2", f"{fr}/f%06d.jpg"], log)
+    n = len(os.listdir(fr))
+    out.update(frames=n, stream=[v.get("width"), v.get("height")], frames_s=round(t))
+    ver = subprocess.run(["colmap", "help"], capture_output=True, text=True).stdout.split("\n")[0][:80]
+    out["colmap"] = ver
+    hx = colmap_help("feature_extractor")
+    gpu_x = "--FeatureExtraction.use_gpu" if "FeatureExtraction.use_gpu" in hx else "--SiftExtraction.use_gpu"
+    t = sh(["colmap", "feature_extractor", "--database_path", db, "--image_path", fr, "--ImageReader.single_camera", "1", "--ImageReader.camera_model", "OPENCV",
+            gpu_x, "1", "--SiftExtraction.max_num_features", str(feats)], log)
+    out["features_s"] = round(t)
+    hm = colmap_help("sequential_matcher")
+    gpu_m = "--FeatureMatching.use_gpu" if "FeatureMatching.use_gpu" in hm else "--SiftMatching.use_gpu"
+    base = ["colmap", "sequential_matcher", "--database_path", db, gpu_m, "1", "--SequentialMatching.overlap", "15", "--SequentialMatching.quadratic_overlap", "1"]
+    loop = ["--SequentialMatching.loop_detection", "1", "--SequentialMatching.loop_detection_period", "5", "--SequentialMatching.loop_detection_num_images", "40"]
+    how = None
+    # the vocabulary: this COLMAP's own (it fetches its default by itself), else the older file, else none
+    for name, extra in (("its own vocabulary", []), ("the older vocabulary file", ["old"]), (None, None)):
+        try:
+            if name is None:
+                t = sh(base, log); how = "NOT TIED: no vocabulary could be used (neighbours in time only)"
+            elif extra == ["old"]:
+                vt = f"{d}/vocab.bin"
+                if not os.path.exists(vt):
+                    subprocess.run(["curl", "-sS", "-L", "--max-time", "300", "-o", vt, "https://demuc.de/colmap/vocab_tree_flickr100K_words32K.bin"])
+                t = sh(base + loop + ["--SequentialMatching.vocab_tree_path", vt], log); how = f"tied by {name}"
+            else:
+                t = sh(base + loop, log); how = f"tied by {name}"
+            break
+        except RuntimeError as e:
+            out.setdefault("match_tries", []).append(str(e)[:200])
+    out.update(match_s=round(t), places_come_back_to=how)
+    vol.commit()
+    return out
+
+
+@app.function(image=image, volumes={ROOT: vol}, timeout=5 * 60 * 60, cpu=16.0, memory=32768)
+def solve(tag: str, how: str = "mapper") -> dict:
+    import numpy as np
+    d = f"{ROOT}/{tag}"
+    fr, db, log, sp = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt", f"{d}/sparse"
+    os.makedirs(sp, exist_ok=True)
+    out = {"how": how}
+    if how == "global" and "global_mapper" in subprocess.run(["colmap", "help"], capture_output=True, text=True).stdout:
+        t = sh(["colmap", "global_mapper", "--database_path", db, "--image_path", fr, "--output_path", sp], log)
+    else:
+        out["how"] = "mapper"
+        t = sh(["colmap", "mapper", "--database_path", db, "--image_path", fr, "--output_path", sp, "--Mapper.num_threads", "16",
+                "--Mapper.ba_global_function_tolerance", "0.000001"], log)
+    out["solve_s"] = round(t)
+    pieces = []
+    for m in sorted(os.listdir(sp)):
+        f = os.path.join(sp, m, "images.bin")
+        if os.path.exists(f):
+            pieces.append((os.path.getsize(f), os.path.join(sp, m)))
+    if not pieces:
+        raise RuntimeError("COLMAP solved nothing")
+    pieces.sort(reverse=True)
+    best = pieces[0][1]
+    txt = f"{d}/out"
+    os.makedirs(txt, exist_ok=True)
+    sh(["colmap", "model_converter", "--input_path", best, "--output_path", txt, "--output_type", "TXT"], log)
+    with open(f"{d}/best.txt", "w") as f:
+        f.write(best)
+    # the poses alone (the 2D points of every frame are most of the file), and the points as arrays
+    poses, n_img = [], 0
+    with open(f"{txt}/images.txt") as f:
+        lines = [x for x in f if not x.startswith("#")]
+    for k in range(0, len(lines) - 1, 2):
+        poses.append(lines[k].rstrip("\n") + "\n\n"); n_img += 1
+    with open(f"{txt}/images.txt", "w") as f:
+        f.write("".join(poses))
+    xyz, rgb, err, seen = [], [], [], []
+    with open(f"{txt}/points3D.txt") as f:
+        for ln in f:
+            if ln.startswith("#"):
+                continue
+            p = ln.split()
+            if len(p) < 8:
+                continue
+            xyz.append((float(p[1]), float(p[2]), float(p[3]))); rgb.append((int(p[4]), int(p[5]), int(p[6]))); err.append(float(p[7])); seen.append((len(p) - 8) // 2)
+    np.savez_compressed(f"{txt}/points.npz", xyz=np.array(xyz, np.float32).reshape(-1, 3), rgb=np.array(rgb, np.uint8).reshape(-1, 3), err=np.array(err, np.float32), seen=np.array(seen, np.uint16))
+    os.remove(f"{txt}/points3D.txt")
+    out.update(pieces=len(pieces), frames_solved=n_img, points=len(xyz))
+    vol.commit()
+    return out
+
+
+@app.function(image=image, gpu=GPU, volumes={ROOT: vol}, timeout=6 * 60 * 60, cpu=8.0, memory=32768)
+def dense_cloud(tag: str, size: int = 1000) -> dict:
+    import numpy as np
+    d = f"{ROOT}/{tag}"
+    fr, log, dn = f"{d}/frames", f"{d}/log.txt", f"{d}/dense"
+    best = open(f"{d}/best.txt").read().strip()
+    out = {}
+    t = sh(["colmap", "image_undistorter", "--image_path", fr, "--input_path", best, "--output_path", dn, "--output_type", "COLMAP", "--max_image_size", str(size)], log)
+    out["undistort_s"] = round(t)
+    t = sh(["colmap", "patch_match_stereo", "--workspace_path", dn, "--workspace_format", "COLMAP", "--PatchMatchStereo.geom_consistency", "true", "--PatchMatchStereo.max_image_size", str(size)], log)
+    out["stereo_s"] = round(t)
+    t = sh(["colmap", "stereo_fusion", "--workspace_path", dn, "--workspace_format", "COLMAP", "--input_type", "geometric", "--output_path", f"{dn}/fused.ply",
+            "--StereoFusion.min_num_pixels", "4"], log)
+    out["fusion_s"] = round(t)
+    # one point a 2 cm cube (in the model's own unit this is a guess at a metre: the walk's size is fitted afterwards;
+    # COLMAP's unit is about the first pair's baseline, so the cube is set from the cameras' spread instead)
+    with open(f"{dn}/fused.ply", "rb") as f:
+        head = b""
+        while not head.endswith(b"end_header\n"):
+            head += f.read(1)
+        import re
+        h = head.decode("ascii", "replace")
+        n = int(re.search(r"element vertex (\d+)", h).group(1))
+        props = re.findall(r"property (\w+) (\w+)", h.split("element vertex")[1].split("element")[0])
+        tp = {"float": "<f4", "double": "<f8", "uchar": "u1"}
+        a = np.frombuffer(f.read(n * np.dtype([(nm, tp[t_]) for t_, nm in props]).itemsize), dtype=np.dtype([(nm, tp[t_]) for t_, nm in props]), count=n)
+    xyz = np.stack([a["x"], a["y"], a["z"]], 1).astype(np.float64)
+    rgb = np.stack([a["red"], a["green"], a["blue"]], 1)
+    out["fused_points"] = int(n)
+    # the cameras' path length says roughly how big the unit is: a walk covers about 1.2 m a second
+    span = np.percentile(xyz, 98, axis=0) - np.percentile(xyz, 2, axis=0)
+    cell = float(max(span.max() / 4000.0, 1e-6))
+    q = np.floor(xyz / cell).astype(np.int64); q -= q.min(0)
+    key = (q[:, 0] * (q[:, 1].max() + 1) + q[:, 1]) * (q[:, 2].max() + 1) + q[:, 2]
+    _, i = np.unique(key, return_index=True)
+    i.sort()
+    o = np.zeros(len(i), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1")])
+    o["x"], o["y"], o["z"] = xyz[i, 0], xyz[i, 1], xyz[i, 2]
+    o["red"], o["green"], o["blue"] = rgb[i, 0], rgb[i, 1], rgb[i, 2]
+    with open(f"{d}/out/fused.ply", "wb") as f:
+        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n" % len(i)).encode())
+        f.write(o.tobytes())
+    out["kept_points"] = int(len(i))
+    vol.commit()
+    return out
+
+
+@app.function(image=image, volumes={ROOT: vol}, timeout=600)
+def fetch(tag: str) -> dict:
+    d = f"{ROOT}/{tag}/out"
+    vol.reload()
+    return {n: open(os.path.join(d, n), "rb").read() for n in sorted(os.listdir(d)) if n in ("images.txt", "cameras.txt", "points.npz", "fused.ply")}
+
+
+@app.local_entrypoint()
+def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper"):
+    t0 = time.time()
+    with vol.batch_upload(force=True) as b:
+        b.put_file(mp4, f"/{tag}/recording.mp4")
+    print(f"  The recording is on Modal's volume: {os.path.getsize(mp4) / 1e6:.0f} MB in {time.time() - t0:.0f} s.")
+    run = {"match": match.remote(tag, fps, width, seconds)}
+    print("  MATCHED: " + json.dumps(run["match"]))
+    run["solve"] = solve.remote(tag, how)
+    print("  SOLVED: " + json.dumps(run["solve"]))
+    if dense == "colmap":
+        run["dense"] = dense_cloud.remote(tag)
+        print("  DENSE: " + json.dumps(run["dense"]))
+    os.makedirs(out, exist_ok=True)
+    for n, b in fetch.remote(tag).items():
+        with open(os.path.join(out, n), "wb") as f:
+            f.write(b)
+    run["seconds"] = round(time.time() - t0)
+    json.dump(run, open(os.path.join(out, "run.json"), "w"))
+    print(f"  ALL OF IT: {run['seconds']} s.")

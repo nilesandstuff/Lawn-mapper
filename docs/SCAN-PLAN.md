@@ -8954,3 +8954,29 @@ THE COURSE: (1) 188-192 again on the replay 1797457489763 against its original; 
 walk: its video's frames, poses solved together with the phone's as the start and the scale, free on a runner; the
 walk's own points and ground compared with it; (3) dense depth on Modal from those poses if (2) holds (the AR
 allotment). It is a second witness, not the truth: thin bare branches and grass are hard for every one of these.
+
+## 195. The video solved together: how it is laid on a walk, the page, and the runs (2026-12-16 on)
+
+The owner's rules for it (2026-12-16; CLAUDE.md has them whole): licences do not matter for a reference; the outputs
+are to be seen in a 3D viewer ("I'm not sure you'll be the best judge"); care in how the videos are put together and
+how the app's points are compared; "the most important thing is global consistency/accuracy of shapes... Not
+necessarily in a geolocation sense." MODAL: $20 from 2026-12-16; RUNNING TOTAL of it at the foot of this section.
+
+BUILT (workflow S10, scan-video.yml; scan/tools/video_ref.py, video_ref_modal.py; /reference.html):
+  - frames from the recording at a steady rate; COLMAP: one camera for all, neighbours in time matched, places come
+    back to found by a vocabulary of picture words and matched (the tie that makes the whole shape hold), every
+    camera and point solved together;
+  - laid on the walk by ONE turn, shift and size, found from the camera itself (the video's camera and the app's are
+    one thing at each moment); the clocks' offset searched to 0.01 s, the two required to overlap nearly whole (a
+    made-up walk round one loop twice fitted itself half a loop out before that rule);
+  - the app's wander = its camera against the video's after that one fit; its unsteadiness = the same 15 s at a time;
+  - the app's points twice: as placed, and with the app's pose at each moment swapped for the video's (the mean over
+    the frames within 1.5 s: the drift changes slowly, so a point's exact moment does not matter);
+  - one file a walk (reference-<name>.bin beside it): the video's points, the app's both ways, the two paths.
+HARD (a made-up walk with a known 0.5 m slide and 2 degree turn; scratch test, not in the suite): offset found to
+0.04 s, size to 0.3%; the swap takes the points from 4.8 in off the truth to 1.9 in (their own 0.8 in of noise and
+the sparse truth).
+HARD (S10 49924716292, the shortest recording): the video is 640 x 480, 28 frames a second, with 12 data streams
+beside it. Ubuntu's packaged COLMAP does not start (a library of its own missing): the runner uses COLMAP's own image.
+
+MODAL, the allotment of 2026-12-16 ($20): spent so far $0.

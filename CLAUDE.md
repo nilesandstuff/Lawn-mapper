@@ -230,7 +230,8 @@ changed with it:
     agreeing with itself, not by it agreeing with the lidar.
   - MODAL FOR THE AR WORK: $15 from 2026-11-20, no asking run by run. Keep the running total in docs/SCAN-PLAN.md;
     when it is spent, stop and ask ("I'll tell you when/if you can get a new allotment"). Every other use of
-    Modal still asks first.
+    Modal still asks first. THE NEW ALLOTMENT (the owner, 2026-12-16, for the videos solved together): "You have $20
+    of modal usage at your disposal now." Counted from that day, in docs/SCAN-PLAN.md 195.
 
 THE GOAL OF THE YARD AR TOOL (the owner, 2026-11-22: "Just a reminder of the goal, commit this to memory"):
 
@@ -244,6 +245,16 @@ THE GOAL OF THE YARD AR TOOL (the owner, 2026-11-22: "Just a reminder of the goa
       - "automatically refine the lawn trace, add missing buildings, refine slope/gradients".
   - "each walk uses the shape reference to get a fix, and adds to future shape references. But only overwrites
     existing reference shapes if there's a high degree of confidence that the new info is actually better."
+
+A REFERENCE FROM THE WALKS' VIDEOS (the owner, 2026-12-16; docs/SCAN-PLAN.md 194, 195): "some model or program... that
+we could feed in the collective accumulation of walk videos for a property... Then it kicks out a steady 3D environment
+with better depth... too resource intensive for the live app, but it could give us some ground truth to compare
+against". Its rules, the same day: licences "don't matter for this" (use "whatever seems like it should work best, or try
+them all"; nothing made this way goes in the app); "i need the outputs to be viewable by me in a 3d viewer... I'm not
+sure you'll be the best judge"; "put careful consideration into how the videos are stitched or whatever, and how we're
+comparing the AR points with the output from these models... the most important thing is global consistency/accuracy of
+shapes... Not necessarily in a geolocation sense." The owner's other thoughts wait for "when we're figuring out how to
+make our ar output better with the models as references": ask then.
 
 TAKING LIDAR CROWN AWAY (the owner, 2026-11-24, after docs/SCAN-PLAN.md 62 showed a leaf-off walk can say "this air
 is empty" 8-30 ft up): three reasons, all to be covered: branches trimmed since the flight ("mostly happens close to
