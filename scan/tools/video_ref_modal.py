@@ -185,16 +185,17 @@ def dense_cloud(tag: str, size: int = 640, every: int = 2, minutes: int = 240) -
     out = {"every": every, "size": size}
     subprocess.run(["rm", "-rf", dn])
     names = sorted(ln.split()[9] for ln in open(f"{d}/out/images.txt") if len(ln.split()) >= 10)
-    und = ["colmap", "image_undistorter", "--image_path", fr, "--input_path", best, "--output_path", dn, "--output_type", "COLMAP", "--max_image_size", str(size)]
-    if every > 1 and "image_list_path" in colmap_help("image_undistorter"):
-        with open(f"{d}/dense-list.txt", "w") as f:
-            f.write("\n".join(names[::every]) + "\n")
-        und += ["--image_list_path", f"{d}/dense-list.txt"]
-        out["frames"] = len(names[::every])
-    else:
-        out["frames"] = len(names); out["every"] = 1
-    t = sh(und, log)
+    t = sh(["colmap", "image_undistorter", "--image_path", fr, "--input_path", best, "--output_path", dn, "--output_type", "COLMAP", "--max_image_size", str(size)], log)
     out["undistort_s"] = round(t)
+    # WHICH FRAMES ARE GIVEN A DEPTH is said in COLMAP's own two lists (a frame's name, then where its neighbours come
+    # from): every frame is undistorted, so any may serve as a neighbour. (Undistorting only the listed ones left the
+    # others' pictures missing and the depth step fell over on the first it wanted, 2026-12-16.)
+    pick = names[::max(1, every)]
+    with open(f"{dn}/stereo/patch-match.cfg", "w") as f:
+        f.write("".join(f"{n}\n__auto__, 12\n" for n in pick))
+    with open(f"{dn}/stereo/fusion.cfg", "w") as f:
+        f.write("".join(f"{n}\n" for n in pick))
+    out["frames"] = len(pick)
     t = sh(["colmap", "patch_match_stereo", "--workspace_path", dn, "--workspace_format", "COLMAP", "--PatchMatchStereo.geom_consistency", "true", "--PatchMatchStereo.max_image_size", str(size),
             "--PatchMatchStereo.num_iterations", "3", "--PatchMatchStereo.window_radius", "4", "--PatchMatchStereo.num_samples", "10"], log, timeout=minutes * 60, watch=(f"{dn}/stereo/depth_maps", "depth pictures (two a frame when done)"))
     out["stereo_s"] = round(t)
