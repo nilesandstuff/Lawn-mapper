@@ -71,6 +71,20 @@ def main():
         if abs(tr[i, 0] - k["t"]) > 0.25:
             continue
         rel.append(C[:3, :3].T @ Rt[i]); gap.append(abs(tr[i, 0] - k["t"])); step.append(np.linalg.norm(C[:3, 3] - tr[i, 2:5]))
+    # SINCE 2026-12-13 the page puts a picture's grids into the picture's own frame and says so on its key
+    re_ = [k for k in keys if k.get("re") is not None]
+    if re_:
+        done = [k for k in re_ if k.get("re") == 1]
+        line = f"  THE GRIDS PUT INTO THE PICTURE'S FRAME (keys that say): {len(done):,} of {len(re_):,} pictures (of {len(keys):,}); not done (the depth's frame not found): {len(re_) - len(done):,}."
+        if done:
+            dm = np.array([k.get("dms", np.nan) for k in done], np.float64); dt_ = np.array([k.get("dturn", np.nan) for k in done], np.float64)
+            dm, dt_ = dm[np.isfinite(dm)], dt_[np.isfinite(dt_)]
+            if len(dm) and len(dt_):
+                line += (f" The depth's frame after the picture's: {np.percentile(dm, 50):.0f} ms in the middle ({np.percentile(dm, 5):.0f} to {np.percentile(dm, 95):.0f}); "
+                         f"the turn between them, now taken out: {np.percentile(dt_, 50):.1f} degrees in the middle, {np.percentile(dt_, 80):.1f} on 80%, {np.percentile(dt_, 95):.1f} on 95%.")
+        print(line)
+    else:
+        print("  No key says whether its grids were put into the picture's frame: a walk from before 2026-12-13.")
     if len(rel) < 20:
         print("  Too few pictures with a pose in the track beside them.")
         return 0
