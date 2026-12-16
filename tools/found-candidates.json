@@ -1,6 +1,6 @@
 {
   "foundBy": "tools/find-parcels.js",
-  "foundAt": "2026-12-15",
+  "foundAt": "2026-12-16",
   "note": "Candidates only, from parcel_gaps. Nothing here is coverage until verify-counties.js says so.",
   "candidates": [
     {
@@ -53,6 +53,44 @@
         "address": null
       },
       "fallbacks": []
+    },
+    {
+      "key": "ks-sedgwick",
+      "name": "Sedgwick County, KS",
+      "fips": "20173",
+      "service": "https://services7.arcgis.com/McLat6HlPl45bNBv/arcgis/rest/services/Sedgwick_County_Land_Records/FeatureServer",
+      "layer": 4,
+      "layerName": "Parcels",
+      "fields": {
+        "pin": "PIN",
+        "address": null
+      },
+      "fallbacks": [
+        {
+          "service": "https://services3.arcgis.com/PRyeAMTgQS8gkd0F/arcgis/rest/services/Maize_Parcels/FeatureServer",
+          "layer": 0,
+          "fields": {
+            "pin": "PIN",
+            "address": "Prop_Addr"
+          }
+        },
+        {
+          "service": "https://services3.arcgis.com/PRyeAMTgQS8gkd0F/arcgis/rest/services/Parcels_Update10012024/FeatureServer",
+          "layer": 0,
+          "fields": {
+            "pin": "PIN",
+            "address": "Prop_Addr"
+          }
+        },
+        {
+          "service": "https://services3.arcgis.com/PRyeAMTgQS8gkd0F/arcgis/rest/services/Maize_Parcels_04222025_shp/FeatureServer",
+          "layer": 0,
+          "fields": {
+            "pin": "PIN",
+            "address": "Prop_Addr"
+          }
+        }
+      ]
     },
     {
       "key": "mi-livingston",
