@@ -26,6 +26,12 @@ on:
       dense:
         description: 'modal only: also work out dense depth (no, colmap)'
         default: 'no'
+      dense_every:
+        description: 'modal, dense: every which solved frame is given a depth'
+        default: '2'
+      dense_minutes:
+        description: 'modal, dense: stop the depth step after so many minutes'
+        default: '60'
       seconds:
         description: 'Only the first so many seconds of the video (0: all)'
         default: '0'
@@ -100,12 +106,14 @@ jobs:
           WIDTH: ${{ inputs.width }}
           SECONDS_: ${{ inputs.seconds }}
           DENSE: ${{ inputs.dense }}
+          EVERY: ${{ inputs.dense_every }}
+          MINUTES: ${{ inputs.dense_minutes }}
           WALK: ${{ inputs.walk }}
         run: |
           set -o pipefail
-          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap)$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
+          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap)$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$MINUTES" =~ ^[0-9]{1,3}$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
           pip install --quiet modal
-          modal run scan/tools/video_ref_modal.py --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$DENSE" --tag "$WALK" 2>&1 | grep -v -i "f[0-9]\{6\}\.jpg" | tail -60
+          modal run scan/tools/video_ref_modal.py --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$DENSE" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-600
       - name: Laid on the walk, and the file for the page
         env:
           FPS: ${{ inputs.fps }}

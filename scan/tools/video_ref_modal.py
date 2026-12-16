@@ -36,16 +36,33 @@ image = (
 ROOT = "/v"
 
 
-def sh(args, log, timeout=None):
-    """A command, its output kept in a file on the volume (COLMAP names every frame as it goes). -> seconds."""
+def sh(args, log, timeout=None, watch=None):
+    """A command, its output kept in a file on the volume (COLMAP names every frame as it goes). `watch` = (folder,
+    what): how many files the folder holds is said every minute, so a long step shows it is alive. -> seconds."""
+    import re
     t0 = time.time()
+    what = args[1] if len(args) > 1 and args[0] == "colmap" else args[0]
+    print(f"    {what}: begun", flush=True)
     with open(log, "ab") as f:
         f.write((" ".join(args) + "\n").encode())
-        r = subprocess.run(args, stdout=f, stderr=subprocess.STDOUT, timeout=timeout, env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
-    if r.returncode != 0:
+        f.flush()
+        p = subprocess.Popen(args, stdout=f, stderr=subprocess.STDOUT, env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
+        said = time.time()
+        while p.poll() is None:
+            time.sleep(2)
+            if timeout and time.time() - t0 > timeout:
+                p.kill()
+                raise RuntimeError(f"{what} stopped after {timeout / 60:.0f} min")
+            if time.time() - said >= 60:
+                said = time.time()
+                n = ""
+                if watch and os.path.isdir(watch[0]):
+                    n = f", {sum(len(fs) for _, _, fs in os.walk(watch[0])):,} {watch[1]}"
+                print(f"    {what}: {(time.time() - t0) / 60:.0f} min{n}", flush=True)
+    if p.returncode != 0:
         tail = subprocess.run(["tail", "-n", "12", log], capture_output=True, text=True).stdout
-        import re
-        raise RuntimeError(f"{args[1] if len(args) > 1 else args[0]} failed ({r.returncode}): " + re.sub(r"f\d{6}\.jpg", "a frame", tail)[-1200:])
+        raise RuntimeError(f"{what} failed ({p.returncode}): " + re.sub(r"f\d{6}\.jpg", "a frame", tail)[-1200:])
+    print(f"    {what}: {time.time() - t0:.0f} s", flush=True)
     return time.time() - t0
 
 
@@ -75,6 +92,7 @@ def match(tag: str, fps: float, width: int, seconds: int, feats: int = 8192) -> 
     out["colmap"] = ver
     hx = colmap_help("feature_extractor")
     gpu_x = "--FeatureExtraction.use_gpu" if "FeatureExtraction.use_gpu" in hx else "--SiftExtraction.use_gpu"
+    print(f"    {n:,} frames; {ver}", flush=True)
     t = sh(["colmap", "feature_extractor", "--database_path", db, "--image_path", fr, "--ImageReader.single_camera", "1", "--ImageReader.camera_model", "OPENCV",
             gpu_x, "1", "--SiftExtraction.max_num_features", str(feats)], log)
     out["features_s"] = round(t)
@@ -156,15 +174,29 @@ def solve(tag: str, how: str = "mapper") -> dict:
 
 
 @app.function(image=image, gpu=GPU, volumes={ROOT: vol}, timeout=6 * 60 * 60, cpu=8.0, memory=32768)
-def dense_cloud(tag: str, size: int = 1000) -> dict:
+def dense_cloud(tag: str, size: int = 640, every: int = 2, minutes: int = 240) -> dict:
+    """Each frame's depth from its neighbours, kept where frames agree, fused. Every `every`-th solved frame is given a
+    depth (the others still serve as neighbours' poses only through the solved model): a walk's frames a quarter of a
+    second apart see nearly the same thing, and PatchMatch takes seconds a frame."""
     import numpy as np
     d = f"{ROOT}/{tag}"
     fr, log, dn = f"{d}/frames", f"{d}/log.txt", f"{d}/dense"
     best = open(f"{d}/best.txt").read().strip()
-    out = {}
-    t = sh(["colmap", "image_undistorter", "--image_path", fr, "--input_path", best, "--output_path", dn, "--output_type", "COLMAP", "--max_image_size", str(size)], log)
+    out = {"every": every, "size": size}
+    subprocess.run(["rm", "-rf", dn])
+    names = sorted(ln.split()[9] for ln in open(f"{d}/out/images.txt") if len(ln.split()) >= 10)
+    und = ["colmap", "image_undistorter", "--image_path", fr, "--input_path", best, "--output_path", dn, "--output_type", "COLMAP", "--max_image_size", str(size)]
+    if every > 1 and "image_list_path" in colmap_help("image_undistorter"):
+        with open(f"{d}/dense-list.txt", "w") as f:
+            f.write("\n".join(names[::every]) + "\n")
+        und += ["--image_list_path", f"{d}/dense-list.txt"]
+        out["frames"] = len(names[::every])
+    else:
+        out["frames"] = len(names); out["every"] = 1
+    t = sh(und, log)
     out["undistort_s"] = round(t)
-    t = sh(["colmap", "patch_match_stereo", "--workspace_path", dn, "--workspace_format", "COLMAP", "--PatchMatchStereo.geom_consistency", "true", "--PatchMatchStereo.max_image_size", str(size)], log)
+    t = sh(["colmap", "patch_match_stereo", "--workspace_path", dn, "--workspace_format", "COLMAP", "--PatchMatchStereo.geom_consistency", "true", "--PatchMatchStereo.max_image_size", str(size),
+            "--PatchMatchStereo.num_iterations", "3", "--PatchMatchStereo.window_radius", "4", "--PatchMatchStereo.num_samples", "10"], log, timeout=minutes * 60, watch=(f"{dn}/stereo/depth_maps", "depth pictures (two a frame when done)"))
     out["stereo_s"] = round(t)
     t = sh(["colmap", "stereo_fusion", "--workspace_path", dn, "--workspace_format", "COLMAP", "--input_type", "geometric", "--output_path", f"{dn}/fused.ply",
             "--StereoFusion.min_num_pixels", "4"], log)
@@ -210,7 +242,7 @@ def fetch(tag: str) -> dict:
 
 
 @app.local_entrypoint()
-def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper"):
+def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60):
     t0 = time.time()
     with vol.batch_upload(force=True) as b:
         b.put_file(mp4, f"/{tag}/recording.mp4")
@@ -220,7 +252,7 @@ def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds
     run["solve"] = solve.remote(tag, how)
     print("  SOLVED: " + json.dumps(run["solve"]))
     if dense == "colmap":
-        run["dense"] = dense_cloud.remote(tag)
+        run["dense"] = dense_cloud.remote(tag, 640, every, minutes)
         print("  DENSE: " + json.dumps(run["dense"]))
     os.makedirs(out, exist_ok=True)
     for n, b in fetch.remote(tag).items():
