@@ -206,6 +206,25 @@ async function main() {
   }
   if (!walkOk(walk)) throw new Error('which walk? (the number on its twin page)');
   // the later steps of workflow S2 use the walk as found here
+  // "big <walk> <dir> <name>": one large part (a recording, over a gigabyte) written to disk as it arrives, never held whole
+  if (cmd === 'big') {
+    if (!walkOk(walk)) throw new Error('which walk?');
+    const [dir, n] = rest;
+    mkdirSync(dir, { recursive: true });
+    const { createWriteStream, statSync } = await import('node:fs');
+    const { pipeline } = await import('node:stream/promises');
+    const { Readable } = await import('node:stream');
+    for (let t = 0; t < 4; t++) {
+      if (t) await new Promise((ok) => setTimeout(ok, 5000 * 2 ** t));
+      const r = await fetch(`${base}/objects/twins/${encodeURIComponent(walk)}/${encodeURIComponent(n)}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+      if (r?.status === 404) throw new Error('that part is not beside the walk');
+      if (!r?.ok || !r.body) continue;
+      const ok = await pipeline(Readable.fromWeb(r.body), createWriteStream(join(dir, n))).then(() => true, () => false);
+      const want = Number(r.headers.get('content-length')) || 0, got = statSync(join(dir, n)).size;
+      if (ok && (!want || want === got)) { console.log(`Read: ${(got / 1e6).toFixed(0)} MB.`); return; }
+    }
+    throw new Error('the part could not be read whole');
+  }
   // "parts <walk> <dir> <name>...": only the named parts of a twin (a study that needs two files does not read 4,000)
   if (cmd === 'parts') {
     if (!walkOk(walk)) throw new Error('which walk?');

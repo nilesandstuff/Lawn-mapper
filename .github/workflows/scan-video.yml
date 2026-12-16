@@ -1,0 +1,125 @@
+name: S10. A walk's video solved together (a reference to hold the app's points against)
+
+# THE OWNER'S IDEA, 2026-12-16 (docs/SCAN-PLAN.md 194, 195): a walk's recorded video, every camera solved together by
+# photogrammetry, as a steady shape to compare the app's points with. scan/tools/video_ref.py says how the two are
+# laid side by side. `here` solves on this free runner (short recordings; hours for a long one); `modal` on Modal's
+# paid GPU (scan/tools/video_ref_modal.py; the AR allotment, CLAUDE.md). The result is kept beside the walk as
+# reference-<name>.bin and shown at /reference.html?walk=<id>&made=<name>. The log carries numbers only.
+on:
+  workflow_dispatch:
+    inputs:
+      walk:
+        description: "The recorded walk's id"
+        required: true
+      against:
+        description: "The walk whose points and track are compared (empty: the same walk; a replay's id to compare the replay)"
+        default: ''
+      fps:
+        description: 'Frames a second taken from the video'
+        default: '4'
+      width:
+        description: 'Frames shrunk to this many pixels across (0: as recorded)'
+        default: '0'
+      where:
+        description: 'here (free, slow) or modal (paid GPU)'
+        default: 'here'
+      dense:
+        description: 'modal only: also work out dense depth (no, colmap)'
+        default: 'no'
+      seconds:
+        description: 'Only the first so many seconds of the video (0: all)'
+        default: '0'
+      name:
+        description: 'The name the result is kept under (letters and digits)'
+        default: 'colmap'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan-video-${{ inputs.walk }}-${{ inputs.name }}
+  cancel-in-progress: false
+
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: The recording and the walk's own parts
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WALK: ${{ inputs.walk }}
+          AGAINST: ${{ inputs.against }}
+        run: |
+          set -o pipefail
+          [[ "$WALK" =~ ^[0-9]{13}$ ]] || { echo "not a walk id"; exit 1; }
+          A="${AGAINST:-$WALK}"; [ -n "$A" ] || A="$WALK"
+          [[ "$A" =~ ^[0-9]{13}$ ]] || { echo "against: not a walk id"; exit 1; }
+          echo "A=$A" >> "$GITHUB_ENV"
+          npm ci --no-audit --no-fund > /dev/null
+          node scan/tools/twin-r2.mjs big "$WALK" rec recording.mp4 | tail -1
+          node scan/tools/twin-r2.mjs parts "$A" twin meta.json 'track-*' 'cloud-*' 'labels-*' 'keys-*' | tail -1
+          sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install --quiet numpy scipy
+          echo "=============================================================="
+          python -I scan/tools/video_ref.py probe rec/recording.mp4
+      - name: Solved here (COLMAP on this runner's processor)
+        if: ${{ inputs.where != 'modal' }}
+        env:
+          FPS: ${{ inputs.fps }}
+          WIDTH: ${{ inputs.width }}
+          SECONDS_: ${{ inputs.seconds }}
+        run: |
+          set -o pipefail
+          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ ]] || { echo "fps, width, seconds: numbers"; exit 1; }
+          sudo apt-get install -y -qq colmap > /dev/null
+          colmap -h 2>&1 | head -2 || true
+          SRC=rec/recording.mp4
+          if [ "$SECONDS_" != 0 ]; then ffmpeg -v error -i rec/recording.mp4 -t "$SECONDS_" -map 0:v -c copy rec/cut.mp4 && SRC=rec/cut.mp4; fi
+          python -I scan/tools/video_ref.py frames "$SRC" frames "fps=$FPS" "width=$WIDTH"
+          curl -sS -L --max-time 300 -o vocab.bin https://demuc.de/colmap/vocab_tree_flickr100K_words32K.bin || rm -f vocab.bin
+          [ -s vocab.bin ] && echo "  The vocabulary for coming back to a place: $(( $(stat -c %s vocab.bin) / 1000000 )) MB." || echo "  No vocabulary file: places come back to are not tied (neighbours in time only)."
+          /usr/bin/time -f "  COLMAP took %e s" python -I scan/tools/video_ref.py sfm frames work $([ -s vocab.bin ] && echo "vocab=vocab.bin")
+          mkdir -p model && cp work/model/*.txt model/
+      - name: Solved on Modal's GPU
+        if: ${{ inputs.where == 'modal' }}
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          FPS: ${{ inputs.fps }}
+          WIDTH: ${{ inputs.width }}
+          SECONDS_: ${{ inputs.seconds }}
+          DENSE: ${{ inputs.dense }}
+          WALK: ${{ inputs.walk }}
+        run: |
+          set -o pipefail
+          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap)$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
+          pip install --quiet modal
+          modal run scan/tools/video_ref_modal.py --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$DENSE" --tag "$WALK" 2>&1 | grep -v -i "f[0-9]\{6\}\.jpg" | tail -60
+      - name: Laid on the walk, and the file for the page
+        env:
+          FPS: ${{ inputs.fps }}
+          NAME: ${{ inputs.name }}
+        run: |
+          set -o pipefail
+          [[ "$NAME" =~ ^[a-z0-9]{1,24}(-[a-z0-9]{1,24})?$ ]] || { echo "name: letters and digits"; exit 1; }
+          echo "=============================================================="
+          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" $([ -f model/fused.ply ] && echo "dense=model/fused.ply") | cut -c1-3000 | tee align.txt
+      - name: Kept beside the walk
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NAME: ${{ inputs.name }}
+        run: |
+          ls out/reference-*.bin > /dev/null 2>&1 || { echo "nothing to keep"; exit 1; }
+          node scan/tools/twin-r2.mjs put "$A" out/reference-$NAME.bin out/reference-$NAME.json
+          echo "--------------------------------------------------------------"
+          echo "See it: /reference.html?walk=$A&made=$NAME"

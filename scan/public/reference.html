@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A walk's video solved together</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #0b1220; color: #e2e8f0; }
+  main { max-width: 1100px; margin: 0 auto; padding: 10px; }
+  a { color: #7dd3fc; }
+  #stage { position: relative; width: 100%; height: 66vh; border-radius: 10px; overflow: hidden; background: #05080f; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  [hidden] { display: none !important; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 8px 0; }
+  select { font: inherit; padding: 8px 11px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; }
+  label { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; }
+  input[type=range] { width: 130px; }
+  .dim { color: #94a3b8; font-size: .86rem; }
+  #layers label { background: #111a2c; border: 1px solid #334155; border-radius: 8px; padding: 6px 9px; }
+  #layers i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid #0008; }
+  details { margin: 8px 0; } summary { cursor: pointer; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<main>
+  <p><a href="/">&larr; Yard AR</a></p>
+  <strong>A walk's video solved together, beside the app's own points</strong> <span class="dim" id="status">Reading…</span>
+  <div id="stage"></div>
+  <p class="dim" id="numbers"></p>
+  <div class="row" id="layers"></div>
+  <div class="row">
+    <label>Colour by <select id="colour">
+      <option value="0">the photos (the app's points: what the phone called them)</option>
+      <option value="1">which layer</option>
+      <option value="2">how far the app's points are from the video's</option>
+    </select></label>
+    <label id="far-row" hidden>Scale <input type="range" id="far" min="2" max="36" value="12"> <span id="far-say">red at 12 in or more</span></label>
+  </div>
+  <div class="row">
+    <label>Hide above <input type="range" id="hmax" min="1" max="61" value="61"> <span id="hmax-say">nothing hidden</span></label>
+    <label>Dots <input type="range" id="size" min="1" max="12" value="3"></label>
+  </div>
+  <details>
+    <summary>What this is</summary>
+    <p class="dim">The walk's recorded video, every camera position worked out together from the pictures alone, with no help from the phone's tracking. It is laid on the walk by one turn, one shift and one size for the whole walk, so where the app's points sit away from the video's, the app wandered or its depth was off. Tick <b>the app's points, with the video's camera poses</b> to see the same depth with the wander taken out. One finger turns, two fingers move and zoom.</p>
+  </details>
+</main>
+<script type="module" src="/reference-view.js"></script>
+</body>
+</html>

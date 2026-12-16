@@ -1,0 +1,520 @@
+"""
+A WALK'S VIDEO SOLVED TOGETHER, AS A REFERENCE TO HOLD THE APP'S POINTS AGAINST (core session, 2026-12-16;
+docs/SCAN-PLAN.md 194, 195). The owner, 2026-12-16: "some model or program... that we could feed in the collective
+accumulation of walk videos for a property... Then it kicks out a steady 3D environment with better depth (since it
+will have the context of viewing every single image and camera position all in one go)... it could give us some
+ground truth to compare against", and: "put careful consideration into how the videos are stitched or whatever, and
+how we're comparing the AR points with the output from these models... the most important thing is global
+consistency/accuracy of shapes... Not necessarily in a geolocation sense."
+
+HOW THE TWO ARE PUT SIDE BY SIDE (and why this way):
+
+  1. THE VIDEO GIVES A SHAPE WITH NO SIZE AND NO PLACE. Photogrammetry (COLMAP) finds the same points in many frames
+     and solves every camera of the video together; passing a place again ties the two passes to each other (loop
+     closure), which is what makes the shape hold over the whole walk. It has no idea how big a metre is.
+  2. ONE FIT FOR THE WHOLE WALK, BY THE CAMERA ITSELF. The same camera took the video and carried the app, so at each
+     moment the video's camera and the app's camera are one thing. The video's cameras are laid on the app's track by
+     ONE turn, one shift and one size for the whole walk (a similarity; the size comes from the phone's own motion
+     sensing). The clocks differ (the video's starts when recording did), so the offset between them is searched for
+     to a hundredth of a second: the one at which the two paths lie closest. Nothing is fitted to the lidar, the map
+     or GPS: only shapes are compared.
+  3. WHAT IS LEFT AFTER THAT ONE FIT IS THE APP'S WANDER: where the app says the camera was, against where the video's
+     solved-together cameras say it was. Said over the whole walk (does the shape hold?) and over short stretches
+     (is it steady from moment to moment?).
+  4. THE APP'S POINTS ARE THEN LOOKED AT TWICE: as the app placed them, and with the app's camera pose at each moment
+     swapped for the video's (the depth is the phone's own either way). The first minus the second is what the pose
+     costs; the second against the reference's own points is what the depth itself costs.
+
+    python scan/tools/video_ref.py probe  <recording.mp4>
+    python scan/tools/video_ref.py frames <recording.mp4> <frames dir> [fps=4] [width=0]
+    python scan/tools/video_ref.py sfm    <frames dir> <work dir>            COLMAP on this machine's processor (small jobs)
+    python scan/tools/video_ref.py align  <model dir (TXT)> <twin dir> <out dir> fps=4 [dense=fused.ply] [name=colmap]
+
+Prints counts, sizes, angles and distances only: no places, no pictures.
+"""
+import gzip
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+
+import numpy as np
+
+FT, IN = 3.28084, 39.3701
+
+
+# ------------------------------------------------------------------ the video
+
+def probe(mp4):
+    """The video's streams: [{index, codec, w, h, fps, frames, seconds, rotation}] for the pictures; others counted."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", mp4], capture_output=True, text=True)
+    j = json.loads(r.stdout or "{}")
+    vids, other = [], {}
+    for s in j.get("streams", []):
+        if s.get("codec_type") != "video":
+            other[s.get("codec_type") or "?"] = other.get(s.get("codec_type") or "?", 0) + 1
+            continue
+        a, b = (s.get("avg_frame_rate") or "0/1").split("/")
+        rot = 0
+        for sd in s.get("side_data_list", []) or []:
+            if "rotation" in sd:
+                rot = int(sd["rotation"])
+        rot = int((s.get("tags") or {}).get("rotate", rot))
+        vids.append({"index": s["index"], "codec": s.get("codec_name"), "w": s.get("width"), "h": s.get("height"), "fps": (float(a) / float(b)) if float(b) else 0.0,
+                     "frames": int(s.get("nb_frames") or 0), "seconds": float(s.get("duration") or 0), "rotation": rot, "start": float(s.get("start_time") or 0)})
+    return {"video": vids, "other": other, "seconds": float((j.get("format") or {}).get("duration") or 0), "bytes": int((j.get("format") or {}).get("size") or 0)}
+
+
+def best_stream(P):
+    return max(P["video"], key=lambda v: (v["w"] or 0) * (v["h"] or 0)) if P["video"] else None
+
+
+def frames(mp4, out, fps=4.0, width=0):
+    """Frames at a steady rate, as the camera took them (no turning): f000001.jpg is the video's first moment."""
+    P = probe(mp4)
+    v = best_stream(P)
+    if not v:
+        raise SystemExit("no video in the recording")
+    os.makedirs(out, exist_ok=True)
+    vf = f"fps={fps}" + (f",scale={int(width)}:-2" if width and v["w"] and width < v["w"] else "")
+    subprocess.run(["ffmpeg", "-v", "error", "-noautorotate", "-i", mp4, "-map", f"0:{v['index']}", "-vf", vf, "-q:v", "2", os.path.join(out, "f%06d.jpg")], check=True)
+    n = len([x for x in os.listdir(out) if x.endswith(".jpg")])
+    return P, v, n
+
+
+# ------------------------------------------------------------------ COLMAP's model, read
+
+def quat_R(q):
+    w, x, y, z = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def read_model(d):
+    """COLMAP's TXT model -> frames [(index, centre (3,), camera-to-world R (3,3))] by index, points (n,3), colours
+    (n,3), each point's error (px) and how many frames hold it."""
+    cams = []
+    with open(os.path.join(d, "images.txt")) as f:
+        lines = [x for x in f if not x.startswith("#")]
+    for k in range(0, len(lines) - 1, 2):
+        p = lines[k].split()
+        if len(p) < 10:
+            continue
+        m = re.search(r"(\d+)\.jpg$", p[9])
+        if not m:
+            continue
+        R = quat_R([float(x) for x in p[1:5]])                 # world to camera
+        t = np.array([float(x) for x in p[5:8]])
+        cams.append((int(m.group(1)), -R.T @ t, R.T))
+    cams.sort(key=lambda c: c[0])
+    xyz, rgb, err, seen = [], [], [], []
+    pf = os.path.join(d, "points3D.txt")
+    if os.path.exists(pf):
+        with open(pf) as f:
+            for ln in f:
+                if ln.startswith("#"):
+                    continue
+                p = ln.split()
+                if len(p) < 8:
+                    continue
+                xyz.append([float(p[1]), float(p[2]), float(p[3])]); rgb.append([int(p[4]), int(p[5]), int(p[6])]); err.append(float(p[7])); seen.append((len(p) - 8) // 2)
+    return cams, np.array(xyz, np.float64).reshape(-1, 3), np.array(rgb, np.uint8).reshape(-1, 3), np.array(err), np.array(seen)
+
+
+def read_ply(path):
+    """A binary little-endian PLY of points (COLMAP's fused.ply): xyz (n,3) float64, rgb (n,3) uint8."""
+    with open(path, "rb") as f:
+        head = b""
+        while not head.endswith(b"end_header\n"):
+            c = f.read(1)
+            if not c:
+                raise ValueError("not a PLY")
+            head += c
+        h = head.decode("ascii", "replace")
+        n = int(re.search(r"element vertex (\d+)", h).group(1))
+        props = re.findall(r"property (\w+) (\w+)", h.split("element vertex")[1].split("element")[0])
+        tp = {"float": "<f4", "float32": "<f4", "double": "<f8", "uchar": "u1", "uint8": "u1", "int": "<i4", "uint": "<u4", "short": "<i2", "ushort": "<u2", "char": "i1"}
+        dt = np.dtype([(nm, tp[t]) for t, nm in props])
+        a = np.frombuffer(f.read(n * dt.itemsize), dtype=dt, count=n)
+    xyz = np.stack([a["x"], a["y"], a["z"]], 1).astype(np.float64)
+    rgb = np.stack([a["red"], a["green"], a["blue"]], 1).astype(np.uint8) if "red" in a.dtype.names else np.full((n, 3), 200, np.uint8)
+    return xyz, rgb
+
+
+# ------------------------------------------------------------------ the app's track, read
+
+def read_track_full(d):
+    """-> (M, 8) [t, x, y, z, qx, qy, qz, qw] by time, the tracked poses only (five a second)."""
+    tr = []
+    for n in sorted(x for x in os.listdir(d) if re.fullmatch(r"track-\d+\.bin", x)):
+        a = np.fromfile(os.path.join(d, n), dtype="<f4")
+        tr.append(a[: len(a) // 10 * 10].reshape(-1, 10))
+    if not tr:
+        return np.zeros((0, 8))
+    tr = np.concatenate(tr).astype(np.float64)
+    tr = tr[np.argsort(tr[:, 0])]
+    ok = tr[:, 9] == 0
+    tr = tr[ok] if ok.sum() > 10 else tr
+    keep = np.concatenate([[True], np.diff(tr[:, 0]) > 1e-4])
+    return tr[keep][:, [0, 2, 3, 4, 5, 6, 7, 8]]
+
+
+def quat_xyzw_R(q):
+    x, y, z, w = q
+    return quat_R([w, x, y, z])
+
+
+def track_at(tr, t):
+    """The app's camera at times t: place (n,3), camera-to-session R (n,3,3), and whether t is inside the track with a
+    pose within 0.5 s either side."""
+    i = np.clip(np.searchsorted(tr[:, 0], t), 1, len(tr) - 1)
+    t0, t1 = tr[i - 1, 0], tr[i, 0]
+    w = np.clip((t - t0) / np.maximum(t1 - t0, 1e-6), 0, 1)
+    ok = (t >= tr[0, 0]) & (t <= tr[-1, 0]) & (t1 - t0 < 1.0)
+    P = tr[i - 1, 1:4] * (1 - w)[:, None] + tr[i, 1:4] * w[:, None]
+    qa, qb = tr[i - 1, 4:8], tr[i, 4:8].copy()
+    flip = (qa * qb).sum(1) < 0
+    qb[flip] *= -1
+    q = qa * (1 - w)[:, None] + qb * w[:, None]
+    q /= np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
+    return P, np.array([quat_xyzw_R(x) for x in q]), ok
+
+
+# ------------------------------------------------------------------ the fit
+
+def umeyama(X, Y, scale=True):
+    """The turn R, size s and shift T that lay X on Y best (least squares): Y ~ s R X + T."""
+    mx, my = X.mean(0), Y.mean(0)
+    A, B = X - mx, Y - my
+    U, S, Vt = np.linalg.svd(B.T @ A / len(X))
+    D = np.diag([1, 1, np.sign(np.linalg.det(U @ Vt))])
+    R = U @ D @ Vt
+    s = float((S * np.diag(D)).sum() / (A * A).sum() * len(X)) if scale else 1.0
+    return s, R, my - s * R @ mx
+
+
+def fit_walk(ft, C, tr, span=120.0):
+    """The clocks' offset and the one similarity. ft: the frames' times in the video (s), C: their centres as solved.
+    -> dict(delta, s, R, T, res (n,), ok (n,)); None when the paths cannot be laid together."""
+    need = 20
+
+    def at(delta, scale=True):
+        P, _, ok = track_at(tr, ft + delta)
+        if ok.sum() < need:
+            return None
+        s, R, T = umeyama(C[ok], P[ok])
+        r = np.linalg.norm(P[ok] - (s * (C[ok] @ R.T) + T), axis=1)
+        return float(np.sqrt(np.mean(np.sort(r)[: max(10, int(0.9 * len(r)))] ** 2))), s, R, T, ok, P
+    best = None
+    lo = tr[0, 0] - ft[-1] if len(ft) else 0
+    # THE TWO MUST OVERLAP NEARLY AS MUCH AS THEY CAN: a walk that passes the same loop twice fits itself half a loop
+    # out, over half its frames, as well as it fits itself whole
+    both = min(ft[-1] - ft[0], tr[-1, 0] - tr[0, 0]) / max(ft[-1] - ft[0], 1e-6)
+    need = max(20, 0.85 * both * len(ft))
+    for delta in np.arange(max(-span, lo), span + 1e-9, 0.25):
+        g = at(delta)
+        if g and (best is None or g[0] < best[1][0]):
+            best = (delta, g)
+    if best is None:
+        return None
+    for step, half in ((0.05, 0.4), (0.01, 0.08)):
+        d0 = best[0]
+        for delta in np.arange(d0 - half, d0 + half + 1e-9, step):
+            g = at(delta)
+            if g and g[0] < best[1][0]:
+                best = (delta, g)
+    delta, (rms, s, R, T, ok, P) = best
+    res = np.full(len(ft), np.nan)
+    res[ok] = np.linalg.norm(P[ok] - (s * (C[ok] @ R.T) + T), axis=1)
+    return {"delta": float(delta), "s": s, "R": R, "T": T, "res": res, "ok": ok, "rms": rms}
+
+
+def mean_rot(Rs):
+    U, _, Vt = np.linalg.svd(np.mean(Rs, 0))
+    return U @ np.diag([1, 1, np.linalg.det(U @ Vt)]) @ Vt
+
+
+def rot_deg(R):
+    return np.degrees(np.arccos(np.clip((np.trace(R, axis1=-2, axis2=-1) - 1) / 2, -1, 1)))
+
+
+def pct(a, q):
+    a = np.asarray(a, np.float64)
+    a = a[np.isfinite(a)]
+    return float(np.percentile(a, q)) if len(a) else float("nan")
+
+
+def said(a, unit="in"):
+    k = IN if unit == "in" else FT
+    return f"{pct(a, 50) * k:.1f} {unit} in the middle, {pct(a, 80) * k:.1f} on 80%, {pct(a, 95) * k:.1f} on 95%"
+
+
+def compare(cams, fps, tr):
+    """Steps 2 and 3. -> the fit, the reference's cameras in the walk's frame, the per-frame swap G (session to
+    reference, as R and the two centres), and the numbers."""
+    idx = np.array([c[0] for c in cams])
+    ft = (idx - 1) / fps
+    C = np.array([c[1] for c in cams])
+    Rc = np.array([c[2] for c in cams])
+    F = fit_walk(ft, C, tr)
+    if F is None:
+        return None
+    s, R, T, ok = F["s"], F["R"], F["T"], F["ok"]
+    Cw = s * (C @ R.T) + T                                    # the reference's cameras in the walk's frame
+    Bw = np.einsum("ij,njk->nik", R, Rc)                      # their camera-to-session turn
+    P, A, _ = track_at(tr, ft + F["delta"])
+    # the app keeps the SCREEN'S pose and COLMAP the camera's own axes: one fixed turn between them, the commonest
+    Kk = np.einsum("nji,njk->nik", A[ok], Bw[ok])
+    K = mean_rot(Kk)
+    rot_off = rot_deg(np.einsum("ij,njk->nik", K.T, Kk))      # how far each moment's pointing is from the one fixed turn
+    Rg = np.einsum("nij,kj,nlk->nil", Bw, K, A)               # session -> reference: Bw K^T A^T
+    num = {"frames": int(len(cams)), "laid": int(ok.sum()), "delta": F["delta"], "scale": s,
+           "res": F["res"], "rot": rot_off, "ft": ft, "ok": ok}
+    # SHORT STRETCHES: each 15 s of the walk laid on the reference by its own turn and shift (the size kept): what is
+    # left is the unsteadiness from moment to moment, the wander between stretches taken out
+    loc = np.full(len(ft), np.nan)
+    tt = ft[ok]
+    for a in np.arange(tt.min(), tt.max(), 15.0):
+        m = ok & (ft >= a) & (ft < a + 15.0)
+        if m.sum() < 12:
+            continue
+        _, R2, T2 = umeyama(Cw[m], P[m], scale=False)
+        loc[m] = np.linalg.norm(P[m] - (Cw[m] @ R2.T + T2), axis=1)
+    num["local"] = loc
+    return {"F": F, "Cw": Cw, "Bw": Bw, "P": P, "A": A, "Rg": Rg, "ft": ft, "ok": ok, "num": num}
+
+
+def swap_poses(recs, Cmp, half=1.5):
+    """Step 4: the app's points with the app's camera pose at their moment swapped for the reference's. A point p kept
+    at time t goes to the mean, over the frames within `half` seconds, of Cref + Rg (p - Capp): the app's own drift
+    changes slowly, so a point's exact moment does not matter. -> (n,3), and which points had frames near."""
+    ft, ok = Cmp["ft"] + Cmp["F"]["delta"], Cmp["ok"]
+    fi = np.flatnonzero(ok)
+    tf = ft[fi]
+    t = recs[:, 0].astype(np.float64)
+    p = recs[:, 2:5].astype(np.float64)
+    out = np.zeros_like(p)
+    wsum = np.zeros(len(p))
+    lo = np.searchsorted(tf, t - half)
+    hi = np.searchsorted(tf, t + half)
+    maxk = int((hi - lo).max()) if len(p) else 0
+    for k in range(maxk):
+        j = lo + k
+        m = j < hi
+        if not m.any():
+            continue
+        f = fi[j[m]]
+        q = Cmp["Cw"][f] + np.einsum("nij,nj->ni", Cmp["Rg"][f], p[m] - Cmp["P"][f])
+        out[m] += q
+        wsum[m] += 1
+    got = wsum > 0
+    out[got] /= wsum[got][:, None]
+    return out, got
+
+
+def nearest(A, B, cap=3.0):
+    """Each point of A: how far the nearest point of B is (m; `cap` where none is within it)."""
+    from scipy.spatial import cKDTree
+    if not len(A) or not len(B):
+        return np.full(len(A), cap)
+    d, _ = cKDTree(B).query(A, k=1, distance_upper_bound=cap, workers=-1)
+    return np.minimum(d, cap)
+
+
+# ------------------------------------------------------------------ the file the page shows
+
+PHONE_COL = np.array([[148, 163, 184], [125, 211, 252], [203, 213, 225], [34, 197, 94], [100, 116, 139], [226, 232, 240], [132, 204, 22], [251, 146, 60], [244, 114, 182], [250, 204, 21], [248, 113, 113], [56, 189, 248]], np.uint8)
+
+
+def thin(P, cell):
+    """One point a cube of `cell` metres: the index of the first in each."""
+    if not len(P):
+        return np.zeros(0, np.int64)
+    q = np.floor(P / cell).astype(np.int64)
+    q -= q.min(0)
+    key = (q[:, 0] * (q[:, 1].max() + 1) + q[:, 1]) * (q[:, 2].max() + 1) + q[:, 2]
+    _, i = np.unique(key, return_index=True)
+    return np.sort(i)
+
+
+def write_view(path, hdr, layers):
+    """'RFV1', the header's length, the header (JSON), then every layer's points in the header's order: Int16 x, y, z
+    in cm from the header's middle (y up), then Uint8 r, g, b and one more byte (a layer says what it is); each part on
+    a 4-byte boundary; the whole file zipped. layers: [(name, kind, say, xyz (n,3) m, rgb (n,3), extra (n,) | None)]."""
+    allp = np.concatenate([l[3] for l in layers if len(l[3])]) if any(len(l[3]) for l in layers) else np.zeros((1, 3))
+    mid = np.round(np.median(allp, 0), 2)
+    pos, col, L = [], [], []
+    for name, kind, say, xyz, rgb, extra in layers:
+        c = np.round((xyz - mid) * 100)
+        keep = (np.abs(c) < 32767).all(1) if len(c) else np.zeros(0, bool)
+        pos.append(c[keep].astype("<i2"))
+        e = (extra[keep] if extra is not None else np.zeros(int(keep.sum()))).astype(np.uint8)
+        col.append(np.concatenate([rgb[keep].astype(np.uint8), e[:, None]], 1) if len(c) else np.zeros((0, 4), np.uint8))
+        L.append({"name": name, "kind": kind, "say": say, "n": int(keep.sum())})
+    h = dict(hdr, v=1, middle=[float(x) for x in mid], layers=L, n=int(sum(l["n"] for l in L)))
+    hb = json.dumps(h).encode()
+    pad = lambda b: b + b"\0" * ((4 - len(b) % 4) % 4)
+    body = pad(b"RFV1" + struct.pack("<I", len(hb)) + hb) + pad(np.concatenate(pos).tobytes()) + pad(np.concatenate(col).tobytes())
+    with gzip.open(path, "wb", compresslevel=6) as f:
+        f.write(body)
+    return h
+
+
+# ------------------------------------------------------------------ the tasks
+
+def do_probe(mp4):
+    P = probe(mp4)
+    print(f"  THE RECORDING: {P['bytes'] / 1e6:.0f} MB, {P['seconds'] / 60:.1f} minutes; pictures in {len(P['video'])} stream(s); other streams: {P['other'] or 'none'}.")
+    for v in P["video"]:
+        print(f"    stream {v['index']}: {v['codec']} {v['w']} x {v['h']}, {v['fps']:.1f} frames a second, {v['frames']:,} frames, {v['seconds'] / 60:.1f} min, turned {v['rotation']} degrees, begins at {v['start']:.2f} s.")
+    return P
+
+
+def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096):
+    """COLMAP on this machine's processor: one camera for every frame, neighbours in time matched (and, with a
+    vocabulary file, places come back to), every camera solved together."""
+    os.makedirs(work, exist_ok=True)
+    db, sp = os.path.join(work, "db.db"), os.path.join(work, "sparse")
+    os.makedirs(sp, exist_ok=True)
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    run = lambda a: subprocess.run(["colmap"] + a, check=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    run(["feature_extractor", "--database_path", db, "--image_path", frames_dir, "--ImageReader.single_camera", "1", "--ImageReader.camera_model", "OPENCV",
+         "--SiftExtraction.use_gpu", "0", "--SiftExtraction.max_num_features", str(feats)])
+    m = ["sequential_matcher", "--database_path", db, "--SiftMatching.use_gpu", "0", "--SequentialMatching.overlap", str(overlap), "--SequentialMatching.quadratic_overlap", "1"]
+    if vocab and os.path.exists(vocab):
+        m += ["--SequentialMatching.loop_detection", "1", "--SequentialMatching.vocab_tree_path", vocab, "--SequentialMatching.loop_detection_period", "5", "--SequentialMatching.loop_detection_num_images", "30"]
+    run(m)
+    run(["mapper", "--database_path", db, "--image_path", frames_dir, "--output_path", sp])
+    best, bn = None, -1
+    for d in sorted(os.listdir(sp)):
+        f = os.path.join(sp, d, "images.bin")
+        if os.path.exists(f) and os.path.getsize(f) > bn:
+            best, bn = os.path.join(sp, d), os.path.getsize(f)
+    if best is None:
+        raise SystemExit("COLMAP solved nothing")
+    txt = os.path.join(work, "model")
+    os.makedirs(txt, exist_ok=True)
+    run(["model_converter", "--input_path", best, "--output_path", txt, "--output_type", "TXT"])
+    print(f"  COLMAP: {len(os.listdir(sp))} piece(s) solved; the largest kept.")
+    return txt
+
+
+def do_align(model, twin, out, fps, dense=None, name="colmap", walk=""):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import trunks as TR
+    os.makedirs(out, exist_ok=True)
+    cams, xyz, rgb, err, seen = read_model(model)
+    tr = read_track_full(twin)
+    print(f"  THE VIDEO SOLVED TOGETHER: {len(cams):,} frames given a camera; {len(xyz):,} points, {int(((err <= 1.5) & (seen >= 3)).sum()):,} of them seen in 3 frames or more and within 1.5 px. The app's track: {len(tr):,} poses over {(tr[-1, 0] - tr[0, 0]) / 60 if len(tr) else 0:.1f} min.")
+    if len(cams) < 30 or len(tr) < 30:
+        print("  Too little to lay the two together.")
+        return 1
+    Cmp = compare(cams, fps, tr)
+    if Cmp is None:
+        print("  The two paths could not be laid together (the clocks' offset not found).")
+        return 1
+    N, F = Cmp["num"], Cmp["F"]
+    ok = Cmp["ok"]
+    total = (cams[-1][0] - cams[0][0]) / fps
+    path_m = float(np.linalg.norm(np.diff(Cmp["Cw"][ok], axis=0), axis=1).sum())
+    print(f"  LAID TOGETHER BY ONE TURN, ONE SHIFT AND ONE SIZE: {N['laid']:,} of {N['frames']:,} frames over {total / 60:.1f} min and {path_m * FT:,.0f} ft of path; the video's clock begins {F['delta']:+.2f} s from the walk's; the video's unit is {F['s']:.4f} m.")
+    print(f"  THE APP'S CAMERA AGAINST THE VIDEO'S, THE WHOLE WALK AT ONCE (the app's wander): {said(N['res'])}; the worst {np.nanmax(N['res']) * FT:.1f} ft. Its pointing: {pct(N['rot'], 50):.2f} degrees in the middle, {pct(N['rot'], 80):.2f} on 80%, {pct(N['rot'], 95):.2f} on 95%.")
+    print(f"  THE SAME, 15 SECONDS AT A TIME (each stretch laid on by itself: the unsteadiness from moment to moment): {said(N['local'])}.")
+    # by tenths of the walk: where it wanders
+    ft = Cmp["ft"]
+    tenth = np.linspace(ft[ok].min(), ft[ok].max() + 1e-6, 11)
+    print("  BY TENTHS OF THE WALK (the middle distance between the two cameras, in): " + ", ".join(f"{pct(N['res'][ok & (ft >= a) & (ft < b)], 50) * IN:.0f}" for a, b in zip(tenth[:-1], tenth[1:])) + ".")
+
+    # the reference's points in the walk's frame
+    good = (err <= 1.5) & (seen >= 3) if len(xyz) else np.zeros(0, bool)
+    ref = F["s"] * (xyz[good] @ F["R"].T) + F["T"]
+    refc = rgb[good]
+    dref, drefc = np.zeros((0, 3)), np.zeros((0, 3), np.uint8)
+    if dense and os.path.exists(dense):
+        dx, dc = read_ply(dense)
+        dref = F["s"] * (dx @ F["R"].T) + F["T"]
+        k = thin(dref, 0.03)
+        dref, drefc = dref[k], dc[k]
+        print(f"  THE DENSE POINTS: {len(dx):,} in the file, {len(dref):,} kept (one a 1.2 in cube).")
+    # only what stands within 100 ft of the path (a far hill solved from two frames is not the yard)
+    from scipy.spatial import cKDTree
+    pt = cKDTree(Cmp["Cw"][ok])
+    near = lambda X: pt.query(X, k=1, workers=-1)[0] < 30.0 if len(X) else np.zeros(0, bool)
+    m1 = near(ref); ref, refc = ref[m1], refc[m1]
+    if len(dref):
+        m2 = near(dref); dref, drefc = dref[m2], drefc[m2]
+    R_all = np.concatenate([ref, dref]) if len(dref) else ref
+
+    # the app's points, as placed and with the poses swapped
+    recs, _kind, _flags = TR.read_walk(twin)
+    lab = []
+    for n in sorted(x for x in os.listdir(twin) if re.fullmatch(r"cloud-\d+\.bin", x)):
+        m_ = os.path.getsize(os.path.join(twin, n)) // 24
+        lp = os.path.join(twin, n.replace("cloud-", "labels-"))
+        lb = np.fromfile(lp, dtype=np.uint8) if os.path.exists(lp) else np.zeros(0, np.uint8)
+        lab.append(lb.reshape(-1, 4)[:, 0] if len(lb) == 4 * m_ else np.zeros(m_, np.uint8))
+    lab = np.concatenate(lab) if lab else np.zeros(len(recs), np.uint8)
+    if len(lab) != len(recs):
+        lab = np.zeros(len(recs), np.uint8)
+    app = recs[:, 2:5].astype(np.float64)
+    sw, got = swap_poses(recs, Cmp)
+    print(f"  THE APP'S OWN POINTS: {len(app):,}; with a solved frame within 1.5 s of their moment {int(got.sum()):,}.")
+    moved = np.linalg.norm(sw[got] - app[got], axis=1)
+    print(f"  WHAT SWAPPING THE APP'S CAMERA POSE FOR THE VIDEO'S MOVES THEM (the pose's share of where a point lands): {said(moved)}.")
+    d_app = nearest(app[got], R_all) if len(R_all) else np.zeros(0)
+    d_sw = nearest(sw[got], R_all) if len(R_all) else np.zeros(0)
+    if len(R_all):
+        which = "the video's dense and matched points" if len(dref) else "the video's matched points (sparse: a point's nearest one may be feet away where the video matched little)"
+        print(f"  THE APP'S POINTS AGAINST {which.upper()} ({len(R_all):,}): as the app placed them {said(d_app)}; with the video's poses {said(d_sw)}.")
+        # the other way: the reference's points that lie where the app looked (within 13 ft of its path), to the app's nearest
+        rm = pt.query(R_all, k=1, workers=-1)[0] < 4.0
+        if rm.sum() > 100:
+            back_app, back_sw = nearest(R_all[rm], app[got]), nearest(R_all[rm], sw[got])
+            print(f"  THE VIDEO'S POINTS WITHIN 13 FT OF THE PATH ({int(rm.sum()):,}) AGAINST THE APP'S NEAREST: as placed {said(back_app)}; with the video's poses {said(back_sw)}; with none of the app's within 1 ft: {100 * (back_sw > 0.3048).mean():.0f}%.")
+
+    # the file for the page
+    k_app = np.flatnonzero(got)[thin(app[got], 0.05)]
+    col_app = PHONE_COL[np.minimum(lab[k_app], len(PHONE_COL) - 1)]
+    ex = lambda d: np.clip(np.round(d * 100 / 2), 0, 255)
+    da = nearest(app[k_app], R_all) if len(R_all) else np.zeros(len(k_app))
+    ds = nearest(sw[k_app], R_all) if len(R_all) else np.zeros(len(k_app))
+    layers = []
+    if len(dref):
+        layers.append(("The video, dense", "ref", "every frame's depth worked out from many frames at once", dref, drefc, None))
+    layers.append(("The video, matched points", "ref", "points found in three frames or more and solved with the cameras", ref, refc, None))
+    layers.append(("The app's points, as it placed them", "app", "the walk's own points; the extra byte is the distance to the video's nearest point, 2 cm a step", app[k_app], col_app, ex(da)))
+    layers.append(("The app's points, with the video's camera poses", "app", "the same points, the app's camera pose at each moment swapped for the video's", sw[k_app], col_app, ex(ds)))
+    layers.append(("The camera's path by the video", "path", "", Cmp["Cw"][ok], np.tile(np.array([[250, 204, 21]], np.uint8), (int(ok.sum()), 1)), None))
+    layers.append(("The camera's path by the app", "path", "", Cmp["P"][ok], np.tile(np.array([[248, 113, 113]], np.uint8), (int(ok.sum()), 1)), None))
+    numbers = {"frames": N["frames"], "laid": N["laid"], "clockOffsetS": round(F["delta"], 2), "unitM": round(F["s"], 5), "pathFt": round(path_m * FT),
+               "wanderIn": [round(pct(N["res"], q) * IN, 1) for q in (50, 80, 95)], "steadyIn": [round(pct(N["local"], q) * IN, 1) for q in (50, 80, 95)],
+               "pointingDeg": [round(pct(N["rot"], q), 2) for q in (50, 80, 95)], "movedIn": [round(pct(moved, q) * IN, 1) for q in (50, 80, 95)]}
+    h = write_view(os.path.join(out, f"reference-{name}.bin"), {"walk": str(walk), "made": name, "at": __import__("datetime").datetime.utcnow().isoformat() + "Z", "numbers": numbers}, layers)
+    json.dump({"walk": str(walk), "made": name, "numbers": numbers, "layers": h["layers"]}, open(os.path.join(out, f"reference-{name}.json"), "w"))
+    print(f"  FOR THE PAGE: reference-{name}.bin, {os.path.getsize(os.path.join(out, f'reference-{name}.bin')) / 1e6:.1f} MB, " + "; ".join(f"{l['name']} {l['n']:,}" for l in h["layers"]) + ".")
+    return 0
+
+
+def main():
+    a = sys.argv[1:]
+    kv = {x.split("=", 1)[0]: x.split("=", 1)[1] for x in a if "=" in x}
+    pos = [x for x in a if "=" not in x]
+    if len(pos) >= 2 and pos[0] == "probe":
+        do_probe(pos[1]); return 0
+    if len(pos) >= 3 and pos[0] == "frames":
+        P, v, n = frames(pos[1], pos[2], float(kv.get("fps", 4)), int(kv.get("width", 0)))
+        print(f"  FRAMES: {n:,} at {float(kv.get('fps', 4)):g} a second from the {v['w']} x {v['h']} stream.")
+        return 0
+    if len(pos) >= 3 and pos[0] == "sfm":
+        do_sfm(pos[1], pos[2], vocab=kv.get("vocab")); return 0
+    if len(pos) >= 4 and pos[0] == "align":
+        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""))
+    print(__doc__)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
