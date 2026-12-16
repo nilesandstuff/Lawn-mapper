@@ -3232,7 +3232,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":null,"address":null},
     box: [-87.969,37.91,-84.828,41.743],
-    checked: "2026-12-13",
+    checked: "2026-12-16",
   },
   'ks-johnson': {
     name: "Johnson County, KS",
@@ -5798,11 +5798,12 @@ const VERIFIED_COUNTIES = {
   'pa-mifflin': {
     name: "Mifflin County, PA",
     fips: "42087",
-    service: "https://gis.mifflincountypa.gov/arcgis/rest/services/Hosted/parcels061626/FeatureServer",
+    service: "https://gis.mifflincountypa.gov/arcgis/rest/services/Hosted/parcels082924/FeatureServer",
     layer: 0,
     fields: {"pin":"fid","address":null},
+    fallbacks: [{"service":"https://gis.mifflincountypa.gov/arcgis/rest/services/Hosted/parcels061626/FeatureServer","layer":0,"fields":{"pin":"fid","address":null}}],
     box: [-77.915,40.361,-77.288,40.847],
-    checked: "2026-10-12",
+    checked: "2026-12-16",
   },
   'pa-montgomery': {
     name: "Montgomery County, PA",
@@ -5811,7 +5812,7 @@ const VERIFIED_COUNTIES = {
     layer: 6,
     fields: {"pin":"TAXPIN","address":"LOCATION1"},
     box: [-75.706,39.971,-75.002,40.451],
-    checked: "2026-10-12",
+    checked: "2026-12-16",
   },
   'pa-northampton': {
     name: "Northampton County, PA",
@@ -5820,7 +5821,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"PARCEL_ID","address":null},
     box: [-75.617,40.53,-75.047,40.978],
-    checked: "2026-10-12",
+    checked: "2026-12-16",
   },
   'pa-philadelphia': {
     name: "Philadelphia County, PA",
@@ -5829,7 +5830,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"parcelid","address":"address"},
     box: [-75.284,39.865,-74.954,40.144],
-    checked: "2026-10-12",
+    checked: "2026-12-16",
   },
   'pa-snyder': {
     name: "Snyder County, PA",
@@ -5838,7 +5839,7 @@ const VERIFIED_COUNTIES = {
     layer: 2,
     fields: {"pin":"PIN","address":null},
     box: [-77.366,40.635,-76.799,40.893],
-    checked: "2026-10-12",
+    checked: "2026-12-16",
   },
   'pa-sullivan': {
     name: "Sullivan County, PA",
@@ -5847,7 +5848,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"PARCEL_ID","address":null},
     box: [-76.819,41.272,-76.219,41.591],
-    checked: "2026-10-12",
+    checked: "2026-12-16",
   },
   'pa-union': {
     name: "Union County, PA",
@@ -5856,7 +5857,7 @@ const VERIFIED_COUNTIES = {
     layer: 269,
     fields: {"pin":"ParcelNumber","address":null},
     box: [-77.365,40.804,-76.794,41.151],
-    checked: "2026-10-12",
+    checked: "2026-12-16",
   },
   'pa-warren': {
     name: "Warren County, PA",
@@ -5865,7 +5866,7 @@ const VERIFIED_COUNTIES = {
     layer: 4,
     fields: {"pin":"pin","address":null},
     box: [-79.629,41.614,-78.91,42.008],
-    checked: "2026-10-12",
+    checked: "2026-12-16",
   },
   'pa-westmoreland': {
     name: "Westmoreland County, PA",
@@ -5874,7 +5875,7 @@ const VERIFIED_COUNTIES = {
     layer: 2,
     fields: {"pin":"PARCELID","address":null},
     box: [-79.921,40.028,-78.968,40.688],
-    checked: "2026-10-12",
+    checked: "2026-12-16",
   },
   'pa-york': {
     name: "York County, PA",
@@ -5883,7 +5884,7 @@ const VERIFIED_COUNTIES = {
     layer: 0,
     fields: {"pin":"PARCEL","address":"MAIL_ADDR_"},
     fallbacks: [{"service":"https://services3.arcgis.com/QyE2WGV7PbLkjLWW/arcgis/rest/services/Parcels/FeatureServer","layer":2,"fields":{"pin":"PARCEL","address":"MAIL_ADDR_FULL"}},{"service":"https://services3.arcgis.com/QyE2WGV7PbLkjLWW/arcgis/rest/services/Existing_Land_Use_Dover_Borough/FeatureServer","layer":3,"fields":{"pin":"PARCEL","address":"MAIL_ADDR_FULL"}},{"service":"https://services1.arcgis.com/CNfeg2bqPqhTN34y/arcgis/rest/services/Manhattan_Lab/FeatureServer","layer":3,"fields":{"pin":"PARCELADDR","address":"PARCELADDR"}}],
-    box: [-76.764,39.942,-76.699,39.993],
+    box: [-76.763,39.942,-76.699,39.993],
     checked: "2026-12-16",
   },
   'ri-statewide': {

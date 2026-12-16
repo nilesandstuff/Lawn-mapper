@@ -16,8 +16,11 @@
   },
   "dc-statewide": {
     "at": "2026-12-16",
-    "ok": true,
-    "acres": 0.037
+    "ok": false,
+    "down": true,
+    "why": "DC's server did not answer 5 times running (fetch failed) -- the endpoint is there, the service is not",
+    "since": "2026-12-16",
+    "strikes": 1
   },
   "de-statewide": {
     "at": "2026-12-16",
@@ -31,10 +34,8 @@
   },
   "in-statewide": {
     "at": "2026-12-16",
-    "ok": false,
-    "why": "IN's server refused 5 times running (Token Required) -- an answer, and a permanent one",
-    "since": "2026-12-15",
-    "strikes": 2
+    "ok": true,
+    "acres": 1.66
   },
   "md-statewide": {
     "at": "2026-12-16",
@@ -726,12 +727,12 @@
     "acres": 0.015
   },
   "pa-montgomery": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": true,
     "acres": 0.186
   },
   "pa-philadelphia": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": true,
     "acres": 0.042
   },
@@ -3958,60 +3959,60 @@
     "acres": 0.048
   },
   "pa-mifflin": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": true,
     "acres": 5.28
   },
   "pa-northampton": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": true,
-    "acres": 1.298
+    "acres": 5.17
   },
   "pa-northumberland": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": false,
     "why": "layer metadata: fetch failed",
     "since": "2026-10-12",
-    "strikes": 2
+    "strikes": 3
   },
   "pa-pike": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": false,
     "why": "12 samples, none parcel-sized: 12 under 0.01 ac",
     "since": "2026-10-12",
-    "strikes": 2
+    "strikes": 3
   },
   "pa-snyder": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": true,
     "acres": 3.218
   },
   "pa-sullivan": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": true,
     "acres": 47.784
   },
   "pa-susquehanna": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": false,
     "why": "12 samples, none parcel-sized: 12 with no usable geometry [esri geometry had keys [x, y]]",
     "since": "2026-10-12",
-    "strikes": 2
+    "strikes": 3
   },
   "pa-union": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": true,
     "acres": 10.052
   },
   "pa-warren": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": true,
     "acres": 70.387
   },
   "pa-westmoreland": {
-    "at": "2026-10-12",
+    "at": "2026-12-16",
     "ok": true,
-    "acres": 0.204
+    "acres": 0.185
   },
   "sc-aiken": {
     "at": "2026-10-12",
