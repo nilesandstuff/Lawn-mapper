@@ -8930,3 +8930,27 @@ walk is then had both ways, which a new walk is not. HARD (scan-deploy walks, 20
 says replayOf in its meta.json and the automatic map update leaves it out (afterplan.js planOf): nothing left it out
 before, so it would have been pooled with the walk it replays. NOT A TEST OF: the raw depth picture's own age (the
 same in a replay), or anything a new route would see.
+
+## 194. Every walk's video solved together, off the phone, as a reference to compare against (the owner's idea, 2026-12-16)
+
+The owner, 2026-12-16: "I was wondering if there might be some model or program or something that we could feed in
+the collective accumulation of walk videos for a property... Then it kicks out a steady 3D environment with better
+depth (since it will have the context of viewing every single image and camera position all in one go). That would
+certainly be too resource intensive for the live app, but it could give us some ground truth to compare against".
+
+NOTHING MEASURED YET. What exists (read 2026-12-16; licences to be read on each model's own card before use):
+  - Photogrammetry (COLMAP and the like): matches points between pictures, solves every camera's pose together
+    (bundle adjustment), then dense depth from many views. The long-standing reference the learned models are scored
+    against. Needs pictures close together: the kept pictures are one a second, 2.2 ft apart (188); the ARCORE
+    RECORDINGS hold every frame, thirty a second. On the site: seven walks' recordings (193), three of them long.
+  - Learned multi-view models (MapAnything, Depth Anything 3, the VGGT family): pictures in, depth and poses out in
+    one pass; MapAnything and Depth Anything 3 can be GIVEN the poses and sparse depth. Faster, better on plain
+    surfaces, noisier than photogrammetry by the comparisons read. Several are non-commercial: usable for a study's
+    reference, never in the app.
+  - 188 said matching between this app's pictures does not work. ITS JUDGE WAS THE LAGGED DEPTH OF 193 (the phone's
+    sure points put into another picture, 5 degrees off in the middle), so that verdict is VOID until measured
+    again on a walk made since the fix.
+THE COURSE: (1) 188-192 again on the replay 1797457489763 against its original; (2) a first trial on ONE recorded
+walk: its video's frames, poses solved together with the phone's as the start and the scale, free on a runner; the
+walk's own points and ground compared with it; (3) dense depth on Modal from those poses if (2) holds (the AR
+allotment). It is a second witness, not the truth: thin bare branches and grass are hard for every one of these.
