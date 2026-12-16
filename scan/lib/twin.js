@@ -120,10 +120,13 @@ export function wantKey(tw, now, pos, quat) {
   return Math.hypot(pos.x - k.pos.x, pos.y - k.pos.y, pos.z - k.pos.z) >= KEY_MOVE || turnDeg(quat, k.quat) >= KEY_TURN;
 }
 /** A camera picture taken: its blob goes up as key-NNNN.jpg; its pose waits for the next keys-NNNN.json. */
-export function addKey(tw, now, odo, pos, quat, { w, h, proj, view }) {
+export function addKey(tw, now, odo, pos, quat, { w, h, proj, view, t: ft = null }) {
   const name = `key-${String(tw.counts.keys).padStart(4, '0')}.jpg`;
   tw.lastKey = { now, pos: { ...pos }, quat: { ...quat } };
-  tw.keys.push({ name, t: +sec(tw, now).toFixed(3), odo: +odo.toFixed(3), w, h, proj: Array.from(proj, (v) => +v.toFixed(6)), view: Array.from(view, (v) => +v.toFixed(6)) });
+  // ft (2026-12-16): the camera frame's own time (ARCore's, ms), which the picture and its pose share exactly; `t` is the
+  // page's clock when it kept the picture, a third of a second later in the middle. A recording's video runs on ft's
+  // clock, so a picture can be found in it without searching (scan/tools/video_ref.py)
+  tw.keys.push({ name, t: +sec(tw, now).toFixed(3), ...(ft != null ? { ft: +(+ft).toFixed(2) } : {}), odo: +odo.toFixed(3), w, h, proj: Array.from(proj, (v) => +v.toFixed(6)), view: Array.from(view, (v) => +v.toFixed(6)) });
   tw.camera = { w, h };
   tw.counts.keys++;
   return name;
