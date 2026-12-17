@@ -435,6 +435,10 @@ determine that)"; "lots of slopes, steep drops, stairs, some leaf piles"; "lots 
 Some of which are unavoidable to be pass between (which could momentarily confuse arcore, and could result in
 different ground heights from different angles)". What works only on the first lot's open lawn is not done.
 
+WHICH LOT CAN BE WALKED (the owner, 2026-12-16, of the first lot, "the old property"): "I'll still have occasional access
+to that property, just not as much as the new property." So a new walk is asked for on the second lot first; one on
+the first lot may take a while to come.
+
 WHAT EACH IS FOR (the owner, 2026-12-03): "we should treat 3dep as a globally consistent reference, and remember that
 ar has the potential to be locally more precise." So the lidar may say how high above the sea a walk's ground is and
 hold a walk's slow wander over tens of feet to one frame; the shape of the ground within a few feet is the walk's to
