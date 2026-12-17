@@ -331,3 +331,70 @@ console.log(`parcel-mirror no number: ${passed} passed`);
   assert.equal(wholeFits(9792, 1000, 340 * min, 345 * min), true, 'a small one fits in the last minutes');
   console.log('parcel-mirror whole layer fits: ok');
 }
+
+/* A CELL THAT HAS NOT CHANGED IS NOT WRITTEN AGAIN (2026-12-17, tools/parcel-mirror.mjs writeSquare): the same parcels
+   in another order write nothing but the square's sums; one changed lot writes its one cell; a lot gone from a cell
+   that held only it deletes that cell; the site shows the day the square was last compared. */
+await test('the copy leaves an unchanged cell as it lies, and the site shows when it was last compared', async () => {
+  const M = await import('./parcel-mirror.mjs');
+  const P = await import('../worker/src/parcel-mirror.js');
+  const store = new Map(), log = [];
+  const io = {
+    put: async (k, b) => { store.set(k, new Uint8Array(b)); log.push(`put ${k}`); },
+    del: async (k) => { store.delete(k); log.push(`del ${k}`); },
+    getJson: async (k) => (store.has(k) ? JSON.parse(Buffer.from(store.get(k)).toString('utf8')) : null),
+  };
+  const tx = Math.floor(cx / 10), ty = Math.floor(cy / 10);
+  const svc = { prefix: 'parcels/kentish' };
+  // a second cell of the same square, with one lot of its own
+  const cx2 = ((cx % 10) + 10) % 10 === 9 ? cx - 1 : cx + 1;
+  const far = { pin: 'FAR', rings: [sq(cx2 * CELL + 0.001, y0 + 0.001, 0.0005)] };
+  const first = await M.writeSquare(svc, tx, ty, [lotA, lotB, far], undefined, io);
+  assert.equal(first.same, 0);
+  assert.deepEqual(log.filter((l) => l.startsWith('put')).length, 3, 'two cells and the sums');
+  assert.equal(log[log.length - 1], `put ${M.sumsKey('parcels/kentish', tx, ty)}`, 'the sums last');
+  assert.equal(M.sumsKey('parcels/kentish', tx, ty), P.sumsKeyOf('kentish', cx, cy), 'the site looks where the copy writes');
+  const cellBytes = store.get(cellKey('kentish', cx, cy)).slice();
+  // again, the lots in another order: nothing but the sums is written
+  log.length = 0;
+  const old = { mask: first.mask };
+  const second = await M.writeSquare(svc, tx, ty, [far, lotB, lotA], old, io);
+  assert.equal(second.same, 2);
+  assert.deepEqual(log, [`put ${M.sumsKey('parcels/kentish', tx, ty)}`]);
+  assert.deepEqual(store.get(cellKey('kentish', cx, cy)), cellBytes, 'the cell is the bytes it was');
+  // one lot's line moved: its cell is written, the other left
+  log.length = 0;
+  const moved = { pin: lotB.pin, rings: [sq(x0 + 0.0017, y0 + 0.001, 0.0005)] };
+  const third = await M.writeSquare(svc, tx, ty, [lotA, moved, far], { mask: second.mask }, io);
+  assert.equal(third.same, 1);
+  assert.deepEqual(log, [`put ${cellKey('kentish', cx, cy)}`, `put ${M.sumsKey('parcels/kentish', tx, ty)}`]);
+  // no sums kept (every cell copied before 2026-12-17): the cells themselves are read and summed, and still not
+  // written when they hold the same parcels; a cell as the old copy wrote it (the server's order) sums the same
+  log.length = 0;
+  store.delete(M.sumsKey('parcels/kentish', tx, ty));
+  store.set(cellKey('kentish', cx, cy), await gzip(encodeCell(cx, cy, [moved, lotA], 12345)));
+  assert.equal(M.sumOfStored(store.get(cellKey('kentish', cx, cy))), M.cellSum(cx, cy, [lotA, moved].map((p) => encodeParcel(p))).sum);
+  const withRead = { ...io, getBytes: async (k) => store.get(k) || null };
+  const fourth = await M.writeSquare(svc, tx, ty, [lotA, moved, far], { mask: third.mask }, withRead);
+  assert.equal(fourth.same, 2);
+  assert.deepEqual(log, [`put ${M.sumsKey('parcels/kentish', tx, ty)}`]);
+  // and with no way to read them, written again, not trusted
+  log.length = 0;
+  store.delete(M.sumsKey('parcels/kentish', tx, ty));
+  assert.equal((await M.writeSquare(svc, tx, ty, [lotA, moved, far], { mask: third.mask }, io)).same, 0);
+  // a cell whose only lot is gone is deleted
+  log.length = 0;
+  await M.writeSquare(svc, tx, ty, [lotA, moved], { mask: fourth.mask }, io);
+  assert.ok(log.includes(`del ${cellKey('kentish', cx2, cy)}`));
+  // the site: the cell's own date is old, the square was compared later; the later is shown
+  const oldCell = await gzip(encodeCell(cx, cy, [lotA], Date.parse('2026-01-01T00:00:00Z')));
+  store.set(cellKey('kentish', cx, cy), oldCell);
+  store.set(P.sumsKeyOf('kentish', cx, cy), new TextEncoder().encode(JSON.stringify({ v: 1, checked: '2026-12-17T00:00:00.000Z', h: {} })));
+  const env = { CORPUS: { get: async (k) => (store.has(k) ? { arrayBuffer: async () => store.get(k).buffer.slice(0), json: async () => JSON.parse(Buffer.from(store.get(k)).toString('utf8')) } : null) } };
+  const reg = { kentish: { name: 'Kentish', service: 'https://x/FeatureServer', layer: 0 } };
+  const f = await mirrorLookup(env, reg, ['kentish'], x0 + 0.00125, y0 + 0.00125, { toGeoJSON: esriToGeoJSON });
+  assert.equal(f.properties.mirroredAt, '2026-12-17T00:00:00.000Z');
+  store.delete(P.sumsKeyOf('kentish', cx, cy));
+  const g = await mirrorLookup(env, reg, ['kentish'], x0 + 0.00125, y0 + 0.00125, { toGeoJSON: esriToGeoJSON });
+  assert.equal(g.properties.mirroredAt, '2026-01-01T00:00:00.000Z', 'no sums: the cell\'s own date');
+});

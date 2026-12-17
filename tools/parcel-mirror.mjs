@@ -18,7 +18,8 @@
  *   CLOUDFLARE_API_TOKEN=... node tools/parcel-mirror.mjs                 # the scheduled run
  *   OUT=dir ONLY=key1,key2 node tools/parcel-mirror.mjs                    # to files, for a test; no bucket
  */
-import { gzipSync } from 'node:zlib';
+import { gzipSync, gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, createWriteStream, createReadStream, rmSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -99,6 +100,12 @@ async function put(key, bytes, type) {
 async function del(key) {
   if (OUT) return;
   await api('DELETE', key);
+}
+async function getBytes(key) {
+  if (OUT) { const f = join(OUT, key); return existsSync(f) ? new Uint8Array(readFileSync(f)) : null; }
+  const r = await api('GET', key);
+  if (r.status === 404) return null;
+  return new Uint8Array(await r.arrayBuffer());
 }
 async function getJson(key) {
   if (OUT) { const f = join(OUT, key); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; }
@@ -427,8 +434,53 @@ function cutToCell(p, cx, cy, minPoints) {
   return rec.rings ? rec : null;
 }
 
-/** One square's parcels into its cells: written, and cells it no longer fills dropped. Returns { n, mask, bytes }. */
-async function writeSquare(svc, tx, ty, parcels, old) {
+/* A CELL THAT HAS NOT CHANGED IS NOT WRITTEN AGAIN (the owner, 2026-12-17: "Is it also able to see if a file on a
+   county server is unchanged? Or does it refresh no matter what?... there's no point in copying the same data multiple
+   times, and doing so could introduce errors... over a 6 month period, most parcels will not change"). It refreshed
+   no matter what: every cell of a square was written at each copy, the same bytes but for the date in its head.
+   NOW each cell's parcels are put in one fixed order (a server may send them in another order the next time) and
+   summed (SHA-256 of the cell with no date in it, 9 bytes kept); the sums of a square's cells are kept beside them,
+     <prefix>/sums-<tx>_<ty>.json   { v: 1, checked: when the square was last compared, h: { cell number: sum } }
+   and a cell whose sum is the one kept is left as it lies. The sums file is written LAST, after every cell that
+   changed is in the bucket, so a copy cut off half way leaves the old sums and the same cells are written the next
+   time. One write a square (the sums, for the date) where there were up to a hundred. What cannot be saved is the
+   ASKING: the county's server is still asked for every parcel, since most do not say when a parcel last changed.
+   A change is seen a cell at a time (about 3 by 3.5 miles), not a parcel at a time: one object holds a cell.
+   REWRITE=yes writes every cell regardless (a bucket thought to be damaged). */
+export const cellTally = { wrote: 0, same: 0, read: 0 };   // cells written, and cells left as they lie, this run
+export const sumsKey = (prefix, tx, ty) => `${prefix}/sums-${tx}_${ty}.json`;
+const sameOrder = (recs) => [...recs].sort((a, b) => Buffer.compare(a.bytes, b.bytes) || (a.box[0] - b.box[0]) || (a.box[1] - b.box[1]));
+/** A cell's parcels in the one fixed order, and the sum of the cell they make (its date left out). */
+export function cellSum(cx, cy, recs) {
+  const ordered = sameOrder(recs);
+  return { ordered, sum: createHash('sha256').update(encodeCell(cx, cy, ordered, 0)).digest('base64').slice(0, 12) };
+}
+
+/** THE SUM OF A CELL ALREADY IN THE BUCKET, as cellSum would give it for the same parcels: its records put in the one
+ *  fixed order and its date left out. For the cells copied before sums were kept (every cell, at the first copy
+ *  after 2026-12-17): read once and compared, so that first copy does not write two million cells to learn that
+ *  nothing changed. `gz` is the object as stored. Null when it cannot be read as a cell. */
+export function sumOfStored(gz) {
+  try {
+    const b = gunzipSync(gz), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const HEAD = 32, ENTRY = 12, n = dv.getUint32(4, true), body = HEAD + n * ENTRY;
+    const recs = [];
+    for (let i = 0; i < n; i++) {
+      const off = dv.getUint32(HEAD + i * ENTRY + 8, true), end = i + 1 < n ? dv.getUint32(HEAD + (i + 1) * ENTRY + 8, true) : b.length - body;
+      recs.push({ box: b.subarray(HEAD + i * ENTRY, HEAD + i * ENTRY + 8), bytes: Buffer.from(b.buffer, b.byteOffset + body + off, end - off) });
+    }
+    recs.sort((x, y) => Buffer.compare(x.bytes, y.bytes));
+    const out = new Uint8Array(b.length), ov = new DataView(out.buffer);
+    out.set(b.subarray(0, 24));                                   // the mark, the count, the corner; the date left 0
+    let off = 0;
+    recs.forEach((r, i) => { out.set(r.box, HEAD + i * ENTRY); ov.setUint32(HEAD + i * ENTRY + 8, off, true); out.set(r.bytes, body + off); off += r.bytes.length; });
+    return createHash('sha256').update(out).digest('base64').slice(0, 12);
+  } catch { return null; }
+}
+
+/** One square's parcels into its cells: those that changed written, and cells it no longer fills dropped.
+ *  Returns { n, mask, bytes, same (cells left as they lie) }. `io` is the bucket (the tests give their own). */
+export async function writeSquare(svc, tx, ty, parcels, old, io = { put, del, getJson, getBytes }) {
   const cellAt = (cx, cy) => `${svc.prefix}/${cx}_${cy}.bin`;
   const cx0 = tx * PER, cy0 = ty * PER;
   const cells = new Map();
@@ -451,18 +503,36 @@ async function writeSquare(svc, tx, ty, parcels, old) {
       }
     }
   }
-  let bytes = 0;
-  const at = Date.now();
+  // the sums kept at the last copy of this square (none at a first copy, or when every cell is to be written anyway)
+  let kept = null;
+  if (old?.mask && process.env.REWRITE !== 'yes') { try { kept = await io.getJson(sumsKey(svc.prefix, tx, ty)); } catch { kept = null; } }
+  const was = kept && kept.v === 1 && kept.h && typeof kept.h === 'object' ? kept.h : {};
+  const before = new Set(cellsOfMask(old?.mask));
+  let bytes = 0, same = 0;
+  const at = Date.now(), h = {};
   for (const [i, recs] of cells) {
     const cx = cx0 + (i % PER), cy = cy0 + Math.floor(i / PER);
-    const gz = gzipSync(encodeCell(cx, cy, recs, at), { level: 9 });
+    const { ordered, sum } = cellSum(cx, cy, recs);
+    h[i] = sum;
+    // left as it lies only when the state says the cell was written and its kept sum is this one; no sum kept for
+    // it (copied before sums were): the cell itself is read and summed, once
+    let had = was[i];
+    if (before.has(i) && had == null && io.getBytes && process.env.REWRITE !== 'yes') {
+      try { const gz0 = await io.getBytes(cellAt(cx, cy)); had = gz0 ? sumOfStored(gz0) : null; if (gz0) cellTally.read++; } catch { had = null; }
+    }
+    if (before.has(i) && had === sum) { same++; cellTally.same++; continue; }
+    cellTally.wrote++;
+    const gz = gzipSync(encodeCell(cx, cy, ordered, at), { level: 9 });
     bytes += gz.length;
-    await put(cellAt(cx, cy), gz, 'application/octet-stream');
+    await io.put(cellAt(cx, cy), gz, 'application/octet-stream');
   }
-  for (const i of cellsOfMask(old?.mask)) {
-    if (!cells.has(i)) await del(cellAt(cx0 + (i % PER), cy0 + Math.floor(i / PER)));
+  for (const i of before) {
+    if (!cells.has(i)) await io.del(cellAt(cx0 + (i % PER), cy0 + Math.floor(i / PER)));
   }
-  return { n: parcels.length, mask: maskOf([...cells.keys()]), bytes };
+  // last: the sums, and when the square was compared (the site reads that as the copy's date, parcel-mirror.js)
+  if (cells.size) await io.put(sumsKey(svc.prefix, tx, ty), Buffer.from(JSON.stringify({ v: 1, checked: new Date(at).toISOString(), h })), 'application/json');
+  else if (before.size) await io.del(sumsKey(svc.prefix, tx, ty));
+  return { n: parcels.length, mask: maskOf([...cells.keys()]), bytes, same };
 }
 
 /* ------------------------------------------------- the county's published file */
@@ -684,7 +754,7 @@ async function main() {
   };
   const progress = setInterval(() => {
     console.log(`  ${Math.round(elapsed() / 60e3)} min: ${totals.squares} squares, ${totals.parcels.toLocaleString()} parcels, `
-      + `${(totals.bytes / 1e6).toFixed(1)} MB written; ${totals.services} services finished.`);
+      + `${(totals.bytes / 1e6).toFixed(1)} MB written (${cellTally.wrote.toLocaleString()} cells; ${cellTally.same.toLocaleString()} unchanged and left as they lie); ${totals.services} services finished.`);
   }, 15 * 60e3);
 
   let next = 0;
@@ -798,7 +868,7 @@ async function main() {
   await save(true);
   await put(`${PREFIX}_summary.json`, Buffer.from(JSON.stringify(summary)), 'application/json');
   const failed = Object.entries(totals.failed).map(([k, n]) => `${n} ${k}`).join(', ');
-  console.log(`This run: ${totals.squares} squares, ${totals.parcels.toLocaleString()} parcels, ${(totals.bytes / 1e6).toFixed(1)} MB written; `
+  console.log(`This run: ${totals.squares} squares, ${totals.parcels.toLocaleString()} parcels, ${(totals.bytes / 1e6).toFixed(1)} MB written in ${cellTally.wrote.toLocaleString()} cells, ${cellTally.same.toLocaleString()} cells unchanged and left as they lie (${cellTally.read.toLocaleString()} of the older cells read to compare); `
     + `${totals.services} services finished${totals.water ? `, and ${totals.water} water layers (${(totals.features || 0).toLocaleString()} features)` : ''}${totals.fromFile ? ` (${totals.fromFile} from the county's published file, its server refusing)` : ''}`
     + `${totals.whole ? ` (${totals.whole} taken whole by their ids, their servers refusing squares)` : ''}`
     + `${totals.fileFailed ? `; ${totals.fileFailed} published file${totals.fileFailed === 1 ? '' : 's'} could not be read` : ''}`

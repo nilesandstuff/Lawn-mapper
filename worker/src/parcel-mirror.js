@@ -249,12 +249,25 @@ export const gzip = (bytes) => streamAll(bytes, new CompressionStream('gzip'));
 
 /* ------------------------------------------------------------ the site's reads */
 /** One cell of a service from the bucket: { bytes, at } or null. */
+/* THE COPY'S DATE IS WHEN IT WAS LAST COMPARED WITH THE COUNTY, not when its bytes were written (2026-12-17): a cell
+   that has not changed is no longer written again (tools/parcel-mirror.mjs writeSquare), so its own date stays at
+   the last change, years back for most. Beside a square's cells lie its sums with `checked`, the last time the
+   square was fetched and compared; the later of the two is the date the site shows. No sums (a copy from before
+   this): the cell's own date, as it was. */
+export const SQUARE_CELLS = 10;          // a copied square is 10 by 10 cells (tools/parcel-mirror.mjs TILE / CELL)
+export const sumsKeyOf = (mirrorKey, cx, cy) => `${PREFIX}${mirrorKey}/sums-${Math.floor(cx / SQUARE_CELLS)}_${Math.floor(cy / SQUARE_CELLS)}.json`;
 async function readCell(env, mirrorKey, cx, cy) {
   const obj = await env.CORPUS.get(cellKey(mirrorKey, cx, cy)).catch(() => null);
   if (!obj) return null;
   try {
     const bytes = await gunzip(new Uint8Array(await obj.arrayBuffer()));
-    return { bytes, at: cellAt(bytes) };
+    let at = cellAt(bytes);
+    try {
+      const sums = await env.CORPUS.get(sumsKeyOf(mirrorKey, cx, cy));
+      const checked = sums ? (await sums.json())?.checked : null;
+      if (typeof checked === 'string' && Date.parse(checked) > (Date.parse(at) || 0)) at = new Date(Date.parse(checked)).toISOString();
+    } catch { /* the cell's own date */ }
+    return { bytes, at };
   } catch { return null; }
 }
 
