@@ -332,6 +332,35 @@ def nearest(A, B, cap=3.0):
 PHONE_COL = np.array([[148, 163, 184], [125, 211, 252], [203, 213, 225], [34, 197, 94], [100, 116, 139], [226, 232, 240], [132, 204, 22], [251, 146, 60], [244, 114, 182], [250, 204, 21], [248, 113, 113], [56, 189, 248]], np.uint8)
 
 
+def thickness(P, block=0.5, least=40):
+    """HOW THICK THE SURFACES ARE (2026-12-17, the owner's look: "multiple distinct layers of wall, layered about a foot
+    thick"). The points are cut into `block`-metre cubes; in each cube with `least` points or more that is spread two
+    ways (a face, not a pole or a twig), the flattest direction is found and the points' spread ALONG it measured, from
+    the 5th to the 95th in a hundred. One clean wall reads about an inch (the points are one a 1.6 in cube); the same
+    wall in two layers reads the gap between them. A bush reads thick too: it is every face, plants included.
+    -> thickness per face (m)."""
+    if len(P) < least:
+        return np.zeros(0)
+    q = np.floor(P / block).astype(np.int64)
+    q -= q.min(0)
+    key = (q[:, 0] * (q[:, 1].max() + 1) + q[:, 1]) * (q[:, 2].max() + 1) + q[:, 2]
+    o = np.argsort(key, kind="stable")
+    key, P = key[o], P[o]
+    cut = np.flatnonzero(np.diff(key)) + 1
+    a = np.concatenate([[0], cut]); b = np.concatenate([cut, [len(key)]])
+    out = []
+    for i, j in zip(a, b):
+        if j - i < least:
+            continue
+        X = P[i:j] - P[i:j].mean(0)
+        w, V = np.linalg.eigh(X.T @ X / (j - i))
+        if w[1] < (block / 6) ** 2:
+            continue
+        t = X @ V[:, 0]
+        out.append(np.percentile(t, 95) - np.percentile(t, 5))
+    return np.array(out)
+
+
 def thin(P, cell):
     """One point a cube of `cell` metres: the index of the first in each."""
     if not len(P):
@@ -477,6 +506,10 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     if dense and os.path.exists(dense):
         dx, dc = read_ply(dense)
         dref = dx if dense_in_walk else F["s"] * (dx @ F["R"].T) + F["T"]
+        th = thickness(dref)
+        if len(th) >= 20:
+            print(f"  HOW THICK ITS SURFACES ARE (every 20 in cube of it that holds a face, {len(th):,}; one clean wall reads about an inch, a wall in two layers reads the gap; plants read thick too): "
+                  f"half are thinner than {pct(th, 50) * IN:.1f} in, 80% than {pct(th, 80) * IN:.1f} in; thinner than 2 in {100 * (th < 0.0508).mean():.0f}%, thicker than 6 in {100 * (th > 0.1524).mean():.0f}%.")
         # one a 1.2 in cube; a whole walk's would be millions on a phone's screen, so the cube grows until 2.5 million fit
         cell = 0.03
         k = thin(dref, cell)
