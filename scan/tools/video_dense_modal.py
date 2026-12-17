@@ -41,7 +41,12 @@ base = (
     .env({"HF_HOME": "/w/hf", "TORCH_HOME": "/w/torch"})
 )
 img_ma = base.run_commands("git clone --depth 1 https://github.com/facebookresearch/map-anything /opt/ma && pip install -e /opt/ma")
-img_da = base.run_commands("pip install xformers --no-deps || true", "git clone --depth 1 https://github.com/ByteDance-Seed/Depth-Anything-3 /opt/da3 && pip install -e /opt/da3")
+img_da = base.run_commands(
+    "git clone --depth 1 https://github.com/ByteDance-Seed/Depth-Anything-3 /opt/da3",
+    "cd /opt/da3 && (test -f requirements.txt && pip install -r requirements.txt || true) && pip install -e .",
+    # what its own list leaves out (2026-12-17: "No module named 'addict'")
+    "pip install addict omegaconf einops safetensors opencv-python-headless imageio trimesh plyfile moviepy evo e3nn || true",
+)
 
 
 def plan(names, stride, chunk):
