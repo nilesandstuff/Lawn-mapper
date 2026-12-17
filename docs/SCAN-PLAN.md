@@ -9304,3 +9304,70 @@ NOT KNOWN:
     before. For the AR, depth on snow is untried (the owner expects it poor); the replay will show it against the
     video. A reference made in snow will not match earlier walks on the ground's height or on laden branches.
 
+## 201. Is the video reference worth it? What is published on its ceiling, on the AR's, and on a lidar rig (2026-12-17)
+
+THE OWNER, 2026-12-17: "Are we even barking up the right tree here... is the video solving vs. ar depth just trading
+one set of errors for another?... if the video solver can only be marginally better than the AR, then maybe that's
+not actually the right move? I guess I'm asking for literature review here, with the higher resolution video, what's
+the ceiling of accuracy we can expect for lots of this size... After we use every trick at our disposal (like
+referencing lidar to counteract drift)... There's still one option left... I buy a Unitree 4D LiDAR L2 and whatever
+other components I need to make a yard scanner. I would very much prefer to not spend that kind of money on this".
+
+EVERYTHING BELOW IS OTHER PEOPLE'S MEASUREMENTS, read by three research agents on 2026-12-17, NOT measured here, and
+none of it is of our case (a phone's video of a yard against a survey). Each "synthesis" line is an inference.
+
+THE VIDEO (structure from motion, then dense depth):
+  - consumer cameras: precision "generally exceeds 1:1000" of the viewing distance, cases from 1:950 to 1:5000
+    (James & Robson 2012, discovery.ucl.ac.uk/id/eprint/10092276); phone stills at 11 m against a total station:
+    2.0 cm, 1.1 cm with the lens modelled (mdpi.com/1424-8220/24/22/7311);
+  - phone 1080p video against a tripod scanner, things a few metres across: spread 1.2-1.7 cm, 2-11% of points past
+    2.6 cm (isprs-archives XLVI-M-1-2021/487); 4K video of a monument 0.2-1.6 cm (isprs-archives XLVIII-M-2-2023/1119);
+  - DRIFT IS THE DANGER: phone walks along facades in COLMAP with NO loop closed ended 2-11% of the path out
+    (arxiv 2008.12295, the agent's division); a car's camera 46.6 m out with no loops, 48.8 m to 7.2 m once a loop
+    closed (arxiv 1502.00956);
+  - the learned dense models are published only at loose bars: Depth Anything 3 on ETH3D at a 0.25 threshold
+    (arxiv 2511.10647), MapAnything given poses 6% relative depth error on average (arxiv 2509.13414); COLMAP's own
+    dense step on ETH3D outdoors 81% of points within 2 cm, and it "still struggles for weakly textured surfaces";
+  - nothing published for thin branches, crowns, or snow seen from the ground;
+  - size: tape, about 0.1-0.2% (inferred); 3DEP's buildings measured 0.10-0.28 m off sideways in one USGS test
+    (pubs.usgs.gov/of/2024/1036), so corners 30-50 m apart set size to 1-2% at best (inferred): the lidar holds a
+    solve's large shape to about a foot, not to inches;
+  - SYNTHESIS: things 100-165 ft apart 1-4 in WITH loops closed (decimetres to metres without), plus the size's
+    own error; walls, trunks, textured ground within 16 ft of the path 0.5-1.2 in by classical dense matching, 1-2
+    in with a tail of 4-12 in expected from Depth Anything 3; branches and crowns not usable as truth.
+
+THE PHONE'S AR (ARCore, no depth sensor):
+  - depth, Google: best from 0.5 to 5 m, error growing with the square of the distance, white walls "imprecise", no
+    texture "usually" confidence zero (developers.google.com/ar/develop/depth; .../raw-depth);
+  - depth, others: 6-7 cm within 4 m (isprs-archives XLIII-B2-2022/201); 23-30 cm within 10 m against a lidar
+    (arxiv 2204.01693); trunks "appear to grow" as it refines;
+  - tracking on foot, end against start: 0.01-0.3% of the path on good walks, 3.5% on a bad one (arxiv 2207.06780);
+    it closes loops and sometimes wrongly, with jumps (ADVIO, ECCV 2018);
+  - SYNTHESIS: the large shape over 100-165 ft typically 4-20 in, 3 ft or more after trouble; a point 6-16 ft off
+    2-6 in; a point 26-50 ft off 1-3 ft.
+
+A UNITREE L2 RIG:
+  - $419-478; 30 m on bright things, 15 m on dark; 2 cm or better at 15 m by its maker; 64,000 points a second;
+    points 0.64 degrees apart (7 in at 50 ft, a sweep); gives no points below 30 C until it has warmed itself;
+  - NO measurement of a map made with one was found. One open report of walls doubled 5-20 cm apart while moving
+    (github unitreerobotics/unilidar_sdk2 issue 27). Its maker's mapping has no loop closure.
+  - the better Livox Mid-360 hand-carried, measured: walls 1.5-2.4 cm thick; round a building with no loop closed
+    0.26-0.35% drift and the map 16-18 cm from a tripod scanner's on average (isprs-annals X-G-2025/375);
+  - SYNTHESIS: an L2's map is itself a walked solve with drift of its own (4-12 in over the lot expected, nothing
+    published), 1-2 in thick at best, crowns sparse at its range's end. Not a truth of a different kind.
+  - WHAT IS a different kind: a tripod scanner, each standing free of drift. A Leica BLK360 4 mm at 10 m, 8 mm at
+    20 m; rented $400-770 a day or $800-960 a week (two listings); rated down to 0 C only. A hired scan of a house
+    $1,000-3,500 by vendors' pages.
+
+WHAT IS TAKEN FROM IT (the core session's reading):
+  - not marginal where it works: about 3 to 5 times the AR on the lot's large shape and on near surfaces, far more
+    past 25 ft where the AR's depth falls apart; but ONLY with loops closed, and nothing published covers a walk
+    like ours, so it has to be proved on this lot;
+  - they do share faults (both are cameras: blank snow, twigs, look-alike trees), so for BRANCHES the video is no
+    judge of the AR, and neither is an L2;
+  - the proof costs nothing: a tape. Some measured distances set the size (so the reference no longer takes its
+    size from the AR), the others are held back and checked. Within about 2 in on the held-back ones: the solve's
+    large shape is good enough to judge the AR's. Not: it is not, and we know before building on it.
+  - the L2 is not bought on this evidence. If a truth better than the video's is needed (the trees), a tripod
+    scanner rented for a day above freezing is the one that is.
+
