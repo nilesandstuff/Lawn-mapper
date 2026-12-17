@@ -264,6 +264,56 @@ class Holding:
         return r
 
 
+class Across:
+    """FRAME AGAINST FRAME: does one frame's depth, carried into another frame a little later, land on that frame's
+    depth? A wall in two layers is exactly two frames that do not. Each frame keeps a quarter-size depth picture as the
+    model gave it and the number it was multiplied by, so the same question is asked before and after the holding."""
+
+    def __init__(self, step=4):
+        self.step, self.f = step, []
+
+    def add(self, depth, Kp, c2w, ok, size):
+        import numpy as np
+        s = self.step
+        K = Kp.copy(); K[0] /= s; K[1] /= s
+        self.f.append((np.where(ok, depth, 0)[::s, ::s].astype(np.float32), K, c2w, float(size)))
+
+    def say(self, gaps=(3, 10), far=12.0):
+        import numpy as np
+        out = {}
+        for held in (False, True):
+            diff = []
+            for g in gaps:
+                for i in range(0, len(self.f) - g):
+                    d, K, c2w, sz = self.f[i]; d2, K2, c2, sz2 = self.f[i + g]
+                    if not held:
+                        sz = sz2 = 1.0
+                    H, W = d.shape
+                    v, u = np.nonzero((d > 0.25) & (d * sz < far))
+                    if len(u) < 50:
+                        continue
+                    z = d[v, u].astype(np.float64) * sz
+                    X = np.stack([(u - K[0, 2]) / K[0, 0] * z, (v - K[1, 2]) / K[1, 1] * z, z], 1) @ c2w[:3, :3].T + c2w[:3, 3]
+                    Y = (X - c2[:3, 3]) @ c2[:3, :3]
+                    ok = Y[:, 2] > 0.25
+                    uu = np.rint(Y[ok, 0] / Y[ok, 2] * K2[0, 0] + K2[0, 2]).astype(np.int64); vv = np.rint(Y[ok, 1] / Y[ok, 2] * K2[1, 1] + K2[1, 2]).astype(np.int64)
+                    zz = Y[ok, 2]
+                    m = (uu >= 0) & (uu < d2.shape[1]) & (vv >= 0) & (vv < d2.shape[0])
+                    o = d2[vv[m], uu[m]].astype(np.float64) * sz2
+                    k = o > 0.25
+                    if k.sum() < 50:
+                        continue
+                    diff.append(np.abs(o[k] - zz[m][k])[:: max(1, int(k.sum()) // 300)])
+            if diff:
+                a = np.concatenate(diff) * 39.37
+                out["held" if held else "as_given"] = [round(float(np.percentile(a, q)), 1) for q in (50, 80, 95)] + [round(100 * float((a > 6).mean()))]
+        if out:
+            f = lambda r: f"{r[0]} in in the middle, {r[1]} on 80%, {r[2]} on 95%; more than 6 in apart {r[3]}%"
+            print("    FRAME AGAINST FRAME (one frame's depth carried into a frame 3 and 10 frames on; a wall in two layers is two frames that do not agree): "
+                  + "; ".join(f"{'as the model gave it' if k == 'as_given' else 'held to the matched points'}: {f(r)}" for k, r in out.items()) + ".", flush=True)
+        return out
+
+
 def _common(tag, poses):
     import numpy as np
     P = json.loads(poses)
@@ -296,6 +346,7 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
     print(f"    the model is loaded: {time.time() - t0:.0f} s", flush=True)
     cloud, done, said = Cloud(), 0, time.time()
     hold = Holding(tag, unit, K)
+    across = Across()
     out = {"model": which, "frames": 0, "goes": len(goes)}
     for b, e, own in goes:
         views = []
@@ -329,6 +380,7 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
             got.append((i, d, Kp, cf, cut, rgb, mk & ((cf >= cut) if cf is not None else True)))
         for (i, d, Kp, cf, cut, rgb, ok), sz in zip(got, hold.go([(use[g[0]], g[1], g[2], g[6]) for g in got])):
             xyz, col = lift(d * sz, Kp, c2w[use[i]], rgb, cf, cut, far)
+            across.add(d, Kp, c2w[use[i]], ok, sz)
             cloud.add_frame(xyz, col)
             done += 1
         if time.time() - said > 60:
@@ -336,7 +388,7 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
             print(f"    {done:,} of {len(use):,} frames, {(time.time() - t0) / 60:.0f} min", flush=True)
     os.makedirs(f"{ROOT}/{tag}/out", exist_ok=True)
     cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-mapanything.ply")
-    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0), held=hold.say())
+    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0), held=hold.say(), frame_against_frame=across.say())
     vol.commit()
     return out
 
@@ -359,6 +411,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     print(f"    the model is loaded: {time.time() - t0:.0f} s", flush=True)
     cloud, done, said = Cloud(), 0, time.time()
     hold = Holding(tag, unit, K)
+    across = Across()
     skyc = [0, 0]
     out = {"model": which, "frames": 0, "goes": len(goes)}
     for b, e, own in goes:
@@ -394,6 +447,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
             got.append((i, np.where(clear, dep[j], 0), Kp[j], c, cut, imgs[j], clear & ((c >= cut) if c is not None else True)))
         for (i, d, kp, c, cut, im, ok), sz in zip(got, hold.go([(use[g[0]], g[1], g[2], g[6]) for g in got])):
             xyz, col = lift(d * sz, kp, c2w[use[i]], im, c, cut, far)
+            across.add(d, kp, c2w[use[i]], ok, sz)
             cloud.add_frame(xyz, col)
             done += 1
         if time.time() - said > 60:
@@ -402,7 +456,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     os.makedirs(f"{ROOT}/{tag}/out", exist_ok=True)
     print(f"    SKY TAKEN OUT: {100 * skyc[0] / max(1, skyc[1]):.0f}% of the cells of the frames used.", flush=True)
     cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-da3.ply")
-    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0), held=hold.say(), sky_pct=round(100 * skyc[0] / max(1, skyc[1])))
+    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0), held=hold.say(), frame_against_frame=across.say(), sky_pct=round(100 * skyc[0] / max(1, skyc[1])))
     vol.commit()
     return out
 
