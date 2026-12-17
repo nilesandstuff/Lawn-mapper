@@ -255,6 +255,20 @@ def said(a, unit="in"):
     return f"{pct(a, 50) * k:.1f} {unit} in the middle, {pct(a, 80) * k:.1f} on 80%, {pct(a, 95) * k:.1f} on 95%"
 
 
+def own_path(cams):
+    """THE SOLVE AGAINST ITSELF, the app's track not asked: a phone carried at a walk moves a like step and turns a
+    little between one frame and the next. From the frames that follow one another: each step in units of the middle
+    step, and each turn (degrees). A solve that came apart shows steps many times the middle one and turns of tens of
+    degrees. -> (steps / the middle step, turns), or None."""
+    idx = np.array([c[0] for c in cams]); C = np.array([c[1] for c in cams]); R = np.array([c[2] for c in cams])
+    m = np.diff(idx) == 1
+    if m.sum() < 20:
+        return None
+    st = np.linalg.norm(np.diff(C, axis=0), axis=1)[m]
+    tn = rot_deg(np.einsum("nji,njk->nik", R[:-1], R[1:]))[m]
+    return st / max(np.median(st), 1e-12), tn
+
+
 def compare(cams, fps, tr):
     """Steps 2 and 3. -> the fit, the reference's cameras in the walk's frame, the per-frame swap G (session to
     reference, as R and the two centres), and the numbers."""
@@ -464,6 +478,10 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     cams, xyz, rgb, err, seen = read_model(model)
     tr = read_track_full(twin)
     print(f"  THE VIDEO SOLVED TOGETHER: {len(cams):,} frames given a camera; {len(xyz):,} points, {int(((err <= 1.5) & (seen >= 3)).sum()):,} of them seen in 3 frames or more and within 1.5 px. The app's track: {len(tr):,} poses over {(tr[-1, 0] - tr[0, 0]) / 60 if len(tr) else 0:.1f} min.")
+    op = own_path(cams)
+    if op is not None:
+        print(f"  THE SOLVE AGAINST ITSELF (one frame to the next, {len(op[0]):,} pairs; the app's track not asked): a step more than 5 times the middle step {100 * (op[0] > 5).mean():.1f}% of them, the longest {op[0].max():.0f} times; "
+              f"the turn {pct(op[1], 50):.1f} degrees in the middle, {pct(op[1], 95):.1f} on 95%, more than 30 degrees {100 * (op[1] > 30).mean():.1f}%.")
     if len(cams) < 30 or len(tr) < 30:
         print("  Too little to lay the two together.")
         return 1
