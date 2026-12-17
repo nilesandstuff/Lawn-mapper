@@ -36,7 +36,7 @@ image = (
 ROOT = "/v"
 
 
-def sh(args, log, timeout=None, watch=None):
+def sh(args, log, timeout=None, watch=None, tick=None):
     """A command, its output kept in a file on the volume (COLMAP names every frame as it goes). `watch` = (folder,
     what): how many files the folder holds is said every minute, so a long step shows it is alive. -> seconds."""
     import re
@@ -55,6 +55,11 @@ def sh(args, log, timeout=None, watch=None):
                 raise RuntimeError(f"{what} stopped after {timeout / 60:.0f} min")
             if time.time() - said >= 60:
                 said = time.time()
+                if tick:
+                    try:
+                        tick()
+                    except Exception:
+                        pass
                 n = ""
                 if watch and os.path.isdir(watch[0]):
                     n = f", {sum(len(fs) for _, _, fs in os.walk(watch[0])):,} {watch[1]}"
@@ -129,12 +134,15 @@ def match(tag: str, fps: float, width: int, seconds: int, focal: float = 0.0, fe
 
 @app.function(image=image, volumes={ROOT: vol}, timeout=5 * 60 * 60, cpu=16.0, memory=32768)
 def solve(tag: str, how: str = "mapper", every: int = 1) -> dict:
-    """EVERY (2026-12-17): the second lot's 21 min walk at 4 frames a second is about 5,000 frames, and the solve had
+    """EVERY-SECOND-FRAME DID NOT HOLD on the wooded lot (S10 49960335232: 554 of 2,475 frames given a camera, then no
+    frame more could be added; the same walk at every frame was adding them steadily). So `every` stays 1 there, and
+    the saving is the rest of what is below.
+    EVERY (2026-12-17): the second lot's 21 min walk at 4 frames a second is about 5,000 frames, and the solve had
     placed 2,040 of them after 100 min, each 250 slower than the last (S10 49939338113, stopped: it could not have
     ended inside five hours). So a long walk is solved on every `every`-th frame of what was matched (neighbours in
     time were matched 15 deep, so every second frame is still tied to seven after it and to the places it comes back
     to), the whole-model adjustment is run when the model has grown by a quarter and not by a tenth, and what is
-    solved so far is KEPT every 300 frames (snap/), so a solve that is cut off is taken up from there and not begun
+    solved so far is KEPT every 400 frames (snap/), so a solve that is cut off is taken up from there and not begun
     again. A solve of fewer than 1,500 frames is run as before."""
     import numpy as np
     d = f"{ROOT}/{tag}"
@@ -176,12 +184,22 @@ def solve(tag: str, how: str = "mapper", every: int = 1) -> dict:
             args += ["--Mapper.snapshot_path", snap]
             for o in ("Mapper.snapshot_frames_freq", "Mapper.snapshot_images_freq"):
                 if has(o):
-                    args += ["--" + o, "300"]
+                    args += ["--" + o, "400"]
         if begun:
             args += ["--input_path", os.path.join(snap, begun[-1])]
             out["taken_up_from"] = f"what was kept at an earlier try ({len(begun)} kept)"
             print(f"    taken up from what an earlier try had solved ({len(begun)} kept)", flush=True)
-        t = sh(args, log)
+        def prune():     # only the last two kept solves stay (each is hundreds of MB on a long walk); the volume is told
+            ks = sorted(x for x in os.listdir(snap) if os.path.exists(os.path.join(snap, x, "images.bin")))
+            for x in ks[:-2]:
+                subprocess.run(["rm", "-rf", os.path.join(snap, x)])
+            n = len(ks)
+            if n != prune.n:
+                prune.n = n
+                print(f"    mapper: what is solved so far was kept ({n} time(s) this try)", flush=True)
+                vol.commit()
+        prune.n = 0
+        t = sh(args, log, tick=prune)
         if begun and os.path.exists(os.path.join(sp, "images.bin")):       # continued: written straight into the folder
             os.makedirs(f"{sp}/0", exist_ok=True)
             for x in os.listdir(sp):
