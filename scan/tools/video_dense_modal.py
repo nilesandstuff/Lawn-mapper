@@ -16,9 +16,10 @@ cameras gives depth in that frame with nothing more to fit:
 
 HOW A WALK OF THOUSANDS OF FRAMES IS PUT THROUGH: every `stride`-th solved frame, in order of time, `chunk` at a go,
 each go beginning half a go after the last; a frame's depth is taken from the go it sits nearest the middle of. The
-cameras are GIVEN, so the goes agree with each other by construction: nothing is stitched. Each depth cell becomes a
-point (the model's depth, the given camera); a point is kept only where TWO OR MORE FRAMES put one in the same 4 cm
-cube (one frame's guess alone is not kept), nearer than `far` metres, and above the model's own low-confidence cut.
+cameras are GIVEN, so nothing is stitched. Each depth cell becomes a point (the model's depth, the given camera),
+nearer than `far` metres and above the model's own low-confidence cut; WHICH are kept is fuse() below (other frames
+must agree, and must not see through it). The first rule, "two frames in the same 4 cm cube", is gone: it was not
+true that the goes agree with each other by construction (see HELD, below).
 
 EACH FRAME'S DEPTH IS HELD TO THE SOLVE'S OWN POINTS (2026-12-17, after the owner's look at the first two: "multiple
 distinct layers of wall, layered about a foot thick"). A model's depth for a go carries ONE size worked out for that go
@@ -264,6 +265,68 @@ class Holding:
         return r
 
 
+def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 0.015)):
+    """WHICH CELLS ARE KEPT (2026-12-17; before it, "two frames in the same 4 cm cube", which a go's frames passed
+    together when the whole go sat too near or too far: the walls in layers). As a many-view stereo fuses its depth
+    pictures: a cell's point is carried into up to `most` OTHER frames that stand within `near` metres looking within
+    `turn` degrees of the same way and are 3 frames or more away in time (so, mostly, from another go; a pass made
+    minutes later counts too). In each, that frame's own depth at the place the point lands either AGREES (within
+    1.2 in or 1.5% of the distance, whichever is more), or is FARTHER (that frame sees through the point: it stands in
+    what that frame says is empty air), or is nearer (something is in the way: no say). KEPT: agreed with by `need`
+    frames or more, and by more frames than see through it.
+    F: [(depth (H,W) float32, 0 where the model gave no sure answer; K for that picture; camera-to-world; colours)].
+    -> counts."""
+    import numpy as np
+    n = len(F)
+    C = np.array([f[2][:3, 3] for f in F]); A = np.array([f[2][:3, 2] for f in F])
+    cosT = np.cos(np.radians(turn))
+    tally = {"cells": 0, "kept": 0, "too_few_agree": 0, "seen_through": 0, "no_other_frame": 0}
+    said = time.time()
+    for i in range(n):
+        d, K, c2w, rgb = F[i]
+        dd = d[::step, ::step]
+        v, u = np.nonzero((dd > 0.25) & (dd < far))
+        if not len(u):
+            continue
+        z = dd[v, u].astype(np.float64)
+        u = u * step; v = v * step
+        X = np.stack([(u - K[0, 2]) / K[0, 0] * z, (v - K[1, 2]) / K[1, 1] * z, z], 1) @ c2w[:3, :3].T + c2w[:3, 3]
+        cand = np.flatnonzero((np.linalg.norm(C - C[i], axis=1) < near) & (A @ A[i] > cosT) & (np.abs(np.arange(n) - i) >= 3))
+        tally["cells"] += len(z)
+        if len(cand) < need:
+            tally["no_other_frame"] += len(z)
+            continue
+        cand = cand[np.argsort(np.abs(cand - i), kind="stable")]
+        if len(cand) > most:
+            cand = cand[np.unique(np.linspace(0, len(cand) - 1, most).round().astype(int))]
+        sup = np.zeros(len(z), np.int16); vio = np.zeros(len(z), np.int16)
+        for j in cand:
+            d2, K2, c2, _ = F[j]
+            Y = (X - c2[:3, 3]) @ c2[:3, :3]
+            zz = Y[:, 2]
+            ok = zz > 0.25
+            uu = np.full(len(z), -1, np.int64); vv = np.full(len(z), -1, np.int64)
+            uu[ok] = np.rint(Y[ok, 0] / zz[ok] * K2[0, 0] + K2[0, 2]); vv[ok] = np.rint(Y[ok, 1] / zz[ok] * K2[1, 1] + K2[1, 2])
+            ok &= (uu >= 0) & (uu < d2.shape[1]) & (vv >= 0) & (vv < d2.shape[0])
+            o = np.zeros(len(z)); o[ok] = d2[vv[ok], uu[ok]]
+            has = o > 0.25
+            t = np.maximum(tol[0], tol[1] * zz)
+            sup += has & (np.abs(o - zz) <= t)
+            vio += has & (o > zz + 2 * t)
+        few = sup < need
+        through = ~few & (sup <= vio)
+        keep = ~few & ~through
+        tally["too_few_agree"] += int(few.sum()); tally["seen_through"] += int(through.sum()); tally["kept"] += int(keep.sum())
+        cloud.add_frame(X[keep], rgb[v[keep], u[keep]])
+        if time.time() - said > 60:
+            said = time.time()
+            print(f"    fusing: {i + 1:,} of {n:,} frames", flush=True)
+    c = max(1, tally["cells"])
+    print(f"    WHICH CELLS WERE KEPT (agreed with by {need} other frames or more, and by more than see through it): {tally['kept']:,} of {tally['cells']:,} cells with a depth within {far:.0f} m ({100 * tally['kept'] / c:.0f}%); "
+          f"too few other frames agreed {100 * tally['too_few_agree'] / c:.0f}%; more frames saw through it than agreed {100 * tally['seen_through'] / c:.0f}%; no other frame stood near {100 * tally['no_other_frame'] / c:.0f}%.", flush=True)
+    return tally
+
+
 class Across:
     """FRAME AGAINST FRAME: does one frame's depth, carried into another frame a little later, land on that frame's
     depth? A wall in two layers is exactly two frames that do not. Each frame keeps a quarter-size depth picture as the
@@ -347,6 +410,7 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
     cloud, done, said = Cloud(), 0, time.time()
     hold = Holding(tag, unit, K)
     across = Across()
+    store = []
     out = {"model": which, "frames": 0, "goes": len(goes)}
     for b, e, own in goes:
         views = []
@@ -379,16 +443,17 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
             cut = float(np.percentile(cf[mk], 15)) if cf is not None and mk.any() else 0.0
             got.append((i, d, Kp, cf, cut, rgb, mk & ((cf >= cut) if cf is not None else True)))
         for (i, d, Kp, cf, cut, rgb, ok), sz in zip(got, hold.go([(use[g[0]], g[1], g[2], g[6]) for g in got])):
-            xyz, col = lift(d * sz, Kp, c2w[use[i]], rgb, cf, cut, far)
             across.add(d, Kp, c2w[use[i]], ok, sz)
-            cloud.add_frame(xyz, col)
+            store.append((np.where(ok, d * sz, 0).astype(np.float32), Kp, c2w[use[i]], rgb))
             done += 1
         if time.time() - said > 60:
             said = time.time()
             print(f"    {done:,} of {len(use):,} frames, {(time.time() - t0) / 60:.0f} min", flush=True)
     os.makedirs(f"{ROOT}/{tag}/out", exist_ok=True)
-    cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-mapanything.ply")
-    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0), held=hold.say(), frame_against_frame=across.say())
+    del model
+    out["fused"] = fuse(store, far, cloud)
+    cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-mapanything.ply", min_frames=1)
+    out.update(frames=done, cubes=cubes, seconds=round(time.time() - t0), held=hold.say(), frame_against_frame=across.say())
     vol.commit()
     return out
 
@@ -412,6 +477,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     cloud, done, said = Cloud(), 0, time.time()
     hold = Holding(tag, unit, K)
     across = Across()
+    store = []
     skyc = [0, 0]
     out = {"model": which, "frames": 0, "goes": len(goes)}
     for b, e, own in goes:
@@ -446,17 +512,18 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
             skyc[0] += int(sky[j].sum()); skyc[1] += sky[j].size
             got.append((i, np.where(clear, dep[j], 0), Kp[j], c, cut, imgs[j], clear & ((c >= cut) if c is not None else True)))
         for (i, d, kp, c, cut, im, ok), sz in zip(got, hold.go([(use[g[0]], g[1], g[2], g[6]) for g in got])):
-            xyz, col = lift(d * sz, kp, c2w[use[i]], im, c, cut, far)
             across.add(d, kp, c2w[use[i]], ok, sz)
-            cloud.add_frame(xyz, col)
+            store.append((np.where(ok, d * sz, 0).astype(np.float32), kp, c2w[use[i]], np.ascontiguousarray(im)))
             done += 1
         if time.time() - said > 60:
             said = time.time()
             print(f"    {done:,} of {len(use):,} frames, {(time.time() - t0) / 60:.0f} min", flush=True)
     os.makedirs(f"{ROOT}/{tag}/out", exist_ok=True)
     print(f"    SKY TAKEN OUT: {100 * skyc[0] / max(1, skyc[1]):.0f}% of the cells of the frames used.", flush=True)
-    cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-da3.ply")
-    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0), held=hold.say(), frame_against_frame=across.say(), sky_pct=round(100 * skyc[0] / max(1, skyc[1])))
+    del model
+    out["fused"] = fuse(store, far, cloud)
+    cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-da3.ply", min_frames=1)
+    out.update(frames=done, cubes=cubes, seconds=round(time.time() - t0), held=hold.say(), frame_against_frame=across.say(), sky_pct=round(100 * skyc[0] / max(1, skyc[1])))
     vol.commit()
     return out
 
