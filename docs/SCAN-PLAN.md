@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $4.50 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $9.30 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9019,6 +9019,13 @@ the running total is the last line of this list).
     solve on 16 processors for 112 min before it was stopped (197): about $1.90. NOTHING KEPT FROM IT but the matches.
   - 2026-12-17, the clip's two dense models three times each for 197: about 15 machine-minutes, $0.25.
   RUNNING TOTAL after those: ABOUT $4.50 of $20.
+  - the whole walk on every second frame (49960335232, 4 min) and the clip by the all-at-once solver (49962363946):
+    about $0.15.
+  - the whole walk by the all-at-once solver (49963275772): 88 min on 16 processors, about $1.50. Not usable (197).
+  - the clip through Depth Anything 3 twice more for 198 (49984906253, 49985691098): about $0.15.
+  - the whole walk step by step on every frame (49962328051): begun 02:50 UTC 2026-12-17, about $1 an hour; $3.00 by
+    05:50 UTC and still going (to be made exact when it ends).
+  RUNNING TOTAL after those: ABOUT $9.30 of $20 at 05:50 UTC 2026-12-17, the whole walk's solve still counting.
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 
@@ -9139,3 +9146,54 @@ printed for this broken solve too. Millions of points smeared about a path have 
 line cannot tell a good solve from a bad one where the points are dense, and is not to be quoted as agreement.
 SPECULATION: why (matches between look-alike trees taken as loops, which an all-at-once solver cannot refuse one by
 one as the step-by-step one does). Not looked into; the step-by-step solve is the one waited for.
+
+## 198. The owner's second look: the layers are gone; what the reference takes from the walk; sky again (2026-12-17)
+
+THE OWNER, 2026-12-17, of made=ma-fixed and made=da3-fixed (the 54 s clip, the first lot): "The layers are gone in
+the fixed views". "map anything has some inconsistent geometry. The roof peaks aren't straight and some have some
+angles that are off from reality." "da3 is better, but still has a lot of sky points". And: "I'm a little concerned
+with how you worded some things regarding fitting these points to the AR points, because remember, were trying to
+use this as a check on the AR... Not the other way around. If you have to fit these depth from video points to the
+ar points to make them make sense, then there's not really any point." (Now a rule in CLAUDE.md.)
+
+WHAT THE REFERENCE TAKES FROM THE WALK, read off the code (HARD):
+  - the cameras and the matched points: the video's frames alone (COLMAP), begun from the phone's focal length (the
+    solver then moves it: 446.6 px found against 443.3 given, on the clip);
+  - ONE turn, ONE shift, ONE size for the whole walk, and the two clocks' offset: the video's camera path laid on the
+    app's (video_ref.py fit_walk). A video alone has no size; this is where the metres come from;
+  - the dense depth: the frames and the VIDEO's cameras. "Held" (197) is each frame's depth multiplied by one number
+    so that it sits on the VIDEO's own matched points; no point, depth or pose of the app's is in it;
+  - "with the video's poses" is a second copy of the APP's points for comparing; nothing of the reference moves.
+  SO: no shape in the reference comes from the AR. Its overall SIZE does (one number a walk), so it cannot say
+  whether the AR's sizes are, say, 1% large everywhere; a tape measure between two things in the video would.
+  MY WORDING WAS THE FAULT: "held to the solve's matched points" and "laid on the walk" read as fitted to the AR.
+
+DEPTH ANYTHING 3 IS THE ONE CARRIED ON, by the owner's eye and by 197's numbers; MapAnything is not run on the whole
+walk unless asked for. NOT LOOKED INTO: why MapAnything's roofs bend (197: its frames needed sizes from 0.79 to
+1.03, so its depth is likely off WITHIN a frame as well, which one number a frame cannot mend. SPECULATION.)
+
+SKY, SECOND GO (made=da3-sky; S10 49985691098):
+  - TRIED FIRST, AND NEARLY NOTHING: cells beside the sure sky, of its colour, standing at 60% or more of the
+    distance the sky was written in at (sky_beside). 206,821 cells over every frame of every go, about 0.4%. The
+    false points left are nearer than that cut (anything past 20 m was never kept), so the distance test let them
+    by. Left in; it is not what does the work. The model hands back no sky answer of its own through this call
+    ("none"): the sure sky is the cells with the one written-in depth (197).
+  - WHAT DOES: OPEN SKY SEES THROUGH A POINT (fuse). A frame that shows sure sky where a point lands says nothing
+    stands on that line; it counts as seeing through, twice over; only sky 3 cells or more inside the sky's edge
+    counts, so a roof's edge is not voted off. HARD, the clip: 158,454 cells (3.3%) went for that reason alone; the
+    cubes fell from 266,572 to 113,458 (a far false point has a cube to itself, so the sky was MOST of the cubes);
+    faces counted for thickness fell from 1,964 to 601. The app's points against it: 2.7 in in the middle, 8.4 on
+    95% (unchanged; with the video's poses 2.3, 7.0).
+  - HOW THICK ITS SURFACES ARE (the number 197 lacked; video_ref.py thickness): half the 20 in cubes that hold a
+    face are thinner than 4.7 in, 30% thinner than 2 in, 44% thicker than 6 in. One clean wall reads about an inch;
+    plants are in the count, and no "before" exists (the first clouds' files were not kept), so this is a starting
+    number, not a verdict.
+  NOT KNOWN: whether real things went with the sky (thin limbs against it, a ridge). The test on made-up frames
+  keeps the wall whole; the owner's eye on made=da3-sky is the check.
+
+MY OWN MISTAKE, FOUND IN THE SAME HOUR: the clip's frames are 5 a second; I asked for them laid on the walk at 4
+(S10 49984906253). The fit went elsewhere without a word (211 of 271 frames, the camera 18.3 in off, the size 5.6%
+out) and a page was written from it (made=da3-sky, since written over by the right one). SINCE: the rate is kept
+beside the frames on the volume and used over the one asked for; frames that would run longer than their walk are
+refused (video_ref.py do_align). The first two fixed pages (ma-fixed, da3-fixed) were at the right rate.
+
