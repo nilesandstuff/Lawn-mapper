@@ -132,6 +132,21 @@ def match(tag: str, fps: float, width: int, seconds: int, focal: float = 0.0, fe
     return out
 
 
+@app.function(image=image, volumes={ROOT: vol}, timeout=60 * 60, cpu=4.0, memory=8192)
+def clone(src: str, dst: str) -> dict:
+    """What was matched under one name, copied to another (the frames and the matches; nothing solved), so the same
+    matches can be solved a second way beside the first: two solves that agree are the check of a solve."""
+    a, b = f"{ROOT}/{src}", f"{ROOT}/{dst}"
+    if not os.path.exists(f"{a}/db.db"):
+        raise RuntimeError("nothing matched under that name")
+    subprocess.run(["rm", "-rf", b])
+    os.makedirs(b)
+    subprocess.run(["cp", "-r", f"{a}/frames", f"{b}/frames"], check=True)
+    subprocess.run(["cp", f"{a}/db.db", f"{b}/db.db"], check=True)
+    vol.commit()
+    return {"frames": len(os.listdir(f"{b}/frames")), "matches_mb": round(os.path.getsize(f"{b}/db.db") / 1e6)}
+
+
 @app.function(image=image, volumes={ROOT: vol}, timeout=5 * 60 * 60, cpu=16.0, memory=32768)
 def solve(tag: str, how: str = "mapper", every: int = 1) -> dict:
     """EVERY-SECOND-FRAME DID NOT HOLD on the wooded lot (S10 49960335232: 554 of 2,475 frames given a camera, then no
@@ -160,7 +175,7 @@ def solve(tag: str, how: str = "mapper", every: int = 1) -> dict:
     with open(f"{d}/snap-of.txt", "w") as f:
         f.write(mark)
     if how == "global" and "global_mapper" in subprocess.run(["colmap", "help"], capture_output=True, text=True).stdout:
-        t = sh(["colmap", "global_mapper", "--database_path", db, "--image_path", fr, "--output_path", sp], log)
+        t = sh(["colmap", "global_mapper", "--database_path", db, "--image_path", fr, "--output_path", sp], log, timeout=200 * 60)
     else:
         out["how"] = "mapper"
         hm = colmap_help("mapper")
@@ -328,9 +343,11 @@ def fetch(tag: str) -> dict:
 
 @app.local_entrypoint()
 def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60, focal: float = 0.0, reuse: int = 0,
-         solve_every: int = 1):
+         solve_every: int = 1, from_tag: str = ""):
     t0 = time.time()
     if reuse == 2:  # what was matched before under this tag, solved (again, or taken up where a solve was cut off)
+        if from_tag and from_tag != tag:
+            print("  THE MATCHES COPIED from the other name: " + json.dumps(clone.remote(from_tag, tag)))
         run = {"solve": solve.remote(tag, how, solve_every)}
         print("  SOLVED: " + json.dumps(run["solve"]))
         os.makedirs(out, exist_ok=True)
