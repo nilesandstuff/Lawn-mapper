@@ -477,9 +477,14 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     if dense and os.path.exists(dense):
         dx, dc = read_ply(dense)
         dref = dx if dense_in_walk else F["s"] * (dx @ F["R"].T) + F["T"]
-        k = thin(dref, 0.03)
+        # one a 1.2 in cube; a whole walk's would be millions on a phone's screen, so the cube grows until 2.5 million fit
+        cell = 0.03
+        k = thin(dref, cell)
+        while len(k) > 2_500_000 and cell < 0.12:
+            cell += 0.01
+            k = thin(dref, cell)
         dref, drefc = dref[k], dc[k]
-        print(f"  THE DENSE POINTS: {len(dx):,} in the file, {len(dref):,} kept (one a 1.2 in cube).")
+        print(f"  THE DENSE POINTS: {len(dx):,} in the file, {len(dref):,} kept (one a {cell * 39.37:.1f} in cube).")
     # only what stands within 100 ft of the path (a far hill solved from two frames is not the yard)
     from scipy.spatial import cKDTree
     pt = cKDTree(Cmp["Cw"][ok])
