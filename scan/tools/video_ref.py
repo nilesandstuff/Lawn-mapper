@@ -376,7 +376,7 @@ def do_probe(mp4):
     return P
 
 
-def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096):
+def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096, focal=0.0, size=(640, 480)):
     """COLMAP on this machine's processor: one camera for every frame, neighbours in time matched and places come back
     to matched too (a vocabulary of picture words finds them), every camera solved together. The option names differ
     between COLMAP's versions, so they are read from its own help."""
@@ -396,8 +396,10 @@ def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096):
     helped = lambda c: (lambda r: (r.stdout or "") + (r.stderr or ""))(subprocess.run(["colmap", c, "-h"], capture_output=True, text=True, env=env))
     gx = "--FeatureExtraction.use_gpu" if "FeatureExtraction.use_gpu" in helped("feature_extractor") else "--SiftExtraction.use_gpu"
     gm = "--FeatureMatching.use_gpu" if "FeatureMatching.use_gpu" in helped("sequential_matcher") else "--SiftMatching.use_gpu"
-    run(["feature_extractor", "--database_path", db, "--image_path", frames_dir, "--ImageReader.single_camera", "1", "--ImageReader.camera_model", "OPENCV",
-         gx, "0", "--SiftExtraction.max_num_features", str(feats)])
+    # THE CAMERA: one for every frame; with the phone's own focal length to start from, a simple lens (one number for
+    # its bend) is steadier than eight numbers found from nothing
+    cam = ["--ImageReader.camera_model", "SIMPLE_RADIAL", "--ImageReader.camera_params", f"{focal},{size[0] / 2},{size[1] / 2},0"] if focal > 0 else ["--ImageReader.camera_model", "OPENCV"]
+    run(["feature_extractor", "--database_path", db, "--image_path", frames_dir, "--ImageReader.single_camera", "1"] + cam + [gx, "0", "--SiftExtraction.max_num_features", str(feats)])
     base = ["sequential_matcher", "--database_path", db, gm, "0", "--SequentialMatching.overlap", str(overlap), "--SequentialMatching.quadratic_overlap", "1"]
     loop = ["--SequentialMatching.loop_detection", "1", "--SequentialMatching.loop_detection_period", "5", "--SequentialMatching.loop_detection_num_images", "30"]
     tied = None
@@ -411,7 +413,7 @@ def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096):
         except RuntimeError as e:
             print(f"  (matching with {how or 'no vocabulary'}: {str(e)[:160]})")
     print("  Places come back to: " + (f"tied by {tied}." if tied else "NOT TIED (neighbours in time only)."))
-    run(["mapper", "--database_path", db, "--image_path", frames_dir, "--output_path", sp])
+    run(["mapper", "--database_path", db, "--image_path", frames_dir, "--output_path", sp, "--Mapper.multiple_models", "0"])
     best, bn = None, -1
     for d in sorted(os.listdir(sp)):
         f = os.path.join(sp, d, "images.bin")
@@ -522,6 +524,21 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk=""):
     return 0
 
 
+def focal_of(twin, W, H):
+    """The camera's focal length in the video's own pixels, from the pictures' projections (ARCore's, for the screen):
+    a picture is the screen's view of the camera's frame, filling the screen's height, so the frame's long side is the
+    picture's height. -> pixels, or 0 when the keys do not say."""
+    fs = []
+    for n in sorted(x for x in os.listdir(twin) if re.fullmatch(r"keys-\d+\.json", x)):
+        for k in json.load(open(os.path.join(twin, n))):
+            try:
+                P = np.asarray(k["proj"], np.float64).reshape(4, 4).T
+                fs.append(P[1, 1] * k["h"] / 2 * max(W, H) / k["h"])
+            except Exception:
+                pass
+    return float(np.median(fs)) if fs else 0.0
+
+
 def main():
     a = sys.argv[1:]
     kv = {x.split("=", 1)[0]: x.split("=", 1)[1] for x in a if "=" in x}
@@ -532,8 +549,11 @@ def main():
         P, v, n = frames(pos[1], pos[2], float(kv.get("fps", 4)), int(kv.get("width", 0)))
         print(f"  FRAMES: {n:,} at {float(kv.get('fps', 4)):g} a second from the {v['w']} x {v['h']} stream.")
         return 0
+    if len(pos) >= 4 and pos[0] == "focal":
+        print(f"{focal_of(pos[1], int(pos[2]), int(pos[3])):.1f}")
+        return 0
     if len(pos) >= 3 and pos[0] == "sfm":
-        do_sfm(pos[1], pos[2], vocab=kv.get("vocab")); return 0
+        do_sfm(pos[1], pos[2], vocab=kv.get("vocab"), focal=float(kv.get("focal", 0))); return 0
     if len(pos) >= 4 and pos[0] == "align":
         return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""))
     print(__doc__)

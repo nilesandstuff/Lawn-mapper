@@ -72,7 +72,7 @@ def colmap_help(cmd):
 
 
 @app.function(image=image, gpu=GPU, volumes={ROOT: vol}, timeout=60 * 60, cpu=8.0, memory=16384)
-def match(tag: str, fps: float, width: int, seconds: int, feats: int = 8192) -> dict:
+def match(tag: str, fps: float, width: int, seconds: int, focal: float = 0.0, feats: int = 8192) -> dict:
     d = f"{ROOT}/{tag}"
     fr, db, log = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt"
     subprocess.run(["rm", "-rf", fr, db, f"{d}/sparse", f"{d}/dense", log, f"{d}/out"])
@@ -93,8 +93,14 @@ def match(tag: str, fps: float, width: int, seconds: int, feats: int = 8192) -> 
     hx = colmap_help("feature_extractor")
     gpu_x = "--FeatureExtraction.use_gpu" if "FeatureExtraction.use_gpu" in hx else "--SiftExtraction.use_gpu"
     print(f"    {n:,} frames; {ver}", flush=True)
-    t = sh(["colmap", "feature_extractor", "--database_path", db, "--image_path", fr, "--ImageReader.single_camera", "1", "--ImageReader.camera_model", "OPENCV",
-            gpu_x, "1", "--SiftExtraction.max_num_features", str(feats)], log)
+    # THE CAMERA: one for every frame; with the phone's own focal length to start from, a simple lens is steadier
+    # than eight numbers found from nothing (the frames may have been shrunk: the focal length with them)
+    fw = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", sorted(os.path.join(fr, x) for x in os.listdir(fr))[0]], capture_output=True, text=True).stdout.strip().split(",")[0] or 0)
+    fh = round(fw * (v.get("height") or 0) / max(1, v.get("width") or 1))
+    k = fw / max(1, v.get("width") or 1)
+    cam = ["--ImageReader.camera_model", "SIMPLE_RADIAL", "--ImageReader.camera_params", f"{focal * k},{fw / 2},{fh / 2},0"] if focal > 0 and fw else ["--ImageReader.camera_model", "OPENCV"]
+    out["camera"] = "the phone's focal length to start from" if focal > 0 and fw else "found from nothing"
+    t = sh(["colmap", "feature_extractor", "--database_path", db, "--image_path", fr, "--ImageReader.single_camera", "1"] + cam + [gpu_x, "1", "--SiftExtraction.max_num_features", str(feats)], log)
     out["features_s"] = round(t)
     hm = colmap_help("sequential_matcher")
     gpu_m = "--FeatureMatching.use_gpu" if "FeatureMatching.use_gpu" in hm else "--SiftMatching.use_gpu"
@@ -132,7 +138,7 @@ def solve(tag: str, how: str = "mapper") -> dict:
         t = sh(["colmap", "global_mapper", "--database_path", db, "--image_path", fr, "--output_path", sp], log)
     else:
         out["how"] = "mapper"
-        t = sh(["colmap", "mapper", "--database_path", db, "--image_path", fr, "--output_path", sp, "--Mapper.num_threads", "16",
+        t = sh(["colmap", "mapper", "--database_path", db, "--image_path", fr, "--output_path", sp, "--Mapper.num_threads", "16", "--Mapper.multiple_models", "0",
                 "--Mapper.ba_global_function_tolerance", "0.000001"], log)
     out["solve_s"] = round(t)
     pieces = []
@@ -243,12 +249,19 @@ def fetch(tag: str) -> dict:
 
 
 @app.local_entrypoint()
-def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60):
+def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60, focal: float = 0.0, reuse: int = 0):
     t0 = time.time()
+    if reuse:      # the model solved before under this tag, fetched again (to lay it on another walk, a replay)
+        os.makedirs(out, exist_ok=True)
+        for n, b in fetch.remote(tag).items():
+            with open(os.path.join(out, n), "wb") as f:
+                f.write(b)
+        print(f"  The model solved before, fetched: {sorted(os.listdir(out))}")
+        return
     with vol.batch_upload(force=True) as b:
         b.put_file(mp4, f"/{tag}/recording.mp4")
     print(f"  The recording is on Modal's volume: {os.path.getsize(mp4) / 1e6:.0f} MB in {time.time() - t0:.0f} s.")
-    run = {"match": match.remote(tag, fps, width, seconds)}
+    run = {"match": match.remote(tag, fps, width, seconds, focal)}
     print("  MATCHED: " + json.dumps(run["match"]))
     run["solve"] = solve.remote(tag, how)
     print("  SOLVED: " + json.dumps(run["solve"]))
