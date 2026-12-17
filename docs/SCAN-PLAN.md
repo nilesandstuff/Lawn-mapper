@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $9.30 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $10.40 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9023,9 +9023,8 @@ the running total is the last line of this list).
     about $0.15.
   - the whole walk by the all-at-once solver (49963275772): 88 min on 16 processors, about $1.50. Not usable (197).
   - the clip through Depth Anything 3 twice more for 198 (49984906253, 49985691098): about $0.15.
-  - the whole walk step by step on every frame (49962328051): begun 02:50 UTC 2026-12-17, about $1 an hour; $3.00 by
-    05:50 UTC and still going (to be made exact when it ends).
-  RUNNING TOTAL after those: ABOUT $9.30 of $20 at 05:50 UTC 2026-12-17, the whole walk's solve still counting.
+  - the whole walk step by step on every frame (49962328051): 14,500 s on 16 processors, about $4.10.
+  RUNNING TOTAL after those: ABOUT $10.40 of $20 (06:52 UTC 2026-12-17), before the whole walk's dense depth.
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 
@@ -9196,4 +9195,23 @@ MY OWN MISTAKE, FOUND IN THE SAME HOUR: the clip's frames are 5 a second; I aske
 out) and a page was written from it (made=da3-sky, since written over by the right one). SINCE: the rate is kept
 beside the frames on the volume and used over the one asked for; frames that would run longer than their walk are
 refused (video_ref.py do_align). The first two fixed pages (ma-fixed, da3-fixed) were at the right rate.
+
+## 199. The whole walk solved (the second lot, 20.6 min): 4,192 of 4,950 frames, one piece (2026-12-17)
+
+S10 49962328051 (walk 1796674435810, 4 frames a second, every frame, step by step; the whole-model adjustment at each
+quarter grown, what was solved kept every 400 frames; made=colmap). HARD:
+  - 4,192 of 4,950 frames given a camera (85%), ONE piece, 752,953 points (735,791 seen in 3 frames or more and
+    within 1.5 px). The solver stopped adding at 4,192: the other 758 it could not place. 101 min of solving and a
+    22 min last adjustment; 4.0 h on Modal with the tries before it on the same log.
+  - laid on the walk by one turn, one shift, one size (4,166 frames, 2,528 ft of path; the clocks +0.73 s, the same
+    offset the 554-frame solve found, +0.79): the app's camera 32.0 in from the video's in the middle, 55.5 on 80%,
+    135.5 on 95%, the worst 20.1 ft; pointing 3.41 degrees in the middle. 15 s at a time: 4.2 in in the middle, 10.7
+    on 80%, 26.5 on 95%. By tenths of the walk: 26, 55, 29, 42, 28, 48, 34, 20, 31, 33 in.
+  - on the 54 s clip (the first lot, open) the same comparison was 2.9 in and 1.2 in. So over 20 minutes on the wooded
+    lot the two sets of camera poses part by feet, and from moment to moment by about 4 in.
+NOT KNOWN FROM THIS: WHICH of the two wandered. The app's tracking drifts over a long walk; a long solve can bend
+too. Neither is the judge of the other. The check being run next asks the walk itself: the app's own points from two
+passes by the same place, placed by the app's poses and by the video's (video_ref.py pass_against_pass) - whichever
+brings the passes together is the steadier. Also to come on this solve: the step check (own_path), which this run's
+copy of the code did not yet have.
 
