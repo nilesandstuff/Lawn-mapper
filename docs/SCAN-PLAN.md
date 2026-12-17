@@ -8995,10 +8995,26 @@ HARD (the 54 s clip, 271 frames at 5 a second; S10 49925119118 on the runner, 49
     that. Keys now keep the frame's own time (ft) for walks and replays from 2026-12-16 on.
 SINCE THEN: the camera starts from the phone's own focal length with a simple lens; the mapper keeps one model.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $1.50 (an estimate: Modal's bill cannot be read from here).
+HARD (the same clip, the camera begun from the phone's focal length, one model; S10 49941... name ma, then da3):
+  - solved whole again: 271 frames, the app's camera 2.9 in from the video's in the middle (10.8 on 95%), 1.2 in 15 s
+    at a time; the solver's focal length 446.6 px against the phone's 443.3.
+  - DENSE DEPTH BY TWO LEARNED MODELS, the solved cameras GIVEN in the walk's frame and metres (video_dense_modal.py;
+    every second frame, 136; a point kept where two frames or more put one in the same 4 cm cube):
+        MapAnything (facebook/map-anything)             188 s; 415,799 cubes, 215,373 kept by two frames (52%)
+        Depth Anything 3 (nested giant large 1.1)       161 s; 2,176,988 cubes, 302,097 kept (14%)
+    the app's points against each (with the matched points): MapAnything 2.1 in in the middle, 8.0 on 95% (with the
+    video's poses 1.9, 6.5); Depth Anything 3 1.8 in, 7.9 on 95% (with the video's poses 1.3, 5.7).
+  So both come out in the walk's frame at the walk's size with nothing fitted after, and the app's points sit about
+  2 in from either on this clip. MapAnything's frames agree with each other far more often (52% of cubes against
+  14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
+  NOT MEASURED: either model against a tape measure; anything on a long walk.
+
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $2 (an estimate: Modal's bill cannot be read from here).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
   - S10 49935655690, 49936980908, 49937120902 (the clip three times more): about 20 machine-minutes, $0.50.
+  - the clip solved again and the two learned dense models on it: about 15 machine-minutes, $0.40.
+  - the second lot's walk 1796674435810 whole (S10 49939338113): running since 00:10 UTC on 2026-12-17.
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 
