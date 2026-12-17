@@ -20,6 +20,23 @@ cameras are GIVEN, so the goes agree with each other by construction: nothing is
 point (the model's depth, the given camera); a point is kept only where TWO OR MORE FRAMES put one in the same 4 cm
 cube (one frame's guess alone is not kept), nearer than `far` metres, and above the model's own low-confidence cut.
 
+EACH FRAME'S DEPTH IS HELD TO THE SOLVE'S OWN POINTS (2026-12-17, after the owner's look at the first two: "multiple
+distinct layers of wall, layered about a foot thick"). A model's depth for a go carries ONE size worked out for that go
+(Depth Anything 3: from laying its own guessed cameras on the given ones, which says little when the camera turned on
+the spot), so a whole go can sit a few percent near or far, its frames agreeing with each other, and pass the
+two-frames rule as a second wall. The matched points of the solve are in every frame at a known depth (their place and
+the frame's camera were solved together), so each frame's depth is multiplied by ONE number: the middle of (the
+matched point's depth / the model's depth where that point shows), from 25 points or more; a frame with fewer takes
+its go's. What is printed: the numbers themselves (1.00 is "the model had the size right") and how far the model's
+depth stood from the matched points before and after.
+
+SKY (the owner, the same look: Depth Anything 3 "had a lot of sky points placed in planes in the distance"). Its
+nested model writes the sky in at the go's far depth WITH HIGH CONFIDENCE (model/da3.py _handle_sky_regions); those
+cells are taken out here: the model's own sky answer where it gives one, and every cell whose depth is, to the last
+digit, a depth that a hundred other far cells of the go have (the sky is written in as ONE number, the depth 99% of
+the go's other cells are nearer than; a real surface does not repeat a depth exactly).
+MapAnything's own mask already leaves them out.
+
 Out: dense.ply (x y z float, red green blue uchar; the walk's frame, metres) and dense.json (counts and seconds).
 The log carries counts and seconds only.
 """
@@ -131,6 +148,122 @@ def lift(depth, K, c2w, rgb, conf, cut, far, step=2):
     return cam @ c2w[:3, :3].T + c2w[:3, 3], rgb[::step, ::step][ok]
 
 
+def read_sparse(d, unit):
+    """COLMAP's binary model in `d` -> {frame name: (x, y, depth in metres)} for the matched points worth holding to
+    (seen in 3 frames or more, within 1.5 px). x, y are in the frame's own pixels; depth is along the camera's axis,
+    in the walk's metres (`unit` metres to one of the solve's units)."""
+    import struct
+    import numpy as np
+    b = open(os.path.join(d, "points3D.bin"), "rb").read()
+    n = struct.unpack_from("<Q", b, 0)[0]
+    pid = np.zeros(n, np.int64); xyz = np.zeros((n, 3)); good = np.zeros(n, bool)
+    o = 8
+    for i in range(n):
+        q = struct.unpack_from("<Q3d3BdQ", b, o)
+        pid[i] = q[0]; xyz[i] = q[1:4]; good[i] = q[7] <= 1.5 and q[8] >= 3
+        o += 51 + 8 * q[8]
+    k = np.argsort(pid); pid, xyz, good = pid[k], xyz[k], good[k]
+    b = open(os.path.join(d, "images.bin"), "rb").read()
+    m = struct.unpack_from("<Q", b, 0)[0]
+    o = 8
+    out = {}
+    two = np.dtype([("x", "<f8"), ("y", "<f8"), ("id", "<i8")])
+    for _ in range(m):
+        q = struct.unpack_from("<I4d3dI", b, o); o += 64
+        e = b.index(b"\0", o); name = os.path.basename(b[o:e].decode()); o = e + 1
+        c = struct.unpack_from("<Q", b, o)[0]; o += 8
+        p = np.frombuffer(b, two, count=c, offset=o); o += 24 * c
+        p = p[p["id"] >= 0]
+        j = np.searchsorted(pid, p["id"]); j[j >= len(pid)] = 0
+        ok = (pid[j] == p["id"]) & good[j]
+        w, x, y, z = q[1:5]
+        r2 = np.array([2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)])      # the camera's axis, in the solve's frame
+        dz = (xyz[j[ok]] @ r2 + q[7]) * unit
+        out[name] = (p["x"][ok], p["y"][ok], dz)
+    return out
+
+
+def held(depth, Kp, K, obs, valid, least=25):
+    """The matched points of one frame against the model's depth for it -> (the model's depth there, the points'
+    depth), for the points that show in the model's picture on a cell it gave a depth."""
+    import numpy as np
+    if obs is None or not len(obs[0]):
+        return np.zeros(0), np.zeros(0)
+    H, W = depth.shape
+    u = np.rint((obs[0] - K[0, 2]) / K[0, 0] * Kp[0, 0] + Kp[0, 2]).astype(np.int64)
+    v = np.rint((obs[1] - K[1, 2]) / K[1, 1] * Kp[1, 1] + Kp[1, 2]).astype(np.int64)
+    ok = (u >= 0) & (u < W) & (v >= 0) & (v < H) & (obs[2] > 0.25)
+    u, v, z = u[ok], v[ok], obs[2][ok]
+    d = depth[v, u]
+    ok = valid[v, u] & np.isfinite(d) & (d > 0.25)
+    return d[ok].astype(np.float64), z[ok]
+
+
+def same_depth(dep, least=100):
+    """Cells whose depth is exactly a depth that `least` or more cells of the go share, among the far half: a value
+    written in, not worked out."""
+    import numpy as np
+    v, c = np.unique(dep[np.isfinite(dep)], return_counts=True)
+    if not len(v):
+        return np.zeros(dep.shape, bool)
+    mid = float(np.median(dep[np.isfinite(dep)]))
+    rep = v[(c >= least) & (v > mid)]
+    return np.isin(dep, rep) if len(rep) else np.zeros(dep.shape, bool)
+
+
+class Holding:
+    """One go's frames held to the matched points, and the tally for the whole walk."""
+
+    def __init__(self, tag, unit, K):
+        self.K = K
+        self.sizes, self.before, self.after, self.none = [], [], [], 0
+        best = f"{ROOT}/{tag}/sparse/0"
+        try:
+            best = open(f"{ROOT}/{tag}/best.txt").read().strip() or best
+        except Exception:
+            pass
+        try:
+            t = time.time()
+            self.obs = read_sparse(best, unit)
+            print(f"    the solve's matched points, frame by frame: {len(self.obs):,} frames, {sum(len(v[0]) for v in self.obs.values()):,} sightings worth holding to ({time.time() - t:.0f} s)", flush=True)
+        except Exception as ex:
+            self.obs = None
+            print(f"    (the solve's matched points could not be read, so no frame is held to them: {type(ex).__name__}: {str(ex)[:200]})", flush=True)
+
+    def go(self, items):
+        """items: [(name, depth, Kp, valid)] of one go -> each frame's number (1.0 where nothing could be said)."""
+        import numpy as np
+        if self.obs is None:
+            return [1.0] * len(items)
+        pairs = [held(d, Kp, self.K, self.obs.get(nm), ok) for nm, d, Kp, ok in items]
+        every = np.concatenate([z / d for d, z in pairs]) if pairs else np.zeros(0)
+        whole = float(np.median(every)) if len(every) >= 25 else 1.0
+        out = []
+        for d, z in pairs:
+            if len(d) >= 25:
+                s = float(np.median(z / d))
+            else:
+                s = whole; self.none += 1
+            out.append(s); self.sizes.append(s)
+            if len(d):
+                k = slice(None, None, max(1, len(d) // 200))
+                self.before.append(np.abs(d[k] - z[k])); self.after.append(np.abs(s * d[k] - z[k]))
+        return out
+
+    def say(self):
+        import numpy as np
+        if self.obs is None or not self.sizes:
+            return {}
+        s = np.array(self.sizes); b = np.concatenate(self.before) if self.before else np.zeros(1); a = np.concatenate(self.after) if self.after else np.zeros(1)
+        q = lambda x, p: float(np.percentile(x, p))
+        r = {"size_p5_p50_p95": [round(q(s, 5), 3), round(q(s, 50), 3), round(q(s, 95), 3)], "frames_on_their_gos_number": self.none,
+             "from_matched_before_in": [round(q(b, 50) * 39.37, 1), round(q(b, 80) * 39.37, 1), round(q(b, 95) * 39.37, 1)],
+             "from_matched_after_in": [round(q(a, 50) * 39.37, 1), round(q(a, 80) * 39.37, 1), round(q(a, 95) * 39.37, 1)]}
+        print(f"    EACH FRAME'S DEPTH HELD TO THE SOLVE'S MATCHED POINTS: the number a frame's depth was multiplied by: {r['size_p5_p50_p95'][1]:.3f} in the middle, {r['size_p5_p50_p95'][0]:.3f} to {r['size_p5_p50_p95'][2]:.3f} for nine frames in ten ({self.none:,} of {len(s):,} frames had too few points and took their go's). "
+              f"The model's depth from the matched points' (in; middle, 80%, 95%): before {r['from_matched_before_in']}, after {r['from_matched_after_in']}.", flush=True)
+        return r
+
+
 def _common(tag, poses):
     import numpy as np
     P = json.loads(poses)
@@ -140,7 +273,7 @@ def _common(tag, poses):
     have = set(os.listdir(fr)) if os.path.isdir(fr) else set()
     frames = [f for f in P["frames"] if f["name"] in have]
     c2w = {f["name"]: np.array(f["c2w"], np.float64).reshape(4, 4) for f in frames}
-    return K, cam, fr, [f["name"] for f in frames], c2w
+    return K, cam, fr, [f["name"] for f in frames], c2w, float(P.get("unitM") or 1.0)
 
 
 @app.function(image=img_ma, gpu=GPU, volumes={ROOT: vol, "/w": weights}, timeout=4 * 60 * 60, cpu=4.0, memory=32768)
@@ -151,7 +284,7 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
     from PIL import Image
     os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
     t0 = time.time()
-    K, cam, fr, names, c2w = _common(tag, poses)
+    K, cam, fr, names, c2w, unit = _common(tag, poses)
     use, goes = plan(names, stride, chunk)
     if limit:
         goes = goes[:limit]
@@ -162,6 +295,7 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
     weights.commit()
     print(f"    the model is loaded: {time.time() - t0:.0f} s", flush=True)
     cloud, done, said = Cloud(), 0, time.time()
+    hold = Holding(tag, unit, K)
     out = {"model": which, "frames": 0, "goes": len(goes)}
     for b, e, own in goes:
         views = []
@@ -182,6 +316,7 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
         if done == 0:
             p0 = pred[0]
             print("    what a view comes back with: " + ", ".join(f"{k} {tuple(v.shape) if hasattr(v, 'shape') else type(v).__name__}" for k, v in p0.items()), flush=True)
+        got = []
         for i in own:
             p = pred[i - b]
             d = p["depth_z"][0, ..., 0].float().cpu().numpy()
@@ -191,7 +326,9 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
             rgb = (p["img_no_norm"][0].float().cpu().numpy() * (255.0 if float(p["img_no_norm"].max()) <= 1.5 else 1.0)).clip(0, 255).astype(np.uint8)
             d = np.where(mk, d, 0)
             cut = float(np.percentile(cf[mk], 15)) if cf is not None and mk.any() else 0.0
-            xyz, col = lift(d, Kp, c2w[use[i]], rgb, cf, cut, far)
+            got.append((i, d, Kp, cf, cut, rgb, mk & ((cf >= cut) if cf is not None else True)))
+        for (i, d, Kp, cf, cut, rgb, ok), sz in zip(got, hold.go([(use[g[0]], g[1], g[2], g[6]) for g in got])):
+            xyz, col = lift(d * sz, Kp, c2w[use[i]], rgb, cf, cut, far)
             cloud.add_frame(xyz, col)
             done += 1
         if time.time() - said > 60:
@@ -199,7 +336,7 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
             print(f"    {done:,} of {len(use):,} frames, {(time.time() - t0) / 60:.0f} min", flush=True)
     os.makedirs(f"{ROOT}/{tag}/out", exist_ok=True)
     cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-mapanything.ply")
-    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0))
+    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0), held=hold.say())
     vol.commit()
     return out
 
@@ -211,7 +348,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     import torch
     from PIL import Image
     t0 = time.time()
-    K, cam, fr, names, c2w = _common(tag, poses)
+    K, cam, fr, names, c2w, unit = _common(tag, poses)
     use, goes = plan(names, stride, chunk)
     if limit:
         goes = goes[:limit]
@@ -221,6 +358,8 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     weights.commit()
     print(f"    the model is loaded: {time.time() - t0:.0f} s", flush=True)
     cloud, done, said = Cloud(), 0, time.time()
+    hold = Holding(tag, unit, K)
+    skyc = [0, 0]
     out = {"model": which, "frames": 0, "goes": len(goes)}
     for b, e, own in goes:
         ns = use[b:e]
@@ -241,19 +380,29 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
         Kp = np.asarray(pred.intrinsics, np.float64); imgs = np.asarray(pred.processed_images)
         if done == 0:
             print(f"    what comes back: depth {dep.shape}, conf {None if cf is None else cf.shape}, intrinsics {Kp.shape}, pictures {imgs.shape}; depth in the middle {float(np.median(dep[dep > 0])):.2f}", flush=True)
+        # THE SKY: written in at the go's far depth with high confidence; out it goes
+        sk = getattr(pred, "sky", None)
+        sky = (np.asarray(sk) > 0) if sk is not None and np.shape(sk) == dep.shape else np.zeros(dep.shape, bool)
+        sky |= same_depth(dep)
+        got = []
         for i in own:
             j = i - b
             c = cf[j] if cf is not None else None
-            cut = float(np.percentile(c, 30)) if c is not None else 0.0
-            xyz, col = lift(dep[j], Kp[j], c2w[use[i]], imgs[j], c, cut, far)
+            clear = ~sky[j]
+            cut = float(np.percentile(c[clear], 30)) if c is not None and clear.any() else 0.0
+            skyc[0] += int(sky[j].sum()); skyc[1] += sky[j].size
+            got.append((i, np.where(clear, dep[j], 0), Kp[j], c, cut, imgs[j], clear & ((c >= cut) if c is not None else True)))
+        for (i, d, kp, c, cut, im, ok), sz in zip(got, hold.go([(use[g[0]], g[1], g[2], g[6]) for g in got])):
+            xyz, col = lift(d * sz, kp, c2w[use[i]], im, c, cut, far)
             cloud.add_frame(xyz, col)
             done += 1
         if time.time() - said > 60:
             said = time.time()
             print(f"    {done:,} of {len(use):,} frames, {(time.time() - t0) / 60:.0f} min", flush=True)
     os.makedirs(f"{ROOT}/{tag}/out", exist_ok=True)
+    print(f"    SKY TAKEN OUT: {100 * skyc[0] / max(1, skyc[1]):.0f}% of the cells of the frames used.", flush=True)
     cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-da3.ply")
-    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0))
+    out.update(frames=done, cubes=cubes, kept_two_frames=kept, seconds=round(time.time() - t0), held=hold.say(), sky_pct=round(100 * skyc[0] / max(1, skyc[1])))
     vol.commit()
     return out
 
