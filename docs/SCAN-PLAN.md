@@ -9111,3 +9111,17 @@ cut off kept nothing. Stopped. SINCE: a long walk is solved on every second fram
 second), the whole-model adjustment at each quarter grown with one at full strength at the end, what is solved kept
 every 300 frames and taken up again if cut off (video_ref_modal.py solve; S10 reuse=solve, solve_every=2).
 
+EVERY SECOND FRAME DID NOT HOLD (S10 49960335232, the same matches, every second frame, 2,475). HARD: 554 frames
+given a camera in 4 min, then none more could be added; they lie in five of the walk's tenths with gaps between. Laid
+on the walk, those 554: the app's camera 13.0 in from the video's in the middle (22.0 on 95%), 1.9 in 15 s at a time.
+So on this lot (trees, turns) the frames a quarter second apart are what holds the solve together; every frame it is.
+NOT KNOWN: whether it would hold on the first lot's open lawn.
+
+THE ALL-AT-ONCE SOLVER, BEGUN FROM THE PHONE'S FOCAL LENGTH (the clip again, S10 49962363946, made=glofocal). HARD:
+271 of 271 frames in 180 s; the app's camera 2.8 in from the video's in the middle, 4.2 on 80%, 8.9 on 95%; 1.5 in
+15 s at a time; focal length 449.3 px (the step-by-step solve 446.6, the phone 443.3); the unit 1.5023 m against
+1.4886 m. 195's "9.3 in in the middle, 47 on 95%; dropped" was that solver finding the camera from nothing. With the
+focal length given, the two solvers agree on this clip as well as either agrees with the app. So it is run on the
+whole walk too, on the same matches, beside the step-by-step solve (S10 49962328051 colmap, 49963275772 glo): two
+solves that agree are the check of a solve.
+
