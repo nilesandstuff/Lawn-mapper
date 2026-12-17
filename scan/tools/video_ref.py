@@ -618,7 +618,17 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         # AMONG BRANCHES AND BRUSH ANY POINT HAS ANOTHER WITHIN INCHES, wherever the camera was put (199: a tie at one
         # minute and at five, the two sets of poses 32 in apart). A wall is a sheet: a second pass that is off stands
         # off it by that much. So the same again on the points the app's labeller calls built, five minutes apart.
+        # AND HOW THICK THE APP'S OWN SURFACES COME OUT, PLACED EACH WAY (the same 600,000 points, not thinned: the
+        # ground and every wall are sheets laid down again at each pass; passes that are off make the sheet thick)
+        gi = np.flatnonzero(got)
+        if len(gi) > 600_000:
+            gi = np.sort(np.random.default_rng(7).choice(gi, 600_000, replace=False))
+        ta, tv = thickness(app[gi]), thickness(sw[gi])
+        if len(ta) >= 50 and len(tv) >= 50:
+            say = lambda th: f"half thinner than {pct(th, 50) * IN:.1f} in, 80% than {pct(th, 80) * IN:.1f} in, thicker than 6 in {100 * (th > 0.1524).mean():.0f}% (of {len(th):,} faces)"
+            print(f"  HOW THICK THE APP'S OWN SURFACES ARE, PLACED EACH WAY ({len(gi):,} of its points, the same ones): as the app placed them: {say(ta)}; with the video's camera poses: {say(tv)}. (Thinner is the steadier set of poses.)")
         bk = lab[k_app] == TR.KINDS.index("built")
+        print(f"  (Points the app's labeller calls built, among those: {int(bk.sum()):,}.)")
         if bk.sum() > 2000 and tk.max() - tk.min() >= 900:
             pa, sa = pass_against_pass(app[k_app][bk], tk[bk], 300.0)
             pv, sv = pass_against_pass(sw[k_app][bk], tk[bk], 300.0)
