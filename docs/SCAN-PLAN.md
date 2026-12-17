@@ -9009,12 +9009,16 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $2 (an estimate: Modal's bill cannot be read from here).
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $4.50 (an estimate: Modal's bill cannot be read from here;
+the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
   - S10 49935655690, 49936980908, 49937120902 (the clip three times more): about 20 machine-minutes, $0.50.
   - the clip solved again and the two learned dense models on it: about 15 machine-minutes, $0.40.
-  - the second lot's walk 1796674435810 whole (S10 49939338113): running since 00:10 UTC on 2026-12-17.
+  - the second lot's walk 1796674435810 whole (S10 49939338113): matched on the GPU (about 20 min, $0.25), then the
+    solve on 16 processors for 112 min before it was stopped (197): about $1.90. NOTHING KEPT FROM IT but the matches.
+  - 2026-12-17, the clip's two dense models three times each for 197: about 15 machine-minutes, $0.25.
+  RUNNING TOTAL after those: ABOUT $4.50 of $20.
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 
@@ -9054,3 +9058,56 @@ The owner's replay 1797457489763 (of the second lot's walk 1796674435810; 11 min
     The sure points are few: 1-9% of the tree points past 13 ft.
   - The other pictures as witness, the original (49933426986): sky there in 1 picture or more: real 11%, too near
     10%, too far 12%. No teeth there either.
+
+## 197. The owner's look at the first two dense clouds: walls in layers, sky in planes (2026-12-16); what was wrong
+
+The owner, 2026-12-16, of /reference.html?walk=1795203504329&made=ma and made=da3: "They both look decent, fyi these
+were run on the old property. I'll still have occasional access to that property, just not as much as the new
+property." And: "they both have a few phantom walls, as in the there's multiple distinct layers of wall, layered
+about a foot thick. I'd say that map anything is probably slightly less noisy and more precise, but it's close"; "da3
+had a lot of sky points placed in planes in the distance. That might be throwing your numbers off, because certainly
+those sky points would rarely agree between frames... Just because they're not real."
+
+HARD (the same 54 s clip, the same solve `ma`; S10 49956364956 / 49956547457, then 49957482463 / 49957665272, then
+49958640597 / 49958823354; scan/tools/video_dense_modal.py):
+  - THE SKY. Depth Anything 3's nested model writes the sky in at ONE depth for the whole go (the depth 99% of the
+    go's other cells are nearer than) and gives it full confidence (its own code, model/da3.py _handle_sky_regions).
+    So the sky passed both of my tests: 9% of the cells of the frames used. Taken out now (every cell whose depth is
+    exactly a depth a hundred other far cells share). MapAnything's own mask already left it out.
+  - THE WALLS IN LAYERS. 195 said the goes "agree with each other by construction" because the cameras are given.
+    NOT SO: a go's depth carries one size for the whole go (Depth Anything 3 lays its own guessed cameras on the
+    given ones and divides by the size it finds, which says little when the camera turned on the spot). Each frame's
+    depth held against the solve's own matched points in that frame (1,100 a frame; the middle of point's depth /
+    model's depth):
+        MapAnything         0.962 in the middle; 0.788 to 1.028 for nine frames in ten
+        Depth Anything 3    1.021 in the middle; 0.986 to 1.069
+    (1.000 = the model had the size right. 5% at 20 ft is a foot: the owner's "about a foot thick".) And a go's
+    frames, all off together, agreed with each other in the same 4 cm cube, so the second wall passed the
+    two-frames rule.
+  - HOW FAR THE MODEL'S DEPTH STOOD FROM THE MATCHED POINTS (in; middle, 80%, 95%):
+        MapAnything         as given 5.2, 14.0, 28.7      each frame multiplied by its one number 2.5, 6.0, 14.5
+        Depth Anything 3    as given 2.9, 6.8, 19.9       1.5, 4.2, 15.4
+  - FRAME AGAINST FRAME (one frame's depth carried into the frame 3 and 10 frames on; middle, 80%, 95%, and the
+    share more than 6 in apart; some of that share is one thing hiding another, which is not a fault):
+        MapAnything         as given 2.2, 7.9, 23.3; 25%     held 2.1, 5.9, 12.0; 20%
+        Depth Anything 3    as given 1.8, 4.0, 12.9; 11%     held 1.3, 3.5, 12.1; 12%
+    So one number a frame takes out the worst of it and NOT all: a frame's depth is also off in parts.
+  - THE RULE FOR WHAT IS KEPT, changed for that: a cell's point is carried into up to 8 other frames standing within
+    10 ft, looking within 50 degrees of the same way, 3 frames or more away in time; kept where 2 or more agree
+    (1.2 in or 1.5% of the distance) and more agree than see through it. Kept: MapAnything 31% of its cells (64% too
+    few agreed, 5% seen through), 69,583 points on the page; Depth Anything 3 32% (66%, 2%), 259,241 points.
+  - WITHDRAWN: 195's "MapAnything's frames agree with each other far more often (52% of cubes against 14%)". That
+    share was the sky and the distance (a far cell's cube is rarely shared), not agreement. By the two measures
+    above Depth Anything 3's depth is the steadier of the two on this clip; the owner's eye put MapAnything slightly
+    ahead on noise, in the first versions.
+  The pages: made=ma-fixed and made=da3-fixed beside the first two (made=ma, made=da3), for the owner's eye.
+  NOT MEASURED: whether the layers are gone to the eye (the owner's to say); a wall's thickness as a number.
+
+THE WHOLE WALK, FIRST TRY (S10 49939338113, the second lot's walk 1796674435810; 4 frames a second, about 5,000
+frames). HARD, from the solve's own log (workflow 34 now reads the end of it: peek): 250 frames given a camera at
+8-9 min each at first, 12, 17, 21, 15 min each from 1,000 to 2,000; 2,040 placed 100 min after the solve began, the
+whole-model adjustments 8-13 min apart by then. It could not have ended inside its five hours, and a solve that is
+cut off kept nothing. Stopped. SINCE: a long walk is solved on every second frame of those matched (2 a
+second), the whole-model adjustment at each quarter grown with one at full strength at the end, what is solved kept
+every 300 frames and taken up again if cut off (video_ref_modal.py solve; S10 reuse=solve, solve_every=2).
+
