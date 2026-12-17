@@ -604,11 +604,16 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     # THE WALK AGAINST ITSELF, placed both ways (the same points, one a 2 in cube as the app placed them)
     tk = recs[k_app, 0].astype(np.float64)
     if len(k_app) > 1000 and tk.max() - tk.min() > 180:
-        pa, sa = pass_against_pass(app[k_app], tk)
-        pv, sv = pass_against_pass(sw[k_app], tk)
-        if len(pa) > 200 and len(pv) > 200:
-            print(f"  THE APP'S POINTS, ONE PASS AGAINST ANOTHER (each point to the nearest point kept a minute or more apart from it, where one lies within 3 ft; {len(k_app):,} points): "
-                  f"as the app placed them {said(pa)}, {100 * sa:.0f}% had one; with the video's camera poses {said(pv)}, {100 * sv:.0f}% had one. (The lower is the steadier set of camera poses over the whole walk; neither is graded against the other.)")
+        # a minute apart is mostly ONE long look at a thing from a little farther on (the depth's own scatter); five
+        # minutes apart is a coming back, which is what a wandered camera shows in (199: at a minute the two were a tie)
+        for apart, word in ((60.0, "a minute"), (300.0, "five minutes")):
+            if tk.max() - tk.min() < 3 * apart:
+                continue
+            pa, sa = pass_against_pass(app[k_app], tk, apart)
+            pv, sv = pass_against_pass(sw[k_app], tk, apart)
+            if len(pa) > 200 and len(pv) > 200:
+                print(f"  THE APP'S POINTS, ONE PASS AGAINST ANOTHER (each point to the nearest point kept {word} or more apart from it, where one lies within 3 ft; {len(k_app):,} points): "
+                      f"as the app placed them {said(pa)}, {100 * sa:.0f}% had one; with the video's camera poses {said(pv)}, {100 * sv:.0f}% had one. (The lower is the steadier set of camera poses over the whole walk; neither is graded against the other.)")
     col_app = PHONE_COL[np.minimum(lab[k_app], len(PHONE_COL) - 1)]
     ex = lambda d: np.clip(np.round(d * 100 / 2), 0, 255)
     da = nearest(app[k_app], R_all) if len(R_all) else np.zeros(len(k_app))
