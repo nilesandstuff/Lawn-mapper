@@ -37,6 +37,8 @@ cells are taken out here: the model's own sky answer where it gives one, and eve
 digit, a depth that a hundred other far cells of the go have (the sky is written in as ONE number, the depth 99% of
 the go's other cells are nearer than; a real surface does not repeat a depth exactly).
 MapAnything's own mask already leaves them out.
+AND THE SKY BESIDE THAT (the owner's second look, 2026-12-17: "da3 is better, but still has a lot of sky points"):
+sky_beside() below, by colour and distance from the sure sky of the same picture.
 
 Out: dense.ply (x y z float, red green blue uchar; the walk's frame, metres) and dense.json (counts and seconds).
 The log carries counts and seconds only.
@@ -210,6 +212,43 @@ def same_depth(dep, least=100):
     mid = float(np.median(dep[np.isfinite(dep)]))
     rep = v[(c >= least) & (v > mid)]
     return np.isin(dep, rep) if len(rep) else np.zeros(dep.shape, bool)
+
+
+def sky_beside(dep, rgb, sure, win=40, tol=30, share=0.6, least=0.02):
+    """MORE SKY, BESIDE THE SKY THAT IS SURE (2026-12-17, the owner's second look: Depth Anything 3 "still has a lot
+    of sky points"). The model writes the sky in only where it is sure of it; the sky at the edge of that, and seen
+    between bare twigs, is left with a depth of its own, far off, and makes a plane. A cell is taken as sky when ALL
+    of: (1) 2% or more of the cells within `win` cells of it are sure sky; (2) its colour is within `tol` (of 255, each
+    of red, green, blue) of the mean colour of that sure sky near it; (3) its depth is `share` or more of the depth
+    the sure sky was written in at (it stands far off). So a white gutter against a white sky stays (it is near), and
+    a dark twig against the sky stays (its colour). One picture: dep (H,W), rgb (H,W,3), sure (H,W) bool. -> (H,W) bool."""
+    import numpy as np
+    if sure.sum() < 50:
+        return np.zeros(dep.shape, bool)
+    far = float(np.median(dep[sure]))
+
+    def box(a):
+        c = np.pad(np.cumsum(np.cumsum(a, 0), 1), ((1, 0), (1, 0)))
+        H, W = a.shape
+        y0 = np.clip(np.arange(H) - win, 0, H); y1 = np.clip(np.arange(H) + win + 1, 0, H)
+        x0 = np.clip(np.arange(W) - win, 0, W); x1 = np.clip(np.arange(W) + win + 1, 0, W)
+        return c[y1][:, x1] - c[y0][:, x1] - c[y1][:, x0] + c[y0][:, x0]
+    out = np.zeros(dep.shape, bool)
+    know = sure.copy()
+    for _ in range(2):
+        m = know.astype(np.float64)
+        n = box(m)
+        area = box(np.ones(dep.shape))
+        near = n >= least * area
+        diff = np.zeros(dep.shape)
+        for k in range(3):
+            mean = box(rgb[..., k].astype(np.float64) * m) / np.maximum(n, 1)
+            diff = np.maximum(diff, np.abs(rgb[..., k].astype(np.float64) - mean))
+        add = ~know & near & (diff <= tol) & (dep >= share * far)
+        if not add.any():
+            break
+        out |= add; know |= add
+    return out
 
 
 class Holding:
@@ -478,7 +517,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     hold = Holding(tag, unit, K)
     across = Across()
     store = []
-    skyc = [0, 0]
+    skyc = [0, 0, 0]
     out = {"model": which, "frames": 0, "goes": len(goes)}
     for b, e, own in goes:
         ns = use[b:e]
@@ -501,8 +540,23 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
             print(f"    what comes back: depth {dep.shape}, conf {None if cf is None else cf.shape}, intrinsics {Kp.shape}, pictures {imgs.shape}; depth in the middle {float(np.median(dep[dep > 0])):.2f}", flush=True)
         # THE SKY: written in at the go's far depth with high confidence; out it goes
         sk = getattr(pred, "sky", None)
-        sky = (np.asarray(sk) > 0) if sk is not None and np.shape(sk) == dep.shape else np.zeros(dep.shape, bool)
+        sk = np.asarray(sk) if sk is not None and np.shape(sk) == dep.shape else None
+        if sk is not None and sk.dtype != bool and sk.size and float(sk.max()) <= 1.0 and float(sk.min()) >= 0.0 and len(np.unique(sk[::7, ::7, ::7])) > 2:
+            sky = sk >= 0.3                                  # how sure it is of sky, 0 to 1: its own cut
+            unsure = (sk >= 0.08) & ~sky
+        else:
+            sky = (sk > 0) if sk is not None else np.zeros(dep.shape, bool)
+            unsure = np.zeros(dep.shape, bool)
         sky |= same_depth(dep)
+        if done == 0:
+            print(f"    the model's own sky answer: {'none' if sk is None else str(sk.dtype) + ', ' + ('how sure, 0 to 1' if unsure.any() or (sk.dtype != bool and len(np.unique(sk[::7, ::7, ::7])) > 2) else 'yes or no')}", flush=True)
+        # more sky beside the sure sky (by colour and distance), and where the model half thought so and it is far
+        for j in range(len(dep)):
+            if sky[j].sum() >= 50:
+                fd = float(np.median(dep[j][sky[j]]))
+                more = sky_beside(dep[j], imgs[j], sky[j]) | (unsure[j] & (dep[j] >= 0.6 * fd))
+                skyc[2] += int((more & ~sky[j]).sum())
+                sky[j] |= more
         got = []
         for i in own:
             j = i - b
@@ -519,7 +573,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
             said = time.time()
             print(f"    {done:,} of {len(use):,} frames, {(time.time() - t0) / 60:.0f} min", flush=True)
     os.makedirs(f"{ROOT}/{tag}/out", exist_ok=True)
-    print(f"    SKY TAKEN OUT: {100 * skyc[0] / max(1, skyc[1]):.0f}% of the cells of the frames used.", flush=True)
+    print(f"    SKY TAKEN OUT: {100 * skyc[0] / max(1, skyc[1]):.0f}% of the cells of the frames used. (Beside the sure sky, by colour and distance, over every frame of every go: {skyc[2]:,} cells more than the model's own.)", flush=True)
     del model
     out["fused"] = fuse(store, far, cloud)
     cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-da3.ply", min_frames=1)
