@@ -128,18 +128,78 @@ def match(tag: str, fps: float, width: int, seconds: int, focal: float = 0.0, fe
 
 
 @app.function(image=image, volumes={ROOT: vol}, timeout=5 * 60 * 60, cpu=16.0, memory=32768)
-def solve(tag: str, how: str = "mapper") -> dict:
+def solve(tag: str, how: str = "mapper", every: int = 1) -> dict:
+    """EVERY (2026-12-17): the second lot's 21 min walk at 4 frames a second is about 5,000 frames, and the solve had
+    placed 2,040 of them after 100 min, each 250 slower than the last (S10 49939338113, stopped: it could not have
+    ended inside five hours). So a long walk is solved on every `every`-th frame of what was matched (neighbours in
+    time were matched 15 deep, so every second frame is still tied to seven after it and to the places it comes back
+    to), the whole-model adjustment is run when the model has grown by a quarter and not by a tenth, and what is
+    solved so far is KEPT every 300 frames (snap/), so a solve that is cut off is taken up from there and not begun
+    again. A solve of fewer than 1,500 frames is run as before."""
     import numpy as np
     d = f"{ROOT}/{tag}"
-    fr, db, log, sp = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt", f"{d}/sparse"
-    os.makedirs(sp, exist_ok=True)
+    fr, db, log, sp, snap = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt", f"{d}/sparse", f"{d}/snap"
     out = {"how": how}
+    names = sorted(x for x in os.listdir(fr) if x.endswith(".jpg"))[::max(1, every)]
+    out["frames_to_solve"] = len(names)
+    mark = f"{len(names)} of every {max(1, every)}"
+    begun = sorted(x for x in os.listdir(snap) if os.path.exists(os.path.join(snap, x, "images.bin"))) if os.path.isdir(snap) else []
+    same = begun and os.path.exists(f"{d}/snap-of.txt") and open(f"{d}/snap-of.txt").read().strip() == mark
+    if not same:
+        subprocess.run(["rm", "-rf", sp, snap])
+        begun = []
+    os.makedirs(sp, exist_ok=True); os.makedirs(snap, exist_ok=True)
+    with open(f"{d}/snap-of.txt", "w") as f:
+        f.write(mark)
     if how == "global" and "global_mapper" in subprocess.run(["colmap", "help"], capture_output=True, text=True).stdout:
         t = sh(["colmap", "global_mapper", "--database_path", db, "--image_path", fr, "--output_path", sp], log)
     else:
         out["how"] = "mapper"
-        t = sh(["colmap", "mapper", "--database_path", db, "--image_path", fr, "--output_path", sp, "--Mapper.num_threads", "16", "--Mapper.multiple_models", "0",
-                "--Mapper.ba_global_function_tolerance", "0.000001"], log)
+        hm = colmap_help("mapper")
+        has = lambda o: ("--" + o) in hm
+        args = ["colmap", "mapper", "--database_path", db, "--image_path", fr, "--output_path", sp, "--Mapper.num_threads", "16", "--Mapper.multiple_models", "0",
+                "--Mapper.ba_global_function_tolerance", "0.000001"]
+        if every > 1:
+            with open(f"{d}/solve-list.txt", "w") as f:
+                f.write("\n".join(names) + "\n")
+            o = next((x for x in ("image_list_path", "Mapper.image_list_path", "image_names_path") if has(x)), None)
+            if o is None:
+                raise RuntimeError("this COLMAP's mapper takes no list of frames to solve")
+            args += ["--" + o, f"{d}/solve-list.txt"]
+        if len(names) >= 1500:
+            for o, v in (("Mapper.ba_global_frames_ratio", "1.25"), ("Mapper.ba_global_images_ratio", "1.25"), ("Mapper.ba_global_points_ratio", "1.25"), ("Mapper.ba_global_max_refinements", "2"),
+                         ("Mapper.ba_global_max_num_iterations", "30")):
+                if has(o):
+                    args += ["--" + o, v]
+            out["long"] = "the whole-model adjustment at each quarter grown"
+        if has("Mapper.snapshot_path"):
+            args += ["--Mapper.snapshot_path", snap]
+            for o in ("Mapper.snapshot_frames_freq", "Mapper.snapshot_images_freq"):
+                if has(o):
+                    args += ["--" + o, "300"]
+        if begun:
+            args += ["--input_path", os.path.join(snap, begun[-1])]
+            out["taken_up_from"] = f"what was kept at an earlier try ({len(begun)} kept)"
+            print(f"    taken up from what an earlier try had solved ({len(begun)} kept)", flush=True)
+        t = sh(args, log)
+        if begun and os.path.exists(os.path.join(sp, "images.bin")):       # continued: written straight into the folder
+            os.makedirs(f"{sp}/0", exist_ok=True)
+            for x in os.listdir(sp):
+                if x.endswith(".bin"):
+                    os.replace(os.path.join(sp, x), os.path.join(sp, "0", x))
+        if len(names) >= 1500:
+            # ONE LAST ADJUSTMENT OF THE WHOLE MODEL at full strength (the ones on the way were cut short)
+            try:
+                best0 = max((os.path.join(sp, m) for m in os.listdir(sp) if os.path.exists(os.path.join(sp, m, "images.bin"))), key=lambda q: os.path.getsize(os.path.join(q, "images.bin")))
+                hb = colmap_help("bundle_adjuster")
+                extra = []
+                for o, v in (("BundleAdjustment.max_num_iterations", "60"), ("BundleAdjustment.function_tolerance", "0.000001"), ("BundleAdjustmentCeres.max_num_iterations", "60"),
+                             ("BundleAdjustmentCeres.function_tolerance", "0.000001")):
+                    if ("--" + o) in hb:
+                        extra += ["--" + o, v]
+                out["last_adjustment_s"] = round(sh(["colmap", "bundle_adjuster", "--input_path", best0, "--output_path", best0] + extra, log, timeout=45 * 60))
+            except Exception as ex:
+                out["last_adjustment"] = f"not done: {str(ex)[:160]}"
     out["solve_s"] = round(t)
     pieces = []
     for m in sorted(os.listdir(sp)):
@@ -249,8 +309,18 @@ def fetch(tag: str) -> dict:
 
 
 @app.local_entrypoint()
-def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60, focal: float = 0.0, reuse: int = 0):
+def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60, focal: float = 0.0, reuse: int = 0,
+         solve_every: int = 1):
     t0 = time.time()
+    if reuse == 2:  # what was matched before under this tag, solved (again, or taken up where a solve was cut off)
+        run = {"solve": solve.remote(tag, how, solve_every)}
+        print("  SOLVED: " + json.dumps(run["solve"]))
+        os.makedirs(out, exist_ok=True)
+        for n, b in fetch.remote(tag).items():
+            with open(os.path.join(out, n), "wb") as f:
+                f.write(b)
+        print(f"  ALL OF IT: {round(time.time() - t0)} s.")
+        return
     if reuse:      # the model solved before under this tag, fetched again (to lay it on another walk, a replay)
         os.makedirs(out, exist_ok=True)
         for n, b in fetch.remote(tag).items():
@@ -263,7 +333,7 @@ def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds
     print(f"  The recording is on Modal's volume: {os.path.getsize(mp4) / 1e6:.0f} MB in {time.time() - t0:.0f} s.")
     run = {"match": match.remote(tag, fps, width, seconds, focal)}
     print("  MATCHED: " + json.dumps(run["match"]))
-    run["solve"] = solve.remote(tag, how)
+    run["solve"] = solve.remote(tag, how, solve_every)
     print("  SOLVED: " + json.dumps(run["solve"]))
     if dense == "colmap":
         run["dense"] = dense_cloud.remote(tag, 640, every, minutes)
