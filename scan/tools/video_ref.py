@@ -492,7 +492,7 @@ def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096, focal=0.0, size
     return txt
 
 
-def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None):
+def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None, own=True):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import trunks as TR
     os.makedirs(out, exist_ok=True)
@@ -507,9 +507,10 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         print("  Too little to lay the two together.")
         return 1
     # THE FRAMES' RATE MUST BE THE ONE THEY WERE CUT AT (2026-12-17: the 5-a-second clip laid on its walk at 4 gave a
-    # fit 18 in off and a page nobody should have seen). The frames cannot run longer than the walk they were filmed on.
+    # fit 18 in off and a page nobody should have seen). The frames cannot run longer than the walk they were filmed on
+    # (own; laid on ANOTHER walk, a replay that stopped half way, they may).
     span_v, span_w = (cams[-1][0] - cams[0][0]) / fps, float(tr[-1, 0] - tr[0, 0])
-    if span_v > 1.12 * span_w + 5.0:
+    if own and span_v > 1.12 * span_w + 5.0:
         print(f"  THE FRAME RATE GIVEN ({fps:g} a second) IS NOT THE FRAMES': at that rate they run {span_v:.0f} s and the walk ran {span_w:.0f} s. Nothing laid together.")
         return 1
     Cmp = compare(cams, fps, tr)
@@ -614,6 +615,16 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             if len(pa) > 200 and len(pv) > 200:
                 print(f"  THE APP'S POINTS, ONE PASS AGAINST ANOTHER (each point to the nearest point kept {word} or more apart from it, where one lies within 3 ft; {len(k_app):,} points): "
                       f"as the app placed them {said(pa)}, {100 * sa:.0f}% had one; with the video's camera poses {said(pv)}, {100 * sv:.0f}% had one. (The lower is the steadier set of camera poses over the whole walk; neither is graded against the other.)")
+        # AMONG BRANCHES AND BRUSH ANY POINT HAS ANOTHER WITHIN INCHES, wherever the camera was put (199: a tie at one
+        # minute and at five, the two sets of poses 32 in apart). A wall is a sheet: a second pass that is off stands
+        # off it by that much. So the same again on the points the app's labeller calls built, five minutes apart.
+        bk = lab[k_app] == TR.KINDS.index("built")
+        if bk.sum() > 2000 and tk.max() - tk.min() >= 900:
+            pa, sa = pass_against_pass(app[k_app][bk], tk[bk], 300.0)
+            pv, sv = pass_against_pass(sw[k_app][bk], tk[bk], 300.0)
+            if len(pa) > 200 and len(pv) > 200:
+                print(f"  THE SAME, ONLY THE POINTS LABELLED BUILT (walls: a sheet, so a pass that is off stands off it; {int(bk.sum()):,} points, five minutes or more apart): "
+                      f"as the app placed them {said(pa)}, {100 * sa:.0f}% had one; with the video's camera poses {said(pv)}, {100 * sv:.0f}% had one.")
     col_app = PHONE_COL[np.minimum(lab[k_app], len(PHONE_COL) - 1)]
     ex = lambda d: np.clip(np.round(d * 100 / 2), 0, 255)
     da = nearest(app[k_app], R_all) if len(R_all) else np.zeros(len(k_app))
@@ -666,7 +677,7 @@ def main():
     if len(pos) >= 3 and pos[0] == "sfm":
         do_sfm(pos[1], pos[2], vocab=kv.get("vocab"), focal=float(kv.get("focal", 0))); return 0
     if len(pos) >= 4 and pos[0] == "align":
-        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"))
+        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"), kv.get("own", "1") != "0")
     print(__doc__)
     return 1
 

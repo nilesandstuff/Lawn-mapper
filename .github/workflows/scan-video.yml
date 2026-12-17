@@ -88,6 +88,7 @@ jobs:
           A="${AGAINST:-$WALK}"; [ -n "$A" ] || A="$WALK"
           [[ "$A" =~ ^[0-9]{13}$ ]] || { echo "against: not a walk id"; exit 1; }
           echo "A=$A" >> "$GITHUB_ENV"
+          echo "OWN=$([ "$A" = "$WALK" ] && echo 1 || echo 0)" >> "$GITHUB_ENV"
           npm ci --no-audit --no-fund > /dev/null
           node scan/tools/twin-r2.mjs big "$WALK" rec recording.mp4 | tail -1
           node scan/tools/twin-r2.mjs parts "$A" twin meta.json 'track-*' 'cloud-*' 'labels-*' 'keys-*' | tail -1
@@ -148,7 +149,7 @@ jobs:
           # the rate the frames were cut at, where the solve kept it: the one given is not trusted over it
           if [ -f model/fps.txt ] && [[ "$(cat model/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then FPS="$(cat model/fps.txt)"; fi
           echo "=============================================================="
-          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" $([ -f model/fused.ply ] && echo "dense=model/fused.ply") | cut -c1-3000 | tee align.txt
+          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" $([ -f model/fused.ply ] && echo "dense=model/fused.ply") | cut -c1-3000 | tee align.txt
       - name: Dense depth by a learned many-view model, given the solved cameras (Modal's GPU)
         if: ${{ inputs.where == 'modal' && (inputs.dense == 'mapanything' || inputs.dense == 'da3') }}
         env:
@@ -169,7 +170,7 @@ jobs:
           if [ -f model/fps.txt ] && [[ "$(cat model/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then FPS="$(cat model/fps.txt)"; fi
           modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
           echo "=============================================================="
-          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" dense=dense/dense.ply dense_frame=walk "dense_say=The video, dense ($DENSE)" | cut -c1-3000 | tee align.txt
+          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" dense=dense/dense.ply dense_frame=walk "dense_say=The video, dense ($DENSE)" | cut -c1-3000 | tee align.txt
       - name: Kept beside the walk
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
