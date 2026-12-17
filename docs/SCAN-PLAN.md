@@ -8979,11 +8979,26 @@ the sparse truth).
 HARD (S10 49924716292, the shortest recording): the video is 640 x 480, 28 frames a second, with 12 data streams
 beside it. Ubuntu's packaged COLMAP does not start (a library of its own missing): the runner uses COLMAP's own image.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $1 (an estimate: Modal's bill cannot be read from here).
-  - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand;
-    most likely the dense step (PatchMatch at its defaults on every frame). About $1 at L4's rate. Since then each
-    step says it is alive every minute, dense depth is on every second frame with lighter settings, and it has a
-    time limit.
+HARD (the 54 s clip, 271 frames at 5 a second; S10 49925119118 on the runner, 49936980908 and 49937120902 on Modal):
+  - Solved on the runner (COLMAP's mapper, 4,096 features a frame, 6 min): all 271 frames; the app's camera against
+    the video's after the one fit 3.0 in in the middle, 7.9 on 95%; 15 s at a time 1.9 in; pointing 2.1 degrees.
+  - THE SAME FRAMES SOLVED TWICE MORE DID NOT GIVE THE SAME ANSWER. The mapper again on Modal (8,192 features, GPU):
+    3 pieces, 216 of 271 frames in the largest. COLMAP's all-at-once solver (global_mapper): all 271 frames, but the
+    app's camera then sits 9.3 in from the video's in the middle and 47 in on 95% (the first tenth of the clip 47 in
+    in the middle). The app's own tracking and the first solve are independent and agree to 3 in, so the all-at-once
+    solve is the one that is off. So a solve is NOT to be believed for being a solve: it is checked (frames solved in
+    one piece; two solves or the app agreeing with it over short stretches).
+  - Timings on Modal (L4, 16 processors): features 16-20 s, matching 30 s, mapper 164-234 s, all-at-once 458 s.
+  - Dense depth (COLMAP's PatchMatch, this image's build "4.3.0.dev0") fell over twice: once on my own list of
+    frames (fixed), once inside itself after 87 depth pictures in 3 min. Not used until a build that stands.
+  - The app's track is stamped with the page's clock, not the frame's: about 2 degrees and 3 in of the comparison is
+    that. Keys now keep the frame's own time (ft) for walks and replays from 2026-12-16 on.
+SINCE THEN: the camera starts from the phone's own focal length with a simple lens; the mapper keeps one model.
+
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $1.50 (an estimate: Modal's bill cannot be read from here).
+  - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
+    About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
+  - S10 49935655690, 49936980908, 49937120902 (the clip three times more): about 20 machine-minutes, $0.50.
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 
