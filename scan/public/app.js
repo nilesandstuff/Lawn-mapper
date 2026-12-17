@@ -180,6 +180,21 @@ async function main() {
       fr.innerHTML = '<input type="checkbox" id="full-res"> Full-resolution camera (1920x1080, pictures kept 1080 wide; the recording is about 2 GB for 8 minutes)';
       box.append(fr);
       $('#full-res').addEventListener('change', (e) => { st.fullRes = e.target.checked; });
+      /* CAPTURE ONLY (the owner, 2026-12-17, of a new video for the reference solved from it: "should we capture that
+         video outside of AR, or with a very slimmed down ar that only gets the position data that the solver needs...
+         B. The video will be free of the stutters that are still present in all ar recordings?"). Inside AR, slimmed
+         down: ARCore tracks and records at full resolution, and NOTHING ELSE is made: no depth pictures, no photos, no
+         labels, no planes, no roof corners, no lidar fix, nothing drawn; the page keeps the phone's track and no more.
+         The recording is solved by itself for the reference (workflow S10) and replayed through the whole app
+         afterwards for the AR's own points, so the two come from the same footage. ARCore's own settings are left as
+         on a normal walk (depth, planes, labels on inside it), so the recording replays as a normal one does; whether
+         one made with them off would replay with depth is not known (Google's pages do not say). Never the map's
+         reference, never placed live. */
+      const co = document.createElement('label'); co.className = 'dim'; co.style.display = 'block'; co.style.margin = '8px 0';
+      co.innerHTML = '<input type="checkbox" id="capture-only"> Capture only: record the video and the phone\'s motion at full resolution and do nothing else (for the 3D reference made from the video; replay it afterwards for the AR\'s own points). About 2 GB for 8 minutes';
+      box.append(co);
+      st.captureOnly = false;
+      $('#capture-only').addEventListener('change', (e) => { st.captureOnly = e.target.checked; });
       if (typeof window.LawnARNative.localRecordings === 'function') phoneRecordings(box);
       const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'plain'; rb.textContent = 'Replay a recorded walk';
       rb.addEventListener('click', () => pickReplay().catch((e) => flash(`Recordings could not be listed: ${e.message}`)));
@@ -1038,6 +1053,9 @@ function flash(text) { const f = $('#flash'); f.textContent = text; f.classList.
 const log = (what) => { st.errors.push({ t: Date.now(), what }); if (st.errors.length > 80) st.errors.shift(); };
 
 async function startAR(engine, { anyway = false } = {}) {
+  // capture only (the box at the start): recorded, at full resolution, kept out of the reference, placed by nothing
+  // (what the other boxes said is put back when the walk ends: finish)
+  if (st.captureOnly && !st.replayOf) { st.capPrev = { recordOff: st.recordOff, fullRes: st.fullRes, recordOnly: st.recordOnly, refHold: st.refHold }; st.recordOff = false; st.fullRes = true; st.recordOnly = true; st.refHold = true; }
   // the map first (see openMap): at most 12 s, then the walk starts as it used to
   if (st.mapBusy && !st.map) { flash('Finding your map first…'); for (let i = 0; i < 48 && st.mapBusy && !st.map; i++) await new Promise((r) => setTimeout(r, 250)); if (st.map) for (let i = 0; i < 20 && st.mapBusy; i++) await new Promise((r) => setTimeout(r, 250)); }
   /* NO WALK THAT CANNOT BE KEPT (refkeep.js cornersShort; the owner, 2026-11-16): two roof corners, well apart, are
@@ -1100,7 +1118,9 @@ async function startAR(engine, { anyway = false } = {}) {
       // A replay of a full-resolution walk may be asked to keep its pictures 480 wide, so one walk compares the two
       // (the owner, 2026-11-08: "Do we know that 480 is actually good enough?"); ARCore still plays the 1920x1080 mode.
       nativeOptions: { ...((st.replayOf ? st.replayImage === '1920x1080' : st.fullRes) ? { cameraImage: 'largest', grabW: st.replayOf && st.replaySmall ? 480 : 1080 } : {}),
-        ...(new URLSearchParams(location.search).get('street') === '1' ? { streetscape: true } : {}) } });
+        ...(new URLSearchParams(location.search).get('street') === '1' ? { streetscape: true } : {}),
+        // capture only: the app makes nothing for the page but the pose (an hour between each thing is never)
+        ...(capturing() ? { depthEveryMs: 3600e3, pictureEveryMs: 3600e3, semEveryMs: 3600e3, geoEveryMs: 3600e3, anchorsEveryMs: 3600e3, planesEveryMs: 0, feetEveryMs: 0, pointsEveryMs: 0, nearEveryMs: 0 } : {}) } });
     st.grabW = (st.replayOf ? st.replayImage === '1920x1080' : st.fullRes) && !(st.replayOf && st.replaySmall) ? 1080 : 480;
     st.walk.features = st.tracker.features;
     // GPS, only as a place to start the lidar search from; kept in memory, never in the copy
@@ -1306,6 +1326,8 @@ function nextTarget() {
   return me ? refs.slice().sort((a, b) => Math.hypot(a.map[0] - me[0], a.map[1] - me[1]) - Math.hypot(b.map[0] - me[0], b.map[1] - me[1]))[0] || null : refs[0] || null;
 }
 
+/** Is this walk a capture only (the box at the start)? A replay never is: it is the whole app run on a recording. */
+const capturing = () => !!st.captureOnly && !st.replayOf;
 function onFrame(f) {
   if (f.view && f.proj && f.t != null) FRAMES.add(f.t, f.view, f.proj);   // which frame a depth snapshot came from is looked up here (inPicture)
   const t0 = performance.now();
@@ -1314,12 +1336,35 @@ function onFrame(f) {
     if (st.wperf && st.walk) { st.wperf.frame(t0, performance.now(), !!(st.upStatus?.sending && !st.holdUploads)); if (f.pose?.position && f.tracking !== false) st.wperf.pose(f.pose.position, t0 / 1000); st.wperf.cameraPose(f.pose?.position && f.tracking === 'normal' ? f.pose.position : null, f.t, t0); if (f.loop) st.wperf.loop(f.loop, t0); }
   }
 }
+/* A CAPTURE-ONLY WALK'S FRAME (see the box at the start): the walk's count of feet and losses, the phone's track kept
+   for the twin (the solve is laid on it: scan/tools/video_ref.py), a line at the top, and nothing else. */
+function captureFrame(f) {
+  if (!st.walk) return;
+  st.ar = f;
+  const w = st.walk, L = st.L;
+  const warnings = step(w, { t: f.t, pos: f.pose?.position, quat: f.pose?.quaternion, tracking: f.tracking, reset: f.reset, points: f.points });
+  for (const x of warnings) {
+    if (x === 'lost') flash('Lost its place: look around slowly');
+    if (x === 'fast') flash('Turn slower');
+  }
+  if (st.twin && f.pose) {
+    const now = Date.now();
+    addPose(st.twin, now, w.odo, f.pose.position, f.pose.quaternion, f.tracking);
+    if (flushDue(st.twin, now)) sendTwin(flush(st.twin, now, liveOf(L, w, { recordOnly: true, heldOut: true, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: null, prev: prevKept() })));
+  }
+  if (!st.capSaid || f.t - st.capSaid > 500) {
+    st.capSaid = f.t;
+    const sec = Math.max(0, Math.round((Date.now() - w.startedAt) / 1000));
+    $('#hud').innerHTML = `<strong>Capture only</strong> · ${f.tracking === 'normal' ? 'tracking' : `<span class="warn">${esc(String(f.tracking || 'starting'))}</span>`} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} · walked ${Math.round(w.stats.walked * FT)} ft<br><span class="dim">Recording the video and the phone's motion; nothing else is made. Exit when done; the recording is sent after.</span>`;
+  }
+}
 function frameWork(f) {
   /* WHERE A FRAME'S TIME GOES (2026-11-12: the first timed walk put the page's own work at half the walk's time,
      15 ms a frame and over 100 ms one frame in twenty). Each part of the frame's work is timed under its name. */
   let lapAt = performance.now();
   const lap = (name) => { const n = performance.now(); st.wperf?.time(`frame: ${name}`, n - lapAt); lapAt = n; };
   st.lap = lap;
+  if (capturing()) { captureFrame(f); lap('capture only'); return; }
   try { autoSight(f); showNext(); } catch (e) { log(`roof sighting: ${e.message}`); }
   if (st.sight) { try { stepSight(f); } catch (e) { log(`roof sighting: ${e.message}`); st.sight = null; } }
   lap('roof sighting');
@@ -2161,7 +2206,7 @@ function finish() {
   const crumbs = st.crumbs?.list.length && st.tracker?.anchorAt ? crumbMoves(st.crumbs, (h) => st.tracker.anchorAt(h)) : null;
   const refs = st.points.filter((p) => p.kind === 'ref').map((p) => ({ name: p.name, marks: L ? L.marks.filter((m) => m.id === p.id).length : 0, leftOutM: L ? r3(leftOut(L.marks.filter((m) => m.kind === 'ref'), p.id)) : null }));
   const s = summary(w, {
-    page: 'yard AR test v2', pointKinds: st.points.map((p) => `${p.name}:${p.roof ? 'roof' : p.kind}`).join(' '), roofSights: w.roofSights || null, recordOnly: !!st.recordOnly, heldOut: !!w.refHold, features: w.features || null, depthType: w.depthType || null, anchors: st.anchors ? anchorsKept(st.anchors) : null, depthFill: st.depthFill ? { frames: st.depthFill.frames, holes: +(st.depthFill.zero / Math.max(1, st.depthFill.cells)).toFixed(3), past8m: +(st.depthFill.far / Math.max(1, st.depthFill.cells)).toFixed(3), weak: +(st.depthFill.weak / Math.max(1, st.depthFill.cells)).toFixed(3), minConf: st.depthFill.minConf } : null, rawAsked: !!st.rawDepth, geo: geoSummary(), depthSpikes: st.spikes ? { ...st.spikes, share: +(st.spikes.flagged / Math.max(1, st.spikes.cells)).toFixed(4), recordOnly: true } : null, walkFix: st.walkStats ? { ...st.walkStats, share: L?.walk?.ok ? +L.walk.share.toFixed(3) : null, margin: L?.walk?.ok ? +L.walk.margin.toFixed(3) : null, walkedM: L?.walk?.ok ? Math.round(L.walk.walkedM) : null } : null, semantics: st.caps?.native ? { on: !!st.tracker?.semantics, dims: st.semDims || null, ...(semSummary(st.sem) || {}) } : null, crumbs: crumbs ? { n: crumbs.n, held: crumbs.held, lost: crumbs.lost, refused: crumbs.refused, medianM: crumbs.medianM, maxM: crumbs.maxM, maxLevelM: crumbs.maxLevelM, worstOdo: crumbs.worstOdo } : null, app: st.caps?.native ? { app: st.caps.native.app, bridge: st.caps.native.bridge, device: st.caps.native.device, camera: st.started?.camera ?? null, image: st.started?.image ?? null, modes: st.started?.modes ?? null, streetscape: st.started?.streetscape ?? null, streetError: st.started?.streetError ?? null, recording: st.started?.recording ?? null, recordError: st.started?.recordError ?? null, geoDepthPoints: st.geoDepthN || 0, grabW: st.grabW || null } : null, replayOf: st.replayOf || null, failed: w.failed || null, errors: st.errors.map((e) => e.what).slice(-30),
+    page: 'yard AR test v2', pointKinds: st.points.map((p) => `${p.name}:${p.roof ? 'roof' : p.kind}`).join(' '), roofSights: w.roofSights || null, recordOnly: !!st.recordOnly, captureOnly: capturing(), heldOut: !!w.refHold, features: w.features || null, depthType: w.depthType || null, anchors: st.anchors ? anchorsKept(st.anchors) : null, depthFill: st.depthFill ? { frames: st.depthFill.frames, holes: +(st.depthFill.zero / Math.max(1, st.depthFill.cells)).toFixed(3), past8m: +(st.depthFill.far / Math.max(1, st.depthFill.cells)).toFixed(3), weak: +(st.depthFill.weak / Math.max(1, st.depthFill.cells)).toFixed(3), minConf: st.depthFill.minConf } : null, rawAsked: !!st.rawDepth, geo: geoSummary(), depthSpikes: st.spikes ? { ...st.spikes, share: +(st.spikes.flagged / Math.max(1, st.spikes.cells)).toFixed(4), recordOnly: true } : null, walkFix: st.walkStats ? { ...st.walkStats, share: L?.walk?.ok ? +L.walk.share.toFixed(3) : null, margin: L?.walk?.ok ? +L.walk.margin.toFixed(3) : null, walkedM: L?.walk?.ok ? Math.round(L.walk.walkedM) : null } : null, semantics: st.caps?.native ? { on: !!st.tracker?.semantics, dims: st.semDims || null, ...(semSummary(st.sem) || {}) } : null, crumbs: crumbs ? { n: crumbs.n, held: crumbs.held, lost: crumbs.lost, refused: crumbs.refused, medianM: crumbs.medianM, maxM: crumbs.maxM, maxLevelM: crumbs.maxLevelM, worstOdo: crumbs.worstOdo } : null, app: st.caps?.native ? { app: st.caps.native.app, bridge: st.caps.native.bridge, device: st.caps.native.device, camera: st.started?.camera ?? null, image: st.started?.image ?? null, modes: st.started?.modes ?? null, streetscape: st.started?.streetscape ?? null, streetError: st.started?.streetError ?? null, recording: st.started?.recording ?? null, recordError: st.started?.recordError ?? null, geoDepthPoints: st.geoDepthN || 0, grabW: st.grabW || null } : null, replayOf: st.replayOf || null, failed: w.failed || null, errors: st.errors.map((e) => e.what).slice(-30),
     references: refs, checks: (w.checks || []).map((c) => ({ ...c, errorM: r3(c.errorM), errorFixM: r3(c.errorFixM), errorRefsM: r3(c.errorRefsM), walkedSinceFixM: r2(c.walkedSinceFixM), aimM: r2(c.aimM), walkedM: r2(c.walkedM) })),
     pinsNear: w.pins.map((p) => ({ name: p.name, nearest: p.nearest ? { name: p.nearest.name, m: r2(p.nearest.m), byRefsM: r2(p.nearest.byRefsM) } : null })),
     fix: L ? summaryOf(L) : null, surfaceSeen: st.surfCount || null, lidar: st.lid.ready ? { points: st.lid.ready.points, solid: st.lid.ready.solid, shift: st.lid.ready.shift, rule: st.lid.ready.rule || null, structures: st.lid.ready.structures || null, tallCells: st.lid.overlay ? st.lid.overlay.tall.length / 5 : null } : st.lid.error ? { error: st.lid.error } : null,
@@ -2185,6 +2230,7 @@ function finish() {
   if (st.holdUploads) { st.holdUploads = false; st.outbox?.hold?.(false); }
   setTimeout(() => tellApp(st.outbox?.status?.() || st.upStatus || { pending: 0 }), 0);   // the walk over: the service runs until the outbox is empty
   st.replayOf = null; st.replayImage = null; st.replaySmall = false; // a replay is one walk; the next starts from the camera again
+  if (st.capPrev) { Object.assign(st, st.capPrev); st.capPrev = null; }   // a capture-only walk: the other boxes as they were
   $('#overlay').hidden = true; document.body.classList.remove('in-ar');
   const list = kept(); list.push(s); keep(list);
   renderResults(s.id); drawMap();

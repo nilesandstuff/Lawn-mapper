@@ -9261,3 +9261,46 @@ the 20.6 (2,181 frames laid; its clock 41.27 s on). The replay's camera against 
 NOT the same stretch, so not a finding that 193's fix tracks better; the like-for-like (the walk's own track over the
 replay's 10.3 min) has not been cut out.
 
+## 200. A new video for the reference: captured inside AR, slimmed down, then replayed (2026-12-17)
+
+THE OWNER, 2026-12-17: "Should we start over with a higher resolution video? And should we capture that video outside
+of AR, or with a very slimmed down ar that only gets the position data that the solver needs... That way A. The file
+size is only as big as it needs to be. B. The video will be free of the stutters that are still present in all ar
+recordings? If the answer to that is no, then yes run the check on what the loop search recognizes. Otherwise, let's
+wait until we process the new video." And: "there's now snow on the ground and the trees. Shouldn't be problem for a
+new video... Probably. But i think new AR walks might have some issues, A. Since all ground is the same now. B. The
+depth sensing of the AR is untested... Guessing it will perform poorly on snow."
+
+THE ANSWER GIVEN (the core session's; a plan, nothing of it measured):
+  - higher resolution: yes. The app has had a full-resolution box since 1.10 (1920x1080; about 2 GB for 8 minutes).
+  - outside AR: no. A plain video has no track of the phone's with it, so it could only be put beside a walk by
+    fitting its shapes to the walk's points, which the owner ruled out the same day (CLAUDE.md).
+  - slimmed-down AR: yes. Record once with ARCore tracking and recording and nothing else made; solve that video
+    for the reference; REPLAY the same recording through the whole app for the AR's own points. The reference and the
+    AR's output then come from the same footage, and the replay can be run again as the app changes.
+  - so the count of what the loop search recognised (199) WAITS for the new video, as the owner said.
+
+HARD, from Google's own pages on recording and playback (read 2026-12-17, by a fetch; quoted there):
+  - with a full-resolution camera mode ARCore records BOTH the 640x480 picture it tracks on and the full one; the
+    full one is the recording's first video stream; it "may affect app performance";
+  - "Sessions play back in real time, and session playback or speed cannot be adjusted";
+  - NOT STATED there: whether a recording made with depth off replays with depth on. So the capture leaves ARCore's
+    own settings as on a normal walk.
+
+BUILT (scan/public/app.js; no app release): a box at the start, "Capture only". Ticked: the walk is recorded at full
+resolution, kept out of the map's reference and placed by nothing; the app is asked to make nothing for the page
+(depth pictures, photos, labels, planes, feet, points, the near looks: none); the page keeps the phone's track for
+the twin and a line at the top, and does no roof sighting, no drawing, no lidar fix. The other boxes are put back as
+they were when the walk ends. NOT TRIED ON A PHONE: the first try is the owner's (a minute in the house, then its
+replay), before a real walk is asked for.
+
+NOT KNOWN:
+  - whether the stutters are gone with it (184's stopwatch still rides in the walk's summary and will say), and
+    whether a stutter of the app shows in the recorded video at all;
+  - why the replay of 2026-12-16 ran 11 minutes of the recording's 20.6 (16,632 frames; its messages hold no
+    "replay ended"). Playback runs in real time, so it stopped 11 minutes in: by the owner's hand, or the app
+    pausing. ASKED of the owner.
+  - snow: for the solve, blank snow gives little to match on the ground; trunks, walls and fences should match as
+    before. For the AR, depth on snow is untried (the owner expects it poor); the replay will show it against the
+    video. A reference made in snow will not match earlier walks on the ground's height or on laden branches.
+
