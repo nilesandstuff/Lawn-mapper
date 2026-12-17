@@ -9125,3 +9125,17 @@ focal length given, the two solvers agree on this clip as well as either agrees 
 whole walk too, on the same matches, beside the step-by-step solve (S10 49962328051 colmap, 49963275772 glo): two
 solves that agree are the check of a solve.
 
+
+THE ALL-AT-ONCE SOLVER ON THE WHOLE WALK: IT CAME APART (S10 49963275772, made=glo; the same matches, 4,950 frames).
+HARD: every frame given a camera, one piece, 829,240 points, in 82 min. Laid on the walk: the app's camera 605 in
+(50 ft) from the video's in the middle, the pointing 85 degrees off in the middle, 58 in 15 s at a time; the clocks'
+offset found -1.55 s where the 554-frame solve of the same video found +0.79 s. Against ITSELF, the app's track not
+asked (video_ref.py own_path, added for this; S10 49975734247): 7.9% of the steps from one frame to the next are more
+than 5 times the middle step, the longest 6,397 times; the turns from one frame to the next are small (3.6 degrees
+in the middle, 0.5% over 30). So its cameras turn smoothly and stand in the wrong places: not a solve of this walk.
+"All frames, one piece" is not a sign of a good solve; the step check and the walk's own track are.
+ALSO HARD, a fault in my own reading: "the app's points with the video's poses lie 2.6 in from the video's points"
+printed for this broken solve too. Millions of points smeared about a path have one within inches of anything; that
+line cannot tell a good solve from a bad one where the points are dense, and is not to be quoted as agreement.
+SPECULATION: why (matches between look-alike trees taken as loops, which an all-at-once solver cannot refuse one by
+one as the step-by-step one does). Not looked into; the step-by-step solve is the one waited for.
