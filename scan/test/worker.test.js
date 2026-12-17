@@ -134,9 +134,16 @@ const url = (p) => new URL(`https://scan.example.com${p}`);
   r = await call(env('admin'), 'PUT', '/api/scan/twin', '?walk=w1&part=evil.html', 'x');
   assert.equal(r.status, 400, 'only twin parts');
   await call(env('admin'), 'PUT', '/api/scan/twin', '?walk=w2&part=key-0000.jpg', new Uint8Array([255, 216, 255]).buffer);
+  // the walk's video solved together: listed with the walk, by the name it was made under (the start page's links)
+  objs.set('twins/w2/reference-da3-sky.bin', { body: new Uint8Array(5), size: 5, uploaded: '2026-12-17T05:00:00Z' });
+  objs.set('twins/w2/reference-da3-sky.json', { body: new Uint8Array(2), size: 2, uploaded: '2026-12-17T05:00:00Z' });
   r = await call(env('admin'), 'GET', '/api/scan/twins');
   const tl = (await r.json()).twins;
   assert.deepEqual(tl.map((x) => x.walk).sort(), ['w1', 'w2']); assert.equal(tl.find((x) => x.walk === 'w2').keys, 1);
+  assert.equal(tl.find((x) => x.walk === 'w2').references.length, 1, 'the .bin, not its .json beside it');
+  assert.equal(tl.find((x) => x.walk === 'w2').references[0].made, 'da3-sky');
+  assert.equal(tl.find((x) => x.walk === 'w1').references, undefined);
+  objs.delete('twins/w2/reference-da3-sky.bin'); objs.delete('twins/w2/reference-da3-sky.json');
   r = await call(env('admin'), 'GET', '/api/scan/twin', '?walk=w1');
   assert.deepEqual((await r.json()).parts.map((p) => p.name).sort(), ['cloud-0000.bin', 'live.json']);
   r = await call(env('admin'), 'GET', '/api/scan/twin', '?walk=w1&part=cloud-0000.bin');

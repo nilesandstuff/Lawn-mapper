@@ -56,6 +56,9 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
         if (/\/seg\.json$/.test(o.key)) x.nameable = true;
         if (/\/fix\.json$/.test(o.key)) x.corrected = true;   // the owner has corrected the labeller here (label.html)
         if (/\/view\.json$/.test(o.key)) x.viewable = true; // made ready for the 3D view (cloud.html)
+        // the walk's video solved together (reference-<made>.bin, scan/tools/video_ref.py): the start page lists them
+        const ref = /\/reference-([a-z0-9-]{1,49})\.bin$/.exec(o.key);
+        if (ref) (x.references = x.references || []).push({ made: ref[1], bytes: o.size, at: Date.parse(o.uploaded) || 0 });
         x.uploaded = Math.max(x.uploaded, Date.parse(o.uploaded) || 0);
         walks.set(w, x);
       }

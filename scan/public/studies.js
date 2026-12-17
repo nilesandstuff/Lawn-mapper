@@ -21,7 +21,7 @@ async function studies() {
   // wrong walk.
   // (and every walk with photos, 2026-12-02: a new property's first walk had no study and no 3D view made yet, so
   // it was not listed, and its "correct the labeller" link with it; the label page needs only the photos)
-  const studied = (twins || []).filter((t) => t.segments > 0 || t.studies > 0 || t.viewable || t.keys > 0);
+  const studied = (twins || []).filter((t) => t.segments > 0 || t.studies > 0 || t.viewable || t.keys > 0 || t.references?.length);
   if (!studied.length) return;
   const walks = await get('/api/scan/walks').catch(() => ({ walks: [] }));
   const when = new Map((walks.walks || []).map((w) => [w.id, w]));
@@ -38,5 +38,38 @@ async function studies() {
   document.getElementById('studies-list').innerHTML = rows.map(({ t, place, at }) =>
     `<li style="margin:.35rem 0"><a href="/twin.html?walk=${encodeURIComponent(t.walk)}${t.studies ? '#studies' : t.segments ? '#segments' : ''}">${t.studies ? `${t.studies} stud${t.studies === 1 ? 'y' : 'ies'}` : t.segments ? 'Cut into things' : 'Its twin'}</a>${t.viewable ? ` &middot; <a href="/cloud.html?walk=${encodeURIComponent(t.walk)}">every point in 3D</a>` : ''}${t.nameable ? ` &middot; <a href="/name.html?walk=${encodeURIComponent(t.walk)}">name the things</a>` : ''}${t.keys ? ` &middot; <a href="/label.html?walk=${encodeURIComponent(t.walk)}">${t.corrected ? 'correcting the labeller' : 'correct the labeller'}</a>` : ''} <span class="dim">: ${esc(place)}, walked ${at ? esc(new Date(at).toLocaleString()) : esc(t.walk)}${t.keys ? `, ${t.keys} photos` : ''}</span></li>`).join('');
   document.getElementById('studies').hidden = false;
+  references(rows);
+}
+
+/* THE WALKS' VIDEOS SOLVED IN 3D, IN A SECTION OF THEIR OWN BELOW (the owner, 2026-12-17: "Could you post the links to
+   these twins in a new section on the ar page, at the bottom?"). One line a version (reference-<made>.bin beside the
+   walk, scan/tools/video_ref.py; reference.html shows it), under its walk and the map it was walked on. What a
+   version IS comes from the name it was made under; a name not known here is shown as it is. */
+const MADE = [
+  [/^da3/, 'dense, by Depth Anything 3'],
+  [/^ma(-|$)/, 'dense, by MapAnything'],
+  [/^colmap$/, 'the matched points only (no dense depth)'],
+  [/^glofocal$/, 'the matched points only, by the all-at-once solver'],
+  [/^glo$/, 'the matched points only, by the all-at-once solver: it did NOT hold together (kept for the record)'],
+  [/^replay$/, 'the matched points only, laid on this replay of the walk'],
+];
+const MORE = [
+  [/-fixed$/, 'layers and sky fixed'],
+  [/-sky$/, 'layers fixed, sky taken out harder'],
+];
+export function madeSay(made) {
+  const a = MADE.find(([re]) => re.test(made))?.[1];
+  const b = MORE.find(([re]) => re.test(made))?.[1];
+  return a ? (b ? `${a}; ${b}` : a) : `made as "${made}"`;
+}
+function references(rows) {
+  const have = rows.filter((r) => r.t.references?.length);
+  if (!have.length) return;
+  document.getElementById('references-list').innerHTML = have.map(({ t, place, at }) => {
+    const refs = [...t.references].sort((a, b) => b.at - a.at);
+    return `<li style="margin:.5rem 0">${esc(place)}, walked ${at ? esc(new Date(at).toLocaleString()) : esc(t.walk)}<ul style="padding-left:1.1rem">${refs.map((r) =>
+      `<li style="margin:.25rem 0"><a href="/reference.html?walk=${encodeURIComponent(t.walk)}&amp;made=${encodeURIComponent(r.made)}">${esc(madeSay(r.made))}</a> <span class="dim">: ${(r.bytes / 1e6).toFixed(1)} MB${r.at ? `, made ${esc(new Date(r.at).toLocaleString())}` : ''}</span></li>`).join('')}</ul></li>`;
+  }).join('');
+  document.getElementById('references').hidden = false;
 }
 studies().catch(() => {});
