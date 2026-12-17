@@ -10,7 +10,7 @@ on:
         description: 'Which app: the live model server, the GPU training runs, or both'
         type: choice
         default: 'lawn-mapper-alpha'
-        options: ['lawn-mapper-alpha', 'lawn-mapper-gpu', 'lawn-mapper-alpha,lawn-mapper-gpu']
+        options: ['lawn-mapper-alpha', 'lawn-mapper-gpu', 'lawn-mapper-alpha,lawn-mapper-gpu', 'lawn-scan-video', 'lawn-scan-video-dense']
       since:
         description: 'How far back: 30m, 2h, 1d, or an ISO time like 2026-10-11T02:00:00'
         default: '2h'
@@ -19,6 +19,9 @@ on:
         default: ''
       source:
         description: 'Only stdout, stderr or system lines (blank = all)'
+        default: ''
+      peek:
+        description: 'Instead: the end of a log a running step keeps on a Modal volume, as volume:path (lawn-scan-video:<walk>-<name>/log.txt)'
         default: ''
 
 jobs:
@@ -39,10 +42,23 @@ jobs:
           SINCE: ${{ inputs.since }}
           SEARCH: ${{ inputs.search }}
           SOURCE: ${{ inputs.source }}
+          PEEK: ${{ inputs.peek }}
         run: |
           if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
             echo "No MODAL_TOKEN_ID / MODAL_TOKEN_SECRET secrets: nothing to read with."
             exit 1
+          fi
+          if [ -n "$PEEK" ]; then
+            # A LONG STEP'S OWN LOG (2026-12-17: a solve of a whole walk says only "still alive" on its output; how far
+            # it is, is in the file COLMAP writes on the volume). Counts and the last lines, frame names taken out.
+            [[ "$PEEK" =~ ^lawn-scan-[a-z-]{1,30}:[A-Za-z0-9._/-]{1,120}$ ]] || { echo "peek: volume:path"; exit 1; }
+            rm -f peek.txt
+            python3 -m modal volume get "${PEEK%%:*}" "${PEEK#*:}" peek.txt > /dev/null 2>&1 || { echo "That file could not be read (not written yet, or not there)."; exit 1; }
+            echo "================ THE END OF THAT LOG ================"
+            echo "$(wc -l < peek.txt) lines; frames given a camera so far (lines that say so): $(grep -c 'Registering image' peek.txt || true); rounds of the whole-model adjustment: $(grep -c -i 'Global bundle adjustment' peek.txt || true)."
+            grep -a -E 'Registering image|num_reg|Global bundle|Retriangulation|Elapsed|rror|Finding good initial|Loading|No good initial|Discarding' peek.txt | tail -n 14 | sed -E 's/f[0-9]{6}\.jpg/a frame/g' | cut -c1-220
+            rm -f peek.txt
+            exit 0
           fi
           python3 tools/modal-logs.py
       - uses: actions/upload-artifact@v4
