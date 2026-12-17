@@ -56,7 +56,11 @@ jobs:
             python3 -m modal volume get "${PEEK%%:*}" "${PEEK#*:}" peek.txt > /dev/null 2>&1 || { echo "That file could not be read (not written yet, or not there)."; exit 1; }
             echo "================ THE END OF THAT LOG ================"
             echo "$(wc -l < peek.txt) lines; frames given a camera so far (lines that say so): $(grep -c 'Registering image' peek.txt || true); rounds of the whole-model adjustment: $(grep -c -i 'Global bundle adjustment' peek.txt || true)."
-            grep -a -E 'Registering image|num_reg|Global bundle|Retriangulation|Elapsed|rror|Finding good initial|Loading|No good initial|Discarding' peek.txt | tail -n 14 | sed -E 's/f[0-9]{6}\.jpg/a frame/g' | cut -c1-220
+            echo "When each 250th frame was given a camera (UTC), and the highest frame number named:"
+            grep -a -o -E '^I[0-9]{8} [0-9:]{8}.*num_reg_frames=[0-9]*(000|250|500|750)\)' peek.txt | sed -E 's/^I[0-9]{8} ([0-9:]{8}).*num_reg_frames=([0-9]+)\)/  \1  \2/' | tr '\n' ';' | cut -c1-900; echo
+            grep -a -o -E 'Registering image #[0-9]+' peek.txt | grep -o -E '[0-9]+' | sort -n | tail -n 1
+            echo "The last whole-model adjustments began at:"; grep -a -i 'Global bundle adjustment' peek.txt | tail -n 6 | cut -c1-30
+            grep -a -E 'Registering image|num_reg|Global bundle|Retriangulation|Elapsed|rror|Finding good initial|Loading|No good initial|Discarding' peek.txt | tail -n 6 | sed -E 's/f[0-9]{6}\.jpg/a frame/g' | cut -c1-220
             rm -f peek.txt
             exit 0
           fi
