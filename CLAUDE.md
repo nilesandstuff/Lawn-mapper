@@ -255,6 +255,14 @@ sure you'll be the best judge"; "put careful consideration into how the videos a
 comparing the AR points with the output from these models... the most important thing is global consistency/accuracy of
 shapes... Not necessarily in a geolocation sense." The owner's other thoughts wait for "when we're figuring out how to
 make our ar output better with the models as references": ask then.
+THE REFERENCE CHECKS THE AR, NEVER THE OTHER WAY ROUND (the owner, 2026-12-17): "remember, were trying to use this as
+a check on the AR... Not the other way around. If you have to fit these depth from video points to the ar points to
+make them make sense, then there's not really any point." So nothing in the reference's SHAPE may come from the walk's
+own points, depth or track. What it takes from the walk today, and all it may take without the owner's word: ONE turn,
+ONE shift and ONE size for the whole walk (the video's camera path laid on the app's; a video alone has no size), and
+the phone's focal length as the solver's starting value. So the reference cannot check the AR's overall SIZE; say so
+whenever a number is given. A step that is the video held to ITSELF (a frame's depth to the solve's own matched
+points) is to be worded so it cannot be read as held to the AR.
 
 TAKING LIDAR CROWN AWAY (the owner, 2026-11-24, after docs/SCAN-PLAN.md 62 showed a leaf-off walk can say "this air
 is empty" 8-30 ft up): three reasons, all to be covered: branches trimmed since the flight ("mostly happens close to
