@@ -375,6 +375,27 @@ def thickness(P, block=0.5, least=40):
     return np.array(out)
 
 
+def pass_against_pass(P, t, apart=60.0, cap=1.0, chunk=60.0):
+    """THE WALK AGAINST ITSELF: each point's distance to the nearest point kept a minute or more before or after it
+    (another pass by the same place). Points that were laid down twice land on each other when the camera's place was
+    right both times; a camera that wandered between the passes leaves them apart. Asked of the SAME points placed
+    two ways (as the app placed them; with the video's camera poses), it says which set of poses is the steadier
+    over the whole walk, and neither is graded against the other.
+    -> distances (m) for the points with another pass within `cap` metres, and the share that had one."""
+    from scipy.spatial import cKDTree
+    if len(P) < 100:
+        return np.zeros(0), 0.0
+    d = np.full(len(P), np.inf)
+    for a in np.arange(t.min(), t.max() + 1e-6, chunk):
+        m = (t >= a) & (t < a + chunk)
+        o = (t < a - apart) | (t >= a + chunk + apart)
+        if m.sum() and o.sum() > 10:
+            q, _ = cKDTree(P[o]).query(P[m], k=1, distance_upper_bound=cap, workers=-1)
+            d[m] = q
+    ok = np.isfinite(d)
+    return d[ok], float(ok.mean())
+
+
 def thin(P, cell):
     """One point a cube of `cell` metres: the index of the first in each."""
     if not len(P):
@@ -580,6 +601,14 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
 
     # the file for the page
     k_app = np.flatnonzero(got)[thin(app[got], 0.05)]
+    # THE WALK AGAINST ITSELF, placed both ways (the same points, one a 2 in cube as the app placed them)
+    tk = recs[k_app, 0].astype(np.float64)
+    if len(k_app) > 1000 and tk.max() - tk.min() > 180:
+        pa, sa = pass_against_pass(app[k_app], tk)
+        pv, sv = pass_against_pass(sw[k_app], tk)
+        if len(pa) > 200 and len(pv) > 200:
+            print(f"  THE APP'S POINTS, ONE PASS AGAINST ANOTHER (each point to the nearest point kept a minute or more apart from it, where one lies within 3 ft; {len(k_app):,} points): "
+                  f"as the app placed them {said(pa)}, {100 * sa:.0f}% had one; with the video's camera poses {said(pv)}, {100 * sv:.0f}% had one. (The lower is the steadier set of camera poses over the whole walk; neither is graded against the other.)")
     col_app = PHONE_COL[np.minimum(lab[k_app], len(PHONE_COL) - 1)]
     ex = lambda d: np.clip(np.round(d * 100 / 2), 0, 255)
     da = nearest(app[k_app], R_all) if len(R_all) else np.zeros(len(k_app))
