@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $10.40 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $10.90 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9024,7 +9024,8 @@ the running total is the last line of this list).
   - the whole walk by the all-at-once solver (49963275772): 88 min on 16 processors, about $1.50. Not usable (197).
   - the clip through Depth Anything 3 twice more for 198 (49984906253, 49985691098): about $0.15.
   - the whole walk step by step on every frame (49962328051): 14,500 s on 16 processors, about $4.10.
-  RUNNING TOTAL after those: ABOUT $10.40 of $20 (06:52 UTC 2026-12-17), before the whole walk's dense depth.
+  - Depth Anything 3 on the whole walk (49995883048): 2,096 frames, about 23 min on the GPU, about $0.50.
+  RUNNING TOTAL after those: ABOUT $10.90 of $20 (07:40 UTC 2026-12-17).
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 
@@ -9214,4 +9215,49 @@ too. Neither is the judge of the other. The check being run next asks the walk i
 passes by the same place, placed by the app's poses and by the video's (video_ref.py pass_against_pass) - whichever
 brings the passes together is the steadier. Also to come on this solve: the step check (own_path), which this run's
 copy of the code did not yet have.
+
+THE SOLVE AGAINST ITSELF (S10 49995883048): 0.1% of the steps from one frame to the next are more than 5 times the
+middle step, the longest 14 times; turns 3.3 degrees in the middle, none over 30. Sound by that check (the all-at-once
+solve: 7.9%, 6,397 times).
+
+DEPTH ANYTHING 3 ON IT (the same run; every second solved frame, 2,096; made=da3). HARD:
+  - sky 7% of cells, nearly all by the model's own written-in depth; open sky seen through a point took 8,643 cells
+    (0.0%): little open sky on this lot.
+  - kept 11,352,071 of 64,032,778 cells within 20 m (18%; too few other frames agreed 80%, seen through 1%);
+    1,062,409 cubes, 999,431 points on the page.
+  - each frame's size number 1.013 in the middle, 0.957 to 1.155 for nine in ten (wider than the clip's 0.986 to
+    1.069). Depth against the video's matched points (in; 50/80/95%): before 2.8, 7.8, 50.9; after 2.0, 5.8, 32.0.
+  - FRAME AGAINST FRAME GOT NO BETTER FOR THE HOLDING HERE, a little worse: as the model gave it 2.3 in in the
+    middle, 6.4 on 80%, 21% more than 6 in apart; held 2.4, 7.3, 24%. (On the clip it helped MapAnything and left
+    Depth Anything 3 even.) So on this lot the one-number-a-frame holding is not shown to be worth having; a cloud
+    without it has not been made. SPECULATION: matched points on twigs and at edges, where the depth picture is a
+    blend, pull the number.
+  - surfaces: half the faces thinner than 3.0 in, 80% than 7.6 in, 37% under 2 in, 28% over 6 in (4,892 faces;
+    plants are in it).
+  - the app's points against the dense and matched points: 9.2 in in the middle as placed (19.1 on 80%, 30.2 on 95%).
+
+WHICH SET OF CAMERA POSES WANDERED? ASKED OF THE WALK'S OWN POINTS THREE WAYS, AND NOT ANSWERED (S10 50000142573,
+50000853043). The app's points placed by the app's poses, and the same points with the video's poses:
+  - each point to the nearest point kept a minute or more apart: 6.2 in in the middle both ways (16.6 and 16.0 on 80%);
+  - five minutes or more apart: 7.7 in as placed, 8.1 with the video's poses;
+  - how thick the app's own surfaces come out (362,154 points, 20 in cubes that hold a face): as placed half thinner
+    than 4.9 in, 40% over 6 in; with the video's poses 5.5 in, 44%.
+  So the video's poses do NOT bring the app's passes together better than the app's own; if anything a little worse.
+  WHAT THAT DOES AND DOES NOT SAY. The two sets of poses stand 32 in apart in the middle, and neither makes the
+  walk's repeat passes disagree by anything like that. So the 32 in is not a wander that shows where the walk comes
+  back on itself; it is a slow difference in the LARGE shape (one end of the lot against the other), which no check
+  of a walk against itself can see. It is also the thing the owner asked for first ("global consistency/accuracy of
+  shapes"). AND the swap itself adds a few inches to the video's side: the app's track is stamped with the page's
+  clock, not the frame's (195), and a point is given the mean of the poses within 1.5 s; so "a little worse" is
+  inside the check's own noise. The walls-only version could not run: 92 of the points are labelled built.
+  NEXT, to tell which large shape is right, something outside both is needed: (1) the owner's eye on made=da3 for
+  what they know is square and straight over a distance; (2) the lidar as the loose, globally consistent frame
+  (CLAUDE.md, the owner 2026-12-03): trunks and wall lines of the video's cloud and of the app's against the lidar's,
+  with the lidar's own foot said beside it; (3) a tape between two far things, if the owner wants the size checked.
+
+THE SOLVE LAID ON THE REPLAY (walk 1797457489763, made=replay; S10 50000194722): the replay's track runs 10.3 min of
+the 20.6 (2,181 frames laid; its clock 41.27 s on). The replay's camera against the video's: 22.5 in in the middle,
+47.3 on 80%, 121.8 on 95%; 15 s at a time 3.6 in (7.9 on 80%). The walk's own track over ALL 20.6 min: 32.0 and 4.2.
+NOT the same stretch, so not a finding that 193's fix tracks better; the like-for-like (the walk's own track over the
+replay's 10.3 min) has not been cut out.
 
