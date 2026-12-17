@@ -93,6 +93,9 @@ def match(tag: str, fps: float, width: int, seconds: int, focal: float = 0.0, fe
     t = sh(["ffmpeg", "-v", "error", "-noautorotate"] + (["-t", str(seconds)] if seconds else []) + ["-i", f"{d}/recording.mp4", "-map", f"0:{v['index']}", "-vf", vf, "-q:v", "2", f"{fr}/f%06d.jpg"], log)
     n = len(os.listdir(fr))
     out.update(frames=n, stream=[v.get("width"), v.get("height")], frames_s=round(t))
+    # how many frames a second these are, kept with them: laid on a walk at another rate the frames' moments are
+    # wrong and the fit goes somewhere else without a word (2026-12-17: the 5-a-second clip asked for at 4)
+    open(f"{d}/fps.txt", "w").write(str(fps))
     ver = subprocess.run(["colmap", "help"], capture_output=True, text=True).stdout.split("\n")[0][:80]
     out["colmap"] = ver
     hx = colmap_help("feature_extractor")
@@ -143,6 +146,8 @@ def clone(src: str, dst: str) -> dict:
     os.makedirs(b)
     subprocess.run(["cp", "-r", f"{a}/frames", f"{b}/frames"], check=True)
     subprocess.run(["cp", f"{a}/db.db", f"{b}/db.db"], check=True)
+    if os.path.exists(f"{a}/fps.txt"):
+        subprocess.run(["cp", f"{a}/fps.txt", f"{b}/fps.txt"], check=True)
     vol.commit()
     return {"frames": len(os.listdir(f"{b}/frames")), "matches_mb": round(os.path.getsize(f"{b}/db.db") / 1e6)}
 
@@ -338,7 +343,10 @@ def dense_cloud(tag: str, size: int = 640, every: int = 2, minutes: int = 240) -
 def fetch(tag: str) -> dict:
     d = f"{ROOT}/{tag}/out"
     vol.reload()
-    return {n: open(os.path.join(d, n), "rb").read() for n in sorted(os.listdir(d)) if n in ("images.txt", "cameras.txt", "points.npz", "fused.ply")}
+    got = {n: open(os.path.join(d, n), "rb").read() for n in sorted(os.listdir(d)) if n in ("images.txt", "cameras.txt", "points.npz", "fused.ply")}
+    if os.path.exists(f"{ROOT}/{tag}/fps.txt"):
+        got["fps.txt"] = open(f"{ROOT}/{tag}/fps.txt", "rb").read()
+    return got
 
 
 @app.local_entrypoint()

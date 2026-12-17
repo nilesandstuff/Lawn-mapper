@@ -485,6 +485,12 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     if len(cams) < 30 or len(tr) < 30:
         print("  Too little to lay the two together.")
         return 1
+    # THE FRAMES' RATE MUST BE THE ONE THEY WERE CUT AT (2026-12-17: the 5-a-second clip laid on its walk at 4 gave a
+    # fit 18 in off and a page nobody should have seen). The frames cannot run longer than the walk they were filmed on.
+    span_v, span_w = (cams[-1][0] - cams[0][0]) / fps, float(tr[-1, 0] - tr[0, 0])
+    if span_v > 1.12 * span_w + 5.0:
+        print(f"  THE FRAME RATE GIVEN ({fps:g} a second) IS NOT THE FRAMES': at that rate they run {span_v:.0f} s and the walk ran {span_w:.0f} s. Nothing laid together.")
+        return 1
     Cmp = compare(cams, fps, tr)
     if Cmp is None:
         print("  The two paths could not be laid together (the clocks' offset not found).")

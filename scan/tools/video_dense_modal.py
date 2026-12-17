@@ -304,6 +304,16 @@ class Holding:
         return r
 
 
+def well_inside(mask, r=3):
+    """The cells of a mask with every cell within `r` of them in it too (the mask with its edge taken off)."""
+    import numpy as np
+    c = np.pad(np.cumsum(np.cumsum(mask.astype(np.int32), 0), 1), ((1, 0), (1, 0)))
+    H, W = mask.shape
+    y0 = np.clip(np.arange(H) - r, 0, H); y1 = np.clip(np.arange(H) + r + 1, 0, H)
+    x0 = np.clip(np.arange(W) - r, 0, W); x1 = np.clip(np.arange(W) + r + 1, 0, W)
+    n = c[y1][:, x1] - c[y0][:, x1] - c[y1][:, x0] + c[y0][:, x0]
+    return mask & (n == (y1 - y0)[:, None] * (x1 - x0)[None, :])
+
 def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 0.015)):
     """WHICH CELLS ARE KEPT (2026-12-17; before it, "two frames in the same 4 cm cube", which a go's frames passed
     together when the whole go sat too near or too far: the walls in layers). As a many-view stereo fuses its depth
@@ -313,16 +323,24 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
     1.2 in or 1.5% of the distance, whichever is more), or is FARTHER (that frame sees through the point: it stands in
     what that frame says is empty air), or is nearer (something is in the way: no say). KEPT: agreed with by `need`
     frames or more, and by more frames than see through it.
-    F: [(depth (H,W) float32, 0 where the model gave no sure answer; K for that picture; camera-to-world; colours)].
+    SKY SEES THROUGH TOO (2026-12-17, the owner's second look: Depth Anything 3 "still has a lot of sky points"; and
+    the owner's standing idea, CLAUDE.md: "whether or not tree or sky is visible from a position"). A frame that shows
+    SURE SKY where the point lands says nothing stands along that line: it counts as seeing through, twice over (a
+    depth can be a little wrong; sky is not a little wrong). Only sky well inside the sky counts (3 cells from its
+    edge), so a roof's own edge is not voted off by a camera a cell out. The sky's false points stand far behind the
+    thing they hang off, so from another place they slide out over the open sky.
+    F: [(depth (H,W) float32, 0 where the model gave no sure answer; K for that picture; camera-to-world; colours;
+    and, where the model says which cells are sure sky, that (H,W) bool)].
     -> counts."""
     import numpy as np
     n = len(F)
     C = np.array([f[2][:3, 3] for f in F]); A = np.array([f[2][:3, 2] for f in F])
     cosT = np.cos(np.radians(turn))
-    tally = {"cells": 0, "kept": 0, "too_few_agree": 0, "seen_through": 0, "no_other_frame": 0}
+    tally = {"cells": 0, "kept": 0, "too_few_agree": 0, "seen_through": 0, "no_other_frame": 0, "by_sky": 0}
+    skies = [well_inside(f[4]) if len(f) > 4 and f[4] is not None else None for f in F]
     said = time.time()
     for i in range(n):
-        d, K, c2w, rgb = F[i]
+        d, K, c2w, rgb = F[i][:4]
         dd = d[::step, ::step]
         v, u = np.nonzero((dd > 0.25) & (dd < far))
         if not len(u):
@@ -338,9 +356,9 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
         cand = cand[np.argsort(np.abs(cand - i), kind="stable")]
         if len(cand) > most:
             cand = cand[np.unique(np.linspace(0, len(cand) - 1, most).round().astype(int))]
-        sup = np.zeros(len(z), np.int16); vio = np.zeros(len(z), np.int16)
+        sup = np.zeros(len(z), np.int16); vio = np.zeros(len(z), np.int16); sky = np.zeros(len(z), np.int16)
         for j in cand:
-            d2, K2, c2, _ = F[j]
+            d2, K2, c2 = F[j][:3]
             Y = (X - c2[:3, 3]) @ c2[:3, :3]
             zz = Y[:, 2]
             ok = zz > 0.25
@@ -352,8 +370,12 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
             t = np.maximum(tol[0], tol[1] * zz)
             sup += has & (np.abs(o - zz) <= t)
             vio += has & (o > zz + 2 * t)
+            if skies[j] is not None:
+                hit = np.zeros(len(z), bool); hit[ok] = skies[j][vv[ok], uu[ok]]
+                sky += hit
         few = sup < need
-        through = ~few & (sup <= vio)
+        through = ~few & (sup <= vio + 2 * sky)
+        tally["by_sky"] += int((through & (sup > vio)).sum())
         keep = ~few & ~through
         tally["too_few_agree"] += int(few.sum()); tally["seen_through"] += int(through.sum()); tally["kept"] += int(keep.sum())
         cloud.add_frame(X[keep], rgb[v[keep], u[keep]])
@@ -362,7 +384,7 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
             print(f"    fusing: {i + 1:,} of {n:,} frames", flush=True)
     c = max(1, tally["cells"])
     print(f"    WHICH CELLS WERE KEPT (agreed with by {need} other frames or more, and by more than see through it): {tally['kept']:,} of {tally['cells']:,} cells with a depth within {far:.0f} m ({100 * tally['kept'] / c:.0f}%); "
-          f"too few other frames agreed {100 * tally['too_few_agree'] / c:.0f}%; more frames saw through it than agreed {100 * tally['seen_through'] / c:.0f}%; no other frame stood near {100 * tally['no_other_frame'] / c:.0f}%.", flush=True)
+          f"too few other frames agreed {100 * tally['too_few_agree'] / c:.0f}%; more frames saw through it than agreed {100 * tally['seen_through'] / c:.0f}% (of those, only because a frame showed open sky there: {tally['by_sky']:,} cells, {100 * tally['by_sky'] / c:.1f}%); no other frame stood near {100 * tally['no_other_frame'] / c:.0f}%.", flush=True)
     return tally
 
 
@@ -548,6 +570,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
             sky = (sk > 0) if sk is not None else np.zeros(dep.shape, bool)
             unsure = np.zeros(dep.shape, bool)
         sky |= same_depth(dep)
+        sure = sky.copy()
         if done == 0:
             print(f"    the model's own sky answer: {'none' if sk is None else str(sk.dtype) + ', ' + ('how sure, 0 to 1' if unsure.any() or (sk.dtype != bool and len(np.unique(sk[::7, ::7, ::7])) > 2) else 'yes or no')}", flush=True)
         # more sky beside the sure sky (by colour and distance), and where the model half thought so and it is far
@@ -564,10 +587,10 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
             clear = ~sky[j]
             cut = float(np.percentile(c[clear], 30)) if c is not None and clear.any() else 0.0
             skyc[0] += int(sky[j].sum()); skyc[1] += sky[j].size
-            got.append((i, np.where(clear, dep[j], 0), Kp[j], c, cut, imgs[j], clear & ((c >= cut) if c is not None else True)))
-        for (i, d, kp, c, cut, im, ok), sz in zip(got, hold.go([(use[g[0]], g[1], g[2], g[6]) for g in got])):
+            got.append((i, np.where(clear, dep[j], 0), Kp[j], c, cut, imgs[j], clear & ((c >= cut) if c is not None else True), sure[j].copy()))
+        for (i, d, kp, c, cut, im, ok, sj), sz in zip(got, hold.go([(use[g[0]], g[1], g[2], g[6]) for g in got])):
             across.add(d, kp, c2w[use[i]], ok, sz)
-            store.append((np.where(ok, d * sz, 0).astype(np.float32), kp, c2w[use[i]], np.ascontiguousarray(im)))
+            store.append((np.where(ok, d * sz, 0).astype(np.float32), kp, c2w[use[i]], np.ascontiguousarray(im), sj))
             done += 1
         if time.time() - said > 60:
             said = time.time()
