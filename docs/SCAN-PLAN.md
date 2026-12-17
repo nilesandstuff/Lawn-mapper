@@ -9039,3 +9039,18 @@ The owner's replay 1797457489763 (of the second lot's walk 1796674435810; 11 min
     picture or more: real 4%, too near 4%, too far 4%). One thing new, on few points: among the phone's SURE tree
     points past 13 ft (confidence 95-100%, 1,546), seen through by 2 pictures or more: real 0%, too near on purpose
     12%, too far 0%. The original's and the depth study's numbers follow.
+  - TREE DEPTH CONFIRMED FROM TWO OTHER PLACES (190's study; the replay 49937398784, the original 49940257013). Where
+    the phone is SURE of its depth (not green, solid: the most points), real against wrong on purpose:
+        the phone's distance      the original (no fix; 900 pictures)     the replay (fixed; 557 pictures)
+        13-20 ft                  91% against 75%                         93% against 43%
+        20-30 ft                  86% against 76%                         90% against 43%
+        30-50 ft                  81% against 56%                         82% against 23%
+        50 ft or more             55% against 33%                         58% against 12%
+    Every tree point, sure or not, 13-20 ft: the original 74% against 69%; the replay 62% against 43%.
+    So on the replay a wrong depth is told from a right one where the phone is sure, which 190 could not do.
+    A CAUTION ON THE SIZE OF IT: the replay has 557 pictures to the original's 900, and fewer pictures fill fewer
+    blocks, which by itself lowers how often a wrong point is "confirmed". The right points' rate did not fall with
+    it (93% against 91%), so not all of the gap is that; how much is the fix is NOT MEASURED apart.
+    The sure points are few: 1-9% of the tree points past 13 ft.
+  - The other pictures as witness, the original (49933426986): sky there in 1 picture or more: real 11%, too near
+    10%, too far 12%. No teeth there either.
