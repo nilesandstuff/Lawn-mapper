@@ -24,7 +24,7 @@ on:
         description: 'here (free, slow) or modal (paid GPU)'
         default: 'here'
       dense:
-        description: 'modal only: also work out dense depth (no, colmap)'
+        description: 'modal only: also work out dense depth (no, colmap, mapanything, da3)'
         default: 'no'
       reuse:
         description: 'modal: yes = do not solve again; fetch the model solved before under this walk and name (to lay it on another walk)'
@@ -38,6 +38,9 @@ on:
       dense_every:
         description: 'modal, dense: every which solved frame is given a depth'
         default: '2'
+      dense_goes:
+        description: 'modal, a learned dense model: only the first so many goes (0: the whole walk), for a trial'
+        default: '0'
       dense_minutes:
         description: 'modal, dense: stop the depth step after so many minutes'
         default: '60'
@@ -124,9 +127,9 @@ jobs:
           WALK: ${{ inputs.walk }}
         run: |
           set -o pipefail
-          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap)$ && "$SOLVER" =~ ^(mapper|global)$ && "$NAME" =~ ^[a-z0-9-]{1,49}$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$MINUTES" =~ ^[0-9]{1,3}$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
+          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap|mapanything|da3)$ && "$SOLVER" =~ ^(mapper|global)$ && "$NAME" =~ ^[a-z0-9-]{1,49}$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$MINUTES" =~ ^[0-9]{1,3}$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
           pip install --quiet modal
-          modal run scan/tools/video_ref_modal.py --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$DENSE" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK-$NAME" --how "$SOLVER" --focal "$FOCAL" --reuse "$([ "$REUSE" = yes ] && echo 1 || echo 0)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-600
+          modal run scan/tools/video_ref_modal.py --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$([ "$DENSE" = colmap ] && echo colmap || echo no)" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK-$NAME" --how "$SOLVER" --focal "$FOCAL" --reuse "$([ "$REUSE" = yes ] && echo 1 || echo 0)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-600
       - name: Laid on the walk, and the file for the page
         env:
           FPS: ${{ inputs.fps }}
@@ -136,6 +139,26 @@ jobs:
           [[ "$NAME" =~ ^[a-z0-9]{1,24}(-[a-z0-9]{1,24})?$ ]] || { echo "name: letters and digits"; exit 1; }
           echo "=============================================================="
           python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" $([ -f model/fused.ply ] && echo "dense=model/fused.ply") | cut -c1-3000 | tee align.txt
+      - name: Dense depth by a learned many-view model, given the solved cameras (Modal's GPU)
+        if: ${{ inputs.where == 'modal' && (inputs.dense == 'mapanything' || inputs.dense == 'da3') }}
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          FPS: ${{ inputs.fps }}
+          DENSE: ${{ inputs.dense }}
+          EVERY: ${{ inputs.dense_every }}
+          GOES: ${{ inputs.dense_goes }}
+          WALK: ${{ inputs.walk }}
+          SOLVED: ${{ inputs.name }}
+          NAME: ${{ inputs.keep_as || inputs.name }}
+        run: |
+          set -o pipefail
+          [[ "$GOES" =~ ^[0-9]{1,4}$ && "$EVERY" =~ ^[0-9]{1,2}$ ]] || { echo "dense_goes, dense_every: numbers"; exit 1; }
+          [ -f out/poses.json ] || { echo "no cameras to give the model"; exit 1; }
+          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
+          echo "=============================================================="
+          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" dense=dense/dense.ply dense_frame=walk "dense_say=The video, dense ($DENSE)" | cut -c1-3000 | tee align.txt
       - name: Kept beside the walk
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

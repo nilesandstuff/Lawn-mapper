@@ -428,7 +428,7 @@ def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096, focal=0.0, size
     return txt
 
 
-def do_align(model, twin, out, fps, dense=None, name="colmap", walk=""):
+def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import trunks as TR
     os.makedirs(out, exist_ok=True)
@@ -442,6 +442,21 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk=""):
     if Cmp is None:
         print("  The two paths could not be laid together (the clocks' offset not found).")
         return 1
+    # EVERY SOLVED FRAME'S CAMERA IN THE WALK'S OWN FRAME AND METRES (poses.json): what a dense-depth model is given,
+    # so that its depth comes out in the walk's frame with nothing more to fit (scan/tools/video_dense_modal.py)
+    try:
+        cam = [x.split() for x in open(os.path.join(model, "cameras.txt")) if not x.startswith("#") and x.strip()][0]
+        pr = [float(x) for x in cam[4:]]
+        K = {"w": int(cam[2]), "h": int(cam[3]), "fx": pr[0], "fy": pr[0] if cam[1] in ("SIMPLE_PINHOLE", "SIMPLE_RADIAL", "RADIAL") else pr[1],
+             "cx": pr[1] if cam[1] in ("SIMPLE_PINHOLE", "SIMPLE_RADIAL", "RADIAL") else pr[2], "cy": pr[2] if cam[1] in ("SIMPLE_PINHOLE", "SIMPLE_RADIAL", "RADIAL") else pr[3], "model": cam[1]}
+        fr = []
+        for i, c in enumerate(cams):
+            M = np.eye(4); M[:3, :3] = Cmp["Bw"][i]; M[:3, 3] = Cmp["Cw"][i]
+            fr.append({"name": f"f{c[0]:06d}.jpg", "c2w": [round(float(v), 6) for v in M.ravel()]})
+        json.dump({"camera": K, "frames": fr, "unitM": Cmp["F"]["s"]}, open(os.path.join(out, "poses.json"), "w"))
+        print(f"  The camera as solved: {K['model']}, focal length {K['fx']:.1f} px of {K['w']} across.")
+    except Exception as e:
+        print(f"  (poses.json not written: {e})")
     N, F = Cmp["num"], Cmp["F"]
     ok = Cmp["ok"]
     total = (cams[-1][0] - cams[0][0]) / fps
@@ -461,7 +476,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk=""):
     dref, drefc = np.zeros((0, 3)), np.zeros((0, 3), np.uint8)
     if dense and os.path.exists(dense):
         dx, dc = read_ply(dense)
-        dref = F["s"] * (dx @ F["R"].T) + F["T"]
+        dref = dx if dense_in_walk else F["s"] * (dx @ F["R"].T) + F["T"]
         k = thin(dref, 0.03)
         dref, drefc = dref[k], dc[k]
         print(f"  THE DENSE POINTS: {len(dx):,} in the file, {len(dref):,} kept (one a 1.2 in cube).")
@@ -509,7 +524,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk=""):
     ds = nearest(sw[k_app], R_all) if len(R_all) else np.zeros(len(k_app))
     layers = []
     if len(dref):
-        layers.append(("The video, dense", "ref", "every frame's depth worked out from many frames at once", dref, drefc, None))
+        layers.append((dense_say or "The video, dense", "ref", "every frame's depth worked out from many frames at once", dref, drefc, None))
     layers.append(("The video, matched points", "ref", "points found in three frames or more and solved with the cameras", ref, refc, None))
     layers.append(("The app's points, as it placed them", "app", "the walk's own points; the extra byte is the distance to the video's nearest point, 2 cm a step", app[k_app], col_app, ex(da)))
     layers.append(("The app's points, with the video's camera poses", "app", "the same points, the app's camera pose at each moment swapped for the video's", sw[k_app], col_app, ex(ds)))
@@ -555,7 +570,7 @@ def main():
     if len(pos) >= 3 and pos[0] == "sfm":
         do_sfm(pos[1], pos[2], vocab=kv.get("vocab"), focal=float(kv.get("focal", 0))); return 0
     if len(pos) >= 4 and pos[0] == "align":
-        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""))
+        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"))
     print(__doc__)
     return 1
 
