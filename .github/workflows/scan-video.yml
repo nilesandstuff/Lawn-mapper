@@ -89,6 +89,7 @@ jobs:
           WALK: ${{ inputs.walk }}
           AGAINST: ${{ inputs.against }}
           FOCAL_FROM: ${{ inputs.focal_from }}
+          REUSE: ${{ inputs.reuse }}
         run: |
           set -o pipefail
           [[ "$WALK" =~ ^[0-9]{13}$ ]] || { echo "not a walk id"; exit 1; }
@@ -97,11 +98,14 @@ jobs:
           echo "A=$A" >> "$GITHUB_ENV"
           echo "OWN=$([ "$A" = "$WALK" ] && echo 1 || echo 0)" >> "$GITHUB_ENV"
           npm ci --no-audit --no-fund > /dev/null
-          node scan/tools/twin-r2.mjs big "$WALK" rec recording.mp4 | tail -1
+          # the recording itself only when it is to be matched: a model fetched again (reuse: yes) or solved again from
+          # what was matched (reuse: solve) needs none of its gigabytes
+          if [ "$REUSE" = no ]; then node scan/tools/twin-r2.mjs big "$WALK" rec recording.mp4 | tail -1; fi
           node scan/tools/twin-r2.mjs parts "$A" twin meta.json 'track-*' 'cloud-*' 'labels-*' 'keys-*' | tail -1
           sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install --quiet numpy scipy
           echo "=============================================================="
+          if [ "$REUSE" != no ]; then echo "FOCAL=0" >> "$GITHUB_ENV"; echo "  (reuse: the recording is not read again)"; exit 0; fi
           python -I scan/tools/video_ref.py probe rec/recording.mp4
           # THE FOCAL LENGTH IN THE PIXELS OF THE STREAM THE FRAMES ARE CUT FROM (2026-12-18: it was worked out for 640
           # across whatever the recording held; a full-resolution recording's first stream is 1920 across). A

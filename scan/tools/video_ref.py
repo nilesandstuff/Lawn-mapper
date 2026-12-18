@@ -542,6 +542,20 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         print(f"  (poses.json not written: {e})")
     N, F = Cmp["num"], Cmp["F"]
     ok = Cmp["ok"]
+    # THE VIDEO'S LONGEST STEPS, AND THE APP'S AT THE SAME MOMENTS (2026-12-18: a solve of two outdoor minutes showed
+    # three steps of up to 17 times the middle one). A step the app did not take is the solve's own slip; one both
+    # took is the walker's.
+    try:
+        idx_ = np.array([c[0] for c in cams])
+        pair = np.flatnonzero((np.diff(idx_) == 1) & ok[:-1] & ok[1:])
+        if len(pair) > 20:
+            sv = np.linalg.norm(Cmp["Cw"][pair + 1] - Cmp["Cw"][pair], axis=1)
+            sa = np.linalg.norm(Cmp["P"][pair + 1] - Cmp["P"][pair], axis=1)
+            top = np.argsort(-sv)[:6]
+            print(f"  THE VIDEO'S CAMERA, ONE FRAME TO THE NEXT: {pct(sv, 50) * IN:.1f} in in the middle (the app's {pct(sa, 50) * IN:.1f}). Its six longest steps (at min:s, the video's in, the app's in at the same moment): "
+                  + "; ".join(f"{int(Cmp['ft'][pair[k]] // 60)}:{int(Cmp['ft'][pair[k]] % 60):02d} {sv[k] * IN:.0f} / {sa[k] * IN:.0f}" for k in sorted(top, key=lambda k: pair[k])) + ".")
+    except Exception as e:
+        print(f"  (the longest steps not listed: {e})")
     total = (cams[-1][0] - cams[0][0]) / fps
     path_m = float(np.linalg.norm(np.diff(Cmp["Cw"][ok], axis=0), axis=1).sum())
     print(f"  LAID TOGETHER BY ONE TURN, ONE SHIFT AND ONE SIZE: {N['laid']:,} of {N['frames']:,} frames over {total / 60:.1f} min and {path_m * FT:,.0f} ft of path; the video's clock begins {F['delta']:+.2f} s from the walk's; the video's unit is {F['s']:.4f} m.")
