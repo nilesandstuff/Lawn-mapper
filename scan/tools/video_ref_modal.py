@@ -382,7 +382,7 @@ def fetch(tag: str) -> dict:
 
 @app.local_entrypoint()
 def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60, focal: float = 0.0, reuse: int = 0,
-         solve_every: int = 1, from_tag: str = "", tol: float = 1.0):
+         solve_every: int = 1, from_tag: str = "", tol: float = 1.0, feats: int = 8192):
     t0 = time.time()
     if reuse == 2:  # what was matched before under this tag, solved (again, or taken up where a solve was cut off)
         if from_tag and from_tag != tag:
@@ -405,7 +405,7 @@ def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds
     with vol.batch_upload(force=True) as b:
         b.put_file(mp4, f"/{tag}/recording.mp4")
     print(f"  The recording is on Modal's volume: {os.path.getsize(mp4) / 1e6:.0f} MB in {time.time() - t0:.0f} s.")
-    run = {"match": match.remote(tag, fps, width, seconds, focal)}
+    run = {"match": match.remote(tag, fps, width, seconds, focal, max(500, min(16384, feats)))}
     print("  MATCHED: " + json.dumps(run["match"]))
     run["solve"] = solve.remote(tag, how, solve_every, tol)
     print("  SOLVED: " + json.dumps(run["solve"]))
