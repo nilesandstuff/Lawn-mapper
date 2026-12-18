@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $11.30 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $11.45 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9027,7 +9027,8 @@ the running total is the last line of this list).
   - Depth Anything 3 on the whole walk (49995883048): 2,096 frames, about 23 min on the GPU, about $0.50.
   RUNNING TOTAL after those: ABOUT $10.90 of $20 (07:40 UTC 2026-12-17).
   - 2026-12-18, the one-minute capture test solved five times (202): about 12 machine-minutes, $0.40.
-  RUNNING TOTAL after those: ABOUT $11.30 of $20.
+  - the same test at 1920 across with the limits doubled, and three fetches: about $0.15.
+  RUNNING TOTAL after those: ABOUT $11.45 of $20.
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 
@@ -9409,4 +9410,28 @@ walks, which needs no replay. What a replay would add is telling a pose's error 
 there if that question comes up. WHAT THE SUM COMPARISON NEEDS INSTEAD: the twin put in the map's frame by ONE turn
 and ONE shift (its size by the tape), from a few fixed things or the best overall fit. A placing, not a bending: no
 shape of the twin changes.
+
+WHY 1920 ACROSS FELL OVER, AND WHETHER ITS PIXELS ARE WORTH HAVING (the owner, 2026-12-18: "Should you figure out why
+it 1920 crashed, so that we can just record at 1280 if we can't use that extra resolution"). HARD:
+  - IT DID NOT CRASH. The mapper's own log (workflow 34's peek now prints a log's very last lines): a model grown to
+    29 frames lost its sightings at each whole-model adjustment and was thrown away ("Discarding reconstruction due
+    to insufficient size", "Failed to create any sparse model"), which the step reports as a failure. The mapper's
+    limits are in PIXELS (4 px to keep a sighting, 12 to place a camera) whatever the frame's width.
+  - WITH THOSE LIMITS DOUBLED (S10 solve_tol=2; 50249484690) 1920 across solves: 285 of 342 frames, the same as
+    1280; the app's camera 3.3 in from the video's in the middle, 1.3 in 15 s at a time (1280: 3.4 and 1.4; 960:
+    3.3 and 1.5).
+  - HOW FAR THE SOLVED POINTS MISS THEIR OWN PICTURES (video_ref.py, added for this; points seen in 3 frames or more):
+        frames across   in pixels (middle, 90%)   as an angle, minutes of arc (middle, 90%)   one pixel is
+        960             0.50, 1.10                2.55, 5.65                                  5.12
+        1280            0.59, 1.29                2.29, 4.94                                  3.84
+        1920            0.87, 1.97                2.23, 5.07                                  2.57
+    The miss as an ANGLE hardly moves (2.55, 2.29, 2.23): from 960 to 1280 a tenth better, from 1280 to 1920 nothing.
+    So on this footage the limit is in the footage (blur, a turning phone's skew, the video's squeezing), about 2.2
+    minutes of arc, a quarter of an inch at 33 ft; pixels finer than 1280 across are not used.
+  NOT KNOWN: the same outdoors at a walk with slow turns. This minute was indoors with four fast turns, the hardest
+  case for blur and skew; steadier footage may make use of more. The 1920 figures are with the limits doubled, which
+  keeps some sightings 1280's limits would drop.
+  SO: the first real capture is still taken at 1920 (it can be shrunk, never grown) and solved at 1280 and at 1920;
+  if 1920 again buys nothing there, later captures are recorded at 1280x720 (ARCore offers that mode on this phone;
+  the app can ask only for its largest or its smallest today, so that is an app change, not made yet).
 
