@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $11.45 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $13.05 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9029,6 +9029,9 @@ the running total is the last line of this list).
   - 2026-12-18, the one-minute capture test solved five times (202): about 12 machine-minutes, $0.40.
   - the same test at 1920 across with the limits doubled, and three fetches: about $0.15.
   RUNNING TOTAL after those: ABOUT $11.45 of $20.
+  - 2026-12-18, the new capture's first two minutes at 1280 and at 1920 across (50402980394, 50403080009): 2,736 s
+    and 3,133 s, about $1.60 (far more than the $0.30 reckoned: outdoor frames give many more points).
+  RUNNING TOTAL after those: ABOUT $13.05 of $20, before the capture's whole solve (begun 23:37 UTC 2026-12-18).
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 
@@ -9445,3 +9448,34 @@ site answers 404 to that walk's start, part and done and lets go of the unfinish
 (Recorder.kt send drops its notes of an upload on a 404). On the AR page: "Stop sending and delete" beside each
 recording on the phone, "Delete this recording" in the replay list. The walk's track and its line in the list of
 walks are left. NOT TRIED ON A PHONE; the site's side is tested (scan/test/recording.test.js).
+
+## 203. The first real capture (the second lot, 20 minutes, snow): its first two minutes solved (2026-12-18)
+
+THE OWNER, 2026-12-18: "The correct full walk is done and uploaded". Walk 1797627607573, capture only: 20.0 min,
+2,569 ft walked by the app's count, no loss, no fast turn; the recording 5,405 MB (1920x1080 and 640x480 streams).
+An 11-minute capture before it was the one the owner deleted with the new button; it is off the site.
+
+THE FIRST TWO MINUTES, 4 frames a second, 482 frames (S10, seconds=120). HARD:
+  - 1280 ACROSS (50402980394, made=t1280): 472 of 482 frames, one piece, 234,681 points (2 minutes of the old 640
+    video gave about a tenth of that). The solved points miss their own pictures by 0.40 px, 1.58 minutes of arc in
+    the middle (3.54 on 90%): finer than the indoor test's 2.29. Its focal length 882.1 px of 1280 (the phone's 889).
+  - 1920 ACROSS, the mapper's own limits (50403080009): stuck at its first pair, begun again, 472 frames in the
+    larger of two models, and that model is BROKEN: 6.2% of its steps over 5 times the middle one, the app's camera
+    203 in from it, pointing 109 degrees off. Its points miss by 0.62 px, 1.62 minutes of arc.
+  - SO THE RESOLUTION QUESTION IS ANSWERED OUTDOORS TOO: 1.58 minutes at 1280, 1.62 at 1920. The wider frame buys no
+    finer angle and solves worse. A capture is solved at 1280 across; recording at 1280x720 would lose nothing (an
+    app option not yet made: the app asks only for ARCore's largest or smallest mode).
+  - A SLIP IN THE 1280 SOLVE: at 0:23 three steps of 143, 138 and 127 in between frames a quarter second apart,
+    where the app stepped 9-10 in (video_ref.py now lists a solve's six longest steps beside the app's). Two or three
+    frames put 12 ft out and back. Elsewhere its step is 8.5 in in the middle against the app's 8.7.
+  - THE APP'S CAMERA AGAINST IT, over those two minutes and 340 ft: 29.0 in in the middle (42.7 on 80%, 76.7 on 95%),
+    by tenths 47, 34, 71, 38, 26, 17, 11, 23, 30, 11; pointing 6.3 degrees in the middle; 15 s at a time 4.9 in (40.5
+    on 95%, the slip among them).
+  NOT KNOWN: which of the two is out by those feet in two minutes. The ground is snow: the owner expected the AR to
+  suffer on it ("all ground is the same now"), and a solve has less to hold on there too. The tape is what says.
+  - TIME: 19 minutes of solving for 2 minutes of video at 8,192 points a frame (one restart inside it, taken up from
+    what was kept). SINCE: S10 `features` (the most points a frame may give); a fetch of a model solved before no
+    longer downloads the recording.
+
+THE WHOLE CAPTURE: S10 50411755617, 1280 across, 4 a second (about 4,800 frames), 3,000 points a frame, made=colmap.
+
