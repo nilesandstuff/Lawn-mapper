@@ -530,6 +530,14 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             fr.append({"name": f"f{c[0]:06d}.jpg", "c2w": [round(float(v), 6) for v in M.ravel()]})
         json.dump({"camera": K, "frames": fr, "unitM": Cmp["F"]["s"]}, open(os.path.join(out, "poses.json"), "w"))
         print(f"  The camera as solved: {K['model']}, focal length {K['fx']:.1f} px of {K['w']} across.")
+        # HOW WELL THE POINTS SIT IN THE PICTURES THEY WERE SOLVED FROM, AS AN ANGLE (2026-12-18, the owner: is the
+        # extra resolution of a 1920 recording usable?). A pixel of a wider frame is a smaller angle; if the miss in
+        # pixels grows as the frame widens, the miss is in the footage (blur, a turning phone's skew), not the pixel.
+        g3 = seen >= 3
+        if g3.sum() > 100 and K["fx"] > 0:
+            e = err[g3]
+            am = lambda px: float(np.degrees(np.arctan(px / K["fx"])) * 60)
+            print(f"  HOW FAR THE SOLVED POINTS MISS THEIR OWN PICTURES (points seen in 3 frames or more, {int(g3.sum()):,}): {pct(e, 50):.2f} px in the middle, {pct(e, 90):.2f} on 90%; as an angle {am(pct(e, 50)):.2f} minutes of arc in the middle, {am(pct(e, 90)):.2f} on 90%. (One pixel of this frame is {am(1):.2f} minutes.)")
     except Exception as e:
         print(f"  (poses.json not written: {e})")
     N, F = Cmp["num"], Cmp["F"]
