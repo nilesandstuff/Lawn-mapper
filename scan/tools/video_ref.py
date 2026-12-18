@@ -588,10 +588,16 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     sw, got = swap_poses(recs, Cmp)
     print(f"  THE APP'S OWN POINTS: {len(app):,}; with a solved frame within 1.5 s of their moment {int(got.sum()):,}.")
     moved = np.linalg.norm(sw[got] - app[got], axis=1)
-    print(f"  WHAT SWAPPING THE APP'S CAMERA POSE FOR THE VIDEO'S MOVES THEM (the pose's share of where a point lands): {said(moved)}.")
+    # A CAPTURE-ONLY WALK KEEPS NO POINTS OF ITS OWN (scan/public/app.js captureFrame): nothing of the app's to hold
+    # against the reference here; the lines about its points are left out, not printed as "nan"
+    none = not got.any()
+    if none:
+        print("  No points of the app's own to compare (a capture-only walk keeps its track and no more).")
+    if not none:
+        print(f"  WHAT SWAPPING THE APP'S CAMERA POSE FOR THE VIDEO'S MOVES THEM (the pose's share of where a point lands): {said(moved)}.")
     d_app = nearest(app[got], R_all) if len(R_all) else np.zeros(0)
     d_sw = nearest(sw[got], R_all) if len(R_all) else np.zeros(0)
-    if len(R_all):
+    if len(R_all) and not none:
         which = "the video's dense and matched points" if len(dref) else "the video's matched points (sparse: a point's nearest one may be feet away where the video matched little)"
         print(f"  THE APP'S POINTS AGAINST {which.upper()} ({len(R_all):,}): as the app placed them {said(d_app)}; with the video's poses {said(d_sw)}.")
         # the other way: the reference's points that lie where the app looked (within 13 ft of its path), to the app's nearest
@@ -647,9 +653,10 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     layers.append(("The app's points, with the video's camera poses", "app", "the same points, the app's camera pose at each moment swapped for the video's", sw[k_app], col_app, ex(ds)))
     layers.append(("The camera's path by the video", "path", "", Cmp["Cw"][ok], np.tile(np.array([[250, 204, 21]], np.uint8), (int(ok.sum()), 1)), None))
     layers.append(("The camera's path by the app", "path", "", Cmp["P"][ok], np.tile(np.array([[248, 113, 113]], np.uint8), (int(ok.sum()), 1)), None))
+    fin = lambda v: None if not np.isfinite(v) else v            # a number the page can read (NaN is not JSON)
     numbers = {"frames": N["frames"], "laid": N["laid"], "clockOffsetS": round(F["delta"], 2), "unitM": round(F["s"], 5), "pathFt": round(path_m * FT),
                "wanderIn": [round(pct(N["res"], q) * IN, 1) for q in (50, 80, 95)], "steadyIn": [round(pct(N["local"], q) * IN, 1) for q in (50, 80, 95)],
-               "pointingDeg": [round(pct(N["rot"], q), 2) for q in (50, 80, 95)], "movedIn": [round(pct(moved, q) * IN, 1) for q in (50, 80, 95)]}
+               "pointingDeg": [round(pct(N["rot"], q), 2) for q in (50, 80, 95)], "movedIn": [fin(round(pct(moved, q) * IN, 1)) for q in (50, 80, 95)]}
     h = write_view(os.path.join(out, f"reference-{name}.bin"), {"walk": str(walk), "made": name, "at": __import__("datetime").datetime.utcnow().isoformat() + "Z", "numbers": numbers}, layers)
     json.dump({"walk": str(walk), "made": name, "numbers": numbers, "layers": h["layers"]}, open(os.path.join(out, f"reference-{name}.json"), "w"))
     print(f"  FOR THE PAGE: reference-{name}.bin, {os.path.getsize(os.path.join(out, f'reference-{name}.bin')) / 1e6:.1f} MB, " + "; ".join(f"{l['name']} {l['n']:,}" for l in h["layers"]) + ".")
@@ -680,6 +687,10 @@ def main():
     if len(pos) >= 3 and pos[0] == "frames":
         P, v, n = frames(pos[1], pos[2], float(kv.get("fps", 4)), int(kv.get("width", 0)))
         print(f"  FRAMES: {n:,} at {float(kv.get('fps', 4)):g} a second from the {v['w']} x {v['h']} stream.")
+        return 0
+    if len(pos) >= 2 and pos[0] == "size":      # the largest picture stream's size, "W H" (the one the frames are cut from)
+        v = best_stream(probe(pos[1]))
+        print(f"{v['w']} {v['h']}" if v else "0 0")
         return 0
     if len(pos) >= 4 and pos[0] == "focal":
         print(f"{focal_of(pos[1], int(pos[2]), int(pos[3])):.1f}")
