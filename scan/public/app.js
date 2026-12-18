@@ -1165,10 +1165,31 @@ function phoneRecordings(box) {
         try { N.removeRecording(r.walk); } catch { /* old app */ }
         draw();
       });
-      row.append(b); list.append(row);
+      row.append(b);
+      /* NOT WANTED AT ALL (the owner, 2026-12-18: "A recording is uploading, but i messed up and the recording is not
+         good. Can you abort the upload and give a way to delete the recording"). "Remove from phone" does not stop a
+         send under way: the app reads on from the file it has open, and the recording lands on the site all the same.
+         This asks the site to refuse the rest (and to delete the one it has, if it is whole there), then takes the
+         file off the phone. The app meets the refusal at its next piece, a few seconds on, and stops. */
+      const d = document.createElement('button'); d.type = 'button'; d.className = 'plain'; d.textContent = r.sent ? 'Delete from the phone and the site' : 'Stop sending and delete';
+      d.style.marginLeft = '6px';
+      d.addEventListener('click', async () => {
+        if (!confirm(`Delete the recording of ${new Date(+r.walk).toLocaleString()} for good, here and on the site? It cannot be replayed or solved afterwards.`)) return;
+        try { await abandonRecording(r.walk); } catch (e) { flash(`The site could not be told (${e.message}); nothing removed`); return; }
+        try { N.removeRecording(r.walk); } catch { /* old app */ }
+        flash('Deleted; any sending stops within a few seconds');
+        draw();
+      });
+      row.append(d); list.append(row);
     }
   };
   draw();
+}
+/** A recording not wanted: the site deletes its copy and refuses any more of it (src/recording.js abandon). */
+async function abandonRecording(walk) {
+  const r = await fetch(`/api/scan/recording/abandon?walk=${encodeURIComponent(walk)}`, { method: 'POST', credentials: 'same-origin' });
+  if (!r.ok) throw new Error(`the site answered ${r.status}`);
+  return r.json();
 }
 
 /** The recorded walks, newest first; picking one opens its map and runs it through ARCore again (bridge 3). */
@@ -1198,6 +1219,15 @@ async function pickReplay() {
       startAR('native');
     });
     list.append(b);
+    // and a way to be rid of one (the same day): off the site, and off this phone if it is here too
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'plain'; del.textContent = 'Delete this recording'; del.style.cssText = 'display:block;margin:-2px 0 10px 12px;font-size:.85rem';
+    del.addEventListener('click', async () => {
+      if (!confirm(`Delete the recording of ${new Date(+r.walk).toLocaleString()} for good${onPhone.has(r.walk) ? ', here and on the site' : ''}? It cannot be replayed or solved afterwards.`)) return;
+      try { await abandonRecording(r.walk); } catch (e) { flash(`The site could not be told (${e.message}); nothing removed`); return; }
+      try { window.LawnARNative?.removeRecording?.(r.walk); } catch { /* old app, or not in the app */ }
+      b.remove(); del.remove(); flash('Deleted');
+    });
+    list.append(del);
   }
   $('#start').append(list);
 }

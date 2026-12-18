@@ -8,8 +8,12 @@ const objs = new Map(), uploads = new Map();
 const R2 = {
   list: async ({ prefix }) => ({ objects: [...objs.entries()].filter(([k]) => k.startsWith(prefix)).map(([key, o]) => ({ key, size: o.byteLength, uploaded: '2026-11-08T00:00:00Z' })), truncated: false }),
   get: async (k) => (objs.has(k) ? { body: objs.get(k), size: objs.get(k).byteLength } : null),
+  head: async (k) => (objs.has(k) ? { size: objs.get(k).byteLength } : null),
+  put: async (k, body) => { objs.set(k, new TextEncoder().encode(String(body))); },
+  delete: async (k) => { objs.delete(k); },
   createMultipartUpload: async (key) => { const id = `u${uploads.size + 1}`; uploads.set(id, { key, parts: new Map() }); return { uploadId: id }; },
   resumeMultipartUpload: (key, id) => ({
+    abort: async () => { uploads.delete(id); },
     uploadPart: async (n, body) => { uploads.get(id).parts.set(n, new Uint8Array(body)); return { etag: `e${n}` }; },
     complete: async (parts) => { const u = uploads.get(id); const bufs = parts.map((p) => { assert.equal(p.etag, `e${p.partNumber}`); return u.parts.get(p.partNumber); }); const all = new Uint8Array(bufs.reduce((a, b) => a + b.length, 0)); let o = 0; for (const b of bufs) { all.set(b, o); o += b.length; } objs.set(key, all); return { size: all.length }; },
   }),
@@ -44,4 +48,27 @@ await call(env('admin'), 'POST', `/api/scan/recording/done?walk=w1&file=thermal&
 assert.ok(objs.has('twins/w1/thermal.bin'), 'beside the twin');
 assert.equal((await (await call(env('admin'), 'GET', '/api/scan/recording?walk=w1&file=thermal')).arrayBuffer()).byteLength, 1000);
 assert.equal((await (await call(env('admin'), 'GET', '/api/scan/recording?walk=w1')).arrayBuffer()).byteLength, PIECE + 1000, 'the recording untouched');
+// a recording not wanted (the owner, 2026-12-18): the one on the site goes, and the rest of an upload is refused
+{
+  const s3 = await (await call(env('admin'), 'POST', '/api/scan/recording/start?walk=w3')).json();
+  await call(env('admin'), 'PUT', `/api/scan/recording/part?walk=w3&upload=${s3.upload}&n=1`, new Uint8Array(PIECE));
+  assert.equal((await call(env('user'), 'POST', '/api/scan/recording/abandon?walk=w3')).status, 404, 'not the admin: nothing');
+  assert.equal((await call(env('admin'), 'GET', '/api/scan/recording/abandon?walk=w3')).status, 405);
+  let r = await (await call(env('admin'), 'POST', '/api/scan/recording/abandon?walk=w3')).json();
+  assert.deepEqual(r, { ok: true, walk: 'w3', deleted: 0 }, 'nothing whole on the site yet');
+  assert.ok(uploads.has(s3.upload), 'the unfinished upload is still R2\'s until the app next asks');
+  const next = await call(env('admin'), 'PUT', `/api/scan/recording/part?walk=w3&upload=${s3.upload}&n=2`, new Uint8Array(1000));
+  assert.equal(next.status, 404, 'the app meets a 404 at its next piece and stops');
+  assert.ok(!uploads.has(s3.upload), 'and what R2 held of it is let go');
+  assert.equal((await call(env('admin'), 'POST', '/api/scan/recording/start?walk=w3')).status, 404, 'nor begun afresh');
+  assert.equal((await call(env('admin'), 'POST', `/api/scan/recording/done?walk=w3&upload=${s3.upload}`, JSON.stringify({ parts: [{ n: 1, etag: 'e1' }] }))).status, 404);
+  assert.ok(!objs.has(keyOf('w3')));
+  // one already whole on the site: deleted; another walk's untouched
+  r = await (await call(env('admin'), 'POST', '/api/scan/recording/abandon?walk=w1')).json();
+  assert.equal(r.deleted, PIECE + 1000);
+  assert.equal((await call(env('admin'), 'GET', '/api/scan/recording?walk=w1')).status, 404);
+  assert.equal((await (await call(env('admin'), 'GET', '/api/scan/recording?walk=w1&file=thermal')).arrayBuffer()).byteLength, 1000, 'the other file beside it is not the recording');
+  const s4 = await call(env('admin'), 'POST', '/api/scan/recording/start?walk=w4');
+  assert.equal(s4.status, 200, 'another walk records as before');
+}
 console.log('recording: ok');

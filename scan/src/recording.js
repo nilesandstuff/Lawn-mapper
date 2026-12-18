@@ -11,6 +11,14 @@
  *   GET  /api/scan/recording?walk=                  the MP4
  *   GET  /api/scan/recordings                       the walks that have one, newest first: [{ walk, bytes, at }]
  *
+ *   POST /api/scan/recording/abandon?walk=          a recording NOT WANTED (the owner, 2026-12-18: "A recording is
+ *        uploading, but i messed up and the recording is not good. Can you abort the upload and give a way to delete
+ *        the recording"): the one on the site is deleted, and a mark is kept (gone/<walk>) by which start, part and
+ *        done refuse that walk from then on with a 404, ending the unfinished upload R2 holds when its id is given.
+ *        The app, sending in the background from a file it already has open, meets the 404 at its next piece and
+ *        stops (Recorder.kt send: a 404 drops its notes of the upload); the page takes the file off the phone.
+ *        -> { ok, deleted (bytes of the one on the site, or 0) }
+ *
  * A SECOND FILE BESIDE IT (2026-11-15; DEV ONLY, the thermal camera: android/app/src/dev/README.md): start, part and
  * done take &file=thermal and write twins/<walk>/thermal.bin the same way (GET /api/scan/recording?walk=&file=thermal
  * reads it back). Nothing else may be named.
@@ -47,6 +55,14 @@ export async function recording(request, env, url, { isAdmin }) {
   const file = url.searchParams.get('file') || 'recording';
   if (!Object.hasOwn(FILES, file)) return json({ error: 'which file?' }, 400);
   const key = keyOf(walk, file);
+  const goneKey = `gone/${walk}`;
+  if (p === '/api/scan/recording/abandon') {
+    if (request.method !== 'POST') return json({ error: 'method' }, 405);
+    await env.TWIN.put(goneKey, new Date().toISOString(), { httpMetadata: { contentType: 'text/plain' } });
+    const had = await env.TWIN.head(key).catch(() => null);
+    if (had) await env.TWIN.delete(key);
+    return json({ ok: true, walk, deleted: had?.size ?? 0 });
+  }
   if (p === '/api/scan/recording') {
     if (request.method !== 'GET') return json({ error: 'method' }, 405);
     const o = await env.TWIN.get(key);
@@ -54,6 +70,11 @@ export async function recording(request, env, url, { isAdmin }) {
     return new Response(o.body, { headers: { 'Content-Type': FILES[file].type, 'Content-Length': String(o.size ?? ''), 'Cache-Control': 'private, no-store' } });
   }
   const upload = url.searchParams.get('upload');
+  // not wanted any more (abandon, above): nothing of it is taken, and what R2 holds of the unfinished upload is let go
+  if (file === 'recording' && (await env.TWIN.head(goneKey).catch(() => null))) {
+    if (upload) { try { await env.TWIN.resumeMultipartUpload(key, upload).abort(); } catch { /* already gone */ } }
+    return json({ error: 'no such upload', detail: 'this recording was abandoned' }, 404);
+  }
   if (p === '/api/scan/recording/start' && request.method === 'POST') {
     const mp = await env.TWIN.createMultipartUpload(key, { httpMetadata: { contentType: FILES[file].type } });
     return json({ upload: mp.uploadId, piece: PIECE });
