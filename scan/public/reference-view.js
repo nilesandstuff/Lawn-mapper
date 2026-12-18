@@ -25,6 +25,7 @@ async function main() {
   const T = parseReference(buf);
   build(T);
   ui(T);
+  measuring(T);
   const N = T.hdr.numbers || {};
   $('#status').textContent = `${T.hdr.n.toLocaleString()} points.`;
   $('#numbers').textContent = N.wanderIn ? `The app's camera against the video's over the whole walk: ${N.wanderIn[0]} in in the middle, ${N.wanderIn[2]} in on 95%. Fifteen seconds at a time: ${N.steadyIn[0]} in. ${N.laid?.toLocaleString()} of ${N.frames?.toLocaleString()} frames solved, ${N.pathFt?.toLocaleString()} ft of path.` : '';
@@ -100,6 +101,56 @@ function ui(T) {
   $('#size').addEventListener('input', (e) => { uni.size.value = Number(e.target.value); });
   $('#hmax').addEventListener('input', (e) => { const v = Number(e.target.value); uni.hmax.value = v >= 61 ? 1e6 : v / 3.281; $('#hmax-say').textContent = v >= 61 ? 'nothing hidden' : `${v} ft`; });
   $('#far').addEventListener('input', (e) => { const v = Number(e.target.value); uni.far.value = (v * 0.0254); $('#far-say').textContent = `red at ${v} in or more`; });
+}
+
+/* A TAPE MEASURE ON THE MODEL (2026-12-18; docs/SCAN-PLAN.md 201: the proof of a solve is a real tape. The owner
+   measures between two things in the yard and between the same two here). Measuring on: a tap (not a drag) takes the
+   shown point nearest the finger, the one nearest the camera among those within a finger's width; two taps give the
+   distance; a third begins again. Only the layers that are ticked, and nothing hidden by "Hide above". */
+function measuring(T) {
+  const stage = $('#stage'), say = $('#measure-say'), btn = $('#measure');
+  let on = false, picks = [], down = null;
+  const marks = new THREE.Group(); scene.add(marks);
+  const dot = (v, c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: c, depthTest: false })); m.position.copy(v); m.renderOrder = 9; marks.add(m); };
+  const clear = () => { picks = []; marks.clear(); say.textContent = on ? 'Tap the first point.' : ''; };
+  btn.addEventListener('click', () => { on = !on; btn.setAttribute('aria-pressed', String(on)); btn.style.background = on ? '#0e7490' : '#1e293b'; clear(); });
+  const pick = (cx, cy) => {
+    const r = renderer.domElement.getBoundingClientRect(), W = r.width, H = r.height;
+    const m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+    const reach = 22, hmax = uni.hmax.value, y0 = uni.y0.value;
+    let best = -1, bestW = Infinity, bestD = Infinity;
+    for (const o of objs) {
+      if (!o.pts || !o.pts.visible || o.layer.kind === 'path') continue;
+      const a = o.layer.start * 3, b = a + o.layer.n * 3, P = T.pos;
+      for (let i = a; i < b; i += 3) {
+        const x = P[i] * 0.01, y = P[i + 1] * 0.01, z = P[i + 2] * 0.01;
+        if (y - y0 > hmax) continue;
+        const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+        if (w < 0.05) continue;
+        const sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * W, sy = (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * H;
+        const d = Math.hypot(sx - cx, sy - cy);
+        if (d > reach) continue;
+        // the nearest thing to the eye under the finger, not something far behind it seen between its points
+        if (w < bestW * 0.97 || (w < bestW * 1.03 && d < bestD)) { best = i; bestW = Math.min(bestW, w); bestD = d; }
+      }
+    }
+    return best < 0 ? null : new THREE.Vector3(T.pos[best] * 0.01, T.pos[best + 1] * 0.01, T.pos[best + 2] * 0.01);
+  };
+  stage.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  stage.addEventListener('pointerup', (e) => {
+    const d = down; down = null;
+    if (!on || !d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 500) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    const v = pick(e.clientX - r.left, e.clientY - r.top);
+    if (!v) { say.textContent = 'No point under that tap: tap on a dot.'; return; }
+    if (picks.length >= 2) clear();
+    picks.push(v); dot(v, picks.length === 1 ? 0x22d3ee : 0xf472b6);
+    if (picks.length === 1) { say.textContent = 'Now the second point.'; return; }
+    const g = new THREE.BufferGeometry().setFromPoints(picks);
+    const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false })); ln.renderOrder = 8; marks.add(ln);
+    const mtr = picks[0].distanceTo(picks[1]), inch = mtr / 0.0254, ft = Math.floor(inch / 12);
+    say.textContent = `${ft} ft ${(inch - ft * 12).toFixed(1)} in (${mtr.toFixed(3)} m). Tap again to measure something else.`;
+  });
 }
 
 main().catch((e) => { $('#status').textContent = `Could not be shown: ${e.message}`; });
