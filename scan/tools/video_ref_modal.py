@@ -154,7 +154,7 @@ def clone(src: str, dst: str) -> dict:
 
 
 @app.function(image=image, volumes={ROOT: vol}, timeout=5 * 60 * 60, cpu=16.0, memory=32768)
-def solve(tag: str, how: str = "mapper", every: int = 1) -> dict:
+def solve(tag: str, how: str = "mapper", every: int = 1, tol: float = 1.0) -> dict:
     """EVERY-SECOND-FRAME DID NOT HOLD on the wooded lot (S10 49960335232: 554 of 2,475 frames given a camera, then no
     frame more could be added; the same walk at every frame was adding them steadily). So `every` stays 1 there, and
     the saving is the rest of what is below.
@@ -188,6 +188,16 @@ def solve(tag: str, how: str = "mapper", every: int = 1) -> dict:
         has = lambda o: ("--" + o) in hm
         args = ["colmap", "mapper", "--database_path", db, "--image_path", fr, "--output_path", sp, "--Mapper.num_threads", "16", "--Mapper.multiple_models", "0",
                 "--Mapper.ba_global_function_tolerance", "0.000001"]
+        # THE MAPPER'S LIMITS ARE IN PIXELS (4 px to keep a sighting, 12 to place a camera), whatever the frame's size:
+        # a frame three times as wide holds the same blur and the same skew of a turning phone in three times the
+        # pixels. `tol` multiplies them (2026-12-18: at 1920 across the test capture's model fell apart at each
+        # adjustment, its sightings thrown out; at 960 it held).
+        if tol and abs(tol - 1.0) > 1e-6:
+            for o, v in (("Mapper.filter_max_reproj_error", 4.0), ("Mapper.abs_pose_max_error", 12.0), ("Mapper.init_max_error", 4.0),
+                         ("Mapper.tri_merge_max_reproj_error", 4.0), ("Mapper.tri_complete_max_reproj_error", 4.0)):
+                if has(o):
+                    args += ["--" + o, f"{v * tol:g}"]
+            out["limits_times"] = tol
         if every > 1:
             with open(f"{d}/solve-list.txt", "w") as f:
                 f.write("\n".join(names) + "\n")
@@ -371,12 +381,12 @@ def fetch(tag: str) -> dict:
 
 @app.local_entrypoint()
 def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60, focal: float = 0.0, reuse: int = 0,
-         solve_every: int = 1, from_tag: str = ""):
+         solve_every: int = 1, from_tag: str = "", tol: float = 1.0):
     t0 = time.time()
     if reuse == 2:  # what was matched before under this tag, solved (again, or taken up where a solve was cut off)
         if from_tag and from_tag != tag:
             print("  THE MATCHES COPIED from the other name: " + json.dumps(clone.remote(from_tag, tag)))
-        run = {"solve": solve.remote(tag, how, solve_every)}
+        run = {"solve": solve.remote(tag, how, solve_every, tol)}
         print("  SOLVED: " + json.dumps(run["solve"]))
         os.makedirs(out, exist_ok=True)
         for n, b in fetch.remote(tag).items():
@@ -396,7 +406,7 @@ def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds
     print(f"  The recording is on Modal's volume: {os.path.getsize(mp4) / 1e6:.0f} MB in {time.time() - t0:.0f} s.")
     run = {"match": match.remote(tag, fps, width, seconds, focal)}
     print("  MATCHED: " + json.dumps(run["match"]))
-    run["solve"] = solve.remote(tag, how, solve_every)
+    run["solve"] = solve.remote(tag, how, solve_every, tol)
     print("  SOLVED: " + json.dumps(run["solve"]))
     if dense == "colmap":
         run["dense"] = dense_cloud.remote(tag, 640, every, minutes)
