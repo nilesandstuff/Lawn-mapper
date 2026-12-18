@@ -18,6 +18,7 @@ points: xyz, rgb, err px, seen frames), cameras.txt, and with dense fused.ply (o
 """
 import json
 import os
+import struct
 import subprocess
 import sys
 import time
@@ -220,6 +221,25 @@ def solve(tag: str, how: str = "mapper", every: int = 1) -> dict:
                 vol.commit()
         prune.n = 0
         t = sh(args, log, tick=prune)
+        # STUCK AT ITS FIRST PAIR (2026-12-18, the first full-resolution capture, a minute indoors: 2 of 342 frames at
+        # 1920 and at 1280 across, 287 at 960). Told to keep ONE model, the mapper keeps the pair it began from even
+        # when no third frame will join it, and stops. So: under half the frames in a short solve, and it is run
+        # again free to begin elsewhere and make several models; the largest is taken (below), as before.
+        def placed():
+            n = 0
+            for m in os.listdir(sp):
+                f = os.path.join(sp, m, "images.bin")
+                if os.path.exists(f):
+                    with open(f, "rb") as fh:
+                        n = max(n, struct.unpack("<Q", fh.read(8))[0])
+            return n
+        if not begun and len(names) < 1500 and placed() < 0.5 * len(names):
+            first = placed()
+            subprocess.run(["rm", "-rf", sp]); os.makedirs(sp, exist_ok=True)
+            again = list(args); again[again.index("--Mapper.multiple_models") + 1] = "1"
+            t += sh(again, log, tick=prune)
+            out["begun_again"] = f"the first try placed {first} of {len(names)} frames from the pair it began with; tried again free to begin elsewhere: {placed()} in the largest model"
+            print("    mapper: " + out["begun_again"], flush=True)
         if begun and os.path.exists(os.path.join(sp, "images.bin")):       # continued: written straight into the folder
             os.makedirs(f"{sp}/0", exist_ok=True)
             for x in os.listdir(sp):
