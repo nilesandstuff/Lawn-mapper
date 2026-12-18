@@ -9435,3 +9435,13 @@ it 1920 crashed, so that we can just record at 1280 if we can't use that extra r
   if 1920 again buys nothing there, later captures are recorded at 1280x720 (ARCore offers that mode on this phone;
   the app can ask only for its largest or its smallest today, so that is an app change, not made yet).
 
+
+A RECORDING NOT WANTED (the owner, 2026-12-18: "A recording is uploading, but i messed up and the recording is not
+good. Can you abort the upload and give a way to delete the recording"). HARD, from the code: there was no way.
+"Remove from phone" deletes the file, but a send under way reads on from the file it has open and the recording
+lands on the site whole; and a send cut off begins again by itself when the app next opens. BUILT (no app release):
+POST /api/scan/recording/abandon?walk= keeps a mark (gone/<walk>) and deletes the one on the site; from then on the
+site answers 404 to that walk's start, part and done and lets go of the unfinished upload, at which the app stops
+(Recorder.kt send drops its notes of an upload on a 404). On the AR page: "Stop sending and delete" beside each
+recording on the phone, "Delete this recording" in the replay list. The walk's track and its line in the list of
+walks are left. NOT TRIED ON A PHONE; the site's side is tested (scan/test/recording.test.js).
