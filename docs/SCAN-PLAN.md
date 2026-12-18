@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $13.05 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $13.05 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9031,7 +9031,9 @@ the running total is the last line of this list).
   RUNNING TOTAL after those: ABOUT $11.45 of $20.
   - 2026-12-18, the new capture's first two minutes at 1280 and at 1920 across (50402980394, 50403080009): 2,736 s
     and 3,133 s, about $1.60 (far more than the $0.30 reckoned: outdoor frames give many more points).
-  RUNNING TOTAL after those: ABOUT $13.05 of $20, before the capture's whole solve (begun 23:37 UTC 2026-12-18).
+  RUNNING TOTAL after those: ABOUT $13.05, before the capture's whole solve (begun 23:37 UTC 2026-12-18).
+  THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
+  So the count is now against $40.
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 

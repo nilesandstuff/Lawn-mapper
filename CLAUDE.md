@@ -231,7 +231,9 @@ changed with it:
   - MODAL FOR THE AR WORK: $15 from 2026-11-20, no asking run by run. Keep the running total in docs/SCAN-PLAN.md;
     when it is spent, stop and ask ("I'll tell you when/if you can get a new allotment"). Every other use of
     Modal still asks first. THE NEW ALLOTMENT (the owner, 2026-12-16, for the videos solved together): "You have $20
-    of modal usage at your disposal now." Counted from that day, in docs/SCAN-PLAN.md 195.
+    of modal usage at your disposal now." Counted from that day, in docs/SCAN-PLAN.md 195. AND $20 MORE (the owner,
+    2026-12-18, with the first real capture's solve under way and about $13 spent): "I'm adding another $20 to the
+    budget so that we can get the most out of this as possible". So $40 in all from 2026-12-16, on the same count.
 
 THE GOAL OF THE YARD AR TOOL (the owner, 2026-11-22: "Just a reminder of the goal, commit this to memory"):
 
