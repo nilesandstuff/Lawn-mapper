@@ -61,6 +61,8 @@ jobs:
             grep -a -o -E 'Registering image #[0-9]+' peek.txt | grep -o -E '[0-9]+' | sort -n | tail -n 1
             echo "The last whole-model adjustments began at:"; grep -a -i 'Global bundle adjustment' peek.txt | tail -n 6 | cut -c1-30
             grep -a -E 'Registering image|num_reg|Global bundle|Retriangulation|Elapsed|rror|Finding good initial|Loading|No good initial|Discarding' peek.txt | tail -n 6 | sed -E 's/f[0-9]{6}\.jpg/a frame/g' | cut -c1-220
+            echo "Its very last lines, whatever they say (a step that fell over says why here):"
+            tail -n 30 peek.txt | sed -E 's/f[0-9]{6}\.jpg/a frame/g' | cut -c1-260
             rm -f peek.txt
             exit 0
           fi
