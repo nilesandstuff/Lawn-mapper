@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $10.90 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20): spent so far ABOUT $11.30 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9026,6 +9026,8 @@ the running total is the last line of this list).
   - the whole walk step by step on every frame (49962328051): 14,500 s on 16 processors, about $4.10.
   - Depth Anything 3 on the whole walk (49995883048): 2,096 frames, about 23 min on the GPU, about $0.50.
   RUNNING TOTAL after those: ABOUT $10.90 of $20 (07:40 UTC 2026-12-17).
+  - 2026-12-18, the one-minute capture test solved five times (202): about 12 machine-minutes, $0.40.
+  RUNNING TOTAL after those: ABOUT $11.30 of $20.
 
 ## 196. The replay made with 193's fix, against the walk it replays (2026-12-16)
 
@@ -9370,4 +9372,41 @@ WHAT IS TAKEN FROM IT (the core session's reading):
     large shape is good enough to judge the AR's. Not: it is not, and we know before building on it.
   - the L2 is not bought on this evidence. If a truth better than the video's is needed (the trees), a tripod
     scanner rented for a day above freezing is the one that is.
+
+## 202. The capture-only test: it records, it replays, it solves at 1280 across (2026-12-18)
+
+THE OWNER, 2026-12-18: "I did the capture test. I'm a bit confused about what the replay part is meant to accomplish.
+Like, we're not trying to compare video solver to the AR on the same video necessarily, we just need to compare the
+sum output of the AR walks with the twin from the video solver. But that's up to you". And of the replay of
+2026-12-16 that ran 11 of 20.6 minutes: "yes I did stop the replay part way through".
+
+HARD (task walks, run 50198024110; a minute indoors, walk 1797555016434, and its replay 1797555252886):
+  - THE CAPTURE: 2,016 frames at 29.8 a second, camera mode 1920x1080, recording on; the page's work 0.1 ms a
+    frame; the app's own loop 60 turns a second with none over 50 ms apart, the camera's frames none over 50 ms
+    apart (the longest 37 ms); 308 poses kept, no points, no pictures. The recording: 304 MB for 1.1 minutes, two
+    picture streams (1920x1080 and 640x480, as Google's page says). So about 2.8 GB for ten minutes.
+  - ITS REPLAY ran to its end ("replay ended: FINISHED") WITH DEPTH: 4,829 points, 64 pictures. A capture replays as
+    a normal recording does.
+  - TWO JUMPS OF THE TRACKING WITH NO STALL AT ALL: in the capture, 19 cm at 0:11 and 45 cm at 1:04 (over 3 m/s
+    between two camera frames), the loop's longest gap in the 2 s before each under 100 ms; the replay shows the
+    same two at the same moments (17 and 35 cm). The walk had 4 fast turns and 1 loss. So these two came from what
+    the camera saw, not from a stutter. One indoor minute; it does not say the stutters of a long walk are harmless.
+
+THE SOLVE OF IT (S10; frames at 5 a second, 342):
+  - 1920 across (50198595500) and 1280 across (50200087198): 2 of 342 frames. The mapper, told to keep one model,
+    kept the pair it began from though no third frame would join, and stopped. 960 across (50199347802): 287.
+  - SINCE (video_ref_modal.py solve): under half the frames in a short solve, and it is run again free to begin
+    elsewhere; the largest model is taken. 1280 across again (50200602635): 285 of 342 frames, 23,228 points; the
+    app's camera 3.4 in from the video's in the middle, 12.4 on 95%; 15 s at a time 1.4 in; the focal length found
+    894.2 px of 1280 (the phone's own, by its pictures, 879). 960 across had given 3.3 in and 1.5 in.
+  - 1920 across again (50201288898): the mapper FELL OVER (its own error, at 29 frames and going). Not looked into.
+    A capture is solved at 1280 across for now: twice the width the walks' videos had.
+  - also mended on the way: the focal length was worked out for 640 across whatever the stream (S10 focal_from; a
+    capture keeps no pictures to read it from); a walk with no points wrote "nan" into the page's file.
+
+THE REPLAY IS DROPPED FROM WHAT IS ASKED (the owner's point, taken): the reference is held against the SUM of the
+walks, which needs no replay. What a replay would add is telling a pose's error from a depth's on one walk; it is
+there if that question comes up. WHAT THE SUM COMPARISON NEEDS INSTEAD: the twin put in the map's frame by ONE turn
+and ONE shift (its size by the tape), from a few fixed things or the best overall fit. A placing, not a bending: no
+shape of the twin changes.
 
