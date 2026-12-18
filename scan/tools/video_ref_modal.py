@@ -243,7 +243,8 @@ def solve(tag: str, how: str = "mapper", every: int = 1, tol: float = 1.0) -> di
                     with open(f, "rb") as fh:
                         n = max(n, struct.unpack("<Q", fh.read(8))[0])
             return n
-        if not begun and len(names) < 1500 and placed() < 0.5 * len(names):
+        # (a long walk too, when it is plainly stuck at the pair: under ten frames placed)
+        if not begun and ((len(names) < 1500 and placed() < 0.5 * len(names)) or placed() < 10):
             first = placed()
             subprocess.run(["rm", "-rf", sp]); os.makedirs(sp, exist_ok=True)
             again = list(args); again[again.index("--Mapper.multiple_models") + 1] = "1"
