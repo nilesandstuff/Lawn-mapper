@@ -269,7 +269,7 @@ def own_path(cams):
     return st / max(np.median(st), 1e-12), tn
 
 
-def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3, tie=None):
+def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
     """WHERE THE VIDEO'S OWN PATH BREAKS, the app's track not asked. A phone at a walk does not move ten feet in a
     quarter second, so a step between two frames that follow one another of over `least` m and `times` the middle
     step is a break in the solve: the frames on one side of it were put somewhere else. Which side cannot be read
@@ -280,10 +280,12 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3, tie=None):
       - where both sides are long, the misplaced stretch may end at a HOLE (`gap` frames or more the solve could not
         place): the shorter run from the break to a hole within `longest` frames is taken; failing a hole, the run
         to a single frame not placed or to a step of 2.5 times the middle one;
-      - failing those, and given `tie` (n,: the share of each frame's solved points also seen from another pass,
-        video_ref_modal.ties), THE SIDE LESS TIED TO OTHER PASSES is the one that slid: under half the other side's
-        share over the 20 frames at the break; it runs back from the break for as long as the share stays that low
-        (9 frames at a time), to twice `longest` at most;
+      - failing those, nothing in the path bounds the stretch and nothing in it says which side slid, so `longest`
+        frames EITHER SIDE of the break are left out, and the break is said as a tear. (TRIED AND DROPPED,
+        2026-12-19: "the side less tied to other passes is the one that slid", by the share of a frame's solved
+        points also seen from more than 30 s away. The stretches the path shows as misplaced were tied 16%, 33% and
+        37-55% where the walk's middle is 13%: a misplaced stretch is tied to other passes as well as a good one,
+        to the wrong place.)
       - then the path without those frames is looked at again (a stretch may hide behind a single stray frame);
       - a break still with a long piece on both sides is a TEAR, and is only said.
     Leaving out a good stretch costs a little cover; keeping a misplaced one costs a second copy of the yard ten feet
@@ -305,7 +307,6 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3, tie=None):
         hole = np.flatnonzero(g >= gap)
         soft = np.flatnonzero(((g >= 2) | (st > 2.5 * med * g)) & ~brk)       # a frame not placed, or a step of 2.5 times the middle one
         bi = np.flatnonzero(brk)
-        tears = []
         if not len(bi):
             break
         starts = np.r_[0, bi + 1]; ends = np.r_[bi, len(al) - 1]
@@ -329,22 +330,15 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3, tie=None):
                     new.append((a, b, how, st[i]))
                     break
             else:
-                done = False
-                if tie is not None:
-                    tl = float(np.median(tie[al[max(starts[k], i - 19): i + 1]])); tr_ = float(np.median(tie[al[i + 1: min(ends[k + 1], i + 20) + 1]]))
-                    bar = 0.5 * max(tl, tr_)
-                    if tl < bar:
-                        j = i
-                        while j - 1 >= starts[k] and idx[al[i]] - idx[al[j - 1]] < 2 * longest and float(np.median(tie[al[max(starts[k], j - 9): j]])) < bar:
-                            j -= 1
-                        new.append((j, i, "the side less tied to other passes", st[i])); done = True
-                    elif tr_ < bar:
-                        j = i + 1
-                        while j + 1 <= ends[k + 1] and idx[al[j + 1]] - idx[al[i + 1]] < 2 * longest and float(np.median(tie[al[j + 1: min(ends[k + 1], j + 9) + 1]])) < bar:
-                            j += 1
-                        new.append((i + 1, j, "the side less tied to other passes", st[i])); done = True
-                if not done:
-                    tears.append((int(al[i]), float(st[i])))
+                # nothing bounds it and the video alone does not say which side slid: a minute either side goes
+                a = i
+                while a - 1 >= starts[k] and idx[al[i]] - idx[al[a - 1]] < longest:
+                    a -= 1
+                b = i + 1
+                while b + 1 <= ends[k + 1] and idx[al[b + 1]] - idx[al[i + 1]] < longest:
+                    b += 1
+                new.append((a, b, "a minute either side, which side slid not being told", st[i]))
+                tears.append((int(al[i]), float(st[i])))
         if not new:
             break
         for a, b, how, m in new:
@@ -616,7 +610,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             print(f"  HOW THE FRAMES ARE TIED TO OTHER PASSES (of the solved points a frame sees, the share also seen by a frame more than 30 s away): {100 * pct(tie, 50):.0f}% in the middle; the least tied tenth of the frames under {100 * pct(tie, 10):.0f}%, the most tied tenth over {100 * pct(tie, 90):.0f}%.")
     except Exception as e:
         print(f"  (how the frames are tied to other passes was not read: {type(e).__name__})")
-    gone, left, tears, holes = path_breaks(idx_all, Cmp["Cw"], tie=tie)
+    gone, left, tears, holes = path_breaks(idx_all, Cmp["Cw"])
     try:
         ft_, D = Cmp["ft"], Cmp["Cw"] - Cmp["P"]
         when = lambda i: f"{int(ft_[i] // 60)}:{int(ft_[i] % 60):02d}"
@@ -633,7 +627,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         if not left and not tears:
             print(head + f"nowhere. Holes of 3 frames or more that the solve could not place: {holes}.")
         else:
-            print(head + f"{len(left)} stretch(es), {int(gone.sum()):,} frames in all, are taken as put somewhere else and LEFT OUT of the cameras a depth is drawn from; {len(tears)} break(s) with a long piece on both sides and no hole near. Holes of 3 frames or more that the solve could not place: {holes}.")
+            print(head + f"{len(left)} stretch(es), {int(gone.sum()):,} frames in all, are taken as put somewhere else and LEFT OUT of the cameras a depth is drawn from; {len(tears)} of them at a break nothing bounds (a minute either side). Holes of 3 frames or more that the solve could not place: {holes}.")
             if left:
                 print("    Left out (from-to, frames, how it was told, the jump; then, by the app's camera as a second witness that decides nothing, how far the stretch sits from the kept path round it): "
                       + "; ".join(f"{when(a)}-{when(b)} {b - a + 1} fr, {how}, {m * FT:.1f} ft, {witness(a, b) * FT:.1f} ft{tied(a, b)}" for a, b, how, m in left[:40]) + ".")
@@ -641,7 +635,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                 def across(i):
                     a = Cmp["ok"] & ~gone & (ft_ >= ft_[i] - 5) & (ft_ <= ft_[i]); b = Cmp["ok"] & ~gone & (ft_ > ft_[i]) & (ft_ <= ft_[i] + 5)
                     return float(np.linalg.norm(np.median(D[b], axis=0) - np.median(D[a], axis=0))) if a.sum() >= 3 and b.sum() >= 3 else float("nan")
-                print("    Breaks left in (at, the jump; then, by the app's camera, how far the gap between the two cameras moves across it): " + "; ".join(f"{when(i)} {m * FT:.1f} ft, {across(i) * FT:.1f} ft" + (f", tied {100 * float(np.median(tie[max(0, i - 19):i + 1])):.0f}% before and {100 * float(np.median(tie[i + 1:i + 21])):.0f}% after" if tie is not None else "") for i, m in tears[:40]) + ".")
+                print("    Breaks nothing bounds (at, the jump; then, by the app's camera, how far the gap between the two cameras moves across it): " + "; ".join(f"{when(i)} {m * FT:.1f} ft, {across(i) * FT:.1f} ft" + (f", tied {100 * float(np.median(tie[max(0, i - 19):i + 1])):.0f}% before and {100 * float(np.median(tie[i + 1:i + 21])):.0f}% after" if tie is not None else "") for i, m in tears[:40]) + ".")
             # the kept path, a minute at a time, where the app's camera says it sits far from the path round it: what the rule did not catch
             far = []
             kept = Cmp["ok"] & ~gone
