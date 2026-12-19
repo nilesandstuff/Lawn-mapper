@@ -780,11 +780,13 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         if len(th) >= 20:
             print(f"  HOW THICK ITS SURFACES ARE (every 20 in cube of it that holds a face, {len(th):,}; one clean wall reads about an inch, a wall in two layers reads the gap; plants read thick too): "
                   f"half are thinner than {pct(th, 50) * IN:.1f} in, 80% than {pct(th, 80) * IN:.1f} in; thinner than 2 in {100 * (th < 0.0508).mean():.0f}%, thicker than 6 in {100 * (th > 0.1524).mean():.0f}%.")
-        # one a 1.2 in cube; a whole walk's would be millions on a phone's screen, so the cube grows until 2.5 million fit
+        # one a 1.2 in cube; a whole walk's would be millions on a phone's screen, so the cube grows until 3.2 million fit
+        # (2026-12-19: 2.5 million, and steps of 0.4 in, had turned 2.8 million points into 1.6 million 2 in cubes:
+        # coarser than the drawing before it, on the day the owner asked for finer branches)
         cell = 0.03
         k = thin(dref, cell)
-        while len(k) > 2_500_000 and cell < 0.12:
-            cell += 0.01
+        while len(k) > 3_200_000 and cell < 0.12:
+            cell += 0.0025
             k = thin(dref, cell)
         dref, drefc = dref[k], dc[k]
         print(f"  THE DENSE POINTS: {len(dx):,} in the file, {len(dref):,} kept (one a {cell * 39.37:.1f} in cube).")

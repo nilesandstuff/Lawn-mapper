@@ -65,6 +65,9 @@ on:
       dense_chunk:
         description: 'da3: frames in one go (0 = 20)'
         default: '0'
+      dense_again:
+        description: 'yes = the dense depth drawn before under this solve and keep_as is fetched again, nothing drawn (the page file made again)'
+        default: 'no'
       dense_goes:
         description: 'modal, a learned dense model: only the first so many goes (0: the whole walk), for a trial'
         default: '0'
@@ -223,6 +226,7 @@ jobs:
           DENSE: ${{ inputs.dense }}
           EVERY: ${{ inputs.dense_every }}
           GOES: ${{ inputs.dense_goes }}
+          AGAIN: ${{ inputs.dense_again }}
           RES: ${{ inputs.dense_res }}
           CHUNK: ${{ inputs.dense_chunk }}
           WALK: ${{ inputs.walk }}
@@ -233,7 +237,7 @@ jobs:
           [[ "$GOES" =~ ^[0-9]{1,4}$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$RES" =~ ^[0-9]{3,4}$ && "$CHUNK" =~ ^[0-9]{1,2}$ ]] || { echo "dense_goes, dense_every, dense_res, dense_chunk: numbers"; exit 1; }
           [ -f out/poses.json ] || { echo "no cameras to give the model"; exit 1; }
           if [ -f model/fps.txt ] && [[ "$(cat model/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then FPS="$(cat model/fps.txt)"; fi
-          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
+          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$NAME" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
           echo "=============================================================="
           python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" dense=dense/dense.ply dense_frame=walk "dense_say=The video, dense ($DENSE)" | cut -c1-3000 | tee align.txt
       - name: Kept beside the walk

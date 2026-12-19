@@ -621,9 +621,19 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
 
 
 @app.function(image=base, volumes={ROOT: vol}, timeout=600)
-def fetch(tag: str, name: str) -> bytes:
+def fetch(tag: str, name: str, keep: str = "", again: bool = False) -> bytes:
+    """The dense cloud drawn under a solve. `keep`: a second name it is kept under on the volume, so the next drawing
+    under the same solve (another size of picture, another rule) does not write over it. `again`: nothing was drawn
+    this time; what was kept under that name before is read (failing it, the last drawing)."""
+    import shutil
     vol.reload()
-    return open(f"{ROOT}/{tag}/out/{name}", "rb").read()
+    d = f"{ROOT}/{tag}/out"
+    if again and keep and os.path.exists(f"{d}/{keep}"):
+        return open(f"{d}/{keep}", "rb").read()
+    if keep and keep != name:
+        shutil.copyfile(f"{d}/{name}", f"{d}/{keep}")
+        vol.commit()
+    return open(f"{d}/{name}", "rb").read()
 
 
 @app.function(image=base, gpu=GPU, volumes={ROOT: vol, "/w": weights}, timeout=2 * 60 * 60, cpu=4.0, memory=16384)
@@ -722,10 +732,17 @@ def things(tag: str, score: float = 0.5, grow: int = 16, far: int = 120) -> dict
 
 
 @app.local_entrypoint()
-def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", stride: int = 2, chunk: int = 0, far: float = 20.0, limit: int = 0, res: int = 504):
+def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", stride: int = 2, chunk: int = 0, far: float = 20.0, limit: int = 0, res: int = 504, keep: str = "", again: int = 0):
     t0 = time.time()
     if model == "things":
         print("  WHAT CAN MOVE: " + json.dumps(things.remote(tag)))
+        return
+    kept = f"dense-{keep}.ply" if keep else ""
+    if again:            # drawn before under this solve: fetched as it is (the page's file made again, no GPU)
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, "dense.ply"), "wb") as f:
+            f.write(fetch.remote(tag, f"dense-{model}.ply", kept, True))
+        print(f"  THE DENSE DEPTH DRAWN BEFORE, fetched again (nothing drawn): dense.ply {os.path.getsize(os.path.join(out, 'dense.ply')) / 1e6:.1f} MB.")
         return
     p = open(poses).read()
     if model == "da3":
@@ -735,7 +752,7 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
     print("  DENSE: " + json.dumps(r))
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "dense.ply"), "wb") as f:
-        f.write(fetch.remote(tag, f"dense-{model}.ply"))
+        f.write(fetch.remote(tag, f"dense-{model}.ply", kept))
     r["all_seconds"] = round(time.time() - t0)
     json.dump(r, open(os.path.join(out, "dense.json"), "w"))
     print(f"  ALL OF IT: {r['all_seconds']} s; dense.ply {os.path.getsize(os.path.join(out, 'dense.ply')) / 1e6:.1f} MB.")
