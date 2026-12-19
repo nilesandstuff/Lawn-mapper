@@ -208,7 +208,10 @@ def mend(tag: str, src: str, gone: list, apart: int = 64) -> dict:
       - in the matches, every tie between one of those frames and a frame more than `apart` frames away in time is
         deleted: what misplaced them was a tie to another pass, and from the video alone the good far ties of those
         frames cannot be told from the bad. Their neighbours in time still hold them at both ends.
-    solve() then takes it up: the mapper places every frame not in the model. -> counts."""
+    solve() then takes it up: the mapper places every frame not in the model. -> counts.
+    `apart` 0: NO TIE IS CUT (the second mend, 2026-12-19: with the far ties cut, two stretches of three came back
+    right and the third, held by its neighbours in time alone, drifted off the same 10 ft; so it is taken out again
+    and placed with the matches whole, the passes it is tied to now standing where they should)."""
     import re
     import sqlite3
     a, d = f"{ROOT}/{src}", f"{ROOT}/{tag}"
@@ -239,7 +242,7 @@ def mend(tag: str, src: str, gone: list, apart: int = 64) -> dict:
     for table in ("two_view_geometries", "matches"):
         pairs = [int(r[0]) for r in con.execute(f"SELECT pair_id FROM {table}")]
         bad = []
-        for pid in pairs:
+        for pid in (pairs if apart > 0 else []):
             i, j = pid // M, pid % M
             if i not in ids or j not in ids:
                 continue
@@ -249,7 +252,7 @@ def mend(tag: str, src: str, gone: list, apart: int = 64) -> dict:
         cut[table] = [len(bad), len(pairs)]
     con.commit(); con.close()
     out["ties_cut"] = cut
-    print(f"    MENDING: {len(S):,} frames taken out of the model ({out['left_in_the_model']:,} left in); of {cut['two_view_geometries'][1]:,} pairs of frames tied, {cut['two_view_geometries'][0]:,} cut (one of the frames taken out, the other more than {apart} frames away)", flush=True)
+    print(f"    MENDING: {len(S):,} frames taken out of the model ({out['left_in_the_model']:,} left in); of {cut['two_view_geometries'][1]:,} pairs of frames tied, " + (f"{cut['two_view_geometries'][0]:,} cut (one of the frames taken out, the other more than {apart} frames away)" if apart > 0 else "none cut (the matches whole: the frames are placed again with their ties to other passes)"), flush=True)
     vol.commit()
     return out
 
@@ -527,12 +530,16 @@ def fetch(tag: str) -> dict:
     got = {n: open(os.path.join(d, n), "rb").read() for n in sorted(os.listdir(d)) if n in ("images.txt", "cameras.txt", "points.npz", "fused.ply", "ties.npz")}
     if os.path.exists(f"{ROOT}/{tag}/fps.txt"):
         got["fps.txt"] = open(f"{ROOT}/{tag}/fps.txt", "rb").read()
+    if os.path.exists(f"{ROOT}/{tag}/gone.txt"):        # a solve mended: the frames taken out of the one it was mended from
+        import re
+        nums = [int(k.group(1)) for k in (re.search(r"(\d+)\.jpg$", x.strip()) for x in open(f"{ROOT}/{tag}/gone.txt")) if k]
+        got["mended.json"] = json.dumps(nums).encode()
     return got
 
 
 @app.local_entrypoint()
 def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60, focal: float = 0.0, reuse: int = 0,
-         solve_every: int = 1, from_tag: str = "", tol: float = 1.0, feats: int = 8192, gone: str = ""):
+         solve_every: int = 1, from_tag: str = "", tol: float = 1.0, feats: int = 8192, gone: str = "", ties_from: str = ""):
     t0 = time.time()
     if reuse == 4:  # another name's solve mended: its misplaced frames taken out, their far ties cut, placed again
         if not from_tag or from_tag == tag or not gone:
@@ -540,8 +547,9 @@ def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds
         g = json.load(open(gone))
         if not g:
             raise SystemExit("nothing to mend: no frame is named as misplaced")
-        print("  THE MATCHES COPIED from the other name: " + json.dumps(clone.remote(from_tag, tag)))
-        run = {"mend": mend.remote(tag, from_tag, g)}
+        # ties_from: the name whose matches are taken WHOLE (none cut), the model still being from_tag's
+        print("  THE MATCHES COPIED from the other name: " + json.dumps(clone.remote(ties_from or from_tag, tag)))
+        run = {"mend": mend.remote(tag, from_tag, g, 0 if ties_from else 64)}
         print("  MENDING: " + json.dumps(run["mend"]))
         run["solve"] = solve.remote(tag, how, 1, tol)
         print("  SOLVED: " + json.dumps(run["solve"]))

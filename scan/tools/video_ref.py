@@ -269,7 +269,7 @@ def own_path(cams):
     return st / max(np.median(st), 1e-12), tn
 
 
-def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
+def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3, before=None):
     """WHERE THE VIDEO'S OWN PATH BREAKS, the app's track not asked. A phone at a walk does not move ten feet in a
     quarter second, so a step between two frames that follow one another of over `least` m and `times` the middle
     step is a break in the solve: the frames on one side of it were put somewhere else. Which side cannot be read
@@ -283,7 +283,11 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
       - failing those, nothing in the path bounds the stretch. If the stretches already told all sit ONE WAY (the
         first whole capture: four of them, each 10 ft the same way), the break's own jump says which side: a jump
         that way goes into a misplaced stretch, a jump back comes out of one, and `longest` frames on that side are
-        left out. Otherwise `longest` frames EITHER SIDE, and the break is said as a tear. (TRIED AND DROPPED,
+        left out. Failing that, in a solve MENDED from another (`before`: the frames that solve's own path had
+        shown as misplaced, taken out and placed again): the side that was among them, when the other side was not,
+        has slid again (the first whole capture's mend, 2026-12-19: two stretches of three came back right, the
+        third drifted off the same 10 ft over 40 s and snapped back at the same frame). Otherwise `longest` frames
+        EITHER SIDE, and the break is said as a tear. (TRIED AND DROPPED,
         2026-12-19: "the side less tied to other passes is the one that slid", by the share of a frame's solved
         points also seen from more than 30 s away. The stretches the path shows as misplaced were tied 16%, 33% and
         37-55% where the walk's middle is 13%: a misplaced stretch is tied to other passes as well as a good one,
@@ -365,7 +369,14 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
                 elif cs < -0.7:
                     last.append((a, i, "the minute before it: the jump comes back the way the other stretches sit", st[i], int(al[i])))
                 else:
-                    last.append((a, b, "a minute either side, which side slid not being told", st[i], int(al[i])))
+                    was = lambda lo, hi: float(np.mean([int(q) in before for q in idx[al[lo:hi + 1]]])) if before else 0.0
+                    wb, wa = was(a, i), was(i + 1, b)
+                    if wb >= 0.8 and wa <= 0.2:
+                        last.append((a, i, "the minute before it: the side the solve this was mended from had shown as misplaced", st[i], int(al[i])))
+                    elif wa >= 0.8 and wb <= 0.2:
+                        last.append((i + 1, b, "the minute after it: the side the solve this was mended from had shown as misplaced", st[i], int(al[i])))
+                    else:
+                        last.append((a, b, "a minute either side, which side slid not being told", st[i], int(al[i])))
         if not new:
             new = [x[:4] for x in last]
             tears += [(x[4], float(x[3])) for x in last]
@@ -640,7 +651,13 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             print(f"  HOW THE FRAMES ARE TIED TO OTHER PASSES (of the solved points a frame sees, the share also seen by a frame more than 30 s away): {100 * pct(tie, 50):.0f}% in the middle; the least tied tenth of the frames under {100 * pct(tie, 10):.0f}%, the most tied tenth over {100 * pct(tie, 90):.0f}%.")
     except Exception as e:
         print(f"  (how the frames are tied to other passes was not read: {type(e).__name__})")
-    gone, left, tears, holes = path_breaks(idx_all, Cmp["Cw"])
+    was = None
+    try:                 # a solve mended from another: the frames that one's path had shown as misplaced (video_ref_modal.mend)
+        was = {int(x) for x in json.load(open(os.path.join(model, "mended.json")))}
+        print(f"  THIS SOLVE WAS MENDED from another: {len(was):,} frames that one's own path showed as misplaced were taken out and placed again.")
+    except Exception:
+        pass
+    gone, left, tears, holes = path_breaks(idx_all, Cmp["Cw"], before=was)
     try:
         ft_, D = Cmp["ft"], Cmp["Cw"] - Cmp["P"]
         when = lambda i: f"{int(ft_[i] // 60)}:{int(ft_[i] % 60):02d}"

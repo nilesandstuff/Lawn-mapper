@@ -41,6 +41,9 @@ on:
       solve_from:
         description: 'modal, with reuse = solve: the name whose matches are copied and solved under this name (a second solve of the same matches, e.g. solver global beside mapper)'
         default: ''
+      mend_ties:
+        description: 'modal, with reuse = mend: the name whose matches are taken whole, no tie cut (empty: the ties of the frames taken out to frames far off in time are cut)'
+        default: ''
       solve_every:
         description: 'modal: solve every which frame of those matched (2 for a walk of more than ten minutes at 4 a second)'
         default: '1'
@@ -166,6 +169,7 @@ jobs:
           REUSE: ${{ inputs.reuse }}
           SOLVE_EVERY: ${{ inputs.solve_every }}
           SOLVE_FROM: ${{ inputs.solve_from }}
+          MEND_TIES: ${{ inputs.mend_ties }}
           SOLVE_TOL: ${{ inputs.solve_tol }}
           FEATURES: ${{ inputs.features }}
           NAME: ${{ inputs.name }}
@@ -184,6 +188,7 @@ jobs:
             F0="$FPS"; if [ -f model0/fps.txt ] && [[ "$(cat model0/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then F0="$(cat model0/fps.txt)"; fi
             python -I scan/tools/video_ref.py align model0 twin out0 "fps=$F0" "name=before" "walk=$A" "own=$OWN" | grep -E "BREAKS|Left out|Breaks nothing" | cut -c1-2500
             GONE="--gone out0/gone.json"
+            if [[ "$MEND_TIES" =~ ^[a-z0-9-]{1,49}$ ]]; then GONE="$GONE --ties-from $WALK-$MEND_TIES"; fi
           fi
           modal run scan/tools/video_ref_modal.py $GONE --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$([ "$DENSE" = colmap ] && echo colmap || echo no)" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK-$NAME" --how "$SOLVER" --focal "$FOCAL" --reuse "$(case "$REUSE" in yes) echo 1;; solve) echo 2;; frames) echo 3;; mend) echo 4;; *) echo 0;; esac)" --solve-every "$SOLVE_EVERY" $([ -n "$SOLVE_FROM" ] && echo "--from-tag $WALK-$SOLVE_FROM") --tol "$([[ "$SOLVE_TOL" =~ ^[0-9](\.[0-9])?$ ]] && echo "$SOLVE_TOL" || echo 1)" --feats "$([[ "$FEATURES" =~ ^[0-9]{3,5}$ ]] && echo "$FEATURES" || echo 8192)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-600
       - name: What can move, found in the frames and held against the solve (Modal's GPU)
