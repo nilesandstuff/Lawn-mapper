@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $20.45 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $24.80 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9033,6 +9033,9 @@ the running total is the last line of this list).
     and 3,133 s, about $1.60 (far more than the $0.30 reckoned: outdoor frames give many more points).
   RUNNING TOTAL after those: ABOUT $13.05, before the capture's whole solve (begun 23:37 UTC 2026-12-18).
   2026-12-19, the capture's whole solve and its dense depth (204): about $7.40. RUNNING TOTAL ABOUT $20.45.
+  2026-12-19, the mends and the drawings on them (205): the detector about $0.25; the first mend about $1.20, the
+    second about $0.90; the drawings da3b and da3c about $0.85 each (35 min of an L4 with 64 GB); the two 40 s
+    trials about $0.17; fetches cents. About $4.35. RUNNING TOTAL ABOUT $24.80.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -9675,3 +9678,17 @@ made=da3lo). HARD:
   So on walls and ground the larger pictures buy nothing these numbers can see, and two frames agree a little
   worse. None of these numbers looks at a branch: that is the owner's to judge on the two short views, and the
   whole walk at 1008 waits on it.
+
+THE DENSE DEPTH ON THE SECOND MEND (S10 50539856219; made=da3c; /reference.html?walk=1797627607573&made=da3c): THE
+VIEW FOR THE OWNER'S TAPE PAIRS. HARD:
+  - No frame left out: 4,658 cameras, every one used, 465 goes of 20 at 504 across; 2,084 s on the GPU.
+  - Sky 10%. Kept 28% of the cells within 20 m (71% too few agreeing; own go only 2.9%; far and short 1.2%).
+  - Held to the video's own matched points: 1.026 in the middle (0.988 to 1.213); distance from them 4.3 in
+    before, 2.6 after.
+  - Frame against frame (0.75 and 2.5 s on): 2.7 in in the middle, 28% over 6 in; held 2.6 in and 26%.
+  - Thickness: half under 3.1 in, 80% under 6.3; 26% under 2 in, 22% over 6 in.
+  - 2,984,884 cubes; 2,802,515 on the page at 1.2 in (22.8 MB).
+  NOT KNOWN: whether the plane in the canopy and the phantom walls are gone (the owner's to see); what the 22%
+  of thick cubes are (brush, snow, or frames that disagree).
+
+MODAL after this: ABOUT $24.80 of $40 (195).
