@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $13.05 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $20.45 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9032,6 +9032,7 @@ the running total is the last line of this list).
   - 2026-12-18, the new capture's first two minutes at 1280 and at 1920 across (50402980394, 50403080009): 2,736 s
     and 3,133 s, about $1.60 (far more than the $0.30 reckoned: outdoor frames give many more points).
   RUNNING TOTAL after those: ABOUT $13.05, before the capture's whole solve (begun 23:37 UTC 2026-12-18).
+  2026-12-19, the capture's whole solve and its dense depth (204): about $7.40. RUNNING TOTAL ABOUT $20.45.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -9488,7 +9489,7 @@ Walk 1797627607573 (203), all 20 minutes: 4,803 frames at 4 a second, 1280 acros
 HOW IT RAN. HARD:
   - Matched in 17 min on the GPU (features 338 s, matching 614 s). The mapper's first try placed under ten frames
     from the pair it began with (24 s) and began again free to start elsewhere (202's rule).
-  - CUT OFF AT MODAL'S FIVE HOURS (S10 50411755617) with about 4,400 frames placed, and TAKEN UP from the last kept
+  - CUT OFF AT MODAL'S FIVE HOURS (S10 50411755617; 3,997 frames placed by 03:48 UTC, 72 min before the cut), and TAKEN UP from the last kept
     solve by the same dispatch with reuse=solve (50446809094): 45 min more of the mapper. So this walk needs about
     5.3 h of 16 CPUs at 3,000 points a frame; the old 640 walk took 4 h at 8,192.
   - THE LAST ADJUSTMENT (bundle_adjuster, 60 rounds) DID NOT END inside its 45 min and was stopped; the model the
@@ -9533,3 +9534,21 @@ SPECULATION:
     rule, which only leaves the damage out. The points those frames gave the sparse model are still in it.
   - A stretch misplaced by less than 3.3 ft a step, and with no break at either end, is not found by anything here.
 
+THE DENSE DEPTH ON IT (S10 50456960343, Depth Anything 3 with the solved cameras, every second frame, made=da3;
+/reference.html?walk=1797627607573&made=da3). HARD:
+  - 690 of the 4,656 frames left out by the path rule (1:04-1:36; 7:25-9:25, the minute either side of the 8:25
+    break; 14:51-15:11): 3,966 cameras given, 1,983 used in 198 goes, 922 s on the GPU. With them out, no ten
+    seconds of the kept path sits over 3 ft from the minute either side by the app's camera.
+  - Sky taken out: 10% of the cells. Kept by the fuse: 21% of the cells within 20 m (78% had too few frames agreeing;
+    1% seen through). 1,921,388 cubes, 1,813,061 on the page (1.2 in cubes).
+  - Each frame's depth held to the VIDEO'S OWN matched points (not the app's): multiplied by 1.024 in the middle,
+    0.945 to 1.223 for nine in ten; the depth's distance from those points 4.7 in before, 3.0 after (95%: 72 to 47).
+  - FRAME AGAINST FRAME: 3.8 in in the middle as the model gave it, 37% more than 6 in apart; held, 3.9 in and 36%.
+    Worse than the old lot's 640 video (21% and 24%, 199), and the holding again does not help it.
+  - Thickness: half the 20 in cubes with a face thinner than 3.5 in, 80% than 7.3; 24% under 2 in, 27% over 6 in
+    (the old walk: half under 3.0 in, 28% over 6).
+  NOT DONE: the page's matched-points layer and camera path still hold the misplaced frames and what they gave.
+  Whether the 37% is snow (little for a depth model to hold two frames together by) or this lot's brush is not known.
+
+MODAL after this: the whole solve about $6.95 (5.3 h and 1.5 h of 16 CPUs, 17 min of GPU, the 45 min of the adjustment
+that did not end among them), the dense about $0.40, the fetches cents. RUNNING TOTAL ABOUT $20.45 of $40 (195).
