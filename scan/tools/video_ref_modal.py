@@ -370,11 +370,57 @@ def dense_cloud(tag: str, size: int = 640, every: int = 2, minutes: int = 240) -
     return out
 
 
-@app.function(image=image, volumes={ROOT: vol}, timeout=600)
+def ties(best: str, far: int = 120):
+    """HOW EACH FRAME IS TIED TO THE REST OF THE WALK, from the solve's own model: of the solved points a frame sees,
+    how many are also seen by a frame more than `far` frames away in time (another pass, not its own neighbours). A
+    stretch held only by its neighbours can slide off as one body and nothing in it says so; a frame tied to other
+    passes cannot. -> (frame numbers, points seen, of them tied far), by frame number."""
+    import re
+    import struct
+    import numpy as np
+    b = open(os.path.join(best, "images.bin"), "rb").read()
+    m = struct.unpack_from("<Q", b, 0)[0]
+    o = 8
+    two = np.dtype([("x", "<f8"), ("y", "<f8"), ("id", "<i8")])
+    fr = []
+    for _ in range(m):
+        o += 64
+        e = b.index(b"\0", o); name = b[o:e].decode(); o = e + 1
+        c = struct.unpack_from("<Q", b, o)[0]; o += 8
+        ids = np.frombuffer(b, two, count=c, offset=o)["id"]; o += 24 * c
+        k = re.search(r"(\d+)\.jpg$", name)
+        if k:
+            fr.append((int(k.group(1)), np.unique(ids[ids >= 0])))
+    fr.sort(key=lambda f: f[0])
+    every = np.unique(np.concatenate([f[1] for f in fr])) if fr else np.zeros(0, np.int64)
+    lo = np.full(len(every), 1 << 60, np.int64); hi = np.zeros(len(every), np.int64)
+    for i, ids in fr:
+        j = np.searchsorted(every, ids)
+        lo[j] = np.minimum(lo[j], i); hi[j] = np.maximum(hi[j], i)
+    idx = np.array([f[0] for f in fr], np.int32)
+    n = np.array([len(f[1]) for f in fr], np.int32)
+    t = np.zeros(len(fr), np.int32)
+    for q, (i, ids) in enumerate(fr):
+        j = np.searchsorted(every, ids)
+        t[q] = int(((hi[j] - i > far) | (i - lo[j] > far)).sum())
+    return idx, n, t
+
+
+@app.function(image=image, volumes={ROOT: vol}, timeout=1200, memory=8192)
 def fetch(tag: str) -> dict:
+    import numpy as np
     d = f"{ROOT}/{tag}/out"
     vol.reload()
-    got = {n: open(os.path.join(d, n), "rb").read() for n in sorted(os.listdir(d)) if n in ("images.txt", "cameras.txt", "points.npz", "fused.ply")}
+    try:                 # made once for a solve, and again when the solve is newer
+        best = open(f"{ROOT}/{tag}/best.txt").read().strip()
+        tf = os.path.join(d, "ties.npz")
+        if not os.path.exists(tf) or os.path.getmtime(tf) < os.path.getmtime(os.path.join(best, "images.bin")):
+            idx, n, t = ties(best)
+            np.savez_compressed(tf, idx=idx, n=n, far=t)
+            vol.commit()
+    except Exception as ex:
+        print(f"    (how each frame is tied to other passes could not be read: {type(ex).__name__}: {str(ex)[:200]})", flush=True)
+    got = {n: open(os.path.join(d, n), "rb").read() for n in sorted(os.listdir(d)) if n in ("images.txt", "cameras.txt", "points.npz", "fused.ply", "ties.npz")}
     if os.path.exists(f"{ROOT}/{tag}/fps.txt"):
         got["fps.txt"] = open(f"{ROOT}/{tag}/fps.txt", "rb").read()
     return got
