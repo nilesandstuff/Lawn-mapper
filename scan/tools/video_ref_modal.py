@@ -198,6 +198,62 @@ def clone(src: str, dst: str) -> dict:
     return {"frames": len(os.listdir(f"{b}/frames")), "matches_mb": round(os.path.getsize(f"{b}/db.db") / 1e6)}
 
 
+@app.function(image=image, volumes={ROOT: vol}, timeout=60 * 60, cpu=4.0, memory=16384)
+def mend(tag: str, src: str, gone: list, apart: int = 64) -> dict:
+    """THE FRAMES A SOLVE PUT SOMEWHERE ELSE, TAKEN OUT AND LEFT TO BE PLACED AGAIN FROM THEIR NEIGHBOURS IN TIME
+    (2026-12-19, SCAN-PLAN 204-205: four stretches of the first whole capture sat 10 ft off, all the same way, each
+    well tied to other passes: tied to the wrong place). Under `tag` (cloned from `src`: frames and matches):
+      - `src`'s solved model with the frames numbered in `gone` deleted (COLMAP's image_deleter), kept as the solve
+        to take up from (snap/, as a solve cut off leaves it);
+      - in the matches, every tie between one of those frames and a frame more than `apart` frames away in time is
+        deleted: what misplaced them was a tie to another pass, and from the video alone the good far ties of those
+        frames cannot be told from the bad. Their neighbours in time still hold them at both ends.
+    solve() then takes it up: the mapper places every frame not in the model. -> counts."""
+    import re
+    import sqlite3
+    a, d = f"{ROOT}/{src}", f"{ROOT}/{tag}"
+    fr, db, log, snap = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt", f"{d}/snap"
+    vol.reload()
+    best = open(f"{a}/best.txt").read().strip()
+    names = sorted(x for x in os.listdir(fr) if x.endswith(".jpg"))
+    num = lambda nm: int(re.search(r"(\d+)\.jpg$", nm).group(1))
+    S = {int(g) for g in gone}
+    out = {"frames": len(names), "taken_out": len(S)}
+    if "image_deleter" not in subprocess.run(["colmap", "help"], capture_output=True, text=True).stdout:
+        raise RuntimeError("this COLMAP has no image_deleter")
+    with open(f"{d}/gone.txt", "w") as f:
+        f.write("\n".join(nm for nm in names if num(nm) in S) + "\n")
+    subprocess.run(["rm", "-rf", snap, f"{d}/sparse", f"{d}/out"])
+    keep = f"{snap}/0000000000"
+    os.makedirs(keep)
+    sh(["colmap", "image_deleter", "--input_path", best, "--output_path", keep, "--image_names_path", f"{d}/gone.txt"], log)
+    with open(os.path.join(keep, "images.bin"), "rb") as fh:
+        out["left_in_the_model"] = struct.unpack("<Q", fh.read(8))[0]
+    with open(f"{d}/snap-of.txt", "w") as f:
+        f.write(f"{len(names)} of every 1")
+    # the ties of those frames to frames far away in time
+    con = sqlite3.connect(db)
+    ids = {int(i): num(nm) for i, nm in con.execute("SELECT image_id, name FROM images") if re.search(r"(\d+)\.jpg$", nm)}
+    M = 2147483647
+    cut = {}
+    for table in ("two_view_geometries", "matches"):
+        pairs = [int(r[0]) for r in con.execute(f"SELECT pair_id FROM {table}")]
+        bad = []
+        for pid in pairs:
+            i, j = pid // M, pid % M
+            if i not in ids or j not in ids:
+                continue
+            if (ids[i] in S or ids[j] in S) and abs(ids[i] - ids[j]) > apart:
+                bad.append((pid,))
+        con.executemany(f"DELETE FROM {table} WHERE pair_id = ?", bad)
+        cut[table] = [len(bad), len(pairs)]
+    con.commit(); con.close()
+    out["ties_cut"] = cut
+    print(f"    MENDING: {len(S):,} frames taken out of the model ({out['left_in_the_model']:,} left in); of {cut['two_view_geometries'][1]:,} pairs of frames tied, {cut['two_view_geometries'][0]:,} cut (one of the frames taken out, the other more than {apart} frames away)", flush=True)
+    vol.commit()
+    return out
+
+
 @app.function(image=image, volumes={ROOT: vol}, timeout=5 * 60 * 60, cpu=16.0, memory=32768)
 def solve(tag: str, how: str = "mapper", every: int = 1, tol: float = 1.0) -> dict:
     """EVERY-SECOND-FRAME DID NOT HOLD on the wooded lot (S10 49960335232: 554 of 2,475 frames given a camera, then no
@@ -476,8 +532,25 @@ def fetch(tag: str) -> dict:
 
 @app.local_entrypoint()
 def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60, focal: float = 0.0, reuse: int = 0,
-         solve_every: int = 1, from_tag: str = "", tol: float = 1.0, feats: int = 8192):
+         solve_every: int = 1, from_tag: str = "", tol: float = 1.0, feats: int = 8192, gone: str = ""):
     t0 = time.time()
+    if reuse == 4:  # another name's solve mended: its misplaced frames taken out, their far ties cut, placed again
+        if not from_tag or from_tag == tag or not gone:
+            raise SystemExit("reuse mend: the name whose solve to mend (solve_from), other than this one, and the frames to take out")
+        g = json.load(open(gone))
+        if not g:
+            raise SystemExit("nothing to mend: no frame is named as misplaced")
+        print("  THE MATCHES COPIED from the other name: " + json.dumps(clone.remote(from_tag, tag)))
+        run = {"mend": mend.remote(tag, from_tag, g)}
+        print("  MENDING: " + json.dumps(run["mend"]))
+        run["solve"] = solve.remote(tag, how, 1, tol)
+        print("  SOLVED: " + json.dumps(run["solve"]))
+        os.makedirs(out, exist_ok=True)
+        for n, b in fetch.remote(tag).items():
+            with open(os.path.join(out, n), "wb") as f:
+                f.write(b)
+        print(f"  ALL OF IT: {round(time.time() - t0)} s.")
+        return
     if reuse == 2:  # what was matched before under this tag, solved (again, or taken up where a solve was cut off)
         if from_tag and from_tag != tag:
             print("  THE MATCHES COPIED from the other name: " + json.dumps(clone.remote(from_tag, tag)))

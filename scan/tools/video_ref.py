@@ -280,8 +280,10 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
       - where both sides are long, the misplaced stretch may end at a HOLE (`gap` frames or more the solve could not
         place): the shorter run from the break to a hole within `longest` frames is taken; failing a hole, the run
         to a single frame not placed or to a step of 2.5 times the middle one;
-      - failing those, nothing in the path bounds the stretch and nothing in it says which side slid, so `longest`
-        frames EITHER SIDE of the break are left out, and the break is said as a tear. (TRIED AND DROPPED,
+      - failing those, nothing in the path bounds the stretch. If the stretches already told all sit ONE WAY (the
+        first whole capture: four of them, each 10 ft the same way), the break's own jump says which side: a jump
+        that way goes into a misplaced stretch, a jump back comes out of one, and `longest` frames on that side are
+        left out. Otherwise `longest` frames EITHER SIDE, and the break is said as a tear. (TRIED AND DROPPED,
         2026-12-19: "the side less tied to other passes is the one that slid", by the share of a frame's solved
         points also seen from more than 30 s away. The stretches the path shows as misplaced were tied 16%, 33% and
         37-55% where the walk's middle is 13%: a misplaced stretch is tied to other passes as well as a good one,
@@ -298,6 +300,22 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
     g0 = np.diff(idx); s0 = np.linalg.norm(np.diff(C, axis=0), axis=1)
     med = float(np.median(s0[g0 == 1])) if (g0 == 1).sum() else float(np.median(s0 / g0))
     left, tears = [], []
+
+    def arrow(found):        # the jump into each stretch of 5 frames or more already told, and the jump out of it turned round
+        v, k = [], 0
+        for a, b, _, _ in found:
+            if b - a + 1 < 5:
+                continue
+            k += 1
+            if a > 0 and idx[a] - idx[a - 1] == 1:
+                v.append(C[a] - C[a - 1])
+            if b < n - 1 and idx[b + 1] - idx[b] == 1:
+                v.append(C[b] - C[b + 1])
+        if k < 2 or len(v) < 2:         # two stretches at least: one alone has no "all"
+            return None
+        v = np.array(v); m = v.mean(0)
+        # one way only if they agree among themselves
+        return m if np.linalg.norm(m) > 0.7 * float(np.mean(np.linalg.norm(v, axis=1))) else None
     for _ in range(8):
         al = np.flatnonzero(~out)
         if len(al) < 3:
@@ -337,7 +355,17 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
                 b = i + 1
                 while b + 1 <= ends[k + 1] and idx[al[b + 1]] - idx[al[i + 1]] < longest:
                     b += 1
-                last.append((a, b, "a minute either side, which side slid not being told", st[i], int(al[i])))
+                # ... unless the stretches already told all sit ONE WAY (one look-alike place, one thing moved): a jump
+                # that way goes INTO a misplaced stretch (the side after it), a jump back comes out of one (before it)
+                J = C[al[i + 1]] - C[al[i]]
+                way = arrow(left)
+                cs = float(J @ way / (np.linalg.norm(J) * np.linalg.norm(way))) if way is not None else 0.0
+                if cs > 0.7:
+                    last.append((i + 1, b, "the minute after it: the jump goes the way the other stretches sit", st[i], int(al[i])))
+                elif cs < -0.7:
+                    last.append((a, i, "the minute before it: the jump comes back the way the other stretches sit", st[i], int(al[i])))
+                else:
+                    last.append((a, b, "a minute either side, which side slid not being told", st[i], int(al[i])))
         if not new:
             new = [x[:4] for x in last]
             tears += [(x[4], float(x[3])) for x in last]
@@ -685,6 +713,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             M = np.eye(4); M[:3, :3] = Cmp["Bw"][i]; M[:3, 3] = Cmp["Cw"][i]
             fr.append({"name": f"f{c[0]:06d}.jpg", "c2w": [round(float(v), 6) for v in M.ravel()]})
         json.dump({"camera": K, "frames": fr, "unitM": Cmp["F"]["s"]}, open(os.path.join(out, "poses.json"), "w"))
+        json.dump([int(c[0]) for i, c in enumerate(cams) if gone[i]], open(os.path.join(out, "gone.json"), "w"))     # frame numbers, for a mending (video_ref_modal.mend)
         print(f"  The camera as solved: {K['model']}, focal length {K['fx']:.1f} px of {K['w']} across.")
         # HOW WELL THE POINTS SIT IN THE PICTURES THEY WERE SOLVED FROM, AS AN ANGLE (2026-12-18, the owner: is the
         # extra resolution of a 1920 recording usable?). A pixel of a wider frame is a smaller angle; if the miss in
