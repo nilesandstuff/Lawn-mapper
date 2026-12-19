@@ -269,6 +269,40 @@ def own_path(cams):
     return st / max(np.median(st), 1e-12), tn
 
 
+def path_breaks(idx, C, least=1.0, times=5.0, longest=480, back=0.35):
+    """WHERE THE VIDEO'S OWN PATH BREAKS, the app's track not asked. A phone at a walk does not move ten feet in a
+    quarter second, so a step over `least` m and `times` the middle step (for each frame between the two) is a break in
+    the solve. Breaks whose jumps ADD UP TO NOTHING (out, and back within `longest` frames; the sum under `back` of
+    the largest) fence in a stretch the solve put somewhere else: those frames are misplaced, and what a dense depth
+    would draw from them is a second copy of the yard ten feet off. A break that never comes back is a TEAR: both
+    sides hold together and neither can be called the wrong one from the video alone.
+    idx (n,) frame numbers in order; C (n, 3) centres in metres.
+    -> (out (n,) bool: the frames in a fenced stretch, stretches [(first, last, m out)], tears [(i, m)])."""
+    n = len(idx)
+    out = np.zeros(n, bool)
+    if n < 20:
+        return out, [], []
+    d = np.diff(C, axis=0); g = np.diff(idx).astype(float); st = np.linalg.norm(d, axis=1)
+    med = float(np.median(st[g == 1])) if (g == 1).sum() else float(np.median(st / g))
+    br = np.flatnonzero(st > np.maximum(least, times * med * g))
+    stretches, tears, k = [], [], 0
+    while k < len(br):
+        S = d[br[k]].copy(); big = st[br[k]]; m = k + 1; hit = -1
+        while m < len(br) and br[m] - br[k] <= longest:
+            S = S + d[br[m]]; big = max(big, st[br[m]])
+            if np.linalg.norm(S) < back * big:
+                hit = m
+                break
+            m += 1
+        if hit < 0:
+            tears.append((int(br[k]), float(st[br[k]]))); k += 1
+            continue
+        out[br[k] + 1: br[hit] + 1] = True
+        stretches.append((int(br[k] + 1), int(br[hit]), float(big)))
+        k = hit + 1
+    return out, stretches, tears
+
+
 def compare(cams, fps, tr):
     """Steps 2 and 3. -> the fit, the reference's cameras in the walk's frame, the per-frame swap G (session to
     reference, as R and the two centres), and the numbers."""
@@ -517,6 +551,35 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     if Cmp is None:
         print("  The two paths could not be laid together (the clocks' offset not found).")
         return 1
+    # THE FRAMES THE SOLVE PUT SOMEWHERE ELSE (2026-12-19: the first whole capture-only walk, 4,656 frames in one
+    # piece, had five moments of a 9-13 ft step in a quarter second). Found from the video's own path alone; they are
+    # left out of poses.json, so no depth is drawn from them. The app's camera is asked only as a second witness of
+    # each break (did the gap between the two cameras change across it?), and decides nothing.
+    idx_all = np.array([c[0] for c in cams])
+    gone, stretches, tears = path_breaks(idx_all, Cmp["Cw"])
+    try:
+        when = lambda i: f"{int(Cmp['ft'][i] // 60)}:{int(Cmp['ft'][i] % 60):02d}"
+        def witness(i, j):       # the change in (video - app) from the 5 s before frame i to the 5 s after frame j
+            ft_, D = Cmp["ft"], Cmp["Cw"] - Cmp["P"]
+            a = Cmp["ok"] & ~gone & (ft_ >= ft_[i] - 5) & (ft_ <= ft_[i]); b = Cmp["ok"] & ~gone & (ft_ >= ft_[j]) & (ft_ <= ft_[j] + 5)
+            return float(np.linalg.norm(np.median(D[b], axis=0) - np.median(D[a], axis=0))) if a.sum() >= 3 and b.sum() >= 3 else float("nan")
+        def inside(i, j):        # how far the stretch's own (video - app) sits from the 5 s either side of it
+            ft_, D = Cmp["ft"], Cmp["Cw"] - Cmp["P"]
+            s_ = np.zeros(len(ft_), bool); s_[i:j + 1] = True; s_ &= Cmp["ok"]
+            o = Cmp["ok"] & ~gone & (((ft_ >= ft_[i] - 5) & (ft_ < ft_[i])) | ((ft_ > ft_[j]) & (ft_ <= ft_[j] + 5)))
+            return float(np.linalg.norm(np.median(D[s_], axis=0) - np.median(D[o], axis=0))) if s_.sum() >= 1 and o.sum() >= 3 else float("nan")
+        if not stretches and not tears:
+            print("  WHERE THE VIDEO'S OWN PATH BREAKS (a step over 3.3 ft and 5 times the middle step; the app's track not asked): nowhere.")
+        else:
+            print(f"  WHERE THE VIDEO'S OWN PATH BREAKS (a step over 3.3 ft and 5 times the middle step; the app's track not asked): {len(stretches)} stretch(es) it jumps out to and comes back from, {int(gone.sum()):,} frames in all, LEFT OUT of the cameras a depth is drawn from; {len(tears)} break(s) it does not come back from.")
+            if stretches:
+                print("    Out and back (from-to, frames, the jump; then, by the app's camera as a second witness, how far the stretch sits from the 5 s either side): "
+                      + "; ".join(f"{when(a)}-{when(b)} {b - a + 1} fr {m * FT:.1f} ft, {inside(a, b) * FT:.1f} ft" for a, b, m in stretches[:40]) + ".")
+            if tears:
+                print("    Not come back from (at, the jump; then, by the app's camera, how far the gap between the two cameras moved across it): "
+                      + "; ".join(f"{when(i)} {m * FT:.1f} ft, {witness(i, i + 1) * FT:.1f} ft" for i, m in tears[:40]) + ".")
+    except Exception as e:
+        print(f"  (the path's breaks not said: {e})")
     # EVERY SOLVED FRAME'S CAMERA IN THE WALK'S OWN FRAME AND METRES (poses.json): what a dense-depth model is given,
     # so that its depth comes out in the walk's frame with nothing more to fit (scan/tools/video_dense_modal.py)
     try:
@@ -526,6 +589,8 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
              "cx": pr[1] if cam[1] in ("SIMPLE_PINHOLE", "SIMPLE_RADIAL", "RADIAL") else pr[2], "cy": pr[2] if cam[1] in ("SIMPLE_PINHOLE", "SIMPLE_RADIAL", "RADIAL") else pr[3], "model": cam[1]}
         fr = []
         for i, c in enumerate(cams):
+            if gone[i]:
+                continue
             M = np.eye(4); M[:3, :3] = Cmp["Bw"][i]; M[:3, 3] = Cmp["Cw"][i]
             fr.append({"name": f"f{c[0]:06d}.jpg", "c2w": [round(float(v), 6) for v in M.ravel()]})
         json.dump({"camera": K, "frames": fr, "unitM": Cmp["F"]["s"]}, open(os.path.join(out, "poses.json"), "w"))
