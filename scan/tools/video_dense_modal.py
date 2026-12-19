@@ -629,7 +629,8 @@ def things(tag: str, score: float = 0.5, grow: int = 16, far: int = 120) -> dict
     t0 = time.time()
     d = f"{ROOT}/{tag}"
     fr, mk = f"{d}/frames", f"{d}/masks"
-    subprocess.run(["rm", "-rf", mk]); os.makedirs(mk)
+    import shutil
+    shutil.rmtree(mk, ignore_errors=True); os.makedirs(mk)
     names = sorted(x for x in os.listdir(fr) if x.endswith(".jpg"))
     model = torchvision.models.detection.maskrcnn_resnet50_fpn_v2(weights="DEFAULT").eval().cuda()
     weights.commit()
