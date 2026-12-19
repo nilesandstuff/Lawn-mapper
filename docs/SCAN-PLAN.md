@@ -9552,3 +9552,70 @@ THE DENSE DEPTH ON IT (S10 50456960343, Depth Anything 3 with the solved cameras
 
 MODAL after this: the whole solve about $6.95 (5.3 h and 1.5 h of 16 CPUs, 17 min of GPU, the 45 min of the adjustment
 that did not end among them), the dense about $0.40, the fetches cents. RUNNING TOTAL ABOUT $20.45 of $40 (195).
+
+## 205. The owner's look at the whole capture's twin; the misplaced stretches mended (2026-12-19)
+
+THE OWNER'S LOOK at /reference.html?walk=1797627607573&made=da3 (2026-12-19, with two screenshots):
+  - "Initial impressions are that this was very impressive... I'm very optimistic that the proportions look
+    overwhelmingly very believable... And the surfaces with many points are very uniform and the correct shape".
+  - "there is one obvious plane of "sky" points... it's not maybe not accurate to call them sky points, because the
+    plane does overlap with a real tree canopy... It's just that the tree obviously doesn't contain that shape".
+  - "there's only a few phantom walls. Most are clustered in the same area, the front of one building": a few
+    close to the right spot, and one "blatantly wrong".
+  - "trees are a bit disappointing. Trunks are pretty good, but there's definitely vague clusters where tree
+    branches sort of generally are... even thick branches and evergreens aren't really showing their shapes well."
+  - "there's some areas that don't have as much detail as i would've thought. Quite possible they fell in that
+    omitted stretch... But i passed through that stretch multiple times... Like 4 or 5 times honestly. NOTE: right
+    in the center of that sparse area, there may have been a car that changed position... the area with the sparse
+    points is right next to the area with the phantom walls."
+  - "690 frames omitted is definitely a lot... If that could be fixed with a supplemental video, i can live with
+    that. Remember, we're not trying to make a reliable pipeline, we just need to build a one time excellent twin."
+  - "we captured almost 30,000 based on 24fps and 20 minutes. That's a big disparity. Either we should've used
+    more, or we recorded too many." And: "there were a couple very brief stutters in the recording."
+  The tape measurements are still to come from the owner.
+
+HARD, the misplaced stretches (S10 50470835203 and the align-only fetches before it):
+  - ALL OF THEM SIT THE SAME WAY. Each stretch's shift from the kept path round it, as an arrow in the walk's own
+    axes (ft; by the app's camera, a second witness that decides nothing): 1:04-1:36 [+7.2, +1.4, -7.5]; the 40 s
+    before 8:25 [+3.9 to +7.6, about 0, -4.2 to -5.9], growing over those 40 s; 14:51-15:11 [+7.1, +0.8, -5.6].
+    About 10 ft, level, one direction. The frames after 8:25 sit within 1 ft: at that break the BEFORE side is the
+    one misplaced. So path_breaks now tells the side of a break nothing bounds from the way the other stretches
+    sit (two or more of them, agreeing): 450 frames left out, not 690.
+  - A DETECTOR FOR WHAT CAN MOVE (torchvision's Mask R-CNN, COCO: person, bicycle, car, motorcycle, bus, truck;
+    every one of the 4,803 frames, about 690 s of GPU): something in 542 frames (person 456, the owner's own
+    shadow or limbs not told from a person; bicycle 26, car 34, motorcycle 3, bus 1, truck 38). Of the solved
+    points 0.4% lie on such a thing, of the points tied to another pass 0.7%. The ten-second windows with 5% or
+    more: 1:50, 10:00, 19:10. None is at a misplaced stretch. So a solve with those things masked out (built:
+    reuse=frames) was NOT run: nothing says it would change them.
+
+HARD, THE MEND (S10 50472333648; video_ref_modal.mend, reuse=mend; tag -mended): the 450 frames deleted from the
+solved model, their ties to frames more than 64 frames (16 s) off in time cut in the matches (6,964 of 83,966
+pairs), and the mapper left to place them again from their neighbours in time. 57 min of solve.
+  - 4,644 of 4,803 frames placed, one piece, 923,864 points; miss 0.57 px in the middle (as before).
+  - 1:04-1:36 and 14:51-15:11 CAME BACK RIGHT: no break at either, and no ten seconds of the kept path over 3 ft
+    from the minute either side by the app's camera.
+  - ONE BREAK IS LEFT, at 8:23 (120 in in a quarter second; the app's camera 2 in). The stretch before it again
+    drifts off the same way, held by its neighbours in time alone this time: by ten seconds from 7:23, 0.9, 1.6,
+    4.8, 8.2, 9.9, 10.4 ft off, then 0.8 ft from 8:23 on. So this stretch is not misplaced by a tie to another
+    pass: its own chain of frames slides, 10 ft over 40 s, and the others had been tied to what it built.
+  - Steps over 5 times the middle one: 0.0% (was 0.1%); the longest 15 times (was 20).
+  - THE APP'S CAMERA AGAINST THE VIDEO'S over the whole walk: 8.6 in in the middle, 16.2 on 80%, 34.1 on 95%
+    (the first solve: 16.0, 27.5, 89.0). Fifteen seconds at a time: 1.9 in, 4.1 on 80%, 9.6 on 95% (was 2.7, 5.5,
+    36.0). By tenths of the walk: 19, 24, 7, 6, 9, 6, 9, 10, 5, 10 in (was 38, 30, 12, 16, 21, 16, 13, 14, 9, 14).
+    Pointing 0.87 degrees (was 1.09). The video's unit 5.0464 m (was 5.0209). As ever these say nothing of the
+    AR's overall size: the size is the one thing taken from the walk.
+  So half of what 204 gave as the app's wander was the reference's own misplaced stretches pulling the one fit.
+
+SPECULATION:
+  - Why the chain before 8:23 slides is not known. A car driven off or in during those 40 s with the camera
+    following it would do it (the owner's own thought), and so would a front of look-alike parts met from one
+    frame to the next. The detector found no vehicle there; snow may hide one from it. Nobody here has looked at
+    the pictures.
+  - The first solve's other two stretches were then tied to the points this one built ten feet off; that is why
+    all sat one way, and why cutting their far ties put them right.
+
+NEXT (running as this is written): the dense depth on the mended solve, every frame, with the keep rule changed
+for the plane in the canopy (an agreeing frame must be from another go of the depth model; 3 agreeing frames
+beyond 8 m, 4 beyond 14 m); and A SECOND MEND of the minute before 8:23, taken out again and placed with the
+matches WHOLE (reuse=mend, mend_ties: the passes it is tied to now stand where they should). In a mended solve a
+break nothing bounds is told by the frames the first solve had shown as misplaced (path_breaks `before`).
