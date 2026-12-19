@@ -9619,3 +9619,26 @@ for the plane in the canopy (an agreeing frame must be from another go of the de
 beyond 8 m, 4 beyond 14 m); and A SECOND MEND of the minute before 8:23, taken out again and placed with the
 matches WHOLE (reuse=mend, mend_ties: the passes it is tied to now stand where they should). In a mended solve a
 break nothing bounds is told by the frames the first solve had shown as misplaced (path_breaks `before`).
+
+THE DENSE DEPTH ON THE MENDED SOLVE (S10 50534941133, the page made again by 50538712890; made=da3b;
+/reference.html?walk=1797627607573&made=da3b). HARD:
+  - In a mended solve the break at 8:23 is told by the frames the first solve had shown as misplaced: the minute
+    before it, 240 frames, left out (7:23-8:23). 4,404 cameras given and EVERY ONE used (the drawing before: every
+    second of 3,966), 440 goes of 20, the pictures at 504 across; 1,995 s on the GPU.
+  - Sky taken out 9%. KEPT 28% of the cells within 20 m (was 21%); too few frames agreeing 72%. Of those, by the
+    two new rules: agreed with only by frames of its own go 3.0%; beyond 8 m and short of 3 agreeing frames (4
+    beyond 14 m) 1.2%. So the new rules take out about 4% of the cells; whether the plane in the canopy is among
+    them is the owner's to see.
+  - Held to the video's own matched points: multiplied by 1.027 in the middle (0.981 to 1.232 for nine in ten);
+    the depth's distance from those points 4.3 in before, 2.6 after.
+  - FRAME AGAINST FRAME: 2.7 in in the middle as given, 28% over 6 in; held 2.6 in and 26%. NOT TO BE SET BESIDE
+    the 3.8 in and 37% of the drawing before: here a frame is carried to the 3rd and 10th frame on of EVERY frame
+    (0.75 and 2.5 s on); there to the 3rd and 10th of every second frame (1.5 and 5 s on). Frames nearer in time
+    agree better by themselves.
+  - Thickness: half the 20 in cubes with a face thinner than 3.1 in, 80% than 6.2; 26% under 2 in, 21% over 6 in
+    (the drawing before: 3.5, 7.3, 24%, 27%).
+  - 2,793,366 cubes; 2,617,959 on the page at 1.2 in (the page's limit raised from 2.5 to 3.2 million points: at
+    2.5 the first file of this drawing had been thinned to 1,573,584 two-inch cubes, coarser than the one before).
+  - A drawing is now kept on the volume under its own name (dense-<keep_as>.ply) and can be fetched again with
+    nothing drawn (dense_again), so the page's file can be remade for cents.
+  NOT DONE: the page's matched-points layer still holds what the 240 frames gave.
