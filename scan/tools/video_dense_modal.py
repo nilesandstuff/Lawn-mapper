@@ -314,7 +314,7 @@ def well_inside(mask, r=3):
     n = c[y1][:, x1] - c[y0][:, x1] - c[y1][:, x0] + c[y0][:, x0]
     return mask & (n == (y1 - y0)[:, None] * (x1 - x0)[None, :])
 
-def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 0.015)):
+def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 0.015), farther=((8.0, 1), (14.0, 1))):
     """WHICH CELLS ARE KEPT (2026-12-17; before it, "two frames in the same 4 cm cube", which a go's frames passed
     together when the whole go sat too near or too far: the walls in layers). As a many-view stereo fuses its depth
     pictures: a cell's point is carried into up to `most` OTHER frames that stand within `near` metres looking within
@@ -329,15 +329,22 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
     depth can be a little wrong; sky is not a little wrong). Only sky well inside the sky counts (3 cells from its
     edge), so a roof's own edge is not voted off by a camera a cell out. The sky's false points stand far behind the
     thing they hang off, so from another place they slide out over the open sky.
+    A FLAT SHEET HUNG IN A CANOPY (2026-12-19, the owner's look at the first whole capture: "one obvious plane of
+    'sky' points... the plane does overlap with a real tree canopy... the tree obviously doesn't contain that shape";
+    an overcast day, so no sure sky to see through it). Two things let it through: the frames that agreed were of
+    the SAME GO (one answer of the model, agreeing with itself by construction), and far off two frames are a thin
+    witness. So: one of the agreeing frames at least must be of ANOTHER GO (where goes are told), and a point beyond
+    8 m needs 3 agreeing frames, beyond 14 m 4 (`farther`).
     F: [(depth (H,W) float32, 0 where the model gave no sure answer; K for that picture; camera-to-world; colours;
-    and, where the model says which cells are sure sky, that (H,W) bool)].
+    where the model says which cells are sure sky, that (H,W) bool, else None; and which go it came of)].
     -> counts."""
     import numpy as np
     n = len(F)
     C = np.array([f[2][:3, 3] for f in F]); A = np.array([f[2][:3, 2] for f in F])
     cosT = np.cos(np.radians(turn))
-    tally = {"cells": 0, "kept": 0, "too_few_agree": 0, "seen_through": 0, "no_other_frame": 0, "by_sky": 0}
+    tally = {"cells": 0, "kept": 0, "too_few_agree": 0, "seen_through": 0, "no_other_frame": 0, "by_sky": 0, "own_go_only": 0, "far_and_too_few": 0}
     skies = [well_inside(f[4]) if len(f) > 4 and f[4] is not None else None for f in F]
+    go = np.array([f[5] if len(f) > 5 and f[5] is not None else -1 - k for k, f in enumerate(F)])
     said = time.time()
     for i in range(n):
         d, K, c2w, rgb = F[i][:4]
@@ -356,7 +363,10 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
         cand = cand[np.argsort(np.abs(cand - i), kind="stable")]
         if len(cand) > most:
             cand = cand[np.unique(np.linspace(0, len(cand) - 1, most).round().astype(int))]
-        sup = np.zeros(len(z), np.int16); vio = np.zeros(len(z), np.int16); sky = np.zeros(len(z), np.int16)
+        sup = np.zeros(len(z), np.int16); vio = np.zeros(len(z), np.int16); sky = np.zeros(len(z), np.int16); oth = np.zeros(len(z), np.int16)
+        want = np.full(len(z), need, np.int16)
+        for dist, more in farther:
+            want += (z > dist) * more
         for j in cand:
             d2, K2, c2 = F[j][:3]
             Y = (X - c2[:3, 3]) @ c2[:3, :3]
@@ -368,12 +378,17 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
             o = np.zeros(len(z)); o[ok] = d2[vv[ok], uu[ok]]
             has = o > 0.25
             t = np.maximum(tol[0], tol[1] * zz)
-            sup += has & (np.abs(o - zz) <= t)
+            agree = has & (np.abs(o - zz) <= t)
+            sup += agree
+            if go[j] != go[i]:
+                oth += agree
             vio += has & (o > zz + 2 * t)
             if skies[j] is not None:
                 hit = np.zeros(len(z), bool); hit[ok] = skies[j][vv[ok], uu[ok]]
                 sky += hit
-        few = sup < need
+        few = (sup < want) | (oth < 1)
+        tally["far_and_too_few"] += int(((sup >= need) & (sup < want)).sum())
+        tally["own_go_only"] += int(((sup >= want) & (oth < 1)).sum())
         through = ~few & (sup <= vio + 2 * sky)
         tally["by_sky"] += int((through & (sup > vio)).sum())
         keep = ~few & ~through
@@ -384,7 +399,7 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
             print(f"    fusing: {i + 1:,} of {n:,} frames", flush=True)
     c = max(1, tally["cells"])
     print(f"    WHICH CELLS WERE KEPT (agreed with by {need} other frames or more, and by more than see through it): {tally['kept']:,} of {tally['cells']:,} cells with a depth within {far:.0f} m ({100 * tally['kept'] / c:.0f}%); "
-          f"too few other frames agreed {100 * tally['too_few_agree'] / c:.0f}%; more frames saw through it than agreed {100 * tally['seen_through'] / c:.0f}% (of those, only because a frame showed open sky there: {tally['by_sky']:,} cells, {100 * tally['by_sky'] / c:.1f}%); no other frame stood near {100 * tally['no_other_frame'] / c:.0f}%.", flush=True)
+          f"too few other frames agreed {100 * tally['too_few_agree'] / c:.0f}%; more frames saw through it than agreed {100 * tally['seen_through'] / c:.0f}% (of those, only because a frame showed open sky there: {tally['by_sky']:,} cells, {100 * tally['by_sky'] / c:.1f}%); no other frame stood near {100 * tally['no_other_frame'] / c:.0f}%. Among the too few: agreed with only by frames of its own go {100 * tally['own_go_only'] / c:.1f}%; far off (3 wanted beyond 8 m, 4 beyond 14) and short of that {100 * tally['far_and_too_few'] / c:.1f}%.", flush=True)
     return tally
 
 
@@ -519,8 +534,8 @@ def mapanything(tag: str, poses: str, stride: int = 2, chunk: int = 32, far: flo
     return out
 
 
-@app.function(image=img_da, gpu=GPU, volumes={ROOT: vol, "/w": weights}, timeout=4 * 60 * 60, cpu=4.0, memory=32768)
-def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.0, limit: int = 0, which: str = "depth-anything/DA3NESTED-GIANT-LARGE-1.1") -> dict:
+@app.function(image=img_da, gpu=GPU, volumes={ROOT: vol, "/w": weights}, timeout=5 * 60 * 60, cpu=4.0, memory=65536)
+def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.0, limit: int = 0, which: str = "depth-anything/DA3NESTED-GIANT-LARGE-1.1", res: int = 504) -> dict:
     import inspect
     import numpy as np
     import torch
@@ -530,7 +545,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     use, goes = plan(names, stride, chunk)
     if limit:
         goes = goes[:limit]
-    print(f"    {len(names):,} solved frames on the volume; {len(use):,} used, in {len(goes)} goes of up to {chunk}", flush=True)
+    print(f"    {len(names):,} solved frames on the volume; {len(use):,} used, in {len(goes)} goes of up to {chunk}; the pictures given at {res} across", flush=True)
     from depth_anything_3.api import DepthAnything3
     model = DepthAnything3.from_pretrained(which).to(device=torch.device("cuda"))
     weights.commit()
@@ -548,7 +563,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
         try:
             with torch.no_grad():
                 pred = model.inference(image=[os.path.join(fr, n) for n in ns], extrinsics=ext, intrinsics=ixt, align_to_input_ext_scale=True, infer_gs=False,
-                                       ref_view_strategy="middle", process_res=504, process_res_method="upper_bound_resize")
+                                       ref_view_strategy="middle", process_res=res, process_res_method="upper_bound_resize")
         except Exception as ex:
             src = ""
             try:
@@ -590,7 +605,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
             got.append((i, np.where(clear, dep[j], 0), Kp[j], c, cut, imgs[j], clear & ((c >= cut) if c is not None else True), sure[j].copy()))
         for (i, d, kp, c, cut, im, ok, sj), sz in zip(got, hold.go([(use[g[0]], g[1], g[2], g[6]) for g in got])):
             across.add(d, kp, c2w[use[i]], ok, sz)
-            store.append((np.where(ok, d * sz, 0).astype(np.float32), kp, c2w[use[i]], np.ascontiguousarray(im), sj))
+            store.append((np.where(ok, d * sz, 0).astype(np.float32), kp, c2w[use[i]], np.ascontiguousarray(im), sj, b))
             done += 1
         if time.time() - said > 60:
             said = time.time()
@@ -598,7 +613,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     os.makedirs(f"{ROOT}/{tag}/out", exist_ok=True)
     print(f"    SKY TAKEN OUT: {100 * skyc[0] / max(1, skyc[1]):.0f}% of the cells of the frames used. (Beside the sure sky, by colour and distance, over every frame of every go: {skyc[2]:,} cells more than the model's own.)", flush=True)
     del model
-    out["fused"] = fuse(store, far, cloud)
+    out["fused"] = fuse(store, far, cloud, step=2 if res <= 600 else 3)
     cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-da3.ply", min_frames=1)
     out.update(frames=done, cubes=cubes, seconds=round(time.time() - t0), held=hold.say(), frame_against_frame=across.say(), sky_pct=round(100 * skyc[0] / max(1, skyc[1])))
     vol.commit()
@@ -707,14 +722,14 @@ def things(tag: str, score: float = 0.5, grow: int = 16, far: int = 120) -> dict
 
 
 @app.local_entrypoint()
-def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", stride: int = 2, chunk: int = 0, far: float = 20.0, limit: int = 0):
+def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", stride: int = 2, chunk: int = 0, far: float = 20.0, limit: int = 0, res: int = 504):
     t0 = time.time()
     if model == "things":
         print("  WHAT CAN MOVE: " + json.dumps(things.remote(tag)))
         return
     p = open(poses).read()
     if model == "da3":
-        r = da3.remote(tag, p, stride, chunk or 20, far, limit)
+        r = da3.remote(tag, p, stride, chunk or 20, far, limit, "depth-anything/DA3NESTED-GIANT-LARGE-1.1", max(280, min(1512, res)))
     else:
         r = mapanything.remote(tag, p, stride, chunk or 32, far, limit)
     print("  DENSE: " + json.dumps(r))
