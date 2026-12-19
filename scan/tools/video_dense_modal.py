@@ -611,9 +611,106 @@ def fetch(tag: str, name: str) -> bytes:
     return open(f"{ROOT}/{tag}/out/{name}", "rb").read()
 
 
+@app.function(image=base, gpu=GPU, volumes={ROOT: vol, "/w": weights}, timeout=2 * 60 * 60, cpu=4.0, memory=16384)
+def things(tag: str, score: float = 0.5, grow: int = 16, far: int = 120) -> dict:
+    """WHAT CAN MOVE, FOUND IN THE FRAMES (2026-12-19, the owner: "there may have been a car that changed position...
+    showed up partway through the recording, or left"; SCAN-PLAN 204: every stretch the solve misplaced sits 9-13 ft
+    off and is well tied to other passes). A solve takes the world as still: a car matched between two passes that
+    it moved between ties the frames that see it to where it was. A detector of everyday things (torchvision's
+    Mask R-CNN on COCO) marks people and vehicles in every frame; the marks, grown by `grow` px, are written as
+    masks beside the frames (masks/<frame>.png, black where no feature is to be taken: COLMAP's own form), and are
+    held against the solve already made: of each frame's solved points, how many sit on such a thing, and of those
+    TIED TO ANOTHER PASS (also seen by a frame more than `far` frames away), how many. Counts only in the log."""
+    import struct
+    import numpy as np
+    import torch
+    import torchvision
+    from PIL import Image
+    t0 = time.time()
+    d = f"{ROOT}/{tag}"
+    fr, mk = f"{d}/frames", f"{d}/masks"
+    subprocess.run(["rm", "-rf", mk]); os.makedirs(mk)
+    names = sorted(x for x in os.listdir(fr) if x.endswith(".jpg"))
+    model = torchvision.models.detection.maskrcnn_resnet50_fpn_v2(weights="DEFAULT").eval().cuda()
+    weights.commit()
+    KIND = {1: "person", 2: "bicycle", 3: "car", 4: "motorcycle", 6: "bus", 8: "truck"}
+    seen = {k: 0 for k in KIND.values()}
+    area = np.zeros(len(names), np.float32)
+    marks = {}
+    with torch.no_grad():
+        for b in range(0, len(names), 8):
+            ims = [torch.from_numpy(np.asarray(Image.open(os.path.join(fr, n)).convert("RGB")).copy()).permute(2, 0, 1).float().div(255).cuda() for n in names[b:b + 8]]
+            for q, r in enumerate(model(ims)):
+                keep = [i for i in range(len(r["labels"])) if int(r["labels"][i]) in KIND and float(r["scores"][i]) >= score]
+                if not keep:
+                    continue
+                for k in {KIND[int(r["labels"][i])] for i in keep}:
+                    seen[k] += 1
+                m = (r["masks"][keep, 0] > 0.5).any(0).float()[None, None]
+                m = torch.nn.functional.max_pool2d(m, 2 * grow + 1, 1, grow)[0, 0] > 0
+                area[b + q] = float(m.float().mean())
+                mm = m.cpu().numpy()
+                marks[names[b + q]] = mm
+                Image.fromarray(np.where(mm, 0, 255).astype(np.uint8)).save(os.path.join(mk, names[b + q] + ".png"))
+            if b % 800 == 0:
+                print(f"    {b:,} of {len(names):,} frames looked at ({time.time() - t0:.0f} s)", flush=True)
+    vol.commit()
+    out = {"frames": len(names), "frames_with_something": int((area > 0).sum()), "by_kind": seen, "picture_share_where_any": round(float(area[area > 0].mean()), 3) if (area > 0).any() else 0.0}
+    print(f"    WHAT CAN MOVE: in {out['frames_with_something']:,} of {len(names):,} frames (frames with each kind: " + ", ".join(f"{k} {v:,}" for k, v in seen.items() if v) + f"); where there is any it covers {100 * out['picture_share_where_any']:.0f}% of the picture in the middle of cases, grown by {grow} px.", flush=True)
+    # AGAINST THE SOLVE ALREADY MADE
+    try:
+        best = open(f"{d}/best.txt").read().strip()
+        bb = open(os.path.join(best, "images.bin"), "rb").read()
+        m = struct.unpack_from("<Q", bb, 0)[0]
+        o = 8
+        two = np.dtype([("x", "<f8"), ("y", "<f8"), ("id", "<i8")])
+        F = []
+        for _ in range(m):
+            o += 64
+            e = bb.index(b"\0", o); name = os.path.basename(bb[o:e].decode()); o = e + 1
+            c = struct.unpack_from("<Q", bb, o)[0]; o += 8
+            pt = np.frombuffer(bb, two, count=c, offset=o); o += 24 * c
+            pt = pt[pt["id"] >= 0]
+            F.append((int(name[1:7]), name, pt["x"].copy(), pt["y"].copy(), pt["id"].copy()))
+        F.sort(key=lambda f: f[0])
+        every = np.unique(np.concatenate([f[4] for f in F]))
+        lo = np.full(len(every), 1 << 60, np.int64); hi = np.zeros(len(every), np.int64)
+        for i, _, _, _, ids in F:
+            j = np.searchsorted(every, ids)
+            np.minimum.at(lo, j, i); np.maximum.at(hi, j, i)
+        idx = np.array([f[0] for f in F]); n = np.zeros(len(F), int); nv = np.zeros(len(F), int); ft = np.zeros(len(F), int); fv = np.zeros(len(F), int)
+        for q, (i, name, x, y, ids) in enumerate(F):
+            j = np.searchsorted(every, ids)
+            tied = (hi[j] - i > far) | (i - lo[j] > far)
+            n[q] = len(ids); ft[q] = int(tied.sum())
+            mm = marks.get(name)
+            if mm is not None and len(ids):
+                on = mm[np.clip(y.astype(int), 0, mm.shape[0] - 1), np.clip(x.astype(int), 0, mm.shape[1] - 1)]
+                nv[q] = int(on.sum()); fv[q] = int((on & tied).sum())
+        fps = float(open(f"{d}/fps.txt").read()) if os.path.exists(f"{d}/fps.txt") else 4.0
+        t = (idx - 1) / fps
+        out["solved_points_on_them"] = round(float(nv.sum() / max(1, n.sum())), 4)
+        out["tied_points_on_them"] = round(float(fv.sum() / max(1, ft.sum())), 4)
+        print(f"    AGAINST THE SOLVE: of all the solved points the frames see, {100 * out['solved_points_on_them']:.1f}% sit on something that can move; of those tied to another pass (also seen more than {far / fps:.0f} s away), {100 * out['tied_points_on_them']:.1f}%.", flush=True)
+        rows = []
+        for a in np.arange(0, t.max() + 1, 10.0):
+            w = (t >= a) & (t < a + 10)
+            if w.sum() >= 5 and (nv[w].sum() >= 0.05 * max(1, n[w].sum()) or fv[w].sum() >= 0.05 * max(1, ft[w].sum())):
+                rows.append(f"{int(a // 60)}:{int(a % 60):02d} {100 * nv[w].sum() / max(1, n[w].sum()):.0f}%/{100 * fv[w].sum() / max(1, ft[w].sum()):.0f}%")
+        out["windows"] = len(rows)
+        print("    WHERE IN THE WALK (ten seconds at a time, by the video's clock; the share of the solved points on something that can move / the same of the points tied to another pass; shown where either is 5% or more): " + ("; ".join(rows) if rows else "nowhere") + ".", flush=True)
+    except Exception as ex:
+        print(f"    (not held against a solve: {type(ex).__name__}: {str(ex)[:200]})", flush=True)
+    out["seconds"] = round(time.time() - t0)
+    return out
+
+
 @app.local_entrypoint()
 def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", stride: int = 2, chunk: int = 0, far: float = 20.0, limit: int = 0):
     t0 = time.time()
+    if model == "things":
+        print("  WHAT CAN MOVE: " + json.dumps(things.remote(tag)))
+        return
     p = open(poses).read()
     if model == "da3":
         r = da3.remote(tag, p, stride, chunk or 20, far, limit)

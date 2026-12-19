@@ -50,6 +50,9 @@ on:
       solver:
         description: 'modal: mapper (COLMAP adds frames one by one; the standard) or global (all at once; faster, newer)'
         default: 'mapper'
+      things:
+        description: 'yes = people and vehicles found in the frames of the solve named (masks kept beside the frames), and how the solve is tied through them'
+        default: 'no'
       dense_every:
         description: 'modal, dense: every which solved frame is given a depth'
         default: '2'
@@ -167,6 +170,17 @@ jobs:
           [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap|mapanything|da3)$ && "$SOLVER" =~ ^(mapper|global)$ && "$NAME" =~ ^[a-z0-9-]{1,49}$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$MINUTES" =~ ^[0-9]{1,3}$ && "$SOLVE_EVERY" =~ ^[1-9]$ && "$REUSE" =~ ^(no|yes|solve)$ && "$SOLVE_FROM" =~ ^[a-z0-9-]{0,49}$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
           pip install --quiet modal
           modal run scan/tools/video_ref_modal.py --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$([ "$DENSE" = colmap ] && echo colmap || echo no)" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK-$NAME" --how "$SOLVER" --focal "$FOCAL" --reuse "$([ "$REUSE" = yes ] && echo 1 || { [ "$REUSE" = solve ] && echo 2 || echo 0; })" --solve-every "$SOLVE_EVERY" $([ -n "$SOLVE_FROM" ] && echo "--from-tag $WALK-$SOLVE_FROM") --tol "$([[ "$SOLVE_TOL" =~ ^[0-9](\.[0-9])?$ ]] && echo "$SOLVE_TOL" || echo 1)" --feats "$([[ "$FEATURES" =~ ^[0-9]{3,5}$ ]] && echo "$FEATURES" || echo 8192)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-600
+      - name: What can move, found in the frames and held against the solve (Modal's GPU)
+        if: ${{ inputs.where == 'modal' && inputs.things == 'yes' }}
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          WALK: ${{ inputs.walk }}
+          SOLVED: ${{ inputs.name }}
+        run: |
+          set -o pipefail
+          pip install --quiet modal
+          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses none --model things 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-6000
       - name: Laid on the walk, and the file for the page
         env:
           FPS: ${{ inputs.fps }}
