@@ -9481,3 +9481,55 @@ THE FIRST TWO MINUTES, 4 frames a second, 482 frames (S10, seconds=120). HARD:
 
 THE WHOLE CAPTURE: S10 50411755617, 1280 across, 4 a second (about 4,800 frames), 3,000 points a frame, made=colmap.
 
+## 204. The whole capture solved: one piece, and four places where the solve put a stretch ten feet off (2026-12-19)
+
+Walk 1797627607573 (203), all 20 minutes: 4,803 frames at 4 a second, 1280 across, 3,000 points a frame, made=colmap.
+
+HOW IT RAN. HARD:
+  - Matched in 17 min on the GPU (features 338 s, matching 614 s). The mapper's first try placed under ten frames
+    from the pair it began with (24 s) and began again free to start elsewhere (202's rule).
+  - CUT OFF AT MODAL'S FIVE HOURS (S10 50411755617) with about 4,400 frames placed, and TAKEN UP from the last kept
+    solve by the same dispatch with reuse=solve (50446809094): 45 min more of the mapper. So this walk needs about
+    5.3 h of 16 CPUs at 3,000 points a frame; the old 640 walk took 4 h at 8,192.
+  - THE LAST ADJUSTMENT (bundle_adjuster, 60 rounds) DID NOT END inside its 45 min and was stopped; the model the
+    mapper left is what is used. 45 min of 16 CPUs for nothing: the limit wants to grow with the model, or the step to
+    be skipped over some size. Not changed yet.
+  - RESULT: 4,656 of 4,803 frames, ONE piece, 924,192 points (870,540 seen in 3 frames or more and within 1.5 px).
+    The points miss their own pictures by 0.57 px, 2.22 minutes of arc in the middle (4.76 on 90%): looser than the
+    first two minutes solved alone at 8,192 points (1.58), as tight as the indoor test.
+  - AGAINST ITSELF: 0.1% of steps over 5 times the middle one, the longest 20 times; turn 3.5 degrees in the middle.
+    Step 7.7 in in the middle (the app's 7.9).
+  - THE APP'S CAMERA AGAINST IT, one turn, one shift and one size for the whole walk (so the overall SIZE is not
+    checked: the video's unit came out 5.0209 m by the app's path): 16.0 in in the middle, 27.5 on 80%, 89.0 on 95%;
+    by tenths 38, 30, 12, 16, 21, 16, 13, 14, 9, 14; pointing 1.09 degrees; 15 s at a time 2.7 in (5.5 on 80%, 36.0
+    on 95%). These include the misplaced stretches below.
+
+THE BREAKS. HARD:
+  - Five steps of 4-13 ft between frames a quarter second apart, where the app stepped 2-6 in: 1:04, 1:36, 8:25
+    (two), 14:50, 15:11. 0.1% of the pairs, so "THE SOLVE AGAINST ITSELF" passes a solve that has them: that line
+    cannot be the only check.
+  - They fence in STRETCHES THE SOLVE PUT ELSEWHERE, each about ten feet off: 1:04-1:36 (127 frames), 14:51-15:11
+    (82 frames), one frame at 8:25, and the path before 8:25, which by the app's camera sits 7.0, 8.9, 9.3, 9.6 ft
+    from the minute either side over 7:50-8:25 and has NO break, hole or long step where it leaves.
+  - Only one pair of the breaks adds up to nothing (14:50/15:11). The jump into 1:04 and out at 1:36 do not cancel
+    (12.1 and 10.5 ft, more than a third of the larger left over): a misplaced stretch is turned as well as shifted.
+  - video_ref.py path_breaks (the video's own path; the app's camera printed beside each stretch as a second witness
+    that decides nothing): the small side of a break is the wrong one (a minute at most, and under half the other
+    side); else the run from the break to a hole of 3+ unplaced frames; else to one unplaced frame or a step 2.5
+    times the middle; looked at again after each pass; and where nothing bounds it, a minute EITHER side, because
+    the video alone does not say which side slid. Those frames are left out of poses.json, so no depth is drawn
+    from them. The app's witness agreed with each stretch the rule took: 10.5, 8.7 and 9.0 ft.
+  - TRIED AND DROPPED: "the side less tied to other passes is the one that slid" (video_ref_modal.ties: of the
+    solved points a frame sees, the share also seen by a frame more than 30 s away; 13% in the middle of the walk,
+    the least tied tenth 0%, the most tied tenth over 69%). The misplaced stretches are tied 16%, 33% and 37-55%:
+    as well tied as good ones. The line is still printed.
+  - THE 2-MINUTE SOLVE'S SLIP at 0:23 (203) is not in the whole solve; the whole solve's first break is at 1:04.
+
+SPECULATION:
+  - Every one of them is 9-13 ft, in this solve and in the 2-minute one, and each is well tied to other passes. That
+    is what being matched to a LOOK-ALIKE PLACE ten feet along would do (fence panels, windows, posts of one
+    spacing, with snow leaving little else to hold on). Not looked at: which frames, and what they show.
+  - If so, the cure is in the matching (loop detection's ties checked harder, or fewer of them), not in the path
+    rule, which only leaves the damage out. The points those frames gave the sparse model are still in it.
+  - A stretch misplaced by less than 3.3 ft a step, and with no break at either end, is not found by anything here.
+
