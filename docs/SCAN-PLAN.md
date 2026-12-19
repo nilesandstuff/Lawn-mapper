@@ -9642,3 +9642,21 @@ THE DENSE DEPTH ON THE MENDED SOLVE (S10 50534941133, the page made again by 505
   - A drawing is now kept on the volume under its own name (dense-<keep_as>.ply) and can be fetched again with
     nothing drawn (dense_again), so the page's file can be remade for cents.
   NOT DONE: the page's matched-points layer still holds what the 240 frames gave.
+
+THE SECOND MEND (S10 50535140372; tag -mended2; reuse=mend, solve_from mended, mend_ties colmap). The minute
+before 8:23 (240 frames) deleted from the mended model and placed again with the MATCHES WHOLE, none cut: the other
+passes it is tied to now stand where they should. 42 min of solve. HARD:
+  - THE PATH BREAKS NOWHERE. 4,658 of 4,803 frames placed, one piece, 923,308 points (870,247 seen in 3 frames or
+    more and within 1.5 px); miss 0.57 px in the middle. 8 holes of 3 frames or more not placed.
+  - The solve against itself: no step over 5 times the middle one; THE LONGEST 2 TIMES (the first solve 20, the
+    first mend 15). Its six longest steps are 14-19 in; two of them (7:31, 18:04: 19 in where the app's camera
+    moved 2 and 0) are the only ones the app does not share.
+  - THE APP'S CAMERA AGAINST THE VIDEO'S, the whole walk at once: 8.0 in in the middle, 13.3 on 80%, 24.3 on 95%,
+    THE WORST 2.7 FT (the first solve: 16.0, 27.5, 89.0, 10.8 ft). Fifteen seconds at a time: 1.8 in, 3.7, 6.4 (was
+    2.7, 5.5, 36.0). By tenths: 13, 22, 6, 7, 8, 7, 7, 8, 7, 11 in. Pointing 0.82 degrees, 1.25 on 80%. The
+    video's unit 5.0679 m; 2,717 ft of path. Nothing here speaks of the AR's overall size.
+  So the stretch that slid when held by its neighbours in time alone holds when it is also tied to other passes
+  that are in place: the first solve's fault was an order of building (that stretch built ten feet off, the
+  others tied to it), not a tie that is false in itself. The first tenth of the walk and the second are still
+  the app's worst against it (13 and 22 in).
+  A THING LEARNED: a solve can be mended for 45 min of 16 CPUs where solving again costs five hours.
