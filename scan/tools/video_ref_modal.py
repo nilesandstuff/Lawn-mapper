@@ -78,12 +78,14 @@ def colmap_help(cmd):
 
 
 @app.function(image=image, gpu=GPU, volumes={ROOT: vol}, timeout=60 * 60, cpu=8.0, memory=16384)
-def match(tag: str, fps: float, width: int, seconds: int, focal: float = 0.0, feats: int = 8192) -> dict:
+def match(tag: str, fps: float, width: int, seconds: int, focal: float = 0.0, feats: int = 8192, frames_from: str = "") -> dict:
     d = f"{ROOT}/{tag}"
     fr, db, log = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt"
-    subprocess.run(["rm", "-rf", fr, db, f"{d}/sparse", f"{d}/dense", log, f"{d}/out"])
+    subprocess.run(["rm", "-rf", fr, db, f"{d}/sparse", f"{d}/snap", f"{d}/dense", log, f"{d}/out"])
     os.makedirs(fr, exist_ok=True)
     out = {}
+    if frames_from:
+        return match_again(tag, frames_from, feats, out)
     # the video's largest picture stream, as the camera took it
     pr = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", f"{d}/recording.mp4"], capture_output=True, text=True).stdout or "{}")
     vids = [s for s in pr.get("streams", []) if s.get("codec_type") == "video"]
@@ -111,6 +113,13 @@ def match(tag: str, fps: float, width: int, seconds: int, focal: float = 0.0, fe
     out["camera"] = "the phone's focal length to start from" if focal > 0 and fw else "found from nothing"
     t = sh(["colmap", "feature_extractor", "--database_path", db, "--image_path", fr, "--ImageReader.single_camera", "1"] + cam + [gpu_x, "1", "--SiftExtraction.max_num_features", str(feats)], log)
     out["features_s"] = round(t)
+    match_frames(d, db, log, out)
+    vol.commit()
+    return out
+
+
+def match_frames(d, db, log, out):
+    """Neighbours in time matched, and places come back to found by a vocabulary of picture words and matched too."""
     hm = colmap_help("sequential_matcher")
     gpu_m = "--FeatureMatching.use_gpu" if "FeatureMatching.use_gpu" in hm else "--SiftMatching.use_gpu"
     base = ["colmap", "sequential_matcher", "--database_path", db, gpu_m, "1", "--SequentialMatching.overlap", "15", "--SequentialMatching.quadratic_overlap", "1"]
@@ -132,6 +141,42 @@ def match(tag: str, fps: float, width: int, seconds: int, focal: float = 0.0, fe
         except RuntimeError as e:
             out.setdefault("match_tries", []).append(str(e)[:200])
     out.update(match_s=round(t), places_come_back_to=how)
+
+
+def match_again(tag, src, feats, out):
+    """THE FRAMES OF ANOTHER NAME MATCHED AGAIN WITH WHAT CAN MOVE LEFT OUT (2026-12-19). The frames, their rate and
+    the masks (video_dense_modal.things: masks/<frame>.png, black where no feature is to be taken) are copied from
+    `src`; the camera starts from the lens `src`'s solve ended on. A car that moved between two passes then gives no
+    point to tie the passes wrongly by."""
+    a, d = f"{ROOT}/{src}", f"{ROOT}/{tag}"
+    fr, db, log, mk = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt", f"{d}/masks"
+    vol.reload()
+    if not os.path.isdir(f"{a}/frames"):
+        raise RuntimeError("no frames under that name")
+    subprocess.run(["rm", "-rf", fr, mk]); subprocess.run(["cp", "-r", f"{a}/frames", fr], check=True)
+    if os.path.exists(f"{a}/fps.txt"):
+        subprocess.run(["cp", f"{a}/fps.txt", f"{d}/fps.txt"], check=True)
+    n = len(os.listdir(fr))
+    out.update(frames=n, frames_from="another name's")
+    cam = ["--ImageReader.camera_model", "OPENCV"]; out["camera"] = "found from nothing"
+    try:
+        c = [x.split() for x in open(f"{a}/out/cameras.txt") if not x.startswith("#") and x.strip()][0]
+        if c[1] == "SIMPLE_RADIAL":
+            cam = ["--ImageReader.camera_model", "SIMPLE_RADIAL", "--ImageReader.camera_params", ",".join(c[4:8])]
+            out["camera"] = "the lens the earlier solve ended on"
+    except Exception:
+        pass
+    masks = []
+    if os.path.isdir(f"{a}/masks") and os.listdir(f"{a}/masks"):
+        subprocess.run(["cp", "-r", f"{a}/masks", mk], check=True)
+        masks = ["--ImageReader.mask_path", mk]
+    out["frames_with_a_mask"] = len(os.listdir(mk)) if masks else 0
+    hx = colmap_help("feature_extractor")
+    gpu_x = "--FeatureExtraction.use_gpu" if "FeatureExtraction.use_gpu" in hx else "--SiftExtraction.use_gpu"
+    print(f"    {n:,} frames from the other name; {out['frames_with_a_mask']:,} of them with a mask", flush=True)
+    t = sh(["colmap", "feature_extractor", "--database_path", db, "--image_path", fr, "--ImageReader.single_camera", "1"] + cam + masks + [gpu_x, "1", "--SiftExtraction.max_num_features", str(feats)], log)
+    out["features_s"] = round(t)
+    match_frames(d, db, log, out)
     vol.commit()
     return out
 
@@ -256,7 +301,10 @@ def solve(tag: str, how: str = "mapper", every: int = 1, tol: float = 1.0) -> di
             for x in os.listdir(sp):
                 if x.endswith(".bin"):
                     os.replace(os.path.join(sp, x), os.path.join(sp, "0", x))
-        if len(names) >= 1500:
+        if len(names) >= 3000:
+            # 2026-12-19: on 4,656 frames and 924,192 points it did not end inside its 45 min (16 CPUs for nothing)
+            out["last_adjustment"] = "not tried: too large a model for it to end in the time it is given"
+        elif len(names) >= 1500:
             # ONE LAST ADJUSTMENT OF THE WHOLE MODEL at full strength (the ones on the way were cut short)
             try:
                 best0 = max((os.path.join(sp, m) for m in os.listdir(sp) if os.path.exists(os.path.join(sp, m, "images.bin"))), key=lambda q: os.path.getsize(os.path.join(q, "images.bin")))
@@ -434,6 +482,19 @@ def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds
         if from_tag and from_tag != tag:
             print("  THE MATCHES COPIED from the other name: " + json.dumps(clone.remote(from_tag, tag)))
         run = {"solve": solve.remote(tag, how, solve_every, tol)}
+        print("  SOLVED: " + json.dumps(run["solve"]))
+        os.makedirs(out, exist_ok=True)
+        for n, b in fetch.remote(tag).items():
+            with open(os.path.join(out, n), "wb") as f:
+                f.write(b)
+        print(f"  ALL OF IT: {round(time.time() - t0)} s.")
+        return
+    if reuse == 3:  # another name's frames matched again with its masks (what can move left out), and solved
+        if not from_tag or from_tag == tag:
+            raise SystemExit("reuse frames: the name whose frames and masks to take (solve_from), other than this one")
+        run = {"match": match.remote(tag, fps, 0, 0, 0.0, max(500, min(16384, feats)), from_tag)}
+        print("  MATCHED: " + json.dumps(run["match"]))
+        run["solve"] = solve.remote(tag, how, solve_every, tol)
         print("  SOLVED: " + json.dumps(run["solve"]))
         os.makedirs(out, exist_ok=True)
         for n, b in fetch.remote(tag).items():
