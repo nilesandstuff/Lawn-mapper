@@ -311,7 +311,7 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
             break
         starts = np.r_[0, bi + 1]; ends = np.r_[bi, len(al) - 1]
         span = idx[al[ends]] - idx[al[starts]] + 1
-        new = []
+        new, last = [], []            # `last`: only when nothing else in this pass could be told
         for k, i in enumerate(bi):
             small, big = (k, k + 1) if span[k] <= span[k + 1] else (k + 1, k)
             if span[small] <= longest and span[small] * 2 <= span[big]:
@@ -337,8 +337,10 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
                 b = i + 1
                 while b + 1 <= ends[k + 1] and idx[al[b + 1]] - idx[al[i + 1]] < longest:
                     b += 1
-                new.append((a, b, "a minute either side, which side slid not being told", st[i]))
-                tears.append((int(al[i]), float(st[i])))
+                last.append((a, b, "a minute either side, which side slid not being told", st[i], int(al[i])))
+        if not new:
+            new = [x[:4] for x in last]
+            tears += [(x[4], float(x[3])) for x in last]
         if not new:
             break
         for a, b, how, m in new:
