@@ -278,7 +278,8 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
       - the path is cut into pieces at its breaks, and at each break THE SMALL SIDE IS TAKEN AS THE WRONG ONE, when it
         runs no longer than `longest` frames and no more than half the other side;
       - where both sides are long, the misplaced stretch may end at a HOLE (`gap` frames or more the solve could not
-        place): the shorter run from the break to a hole within `longest` frames is taken;
+        place): the shorter run from the break to a hole within `longest` frames is taken; failing a hole, the run
+        to a single frame not placed or to a step of 2.5 times the middle one;
       - then the path without those frames is looked at again (a stretch may hide behind a single stray frame);
       - a break still with a long piece on both sides is a TEAR, and is only said.
     Leaving out a good stretch costs a little cover; keeping a misplaced one costs a second copy of the yard ten feet
@@ -298,6 +299,7 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
         g = np.diff(idx[al]).astype(float); st = np.linalg.norm(np.diff(C[al], axis=0), axis=1)
         brk = st > np.where(g == 1, max(least, times * med), least + 2.5 * med * g)
         hole = np.flatnonzero(g >= gap)
+        soft = np.flatnonzero(((g >= 2) | (st > 2.5 * med * g)) & ~brk)       # a frame not placed, or a step of 2.5 times the middle one
         bi = np.flatnonzero(brk)
         tears = []
         if not len(bi):
@@ -310,16 +312,18 @@ def path_breaks(idx, C, least=1.0, times=5.0, longest=240, gap=3):
             if span[small] <= longest and span[small] * 2 <= span[big]:
                 new.append((starts[small], ends[small], "the small side", st[i]))
                 continue
-            cand = []
-            h = hole[(hole < i) & (hole >= starts[k])]
-            if len(h) and idx[al[i]] - idx[al[h[-1] + 1]] + 1 <= longest:
-                cand.append((h[-1] + 1, i))
-            h = hole[(hole > i) & (hole < ends[k + 1])]
-            if len(h) and idx[al[h[0]]] - idx[al[i + 1]] + 1 <= longest:
-                cand.append((i + 1, h[0]))
-            if cand:
-                a, b = min(cand, key=lambda c: c[1] - c[0])
-                new.append((a, b, "to a hole", st[i]))
+            for marks, how in ((hole, "to a hole"), (soft, "to a missing frame or a long step")):
+                cand = []
+                h = marks[(marks < i) & (marks >= starts[k])]
+                if len(h) and idx[al[i]] - idx[al[h[-1] + 1]] + 1 <= longest:
+                    cand.append((h[-1] + 1, i))
+                h = marks[(marks > i) & (marks < ends[k + 1])]
+                if len(h) and idx[al[h[0]]] - idx[al[i + 1]] + 1 <= longest:
+                    cand.append((i + 1, h[0]))
+                if cand:
+                    a, b = min(cand, key=lambda c: c[1] - c[0])
+                    new.append((a, b, how, st[i]))
+                    break
             else:
                 tears.append((int(al[i]), float(st[i])))
         if not new:
@@ -617,9 +621,9 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                 o = kept & ~s_ & (ft_ >= t0 - 60) & (ft_ < t0 + 70)
                 if s_.sum() >= 5 and o.sum() >= 20:
                     w = float(np.linalg.norm(np.median(D[s_], axis=0) - np.median(D[o], axis=0)))
-                    if w > 1.5:
+                    if w > 0.9:
                         far.append(f"{int(t0 // 60)}:{int(t0 % 60):02d} {w * FT:.1f} ft")
-            print("    Of the kept path, ten seconds at a time, by the app's camera (a second witness; over 5 ft from the minute either side): " + ("; ".join(far[:40]) if far else "none") + ".")
+            print("    Of the kept path, ten seconds at a time, by the app's camera (a second witness; over 3 ft from the minute either side): " + ("; ".join(far[:40]) if far else "none") + ".")
     except Exception as e:
         print(f"  (the path's breaks not said: {e})")
     # EVERY SOLVED FRAME'S CAMERA IN THE WALK'S OWN FRAME AND METRES (poses.json): what a dense-depth model is given,
