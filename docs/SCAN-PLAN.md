@@ -9655,8 +9655,23 @@ passes it is tied to now stand where they should. 42 min of solve. HARD:
     THE WORST 2.7 FT (the first solve: 16.0, 27.5, 89.0, 10.8 ft). Fifteen seconds at a time: 1.8 in, 3.7, 6.4 (was
     2.7, 5.5, 36.0). By tenths: 13, 22, 6, 7, 8, 7, 7, 8, 7, 11 in. Pointing 0.82 degrees, 1.25 on 80%. The
     video's unit 5.0679 m; 2,717 ft of path. Nothing here speaks of the AR's overall size.
-  So the stretch that slid when held by its neighbours in time alone holds when it is also tied to other passes
-  that are in place: the first solve's fault was an order of building (that stretch built ten feet off, the
-  others tied to it), not a tie that is false in itself. The first tenth of the walk and the second are still
-  the app's worst against it (13 and 22 in).
+  The first tenth of the walk and the second are still the app's worst against it (13 and 22 in).
+  A READING, NOT MEASURED: the stretch that slid when held by its neighbours in time alone holds when it is also
+  tied to other passes that are in place; so the first solve's fault looks like an order of building (that
+  stretch built ten feet off, the others then tied to it), not ties that are false in themselves.
   A THING LEARNED: a solve can be mended for 45 min of 16 CPUs where solving again costs five hours.
+
+THE DEPTH MODEL GIVEN LARGER PICTURES, like for like (the same first 40 s of the mended solve, about 165 frames,
+every frame; S10 50538934854 at 1008 across in goes of 8, made=da3hi; S10 50539780575 at 504 in goes of 20,
+made=da3lo). HARD:
+  - It fits the GPU (an L4) at 1008 in goes of 8. 336 s against 80 s for the same frames: the whole walk would be
+    about 2.5 h and about $4 where 504 takes 35 min.
+  - Kept by the fuse: 46% of the cells within 20 m at 1008, 42% at 504 (agreed with only by its own go: 1.4% and
+    8.9%; a go of 8 is a smaller own go).
+  - Thickness: half under 1.8 in and 80% under 3.4 in at 1008; 1.8 and 3.5 at 504. Over 6 in: 7% and 8%.
+  - Frame against frame: 2.0 in in the middle and 17% over 6 in at 1008; 1.9 in and 11% at 504.
+  - Held to the video's matched points: distance from them 4.5 in before and 1.9 after at 1008; 3.9 and 2.2 at 504.
+  - Cubes: 264,943 and 259,353.
+  So on walls and ground the larger pictures buy nothing these numbers can see, and two frames agree a little
+  worse. None of these numbers looks at a branch: that is the owner's to judge on the two short views, and the
+  whole walk at 1008 waits on it.
