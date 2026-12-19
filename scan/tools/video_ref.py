@@ -625,6 +625,17 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                 if o.sum() >= 8:
                     break
             return float(np.linalg.norm(np.median(D[s_], axis=0) - np.median(D[o], axis=0))) if s_.sum() >= 1 and o.sum() >= 8 else float("nan")
+
+        def which_way(a, b):     # the same as an arrow, in the walk's own axes (ft): stretches moved by ONE thing show one arrow
+            s_ = np.zeros(len(ft_), bool); s_[a:b + 1] = True; s_ &= Cmp["ok"]
+            for w in (30, 120, 1e9):
+                o = Cmp["ok"] & ~gone & ~s_ & (ft_ >= ft_[a] - w) & (ft_ <= ft_[b] + w)
+                if o.sum() >= 8:
+                    break
+            if s_.sum() < 1 or o.sum() < 8:
+                return ""
+            v = (np.median(D[s_], axis=0) - np.median(D[o], axis=0)) * FT
+            return f" [{v[0]:+.1f}, {v[1]:+.1f}, {v[2]:+.1f}]"
         head = "  WHERE THE VIDEO'S OWN PATH BREAKS (two frames a quarter second apart over 3.3 ft and 5 times the middle step apart; the app's track not asked): "
         if not left and not tears:
             print(head + f"nowhere. Holes of 3 frames or more that the solve could not place: {holes}.")
@@ -632,7 +643,16 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             print(head + f"{len(left)} stretch(es), {int(gone.sum()):,} frames in all, are taken as put somewhere else and LEFT OUT of the cameras a depth is drawn from; {len(tears)} of them at a break nothing bounds (a minute either side). Holes of 3 frames or more that the solve could not place: {holes}.")
             if left:
                 print("    Left out (from-to, frames, how it was told, the jump; then, by the app's camera as a second witness that decides nothing, how far the stretch sits from the kept path round it): "
-                      + "; ".join(f"{when(a)}-{when(b)} {b - a + 1} fr, {how}, {m * FT:.1f} ft, {witness(a, b) * FT:.1f} ft{tied(a, b)}" for a, b, how, m in left[:40]) + ".")
+                      + "; ".join(f"{when(a)}-{when(b)} {b - a + 1} fr, {how}, {m * FT:.1f} ft, {witness(a, b) * FT:.1f} ft{which_way(a, b)}{tied(a, b)}" for a, b, how, m in left[:40]) + ".")
+                # the minute either side of a break nothing bounds, ten seconds at a time (which part of it is the one off, and which way)
+                for a, b, how, m in left:
+                    if how.startswith("a minute"):
+                        bits = []
+                        for t0 in np.arange(ft_[a], ft_[b], 10.0):
+                            q = np.flatnonzero((ft_ >= t0) & (ft_ < t0 + 10) & (np.arange(len(ft_)) >= a) & (np.arange(len(ft_)) <= b))
+                            if len(q) >= 5:
+                                bits.append(f"{int(t0 // 60)}:{int(t0 % 60):02d} {witness(q[0], q[-1]) * FT:.1f}{which_way(q[0], q[-1])}")
+                        print("      That minute either side, ten seconds at a time (ft from the kept path, and the arrow): " + "; ".join(bits) + ".")
             if tears:
                 def across(i):
                     a = Cmp["ok"] & ~gone & (ft_ >= ft_[i] - 5) & (ft_ <= ft_[i]); b = Cmp["ok"] & ~gone & (ft_ > ft_[i]) & (ft_ <= ft_[i] + 5)
