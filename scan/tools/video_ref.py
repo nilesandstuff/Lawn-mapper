@@ -527,6 +527,40 @@ def thin(P, cell):
     return np.sort(i)
 
 
+def strays(P, k=16, times=2.0):
+    """STATISTICAL OUTLIERS (the owner, 2026-12-20: "We should filter out statistical outliers"): the usual rule of
+    point-cloud tools. Each point's mean distance to its `k` nearest; a point whose mean is more than `times` standard
+    deviations over the cloud's mean stands apart from any surface. The points given are already one a cube, so a
+    surface has one density everywhere and a far wall is not thrown out for being far. -> (n,) bool, True = a stray."""
+    from scipy.spatial import cKDTree
+    if len(P) < 10 * k:
+        return np.zeros(len(P), bool)
+    d, _ = cKDTree(P).query(P, k=k + 1, workers=-1)
+    m = d[:, 1:].mean(1)
+    return m > m.mean() + times * m.std()
+
+
+def floating(P, cell=0.15, least=4000):
+    """PIECES THAT TOUCH NOTHING (the owner, 2026-12-20: two small planes by a tree, "fully floating, not even
+    touching the tree"). The points are gathered into `cell` m boxes; boxes that touch (corners count) are one piece.
+    The largest piece is the yard: the ground joins what stands on it. Any other piece of fewer than `least` points
+    hangs in the air by itself. A real thing seen with no ground under it (a far roof) is a piece too, which is why
+    the pieces are shown as a layer of their own and not thrown away. -> (n,) bool, True = of a floating piece."""
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    if len(P) < 100:
+        return np.zeros(len(P), bool)
+    q = np.floor(P / cell).astype(np.int64)
+    u, inv = np.unique(q, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    pr = cKDTree(u.astype(np.float64)).query_pairs(1.75, output_type="ndarray")
+    g = coo_matrix((np.ones(len(pr), np.int8), (pr[:, 0], pr[:, 1])), shape=(len(u), len(u)))
+    _, lab = connected_components(g, directed=False)
+    size = np.bincount(lab[inv])
+    return (size[lab[inv]] < least) & (lab[inv] != int(size.argmax()))
+
+
 def write_view(path, hdr, layers):
     """'RFV1', the header's length, the header (JSON), then every layer's points in the header's order: Int16 x, y, z
     in cm from the header's middle (y up), then Uint8 r, g, b and one more byte (a layer says what it is); each part on
@@ -714,6 +748,16 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                     if w > 0.9:
                         far.append(f"{int(t0 // 60)}:{int(t0 % 60):02d} {w * FT:.1f} ft" + (f" (tied {100 * float(np.median(tie[s_])):.0f}%)" if tie is not None else ""))
             print("    Of the kept path, ten seconds at a time, by the app's camera (a second witness; over 3 ft from the minute either side): " + ("; ".join(far[:40]) if far else "none") + ".")
+            # WHERE THE TWO PATHS SIT APART (the owner, 2026-12-20: "most of the time they're a couple inches apart...
+            # there's one set, by that remaining phantom wall, where they're atleast a foot apart"): half a minute at
+            # a time, the middle distance between the two cameras after the one fit, and how those frames are tied
+            dn = np.linalg.norm(D, axis=1)
+            row = []
+            for t0 in np.arange(ft_[0], ft_[-1], 30.0):
+                s_ = kept & (ft_ >= t0) & (ft_ < t0 + 30)
+                if s_.sum() >= 10:
+                    row.append(f"{int(t0 // 60)}:{int(t0 % 60):02d} {float(np.median(dn[s_])) * IN:.0f}" + (f"/{100 * float(np.median(tie[s_])):.0f}%" if tie is not None else ""))
+            print("    The two cameras, half a minute at a time (from; the middle distance between them in inches after the one fit" + ("; the share of those frames' points also seen from another pass" if tie is not None else "") + "): " + "; ".join(row) + ".")
     except Exception as e:
         print(f"  (the path's breaks not said: {e})")
     # EVERY SOLVED FRAME'S CAMERA IN THE WALK'S OWN FRAME AND METRES (poses.json): what a dense-depth model is given,
@@ -797,6 +841,37 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     m1 = near(ref); ref, refc = ref[m1], refc[m1]
     if len(dref):
         m2 = near(dref); dref, drefc = dref[m2], drefc[m2]
+    # WHAT IS TAKEN OUT OF THE DENSE POINTS, each kind a layer of its own on the page (off until ticked), so the
+    # owner sees what went: strays (statistical outliers), then pieces that touch nothing
+    out_layers = []
+    if len(dref) > 1000:
+        try:
+            st = strays(dref)
+            fl = np.zeros(len(dref), bool)
+            fl[~st] = floating(dref[~st])
+            print(f"  TAKEN OUT OF THE DENSE POINTS ({len(dref):,}; each kept as a layer of its own, off until ticked): strays, a point whose 16 nearest are far for this cloud (over 2 standard deviations): {int(st.sum()):,} ({100 * st.mean():.1f}%); "
+                  f"pieces that touch nothing (boxes of 6 in that touch are one piece; any but the largest, under 4,000 points): {int(fl.sum()):,} ({100 * fl.mean():.1f}%). Left: {int((~st & ~fl).sum()):,}.")
+            out_layers = [("The video, dense: taken out as strays", dref[st], drefc[st]), ("The video, dense: taken out as floating pieces", dref[fl], drefc[fl])]
+            dref, drefc = dref[~st & ~fl], drefc[~st & ~fl]
+        except Exception as e:
+            print(f"  (the strays were not taken out: {type(e).__name__}: {str(e)[:160]})")
+        # THE COLOUR OF WHAT STANDS UP HIGH (the owner, 2026-12-20: "almost none of the dots that are clustered in
+        # canopies are actually tree colored... Even the pine trees show up as gray/white dots (which was the color
+        # of the sky at the time)"): a dot the colour of the sky where a branch should be was drawn from a pixel of
+        # SKY, given the branch's distance by the depth model. Counted here, and shown as a layer of its own (on).
+        try:
+            up = dref[:, 1] - Cmp["Cw"][ok][pt.query(dref, k=1, workers=-1)[1], 1]
+            mx, mn = drefc.max(1).astype(np.float64), drefc.min(1).astype(np.float64)
+            pale = ((mx - mn) / np.maximum(1.0, mx) < 0.15) & (mx > 140)
+            hi = up > 1.0
+            if hi.sum() > 100 and (~hi).sum() > 100:
+                print(f"  THE COLOUR OF THE DENSE POINTS: of those more than 3 ft above the camera's own height ({int(hi.sum()):,}), grey or white (little colour, bright) {100 * pale[hi].mean():.0f}%; of those lower ({int((~hi).sum()):,}) {100 * pale[~hi].mean():.0f}%. "
+                      "(Snow is grey or white too: a roof under snow counts with the sky seen between branches.)")
+                sk_ = hi & pale
+                out_layers.append(("The video, dense: up high and grey or white (sky between branches; snow)", dref[sk_], drefc[sk_]))
+                dref, drefc = dref[~sk_], drefc[~sk_]
+        except Exception as e:
+            print(f"  (the colour of the high points not counted: {type(e).__name__}: {str(e)[:160]})")
     R_all = np.concatenate([ref, dref]) if len(dref) else ref
 
     # the app's points, as placed and with the poses swapped
@@ -874,6 +949,9 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     layers = []
     if len(dref):
         layers.append((dense_say or "The video, dense", "ref", "every frame's depth worked out from many frames at once", dref, drefc, None))
+        for nm_, P_, c_ in out_layers:
+            if len(P_):
+                layers.append((nm_, "ref", "", P_, c_, None))
     layers.append(("The video, matched points", "ref", "points found in three frames or more and solved with the cameras", ref, refc, None))
     layers.append(("The app's points, as it placed them", "app", "the walk's own points; the extra byte is the distance to the video's nearest point, 2 cm a step", app[k_app], col_app, ex(da)))
     layers.append(("The app's points, with the video's camera poses", "app", "the same points, the app's camera pose at each moment swapped for the video's", sw[k_app], col_app, ex(ds)))

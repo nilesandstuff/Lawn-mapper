@@ -90,7 +90,8 @@ function ui(T) {
   objs.forEach((o, i) => {
     const lab = document.createElement('label');
     // to begin with: the reference and the app's points as placed; the swapped ones and the paths are a tick away
-    const on = o.layer.kind === 'ref' || (o.layer.kind === 'app' && !/video's camera poses/.test(o.layer.name));
+    // what was taken out of a layer (strays, floating pieces) is there to be looked at, and starts unticked
+    const on = (o.layer.kind === 'ref' && !/taken out/.test(o.layer.name)) || (o.layer.kind === 'app' && !/video's camera poses/.test(o.layer.name));
     lab.innerHTML = `<input type="checkbox" ${on ? 'checked' : ''}> <i style="background:${o.colour}"></i> ${o.layer.name} <span class="dim">${o.layer.n.toLocaleString()}</span>`;
     lab.title = o.layer.say || '';
     if (o.pts) o.pts.visible = on;
