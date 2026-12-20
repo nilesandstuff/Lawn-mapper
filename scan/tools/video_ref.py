@@ -466,7 +466,7 @@ def nearest(A, B, cap=3.0):
 PHONE_COL = np.array([[148, 163, 184], [125, 211, 252], [203, 213, 225], [34, 197, 94], [100, 116, 139], [226, 232, 240], [132, 204, 22], [251, 146, 60], [244, 114, 182], [250, 204, 21], [248, 113, 113], [56, 189, 248]], np.uint8)
 
 
-def thickness(P, block=0.5, least=40):
+def thickness(P, block=0.5, least=40, where=False):
     """HOW THICK THE SURFACES ARE (2026-12-17, the owner's look: "multiple distinct layers of wall, layered about a foot
     thick"). The points are cut into `block`-metre cubes; in each cube with `least` points or more that is spread two
     ways (a face, not a pole or a twig), the flattest direction is found and the points' spread ALONG it measured, from
@@ -474,7 +474,7 @@ def thickness(P, block=0.5, least=40):
     wall in two layers reads the gap between them. A bush reads thick too: it is every face, plants included.
     -> thickness per face (m)."""
     if len(P) < least:
-        return np.zeros(0)
+        return (np.zeros(0), np.zeros((0, 3))) if where else np.zeros(0)
     q = np.floor(P / block).astype(np.int64)
     q -= q.min(0)
     key = (q[:, 0] * (q[:, 1].max() + 1) + q[:, 1]) * (q[:, 2].max() + 1) + q[:, 2]
@@ -482,17 +482,18 @@ def thickness(P, block=0.5, least=40):
     key, P = key[o], P[o]
     cut = np.flatnonzero(np.diff(key)) + 1
     a = np.concatenate([[0], cut]); b = np.concatenate([cut, [len(key)]])
-    out = []
+    out, at = [], []
     for i, j in zip(a, b):
         if j - i < least:
             continue
-        X = P[i:j] - P[i:j].mean(0)
+        c = P[i:j].mean(0)
+        X = P[i:j] - c
         w, V = np.linalg.eigh(X.T @ X / (j - i))
         if w[1] < (block / 6) ** 2:
             continue
         t = X @ V[:, 0]
-        out.append(np.percentile(t, 95) - np.percentile(t, 5))
-    return np.array(out)
+        out.append(np.percentile(t, 95) - np.percentile(t, 5)); at.append(c)
+    return (np.array(out), np.array(at).reshape(-1, 3)) if where else np.array(out)
 
 
 def pass_against_pass(P, t, apart=60.0, cap=1.0, chunk=60.0):
@@ -837,7 +838,25 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     if dense and os.path.exists(dense):
         dx, dc = read_ply(dense)
         dref = dx if dense_in_walk else F["s"] * (dx @ F["R"].T) + F["T"]
-        th = thickness(dref)
+        th, th_at = thickness(dref, where=True)
+        try:
+            # THE SAME, ONLY NEAR WHERE THE TWO PATHS SIT APART (the owner, 2026-12-20: a wall 8-10 in thick by the
+            # stretch where the two paths are a foot apart): the faces within 20 ft of the video's camera in the
+            # half minutes where the two cameras are 15 in or more apart in the middle, and the faces elsewhere
+            from scipy.spatial import cKDTree as _T
+            ftq, dq, okq = Cmp["ft"], np.linalg.norm(Cmp["Cw"] - Cmp["P"], axis=1), Cmp["ok"] & ~gone
+            apart_ = np.zeros(len(ftq), bool)
+            for t0 in np.arange(ftq[0], ftq[-1], 30.0):
+                s_ = okq & (ftq >= t0) & (ftq < t0 + 30)
+                if s_.sum() >= 10 and float(np.median(dq[s_])) >= 0.381:
+                    apart_ |= s_
+            if apart_.sum() >= 20 and len(th) >= 40:
+                nearq = _T(Cmp["Cw"][apart_]).query(th_at, k=1, workers=-1)[0] < 6.0
+                sayq = lambda t: f"half thinner than {pct(t, 50) * IN:.1f} in, 80% than {pct(t, 80) * IN:.1f} in, thicker than 6 in {100 * (t > 0.1524).mean():.0f}% ({len(t):,} faces)"
+                if nearq.sum() >= 20 and (~nearq).sum() >= 20:
+                    print(f"  THE SAME, NEAR WHERE THE TWO PATHS SIT APART (within 20 ft of the video's camera in the half minutes where the two cameras are 15 in or more apart, {int(apart_.sum()):,} frames): {sayq(th[nearq])}; elsewhere: {sayq(th[~nearq])}.")
+        except Exception as e:
+            print(f"  (thickness near where the paths sit apart not said: {type(e).__name__}: {str(e)[:120]})")
         if len(th) >= 20:
             print(f"  HOW THICK ITS SURFACES ARE (every 20 in cube of it that holds a face, {len(th):,}; one clean wall reads about an inch, a wall in two layers reads the gap; plants read thick too): "
                   f"half are thinner than {pct(th, 50) * IN:.1f} in, 80% than {pct(th, 80) * IN:.1f} in; thinner than 2 in {100 * (th < 0.0508).mean():.0f}%, thicker than 6 in {100 * (th > 0.1524).mean():.0f}%.")
