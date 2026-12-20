@@ -194,7 +194,17 @@ jobs:
             F0="$FPS"; if [ -f model0/fps.txt ] && [[ "$(cat model0/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then F0="$(cat model0/fps.txt)"; fi
             python -I scan/tools/video_ref.py align model0 twin out0 "fps=$F0" "name=before" "walk=$A" "own=$OWN" | grep -E "BREAKS|Left out|Breaks nothing" | cut -c1-2500
             GONE="--gone out0/gone.json"
-            if [[ "$MEND_TIES" =~ ^[a-z0-9-]{1,49}$ ]]; then GONE="$GONE --ties-from $WALK-$MEND_TIES"; fi
+            # mend_ties "a": the matches of the name a taken whole, no tie cut. "a+b": and the frames that the mend
+            # kept under the name b had placed with their far ties cut, and no mend since has placed again, are
+            # taken out too, to be placed with the matches whole (2026-12-20)
+            if [[ "$MEND_TIES" =~ ^([a-z0-9-]{1,49})(\+([a-z0-9-]{1,49}))?$ ]]; then
+              T1="${BASH_REMATCH[1]}"; T2="${BASH_REMATCH[3]}"
+              GONE="$GONE --ties-from $WALK-$T1"
+              if [ -n "$T2" ]; then
+                modal run scan/tools/video_ref_modal.py --mp4 none --out model1 --tag "$WALK-$T2" --reuse 1 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-300
+                python3 -I -c "import json,os; g=set(json.load(open('out0/gone.json'))) if os.path.exists('out0/gone.json') else set(); a=set(json.load(open('model1/mended.json'))); b=set(json.load(open('model0/mended.json'))) if os.path.exists('model0/mended.json') else set(); add=a-b; json.dump(sorted(g|add),open('out0/gone.json','w')); print(f'  Frames an earlier mend placed with their far ties cut and none has placed again, to be placed now with the matches whole: {len(add):,}; with those the path itself shows: {len(g|add):,}.')"
+              fi
+            fi
           fi
           modal run scan/tools/video_ref_modal.py $GONE --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$([ "$DENSE" = colmap ] && echo colmap || echo no)" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK-$NAME" --how "$SOLVER" --focal "$FOCAL" --reuse "$(case "$REUSE" in yes) echo 1;; solve) echo 2;; frames) echo 3;; mend) echo 4;; *) echo 0;; esac)" --solve-every "$SOLVE_EVERY" $([ -n "$SOLVE_FROM" ] && echo "--from-tag $WALK-$SOLVE_FROM") --tol "$([[ "$SOLVE_TOL" =~ ^[0-9](\.[0-9])?$ ]] && echo "$SOLVE_TOL" || echo 1)" --feats "$([[ "$FEATURES" =~ ^[0-9]{3,5}$ ]] && echo "$FEATURES" || echo 8192)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-600
       - name: What can move, found in the frames and held against the solve (Modal's GPU)
