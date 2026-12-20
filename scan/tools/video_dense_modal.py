@@ -547,7 +547,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
     out.update(said_surface=upd_band, said_open_air=upd_free)
 
     # 3. the surface: where the mean crosses zero between two neighbouring boxes that both hold enough weight
-    pts, cols = [], []
+    pts, cols, seens, opens = [], [], [], []
     held = int((Wt >= wmin).sum())
     for a in range(0, Nb, chunk):
         sl = slice(a, min(Nb, a + chunk))
@@ -570,11 +570,21 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
             fr_ = (T8[cr] / (T8[cr] - Tn[cr])).clamp(0, 1)
             p = (base[cr].to(torch.float32) + 0.5) * voxel
             p[:, ax] += fr_ * voxel
-            pts.append(p.cpu()); cols.append(torch.where((C8[cr] >= Cn[cr]).unsqueeze(-1), R8[cr], Rn[cr]).cpu())
+            mine = C8[cr] >= Cn[cr]
+            pts.append(p.cpu()); cols.append(torch.where(mine.unsqueeze(-1), R8[cr], Rn[cr]).cpu())
+            # HOW WELL EACH POINT IS SEEN (2026-12-20, the owner: points floating off a wall that a rule on how far a
+            # point's neighbours are takes out no better than it takes out true ones): of the two boxes it lies
+            # between, the one more frames called surface. `seen`: the weight of the frames that said "a surface is
+            # near here" (a frame 10 ft off counts a third). `open`: of all the frames that spoke of that box, the
+            # share (by weight) that said "open air": a point hung in front of a wall is one most frames saw past.
+            cs_, ws_ = torch.where(mine, C8[cr], Cn[cr]), torch.where(mine, W8[cr], Wn[cr])
+            fw = (ws_ - cs_).clamp(min=0) / free
+            seens.append(cs_.cpu()); opens.append((fw / (cs_ + fw).clamp(min=1e-6)).cpu())
     if not pts:
         return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), dict(out, points=0, boxes_with_weight=held)
     P = torch.cat(pts).numpy(); Cc = torch.cat(cols).numpy()
     out.update(points=int(len(P)), boxes_with_weight=held, seconds=round(time.time() - t0))
+    tsdf_fuse.last = {"seen": torch.cat(seens).numpy().astype(np.float32), "open": torch.cat(opens).numpy().astype(np.float32)}
     return P.astype(np.float32), Cc.astype(np.uint8), out
 
 
@@ -848,15 +858,23 @@ def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.03)
     if len(P):
         q = np.floor(P / voxel).astype(np.int64); q -= q.min(0)
         key = (q[:, 0] * (q[:, 1].max() + 1) + q[:, 1]) * (q[:, 2].max() + 1) + q[:, 2]
-        _, k = np.unique(key, return_index=True)
+        # of the points in one box, the best seen is kept
+        ex = getattr(tsdf_fuse, "last", None)
+        o_ = np.lexsort((-ex["seen"], key)) if ex is not None else np.argsort(key, kind="stable")
+        k = o_[np.r_[True, key[o_][1:] != key[o_][:-1]]]
         P, C = P[k], C[k]
-    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1")])
+        seen, opn = (ex["seen"][k], ex["open"][k]) if ex is not None else (np.zeros(len(k)), np.zeros(len(k)))
+    else:
+        seen = opn = np.zeros(0)
+    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1"), ("seen", "u1"), ("open", "u1")])
     for i, nm in enumerate(("x", "y", "z")):
         o[nm] = P[:, i]
     for i, nm in enumerate(("red", "green", "blue")):
         o[nm] = C[:, i]
+    o["seen"] = np.clip(np.round(seen * 10), 0, 255)          # tenths of a frame at 5 ft (a weight of 1 is three frames at 10 ft)
+    o["open"] = np.clip(np.round(opn * 100), 0, 100)          # per cent
     with open(f"{ROOT}/{tag}/out/dense-{kind}.ply", "wb") as f:
-        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n" % len(o)).encode())
+        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nproperty uchar seen\nproperty uchar open\nend_header\n" % len(o)).encode())
         f.write(o.tobytes())
     vol.commit()
     out.update(kind=kind, frames=int(N), cubes=int(len(P)), seconds=round(time.time() - t0))

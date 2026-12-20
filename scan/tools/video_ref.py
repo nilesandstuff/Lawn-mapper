@@ -144,6 +144,8 @@ def read_ply(path):
         a = np.frombuffer(f.read(n * dt.itemsize), dtype=dt, count=n)
     xyz = np.stack([a["x"], a["y"], a["z"]], 1).astype(np.float64)
     rgb = np.stack([a["red"], a["green"], a["blue"]], 1).astype(np.uint8) if "red" in a.dtype.names else np.full((n, 3), 200, np.uint8)
+    # how well each point is seen, where the cloud says (video_dense_modal.refuse): kept beside, not returned
+    read_ply.more = {k: np.array(a[k]) for k in ("seen", "open") if k in a.dtype.names}
     return xyz, rgb
 
 
@@ -837,6 +839,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     dref, drefc = np.zeros((0, 3)), np.zeros((0, 3), np.uint8)
     if dense and os.path.exists(dense):
         dx, dc = read_ply(dense)
+        dmore = dict(getattr(read_ply, "more", {}))
         dref = dx if dense_in_walk else F["s"] * (dx @ F["R"].T) + F["T"]
         th, th_at = thickness(dref, where=True)
         try:
@@ -869,6 +872,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             cell += 0.0025
             k = thin(dref, cell)
         dref, drefc = dref[k], dc[k]
+        dmore = {q: v[k] for q, v in dmore.items()}
         print(f"  THE DENSE POINTS: {len(dx):,} in the file, {len(dref):,} kept (one a {cell * 39.37:.1f} in cube).")
     # only what stands within 100 ft of the path (a far hill solved from two frames is not the yard)
     from scipy.spatial import cKDTree
@@ -877,6 +881,24 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     m1 = near(ref); ref, refc = ref[m1], refc[m1]
     if len(dref):
         m2 = near(dref); dref, drefc = dref[m2], drefc[m2]
+        dmore = {q: v[m2] for q, v in (dmore if dense and os.path.exists(dense) else {}).items()}
+        # THE VIDEO'S OWN MATCHED POINTS AGAINST THE DENSE POINTS (2026-12-20). The matched points are the surest
+        # thing the video gives (each found in three frames or more and solved with the cameras, half a pixel off);
+        # the dense points are a depth model's. How far a matched point is from the nearest dense one, and on which
+        # side: toward the nearest camera of the path (the dense surface stands IN FRONT of it) or away (BEHIND: the
+        # dense surface sits deep).
+        try:
+            dd_, jj_ = cKDTree(dref).query(ref, k=1, distance_upper_bound=0.3048, workers=-1)
+            hit = np.isfinite(dd_)
+            if hit.sum() > 1000:
+                cam_ = Cmp["Cw"][ok][pt.query(ref[hit], k=1, workers=-1)[1]]
+                ray = ref[hit] - cam_
+                ray /= np.maximum(1e-9, np.linalg.norm(ray, axis=1))[:, None]
+                sg = np.einsum("ij,ij->i", dref[jj_[hit]] - ref[hit], ray)
+                print(f"  THE VIDEO'S MATCHED POINTS AGAINST THE DENSE POINTS ({len(ref):,} matched; {100 * hit.mean():.0f}% have a dense point within 1 ft): to the nearest, {pct(dd_[hit], 50) * IN:.1f} in in the middle, {pct(dd_[hit], 80) * IN:.1f} on 80%, {pct(dd_[hit], 95) * IN:.1f} on 95%. "
+                      f"Along the line from the path's nearest camera, the dense point stands {pct(sg, 50) * IN:+.1f} in from the matched one in the middle ({pct(sg, 20) * IN:+.1f} to {pct(sg, 80) * IN:+.1f} for six in ten; + is behind it, the dense surface deep; - in front); more than 2 in behind {100 * (sg > 0.0508).mean():.0f}%, more than 2 in in front {100 * (sg < -0.0508).mean():.0f}%.")
+        except Exception as e:
+            print(f"  (the matched points against the dense not said: {type(e).__name__}: {str(e)[:120]})")
     # WHAT IS TAKEN OUT OF THE DENSE POINTS, each kind a layer of its own on the page (off until ticked), so the
     # owner sees what went: strays (statistical outliers), then pieces that touch nothing
     out_layers = []
@@ -885,10 +907,26 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             st = strays(dref)
             fl = np.zeros(len(dref), bool)
             fl[~st] = floating(dref[~st])
-            print(f"  TAKEN OUT OF THE DENSE POINTS ({len(dref):,}; each kept as a layer of its own, off until ticked): strays, a point whose 16 nearest are far for this cloud (over 2 standard deviations): {int(st.sum()):,} ({100 * st.mean():.1f}%); "
+            print(f"  MARKED AMONG THE DENSE POINTS ({len(dref):,}; each a layer of its own, drawn until unticked): strays, a point whose 16 nearest are far for this cloud (over 2 standard deviations): {int(st.sum()):,} ({100 * st.mean():.1f}%); "
                   f"pieces that touch nothing (boxes of 6 in that touch are one piece; any but the largest, under 4,000 points): {int(fl.sum()):,} ({100 * fl.mean():.1f}%). Left: {int((~st & ~fl).sum()):,}.")
-            out_layers = [("The video, dense: taken out as strays", dref[st], drefc[st]), ("The video, dense: taken out as floating pieces", dref[fl], drefc[fl])]
+            # THE OWNER'S VERDICT ON THESE TWO (2026-12-20): "Neither the taken out as strays or taken out as floating
+            # hit the mark. Both contain a noticeable amount of real points that are right... They contain some
+            # legitimate noise, but seemingly just as much real stuff was removed." So they are no longer taken out:
+            # layers of their own still, but drawn until unticked.
+            out_layers = [("The video, dense: marked as strays (untick to hide)", dref[st], drefc[st]), ("The video, dense: marked as floating pieces (untick to hide)", dref[fl], drefc[fl])]
             dref, drefc = dref[~st & ~fl], drefc[~st & ~fl]
+            dmore = {q: v[~st & ~fl] for q, v in dmore.items()}
+            # HOW WELL A POINT IS SEEN, where the cloud says (the signed-distance fuse): the points most frames saw
+            # PAST (open air said of their box by more of the frames' weight than said surface), and the points few
+            # frames called a surface. Layers of their own, drawn until unticked: the owner's to judge.
+            if "seen" in dmore and "open" in dmore and len(dref):
+                sn, op = dmore["seen"].astype(np.float64) / 10.0, dmore["open"].astype(np.float64)
+                past = op > 50
+                few = ~past & (sn < 2.0)
+                print(f"  HOW WELL THE DENSE POINTS ARE SEEN ({len(dref):,}): the weight of frames that called it a surface (three frames at 10 ft make 1), lowest tenth/middle/highest tenth {pct(sn, 10):.1f}/{pct(sn, 50):.1f}/{pct(sn, 90):.1f}; "
+                      f"the share of the frames' weight that said open air there, {pct(op, 10):.0f}%/{pct(op, 50):.0f}%/{pct(op, 90):.0f}%. Seen past by most (open air over 50%): {int(past.sum()):,} ({100 * past.mean():.1f}%); of the rest, called a surface by a weight under 2: {int(few.sum()):,} ({100 * few.mean():.1f}%).")
+                out_layers += [("The video, dense: most frames saw past it (untick to hide)", dref[past], drefc[past]), ("The video, dense: few frames saw it (untick to hide)", dref[few], drefc[few])]
+                dref, drefc = dref[~past & ~few], drefc[~past & ~few]
         except Exception as e:
             print(f"  (the strays were not taken out: {type(e).__name__}: {str(e)[:160]})")
         # THE COLOUR OF WHAT STANDS UP HIGH (the owner, 2026-12-20: "almost none of the dots that are clustered in
@@ -908,9 +946,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                 print(f"    How bright (0-255) and how coloured (0-100) they are, as the lowest tenth/the middle/the highest tenth: up high, bright {q_(mx[hi])}, coloured {q_(sat[hi])}; lower, bright {q_(mx[~hi])}, coloured {q_(sat[~hi])}. "
                       f"By height above the camera (3-10 ft, 10-20, over 20): points {int(((up > 1) & (up <= 3)).sum()):,}, {int(((up > 3) & (up <= 6)).sum()):,}, {int((up > 6).sum()):,}; bright in the middle "
                       + ", ".join(f"{np.median(mx[m_]):.0f}" if m_.sum() else "-" for m_ in ((up > 1) & (up <= 3), (up > 3) & (up <= 6), up > 6)) + ".")
-                sk_ = hi & pale
-                out_layers.append(("The video, dense: up high and grey or white (sky between branches; snow)", dref[sk_], drefc[sk_]))
-                dref, drefc = dref[~sk_], drefc[~sk_]
+                # (the layer of high bright grey points is no longer cut out: it took 12% of the high points and told nothing)
         except Exception as e:
             print(f"  (the colour of the high points not counted: {type(e).__name__}: {str(e)[:160]})")
     R_all = np.concatenate([ref, dref]) if len(dref) else ref
