@@ -9753,3 +9753,24 @@ the video's cameras keep their own turn and their moment-to-moment shape and are
 by the mean over the 15 s round it of (the app's camera - the video's); the same depth fused with them. If the
 app's path lays one pass on another better, the surfaces come out thinner and more cells agree (da3c: 28% kept;
 half the faces under 3.1 in, 22% over 6 in).
+
+THE TRIAL'S ANSWER (S10 50561147256, made=da3app; the pages made again by 50565181367 and 50565405190). The video's
+cameras shifted onto the app's path (moved 7.6 in in the middle, 11.8 on 80%, 23.5 on 95%), the same depth fused.
+HARD:
+  - Kept by the fuse: 21% of the cells within 20 m (the video's own cameras: 28%).
+  - Thickness over the whole walk: half the faces under 3.9 in, 32% over 6 in (the video's own: 3.1 in, 22%).
+  - Frame against frame (0.75 and 2.5 s on, which a slow shift hardly touches): 2.8 in and 28% (2.7 and 28%).
+  - NEAR WHERE THE TWO PATHS SIT APART (the faces within 20 ft of the video's camera in the half minutes where the
+    two are 15 in or more apart: 480 frames, 1:00-3:00): with the video's own cameras half under 3.4 in, 80% under
+    7.6, 28% over 6 in (3,958 faces); shifted onto the app's path 4.5 in, 9.6, 41% (4,269). Elsewhere: the video's
+    own 2.9 in, 5.5, 17%; shifted 3.7, 6.7, 25%.
+  So the video's own path lays its passes on each other better than the app's does, there and everywhere; and the
+  video's own surfaces are thicker near that stretch than elsewhere (28% against 17% over 6 in), which is the
+  owner's thick wall in numbers. What the trial does not test: the app's TURN (left as the video's), and a shift
+  finer than 15 s.
+
+A THIRD MEND, running (S10 50565721916, tag -mended3): 1:04-1:36 and 14:51-15:11 were placed by the first mend with
+their far ties cut and have stood since on their neighbours in time alone; the second mend put only the minute
+before 8:23 back with the matches whole. They are taken out and placed with the matches whole too (mend_ties
+"colmap+mended": the frames a named earlier mend took out that none has placed again). SPECULATION: that this is
+the thick wall; the paths' 23-28 in at 1:30-3:00 lies mostly AFTER that stretch, which it does not explain.
