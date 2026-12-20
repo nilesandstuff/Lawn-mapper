@@ -314,7 +314,7 @@ def well_inside(mask, r=3):
     n = c[y1][:, x1] - c[y0][:, x1] - c[y1][:, x0] + c[y0][:, x0]
     return mask & (n == (y1 - y0)[:, None] * (x1 - x0)[None, :])
 
-def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 0.015), farther=((8.0, 1), (14.0, 1))):
+def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 0.015), farther=((8.0, 1), (14.0, 1)), masks=None):
     """WHICH CELLS ARE KEPT (2026-12-17; before it, "two frames in the same 4 cm cube", which a go's frames passed
     together when the whole go sat too near or too far: the walls in layers). As a many-view stereo fuses its depth
     pictures: a cell's point is carried into up to `most` OTHER frames that stand within `near` metres looking within
@@ -350,6 +350,8 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
         d, K, c2w, rgb = F[i][:4]
         dd = d[::step, ::step]
         v, u = np.nonzero((dd > 0.25) & (dd < far))
+        if masks is not None:               # which cells of this frame were kept (for tsdf_fuse's `kepts`)
+            masks.append(np.zeros(d.shape, bool))
         if not len(u):
             continue
         z = dd[v, u].astype(np.float64)
@@ -394,6 +396,10 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
         keep = ~few & ~through
         tally["too_few_agree"] += int(few.sum()); tally["seen_through"] += int(through.sum()); tally["kept"] += int(keep.sum())
         cloud.add_frame(X[keep], rgb[v[keep], u[keep]])
+        if masks is not None:
+            for a_ in range(step):          # the cell stands for its step x step pixels
+                for b_ in range(step):
+                    masks[-1][np.minimum(v[keep] + a_, d.shape[0] - 1), np.minimum(u[keep] + b_, d.shape[1] - 1)] = True
         if time.time() - said > 60:
             said = time.time()
             print(f"    fusing: {i + 1:,} of {n:,} frames", flush=True)
@@ -401,6 +407,175 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
     print(f"    WHICH CELLS WERE KEPT (agreed with by {need} other frames or more, and by more than see through it): {tally['kept']:,} of {tally['cells']:,} cells with a depth within {far:.0f} m ({100 * tally['kept'] / c:.0f}%); "
           f"too few other frames agreed {100 * tally['too_few_agree'] / c:.0f}%; more frames saw through it than agreed {100 * tally['seen_through'] / c:.0f}% (of those, only because a frame showed open sky there: {tally['by_sky']:,} cells, {100 * tally['by_sky'] / c:.1f}%); no other frame stood near {100 * tally['no_other_frame'] / c:.0f}%. Among the too few: agreed with only by frames of its own go {100 * tally['own_go_only'] / c:.1f}%; far off (3 wanted beyond 8 m, 4 beyond 14) and short of that {100 * tally['far_and_too_few'] / c:.1f}%.", flush=True)
     return tally
+
+
+def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.12, back=0.08, grow=(0.03, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print):
+    """THE DEPTH PICTURES FUSED AS ONE FIELD (2026-12-20, the owner's "Yea try it": a wall drawn 8-10 in thick where two
+    frames of one pass, 2.5 s apart, already put 28% of their shared cells over 6 in apart. fuse() keeps the cells
+    enough frames agree on and means them in boxes: two families of frames, each agreeing within itself, stay two
+    layers). The usual cure, a truncated signed-distance field:
+      - space is cut into `voxel` m boxes, kept only in blocks of 8 x 8 x 8 near where `least` frames or more put
+        something;
+      - every frame says of every box it sees how far IN FRONT of that frame's surface the box lies (+) or how far
+        behind (-), cut off at `front` m before and `back` m behind, or `grow` of the frame's distance to it where
+        that is more (a depth is off by a share of the distance). Behind a surface a frame knows nothing, and a
+        small `back` keeps the two faces of a thin thing apart: a fence seen from both sides comes out about
+        2 x `back` thick, which is why `back` is not made as wide as the widest disagreement;
+      - a box well in front of a frame's surface is open air to that frame (+1, at `free` of the weight: the depth
+        is often a few inches long, and full weight would eat true walls); SURE SKY says open air all the way;
+      - each box keeps the weighted mean of what the frames said (a frame's weight 1 / its distance, nearer frames
+        knowing better), and THE SURFACE IS WHERE THE MEAN CROSSES ZERO between two neighbouring boxes that each hold
+        `wmin` of weight: one sheet where two layers were, a phantom layer other frames see through gone.
+    `kepts` (a mask a frame, from fuse()): only those cells may put a surface; every cell still says open air.
+    depth (N,H,W) m, 0 = no answer; Ks (N,3,3); c2ws (N,4,4); imgs (N,H,W,3) u8; skies (N,H,W) bool or None.
+    -> (points (M,3) f32, colours (M,3) u8, counts)."""
+    import numpy as np
+    import torch
+    dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    N, H, W = depth.shape
+    B, OFF = 8, 1 << 20
+    bs = B * voxel
+    rad = bs * 3 ** 0.5 / 2
+    tens = lambda a, t=torch.float32: torch.as_tensor(np.asarray(a), dtype=t, device=dev)
+    vv, uu = torch.meshgrid(torch.arange(H, device=dev, dtype=torch.float32), torch.arange(W, device=dev, dtype=torch.float32), indexing="ij")
+    pack = lambda b: ((b[:, 0] + OFF) << 42) | ((b[:, 1] + OFF) << 21) | (b[:, 2] + OFF)
+
+    def frame(i):
+        d = tens(depth[i])
+        d = torch.where((d > 0.25) & (d < far), d, torch.zeros_like(d))
+        K, M = tens(Ks[i]), tens(c2ws[i])
+        sk = tens(skies[i], torch.bool) if skies is not None and skies[i] is not None else None
+        band = d if kepts is None else torch.where(tens(kepts[i], torch.bool), d, torch.zeros_like(d))
+        return d, band, sk, K, M[:3, :3], M[:3, 3]
+
+    # 1. the blocks: where `least` frames or more put something (the band round each frame's surface)
+    t0 = time.time()
+    keys = torch.zeros(0, dtype=torch.int64, device=dev); cnt = torch.zeros(0, dtype=torch.int32, device=dev)
+    pend = []
+
+    def fold():
+        nonlocal keys, cnt, pend
+        if not pend:
+            return
+        k = torch.cat([keys] + pend); c = torch.cat([cnt, torch.ones(sum(len(p) for p in pend), dtype=torch.int32, device=dev)])
+        keys, inv = torch.unique(k, return_inverse=True)
+        cnt = torch.zeros(len(keys), dtype=torch.int32, device=dev).index_add_(0, inv, c)
+        pend = []
+    for i in range(N):
+        d, band, sk, K, R, c = frame(i)
+        m = band[::2, ::2] > 0
+        if not m.any():
+            continue
+        z = band[::2, ::2][m]; x = (uu[::2, ::2][m] - K[0, 2]) / K[0, 0]; y = (vv[::2, ::2][m] - K[1, 2]) / K[1, 1]
+        ks = []
+        for o in (-torch.clamp(grow[0] * z, min=front), -torch.clamp(grow[0] * z, min=front) / 2, 0.0, torch.clamp(grow[1] * z, min=back)):
+            zz = z + o
+            P = torch.stack([x * zz, y * zz, zz], 1) @ R.T + c
+            ks.append(pack(torch.floor(P / bs).to(torch.int64)))
+        pend.append(torch.unique(torch.cat(ks)))
+        if len(pend) >= 64:
+            fold()
+    fold()
+    keys = keys[cnt >= least]
+    Nb = len(keys)
+    out = {"blocks": int(Nb), "boxes": int(Nb) * B ** 3, "voxel_in": round(voxel * 39.37, 2)}
+    say(f"    the field: {Nb:,} blocks of {B}x{B}x{B} boxes of {voxel * 39.37:.1f} in ({Nb * B ** 3 / 1e6:.0f} million boxes) where {least} frames or more put something; {time.time() - t0:.0f} s")
+    if Nb == 0:
+        return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), out
+    bo = torch.stack([(keys >> 42) - OFF, ((keys >> 21) & ((1 << 21) - 1)) - OFF, (keys & ((1 << 21) - 1)) - OFF], 1)        # (Nb,3) block index
+    cen = (bo.to(torch.float32) + 0.5) * bs
+    g = torch.arange(B, device=dev)
+    offs = torch.stack(torch.meshgrid(g, g, g, indexing="ij"), -1).reshape(-1, 3)                                      # (512,3), index (x*8+y)*8+z
+    T = torch.zeros((Nb, B ** 3), dtype=torch.float16, device=dev); Wt = torch.zeros((Nb, B ** 3), dtype=torch.float16, device=dev)
+    Cw = torch.zeros((Nb, B ** 3), dtype=torch.float16, device=dev); RGB = torch.zeros((Nb, B ** 3, 3), dtype=torch.uint8, device=dev)
+    chunk = 12000 if dev.type == "cuda" else 3000
+    WMAX = 400.0
+
+    # 2. every frame says its piece
+    said = time.time(); upd_band = upd_free = 0
+    for i in range(N):
+        d, band, sk, K, R, c = frame(i)
+        if not (d > 0).any() and sk is None:
+            continue
+        fre = d.clone()
+        if sk is not None:
+            fre[sk] = 1e6                                   # sure sky: open air all the way
+        Yc = (cen - c) @ R
+        zc = Yc[:, 2]
+        ok = (zc > 0.25 - rad) & (zc < far + rad)
+        zs = zc.clamp(min=0.05)
+        uc = Yc[:, 0] / zs * K[0, 0] + K[0, 2]; vc = Yc[:, 1] / zs * K[1, 1] + K[1, 2]
+        mar = rad / zs * K[0, 0]
+        ok &= (uc > -mar) & (uc < W - 1 + mar) & (vc > -mar) & (vc < H - 1 + mar)
+        dc = fre[vc.clamp(0, H - 1).round().long(), uc.clamp(0, W - 1).round().long()]
+        ok &= ~((dc > 0) & (zc - rad > dc + back))          # wholly behind what the frame sees at its middle: hidden
+        idx_all = torch.nonzero(ok).squeeze(1)
+        rgbf = tens(imgs[i]).reshape(-1, 3)
+        bandf, fref = band.reshape(-1), fre.reshape(-1)
+        for a in range(0, len(idx_all), chunk):
+            idx = idx_all[a:a + chunk]
+            P = ((bo[idx].unsqueeze(1) * B + offs.unsqueeze(0)).to(torch.float32) + 0.5) * voxel                         # (M,512,3)
+            Y = (P - c) @ R
+            z = Y[..., 2]
+            zz = z.clamp(min=0.05)
+            pu = (Y[..., 0] / zz * K[0, 0] + K[0, 2]).round().long(); pv = (Y[..., 1] / zz * K[1, 1] + K[1, 2]).round().long()
+            ins = (z > 0.25) & (pu >= 0) & (pu < W) & (pv >= 0) & (pv < H)
+            pix = (pv.clamp(0, H - 1) * W + pu.clamp(0, W - 1))
+            db, df = bandf[pix], fref[pix]
+            sdf = db - z
+            frv, bkv = torch.clamp(grow[0] * db, min=front), torch.clamp(grow[1] * db, min=back)
+            isb = ins & (db > 0) & (sdf >= -bkv) & (sdf <= frv)
+            isf = ins & ~isb & (df > 0) & (df - z > torch.clamp(grow[0] * df.clamp(max=far), min=front))
+            if not (isb.any() or isf.any()):
+                continue
+            w = 1.0 / z.clamp(min=1.5)
+            wn = torch.where(isb, w, torch.where(isf, w * free, torch.zeros_like(w)))
+            tn = torch.where(isb, (sdf / frv).clamp(-1, 1), torch.ones_like(w))
+            to, wo = T[idx].float(), Wt[idx].float()
+            ws = wo + wn
+            T[idx] = torch.where(wn > 0, (to * wo + tn * wn) / ws.clamp(min=1e-6), to).to(torch.float16)
+            Wt[idx] = ws.clamp(max=WMAX).to(torch.float16)
+            if isb.any():
+                co = Cw[idx].float(); cn = torch.where(isb, w, torch.zeros_like(w)); cs = co + cn
+                col = rgbf[pix]
+                RGB[idx] = torch.where((cn > 0).unsqueeze(-1), (RGB[idx].float() * co.unsqueeze(-1) + col * cn.unsqueeze(-1)) / cs.clamp(min=1e-6).unsqueeze(-1), RGB[idx].float()).round().clamp(0, 255).to(torch.uint8)
+                Cw[idx] = cs.clamp(max=WMAX).to(torch.float16)
+            upd_band += int(isb.sum()); upd_free += int(isf.sum())
+        if time.time() - said > 60:
+            said = time.time()
+            say(f"    the field: {i + 1:,} of {N:,} frames, {(time.time() - t0) / 60:.0f} min")
+    out.update(said_surface=upd_band, said_open_air=upd_free)
+
+    # 3. the surface: where the mean crosses zero between two neighbouring boxes that both hold enough weight
+    pts, cols = [], []
+    held = int((Wt >= wmin).sum())
+    for a in range(0, Nb, chunk):
+        sl = slice(a, min(Nb, a + chunk))
+        M = sl.stop - sl.start
+        T8 = T[sl].float().view(M, B, B, B); W8 = Wt[sl].float().view(M, B, B, B); C8 = Cw[sl].float().view(M, B, B, B); R8 = RGB[sl].view(M, B, B, B, 3)
+        base = (bo[sl] * B).view(M, 1, 1, 1, 3) + offs.view(1, B, B, B, 3)
+        for ax, step_key in ((0, 1 << 42), (1, 1 << 21), (2, 1)):
+            nk = keys[sl] + step_key
+            j = torch.searchsorted(keys, nk).clamp(max=Nb - 1)
+            has = keys[j] == nk
+            def nb(A, fill):
+                # the neighbour one box on along `ax`: inside the block, or the next block's first layer
+                first = A[j].view(M, B, B, B, *A.shape[2:]).select(ax + 1, 0)
+                first = torch.where(has.view(M, *([1] * (first.dim() - 1))), first, torch.full_like(first, fill))
+                return torch.cat([A[sl].view(M, B, B, B, *A.shape[2:]).narrow(ax + 1, 1, B - 1), first.unsqueeze(ax + 1)], ax + 1)
+            Tn, Wn, Cn, Rn = nb(T, 0).float(), nb(Wt, 0).float(), nb(Cw, 0).float(), nb(RGB, 0)
+            cr = (W8 >= wmin) & (Wn >= wmin) & (T8 * Tn < 0)
+            if not cr.any():
+                continue
+            fr_ = (T8[cr] / (T8[cr] - Tn[cr])).clamp(0, 1)
+            p = (base[cr].to(torch.float32) + 0.5) * voxel
+            p[:, ax] += fr_ * voxel
+            pts.append(p.cpu()); cols.append(torch.where((C8[cr] >= Cn[cr]).unsqueeze(-1), R8[cr], Rn[cr]).cpu())
+    if not pts:
+        return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), dict(out, points=0, boxes_with_weight=held)
+    P = torch.cat(pts).numpy(); Cc = torch.cat(cols).numpy()
+    out.update(points=int(len(P)), boxes_with_weight=held, seconds=round(time.time() - t0))
+    return P.astype(np.float32), Cc.astype(np.uint8), out
 
 
 class Across:
@@ -613,10 +788,78 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     os.makedirs(f"{ROOT}/{tag}/out", exist_ok=True)
     print(f"    SKY TAKEN OUT: {100 * skyc[0] / max(1, skyc[1]):.0f}% of the cells of the frames used. (Beside the sure sky, by colour and distance, over every frame of every go: {skyc[2]:,} cells more than the model's own.)", flush=True)
     del model
-    out["fused"] = fuse(store, far, cloud, step=2 if res <= 600 else 3)
+    masks = []
+    out["fused"] = fuse(store, far, cloud, step=2 if res <= 600 else 3, masks=masks)
     cubes, kept = cloud.write(f"{ROOT}/{tag}/out/dense-da3.ply", min_frames=1)
+    # THE DEPTH PICTURES THEMSELVES, KEPT (2026-12-20): every frame's depth as held, its camera, its picture, its sure
+    # sky and which cells fuse() kept, so another way of fusing them (refuse(): tsdf_fuse) costs minutes and not the
+    # depth model's half hour. On the private volume, beside the frames they were drawn from.
+    try:
+        if limit == 0 and len({f[0].shape for f in store}) == 1 and len(masks) == len(store):
+            sd = f"{ROOT}/{tag}/out/store"
+            __import__("shutil").rmtree(sd, ignore_errors=True)
+            os.makedirs(sd)
+            np.save(f"{sd}/depth_mm.npy", np.stack([np.clip(np.round(f[0] * 1000), 0, 65535).astype(np.uint16) for f in store]))
+            np.save(f"{sd}/K.npy", np.stack([f[1] for f in store])); np.save(f"{sd}/c2w.npy", np.stack([f[2] for f in store]))
+            np.save(f"{sd}/img.npy", np.stack([f[3] for f in store]))
+            np.save(f"{sd}/sky.npy", np.packbits(np.stack([f[4] if f[4] is not None else np.zeros(f[0].shape, bool) for f in store]), axis=-1))
+            np.save(f"{sd}/kept.npy", np.packbits(np.stack(masks), axis=-1))
+            np.save(f"{sd}/go.npy", np.array([f[5] for f in store]))
+            out["store_gb"] = round(sum(os.path.getsize(os.path.join(sd, x)) for x in os.listdir(sd)) / 1e9, 2)
+            print(f"    the depth pictures kept for another fusing: {len(store):,} frames, {out['store_gb']} GB", flush=True)
+    except Exception as ex:
+        print(f"    (the depth pictures were not kept: {type(ex).__name__}: {str(ex)[:200]})", flush=True)
     out.update(frames=done, cubes=cubes, seconds=round(time.time() - t0), held=hold.say(), frame_against_frame=across.say(), sky_pct=round(100 * skyc[0] / max(1, skyc[1])))
     vol.commit()
+    return out
+
+
+@app.function(image=base, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=4.0, memory=49152)
+def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.04) -> dict:
+    """The depth pictures da3() kept for this solve, fused again as one signed-distance field (tsdf_fuse). `kind`:
+    "tsdf" every cell with a depth may put a surface; "tsdf-kept" only the cells fuse() kept (agreed with by other
+    frames), every cell still saying where the air is open. -> counts; the cloud in out/dense-<kind>.ply."""
+    import numpy as np
+    t0 = time.time()
+    vol.reload()
+    sd = f"{ROOT}/{tag}/out/store"
+    if not os.path.exists(f"{sd}/depth_mm.npy"):
+        raise RuntimeError("no depth pictures are kept for this solve: draw them first (dense: da3)")
+    dmm = np.load(f"{sd}/depth_mm.npy", mmap_mode="r")
+    N, H, W = dmm.shape
+    Ks, Ms, img = np.load(f"{sd}/K.npy"), np.load(f"{sd}/c2w.npy"), np.load(f"{sd}/img.npy", mmap_mode="r")
+    sky = np.unpackbits(np.load(f"{sd}/sky.npy"), axis=-1)[..., :W].astype(bool)
+    kept = np.unpackbits(np.load(f"{sd}/kept.npy"), axis=-1)[..., :W].astype(bool) if kind == "tsdf-kept" else None
+
+    class Depth:                       # metres, a frame at a time
+        shape = (N, H, W)
+
+        def __getitem__(self, i):
+            return np.asarray(dmm[i], np.float32) / 1000.0
+
+    class Sky:                         # sky well inside the sky only, as fuse() takes it
+        def __getitem__(self, i):
+            return well_inside(sky[i]) if sky[i].any() else None
+    print(f"    the depth pictures kept: {N:,} frames of {W}x{H}; fused as {kind}", flush=True)
+    P, C, out = tsdf_fuse(Depth(), Ks, Ms, img, Sky(), kept, far=far, voxel=voxel, say=lambda x: print(x, flush=True))
+    # one point a box, as the other clouds are
+    if len(P):
+        q = np.floor(P / voxel).astype(np.int64); q -= q.min(0)
+        key = (q[:, 0] * (q[:, 1].max() + 1) + q[:, 1]) * (q[:, 2].max() + 1) + q[:, 2]
+        _, k = np.unique(key, return_index=True)
+        P, C = P[k], C[k]
+    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1")])
+    for i, nm in enumerate(("x", "y", "z")):
+        o[nm] = P[:, i]
+    for i, nm in enumerate(("red", "green", "blue")):
+        o[nm] = C[:, i]
+    with open(f"{ROOT}/{tag}/out/dense-{kind}.ply", "wb") as f:
+        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n" % len(o)).encode())
+        f.write(o.tobytes())
+    vol.commit()
+    out.update(kind=kind, frames=int(N), cubes=int(len(P)), seconds=round(time.time() - t0))
+    print(f"    THE DEPTH FUSED AS ONE FIELD ({kind}): {out['blocks']:,} blocks, {out.get('boxes_with_weight', 0):,} boxes holding weight; a frame said 'surface near here' of a box {out.get('said_surface', 0):,} times and 'open air' {out.get('said_open_air', 0):,} times; "
+          f"{out.get('points', 0):,} crossings, {len(P):,} points (one a {voxel * 39.37:.1f} in box); {out['seconds']} s.", flush=True)
     return out
 
 
@@ -745,6 +988,14 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
         with open(os.path.join(out, "dense.ply"), "wb") as f:
             f.write(fetch.remote(tag, f"dense-{model}.ply", kept, True))
         print(f"  THE DENSE DEPTH DRAWN BEFORE, fetched again (nothing drawn): dense.ply {os.path.getsize(os.path.join(out, 'dense.ply')) / 1e6:.1f} MB.")
+        return
+    if model in ("tsdf", "tsdf-kept"):      # the depth pictures kept by an earlier da3 drawing, fused another way
+        r = refuse.remote(tag, model, far)
+        print("  DENSE: " + json.dumps(r))
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, "dense.ply"), "wb") as f:
+            f.write(fetch.remote(tag, f"dense-{model}.ply", kept))
+        print(f"  ALL OF IT: {round(time.time() - t0)} s; dense.ply {os.path.getsize(os.path.join(out, 'dense.ply')) / 1e6:.1f} MB.")
         return
     p = open(poses).read()
     if model == "da3":
