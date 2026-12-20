@@ -908,7 +908,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         # coarser than the drawing before it, on the day the owner asked for finer branches)
         cell = 0.03
         k = thin(dref, cell)
-        while len(k) > 3_200_000 and cell < 0.12:
+        while len(k) > 4_600_000 and cell < 0.12:        # (4.6 million since 2026-12-20: the field with its far ground back holds 4.4)
             cell += 0.0025
             k = thin(dref, cell)
         dref, drefc = dref[k], dc[k]

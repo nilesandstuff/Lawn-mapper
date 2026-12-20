@@ -478,7 +478,9 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         past it. Counted along the sight, the boxes over the ground said open air and those under it nothing, and
         no pair of neighbours crossed zero but where the grid chanced to lie on the ground: arcs. So the distance
         along the sight is multiplied by how squarely the frame looks at the surface there, read off the depth's
-        own slope, never under a fifth.)
+        own slope, never under `SLANT` (a fifth at first: the cut-off then reached five times as far along the
+        sight behind a slanted surface, and the whole walk's faces over 6 in thick went from 9% to 20% as its
+        ground came back; 0.35 still holds ground 66 ft off).)
       - every frame says of every box it sees how far IN FRONT of that frame's surface the box lies (+) or how far
         behind (-), cut off at `front` m before and `back` m behind, or `grow` of the frame's distance to it where
         that is more (a depth is off by a share of the distance). Behind a surface a frame knows nothing, and a
@@ -503,6 +505,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
     B, OFF = 8, 1 << 20
     bs = B * voxel
     rad = bs * 3 ** 0.5 / 2
+    SLANT = 0.35
     tens = lambda a, t=torch.float32: torch.as_tensor(np.asarray(a), dtype=t, device=dev)
     vv, uu = torch.meshgrid(torch.arange(H, device=dev, dtype=torch.float32), torch.arange(W, device=dev, dtype=torch.float32), indexing="ij")
     pack = lambda b: ((b[:, 0] + OFF) << 42) | ((b[:, 1] + OFF) << 21) | (b[:, 2] + OFF)
@@ -522,7 +525,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         mid = X[1:-1, 1:-1]
         cc = (nrm * mid).sum(-1).abs() / (nrm.norm(dim=-1) * mid.norm(dim=-1)).clamp(min=1e-9)
         whole = (d[1:-1, 2:] > 0) & (d[1:-1, :-2] > 0) & (d[2:, 1:-1] > 0) & (d[:-2, 1:-1] > 0) & (d[1:-1, 1:-1] > 0)
-        cosm[1:-1, 1:-1] = torch.where(whole, cc.clamp(0.2, 1.0), torch.ones_like(cc))
+        cosm[1:-1, 1:-1] = torch.where(whole, cc.clamp(SLANT, 1.0), torch.ones_like(cc))
         return d, band, sk, K, M[:3, :3], M[:3, 3], cosm
 
     # 1. the blocks: where `least` frames or more put something (the band round each frame's surface)
@@ -546,8 +549,8 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         z = band[::2, ::2][m]; x = (uu[::2, ::2][m] - K[0, 2]) / K[0, 0]; y = (vv[::2, ::2][m] - K[1, 2]) / K[1, 1]
         ks = []
         cs_ = cosm[::2, ::2][m]
-        for k_ in (-3, -2, -1, 0, 1, 2, 3):                 # along the sight, as far as the cut-off reaches at this slant
-            zz = z + (k_ / 3.0) * torch.clamp((grow[0] if k_ < 0 else grow[1]) * z, min=front if k_ < 0 else back) / cs_
+        for k_ in (-2, -1, 0, 1, 2):                 # along the sight, as far as the cut-off reaches at this slant
+            zz = z + (k_ / 2.0) * torch.clamp((grow[0] if k_ < 0 else grow[1]) * z, min=front if k_ < 0 else back) / cs_
             P = torch.stack([x * zz, y * zz, zz], 1) @ R.T + c
             ks.append(pack(torch.floor(P / bs).to(torch.int64)))
         pend.append(torch.unique(torch.cat(ks)))
@@ -587,7 +590,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         mar = rad / zs * K[0, 0]
         ok &= (uc > -mar) & (uc < W - 1 + mar) & (vc > -mar) & (vc < H - 1 + mar)
         dc = fre[vc.clamp(0, H - 1).round().long(), uc.clamp(0, W - 1).round().long()]
-        ok &= ~((dc > 0) & (zc - rad > dc + 5 * torch.clamp(grow[1] * dc.clamp(max=far), min=back)))          # wholly behind what the frame sees at its middle, at any slant: hidden
+        ok &= ~((dc > 0) & (zc - rad > dc + torch.clamp(grow[1] * dc.clamp(max=far), min=back) / SLANT))          # wholly behind what the frame sees at its middle, at any slant: hidden
         idx_all = torch.nonzero(ok).squeeze(1)
         rgbf = tens(imgs[i]).reshape(-1, 3)
         bandf, fref = band.reshape(-1), fre.reshape(-1)
