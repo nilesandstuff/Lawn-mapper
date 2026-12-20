@@ -65,6 +65,9 @@ on:
       dense_chunk:
         description: 'da3: frames in one go (0 = 20)'
         default: '0'
+      dense_cameras:
+        description: 'dense: video (the solve''s own cameras; the reference) or app-path (a TRIAL, not the reference: the video''s cameras shifted onto the app''s path, 15 s at a time)'
+        default: 'video'
       dense_again:
         description: 'yes = the dense depth drawn before under this solve and keep_as is fetched again, nothing drawn (the page file made again)'
         default: 'no'
@@ -209,13 +212,14 @@ jobs:
         env:
           FPS: ${{ inputs.fps }}
           NAME: ${{ inputs.keep_as || inputs.name }}
+          CAMERAS: ${{ inputs.dense_cameras }}
         run: |
           set -o pipefail
           [[ "$NAME" =~ ^[a-z0-9]{1,24}(-[a-z0-9]{1,24})?$ ]] || { echo "name: letters and digits"; exit 1; }
           # the rate the frames were cut at, where the solve kept it: the one given is not trusted over it
           if [ -f model/fps.txt ] && [[ "$(cat model/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then FPS="$(cat model/fps.txt)"; fi
           echo "=============================================================="
-          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" $([ -f model/fused.ply ] && echo "dense=model/fused.ply") | cut -c1-3000 | tee align.txt
+          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" "cameras=$([ "$CAMERAS" = app-path ] && echo app-path || echo video)" $([ -f model/fused.ply ] && echo "dense=model/fused.ply") | cut -c1-3000 | tee align.txt
       - name: Dense depth by a learned many-view model, given the solved cameras (Modal's GPU)
         if: ${{ inputs.where == 'modal' && (inputs.dense == 'mapanything' || inputs.dense == 'da3') }}
         env:
@@ -227,6 +231,7 @@ jobs:
           EVERY: ${{ inputs.dense_every }}
           GOES: ${{ inputs.dense_goes }}
           AGAIN: ${{ inputs.dense_again }}
+          CAMERAS: ${{ inputs.dense_cameras }}
           RES: ${{ inputs.dense_res }}
           CHUNK: ${{ inputs.dense_chunk }}
           WALK: ${{ inputs.walk }}
@@ -239,7 +244,7 @@ jobs:
           if [ -f model/fps.txt ] && [[ "$(cat model/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then FPS="$(cat model/fps.txt)"; fi
           modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$NAME" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
           echo "=============================================================="
-          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" dense=dense/dense.ply dense_frame=walk "dense_say=The video, dense ($DENSE)" | cut -c1-3000 | tee align.txt
+          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" dense=dense/dense.ply dense_frame=walk "dense_say=$([ "$CAMERAS" = app-path ] && echo "A TRIAL, not the reference: the video's depth with its cameras shifted onto the app's path" || echo "The video, dense ($DENSE)")" | cut -c1-3000 | tee align.txt
       - name: Kept beside the walk
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

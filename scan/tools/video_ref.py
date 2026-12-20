@@ -646,7 +646,7 @@ def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096, focal=0.0, size
     return txt
 
 
-def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None, own=True):
+def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None, own=True, cameras="video"):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import trunks as TR
     os.makedirs(out, exist_ok=True)
@@ -769,10 +769,26 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         K = {"w": int(cam[2]), "h": int(cam[3]), "fx": pr[0], "fy": pr[0] if cam[1] in ("SIMPLE_PINHOLE", "SIMPLE_RADIAL", "RADIAL") else pr[1],
              "cx": pr[1] if cam[1] in ("SIMPLE_PINHOLE", "SIMPLE_RADIAL", "RADIAL") else pr[2], "cy": pr[2] if cam[1] in ("SIMPLE_PINHOLE", "SIMPLE_RADIAL", "RADIAL") else pr[3], "model": cam[1]}
         fr = []
+        Cgive = Cmp["Cw"]
+        if cameras == "app-path":
+            # A TRIAL, NOT THE REFERENCE (the owner, 2026-12-20, of a wall 8-10 in thick where the two paths sit a
+            # foot apart: "I have a feeling that ARcore's path is better... atleast in some respects"). The video's
+            # cameras keep their own turn and their own shape from moment to moment, and are SHIFTED onto the app's
+            # path: each by the mean, over the 15 s round it, of (the app's camera - the video's). The depth fused
+            # with these says which path lays one pass on another the better: thinner surfaces, more cells agreed.
+            ft_c, D_c, okc = Cmp["ft"], Cmp["P"] - Cmp["Cw"], Cmp["ok"] & ~gone
+            Cgive = Cmp["Cw"].copy()
+            lo = np.searchsorted(ft_c, ft_c - 7.5); hi = np.searchsorted(ft_c, ft_c + 7.5)
+            cs = np.vstack([np.zeros(3), np.cumsum(np.where(okc[:, None], D_c, 0.0), axis=0)]); cn = np.r_[0, np.cumsum(okc)]
+            nn = cn[hi] - cn[lo]
+            sh = (cs[hi] - cs[lo]) / np.maximum(1, nn)[:, None]
+            Cgive[nn >= 5] += sh[nn >= 5]
+            mv = np.linalg.norm(sh[nn >= 5], axis=1)
+            print(f"  THE CAMERAS GIVEN TO THE DEPTH MODEL ARE SHIFTED ONTO THE APP'S PATH (a trial, not the reference; each by the mean shift of the 15 s round it; its turn left as the video has it): moved {pct(mv, 50) * IN:.1f} in in the middle, {pct(mv, 80) * IN:.1f} on 80%, {pct(mv, 95) * IN:.1f} on 95%; {int((nn < 5).sum())} frames left where they were.")
         for i, c in enumerate(cams):
             if gone[i]:
                 continue
-            M = np.eye(4); M[:3, :3] = Cmp["Bw"][i]; M[:3, 3] = Cmp["Cw"][i]
+            M = np.eye(4); M[:3, :3] = Cmp["Bw"][i]; M[:3, 3] = Cgive[i]
             fr.append({"name": f"f{c[0]:06d}.jpg", "c2w": [round(float(v), 6) for v in M.ravel()]})
         json.dump({"camera": K, "frames": fr, "unitM": Cmp["F"]["s"]}, open(os.path.join(out, "poses.json"), "w"))
         json.dump([int(c[0]) for i, c in enumerate(cams) if gone[i]], open(os.path.join(out, "gone.json"), "w"))     # frame numbers, for a mending (video_ref_modal.mend)
@@ -1008,7 +1024,7 @@ def main():
     if len(pos) >= 3 and pos[0] == "sfm":
         do_sfm(pos[1], pos[2], vocab=kv.get("vocab"), focal=float(kv.get("focal", 0))); return 0
     if len(pos) >= 4 and pos[0] == "align":
-        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"), kv.get("own", "1") != "0")
+        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"), kv.get("own", "1") != "0", kv.get("cameras", "video"))
     print(__doc__)
     return 1
 
