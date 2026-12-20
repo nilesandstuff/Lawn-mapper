@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $26.40 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $27.75 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9038,6 +9038,8 @@ the running total is the last line of this list).
     trials about $0.17; fetches cents. About $4.35. RUNNING TOTAL ABOUT $24.80.
   2026-12-20 (206): the app-path trial's drawing about $0.85; the third mend about $0.70; pages made again, cents.
     RUNNING TOTAL ABOUT $26.40.
+  2026-12-20 (207): the drawing again, keeping its depth pictures, about $0.90; the 40 s trials about $0.10; four
+    fusings as a signed-distance field (15 min of an L4 in all) about $0.35. RUNNING TOTAL ABOUT $27.75.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -9796,3 +9798,46 @@ the frames say the surface is: two layers become one sheet between them), in pla
 them in boxes. Not built.
 
 MODAL after this: ABOUT $26.40 of $40 (195).
+
+## 207. The depth pictures fused as one signed-distance field (2026-12-20)
+
+THE OWNER, 2026-12-20, of the proposal in 206: "Yea try it if you think it has potential".
+
+WHAT IS BUILT (scan/tools/video_dense_modal.py):
+  - da3() now KEEPS THE DEPTH PICTURES on the private volume (out/store: every frame's depth as held, in mm; its
+    camera; its picture; its sure sky; which cells fuse() kept; 4,658 frames, 3.45 GB), so another fusing costs
+    minutes of GPU and not the depth model's half hour.
+  - tsdf_fuse(): space in boxes of 1.2 in, held in blocks of 8x8x8 only where 3 frames or more put something. Each
+    frame says of each box it sees how far in front of its surface the box is (+) or behind (-), cut off 4.7 in
+    before and 3.1 in behind (or 3% and 2% of that frame's distance where that is more); a box well in front is open
+    air (+1 at 0.3 of the weight; sure sky well inside the sky says open air all the way); a frame's weight is 1 /
+    its distance (never over 1 / 1.5 m). Each box keeps the weighted mean; THE SURFACE IS WHERE THE MEAN CROSSES
+    ZERO between two neighbouring boxes that each hold a weight of 1 (three frames at 10 ft, ten at 33 ft).
+  - refuse() runs it on the kept pictures; S10 dense = tsdf (every cell with a depth may put a surface) or tsdf-kept
+    (only the cells fuse() kept may; every cell still says where the air is open).
+  - Tested on a made-up yard (scratchpad vr/tsdf_test.py): a wall 4 m off drawn by two families of frames 1.5% long
+    and 1.5% short (4.7 in apart) comes out one sheet at 4.000 m, 0.2 in thick; a sheet hung 2.5 m off in four
+    frames is gone; a fence 1.6 in thick seen from both sides stays, 3.7 in thick.
+
+HARD, the whole walk on the second mend (the same depth pictures as da3c; S10 50590421116 da3s, 50594853942 tsdf,
+50595616480 tsdf-kept; the thickness is the same measure for all, every 20 in cube that holds a face):
+                          faces    half under   80% under   over 6 in   points (1.2 in)   near 1:00-3:00: half, over 6 in
+  fuse() (da3c/da3s)      9,707    3.1 in       6.4 in      22%         2,802,592         3.4 in, 28%
+  tsdf                    9,068    1.5 in       4.0 in      10%         2,829,810         1.9 in, 15%
+  tsdf-kept               5,309    0.5 in       1.4 in       3%         1,412,636         0.5 in,  4%
+  - tsdf: 854,919 blocks (438 million boxes, 149 million holding weight); 369 s on an L4. tsdf-kept: 82,430 blocks,
+    120 s.
+  - Strays and floating pieces taken out after: tsdf 1.2% and 2.1% (fuse(): 1.8% and 0.6%); tsdf-kept 1.3%, 1.5%.
+  - At 1.6 in boxes (the first try): tsdf 8,421 faces, 1.4 in, 10%, 1,441,070 points; tsdf-kept 4,925, 0.5 in, 3%.
+  - The first 40 s alone (165 frames, 1.6 in boxes): fuse() 990 faces, 1.8 in, 8% over 6 in; tsdf 797, 0.4 in, 3%;
+    tsdf-kept 581, 0.3 in, 2%.
+
+WHAT THE NUMBERS DO NOT SAY:
+  - THIN IS WHAT THIS FUSE DOES. It draws one sheet where the mean crosses zero, so its faces read thin whether
+    the sheet is in the right place or not. Whether it is right is the owner's eye and the tape.
+  - Where two families of frames disagree by more than the cut-off behind (3.1 in, or 2% of the distance), the
+    nearer layer is eaten as open air by the frames that see past it and THE FARTHER LAYER STANDS: one sheet, but
+    the farther one, not the mean. And a layer behind the true surface that only the long frames drew is not
+    reached by the others at all. So a wall may sit some inches deep.
+  - A thing thinner than twice the cut-off behind comes out about that thick when seen from both sides.
+  - tsdf-kept covers 55% of the faces fuse() does: thin, and much missing.
