@@ -873,7 +873,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
 
 
 @app.function(image=base, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=4.0, memory=49152)
-def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.03, poses: str = "", local: bool = True) -> dict:
+def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.03, poses: str = "", local: bool = True, band: float = 0.08) -> dict:
     """The depth pictures da3() kept for this solve, fused again as one signed-distance field (tsdf_fuse). `kind`:
     "tsdf" every cell with a depth may put a surface; "tsdf-kept" only the cells fuse() kept (agreed with by other
     frames), every cell still saying where the air is open. -> counts; the cloud in out/dense-<kind>.ply.
@@ -930,7 +930,9 @@ def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.03,
         def __getitem__(self, i):
             return well_inside(sky[i]) if sky[i].any() else None
     print(f"    the depth pictures kept: {N:,} frames of {W}x{H}; fused as {kind}", flush=True)
-    P, C, out = tsdf_fuse(Depth(), Ks, Ms, img, Sky(), kept, far=far, voxel=voxel, say=lambda x: print(x, flush=True))
+    print(f"    the cut-off before and behind a surface: {band * 39.37:.1f} in, or {100 * band / 4:.0f}% of the frame's distance where that is more", flush=True)
+    P, C, out = tsdf_fuse(Depth(), Ks, Ms, img, Sky(), kept, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), say=lambda x: print(x, flush=True))
+    out["band_in"] = round(band * 39.37, 1)
     # one point a box, as the other clouds are
     if len(P):
         q = np.floor(P / voxel).astype(np.int64); q -= q.min(0)
@@ -1088,7 +1090,8 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
         print(f"  THE DENSE DEPTH DRAWN BEFORE, fetched again (nothing drawn): dense.ply {os.path.getsize(os.path.join(out, 'dense.ply')) / 1e6:.1f} MB.")
         return
     if model in ("tsdf", "tsdf-kept"):      # the depth pictures kept by an earlier da3 drawing, fused another way
-        r = refuse.remote(tag, model, far, 0.03, open(poses).read() if os.path.exists(poses) else "")
+        # the cut-off of the field, given in mm where the depth model's picture size is given (40 to 300; else 80)
+        r = refuse.remote(tag, model, far, 0.03, open(poses).read() if os.path.exists(poses) else "", True, res / 1000.0 if 40 <= res <= 300 else 0.08)
         print("  DENSE: " + json.dumps(r))
         os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, "dense.ply"), "wb") as f:

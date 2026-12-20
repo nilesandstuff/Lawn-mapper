@@ -60,7 +60,7 @@ on:
         description: 'modal, dense: every which solved frame is given a depth'
         default: '2'
       dense_res:
-        description: 'da3: how many pixels across the depth model is given each picture (504 as it was; 756 or 1008 for thin things, with dense_chunk 12 or 8 to fit the GPU)'
+        description: 'da3: how many pixels across the depth model is given each picture (504 as it was; 756 or 1008 for thin things, with dense_chunk 12 or 8 to fit the GPU) With dense tsdf: the field''s cut-off before and behind a surface in mm, 040 to 300 (anything else: 80)'
         default: '504'
       dense_chunk:
         description: 'da3: frames in one go (0 = 20)'
