@@ -556,6 +556,48 @@ def lonely(P, r=0.1524):
     return np.asarray(t.query_ball_point(P, r, return_length=True, workers=-1)) - 1
 
 
+def off_plane(P, cell=0.3, near=0.025, off=0.04, share=0.88, least=40):
+    """POINTS HUNG OFF A FLAT SURFACE (2026-12-20, the owner's screenshot of a sided wall with squares floating a few
+    inches before it; and the count of neighbours within 6 in took 0.2% of the points, because such a point's
+    neighbours ARE the wall's). Space is cut into `cell` m boxes, four times over with the boxes shifted half a box;
+    in each box that holds `least` points or more a flat sheet is fitted (and fitted again to the points within
+    `near` of the first). Where `share` of the box's points lie within `near` of the sheet and the sheet has breadth
+    both ways, the box IS a flat surface, and its points more than `off` from the sheet are the ones hung off it. A
+    real thing against a wall (a pipe, a bush) makes more than an eighth of its box's points, so the box is not flat
+    and nothing in it is touched; so is a corner. -> (n,) bool, True = hung off a flat surface."""
+    n = len(P)
+    flag = np.zeros(n, bool)
+    if n < least:
+        return flag
+    h = cell / 2
+    for sh in ((0, 0, 0), (h, h, 0), (h, 0, h), (0, h, h)):
+        q = np.floor((P + np.array(sh)) / cell).astype(np.int64)
+        q -= q.min(0)
+        key = (q[:, 0] * (q[:, 1].max() + 1) + q[:, 1]) * (q[:, 2].max() + 1) + q[:, 2]
+        o = np.argsort(key, kind="stable")
+        ks, Ps = key[o], P[o]
+        st = np.flatnonzero(np.r_[True, ks[1:] != ks[:-1]])
+        cnt = np.diff(np.r_[st, n])
+        cid = np.repeat(np.arange(len(st)), cnt)
+
+        def fit(w):
+            m = np.maximum(1.0, np.add.reduceat(w, st))
+            mean = np.add.reduceat(Ps * w[:, None], st) / m[:, None]
+            X = (Ps - mean[cid]) * w[:, None]
+            cov = np.add.reduceat((X[:, :, None] * X[:, None, :]).reshape(-1, 9), st).reshape(-1, 3, 3) / m[:, None, None]
+            ev, V = np.linalg.eigh(cov)
+            return mean, V[:, :, 0], ev
+        mean, nrm, ev = fit(np.ones(n))
+        d = np.abs(((Ps - mean[cid]) * nrm[cid]).sum(1))
+        for wide in (3 * near, 2 * near, near, near):       # the sheet found a little at a time: what stands off it pulls the first fit
+            mean, nrm, ev = fit((d < wide).astype(np.float64))
+            d = np.abs(((Ps - mean[cid]) * nrm[cid]).sum(1))
+        inl = np.add.reduceat((d < near).astype(np.float64), st)
+        flat = (cnt >= least) & (inl >= share * cnt) & (ev[:, 1] >= 0.05 ** 2)
+        flag[o] |= flat[cid] & (d > off)
+    return flag
+
+
 def floating(P, cell=0.15, least=4000):
     """PIECES THAT TOUCH NOTHING (the owner, 2026-12-20: two small planes by a tree, "fully floating, not even
     touching the tree"). The points are gathered into `cell` m boxes; boxes that touch (corners count) are one piece.
@@ -951,19 +993,22 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             # The pieces that touch nothing stay a layer, drawn: with the strays they held the wall hung off a wall.
             nb = lonely(dref)
             st = nb < 6
-            thin_ = ~st & (nb < 15)
+            hung = ~st & off_plane(dref)
+            thin_ = ~st & ~hung & (nb < 15)
             fl = np.zeros(len(dref), bool)
-            fl[~st] = floating(dref[~st])
+            fl[~st & ~hung] = floating(dref[~st & ~hung])
             thin_ &= ~fl
             print(f"  AMONG THE DENSE POINTS ({len(dref):,}), by how many others stand within 6 in of each (lowest tenth/middle/highest tenth {pct(nb, 10):.0f}/{pct(nb, 50):.0f}/{pct(nb, 90):.0f}): under 6, taken out (a layer, unticked): {int(st.sum()):,} ({100 * st.mean():.1f}%); "
-                  f"6 to 14 (a layer, drawn): {int(thin_.sum()):,} ({100 * thin_.mean():.1f}%); pieces that touch nothing (boxes of 6 in that touch are one piece; any but the largest, under 4,000 points; a layer, drawn): {int(fl.sum()):,} ({100 * fl.mean():.1f}%). Left: {int((~st & ~fl & ~thin_).sum()):,}.")
-            out_layers = [("The video, dense: taken out, under 6 other points within 6 in", dref[st], drefc[st]),
+                  f"6 to 14 (a layer, drawn): {int(thin_.sum()):,} ({100 * thin_.mean():.1f}%); pieces that touch nothing (boxes of 6 in that touch are one piece; any but the largest, under 4,000 points; a layer, drawn): {int(fl.sum()):,} ({100 * fl.mean():.1f}%). "
+                  f"HUNG OFF A FLAT SURFACE, taken out (a layer, unticked: in a 1 ft box where seven points in eight lie within 1 in of one flat sheet, the points more than 1.6 in off it): {int(hung.sum()):,} ({100 * hung.mean():.1f}%). Left: {int((~st & ~fl & ~thin_ & ~hung).sum()):,}.")
+            out_layers = [("The video, dense: taken out, hung off a flat surface", dref[hung], drefc[hung]),
+                          ("The video, dense: taken out, under 6 other points within 6 in", dref[st], drefc[st]),
                           ("The video, dense: 6 to 14 other points within 6 in (untick to hide)", dref[thin_], drefc[thin_]),
                           ("The video, dense: floating pieces (untick to hide)", dref[fl], drefc[fl])]
             if "seen" in dmore and "open" in dmore:
                 sn, op = dmore["seen"].astype(np.float64) / 10.0, dmore["open"].astype(np.float64)
                 print(f"  HOW WELL THE DENSE POINTS ARE SEEN (no layer made of it): the weight of frames that called it a surface, lowest tenth/middle/highest tenth {pct(sn, 10):.1f}/{pct(sn, 50):.1f}/{pct(sn, 90):.1f}; the share that said open air there {pct(op, 10):.0f}%/{pct(op, 50):.0f}%/{pct(op, 90):.0f}%. Of the points taken out as alone: {pct(sn[st], 50) if st.any() else 0:.1f} and {pct(op[st], 50) if st.any() else 0:.0f}% in the middle.")
-            keep_ = ~st & ~fl & ~thin_
+            keep_ = ~st & ~fl & ~thin_ & ~hung
             dref, drefc = dref[keep_], drefc[keep_]
             dmore = {q: v[keep_] for q, v in dmore.items()}
         except Exception as e:
