@@ -9905,3 +9905,19 @@ frames, 1,019 matched points a frame; nothing of the app's asked). HARD, the who
     is drawn to them. The tape is.
   - Points most frames saw past: 2.0% at 3.1 in, 3.3% at 2.0 in; few frames saw it: 20.4% and 18.0%.
   Given to the owner to judge: tsdf2 (the fuller) and tsdf4 (the cleaner).
+
+THE REFERENCE VIEWER, TWO THINGS THE OWNER ASKED FOR (2026-12-20; scan/public/reference-view.js, reference.html):
+  - THE TAPE ENTERED ON THE PAGE ("I'd rather enter them into the site so its possible to actually link the
+    measurements to specific stretches. So a text box at the bottom when two points gave been measured in the
+    view"). After two points are measured: feet, inches, an optional note, Save. Kept beside the walk as the twin
+    part tapes.json ({tapes: [{at, made, a, b, here, tape, note}]}, the two points in the walk's own frame, metres):
+    every view of the walk draws them as amber lines and lists them with the difference; Show goes to one, Remove
+    takes one away. With two or more the page says what one size for the whole view the tapes ask for and the
+    largest difference left after it. NOT YET: the workflow reading tapes.json (to set the size by the tape).
+  - NEVER STUCK ("you get locked into not being able to zoom in further or pan. It's like the center of the view
+    just arbitrarily gets stuck somewhere"). The view turned about the walk's first point and zooming only ever
+    brought the eye up to the turning point, where a drag pans by nothing. Now: it begins about the middle of the
+    path; a tap on a dot (when not measuring) makes that dot the turning point, shown yellow for a moment; and when
+    the eye comes within 2 ft of the turning point the point is pushed on ahead, so zooming in goes on forward.
+  Tried in a phone-sized browser on a made-up file (six rounds of 40 zoom steps, every picture different; a tap
+  re-centres; two tapes saved, listed, summed).

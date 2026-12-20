@@ -20,6 +20,9 @@
   #layers label { background: #111a2c; border: 1px solid #334155; border-radius: 8px; padding: 6px 9px; }
   #layers i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid #0008; }
   details { margin: 8px 0; } summary { cursor: pointer; }
+  input.num, input.txt { font: inherit; padding: 7px 8px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; }
+  input.num { width: 4.6em; } input.txt { width: 12em; }
+  button.small { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
 </head>
@@ -46,6 +49,14 @@
     <button type="button" id="measure" aria-pressed="false" style="font:inherit;padding:8px 11px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#e2e8f0">Measure between two points</button>
     <strong id="measure-say"></strong>
   </div>
+  <div class="row" id="tape-row" hidden>
+    <label>The tape said <input type="number" id="tape-ft" inputmode="decimal" min="0" step="1" class="num"> ft <input type="number" id="tape-in" inputmode="decimal" min="0" step="0.1" class="num"> in</label>
+    <label>What it is <input type="text" id="tape-note" maxlength="80" placeholder="optional" class="txt"></label>
+    <button type="button" id="tape-save" class="small">Save this measurement</button>
+    <span class="dim" id="tape-say"></span>
+  </div>
+  <div id="tapes"></div>
+  <p class="dim" id="tapes-sum"></p>
   <details>
     <summary>What this is</summary>
     <p class="dim">The walk's recorded video, every camera position worked out together from the pictures alone, with no help from the phone's tracking. It is laid on the walk by one turn, one shift and one size for the whole walk, so where the app's points sit away from the video's, the app wandered or its depth was off. Tick <b>the app's points, with the video's camera poses</b> to see the same depth with the wander taken out. One finger turns, two fingers move and zoom.</p>
