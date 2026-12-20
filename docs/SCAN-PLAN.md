@@ -10004,3 +10004,8 @@ HARD, THE NOISE RULES:
     it, none. 3.7 million points in 18 s.
   - The layers by how far a point's 16 nearest are and by how many frames saw it are gone (the owner: they "remove
     some legitimate details"). Floating pieces stay a layer, drawn.
+  - On the walk (tsdf7's page made again, S10 50677838458): hung off a flat surface 32,187 of 3,934,974 points,
+    0.8%, taken out; under 6 others within 6 in 6,045; 6 to 14 others 9,428 (drawn); floating pieces 61,858, 1.6%
+    (drawn). 3,825,456 left in the main layer; the page 27.3 MB. Whether the 0.8% is the noise the owner sees is
+    the owner's to say. Given to the owner: tsdf7 (held place by place) and tsdf6 (not held; the slant never
+    under 0.2 there), for the hung-off piece of wall.
