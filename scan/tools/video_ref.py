@@ -543,6 +543,19 @@ def strays(P, k=16, times=2.0):
     return m > m.mean() + times * m.std()
 
 
+def lonely(P, r=0.1524):
+    """HOW MANY OTHER POINTS STAND WITHIN `r` OF EACH (the owner, 2026-12-20: "i think we'd get a lot of the noise out
+    with just a simple statistical outlier thing... Like, hide a point if there's only 5 other points within 6 inches
+    or something like that (random guess on those numbers, don't take that as gospel)"). The points are one a 1.2 in
+    cube: a point on a sheet has about 75 others within 6 in, one on a line (a wire, a thin branch) about 10, one
+    hung in the air a few. -> (n,) int, the others within r."""
+    from scipy.spatial import cKDTree
+    if len(P) < 2:
+        return np.zeros(len(P), np.int64)
+    t = cKDTree(P)
+    return np.asarray(t.query_ball_point(P, r, return_length=True, workers=-1)) - 1
+
+
 def floating(P, cell=0.15, least=4000):
     """PIECES THAT TOUCH NOTHING (the owner, 2026-12-20: two small planes by a tree, "fully floating, not even
     touching the tree"). The points are gathered into `cell` m boxes; boxes that touch (corners count) are one piece.
@@ -764,6 +777,33 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         print("    The two cameras, half a minute at a time (from; the middle distance between them in inches after the one fit" + ("; the share of those frames' points also seen from another pass" if tie is not None else "") + "): " + "; ".join(row) + ".")
     except Exception as e:
         print(f"  (the path's breaks not said: {e})")
+    # THE OWNER'S TAPE (twins part tapes.json, entered on the reference page, 2026-12-20): each a distance by a real
+    # tape between two points tapped in a view, and what the view made of it. Lengths only are said here: never the
+    # points, never the owner's notes. The owner's own allowances, the same day: the tape sags, "if I had to make a
+    # complete guess, it might be 1 inch every 20 feet of tape"; tapping the two points "can add plus or minus up to
+    # 3 inches in the TOTAL measurement".
+    try:
+        tp_ = json.load(open(os.path.join(twin, "tapes.json"))).get("tapes") or []
+        tp_ = [t for t in tp_ if float(t.get("tape", 0)) > 0.05 and float(t.get("here", 0)) > 0.05]
+        if tp_:
+            T_ = np.array([float(t["tape"]) for t in tp_]); H_ = np.array([float(t["here"]) for t in tp_])
+            fi = lambda m_: f"{int(m_ * FT)} ft {(m_ * FT - int(m_ * FT)) * 12:.1f} in"
+            o_ = np.argsort(T_)
+            print(f"  THE OWNER'S TAPE AGAINST THE VIEW ({len(tp_)} measurements; the tape, the view, the view less the tape, the view it was measured in): "
+                  + "; ".join(f"{fi(T_[k])}, {fi(H_[k])}, {(H_[k] - T_[k]) * IN:+.1f} in, {str(tp_[k].get('made') or '?')[:12]}" for k in o_) + ".")
+            df_ = (H_ - T_) * IN
+            print(f"    The view less the tape: {np.median(df_):+.1f} in in the middle, from {df_.min():+.1f} to {df_.max():+.1f}; the largest either way {np.abs(df_).max():.1f} in. As a share of the length: {100 * np.median((H_ - T_) / T_):+.2f}% in the middle.")
+            for word, Tt in (("the tape as read", T_), ("the tape less its sag, 1 in in 20 ft", T_ * (1 - 1 / 240.0))):
+                s1 = float((Tt * H_).sum() / (H_ * H_).sum())
+                left = (H_ * s1 - Tt) * IN
+                print(f"    ONE SIZE FOR THE WHOLE VIEW, by {word}: the view is {abs(1 / s1 - 1) * 100:.2f}% too {'big' if s1 < 1 else 'small'} (to be multiplied by {s1:.4f}); with that put right the differences run from {left.min():+.1f} to {left.max():+.1f} in, {np.sqrt((left ** 2).mean()):.1f} in as a root mean square (before: {np.sqrt((((H_ - Tt) * IN) ** 2).mean()):.1f}).")
+            if len(tp_) >= 3:
+                A_ = np.stack([T_, np.ones(len(T_))], 1); co = np.linalg.lstsq(A_, H_ - T_, rcond=None)[0]
+                print(f"    A straight line through the differences: {co[0] * 100:+.2f}% of the length and {co[1] * IN:+.1f} in whatever the length (a share is a size; an amount is the tapping, or surfaces that stand a little off).")
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        print(f"  (the owner's tape not read: {type(e).__name__}: {str(e)[:120]})")
     # EVERY SOLVED FRAME'S CAMERA IN THE WALK'S OWN FRAME AND METRES (poses.json): what a dense-depth model is given,
     # so that its depth comes out in the walk's frame with nothing more to fit (scan/tools/video_dense_modal.py)
     try:
@@ -904,31 +944,30 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     out_layers = []
     if len(dref) > 1000:
         try:
-            st = strays(dref)
+            # THE OWNER'S RULE (2026-12-20), in place of the one on how far a point's 16 nearest are ("Very few of the
+            # legitimate noise points were removed by any checkbox... But they do remove some legitimate details";
+            # the layers by how many frames saw a point likewise, and they are gone): a point with under 6 others
+            # within 6 in is TAKEN OUT (a layer still, unticked); one with 6 to 14 is drawn and may be unticked.
+            # The pieces that touch nothing stay a layer, drawn: with the strays they held the wall hung off a wall.
+            nb = lonely(dref)
+            st = nb < 6
+            thin_ = ~st & (nb < 15)
             fl = np.zeros(len(dref), bool)
             fl[~st] = floating(dref[~st])
-            print(f"  MARKED AMONG THE DENSE POINTS ({len(dref):,}; each a layer of its own, drawn until unticked): strays, a point whose 16 nearest are far for this cloud (over 2 standard deviations): {int(st.sum()):,} ({100 * st.mean():.1f}%); "
-                  f"pieces that touch nothing (boxes of 6 in that touch are one piece; any but the largest, under 4,000 points): {int(fl.sum()):,} ({100 * fl.mean():.1f}%). Left: {int((~st & ~fl).sum()):,}.")
-            # THE OWNER'S VERDICT ON THESE TWO (2026-12-20): "Neither the taken out as strays or taken out as floating
-            # hit the mark. Both contain a noticeable amount of real points that are right... They contain some
-            # legitimate noise, but seemingly just as much real stuff was removed." So they are no longer taken out:
-            # layers of their own still, but drawn until unticked.
-            out_layers = [("The video, dense: marked as strays (untick to hide)", dref[st], drefc[st]), ("The video, dense: marked as floating pieces (untick to hide)", dref[fl], drefc[fl])]
-            dref, drefc = dref[~st & ~fl], drefc[~st & ~fl]
-            dmore = {q: v[~st & ~fl] for q, v in dmore.items()}
-            # HOW WELL A POINT IS SEEN, where the cloud says (the signed-distance fuse): the points most frames saw
-            # PAST (open air said of their box by more of the frames' weight than said surface), and the points few
-            # frames called a surface. Layers of their own, drawn until unticked: the owner's to judge.
-            if "seen" in dmore and "open" in dmore and len(dref):
+            thin_ &= ~fl
+            print(f"  AMONG THE DENSE POINTS ({len(dref):,}), by how many others stand within 6 in of each (lowest tenth/middle/highest tenth {pct(nb, 10):.0f}/{pct(nb, 50):.0f}/{pct(nb, 90):.0f}): under 6, taken out (a layer, unticked): {int(st.sum()):,} ({100 * st.mean():.1f}%); "
+                  f"6 to 14 (a layer, drawn): {int(thin_.sum()):,} ({100 * thin_.mean():.1f}%); pieces that touch nothing (boxes of 6 in that touch are one piece; any but the largest, under 4,000 points; a layer, drawn): {int(fl.sum()):,} ({100 * fl.mean():.1f}%). Left: {int((~st & ~fl & ~thin_).sum()):,}.")
+            out_layers = [("The video, dense: taken out, under 6 other points within 6 in", dref[st], drefc[st]),
+                          ("The video, dense: 6 to 14 other points within 6 in (untick to hide)", dref[thin_], drefc[thin_]),
+                          ("The video, dense: floating pieces (untick to hide)", dref[fl], drefc[fl])]
+            if "seen" in dmore and "open" in dmore:
                 sn, op = dmore["seen"].astype(np.float64) / 10.0, dmore["open"].astype(np.float64)
-                past = op > 50
-                few = ~past & (sn < 2.0)
-                print(f"  HOW WELL THE DENSE POINTS ARE SEEN ({len(dref):,}): the weight of frames that called it a surface (three frames at 10 ft make 1), lowest tenth/middle/highest tenth {pct(sn, 10):.1f}/{pct(sn, 50):.1f}/{pct(sn, 90):.1f}; "
-                      f"the share of the frames' weight that said open air there, {pct(op, 10):.0f}%/{pct(op, 50):.0f}%/{pct(op, 90):.0f}%. Seen past by most (open air over 50%): {int(past.sum()):,} ({100 * past.mean():.1f}%); of the rest, called a surface by a weight under 2: {int(few.sum()):,} ({100 * few.mean():.1f}%).")
-                out_layers += [("The video, dense: most frames saw past it (untick to hide)", dref[past], drefc[past]), ("The video, dense: few frames saw it (untick to hide)", dref[few], drefc[few])]
-                dref, drefc = dref[~past & ~few], drefc[~past & ~few]
+                print(f"  HOW WELL THE DENSE POINTS ARE SEEN (no layer made of it): the weight of frames that called it a surface, lowest tenth/middle/highest tenth {pct(sn, 10):.1f}/{pct(sn, 50):.1f}/{pct(sn, 90):.1f}; the share that said open air there {pct(op, 10):.0f}%/{pct(op, 50):.0f}%/{pct(op, 90):.0f}%. Of the points taken out as alone: {pct(sn[st], 50) if st.any() else 0:.1f} and {pct(op[st], 50) if st.any() else 0:.0f}% in the middle.")
+            keep_ = ~st & ~fl & ~thin_
+            dref, drefc = dref[keep_], drefc[keep_]
+            dmore = {q: v[keep_] for q, v in dmore.items()}
         except Exception as e:
-            print(f"  (the strays were not taken out: {type(e).__name__}: {str(e)[:160]})")
+            print(f"  (the lone points were not taken out: {type(e).__name__}: {str(e)[:160]})")
         # THE COLOUR OF WHAT STANDS UP HIGH (the owner, 2026-12-20: "almost none of the dots that are clustered in
         # canopies are actually tree colored... Even the pine trees show up as gray/white dots (which was the color
         # of the sky at the time)"): a dot the colour of the sky where a branch should be was drawn from a pixel of

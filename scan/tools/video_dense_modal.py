@@ -409,14 +409,19 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
     return tally
 
 
-def held_locally(depth, Kp, K, obs, cells=(7, 12), most=0.3, clip=0.12, lean=0.75):
+def held_locally(depth, Kp, K, obs, cells=(7, 12), most=0.10, edge=0.05, lean=0.75):
     """A FRAME'S DEPTH HELD TO THE VIDEO'S MATCHED POINTS PLACE BY PLACE (2026-12-20). Holding (below) gives a frame ONE
     number; a depth model is also a little long in one part of a picture and short in another, and that is what two
-    frames then disagree by. Here the picture is cut into `cells`; in each, the mean of log(matched point's depth /
-    the model's depth there) over the matched points that fall in it (those within `most` of agreeing, each cut off
-    at `clip`: a matched twig in front of a far wall says nothing of the wall); the cells are smoothed with their
-    neighbours and lean to no change where they hold few points (`lean`); the field is spread back over the picture
-    and the depth multiplied by it. Where the video matched nothing (snow, a blank wall) the depth is left as it was.
+    frames then disagree by. Here the picture is cut into `cells`; in each, the MIDDLE of log(matched point's depth /
+    the model's depth there) over the matched points that fall in it; the cells are smoothed with their neighbours and
+    lean to no change where they hold few points (`lean`); the field is spread back over the picture and the depth
+    multiplied by it. Where the video matched nothing (snow, a blank wall) the depth is left as it was.
+    A MATCHED POINT ON SOMETHING IN FRONT SAYS NOTHING OF WHAT IS BEHIND IT (the owner's look, 2026-12-20: a piece of
+    wall hung off the wall, by a tree that stands before it). The first make of this took every matched point within
+    30% and cut each off at 12%: a trunk a yard before a wall, landing on cells the model gave the wall's depth,
+    pulled that wall a foot and more toward the camera. So: a point speaks only where the model's depth is of ONE
+    surface (the cells round it within `edge` of each other) and already within `most` of the point's; and a cell
+    takes the middle of its points, not their mean, so a few on another thing do not move it.
     Nothing of the app's is asked. -> (the depth corrected, how many matched points spoke)."""
     import numpy as np
     if obs is None or not len(obs[0]):
@@ -424,20 +429,28 @@ def held_locally(depth, Kp, K, obs, cells=(7, 12), most=0.3, clip=0.12, lean=0.7
     H, W = depth.shape
     u = np.rint((obs[0] - K[0, 2]) / K[0, 0] * Kp[0, 0] + Kp[0, 2]).astype(np.int64)
     v = np.rint((obs[1] - K[1, 2]) / K[1, 1] * Kp[1, 1] + Kp[1, 2]).astype(np.int64)
-    ok = (u >= 0) & (u < W) & (v >= 0) & (v < H) & (obs[2] > 0.25)
+    ok = (u >= 1) & (u < W - 1) & (v >= 1) & (v < H - 1) & (obs[2] > 0.25)
     u, v, z = u[ok], v[ok], obs[2][ok]
-    d = depth[v, u]
-    ok = d > 0.25
+    if len(u) < 8:
+        return depth, 0
+    nb = np.stack([depth[v + a, u + b] for a in (-1, 0, 1) for b in (-1, 0, 1)])
+    d = nb[4]
+    ok = (nb.min(0) > 0.25) & (nb.max(0) - nb.min(0) < edge * d)
     if ok.sum() < 8:
         return depth, 0
     lr = np.log(z[ok] / d[ok])
     m = np.abs(lr) < most
     if m.sum() < 8:
         return depth, 0
-    lr = np.clip(lr[m], -clip, clip)
+    lr = lr[m]
     gh, gw = cells
+    G = gh * gw
     ci = np.minimum(v[ok][m] * gh // H, gh - 1) * gw + np.minimum(u[ok][m] * gw // W, gw - 1)
-    S = np.bincount(ci, weights=lr, minlength=gh * gw).reshape(gh, gw); Nc = np.bincount(ci, minlength=gh * gw).reshape(gh, gw).astype(np.float64)
+    o = np.lexsort((lr, ci)); cs, ls = ci[o], lr[o]
+    a0 = np.searchsorted(cs, np.arange(G)); a1 = np.searchsorted(cs, np.arange(G), side="right")
+    Nc = (a1 - a0).astype(np.float64)
+    med = np.where(Nc > 0, ls[np.minimum(a0 + (a1 - a0) // 2, len(ls) - 1)], 0.0)
+    S = (med * Nc).reshape(gh, gw); Nc = Nc.reshape(gh, gw)
 
     def blur(A):
         B = np.pad(A, 1)
@@ -459,6 +472,13 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
     layers). The usual cure, a truncated signed-distance field:
       - space is cut into `voxel` m boxes, kept only in blocks of 8 x 8 x 8 near where `least` frames or more put
         something;
+      - (THE DISTANCE IS FROM THE SURFACE, NOT ALONG THE LINE OF SIGHT, 2026-12-20: the owner's "weird contour lines" on
+        ground "viewed somewhat distantly from only 1 direction". Ground 33 ft off is seen at a slant of one in
+        seven: a box an inch over it is 8 in short of it along the line of sight, and one an inch under is 8 in
+        past it. Counted along the sight, the boxes over the ground said open air and those under it nothing, and
+        no pair of neighbours crossed zero but where the grid chanced to lie on the ground: arcs. So the distance
+        along the sight is multiplied by how squarely the frame looks at the surface there, read off the depth's
+        own slope, never under a fifth.)
       - every frame says of every box it sees how far IN FRONT of that frame's surface the box lies (+) or how far
         behind (-), cut off at `front` m before and `back` m behind, or `grow` of the frame's distance to it where
         that is more (a depth is off by a share of the distance). Behind a surface a frame knows nothing, and a
@@ -493,7 +513,17 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         K, M = tens(Ks[i]), tens(c2ws[i])
         sk = tens(skies[i], torch.bool) if skies is not None and skies[i] is not None else None
         band = d if kepts is None else torch.where(tens(kepts[i], torch.bool), d, torch.zeros_like(d))
-        return d, band, sk, K, M[:3, :3], M[:3, 3]
+        # HOW SQUARELY THE FRAME LOOKS AT EACH CELL'S SURFACE (1 straight on, near 0 edge-on), from the depth's own
+        # slope: the distance along the line of sight times this is the distance from the surface itself
+        X = torch.stack([(uu - K[0, 2]) / K[0, 0] * d, (vv - K[1, 2]) / K[1, 1] * d, d], -1)
+        cosm = torch.ones_like(d)
+        du = X[1:-1, 2:] - X[1:-1, :-2]; dv = X[2:, 1:-1] - X[:-2, 1:-1]
+        nrm = torch.linalg.cross(du, dv)
+        mid = X[1:-1, 1:-1]
+        cc = (nrm * mid).sum(-1).abs() / (nrm.norm(dim=-1) * mid.norm(dim=-1)).clamp(min=1e-9)
+        whole = (d[1:-1, 2:] > 0) & (d[1:-1, :-2] > 0) & (d[2:, 1:-1] > 0) & (d[:-2, 1:-1] > 0) & (d[1:-1, 1:-1] > 0)
+        cosm[1:-1, 1:-1] = torch.where(whole, cc.clamp(0.2, 1.0), torch.ones_like(cc))
+        return d, band, sk, K, M[:3, :3], M[:3, 3], cosm
 
     # 1. the blocks: where `least` frames or more put something (the band round each frame's surface)
     t0 = time.time()
@@ -509,14 +539,15 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         cnt = torch.zeros(len(keys), dtype=torch.int32, device=dev).index_add_(0, inv, c)
         pend = []
     for i in range(N):
-        d, band, sk, K, R, c = frame(i)
+        d, band, sk, K, R, c, cosm = frame(i)
         m = band[::2, ::2] > 0
         if not m.any():
             continue
         z = band[::2, ::2][m]; x = (uu[::2, ::2][m] - K[0, 2]) / K[0, 0]; y = (vv[::2, ::2][m] - K[1, 2]) / K[1, 1]
         ks = []
-        for o in (-torch.clamp(grow[0] * z, min=front), -torch.clamp(grow[0] * z, min=front) / 2, 0.0, torch.clamp(grow[1] * z, min=back)):
-            zz = z + o
+        cs_ = cosm[::2, ::2][m]
+        for k_ in (-3, -2, -1, 0, 1, 2, 3):                 # along the sight, as far as the cut-off reaches at this slant
+            zz = z + (k_ / 3.0) * torch.clamp((grow[0] if k_ < 0 else grow[1]) * z, min=front if k_ < 0 else back) / cs_
             P = torch.stack([x * zz, y * zz, zz], 1) @ R.T + c
             ks.append(pack(torch.floor(P / bs).to(torch.int64)))
         pend.append(torch.unique(torch.cat(ks)))
@@ -541,9 +572,10 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
     # 2. every frame says its piece
     said = time.time(); upd_band = upd_free = 0
     for i in range(N):
-        d, band, sk, K, R, c = frame(i)
+        d, band, sk, K, R, c, cosm = frame(i)
         if not (d > 0).any() and sk is None:
             continue
+        cosf = cosm.reshape(-1)
         fre = d.clone()
         if sk is not None:
             fre[sk] = 1e6                                   # sure sky: open air all the way
@@ -555,7 +587,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         mar = rad / zs * K[0, 0]
         ok &= (uc > -mar) & (uc < W - 1 + mar) & (vc > -mar) & (vc < H - 1 + mar)
         dc = fre[vc.clamp(0, H - 1).round().long(), uc.clamp(0, W - 1).round().long()]
-        ok &= ~((dc > 0) & (zc - rad > dc + back))          # wholly behind what the frame sees at its middle: hidden
+        ok &= ~((dc > 0) & (zc - rad > dc + 5 * torch.clamp(grow[1] * dc.clamp(max=far), min=back)))          # wholly behind what the frame sees at its middle, at any slant: hidden
         idx_all = torch.nonzero(ok).squeeze(1)
         rgbf = tens(imgs[i]).reshape(-1, 3)
         bandf, fref = band.reshape(-1), fre.reshape(-1)
@@ -565,14 +597,30 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
             Y = (P - c) @ R
             z = Y[..., 2]
             zz = z.clamp(min=0.05)
-            pu = (Y[..., 0] / zz * K[0, 0] + K[0, 2]).round().long(); pv = (Y[..., 1] / zz * K[1, 1] + K[1, 2]).round().long()
+            uf = Y[..., 0] / zz * K[0, 0] + K[0, 2]; vf = Y[..., 1] / zz * K[1, 1] + K[1, 2]
+            pu = uf.round().long(); pv = vf.round().long()
             ins = (z > 0.25) & (pu >= 0) & (pu < W) & (pv >= 0) & (pv < H)
             pix = (pv.clamp(0, H - 1) * W + pu.clamp(0, W - 1))
             db, df = bandf[pix], fref[pix]
-            sdf = db - z
+            # BETWEEN THE CELLS, NOT THE NEAREST CELL (2026-12-20, the owner's "weird contour lines" on ground seen from
+            # far off one way). Far ground is seen edge-on: one row of a picture covers 8 in of it at 33 ft and 30 in
+            # at 66. Every box in that strip was given the one depth of the row's middle, so the near end of each strip
+            # read as open air and the far end as behind: the ground cut into arcs, one a row. The depth is now read
+            # between the four cells round where the box lands, where all four hold a depth of one surface (within 8%).
+            u0 = uf.floor().clamp(0, W - 2).long(); v0 = vf.floor().clamp(0, H - 2).long()
+            fa = (uf - u0).clamp(0, 1); fb = (vf - v0).clamp(0, 1)
+            i00 = v0 * W + u0
+            d00, d01, d10, d11 = bandf[i00], bandf[i00 + 1], bandf[i00 + W], bandf[i00 + W + 1]
+            mn4 = torch.minimum(torch.minimum(d00, d01), torch.minimum(d10, d11)); mx4 = torch.maximum(torch.maximum(d00, d01), torch.maximum(d10, d11))
+            smooth = ins & (mn4 > 0) & (mx4 - mn4 < 0.08 * mn4)
+            db = torch.where(smooth, (d00 * (1 - fa) + d01 * fa) * (1 - fb) + (d10 * (1 - fa) + d11 * fa) * fb, db)
+            df = torch.where(smooth, db, df)
+            del d00, d01, d10, d11, mn4, mx4, i00
+            cs = cosf[pix]
+            sdf = (db - z) * cs
             frv, bkv = torch.clamp(grow[0] * db, min=front), torch.clamp(grow[1] * db, min=back)
             isb = ins & (db > 0) & (sdf >= -bkv) & (sdf <= frv)
-            isf = ins & ~isb & (df > 0) & (df - z > torch.clamp(grow[0] * df.clamp(max=far), min=front))
+            isf = ins & ~isb & (df > 0) & ((df - z) * torch.where(df < 1e5, cs, torch.ones_like(cs)) > torch.clamp(grow[0] * df.clamp(max=far), min=front))
             if not (isb.any() or isf.any()):
                 continue
             w = 1.0 / z.clamp(min=1.5)
@@ -1091,7 +1139,8 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
         return
     if model in ("tsdf", "tsdf-kept"):      # the depth pictures kept by an earlier da3 drawing, fused another way
         # the cut-off of the field, given in mm where the depth model's picture size is given (40 to 300; else 80)
-        r = refuse.remote(tag, model, far, 0.03, open(poses).read() if os.path.exists(poses) else "", True, res / 1000.0 if 40 <= res <= 300 else 0.08)
+        # (and with the go's size given as 99, the frames are NOT held place by place: to tell the two changes apart)
+        r = refuse.remote(tag, model, far, 0.03, open(poses).read() if os.path.exists(poses) else "", chunk != 99, res / 1000.0 if 40 <= res <= 300 else 0.08)
         print("  DENSE: " + json.dumps(r))
         os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, "dense.ply"), "wb") as f:

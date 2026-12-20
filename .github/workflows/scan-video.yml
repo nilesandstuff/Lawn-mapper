@@ -122,7 +122,7 @@ jobs:
           # the recording itself only when it is to be matched: a model fetched again (reuse: yes) or solved again from
           # what was matched (reuse: solve) needs none of its gigabytes
           if [ "$REUSE" = no ]; then node scan/tools/twin-r2.mjs big "$WALK" rec recording.mp4 | tail -1; fi
-          node scan/tools/twin-r2.mjs parts "$A" twin meta.json 'track-*' 'cloud-*' 'labels-*' 'keys-*' | tail -1
+          node scan/tools/twin-r2.mjs parts "$A" twin meta.json 'track-*' 'cloud-*' 'labels-*' 'keys-*' 'tapes*' | tail -1
           sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install --quiet numpy scipy
           echo "=============================================================="
