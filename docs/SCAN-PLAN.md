@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $24.80 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $26.40 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9036,6 +9036,8 @@ the running total is the last line of this list).
   2026-12-19, the mends and the drawings on them (205): the detector about $0.25; the first mend about $1.20, the
     second about $0.90; the drawings da3b and da3c about $0.85 each (35 min of an L4 with 64 GB); the two 40 s
     trials about $0.17; fetches cents. About $4.35. RUNNING TOTAL ABOUT $24.80.
+  2026-12-20 (206): the app-path trial's drawing about $0.85; the third mend about $0.70; pages made again, cents.
+    RUNNING TOTAL ABOUT $26.40.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -9774,3 +9776,23 @@ their far ties cut and have stood since on their neighbours in time alone; the s
 before 8:23 back with the matches whole. They are taken out and placed with the matches whole too (mend_ties
 "colmap+mended": the frames a named earlier mend took out that none has placed again). SPECULATION: that this is
 the thick wall; the paths' 23-28 in at 1:30-3:00 lies mostly AFTER that stretch, which it does not explain.
+
+THE THIRD MEND'S ANSWER (S10 50565721916, 31 min of solve; tag -mended3). HARD:
+  - 218 frames taken out and placed with the matches whole; 4,658 placed, one piece, no break, as mended2.
+  - NOTHING MOVED. The two cameras half a minute at a time are the same to the inch (1:00 15, 1:30 23, 2:00 28,
+    2:30 23; 14:30 9, 15:00 10), the whole walk 7.9 in in the middle (8.0), and those frames are no more tied to
+    other passes than before (1:00 6%, 1:30 17%). So standing on their neighbours in time alone was not what
+    ailed them, and the speculation above (that this was the thick wall) is NOT BORNE OUT. No depth was drawn on
+    mended3: da3c on mended2 stays the view.
+  - What is left to say of the wall is in numbers already here: two frames of the SAME pass, 2.5 s apart, put
+    28% of their shared cells more than 6 in apart, whatever the cameras. A wall can come out 8-10 in thick from
+    the depth model alone.
+
+SPECULATION: the thick wall is the depth's own scatter (a frame's distance a little long or short as a whole,
+frames in two families each agreeing within itself), not a pass misplaced; and the 15-28 in between the two paths
+at 1:00-3:00 is the app's track in its first minutes (the trial favours the video's path there). The standard cure
+for the first is to fuse the depth pictures as a signed-distance field (each box takes the weighted mean of where
+the frames say the surface is: two layers become one sheet between them), in place of keeping cells and averaging
+them in boxes. Not built.
+
+MODAL after this: ABOUT $26.40 of $40 (195).
