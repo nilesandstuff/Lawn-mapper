@@ -9692,3 +9692,64 @@ VIEW FOR THE OWNER'S TAPE PAIRS. HARD:
   of thick cubes are (brush, snow, or frames that disagree).
 
 MODAL after this: ABOUT $24.80 of $40 (195).
+
+## 206. The owner's look at the mended twin; strays taken out; where the two paths sit apart (2026-12-20)
+
+THE OWNER'S LOOK at /reference.html?walk=1797627607573&made=da3c (2026-12-20):
+  - The plane in the canopy: "that one is gone. interestingly 2 smaller planes showed up near a different tree, but
+    these ones are fully floating, not even touching the tree."
+  - The phantom walls: "yes those are gone. Also another phantom wall that I didn't mention is also gone. There's
+    still one phantom wall, but it's more like just a thick wall, 8-10 inches thick. Interestingly... That's near an
+    area where there's a set of path lines that show ARcore and colmap disagreeing quite a bit. Fyi, the shapes of
+    the paths are very similar, i might say nearly identical... But they don't always sit directly on top of each
+    other... most of the time they're a couple inches apart... But there's one set, by that remaining phantom wall,
+    where they're atleast a foot apart... That has to be related. I have a feeling that ARcore's path is better...
+    atleast in some respects."
+  - "The sparse area is indeed much fuller now. Fyi, the car definitely didn't move in a 40 second window between
+    seeing that area. It would've moved at a time where there were atleast several minutes. Also, it was not
+    covered in snow... Fyi, I do generally try to avoid looking at cars. Lastly... my dog is always outside with me
+    when I'm doing my walks. I go through great effort to keep the dog out of frame, but it does happen now and
+    then for brief moments."
+  - "trees are... Okay. They're noisy clusters of dots that the overall shape of the tree is perceivable, which is
+    probably the best we can hope for. Interestingly, almost none of the dots that are clustered in canopies are
+    actually tree colored... Even the pine trees show up as gray/white dots (which was the color of the sky at the
+    time)."
+  - "We should filter out statistical outliers."
+  The tape measurements are still to come. (So the car is NOT what slid the 40 s before 8:23: 205's speculation of
+  a car driven during those seconds is withdrawn. The detector now marks dogs and cats too.)
+
+HARD, the page of da3c made again (S10 50559484669 and 50560259065; nothing drawn again):
+  - STRAYS (video_ref.strays: a point whose mean distance to its 16 nearest is over 2 standard deviations above the
+    cloud's mean; the points are one a 1.2 in cube first, so a surface has one density): 50,692 of 2,802,515, 1.8%.
+  - FLOATING PIECES (video_ref.floating: 6 in boxes that touch are one piece; any piece but the largest with under
+    4,000 points): 16,682, 0.6%. Both are layers of their own on the page, unticked until asked for (the viewer:
+    a layer named "taken out" starts off). 2,735,141 left.
+  - THE COLOUR OF WHAT STANDS HIGH. Of the points more than 3 ft above the camera's own height (238,596): bright
+    0-255 as lowest tenth/middle/highest tenth 28/88/171, how coloured 0-100: 4/13/34. Of the lower points:
+    bright 43/129/199, coloured 6/14/37. By height above the camera: 3-10 ft 206,872 points, 10-20 ft 31,241,
+    over 20 ft 483; their middle brightness 90, 68, 28. "Grey or white" as first cut here (coloured under 15,
+    bright over 140) took only 12% of the high points (30% of the low: snow). So the high dots are grey, as the
+    owner saw, but of middling brightness, and as little coloured as the snow-covered ground: colour alone, cut
+    this way, does not tell a dot drawn from sky from winter bark. The layer of high bright grey points (28,691)
+    is on the page for what it is worth.
+  - Almost nothing stands over 20 ft above the camera (483 points) and little over 10 ft (1.1%): the canopy tops
+    are not in this twin at all (beyond 20 m, or never agreed).
+  - WHERE THE TWO PATHS SIT APART, half a minute at a time (the middle distance between the two cameras after the
+    one fit, in; and the share of those frames' solved points also seen from another pass): 0:00 5/15%, 0:30
+    9/71%, 1:00 15/6%, 1:30 23/17%, 2:00 28/13%, 2:30 23/21%, 3:00 10/71%, 3:30 9/70%, then 2 to 12 in to the end
+    but for 7:30 15/1%. So the owner's "atleast a foot apart" is 1:00 to 3:00 of the walk: two minutes where the
+    video's frames are little tied to other passes.
+
+SPECULATION:
+  - In those two minutes the video's solve is held mostly by its own chain of frames and can lean; a wall drawn
+    8-10 in thick from the video's own cameras says two of its passes do not agree there. That is the video's
+    fault, not the app's, if so. Equally the app's track is youngest in its first minutes. Not known which.
+  - Dots the colour of the sky in a canopy would be pixels of SKY between branches given the branch's distance by
+    the depth model. Not shown by these numbers. A test at the source: in the fuse, count the kept cells up high
+    whose pixel matches that frame's own sure sky.
+
+A TRIAL OF THE OWNER'S HUNCH, running (S10 50561147256, made=da3app; NOT the reference: it takes the app's path):
+the video's cameras keep their own turn and their moment-to-moment shape and are SHIFTED onto the app's path, each
+by the mean over the 15 s round it of (the app's camera - the video's); the same depth fused with them. If the
+app's path lays one pass on another better, the surfaces come out thinner and more cells agree (da3c: 28% kept;
+half the faces under 3.1 in, 22% over 6 in).

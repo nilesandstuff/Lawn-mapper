@@ -659,7 +659,9 @@ def things(tag: str, score: float = 0.5, grow: int = 16, far: int = 120) -> dict
     names = sorted(x for x in os.listdir(fr) if x.endswith(".jpg"))
     model = torchvision.models.detection.maskrcnn_resnet50_fpn_v2(weights="DEFAULT").eval().cuda()
     weights.commit()
-    KIND = {1: "person", 2: "bicycle", 3: "car", 4: "motorcycle", 6: "bus", 8: "truck"}
+    # dog and cat (the owner, 2026-12-20: "my dog is always outside with me when I'm doing my walks. I go through great
+    # effort to keep the dog out of frame, but it does happen now and then for brief moments")
+    KIND = {1: "person", 2: "bicycle", 3: "car", 4: "motorcycle", 6: "bus", 8: "truck", 17: "cat", 18: "dog"}
     seen = {k: 0 for k in KIND.values()}
     area = np.zeros(len(names), np.float32)
     marks = {}
