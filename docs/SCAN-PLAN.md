@@ -9921,3 +9921,13 @@ THE REFERENCE VIEWER, TWO THINGS THE OWNER ASKED FOR (2026-12-20; scan/public/re
     the eye comes within 2 ft of the turning point the point is pushed on ahead, so zooming in goes on forward.
   Tried in a phone-sized browser on a made-up file (six rounds of 40 zoom steps, every picture different; a tap
   re-centres; two tapes saved, listed, summed).
+
+THE START PAGE'S LISTS (the owner, 2026-12-20: the section with the links to the twin views "takes a long time to
+load... if I look at a view, then hit the back button, then it has to reload again"). They were made, at every
+opening, by listing every part of every walk in the bucket a thousand at a time (/api/scan/twins) and then asking
+twice more for each walk's map. Now: the site keeps the listing in the bucket (index/twins.json, outside twins/) for
+half an hour, taken away when a part the lists are drawn from is sent (meta, end, view, seg, fix, a study, a
+reference; twin-r2.mjs put takes it away too) or ?fresh=1 asks; and the page keeps what it drew on the device and
+draws it at once, making it again only when it is over ten minutes old or Refresh is pressed, a walk's map not
+asked for twice. Tried against a made-up slow site: first opening 1.8 s, the next 37 ms with nothing asked of the
+site. It also spares the bucket a hundred or so listings (Class A) at each opening.

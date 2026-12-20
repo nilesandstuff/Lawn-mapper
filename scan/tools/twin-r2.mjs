@@ -297,6 +297,8 @@ async function main() {
       console.log(`${name}: ${r?.ok ? `kept (${(body.length / 1e6).toFixed(1)} MB)` : `NOT kept (${r?.status || 'no answer'})`}`);
       if (!r?.ok) process.exitCode = 1;
     }
+    // the site keeps its listing of the walks (src/twin.js INDEX): taken away, so what was just put is listed
+    await deleteObject(BUCKET, 'index/twins.json').catch(() => {});
   } else throw new Error('get or put');
 }
 

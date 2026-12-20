@@ -23,6 +23,8 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 export const MAX_PART = 8 * 1024 * 1024;
 export const PART = /^(meta|live|end|splat|fixed|inspect|consensus|thermal-notes|thermal-placement|thermal-snap|view|seg|seg-names|mend|trunks|plants|plants-phone|built|start|owner-trunks|onref|mapwalks|planes|tapes)\.json$|^(inspect-points|view-rgb|view-kind|view-dense|view-mended|erased|mapcloud)\.bin$|^(cloud|track|labels|weak|weaklabels)-\d{4}\.bin$|^(keys|feet|pts|near)-\d{4}\.json$|^key-\d{4}\.(jpg|depth|sdepth|rdepth|sem)$|^splat\.splat$|^splat-compare\.jpg$|^mesh\.bin$|^seg-\d{4}\.png$|^segments-[a-z-]{1,40}\.(png|jpg)$|^study-[a-z0-9]{1,24}(\.json|-[a-z0-9-]{1,60}\.(png|jpg))$|^fix\.json$|^fix-\d{4}\.png$|^reference-[a-z0-9]{1,24}(-[a-z0-9]{1,24})?\.(bin|json)$/;
 export const WALK = /^[0-9a-zA-Z_-]{1,40}$/;
+const INDEX = 'index/twins.json', INDEX_MS = 30 * 60 * 1000;
+const LISTED = /^(meta|end|view|seg|fix)\.json$|^(study-|segments-|reference-)/;
 const TYPES = { json: 'application/json', bin: 'application/octet-stream', jpg: 'image/jpeg', png: 'image/png' };
 export const typeOf = (part) => TYPES[part.split('.').pop()] || 'application/octet-stream';
 export const keyOf = (walk, part) => `twins/${walk}/${part}`;
@@ -42,6 +44,14 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
   if (!env.TWIN) return json({ error: 'no-bucket', note: 'the twin bucket is not set up yet' }, 503);
   if (p === '/api/scan/twins') {
     if (request.method !== 'GET') return json({ error: 'method' }, 405);
+    // THE LISTING IS KEPT (2026-12-20, the owner: the start page's lists take "a long time to load"). Making it reads
+    // the name of every part of every walk, a thousand at a time. What was made last is kept in the bucket (outside
+    // twins/) and given again for half an hour, unless ?fresh=1 asks, or a part that changes a line of it has been
+    // sent since (the PUT below and scan/tools/twin-r2.mjs take the kept listing away).
+    if (url.searchParams.get('fresh') !== '1') {
+      const c = await env.TWIN.get(INDEX).catch(() => null);
+      if (c && Date.now() - new Date(c.uploaded).getTime() < INDEX_MS) return new Response(c.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
     const walks = new Map();
     let cursor;
     do {
@@ -64,7 +74,9 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
       }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
-    return json({ twins: [...walks.values()].sort((a, b) => b.uploaded - a.uploaded) });
+    const out = JSON.stringify({ twins: [...walks.values()].sort((a, b) => b.uploaded - a.uploaded), listed: Date.now() });
+    await env.TWIN.put(INDEX, out, { httpMetadata: { contentType: 'application/json' } }).catch(() => {});
+    return new Response(out, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
   const { walk, part, error } = checkPart(url.searchParams.get('walk'), url.searchParams.get('part'));
   if (error) return json({ error }, 400);
@@ -73,6 +85,8 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
     const body = await request.arrayBuffer();
     if (body.byteLength > MAX_PART) return json({ error: `a part is at most ${MAX_PART} bytes` }, 413);
     await env.TWIN.put(keyOf(walk, part), body, { httpMetadata: { contentType: typeOf(part) } });
+    // a part the start page's lists are drawn from: the kept listing is taken away, to be made again when asked
+    if (LISTED.test(part)) await env.TWIN.delete(INDEX).catch(() => {});
     // dev only: a thermal walk's placement says which map it is of (thermal.js keeps that, for the water map)
     if (part === 'thermal-placement.json' && noteThermal) await noteThermal(env, walk, body);
     // dev only: a single thermal photo's notes, sent once its frames are whole (thermal-snap.js lists it)
@@ -106,6 +120,7 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
       if (page.objects.length) { await env.TWIN.delete(page.objects.map((o) => o.key)); n += page.objects.length; }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
+    await env.TWIN.delete(INDEX).catch(() => {});
     return json({ ok: true, deleted: n });
   }
   return json({ error: 'method' }, 405);
