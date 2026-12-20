@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $28.45 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $29.10 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9041,6 +9041,7 @@ the running total is the last line of this list).
   2026-12-20 (207): the drawing again, keeping its depth pictures, about $0.90; the 40 s trials about $0.10; four
     fusings as a signed-distance field (15 min of an L4 in all) about $0.35. RUNNING TOTAL ABOUT $27.75.
   2026-12-20 (208): five more fusings (32 min of an L4 with 48 GB) about $0.70. RUNNING TOTAL ABOUT $28.45.
+  2026-12-20 (209): three more fusings (30 min) about $0.65. RUNNING TOTAL ABOUT $29.10.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -9931,3 +9932,75 @@ reference; twin-r2.mjs put takes it away too) or ?fresh=1 asks; and the page kee
 draws it at once, making it again only when it is over ten minutes old or Refresh is pressed, a walk's map not
 asked for twice. Tried against a made-up slow site: first opening 1.8 s, the next 37 ms with nothing asked of the
 site. It also spares the bucket a hundred or so listings (Class A) at each opening.
+
+## 209. The tape read; far ground the field had been losing; things in front and the local holding (2026-12-20)
+
+THE OWNER, 2026-12-20, with the five tapes entered on the page and two screenshots:
+  - Of the tape: "i did just an actual tape measure. I was able to firmly hook it onto one side and pull it pretty
+    tight, but there's inevitably some sag... If I had to make a complete guess, it might be 1 inch every 20 feet
+    of tape... But that's a complete guess." And: "selecting points can only be so precise in the viewer... So I'm
+    estimating that can add plus or minus up to 3 inches in the TOTAL measurement (not per side)".
+  - Of the layers: "the 3 different "taken out" layers aren't doing much. Very few of the legitimate noise points
+    were removed by any checkbox (contrary to what you guessed late night... I just happened to have the box checked
+    at the time of the screenshot, but the checkbox didn't effect the dots I was pointing out). But they do remove
+    some legitimate details." (So 208's reading of that screenshot, that the squares were in part the ticked strays
+    layer, was WRONG. That they are in part the matched points before a wall drawn deep is still unshown.)
+  - "the one exception is a new phantom wall, I'm not totally sure when that showed up... It's right above that
+    previous last remaining phantom/thick wall... Unchecking the floating points and the strays does fully remove
+    that".
+  - "there's some weird contour lines. I think they only show up on areas that were viewed somewhat distantly from
+    only 1 direction (so could be just a legitimate artifact of the viewing angle)".
+  - "i think we'd get a lot of the noise out with just a simple statistical outlier thing... Like, hide a point if
+    there's only 5 other points within 6 inches or something like that (random guess on those numbers, don't take
+    that as gospel)."
+
+HARD, THE TAPE (five, all measured in tsdf4; the tape, the view, the view less the tape): 27 ft 1.0 in, 27 ft 1.5,
++0.5 in; 30 ft 6.0, 30 ft 10.9, +5.0; 44 ft 9.0, 45 ft 3.0, +5.9; 46 ft 1.0, 46 ft 4.7, +3.7; 76 ft 9.0, 76 ft
+2.3, -6.7.
+  - ONE SIZE FOR THE WHOLE VIEW: by the tape as read the view is 0.07% too big; by the tape less the owner's guess
+    at its sag, 0.49% too big. Put right either way, the differences are as they were (4.9 in root mean square
+    before, 4.9 and 4.8 after; -7.4 to +5.6 in). So THE TWIN IS NOT RESIZED, and its size, which is the app's (the
+    one thing the reference takes from the walk beside a turn and a shift), stands within about half a per cent by
+    these five. This is the first check of that size.
+  - The differences do not go with the length (a line through them: -1.58% of the length and +10.2 in, five points:
+    no weight to be put on it). Four read long by 0.5 to 5.9 in and the longest short by 6.7.
+  SPECULATION: walls that stand a little deep in tsdf4 (208: 8% of matched points more than 2 in before the dense
+  surface) make a distance between two walls that face each other read long. What each pair spans is in the
+  owner's notes, which are not read into a log.
+
+HARD, WHAT THE FIELD HAD BEEN LOSING (tsdf_fuse; scratchpad vr/ground_test.py):
+  - THE CONTOUR LINES ARE THE FIELD'S, NOT THE VIEW'S ANGLE. A made-up floor 20 to 36 ft off, seen edge-on by 12
+    frames from one side: 1,360 points where 5,678 cover it, 73 of 100 two-inch strips empty; with the floor a
+    third of an inch lower, NONE. The distance of a box from a frame's surface was taken along the line of sight:
+    over ground at a slant of one in seven an inch above is 8 in short along the sight and an inch below 8 in
+    past, so the boxes above said open air, those below nothing, and no two neighbours crossed zero but where the
+    grid chanced to lie on the ground. Now the distance along the sight is multiplied by how squarely the frame
+    looks at the surface there (from the depth's own slope; never under 0.35): 5,678 of 5,678, no strip empty.
+    (Reading the depth between four cells and not at the nearest was done first, and by itself changed nothing.)
+  - On the walk: 4,366,433 points and 12,926 faces (slant never under 0.2, tsdf5), 3,935,051 and 11,917 (never
+    under 0.35, tsdf7), where tsdf4 had 2,652,791 and 8,899. Faces over 6 in thick: 20% and 17% (tsdf4: 9%; 801
+    faces then, 2,585 and 2,026 now). So ground came back and a fifth of what came back is thick: far ground seen
+    edge-on, and whatever the wider reach behind a slanted surface fattens. Which, not known.
+
+HARD, THE LOCAL HOLDING AND THINGS IN FRONT (held_locally):
+  - As first made it took every matched point within 30% of the model's depth and cut each off at 12%. A made-up
+    trunk a yard before a wall (matched points at 4 m on cells the model gives 5 m): now the wall moves 0.0%,
+    because a point speaks only where the model's depth is of one surface (the cells round it within 5%) and
+    within 10% of the point's, and a cell takes the middle of its points. What the first make did to that case
+    was not measured before it was changed; that it made the owner's new phantom wall (a tree stands before that
+    wall) is SPECULATION, to be told by the owner's eye on tsdf7 (held) against tsdf6 (not held).
+  - With it and without, the same field (tsdf5, tsdf6): matched points more than 2 in before the dense surface 5%
+    and 10% (middle +0.2 and +0.5 in); half the faces under 1.2 and 1.6 in. So the holding is what takes most of
+    the lean deep out (208 could not say which of two changes did).
+
+HARD, THE NOISE RULES:
+  - THE OWNER'S RULE, as given (under 6 others within 6 in): 6,045 of 3,934,974 points, 0.2%; 6 to 14 others:
+    0.2% more. The points are one a 1.2 in cube and a point has 80 others within 6 in in the middle (lowest tenth
+    69): a point hung a few inches off a wall has the wall's points for neighbours.
+  - So a rule for that case (video_ref.off_plane): in 1 ft boxes (four times over, shifted half a box) a flat
+    sheet is fitted; where seven points in eight lie within 1 in of it and it has breadth both ways, the box's
+    points more than 1.6 in off it are taken out (a layer, unticked). Made-up wall: 95% of 1,500 points hung 2 to
+    5 in before it taken; of the wall, of a pipe 3 in off it, of a second wall meeting it and of a bush against
+    it, none. 3.7 million points in 18 s.
+  - The layers by how far a point's 16 nearest are and by how many frames saw it are gone (the owner: they "remove
+    some legitimate details"). Floating pieces stay a layer, drawn.
