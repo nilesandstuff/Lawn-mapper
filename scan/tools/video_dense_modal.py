@@ -795,7 +795,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
     # sky and which cells fuse() kept, so another way of fusing them (refuse(): tsdf_fuse) costs minutes and not the
     # depth model's half hour. On the private volume, beside the frames they were drawn from.
     try:
-        if limit == 0 and len({f[0].shape for f in store}) == 1 and len(masks) == len(store):
+        if len({f[0].shape for f in store}) == 1 and len(masks) == len(store):
             sd = f"{ROOT}/{tag}/out/store"
             __import__("shutil").rmtree(sd, ignore_errors=True)
             os.makedirs(sd)
