@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $27.75 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $28.45 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9040,6 +9040,7 @@ the running total is the last line of this list).
     RUNNING TOTAL ABOUT $26.40.
   2026-12-20 (207): the drawing again, keeping its depth pictures, about $0.90; the 40 s trials about $0.10; four
     fusings as a signed-distance field (15 min of an L4 in all) about $0.35. RUNNING TOTAL ABOUT $27.75.
+  2026-12-20 (208): five more fusings (32 min of an L4 with 48 GB) about $0.70. RUNNING TOTAL ABOUT $28.45.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -9882,3 +9883,25 @@ HARD (S10 50599843556 tsdf, 50600664190 da3c made again):
 WHY DEEP, as reasoned (not measured apart): the cut-off was wider before a surface than behind it, so at the true
 surface a frame whose depth was a little long still spoke (+) and one a little short, past 3.1 in, did not (-);
 and a frame long by more says open air there.
+
+THE FIELD SET RIGHT, AND ITS CUT-OFF TRIED THREE WAYS (S10 50601103499 tsdf2, 50601981385 tsdf3, 50602949877 tsdf4).
+Two changes: the cut-off the same before a surface as behind it; and EACH FRAME'S DEPTH HELD TO THE VIDEO'S MATCHED
+POINTS PLACE BY PLACE (video_dense_modal.held_locally: the picture in 7 x 12 cells, in each the mean of log(matched
+depth / model depth), smoothed with its neighbours, leaning to no change where few points fall; 4,649 of 4,658
+frames, 1,019 matched points a frame; nothing of the app's asked). HARD, the whole walk, the same depth pictures:
+                                   faces    half under  80% under  over 6 in  behind matched pts: middle, over 2 in   points     floating
+  fuse() (da3c)                    9,704    3.1 in      6.3 in     22%        +0.2 in,  4%                             2,802,515  0.6%
+  tsdf: 4.7 in before, 3.1 behind  9,066    1.5 in      4.0 in     10%        +0.8 in, 18%                             2,829,825  2.1%
+  tsdf2: 3.1 in both, held locally 10,373   1.3 in      4.6 in     14%        +0.4 in,  7%                             3,256,208  2.2%
+  tsdf3: 4.7 in both, held locally 11,656   1.2 in      5.6 in     18%        +0.3 in,  6%                             3,735,639  1.9%
+  tsdf4: 2.0 in both, held locally 8,899    1.4 in      3.6 in      9%        +0.4 in,  8%                             2,652,791  1.2%
+  (the first row of tsdf had no local holding; "more than 2 in in front" is 2% in every row.)
+  - A WIDER CUT-OFF MAKES MORE THICK FACES, NOT FEWER: 801 faces over 6 in at 2.0 in, 1,452 at 3.1, 2,098 at 4.7
+    (fuse(): 2,135). It also covers more (8,899, 10,373, 11,656 faces). So the thick faces of this fuse are things
+    fattened by the cut-off behind them, more than layers left unmerged.
+  - The lean deep is halved by the two changes together (18% to 7%), and is then much the same at every cut-off.
+    WHICH of the two did it is not measured apart.
+  - AFTER THE LOCAL HOLDING THE MATCHED POINTS ARE NO LONGER AN INDEPENDENT CHECK of the dense surface: the depth
+    is drawn to them. The tape is.
+  - Points most frames saw past: 2.0% at 3.1 in, 3.3% at 2.0 in; few frames saw it: 20.4% and 18.0%.
+  Given to the owner to judge: tsdf2 (the fuller) and tsdf4 (the cleaner).
