@@ -748,16 +748,17 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                     if w > 0.9:
                         far.append(f"{int(t0 // 60)}:{int(t0 % 60):02d} {w * FT:.1f} ft" + (f" (tied {100 * float(np.median(tie[s_])):.0f}%)" if tie is not None else ""))
             print("    Of the kept path, ten seconds at a time, by the app's camera (a second witness; over 3 ft from the minute either side): " + ("; ".join(far[:40]) if far else "none") + ".")
-            # WHERE THE TWO PATHS SIT APART (the owner, 2026-12-20: "most of the time they're a couple inches apart...
-            # there's one set, by that remaining phantom wall, where they're atleast a foot apart"): half a minute at
-            # a time, the middle distance between the two cameras after the one fit, and how those frames are tied
-            dn = np.linalg.norm(D, axis=1)
-            row = []
-            for t0 in np.arange(ft_[0], ft_[-1], 30.0):
-                s_ = kept & (ft_ >= t0) & (ft_ < t0 + 30)
-                if s_.sum() >= 10:
-                    row.append(f"{int(t0 // 60)}:{int(t0 % 60):02d} {float(np.median(dn[s_])) * IN:.0f}" + (f"/{100 * float(np.median(tie[s_])):.0f}%" if tie is not None else ""))
-            print("    The two cameras, half a minute at a time (from; the middle distance between them in inches after the one fit" + ("; the share of those frames' points also seen from another pass" if tie is not None else "") + "): " + "; ".join(row) + ".")
+        # WHERE THE TWO PATHS SIT APART (the owner, 2026-12-20: "most of the time they're a couple inches apart...
+        # there's one set, by that remaining phantom wall, where they're atleast a foot apart"): half a minute at
+        # a time, the middle distance between the two cameras after the one fit, and how those frames are tied
+        kept = Cmp["ok"] & ~gone
+        dn = np.linalg.norm(D, axis=1)
+        row = []
+        for t0 in np.arange(ft_[0], ft_[-1], 30.0):
+            s_ = kept & (ft_ >= t0) & (ft_ < t0 + 30)
+            if s_.sum() >= 10:
+                row.append(f"{int(t0 // 60)}:{int(t0 % 60):02d} {float(np.median(dn[s_])) * IN:.0f}" + (f"/{100 * float(np.median(tie[s_])):.0f}%" if tie is not None else ""))
+        print("    The two cameras, half a minute at a time (from; the middle distance between them in inches after the one fit" + ("; the share of those frames' points also seen from another pass" if tie is not None else "") + "): " + "; ".join(row) + ".")
     except Exception as e:
         print(f"  (the path's breaks not said: {e})")
     # EVERY SOLVED FRAME'S CAMERA IN THE WALK'S OWN FRAME AND METRES (poses.json): what a dense-depth model is given,
@@ -867,6 +868,11 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             if hi.sum() > 100 and (~hi).sum() > 100:
                 print(f"  THE COLOUR OF THE DENSE POINTS: of those more than 3 ft above the camera's own height ({int(hi.sum()):,}), grey or white (little colour, bright) {100 * pale[hi].mean():.0f}%; of those lower ({int((~hi).sum()):,}) {100 * pale[~hi].mean():.0f}%. "
                       "(Snow is grey or white too: a roof under snow counts with the sky seen between branches.)")
+                q_ = lambda x: "/".join(f"{v:.0f}" for v in np.percentile(x, [10, 50, 90]))
+                sat = 100 * (mx - mn) / np.maximum(1.0, mx)
+                print(f"    How bright (0-255) and how coloured (0-100) they are, as the lowest tenth/the middle/the highest tenth: up high, bright {q_(mx[hi])}, coloured {q_(sat[hi])}; lower, bright {q_(mx[~hi])}, coloured {q_(sat[~hi])}. "
+                      f"By height above the camera (3-10 ft, 10-20, over 20): points {int(((up > 1) & (up <= 3)).sum()):,}, {int(((up > 3) & (up <= 6)).sum()):,}, {int((up > 6).sum()):,}; bright in the middle "
+                      + ", ".join(f"{np.median(mx[m_]):.0f}" if m_.sum() else "-" for m_ in ((up > 1) & (up <= 3), (up > 3) & (up <= 6), up > 6)) + ".")
                 sk_ = hi & pale
                 out_layers.append(("The video, dense: up high and grey or white (sky between branches; snow)", dref[sk_], drefc[sk_]))
                 dref, drefc = dref[~sk_], drefc[~sk_]
