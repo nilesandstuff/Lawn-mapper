@@ -815,10 +815,12 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
 
 
 @app.function(image=base, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=4.0, memory=49152)
-def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.04) -> dict:
+def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.03) -> dict:
     """The depth pictures da3() kept for this solve, fused again as one signed-distance field (tsdf_fuse). `kind`:
     "tsdf" every cell with a depth may put a surface; "tsdf-kept" only the cells fuse() kept (agreed with by other
-    frames), every cell still saying where the air is open. -> counts; the cloud in out/dense-<kind>.ply."""
+    frames), every cell still saying where the air is open. -> counts; the cloud in out/dense-<kind>.ply.
+    Boxes of 1.2 in (2026-12-20: at 1.6 in the whole walk came to 1.4 million points where fuse() gives 2.8 million
+    at 1.2 in, and the owner is judging fine things)."""
     import numpy as np
     t0 = time.time()
     vol.reload()
