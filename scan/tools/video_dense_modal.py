@@ -409,7 +409,50 @@ def fuse(F, far, cloud, step=2, near=3.0, turn=50.0, most=8, need=2, tol=(0.03, 
     return tally
 
 
-def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.12, back=0.08, grow=(0.03, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print):
+def held_locally(depth, Kp, K, obs, cells=(7, 12), most=0.3, clip=0.12, lean=0.75):
+    """A FRAME'S DEPTH HELD TO THE VIDEO'S MATCHED POINTS PLACE BY PLACE (2026-12-20). Holding (below) gives a frame ONE
+    number; a depth model is also a little long in one part of a picture and short in another, and that is what two
+    frames then disagree by. Here the picture is cut into `cells`; in each, the mean of log(matched point's depth /
+    the model's depth there) over the matched points that fall in it (those within `most` of agreeing, each cut off
+    at `clip`: a matched twig in front of a far wall says nothing of the wall); the cells are smoothed with their
+    neighbours and lean to no change where they hold few points (`lean`); the field is spread back over the picture
+    and the depth multiplied by it. Where the video matched nothing (snow, a blank wall) the depth is left as it was.
+    Nothing of the app's is asked. -> (the depth corrected, how many matched points spoke)."""
+    import numpy as np
+    if obs is None or not len(obs[0]):
+        return depth, 0
+    H, W = depth.shape
+    u = np.rint((obs[0] - K[0, 2]) / K[0, 0] * Kp[0, 0] + Kp[0, 2]).astype(np.int64)
+    v = np.rint((obs[1] - K[1, 2]) / K[1, 1] * Kp[1, 1] + Kp[1, 2]).astype(np.int64)
+    ok = (u >= 0) & (u < W) & (v >= 0) & (v < H) & (obs[2] > 0.25)
+    u, v, z = u[ok], v[ok], obs[2][ok]
+    d = depth[v, u]
+    ok = d > 0.25
+    if ok.sum() < 8:
+        return depth, 0
+    lr = np.log(z[ok] / d[ok])
+    m = np.abs(lr) < most
+    if m.sum() < 8:
+        return depth, 0
+    lr = np.clip(lr[m], -clip, clip)
+    gh, gw = cells
+    ci = np.minimum(v[ok][m] * gh // H, gh - 1) * gw + np.minimum(u[ok][m] * gw // W, gw - 1)
+    S = np.bincount(ci, weights=lr, minlength=gh * gw).reshape(gh, gw); Nc = np.bincount(ci, minlength=gh * gw).reshape(gh, gw).astype(np.float64)
+
+    def blur(A):
+        B = np.pad(A, 1)
+        return (4 * B[1:-1, 1:-1] + 2 * (B[:-2, 1:-1] + B[2:, 1:-1] + B[1:-1, :-2] + B[1:-1, 2:]) + B[:-2, :-2] + B[:-2, 2:] + B[2:, :-2] + B[2:, 2:]) / 16.0
+    Fg = blur(S) / (blur(Nc) + lean)
+    # spread back over the picture: between the cells' middles, straight lines
+    yy = np.clip((np.arange(H) + 0.5) * gh / H - 0.5, 0, gh - 1); xx = np.clip((np.arange(W) + 0.5) * gw / W - 0.5, 0, gw - 1)
+    y0 = np.minimum(yy.astype(int), gh - 2) if gh > 1 else np.zeros(H, int); x0 = np.minimum(xx.astype(int), gw - 2) if gw > 1 else np.zeros(W, int)
+    fy = (yy - y0)[:, None]; fx = (xx - x0)[None, :]
+    y1 = np.minimum(y0 + 1, gh - 1); x1 = np.minimum(x0 + 1, gw - 1)
+    Ff = (Fg[y0][:, x0] * (1 - fy) + Fg[y1][:, x0] * fy) * (1 - fx) + (Fg[y0][:, x1] * (1 - fy) + Fg[y1][:, x1] * fy) * fx
+    return (depth * np.exp(Ff)).astype(np.float32), int(m.sum())
+
+
+def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.08, back=0.08, grow=(0.02, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print):
     """THE DEPTH PICTURES FUSED AS ONE FIELD (2026-12-20, the owner's "Yea try it": a wall drawn 8-10 in thick where two
     frames of one pass, 2.5 s apart, already put 28% of their shared cells over 6 in apart. fuse() keeps the cells
     enough frames agree on and means them in boxes: two families of frames, each agreeing within itself, stay two
@@ -426,6 +469,10 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
       - each box keeps the weighted mean of what the frames said (a frame's weight 1 / its distance, nearer frames
         knowing better), and THE SURFACE IS WHERE THE MEAN CROSSES ZERO between two neighbouring boxes that each hold
         `wmin` of weight: one sheet where two layers were, a phantom layer other frames see through gone.
+    AS FAR BEFORE AS BEHIND (2026-12-20; it was 4.7 in before and 3.1 behind): against the video's own matched points
+    the first whole-walk field stood 0.8 in DEEP in the middle and more than 2 in deep at 18% of them (fuse(): 0.2 in
+    and 4%). A frame whose depth is a little long still spoke at the true surface and one a little short did not,
+    past 3.1 in; so the mean leaned deep. With one cut-off both ways the short and the long speak alike.
     `kepts` (a mask a frame, from fuse()): only those cells may put a surface; every cell still says open air.
     depth (N,H,W) m, 0 = no answer; Ks (N,3,3); c2ws (N,4,4); imgs (N,H,W,3) u8; skies (N,H,W) bool or None.
     -> (points (M,3) f32, colours (M,3) u8, counts)."""
@@ -815,6 +862,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
             np.save(f"{sd}/sky.npy", np.packbits(np.stack([f[4] if f[4] is not None else np.zeros(f[0].shape, bool) for f in store]), axis=-1))
             np.save(f"{sd}/kept.npy", np.packbits(np.stack(masks), axis=-1))
             np.save(f"{sd}/go.npy", np.array([f[5] for f in store]))
+            json.dump({"names": [str(x) for x in use][:len(store)] if len(use) == len(store) else [], "K": np.asarray(K).tolist(), "unit": float(unit)}, open(f"{sd}/about.json", "w"))
             out["store_gb"] = round(sum(os.path.getsize(os.path.join(sd, x)) for x in os.listdir(sd)) / 1e9, 2)
             print(f"    the depth pictures kept for another fusing: {len(store):,} frames, {out['store_gb']} GB", flush=True)
     except Exception as ex:
@@ -825,7 +873,7 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
 
 
 @app.function(image=base, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=4.0, memory=49152)
-def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.03) -> dict:
+def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.03, poses: str = "", local: bool = True) -> dict:
     """The depth pictures da3() kept for this solve, fused again as one signed-distance field (tsdf_fuse). `kind`:
     "tsdf" every cell with a depth may put a surface; "tsdf-kept" only the cells fuse() kept (agreed with by other
     frames), every cell still saying where the air is open. -> counts; the cloud in out/dense-<kind>.ply.
@@ -843,11 +891,40 @@ def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.03)
     sky = np.unpackbits(np.load(f"{sd}/sky.npy"), axis=-1)[..., :W].astype(bool)
     kept = np.unpackbits(np.load(f"{sd}/kept.npy"), axis=-1)[..., :W].astype(bool) if kind == "tsdf-kept" else None
 
+    # each frame's depth held to the video's matched points place by place (held_locally): which frame is which is
+    # read from the store, or (a store kept before names were) told by the cameras the workflow gives again
+    obs_of, K0, spoke = [None] * N, None, [0, 0]
+    try:
+        names, unit = [], None
+        if os.path.exists(f"{sd}/about.json"):
+            ab = json.load(open(f"{sd}/about.json")); names, K0, unit = ab.get("names") or [], np.array(ab["K"]), ab["unit"]
+        if local and poses and (len(names) != N or K0 is None):
+            pj = json.loads(poses)
+            cam = pj["camera"]; K0 = np.array([[cam["fx"], 0, cam["cx"]], [0, cam["fy"], cam["cy"]], [0, 0, 1.0]]); unit = float(pj.get("unitM") or 1.0)
+            pc = np.array([f["c2w"] for f in pj["frames"]]).reshape(-1, 4, 4)[:, :3, 3]
+            from_ = {tuple(np.round(c, 4)): f["name"] for c, f in zip(pc, pj["frames"])}
+            names = [from_.get(tuple(np.round(Ms[i][:3, 3], 4)), "") for i in range(N)]
+        if local and len(names) == N and K0 is not None:
+            best = f"{ROOT}/{tag}/sparse/0"
+            try:
+                best = open(f"{ROOT}/{tag}/best.txt").read().strip() or best
+            except Exception:
+                pass
+            sp = read_sparse(best, unit)
+            obs_of = [sp.get(nm) for nm in names]
+            print(f"    the solve's matched points, frame by frame: {sum(o is not None for o in obs_of):,} of {N:,} frames told which they are; {sum(len(o[0]) for o in obs_of if o is not None):,} sightings", flush=True)
+    except Exception as ex:
+        print(f"    (the frames could not be held place by place: {type(ex).__name__}: {str(ex)[:200]})", flush=True)
+
     class Depth:                       # metres, a frame at a time
         shape = (N, H, W)
 
         def __getitem__(self, i):
-            return np.asarray(dmm[i], np.float32) / 1000.0
+            d = np.asarray(dmm[i], np.float32) / 1000.0
+            if obs_of[i] is not None:
+                d, n_ = held_locally(d, Ks[i], K0, obs_of[i])
+                spoke[0] += 1 if n_ else 0; spoke[1] += n_
+            return d
 
     class Sky:                         # sky well inside the sky only, as fuse() takes it
         def __getitem__(self, i):
@@ -877,7 +954,8 @@ def refuse(tag: str, kind: str = "tsdf", far: float = 20.0, voxel: float = 0.03)
         f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nproperty uchar seen\nproperty uchar open\nend_header\n" % len(o)).encode())
         f.write(o.tobytes())
     vol.commit()
-    out.update(kind=kind, frames=int(N), cubes=int(len(P)), seconds=round(time.time() - t0))
+    out.update(kind=kind, frames=int(N), cubes=int(len(P)), seconds=round(time.time() - t0), held_locally_frames=spoke[0] // 2, held_locally_points_a_frame=round(spoke[1] / max(1, spoke[0])))
+    print(f"    HELD TO THE VIDEO'S MATCHED POINTS PLACE BY PLACE: {spoke[0] // 2:,} of {N:,} frames, {round(spoke[1] / max(1, spoke[0])):,} matched points a frame in the middle of it all.", flush=True)
     print(f"    THE DEPTH FUSED AS ONE FIELD ({kind}): {out['blocks']:,} blocks, {out.get('boxes_with_weight', 0):,} boxes holding weight; a frame said 'surface near here' of a box {out.get('said_surface', 0):,} times and 'open air' {out.get('said_open_air', 0):,} times; "
           f"{out.get('points', 0):,} crossings, {len(P):,} points (one a {voxel * 39.37:.1f} in box); {out['seconds']} s.", flush=True)
     return out
@@ -1010,7 +1088,7 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
         print(f"  THE DENSE DEPTH DRAWN BEFORE, fetched again (nothing drawn): dense.ply {os.path.getsize(os.path.join(out, 'dense.ply')) / 1e6:.1f} MB.")
         return
     if model in ("tsdf", "tsdf-kept"):      # the depth pictures kept by an earlier da3 drawing, fused another way
-        r = refuse.remote(tag, model, far)
+        r = refuse.remote(tag, model, far, 0.03, open(poses).read() if os.path.exists(poses) else "")
         print("  DENSE: " + json.dumps(r))
         os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, "dense.ply"), "wb") as f:
