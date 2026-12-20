@@ -9841,3 +9841,44 @@ WHAT THE NUMBERS DO NOT SAY:
     reached by the others at all. So a wall may sit some inches deep.
   - A thing thinner than twice the cut-off behind comes out about that thick when seen from both sides.
   - tsdf-kept covers 55% of the faces fuse() does: thin, and much missing.
+
+## 208. The owner's look at the signed-distance view; the tape; the field stood deep (2026-12-20)
+
+THE OWNER'S LOOK at made=tsdf (2026-12-20, with a screenshot of a sided wall with squares hung in front of it):
+  - "the new all depth is the best view yet. There were some mild sacrifices along the way in terms of real points
+    that were lost... But it's hard to say which thing removed those so let's not guess."
+  - "Neither the taken out as strays or taken out as floating hit the mark. Both contain a noticeable amount of
+    real points that are right... They contain some legitimate noise, but seemingly just as much real stuff was
+    removed."
+  - "And there's still a lot of obvious noise that remains. For example in the screenshot, there's a lot of
+    floating points off the wall (that is the wall that previously had the last phantom wall... But it's not the
+    only spot with noise)".
+  - THE TAPE: "good news, i checked all of the tape measurements and they're all plus or minus a max of 6 inches,
+    even the long ones that spanned over 50 feet." (The pairs themselves, and which view they were measured in,
+    asked for and not yet had: whether the differences lean one way with length, a size to set by the tape, is
+    not known. 6 in in 50 ft is 1%. The twin's size is the app's: this is the first check of it.)
+
+DONE ON IT:
+  - The strays and the floating pieces are NO LONGER TAKEN OUT: layers still, drawn until unticked (the names say
+    "marked as"). The layer of high bright grey points is gone.
+  - Each point of the signed-distance fuse now says HOW WELL IT IS SEEN (two bytes more a point in the cloud): the
+    weight of the frames that called its box a surface, and the share of the frames' weight that said open air
+    there. Two layers by them, drawn until unticked: "most frames saw past it" (open air over 50%) and "few frames
+    saw it" (surface weight under 2).
+  - THE VIDEO'S MATCHED POINTS AGAINST THE DENSE POINTS (video_ref): each matched point's nearest dense point
+    within 1 ft, and on which side it stands along the line from the path's nearest camera.
+
+HARD (S10 50599843556 tsdf, 50600664190 da3c made again):
+  - THE SIGNED-DISTANCE FIELD STOOD DEEP. Matched points, 868,022, 94% with a dense point within 1 ft, both ways.
+    fuse() (da3c): the nearest dense point 0.9 in off in the middle, 1.5 on 80%, 3.8 on 95%; it stands +0.2 in
+    BEHIND the matched point in the middle (-0.3 to +0.8 for six in ten); more than 2 in behind 4%, in front 2%.
+    tsdf (4.7 in before, 3.1 behind): 1.3 in, 2.7, 6.0; +0.8 in behind in the middle (0.0 to +1.9); more than
+    2 in behind 18%, in front 2%. So the squares hung off the owner's wall are, at least in part, the matched
+    points standing in front of a wall drawn deep (the screenshot had the strays ticked on too).
+  - How the tsdf points are seen: surface weight, lowest tenth/middle/highest tenth 1.5/4.5/15.3; open-air share
+    0%/9%/24%. Seen past by most: 6,334 points, 0.2% (so that mark finds almost nothing: a point most frames see
+    past does not come to cross zero). Few frames saw it: 496,262, 18.1%.
+
+WHY DEEP, as reasoned (not measured apart): the cut-off was wider before a surface than behind it, so at the true
+surface a frame whose depth was a little long still spoke (+) and one a little short, past 3.1 in, did not (-);
+and a frame long by more says open air there.
