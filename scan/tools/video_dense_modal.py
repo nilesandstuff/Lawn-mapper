@@ -1123,9 +1123,12 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
     seenL = (a["seen"].astype(np.float32) / 10.0) if has_seen else np.full(n, 5.0, np.float32)
     out = {"locked_points": int(n)}
     if erased_cm:
-        from scipy.spatial import cKDTree
+        # (no tree of points in this image: boxes of 0.6 in, a rubbed-out point's own box and the 26 round it)
         E = np.frombuffer(erased_cm, "<i4").reshape(-1, 3) / 100.0
-        gone = np.isfinite(cKDTree(E).query(L, k=1, distance_upper_bound=0.03, workers=-1)[0])
+        key = lambda q_: ((q_[:, 0] + (1 << 20)) << 42) | ((q_[:, 1] + (1 << 20)) << 21) | (q_[:, 2] + (1 << 20))
+        kL = key(np.floor(L / 0.015).astype(np.int64)); qE = np.floor(E / 0.015).astype(np.int64)
+        ks = np.unique(np.concatenate([key(qE + np.array([a_, b_, c_])) for a_ in (-1, 0, 1) for b_ in (-1, 0, 1) for c_ in (-1, 0, 1)]))
+        gone = np.isin(kL, ks)
         L, seenL = L[~gone], seenL[~gone]
         out["rubbed_out"] = int(gone.sum())
     dmm = np.load(f"{sd}/depth_mm.npy", mmap_mode="r")
