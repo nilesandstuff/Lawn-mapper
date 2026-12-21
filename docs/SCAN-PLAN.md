@@ -10105,3 +10105,63 @@ A SECOND CAPTURE TO FILL IT (answered to the owner the same day; NOT BUILT, and 
     gone or fallen, light); walls and trunks should still tie, snow-covered ground may not. And fine branches are
     past what this depth model gives at 504 across, a second walk or not: trunks and large limbs are what to hope
     for, with the phone carried round each tree and the larger pictures (1008) given for that walk only.
+
+## 212. A second walk that fills the locked twin: the owner's thoughts, the design (2026-12-21)
+
+THE OWNER, 2026-12-21, of "its depth is only added where the locked twin has nothing nearby":
+  - "I don't love that wording, i think it's got to be a bit more clever than that. Like, i think we should try to
+    figure out ahead of time the spots that haven't been seen well, and then feed the video into the depth model
+    based on the camera positions that should be covering those gaps. That way we can avoid the risk of introducing
+    new phantoms over areas that have already been seen well. That might save some compute too. To be clear, I'm NOT
+    saying we use the first walk's path to see what was missed... Because that won't reflect the things that were
+    seen well. I'm saying we evaluate what was seen well, then when the next walk comes in we look at it's path to
+    see when we might have seen those spots."
+  - "That approach should work well for buildings and low solid objects, but probably wouldn't work at all for trees
+    and thin objects... So i guess there should be a shape matching element, and maybe a higher bar for number of
+    new points seen in different frames for areas that were seen well... But still keep the bar lower for trees, but
+    match shapes that were previously seen."
+  - "This isn't a command, just thoughts. Definitely think about it yourself to see if that's good or if you have
+    better ideas, then build it."
+  - Of the ground: "Unfortunately, the snow melted... And snow cover wasn't consistent in the first walk, plus there
+    were a lot of footprints and sporadic snow free areas on the ground in the first video... So the ground is
+    basically impossible to get a visible match on... But the snow was less than an inch thick in 99% of spots, only
+    1 spot had a pile that was like 3-4 inches thick... So we should be able to match it LOOSELY to the shape of the
+    ground, but not all color-wise."
+
+THE DESIGN (the core session's, taking the owner's; NOT BUILT but for its first step, and none of it measured):
+  1. THE NEW WALK PLACED INTO THE LOCKED SOLVE, ITS CAMERAS HELD STILL (video_ref_modal.register_match,
+     register_solve; S10 reuse=register). The new frames are matched to each other in time and each to the 60
+     frames of all that look most like it; the mapper is taken up from the locked model with its cameras fixed.
+     What ties another day to this one is what looks the same on both: walls, trunks, fences. The ground does not
+     (snow), so a stretch that looks only at ground hangs on its neighbours in time.
+  2. WHAT WAS SEEN WELL, AS EACH NEW FRAME SEES IT. The locked twin is drawn into every new frame from that frame's
+     camera: where a locked point lands, the frame is looking at something already seen, and at what distance.
+     That is the owner's "evaluate what was seen well, then... look at its path to see when we might have seen
+     those spots", done in the picture and not on a map: no guess is needed at where in space a gap's surface is.
+     Each locked point carries how well it was seen (the weight of frames that called it a surface: kept in the
+     drawing since 208), so "seen" can be "seen well".
+  3. FRAMES ARE CHOSEN BY HOW MUCH THEY SHOW THAT IS NOT SEEN WELL. A frame that shows little else is not given to
+     the depth model's fusing at all: nothing new to gain, and it cannot lay a phantom over what is locked.
+  4. A FRAME MUST AGREE WITH THE LOCKED TWIN WHERE THE TWIN IS KNOWN BEFORE IT MAY ADD ANYTHING. Its depth is held
+     to the locked distances it sees (a number for the frame, then place by place, as the frames of the first walk
+     were held to the matched points); a frame whose depth still stands off the locked surface is a frame put in
+     the wrong place, or a depth gone wrong, and is left out. This is the shape matching, and it is aimed at what
+     made the first walk's hung-off wall: a stretch of frames set a foot or two off. It is also how THE GROUND IS
+     MATCHED LOOSELY BY SHAPE: the locked ground is a surface like any other, snow of under an inch on it.
+  5. ONLY WHAT IS NOT ALREADY SEEN WELL MAY BE ADDED, AND THE BAR GOES BY WHAT IS THERE:
+       - beside or among well-seen flat surface (a hole in a wall, ground between two seen strips): a HIGH bar,
+         more frames agreeing, since a little wrongness there is a second layer on a good wall;
+       - where nothing was seen at all: the usual bar;
+       - trees and thin things (where the locked twin is not flat sheets: trunks, limbs, brush): a LOWER bar, but
+         only for points that join a shape seen before or carry it on (near a locked trunk or limb, or joined to
+         one through other new points). A loose point in the air by itself is noise at any bar.
+  6. WHAT IS ADDED IS A LAYER OF ITS OWN. The locked layer is not written to; the page shows the two and the rubber
+     works on either. A later locking takes a new name.
+  WHERE THIS PARTS FROM THE OWNER'S THOUGHTS: the frames are still all given to the depth MODEL (a ten-minute walk
+  costs about fifty cents there, and step 4 needs every frame's depth to tell a misplaced frame); what is saved
+  and guarded by choosing frames is the FUSING. And "the spots not seen well" are found in each new picture, not
+  beforehand on a map.
+
+THE FIRST STEP TRIED (S10 50768766346, running as this is written): the first 150 s (600 frames) of the earlier,
+snow-free walk of this lot (1796674435810, 2026-12, before the snow) placed into the locked, snowy solve. It tells
+whether another day's frames can be placed at all.
