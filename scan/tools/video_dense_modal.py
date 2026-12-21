@@ -1038,7 +1038,7 @@ def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
     return D, (D > 0) & (S >= well)
 
 
-def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.02, device=None, say=print):
+def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print):
     """WHICH OF ANOTHER WALK'S FRAMES MAY ADD TO A LOCKED TWIN, AND WHERE IN EACH (docs/SCAN-PLAN.md 212).
       - the locked twin is drawn into each frame (known_in): the cells where it was seen well, and its distance there;
       - A FRAME MUST AGREE WITH THE TWIN WHERE THE TWIN IS KNOWN: over the cells seen well that the frame gives a depth
@@ -1048,7 +1048,10 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         video's matched points, so a frame that needs its depth made a tenth longer to meet the twin is a frame
         standing a tenth of the way off (a made-up frame half a metre from a wall 4 m off met it exactly at 1.125).
         A frame put in the wrong place, or a depth gone wrong, does not pass.
-        (`share` 2%, 2026-12-21: at 5%, once "nearer" had to mean standing clear, 286 of 342 agreeing frames showed
+        (`share` 0.2%, 2026-12-21, the owner's look at the second filling: "a lot of good fill was lost". A small gap
+        is 1% of each of the many frames that pass it; leaving those frames out left the gap with too few to stand.
+        What a frame may add is held to its cells not seen well in any case.)
+        (`share` 2%, before that: at 5%, once "nearer" had to mean standing clear, 286 of 342 agreeing frames showed
         "nothing new" and only 56 were fused; a gap needs every frame that sees a little of it to stand at all.)
         (`off` 5%, 2026-12-21: at 3% the first real walk tried lost 308 of 504 frames, and 3.2% was simply the middle
         of what is left for a frame of it: the depth model's own scatter. A frame a foot off a wall 13 ft away
@@ -1080,10 +1083,26 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
             held.append(None); masks.append(None); rows.append((nb, 1.0, 0.0, 0.0, 0)); continue
         lr = np.log(D[both] / ds[both])
         one = float(np.median(lr))
-        left = float(np.median(np.abs(lr - one)))
+        # ... AND BY A LEAN (2026-12-21, the owner's look: a piece of wall 15-20 ft up filled "angled towards the sky
+        # by something like 10-15 degrees", right in shape and wrong in lean). Where the twin is known over enough of
+        # the picture, the frame's depth is set to it by one number AND a slope across and a slope up the picture
+        # (never over 15% from edge to edge), and that carries on into the part of the picture the twin does not
+        # reach: a depth that runs long toward the top of the picture is seen doing so where the twin is known.
+        vv_, uu_ = np.nonzero(both)
+        xa = xs[uu_] / W - 0.5; ya = ys[vv_] / H - 0.5
+        lean_ = np.zeros(2)
+        if nb >= 400 and xa.std() > 0.12 and ya.std() > 0.12:
+            keep_ = np.abs(lr - one) < 0.1
+            if keep_.sum() >= 300:
+                A_ = np.stack([np.ones(int(keep_.sum())), xa[keep_], ya[keep_]], 1)
+                co = np.linalg.lstsq(A_, lr[keep_], rcond=None)[0]
+                one, lean_ = float(co[0]), np.clip(co[1:], -0.15, 0.15)
+        lr = lr - (one + lean_[0] * xa + lean_[1] * ya)
+        left = float(np.median(np.abs(lr)))
         if left > off or abs(one) > size:
             held.append(None); masks.append(None); rows.append((nb, float(np.exp(one)), left, 0.0, 1)); continue
-        d1 = d * np.float32(np.exp(one))
+        field_ = np.exp(one + lean_[0] * ((np.arange(W) + 0.5) / W - 0.5)[None, :] + lean_[1] * ((np.arange(H) + 0.5) / H - 0.5)[:, None]).astype(np.float32)
+        d1 = d * field_
         vv, uu = np.nonzero(both)
         d2, _ = held_locally(d1, K, K, (xs[uu].astype(np.float64), ys[vv].astype(np.float64), D[both].astype(np.float64)))
         # ... or where the frame sees something plainly NEARER than the twin's surface there (a thing the first walk
@@ -1094,7 +1113,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         # inch higher is a foot nearer along the sight. So NEARER now means standing clear: 2 ft before the twin's
         # surface along the sight, or 15% of the distance where that is more. A second copy of a surface seen well
         # does not stand that clear of it; a limb before a wall does.)
-        front_ = wellm & (ds > 0.25) & (ds * np.float32(np.exp(one)) < D - np.maximum(0.6, 0.15 * D))
+        front_ = wellm & (ds > 0.25) & (d1[ys][:, xs] < D - np.maximum(0.6, 0.15 * D))
         may = np.repeat(np.repeat(~wellm | front_, q, 0), q, 1)
         mfull = np.zeros((H, W), bool); mfull[:may.shape[0], :may.shape[1]] = may
         mfull &= (d2 > 0.25) & (d2 < far)
