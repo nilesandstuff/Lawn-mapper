@@ -280,7 +280,13 @@ ground, but not all color-wise" (the snow melted). AND NO STRICT RULES OF ANGLE 
 regarding the the strict angle rule, one of these buildings does have a legitimate angled section of wall that's only
 got a very slight angle. Strict rules like that can create lots of edge case problems." AND WHEN A NEW WALK MAY WRITE
 OVER THE LOCKED ONE: "I think we should add a way for the new walk to overwrite good looks on the locked walk ONLY if
-the new walk got a very good look, so maybe 4 matched looks."
+the new walk got a very good look, so maybe 4 matched looks." WHAT A VERY GOOD LOOK IS (the owner, 2026-12-21 evening,
+of the core session's "four separate passes"): "maybe that should be 2 passes, and some number of frames... Because 4
+passes is a really high bar to clear. So maybe it needs a mix of viewing angles on one pass (as in, walk past, then
+look backwards again at it. Which I did quite a few times), 2 passes, and a certain frame count. So basically several
+weak signals, one or 2 really strong signals, or some blend of the two." AND THE DECK SLATS smoothed into a wall by the
+fuse's slant change (tsdf4 to tsdf7) are "an acceptable cost": "not good enough to be worth trying to get back to, so
+we'll leave it alone".
 
 TAKING LIDAR CROWN AWAY (the owner, 2026-11-24, after docs/SCAN-PLAN.md 62 showed a leaf-off walk can say "this air
 is empty" 8-30 ft up): three reasons, all to be covered: branches trimmed since the flight ("mostly happens close to

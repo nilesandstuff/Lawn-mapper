@@ -181,7 +181,7 @@ def match_again(tag, src, feats, out):
     return out
 
 
-@app.function(image=image, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=8.0, memory=24576)
+@app.function(image=image, gpu=GPU, volumes={ROOT: vol}, timeout=4 * 60 * 60, cpu=8.0, memory=24576)
 def register_match(tag: str, base: str, src: str = "", first: int = 0, count: int = 0, feats: int = 3000, fps: float = 4.0, width: int = 0) -> dict:
     """ANOTHER WALK'S FRAMES MATCHED TO A SOLVE THAT IS TO STAY AS IT IS (2026-12-21, the owner: "Could we get another
     walk that fills the gaps but doesn't write over what has been locked in?"). Under `tag`: the frames and the
@@ -198,6 +198,18 @@ def register_match(tag: str, base: str, src: str = "", first: int = 0, count: in
     vol.reload()
     if not os.path.exists(f"{b}/db.db") or not os.path.exists(f"{b}/best.txt"):
         raise RuntimeError("the solve to stay is not there")
+    # ALREADY MATCHED UNDER THIS NAME TO THIS SOLVE: kept, so a placing that was cut off can be taken up from its
+    # snapshots (matching again would wipe them). To match afresh, another name.
+    done = f"{d}/matched.json"
+    if os.path.exists(done):
+        try:
+            was = json.load(open(done))
+            if was.get("base") == base:
+                was["kept_from_an_earlier_try"] = True
+                print("    matched before under this name to this solve: kept as it is", flush=True)
+                return was
+        except Exception:
+            pass
     rec = f"{d}/recording.mp4"
     keep = None
     if os.path.exists(rec):
@@ -288,6 +300,9 @@ def register_match(tag: str, base: str, src: str = "", first: int = 0, count: in
     out["new_frames_tied_to_an_old_one"] = {"with_15_matches_or_more": sum(1 for v_ in vals if v_ >= 15), "with_50_or_more": sum(1 for v_ in vals if v_ >= 50), "of": nn,
                                              "best_tie_middle": vals[len(vals) // 2] if vals else 0}
     print(f"    HOW THE NEW FRAMES ARE TIED TO THE OLD (a pair of one new and one old frame that passed the two-view check): of {nn:,} new frames, {out['new_frames_tied_to_an_old_one']['with_15_matches_or_more']:,} have an old frame with 15 matched points or more, {out['new_frames_tied_to_an_old_one']['with_50_or_more']:,} with 50 or more; the best tie of a new frame holds {out['new_frames_tied_to_an_old_one']['best_tie_middle']} matched points in the middle. Tied by {out['tied_to_the_old_by']}.", flush=True)
+    out["base"] = base
+    with open(f"{d}/matched.json", "w") as f:
+        json.dump(out, f)
     vol.commit()
     return out
 

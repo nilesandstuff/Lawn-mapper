@@ -10296,3 +10296,20 @@ look, so maybe 4 matched looks."
   - WRITING OVER THE LOCKED TWIN (not built): where the new walk has "a very good look" (the owner: "maybe 4 matched
     looks") at something the locked twin shows otherwise, the new stands and the old is set aside, in a new locking.
     A look to be counted as a separate pass by the place, not as a frame (frames a quarter second apart are one look).
+
+**212, continued (2026-12-21 evening): the slats, what a very good look is, and the second capture.**
+
+HARD (the owner's own look and words):
+- The deck slats. The owner compared tsdf4 with locked1: tsdf4 "does a bit better at showing the gaps in the slats.
+  But not good enough to be worth trying to get back to, so we'll leave it alone... I think smoothed over deck slats is
+  an acceptable cost." (They had not noticed because "the dots carry real color which mimics the actual appearance of
+  the gaps".) So the slant change of section 209 did cost thin gaps, a little, and it stays.
+- What lets a new walk write over the locked one. The owner, of "4 matched looks" read as four passes: "maybe that
+  should be 2 passes, and some number of frames... Because 4 passes is a really high bar to clear. So maybe it needs a
+  mix of viewing angles on one pass (as in, walk past, then look backwards again at it. Which I did quite a few
+  times), 2 passes, and a certain frame count. So basically several weak signals, one or 2 really strong signals, or
+  some blend of the two." Not built yet; it follows the plain fill on the second capture.
+- The second capture of the second lot is walk 1797887116146 (recording 6.5 GB against the locked walk's 5.4 GB).
+  Placing it into the locked solve: S10 reuse register, solve_from 1797627607573-mended2, 4 frames a second at 1280
+  across, 3,000 points a frame. A matching already made under a name is now kept (matched.json), so a placing cut
+  off can be taken up from its snapshots; the matching step may take 4 h.
