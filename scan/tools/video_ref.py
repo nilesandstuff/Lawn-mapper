@@ -145,7 +145,7 @@ def read_ply(path):
     xyz = np.stack([a["x"], a["y"], a["z"]], 1).astype(np.float64)
     rgb = np.stack([a["red"], a["green"], a["blue"]], 1).astype(np.uint8) if "red" in a.dtype.names else np.full((n, 3), 200, np.uint8)
     # how well each point is seen, where the cloud says (video_dense_modal.refuse): kept beside, not returned
-    read_ply.more = {k: np.array(a[k]) for k in ("seen", "open", "frames", "passes", "spread") if k in a.dtype.names}
+    read_ply.more = {k: np.array(a[k]) for k in ("seen", "open", "frames", "passes", "spread", "marked", "through", "tpasses", "confirm", "cpasses") if k in a.dtype.names}
     return xyz, rgb
 
 
@@ -614,7 +614,27 @@ def pieces(P, cell=0.15):
     return connected_components(g, directed=False)[1][inv]
 
 
-def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), least=300):
+def good_look(frames, passes, spread=None):
+    """A VERY GOOD LOOK (the owner, 2026-12-21, of what lets a new walk put a surface before one the locked walk saw
+    well, or write over it; first "maybe 4 matched looks", then: "maybe that should be 2 passes, and some number of
+    frames... Because 4 passes is a really high bar to clear. So maybe it needs a mix of viewing angles on one pass
+    (as in, walk past, then look backwards again at it. Which I did quite a few times), 2 passes, and a certain frame
+    count. So basically several weak signals, one or 2 really strong signals, or some blend of the two."). Three
+    signals a point, added up, and 1.5 asked:
+      - PASSES (frames more than 30 s apart): a second pass 1.0, a third 0.5 more;
+      - THE SPREAD OF THE ANGLES it was seen from: nothing under 15 deg, 0.75 at 50 deg and over (a look back);
+      - FRAMES that drew it: 0.75 at 24 and over, in proportion under.
+    So: two passes and 16 frames; two passes and a spread of 40 deg; one pass with a look back and 24 frames; three
+    passes. Not one pass straight by, however many frames. The numbers are first guesses, to be set by the owner's
+    look. frames, passes, spread (deg; None: not known, counted as 0) (n,). -> (n,) bool, and good_look.score."""
+    fr, pa = np.asarray(frames, np.float64), np.asarray(passes, np.float64)
+    sp = np.zeros(len(fr)) if spread is None else np.asarray(spread, np.float64)
+    sc = 1.0 * (pa >= 2) + 0.5 * (pa >= 3) + 0.75 * np.clip((sp - 15.0) / 35.0, 0, 1) + 0.75 * np.clip(fr / 24.0, 0, 1)
+    good_look.score = sc
+    return sc >= 1.5
+
+
+def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), least=300, looks=None):
     """WHICH OF THE POINTS ANOTHER WALK WOULD ADD ARE TAKEN, BY WHAT STANDS THERE (docs/SCAN-PLAN.md 212; the owner,
     2026-12-21: "a higher bar for number of new points seen in different frames for areas that were seen well... But
     still keep the bar lower for trees, but match shapes that were previously seen"). Fp (n,3) the new points, Fseen
@@ -633,9 +653,16 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
         that hangs off the wall".)
       - and nothing the colour of a clear sky (blue well over red and green, and bright): "Some of it is blue, so
         presumably sky noise".
-    -> (take (n,) bool, kind (n,) 0 by a flat locked surface / 1 among shapes that are not flat / 2 in the open)."""
+      - `looks` ({"frames", "passes", "spread", "marked"} a point, from the fusing): a point drawn mostly from cells
+        BEFORE A SURFACE THE LOCKED WALK SAW WELL and not standing 2 ft clear of it (`marked` 50 or more of 100) is
+        kind 3, and is taken only on a very good look (good_look), whatever else stands there: a deck's boards
+        before a wall, yes; a second copy of the wall drawn by one stretch of frames, no.
+    -> (take (n,) bool, kind (n,) 0 by a flat locked surface / 1 among shapes that are not flat / 2 in the open /
+    3 before a surface seen well). fill_bars.sheets: the locked points gathered one a 4 in box, and which lie on a
+    flat sheet."""
     from scipy.spatial import cKDTree
     n = len(Fp)
+    fill_bars.sheets = None
     if not n or not len(L):
         return np.zeros(n, bool), np.full(n, 2, np.int8)
     # FLAT: the locked points gathered one a 4 in box, and round each its 32 nearest (about a foot each way on a
@@ -650,6 +677,7 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
     X = Lc[nbi] - Lc[nbi].mean(1, keepdims=True)
     ev, Vv = np.linalg.eigh(np.einsum("nki,nkj->nij", X, X) / k)
     flatC = (np.sqrt(np.maximum(ev[:, 0], 0)) < 0.035) & (np.sqrt(np.maximum(ev[:, 1], 0)) >= 0.08)        # (0.08: a sheet's own edge spreads 4 in the short way)
+    fill_bars.sheets = (Lc, flatC)
     if flatC.any():
         dF, iF = cKDTree(Lc[flatC]).query(Fp, k=1, workers=-1)
         nF, cF = Vv[flatC][iF][:, :, 0], Lc[nbi[flatC][iF]].mean(1)
@@ -687,6 +715,16 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
     take = np.zeros(n, bool)
     take[np.flatnonzero(ok)] = (kind[ok] != 2) | (size[lab] >= least) | joined[lab] if len(lab) else False
     fill_bars.said = {"in_plane": int(inplane.sum()), "leaning": int(leaning.sum())}
+    if looks is not None and all(k_ in looks and len(looks[k_]) == n for k_ in ("frames", "passes", "spread", "marked")):
+        mk = np.asarray(looks["marked"]) >= 50
+        gl = good_look(looks["frames"], looks["passes"], looks["spread"])
+        notsky = np.ones(n, bool)
+        if Fc is not None and len(Fc) == n:
+            c = Fc.astype(np.int32)
+            notsky = ~((c[:, 2] > c[:, 0] + 25) & (c[:, 2] > c[:, 1] + 8) & (c[:, 2] > 120))
+        kind = np.where(mk, 3, kind).astype(np.int8)
+        take = np.where(mk, gl & notsky & (Fseen >= bars[1]), take)
+        fill_bars.said.update(before=int(mk.sum()), before_taken=int((mk & take).sum()))
     return take, kind
 
 
@@ -796,7 +834,7 @@ def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096, focal=0.0, size
     return txt
 
 
-def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None, own=True, cameras="video", erased=None, fill=None):
+def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None, own=True, cameras="video", erased=None, fill=None, over=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import trunks as TR
     os.makedirs(out, exist_ok=True)
@@ -1174,13 +1212,49 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             fx_, fc_ = read_ply(fill)
             fs_ = getattr(read_ply, "more", {}).get("seen")
             fs_ = fs_.astype(np.float64) / 10.0 if fs_ is not None else np.ones(len(fx_))
-            take, kind = fill_bars(fx_, fs_, dref, fc_)
+            lk_ = {k_: v_.astype(np.float64) for k_, v_ in getattr(read_ply, "more", {}).items() if k_ in ("frames", "passes", "spread", "marked")}
+            take, kind = fill_bars(fx_, fs_, dref, fc_, looks=lk_ if len(lk_) == 4 else None)
             cnt = lambda k_: f"{int((take & (kind == k_)).sum()):,} of {int((kind == k_).sum()):,}"
             print(f"  WHAT ANOTHER WALK WOULD ADD TO THE LOCKED TWIN: {len(fx_):,} points offered; taken {int(take.sum()):,}: by a flat locked surface (a weight of 3 or more asked) {cnt(0)}; within 3 ft of locked shapes that are not flat, a trunk, a limb, a piece of canopy, brush (0.5 asked) {cnt(1)}; "
                   f"in the open (1 asked, and a piece of 300 points or more, or one joined to a locked sheet in its plane or to tree pieces) {cnt(2)}. Nothing the colour of a clear sky. By a flat locked surface and IN ITS PLANE (1 asked, not 3): {getattr(fill_bars, 'said', {}).get('in_plane', 0):,} of those offered. The locked twin: {len(dref):,} points, not written to.")
-            fill_layers = [("Added by another walk (not locked)", fx_[take], fc_[take]), ("Offered by another walk, taken out by the bars", fx_[~take], fc_[~take])]
+            fill_layers = [("Added by another walk (not locked)", fx_[take & (kind != 3)], fc_[take & (kind != 3)])]
+            if (kind == 3).any():
+                sd_ = getattr(fill_bars, "said", {})
+                gl_ = good_look(lk_["frames"], lk_["passes"], lk_["spread"]); b3 = kind == 3
+                print(f"  BEFORE A SURFACE THE LOCKED WALK SAW WELL (nearer than it by 6 in or 6%, and not 2 ft clear: a deck's boards, or a second copy of a wall): {sd_.get('before', 0):,} points offered; taken on a VERY GOOD LOOK {sd_.get('before_taken', 0):,}. "
+                      f"Of those offered: seen on 2 passes or more {100 * (lk_['passes'][b3] >= 2).mean():.0f}%, from angles spread 40 deg or more {100 * (lk_['spread'][b3] >= 40).mean():.0f}%, drawn by 24 frames or more {100 * (lk_['frames'][b3] >= 24).mean():.0f}%; a very good look (two passes and 16 frames, or one with a look back and 24, or the like) {100 * gl_[b3].mean():.0f}%.")
+                fill_layers.append(("Added by another walk before things the locked walk saw well, on a very good look", fx_[take & b3], fc_[take & b3]))
+            fill_layers.append(("Offered by another walk, taken out by the bars", fx_[~take], fc_[~take]))
         except Exception as e:
             print(f"  (what another walk would add could not be read: {type(e).__name__}: {str(e)[:160]})")
+    # WHAT OF THE LOCKED TWIN ANOTHER WALK WOULD WRITE OVER (`over`: the locked points its frames saw through, with
+    # how many frames and passes did, and how many confirmed the point instead). ONLY ON A VERY GOOD LOOK (the
+    # owner), only where few frames confirm the point (a quarter of those that see through it at most), and only
+    # points on a FLAT piece of the locked twin: a limb or a twig is seen through by any frame of a depth model
+    # this coarse, and the owner of full-weight open-air votes: "takes too much from the trees". Nothing is taken
+    # out of the locked twin: the points are shown as a layer of their own.
+    over_mask = np.zeros(len(dref), bool)
+    if over and os.path.exists(over) and len(dref):
+        try:
+            ox_, _ = read_ply(over)
+            om_ = {k_: v_.astype(np.float64) for k_, v_ in getattr(read_ply, "more", {}).items()}
+            if len(ox_) and all(k_ in om_ for k_ in ("through", "tpasses", "confirm")):
+                from scipy.spatial import cKDTree as _T
+                gl_ = good_look(om_["through"], om_["tpasses"]) & (om_["confirm"] <= om_["through"] / 4.0)
+                sh_ = getattr(fill_bars, "sheets", None)
+                if sh_ is None:
+                    fill_bars(dref[:1], np.ones(1), dref); sh_ = fill_bars.sheets
+                Lc_, flat_ = sh_
+                dn_, in_ = _T(Lc_).query(ox_, k=1, workers=-1)
+                isflat = flat_[in_] & (dn_ < 0.15)
+                pick = gl_ & isflat
+                if pick.any():
+                    dd_, ii_ = _T(dref).query(ox_[pick], k=1, workers=-1)
+                    over_mask[ii_[dd_ < 0.005]] = True
+                print(f"  WHAT OF THE LOCKED TWIN ANOTHER WALK SAW THROUGH: {len(ox_):,} locked points had 3 frames or more see past them (everything round where the point falls 10 in or 6% farther); a VERY GOOD LOOK through (two passes and 16 frames, or three passes) and few frames landing on the point: {int(gl_.sum()):,}; "
+                      f"of those on a flat piece of the locked twin (a sheet hung in the air, a second face of a wall; not a limb, which any frame sees through): {int(pick.sum()):,}, found among the locked points {int(over_mask.sum()):,}. Shown as a layer of their own; the locked twin is not written to.")
+        except Exception as e:
+            print(f"  (what another walk saw through could not be read: {type(e).__name__}: {str(e)[:160]})")
     R_all = np.concatenate([ref, dref]) if len(dref) else ref
 
     # the app's points, as placed and with the poses swapped
@@ -1257,7 +1331,9 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     ds = nearest(sw[k_app], R_all) if len(R_all) else np.zeros(len(k_app))
     layers = []
     if len(dref):
-        layers.append((dense_say or "The video, dense", "ref", "every frame's depth worked out from many frames at once", dref, drefc, None))
+        layers.append((dense_say or "The video, dense", "ref", "every frame's depth worked out from many frames at once", dref[~over_mask], drefc[~over_mask], None))
+        if over_mask.any():
+            layers.append(("Locked points another walk saw through on a very good look (it would write over these)", "ref", "", dref[over_mask], drefc[over_mask], None))
         for nm_, P_, c_ in out_layers + fill_layers:
             if len(P_):
                 layers.append((nm_, "ref", "", P_, c_, None))
@@ -1313,7 +1389,7 @@ def main():
     if len(pos) >= 3 and pos[0] == "sfm":
         do_sfm(pos[1], pos[2], vocab=kv.get("vocab"), focal=float(kv.get("focal", 0))); return 0
     if len(pos) >= 4 and pos[0] == "align":
-        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"), kv.get("own", "1") != "0", kv.get("cameras", "video"), kv.get("erased"), kv.get("fill"))
+        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"), kv.get("own", "1") != "0", kv.get("cameras", "video"), kv.get("erased"), kv.get("fill"), kv.get("over"))
     print(__doc__)
     return 1
 

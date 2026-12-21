@@ -466,7 +466,7 @@ def held_locally(depth, Kp, K, obs, cells=(7, 12), most=0.10, edge=0.05, lean=0.
     return (depth * np.exp(Ff)).astype(np.float32), int(m.sum())
 
 
-def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.08, back=0.08, grow=(0.02, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print, outright=False, times=None, apart=30.0):
+def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.08, back=0.08, grow=(0.02, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print, outright=False, times=None, apart=30.0, marks=None):
     """THE DEPTH PICTURES FUSED AS ONE FIELD (2026-12-20, the owner's "Yea try it": a wall drawn 8-10 in thick where two
     frames of one pass, 2.5 s apart, already put 28% of their shared cells over 6 in apart. fuse() keeps the cells
     enough frames agree on and means them in boxes: two families of frames, each agreeing within itself, stay two
@@ -503,7 +503,8 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
     really strong signals, or some blend of the two"). Each box then also keeps, of the frames that called it
     surface: how many; how many PASSES (a frame more than `apart` s after the last one that did begins a new pass);
     and the mean of the directions it was seen from, whose shortness is the SPREAD of the angles (two looks 60 deg
-    apart: 60). tsdf_fuse.last then also holds "frames", "passes", "spread" (deg) a point.
+    apart: 60). tsdf_fuse.last then also holds "frames", "passes", "spread" (deg) a point. `marks` (a mask a frame,
+    or None): the share of those frames that drew the point from a MARKED cell is kept too ("marked", 0 to 1).
     depth (N,H,W) m, 0 = no answer; Ks (N,3,3); c2ws (N,4,4); imgs (N,H,W,3) u8; skies (N,H,W) bool or None.
     -> (points (M,3) f32, colours (M,3) u8, counts)."""
     import numpy as np
@@ -584,6 +585,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         Nf = torch.zeros((Nb, B ** 3), dtype=torch.int16, device=dev); Np = torch.zeros((Nb, B ** 3), dtype=torch.uint8, device=dev)
         Lt = torch.zeros((Nb, B ** 3), dtype=torch.int16, device=dev); Dm = torch.zeros((Nb, B ** 3, 3), dtype=torch.float16, device=dev)
         tsec = [int(round(float(x))) for x in np.asarray(times, np.float64) - float(np.min(times))]
+        Nm = torch.zeros((Nb, B ** 3), dtype=torch.int16, device=dev) if marks is not None else None
 
     # 2. every frame says its piece
     said = time.time(); upd_band = upd_free = 0
@@ -607,6 +609,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         idx_all = torch.nonzero(ok).squeeze(1)
         rgbf = tens(imgs[i]).reshape(-1, 3)
         bandf, fref = band.reshape(-1), fre.reshape(-1)
+        mkf = tens(marks[i], torch.bool).reshape(-1) if looks and marks is not None and marks[i] is not None else None
         for a in range(0, len(idx_all), chunk):
             idx = idx_all[a:a + chunk]
             P = ((bo[idx].unsqueeze(1) * B + offs.unsqueeze(0)).to(torch.float32) + 0.5) * voxel                         # (M,512,3)
@@ -671,6 +674,8 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
                     nf_ = no.float().unsqueeze(-1)
                     Dm[idx] = torch.where(isb.unsqueeze(-1), (Dm[idx].float() * nf_ + dv_) / (nf_ + 1), Dm[idx].float()).to(torch.float16)
                     Nf[idx] = (no.to(torch.int32) + isb.to(torch.int32)).clamp(max=32000).to(torch.int16)
+                    if mkf is not None:
+                        Nm[idx] = (Nm[idx].to(torch.int32) + (isb & mkf[pix]).to(torch.int32)).clamp(max=32000).to(torch.int16)
                     del dv_, nf_, no, lt, fresh
             upd_band += int(isb.sum()); upd_free += int(isf.sum())
         if time.time() - said > 60:
@@ -681,6 +686,8 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
     # 3. the surface: where the mean crosses zero between two neighbouring boxes that both hold enough weight
     pts, cols, seens, opens = [], [], [], []
     lk = {"frames": [], "passes": [], "spread": []}
+    if looks and marks is not None:
+        lk["marked"] = []
     held = int((Wt >= wmin).sum())
     for a in range(0, Nb, chunk):
         sl = slice(a, min(Nb, a + chunk))
@@ -719,6 +726,9 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
                 lk["frames"].append(torch.where(mine, N8[cr], Nn_[cr]).cpu()); lk["passes"].append(torch.where(mine, P8[cr], Pn_[cr]).cpu())
                 dm_ = torch.where(mine.unsqueeze(-1), D8[cr], Dn_[cr]).float().norm(dim=-1).clamp(0, 1)
                 lk["spread"].append((2 * torch.rad2deg(torch.acos(dm_))).cpu())
+                if "marked" in lk:
+                    nm_ = torch.where(mine, Nm[sl].view(M, B, B, B)[cr], nb(Nm, 0)[cr]).float()
+                    lk["marked"].append((nm_ / lk["frames"][-1].to(nm_.device).float().clamp(min=1)).cpu())
     if not pts:
         return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), dict(out, points=0, boxes_with_weight=held)
     P = torch.cat(pts).numpy(); Cc = torch.cat(cols).numpy()
@@ -1071,7 +1081,7 @@ def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
     return D, (D > 0) & (S >= well)
 
 
-def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print):
+def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0):
     """WHICH OF ANOTHER WALK'S FRAMES MAY ADD TO A LOCKED TWIN, AND WHERE IN EACH (docs/SCAN-PLAN.md 212).
       - the locked twin is drawn into each frame (known_in): the cells where it was seen well, and its distance there;
       - A FRAME MUST AGREE WITH THE TWIN WHERE THE TWIN IS KNOWN: over the cells seen well that the frame gives a depth
@@ -1092,7 +1102,21 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
       - its depth is then held to the twin place by place (held_locally, the twin's cells for matched points);
       - it MAY PUT A SURFACE only in the cells NOT seen well, or where it sees something plainly nearer than the
         twin's surface; and it is given to the fusing only if those are `share` of its cells with a depth or more.
+      - BEFORE A SURFACE SEEN WELL, BUT NOT STANDING CLEAR OF IT (2026-12-21, the owner's look at the third filling:
+        "Most of the new fill on the deck is gone"; a deck's boards stand a foot or two before things seen well
+        behind them, and so does a second copy of a wall): where the frame sees something nearer than the twin's
+        surface by `close` (6 in, or 6% of the distance) and less than the 2 ft, the cell may put a surface too,
+        MARKED: what comes of marked cells is asked for a very good look afterwards (video_ref.fill_bars), which a
+        thing that is there gets from a second pass or a look back, and a copy drawn by one stretch of frames a
+        little out of place does not.
+      - AND EVERY AGREEING FRAME VOTES ON THE LOCKED POINTS IT LOOKS AT (`times` given): it CONFIRMS a point its own
+        depth lands on (within 2 in or 3%), and SEES THROUGH a point when everything in the 5 x 5 cells round where
+        the point falls is farther than it by `clear` (10 in, or 6%). Frames and passes (`apart` s) of each are kept
+        a locked point: what a new walk needs to write over a locked one (the owner: "ONLY if the new walk got a
+        very good look").
     depth (N,H,W) m, 0 = none. L (M,3) the locked points, seenL (M,) their weights.
+    fill_frames.more: {"marks": a mask a frame or None, "votes": {"through", "through_passes", "confirm",
+    "confirm_passes"} (M,) each, or None with no `times`}.
     -> (held depth [(H,W) or None per frame], may-add masks [(H,W) bool or None], a row a frame: (cells seen well with a
     depth, the one number, what is left, share not seen well, 0 left out as untold / 1 as disagreeing / 2 nothing new
     / 3 used))."""
@@ -1101,8 +1125,14 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
     dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     N, H, W = depth.shape
     Lt = torch.as_tensor(np.asarray(L), dtype=torch.float32, device=dev); St = torch.as_tensor(np.asarray(seenL), dtype=torch.float32, device=dev)
-    held, masks, rows = [], [], []
+    held, masks, rows, marks = [], [], [], []
     h, w = H // q, W // q
+    votes = None
+    if times is not None:
+        import torch.nn.functional as Fn
+        zl = lambda t: torch.zeros(len(Lt), dtype=t, device=dev)
+        TN, TP, TL, CN, CP, CL = zl(torch.int16), zl(torch.uint8), zl(torch.int16), zl(torch.int16), zl(torch.uint8), zl(torch.int16)
+        tsec = [int(round(float(x))) for x in np.asarray(times, np.float64) - float(np.min(times))]
     ys = (np.arange(h) * q + q // 2); xs = (np.arange(w) * q + q // 2)
     for i in range(N):
         d = np.asarray(depth[i], np.float32)
@@ -1113,7 +1143,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         both = wellm & (ds > 0.25) & (ds < far)
         nb = int(both.sum())
         if nb < least:
-            held.append(None); masks.append(None); rows.append((nb, 1.0, 0.0, 0.0, 0)); continue
+            held.append(None); masks.append(None); marks.append(None); rows.append((nb, 1.0, 0.0, 0.0, 0)); continue
         lr = np.log(D[both] / ds[both])
         one = float(np.median(lr))
         # ... AND BY A LEAN (2026-12-21, the owner's look: a piece of wall 15-20 ft up filled "angled towards the sky
@@ -1133,9 +1163,26 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         lr = lr - (one + lean_[0] * xa + lean_[1] * ya)
         left = float(np.median(np.abs(lr)))
         if left > off or abs(one) > size:
-            held.append(None); masks.append(None); rows.append((nb, float(np.exp(one)), left, 0.0, 1)); continue
+            held.append(None); masks.append(None); marks.append(None); rows.append((nb, float(np.exp(one)), left, 0.0, 1)); continue
         field_ = np.exp(one + lean_[0] * ((np.arange(W) + 0.5) / W - 0.5)[None, :] + lean_[1] * ((np.arange(H) + 0.5) / H - 0.5)[:, None]).astype(np.float32)
         d1 = d * field_
+        if times is not None:               # this frame agrees with the twin: its votes on the locked points it looks at
+            Kt = torch.as_tensor(K, dtype=torch.float32, device=dev); Rt = torch.as_tensor(M[:3, :3], dtype=torch.float32, device=dev); ct = torch.as_tensor(M[:3, 3], dtype=torch.float32, device=dev)
+            Y = (Lt - ct) @ Rt
+            z = Y[:, 2]; zs = z.clamp(min=0.05)
+            pu = (Y[:, 0] / zs * Kt[0, 0] + Kt[0, 2]).round().long(); pv = (Y[:, 1] / zs * Kt[1, 1] + Kt[1, 2]).round().long()
+            ii = torch.nonzero((z > 0.25) & (z < far) & (pu >= 0) & (pu < W) & (pv >= 0) & (pv < H)).squeeze(1)
+            d1t = torch.as_tensor(d1, dtype=torch.float32, device=dev)
+            d1t = torch.where((d1t > 0.25) & (d1t < far), d1t, torch.zeros_like(d1t))
+            dmin = -Fn.max_pool2d(-d1t.view(1, 1, H, W), 5, 1, 2).view(H, W)          # the nearest of the 5 x 5 cells (none where one has no depth)
+            zz = z[ii]; dn = d1t[pv[ii], pu[ii]]; dm = dmin[pv[ii], pu[ii]]
+            for cn_, pa_, la_, m_ in ((TN, TP, TL, dm > zz + torch.clamp(clear[1] * zz, min=clear[0])), (CN, CP, CL, (dn > 0) & ((dn - zz).abs() < torch.clamp(0.03 * zz, min=0.05)))):
+                j = ii[m_]
+                fresh = (cn_[j] == 0) | ((tsec[i] - la_[j].to(torch.int32)) > apart)
+                pa_[j] = (pa_[j].to(torch.int16) + fresh.to(torch.int16)).clamp(max=255).to(torch.uint8)
+                la_[j] = min(tsec[i], 32000)
+                cn_[j] = (cn_[j].to(torch.int32) + 1).clamp(max=32000).to(torch.int16)
+            del Y, z, zs, pu, pv, ii, d1t, dmin
         vv, uu = np.nonzero(both)
         d2, _ = held_locally(d1, K, K, (xs[uu].astype(np.float64), ys[vv].astype(np.float64), D[both].astype(np.float64)))
         # ... or where the frame sees something plainly NEARER than the twin's surface there (a thing the first walk
@@ -1146,14 +1193,22 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         # inch higher is a foot nearer along the sight. So NEARER now means standing clear: 2 ft before the twin's
         # surface along the sight, or 15% of the distance where that is more. A second copy of a surface seen well
         # does not stand that clear of it; a limb before a wall does.)
-        front_ = wellm & (ds > 0.25) & (d1[ys][:, xs] < D - np.maximum(0.6, 0.15 * D))
-        may = np.repeat(np.repeat(~wellm | front_, q, 0), q, 1)
+        d1s = d1[ys][:, xs]
+        front_ = wellm & (ds > 0.25) & (d1s < D - np.maximum(0.6, 0.15 * D))
+        near_ = wellm & (ds > 0.25) & ~front_ & (d1s < D - np.maximum(close[0], close[1] * D))
+        may = np.repeat(np.repeat(~wellm | front_ | near_, q, 0), q, 1)
         mfull = np.zeros((H, W), bool); mfull[:may.shape[0], :may.shape[1]] = may
         mfull &= (d2 > 0.25) & (d2 < far)
+        mk_ = np.repeat(np.repeat(near_, q, 0), q, 1)
+        mkfull = np.zeros((H, W), bool); mkfull[:mk_.shape[0], :mk_.shape[1]] = mk_
+        mkfull &= mfull
         sh_ = float(mfull.sum() / max(1, ((d2 > 0.25) & (d2 < far)).sum()))
         if sh_ < share:
-            held.append(None); masks.append(None); rows.append((nb, float(np.exp(one)), left, sh_, 2)); continue
-        held.append(d2); masks.append(mfull); rows.append((nb, float(np.exp(one)), left, sh_, 3))
+            held.append(None); masks.append(None); marks.append(None); rows.append((nb, float(np.exp(one)), left, sh_, 2)); continue
+        held.append(d2); masks.append(mfull); marks.append(mkfull); rows.append((nb, float(np.exp(one)), left, sh_, 3))
+    if times is not None:
+        votes = {"through": TN.cpu().numpy(), "through_passes": TP.cpu().numpy(), "confirm": CN.cpu().numpy(), "confirm_passes": CP.cpu().numpy()}
+    fill_frames.more = {"marks": marks, "votes": votes}
     return held, masks, rows
 
 
@@ -1204,7 +1259,16 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
 
         def __getitem__(self, i):
             return np.asarray(dmm[i], np.float32) / 1000.0
-    held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far)
+    # the second each frame was taken at (its number in its name over the frames a second), for the passes
+    import re
+    try:
+        nms = json.load(open(f"{sd}/about.json")).get("names") or []
+        fpsn = float(open(f"{ROOT}/{tag}/fps-new.txt").read()) if os.path.exists(f"{ROOT}/{tag}/fps-new.txt") else 4.0
+        tms = np.array([int(re.search(r"(\d+)\.jpg$", x).group(1)) / fpsn for x in nms]) if len(nms) == N else np.arange(N) / 4.0
+    except Exception:
+        tms = np.arange(N) / 4.0
+    held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far, times=tms)
+    more = fill_frames.more
     R_ = np.array(rows)
     why = R_[:, 4].astype(int)
     use = np.flatnonzero(why == 3)
@@ -1215,15 +1279,23 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
           f"{int((why == 1).sum()):,} DISAGREE with the twin (the one number over 4% from 1, or over 5% left: left out); {int((why == 2).sum()):,} agree and show nothing new (under 0.2% of their cells may add: not fused); {len(use):,} agree and show something new: fused. "
           f"Of those, the share of a frame's cells not seen well: {100 * np.median(R_[use, 3]) if len(use) else 0:.0f}% in the middle.", flush=True)
     out.update(frames=int(N), untold=int((why == 0).sum()), disagree=int((why == 1).sum()), nothing_new=int((why == 2).sum()), fused=int(len(use)))
-    # the second each frame was taken at (its number in its name over the frames a second), for the passes
-    import re
-    try:
-        nms = json.load(open(f"{sd}/about.json")).get("names") or []
-        fpsn = float(open(f"{ROOT}/{tag}/fps-new.txt").read()) if os.path.exists(f"{ROOT}/{tag}/fps-new.txt") else 4.0
-        tms = np.array([int(re.search(r"(\d+)\.jpg$", x).group(1)) / fpsn for x in nms]) if len(nms) == N else np.arange(N) / 4.0
-    except Exception:
-        tms = np.arange(N) / 4.0
-    lk = {k_: np.zeros(0) for k_ in ("frames", "passes", "spread")}
+    lk = {k_: np.zeros(0) for k_ in ("frames", "passes", "spread", "marked")}
+    # WHAT THE NEW WALK SAYS OF THE LOCKED POINTS THEMSELVES: confirmed, or seen through
+    vt = more.get("votes")
+    if vt is not None and len(L):
+        wellL = seenL >= 2.0
+        lookd = (vt["through"].astype(np.int32) + vt["confirm"]) > 0
+        nw = max(1, int((wellL & lookd).sum()))
+        print(f"    THE LOCKED POINTS UNDER THE NEW WALK'S EYE (frames that agree with the twin as a whole): of {int(wellL.sum()):,} locked points seen well, {int((wellL & lookd).sum()):,} were looked at; of those, CONFIRMED (the new depth lands on the point) by 3 frames or more {100 * (wellL & (vt['confirm'] >= 3)).sum() / nw:.0f}%, on 2 passes or more {100 * (wellL & (vt['confirm_passes'] >= 2)).sum() / nw:.0f}%; "
+              f"SEEN THROUGH (everything round where it falls 10 in or 6% farther) by 3 frames or more {100 * (wellL & (vt['through'] >= 3)).sum() / nw:.1f}%, by 16 or more on 2 passes or more {100 * (wellL & (vt['through'] >= 16) & (vt['through_passes'] >= 2)).sum() / nw:.2f}%. (Thin things, limbs and twigs, are seen through by any frame: the count alone takes nothing.)", flush=True)
+        ov = np.flatnonzero(vt["through"] >= 3)
+        oo = np.zeros(len(ov), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("through", "u1"), ("tpasses", "u1"), ("confirm", "u1"), ("cpasses", "u1")])
+        oo["x"], oo["y"], oo["z"] = L[ov, 0], L[ov, 1], L[ov, 2]
+        oo["through"] = np.clip(vt["through"][ov], 0, 255); oo["tpasses"] = vt["through_passes"][ov]; oo["confirm"] = np.clip(vt["confirm"][ov], 0, 255); oo["cpasses"] = vt["confirm_passes"][ov]
+        with open(f"{ROOT}/{tag}/out/dense-over.ply", "wb") as f:
+            f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar through\nproperty uchar tpasses\nproperty uchar confirm\nproperty uchar cpasses\nend_header\n" % len(oo)).encode())
+            f.write(oo.tobytes())
+        out.update(locked_looked_at=int(lookd.sum()), locked_seen_through=int(len(ov)))
     if len(use) < 3:
         P, C = np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8); seen = opn = np.zeros(0)
     else:
@@ -1231,7 +1303,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             def __getitem__(self, i):
                 return well_inside(sky[use[i]]) if sky[use[i]].any() else None
         dep = np.stack([held[i] for i in use]); msk = np.stack([masks[i] for i in use])
-        P, C, o2 = tsdf_fuse(dep, Ks[use], Ms[use], np.stack([np.asarray(img[i]) for i in use]), Sky(), msk, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), wmin=0.5, say=lambda x: print(x, flush=True), times=tms[use])
+        P, C, o2 = tsdf_fuse(dep, Ks[use], Ms[use], np.stack([np.asarray(img[i]) for i in use]), Sky(), msk, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), wmin=0.5, say=lambda x: print(x, flush=True), times=tms[use], marks=[more["marks"][i] for i in use])
         out.update(field=o2)
         ex = getattr(tsdf_fuse, "last", None)
         if len(P):
@@ -1243,9 +1315,10 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             lk = {k_: ex[k_][k] for k_ in lk}
         else:
             seen = opn = np.zeros(0)
-    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1"), ("seen", "u1"), ("open", "u1"), ("frames", "u1"), ("passes", "u1"), ("spread", "u1")])
+    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1"), ("seen", "u1"), ("open", "u1"), ("frames", "u1"), ("passes", "u1"), ("spread", "u1"), ("marked", "u1")])
     if len(P) and len(lk["frames"]) == len(P):
-        o["frames"] = np.clip(lk["frames"], 0, 255); o["passes"] = np.clip(lk["passes"], 0, 255); o["spread"] = np.clip(np.round(lk["spread"]), 0, 180)
+        o["frames"] = np.clip(lk["frames"], 0, 255); o["passes"] = np.clip(lk["passes"], 0, 255); o["spread"] = np.clip(np.round(lk["spread"]), 0, 180); o["marked"] = np.clip(np.round(100 * lk["marked"]), 0, 100)
+        print(f"    BEFORE A SURFACE SEEN WELL, not standing 2 ft clear of it (half or more of the frames that drew the point drew it from such cells): {int((lk['marked'] >= 0.5).sum()):,} of {len(P):,} points; these are asked for a very good look.", flush=True)
         fr_, pa_, sp_ = lk["frames"], lk["passes"], lk["spread"]
         print(f"    HOW GOOD A LOOK THE NEW POINTS GOT: frames that drew a point {np.percentile(fr_, 10):.0f} / {np.median(fr_):.0f} / {np.percentile(fr_, 90):.0f} (one in ten under, the middle, one in ten over); seen on 2 passes or more (30 s apart) {100 * (pa_ >= 2).mean():.0f}%, on 3 or more {100 * (pa_ >= 3).mean():.0f}%; "
               f"the spread of the angles it was seen from {np.percentile(sp_, 10):.0f} / {np.median(sp_):.0f} / {np.percentile(sp_, 90):.0f} deg; over 40 deg {100 * (sp_ > 40).mean():.0f}%.", flush=True)
@@ -1255,7 +1328,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
         o[nm] = C[:, i] if len(P) else []
     o["seen"] = np.clip(np.round(seen * 10), 0, 255); o["open"] = np.clip(np.round(opn * 100), 0, 100)
     with open(f"{ROOT}/{tag}/out/dense-fill.ply", "wb") as f:
-        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nproperty uchar seen\nproperty uchar open\nproperty uchar frames\nproperty uchar passes\nproperty uchar spread\nend_header\n" % len(o)).encode())
+        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nproperty uchar seen\nproperty uchar open\nproperty uchar frames\nproperty uchar passes\nproperty uchar spread\nproperty uchar marked\nend_header\n" % len(o)).encode())
         f.write(o.tobytes())
     vol.commit()
     out.update(new_points=int(len(P)), seconds=round(time.time() - t0))
@@ -1493,6 +1566,9 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
             f.write(fetch.remote(tag, f"dense-{keep}.ply"))
         with open(os.path.join(out, "fill.ply"), "wb") as f:
             f.write(fetch.remote(fill_from, "dense-fill.ply"))
+        if r["fill"].get("locked_seen_through") is not None:        # the locked points the new walk's frames saw through, with their counts
+            with open(os.path.join(out, "over.ply"), "wb") as f:
+                f.write(fetch.remote(fill_from, "dense-over.ply"))
         print(f"  ALL OF IT: {round(time.time() - t0)} s; the locked drawing {os.path.getsize(os.path.join(out, 'dense.ply')) / 1e6:.1f} MB, what the new walk would add {os.path.getsize(os.path.join(out, 'fill.ply')) / 1e6:.1f} MB.")
         return
     kept = f"dense-{keep}.ply" if keep else ""

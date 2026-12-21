@@ -280,7 +280,7 @@ jobs:
             FROM="$MEND_TIES"; SAY="The video, dense, locked"
             # (solve_from may be a whole name with its walk, <walk>-<name>: a walk placed under its own id)
             FILL="--fill-from $([[ "$SOLVE_FROM" =~ ^[0-9]{13}- ]] && echo "$SOLVE_FROM" || echo "$WALK-$SOLVE_FROM") --erased twin/erased-reference-$MEND_TIES.json"
-            ERASED="fill=dense/fill.ply"; [ -f "twin/erased-reference-$MEND_TIES.json" ] && ERASED="$ERASED erased=twin/erased-reference-$MEND_TIES.json"
+            ERASED="fill=dense/fill.ply over=dense/over.ply"; [ -f "twin/erased-reference-$MEND_TIES.json" ] && ERASED="$ERASED erased=twin/erased-reference-$MEND_TIES.json"
           fi
           modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$FROM" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" $FILL 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
           echo "=============================================================="
