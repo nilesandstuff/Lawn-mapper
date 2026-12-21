@@ -1038,7 +1038,7 @@ def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
     return D, (D > 0) & (S >= well)
 
 
-def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.05, device=None, say=print):
+def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.02, device=None, say=print):
     """WHICH OF ANOTHER WALK'S FRAMES MAY ADD TO A LOCKED TWIN, AND WHERE IN EACH (docs/SCAN-PLAN.md 212).
       - the locked twin is drawn into each frame (known_in): the cells where it was seen well, and its distance there;
       - A FRAME MUST AGREE WITH THE TWIN WHERE THE TWIN IS KNOWN: over the cells seen well that the frame gives a depth
@@ -1048,6 +1048,8 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         video's matched points, so a frame that needs its depth made a tenth longer to meet the twin is a frame
         standing a tenth of the way off (a made-up frame half a metre from a wall 4 m off met it exactly at 1.125).
         A frame put in the wrong place, or a depth gone wrong, does not pass.
+        (`share` 2%, 2026-12-21: at 5%, once "nearer" had to mean standing clear, 286 of 342 agreeing frames showed
+        "nothing new" and only 56 were fused; a gap needs every frame that sees a little of it to stand at all.)
         (`off` 5%, 2026-12-21: at 3% the first real walk tried lost 308 of 504 frames, and 3.2% was simply the middle
         of what is left for a frame of it: the depth model's own scatter. A frame a foot off a wall 13 ft away
         leaves 7.5%.)
@@ -1158,7 +1160,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
     print(f"    THE NEW FRAMES AGAINST THE LOCKED TWIN ({N:,} frames with a depth; the twin {len(L):,} points{', ' + format(out.get('rubbed_out', 0), ',') + ' rubbed out' if erased_cm else ''}): "
           f"{int((why == 0).sum()):,} see too little of what was seen well to be told right from wrong (left out); of the {int(told.sum()):,} others, set to the twin by one number ({np.median(R_[told, 1]) if told.any() else 1:.3f} in the middle), "
           f"what is left between the frame's depth and the twin's is {100 * np.median(R_[told, 2]) if told.any() else 0:.1f}% in the middle ({100 * np.percentile(R_[told, 2], 90) if told.any() else 0:.1f}% on nine in ten); "
-          f"{int((why == 1).sum()):,} DISAGREE with the twin (the one number over 4% from 1, or over 5% left: left out); {int((why == 2).sum()):,} agree and show nothing new (under 5% of their cells not seen well: not fused); {len(use):,} agree and show something new: fused. "
+          f"{int((why == 1).sum()):,} DISAGREE with the twin (the one number over 4% from 1, or over 5% left: left out); {int((why == 2).sum()):,} agree and show nothing new (under 2% of their cells not seen well: not fused); {len(use):,} agree and show something new: fused. "
           f"Of those, the share of a frame's cells not seen well: {100 * np.median(R_[use, 3]) if len(use) else 0:.0f}% in the middle.", flush=True)
     out.update(frames=int(N), untold=int((why == 0).sum()), disagree=int((why == 1).sum()), nothing_new=int((why == 2).sum()), fused=int(len(use)))
     if len(use) < 3:
