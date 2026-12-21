@@ -209,18 +209,44 @@ function measuring(T) {
      of the view it names (that view's header, reference-<made>.json). */
   const MID = (T.hdr.middle || [0, 0, 0]);
   const mids = new Map([[made, MID]]);
+  // a view's middle: from its header beside it where that holds one, else from the head of the view's own file (only
+  // the first of it is read: the header stands before the points). 2026-12-21: the headers beside the views held
+  // no middle, so the five tapes kept the old way were drawn in tsdf7 as tsdf4 had given them, off by the distance
+  // between the two views' middles.
   const midOf = async (m) => {
-    if (!mids.has(m)) { let v = null; try { const r = await fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=reference-${encodeURIComponent(m)}.json`, { credentials: 'same-origin' }); if (r.ok) v = (await r.json()).middle || null; } catch { v = null; } mids.set(m, v); }
-    return mids.get(m);
+    if (mids.has(m)) return mids.get(m);
+    let v = null;
+    try { const r = await fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=reference-${encodeURIComponent(m)}.json`, { credentials: 'same-origin' }); if (r.ok) v = (await r.json()).middle || null; } catch { v = null; }
+    if (!v) {
+      try {
+        const r = await fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=reference-${encodeURIComponent(m)}.bin`, { credentials: 'same-origin' });
+        if (r.ok) {
+          const rd = r.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+          let got = new Uint8Array(0);
+          for (;;) {
+            const { value, done } = await rd.read();
+            if (value) { const n = new Uint8Array(got.length + value.length); n.set(got); n.set(value, got.length); got = n; }
+            const need = got.length >= 8 ? 8 + new DataView(got.buffer, got.byteOffset).getUint32(4, true) : Infinity;
+            if (got.length >= need) { v = JSON.parse(new TextDecoder().decode(got.subarray(8, need))).middle || null; break; }
+            if (done || got.length > 4e6) break;
+          }
+          rd.cancel().catch(() => {});
+        }
+      } catch { v = null; }
+    }
+    mids.set(m, v);
+    return v;
   };
   const read = async () => {
     const r = await fetch(tapesUrl, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) return [];
     const j = await r.json().catch(() => null); const list = Array.isArray(j?.tapes) ? j.tapes : [];
+    let put = 0;
     for (const t of list) {
       if (t.w) continue;
       const m = await midOf(t.made || made);
-      if (m) { t.a = t.a.map((x, k) => Math.round((x + m[k]) * 1000) / 1000); t.b = t.b.map((x, k) => Math.round((x + m[k]) * 1000) / 1000); t.w = 1; }
+      if (m) { t.a = t.a.map((x, k) => Math.round((x + m[k]) * 1000) / 1000); t.b = t.b.map((x, k) => Math.round((x + m[k]) * 1000) / 1000); t.w = 1; put++; }
     }
+    if (put) write(list).catch(() => {});          // put right once, and kept so
     return list;
   };
   const here = (p) => (new THREE.Vector3(p[0] - MID[0], p[1] - MID[1], p[2] - MID[2]));
@@ -229,6 +255,7 @@ function measuring(T) {
     lines.clear();
     const box = $('#tapes'); box.textContent = '';
     tapes.forEach((t, i) => {
+      if (!t.w && t.made && t.made !== made) return;      // kept the old way in another view and its middle not to be had: not drawn in the wrong place
       const a = t.w ? here(t.a) : new THREE.Vector3(...t.a), b = t.w ? here(t.b) : new THREE.Vector3(...t.b);
       const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0xfbbf24, depthTest: false })); ln.renderOrder = 7; lines.add(ln);
       for (const v of [a, b]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 6), new THREE.MeshBasicMaterial({ color: 0xfbbf24, depthTest: false })); m.position.copy(v); m.renderOrder = 7; lines.add(m); }

@@ -1144,7 +1144,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                "wanderIn": [round(pct(N["res"], q) * IN, 1) for q in (50, 80, 95)], "steadyIn": [round(pct(N["local"], q) * IN, 1) for q in (50, 80, 95)],
                "pointingDeg": [round(pct(N["rot"], q), 2) for q in (50, 80, 95)], "movedIn": [fin(round(pct(moved, q) * IN, 1)) for q in (50, 80, 95)]}
     h = write_view(os.path.join(out, f"reference-{name}.bin"), {"walk": str(walk), "made": name, "at": __import__("datetime").datetime.utcnow().isoformat() + "Z", "numbers": numbers}, layers)
-    json.dump({"walk": str(walk), "made": name, "numbers": numbers, "layers": h["layers"]}, open(os.path.join(out, f"reference-{name}.json"), "w"))
+    json.dump({"walk": str(walk), "made": name, "numbers": numbers, "layers": h["layers"], "middle": h["middle"]}, open(os.path.join(out, f"reference-{name}.json"), "w"))
     print(f"  FOR THE PAGE: reference-{name}.bin, {os.path.getsize(os.path.join(out, f'reference-{name}.bin')) / 1e6:.1f} MB, " + "; ".join(f"{l['name']} {l['n']:,}" for l in h["layers"]) + ".")
     return 0
 

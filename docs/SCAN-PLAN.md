@@ -10064,3 +10064,15 @@ kept, and after a reload the same points gone.
 ALSO: the tapes are now kept in the walk's own frame (each view's file counts from its own middle, so a tape kept
 as one view gave it sat a little off in another; the five kept before are put right by the middle of the view they
 name).
+
+THE OWNER, 2026-12-21, after rubbing out in tsdf7: "i did go through and erase points. I'm happy with this being
+the final version of this walk." So THE REFERENCE OF WALK 1797627607573 IS tsdf7 LESS WHAT THE OWNER RUBBED OUT
+(the twin parts reference-tsdf7.bin and erased-reference-tsdf7.json; the dense cloud itself is on the volume as
+out/dense-tsdf7.ply under the tag -mended2). Its size is the app's and stood within about half a per cent by five
+tapes (209). NOT DONE: one file of it with the rubbed-out points gone, for the tools that will hold the walks
+against it; the owner's "other thoughts" on using it (CLAUDE.md: to be asked for now).
+  - And of the tapes' lines: "the measure lines on tsdf7 are off of their actual points now". The putting right of
+    210 looked for the measured view's middle in the header kept beside it, which held none, so the five tapes
+    were drawn in tsdf7 as tsdf4 had given them. Now the middle is read from the head of the view's own file, the
+    tapes are put into the walk's frame once and kept so, and the headers beside the views hold the middle from
+    here on. Tried on a made-up file.
