@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $29.35 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $30.75 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9043,6 +9043,7 @@ the running total is the last line of this list).
   2026-12-20 (208): five more fusings (32 min of an L4 with 48 GB) about $0.70. RUNNING TOTAL ABOUT $28.45.
   2026-12-20 (209): three more fusings (30 min) about $0.65. RUNNING TOTAL ABOUT $29.10.
   2026-12-21 (209): one more fusing, about $0.25. RUNNING TOTAL ABOUT $29.35.
+  2026-12-21 (212): another day placed into the locked solve about $1.00; three fill runs about $0.40. RUNNING TOTAL ABOUT $30.75.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10165,3 +10166,46 @@ THE DESIGN (the core session's, taking the owner's; NOT BUILT but for its first 
 THE FIRST STEP TRIED (S10 50768766346, running as this is written): the first 150 s (600 frames) of the earlier,
 snow-free walk of this lot (1796674435810, 2026-12, before the snow) placed into the locked, snowy solve. It tells
 whether another day's frames can be placed at all.
+
+BUILT AND TRIED, 2026-12-21 (212's design; the earlier snow-free walk of this lot, 1796674435810, standing in for a
+second walk: its own recording is 640 across, an AR walk's, and only its first 150 s were used).
+
+HARD, PLACING ANOTHER DAY INTO THE LOCKED SOLVE (S10 50768766346; video_ref_modal.register_match, register_solve; the
+tag -reg1):
+  - 600 new frames beside the 4,803 that stay. Tied to the old (a pair of one new and one old frame that passed the
+    two-view check): 136 of 600 have an old frame with 15 matched points or more, 37 with 50 or more; the best tie
+    of a new frame holds 29 matched points in the middle. 36 s of features, 26 s matching new to new, 240 s new to
+    old.
+  - 504 of 600 placed (the mapper taken up from the locked model, Mapper.fix_existing_frames); of the 4,658 old
+    cameras the one that moved most moved 0.0. The new cameras stand 2.2 steps of the old path (a step about 8 in)
+    from its nearest camera in the middle, 5.3 on 90%, 15.3 at the farthest; one new frame to the next 0.96 steps
+    in the middle, 1.52 on 95%, 1.82 the longest: a smooth path, no frame thrown elsewhere. 45 min of 16 CPUs for
+    600 frames.
+  - So snow against no snow, and 640 across against 1280, can be tied: by a quarter of the frames directly, the
+    rest carried by their neighbours in time.
+
+HARD, FILLING (S10 50784072006, made=fill1; video_dense_modal new_poses, fill_frames, fill; video_ref fill_bars):
+  - The new frames given cameras in the walk's frame: the 4,658 old frames in both land on their own cameras to
+    0.00 in; the new lens 446.9 px of 640.
+  - The new frames' depth (Depth Anything 3, 504 across, held to the solve's matched points: 1.015 in the middle).
+  - AGAINST THE LOCKED TWIN (3,896,567 points after the rubbing out): every one of the 504 frames sees enough of what
+    was seen well to be told; set to the twin by one number, that number is 1.003 in the middle; what is left
+    between a frame's depth and the twin's is 3.2% in the middle, 5.4% on nine in ten. Asked to leave under 3%, 308
+    of 504 disagreed; that was the depth's own scatter, and the bar is now 5% (and the one number within 4% of 1):
+    162 disagree and are left out, 67 agree and show nothing new, 275 are fused; of those, 17% of a frame's cells
+    are not seen well, in the middle.
+  - OFFERED: 117,305 points (a weight of 0.5 or more). TAKEN BY THE BARS: 39,752. By a flat locked surface (3 asked):
+    3,435 of 37,203. By a locked shape that is not flat (0.5 asked): 23,641 of 24,055. In the open, over 1 ft from
+    anything locked (1 asked, and a piece of 300 points or one that reaches something locked): 12,676 of 56,047.
+    The locked layer: 3,897,067 points, read and not written to.
+  - On made-up scenes (scratchpad vr/fill_test.py and the bars' test): four frames set half a metre off are all
+    left out (by the one number: a frame half a metre from a wall 4 m off meets it exactly at 1.125, so the number
+    itself is held within 4% of 1); none of 6,360 added points lies on wall the twin holds; a box a yard before the
+    wall is added; by a wall a weight of 1.5 is refused and 4 taken; a limb off a whole trunk taken at 0.6; 40
+    loose points in the air refused at 6.
+  NOT KNOWN: whether what is added is right (the owner's eye on fill1); what the 162 frames that disagree are
+  (misplaced, or the lesser depth of a 640 recording). KNOWN WEAK: a trunk of which only one side was seen reads
+  flat in places, and a limb off it is then held to the wall's bar (38% taken in the made-up case). NOT BUILT: a
+  new walk under its own walk id (every name here is under the first walk's id); the larger pictures for trees.
+
+MODAL: the placing about $1.00; three fill runs about $0.40. RUNNING TOTAL ABOUT $30.75 of $40.
