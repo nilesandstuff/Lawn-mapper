@@ -1479,8 +1479,12 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
         if not fill_from or not keep:
             raise SystemExit("fill: the name the new walk was placed under, and the locked drawing's name")
         pn = new_poses.remote(fill_from, open(poses).read())
-        r = {"depth": da3.remote(fill_from, pn, 1, chunk if 0 < chunk < 99 else 20, far, 0, "depth-anything/DA3NESTED-GIANT-LARGE-1.1", max(280, min(1512, res)))}
-        print("  DENSE: " + json.dumps(r["depth"]))
+        if again:           # the new walk's depth pictures were drawn and kept before: only fused again (a change to the filling's rules costs minutes, not the depth step)
+            r = {"depth": "kept from before"}
+            print("  DENSE: the new walk's depth pictures kept from an earlier filling; none drawn.")
+        else:
+            r = {"depth": da3.remote(fill_from, pn, 1, chunk if 0 < chunk < 99 else 20, far, 0, "depth-anything/DA3NESTED-GIANT-LARGE-1.1", max(280, min(1512, res)))}
+            print("  DENSE: " + json.dumps(r["depth"]))
         er = base64.b64decode(json.load(open(erased))["cm"]) if erased and os.path.exists(erased) else b""
         r["fill"] = fill.remote(fill_from, tag, keep, er, far)
         print("  FILL: " + json.dumps(r["fill"]))

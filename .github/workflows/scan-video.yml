@@ -264,7 +264,7 @@ jobs:
           # A VIEW LOCKED: dense_again with solve_from = the view the owner rubbed out in. That view's drawing is
           # fetched (nothing drawn), what was rubbed out of it is left out for good, and the page is kept as keep_as.
           FROM="$NAME"; ERASED=""; SAY="The video, dense ($DENSE)"
-          if [ "$AGAIN" = yes ] && [[ "$SOLVE_FROM" =~ ^[a-z0-9-]{1,49}$ ]] && [ "$SOLVE_FROM" != "$NAME" ]; then
+          if [ "$AGAIN" = yes ] && [ "$DENSE" != fill ] && [[ "$SOLVE_FROM" =~ ^[a-z0-9-]{1,49}$ ]] && [ "$SOLVE_FROM" != "$NAME" ]; then
             FROM="$SOLVE_FROM"
             [ -f "twin/erased-reference-$FROM.json" ] || { echo "nothing was rubbed out of the view $FROM: nothing to lock"; exit 1; }
             ERASED="erased=twin/erased-reference-$FROM.json"; SAY="The video, dense, locked (the view $FROM less what was rubbed out of it)"
@@ -273,6 +273,7 @@ jobs:
           # FILL (dense: fill): another walk, placed into this solve under the name in solve_from (reuse: register),
           # fused only where the locked drawing (its name in mend_ties) was not seen well. The locked drawing is read,
           # less what was rubbed out of it; what the new walk adds is a layer of its own.
+          # (dense_again: yes with fill = the new walk's depth pictures kept by an earlier filling are fused again, none drawn)
           FILL=""
           if [ "$DENSE" = fill ]; then
             [[ "$SOLVE_FROM" =~ ^[a-z0-9-]{1,49}$ && "$MEND_TIES" =~ ^[a-z0-9-]{1,49}$ ]] || { echo "fill: solve_from = the name the new walk was placed under; mend_ties = the locked drawing's name"; exit 1; }
