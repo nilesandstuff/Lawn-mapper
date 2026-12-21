@@ -1179,7 +1179,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
     print(f"    THE NEW FRAMES AGAINST THE LOCKED TWIN ({N:,} frames with a depth; the twin {len(L):,} points{', ' + format(out.get('rubbed_out', 0), ',') + ' rubbed out' if erased_cm else ''}): "
           f"{int((why == 0).sum()):,} see too little of what was seen well to be told right from wrong (left out); of the {int(told.sum()):,} others, set to the twin by one number ({np.median(R_[told, 1]) if told.any() else 1:.3f} in the middle), "
           f"what is left between the frame's depth and the twin's is {100 * np.median(R_[told, 2]) if told.any() else 0:.1f}% in the middle ({100 * np.percentile(R_[told, 2], 90) if told.any() else 0:.1f}% on nine in ten); "
-          f"{int((why == 1).sum()):,} DISAGREE with the twin (the one number over 4% from 1, or over 5% left: left out); {int((why == 2).sum()):,} agree and show nothing new (under 2% of their cells not seen well: not fused); {len(use):,} agree and show something new: fused. "
+          f"{int((why == 1).sum()):,} DISAGREE with the twin (the one number over 4% from 1, or over 5% left: left out); {int((why == 2).sum()):,} agree and show nothing new (under 0.2% of their cells may add: not fused); {len(use):,} agree and show something new: fused. "
           f"Of those, the share of a frame's cells not seen well: {100 * np.median(R_[use, 3]) if len(use) else 0:.0f}% in the middle.", flush=True)
     out.update(frames=int(N), untold=int((why == 0).sum()), disagree=int((why == 1).sum()), nothing_new=int((why == 2).sum()), fused=int(len(use)))
     if len(use) < 3:

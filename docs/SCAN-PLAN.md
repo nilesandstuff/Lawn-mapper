@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $31.15 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $31.30 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -10238,3 +10238,34 @@ CHANGED FOR IT (S10 50880698657, made=fill2):
   by a flat locked surface 2,382 of 16,915; among locked shapes that are not flat 26,726 of 28,636; in the open
   4,761 of 33,487.
   MODAL: three more fill runs about $0.40. RUNNING TOTAL ABOUT $31.15 of $40.
+
+THE OWNER'S LOOK AT fill2 (2026-12-21): "Mixed bag. Overall I'd say that too much was taken out. yes the phantom ground
+is gone (it's not in the taken out by bars layer). the phantom walls and noise are gone. I'm not sure if I just didn't
+notice it the first time around, or if it's new in fill2, but there's one high part on a wall that's been added as
+fill. It's the right shape for the spot it's filling, it's just not positioned correctly, it's supposed to be a
+vertical wall section about 15-20 feet up, but it's angled towards the sky by something like 10-15 degrees. (Not taken
+out by bars). that section of wall from the last point also has more detail in the taken out by bars layer. Like the
+kept part, those details look pretty correct... They're just also at the wrong angle. a lot of good fill was lost.
+There's very little good fill remaining."
+  - So "nearer means standing clear" did take the two wall sections and the two ground patches out (212's
+    speculation borne out by the owner's eye, not by a number).
+
+CHANGED FOR IT (S10 50895724812, made=fill3):
+  - EVERY AGREEING FRAME IS FUSED (a frame was left out when under 2% of its cells might add; a small gap is 1% of
+    each of the many frames that pass it): 330 fused, where fill2 had 89.
+  - BY A FLAT LOCKED SURFACE AND IN ITS PLANE (within 2.4 in of it: a hole in a wall): the usual bar, 1, not 3.
+    Off its plane, still 3. A piece in the open is taken at 300 points, or if it is joined to a locked sheet in
+    its plane or to tree pieces.
+  - A WALL CARRIED ON MUST STAY IN THE WALL'S PLANE: a new point within 6 ft of a locked upright sheet, over a foot
+    along from it, lying 4 to 17 degrees off its plane, is not taken.
+  - A FRAME IS SET TO THE TWIN BY A NUMBER AND A LEAN (a slope across and a slope up the picture, fitted where the
+    twin is known over enough of it, never over 15% edge to edge), carried into the part the twin does not reach.
+  HARD: with the lean, what is left between a frame's depth and the twin's is 1.9% in the middle and 3.5% on nine
+  in ten (with one number alone: 3.2% and 5.4%): the frames' depth DID lean against the twin. 129 frames disagree
+  (162). Offered 78,104 points; taken 40,054: by a flat locked surface 8,289 of 20,588 (7,945 of those offered
+  lie in the surface's plane); among shapes not flat 24,869 of 27,887; in the open 6,896 of 29,629. Drawn leaning
+  off a locked wall and not taken: 3,172.
+  On made-up scenes: a hole in a wall filled in its plane at 1.2, the wall carried on above in its plane taken,
+  the same leaning 12 degrees 15% taken (what lies within a foot of the wall), a roof off its top at 30 degrees
+  93% taken, a second layer 6 in before the wall not taken at 2, new pieces of canopy taken at 0.6.
+  MODAL: one more fill run, about $0.15. RUNNING TOTAL ABOUT $31.30 of $40.
