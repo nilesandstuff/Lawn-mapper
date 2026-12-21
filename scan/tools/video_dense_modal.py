@@ -466,7 +466,7 @@ def held_locally(depth, Kp, K, obs, cells=(7, 12), most=0.10, edge=0.05, lean=0.
     return (depth * np.exp(Ff)).astype(np.float32), int(m.sum())
 
 
-def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.08, back=0.08, grow=(0.02, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print, outright=False):
+def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.08, back=0.08, grow=(0.02, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print, outright=False, times=None, apart=30.0):
     """THE DEPTH PICTURES FUSED AS ONE FIELD (2026-12-20, the owner's "Yea try it": a wall drawn 8-10 in thick where two
     frames of one pass, 2.5 s apart, already put 28% of their shared cells over 6 in apart. fuse() keeps the cells
     enough frames agree on and means them in boxes: two families of frames, each agreeing within itself, stay two
@@ -497,6 +497,13 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
     and 4%). A frame whose depth is a little long still spoke at the true surface and one a little short did not,
     past 3.1 in; so the mean leaned deep. With one cut-off both ways the short and the long speak alike.
     `kepts` (a mask a frame, from fuse()): only those cells may put a surface; every cell still says open air.
+    HOW GOOD A LOOK EACH POINT GOT (`times`: the second each frame was taken at, in order; 2026-12-21, the owner, of
+    what lets a new walk write over a locked one: "a mix of viewing angles on one pass (as in, walk past, then look
+    backwards again at it...), 2 passes, and a certain frame count. So basically several weak signals, one or 2
+    really strong signals, or some blend of the two"). Each box then also keeps, of the frames that called it
+    surface: how many; how many PASSES (a frame more than `apart` s after the last one that did begins a new pass);
+    and the mean of the directions it was seen from, whose shortness is the SPREAD of the angles (two looks 60 deg
+    apart: 60). tsdf_fuse.last then also holds "frames", "passes", "spread" (deg) a point.
     depth (N,H,W) m, 0 = no answer; Ks (N,3,3); c2ws (N,4,4); imgs (N,H,W,3) u8; skies (N,H,W) bool or None.
     -> (points (M,3) f32, colours (M,3) u8, counts)."""
     import numpy as np
@@ -572,6 +579,11 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
     Cw = torch.zeros((Nb, B ** 3), dtype=torch.float16, device=dev); RGB = torch.zeros((Nb, B ** 3, 3), dtype=torch.uint8, device=dev)
     chunk = 12000 if dev.type == "cuda" else 3000
     WMAX = 400.0
+    looks = times is not None
+    if looks:
+        Nf = torch.zeros((Nb, B ** 3), dtype=torch.int16, device=dev); Np = torch.zeros((Nb, B ** 3), dtype=torch.uint8, device=dev)
+        Lt = torch.zeros((Nb, B ** 3), dtype=torch.int16, device=dev); Dm = torch.zeros((Nb, B ** 3, 3), dtype=torch.float16, device=dev)
+        tsec = [int(round(float(x))) for x in np.asarray(times, np.float64) - float(np.min(times))]
 
     # 2. every frame says its piece
     said = time.time(); upd_band = upd_free = 0
@@ -648,6 +660,18 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
                 col = rgbf[pix]
                 RGB[idx] = torch.where((cn > 0).unsqueeze(-1), (RGB[idx].float() * co.unsqueeze(-1) + col * cn.unsqueeze(-1)) / cs.clamp(min=1e-6).unsqueeze(-1), RGB[idx].float()).round().clamp(0, 255).to(torch.uint8)
                 Cw[idx] = cs.clamp(max=WMAX).to(torch.float16)
+                if looks:
+                    no = Nf[idx]
+                    lt = Lt[idx]
+                    fresh = isb & ((no == 0) | ((tsec[i] - lt.to(torch.int32)) > apart))
+                    Np[idx] = (Np[idx].to(torch.int16) + fresh.to(torch.int16)).clamp(max=255).to(torch.uint8)
+                    Lt[idx] = torch.where(isb, torch.full_like(lt, min(tsec[i], 32000)), lt)
+                    dv_ = c.view(1, 1, 3) - P
+                    dv_ = dv_ / dv_.norm(dim=-1, keepdim=True).clamp(min=1e-6)
+                    nf_ = no.float().unsqueeze(-1)
+                    Dm[idx] = torch.where(isb.unsqueeze(-1), (Dm[idx].float() * nf_ + dv_) / (nf_ + 1), Dm[idx].float()).to(torch.float16)
+                    Nf[idx] = (no.to(torch.int32) + isb.to(torch.int32)).clamp(max=32000).to(torch.int16)
+                    del dv_, nf_, no, lt, fresh
             upd_band += int(isb.sum()); upd_free += int(isf.sum())
         if time.time() - said > 60:
             said = time.time()
@@ -656,6 +680,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
 
     # 3. the surface: where the mean crosses zero between two neighbouring boxes that both hold enough weight
     pts, cols, seens, opens = [], [], [], []
+    lk = {"frames": [], "passes": [], "spread": []}
     held = int((Wt >= wmin).sum())
     for a in range(0, Nb, chunk):
         sl = slice(a, min(Nb, a + chunk))
@@ -688,11 +713,19 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
             cs_, ws_ = torch.where(mine, C8[cr], Cn[cr]), torch.where(mine, W8[cr], Wn[cr])
             fw = (ws_ - cs_).clamp(min=0) / free
             seens.append(cs_.cpu()); opens.append((fw / (cs_ + fw).clamp(min=1e-6)).cpu())
+            if looks:
+                N8 = Nf[sl].view(M, B, B, B); P8 = Np[sl].view(M, B, B, B); D8 = Dm[sl].view(M, B, B, B, 3)
+                Nn_, Pn_, Dn_ = nb(Nf, 0), nb(Np, 0), nb(Dm, 0)
+                lk["frames"].append(torch.where(mine, N8[cr], Nn_[cr]).cpu()); lk["passes"].append(torch.where(mine, P8[cr], Pn_[cr]).cpu())
+                dm_ = torch.where(mine.unsqueeze(-1), D8[cr], Dn_[cr]).float().norm(dim=-1).clamp(0, 1)
+                lk["spread"].append((2 * torch.rad2deg(torch.acos(dm_))).cpu())
     if not pts:
         return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), dict(out, points=0, boxes_with_weight=held)
     P = torch.cat(pts).numpy(); Cc = torch.cat(cols).numpy()
     out.update(points=int(len(P)), boxes_with_weight=held, seconds=round(time.time() - t0))
     tsdf_fuse.last = {"seen": torch.cat(seens).numpy().astype(np.float32), "open": torch.cat(opens).numpy().astype(np.float32)}
+    if looks:
+        tsdf_fuse.last.update({k: torch.cat(v).numpy().astype(np.float32) for k, v in lk.items()})
     return P.astype(np.float32), Cc.astype(np.uint8), out
 
 
@@ -1182,6 +1215,15 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
           f"{int((why == 1).sum()):,} DISAGREE with the twin (the one number over 4% from 1, or over 5% left: left out); {int((why == 2).sum()):,} agree and show nothing new (under 0.2% of their cells may add: not fused); {len(use):,} agree and show something new: fused. "
           f"Of those, the share of a frame's cells not seen well: {100 * np.median(R_[use, 3]) if len(use) else 0:.0f}% in the middle.", flush=True)
     out.update(frames=int(N), untold=int((why == 0).sum()), disagree=int((why == 1).sum()), nothing_new=int((why == 2).sum()), fused=int(len(use)))
+    # the second each frame was taken at (its number in its name over the frames a second), for the passes
+    import re
+    try:
+        nms = json.load(open(f"{sd}/about.json")).get("names") or []
+        fpsn = float(open(f"{ROOT}/{tag}/fps-new.txt").read()) if os.path.exists(f"{ROOT}/{tag}/fps-new.txt") else 4.0
+        tms = np.array([int(re.search(r"(\d+)\.jpg$", x).group(1)) / fpsn for x in nms]) if len(nms) == N else np.arange(N) / 4.0
+    except Exception:
+        tms = np.arange(N) / 4.0
+    lk = {k_: np.zeros(0) for k_ in ("frames", "passes", "spread")}
     if len(use) < 3:
         P, C = np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8); seen = opn = np.zeros(0)
     else:
@@ -1189,7 +1231,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             def __getitem__(self, i):
                 return well_inside(sky[use[i]]) if sky[use[i]].any() else None
         dep = np.stack([held[i] for i in use]); msk = np.stack([masks[i] for i in use])
-        P, C, o2 = tsdf_fuse(dep, Ks[use], Ms[use], np.stack([np.asarray(img[i]) for i in use]), Sky(), msk, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), wmin=0.5, say=lambda x: print(x, flush=True))
+        P, C, o2 = tsdf_fuse(dep, Ks[use], Ms[use], np.stack([np.asarray(img[i]) for i in use]), Sky(), msk, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), wmin=0.5, say=lambda x: print(x, flush=True), times=tms[use])
         out.update(field=o2)
         ex = getattr(tsdf_fuse, "last", None)
         if len(P):
@@ -1198,16 +1240,22 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             o_ = np.lexsort((-ex["seen"], key))
             k = o_[np.r_[True, key[o_][1:] != key[o_][:-1]]]
             P, C, seen, opn = P[k], C[k], ex["seen"][k], ex["open"][k]
+            lk = {k_: ex[k_][k] for k_ in lk}
         else:
             seen = opn = np.zeros(0)
-    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1"), ("seen", "u1"), ("open", "u1")])
+    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1"), ("seen", "u1"), ("open", "u1"), ("frames", "u1"), ("passes", "u1"), ("spread", "u1")])
+    if len(P) and len(lk["frames"]) == len(P):
+        o["frames"] = np.clip(lk["frames"], 0, 255); o["passes"] = np.clip(lk["passes"], 0, 255); o["spread"] = np.clip(np.round(lk["spread"]), 0, 180)
+        fr_, pa_, sp_ = lk["frames"], lk["passes"], lk["spread"]
+        print(f"    HOW GOOD A LOOK THE NEW POINTS GOT: frames that drew a point {np.percentile(fr_, 10):.0f} / {np.median(fr_):.0f} / {np.percentile(fr_, 90):.0f} (one in ten under, the middle, one in ten over); seen on 2 passes or more (30 s apart) {100 * (pa_ >= 2).mean():.0f}%, on 3 or more {100 * (pa_ >= 3).mean():.0f}%; "
+              f"the spread of the angles it was seen from {np.percentile(sp_, 10):.0f} / {np.median(sp_):.0f} / {np.percentile(sp_, 90):.0f} deg; over 40 deg {100 * (sp_ > 40).mean():.0f}%.", flush=True)
     for i, nm in enumerate(("x", "y", "z")):
         o[nm] = P[:, i] if len(P) else []
     for i, nm in enumerate(("red", "green", "blue")):
         o[nm] = C[:, i] if len(P) else []
     o["seen"] = np.clip(np.round(seen * 10), 0, 255); o["open"] = np.clip(np.round(opn * 100), 0, 100)
     with open(f"{ROOT}/{tag}/out/dense-fill.ply", "wb") as f:
-        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nproperty uchar seen\nproperty uchar open\nend_header\n" % len(o)).encode())
+        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nproperty uchar seen\nproperty uchar open\nproperty uchar frames\nproperty uchar passes\nproperty uchar spread\nend_header\n" % len(o)).encode())
         f.write(o.tobytes())
     vol.commit()
     out.update(new_points=int(len(P)), seconds=round(time.time() - t0))

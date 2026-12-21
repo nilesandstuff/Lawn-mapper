@@ -145,7 +145,7 @@ def read_ply(path):
     xyz = np.stack([a["x"], a["y"], a["z"]], 1).astype(np.float64)
     rgb = np.stack([a["red"], a["green"], a["blue"]], 1).astype(np.uint8) if "red" in a.dtype.names else np.full((n, 3), 200, np.uint8)
     # how well each point is seen, where the cloud says (video_dense_modal.refuse): kept beside, not returned
-    read_ply.more = {k: np.array(a[k]) for k in ("seen", "open") if k in a.dtype.names}
+    read_ply.more = {k: np.array(a[k]) for k in ("seen", "open", "frames", "passes", "spread") if k in a.dtype.names}
     return xyz, rgb
 
 
