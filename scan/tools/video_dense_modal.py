@@ -173,7 +173,8 @@ def read_sparse(d, unit):
     two = np.dtype([("x", "<f8"), ("y", "<f8"), ("id", "<i8")])
     for _ in range(m):
         q = struct.unpack_from("<I4d3dI", b, o); o += 64
-        e = b.index(b"\0", o); name = os.path.basename(b[o:e].decode()); o = e + 1
+        e = b.index(b"\0", o); name = b[o:e].decode(); o = e + 1
+        name = name if name.startswith("new/") else os.path.basename(name)      # another walk's frames (frames/new/) keep their folder: their numbers are the first walk's too
         c = struct.unpack_from("<Q", b, o)[0]; o += 8
         p = np.frombuffer(b, two, count=c, offset=o); o += 24 * c
         p = p[p["id"] >= 0]
@@ -752,7 +753,7 @@ def _common(tag, poses):
     K = np.array([[cam["fx"], 0, cam["cx"]], [0, cam["fy"], cam["cy"]], [0, 0, 1.0]])
     fr = f"{ROOT}/{tag}/frames"
     have = set(os.listdir(fr)) if os.path.isdir(fr) else set()
-    frames = [f for f in P["frames"] if f["name"] in have]
+    frames = [f for f in P["frames"] if f["name"] in have or ("/" in f["name"] and os.path.exists(os.path.join(fr, f["name"])))]
     c2w = {f["name"]: np.array(f["c2w"], np.float64).reshape(4, 4) for f in frames}
     return K, cam, fr, [f["name"] for f in frames], c2w, float(P.get("unitM") or 1.0)
 
@@ -929,6 +930,255 @@ def da3(tag: str, poses: str, stride: int = 2, chunk: int = 20, far: float = 20.
         print(f"    (the depth pictures were not kept: {type(ex).__name__}: {str(ex)[:200]})", flush=True)
     out.update(frames=done, cubes=cubes, seconds=round(time.time() - t0), held=hold.say(), frame_against_frame=across.say(), sky_pct=round(100 * skyc[0] / max(1, skyc[1])))
     vol.commit()
+    return out
+
+
+def read_cams(model_dir):
+    """COLMAP's binary model -> ({frame name: (R world-to-camera (3,3), centre (3,), camera id)}, {camera id: (model id,
+    width, height, params)})."""
+    import struct
+    import numpy as np
+    b = open(os.path.join(model_dir, "images.bin"), "rb").read()
+    m = struct.unpack_from("<Q", b, 0)[0]
+    o = 8
+    cams = {}
+    for _ in range(m):
+        q = struct.unpack_from("<I4d3dI", b, o); o += 64
+        e = b.index(b"\0", o); name = b[o:e].decode(); o = e + 1
+        c = struct.unpack_from("<Q", b, o)[0]; o += 8 + 24 * c
+        w, x, y, z = q[1:5]
+        R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        cams[name] = (R, -R.T @ np.array(q[5:8]), int(q[8]))
+    b = open(os.path.join(model_dir, "cameras.bin"), "rb").read()
+    n = struct.unpack_from("<Q", b, 0)[0]
+    o = 8
+    NP = {0: 3, 1: 4, 2: 4, 3: 5, 4: 8, 5: 8, 6: 12, 7: 5, 8: 4, 9: 5, 10: 12}
+    lens = {}
+    for _ in range(n):
+        cid, mid, w_, h_ = struct.unpack_from("<iiQQ", b, o); o += 24
+        k = NP.get(mid, 4)
+        lens[cid] = (mid, int(w_), int(h_), struct.unpack_from(f"<{k}d", b, o)); o += 8 * k
+    return cams, lens
+
+
+def similarity(A, B):
+    """The turn, shift and size that lay points A (n,3) on B (n,3) best: B ~ s R A + T. -> (s, R, T)."""
+    import numpy as np
+    ma, mb = A.mean(0), B.mean(0)
+    X, Y = A - ma, B - mb
+    U, S, Vt = np.linalg.svd(Y.T @ X / len(A))
+    D = np.diag([1, 1, np.sign(np.linalg.det(U @ Vt))])
+    R = U @ D @ Vt
+    s = float(np.trace(np.diag(S) @ D) / (X ** 2).sum() * len(A))
+    return s, R, mb - s * R @ ma
+
+
+@app.function(image=base, volumes={ROOT: vol}, timeout=900, memory=8192)
+def new_poses(tag: str, poses_base: str) -> str:
+    """ANOTHER WALK'S FRAMES, PLACED INTO A SOLVE THAT STAYED (video_ref_modal.register_*: under `tag`, frames/new/ and
+    a model holding the old cameras as they were and the new), given cameras in the WALK'S OWN FRAME as the first
+    walk's were: the old frames stand in both (the model's units; and the walk's metres, `poses_base`, what the
+    depth of the first walk was drawn with), so the one turn, shift and size between the two are read off them and
+    applied to the new. -> the same kind of file as poses.json, for the new frames and their own lens."""
+    import numpy as np
+    vol.reload()
+    best = open(f"{ROOT}/{tag}/best.txt").read().strip()
+    cams, lens = read_cams(best)
+    P = json.loads(poses_base)
+    W = {f["name"]: np.array(f["c2w"], np.float64).reshape(4, 4) for f in P["frames"]}
+    both = [n for n in cams if not n.startswith("new/") and os.path.basename(n) in W]
+    if len(both) < 50:
+        raise RuntimeError("too few of the old frames are in both to lay the new on the walk's frame")
+    A = np.array([cams[n][1] for n in both]); B = np.array([W[os.path.basename(n)][:3, 3] for n in both])
+    s, R, T = similarity(A, B)
+    off = np.linalg.norm(s * (A @ R.T) + T - B, axis=1)
+    new = sorted(n for n in cams if n.startswith("new/"))
+    if not new:
+        raise RuntimeError("no new frame was placed")
+    cid = cams[new[0]][2]
+    mid, w_, h_, pr = lens[cid]
+    if mid not in (0, 2, 3):
+        raise RuntimeError(f"the new frames' lens is of a kind not handled here ({mid})")
+    cam = {"w": w_, "h": h_, "fx": pr[0], "fy": pr[0], "cx": pr[1], "cy": pr[2], "model": {0: "SIMPLE_PINHOLE", 2: "SIMPLE_RADIAL", 3: "RADIAL"}[mid]}
+    fr = []
+    for n in new:
+        Rw2c, C, _ = cams[n]
+        M = np.eye(4); M[:3, :3] = R @ Rw2c.T; M[:3, 3] = s * (R @ C) + T
+        fr.append({"name": n, "c2w": [round(float(v), 6) for v in M.ravel()]})
+    print(f"    THE NEW FRAMES IN THE WALK'S FRAME: {len(new):,} of them; the old frames in both, {len(both):,}, land on their own cameras within {np.median(off) * 39.37:.2f} in in the middle, {off.max() * 39.37:.2f} at most (they were held still: this is only the sum's rounding); one unit of the solve is {s:.4f} m; the new frames' lens {cam['fx']:.1f} px of {w_} across.", flush=True)
+    return json.dumps({"camera": cam, "frames": fr, "unitM": s})
+
+
+def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
+    """THE LOCKED TWIN AS ONE FRAME SEES IT (2026-12-21, the owner: "evaluate what was seen well, then when the next
+    walk comes in we look at it's path to see when we might have seen those spots"). The locked points (L (M,3), each
+    with how well it was seen, seenL) are drawn from the frame's camera into a picture a `q`-th the size (so that
+    points 1.2 in apart leave no pinholes down to a yard off), the nearest winning each cell, a point hidden behind
+    a nearer surface not counted. -> (the distance to the locked surface in each small cell, 0 where none; whether
+    it was SEEN WELL there: a weight of `well` or more), both (H//q, W//q)."""
+    import torch
+    import torch.nn.functional as Fn
+    h, w = H // q, W // q
+    Y = (L - c) @ R
+    z = Y[:, 2]
+    zs = z.clamp(min=0.05)
+    u = (Y[:, 0] / zs * K[0, 0] + K[0, 2]) / q; v = (Y[:, 1] / zs * K[1, 1] + K[1, 2]) / q
+    ok = (z > 0.25) & (z < far) & (u >= 0) & (u < w) & (v >= 0) & (v < h)
+    pix = (v[ok].long().clamp(0, h - 1) * w + u[ok].long().clamp(0, w - 1))
+    zo, so = z[ok], seenL[ok]
+    big = torch.full((h * w,), 1e9, device=L.device)
+    zb = big.scatter_reduce(0, pix, zo, reduce="amin", include_self=True)
+    near = -Fn.max_pool2d(-zb.view(1, 1, h, w), 3, 1, 1).view(-1)             # the nearest thing in the cells round it
+    vis = zo <= near[pix] * 1.05 + 0.05
+    D = torch.full((h * w,), 1e9, device=L.device).scatter_reduce(0, pix[vis], zo[vis], reduce="amin", include_self=True)
+    S = torch.zeros(h * w, device=L.device).scatter_reduce(0, pix[vis], so[vis], reduce="amax", include_self=True)
+    D = -Fn.max_pool2d(-D.view(1, 1, h, w), 3, 1, 1).view(h, w)
+    S = Fn.max_pool2d(S.view(1, 1, h, w), 3, 1, 1).view(h, w)
+    D = torch.where(D < 1e8, D, torch.zeros_like(D))
+    return D, (D > 0) & (S >= well)
+
+
+def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.03, size=0.04, share=0.05, device=None, say=print):
+    """WHICH OF ANOTHER WALK'S FRAMES MAY ADD TO A LOCKED TWIN, AND WHERE IN EACH (docs/SCAN-PLAN.md 212).
+      - the locked twin is drawn into each frame (known_in): the cells where it was seen well, and its distance there;
+      - A FRAME MUST AGREE WITH THE TWIN WHERE THE TWIN IS KNOWN: over the cells seen well that the frame gives a depth
+        for (`least` of them at the least, or the frame cannot be told right from wrong and is left out), the
+        frame's depth is set to the twin's by one number, and the middle of what is left (|log of the two|) must be
+        under `off`. AND THE ONE NUMBER ITSELF MUST BE WITHIN `size` OF 1: the frame's depth was already set to the
+        video's matched points, so a frame that needs its depth made a tenth longer to meet the twin is a frame
+        standing a tenth of the way off (a made-up frame half a metre from a wall 4 m off met it exactly at 1.125).
+        A frame put in the wrong place, or a depth gone wrong, does not pass.
+      - its depth is then held to the twin place by place (held_locally, the twin's cells for matched points);
+      - it MAY PUT A SURFACE only in the cells NOT seen well, or where it sees something plainly nearer than the
+        twin's surface; and it is given to the fusing only if those are `share` of its cells with a depth or more.
+    depth (N,H,W) m, 0 = none. L (M,3) the locked points, seenL (M,) their weights.
+    -> (held depth [(H,W) or None per frame], may-add masks [(H,W) bool or None], a row a frame: (cells seen well with a
+    depth, the one number, what is left, share not seen well, 0 left out as untold / 1 as disagreeing / 2 nothing new
+    / 3 used))."""
+    import numpy as np
+    import torch
+    dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    N, H, W = depth.shape
+    Lt = torch.as_tensor(np.asarray(L), dtype=torch.float32, device=dev); St = torch.as_tensor(np.asarray(seenL), dtype=torch.float32, device=dev)
+    held, masks, rows = [], [], []
+    h, w = H // q, W // q
+    ys = (np.arange(h) * q + q // 2); xs = (np.arange(w) * q + q // 2)
+    for i in range(N):
+        d = np.asarray(depth[i], np.float32)
+        K = np.asarray(Ks[i], np.float64); M = np.asarray(c2ws[i], np.float64)
+        D, wellm = known_in(Lt, St, torch.as_tensor(K, dtype=torch.float32, device=dev), torch.as_tensor(M[:3, :3], dtype=torch.float32, device=dev), torch.as_tensor(M[:3, 3], dtype=torch.float32, device=dev), H, W, far + 2, q, well)
+        D = D.cpu().numpy(); wellm = wellm.cpu().numpy()
+        ds = d[ys][:, xs]                                                   # the frame's depth at the small cells' middles
+        both = wellm & (ds > 0.25) & (ds < far)
+        nb = int(both.sum())
+        if nb < least:
+            held.append(None); masks.append(None); rows.append((nb, 1.0, 0.0, 0.0, 0)); continue
+        lr = np.log(D[both] / ds[both])
+        one = float(np.median(lr))
+        left = float(np.median(np.abs(lr - one)))
+        if left > off or abs(one) > size:
+            held.append(None); masks.append(None); rows.append((nb, float(np.exp(one)), left, 0.0, 1)); continue
+        d1 = d * np.float32(np.exp(one))
+        vv, uu = np.nonzero(both)
+        d2, _ = held_locally(d1, K, K, (xs[uu].astype(np.float64), ys[vv].astype(np.float64), D[both].astype(np.float64)))
+        # ... or where the frame sees something plainly NEARER than the twin's surface there (a thing the first walk
+        # did not have, or missed: 6% nearer or more). Never where it sees FARTHER: the twin says a surface stands there.
+        front_ = wellm & (ds > 0.25) & (ds * np.float32(np.exp(one)) < D * 0.94)
+        may = np.repeat(np.repeat(~wellm | front_, q, 0), q, 1)
+        mfull = np.zeros((H, W), bool); mfull[:may.shape[0], :may.shape[1]] = may
+        mfull &= (d2 > 0.25) & (d2 < far)
+        sh_ = float(mfull.sum() / max(1, ((d2 > 0.25) & (d2 < far)).sum()))
+        if sh_ < share:
+            held.append(None); masks.append(None); rows.append((nb, float(np.exp(one)), left, sh_, 2)); continue
+        held.append(d2); masks.append(mfull); rows.append((nb, float(np.exp(one)), left, sh_, 3))
+    return held, masks, rows
+
+
+@app.function(image=base, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=4.0, memory=49152)
+def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"", far: float = 20.0, voxel: float = 0.03, band: float = 0.05) -> dict:
+    """ANOTHER WALK FUSED ONLY WHERE THE LOCKED TWIN WAS NOT SEEN WELL (docs/SCAN-PLAN.md 212). `tag`: the new walk's
+    frames placed into the solve that stayed, their depth pictures kept (da3() run on them with new_poses()).
+    `base_tag`/`locked`: the first walk's kept drawing (out/dense-<locked>.ply, each point with how well it was seen),
+    less what the owner rubbed out (`erased_cm`: the points, cm in the walk's frame, Int32 triples). The frames that
+    pass (fill_frames) are fused as one field in which only their cells NOT seen well may put a surface, at HALF the
+    usual weight to stand (the bars are set afterwards by what stands there: video_ref). The locked drawing is
+    only read. -> counts; the new points in out/dense-fill.ply under `tag`."""
+    import numpy as np
+    t0 = time.time()
+    vol.reload()
+    sd = f"{ROOT}/{tag}/out/store"
+    if not os.path.exists(f"{sd}/depth_mm.npy"):
+        raise RuntimeError("the new walk's depth pictures are not kept: draw them first")
+    # the locked points
+    pth = f"{ROOT}/{base_tag}/out/dense-{locked}.ply"
+    with open(pth, "rb") as f:
+        head = b""
+        while not head.endswith(b"end_header\n"):
+            head += f.read(1)
+        n = int(head.decode().split("element vertex")[1].split()[0])
+        has_seen = b"property uchar seen" in head
+        dt = np.dtype([("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("r", "u1"), ("g", "u1"), ("b", "u1")] + ([("seen", "u1"), ("open", "u1")] if has_seen else []))
+        a = np.frombuffer(f.read(n * dt.itemsize), dt, n)
+    L = np.stack([a["x"], a["y"], a["z"]], 1).astype(np.float32)
+    seenL = (a["seen"].astype(np.float32) / 10.0) if has_seen else np.full(n, 5.0, np.float32)
+    out = {"locked_points": int(n)}
+    if erased_cm:
+        from scipy.spatial import cKDTree
+        E = np.frombuffer(erased_cm, "<i4").reshape(-1, 3) / 100.0
+        gone = np.isfinite(cKDTree(E).query(L, k=1, distance_upper_bound=0.03, workers=-1)[0])
+        L, seenL = L[~gone], seenL[~gone]
+        out["rubbed_out"] = int(gone.sum())
+    dmm = np.load(f"{sd}/depth_mm.npy", mmap_mode="r")
+    N, H, W = dmm.shape
+    Ks, Ms, img = np.load(f"{sd}/K.npy"), np.load(f"{sd}/c2w.npy"), np.load(f"{sd}/img.npy", mmap_mode="r")
+    sky = np.unpackbits(np.load(f"{sd}/sky.npy"), axis=-1)[..., :W].astype(bool)
+
+    class Raw:
+        shape = (N, H, W)
+
+        def __getitem__(self, i):
+            return np.asarray(dmm[i], np.float32) / 1000.0
+    held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far)
+    R_ = np.array(rows)
+    why = R_[:, 4].astype(int)
+    use = np.flatnonzero(why == 3)
+    told = why > 0
+    print(f"    THE NEW FRAMES AGAINST THE LOCKED TWIN ({N:,} frames with a depth; the twin {len(L):,} points{', ' + format(out.get('rubbed_out', 0), ',') + ' rubbed out' if erased_cm else ''}): "
+          f"{int((why == 0).sum()):,} see too little of what was seen well to be told right from wrong (left out); of the {int(told.sum()):,} others, set to the twin by one number ({np.median(R_[told, 1]) if told.any() else 1:.3f} in the middle), "
+          f"what is left between the frame's depth and the twin's is {100 * np.median(R_[told, 2]) if told.any() else 0:.1f}% in the middle ({100 * np.percentile(R_[told, 2], 90) if told.any() else 0:.1f}% on nine in ten); "
+          f"{int((why == 1).sum()):,} DISAGREE with the twin (the one number over 4% from 1, or over 3% left: left out); {int((why == 2).sum()):,} agree and show nothing new (under 5% of their cells not seen well: not fused); {len(use):,} agree and show something new: fused. "
+          f"Of those, the share of a frame's cells not seen well: {100 * np.median(R_[use, 3]) if len(use) else 0:.0f}% in the middle.", flush=True)
+    out.update(frames=int(N), untold=int((why == 0).sum()), disagree=int((why == 1).sum()), nothing_new=int((why == 2).sum()), fused=int(len(use)))
+    if len(use) < 3:
+        P, C = np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8); seen = opn = np.zeros(0)
+    else:
+        class Sky:
+            def __getitem__(self, i):
+                return well_inside(sky[use[i]]) if sky[use[i]].any() else None
+        dep = np.stack([held[i] for i in use]); msk = np.stack([masks[i] for i in use])
+        P, C, o2 = tsdf_fuse(dep, Ks[use], Ms[use], np.stack([np.asarray(img[i]) for i in use]), Sky(), msk, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), wmin=0.5, say=lambda x: print(x, flush=True))
+        out.update(field=o2)
+        ex = getattr(tsdf_fuse, "last", None)
+        if len(P):
+            qv = np.floor(P / voxel).astype(np.int64); qv -= qv.min(0)
+            key = (qv[:, 0] * (qv[:, 1].max() + 1) + qv[:, 1]) * (qv[:, 2].max() + 1) + qv[:, 2]
+            o_ = np.lexsort((-ex["seen"], key))
+            k = o_[np.r_[True, key[o_][1:] != key[o_][:-1]]]
+            P, C, seen, opn = P[k], C[k], ex["seen"][k], ex["open"][k]
+        else:
+            seen = opn = np.zeros(0)
+    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1"), ("seen", "u1"), ("open", "u1")])
+    for i, nm in enumerate(("x", "y", "z")):
+        o[nm] = P[:, i] if len(P) else []
+    for i, nm in enumerate(("red", "green", "blue")):
+        o[nm] = C[:, i] if len(P) else []
+    o["seen"] = np.clip(np.round(seen * 10), 0, 255); o["open"] = np.clip(np.round(opn * 100), 0, 100)
+    with open(f"{ROOT}/{tag}/out/dense-fill.ply", "wb") as f:
+        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nproperty uchar seen\nproperty uchar open\nend_header\n" % len(o)).encode())
+        f.write(o.tobytes())
+    vol.commit()
+    out.update(new_points=int(len(P)), seconds=round(time.time() - t0))
+    print(f"    WHAT THE NEW WALK WOULD ADD (before the bars are set): {len(P):,} points (one a {voxel * 39.37:.1f} in box, a weight of 0.5 or more); {out['seconds']} s.", flush=True)
     return out
 
 
@@ -1137,10 +1387,28 @@ def things(tag: str, score: float = 0.5, grow: int = 16, far: int = 120) -> dict
 
 
 @app.local_entrypoint()
-def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", stride: int = 2, chunk: int = 0, far: float = 20.0, limit: int = 0, res: int = 504, keep: str = "", again: int = 0):
+def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", stride: int = 2, chunk: int = 0, far: float = 20.0, limit: int = 0, res: int = 504, keep: str = "", again: int = 0,
+         fill_from: str = "", erased: str = ""):
     t0 = time.time()
     if model == "things":
         print("  WHAT CAN MOVE: " + json.dumps(things.remote(tag)))
+        return
+    if model == "fill":     # another walk (placed into this solve, under `fill_from`) fused only where the locked drawing `keep` was not seen well
+        import base64
+        if not fill_from or not keep:
+            raise SystemExit("fill: the name the new walk was placed under, and the locked drawing's name")
+        pn = new_poses.remote(fill_from, open(poses).read())
+        r = {"depth": da3.remote(fill_from, pn, 1, chunk if 0 < chunk < 99 else 20, far, 0, "depth-anything/DA3NESTED-GIANT-LARGE-1.1", max(280, min(1512, res)))}
+        print("  DENSE: " + json.dumps(r["depth"]))
+        er = base64.b64decode(json.load(open(erased))["cm"]) if erased and os.path.exists(erased) else b""
+        r["fill"] = fill.remote(fill_from, tag, keep, er, far)
+        print("  FILL: " + json.dumps(r["fill"]))
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, "dense.ply"), "wb") as f:
+            f.write(fetch.remote(tag, f"dense-{keep}.ply"))
+        with open(os.path.join(out, "fill.ply"), "wb") as f:
+            f.write(fetch.remote(fill_from, "dense-fill.ply"))
+        print(f"  ALL OF IT: {round(time.time() - t0)} s; the locked drawing {os.path.getsize(os.path.join(out, 'dense.ply')) / 1e6:.1f} MB, what the new walk would add {os.path.getsize(os.path.join(out, 'fill.ply')) / 1e6:.1f} MB.")
         return
     kept = f"dense-{keep}.ply" if keep else ""
     if again:            # drawn before under this solve: fetched as it is (the page's file made again, no GPU)

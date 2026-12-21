@@ -184,7 +184,7 @@ jobs:
           WALK: ${{ inputs.walk }}
         run: |
           set -o pipefail
-          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap|mapanything|da3|tsdf|tsdf-kept)$ && "$SOLVER" =~ ^(mapper|global)$ && "$NAME" =~ ^[a-z0-9-]{1,49}$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$MINUTES" =~ ^[0-9]{1,3}$ && "$SOLVE_EVERY" =~ ^[1-9]$ && "$REUSE" =~ ^(no|yes|solve|frames|mend|register)$ && "$SOLVE_FROM" =~ ^[a-z0-9-]{0,49}$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
+          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap|mapanything|da3|tsdf|tsdf-kept|fill)$ && "$SOLVER" =~ ^(mapper|global)$ && "$NAME" =~ ^[a-z0-9-]{1,49}$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$MINUTES" =~ ^[0-9]{1,3}$ && "$SOLVE_EVERY" =~ ^[1-9]$ && "$REUSE" =~ ^(no|yes|solve|frames|mend|register)$ && "$SOLVE_FROM" =~ ^[a-z0-9-]{0,49}$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
           pip install --quiet modal
           GONE=""
           if [ "$REUSE" = mend ]; then
@@ -236,7 +236,7 @@ jobs:
           echo "=============================================================="
           python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" "cameras=$([ "$CAMERAS" = app-path ] && echo app-path || echo video)" $([ -f model/fused.ply ] && echo "dense=model/fused.ply") | cut -c1-3000 | tee align.txt
       - name: Dense depth by a learned many-view model, given the solved cameras (Modal's GPU)
-        if: ${{ inputs.where == 'modal' && (inputs.dense == 'mapanything' || inputs.dense == 'da3' || inputs.dense == 'tsdf' || inputs.dense == 'tsdf-kept') }}
+        if: ${{ inputs.where == 'modal' && (inputs.dense == 'mapanything' || inputs.dense == 'da3' || inputs.dense == 'tsdf' || inputs.dense == 'tsdf-kept' || inputs.dense == 'fill') }}
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
@@ -247,6 +247,7 @@ jobs:
           GOES: ${{ inputs.dense_goes }}
           AGAIN: ${{ inputs.dense_again }}
           SOLVE_FROM: ${{ inputs.solve_from }}
+          MEND_TIES: ${{ inputs.mend_ties }}
           CAMERAS: ${{ inputs.dense_cameras }}
           RES: ${{ inputs.dense_res }}
           CHUNK: ${{ inputs.dense_chunk }}
@@ -267,7 +268,17 @@ jobs:
             ERASED="erased=twin/erased-reference-$FROM.json"; SAY="The video, dense, locked (the view $FROM less what was rubbed out of it)"
           fi
           [ "$CAMERAS" = app-path ] && SAY="A TRIAL, not the reference: the video's depth with its cameras shifted onto the app's path"
-          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$FROM" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
+          # FILL (dense: fill): another walk, placed into this solve under the name in solve_from (reuse: register),
+          # fused only where the locked drawing (its name in mend_ties) was not seen well. The locked drawing is read,
+          # less what was rubbed out of it; what the new walk adds is a layer of its own.
+          FILL=""
+          if [ "$DENSE" = fill ]; then
+            [[ "$SOLVE_FROM" =~ ^[a-z0-9-]{1,49}$ && "$MEND_TIES" =~ ^[a-z0-9-]{1,49}$ ]] || { echo "fill: solve_from = the name the new walk was placed under; mend_ties = the locked drawing's name"; exit 1; }
+            FROM="$MEND_TIES"; SAY="The video, dense, locked"
+            FILL="--fill-from $WALK-$SOLVE_FROM --erased twin/erased-reference-$MEND_TIES.json"
+            ERASED="fill=dense/fill.ply"; [ -f "twin/erased-reference-$MEND_TIES.json" ] && ERASED="$ERASED erased=twin/erased-reference-$MEND_TIES.json"
+          fi
+          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$FROM" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" $FILL 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
           echo "=============================================================="
           python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" dense=dense/dense.ply dense_frame=walk "dense_say=$SAY" $ERASED | cut -c1-3000 | tee align.txt
       - name: Kept beside the walk

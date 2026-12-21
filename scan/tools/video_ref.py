@@ -556,7 +556,7 @@ def lonely(P, r=0.1524):
     return np.asarray(t.query_ball_point(P, r, return_length=True, workers=-1)) - 1
 
 
-def off_plane(P, cell=0.3, near=0.025, off=0.04, share=0.88, least=40):
+def off_plane(P, cell=0.3, near=0.025, off=0.04, share=0.88, least=40, flats=False):
     """POINTS HUNG OFF A FLAT SURFACE (2026-12-20, the owner's screenshot of a sided wall with squares floating a few
     inches before it; and the count of neighbours within 6 in took 0.2% of the points, because such a point's
     neighbours ARE the wall's). Space is cut into `cell` m boxes, four times over with the boxes shifted half a box;
@@ -566,9 +566,9 @@ def off_plane(P, cell=0.3, near=0.025, off=0.04, share=0.88, least=40):
     real thing against a wall (a pipe, a bush) makes more than an eighth of its box's points, so the box is not flat
     and nothing in it is touched; so is a corner. -> (n,) bool, True = hung off a flat surface."""
     n = len(P)
-    flag = np.zeros(n, bool)
+    flag = np.zeros(n, bool); inflat = np.zeros(n, bool)
     if n < least:
-        return flag
+        return (flag, inflat) if flats else flag
     h = cell / 2
     for sh in ((0, 0, 0), (h, h, 0), (h, 0, h), (0, h, h)):
         q = np.floor((P + np.array(sh)) / cell).astype(np.int64)
@@ -595,7 +595,67 @@ def off_plane(P, cell=0.3, near=0.025, off=0.04, share=0.88, least=40):
         inl = np.add.reduceat((d < near).astype(np.float64), st)
         flat = (cnt >= least) & (inl >= share * cnt) & (ev[:, 1] >= 0.05 ** 2)
         flag[o] |= flat[cid] & (d > off)
-    return flag
+        inflat[o] |= flat[cid] & (d <= near)
+    return (flag, inflat) if flats else flag
+
+
+def pieces(P, cell=0.15):
+    """Which piece each point is of: `cell` m boxes that touch (corners count) are one piece. -> (n,) labels."""
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    if len(P) < 2:
+        return np.zeros(len(P), np.int64)
+    q = np.floor(P / cell).astype(np.int64)
+    u, inv = np.unique(q, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    pr = cKDTree(u.astype(np.float64)).query_pairs(1.75, output_type="ndarray")
+    g = coo_matrix((np.ones(len(pr), np.int8), (pr[:, 0], pr[:, 1])), shape=(len(u), len(u)))
+    return connected_components(g, directed=False)[1][inv]
+
+
+def fill_bars(Fp, Fseen, L, near=0.3, bars=(3.0, 1.0, 0.5), least=300):
+    """WHICH OF THE POINTS ANOTHER WALK WOULD ADD ARE TAKEN, BY WHAT STANDS THERE (docs/SCAN-PLAN.md 212; the owner,
+    2026-12-21: "a higher bar for number of new points seen in different frames for areas that were seen well... But
+    still keep the bar lower for trees, but match shapes that were previously seen"). Fp (n,3) the new points, Fseen
+    (n,) the weight of frames that called each a surface; L (m,3) the locked points.
+      - within `near` of a locked point that lies in a FLAT box (a wall, the ground, a roof: off_plane's sheets): the
+        HIGH bar, `bars[0]` (a little wrongness there is a second layer on a good wall);
+      - within `near` of a locked point that does not (a trunk, a limb, brush: a shape seen before): the LOW bar,
+        `bars[2]`, and it joins that shape by standing by it;
+      - farther from everything locked: the usual bar, `bars[1]`, and only as part of a piece of `least` points or
+        more, or of a piece that reaches something locked: a loose point in the air is noise at any bar.
+    -> (take (n,) bool, kind (n,) 0 by a flat locked surface / 1 by a shape that is not flat / 2 in the open)."""
+    from scipy.spatial import cKDTree
+    n = len(Fp)
+    if not n or not len(L):
+        return np.zeros(n, bool), np.full(n, 2, np.int8)
+    # FLAT: the locked points gathered one a 4 in box, and round each its 32 nearest (about a foot each way on a
+    # sheet): a sheet if they lie within an inch and a half of one plane AND spread 5 in or more both ways along it.
+    # (Tried first, off_plane's boxes: a trunk a foot through is flat a patch at a time, in 1 ft boxes and in 2 ft
+    # ones cut across it, and a limb off it was held to the wall's bar.)
+    q = np.floor(L / 0.1).astype(np.int64)
+    _, first = np.unique(q, axis=0, return_index=True)
+    Lc = L[first]
+    tc = cKDTree(Lc)
+    k = min(32, len(Lc))
+    _, nbi = tc.query(Lc, k=k, workers=-1)
+    X = Lc[nbi] - Lc[nbi].mean(1, keepdims=True)
+    ev = np.linalg.eigvalsh(np.einsum("nki,nkj->nij", X, X) / k)
+    flatC = (np.sqrt(np.maximum(ev[:, 0], 0)) < 0.035) & (np.sqrt(np.maximum(ev[:, 1], 0)) >= 0.08)        # (0.08: a sheet's own edge spreads 4 in the short way)
+    dL, iL = tc.query(Fp, k=1, workers=-1)
+    by = dL < near
+    kind = np.where(by & flatC[iL], 0, np.where(by, 1, 2)).astype(np.int8)
+    ok = Fseen >= np.array([bars[0], bars[2], bars[1]])[kind]          # by kind: flat, a shape not flat, the open
+    lab = pieces(Fp[ok])
+    size = np.bincount(lab) if len(lab) else np.zeros(0, int)
+    reach = np.zeros(len(size), bool)
+    if len(lab):
+        np.logical_or.at(reach, lab, by[ok])
+    keep_open = (size[lab] >= least) | reach[lab] if len(lab) else np.zeros(0, bool)
+    take = np.zeros(n, bool)
+    take[np.flatnonzero(ok)] = (kind[ok] != 2) | keep_open
+    return take, kind
 
 
 def floating(P, cell=0.15, least=4000):
@@ -704,7 +764,7 @@ def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096, focal=0.0, size
     return txt
 
 
-def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None, own=True, cameras="video", erased=None):
+def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None, own=True, cameras="video", erased=None, fill=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import trunks as TR
     os.makedirs(out, exist_ok=True)
@@ -1074,6 +1134,21 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         except Exception as e:
             print(f"  (THE RUBBING OUT COULD NOT BE READ, so nothing is locked: {type(e).__name__}: {str(e)[:160]})")
             return 1
+    # WHAT ANOTHER WALK WOULD ADD (`fill`: video_dense_modal.fill's points, in the walk's frame): taken by the bars
+    # (fill_bars) and shown as a layer of its own beside the locked one, which is not written to.
+    fill_layers = []
+    if fill and os.path.exists(fill) and len(dref):
+        try:
+            fx_, fc_ = read_ply(fill)
+            fs_ = getattr(read_ply, "more", {}).get("seen")
+            fs_ = fs_.astype(np.float64) / 10.0 if fs_ is not None else np.ones(len(fx_))
+            take, kind = fill_bars(fx_, fs_, dref)
+            cnt = lambda k_: f"{int((take & (kind == k_)).sum()):,} of {int((kind == k_).sum()):,}"
+            print(f"  WHAT ANOTHER WALK WOULD ADD TO THE LOCKED TWIN: {len(fx_):,} points offered; taken {int(take.sum()):,}: by a flat locked surface (a weight of 3 or more asked) {cnt(0)}; by a locked shape that is not flat, a trunk, a limb, brush (0.5 asked) {cnt(1)}; "
+                  f"in the open, over 1 ft from anything locked (1 asked, and a piece of 300 points or one that reaches something locked) {cnt(2)}. The locked twin: {len(dref):,} points, not written to.")
+            fill_layers = [("Added by another walk (not locked)", fx_[take], fc_[take]), ("Offered by another walk, taken out by the bars", fx_[~take], fc_[~take])]
+        except Exception as e:
+            print(f"  (what another walk would add could not be read: {type(e).__name__}: {str(e)[:160]})")
     R_all = np.concatenate([ref, dref]) if len(dref) else ref
 
     # the app's points, as placed and with the poses swapped
@@ -1151,7 +1226,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     layers = []
     if len(dref):
         layers.append((dense_say or "The video, dense", "ref", "every frame's depth worked out from many frames at once", dref, drefc, None))
-        for nm_, P_, c_ in out_layers:
+        for nm_, P_, c_ in out_layers + fill_layers:
             if len(P_):
                 layers.append((nm_, "ref", "", P_, c_, None))
     layers.append(("The video, matched points", "ref", "points found in three frames or more and solved with the cameras", ref[~ref_hung], refc[~ref_hung], None))
@@ -1206,7 +1281,7 @@ def main():
     if len(pos) >= 3 and pos[0] == "sfm":
         do_sfm(pos[1], pos[2], vocab=kv.get("vocab"), focal=float(kv.get("focal", 0))); return 0
     if len(pos) >= 4 and pos[0] == "align":
-        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"), kv.get("own", "1") != "0", kv.get("cameras", "video"), kv.get("erased"))
+        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"), kv.get("own", "1") != "0", kv.get("cameras", "video"), kv.get("erased"), kv.get("fill"))
     print(__doc__)
     return 1
 
