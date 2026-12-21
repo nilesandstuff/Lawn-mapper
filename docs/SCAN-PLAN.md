@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $30.75 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $31.15 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9044,6 +9044,7 @@ the running total is the last line of this list).
   2026-12-20 (209): three more fusings (30 min) about $0.65. RUNNING TOTAL ABOUT $29.10.
   2026-12-21 (209): one more fusing, about $0.25. RUNNING TOTAL ABOUT $29.35.
   2026-12-21 (212): another day placed into the locked solve about $1.00; three fill runs about $0.40. RUNNING TOTAL ABOUT $30.75.
+  2026-12-21 (212): three more fill runs about $0.40. RUNNING TOTAL ABOUT $31.15.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10209,3 +10210,31 @@ HARD, FILLING (S10 50784072006, made=fill1; video_dense_modal new_poses, fill_fr
   new walk under its own walk id (every name here is under the first walk's id); the larger pictures for trees.
 
 MODAL: the placing about $1.00; three fill runs about $0.40. RUNNING TOTAL ABOUT $30.75 of $40.
+
+THE OWNER'S LOOK AT fill1 (2026-12-21): "I'd say it's 70% good. There are 2 building sections that got added as
+phantom walls over existing well-seen walls. 30 sqft each, ish. the new phantom building sections include some
+floating noise that hangs off the wall. Some of it is blue, so presumably sky noise. But some is darker/building
+colored. there were 2 ground patches that got added over well-seen ground. Maybe 10sqft each. but genuinely
+everything else is quite good. It correctly filled some small gaps, big gaps, and one difficult gap on the deck that
+I wasn't sure we'd be able to cover (because the deck was mostly seen from one side, and it's not a solid deck so
+there's stuff visible behind it)". And of the rule that a new tree point must join a locked shape: "So that rule
+isn't quite what we need... The existing views of trees could only be described as scattershots. Trunks are
+relatively solid, but the canopy is basically just floating pieces (none of which connect to the trunks, but some do
+connect to each other). So basically, we have mostly only floating tree pieces and we need more floating tree pieces
+to hopefully make whole trees... Or atleast get a better vague view of trees with more accumulated floating pieces."
+
+CHANGED FOR IT (S10 50880698657, made=fill2):
+  - NEARER THAN THE TWIN MEANS STANDING CLEAR OF IT: 2 ft before the twin's surface along the sight, or 15% of the
+    distance where that is more (it was 6% nearer: a wall 13 ft off drawn 10 in before itself passed, and ground at
+    a slant, where an inch higher is a foot nearer along the sight). SPECULATION that this is what let the two
+    wall sections and the two ground patches in: not measured, the owner's eye on fill2 will say.
+  - TREES: within 3 ft of locked shapes that are not flat (a trunk, a limb, a floating piece of canopy), the low
+    bar and nothing more asked: a new piece need only stand among pieces seen before.
+  - A small piece that merely reaches a locked wall is not taken for that (in the open: a piece of 300 points or
+    more, whatever it reaches). Nothing the colour of a clear sky.
+  - A frame is fused when 2% of its cells may add (it was 5%).
+  HARD: 162 frames disagree, as before; 253 agree and show nothing new; 89 are fused (fill1: 275, most of them for
+  what was "6% nearer"), 16% of a frame's cells not seen well in the middle. Offered 79,038 points; taken 33,869:
+  by a flat locked surface 2,382 of 16,915; among locked shapes that are not flat 26,726 of 28,636; in the open
+  4,761 of 33,487.
+  MODAL: three more fill runs about $0.40. RUNNING TOTAL ABOUT $31.15 of $40.
