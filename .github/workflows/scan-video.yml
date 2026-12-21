@@ -175,6 +175,7 @@ jobs:
           REUSE: ${{ inputs.reuse }}
           SOLVE_EVERY: ${{ inputs.solve_every }}
           SOLVE_FROM: ${{ inputs.solve_from }}
+          FOCAL_FROM: ${{ inputs.focal_from }}
           MEND_TIES: ${{ inputs.mend_ties }}
           SOLVE_TOL: ${{ inputs.solve_tol }}
           FEATURES: ${{ inputs.features }}
@@ -183,7 +184,7 @@ jobs:
           WALK: ${{ inputs.walk }}
         run: |
           set -o pipefail
-          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap|mapanything|da3|tsdf|tsdf-kept)$ && "$SOLVER" =~ ^(mapper|global)$ && "$NAME" =~ ^[a-z0-9-]{1,49}$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$MINUTES" =~ ^[0-9]{1,3}$ && "$SOLVE_EVERY" =~ ^[1-9]$ && "$REUSE" =~ ^(no|yes|solve|frames|mend)$ && "$SOLVE_FROM" =~ ^[a-z0-9-]{0,49}$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
+          [[ "$FPS" =~ ^[0-9]{1,2}(\.[0-9])?$ && "$WIDTH" =~ ^[0-9]{1,4}$ && "$SECONDS_" =~ ^[0-9]{1,5}$ && "$DENSE" =~ ^(no|colmap|mapanything|da3|tsdf|tsdf-kept)$ && "$SOLVER" =~ ^(mapper|global)$ && "$NAME" =~ ^[a-z0-9-]{1,49}$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$MINUTES" =~ ^[0-9]{1,3}$ && "$SOLVE_EVERY" =~ ^[1-9]$ && "$REUSE" =~ ^(no|yes|solve|frames|mend|register)$ && "$SOLVE_FROM" =~ ^[a-z0-9-]{0,49}$ ]] || { echo "fps, width, seconds: numbers; dense: no or colmap"; exit 1; }
           pip install --quiet modal
           GONE=""
           if [ "$REUSE" = mend ]; then
@@ -206,7 +207,11 @@ jobs:
               fi
             fi
           fi
-          modal run scan/tools/video_ref_modal.py $GONE --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$([ "$DENSE" = colmap ] && echo colmap || echo no)" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK-$NAME" --how "$SOLVER" --focal "$FOCAL" --reuse "$(case "$REUSE" in yes) echo 1;; solve) echo 2;; frames) echo 3;; mend) echo 4;; *) echo 0;; esac)" --solve-every "$SOLVE_EVERY" $([ -n "$SOLVE_FROM" ] && echo "--from-tag $WALK-$SOLVE_FROM") --tol "$([[ "$SOLVE_TOL" =~ ^[0-9](\.[0-9])?$ ]] && echo "$SOLVE_TOL" || echo 1)" --feats "$([[ "$FEATURES" =~ ^[0-9]{3,5}$ ]] && echo "$FEATURES" || echo 8192)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-600
+          # REGISTER: another walk's frames placed into the solve named in solve_from, which stays as it is. The new
+          # frames: the first `seconds` of the walk named in focal_from (its frames already on the volume), or,
+          # with none named, this walk's own recording.
+          if [ "$REUSE" = register ] && [[ "$FOCAL_FROM" =~ ^[0-9a-zA-Z_-]{1,40}$ ]] && [ "$FOCAL_FROM" != "$WALK" ]; then GONE="--ties-from $FOCAL_FROM-colmap"; fi
+          modal run scan/tools/video_ref_modal.py $GONE --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$([ "$DENSE" = colmap ] && echo colmap || echo no)" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK-$NAME" --how "$SOLVER" --focal "$FOCAL" --reuse "$(case "$REUSE" in yes) echo 1;; solve) echo 2;; frames) echo 3;; mend) echo 4;; register) echo 5;; *) echo 0;; esac)" --solve-every "$SOLVE_EVERY" $([ -n "$SOLVE_FROM" ] && echo "--from-tag $WALK-$SOLVE_FROM") --tol "$([[ "$SOLVE_TOL" =~ ^[0-9](\.[0-9])?$ ]] && echo "$SOLVE_TOL" || echo 1)" --feats "$([[ "$FEATURES" =~ ^[0-9]{3,5}$ ]] && echo "$FEATURES" || echo 8192)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-600
       - name: What can move, found in the frames and held against the solve (Modal's GPU)
         if: ${{ inputs.where == 'modal' && inputs.things == 'yes' }}
         env:

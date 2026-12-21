@@ -181,6 +181,186 @@ def match_again(tag, src, feats, out):
     return out
 
 
+@app.function(image=image, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=8.0, memory=24576)
+def register_match(tag: str, base: str, src: str = "", first: int = 0, count: int = 0, feats: int = 3000, fps: float = 4.0, width: int = 0) -> dict:
+    """ANOTHER WALK'S FRAMES MATCHED TO A SOLVE THAT IS TO STAY AS IT IS (2026-12-21, the owner: "Could we get another
+    walk that fills the gaps but doesn't write over what has been locked in?"). Under `tag`: the frames and the
+    matches of `base` (the solve that stays) copied, and the new frames beside them in frames/new/, taken from
+    another name's frames (`src`, `count` of them from the `first`: a walk already on the volume) or cut from
+    <tag>/recording.mp4. The new frames get their own camera (starting from the lens their own solve, or the base's,
+    ended on), their features found, and are matched (a) each to the 15 after it and to those 2, 4, ... 64 on, and
+    (b) each to the 60 frames of ALL of them that the vocabulary of picture words says look most like it: that is
+    what ties another day to this one. Nothing of the base's own matches is touched. -> counts, and how the new
+    frames are tied to the old."""
+    import re
+    import sqlite3
+    d, b = f"{ROOT}/{tag}", f"{ROOT}/{base}"
+    vol.reload()
+    if not os.path.exists(f"{b}/db.db") or not os.path.exists(f"{b}/best.txt"):
+        raise RuntimeError("the solve to stay is not there")
+    rec = f"{d}/recording.mp4"
+    keep = None
+    if os.path.exists(rec):
+        keep = f"{ROOT}/{tag}.recording.mp4"; os.replace(rec, keep)
+    subprocess.run(["rm", "-rf", d]); os.makedirs(d)
+    if keep:
+        os.replace(keep, rec)
+    fr, db, log = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt"
+    t0 = time.time()
+    subprocess.run(["cp", "-r", f"{b}/frames", fr], check=True)
+    subprocess.run(["cp", f"{b}/db.db", db], check=True)
+    os.makedirs(f"{fr}/new")
+    out = {"old_frames": len([x for x in os.listdir(fr) if x.endswith(".jpg")])}
+    cam_from = b
+    if src:
+        a = f"{ROOT}/{src}"
+        names = sorted(x for x in os.listdir(f"{a}/frames") if x.endswith(".jpg"))[first:(first + count) if count else None]
+        for x in names:
+            subprocess.run(["cp", f"{a}/frames/{x}", f"{fr}/new/{x}"], check=True)
+        cam_from = a
+        out["new_from"] = "another name's frames"
+    elif os.path.exists(rec):
+        pr = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", rec], capture_output=True, text=True).stdout or "{}")
+        v = max((s_ for s_ in pr.get("streams", []) if s_.get("codec_type") == "video"), key=lambda s_: (s_.get("width") or 0) * (s_.get("height") or 0))
+        vf = f"fps={fps}" + (f",scale={width}:-2" if width and width < (v.get("width") or 0) else "")
+        sh(["ffmpeg", "-v", "error", "-noautorotate"] + (["-t", str(count / fps)] if count else []) + ["-i", rec, "-map", f"0:{v['index']}", "-vf", vf, "-q:v", "2", f"{fr}/new/f%06d.jpg"], log)
+        open(f"{d}/fps-new.txt", "w").write(str(fps))
+        out["new_from"] = "its own recording"
+    else:
+        raise RuntimeError("no new frames: neither another name's nor a recording")
+    new = sorted(x for x in os.listdir(f"{fr}/new") if x.endswith(".jpg"))
+    out["new_frames"] = len(new)
+    with open(f"{d}/new.txt", "w") as f:
+        f.write("\n".join("new/" + x for x in new) + "\n")
+    cam = ["--ImageReader.camera_model", "OPENCV"]; out["camera"] = "found from nothing"
+    try:
+        c = [x.split() for x in open(f"{cam_from}/out/cameras.txt") if not x.startswith("#") and x.strip()][0]
+        if c[1] == "SIMPLE_RADIAL":
+            cam = ["--ImageReader.camera_model", "SIMPLE_RADIAL", "--ImageReader.camera_params", ",".join(c[4:8])]
+            out["camera"] = "the lens an earlier solve ended on"
+    except Exception:
+        pass
+    hx = colmap_help("feature_extractor")
+    gpu_x = "--FeatureExtraction.use_gpu" if "FeatureExtraction.use_gpu" in hx else "--SiftExtraction.use_gpu"
+    lst = "--image_list_path" if "--image_list_path" in hx else "--ImageReader.image_list_path"
+    print(f"    {len(new):,} new frames beside {out['old_frames']:,} that stay ({time.time() - t0:.0f} s to copy)", flush=True)
+    out["features_s"] = round(sh(["colmap", "feature_extractor", "--database_path", db, "--image_path", fr, lst, f"{d}/new.txt", "--ImageReader.single_camera", "1"] + cam + [gpu_x, "1", "--SiftExtraction.max_num_features", str(feats)], log))
+    # (a) the new frames among themselves, neighbours in time
+    with open(f"{d}/pairs.txt", "w") as f:
+        for i in range(len(new)):
+            for j in list(range(1, 16)) + [32, 64]:
+                if i + j < len(new):
+                    f.write(f"new/{new[i]} new/{new[i + j]}\n")
+    hm = colmap_help("matches_importer")
+    gpu_m = "--FeatureMatching.use_gpu" if "FeatureMatching.use_gpu" in hm else "--SiftMatching.use_gpu"
+    out["match_new_s"] = round(sh(["colmap", "matches_importer", "--database_path", db, "--match_list_path", f"{d}/pairs.txt", "--match_type", "pairs", gpu_m, "1"], log))
+    # (b) each new frame to the frames of all that look most like it
+    hv = colmap_help("vocab_tree_matcher")
+    gpu_v = "--FeatureMatching.use_gpu" if "FeatureMatching.use_gpu" in hv else "--SiftMatching.use_gpu"
+    basev = ["colmap", "vocab_tree_matcher", "--database_path", db, gpu_v, "1", "--VocabTreeMatching.num_images", "60", "--VocabTreeMatching.match_list_path", f"{d}/new.txt"]
+    how = None
+    for name in ("its own vocabulary", "the older vocabulary file"):
+        try:
+            if name == "its own vocabulary":
+                t = sh(basev, log)
+            else:
+                vt = f"{d}/vocab.bin"
+                subprocess.run(["curl", "-sS", "-L", "--max-time", "300", "-o", vt, "https://demuc.de/colmap/vocab_tree_flickr100K_words32K.bin"])
+                t = sh(basev + ["--VocabTreeMatching.vocab_tree_path", vt], log)
+            how = name; out["match_old_s"] = round(t)
+            break
+        except RuntimeError as e:
+            out.setdefault("match_tries", []).append(str(e)[:200])
+    out["tied_to_the_old_by"] = how or "NOTHING: no vocabulary could be used"
+    # how the new frames are tied to the old: pairs of one new and one old frame that passed the two-view check
+    con = sqlite3.connect(db)
+    isnew = {int(i): nm.startswith("new/") for i, nm in con.execute("SELECT image_id, name FROM images")}
+    M = 2147483647
+    best_ = {}
+    for pid, rows in con.execute("SELECT pair_id, rows FROM two_view_geometries"):
+        i, j = int(pid) // M, int(pid) % M
+        if isnew.get(i) != isnew.get(j) and rows:
+            k = i if isnew.get(i) else j
+            best_[k] = max(best_.get(k, 0), int(rows))
+    con.close()
+    nn = sum(1 for v_ in isnew.values() if v_)
+    vals = sorted(best_.values())
+    out["new_frames_tied_to_an_old_one"] = {"with_15_matches_or_more": sum(1 for v_ in vals if v_ >= 15), "with_50_or_more": sum(1 for v_ in vals if v_ >= 50), "of": nn,
+                                             "best_tie_middle": vals[len(vals) // 2] if vals else 0}
+    print(f"    HOW THE NEW FRAMES ARE TIED TO THE OLD (a pair of one new and one old frame that passed the two-view check): of {nn:,} new frames, {out['new_frames_tied_to_an_old_one']['with_15_matches_or_more']:,} have an old frame with 15 matched points or more, {out['new_frames_tied_to_an_old_one']['with_50_or_more']:,} with 50 or more; the best tie of a new frame holds {out['new_frames_tied_to_an_old_one']['best_tie_middle']} matched points in the middle. Tied by {out['tied_to_the_old_by']}.", flush=True)
+    vol.commit()
+    return out
+
+
+@app.function(image=image, volumes={ROOT: vol}, timeout=4 * 60 * 60, cpu=16.0, memory=32768)
+def register_solve(tag: str, base: str) -> dict:
+    """THE NEW FRAMES PLACED, THE OLD ONES HELD STILL: COLMAP's mapper taken up from the base's solved model with its
+    cameras fixed, adding the frames in frames/new/. The base's own folder is not written to. -> counts, and where
+    the new cameras came to stand against the old path."""
+    import numpy as np
+    d, b = f"{ROOT}/{tag}", f"{ROOT}/{base}"
+    vol.reload()
+    fr, db, log, sp = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt", f"{d}/sparse/0"
+    best = open(f"{b}/best.txt").read().strip()
+    subprocess.run(["rm", "-rf", f"{d}/sparse"]); os.makedirs(sp)
+    hm = colmap_help("mapper")
+    has = lambda o: ("--" + o) in hm
+    fix = next((o for o in ("Mapper.fix_existing_frames", "Mapper.fix_existing_images") if has(o)), None)
+    if fix is None:
+        raise RuntimeError("this COLMAP's mapper cannot hold the cameras it is given still")
+    args = ["colmap", "mapper", "--database_path", db, "--image_path", fr, "--input_path", best, "--output_path", sp, "--Mapper.num_threads", "16", "--" + fix, "1"]
+    for o, v in (("Mapper.ba_global_frames_ratio", "1.25"), ("Mapper.ba_global_images_ratio", "1.25"), ("Mapper.ba_global_points_ratio", "1.25"), ("Mapper.ba_global_max_refinements", "2"),
+                 ("Mapper.ba_global_max_num_iterations", "30")):
+        if has(o):
+            args += ["--" + o, v]
+    out = {"held_still_by": fix, "solve_s": round(sh(args, log, tick=lambda: None))}
+    # where every camera came to stand
+    bts = open(f"{sp}/images.bin", "rb").read()
+    m = struct.unpack_from("<Q", bts, 0)[0]
+    o = 8
+    old, new = {}, {}
+    for _ in range(m):
+        q = struct.unpack_from("<I4d3dI", bts, o); o += 64
+        e = bts.index(b"\0", o); name = bts[o:e].decode(); o = e + 1
+        c = struct.unpack_from("<Q", bts, o)[0]; o += 8 + 24 * c
+        w, x, y, z = q[1:5]
+        R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        C = -R.T @ np.array(q[5:8])
+        (new if name.startswith("new/") else old)[name] = C
+    # the old cameras, as they were: did any move?
+    b0 = open(f"{best}/images.bin", "rb").read()
+    m0 = struct.unpack_from("<Q", b0, 0)[0]
+    o = 8; moved = []
+    for _ in range(m0):
+        q = struct.unpack_from("<I4d3dI", b0, o); o += 64
+        e = b0.index(b"\0", o); name = b0[o:e].decode(); o = e + 1
+        c = struct.unpack_from("<Q", b0, o)[0]; o += 8 + 24 * c
+        w, x, y, z = q[1:5]
+        R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        if name in old:
+            moved.append(float(np.linalg.norm(old[name] - (-R.T @ np.array(q[5:8])))))
+    ks = sorted(old)
+    Co = np.array([old[k] for k in ks])
+    step = float(np.median(np.linalg.norm(np.diff(Co, axis=0), axis=1))) if len(Co) > 2 else 1.0
+    nall = len([x for x in os.listdir(f"{fr}/new") if x.endswith(".jpg")])
+    out.update(old_frames=len(old), old_frames_moved_most_steps=round(max(moved) / step, 4) if moved else None, new_frames=nall, new_frames_placed=len(new))
+    say = f"    THE NEW FRAMES PLACED, THE OLD HELD STILL ({fix}): {len(new):,} of {nall:,} new frames given a camera; of the {len(old):,} old cameras the one that moved most moved {out['old_frames_moved_most_steps']} of a step of the old path (a step: the middle distance between two old frames that follow, about 8 in)."
+    if len(new) >= 3:
+        kn = sorted(new)
+        Cn = np.array([new[k] for k in kn])
+        far = np.array([float(np.min(np.linalg.norm(Co - c_, axis=1))) for c_ in Cn]) / step
+        num = np.array([int("".join(ch for ch in k.split("/")[-1] if ch.isdigit())) for k in kn])
+        g = np.diff(num)
+        st = np.linalg.norm(np.diff(Cn, axis=0), axis=1)[g == 1] / step
+        out.update(new_from_old_path_steps=[round(float(np.percentile(far, p_)), 1) for p_ in (50, 90, 100)], new_step_steps=[round(float(np.percentile(st, p_)), 2) for p_ in (50, 95, 100)] if len(st) else None)
+        say += f" The new cameras stand, from the old path's nearest camera, {out['new_from_old_path_steps'][0]} steps in the middle, {out['new_from_old_path_steps'][1]} on 90%, the farthest {out['new_from_old_path_steps'][2]}. One new frame to the next: {out['new_step_steps']} steps (middle, 95%, longest): a walk moves a step or so a frame; a jump of ten is a frame put somewhere else."
+    print(say, flush=True)
+    with open(f"{d}/best.txt", "w") as f:
+        f.write(sp)
+    vol.commit()
+    return out
+
+
 @app.function(image=image, volumes={ROOT: vol}, timeout=60 * 60, cpu=4.0, memory=8192)
 def clone(src: str, dst: str) -> dict:
     """What was matched under one name, copied to another (the frames and the matches; nothing solved), so the same
@@ -541,6 +721,22 @@ def fetch(tag: str) -> dict:
 def main(mp4: str, out: str = "model", fps: float = 4.0, width: int = 0, seconds: int = 0, dense: str = "no", tag: str = "walk", how: str = "mapper", every: int = 2, minutes: int = 60, focal: float = 0.0, reuse: int = 0,
          solve_every: int = 1, from_tag: str = "", tol: float = 1.0, feats: int = 8192, gone: str = "", ties_from: str = ""):
     t0 = time.time()
+    if reuse == 5:  # another walk's frames placed into a solve that stays as it is (from_tag); the new frames from the name `ties_from` (first `seconds` of them, at `fps` a second) or from the recording given
+        if not from_tag or from_tag == tag:
+            raise SystemExit("reuse register: solve_from = the name of the solve that stays, other than this one")
+        if not ties_from and os.path.exists(mp4):
+            with vol.batch_upload(force=True) as b_:
+                b_.put_file(mp4, f"/{tag}/recording.mp4")
+        run = {"match": register_match.remote(tag, from_tag, ties_from, 0, int(round(seconds * fps)) if seconds else 0, max(500, min(16384, feats)), fps, width)}
+        print("  MATCHED: " + json.dumps(run["match"]))
+        run["solve"] = register_solve.remote(tag, from_tag)
+        print("  PLACED: " + json.dumps(run["solve"]))
+        os.makedirs(out, exist_ok=True)
+        for n, b in fetch.remote(from_tag).items():        # the later steps of the workflow are given the solve that stays, as it is
+            with open(os.path.join(out, n), "wb") as f:
+                f.write(b)
+        print(f"  ALL OF IT: {round(time.time() - t0)} s.")
+        return
     if reuse == 4:  # another name's solve mended: its misplaced frames taken out, their far ties cut, placed again
         if not from_tag or from_tag == tag or not gone:
             raise SystemExit("reuse mend: the name whose solve to mend (solve_from), other than this one, and the frames to take out")
