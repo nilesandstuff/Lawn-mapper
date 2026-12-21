@@ -10313,3 +10313,31 @@ HARD (the owner's own look and words):
   Placing it into the locked solve: S10 reuse register, solve_from 1797627607573-mended2, 4 frames a second at 1280
   across, 3,000 points a frame. A matching already made under a name is now kept (matched.json), so a placing cut
   off can be taken up from its snapshots; the matching step may take 4 h.
+
+**212, continued: a very good look, built before the second capture is placed (2026-12-21 evening).**
+
+HARD (built, and tried on made-up yards only; nothing yet from a real walk):
+- The fuse now counts, for every point, the frames that drew it, the PASSES (a frame more than 30 s after the last
+  one that drew it begins a new pass), and the SPREAD of the angles it was seen from (the mean of the unit directions
+  to the cameras; two looks 60 deg apart read 60). Made-up wall seen in one go of 40 frames: 1 pass, 30 deg; seen
+  again 100 s later: 2 passes; a fence seen from both sides: 2 passes, 150 deg.
+- The fill's frames may now also put a surface BEFORE a surface seen well without standing 2 ft clear of it (nearer by
+  6 in or 6%): the cells are MARKED, and a point drawn mostly from marked cells is taken only on a very good look.
+  This is for the deck (the owner: "Most of the new fill on the deck is gone"): boards a foot before things seen well
+  and a second copy of a wall both land here, and the look is what is to tell them apart.
+- Every frame that agrees with the twin as a whole VOTES on the locked points it looks at: confirms (its depth lands
+  on the point, 2 in or 3%) or sees through (everything in the 5 x 5 cells round where the point falls is 10 in or
+  6% farther). Frames and passes of each are kept a locked point. The locked points seen through on a very good look,
+  with few frames confirming, and lying on a FLAT piece of the locked twin, are shown as a layer of their own
+  ("it would write over these"). The locked twin is not written to. Made-up yard: a phantom sheet 0.8 m before a
+  wall was seen through by all 60 frames on 2 passes and confirmed by none; the wall itself by none.
+- video_ref.good_look: second pass 1.0, third 0.5 more; spread 0 at 15 deg to 0.75 at 50; frames 0.75 at 24; 1.5
+  asked. dense_again: yes with dense: fill fuses the kept depth pictures again without drawing them.
+
+SPECULATION:
+- Every number in good_look is a first guess; the owner's look at the second capture's fill sets them.
+- Whether passes tell a deck from a phantom copy at all. A copy drawn by frames a little out of place on one pass
+  should not be drawn in the same place on another; that is the whole idea and it is not measured.
+- Seen-through votes only on flat locked pieces, because a limb is seen through by any frame of a depth this coarse
+  (the owner of the full-weight open-air votes: "takes too much from the trees"). A car that moved is not flat and
+  would not be offered.
