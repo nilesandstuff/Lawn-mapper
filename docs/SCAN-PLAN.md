@@ -10076,3 +10076,32 @@ against it; the owner's "other thoughts" on using it (CLAUDE.md: to be asked for
     were drawn in tsdf7 as tsdf4 had given them. Now the middle is read from the head of the view's own file, the
     tapes are put into the walk's frame once and kept so, and the headers beside the views hold the middle from
     here on. Tried on a made-up file.
+
+## 211. The reference of the second lot's capture, locked (2026-12-21)
+
+THE OWNER, 2026-12-21: "Yup the tape measures are in the right spots. And i did a little bit more erasing. We're good
+to lock it in so far". And: "I'm wondering if we should get another in there to fill some gaps and hopefully get some
+more tree detail. What do you think? Could we get another walk that fills the gaps but doesn't write over what has
+been locked in?"
+
+LOCKED (S10 50749847298; video_ref `erased`; S10 dense_again with solve_from = the view rubbed out in):
+  - /reference.html?walk=1797627607573&made=locked1 : the view tsdf7 with what the owner rubbed out of it left out
+    for good. Of 37,920 points rubbed out, every one was found; 37,907 dense points and 88 matched left out. Dense
+    3,934,974 -> 3,897,067; matched 868,022 -> 867,934; 27.0 MB.
+  - WHAT IS NOT TO BE MADE AGAIN: the twin parts reference-locked1.bin and reference-locked1.json of walk
+    1797627607573. No run is to be given keep_as=locked1 again; a later locking (more rubbing out, or a second
+    walk's filling) takes a new name (locked2...). tsdf7 and its rubbing out (erased-reference-tsdf7.json) stay as
+    they are beside it, and the drawing itself on the volume (tag -mended2, out/dense-tsdf7.ply).
+  - Its frame is the walk's own (one turn, one shift and one size from the app's track); its size stood within
+    about half a per cent by five tapes (209). It is not yet laid in the map's frame.
+
+A SECOND CAPTURE TO FILL IT (answered to the owner the same day; NOT BUILT, and none of it measured):
+  - New frames placed INTO the locked solve with the locked cameras held still (COLMAP: the new frames' features
+    matched to the old frames', registered, the old cameras and points fixed), so the new walk comes into the same
+    frame by the video alone and moves nothing.
+  - Its depth fused by itself and ADDED ONLY WHERE THE LOCKED CLOUD HAS NOTHING NEAR (a layer of its own on the
+    page, so it can be looked at, rubbed out and left out without touching the locked layer).
+  - The risk named to the owner: tying a walk of another day to this one rests on the two looking alike (snow
+    gone or fallen, light); walls and trunks should still tie, snow-covered ground may not. And fine branches are
+    past what this depth model gives at 504 across, a second walk or not: trunks and large limbs are what to hope
+    for, with the phone carried round each tree and the larger pictures (1008) given for that walk only.
