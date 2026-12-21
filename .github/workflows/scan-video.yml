@@ -122,7 +122,7 @@ jobs:
           # the recording itself only when it is to be matched: a model fetched again (reuse: yes) or solved again from
           # what was matched (reuse: solve) needs none of its gigabytes
           if [ "$REUSE" = no ]; then node scan/tools/twin-r2.mjs big "$WALK" rec recording.mp4 | tail -1; fi
-          node scan/tools/twin-r2.mjs parts "$A" twin meta.json 'track-*' 'cloud-*' 'labels-*' 'keys-*' 'tapes*' | tail -1
+          node scan/tools/twin-r2.mjs parts "$A" twin meta.json 'track-*' 'cloud-*' 'labels-*' 'keys-*' 'tapes*' 'erased-reference-*' | tail -1
           sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install --quiet numpy scipy
           echo "=============================================================="
@@ -241,6 +241,7 @@ jobs:
           EVERY: ${{ inputs.dense_every }}
           GOES: ${{ inputs.dense_goes }}
           AGAIN: ${{ inputs.dense_again }}
+          SOLVE_FROM: ${{ inputs.solve_from }}
           CAMERAS: ${{ inputs.dense_cameras }}
           RES: ${{ inputs.dense_res }}
           CHUNK: ${{ inputs.dense_chunk }}
@@ -252,9 +253,18 @@ jobs:
           [[ "$GOES" =~ ^[0-9]{1,4}$ && "$EVERY" =~ ^[0-9]{1,2}$ && "$RES" =~ ^[0-9]{3,4}$ && "$CHUNK" =~ ^[0-9]{1,2}$ ]] || { echo "dense_goes, dense_every, dense_res, dense_chunk: numbers"; exit 1; }
           [ -f out/poses.json ] || { echo "no cameras to give the model"; exit 1; }
           if [ -f model/fps.txt ] && [[ "$(cat model/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then FPS="$(cat model/fps.txt)"; fi
-          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$NAME" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
+          # A VIEW LOCKED: dense_again with solve_from = the view the owner rubbed out in. That view's drawing is
+          # fetched (nothing drawn), what was rubbed out of it is left out for good, and the page is kept as keep_as.
+          FROM="$NAME"; ERASED=""; SAY="The video, dense ($DENSE)"
+          if [ "$AGAIN" = yes ] && [[ "$SOLVE_FROM" =~ ^[a-z0-9-]{1,49}$ ]] && [ "$SOLVE_FROM" != "$NAME" ]; then
+            FROM="$SOLVE_FROM"
+            [ -f "twin/erased-reference-$FROM.json" ] || { echo "nothing was rubbed out of the view $FROM: nothing to lock"; exit 1; }
+            ERASED="erased=twin/erased-reference-$FROM.json"; SAY="The video, dense, locked (the view $FROM less what was rubbed out of it)"
+          fi
+          [ "$CAMERAS" = app-path ] && SAY="A TRIAL, not the reference: the video's depth with its cameras shifted onto the app's path"
+          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$FROM" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
           echo "=============================================================="
-          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" dense=dense/dense.ply dense_frame=walk "dense_say=$([ "$CAMERAS" = app-path ] && echo "A TRIAL, not the reference: the video's depth with its cameras shifted onto the app's path" || echo "The video, dense ($DENSE)")" | cut -c1-3000 | tee align.txt
+          python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" dense=dense/dense.ply dense_frame=walk "dense_say=$SAY" $ERASED | cut -c1-3000 | tee align.txt
       - name: Kept beside the walk
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

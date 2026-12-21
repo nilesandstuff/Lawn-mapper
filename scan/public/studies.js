@@ -76,6 +76,7 @@ function draw(rows) {
    walk, scan/tools/video_ref.py; reference.html shows it), under its walk and the map it was walked on. What a
    version IS comes from the name it was made under; a name not known here is shown as it is. */
 const MADE = [
+  [/^locked/, 'THE LOCKED REFERENCE: the best version, with what was rubbed out gone for good'],
   [/^tsdfk/, 'dense, Depth Anything 3 fused as one surface, from the agreed depth only'],
   [/^tsdf/, 'dense, Depth Anything 3 fused as one surface'],
   [/^da3app$/, 'a trial, not the reference: the video\'s depth on the app\'s path'],

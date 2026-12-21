@@ -704,7 +704,7 @@ def do_sfm(frames_dir, work, overlap=12, vocab=None, feats=4096, focal=0.0, size
     return txt
 
 
-def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None, own=True, cameras="video"):
+def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in_walk=False, dense_say=None, own=True, cameras="video", erased=None):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import trunks as TR
     os.makedirs(out, exist_ok=True)
@@ -1052,6 +1052,28 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             ref_hung[:] = False
         except Exception as e:
             print(f"  (the matched points hung off a flat surface not counted: {type(e).__name__}: {str(e)[:120]})")
+    # A VIEW LOCKED (the owner, 2026-12-21, of tsdf7 after rubbing out on the page: "I'm happy with this being the final
+    # version of this walk"; "We're good to lock it in so far"). `erased`: what the owner rubbed out of that view (the
+    # twin part erased-reference-<made>.json: the points themselves, cm in the walk's frame). Every point of the
+    # dense and the matched layers that IS one of them (within half an inch: the page keeps whole centimetres) is
+    # left out, and the page made here under another name is that view with the rubbing out done for good.
+    if erased and os.path.exists(erased):
+        try:
+            import base64
+            ej = json.load(open(erased))
+            E = np.frombuffer(base64.b64decode(ej["cm"]), "<i4").reshape(-1, 3) / 100.0
+            if len(E):
+                et = cKDTree(E)
+                gd = np.isfinite(et.query(dref, k=1, distance_upper_bound=0.012, workers=-1)[0]) if len(dref) else np.zeros(0, bool)
+                gr = np.isfinite(et.query(ref, k=1, distance_upper_bound=0.012, workers=-1)[0]) if len(ref) else np.zeros(0, bool)
+                found = np.isfinite(cKDTree(np.concatenate([dref, ref])).query(E, k=1, distance_upper_bound=0.012, workers=-1)[0])
+                print(f"  LOCKED: of {len(E):,} points the owner rubbed out of that view, {int(found.sum()):,} are found here; left out for good: {int(gd.sum()):,} dense points and {int(gr.sum()):,} matched. Dense {len(dref):,} -> {int((~gd).sum()):,}; matched {len(ref):,} -> {int((~gr).sum()):,}.")
+                dref, drefc = dref[~gd], drefc[~gd]
+                ref, refc = ref[~gr], refc[~gr]
+                ref_hung = np.zeros(len(ref), bool)
+        except Exception as e:
+            print(f"  (THE RUBBING OUT COULD NOT BE READ, so nothing is locked: {type(e).__name__}: {str(e)[:160]})")
+            return 1
     R_all = np.concatenate([ref, dref]) if len(dref) else ref
 
     # the app's points, as placed and with the poses swapped
@@ -1184,7 +1206,7 @@ def main():
     if len(pos) >= 3 and pos[0] == "sfm":
         do_sfm(pos[1], pos[2], vocab=kv.get("vocab"), focal=float(kv.get("focal", 0))); return 0
     if len(pos) >= 4 and pos[0] == "align":
-        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"), kv.get("own", "1") != "0", kv.get("cameras", "video"))
+        return do_align(pos[1], pos[2], pos[3], float(kv.get("fps", 4)), kv.get("dense"), kv.get("name", "colmap"), kv.get("walk", ""), kv.get("dense_frame") == "walk", kv.get("dense_say"), kv.get("own", "1") != "0", kv.get("cameras", "video"), kv.get("erased"))
     print(__doc__)
     return 1
 
