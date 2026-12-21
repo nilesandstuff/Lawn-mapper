@@ -673,14 +673,12 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
     if Fc is not None and len(Fc) == n:
         c = Fc.astype(np.int32)
         ok &= ~((c[:, 2] > c[:, 0] + 25) & (c[:, 2] > c[:, 1] + 8) & (c[:, 2] > 120))
-    # A WALL CARRIED ON MUST STAY IN THE WALL'S PLANE (the same look: a piece of wall 15-20 ft up, "the right shape
-    # for the spot it's filling... angled towards the sky by something like 10-15 degrees"). A new point within 6 ft
-    # of a locked upright sheet, more than a foot along from it, that lies 4 to 17 degrees off the sheet's plane is
-    # the sheet drawn leaning: not taken. (In the plane is under 4; a roof off a wall is 18 and more; a thing
-    # standing before the wall is nearer 90.)
-    ang = np.degrees(np.arctan2(perp, np.maximum(along, 1e-6)))
-    leaning = wall & (dF < 2.0) & (along > 0.3) & (ang > 4) & (ang < 17)
-    ok &= ~leaning
+    # (TRIED AND TAKEN OUT, 2026-12-21: "a wall carried on must stay in the wall's plane", a new point 4 to 17 degrees
+    # off a locked upright sheet not taken. It did not take the leaning piece it was written for, and the owner: "I
+    # would urge caution regarding the the strict angle rule, one of these buildings does have a legitimate angled
+    # section of wall that's only got a very slight angle. Strict rules like that can create lots of edge case
+    # problems.")
+    leaning = np.zeros(n, bool)
     lab = pieces(Fp[ok])
     size = np.bincount(lab) if len(lab) else np.zeros(0, int)
     joined = np.zeros(len(size), bool)
@@ -1179,7 +1177,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             take, kind = fill_bars(fx_, fs_, dref, fc_)
             cnt = lambda k_: f"{int((take & (kind == k_)).sum()):,} of {int((kind == k_).sum()):,}"
             print(f"  WHAT ANOTHER WALK WOULD ADD TO THE LOCKED TWIN: {len(fx_):,} points offered; taken {int(take.sum()):,}: by a flat locked surface (a weight of 3 or more asked) {cnt(0)}; within 3 ft of locked shapes that are not flat, a trunk, a limb, a piece of canopy, brush (0.5 asked) {cnt(1)}; "
-                  f"in the open (1 asked, and a piece of 300 points or more, or one joined to a locked sheet in its plane or to tree pieces) {cnt(2)}. Nothing the colour of a clear sky. By a flat locked surface and IN ITS PLANE (1 asked, not 3): {getattr(fill_bars, 'said', {}).get('in_plane', 0):,} of those offered; drawn LEANING off a locked wall (4 to 17 degrees: not taken): {getattr(fill_bars, 'said', {}).get('leaning', 0):,}. The locked twin: {len(dref):,} points, not written to.")
+                  f"in the open (1 asked, and a piece of 300 points or more, or one joined to a locked sheet in its plane or to tree pieces) {cnt(2)}. Nothing the colour of a clear sky. By a flat locked surface and IN ITS PLANE (1 asked, not 3): {getattr(fill_bars, 'said', {}).get('in_plane', 0):,} of those offered. The locked twin: {len(dref):,} points, not written to.")
             fill_layers = [("Added by another walk (not locked)", fx_[take], fc_[take]), ("Offered by another walk, taken out by the bars", fx_[~take], fc_[~take])]
         except Exception as e:
             print(f"  (what another walk would add could not be read: {type(e).__name__}: {str(e)[:160]})")

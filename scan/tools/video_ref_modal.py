@@ -292,7 +292,7 @@ def register_match(tag: str, base: str, src: str = "", first: int = 0, count: in
     return out
 
 
-@app.function(image=image, volumes={ROOT: vol}, timeout=4 * 60 * 60, cpu=16.0, memory=32768)
+@app.function(image=image, volumes={ROOT: vol}, timeout=6 * 60 * 60, cpu=16.0, memory=32768)
 def register_solve(tag: str, base: str) -> dict:
     """THE NEW FRAMES PLACED, THE OLD ONES HELD STILL: COLMAP's mapper taken up from the base's solved model with its
     cameras fixed, adding the frames in frames/new/. The base's own folder is not written to. -> counts, and where
@@ -302,18 +302,37 @@ def register_solve(tag: str, base: str) -> dict:
     vol.reload()
     fr, db, log, sp = f"{d}/frames", f"{d}/db.db", f"{d}/log.txt", f"{d}/sparse/0"
     best = open(f"{b}/best.txt").read().strip()
-    subprocess.run(["rm", "-rf", f"{d}/sparse"]); os.makedirs(sp)
+    snap = f"{d}/snap"
+    begun = sorted(x for x in os.listdir(snap) if os.path.exists(os.path.join(snap, x, "images.bin"))) if os.path.isdir(snap) else []
+    subprocess.run(["rm", "-rf", f"{d}/sparse"]); os.makedirs(sp); os.makedirs(snap, exist_ok=True)
     hm = colmap_help("mapper")
     has = lambda o: ("--" + o) in hm
     fix = next((o for o in ("Mapper.fix_existing_frames", "Mapper.fix_existing_images") if has(o)), None)
     if fix is None:
         raise RuntimeError("this COLMAP's mapper cannot hold the cameras it is given still")
-    args = ["colmap", "mapper", "--database_path", db, "--image_path", fr, "--input_path", best, "--output_path", sp, "--Mapper.num_threads", "16", "--" + fix, "1"]
-    for o, v in (("Mapper.ba_global_frames_ratio", "1.25"), ("Mapper.ba_global_images_ratio", "1.25"), ("Mapper.ba_global_points_ratio", "1.25"), ("Mapper.ba_global_max_refinements", "2"),
-                 ("Mapper.ba_global_max_num_iterations", "30")):
+    # taken up from what an earlier try of this placing kept, if it was cut off; else from the solve that stays
+    args = ["colmap", "mapper", "--database_path", db, "--image_path", fr, "--input_path", os.path.join(snap, begun[-1]) if begun else best, "--output_path", sp, "--Mapper.num_threads", "16", "--" + fix, "1"]
+    # THE WHOLE-MODEL ADJUSTMENT ONLY WHEN THE MODEL HAS TREBLED, which a walk added to one of 4,658 frames never
+    # brings about (2026-12-21: 600 frames took 45 min at "each quarter grown", most of it adjusting 870,000 points
+    # round cameras that are held still; the new frames are held by the old ones and by their own neighbours).
+    for o, v in (("Mapper.ba_global_frames_ratio", "3"), ("Mapper.ba_global_images_ratio", "3"), ("Mapper.ba_global_points_ratio", "3"), ("Mapper.ba_global_max_refinements", "1"),
+                 ("Mapper.ba_global_max_num_iterations", "15")):
         if has(o):
             args += ["--" + o, v]
-    out = {"held_still_by": fix, "solve_s": round(sh(args, log, tick=lambda: None))}
+    if has("Mapper.snapshot_path"):
+        args += ["--Mapper.snapshot_path", snap]
+        for o in ("Mapper.snapshot_frames_freq", "Mapper.snapshot_images_freq"):
+            if has(o):
+                args += ["--" + o, "400"]
+
+    def prune():
+        ks = sorted(x for x in os.listdir(snap) if os.path.exists(os.path.join(snap, x, "images.bin")))
+        for x in ks[:-2]:
+            subprocess.run(["rm", "-rf", os.path.join(snap, x)])
+        if len(ks) != prune.n:
+            prune.n = len(ks); vol.commit()
+    prune.n = 0
+    out = {"held_still_by": fix, "taken_up_from_an_earlier_try": bool(begun), "solve_s": round(sh(args, log, tick=prune))}
     # where every camera came to stand
     bts = open(f"{sp}/images.bin", "rb").read()
     m = struct.unpack_from("<Q", bts, 0)[0]

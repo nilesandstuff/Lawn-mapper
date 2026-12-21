@@ -10269,3 +10269,30 @@ CHANGED FOR IT (S10 50895724812, made=fill3):
   the same leaning 12 degrees 15% taken (what lies within a foot of the wall), a roof off its top at 30 degrees
   93% taken, a second layer 6 in before the wall not taken at 2, new pieces of canopy taken at 0.6.
   MODAL: one more fill run, about $0.15. RUNNING TOTAL ABOUT $31.30 of $40.
+
+THE OWNER'S LOOK AT fill3 (2026-12-21): "I would urge caution regarding the the strict angle rule, one of these
+buildings does have a legitimate angled section of wall that's only got a very slight angle. Strict rules like that can
+create lots of edge case problems." "some of the good fill is back. But a lot is still gone. Most of the new fill on
+the deck is gone. Also... Im not sure when it happened, but the vertical deck slat things have been smoothed over to
+form a solid wall, the gaps have been hidden even when viewing just the locked layer... I feel like it wasn't like
+that when it was locked." "the leaned wall still remains". And: "i did just record a new walk... Unfortunately it was
+not as short as i was hoping, so I'll have to add some more budget, I'm adding $25 to the budget. But maybe it'll be
+easier to tune on the new walk since its higher resolution and was recorded specifically for this." And: "I think we
+should add a way for the new walk to overwrite good looks on the locked walk ONLY if the new walk got a very good
+look, so maybe 4 matched looks."
+  - The angle rule is TAKEN OUT (it had not taken the leaning piece either). The leaning piece is NOT explained.
+  - The locked layer of fill3 is the same 3,897,067 points as locked1 (the same drawing read, the same rubbing out):
+    nothing in the filling writes to it. SPECULATION for the deck's slats: they closed up between tsdf4 and tsdf7,
+    when the field's distance came to be taken from the surface and its cut-off to reach further behind a slanted
+    surface (209: faces over 6 in thick went from 9% to 17%); tsdf7 was chosen after that. To be told by the owner's
+    eye on tsdf4 beside locked1.
+  - The deck's fill: a deck's boards stand a foot or two before things seen well behind them, which "standing clear
+    by 2 ft" now refuses and "6% nearer" took, with the phantom walls. Not settled; to be tuned on the new walk.
+  - MODAL: $65 in all from 2026-12-16 (CLAUDE.md); about $31.30 spent.
+  - FOR THE NEW WALK (its own walk id): S10 reuse=register now reads the walk's own recording and takes solve_from
+    as a whole name (<walk>-<name>); the later steps are skipped; the mapper's whole-model adjustment is put off
+    (600 frames had taken 45 min, most of it adjusting the old model's points) and what is placed is kept every
+    400 frames so a cut-off run is taken up.
+  - WRITING OVER THE LOCKED TWIN (not built): where the new walk has "a very good look" (the owner: "maybe 4 matched
+    looks") at something the locked twin shows otherwise, the new stands and the old is set aside, in a new locking.
+    A look to be counted as a separate pass by the place, not as a frame (frames a quarter second apart are one look).

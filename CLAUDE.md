@@ -234,6 +234,8 @@ changed with it:
     of modal usage at your disposal now." Counted from that day, in docs/SCAN-PLAN.md 195. AND $20 MORE (the owner,
     2026-12-18, with the first real capture's solve under way and about $13 spent): "I'm adding another $20 to the
     budget so that we can get the most out of this as possible". So $40 in all from 2026-12-16, on the same count.
+    AND $25 MORE (the owner, 2026-12-21, with a second capture recorded to fill the locked twin and about $31 spent):
+    "I'll have to add some more budget, I'm adding $25 to the budget." So $65 in all from 2026-12-16, on the same count.
 
 THE GOAL OF THE YARD AR TOOL (the owner, 2026-11-22: "Just a reminder of the goal, commit this to memory"):
 
@@ -265,6 +267,20 @@ ONE shift and ONE size for the whole walk (the video's camera path laid on the a
 the phone's focal length as the solver's starting value. So the reference cannot check the AR's overall SIZE; say so
 whenever a number is given. A step that is the video held to ITSELF (a frame's depth to the solve's own matched
 points) is to be worded so it cannot be read as held to the AR.
+
+THE SECOND LOT'S REFERENCE IS LOCKED, AND MORE WALKS FILL IT (the owner, 2026-12-21; docs/SCAN-PLAN.md 211, 212). "I'm
+happy with this being the final version of this walk"; "We're good to lock it in so far": the view locked1 of walk
+1797627607573 (tsdf7 less what the owner rubbed out) is not to be made again; a later locking takes a new name. A new
+walk "fills the gaps but doesn't write over what has been locked in": what it adds is a layer of its own. How, in the
+owner's words: "evaluate what was seen well, then when the next walk comes in we look at it's path to see when we
+might have seen those spots"; "a higher bar for number of new points seen in different frames for areas that were seen
+well... But still keep the bar lower for trees"; of trees, "we have mostly only floating tree pieces and we need more
+floating tree pieces to hopefully make whole trees"; the ground of another day matched "LOOSELY to the shape of the
+ground, but not all color-wise" (the snow melted). AND NO STRICT RULES OF ANGLE OR THE LIKE: "I would urge caution
+regarding the the strict angle rule, one of these buildings does have a legitimate angled section of wall that's only
+got a very slight angle. Strict rules like that can create lots of edge case problems." AND WHEN A NEW WALK MAY WRITE
+OVER THE LOCKED ONE: "I think we should add a way for the new walk to overwrite good looks on the locked walk ONLY if
+the new walk got a very good look, so maybe 4 matched looks."
 
 TAKING LIDAR CROWN AWAY (the owner, 2026-11-24, after docs/SCAN-PLAN.md 62 showed a leaf-off walk can say "this air
 is empty" 8-30 ft up): three reasons, all to be covered: branches trimmed since the flight ("mostly happens close to
