@@ -10048,7 +10048,7 @@ SO (the owner's decisions, not findings):
     matched points, once and place by place; the signed-distance field in 1.2 in boxes, cut off 2.0 in before and
     behind or 1.25% of the distance, by the distance from the surface, the slant never under 0.35; open air at 0.3).
     tsdf8's open air at full weight "takes too much from the trees": not kept (the rule is in the code and is what
-    a new fusing would do: TO BE SET BACK or made a choice before the next fusing).
+    a choice, off: tsdf_fuse outright).
   - The grey-white points about the canopies are the MATCHED points' (the owner's eye), not the dense ones': the
     "tree noise" of 205-206 was looked for in the wrong layer.
   - No layer is taken out by a rule. The page file holds one layer of dense points and one of matched (the rules

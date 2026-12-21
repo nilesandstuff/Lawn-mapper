@@ -465,7 +465,7 @@ def held_locally(depth, Kp, K, obs, cells=(7, 12), most=0.10, edge=0.05, lean=0.
     return (depth * np.exp(Ff)).astype(np.float32), int(m.sum())
 
 
-def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.08, back=0.08, grow=(0.02, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print):
+def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.08, back=0.08, grow=(0.02, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print, outright=False):
     """THE DEPTH PICTURES FUSED AS ONE FIELD (2026-12-20, the owner's "Yea try it": a wall drawn 8-10 in thick where two
     frames of one pass, 2.5 s apart, already put 28% of their shared cells over 6 in apart. fuse() keeps the cells
     enough frames agree on and means them in boxes: two families of frames, each agreeing within itself, stay two
@@ -634,7 +634,9 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
             # So a frame that sees more than five cut-offs past a box says open air at full weight; one that sees
             # only a little past (its depth may just be a little long) still at `free`.
             past = (df - z) * torch.where(df < 1e5, cs, torch.ones_like(cs)) > 5 * torch.clamp(grow[0] * df.clamp(max=far), min=front)
-            wn = torch.where(isb, w, torch.where(isf, torch.where(past, w, w * free), torch.zeros_like(w)))
+            # NOT KEPT (the owner, 2026-12-21, of the view made with it, tsdf8: it "does indeed mostly remove the phantom
+            # wall, but it takes too much from the trees"; tsdf7, without it, is the version). `outright` off.
+            wn = torch.where(isb, w, torch.where(isf, torch.where(past & outright, w, w * free), torch.zeros_like(w)))
             tn = torch.where(isb, (sdf / frv).clamp(-1, 1), torch.ones_like(w))
             to, wo = T[idx].float(), Wt[idx].float()
             ws = wo + wn
@@ -683,7 +685,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
             # near here" (a frame 10 ft off counts a third). `open`: of all the frames that spoke of that box, the
             # share (by weight) that said "open air": a point hung in front of a wall is one most frames saw past.
             cs_, ws_ = torch.where(mine, C8[cr], Cn[cr]), torch.where(mine, W8[cr], Wn[cr])
-            fw = (ws_ - cs_).clamp(min=0)          # (open air's weight as counted: in part at `free`)
+            fw = (ws_ - cs_).clamp(min=0) / free
             seens.append(cs_.cpu()); opens.append((fw / (cs_ + fw).clamp(min=1e-6)).cpu())
     if not pts:
         return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), dict(out, points=0, boxes_with_weight=held)
