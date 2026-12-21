@@ -614,47 +614,53 @@ def pieces(P, cell=0.15):
     return connected_components(g, directed=False)[1][inv]
 
 
-def fill_bars(Fp, Fseen, L, near=0.3, bars=(3.0, 1.0, 0.5), least=300):
+def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), least=300):
     """WHICH OF THE POINTS ANOTHER WALK WOULD ADD ARE TAKEN, BY WHAT STANDS THERE (docs/SCAN-PLAN.md 212; the owner,
     2026-12-21: "a higher bar for number of new points seen in different frames for areas that were seen well... But
     still keep the bar lower for trees, but match shapes that were previously seen"). Fp (n,3) the new points, Fseen
-    (n,) the weight of frames that called each a surface; L (m,3) the locked points.
-      - within `near` of a locked point that lies in a FLAT box (a wall, the ground, a roof: off_plane's sheets): the
-        HIGH bar, `bars[0]` (a little wrongness there is a second layer on a good wall);
-      - within `near` of a locked point that does not (a trunk, a limb, brush: a shape seen before): the LOW bar,
-        `bars[2]`, and it joins that shape by standing by it;
-      - farther from everything locked: the usual bar, `bars[1]`, and only as part of a piece of `least` points or
-        more, or of a piece that reaches something locked: a loose point in the air is noise at any bar.
-    -> (take (n,) bool, kind (n,) 0 by a flat locked surface / 1 by a shape that is not flat / 2 in the open)."""
+    (n,) the weight of frames that called each a surface, Fc (n,3) their colours; L (m,3) the locked points.
+      - within `near` of a locked point that lies on a FLAT surface (a wall, the ground, a roof): the HIGH bar,
+        `bars[0]` (a little wrongness there is a second layer on a good wall);
+      - within `tree` (3 ft) of a locked point that does NOT (a trunk, a limb, brush, a piece of canopy): the LOW bar,
+        `bars[2]`, and nothing more is asked. THE OWNER, 2026-12-21, of the first rule (a new tree point had to
+        join a locked shape): "The existing views of trees could only be described as scattershots. Trunks are
+        relatively solid, but the canopy is basically just floating pieces (none of which connect to the trunks,
+        but some do connect to each other). So basically, we have mostly only floating tree pieces and we need
+        more floating tree pieces to hopefully make whole trees... Or atleast get a better vague view of trees
+        with more accumulated floating pieces." So a new piece need only stand among the pieces seen before;
+      - farther from everything: the usual bar, `bars[1]`, and only as part of a piece of `least` points or more. (A
+        small piece that merely reaches a locked WALL is not taken for that: the owner's look found "floating noise
+        that hangs off the wall".)
+      - and nothing the colour of a clear sky (blue well over red and green, and bright): "Some of it is blue, so
+        presumably sky noise".
+    -> (take (n,) bool, kind (n,) 0 by a flat locked surface / 1 among shapes that are not flat / 2 in the open)."""
     from scipy.spatial import cKDTree
     n = len(Fp)
     if not n or not len(L):
         return np.zeros(n, bool), np.full(n, 2, np.int8)
     # FLAT: the locked points gathered one a 4 in box, and round each its 32 nearest (about a foot each way on a
-    # sheet): a sheet if they lie within an inch and a half of one plane AND spread 5 in or more both ways along it.
+    # sheet): a sheet if they lie within an inch and a half of one plane AND spread 3 in or more both ways along it.
     # (Tried first, off_plane's boxes: a trunk a foot through is flat a patch at a time, in 1 ft boxes and in 2 ft
     # ones cut across it, and a limb off it was held to the wall's bar.)
     q = np.floor(L / 0.1).astype(np.int64)
     _, first = np.unique(q, axis=0, return_index=True)
     Lc = L[first]
-    tc = cKDTree(Lc)
     k = min(32, len(Lc))
-    _, nbi = tc.query(Lc, k=k, workers=-1)
+    _, nbi = cKDTree(Lc).query(Lc, k=k, workers=-1)
     X = Lc[nbi] - Lc[nbi].mean(1, keepdims=True)
     ev = np.linalg.eigvalsh(np.einsum("nki,nkj->nij", X, X) / k)
     flatC = (np.sqrt(np.maximum(ev[:, 0], 0)) < 0.035) & (np.sqrt(np.maximum(ev[:, 1], 0)) >= 0.08)        # (0.08: a sheet's own edge spreads 4 in the short way)
-    dL, iL = tc.query(Fp, k=1, workers=-1)
-    by = dL < near
-    kind = np.where(by & flatC[iL], 0, np.where(by, 1, 2)).astype(np.int8)
-    ok = Fseen >= np.array([bars[0], bars[2], bars[1]])[kind]          # by kind: flat, a shape not flat, the open
+    dF = cKDTree(Lc[flatC]).query(Fp, k=1, workers=-1)[0] if flatC.any() else np.full(n, np.inf)
+    dT = cKDTree(Lc[~flatC]).query(Fp, k=1, workers=-1)[0] if (~flatC).any() else np.full(n, np.inf)
+    kind = np.where(dF < near, 0, np.where(dT < tree, 1, 2)).astype(np.int8)
+    ok = Fseen >= np.array([bars[0], bars[2], bars[1]])[kind]          # by kind: flat, among shapes not flat, the open
+    if Fc is not None and len(Fc) == n:
+        c = Fc.astype(np.int32)
+        ok &= ~((c[:, 2] > c[:, 0] + 25) & (c[:, 2] > c[:, 1] + 8) & (c[:, 2] > 120))
     lab = pieces(Fp[ok])
     size = np.bincount(lab) if len(lab) else np.zeros(0, int)
-    reach = np.zeros(len(size), bool)
-    if len(lab):
-        np.logical_or.at(reach, lab, by[ok])
-    keep_open = (size[lab] >= least) | reach[lab] if len(lab) else np.zeros(0, bool)
     take = np.zeros(n, bool)
-    take[np.flatnonzero(ok)] = (kind[ok] != 2) | keep_open
+    take[np.flatnonzero(ok)] = (kind[ok] != 2) | (size[lab] >= least) if len(lab) else False
     return take, kind
 
 
@@ -1142,10 +1148,10 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             fx_, fc_ = read_ply(fill)
             fs_ = getattr(read_ply, "more", {}).get("seen")
             fs_ = fs_.astype(np.float64) / 10.0 if fs_ is not None else np.ones(len(fx_))
-            take, kind = fill_bars(fx_, fs_, dref)
+            take, kind = fill_bars(fx_, fs_, dref, fc_)
             cnt = lambda k_: f"{int((take & (kind == k_)).sum()):,} of {int((kind == k_).sum()):,}"
-            print(f"  WHAT ANOTHER WALK WOULD ADD TO THE LOCKED TWIN: {len(fx_):,} points offered; taken {int(take.sum()):,}: by a flat locked surface (a weight of 3 or more asked) {cnt(0)}; by a locked shape that is not flat, a trunk, a limb, brush (0.5 asked) {cnt(1)}; "
-                  f"in the open, over 1 ft from anything locked (1 asked, and a piece of 300 points or one that reaches something locked) {cnt(2)}. The locked twin: {len(dref):,} points, not written to.")
+            print(f"  WHAT ANOTHER WALK WOULD ADD TO THE LOCKED TWIN: {len(fx_):,} points offered; taken {int(take.sum()):,}: by a flat locked surface (a weight of 3 or more asked) {cnt(0)}; within 3 ft of locked shapes that are not flat, a trunk, a limb, a piece of canopy, brush (0.5 asked) {cnt(1)}; "
+                  f"in the open (1 asked, and a piece of 300 points or more) {cnt(2)}. Nothing the colour of a clear sky. The locked twin: {len(dref):,} points, not written to.")
             fill_layers = [("Added by another walk (not locked)", fx_[take], fc_[take]), ("Offered by another walk, taken out by the bars", fx_[~take], fc_[~take])]
         except Exception as e:
             print(f"  (what another walk would add could not be read: {type(e).__name__}: {str(e)[:160]})")

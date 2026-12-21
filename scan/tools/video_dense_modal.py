@@ -1085,8 +1085,14 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         vv, uu = np.nonzero(both)
         d2, _ = held_locally(d1, K, K, (xs[uu].astype(np.float64), ys[vv].astype(np.float64), D[both].astype(np.float64)))
         # ... or where the frame sees something plainly NEARER than the twin's surface there (a thing the first walk
-        # did not have, or missed: 6% nearer or more). Never where it sees FARTHER: the twin says a surface stands there.
-        front_ = wellm & (ds > 0.25) & (ds * np.float32(np.exp(one)) < D * 0.94)
+        # did not have, or missed). Never where it sees FARTHER: the twin says a surface stands there.
+        # (2026-12-21, the owner's look at the first filling: "2 building sections that got added as phantom walls over
+        # existing well-seen walls", and two patches of ground over well-seen ground. "6% nearer" let them in: a wall
+        # 13 ft off drawn 10 in before itself by frames a little out of place, and ground seen at a slant, where an
+        # inch higher is a foot nearer along the sight. So NEARER now means standing clear: 2 ft before the twin's
+        # surface along the sight, or 15% of the distance where that is more. A second copy of a surface seen well
+        # does not stand that clear of it; a limb before a wall does.)
+        front_ = wellm & (ds > 0.25) & (ds * np.float32(np.exp(one)) < D - np.maximum(0.6, 0.15 * D))
         may = np.repeat(np.repeat(~wellm | front_, q, 0), q, 1)
         mfull = np.zeros((H, W), bool); mfull[:may.shape[0], :may.shape[1]] = may
         mfull &= (d2 > 0.25) & (d2 < far)
