@@ -983,7 +983,12 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             print(f"  (the matched points against the dense not said: {type(e).__name__}: {str(e)[:120]})")
     # WHAT IS TAKEN OUT OF THE DENSE POINTS, each kind a layer of its own on the page (off until ticked), so the
     # owner sees what went: strays (statistical outliers), then pieces that touch nothing
+    # ONE LAYER OF DENSE POINTS AND ONE OF MATCHED, NOTHING TAKEN OUT (the owner, 2026-12-21: "let's get rid of the
+    # other taken out boxes entirely and call tsdf7 the best version. Then just give me a manual eraser tool with a
+    # depth limit slider so i can remove the phantom points myself"). The rules below are still counted and said,
+    # for the record of what each would take; no layer is made of any, and the page's rubber does the taking out.
     out_layers = []
+    dref_all, drefc_all = dref, drefc
     if len(dref) > 1000:
         try:
             # THE OWNER'S RULE (2026-12-20), in place of the one on how far a point's 16 nearest are ("Very few of the
@@ -998,9 +1003,9 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             fl = np.zeros(len(dref), bool)
             fl[~st & ~hung] = floating(dref[~st & ~hung])
             thin_ &= ~fl
-            print(f"  AMONG THE DENSE POINTS ({len(dref):,}), by how many others stand within 6 in of each (lowest tenth/middle/highest tenth {pct(nb, 10):.0f}/{pct(nb, 50):.0f}/{pct(nb, 90):.0f}): under 6, taken out (a layer, unticked): {int(st.sum()):,} ({100 * st.mean():.1f}%); "
-                  f"6 to 14 (a layer, drawn): {int(thin_.sum()):,} ({100 * thin_.mean():.1f}%); pieces that touch nothing (boxes of 6 in that touch are one piece; any but the largest, under 4,000 points; a layer, drawn): {int(fl.sum()):,} ({100 * fl.mean():.1f}%). "
-                  f"HUNG OFF A FLAT SURFACE, taken out (a layer, unticked: in a 1 ft box where seven points in eight lie within 1 in of one flat sheet, the points more than 1.6 in off it): {int(hung.sum()):,} ({100 * hung.mean():.1f}%). Left: {int((~st & ~fl & ~thin_ & ~hung).sum()):,}.")
+            print(f"  AMONG THE DENSE POINTS ({len(dref):,}), by how many others stand within 6 in of each (lowest tenth/middle/highest tenth {pct(nb, 10):.0f}/{pct(nb, 50):.0f}/{pct(nb, 90):.0f}): under 6: {int(st.sum()):,} ({100 * st.mean():.1f}%); "
+                  f"6 to 14: {int(thin_.sum()):,} ({100 * thin_.mean():.1f}%); pieces that touch nothing (boxes of 6 in that touch are one piece; any but the largest, under 4,000 points): {int(fl.sum()):,} ({100 * fl.mean():.1f}%). "
+                  f"HUNG OFF A FLAT SURFACE (in a 1 ft box where seven points in eight lie within 1 in of one flat sheet, the points more than 1.6 in off it): {int(hung.sum()):,} ({100 * hung.mean():.1f}%). (All counted only: no layer is made of any.)")
             out_layers = [("The video, dense: taken out, hung off a flat surface", dref[hung], drefc[hung]),
                           ("The video, dense: taken out, under 6 other points within 6 in", dref[st], drefc[st]),
                           ("The video, dense: 6 to 14 other points within 6 in (untick to hide)", dref[thin_], drefc[thin_]),
@@ -1038,11 +1043,13 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     # more cross; frames taken a step apart cross at a narrow angle, and along the sight such a point can be inches
     # off. Counted by the same rule as the dense (the flat sheets being the dense points'), and taken out as a
     # layer of their own, unticked.
+    out_layers, dref, drefc = [], dref_all, drefc_all
     ref_hung = np.zeros(len(ref), bool)
     if len(dref) > 1000 and len(ref):
         try:
             ref_hung = off_plane(np.concatenate([dref, ref]))[len(dref):]
-            print(f"  THE MATCHED POINTS HUNG OFF A FLAT SURFACE (by the same rule, the flat sheets being the dense points'): {int(ref_hung.sum()):,} of {len(ref):,} ({100 * ref_hung.mean():.1f}%), taken out (a layer, unticked).")
+            print(f"  THE MATCHED POINTS HUNG OFF A FLAT SURFACE (by the same rule, the flat sheets being the dense points'): {int(ref_hung.sum()):,} of {len(ref):,} ({100 * ref_hung.mean():.1f}%) (counted; left in their layer).")
+            ref_hung[:] = False
         except Exception as e:
             print(f"  (the matched points hung off a flat surface not counted: {type(e).__name__}: {str(e)[:120]})")
     R_all = np.concatenate([ref, dref]) if len(dref) else ref

@@ -13,7 +13,8 @@ const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);
 const walk = q.get('walk'), made = (q.get('made') || 'colmap').replace(/[^a-z0-9-]/g, '');
 const LAYER_COL = { ref: '#e2e8f0', app: '#f87171', path: '#facc15' };
-const uni = { size: { value: 3 }, px: { value: 1 }, mode: { value: 0 }, hmax: { value: 1e6 }, y0: { value: 0 }, far: { value: 0.3 } };
+const uni = { size: { value: 3 }, px: { value: 1 }, mode: { value: 0 }, hmax: { value: 1e6 }, y0: { value: 0 }, far: { value: 0.3 }, reach: { value: 3 }, erasing: { value: 0 } };
+let goneAttr = null;          // one byte a point: 1 = rubbed out (erasing() below)
 let renderer, scene, camera, controls;
 const objs = [];
 
@@ -26,6 +27,7 @@ async function main() {
   build(T);
   ui(T);
   measuring(T);
+  erasing(T);
   const N = T.hdr.numbers || {};
   $('#status').textContent = `${T.hdr.n.toLocaleString()} points.`;
   $('#numbers').textContent = N.wanderIn ? `The app's camera against the video's over the whole walk: ${N.wanderIn[0]} in in the middle, ${N.wanderIn[2]} in on 95%. Fifteen seconds at a time: ${N.steadyIn[0]} in. ${N.laid?.toLocaleString()} of ${N.frames?.toLocaleString()} frames solved, ${N.pathFt?.toLocaleString()} ft of path.` : '';
@@ -43,6 +45,7 @@ function build(T) {
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.maxDistance = 600; controls.minDistance = 0.2;
   const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true);
+  goneAttr = new THREE.BufferAttribute(new Uint8Array(T.hdr.n), 1);
   // the ground is about a camera's height under the path: "hide above" counts from there
   const path = T.layers.find((l) => l.kind === 'path');
   if (path?.n) {
@@ -56,8 +59,8 @@ function build(T) {
   }
   const shader = {
     vertexShader: `
-      attribute vec4 col;
-      uniform float size, px, mode, hmax, y0, far, big; uniform vec3 lcol; uniform float isApp;
+      attribute vec4 col; attribute float gone;
+      uniform float size, px, mode, hmax, y0, far, big, reach, erasing; uniform vec3 lcol; uniform float isApp;
       varying vec3 vC;
       void main() {
         vec3 p = position * 0.01;
@@ -67,8 +70,9 @@ function build(T) {
         float t = clamp(off / far, 0.0, 1.0);
         vec3 heat = t < 0.5 ? mix(vec3(0.13, 0.77, 0.37), vec3(0.98, 0.8, 0.08), t * 2.0) : mix(vec3(0.98, 0.8, 0.08), vec3(0.94, 0.27, 0.27), t * 2.0 - 1.0);
         vC = mode < 0.5 ? col.rgb : mode < 1.5 ? lcol : (isApp > 0.5 ? heat : vec3(0.35, 0.4, 0.48));
-        bool gone = p.y - y0 > hmax || d < 0.05;
-        gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+        if (erasing > 0.5 && d < reach && big < 1.5) vC = mix(vC, vec3(1.0, 0.2, 0.75), 0.5);   // within the rubber's reach
+        bool out_ = p.y - y0 > hmax || d < 0.05 || gone > 0.5;
+        gl_Position = out_ ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
         gl_PointSize = clamp(size * big * px * 3.0 / max(d, 0.4), 1.0 * px, 16.0 * px);
       }`,
     fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }',
@@ -81,7 +85,7 @@ function build(T) {
     let pts = null;
     if (l.n) {
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', pos); geo.setAttribute('col', col);
+      geo.setAttribute('position', pos); geo.setAttribute('col', col); geo.setAttribute('gone', goneAttr);
       geo.setDrawRange(l.start, l.n);
       pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
     }
@@ -108,7 +112,9 @@ function ui(T) {
     const lab = document.createElement('label');
     // to begin with: the reference and the app's points as placed; the swapped ones and the paths are a tick away
     // what was taken out of a layer (strays, floating pieces) is there to be looked at, and starts unticked
-    const on = (o.layer.kind === 'ref' && !/taken out/.test(o.layer.name)) || (o.layer.kind === 'app' && !/video's camera poses/.test(o.layer.name));
+    // (the matched points start unticked too, 2026-12-21, the owner: "essentially all of the noise is in that layer...
+    // Including the tree noise")
+    const on = (o.layer.kind === 'ref' && !/taken out|matched points/.test(o.layer.name)) || (o.layer.kind === 'app' && !/video's camera poses/.test(o.layer.name));
     lab.innerHTML = `<input type="checkbox" ${on ? 'checked' : ''}> <i style="background:${o.colour}"></i> ${o.layer.name} <span class="dim">${o.layer.n.toLocaleString()}</span>`;
     lab.title = o.layer.say || '';
     if (o.pts) o.pts.visible = on;
@@ -132,7 +138,8 @@ function measuring(T) {
   const dot = (v, c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: c, depthTest: false })); m.position.copy(v); m.renderOrder = 9; marks.add(m); };
   const idle = 'Tap a dot to turn the view about it.';
   const clear = () => { picks = []; marks.clear(); say.textContent = on ? 'Tap the first point.' : idle; $('#tape-row').hidden = true; };
-  btn.addEventListener('click', () => { on = !on; btn.setAttribute('aria-pressed', String(on)); btn.style.background = on ? '#0e7490' : '#1e293b'; clear(); });
+  btn.addEventListener('click', () => { on = !on; btn.setAttribute('aria-pressed', String(on)); btn.style.background = on ? '#0e7490' : '#1e293b'; if (on) document.dispatchEvent(new CustomEvent('measure-on')); clear(); });
+  document.addEventListener('erase-on', () => { if (on) btn.click(); });
   say.textContent = idle;
   // where the view turns about, shown for a moment when it is moved
   const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfde047, depthTest: false, transparent: true, opacity: 0 }));
@@ -155,7 +162,7 @@ function measuring(T) {
       const a = o.layer.start * 3, b = a + o.layer.n * 3, P = T.pos;
       for (let i = a; i < b; i += 3) {
         const x = P[i] * 0.01, y = P[i + 1] * 0.01, z = P[i + 2] * 0.01;
-        if (y - y0 > hmax) continue;
+        if (y - y0 > hmax || goneAttr.array[i / 3]) continue;
         const w = m[3] * x + m[7] * y + m[11] * z + m[15];
         if (w < 0.05) continue;
         const sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * W, sy = (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * H;
@@ -170,6 +177,7 @@ function measuring(T) {
   stage.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   stage.addEventListener('pointerup', (e) => {
     const d = down; down = null;
+    if (uni.erasing.value > 0.5) return;               // the rubber has the finger (erasing() below)
     if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 500) return;
     const r = renderer.domElement.getBoundingClientRect();
     const v = pick(e.clientX - r.left, e.clientY - r.top);
@@ -194,13 +202,34 @@ function measuring(T) {
   const lines = new THREE.Group(); scene.add(lines);
   const ftin = (mm) => { const i = mm / 0.0254, f = Math.floor(i / 12); return `${f} ft ${(i - f * 12).toFixed(1)} in`; };
   let tapes = [];
-  const read = async () => { const r = await fetch(tapesUrl, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) return []; const j = await r.json().catch(() => null); return Array.isArray(j?.tapes) ? j.tapes : []; };
+  /* THE POINTS ARE KEPT IN THE WALK'S OWN FRAME (w: 1), 2026-12-21. A view's file counts its points from its own
+     middle (reference-file.js), and the first tapes were kept as the view gave them: right in the view they were
+     measured in, a little off in any other (each view's middle is a little elsewhere). So a tape now adds the
+     view's middle when kept and takes this view's away when drawn; one kept the old way is put right by the middle
+     of the view it names (that view's header, reference-<made>.json). */
+  const MID = (T.hdr.middle || [0, 0, 0]);
+  const mids = new Map([[made, MID]]);
+  const midOf = async (m) => {
+    if (!mids.has(m)) { let v = null; try { const r = await fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=reference-${encodeURIComponent(m)}.json`, { credentials: 'same-origin' }); if (r.ok) v = (await r.json()).middle || null; } catch { v = null; } mids.set(m, v); }
+    return mids.get(m);
+  };
+  const read = async () => {
+    const r = await fetch(tapesUrl, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) return [];
+    const j = await r.json().catch(() => null); const list = Array.isArray(j?.tapes) ? j.tapes : [];
+    for (const t of list) {
+      if (t.w) continue;
+      const m = await midOf(t.made || made);
+      if (m) { t.a = t.a.map((x, k) => Math.round((x + m[k]) * 1000) / 1000); t.b = t.b.map((x, k) => Math.round((x + m[k]) * 1000) / 1000); t.w = 1; }
+    }
+    return list;
+  };
+  const here = (p) => (new THREE.Vector3(p[0] - MID[0], p[1] - MID[1], p[2] - MID[2]));
   const write = async (list) => { const r = await fetch(tapesUrl, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tapes: list }) }); if (!r.ok) throw new Error(`not saved (${r.status})`); };
   const show = () => {
     lines.clear();
     const box = $('#tapes'); box.textContent = '';
     tapes.forEach((t, i) => {
-      const a = new THREE.Vector3(...t.a), b = new THREE.Vector3(...t.b);
+      const a = t.w ? here(t.a) : new THREE.Vector3(...t.a), b = t.w ? here(t.b) : new THREE.Vector3(...t.b);
       const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0xfbbf24, depthTest: false })); ln.renderOrder = 7; lines.add(ln);
       for (const v of [a, b]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 6), new THREE.MeshBasicMaterial({ color: 0xfbbf24, depthTest: false })); m.position.copy(v); m.renderOrder = 7; lines.add(m); }
       const off = (t.here - t.tape) / 0.0254;
@@ -228,7 +257,7 @@ function measuring(T) {
     const f = Number($('#tape-ft').value || 0), i = Number($('#tape-in').value || 0), out = $('#tape-say');
     if (picks.length !== 2) { out.textContent = 'Measure between two points first.'; return; }
     if (!(f >= 0) || !(i >= 0) || f * 12 + i <= 0) { out.textContent = 'What did the tape say? Feet, inches, or both.'; return; }
-    const t = { at: Date.now(), made, a: picks[0].toArray().map((x) => Math.round(x * 1000) / 1000), b: picks[1].toArray().map((x) => Math.round(x * 1000) / 1000), here: Math.round(picks[0].distanceTo(picks[1]) * 1000) / 1000, tape: Math.round((f * 12 + i) * 0.0254 * 1000) / 1000, note: $('#tape-note').value.trim().slice(0, 80) };
+    const t = { at: Date.now(), made, w: 1, a: picks[0].toArray().map((x, k) => Math.round((x + MID[k]) * 1000) / 1000), b: picks[1].toArray().map((x, k) => Math.round((x + MID[k]) * 1000) / 1000), here: Math.round(picks[0].distanceTo(picks[1]) * 1000) / 1000, tape: Math.round((f * 12 + i) * 0.0254 * 1000) / 1000, note: $('#tape-note').value.trim().slice(0, 80) };
     out.textContent = 'Saving…';
     try {
       const now = [...(await read()), t];          // read again first: another view may have added one meanwhile
@@ -238,6 +267,130 @@ function measuring(T) {
     } catch (e) { out.textContent = `Could not be saved: ${e.message}`; }
   });
   read().then((l) => { tapes = l; show(); }).catch(() => {});
+}
+
+/* A RUBBER (the owner, 2026-12-21: "just give me a manual eraser tool with a depth limit slider so i can remove the
+   phantom points myself"). Rubber on: one finger dragged over the picture rubs out the shown points under it, but
+   only those NEARER THE EYE THAN THE REACH (the slider); what is within reach is tinted pink, so a piece of wall hung
+   before the real wall is turned to face, the reach set between the two, and only the piece goes. Two fingers still
+   turn, move and zoom the view. Undo takes back the last stroke; "Put everything back" all of them. What is rubbed
+   out is kept beside the walk (the twin part erased-reference-<made>.json: the points themselves, in the walk's own
+   frame, so it outlives the page being made again) a moment after each stroke, and rubbed out again when the page
+   is next opened. Nothing is taken out of the reference's own file. */
+function erasing(T) {
+  const stage = $('#stage'), btn = $('#erase'), say = $('#erase-say'), gone = goneAttr.array;
+  const url = `/api/scan/twin?walk=${encodeURIComponent(walk)}&part=erased-reference-${encodeURIComponent(made)}.json`;
+  const MID = (T.hdr.middle || [0, 0, 0]).map((x) => Math.round(x * 100));
+  let on = false, strokes = [], cand = null, stroke = null, last = null, saveT = 0, fingers = new Set();
+  const count = () => { let n = 0; for (let i = 0; i < gone.length; i++) n += gone[i]; return n; };
+  const reachFt = () => { const v = Number($('#reach').value); return 1.5 * (100 / 1.5) ** (v / 100); };       // 1.5 ft to 100 ft
+  const setReach = () => { const f = reachFt(); uni.reach.value = f / 3.281; $('#reach-say').textContent = `only what is nearer than ${f < 10 ? f.toFixed(1) : Math.round(f)} ft (tinted pink)`; };
+  $('#reach').addEventListener('input', setReach); setReach();
+  const tell = (extra = '') => { const n = count(); say.textContent = `${n ? `${n.toLocaleString()} points rubbed out. ` : ''}${extra}`; $('#erase-undo').disabled = !strokes.length; $('#erase-all').disabled = !n; };
+  const turn = (v) => {
+    on = v; uni.erasing.value = on ? 1 : 0;
+    btn.setAttribute('aria-pressed', String(on)); btn.style.background = on ? '#be185d' : '#1e293b';
+    $('#erase-row').hidden = !on;
+    // one finger is the rubber's; two still work the view
+    controls.touches.ONE = on ? -1 : THREE.TOUCH.ROTATE; controls.mouseButtons.LEFT = on ? -1 : THREE.MOUSE.ROTATE;
+    if (on) document.dispatchEvent(new CustomEvent('erase-on'));
+    tell(on ? 'Drag one finger over what is to go; two fingers move the view.' : '');
+  };
+  btn.addEventListener('click', () => turn(!on));
+  document.addEventListener('measure-on', () => { if (on) turn(false); });
+
+  // the shown points within reach, and where each stands on the screen: found once when a stroke begins (the view
+  // does not move under one finger)
+  const begin = () => {
+    const r = renderer.domElement.getBoundingClientRect(), W = r.width, H = r.height;
+    const m = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+    const reach = uni.reach.value, hmax = uni.hmax.value, y0 = uni.y0.value, P = T.pos;
+    const scan = (fill) => {
+      let n = 0;
+      for (const o of objs) {
+        if (!o.pts || !o.pts.visible || o.layer.kind === 'path') continue;
+        const a = o.layer.start, b = a + o.layer.n;
+        for (let k = a; k < b; k++) {
+          if (gone[k]) continue;
+          const x = P[k * 3] * 0.01, y = P[k * 3 + 1] * 0.01, z = P[k * 3 + 2] * 0.01;
+          if (y - y0 > hmax) continue;
+          const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+          if (w < 0.05 || w >= reach) continue;
+          const sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * W, sy = (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * H;
+          if (sx < -40 || sy < -40 || sx > W + 40 || sy > H + 40) continue;
+          if (fill) { fill.i[n] = k; fill.x[n] = sx; fill.y[n] = sy; }
+          n++;
+        }
+      }
+      return n;
+    };
+    const n = scan(null);
+    cand = { i: new Uint32Array(n), x: new Float32Array(n), y: new Float32Array(n), n };
+    scan(cand);
+  };
+  const rub = (x0, y0, x1, y1) => {
+    const R = Number($('#brush').value), R2 = R * R, dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy;
+    let hit = 0;
+    for (let k = 0; k < cand.n; k++) {
+      const px = cand.x[k], py = cand.y[k];
+      if (px > 1e8) continue;
+      let t = L2 ? ((px - x0) * dx + (py - y0) * dy) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = px - (x0 + t * dx), ey = py - (y0 + t * dy);
+      if (ex * ex + ey * ey > R2) continue;
+      gone[cand.i[k]] = 1; stroke.push(cand.i[k]); cand.x[k] = 1e9; hit++;
+    }
+    if (hit) goneAttr.needsUpdate = true;
+  };
+  const at = (e) => { const r = renderer.domElement.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const end = () => {
+    if (stroke && stroke.length) { strokes.push(Uint32Array.from(stroke)); keepSoon(); }
+    stroke = null; cand = null; last = null; tell();
+  };
+  stage.addEventListener('pointerdown', (e) => {
+    if (!on) return;
+    fingers.add(e.pointerId);
+    if (fingers.size > 1) { end(); return; }                    // a second finger: the view's, not the rubber's
+    begin(); stroke = []; last = at(e); rub(last[0], last[1], last[0], last[1]);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!on || !stroke || fingers.size !== 1) return;
+    const p = at(e); rub(last[0], last[1], p[0], p[1]); last = p;
+  });
+  const up = (e) => { fingers.delete(e.pointerId); if (on && stroke) end(); };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up); stage.addEventListener('pointerleave', up);
+  $('#erase-undo').addEventListener('click', () => { const s = strokes.pop(); if (!s) return; for (const k of s) gone[k] = 0; goneAttr.needsUpdate = true; keepSoon(); tell('The last stroke is back.'); });
+  $('#erase-all').addEventListener('click', () => { if (!confirm('Put back everything that was rubbed out in this view?')) return; gone.fill(0); strokes = []; goneAttr.needsUpdate = true; keepSoon(); tell('Everything is back.'); });
+
+  // kept beside the walk: the rubbed-out points themselves (cm in the walk's own frame, three Int32 a point)
+  const pack = () => {
+    const n = count(), a = new Int32Array(n * 3); let q = 0;
+    for (let k = 0; k < gone.length; k++) if (gone[k]) { a[q++] = T.pos[k * 3] + MID[0]; a[q++] = T.pos[k * 3 + 1] + MID[1]; a[q++] = T.pos[k * 3 + 2] + MID[2]; }
+    const u = new Uint8Array(a.buffer); let b = '';
+    for (let o = 0; o < u.length; o += 0x8000) b += String.fromCharCode.apply(null, u.subarray(o, o + 0x8000));
+    return { v: 1, made, n, cm: btoa(b) };
+  };
+  const keep = async () => {
+    try {
+      const body = JSON.stringify(pack());
+      if (body.length > 7.5e6) { tell('Too much is rubbed out to be kept (about 400,000 points is the most): it stays only until this page is closed.'); return; }
+      const r = await fetch(url, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body });
+      tell(r.ok ? 'Kept.' : `Not kept (${r.status}).`);
+    } catch (e) { tell(`Not kept: ${e.message}`); }
+  };
+  const keepSoon = () => { clearTimeout(saveT); saveT = setTimeout(keep, 1500); };
+  // what was rubbed out before, rubbed out again
+  (async () => {
+    try {
+      const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) return;
+      const j = await r.json(); if (!j?.cm) return;
+      const bin = atob(j.cm), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+      const a = new Int32Array(u.buffer), key = (x, y, z) => ((x + 65536) * 131072 + (y + 65536)) * 131072 + (z + 65536);
+      const set = new Set(); for (let k = 0; k < a.length; k += 3) set.add(key(a[k] - MID[0], a[k + 1] - MID[1], a[k + 2] - MID[2]));
+      let n = 0;
+      for (let k = 0; k < gone.length; k++) if (set.has(key(T.pos[k * 3], T.pos[k * 3 + 1], T.pos[k * 3 + 2]))) { gone[k] = 1; n++; }
+      if (n) { goneAttr.needsUpdate = true; say.textContent = `${n.toLocaleString()} points rubbed out before are rubbed out again.`; }
+    } catch { /* nothing kept, or not readable: nothing rubbed out */ }
+  })();
 }
 
 main().catch((e) => { $('#status').textContent = `Could not be shown: ${e.message}`; });

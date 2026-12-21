@@ -49,6 +49,16 @@
     <button type="button" id="measure" aria-pressed="false" style="font:inherit;padding:8px 11px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#e2e8f0">Measure between two points</button>
     <strong id="measure-say"></strong>
   </div>
+  <div class="row">
+    <button type="button" id="erase" aria-pressed="false" class="small">Rubber: rub points out</button>
+    <strong id="erase-say"></strong>
+  </div>
+  <div class="row" id="erase-row" hidden>
+    <label>Reach <input type="range" id="reach" min="0" max="100" value="35"> <span id="reach-say"></span></label>
+    <label>Rubber's size <input type="range" id="brush" min="8" max="60" value="24"></label>
+    <button type="button" id="erase-undo" class="small" disabled>Undo the last stroke</button>
+    <button type="button" id="erase-all" class="small" disabled>Put everything back</button>
+  </div>
   <div class="row" id="tape-row" hidden>
     <label>The tape said <input type="number" id="tape-ft" inputmode="decimal" min="0" step="1" class="num"> ft <input type="number" id="tape-in" inputmode="decimal" min="0" step="0.1" class="num"> in</label>
     <label>What it is <input type="text" id="tape-note" maxlength="80" placeholder="optional" class="txt"></label>

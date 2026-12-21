@@ -10030,3 +10030,37 @@ DONE ON IT (S10 50716736577, tsdf8: tsdf7's settings and):
     layer of their own, unticked. So by this count the matched points layer holds more of such points than the
     dense one did. NOT KNOWN: whether these are the points the owner sees (asked: untick the matched points).
   MODAL: one fusing more, about $0.25. RUNNING TOTAL ABOUT $29.35 of $40.
+
+## 210. tsdf7 is the version; a rubber on the page (2026-12-21)
+
+THE OWNER, 2026-12-21: "I just checked before you sent the new view. They are not that layer. But i did just realize
+that essentially all of the noise is in that layer... Including the tree noise. I call it tree noise because it's
+gray to white points, but it's clustered around real tree canopies... Most of what I'm calling tree noise doesn't
+correspond to any actual parts of the tree, but when viewed as a whole it shows the approximate shape of distant tree
+canopy. The newest view does indeed mostly remove the phantom wall, but it takes too much from the trees. Turning off
+matched points and "the video matched points taken out, hung off a flat wall" but leaving everything else on provides
+a pretty good view. It's sparse for the trees because the tree noise is gone... But what it does have is clean. So,
+let's get rid of the other taken out boxes entirely and call tsdf7 the best version. Then just give me a manual
+eraser tool with a depth limit slider so i can remove the phantom points myself".
+
+SO (the owner's decisions, not findings):
+  - THE VERSION IS tsdf7 (the second mend's cameras; Depth Anything 3 at 504 on every frame; each frame held to the
+    matched points, once and place by place; the signed-distance field in 1.2 in boxes, cut off 2.0 in before and
+    behind or 1.25% of the distance, by the distance from the surface, the slant never under 0.35; open air at 0.3).
+    tsdf8's open air at full weight "takes too much from the trees": not kept (the rule is in the code and is what
+    a new fusing would do: TO BE SET BACK or made a choice before the next fusing).
+  - The grey-white points about the canopies are the MATCHED points' (the owner's eye), not the dense ones': the
+    "tree noise" of 205-206 was looked for in the wrong layer.
+  - No layer is taken out by a rule. The page file holds one layer of dense points and one of matched (the rules
+    are still counted in the log); the matched points start unticked.
+
+A RUBBER ON THE PAGE (scan/public/reference-view.js erasing()): one finger dragged over the picture rubs out the
+shown points under it that are NEARER THE EYE THAN THE REACH (a slider, 1.5 to 100 ft; what is within reach is
+tinted pink); two fingers still work the view; the rubber's size is a slider; Undo the last stroke; Put everything
+back. Kept beside the walk a moment after each stroke (the twin part erased-reference-<made>.json: the points
+themselves, cm in the walk's own frame) and rubbed out again when the page opens. The reference's own file is not
+changed. Tried in a phone-sized browser on a made-up file: nothing goes beyond the reach; a stroke, undo, a stroke,
+kept, and after a reload the same points gone.
+ALSO: the tapes are now kept in the walk's own frame (each view's file counts from its own middle, so a tape kept
+as one view gave it sat a little off in another; the five kept before are put right by the middle of the view they
+name).
