@@ -627,7 +627,14 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
             if not (isb.any() or isf.any()):
                 continue
             w = 1.0 / z.clamp(min=1.5)
-            wn = torch.where(isb, w, torch.where(isf, w * free, torch.zeros_like(w)))
+            # OPEN AIR SAID OUTRIGHT WHERE THE FRAME SEES WELL PAST (2026-12-21, the owner: a piece of wall hung feet
+            # from where it belongs, there with the local holding and without it, and a sheet over a deck). A piece
+            # drawn in the wrong place by one stretch of frames stands where other passes look straight through,
+            # feet past it; at `free` (0.3) of the weight it took five such frames to outvote three that drew it.
+            # So a frame that sees more than five cut-offs past a box says open air at full weight; one that sees
+            # only a little past (its depth may just be a little long) still at `free`.
+            past = (df - z) * torch.where(df < 1e5, cs, torch.ones_like(cs)) > 5 * torch.clamp(grow[0] * df.clamp(max=far), min=front)
+            wn = torch.where(isb, w, torch.where(isf, torch.where(past, w, w * free), torch.zeros_like(w)))
             tn = torch.where(isb, (sdf / frv).clamp(-1, 1), torch.ones_like(w))
             to, wo = T[idx].float(), Wt[idx].float()
             ws = wo + wn
@@ -676,7 +683,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
             # near here" (a frame 10 ft off counts a third). `open`: of all the frames that spoke of that box, the
             # share (by weight) that said "open air": a point hung in front of a wall is one most frames saw past.
             cs_, ws_ = torch.where(mine, C8[cr], Cn[cr]), torch.where(mine, W8[cr], Wn[cr])
-            fw = (ws_ - cs_).clamp(min=0) / free
+            fw = (ws_ - cs_).clamp(min=0)          # (open air's weight as counted: in part at `free`)
             seens.append(cs_.cpu()); opens.append((fw / (cs_ + fw).clamp(min=1e-6)).cpu())
     if not pts:
         return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), dict(out, points=0, boxes_with_weight=held)

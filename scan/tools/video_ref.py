@@ -1033,6 +1033,18 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                 # (the layer of high bright grey points is no longer cut out: it took 12% of the high points and told nothing)
         except Exception as e:
             print(f"  (the colour of the high points not counted: {type(e).__name__}: {str(e)[:160]})")
+    # THE MATCHED POINTS HUNG OFF A FLAT SURFACE (2026-12-21: the owner still sees points floating off the wall with
+    # the dense ones hung off it taken out). A matched point is placed where the lines of sight of three frames or
+    # more cross; frames taken a step apart cross at a narrow angle, and along the sight such a point can be inches
+    # off. Counted by the same rule as the dense (the flat sheets being the dense points'), and taken out as a
+    # layer of their own, unticked.
+    ref_hung = np.zeros(len(ref), bool)
+    if len(dref) > 1000 and len(ref):
+        try:
+            ref_hung = off_plane(np.concatenate([dref, ref]))[len(dref):]
+            print(f"  THE MATCHED POINTS HUNG OFF A FLAT SURFACE (by the same rule, the flat sheets being the dense points'): {int(ref_hung.sum()):,} of {len(ref):,} ({100 * ref_hung.mean():.1f}%), taken out (a layer, unticked).")
+        except Exception as e:
+            print(f"  (the matched points hung off a flat surface not counted: {type(e).__name__}: {str(e)[:120]})")
     R_all = np.concatenate([ref, dref]) if len(dref) else ref
 
     # the app's points, as placed and with the poses swapped
@@ -1113,7 +1125,9 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         for nm_, P_, c_ in out_layers:
             if len(P_):
                 layers.append((nm_, "ref", "", P_, c_, None))
-    layers.append(("The video, matched points", "ref", "points found in three frames or more and solved with the cameras", ref, refc, None))
+    layers.append(("The video, matched points", "ref", "points found in three frames or more and solved with the cameras", ref[~ref_hung], refc[~ref_hung], None))
+    if ref_hung.any():
+        layers.append(("The video, matched points: taken out, hung off a flat surface", "ref", "", ref[ref_hung], refc[ref_hung], None))
     layers.append(("The app's points, as it placed them", "app", "the walk's own points; the extra byte is the distance to the video's nearest point, 2 cm a step", app[k_app], col_app, ex(da)))
     layers.append(("The app's points, with the video's camera poses", "app", "the same points, the app's camera pose at each moment swapped for the video's", sw[k_app], col_app, ex(ds)))
     layers.append(("The camera's path by the video", "path", "", Cmp["Cw"][ok], np.tile(np.array([[250, 204, 21]], np.uint8), (int(ok.sum()), 1)), None))
