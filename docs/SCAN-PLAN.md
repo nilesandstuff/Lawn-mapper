@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $29.10 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $29.35 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9042,6 +9042,7 @@ the running total is the last line of this list).
     fusings as a signed-distance field (15 min of an L4 in all) about $0.35. RUNNING TOTAL ABOUT $27.75.
   2026-12-20 (208): five more fusings (32 min of an L4 with 48 GB) about $0.70. RUNNING TOTAL ABOUT $28.45.
   2026-12-20 (209): three more fusings (30 min) about $0.65. RUNNING TOTAL ABOUT $29.10.
+  2026-12-21 (209): one more fusing, about $0.25. RUNNING TOTAL ABOUT $29.35.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10009,3 +10010,23 @@ HARD, THE NOISE RULES:
     (drawn). 3,825,456 left in the main layer; the page 27.3 MB. Whether the 0.8% is the noise the owner sees is
     the owner's to say. Given to the owner: tsdf7 (held place by place) and tsdf6 (not held; the slant never
     under 0.2 there), for the hung-off piece of wall.
+
+THE OWNER'S LOOK AT tsdf7 AND tsdf6 (2026-12-21): "1. No the floating points are still there. In both of the most
+recent ones 2. The phantom wall is still there in both. And tsdf6 actually has a new floating surface on the deck
+(which is like 20 feet away from the floating wall). Its not there in tsdf7. 3. Yes the contour lines are gone".
+  - So the local holding did NOT make the hung-off piece of wall (209's speculation is not borne out), and without
+    it there is one sheet more. And the contour lines were the slant.
+
+DONE ON IT (S10 50716736577, tsdf8: tsdf7's settings and):
+  - A FRAME THAT SEES WELL PAST A BOX SAYS OPEN AIR AT FULL WEIGHT (more than five cut-offs past it: 10 in, or 5%
+    of its distance); one that sees only a little past still at 0.3. HARD: 3,778,878 points (tsdf7: 3,935,051),
+    11,480 faces (11,917), over 6 in thick 16% (17%), floating pieces 1.4% (1.6%), matched points more than 2 in
+    before the dense surface 6% (6%). Whether the piece of wall and the sheet are gone, and what it cost the
+    trees, is the owner's to see. SPECULATION: the piece is drawn by one stretch of frames the solve set a foot or
+    two off (it is by the stretch where the two paths sit apart, 206), and stood because at 0.3 it took five
+    frames looking through it to outvote three that drew it.
+  - THE MATCHED POINTS HUNG OFF A FLAT SURFACE, by the same rule as the dense (the sheets being the dense
+    points'): 68,515 of 868,022, 7.9%, twice as many as the dense points so taken (32,116, 0.8%). Taken out as a
+    layer of their own, unticked. So by this count the matched points layer holds more of such points than the
+    dense one did. NOT KNOWN: whether these are the points the owner sees (asked: untick the matched points).
+  MODAL: one fusing more, about $0.25. RUNNING TOTAL ABOUT $29.35 of $40.
