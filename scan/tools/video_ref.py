@@ -705,6 +705,21 @@ def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.0
     w = np.where(isL, 0.0, np.maximum(Fseen[np.maximum(who, 0)], 1e-3))
     x_, z_ = np.where(isL, 0.0, Fp[np.maximum(who, 0), 0]), np.where(isL, 0.0, Fp[np.maximum(who, 0), 2])
     x0, z0 = (scol // M + origin[0] + 0.5) * cell, (scol % M + origin[2] + 0.5) * cell      # each stack's own column's middle
+    # THE SHEET IS THE STACK'S HEAVIEST HEIGHT, NOT THE MEAN OF ITS LAYERS (2026-12-22, measured on the second capture:
+    # in the middle stack 79% of the weight lies within an inch of one height and the rest is scraps at others; over
+    # only the points with a weight of 1 or more the span off the plane is 0.9 in, over all of them 1.8. A mean of
+    # the layers stands between them, where no look put the ground.) Each stack's points in half-inch steps of
+    # height from its lowest: the step that, with the two beside it, holds most weight; only the points of those
+    # three steps say where the sheet is. The others are still drawn onto it.
+    NB_ = 40
+    bn_ = np.clip(np.floor((y - ymin[sid]) / 0.0127).astype(np.int64), 0, NB_ - 1)
+    Hh_ = np.bincount(sid * NB_ + bn_, w, ns * NB_).reshape(ns, NB_)
+    Hw_ = Hh_.copy(); Hw_[:, 1:] += Hh_[:, :-1]; Hw_[:, :-1] += Hh_[:, 1:]
+    best_ = Hw_.argmax(1)
+    w_all = w
+    w = np.where(np.abs(bn_ - best_[sid]) <= 1, w, 0.0)
+    said["main_share"] = [round(float(np.percentile((Hw_.max(1) / np.maximum(Hh_.sum(1), 1e-9))[~locked & ~tall & (Hh_.sum(1) > 0)], p_)), 2) for p_ in (20, 50, 80)] if (~locked & ~tall & (Hh_.sum(1) > 0)).any() else [0, 0, 0]
+    del Hh_, Hw_
     mom = lambda v: np.bincount(sid, w * v, ns)
     S = {"1": mom(1.0), "x": mom(x_), "z": mom(z_), "y": mom(y), "xx": mom(x_ * x_), "xz": mom(x_ * z_), "zz": mom(z_ * z_), "xy": mom(x_ * y), "zy": mom(z_ * y)}
     Ym = S["y"] / np.maximum(S["1"], 1e-9)
