@@ -192,7 +192,7 @@ jobs:
             # A SOLVE MENDED: the other name's model fetched and laid on the walk only to list the frames its own path
             # shows as misplaced (out0/gone.json); then those are taken out, their far ties cut, and placed again
             [ -n "$SOLVE_FROM" ] && [ "$SOLVE_FROM" != "$NAME" ] || { echo "reuse mend: solve_from = the name whose solve to mend, other than name"; exit 1; }
-            modal run scan/tools/video_ref_modal.py --mp4 none --out model0 --tag "$WALK-$SOLVE_FROM" --reuse 1 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-300
+            modal run scan/tools/video_ref_modal.py --mp4 none --out model0 --tag "$WALK-$SOLVE_FROM" --reuse 1 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | stdbuf -oL cut -c1-300
             F0="$FPS"; if [ -f model0/fps.txt ] && [[ "$(cat model0/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then F0="$(cat model0/fps.txt)"; fi
             python -I scan/tools/video_ref.py align model0 twin out0 "fps=$F0" "name=before" "walk=$A" "own=$OWN" | grep -E "BREAKS|Left out|Breaks nothing" | cut -c1-2500
             GONE="--gone out0/gone.json"
@@ -203,7 +203,7 @@ jobs:
               T1="${BASH_REMATCH[1]}"; T2="${BASH_REMATCH[3]}"
               GONE="$GONE --ties-from $WALK-$T1"
               if [ -n "$T2" ]; then
-                modal run scan/tools/video_ref_modal.py --mp4 none --out model1 --tag "$WALK-$T2" --reuse 1 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-300
+                modal run scan/tools/video_ref_modal.py --mp4 none --out model1 --tag "$WALK-$T2" --reuse 1 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | stdbuf -oL cut -c1-300
                 python3 -I -c "import json,os; g=set(json.load(open('out0/gone.json'))) if os.path.exists('out0/gone.json') else set(); a=set(json.load(open('model1/mended.json'))); b=set(json.load(open('model0/mended.json'))) if os.path.exists('model0/mended.json') else set(); add=a-b; json.dump(sorted(g|add),open('out0/gone.json','w')); print(f'  Frames an earlier mend placed with their far ties cut and none has placed again, to be placed now with the matches whole: {len(add):,}; with those the path itself shows: {len(g|add):,}.')"
               fi
             fi
@@ -212,7 +212,7 @@ jobs:
           # frames: the first `seconds` of the walk named in focal_from (its frames already on the volume), or,
           # with none named, this walk's own recording.
           if [ "$REUSE" = register ] && [[ "$FOCAL_FROM" =~ ^[0-9a-zA-Z_-]{1,40}$ ]] && [ "$FOCAL_FROM" != "$WALK" ]; then GONE="--ties-from $FOCAL_FROM-colmap"; fi
-          modal run scan/tools/video_ref_modal.py $GONE --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$([ "$DENSE" = colmap ] && echo colmap || echo no)" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK-$NAME" --how "$SOLVER" --focal "$FOCAL" --reuse "$(case "$REUSE" in yes) echo 1;; solve) echo 2;; frames) echo 3;; mend) echo 4;; register) echo 5;; *) echo 0;; esac)" --solve-every "$SOLVE_EVERY" $([ -n "$SOLVE_FROM" ] && echo "--from-tag $([[ "$SOLVE_FROM" =~ ^[0-9]{13}- ]] && echo "$SOLVE_FROM" || echo "$WALK-$SOLVE_FROM")") --tol "$([[ "$SOLVE_TOL" =~ ^[0-9](\.[0-9])?$ ]] && echo "$SOLVE_TOL" || echo 1)" --feats "$([[ "$FEATURES" =~ ^[0-9]{3,5}$ ]] && echo "$FEATURES" || echo 8192)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-600
+          modal run scan/tools/video_ref_modal.py $GONE --mp4 rec/recording.mp4 --out model --fps "$FPS" --width "$WIDTH" --seconds "$SECONDS_" --dense "$([ "$DENSE" = colmap ] && echo colmap || echo no)" --every "$EVERY" --minutes "$MINUTES" --tag "$WALK-$NAME" --how "$SOLVER" --focal "$FOCAL" --reuse "$(case "$REUSE" in yes) echo 1;; solve) echo 2;; frames) echo 3;; mend) echo 4;; register) echo 5;; *) echo 0;; esac)" --solve-every "$SOLVE_EVERY" $([ -n "$SOLVE_FROM" ] && echo "--from-tag $([[ "$SOLVE_FROM" =~ ^[0-9]{13}- ]] && echo "$SOLVE_FROM" || echo "$WALK-$SOLVE_FROM")") --tol "$([[ "$SOLVE_TOL" =~ ^[0-9](\.[0-9])?$ ]] && echo "$SOLVE_TOL" || echo 1)" --feats "$([[ "$FEATURES" =~ ^[0-9]{3,5}$ ]] && echo "$FEATURES" || echo 8192)" 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | stdbuf -oL cut -c1-600
       - name: What can move, found in the frames and held against the solve (Modal's GPU)
         if: ${{ inputs.where == 'modal' && inputs.things == 'yes' }}
         env:
@@ -223,7 +223,7 @@ jobs:
         run: |
           set -o pipefail
           pip install --quiet modal
-          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses none --model things 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-6000
+          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses none --model things 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | stdbuf -oL cut -c1-6000
       - name: Laid on the walk, and the file for the page
         if: ${{ inputs.reuse != 'register' }}
         env:
@@ -282,7 +282,7 @@ jobs:
             FILL="--fill-from $([[ "$SOLVE_FROM" =~ ^[0-9]{13}- ]] && echo "$SOLVE_FROM" || echo "$WALK-$SOLVE_FROM") --erased twin/erased-reference-$MEND_TIES.json"
             ERASED="fill=dense/fill.ply over=dense/over.ply"; [ -f "twin/erased-reference-$MEND_TIES.json" ] && ERASED="$ERASED erased=twin/erased-reference-$MEND_TIES.json"
           fi
-          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$FROM" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" $FILL 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | cut -c1-900
+          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$FROM" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" $FILL 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | stdbuf -oL cut -c1-900
           echo "=============================================================="
           python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" dense=dense/dense.ply dense_frame=walk "dense_say=$SAY" $ERASED | cut -c1-3000 | tee align.txt
       - name: Kept beside the walk

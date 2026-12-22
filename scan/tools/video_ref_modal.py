@@ -344,9 +344,17 @@ def register_solve(tag: str, base: str) -> dict:
         ks = sorted(x for x in os.listdir(snap) if os.path.exists(os.path.join(snap, x, "images.bin")))
         for x in ks[:-2]:
             subprocess.run(["rm", "-rf", os.path.join(snap, x)])
-        if len(ks) != prune.n:
-            prune.n = len(ks); vol.commit()
-    prune.n = 0
+        if (ks[-1] if ks else "") != prune.last:
+            prune.last = ks[-1] if ks else ""; vol.commit()
+            if ks:
+                # HOW FAR IT HAS COME, said each time a snapshot is kept: a placing that is cut off by the runner's
+                # clock (2026-12-22: 5 h of mapper and not a word of how many frames stood) can be judged
+                print(f"    mapper: kept so far, {count(os.path.join(snap, ks[-1])) - n_old:,} of the new frames with a camera", flush=True)
+    count = lambda m_: struct.unpack_from("<Q", open(os.path.join(m_, "images.bin"), "rb").read(8), 0)[0]
+    n_old = count(best)
+    prune.last = begun[-1] if begun else ""
+    if begun:
+        print(f"    mapper: taken up from an earlier try of this placing, which had {count(os.path.join(snap, begun[-1])) - n_old:,} of the new frames with a camera", flush=True)
     out = {"held_still_by": fix, "taken_up_from_an_earlier_try": bool(begun), "solve_s": round(sh(args, log, tick=prune))}
     # where every camera came to stand
     bts = open(f"{sp}/images.bin", "rb").read()
