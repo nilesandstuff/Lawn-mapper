@@ -1228,6 +1228,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         tsec = [int(round(float(x))) for x in np.asarray(times, np.float64) - float(np.min(times))]
     ys = (np.arange(h) * q + q // 2); xs = (np.arange(w) * q + q // 2)
     mt_, md_ = np.full(N, np.nan), np.full(N, np.nan)
+    gd_, gs_, gp_, gt_, gn_ = np.full(N, np.nan), np.full(N, np.nan), np.full(N, np.nan), np.full(N, np.nan), np.zeros(N, np.int32)
     for i in range(N):
         d = np.asarray(depth[i], np.float32)
         K = np.asarray(Ks[i], np.float64); M = np.asarray(c2ws[i], np.float64)
@@ -1249,6 +1250,47 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
                 mt_[i] = float(np.median(np.log(D[cv_[ok_], cu_[ok_]] / oz_[ok_])))
                 if (dd_ > 0.25).sum() >= 10:
                     md_[i] = float(np.median(np.log(dd_[dd_ > 0.25] / oz_[ok_][dd_ > 0.25])))
+            # WHY THE GROUND COMES OUT IN LAYERS: THE CAMERA'S PLACE, OR THE DEPTH? (the owner, 2026-12-22: "Are the new
+            # ground points sitting at different heights than the previous ground because the new walk disagrees about
+            # the position of the phone at the time that it saw that ground? Or is it legitimately just that the new
+            # walk estimated the depth wrong at those spots?") Three heights a frame, all on ground (cells whose own
+            # slope lies down), y up:
+            #   the DEPTH alone: the frame's depth against the solver's own matched point at the same pixel (the same
+            #     camera, the same ray: where the camera stands is not in it), and how that runs across the frame;
+            #   the PLACE alone: the solver's own matched points against the locked ground there (no depth model);
+            #   BOTH: the frame's depth against the locked ground.
+            def lies_(Z):
+                X = (xs[None, :] - K[0, 2]) / K[0, 0] * Z; Y = (ys[:, None] - K[1, 2]) / K[1, 1] * Z
+                Pw = np.stack([X, Y, Z], -1) @ M[:3, :3].T
+                du_ = Pw[1:-1, 2:, :] - Pw[1:-1, :-2, :]; dv_ = Pw[2:, 1:-1, :] - Pw[:-2, 1:-1, :]
+                nr_ = np.cross(du_, dv_); nn_ = np.linalg.norm(nr_, axis=-1)
+                okc = (Z[1:-1, 1:-1] > 0) & (Z[1:-1, 2:] > 0) & (Z[1:-1, :-2] > 0) & (Z[2:, 1:-1] > 0) & (Z[:-2, 1:-1] > 0) & (nn_ > 1e-9)
+                o_ = np.zeros(Z.shape, bool); o_[1:-1, 1:-1] = okc & (np.abs(nr_[..., 1]) > 0.9 * nn_)
+                return o_
+            try:
+                g_own = lies_(np.where((ds > 0.25) & (ds < far), ds, 0.0).astype(np.float64))
+                g_tw = lies_(np.asarray(D, np.float64)) & wellm
+                inb = (cu_ >= 0) & (cu_ < w) & (cv_ >= 0) & (cv_ < h) & (oz_ > 0.25) & (oz_ < far)
+                ry_ = M[1, 0] * (ox_ - K[0, 2]) / K[0, 0] + M[1, 1] * (oy_ - K[1, 2]) / K[1, 1] + M[1, 2]
+                so_ = inb.copy(); so_[inb] &= g_own[cv_[inb], cu_[inb]]
+                if so_.sum() >= 5:
+                    dp_ = d[np.clip(np.rint(oy_[so_]).astype(int), 0, H - 1), np.clip(np.rint(ox_[so_]).astype(int), 0, W - 1)]
+                    v_ = dp_ > 0.25
+                    if v_.sum() >= 5:
+                        hd_ = (dp_[v_] - oz_[so_][v_]) * ry_[so_][v_]
+                        gd_[i] = float(np.median(hd_)); gn_[i] = int(v_.sum())
+                        if v_.sum() >= 10:
+                            gs_[i] = float(np.percentile(hd_, 90) - np.percentile(hd_, 10))
+                st_ = inb.copy(); st_[inb] &= g_tw[cv_[inb], cu_[inb]]
+                if st_.sum() >= 5:
+                    gp_[i] = float(np.median((oz_[st_] - D[cv_[st_], cu_[st_]]) * ry_[st_]))
+                ct_ = g_tw & (ds > 0.25) & (ds < far)
+                if ct_.sum() >= 30:
+                    vv2, uu2 = np.nonzero(ct_)
+                    ryc = M[1, 0] * (xs[uu2] - K[0, 2]) / K[0, 0] + M[1, 1] * (ys[vv2] - K[1, 2]) / K[1, 1] + M[1, 2]
+                    gt_[i] = float(np.median((ds[ct_] - D[ct_]) * ryc))
+            except Exception:
+                pass
         nb = int(both.sum())
         # A FRAME THAT SEES TOO LITTLE OF WHAT WAS SEEN WELL cannot be told right from wrong by the twin, and was
         # always left out; but it is the frame that looks at what the locked walk did NOT see, which is what another
@@ -1327,7 +1369,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         held.append(d2); masks.append(mfull); marks.append(mkfull); rows.append((nb, float(np.exp(one)), left, sh_, 3))
     if times is not None:
         votes = {"through": TN.cpu().numpy(), "through_passes": TP.cpu().numpy(), "confirm": CN.cpu().numpy(), "confirm_passes": CP.cpu().numpy()}
-    fill_frames.more = {"marks": marks, "votes": votes, "twin_over_matched": mt_, "depth_over_matched": md_}
+    fill_frames.more = {"marks": marks, "votes": votes, "twin_over_matched": mt_, "depth_over_matched": md_, "ground": {"depth": gd_, "across": gs_, "place": gp_, "both": gt_, "points": gn_}}
     return held, masks, rows
 
 
@@ -1435,6 +1477,33 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             if m_.sum() >= 5:
                 bits.append(f"{int(t_ // 60)}:00 {int(m_.sum())} {np.median(R_[m_, 1]):.3f} {100 * (why[m_] >= 2).mean():.0f}%")
         print(say_ + "; ".join(bits) + ".", flush=True)
+    # WHY THE GROUND COMES OUT IN LAYERS (the three heights a frame from fill_frames' first pass: the solver's cameras)
+    try:
+        G_ = more["ground"]
+        IN_ = 39.37
+        q3 = lambda a_: " / ".join(f"{np.percentile(np.abs(a_), p_) * IN_:.1f}" for p_ in (50, 80, 95))
+        fd_, fp_, fb_ = np.isfinite(G_["depth"]), np.isfinite(G_["place"]), np.isfinite(G_["both"])
+        fs_ = np.isfinite(G_["across"])
+        if fd_.sum() >= 20:
+            line = (f"    WHY THE GROUND COMES OUT IN LAYERS, a frame at a time, as heights on ground (in; the middle frame / four in five / nineteen in twenty). "
+                    f"THE DEPTH ALONE (the frame's depth against the solver's own matched point at the same pixel; where the camera stands is not in it): {int(fd_.sum()):,} frames with 5 such points or more ({int(np.median(G_['points'][fd_]))} in the middle); a frame's ground stands off the solver's points by {q3(G_['depth'][fd_])}, "
+                    f"higher than them in {100 * (G_['depth'][fd_] > 0).mean():.0f}% of frames (the middle {np.median(G_['depth'][fd_]) * IN_:+.1f})")
+            if fs_.sum() >= 20:
+                line += f"; and WITHIN one frame, from one part of its ground to another (a tenth to nine tenths of its points): {q3(G_['across'][fs_])}"
+            line += ". "
+            if fp_.sum() >= 20:
+                line += (f"THE CAMERA'S PLACE ALONE (the solver's own matched points on ground against the locked ground there; no depth model in it): {int(fp_.sum()):,} frames; off by {q3(G_['place'][fp_])}, higher in {100 * (G_['place'][fp_] > 0).mean():.0f}% (the middle {np.median(G_['place'][fp_]) * IN_:+.1f}). ")
+            if fb_.sum() >= 20:
+                line += f"BOTH (the frame's depth against the locked ground, before it is set to the twin): {int(fb_.sum()):,} frames; off by {q3(G_['both'][fb_])}. "
+            tt3 = tms - tms.min(); bits3 = []
+            for t_ in np.arange(0, tt3.max() + 1, 120.0):
+                m_ = (tt3 >= t_) & (tt3 < t_ + 120)
+                a_, b_ = m_ & fd_, m_ & fp_
+                if a_.sum() >= 5:
+                    bits3.append(f"{int(t_ // 60)}:00 {np.median(np.abs(G_['depth'][a_])) * IN_:.1f}" + (f" {np.median(np.abs(G_['place'][b_])) * IN_:.1f}" if b_.sum() >= 5 else " -"))
+            print(line + "Two minutes at a time (from; the depth alone; the place alone): " + "; ".join(bits3) + ".", flush=True)
+    except Exception as e:
+        print(f"    (why the ground comes out in layers could not be said: {type(e).__name__}: {str(e)[:160]})", flush=True)
     # FRAMES CARRIED BY THE APP'S OWN MOTION where the video solver went wrong (bridge_by_app; the owner, 2026-12-22).
     # The anchors: the frames the solver placed that AGREE WITH THE LOCKED TWIN (the twin is the judge, and it is
     # not this walk's). Every other frame with a depth and an anchor within a minute takes its camera from the app's
@@ -1456,6 +1525,8 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             if kk.sum() >= 20:
                 ep_ = np.linalg.norm(Mt_[kk, :3, 3] - Ms[kk, :3, 3], axis=1) * 39.37
                 ea_ = np.degrees(np.arccos(np.clip((np.einsum("nij,nij->n", Mt_[kk, :3, :3], np.asarray(Ms, np.float64)[kk, :3, :3]) - 1) / 2, -1, 1)))
+                eu_ = np.abs(Mt_[kk, 1, 3] - np.asarray(Ms, np.float64)[kk, 1, 3]) * 39.37
+                print(f"    THE CARRIED CAMERA'S HEIGHT, on the same frames whose place is known: off by {np.median(eu_):.1f} in in the middle, {np.percentile(eu_, 80):.1f} on four in five, {np.percentile(eu_, 95):.1f} on nineteen in twenty (a camera an inch high draws its ground an inch high).", flush=True)
                 print(f"    THE APP'S MOTION AS A BRIDGE, tried on frames whose place is known (the frames that agree with the twin, every other ten seconds of them hidden and carried from the rest; {int(kk.sum()):,} frames): from where the solver put them {np.median(ep_):.1f} in in the middle, {np.percentile(ep_, 90):.1f} on nine in ten, {np.percentile(ep_, 99):.1f} at the worst hundredth; turned {np.median(ea_):.2f} deg from it in the middle, {np.percentile(ea_, 90):.2f} on nine in ten.", flush=True)
             # (a frame may be carried from an anchor up to TWO minutes off: 2026-12-22, the owner, of the part of the lot
             # only the second capture walked: "There was also a section of area that I walked in that area that still
