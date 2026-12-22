@@ -1065,6 +1065,36 @@ def new_poses(tag: str, poses_base: str) -> str:
         Rw2c, C, _ = cams[n]
         M = np.eye(4); M[:3, :3] = R @ Rw2c.T; M[:3, 3] = s * (R @ C) + T
         fr.append({"name": n, "c2w": [round(float(v), 6) for v in M.ravel()]})
+    # THE FRAMES THE SOLVER GAVE NO CAMERA (2026-12-22: the second capture's are two holes, 93 s and 13 s, in the part
+    # of the lot the locked walk did not see; the owner, of what the app's motion carried elsewhere: "the carried
+    # layer is good. That covers areas that were not in the first walk, so it's an important thing to include").
+    # With the app's own poses kept beside the placing, each such frame is given a camera here from the app's motion
+    # between the solver's frames either side of it (within a minute), so that a depth is drawn for it; the filling
+    # then carries it again from the frames the twin agrees with, and marks what it draws.
+    n_carried = 0
+    try:
+        apf = f"{ROOT}/{tag}/app-poses.json"
+        if os.path.exists(apf):
+            import re
+            A_ = json.load(open(apf))["frames"]
+            fpsn = float(open(f"{ROOT}/{tag}/fps-new.txt").read()) if os.path.exists(f"{ROOT}/{tag}/fps-new.txt") else 4.0
+            files = {"new/" + x for x in os.listdir(f"{ROOT}/{tag}/frames/new") if x.endswith(".jpg")}
+            placed = {f_["name"]: np.array(f_["c2w"], np.float64).reshape(4, 4) for f_ in fr}
+            names_all = sorted(set(placed) | {n_ for n_ in files if n_ in A_})
+            num = lambda n_: int(re.search(r"(\d+)\.jpg$", n_).group(1))
+            tt = np.array([num(n_) / fpsn for n_ in names_all])
+            o_ = np.argsort(tt); names_all = [names_all[i_] for i_ in o_]; tt = tt[o_]
+            Mall = np.array([placed.get(n_, np.eye(4)) for n_ in names_all])
+            anc = np.array([n_ in placed for n_ in names_all]); aok = np.array([n_ in A_ for n_ in names_all])
+            Aall = np.array([A_[n_] if n_ in A_ else [0.0] * 12 for n_ in names_all], np.float64)
+            Mc, did, gap = bridge_by_app(Mall, anc, Aall[:, :3], Aall[:, 3:].reshape(-1, 3, 3), aok, tt, reach=60.0)
+            for i_ in np.flatnonzero(did):
+                fr.append({"name": names_all[i_], "c2w": [round(float(v), 6) for v in Mc[i_].ravel()]})
+            fr.sort(key=lambda f_: num(f_["name"]))
+            n_carried = int(did.sum())
+            print(f"    THE FRAMES THE SOLVER GAVE NO CAMERA, given one by the app's motion between the solver's frames either side: {n_carried:,} of {int((~anc).sum()):,} (the rest stand over a minute from any, or the app has no pose for them); from the nearest of those frames {np.median(gap[did]) if n_carried else 0:.0f} s in the middle, {gap[did].max() if n_carried else 0:.0f} at most.", flush=True)
+    except Exception as e:
+        print(f"    (the frames the solver gave no camera were not carried: {type(e).__name__}: {str(e)[:160]})", flush=True)
     print(f"    THE NEW FRAMES IN THE WALK'S FRAME: {len(new):,} of them; the old frames in both, {len(both):,}, land on their own cameras within {np.median(off) * 39.37:.2f} in in the middle, {off.max() * 39.37:.2f} at most (they were held still: this is only the sum's rounding, but for {moved:,} that stand over 4 in from their own place and were left out of the reading; over 1 in: {int((off > 0.0254).sum()):,}); one unit of the solve is {s:.4f} m; the new frames' lens {cam['fx']:.1f} px of {w_} across.", flush=True)
     return json.dumps({"camera": cam, "frames": fr, "unitM": s})
 
