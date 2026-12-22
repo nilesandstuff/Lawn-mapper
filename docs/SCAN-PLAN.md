@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $42.60 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $43.80 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9060,6 +9060,8 @@ the running total is the last line of this list).
     about $1.25. RUNNING TOTAL ABOUT $42.35 of $65.
   2026-12-22 (212): fill9 fused from the kept depth about $0.20; three fetched-only goes, cents. RUNNING TOTAL
     ABOUT $42.60 of $65.
+  2026-12-22 (212): five more fillings from the kept depth (the ground's layers chased) about $1.20; fetched-only
+    goes, cents. RUNNING TOTAL ABOUT $43.80 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10601,3 +10603,37 @@ place (held_locally), as the locked walk's was when tsdf7 was fused and the new 
 stacks' thickness before they are merged (fill9: 1.7 / 5.9 / 9.7), not by "the depth alone", which it is fitted to.
 NEXT, not built: a small shift of each new frame's camera against the locked twin where the twin is known, in place
 of the one number, the depth being held to the solver's points first.
+
+212, continued (2026-12-22, evening): THE GROUND'S LAYERS CHASED TO THEIR CAUSE, FOUR CURES TRIED AND MEASURED.
+THE MEASURE (one_ground "off_plane_in"): each thin stack's points from the plane fitted there, the span left; in:
+the middle stack / 80% / 95%, and the share of stacks over 2 in. (A stack's thickness bottom to top holds the slope
+across a column and the boxes' own size and is NOT the layering: dropped as a measure.) HARD:
+  - THE LOCKED TWIN'S OWN GROUND (one walk, fused once; 616,075 stacks): 0.2 / 1.7 / 6.5; over 2 in 19%.
+  - THE NEW WALK'S, as fill10 fused it (each frame's depth held place by place to the solver's points): 2.1 / 5.9 /
+    9.8; 51%.
+  - WITH THE TWIN DRAWN WITHOUT ITS NEAR LEAN AND THE CAMERAS' PLACES MENDED (fill11, S10 51175522817): 1.8 / 5.9 /
+    9.7; 49%. The cameras: 4,443 frames shifted, 3.4 in in the middle, 9.3 on four in five, 24.3 on nineteen in
+    twenty; in height 1.3 / 3.1 / 7.0, upward in 63%; 718 at the foot allowed. Agreeing with the twin at first
+    3,666 frames (fill10: 2,973); disagreeing 1,257 (1,927). SPECULATION: a shift toward a wall and a depth that is
+    short there are one thing to a single frame, so some of the 718 are depth taken for place.
+  - WITH THE FIELD CUT OFF AT 3.1 IN, AS THE LOCKED TWIN'S (fill12, S10 51182135591; it was 2 in): 1.8 / 6.1 / 10.1;
+    48%. And apart: stacks drawn mostly from cameras the app's motion carried (256,566): 1.2 / 5.9 / 9.8, 44%; the
+    rest (226,679): 2.4 / 6.6 / 10.3, 54%. So the carried cameras are not where the layers are.
+  - WHAT THE LAYERS ARE MADE OF (fill12's points): over only the points with a weight of 1 or more: 0.9 / 4.1 / 8.7,
+    34%; of 0.6 or more: 1.2 / 5.0 / 9.4, 41%. Of a stack's whole weight, the share within an inch of its heaviest
+    height: 0.79 in the middle stack, 0.48 for the worse fifth, 1.0 for the better fifth.
+SO: none of the depth across a frame, the twin's drawing, the camera's place against the twin, the field's cut-off or
+the carried cameras is what makes the new walk's ground layered where the locked walk's is not; each was a true fault
+or a fair suspect, mended or cleared, and the measure did not move for any. What it is, as far as measured: in most
+stacks ONE sheet holding four fifths of the weight with weak scraps at other heights (the filling offers points from
+a weight of 0.3, the locked fuse asked 1), and in a fifth of the stacks two or more layers of like weight. NOT KNOWN:
+why the weight-1 points alone still read 0.9 in and 34% against the locked 0.2 and 19% (fewer frames a spot, since
+only cells not seen well may put a surface? looks from two passes that differ?), and what the like-weighted layers
+of the worse fifth are.
+BUILT ON IT (one_ground): the one sheet stands at each stack's HEAVIEST height (half-inch steps; the step and its two
+neighbours holding most weight say where it is), not at the mean of its layers, which stood where no look put the
+ground. On the made-up lawn the sheet now lies 0.03 in over the true ground in the middle (it was 1.15). fill13 (S10
+fetched from fill12's fusing): added 3,299,250; from carried cameras 2,699,680; before things seen well 64,340;
+taken out 777,475.
+MODAL: five fillings from the kept depth (the measuring one, fill10, fill11, fill12 and one more) about $1.20; fetched
+goes, cents. RUNNING TOTAL ABOUT $43.80 of $65.
