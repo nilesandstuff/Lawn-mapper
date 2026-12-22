@@ -1090,7 +1090,7 @@ def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
     return D, (D > 0) & (S >= well)
 
 
-def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0):
+def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0, obs=None, K0=None):
     """WHICH OF ANOTHER WALK'S FRAMES MAY ADD TO A LOCKED TWIN, AND WHERE IN EACH (docs/SCAN-PLAN.md 212).
       - the locked twin is drawn into each frame (known_in): the cells where it was seen well, and its distance there;
       - A FRAME MUST AGREE WITH THE TWIN WHERE THE TWIN IS KNOWN: over the cells seen well that the frame gives a depth
@@ -1143,6 +1143,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         TN, TP, TL, CN, CP, CL = zl(torch.int16), zl(torch.uint8), zl(torch.int16), zl(torch.int16), zl(torch.uint8), zl(torch.int16)
         tsec = [int(round(float(x))) for x in np.asarray(times, np.float64) - float(np.min(times))]
     ys = (np.arange(h) * q + q // 2); xs = (np.arange(w) * q + q // 2)
+    mt_, md_ = np.full(N, np.nan), np.full(N, np.nan)
     for i in range(N):
         d = np.asarray(depth[i], np.float32)
         K = np.asarray(Ks[i], np.float64); M = np.asarray(c2ws[i], np.float64)
@@ -1150,6 +1151,20 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         D = D.cpu().numpy(); wellm = wellm.cpu().numpy()
         ds = d[ys][:, xs]                                                   # the frame's depth at the small cells' middles
         both = wellm & (ds > 0.25) & (ds < far)
+        if obs is not None and K0 is not None and obs[i] is not None and len(obs[i][0]) >= 10:
+            # (a check with no depth model in it: the solve's own matched points of this frame, where the twin was
+            # seen well: the twin's distance over the point's, and the frame's depth over the point's)
+            ox_ = (np.asarray(obs[i][0]) - K0[0, 2]) / K0[0, 0] * K[0, 0] + K[0, 2]; oy_ = (np.asarray(obs[i][1]) - K0[1, 2]) / K0[1, 1] * K[1, 1] + K[1, 2]
+            oz_ = np.asarray(obs[i][2])
+            cu_, cv_ = np.floor(ox_ / q).astype(int), np.floor(oy_ / q).astype(int)
+            ok_ = (cu_ >= 0) & (cu_ < w) & (cv_ >= 0) & (cv_ < h) & (oz_ > 0.25) & (oz_ < far)
+            ok_[ok_] &= wellm[cv_[ok_], cu_[ok_]]
+            if ok_.sum() >= 10:
+                fu_, fv_ = np.clip(np.rint(ox_[ok_]).astype(int), 0, W - 1), np.clip(np.rint(oy_[ok_]).astype(int), 0, H - 1)
+                dd_ = d[fv_, fu_]
+                mt_[i] = float(np.median(np.log(D[cv_[ok_], cu_[ok_]] / oz_[ok_])))
+                if (dd_ > 0.25).sum() >= 10:
+                    md_[i] = float(np.median(np.log(dd_[dd_ > 0.25] / oz_[ok_][dd_ > 0.25])))
         nb = int(both.sum())
         if nb < least:
             held.append(None); masks.append(None); marks.append(None); rows.append((nb, 1.0, 0.0, 0.0, 0)); continue
@@ -1217,7 +1232,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         held.append(d2); masks.append(mfull); marks.append(mkfull); rows.append((nb, float(np.exp(one)), left, sh_, 3))
     if times is not None:
         votes = {"through": TN.cpu().numpy(), "through_passes": TP.cpu().numpy(), "confirm": CN.cpu().numpy(), "confirm_passes": CP.cpu().numpy()}
-    fill_frames.more = {"marks": marks, "votes": votes}
+    fill_frames.more = {"marks": marks, "votes": votes, "twin_over_matched": mt_, "depth_over_matched": md_}
     return held, masks, rows
 
 
@@ -1276,8 +1291,29 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
         tms = np.array([int(re.search(r"(\d+)\.jpg$", x).group(1)) / fpsn for x in nms]) if len(nms) == N else np.arange(N) / 4.0
     except Exception:
         tms = np.arange(N) / 4.0
-    held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far, times=tms)
+    obs_, K0_ = None, None
+    try:
+        ab_ = json.load(open(f"{sd}/about.json"))
+        sp_ = read_sparse(open(f"{ROOT}/{tag}/best.txt").read().strip(), float(ab_["unit"]))
+        if len(nms) == N:
+            obs_ = [sp_.get(x) for x in nms]; K0_ = np.array(ab_["K"], np.float64)
+    except Exception as e:
+        print(f"    (the solve's matched points could not be read for the check: {type(e).__name__}: {str(e)[:120]})", flush=True)
+    held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far, times=tms, obs=obs_, K0=K0_)
     more = fill_frames.more
+    mt_, md_ = more["twin_over_matched"], more["depth_over_matched"]
+    if np.isfinite(mt_).sum() >= 20:
+        g_ = np.isfinite(mt_); e_ = np.exp(mt_[g_]); f_ = np.exp(md_[np.isfinite(md_)])
+        tt2 = tms - tms.min()
+        bits2 = []
+        for t_ in np.arange(0, tt2.max() + 1, 120.0):
+            m_ = g_ & (tt2 >= t_) & (tt2 < t_ + 120)
+            if m_.sum() >= 5:
+                bits2.append(f"{int(t_ // 60)}:00 {int(m_.sum())} {np.exp(np.median(mt_[m_])):.3f}")
+        print(f"    THE NEW SOLVE'S OWN MATCHED POINTS AGAINST THE LOCKED TWIN (no depth model in it: where the twin was seen well, the twin's distance from the new camera over the matched point's; 1 = the new walk's solved points lie on the twin): "
+              f"{int(g_.sum()):,} frames with 10 such points or more; one in twenty under / a quarter / the middle / three quarters / one in twenty over: " + " / ".join(f"{np.percentile(e_, p_):.3f}" for p_ in (5, 25, 50, 75, 95))
+              + (f". The frame's kept depth over the matched point's, the same way: " + " / ".join(f"{np.percentile(f_, p_):.3f}" for p_ in (5, 25, 50, 75, 95)) if len(f_) >= 20 else "")
+              + ". Two minutes at a time (from; frames; the middle): " + "; ".join(bits2) + ".", flush=True)
     R_ = np.array(rows)
     why = R_[:, 4].astype(int)
     use = np.flatnonzero(why == 3)
