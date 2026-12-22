@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $39.05 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $40.40 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9051,6 +9051,8 @@ the running total is the last line of this list).
     ABOUT $37.50 of $65 (the owner's $25 more, 2026-12-21).
   2026-12-22 (212): the placing taken up and finished (S10 50977299627): the mapper 92 min more, about $1.55.
     RUNNING TOTAL ABOUT $39.05 of $65.
+  2026-12-22 (212): the second capture's depth (5,347 frames, 40 min of an L4 with 48 GB) and its first filling
+    about $1.00; three fillings again from the kept depth about $0.35. RUNNING TOTAL ABOUT $40.40 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10402,3 +10404,31 @@ app's slow path and the video's quick shape: the wrong way round. NOT YET MEASUR
 2 to 20 s where the solver placed both ends, how far the app's own motion between the ends is from the solver's (that
 is what a bridge across a hole of that length would be off by); and where the 436 new frames with no camera and the
 locked solve's 8 holes lie.
+
+212, continued (2026-12-22): THE SECOND CAPTURE FILLED, WITH THE TWIN DRAWN RIGHT (S10 51003667332, made=fill4; the
+depth pictures kept, 5,347 frames, 3.96 GB). HARD:
+  - The new frames' depth held to the solve's matched points: multiplied by 1.020 in the middle (0.956 to 1.133 for
+    nine in ten).
+  - AGAINST THE LOCKED TWIN: 635 frames see too little of what was seen well to be told; of the 4,712 others the one
+    number is 0.997 in the middle (0.970 / 1.023 the quarters; under 0.96 19%, over 1.04 18%); what is left 2.0% in
+    the middle, 8.9% on nine in ten. 1,948 DISAGREE (by the one number alone 1,081, by what is left alone 216, by
+    both 651), 70 agree and show nothing new, 2,694 are fused (1,897 before the twin was drawn right).
+  - WHERE THEY DISAGREE, two minutes of the new walk at a time (frames told, the one number, the share that agree):
+    0:00 478 1.003 78%; 2:00 479 0.993 75%; 4:00 479 0.983 58%; 6:00 341 1.026 49%; 8:00 43 1.015 0%; 10:00 221 1.093
+    26%; 12:00 392 0.981 24%; 14:00 338 1.004 50%; 16:00 478 0.985 56%; 18:00 480 0.998 64%; 20:00 480 0.994 70%;
+    22:00 480 0.990 69%. The new solve's own matched points against the twin (no depth model in it) say the same of
+    8:00 and 10:00: 1.128 and 1.073 of the twin; elsewhere 0.983 to 1.016. So from about 6:00 to 14:00 the new
+    cameras, or what they look at, do not sit on the locked twin; NOT looked at why (few frames there see the twin
+    at all: 43 told in the two minutes from 8:00).
+  - THE LOCKED POINTS UNDER THE NEW WALK'S EYE: of 2,815,331 seen well, 2,280,274 looked at; confirmed by 3 frames or
+    more 90%, on 2 passes or more 76%; seen through by 3 frames or more 9.9%, by 16 or more on 2 passes 0.81%.
+  - THE NEW POINTS: 2,362,002 offered. Frames that drew a point 5 / 11 / 24 (a tenth under, the middle, a tenth
+    over); on 2 passes or more 76%, on 3 or more 33%; the spread of angles 4 / 39 / 101 deg, over 40 deg 50%.
+  - BEFORE A SURFACE SEEN WELL (marked): 97,393 offered, 28,767 taken on a very good look (of those offered: 2
+    passes or more 59%, 40 deg or more 41%, 24 frames or more 3%; a very good look 47%).
+  - SEEN THROUGH: 382,964 locked points by 3 frames or more; on a very good look and with few frames landing on the
+    point 20,935: 4,546 on a flat piece (the layer it would write over), 16,389 not (the layer to be judged).
+  - THE PAGE: locked 3,876,132; added (not locked) 1,208,276; added before things seen well 28,767; taken out by the
+    bars 1,124,959.
+NOT KNOWN until the owner's look: whether the deck's boards came in and the second copies of walls stayed out; whether
+the owner's ground spot and wall/shrub spot are in either seen-through layer; whether the 16,389 are mostly tree.
