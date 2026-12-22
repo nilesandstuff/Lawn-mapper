@@ -99,9 +99,14 @@ def read_model(d):
     cams = []
     with open(os.path.join(d, "images.txt")) as f:
         lines = [x for x in f if not x.startswith("#")]
+    # A MODEL THAT HOLDS ANOTHER WALK'S FRAMES PLACED INTO A SOLVE THAT STAYED (frames/new/, video_ref_modal's
+    # register_*) is read as THAT walk's: the frames named new/ only (the old ones carry the same numbers and are
+    # another walk's moments). So the placing can be laid on its own walk's track.
+    only_new = any(len(x.split()) >= 10 and x.split()[9].startswith("new/") for x in lines[0::2])
+    read_model.only_new = only_new
     for k in range(0, len(lines) - 1, 2):
         p = lines[k].split()
-        if len(p) < 10:
+        if len(p) < 10 or (only_new and not p[9].startswith("new/")):
             continue
         m = re.search(r"(\d+)\.jpg$", p[9])
         if not m:
@@ -880,6 +885,15 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     except Exception:
         pass
     gone, left, tears, holes = path_breaks(idx_all, Cmp["Cw"], before=was)
+    try:                 # where the holes are (the video's own clock), for a bridge across them
+        g_ = np.diff(idx_all)
+        hs_ = [(idx_all[i] / fps, (g_[i] - 1) / fps) for i in np.flatnonzero(g_ > 3)]
+        if hs_:
+            ln_ = np.array([h[1] for h in hs_])
+            print(f"  THE HOLES IN THE SOLVE (frames in a row given no camera{', of the walk placed' if getattr(read_model, 'only_new', False) else ''}): {len(hs_)}, {ln_.sum():.0f} s in all; under 2 s {int((ln_ < 2).sum())}, 2 to 5 s {int(((ln_ >= 2) & (ln_ < 5)).sum())}, 5 to 10 s {int(((ln_ >= 5) & (ln_ < 10)).sum())}, 10 to 20 s {int(((ln_ >= 10) & (ln_ < 20)).sum())}, longer {int((ln_ >= 20).sum())}. "
+                  "The longest (at, seconds): " + "; ".join(f"{int(t_ // 60)}:{int(t_ % 60):02d} {l_:.1f}" for t_, l_ in sorted(hs_, key=lambda h: -h[1])[:25]) + ".")
+    except Exception as e:
+        print(f"  (the holes not said: {type(e).__name__})")
     try:
         ft_, D = Cmp["ft"], Cmp["Cw"] - Cmp["P"]
         when = lambda i: f"{int(ft_[i] // 60)}:{int(ft_[i] % 60):02d}"
