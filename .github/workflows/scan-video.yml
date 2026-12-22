@@ -230,6 +230,10 @@ jobs:
           FPS: ${{ inputs.fps }}
           NAME: ${{ inputs.keep_as || inputs.name }}
           CAMERAS: ${{ inputs.dense_cameras }}
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          WHERE: ${{ inputs.where }}
+          SOLVED: ${{ inputs.name }}
         run: |
           set -o pipefail
           [[ "$NAME" =~ ^[a-z0-9]{1,24}(-[a-z0-9]{1,24})?$ ]] || { echo "name: letters and digits"; exit 1; }
@@ -237,6 +241,13 @@ jobs:
           if [ -f model/fps.txt ] && [[ "$(cat model/fps.txt)" =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]]; then FPS="$(cat model/fps.txt)"; fi
           echo "=============================================================="
           python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" "cameras=$([ "$CAMERAS" = app-path ] && echo app-path || echo video)" $([ -f model/fused.ply ] && echo "dense=model/fused.ply") | cut -c1-3000 | tee align.txt
+          # A WALK PLACED INTO ANOTHER SOLVE: the app's own poses of its frames (worked out just above from the walk's
+          # track) are kept beside its placing on the videos' volume, where the filling reads them to carry frames
+          # across the stretches the video solver got wrong (video_dense_modal.bridge_by_app). Metres from the walk's
+          # start in the app's own frame: no coordinates.
+          if [ -f out/app-poses.json ] && [ "$WHERE" = modal ] && [[ "$SOLVED" =~ ^[a-z0-9-]{1,49}$ ]]; then
+            modal run scan/tools/video_keep_modal.py --tag "$A-$SOLVED" --name app-poses.json --path out/app-poses.json 2>&1 | grep -E "Kept beside|rror" | cut -c1-300 || echo "  (the app's poses were not kept beside the placing)"
+          fi
       - name: Dense depth by a learned many-view model, given the solved cameras (Modal's GPU)
         if: ${{ inputs.reuse != 'register' && inputs.where == 'modal' && (inputs.dense == 'mapanything' || inputs.dense == 'da3' || inputs.dense == 'tsdf' || inputs.dense == 'tsdf-kept' || inputs.dense == 'fill') }}
         env:

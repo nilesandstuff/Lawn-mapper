@@ -466,7 +466,7 @@ def held_locally(depth, Kp, K, obs, cells=(7, 12), most=0.10, edge=0.05, lean=0.
     return (depth * np.exp(Ff)).astype(np.float32), int(m.sum())
 
 
-def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.08, back=0.08, grow=(0.02, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print, outright=False, times=None, apart=30.0, marks=None):
+def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.04, front=0.08, back=0.08, grow=(0.02, 0.02), wmin=1.0, free=0.3, least=3, device=None, say=print, outright=False, times=None, apart=30.0, marks=None, flags=None):
     """THE DEPTH PICTURES FUSED AS ONE FIELD (2026-12-20, the owner's "Yea try it": a wall drawn 8-10 in thick where two
     frames of one pass, 2.5 s apart, already put 28% of their shared cells over 6 in apart. fuse() keeps the cells
     enough frames agree on and means them in boxes: two families of frames, each agreeing within itself, stay two
@@ -586,6 +586,7 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
         Lt = torch.zeros((Nb, B ** 3), dtype=torch.int16, device=dev); Dm = torch.zeros((Nb, B ** 3, 3), dtype=torch.float16, device=dev)
         tsec = [int(round(float(x))) for x in np.asarray(times, np.float64) - float(np.min(times))]
         Nm = torch.zeros((Nb, B ** 3), dtype=torch.int16, device=dev) if marks is not None else None
+        Ng = torch.zeros((Nb, B ** 3), dtype=torch.int16, device=dev) if flags is not None else None      # (`flags`: a yes or no a FRAME; the share of the frames that drew a point that are flagged is kept, "flagged")
 
     # 2. every frame says its piece
     said = time.time(); upd_band = upd_free = 0
@@ -676,6 +677,8 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
                     Nf[idx] = (no.to(torch.int32) + isb.to(torch.int32)).clamp(max=32000).to(torch.int16)
                     if mkf is not None:
                         Nm[idx] = (Nm[idx].to(torch.int32) + (isb & mkf[pix]).to(torch.int32)).clamp(max=32000).to(torch.int16)
+                    if Ng is not None and bool(flags[i]):
+                        Ng[idx] = (Ng[idx].to(torch.int32) + isb.to(torch.int32)).clamp(max=32000).to(torch.int16)
                     del dv_, nf_, no, lt, fresh
             upd_band += int(isb.sum()); upd_free += int(isf.sum())
         if time.time() - said > 60:
@@ -688,6 +691,8 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
     lk = {"frames": [], "passes": [], "spread": []}
     if looks and marks is not None:
         lk["marked"] = []
+    if looks and flags is not None:
+        lk["flagged"] = []
     held = int((Wt >= wmin).sum())
     for a in range(0, Nb, chunk):
         sl = slice(a, min(Nb, a + chunk))
@@ -729,6 +734,9 @@ def tsdf_fuse(depth, Ks, c2ws, imgs, skies=None, kepts=None, far=20.0, voxel=0.0
                 if "marked" in lk:
                     nm_ = torch.where(mine, Nm[sl].view(M, B, B, B)[cr], nb(Nm, 0)[cr]).float()
                     lk["marked"].append((nm_ / lk["frames"][-1].to(nm_.device).float().clamp(min=1)).cpu())
+                if "flagged" in lk:
+                    ng_ = torch.where(mine, Ng[sl].view(M, B, B, B)[cr], nb(Ng, 0)[cr]).float()
+                    lk["flagged"].append((ng_ / lk["frames"][-1].to(ng_.device).float().clamp(min=1)).cpu())
     if not pts:
         return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.uint8), dict(out, points=0, boxes_with_weight=held)
     P = torch.cat(pts).numpy(); Cc = torch.cat(cols).numpy()
@@ -1061,6 +1069,43 @@ def new_poses(tag: str, poses_base: str) -> str:
     return json.dumps({"camera": cam, "frames": fr, "unitM": s})
 
 
+def bridge_by_app(c2w, anchor, appP, appR, appok, t, reach=60.0):
+    """FRAMES CARRIED ACROSS THE SOLVER'S BAD STRETCHES BY THE APP'S OWN MOTION (the owner, 2026-12-22: "we've previously
+    found the arcore path to be excellent, especially in terms of recovering after fast turns... But arcore has it's
+    own weaknesses... especially regarding drift. So, if colmap has any issues, we should find way to use the best
+    info from arcore"; and of the earlier trial: "it was arcore's path within COLMAP's reality, which is bound to be
+    out of sync"). The fair way round: the ANCHORS are frames the video solver placed that there is reason to believe
+    (`anchor`); every other frame with an app pose (`appok`) and an anchor within `reach` seconds takes its camera
+    from the app's motion since/until the anchors either side of it: from one anchor k, the frame stands at
+    C_k + G_k (P - P_k) and is turned G_k A, with G_k = R_k A_k^T the turn from the app's session to the solve at k
+    (so the app's slow drift is taken out at each anchor and only its motion over the gap is used); from two, the
+    two answers blended by how near each anchor is in time. `c2w` (N,4,4) the solver's cameras; appP (N,3), appR
+    (N,3,3) the app's camera place and camera-to-session turn in the VIDEO'S camera axes; t (N,) seconds, rising.
+    -> (cameras with the carried ones swapped in, which were carried, seconds to the nearest anchor used)."""
+    import numpy as np
+    c2w = np.asarray(c2w, np.float64)
+    N = len(c2w)
+    out = c2w.copy(); did = np.zeros(N, bool); gap = np.full(N, np.inf)
+    ia = np.flatnonzero(np.asarray(anchor, bool) & np.asarray(appok, bool))
+    if len(ia) < 2:
+        return out, did, gap
+    ta = np.asarray(t, np.float64)[ia]
+    for i in np.flatnonzero(~np.asarray(anchor, bool) & np.asarray(appok, bool)):
+        j = int(np.searchsorted(ta, t[i]))
+        cand = [ia[k] for k in (j - 1, j) if 0 <= k < len(ia) and abs(t[ia[k]] - t[i]) <= reach]
+        if not cand:
+            continue
+        X = np.zeros(3); Rm = np.zeros((3, 3)); ws = np.array([1.0 / max(abs(t[k] - t[i]), 1e-3) for k in cand]); ws /= ws.sum()
+        for w_, k in zip(ws, cand):
+            G = c2w[k, :3, :3] @ appR[k].T
+            X += w_ * (c2w[k, :3, 3] + G @ (appP[i] - appP[k])); Rm += w_ * (G @ appR[i])
+        U, _, Vt = np.linalg.svd(Rm)
+        out[i, :3, :3] = U @ np.diag([1.0, 1.0, float(np.sign(np.linalg.det(U @ Vt)))]) @ Vt
+        out[i, :3, 3] = X
+        did[i] = True; gap[i] = min(abs(t[k] - t[i]) for k in cand)
+    return out, did, gap
+
+
 def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
     """THE LOCKED TWIN AS ONE FRAME SEES IT (2026-12-21, the owner: "evaluate what was seen well, then when the next
     walk comes in we look at it's path to see when we might have seen those spots"). The locked points (L (M,3), each
@@ -1349,7 +1394,48 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             if m_.sum() >= 5:
                 bits.append(f"{int(t_ // 60)}:00 {int(m_.sum())} {np.median(R_[m_, 1]):.3f} {100 * (why[m_] >= 2).mean():.0f}%")
         print(say_ + "; ".join(bits) + ".", flush=True)
-    lk = {k_: np.zeros(0) for k_ in ("frames", "passes", "spread", "marked")}
+    # FRAMES CARRIED BY THE APP'S OWN MOTION where the video solver went wrong (bridge_by_app; the owner, 2026-12-22).
+    # The anchors: the frames the solver placed that AGREE WITH THE LOCKED TWIN (the twin is the judge, and it is
+    # not this walk's). Every other frame with a depth and an anchor within a minute takes its camera from the app's
+    # motion between the anchors, and is then put to the same question as any frame: does its depth agree with the
+    # twin? Only those that do are fused, and what they draw is told apart (a point's "bridged" share).
+    carried = np.zeros(N, bool)
+    bp_ = f"{ROOT}/{tag}/app-poses.json"
+    if os.path.exists(bp_) and len(nms) == N and (why >= 2).sum() >= 20:
+        try:
+            ap_ = json.load(open(bp_))["frames"]
+            appok = np.array([x in ap_ for x in nms])
+            A_ = np.array([ap_[x] if x in ap_ else [0.0] * 12 for x in nms], np.float64)
+            appP, appR = A_[:, :3], A_[:, 3:].reshape(-1, 3, 3)
+            anchor = why >= 2
+            # tried first where the answer is known: the anchors of every other ten seconds, carried from the rest
+            hide = anchor & ((np.floor((tms - tms.min()) / 10.0).astype(int) % 2) == 1)
+            Mt_, dt_, gt_ = bridge_by_app(Ms, anchor & ~hide, appP, appR, appok, tms, reach=60.0)
+            kk = hide & dt_
+            if kk.sum() >= 20:
+                ep_ = np.linalg.norm(Mt_[kk, :3, 3] - Ms[kk, :3, 3], axis=1) * 39.37
+                ea_ = np.degrees(np.arccos(np.clip((np.einsum("nij,nij->n", Mt_[kk, :3, :3], np.asarray(Ms, np.float64)[kk, :3, :3]) - 1) / 2, -1, 1)))
+                print(f"    THE APP'S MOTION AS A BRIDGE, tried on frames whose place is known (the frames that agree with the twin, every other ten seconds of them hidden and carried from the rest; {int(kk.sum()):,} frames): from where the solver put them {np.median(ep_):.1f} in in the middle, {np.percentile(ep_, 90):.1f} on nine in ten, {np.percentile(ep_, 99):.1f} at the worst hundredth; turned {np.median(ea_):.2f} deg from it in the middle, {np.percentile(ea_, 90):.2f} on nine in ten.", flush=True)
+            Ms2, did, gap_ = bridge_by_app(Ms, anchor, appP, appR, appok, tms, reach=60.0)
+            if did.sum() >= 5:
+                mv_ = np.linalg.norm(Ms2[did, :3, 3] - np.asarray(Ms, np.float64)[did, :3, 3], axis=1) * 39.37
+                held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms)
+                R2_ = np.array(rows2); why2 = R2_[:, 4].astype(int)
+                bins_ = []
+                for lo_, hi_ in ((0, 5), (5, 20), (20, 60.01)):
+                    m_ = did & (gap_ >= lo_) & (gap_ < hi_)
+                    if m_.sum():
+                        bins_.append(f"{lo_}-{int(hi_)} s from an anchor: {int(m_.sum()):,} frames, could be told {int((why2[m_] > 0).sum()):,}, agree {int((why2[m_] >= 2).sum()):,}")
+                print(f"    FRAMES CARRIED BY THE APP'S MOTION: {int(did.sum()):,} frames that did not agree with the twin or could not be told (of them {int((did & (why == 1)).sum()):,} disagreed) and stand within a minute of a frame that agrees; moved from where the solver had them {np.median(mv_):.0f} in in the middle, {np.percentile(mv_, 90):.0f} on nine in ten. "
+                      f"Put to the twin again with the carried camera: {int((did & (why2 >= 2)).sum()):,} now AGREE ({int((did & (why2 == 3)).sum()):,} show something new and are fused), {int((did & (why2 == 1)).sum()):,} still disagree, {int((did & (why2 == 0)).sum()):,} cannot be told (left out). " + "; ".join(bins_) + ".", flush=True)
+                carried = did & (why2 == 3)
+                held, masks, rows, more, R_, why = held2, masks2, rows2, fill_frames.more, R2_, why2
+                Ms = np.asarray(Ms2, np.float32) if np.asarray(Ms).dtype == np.float32 else Ms2
+                use = np.flatnonzero(why == 3)
+                out.update(carried_tried=int(did.sum()), carried_agree=int((did & (why2 >= 2)).sum()), carried_fused=int(carried.sum()), fused=int(len(use)), disagree=int((why == 1).sum()), untold=int((why == 0).sum()), nothing_new=int((why == 2).sum()))
+        except Exception as e:
+            print(f"    (the app's motion was not used: {type(e).__name__}: {str(e)[:200]})", flush=True)
+    lk = {k_: np.zeros(0) for k_ in ("frames", "passes", "spread", "marked", "flagged")}
     # WHAT THE NEW WALK SAYS OF THE LOCKED POINTS THEMSELVES: confirmed, or seen through
     vt = more.get("votes")
     if vt is not None and len(L):
@@ -1373,7 +1459,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             def __getitem__(self, i):
                 return well_inside(sky[use[i]]) if sky[use[i]].any() else None
         dep = np.stack([held[i] for i in use]); msk = np.stack([masks[i] for i in use])
-        P, C, o2 = tsdf_fuse(dep, Ks[use], Ms[use], np.stack([np.asarray(img[i]) for i in use]), Sky(), msk, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), wmin=0.5, say=lambda x: print(x, flush=True), times=tms[use], marks=[more["marks"][i] for i in use])
+        P, C, o2 = tsdf_fuse(dep, Ks[use], Ms[use], np.stack([np.asarray(img[i]) for i in use]), Sky(), msk, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), wmin=0.5, say=lambda x: print(x, flush=True), times=tms[use], marks=[more["marks"][i] for i in use], flags=carried[use])
         out.update(field=o2)
         ex = getattr(tsdf_fuse, "last", None)
         if len(P):
@@ -1385,9 +1471,12 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             lk = {k_: ex[k_][k] for k_ in lk}
         else:
             seen = opn = np.zeros(0)
-    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1"), ("seen", "u1"), ("open", "u1"), ("frames", "u1"), ("passes", "u1"), ("spread", "u1"), ("marked", "u1")])
+    o = np.zeros(len(P), dtype=[("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("red", "u1"), ("green", "u1"), ("blue", "u1"), ("seen", "u1"), ("open", "u1"), ("frames", "u1"), ("passes", "u1"), ("spread", "u1"), ("marked", "u1"), ("bridged", "u1")])
     if len(P) and len(lk["frames"]) == len(P):
         o["frames"] = np.clip(lk["frames"], 0, 255); o["passes"] = np.clip(lk["passes"], 0, 255); o["spread"] = np.clip(np.round(lk["spread"]), 0, 180); o["marked"] = np.clip(np.round(100 * lk["marked"]), 0, 100)
+        o["bridged"] = np.clip(np.round(100 * lk["flagged"]), 0, 100)
+        if carried.any():
+            print(f"    DRAWN MOSTLY BY FRAMES THE APP'S MOTION CARRIED (half or more of the frames that drew the point): {int((lk['flagged'] >= 0.5).sum()):,} of {len(P):,} points.", flush=True)
         print(f"    BEFORE A SURFACE SEEN WELL, not standing 2 ft clear of it (half or more of the frames that drew the point drew it from such cells): {int((lk['marked'] >= 0.5).sum()):,} of {len(P):,} points; these are asked for a very good look.", flush=True)
         fr_, pa_, sp_ = lk["frames"], lk["passes"], lk["spread"]
         print(f"    HOW GOOD A LOOK THE NEW POINTS GOT: frames that drew a point {np.percentile(fr_, 10):.0f} / {np.median(fr_):.0f} / {np.percentile(fr_, 90):.0f} (one in ten under, the middle, one in ten over); seen on 2 passes or more (30 s apart) {100 * (pa_ >= 2).mean():.0f}%, on 3 or more {100 * (pa_ >= 3).mean():.0f}%; "
@@ -1398,7 +1487,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
         o[nm] = C[:, i] if len(P) else []
     o["seen"] = np.clip(np.round(seen * 10), 0, 255); o["open"] = np.clip(np.round(opn * 100), 0, 100)
     with open(f"{ROOT}/{tag}/out/dense-fill.ply", "wb") as f:
-        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nproperty uchar seen\nproperty uchar open\nproperty uchar frames\nproperty uchar passes\nproperty uchar spread\nproperty uchar marked\nend_header\n" % len(o)).encode())
+        f.write(("ply\nformat binary_little_endian 1.0\nelement vertex %d\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nproperty uchar seen\nproperty uchar open\nproperty uchar frames\nproperty uchar passes\nproperty uchar spread\nproperty uchar marked\nproperty uchar bridged\nend_header\n" % len(o)).encode())
         f.write(o.tobytes())
     vol.commit()
     out.update(new_points=int(len(P)), seconds=round(time.time() - t0))

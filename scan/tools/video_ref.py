@@ -150,7 +150,7 @@ def read_ply(path):
     xyz = np.stack([a["x"], a["y"], a["z"]], 1).astype(np.float64)
     rgb = np.stack([a["red"], a["green"], a["blue"]], 1).astype(np.uint8) if "red" in a.dtype.names else np.full((n, 3), 200, np.uint8)
     # how well each point is seen, where the cloud says (video_dense_modal.refuse): kept beside, not returned
-    read_ply.more = {k: np.array(a[k]) for k in ("seen", "open", "frames", "passes", "spread", "marked", "through", "tpasses", "confirm", "cpasses") if k in a.dtype.names}
+    read_ply.more = {k: np.array(a[k]) for k in ("seen", "open", "frames", "passes", "spread", "marked", "bridged", "through", "tpasses", "confirm", "cpasses") if k in a.dtype.names}
     return xyz, rgb
 
 
@@ -428,7 +428,7 @@ def compare(cams, fps, tr):
         _, R2, T2 = umeyama(Cw[m], P[m], scale=False)
         loc[m] = np.linalg.norm(P[m] - (Cw[m] @ R2.T + T2), axis=1)
     num["local"] = loc
-    return {"F": F, "Cw": Cw, "Bw": Bw, "P": P, "A": A, "Rg": Rg, "ft": ft, "ok": ok, "num": num}
+    return {"F": F, "Cw": Cw, "Bw": Bw, "P": P, "A": A, "Rg": Rg, "ft": ft, "ok": ok, "num": num, "K": K}
 
 
 def swap_poses(recs, Cmp, half=1.5):
@@ -885,6 +885,23 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     except Exception:
         pass
     gone, left, tears, holes = path_breaks(idx_all, Cmp["Cw"], before=was)
+    # THE APP'S OWN POSE OF EVERY FRAME OF A WALK PLACED INTO ANOTHER SOLVE (the owner, 2026-12-22: where the video
+    # solver fails, "we should find way to use the best info from arcore"): for every frame the recording holds,
+    # placed or not, where the app had the camera and how it was turned at that frame's moment, in the app's own
+    # session frame, the turn given in the VIDEO'S camera axes (the one fixed turn between the screen's pose and
+    # the camera's, found above). The filling carries frames across the solver's bad stretches with them, between
+    # frames it has reason to believe (video_dense_modal.bridge_by_app). No coordinates: metres from the walk's start.
+    if getattr(read_model, "only_new", False) and len(tr) > 10:
+        try:
+            n_all = int((tr[-1, 0] - tr[0, 0]) * fps) + 40
+            ia_ = np.arange(1, n_all + 1)
+            Pa_, Aa_, oka_ = track_at(tr, (ia_ - 1) / fps + Cmp["F"]["delta"])
+            Ra_ = np.einsum("nij,jk->nik", Aa_, Cmp["K"])
+            with open(os.path.join(out, "app-poses.json"), "w") as f:
+                json.dump({"fps": fps, "frames": {f"new/f{int(i):06d}.jpg": [round(float(v), 5) for v in Pa_[k]] + [round(float(v), 6) for v in Ra_[k].ravel()] for k, i in enumerate(ia_) if oka_[k]}}, f)
+            print(f"  THE APP'S OWN POSES OF THE WALK'S FRAMES, for a bridge across the solver's bad stretches: {int(oka_.sum()):,} frames ({len(cams):,} of them given a camera by the solver); the pointing of the two agrees to {pct(Cmp['num']['rot'], 50):.1f} deg in the middle after the one fixed turn, {pct(Cmp['num']['rot'], 90):.1f} on nine in ten.")
+        except Exception as e:
+            print(f"  (the app's own poses not written: {type(e).__name__}: {str(e)[:160]})")
     try:                 # where the holes are (the video's own clock), for a bridge across them
         g_ = np.diff(idx_all)
         hs_ = [(idx_all[i] / fps, (g_[i] - 1) / fps) for i in np.flatnonzero(g_ > 3)]
@@ -1253,7 +1270,14 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             cnt = lambda k_: f"{int((take & (kind == k_)).sum()):,} of {int((kind == k_).sum()):,}"
             print(f"  WHAT ANOTHER WALK WOULD ADD TO THE LOCKED TWIN: {len(fx_):,} points offered; taken {int(take.sum()):,}: by a flat locked surface (a weight of 3 or more asked) {cnt(0)}; within 3 ft of locked shapes that are not flat, a trunk, a limb, a piece of canopy, brush (0.5 asked) {cnt(1)}; "
                   f"in the open (1 asked, and a piece of 300 points or more, or one joined to a locked sheet in its plane or to tree pieces) {cnt(2)}. Nothing the colour of a clear sky. By a flat locked surface and IN ITS PLANE (1 asked, not 3): {getattr(fill_bars, 'said', {}).get('in_plane', 0):,} of those offered. The locked twin: {len(dref):,} points, not written to.")
-            fill_layers = [("Added by another walk (not locked)", fx_[take & (kind != 3)], fc_[take & (kind != 3)])]
+            # (the points drawn mostly by frames whose cameras the APP'S MOTION carried, not the video solver: the
+            # walk's own track is in their place, so the reference cannot check the AR by them; a layer of their own)
+            br_ = getattr(read_ply, "more", {}).get("bridged")
+            br_ = (br_ >= 50) if br_ is not None and len(br_) == len(fx_) else np.zeros(len(fx_), bool)
+            fill_layers = [("Added by another walk (not locked)", fx_[take & (kind != 3) & ~br_], fc_[take & (kind != 3) & ~br_])]
+            if br_.any():
+                print(f"  ADDED FROM FRAMES THE APP'S MOTION CARRIED (half or more of the frames that drew the point had their camera placed by the app's own motion between frames the solver placed and the twin agreed with): {int(br_.sum()):,} of {len(fx_):,} points offered, {int((take & br_).sum()):,} taken by the bars. A layer of their own: the walk's own track is in their place.")
+                fill_layers.append(("Added by another walk, its cameras carried by the app's motion where the video solver went wrong (not locked)", fx_[take & (kind != 3) & br_], fc_[take & (kind != 3) & br_]))
             if (kind == 3).any():
                 sd_ = getattr(fill_bars, "said", {})
                 gl_ = good_look(lk_["frames"], lk_["passes"], lk_["spread"]); b3 = kind == 3
