@@ -1035,6 +1035,15 @@ def new_poses(tag: str, poses_base: str) -> str:
     A = np.array([cams[n][1] for n in both]); B = np.array([W[os.path.basename(n)][:3, 3] for n in both])
     s, R, T = similarity(A, B)
     off = np.linalg.norm(s * (A @ R.T) + T - B, axis=1)
+    # AN OLD CAMERA THAT DID NOT STAY (2026-12-22: the second capture's placing ended with an old camera 18 steps
+    # from where the locked solve had it, though they were held still; the mapper can drop a frame and place it
+    # again). The turn, shift and size are read off the old cameras that DID stay: those within 4 in of their own
+    # place on the first reading, if they are most of them.
+    stay = off < 0.10
+    moved = int((~stay).sum())
+    if moved and stay.sum() >= max(50, 0.8 * len(both)):
+        s, R, T = similarity(A[stay], B[stay])
+        off = np.linalg.norm(s * (A @ R.T) + T - B, axis=1)
     new = sorted(n for n in cams if n.startswith("new/"))
     if not new:
         raise RuntimeError("no new frame was placed")
@@ -1048,7 +1057,7 @@ def new_poses(tag: str, poses_base: str) -> str:
         Rw2c, C, _ = cams[n]
         M = np.eye(4); M[:3, :3] = R @ Rw2c.T; M[:3, 3] = s * (R @ C) + T
         fr.append({"name": n, "c2w": [round(float(v), 6) for v in M.ravel()]})
-    print(f"    THE NEW FRAMES IN THE WALK'S FRAME: {len(new):,} of them; the old frames in both, {len(both):,}, land on their own cameras within {np.median(off) * 39.37:.2f} in in the middle, {off.max() * 39.37:.2f} at most (they were held still: this is only the sum's rounding); one unit of the solve is {s:.4f} m; the new frames' lens {cam['fx']:.1f} px of {w_} across.", flush=True)
+    print(f"    THE NEW FRAMES IN THE WALK'S FRAME: {len(new):,} of them; the old frames in both, {len(both):,}, land on their own cameras within {np.median(off) * 39.37:.2f} in in the middle, {off.max() * 39.37:.2f} at most (they were held still: this is only the sum's rounding, but for {moved:,} that stand over 4 in from their own place and were left out of the reading; over 1 in: {int((off > 0.0254).sum()):,}); one unit of the solve is {s:.4f} m; the new frames' lens {cam['fx']:.1f} px of {w_} across.", flush=True)
     return json.dumps({"camera": cam, "frames": fr, "unitM": s})
 
 
