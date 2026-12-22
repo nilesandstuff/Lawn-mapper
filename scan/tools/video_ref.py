@@ -751,6 +751,19 @@ def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.0
     ish = np.flatnonzero(sheet)
     sI = mine[ish]
     ynew = co[sI, 0] + co[sI, 1] * (Fp[ish, 0] - x0[sI]) + co[sI, 2] * (Fp[ish, 2] - z0[sI])
+    # HOW MUCH OF IT IS LAYERS (a stack's thickness bottom to top holds the ground's own slope across a 2.4 in column and
+    # the boxes' own size: one clean sheet reads an inch or more; so, each stack's points measured from the plane
+    # fitted there, the span of what is left: one sheet reads next to nothing, two layers read the gap between them)
+    said["off_plane_in"] = [0, 0, 0]; said["layered"] = 0.0
+    if len(ish):
+        res_ = Fp[ish, 1] - ynew
+        o3 = np.argsort(sI, kind="stable"); s3, r3 = sI[o3], res_[o3]
+        st3 = np.flatnonzero(np.r_[True, s3[1:] != s3[:-1]])
+        cnt3 = np.diff(np.r_[st3, len(s3)])
+        span = (np.maximum.reduceat(r3, st3) - np.minimum.reduceat(r3, st3))[cnt3 >= 3]
+        if len(span):
+            said["off_plane_in"] = [round(float(np.percentile(span, p_)) * 39.37, 1) for p_ in (50, 80, 95)]
+            said["layered"] = round(float((span > 0.05).mean()), 3)
     thick = (ymax - ymin)[~locked & ~tall & (S["1"] > 0)]
     said["tall_stacks"] = int((tall & (S["1"] > 0)).sum()); said["tall_points"] = int(((mine >= 0) & tall[np.maximum(mine, 0)]).sum())
     qs = np.floor(Fp[ish][:, [0, 2]] / sub).astype(np.int64); qs -= qs.min(0) if len(qs) else 0
@@ -1465,7 +1478,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             if "lying" in og_:
                 print(f"  THE GROUND IN ONE LAYER (sheets that lie down: ground, a deck's floor, a low roof; no angle asked, a box lies down when 18 of the 25 columns round it hold one at its level): of {og_['offered']:,} points offered, {og_['lying']:,} lie on such a sheet (of the locked twin's {og_['of_locked']:,}, {og_['locked_lying']:,}). "
                       f"Where a locked sheet lies in the same column within 10 in of height, the locked one stands and the new points there are left out: {og_['on_locked']:,}. The rest, {og_['sheets_from']:,} points in {og_['stacks']:,} stacks (a stack's thickness, bottom layer to top: {og_['thick_in'][0]} in in the middle, {og_['thick_in'][1]} on 80%, {og_['thick_in'][2]} on 95%), "
-                      f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points; scraps of other layers in those columns left out: {og_['scraps']:,}. A stack over 12 in tall (a wall, a trunk, a bush) is no ground and is left as it was: {og_.get('tall_stacks', 0):,} stacks, {og_.get('tall_points', 0):,} points. Not touched in all: {og_['kept_as_they_were']:,}.")
+                      f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points. HOW MUCH OF THAT WAS LAYERS (a stack's points measured from the plane fitted there, the span left; one clean sheet reads next to nothing): {og_.get('off_plane_in', [0, 0, 0])[0]} in in the middle, {og_.get('off_plane_in', [0, 0, 0])[1]} on 80%, {og_.get('off_plane_in', [0, 0, 0])[2]} on 95%; over 2 in for {100 * og_.get('layered', 0):.0f}% of the stacks; scraps of other layers in those columns left out: {og_['scraps']:,}. A stack over 12 in tall (a wall, a trunk, a bush) is no ground and is left as it was: {og_.get('tall_stacks', 0):,} stacks, {og_.get('tall_points', 0):,} points. Not touched in all: {og_['kept_as_they_were']:,}.")
             lk_ = {k_: v_ for k_, v_ in ex_.items() if k_ in ("frames", "passes", "spread", "marked")}
             take, kind = fill_bars(fx_, fs_, dref, fc_, looks=lk_ if len(lk_) == 4 else None, sure=sure_)
             sd0_ = getattr(fill_bars, "said", {})

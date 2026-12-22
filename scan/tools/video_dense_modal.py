@@ -1136,7 +1136,7 @@ def bridge_by_app(c2w, anchor, appP, appR, appok, t, reach=60.0):
     return out, did, gap
 
 
-def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
+def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0, dot=0.03):
     """THE LOCKED TWIN AS ONE FRAME SEES IT (2026-12-21, the owner: "evaluate what was seen well, then when the next
     walk comes in we look at it's path to see when we might have seen those spots"). The locked points (L (M,3), each
     with how well it was seen, seenL) are drawn from the frame's camera into a picture a `q`-th the size (so that
@@ -1155,26 +1155,44 @@ def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
     zo, so = z[ok], seenL[ok]
     big = torch.full((h * w,), 1e9, device=L.device)
     zb = big.scatter_reduce(0, pix, zo, reduce="amin", include_self=True)
-    near = -Fn.max_pool2d(-zb.view(1, 1, h, w), 3, 1, 1).view(-1)             # the nearest thing in the cells round it
-    vis = zo <= near[pix] * 1.05 + 0.05
-    # THE DISTANCE IS THE MIDDLE OF WHAT SHOWS ROUND THE CELL, NOT THE NEAREST OF IT (2026-12-22). It was the nearest
-    # point of the cell and the eight round it, which on a surface seen at a slant is the near edge of twelve pixels
-    # of it: a made-up ground seen from 5 ft up read 3% short in the middle and 7% for one cell in twenty, a wall at
-    # 40 degrees 4%. The second capture's 4,712 frames stood at 0.969 of the twin for that reason alone (its solved
-    # points, with no depth model in it, read 0.970), and 1,812 good frames were left out as "the wrong size"; and
-    # every frame that was used had its depth pulled that much nearer on the ground and on slanted walls when it
-    # was held to the twin. Now: the mean distance of the points that show (those within 5% and 2 in of the nearest
-    # round them, as before, so a post before a wall is still the post) over the cell and the eight round it.
-    Zs = torch.zeros(h * w, device=L.device).scatter_add(0, pix[vis], zo[vis])
-    Cn = torch.zeros(h * w, device=L.device).scatter_add(0, pix[vis], torch.ones_like(zo[vis]))
+    # WHAT SHOWS IN A CELL (2026-12-22, a second time: the mean of what shows round a cell still read ground near the
+    # horizon 5% near, because "what shows" was the points within 5% of the NEAREST of the nine cells, and on ground
+    # seen from 5 ft up the nine cells of a spot 13 ft off run 40% in distance: only their near edge showed. A twin
+    # read 5% near there is ground read 3 in HIGH, and every frame was judged against it and held to it):
+    #   - WHAT HIDES WHAT is each point drawn AS BIG AS IT IS (a 1.2 in box: at 3 ft it covers three cells each way,
+    #     at 10 ft one), the nearest winning each cell it covers; so a near surface has no pinholes for the far one to
+    #     show through, and no cell need ask its neighbours what is near;
+    #   - a cell's points show when they are within 15% and 2 in of what won the cell (15%: one cell of ground near
+    #     the horizon runs 13% in distance from its near edge to its far one);
+    #   - the distance is the cell's OWN points' (each counted by the picture it covers, one over its distance
+    #     squared: a cell of ground holds more points at its far edge than at its near one), not its neighbours';
+    #   - a cell that holds no point of its own takes the mean of the cells round it that do.
+    cu = u[ok].long().clamp(0, w - 1); cvv = v[ok].long().clamp(0, h - 1)
+    foot = dot * K[0, 0] / (zo * q)                      # how many cells a point's own box covers
+    for reach_, lim in ((1, 0.6), (2, 1.6)):
+        sub = torch.nonzero(foot > lim).squeeze(1)
+        if len(sub):
+            for dy in range(-reach_, reach_ + 1):
+                for dx in range(-reach_, reach_ + 1):
+                    if max(abs(dy), abs(dx)) != reach_:
+                        continue
+                    yy_, xx_ = cvv[sub] + dy, cu[sub] + dx
+                    inb = (yy_ >= 0) & (yy_ < h) & (xx_ >= 0) & (xx_ < w)
+                    zb = zb.scatter_reduce(0, (yy_[inb] * w + xx_[inb]), zo[sub][inb], reduce="amin", include_self=True)
+    vis = zo <= zb[pix] * 1.15 + 0.05
+    wv = 1.0 / (zo[vis] * zo[vis])
+    Zs = torch.zeros(h * w, device=L.device).scatter_add(0, pix[vis], zo[vis] * wv)
+    Cn = torch.zeros(h * w, device=L.device).scatter_add(0, pix[vis], wv)
     S = torch.zeros(h * w, device=L.device).scatter_reduce(0, pix[vis], so[vis], reduce="amax", include_self=True)
-    Zb = Fn.avg_pool2d(Zs.view(1, 1, h, w), 3, 1, 1).view(h, w); Cb = Fn.avg_pool2d(Cn.view(1, 1, h, w), 3, 1, 1).view(h, w)
+    own = torch.where(Cn > 0, Zs / Cn.clamp(min=1e-12), torch.zeros_like(Zs)).view(1, 1, h, w)
+    has = (Cn > 0).float().view(1, 1, h, w)
+    fillv = Fn.avg_pool2d(own, 3, 1, 1) / Fn.avg_pool2d(has, 3, 1, 1).clamp(min=1e-6)
+    D = torch.where(has > 0, own, torch.where(Fn.avg_pool2d(has, 3, 1, 1) > 0, fillv, torch.zeros_like(own))).view(h, w)
     S = Fn.max_pool2d(S.view(1, 1, h, w), 3, 1, 1).view(h, w)
-    D = torch.where(Cb > 0, Zb / Cb.clamp(min=1e-6), torch.zeros_like(Zb))
     return D, (D > 0) & (S >= well)
 
 
-def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0, obs=None, K0=None, trust=None, vouched=None, size_vouched=0.15):
+def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0, obs=None, K0=None, trust=None, vouched=None, size_vouched=0.15, refine=False, most=0.30):
     """WHICH OF ANOTHER WALK'S FRAMES MAY ADD TO A LOCKED TWIN, AND WHERE IN EACH (docs/SCAN-PLAN.md 212).
       - the locked twin is drawn into each frame (known_in): the cells where it was seen well, and its distance there;
       - A FRAME MUST AGREE WITH THE TWIN WHERE THE TWIN IS KNOWN: over the cells seen well that the frame gives a depth
@@ -1229,9 +1247,10 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
     ys = (np.arange(h) * q + q // 2); xs = (np.arange(w) * q + q // 2)
     mt_, md_ = np.full(N, np.nan), np.full(N, np.nan)
     gd_, gs_, gp_, gt_, gn_ = np.full(N, np.nan), np.full(N, np.nan), np.full(N, np.nan), np.full(N, np.nan), np.zeros(N, np.int32)
+    moved = np.zeros((N, 3)); c2w_out = np.array([np.array(c2ws[i_], np.float64) for i_ in range(N)])
     for i in range(N):
         d = np.asarray(depth[i], np.float32)
-        K = np.asarray(Ks[i], np.float64); M = np.asarray(c2ws[i], np.float64)
+        K = np.asarray(Ks[i], np.float64); M = np.array(c2ws[i], np.float64)
         D, wellm = known_in(Lt, St, torch.as_tensor(K, dtype=torch.float32, device=dev), torch.as_tensor(M[:3, :3], dtype=torch.float32, device=dev), torch.as_tensor(M[:3, 3], dtype=torch.float32, device=dev), H, W, far + 2, q, well)
         D = D.cpu().numpy(); wellm = wellm.cpu().numpy()
         ds = d[ys][:, xs]                                                   # the frame's depth at the small cells' middles
@@ -1291,6 +1310,52 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
                     gt_[i] = float(np.median((ds[ct_] - D[ct_]) * ryc))
             except Exception:
                 pass
+        # THE CAMERA'S PLACE MENDED AS A PLACE (`refine`; 2026-12-22, the owner: "Are the new ground points sitting at
+        # different heights than the previous ground because the new walk disagrees about the position of the phone
+        # at the time that it saw that ground?... worth chasing if that's the case". Measured: the solver's own
+        # ground points stand 1.2 in off the locked ground in the middle frame, 3.3 for one in five, a foot for one
+        # in twenty; and the one number that set a frame to the twin took a camera 3 in high for a depth 5% short.)
+        # Where the twin is seen well, each cell holds a point of the twin and, on the same ray, the frame's own;
+        # the camera is SHIFTED (never turned, and by `most` m at the most) so that the frame's points lie on the
+        # twin's surface: each cell asks only for a move along the twin's own slope's upright there (ground asks up
+        # or down, a wall across), so a frame that sees only ground is moved only in height. Three times over, the twin
+        # drawn again from the new place. The frame's depth is not touched by it.
+        if refine and int(both.sum()) >= least:
+            try:
+                rw_ = np.stack([np.broadcast_to((xs[None, :] - K[0, 2]) / K[0, 0], (h, w)), np.broadcast_to((ys[:, None] - K[1, 2]) / K[1, 1], (h, w)), np.ones((h, w))], -1) @ M[:3, :3].T
+                for _ in range(3):
+                    Zt = np.asarray(D, np.float64)
+                    Pt = rw_ * Zt[..., None]
+                    nr_ = np.cross(Pt[1:-1, 2:] - Pt[1:-1, :-2], Pt[2:, 1:-1] - Pt[:-2, 1:-1]); nn_ = np.linalg.norm(nr_, axis=-1)
+                    zc = Zt[1:-1, 1:-1]
+                    one_ = (zc > 0) & (nn_ > 1e-9) & both[1:-1, 1:-1]
+                    for zn in (Zt[1:-1, 2:], Zt[1:-1, :-2], Zt[2:, 1:-1], Zt[:-2, 1:-1]):
+                        one_ &= (zn > 0) & (np.abs(zn - zc) < 0.1 * np.maximum(zc, 1e-6))
+                    dc = ds[1:-1, 1:-1].astype(np.float64)
+                    one_ &= np.abs(dc - zc) < 0.15 * np.maximum(zc, 1e-6)
+                    if one_.sum() < least:
+                        break
+                    nS = nr_[one_] / nn_[one_][:, None]
+                    rS = (dc[one_] - zc[one_]) * np.einsum("ij,ij->i", nS, rw_[1:-1, 1:-1][one_])
+                    wS = np.ones(len(rS)); dl = np.zeros(3)
+                    for _k in range(4):                      # far-off cells count for less (5 cm: a hand)
+                        A_ = (nS * wS[:, None]).T @ nS
+                        ev_, Ev_ = np.linalg.eigh(A_)
+                        go_ = ev_ > 0.05 * max(float(ev_.max()), 1e-12)          # (a way the frame's cells say next to nothing of is left unmoved: ground alone moves a camera up or down, never along)
+                        bb_ = Ev_.T @ ((nS * wS[:, None]).T @ rS)
+                        dl = -Ev_ @ np.where(go_, bb_ / np.maximum(ev_, 1e-12), 0.0)
+                        res = np.abs(rS + nS @ dl)
+                        wS = 1.0 / np.maximum(1.0, res / 0.05)
+                    nrm_ = float(np.linalg.norm(dl))
+                    if nrm_ > most:
+                        dl *= most / nrm_
+                    M[:3, 3] += dl; moved[i] += dl
+                    D, wellm = known_in(Lt, St, torch.as_tensor(K, dtype=torch.float32, device=dev), torch.as_tensor(M[:3, :3], dtype=torch.float32, device=dev), torch.as_tensor(M[:3, 3], dtype=torch.float32, device=dev), H, W, far + 2, q, well)
+                    D = D.cpu().numpy(); wellm = wellm.cpu().numpy()
+                    both = wellm & (ds > 0.25) & (ds < far)
+            except Exception:
+                pass
+        c2w_out[i] = M
         nb = int(both.sum())
         # A FRAME THAT SEES TOO LITTLE OF WHAT WAS SEEN WELL cannot be told right from wrong by the twin, and was
         # always left out; but it is the frame that looks at what the locked walk did NOT see, which is what another
@@ -1369,7 +1434,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         held.append(d2); masks.append(mfull); marks.append(mkfull); rows.append((nb, float(np.exp(one)), left, sh_, 3))
     if times is not None:
         votes = {"through": TN.cpu().numpy(), "through_passes": TP.cpu().numpy(), "confirm": CN.cpu().numpy(), "confirm_passes": CP.cpu().numpy()}
-    fill_frames.more = {"marks": marks, "votes": votes, "twin_over_matched": mt_, "depth_over_matched": md_, "ground": {"depth": gd_, "across": gs_, "place": gp_, "both": gt_, "points": gn_}}
+    fill_frames.more = {"marks": marks, "votes": votes, "twin_over_matched": mt_, "depth_over_matched": md_, "ground": {"depth": gd_, "across": gs_, "place": gp_, "both": gt_, "points": gn_}, "c2w": c2w_out, "moved": moved}
     return held, masks, rows
 
 
@@ -1450,8 +1515,17 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
     if obs_ is not None:
         Raw.obs, Raw.K0 = obs_, K0_
         print(f"    EACH NEW FRAME'S DEPTH IS HELD TO THE SOLVER'S OWN MATCHED POINTS PLACE BY PLACE (as the locked walk's was): {sum(1 for o_ in obs_ if o_ is not None and len(o_[0]) >= 8):,} of {N:,} frames have points to hold to; the rest keep their one number.", flush=True)
-    held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far, times=tms, obs=obs_, K0=K0_)
+    held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far, times=tms, obs=obs_, K0=K0_, refine=True)
     more = fill_frames.more
+    Ms_solver = np.asarray(Ms, np.float64).copy()
+    Ms = more["c2w"]                       # the cameras with their places mended against the twin (fill_frames' refine)
+    try:
+        mv3 = more["moved"]; mvn = np.linalg.norm(mv3, axis=1) * 39.37; had = mvn > 0
+        if had.sum() >= 20:
+            print(f"    THE CAMERAS' PLACES MENDED AGAINST THE LOCKED TWIN (a shift, no turn; where the twin is seen well; the depth not touched): {int(had.sum()):,} frames shifted, by {np.median(mvn[had]):.1f} in in the middle, {np.percentile(mvn[had], 80):.1f} on four in five, {np.percentile(mvn[had], 95):.1f} on nineteen in twenty; "
+                  f"in height alone {np.median(np.abs(mv3[had, 1])) * 39.37:.1f} / {np.percentile(np.abs(mv3[had, 1]), 80) * 39.37:.1f} / {np.percentile(np.abs(mv3[had, 1]), 95) * 39.37:.1f}, upward in {100 * (mv3[had, 1] > 0).mean():.0f}% (the middle {np.median(mv3[had, 1]) * 39.37:+.1f}); at the most allowed (a foot): {int((mvn > 11.7).sum()):,}.", flush=True)
+    except Exception as e:
+        print(f"    (the cameras' shifts could not be said: {type(e).__name__})", flush=True)
     mt_, md_ = more["twin_over_matched"], more["depth_over_matched"]
     if np.isfinite(mt_).sum() >= 20:
         g_ = np.isfinite(mt_); e_ = np.exp(mt_[g_]); f_ = np.exp(md_[np.isfinite(md_)])
@@ -1548,7 +1622,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             # any frame that agrees with it. A frame the twin can judge is still judged.)
             Ms2, did, gap_ = bridge_by_app(Ms, anchor, appP, appR, appok, tms, reach=120.0)
             if did.sum() >= 5:
-                Ms0_ = np.asarray(Ms, np.float64)
+                Ms0_ = Ms_solver
                 mv_ = np.linalg.norm(Ms2[did, :3, 3] - Ms0_[did, :3, 3], axis=1) * 39.37
                 # THE FRAMES THE TWIN CANNOT JUDGE (they look at what the locked walk did not see) are let in on a
                 # second witness of their camera: where the solver's camera and the carried one agree (6 in and 2
@@ -1559,8 +1633,10 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
                 unt_ = did & (why == 0)
                 vch_ = did.copy()
                 same_ = did & (mvall_ < 0.15) & (tu_ < 2.0)
-                Ms2[same_] = Ms0_[same_]
-                held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms, trust=unt_, vouched=vch_)
+                # (where the two agree the frame is not marked as carried; its camera is the carried one all the same,
+                # which holds the mending of the anchors either side, and is mended again itself where the twin is seen)
+                held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms, trust=unt_, vouched=vch_, refine=True)
+                Ms2 = fill_frames.more["c2w"]
                 same_dis = same_ & (why == 1); same_ = same_ & unt_
                 R2_ = np.array(rows2); why2 = R2_[:, 4].astype(int)
                 print(f"    FRAMES THE TWIN CANNOT JUDGE, let in on a second witness of their camera: {int(unt_.sum()):,} of the {int((why == 0).sum()):,} stand within two minutes of a frame that agrees with the twin; the solver's camera and the carried one agree (6 in, 2 deg) for {int(same_.sum()):,} (the solver's kept), not for {int((unt_ & ~same_).sum()):,} (the carried one used; apart {np.median(mvall_[unt_ & ~same_]) * 39.37 if (unt_ & ~same_).any() else 0:.0f} in in the middle); "
