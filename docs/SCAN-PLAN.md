@@ -10571,3 +10571,33 @@ HARD, fill9 (S10 51141291191 fused: 883 of 883 frames the twin cannot judge now 
 NOT KNOWN until the owner's look: whether the ground reads as one layer; whether the one sheet sits at the right height
 (it lies between the layers, and which layer was true is not known); whether anything thin that is not ground (a
 dense bough, a low hedge's top) was pressed flat; whether the walked patch with no points now has them.
+
+212, continued (2026-12-22): WHY THE GROUND COMES OUT IN LAYERS: THE CAMERA'S PLACE, OR THE DEPTH? (the owner's
+question; CLAUDE.md has the words). Measured a frame at a time on ground (cells whose own slope lies down), with the
+solver's cameras (S10 51166288032; fill_frames' "ground"; on a made-up frame a depth 4% long reads -2.4 in by the
+depth and 0.0 by the place, a camera 3 in high 0.0 and +3.1). Heights in inches: the middle frame / four in five /
+nineteen in twenty. HARD:
+  - THE DEPTH ALONE (the frame's depth against the solver's own matched point at the same pixel: the same camera, the
+    same ray, so where the camera stands is not in it; 5,062 frames, 454 such points a frame in the middle): a
+    frame's ground as a whole stands off the solver's points by 0.2 / 0.7 / 2.8. But WITHIN one frame, from one part
+    of its ground to another (a tenth to nine tenths of its points): 3.8 / 6.9 / 14.0.
+  - THE CAMERA'S PLACE ALONE (the solver's own matched points on ground against the locked ground there; no depth
+    model in it; 4,401 frames): off by 1.2 / 3.3 / 12.3; lower than the locked ground in 69% of frames (the middle
+    -0.6 in).
+  - BOTH (the frame's depth against the locked ground, before it is set to the twin; 4,525 frames): 1.2 / 3.7 / 30.1.
+  - THE CARRIED CAMERA'S HEIGHT (the app's motion as a bridge, where the solver's camera is known; 1,225 frames):
+    off by 0.5 / 1.4 / 3.1.
+  For scale: the stacks merged into one sheet were 1.7 / 5.9 / 9.7 in from bottom layer to top.
+WHAT THE NUMBERS DO NOT SAY: "within one frame" holds the scatter of the solver's own points as well as the depth's
+warp (not told apart); "the camera's place" holds the locked twin's own ground error and any true change in the
+ground between the two days (snow: lower in 69% of frames) as well as where the solver put the new cameras.
+SO, said plainly: both, of like size. The depth, not as a whole frame but ACROSS a frame, is in every frame; the
+place is over 3 in for one frame in five and a foot for one in twenty. AND A FAULT IN THE FILLING THAT FOLLOWS FROM
+IT: a frame is set to the twin by ONE NUMBER on its depth (and a lean), which takes a camera standing 3 in high (of
+5 ft: 5%) for a depth 5% short, and moves a wall 16 ft off by 10 in to mend it; a camera's place is to be mended as
+a place.
+CHANGED AT ONCE (fill10, S10 51169984431, running): each new frame's depth is held to the solver's own points place by
+place (held_locally), as the locked walk's was when tsdf7 was fused and the new walk's was not. To be judged by the
+stacks' thickness before they are merged (fill9: 1.7 / 5.9 / 9.7), not by "the depth alone", which it is fitted to.
+NEXT, not built: a small shift of each new frame's camera against the locked twin where the twin is known, in place
+of the one number, the depth being held to the solver's points first.

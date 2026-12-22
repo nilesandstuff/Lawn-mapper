@@ -318,7 +318,13 @@ overwhelmingly right, but there's a lot of layers. That's definitely the most im
 should be the easiest thing, and it's one of the more important things to get right in this model (because the actual
 app pipeline needs a lot of tuning in that department)". AND WHAT THE ERASER IS FOR: "we're headed in the right
 direction, there's just a long way to go yet. Remember, I can just erase some areas... But I can really only erase
-things that are isolated floating chunks". AND THE DECK SLATS smoothed into a wall by the
+things that are isolated floating chunks". AND CAUSES BEFORE CURES (the owner, 2026-12-22, of the ground's layers merged into one sheet): "i think it's really important to ask
+why those ground points aren't at the right height? So we aren't just treating symptoms of other problems, and we might
+be able to fix other issues... Are the new ground points sitting at different heights than the previous ground because
+the new walk disagrees about the position of the phone at the time that it saw that ground? Or is it legitimately just
+that the new walk estimated the depth wrong at those spots? I have a feeling that it's more the former option... Which
+is a harder problem to chase, but I think it's worth chasing if that's the case". So a fault seen in a view is MEASURED
+to its cause (the camera's place, or the depth, apart) before a step is built that hides it. AND THE DECK SLATS smoothed into a wall by the
 fuse's slant change (tsdf4 to tsdf7) are "an acceptable cost": "not good enough to be worth trying to get back to, so
 we'll leave it alone".
 
