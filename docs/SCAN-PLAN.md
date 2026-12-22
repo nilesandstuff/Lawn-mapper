@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $40.90 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $41.10 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9055,6 +9055,7 @@ the running total is the last line of this list).
     about $1.00; three fillings again from the kept depth about $0.35. RUNNING TOTAL ABOUT $40.40 of $65.
   2026-12-22 (212): three more fillings from the kept depth (fill4 again, fill5, fill6) and four fetches, about
     $0.50. RUNNING TOTAL ABOUT $40.90 of $65.
+  2026-12-22 (212): fill7 from the kept depth about $0.20. RUNNING TOTAL ABOUT $41.10 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10488,3 +10489,29 @@ SPECULATION until the owner's look: that what the 605 frames add is the part of 
 in the right place (nothing in the twin can check it; the carried cameras are good to inches only as far as the
 bridge test goes, and a frame 20-60 s from an anchor is past what that test hid). (The log line of fill6 that says
 "561 now AGREE" counts the frames let in unjudged among those that agree; the wording is mended.)
+
+212, continued (2026-12-22): THE OWNER'S LOOK AT fill6 (CLAUDE.md has the words): the carried layer good and wanted;
+deck no change, fine; one of the two spots resolved; doubled ground patches low; the slanted walls gone, one new
+nearly horizontal one; and "a lot more that should've been seen", the bars "a very mixed bag", new areas and trees
+sparse, "perhaps distance requirements are too strict".
+HARD, what the distance was: tsdf_fuse weighs a frame's say by 1 / its distance in metres, and the bars asked a
+weight (3 off a flat locked surface's plane, 1 in it and in the open, 0.5 among shapes not flat), so a thing 10 m off
+needed five times the frames of one 2 m off.
+CHANGED (fill7, S10 51026747197), all first guesses:
+  - a bar is passed by weight OR by look (good_look's sum, no distance in it): 0.6 where the usual or the low bar is
+    asked (two passes; or 20 frames; or angles 43 deg apart; or some of each), 1.5 where the high one is;
+  - a piece in the open under 300 points is taken where it is 40 or more and the point's look is 1.0 or better;
+  - the fuse offers points from a weight of 0.3 (it was 0.5);
+  - a frame that disagreed with the twin and whose camera the app's motion vouches for may have its one number up to
+    15% from 1 (what is left after it still under 5%).
+HARD, fill7: of the 1,948 frames that disagreed, the solver's camera and the carried one agree (6 in, 2 deg) for 1,420;
+910 now agree (782 with the solver's camera, 128 with the carried), 1,017 still disagree. 624 of the 635 the twin
+cannot judge are fused. Frames fused 4,226 of 5,347 (fill6: 3,459; fill4: 2,694). Points offered 7,028,236, taken
+4,238,490: by a flat locked surface 988,001 of 1,390,220; among shapes not flat 942,190 of 1,109,303; in the open
+2,261,682 of 4,291,119. By weight alone 2,406,263 pass their bar, by weight or look 4,339,133. In the open, left out:
+under the bar both ways 2,025,722; of a piece too small 6,278. The page (65.9 MB): added 3,643,748; from carried
+cameras 548,125; before things seen well 46,617; seen through 4,802 flat and 20,866 not; taken out 2,789,746.
+NOT KNOWN until the owner's look: how much of what came in is wrong (second layers on walls, noise in the open).
+AND THE HOLES: new_poses now gives the frames the solver gave no camera one from the app's motion between the solver's
+frames either side (within a minute), so a depth is drawn for them; the filling carries them again from the frames
+the twin agrees with. Running as fill8 (S10 51029830548), the depth drawn again for every frame.
