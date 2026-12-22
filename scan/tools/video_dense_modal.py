@@ -1418,8 +1418,19 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
     class Raw:
         shape = (N, H, W)
 
+        # EACH NEW FRAME'S DEPTH HELD TO THE SOLVER'S OWN POINTS PLACE BY PLACE (held_locally), as the locked walk's
+        # was when its twin was fused and the new walk's was not (2026-12-22; the owner: "why those ground points
+        # aren't at the right height? So we aren't just treating symptoms"). Measured the same day, on ground, a
+        # frame at a time: the frame's depth as a whole stands 0.2 in off the solver's own points in the middle
+        # frame (0.7 on four in five), but WITHIN one frame it runs 3.8 in from one part of its ground to another
+        # (6.9 on four in five, 14 on nineteen in twenty), which one number a frame cannot take out.
+        obs = None; K0 = None; held = 0
+
         def __getitem__(self, i):
-            return np.asarray(dmm[i], np.float32) / 1000.0
+            d = np.asarray(dmm[i], np.float32) / 1000.0
+            if Raw.obs is not None and Raw.obs[i] is not None:
+                d, n_ = held_locally(d, np.asarray(Ks[i], np.float64), Raw.K0, Raw.obs[i])
+            return d
     # the second each frame was taken at (its number in its name over the frames a second), for the passes
     import re
     try:
@@ -1436,6 +1447,9 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             obs_ = [sp_.get(x) for x in nms]; K0_ = np.array(ab_["K"], np.float64)
     except Exception as e:
         print(f"    (the solve's matched points could not be read for the check: {type(e).__name__}: {str(e)[:120]})", flush=True)
+    if obs_ is not None:
+        Raw.obs, Raw.K0 = obs_, K0_
+        print(f"    EACH NEW FRAME'S DEPTH IS HELD TO THE SOLVER'S OWN MATCHED POINTS PLACE BY PLACE (as the locked walk's was): {sum(1 for o_ in obs_ if o_ is not None and len(o_[0]) >= 8):,} of {N:,} frames have points to hold to; the rest keep their one number.", flush=True)
     held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far, times=tms, obs=obs_, K0=K0_)
     more = fill_frames.more
     mt_, md_ = more["twin_over_matched"], more["depth_over_matched"]
