@@ -764,6 +764,23 @@ def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.0
         if len(span):
             said["off_plane_in"] = [round(float(np.percentile(span, p_)) * 39.37, 1) for p_ in (50, 80, 95)]
             said["layered"] = round(float((span > 0.05).mean()), 3)
+            # WHAT THE LAYERS ARE MADE OF: the same span over only the points with a weight of 1 or more (what the
+            # locked twin's own fuse asked of a surface), and over only those of 0.6 or more; and, of each stack's
+            # whole weight, the share that lies within an inch of its heaviest height (one sheet: nearly all).
+            w3 = Fseen[ish][o3]
+            for nm_, lim_ in (("w10", 1.0), ("w06", 0.6)):
+                hv = w3 >= lim_
+                r_hi = np.where(hv, r3, -np.inf); r_lo = np.where(hv, r3, np.inf)
+                n_h = np.add.reduceat(hv.astype(np.int64), st3)
+                sp_ = (np.maximum.reduceat(r_hi, st3) - np.minimum.reduceat(r_lo, st3))[n_h >= 3]
+                said[nm_] = [int((n_h >= 3).sum())] + ([round(float(np.percentile(sp_, p_)) * 39.37, 1) for p_ in (50, 80, 95)] + [round(float((sp_ > 0.05).mean()), 3)] if len(sp_) >= 20 else [0, 0, 0, 0])
+            # (the heaviest height: each stack's points in half-inch steps of height off the plane, the step and the two beside it that hold most weight)
+            bn = np.clip(np.floor((r3 + 0.30) / 0.0127).astype(np.int64), 0, 47)
+            sidx = np.repeat(np.arange(len(st3)), cnt3)
+            Hh = np.zeros((len(st3), 48)); np.add.at(Hh, (sidx, bn), w3)
+            Hw = Hh.copy(); Hw[:, 1:] += Hh[:, :-1]; Hw[:, :-1] += Hh[:, 1:]
+            shr = (Hw.max(1) / np.maximum(Hh.sum(1), 1e-9))[cnt3 >= 3]
+            said["one_height_share"] = [round(float(np.percentile(shr, p_)), 2) for p_ in (20, 50, 80)]
             if "bridged" in extras:          # the same, apart: stacks drawn mostly by frames whose camera the app's motion carried, and the rest
                 br3 = (np.add.reduceat(np.asarray(extras["bridged"], np.float64)[ish][o3], st3) / cnt3)[cnt3 >= 3] >= 50
                 for nm_, m_ in (("carried", br3), ("not_carried", ~br3)):
@@ -1482,7 +1499,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             if "lying" in og_:
                 print(f"  THE GROUND IN ONE LAYER (sheets that lie down: ground, a deck's floor, a low roof; no angle asked, a box lies down when 18 of the 25 columns round it hold one at its level): of {og_['offered']:,} points offered, {og_['lying']:,} lie on such a sheet (of the locked twin's {og_['of_locked']:,}, {og_['locked_lying']:,}). "
                       f"Where a locked sheet lies in the same column within 10 in of height, the locked one stands and the new points there are left out: {og_['on_locked']:,}. The rest, {og_['sheets_from']:,} points in {og_['stacks']:,} stacks (a stack's thickness, bottom layer to top: {og_['thick_in'][0]} in in the middle, {og_['thick_in'][1]} on 80%, {og_['thick_in'][2]} on 95%), "
-                      f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points. HOW MUCH OF THAT WAS LAYERS (a stack's points measured from the plane fitted there, the span left; one clean sheet reads next to nothing): {og_.get('off_plane_in', [0, 0, 0])[0]} in in the middle, {og_.get('off_plane_in', [0, 0, 0])[1]} on 80%, {og_.get('off_plane_in', [0, 0, 0])[2]} on 95%; over 2 in for {100 * og_.get('layered', 0):.0f}% of the stacks" + (f" (stacks drawn mostly from cameras the app's motion carried, {og_['carried'][0]:,}: {og_['carried'][1]} / {og_['carried'][2]} / {og_['carried'][3]}, over 2 in {100 * og_['carried'][4]:.0f}%; the rest, {og_['not_carried'][0]:,}: {og_['not_carried'][1]} / {og_['not_carried'][2]} / {og_['not_carried'][3]}, over 2 in {100 * og_['not_carried'][4]:.0f}%)" if "carried" in og_ else "") + f"; scraps of other layers in those columns left out: {og_['scraps']:,}. A stack over 12 in tall (a wall, a trunk, a bush) is no ground and is left as it was: {og_.get('tall_stacks', 0):,} stacks, {og_.get('tall_points', 0):,} points. Not touched in all: {og_['kept_as_they_were']:,}.")
+                      f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points. HOW MUCH OF THAT WAS LAYERS (a stack's points measured from the plane fitted there, the span left; one clean sheet reads next to nothing): {og_.get('off_plane_in', [0, 0, 0])[0]} in in the middle, {og_.get('off_plane_in', [0, 0, 0])[1]} on 80%, {og_.get('off_plane_in', [0, 0, 0])[2]} on 95%; over 2 in for {100 * og_.get('layered', 0):.0f}% of the stacks" + (f" (stacks drawn mostly from cameras the app's motion carried, {og_['carried'][0]:,}: {og_['carried'][1]} / {og_['carried'][2]} / {og_['carried'][3]}, over 2 in {100 * og_['carried'][4]:.0f}%; the rest, {og_['not_carried'][0]:,}: {og_['not_carried'][1]} / {og_['not_carried'][2]} / {og_['not_carried'][3]}, over 2 in {100 * og_['not_carried'][4]:.0f}%)" if "carried" in og_ else "") + (f". WHAT THE LAYERS ARE MADE OF: over only the points with a weight of 1 or more ({og_['w10'][0]:,} stacks hold three): {og_['w10'][1]} / {og_['w10'][2]} / {og_['w10'][3]}, over 2 in {100 * og_['w10'][4]:.0f}%; of 0.6 or more ({og_['w06'][0]:,}): {og_['w06'][1]} / {og_['w06'][2]} / {og_['w06'][3]}, over 2 in {100 * og_['w06'][4]:.0f}%. Of a stack's whole weight, the share within an inch of its heaviest height: {og_['one_height_share'][1]} in the middle stack, {og_['one_height_share'][0]} for the worse fifth, {og_['one_height_share'][2]} for the better fifth" if "w10" in og_ else "") + f"; scraps of other layers in those columns left out: {og_['scraps']:,}. A stack over 12 in tall (a wall, a trunk, a bush) is no ground and is left as it was: {og_.get('tall_stacks', 0):,} stacks, {og_.get('tall_points', 0):,} points. Not touched in all: {og_['kept_as_they_were']:,}.")
             # THE SAME MEASURE ON THE LOCKED TWIN'S OWN GROUND (one walk, fused once, which the owner locked as good):
             # what a stack's span off its fitted plane reads where there are no layers from another walk at all
             # (rough ground, low plants, snow, the boxes' own size). The new walk's is to be read against it.
