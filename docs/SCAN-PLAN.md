@@ -10380,3 +10380,25 @@ though they were held still (the first placing of another day, 600 frames, moved
 yet known (the run said only the most); new_poses now reads the turn, shift and size off the old cameras within 4 in
 of their own place and says how many were not. SPECULATION: the mapper dropped a few old frames and placed them again
 (a frame placed again is not one of those held), or the taking up from a snapshot did it; neither looked at.
+
+212, continued (2026-12-22): THE FILL'S 3% WAS THE TWIN'S OWN DRAWING, NOT THE PLACING. The first filling of the second
+capture (S10 50992817155, made=fill4): of 4,712 frames that could be told, 2,759 DISAGREED with the twin; the one
+number 0.969 in the middle, and so over the whole walk two minutes at a time (0.949 to 0.996, but 1.063 at 10:00); left
+out by the one number alone 1,812. A check with no depth model in it (S10 51002333370): the new solve's own matched
+points, where the twin was seen well, read 0.970 of the twin in the middle (0.949 / 0.988 the quarters), and the kept
+depth sat on the matched points (1.000). HARD, the cause: known_in gave the twin's distance in a cell as the NEAREST
+point of the cell and the eight round it; on a made-up ground seen from 5 ft up that is 0.970 of the truth in the
+middle at 10 deg of pitch, 0.976 at 25, 0.984 at 40, and 0.960 on a ground and wall seen 40 deg aside. Made the mean
+of the points that show over the same nine cells: 1.000, 1.001, 1.001, 1.000. So every earlier filling (fill1 to
+fill3) judged its frames against, and HELD their depth to, a twin that read a few percent near on slants.
+SPECULATION: that this is the two ground patches over well-seen ground and the wall "angled towards the sky" of the
+owner's looks at fill1 and fill2 (not looked at again). AND "the old cameras moved 18 steps" was the whole model
+set to another size and place by the mapper as it wrote it (new_poses: one unit 5.0922 m against the locked solve's
+5.0679, the 4,658 old cameras in both on their own places to 0.00 in): none moved against another.
+
+THE OWNER'S HUNCH, 2026-12-22 (CLAUDE.md has the words): where the video solver fails (fast turns, looks at sky or
+ground), use the app's path, which holds through them, and keep the solver's for the drift. The trial of 206 took the
+app's slow path and the video's quick shape: the wrong way round. NOT YET MEASURED, and the fair test: over spans of
+2 to 20 s where the solver placed both ends, how far the app's own motion between the ends is from the solver's (that
+is what a bridge across a hole of that length would be off by); and where the 436 new frames with no camera and the
+locked solve's 8 holes lie.

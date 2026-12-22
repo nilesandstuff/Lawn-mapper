@@ -268,6 +268,18 @@ the phone's focal length as the solver's starting value. So the reference cannot
 whenever a number is given. A step that is the video held to ITSELF (a frame's depth to the solve's own matched
 points) is to be worded so it cannot be read as held to the AR.
 
+WHERE THE VIDEO SOLVER FAILS, THE APP'S PATH MAY HELP (the owner, 2026-12-22, a hunch, "if colmap has any issues...
+If there was no issue with COLMAP, then the point is moot"): "we've previously found the arcore path to be excellent,
+especially in terms of recovering after fast turns... And probably recovering after sky/ground looks where there's not
+good visual detail for COLMAP to keep track. But arcore has it's own weaknesses... especially regarding drift. So, if
+colmap has any issues, we should find way to use the best info from arcore... Since arcore uses device sensors." AND
+THE EARLIER TRIAL WAS NOT A FAIR ONE (docs/SCAN-PLAN.md 206, made=da3app): "i think it only included a slice of the
+arcore path, but didn't borrow the better drift from COLMAP... So basically it was arcore's path within COLMAP's
+reality, which is bound to be out of sync." (It was worse than that: it took the app's SLOW path, its drift, and kept
+the video's moment-to-moment shape; the fair way round is the app's motion over a few seconds between frames the
+video solver placed.) Anything placed that way is the walk's own track in the reference: it is marked as such, and the
+reference cannot check the AR there.
+
 THE SECOND LOT'S REFERENCE IS LOCKED, AND MORE WALKS FILL IT (the owner, 2026-12-21; docs/SCAN-PLAN.md 211, 212). "I'm
 happy with this being the final version of this walk"; "We're good to lock it in so far": the view locked1 of walk
 1797627607573 (tsdf7 less what the owner rubbed out) is not to be made again; a later locking takes a new name. A new
