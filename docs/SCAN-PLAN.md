@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, and $20 more from the owner on 2026-12-18: $40 in all): spent so far ABOUT $31.30 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $37.50 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9045,6 +9045,10 @@ the running total is the last line of this list).
   2026-12-21 (209): one more fusing, about $0.25. RUNNING TOTAL ABOUT $29.35.
   2026-12-21 (212): another day placed into the locked solve about $1.00; three fill runs about $0.40. RUNNING TOTAL ABOUT $30.75.
   2026-12-21 (212): three more fill runs about $0.40. RUNNING TOTAL ABOUT $31.15.
+  2026-12-21 (212): one more fill run about $0.15. RUNNING TOTAL ABOUT $31.30.
+  2026-12-22 (212): the second capture's placing, first try (S10 50922155953): matching 35 min of an L4 about $0.80;
+    the mapper 5 h 15 min on 16 processors with 32 GB, cut off by the runner's clock, about $5.40. RUNNING TOTAL
+    ABOUT $37.50 of $65 (the owner's $25 more, 2026-12-21).
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10352,3 +10356,14 @@ points land in the new layer and none in the flat one. SPECULATION, not measured
 wall/shrub spot and not most of every tree (a depth model this coarse sees through limbs on any frame); and a wrong
 piece of ground that lies UNDER the true ground cannot be seen through at all, only covered by a new surface taken on a
 very good look, so that spot may need the eraser.
+
+212, continued (2026-12-22): the second capture's placing, first try (S10 50922155953). HARD: 5,783 new frames cut
+from walk 1797887116146 beside the locked solve's 4,803; features 460 s, new-to-new matching 260 s, new-to-all by the
+vocabulary 1,216 s; of the new frames 1,140 have an old frame with 15 matched points or more, 522 with 50 or more
+(the best tie of a new frame holds 44 matched points in the middle). The mapper then ran 5 h 15 min and was cut off by
+the runner's 350 min without finishing; how many frames it had placed was not said anywhere. So: each kept snapshot
+now says how many new frames have a camera, and a try that is taken up says where from. Begun again with the same
+inputs (S10 50977299627): the matching is kept, the mapper takes up from the last snapshot. NOT KNOWN: how far the
+first try came; whether four fifths of the new frames, which have no strong tie to an old one, hold to the old solve
+through their neighbours well enough. SPECULATION: a frame placed in the first try is one of the "existing" frames
+of the second and is held still with the old ones, so it is not adjusted again.
