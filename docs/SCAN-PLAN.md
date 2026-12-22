@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $42.35 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $42.60 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9058,6 +9058,8 @@ the running total is the last line of this list).
   2026-12-22 (212): fill7 from the kept depth about $0.20. RUNNING TOTAL ABOUT $41.10 of $65.
   2026-12-22 (212): fill8, the depth drawn again for 5,783 frames (52 min of an L4 with 48 GB) and the filling,
     about $1.25. RUNNING TOTAL ABOUT $42.35 of $65.
+  2026-12-22 (212): fill9 fused from the kept depth about $0.20; three fetched-only goes, cents. RUNNING TOTAL
+    ABOUT $42.60 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10532,3 +10534,40 @@ the twin agrees with. Running as fill8 (S10 51029830548), the depth drawn again 
     through 5,256 flat and 21,536 not; taken out 2,804,292.
 NOT KNOWN until the owner's look: whether the 93 s hole's part of the lot sits right (its frames stand up to 47 s from
 a solver's frame, past what the bridge was tried at with the answer known).
+
+212, continued (2026-12-22): THE OWNER'S LOOK AT fill8 (CLAUDE.md has the words): the part of the lot only the second
+capture walked looks good in every layer, the one the bars took out included; more to see there (a roof, distant and
+through woods; a walked patch with no points at all); taken out by the bars still mixed, "50/50" by a guess for what
+was seen already; AND THE GROUND IN MANY LAYERS "the most important thing to fix".
+BUILT (video_ref.lying, one_ground; fill_bars' `alone` and `sure`), fill9:
+  - LYING: space in 2.4 in boxes; a box lies on a sheet that lies down when 18 of the 25 columns round it hold a box at
+    its level or one up or down, or 8 with one of those among them (the sheet's edge). No angle asked.
+  - STACKS: the lying boxes of a 2.4 in column within 10 in of height of one another. A stack over 12 in tall is no
+    ground (a wall, a trunk, a bush) and is left as it was. A thin stack holding a locked lying box: the locked
+    ground stands, the new points of that column and height are left out. A thin stack of new points only: one sheet,
+    at the height of a small tilted plane fitted by weight to the stack and the stacks within two columns whose mean
+    is within 3 in; one point a 1.2 in square, carrying the layers' summed weight.
+  - WHERE THE LOCKED WALK SAW NOTHING (over 6.6 ft from every locked point): taken whatever the weight, in pieces of
+    100 points or more. The sheets drawn as one pass their bar as they are, in pieces of 100 or more.
+  - A frame may be carried from an anchor up to two minutes off (it was one).
+  - dense_again: fetched = what an earlier filling fused, fetched as it is: the bars and the ground set again on the
+    runner, no GPU (4 min a go).
+HARD, on a made-up lawn (a slope of one in ten drawn in three layers 0, 2 and 5 in up, locked lawn under one end, a
+wall 2.4 in thick, a bush, four steps drawn twice 1.6 in apart): every column of the lawn one height; the sheet 1.2 in
+over the lowest layer in the middle (0.2 to 2.4: it lies between the layers, by their weights); nothing new left over
+the locked lawn; the wall whole to its top; each tread one layer, 7.1 in apart.
+HARD, fill9 (S10 51141291191 fused: 883 of 883 frames the twin cannot judge now within reach, 869 fused; frames fused
+4,475 of 5,783; 7,853,826 points offered. The ground and bars set by S10 51147092664):
+  - THE FIRST GO WAS WRONG AND IS NOT A RESULT: 13 of 25 asked and no limit on a stack's height took 85% of the points
+    as lying and pressed stacks up to 2 ft tall (walls, brush) into sheets.
+  - As it stands: 6,869,559 of the offered points lie by the test (the test is loose; what makes a stack ground is
+    that it is thin); stacks over 12 in tall left alone 101,222, holding 2,747,747 points. Left out for a locked
+    sheet in the same column: 1,261,679. Drawn as one: 2,879,674 points in 456,589 stacks into 1,603,247 points; the
+    stacks' thickness bottom to top was 1.7 in in the middle, 5.9 on 80%, 9.7 on 95% (the owner's layers, in
+    numbers). Scraps left out 46,300.
+  - Over 6.6 ft from every locked point: 3,077,804 points, 2,967,947 taken.
+  - The page (55.9 MB): added 2,865,266; from carried cameras 1,832,017; before things seen well 18,428; taken out
+    553,709; seen through 5,256 flat and 21,536 not.
+NOT KNOWN until the owner's look: whether the ground reads as one layer; whether the one sheet sits at the right height
+(it lies between the layers, and which layer was true is not known); whether anything thin that is not ground (a
+dense bough, a low hedge's top) was pressed flat; whether the walked patch with no points now has them.
