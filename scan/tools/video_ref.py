@@ -619,11 +619,12 @@ def pieces(P, cell=0.15):
     return connected_components(g, directed=False)[1][inv]
 
 
-def lying(P, origin, cell=0.06, reach=2, need=15):
+def lying(P, origin, cell=0.06, reach=2, need=18):
     """WHICH POINTS LIE ON A SHEET THAT LIES DOWN (ground, a deck's floor, a low roof): space cut into `cell` m boxes
     from `origin`; a box lies on such a sheet when, of the (2 `reach` + 1) squared columns round it, `need` or more
     hold a box at its own level or one level up or down. A wall crosses that neighbourhood as one line of columns
-    (5 to 10 of 25), a limb or brush as a scatter; ground at up to about 35 degrees passes. No angle is asked of
+    (5 to 15 of 25, as it is one to three boxes thick; 13 was asked at first and 79% of the second capture's points
+    "lay down"), a limb or brush as a scatter; ground at up to about 30 degrees passes. No angle is asked of
     anything. -> ((n,) bool, the boxes (n,3) int64)."""
     q = np.floor(P / cell).astype(np.int64) - origin
     B = 1 << 20
@@ -1449,7 +1450,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             # THE GROUND IN ONE LAYER (one_ground), before any bar is set
             fx_, fs_, fc_, ex_, sure_, og_ = one_ground(fx_, fs_, fc_, ex_, dref)
             if "lying" in og_:
-                print(f"  THE GROUND IN ONE LAYER (sheets that lie down: ground, a deck's floor, a low roof; no angle asked, a box lies down when half the columns round it hold one at its level): of {og_['offered']:,} points offered, {og_['lying']:,} lie on such a sheet (of the locked twin's {og_['of_locked']:,}, {og_['locked_lying']:,}). "
+                print(f"  THE GROUND IN ONE LAYER (sheets that lie down: ground, a deck's floor, a low roof; no angle asked, a box lies down when 18 of the 25 columns round it hold one at its level): of {og_['offered']:,} points offered, {og_['lying']:,} lie on such a sheet (of the locked twin's {og_['of_locked']:,}, {og_['locked_lying']:,}). "
                       f"Where a locked sheet lies in the same column within 10 in of height, the locked one stands and the new points there are left out: {og_['on_locked']:,}. The rest, {og_['sheets_from']:,} points in {og_['stacks']:,} stacks (a stack's thickness, bottom layer to top: {og_['thick_in'][0]} in in the middle, {og_['thick_in'][1]} on 80%, {og_['thick_in'][2]} on 95%), "
                       f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points; scraps of other layers in those columns left out: {og_['scraps']:,}. A stack over 12 in tall (a wall, a trunk, a bush) is no ground and is left as it was: {og_.get('tall_stacks', 0):,} stacks, {og_.get('tall_points', 0):,} points. Not touched in all: {og_['kept_as_they_were']:,}.")
             lk_ = {k_: v_ for k_, v_ in ex_.items() if k_ in ("frames", "passes", "spread", "marked")}
