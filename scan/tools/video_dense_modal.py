@@ -1439,7 +1439,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
 
 
 @app.function(image=base, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=4.0, memory=49152)
-def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"", far: float = 20.0, voxel: float = 0.03, band: float = 0.05) -> dict:
+def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"", far: float = 20.0, voxel: float = 0.03, band: float = 0.08) -> dict:
     """ANOTHER WALK FUSED ONLY WHERE THE LOCKED TWIN WAS NOT SEEN WELL (docs/SCAN-PLAN.md 212). `tag`: the new walk's
     frames placed into the solve that stayed, their depth pictures kept (da3() run on them with new_poses()).
     `base_tag`/`locked`: the first walk's kept drawing (out/dense-<locked>.ply, each point with how well it was seen),
@@ -1447,6 +1447,10 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
     pass (fill_frames) are fused as one field in which only their cells NOT seen well may put a surface, at HALF the
     usual weight to stand (the bars are set afterwards by what stands there: video_ref). The locked drawing is
     only read. -> counts; the new points in out/dense-fill.ply under `tag`."""
+    # (`band`, the field's cut-off either side of a surface: 0.08 as the locked twin's own fuse, since 2026-12-22. It was
+    # 0.05 here, and two looks at one piece of ground over 2 in apart then stood as two sheets where the locked walk's
+    # fuse, at 3.1 in, drew one: the locked twin's own ground reads 0.2 in off its fitted plane in the middle stack
+    # and over 2 in for 19% of them; the new walk's, fused at 0.05, read 1.8 in and 49%.)
     import numpy as np
     t0 = time.time()
     vol.reload()
