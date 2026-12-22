@@ -1479,6 +1479,16 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                 print(f"  THE GROUND IN ONE LAYER (sheets that lie down: ground, a deck's floor, a low roof; no angle asked, a box lies down when 18 of the 25 columns round it hold one at its level): of {og_['offered']:,} points offered, {og_['lying']:,} lie on such a sheet (of the locked twin's {og_['of_locked']:,}, {og_['locked_lying']:,}). "
                       f"Where a locked sheet lies in the same column within 10 in of height, the locked one stands and the new points there are left out: {og_['on_locked']:,}. The rest, {og_['sheets_from']:,} points in {og_['stacks']:,} stacks (a stack's thickness, bottom layer to top: {og_['thick_in'][0]} in in the middle, {og_['thick_in'][1]} on 80%, {og_['thick_in'][2]} on 95%), "
                       f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points. HOW MUCH OF THAT WAS LAYERS (a stack's points measured from the plane fitted there, the span left; one clean sheet reads next to nothing): {og_.get('off_plane_in', [0, 0, 0])[0]} in in the middle, {og_.get('off_plane_in', [0, 0, 0])[1]} on 80%, {og_.get('off_plane_in', [0, 0, 0])[2]} on 95%; over 2 in for {100 * og_.get('layered', 0):.0f}% of the stacks; scraps of other layers in those columns left out: {og_['scraps']:,}. A stack over 12 in tall (a wall, a trunk, a bush) is no ground and is left as it was: {og_.get('tall_stacks', 0):,} stacks, {og_.get('tall_points', 0):,} points. Not touched in all: {og_['kept_as_they_were']:,}.")
+            # THE SAME MEASURE ON THE LOCKED TWIN'S OWN GROUND (one walk, fused once, which the owner locked as good):
+            # what a stack's span off its fitted plane reads where there are no layers from another walk at all
+            # (rough ground, low plants, snow, the boxes' own size). The new walk's is to be read against it.
+            try:
+                far_ = dref.min(0) - 1000.0 + np.random.default_rng(0).uniform(0, 1, (200, 3))
+                sub_ = dref if len(dref) <= 4_000_000 else dref[:: max(1, len(dref) // 4_000_000)]
+                _, _, _, _, _, lg_ = one_ground(sub_, np.ones(len(sub_)), np.zeros((len(sub_), 3), np.uint8), {}, far_)
+                print(f"  THE SAME MEASURE ON THE LOCKED TWIN'S OWN GROUND (no other walk in it): {lg_.get('stacks', 0):,} thin stacks; thickness bottom to top {lg_['thick_in'][0]} in in the middle, {lg_['thick_in'][1]} on 80%, {lg_['thick_in'][2]} on 95%; the span off the fitted plane {lg_.get('off_plane_in', [0, 0, 0])[0]} / {lg_.get('off_plane_in', [0, 0, 0])[1]} / {lg_.get('off_plane_in', [0, 0, 0])[2]}; over 2 in for {100 * lg_.get('layered', 0):.0f}% of the stacks.")
+            except Exception as e:
+                print(f"  (the same measure on the locked twin's ground could not be made: {type(e).__name__}: {str(e)[:120]})")
             lk_ = {k_: v_ for k_, v_ in ex_.items() if k_ in ("frames", "passes", "spread", "marked")}
             take, kind = fill_bars(fx_, fs_, dref, fc_, looks=lk_ if len(lk_) == 4 else None, sure=sure_)
             sd0_ = getattr(fill_bars, "said", {})
