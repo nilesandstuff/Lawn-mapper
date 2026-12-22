@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $40.40 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $40.90 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9053,6 +9053,8 @@ the running total is the last line of this list).
     RUNNING TOTAL ABOUT $39.05 of $65.
   2026-12-22 (212): the second capture's depth (5,347 frames, 40 min of an L4 with 48 GB) and its first filling
     about $1.00; three fillings again from the kept depth about $0.35. RUNNING TOTAL ABOUT $40.40 of $65.
+  2026-12-22 (212): three more fillings from the kept depth (fill4 again, fill5, fill6) and four fetches, about
+    $0.50. RUNNING TOTAL ABOUT $40.90 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10462,3 +10464,27 @@ their own, since the walk's own track is in their place (the reference cannot ch
 made-up path (the app's frame turning 0.02 deg a second and sliding 0.4 in a second against the truth): a 40 s hole
 carried to 0.07 in at the worst, 0 deg. NOT YET: the 106 s of frames the solver gave no camera have no depth
 pictures; they would need drawing with carried cameras.
+
+212, continued (2026-12-22): THE APP'S MOTION IN THE FILLING, ON THE SECOND CAPTURE. HARD:
+  - The app's own poses of the walk's frames (S10 51008709647): 5,777 frames; the app's pointing and the solver's
+    agree to 1.4 deg in the middle after the one fixed turn, 2.9 on nine in ten.
+  - THE BRIDGE WHERE THE ANSWER IS KNOWN (the frames that agree with the twin, every other ten seconds of them hidden
+    and carried from the rest, 1,256 frames): 2.4 in from where the solver put them in the middle, 7.4 on nine in
+    ten, 22.9 at the worst hundredth; turned 0.84 deg in the middle, 1.74 on nine in ten.
+  - fill5 (S10 51009147624): 2,583 frames carried (1,948 that disagreed with the twin, 635 it could not judge);
+    moved from where the solver had them 3 in in the middle, 33 on nine in ten. Of the 1,948 that disagreed, 170 then
+    agreed and were fused; 1,796 still disagreed. By distance from an anchor: 0-5 s 1,678 frames, 153 agree; 5-20 s
+    686, 6 agree (328 could be told); 20-60 s 219, 11 agree (83 could be told). 28,882 points in the carried layer.
+    So for most frames that disagree with the twin, where the camera stood is not why: the solver and the app put
+    them in the same place. NOT looked at: why they disagree (they are spread over the whole walk; at 0:00 to 2:00,
+    where the placing is tied, 22-25% disagree).
+  - fill6 (S10 51011594818), the frames the twin cannot judge let in on a second witness of their camera: all 635
+    stand within a minute of an anchor; the solver's camera and the carried one agree (6 in, 2 deg) for 204 (the
+    solver's kept), not for 431 (the carried used; 23 in apart in the middle); 605 show something and are fused.
+    Frames fused 3,459 (fill4: 2,694); points offered 3,818,409, taken 1,851,703; the page: added 1,458,715, added
+    from carried cameras 362,021, before things seen well 30,967, taken out by the bars 1,966,706; seen through
+    4,541 flat and 16,999 not.
+SPECULATION until the owner's look: that what the 605 frames add is the part of the lot the locked walk did not see,
+in the right place (nothing in the twin can check it; the carried cameras are good to inches only as far as the
+bridge test goes, and a frame 20-60 s from an anchor is past what that test hid). (The log line of fill6 that says
+"561 now AGREE" counts the frames let in unjudged among those that agree; the wording is mended.)
