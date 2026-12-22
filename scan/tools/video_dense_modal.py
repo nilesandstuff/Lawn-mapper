@@ -1082,11 +1082,20 @@ def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
     zb = big.scatter_reduce(0, pix, zo, reduce="amin", include_self=True)
     near = -Fn.max_pool2d(-zb.view(1, 1, h, w), 3, 1, 1).view(-1)             # the nearest thing in the cells round it
     vis = zo <= near[pix] * 1.05 + 0.05
-    D = torch.full((h * w,), 1e9, device=L.device).scatter_reduce(0, pix[vis], zo[vis], reduce="amin", include_self=True)
+    # THE DISTANCE IS THE MIDDLE OF WHAT SHOWS ROUND THE CELL, NOT THE NEAREST OF IT (2026-12-22). It was the nearest
+    # point of the cell and the eight round it, which on a surface seen at a slant is the near edge of twelve pixels
+    # of it: a made-up ground seen from 5 ft up read 3% short in the middle and 7% for one cell in twenty, a wall at
+    # 40 degrees 4%. The second capture's 4,712 frames stood at 0.969 of the twin for that reason alone (its solved
+    # points, with no depth model in it, read 0.970), and 1,812 good frames were left out as "the wrong size"; and
+    # every frame that was used had its depth pulled that much nearer on the ground and on slanted walls when it
+    # was held to the twin. Now: the mean distance of the points that show (those within 5% and 2 in of the nearest
+    # round them, as before, so a post before a wall is still the post) over the cell and the eight round it.
+    Zs = torch.zeros(h * w, device=L.device).scatter_add(0, pix[vis], zo[vis])
+    Cn = torch.zeros(h * w, device=L.device).scatter_add(0, pix[vis], torch.ones_like(zo[vis]))
     S = torch.zeros(h * w, device=L.device).scatter_reduce(0, pix[vis], so[vis], reduce="amax", include_self=True)
-    D = -Fn.max_pool2d(-D.view(1, 1, h, w), 3, 1, 1).view(h, w)
+    Zb = Fn.avg_pool2d(Zs.view(1, 1, h, w), 3, 1, 1).view(h, w); Cb = Fn.avg_pool2d(Cn.view(1, 1, h, w), 3, 1, 1).view(h, w)
     S = Fn.max_pool2d(S.view(1, 1, h, w), 3, 1, 1).view(h, w)
-    D = torch.where(D < 1e8, D, torch.zeros_like(D))
+    D = torch.where(Cb > 0, Zb / Cb.clamp(min=1e-6), torch.zeros_like(Zb))
     return D, (D > 0) & (S >= well)
 
 
