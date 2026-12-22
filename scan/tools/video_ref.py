@@ -947,6 +947,28 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             if s_.sum() >= 10:
                 row.append(f"{int(t0 // 60)}:{int(t0 % 60):02d} {float(np.median(dn[s_])) * IN:.0f}" + (f"/{100 * float(np.median(tie[s_])):.0f}%" if tie is not None else ""))
         print("    The two cameras, half a minute at a time (from; the middle distance between them in inches after the one fit" + ("; the share of those frames' points also seen from another pass" if tie is not None else "") + "): " + "; ".join(row) + ".")
+        # A BRIDGE BY THE APP'S MOTION, TRIED WHERE THE ANSWER IS KNOWN (the owner, 2026-12-22: where the video solver
+        # fails, "we should find way to use the best info from arcore"; and of the trial of 206, "it was arcore's
+        # path within COLMAP's reality, which is bound to be out of sync"). The fair way round: the video's cameras at
+        # the two ends of a span, the APP'S motion between them. For every kept frame with a kept frame half a span
+        # before and after it: where the app's camera would put it, carried by the two ends (the gap between the two
+        # cameras, video less app, taken as the mean of the ends'), against where the video put it; and beside it a
+        # bridge with no app in it (the middle of the two ends). Positions only: the app's turn is not tried.
+        try:
+            tk_ = ft_[kept]; Dk_ = D[kept]; Ck_ = np.asarray(Cmp["Cw"])[kept]
+            said_ = []
+            for T_ in (2.0, 5.0, 10.0, 20.0, 40.0):
+                ia = np.clip(np.searchsorted(tk_, tk_ - T_ / 2), 0, len(tk_) - 1); ib = np.clip(np.searchsorted(tk_, tk_ + T_ / 2), 0, len(tk_) - 1)
+                okb = (np.abs(tk_[ia] - (tk_ - T_ / 2)) < 0.3) & (np.abs(tk_[ib] - (tk_ + T_ / 2)) < 0.3)
+                if okb.sum() < 50:
+                    continue
+                eb = np.linalg.norm(Dk_ - (Dk_[ia] + Dk_[ib]) / 2, axis=1)[okb]
+                e0 = np.linalg.norm(Ck_ - (Ck_[ia] + Ck_[ib]) / 2, axis=1)[okb]
+                said_.append(f"{T_:.0f} s: by the app's motion {np.median(eb) * IN:.1f} in in the middle, {np.percentile(eb, 90) * IN:.1f} on nine in ten, {np.percentile(eb, 99) * IN:.1f} at the worst hundredth; by the two ends alone {np.median(e0) * IN:.1f}, {np.percentile(e0, 90) * IN:.1f}, {np.percentile(e0, 99) * IN:.1f} ({int(okb.sum()):,} frames)")
+            if said_:
+                print("    A HOLE BRIDGED BY THE APP'S MOTION, tried where the video's own camera is known (the frame in the middle of a span, placed from the video's cameras at its two ends; how far from where the video put it): " + "; ".join(said_) + ".")
+        except Exception as e:
+            print(f"    (the bridge by the app's motion not tried: {type(e).__name__}: {str(e)[:120]})")
     except Exception as e:
         print(f"  (the path's breaks not said: {e})")
     # THE OWNER'S TAPE (twins part tapes.json, entered on the reference page, 2026-12-20): each a distance by a real
