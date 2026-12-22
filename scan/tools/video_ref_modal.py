@@ -608,31 +608,10 @@ def solve(tag: str, how: str = "mapper", every: int = 1, tol: float = 1.0) -> di
         raise RuntimeError("COLMAP solved nothing")
     pieces.sort(reverse=True)
     best = pieces[0][1]
-    txt = f"{d}/out"
-    os.makedirs(txt, exist_ok=True)
-    sh(["colmap", "model_converter", "--input_path", best, "--output_path", txt, "--output_type", "TXT"], log)
     with open(f"{d}/best.txt", "w") as f:
         f.write(best)
-    # the poses alone (the 2D points of every frame are most of the file), and the points as arrays
-    poses, n_img = [], 0
-    with open(f"{txt}/images.txt") as f:
-        lines = [x for x in f if not x.startswith("#")]
-    for k in range(0, len(lines) - 1, 2):
-        poses.append(lines[k].rstrip("\n") + "\n\n"); n_img += 1
-    with open(f"{txt}/images.txt", "w") as f:
-        f.write("".join(poses))
-    xyz, rgb, err, seen = [], [], [], []
-    with open(f"{txt}/points3D.txt") as f:
-        for ln in f:
-            if ln.startswith("#"):
-                continue
-            p = ln.split()
-            if len(p) < 8:
-                continue
-            xyz.append((float(p[1]), float(p[2]), float(p[3]))); rgb.append((int(p[4]), int(p[5]), int(p[6]))); err.append(float(p[7])); seen.append((len(p) - 8) // 2)
-    np.savez_compressed(f"{txt}/points.npz", xyz=np.array(xyz, np.float32).reshape(-1, 3), rgb=np.array(rgb, np.uint8).reshape(-1, 3), err=np.array(err, np.float32), seen=np.array(seen, np.uint16))
-    os.remove(f"{txt}/points3D.txt")
-    out.update(pieces=len(pieces), frames_solved=n_img, points=len(xyz))
+    n_img, n_pts = as_text(best, f"{d}/out", log)
+    out.update(pieces=len(pieces), frames_solved=n_img, points=n_pts)
     vol.commit()
     return out
 
@@ -735,11 +714,45 @@ def ties(best: str, far: int = 120):
     return idx, n, t
 
 
-@app.function(image=image, volumes={ROOT: vol}, timeout=1200, memory=8192)
+def as_text(best, txt, log):
+    """A solved model as the files the walk's side reads: images.txt (the poses alone: the 2D points of every frame
+    are most of COLMAP's file), cameras.txt, and the points as arrays (points.npz). -> (frames, points)."""
+    import numpy as np
+    os.makedirs(txt, exist_ok=True)
+    sh(["colmap", "model_converter", "--input_path", best, "--output_path", txt, "--output_type", "TXT"], log)
+    poses, n_img = [], 0
+    with open(f"{txt}/images.txt") as f:
+        lines = [x for x in f if not x.startswith("#")]
+    for k in range(0, len(lines) - 1, 2):
+        poses.append(lines[k].rstrip("\n") + "\n\n"); n_img += 1
+    with open(f"{txt}/images.txt", "w") as f:
+        f.write("".join(poses))
+    xyz, rgb, err, seen = [], [], [], []
+    with open(f"{txt}/points3D.txt") as f:
+        for ln in f:
+            if ln.startswith("#"):
+                continue
+            p = ln.split()
+            if len(p) < 8:
+                continue
+            xyz.append((float(p[1]), float(p[2]), float(p[3]))); rgb.append((int(p[4]), int(p[5]), int(p[6]))); err.append(float(p[7])); seen.append((len(p) - 8) // 2)
+    np.savez_compressed(f"{txt}/points.npz", xyz=np.array(xyz, np.float32).reshape(-1, 3), rgb=np.array(rgb, np.uint8).reshape(-1, 3), err=np.array(err, np.float32), seen=np.array(seen, np.uint16))
+    os.remove(f"{txt}/points3D.txt")
+    return n_img, len(xyz)
+
+
+@app.function(image=image, volumes={ROOT: vol}, timeout=1800, memory=24576)
 def fetch(tag: str) -> dict:
     import numpy as np
     d = f"{ROOT}/{tag}/out"
     vol.reload()
+    try:                 # a placing (register_solve) leaves only COLMAP's own files: the walk's side's are made here, once
+        best = open(f"{ROOT}/{tag}/best.txt").read().strip()
+        if not os.path.exists(os.path.join(d, "images.txt")) or os.path.getmtime(os.path.join(d, "images.txt")) < os.path.getmtime(os.path.join(best, "images.bin")):
+            as_text(best, d, f"{ROOT}/{tag}/log.txt")
+            vol.commit()
+    except Exception as ex:
+        print(f"    (the solved model could not be written out for the walk's side: {type(ex).__name__}: {str(ex)[:200]})", flush=True)
     try:                 # made once for a solve, and again when the solve is newer
         best = open(f"{ROOT}/{tag}/best.txt").read().strip()
         tf = os.path.join(d, "ties.npz")
