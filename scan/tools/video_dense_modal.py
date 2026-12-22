@@ -1144,7 +1144,7 @@ def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
     return D, (D > 0) & (S >= well)
 
 
-def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0, obs=None, K0=None):
+def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0, obs=None, K0=None, trust=None):
     """WHICH OF ANOTHER WALK'S FRAMES MAY ADD TO A LOCKED TWIN, AND WHERE IN EACH (docs/SCAN-PLAN.md 212).
       - the locked twin is drawn into each frame (known_in): the cells where it was seen well, and its distance there;
       - A FRAME MUST AGREE WITH THE TWIN WHERE THE TWIN IS KNOWN: over the cells seen well that the frame gives a depth
@@ -1220,10 +1220,16 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
                 if (dd_ > 0.25).sum() >= 10:
                     md_[i] = float(np.median(np.log(dd_[dd_ > 0.25] / oz_[ok_][dd_ > 0.25])))
         nb = int(both.sum())
-        if nb < least:
+        # A FRAME THAT SEES TOO LITTLE OF WHAT WAS SEEN WELL cannot be told right from wrong by the twin, and was
+        # always left out; but it is the frame that looks at what the locked walk did NOT see, which is what another
+        # walk is for. `trust` (a yes or no a frame, from fill: a second witness of where its camera stood, the app's
+        # motion between frames the twin agrees with) lets such a frame in: its depth as it is (nothing to hold it
+        # to), its cells let in by the same rule as any frame's. A frame the twin CAN judge is judged, trusted or not.
+        told_ = nb >= least
+        if not told_ and not (trust is not None and bool(trust[i])):
             held.append(None); masks.append(None); marks.append(None); rows.append((nb, 1.0, 0.0, 0.0, 0)); continue
-        lr = np.log(D[both] / ds[both])
-        one = float(np.median(lr))
+        lr = np.log(D[both] / ds[both]) if told_ else np.zeros(0)
+        one = float(np.median(lr)) if told_ else 0.0
         # ... AND BY A LEAN (2026-12-21, the owner's look: a piece of wall 15-20 ft up filled "angled towards the sky
         # by something like 10-15 degrees", right in shape and wrong in lean). Where the twin is known over enough of
         # the picture, the frame's depth is set to it by one number AND a slope across and a slope up the picture
@@ -1232,19 +1238,19 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         vv_, uu_ = np.nonzero(both)
         xa = xs[uu_] / W - 0.5; ya = ys[vv_] / H - 0.5
         lean_ = np.zeros(2)
-        if nb >= 400 and xa.std() > 0.12 and ya.std() > 0.12:
+        if told_ and nb >= 400 and xa.std() > 0.12 and ya.std() > 0.12:
             keep_ = np.abs(lr - one) < 0.1
             if keep_.sum() >= 300:
                 A_ = np.stack([np.ones(int(keep_.sum())), xa[keep_], ya[keep_]], 1)
                 co = np.linalg.lstsq(A_, lr[keep_], rcond=None)[0]
                 one, lean_ = float(co[0]), np.clip(co[1:], -0.15, 0.15)
-        lr = lr - (one + lean_[0] * xa + lean_[1] * ya)
-        left = float(np.median(np.abs(lr)))
+        lr = lr - (one + lean_[0] * xa + lean_[1] * ya) if told_ else lr
+        left = float(np.median(np.abs(lr))) if told_ else 0.0
         if left > off or abs(one) > size:
             held.append(None); masks.append(None); marks.append(None); rows.append((nb, float(np.exp(one)), left, 0.0, 1)); continue
         field_ = np.exp(one + lean_[0] * ((np.arange(W) + 0.5) / W - 0.5)[None, :] + lean_[1] * ((np.arange(H) + 0.5) / H - 0.5)[:, None]).astype(np.float32)
         d1 = d * field_
-        if times is not None:               # this frame agrees with the twin: its votes on the locked points it looks at
+        if times is not None and told_:     # this frame agrees with the twin: its votes on the locked points it looks at
             Kt = torch.as_tensor(K, dtype=torch.float32, device=dev); Rt = torch.as_tensor(M[:3, :3], dtype=torch.float32, device=dev); ct = torch.as_tensor(M[:3, 3], dtype=torch.float32, device=dev)
             Y = (Lt - ct) @ Rt
             z = Y[:, 2]; zs = z.clamp(min=0.05)
@@ -1262,7 +1268,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
                 cn_[j] = (cn_[j].to(torch.int32) + 1).clamp(max=32000).to(torch.int16)
             del Y, z, zs, pu, pv, ii, d1t, dmin
         vv, uu = np.nonzero(both)
-        d2, _ = held_locally(d1, K, K, (xs[uu].astype(np.float64), ys[vv].astype(np.float64), D[both].astype(np.float64)))
+        d2 = held_locally(d1, K, K, (xs[uu].astype(np.float64), ys[vv].astype(np.float64), D[both].astype(np.float64)))[0] if told_ else d1
         # ... or where the frame sees something plainly NEARER than the twin's surface there (a thing the first walk
         # did not have, or missed). Never where it sees FARTHER: the twin says a surface stands there.
         # (2026-12-21, the owner's look at the first filling: "2 building sections that got added as phantom walls over
@@ -1418,9 +1424,22 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
                 print(f"    THE APP'S MOTION AS A BRIDGE, tried on frames whose place is known (the frames that agree with the twin, every other ten seconds of them hidden and carried from the rest; {int(kk.sum()):,} frames): from where the solver put them {np.median(ep_):.1f} in in the middle, {np.percentile(ep_, 90):.1f} on nine in ten, {np.percentile(ep_, 99):.1f} at the worst hundredth; turned {np.median(ea_):.2f} deg from it in the middle, {np.percentile(ea_, 90):.2f} on nine in ten.", flush=True)
             Ms2, did, gap_ = bridge_by_app(Ms, anchor, appP, appR, appok, tms, reach=60.0)
             if did.sum() >= 5:
-                mv_ = np.linalg.norm(Ms2[did, :3, 3] - np.asarray(Ms, np.float64)[did, :3, 3], axis=1) * 39.37
-                held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms)
+                Ms0_ = np.asarray(Ms, np.float64)
+                mv_ = np.linalg.norm(Ms2[did, :3, 3] - Ms0_[did, :3, 3], axis=1) * 39.37
+                # THE FRAMES THE TWIN CANNOT JUDGE (they look at what the locked walk did not see) are let in on a
+                # second witness of their camera: where the solver's camera and the carried one agree (6 in and 2
+                # deg; the bridge itself is good to 2.4 in and 0.8 deg in the middle where the answer is known),
+                # the solver's is kept; where they do not, the carried one is used and what it draws is marked.
+                tu_ = np.degrees(np.arccos(np.clip((np.einsum("nij,nij->n", Ms2[:, :3, :3], Ms0_[:, :3, :3]) - 1) / 2, -1, 1)))
+                mvall_ = np.linalg.norm(Ms2[:, :3, 3] - Ms0_[:, :3, 3], axis=1)
+                unt_ = did & (why == 0)
+                same_ = unt_ & (mvall_ < 0.15) & (tu_ < 2.0)
+                Ms2[same_] = Ms0_[same_]
+                held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms, trust=unt_)
                 R2_ = np.array(rows2); why2 = R2_[:, 4].astype(int)
+                print(f"    FRAMES THE TWIN CANNOT JUDGE, let in on a second witness of their camera: {int(unt_.sum()):,} of the {int((why == 0).sum()):,} stand within a minute of a frame that agrees with the twin; the solver's camera and the carried one agree (6 in, 2 deg) for {int(same_.sum()):,} (the solver's kept), not for {int((unt_ & ~same_).sum()):,} (the carried one used; apart {np.median(mvall_[unt_ & ~same_]) * 39.37 if (unt_ & ~same_).any() else 0:.0f} in in the middle); "
+                      f"{int((unt_ & (why2 == 3)).sum()):,} of them show something and are fused.", flush=True)
+                did = did & ~same_
                 bins_ = []
                 for lo_, hi_ in ((0, 5), (5, 20), (20, 60.01)):
                     m_ = did & (gap_ >= lo_) & (gap_ < hi_)
