@@ -1288,6 +1288,22 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
           f"{int((why == 1).sum()):,} DISAGREE with the twin (the one number over 4% from 1, or over 5% left: left out); {int((why == 2).sum()):,} agree and show nothing new (under 0.2% of their cells may add: not fused); {len(use):,} agree and show something new: fused. "
           f"Of those, the share of a frame's cells not seen well: {100 * np.median(R_[use, 3]) if len(use) else 0:.0f}% in the middle.", flush=True)
     out.update(frames=int(N), untold=int((why == 0).sum()), disagree=int((why == 1).sum()), nothing_new=int((why == 2).sum()), fused=int(len(use)))
+    # WHERE AND HOW THE FRAMES DISAGREE (2026-12-22: of the second capture's 4,712 frames that could be told, 2,759
+    # disagreed, and the one number stood at 0.969 in the middle where another day's 504 frames stood at 1.003):
+    # the one number's spread, which of the two bars a frame fell at, and the same two minutes of the walk at a time.
+    if told.sum() >= 20:
+        on_, lf_ = R_[told, 1], R_[told, 2]
+        big_, lft_ = np.abs(np.log(on_)) > 0.04, lf_ > 0.05
+        say_ = (f"    HOW THE NEW FRAMES DISAGREE: the one number, one frame in twenty under / a quarter / the middle / three quarters / one in twenty over: "
+                + " / ".join(f"{np.percentile(on_, p_):.3f}" for p_ in (5, 25, 50, 75, 95)) + f"; under 0.96: {100 * (on_ < 0.96).mean():.0f}%, over 1.04: {100 * (on_ > 1.04).mean():.0f}%. "
+                f"Left out by the one number alone {int((big_ & ~lft_).sum()):,}, by what is left alone {int((~big_ & lft_).sum()):,}, by both {int((big_ & lft_).sum()):,}. Two minutes of the new walk at a time (from; frames told; the one number in the middle; the share that agree): ")
+        tt_ = tms - tms.min()
+        bits = []
+        for t_ in np.arange(0, tt_.max() + 1, 120.0):
+            m_ = told & (tt_ >= t_) & (tt_ < t_ + 120)
+            if m_.sum() >= 5:
+                bits.append(f"{int(t_ // 60)}:00 {int(m_.sum())} {np.median(R_[m_, 1]):.3f} {100 * (why[m_] >= 2).mean():.0f}%")
+        print(say_ + "; ".join(bits) + ".", flush=True)
     lk = {k_: np.zeros(0) for k_ in ("frames", "passes", "spread", "marked")}
     # WHAT THE NEW WALK SAYS OF THE LOCKED POINTS THEMSELVES: confirmed, or seen through
     vt = more.get("votes")
