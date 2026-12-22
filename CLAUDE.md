@@ -306,7 +306,19 @@ specific slanted walls are gone, but there is a new one that is almost horizonta
 lot more that should've been seen. And the 'taken out by bars' is a very mixed bag, it removes some stuff correctly,
 but also removes a ton of good detail. There was also quite a bit of stuff, especially in new areas and trees, that
 I'm certain should've gotten really good looks but are soarse or totally absent... P.s. perhaps distance requirements
-are too strict." AND THE DECK SLATS smoothed into a wall by the
+are too strict." AND OF fill8 (the owner, 2026-12-22, later): of the part of the lot only the second capture walked, "everything in every layer
+covering that area looks good" (the layer taken out by the bars included), "I do feel that there was more to see. Like
+I got a pretty good view of the roof from there, but it was somewhat distant and it's woodsy up there... There was also
+a section of area that I walked in that area that still has no points at all, even at ground level"; taken out by the
+bars "is still a very mixed bag. There's a good amount of junk, including phantoms/noise on buildings and trees... But
+it also still includes a lot of stuff, especially most of that new area"; for what was seen already "If I had to make
+a complete 100% guess I'd say 50/50"; the nearly horizontal wall "is in the plain 'added by another walk (not
+locked)'". AND THE GROUND FIRST: "there's some pretty big issues with ground height across the board. The shape is
+overwhelmingly right, but there's a lot of layers. That's definitely the most important thing to fix. Ground accuracy
+should be the easiest thing, and it's one of the more important things to get right in this model (because the actual
+app pipeline needs a lot of tuning in that department)". AND WHAT THE ERASER IS FOR: "we're headed in the right
+direction, there's just a long way to go yet. Remember, I can just erase some areas... But I can really only erase
+things that are isolated floating chunks". AND THE DECK SLATS smoothed into a wall by the
 fuse's slant change (tsdf4 to tsdf7) are "an acceptable cost": "not good enough to be worth trying to get back to, so
 we'll leave it alone".
 

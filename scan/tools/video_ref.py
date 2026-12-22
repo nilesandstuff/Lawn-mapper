@@ -619,6 +619,149 @@ def pieces(P, cell=0.15):
     return connected_components(g, directed=False)[1][inv]
 
 
+def lying(P, origin, cell=0.06, reach=2, need=13):
+    """WHICH POINTS LIE ON A SHEET THAT LIES DOWN (ground, a deck's floor, a low roof): space cut into `cell` m boxes
+    from `origin`; a box lies on such a sheet when, of the (2 `reach` + 1) squared columns round it, `need` or more
+    hold a box at its own level or one level up or down. A wall crosses that neighbourhood as one line of columns
+    (5 to 10 of 25), a limb or brush as a scatter; ground at up to about 35 degrees passes. No angle is asked of
+    anything. -> ((n,) bool, the boxes (n,3) int64)."""
+    q = np.floor(P / cell).astype(np.int64) - origin
+    B = 1 << 20
+    pack = lambda a, b, c: (a * B + b) * B + c
+    u, inv = np.unique(pack(q[:, 0], q[:, 1], q[:, 2]), return_inverse=True)
+    ux, uy, uz = u // (B * B), (u // B) % B, u % B
+    lev = np.unique(np.concatenate([pack(ux, uy + d, uz) for d in (-1, 0, 1)]))
+    cnt = np.zeros(len(u), np.int32)
+    for dx in range(-reach, reach + 1):
+        for dz in range(-reach, reach + 1):
+            k = pack(ux + dx, uy, uz + dz)
+            cnt += lev[np.minimum(np.searchsorted(lev, k), len(lev) - 1)] == k
+    return (cnt >= need)[inv.ravel()], q
+
+
+def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.03):
+    """THE GROUND IN ONE LAYER (the owner, 2026-12-22, of the second capture's filling: "there's some pretty big issues
+    with ground height across the board. The shape is overwhelmingly right, but there's a lot of layers. That's
+    definitely the most important thing to fix. Ground accuracy should be the easiest thing, and it's one of the more
+    important things to get right in this model"). Frames of another walk put the same ground an inch or six apart
+    (each frame's depth has its own size, a carried camera its own inches), and a field cut off 2 in either side of
+    a surface keeps two sheets that far apart as two. A sheet that LIES DOWN (lying) is one height at each spot, so:
+      - the lying boxes of the new points and of the locked ones are gathered column by column (`cell` m columns),
+        and boxes of a column within `gap` m of height of one another are one STACK;
+      - a stack that holds a LOCKED lying box: the locked ground stands, and every new point of that column from
+        the stack's bottom to its top (one box either side) is left out. The locked twin is not written to;
+      - a stack of new points only: one sheet. Its height at each spot is a small tilted plane fitted (by weight) to
+        the stack and the stacks of the columns within two of it whose own mean height is within `near` m (so a
+        stair's treads are not one ramp), and every lying new point of the stack is MOVED to that height; then one
+        point is kept a `sub` m square of it, carrying the weight of all the layers that were there, the frames
+        added, the passes and spread the most any had. New points of that column and height that do not lie down
+        (scraps of the other layers) are left out.
+    Fp (n,3) y up, Fseen (n,), Fc (n,3), extras {name: (n,)}; L (m,3) the locked points.
+    -> (points, weights, colours, extras, a mask of the kept points that are of a new sheet, counts)."""
+    n = len(Fp)
+    said = {"offered": int(n)}
+    if n < 100 or len(L) < 100:
+        return Fp, Fseen, Fc, extras, np.zeros(n, bool), said
+    origin = np.floor(np.minimum(Fp.min(0), L.min(0)) / cell).astype(np.int64) - 8
+    lyF, qF = lying(Fp, origin, cell)
+    lyL, qL = lying(L, origin, cell)
+    M = 1 << 22
+    colF = qF[:, 0] * M + qF[:, 2]
+    iF = np.flatnonzero(lyF)
+    c = np.concatenate([colF[iF], qL[lyL, 0] * M + qL[lyL, 2]])
+    y = np.concatenate([Fp[iF, 1], L[lyL, 1]]).astype(np.float64)
+    isL = np.concatenate([np.zeros(len(iF), bool), np.ones(int(lyL.sum()), bool)])
+    who = np.concatenate([iF, np.full(int(lyL.sum()), -1)])
+    o = np.lexsort((y, c))
+    c, y, isL, who = c[o], y[o], isL[o], who[o]
+    if not len(c):
+        return Fp, Fseen, Fc, extras, np.zeros(n, bool), said
+    start = np.r_[True, (c[1:] != c[:-1]) | (y[1:] - y[:-1] > gap)]
+    sid = np.cumsum(start) - 1
+    ns = int(sid[-1]) + 1
+    st = np.flatnonzero(start)
+    scol = c[st]
+    ymin, ymax = np.minimum.reduceat(y, st), np.maximum.reduceat(y, st)
+    locked = np.bincount(sid, isL, ns) > 0
+    w = np.where(isL, 0.0, np.maximum(Fseen[np.maximum(who, 0)], 1e-3))
+    x_, z_ = np.where(isL, 0.0, Fp[np.maximum(who, 0), 0]), np.where(isL, 0.0, Fp[np.maximum(who, 0), 2])
+    x0, z0 = (scol // M + origin[0] + 0.5) * cell, (scol % M + origin[2] + 0.5) * cell      # each stack's own column's middle
+    mom = lambda v: np.bincount(sid, w * v, ns)
+    S = {"1": mom(1.0), "x": mom(x_), "z": mom(z_), "y": mom(y), "xx": mom(x_ * x_), "xz": mom(x_ * z_), "zz": mom(z_ * z_), "xy": mom(x_ * y), "zy": mom(z_ * y)}
+    Ym = S["y"] / np.maximum(S["1"], 1e-9)
+    A = {k: np.zeros(ns) for k in S}
+    cnt = np.zeros(ns, np.int32)
+    for dx in (-2, -1, 0, 1, 2):
+        for dz in (-2, -1, 0, 1, 2):
+            lo = np.searchsorted(scol, scol + dx * M + dz)
+            for k in range(3):
+                j = np.minimum(lo + k, ns - 1)
+                ok = (lo + k < ns) & (scol[j] == scol + dx * M + dz) & ~locked[j] & (np.abs(Ym[j] - Ym) < near) & (S["1"][j] > 0)
+                for q in A:
+                    A[q] += np.where(ok, S[q][j], 0.0)
+                cnt += ok
+    # the plane y = a + b (x - x0) + c (z - z0), by weight, about each stack's own column's middle
+    n1 = np.maximum(A["1"], 1e-9)
+    sx, sz = A["x"] - x0 * A["1"], A["z"] - z0 * A["1"]
+    sxx = A["xx"] - 2 * x0 * A["x"] + x0 * x0 * A["1"]; szz = A["zz"] - 2 * z0 * A["z"] + z0 * z0 * A["1"]
+    sxz = A["xz"] - x0 * A["z"] - z0 * A["x"] + x0 * z0 * A["1"]
+    sxy, szy = A["xy"] - x0 * A["y"], A["zy"] - z0 * A["y"]
+    Mx = np.stack([np.stack([A["1"], sx, sz], -1), np.stack([sx, sxx, sxz], -1), np.stack([sz, sxz, szz], -1)], -2) / n1[:, None, None]
+    rhs = np.stack([A["y"], sxy, szy], -1) / n1[:, None]
+    Mx = Mx + np.eye(3) * np.array([0.0, 1e-5, 1e-5])          # (a sheet seen along one line only: no slope across it is read)
+    try:
+        co = np.linalg.solve(Mx, rhs[..., None])[..., 0]
+    except np.linalg.LinAlgError:
+        co = np.stack([Ym, np.zeros(ns), np.zeros(ns)], -1)
+    flat = (cnt < 6) | ~np.isfinite(co).all(1) | (np.abs(co[:, 1:]) > 1.0).any(1) | (np.abs(co[:, 0] - Ym) > near)
+    co[flat] = np.stack([Ym[flat], np.zeros(int(flat.sum())), np.zeros(int(flat.sum()))], -1)
+    # every new point against the stacks of its own column
+    drop = np.zeros(n, bool); scrap = np.zeros(n, bool); mine = np.full(n, -1, np.int64)
+    mine[who[~isL]] = sid[~isL]
+    lo = np.searchsorted(scol, colF)
+    yF = Fp[:, 1]
+    for k in range(4):
+        j = np.minimum(lo + k, ns - 1)
+        inside = (lo + k < ns) & (scol[j] == colF) & (yF >= ymin[j] - cell) & (yF <= ymax[j] + cell)
+        drop |= inside & locked[j]
+        scrap |= inside & ~locked[j] & (mine != j)
+    sheet = (mine >= 0) & ~locked[np.maximum(mine, 0)] & ~drop
+    scrap &= ~sheet & ~drop
+    keep = ~drop & ~scrap & ~sheet
+    # the sheets' points moved to the plane, one kept a `sub` square of a stack
+    ish = np.flatnonzero(sheet)
+    sI = mine[ish]
+    ynew = co[sI, 0] + co[sI, 1] * (Fp[ish, 0] - x0[sI]) + co[sI, 2] * (Fp[ish, 2] - z0[sI])
+    thick = (ymax - ymin)[~locked & (S["1"] > 0)]
+    qs = np.floor(Fp[ish][:, [0, 2]] / sub).astype(np.int64); qs -= qs.min(0) if len(qs) else 0
+    key = (sI * (1 << 20) + qs[:, 0]) * (1 << 20) + qs[:, 1] if len(ish) else np.zeros(0, np.int64)
+    ws = Fseen[ish]
+    o2 = np.lexsort((-ws, key))
+    key, ish, ynew, ws = key[o2], ish[o2], ynew[o2], ws[o2]
+    first = np.r_[True, key[1:] != key[:-1]] if len(key) else np.zeros(0, bool)
+    g = np.flatnonzero(first)
+    P2 = Fp[ish[g]].copy()
+    if len(g):
+        P2[:, 1] = np.add.reduceat(ynew * ws, g) / np.maximum(np.add.reduceat(ws, g), 1e-9)
+    seen2 = np.add.reduceat(ws, g) if len(g) else np.zeros(0)
+    ex2 = {}
+    for name, v in extras.items():
+        vv = np.asarray(v)[ish]
+        if name == "frames":
+            ex2[name] = np.minimum(np.add.reduceat(vv.astype(np.float64), g), 255.0) if len(g) else np.zeros(0)
+        elif name in ("passes", "spread"):
+            ex2[name] = np.maximum.reduceat(vv.astype(np.float64), g) if len(g) else np.zeros(0)
+        else:
+            ex2[name] = vv[g].astype(np.float64)
+    ik = np.flatnonzero(keep)
+    said.update(lying=int(lyF.sum()), on_locked=int(drop.sum()), scraps=int(scrap.sum()), sheets_from=int(sheet.sum()), sheets_to=int(len(g)), kept_as_they_were=int(len(ik)),
+                thick_in=[round(float(np.percentile(thick, p_)) * 39.37, 1) for p_ in (50, 80, 95)] if len(thick) else [0, 0, 0],
+                stacks=int((~locked & (S["1"] > 0)).sum()), locked_lying=int(lyL.sum()), of_locked=int(len(L)))
+    return (np.concatenate([Fp[ik], P2]), np.concatenate([Fseen[ik], seen2]), np.concatenate([Fc[ik], Fc[ish[g]]]) if len(g) else Fc[ik],
+            {name: np.concatenate([np.asarray(v)[ik].astype(np.float64), ex2[name]]) for name, v in extras.items()},
+            np.concatenate([np.zeros(len(ik), bool), np.ones(len(g), bool)]), said)
+
+
 def good_look(frames, passes, spread=None):
     """A VERY GOOD LOOK (the owner, 2026-12-21, of what lets a new walk put a surface before one the locked walk saw
     well, or write over it; first "maybe 4 matched looks", then: "maybe that should be 2 passes, and some number of
@@ -639,7 +782,7 @@ def good_look(frames, passes, spread=None):
     return sc >= 1.5
 
 
-def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), least=300, looks=None, fair=0.6, small=40):
+def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), least=300, looks=None, fair=0.6, small=40, sure=None, far=2.0, far_least=100):
     """WHICH OF THE POINTS ANOTHER WALK WOULD ADD ARE TAKEN, BY WHAT STANDS THERE (docs/SCAN-PLAN.md 212; the owner,
     2026-12-21: "a higher bar for number of new points seen in different frames for areas that were seen well... But
     still keep the bar lower for trees, but match shapes that were previously seen"). Fp (n,3) the new points, Fseen
@@ -674,6 +817,14 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
         low bar is asked, a very good look (1.5) where the high one is. And a piece in the open too small to be
         taken (`least`) is taken all the same where it is `small` points or more and the point's look is 1.0 or
         better: "we need more floating tree pieces". All first guesses.
+      - WHERE THE LOCKED WALK SAW NOTHING (2026-12-22, the owner, of the part of the lot only the second capture
+        walked: "everything in every layer covering that area looks good", the layer taken out by the bars
+        included; "it also still includes a lot of stuff, especially most of that new area"): a point over `far`
+        m from every locked point has nothing locked to be a second copy of, and is taken whatever its weight or
+        look, as part of a piece of `far_least` points or more (what floats alone the owner can rub out: "I can
+        really only erase things that are isolated floating chunks").
+      - `sure` (a yes or no a point): the points of a sheet that lies down drawn as one (one_ground): they pass
+        their bar as they are, in pieces of `far_least` or more.
     -> (take (n,) bool, kind (n,) 0 by a flat locked surface / 1 among shapes that are not flat / 2 in the open /
     3 before a surface seen well). fill_bars.sheets: the locked points gathered one a 4 in box, and which lie on a
     flat sheet."""
@@ -716,6 +867,10 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
     bar[inplane] = bars[1]
     ok = Fseen >= bar
     by_weight = int(ok.sum())
+    dAny = cKDTree(Lc).query(Fp, k=1, distance_upper_bound=far, workers=-1)[0]
+    alone = ~np.isfinite(dAny)
+    sure_ = np.asarray(sure, bool) if sure is not None and len(sure) == n else np.zeros(n, bool)
+    ok |= alone | sure_
     sc_ = None
     if looks is not None and all(k_ in looks and len(looks[k_]) == n for k_ in ("frames", "passes", "spread")):
         good_look(looks["frames"], looks["passes"], looks["spread"])
@@ -736,8 +891,8 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
     if len(lab):
         np.logical_or.at(joined, lab, (inplane | (kind == 1))[ok])          # a piece that carries on a locked sheet in its plane, or stands among tree pieces
     take = np.zeros(n, bool)
-    take[np.flatnonzero(ok)] = (kind[ok] != 2) | (size[lab] >= least) | joined[lab] | ((size[lab] >= small) & (sc_[ok] >= 1.0) if sc_ is not None else False) if len(lab) else False
-    fill_bars.said = {"in_plane": int(inplane.sum()), "leaning": int(leaning.sum()), "by_weight": by_weight, "by_weight_or_look": int(ok.sum()),
+    take[np.flatnonzero(ok)] = ((kind[ok] != 2) & ~sure_[ok]) | (size[lab] >= least) | joined[lab] | ((alone | sure_)[ok] & (size[lab] >= far_least)) | ((size[lab] >= small) & (sc_[ok] >= 1.0) if sc_ is not None else False) if len(lab) else False
+    fill_bars.said = {"in_plane": int(inplane.sum()), "leaning": int(leaning.sum()), "by_weight": by_weight, "by_weight_or_look": int(ok.sum()), "alone": int(alone.sum()), "alone_taken": int((alone & take).sum()), "sure": int(sure_.sum()), "sure_taken": int((sure_ & take).sum()),
                       "open_small": int((ok & (kind == 2) & ~take).sum()), "open_under": int((~ok & (kind == 2)).sum())}
     if looks is not None and all(k_ in looks and len(looks[k_]) == n for k_ in ("frames", "passes", "spread", "marked")):
         mk = np.asarray(looks["marked"]) >= 50
@@ -1284,15 +1439,24 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             fx_, fc_ = read_ply(fill)
             fs_ = getattr(read_ply, "more", {}).get("seen")
             fs_ = fs_.astype(np.float64) / 10.0 if fs_ is not None else np.ones(len(fx_))
-            lk_ = {k_: v_.astype(np.float64) for k_, v_ in getattr(read_ply, "more", {}).items() if k_ in ("frames", "passes", "spread", "marked")}
-            take, kind = fill_bars(fx_, fs_, dref, fc_, looks=lk_ if len(lk_) == 4 else None)
+            ex_ = {k_: v_.astype(np.float64) for k_, v_ in getattr(read_ply, "more", {}).items() if k_ in ("frames", "passes", "spread", "marked", "bridged") and len(v_) == len(fx_)}
+            # THE GROUND IN ONE LAYER (one_ground), before any bar is set
+            fx_, fs_, fc_, ex_, sure_, og_ = one_ground(fx_, fs_, fc_, ex_, dref)
+            if "lying" in og_:
+                print(f"  THE GROUND IN ONE LAYER (sheets that lie down: ground, a deck's floor, a low roof; no angle asked, a box lies down when half the columns round it hold one at its level): of {og_['offered']:,} points offered, {og_['lying']:,} lie on such a sheet (of the locked twin's {og_['of_locked']:,}, {og_['locked_lying']:,}). "
+                      f"Where a locked sheet lies in the same column within 10 in of height, the locked one stands and the new points there are left out: {og_['on_locked']:,}. The rest, {og_['sheets_from']:,} points in {og_['stacks']:,} stacks (a stack's thickness, bottom layer to top: {og_['thick_in'][0]} in in the middle, {og_['thick_in'][1]} on 80%, {og_['thick_in'][2]} on 95%), "
+                      f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points; scraps of other layers in those columns left out: {og_['scraps']:,}. Not touched: {og_['kept_as_they_were']:,}.")
+            lk_ = {k_: v_ for k_, v_ in ex_.items() if k_ in ("frames", "passes", "spread", "marked")}
+            take, kind = fill_bars(fx_, fs_, dref, fc_, looks=lk_ if len(lk_) == 4 else None, sure=sure_)
+            sd0_ = getattr(fill_bars, "said", {})
+            print(f"  WHERE THE LOCKED WALK SAW NOTHING (over 6.6 ft from every locked point): {sd0_.get('alone', 0):,} points, taken whatever their weight in pieces of 100 or more: {sd0_.get('alone_taken', 0):,}. Of the sheets drawn as one: {sd0_.get('sure_taken', 0):,} of {sd0_.get('sure', 0):,} taken.")
             cnt = lambda k_: f"{int((take & (kind == k_)).sum()):,} of {int((kind == k_).sum()):,}"
             print(f"  WHAT ANOTHER WALK WOULD ADD TO THE LOCKED TWIN: {len(fx_):,} points offered; taken {int(take.sum()):,}: by a flat locked surface (a weight of 3 or more asked) {cnt(0)}; within 3 ft of locked shapes that are not flat, a trunk, a limb, a piece of canopy, brush (0.5 asked) {cnt(1)}; "
                   f"in the open (1 asked, and a piece of 300 points or more, or one joined to a locked sheet in its plane or to tree pieces) {cnt(2)}. Nothing the colour of a clear sky. By a flat locked surface and IN ITS PLANE (1 asked, not 3): {getattr(fill_bars, 'said', {}).get('in_plane', 0):,} of those offered. "
                   f"A BAR IS PASSED BY WEIGHT OR BY LOOK (two passes, or 20 frames, or angles 43 deg apart, or some of each; a very good look where the high bar is asked): by weight alone {getattr(fill_bars, 'said', {}).get('by_weight', 0):,} pass, by either {getattr(fill_bars, 'said', {}).get('by_weight_or_look', 0):,}. In the open, left out: under the bar both ways {getattr(fill_bars, 'said', {}).get('open_under', 0):,}; over it but of a piece too small {getattr(fill_bars, 'said', {}).get('open_small', 0):,}. The locked twin: {len(dref):,} points, not written to.")
             # (the points drawn mostly by frames whose cameras the APP'S MOTION carried, not the video solver: the
             # walk's own track is in their place, so the reference cannot check the AR by them; a layer of their own)
-            br_ = getattr(read_ply, "more", {}).get("bridged")
+            br_ = ex_.get("bridged")
             br_ = (br_ >= 50) if br_ is not None and len(br_) == len(fx_) else np.zeros(len(fx_), bool)
             fill_layers = [("Added by another walk (not locked)", fx_[take & (kind != 3) & ~br_], fc_[take & (kind != 3) & ~br_])]
             if br_.any():

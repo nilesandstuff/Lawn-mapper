@@ -1457,7 +1457,11 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
                 ep_ = np.linalg.norm(Mt_[kk, :3, 3] - Ms[kk, :3, 3], axis=1) * 39.37
                 ea_ = np.degrees(np.arccos(np.clip((np.einsum("nij,nij->n", Mt_[kk, :3, :3], np.asarray(Ms, np.float64)[kk, :3, :3]) - 1) / 2, -1, 1)))
                 print(f"    THE APP'S MOTION AS A BRIDGE, tried on frames whose place is known (the frames that agree with the twin, every other ten seconds of them hidden and carried from the rest; {int(kk.sum()):,} frames): from where the solver put them {np.median(ep_):.1f} in in the middle, {np.percentile(ep_, 90):.1f} on nine in ten, {np.percentile(ep_, 99):.1f} at the worst hundredth; turned {np.median(ea_):.2f} deg from it in the middle, {np.percentile(ea_, 90):.2f} on nine in ten.", flush=True)
-            Ms2, did, gap_ = bridge_by_app(Ms, anchor, appP, appR, appok, tms, reach=60.0)
+            # (a frame may be carried from an anchor up to TWO minutes off: 2026-12-22, the owner, of the part of the lot
+            # only the second capture walked: "There was also a section of area that I walked in that area that still
+            # has no points at all, even at ground level"; 123 frames the twin cannot judge stood over a minute from
+            # any frame that agrees with it. A frame the twin can judge is still judged.)
+            Ms2, did, gap_ = bridge_by_app(Ms, anchor, appP, appR, appok, tms, reach=120.0)
             if did.sum() >= 5:
                 Ms0_ = np.asarray(Ms, np.float64)
                 mv_ = np.linalg.norm(Ms2[did, :3, 3] - Ms0_[did, :3, 3], axis=1) * 39.37
@@ -1474,13 +1478,13 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
                 held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms, trust=unt_, vouched=vch_)
                 same_dis = same_ & (why == 1); same_ = same_ & unt_
                 R2_ = np.array(rows2); why2 = R2_[:, 4].astype(int)
-                print(f"    FRAMES THE TWIN CANNOT JUDGE, let in on a second witness of their camera: {int(unt_.sum()):,} of the {int((why == 0).sum()):,} stand within a minute of a frame that agrees with the twin; the solver's camera and the carried one agree (6 in, 2 deg) for {int(same_.sum()):,} (the solver's kept), not for {int((unt_ & ~same_).sum()):,} (the carried one used; apart {np.median(mvall_[unt_ & ~same_]) * 39.37 if (unt_ & ~same_).any() else 0:.0f} in in the middle); "
+                print(f"    FRAMES THE TWIN CANNOT JUDGE, let in on a second witness of their camera: {int(unt_.sum()):,} of the {int((why == 0).sum()):,} stand within two minutes of a frame that agrees with the twin; the solver's camera and the carried one agree (6 in, 2 deg) for {int(same_.sum()):,} (the solver's kept), not for {int((unt_ & ~same_).sum()):,} (the carried one used; apart {np.median(mvall_[unt_ & ~same_]) * 39.37 if (unt_ & ~same_).any() else 0:.0f} in in the middle); "
                       f"{int((unt_ & (why2 == 3)).sum()):,} of them show something and are fused.", flush=True)
                 print(f"    FRAMES THAT DISAGREED WITH THE TWIN, their camera vouched for by the app's motion (the one number may then stand 15% from 1, the depth's own size being what is off; what is left after it as before): of {int((why == 1).sum()):,}, {int((vch_ & (why == 1)).sum()):,} stand within a minute of a frame that agrees; the solver's camera and the carried one agree for {int(same_dis.sum()):,} (the solver's kept); "
                       f"now agree {int((vch_ & (why == 1) & (why2 >= 2)).sum()):,} ({int((same_dis & (why2 >= 2)).sum()):,} with the solver's camera, {int((vch_ & ~same_dis & (why == 1) & (why2 >= 2)).sum()):,} with the carried one), still disagree {int((vch_ & (why == 1) & (why2 == 1)).sum()):,}.", flush=True)
                 did = did & ~same_ & ~same_dis
                 bins_ = []
-                for lo_, hi_ in ((0, 5), (5, 20), (20, 60.01)):
+                for lo_, hi_ in ((0, 5), (5, 20), (20, 60), (60, 120.01)):
                     m_ = did & (gap_ >= lo_) & (gap_ < hi_)
                     if m_.sum():
                         bins_.append(f"{lo_}-{int(hi_)} s from an anchor: {int(m_.sum()):,} frames, could be told {int((why2[m_] > 0).sum()):,}, agree {int((why2[m_] >= 2).sum()):,}")
@@ -1768,6 +1772,18 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
         import base64
         if not fill_from or not keep:
             raise SystemExit("fill: the name the new walk was placed under, and the locked drawing's name")
+        if again == 2:      # ONLY FETCHED: what an earlier filling fused, as it is (a change to the bars or to the ground's one layer, which are set on the runner, costs no GPU)
+            os.makedirs(out, exist_ok=True)
+            for nm_, tg_, f_ in (("dense.ply", tag, f"dense-{keep}.ply"), ("fill.ply", fill_from, "dense-fill.ply"), ("over.ply", fill_from, "dense-over.ply")):
+                try:
+                    with open(os.path.join(out, nm_), "wb") as f:
+                        f.write(fetch.remote(tg_, f_))
+                except Exception as ex:
+                    if nm_ != "over.ply":
+                        raise
+                    os.remove(os.path.join(out, nm_))
+            print(f"  WHAT AN EARLIER FILLING FUSED, fetched as it is (nothing drawn, nothing fused): the locked drawing {os.path.getsize(os.path.join(out, 'dense.ply')) / 1e6:.1f} MB, what the new walk would add {os.path.getsize(os.path.join(out, 'fill.ply')) / 1e6:.1f} MB.")
+            return
         pn = new_poses.remote(fill_from, open(poses).read())
         if again:           # the new walk's depth pictures were drawn and kept before: only fused again (a change to the filling's rules costs minutes, not the depth step)
             r = {"depth": "kept from before"}

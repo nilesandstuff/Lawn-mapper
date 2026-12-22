@@ -69,7 +69,7 @@ on:
         description: 'dense: video (the solve''s own cameras; the reference) or app-path (a TRIAL, not the reference: the video''s cameras shifted onto the app''s path, 15 s at a time)'
         default: 'video'
       dense_again:
-        description: 'yes = the dense depth drawn before under this solve and keep_as is fetched again, nothing drawn (the page file made again)'
+        description: 'yes = the dense depth drawn before under this solve and keep_as is fetched again, nothing drawn (the page file made again). With dense fill: yes = the depth pictures kept, fused again; fetched = what was fused before fetched as it is (only the bars and the ground set again)'
         default: 'no'
       dense_goes:
         description: 'modal, a learned dense model: only the first so many goes (0: the whole walk), for a trial'
@@ -293,7 +293,7 @@ jobs:
             FILL="--fill-from $([[ "$SOLVE_FROM" =~ ^[0-9]{13}- ]] && echo "$SOLVE_FROM" || echo "$WALK-$SOLVE_FROM") --erased twin/erased-reference-$MEND_TIES.json"
             ERASED="fill=dense/fill.ply over=dense/over.ply"; [ -f "twin/erased-reference-$MEND_TIES.json" ] && ERASED="$ERASED erased=twin/erased-reference-$MEND_TIES.json"
           fi
-          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$FROM" --again "$([ "$AGAIN" = yes ] && echo 1 || echo 0)" $FILL 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | stdbuf -oL cut -c1-900
+          modal run scan/tools/video_dense_modal.py --tag "$WALK-$SOLVED" --poses out/poses.json --model "$DENSE" --out dense --stride "$EVERY" --limit "$GOES" --res "$RES" --chunk "$CHUNK" --keep "$FROM" --again "$(case "$AGAIN" in yes) echo 1;; fetched) echo 2;; *) echo 0;; esac)" $FILL 2>&1 | grep --line-buffered -v -i "f[0-9]\{6\}\.jpg" | stdbuf -oL cut -c1-900
           echo "=============================================================="
           python -I scan/tools/video_ref.py align model twin out "fps=$FPS" "name=$NAME" "walk=$A" "own=$OWN" dense=dense/dense.ply dense_frame=walk "dense_say=$SAY" $ERASED | cut -c1-3000 | tee align.txt
       - name: Kept beside the walk
