@@ -1144,7 +1144,7 @@ def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0):
     return D, (D > 0) & (S >= well)
 
 
-def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0, obs=None, K0=None, trust=None):
+def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0, obs=None, K0=None, trust=None, vouched=None, size_vouched=0.15):
     """WHICH OF ANOTHER WALK'S FRAMES MAY ADD TO A LOCKED TWIN, AND WHERE IN EACH (docs/SCAN-PLAN.md 212).
       - the locked twin is drawn into each frame (known_in): the cells where it was seen well, and its distance there;
       - A FRAME MUST AGREE WITH THE TWIN WHERE THE TWIN IS KNOWN: over the cells seen well that the frame gives a depth
@@ -1225,6 +1225,11 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
         # walk is for. `trust` (a yes or no a frame, from fill: a second witness of where its camera stood, the app's
         # motion between frames the twin agrees with) lets such a frame in: its depth as it is (nothing to hold it
         # to), its cells let in by the same rule as any frame's. A frame the twin CAN judge is judged, trusted or not.
+        # (`vouched`, a yes or no a frame, from fill: the camera has a second witness, the app's motion between frames
+        # the twin agrees with. THE ONE NUMBER may then stand up to `size_vouched` from 1: with the camera's place
+        # vouched for, a frame that needs its depth made 8% longer to meet the twin is a frame whose DEPTH is 8% short
+        # (each frame's depth is sized by its own matched points: 0.956 to 1.133 for nine frames in ten), not one
+        # standing off; and the one number sets it right. What is left after it is asked as of any frame.)
         told_ = nb >= least
         if not told_ and not (trust is not None and bool(trust[i])):
             held.append(None); masks.append(None); marks.append(None); rows.append((nb, 1.0, 0.0, 0.0, 0)); continue
@@ -1246,7 +1251,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
                 one, lean_ = float(co[0]), np.clip(co[1:], -0.15, 0.15)
         lr = lr - (one + lean_[0] * xa + lean_[1] * ya) if told_ else lr
         left = float(np.median(np.abs(lr))) if told_ else 0.0
-        if left > off or abs(one) > size:
+        if left > off or abs(one) > (size_vouched if vouched is not None and bool(vouched[i]) else size):
             held.append(None); masks.append(None); marks.append(None); rows.append((nb, float(np.exp(one)), left, 0.0, 1)); continue
         field_ = np.exp(one + lean_[0] * ((np.arange(W) + 0.5) / W - 0.5)[None, :] + lean_[1] * ((np.arange(H) + 0.5) / H - 0.5)[:, None]).astype(np.float32)
         d1 = d * field_
@@ -1433,13 +1438,17 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
                 tu_ = np.degrees(np.arccos(np.clip((np.einsum("nij,nij->n", Ms2[:, :3, :3], Ms0_[:, :3, :3]) - 1) / 2, -1, 1)))
                 mvall_ = np.linalg.norm(Ms2[:, :3, 3] - Ms0_[:, :3, 3], axis=1)
                 unt_ = did & (why == 0)
-                same_ = unt_ & (mvall_ < 0.15) & (tu_ < 2.0)
+                vch_ = did.copy()
+                same_ = did & (mvall_ < 0.15) & (tu_ < 2.0)
                 Ms2[same_] = Ms0_[same_]
-                held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms, trust=unt_)
+                held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms, trust=unt_, vouched=vch_)
+                same_dis = same_ & (why == 1); same_ = same_ & unt_
                 R2_ = np.array(rows2); why2 = R2_[:, 4].astype(int)
                 print(f"    FRAMES THE TWIN CANNOT JUDGE, let in on a second witness of their camera: {int(unt_.sum()):,} of the {int((why == 0).sum()):,} stand within a minute of a frame that agrees with the twin; the solver's camera and the carried one agree (6 in, 2 deg) for {int(same_.sum()):,} (the solver's kept), not for {int((unt_ & ~same_).sum()):,} (the carried one used; apart {np.median(mvall_[unt_ & ~same_]) * 39.37 if (unt_ & ~same_).any() else 0:.0f} in in the middle); "
                       f"{int((unt_ & (why2 == 3)).sum()):,} of them show something and are fused.", flush=True)
-                did = did & ~same_
+                print(f"    FRAMES THAT DISAGREED WITH THE TWIN, their camera vouched for by the app's motion (the one number may then stand 15% from 1, the depth's own size being what is off; what is left after it as before): of {int((why == 1).sum()):,}, {int((vch_ & (why == 1)).sum()):,} stand within a minute of a frame that agrees; the solver's camera and the carried one agree for {int(same_dis.sum()):,} (the solver's kept); "
+                      f"now agree {int((vch_ & (why == 1) & (why2 >= 2)).sum()):,} ({int((same_dis & (why2 >= 2)).sum()):,} with the solver's camera, {int((vch_ & ~same_dis & (why == 1) & (why2 >= 2)).sum()):,} with the carried one), still disagree {int((vch_ & (why == 1) & (why2 == 1)).sum()):,}.", flush=True)
+                did = did & ~same_ & ~same_dis
                 bins_ = []
                 for lo_, hi_ in ((0, 5), (5, 20), (20, 60.01)):
                     m_ = did & (gap_ >= lo_) & (gap_ < hi_)
@@ -1478,7 +1487,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             def __getitem__(self, i):
                 return well_inside(sky[use[i]]) if sky[use[i]].any() else None
         dep = np.stack([held[i] for i in use]); msk = np.stack([masks[i] for i in use])
-        P, C, o2 = tsdf_fuse(dep, Ks[use], Ms[use], np.stack([np.asarray(img[i]) for i in use]), Sky(), msk, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), wmin=0.5, say=lambda x: print(x, flush=True), times=tms[use], marks=[more["marks"][i] for i in use], flags=carried[use])
+        P, C, o2 = tsdf_fuse(dep, Ks[use], Ms[use], np.stack([np.asarray(img[i]) for i in use]), Sky(), msk, far=far, voxel=voxel, front=band, back=band, grow=(band / 4, band / 4), wmin=0.3, say=lambda x: print(x, flush=True), times=tms[use], marks=[more["marks"][i] for i in use], flags=carried[use])
         out.update(field=o2)
         ex = getattr(tsdf_fuse, "last", None)
         if len(P):
@@ -1510,7 +1519,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
         f.write(o.tobytes())
     vol.commit()
     out.update(new_points=int(len(P)), seconds=round(time.time() - t0))
-    print(f"    WHAT THE NEW WALK WOULD ADD (before the bars are set): {len(P):,} points (one a {voxel * 39.37:.1f} in box, a weight of 0.5 or more); {out['seconds']} s.", flush=True)
+    print(f"    WHAT THE NEW WALK WOULD ADD (before the bars are set): {len(P):,} points (one a {voxel * 39.37:.1f} in box, a weight of 0.3 or more); {out['seconds']} s.", flush=True)
     return out
 
 

@@ -298,7 +298,15 @@ passes is a really high bar to clear. So maybe it needs a mix of viewing angles 
 look backwards again at it. Which I did quite a few times), 2 passes, and a certain frame count. So basically several
 weak signals, one or 2 really strong signals, or some blend of the two." WHY THE OWNER ASKED FOR WRITING OVER (2026-12-21, late): "i suggested the overwrite thing because there's a spot or 2
 that I probably should've erased, but didn't notice until after the walk. One ground spot and one wall/shrub
-intersection." So a rule that offers only flat pieces misses half of what it was asked for. AND THE DECK SLATS smoothed into a wall by the
+intersection." So a rule that offers only flat pieces misses half of what it was asked for. THE OWNER'S LOOK AT THE SECOND CAPTURE'S FILLING (2026-12-22, made=fill6): the layer from cameras carried by the
+app's motion "is good. That covers areas that were not in the first walk, so it's an important thing to include"; the
+deck boards "No significant change... which is fine"; "One ground spot was resolved, the wall/shrub spot wasn't, but
+it's a pretty minor thing"; "Some ground patches were doubled, but they add almost no height to the real ground. The
+specific slanted walls are gone, but there is a new one that is almost horizontal." AND: "Overall I'd say there's a
+lot more that should've been seen. And the 'taken out by bars' is a very mixed bag, it removes some stuff correctly,
+but also removes a ton of good detail. There was also quite a bit of stuff, especially in new areas and trees, that
+I'm certain should've gotten really good looks but are soarse or totally absent... P.s. perhaps distance requirements
+are too strict." AND THE DECK SLATS smoothed into a wall by the
 fuse's slant change (tsdf4 to tsdf7) are "an acceptable cost": "not good enough to be worth trying to get back to, so
 we'll leave it alone".
 

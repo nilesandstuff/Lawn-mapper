@@ -639,7 +639,7 @@ def good_look(frames, passes, spread=None):
     return sc >= 1.5
 
 
-def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), least=300, looks=None):
+def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), least=300, looks=None, fair=0.6, small=40):
     """WHICH OF THE POINTS ANOTHER WALK WOULD ADD ARE TAKEN, BY WHAT STANDS THERE (docs/SCAN-PLAN.md 212; the owner,
     2026-12-21: "a higher bar for number of new points seen in different frames for areas that were seen well... But
     still keep the bar lower for trees, but match shapes that were previously seen"). Fp (n,3) the new points, Fseen
@@ -662,6 +662,18 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
         BEFORE A SURFACE THE LOCKED WALK SAW WELL and not standing 2 ft clear of it (`marked` 50 or more of 100) is
         kind 3, and is taken only on a very good look (good_look), whatever else stands there: a deck's boards
         before a wall, yes; a second copy of the wall drawn by one stretch of frames, no.
+      - THE BARS WERE BARS OF DISTANCE (2026-12-22, the owner's look at the second capture's filling: "there's a lot
+        more that should've been seen. And the 'taken out by bars' is a very mixed bag, it removes some stuff
+        correctly, but also removes a ton of good detail. There was also quite a bit of stuff, especially in new
+        areas and trees, that I'm certain should've gotten really good looks but are soarse or totally absent...
+        P.s. perhaps distance requirements are too strict."). They were: the weight asked for is a sum of one over
+        each frame's distance in metres, so a limb 30 ft off needed ten frames for the weight two frames give a
+        wall 6 ft off, and of 2,222,727 points in the open 808,875 were taken. With `looks`, a point passes its
+        bar by its weight OR by its look, which no distance is in (good_look's sum of passes, angles and frames):
+        `fair` (0.6: two passes; or 20 frames; or angles 43 deg apart; or some of each) where the usual or the
+        low bar is asked, a very good look (1.5) where the high one is. And a piece in the open too small to be
+        taken (`least`) is taken all the same where it is `small` points or more and the point's look is 1.0 or
+        better: "we need more floating tree pieces". All first guesses.
     -> (take (n,) bool, kind (n,) 0 by a flat locked surface / 1 among shapes that are not flat / 2 in the open /
     3 before a surface seen well). fill_bars.sheets: the locked points gathered one a 4 in box, and which lie on a
     flat sheet."""
@@ -703,6 +715,12 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
     bar = np.array([bars[0], bars[2], bars[1]])[kind]                      # by kind: flat, among shapes not flat, the open
     bar[inplane] = bars[1]
     ok = Fseen >= bar
+    by_weight = int(ok.sum())
+    sc_ = None
+    if looks is not None and all(k_ in looks and len(looks[k_]) == n for k_ in ("frames", "passes", "spread")):
+        good_look(looks["frames"], looks["passes"], looks["spread"])
+        sc_ = good_look.score
+        ok |= sc_ >= np.where(bar >= bars[0], 1.5, fair)
     if Fc is not None and len(Fc) == n:
         c = Fc.astype(np.int32)
         ok &= ~((c[:, 2] > c[:, 0] + 25) & (c[:, 2] > c[:, 1] + 8) & (c[:, 2] > 120))
@@ -718,8 +736,9 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
     if len(lab):
         np.logical_or.at(joined, lab, (inplane | (kind == 1))[ok])          # a piece that carries on a locked sheet in its plane, or stands among tree pieces
     take = np.zeros(n, bool)
-    take[np.flatnonzero(ok)] = (kind[ok] != 2) | (size[lab] >= least) | joined[lab] if len(lab) else False
-    fill_bars.said = {"in_plane": int(inplane.sum()), "leaning": int(leaning.sum())}
+    take[np.flatnonzero(ok)] = (kind[ok] != 2) | (size[lab] >= least) | joined[lab] | ((size[lab] >= small) & (sc_[ok] >= 1.0) if sc_ is not None else False) if len(lab) else False
+    fill_bars.said = {"in_plane": int(inplane.sum()), "leaning": int(leaning.sum()), "by_weight": by_weight, "by_weight_or_look": int(ok.sum()),
+                      "open_small": int((ok & (kind == 2) & ~take).sum()), "open_under": int((~ok & (kind == 2)).sum())}
     if looks is not None and all(k_ in looks and len(looks[k_]) == n for k_ in ("frames", "passes", "spread", "marked")):
         mk = np.asarray(looks["marked"]) >= 50
         gl = good_look(looks["frames"], looks["passes"], looks["spread"])
@@ -1269,7 +1288,8 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             take, kind = fill_bars(fx_, fs_, dref, fc_, looks=lk_ if len(lk_) == 4 else None)
             cnt = lambda k_: f"{int((take & (kind == k_)).sum()):,} of {int((kind == k_).sum()):,}"
             print(f"  WHAT ANOTHER WALK WOULD ADD TO THE LOCKED TWIN: {len(fx_):,} points offered; taken {int(take.sum()):,}: by a flat locked surface (a weight of 3 or more asked) {cnt(0)}; within 3 ft of locked shapes that are not flat, a trunk, a limb, a piece of canopy, brush (0.5 asked) {cnt(1)}; "
-                  f"in the open (1 asked, and a piece of 300 points or more, or one joined to a locked sheet in its plane or to tree pieces) {cnt(2)}. Nothing the colour of a clear sky. By a flat locked surface and IN ITS PLANE (1 asked, not 3): {getattr(fill_bars, 'said', {}).get('in_plane', 0):,} of those offered. The locked twin: {len(dref):,} points, not written to.")
+                  f"in the open (1 asked, and a piece of 300 points or more, or one joined to a locked sheet in its plane or to tree pieces) {cnt(2)}. Nothing the colour of a clear sky. By a flat locked surface and IN ITS PLANE (1 asked, not 3): {getattr(fill_bars, 'said', {}).get('in_plane', 0):,} of those offered. "
+                  f"A BAR IS PASSED BY WEIGHT OR BY LOOK (two passes, or 20 frames, or angles 43 deg apart, or some of each; a very good look where the high bar is asked): by weight alone {getattr(fill_bars, 'said', {}).get('by_weight', 0):,} pass, by either {getattr(fill_bars, 'said', {}).get('by_weight_or_look', 0):,}. In the open, left out: under the bar both ways {getattr(fill_bars, 'said', {}).get('open_under', 0):,}; over it but of a piece too small {getattr(fill_bars, 'said', {}).get('open_small', 0):,}. The locked twin: {len(dref):,} points, not written to.")
             # (the points drawn mostly by frames whose cameras the APP'S MOTION carried, not the video solver: the
             # walk's own track is in their place, so the reference cannot check the AR by them; a layer of their own)
             br_ = getattr(read_ply, "more", {}).get("bridged")
