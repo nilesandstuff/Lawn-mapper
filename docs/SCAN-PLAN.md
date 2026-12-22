@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $37.50 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $39.05 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9049,6 +9049,8 @@ the running total is the last line of this list).
   2026-12-22 (212): the second capture's placing, first try (S10 50922155953): matching 35 min of an L4 about $0.80;
     the mapper 5 h 15 min on 16 processors with 32 GB, cut off by the runner's clock, about $5.40. RUNNING TOTAL
     ABOUT $37.50 of $65 (the owner's $25 more, 2026-12-21).
+  2026-12-22 (212): the placing taken up and finished (S10 50977299627): the mapper 92 min more, about $1.55.
+    RUNNING TOTAL ABOUT $39.05 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10367,3 +10369,14 @@ inputs (S10 50977299627): the matching is kept, the mapper takes up from the las
 first try came; whether four fifths of the new frames, which have no strong tie to an old one, hold to the old solve
 through their neighbours well enough. SPECULATION: a frame placed in the first try is one of the "existing" frames
 of the second and is held still with the old ones, so it is not adjusted again.
+
+212, continued (2026-12-22): the second capture PLACED (S10 50977299627, the first try taken up). HARD: the first try
+had kept 4,400 of the new frames with a camera when it was cut off (5 h 15 min: about 14 frames a minute); the second
+placed the rest in 92 min: 5,347 of 5,783 new frames given a camera (92%). One new frame to the next: 0.88 steps of
+the old path in the middle, 1.44 on 95%, the longest 5.17 (a step about 8 in; no frame put somewhere else). The new
+cameras stand 2.9 steps from the old path's nearest camera in the middle, 27.8 on 90%, the farthest 57.9 (it walked
+other ways). AND NOT AS WANTED: of the 4,707 old cameras the one that moved most moved 18.3 steps (about 12 ft),
+though they were held still (the first placing of another day, 600 frames, moved none: 0.0). How many moved is not
+yet known (the run said only the most); new_poses now reads the turn, shift and size off the old cameras within 4 in
+of their own place and says how many were not. SPECULATION: the mapper dropped a few old frames and placed them again
+(a frame placed again is not one of those held), or the taking up from a snapshot did it; neither looked at.
