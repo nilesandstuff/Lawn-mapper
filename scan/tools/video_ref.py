@@ -619,7 +619,7 @@ def pieces(P, cell=0.15):
     return connected_components(g, directed=False)[1][inv]
 
 
-def lying(P, origin, cell=0.06, reach=2, need=13):
+def lying(P, origin, cell=0.06, reach=2, need=15):
     """WHICH POINTS LIE ON A SHEET THAT LIES DOWN (ground, a deck's floor, a low roof): space cut into `cell` m boxes
     from `origin`; a box lies on such a sheet when, of the (2 `reach` + 1) squared columns round it, `need` or more
     hold a box at its own level or one level up or down. A wall crosses that neighbourhood as one line of columns
@@ -639,7 +639,7 @@ def lying(P, origin, cell=0.06, reach=2, need=13):
     return (cnt >= need)[inv.ravel()], q
 
 
-def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.03):
+def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.03, thin=0.30):
     """THE GROUND IN ONE LAYER (the owner, 2026-12-22, of the second capture's filling: "there's some pretty big issues
     with ground height across the board. The shape is overwhelmingly right, but there's a lot of layers. That's
     definitely the most important thing to fix. Ground accuracy should be the easiest thing, and it's one of the more
@@ -656,6 +656,10 @@ def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.0
         point is kept a `sub` m square of it, carrying the weight of all the layers that were there, the frames
         added, the passes and spread the most any had. New points of that column and height that do not lie down
         (scraps of the other layers) are left out.
+    ONLY A THIN STACK IS GROUND (2026-12-22, the first run on the second capture: 85% of the points "lay down" by the
+    test, a wall an inch or two thick and brush among them; a fifth of the stacks stood over 9.5 in tall, one in
+    twenty over 2 ft, and were being pressed into one sheet). A stack taller than `thin` m from its lowest box to
+    its highest (a wall, a trunk, a bush) is left exactly as it was: nothing of it moved, nothing left out for it.
     Fp (n,3) y up, Fseen (n,), Fc (n,3), extras {name: (n,)}; L (m,3) the locked points.
     -> (points, weights, colours, extras, a mask of the kept points that are of a new sheet, counts)."""
     n = len(Fp)
@@ -683,6 +687,7 @@ def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.0
     scol = c[st]
     ymin, ymax = np.minimum.reduceat(y, st), np.maximum.reduceat(y, st)
     locked = np.bincount(sid, isL, ns) > 0
+    tall = (ymax - ymin) > thin
     w = np.where(isL, 0.0, np.maximum(Fseen[np.maximum(who, 0)], 1e-3))
     x_, z_ = np.where(isL, 0.0, Fp[np.maximum(who, 0), 0]), np.where(isL, 0.0, Fp[np.maximum(who, 0), 2])
     x0, z0 = (scol // M + origin[0] + 0.5) * cell, (scol % M + origin[2] + 0.5) * cell      # each stack's own column's middle
@@ -696,7 +701,7 @@ def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.0
             lo = np.searchsorted(scol, scol + dx * M + dz)
             for k in range(3):
                 j = np.minimum(lo + k, ns - 1)
-                ok = (lo + k < ns) & (scol[j] == scol + dx * M + dz) & ~locked[j] & (np.abs(Ym[j] - Ym) < near) & (S["1"][j] > 0)
+                ok = (lo + k < ns) & (scol[j] == scol + dx * M + dz) & ~locked[j] & ~tall[j] & (np.abs(Ym[j] - Ym) < near) & (S["1"][j] > 0)
                 for q in A:
                     A[q] += np.where(ok, S[q][j], 0.0)
                 cnt += ok
@@ -722,17 +727,18 @@ def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.0
     yF = Fp[:, 1]
     for k in range(4):
         j = np.minimum(lo + k, ns - 1)
-        inside = (lo + k < ns) & (scol[j] == colF) & (yF >= ymin[j] - cell) & (yF <= ymax[j] + cell)
+        inside = (lo + k < ns) & (scol[j] == colF) & (yF >= ymin[j] - cell) & (yF <= ymax[j] + cell) & ~tall[j]
         drop |= inside & locked[j]
         scrap |= inside & ~locked[j] & (mine != j)
-    sheet = (mine >= 0) & ~locked[np.maximum(mine, 0)] & ~drop
+    sheet = (mine >= 0) & ~locked[np.maximum(mine, 0)] & ~tall[np.maximum(mine, 0)] & ~drop
     scrap &= ~sheet & ~drop
     keep = ~drop & ~scrap & ~sheet
     # the sheets' points moved to the plane, one kept a `sub` square of a stack
     ish = np.flatnonzero(sheet)
     sI = mine[ish]
     ynew = co[sI, 0] + co[sI, 1] * (Fp[ish, 0] - x0[sI]) + co[sI, 2] * (Fp[ish, 2] - z0[sI])
-    thick = (ymax - ymin)[~locked & (S["1"] > 0)]
+    thick = (ymax - ymin)[~locked & ~tall & (S["1"] > 0)]
+    said["tall_stacks"] = int((tall & (S["1"] > 0)).sum()); said["tall_points"] = int(((mine >= 0) & tall[np.maximum(mine, 0)]).sum())
     qs = np.floor(Fp[ish][:, [0, 2]] / sub).astype(np.int64); qs -= qs.min(0) if len(qs) else 0
     key = (sI * (1 << 20) + qs[:, 0]) * (1 << 20) + qs[:, 1] if len(ish) else np.zeros(0, np.int64)
     ws = Fseen[ish]
@@ -756,7 +762,7 @@ def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.0
     ik = np.flatnonzero(keep)
     said.update(lying=int(lyF.sum()), on_locked=int(drop.sum()), scraps=int(scrap.sum()), sheets_from=int(sheet.sum()), sheets_to=int(len(g)), kept_as_they_were=int(len(ik)),
                 thick_in=[round(float(np.percentile(thick, p_)) * 39.37, 1) for p_ in (50, 80, 95)] if len(thick) else [0, 0, 0],
-                stacks=int((~locked & (S["1"] > 0)).sum()), locked_lying=int(lyL.sum()), of_locked=int(len(L)))
+                stacks=int((~locked & ~tall & (S["1"] > 0)).sum()), locked_lying=int(lyL.sum()), of_locked=int(len(L)))
     return (np.concatenate([Fp[ik], P2]), np.concatenate([Fseen[ik], seen2]), np.concatenate([Fc[ik], Fc[ish[g]]]) if len(g) else Fc[ik],
             {name: np.concatenate([np.asarray(v)[ik].astype(np.float64), ex2[name]]) for name, v in extras.items()},
             np.concatenate([np.zeros(len(ik), bool), np.ones(len(g), bool)]), said)
@@ -1445,7 +1451,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             if "lying" in og_:
                 print(f"  THE GROUND IN ONE LAYER (sheets that lie down: ground, a deck's floor, a low roof; no angle asked, a box lies down when half the columns round it hold one at its level): of {og_['offered']:,} points offered, {og_['lying']:,} lie on such a sheet (of the locked twin's {og_['of_locked']:,}, {og_['locked_lying']:,}). "
                       f"Where a locked sheet lies in the same column within 10 in of height, the locked one stands and the new points there are left out: {og_['on_locked']:,}. The rest, {og_['sheets_from']:,} points in {og_['stacks']:,} stacks (a stack's thickness, bottom layer to top: {og_['thick_in'][0]} in in the middle, {og_['thick_in'][1]} on 80%, {og_['thick_in'][2]} on 95%), "
-                      f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points; scraps of other layers in those columns left out: {og_['scraps']:,}. Not touched: {og_['kept_as_they_were']:,}.")
+                      f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points; scraps of other layers in those columns left out: {og_['scraps']:,}. A stack over 12 in tall (a wall, a trunk, a bush) is no ground and is left as it was: {og_.get('tall_stacks', 0):,} stacks, {og_.get('tall_points', 0):,} points. Not touched in all: {og_['kept_as_they_were']:,}.")
             lk_ = {k_: v_ for k_, v_ in ex_.items() if k_ in ("frames", "passes", "spread", "marked")}
             take, kind = fill_bars(fx_, fs_, dref, fc_, looks=lk_ if len(lk_) == 4 else None, sure=sure_)
             sd0_ = getattr(fill_bars, "said", {})
