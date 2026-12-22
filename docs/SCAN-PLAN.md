@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $41.10 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $42.35 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9056,6 +9056,8 @@ the running total is the last line of this list).
   2026-12-22 (212): three more fillings from the kept depth (fill4 again, fill5, fill6) and four fetches, about
     $0.50. RUNNING TOTAL ABOUT $40.90 of $65.
   2026-12-22 (212): fill7 from the kept depth about $0.20. RUNNING TOTAL ABOUT $41.10 of $65.
+  2026-12-22 (212): fill8, the depth drawn again for 5,783 frames (52 min of an L4 with 48 GB) and the filling,
+    about $1.25. RUNNING TOTAL ABOUT $42.35 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10515,3 +10517,18 @@ NOT KNOWN until the owner's look: how much of what came in is wrong (second laye
 AND THE HOLES: new_poses now gives the frames the solver gave no camera one from the app's motion between the solver's
 frames either side (within a minute), so a depth is drawn for them; the filling carries them again from the frames
 the twin agrees with. Running as fill8 (S10 51029830548), the depth drawn again for every frame.
+
+212, continued (2026-12-22): THE HOLES FILLED (fill8, S10 51029830548; the depth drawn again for every frame). HARD:
+  - The frames the solver gave no camera: all 436 given one by the app's motion between the solver's frames either
+    side; from the nearest of those 20 s in the middle, 47 at most. Depth drawn for 5,783 frames (446 took their
+    go's number for want of matched points).
+  - Against the twin: 883 cannot be told; of the 4,900 others the one number 0.998 in the middle, 2.1% left (10.7% on
+    nine in ten); 2,176 disagree at first. Of the 883 the twin cannot judge, 787 stand within a minute of an anchor:
+    the two cameras agree for 195, not for 592 (28 in apart in the middle; the carried used); 773 fused. Of the 2,176
+    that disagreed, 958 then agree (824 with the solver's camera, 134 with the carried). Left out in the end: 1,205
+    that disagree, 123 that cannot be told. Fused 4,379 of 5,783.
+  - Points offered 7,243,105, taken 4,438,813; from carried cameras 2,004,154 offered, 740,974 taken. The page (67.2
+    MB): added 3,652,385; from carried cameras 737,634 (fill7: 548,125); before things seen well 48,794; seen
+    through 5,256 flat and 21,536 not; taken out 2,804,292.
+NOT KNOWN until the owner's look: whether the 93 s hole's part of the lot sits right (its frames stand up to 47 s from
+a solver's frame, past what the bridge was tried at with the answer known).
