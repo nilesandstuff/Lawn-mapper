@@ -619,7 +619,7 @@ def pieces(P, cell=0.15):
     return connected_components(g, directed=False)[1][inv]
 
 
-def lying(P, origin, cell=0.06, reach=2, need=18):
+def lying(P, origin, cell=0.06, reach=2, need=18, edge=8):
     """WHICH POINTS LIE ON A SHEET THAT LIES DOWN (ground, a deck's floor, a low roof): space cut into `cell` m boxes
     from `origin`; a box lies on such a sheet when, of the (2 `reach` + 1) squared columns round it, `need` or more
     hold a box at its own level or one level up or down. A wall crosses that neighbourhood as one line of columns
@@ -637,7 +637,20 @@ def lying(P, origin, cell=0.06, reach=2, need=18):
         for dz in range(-reach, reach + 1):
             k = pack(ux + dx, uy, uz + dz)
             cnt += lev[np.minimum(np.searchsorted(lev, k), len(lev) - 1)] == k
-    return (cnt >= need)[inv.ravel()], q
+    # ... AND ITS EDGE: a box at a sheet's edge has half its neighbourhood empty. A box with `edge` columns or more
+    # filled round it that has a box of the sheet's middle among them (at its level or one up or down) is of the
+    # sheet too. (A wall's foot standing on the ground is taken with it, one box high: an inch or two of wall.)
+    core = cnt >= need
+    ck = u[core]
+    cx, cy, cz = ck // (B * B), (ck // B) % B, ck % B
+    clev = np.unique(np.concatenate([pack(cx, cy + d, cz) for d in (-1, 0, 1)])) if len(ck) else np.zeros(0, np.int64)
+    by = np.zeros(len(u), bool)
+    if len(clev):
+        for dx in range(-reach, reach + 1):
+            for dz in range(-reach, reach + 1):
+                k = pack(ux + dx, uy, uz + dz)
+                by |= clev[np.minimum(np.searchsorted(clev, k), len(clev) - 1)] == k
+    return (core | ((cnt >= edge) & by))[inv.ravel()], q
 
 
 def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.03, thin=0.30):
