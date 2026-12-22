@@ -284,7 +284,9 @@ the new walk got a very good look, so maybe 4 matched looks." WHAT A VERY GOOD L
 of the core session's "four separate passes"): "maybe that should be 2 passes, and some number of frames... Because 4
 passes is a really high bar to clear. So maybe it needs a mix of viewing angles on one pass (as in, walk past, then
 look backwards again at it. Which I did quite a few times), 2 passes, and a certain frame count. So basically several
-weak signals, one or 2 really strong signals, or some blend of the two." AND THE DECK SLATS smoothed into a wall by the
+weak signals, one or 2 really strong signals, or some blend of the two." WHY THE OWNER ASKED FOR WRITING OVER (2026-12-21, late): "i suggested the overwrite thing because there's a spot or 2
+that I probably should've erased, but didn't notice until after the walk. One ground spot and one wall/shrub
+intersection." So a rule that offers only flat pieces misses half of what it was asked for. AND THE DECK SLATS smoothed into a wall by the
 fuse's slant change (tsdf4 to tsdf7) are "an acceptable cost": "not good enough to be worth trying to get back to, so
 we'll leave it alone".
 

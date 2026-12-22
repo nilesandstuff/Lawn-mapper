@@ -10341,3 +10341,14 @@ SPECULATION:
 - Seen-through votes only on flat locked pieces, because a limb is seen through by any frame of a depth this coarse
   (the owner of the full-weight open-air votes: "takes too much from the trees"). A car that moved is not flat and
   would not be offered.
+
+212, continued (2026-12-21, late): what the writing over was asked for. The owner: "i suggested the overwrite thing
+because there's a spot or 2 that I probably should've erased, but didn't notice until after the walk. One ground spot
+and one wall/shrub intersection." The seen-through layer as first built offered only points on a FLAT piece of the
+locked twin, which a shrub is not. So the align now shows a second layer, "Locked points another walk saw through on a
+very good look, not on a flat piece (shrubs and limbs; to be judged)": the same look, not flat, shown for the owner to
+judge and NOT counted as written over. HARD: on a made-up yard with a blob of points hung in the air, 387 of 400 blob
+points land in the new layer and none in the flat one. SPECULATION, not measured: that the layer will hold the owner's
+wall/shrub spot and not most of every tree (a depth model this coarse sees through limbs on any frame); and a wrong
+piece of ground that lies UNDER the true ground cannot be seen through at all, only covered by a new surface taken on a
+very good look, so that spot may need the eraser.

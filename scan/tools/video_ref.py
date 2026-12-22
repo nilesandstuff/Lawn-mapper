@@ -1234,6 +1234,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     # this coarse, and the owner of full-weight open-air votes: "takes too much from the trees". Nothing is taken
     # out of the locked twin: the points are shown as a layer of their own.
     over_mask = np.zeros(len(dref), bool)
+    over_soft = np.zeros(len(dref), bool)      # the same look, NOT on a flat piece (a shrub, a limb): shown to be judged, never counted as written over
     if over and os.path.exists(over) and len(dref):
         try:
             ox_, _ = read_ply(over)
@@ -1251,8 +1252,17 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                 if pick.any():
                     dd_, ii_ = _T(dref).query(ox_[pick], k=1, workers=-1)
                     over_mask[ii_[dd_ < 0.005]] = True
+                # THE OWNER, 2026-12-21, of why they asked for writing over at all: "there's a spot or 2 that I probably
+                # should've erased... One ground spot and one wall/shrub intersection". A shrub is not a flat piece, so
+                # the points seen through on the same look that are NOT flat are shown too, in a layer of their own, for
+                # the owner to judge; whether they may be written over is not decided here.
+                soft = gl_ & ~isflat
+                if soft.any():
+                    dd_, ii_ = _T(dref).query(ox_[soft], k=1, workers=-1)
+                    over_soft[ii_[dd_ < 0.005]] = True
+                    over_soft &= ~over_mask
                 print(f"  WHAT OF THE LOCKED TWIN ANOTHER WALK SAW THROUGH: {len(ox_):,} locked points had 3 frames or more see past them (everything round where the point falls 10 in or 6% farther); a VERY GOOD LOOK through (two passes and 16 frames, or three passes) and few frames landing on the point: {int(gl_.sum()):,}; "
-                      f"of those on a flat piece of the locked twin (a sheet hung in the air, a second face of a wall; not a limb, which any frame sees through): {int(pick.sum()):,}, found among the locked points {int(over_mask.sum()):,}. Shown as a layer of their own; the locked twin is not written to.")
+                      f"of those on a flat piece of the locked twin (a sheet hung in the air, a second face of a wall; not a limb, which any frame sees through): {int(pick.sum()):,}, found among the locked points {int(over_mask.sum()):,}; NOT on a flat piece (a shrub, a limb; shown in a second layer to be judged, not counted as written over): {int(over_soft.sum()):,}. Shown as layers of their own; the locked twin is not written to.")
         except Exception as e:
             print(f"  (what another walk saw through could not be read: {type(e).__name__}: {str(e)[:160]})")
     R_all = np.concatenate([ref, dref]) if len(dref) else ref
@@ -1331,9 +1341,11 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     ds = nearest(sw[k_app], R_all) if len(R_all) else np.zeros(len(k_app))
     layers = []
     if len(dref):
-        layers.append((dense_say or "The video, dense", "ref", "every frame's depth worked out from many frames at once", dref[~over_mask], drefc[~over_mask], None))
+        layers.append((dense_say or "The video, dense", "ref", "every frame's depth worked out from many frames at once", dref[~(over_mask | over_soft)], drefc[~(over_mask | over_soft)], None))
         if over_mask.any():
             layers.append(("Locked points another walk saw through on a very good look (it would write over these)", "ref", "", dref[over_mask], drefc[over_mask], None))
+        if over_soft.any():
+            layers.append(("Locked points another walk saw through on a very good look, not on a flat piece (shrubs and limbs; to be judged)", "ref", "", dref[over_soft], drefc[over_soft], None))
         for nm_, P_, c_ in out_layers + fill_layers:
             if len(P_):
                 layers.append((nm_, "ref", "", P_, c_, None))
