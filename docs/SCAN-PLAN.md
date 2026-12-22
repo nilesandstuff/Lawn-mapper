@@ -10432,3 +10432,33 @@ depth pictures kept, 5,347 frames, 3.96 GB). HARD:
     bars 1,124,959.
 NOT KNOWN until the owner's look: whether the deck's boards came in and the second copies of walls stayed out; whether
 the owner's ground spot and wall/shrub spot are in either seen-through layer; whether the 16,389 are mostly tree.
+
+212, continued (2026-12-22): THE OWNER'S FAIR TEST OF THE APP'S PATH, AND WHERE THE SOLVER WENT WRONG ON THE SECOND
+CAPTURE. HARD:
+  - A HOLE BRIDGED BY THE APP'S MOTION, tried where the video's own camera is known (the frame in the middle of a
+    span placed from the video's cameras at the span's two ends and the app's motion between; positions only). THE
+    LOCKED WALK (S10 51006116250): 2 s 0.8 in in the middle, 2.1 on nine in ten, 6.9 at the worst hundredth; 5 s
+    1.4 / 3.9 / 11.9; 10 s 2.2 / 6.9 / 15.7; 20 s 3.6 / 9.0 / 18.9; 40 s 5.3 / 11.8 / 21.2. With no app in it (the
+    middle of the two ends): 3.5, 15.1, 41.8, 97.0, 211.6 in in the middle. THE SECOND CAPTURE (S10 51007205891, its
+    placing laid on its own track): 2 s 1.0 / 2.9 / 13.9; 5 s 1.8 / 7.0 / 30.5; 10 s 3.4 / 12.9 / 56.3; 20 s 5.8 /
+    19.5 / 188; 40 s 10.4 / 27.1 / 261 (the worst hundredth there is the solver's own wander, below).
+  - THE SECOND CAPTURE'S PLACING BESIDE ITS OWN APP PATH (the same run; 5,347 frames with a camera, the app's track
+    6,603 poses over 24.1 min, 3,100 ft of path): the frames with no camera are TWO holes, 93 s from 8:15 and 13 s
+    from 14:36. The two cameras, half a minute at a time: 3 to 21 in apart up to 5:30; 39 and 47 at 6:00 and 6:30; 37
+    at 8:00; 9 to 33 from 9:30 to 12:30; then 46 at 13:00, 82 at 13:30, 209 at 14:00, 58 at 14:30; 28 to 42 from
+    15:00 to 18:00; 10 to 26 after. By the app's camera the kept path sits 30 ft from the minute either side at
+    13:10 and 9.6, 18.2, 25.1, 31.4 ft at 14:00 to 14:30. From 7:30 to 14:30 none of those frames' points is seen
+    from another pass (tied 0%).
+  So the solver left a minute and a half out and wandered off by feet in the six minutes round it, where the walk
+  went where nothing ties it to another pass; the app's path does not jump there. That is the stretch (6:00 to
+  14:00) where the new frames disagree with the locked twin.
+BUILT ON IT (video_dense_modal.bridge_by_app, in fill; video_ref's align writes the app's pose of every frame of a
+placed walk, video_keep_modal keeps it beside the placing): the ANCHORS are the solver's frames whose depth agrees
+with the locked twin; any other frame with a depth and an anchor within a minute takes its camera from the app's
+motion between the anchors either side (from each anchor, its place plus the app's motion since, turned by that
+anchor's own turn between the app's session and the solve; the two answers blended by nearness in time), and is put
+to the twin again. Only those that then agree are fused; their points carry a "bridged" share and go in a layer of
+their own, since the walk's own track is in their place (the reference cannot check the AR by them). HARD, on a
+made-up path (the app's frame turning 0.02 deg a second and sliding 0.4 in a second against the truth): a 40 s hole
+carried to 0.07 in at the worst, 0 deg. NOT YET: the 106 s of frames the solver gave no camera have no depth
+pictures; they would need drawing with carried cameras.
