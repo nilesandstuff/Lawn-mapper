@@ -16,7 +16,7 @@ exception, said below, is for the air alone).
     python -I tune_witness.py trunks <locked|second> <store dir> <model dir> <trunks.npz> <out passes-trunks-X.npz>
     python -I tune_witness.py floors <out.json> [--ground locked.npz second.npz] [--faces a b] [--trunks a b] [--sure sure.npz]
     python -I tune_witness.py --selftest
-  each of the first four also takes  --fps 4  --erased <erased-reference-*.json> ...  --straight
+  each of the first four also takes  --fps 4  --erased <erased-reference-*.json> ...  --straight;  air also  --no-lines
   (--straight: the lens taken as having no bend, as everything before this did; to see what the bend does to the passes'
   agreement, docs/TWIN-TUNING.md 6.1. Never for a table something is judged by.)
 
@@ -31,6 +31,31 @@ by 10 in or 6%, whichever is more, or is sure sky; HIT when the depth stops in t
 stops there from farther than that, or when a tenth of the box's own cells, or a quarter of the window's, were left
 without a depth (the depth model's least sure cells were blanked, and those are the limbs). A pass is one answer however
 many frames it has. AIR = `need` passes through, none stopped, and at most 40% of the passes unsaid (air_of).
+THE MATCHED POINTS' OWN SIGHT LINES (matched_lines, try_lines; --no-lines leaves them out). Every sighting in a capture's
+solve says that the straight line from that camera to that point was open: exact to inches, no depth model in it. Only the
+capture's own used frames speak, less those left out of the air: each point is placed anew from them alone (4 or more), and
+how unsure it is follows from its own sightings, so a line stops 1 ft, or three standard errors, short of its point. Lines
+are walked through the boxes: `pierced` the passes whose lines went through one, `pierced_by` the different places they
+came from, `stands` the passes that saw a sure matched point standing in it. These are kept apart from the depth's counts.
+  A LINE THAT WAS STOPPED IS NOT IN A SOLVE. "So many lines through a cell and none stopped" would be true in the middle of a
+crown. Two things tell. (1) A point seen, NOT seen, and seen again within 3 s: a miss is luck, or something in the way.
+Against what is fair for that frame and that point (fair_share), the misses along the lines through a cell say how much of
+the light it stops, and how sure that is (what_stops): the most it could stop, at 95%. BY ITSELF THIS IS TOO KIND TO WHAT IS
+THICK: what a limb hides for longer than a moment is not missed but gone, and a point's own misses are partly taken for its
+nature. On a made-up wooded lot half of the cells that stop 31 to 50% of the light a metre were so called open at 31%.
+(2) A MATCHED POINT IN THE CELL, however unsure to 10 in (`held`): a limb looked at so often is nearly always marked itself.
+With both, about 1 in 100 at the most of the cells called open stopped more than was said, limbs with few points among them.
+NOT KEPT OUT: a thing no point is on and the depth said nothing of. A made-up fence and posts 8 in thick, both bare of points
+and walked past on either side, were called open in half of their cells. tune_evidence.py counts such cells on the real
+twin: those only the OTHER capture's depth knows of.
+  OPEN SAYS "STOPS NO MORE THAN THIS", NEVER "NOTHING THERE". For a cell of the fused model's size a mark is chosen (31, 25, 20,
+15 or 10% of the light a metre), the loosest at which the cells where the OTHER capture is sure of a limb, a trunk or a shrub,
+or its depth knows of one, are called open under 0.4 times as often AS AIR LOOKED AT AS WELL (their bare share says
+nothing: most of them were hardly looked at and could not be called open whatever stands there), and none a known wall runs
+through. What is fair is measured in cells the depth itself saw empty. said["lines"] keeps all of it, and "met": False means
+they were not proved and are not to be used.
+The rows themselves are kept (LINE_KEYS), so line_cells can read them into any grid.
+
 THE NEARER LOOK IS THE BETTER WITNESS: where looks from within 16 ft settle a box (`need` passes through it, or 2 stopped
 in it), they alone are counted. A depth 2% out is 2 in at 8 ft and 10 in at 40. On a made-up yard walked near and far
 with depth 2% out, the far looks at a wall stopped a foot before it, in air the near ones had seen through: none of the
@@ -394,7 +419,7 @@ class Store:
         tr = np.einsum("nij,nij->n", np.einsum("ij,nkj->nik", R, M.R[row[k]]), self.c2w[k][:, :3, :3])
         deg = np.degrees(np.arccos(np.clip((tr - 1) / 2, -1, 1)))
         self.use[k] = (off < 1 / IN) & (deg < 0.5)
-        self.unit = s
+        self.unit, self.sim = s, (s, R, T)
         say(f"    the store's cameras against the solve's (one turn, shift and size, {s:.4f} m to its unit): {np.median(off) * IN:.2f} in and {np.median(deg):.3f} deg apart in the middle; {int((~self.use[k]).sum()):,} over 1 in or half a degree, not used", flush=True)
         self.weak = np.zeros(self.n, bool)
         if cap == "second":
@@ -823,21 +848,28 @@ def nearer(all_, near, need):
 
 
 def read_air(path):
-    """An air-*.npz -> dict with "said" as a dict and "air" (bool, dims) by the rule it was calibrated to."""
+    """An air-*.npz -> dict with "said" as a dict, "air" (bool, dims) by the rule it was calibrated to, and "open": the same
+    with the boxes the matched lines empty (nothing FILLS them: said["lines"]["box"] says from how many places and passes)."""
     A = dict(np.load(path))
     A["said"] = json.loads(str(A["said"]))
-    A["air"] = air_of(A["through"], A["hit"], A["unsaid"], A["said"]["need"])
+    A["air"] = A["open"] = air_of(A["through"], A["hit"], A["unsaid"], A["said"]["need"])
+    b = (A["said"].get("lines") or {}).get("box")
+    if b and "pierced" in A:
+        A["open"] = A["air"].copy()
+        for i in range(len(A["air"])):
+            A["open"][i] |= (A["pierced"][i] >= b["passes"]) & (A["pierced_by"][i] >= b["places"]) & (A["hit"][i] == 0) & (A["stands"][i] == 0) & (A["unsaid"][i] != 255)
     return A
 
 
-def air_at(A, P):
+def air_at(A, P, lines=False):
     """Points (n,3) twin metres -> 1 empty air, 2 something stands (stopped 2 passes or more), 0 cannot say (never seen,
-    seen too little, rubbed out, or outside the grid)."""
+    seen too little, rubbed out, or outside the grid). lines: the matched lines and points heard as well."""
     q = np.floor((np.asarray(P, np.float64) - A["origin"]) / float(A["cell"])).astype(np.int64)
     ok = ((q >= 0) & (q < np.asarray(A["dims"]))).all(-1)
     out = np.zeros(len(q), np.uint8)
     a, b, c = q[ok].T
-    out[ok] = np.where(A["air"][a, b, c], 1, np.where(A["hit"][a, b, c] >= 2, 2, 0))
+    e, h = A["open" if lines else "air"][a, b, c], A["hit"][a, b, c].astype(int)
+    out[ok] = np.where(e, 1, np.where(h + (A["stands"][a, b, c] if lines and "stands" in A else 0) >= 2, 2, 0))
     return out
 
 
@@ -889,7 +921,7 @@ def known_from_store(store, dt=1.0, zmax=5.0, box=0.03):
 KINDS = ("ground", "wall", "slanted", "thin under 3 in", "thin 3 to 6 in", "thin 6 to 12 in", "other")
 
 
-def kinds_of(P, most=30000, seed=0):
+def kinds_of(P, most=40000, seed=0):
     """Some of a cloud's points, each with what it stands on: P (m,3), normal (m,3), kind (index in KINDS). By the shape
     of what lies within 18 in: a sheet lying, standing or slanted; a line, by its thickness; or neither. A point of a sheet
     is moved onto the sheet's middle: one capture's near looks alone put a wall 2 in to either side of itself, and a place
@@ -946,12 +978,13 @@ def _empty_state(shape):
     return [np.zeros(shape, np.uint8) for _ in range(6)] + [np.zeros(shape, np.uint16)]
 
 
-def calibrate(store, frames, cloud, org):
+def calibrate(store, frames, cloud, org, keep=None):
     """THE AIR TEST HELD TO THINGS KNOWN TO STAND (`cloud`, (n,3)), both ways, before it judges anything: -> (the frames
-    fit for it, the window m, the passes needed, what was found (dict), wall points near which sky may not speak)."""
-    say = store.say
+    fit for it, the window m, the passes needed, what was found (dict), wall points near which sky may not speak). The lock
+    box (fold 3) is not in it. `keep`, a dict, is given what the matched lines are to be tried on (try_lines)."""
+    say, keep = store.say, {} if keep is None else keep
     P, N, kind = kinds_of(cloud)
-    rub = store.rubbed(P); P, N, kind = P[~rub], N[~rub], kind[~rub]
+    rub = store.rubbed(P) | (fold_of(P[:, 0], P[:, 2]) == 3); P, N, kind = P[~rub], N[~rub], kind[~rub]
     flat = kind <= 1
     out = {"known_points": {KINDS[k]: int((kind == k).sum()) for k in range(len(KINDS))}, "window_in": WINDOWS[0] * IN, "need": 2, "met": False}
     say(f"    known things to try the air on: {', '.join(f'{KINDS[k]} {int((kind == k).sum()):,}' for k in range(len(KINDS)))}", flush=True)
@@ -990,6 +1023,7 @@ def calibrate(store, frames, cloud, org):
     over = bool((s > 0.5).any())
     say("    sure sky across known walls: " + ", ".join(f"{nm} {'too few looks to say' if np.isnan(v) else f'{v:.2f}% of {n:,.0f} looks'}" for nm, v, n in zip(("under 3 ft over the camera", "3 to 10 ft", "higher"), s, sky[:, 1])) + (": OVER 0.5%, so this capture's sky empties nothing within 3 ft of a known wall" if over else ""), flush=True)
     walls = Pf[wf] if over else np.zeros((0, 3))
+    keep.update(tried=frames, fit=fit, flat=Pf, normal=Nf, side=side, other=~hf, flat_wall=wf, cloud=cloud)
     frames = frames[fit]
     # 2. the known things themselves (the other half), and points put 1 ft before the flat ones on the side looked at
     from scipy.spatial import cKDTree
@@ -1015,6 +1049,7 @@ def calibrate(store, frames, cloud, org):
         looked[q & (store.t[i] - last > GAP)] += 1; last[q] = store.t[i]
         tick(a)
     _finish(0, len(T), *st[:6]); _finish(0, len(T), *sn[:6])
+    keep.update(boxes=T, kind=tk, wall=Qw, past=looked >= 2, rough=P[kind >= 3])
     by = {need: [a[..., 0] for a in nearer([a.copy() for a in st[:3]], sn[:3], need)[0]] for need in NEEDS}
     rows = []
     for w in range(len(WINDOWS)):
@@ -1053,8 +1088,11 @@ def calibrate(store, frames, cloud, org):
     return frames, best["window_in"] / IN, best["need"], out, walls
 
 
-def air_grid(store, clouds=None, out=None, dt=1.0, margin=15.0, above=14.0, below=5.0, most_boxes=4.0e8):
-    """THE AIR OF ONE CAPTURE. clouds: known things (n,3) to calibrate on. -> the dict saved in `out` (air-<cap>.npz)."""
+def air_grid(store, clouds=None, out=None, dt=1.0, margin=15.0, above=14.0, below=5.0, most_boxes=4.0e8, limbs=None, lines=True):
+    """THE AIR OF ONE CAPTURE. clouds: known things (n,3) to calibrate on; limbs: matched points the OTHER capture is sure of
+    (n,3), to try the matched lines on; lines=False: the depth pictures alone, as before 2026-12-23's second form. -> the
+    dict saved in `out` (air-<cap>.npz)."""
+    with_lines = lines
     say, t00 = store.say, time.time()
     F = store.frames(dt)
     if not len(F):
@@ -1068,9 +1106,9 @@ def air_grid(store, clouds=None, out=None, dt=1.0, margin=15.0, above=14.0, belo
         margin *= 0.9; above *= 0.95
     org = lo * AIR_CELL
     say(f"  THE AIR: {len(F):,} frames {dt:.0f} s apart or more; {dims[0]} x {dims[1]} x {dims[2]} boxes of 4 in ({np.prod(dims.astype(float)) / 1e6:.0f} million), {margin / FT:.0f} ft round the path and {above / FT:.0f} ft over it", flush=True)
-    said, win, need, walls = {"met": False, "note": "not calibrated: no known things were given"}, WINDOWS[0], 2, np.zeros((0, 3))
+    said, win, need, walls, keep = {"met": False, "note": "not calibrated: no known things were given"}, WINDOWS[0], 2, np.zeros((0, 3)), {}
     if clouds is not None and len(clouds):
-        F, win, need, said, walls = calibrate(store, F, clouds, org)
+        F, win, need, said, walls = calibrate(store, F, clouds, org, keep := {})
         if not len(F):
             raise SystemExit("    STOPPED: every frame sees through the known things: they and this capture do not stand in one place")
     nosky = np.zeros(tuple(dims // 4), np.uint8)
@@ -1120,15 +1158,667 @@ def air_grid(store, clouds=None, out=None, dt=1.0, margin=15.0, above=14.0, belo
         through[tuple(q.T)] = hit[tuple(q.T)] = lines[tuple(q.T)] = 0; unsaid[tuple(q.T)] = 255; n_rub = len(q)
     store.say_held()
     air = air_of(through, hit, unsaid, need)
-    looked = int(((through > 0) | (hit > 0) | ((unsaid > 0) & (unsaid < 255))).sum())
-    said.update(cap=store.cap, bend_taken_out=[round(v, 4) for v in store.bend], need=int(need), window_in=round(win * IN, 1), frames=int(len(F)), camera_places=len(at), boxes_looked_at=looked, boxes_empty=int(air.sum()), boxes_stopped=int((hit > 0).sum()), boxes_stopped_2=int((hit > 1).sum()), boxes_rubbed_out=n_rub, boxes_settled_near=by_near,
-                rule="empty = through >= need, hit == 0, unsaid <= 40% of the passes; where looks from within 16 ft settled a box (`need` passes through, or 2 stopped) only those are in the counts; unsaid 255 = rubbed out, judge neither way", seconds=round(time.time() - t00))
-    say(f"    THE AIR of the {store.cap} capture: {looked / 1e6:.1f} million boxes looked at from {len(at):,} places 20 in or more apart; {100 * by_near / max(looked, 1):.0f}% settled by looks from within 16 ft alone; EMPTY {100 * said['boxes_empty'] / max(looked, 1):.0f}%; something stopped a look in {100 * said['boxes_stopped'] / max(looked, 1):.0f}% (on 2 passes {100 * said['boxes_stopped_2'] / max(looked, 1):.0f}%); rubbed out {n_rub:,} boxes. {time.time() - t1:.0f} s the grid, {time.time() - t00:.0f} s all.", flush=True)
-    A = dict(origin=org, cell=np.float64(AIR_CELL), dims=dims, through=through, hit=hit, unsaid=unsaid, lines=lines, said=np.array(json.dumps(plain(said))))
+    x, z = (org[k] + (np.arange(dims[k]) + 0.5) * AIR_CELL for k in (0, 2))
+    col = (fold_of(*(a.ravel() for a in np.meshgrid(x, z, indexing="ij"))) != 3).reshape(dims[0], dims[2])      # what is printed leaves the lock box out
+    count = lambda *a: sum(int((np.logical_and.reduce([v[i] for v in a]) & col[i]).sum()) for i in range(dims[0]))
+    far_ = lambda a, b, c: [(a[i] > 0) | (b[i] > 0) | ((c[i] > 0) & (c[i] < 255)) for i in range(dims[0])]
+    looked = count(far_(through, hit, unsaid))
+    said.update(cap=store.cap, bend_taken_out=[round(v, 4) for v in store.bend], need=int(need), window_in=round(win * IN, 1), frames=int(len(F)), camera_places=len(at), boxes_looked_at=looked, boxes_empty=count(air), boxes_stopped=count(hit > 0), boxes_stopped_2=count(hit > 1), boxes_rubbed_out=n_rub, boxes_settled_near=by_near,
+                rule="empty = through >= need, hit == 0, unsaid <= 40% of the passes; where looks from within 16 ft settled a box (`need` passes through, or 2 stopped) only those are in the counts; unsaid 255 = rubbed out, judge neither way")
+    say(f"    THE AIR of the {store.cap} capture: {looked / 1e6:.1f} million boxes looked at (the lock box left out) from {len(at):,} places 20 in or more apart; {100 * by_near / max(looked, 1):.0f}% settled by looks from within 16 ft alone; EMPTY {100 * said['boxes_empty'] / max(looked, 1):.0f}%; something stopped a look in {100 * said['boxes_stopped'] / max(looked, 1):.0f}% (on 2 passes {100 * said['boxes_stopped_2'] / max(looked, 1):.0f}%); rubbed out {n_rub:,} boxes. {time.time() - t1:.0f} s the grid, {time.time() - t00:.0f} s all.", flush=True)
+    more = {}
+    if with_lines:
+        t2 = time.time()
+        L, pts = matched_lines(store, keep.get("tried", ()), keep.get("fit", ()))
+        if len(L["point_looks"]):
+            k = fold_of(pts["P"][:, 0], pts["P"][:, 2]) != 3; n_, y, u, h = int(k.sum()), L["look_saw"][k[pts["pt"]]], pts["unsure"][k], L["point_short"][k]
+            say(f"    THE MATCHED POINTS, placed anew from this capture's own {pts['frames']:,} frames alone ({pts['frames_left_out']:,} more by a frame left out of the air): {n_:,} seen by {LINE_FRAMES} or more (the lock box left out), unsure by {inches(u)} in (50 / 80 / 95%, one standard error, the worst way), so a line to one stops {' / '.join(f'{v / FT:.1f}' for v in pct(h))} ft short; {int((y > 0).sum()):,} lines, and {int((y == 0).sum()):,} looks at a point just seen and soon seen again that did not find it ({100 * (y == 1).sum() / max(1, (y < 2).sum()):.0f}% of such looks do)", flush=True)
+            q, n_on = standing(pts["P"], pts["unsure"], pts["start"], pts["sec"], org, AIR_CELL, dims)
+            stands = np.zeros(tuple(dims), np.uint8); stands[tuple(q)] = n_on
+            pierced, by = st[4], st[5]
+            k = col[q[0], q[2]]; e, h = air[tuple(q)][k], hit[tuple(q)][k]
+            say(f"      something stands by them in {k.sum():,} boxes, on 2 passes in {int((n_on[k] > 1).sum()):,}; the depth was stopped there too in {100 * (h > 0).mean() if k.any() else 0:.0f}%, and called {100 * e.mean() if k.any() else 0:.1f}% of them empty", flush=True)
+            said["lines"] = try_lines(store, L, keep, limbs, air, (through, hit, unsaid), stands, lines, org, dims, (pierced, by, last))
+            if n_rub:
+                q = np.floor((store.erased - org) / AIR_CELL).astype(int); q = tuple(np.unique(q[((q >= 0) & (q < dims)).all(1)], axis=0).T)
+                pierced[q] = by[q] = stands[q] = 0
+            box = said["lines"].get("box")
+            boxes = [(pierced[i] >= box["passes"]) & (by[i] >= box["places"]) & (hit[i] == 0) & (stands[i] == 0) & (unsaid[i] != 255) & ~air[i] for i in range(dims[0])] if box else None
+            said["lines"].update(points=n_, looks=int(len(y)), boxes_pierced=count(pierced > 0), boxes_added=count(boxes) if box else 0, boxes_standing=int(k.sum()))
+            say(f"      a line went through {said['lines']['boxes_pierced'] / 1e6:.2f} million boxes; that empties {said['lines']['boxes_added'] / 1e6:.2f} million the depth did not ({100 * said['lines']['boxes_added'] / max(1, said['boxes_empty']):.0f}% more). {time.time() - t2:.0f} s the lines.", flush=True)
+            more = dict(L, pierced=pierced, pierced_by=by, stands=stands)
+        else:
+            say(f"    no matched point is seen by {LINE_FRAMES} of this capture's frames: NO LINES", flush=True)
+    said["seconds"] = round(time.time() - t00)
+    A = dict(origin=org, cell=np.float64(AIR_CELL), dims=dims, through=through, hit=hit, unsaid=unsaid, lines=lines, **more, said=np.array(json.dumps(plain(said))))
     if out:
         np.savez_compressed(out, **A)
         say(f"    kept: {os.path.getsize(out) / 1e6:.0f} MB, {time.time() - t00:.0f} s", flush=True)
     return A
+
+
+# ------------------------------------------------------------------ the matched points' own sight lines
+
+PLACE_M, PLACE_S = 0.05, 2.0            # frames nearer each other than this look from one place
+BETWEEN = 3.0                           # s: a point seen, not seen, and seen again within this should have been seen
+LINE_SHORT, LINE_FRAMES, LINE_MISS = 0.3048, 4, 1.5      # a line stops 1 ft or more before its point; points seen by 4 frames or more, missing them by 1.5 px at most
+REACHES = (4.0, 8.0, 12.0, 18.0, 25.0)  # m from the camera: how far off a line may speak is chosen among these
+CELL = (5, 10, 5)                       # the fused model's cell in boxes of the air: half a metre square, a metre high
+LINE_METRES = 8.0                       # what the scorecard asks of the depth: metres of different line with none stopped
+MARK = 1 - np.exp(-3.0 / LINE_METRES)   # and what that says, at 95%: a metre of the cell stops less than this of the light (31%)
+MARKS = (float(MARK), 0.25, 0.20, 0.15, 0.10)
+THROUGH = 0.05                          # of the lines past a known sheet, as many may go through it
+LIMBS, TRIED = 0.4, 30                  # a cell the other capture is sure something stands in may be called open 0.4 times as often as one with nothing in it, looked at as well: a twig that stops less than is refused may be there; a word that knew nothing of limbs would give 0.85 to 1. And of how many such cells this must be told
+HELD = 0.25                             # m: a matched point no surer than this in a cell still says something may stand there
+LINE_PARTS = 10                         # of a cell's sixteen parts, gone through: a sheet through its middle leaves eight on either side
+SHEET, SHEET_FAR = 5 / IN, 24 / IN
+
+
+@nb.njit(cache=True, forceinline=True)
+def _pixel(X, R, C, L):
+    """A place in one frame: its pixel and its depth."""
+    a, b, c = X[0] - C[0], X[1] - C[1], X[2] - C[2]
+    x, y, z = R[0, 0] * a + R[0, 1] * b + R[0, 2] * c, R[1, 0] * a + R[1, 1] * b + R[1, 2] * c, R[2, 0] * a + R[2, 1] * b + R[2, 2] * c
+    if z <= 1e-9:
+        return 0.0, 0.0, z
+    x, y = x / z, y / z
+    r2 = x * x + y * y; g = 1 + L[4] * r2 + L[5] * r2 * r2
+    return L[0] * x * g + L[2], L[1] * y * g + L[3], z
+
+
+@nb.njit(cache=True, parallel=True)
+def _place_points(start, f, xy, R, C, lens, X0):
+    """Each point placed anew from the frames given ALONE (start, f, xy: its sightings), beginning at X0: -> where it stands,
+    how unsure that is (its 3 x 3, for sightings good to one pixel) and by how many pixels it misses them (inf: not placed)."""
+    n = len(start) - 1
+    X, V, miss = X0.copy(), np.zeros((n, 3, 3)), np.full(n, np.inf)
+    for j in nb.prange(n):
+        a, b = start[j], start[j + 1]
+        H, g, J = np.zeros((3, 3)), np.zeros(3), np.zeros((2, 3))
+        for turn in range(7):
+            H[:] = 0; g[:] = 0; s, bad, near = 0.0, False, 1e9
+            for i in range(a, b):
+                k = f[i]; L = lens[k]
+                p0 = R[k, 0, 0] * (X[j, 0] - C[k, 0]) + R[k, 0, 1] * (X[j, 1] - C[k, 1]) + R[k, 0, 2] * (X[j, 2] - C[k, 2])
+                p1 = R[k, 1, 0] * (X[j, 0] - C[k, 0]) + R[k, 1, 1] * (X[j, 1] - C[k, 1]) + R[k, 1, 2] * (X[j, 2] - C[k, 2])
+                z = R[k, 2, 0] * (X[j, 0] - C[k, 0]) + R[k, 2, 1] * (X[j, 1] - C[k, 1]) + R[k, 2, 2] * (X[j, 2] - C[k, 2])
+                if z <= 1e-6:
+                    bad = True; break
+                near = min(near, z)
+                x, y = p0 / z, p1 / z
+                r2 = x * x + y * y; q = 1 + L[4] * r2 + L[5] * r2 * r2; d = 2 * (L[4] + 2 * L[5] * r2)
+                eu, ev = L[0] * x * q + L[2] - xy[i, 0], L[1] * y * q + L[3] - xy[i, 1]
+                ux, uy, vx, vy = L[0] * (q + d * x * x), L[0] * d * x * y, L[1] * d * x * y, L[1] * (q + d * y * y)
+                for c in range(3):
+                    dx, dy = (R[k, 0, c] - x * R[k, 2, c]) / z, (R[k, 1, c] - y * R[k, 2, c]) / z
+                    J[0, c], J[1, c] = ux * dx + uy * dy, vx * dx + vy * dy
+                e = (eu * eu + ev * ev) ** 0.5; s += e * e
+                w = 1.0 if e < 2 or turn == 6 else 2 / e
+                for c in range(3):
+                    g[c] += w * (J[0, c] * eu + J[1, c] * ev)
+                    for e_ in range(3):
+                        H[c, e_] += w * (J[0, c] * J[0, e_] + J[1, c] * J[1, e_])
+            if bad:
+                break
+            t = H[0, 0] + H[1, 1] + H[2, 2]
+            for c in range(3):
+                H[c, c] += 1e-10 * t
+            c0, c1, c2 = H[1, 1] * H[2, 2] - H[1, 2] * H[2, 1], H[1, 2] * H[2, 0] - H[1, 0] * H[2, 2], H[1, 0] * H[2, 1] - H[1, 1] * H[2, 0]
+            D = H[0, 0] * c0 + H[0, 1] * c1 + H[0, 2] * c2
+            if not D > 0:
+                bad = True; break
+            V[j, 0, 0], V[j, 0, 1], V[j, 0, 2] = c0 / D, (H[0, 2] * H[2, 1] - H[0, 1] * H[2, 2]) / D, (H[0, 1] * H[1, 2] - H[0, 2] * H[1, 1]) / D
+            V[j, 1, 1], V[j, 1, 2] = (H[0, 0] * H[2, 2] - H[0, 2] * H[2, 0]) / D, (H[0, 2] * H[1, 0] - H[0, 0] * H[1, 2]) / D
+            V[j, 2, 2] = (H[0, 0] * H[1, 1] - H[0, 1] * H[1, 0]) / D
+            V[j, 1, 0], V[j, 2, 0], V[j, 2, 1] = V[j, 0, 1], V[j, 0, 2], V[j, 1, 2]
+            if turn == 6:
+                miss[j] = (s / (b - a)) ** 0.5
+                break
+            m0 = V[j, 0, 0] * g[0] + V[j, 0, 1] * g[1] + V[j, 0, 2] * g[2]
+            m1 = V[j, 1, 0] * g[0] + V[j, 1, 1] * g[1] + V[j, 1, 2] * g[2]
+            m2 = V[j, 2, 0] * g[0] + V[j, 2, 1] * g[1] + V[j, 2, 2] * g[2]
+            l = (m0 * m0 + m1 * m1 + m2 * m2) ** 0.5
+            k_ = min(1.0, 0.2 * near / max(l, 1e-12))
+            X[j, 0] -= k_ * m0; X[j, 1] -= k_ * m1; X[j, 2] -= k_ * m2
+    return X, V, miss
+
+
+def matched_points(M, rows, sim, least=LINE_FRAMES):
+    """A SOLVE'S MATCHED POINTS BY SOME OF ITS FRAMES ALONE (rows: theirs in the solve, in order of time), placed anew from
+    those: a model that holds two captures would else let one speak through the other. sim: the solve to the twin (size,
+    turn, shift). How unsure a point is follows from its sightings: the angle it was seen across, how often, how far off, and
+    how well sightings hit (what all of them miss by, half a pixel at the least): no rule about the angle by itself.
+    -> dict(P (n,3) twin metres; unsure (n,) m, one standard error along its worst way; start (n+1,), f: the sightings, as
+    numbers into rows; row_X (n,3) in the solve's units; R, C, lens, wh: the frames)."""
+    J, F, XY = [], [], []
+    for a, i in enumerate(rows):
+        o, c = M.at[i]
+        p = np.frombuffer(M.b, M.TWO, count=c, offset=o)
+        j = np.where((p["id"] >= 0) & (p["id"] < len(M.look)), p["id"], len(M.look) - 1)
+        j = M.look[j]; k = (j >= 0) & (p["id"] >= 0)
+        J.append(j[k]); F.append(np.full(int(k.sum()), a, np.int32)); XY.append(np.stack([p["x"][k], p["y"][k]], 1).astype(np.float32))
+    J, F, XY = np.concatenate(J or [np.zeros(0, np.int32)]), np.concatenate(F or [np.zeros(0, np.int32)]), np.concatenate(XY or [np.zeros((0, 2), np.float32)])
+    many = np.bincount(J, minlength=len(M.xyz)) if len(J) else np.zeros(len(M.xyz), int)
+    k = many[J] >= least; J, F, XY = J[k], F[k], XY[k]
+    o = np.argsort(J, kind="stable"); J, F, XY = J[o], F[o], XY[o]               # (the frames were in order of time, and stay so within a point)
+    ids = np.flatnonzero(many >= least); start = np.r_[0, np.cumsum(many[ids])].astype(np.int64)
+    L = [M.lens[int(M.cam[i])] for i in rows]
+    lens = np.array([[l["fx"], l["fy"], l["cx"], l["cy"], l["k1"], l["k2"]] for l in L], np.float64).reshape(-1, 6)
+    R, C = np.ascontiguousarray(M.R[rows]), np.ascontiguousarray(M.c[rows])
+    X, V, miss = _place_points(start, F, XY, R, C, lens, M.xyz[ids]) if len(ids) else (np.zeros((0, 3)), np.zeros((0, 3, 3)), np.zeros(0))
+    s, A, T = sim
+    ok = np.isfinite(miss) & (miss <= LINE_MISS); n = np.diff(start)
+    px = max(0.5, float((miss[ok] ** 2 * n[ok]).sum() / max(1, (2 * n[ok] - 3).sum())) ** 0.5) if ok.any() else 1.0      # one way across
+    e = np.full(len(ids), np.inf); e[ok] = px * s * np.sqrt(np.maximum(np.linalg.eigvalsh(V[ok])[:, -1], 0))
+    P = s * (X @ A.T) + T
+    # the good ones alone
+    keep = np.repeat(ok, np.diff(start)); n = np.diff(start)[ok]
+    return dict(P=P[ok], unsure=e[ok], start=np.r_[0, np.cumsum(n)].astype(np.int64), f=F[keep], X=X[ok], R=R, C=C, lens=lens, wh=np.array([L[0]["w"], L[0]["h"]] if L else [1, 1], np.float64), asked=len(ids), px=px)
+
+
+def places_of(C, t):
+    """Frames in order of time gathered to places: a new one when the camera has moved 2 in from where the last began, or 2 s
+    are gone. -> (the place of each frame, the first frame of each place and one past the last)"""
+    g, o = np.zeros(len(C), np.int32), 0
+    for i in range(1, len(C)):
+        if np.linalg.norm(C[i] - C[o]) >= PLACE_M or t[i] - t[o] > PLACE_S:
+            o = i; g[i] = g[i - 1] + 1
+        else:
+            g[i] = g[i - 1]
+    return g, np.r_[np.flatnonzero(np.r_[True, g[1:] != g[:-1]]), len(g)].astype(np.int64)
+
+
+@nb.njit(cache=True, forceinline=True)
+def _in_view(X, k0, k1, R, C, lens, wh):
+    """Whether a place is in the picture of any of the frames k0 to k1, 16 pixels in from its edge."""
+    for k in range(k0, k1):
+        u, v, z = _pixel(X, R[k], C[k], lens[k])
+        if z > 1e-6 and 16 < u < wh[0] - 16 and 16 < v < wh[1] - 16:
+            return True
+    return False
+
+
+@nb.njit(cache=True, parallel=True)
+def _between(start, f, place, first, t, X, R, C, lens, wh, at, pl, saw):
+    """THE PLACES EACH POINT WAS SEEN FROM, OR SHOULD HAVE BEEN. A line that something stopped leaves nothing behind it in a
+    solve: only the lines that got through are there. But a point seen, then not, then seen again within 3 s, in view
+    all the while, was missed; by the matcher, or because something stood in the way. saw: 1 seen, 0 missed, both between two
+    places it was seen from 3 s apart at most; 2 seen, but not between two such. With `at` empty: how many a point."""
+    n = len(start) - 1; out = np.zeros(n, np.int64); fill = len(at) > 0
+    for j in nb.prange(n):
+        i, end = start[j], start[j + 1]
+        o = at[j] if fill else 0
+        cur, before, m = place[f[i]], -1, 0
+        while True:
+            while i < end and place[f[i]] == cur:
+                i += 1
+            nxt = place[f[i]] if i < end else -1
+            if fill:
+                pl[o + m] = cur
+                saw[o + m] = 1 if before >= 0 and nxt >= 0 and t[first[nxt]] - t[first[before + 1] - 1] <= BETWEEN and _in_view(X[j], first[cur], first[cur + 1], R, C, lens, wh) else 2
+            m += 1
+            if nxt < 0:
+                break
+            if t[first[nxt]] - t[first[cur + 1] - 1] <= BETWEEN:
+                for g in range(cur + 1, nxt):
+                    if _in_view(X[j], first[g], first[g + 1], R, C, lens, wh):
+                        if fill:
+                            pl[o + m], saw[o + m] = g, 0
+                        m += 1
+            before = cur; cur = nxt
+        out[j] = m
+    return out
+
+
+def fair_share(saw, g, j, ng, nj):
+    """HOW OFTEN A PLACE AND A POINT ARE MATCHED when nothing is in the way: the share of a place's looks that were kept (a
+    blurred frame keeps few) times that of a point's (a faint one is kept seldom), each leaned toward the middle by 10 and 6
+    looks. -> (by place, by point); their product is what is to be expected of one look."""
+    k = saw < 2; g, j, y = g[k], j[k], (saw[k] == 1).astype(np.float32)
+    a, b = np.ones(ng, np.float32), np.ones(nj, np.float32)
+    if len(y):
+        p = float(y.mean()); ya, yb = np.bincount(g, y, ng), np.bincount(j, y, nj)
+        for _ in range(12):
+            a = ((ya + 10 * p) / (np.bincount(g, b[j], ng) + 10)).astype(np.float32)
+            b = ((yb + 6) / (np.bincount(j, a[g], nj) + 6)).astype(np.float32)
+    return a, b
+
+
+@nb.njit(cache=True, forceinline=True)
+def _at(a, b, t, lo, hi):
+    return min(max(int(np.floor(a + (t + 1e-9) * (b - a))), lo), hi - 1)
+
+
+@nb.njit(cache=True, forceinline=True)
+def _next(a, b, c):
+    return 1e9 if abs(b - a) < 1e-12 else ((c + 1 if b > a else c) - a) / (b - a)
+
+
+@nb.njit(cache=True, forceinline=True)
+def _stride(a, b):
+    return 1e9 if abs(b - a) < 1e-12 else 1 / abs(b - a)
+
+
+@nb.njit(cache=True, nogil=True)
+def _trace(a, b, lo, hi, I, S):
+    """The boxes a straight piece goes through, a and b in the boxes' own numbers, boxes lo to hi only: I (m,3) which, S (m+1)
+    how far along (0 to 1) each begins, and the last ends. -> m"""
+    t0, t1 = 0.0, 1.0
+    for k in range(3):
+        d = b[k] - a[k]
+        if abs(d) < 1e-12:
+            if a[k] < lo[k] or a[k] >= hi[k]:
+                return 0
+        else:
+            p, q = (lo[k] - a[k]) / d, (hi[k] - a[k]) / d
+            if p > q:
+                p, q = q, p
+            t0, t1 = max(t0, p), min(t1, q)
+    if t1 - t0 < 1e-9:
+        return 0
+    c0, c1, c2 = _at(a[0], b[0], t0, lo[0], hi[0]), _at(a[1], b[1], t0, lo[1], hi[1]), _at(a[2], b[2], t0, lo[2], hi[2])
+    n0, n1, n2 = _next(a[0], b[0], c0), _next(a[1], b[1], c1), _next(a[2], b[2], c2)
+    s0, s1, s2 = _stride(a[0], b[0]), _stride(a[1], b[1]), _stride(a[2], b[2])
+    m = 0; S[0] = t0
+    while m < len(I) - 1:
+        I[m, 0], I[m, 1], I[m, 2] = c0, c1, c2
+        n = min(n0, n1, n2); m += 1; S[m] = min(n, t1)
+        if n >= t1 - 1e-12:
+            break
+        if n == n0:
+            c0 += 1 if b[0] > a[0] else -1; n0 += s0
+            if c0 < lo[0] or c0 >= hi[0]:
+                break
+        elif n == n1:
+            c1 += 1 if b[1] > a[1] else -1; n1 += s1
+            if c1 < lo[1] or c1 >= hi[1]:
+                break
+        else:
+            c2 += 1 if b[2] > a[2] else -1; n2 += s2
+            if c2 < lo[2] or c2 >= hi[2]:
+                break
+    return m
+
+
+@nb.njit(cache=True, nogil=True)
+def _cross(r0, r1, pl, pt, at, to, short, org, cell, flag, bands):
+    """THE LINES AGAINST KNOWN SHEETS, by how far off they meet them: through how many a line goes from one side to the other
+    (flag 1: a box 5 in before a sheet, 2: one 5 in behind; both within 2 ft of its way), and a foot before how many it
+    passes (4). -> (len(bands), 2)"""
+    out = np.zeros((len(bands), 2), np.int64)
+    I, S = np.empty((4000, 3), np.int64), np.empty(4001); lo, hi = np.zeros(3, np.int64), np.array(flag.shape)
+    a, b = np.empty(3), np.empty(3); had = np.zeros((len(bands), 2), np.bool_)
+    for r in range(r0, r1):
+        A, X = at[pl[r]], to[pt[r]]
+        L = ((X[0] - A[0]) ** 2 + (X[1] - A[1]) ** 2 + (X[2] - A[2]) ** 2) ** 0.5
+        use = min(L - short[pt[r]], bands[-1])
+        if use <= 0.05:
+            continue
+        for k in range(3):
+            a[k] = (A[k] - org[k]) / cell; b[k] = a[k] + (X[k] - A[k]) * use / L / cell
+        m = _trace(a, b, lo, hi, I, S); had[:] = False; f_, b_ = -9.0, -9.0
+        for q in range(m):
+            v = flag[I[q, 0], I[q, 1], I[q, 2]]
+            if not v:
+                continue
+            d = S[q] * use; w = 0
+            while d >= bands[w] and w < len(bands) - 1:
+                w += 1
+            if v & 4:
+                had[w, 1] = True
+            if (v & 3) == 1:
+                f_ = d
+            elif (v & 3) == 2:
+                b_ = d
+            if f_ >= 0 and b_ >= 0 and abs(f_ - b_) <= SHEET_FAR:
+                had[w, 0] = True; f_ = b_ = -9.0
+        out += had
+    return out
+
+
+@nb.njit(cache=True, nogil=True)
+def _pierce(x0, x1, pl, pt, sec, at, to, short, reach, org, cell, pierced, by, last, lastp):
+    """Every line, in order of time, through the boxes x0 to x1: `pierced` the passes whose lines went through a box (a pass
+    ends when none has for 30 s), `by` the different places they came from."""
+    I, S = np.empty((4000, 3), np.int64), np.empty(4001)
+    lo, hi = np.array([x0, 0, 0]), np.array([x1, pierced.shape[1], pierced.shape[2]])
+    a, b = np.empty(3), np.empty(3)
+    for r in range(len(pl)):
+        g, j = pl[r], pt[r]
+        a[0] = (at[g, 0] - org[0]) / cell; e = (to[j, 0] - org[0]) / cell
+        if (a[0] < x0 and e < x0) or (a[0] >= x1 and e >= x1):
+            continue
+        A, X = at[g], to[j]
+        L = ((X[0] - A[0]) ** 2 + (X[1] - A[1]) ** 2 + (X[2] - A[2]) ** 2) ** 0.5
+        use = min(L - short[j], reach)
+        if use <= 0.05:
+            continue
+        for k in range(3):
+            a[k] = (A[k] - org[k]) / cell; b[k] = a[k] + (X[k] - A[k]) * use / L / cell
+        s = sec[g]
+        for q in range(_trace(a, b, lo, hi, I, S)):
+            i, y, z = I[q, 0], I[q, 1], I[q, 2]
+            if last[i, y, z] == 0 or s - last[i, y, z] > GAP:
+                if pierced[i, y, z] < 254:
+                    pierced[i, y, z] += 1
+            last[i, y, z] = s
+            if lastp[i, y, z] != g + 1:
+                lastp[i, y, z] = g + 1
+                if by[i, y, z] < 254:
+                    by[i, y, z] += 1
+
+
+@nb.njit(cache=True, nogil=True)
+def _cells(r0, r1, pl, pt, saw, sec, at, to, short, fg, fj, reach, B, floor, seen, metres, lk, le, ee, vv, bits, when, own, who, part):
+    """The looks added up over the cells of any grid (B (3,4): twin metres to its own numbers, a cell 1 each way), its rows
+    r0 to r1: see line_cells. (The rows come point by point: `part` gathers one point's misses in a cell till the next comes.)"""
+    I, S = np.empty((2000, 3), np.int64), np.empty(2001)
+    lo, hi = np.array([r0, 0, 0]), np.array([r1, seen.shape[1], seen.shape[2]])
+    a, b = np.empty(3), np.empty(3)
+    for r in range(len(pl)):
+        g, j = pl[r], pt[r]
+        A, X = at[g], to[j]
+        a[0] = B[0, 0] * A[0] + B[0, 1] * A[1] + B[0, 2] * A[2] + B[0, 3]
+        e = B[0, 0] * X[0] + B[0, 1] * X[1] + B[0, 2] * X[2] + B[0, 3]
+        if (a[0] < r0 and e < r0) or (a[0] >= r1 and e >= r1):
+            continue
+        L = ((X[0] - A[0]) ** 2 + (X[1] - A[1]) ** 2 + (X[2] - A[2]) ** 2) ** 0.5
+        use = min(L - short[j], reach)
+        if use <= 0.05:
+            continue
+        b[0] = a[0] + (e - a[0]) * use / L
+        for k in range(1, 3):
+            a[k] = B[k, 0] * A[0] + B[k, 1] * A[1] + B[k, 2] * A[2] + B[k, 3]
+            b[k] = a[k] + (B[k, 0] * X[0] + B[k, 1] * X[1] + B[k, 2] * X[2] + B[k, 3] - a[k]) * use / L
+        w = saw[r]; p = min(0.98, max(0.02, fg[g] * fj[j]))
+        for q in range(_trace(a, b, lo, hi, I, S)):
+            i, y, z = I[q, 0], I[q, 1], I[q, 2]
+            t = 0.5 * (S[q] + S[q + 1])
+            if a[2] + t * (b[2] - a[2]) < floor[i, y]:
+                continue
+            l = (S[q + 1] - S[q]) * use
+            if w:
+                if seen[i, y, z] < 65000:
+                    seen[i, y, z] += 1
+                metres[i, y, z] += l
+                when[i, y, z] |= np.uint64(1) << np.uint64((sec[g] // 30) % 64)
+                for u in range(1, 4):
+                    t = S[q] + 0.25 * u * (S[q + 1] - S[q])
+                    c = min(1, max(0, int(2 * (a[0] + t * (b[0] - a[0]) - i)))) + 2 * min(1, max(0, int(2 * (a[1] + t * (b[1] - a[1]) - y)))) + 4 * min(3, max(0, int(4 * (a[2] + t * (b[2] - a[2]) - z))))
+                    bits[i, y, z] |= np.uint16(1 << c)
+            if w < 2:
+                if w:
+                    lk[i, y, z] += l
+                le[i, y, z] += l * p; ee[i, y, z] += p * l * l; vv[i, y, z] += l * l * p * (1 - p)
+                if who[i, y, z] != j + 1:
+                    own[i, y, z] += part[i, y, z] ** 2; part[i, y, z] = 0; who[i, y, z] = j + 1
+                part[i, y, z] += l * p - (l if w else 0)
+
+
+LINE_KEYS = ("place_at", "place_t", "place_fair", "point_to", "point_short", "point_fair", "point_looks", "look_place", "look_saw")
+
+
+def has_lines(A):
+    return all(k in A for k in LINE_KEYS)
+
+
+def line_cells(A, B, dims, floor=None):
+    """THE MATCHED LINES READ INTO ANY GRID. A: an air file's dict (or those of its arrays LINE_KEYS names, and "said"); B (3,4):
+    twin metres to the grid's own numbers, a cell being 1 each way and its third the way up; dims its size; floor (dims[0],
+    dims[1]): under this height, in the third's numbers, nothing is counted.
+    -> dict, each by cell: seen (lines that went through), metres (of them), kept, fair, much, vary (the sums what_stops
+    takes; vary: luck's own, or what its points stray one by one where that is more: a point matched oftener than was thought
+    is so in all its looks), bits (which sixteenths of it they went through), when (the half minutes they did, a bit each),
+    held (the matched points that lie in it, those good to no better than 10 in among them)."""
+    dims = tuple(int(d) for d in dims)
+    E = {k: np.zeros(dims, t) for k, t in (("seen", np.uint16), ("metres", np.float32), ("kept", np.float32), ("fair", np.float32), ("much", np.float32), ("vary", np.float32), ("bits", np.uint16), ("when", np.uint64))}
+    pt = np.repeat(np.arange(len(A["point_to"]), dtype=np.int32), A["point_looks"])
+    said = A["said"].get("lines", {}) if isinstance(A.get("said"), dict) else {}
+    arg = (np.asarray(A["look_place"]).astype(np.int32), pt, np.asarray(A["look_saw"]), np.asarray(A["place_t"]).astype(np.int64), np.asarray(A["place_at"], np.float64), np.asarray(A["point_to"], np.float64), np.asarray(A["point_short"], np.float64),
+           np.asarray(A["place_fair"], np.float64), np.asarray(A["point_fair"], np.float64), float(said.get("reach_m") or REACHES[-1]), np.asarray(B, np.float64).copy(), np.full(dims[:2], -1e9) if floor is None else np.asarray(floor, np.float64))
+    own, who, part = np.zeros(dims, np.float32), np.zeros(dims, np.int32), np.zeros(dims, np.float32)
+    _slabs(lambda a, b: _cells(a, b, *arg, *E.values(), own, who, part), 0, dims[0])
+    np.maximum(E["vary"], own + part ** 2, out=E["vary"]); del own, who, part
+    P = np.asarray(A["point_to"], np.float64)[np.asarray(A["point_short"]) <= 3 * HELD + 1e-4]
+    p = np.floor(q := P @ arg[10][:, :3].T + arg[10][:, 3]).astype(np.int64); k = ((p >= 0) & (p < dims)).all(1); k[k] = q[k, 2] >= arg[11][p[k, 0], p[k, 1]]
+    E["held"] = np.minimum(np.bincount(np.ravel_multi_index(p[k].T, dims), minlength=int(np.prod(dims))), 255).astype(np.uint8).reshape(dims)
+    even, spread = float(said.get("even") or 1), float(said.get("spread") or 1)
+    E["fair"] *= even; E["much"] *= even; E["vary"] *= spread ** 2
+    return E
+
+
+def what_stops(E, metres=0.0, sure=0.95):
+    """THE MOST A CELL COULD STOP, at 95%: a share of the light through a metre of it. A look of length l through a cell that
+    stops mu a metre is kept exp(-mu l) as often as in open air, so the looks missed over what is fair say mu, and how
+    unsure (of things so thick or so near the point that they hide it for longer than 3 s it hears little: ask `held` too);
+    `metres` more of different line by the depth, with none stopped, weigh exp(-mu metres). More kept than fair
+    counts as fair and one standard error, no more. Nothing known of a cell: 1. (With no looks it is 3 / metres a metre: 8 m
+    of line refuse over 31% of the light, 14 m over 20%, 28 m over 10%, 98 m over 3%.)"""
+    from scipy.special import log_ndtr, ndtri_exp
+    k = E["much"] > 0.02; metres = np.broadcast_to(np.asarray(metres, np.float32), k.shape)
+    out = 1 - np.exp(-3.0 / np.maximum(metres, 1e-6)).astype(np.float32)
+    c = E["much"][k].astype(np.float64)
+    m, s = (E["fair"][k] - E["kept"][k]) / c, np.sqrt(np.maximum(E["vary"][k], 1e-3)) / c
+    m = np.maximum(m, -s) - metres[k] * s * s
+    out[k] = 1 - np.exp(-(m - s * ndtri_exp(log_ndtr(m / s) + np.log(1 - sure))))
+    return out
+
+
+def surely_stops(E, sure=1.645):
+    """Where the matched lines say at 95% that something stands in a cell, and their best guess of it is over MARK."""
+    k = E["much"] > 0.02; out = np.zeros(k.shape, bool); c = E["much"][k].astype(np.float64)
+    m, s = (E["fair"][k] - E["kept"][k]) / c, np.sqrt(np.maximum(E["vary"][k], 1e-3)) / c
+    out[k] = (m - sure * s > 0) & (m > 3.0 / LINE_METRES)
+    return out
+
+
+def ones(a):
+    """How many of a number's bits are set."""
+    if hasattr(np, "bitwise_count"):
+        return np.bitwise_count(a)
+    return np.unpackbits(np.ascontiguousarray(a)[..., None].view(np.uint8), axis=-1).sum(-1).astype(np.uint8)
+
+
+def two_times(when):
+    """Lines on two passes: half minutes with one between them in which none went through (so 30 s at the least)."""
+    return ones(when & ~(when << np.uint64(1))) >= 2
+
+
+def lines_open(E, mark=MARKS[0]):
+    """WHERE THE MATCHED LINES ALONE SAY A CELL IS OPEN: more than `mark` of the light a metre is refused at 95%, ten of the
+    cell's sixteenths were gone through, on two passes, and none of the capture's own matched points lies in it."""
+    return (what_stops(E) <= mark) & looked_well(E) & (E["held"] == 0)
+
+
+def looked_well(E):
+    return (E["much"] > 0.02) & (ones(E["bits"]) >= LINE_PARTS) & two_times(E["when"])
+
+
+def looks_needed(most, p=0.6, l=0.42, spread=1.1):
+    """How many looks, kept as often as in open air, refuse a cell that stops more than `most` of the light a metre."""
+    return (1 - p) / p * (1.41 * spread / (-np.log(1 - most) * l)) ** 2
+
+
+def standing(P, unsure, start, sec, org, cell, dims):
+    """BOXES A SURE MATCHED POINT STANDS IN: where (three numbers into the grid) and on how many passes such points were seen in
+    it (30 s apart). Sure: placed within the box's own width, two standard errors."""
+    ok = 2 * unsure <= cell
+    q = np.floor((P - org) / cell).astype(np.int64); ok &= ((q >= 0) & (q < dims)).all(1)
+    k = np.repeat(ok, np.diff(start)); b = np.ravel_multi_index(q[ok].T, dims) if ok.any() else np.zeros(0, np.int64)
+    b, s = np.repeat(b, np.diff(start)[ok]), sec[k]
+    o = np.lexsort((s, b)); b, s = b[o], s[o]
+    new = np.r_[True, b[1:] != b[:-1]] if len(b) else np.zeros(0, bool)
+    u = b[new]; n = np.bincount(np.cumsum(new) - 1, np.r_[True, (b[1:] != b[:-1]) | (np.diff(s) > GAP)]) if len(b) else np.zeros(0)
+    return np.array(np.unravel_index(u, dims)).reshape(3, -1), np.minimum(n, 254).astype(np.uint8)
+
+
+def matched_lines(store, tried=(), fit=()):
+    """ONE CAPTURE'S SIGHT LINES TO ITS OWN MATCHED POINTS, from the frames it may use and none within reach of one left out of
+    the air (tried: the frames tried on known things, fit: which of them passed; a frame between two goes by the nearer).
+    -> the arrays of LINE_KEYS (rows by point, a point's places in order of time), and the points for where things stand."""
+    o = np.flatnonzero(store.use & (store.row >= 0)); o = o[np.argsort(store.t[o], kind="stable")]; n = len(o)
+    if len(tried) and not np.all(fit):
+        ts, w = store.t[tried], np.argsort(store.t[tried]); k = np.clip(np.searchsorted(ts[w], store.t[o]), 1, max(1, len(w) - 1))
+        lo, hi = w[k - 1], w[np.minimum(k, len(w) - 1)]
+        o = o[np.asarray(fit)[np.where(store.t[o] - ts[lo] <= ts[hi] - store.t[o], lo, hi)]]
+    pts = matched_points(store.model, store.row[o], store.sim)
+    s, R, T = store.sim; C, t = s * (pts["C"] @ R.T) + T, store.t[o]
+    place, first = places_of(C, t) if len(o) else (np.zeros(0, np.int32), np.zeros(1, np.int64))
+    arg = (pts["start"], pts["f"], place, first, t, pts["X"], pts["R"], pts["C"], pts["lens"], pts["wh"])
+    m = _between(*arg, np.zeros(0, np.int64), np.zeros(0, np.int32), np.zeros(0, np.uint8)) if len(pts["P"]) else np.zeros(0, np.int64)
+    at = np.r_[0, np.cumsum(m)].astype(np.int64); pl, saw = np.zeros(at[-1], np.int32), np.zeros(at[-1], np.uint8)
+    if len(m):
+        _between(*arg, at, pl, saw)
+    pt = np.repeat(np.arange(len(m), dtype=np.int32), m); ng = len(first) - 1
+    fg, fj = fair_share(saw, pl, pt, ng, len(m))
+    t0 = store.t[o].min() if len(o) else 0.0
+    A = dict(place_at=C[first[:-1]].astype(np.float32), place_t=(t[first[:-1]] - t0 + 1).astype(np.float32), place_fair=fg, point_to=pts["P"].astype(np.float32), point_short=np.minimum(np.maximum(LINE_SHORT, 3 * pts["unsure"]), 1e3).astype(np.float32),
+             point_fair=fj, point_looks=m.astype(np.int32), look_place=pl.astype(np.uint16 if ng < 65000 else np.int32), look_saw=saw)
+    return A, dict(pts, sec=(t[pts["f"]] - t0 + 1).astype(np.int64), frames=len(o), frames_left_out=n - len(o), pt=pt)
+
+
+def sure_points(M, rows, sim, most=AIR_CELL / 2):
+    """The matched points some frames of a solve are sure of alone, to 2 in one standard error, in the twin: (n,3)."""
+    q = matched_points(M, rows, sim)
+    return q["P"][q["unsure"] <= most]
+
+
+def others_rows(store):
+    """The rows of a solve's frames that are NOT this capture's, in order of time: the other capture's, where a solve holds both."""
+    r = np.array([i for i, nm in enumerate(store.model.names) if nm.startswith("new/") != (store.cap == "second")], np.int64)
+    num = np.array([int((re.search(r"(\d+)\.\w+$", store.model.names[i]) or [0, 0])[1]) for i in r])
+    return r[np.argsort(num, kind="stable")]
+
+
+def try_lines(store, A, keep, limbs, air, depth, stands, seen_from, org, dims, work):
+    """THE MATCHED LINES HELD TO WHAT IS KNOWN, both ways: how far off they may speak, how a pierced box counts, what a cell's
+    looks are to be measured against, and how often each is wrong. Fills work's `pierced` and `by`. -> said["lines"]. The
+    lock box is in none of it."""
+    from scipy.spatial import cKDTree
+    say, cell = store.say, AIR_CELL
+    through, hit, unsaid = depth
+    pierced, by, last = work
+    pierced[:] = 0; by[:] = 0; last[:] = 0
+    pt = np.repeat(np.arange(len(A["point_to"]), dtype=np.int32), A["point_looks"]); k = A["look_saw"] > 0
+    pl, pt = A["look_place"][k].astype(np.int32), pt[k]
+    at, to, short, sec = A["place_at"].astype(np.float64), A["point_to"].astype(np.float64), A["point_short"].astype(np.float64), A["place_t"].astype(np.int64)
+    out = {"met": False}
+    # 1. how far off: lines that go from one side of a known sheet to the other
+    P, N, side, other = (keep.get(x, np.zeros((0, 3) if i < 2 else 0)) for i, x in enumerate(("flat", "normal", "side", "other")))
+    k = (side != 0) & other.astype(bool); n = np.sign(side[k])[:, None] * N[k]
+    flag = np.zeros(tuple(dims), np.uint8)
+    for bit, off in ((1, SHEET), (2, -SHEET), (4, 0.3048)):
+        q = np.floor((P[k] + off * n - org) / cell).astype(np.int64); q = q[((q >= 0) & (q < dims)).all(1)]
+        flag[tuple(q.T)] |= bit
+    got, bands = [], np.array(REACHES)
+    _slabs(lambda a, b: got.append(_cross(a, b, pl, pt, at, to, short, org, cell, flag, bands)), 0, len(pl))
+    del flag
+    got = np.sum(got, 0) if got else np.zeros((len(bands), 2), int); share = np.where(got[:, 1] >= 200, got[:, 0] / np.maximum(got[:, 1], 1), np.nan)
+    ok = int(np.argmin(np.r_[share <= THROUGH, False])); reach = bands[max(ok, 2) - 1]
+    out.update(reach_m=float(reach), through_sheets_pct=[None if np.isnan(v) else round(100 * float(v), 2) for v in share])
+    say("      lines that went THROUGH a known wall or the ground, of those that came within a foot of one, by how far off: " + ", ".join(f"to {b / FT:.0f} ft {'too few' if np.isnan(v) else f'{100 * v:.1f}%'}" for b, v in zip(bands, share)) + f". They speak out to {reach / FT:.0f} ft{'' if ok else f', though over {100 * THROUGH:.0f}% went through, or too few to say, within 13 ft'}.", flush=True)
+    # 2. every line through the boxes, in order of time
+    o = np.argsort(pl, kind="stable"); lastp = np.zeros(tuple(dims), np.uint16 if len(at) < 65000 else np.int32)
+    _slabs(lambda a, b: _pierce(a, b, pl[o], pt[o], sec, at, to, short, reach, org, cell, pierced, by, last, lastp), 0, dims[0]); del lastp
+    # 3. how a pierced box counts
+    T = keep.get("boxes", np.zeros((0, 3))); q = tuple(np.floor((T - org) / cell).astype(np.int64).T)
+    if len(T):
+        e, p_, b_, free = air[q], pierced[q], by[q], (hit[q] == 0) & (stands[q] == 0) & (unsaid[q] != 255)
+        looks = (through[q] > 0) | (hit[q] > 0) | (unsaid[q] > 0) | (b_ > 0)
+        kind, wall, past = keep["kind"], keep["wall"], keep["past"]; nk = len(kind); rows = []
+        for n in (0, 1, 2, 3, 5, 8, 12):
+            for p in (1, 2):
+                x = e | (free & (b_ >= max(n, 1)) & (p_ >= p) & (n > 0))
+                f = [100 * x[:nk][looks[:nk] & (kind == j)].mean() if (looks[:nk] & (kind == j)).sum() >= 30 else np.nan for j in range(len(KINDS))]
+                m = looks[:nk] & (kind <= 1); g = [100 * x[nk:][z].mean() if z.sum() >= 30 else np.nan for z in (past & wall, past)]
+                rows.append(dict(n=n, p=p, flat=100 * x[:nk][m].mean() if m.any() else np.nan, false=f, wall=g[0], all=g[1]))
+        thin = lambda r: np.nanmax([0, *r["false"][3:6]])
+        r0 = rows[0]; good = [r for r in rows if r["n"] and r["flat"] < 0.5 and thin(r) <= max(5, thin(r0))]
+        mark = lambda r: r["wall"] if np.isfinite(r["wall"]) else np.nan_to_num(r["all"])
+        best = max(good, key=lambda r: (round(mark(r), 1), r["n"] * r["p"])) if good else None
+        for r in [r0] + [r for r in rows if r["n"] in (1, 3, 5, 12)]:
+            say(f"      {'the depth alone' if not r['n'] else 'or lines from ' + str(r['n']) + ' places on ' + str(r['p']) + (' passes' if r['p'] > 1 else ' pass')}: known flat things called empty {r['flat']:.2f}%" + "".join(f", {KINDS[j]} {v:.1f}%" for j, v in enumerate(r["false"]) if j > 1 and np.isfinite(v)) + f"; points 1 ft before them {r['all']:.0f}% (walls {r['wall']:.0f}%)", flush=True)
+        if best:
+            out["box"] = dict(places=best["n"], passes=best["p"], false_empty_flat_pct=round(best["flat"], 3), false_empty_pct={KINDS[j]: round(v, 2) for j, v in enumerate(best["false"]) if np.isfinite(v)}, planted_empty_pct=dict(wall=round(best["wall"], 1), all=round(best["all"], 1), depth_alone_wall=round(r0["wall"], 1)))
+        say("      A PIERCED BOX: " + (f"lines from {best['n']} places on {best['p']} pass{'es' if best['p'] > 1 else ''} or more say that nothing FILLS it (a line has no width: of things thinner than the box they say nothing); with that, points 1 ft before walls called empty {best['wall']:.0f}%, by the depth alone {r0['wall']:.0f}%" if best else "no number of lines keeps known flat things under 0.5%: pierced boxes are counted and say nothing") + ".", flush=True)
+    # 4. cells of half a metre by a metre: what looks are fair in air the depth itself saw empty, then things known both ways
+    CL = np.array(CELL); dc = np.asarray(dims) // CL; size = CL * cell
+    B = np.c_[np.diag(1 / size), -org / size][[0, 2, 1]]                              # its third number is the way up
+    E = line_cells(dict(A, said=dict(lines=dict(out, even=1, spread=1))), B, dc[[0, 2, 1]]); E = {k: v.swapaxes(1, 2) for k, v in E.items()}
+    c = org[[0, 2]] + (np.stack(np.meshgrid(np.arange(dc[0]), np.arange(dc[2]), indexing="ij"), -1) + 0.5) * size[[0, 2]]
+    open_ = (fold_of(c[..., 0].ravel(), c[..., 1].ravel()) != 3).reshape(dc[0], 1, dc[2])
+    clear = np.zeros(tuple(dc), np.float32)
+    for i in range(dc[0]):
+        clear[i] = air[i * CL[0]:(i + 1) * CL[0], :dc[1] * CL[1], :dc[2] * CL[2]].reshape(CL[0], dc[1], CL[1], dc[2], CL[2]).mean((0, 2, 4))
+    cloud = keep.get("cloud", np.zeros((0, 3))); known = np.zeros(tuple(dc), bool)
+
+    def cells_with(Q, least=1):
+        q = np.floor((Q - org) / size).astype(np.int64); q = q[((q >= 0) & (q < dc)).all(1)]
+        return np.bincount(np.ravel_multi_index(q.T, dc), minlength=int(np.prod(dc))).reshape(dc) >= least if len(q) else np.zeros(tuple(dc), bool)
+    known |= cells_with(cloud)
+    k = open_ & (clear >= 0.9) & ~known & (E["much"] > 0.3)
+    if k.sum() >= 200:
+        even = float(E["kept"][k].sum() / max(E["fair"][k].sum(), 1e-9)); z = (even * E["fair"][k] - E["kept"][k]) / np.sqrt(np.maximum(even * E["vary"][k], 1e-6))
+        out.update(even=even, spread=float(max(1.0, 1.4826 * np.median(np.abs(z - np.median(z))))), reference_cells=int(k.sum()))
+    else:
+        out.update(even=1.0, spread=1.5, reference_cells=int(k.sum()))
+    E["fair"] *= out["even"]; E["much"] *= out["even"]; E["vary"] *= out["spread"] ** 2; spread = out["spread"]
+    say(f"      what is fair is measured in {out['reference_cells']:,} cells of half a metre by a metre the depth saw empty: there a look is kept {out['even']:.3f} times as often as its frame and its point are matched, and strays {spread:.2f} times as much as luck{'' if out['reference_cells'] >= 200 else ' (TOO FEW TO SAY: taken as 1 and 1.5)'}.", flush=True)
+    say(f"      HOW MUCH A CELL COULD STOP, not whether a line got through it: the lines a limb stopped are not in a solve at all, so 'none was stopped' says nothing of them; the looks missed do. Fair looks needed to refuse, at 95%, a cell that stops over 31% of the light a metre {looks_needed(MARK, spread=spread):,.0f}; over 20% {looks_needed(.2, spread=spread):,.0f}; over 10% {looks_needed(.1, spread=spread):,.0f}; over 3% {looks_needed(.03, spread=spread):,.0f}.", flush=True)
+    # what the depth alone says of the same cells, as tune_evidence.py reads it (8 m of line, half of it looked through, on two passes)
+    dep, holds = np.zeros(tuple(dc), bool), E["held"] > 0
+    for i in range(dc[0]):
+        cut = lambda a: a[i * CL[0]:(i + 1) * CL[0], :dc[1] * CL[1], :dc[2] * CL[2]].reshape(CL[0], dc[1], CL[1], dc[2], CL[2])
+        holds[i] |= cut(stands).any((0, 2, 4))
+        t_, h_, u_, l_ = (cut(a).mean((0, 2, 4), dtype=np.float32) for a in (through, hit, unsaid, seen_from))
+        dep[i] = (0.5 * l_ >= LINE_METRES) & ((cut(seen_from) > 0).mean((0, 2, 4)) >= 0.5) & (t_ >= 1.5) & (h_ == 0) & (u_ <= 0.4 * (t_ + h_ + u_))
+    # WHAT IS TRIED is not how many of the cells where something stands are called open: most of them were hardly looked at and
+    # could not be, whatever stands there. It is how many of those looked at so well that they WOULD be, were as many of
+    # their looks kept as in open air (`could`), against the same share of the cells the depth saw empty.
+    most, well = what_stops(E), looked_well(E)
+    at_best = what_stops(dict(E, kept=E["fair"])); could = lambda m: (at_best <= m) & well; is_open = lambda m: (most <= m) & well & ~holds
+    first = (E["metres"] >= LINE_METRES) & ~holds
+    sets, WALLC, LIMBC, ROUGHC, AIRC = {}, "a known wall through its middle", "a limb, a trunk or a shrub the OTHER capture is sure of", "a thing that is no ground and no wall, known by its DEPTH", "open air 1 to 3 ft before a known wall"
+    if len(P):
+        mid = (np.floor((P - org) / size) + 0.5) * size + org; w = keep["flat_wall"]; d = np.abs(((P - mid) * N).sum(1))
+        sets[WALLC] = cells_with(P[w & (d <= 0.125)], 2)
+    if limbs is not None and len(limbs):
+        flat = P if len(P) else np.full((1, 3), 1e6)
+        sets[LIMBC] = cells_with(limbs[cKDTree(flat).query(limbs, distance_upper_bound=8 / IN)[0] > 8 / IN], 2)
+    if len(keep.get("rough", ())):
+        sets[ROUGHC] = cells_with(keep["rough"]) & cells_with(cloud, 4) & ~(cells_with(P) if len(P) else False)
+    if len(P):
+        z = cells_with(P[w & (side != 0)] + 0.6 * (np.sign(side)[:, None] * N)[w & (side != 0)])
+        i = np.argwhere(z); mid = (i + 0.5) * size + org; all_ = np.concatenate([cloud] + ([limbs] if limbs is not None and len(limbs) else []))
+        near = cKDTree(all_ / (size / 2)).query(mid / (size / 2), p=np.inf, distance_upper_bound=1.15)[0] <= 1.15 if len(i) else np.zeros(0, bool)
+        z[tuple(i[near].T)] = False; sets[AIRC] = z
+    sets = {nm: z & open_ & ((E["seen"] > 0) | (E["much"] > 0)) for nm, z in sets.items()}
+    n = {nm: int(z.sum()) for nm, z in sets.items()}; part = lambda x, z: 100 * float(x[z].mean()) if z.any() else np.nan
+    # the most a cell may be able to stop and still be called open: 31% a metre, or less where that lets limbs through
+    def tell(m):
+        """-> how well each set was looked at and called open at this mark: {set: (cells that could be, of them called open)}, with open air's"""
+        c, o = could(m), is_open(m); return {nm: (int((z & c).sum()), int((z & c & o).sum())) for nm, z in {**sets, "air": free_}.items()}
+    free_ = k; rows = {m: tell(m) for m in MARKS}
+    air_ = lambda r: r["air"][1] / r["air"][0] if r["air"][0] >= TRIED else np.nan
+    as_often = lambda r, nm: r[nm][1] / r[nm][0] / max(air_(r), 1e-9) if nm in r and r[nm][0] >= TRIED and np.isfinite(air_(r)) else np.nan
+
+    def fit(m):
+        r = rows[m]; wall = WALLC not in n or n[WALLC] < TRIED or part(is_open(m), sets[WALLC]) <= 0.5 + 100 / n[WALLC]
+        return wall and np.isfinite(as_often(r, LIMBC)) and all(not as_often(r, nm) > lim + 1 / r[nm][0] for nm, lim in ((LIMBC, LIMBS), (ROUGHC, LIMBS)) if nm in r and r[nm][0])
+    fits = [m for m in MARKS if fit(m)]
+    mark = fits[0] if fits else MARKS[-1]; r = rows[mark]
+    out.update(mark=round(float(mark), 4), met=bool(out["reference_cells"] >= 200 and fits), as_often={nm: None if np.isnan(as_often(r, nm)) else round(float(as_often(r, nm)), 3) for nm in (LIMBC, ROUGHC) if nm in n}); L = is_open(mark)
+    out["cells_open_pct"] = {}
+    for nm, z in sets.items():
+        if not n[nm]:
+            say(f"      cells with {nm}: none looked through", flush=True); continue
+        q = [part(x, z) for x in (dep, L, dep | L, first)]; out["cells_open_pct"][nm] = dict(cells=n[nm], looked_at_well=r[nm][0], of_those=r[nm][1], depth=round(q[0], 2), lines=round(q[1], 2), either=round(q[2], 2), eight_metres_counted=round(q[3], 2))
+        say(f"      {n[nm]:,} cells with {nm}: called open by the depth {q[0]:.1f}%, by the lines {q[1]:.1f}%, by either {q[2]:.1f}%; {r[nm][0]:,} of them were looked at so well that they would be, held they nothing: {r[nm][1]:,} are" + ("." if nm == AIRC else f" (at " + ", ".join(f"{100 * m:.0f}%: {t[nm][1]:,} of {t[nm][0]:,}" for m, t in rows.items()) + ")."), flush=True)
+    said_ = lambda nm: f"{'cannot be told how often' if np.isnan(as_often(r, nm)) else format(as_often(r, nm), '.2f') + ' times as often'}"
+    say(f"      SO A CELL WITH SOMETHING IN IT IS CALLED OPEN, against one the depth saw empty, looked at as well ({100 * air_(r):.0f}% of {r['air'][0]:,} are): {said_(LIMBC)} where the other capture is sure of a matched point{', ' + said_(ROUGHC) + ' where its depth knows of a thing' if ROUGHC in n else ''} ({LIMBS} or less is wanted; 1 would be a word that knows nothing of limbs). Thin ones are among them: OPEN means 'stops no more than is said', never 'nothing there'. What neither capture marked is in none of these numbers.", flush=True)
+    e = open_ & (clear >= 0.9) & (E["seen"] > 0); a = open_ & (E["seen"] > 0)
+    say(f"    THE MATCHED LINES' WORD ON CELLS (over {100 * mark:.0f}% of the light a metre refused at 95%, ten sixteenths of the cell gone through, two passes, no matched point in it) IS {'TO BE USED' + ('' if np.isfinite(as_often(r, ROUGHC)) else ' (ON THE MATCHED POINTS WORD ALONE: too few things known by depth; a limb neither capture matched could go unseen)') if out['met'] else 'NOT PROVED HERE, and tune_evidence.py will not use it unless told to'}: of {a.sum():,} cells a line went through the depth calls {part(dep, a):.0f}% open, the lines {part(L, a):.0f}%, either {part(dep | L, a):.0f}%; of those the depth saw empty all through the lines have {part(L, e):.0f}%.", flush=True)
+    return out
 
 
 # ------------------------------------------------------------------ passes: the shared sums
@@ -1812,7 +2502,28 @@ def _sight(x, y, K, k1):
     return q
 
 
-def _write(d, cap, M, t, off, seed, k1=0.0, number=True, about=True, lose=(), wander=()):
+def _tracks(M, off, K, k1, yard, n, seed, keep=0.75):
+    """Features on a made-up yard's surfaces, and in which frames a matcher found them: (frame, feature, x, y), and where the
+    solve would put them. A frame finds one that nothing hides, three times in four; some frames (blurred) half as often. A
+    track ends where the solve's cameras stand another way off: a solver ties no two sightings that miss each other by inches."""
+    r, (sl, rects, cyls) = np.random.default_rng(seed + 100), yard; X, got = [], []
+    for i in np.unique(np.linspace(0, len(M) - 1, max(2, n // 60)).astype(int)):
+        q = _sight(r.uniform(5, 499, 60), r.uniform(5, 275, 60), K, k1); z = _draw(q[None], M[i, :3, :3], M[i, :3, 3], sl, rects, cyls)[0]
+        k = (z > 0) & (z < 15); X.append(M[i, :3, 3] + (np.c_[q[k], np.ones(k.sum())] * z[k, None]) @ M[i, :3, :3].T)
+    X = np.concatenate(X); blur = np.where(r.random(len(M)) < 0.2, 0.5, 1.0)
+    for i in range(len(M)):
+        p = (X - M[i, :3, 3]) @ M[i, :3, :3]; q = p[:, :2] / np.maximum(p[:, 2:], 1e-6); g = 1 + k1 * (q ** 2).sum(1)
+        x, y = K[0, 0] * q[:, 0] * g + K[0, 2], K[1, 1] * q[:, 1] * g + K[1, 2]
+        j = np.flatnonzero((p[:, 2] > 0.5) & (x > 4) & (y > 4) & (x < 500) & (y < 276) & (r.random(len(X)) < keep * blur[i]))
+        z = _draw(q[j][None], M[i, :3, :3], M[i, :3, 3], sl, rects, cyls)[0]
+        j = j[np.abs(z - p[j, 2]) < 0.004 * p[j, 2]]
+        got.append(np.stack([np.full(len(j), i), j, x[j] + r.normal(0, 0.12, len(j)), y[j] + r.normal(0, 0.12, len(j))], 1))
+    G = np.concatenate(got); f = G[:, 0].astype(int)
+    u, j = np.unique(np.c_[G[:, 1].astype(int), np.unique(np.round(off, 4), axis=0, return_inverse=True)[1].ravel()[f]], axis=0, return_inverse=True); G[:, 1] = j = j.ravel(); c = np.bincount(j, minlength=len(u))
+    return G[c[j] >= 3], X[u[:, 0]] + np.stack([np.bincount(j, off[f, a], len(u)) for a in range(3)], 1) / c[:, None], c
+
+
+def _write(d, cap, M, t, off, seed, k1=0.0, number=True, about=True, lose=(), wander=(), tracks=0):
     """A made-up capture in the store's and COLMAP's own files. off (n,3): how far each camera is believed to stand from
     where it stood (the solve's error, in its points as well). lose: frames the solver gave no camera. wander: frames it
     placed 0.7 m off."""
@@ -1832,6 +2543,8 @@ def _write(d, cap, M, t, off, seed, k1=0.0, number=True, about=True, lose=(), wa
     dep, sky, img, pts = np.zeros((n, H, W), np.uint16), np.zeros((n, H, W), bool), [], []
     vv, uu = np.mgrid[0:H, 0:W]
     pid = 7
+    G, GX, Gc = _tracks(M, off, K, k1, (sl, rects, cyls), tracks, seed) if tracks else (np.zeros((0, 4)), np.zeros((0, 3)), np.zeros(0, int))
+    pts += [struct.pack("<Q3d3BdQ", 10 ** 6 + j, *((GX[j] - T) @ A / s), 9, 9, 9, 0.6, int(Gc[j])) + bytes(8 * int(Gc[j])) for j in range(len(GX)) if Gc[j] >= 3]
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
         Z = list(pool.map(lambda m: _draw(rays, m[:3, :3].copy(), m[:3, 3].copy(), sl, rects, cyls), M))
@@ -1862,6 +2575,7 @@ def _write(d, cap, M, t, off, seed, k1=0.0, number=True, about=True, lose=(), wa
             pts.append(struct.pack("<Q3d3BdQ", q, *X, 9, 9, 9, 0.6, 3) + struct.pack("<6I", 1, 2, 3, 4, 5, 6))
         Rw = (A.T @ Mb[i, :3, :3]).T; c = A.T @ (Mb[i, :3, 3] - T) / s
         two = np.zeros(len(u) + 40, Model.TWO); two["id"] = -1; two["x"][:len(u)], two["y"][:len(u)], two["id"][:len(u)] = x2 * 1280 / W, y2 * 720 / H, ids
+        g = G[G[:, 0] == i]; more = np.zeros(len(g), Model.TWO); more["x"], more["y"], more["id"] = g[:, 2] * 1280 / W, g[:, 3] * 720 / H, 10 ** 6 + g[:, 1]; two = np.concatenate([two, more])
         img.append((name(i), struct.pack("<I4d3dI", i + 1, *_quat(Rw), *(-Rw @ c), 1) + name(i).encode() + b"\0" + struct.pack("<Q", len(two)) + two.tobytes()))
     other = [struct.pack("<I4d3dI", 9000 + j, 1, 0, 0, 0, *rng.normal(0, 3, 3), 2) + (f"f{j + 1:06d}.jpg" if cap == "second" else f"new/f{j + 1:06d}.jpg").encode() + b"\0" + struct.pack("<Q", 0) for j in range(30)]
     im = other + [x[1] for x in sorted(img, key=lambda x: x[0][-6:-4] + x[0])]       # in no order that helps
@@ -1873,6 +2587,128 @@ def _write(d, cap, M, t, off, seed, k1=0.0, number=True, about=True, lose=(), wa
     if about:
         json.dump({"names": [name(i) for i in range(n)], "K": np.diag([F, F, 1]).tolist(), "unit": s}, open(os.path.join(sd, "about.json"), "w"))
     return sd, md
+
+
+@nb.njit(cache=True, parallel=True)
+def _stopped(P, Q, C):
+    """Which straight pieces P to Q meet one of the rods C (one end, the other, half thick)."""
+    out = np.zeros(len(P), np.bool_)
+    for i in nb.prange(len(P)):
+        d0, d1, d2 = Q[i, 0] - P[i, 0], Q[i, 1] - P[i, 1], Q[i, 2] - P[i, 2]; A = d0 * d0 + d1 * d1 + d2 * d2
+        for k in range(len(C)):
+            e0, e1, e2 = C[k, 3] - C[k, 0], C[k, 4] - C[k, 1], C[k, 5] - C[k, 2]
+            r0, r1, r2 = P[i, 0] - C[k, 0], P[i, 1] - C[k, 1], P[i, 2] - C[k, 2]
+            E, f, c, b = e0 * e0 + e1 * e1 + e2 * e2, e0 * r0 + e1 * r1 + e2 * r2, d0 * r0 + d1 * r1 + d2 * r2, d0 * e0 + d1 * e1 + d2 * e2
+            q = A * E - b * b; s = min(1.0, max(0.0, (b * f - c * E) / q)) if q > 1e-12 else 0.0
+            t = (b * s + f) / E
+            if t < 0:
+                t = 0.0; s = min(1.0, max(0.0, -c / A))
+            elif t > 1:
+                t = 1.0; s = min(1.0, max(0.0, (b - c) / A))
+            w0, w1, w2 = r0 + s * d0 - t * e0, r1 + s * d1 - t * e1, r2 + s * d2 - t * e2
+            if w0 * w0 + w1 * w1 + w2 * w2 < C[k, 6] ** 2:
+                out[i] = True
+                break
+    return out
+
+
+def _grove(seed=4, hides=True, marked=True, thin=1):
+    """A SOLVE OF A MADE-UP GROVE AT ITS BAREST: rods for limbs in five crowns, features on what stands round about and on the
+    limbs, a phone walked round twice, 60 s apart; a feature is matched when nothing hides it and luck has it (one time in
+    two, less in some frames and for some features; hides=False: a matcher the limbs do not hinder, whose misses are luck alone;
+    marked=False: with no feature on any limb; thin: one feature in so many).
+    -> a store as matched_lines reads one (no depth pictures in it), the
+    rods, each feature's true place. Its frames 0 and 1 past the walk are the OTHER capture's, 2 ft out of place."""
+    r = np.random.default_rng(seed); C = []
+    for a in range(5):
+        c = np.array([4.0 * np.cos(1.3 * a), 0, 4.0 * np.sin(1.3 * a)]) * (0.4 if a == 4 else 1)
+        C += [[*c, *(c + [0, 5, 0]), 0.12]]
+        for _ in range(70 + 60 * a):
+            q = r.normal(size=3); q *= r.random() ** 0.33 / np.linalg.norm(q); q = c + [0, 3, 0] + q * [1.5, 1.8, 1.5]; d = r.normal(size=3); d *= r.uniform(0.3, 0.8) / np.linalg.norm(d)
+            C.append([*(q - d), *(q + d), np.exp(r.uniform(np.log(0.006), np.log(0.03)))])
+    C = np.array(C); n = 520; t = np.arange(n) / 4 + 60.0 * (np.arange(n) >= n // 2); a = 2 * np.pi * np.arange(n) / (n // 2)
+    cam = np.stack([(6.2 + 0.8 * np.sin(3 * a)) * np.cos(a), 1.5 + 0.05 * np.sin(5 * a), (6.2 + 0.8 * np.sin(3 * a)) * np.sin(a)], 1); cam[n // 2:] += [0.3, 0.05, -0.2]
+    yaw, pit = a + np.pi + 0.9 * np.sin(4 * a), np.radians(14 + 16 * np.sin(7.3 * a)); f = np.stack([np.cos(yaw) * np.cos(pit), np.sin(pit), np.sin(yaw) * np.cos(pit)], 1)
+    x = np.cross(f, [0, 1.0, 0]); x /= np.linalg.norm(x, axis=1)[:, None]; R = np.stack([np.cross(f, x), -x, f], 1)       # world to camera, the phone upright
+    u, k = r.uniform(0, 2 * np.pi, 1700), r.integers(0, len(C), 700)
+    X = np.concatenate([np.stack([9.5 * np.cos(u), r.uniform(0, 7, 1700), 9.5 * np.sin(u)], 1), np.stack([r.uniform(-7, 7, 500), np.zeros(500), r.uniform(-7, 7, 500)], 1), C[k, :3] + r.random((700, 1)) * (C[k, 3:6] - C[k, :3])])
+    own, M = np.r_[np.zeros(2200), C[k, 6]], object.__new__(Model); L = dict(w=1280, h=720, fx=887.0, fy=887.0, cx=640.0, cy=360.0, k1=0.05, k2=0.0, kind=2)
+    F, J, U = [], [], []; pf, pj = np.clip(r.beta(6, 2, n), 0.1, 1), r.beta(4, 2, len(X))
+    for i in range(n):
+        p = (X - cam[i]) @ R[i].T; q = p[:, :2] / np.maximum(p[:, 2:], 1e-6); g = 1 + 0.05 * (q ** 2).sum(1); u, v = 887 * q[:, 0] * g + 640, 887 * q[:, 1] * g + 360
+        j = np.flatnonzero((p[:, 2] > 0.7) & (u > 10) & (v > 10) & (u < 1270) & (v < 710) & (r.random(len(X)) < pf[i] * pj) & ((own == 0) | marked) & (np.arange(len(X)) % thin == 0))
+        F.append(np.full(len(j), i)); J.append(j); U.append(np.stack([u[j], v[j]], 1) + r.normal(0, 0.4, (len(j), 2)))
+    F, J, U = np.concatenate(F), np.concatenate(J), np.concatenate(U); l = np.linalg.norm(X[J] - cam[F], axis=1)
+    if hides:
+        k = ~_stopped(cam[F], cam[F] + (X[J] - cam[F]) * (1 - (own[J] + 0.02) / l)[:, None], C); F, J, U = F[k], J[k], U[k]
+    # the other capture's frames: they saw the same features, and the solve holds them 2 ft off
+    for i in (n, n + 1):
+        j = np.unique(J)[::3]; F, J, U = np.r_[F, np.full(len(j), i)], np.r_[J, j], np.r_[U, r.uniform(100, 600, (len(j), 2))]
+    s, A, T = 5.07, _exp([0.3, 1.1, -0.4]), np.array([3.0, -1.0, 7.0])                                                      # twin = s A solve + T
+    cam, R, t = np.r_[cam, cam[:2] + 0.6], np.r_[R, R[:2]], np.r_[t, 1.0, 2.0]; two = np.zeros(len(F), Model.TWO); two["x"], two["y"], two["id"] = U[:, 0], U[:, 1], J
+    e = np.searchsorted(F, np.arange(n + 3)); M.b, M.at = two.tobytes(), [(int(e[i]) * 24, int(e[i + 1] - e[i])) for i in range(n + 2)]
+    M.names, M.cam, M.lens = [f"f{i + 1:06d}.jpg" for i in range(n)] + ["new/f000001.jpg", "new/f000002.jpg"], [1] * (n + 2), {1: L}
+    M.R, M.c, M.look, M.xyz = np.einsum("nij,jk->nik", R, A), (cam - T) @ A / s, np.r_[np.arange(len(X)), -1], (X + r.normal(0, 0.03, X.shape) - T) @ A / s
+    S = object.__new__(Store); S.model, S.row, S.use, S.t, S.sim, S.cap, S.say, S.n = M, np.arange(n), np.ones(n, bool), t[:n], (s, A, T), "locked", print, n
+    return S, C, X
+
+
+def _grove_test(ok):
+    """What a cell stops is known by trying it: from 50 sights through each."""
+    S, C, X = _grove()
+    L, pts = matched_lines(S)
+    from scipy.spatial import cKDTree
+    d = cKDTree(X).query(pts["P"])[0]
+    ok(len(d) > 1500 and np.median(d / pts["unsure"]) < 1 and (d < 3 * pts["unsure"]).mean() > 0.97 and (d < L["point_short"]).all(), "points placed from their own frames, off by", inches(d), "in, unsure by", inches(pts["unsure"]))
+    ok(set(others_rows(S)) == {S.n, S.n + 1}, "the other capture's frames")
+    y = L["look_saw"]; ok(0.3 < (y == 1).sum() / (y < 2).sum() < 0.7, "looks kept", (y == 1).sum() / (y < 2).sum())
+    size, lo, dims = np.array([0.5, 0.5, 1.0]), np.array([-6.5, -6.5, 0.0]), (26, 26, 5)                       # x, z and the way up
+    B = np.zeros((3, 4)); B[[0, 1, 2], [0, 2, 1]] = 1 / size; B[:, 3] = -lo / size
+    r, q = np.random.default_rng(1), (np.stack(np.meshgrid(*map(np.arange, dims), indexing="ij"), -1).reshape(-1, 3) + 0.5) * size + lo; stop = np.zeros(len(q))
+    for _ in range(50):
+        p = q + r.uniform(-0.5, 0.5, q.shape) * size; a, e = r.uniform(0, 6.28, len(q)), r.uniform(-0.4, 0.5, len(q)); v = np.stack([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)], 1) * 0.25
+        stop += _stopped((p - v)[:, [0, 2, 1]], (p + v)[:, [0, 2, 1]], C) / 50
+    stop = stop.reshape(dims); up = np.arange(dims[2])[None, None] >= 1; E = line_cells(dict(L, said={}), B, dims)
+    k = up & (stop == 0) & (E["much"] > 0.3); even = E["kept"][k].sum() / E["fair"][k].sum(); z = (even * E["fair"] - E["kept"])[k] / np.sqrt(E["vary"][k]); spread = 1.48 * np.median(np.abs(z - np.median(z)))
+    ok(0.9 < even < 1.1 and 0.7 < spread < 2.6, "in open air looks are kept as is fair", even, spread)
+    E = line_cells(dict(L, said=dict(lines=dict(even=even, spread=max(1, spread)))), B, dims)
+    i = np.floor((pts["P"][pts["unsure"] < 0.05][:, [0, 2, 1]] - lo) / size).astype(int); i = i[((i >= 0) & (i < dims)).all(1)]; ends = np.zeros(dims, bool); ends[tuple(i.T)] = True
+    air, limb = up & (stop == 0) & (E["seen"] >= 20), up & (stop > 0.2) & (E["seen"] > 0)
+    says, first = lines_open(E) & ~ends, (E["metres"] >= LINE_METRES) & ~ends
+    print(f"    [test] a bare grove, its matched lines alone: open air called open {100 * says[air].mean():.0f}% of {air.sum():,} cells; cells that stop a fifth or more of the light in half a metre {100 * says[limb].mean():.1f}% of {limb.sum()}; those by 8 m of line with nothing seen to stop one: {100 * first[limb].mean():.1f}%", flush=True)
+    ok(says[air].mean() > 0.2 and says[limb].mean() < 0.03, "the lines' word on cells", says[air].mean(), says[limb].mean())
+    ok(first[limb].mean() > 3 * max(says[limb].mean(), 0.01), "counting the lines that got through should go wrong in a crown: the test is blind", first[limb].mean())
+    # and the witness's own trial of them, given what the depth saw empty and the limbs the other capture is sure of: proved
+    # where limbs hide what is behind them; where they neither hide it nor are matched, limbs and air look alike, and it says
+    # so, with few looks too: hardly a limb cell is called open then, for want of looks, which proves nothing
+    from scipy.ndimage import binary_dilation
+    org, dims, st = np.array([-6.5, 0.0, -6.5]), np.array([130, 48, 130]), []
+    n = (C[:, 6] < 0.1).nonzero()[0]; Q = np.concatenate([C[n, :3] + f * (C[n, 3:6] - C[n, :3]) for f in np.linspace(0, 1, 25)] + [C[C[:, 6] >= 0.1][:, :3] + f * np.array([0, 5.0, 0]) for f in np.linspace(0, 1, 60)])
+    q = np.floor((Q - org) / AIR_CELL).astype(int); q = q[((q >= 0) & (q < dims)).all(1)]; full = np.zeros(tuple(dims), bool); full[tuple(q.T)] = True; clear = ~binary_dilation(full, np.ones((3, 3, 3)))
+    LIMBC, ROUGHC = "a limb, a trunk or a shrub the OTHER capture is sure of", "a thing that is no ground and no wall, known by its DEPTH"
+    for want, what, kw in ((True, "which hide what is behind them", {}), (False, "which nothing marks: they hide nothing, no point is on them", dict(hides=False, marked=False)), (False, "the same, a sixth of the points", dict(hides=False, marked=False, thin=6))):
+        if kw:
+            S, _, _ = _grove(**kw); L, pts = matched_lines(S)
+        st.clear(); S.say = lambda *a, **k: st.append(a[0])
+        i, m = standing(pts["P"], pts["unsure"], pts["start"], pts["sec"], org, AIR_CELL, dims); stands = np.zeros(tuple(dims), np.uint8); stands[tuple(i)] = m
+        work = (np.zeros(tuple(dims), np.uint8), np.zeros(tuple(dims), np.uint8), np.zeros(tuple(dims), np.uint16)); z = np.zeros(tuple(dims), np.uint8)
+        got = try_lines(S, L, dict(rough=Q[::9], cloud=Q[::3]), Q[::4], clear, (clear * np.uint8(3), z, z), stands, clear * np.uint8(4), org, dims, work); limb = got["cells_open_pct"][LIMBC]; o = got["as_often"][LIMBC]
+        print(f"    [test] tried on the limbs of the other capture, {what}: {limb['of_those']} called open of {limb['looked_at_well']} looked at well ({limb['lines']:.1f}% of all {limb['cells']}), {'cannot be told how often' if o is None else f'{o:.2f} times as often as air'}, at {100 * got['mark']:.0f}% a metre: {'PROVED' if got['met'] else 'NOT PROVED'}", flush=True)
+        ok(got["met"] == want and (o is not None and o <= LIMBS if want else o is None or o > 0.5) and all(len(x) < 890 for x in st) and work[0].max() >= 2, "the lines' own trial", got)
+        ok(want or "thin" not in kw or limb["lines"] < 5, "a trial by the share of all limb cells would have passed this one: the test is blind", limb)
+        if want:                                                 # a limb no point marks, though the depth knows of it, is not to pass for proved
+            ok(np.isfinite(got["as_often"][ROUGHC] or np.nan), "the things known by depth alone", got)
+
+    # what is said grows with the looks and not without them; and metres of the depth's lines weigh as they always did
+    e = {k: np.array([v]) for k, v in dict(much=0.0, fair=0.0, kept=0.0, vary=0.0).items()}
+    ok(abs(what_stops(e, 8.0)[0] - MARK) < 1e-6 and what_stops(e, 0.0)[0] == 1, "8 m of the depth's line")
+    n = looks_needed(MARK, spread=1.0); f = lambda n, share=1.0: {k: np.array([v]) for k, v in dict(much=n * 0.6 * 0.42 ** 2, fair=n * 0.6 * 0.42, kept=n * 0.6 * 0.42 * share, vary=n * 0.24 * 0.42 ** 2).items()}
+    b = lambda *q: np.array([sum(1 << k for k in q)], np.uint64)
+    ok([bool(two_times(b(*q))[0]) for q in ((3,), (3, 4), (3, 4, 5), (3, 5), (3, 4, 6), (0, 63))] == [False, False, False, True, True, True], "two passes")
+    q = dict(place_at=np.zeros((1, 3)), place_t=np.ones(1), place_fair=np.ones(1), point_to=np.array([[2.25, 0.5, 1.75], [2.25, 0.5, 1.75], [2.25, 0.2, 1.75], [9.0, 0.5, 9.0]]), point_short=np.array([0.31, 0.76, 0.31, 0.31]), point_fair=np.ones(4), point_looks=np.zeros(4, int), look_place=np.zeros(0, int), look_saw=np.zeros(0, np.uint8), said={})
+    g = line_cells(q, np.array([[2, 0, 0, 0], [0, 0, 2, 0], [0, 1, 0, 0.0]]), (6, 5, 2), np.full((6, 5), 0.4))["held"]
+    ok(g.sum() == 1 and g[4, 3, 0] == 1, "the points a cell holds: not one unsure by more than 10 in, nor one under the floor", np.argwhere(g))
+    ok(what_stops(f(3 * n))[0] < MARK < what_stops(f(0.5 * n))[0] and what_stops(f(3 * n, 0.8))[0] > MARK and surely_stops(f(3 * n, 0.7))[0] and not surely_stops(f(3 * n))[0], "how many looks are needed", n)
 
 
 def _exp(w):
@@ -1893,6 +2729,8 @@ def selftest():
     sl, rects, cyls = _yard()
     rng = np.random.default_rng(3)
     near = lambda a, b, tol, m: ok(abs(a - b) <= tol, m, "reads", round(float(a), 4), "for", round(float(b), 4))
+
+    _grove_test(ok)
 
     # ---- one capture of four passes. The solve put each pass's cameras off: up 0, 2, -1, 0 in; toward the wall 0, 0, 3, 0 in
     M, t = _walk(rng, 4, 36)
@@ -1961,7 +2799,7 @@ def selftest():
     M2, t2 = _walk(rng, 4, 32)
     lose, wild = (3, 4, 5), np.flatnonzero((t2 + 200 >= 345) & (t2 + 200 <= 890))[:12]
     off2 = np.zeros((len(M2), 3)); off2[:, 1] = -0.6 / IN
-    B = Store(*_write(d, "second", M2, t2 + 200, off2, 2, k1=0.05, number=False, lose=lose, wander=wild), "second")
+    B = Store(*_write(d, "second", M2, t2 + 200, off2, 2, k1=0.05, number=False, lose=lose, wander=wild, tracks=1500), "second")
     ok(not B.use[list(lose)].any() and not B.use[wild].any() and B.use.sum() > 40, "frames used that should not be", B.use.sum())
     ok(B.bend[0] == 0.05 and B.size is not None and S.bend[0] == 0 and S.size is None, "the bend or the number")
     i = int(np.flatnonzero(B.use)[7]); z = _draw(B.rays(i), M2[i, :3, :3], M2[i, :3, 3], sl, rects, cyls); k = (B.depth(i) > 0) & (z < 12) & (z > 0)
@@ -1975,9 +2813,10 @@ def selftest():
     n_bad = np.arange(8, 14)
     off3 = off.copy(); off3[n_bad] += [0.1, 0.0, -0.8]
     os.makedirs(os.path.join(d, "x")); B.use[:] = True; B.use[wild] = False; B.use[list(lose)] = False
-    A1 = Store(*_write(os.path.join(d, "x"), "locked", M, t, off3, 1), "locked", erased=np.array([[x, y, 1.0] for x in np.arange(-1.2, -0.8, 0.05) for y in np.arange(1.0, 1.4, 0.05)]))
+    A1 = Store(*_write(os.path.join(d, "x"), "locked", M, t, off3, 1, tracks=2500), "locked", erased=np.array([[x, y, 1.0] for x in np.arange(-1.2, -0.8, 0.05) for y in np.arange(1.0, 1.4, 0.05)]))
     cloud = known_from_store(B, dt=0.7)
-    A = air_grid(A1, cloud, os.path.join(d, "air.npz"), dt=0.7, margin=6, above=4, below=2)
+    q = np.flatnonzero(B.use); limbs = sure_points(B.model, B.row[q], B.sim)
+    A = air_grid(A1, cloud, os.path.join(d, "air.npz"), dt=0.7, margin=6, above=4, below=2, limbs=limbs)
     A = read_air(os.path.join(d, "air.npz"))
     said = A["said"]
     ok(said["met"], "the two marks were not met", said)
@@ -1997,6 +2836,14 @@ def selftest():
     limb = np.array([[a, 3.1, 1.5] for a in np.arange(-4.3, -1.8, 0.1)])
     ok((air_at(A, limb) == 1).mean() < 0.15, "a 2 in limb was called empty")
     ok(A["lines"][A["air"]].min() >= 1 and A["lines"].max() > 5, "lines")
+    # the matched lines: never through the wall, though the frames whose cameras stand wrong have lines there; on both passes
+    # through open air; a point on the wall stands there; and the two witnesses together say no less than the depth alone
+    ok(has_lines(A) and said["lines"]["reach_m"] >= 4, "the lines are not in the file", said.get("lines"))
+    q = tuple(np.floor((np.concatenate([x_ + [0, 0, s_] for x_ in (wall,) for s_ in (0.0, -0.15)]) - A["origin"]) / AIR_CELL).astype(int).T)
+    ok((A["pierced"][q] > 0).mean() < 0.02, "lines through the wall", (A["pierced"][q] > 0).mean())
+    q = tuple(np.floor((np.concatenate([wall + [0, 0, s_] for s_ in (-0.05, 0.0, 0.05)]) - A["origin"]) / AIR_CELL).astype(int).T)
+    ok((A["stands"][q] > 0).mean() > 0.1 and (A["pierced_by"] >= A["pierced"]).all(), "matched points on the wall", (A["stands"][q] > 0).mean())
+    ok((A["open"] | ~A["air"]).all() and (air_at(A, wall, lines=True) == 1).mean() < 0.005 and (air_at(A, before, lines=True) == 1).mean() >= (s1 == 1).mean(), "the lines and the depth together")
     # counting frames and letting every frame in, as was first meant, goes wrong here: the test is not blind
     F = A1.frames(0.7); org = A["origin"]
     q = (np.floor((wall - org) / AIR_CELL) + 0.5) * AIR_CELL + org
@@ -2056,7 +2903,8 @@ def main(a):
         raise SystemExit(__doc__)
     task, t0 = a.pop(0), time.time()
     straight = "--straight" in a
-    a[:] = [x for x in a if x != "--straight"]
+    no_lines = "--no-lines" in a
+    a[:] = [x for x in a if x not in ("--straight", "--no-lines")]
     if task == "floors":
         T = {k: opt("--" + k, 2) for k in ("ground", "faces", "trunks")}
         sure = opt("--sure", 1)
@@ -2079,12 +2927,19 @@ def main(a):
             q = more["seen"] >= 20 if "seen" in more else np.ones(len(P), bool)      # a weight of 2: seen well
             print(f"    known things from a cloud: {int(q.sum()):,} of {len(P):,} points seen well", flush=True)
             clouds.append(P[q])
+        limbs = None
         if other:
-            clouds.append(known_from_store(Store(other[1], other[2], other[0], erased=rub, fps=fps, straight=straight)))
+            so = Store(other[1], other[2], other[0], erased=rub, fps=fps, straight=straight)
+            clouds.append(known_from_store(so))
+            q = np.flatnonzero(so.use & (so.row >= 0)); limbs = sure_points(so.model, so.row[q[np.argsort(so.t[q], kind="stable")]], so.sim); del so
+        elif len(q := others_rows(st)) > 100:                    # (a solve that holds the other capture's frames too: its points by those alone)
+            limbs = sure_points(st.model, q, st.sim)
+        if limbs is not None:
+            print(f"    matched points the other capture is sure of by its own frames alone, to try the lines on: {len(limbs):,}", flush=True)
         if not clouds:
             print("    NO KNOWN THINGS GIVEN: the capture's own are used. A thing it stopped at on two passes cannot read as empty by the rule, so what it calls empty of them says little; the points 1 ft before them still speak", flush=True)
             clouds.append(known_from_store(st))
-        air_grid(st, np.concatenate(clouds), a[3])
+        air_grid(st, np.concatenate(clouds), a[3], limbs=limbs, lines=not no_lines)
     else:
         T = ground_passes(st) if task == "ground" else (face_passes if task == "faces" else trunk_passes)(st, dict(np.load(a[3])))
         np.savez_compressed(a[3] if task == "ground" else a[4], **T)

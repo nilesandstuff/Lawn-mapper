@@ -22,6 +22,9 @@ on:
       words:
         description: 'More words for the witness (say: --straight, for the trial without the lens bend)'
         default: ''
+      base:
+        description: 'An earlier go whose seeds and shapes this one stands on (say c1, with the steps air make); empty for its own'
+        default: ''
 
 permissions:
   contents: read
@@ -41,6 +44,7 @@ env:
   VOLUME: lawn-scan-video
   RUN: ${{ inputs.run }}
   WORDS: ${{ inputs.words }}
+  BASE: ${{ inputs.base || inputs.run }}
 
 jobs:
   seeds:
@@ -155,8 +159,9 @@ jobs:
           pip install --quiet numpy scipy numba
           node scan/tools/twin-r2.mjs parts "$WALK" twin tapes.json | tail -1
           mkdir -p work
-          node scan/tools/tune-r2.mjs get got "$RUN-faces.npz" "$RUN-trunks.npz" "$RUN-cloud.npz" "$RUN-passes-*" "$RUN-air-*"
-          for f in got/*; do n=$(basename "$f"); mv "$f" "work/${n#"$RUN"-}"; done
+          [[ "$BASE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "base: small letters and figures"; exit 1; }
+          node scan/tools/tune-r2.mjs get got "$BASE-faces.npz" "$BASE-trunks.npz" "$BASE-cloud.npz" "$BASE-passes-*" "$RUN-air-*"
+          for f in got/*; do n=$(basename "$f"); n="${n#"$RUN"-}"; mv "$f" "work/${n#"$BASE"-}"; done
           if [[ "$STEPS" == *all* || "$STEPS" == *make* ]]; then
             python -I scan/tools/tune_witness.py floors "$RUN-floors.json" --ground work/passes-ground-locked.npz work/passes-ground-second.npz --faces work/passes-faces-locked.npz work/passes-faces-second.npz --trunks work/passes-trunks-locked.npz work/passes-trunks-second.npz --sure "$RUN-sure.npz" 2>&1 | cut -c1-890
             node scan/tools/tune-r2.mjs put "$RUN-floors.json" "$RUN-sure.npz"

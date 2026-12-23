@@ -233,8 +233,10 @@ jobs:
           set -o pipefail
           pip install --quiet numpy scipy numba
           CLEAN=""; PLACED=""; MADE=""; MORE=""; TIE=""
-          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; esac; done
+          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; against=*) AGAINST="${w#against=}" ;; esac; done
           [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
+          # (against=<a made map>: what each is set beside; else what the maps are given now)
+          if [ -n "${AGAINST:-}" ]; then node scan/tools/tune-r2.mjs get got-ag "maps-$AGAINST.tar" > /dev/null && tar -xf "got-ag/maps-$AGAINST.tar" && AGAINST="maps-$AGAINST" || exit 1; fi
           TIE="${TIE:-$CLEAN}"
           node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1
           npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
@@ -250,7 +252,7 @@ jobs:
           for N in ${MADE//+/ }; do
             echo "=============================================================="; echo "== $N"
             node scan/tools/tune-r2.mjs get got "maps-$N.tar" > /dev/null && tar -xf "got/maps-$N.tar" || { echo "not made yet: $N"; continue; }
-            node scan/tools/tune-score.mjs score grid evidence "maps-$N" "score-$RUN-$N.json" $MORE 2>&1 | cut -c1-890
+            node scan/tools/tune-score.mjs score grid evidence "maps-$N" "score-$RUN-$N.json" --against "${AGAINST:-grid/grid-plants.json}" $MORE 2>&1 | cut -c1-890
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
