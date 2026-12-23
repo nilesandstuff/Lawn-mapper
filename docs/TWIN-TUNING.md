@@ -588,3 +588,19 @@ SUSPECTED, because the walks' walls stand from 1.5 ft outside to 2.5 ft inside t
 walls (each looks out along its facing for the roof's edge) for ONE turn and ONE shift. On made-up lots right to 1-3 in. On the second lot it
 says no, rightly: two buildings near walls, one of them the house under trees whose lidar shape is ragged (6.13), the halves 10 in
 apart, nothing gained. The placing is left as the walks' corners have it on the whole.
+
+### 6.22 How far a walked square's correction carries; and plant seen from far (S12 ground gh3, gh4, gh5; make b3, score s5; 2026-12-23)
+THE EASING. HARD: fuseGround gave a square no walk decided the lidar's ground plus the correction of the nearest believed one, whole for 2 ft and let
+go over 6 ft more. Against the twin on the second lot (graph g8c, all the walks by one number; off on 80%, in, with none / half / all of the correction):
+    in a gap among believed squares   2.2 / 2.0 / 2.4        next to one           3.7 / 2.8 / 3.5       1.5-2.5 ft off   3.9 / 3.1 / 3.6
+    2.5-4 ft off                      3.3 / 3.1 / 4.3        4-6 ft off            2.4 / 2.9 / 3.9       6-9 ft off       2.1 / 3.0 / 4.7
+So it is worth about half of itself for 4 ft and does harm past that, the same whichever way the walks are held. DECIDED: let go over 4 ft
+from the first square, the gaps of up to 4 ft inside walked ground still filled whole (no pock in a lawn). walk-ground.js EASE { gap 2, hold 0, feather 4 },
+the one home, so the shade and water maps take it at their next deploy; the old way is { gap: 0, hold: 2, feather: 6 }. The squares it still touches stand 2.9 in
+off where the lidar alone stands 3.0 (the old way 3.0 where the lidar stands 2.5). A small thing: it stops the walks harming the ground beside them.
+PLANT SEEN FROM FAR. 6.19's reading had the walks' plant past 49 ft right on 23% only. Tried (TUNE_NEW=plantfar=49, =33): no plant from a point
+seen from farther than that. HARD: what the walks add to the lidar's is then false on 18% of what the twin saw (as is: 29%; corrected for what it can
+see 26% against 46%); of the 3,189 cells dropped 29% (13 to 52) were truly there, but at 15-30 ft up 57% were. And THE LIGHT ON THE LAWN GETS WORSE:
+nearer the twin's on 1.4% of the lawn in June and 9% in April, farther on 8% and 14% (the mark set beforehand was 5% nearer, on the whole). NOT TAKEN: off for the maps.
+Why both can be true: a false branch and a true one a few feet beside it shade the lawn alike; taken away, both are gone. SPECULATION: what is wrong with
+far plant is its distance, not its being there, so the cure is a better distance (the other walks' sights of the same crown), not a cut.
