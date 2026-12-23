@@ -5,12 +5,13 @@ name: S12. The AR held against the twin
 # maps'. The log carries counts, distances and shares only: no places, no pictures, no notes.
 #   pack     the walks' raw parts (as the phone sent them) packed once, so later tasks take minutes
 #   locate   where each photo was taken, in the twin (Modal, about $1-2 for all of them; the AR allotment)
+#   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
 #   list     what is kept
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | list'
+        description: 'pack | locate | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -77,6 +78,20 @@ jobs:
             node scan/tools/tune-r2.mjs put raw-$W.tar.*
             rm -rf "$D" raw-$W.tar.*
           done
+      - name: The second capture's fusing kept under a name of its own
+        if: ${{ inputs.task == 'safe' }}
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          pip install --quiet modal
+          V=lawn-scan-video; T=1797887116146-reg/out
+          for n in fill over; do
+            if modal volume ls "$V" "$T" 2>/dev/null | grep -q "dense-$n-fill15.ply"; then echo "dense-$n: kept already"; continue; fi
+            modal volume cp "$V" "$T/dense-$n.ply" "$T/dense-$n-fill15.ply" && echo "dense-$n: copied"
+          done
+          for t in 1797627607573-mended2/out 1797627607573-mended2/out/store "$T" "$T/store"; do echo "== $t"; modal volume ls "$V" "$t" 2>/dev/null | grep -E "\.(ply|npy|npz|json|txt)" | sed -E 's/[│┃|]+/ /g; s/ +/ /g' | cut -c1-160; done
+          for t in 1797627607573-mended2 1797887116146-reg 1796674435810-colmap; do echo "== $t: its solve"; modal volume get "$V" "$t/best.txt" - 2>/dev/null | tail -1 | sed 's/.*\(sparse.*\)/\1/' | cut -c1-60; done
       - name: The photos placed in the twin
         if: ${{ inputs.task == 'locate' }}
         env:
