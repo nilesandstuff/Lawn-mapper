@@ -14,8 +14,8 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { encodeRef, place } from '../lib/walkref.js';
-import { AS_IS, compose, countsOf, keepPlan, mergeCounted, placeOnShape } from '../lib/refkeep.js';
+import { decodeRef, encodeRef, hitsOf, place } from '../lib/walkref.js';
+import { AS_IS, compose, countsOf, FOOT_M, keepPlan, MAX_GROUND, MAX_STAND, mergeCounted, placeOnShape } from '../lib/refkeep.js';
 import { twinPoints } from './reference-build.mjs';
 import { nearestOf } from './twin-onref.mjs';
 import { BUCKET, readObject, writeObject } from './twin-r2.mjs';
@@ -41,6 +41,22 @@ export function refOfLaid(walks) {
   const at = Math.max(...walks.map((w) => w.at)), size = med(walks.map((w) => w.size));
   return { ...ref, at, P: { theta: 0, tx: 0, ty: 0 }, seen: [{ theta: 0, tx: 0, ty: 0, w: walks.length, at }], pivot: [x / n, y / n], walks: walks.length, phone: size > 0.9 && size < 1.1 ? size : null };
 }
+/** What only the old reference saw, kept: the metre squares the new one has nothing in take the old one's points, where it had them on the
+ *  map, its heights set on the new one's by the ground both have (none in common: nothing is taken). -> { ref, filled: points, squares, upM } */
+export function filledFrom(ref, old) {
+  const none = { ref, filled: 0, squares: 0, upM: null }; if (!old?.stand?.length) return none;
+  const P = { ...(old.P || AS_IS), s: 1 }, key = (e, n) => `${Math.floor(e / FOOT_M)},${Math.floor(n / FOOT_M)}`, have = new Set(), floor = new Map();
+  for (const a of [ref.stand, ref.ground]) for (let i = 0; i + 2 < a.length; i += 3) have.add(key(a[i], a[i + 1]));
+  for (let i = 0; i + 2 < ref.ground.length; i += 3) { const k = key(ref.ground[i], ref.ground[i + 1]); let l = floor.get(k); if (!l) floor.set(k, (l = [])); l.push(ref.ground[i + 2]); }
+  const put = (a) => { const o = new Float32Array(a.length); for (let i = 0; i + 2 < a.length; i += 3) { const [e, n] = place(P, a[i], a[i + 1]); o[i] = e; o[i + 1] = n; o[i + 2] = a[i + 2]; } return o; };
+  const S = put(old.stand), G = put(old.ground), d = []; for (let i = 0; i + 2 < G.length; i += 3) { const l = floor.get(key(G[i], G[i + 1])); if (l) d.push(med(l) - G[i + 2]); }
+  if (d.length < 200) return none;
+  const upM = med(d), H = hitsOf(old), squares = new Set();
+  const more = (a, h, room) => { const out = [], hit = []; for (let i = 0; i + 2 < a.length && hit.length < room; i += 3) { const k = key(a[i], a[i + 1]); if (have.has(k)) continue; squares.add(k); out.push(a[i], a[i + 1], a[i + 2] + upM); hit.push(h[i / 3] || 1); } return [out, hit]; };
+  const join = (a, b) => { const o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; }, bytes = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+  const [ps, hs] = more(S, H.stand, MAX_STAND - ref.stand.length / 3), [pg, hg] = more(G, H.ground, MAX_GROUND - ref.ground.length / 3);
+  return { filled: hs.length + hg.length, squares: squares.size, upM, ref: { ...ref, stand: join(ref.stand, ps), ground: join(ref.ground, pg), standHits: bytes(ref.standHits, hs), groundHits: bytes(ref.groundHits, hg), standMiss: bytes(ref.standMiss, hs.map(() => 0)), groundMiss: bytes(ref.groundMiss, hg.map(() => 0)) } };
+}
 const said = (r) => { const c = countsOf(r); return `${num(r.stand.length / 3)} standing points (${num(c.stand[0])} on one walk's word, ${num(c.stand[1])} on two, ${num(c.stand[2])} on three or more), ${num(r.ground.length / 3)} of ground`; };
 
 async function main() {
@@ -59,13 +75,15 @@ async function main() {
   }
   const [out, dirs] = cmd === 'make' ? [rest[0], rest.slice(1)] : [null, rest];
   if (!['make', 'keep'].includes(cmd) || !dirs.length) { console.log('reference-laid: try <folder> <dir>... | make <file> <dir>... | keep <dir>...'); process.exit(1); }
-  const W = dirs.map(laidWalk), ref = refOfLaid(W), bytes = encodeRef(ref);
-  console.log(`THE MAP'S REFERENCE FROM ${W.length} WALKS WHERE THEY LIE ON ONE ANOTHER: ${said(ref)}; ${(bytes.length / 1e6).toFixed(1)} MB.`);
-  if (out) { writeFileSync(out, bytes); return; }
-  const map = W[0].map; if (!map || W.some((w) => w.map !== map)) throw new Error('the walks are not all of one map');
-  const key = `refs/${map}.bin`, was = await readObject(BUCKET, key).catch(() => null);
+  const W = dirs.map(laidWalk), map = W[0].map; let ref = refOfLaid(W);
+  console.log(`THE MAP'S REFERENCE FROM ${W.length} WALKS WHERE THEY LIE ON ONE ANOTHER: ${said(ref)}.`);
+  if (out) { writeFileSync(out, encodeRef(ref)); return; }
+  if (!map || W.some((w) => w.map !== map)) throw new Error('the walks are not all of one map');
+  const key = `refs/${map}.bin`, was = await readObject(BUCKET, key).catch(() => null), f = filledFrom(ref, was ? decodeRef(new Uint8Array(was)) : null); ref = f.ref;
+  if (f.filled) console.log(`  What only the reference before it saw is kept: ${num(f.filled)} points in ${num(f.squares)} squares of a metre.`);
+  const bytes = encodeRef(ref); if (!decodeRef(bytes)) throw new Error('what was made cannot be read back: nothing kept');
   if (was) await writeObject(BUCKET, `refs/backup/${map}-${Date.now()}.bin`, was, 'application/octet-stream');
   await writeObject(BUCKET, key, bytes, 'application/octet-stream', { walk: W.map((w) => w.id).join(' ') });
-  console.log(`Kept as the map's reference${was ? '; the one it replaced is a backup' : ''}.`);
+  console.log(`  Kept as the map's reference, ${(bytes.length / 1e6).toFixed(1)} MB${was ? '; the one it replaced is a backup' : ''}.`);
 }
 if (process.argv[1]?.endsWith('reference-laid.mjs')) main().catch((e) => { console.log(`Reference: ${e.message}`); process.exit(1); });

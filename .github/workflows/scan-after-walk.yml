@@ -84,6 +84,8 @@ jobs:
           TUNE_OLD: ${{ inputs.old }}
           # THE WALKS LAID ON ONE ANOTHER (docs/TWIN-TUNING.md 6.23): off until the bench has made both lots' maps by this very step
           LAY: ${{ inputs.lay || 'no' }}
+          # and the reference the phone fixes itself to, made again from them (6.24)
+          LAY_REF: ${{ inputs.lay || 'no' }}
         run: |
           set -o pipefail
           [[ "$TUNE_OLD" =~ ^[a-z,\ ]*$ ]] || { echo "old: words only"; exit 1; }

@@ -66,3 +66,9 @@ for D in "$@"; do W="${D##*-}"; [ -f "$WORK/graph/graph-$W.json" ] || continue
     process.exit(mine ? 0 : 3);' "$D" "$WORK/graph/graph-$W.json" && echo "$W" >> "$WORK/laid.txt"
 done
 touch "$WORK/laid.txt"; echo "THE WALKS LAID ON ONE ANOTHER: $(grep -c . "$WORK/laid.txt") of ${#IDS[@]} walks stand where the graph has them, the rest where the map had them."
+# THE PHONE'S OWN REFERENCE, made again from the walks where they now lie (reference-laid.mjs, docs/TWIN-TUNING.md 6.24): the fix a phone gets while
+# walking and the maps it is shown are then in one frame. The one before it is kept (refs/backup/). LAY_REF=yes only
+if [ "${LAY_REF:-}" = yes ] && [ -z "${LAY_DRY:-}" ] && [ "$(grep -c . "$WORK/laid.txt")" -ge 2 ]; then
+  LD=(); for D in "$@"; do grep -qx "${D##*-}" "$WORK/laid.txt" && LD+=("$D"); done
+  node --max-old-space-size=6000 scan/tools/reference-laid.mjs keep "${LD[@]}" 2>&1 | cut -c1-400
+fi

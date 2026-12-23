@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { laidWalk, refOfLaid } from '../tools/reference-laid.mjs';
+import { filledFrom, laidWalk, refOfLaid } from '../tools/reference-laid.mjs';
 import { compose, countsOf, invert, placeOnShape } from '../lib/refkeep.js';
 import { decodeRef, encodeRef, place } from '../lib/walkref.js';
 
@@ -43,5 +43,12 @@ const back = decodeRef(encodeRef(ref)); assert.deepEqual([back.stand.length, bac
 // the third walk, matched to the other two a stretch at a time, goes where it truly lies
 const got = placeOnShape(back, C.pts, C.marks, []), ok = got.windows.filter((w) => w.T); assert.ok(ok.length >= 0.7 * got.windows.length, `${ok.length} of ${got.windows.length} stretches`);
 for (const w of ok) { const p = w.part.stand[w.part.stand.length >> 1], a = place(compose(back.P, w.T), p[0], p[1]), b = place(T[2], p[0], p[1]); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.1, `a stretch ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(2)} m off`); }
+// what only an older reference saw is kept, on the new one's heights; where both saw, the new one's alone
+{ const far = []; for (let i = 0; i < 300; i++) far.push(200.2 + i * 0.01, 5.5, 9.3); const old = { P: { theta: 0.3, tx: 4, ty: -1 }, stand: new Float32Array(0), ground: null, at: 1 }, inv = invert({ ...old.P, s: 1 });
+  const back2 = (a, up) => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i += 3) { const [u, v] = place(inv, a[i], a[i + 1]); o[i] = u; o[i + 1] = v; o[i + 2] = a[i + 2] - up; } return o; };
+  old.stand = back2(Float32Array.from([...ref.stand.slice(0, 900), ...far]), 1.5); old.ground = back2(ref.ground, 1.5);
+  const f = filledFrom(ref, old), k = f.ref.stand.length / 3; assert.ok(Math.abs(f.upM - 1.5) < 0.05 && f.filled === 300 && f.squares === 4, `${f.filled} points, ${f.squares} squares, ${f.upM}`);
+  assert.ok(Math.abs(f.ref.stand[3 * (k - 1)] - 203.19) < 0.02 && Math.abs(f.ref.stand[3 * k - 1] - 9.3) < 0.05 && f.ref.standHits.length === k && f.ref.standMiss.length === k); assert.ok(decodeRef(encodeRef(f.ref)).standHits.length === k);
+  assert.equal(filledFrom(ref, null).filled, 0); assert.equal(filledFrom(ref, { ...old, ground: new Float32Array(0) }).filled, 0, 'no ground in common: its heights cannot be set, nothing taken'); }
 assert.throws(() => laidWalk(top), /no onref/);
 console.log(`reference-laid: ok (${n} standing points, ${c.stand[1]} on two walks' word; the third back on it by ${ok.length} stretches)`);
