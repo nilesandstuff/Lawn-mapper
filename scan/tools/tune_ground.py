@@ -1314,14 +1314,14 @@ def against(lot, S, O, t, k, on0, J0, J, on, stood):
         say(f"   WHAT THE MAPS THEN GET (fuseGround), {nm}: " + "; ".join(f"{w} {v[0]:,} sq ft judged, half an inch or more nearer the twin than the lidar on {v[1]:.0%} and farther on {v[2]:.0%}, {v[3] / IN:.1f} in on 80% against the lidar's {v[4] / IN:.1f}" for w, v in r.items() if w != "believes") + ".")
         if nm in ONE_WAY or nm == "today's rule":
             O["maps"][nm]["easing"] = easing(S, lot, x, say, f", {nm}")
-            on2 = (x["was"] == 2).astype("u1") * 2; ways = live({f"whole for {a_} ft, let go over {b_} more": dict(fuse=dict(hold=a_, feather=b_), walks=(x["ground"].astype("f4"), on2)) for a_, b_ in EASE}, lot); O["maps"][nm]["ways"] = {}
+            on2 = (x["was"] == 2).astype("u1") * 2; ways = live({f"whole for {a_} ft and in gaps to {2 * g_}, let go over {b_} more": dict(fuse=dict(gap=g_, hold=a_, feather=b_), walks=(x["ground"].astype("f4"), on2)) for g_, a_, b_ in EASE}, lot); O["maps"][nm]["ways"] = {}
             for w, y in ways.items():
                 m = (y["was"] == 3) & f; wide = (~np.isin(x["was"], (0, 2))) & f & by_a_believed(x, lot, 9); z_ = off(S, np.arange(len(lot.g)), y["fused"])[0]
                 O["maps"][nm]["ways"][w] = r_ = [int(m.sum()), *(float(np.quantile(np.abs(v), .8)) if len(v) else np.nan for v in (z_[m], e[m], z_[wide], e[wide]))]
                 say(f"     eased {w}: {r_[0]:,} sq ft judged, {r_[1] / IN:.1f} in on 80% (the lidar {r_[2] / IN:.1f}); over every square within 9 ft of a believed one {r_[3] / IN:.2f} (the lidar {r_[4] / IN:.2f}).")
 
 
-EASE = ((2, 6), (0, 8), (0, 6), (0, 5), (0, 4), (0, 3), (1, 4))       # fuseGround's hold and feather, tried; the first is today's
+EASE = ((0, 2, 6), (2, 0, 6), (2, 0, 5), (2, 0, 4), (2, 0, 3), (3, 0, 4))       # fuseGround's gap, hold and feather, tried; the first is that of before 2026-12-23
 
 
 def by_a_believed(x, lot, ft):
@@ -1331,7 +1331,7 @@ def by_a_believed(x, lot, ft):
 
 def easing(S, lot, x, say, nm=""):
     """HOW FAR FROM A BELIEVED SQUARE ITS CORRECTION IS STILL WORTH HAVING. fuseGround gives a square nobody's walk decided the lidar's ground plus
-    the correction (walk less lidar) of the nearest believed square: whole for 2 squares, let go over 6 more. Here each such square the twin
+    the correction (walk less lidar) of the nearest believed square, let go over a few squares (walk-ground.js EASE). Here each such square the twin
     can judge gets 0, a quarter, half, three quarters and all of it, by how far off it is; the nearest square's own, and the mean of the believed
     squares within 2 of that one (one square's own error is not the ground's)."""
     from scipy import ndimage as nd

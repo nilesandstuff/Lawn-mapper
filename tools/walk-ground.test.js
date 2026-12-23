@@ -1,6 +1,6 @@
 /* THE WALKS' GROUND SET ON THE LIDAR'S, AND FUSED (public/lib/walk-ground.js): the one home of that rule. */
 import assert from 'node:assert/strict';
-import { walkGroundM, fixWalkGround, fuseGround, holdDrift, poolPasses, FROM, GROUND_NOT_SEEN } from '../public/lib/walk-ground.js';
+import { walkGroundM, fixWalkGround, fuseGround, holdDrift, poolPasses, EASE, FROM, GROUND_NOT_SEEN } from '../public/lib/walk-ground.js';
 
 const w = 60, h = 40, n = w * h;
 // THE LIDAR: a smooth slope, 5 cm a square to the east, 200 m up. THE TRUTH: the same slope with a bank the lidar
@@ -40,8 +40,22 @@ assert.ok(Math.abs(at(22, 20) - (at(21, 20) + at(23, 20)) / 2) < 0.02, 'a square
 // the seam is a slope: no step bigger than the slope's own plus a share of the correction between any two squares off the walked ground
 let worst = 0;
 for (let r = 0; r < h; r++) for (let c = 1; c < 15; c++) worst = Math.max(worst, Math.abs((at(c, r) - at(c - 1, r)) - 0.05));
-assert.ok(worst < 0.4 / 6 + 0.01, `no cliff at the seam (the worst step off the slope ${worst.toFixed(3)} m)`);
-assert.ok(Math.abs(at(14, 20) - (lidar[20 * w + 14] + (walk[20 * w + 15] + fix.offsetM - lidar[20 * w + 15]))) < 1e-4, 'the first squares off the walked ground carry its correction whole');
+assert.ok(worst < 0.4 / EASE.feather + 0.01, `no cliff at the seam (the worst step off the slope ${worst.toFixed(3)} m)`);
+{ // what is let go off the edge: three quarters of the edge's correction on the first square, nothing on the fourth (docs/TWIN-TUNING.md 6.22)
+  const c15 = walk[20 * w + 15] + fix.offsetM - lidar[20 * w + 15], got = (c) => (at(c, 20) - lidar[20 * w + c]) / c15;
+  assert.ok(Math.abs(c15) > 0.01 && Math.abs(got(14) - 0.75) < 1e-3 && Math.abs(got(12) - 0.25) < 1e-3 && got(11) === 0, `the correction let go over four squares (${got(14).toFixed(2)}, ${got(12).toFixed(2)}, ${got(11)})`);
+  assert.equal(was(11, 20), FROM.LIDAR);
+  const Fo = fuseGround(walk, lidar, w, h, fix, { gap: 0, hold: 2, feather: 6 }), old = (c) => (Fo.ground[20 * w + c] - lidar[20 * w + c]) / c15;
+  assert.ok(Math.abs(old(14) - 1) < 1e-3 && Math.abs(old(13) - 1) < 1e-3 && Math.abs(old(10) - 0.5) < 1e-3, 'the easing of before 2026-12-23, when asked for');
+}
+// a gap four squares across, walked on both sides, takes the correction whole; one of eight does not in its middle
+{
+  const W2 = Float32Array.from(lidar.map((v, k) => (Math.floor(k / w) >= 8 && Math.floor(k / w) < 32 ? v + 0.2 : NaN)));
+  for (let r = 0; r < h; r++) { for (let c = 10; c < 14; c++) W2[r * w + c] = NaN; for (let c = 30; c < 38; c++) W2[r * w + c] = NaN; }
+  const G = fuseGround(W2, lidar, w, h, { ok: true, offsetM: 0 }), d = (c) => G.ground[20 * w + c] - lidar[20 * w + c];
+  assert.ok([10, 11, 12, 13].every((c) => Math.abs(d(c) - 0.2) < 1e-4), 'a small gap: whole');
+  assert.ok(Math.abs(d(30) - 0.15) < 1e-4 && Math.abs(d(33)) < 1e-4 && Math.abs(d(34)) < 1e-4, `a wide one: let go from each edge (${[30, 31, 32, 33].map((c) => d(c).toFixed(3))})`);
+}
 // far from any walk: the lidar's ground as it is
 assert.equal(was(2, 2), FROM.LIDAR); assert.equal(at(2, 2), lidar[2 * w + 2]);
 assert.equal(was(57, 37), FROM.LIDAR);

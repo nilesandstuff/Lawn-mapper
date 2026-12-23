@@ -169,8 +169,8 @@ async function loadAll() {
       for (let i = 0; i < f.length / 6; i++, k++) {
         const T = p.at(f[i * 6 + 1]);
         if (!T) { D.pos[k * 3] = D.pos[k * 3 + 1] = D.pos[k * 3 + 2] = NaN; D.state[k] = 1; gone++; } else {
-          const s = T.s ?? 1, [e, n] = place(T, f[i * 6 + 2], -f[i * 6 + 4]);
-          D.pos[k * 3] = e; D.pos[k * 3 + 1] = f[i * 6 + 3] * s; D.pos[k * 3 + 2] = -n; D.ground[k] = f[i * 6 + 5] * s;
+          const s = T.s ?? 1, up = T.up ?? 0, [e, n] = place(T, f[i * 6 + 2], -f[i * 6 + 4]);   // up: a stretch's own height (walk_graph.py), as twin-onref.mjs has it
+          D.pos[k * 3] = e; D.pos[k * 3 + 1] = f[i * 6 + 3] * s + up; D.pos[k * 3 + 2] = -n; D.ground[k] = f[i * 6 + 5] * s + up;
         }
         D.t[k] = f[i * 6]; D.label[k] = L[i * 4]; D.lconf[k] = L[i * 4 + 1]; D.dconf[k] = L[i * 4 + 2]; D.flags[k] = L[i * 4 + 3];
         if (allRgb) D.rgb.set(p.rgb.subarray((i0 + i) * 4, (i0 + i) * 4 + 4), k * 4);

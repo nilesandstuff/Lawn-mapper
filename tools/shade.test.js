@@ -2394,7 +2394,7 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
 
   /* THE WALKS' GROUND (plants.cover ground + groundTrust, fusing 7; the owner, 2026-12-08): a bank rising 30 cm east
      across a walked patch (e 2-8 m, n 20-26 m), believed there (trust 3); a strip just east of it walked but NOT
-     believed (trust 0). The fused ground is the walks' on the patch, eased back to the lidar's (100 m) round it, the
+     believed (trust 0; looked at on its first square: the easing lets go over four, walk-ground.js EASE). The fused ground is the walks' on the patch, eased back to the lidar's (100 m) round it, the
      lidar's far off; the lidar file is not written; a fix that is not believed, or older than v 2, fuses nothing. */
   const { walkGroundFromCover } = await import('../public/shade/fuse.js');
   const gq = 100, zeroM = 99.5, gBytes = new Uint8Array(2 * gq * gq), gTrust = new Uint8Array(gq * gq);
@@ -2413,15 +2413,15 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
   const wgOld = await walkGroundFromCover(coverOf({ v: 1, zeroM, believed: true }), origin, fusedGridH(lidar.meta));
   const gOut = fuseModel(lidar, { cellM: cm, boxes: [] }, origin, { walkGround: wgOk });
   const gG = gOut.arrays.ground, gf = gOut.meta.fused.ground;
-  const mid = gG[fAt(5.25, 23.25)], eastMid = gG[fAt(7.25, 23.25)], far = gG[fAt(25.25, 20.25)], strip = gG[fAt(9.25, 23.25)], ease = gG[fAt(5.25, 26.75)];
+  const mid = gG[fAt(5.25, 23.25)], eastMid = gG[fAt(7.25, 23.25)], far = gG[fAt(25.25, 20.25)], strip = gG[fAt(8.25, 23.25)], ease = gG[fAt(5.25, 26.75)];
   check('fuse: the walks\' believed ground (plants.cover, walk-ground.js fuseGround) stands the fused ground on the walked bank; a strip walked but not believed only leans on it; eased back to the lidar\'s round it; the lidar\'s far off and in the lidar file; a fix not believed or older than v 2 fuses nothing',
     wgOk && wgNo === null && wgOld === null && wgOk.believed > 0
       && Math.abs(mid - bankAt(5.25)) < 0.02 && Math.abs(eastMid - bankAt(7.25)) < 0.02 && far === 100
-      && strip > 100 && Math.abs(strip - bankAt(9.25)) > 0.02 && ease > 100 && ease < bankAt(5.25)
+      && strip > 100 && Math.abs(strip - bankAt(8.25)) > 0.02 && ease > 100 && ease < bankAt(5.25)
       && lidar.arrays.ground.every((v) => v === 100) && gOut.meta.fused.version >= 7
       && gf && gf.walkedCells > 0 && gf.easedCells > 0 && Math.abs(gf.shift95M - 0.3) < 0.05
       && fuseModel(lidar, { cellM: cm, boxes: [] }, origin).meta.fused.ground === null,
-    `mid ${mid?.toFixed(3)} want ${bankAt(5.25).toFixed(3)}; east ${eastMid?.toFixed(3)} want ${bankAt(7.25).toFixed(3)}; strip ${strip?.toFixed(3)} (bank ${bankAt(9.25).toFixed(3)}); eased ${ease?.toFixed(3)}; far ${far}; ${JSON.stringify(gf)}`);
+    `mid ${mid?.toFixed(3)} want ${bankAt(5.25).toFixed(3)}; east ${eastMid?.toFixed(3)} want ${bankAt(7.25).toFixed(3)}; strip ${strip?.toFixed(3)} (bank ${bankAt(8.25).toFixed(3)}); eased ${ease?.toFixed(3)}; far ${far}; ${JSON.stringify(gf)}`);
 
   /* WHERE THE WALK SAW OPEN AIR (plants.seen): the lidar's skirt under the tree, 1.5-2.5 m up on its east side, seen open
      to 2.4 m -> emptied there; a cube seen open in half its cells keeps its density in the other half. */

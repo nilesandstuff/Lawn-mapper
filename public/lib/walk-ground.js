@@ -112,12 +112,18 @@ function nearestSource(src, w, h) {
 
 export const FROM = { NONE: 0, LIDAR: 1, WALK: 2, EASED: 3 };
 
+/* HOW FAR A WALKED SQUARE'S CORRECTION CARRIES (2026-12-23, docs/TWIN-TUNING.md 6.22). Until then { gap: 0, hold: 2, feather: 6 }: whole
+   for 2 squares, let go over 6 more. Held against the video twin on the second lot, what a walked square says of the ground is worth
+   about half of itself on the four squares off the edge and nothing past them: eased the old way those squares stood 3.0 in off on 80%
+   where the lidar alone stands 2.5. A gap among walked squares still takes its neighbours' whole (no pock in a lawn). */
+export const EASE = { gap: 2, hold: 0, feather: 4 };
+
 /**
  * THE FUSED GROUND. What is fused is the CORRECTION, the walk's ground (fixed) less the lidar's:
  *   - where a walk stood (and `trust`, if given, says the walk is to be believed there): the walk's ground, exactly;
- *   - a gap in what was walked up to 2 * `hold` squares across, and the first `hold` squares off its edge: the
- *     lidar's ground with the correction of the nearest walked square, whole (so a square nobody's camera caught in
- *     the middle of a walked lawn is not a pock, and takes the lidar's own shape across the gap);
+ *   - a gap in what was walked up to 2 * `gap` squares across (walked squares on both sides of it), and the first `hold`
+ *     squares off the edge: the lidar's ground with the correction of the nearest walked square, whole (so a square
+ *     nobody's camera caught in the middle of a walked lawn is not a pock, and takes the lidar's own shape across the gap);
  *   - from there, over `feather` squares more, the correction is let go in proportion: the seam is a slope, never a
  *     cliff;
  *   - everywhere else, the lidar's ground as it is.
@@ -132,7 +138,7 @@ export const FROM = { NONE: 0, LIDAR: 1, WALK: 2, EASED: 3 };
  * -> { ground: Float32Array absolute metres (NaN where neither knows), from: Uint8Array of FROM, walked: the squares
  *      the walk decided, eased: the squares it leaned on }
  */
-export function fuseGround(walk, lidar, w, h, fix, { feather = 6, hold = 2, trust = null } = {}) {
+export function fuseGround(walk, lidar, w, h, fix, { feather = EASE.feather, hold = EASE.hold, gap = EASE.gap, trust = null } = {}) {
   const n = w * h, ground = new Float32Array(n), from = new Uint8Array(n);
   const use = new Uint8Array(n), src = new Uint8Array(n);
   // fix.drift (holdDrift): the walk's wander held by the lidar, a square at a time; without it, the one number
@@ -142,7 +148,13 @@ export function fuseGround(walk, lidar, w, h, fix, { feather = 6, hold = 2, trus
     use[k] = Number.isFinite(walk[k]) && (!trust || trust[k]) && (!drift || Number.isFinite(drift[k])) ? 1 : 0;
     src[k] = use[k] && Number.isFinite(lidar[k]) ? 1 : 0;
   }
-  const { dist, near } = nearestSource(src, w, h);
+  const one = nearestSource(src, w, h), near = one.near; let dist = one.dist;
+  if (gap > 0) {                                             // the gaps: within `gap` of a walked square on every side
+    const far = new Uint8Array(n); for (let k = 0; k < n; k++) far[k] = dist[k] > gap ? 1 : 0;
+    const out = nearestSource(far, w, h).dist, shut = new Uint8Array(n);
+    for (let k = 0; k < n; k++) shut[k] = src[k] || (dist[k] <= gap && out[k] > gap) ? 1 : 0;
+    dist = nearestSource(shut, w, h).dist;
+  }
   let walked = 0, eased = 0;
   for (let k = 0; k < n; k++) {
     const L = lidar[k], hasL = Number.isFinite(L);
