@@ -9009,7 +9009,7 @@ HARD (the same clip, the camera begun from the phone's focal length, one model; 
   14%); which LOOKS right is the owner's to say (/reference.html?walk=1795203504329&made=ma, and made=da3).
   NOT MEASURED: either model against a tape measure; anything on a long walk.
 
-MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $43.80 (an estimate: Modal's bill cannot be read from here;
+MODAL, the allotment of 2026-12-16 ($20, $20 more from the owner on 2026-12-18 and $25 more on 2026-12-21: $65 in all): spent so far ABOUT $45.05 (an estimate: Modal's bill cannot be read from here;
 the running total is the last line of this list).
   - S10 49926642553 (the 54 s clip with dense depth at COLMAP's own settings): no word for 50 min, stopped by hand.
     About $1 at L4's rate. Since then each step says it is alive every minute and has a time limit.
@@ -9062,6 +9062,8 @@ the running total is the last line of this list).
     ABOUT $42.60 of $65.
   2026-12-22 (212): five more fillings from the kept depth (the ground's layers chased) about $1.20; fetched-only
     goes, cents. RUNNING TOTAL ABOUT $43.80 of $65.
+  2026-12-22 (212): five more (fill14, three trials at the poles, fill15) about $1.25. RUNNING TOTAL ABOUT
+    $45.05 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
@@ -10659,3 +10661,37 @@ matched against the locked frames taken NEAR it, and the placing run again on th
 METASHAPE (the owner's question): desktop only; a 30-day full trial; whether the trial can be run without a screen on
 a rented machine is not known. What it would do otherwise: both walks' cameras solved together, and depth by matching
 pixels between frames (no learned depth: no frame-by-frame layers; holes on snow, blank walls, thin limbs).
+
+212, continued (2026-12-22, late): WHICH CHANGE MOVED THE POLES, AND fill15. At the owner's two poles (the landmark
+check; inches off, and the other walk's points in the clump). HARD:
+  - fill13 (the cameras shifted onto the twin): 11 and 12 in; 407 and 427 points.
+  - fill14 (the shift off; the twin drawn anew; depth held place by place): 6 and 6; 145 and 134.
+  - trial93 (fill9's own setup: the twin drawn as it was, depth by one number; S10 51210087784): 7 and 6; 87 and 83.
+  - trial91 (only the place-by-place hold off; S10 51212865222): 6 and 6; 124 and 115.
+  - trial92 (only the twin drawn as it was; S10 51215723204): 7 and 6; 82 and 77.
+  So only the shift moved them; every other setup reads as fill9's, which the owner found right. AND THE CHECK'S FLOOR:
+  where the locked walk saw a pole well the other walk does not draw it again, and the clump the check finds 6-7 in
+  off, of a hundred points, is what stands beside it; a second copy reads a foot and four hundred. The check now
+  also counts the other walk's points within a foot of each place, taken and taken out.
+  - AT THE SURFACES among the landmarks: with the twin drawn anew (fill14, trial91) the other walk's points lay 4.3-4.5
+    in, 2.1-2.7 in and 1.0-1.4 in off three locked surfaces (160 to 240 points each, spread 6 to 8 in); with the twin
+    drawn as it was (trial92, trial93) none within a foot (one surface 0.1 in, 31 points). They were the points
+    taken "before a surface the locked walk saw well, on a very good look" (the unleaning twin stands 2-5% farther on
+    slants, so more of a frame reads as standing before it).
+CHANGED: nothing is taken just before a surface the locked walk saw well (fill_bars take_before off; the owner, of
+the deck's boards that rule was for: "No significant change... which is fine"; of what was seen already: "phantoms/
+noise on buildings and trees"). AND A NEW SHEET THAT FLOATS OVER OR UNDER LOCKED GROUND IS LEFT OUT (one_ground; the
+owner: "a few floating patches of ground both above and below locked ground... in areas that were already well
+seen"): a thin stack of new points off the locked lying boxes within a foot across the ground by over 4 in and half
+the distance, and under 40 in. On the made-up lawn two such patches (16 in over, 14 in under) go and the new lawn
+that carries the locked one on stays.
+HARD, fill15 (S10 51218957861 fused; the bars and ground set by a fetched go): at the landmarks, the other walk's
+points within a foot, taken: 0 at eight places, 65 and 60 at the two poles (6 in, as fill9's setup); taken out: 845
+in all. Floating sheets left out: 138,934 points in 25,747 stacks. The page (57.4 MB): added 2,565,241; from carried
+cameras 1,717,007; taken out 1,251,645 (it now shows what the ground's one layer left out as well); seen through
+7,245 flat and 32,520 not. The ground's layering as fused: 2.0 / 5.9 / 9.8 in off the plane, over 2 in 50% (not
+moved by anything tried today; the one sheet is drawn at each stack's heaviest height).
+NOT KNOWN: what the like-weighted double layers of the worse fifth of ground stacks are; whether what floats over
+locked ground and was left out held anything real (a bench, a low step).
+MODAL: five more fusings from the kept depth (fill14, three trials, fill15) about $1.25. RUNNING TOTAL ABOUT $45.05
+of $65.
