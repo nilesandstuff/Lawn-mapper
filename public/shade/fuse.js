@@ -120,6 +120,8 @@ export const BUILT_VERDICT_SHARE = 0.5; // a walk's verdict on a lidar built cel
 /* What becomes of a lidar cube the walk saw partly open (core session, 2026-12-23, on trial: docs/TWIN-TUNING.md 6.25; 1 and 1 are the rule as it has been) */
 export const OPEN_KEEPS = 1;          // the density of the open part: 1, all of it goes to the rest of the cube (its mean kept); 0, it is gone
 export const OPEN_TAKES = 1;          // a cube seen open over this share is emptied whole (1: only one open all through)
+export const PLANT_MOVES = 1;         // where the walk saw plant in part of a lidar cube: 1, the cube's density goes there from the rest; 0, the cube stands as the lidar has it
+export const OPEN_HIGH_TRIMS = 1;     // plants.seenHigh trims (after a walk in leaf, or a cell not a deciduous crown): 1; only plants.clearHigh does: 0
 export const DECK_STOP = 0.95;        // the share of the light a deck's boards stop (the gaps between boards pass the rest)
 const R_EARTH = 6378137;              // scan/lib/frames.js: the walk's local frame is a sphere of this radius
 
@@ -530,7 +532,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
     if (o > 0) sh += Math.max(0, Math.min(1, (ground[f] + o - zl) / dz));
     /* above 8 ft, seenHigh: only after a walk in leaf, or where the lidar's cell is not a deciduous crown (THE LEAVES);
        clearHigh: in any season (AIR SEEN EMPTY IN ANY SEASON) */
-    const a1 = openHigh && !decid[f] ? openHigh.lo[f] : NaN, b1 = openHigh && !decid[f] ? openHigh.hi[f] : NaN;
+    const high = OPEN_HIGH_TRIMS && openHigh && !decid[f], a1 = high ? openHigh.lo[f] : NaN, b1 = high ? openHigh.hi[f] : NaN;
     const a2 = openBare ? openBare.lo[f] : NaN, b2 = openBare ? openBare.hi[f] : NaN;
     sh += (inBand(f, l, a1, b1) + inBand(f, l, a2, b2) - inBand(f, l, Math.max(a1, a2), Math.min(b1, b2))) / dz;
     return Math.min(1, sh);
@@ -548,6 +550,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
       }
       if (isHard || !(sumShare > 0 || (sumOpen > 0 && sumMu > 0))) continue; // a roof, or nothing the walk can say: the lidar as it is
       if (isDecid && sumMu > 0 && sumShare > 0) continue; // a deciduous crown seen leaf-off: its branches, not its leaves (THE LEAVES)
+      if (!PLANT_MOVES && sumMu > 0 && sumShare > 0) continue;
       const meanMu = sumMu / (S * S);
       /* where the density goes: where the walk saw plant, else where it did not see open air */
       const wts = sumShare > 0 ? sh : av;
