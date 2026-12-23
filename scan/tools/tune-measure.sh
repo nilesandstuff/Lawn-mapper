@@ -43,8 +43,10 @@ if [ "$WHAT" = photos ]; then
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"
   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg'; rm -rf pack; ARGS=(); PL=()
   for W in ${WALKS//,/ }; do
-    node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" "mend-$W.tar" > /dev/null || exit 1; cat got/raw-$W.tar.* | tar -xf -; tar -xf "got/mend-$W.tar"; rm -rf got
-    P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; ARGS+=(--walk "raw-$W" "$P" "mend-$W")
+    node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null || exit 1; cat got/raw-$W.tar.* | tar -xf -; rm -rf got
+    # (a walk whose old pictures could not be mended has no depth of its own to give: its photos are tied by the other's)
+    G="mend-$W"; if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null; then tar -xf "got/mend-$W.tar"; rm -rf got; else G="-"; echo "  $W: no mended depth"; fi
+    P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; ARGS+=(--walk "raw-$W" "$P" "$G")
     [ -n "$PLACED" ] && node scan/tools/tune-r2.mjs get placed "walk-$W-$PLACED.npz" > /dev/null && PL+=("placed/walk-$W-$PLACED.npz")
   done
   echo "=============================================================="

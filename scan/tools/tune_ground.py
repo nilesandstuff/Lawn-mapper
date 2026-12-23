@@ -1311,7 +1311,7 @@ def against(lot, S, O, t, k, on0, J0, J, on, stood):
         if x is not t and nm in ONE_WAY:                       # the real rule with its walks held another way: what it believes, and the lidar on the same squares
             b_ = (x["was"] == 2) & f; z_, l_ = off(S, np.arange(len(lot.g)), x["ground"])[0][b_], e[b_]; O["maps"][nm]["believes"] = [int((x["was"] == 2).sum()), int(b_.sum()), float((np.abs(z_) > GOOD).mean()), float((np.abs(z_) > GROSS).mean()), float((np.abs(l_) > GOOD).mean()), float((np.abs(l_) > GROSS).mean())]
             say(f"   THE REAL RULE, THE WALKS HELD {nm.upper()} (poolPasses held '{ONE_WAY[nm]}'): believes {int((x['was'] == 2).sum()):,} sq ft; of the {int(b_.sum()):,} the twin can judge over 2 in {(np.abs(z_) > GOOD).mean():.0%}, over 6 in {(np.abs(z_) > GROSS).mean():.1%}; the lidar on the same squares {(np.abs(l_) > GOOD).mean():.0%} and {(np.abs(l_) > GROSS).mean():.1%}.")
-        say(f"   WHAT THE MAPS THEN GET (fuseGround), {nm}: " + "; ".join(f"{w} {v[0]:,} sq ft judged, half an inch or more nearer the twin than the lidar on {v[1]:.0%} and farther on {v[2]:.0%}, {v[3] / IN:.1f} in on 80% against the lidar's {v[4] / IN:.1f}" for w, v in r.items()) + ".")
+        say(f"   WHAT THE MAPS THEN GET (fuseGround), {nm}: " + "; ".join(f"{w} {v[0]:,} sq ft judged, half an inch or more nearer the twin than the lidar on {v[1]:.0%} and farther on {v[2]:.0%}, {v[3] / IN:.1f} in on 80% against the lidar's {v[4] / IN:.1f}" for w, v in r.items() if w != "believes") + ".")
 
 
 def faults(Ws, ids, lot, S, TT, pooled, Q, O, k, on0, J0):
