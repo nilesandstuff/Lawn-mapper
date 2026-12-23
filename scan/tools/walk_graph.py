@@ -95,6 +95,11 @@ KNOBS = dict(
     wander=0.65,                # in a root second an axis: the phone's own path (0.42 to 0.91 measured)
     turn=0.14,                  # degrees a root second (0.10 to 0.18 measured)
     rise=0.25,                  # in a root second: its height
+    bend=0.0,                   # in an axis: how far a moment may stand from its part laid down WHOLE (0: not asked). The phone's path wanders a step at a
+                                # time but comes back (it knows places again): five real paths of 13 to 20 minutes lie 4.5 to 10.6 in off one
+                                # whole placing, where steps that never came back would be out by feet
+    turned=1.0,                 # degrees: the same for the way it is turned
+    slow=60.0,                  # s: moments nearer in time than this are bent alike: as many own words as a part has such spells
     same=3.0,                   # photo ties of the same two 8 s spells that count in full; the rest share that much say
     size=0.3,                   # per cent: how far a walk's size may lie from today's (the five paths of the second lot: 0.3 apart)
     apart=40.0,                 # s: a walk is not matched to itself closer in time than this (that would be the phone agreeing with itself)
@@ -519,6 +524,17 @@ class Yard:
             i, j, r, w = s.across(); one = np.ones(len(i)); w = w / (1 + (r * r * w).sum(1) / 16)[:, None] ** 2 if stiff <= 1 else w
             for x in range(4):
                 R += [base + np.arange(len(i))] * 2; C += [4 * j + x, 4 * i + x]; V += [one, -one]; res.append(r[:, x]); ww.append(w[:, x]); base += len(i)
+        # each moment near where its part laid down whole would have it (the whole taken from where the part now stands)
+        if K["bend"]:
+            D = np.zeros((s.n, 4)); w = np.zeros(s.n)
+            for x in s.parts:
+                k = np.arange(x["o"], x["o"] + x["m"])
+                if x["m"] >= 6 and free[k].any():
+                    X = s.cs[k] * math.exp(s.ls[x["w"]]); q, d, _ = rigid(X[:, :2], s.C[k, :2], rounds=1); D[k, :2] = s.C[k, :2] - spin(X[:, :2], q) - d; z = s.C[k, 2] - X[:, 2]; D[k, 2] = z - z.mean(); D[k, 3] = wrap(s.y[k] - q)
+                    w[k] = min(1., (x["b"] - x["a"]) / max(1, x["m"] - 1) / K["slow"])
+            v = np.array([K["bend"] / IN, K["bend"] / IN, .6 * K["bend"] / IN, math.radians(K["turned"])]) ** 2
+            for x in range(4):
+                R.append(base + np.arange(s.n)); C.append(4 * np.arange(s.n) + x); V.append(np.ones(s.n)); res.append(D[:, x]); ww.append(w / v[x]); base += s.n
         # what the photos say lies between two walks, the whole tie believed or not at once
         if s.T is not None and len(s.T["use"]):
             T = s.T; (Xa, ra, ya), (Xb, rb, yb) = s.end("a"), s.end("b"); D = np.c_[Xa - Xb, wrap(ya - yb - T["turn"])]; g = T["use"] & s.on[T["pa"]] & s.on[T["pb"]]; m = np.arange(len(g))

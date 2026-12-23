@@ -16,7 +16,7 @@ set -uo pipefail
 WHAT="$1"; shift
 CLEAN=""; TIE=""; PLACED=""; MADE=""; LEARN=drop; LEVEL=""; SURE=""; RULE=""; EVID=""; ONLY=""; AIRR=""; PHOTO=""; LOCKBOX=""; BENT=""; SELF=""
 if [ "$WHAT" = graph ]; then
-  GRIDS=yes; KN=(); for w in "$@"; do case "$w" in ties=*) node scan/tools/tune-r2.mjs get got "ties-${w#*=}.npz" > /dev/null || exit 1; KN+=(--ties "got/ties-${w#*=}.npz") ;; grids=no) GRIDS="" ;; anyway=yes) KN+=(--anyway) ;; selftest=yes) python -I scan/tools/walk_graph.py --selftest 2>&1 | tail -3 | cut -c1-890 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
+  GRIDS=yes; KN=(); TRY=(); for w in "$@"; do case "$w" in try=*) TRY+=("${w#try=}") ;; ties=*) node scan/tools/tune-r2.mjs get got "ties-${w#*=}.npz" > /dev/null || exit 1; KN+=(--ties "got/ties-${w#*=}.npz") ;; grids=no) GRIDS="" ;; anyway=yes) KN+=(--anyway) ;; selftest=yes) python -I scan/tools/walk_graph.py --selftest 2>&1 | tail -3 | cut -c1-890 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
   ARGS=(); [ -n "${ASKED:-}" ] || WALKS="$FIVE"
   node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
   node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-300
@@ -26,6 +26,14 @@ if [ "$WHAT" = graph ]; then
     if node scan/tools/tune-r2.mjs get got "lag-$W.npz" > /dev/null; then ARGS+=(--walk "raw-$W" "got/lag-$W.npz"); [ -d "pics/m1-$W" ] && ARGS+=("pics/m1-$W"); else ARGS+=(--walk "raw-$W" -); fi
   done
   echo "=============================================================="
+  # try=<name>:<knob>=<v>,<knob>=<v>: the same walks once more for each, kept as graph-<run><name>.tar; of each only the lines that judge it
+  if [ ${#TRY[@]} -gt 0 ]; then
+    for T in "${TRY[@]}"; do
+      N="${T%%:*}"; Q=(); for k in $(echo "${T#*:}" | tr ',' ' '); do [[ "$k" == *=* ]] && Q+=("--${k%%=*}" "${k#*=}"); done; rm -rf graph; echo "== $N: ${Q[*]}"
+      python -I scan/tools/walk_graph.py graph "${ARGS[@]}" "${KN[@]}" "${Q[@]}" 2>&1 | grep -E "THE PHOTOS|UPRIGHT|, GROUND|HALVES|THE GROUND, one|LEFT OUT|BELIEVE|Error|Trace|^  File|OUT \\(" | cut -c1-560
+      [ -f graph/graph.json ] && tar -cf "graph-$RUN$N.tar" graph && node scan/tools/tune-r2.mjs put "graph-$RUN$N.tar"
+    done; exit 0
+  fi
   python -I scan/tools/walk_graph.py graph "${ARGS[@]}" --lidar m1-lidar.json "${KN[@]}" 2>&1 | cut -c1-890
   [ -f graph/graph.json ] || exit 1
   tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
