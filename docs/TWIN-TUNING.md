@@ -610,3 +610,33 @@ see 26% against 46%); of the 3,189 cells dropped 29% (13 to 52) were truly there
 nearer the twin's on 1.4% of the lawn in June and 9% in April, farther on 8% and 14% (the mark set beforehand was 5% nearer, on the whole). NOT TAKEN: off for the maps.
 Why both can be true: a false branch and a true one a few feet beside it shade the lawn alike; taken away, both are gone. SPECULATION: what is wrong with
 far plant is its distance, not its being there, so the cure is a better distance (the other walks' sights of the same crown), not a cut.
+
+### 6.23 The laying-together attacked, mended, and built into the map's update (2026-12-23; S12 photos p4, l2; graph g9; tie tg9a-d; lay ly2, ly3)
+THE ATTACK. Two checkers planted faults of their own making in made-up yards and walks: 1,300 pairs of like pickets and boards, moved bins, window
+reflections, photos with a late pose, 31 sorts of trouble for the solve. What broke and was mended:
+  - photo_ties: marks all far off said themselves sure to 3.5 in and stood 4 to 50 off; a thing MOVED between two walks, two like things side by
+    side and reflections made ties that no single pair of photos can tell are wrong. Now a jury: ties of the same two walks near in time
+    speak for or against each other; the two photos' own depths are asked; a part of a walk tied by one narrow thing alone is not tied by it.
+  - walk_graph: the bend knob held a badly put walk back; shapes outvoted right photo ties where walks crowd; the held-out trials
+    leaked a little of what they held out; "three ties and it is in its place" counted a walk's ties to itself. NOW EACH PART OF A WALK IS MOVED ONLY WHEN
+    HELD-OUT TIES SHOW IT BETTER PLACED THAN TODAY; any other keeps today's placing and the log says why.
+WHAT IS STILL NOT KNOWN TO IT: a lot where everything that can be matched was moved the same way; a bend every walk shares; the size of them all.
+THE REAL LOTS AGAIN. Second lot: 1,049 ties kept of 1,182, against the twin 1.1 / 2.5 / 4.9 in apart (50 / 80 / 95%) and none over a foot (before the
+mending 1,416 ties, 1.2 / 2.7 / 5.4 and 1%). The solve (g9a, the setting of 6.19): held-out ties 14.7 in apart today, 4.0 laid together; 89% of
+the walking moved. The five walks against the twin 4.9, 8.4, 2.6, 2.6, 5.1 in, THE BEST YET (today's maps 17.6, 21.4, 7.3, 9.5, 15.5).
+HOW STIFF THE PHONE'S PATH IS HELD is each map's to choose (6.19). lay-pick.mjs solves both ways and takes the one that would leave the WHOLE map's walks
+nearest one another: held-out ties for the share of the walking it moves, today's distance for the rest. (By the ties alone the loose way won by
+0.3 in while moving 34% of the walking for 89%.) On four settings of the second lot its order is the twin's: stiff 6.1 in, the others 6.6, 7.0, 11.2.
+HOW IT RUNS (scan/tools/lay-walks.sh, called by S4 between placing and moving; twin-onref.mjs --plan and --move): each walk's depth frames found
+once and kept with the walk (lag.npz, mend-grids.tar); the photo ties; both solves; the pick. Then each walk moves by its onref.json with its mended
+grids laid over the old, and the walks so laid share ONE height on the lidar (ground-fix.mjs --laid). Each night starts from the last believed placing, so
+a map already good stays where it is and only what is new moves. ANYTHING THAT FAILS leaves every walk where the map had it.
+THE WAY BACK: S4's input `lay: no`, or LAY in scan-after-walk.yml; the ground's alone by `old: groundsquares`.
+
+### 6.24 The phone's own reference made from the laid walks (S12 refs rfn, rfo; tie trfn, trfo; 2026-12-23)
+What a phone fixes itself to while walking was built a walk at a time, each matched to the shape so far, and is bent by about 8 in (6.10). HARD, each walk of
+the second lot left out in turn and matched by stretches, as the map's update does, to a reference of the other four, then held against the twin:
+    the other four where the map has them    20.0, 20.1, 7.5, 9.6, 23.3 in; the bend all walks share there 12.7 in
+    the other four laid on one another       11.9, 14.3, 6.5, 6.7, 16.1 in; 7.1 in
+A third nearer, on every walk. So the reference is to be made again whenever the walks are laid (reference-laid.mjs keep; LAY_REF in S4), and the maps a
+phone is shown and the fix it gets are then in one frame. Squares only the old reference saw keep its points; the one replaced is a backup.
