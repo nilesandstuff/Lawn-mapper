@@ -1,0 +1,174 @@
+name: S13. The clean twin
+
+# THE TWIN MADE FIT TO JUDGE BY (core session, 2026-12-23; docs/TWIN-TUNING.md I4, I5, I6): both captures' depth pictures
+# read pass by pass, the walls, ground, trunks and crowns made into elements that say what each may judge, and the whole laid
+# on the map. Reads the Modal volume (reading it costs nothing) and private files; writes private files under
+# study/twin-tune/ with the run's name before them. Never writes over locked1, locked2, fill15 or tsdf7 (a view kept by
+# "page" takes a new name). The log carries counts, distances and shares only: no places.
+#   seeds    where to look for walls and trunks, from the locked view and its erasures
+#   shapes   each capture's own word on walls, trunks and ground, pass by pass
+#   air      each capture's own word on where the air is empty
+#   make     the elements, with the floors under every number
+#   onmap    the clean twin on the map; the lidar's roofs added, marked as borrowed
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: 'Which steps, by name (seeds shapes air make onmap), or all'
+        default: 'all'
+      run:
+        description: 'A name for this go (kept files carry it)'
+        default: 'c1'
+      words:
+        description: 'More words for the witness (say: --straight, for the trial without the lens bend)'
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan-twin-clean
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+  MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+  WALK: '1797627607573'
+  LOCKED: '1797627607573-mended2'
+  SECOND: '1797887116146-reg'
+  VOLUME: lawn-scan-video
+  RUN: ${{ inputs.run }}
+  WORDS: ${{ inputs.words }}
+
+jobs:
+  seeds:
+    if: ${{ inputs.steps == 'all' || contains(inputs.steps, 'seeds') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Where to look
+        run: |
+          set -o pipefail
+          bash scan/tools/twin-clean-get.sh check
+          pip install --quiet numpy scipy modal
+          node scan/tools/twin-r2.mjs parts "$WALK" twin reference-locked2.bin erased-reference-tsdf7.json erased-reference-fill15.json | tail -1
+          bash scan/tools/twin-clean-get.sh cameras locked "$LOCKED"
+          bash scan/tools/twin-clean-get.sh cameras second "$SECOND"
+          mkdir -p work
+          python -I scan/tools/tune_clean.py seeds work --view twin/reference-locked2.bin --erased twin/erased-reference-tsdf7.json twin/erased-reference-fill15.json --store store-locked store-second 2>&1 | cut -c1-890
+          for f in faces trunks cloud; do mv "work/$f.npz" "$RUN-$f.npz"; done
+          node scan/tools/tune-r2.mjs put "$RUN-faces.npz" "$RUN-trunks.npz" "$RUN-cloud.npz"
+
+  shapes:
+    needs: seeds
+    if: ${{ !cancelled() && !failure() && (inputs.steps == 'all' || contains(inputs.steps, 'shapes')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        cap: [locked, second]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Walls, trunks and ground, pass by pass (${{ matrix.cap }})
+        env:
+          CAP: ${{ matrix.cap }}
+        run: |
+          set -o pipefail
+          bash scan/tools/twin-clean-get.sh check
+          pip install --quiet numpy scipy numba modal
+          node scan/tools/twin-r2.mjs parts "$WALK" twin erased-reference-tsdf7.json erased-reference-fill15.json | tail -1
+          node scan/tools/tune-r2.mjs get got "$RUN-faces.npz" "$RUN-trunks.npz"
+          TAG="$LOCKED"; [ "$CAP" = second ] && TAG="$SECOND"
+          bash scan/tools/twin-clean-get.sh depth "$CAP" "$TAG"
+          FPS=$(cat "store-$CAP/fps" 2>/dev/null || echo 4)
+          MORE="--fps $FPS --erased twin/erased-reference-tsdf7.json twin/erased-reference-fill15.json $WORDS"
+          say() { cut -c1-890; }
+          python -I scan/tools/tune_witness.py ground "$CAP" "store-$CAP" "model-$CAP" "$RUN-passes-ground-$CAP.npz" $MORE 2>&1 | say
+          python -I scan/tools/tune_witness.py faces "$CAP" "store-$CAP" "model-$CAP" "got/$RUN-faces.npz" "$RUN-passes-faces-$CAP.npz" $MORE 2>&1 | say
+          python -I scan/tools/tune_witness.py trunks "$CAP" "store-$CAP" "model-$CAP" "got/$RUN-trunks.npz" "$RUN-passes-trunks-$CAP.npz" $MORE 2>&1 | say
+          node scan/tools/tune-r2.mjs put "$RUN-passes-ground-$CAP.npz" "$RUN-passes-faces-$CAP.npz" "$RUN-passes-trunks-$CAP.npz"
+
+  air:
+    if: ${{ inputs.steps == 'all' || contains(inputs.steps, 'air') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        cap: [locked, second]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Where the air was seen empty (${{ matrix.cap }})
+        env:
+          CAP: ${{ matrix.cap }}
+        run: |
+          set -o pipefail
+          bash scan/tools/twin-clean-get.sh check
+          pip install --quiet numpy scipy numba modal
+          node scan/tools/twin-r2.mjs parts "$WALK" twin erased-reference-tsdf7.json erased-reference-fill15.json | tail -1
+          TAG="$LOCKED"; [ "$CAP" = second ] && TAG="$SECOND"
+          bash scan/tools/twin-clean-get.sh depth "$CAP" "$TAG"
+          if [ "$CAP" = second ]; then
+            modal volume get "$VOLUME" "$LOCKED/out/dense-tsdf7.ply" known.ply > /dev/null
+            KNOWN="--known known.ply"
+          else
+            bash scan/tools/twin-clean-get.sh depth second "$SECOND"
+            KNOWN="--other second store-second model-second"
+          fi
+          FPS=$(cat "store-$CAP/fps" 2>/dev/null || echo 4)
+          python -I scan/tools/tune_witness.py air "$CAP" "store-$CAP" "model-$CAP" "$RUN-air-$CAP.npz" $KNOWN --fps "$FPS" --erased twin/erased-reference-tsdf7.json twin/erased-reference-fill15.json $WORDS 2>&1 | cut -c1-890
+          node scan/tools/tune-r2.mjs put "$RUN-air-$CAP.npz"
+
+  make:
+    needs: [shapes, air]
+    if: ${{ !cancelled() && !failure() && (inputs.steps == 'all' || contains(inputs.steps, 'make') || contains(inputs.steps, 'onmap')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: The elements, and their floors
+        env:
+          STEPS: ${{ inputs.steps }}
+        run: |
+          set -o pipefail
+          bash scan/tools/twin-clean-get.sh check
+          pip install --quiet numpy scipy numba
+          node scan/tools/twin-r2.mjs parts "$WALK" twin tapes.json | tail -1
+          mkdir -p work
+          node scan/tools/tune-r2.mjs get got "$RUN-faces.npz" "$RUN-trunks.npz" "$RUN-cloud.npz" "$RUN-passes-*" "$RUN-air-*"
+          for f in got/*; do n=$(basename "$f"); mv "$f" "work/${n#"$RUN"-}"; done
+          if [[ "$STEPS" == *all* || "$STEPS" == *make* ]]; then
+            python -I scan/tools/tune_witness.py floors "$RUN-floors.json" --ground work/passes-ground-locked.npz work/passes-ground-second.npz --faces work/passes-faces-locked.npz work/passes-faces-second.npz --trunks work/passes-trunks-locked.npz work/passes-trunks-second.npz --sure "$RUN-sure.npz" 2>&1 | cut -c1-890
+            node scan/tools/tune-r2.mjs put "$RUN-floors.json" "$RUN-sure.npz"
+            python -I scan/tools/tune_clean.py make work --tapes twin/tapes.json 2>&1 | cut -c1-890
+          else
+            node scan/tools/tune-r2.mjs get got "$RUN-clean.npz" "$RUN-clean.json"
+            mv "got/$RUN-clean.npz" work/clean.npz; mv "got/$RUN-clean.json" work/clean.json
+          fi
+          echo "== the clean twin on the map"
+          node scan/tools/twin-r2.mjs parts 1796674435810 raw meta.json | tail -1
+          node scan/tools/skyline-prep.mjs raw 2>&1 | cut -c1-600
+          python -I scan/tools/tune_onmap.py work/clean.npz raw/sky-points.bin work/twin-map.json --input raw/sky-input.json 2>&1 | cut -c1-890
+          python -I scan/tools/tune_clean.py roofs work --map work/twin-map.json --lidar raw/sky-points.bin 2>&1 | cut -c1-890
+          for f in clean.npz clean.json twin-map.json; do cp "work/$f" "$RUN-$f"; done
+          node scan/tools/tune-r2.mjs put "$RUN-clean.npz" "$RUN-clean.json" "$RUN-twin-map.json"

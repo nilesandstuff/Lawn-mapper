@@ -5,13 +5,17 @@ name: S12. The AR held against the twin
 # maps'. The log carries counts, distances and shares only: no places, no pictures, no notes.
 #   pack     the walks' raw parts (as the phone sent them) packed once, so later tasks take minutes
 #   locate   where each photo was taken, in the twin (Modal, about $1-2 for all of them; the AR allotment)
+#   lag      each old picture's depth and labels given their own moment's camera back (I1); mended copies kept
+#   place    each walk laid in the twin by its photos (I3), from the locate run named in words: locate=full1
+#   score    the scorecard (M0) on what the maps are given now, or on words: plants=<record name>. Needs a clean twin
+#            (S13) named in words: clean=c1
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
 #   list     what is kept
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | safe | list'
+        description: 'pack | locate | lag | place | score | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -26,9 +30,9 @@ on:
 permissions:
   contents: read
 
-# never beside a map's own update: both read the same bucket
+# one of a kind at a time
 concurrency:
-  group: scan-tune
+  group: scan-tune-${{ inputs.task }}
   cancel-in-progress: false
 
 env:
@@ -111,3 +115,60 @@ jobs:
           LIMIT=0; for w in $WORDS; do case "$w" in limit=*) LIMIT="${w#limit=}" ;; esac; done
           modal run scan/tools/tune_locate_modal.py --stills stills --out "locate-$RUN.json" --run "$RUN" --limit "$LIMIT" 2>&1 | grep --line-buffered -v -E "(f[0-9]{6}|key-[0-9]{4})\.jpg" | stdbuf -oL cut -c1-900
           node scan/tools/tune-r2.mjs put "locate-$RUN.json"
+      - name: The old pictures given their own moment back
+        if: ${{ inputs.task == 'lag' }}
+        run: |
+          set -o pipefail
+          pip install --quiet numpy scipy
+          if [ "$WALKS" != "$REPLAY" ]; then
+            node scan/tools/study-r2.mjs get "$PACK" pack
+            cat pack/study-pack-* | tar -xf - --wildcards '*/key-*.rdepth' '*/key-*.sdepth' '*/key-*.depth' '*/key-*.sem' && rm -rf pack
+          fi
+          for W in ${WALKS//,/ }; do
+            echo "=============================================================="; echo "walk $W"
+            node scan/tools/tune-r2.mjs get got "raw-$W.tar.*"
+            cat got/raw-$W.tar.* | tar -xf - && rm -rf got
+            P="m1-$W"; [ -d "$P" ] || P="raw-$W"
+            python -I scan/tools/tune_lag.py "raw-$W" "$P" "lag-$W.npz" --mend "mend-$W" 2>&1 | cut -c1-890
+            [ -f "lag-$W.npz" ] || continue
+            tar -cf "mend-$W.tar" "mend-$W"
+            node scan/tools/tune-r2.mjs put "lag-$W.npz" "mend-$W.tar"
+            rm -rf "raw-$W" "$P" "mend-$W" "mend-$W.tar"
+          done
+      - name: The walks laid in the twin by their photos
+        if: ${{ inputs.task == 'place' }}
+        run: |
+          set -o pipefail
+          pip install --quiet numpy scipy
+          LOC=""; for w in $WORDS; do case "$w" in locate=*) LOC="${w#locate=}" ;; esac; done
+          [[ "$LOC" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: locate=<the locate run's name>"; exit 1; }
+          node scan/tools/tune-r2.mjs get got "locate-$LOC.json"
+          one() {
+            node scan/tools/tune-r2.mjs get "got-$1" "raw-$1.tar.*" > /dev/null
+            cat "got-$1"/raw-$1.tar.* | tar -xf - --wildcards '*/meta.json' '*/track-*' '*/cloud-*' '*/labels-*' '*/keys-*' && rm -rf "got-$1"
+            python -I scan/tools/tune_place.py "got/locate-$LOC.json" "raw-$1" "$1" "walk-$1-$RUN.npz" 2>&1 | cut -c1-890 > "said-$1.txt" || echo "FAILED" >> "said-$1.txt"
+          }
+          export -f one; export LOC RUN
+          printf '%s\n' ${WALKS//,/ } | xargs -P 3 -I{} bash -c 'one {}'
+          for W in ${WALKS//,/ }; do echo "=============================================================="; echo "walk $W"; cat "said-$W.txt"; done
+          node scan/tools/tune-r2.mjs put $(ls walk-*-"$RUN".npz)
+          ! grep -l "^FAILED" said-*.txt
+      - name: The scorecard
+        if: ${{ inputs.task == 'score' }}
+        run: |
+          set -o pipefail
+          pip install --quiet numpy scipy
+          CLEAN=""; PLACED=""; REC=""; MORE=""
+          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; plants=*) REC="${w#plants=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; esac; done
+          [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
+          node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1
+          node scan/tools/tune-score.mjs grid grid raw 2>&1 | cut -c1-890
+          node scan/tools/tune-r2.mjs get got "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz" "$CLEAN-clean.npz" "$CLEAN-clean.json" "$CLEAN-twin-map.json"
+          WALKS_AT=""
+          if [ -n "$PLACED" ]; then node scan/tools/tune-r2.mjs get got-walks "walk-*"; WALKS_AT="--walks $(ls got-walks/walk-*-"$PLACED".npz | tr '\n' ' ')"; fi
+          mv "got/$CLEAN-clean.npz" got/clean.npz; mv "got/$CLEAN-clean.json" got/clean.json
+          python -I scan/tools/tune_evidence.py grid "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" got/clean.npz "got/$CLEAN-twin-map.json" evidence $WALKS_AT 2>&1 | cut -c1-890
+          P=grid/grid-plants.json
+          if [ -n "$REC" ]; then node scan/tools/tune-r2.mjs get got "$REC"; P="got/$REC"; fi
+          node scan/tools/tune-score.mjs score grid evidence "$P" "score-$RUN.json" $MORE 2>&1 | cut -c1-890
+          node scan/tools/tune-r2.mjs put "score-$RUN.json"

@@ -7,20 +7,29 @@
  *   node scan/tools/tune-r2.mjs get <dir> <name|prefix*>...  those files into <dir> (an error when a plain name is not there)
  *   node scan/tools/tune-r2.mjs list                       names, sizes and days
  *
+ * A file over 90 MB is kept in pieces (<name>.p00, .p01...; Cloudflare's own door takes no more at once) and joined again
+ * when it is read by its plain name or by a prefix that matches it.
+ *
  * Counts, sizes and the files' own names only are printed.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { API, BUCKET, account, list, readObject, writeObject } from './twin-r2.mjs';
+import { API, BUCKET, account, deleteObject, list, readObject, writeObject } from './twin-r2.mjs';
 
-const PRE = 'study/twin-tune/';
+const PRE = 'study/twin-tune/', PIECE = 90e6, piece = (n) => n.replace(/\.p\d\d$/, '');
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === 'put') {
   let bytes = 0;
+  const was = await list(`${API}/accounts/${await account(process.env.CLOUDFLARE_API_TOKEN)}/r2/buckets/${BUCKET}`, process.env.CLOUDFLARE_API_TOKEN, PRE);
   for (const f of rest) {
     if (!/^[a-z0-9][a-z0-9._-]{0,80}$/.test(basename(f))) throw new Error('a name of small letters, figures, . _ -');
     const b = readFileSync(f);
-    await writeObject(BUCKET, PRE + basename(f), b);
+    if (b.length <= PIECE) await writeObject(BUCKET, PRE + basename(f), b);
+    else for (let i = 0; i * PIECE < b.length; i++) await writeObject(BUCKET, `${PRE}${basename(f)}.p${String(i).padStart(2, '0')}`, b.subarray(i * PIECE, (i + 1) * PIECE));
+    if (b.length > PIECE) console.log(`  kept in ${Math.ceil(b.length / PIECE)} pieces.`);
+    // what an earlier keeping of the same name left that this one did not write over (more pieces, or the whole)
+    const n = basename(f), mine = b.length <= PIECE ? new Set([n]) : new Set(Array.from({ length: Math.ceil(b.length / PIECE) }, (_, i) => `${n}.p${String(i).padStart(2, '0')}`));
+    for (const o of was) { const x = o.key.slice(PRE.length); if (piece(x) === n && !mine.has(x)) await deleteObject(BUCKET, o.key); }
     bytes += b.length;
   }
   console.log(`Tuning files kept: ${rest.length}, ${(bytes / 1e6).toFixed(1)} MB.`);
@@ -34,7 +43,7 @@ if (cmd === 'put') {
     mkdirSync(dir, { recursive: true });
     const want = [];
     for (const n of names) {
-      const got = n.endsWith('*') ? have.filter((o) => o.name.startsWith(n.slice(0, -1))) : have.filter((o) => o.name === n);
+      const got = n.endsWith('*') ? have.filter((o) => o.name.startsWith(n.slice(0, -1))) : have.filter((o) => o.name === n || (piece(o.name) === n && !have.some((q) => q.name === n)));
       if (!got.length && !n.endsWith('*')) { console.log(`not kept yet: ${n}`); process.exit(1); }
       want.push(...got.map((o) => o.name));
     }
@@ -42,6 +51,10 @@ if (cmd === 'put') {
     await Promise.all(Array.from({ length: 3 }, async () => {
       while (i < want.length) { const n = want[i++], b = await readObject(BUCKET, PRE + n); if (!b) throw new Error(`could not be read: ${n}`); writeFileSync(join(dir, n), b); bytes += b.length; }
     }));
+    for (const n of new Set(want.filter((x) => piece(x) !== x).map(piece))) {
+      const parts = want.filter((x) => piece(x) === n && x !== n).sort();
+      writeFileSync(join(dir, n), Buffer.concat(parts.map((x) => readFileSync(join(dir, x))))); parts.forEach((x) => rmSync(join(dir, x)));
+    }
     console.log(`Tuning files read: ${want.length}, ${(bytes / 1e6).toFixed(1)} MB.`);
   }
 } else { console.log('tune-r2: put|get|list'); process.exit(1); }
