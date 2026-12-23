@@ -1,0 +1,72 @@
+name: S11. A view of the video reference mended by hand and locked
+
+# A VIEW THE OWNER RUBBED OUT IN, KEPT UNDER ANOTHER NAME WITH THE RUBBING OUT DONE FOR GOOD (core session, 2026-12-23;
+# scan/tools/view_mend.py says why and how). It works on the page's own file: nothing is fused or drawn again, so what
+# comes out is the very view the owner looked at. With the words it can mend one pole (its messed-up top taken out and
+# its own lower part copied up, as a layer that says it is made up). A view already kept under the new name is never
+# written over. The log carries counts, heights and distances only.
+on:
+  workflow_dispatch:
+    inputs:
+      walk:
+        description: 'The walk the view is kept beside'
+        default: '1797627607573'
+      from:
+        description: 'The view the owner rubbed out in'
+        default: 'fill15'
+      keep_as:
+        description: 'The name the mended view is kept under (never one that exists)'
+        default: ''
+      words:
+        description: 'look (say what is found, write nothing); lock; pole=<k>; top=<ft>; from=<ft>; to=<ft>; reach=<in>'
+        default: 'look'
+
+permissions:
+  contents: read
+
+jobs:
+  view:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: The view, mended
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WALK: ${{ inputs.walk }}
+          FROM: ${{ inputs.from }}
+          NAME: ${{ inputs.keep_as }}
+          WORDS: ${{ inputs.words }}
+        run: |
+          set -o pipefail
+          [[ "$WALK" =~ ^[0-9]{13}$ ]] || { echo "not a walk id"; exit 1; }
+          [[ "$FROM" =~ ^[a-z0-9-]{1,49}$ ]] || { echo "from: a view's name"; exit 1; }
+          [[ "$WORDS" =~ ^[a-z0-9=.\ ]*$ ]] || { echo "the words: letters, numbers, = and . only"; exit 1; }
+          LOOK=no; case " $WORDS " in *" look "*) LOOK=yes ;; esac
+          if [ "$LOOK" = no ]; then
+            [[ "$NAME" =~ ^[a-z0-9-]{1,49}$ ]] && [ "$NAME" != "$FROM" ] || { echo "keep_as: a new name for the mended view"; exit 1; }
+          else
+            NAME="${NAME:-look}"
+          fi
+          pip install --quiet numpy scipy
+          node scan/tools/twin-r2.mjs parts "$WALK" twin "reference-$FROM.bin" "erased-reference-$FROM.json" tapes.json | tail -1
+          [ -f "twin/reference-$FROM.bin" ] || { echo "no view of that name beside the walk"; exit 1; }
+          if [ "$LOOK" = no ]; then
+            node scan/tools/twin-r2.mjs parts "$WALK" was "reference-$NAME.bin" | tail -1
+            [ ! -f "was/reference-$NAME.bin" ] || { echo "a view is already kept as $NAME: it is not written over (a later locking takes a new name)"; exit 1; }
+          fi
+          echo "=============================================================="
+          python -I scan/tools/view_mend.py twin "$FROM" "$NAME" $WORDS | cut -c1-3000
+          if [ "$LOOK" = no ]; then
+            ls "out/reference-$NAME.bin" > /dev/null 2>&1 || { echo "nothing to keep"; exit 1; }
+            node scan/tools/twin-r2.mjs put "$WALK" "out/reference-$NAME.bin" "out/reference-$NAME.json"
+            echo "--------------------------------------------------------------"
+            echo "See it: /reference.html?walk=$WALK&made=$NAME"
+          fi
