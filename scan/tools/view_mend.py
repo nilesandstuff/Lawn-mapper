@@ -172,7 +172,7 @@ def pole_at(P, ends, lo=1.0, hi=5.0):
                 thin=bool(len(rr) >= 40 and r90 < 0.2032 and cover >= 0.7))
 
 
-def profile(P, pole, top_ft=30.0):
+def profile(P, pole, top_ft=60.0):
     """Half a foot at a time up the pole's line: [(ft, n within 6 in, within 12 in, within 24 in, the middle distance
     off the line of those within 12 in (in), how far their middle stands off the line (in))]."""
     r, s = radial(P, pole["c"], pole["d"])
@@ -190,7 +190,7 @@ def profile(P, pole, top_ft=30.0):
     return rows
 
 
-def plumb(P, grp, pole, top_ft=30.0):
+def plumb(P, grp, pole, top_ft=60.0):
     """Half a foot at a time against the PLUMB line through the pole's foot (so a lean or a bend shows as it is), the
     points of each group apart (grp: 0 the locked layers, 1 what another walk added): [(ft, [(n within a foot, its
     middle's offset along the frame's two level axes (in), its spread about that middle (in)) for each group])]."""
@@ -316,7 +316,7 @@ def main():
     for k, (rows_, tp) in enumerate(pl, 1):
         e = E3[rows_]
         c2 = e[:, [0, 2]].mean(0)
-        near = see & (np.hypot(P[:, 0] - c2[0], P[:, 2] - c2[1]) < 1.0) & (P[:, 1] > e[:, 1].min() - 3.0) & (P[:, 1] < e[:, 1].max() + 10.0)
+        near = see & (np.hypot(P[:, 0] - c2[0], P[:, 2] - c2[1]) < 1.0) & (P[:, 1] > e[:, 1].min() - 3.0) & (P[:, 1] < e[:, 1].max() + 20.0)
         Q = P[near]
         po = pole_at(Q, e, lo, hi) if len(Q) else None
         if po is None:
