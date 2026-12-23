@@ -234,7 +234,7 @@ jobs:
         if: ${{ inputs.task == 'make' }}
         run: |
           set -o pipefail
-          pip install --quiet numpy scipy pillow
+          pip install --quiet numpy scipy pillow numba "opencv-python-headless==4.10.0.84"
           node scan/tools/study-r2.mjs get "$PACK" pack
           mkdir base && cat pack/study-pack-* | tar -xf - -C base && rm -rf pack
           for W in $(sed 's/m1-//g' base/m1-dirs.txt); do

@@ -41,7 +41,7 @@ export FAR; export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}
 for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
 # sky=<places>:<cm bare>:<cm in leaf>: the walks' plants and the lidar's crowns shaved by what the photos see straight through to the sky (sky_open.py layer), as S4 does
 SK=(); if [ -n "$SKY" ]; then A=(); for D in $DIRS; do [ -d "raw-${D#m1-}" ] && A+=(--walk "raw-${D#m1-}" "$D"); [ -f "$F/yard-kinds.json" ] && [ ! -f "$D/yard-kinds.json" ] && cp "$F/yard-kinds.json" "$D/"; done; IFS=: read -r SP SB SL <<< "$SKY"
-  python -I scan/tools/sky_open.py layer m1-sky.json m1-lidar.json "${A[@]}" --places "$SP" --wide "$(python3 -c "print($SB/100)")" --leaf "$(python3 -c "print($SL/100)")" 2>&1 | cut -c1-890; [ -s m1-sky.json ] && SK=(--sky m1-sky.json); fi
+  python -I scan/tools/sky_open.py layer m1-sky.json m1-lidar.json "${A[@]}" --places "$SP" --wide "$(python3 -c "print($SB/100)")" --leaf "$(python3 -c "print($SL/100)")" 2>&1 | cut -c1-890; [ -s m1-sky.json ] || { echo "THE SKY WAS ASKED FOR AND NOT MADE: no map"; exit 1; }; SK=(--sky m1-sky.json); fi
 FR=(); [ -n "$FAR" ] && FR=(--far "plants-far.json:${FAR#*:}")
 node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json "${SK[@]}" "${FR[@]}" | cut -c1-890
 ADE="--ade"; [ -f "$F/yard-kinds.json" ] && ADE="--ade --deck-label"
