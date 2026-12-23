@@ -55,7 +55,7 @@ solve() { # <name> <knobs...>
   local N="$1"; shift; echo "THE PHONE'S PATH HELD $N ($*):"
   timeout 60m python -I scan/tools/walk_graph.py "$WORK/graph-$N" "${G[@]}" --ties "$WORK/ties.npz" "$@" > "$WORK/graph-$N.txt" 2>&1; grep -E "$SEE" "$WORK/graph-$N.txt" | cut -c1-700
 }
-# (--today: a moment far from any tie is held loosely to where the map has it, 15 in; without it the first lot refused itself, 6.25)
+# (--today: a moment far from any tie is held loosely to where the map has it, 15 in; without it the first lot refused itself, 6.23)
 solve stiff --bend 3 --wander 0.4 --turn 0.1 --votes 1 --today 15
 solve loose --bend 0 --wander 0.65 --turn 0.14 --votes 1 --today 15
 rm -rf "$WORK/graph"; node scan/tools/lay-pick.mjs "$WORK" stiff,loose "${IDS[@]}" || exit 0

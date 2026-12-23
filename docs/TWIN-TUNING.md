@@ -632,6 +632,12 @@ the walking moved. The five walks against the twin 4.9, 8.4, 2.6, 2.6, 5.1 in, T
 HOW STIFF THE PHONE'S PATH IS HELD is each map's to choose (6.19). lay-pick.mjs solves both ways and takes the one that would leave the WHOLE map's walks
 nearest one another: held-out ties for the share of the walking it moves, today's distance for the rest. (By the ties alone the loose way won by
 0.3 in while moving 34% of the walking for 89%.) On four settings of the second lot its order is the twin's: stiff 6.1 in, the others 6.6, 7.0, 11.2.
+THE FIRST LOT REFUSED ITSELF (lay ly3), RIGHTLY ASKED AND WRONGLY ANSWERED. Asked part by part, only 23% of its walking could be shown better placed, though its
+held-out ties went from 15.3 to 5.5 in: its walks are older, jump more, and several run far from any tie, where nothing but the phone's own path says where they
+went, and that wanders. There today's map, 10 to 20 in out, is the better witness. So a moment far from any tie is held, LOOSELY (15 in an axis, one error to 15 m
+walked, outvoted when far off), to where the map has it (walk_graph.py --today; on a made-up lot tied near the walks' beginning only: 22.9 in off past the
+ties without it, 12.4 with it, today's own 24.6). THE FIRST LOT with it (graph l1j): 48% of the walking moved, held-out ties 15.0 -> 7.3 in, the halves 6.3 in apart, the
+ground's passes 3.9 / 8.7 -> 1.6 / 3.8 in. THE SECOND, by the twin (tie tg10a-c): the stiff way 6.2 in (6.1 without), the loose 7.7 (11.2 without). In both ways of solving now.
 HOW IT RUNS (scan/tools/lay-walks.sh, called by S4 between placing and moving; twin-onref.mjs --plan and --move): each walk's depth frames found
 once and kept with the walk (lag.npz, mend-grids.tar); the photo ties; both solves; the pick. Then each walk moves by its onref.json with its mended
 grids laid over the old, and the walks so laid share ONE height on the lidar (ground-fix.mjs --laid). Each night starts from the last believed placing, so
@@ -645,3 +651,11 @@ the second lot left out in turn and matched by stretches, as the map's update do
     the other four laid on one another       11.9, 14.3, 6.5, 6.7, 16.1 in; 7.1 in
 A third nearer, on every walk. So the reference is to be made again whenever the walks are laid (reference-laid.mjs keep; LAY_REF in S4), and the maps a
 phone is shown and the fix it gets are then in one frame. Squares only the old reference saw keep its points; the one replaced is a backup.
+
+### 6.26 The lens 2% longer, and no smoothed depth past 10 ft: neither is taken (make b5; score s8; graph g9a; 2026-12-23)
+Two of 6.14's "likely, not yet a rule", tried on the product with the walks laid together (TUNE_NEW=lens=1.02, fill=3; scan/tools/tune_new.py):
+  - THE LENS: 0.2% of the lawn's light moves; the ground 3,187 sq ft believed for 3,198, as far off the twin; walls the same. Nothing gained, nothing lost. The phone's
+    own length stays: the photos' matching uses 1.02 (photo_ties.py `longer`), where it was measured.
+  - THE FILL cut at 10 ft: 259 sq ft less solid, false cells 1,227 for 1,181, the light nearer on 1.1% of the lawn in June and farther on 2.1%. What the smoothed
+    depth fills is often wrong, and what it leaves empty is wrong oftener. The fill stays to 12 ft.
+  - AND A WALL THINNED ACROSS ITS RUN (6.17), tried again on laid walks (map lt of score s6): the wall in air the twin saw 45 sq ft for 47. Not worth a rule. Off.
