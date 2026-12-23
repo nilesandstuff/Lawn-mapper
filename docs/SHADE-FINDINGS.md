@@ -1795,6 +1795,21 @@ doubtful), and the floor change does nothing useful. NOT MEASURED: whether the 7
 labelled crowns are buildings (only a sample of each lot's trees is labelled, so they may still be unlabelled crowns);
 the footprint check of finding 24 would say. Nothing changed in the rule.
 
+THE SAME DAY, THE FOOTPRINT CHECK (Overture's building outlines over each lot, read with water/lib/overture.js, the
+latest release; a column is "in" when its middle is inside an outline, "near" when one of its 8 neighbours is). On the
+12 lots where SOLID_TREE_SPLIT 0.35 adds building (801 columns this run; the lidar tiles come back a little different
+each time, 797 before):
+  - the columns the rule calls building now, as shipped: 73% in an outline, 86% in or near one (34,478 columns);
+  - the columns 0.35 adds: 23% in an outline, 44% in or near one (184 and 172 of 801). C35 adds 60 and none is in or
+    near an outline; B17 (42 of 74 in) and C80 (22 of 51) do best;
+  - of the outline columns the shipped rule misses (2,903 on these lots), 0.35 finds 177 (6%).
+So the new columns are buildings far less often than the ones the rule already calls building, and about 445 of them
+lie a metre or more from any outline. Overture's outlines miss some real buildings (sheds, new houses; C21/C22's
+strips may have none), so "not in an outline" is not proof of a tree; but the gap (23% against 73%) is too wide to
+be that alone. Applied everywhere, 0.35 adds more doubtful building than real. The second lot's case (a nine-year-old
+leaf-off flight with trees over the roof) may be one that a split change gated on an outline would serve; NOT TRIED,
+and it would make Overture a source of the shared rule, which is the owner's call. Nothing changed in the rule.
+
 ### 38. The lidar refined by a yard walk: a fused file, the walk saying where, the lidar how dense (2026-11-23)
 
 The owner: "I do actually want the AR to override/correct/refine the lidar. The lidar is coarse, messes up the edges
