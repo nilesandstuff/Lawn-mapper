@@ -4,11 +4,15 @@
 # (scan-after-walk.yml); the labels are the pack's. Run in a folder holding the pack (m1-*, m1-dirs.txt...), raw-<walk>
 # folders, and mend-<walk> folders when asked for.
 #   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes]
+# study: surfaces.py's words. The live rules (default) unless said, and words beside them; study=none for none of them.
+# (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
+# made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # frozen=yes: the walks as the pack has them (not moved again): what the code of that day did to them stays.
 set -uo pipefail
 MAP="$1"; OUT="$2"; shift 2
-OLD=""; NEW=""; MEND=no; ONLY=""; STUDY=""; FROZEN=no
+OLD=""; NEW=""; MEND=no; ONLY=""; STUDY=default; FROZEN=no
 for w in "$@"; do case "$w" in old=*) OLD="${w#old=}" ;; new=*) NEW="${w#new=}" ;; mend=*) MEND="${w#mend=}" ;; study=*) STUDY="${w#study=}" ;; only=*) ONLY="${w#only=}" ;; frozen=*) FROZEN="${w#frozen=}" ;; esac; done
+[ "$STUDY" = none ] && STUDY=""
 export TUNE_OLD="${OLD//+/ }" TUNE_NEW="${NEW//+/ }" SURF_STUDY="${STUDY//+/ }"
 mkdir -p "$OUT"
 DIRS=$(xargs < m1-dirs.txt)      # (S4 writes a space before the first)
