@@ -354,3 +354,27 @@ plants is changed on these numbers. By them the two plant mends lose about as ma
 has empty (right 1,084 -> 864, false 158 -> 136), which would be a reason to doubt them if it could be believed.
 BEING BUILT: the video solves' own sight lines (every matched point says the air between it and the camera was open), and shares
 corrected for how often the twin can say either thing.
+
+### 6.10 The held stretches on the two walks they were not chosen on: NOT PASSED; and what the bend is made of (S12 place p2, tie t2)
+All five walks and the replay laid in the twin (after the locator's second pass). Photos kept: 169 of 900, 194 of 797, 252 of 698,
+157 of 713, 259 of 796; replay 122 of 557.
+HARD, G0 of 6.7 answered: 1796674435810 17.9 -> 16.9 in the middle (one in twenty 42.7 -> 36.5), 1796846156385 21.3 -> 17.0 (34.4 ->
+32.8): better on both, one in twenty not worse, 13.5% taken together where 15% was written down. IT DOES NOT PASS, and stays off
+(twin-onref.mjs HOLD = false). (One placing for the whole walk between jumps would have been 27% better on the two; it was not
+what was written down, so it is not taken either.)
+HARD, all five: as shipped 14.6 in in the middle, 28.8 on one in twenty; held over 394 ft 11.4 / 24.3; one for the whole walk 10.6 /
+23.2; the phone's own path by itself (its own turn, shift, size, tilt) 8.2, 10.6, 4.8, 4.3, 8.4.
+HARD, WHOSE BEND IT IS (each walk's own turn and shift out, 13 ft tiles two walks or more passed, rms):
+      as shipped                 14.9 in, of which 9.2 (7.3 to 11.0) the same for different walks at one place, 11.7 each walk's own
+      held over 394 ft           11.9, 7.0 (5.3 to 8.6), 9.7
+      one for the whole walk     11.4, 4.8 (2.2 to 6.4), 10.3
+  A phone's own drift is not shared by walks on different days, so the 4.8 in of whole walks is the twin's own bend and what else
+  is common; the rest of the 9.2, about 8 in rms, is THE MAP'S REFERENCE SHAPE BEING BENT, and every walk laid on it takes the bend.
+  (So the twin's own bend is under 5 in rms over the lot, which is also the limit of this measure.)
+DECISION: neither holding nor one placing a walk is pursued further; both leave each walk's own drift in. Being built instead:
+all the walks of a map laid on one another at once (scan/tools/walk_graph.py): the phone's own steps, as stiff as they were
+measured, and a shape match wherever two stretches saw the same thing. No twin and no lidar in it. Its pass mark, written now:
+  measure: the middle distance as in 6.7, all five walks, against as shipped (14.6) AND against one placing a walk (10.6).
+  passes when: under 10.6 x 0.75 = 8.0 in in the middle, one in twenty under 23.2, better than as shipped on every walk; the
+  walks' own ground passes agree better than 1.5 / 3.3 / 6.7 (6.8), and no fewer squares are believed; on the FIRST lot (no
+  twin) its walks' ground passes and plants in step no worse than as shipped.
