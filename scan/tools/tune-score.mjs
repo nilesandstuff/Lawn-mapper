@@ -861,7 +861,14 @@ const same = (a, b) => { const A = a.arrays, B = b.arrays; for (const k of ['mu'
  * returned. `need`: the fewest twin-seen cells a zone needs for its lawn to be counted in the light.
  * `draws`: how many truths are drawn for the light both ways (0: none).
  */
-export async function score({ G, ev: seen, plants, against = null, only = null, lockbox = false, set = null, need = 20, draws = 8 }) {
+/** The model shaved by the sky (sky_open.py flat: percent of each cell the photos see straight through to the sky): the lidar's own roofs and structures are left alone. */
+export function shavedBy(m, sky, base) {
+  const { mu, muOn, kind } = m.arrays, nz = mu.length / kind.length, a = Float32Array.from(mu), b = muOn ? Float32Array.from(muOn) : null, k0 = base.arrays.kind; let cells = 0;
+  for (let i = 0; i < sky.length; i++) { if (!sky[i]) continue; const f = (i / nz) | 0; if (k0[f] === 1 || k0[f] === 4) continue; const s = 1 - sky[i] / 100; if (a[i] > 0) cells++; a[i] *= s; if (b) b[i] *= s; }
+  return { ...m, arrays: { ...m.arrays, mu: a, ...(b ? { muOn: b } : {}) }, shaved: cells };
+}
+
+export async function score({ G, ev: seen, plants, against = null, only = null, lockbox = false, set = null, need = 20, draws = 8, sky = null }) {
   const t0 = Date.now(), secs = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
   /* the point the walks' metres are measured from: their own when they were lent from another map (shade.js) */
   const from = (p) => (Array.isArray(p.origin) && p.origin.every(Number.isFinite) && p.origin.length === 2 ? p.origin : G.origin), origin = from(plants);
@@ -879,7 +886,8 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
   say(`  The twin has an answer for ${num(sees)} cells of ${num(all_)} (${pct(sees, all_)}); ${pct(flips, sees)} of those answers would change with the twin a cell to the side, and are not among the "sure ones". ${num(gaps)} empty cells more are openings inside a crown, neither right nor wrong.`);
 
   const sides = await sidesOf(plants, origin, grid);
-  const base = fuseAs('lidar', lidar, plants, origin, sides, F, Fstill), all = fuseAs('all', lidar, plants, origin, sides, F, Fstill);
+  const base = fuseAs('lidar', lidar, plants, origin, sides, F, Fstill), plain = fuseAs('all', lidar, plants, origin, sides, F, Fstill), all = sky ? shavedBy(plain, sky, base) : plain;
+  if (sky) { say(`  SHAVED BY THE SKY: ${num(all.shaved)} of its cells lie in air the walks' photos see straight through. Set beside the same model not shaved; the other sources are not asked.`); only = []; against = null; }
   const roof = Uint8Array.from(base.arrays.kind, (k) => (k === 1 || k === 4 ? 1 : 0)), fz = all.meta.fused;
   say(`  The fusing as shipped: ${num(fz.refined)} refined, ${num(fz.added)} added, ${num(fz.trimmed)} trimmed (${num(fz.trimmedBare)} by air empty in any season), ${fz.moved.length} trees moved, ${fz.removed.length} gone, ${num(fz.structuresAdded)} of wall and ${num(fz.decksAdded)} of deck added, ${num(fz.notBuilt)} lidar built cells taken away, ground on ${num(fz.ground?.walkedCells || 0)} (${secs()}).`);
   out.fused = { refined: fz.refined, added: fz.added, trimmed: fz.trimmed, trimmedBare: fz.trimmedBare, moved: fz.moved.length, gone: fz.removed.length, structuresAdded: fz.structuresAdded, decksAdded: fz.decksAdded, notBuilt: fz.notBuilt, groundCells: fz.ground?.walkedCells || 0 };
@@ -900,6 +908,7 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
     records.push([against, from2, sides2]); wasSolid = sides2.built?.solid || null;
     models.change = old; pairs.change = ['change', 'all'];
   }
+  if (sky) { models.change = plain; pairs.change = ['change', 'all']; wasSolid = sides.built?.solid || null; }
   if (wanted.includes('boxes') || wanted.includes('moves')) models.moves = fuseAs('moves', lidar, plants, origin, sides, F, Fstill);
   for (const k of wanted) { models[k] ??= fuseAs(k, lidar, plants, origin, sides, F, Fstill); pairs[k] = [k, k === 'boxes' ? 'moves' : 'all']; }
   const does = Object.keys(pairs).filter((k) => !same(models[pairs[k][0]], models[pairs[k][1]])), idle = Object.keys(pairs).filter((k) => !does.includes(k));
@@ -1436,15 +1445,15 @@ async function main() {
   if (cmd === 'yard') { await writeYard(rest[0]); return; }
   if (cmd === 'grid') { if (rest.length < 2) throw new Error('grid <out dir> <walk folder or id>'); return gridFromBuckets(rest[0], rest[1]); }
   if (cmd === 'score') {
-    const only = opt('--only'), set = opt('--set'), need = opt('--need'), draws = opt('--draws'), against = opt('--against'), lockbox = flag('--lockbox');
+    const only = opt('--only'), set = opt('--set'), need = opt('--need'), draws = opt('--draws'), against = opt('--against'), lockbox = flag('--lockbox'), skyf = opt('--sky');
     const [gd, ed, pl, outFile] = rest;
     if (rest.length !== 4 || rest.some((x) => x.startsWith('--'))) throw new Error('score <grid dir> <evidence dir> <plants record or run folder> <out json>');
     for (const [k, v] of [['--need', need], ['--draws', draws]]) if (v != null && !(Number(v) >= 0)) throw new Error(`${k}: a number, 0 or more`);
     const list = only ? only.split(',').filter(Boolean) : null;
     const odd = (list || []).filter((k) => !SOURCES.includes(k));
     if (odd.length) throw new Error(`--only: ${SOURCES.join(', ')}`);
-    const G = await readGrid(gd), ev = readEvidence(ed, G);
-    const out = await score({ G, ev, plants: readPlants(pl), against: against ? readPlants(against) : null, only: list, lockbox, set: set ? Object.fromEntries(set.split(',').map((x) => { const [k, v] = x.split('='); return [k.toUpperCase(), v]; })) : null, ...(need ? { need: Number(need) } : {}), ...(draws ? { draws: Number(draws) } : {}) });
+    const G = await readGrid(gd), ev = readEvidence(ed, G), sky = skyf ? new Uint8Array(readFileSync(skyf)) : null; if (sky && sky.length !== G.w * G.h * G.nz) throw new Error('--sky: not of this grid');
+    const out = await score({ sky, G, ev, plants: readPlants(pl), against: against ? readPlants(against) : null, only: list, lockbox, set: set ? Object.fromEntries(set.split(',').map((x) => { const [k, v] = x.split('='); return [k.toUpperCase(), v]; })) : null, ...(need ? { need: Number(need) } : {}), ...(draws ? { draws: Number(draws) } : {}) });
     writeFileSync(outFile, JSON.stringify(out));
     return;
   }

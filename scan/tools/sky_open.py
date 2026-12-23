@@ -10,6 +10,7 @@ video twin can say whether a cut was right.
 
   python -I scan/tools/sky_open.py make <out.npz> <grid dir> --walk <raw walk dir> <photos dir> [--walk ...] [--<knob> <v>]
   python -I scan/tools/sky_open.py judge <open.npz> <evidence dir> <grid dir>
+  python -I scan/tools/sky_open.py flat <open.npz> <out.u8> [--wide <m>] [--places <1-3>]      what is open by one rule, for the scorecard to shave by
   python -I scan/tools/sky_open.py --selftest
 
   raw walk dir  the walk as the phone sent it, with the onref.json that lays it on the map
@@ -52,6 +53,7 @@ KNOBS = dict(
     fit=0.6,                    # of those cells, this share must lie on the sheet, or the photo says nothing
     lens=1.02,                  # the photo's lens longer than the phone says (docs/TWIN-TUNING.md 6.11, as photo_ties.py)
     low=2.0,                    # m over the ground: lower spots are not asked
+    wide=.15, places=2,         # flat: a spot is open when a clean hole this wide (m, its radius) stands round it from so many places
     jobs=4)
 NTOP = 3
 
@@ -417,4 +419,7 @@ if __name__ == "__main__":
         sys.exit(0 if make(rest[0], rest[1], walks, K) is not None else 1)
     if a[:1] == ["judge"] and len(rest) == 3:
         o = judge(*rest); json.dump(o, open(rest[0].replace(".npz", "") + "-judged.json", "w")); sys.exit(0)
+    if a[:1] == ["flat"] and len(rest) == 2:                       # percent of each cell of the grid that is open, a byte a cell (tune-score.mjs --sky)
+        z = np.load(rest[0]); o = z["best"].astype(np.float32)[:, :, int(K["places"]) - 1] >= K["wide"]; f = np.zeros(int(np.prod(z["shape"])), np.uint8); f[z["cells"]] = np.round(100 * o.mean(1)); f.tofile(rest[1])
+        print(f"OPEN by a clean hole of {K['wide'] * IN:.0f} in from {K['places']} places: {int((f == 100).sum()):,} cells wholly, {int(((f > 0) & (f < 100)).sum()):,} in part"); sys.exit(0)
     print("sky_open: make <out.npz> <grid dir> --walk <raw> <photos> ... | judge <open.npz> <evidence dir> <grid dir> | --selftest"); sys.exit(1)

@@ -245,7 +245,7 @@ jobs:
           set -o pipefail
           pip install --quiet numpy scipy numba
           CLEAN=""; PLACED=""; MADE=""; MORE=""; TIE=""
-          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; against=*) AGAINST="${w#against=}" ;; esac; done
+          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; against=*) AGAINST="${w#against=}" ;; sky=*) SKY="${w#sky=}" ;; esac; done
           [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
           # (against=<a made map>: what each is set beside; else what the maps are given now)
           if [ -n "${AGAINST:-}" ]; then node scan/tools/tune-r2.mjs get got-ag "maps-$AGAINST.tar" > /dev/null && tar -xf "got-ag/maps-$AGAINST.tar" && AGAINST="maps-$AGAINST" || exit 1; fi
@@ -265,6 +265,12 @@ jobs:
             echo "=============================================================="; echo "== $N"
             node scan/tools/tune-r2.mjs get got "maps-$N.tar" > /dev/null && tar -xf "got/maps-$N.tar" || { echo "not made yet: $N"; continue; }
             node scan/tools/tune-score.mjs score grid evidence "maps-$N" "score-$RUN-$N.json" --against "${AGAINST:-grid/grid-plants.json}" $MORE 2>&1 | cut -c1-890
+            # (sky=<sky run>:<places>:<cm>, more of them joined by +: the same map shaved by what the photos see through)
+            for q in ${SKY//+/ }; do IFS=: read -r SR SP SC <<< "$q"; [[ "$SR$SP$SC" =~ ^[a-z0-9]{3,30}$ ]] || continue
+              node scan/tools/tune-r2.mjs get got-sky "sky-$SR.npz" > /dev/null || continue
+              echo "=============================================================="; echo "== maps-$N SHAVED BY THE SKY"; python -I scan/tools/sky_open.py flat "got-sky/sky-$SR.npz" sky.u8 --places "$SP" --wide "$(python3 -c "print($SC/100)")"
+              node scan/tools/tune-score.mjs score grid evidence "maps-$N" "score-$RUN-$N-$SR$SP$SC.json" --sky sky.u8 $MORE 2>&1 | cut -c1-890
+            done
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
