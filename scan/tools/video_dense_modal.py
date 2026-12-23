@@ -1439,7 +1439,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
 
 
 @app.function(image=base, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=4.0, memory=49152)
-def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"", far: float = 20.0, voxel: float = 0.03, band: float = 0.08) -> dict:
+def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"", far: float = 20.0, voxel: float = 0.03, band: float = 0.05, mend_places: bool = False) -> dict:
     """ANOTHER WALK FUSED ONLY WHERE THE LOCKED TWIN WAS NOT SEEN WELL (docs/SCAN-PLAN.md 212). `tag`: the new walk's
     frames placed into the solve that stayed, their depth pictures kept (da3() run on them with new_poses()).
     `base_tag`/`locked`: the first walk's kept drawing (out/dense-<locked>.ply, each point with how well it was seen),
@@ -1447,10 +1447,15 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
     pass (fill_frames) are fused as one field in which only their cells NOT seen well may put a surface, at HALF the
     usual weight to stand (the bars are set afterwards by what stands there: video_ref). The locked drawing is
     only read. -> counts; the new points in out/dense-fill.ply under `tag`."""
-    # (`band`, the field's cut-off either side of a surface: 0.08 as the locked twin's own fuse, since 2026-12-22. It was
-    # 0.05 here, and two looks at one piece of ground over 2 in apart then stood as two sheets where the locked walk's
-    # fuse, at 3.1 in, drew one: the locked twin's own ground reads 0.2 in off its fitted plane in the middle stack
-    # and over 2 in for 19% of them; the new walk's, fused at 0.05, read 1.8 in and 49%.)
+    # (`band`, the field's cut-off either side of a surface: 0.05. Tried at 0.08, the locked twin's own, on 2026-12-22
+    # (fill12): the ground's layering did not move (1.8 in and 48% of stacks over 2 in, as at 0.05), so it is back.)
+    # `mend_places` (fill_frames' refine: each camera SHIFTED onto the twin where the twin is seen well): OFF. TRIED
+    # AND TAKEN OUT, 2026-12-22 (fill11 to fill13): 4,443 cameras were shifted, 3.4 in in the middle and 718 by the
+    # whole foot allowed; the ground's layering did not move; and THE OWNER: "there's 2 poles that were seen from
+    # atleast 3 sides, but they're placed up to a foot away from the poles from the locked walk... Those are the same
+    # poles that were used in tape measurements", then: "The poles are correct in fill9" (the last view before the
+    # shift). To one frame a camera standing nearer a wall and a depth that is short there are the same thing, and
+    # the shift took the depth's faults for the camera's and moved good cameras. The code stays, switched off.
     import numpy as np
     t0 = time.time()
     vol.reload()
@@ -1519,7 +1524,7 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
     if obs_ is not None:
         Raw.obs, Raw.K0 = obs_, K0_
         print(f"    EACH NEW FRAME'S DEPTH IS HELD TO THE SOLVER'S OWN MATCHED POINTS PLACE BY PLACE (as the locked walk's was): {sum(1 for o_ in obs_ if o_ is not None and len(o_[0]) >= 8):,} of {N:,} frames have points to hold to; the rest keep their one number.", flush=True)
-    held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far, times=tms, obs=obs_, K0=K0_, refine=True)
+    held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far, times=tms, obs=obs_, K0=K0_, refine=mend_places)
     more = fill_frames.more
     Ms_solver = np.asarray(Ms, np.float64).copy()
     Ms = more["c2w"]                       # the cameras with their places mended against the twin (fill_frames' refine)
@@ -1637,9 +1642,11 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
                 unt_ = did & (why == 0)
                 vch_ = did.copy()
                 same_ = did & (mvall_ < 0.15) & (tu_ < 2.0)
+                if not mend_places:
+                    Ms2[same_] = Ms0_[same_]          # where the two cameras agree, the solver's is kept (as in fill9, whose poles the owner found right)
                 # (where the two agree the frame is not marked as carried; its camera is the carried one all the same,
                 # which holds the mending of the anchors either side, and is mended again itself where the twin is seen)
-                held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms, trust=unt_, vouched=vch_, refine=True)
+                held2, masks2, rows2 = fill_frames(Raw(), Ks, Ms2, L, seenL, far=far, times=tms, trust=unt_, vouched=vch_, refine=mend_places)
                 Ms2 = fill_frames.more["c2w"]
                 same_dis = same_ & (why == 1); same_ = same_ & unt_
                 R2_ = np.array(rows2); why2 = R2_[:, 4].astype(int)
