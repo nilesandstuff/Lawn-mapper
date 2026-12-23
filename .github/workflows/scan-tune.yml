@@ -7,6 +7,7 @@ name: S12. The AR held against the twin
 #   locate   where each photo was taken, in the twin (Modal, about $1-2 for all of them; the AR allotment)
 #   lag      each old picture's depth and labels given their own moment's camera back (I1); mended copies kept
 #   place    each walk laid in the twin by its photos (I3), from the locate run named in words: locate=full1
+#   tie      the clean twin laid on the map by those photos (words: clean=c1 placed=<the place run's name>)
 #   score    the scorecard (M0) on what the maps are given now, or on words: plants=<record name>. Needs a clean twin
 #            (S13) named in words: clean=c1
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
@@ -15,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | lag | place | score | safe | list'
+        description: 'pack | locate | lag | place | tie | score | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -153,22 +154,45 @@ jobs:
           for W in ${WALKS//,/ }; do echo "=============================================================="; echo "walk $W"; cat "said-$W.txt"; done
           node scan/tools/tune-r2.mjs put $(ls walk-*-"$RUN".npz)
           ! grep -l "^FAILED" said-*.txt
+      - name: The twin on the map, by the photos
+        if: ${{ inputs.task == 'tie' }}
+        run: |
+          set -o pipefail
+          pip install --quiet numpy scipy
+          CLEAN=""; PLACED=""; for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; esac; done
+          [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$PLACED" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<run> placed=<run>"; exit 1; }
+          node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$CLEAN-twin-map.json"
+          mv "got/$CLEAN-clean.npz" got/clean.npz; mv "got/$CLEAN-clean.json" got/clean.json
+          npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
+          node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1
+          node scan/tools/skyline-prep.mjs raw 2>&1 | cut -c1-600
+          ARGS=()
+          for W in ${WALKS//,/ }; do
+            node scan/tools/tune-r2.mjs get got-walks "walk-$W-$PLACED.npz" || continue
+            node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null
+            cat got-raw/raw-$W.tar.* | tar -xf - --wildcards '*/meta.json' '*/track-*' '*/onref.json' '*/live.json' && rm -rf got-raw
+            ARGS+=(--walk "raw-$W" "got-walks/walk-$W-$PLACED.npz")
+          done
+          echo "=============================================================="
+          python -I scan/tools/tune_tie.py got/clean.npz raw/sky-points.bin "$RUN-twin-map.json" --lidar-says "got/$CLEAN-twin-map.json" "${ARGS[@]}" 2>&1 | cut -c1-890
+          node scan/tools/tune-r2.mjs put "$RUN-twin-map.json"
       - name: The scorecard
         if: ${{ inputs.task == 'score' }}
         run: |
           set -o pipefail
           pip install --quiet numpy scipy
-          CLEAN=""; PLACED=""; REC=""; MORE=""
-          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; plants=*) REC="${w#plants=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; esac; done
+          CLEAN=""; PLACED=""; REC=""; MORE=""; TIE=""
+          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; plants=*) REC="${w#plants=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; esac; done
           [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
+          TIE="${TIE:-$CLEAN}"
           node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1
           npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
           node scan/tools/tune-score.mjs grid grid raw 2>&1 | cut -c1-890
-          node scan/tools/tune-r2.mjs get got "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz" "$CLEAN-clean.npz" "$CLEAN-clean.json" "$CLEAN-twin-map.json"
+          node scan/tools/tune-r2.mjs get got "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz" "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json"
           WALKS_AT=""
           if [ -n "$PLACED" ]; then node scan/tools/tune-r2.mjs get got-walks "walk-*"; WALKS_AT="--walks $(ls got-walks/walk-*-"$PLACED".npz | tr '\n' ' ')"; fi
           mv "got/$CLEAN-clean.npz" got/clean.npz; mv "got/$CLEAN-clean.json" got/clean.json
-          python -I scan/tools/tune_evidence.py grid "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" got/clean.npz "got/$CLEAN-twin-map.json" evidence $WALKS_AT 2>&1 | cut -c1-890
+          python -I scan/tools/tune_evidence.py grid "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" got/clean.npz "got/$TIE-twin-map.json" evidence $WALKS_AT 2>&1 | cut -c1-890
           P=grid/grid-plants.json
           if [ -n "$REC" ]; then node scan/tools/tune-r2.mjs get got "$REC"; P="got/$REC"; fi
           node scan/tools/tune-score.mjs score grid evidence "$P" "score-$RUN.json" $MORE 2>&1 | cut -c1-890
