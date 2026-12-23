@@ -78,9 +78,11 @@ function inv4(m) { // general 4x4 inverse (column-major)
 export function placerOf(wins, P, fallback = null) {
   return nearestOf(wins.filter((w) => w.T).map((w) => ({ c: w.c, M: compose({ ...P, s: 1 }, w.T) })), fallback);
 }
-/** The same from stretches already on the map: [{ c, M, up }], up the height to add when the placing gives one (walk_graph.py) */
+/** The same from stretches already on the map: [{ c, M, up }], up the height to add when the placing gives one (walk_graph.py).
+ *  sd: null, which only the graph writes: a part of a laid walk nothing tied to the others, left where it was. What stands there is marked `loose`
+ *  (moveTwin writes it beside the pictures and the near looks): its ground is not held by one number with the rest (walk-ground.js; docs/TWIN-TUNING.md 6.30) */
 export function nearestOf(wins, fallback = null) {
-  const ok = wins.map((w) => (w.up == null ? w : { c: w.c, M: { ...w.M, up: w.up } }));
+  const ok = wins.map((w) => (w.up == null && w.sd !== null ? w : { c: w.c, M: { ...w.M, ...(w.up == null ? {} : { up: w.up }), ...(w.sd === null ? { loose: true } : {}) } }));
   return (odo) => {
     let best = null, bd = Infinity;
     for (const w of ok) { const d = Math.abs(w.c - odo); if (d < bd) { bd = d; best = w; } }
@@ -249,7 +251,7 @@ export function moveTwin(dir, at) {
       const r = near(k.t), T = at(Number.isFinite(k.odo) ? k.odo : r ? r[1] : 0);
       if (!T) { k.view = null; continue; }
       const M = m4Of(T);
-      k.view = appWay ? mul(k.view, inv4(M)) : mul(M, k.view);
+      k.view = appWay ? mul(k.view, inv4(M)) : mul(M, k.view); if (T.loose) k.loose = 1;
       keys++;
     }
     writeFileSync(join(dir, f), JSON.stringify(list));
@@ -288,7 +290,7 @@ export function moveTwin(dir, at) {
         const [e, n] = place(T, (sq[i] + 0.5) * cell, -((sq[i + 1] + 0.5) * cell));
         out.push(Math.round(e * 1000), Math.round(-n * 1000), Math.round(sq[i + 2] * sc + up * 1000), sq[i + 3]);
       }
-      kept.push([L[0], +ce.toFixed(3), +(L[2] * sc + up).toFixed(3), +(-cn).toFixed(3), out]); looks++;
+      kept.push([L[0], +ce.toFixed(3), +(L[2] * sc + up).toFixed(3), +(-cn).toFixed(3), out, ...(T.loose ? [1] : [])]); looks++;
     }
     writeFileSync(join(dir, f), JSON.stringify({ ...j, moved: true, frame: "the map's metres (x east, z south, y up), a square as its middle point in millimetres", looks: kept }));
   }

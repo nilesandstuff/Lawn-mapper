@@ -344,6 +344,7 @@ FIT_MODES = {"fit": 2, "level": 3, "steady": 4, "steady-level": 5}     # terrain
 PT_CHECK = []          # by picture with a fitted ground and 8 or more of ARCore's tracked points over its patch: (points, their plane's height less the depth's at the patch's middle, its slope along and across, the depth plane's along and across, the points off the depth plane in the middle, the patch's reach)
 NEAR_CELLS = [None]    # the walk being read: its near looks as ground cells (cloud_study.near_cells), in the walk's own frame; None when it has none
 FIT_STRETCH_PICS = 10  # pictures (about seconds) to a stretch of a walk whose ground is its pictures' fitted planes
+LOOSE_PICS = set()     # the numbers of the walk's pictures taken in a part of it nothing tied to the other walks (twin-onref.mjs nearestOf)
 FIT_CELLS = []         # by picture of the walk being read: (x, z, the fitted plane's y there, the camera over the plane m, the cells' spread m)
 ROOF_SKY = []          # (study roof-sky) by walk: (name, sky lines through each block over the map, pictures); cloud_study.sky_blocks
 WT_RAYS = next((max(1, int(k_.split("=")[1])) for k_ in STUDY if k_.startswith("wt-rays=") and k_.split("=")[1].isdigit()), 1)   # the walk-only trees' sky, ground and depth lines, times this
@@ -700,6 +701,8 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
                 per[q] = (u, med); LOOK_STRETCHES[q] = dict(zip(u.tolist(), cnt.tolist()))
                 if out is not None:               # every stretch's own height on every square: the passes, for the trust a square at a time
                     out.setdefault("stretch", {})[q] = (sqk_.astype(np.int64), hs_.astype(np.float64))
+                    if len(lk_) > 4 and lk_[4].any():        # (passes of a part nothing tied to the other walks)
+                        out.setdefault("loose", {})[q] = np.bincount(inv_.ravel(), weights=lk_[4][ok].astype(np.float64), minlength=len(ks_)) / cn_ > .5
             continue
         fmode_ = "fit" if mode == "looks" else mode
         if fmode_ in FIT_MODES:              # each picture's own fitted plane (as fitted; the pictures tied to each other; the phone's height steadied; both), a square's height the middle of the pictures' planes there
@@ -729,6 +732,8 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
                     if kp2_.any():
                         out.setdefault("stretch", {})[q] = ((ks2_ // S2_)[kp2_].astype(np.int64), hs2_[kp2_].astype(np.float64))
                         out.setdefault("fit_stretch", set()).add(q)
+                        if len(w.get("loose_pics", ())):
+                            out.setdefault("loose", {})[q] = (np.bincount(inv2_.ravel(), weights=np.isin(np.asarray(ft_[6])[ok][o], w["loose_pics"]).astype(np.float64), minlength=len(ks2_)) / cn2_ > .5)[kp2_]
             continue
         sel = w["used"] == 1 if len(w["e"]) else np.zeros(0, bool)
         if mode == "near" and len(w["e"]):
@@ -1367,7 +1372,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         ylab = {}
     YX, YZ, YI = [], [], []
     KX, KZ, KH, KI = [], [], [], []
-    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear();
+    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear(); LOOSE_PICS.clear();
     # THE POINTS ARCORE ITSELF TRACKS (bridge 12), seen twice or more, for holding each picture's fitted ground against
     PT_CHECK.clear(); mpts_ = None
     try:
@@ -1399,6 +1404,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             A_, B_ = np.asarray(keys[i_]["c2w"], np.float64), np.asarray(keys[i_ - 1]["c2w"], np.float64)
             cs_ = np.clip((np.trace(A_[:3, :3] @ B_[:3, :3].T) - 1) / 2, -1, 1)
             MOVES[i_] = (float(np.degrees(np.arccos(cs_)) / dt_), float(np.linalg.norm(A_[:3, 3] - B_[:3, 3]) / dt_))
+    LOOSE_PICS.update(i_ for i_, k in enumerate(keys) if k.get("loose"))
     for pic_no, k in enumerate(keys):
         if k.get("t", 0) < cut:
             continue
@@ -1894,7 +1900,7 @@ def load_walk(d):
         looks_w_ = None
         if NEAR_CELLS[0] is not None:
             nc_ = NEAR_CELLS[0]
-            looks_w_ = (cth * nc_["x"] - sth * (-nc_["z"]) + T["tx"], sth * nc_["x"] + cth * (-nc_["z"]) + T["ty"], nc_["y"], nc_["stretch"])
+            looks_w_ = (cth * nc_["x"] - sth * (-nc_["z"]) + T["tx"], sth * nc_["x"] + cth * (-nc_["z"]) + T["ty"], nc_["y"], nc_["stretch"], nc_["loose"])
         fit_w_ = None
         if FIT_CELLS:
             fx_ = np.concatenate([a_[0] for a_ in FIT_CELLS]).astype(np.float64); fz_ = np.concatenate([a_[1] for a_ in FIT_CELLS]).astype(np.float64)
@@ -2219,7 +2225,7 @@ def load_walk(d):
             rng_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1).astype(np.float32)
             CLOUD_MAP.append({"name": wname_, "e": cth * xs_ - sth * (-zs_) + T["tx"], "n": sth * xs_ + cth * (-zs_) + T["ty"],
                               "h": hs_, "kind": t_[1], "used": us_, "rgb": t_[3], "q": t_[4], "gy": t_[5].astype(np.float64), "pic": t_[7],
-                              "fill": t_[8], "conf": t_[9], "rng": rng_, "sig": t_[10], "built": not left_, "fit": fit_w_, "looks": looks_w_,
+                              "fill": t_[8], "conf": t_[9], "rng": rng_, "sig": t_[10], "built": not left_, "fit": fit_w_, "looks": looks_w_, "loose_pics": np.array(sorted(LOOSE_PICS), np.int64),
                               # the camera on the map and over the cell's own ground (cloud_study.ground_through)
                               "ce": cth * t_[6][:, 0].astype(np.float64) - sth * (-t_[6][:, 2].astype(np.float64)) + T["tx"],
                               "cn": sth * t_[6][:, 0].astype(np.float64) + cth * (-t_[6][:, 2].astype(np.float64)) + T["ty"],
@@ -3549,6 +3555,8 @@ def main():
                                 d_ = {"k": b64_(u_, "<i4"), "z": b64_(m_, "<f4")}
                                 if q_ in (po_.get("stretch") or {}):
                                     sk_2, sz_2 = po_["stretch"][q_]; d_["sk"] = b64_(sk_2, "<i4"); d_["sz"] = b64_(sz_2, "<f4")
+                                    if (po_.get("loose") or {}).get(q_) is not None and po_["loose"][q_].any():
+                                        d_["loose"] = b64_(po_["loose"][q_], "|u1")      # a byte a pass: 1 of a part nothing tied to the other walks
                                 d_["walk"] = str(CLOUD_MAP[q_]["name"])      # whose it is: ground-fix.mjs --laid
                                 wl_.append(d_)
                             json.dump({"v": 1, "cellM": CELL, "i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "walks": wl_},

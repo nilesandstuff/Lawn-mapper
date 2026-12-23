@@ -1211,10 +1211,11 @@ def as_today(s, p, on, old):
         k = x["o"]; M[:] = [y0[k], *(C0[k, :2] - spin(s.cs[k, :2] * math.exp(ls0[x["w"]]), y0[k])), math.exp(ls0[x["w"]])]
     elif not ok.all():
         M = M[np.flatnonzero(ok)[np.abs(o[:, None] - o[ok]).argmin(1)]]
+    ow = [w for w in old.get("windows") or []] if old.get("by") == "the walks together" else []; oc = np.array([w["c"] for w in ow], float)      # (laid on an earlier night: as sure as it was then)
     st = np.r_[0, np.flatnonzero(np.abs(np.diff(np.c_[M, up if up is not None else 0 * o], axis=0)).max(1) > 1e-9) + 1, len(o)]
     for i, j in zip(st[:-1], st[1:]):
         for k in dict.fromkeys((i, j - 1)):
-            out.append(dict(c=float(o[k]), M=dict(zip(("theta", "tx", "ty", "s"), (round(float(v), 5) for v in M[i]))), up=round(z0 + lift, 5) if up is None else float(up[k]), t=round(float(np.interp(o[k], od, t)), 2), sd=None))
+            out.append(dict(c=float(o[k]), M=dict(zip(("theta", "tx", "ty", "s"), (round(float(v), 5) for v in M[i]))), up=round(z0 + lift, 5) if up is None else float(up[k]), t=round(float(np.interp(o[k], od, t)), 2), sd=ow[int(np.abs(oc - o[k]).argmin())].get("sd") if ow else None))
     return out
 
 

@@ -124,4 +124,14 @@ assert.equal(at(-3.5, -4.5)[0], 0, 'the tree is not a built thing');
 assert.equal(heldBy(''), 'squares'); assert.equal(heldBy('oneheight'), 'walk'); assert.equal(heldBy('hold allheight'), 'all');
 { const { mkdtempSync, writeFileSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path'), f = join(mkdtempSync(join(tmpdir(), 'laid-')), 'laid.txt');
   writeFileSync(f, '1700000000001\n1700000000002\n'); assert.deepEqual([...laidOf(f, '')], ['1700000000001', '1700000000002']); assert.equal(laidOf(f, 'pool,groundsquares').size, 0); assert.equal(laidOf(null, '').size, 0); assert.equal(laidOf(`${f}x`, '').size, 0); }
+// OF A LAID WALK, THE PASSES OF A PART NOTHING TIED TO THE OTHERS are held by themselves (6.30): two laid walks agree but for walk 1's last part, a foot too high; as one it scatters, split it is put right
+{ const { splitLoose, pooledGround } = await import('../tools/ground-fix.mjs'), b = (a) => deflateSync(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).toString('base64'), W = 60, sq = Array.from({ length: W * W }, (_, k) => k), at = (k) => 0.02 * (k % W);
+  const all = Int32Array.from(sq), hi = (k) => (k >= W * 40 ? 0.3 : 0), z1 = Float32Array.from(sq, (k) => at(k) + hi(k)), z2 = Float32Array.from(sq, at), L = Uint8Array.from(sq, (k) => (k >= W * 40 ? 1 : 0));
+  const one = { walk: '1700000000001', k: b(all), z: b(z1), sk: b(all), sz: b(z1), loose: b(L) }, two = { walk: '1700000000002', k: b(all), z: b(z2), sk: b(all), sz: b(z2) }, laid = new Set([one.walk, two.walk]);
+  const s = splitLoose(one, laid, ''); assert.deepEqual(s.map((x) => [!!x.laid, !!x.loose, x.k.length, x.sk.length]), [[true, false, W * 40, W * 40], [false, true, W * 20, W * 20]]); assert.ok(Math.abs(s[1].z[0] - z1[W * 40]) < 1e-6);
+  assert.equal(splitLoose(one, laid, 'groundparts').length, 1); assert.equal(splitLoose(one, new Set(), '').length, 1); assert.equal(splitLoose(two, laid, '').length, 1);
+  const lq = Int16Array.from({ length: W * W }, (_, k) => Math.round(100 * at(k))), lid = { cellM: 0.3048, i0: 0, j0: 0, w: W, h: W, groundBaseM: 150, ground: b(lq) }, map = { cellM: 0.3048, i0: 0, j0: 0, w: W, h: W }, P = { ...map, walks: [one, two] };
+  const now = pooledGround(P, map, lid, laid); process.env.TUNE_OLD = 'groundparts'; const was = pooledGround(P, map, lid, laid); delete process.env.TUNE_OLD;
+  assert.ok(was.onePass && now.believed > 1.3 * was.believed && now.walks === 2 && now.laid === 2 && now.loose === 1, `${now.believed} believed, ${was.believed} with the part held by the others' number`);
+  assert.ok(Math.abs(was.against[0].m80 - 0.3) < 0.02 && now.against.length === 3 && now.against.every((x) => Math.abs(x.mid) < 0.03 && x.m80 < 0.03), JSON.stringify(now.against)); }
 console.log('lidar-built: ok');

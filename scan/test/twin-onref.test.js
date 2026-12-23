@@ -192,3 +192,7 @@ console.log('twin-onref (stretches held together, on trial): ok');
   assert.equal(readFileSync(join(d, 'key-0001.rdepth'), 'utf8'), 'mended'); assert.equal(readFileSync(join(d, 'key-0001.jpg'), 'utf8'), 'photo'); assert.ok(!existsSync(join(d, 'key-0002.rdepth')));
   assert.ok(/2 stretches/.test(said[0]) && /^ {2}1 of its old/.test(said[1])); assert.throws(() => moveOnto(d), /moved already/); }
 console.log('twin-onref (the move apart from the matching): ok');
+// a part of a laid walk nothing tied to the others (sd: null, which only the graph writes) is marked, and its height kept; a stretch of the reference (no sd at all) is not
+{ const { nearestOf: near } = await import('../tools/twin-onref.mjs'), M = { theta: 0, tx: 1, ty: 2, s: 1 }, f = near([{ c: 10, M, up: 0.2, sd: 0.1 }, { c: 20, M, up: 0.3, sd: null }, { c: 30, M }]);
+  assert.deepEqual([f(10).loose, f(20).loose, f(20).up, f(30).loose], [undefined, true, 0.3, undefined]); }
+console.log('twin-onref (a part nothing tied to the others, marked): ok');

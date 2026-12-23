@@ -2103,8 +2103,8 @@ def near_cells(looks, cell_m=0.25, moved=False, stretch_s=10.0):
     is left out) and the squares kept are given back with their OWN heights and the PLANE's there.
     A STRETCH is `stretch_s` seconds of the walk: looks 0.4 s apart share their error (180), so the honest count behind
     a square's height is how many separate stretches saw it, not how many looks.
-    -> {"x", "z", "y" (own), "yp" (plane), "look", "t" (ms), "stretch", "camh" (per look kept), "rms", "nsq", "ts"}"""
-    E_, N_, Yo, Yp, L_, T_, camh, rms, nsq, ts = [], [], [], [], [], [], [], [], [], []
+    -> {"x", "z", "y" (own), "yp" (plane), "look", "t" (ms), "stretch", "camh" (per look kept), "rms", "nsq", "ts", "loose" (of a part the graph left where it was)}"""
+    E_, N_, Yo, Yp, L_, T_, camh, rms, nsq, ts, lo_ = [], [], [], [], [], [], [], [], [], [], []
     for i, r in enumerate(looks):
         try:
             t, cx, cy, cz, s = r[:5]
@@ -2125,14 +2125,14 @@ def near_cells(looks, cell_m=0.25, moved=False, stretch_s=10.0):
         pk = P[keep]
         yp = af * (pk[:, 0] - mid[0]) + bf * (pk[:, 2] - mid[1]) + cf
         E_.append(pk[:, 0]); N_.append(pk[:, 2]); Yo.append(pk[:, 1]); Yp.append(yp)
-        L_.append(np.full(len(pk), i, np.int64)); T_.append(np.full(len(pk), float(t)))
+        L_.append(np.full(len(pk), i, np.int64)); T_.append(np.full(len(pk), float(t))); lo_.append(np.full(len(pk), len(r) > 5 and bool(r[5])))      # loose: twin-onref.mjs nearestOf
         camh.append((cy - (af * (cx - mid[0]) + bf * (cz - mid[1]) + cf)) / np.sqrt(1 + af * af + bf * bf))
         rms.append(sp); nsq.append(len(pk))
     if not E_:
         return None
     tt = np.concatenate(T_)
     return {"x": np.concatenate(E_), "z": np.concatenate(N_), "y": np.concatenate(Yo), "yp": np.concatenate(Yp), "look": np.concatenate(L_), "t": tt,
-            "stretch": np.floor((tt - tt.min()) / (1000.0 * stretch_s)).astype(np.int64), "camh": np.array(camh), "rms": np.array(rms), "nsq": np.array(nsq), "ts": np.array(sorted(ts))}
+            "stretch": np.floor((tt - tt.min()) / (1000.0 * stretch_s)).astype(np.int64), "camh": np.array(camh), "rms": np.array(rms), "nsq": np.array(nsq), "ts": np.array(sorted(ts)), "loose": np.concatenate(lo_)}
 
 
 def near_said(looks, cell_m=0.25, sq=0.3048, moved=False):

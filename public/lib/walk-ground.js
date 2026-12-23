@@ -200,8 +200,8 @@ export function fuseGround(walk, lidar, w, h, fix, { feather = EASE.feather, hol
  * -> { ground: Float32Array absolute metres (NaN none), trust: Uint8Array (how many passes agreed; 0 not believed),
  *      passed, twice, believed (counts of squares), bandM (the agreeing passes' spread, the middle over believed squares) }
  */
-export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, minShare = 0.15, minNear = 2, manyN = 4, seM = 0.025, held = 'squares' } = {}) {
-  const n = w * h, lists = new Array(n);
+export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, minShare = 0.15, minNear = 2, manyN = 4, seM = 0.025, held = 'squares', tell = false } = {}) {
+  const n = w * h, lists = new Array(n), told = tell ? new Array(n) : null;      // tell: also every pass as it was held, a square's [which walk, height, ...] (`held`)
   // the one number a walk (or all of them) stands off the lidar by: the middle over the squares both have
   const middle = (wks) => { const d = []; for (const wk of wks) for (let i = 0; i < wk.k.length; i++) { const v = lidar[wk.k[i]] - wk.z[i]; if (Number.isFinite(v)) d.push(v); } d.sort((x, y) => x - y); return d.length ? pct(d, 0.5) : NaN; };
   // `laid` on a walk: it was laid on the others that carry it, heights and all, so those are held by one number together, whatever `held` says of the rest
@@ -210,11 +210,11 @@ export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, min
   const all1 = (walks || []).filter((wk) => wk.laid), own1 = all1.map((wk) => middle([wk])), sure1 = own1.filter(Number.isFinite).sort((x, y) => x - y), mid1 = sure1.length ? pct(sure1, 0.5) : NaN;
   const laid = all1.filter((_, i) => Math.abs(own1[i] - mid1) <= 0.2), one1 = laid.length >= 2 ? middle(laid) : NaN;
   const whole = held === 'all' ? middle(walks || []) : NaN;
-  for (const wk of walks || []) {
+  for (const [q, wk] of (walks || []).entries()) {
     const g = new Float32Array(n).fill(NaN);
     for (let i = 0; i < wk.k.length; i++) { const k = wk.k[i]; if (k >= 0 && k < n) g[k] = wk.z[i]; }
     const by = held === 'all' ? whole : laid.length >= 2 && laid.includes(wk) ? one1 : held === 'walk' ? middle([wk]) : null, drift = by === null ? holdDrift(g, lidar, w, h, { window, minShare }) : null;
-    const push = (k, z) => { const d = drift ? drift[k] : by; if (k >= 0 && k < n && Number.isFinite(d) && Number.isFinite(z)) (lists[k] || (lists[k] = [])).push(z + d); };
+    const push = (k, z) => { const d = drift ? drift[k] : by; if (k >= 0 && k < n && Number.isFinite(d) && Number.isFinite(z)) { (lists[k] || (lists[k] = [])).push(z + d); if (told) (told[k] || (told[k] = [])).push(q, z + d); } };
     if (wk.sk && wk.sz && wk.sk.length) for (let i = 0; i < wk.sk.length; i++) push(wk.sk[i], wk.sz[i]);
     else for (let i = 0; i < wk.k.length; i++) push(wk.k[i], wk.z[i]);
   }
@@ -277,5 +277,5 @@ export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, min
   // of the others where three or more passed; halves: every other pass against the rest on believed squares of 4+
   return { ground, trust, passed, twice, believed, byMany, bandM: pct(bands, 0.5), passes: hist,
     onePass: { n: one.length, m50: pct(one, 0.5), m80: pct(one, 0.8), m95: pct(one, 0.95) },
-    halves: { n: halves.length, m50: pct(halves, 0.5), m80: pct(halves, 0.8), m95: pct(halves, 0.95) } };
+    halves: { n: halves.length, m50: pct(halves, 0.5), m80: pct(halves, 0.8), m95: pct(halves, 0.95) }, ...(told ? { held: told } : {}) };
 }
