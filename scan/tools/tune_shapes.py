@@ -1487,6 +1487,21 @@ def on_frame(j, sq, kinds=(4,)):
     return out
 
 
+def by_the_square(tw, sq, solid):
+    """A whole drawing against the twin, a square foot at a time and not only along its walls: of what lies inside a building's own walls how
+    much is solid; of what is solid outside them, what the twin says of the air 2 to 6 ft up. -> dict of square feet"""
+    r, c = np.nonzero(np.ones((sq.h_, sq.w_), bool)); E = np.stack([(c + sq.frame[0] + .5) * SQ, (r + sq.frame[1] + .5) * SQ], 1); i = tw.square(E[:, 0], E[:, 1]); g = np.where(i >= 0, tw.g[np.maximum(i, 0)], np.nan)
+    k = np.isfinite(g) & (i >= 0); k[k] &= tw.mine[i[k]]; E, g, i, B = E[k], g[k], i[k], solid.ravel()[k]; P = tw.to_twin(np.c_[E, g]); t = tw.T; G = cKDTree(t["ground_xz"]) if len(t["ground_y"]) else None
+
+    def ground(q):
+        d, j = G.query(q); return np.where(d < 10 * FT, t["ground_y"][np.minimum(j, len(t["ground_y"]) - 1)], np.nan)
+    ins, _ = TE.footprint(t["face"], t["cu"], t["cv"], t["of"], ground if G is not None else lambda q: np.full(len(q), np.nan), P[:, [0, 2]]); nz, z0, dz = tw.G["nz"], tw.G["z0"], tw.G["dz"]; v = np.zeros((3, len(E)), np.uint8)
+    for n, h in enumerate((.75, 1.25, 1.75)):
+        l = np.floor((g + h - z0) / dz); ok = (l >= 0) & (l < nz); v[n] = np.where(ok, tw.v[i * nz + np.where(ok, l, 0).astype(np.int64)], 0)
+    built, plant, air = (v == BUILT).any(0), (v == PLANT).any(0) & ~(v == BUILT).any(0), ((v == EMPTY).any(0) & ~(v == BUILT).any(0) & ~(v == PLANT).any(0)); o = B & ~ins; q = float(SQ * SQ) * 10.7639
+    return dict(inside=ins.sum() * q, solid_inside=(ins & B).sum() * q, outside=o.sum() * q, built=(o & built).sum() * q, plant=(o & plant).sum() * q, air=(o & air).sum() * q, open_air=(air & ~ins).sum() * q)
+
+
 def sky_of(folders):
     for _, d in folders:
         try:
@@ -1528,6 +1543,11 @@ def solids_part(tw, folders, lidar, made, raws, placed, lags, mend, rules=None, 
     if not made:
         say("  THE MAP AS MADE: not given (--made, a folder with structures.json): what follows is the walks' own walls, as \"the walks' walls first\" draws them, without the lidar's shapes.")
     own = sq.solid(); t0 = row(f"THE WALKS' OWN WALLS, {nW} together", wl(own))
+    for nm, m_ in ((("the map as made", km),) if made else ()) + ((("the lidar alone", roof),) if roof is not None else ()) + (("the walks' own walls", own),):
+        a_ = by_the_square(tw, sq, m_); J.setdefault("squares", {})[nm] = {k: float(v) for k, v in a_.items()}
+        l_ = (f"BY THE SQUARE FOOT, {nm}: inside the twin's own buildings' walls {a_['solid_inside']:,.0f} of {a_['inside']:,.0f} sq ft is solid ({pct(a_['solid_inside'] / max(a_['inside'], 1))}); outside them {a_['outside']:,.0f} sq ft is, of which the twin sees something built on {a_['built']:,.0f}, "
+              f"plant on {a_['plant']:,.0f}, OPEN AIR ON {a_['air']:,.0f} (of {a_['open_air']:,.0f} it sees open 2 to 6 ft up), and says nothing of the rest.")
+        say("  " + l_); end.append(l_)
     if t0["found"].mean() < 0.3:
         say("  MIND: under a third of the twin's walls have a solid square within a foot. The walks saw few of them, or the twin or the walks are LAID WRONG on the map: read nothing below before that is settled."); end.append("SOLIDS: UNDER A THIRD OF THE WALLS WERE FOUND AT ALL: the placing is to be settled before anything here is believed.")
     if made:
