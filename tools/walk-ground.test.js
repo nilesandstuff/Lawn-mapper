@@ -155,5 +155,9 @@ console.log('walk-ground: pooled passes ok');
   const mix = poolPasses([...b.map((x) => ({ ...x, laid: true })), walk(-0.7)], lid, w, h), two = poolPasses(b, lid, w, h, { held: 'all' }), lone = poolPasses([{ ...walk(1.2), laid: true }, walk(-0.7)], lid, w, h);
   assert.ok(Math.abs(mix.ground[top] - two.ground[top]) < 0.03 && mix.ground[top] - 100 > 0.35, `the laid two are believed over the one in squares (${(mix.ground[top] - 100).toFixed(2)})`);
   assert.ok(Math.abs(lone.ground[top] - sq.ground[top]) < 1e-3, 'one alone is laid on nothing: in squares');
+  // two groups laid on different nights, over two zeros a foot and a half apart: never by one number for both (it would put a false step in the ground)
+  const far = (k0) => { const x = walk(k0), keep = []; for (let i = 0; i < x.k.length; i++) if ((x.k[i] % w < 30) === (k0 > 0)) keep.push(i); return { k: Int32Array.from(keep, (i) => x.k[i]), z: Float32Array.from(keep, (i) => x.z[i]), laid: true }; };
+  const split = poolPasses([far(1.2), far(1.2), far(1.2), far(-0.7), far(-0.7)], lid, w, h), flat = (c) => split.ground[10 * w + c] - 100 - hump(c, 10);
+  assert.ok(Math.abs(flat(8)) < 0.06 && Math.abs(flat(52)) < 0.06, `no step between them (${flat(8).toFixed(2)}, ${flat(52).toFixed(2)})`);
   console.log('walk-ground: held by one number ok');
 }

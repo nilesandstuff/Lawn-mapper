@@ -33,7 +33,7 @@ let how;
 if (o?.windows?.length) {
   const h = o.held ? { windows: o.windows, breaks: 0, held: true } : heldTogether(o.windows, dir);
   const mv = moveTwin(dir, nearestOf(h.windows, o.fallback)), s = o.windows.map((w) => w.M.s ?? 1).sort((p, q) => p - q);
-  writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ...(read(dir, 'fit.json') || {}), ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, by: 'the reference', castScale: s[s.length >> 1] }));
+  writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ...(read(dir, 'fit.json') || {}), ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, by: o.by || 'the reference', castScale: s[s.length >> 1] }));
   how = `by its ${o.windows.length} stretches on the reference${h.held ? `, held together, ${h.breaks} jumps` : ''}: ${mv.pts.toLocaleString()} points, ${mv.dropped.toLocaleString()} dropped, ${mv.keys} pictures, ${mv.looks} near looks`;
 } else {
   const live = read(dir, 'live.json') || {}, g = keepPlan(live.marks || [], []).g, left = new Set(g?.left || []), own = fitOf(live);

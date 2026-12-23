@@ -205,12 +205,15 @@ export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, min
   // the one number a walk (or all of them) stands off the lidar by: the middle over the squares both have
   const middle = (wks) => { const d = []; for (const wk of wks) for (let i = 0; i < wk.k.length; i++) { const v = lidar[wk.k[i]] - wk.z[i]; if (Number.isFinite(v)) d.push(v); } d.sort((x, y) => x - y); return d.length ? pct(d, 0.5) : NaN; };
   // `laid` on a walk: it was laid on the others that carry it, heights and all, so those are held by one number together, whatever `held` says of the rest
-  const laid = (walks || []).filter((wk) => wk.laid), one1 = laid.length >= 2 ? middle(laid) : NaN;
+  // ONE WHOSE OWN NUMBER STANDS OVER 8 IN FROM THE MIDDLE OF THEIRS is held as the rest are (2026-12-23, the review): two groups laid on different
+  // nights may stand over two zeros, and one number for both would put a false step in the ground, believed, since each group agrees with itself
+  const all1 = (walks || []).filter((wk) => wk.laid), own1 = all1.map((wk) => middle([wk])), sure1 = own1.filter(Number.isFinite).sort((x, y) => x - y), mid1 = sure1.length ? pct(sure1, 0.5) : NaN;
+  const laid = all1.filter((_, i) => Math.abs(own1[i] - mid1) <= 0.2), one1 = laid.length >= 2 ? middle(laid) : NaN;
   const whole = held === 'all' ? middle(walks || []) : NaN;
   for (const wk of walks || []) {
     const g = new Float32Array(n).fill(NaN);
     for (let i = 0; i < wk.k.length; i++) { const k = wk.k[i]; if (k >= 0 && k < n) g[k] = wk.z[i]; }
-    const by = held === 'all' ? whole : wk.laid && laid.length >= 2 ? one1 : held === 'walk' ? middle([wk]) : null, drift = by === null ? holdDrift(g, lidar, w, h, { window, minShare }) : null;
+    const by = held === 'all' ? whole : laid.length >= 2 && laid.includes(wk) ? one1 : held === 'walk' ? middle([wk]) : null, drift = by === null ? holdDrift(g, lidar, w, h, { window, minShare }) : null;
     const push = (k, z) => { const d = drift ? drift[k] : by; if (k >= 0 && k < n && Number.isFinite(d) && Number.isFinite(z)) (lists[k] || (lists[k] = [])).push(z + d); };
     if (wk.sk && wk.sz && wk.sk.length) for (let i = 0; i < wk.sk.length; i++) push(wk.sk[i], wk.sz[i]);
     else for (let i = 0; i < wk.k.length; i++) push(wk.k[i], wk.z[i]);

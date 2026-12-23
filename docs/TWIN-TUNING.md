@@ -642,15 +642,55 @@ HOW IT RUNS (scan/tools/lay-walks.sh, called by S4 between placing and moving; t
 once and kept with the walk (lag.npz, mend-grids.tar); the photo ties; both solves; the pick. Then each walk moves by its onref.json with its mended
 grids laid over the old, and the walks so laid share ONE height on the lidar (ground-fix.mjs --laid). Each night starts from the last believed placing, so
 a map already good stays where it is and only what is new moves. ANYTHING THAT FAILS leaves every walk where the map had it.
-THE WAY BACK: S4's input `lay: no`, or LAY in scan-after-walk.yml; the ground's alone by `old: groundsquares`.
+THE WAY BACK has two halves: S4's input `lay: no` (or LAY in scan-after-walk.yml) for the maps, AND the scan-deploy task reference with
+"<a walk of the map>:restore:nolaid" for the phone's reference, which puts back the one from before the first laying (refs/backup/before-laid-<map>.bin).
+The ground's alone by `old: groundsquares`. `lay: fresh` lays the walks anew without starting from where an earlier update laid them.
+
+THE BUILT STEP REVIEWED NIGHT AFTER NIGHT (2026-12-23 evening; three readers, each checked by a second who ran the faults on made-up walks and a store in a
+folder). The solve itself stood; what broke was the keeping. ALL OF THIS WAS MENDED BEFORE THE STEP WAS LET NEAR THE HOURLY UPDATE:
+  - surfaces.py (and three more) knew only walks placed "by the reference": a laid walk whose corners agree no better than 12 in LOST ALL ITS WALLS, 4,840 cells to none,
+    at every update. The bench could not see it (its mover always wrote "the reference"). The first live run on the second lot (S4 51425115928) was made with that fault.
+  - where a walk was laid was kept under a name every update writes over: one unread file, or one run with `lay: no`, and it was lost. Its own name now (onref-laid.json).
+  - two groups laid on different nights could stand over two heights, feet apart, and be pooled as one ground. Each file now says which zero it is over (walk_graph.py
+    `zero`), only walks over one are named together, and walk-ground.js holds a walk 8 in or more from the others' middle by itself.
+  - the phone's reference: written over with no backup when the store would not answer; what only the old one saw walked off a few inches a night; a walk the owner
+    asked to keep out went in; it was sent hours before the maps. All mended (reference-laid.mjs make / send), and a copy from before the first laying is kept for good.
+  - a store that would not answer read as "there is none", for the reference, for the owner's erasures and for the marks of what was done. Now the update stops, red.
+  - on the phone: a walk that ended where there was no signal could put itself alone in place of the reference every walk built (older than this work); a reference
+    replaced while the page was open was not read again. Mended in app.js; twin.js refuses a late one from a walk already laid.
+  - NOT MENDED, SAID: what the owner erased on a map by hand, and heads and gutters placed on it, do not move with the walks (the update says so once, the first time).
+    A stretch near its corners loses the phone's size (refkeep.js placeOnShape; on made-up walks 6.7% short: 43 in off, 0.2 with it): it changes where every first-lot walk
+    starts, so it waits for a bench run of that lot.
 
 ### 6.24 The phone's own reference made from the laid walks (S12 refs rfn, rfo; tie trfn, trfo; 2026-12-23)
 What a phone fixes itself to while walking was built a walk at a time, each matched to the shape so far, and is bent by about 8 in (6.10). HARD, each walk of
 the second lot left out in turn and matched by stretches, as the map's update does, to a reference of the other four, then held against the twin:
     the other four where the map has them    20.0, 20.1, 7.5, 9.6, 23.3 in; the bend all walks share there 12.7 in
     the other four laid on one another       11.9, 14.3, 6.5, 6.7, 16.1 in; 7.1 in
-A third nearer, on every walk. So the reference is to be made again whenever the walks are laid (reference-laid.mjs keep; LAY_REF in S4), and the maps a
+A third nearer, on every walk. So the reference is to be made again whenever the walks are laid (reference-laid.mjs make and send; LAY_REF in S4), and the maps a
 phone is shown and the fix it gets are then in one frame. Squares only the old reference saw keep its points; the one replaced is a backup.
+
+### 6.25 What becomes of a lidar cube the walk saw partly open, and four more numbers of the fusing (score s7k0, s7k5, s7kb, s9m, s9h, s9s, s9a; 2026-12-23): NOT YET TAKEN
+Asked because 6.19's scorecard said the fusing makes cubes DENSER wrongly: of those the twin saw, 68 to 83% false. A lidar cube seen open in part keeps its whole
+density, pressed into the rest of it. Five numbers in fuse.js can now be set on trial (`set=` in the score's words; as shipped, all at the old value). HARD, on the walks
+laid together (map la; fold 3 left out; "right / false" are cubes the twin can judge; the light: a square of lawn off by, and the share of lawn 3 points or more off):
+
+| the trial | right | false | June | April |
+|---|---|---|---|---|
+| as shipped | 4,672 | 1,181 | 1.6, 16.1% | 2.4, 26.6% |
+| OPEN_KEEPS=0: the open part's density is gone, not pressed into the rest | 4,672 | 1,087 | 1.5, 15.4% | 2.3, 25.4% |
+| OPEN_TAKES=0.5: a cube over half open is emptied | 4,647 | 1,102 | 1.6, 16.1% | 2.3, 26.3% |
+| both | 4,647 | 1,064 | 1.5, 16.1% | 2.3, 25.5% |
+| PLANT_MOVES=0: plant the walk saw does not pull a cube's density to it | 4,703 | 1,168 | 1.5, 15.8% | 2.4, 26.5% |
+| OPEN_HIGH_TRIMS=0: only air empty in any season trims over 8 ft | 4,688 | 1,181 | 1.5, 16.0% | 2.4, 26.8% |
+| SHIFT_MAX_M=0: whole trees are not slid | 4,689 | 1,183 | 1.6, 16.0% | 2.4, 26.6% |
+| all five | 4,716 | 1,060 | 1.5, 15.1% | 2.2, 25.3% |
+
+WHAT IT SAYS: every one of these rules moves the lidar's density about on the word of a part of a cube, and none earns its keep here; without all five the model
+is right in more cubes and false in a tenth fewer. WHY IT IS NOT TAKEN YET: no margin was written before these runs, so by section 5 they are EXPLORATORY; the light
+moves by one point of the lawn, under what section 5 calls worth shipping; and it is one lot in winter. WRITTEN NOW, BEFORE THE LOCK BOX IS OPENED: "all five"
+is taken if on fold 3 it has 5% fewer false cubes or better, loses under 1% of the right ones, and neither June's nor April's light is farther off. fuse.js is the features
+session's; it is told before any default changes.
 
 ### 6.26 The lens 2% longer, and no smoothed depth past 10 ft: neither is taken (make b5; score s8; graph g9a; 2026-12-23)
 Two of 6.14's "likely, not yet a rule", tried on the product with the walks laid together (TUNE_NEW=lens=1.02, fill=3; scan/tools/tune_new.py):

@@ -199,6 +199,8 @@ def read_keys(d):
 
 def read_grid(p):
     """A kept grid: metres (0 none) and confidence 0..1 (nan where the file has none), or None."""
+    if os.path.exists(os.path.join(os.path.dirname(p), "grids-mended.json")):
+        raise RuntimeError("these grids were put right already (a study pack kept since the walks are laid together); the page's own are wanted")
     try:
         a = np.fromfile(p, "<u2")
     except OSError:

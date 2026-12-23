@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { pick, solveOf } from '../tools/lay-pick.mjs';
+import { oneZero, pick, solveOf, take } from '../tools/lay-pick.mjs';
 
 const W = ['1700000000001', '1700000000002'], win = (over = {}) => ({ v: 1, by: 'the walks together', windows: [{ c: 2, M: { theta: 0.1, tx: 1, ty: 2, s: 1.01, ...over }, up: 0.2 }] });
 const top = mkdtempSync(join(tmpdir(), 'pick-')), make = (name, g, a = win(), b = win()) => { const d = join(top, `graph-${name}`); mkdirSync(d); if (g) writeFileSync(join(d, 'graph.json'), JSON.stringify(g)); [a, b].forEach((o, i) => o && writeFileSync(join(d, `graph-${W[i]}.json`), typeof o === 'string' ? o : JSON.stringify(o))); return d; };
@@ -21,4 +21,14 @@ const stiff = S('k', G(8.6, 1049, true, 4.2, 0.89)), loose = S('l', G(8.3, 1049,
 const tool = fileURLToPath(new URL('../tools/lay-pick.mjs', import.meta.url)), run = (names) => execFileSync('node', [tool, top, names, ...W], { encoding: 'utf8' });
 assert.throws(() => run('d,h'), (e) => e.status === 1 && /not believed/.test(e.stdout)); assert.ok(!existsSync(join(top, 'graph')));
 assert.match(run('a,b,i'), /b is taken \(a: 9\.5 in by held-out photo ties, 100% of the walking moved; b: 6\.0 in by held-out photo ties, 100% of the walking moved/); assert.equal(JSON.parse(readFileSync(join(top, 'graph', 'graph.json'), 'utf8')).held_out_photos.after[1], 6);
+// one walk's file put in its folder: the graph's when it is moved, today's when it is left out; laid only over the graph's own zero
+{ const g = join(top, 'g'), dir = (id, o) => { const d = join(top, `m1-${id}`); mkdirSync(d); if (o) writeFileSync(join(d, 'onref.json'), JSON.stringify(o)); return d; }, at = (d, n = 'onref.json') => JSON.parse(readFileSync(join(d, n), 'utf8'));
+  mkdirSync(g); writeFileSync(join(g, 'graph.json'), JSON.stringify({ zero: 7 })); const put = (id, o) => writeFileSync(join(g, `graph-${id}.json`), JSON.stringify(o)), ref = { by: 'the reference', windows: [{ c: 1 }], n: 3, worstM: 0.2, closing: 1 };
+  const a = dir(1, ref), b = dir(2, ref), c = dir(3, { ...win(), zero: 7, n: 2 }), d = dir(4, { ...win(), zero: 5, n: 2 }), e = dir(5, { ...win(), zero: 7, n: 4, worstM: 0.4 });
+  put(1, { ...win(), zero: 7 }); put(2, { ...ref, out: true }); put(3, { ...win(), zero: 7, out: true }); put(4, { ...win(), zero: 5, out: true }); put(5, { ...win({ tx: 9 }), zero: 7 });
+  assert.deepEqual([take(a, g, 1), at(a).by, at(a).n, at(a).worstM, at(a, 'onref-map.json').by], [true, 'the walks together', 3, 0.2, 'the reference'], 'moved: the graph\'s, with what its corners said kept');
+  assert.deepEqual([take(b, g, 2), at(b).by], [false, 'the reference'], 'left out and never laid: today\'s, and not laid'); assert.deepEqual([take(c, g, 3), at(c).out], [true, undefined], 'left out but laid before, over the same zero');
+  assert.equal(take(d, g, 4), false, 'laid before over another zero: not one with the rest'); assert.deepEqual([take(e, g, 5), at(e).windows[0].M.tx, at(e).worstM, existsSync(join(e, 'onref-map.json'))], [true, 9, 0.4, false]); assert.equal(take(a, g, 9), false);
+  assert.deepEqual(oneZero([{ id: 'a', zero: 5 }, { id: 'b', zero: 7 }, { id: 'c', zero: 7 }]), ['b', 'c']); assert.deepEqual(oneZero([]), []);
+  const list = join(top, 'laid.txt'); writeFileSync(list, '3\n4\n5\n'); assert.match(execFileSync('node', [tool, '--one-zero', list, c, d, e], { encoding: 'utf8' }), /1 of the 3/); assert.equal(readFileSync(list, 'utf8'), '3\n5\n'); }
 console.log('lay-pick: ok');

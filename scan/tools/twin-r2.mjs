@@ -234,7 +234,7 @@ async function main() {
     if (!walkOk(walk)) throw new Error('which walk?');
     const [dir, ...names] = rest;
     mkdirSync(dir, { recursive: true });
-    let got = 0, bytes = 0;
+    let got = 0, bytes = 0, refused = 0;
     // a name ending in * is every part beginning so ("cloud-*": the walk's own points), found by listing
     const all = [];
     for (const n of names) {
@@ -249,10 +249,12 @@ async function main() {
         const n = all[i++];
         let b = null;
         for (let t = 0; t < 5 && !b; t++) { if (t) await new Promise((ok) => setTimeout(ok, 3000 * 2 ** t)); b = await readObject(BUCKET, `twins/${walk}/${n}`).catch(() => undefined); if (b === null) break; }
-        if (b) { writeFileSync(join(dir, n), b); got++; bytes += b.length; }
+        if (b) { writeFileSync(join(dir, n), b); got++; bytes += b.length; } else if (b === undefined) refused++;
       }
     }));
-    console.log(`Twin parts read: ${got} of ${all.length}, ${(bytes / 1e6).toFixed(1)} MB.`);
+    // (said in the folder too: what is made from part of a walk is not to be kept as if from all of it, lay-walks.sh)
+    if (refused) writeFileSync(join(dir, 'refused.txt'), `${refused}\n`);
+    console.log(`Twin parts read: ${got} of ${all.length}, ${(bytes / 1e6).toFixed(1)} MB${refused ? `; ${refused} REFUSED by the store` : ''}.`);
     if (!got) throw new Error('none of the parts asked for is there');
     return;
   }

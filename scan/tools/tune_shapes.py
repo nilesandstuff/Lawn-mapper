@@ -1048,7 +1048,7 @@ def built_cells(walk, d, grids=None, sky=None):
     fit = fit_of(d)
     if not fit:
         return {"walk": walk, "why": "it has no place on the map"}
-    if float(fit.get("worstM") or 0) > SF.BUILT_FIT_M and fit.get("by") != "the reference":
+    if float(fit.get("worstM") or 0) > SF.BUILT_FIT_M and fit.get("by") not in SF.BY_OTHERS:
         return {"walk": walk, "why": f"its corners agree no better than {SF.BUILT_FIT_M / IN:.0f} in and it was not placed by the reference: surfaces.py takes no built thing of it"}
     T, scale, cut = fit["T"], float(fit.get("castScale") or 1.0), cut_of(d); put = mapper(T)
     recs, vote, flags = TR.read_walk(d); n = len(recs)

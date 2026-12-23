@@ -81,8 +81,13 @@ jobs:
           start=$(date +%s)
           python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$MAP/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$MAP/surfaces-map.json" --cloud "m$n-$MAP/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|STUDY|POINT BY POINT|BUILT THINGS:|FINER KINDS|THE FENCES|GROUND'S OWN HEIGHT|LOW PLANTS AS|WHAT STANDS OVER|Traceback|Error" | cut -c1-12000 | tee -a study.txt || true
           # the walks' ground set on the lidar's by the one rule (public/lib/walk-ground.js), kept beside it in the map's file
-          node scan/tools/ground-fix.mjs "m$n-$MAP/surfaces-map.json" "m$n-lidar.json" | tee -a study.txt || true
+          node scan/tools/ground-fix.mjs "m$n-$MAP/surfaces-map.json" "m$n-lidar.json" --laid "m$n-laid.txt" | tee -a study.txt || true
           echo "surfaces.py: $(( $(date +%s) - start )) s" | tee -a study.txt
+          # a pack of before the walks were laid on one another (or moved since), or without a walk the map now has, is not the map's any more: not published
+          if [ "$PUBLISH" = yes ]; then for D in $DIRS; do W="${D#m$n-}"; node scan/tools/twin-r2.mjs parts "$W" "now-$W" onref.json > /dev/null 2>&1 || true
+            if [ -f "$D/onref.json" ] || [ -f "now-$W/onref.json" ]; then cmp -s "$D/onref.json" "now-$W/onref.json" || { echo "  walk $W stands elsewhere on the map than in this pack: NOT published (S4 with study keep makes the pack again)." | tee -a study.txt; PUBLISH=no; }; fi; done; fi
+          if [ "$PUBLISH" = yes ]; then node scan/tools/twin-r2.mjs parts "$MAP" now-map mapwalks.json > /dev/null 2>&1 || true
+            node -e 'let w = []; try { w = JSON.parse(require("fs").readFileSync("now-map/mapwalks.json", "utf8")).walks; } catch { /* none kept: nothing to lose */ } const have = process.argv.slice(1).map((d) => d.replace(/^.*-/, "")); process.exit(w.every((x) => have.includes(String(x))) ? 0 : 1);' $DIRS || { echo "  the map has walks this pack does not: NOT published (S4 with study keep makes the pack again)." | tee -a study.txt; PUBLISH=no; }; fi
           if [ "$PUBLISH" = yes ] && [ -f "m$n-$MAP/mapcloud.bin" ]; then
             if node scan/tools/twin-r2.mjs put "$MAP" "m$n-$MAP/mapcloud.bin" | tee -a study.txt | grep -q ": kept"; then
               LINE=$(for D in $DIRS; do printf '%s,' "${D#m$n-}"; done); LINE=${LINE%,}

@@ -30,7 +30,7 @@ on:
         description: 'Tuning steps turned back for this run (docs/TWIN-TUNING.md): pool, plantground, rooftop, castscale, groundsquares; empty for none'
         default: ''
       lay:
-        description: 'yes or no: lay the map''s walks on one another by their photos before they are moved onto it (docs/TWIN-TUNING.md 6.23); empty for the setting in the file (LAY)'
+        description: 'yes or no: lay the map''s walks on one another by their photos before they are moved onto it (docs/TWIN-TUNING.md 6.23); fresh: yes, and not from where an earlier update laid them; empty for the setting in the file (LAY)'
         default: ''
 
 permissions:
@@ -83,9 +83,10 @@ jobs:
           BIG: ${{ inputs.big }}
           TUNE_OLD: ${{ inputs.old }}
           # THE WALKS LAID ON ONE ANOTHER (docs/TWIN-TUNING.md 6.23): off until the bench has made both lots' maps by this very step
-          LAY: ${{ inputs.lay || 'no' }}
+          LAY: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'no' }}
+          LAY_FRESH: ${{ inputs.lay == 'fresh' && 'yes' || '' }}
           # and the reference the phone fixes itself to, made again from them (6.24)
-          LAY_REF: ${{ inputs.lay || 'no' }}
+          LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'no' }}
         run: |
           set -o pipefail
           [[ "$TUNE_OLD" =~ ^[a-z,\ ]*$ ]] || { echo "old: words only"; exit 1; }
@@ -129,18 +130,29 @@ jobs:
               # so placed is in the one frame of the shape the walks built, not each in its own corners' fit
               # (--plan since 2026-12-23: where it goes is found here, and nothing is moved until every walk of the map has
               # been laid on the others below)
-              node scan/tools/twin-onref.mjs --plan "$D" | tee -a after.txt || true
+              # A reference the store would not hand over tonight is not "no reference" (exit 3): every walk would go by its own
+              # corners, and the maps kept over the good ones. The whole update stops, red, and is tried again.
+              C=0; node scan/tools/twin-onref.mjs --plan "$D" > plan.txt 2>&1 || C=$?; tee -a after.txt < plan.txt
+              if [ "$C" = 3 ]; then echo "::error::the map's reference could not be read: nothing made again tonight"; exit 1; fi
               DIRS="$DIRS $D"
             done
             # THE WALKS LAID ON ONE ANOTHER BY THEIR OWN PHOTOS AND SHAPES, before any is moved onto the map (2026-12-23,
             # docs/TWIN-TUNING.md 6.19, 6.23; lay-walks.sh, which leaves each where the map's reference has it when it does not
             # believe itself or anything in it fails). LAY: no leaves the whole step out, as before that day.
+            # the owner's erasures on the map, left out of what is kept (read BEFORE anything is laid: one that cannot be read
+            # stops the update here, red, or what they erased would come back)
+            node scan/tools/after-walk.mjs edits "m$n-$FIRST" "m$n-edits.json" | tee -a after.txt
             LAID=""
             if [ "$LAY" = yes ]; then
               pip install --quiet numba "opencv-python-headless==4.10.0.84" > /dev/null 2>&1 || true
               bash scan/tools/lay-walks.sh "m$n-lay" $DIRS 2>&1 | tee -a after.txt || true
               # which walks stand by it, for the ground's height (ground-fix.mjs): they share one, any other has its own
               if [ -s "m$n-lay/laid.txt" ]; then cp "m$n-lay/laid.txt" "m$n-laid.txt"; LAID="--laid m$n-laid.txt"; fi
+              if [ -f "m$n-lay/ref.bin" ]; then cp "m$n-lay/ref.bin" "m$n-ref.bin"; cp "m$n-lay/ref.bin.json" "m$n-ref.bin.json"; fi
+              # (once, the first time this map's walks are laid: what the owner marked on it by hand stays where it was)
+              if [ -n "$LAID" ] && [ -f "m$n-lay/first.txt" ] && grep -q '"erased":\[[^]]' "m$n-edits.json"; then
+                echo "::warning::MAP $n: its walks are laid together for the first time, and the owner's erasures on it do NOT move with them: look at them once"
+              fi
             fi
             for W in ${LINE//,/ }; do
               D="m$n-$W"
@@ -162,8 +174,6 @@ jobs:
               python scan/tools/cast_plants.py "$D" --undo || true
             done
             rm -rf "m$n-lay"
-            # the owner's erasures on the map, left out of what is kept
-            node scan/tools/after-walk.mjs edits "m$n-$FIRST" "m$n-edits.json" | tee -a after.txt || echo '{"v":1,"erased":[]}' > "m$n-edits.json"
             # the plants of every walk as one, kept with the map (the one before is a backup)
             node scan/tools/plants-pool.mjs "m$n-$FIRST" $DIRS --edits "m$n-edits.json" | tee -a after.txt
             node scan/tools/plants-keep.mjs "$FIRST" "m$n-$FIRST" | tee -a after.txt || true
@@ -198,10 +208,16 @@ jobs:
             fi
             python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$FIRST/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$FIRST/surfaces-map.json" --cloud "m$n-$FIRST/mapcloud.bin" | grep -E "THE GROUND AS|WALK . AGAINST|THE PHONE'S OWN LABELS|OWN COLOUR|PLANTS ON THE SAME|owner's erasures|SECOND LABELLER|THE COLOUR, WALK|OWNER'S ERASURES|Kept for|BUILT|built things|ARCORE|SPECKS|THE FILL|GAPS FILLED|LIDAR'S SHAPES|SHAPES MADE|YARD LABELS|THE POOL|AWAY FROM EVERY|WALLS AGAINST|POINT BY POINT|EVERY WALK TOGETHER|FINER KINDS|THE FENCES|GROUND'S OWN HEIGHT|LOW PLANTS AS|WHAT STANDS OVER" | cut -c1-4000 | tee -a after.txt || true
             # the walks' ground set on the lidar's by the one rule (public/lib/walk-ground.js), kept beside it in the map's file
+            # (no surfaces made from walks that have been MOVED: the plants above are kept in their new place and the ground and
+            # walls would stay in the old. Red, and not marked done, so the next update makes them)
+            if [ -n "$LAID" ] && [ ! -s "m$n-$FIRST/surfaces-map.json" ]; then echo "::error::MAP $n: the walks were laid together and its ground and walls were NOT made: not marked done"; exit 1; fi
             node scan/tools/ground-fix.mjs "m$n-$FIRST/surfaces-map.json" "m$n-lidar.json" $LAID | tee -a after.txt || true
             # (S3 run 5, 2026-11-26: cast to 12 m with the smoothed depth in the raw one's holes, the two walks both called
             # 3,937 sq ft and agreed on 94.8% of it; as before, 1,128 sq ft and 93.5%. So kept that way. docs/SCAN-PLAN.md 74)
             node scan/tools/surfaces-keep.mjs "$FIRST" "m$n-$FIRST" | tee -a after.txt || true
+            # THE PHONE'S REFERENCE, made of the walks where they now stand (lay-walks.sh), sent only now: the phone and its maps
+            # change together
+            if [ -f "m$n-ref.bin" ]; then node scan/tools/reference-laid.mjs send "m$n-ref.bin" | tee -a after.txt || echo "::warning::THE PHONE'S REFERENCE WAS NOT MADE AGAIN: it stays as it was, and the next update tries again" | tee -a after.txt; fi
             # each walk names the walks of its map, for the 3D view of them all together (together.html): the one file of
             # their points (surfaces.py --cloud) kept beside the newest, and when it was made (the page asks for it by that)
             CLOUD_AT=""

@@ -57,7 +57,7 @@ export function planOf(walks, markers, { repool = false } = {}) {
     const mk = markerOf(markers.get(map)), known = new Set([...mk.walks, ...mk.left]);
     const floor = !repool && mk.old && mk.walks.length ? Math.min(...mk.walks.map(Number)) : -Infinity;
     const fresh = ids.filter((id) => !known.has(id) && Number(id) > floor);
-    if (!fresh.length) continue;
+    if (!fresh.length && !repool) continue;      // (repool: made again though nothing is new, as its word says; 2026-12-23)
     const rank = (id) => (fresh.includes(id) ? 0 : RANK[mk.placed[id]] ?? 2);
     const all = [...new Set([...fresh, ...mk.walks, ...mk.left, ...ids])].filter((id) => rank(id) < 4)
       .sort((a, b) => rank(a) - rank(b) || Number(b) - Number(a));

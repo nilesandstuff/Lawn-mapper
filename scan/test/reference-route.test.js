@@ -24,6 +24,12 @@ assert.equal((await call(q)).status, 200, 'read back');
 assert.equal((await call(`${q}&meta=1`)).status, 200, 'and its meta');
 assert.equal((await call(`map=${encodeURIComponent('a/b')}`)).status, 400, 'a slash is still refused');
 assert.equal((await call('map=')).status, 400, 'and no map');
+// A REFERENCE THAT WAITED ON THE PHONE FOR SIGNAL (2026-12-23): its walk has since been laid with the others by the map's update, so theirs stands; a newer
+// walk's is taken, and kept as ever
+{ const E = { TWIN: { ...TWIN, get: async (k) => (k === `laid/${id}.json` ? { json: async () => ({ v: 1, walks: ['1794780697283', '1794780697284'] }) } : TWIN.get(k)) } };
+  const send = (w, b) => reference(new Request(`https://scan.example.com/api/scan/reference?${q}&walk=${w}`, { method: 'PUT', body: new Uint8Array(b) }), E, new URL(`https://scan.example.com/api/scan/reference?${q}&walk=${w}`), { isAdmin: async () => true });
+  const r = await (await send('1794780697283', [9])).json(); assert.ok(r.ok && r.already, 'said to be there already'); assert.deepEqual([...objs.get(`refs/${id}.bin`)], [1, 2, 3], 'the laid one stands');
+  const n = await (await send('1794780697299', [7])).json(); assert.ok(n.ok && !n.already); assert.deepEqual([...objs.get(`refs/${id}.bin`)], [7], 'a newer walk is taken'); }
 console.log('reference route (any map id): ok');
 
 // THE THINGS PLACED ON A MAP (src/twin.js things): none reads as an empty list; a list is kept and read back; the one

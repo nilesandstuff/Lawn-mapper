@@ -424,6 +424,7 @@ class Yard:
         s.ls0 = np.array([math.log(np.nanmedian(s.M0[s.w == i, 3])) if np.isfinite(s.M0[s.w == i, 3]).any() else 0. for i in range(len(W))]); s.ls = s.ls0.copy()
 
     T = None                                               # the photo ties, once hung
+    zero = 0                                               # which zero the heights are over (anchor)
 
     def hang(s, Z):
         """The photo ties (photo_ties.py's file) hung on the chains, each end between its two nodes. -> how many could be"""
@@ -779,6 +780,8 @@ class Yard:
         old = [np.median((s.C[s.w == i, 2] - s.cs[s.w == i, 2] * s.M0[s.w == i, 3] - s.lifted[i])[on[s.w == i]]) for i in range(len(s.W)) if s.lifted[i] is not None and (on & (s.w == i)).any()]
         up = old if old and np.isfinite(old).all() else [np.median((s.C[:, 2] - s.cs[:, 2] * np.exp(s.ls)[s.w])[on & (s.w == i)]) for i in range(len(s.W)) if (on & (s.w == i)).any()]
         s.C[on, 2] -= np.mean(up) if up else 0.
+        # which zero these heights are over, said in every file: a walk left out keeps an earlier night's placing, and may keep an earlier zero with it
+        z = {onref(s.W[i]).get("zero") for i in range(len(s.W)) if s.lifted[i] is not None and (on & (s.w == i)).any()}; s.zero = z.pop() if len(z) == 1 and None not in z else int(time.time() * 1000)
         return q, d
 
     # ------------------------------------------------ what it is judged by
@@ -1127,7 +1130,7 @@ def together(W, K, say=say, checks=True, ties=None):
             was = s.C.copy(); s.run(AGAIN, keep=True); sd = s.sure() * F["said_times"]; m = s.on[s.p]; F["without_them_in"] = cuts(rigid(was[m, :2], s.C[m, :2], rounds=1)[2], (50, 95))
         F["share_in"] = round(float(secs[s.on].sum() / max(1, secs.sum())), 3); thin = held_by(s, sd); F["halves_in"] = cuts(half[s.on[s.p]], (50, 95))
     F["sizes"] = {n: round(math.exp(a - b), 5) for n, a, b in zip(names, s.ls, s.ls0)}
-    s.anchor(); s.sd = sd; X, _, N = s.put(np.arange(len(S["t"]))); before, na = s.passes(*maps); after, nb = s.passes(X, N)
+    s.anchor(); F["zero"] = s.zero; s.sd = sd; X, _, N = s.put(np.arange(len(S["t"]))); before, na = s.passes(*maps); after, nb = s.passes(X, N)
     F["ground_passes"] = dict(before=cuts(before), after=cuts(after), squares=[na, nb])
     say(f"THE GROUND, one pass against the others on squares of 20 in, 50 / 80 / 95% in: as the maps are (each part's height evened) {pct(before)} on {na:,} squares; laid together {pct(after)} on {nb:,}.")
     k = s.on[s.p] & np.isfinite(s.now[:, 0]); off = np.linalg.norm(s.C[:, :2] - s.now[:, :2], axis=1); tw = np.degrees(np.abs(wrap(s.y - s.M0[:, 0])))
@@ -1189,7 +1192,7 @@ def windows(s, i):
     out = [w for _, A in rows for w in A]; last = -1e9
     for w in out:
         w["c"] = last = round(max(w["c"], last + .01), 3)
-    return dict(v=1, by="the walks together", held=True, reachM=30, windows=out, fallback=old.get("fallback"))
+    return dict(v=1, by="the walks together", zero=s.zero, held=True, reachM=30, windows=out, fallback=old.get("fallback"))
 
 
 def as_today(s, p, on, old):

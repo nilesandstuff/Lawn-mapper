@@ -24,7 +24,7 @@ if [ "$WHAT" = graph ]; then
   ARGS=(); [ -n "${ASKED:-}" ] || WALKS="$FIVE"
   node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
   node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-300
-  if [ -n "$GRIDS" ]; then node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.rdepth' '*/key-*.sem'; rm -rf pack; fi
+  if [ -n "$GRIDS" ]; then node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.rdepth' '*/key-*.sem' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack; fi
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
     if node scan/tools/tune-r2.mjs get got "lag-$W.npz" > /dev/null; then ARGS+=(--walk "raw-$W" "got/lag-$W.npz"); [ -d "pics/m1-$W" ] && ARGS+=("pics/m1-$W"); else ARGS+=(--walk "raw-$W" -); fi
@@ -47,7 +47,7 @@ if [ "$WHAT" = lot ]; then     # a graph's walks set on the lidar's roofs by one
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"
   node scan/tools/tune-r2.mjs get got "graph-$G.tar" > /dev/null || exit 1; tar -xf "got/graph-$G.tar"
   node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true; node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-300
-  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.rdepth' '*/key-*.sem'; rm -rf pack; ARGS=()
+  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.rdepth' '*/key-*.sem' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack; ARGS=()
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
     if node scan/tools/tune-r2.mjs get got "lag-$W.npz" > /dev/null; then ARGS+=(--walk "raw-$W" "got/lag-$W.npz"); [ -d "pics/m1-$W" ] && ARGS+=("pics/m1-$W"); else ARGS+=(--walk "raw-$W" -); fi
@@ -75,10 +75,10 @@ if [ "$WHAT" = photos ]; then
 fi
 if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=()
-  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*'; rm -rf pack
+  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
-    [ -d "pics/m1-$W" ] && mv "pics/m1-$W"/key-* "raw-$W/"; rm -f "raw-$W"/weak-* "raw-$W"/weaklabels-*; mv "raw-$W" "m1-$W"; DS+=("m1-$W")
+    [ -d "pics/m1-$W" ] && mv "pics/m1-$W"/* "raw-$W/"; rm -f "raw-$W"/weak-* "raw-$W"/weaklabels-*; mv "raw-$W" "m1-$W"; DS+=("m1-$W")
   done; rm -rf pics
   echo "=============================================================="
   LAY_DRY=1 bash scan/tools/lay-walks.sh m1-lay "${DS[@]}"

@@ -2251,7 +2251,7 @@ function finish() {
     { const rest = st.near?.flush(); if (rest) sendTwin([rest]); if (st.near) log(`the ground near the feet, by each depth picture: ${st.near.count.toLocaleString()} looks kept with the walk`); }
     if (st.health) { try { const hs = healthSummary(st.health); s.health = hs; if (hs.depthShare != null) log(`this walk had depth for ${Math.round(100 * hs.depthShare)}% of its time${hs.lostS ? `, and the phone lost its place for ${hs.lostS} s` : ''}${hs.worst === 'wasted' ? ': AS IT STANDS IT CANNOT BE MAPPED' : ''}`); } catch { /* the walk ends either way */ } sayHealth({ kind: 'ok' }); }
     if (st.pts) { for (const part of st.pts.flush()) sendTwin([part]); log(`the points ARCore itself tracks: ${st.pts.count.toLocaleString()} kept with the walk`); }
-    sendTwin(flush(st.twin, Date.now(), liveOf(L, w, { ended: true, summary: s.id, crumbs: crumbs ? crumbs.list : null, walk: L?.walk?.ok ? { T: L.walk.T, share: L.walk.share, margin: L.walk.margin, walkedM: L.walk.walkedM, from: L.walk.from } : null, recordOnly: !!st.recordOnly, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: st.anchors ? anchorsKept(st.anchors) : null, prev: prevKept() })));
+    sendTwin(flush(st.twin, Date.now(), liveOf(L, w, { ended: true, summary: s.id, crumbs: crumbs ? crumbs.list : null, walk: L?.walk?.ok ? { T: L.walk.T, share: L.walk.share, margin: L.walk.margin, walkedM: L.walk.walkedM, from: L.walk.from } : null, recordOnly: !!st.recordOnly, heldOut: !!w.refHold, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: st.anchors ? anchorsKept(st.anchors) : null, prev: prevKept() })));
     s.twin = { ...st.twin.counts, camera: st.twin.camera, off: st.twinUp.off };
   }
   if (st.grabMs?.n) { const G = st.grabMs; log(`camera picture: read ${G.n} times, the app's call ${(G.call / G.n).toFixed(0)} ms a time, the page's unpacking ${(G.rest / G.n).toFixed(0)} ms, worst ${G.worst.toFixed(0)} ms`); s.grab = { n: G.n, callMs: +(G.call / G.n).toFixed(1), restMs: +(G.rest / G.n).toFixed(1), worstMs: Math.round(G.worst) }; st.grabMs = null; }
@@ -2721,7 +2721,13 @@ async function keepThings(L, w) {
 /** The map's reference walk (scan/lib/walkref.js), if it has one: read once, matched in its own worker. */
 async function loadReference() {
   if (!st.map) { st.ref = null; return; }
-  if (st.ref?.map === st.map && (st.ref.worker || st.ref.none)) return;
+  if (st.ref?.map === st.map && st.ref.worker) {
+    // ONE IS HELD (2026-12-23): read again only when the site has another since (a walk added, the map's update), and held on to when that cannot be
+    // asked. "None" is not held: a new map's second walk found it still said and got no fix from the first
+    const had = st.ref, j = await fetch(`/api/scan/reference?map=${encodeURIComponent(st.map)}&meta=1`, { credentials: 'same-origin', signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (st.ref !== had || !j || (j.bytes === had.size && (j.walk || '') === had.by)) return;
+    st.prevAsk = null; st.prevCand = null; log('earlier walk: the saved one was made again since it was read; reading it');
+  }
   st.ref?.worker?.terminate?.();
   const mine = st.ref = { map: st.map, worker: null, ready: null, none: false, error: null, tries: (st.refTries = (st.refTries || 0) + 1) };
   /* (2026-11-10) the walk of 2026-11-09 evening was told "no reference" though one had been kept two hours before,
@@ -2739,7 +2745,7 @@ async function loadReference() {
       return again('the site answered 404 without saying there is none (signed out, or a slip)');
     }
     if (!r.ok) return again(`the site answered ${r.status}`);
-    const bytes = await r.arrayBuffer();
+    const bytes = await r.arrayBuffer(); mine.size = bytes.byteLength; mine.by = r.headers.get('X-Reference-Walk') || '';
     const w = new Worker('/ref-worker.js', { type: 'module' });
     st.ref.worker = w;
     w.onmessage = ({ data }) => {
@@ -2810,7 +2816,8 @@ function drawRefChoice() {
      5:53 PM can place this one'... despite it being determined that the walk was bad": that was the walk of Nov 20,
      made into the reference afresh on Nov 22 to take the bad walk back out). A walk's id is when it started. */
   const wt = Number(M.walk), walked = Number.isFinite(wt) && wt > 1.5e12 ? new Date(wt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
-  box.innerHTML = `<span class="dim" style="flex-basis:100%">${walked ? `Your walk of ${esc(walked)} can place this one (kept as the reference ${esc(when)}):` : `A walk saved ${esc(when)} can place this one:`}</span><button type="button" id="ref-saved" class="${refChoice() === 'saved' ? '' : 'plain'}">Use the saved walk</button><button type="button" id="ref-fresh" class="${refChoice() === 'fresh' ? '' : 'plain'}">Fresh: this walk replaces it</button>`;
+  const laidN = String(M.walk || '').trim().split(/\s+/).length;      // (made by the map's update from several: docs/TWIN-TUNING.md 6.24)
+  box.innerHTML = `<span class="dim" style="flex-basis:100%">${walked ? `Your walk of ${esc(walked)} can place this one (kept as the reference ${esc(when)}):` : laidN > 1 ? `Your ${laidN} walks laid together (${esc(when)}) can place this one:` : `A walk saved ${esc(when)} can place this one:`}</span><button type="button" id="ref-saved" class="${refChoice() === 'saved' ? '' : 'plain'}">Use the saved walk</button><button type="button" id="ref-fresh" class="${refChoice() === 'fresh' ? '' : 'plain'}">${laidN > 1 ? 'Fresh: this walk alone, until the map\'s next update lays your walks together again' : 'Fresh: this walk replaces it'}</button>`;
   $('#ref-saved').addEventListener('click', () => { st.refPick = 'saved'; drawRefChoice(); });
   $('#ref-fresh').addEventListener('click', () => { st.refPick = 'fresh'; drawRefChoice(); });
 }
@@ -2871,6 +2878,8 @@ async function keepReference(L, walkId, w = null) {
   let old = null, oldBytes = null;
   // (read whenever "fresh" was not chosen: a walk whose map came late has st.refUse false and chose nothing)
   if (st.refUse || !st.refMeta || refChoice() === 'saved') { try { const r = await fetch(`/api/scan/reference?map=${encodeURIComponent(map)}`, { credentials: 'same-origin' }); if (r.ok) { oldBytes = await r.arrayBuffer(); old = decodeRef(new Uint8Array(oldBytes.slice(0))); } } catch { /* none read */ } }
+  // NOT READ IS NOT NONE (2026-12-23): this walk alone must not take the place of the one every walk built
+  if (!old && st.refMeta && refChoice() === 'saved') return 'NOT added to the map\'s reference: the saved one could not be read just now (no signal?), and this walk alone must not replace it. The walk itself is kept and sent, and the map\'s next update takes it in.';
   /* EVERY WALK COUNTED, PUT ON THE SHAPE A STRETCH AT A TIME (2026-11-25; the owner: the reference is "the accumulation
      of every walk without the uncertain parts"). With a saved reference, the walk is matched to its shape a stretch at
      a time, each held near where its corners put it (refkeep.js placeOnShape, in a worker), and added counted

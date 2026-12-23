@@ -1,51 +1,88 @@
 #!/usr/bin/env bash
 # THE WALKS OF A MAP LAID ON ONE ANOTHER, IN THE MAP'S UPDATE (core session, 2026-12-23; docs/TWIN-TUNING.md 6.19, 6.23). Between
-# where each walk goes by itself (twin-onref.mjs --plan) and the move (--move), S4 hands all the walks here:
+# where each walk goes by itself (twin-onref.mjs --plan) and the move (--move), S4 hands ALL the walks of the map here:
 #
 #   lay-walks.sh <work folder> <walk folder>...      (each folder ends in -<walk>, the walk as the phone sent it, its photos and grids beside it)
 #
-#   1. Each walk's depth frames found once (tune_lag.py), kept with the walk (lag.npz, mend-grids.tar), its old grids put back into their
-#      pictures' own frames: <work>/mend-<walk>, for the move.
-#   2. The walks tied by their own photos (photo_ties.py), then solved all at once (walk_graph.py), which says itself whether to believe it.
-#   3. BELIEVED: the onref.json of each walk the graph places is written over by the graph's (the reference's own beside it, onref-map.json), and
-#      <work>/laid.txt names the walks that stand by this step's placing, tonight's or an earlier night's (ground-fix.mjs --laid reads it).
+#   1. Each walk's depth frames found once (tune_lag.py), kept with the walk (lag-N.npz, mend-grids-N.tar), its old grids put back into
+#      their pictures' own frames: <work>/mend-<walk>, for the move. Never kept from half a walk.
+#   2. The walks tied by their own photos (photo_ties.py), then solved all at once, two ways (walk_graph.py); each says itself whether to
+#      believe it, and lay-pick.mjs takes one or none.
+#   3. BELIEVED: the onref.json of each walk the graph places is written over by the graph's (the reference's own beside it, onref-map.json) and
+#      kept with the walk under a name nothing else writes, onref-laid.json; every later night starts from it.
 #      NOT BELIEVED, or anything here failing: each walk goes where an earlier night laid it, else where the map's reference has it, as before.
+#   4. <work>/laid.txt names the walks that stand by this step's placing, tonight's or an earlier night's, over ONE height (ground-fix.mjs --laid),
+#      and <work>/ref.bin is the phone's reference made from them (reference-laid.mjs), sent by S4 once the maps are kept.
 #
-# The log: the two tools' own lines (counts, inches, shares).
+# LAY_DRY=1: nothing is read from an earlier night or kept (the bench). LAY_FRESH=yes: an earlier night's placing is not started from.
+# The log: the tools' own lines (counts, inches, shares).
 set -uo pipefail
-export WORK="$1"; shift; mkdir -p "$WORK"; rm -f "$WORK/laid.txt"
-SEE="THE PHOTOS|UPRIGHT|, GROUND|HALVES|THE GROUND, one|LEFT OUT|BELIEVE|STIFF|Error|Traceback|OUT \\("
+export WORK="$1"; shift; mkdir -p "$WORK"; rm -f "$WORK/laid.txt" "$WORK/ref.bin"; ALL=("$@")
+# the way tune_lag.py finds a walk's depth frames: count it up when that changes, and every walk is done again
+export LAG=lag-1.npz MENDED=mend-grids-1.tar
+SEE="THE PHOTOS|UPRIGHT|, GROUND|HALVES|THE GROUND, one|LEFT OUT|KEEPS TODAY|BELIEVE|Error|Traceback|OUT \\("
+
 frames() {
   D="$1"; W="${D##*-}"; K="$WORK/k-$W"; mkdir -p "$K"
   ls "$D"/cloud-*.bin > /dev/null 2>&1 || { echo "  $W: no points of its own (a recording for the video twin): not laid"; return; }
-  node scan/tools/twin-r2.mjs parts "$W" "$K" lag.npz mend-grids.tar > /dev/null 2>&1
-  if [ ! -f "$K/lag.npz" ] || [ ! -f "$K/mend-grids.tar" ]; then
-    cp -al "$D" "$WORK/full-$W" && node scan/tools/twin-r2.mjs parts "$W" "$WORK/full-$W" 'weak-*' 'weaklabels-*' 'key-*.depth' > /dev/null 2>&1
-    timeout 40m python -I scan/tools/tune_lag.py "$WORK/full-$W" "$WORK/full-$W" "$K/lag.npz" --mend "$WORK/mend-$W" > "$K/said.txt" 2>&1
-    if [ -f "$K/lag.npz" ] && [ -d "$WORK/mend-$W" ]; then
-      tar -cf "$K/mend-grids.tar" -C "$WORK" "mend-$W"; [ -n "${LAY_DRY:-}" ] || node scan/tools/twin-r2.mjs put "$W" "$K/lag.npz" "$K/mend-grids.tar" > /dev/null
-      echo "  $W: its depth's own frames found: $(grep -c . "$K/said.txt") lines;$(grep -o "BETWEEN A PICTURE AND ITS DEPTH'S FRAME.*" "$K/said.txt" | cut -c40-200 | head -1)"
+  [ -n "${LAY_DRY:-}" ] || node scan/tools/twin-r2.mjs parts "$W" "$K" "$LAG" "$MENDED" > /dev/null 2>&1
+  # made when only part of the walk had been sent (a phone that died and sent the rest later): made again
+  if [ -f "$K/$MENDED" ] && [ "$(tar -tf "$K/$MENDED" | grep -c '/keys-')" -lt "$(find "$D/" -name 'keys-*' | wc -l)" ]; then rm -f "$K/$LAG"; fi
+  if [ ! -f "$K/$LAG" ] || [ ! -f "$K/$MENDED" ]; then
+    rm -f "$K/$LAG" "$K/$MENDED"; PART=""
+    cp -al "$D" "$WORK/full-$W" && rm -f "$WORK/full-$W/refused.txt"
+    node scan/tools/twin-r2.mjs parts "$W" "$WORK/full-$W" 'weak-*' 'weaklabels-*' 'key-*.depth' > "$K/read.txt" 2>&1
+    # some of its parts refused by the store tonight, here or when S4 read it: what is found serves tonight and is not kept
+    if [ -f "$WORK/full-$W/refused.txt" ] || [ -f "$D/refused.txt" ] || grep -q "would not list" "$K/read.txt"; then PART=yes; fi
+    timeout 40m python -I scan/tools/tune_lag.py "$WORK/full-$W" "$WORK/full-$W" "$K/$LAG" --mend "$WORK/mend-$W" > "$K/said.txt" 2>&1 || rm -f "$K/$LAG"
+    if [ -f "$K/$LAG" ] && [ -d "$WORK/mend-$W" ]; then
+      tar -cf "$K/$MENDED" -C "$WORK" "mend-$W"
+      [ -n "${LAY_DRY:-}$PART" ] || node scan/tools/twin-r2.mjs put "$W" "$K/$LAG" "$K/$MENDED" | grep -v ": kept"
+      echo "  $W: its depth's own frames found: $(grep -c . "$K/said.txt") lines;$(grep -o "BETWEEN A PICTURE AND ITS DEPTH'S FRAME.*" "$K/said.txt" | cut -c40-200 | head -1)${PART:+ (the store refused some of its parts: for tonight only)}"
     else echo "  $W: its depth's own frames NOT found: $(grep -E "Error|exit" "$K/said.txt" | tail -1 | cut -c1-200)"; rm -rf "$WORK/mend-$W"; fi
     rm -rf "$WORK/full-$W"
-  else tar -xf "$K/mend-grids.tar" -C "$WORK"; fi
+  else tar -xf "$K/$MENDED" -C "$WORK"; fi
 }
-# WHERE EACH WALK STARTS: an earlier night's own placing by this very step, when the walk has one (kept with it as onref.json), before the map's
-# reference: a map already good then stays where it is, and only what is new moves (walk_graph.py knows its own files)
-for D in "$@"; do W="${D##*-}"; mkdir -p "$WORK/was-$W"; node scan/tools/twin-r2.mjs parts "$W" "$WORK/was-$W" onref.json > /dev/null 2>&1
-  if grep -q '"by":"the walks together"' "$WORK/was-$W/onref.json" 2>/dev/null; then [ -f "$D/onref.json" ] && cp "$D/onref.json" "$D/onref-map.json"; cp "$WORK/was-$W/onref.json" "$D/onref.json"; echo "$W" >> "$WORK/laid.txt"; echo "  $W: starts where an earlier update laid it"; fi
+
+# THE PHONE'S OWN REFERENCE, made from the walks where they stand tonight (docs/TWIN-TUNING.md 6.24), whichever way this ends: a night that failed to
+# send it is made good by the next. Only MADE here, where the walks are not moved yet; S4 sends it when the maps are kept, so that the phone and its
+# maps change together. TONIGHT: a walk that is not laid then goes by this one, not by the bent one it replaces; where it cannot be matched, as it was
+TONIGHT=""
+reference() {
+  [ "${LAY_REF:-}" = yes ] && [ -s "$WORK/laid.txt" ] || return 0
+  local LD=() D W; for D in "${ALL[@]}"; do grep -qx "${D##*-}" "$WORK/laid.txt" && LD+=("$D"); done
+  [ ${#LD[@]} -ge 2 ] || return 0
+  node --max-old-space-size=6000 scan/tools/reference-laid.mjs make "$WORK/ref.bin" "${LD[@]}" 2>&1 | cut -c1-400
+  if [ -z "$TONIGHT" ] || [ ! -f "$WORK/ref.bin" ]; then return 0; fi
+  for D in "${ALL[@]}"; do W="${D##*-}"; grep -qx "$W" "$WORK/laid.txt" && continue; grep -q '"by":"the reference"' "$D/onref.json" 2>/dev/null || continue
+    echo "  $W: not laid; placed again by the reference as it now is:"; mv "$D/onref.json" "$D/onref-was.json"
+    node scan/tools/twin-onref.mjs --plan "$D" "$WORK/ref.bin"; [ -f "$D/onref.json" ] || mv "$D/onref-was.json" "$D/onref.json"; done
+}
+trap reference EXIT
+
+# WHERE EACH WALK STARTS: an earlier night's own placing by this very step, when the walk has one, before the map's reference: a map already
+# good then stays where it is, and only what is new moves (walk_graph.py knows its own files)
+for D in "$@"; do W="${D##*-}"; mkdir -p "$WORK/was-$W"
+  [ -n "${LAY_DRY:-}${LAY_FRESH:-}" ] || node scan/tools/twin-r2.mjs parts "$W" "$WORK/was-$W" onref-laid.json > /dev/null 2>&1
+  [ -f "$WORK/was-$W/refused.txt" ] && echo "::warning::$W: where an earlier update laid it COULD NOT BE READ: tonight it starts from the map's reference"
+  if grep -q '"by":"the walks together"' "$WORK/was-$W/onref-laid.json" 2>/dev/null; then [ -f "$D/onref.json" ] && cp "$D/onref.json" "$D/onref-map.json"; cp "$WORK/was-$W/onref-laid.json" "$D/onref.json"; echo "$W" >> "$WORK/laid.txt"; echo "  $W: starts where an earlier update laid it"; fi
 done
+[ -s "$WORK/laid.txt" ] || touch "$WORK/first.txt"        # (no walk of this map was laid before tonight)
+# (of those, the ones whose heights are over ONE zero, the most of them: a walk left out on some night kept the zero of an earlier one)
+[ -s "$WORK/laid.txt" ] && node scan/tools/lay-pick.mjs --one-zero "$WORK/laid.txt" "$@"
+
 export -f frames; printf '%s\n' "$@" | xargs -P 3 -I{} bash -c 'frames {}'
 P=(); G=(); IDS=()
 for D in "$@"; do
   W="${D##*-}"; [ -f "$D/onref.json" ] || { echo "  $W: not on the map's reference: not laid with the others"; continue; }
   # (a walk whose grids could not be put right has no depth of its own to give: its photos are tied by the others')
-  M="-"; [ -d "$WORK/mend-$W" ] && M="$WORK/mend-$W"; L="-"; [ -f "$WORK/k-$W/lag.npz" ] && L="$WORK/k-$W/lag.npz"
+  M="-"; [ -d "$WORK/mend-$W" ] && M="$WORK/mend-$W"; L="-"; [ -f "$WORK/k-$W/$LAG" ] && L="$WORK/k-$W/$LAG"
   R="$WORK/raw-$W"; ln -sfn "$(realpath "$D")" "$R"        # (both tools name a walk by its folder)
   P+=(--walk "$R" "$R" "$M"); G+=(--walk "$R" "$L"); [ "$L" != - ] && G+=("$R"); IDS+=("$W")
 done
 [ ${#IDS[@]} -ge 2 ] || { echo "THE WALKS LAID ON ONE ANOTHER: ${#IDS[@]} walk to lay; nothing done."; exit 0; }
 timeout 60m python -I scan/tools/photo_ties.py "$WORK/ties.npz" "${P[@]}" 2>&1 | grep -v "^  walk" | tail -8 | cut -c1-700
-[ -f "$WORK/ties.npz" ] || { echo "THE WALKS LAID ON ONE ANOTHER: no ties; left as the map's reference has them."; exit 0; }
+[ -f "$WORK/ties.npz" ] || { echo "THE WALKS LAID ON ONE ANOTHER: no ties; left as the map has them."; exit 0; }
 # (the photos are what vouches for the rest: too few ties between walks, or too many that other ties of the same walks speak against, and it stands down)
 python -I -c 'import sys, numpy as np; z = np.load(sys.argv[1]); n = int((z["wa"] != z["wb"]).sum()); w = float(z["wild"]) if "wild" in z else 0.
 if n < 60 or w > 25: print(f"THE WALKS LAID ON ONE ANOTHER: {n} ties between walks, {w:.0f}% of those asked about found wrong: too weak; left as the map has them."); sys.exit(1)' "$WORK/ties.npz" || exit 0
@@ -59,18 +96,10 @@ solve() { # <name> <knobs...>
 solve stiff --bend 3 --wander 0.4 --turn 0.1 --votes 1 --today 15
 solve loose --bend 0 --wander 0.65 --turn 0.14 --votes 1 --today 15
 rm -rf "$WORK/graph"; node scan/tools/lay-pick.mjs "$WORK" stiff,loose "${IDS[@]}" || exit 0
-rm -f "$WORK/laid.txt"
+rm -f "$WORK/laid.txt"; TONIGHT=yes
 for D in "$@"; do W="${D##*-}"; [ -f "$WORK/graph/graph-$W.json" ] || continue
-  node -e '
-    const fs = require("fs"), [d, g] = process.argv.slice(1), r = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return {}; } }, o = r(`${d}/onref.json`), m = r(`${d}/onref-map.json`), n = r(g);
-    const mine = n.by === "the walks together" && !n.refused && n.windows?.length;
-    if (mine && !n.out) { if (o.by !== n.by) fs.writeFileSync(`${d}/onref-map.json`, JSON.stringify(o)); fs.writeFileSync(`${d}/onref.json`, JSON.stringify({ ...n, n: o.n ?? m.n, worstM: o.worstM ?? m.worstM, closing: o.closing ?? m.closing ?? null })); }
-    process.exit(mine ? 0 : 3);' "$D" "$WORK/graph/graph-$W.json" && echo "$W" >> "$WORK/laid.txt"
+  node scan/tools/lay-pick.mjs --take "$D" "$WORK/graph" "$W" || continue
+  echo "$W" >> "$WORK/laid.txt"; cp "$D/onref.json" "$D/onref-laid.json"; [ -n "${LAY_DRY:-}" ] || node scan/tools/twin-r2.mjs put "$W" "$D/onref-laid.json" | grep -v ": kept"
 done
 touch "$WORK/laid.txt"; echo "THE WALKS LAID ON ONE ANOTHER: $(grep -c . "$WORK/laid.txt") of ${#IDS[@]} walks stand where the graph has them, the rest where the map had them."
-# THE PHONE'S OWN REFERENCE, made again from the walks where they now lie (reference-laid.mjs, docs/TWIN-TUNING.md 6.24): the fix a phone gets while
-# walking and the maps it is shown are then in one frame. The one before it is kept (refs/backup/). LAY_REF=yes only
-if [ "${LAY_REF:-}" = yes ] && [ -z "${LAY_DRY:-}" ] && [ "$(grep -c . "$WORK/laid.txt")" -ge 2 ]; then
-  LD=(); for D in "$@"; do grep -qx "${D##*-}" "$WORK/laid.txt" && LD+=("$D"); done
-  node --max-old-space-size=6000 scan/tools/reference-laid.mjs keep "${LD[@]}" 2>&1 | cut -c1-400
-fi
+exit 0

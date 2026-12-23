@@ -359,7 +359,7 @@ async function placeIt(dir, refFile, plan) {
   if (!meta.map) throw new Error('the walk names no map');
   const g = keepPlan(live.marks || [], []).g;
   if (!g?.ok) { console.log(`On the reference: NOT done (its corners cannot be trusted: ${g?.why || 'none agree'}); left by its own fit.`); return false; }
-  const bytes = refFile ? readFileSync(refFile) : await readObject(BUCKET, `refs/${meta.map}.bin`).catch(() => null);
+  const bytes = refFile ? readFileSync(refFile) : await readObject(BUCKET, `refs/${meta.map}.bin`);      // (null: the map has none; a read the store refuses throws, and is not "none")
   const ref = bytes ? decodeRef(new Uint8Array(bytes)) : null;
   const left = new Set(g.left || []);
   const marks = (live.marks || []).filter((m) => !left.has(m.id));
@@ -400,7 +400,8 @@ function layMended(dir, mend) {
   if (!existsSync(mend)) return;
   let put = 0;
   for (const f of readdirSync(mend)) if (/^key-\d+\.(rdepth|sdepth|sem|depth)$/.test(f) && existsSync(join(dir, f))) { copyFileSync(join(mend, f), join(dir, f)); put++; }
+  if (put) writeFileSync(join(dir, 'grids-mended.json'), JSON.stringify({ put }));      // (said beside them: tune_lag.py must not put them right again)
   console.log(`  ${put.toLocaleString()} of its old depth and label grids put back into their pictures' own frames (docs/TWIN-TUNING.md 6.4).`);
 }
 
-if (process.argv[1] && process.argv[1].endsWith('twin-onref.mjs')) main().catch((e) => { console.log(`On the reference: ${e.message}`); process.exit(1); });
+if (process.argv[1] && process.argv[1].endsWith('twin-onref.mjs')) main().catch((e) => { console.log(`On the reference: ${e.message}`); process.exit(/could not be read from/.test(e.message) ? 3 : 1); });      // 3: the store would not answer

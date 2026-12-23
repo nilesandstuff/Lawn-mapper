@@ -326,6 +326,8 @@ export async function reference(request, env, url, { isAdmin }) {
   if (request.method === 'PUT') {
     const body = await request.arrayBuffer();
     if (body.byteLength > MAX_PART) return json({ error: `at most ${MAX_PART} bytes` }, 413);
+    // one made on the phone from a walk the map's update has since laid with the others, and only now sent: the laid one stands (2026-12-23)
+    { const had = await env.TWIN.get(`laid/${map}.json`).then((o) => o?.json()).catch(() => null); if (had?.walks?.map(String).includes(url.searchParams.get('walk') || '-')) return json({ ok: true, map, already: true }); }
     // the one it replaces is kept beside it (the owner, 2026-11-11: "Fresh" replaces the saved walk, the old one a backup)
     try { const old = await env.TWIN.get(refKey(map)); if (old) await env.TWIN.put(`refs/backup/${map}-${old.uploaded ? new Date(old.uploaded).getTime() : Date.now()}.bin`, old.body, { customMetadata: old.customMetadata || {} }); } catch { /* the new one is kept all the same */ }
     await env.TWIN.put(refKey(map), body, { httpMetadata: { contentType: 'application/octet-stream' }, customMetadata: { walk: url.searchParams.get('walk') || '' } });

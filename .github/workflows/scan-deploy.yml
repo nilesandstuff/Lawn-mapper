@@ -364,8 +364,7 @@ jobs:
           # a tree"): the same points, on a 1 ft grid, how low and how high plant was seen in each cell
           python scan/tools/plants.py twin twin/plants.json | tee -a trunks.txt
           if [ -f twin/plants.json ]; then node scan/tools/twin-r2.mjs put "$WALK" twin/plants.json twin/plants-phone.json twin/built.json | tee -a trunks.txt; fi
-          # the same plants gridded on the map, kept with the map for the start page to put into the map's record
-          node scan/tools/plants-keep.mjs "$WALK" twin | tee -a trunks.txt
+          # (not kept with the map since 2026-12-23: this is ONE walk by its corners' one fit, and it wrote over the plants of all of them; the map's update, S4, keeps them)
           # CAN A LEAF-OFF WALK TAKE LIDAR BRANCHES AWAY? (scan/tools/bare_study.py, 2026-11-24, the owner's question):
           # how often a line through a bare crown stops in it, and the walk against itself. No lidar read. Counts only.
           python scan/tools/bare_study.py twin | tee -a trunks.txt || true
@@ -605,7 +604,7 @@ jobs:
           node scan/tools/lawn-prep.mjs "twin-$FIRST" | tee -a surfaces.txt || true
           python scan/tools/surfaces.py $DIRS --nocast | tee -a surfaces.txt
           python scan/tools/surfaces.py $DIRS --keep "twin-$FIRST/surfaces-map.json" | tee -a surfaces.txt
-          node scan/tools/surfaces-keep.mjs "$FIRST" "twin-$FIRST" | tee -a surfaces.txt || true
+          # (not kept with the map since 2026-12-23: walks by their corners' one fit, over the ground S4 makes from them laid together)
           python scan/tools/surfaces.py $DIRS --feet 2 | tee -a surfaces.txt
 
       # DO THE PHONE'S LABEL PICTURES SIT ON THE CAMERA PICTURES? (scan/tools/sem_check.py, 2026-11-25). Small parts only.
@@ -886,6 +885,8 @@ jobs:
             exit 0
           fi
           # "<walk>:restore" (or ":restore:dry"): what the map's reference and its backups hold; the newest backup put back
+          # "<walk>:restore:nolaid": the last reference made before the walks were laid on one another (docs/TWIN-TUNING.md 6.23)
+          if [[ "$WALK" == *:restore:nolaid ]]; then export LAID=no; WALK="${WALK%:nolaid}"; fi
           if [[ "$WALK" == *:restore ]]; then
             W="${WALK%:restore}"; node scan/tools/twin-r2.mjs get "$W" twin > /dev/null
             node scan/tools/reference-build.mjs restore twin | tee reference.txt

@@ -6,8 +6,12 @@
  * halves of the lot, where there were too few ties to hold out). It is copied to <work>/graph. None: exit 1, and nothing is there.
  *
  *   node scan/tools/lay-pick.mjs <work> <name>,<name> <walk>...
+ *   node scan/tools/lay-pick.mjs --take <walk dir> <graph dir> <walk>     the graph's placing of one walk put in its folder (onref.json; the reference's own
+ *                                 kept beside it, onref-map.json). exit 0: the walk stands by a laid placing over tonight's zero; 3: it does not
+ *   node scan/tools/lay-pick.mjs --one-zero <laid.txt> <walk dir>...      of the walks laid on earlier nights, only those whose heights are over
+ *                                 ONE zero, the most of them, are left in the list: the ground and the phone's reference take the list's walks as one
  */
-import { cpSync, existsSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const read = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -32,7 +36,28 @@ export function pick(solves) {
   const ok = solves.filter((s) => s.ok), tied = ok.filter((s) => s.by === 'held-out photo ties'), of = tied.length ? tied : ok;
   return of.reduce((a, s) => (!a || s.off < a.off ? s : a), null);
 }
-if (process.argv[1]?.endsWith('lay-pick.mjs')) {
+const LAID = 'the walks together';
+/** One walk's file from the graph, put where the move reads it. -> true when the walk then stands by a laid placing over the graph's zero */
+export function take(dir, graphDir, walk) {
+  const f = (n) => join(dir, n), o = read(f('onref.json')) || {}, m = read(f('onref-map.json')) || {}, n = read(join(graphDir, `graph-${walk}.json`)) || {}, zero = (read(join(graphDir, 'graph.json')) || {}).zero;
+  // (a walk the graph left out keeps today's: laid only when that is an earlier night's, over the same zero)
+  if (n.by !== LAID || n.refused || !n.windows?.length || (n.zero ?? 0) !== (zero ?? 0)) return false;
+  if (!n.out) {
+    if (o.by !== LAID) writeFileSync(f('onref-map.json'), JSON.stringify(o));
+    writeFileSync(f('onref.json'), JSON.stringify({ ...n, n: o.n ?? m.n, worstM: o.worstM ?? m.worstM, closing: o.closing ?? m.closing ?? null }));
+  }
+  return true;
+}
+/** [{ id, zero }] -> the ids over the zero most of them are over */
+export const oneZero = (walks) => { const by = new Map(); for (const w of walks) by.set(w.zero ?? 0, [...(by.get(w.zero ?? 0) || []), w.id]); return [...by.values()].sort((a, b) => b.length - a.length)[0] || []; };
+
+if (process.argv[1]?.endsWith('lay-pick.mjs') && process.argv[2] === '--take') process.exit(take(...process.argv.slice(3, 6)) ? 0 : 3);
+else if (process.argv[1]?.endsWith('lay-pick.mjs') && process.argv[2] === '--one-zero') {
+  const [file, ...dirs] = process.argv.slice(3), ids = readFileSync(file, 'utf8').split(/\s+/).filter(Boolean), at = (id) => read(join(dirs.find((d) => d.endsWith(`-${id}`)) || '.', 'onref.json')) || {};
+  const keep = oneZero(ids.map((id) => ({ id, zero: at(id).zero })));
+  if (keep.length < ids.length) console.log(`  ${ids.length - keep.length} of the ${ids.length} walks laid on earlier nights stand over another height than the rest: not taken as one with them.`);
+  writeFileSync(file, keep.length ? `${keep.join('\n')}\n` : '');
+} else if (process.argv[1]?.endsWith('lay-pick.mjs')) {
   const [work, names, ...walks] = process.argv.slice(2), all = names.split(',').map((name) => ({ name, ...solveOf(join(work, `graph-${name}`), walks) })), got = pick(all);
   const say = all.map((s) => `${s.name}: ${s.ok ? `${s.off.toFixed(1)} in by ${s.by}, ${Math.round(100 * s.share)}% of the walking moved` : s.why}`).join('; ');
   if (!got) { console.log(`THE WALKS LAID ON ONE ANOTHER: not believed (${say}); left as the map has them.`); process.exit(1); }

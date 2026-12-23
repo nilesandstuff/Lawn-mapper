@@ -26,6 +26,9 @@ export { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf 
 
 const json = async (key) => { const b = await readObject(BUCKET, key).catch(() => null); if (!b) return null; try { return JSON.parse(Buffer.from(b).toString('utf8')); } catch { return null; } };
 
+/** The same, where taking "could not be read" for "not there" would lose the map's older walks or bring back what the owner rubbed out: it throws. */
+const jsonOrStop = async (key) => { const b = await readObject(BUCKET, key); return b ? JSON.parse(Buffer.from(b).toString('utf8')) : null; };
+
 async function plan(outFile = 'after-plan.txt') {
   const token = process.env.CLOUDFLARE_API_TOKEN, base = `${API}/accounts/${await account(token)}/r2/buckets/${BUCKET}`;
   const now = Date.now(), lo = Math.max(FROM_MS, now - RECENT_MS);
@@ -38,7 +41,7 @@ async function plan(outFile = 'after-plan.txt') {
   const walks = [];
   for (const [id, t] of newest) { const meta = await json(`twins/${id}/meta.json`); walks.push({ id, map: meta?.map || null, replayOf: meta?.replayOf || null, settled: settledOf(now, t, await json(`twins/${id}/live.json`)) }); }
   const markers = new Map();
-  for (const map of new Set(walks.map((w) => w.map).filter(Boolean))) markers.set(map, await json(`auto/${map}.json`));
+  for (const map of new Set(walks.map((w) => w.map).filter(Boolean))) markers.set(map, await jsonOrStop(`auto/${map}.json`));
   const due = planOf(walks, markers, { repool: process.env.REPOOL === '1' });
   // a line a map: the pool, then | and the walks left out of it (the marker names them so they do not make it due again)
   writeFileSync(outFile, due.map(([pool, left]) => `${pool.join(',')}|${left.join(',')}`).join('\n') + (due.length ? '\n' : ''));
@@ -52,7 +55,7 @@ async function done(lineArg, dir, placedFile) {
   const ids = poolPart.split(',').filter(walkOk), left = leftPart.split(',').filter(walkOk);
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
   if (!meta?.map || !ids.length) throw new Error('which walks, and which map?');
-  const before = markerOf(await json(`auto/${meta.map}.json`));
+  const before = markerOf(await jsonOrStop(`auto/${meta.map}.json`));
   const placed = { ...before.placed };
   // walks asked for by hand carry no left-out list: the earlier one is kept (less the walks now pooled), else the walks
   // it named would count as new at the next hourly look and make the map again (2026-11-28)
@@ -80,7 +83,7 @@ async function adopt(walk, from) {
 /* THE OWNER'S ERASURES OF THE MAP (scan page eraser, edits/<map>.json): read for the pooling, which leaves them out. */
 async function editsOf(dir, out) {
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
-  const e = meta?.map ? await json(`edits/${meta.map}.json`) : null;
+  const e = meta?.map ? await jsonOrStop(`edits/${meta.map}.json`) : null;
   writeFileSync(out, JSON.stringify(e && Array.isArray(e.erased) ? e : { v: 1, erased: [] }));
   console.log(`The owner's erasures on this map: ${e?.erased?.length ? `${e.erased.filter((x) => x[0] === 'p').length} plant squares, ${e.erased.filter((x) => x[0] === 'g').length} ground squares` : 'none'}.`);
 }

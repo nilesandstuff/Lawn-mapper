@@ -239,6 +239,7 @@ WALL_OUT_MAX_FT = 1    # but a wall moves the edge OUT by no more than this (the
 WALL_IN_MAX_FT = 4     # and IN by no more than this (eaves)
 ADD_AGREE_FT = 1.5     # ...unless two walks or more put it further out and agree within this: an addition since the flight
 BUILT_FIT_M = 0.3      # a walk whose corners agree no better than this gives no built things
+BY_OTHERS = ("the reference", "the walks together")      # fit.json by: placed by the map's reference, or by the other walks (walk_graph.py): in place whatever its own corners say
 YARD_MAX_M = 8.0       # the yard labels' cells counted this near the camera
 YARD_CELLS = []        # (x, z session, label) of the walk being read, filled by cast_pictures, moved onto the map by load_walk
 YARD_MAP = []          # (east, north, label) of every walk on the map
@@ -1859,7 +1860,7 @@ def load_walk(d):
     # (a walk placed through the reference is in place whatever its own corners say, as for its built things below:
     # until 2026-12-02 these two left it out, so a map's first walk on two corners had no things by name, no finer
     # ground and no evergreens: the new property's walk, S4 46990610052)
-    in_place_ = worst <= BUILT_FIT_M or fit.get("by") == "the reference"
+    in_place_ = worst <= BUILT_FIT_M or fit.get("by") in BY_OTHERS
     if in_place_:
         for yx_, yz_, yi_ in YARD_CELLS:
             YARD_MAP.append((cth * yx_ - sth * (-yz_) + T["tx"], sth * yx_ + cth * (-yz_) + T["ty"], yi_))
@@ -1983,10 +1984,10 @@ def load_walk(d):
             STUDY_SAID.append(f"STUDY the near looks on the map could not be said ({type(e_).__name__})")
         FIT_CELLS.clear()
         wc_ = np.concatenate(WALL_CELLS) if WALL_CELLS else np.zeros((0, 8), np.float32); WALL_CELLS.clear()
-        if worst > BUILT_FIT_M and fit.get("by") != "the reference":
+        if worst > BUILT_FIT_M and fit.get("by") not in BY_OTHERS:
             wc_ = wc_[:0]                  # a walk whose built things are left out is left out here too
         t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear()
-        left_ = worst > BUILT_FIT_M and fit.get("by") != "the reference"
+        left_ = worst > BUILT_FIT_M and fit.get("by") not in BY_OTHERS
         # THE PICTURES SET ONTO THEIR WALK'S AGREED WALL (study reg; cloud_study.register_pictures)
         if t_ is not None and ({"reg", "reg-apply"} & STUDY):
             sx_, sz_, rs_ = CS.register_pictures(t_[0][:, 0].astype(np.float64), t_[0][:, 2].astype(np.float64), t_[0][:, 1], t_[1], t_[7])
@@ -2212,7 +2213,7 @@ def load_walk(d):
             CLOUD_MAP.append({"name": wname_, "e": z_, "n": z_, "h": z_, "kind": np.zeros(0, np.uint8), "used": np.zeros(0, np.uint8),
                               "rgb": np.zeros((0, 3), np.uint8), "q": np.zeros(0, np.uint8), "gy": z_, "pic": np.zeros(0, np.uint32),
                               "fill": np.zeros(0, np.uint8), "conf": np.zeros(0, np.uint8), "rng": np.zeros(0, np.float32), "sig": np.zeros((0, SIG_N), np.uint8), "built": not left_})
-    if worst > BUILT_FIT_M and fit.get("by") != "the reference":
+    if worst > BUILT_FIT_M and fit.get("by") not in BY_OTHERS:
         built = tuple(a_[:0] for a_ in built); planes = []
         note += f"; ITS BUILT THINGS LEFT OUT (its corners agree only within {worst * 39.37:.0f} in)"
     return E, N, L, K, C, A, Src, Rg, built, planes, note + f"; its {fit.get('n')} corners agree within {(fit.get('worstM') or 0) * 39.37:.0f} in."

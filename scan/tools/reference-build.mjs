@@ -17,7 +17,7 @@ import { fitAt } from '../lib/align.js';
 import { readTrack } from '../lib/twin.js';
 import { checkMarks } from '../lib/postfix.js';
 import { walkPrior } from '../lib/walkfix.js';
-import { writeObject, readObject, BUCKET, API, account, list } from './twin-r2.mjs';
+import { deleteObject, writeObject, readObject, BUCKET, API, account, list } from './twin-r2.mjs';
 
 const FT = 3.28084;
 const DROP = new Set([2, 10, 11]);   // label + 1: sky, vehicle, person
@@ -145,7 +145,7 @@ async function fresh(dir) {
   const u = updateRef(null, { stand: ps.pts, ground: pg.pts }, { C: AS_IS, F: null, w: g.n, phone: g.T?.s && g.T.s !== 1 ? g.T.s : null });
   if (!u.ref) throw new Error(u.why);
   const key = `refs/${meta.map}.bin`;
-  const oldBytes = await readObject(BUCKET, key).catch(() => null), old = oldBytes ? decodeRef(oldBytes) : null;
+  const oldBytes = await readObject(BUCKET, key), old = oldBytes ? decodeRef(oldBytes) : null;      // (null: not there; a read the store refuses throws)
   if (old) {
     // how the walk sits on the reference it would replace: said, never used
     const f = shapeFix(old, pts);
@@ -188,7 +188,7 @@ async function keep(dir) {
     + `The whole walk: ${pts.stand.length} standing points, ${pts.ground.length} ground points.`);
   if (pts.stand.length < 200) throw new Error(`too little of the yard (${pts.stand.length} standing points)`);
   const key = `refs/${meta.map}.bin`;
-  const oldBytes = await readObject(BUCKET, key).catch(() => null), old = oldBytes ? decodeRef(oldBytes) : null;
+  const oldBytes = await readObject(BUCKET, key), old = oldBytes ? decodeRef(oldBytes) : null;      // (null: not there; a read the store refuses throws)
   // the walk on the saved shape, when there is one and the match holds (walkref.js shapeFix): the shape and where it
   // is are kept apart (refkeep.js updateRef)
   let F = null;
@@ -445,20 +445,24 @@ async function restore(dir) {
   const olds = (await list(base, token, pre)).filter((o) => o.key.startsWith(pre) && /^\d+\.bin$/.test(o.key.slice(pre.length))).sort((a, b) => Number(b.key.slice(pre.length, -4)) - Number(a.key.slice(pre.length, -4)));
   const say = (name, r, bytes) => console.log(`  ${name}: ${r ? `${r.stand.length / 3} standing and ${r.ground.length / 3} ground points, ${(bytes.length / 1e6).toFixed(1)} MB, from ${r.walks} walk${r.walks === 1 ? '' : 's'}; made ${new Date(r.at || 0).toISOString().slice(0, 16)}; its place read ${r.seen.length} time${r.seen.length === 1 ? '' : 's'}${r.seen.length ? ` (${r.seen.map((o) => new Date(o.at || 0).toISOString().slice(5, 16)).join(', ')})` : ''}` : 'could not be read'}`);
   const key = `refs/${meta.map}.bin`;
-  const nowBytes = await readObject(BUCKET, key).catch(() => null);
+  const nowBytes = await readObject(BUCKET, key);
   console.log(`THE MAP'S REFERENCE AND ITS BACKUPS (${olds.length} backups; times UTC):`);
   say('the reference now', nowBytes ? decodeRef(nowBytes) : null, nowBytes || []);
-  let first = null;
+  // (LAID=no: the last reference with no laid walk in it, kept once by reference-laid.mjs)
+  const bare = process.env.LAID === 'no' ? await readObject(BUCKET, `refs/backup/before-laid-${meta.map}.bin`) : null;
+  if (process.env.LAID === 'no') say('the last one with no laid walk in it', bare ? decodeRef(bare) : null, bare || []);
+  let first = bare;
   for (const o of olds.slice(0, 6)) {
     const b = await readObject(BUCKET, o.key).catch(() => null);
     if (!first) first = b;
     say(`backup, saved ${new Date(Number(o.key.slice(pre.length, -4))).toISOString().slice(0, 16)}`, b ? decodeRef(b) : null, b || []);
   }
-  if (!first || !decodeRef(first)) { console.log('No backup to put back.'); return; }
+  if (!first || !decodeRef(first) || (process.env.LAID === 'no' && !bare)) { console.log('No backup to put back.'); return; }
   if (process.env.DRY) { console.log('A dry run: nothing written.'); return; }
   if (nowBytes) await writeObject(BUCKET, `refs/backup/${meta.map}-${Date.now()}.bin`, nowBytes, 'application/octet-stream');
   await writeObject(BUCKET, key, first, 'application/octet-stream', { walk: 'restored' });
-  console.log('The newest backup is the reference again; the one it displaced is kept as a backup.');
+  await deleteObject(BUCKET, `laid/${meta.map}.json`);      // (it is no longer the one the laid walks made: the next laid night makes it again)
+  console.log(`${bare ? 'The last one with no laid walk in it' : 'The newest backup'} is the reference again; the one it displaced is kept as a backup.`);
 }
 
 /* ------------------------------------------------------------------ the reference as every walk, counted */
@@ -581,7 +585,7 @@ async function rebuild(dirs) {
   console.log(`Made: ${(bytes.length / 1e6).toFixed(1)} MB, version 3 (the counts kept).`);
   if (process.env.DRY) { console.log('A dry run: nothing written.'); return; }
   const key = `refs/${map0}.bin`;
-  const oldBytes = await readObject(BUCKET, key).catch(() => null);
+  const oldBytes = await readObject(BUCKET, key);
   if (oldBytes) await writeObject(BUCKET, `refs/backup/${map0}-${Date.now()}.bin`, oldBytes, 'application/octet-stream');
   await writeObject(BUCKET, key, bytes, 'application/octet-stream', { walk: walks.map((w) => w.id).join(' ') });
   console.log(`Kept as the map's reference${oldBytes ? '; the one it replaced is a backup' : ''}.`);

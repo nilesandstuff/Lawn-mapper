@@ -158,7 +158,7 @@ jobs:
           pip install --quiet numpy scipy
           if [ "$WALKS" != "$REPLAY" ]; then
             node scan/tools/study-r2.mjs get "$PACK" pack
-            cat pack/study-pack-* | tar -xf - --wildcards '*/key-*.rdepth' '*/key-*.sdepth' '*/key-*.sem' && rm -rf pack
+            cat pack/study-pack-* | tar -xf - --wildcards '*/key-*.rdepth' '*/key-*.sdepth' '*/key-*.sem' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack
           fi
           for W in ${WALKS//,/ }; do
             echo "=============================================================="; echo "walk $W"
