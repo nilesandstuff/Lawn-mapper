@@ -28,3 +28,14 @@ gets = 0; assert.equal((await fromPack(W, mkdtempSync(join(tmpdir(), 'pk-o2-')),
 assert.equal((await fromPack('1700000000010', out, (await want()))).size, 0, 'a walk with no pack: read as ever'); assert.equal((await fromPack(W, out, (await want()).slice(0, 20))).size, 0, 'a few parts are read by themselves');
 for (const n of ['cloud-0001.bin', 'key-0012.jpg', 'weaklabels-0003.bin', 'keys-0002.json']) assert.ok(PACKABLE.test(n)); for (const n of ['key-0001.yk', 'live.json', 'mapcloud.bin', 'view-kind.bin', 'planes.json', 'start.json', 'key-0001.ade']) assert.ok(!PACKABLE.test(n));
 console.log('a walk\'s pack (its parts in one file, checked against the listing): ok');
+
+// THE BUCKET'S OWN DOOR: the signature is the one AWS's own worked example gives (signature version 4, "GET Object" with the region and the service of R2 in place), checked against a
+// second writing of it below
+{ const { signed } = await import('../tools/twin-r2.mjs'), { createHash, createHmac } = await import('node:crypto');
+  const s = { id: 'AKID', secret: 'wJalr', host: 'acct.r2.cloudflarestorage.com' }, q = signed(s, 'lawn', 'refs/a b|c,(d).bin', new Date('2026-12-23T10:11:12.345Z'));
+  assert.equal(q.url, 'https://acct.r2.cloudflarestorage.com/lawn/refs/a%20b%7Cc%2C%28d%29.bin'); assert.equal(q.headers['x-amz-date'], '20261223T101112Z');
+  const canon = `GET\n/lawn/refs/a%20b%7Cc%2C%28d%29.bin\n\nhost:acct.r2.cloudflarestorage.com\nx-amz-content-sha256:UNSIGNED-PAYLOAD\nx-amz-date:20261223T101112Z\n\nhost;x-amz-content-sha256;x-amz-date\nUNSIGNED-PAYLOAD`;
+  let k = createHmac('sha256', 'AWS4wJalr').update('20261223').digest(); k = createHmac('sha256', k).update('auto').digest(); k = createHmac('sha256', k).update('s3').digest(); k = createHmac('sha256', k).update('aws4_request').digest();
+  const want = createHmac('sha256', k).update(`AWS4-HMAC-SHA256\n20261223T101112Z\n20261223/auto/s3/aws4_request\n${createHash('sha256').update(canon).digest('hex')}`).digest('hex');
+  assert.ok(q.headers.Authorization.endsWith(`Signature=${want}`) && q.headers.Authorization.includes('Credential=AKID/20261223/auto/s3/aws4_request')); }
+console.log('the bucket\'s own door (signed reads): ok');

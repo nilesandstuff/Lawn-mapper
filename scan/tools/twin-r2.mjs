@@ -11,6 +11,7 @@
  * Prints counts and sizes only: a twin holds yard pictures and the repository is public.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash, createHmac } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -86,11 +87,46 @@ export async function deleteObject(bucket, key) {
   return !!(r && (r.ok || r.status === 404));
 }
 
+/* THE BUCKET'S OWN DOOR (2026-12-23). The Cloudflare API is for managing things and answers some four requests a second for the whole account; a bucket also speaks S3, made for reading
+   objects, and the same token opens it (Cloudflare's own docs, "R2: authentication": the key is the token's id, the secret the SHA-256 of the token). Only for READING, and only
+   while it answers: the first refusal closes it for this run and everything goes by the API as before. NO_S3=1 leaves it out. */
+let s3 = null, s3Shut = !!process.env.NO_S3;
+const s3Is = async (token) => {
+  if (s3Shut) return null; if (s3) return s3;
+  s3 = (async () => {
+    const acct = await account(token), h = { headers: { Authorization: `Bearer ${token}` } };
+    for (const u of [`${API}/user/tokens/verify`, `${API}/accounts/${acct}/tokens/verify`]) { const j = await fetch(u, h).then((r) => r.json()).catch(() => null); if (j?.success && j.result?.id) return { id: j.result.id, secret: createHash('sha256').update(token).digest('hex'), host: `${acct}.r2.cloudflarestorage.com` }; }
+    return null;
+  })().catch(() => null).then((v) => { if (!v) s3Shut = true; return v; });
+  return s3;
+};
+/** An S3 GET signed (AWS signature version 4, as R2 asks it). Exported for its test. */
+export function signed(s, bucket, key, now = new Date()) {
+  const hm = (k, d) => createHmac('sha256', k).update(d).digest(), t = now.toISOString().replace(/[-:]|\.\d{3}/g, ''), day = t.slice(0, 8), scope = `${day}/auto/s3/aws4_request`, enc = (x) => encodeURIComponent(x).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  const path = `/${enc(bucket)}/${key.split('/').map(enc).join('/')}`, names = 'host;x-amz-content-sha256;x-amz-date', ask = ['GET', path, '', `host:${s.host}`, 'x-amz-content-sha256:UNSIGNED-PAYLOAD', `x-amz-date:${t}`, '', names, 'UNSIGNED-PAYLOAD'].join('\n');
+  const sig = createHmac('sha256', ['auto', 's3', 'aws4_request'].reduce(hm, hm(`AWS4${s.secret}`, day))).update(['AWS4-HMAC-SHA256', t, scope, createHash('sha256').update(ask).digest('hex')].join('\n')).digest('hex');
+  return { url: `https://${s.host}${path}`, headers: { 'x-amz-content-sha256': 'UNSIGNED-PAYLOAD', 'x-amz-date': t, Authorization: `AWS4-HMAC-SHA256 Credential=${s.id}/${scope}, SignedHeaders=${names}, Signature=${sig}` } };
+}
+/** By that door: the bytes, null when the object is not there, undefined when the door is shut or does not answer (then the API is asked) */
+async function byS3(token, bucket, key) {
+  const s = await s3Is(token); if (!s) return undefined;
+  for (let t = 0; t < 3; t++) {
+    if (t) await new Promise((ok) => setTimeout(ok, 500 * 4 ** t));
+    const q = signed(s, bucket, key), r = await fetch(q.url, { headers: q.headers }).catch(() => null);
+    if (r?.status === 404) { const why = await r.text().catch(() => ''); return /NoSuchKey/.test(why) ? null : undefined; }
+    if (r?.ok) { const b = await r.arrayBuffer().catch(() => null); if (b && (!r.headers.get('content-length') || b.byteLength === Number(r.headers.get('content-length')))) return Buffer.from(b); }
+    if (r && (r.status === 401 || r.status === 403)) { s3Shut = true; return undefined; }
+  }
+  return undefined;
+}
+export const s3Open = async () => !!(await s3Is(process.env.CLOUDFLARE_API_TOKEN)) && !s3Shut;
+
 /** One object's bytes from a bucket (the main site's models among them), or null when it is not there. */
 export const CORPUS_BUCKET = 'lawn-mapper-corpus';
 export async function readObject(bucket, key) {
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!token) throw new Error('no CLOUDFLARE_API_TOKEN');
+  const quick = await byS3(token, bucket, key); if (quick !== undefined) return quick;
   const base = `${API}/accounts/${await account(token)}/r2/buckets/${bucket}`;
   // (2026-12-23: it asked three times with no wait between, so one spell of the store's rate limit, 429, failed two bench runs at once)
   let last = 'no answer';
@@ -292,7 +328,7 @@ async function main() {
     const wanted = all.length, packed = process.env.NO_PACK ? new Set() : await fromPack(walk, dir, all.map((n) => listed.get(n)).filter(Boolean)); for (const n of packed) { got++; bytes += listed.get(n).size; }
     all = all.filter((n) => !packed.has(n));
     let i = 0;
-    await Promise.all(Array.from({ length: 4 }, async () => {
+    await Promise.all(Array.from({ length: await s3Open() ? 24 : 4 }, async () => {
       while (i < all.length) {
         const n = all[i++];
         let b = null;
@@ -318,7 +354,10 @@ async function main() {
     // a walk of 2,500 parts met the API's rate limit even so (21 parts refused seven times each, 2026-11-21, and the
     // 3D view was then made from a walk with a part missing): fewer at once, more tries, a longer wait on a 429
     let wait429 = 0;
-    await pool(objs, 4, async (o) => {
+    const packed = process.env.NO_PACK ? new Set() : await fromPack(walk, dir, objs.map((o) => ({ n: basename(o.key), size: o.size, at: o.last_modified })));
+    await pool(objs, await s3Open() ? 24 : 4, async (o) => {
+      if (packed.has(basename(o.key))) { bytes += o.size; return; }
+      const q = await byS3(token, BUCKET, o.key); if (q) { writeFileSync(join(dir, basename(o.key)), q); bytes += q.length; return; }
       let last = 'no answer';
       for (let t = 0; t < 12; t++) {
         if (t) await new Promise((ok) => setTimeout(ok, (last === '429' ? Math.min(90000, 5000 * 2 ** Math.min(t - 1, 4)) : Math.min(30000, 1000 * 2 ** (t - 1))) * (0.75 + Math.random() / 2)));

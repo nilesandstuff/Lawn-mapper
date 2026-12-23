@@ -123,7 +123,7 @@ if [ "$WHAT" = sky ]; then     # where the walks' photos see straight through to
 fi
 if [ "$WHAT" = packs ]; then   # each walk's parts, as the phone sent them, kept in the bucket as one file (twin-r2.mjs PACKS)
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"
-  for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || continue; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; node scan/tools/twin-r2.mjs pack "$W" "raw-$W"; rm -rf "raw-$W" "${RUNNER_TEMP:-/tmp}/pack-$W.tar"; done; exit 0
+  for W in ${WALKS//,/ }; do T=$(date +%s); node scan/tools/twin-r2.mjs parts "$W" "w-$W" 'cloud-*' 'labels-*' 'track-*' 'keys-*' 'key-*' 'feet-*' 'pts-*' 'near-*' 'weak-*' 'weaklabels-*' | tail -1; echo "  $(( $(date +%s) - T )) s to read"; [ -f "w-$W/refused.txt" ] || node scan/tools/twin-r2.mjs pack "$W" "w-$W"; rm -rf "w-$W" "${RUNNER_TEMP:-/tmp}/pack-$W.tar"; done; exit 0
 fi
 if [ "$WHAT" = pins ]; then    # how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs; graph=<run>)
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=()
