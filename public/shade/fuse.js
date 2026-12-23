@@ -117,6 +117,9 @@ export const GONE_SHARE = 0.9;        // ...this much of it in air the walk saw 
 export const GONE_MIN_CELLS = 8;      // ...out of this many half-metre cells of crown in the band, at the least
 export const OPEN_STRUCTURE = 6;      // the fused file's kind for a deck: built, off the ground, rain passes (lidar files: 0-5)
 export const BUILT_VERDICT_SHARE = 0.5; // a walk's verdict on a lidar built cell (not built, a deck) holds where its squares cover this much of the half-metre cell
+/* What becomes of a lidar cube the walk saw partly open (core session, 2026-12-23, on trial: docs/TWIN-TUNING.md 6.25; 1 and 1 are the rule as it has been) */
+export const OPEN_KEEPS = 1;          // the density of the open part: 1, all of it goes to the rest of the cube (its mean kept); 0, it is gone
+export const OPEN_TAKES = 1;          // a cube seen open over this share is emptied whole (1: only one open all through)
 export const DECK_STOP = 0.95;        // the share of the light a deck's boards stop (the gaps between boards pass the rest)
 const R_EARTH = 6378137;              // scan/lib/frames.js: the walk's local frame is a sphere of this radius
 
@@ -552,7 +555,8 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
       for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
         const q = sy * S + sx, c = C * S + sx, r = R * S + sy, i = (r * w + c) * nz + l;
         if (meanMu > 0) {
-          out[i] = sumW > 0 ? Math.min(SOLID_MU, meanMu * wts[q] * (S * S) / sumW) : 0;
+          const all = sumW > 0 ? (S * S) / sumW : 0, bare = !(sumShare > 0);
+          out[i] = !all || (bare && sumOpen > OPEN_TAKES * S * S) ? 0 : Math.min(SOLID_MU, meanMu * wts[q] * (bare ? 1 + OPEN_KEEPS * (all - 1) : all));
           if (mu === muL) { if (sumShare > 0) refined++; else if (out[i] === 0) { trimmed++; if (bareShare(r * w + c, l) > 0) trimmedBare++; } }
         } else if (sh[q] > 0) { out[i] = Math.min(SOLID_MU, sh[q] * borrow(mu, c, r, l)); if (mu === muL) added++; }
       }

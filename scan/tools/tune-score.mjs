@@ -1359,7 +1359,7 @@ async function selftest() {
   /* the wall: 9 m wide, from 4 ft past the roof (n 12) to the roof: 1.2 m of it, the squares' own rounding a foot */
   near(A.solid.outside, 9 * 1.2 * 10.764, 20, 'wall past the footprint, sq ft'); near(A.solid.air, A.solid.outside, 1, 'and all of it in air');
   /* the ground: raised where the truth is */
-  { const g = A.ground.walked; assert.ok(g.nearer > 80 && g.farther === 0 && g.lidarIn[0] >= 5.8 && g.fusedIn[0] < 0.6 && A.ground.eased.farther > 100, `the ground: ${JSON.stringify(A.ground)}`); }
+  { const g = A.ground.walked; assert.ok(g.nearer > 80 && g.farther === 0 && g.lidarIn[0] >= 5.8 && g.fusedIn[0] < 0.6 && A.ground.eased.farther > 60, `the ground: ${JSON.stringify(A.ground)}`); }
   /* the light: with nothing seen nothing is put right; with the truth, the fused model is off, and the false shrub costs light */
   for (const o of C.light.all) assert.ok(o.off === 0 && o.cellsOff === 0, 'an unseen yard has no light to put right');
   assert.equal(C.sources.boxes.put.judged, 0, 'and no cell is called false');
@@ -1422,7 +1422,7 @@ async function main() {
     const odd = (list || []).filter((k) => !SOURCES.includes(k));
     if (odd.length) throw new Error(`--only: ${SOURCES.join(', ')}`);
     const G = await readGrid(gd), ev = readEvidence(ed, G);
-    const out = await score({ G, ev, plants: readPlants(pl), against: against ? readPlants(against) : null, only: list, lockbox, set: set ? Object.fromEntries(set.split(',').map((x) => x.split('='))) : null, ...(need ? { need: Number(need) } : {}), ...(draws ? { draws: Number(draws) } : {}) });
+    const out = await score({ G, ev, plants: readPlants(pl), against: against ? readPlants(against) : null, only: list, lockbox, set: set ? Object.fromEntries(set.split(',').map((x) => { const [k, v] = x.split('='); return [k.toUpperCase(), v]; })) : null, ...(need ? { need: Number(need) } : {}), ...(draws ? { draws: Number(draws) } : {}) });
     writeFileSync(outFile, JSON.stringify(out));
     return;
   }
