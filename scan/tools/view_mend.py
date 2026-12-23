@@ -19,6 +19,7 @@ view's middle, so the tapes (kept in the walk's frame) stay where they were.
     top=<ft>        how high the pole is to reach above the ground at its foot; without it, as high as its points go on
     from=<ft> to=<ft>   the part that is copied is below `to` (5) and never below `from` (1: the ground's clutter)
     reach=<in>      how far from the pole's line the messed-up top is taken out (12)
+    clear=<ft>      how far over the new top the same is taken out (0.5)
     lock            the layers another walk added are named locked
 
 Prints counts, heights and distances only: no place is printed (the log is public), and never a tape's note.
@@ -228,7 +229,7 @@ def top_of(rows, hi=5.0, gap=1.0, least=3):
     return top
 
 
-def mend_pole(pos, col, lay, layers, mid, pole, top_ft, lo=1.0, hi=5.0, reach_in=12.0):
+def mend_pole(pos, col, lay, layers, mid, pole, top_ft, lo=1.0, hi=5.0, reach_in=12.0, clear_ft=0.5):
     """The pole's top taken out and its lower part copied up. pos/col/lay: the view's points (cm from mid). Returns
     (pos, col, lay, layers, said): the points left, with the copies as one more layer before the first that is not
     the video's."""
@@ -237,7 +238,7 @@ def mend_pole(pos, col, lay, layers, mid, pole, top_ft, lo=1.0, hi=5.0, reach_in
     see = np.array([shown(l) for l in layers])[lay]
     r, s = radial(P, pole["c"], pole["d"])
     up = (P[:, 1] - pole["ground"]) * FT
-    out = ref & (up > hi) & (up <= top_ft + 0.5) & (r <= reach_in / IN)
+    out = ref & (up > hi) & (up <= top_ft + clear_ft) & (r <= reach_in / IN)
     E = top_ft - hi
     if E <= 0.05:
         return pos, col, lay, layers, dict(removed=0, copied=0, step=0.0, copies=0, by_layer={})
@@ -287,7 +288,7 @@ def main():
     words = a[3:]
     num = lambda k, dflt: next((float(w.split("=", 1)[1]) for w in words if w.startswith(k + "=")), dflt)
     look, lock = "look" in words, "lock" in words
-    lo, hi, reach = num("from", 1.0), num("to", 5.0), num("reach", 12.0)
+    lo, hi, reach, clear = num("from", 1.0), num("to", 5.0), num("reach", 12.0), num("clear", 0.5)
     hdr, layers, pos, col = read_view(os.path.join(twin, f"reference-{frm}.bin"))
     mid = np.array(hdr.get("middle") or [0, 0, 0], np.float64)
     mid_cm = np.round(mid * 100).astype(np.int64)
@@ -350,11 +351,11 @@ def main():
         return 0 if look else 1
     k, po, top, near = pick
     top = num("top", top)
-    print(f"  THE POLE: place {k}; to reach {top:.1f} ft; the part copied lies below {hi:g} ft and not below {lo:g} ft; taken out within {reach:g} in of its line above {hi:g} ft.")
+    print(f"  THE POLE: place {k}; to reach {top:.1f} ft; the part copied lies below {hi:g} ft and not below {lo:g} ft; taken out within {reach:g} in of its line from {hi:g} ft to {clear:g} ft over the top.")
     if look:
         print("  (A look only: nothing written.)")
         return 0
-    pos, col, lay, layers, said = mend_pole(pos, col, lay, layers, mid, po, top, lo, hi, reach)
+    pos, col, lay, layers, said = mend_pole(pos, col, lay, layers, mid, po, top, lo, hi, reach, clear)
     print(f"  MENDED: taken out {said['removed']:,} points above {hi:g} ft (" + "; ".join(f"{n_[:60]} {c_:,}" for n_, c_ in said["by_layer"].items()) + f"); copied up {said['copied']:,} points, "
           f"{said.get('source', 0):,} from the {said['step']:.2f} ft below {hi:g} ft (within {said.get('rp', 0) * IN:.1f} in of its plumb line; each copy straight up), {said['copies']} time{'s' if said['copies'] != 1 else ''} over.")
     if lock:

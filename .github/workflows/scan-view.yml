@@ -18,7 +18,7 @@ on:
         description: 'The name the mended view is kept under (never one that exists)'
         default: ''
       words:
-        description: 'look (say what is found, write nothing); lock; pole=<k>; top=<ft>; from=<ft>; to=<ft>; reach=<in>'
+        description: 'look (say what is found, write nothing); lock; pole=<k>; top=<ft>; from=<ft>; to=<ft>; reach=<in>; clear=<ft>'
         default: 'look'
 
 permissions:
