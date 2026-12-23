@@ -21,8 +21,9 @@ machine: OpenCV's SIFT on a free runner's processor.
 HOW, a pair of photos at a time:
   1. SIFT marks on both; a mark is matched when it is each other's nearest and clearly nearer than the next (0.8).
   2. A mark with a depth is a point in its own walk's frame. Down is down in both, so what lies between the two frames is one turn
-     about the upright and a shift: two marks with a depth in both photos give it. Hundreds of such guesses are tried, each asked
-     how many marks fall where the OTHER photo has them, both ways, within `px`.
+     about the upright and a shift: two marks with a depth in EITHER photo and their places in the other give it (two_points; a
+     quarter of the marks have a depth, so asking it of both photos, as at first, threw most pairs away). Hundreds of such
+     guesses are tried, each asked how many marks fall where the OTHER photo has them, both ways, within `px`.
   3. The best is made better by least squares on the photo's own pixels (a depth's error hardly enters where the two stood close),
      its unsureness read from the same sums, widened by how far the marks truly scatter and as if only one in `same` were its own.
   4. KEPT when enough marks agree, from enough of the picture, and far more than wrong matches would by luck.
@@ -59,13 +60,13 @@ KNOBS = dict(
     apart=60.0,                 # s: its own walk's only when so long before or after
     ratio=0.8,                  # a mark's nearest against its next
     px=6.0,                     # px of a 640 px tall picture: a mark agrees within this
-    least=18,                   # marks that agree, at least
+    least=16,                   # marks that agree, at least
     share=0.25,                 # and of all that matched, at least this share
     spread=5,                   # and in so many of the picture's 24 parts (4 x 6)
     same=3.0,                   # marks near one another err together: as if one in so many had its own error
     floor=1.0,                  # in: no tie is surer than this across the ground (nor than 0.3 of it in height, 0.25 degree in turn)
     far=2.5,                    # m: a tie that puts the walks farther than this from where the map has them today is not kept
-    tries=400, jobs=4, seed=0,
+    tries=600, jobs=4, seed=0,
 )
 
 
@@ -203,12 +204,25 @@ def carry(P, q, d):
     return np.c_[spin(P[:, :2], q), P[:, 2]] + d
 
 
+def two_points(X, D, C):
+    """What takes two known points to two sight lines when down is known: X (h,2,3) points of one frame, D (h,2,3) the lines they are seen along
+    from C (3) in the other. -> turn (2h,), shift (2h,3): two answers each, nan where there is none"""
+    a, b, c = D[..., 0], D[..., 1], D[..., 2]; x, y, z = X[..., 0], X[..., 1], X[..., 2]; o = 0 * a          # (line x (turned point + shift from C) = 0; unknown: cos, sin, the shift, 1)
+    M = np.stack([np.stack([-c * y, -c * x, o, -c, b, b * z], -1), np.stack([c * x, -c * y, c, o, -a, -a * z], -1), np.stack([a * y - b * x, a * x + b * y, -b, a, o, o], -1)], 2).reshape(len(X), 6, 6)
+    V = np.linalg.svd(M)[2][:, 4:]; p, q = V[:, 0], V[:, 1]                                                                     # every answer is u p + v q, its last 1, cos^2 + sin^2 = 1
+    # last: u p5 + v q5 = 1. With e = the direction whose last is 0 and g one whose last is 1: g + k e
+    n = p[:, 5] ** 2 + q[:, 5] ** 2
+    with np.errstate(all="ignore"):
+        g = (p * p[:, 5:6] + q * q[:, 5:6]) / n[:, None]; e = p * q[:, 5:6] - q * p[:, 5:6]; A = (e[:, :2] ** 2).sum(1); B = (g[:, :2] * e[:, :2]).sum(1); G = (g[:, :2] ** 2).sum(1) - 1; h = np.sqrt(B * B - A * G)
+        S = np.concatenate([g + ((-B + w * h) / A)[:, None] * e for w in (1, -1)])
+    return np.arctan2(S[:, 1], S[:, 0]), S[:, 2:5] + C
+
+
 def between(ua, ub, za, zb, A, B, K, rng):
     """What lies between two walks' frames where these two photos were taken: ua, ub the matched marks (px), za, zb their ranges, A, B = (C, R, lens,
     height px). -> dict(q, d, sd (3), marks, share, miss px, mid (3) in a's frame) or None"""
     (Ca, Ra, La, Ha), (Cb, Rb, Lb, Hb) = A, B; Pa, Pb = Ca + (rays(ua, La) @ Ra.T) * za[:, None], Cb + (rays(ub, Lb) @ Rb.T) * zb[:, None]; ga, gb = np.isfinite(za), np.isfinite(zb); n = len(ua)
-    both = np.flatnonzero(ga & gb)
-    if len(both) < 6 or n < K["least"]:
+    if min(int(ga.sum()) + int(gb.sum()), n) < K["least"] * .6:
         return None
     tol = np.array([K["px"] * Hb / 640, K["px"] * Ha / 640])
 
@@ -217,11 +231,24 @@ def between(ua, ub, za, zb, A, B, K, rng):
         q, d = np.atleast_1d(q), np.atleast_2d(d); e = np.full((len(q), n), np.inf); c, s = np.cos(q)[:, None], np.sin(q)[:, None]
         X = np.stack([c * Pa[:, 0] - s * Pa[:, 1] + d[:, :1], s * Pa[:, 0] + c * Pa[:, 1] + d[:, 1:2], Pa[:, 2] + d[:, 2:3]], -1); f = np.linalg.norm(pixels(X, Cb, Rb, Lb) - ub, axis=-1) / tol[0]; e = np.fmin(e, f)
         Y = Pb[None] - d[:, None]; Y = np.stack([c * Y[..., 0] + s * Y[..., 1], -s * Y[..., 0] + c * Y[..., 1], Y[..., 2]], -1); f = np.linalg.norm(pixels(Y, Ca, Ra, La) - ua, axis=-1) / tol[1]; return np.fmin(e, f)
-    i, j = (rng.choice(both, int(K["tries"])) for _ in range(2)); u, v = Pa[j, :2] - Pa[i, :2], Pb[j, :2] - Pb[i, :2]; lu, lv = np.linalg.norm(u, axis=1), np.linalg.norm(v, axis=1)
-    k = (lu > .25) & (lv > .25) & (np.abs(lu / np.maximum(lv, 1e-6) - 1) < .2) & (np.abs((Pa[j, 2] - Pa[i, 2]) - (Pb[j, 2] - Pb[i, 2])) < .15 * lu + .05); i, j, u, v = i[k], j[k], u[k], v[k]
-    if len(i) < 3:
+    Q, S, h = [], [], int(K["tries"]) // 2; Da, Db = rays(ua, La) @ Ra.T, rays(ub, Lb) @ Rb.T
+    for P, ok, D, C, way in ((Pa, ga, Db, Cb, 1), (Pb, gb, Da, Ca, -1)):
+        m = np.flatnonzero(ok)
+        if len(m) < 4:
+            continue
+        i, j = (rng.choice(m, h) for _ in range(2)); f = np.linalg.norm(P[i, :2] - P[j, :2], axis=1) > .25; i, j = i[f], j[f]
+        if not len(i):
+            continue
+        q, d = two_points(np.stack([P[i], P[j]], 1), np.stack([D[i], D[j]], 1), C); f = np.isfinite(q) & np.isfinite(d).all(1); q, d = q[f], d[f]
+        if way < 0:                                         # b's points on a's lines: the other way round
+            q, d = -q, -carry_many(d, -q)
+        Q.append(q); S.append(d)
+    if not Q or not sum(map(len, Q)):
         return None
-    q = np.arctan2(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0], (u * v).sum(1)); d = (Pb[i] + Pb[j]) / 2 - carry_many((Pa[i] + Pa[j]) / 2, q); e = miss(q, d); s = np.maximum(0, 1 - e ** 2).sum(1); b = int(s.argmax()); q, d = float(q[b]), d[b]
+    q, d = np.concatenate(Q), np.concatenate(S); e = miss(q, d); s = np.maximum(0, 1 - e ** 2).sum(1); b = int(s.argmax())
+    if (e[b] < 1).sum() < .7 * K["least"]:
+        return None
+    q, d = float(q[b]), d[b]
     # made better on the pixels: a mark's depth is its own, so it is asked across both photos with what its depth could be off (3.5%) let go of
     for it in range(12):
         J, r, w, g = [], [], [], []
@@ -350,10 +377,10 @@ def selftest():
     assert len(E) > 100 and np.median(E[:, 0]) * IN < 1.2 and np.percentile(E[:, 0], 95) * IN < 4 and (z < 1.1).all() and (z > .15).all(), (len(E), np.median(E, 0) * IN, np.percentile(E, 95, 0) * IN, z)
     # wrong matches alone never make a tie
     none = 0
-    for go in range(300):
+    for go in range(1500):
         A = cam([0, 0, 1.5], .3, 0); u = rng.uniform([0, 0], [480, 640], (80, 2)); v = rng.uniform([0, 0], [480, 640], (80, 2)); none += between(u, v, rng.uniform(1, 7, 80), rng.uniform(1, 7, 80), (*A, lens, 640.), (*A, lens, 640.), K, rng) is not None
     assert none == 0, none
-    say(f"  1. the sums: {len(E)} of 120 pairs tied, off {cuts(E[:, 0], k=IN)} in an axis, {cuts(E[:, 1], k=IN)} in height, {cuts(np.degrees(E[:, 2]), d=2)} deg; error over what was said {z[0]:.2f} / {z[1]:.2f} / {z[2]:.2f}; 0 of 300 made of wrong matches")
+    say(f"  1. the sums: {len(E)} of 120 pairs tied, off {cuts(E[:, 0], k=IN)} in an axis, {cuts(E[:, 1], k=IN)} in height, {cuts(np.degrees(E[:, 2]), d=2)} deg; error over what was said {z[0]:.2f} / {z[1]:.2f} / {z[2]:.2f}; 0 of 1,500 made of wrong matches")
     # 2. WHOLE WALKS: a room of painted walls and floor, photographed on two walks whose frames lie anyhow
     import cv2
     cv2.setNumThreads(1)                                    # (its own threads do not live through a fork)
