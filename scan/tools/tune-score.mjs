@@ -887,7 +887,7 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
 
   const sides = await sidesOf(plants, origin, grid);
   const base = fuseAs('lidar', lidar, plants, origin, sides, F, Fstill), plain = fuseAs('all', lidar, plants, origin, sides, F, Fstill), all = sky ? shavedBy(plain, sky, base) : plain;
-  if (sky) { say(`  SHAVED BY THE SKY: ${num(all.shaved)} of its cells lie in air the walks' photos see straight through. Set beside the same model not shaved; the other sources are not asked.`); only = []; against = null; }
+  if (sky) { say(`  SHAVED BY THE SKY: ${num(all.shaved)} of its cells lie in air the walks' photos see straight through. Set beside the same model not shaved; the other sources are not asked.`); only = []; against = plants; }
   const roof = Uint8Array.from(base.arrays.kind, (k) => (k === 1 || k === 4 ? 1 : 0)), fz = all.meta.fused;
   say(`  The fusing as shipped: ${num(fz.refined)} refined, ${num(fz.added)} added, ${num(fz.trimmed)} trimmed (${num(fz.trimmedBare)} by air empty in any season), ${fz.moved.length} trees moved, ${fz.removed.length} gone, ${num(fz.structuresAdded)} of wall and ${num(fz.decksAdded)} of deck added, ${num(fz.notBuilt)} lidar built cells taken away, ground on ${num(fz.ground?.walkedCells || 0)} (${secs()}).`);
   out.fused = { refined: fz.refined, added: fz.added, trimmed: fz.trimmed, trimmedBare: fz.trimmedBare, moved: fz.moved.length, gone: fz.removed.length, structuresAdded: fz.structuresAdded, decksAdded: fz.decksAdded, notBuilt: fz.notBuilt, groundCells: fz.ground?.walkedCells || 0 };
@@ -903,7 +903,7 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
   /* what a source does: [the model without it, the model with it]. Plant is asked with every tree left where the lidar has
      it, or a moved wood would drown the count; the moves are asked by themselves. */
   const pairs = {}, records = [[plants, origin, sides]]; let wasSolid = null;
-  if (against) {
+  if (against && !sky) {
     const from2 = from(against), sides2 = await sidesOf(against, from2, grid), old = fuseAs('all', lidar, against, from2, sides2, FUSE, FUSE);
     records.push([against, from2, sides2]); wasSolid = sides2.built?.solid || null;
     models.change = old; pairs.change = ['change', 'all'];
@@ -1204,6 +1204,9 @@ async function shedTest(assert) {
     ev.zone[f] = Math.floor(e / 8 + 9) * 20 + Math.floor(nn / 8 + 9); ev.foot[f] = Math.round(100 * over(e, -8.15, -3.85) * over(nn, -2.15, 1.15)); ev.verdict[f * nz] = NOT_SEEN;
     if (e > -8 && e < -4 && nn > -2 && nn < 1) ev.verdict.fill(BUILT, f * nz + 1, f * nz + 3);
   }
+  /* shaved by a sky that sees through one cell of the wall: that cell goes, nothing else, and it is judged */
+  { const log = console.log, sky = new Uint8Array(G.w * G.h * G.nz); console.log = () => {}; let a, b; try { a = await score({ G, ev, plants, sky, draws: 0 }); sky.fill(100); b = await score({ G, ev, plants, sky, draws: 0 }); } finally { console.log = log; }
+    assert.equal(a.compare.says, 'the same', 'a sky that sees through nothing shaves nothing'); assert.ok(b.sources.change.taken.n > 0 && b.sources.change.put.n === 0, 'a sky that sees through all of it leaves nothing but the roofs'); }
   const log = console.log; let o, gone; console.log = () => {}; try { o = await score({ G, ev, plants, only: ['structures'], draws: 0 }); gone = await score({ G, ev, plants: { ...plants, structures: null }, against: plants, only: ['seenHigh'], draws: 0 }); } finally { console.log = log; rmSync(dir, { recursive: true }); }
   const c = o.sources.structures;
   assert.ok(c.put.right > 90 && c.put.wrong === 0 && c.thinner.right > 150 && c.thinner.wrong === 0, `a shed rightly added: ${JSON.stringify([c.put, c.thinner])}`);
