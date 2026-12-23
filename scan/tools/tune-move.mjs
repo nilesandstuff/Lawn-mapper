@@ -7,8 +7,8 @@
  *
  *   node scan/tools/tune-move.mjs <the pack's walk dir, rewritten> <raw walk dir> [--mend <dir of tune_lag.py's mended grids>] [--drop]
  *
- * --mend: grids put back into their pictures' own frames take the place of the lagging ones. --drop: a picture whose raw
- * depth could not be mended loses its grids (it is not read at all) rather than keep one that lags. TUNE_OLD=castscale
+ * --mend: grids put back into their pictures' own frames take the place of the lagging ones. --drop: nothing that lags is
+ * read: a picture whose raw depth could not be mended loses all its grids, one whose smoothed depth could not, that one. TUNE_OLD=castscale
  * leaves out the pictures' size, as before 2026-12-23. Counts only.
  */
 import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -39,9 +39,14 @@ if (o?.windows?.length) {
   const live = read(dir, 'live.json') || {}, g = keepPlan(live.marks || [], []).g, left = new Set(g?.left || []), own = fitOf(live);
   if (own.ok) { writeFileSync(join(dir, 'fit.json'), JSON.stringify(own)); how = 'left in its own frame, with one fit of its own corners beside it'; } else how = byCorners(dir, (live.marks || []).filter((m) => !left.has(m.id)), g, own, 'no stretches kept') ? 'by its own corners, a stretch at a time' : 'NOT PLACED';
 }
-let put = 0, out = 0;
+let put = 0, out = 0, holes = 0;
 if (mend) {
   for (const f of readdirSync(mend)) if (/^key-\d+\.(rdepth|sdepth|sem|depth)$/.test(f) && existsSync(join(dir, f))) { copyFileSync(join(mend, f), join(dir, f)); put++; }
-  if (drop) for (const f of readdirSync(dir)) if (/^key-\d+\.rdepth$/.test(f) && !existsSync(join(mend, f))) for (const e of ['rdepth', 'sdepth', 'sem', 'depth']) { const g = join(dir, f.replace('rdepth', e)); if (existsSync(g)) { rmSync(g); out += e === 'rdepth'; } }
+  // (the mended folder holds every grid; its keys say which are LEFT the old way, their camera not found)
+  if (drop) for (const kf of readdirSync(mend).filter((f) => /^keys-\d+\.json$/.test(f))) for (const k of read(mend, kf) || []) {
+    const left = k.left || []; if (!left.length || !k.name) continue;
+    const all = left.includes('rdepth'); if (all) out++; else holes++;
+    for (const e of all ? ['rdepth', 'sdepth', 'sem', 'depth'] : left) { const g = join(dir, k.name.replace(/\.[^.]+$/, `.${e}`)); if (existsSync(g)) rmSync(g); }
+  }
 }
-console.log(`  put on the map again ${how}${old ? ' (without their size)' : ''}${mend ? `; ${put} grids mended${drop ? `, ${out} pictures whose depth could not be mended left out` : ''}` : ''}.`);
+console.log(`  put on the map again ${how}${old ? ' (without their size)' : ''}${mend ? `; ${put} grids mended${drop ? `, ${out} pictures whose raw depth could not be mended left out, ${holes} more without their smoothed depth` : ''}` : ''}.`);
