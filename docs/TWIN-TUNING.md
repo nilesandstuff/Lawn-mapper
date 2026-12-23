@@ -503,3 +503,22 @@ joined to it, in air the twin saw empty, for each foot of wall (how many feet it
 WHAT FOLLOWS: (1) the placing first (the walks laid on one another), then this again. (2) A wall to be drawn at the MIDDLE of its
 sights ACROSS it (thinned along its own facing) and not wherever enough sights fall: HALO_SHARE compares a square with the most crowded one
 near it in ANY direction, so a well-seen stretch of wall puts out a less-seen stretch beside it. To be built and tried after (1).
+
+### 6.17 A wall thinned across its own run: a first try (S12 51371103225, run sh2; as 6.16)
+surfaces.py THIN_ACROSS, off for the maps (TUNE_NEW=thinwall=0.55 asks for it): on something drawn out a square is measured only against the
+squares ACROSS the way it runs. On made-up walls the false solid falls from 1.16 to 0.16 sq ft a foot and more of the wall is found.
+On the real five walks, judged where it was not fitted: 0.42 -> 0.37 ft (change -0.12 to -0.00), the wall found 67% -> 68%, 0.55 of the
+crest chosen in every fold, better whichever walk is left out; one walk alone 0.11 -> 0.09, 17% -> 16%. The first change to
+the drawing that lessens the bulge and loses no wall, but SMALL: the scatter it can thin is a wall's own, not five walks standing
+apart. To be asked again once the walks lie together.
+
+### 6.18 Two tools changed before the next reading of the plants (built, then attacked; not yet run on the real twin)
+  - THE TWIN'S WORD ON EMPTY AIR (tune_witness.py, tune_evidence.py). My brief for it ("a cell with N matched lines through it and none
+    stopped is empty") was UNSAFE: a line that was stopped is not in the solve, so it can be true in the middle of a crown (24% of such
+    cells called open on made-up groves). Built instead: a point seen, missed while in view, and seen again within 3 s is a miss; the
+    misses along a cell's lines give the MOST it could stop, at 95%. Used only if on this very capture cells holding the other capture's sure
+    limbs are called open under 0.4 times as often as air looked at as well.
+  - THE SCORECARD (tune-score.mjs). It divided nothing by how often the twin can say a thing: plant is seen where it stands far more
+    often than empty air is seen empty, so "false" read far too low. Now each kind is divided by its own rate, by height, distance and how
+    well the zone was seen; it says CANNOT SAY where a rate is under 2%; two records are compared on the cells they differ in. The light
+    figures of 6.9 (5.9 and 7.5 against 2.1 and 1.9) are the kind the checker found to flatter the walks 1.5 to 2.8 times: NOT TO BE QUOTED.
