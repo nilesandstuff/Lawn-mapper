@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeRef, encodeRef, hitsOf, place, shapeFix } from '../lib/walkref.js';
-import { AS_IS, compose, countsOf, FOOT_M, keepPlan, MAX_GROUND, MAX_STAND, mergeCounted, placeOnShape } from '../lib/refkeep.js';
+import { AS_IS, compose, countsOf, FOOT_M, invert, keepPlan, MAX_GROUND, MAX_STAND, mergeCounted, placeOnShape } from '../lib/refkeep.js';
 import { twinPoints } from './reference-build.mjs';
 import { nearestOf, trackRecs } from './twin-onref.mjs';
 import { BUCKET, readObject, writeObject } from './twin-r2.mjs';
@@ -86,6 +86,15 @@ async function main() {
       const off = ok.map((x) => { const p = x.part.stand[x.part.stand.length >> 1], G = p && own(p[3] || 0); if (!G) return null; const a = place(compose(P, x.T), p[0], p[1]), b = place(G, p[0], p[1]); return Math.hypot(a[0] - b[0], a[1] - b[1]) * 39.37; }).filter((v) => v != null).sort((a, b) => a - b);
       console.log(`WALK ${w.id} LEFT OUT, a reference of the other ${W.length - 1} where they lie (${W.find((x) => x !== w)?.by}): ${said(ref)}. Matched to it ${ok.length} of ${res.windows.length} stretches; ${off.length ? `they stand ${off[off.length >> 1].toFixed(1)} in from where the walk itself was laid in the middle, ${off[Math.floor(off.length * .8)].toFixed(1)} on 80%` : 'none to judge'}.`);
       if (ok.length) writeFileSync(join(out, `graph-${w.id}.json`), JSON.stringify({ v: 1, by: 'a reference of the other walks', reachM: 30, windows: ok.map((x) => ({ c: +x.c.toFixed(2), M: { ...compose(P, x.T) } })), fallback: null }));
+      /* AND AS THE PHONE ITSELF DOES WHILE WALKING (app.js): the whole walk so far, one turn and one shift, held near its last corner. Every 25% of the walk */
+      const total = w.pts.stand.reduce((m, p) => Math.max(m, p[3] || 0), 0), fixes = [];
+      for (const share of [0.25, 0.5, 0.75, 1]) {
+        const upto = (l) => { const v = l.filter((p) => (p[3] || 0) <= share * total), k = Math.max(1, Math.ceil(v.length / 40000)); return v.filter((_, i) => i % k === 0).map((p) => [p[0], p[1], p[2]]); };
+        const m = w.marks.filter((x) => x.kind === 'ref' && x.ar && x.map && x.odo <= share * total).at(-1), S = upto(w.pts.stand), G = upto(w.pts.ground); if (S.length < 200) continue;
+        let f = null; try { f = shapeFix(ref, { stand: S, ground: G }, m ? { prior: { pin: { ar: m.ar, map: place(invert(P), m.map[0], m.map[1]) }, searchM: 1.5 } } : {}); } catch { /* not matched */ }
+        if (f?.ok) fixes.push({ c: +(share * total).toFixed(2), M: { ...compose(P, f.T) } });
+      }
+      if (fixes.length) writeFileSync(join(out, `whole-${w.id}.json`), JSON.stringify({ v: 1, by: 'the whole walk so far', fixes }));
     }
     writeFileSync(join(out, 'graph.json'), JSON.stringify({ believe: true, by: 'reference-laid try' })); return;
   }

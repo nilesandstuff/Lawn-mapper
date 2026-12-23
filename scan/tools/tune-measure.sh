@@ -118,6 +118,7 @@ if [ "$WHAT" = refs ]; then    # the map's reference from the walks where they l
   npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
   echo "=============================================================="
   node --max-old-space-size=6000 scan/tools/reference-laid.mjs try graph "${DS[@]}" 2>&1 | cut -c1-890
+  [ -n "$GRAPH" ] && node scan/tools/live-fix.mjs --also graph "${DS[@]}"
   tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
 fi
 [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
