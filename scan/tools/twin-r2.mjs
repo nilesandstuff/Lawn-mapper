@@ -5,10 +5,14 @@
  *
  *   node scan/tools/twin-r2.mjs get <walk> <dir>        every part of twins/<walk>/ into <dir>
  *   node scan/tools/twin-r2.mjs put <walk> <file>...    files to twins/<walk>/<their names>
+ *   node scan/tools/twin-r2.mjs parts <walk> <dir> <name|pre*suf>...    only those parts; out of the walk's pack where it has one
+ *   node scan/tools/twin-r2.mjs pack <walk> <dir>       the parts the phone sent that are in <dir>, as one file (PACKS, below)
  *
  * Prints counts and sizes only: a twin holds yard pictures and the repository is public.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 export const BUCKET = 'lawn-scan-twins';
@@ -98,6 +102,45 @@ export async function readObject(bucket, key) {
     if (r?.ok) { const b = await r.arrayBuffer().catch(() => null); if (b) return Buffer.from(b); last = 'cut short'; }
   }
   throw new Error(`the object could not be read from ${bucket} (${last}, asked six times)`);
+}
+
+/* A WALK'S PACK (2026-12-23). A walk is 3,000 to 5,000 small parts, a map's update reads those of every walk of the map, and the Cloudflare API answers about four requests a
+   second: 2 h 20 min of the 2 h 37 min of the second lot's update went on asking. What the phone sent never changes once it is sent, so the first reading of a walk leaves it
+   packed in the bucket as well (packs/<walk>.tar.pNN, pieces of 90 MB, and packs/<walk>.json: each part's name and size), and every later one asks a listing and a few pieces.
+   NEVER TAKEN ON TRUST: a part comes out of the pack only when the listing gives it the very size the pack has and it was not written since; any other is read by itself. What the
+   tools or the owner write beside a walk (live.json, onref.json, labels, names) is never packed. The site takes the pack away with its walk (scan/src/twin.js DELETE). */
+export const PACKABLE = /^((cloud|labels|track|keys|feet|pts|near|weak|weaklabels)-\d+\.(bin|json)|key-\d+\.(jpg|sem|rdepth|sdepth|depth))$/;
+const PIECE = 90e6, packTar = (walk) => join(process.env.RUNNER_TEMP || tmpdir(), `pack-${walk}.tar`);
+const packOf = async (walk) => { const b = await readObject(BUCKET, `packs/${walk}.json`).catch(() => null); try { const j = JSON.parse(b.toString()); return j.v === 1 && j.files && j.pieces > 0 ? j : null; } catch { return null; } };
+/** Of the parts wanted ([{ n, size, at }] as listed), those the walk's pack holds as they are, put into dir. -> a Set of their names */
+export async function fromPack(walk, dir, want) {
+  const got = new Set(), some = want.filter((o) => PACKABLE.test(o.n) && o.size > 0); if (some.length < 40) return got;
+  const pk = await packOf(walk); if (!pk) return got;
+  const take = some.filter((o) => pk.files[o.n] === o.size && Date.parse(o.at) <= Date.parse(pk.at)); if (take.length < 40) return got;
+  const f = packTar(walk);
+  if (!existsSync(f) || statSync(f).size !== pk.bytes) {
+    rmSync(`${f}.part`, { force: true });
+    for (let i = 0; i < pk.pieces; i++) { const b = await readObject(BUCKET, `packs/${walk}.tar.p${String(i).padStart(2, '0')}`).catch(() => null); if (!b) return got; appendFileSync(`${f}.part`, b); }
+    if (statSync(`${f}.part`).size !== pk.bytes) { rmSync(`${f}.part`, { force: true }); return got; }
+    renameSync(`${f}.part`, f);
+  }
+  const names = join(process.env.RUNNER_TEMP || tmpdir(), `pack-${walk}-${process.pid}.txt`); writeFileSync(names, take.map((o) => o.n).join('\n') + '\n');
+  try { execFileSync('tar', ['-xf', f, '-C', dir, '-T', names], { stdio: 'pipe' }); } catch { /* what came out is asked below */ }
+  rmSync(names, { force: true });
+  for (const o of take) if (existsSync(join(dir, o.n)) && statSync(join(dir, o.n)).size === o.size) got.add(o.n);
+  return got;
+}
+/** The packable parts of a walk that lie in dir as the bucket has them, packed; nothing when the pack there already holds as many. -> { files, bytes } or null */
+export async function packWalk(base, token, walk, dir) {
+  const all = (await list(base, token, `twins/${walk}/`)).map((o) => ({ n: basename(o.key), size: o.size, at: o.last_modified })).filter((o) => PACKABLE.test(o.n));
+  const have = all.filter((o) => existsSync(join(dir, o.n)) && statSync(join(dir, o.n)).size === o.size), was = await packOf(walk);
+  if (have.length < 100 || (was && all.filter((o) => was.files[o.n] === o.size).length >= have.length)) return null;
+  const at = new Date().toISOString(), f = join(process.env.RUNNER_TEMP || tmpdir(), `packing-${walk}.tar`), names = `${f}.txt`; writeFileSync(names, have.map((o) => o.n).sort().join('\n') + '\n');
+  execFileSync('tar', ['-cf', f, '-C', dir, '-T', names], { stdio: 'pipe' }); rmSync(names, { force: true });
+  const bytes = statSync(f).size, pieces = Math.ceil(bytes / PIECE), fd = openSync(f, 'r');
+  try { for (let i = 0; i < pieces; i++) { const b = Buffer.alloc(Math.min(PIECE, bytes - i * PIECE)); readSync(fd, b, 0, b.length, i * PIECE); await writeObject(BUCKET, `packs/${walk}.tar.p${String(i).padStart(2, '0')}`, b, 'application/x-tar'); } } finally { closeSync(fd); }
+  await writeObject(BUCKET, `packs/${walk}.json`, Buffer.from(JSON.stringify({ v: 1, at, bytes, pieces, files: Object.fromEntries(have.map((o) => [o.n, o.size])) })), 'application/json');
+  renameSync(f, packTar(walk)); return { files: have.length, of: all.length, bytes };
 }
 
 async function main() {
@@ -230,19 +273,24 @@ async function main() {
     throw new Error('the part could not be read whole');
   }
   // "parts <walk> <dir> <name>...": only the named parts of a twin (a study that needs two files does not read 4,000)
+  if (cmd === 'pack') {
+    const r = await packWalk(base, token, walk, rest[0]); console.log(r ? `Walk ${walk} packed: ${r.files.toLocaleString('en-US')} of its ${r.of.toLocaleString('en-US')} parts in one file, ${(r.bytes / 1e6).toFixed(0)} MB.` : `Walk ${walk}: its pack stands (or too few of its parts are here to make one).`); return;
+  }
   if (cmd === 'parts') {
     if (!walkOk(walk)) throw new Error('which walk?');
     const [dir, ...names] = rest;
     mkdirSync(dir, { recursive: true });
     let got = 0, bytes = 0, refused = 0;
     // a name ending in * is every part beginning so ("cloud-*": the walk's own points), found by listing
-    const all = [];
+    let all = []; const listed = new Map(), of = (o) => { const n = basename(o.key); listed.set(n, { n, size: o.size, at: o.last_modified }); return n; }; let keys = null;      // (the pictures' parts are listed once, whatever is asked of them)
     for (const n of names) {
-      if (n.endsWith('*')) all.push(...(await list(base, token, `twins/${walk}/${n.slice(0, -1)}`)).map((o) => basename(o.key)));
+      if (n.endsWith('*')) all.push(...(await list(base, token, `twins/${walk}/${n.slice(0, -1)}`)).map(of));
       // "key-*.sem": every part beginning and ending so (the pictures' label grids without the pictures)
-      else if (n.includes('*')) { const [pre, suf] = n.split('*'); all.push(...(await list(base, token, `twins/${walk}/${pre}`)).map((o) => basename(o.key)).filter((x) => x.endsWith(suf))); }
+      else if (n.includes('*')) { const [pre, suf] = n.split('*'), l = pre === 'key-' ? (keys ??= (await list(base, token, `twins/${walk}/${pre}`)).map(of)) : (await list(base, token, `twins/${walk}/${pre}`)).map(of); all.push(...l.filter((x) => x.endsWith(suf))); }
       else all.push(n);
     }
+    const wanted = all.length, packed = process.env.NO_PACK ? new Set() : await fromPack(walk, dir, all.map((n) => listed.get(n)).filter(Boolean)); for (const n of packed) { got++; bytes += listed.get(n).size; }
+    all = all.filter((n) => !packed.has(n));
     let i = 0;
     await Promise.all(Array.from({ length: 4 }, async () => {
       while (i < all.length) {
@@ -254,7 +302,7 @@ async function main() {
     }));
     // (said in the folder too: what is made from part of a walk is not to be kept as if from all of it, lay-walks.sh)
     if (refused) writeFileSync(join(dir, 'refused.txt'), `${refused}\n`);
-    console.log(`Twin parts read: ${got} of ${all.length}, ${(bytes / 1e6).toFixed(1)} MB${refused ? `; ${refused} REFUSED by the store` : ''}.`);
+    console.log(`Twin parts read: ${got} of ${wanted}, ${(bytes / 1e6).toFixed(1)} MB${packed.size ? ` (${packed.size} out of its pack)` : ''}${refused ? `; ${refused} REFUSED by the store` : ''}.`);
     if (!got) throw new Error('none of the parts asked for is there');
     return;
   }

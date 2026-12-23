@@ -120,6 +120,8 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
       if (page.objects.length) { await env.TWIN.delete(page.objects.map((o) => o.key)); n += page.objects.length; }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
+    // and the walk's pack (scan/tools/twin-r2.mjs PACKS): the same parts in one file
+    try { const pk = await env.TWIN.list({ prefix: `packs/${walk}.` }); if (pk.objects.length) await env.TWIN.delete(pk.objects.map((o) => o.key)); } catch { /* the walk itself is gone */ }
     await env.TWIN.delete(INDEX).catch(() => {});
     return json({ ok: true, deleted: n });
   }

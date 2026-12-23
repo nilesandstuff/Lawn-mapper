@@ -34,6 +34,7 @@ frames() {
     node scan/tools/twin-r2.mjs parts "$W" "$WORK/full-$W" 'weak-*' 'weaklabels-*' 'key-*.depth' > "$K/read.txt" 2>&1
     # some of its parts refused by the store tonight, here or when S4 read it: what is found serves tonight and is not kept
     if [ -f "$WORK/full-$W/refused.txt" ] || [ -f "$D/refused.txt" ] || grep -q "would not list" "$K/read.txt"; then PART=yes; fi
+    [ -n "${LAY_DRY:-}" ] || node scan/tools/twin-r2.mjs pack "$W" "$WORK/full-$W" 2>&1 | grep -v "its pack stands"      # (all of what the phone sent is here: kept as one file for the next time)
     timeout 40m python -I scan/tools/tune_lag.py "$WORK/full-$W" "$WORK/full-$W" "$K/$LAG" --mend "$WORK/mend-$W" > "$K/said.txt" 2>&1 || rm -f "$K/$LAG"
     if [ -f "$K/$LAG" ] && [ -d "$WORK/mend-$W" ]; then
       tar -cf "$K/$MENDED" -C "$WORK" "mend-$W"
