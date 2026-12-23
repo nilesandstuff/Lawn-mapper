@@ -316,3 +316,41 @@ G0, WRITTEN BEFORE THE OTHER TWO WALKS (1796674435810, 1796846156385) ARE PLACED
   passes when: better on BOTH walks, by 15% or more taken together, and one in twenty not worse on either.
   coverage: no stretch loses its place (a moment further than 30 m from any matched stretch has none today; the same then).
   first lot: the walks' squares in common (plants-pool's "in step") and the ground's passes agreeing: not fewer.
+
+### 6.8 The bench: the second lot's maps made again with one thing changed (S12 51330014358, 51333273609, 51337004566)
+Everything the maps are given is made again from the packed walks (scan/tools/tune-make.sh) and kept as maps-<name>.tar; the
+maps are not touched. HARD:
+  - THE BENCH IS FAITHFUL: with every mend turned back it gives 9,003 plant boxes, 2,233 believed squares and 7,555 sq ft solid
+    where the live maps have 9,011, 2,238 and 7,556.
+  - THE GROUND UNDER FAR PLANTS (the mend `plantground`), checked on points past 20 ft over ground the same walk saw from near:
+    the crosshair's number was off by 14-23 / 33-42 / 66-81 in (five walks); the ground now used 2-3 / 7-12 / 13-29. Plant squares
+    2,048 -> 1,610, 5,115 -> 4,703, 388 -> 384, 931 -> 820, 3,642 -> 2,887.
+  - THE WALKS AGAINST THEMSELVES ON THE GROUND (no twin, no lidar in it). One pass against the others, 50 / 80 / 95%, in; squares
+    believed; two halves of the passes apart; and the pictures' grounds of walks 2-5 set on the first, 80%:
+        as the maps are        1.9 / 4.4 / 8.9   2,233   1.0 / 1.9 / 3.5   21.3 13.4 18.4 17.9
+        held together only     1.9 / 4.3 / 8.4   2,325   0.9 / 1.9 / 3.2   20.5 12.6 19.1 17.4
+        lag mended (rest kept) 1.6 / 3.6 / 7.4   2,468   0.8 / 1.7 / 3.1   20.7 12.0 17.4 16.3
+        lag mended or dropped  1.5 / 3.3 / 6.7   2,473   0.8 / 1.6 / 2.7   13.8  8.4  9.8  9.8
+        the last, and held     1.4 / 3.1 / 6.4   2,553   0.8 / 1.6 / 2.5   14.3  8.0 10.0  9.9
+    So the lag was most of what made the walks' grounds disagree, and undoing it on the old walks is worth having whatever
+    the twin says. Dropping what cannot be mended costs a quarter of the squares the pictures stood on (29,430 -> 22,771) and 7%
+    of those the near looks did (6,695 -> 6,277), and still believes more.
+NOT DECIDED: whether the maps read "mended" or "mended or dropped" (walls and plants are to say, 6.10 on).
+
+### 6.9 The scorecard's first reading, and why it cannot be believed on plants yet (S12 51337167396, run s1, placing t1)
+HARD, fold 3 left out:
+  - The clean ground lies 1.3 in from the lidar's in the middle, 2.8 on 80%; of 1,553 cells inside the lidar's roofs the twin
+    calls none empty: the placing is sound.
+  - WHAT STANDS AND IS IN THE MODEL: of 6,597 cells where the twin saw something, the lidar alone has 34%, the fused model 71%.
+  - Walls and decks the walks added: 1,116 cells right, 12 false (14 zones).
+  - The walks' believed ground: 179 cells nearer the twin's, 265 farther; 1.9 in off it where the lidar's is 1.3. The walks' ground
+    as it is now is NOT better than the lidar's where the twin can judge.
+  - The light on the lawn: the fused model's cell is off by about 2 points of open sky after what the twin can correct, the
+    lidar's alone by 6 to 7.5.
+WHY PLANTS CANNOT BE JUDGED BY IT YET: under 30 ft the twin says EMPTY for 0-1% of cells and "could not say" for 75-88% (among bare
+branches the depth model was unsure and those cells were blanked), but PLANT or BUILT for 4-10%. So a wrong plant there can
+hardly be seen as wrong, and a right emptying hardly as right: "emptied: 21 false, 0 right" may be only that. Nothing about
+plants is changed on these numbers. By them the two plant mends lose about as many cells the twin has standing as cells it
+has empty (right 1,084 -> 864, false 158 -> 136), which would be a reason to doubt them if it could be believed.
+BEING BUILT: the video solves' own sight lines (every matched point says the air between it and the camera was open), and shares
+corrected for how often the twin can say either thing.
