@@ -772,3 +772,15 @@ April 10. The bolder ones still move June the wrong way on more of the lawn than
 THE PHOTOS CLEANED ONCE MORE (sk5): a connected PIECE of a photo's sky that 6 or more of the walks' near points stand in goes by itself (91 pieces of the 635 photos left), so a bright wall beside a true sky no
 longer spoils it. Something stands / empty air found, against the twin: 6 in from one place 2.3% / 48% (sk2: 6.2% / 55%), 12 in from one 1.0% / 43%, 6 in from two 0.3% / 39% (1.0% / 44%), 6 in from three 0.2% / 33%; at 15-30 ft up 6 in
 from two places 0.1% / 19%, at 30-60 ft 2.9% / 60%. TO BE SCORED BY THE SAME RULE, written before s16 is read: 6 and 12 in from two places; 12 and 18 from one; 4 and 12 from three; 4 and 8 from two; whole cells all.
+READ (s16), right / false cubes against 4,586 / 1,045 not shaved; where the twin can judge the emptied; the lawn's light nearer / farther in June, on April 10:
+  6 and 12 in from two places   4,585 / 960    84 right 1 wrong    1.4 / 1.7%   2.4 / 1.9%
+  12 and 18 from one            4,566 / 950    94 / 20             1.5 / 1.7    3.1 / 2.1
+  4 and 12 from three           4,585 / 1,016  28 / 1              1.0 / 0.8    1.5 / 0.8
+  4 and 8 from two              4,585 / 953    91 / 1              1.3 / 2.0    2.4 / 2.0
+BY THE RULE: 4 IN BARE AND 12 IN IN LEAF, FROM THREE PLACES, the only one that passes, and it has passed both times it was asked. The first and the last empty two and a half times as much and are wrong as seldom; June holds
+them back by 0.3 to 0.7% of the lawn. WHY JUNE STILL: the map lacks a third of the cells the twin saw something in, and its false crowns were making up some of that shade; taken away alone, the lawn comes out too light. To be asked
+again when the twin's own frames have told it of the high air (scan/tools/tune_sky_modal.py), for now it can judge 1% of what is emptied.
+THE SECOND HALF OF THE OWNER'S IDEA, more of the rough far points and then the shaving: TRIED, AND NOT TAKEN AS IT STANDS (make b11; score s17). The photos' own tree depth used to 39 and 82 ft (13 ft as it stands): right / false
+4,756 / 1,176 and 5,091 / 1,605; shaved (6 in from two) 4,755 / 1,091 and 5,084 / 1,470, beside 4,585 / 960 with the near points alone. So of what the far points add half is wrong, and the sky takes away only a quarter of the
+wrong half: what stands wrongly in FRONT OF ANOTHER TREE is never seen against the sky. The light is farther off with them (April 10: off by 2.6 and 3.2 points of light a cell, 2.3 without). SPECULATION: far points two walks agree on may be another matter.
+
