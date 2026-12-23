@@ -484,7 +484,7 @@ export const WIN_M = 30, STEP_M = 15, HELD_GATE = 0.12, HELD_STAND_GATE = 0.05;
 /* `T0` (2026-11-25, run 605): a walk whose corners cannot be trusted (two pairs agree, which is wrong cannot be told) is
    held by its whole-walk match to the shape instead, every stretch within 1.5 m and 2 degrees of it, and its corners
    give no readings of where the shape is. */
-export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null, sized = false } = {}) {
+export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null, sized = true } = {}) {
   const P = ref.P || AS_IS, toShape = invert({ ...P, s: 1 });
   const J = [...jumps].sort((a, b) => a - b), segOf = (o) => { let k = 0; while (k < J.length && J[k] <= o) k++; return k; };
   const corners = (marks || []).filter((m) => m?.ar && m?.map && m.kind === 'ref' && Number.isFinite(m.odo));
@@ -508,8 +508,8 @@ export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null
     else if (Cw) { prior = { T: compose(toShape, Cw), searchM: 1.0, searchDeg: 5 }; how = 'its corners'; }
     else if (last && last.k === w.k) { prior = { T: last.T, searchM: 1.0, searchDeg: 5 }; how = 'the stretch before'; }
     else how = 'nothing (after a jump, no corner)';
-    /* `sized` (2026-12-23, on trial: docs/TWIN-TUNING.md 6.23): the size kept in where a stretch is looked for. The shift was worked out WITH it, and
-       shapeFix asks where the walk AS WALKED goes; without it a phone 6.7% short is looked for 1 m off at 50 ft from where it was started. */
+    /* `sized` (2026-12-23, docs/TWIN-TUNING.md 6.28): the size kept in where a stretch is looked for. The shift was worked out WITH it, and shapeFix asks
+       where the walk AS WALKED goes; without it a phone 6.7% short was looked for 1 m off at 50 ft from where it was started. false: as it was. */
     if (prior) prior.T = { theta: prior.T.theta, tx: prior.T.tx, ty: prior.T.ty, ...(sized ? { s: prior.T.s ?? 1 } : {}) };
     /* HELD, THE TESTS ARE THE BOUND'S (run 604: held within a metre of its corners, 14 stretches of 19 were refused by
        the whole-walk gates, "only 18% land", "another place fits nearly as well"). A stretch sees much the reference

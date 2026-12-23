@@ -12,7 +12,7 @@
 #   tune-measure.sh saves made=<map name>    which save the walks are tied to, and what lies past its line
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
 #   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
-#   tune-measure.sh lay                 all of it as the map's update does it (lay-walks.sh), kept as a graph
+#   tune-measure.sh lay [plans=<run>]   all of it as the map's update does it (lay-walks.sh), kept as a graph
 #   (graph=<run> beside ground's words: the walks as that has them)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
 # Any of them: selftest=yes, the tool proved on its made-up yards first.
@@ -80,17 +80,19 @@ if [ "$WHAT" = plans ]; then
   node scan/tools/tune-r2.mjs get got "ties-$T.npz" > /dev/null || exit 1; mkdir -p plan-now plan-sized; IDS=()
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; IDS+=("$W")
-    for P in now sized; do rm -f "raw-$W/onref.json"; echo "$W, $P:"; PLAN_SIZED=$([ $P = sized ] && echo yes) node scan/tools/twin-onref.mjs --plan "raw-$W" 2>&1 | cut -c1-330; mkdir -p "plan-$P/$W"; [ -f "raw-$W/onref.json" ] && cp "raw-$W/onref.json" "plan-$P/$W/onref.json"; done
+    for P in now sized; do rm -f "raw-$W/onref.json"; echo "$W, $P:"; PLAN_SIZED=$([ $P = sized ] && echo yes || echo no) node scan/tools/twin-onref.mjs --plan "raw-$W" 2>&1 | cut -c1-330; mkdir -p "plan-$P/$W"; [ -f "raw-$W/onref.json" ] && cp "raw-$W/onref.json" "plan-$P/$W/onref.json"; done
   done
   echo "=============================================================="
   python -I scan/tools/tie_plans.py "got/ties-$T.npz" . now,sized "${IDS[@]}" 2>&1 | cut -c1-600
   tar -cf "plans-$RUN.tar" plan-now plan-sized; node scan/tools/tune-r2.mjs put "plans-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
-  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=()
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=(); FROM=""
+  for w in "$@"; do case "$w" in plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; esac; done      # (each walk starting where that run's plan-sized has it)
   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
+    if [ -n "$FROM" ]; then rm -f "raw-$W/onref.json"; [ -f "plan-sized/$W/onref.json" ] && cp "plan-sized/$W/onref.json" "raw-$W/onref.json"; fi
     [ -d "pics/m1-$W" ] && mv "pics/m1-$W"/* "raw-$W/"; rm -f "raw-$W"/weak-* "raw-$W"/weaklabels-*; mv "raw-$W" "m1-$W"; DS+=("m1-$W")
   done; rm -rf pics
   echo "=============================================================="

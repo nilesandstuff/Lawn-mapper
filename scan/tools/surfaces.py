@@ -25,7 +25,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trunks as TR  # noqa: E402
-from tune_new import FILL_M, LENS  # noqa: E402  (numbers on trial: the rules as they stand unless TUNE_NEW says)
+from tune_new import FILL_M, FILL_TOP, LENS  # noqa: E402  (numbers on trial: the rules as they stand unless TUNE_NEW says)
 
 FT = 3.28084
 CELL = 0.3048          # m: a foot
@@ -1295,6 +1295,22 @@ def smear_of(stands, n, share, across=0.0):
     if across > 0 and stands.any():
         run, top = crest_across(N); halo = stands & np.where(run >= THIN_RUN, n < across * top, halo)
     return halo
+
+
+def fill_top(base, top, fill, r, near=None):
+    """How high the squares filled in as a building's inside stand (m), from the solid squares round them. As it was: the tallest within r squares, which
+    beside a gable, or under a crown the lidar took for roof, stood a wall 25 ft up where the twin saw it end at 15 (docs/TWIN-TUNING.md 6.28).
+    near: the middle of so many solid squares nearest each."""
+    near = FILL_TOP if near is None else near
+    from scipy import ndimage
+    from scipy.spatial import cKDTree
+    if not near:
+        return np.where(fill, ndimage.maximum_filter(np.where(base, top, 0), size=2 * r + 1), top)
+    y, x = np.nonzero(base & (top > 0)); fy, fx = np.nonzero(fill); out = np.array(top, float)
+    if len(y) and len(fy):
+        k = min(near, len(y)); _, q = cKDTree(np.c_[y, x].astype(float)).query(np.c_[fy, fx].astype(float), k=k)
+        out[fy, fx] = np.median(top[y, x][np.asarray(q).reshape(len(fy), k)], axis=1)
+    return out
 
 
 def dense_only(mask, n, share, r):
@@ -2972,8 +2988,7 @@ def main():
             # stayed scattered boxes: the owner saw no change). Still never where the ground was seen, a plant stands
             # or a deck lies.
             add_own = own_w & ~solid_sq
-            top_near = ndimage.maximum_filter(np.where(base_, top_solid, 0), size=2 * r_fill + 1)
-            top_solid = np.where(fill_, top_near, top_solid)
+            top_solid = fill_top(base_, top_solid, fill_, r_fill)
             solid_sq = (solid_sq | own_w | fill_) & ~l_deck
             STUDY_SAID.append(f"STUDY THE WALKS' WALLS FIRST: solid from the lidar's shapes and the walks' lone pieces {int(base_.sum() * SQ - add_own.sum() * SQ):,} sq ft; the walks' own walls added where the lidar's shapes kept them out {int(add_own.sum() * SQ):,} sq ft "
                               f"({int((add_own & claimed).sum() * SQ):,} of it within {LIDAR_BAND_FT} ft of a lidar shape); never-seen squares between those walls and the lidar's pieces filled as the building's inside {int(fill_.sum() * SQ):,} sq ft (within {WALLS_FILL_FT} ft); SOLID now {int(solid_sq.sum() * SQ):,} sq ft.")
