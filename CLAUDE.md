@@ -356,6 +356,42 @@ a reference without the owner's word for that thing. AND THE DECK SLATS smoothed
 fuse's slant change (tsdf4 to tsdf7) are "an acceptable cost": "not good enough to be worth trying to get back to, so
 we'll leave it alone".
 
+THE TWIN USED FOR WHAT IT WAS MADE FOR: TUNING THE AR (the owner, 2026-12-23; every conclusion and decision of it goes
+in docs/TWIN-TUNING.md: "Record every conclusion and decision from this tuning in a new file, so it can be audited by
+me and yourself"). "I think we've taken this pipeline as far as it can go without just restarting from a new
+ultra-long video. So, I guess let's try to use this for what it was intended to do... Compare it to the AR walk to see
+what needs to be tuned. We need to be smart about this... We want to get the most out of this that we can, while
+understanding the limitations of this version of the twin. This will be a long process that is going to be largely
+just your work with little input from me". "My intuition says that we should do a lot of touching up to make this is a
+much cleaner/smoother model that avoids penalizing the AR for placing things a bit off, even if they're as correct as we
+need them to be":
+  - TREES: "we don't want to penalize the AR for placing a tree branch 2 feet to the right of its actual... We want to
+    penalize the AR for placing a tree branch 2 feet further away from it's center. So basically, overall crown shape
+    is most important, specific branches not so much".
+  - GROUND: "we don't need to tell the ar it's wrong for placing ground below true ground, if it also placed ground in
+    the same spot but at the correct height. (We just need to be able to determine which is the right ground every
+    time... Or atleast figure out how to score it to know when it's probably right vs when we aren't sure)". "there are
+    gaps in the ground from the model, but the ground that we do have is very good."
+  - WALLS: "this model has pretty good straight lines for walls... AR core has a tendency to bulge walls out. So we need
+    to lean into that comparison by smoothing out, thinning out, and straightening walls. As in, rectangle-ify the
+    walls." (That is of the twin's walls, for this comparison. "NO STRICT RULES OF ANGLE" still stands: one building
+    has "a legitimate angled section of wall that's only got a very slight angle".)
+  - ROOFS: "this model has really poor coverage of roofs. So we're going to need to build some roofs out of this."
+  - THE LIDAR: "this actually might be a good opportunity to tune the aerial lidar too. The views aren't complete, but
+    there's an opportunity for a good feedback loop between the two to check other. So, look in one specific spot,
+    compare it to what the lidar thinks it should look like, then look in another spot and see if anything is missing
+    from the model according the lidar, and repeat. Just keep in mind that the views of trees in the model aren't
+    complete."
+  - "anything else that you can think of, go for it... Make this worth the effort we put in."
+  - THE LIMITS: "be conscious of the limitations. If you can't find a solution to a specific thing, that might just be
+    because no solution exists with the current pipelines... Work around limitations, don't fix limitations by
+    substituting worse signals. Don't make compromises that might result in dirty comparisons... At the same time,
+    extract everything useful out of this that you can. Useful is the keyword. Useful for the AR pipeline and the
+    purposes of our app. Above all, don't break anything in ways that are hard to find in the future."
+So: the cleaned model used for judging is made BESIDE locked2 (which stays as it is); a piece of it that is built and
+not seen (a roof, a straightened wall's gap) is marked so and judges nothing it did not see; and a rule of the live
+pipeline changes only by a switch that can be turned back, with the measure that justified it in docs/TWIN-TUNING.md.
+
 TAKING LIDAR CROWN AWAY (the owner, 2026-11-24, after docs/SCAN-PLAN.md 62 showed a leaf-off walk can say "this air
 is empty" 8-30 ft up): three reasons, all to be covered: branches trimmed since the flight ("mostly happens close to
 the ground"); whole trees removed ("Easy with isolated crowns. Zero branches (or a trunk) seen within a certain
