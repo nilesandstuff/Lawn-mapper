@@ -1,7 +1,7 @@
 /**
  * WHICH OF THE WALKS' PLACINGS IS TAKEN, OR NONE (core session, 2026-12-23; lay-walks.sh, docs/TWIN-TUNING.md 6.23). walk_graph.py solves a map's walks
  * more than one way; each says whether it believes itself, and how far apart the held-out photo ties, which that solve never saw,
- * still stand. Of the believed ones whose every walk has a placing that can be read, the one whose held-out ties stand nearest on 80% (the
+ * still stand. Of the believed ones whose every walk has a file that can be read (a walk it leaves out says so in it), the one whose held-out ties stand nearest on 80% (the
  * halves of the lot, where there were too few ties to hold out) is copied to <work>/graph. None: exit 1, and nothing is there.
  *
  *   node scan/tools/lay-pick.mjs <work> <name>,<name> <walk>...
@@ -14,10 +14,13 @@ const read = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch 
 export function solveOf(dir, walks) {
   const g = read(join(dir, 'graph.json')); if (!g) return { ok: false, why: 'it did not finish' };
   if (g.believe !== true) return { ok: false, why: 'not believed' };
+  let laid = 0;
   for (const w of walks) {
     const o = read(join(dir, `graph-${w}.json`));
-    if (!o || o.refused || !o.windows?.length || !o.windows.every((x) => [x.c, x.M?.theta, x.M?.tx, x.M?.ty, x.M?.s ?? 1, x.up ?? 0].every(Number.isFinite))) return { ok: false, why: `walk ${w} has no placing that can be read` };
+    if (!o || !(o.windows || []).every((x) => [x.c, x.M?.theta, x.M?.tx, x.M?.ty, x.M?.s ?? 1, x.up ?? 0].every(Number.isFinite))) return { ok: false, why: `walk ${w} has no placing that can be read` };
+    if (o.by === 'the walks together' && !o.out && !o.refused && o.windows?.length) laid++;      // ("out", "refused": this walk stays where the map has it)
   }
+  if (!laid) return { ok: false, why: 'it places no walk' };
   const h = g.held_out_photos, off = h?.n >= 60 ? h.after?.[1] : null, by = Number.isFinite(off) ? 'held-out photo ties' : 'the halves of the lot';
   return { ok: true, off: Number.isFinite(off) ? off : g.halves_in?.[0] ?? Infinity, by };
 }

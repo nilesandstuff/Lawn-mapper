@@ -137,7 +137,8 @@ jobs:
             if [ "$LAY" = yes ]; then
               pip install --quiet numba "opencv-python-headless==4.10.0.84" > /dev/null 2>&1 || true
               bash scan/tools/lay-walks.sh "m$n-lay" $DIRS 2>&1 | tee -a after.txt || true
-              if [ -f "m$n-lay/laid.txt" ] && [ "$(wc -l < "m$n-lay/laid.txt")" = "$(echo $DIRS | wc -w)" ]; then LAID="--laid"; fi
+              # which walks stand by it, for the ground's height (ground-fix.mjs): they share one, any other has its own
+              if [ -s "m$n-lay/laid.txt" ]; then cp "m$n-lay/laid.txt" "m$n-laid.txt"; LAID="--laid m$n-laid.txt"; fi
             fi
             for W in ${LINE//,/ }; do
               D="m$n-$W"

@@ -7,8 +7,9 @@
 #   1. Each walk's depth frames found once (tune_lag.py), kept with the walk (lag.npz, mend-grids.tar), its old grids put back into their
 #      pictures' own frames: <work>/mend-<walk>, for the move.
 #   2. The walks tied by their own photos (photo_ties.py), then solved all at once (walk_graph.py), which says itself whether to believe it.
-#   3. BELIEVED: each walk's onref.json is written over by the graph's (the one before beside it, onref-map.json), and <work>/laid.txt names the
-#      walks. NOT BELIEVED, or anything here failing: nothing is written over, and the walks go where the map's reference has them, as before.
+#   3. BELIEVED: the onref.json of each walk the graph places is written over by the graph's (the reference's own beside it, onref-map.json), and
+#      <work>/laid.txt names the walks that stand by this step's placing, tonight's or an earlier night's (ground-fix.mjs --laid reads it).
+#      NOT BELIEVED, or anything here failing: each walk goes where an earlier night laid it, else where the map's reference has it, as before.
 #
 # The log: the two tools' own lines (counts, inches, shares).
 set -uo pipefail
@@ -27,6 +28,11 @@ frames() {
     rm -rf "$WORK/full-$W"
   else tar -xf "$K/mend-grids.tar" -C "$WORK"; fi
 }
+# WHERE EACH WALK STARTS: an earlier night's own placing by this very step, when the walk has one (kept with it as onref.json), before the map's
+# reference: a map already good then stays where it is, and only what is new moves (walk_graph.py knows its own files)
+for D in "$@"; do W="${D##*-}"; mkdir -p "$WORK/was-$W"; node scan/tools/twin-r2.mjs parts "$W" "$WORK/was-$W" onref.json > /dev/null 2>&1
+  if grep -q '"by":"the walks together"' "$WORK/was-$W/onref.json" 2>/dev/null; then [ -f "$D/onref.json" ] && cp "$D/onref.json" "$D/onref-map.json"; cp "$WORK/was-$W/onref.json" "$D/onref.json"; echo "$W" >> "$WORK/laid.txt"; echo "  $W: starts where an earlier update laid it"; fi
+done
 export -f frames; printf '%s\n' "$@" | xargs -P 3 -I{} bash -c 'frames {}'
 P=(); G=(); IDS=()
 for D in "$@"; do
@@ -51,9 +57,12 @@ solve() { # <name> <knobs...>
 solve stiff --bend 3 --wander 0.4 --turn 0.1 --votes 1
 solve loose --bend 0 --wander 0.65 --turn 0.14 --votes 1
 rm -rf "$WORK/graph"; node scan/tools/lay-pick.mjs "$WORK" stiff,loose "${IDS[@]}" || exit 0
+rm -f "$WORK/laid.txt"
 for D in "$@"; do W="${D##*-}"; [ -f "$WORK/graph/graph-$W.json" ] || continue
-  cp "$D/onref.json" "$D/onref-map.json"
-  node -e 'const fs = require("fs"), [d, g] = process.argv.slice(1), r = (f) => JSON.parse(fs.readFileSync(f, "utf8")), o = r(`${d}/onref-map.json`); fs.writeFileSync(`${d}/onref.json`, JSON.stringify({ ...r(g), n: o.n, worstM: o.worstM, closing: o.closing ?? null }))' "$D" "$WORK/graph/graph-$W.json"
-  echo "$W" >> "$WORK/laid.txt"
+  node -e '
+    const fs = require("fs"), [d, g] = process.argv.slice(1), r = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return {}; } }, o = r(`${d}/onref.json`), m = r(`${d}/onref-map.json`), n = r(g);
+    const mine = n.by === "the walks together" && !n.refused && n.windows?.length;
+    if (mine && !n.out) { if (o.by !== n.by) fs.writeFileSync(`${d}/onref-map.json`, JSON.stringify(o)); fs.writeFileSync(`${d}/onref.json`, JSON.stringify({ ...n, n: o.n ?? m.n, worstM: o.worstM ?? m.worstM, closing: o.closing ?? m.closing ?? null })); }
+    process.exit(mine ? 0 : 3);' "$D" "$WORK/graph/graph-$W.json" && echo "$W" >> "$WORK/laid.txt"
 done
-echo "THE WALKS LAID ON ONE ANOTHER: $(wc -l < "$WORK/laid.txt") walks, each where the graph has it."
+touch "$WORK/laid.txt"; echo "THE WALKS LAID ON ONE ANOTHER: $(grep -c . "$WORK/laid.txt") of ${#IDS[@]} walks stand where the graph has them, the rest where the map had them."

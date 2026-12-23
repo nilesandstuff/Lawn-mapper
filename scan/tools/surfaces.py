@@ -3532,6 +3532,7 @@ def main():
                                 d_ = {"k": b64_(u_, "<i4"), "z": b64_(m_, "<f4")}
                                 if q_ in (po_.get("stretch") or {}):
                                     sk_2, sz_2 = po_["stretch"][q_]; d_["sk"] = b64_(sk_2, "<i4"); d_["sz"] = b64_(sz_2, "<f4")
+                                d_["walk"] = str(CLOUD_MAP[q_]["name"])      # whose it is: ground-fix.mjs --laid
                                 wl_.append(d_)
                             json.dump({"v": 1, "cellM": CELL, "i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "walks": wl_},
                                       open(os.path.join(os.path.dirname(keep) or ".", "ground-passes.json"), "w"))

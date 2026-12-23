@@ -151,5 +151,9 @@ console.log('walk-ground: pooled passes ok');
   assert.ok(one.ground[top] - 100 > 0.37 && sq.ground[top] - 100 < 0.25 && one.believed === n, `the hump ${(one.ground[top] - 100).toFixed(2)} by one number, ${(sq.ground[top] - 100).toFixed(2)} in squares`);
   assert.ok(Math.abs(all.ground[top] - 100 - 0.4) < 0.03 && all.bandM > 0.025 && poolPasses(b, lid, w, h, { held: 'walk' }).bandM < 0.005, 'one number for all leaves what parts them');
   assert.equal(poolPasses([{ k: Int32Array.from([1]), z: Float32Array.from([1]) }], new Float32Array(n).fill(NaN), w, h, { held: 'walk' }).passed, 0, 'no lidar, nothing');
+  // two walks laid on one another and a third that was not: the two keep the hump and stand by one number, the third is held in squares as ever
+  const mix = poolPasses([...b.map((x) => ({ ...x, laid: true })), walk(-0.7)], lid, w, h), two = poolPasses(b, lid, w, h, { held: 'all' }), lone = poolPasses([{ ...walk(1.2), laid: true }, walk(-0.7)], lid, w, h);
+  assert.ok(Math.abs(mix.ground[top] - two.ground[top]) < 0.03 && mix.ground[top] - 100 > 0.35, `the laid two are believed over the one in squares (${(mix.ground[top] - 100).toFixed(2)})`);
+  assert.ok(Math.abs(lone.ground[top] - sq.ground[top]) < 1e-3, 'one alone is laid on nothing: in squares');
   console.log('walk-ground: held by one number ok');
 }

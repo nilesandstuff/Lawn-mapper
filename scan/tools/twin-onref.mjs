@@ -20,9 +20,9 @@
  * floor (moveTwin says how that is known; plants.py reads it).
  *
  *   node scan/tools/twin-onref.mjs <twin dir> [reference file]     (default: the map's, from the bucket)
- *   node scan/tools/twin-onref.mjs --plan <twin dir> [reference file]     where it goes, onref.json, and nothing moved (a walk
- *                                  only its own corners can place is moved here as ever: it has no onref.json)
- *   node scan/tools/twin-onref.mjs --move <twin dir> [--mend <folder>]    moved by the onref.json beside it, whoever wrote it
+ *   node scan/tools/twin-onref.mjs --plan <twin dir> [reference file]     where it goes, onref.json, and nothing moved
+ *   node scan/tools/twin-onref.mjs --move <twin dir> [--mend <folder>]    moved by the onref.json beside it, whoever wrote it; with none
+ *                                  there, all of it as the first line does (its own corners may still place it)
  *
  * Counts and distances only.
  */
@@ -344,24 +344,34 @@ export function moveTwin(dir, at) {
 async function main() {
   const args = process.argv.slice(2), take = (w) => { const i = args.indexOf(w); return i >= 0 && !!args.splice(i, 1); }, plan = take('--plan'), move = take('--move');
   const mi = args.indexOf('--mend'), mend = mi >= 0 ? args.splice(mi, 2)[1] : null, [dir, refFile] = args;
-  if (move) { moveOnto(dir, mend); return; }
+  // --move with an onref.json beside the walk: by that. Without one, all of it as ever (its own corners may still place it)
+  if (move && readJson(dir, 'onref.json')?.windows?.length) { moveOnto(dir, mend); return; }
+  const found = await placeIt(dir, refFile, plan);
+  if (plan) return;
+  if (found) moveOnto(dir, mend); else if (mend) layMended(dir, mend);
+}
+
+/** Where the walk goes: onref.json written (-> true), or the walk moved by its own corners a stretch at a time, or left (-> false).
+ *  plan: nothing is moved, and what only its own corners can place is said and left for the move. */
+async function placeIt(dir, refFile, plan) {
+  const byOwn = (...a) => { if (!plan) return byCorners(...a); console.log(`On the reference: NOT done (${a[4]}); its own corners are tried at the move.`); return true; };
   const meta = readJson(dir, 'meta.json') || {}, live = readJson(dir, 'live.json') || {};
   if (!meta.map) throw new Error('the walk names no map');
   const g = keepPlan(live.marks || [], []).g;
-  if (!g?.ok) { console.log(`On the reference: NOT done (its corners cannot be trusted: ${g?.why || 'none agree'}); left by its own fit.`); return; }
+  if (!g?.ok) { console.log(`On the reference: NOT done (its corners cannot be trusted: ${g?.why || 'none agree'}); left by its own fit.`); return false; }
   const bytes = refFile ? readFileSync(refFile) : await readObject(BUCKET, `refs/${meta.map}.bin`).catch(() => null);
   const ref = bytes ? decodeRef(new Uint8Array(bytes)) : null;
   const left = new Set(g.left || []);
   const marks = (live.marks || []).filter((m) => !left.has(m.id));
   const own0 = fitOf(live);
   // (a walk its own single fit already places is left to it, as before: only a walk with NO fit is tried a stretch at a time)
-  if (!ref) { if (own0.ok || !byCorners(dir, marks, g, own0, 'the map has no reference')) console.log('On the reference: NOT done (the map has no reference); left by its own fit.'); return; }
+  if (!ref) { if (own0.ok || !byOwn(dir, marks, g, own0, 'the map has no reference')) console.log('On the reference: NOT done (the map has no reference); left by its own fit.'); return false; }
   const res = placeOnShape(ref, twinPoints(dir), marks, []);
   const own = fitOf(live);
   const ok = res.windows.filter((w) => w.T);
   // a walk with no stretch at all (0 of 0) was taken as placed and ranked with the well placed (2026-11-27 repool run)
-  if (!ok.length) { if (own.ok || !byCorners(dir, marks, g, own, `no stretch of it could be matched: ${res.windows.length} tried`)) console.log(`On the reference: NOT done (no stretch of it could be matched: ${res.windows.length} tried); left by its own fit.`); return; }
-  if (ok.length < res.windows.length / 2) { if (own.ok || !byCorners(dir, marks, g, own, `only ${ok.length} of ${res.windows.length} stretches matched`)) console.log(`On the reference: NOT done (only ${ok.length} of ${res.windows.length} stretches matched); left by its own fit.`); return; }
+  if (!ok.length) { if (own.ok || !byOwn(dir, marks, g, own, `no stretch of it could be matched: ${res.windows.length} tried`)) console.log(`On the reference: NOT done (no stretch of it could be matched: ${res.windows.length} tried); left by its own fit.`); return false; }
+  if (ok.length < res.windows.length / 2) { if (own.ok || !byOwn(dir, marks, g, own, `only ${ok.length} of ${res.windows.length} stretches matched`)) console.log(`On the reference: NOT done (only ${ok.length} of ${res.windows.length} stretches matched); left by its own fit.`); return false; }
   // how far the reference puts the walk from where its own corners did, along the walk (the gap the old way left)
   const gaps = own.ok ? ok.map((w) => { const M = compose({ ...(ref.P || {}), s: 1 }, w.T); const pc = w.part.stand[Math.floor(w.part.stand.length / 2)]; if (!pc) return null; const a = place(M, pc[0], pc[1]), b = place(own.T, pc[0], pc[1]); return Math.hypot(a[0] - b[0], a[1] - b[1]); }).filter((x) => x != null).sort((a, b) => a - b) : [];
   const h = heldTogether(ok.map((w) => ({ c: w.c, M: compose({ ...(ref.P || { theta: 0, tx: 0, ty: 0 }), s: 1 }, w.T) })), dir);
@@ -370,7 +380,7 @@ async function main() {
   const r4 = (v) => +(+v).toFixed(5);
   writeFileSync(join(dir, 'onref.json'), JSON.stringify({ v: 1, by: 'the reference', reachM: 30, ...(h.held ? { held: true } : {}), windows: h.windows.map(({ c, M }) => ({ c: +c.toFixed(2), M: { theta: r4(M.theta), tx: r4(M.tx), ty: r4(M.ty), s: r4(M.s ?? 1) } })), fallback: own.ok ? own.T : null, n: g.n, worstM: g.worstM, closing: own.closing || null }));
   console.log(`On the reference: ${ok.length} of ${res.windows.length} stretches matched${h.held ? `, held together over 394 ft of walking${h.breaks ? ` and never across its ${h.breaks} jump${h.breaks === 1 ? '' : 's'} of the tracking` : ''}` : ''}. Where it puts the walk against its own corners' one fit: ${gaps.length ? `middle ${(gaps[gaps.length >> 1] * 39.37).toFixed(0)} in, the most ${(gaps[gaps.length - 1] * 39.37).toFixed(0)} in` : 'not comparable'}.`);
-  if (!plan) moveOnto(dir);
+  return true;
 }
 
 /** THE MOVE ITSELF, by the walk's onref.json as it stands (2026-12-23: apart from the matching, so that the walks can be laid
@@ -384,11 +394,13 @@ export function moveOnto(dir, mend = null) {
     writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, n: o.n, worstM: o.worstM, by, castScale: ss[ss.length >> 1] || 1, closing: o.closing || null, moved: true }));
     console.log(`Moved onto the map (by ${by}, ${o.windows.length} stretches): ${mv.pts.toLocaleString()} points${mv.dropped ? `, ${mv.dropped.toLocaleString()} in no stretch and with no fit of its own dropped` : ''}; ${mv.keys} pictures' poses (${mv.appWay ? 'session to camera' : 'camera to session'}).`);
   }
-  if (mend && existsSync(mend)) {
-    let put = 0;
-    for (const f of readdirSync(mend)) if (/^key-\d+\.(rdepth|sdepth|sem|depth)$/.test(f) && existsSync(join(dir, f))) { copyFileSync(join(mend, f), join(dir, f)); put++; }
-    console.log(`  ${put.toLocaleString()} of its old depth and label grids put back into their pictures' own frames (docs/TWIN-TUNING.md 6.4).`);
-  }
+  if (mend) layMended(dir, mend);
+}
+function layMended(dir, mend) {
+  if (!existsSync(mend)) return;
+  let put = 0;
+  for (const f of readdirSync(mend)) if (/^key-\d+\.(rdepth|sdepth|sem|depth)$/.test(f) && existsSync(join(dir, f))) { copyFileSync(join(mend, f), join(dir, f)); put++; }
+  console.log(`  ${put.toLocaleString()} of its old depth and label grids put back into their pictures' own frames (docs/TWIN-TUNING.md 6.4).`);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('twin-onref.mjs')) main().catch((e) => { console.log(`On the reference: ${e.message}`); process.exit(1); });

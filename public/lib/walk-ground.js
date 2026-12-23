@@ -195,6 +195,8 @@ export function fuseGround(walk, lidar, w, h, fix, { feather = EASE.feather, hol
  *   another, heights and all (scan/tools/walk_graph.py), they need the lidar only to say how high the whole stands over the sea, and
  *   holding each on it in small squares again bends them to it: against the video twin 34% of the believed ground was over 2 in off
  *   held in squares, 17% held by one number.
+ *   A walk that carries `laid: true` is held by one number with the others that do, and only the rest as `held` says: a map whose newest
+ *   walk could not be laid on the others keeps what the others say together.
  * -> { ground: Float32Array absolute metres (NaN none), trust: Uint8Array (how many passes agreed; 0 not believed),
  *      passed, twice, believed (counts of squares), bandM (the agreeing passes' spread, the middle over believed squares) }
  */
@@ -202,11 +204,13 @@ export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, min
   const n = w * h, lists = new Array(n);
   // the one number a walk (or all of them) stands off the lidar by: the middle over the squares both have
   const middle = (wks) => { const d = []; for (const wk of wks) for (let i = 0; i < wk.k.length; i++) { const v = lidar[wk.k[i]] - wk.z[i]; if (Number.isFinite(v)) d.push(v); } d.sort((x, y) => x - y); return d.length ? pct(d, 0.5) : NaN; };
+  // `laid` on a walk: it was laid on the others that carry it, heights and all, so those are held by one number together, whatever `held` says of the rest
+  const laid = (walks || []).filter((wk) => wk.laid), one1 = laid.length >= 2 ? middle(laid) : NaN;
   const whole = held === 'all' ? middle(walks || []) : NaN;
   for (const wk of walks || []) {
     const g = new Float32Array(n).fill(NaN);
     for (let i = 0; i < wk.k.length; i++) { const k = wk.k[i]; if (k >= 0 && k < n) g[k] = wk.z[i]; }
-    const by = held === 'all' ? whole : held === 'walk' ? middle([wk]) : null, drift = by === null ? holdDrift(g, lidar, w, h, { window, minShare }) : null;
+    const by = held === 'all' ? whole : wk.laid && laid.length >= 2 ? one1 : held === 'walk' ? middle([wk]) : null, drift = by === null ? holdDrift(g, lidar, w, h, { window, minShare }) : null;
     const push = (k, z) => { const d = drift ? drift[k] : by; if (k >= 0 && k < n && Number.isFinite(d) && Number.isFinite(z)) (lists[k] || (lists[k] = [])).push(z + d); };
     if (wk.sk && wk.sz && wk.sk.length) for (let i = 0; i < wk.sk.length; i++) push(wk.sk[i], wk.sz[i]);
     else for (let i = 0; i < wk.k.length; i++) push(wk.k[i], wk.z[i]);
