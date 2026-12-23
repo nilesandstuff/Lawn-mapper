@@ -35,7 +35,7 @@ half of one of them made after the fix of SCAN-PLAN 193. Neither capture has any
 | ground | height and slope where the locked sheet is one layer | absolute height finer than an inch (snow under an inch on most of it, one pile 3-4 in); gaps; the second capture's own flatness (drawn as one sheet by rule) |
 | trees | whether a point stands inside or outside the crown; trunks low down; air seen empty | a branch's exact place; tops; "no tree here" from the twin having no points |
 | roofs | eaves, gutters and gables where seen | slopes and ridges: those are borrowed from the lidar and marked so |
-| size | to about half a per cent (five tapes) | the AR's overall size finer than that |
+| size | to about one per cent (five tapes: +0.06%, give or take 1.2% on 95%) | the AR's overall size finer than that; only differences BETWEEN walks may be claimed finer |
 | place | the AR walks against each other and against the video's cameras | anything drawn from cameras carried by the app's own motion (locked2's layer 5): never a judge of place |
 | the made-up pole top | nothing | everything |
 
@@ -44,8 +44,12 @@ Standing rules, from the owner and from what went wrong before:
   2. NO DIRTY COMPARISONS. An AR walk is put on the twin by its PHOTOS, not by its shapes: a shape fit would hide the
      very error being measured. Pose error, depth error, lag and map placing are told apart, never lumped.
   3. A gap in the twin is "not seen", never "not there". Only air the video looked through is "not there".
-  4. The world changed between the walks and the captures (snow, leaves, a car, bins). Where two or more AR walks agree
-     with each other and not with the twin, that is "changed, or the twin is wrong": set aside and counted, not charged.
+  4. The world changed between the walks and the captures (snow, leaves, a car, bins). (FIRST FORM, WITHDRAWN the same
+     day before any use: "where two AR walks agree with each other and not with the twin, set aside". An error all walks
+     share, which is the very thing looked for, makes them agree too; on made-up walls it threw out 97% of a real 4%
+     error and 41% where there was none.) What is set aside is whole named things (a car, bins, a leaf pile, the snow
+     pile), told from the PHOTOS of both days and not from any error, and every headline number is given with and
+     without them.
   5. The twin has faults of its own. Each kind of truth gets an error floor FIRST; an AR error under the floor is not
      an error.
   6. One lot. A rule tuned here is checked (a) on walks or places held out of the tuning, and (b) on the FIRST lot,
@@ -79,38 +83,101 @@ SPECULATION, each a question for the twin:
     phone's place at the moment the picture was kept, and the track holds that pose five times a second.
   - That the pool of five walks is a few per cent small against the lidar (it was made at the phone's own size).
 
-## 4. The plan
+THE DESIGN WAS ATTACKED BY FOUR REVIEWERS BEFORE ANYTHING WAS BUILT ON IT (2026-12-23; geometry and timing, statistics,
+use to the maps, the twin's own limits). What they found that is HARD (code or the lab book), and what it changed:
+  - "The second capture is a second opinion": NOT AS FUSED. In the filling only cells the locked twin had not seen well
+    could draw a surface, and each frame's depth was held to the twin first. Its own depth pictures, held only to its
+    own solve, are a second opinion; dense-fill is not.
+  - The locator as first written matched photos to every frame the solver placed, those of the second capture's 6:00 to
+    14:30 among them, where the solver wandered by feet (SCAN-PLAN 212). Those are left out.
+  - The fused twin's sheets are thin whether right or not, and on made-up passes 2.5 in apart the sheet stands 2 in
+    BEHIND the true wall in the middle (the farther layer wins): each inch would be charged to the AR as bulge. So a
+    wall's or the ground's place is taken from the depth pictures PASS BY PASS (a median over passes), and the fused
+    cloud is only where to look.
+  - 9.9% of the locked points seen WELL were "seen through" by three frames or more of the second capture (SCAN-PLAN 212).
+    Counting frames cannot tell empty air; separate passes, with what was left unsaid counted, may.
+  - THE MAPS DO NOT READ WHAT THE TREE RULES AND THE TRUST TABLE CHANGE. Those act on the 3D view (mapcloud.bin). The
+    shade map reads plants.py's boxes, which have NO rule by distance, and on the second lot the walks' largest effect
+    on it is plant ADDED where the lidar has none: 9,573 half-metre cells, against 1,036 refined and 792 trimmed
+    (fuse-check, scan-deploy 48116422839). No measure in the first plan touched that.
+  - TWO PLAIN FAULTS on that path, whatever the twin says: plants-pool.mjs joins every run of plant in a square foot into
+    one box, lowest to highest (a shrub and a limb over it become a solid column; the five walks hold 15,511 boxes on
+    12,133 squares); and plants.py takes the ground under a point from the live record's column, which for points past 20
+    ft and for the wide look is the crosshair's running average (locate.js:192), on a lot with some 20 ft of fall.
+  - The fused model may move a whole wood by up to 6.5 ft to cover plant seen on its near side only (fuse.js step 1).
+  - Every one of the live points is, to a millimetre, on the ray of a KNOWN cell of its depth picture's grid. So each
+    batch of live points can be solved for its own camera, and the lag of the old walks undone EXACTLY where a batch
+    came from the same snapshot as a picture's grid (about three grids in four on a made-up walk).
 
-A. INSTRUMENTS, each proved on made-up data first and then on a case whose answer is known.
-   A1. WHERE EACH AR PHOTO WAS TAKEN, IN THE TWIN. The walks' photos are matched to the captures' frames (whose cameras
-       are known) and each photo's camera solved by itself (Modal, about $1-2). Proof: the same photo solved from the
-       snowy capture alone and from the snow-free one alone; the photo-to-photo step against the app's own over a
-       second or two; 504 frames of one walk already placed by COLMAP (tag reg1).
-   A2. A TRUE DISTANCE UNDER EVERY CELL. Two witnesses, kept apart: (i) the twin drawn into the photo's own camera, only
-       where it was seen well and is one surface across the cell; (ii) the depth model run on the AR's own photos with
-       the captures' frames beside them, held to the twin where the twin is known. (ii) sees trees and anything that
-       changed since; its floor is (i).
-   A3. EMPTY AIR. For any point: how many of the captures' frames, on how many separate passes, saw through it, saw it,
-       or had something in front of it.
-   A4. THE CLEAN TWIN, beside locked2: walls as flat faces with their edges; the ground as one sheet with how sure each
-       cell is; roofs built of the lidar's slopes on the twin's walls, marked as built; trunks as upright lines and
-       crowns as outlines round them. What was seen and what was filled in are told apart in every part of it.
-   A5. THE TWIN ON THE MAP: one turn, one shift, one height, from the lidar's ground, walls and trunks, no AR shape in
-       it. Used only for what lives on the map (the pooled squares, the lidar); all depth questions are asked in the
-       twin's own frame.
-B. MEASURES, in the order in which one spoils the next:
-   B1. the phone's place (tracking): wander, size, height, jumps; then the map placing (corners, reference stretches).
-   B2. the lag: repaired by the track on the old walks, and proved by the twin; and whether today's app still has any
-       (the raw depth picture's own age was never measured).
-   B3. a depth cell's error: along its own line of sight, by distance, confidence, raw or filled, label, slant, edge,
-       the phone's motion; first what a whole picture shares (one size, a lean), then what is left.
-   B4. ground: which of the heights offered at a square is the right one, and which signs say "sure".
-   B5. walls: how far off the face, which side, and what the squares and the 3D file make of it.
-   B6. trees: how far OUTSIDE the crown (not which branch), by distance and confidence; trunks.
-   B7. the lidar against the twin: walls and eaves, the outbuilding it shows badly, trunks, ground at steps and slopes,
-       low things under crowns.
-C. CHANGES, each only if a held-out measure is better, each behind a switch: the lag repair for the old walks; the trust
-   by distance and confidence; the ground's choice and its sureness; the walls' squares; the tree rules; the lidar
-   reader's fault; requests to the shade session where a rule is theirs.
+## 4. The plan (second form, 2026-12-23, after the review)
 
-What would prove a change worth making is written beside each measure before it is run (section 5 on).
+INSTRUMENTS, each proved on made-up data with the fault put in on purpose (found when there, not found when absent):
+  I1. LAG (tune_lag.py). The depth frame's own camera for each old grid, from the live points of the same snapshot. Its
+      proof needs no twin: the share of a batch's points that land on the grid to 3 mm has two separate humps.
+  I2. PHOTOS (tune_locate_modal.py). Vetted frames only; distinct photo points counted; the error from drawing the FRAMES
+      again and again, not the matches; answers from separate passes compared.
+  I3. THE WALK ON THE TWIN (tune_place.py). A smooth turn and shift through the solved photos, the app's own motion between
+      them, never carried through a jump of the tracking; one size and one tilt a walk; its own error said at every
+      moment. Depth is judged only within 3 s of a solved photo.
+  I4. WITNESS AND AIR (tune_witness.py). Both captures' depth pictures, each held to its own solve's points, pass by pass:
+      for wall, ground and trunk cells the place by each pass; for the air, passes through, passes stopped, unsaid.
+      Calibrated both ways before use: known surfaces called empty under 0.5%; points put 1 ft before known walls called
+      empty 90%.
+  I5. THE CLEAN TWIN (tune_clean.py), an element file: wall faces (chained, broken only where two passes show the break,
+      never snapped to an angle, relief kept where it is real), ground LEVELS with step cells, trunks with free lean,
+      eave lines, crowns as an interval (surely inside, surely outside, cannot say). Every element says where it came
+      from (seen by one capture, by both, borrowed from the lidar, made up, erased) and WHAT IT MAY JUDGE, and the reader
+      refuses the rest. Roofs of the lidar's slopes are built for the owner's eye and to judge the AR's raw depth on
+      roofs, never the lidar or a map's roof.
+  I6. THE TWIN ON THE MAP. The ground gives height and tilt only; walls in opposite pairs and trunks give turn and shift;
+      half the buildings place it, the other half are judged, and the other way about.
+
+FLOORS come before any AR number: for each kind of truth, what averages down and what does not (capture against capture;
+the tapes as the upper bound).
+
+MEASURES, in order:
+  M0. THE SCORECARD, on the finished thing: the fused model the shade map reads, against the twin's evidence, source by
+      source (plants, open air, solid, deck, ground), right / false / not seen; and the light on the lawn it makes. Run
+      first and after every change. Coverage always beside correctness.
+  M1. Size, walk by walk (the pool stands at the phone's own size; one walk's corners said the map is 4.7% longer).
+  M2. The lag: undone on the old walks; then whether today's app has any (the raw depth picture's own age), on the replays.
+  M3. Depth along its own line of sight, by TRUE distance, slant, label, confidence, raw or filled, the phone's motion;
+      asked in the ranges its readers use.
+  M4. Ground: luck-corrected share of squares with the right height among those offered; choice; calibration of the trust.
+  M5. Solid outside the true footprint, and why (a scatter with no bias at all makes a band 2-3 ft wide by the squares'
+      own rule, on made-up walls).
+  M6. Plants by distance; clump moves; open-air trims; trunks.
+  M7. The lidar: overhang and wall inset by opposite faces; gutter heights; the outbuilding; banks and steps; low returns
+      under crowns. NOT its sideways offset (the placing took it) nor its slopes.
+  M8. One walk alone against five: what a new user gets.
+  M9. The live fix and placed things, moment by moment.
+
+## 5. Rules fixed before any number (2026-12-23)
+
+ZONES. Tiles of 8 m in the twin's frame. A whole thing (a wall face, a trunk and its crown, a deck) belongs to the tile
+of its middle; anything else to the tile it lies in. fold = crc32("tt1:" + ix + ":" + iz) mod 4, ix = floor(x / 8), iz =
+floor(z / 8). FOLD 3 IS THE LOCK BOX: nothing of it is printed until the rules are frozen, and it is opened once.
+UNIT of evidence: (walk, 10 s stretch, zone), never a cell or a picture; the spread is taken over walks and zones both.
+A replay counts as the walk it replays.
+TWO LEDGERS, never mixed. DEPTH: a photo's own placing, only to explain a cell. PRODUCT: one turn, shift and height for a
+walk or for the lot, as shipped. A live rule is accepted on PRODUCT only.
+A CHANGE GOES LIVE when all hold: (G0) its measure, population, margin and switch are written here before the run; (G1) better
+by the margin with 95% sureness on held-out walk-and-zone; (G2) coverage lost under its margin; (G3) gross errors not up;
+(G4) not worse with any one walk left out; (G5) the same sign with the set-aside things in and out; (G6) the first lot's
+walks agree with each other no worse and cover no less (that check can refuse, never approve). And it is worth shipping
+only if it moves the lawn's light toward the twin's by 3% of open sky on 5% of lawn cells, or the water map's slopes or
+hollows, or a placed thing by 6 in. A PLAIN FAULT (the code does not do what it says) is mended on a test, and its effect
+measured, without the margins.
+
+| change | first measure, margin | coverage guard |
+|---|---|---|
+| lag undone on old walks | error across a slanted surface against turn falls 70% | same cells |
+| depth's size by distance or confidence | middle of abs ln(AR / true) 20% lower | same cells |
+| plants: a trust by distance | false share of judged plant cells; a bin under 60% right goes, over 80% stays | true plant cells lost 3 points at most |
+| ground: choice and trust | sq ft believed at 10% or fewer over 2 in and 1% over 6 in: 15% more | the measure itself |
+| solid squares | solid outside the footprint halved | footprint found, 5% lost at most |
+| clump moves | edge nearer the twin on two sides, or no move | - |
+
+Everything else printed is EXPLORATORY and says so.
+
+## 6. Results

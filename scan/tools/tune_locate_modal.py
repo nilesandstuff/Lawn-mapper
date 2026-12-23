@@ -19,11 +19,21 @@ HOW:
      choose which frames to compare with, never to place it);
   3. LightGlue matches; a matched point of a frame has a direction (its lens' bend taken out) and a depth (the frame's
      own depth picture, not on an edge), so a place in the twin's frame; the photo's camera by RANSAC on those;
-  4. and THE SAME WITH NO DEPTH IN IT: the photo's camera moved to where its matches lie best on their epipolar lines
-     against the frames' known cameras (many frames at different places fix it wholly). This is the camera kept; how far
-     the first stood from it is said.
-  5. each photo solved three times: from every frame, from the locked walk's alone (snow), from the second capture's
-     alone (no snow). Two answers with no frame in common are the check on the whole step.
+  4. the camera kept is a JOINT answer: a match's miss ACROSS its epipolar line (the line its frame's ray draws in the
+     photo, no depth in it) counts by the pixel; its miss ALONG the line only by what a frame's depth is good to (3.5%).
+     So near things seen by frames standing to the side fix the place, and a depth picture's error hardly enters. After
+     the first answer every match near its line is let back in, whatever its depth said (the review of 2026-12-23: the
+     first form threw out just those with the most to say).
+  5. HOW SURE: the photo's own DISTINCT points are counted (not rows: one point matched in ten frames is one), and the
+     camera is solved again on frames drawn at random with replacement; the spread of those answers is its error.
+  6. each photo is also solved from every separate PASS alone (one capture, frames within 30 s of one another): answers
+     with no frame in common are the check on the whole step.
+WHICH FRAMES: every frame of the locked walk (those of 1:00-3:00 marked weak: the video's path and the app's part there
+and which is wrong is not known); of the second capture those outside 5:45-14:50, where the solver wandered by feet
+(docs/SCAN-PLAN.md 212), and each of the rest TESTED: solved here against the locked walk's frames alone, as if it were
+a photo, and marked kept / off / not told.
+THE LENS: the photos come from the camera's 640-wide stream; its length and bend are the ones the video solve found for
+that stream (tag STILL_LENS), as a pair; what one more length and bend would do for each walk is tried and printed.
 
 Counts, pixels and inches only are printed; the cameras themselves go in the file (private bucket).
 """
@@ -38,6 +48,10 @@ vol = modal.Volume.from_name("lawn-scan-video", create_if_missing=True)
 weights = modal.Volume.from_name("lawn-scan-video-weights", create_if_missing=True)
 ROOT = "/v"
 LOCKED, SECOND = "1797627607573-mended2", "1797887116146-reg"
+STILL_LENS = "1796674435810-colmap"          # a walk of the 640-wide stream, solved whole: its lens
+WANDER = (345.0, 890.0)                      # s of the second capture where its solve wandered (SCAN-PLAN 212)
+WEAK = (60.0, 180.0)                         # s of the locked walk where the two paths part and which is wrong is not known
+DEPTH_SHARE = 0.035                          # what a frame's own depth picture is good to
 REF_STEP = 2
 SIZE = (540, 960)          # w, h of every upright picture the features are taken on
 NKP = 1536
@@ -71,54 +85,64 @@ def exp_so3(w):
     return np.eye(3) + np.sin(t) / t * K + (1 - np.cos(t)) / t ** 2 * K @ K
 
 
-def refine_epipolar(R0, c0, rays_q, rays_r, Rr, cr, f, robust=1.0, rounds=20):
-    """The photo's camera from directions alone. rays_q (n,3): the photo's matches as directions in its own camera
-    (z forward, unit z); rays_r (n,3): the frames' matches as directions IN THE WORLD (any length); Rr is not needed; cr
-    (n,3): the frames' centres. Residual: how far, in the photo's own pixels (f), a match lies off the epipolar line its
-    frame's ray draws. Gauss-Newton on turn and place, Huber's weights. -> (R c2w, c, residuals px, cov 6x6)"""
+def _split(R, c, rq, X, D, Cc, f):
+    """Each match's miss under a camera (R c2w, c), in the photo's pixels: across its epipolar line, along it (nan where
+    the match has no depth), and how many pixels along the line one share of the frame's depth is worth."""
     import numpy as np
-    R, c = R0.copy(), c0.copy()
+    l = np.cross(Cc - c, D) @ R
+    den = np.hypot(l[:, 0], l[:, 1]) + 1e-12
+    across = f * (l * rq).sum(1) / den
+    Y = (X - c) @ R
+    z = np.where(Y[:, 2] > 0.05, Y[:, 2], np.nan)
+    u = np.stack([-l[:, 1], l[:, 0]], 1) / den[:, None]                       # along the line
+    q = Y[:, :2] / z[:, None]
+    along = f * ((q - rq[:, :2]) * u).sum(1)
+    V = (X - Cc) @ R                                                          # moved by a share of its depth
+    dq = (V[:, :2] - q * V[:, 2:3]) / z[:, None]
+    return across, along, f * np.abs((dq * u).sum(1)), z
+
+
+def refine_joint(R0, c0, rq, X, D, Cc, f, sa, w0, rounds=15):
+    """The photo's camera from its matches: across the line by `sa` pixels (one each: more where many frames share a
+    photo point), along it by sa and what the depth is good to. Huber's weights, Gauss-Newton. w0: a weight a match
+    (0 leaves it out; a resampling's counts). -> (R, c, across px, along in its own sigmas)"""
+    import numpy as np
 
     def res(R, c):
-        # the ray c_r + s d_r seen from the photo: its epipolar plane's normal n = (c_r - c) x d_r (world); the photo's
-        # direction q (world R q) should lie in it. In the photo's camera: line l = R^T n; the distance of the match's
-        # image point (x, y, 1) from the line l, in pixels
-        n = np.cross(cr - c, rays_r)
-        l = n @ R                                 # rows R^T n
-        den = np.hypot(l[:, 0], l[:, 1]) + 1e-12
-        return f * (l * rays_q).sum(1) / den
-    r = res(R, c)
-    cov = np.full((6, 6), np.nan)
+        ac, al, per, _ = _split(R, c, rq, X, D, Cc, f)
+        sg = np.hypot(sa, DEPTH_SHARE * per)
+        return np.concatenate([ac / sa, np.where(np.isfinite(al), al / sg, 0.0)]), ac
+    W = np.concatenate([w0, w0])
+    hub = lambda r: (W * np.where(np.abs(r) <= 1.5, 0.5 * r * r, 1.5 * (np.abs(r) - 0.75))).sum()
+    R, c = R0.copy(), c0.copy()
+    r, ac = res(R, c)
+    lam = 1e-6
     for _ in range(rounds):
         J = np.zeros((len(r), 6))
         for k in range(3):
             d = np.zeros(3); d[k] = 1e-5
-            J[:, k] = (res(R @ exp_so3(d), c) - r) / 1e-5
+            J[:, k] = (res(R @ exp_so3(d), c)[0] - r) / 1e-5
             d = np.zeros(3); d[k] = 1e-4
-            J[:, 3 + k] = (res(R, c + d) - r) / 1e-4
-        a = np.abs(r)
-        w = np.where(a <= robust, 1.0, robust / np.maximum(a, 1e-9))
-        H = (J * w[:, None]).T @ J
-        g = (J * w[:, None]).T @ r
+            J[:, 3 + k] = (res(R, c + d)[0] - r) / 1e-4
+        w = W * np.where(np.abs(r) <= 1.5, 1.0, 1.5 / np.maximum(np.abs(r), 1e-9))
+        H = (J * w[:, None]).T @ J; g = (J * w[:, None]).T @ r
         try:
-            step = -np.linalg.solve(H + 1e-9 * np.eye(6) * np.trace(H), g)
+            step = -np.linalg.solve(H + lam * np.diag(np.diag(H)) + 1e-12 * np.eye(6), g)
         except np.linalg.LinAlgError:
             break
         R2, c2 = R @ exp_so3(step[:3]), c + step[3:]
-        r2 = res(R2, c2)
-        hub = lambda v: np.where(np.abs(v) <= robust, 0.5 * v ** 2, robust * (np.abs(v) - 0.5 * robust)).sum()
-        if hub(r2) > hub(r) * (1 + 1e-9):
+        r2, ac2 = res(R2, c2)
+        if hub(r2) > hub(r):
+            lam *= 30
+            if lam > 1e3:
+                break
+            continue
+        lam = max(lam / 10, 1e-9)
+        R, c, r, ac = R2, c2, r2, ac2
+        if np.linalg.norm(step[:3]) < 2e-6 and np.linalg.norm(step[3:]) < 2e-5:
             break
-        done = np.linalg.norm(step[:3]) < 1e-6 and np.linalg.norm(step[3:]) < 1e-5
-        R, c, r = R2, c2, r2
-        try:
-            s2 = float((w * r ** 2).sum() / max(1, len(r) - 6))
-            cov = np.linalg.inv(H) * s2
-        except np.linalg.LinAlgError:
-            pass
-        if done:
-            break
-    return R, c, r, cov
+    n = len(ac)
+    return R, c, ac, r[n:]
 
 
 def turned_upright(c2w):
@@ -147,67 +171,111 @@ def map_back(xy_up, k, w, h, SW, SH):
     return np.stack([y, h - x], 1)                         # k == 3: out[i, j] = in[h-1-j, i]
 
 
-def solve_photo(q, matches, refs, n_min=30, seed=0):
-    """One photo's camera. q: dict(fx, fy, cx, cy, k, xy (N,2) its keypoints in its own pixels). matches: [(ref index,
-    (m,2) int [photo keypoint, ref keypoint])]. refs[i]: dict(c, dirs (K,3) world directions, X (K,3) world points or nan).
-    -> dict or None."""
+def gather(q, matches, refs):
+    """A photo's matches as rows: its keypoint, the frame's direction and place (nan with none), the frame, its number."""
     import numpy as np
-    import poselib
-    p2, X, D, Cc, which = [], [], [], [], []
+    kp, X, D, Cc, which = [], [], [], [], []
     for i, m in matches:
-        if not len(m):
-            continue
-        r = refs[i]
-        p2.append(q["xy"][m[:, 0]]); X.append(r["X"][m[:, 1]]); D.append(r["dirs"][m[:, 1]]); Cc.append(np.repeat(r["c"][None], len(m), 0)); which.append(np.full(len(m), i))
-    if not p2:
+        if len(m):
+            r = refs[i]
+            kp.append(m[:, 0]); X.append(r["X"][m[:, 1]]); D.append(r["dirs"][m[:, 1]]); Cc.append(np.repeat(r["c"][None], len(m), 0)); which.append(np.full(len(m), i))
+    if not kp:
         return None
-    p2, X, D, Cc, which = map(np.concatenate, (p2, X, D, Cc, which))
-    f = 0.5 * (q["fx"] + q["fy"])
-    n = bend_out(np.stack([(p2[:, 0] - q["cx"]) / q["fx"], (p2[:, 1] - q["cy"]) / q["fy"]], 1), q["k"])
-    ok3 = np.isfinite(X).all(1)
-    if ok3.sum() < n_min:
-        return None
-    pix = n * f
-    pose, info = poselib.estimate_absolute_pose(pix[ok3], X[ok3], {"model": "SIMPLE_PINHOLE", "width": 2000, "height": 2000, "params": [f, 0.0, 0.0]},
-                                                {"max_reproj_error": 6.0, "max_iterations": 5000, "min_iterations": 200, "seed": seed}, {"loss_type": "HUBER", "loss_scale": 1.5})
-    inl = np.array(info["inliers"], bool)
-    if inl.sum() < n_min:
-        return None
-    Rw2c = np.array(pose.R); t = np.array(pose.t)
-    R1, c1 = Rw2c.T, -Rw2c.T @ t
-    # with no depth in it: the matches that lie on their epipolar lines under the first answer, those with a depth and those without
-    rq = np.concatenate([n, np.ones((len(n), 1))], 1)
+    return tuple(np.concatenate(v) for v in (kp, X, D, Cc, which))
 
-    def off(R, c):
-        l = np.cross(Cc - c, D) @ R
-        return f * (l * rq).sum(1) / (np.hypot(l[:, 0], l[:, 1]) + 1e-12)
-    use = np.zeros(len(n), bool); use[np.flatnonzero(ok3)[inl]] = True
-    use |= (~ok3) & (np.abs(off(R1, c1)) < 4.0) & np.isin(which, np.unique(which[use]))
-    R, c, r, cov = R1, c1, off(R1, c1)[use], None
-    for _ in range(2):
-        R, c, r, cov = refine_epipolar(R1, c1, rq[use], D[use], None, Cc[use], f)
-        o = np.abs(off(R, c))
-        nxt = use & (o < max(3.0, 4 * np.median(np.abs(r)) * 1.4826))
-        if nxt.sum() < n_min or (nxt == use).all():
+
+def rays_of(q, kp, fs=1.0, k=None):
+    """The photo's keypoints as directions in its own camera (x, y, 1), its lens' bend taken out."""
+    import numpy as np
+    p2 = q["xy"][kp]
+    n = bend_out(np.stack([(p2[:, 0] - q["cx"]) / (q["fx"] * fs), (p2[:, 1] - q["cy"]) / (q["fy"] * fs)], 1), q["k"] if k is None else k)
+    return np.concatenate([n, np.ones((len(n), 1))], 1)
+
+
+def solve_photo(q, matches, refs, n_min=30, seed=0, start=None, boots=12, px=1.3):
+    """One photo's camera. q: dict(fx, fy, cx, cy, k, w, h, xy (N,2) its keypoints in its own pixels). matches: [(frame,
+    (m,2) int [photo keypoint, frame keypoint])]. refs[i]: dict(c, dirs (K,3) world directions with depth 1 along the
+    frame's axis, X (K,3) world points or nan). start: (R, c) to begin from instead of RANSAC. -> dict or None."""
+    import numpy as np
+    G = gather(q, matches, refs)
+    if G is None:
+        return None
+    kp, X, D, Cc, which = G
+    f = 0.5 * (q["fx"] + q["fy"])
+    rq = rays_of(q, kp)
+    pix = rq[:, :2] * f
+    ok3 = np.isfinite(X).all(1)
+    if start is None:
+        import poselib
+        if ok3.sum() < n_min:
+            return None
+        pose, info = poselib.estimate_absolute_pose(pix[ok3], X[ok3], {"model": "SIMPLE_PINHOLE", "width": 2000, "height": 2000, "params": [f, 0.0, 0.0]},
+                                                    {"max_reproj_error": 6.0, "max_iterations": 5000, "min_iterations": 200, "seed": seed}, {"loss_type": "HUBER", "loss_scale": 1.5})
+        inl = np.array(info["inliers"], bool)
+        if inl.sum() < n_min:
+            return None
+        Rw2c = np.array(pose.R)
+        R, c = Rw2c.T, -Rw2c.T @ np.array(pose.t)
+    else:
+        R, c = start
+    R1, c1 = R, c
+    # every match near its line is let back in, whatever its depth said; three rounds
+    use = None
+    for rnd in range(3):
+        ac, al, per, z = _split(R, c, rq, X, D, Cc, f)
+        ok = np.isfinite(z) | ~ok3
+        nxt = ok & (np.abs(ac) < (5.0 if rnd == 0 else 3 * 1.4 * px)) & (~np.isfinite(al) | (np.abs(al) < 4 * np.hypot(px, DEPTH_SHARE * per)))
+        # a match in front of the photo's camera only: the frame's point must lie before it
+        if nxt.sum() < n_min:
+            return None
+        if use is not None and (nxt == use).all():
             break
         use = nxt
-    # how far the matched points (with their depth) miss the photo under the kept camera
-    Y = (X[use & ok3] - c) @ R
-    z = Y[:, 2]
-    miss = np.hypot(Y[:, 0] / z * f - pix[use & ok3][:, 0], Y[:, 1] / z * f - pix[use & ok3][:, 1])
-    # how far apart the frames that hold it stand, seen from the photo's nearest matched things: what fixes the place
-    ur, nr = np.unique(which[use], return_counts=True)
-    cen = np.array([refs[i]["c"] for i in ur])
+        _, inv, cnt = np.unique(kp[use], return_inverse=True, return_counts=True)
+        sa = px * np.sqrt(cnt[inv])                  # ten frames that share one photo point share its error
+        R, c, a_, l_ = refine_joint(R, c, rq[use], X[use], D[use], Cc[use], f, sa, np.ones(int(use.sum())))
+    kpu, wu = kp[use], which[use]
+    points = len(np.unique(kpu))
+    fr, nf = np.unique(wu, return_counts=True)
+    frames = int((nf >= 6).sum())
+    # FRAMES THAT SAY OTHERWISE: of the frames with 15 matches or more, those of which a far smaller share stands than of the
+    # best quarter (under two thirds of it). Where half a photo's frames were placed elsewhere by the solve, the answer
+    # sits on one half and its own error looks small: this tells
+    allf, alln = np.unique(which, return_counts=True)
+    kept_of = dict(zip(fr.tolist(), nf.tolist()))
+    share = np.array([kept_of.get(i, 0) / n_ for i, n_ in zip(allf.tolist(), alln.tolist()) if n_ >= 15])
+    against = round(float((share < 0.65 * np.percentile(share, 75)).mean()), 3) if len(share) >= 3 else 0.0
+    # HOW SURE: the frames drawn again and again
+    sd_m, sd_deg = [None] * 3, [None] * 3
+    if boots and len(fr) >= 3:
+        rng = np.random.default_rng(1); cs, Rs = [], []
+        idx = np.searchsorted(fr, wu)
+        for _ in range(boots):
+            w0 = np.bincount(rng.integers(0, len(fr), len(fr)), minlength=len(fr)).astype(float)[idx]
+            if (w0 > 0).sum() < 12:
+                continue
+            Rb, cb, _, _ = refine_joint(R, c, rq[use], X[use], D[use], Cc[use], f, sa, w0, rounds=5)
+            cs.append(cb); Rs.append(R.T @ Rb)
+        if len(cs) >= 6:
+            sd_m = [round(float(v), 5) for v in np.std(np.array(cs), 0) * 1.05]
+            wv = np.array([[r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1]] for r in Rs]) / 2
+            sd_deg = [round(float(v), 4) for v in np.degrees(np.std(wv, 0)) * 1.05]
     M = np.eye(4); M[:3, :3] = R; M[:3, 3] = c
-    sd = np.sqrt(np.clip(np.diag(cov), 0, None)) if cov is not None else np.full(6, np.nan)
     p = pix[use]
-    area = float((np.percentile(p[:, 0], 95) - np.percentile(p[:, 0], 5)) * (np.percentile(p[:, 1], 95) - np.percentile(p[:, 1], 5)) / (q["w"] * q["h"] * (f / (0.5 * (q["fx"] + q["fy"]))) ** 2))
-    return {"c2w": [round(float(v), 6) for v in M.ravel()], "matches": int(len(n)), "in": int(use.sum()), "frames": int((nr >= 8).sum()),
-            "epi_px": round(float(np.median(np.abs(r))), 3), "miss_px": round(float(np.median(miss)), 2) if len(miss) else None,
-            "from_depth_m": round(float(np.linalg.norm(c - c1)), 4), "from_depth_deg": round(float(np.degrees(np.arccos(np.clip((np.trace(R1.T @ R) - 1) / 2, -1, 1)))), 3),
-            "sd_m": [round(float(v), 5) for v in sd[3:]], "sd_deg": [round(float(np.degrees(v)), 4) for v in sd[:3]],
-            "spread_m": round(float(np.linalg.norm(cen.std(0))), 3), "area": round(area, 3), "z_mid": round(float(np.median(z)), 2) if len(z) else None,
-            "refs": [int(i) for i in ur[np.argsort(-nr)][:12]]}
+    zu = _split(R, c, rq[use], X[use], D[use], Cc[use], f)[3]
+    cen = np.array([refs[i]["c"] for i in fr]); fwd = R[:, 2]
+    side = cen - c; side = side - np.outer(side @ fwd, fwd)
+    return {"c2w": [round(float(v), 6) for v in M.ravel()], "matches": int(len(kp)), "in": int(use.sum()), "points": int(points), "frames": frames, "against": against,
+            "across_px": round(float(np.median(np.abs(a_))), 3), "first_m": round(float(np.linalg.norm(c - c1)), 4),
+            "sd_m": sd_m, "sd_deg": sd_deg, "side_m": round(float(np.median(np.linalg.norm(side, axis=1))), 3),
+            "area": round(float((np.percentile(p[:, 0], 95) - np.percentile(p[:, 0], 5)) * (np.percentile(p[:, 1], 95) - np.percentile(p[:, 1], 5)) / (q["w"] * q["h"])), 3),
+            "z_mid": round(float(np.nanmedian(zu)), 2) if np.isfinite(zu).any() else None, "refs": [int(i) for i in fr[np.argsort(-nf)][:12]]}
+
+
+def good(a, points=40, frames=3):
+    """Is an answer worth keeping? 40 of the photo's own points, 3 frames, no more than a third of its frames saying
+    otherwise, and an error of its own under 4 in, 0.6 deg."""
+    return bool(a and a["points"] >= points and a["frames"] >= frames and a["against"] <= 0.35 and a["sd_m"][0] is not None and max(a["sd_m"]) < 0.10 and max(a["sd_deg"]) < 0.6)
 
 
 # ---------------------------------------------------------------- the runs
@@ -355,6 +423,8 @@ class Eyes:
 
 
 def _picture(path, k=0):
+    """A picture for the features: turned upright, 960 high with its shape kept, set at the left of a SIZE sheet (what is
+    over is black). -> (picture, (w, h) as kept, pixels of the sheet to one of its own)."""
     import numpy as np
     import torch
     from PIL import Image
@@ -362,8 +432,13 @@ def _picture(path, k=0):
     w, h = im.size
     if k:
         im = Image.fromarray(np.rot90(np.asarray(im), k).copy())
-    im = im.resize(SIZE, Image.LANCZOS)
-    return torch.from_numpy(np.asarray(im).copy()).permute(2, 0, 1).float() / 255.0, (w, h)
+    z = min(SIZE[1] / im.size[1], SIZE[0] / im.size[0])
+    nw, nh = int(round(im.size[0] * z)), int(round(im.size[1] * z))
+    if (nw, nh) == SIZE:
+        im = im.resize(SIZE, Image.LANCZOS)
+    else:
+        sheet = Image.new("RGB", SIZE); sheet.paste(im.resize((nw, nh), Image.LANCZOS), (0, 0)); im = sheet
+    return torch.from_numpy(np.asarray(im).copy()).permute(2, 0, 1).float() / 255.0, (w, h), z
 
 
 @app.function(image=img, gpu="L4", volumes={ROOT: vol, "/w": weights}, timeout=4 * 60 * 60, cpu=8.0, memory=49152)
@@ -373,17 +448,34 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
     import numpy as np
     import torch
     t0 = time.time()
-    say = lambda s: print(f"    [{time.time() - t0:6.0f} s] {s}", flush=True)
+    say = lambda s_: print(f"    [{time.time() - t0:6.0f} s] {s_}", flush=True)
+    P_ = lambda a, q_: float(np.percentile(a, q_)) if len(a) else float("nan")
+    mat = lambda a: np.array(a["c2w"], np.float64).reshape(4, 4)
+    apart = lambda A, B: (float(np.linalg.norm(A[:3, 3] - B[:3, 3]) * 39.37), float(np.degrees(np.arccos(np.clip((np.trace(A[:3, :3].T @ B[:3, :3]) - 1) / 2, -1, 1)))))
     vol.reload()
     refs, notes = _references()
     for n in notes:
         say(n)
+    # the 640-wide stream's own lens, as its solve found it
+    still = None
+    try:
+        _, l6 = _read_cams(open(f"{ROOT}/{STILL_LENS}/best.txt").read().strip())
+        m6, w6, h6, p6 = next(iter(l6.values()))
+        still = dict(f=p6[0] / max(w6, h6), k=p6[3] if m6 in (2, 3) else 0.0)
+        say(f"the 640-wide stream's lens by its own solve: {p6[0]:.1f} px of {w6} x {h6}, bend {still['k']:+.4f}; the captures' in the same units: {refs[0]['f'] / refs[0]['w'] * 640:.1f} and {refs[-1]['f'] / refs[-1]['w'] * 640:.1f}")
+    except Exception as e:
+        say(f"(the 640-wide stream's lens could not be read: {type(e).__name__}: {str(e)[:120]}; the captures' bend and the phone's own length are used)")
     refs = [r for s_ in (0, 1) for r in [q for q in refs if q["set"] == s_][::REF_STEP]]
+    n_all = len(refs)
+    for r in refs:
+        t_ = r["t"] - (1e5 if r["set"] else 0)
+        r["skip"] = bool(r["set"] == 1 and WANDER[0] <= t_ <= WANDER[1])
+        r["weak"] = bool(r["set"] == 0 and WEAK[0] <= t_ <= WEAK[1])
     pool = ThreadPoolExecutor(8)
     E = Eyes(); weights.commit()
-    say(f"the models are loaded; {len(refs):,} frames to match against ({sum(r['set'] == 0 for r in refs):,} of the locked walk, {sum(r['set'] == 1 for r in refs):,} of the second capture)")
+    say(f"the models are loaded; {n_all:,} frames: {sum(r['set'] == 0 for r in refs):,} of the locked walk ({sum(r['weak'] for r in refs):,} weak), {sum(r['set'] == 1 for r in refs):,} of the second capture, {sum(r['skip'] for r in refs):,} of them left out for the solver's wandering")
     rk = [turned_upright(r["c2w"]) for r in refs]
-    keep = f"{ROOT}/tune/refs-{REF_STEP}-{NKP}"
+    keep = f"{ROOT}/tune/refs2-{REF_STEP}-{NKP}"
     if os.path.exists(f"{keep}/done.json") and not again:
         KR = torch.from_numpy(np.load(f"{keep}/kp.npy")); DR = torch.from_numpy(np.load(f"{keep}/desc.npy")); VR = torch.from_numpy(np.load(f"{keep}/vec.npy"))
         if len(KR) != len(refs):
@@ -401,7 +493,6 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
         np.save(f"{keep}/kp.npy", KR.numpy()); np.save(f"{keep}/desc.npy", DR.numpy()); np.save(f"{keep}/vec.npy", VR.numpy())
         json.dump({"n": len(refs)}, open(f"{keep}/done.json", "w")); vol.commit()
     say(f"which way up: quarter turns {np.bincount(np.array(rk), minlength=4).tolist()}")
-    # each frame's keypoints as directions in the world, and as places by its own depth picture
     depth = {}
     for tag in (LOCKED, SECOND):
         p = f"{ROOT}/{tag}/out/store/depth_mm.npy"
@@ -410,6 +501,8 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
     R3 = [None] * len(refs)
 
     def world(i):
+        """A frame's keypoints as directions in the twin (depth 1 along its axis) and as places by its own depth picture
+        (nan on an edge or with none)."""
         if R3[i] is not None:
             return R3[i]
         r = refs[i]
@@ -422,112 +515,199 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
             H, W = D.shape
             u = np.clip((px[:, 0] / r["w"] * W).astype(int), 1, W - 2); v = np.clip((px[:, 1] / r["h"] * H).astype(int), 1, H - 2)
             nb = np.stack([D[v + a, u + b] for a in (-1, 0, 1) for b in (-1, 0, 1)])
-            z = np.median(np.where(nb > 0, nb, np.nan), 0) if len(px) else np.zeros(0)
-            with np.errstate(invalid="ignore"):
-                flat = (nb > 0).all(0) & ((nb.max(0) - nb.min(0)) < 0.08 * nb[4])       # not on an edge
-            X = np.where((flat & (z > 0.3) & (z < 20))[:, None], r["c2w"][:3, 3] + d * z[:, None], np.nan)
+            z = nb[4]
+            flat = (nb > 0).all(0) & ((nb.max(0) - nb.min(0)) < 0.08 * np.maximum(z, 1e-3)) & (z > 0.3) & (z < 20)
+            X = np.where(flat[:, None], r["c2w"][:3, 3] + d * np.median(nb, 0)[:, None], np.nan)
         R3[i] = dict(c=r["c2w"][:3, 3], dirs=d, X=X)
         return R3[i]
     sets = np.array([r["set"] for r in refs]); rt = np.array([r["t"] for r in refs])
     RC = np.array([r["c2w"][:3, 3] for r in refs]); RF = np.array([r["c2w"][:3, 2] for r in refs])
+    # a PASS: one capture's frames with no gap over 30 s in what a photo was matched to
+    usable = np.array([not r["skip"] for r in refs])
     VRg = VR.cuda().half()
 
-    def pick(score, k, gap=1.0):
-        """The k best by score, half from each capture, not two within `gap` seconds of one another."""
+    def pick(score, k, gap=1.0, spread=0.0, only=None):
+        """The k best by score, half from each capture (or all from `only`), not two within `gap` s of one another nor (of one
+        pass) within `spread` m."""
         out = []
-        for s_ in (0, 1):
+        for s_ in ((0, 1) if only is None else (only,)):
             took = []
-            for i in np.argsort(-np.where(sets == s_, score, -np.inf)):
-                if not np.isfinite(score[i]) or sets[i] != s_ or len(took) >= k // 2:
+            for i in np.argsort(-np.where((sets == s_) & usable, score, -np.inf)):
+                if not np.isfinite(score[i]) or sets[i] != s_ or not usable[i] or len(took) >= (k // 2 if only is None else k):
                     break
-                if all(abs(rt[i] - rt[j]) >= gap for j in took):
+                if all(abs(rt[i] - rt[j]) >= gap and (abs(rt[i] - rt[j]) > 30 or spread == 0 or np.linalg.norm(RC[i] - RC[j]) >= spread) for j in took):
                     took.append(int(i))
             out += took
         return out
-    lensk = float(np.median([r["k"] for r in refs if r["set"] == 1]))
-    result = {"refs": [[r["name"], int(r["set"])] for r in refs], "walks": {}}
+
+    def matched(kq, dq, idx):
+        ms = []
+        for b in range(0, len(idx), 14):
+            part = idx[b:b + 14]
+            ms += list(zip(part, E.match(kq, dq, KR[part], DR[part], SIZE)))
+        ms = [(j, m) for j, m in ms if len(m) >= 8]
+        for j, _ in ms:
+            world(j)
+        return ms
+
+    # THE SECOND CAPTURE'S FRAMES TESTED against the locked walk's alone, each as if it were a photo
+    vet = np.full(len(refs), -2 if limit else -1)           # -1 not told, 0 off, 1 kept, -2 not asked
+    vf = f"{keep}/vet.json"
+    if os.path.exists(vf) and not again:
+        vet = np.array(json.load(open(vf))["vet"]); off_ = None
+    else:
+        idx2 = [i for i in range(len(refs)) if sets[i] == 1 and usable[i]]
+        if limit:
+            idx2 = idx2[:: max(1, len(idx2) // (3 * limit))]
+        fut = {}
+        for q_, i in enumerate(idx2):
+            sim_ = (VRg @ VR[i].cuda().half()).float().cpu().numpy()
+            near = np.linalg.norm(RC - RC[i], axis=1) < 10
+            j = pick(np.where(near & (RF @ RF[i] > 0.5), sim_, -np.inf), 12, gap=1.0, spread=0.3, only=0)
+            if len(j) < 3:
+                continue
+            r = refs[i]
+            ms = matched(KR[i], DR[i], j)
+            up = np.array([[SIZE[0] / r["h"], 0], [0, SIZE[1] / r["w"]]])
+            # the frame as an upright photo: its keypoints on the sheet, its lens turned with it (the sheet is the picture whole)
+            qd = dict(fx=r["f"] * up[0, 0], fy=r["f"] * up[1, 1], cx=SIZE[0] / 2 + (r["cy"] - r["h"] / 2) * up[0, 0] * (1 if rk[i] == 1 else -1), cy=SIZE[1] / 2 + (r["cx"] - r["w"] / 2) * up[1, 1] * (-1 if rk[i] == 1 else 1), k=r["k"], w=SIZE[0], h=SIZE[1], xy=KR[i].numpy().astype(np.float64))
+            if rk[i] not in (1, 3):
+                continue
+            fut[i] = pool.submit(solve_photo, qd, ms, {a: R3[a] for a, _ in ms})
+            if q_ % 400 == 0:
+                say(f"the second capture's frames tested: {q_:,} of {len(idx2):,}")
+        dm, dd, tm, su = [], [], [], []
+        for i, f_ in fut.items():
+            a = f_.result()
+            if not good(a):
+                continue
+            k_ = rk[i]
+            Rz = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.0]]) if k_ == 1 else np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.0]])
+            M = mat(a); M[:3, :3] = M[:3, :3] @ Rz.T          # back from the upright picture's axes to the sensor's
+            m_, d_ = apart(M, refs[i]["c2w"])
+            vet[i] = int(m_ < 3.0 + 2 * max(a["sd_m"]) * 39.37 and d_ < 0.6)
+            dm.append(m_); dd.append(d_); tm.append(rt[i] - 1e5); su.append(max(a["sd_m"]) * 39.37)
+        tm = np.array(tm)
+        say(f"THE SECOND CAPTURE'S CAMERAS AGAINST THE LOCKED WALK'S FRAMES ALONE: {len(idx2):,} asked, {len(dm):,} told: {P_(dm, 50):.1f} / {P_(dm, 80):.1f} / {P_(dm, 95):.1f} in and {P_(dd, 50):.2f} / {P_(dd, 80):.2f} / {P_(dd, 95):.2f} degrees off (50/80/95%; each answer's own error {P_(su, 50):.1f} in); kept {int((vet == 1).sum()):,}, off {int((vet == 0).sum()):,}")
+        say("  by two minutes of it: " + "; ".join(f"{int(m0 // 60)}:00 {int(((tm >= m0) & (tm < m0 + 120)).sum())} told, {P_(np.array(dm)[(tm >= m0) & (tm < m0 + 120)], 50):.1f} in" for m0 in range(0, 1500, 120) if ((tm >= m0) & (tm < m0 + 120)).any()))
+        if not limit:
+            json.dump({"vet": vet.tolist()}, open(vf, "w")); vol.commit()
+    usable &= vet != 0
+    result = {"refs": [[r["name"], int(r["set"]), round(float(r["t"] - (1e5 if r["set"] else 0)), 2), int(vet[i]), bool(r["weak"])] for i, r in enumerate(refs)], "walks": {}, "lens": {}}
     for walk in walks:
         d = f"{ROOT}/tune/{run}/stills/{walk}"
         S = json.load(open(f"{d}/stills.json"))
         if limit:
             S = S[:: max(1, len(S) // limit)][:limit]
-        PQ = []
-        KQ, DQ, VQ = [], [], []
+        KQ, DQ, VQ, qs = [], [], [], []
+        ph = []
         for b in range(0, len(S), 32):
             got = list(pool.map(lambda s_: _picture(f"{d}/{s_['name']}"), S[b:b + 32]))
             P = torch.stack([g[0] for g in got])
-            k, ds = E.features(P); KQ.append(k); DQ.append(ds); VQ.append(E.vectors(P)); PQ += [g[1] for g in got]
+            k, ds = E.features(P); KQ.append(k); DQ.append(ds); VQ.append(E.vectors(P))
+            for s_, (_, (w, h), z), kk in zip(S[b:b + 32], got, k):
+                # the lens: the phone's own length, or the solve's for this stream; the photo's height spans the stream's 640
+                f_ = still["f"] * h if still else 0.5 * (s_["fx"] + s_["fy"])
+                ph.append(f_ / (0.5 * (s_["fx"] + s_["fy"])))
+                xy = kk.numpy().astype(np.float64) / z
+                xy[(xy[:, 0] > w) | (xy[:, 1] > h)] = np.nan
+                qs.append(dict(fx=f_, fy=f_, cx=s_["cx"], cy=s_["cy"], k=still["k"] if still else refs[-1]["k"], w=w, h=h, xy=np.nan_to_num(xy, nan=-1e4)))
         KQ, DQ, VQ = torch.cat(KQ), torch.cat(DQ), torch.cat(VQ)
         sim = (VQ.cuda().half() @ VRg.T).float().cpu().numpy()
-        qs = []
-        for i, s_ in enumerate(S):
-            w, h = PQ[i]
-            xy = KQ[i].numpy().astype(np.float64) * [w / SIZE[0], h / SIZE[1]]
-            qs.append(dict(fx=s_["fx"], fy=s_["fy"], cx=s_["cx"], cy=s_["cy"], k=lensk, w=w, h=h, xy=xy))
-
-        def try_(i, idx):
-            ms = []
-            for b in range(0, len(idx), 14):
-                part = idx[b:b + 14]
-                ms += list(zip(part, E.match(KQ[i], DQ[i], KR[part], DR[part], SIZE)))
-            return [(j, m) for j, m in ms if len(m) >= 8]
+        say(f"walk {walk}: {len(S):,} photos; the solve's length for this stream over the phone's own: {P_(ph, 50):.4f} ({min(ph):.4f} to {max(ph):.4f})")
 
         def answers(i, ms):
-            q = qs[i]
-            rr = {j: world(j) for j, _ in ms}
-            a = solve_photo(q, ms, rr)
-            out = {"all": a}
-            for s_, nm in ((0, "locked"), (1, "second")):
-                out[nm] = solve_photo(q, [(j, m) for j, m in ms if sets[j] == s_], rr)
+            """From every frame, then from each pass alone."""
+            rr = {j: R3[j] for j, _ in ms}
+            a = solve_photo(qs[i], ms, rr)
+            out = {"all": a, "passes": []}
+            if not a:
+                return out
+            js = sorted((j for j, _ in ms), key=lambda j: rt[j])
+            groups, cur = [], []
+            for j in js:
+                if cur and rt[j] - rt[cur[-1]] > 30:
+                    groups.append(cur); cur = []
+                cur.append(j)
+            groups.append(cur)
+            for g in groups:
+                if len(g) >= 3 and len(groups) > 1:
+                    gs = set(g)
+                    b = solve_photo(qs[i], [(j, m) for j, m in ms if j in gs], rr, boots=8)       # from nothing: an answer of its own
+                    if good(b):
+                        out["passes"].append(dict(set=int(sets[g[0]]), t=round(float(rt[g[0]] % 1e5), 1), weak=bool(any(refs[j]["weak"] for j in g)), told=bool(any(vet[j] == 1 or sets[j] == 0 for j in g)), c2w=b["c2w"], sd_m=b["sd_m"], sd_deg=b["sd_deg"], points=b["points"], frames=b["frames"]))
             return out
         A = [None] * len(S)
+        tried = [None] * len(S)
         fut = {}
         for i in range(len(S)):
-            ms = try_(i, pick(sim[i], k1))
-            for j, _ in ms:
-                world(j)
+            ms = matched(KQ[i], DQ[i], pick(sim[i], k1, gap=1.0, spread=0.3)); tried[i] = ms
             fut[i] = pool.submit(answers, i, ms)
         for i, f_ in fut.items():
             A[i] = f_.result()
-        ok1 = [i for i in range(len(S)) if A[i]["all"] and A[i]["all"]["in"] >= 60 and A[i]["all"]["frames"] >= 3]
-        say(f"walk {walk}: {len(S):,} photos; first pass, by likeness: {len(ok1):,} with a camera (60 matches or more in 3 frames or more)")
-        # SECOND PASS: frames that stand and look near where the photo should be. `app` is the app's own camera for each
-        # photo (its session's frame): the step from a neighbour with a camera says about where, to choose frames only
+        ok1 = [i for i in range(len(S)) if good(A[i]["all"])]
+        say(f"walk {walk}: first pass, by likeness: {len(ok1):,} of {len(S):,} with a camera")
         app_ = [np.array(s_["app"], np.float64).reshape(4, 4) if s_.get("app") else None for s_ in S]
-        good = {i: np.array(A[i]["all"]["c2w"]).reshape(4, 4) for i in ok1}
-        again_n = 0
+        cam1 = {i: mat(A[i]["all"]) for i in ok1}
+        better = 0
         fut = {}
         for i in range(len(S)):
             near = sorted((j for j in ok1 if app_[j] is not None and abs(j - i) <= 40 and j != i), key=lambda j: abs(j - i))[:5]
             if app_[i] is None or not near:
                 continue
-            G = []
-            for j in near:
-                T = good[j] @ np.linalg.inv(app_[j]) @ app_[i]
-                G.append(T)
+            G = [cam1[j] @ np.linalg.inv(app_[j]) @ app_[i] for j in near]
             c = np.median([g[:3, 3] for g in G], 0); fwd = np.mean([g[:3, 2] for g in G], 0); fwd /= np.linalg.norm(fwd) + 1e-9
             dist = np.linalg.norm(RC - c, axis=1); ang = np.degrees(np.arccos(np.clip(RF @ fwd, -1, 1)))
             sc = np.where((dist < 8) & (ang < 50), -(dist / 2.0 + ang / 15.0) + 4.0 * sim[i], -np.inf)
-            idx = pick(sc, k2, gap=0.9)
+            idx = pick(sc, k2, gap=0.9, spread=0.6)
             if len(idx) < 4:
                 continue
-            ms = try_(i, idx)
-            for j, _ in ms:
-                world(j)
+            ms = matched(KQ[i], DQ[i], [j for j in idx if j not in {a for a, _ in tried[i]}])
+            ms = ms + tried[i]                                 # with what the first pass had
             fut[i] = pool.submit(answers, i, ms)
         for i, f_ in fut.items():
-            b = f_.result()
-            a = A[i]
-            if b["all"] and (not a["all"] or b["all"]["in"] > a["all"]["in"]):
-                A[i] = b; again_n += 1
-        ok2 = [i for i in range(len(S)) if A[i]["all"] and A[i]["all"]["in"] >= 60 and A[i]["all"]["frames"] >= 3]
-        pair = [i for i in ok2 if A[i]["locked"] and A[i]["second"] and min(A[i]["locked"]["in"], A[i]["second"]["in"]) >= 60]
-        P_ = lambda a, q: float(np.percentile(a, q)) if len(a) else float("nan")
-        say(f"walk {walk}: after the second pass {len(ok2):,} of {len(S):,} with a camera ({again_n:,} bettered); matches held {P_([A[i]['all']['in'] for i in ok2], 50):.0f} in the middle, in {P_([A[i]['all']['frames'] for i in ok2], 50):.0f} frames; off their epipolar lines {P_([A[i]['all']['epi_px'] for i in ok2], 50):.2f} px; the camera with depth in it stands {P_([A[i]['all']['from_depth_m'] for i in ok2], 50) * 39.37:.1f} in from the one without")
-        if pair:
-            dc = [np.linalg.norm(np.array(A[i]["locked"]["c2w"]).reshape(4, 4)[:3, 3] - np.array(A[i]["second"]["c2w"]).reshape(4, 4)[:3, 3]) * 39.37 for i in pair]
-            dr = [np.degrees(np.arccos(np.clip((np.trace(np.array(A[i]["locked"]["c2w"]).reshape(4, 4)[:3, :3].T @ np.array(A[i]["second"]["c2w"]).reshape(4, 4)[:3, :3]) - 1) / 2, -1, 1))) for i in pair]
-            say(f"walk {walk}: THE SAME PHOTO FROM THE SNOWY WALK ALONE AND FROM THE OTHER ALONE ({len(pair):,}): {P_(dc, 50):.1f} / {P_(dc, 80):.1f} / {P_(dc, 95):.1f} in apart, {P_(dr, 50):.2f} / {P_(dr, 80):.2f} / {P_(dr, 95):.2f} degrees (50/80/95%)")
+            b, a = f_.result(), A[i]
+            if good(b["all"]) and (not good(a["all"]) or b["all"]["points"] >= a["all"]["points"]):
+                A[i] = b; better += 1
+        ok2 = [i for i in range(len(S)) if good(A[i]["all"])]
+        al = [A[i]["all"] for i in ok2]
+        say(f"walk {walk}: after the second pass {len(ok2):,} of {len(S):,} with a camera ({better:,} of them bettered); the photo's own points held {P_([a['points'] for a in al], 50):.0f} in the middle (a tenth under {P_([a['points'] for a in al], 10):.0f}), in {P_([a['frames'] for a in al], 50):.0f} frames; across their lines {P_([a['across_px'] for a in al], 50):.2f} px; the frames stand {P_([a['side_m'] for a in al], 50) * 3.281:.1f} ft to the side; its own error {P_([max(a['sd_m']) for a in al], 50) * 39.37:.1f} / {P_([max(a['sd_m']) for a in al], 80) * 39.37:.1f} in, {P_([max(a['sd_deg']) for a in al], 50):.2f} / {P_([max(a['sd_deg']) for a in al], 80):.2f} degrees (50/80%)")
+        # two separate passes of one photo: the check on the whole step
+        for nm, want in (("two passes of one capture", lambda p, q_: p["set"] == q_["set"]), ("one pass of each capture", lambda p, q_: p["set"] != q_["set"])):
+            dc, dr, ex = [], [], []
+            for i in ok2:
+                ps = [p for p in A[i]["passes"] if not p["weak"]]
+                for x in range(len(ps)):
+                    for y in range(x + 1, len(ps)):
+                        if want(ps[x], ps[y]):
+                            m_, d_ = apart(mat(ps[x]), mat(ps[y])); dc.append(m_); dr.append(d_); ex.append(39.37 * np.hypot(np.linalg.norm(ps[x]["sd_m"]), np.linalg.norm(ps[y]["sd_m"])))
+            if dc:
+                say(f"walk {walk}: THE SAME PHOTO BY {nm.upper()} ({len(dc):,} pairs): {P_(dc, 50):.1f} / {P_(dc, 80):.1f} / {P_(dc, 95):.1f} in apart, {P_(dr, 50):.2f} / {P_(dr, 80):.2f} / {P_(dr, 95):.2f} degrees (50/80/95%); their own errors say {P_(ex, 50):.1f} in in the middle")
+        # one more length and bend for the walk: would they fit better?
+        try:
+            some = [i for i in ok2 if A[i]["all"]["points"] >= 80][:: max(1, len(ok2) // 40)][:40]
+            tab = []
+            for fs in (0.985, 0.9925, 1.0, 1.0075, 1.015):
+                for dk in (-0.03, 0.0, 0.03):
+                    tot, n_ = 0.0, 0
+                    for i in some:
+                        G = gather(qs[i], tried[i], R3)
+                        if G is None:
+                            continue
+                        kp, X, D, Cc, wh = G
+                        rq = rays_of(qs[i], kp, fs, qs[i]["k"] + dk)
+                        M = mat(A[i]["all"]); f_ = qs[i]["fx"] * fs
+                        ac = np.abs(_split(M[:3, :3], M[:3, 3], rq, X, D, Cc, f_)[0]) < 8
+                        if ac.sum() < 40:
+                            continue
+                        _, _, a2, _ = refine_joint(M[:3, :3], M[:3, 3], rq[ac], X[ac], D[ac], Cc[ac], f_, np.full(int(ac.sum()), 1.3), np.ones(int(ac.sum())), rounds=6)
+                        tot += float(np.minimum(np.abs(a2), 6.0).mean()); n_ += 1
+                    tab.append((tot / max(1, n_), fs, dk))
+            tab.sort()
+            result["lens"][walk] = tab
+            say(f"walk {walk}: THE LENS TRIED on {len(some)} photos: the best is {tab[0][1]:.4f} of the length with {tab[0][2]:+.2f} bend ({tab[0][0]:.3f} px across the lines in the mean), as given {next(t for t in tab if t[1] == 1.0 and t[2] == 0.0)[0]:.3f}, the worst {tab[-1][0]:.3f}")
+        except Exception as e:
+            say(f"(the lens was not tried: {type(e).__name__}: {str(e)[:120]})")
         result["walks"][walk] = [dict(name=S[i]["name"], **A[i]) for i in range(len(S))]
         os.makedirs(f"{ROOT}/tune/{run}", exist_ok=True)
         json.dump(result, open(f"{ROOT}/tune/{run}/locate.json", "w")); vol.commit()
