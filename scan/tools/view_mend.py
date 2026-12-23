@@ -146,24 +146,38 @@ def pole_at(P, ends, lo=1.0, hi=5.0):
         g = float(col[:, 1].min())
     else:
         return None
-    c, d = np.array([c2[0], g, c2[1]]), np.array([0.0, 1.0, 0.0])
-    keep = None
-    for it in range(4):
+    # the pole is the densest upright clump within a foot of the taps: where most points of lo..hi ft stand, seen from
+    # above in 1 in squares (a tap is on the pole's skin, and other things may stand beside it)
+    upP = P[:, 1] - g
+    band = (upP >= lo / FT) & (upP <= hi / FT)
+    B = P[band & (h < 0.3048)]
+    d = np.array([0.0, 1.0, 0.0])
+    if len(B) < 20:
+        return dict(ground=g, c=np.array([c2[0], g, c2[1]]), d=d, n=int(len(B)), lean=0.0, r50=float("nan"), r90=float("nan"), cover=0.0, thin=False)
+    cell = 0.0254
+    ij = np.floor((B[:, [0, 2]] - c2) / cell).astype(int) + 13
+    H = np.zeros((27, 27))
+    np.add.at(H, (ij[:, 0].clip(0, 26), ij[:, 1].clip(0, 26)), 1.0)
+    Hs = sum(np.roll(np.roll(H, a_, 0), b_, 1) for a_ in (-1, 0, 1) for b_ in (-1, 0, 1))
+    pk = np.unravel_index(int(Hs.argmax()), Hs.shape)
+    p0 = c2 + (np.array(pk) - 13 + 0.5) * cell
+    c = np.array([p0[0], g, p0[1]])
+    lim = 0.0762
+    for it in range(3):
         r, s = radial(P, c, d)
-        up = s * d[1]                                  # height above the ground, near enough
-        band = (up >= lo / FT) & (up <= hi / FT)
-        lim = 0.15 if it == 0 else max(0.05, 3 * float(np.median(r[keep]))) if keep is not None and keep.any() else 0.15
-        keep = band & (r <= min(lim, 0.15))
+        keep = band & (r <= lim)
         if keep.sum() < 20:
-            return dict(ground=g, c=c, d=d, n=int(keep.sum()), lean=0.0, r50=float("nan"), r90=float("nan"), cover=0.0, thin=False)
+            break
         Q = P[keep]
         m = Q.mean(0)
         w = np.linalg.svd(Q - m, full_matrices=False)[2][0]
         w = w if w[1] > 0 else -w
-        if w[1] < 0.8:                                  # not an upright at all: keep the plumb line
+        if w[1] < 0.9:                                  # not an upright at all: keep the plumb line through the clump
+            c = np.array([m[0], g, m[2]])
             break
         d = w
         c = m + d * ((g - m[1]) / d[1])
+        lim = float(min(0.1016, max(0.0508, 2.5 * np.median(radial(Q, c, d)[0]))))
     r, s = radial(P, c, d)
     up = (P[:, 1] - g)
     keep = (up >= lo / FT) & (up <= hi / FT) & (r <= 0.15)
@@ -190,6 +204,28 @@ def profile(P, pole, top_ft=30.0):
             rows.append((k / 2, int(a.sum()), int(b.sum()), int(c.sum()), float(np.median(r[b])) * IN, off))
         else:
             rows.append((k / 2, 0, 0, int(c.sum()), float("nan"), float("nan")))
+    return rows
+
+
+def plumb(P, grp, pole, top_ft=30.0):
+    """Half a foot at a time against the PLUMB line through the pole's foot (so a lean or a bend shows as it is), the
+    points of each group apart (grp: 0 the locked layers, 1 what another walk added): [(ft, [(n within a foot, its
+    middle's offset along the frame's two level axes (in), its spread about that middle (in)) for each group])]."""
+    c = pole["c"]
+    h = np.hypot(P[:, 0] - c[0], P[:, 2] - c[2])
+    up = (P[:, 1] - pole["ground"]) * FT
+    rows = []
+    for k in range(int(top_ft * 2)):
+        m = (up >= k / 2) & (up < (k + 1) / 2) & (h <= 0.3048)
+        row = []
+        for g_ in (0, 1):
+            Q = P[m & (grp == g_)]
+            if len(Q):
+                mid = Q[:, [0, 2]].mean(0)
+                row.append((len(Q), (mid[0] - c[0]) * IN, (mid[1] - c[2]) * IN, float(np.sqrt(((Q[:, [0, 2]] - mid) ** 2).sum(1).mean())) * IN))
+            else:
+                row.append((0, 0.0, 0.0, 0.0))
+        rows.append((k / 2, row))
     return rows
 
 
@@ -313,6 +349,15 @@ def main():
         last = max((i for i, r_ in enumerate(prof) if r_[3]), default=0)
         for ft, n6, n12, n24, r_, off in prof[:min(len(prof), last + 1)]:
             print(f"    {ft:4.1f}: {n6:5d} / {n12:5d} / {n24:5d}" + (f"; {r_:4.1f} in; {off:4.1f} in" if n12 else ""))
+        grp = np.array([0 if "locked" in l["name"] and "not locked" not in l["name"] else 1 for l in layers])[lay][near]
+        tapoff = np.hypot(e[:, 0] - po["c"][0], e[:, 2] - po["c"][2]) * IN
+        print(f"    (The taps stand {', '.join(f'{x:.1f}' for x in tapoff)} in from the clump's middle across the ground.)")
+        print("    AGAINST A PLUMB LINE through the clump's foot, points within a foot of it. ft up: the locked layers (n; their middle's offset, two level axes, in; spread in) | added by the other walk (the same)")
+        pr = plumb(Q, grp, po)
+        lastp = max((i for i, r_ in enumerate(pr) if r_[1][0][0] or r_[1][1][0]), default=0)
+        for ft, (L_, A_) in pr[:lastp + 1]:
+            f_ = lambda t: f"{t[0]:5d}; {t[1]:+5.1f}, {t[2]:+5.1f}; {t[3]:4.1f}" if t[0] else "    0"
+            print(f"    {ft:4.1f}: {f_(L_)} | {f_(A_)}")
         found.append((k, po, top, near))
     which = int(num("pole", 0))
     thin = [f for f in found if f[1]["thin"]]
