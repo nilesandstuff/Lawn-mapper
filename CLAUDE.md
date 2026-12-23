@@ -388,6 +388,16 @@ need them to be":
     substituting worse signals. Don't make compromises that might result in dirty comparisons... At the same time,
     extract everything useful out of this that you can. Useful is the keyword. Useful for the AR pipeline and the
     purposes of our app. Above all, don't break anything in ways that are hard to find in the future."
+THE OWNER'S WORD ON THE SECOND LOT AND THE TWIN'S GAPS (2026-12-23, afternoon, of things the core session had said of them): "this new
+lot is infact very busy with trees/shrubs/plants of all heights that didn't get great views from the twins... There's a lot of
+partial views of those things in the model, but there's a lot missing too... there's relatively little direct sky view that's not
+interrupted by something... the amount of empty air space is in fact relatively low." So a low share of "empty" there is not by
+itself a fault. "We do want to map everything that's visible by the way... I'm not sure which lawn map my walks on the new property are
+tied to... There's one save that has a smaller property line than the actual... my new property is 5 or 6 parcels, there's one save
+that has all of them merged, and one that has just one parcel... So basically, don't limit anything to just the parcel." And of
+new solid objects: "the video based model has gaps, and the ar walks did cover some areas that weren't covered by the model"; the
+model's roofs are bad; "there's a good chunk of real building that doesn't register as building on lidar because of tree cover." So
+what the walks add where the twin or the lidar has nothing is NOT KNOWN, never counted false for that alone.
 So: the cleaned model used for judging is made BESIDE locked2 (which stays as it is); a piece of it that is built and
 not seen (a roof, a straightened wall's gap) is marked so and judges nothing it did not see; and a rule of the live
 pipeline changes only by a switch that can be turned back, with the measure that justified it in docs/TWIN-TUNING.md.
