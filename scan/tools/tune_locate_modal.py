@@ -594,19 +594,42 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
             json.dump({"vet": vet.tolist()}, open(vf, "w")); vol.commit()
     usable &= vet != 0
     result = {"refs": [[r["name"], int(r["set"]), round(float(r["t"] - (1e5 if r["set"] else 0)), 2), int(vet[i]), bool(r["weak"])] for i, r in enumerate(refs)], "walks": {}, "lens": {}}
+    W = {}
+
+    def answers(q, ms):
+        """From every frame, then from each pass alone."""
+        rr = {j: R3[j] for j, _ in ms}
+        a = solve_photo(q, ms, rr)
+        out = {"all": a, "passes": []}
+        if not a:
+            return out
+        js = sorted((j for j, _ in ms), key=lambda j: rt[j])
+        groups, cur = [], []
+        for j in js:
+            if cur and rt[j] - rt[cur[-1]] > 30:
+                groups.append(cur); cur = []
+            cur.append(j)
+        groups.append(cur)
+        for g in groups:
+            if len(g) >= 3 and len(groups) > 1:
+                gs = set(g)
+                b = solve_photo(q, [(j, m) for j, m in ms if j in gs], rr, boots=8)       # from nothing: an answer of its own
+                if good(b):
+                    out["passes"].append(dict(set=int(sets[g[0]]), t=round(float(rt[g[0]] % 1e5), 1), weak=bool(any(refs[j]["weak"] for j in g)), told=bool(any(vet[j] == 1 or sets[j] == 0 for j in g)), c2w=b["c2w"], sd_m=b["sd_m"], sd_deg=b["sd_deg"], points=b["points"], frames=b["frames"]))
+        return out
+
+    # 1. EVERY WALK'S PHOTOS, FIRST BY LIKENESS
     for walk in walks:
         d = f"{ROOT}/tune/{run}/stills/{walk}"
         S = json.load(open(f"{d}/stills.json"))
         if limit:
             S = S[:: max(1, len(S) // limit)][:limit]
-        KQ, DQ, VQ, qs = [], [], [], []
-        ph = []
+        KQ, DQ, VQ, qs, ph, br = [], [], [], [], [], []
         for b in range(0, len(S), 32):
             got = list(pool.map(lambda s_: _picture(f"{d}/{s_['name']}"), S[b:b + 32]))
-            P = torch.stack([g[0] for g in got])
+            P = torch.stack([g[0] for g in got]); br += P.mean((1, 2, 3)).tolist()
             k, ds = E.features(P); KQ.append(k); DQ.append(ds); VQ.append(E.vectors(P))
             for s_, (_, (w, h), z), kk in zip(S[b:b + 32], got, k):
-                # the lens: the phone's own length, or the solve's for this stream; the photo's height spans the stream's 640
                 f_ = still["f"] * h if still else 0.5 * (s_["fx"] + s_["fy"])
                 ph.append(f_ / (0.5 * (s_["fx"] + s_["fy"])))
                 xy = kk.numpy().astype(np.float64) / z
@@ -614,65 +637,136 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
                 qs.append(dict(fx=f_, fy=f_, cx=s_["cx"], cy=s_["cy"], k=still["k"] if still else refs[-1]["k"], w=w, h=h, xy=np.nan_to_num(xy, nan=-1e4)))
         KQ, DQ, VQ = torch.cat(KQ), torch.cat(DQ), torch.cat(VQ)
         sim = (VQ.cuda().half() @ VRg.T).float().cpu().numpy()
-        say(f"walk {walk}: {len(S):,} photos; the solve's length for this stream over the phone's own: {P_(ph, 50):.4f} ({min(ph):.4f} to {max(ph):.4f})")
+        tried, fut = [None] * len(S), {}
+        for i in range(len(S)):
+            tried[i] = matched(KQ[i], DQ[i], pick(sim[i], k1, gap=1.0, spread=0.3))
+            fut[i] = pool.submit(answers, qs[i], tried[i])
+        A = [fut[i].result() for i in range(len(S))]
+        W[walk] = dict(S=S, KQ=KQ, DQ=DQ, qs=qs, sim=sim, tried=tried, A=A, app=[np.array(s_["app"], np.float64).reshape(4, 4) for s_ in S], map=[np.array(s_["map"], np.float64).reshape(4, 4) if s_.get("map") else None for s_ in S])
+        best = [max((len(m) for _, m in t), default=0) for t in tried]
+        say(f"walk {walk}: {len(S):,} photos (brightness {P_(br, 50):.2f}); the solve's length for this stream over the phone's own {P_(ph, 50):.4f}; by likeness {sum(good(a['all']) for a in A):,} with a camera; the most matches with one frame {P_(best, 50):.0f} / {P_(best, 80):.0f} / {P_(best, 95):.0f} (50/80/95%)")
 
-        def answers(i, ms):
-            """From every frame, then from each pass alone."""
-            rr = {j: R3[j] for j, _ in ms}
-            a = solve_photo(qs[i], ms, rr)
-            out = {"all": a, "passes": []}
-            if not a:
-                return out
-            js = sorted((j for j, _ in ms), key=lambda j: rt[j])
-            groups, cur = [], []
-            for j in js:
-                if cur and rt[j] - rt[cur[-1]] > 30:
-                    groups.append(cur); cur = []
-                cur.append(j)
-            groups.append(cur)
-            for g in groups:
-                if len(g) >= 3 and len(groups) > 1:
-                    gs = set(g)
-                    b = solve_photo(qs[i], [(j, m) for j, m in ms if j in gs], rr, boots=8)       # from nothing: an answer of its own
-                    if good(b):
-                        out["passes"].append(dict(set=int(sets[g[0]]), t=round(float(rt[g[0]] % 1e5), 1), weak=bool(any(refs[j]["weak"] for j in g)), told=bool(any(vet[j] == 1 or sets[j] == 0 for j in g)), c2w=b["c2w"], sd_m=b["sd_m"], sd_deg=b["sd_deg"], points=b["points"], frames=b["frames"]))
-            return out
-        A = [None] * len(S)
-        tried = [None] * len(S)
-        fut = {}
-        for i in range(len(S)):
-            ms = matched(KQ[i], DQ[i], pick(sim[i], k1, gap=1.0, spread=0.3)); tried[i] = ms
-            fut[i] = pool.submit(answers, i, ms)
-        for i, f_ in fut.items():
-            A[i] = f_.result()
-        ok1 = [i for i in range(len(S)) if good(A[i]["all"])]
-        say(f"walk {walk}: first pass, by likeness: {len(ok1):,} of {len(S):,} with a camera")
-        app_ = [np.array(s_["app"], np.float64).reshape(4, 4) if s_.get("app") else None for s_ in S]
-        cam1 = {i: mat(A[i]["all"]) for i in ok1}
-        better = 0
-        fut = {}
-        for i in range(len(S)):
-            near = sorted((j for j in ok1 if app_[j] is not None and abs(j - i) <= 40 and j != i), key=lambda j: abs(j - i))[:5]
-            if app_[i] is None or not near:
-                continue
-            G = [cam1[j] @ np.linalg.inv(app_[j]) @ app_[i] for j in near]
-            c = np.median([g[:3, 3] for g in G], 0); fwd = np.mean([g[:3, 2] for g in G], 0); fwd /= np.linalg.norm(fwd) + 1e-9
-            dist = np.linalg.norm(RC - c, axis=1); ang = np.degrees(np.arccos(np.clip(RF @ fwd, -1, 1)))
-            sc = np.where((dist < 8) & (ang < 50), -(dist / 2.0 + ang / 15.0) + 4.0 * sim[i], -np.inf)
-            idx = pick(sc, k2, gap=0.9, spread=0.6)
-            if len(idx) < 4:
-                continue
-            ms = matched(KQ[i], DQ[i], [j for j in idx if j not in {a for a, _ in tried[i]}])
-            ms = ms + tried[i]                                 # with what the first pass had
-            fut[i] = pool.submit(answers, i, ms)
-        for i, f_ in fut.items():
-            b, a = f_.result(), A[i]
-            if good(b["all"]) and (not good(a["all"]) or b["all"]["points"] >= a["all"]["points"]):
-                A[i] = b; better += 1
+    # 2. ROUGHLY WHERE THE MAP STANDS IN THE TWIN: the walks share one map (their update placed them on it), so each photo
+    #    with a camera says a turn about the upright and a shift; most of the sure ones agree on one. Used to choose
+    #    which frames to compare a photo with, and to throw out an answer 8 ft or 12 degrees from everything else.
+    def yaw_shift(T):
+        """A turn about the upright and a shift from a whole one (map to twin)."""
+        th = np.arctan2(T[0, 2] - T[2, 0], T[0, 0] + T[2, 2])
+        c_, s_ = np.cos(th), np.sin(th)
+        return th, np.array([[c_, 0, s_], [0, 1, 0], [-s_, 0, c_]])
+
+    def consensus():
+        V = []
+        for walk in walks:
+            w_ = W[walk]
+            for i, a in enumerate(w_["A"]):
+                if good(a["all"]) and w_["map"][i] is not None:
+                    M = mat(a["all"]); T = M @ np.linalg.inv(w_["map"][i])
+                    th, Ry = yaw_shift(T)
+                    V.append((walk, i, th, Ry, M[:3, 3], w_["map"][i][:3, 3]))
+        if len(V) < 3:
+            return None, 0, len(V)
+        best = (0, None)
+        for a in range(len(V)):
+            Ry, t = V[a][3], V[a][4] - V[a][3] @ V[a][5]
+            n = [b for b in range(len(V)) if np.linalg.norm((Ry @ V[b][5] + t - V[b][4])[[0, 2]]) < 2.5 and abs((np.degrees(V[b][2] - V[a][2]) + 180) % 360 - 180) < 10]
+            if len(n) > best[0]:
+                best = (len(n), n)
+        n = best[1]
+        A_ = np.array([V[b][5] for b in n]); B_ = np.array([V[b][4] for b in n])
+        th = np.angle(np.mean(np.exp(1j * np.array([V[b][2] for b in n]))))
+        if len(n) >= 5:                                        # many: the turn from where they stand, better than from how they look
+            a_, b_ = (A_ - A_.mean(0))[:, [0, 2]], (B_ - B_.mean(0))[:, [0, 2]]
+            if np.linalg.norm(a_.std(0)) > 4:
+                th = np.arctan2((a_[:, 1] * b_[:, 0] - a_[:, 0] * b_[:, 1]).sum(), (a_ * b_).sum())
+        c_, s_ = np.cos(th), np.sin(th)
+        Ry = np.array([[c_, 0, s_], [0, 1, 0], [-s_, 0, c_]])
+        T = np.eye(4); T[:3, :3] = Ry; T[:3, 3] = np.median(B_ - A_ @ Ry.T, 0)
+        res = np.linalg.norm((A_ @ Ry.T + T[:3, 3] - B_)[:, [0, 2]], axis=1)
+        return T, len(n), len(V), res, sorted({V[b][0] for b in n})
+
+    def one_round(name, reach, wide, k):
+        C_ = consensus()
+        T = C_[0]
+        if T is None:
+            say(f"{name}: too few sure photos on the map ({C_[2]}) to say where it stands"); return False
+        say(f"{name}: {C_[1]:,} of {C_[2]:,} sure photos, of {len(C_[4])} walks, agree on where the map stands in the twin: {P_(C_[3], 50) * 3.281:.1f} ft off it in the middle, {P_(C_[3], 80) * 3.281:.1f} on 80%")
+        for walk in walks:
+            w_ = W[walk]; S, A = w_["S"], w_["A"]
+            sure = {}
+            for i, a in enumerate(A):
+                if good(a["all"]):
+                    M = mat(a["all"])
+                    if w_["map"][i] is not None:
+                        G = T @ w_["map"][i]
+                        if np.linalg.norm((G - M)[[0, 2], 3]) > 2.5 or apart(G, M)[1] > 14:
+                            A[i] = {"all": None, "passes": [], "thrown": True}; continue
+                    sure[i] = M
+            fut, nearest = {}, []
+            for i in range(len(S)):
+                if i in sure and A[i]["all"]["points"] > 300:
+                    continue
+                near = sorted((j for j in sure if abs(S[j]["t"] - S[i]["t"]) <= 40 and j != i), key=lambda j: abs(S[j]["t"] - S[i]["t"]))[:5]
+                if near:                                       # by the app's own step from neighbours that have a camera
+                    G = np.array([sure[j] @ np.linalg.inv(w_["app"][j]) @ w_["app"][i] for j in near])
+                    c = np.median(G[:, :3, 3], 0); fwd = G[:, :3, 2].mean(0)
+                elif w_["map"][i] is not None:
+                    G = T @ w_["map"][i]; c = G[:3, 3]; fwd = G[:3, 2]
+                else:
+                    continue
+                fwd = fwd / (np.linalg.norm(fwd) + 1e-9)
+                dist = np.linalg.norm((RC - c)[:, [0, 2]], axis=1); ang = np.degrees(np.arccos(np.clip(RF @ fwd, -1, 1)))
+                sc = np.where((dist < reach) & (ang < wide), -(dist / 1.5 + ang / 12.0) + 3.0 * w_["sim"][i], -np.inf)
+                had = {a for a, _ in w_["tried"][i]}
+                idx = [j for j in pick(sc, k, gap=0.9, spread=0.5) if j not in had]
+                if np.isfinite(sc).any():
+                    nearest.append((dist[np.argmax(sc)], ang[np.argmax(sc)]))
+                if not idx:
+                    continue
+                w_["tried"][i] = w_["tried"][i] + matched(w_["KQ"][i], w_["DQ"][i], idx)
+                fut[i] = pool.submit(answers, w_["qs"][i], w_["tried"][i])
+            n0 = len(sure)
+            for i, f_ in fut.items():
+                b, a = f_.result(), A[i]
+                if good(b["all"]) and (not good(a["all"]) or b["all"]["points"] >= a["all"]["points"]):
+                    A[i] = b
+                elif not good(a["all"]) and b["all"]:
+                    A[i] = dict(b, unsure=True)
+            best = [max((len(m) for _, m in t), default=0) for t in w_["tried"]]
+            nn = np.array(nearest) if nearest else np.zeros((0, 2))
+            say(f"  walk {walk}: {n0:,} -> {sum(good(a['all']) for a in A):,} of {len(S):,} with a camera; the best-placed frame stood {P_(nn[:, 0], 50) * 3.281:.1f} ft and {P_(nn[:, 1], 50):.0f} degrees off in the middle ({len(S) - len(nn):,} had none within reach); the most matches with one frame {P_(best, 50):.0f} / {P_(best, 80):.0f} / {P_(best, 95):.0f}")
+            result["walks"][walk] = [dict(name=S[i]["name"], **{k_: v for k_, v in A[i].items() if k_ != "unsure"}) for i in range(len(S))]
+            os.makedirs(f"{ROOT}/tune/{run}", exist_ok=True)
+            json.dump(result, open(f"{ROOT}/tune/{run}/locate.json", "w"))
+        vol.commit()
+        return True
+    ok_ = one_round("second pass", 6.0, 45, k2) and one_round("third pass", 4.0, 35, k2)
+
+    # 3. WHAT CAME OF IT
+    for walk in walks:
+        w_ = W[walk]; S, A, qs, tried = w_["S"], w_["A"], w_["qs"], w_["tried"]
         ok2 = [i for i in range(len(S)) if good(A[i]["all"])]
         al = [A[i]["all"] for i in ok2]
-        say(f"walk {walk}: after the second pass {len(ok2):,} of {len(S):,} with a camera ({better:,} of them bettered); the photo's own points held {P_([a['points'] for a in al], 50):.0f} in the middle (a tenth under {P_([a['points'] for a in al], 10):.0f}), in {P_([a['frames'] for a in al], 50):.0f} frames; across their lines {P_([a['across_px'] for a in al], 50):.2f} px; the frames stand {P_([a['side_m'] for a in al], 50) * 3.281:.1f} ft to the side; its own error {P_([max(a['sd_m']) for a in al], 50) * 39.37:.1f} / {P_([max(a['sd_m']) for a in al], 80) * 39.37:.1f} in, {P_([max(a['sd_deg']) for a in al], 50):.2f} / {P_([max(a['sd_deg']) for a in al], 80):.2f} degrees (50/80%)")
-        # two separate passes of one photo: the check on the whole step
+        why = {"no camera at all": 0, "under 40 points": 0, "under 3 frames": 0, "frames that say otherwise": 0, "its own error": 0}
+        for i in range(len(S)):
+            a = A[i]["all"]
+            if good(a):
+                continue
+            key = "no camera at all" if not a else "under 40 points" if a["points"] < 40 else "under 3 frames" if a["frames"] < 3 else "frames that say otherwise" if a["against"] > 0.35 else "its own error"
+            why[key] += 1
+        say(f"walk {walk}: {len(ok2):,} of {len(S):,} WITH A CAMERA (not: {', '.join(f'{k_} {v}' for k_, v in why.items() if v)}); the photo's own points held {P_([a['points'] for a in al], 50):.0f} in the middle (a tenth under {P_([a['points'] for a in al], 10):.0f}), in {P_([a['frames'] for a in al], 50):.0f} frames; across their lines {P_([a['across_px'] for a in al], 50):.2f} px; the frames stand {P_([a['side_m'] for a in al], 50) * 3.281:.1f} ft to the side; its own error {P_([max(a['sd_m']) for a in al], 50) * 39.37:.1f} / {P_([max(a['sd_m']) for a in al], 80) * 39.37:.1f} in, {P_([max(a['sd_deg']) for a in al], 50):.2f} / {P_([max(a['sd_deg']) for a in al], 80):.2f} degrees (50/80%)")
+        tm = np.array([S[i]["t"] for i in ok2]); end = S[-1]["t"] if S else 1
+        if len(tm):
+            gap = np.diff(np.concatenate([[S[0]["t"]], np.sort(tm), [end]]))
+            say(f"  by tenths of the walk: {[int(((tm >= end * q_ / 10) & (tm < end * (q_ + 1) / 10 + 1e-6)).sum()) for q_ in range(10)]}; the longest time without one {gap.max():.0f} s, half the walk lies in gaps under {P_(np.repeat(gap, np.maximum(1, gap.astype(int))), 50):.0f} s")
+            # neighbours: the app's own step between two photos up to 5 s apart against the step between their cameras
+            sd, sr = [], []
+            for a_, b_ in zip(ok2[:-1], ok2[1:]):
+                if S[b_]["t"] - S[a_]["t"] <= 5:
+                    X = np.linalg.inv(w_["app"][a_]) @ w_["app"][b_]; Y = np.linalg.inv(mat(A[a_]["all"])) @ mat(A[b_]["all"])
+                    m_, g_ = apart(X, Y); sd.append(m_); sr.append(g_)
+            if sd:
+                say(f"  THE STEP TO THE NEXT PHOTO against the app's own ({len(sd):,} steps of 5 s or less): {P_(sd, 50):.1f} / {P_(sd, 80):.1f} / {P_(sd, 95):.1f} in, {P_(sr, 50):.2f} / {P_(sr, 80):.2f} / {P_(sr, 95):.2f} degrees apart (two photos' errors and the app's in it)")
         for nm, want in (("two passes of one capture", lambda p, q_: p["set"] == q_["set"]), ("one pass of each capture", lambda p, q_: p["set"] != q_["set"])):
             dc, dr, ex = [], [], []
             for i in ok2:
@@ -682,18 +776,16 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
                         if want(ps[x], ps[y]):
                             m_, d_ = apart(mat(ps[x]), mat(ps[y])); dc.append(m_); dr.append(d_); ex.append(39.37 * np.hypot(np.linalg.norm(ps[x]["sd_m"]), np.linalg.norm(ps[y]["sd_m"])))
             if dc:
-                say(f"walk {walk}: THE SAME PHOTO BY {nm.upper()} ({len(dc):,} pairs): {P_(dc, 50):.1f} / {P_(dc, 80):.1f} / {P_(dc, 95):.1f} in apart, {P_(dr, 50):.2f} / {P_(dr, 80):.2f} / {P_(dr, 95):.2f} degrees (50/80/95%); their own errors say {P_(ex, 50):.1f} in in the middle")
-        # one more length and bend for the walk: would they fit better?
+                say(f"  THE SAME PHOTO BY {nm.upper()} ({len(dc):,} pairs): {P_(dc, 50):.1f} / {P_(dc, 80):.1f} / {P_(dc, 95):.1f} in apart, {P_(dr, 50):.2f} / {P_(dr, 80):.2f} / {P_(dr, 95):.2f} degrees (50/80/95%); their own errors say {P_(ex, 50):.1f} in in the middle")
         try:
-            some = [i for i in ok2 if A[i]["all"]["points"] >= 80][:: max(1, len(ok2) // 40)][:40]
+            some = [i for i in ok2 if A[i]["all"]["points"] >= 80]
+            some = some[:: max(1, len(some) // 40)][:40]
             tab = []
-            for fs in (0.985, 0.9925, 1.0, 1.0075, 1.015):
-                for dk in (-0.03, 0.0, 0.03):
+            for fs in (0.98, 0.985, 0.99, 0.995, 1.0, 1.005, 1.01) if len(some) >= 5 else ():
+                for dk in (-0.05, -0.025, 0.0, 0.025):
                     tot, n_ = 0.0, 0
                     for i in some:
                         G = gather(qs[i], tried[i], R3)
-                        if G is None:
-                            continue
                         kp, X, D, Cc, wh = G
                         rq = rays_of(qs[i], kp, fs, qs[i]["k"] + dk)
                         M = mat(A[i]["all"]); f_ = qs[i]["fx"] * fs
@@ -703,14 +795,13 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
                         _, _, a2, _ = refine_joint(M[:3, :3], M[:3, 3], rq[ac], X[ac], D[ac], Cc[ac], f_, np.full(int(ac.sum()), 1.3), np.ones(int(ac.sum())), rounds=6)
                         tot += float(np.minimum(np.abs(a2), 6.0).mean()); n_ += 1
                     tab.append((tot / max(1, n_), fs, dk))
-            tab.sort()
-            result["lens"][walk] = tab
-            say(f"walk {walk}: THE LENS TRIED on {len(some)} photos: the best is {tab[0][1]:.4f} of the length with {tab[0][2]:+.2f} bend ({tab[0][0]:.3f} px across the lines in the mean), as given {next(t for t in tab if t[1] == 1.0 and t[2] == 0.0)[0]:.3f}, the worst {tab[-1][0]:.3f}")
+            if tab:
+                tab.sort(); result["lens"][walk] = tab
+                say(f"  THE LENS TRIED on {len(some)} photos: best {tab[0][1]:.4f} of the solve's length with {tab[0][2]:+.3f} on its bend ({tab[0][0]:.3f} px across the lines in the mean), then {tab[1][1]:.4f} {tab[1][2]:+.3f} ({tab[1][0]:.3f}); as the solve has it {next(t for t in tab if t[1] == 1.0 and t[2] == 0.0)[0]:.3f}; the phone's own (no bend, its length) nearest {min((t for t in tab if t[2] == -0.05), key=lambda t: abs(t[1] - 0.985))[0]:.3f}")
         except Exception as e:
-            say(f"(the lens was not tried: {type(e).__name__}: {str(e)[:120]})")
-        result["walks"][walk] = [dict(name=S[i]["name"], **A[i]) for i in range(len(S))]
-        os.makedirs(f"{ROOT}/tune/{run}", exist_ok=True)
-        json.dump(result, open(f"{ROOT}/tune/{run}/locate.json", "w")); vol.commit()
+            say(f"  (the lens was not tried: {type(e).__name__}: {str(e)[:120]})")
+        result["walks"][walk] = [dict(name=S[i]["name"], **{k_: v for k_, v in A[i].items() if k_ != "unsure"}) for i in range(len(S))]
+    json.dump(result, open(f"{ROOT}/tune/{run}/locate.json", "w")); vol.commit()
     result["seconds"] = round(time.time() - t0)
     return result
 
