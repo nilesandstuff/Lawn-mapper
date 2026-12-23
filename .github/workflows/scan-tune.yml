@@ -14,13 +14,15 @@ name: S12. The AR held against the twin
 #            maps themselves are not touched
 #   score    the scorecard (M0) on what the maps are given now and on each made=<name>+<name>. Needs a clean twin
 #            (S13) named in words: clean=c1, and tie=<run> for the placing by the photos
+#   ground | shapes | lidar | depth   one measure of the AR against the twin (M4-M8; scan/tools/tune-measure.sh has the words),
+#            say: ground, words clean=c1 tie=t3 placed=p3 made=d2
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
 #   list     what is kept
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -237,6 +239,7 @@ jobs:
           if [ -n "$PLACED" ]; then node scan/tools/tune-r2.mjs get got-walks "walk-*"; WALKS_AT="--walks $(ls got-walks/walk-*-"$PLACED".npz | tr '\n' ' ')"; fi
           mv "got/$CLEAN-clean.npz" got/clean.npz; mv "got/$CLEAN-clean.json" got/clean.json
           python -I scan/tools/tune_evidence.py grid "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" got/clean.npz "got/$TIE-twin-map.json" evidence $WALKS_AT 2>&1 | cut -c1-890
+          tar -cf "evidence-$RUN.tar" grid evidence; node scan/tools/tune-r2.mjs put "evidence-$RUN.tar"; rm "evidence-$RUN.tar"
           echo "=============================================================="; echo "== WHAT THE MAPS ARE GIVEN NOW"
           [[ " $WORDS " == *" now=no "* ]] || { node scan/tools/tune-score.mjs score grid evidence grid/grid-plants.json "score-$RUN-now.json" $MORE 2>&1 | cut -c1-890; node scan/tools/tune-r2.mjs put "score-$RUN-now.json"; }
           for N in ${MADE//+/ }; do
@@ -245,3 +248,12 @@ jobs:
             node scan/tools/tune-score.mjs score grid evidence "maps-$N" "score-$RUN-$N.json" $MORE 2>&1 | cut -c1-890
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
+      - name: One measure of the AR against the twin
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth"]'), inputs.task) }}
+        env:
+          TASK: ${{ inputs.task }}
+          ASKED: ${{ inputs.walks }}
+        run: |
+          set -o pipefail
+          pip install --quiet numpy scipy numba
+          bash scan/tools/tune-measure.sh "$TASK" $WORDS

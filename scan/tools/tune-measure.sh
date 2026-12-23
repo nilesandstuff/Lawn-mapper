@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# THE FOUR MEASURES ON THE REAL WALKS (core session, 2026-12-23; docs/TWIN-TUNING.md 5b, M4-M8): fetches what each needs,
+# runs it and keeps its answer. Run by S12 (scan-tune.yml) from a checkout's root; PACK, RUN, WALKS and the Cloudflare
+# token in the environment. Private files stay on the machine or go to study/twin-tune/; the log is each tool's own.
+#   tune-measure.sh ground clean=<run> tie=<run> placed=<run> made=<map name> [learn=pack|mend|drop] [level=yes] [sure=1.5] [rule=<run>]
+#   tune-measure.sh shapes clean=<run> tie=<run> placed=<run> made=<map name> [evidence=<score run>] [only=solids+plants+..] [airrules=yes]
+#   tune-measure.sh lidar  clean=<run> tie=<run> [photo=yes] [lockbox=yes]
+#   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
+# Any of them: selftest=yes, the tool proved on its made-up yards first.
+# learn: the walks the ground rule is read from: as the pack has them, or moved again by the bench's own mover with the
+# old pictures' grids put back (mend), or put back and the rest left out (drop). made= must be a map made the same way.
+set -uo pipefail
+WHAT="$1"; shift
+CLEAN=""; TIE=""; PLACED=""; MADE=""; LEARN=drop; LEVEL=""; SURE=""; RULE=""; EVID=""; ONLY=""; AIRR=""; PHOTO=""; LOCKBOX=""; BENT=""; SELF=""
+for w in "$@"; do case "$w" in clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+[[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
+TIE="${TIE:-$CLEAN}"
+get() { node scan/tools/tune-r2.mjs get "$@" > /dev/null || { echo "could not be fetched: ${*:2}"; exit 1; }; }
+say() { cut -c1-890; }
+pack() { # <tar's own words...>: the study pack, unpacked here
+  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; cat pack/study-pack-* | tar -xf - "$@"; rm -rf pack; }
+raws() { for W in "$@"; do get got-raw "raw-$W.tar.*"; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; done; }
+twin() { get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json"; mv "got/$CLEAN-clean.npz" got/clean.npz; mv "got/$CLEAN-clean.json" got/clean.json; mv "got/$TIE-twin-map.json" got/twin-map.json; }
+made() { get got "maps-$MADE.tar"; tar -xf "got/maps-$MADE.tar"; rm "got/maps-$MADE.tar"; }
+moved() { # the pack's walks moved again as the bench does, when the map was made so
+  [ "$LEARN" = pack ] && return 0
+  for D in $DIRS; do W="${D#m1-}"; get got "mend-$W.tar"; tar -xf "got/mend-$W.tar"; rm "got/mend-$W.tar"; echo -n "$W"; node scan/tools/tune-move.mjs "$D" "raw-$W" --mend "mend-$W" $([ "$LEARN" = drop ] && echo --drop); done; }
+five() { DIRS=$(xargs < m1-dirs.txt); if [ -n "${ASKED:-}" ]; then K=""; for D in $DIRS; do case ",$ASKED," in *",${D#m1-},"*) K="$K $D" ;; esac; done; DIRS=${K# }; fi; IDS="${DIRS//m1-/}"; }
+# selftest=yes: the tool proves itself on its made-up yards on this machine first, and reads nothing real if it does not
+if [ -n "$SELF" ]; then python -I "scan/tools/tune_$WHAT.py" --selftest > self.txt 2>&1 || { tail -5 self.txt | say; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | say; fi
+twin
+case "$WHAT" in
+  ground)
+    pack; five; raws $IDS; made; moved
+    PL=(); RW=(); MD=(); for W in $IDS; do get got "walk-$W-$PLACED.npz"; PL+=("got/walk-$W-$PLACED.npz"); RW+=("raw-$W"); [ -d "mend-$W" ] && MD+=("mend-$W"); done
+    node scan/tools/lidar-built.mjs "m1-$PACK" m1-lidar.json | cut -c1-300
+    MORE=(); [ ${#MD[@]} -gt 0 ] && MORE+=(--mend "${MD[@]}"); [ -n "$SURE" ] && MORE+=(--sure "$SURE"); [ -n "$LEVEL" ] && MORE+=("$LEVEL")
+    [ -n "$RULE" ] && { get got "tune-ground-$RULE.json"; MORE+=(--lockbox --rule "got/tune-ground-$RULE.json"); }
+    echo "=============================================================="
+    python -I scan/tools/tune_ground.py got/clean.npz got/twin-map.json m1-lidar.json "tune-ground-$RUN.json" --walks $DIRS --raw "${RW[@]}" --placed "${PL[@]}" --map "maps-$MADE/surfaces-map.json" --passes "maps-$MADE/ground-passes.json" "${MORE[@]}" 2>&1 | say
+    [ -f "tune-ground-$RUN.json" ] && node scan/tools/tune-r2.mjs put "tune-ground-$RUN.json" ;;
+  shapes)
+    pack; five; raws $IDS; made; moved
+    get ev "evidence-${EVID:-$RUN}.tar"; tar -xf "ev/evidence-${EVID:-$RUN}.tar"; rm -rf ev
+    PL=(); LG=(); for W in $IDS; do get got "walk-$W-$PLACED.npz" "lag-$W.npz"; PL+=("got/walk-$W-$PLACED.npz"); LG+=("got/lag-$W.npz"); done
+    [ -f m1-lidar.json ] || node scan/tools/lidar-built.mjs "m1-$PACK" m1-lidar.json | cut -c1-300
+    MORE=(); [ -n "$ONLY" ] && MORE+=(--only "${ONLY//+/,}"); [ -n "$AIRR" ] && MORE+=("$AIRR"); [ "$LEARN" = pack ] || MORE+=(--mend .)
+    echo "=============================================================="
+    python -I scan/tools/tune_shapes.py . grid evidence got/clean.npz got/twin-map.json "tune-shapes-$RUN.json" --raw . --placed "${PL[@]}" --lag "${LG[@]}" --made "maps-$MADE" "${MORE[@]}" 2>&1 | say
+    [ -f "tune-shapes-$RUN.json" ] && node scan/tools/tune-r2.mjs put "tune-shapes-$RUN.json" ;;
+  lidar)
+    get got "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz"
+    npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
+    node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1
+    node scan/tools/tune-lidar.mjs cells raw cells $PHOTO 2>&1 | say
+    echo "=============================================================="
+    python -I scan/tools/tune_lidar.py got/clean.npz got/twin-map.json "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" cells "tune-lidar-$RUN.json" $LOCKBOX 2>&1 | say
+    [ -f "tune-lidar-$RUN.json" ] && node scan/tools/tune-r2.mjs put "tune-lidar-$RUN.json" ;;
+  depth)
+    mkdir -p work; cp got/clean.npz "work/$CLEAN-clean.npz"; cp got/clean.json "work/$CLEAN-clean.json"
+    get work "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz"
+    (cd work && ln -s ../scan scan && ln -s ../public public && pack --wildcards '*/key-*.rdepth' '*/key-*.sdepth' '*/key-*.depth' '*/key-*.sem' '*/key-*.ade' '*/keys-*' '*/yard-kinds.json' && raws ${WALKS//,/ }); rm -f work/scan work/public
+    for W in ${WALKS//,/ }; do get work "lag-$W.npz" "walk-$W-$PLACED.npz"; done
+    echo "=============================================================="
+    python -I scan/tools/tune_depth.py work "depth-$RUN.npz" --walks "$WALKS" --run "$PLACED" --clean "$CLEAN" $BENT $LOCKBOX 2>&1 | say
+    [ -f "depth-$RUN.npz" ] && node scan/tools/tune-r2.mjs put "depth-$RUN.npz" ;;
+  *) echo "ground | shapes | lidar | depth"; exit 1 ;;
+esac
