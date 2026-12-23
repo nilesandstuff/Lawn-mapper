@@ -1,0 +1,98 @@
+name: S12. The AR held against the twin
+
+# TUNING THE AR BY THE TWIN (core session, 2026-12-23; docs/TWIN-TUNING.md has the plan, every result and every decision).
+# Reads the second lot's packed walks and the twin; writes private files under study/twin-tune/ and nothing of the live
+# maps'. The log carries counts, distances and shares only: no places, no pictures, no notes.
+#   pack     the walks' raw parts (as the phone sent them) packed once, so later tasks take minutes
+#   locate   where each photo was taken, in the twin (Modal, about $1-2 for all of them; the AR allotment)
+#   list     what is kept
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'pack | locate | list'
+        default: 'list'
+      walks:
+        description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
+        default: ''
+      words:
+        description: 'More words for the task (small letters, figures, = . , -)'
+        default: ''
+      run:
+        description: 'A name for this go (kept files carry it)'
+        default: 'a'
+
+permissions:
+  contents: read
+
+# never beside a map's own update: both read the same bucket
+concurrency:
+  group: scan-tune
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  WALKS: ${{ inputs.walks }}
+  WORDS: ${{ inputs.words }}
+  RUN: ${{ inputs.run }}
+  PACK: '1796674435810'
+  FIVE: '1796674435810,1796846156385,1796506957481,1796332044737,1796247961444'
+  REPLAY: '1797457489763'
+
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: The words checked
+        run: |
+          [[ "$WALKS" =~ ^[0-9,]*$ ]] || { echo "walks: ids and commas"; exit 1; }
+          [[ "$WORDS" =~ ^[a-z0-9_=.,\ -]*$ ]] || { echo "words: small letters, figures, = . , -"; exit 1; }
+          [[ "$RUN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "run: small letters and figures"; exit 1; }
+          [ -n "$WALKS" ] || echo "WALKS=$FIVE,$REPLAY" >> "$GITHUB_ENV"
+      - name: What is kept
+        if: ${{ inputs.task == 'list' }}
+        run: node scan/tools/tune-r2.mjs list
+      - name: The walks' raw parts, packed
+        if: ${{ inputs.task == 'pack' }}
+        run: |
+          set -o pipefail
+          for W in ${WALKS//,/ }; do
+            D="raw-$W"
+            # as the phone sent them, in the session's own frame (the study pack holds them moved onto the map)
+            MORE=""; [ "$W" = "$REPLAY" ] && MORE="key-*.jpg key-*.sem key-*.rdepth key-*.sdepth key-*.depth"
+            set -f
+            node scan/tools/twin-r2.mjs parts "$W" "$D" meta.json live.json start.json view.json onref.json planes.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'feet-*' 'pts-*' $MORE | tail -1
+            set +f
+            # what the walk's own map id is stays out of the pack's log; it is in meta.json, private with the rest
+            tar -cf - "$D" | split -b 90m - "raw-$W.tar."
+            node scan/tools/tune-r2.mjs put raw-$W.tar.*
+            rm -rf "$D" raw-$W.tar.*
+          done
+      - name: The photos placed in the twin
+        if: ${{ inputs.task == 'locate' }}
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          set -o pipefail
+          pip install --quiet modal numpy scipy pillow
+          node scan/tools/study-r2.mjs get "$PACK" pack
+          cat pack/study-pack-* | tar -xf - --wildcards '*/key-*.jpg' && rm -rf pack
+          for W in ${WALKS//,/ }; do
+            node scan/tools/tune-r2.mjs get got "raw-$W.tar.*"
+            cat got/raw-$W.tar.* | tar -xf - && rm -rf got
+            P="m1-$W"; [ -d "$P" ] || P="raw-$W"
+            echo "walk $W"; python -I scan/tools/tune_prep.py "raw-$W" "$P" "stills/$W"
+          done
+          LIMIT=0; for w in $WORDS; do case "$w" in limit=*) LIMIT="${w#limit=}" ;; esac; done
+          modal run scan/tools/tune_locate_modal.py --stills stills --out "locate-$RUN.json" --run "$RUN" --limit "$LIMIT" 2>&1 | grep --line-buffered -v -E "(f[0-9]{6}|key-[0-9]{4})\.jpg" | stdbuf -oL cut -c1-900
+          node scan/tools/tune-r2.mjs put "locate-$RUN.json"
