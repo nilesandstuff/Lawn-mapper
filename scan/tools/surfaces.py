@@ -222,6 +222,14 @@ TREE_KIND = 6  # the second labeller's tree (ground_labels.py KIND_NAMES): in th
 POOL_LOW_M = -1.5
 POOL_MIN_SQFT = 12
 HALO_SHARE = 0.2       # a solid square holds at least this share of the most cells on a square within 2 ft (else a wall's smear)
+# A WALL THINNED ACROSS ITS OWN RUN, on trial (2026-12-23, docs/TWIN-TUNING.md 6.16): HALO_SHARE measures a square against the most
+# crowded one near it in ANY direction, so a well-seen piece of a wall puts out a less-seen piece beside it, while a scatter of a
+# foot either side of the wall stays (0.42 sq ft of false solid a foot of wall against the twin). With TUNE_NEW=thinwall=0.7 a square on
+# something drawn out is measured only against those ACROSS the way it runs. 0: not done.
+THIN_ACROSS = next((float(w.split("=")[1]) for w in os.environ.get("TUNE_NEW", "").replace(",", " ").split() if w.startswith("thinwall=")), 0.0)
+THIN_RUN = 0.35        # how drawn out the squares round a square are (0 round, 1 a line) before they have a run to be thinned across
+
+
 # THE LIDAR'S SHAPES, CHECKED BY THE WALKS (2026-11-27; the owner: "the lidar shapes are really good, but they have some
 # fuzziness at edges, lidar doesn't actually know how far in the walls sit, and it can get confused when trees touch the
 # building"): surfaces.py --lidar
@@ -1259,6 +1267,32 @@ WALL_NEAR_FT = 4       # an edge square takes the walls within this of it
 # densest wall near it does not. A wall square beside a lidar shape holds this share of the most wall cells on a
 # square within WALL_NEAR_FT, and an edge's offset is the median of its walls weighted by their cells.
 WALL_SHARE = 0.1
+
+
+def crest_across(N, reach=3, sig=1.5):
+    """N (cells a square) read as walls: -> how drawn out it is round each square (0 round, 1 a line), and the most of N ACROSS the way
+    it runs there, the square's own neighbours along the run among them (one square's luck makes no crest)."""
+    from scipy import ndimage as _nd
+    N = np.asarray(N, float); r, c = np.indices(N.shape, float)
+    g = lambda a: _nd.gaussian_filter(a, sig, mode="constant", truncate=2.0)  # noqa: E731
+    w = g(N) + 1e-9; mr, mc = g(N * r) / w, g(N * c) / w
+    rr, cc, rc = g(N * r * r) / w - mr * mr, g(N * c * c) / w - mc * mc, g(N * r * c) / w - mr * mc
+    th = 0.5 * np.arctan2(2 * rc, cc - rr); run = np.sqrt((cc - rr) ** 2 + 4 * rc * rc) / np.maximum(cc + rr, 1e-9)
+    ur, uc = np.sin(th), np.cos(th); at = lambda k, m: _nd.map_coordinates(N, [r + k * ur + m * uc, c + k * uc - m * ur], order=1)  # noqa: E731
+    top = sum(at(k, 0) for k in (-1, 0, 1)) / 3
+    for m in range(1, reach + 1):
+        top = np.maximum(top, np.maximum(at(0, m), at(0, -m)))
+    return run, top
+
+
+def smear_of(stands, n, share, across=0.0):
+    """The squares of `stands` that are only a wall's smear: under `share` of the most cells on a square within 2 ft; and, with
+    `across`, on something drawn out, under that share of the most ACROSS its run instead (THIN_ACROSS)."""
+    from scipy import ndimage as _nd
+    N = np.where(stands, n, 0); halo = stands & (n < share * _nd.maximum_filter(N, size=5))
+    if across > 0 and stands.any():
+        run, top = crest_across(N); halo = stands & np.where(run >= THIN_RUN, n < across * top, halo)
+    return halo
 
 
 def dense_only(mask, n, share, r):
@@ -2555,8 +2589,7 @@ def main():
         stands0 = enough & (p90 - p10 >= STAND_M) & (p90 >= STAND_TOP_M) & ~ld
         stands = stands0 & (ns >= 2)
         # a wall's smear: a square beside a wall with a fifth or less of the cells of the densest square within 2 ft
-        dens = ndimage.maximum_filter(np.where(stands, n, 0), size=5)
-        halo = stands & (n < HALO_SHARE * dens)
+        halo = smear_of(stands, n, HALO_SHARE, THIN_ACROSS)
         solid = stands & ~halo
         # a small piece standing alone that does not reach a man's chest is not a wall (a pillar does)
         lab_s, ns_ = ndimage.label(solid, structure=np.ones((3, 3)))

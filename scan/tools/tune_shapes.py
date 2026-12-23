@@ -1131,7 +1131,7 @@ def built_cells(walk, d, grids=None, sky=None):
 
 
 COLS = ("e", "n", "h", "kind", "pic", "rng", "lab", "conf", "fill", "t", "ce", "cn", "ch")
-SOLID0 = dict(HALO_SHARE=SF.HALO_SHARE, BUILT_MAX_M=SF.BUILT_MAX_M, MIN_PTS=SF.MIN_PTS, STAND_M=SF.STAND_M, STAND_TOP_M=SF.STAND_TOP_M, WALL_SHARE=SF.WALL_SHARE, WALK_ONLY_SQFT=SF.WALK_ONLY_SQFT, CAST_CONF=SF.CAST_CONF, sources=2, raw=False, kept=False)
+SOLID0 = dict(HALO_SHARE=SF.HALO_SHARE, BUILT_MAX_M=SF.BUILT_MAX_M, MIN_PTS=SF.MIN_PTS, STAND_M=SF.STAND_M, STAND_TOP_M=SF.STAND_TOP_M, WALL_SHARE=SF.WALL_SHARE, WALK_ONLY_SQFT=SF.WALK_ONLY_SQFT, CAST_CONF=SF.CAST_CONF, sources=2, raw=False, kept=False, across=0.0)
 
 
 class Squares:
@@ -1212,7 +1212,7 @@ class Squares:
             n9, l9, h9, s9 = self.stats(k & (self.c["kind"] == 9)); o = self.stats50(k & (self.c["kind"] == 9))
             ld = (n9 >= p["MIN_PTS"]) & (n9 >= SF.DECK_LABEL_SHARE * N) & (o >= SF.DECK_M[0]) & (s9 >= 2) & ~((g >= np.maximum(p["MIN_PTS"], N)) & (h9 - l9 >= 0.92)) & enough
         st = enough & (hi - lo >= p["STAND_M"]) & (hi >= p["STAND_TOP_M"]) & ~ld & (S >= p["sources"])
-        s = st & ~(N < p["HALO_SHARE"] * ndimage.maximum_filter(np.where(st, N, 0), size=5))
+        s = st & ~SF.smear_of(st, N, p["HALO_SHARE"], p["across"])
         lab, m = ndimage.label(s, structure=three)
         if m:
             sz = np.bincount(lab.ravel()); low = (sz <= GF.SPECK_SQFT) & (np.asarray(ndimage.maximum(hi, lab, index=np.arange(m + 1))) < 1.2); low[0] = False; s = s & ~low[lab]
@@ -1466,6 +1466,9 @@ def solid_rules():
     """-> {key: (words with the home, the numbers changed)}"""
     R = {f"{n}={v:g}": (f"{n} {SOLID0[n]:g} -> {v:g} [{where(n)}]", {n: v}) for n, vs in SOLID_RULES for v in vs}
     R.update({n: (f"{t} (new) [{where(n, as_=p)}]", {n: v}) for n, v, t, p in NEW_RULES})
+    for b in (0.4, 0.55, 0.7, 0.85):
+        R[f"across={b:g}"] = (f"a wall thinned ACROSS its own run to {b:g} of its crest (new) [{where('THIN_ACROSS')}]", dict(across=b))
+        R[f"across={b:g}+BUILT_MAX_M=4+kept"] = (f"the same, and nothing past 4 m, the walk's own points too (new) [{where('THIN_ACROSS')}]", dict(across=b, BUILT_MAX_M=4.0, kept=True))
     far, halo = (lambda a: f"BUILT_MAX_M {SOLID0['BUILT_MAX_M']:g} -> {a:g} [{where('BUILT_MAX_M')}]"), (lambda b: f"HALO_SHARE {SOLID0['HALO_SHARE']:g} -> {b:g} [{where('HALO_SHARE')}]")
     for a in (4.0, 3.0):
         R[f"BUILT_MAX_M={a:g}+kept"] = (f"{far(a)}, the walk's own points cut there too (new) [{where('veto_far', as_=r'veto_far = ')}]", dict(BUILT_MAX_M=a, kept=True))

@@ -774,3 +774,28 @@ def _level_test():
 
 
 _level_test()
+
+
+def _thin_test():
+    """A wall thinned across its own run (surfaces.py THIN_ACROSS, on trial): off, the old rule to the square; on, less past the wall
+    and no less of the wall, though half of it was seen eight times less than the other."""
+    import surfaces as SF
+    from scipy import ndimage
+    assert SF.THIN_ACROSS == 0.0, "off unless TUNE_NEW asks"
+    r0 = np.random.default_rng(0); n = r0.integers(0, 300, (60, 70)); st = n > 200
+    assert (SF.smear_of(st, n, 0.2) == (st & (n < 0.2 * ndimage.maximum_filter(np.where(st, n, 0), size=5)))).all()
+    said = []
+    for ang in (0, 20, 45, 70, 110):
+        a, L = np.radians(ang), 40
+        t = np.r_[r0.uniform(0, L / 2, 20000), r0.uniform(L / 2, L, 2500)]; o = r0.normal(0, 1.0, len(t)); m = np.zeros((90, 90))
+        np.add.at(m, ((45 + (t - 20) * np.sin(a) + o * np.cos(a)).astype(int), (45 + (t - 20) * np.cos(a) - o * np.sin(a)).astype(int)), 1); st = m >= 20
+        r, c = np.indices(m.shape) + 0.5; al = (c - 45) * np.cos(a) + (r - 45) * np.sin(a) + 20; of = -(c - 45) * np.sin(a) + (r - 45) * np.cos(a)
+        got = []
+        for T in (0.0, 0.7):
+            q = st & ~SF.smear_of(st, m, 0.2, T) & (al > 0) & (al < L)
+            got.append(((q & (np.abs(of) > 1)).sum() / L, np.mean([(q & (np.abs(al - k - 0.5) < 0.7) & (np.abs(of) < 1)).any() for k in range(L)])))
+        assert got[1][0] < 0.3 * got[0][0] and got[1][1] >= got[0][1], (ang, got); said.append(got)
+    print(f"a wall thinned across its run: ok (past the wall {np.mean([g[0][0] for g in said]):.2f} sq ft a foot before, {np.mean([g[1][0] for g in said]):.2f} after; the wall found {np.mean([g[0][1] for g in said]):.0%} and {np.mean([g[1][1] for g in said]):.0%})")
+
+
+_thin_test()
