@@ -9,7 +9,7 @@ or one walk at two times, saw the same wall, trunk, fence or ground, the two sig
 solved at once. NO TWIN AND NO LIDAR IN IT: the lidar is printed beside it as a loose check when it is given.
 Proved on made-up walks only when written (it says so itself: --selftest); the real lot is to be judged by tune_tie.py.
 
-    python -I scan/tools/walk_graph.py <out dir> --walk <raw walk dir> [lag-<walk>.npz | -] [--walk ...]
+    python -I scan/tools/walk_graph.py <out dir> --walk <raw walk dir> [lag-<walk>.npz | - [<grids dir>]] [--walk ...]
                                        [--lidar <lidar-built.mjs's json>] [--anyway] [--<knob> <value> ...]
     python -I scan/tools/walk_graph.py --selftest
 
@@ -17,6 +17,10 @@ Proved on made-up walks only when written (it says so itself: --selftest); the r
                  where the map's update put each stretch. That is THE START, and what the whole is held to as a whole.
   lag-<walk>.npz tune_lag.py's: each batch of points with its own camera. Without it the phone's place at the points' own
                  moment is used; it only says which way a surface faces and how far off it was, so little hangs on it.
+  grids dir      where the walk's key-*.rdepth and .sem are AS THE PAGE KEPT THEM (the study pack's folder; not tune_lag.py's mended
+                 ones): with the lag file, each kept picture's own depth, 72 x 128 cells, is read beside the live points. On the five
+                 real walks the live points alone gave too few upright patches (2026-12-23, run g1): a picture holds a hundred
+                 times a batch's cells.
 
 HOW, one step after another:
   1. PATCHES. The live points seen within 20 ft in 3 s, in cubes of 20 in: a flat piece of 5 points or more has a middle and
@@ -72,6 +76,8 @@ IN, FT = 39.3701, 3.28084
 DROP = (2, 10, 11)              # label + 1: sky, vehicle, person (reference-build.mjs)
 # every knob, with what it is; --<name> <value> on the command line
 KNOBS = dict(
+    sure=0.3,                   # a picture's cell is read from this confidence of its raw depth (surfaces.py CAST_CONF)
+    uprights=60,                # upright patches kept in each spell (chosen by lot, the near ones likelier)
     far=6.0,                    # m: points farther from the phone than this are not read
     spell=3.0,                  # s: a patch is what was seen within so long
     cube=0.5,                   # m: and in a cube of this size
@@ -84,7 +90,7 @@ KNOBS = dict(
     wander=0.65,                # in a root second an axis: the phone's own path (0.42 to 0.91 measured)
     turn=0.14,                  # degrees a root second (0.10 to 0.18 measured)
     rise=0.25,                  # in a root second: its height
-    size=0.7,                   # per cent: how far a walk's size may lie from today's
+    size=0.3,                   # per cent: how far a walk's size may lie from today's (the five paths of the second lot: 0.3 apart)
     apart=40.0,                 # s: a walk is not matched to itself closer in time than this (that would be the phone agreeing with itself)
     votes=12.0,                 # pairs of the same two 8 s spells that count in full; the rest share that much say
     give=6.0,                   # a step of the phone's path this many times its own wander off loses its say (0: never)
@@ -159,6 +165,25 @@ def points(raw, lag, tr):
     return t, P, cam, np.linalg.norm(P - cam, axis=1)
 
 
+def pictures(lag, grids, K):
+    """Every kept picture's raw depth whose camera tune_lag.py found, at its own moment. -> t, P, cam (plan), z, pictures; or None"""
+    L = TL.load(lag); out = []; n = 0
+    for i in np.flatnonzero((L["kind"] == "rdepth") & L["ok"] & (L["batch"] >= 0) & np.isin(L["how"], (1, 3)) & ~L["filled"]):
+        stem = os.path.join(grids, str(L["name"][i]).rsplit(".", 1)[0]); G = TL.read_grid(stem + ".rdepth")
+        if G is None:
+            continue
+        P, z, conf, k = TL.grid_points((L, i), G); m = (conf >= K["sure"]) & (z < K["far"]) & (z > .3); b = L["batch"][i]; at = float(L["b_t"][b]) + float(np.clip(np.nan_to_num(L["b_tau"][b]), -1, 0))
+        if os.path.exists(stem + ".sem"):
+            u = np.fromfile(stem + ".sem", "u1")
+            if len(u) >= 4 + TL.NX * TL.NY:
+                m &= ~np.isin(u[4:4 + TL.NX * TL.NY][k] + 1, DROP)          # (the file holds the label, DROP is label + 1)
+        if m.sum() >= 50:
+            n += 1; out.append((np.full(m.sum(), at), plan(P[m]), np.tile(plan(L["gl"][i][:3, 3]), (int(m.sum()), 1))))
+    if not out:
+        return None
+    t, P, cam = (np.concatenate([o[k] for o in out]) for k in range(3)); return t, P, cam, np.linalg.norm(P - cam, axis=1), n
+
+
 def patches(t, P, cam, z, bounds, K):
     """pieces() on the cubes as they lie and, for upright things, on cubes set half over: a trunk is cut by one lattice and not by the next."""
     A = [pieces(t, P, cam, z, bounds, K, k / max(1, K["lattices"])) for k in range(int(K["lattices"]))]
@@ -188,11 +213,13 @@ def pieces(t, P, cam, z, bounds, K, over=0.):
     v = add(cam - P) / n[:, None]; N = np.where((N * v).sum(1)[:, None] < 0, -N, N); L = np.sqrt(np.maximum(L, 0)); up, gr = np.abs(N[:, 2]) < .35, N[:, 2] > .8
     ok = (L[:, 0] < .03) & (L[:, 1] > .03) & (s > .5 * n) & (gr | (up & ((N * v).sum(1) > K["graze"] * np.linalg.norm(v, axis=1))))
     S = dict(P=m[ok], N=N[ok], t=(add(t) / n)[ok], z=(add(z) / n)[ok], up=up[ok], part=part[st][ok])
-    r = np.random.default_rng(0).uniform(size=ok.sum()) * (1 + S["z"] / 3); sp_ = np.floor(S["t"] / K["spell"]).astype(np.int64); q = np.flatnonzero(~S["up"])
-    q = q[np.lexsort((r[q], sp_[q]))]; S["use"] = np.ones(len(r), bool)
-    if len(q):
-        a = np.r_[0, np.flatnonzero(np.diff(sp_[q])) + 1]; S["use"][q[np.arange(len(q)) - np.repeat(a, np.diff(np.r_[a, len(q)])) >= K["grounds"]]] = False
-    return S
+    r = np.random.default_rng(0).uniform(size=ok.sum()) * (1 + S["z"] / 3); sp_ = np.floor(S["t"] / K["spell"]).astype(np.int64); S["use"] = np.ones(len(r), bool)
+    for q, most in ((np.flatnonzero(~S["up"]), K["grounds"]), (np.flatnonzero(S["up"]), K["uprights"] / max(1, K["lattices"]))):
+        q = q[np.lexsort((r[q], sp_[q]))]
+        if len(q):
+            a = np.r_[0, np.flatnonzero(np.diff(sp_[q])) + 1]; S["use"][q[np.arange(len(q)) - np.repeat(a, np.diff(np.r_[a, len(q)])) >= most]] = False
+    k = S["use"] | ~S["up"]                                 # (ground past the few is kept for the checks; upright past the many is not kept at all)
+    return {n: v[k] for n, v in S.items()}
 
 
 def startcut(raw):
@@ -206,7 +233,7 @@ def startcut(raw):
     return out
 
 
-def read_walk(raw, lag, K):
+def read_walk(raw, lag, K, grids=None):
     """-> what the graph needs of one walk, or why not (str)"""
     name = os.path.basename(os.path.normpath(raw)).replace("raw-", "")
     tr, broken, soft, said = TP.read_path(raw)
@@ -222,13 +249,16 @@ def read_walk(raw, lag, K):
     got = points(raw, lag, tr)
     if got is None or len(got[0]) < 1000:
         return f"walk {name}: too few live points: left out"
-    t, P, cam, z = got; n = len(t); k = (z < K["far"]) & (z > .3)
+    t, P, cam, z = got; n = len(t); pic = pictures(lag, grids, K) if lag and grids else None
+    if pic:
+        t, P, cam, z = (np.concatenate([a, b]) for a, b in zip((t, P, cam, z), pic))
+    k = (z < K["far"]) & (z > .3)
     for b in bounds:
         k &= ~((t > b - .2) & (t < b + 1.))               # (a point is stamped up to a second after its sight: near a jump it may be of the other part)
     if k.sum() < 1000:
         return f"walk {name}: too few live points within {K['far'] * FT:.0f} ft: left out"
     S = patches(t[k], P[k], cam[k], z[k], bounds, K); right = np.stack([tr.R[:, 0, 0], -tr.R[:, 2, 0]], 1); cs = plan(tr.C)
-    return dict(id=name, raw=raw, t=tr.t, cs=cs, odo=odo, head=np.unwrap(np.arctan2(right[:, 1], right[:, 0])), bounds=bounds, soft=np.cumsum(soft ** 2), S=S, n=n, said=said, lag=bool(lag))
+    return dict(id=name, raw=raw, t=tr.t, cs=cs, odo=odo, head=np.unwrap(np.arctan2(right[:, 1], right[:, 0])), bounds=bounds, soft=np.cumsum(soft ** 2), S=S, n=n, said=said, lag=bool(lag), pics=(pic[4], len(pic[0])) if pic else (0, 0))
 
 
 def today(W, odo):
@@ -724,14 +754,15 @@ def held_by(s, sd):
         for a, same in zip(z, np.r_[True, np.diff(s.p[k]) == 0]):
             run = (run if same else 0) + 1 if a else 0; best = max(best, run)
         thin[x["id"]] = [round(float(z.mean()), 3), round(best * s.K["node"])]
-        said.append(f"{x['id']} {100 * z.mean():.0f}% of its moments, the longest spell {best * s.K['node']:.0f} s, there sure to {np.nanmax(sd[k]) * IN:.0f} in")
+        said.append(f"{x['id']} {100 * z.mean():.0f}%, {best * s.K['node']:.0f} s, {np.nanmax(sd[k]) * IN:.0f} in")
     return "; ".join(said), thin
 
 
 def tried(s, start, end, maps, sd, F, say):
     """THE TRIALS (each in a process of its own) and what they say. -> how sure each node is, widened by the halves; the held-out misfits"""
     K, names, on = s.K, [x["id"] for x in s.W], s.on[s.p]; live = sorted({s.parts[p]["w"] for p in np.flatnonzero(s.on)}); tx, tz = s.tiles(); NOW.clear()
-    NOW.update(yard=s, start=start, end=end, tx=tx, tz=tz, maps=maps); jobs = [("out", i) for i in live if len(live) > 1] + [("held", f) for f in range(K["folds"])] + [("half", 0), ("half", 1)]
+    NOW.update(yard=s, start=start, end=end, tx=tx, tz=tz, maps=maps)
+    jobs = [("out", i) for i in live if len(live) > 1] + [("held", f) for f in range(K["folds"])] + [("half", 0), ("half", 1)]
     R = dict(shared_out(trial, jobs, int(K["jobs"]))); s.back(end)
     E = {n: {up: np.concatenate([R["held", f][n][0][R["held", f][n][1] == up] for f in range(K["folds"])]) for up in (True, False)} for n in ("maps", "whole", "after")}
     for up, key, nm in ((True, "held_out_upright", "UPRIGHT THINGS"), (False, "held_out_ground", "GROUND")):
@@ -739,7 +770,8 @@ def tried(s, start, end, maps, sd, F, say):
         say(f"HELD OUT BY PLACE ({K['folds']} times a share of the lot, in 18 ft tiles, seen by nobody in the solve), {nm}, one sight off another along its facing, 50 / 80 / 95% in: "
             f"as the maps are {pct(E['maps'][up])}; each part laid whole {pct(E['whole'][up])}; solved without them {pct(E['after'][up])} ({len(E['after'][up]):,} pairs). Within 2 in, the same three: {near}%.")
     (Ca, _), (Cb, _) = R["half", 0], R["half", 1]; _, _, e = rigid(Ca[on, :2], Cb[on, :2]); ez = Ca[on, 2] - Cb[on, 2]; ez -= np.median(ez); F["halves_in"] = cuts(e, (50, 95))
-    k = max(1., float(np.median(e)) / (2 * 1.177 * float(np.nanmedian(sd)))); sd = sd * k; F["said_times"] = round(k, 2)      # (halves err twice as widely apart as the whole errs, if their errors are their own)
+    # (halves err twice as widely apart as the whole errs, if their errors are their own)
+    k = max(1., float(np.median(e)) / (2 * 1.177 * float(np.nanmedian(sd)))); sd = sd * k; F["said_times"] = round(k, 2)
     say(f"THE LOT IN TWO HALVES, each solved alone: a moment stands {pct(e, (50, 95))} in apart by the two (50 / 95%), {pct(ez, (50, 95))} in height. By that the sums are {k:.1f} times too sure, "
         f"and are widened by it: a moment's place is sure to {np.nanmedian(sd) * IN:.1f} in an axis in the middle, {np.nanpercentile(sd, 95) * IN:.1f} on one in twenty.")
     if len(live) > 1:
@@ -772,27 +804,34 @@ def together(W, K, say=say, checks=True):
         say("NOTHING TO LAY TOGETHER: no part has a place and enough patches."); F["why"] = "nothing to lay together"; return s, F
     look_first(s, say); first = s.keep(); s.run(ROUNDS, log=say if K["tell"] else None); V, start = put_right(s, first, say)
     for p, v in V.items():
-        x = s.parts[p]; F["parts"].append(dict(walk=names[x["w"]], part=x["k"] + 1, seconds=round(x["b"] - x["a"]), kept=bool(s.on[p]), **{k: round(v[k], 3) if isinstance(v[k], float) else v[k] for k in ("landed", "asked", "ties", "good", "lead", "why")}, joined=bool(v.get("joined"))))
-    for q in range(0, len(F["parts"]), 4):
+        x = s.parts[p]
+        F["parts"].append(dict(walk=names[x["w"]], part=x["k"] + 1, seconds=round(x["b"] - x["a"]), kept=bool(s.on[p]), **{k: round(v[k], 3) if isinstance(v[k], float) else v[k] for k in ("landed", "asked", "ties", "good", "lead", "why")}, joined=bool(v.get("joined"))))
+    for q in range(0, len(F["parts"]), 3):
         say(("IS EACH PART IN ITS PLACE? " if not q else "  ") + "; ".join(
             f"{x['walk']} part {x['part']} ({x['seconds'] / 60:.1f} min): {x['landed']:.2f} of what it saw lands on another's, lead {x['lead']:.2f}, {x['ties']:,} upright ties, {100 * x['good']:.0f}% within 2 in"
-            + (" (told by the part beside it)" if x["joined"] else "") + ("" if x["kept"] else f": OUT ({x['why']}), keeps today's placing") for x in F["parts"][q:q + 4]) + ".")
+            + (" (told by the part beside it)" if x["joined"] else "") + ("" if x["kept"] else f": OUT ({x['why']}), keeps today's placing") for x in F["parts"][q:q + 3]) + ".")
     if not s.on.any():
         say("NO PART COULD BE TOLD TO BE IN ITS PLACE: nothing is laid together."); F["why"] = "no part landed"; return s, F
-    s.run(AGAIN, keep=True); sd = s.sure(); end = s.keep(); maps = s.as_mapped(first); secs = np.array([x["b"] - x["a"] for x in s.parts]); F["share_in"] = round(float(secs[s.on].sum() / max(1, secs.sum())), 3)
-    up, other, no = S["up"][s.a], S["w"][s.a] != S["w"][s.b], s.rob < .3; n = [int((x & y).sum()) for y in (other, ~other) for x in (up, ~up)]; out = [float(no[x].mean()) if x.any() else 0. for x in (up, ~up)]
-    F["ties"] = dict(upright_between=n[0], ground_between=n[1], upright_own=n[2], ground_own=n[3], outvoted_upright=round(out[0], 3), outvoted_ground=round(out[1], 3)); F["sizes"] = {n: round(math.exp(a - b), 5) for n, a, b in zip(names, s.ls, s.ls0)}
+    s.run(AGAIN, keep=True); sd = s.sure(); end = s.keep(); maps = s.as_mapped(first); secs = np.array([x["b"] - x["a"] for x in s.parts])
+    F["share_in"] = round(float(secs[s.on].sum() / max(1, secs.sum())), 3)
+    up, other, no = S["up"][s.a], S["w"][s.a] != S["w"][s.b], s.rob < .3; n = [int((x & y).sum()) for y in (other, ~other) for x in (up, ~up)]
+    out = [float(no[x].mean()) if x.any() else 0. for x in (up, ~up)]
+    F["ties"] = dict(upright_between=n[0], ground_between=n[1], upright_own=n[2], ground_own=n[3], outvoted_upright=round(out[0], 3), outvoted_ground=round(out[1], 3))
+    F["sizes"] = {n: round(math.exp(a - b), 5) for n, a, b in zip(names, s.ls, s.ls0)}
     say(f"TIES: {n[0]:,} upright and {n[1]:,} of ground between walks, {n[2]:,} and {n[3]:,} of a walk to itself at another time; outvoted {100 * out[0]:.0f}% of the upright, {100 * out[1]:.0f}% of the ground's.")
     thin = held_by(s, sd); E = None
     if checks:
         sd, E = tried(s, start, end, maps, sd, F, say); thin = held_by(s, sd)
-    s.anchor(); s.sd = sd; X, _, N = s.put(np.arange(len(S["t"]))); before, na = s.passes(*maps); after, nb = s.passes(X, N); F["ground_passes"] = dict(before=cuts(before), after=cuts(after), squares=[na, nb])
+    s.anchor(); s.sd = sd; X, _, N = s.put(np.arange(len(S["t"]))); before, na = s.passes(*maps); after, nb = s.passes(X, N)
+    F["ground_passes"] = dict(before=cuts(before), after=cuts(after), squares=[na, nb])
     say(f"THE GROUND, one pass against the others on squares of 20 in, 50 / 80 / 95% in: as the maps are (each part's height evened) {pct(before)} on {na:,} squares; laid together {pct(after)} on {nb:,}.")
-    k = s.on[s.p] & np.isfinite(s.now[:, 0]); off = np.linalg.norm(s.C[:, :2] - s.now[:, :2], axis=1); tw = np.degrees(np.abs(wrap(s.y - s.M0[:, 0]))); got = {x: k & (s.w == i) for i, x in enumerate(names) if (k & (s.w == i)).any()}
+    k = s.on[s.p] & np.isfinite(s.now[:, 0]); off = np.linalg.norm(s.C[:, :2] - s.now[:, :2], axis=1); tw = np.degrees(np.abs(wrap(s.y - s.M0[:, 0])))
+    got = {x: k & (s.w == i) for i, x in enumerate(names) if (k & (s.w == i)).any()}
     F["moved_in"] = {x: cuts(off[m], (50, 95), 1) for x, m in got.items()}
     say("HOW FAR EACH WALK MOVED from where today's map has it (50 / 95% in; its turn on 80%; its size against today's): "
         + "; ".join(f"{x} {pct(off[m], (50, 95))}, {np.percentile(tw[m], 80):.1f} deg, {100 * (F['sizes'][x] - 1):+.2f}%" for x, m in got.items()) + ".")
-    F["thin"] = thin[1]; say("WHAT IS THIN: moments that no believed upright tie to another sight holds, only the phone's own steps: " + thin[0] + ".")
+    F["thin"] = thin[1]
+    say("WHAT IS THIN: the share of each walk's moments that no believed upright tie to another sight holds, only the phone's own steps; the longest such spell; how sure its worst moment is, an axis: " + thin[0] + ".")
     F["why"] = doubts(s, E, F, before, after); F["believe"] = not F["why"]; return s, F
 
 
@@ -866,7 +905,8 @@ def main():
     K, walks, lidar, anyway, i, rest = dict(KNOBS), [], None, False, 0, []
     while i < len(a):
         if a[i] == "--walk" and i + 1 < len(a):
-            lag = a[i + 2] if i + 2 < len(a) and (a[i + 2] == "-" or a[i + 2].endswith(".npz")) else None; walks.append((a[i + 1], lag)); i += 3 if lag else 2; continue
+            lag = a[i + 2] if i + 2 < len(a) and (a[i + 2] == "-" or a[i + 2].endswith(".npz")) else None; grids = a[i + 3] if lag and i + 3 < len(a) and not a[i + 3].startswith("--") and os.path.isdir(a[i + 3]) else None
+            walks.append((a[i + 1], lag, grids)); i += 2 + bool(lag) + bool(grids); continue
         if a[i] == "--lidar" and i + 1 < len(a):
             lidar = a[i + 1]; i += 2; continue
         if a[i] == "--anyway":
@@ -884,15 +924,15 @@ def run(out, walks, K, lidar=None, anyway=False, say=say):
     t0 = time.time(); os.makedirs(out, exist_ok=True); W = []; said = []
     say("ALL THE WALKS LAID ON ONE ANOTHER. Set to: " + ", ".join(f"{k} {v}" for k, v in K.items()) + ".")
     ask = []
-    for raw, lag in walks:
+    for raw, lag, *grids in walks:
         if lag not in (None, "-") and not os.path.exists(lag):
             say(f"  no lag file for {os.path.basename(raw)}: the phone's place at each point's moment is used.")
-        ask.append((raw, lag if lag not in (None, "-") and os.path.exists(lag) else None, K))
+        ask.append((raw, lag if lag not in (None, "-") and os.path.exists(lag) else None, K, *grids))
     for x in shared_out(read_one, ask, int(K["jobs"])):
         if isinstance(x, str):
             say("  " + x + "."); said.append(x); continue
         W.append(x); S = x["S"]; q = x["said"]; j = len(x["bounds"])
-        say(f"  walk {x['id']}: {(x['t'][-1] - x['t'][0]) / 60:.1f} min, {j + 1} part{'' if not j else 's'} ({q['jumps']} jumps, {q['lost']} times lost), {x['n']:,} live points, by {'their own cameras' if x['lag'] else 'the phone at their moment'}; {int(S['up'].sum()):,} upright patches ({int((S['up'] & (S['z'] < 4)).sum()):,} from within 13 ft), {int((~S['up']).sum()):,} of ground.")
+        say(f"  walk {x['id']}: {(x['t'][-1] - x['t'][0]) / 60:.1f} min, {j + 1} part{'' if not j else 's'} ({q['jumps']} jumps, {q['lost']} times lost), {x['n']:,} live points, by {'their own cameras' if x['lag'] else 'the phone at their moment'}; {'' if not x['pics'][0] else f'''and {x['pics'][1]:,} cells of {x['pics'][0]} pictures; '''}{int(S['up'].sum()):,} upright patches ({int((S['up'] & (S['z'] < 4)).sum()):,} from within 13 ft), {int((~S['up']).sum()):,} of ground.")
     F = dict(v=1, believe=False, left_out_walks=said)
     if W:
         s, G = together(W, K, say); F.update(G)
@@ -1048,7 +1088,7 @@ def selftest():
         a, b = _off(old, truth, tr), _off(new, truth, tr); was, now = np.median(np.concatenate(a[0])), np.median(np.concatenate(b[0]))
         assert 10 < was < 18 and now < 3 and max(np.median(e) for e in b[0]) < 4 and np.percentile(np.concatenate(b[0]), 95) < 8 and np.median(np.abs(b[1])) < 1, (was, now, [np.median(e) for e in b[0]])
         assert F["believe"] and said[-2].startswith("BELIEVE IT") and all(x["kept"] for x in F["parts"]) and F["held_out_upright"]["after"][0] < .5 * F["held_out_upright"]["maps"][0], (F["why"], said[-2])
-        assert max(len(s_) for s_ in said) < 5000 and not any(k in " ".join(said) for k in ("theta", "tx", "lng"))
+        assert max(len(s_) for s_ in said) < 890 and not any(k in " ".join(said) for k in ("theta", "tx", "lng"))
         print(f"  1. the start {was:.1f} in off in the middle, laid together {now:.1f}, on one in twenty {np.percentile(np.concatenate(b[0]), 95):.1f}; height {np.median(np.abs(b[1])):.1f}; {time.time() - t0:.0f} s", flush=True)
         # what it wrote is read alike by the readers there are
         at = on_map(raw[0]); os.replace(f"{raw[0]}/onref.json", f"{D}/keep.json"); json.dump(new[0], open(f"{raw[0]}/onref.json", "w")); at = on_map(raw[0])
@@ -1097,6 +1137,16 @@ def selftest():
             S["P"][S["up"], :2] += (np.stack([np.cos(a), np.sin(a)], 1) * g[:, None])[i.ravel()][S["up"]]; V.append(dict(x, S=S))
         s, G = solve(V); e = np.median(np.concatenate(_off(files(s, V), truth, tr)[0])); assert e < e0 + .6, (e0, e)
         print(f"  5. a tenth of the ties wrong: {e0:.1f} -> {e:.1f} in; {time.time() - t0:.0f} s", flush=True)
+        # 6. NOT BELIEVED: what the map's update would read is today's placing, and what was solved lies beside it under another name
+        said = []; run(f"{D}/n", [(raw[0], None), (f"{D}/raw-9", "-")], K, say=said.append)
+        assert said[-2].startswith("DO NOT BELIEVE IT") and load_(f"{D}/n", "graph-1.json") == dict(old[0], refused=True) and not os.path.exists(f"{D}/n/refused-1.json"), said[-2]
+        keep_, globals()["doubts"] = doubts, lambda *a: ["made to say so"]
+        try:
+            said = []; run(f"{D}/r", [(d, None) for d in raw[:2]], dict(K, folds=2), say=said.append)
+        finally:
+            globals()["doubts"] = keep_
+        assert "made to say so" in said[-2] and load_(f"{D}/r", "graph-1.json") == dict(old[0], refused=True) and load_(f"{D}/r", "refused-1.json")["believed"] is False and len(load_(f"{D}/r", "refused-1.json")["windows"]) > 40
+        assert all(math.isfinite(v) for f in ("graph-1.json", "graph-2.json") for w in load_(f"{D}/a", f)["windows"] for v in (*w["M"].values(), w["c"], w["up"], w["sd"]))
     print("walk_graph: ok")
 
 

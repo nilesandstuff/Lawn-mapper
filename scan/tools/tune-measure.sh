@@ -5,7 +5,7 @@
 #   tune-measure.sh ground clean=<run> tie=<run> placed=<run> made=<map name> [learn=pack|mend|drop] [level=yes] [sure=1.5] [rule=<run>]
 #   tune-measure.sh shapes clean=<run> tie=<run> placed=<run> made=<map name> [evidence=<score run>] [only=solids+plants+..] [airrules=yes]
 #   tune-measure.sh lidar  clean=<run> tie=<run> [photo=yes] [lockbox=yes]
-#   tune-measure.sh graph  [<knob>=<value> ...] [anyway=yes]      all walks laid on one another (walk_graph.py's knobs)
+#   tune-measure.sh graph  [<knob>=<value> ...] [anyway=yes] [grids=no]      all walks laid on one another (walk_graph.py's knobs)
 #   (graph=<run> beside ground's words: the walks as that has them)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
 # Any of them: selftest=yes, the tool proved on its made-up yards first.
@@ -15,13 +15,14 @@ set -uo pipefail
 WHAT="$1"; shift
 CLEAN=""; TIE=""; PLACED=""; MADE=""; LEARN=drop; LEVEL=""; SURE=""; RULE=""; EVID=""; ONLY=""; AIRR=""; PHOTO=""; LOCKBOX=""; BENT=""; SELF=""
 if [ "$WHAT" = graph ]; then
-  KN=(); for w in "$@"; do case "$w" in anyway=yes) KN+=(--anyway) ;; selftest=yes) python -I scan/tools/walk_graph.py --selftest 2>&1 | tail -3 | cut -c1-890 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
+  GRIDS=yes; KN=(); for w in "$@"; do case "$w" in grids=no) GRIDS="" ;; anyway=yes) KN+=(--anyway) ;; selftest=yes) python -I scan/tools/walk_graph.py --selftest 2>&1 | tail -3 | cut -c1-890 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
   ARGS=(); [ -n "${ASKED:-}" ] || WALKS="$FIVE"
   node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
   node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-300
+  if [ -n "$GRIDS" ]; then node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.rdepth' '*/key-*.sem'; rm -rf pack; fi
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
-    if node scan/tools/tune-r2.mjs get got "lag-$W.npz" > /dev/null; then ARGS+=(--walk "raw-$W" "got/lag-$W.npz"); else ARGS+=(--walk "raw-$W" -); fi
+    if node scan/tools/tune-r2.mjs get got "lag-$W.npz" > /dev/null; then ARGS+=(--walk "raw-$W" "got/lag-$W.npz"); [ -d "pics/m1-$W" ] && ARGS+=("pics/m1-$W"); else ARGS+=(--walk "raw-$W" -); fi
   done
   echo "=============================================================="
   python -I scan/tools/walk_graph.py graph "${ARGS[@]}" --lidar m1-lidar.json "${KN[@]}" 2>&1 | cut -c1-890
