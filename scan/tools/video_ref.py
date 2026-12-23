@@ -1588,6 +1588,57 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                       f"of those on a flat piece of the locked twin (a sheet hung in the air, a second face of a wall; not a limb, which any frame sees through): {int(pick.sum()):,}, found among the locked points {int(over_mask.sum()):,}; NOT on a flat piece (a shrub, a limb; shown in a second layer to be judged, not counted as written over): {int(over_soft.sum()):,}. Shown as layers of their own; the locked twin is not written to.")
         except Exception as e:
             print(f"  (what another walk saw through could not be read: {type(e).__name__}: {str(e)[:160]})")
+    # THE OWNER'S TAPE POINTS AS LANDMARKS (2026-12-22, the owner's look at the second capture's filling: "there's 2 poles
+    # that were seen from atleast 3 sides, but they're placed up to a foot away from the poles from the locked walk...
+    # Those are the same poles that were used in tape measurements"). Each end of a tape kept in the walk's own frame
+    # is a place the owner tapped ON the locked twin. Round each: is the locked thing there a thin upright (a pole:
+    # its points within 16 in lie within 4 in of one upright line) or a surface; and how far from it the other walk
+    # drew the same thing: for a pole, the middle of the other walk's densest clump within 2.5 ft, across the ground;
+    # for a surface, the other walk's points within a foot, along the surface's own upright. Distances only are said.
+    try:
+        tpl_ = [t for t in (json.load(open(os.path.join(twin, "tapes.json"))).get("tapes") or []) if t.get("w") == 1 and t.get("a") and t.get("b")]
+        newp_ = np.concatenate([P_ for nm_, P_, c_ in fill_layers if nm_.startswith("Added by another walk") and len(P_)]) if any(nm_.startswith("Added by another walk") and len(P_) for nm_, P_, c_ in fill_layers) else np.zeros((0, 3))
+        if tpl_ and len(newp_) and len(dref):
+            from scipy.spatial import cKDTree as _TT
+            ends_ = np.unique(np.round(np.array([e_ for t in tpl_ for e_ in (t["a"], t["b"])], np.float64), 2), axis=0)
+            tL_, tN_ = _TT(dref), _TT(newp_[:, [0, 2]])
+            out_ = []
+            for E_ in ends_:
+                li_ = tL_.query_ball_point(E_, 0.40)
+                if len(li_) < 40:
+                    continue
+                Lp_ = dref[li_]
+                c2_ = np.median(Lp_[:, [0, 2]], axis=0)
+                sp_ = np.sqrt(np.linalg.eigvalsh(np.cov((Lp_[:, [0, 2]] - c2_).T)).clip(min=0))
+                band_ = (E_[1] - 0.5, E_[1] + 0.5)
+                ni_ = np.array(tN_.query_ball_point(c2_, 0.76), dtype=np.int64)
+                ni_ = ni_[(newp_[ni_, 1] > band_[0]) & (newp_[ni_, 1] < band_[1])] if len(ni_) else ni_
+                if sp_.max() < 0.10 and np.ptp(Lp_[:, 1]) > 0.35:                      # a thin upright
+                    if len(ni_) < 30:
+                        out_.append("a pole: the other walk drew nothing within 2.5 ft at its height"); continue
+                    d_ = newp_[ni_][:, [0, 2]] - c2_
+                    hb_ = np.floor((d_ + 0.8) / 0.05).astype(int)
+                    u_, cn_ = np.unique(hb_[:, 0] * 100 + hb_[:, 1], return_counts=True)
+                    pk_ = np.array([u_[cn_.argmax()] // 100, u_[cn_.argmax()] % 100]) * 0.05 - 0.8 + 0.025
+                    for _ in range(4):
+                        m_ = np.linalg.norm(d_ - pk_, axis=1) < 0.15
+                        if m_.sum() < 5:
+                            break
+                        pk_ = d_[m_].mean(0)
+                    out_.append(f"a pole: {np.linalg.norm(pk_) * IN:.0f} in off ({int((np.linalg.norm(d_ - pk_, axis=1) < 0.15).sum()):,} of the other walk's points in the clump)")
+                else:
+                    ev_, Ev_ = np.linalg.eigh(np.cov((Lp_ - Lp_.mean(0)).T))
+                    nrm_ = Ev_[:, 0]
+                    n3_ = newp_[ni_] if len(ni_) else np.zeros((0, 3))
+                    n3_ = n3_[np.linalg.norm(n3_ - Lp_.mean(0), axis=1) < 0.30] if len(n3_) else n3_
+                    if len(n3_) < 30:
+                        out_.append("a surface: the other walk drew nothing within a foot"); continue
+                    sd_ = (n3_ - Lp_.mean(0)) @ nrm_
+                    out_.append(f"a surface ({'lying' if abs(nrm_[1]) > 0.8 else 'upright' if abs(nrm_[1]) < 0.35 else 'sloping'}): {abs(np.median(sd_)) * IN:.1f} in off in the middle, its points spread {(np.percentile(sd_, 90) - np.percentile(sd_, 10)) * IN:.1f} ({len(n3_):,} points)")
+            if out_:
+                print(f"  THE OWNER'S TAPE POINTS AS LANDMARKS ({len(ends_)} places tapped on the locked twin; what the other walk drew there, from the locked thing): " + "; ".join(out_) + ".")
+    except Exception as e:
+        print(f"  (the tape points could not be used as landmarks: {type(e).__name__}: {str(e)[:160]})")
     R_all = np.concatenate([ref, dref]) if len(dref) else ref
 
     # the app's points, as placed and with the poses swapped
