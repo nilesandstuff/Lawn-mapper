@@ -181,3 +181,39 @@ measured, without the margins.
 Everything else printed is EXPLORATORY and says so.
 
 ## 6. Results
+
+### 6.1 The lens has a bend, and nothing has ever allowed for it (S12 51302490839, 2026-12-23)
+HARD, the video solves' own lens (COLMAP, SIMPLE_RADIAL), printed for the first time: the locked walk 887.4 px of 1280
+across with a bend of +0.0551; the second capture 890.2 and +0.0479; the 640-wide stream every AR walk is made on
+(walk 1796674435810's own solve) 449.7 px and +0.0473, where the phone says 441 to 446 px and no bend. As sums: a straight
+lens puts a ray 0.13 degrees out half way up a portrait picture, 0.72 at its top and bottom edge and 0.97 in a corner
+(at 10 ft: 0.3, 1.5 and 2.0 in), always outward.
+  - THE TWIN was drawn as if the lens were straight (poses.json drops the bend), so what it drew from the top and bottom
+    of the frames is out by up to that much, at different places for frames that looked up and frames that looked down.
+  - THE AR takes the lens as straight too (Snapshots.kt, scan/lib/track.js, keyframe.js: one length and a middle).
+NOT KNOWN: whether ARCore's depth picture is itself already straightened (then the AR's rays are right and only the
+photos bend). SPECULATION: that the bend is part of the ground's layers in the second capture, where the phone was
+held higher and the ground lay at the foot of the frame. Both are asked next: the witness table straightens the rays
+and the passes' agreement is taken with and without.
+
+### 6.2 The photo locator's first trial (S12 51302490839, 30 photos a walk)
+HARD: 5 of 180 photos placed. THE SECOND CAPTURE'S CAMERAS, each solved from the locked walk's frames alone: 24 of 95 asked
+could be told; 1.9 / 3.9 / 25.6 in and 0.21 / 0.43 / 2.25 degrees from where its own placing has them (50/80/95%); 20
+kept, 4 off. So where the second capture can be checked by the first it stands within a few inches, but for one stretch
+near 4:00-6:00. The features of 5,003 frames are kept (12 min, once).
+DECISION: frames for a photo are chosen by where the walks' shared map says it stood, once a few sure photos have said
+where that map lies in the twin (to choose what to compare with, and to throw out an answer 8 ft off; never to place).
+
+### 6.3 The locator made to work (S12 51306847406, 51309003416; 40 photos a walk; 2026-12-23)
+HARD: 15 of 240 photos placed when every match was pooled; 55 of 240 when each photo-and-frame pair had first to hold
+together by itself (in a wood any frame gives dozens of chance matches). By walk 11, 10, 15, 5, 10 and 4 (the replay) of 40.
+  - ALL 53 sure photos of all six sets agree on ONE place of the walks' shared map in the twin, 0.9 ft off it in the
+    middle, 1.9 on four in five. That is the photos' and the walks' own map placing together, and the first tie between
+    the twin and the map (no shape in it).
+  - THE SAME PHOTO SOLVED FROM TWO SEPARATE PASSES: mostly 2 to 5 in and 0.3 to 0.6 degrees apart, with some far out (10 to
+    22 in): single answers are not to be believed alone; the smoother has to throw such out.
+  - THE LENS: on every one of the six walks 0.98 of the video solve's length fits best, which is the phone's own length,
+    with the bend as the solves have it. SO THE PHONE'S LENGTH IS RIGHT AND ITS LENS IS NOT STRAIGHT.
+  - The second capture's frames against the locked walk's alone: 49 told, 1.9 / 4.2 / 12.2 in.
+DECISION: the phone's length, the captures' bend; the full run is S12 51310880532 (run "full1").
+MODAL: three trials about $0.75. The running total is kept in docs/SCAN-PLAN.md 195.

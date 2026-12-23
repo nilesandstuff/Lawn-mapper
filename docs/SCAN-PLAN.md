@@ -9064,6 +9064,8 @@ the running total is the last line of this list).
     goes, cents. RUNNING TOTAL ABOUT $43.80 of $65.
   2026-12-22 (212): five more (fill14, three trials at the poles, fill15) about $1.25. RUNNING TOTAL ABOUT
     $45.05 of $65.
+  2026-12-23 (docs/TWIN-TUNING.md 6.2, 6.3): the AR photos placed in the twin, three trials about $0.75. RUNNING TOTAL
+    ABOUT $45.80 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
