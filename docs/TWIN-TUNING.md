@@ -13,7 +13,8 @@ Nothing here names a place.
 
 ## 0. In a few lines (kept current)
 
-Nothing measured yet. The plan is below; section 5 on holds the results as they come.
+The instruments are built and proved on made-up data (5b); section 6 holds what the real data has said so far. No live rule
+has been changed by the twin yet.
 
 ## 1. What is compared with what
 
@@ -179,6 +180,41 @@ measured, without the margins.
 | clump moves | edge nearer the twin on two sides, or no move | - |
 
 Everything else printed is EXPLORATORY and says so.
+
+## 5b. The instruments as built (2026-12-23, commit 58b596e), and what was decided in building them
+
+Each was written by one agent and then attacked by another with faults planted on purpose; the second mended what it
+found. HARD only on MADE-UP yards and walks until section 6 says otherwise. Every one has a self-test (`--selftest`).
+
+  - tune_lag.py: on a made-up 20 minute walk 5,484 of 5,530 batches' cameras told, none wrong; two thirds of the old
+    grids given back, one wrong in 1,700. The share on a real walk hangs on the real depth picture's size, not known here.
+    SPECULATION from the page's code: today's page still writes some later-snapshot raw and smoothed grids the old way.
+  - tune_place.py: within 3 s of a photo the walk stands 1.4 / 2.1 / 3.1 in off. Steps after a page stall are no jumps.
+    A whole spell of photos agreeing on a wrong place is found and thrown out. JUDGE DEPTH ONLY where near_s < 3 and not
+    doubt. Size not finer than 0.5%.
+  - tune_witness.py: DECISION, beyond section 4's rule (BY_NEAR = 16 ft, HIT_FAR = 12 m; to turn it back 0 and 20): where
+    looks from within 16 ft settle a box of air, they alone are counted, and a stop past 12 m is "could not say". Reason:
+    depth 2% out is 2 in at 8 ft and 10 in at 40; without it no place a foot before a wall read empty.
+  - tune_clean.py: each thing's error is drawn toward its kind's, as if 8 more passes had been seen (six lucky passes were
+    being called sure). SURE ground is rare by design. DECISION: the captures' disagreement as a whole is said, never
+    taken out. A deck under a foot high counts as ground.
+  - tune_onmap.py: DECISION, past the plan's "ground gives height and tilt only": the ground's own turn has one weak vote (0.5
+    degree at best). To turn it back: GROUND_TURN = radians(3.3).
+  - tune-score.mjs + tune_evidence.py (M0): a FAULTLESS record reads 6-13% false by cell count and 1-4% by how much it
+    stops, from rounding alone: the 60 / 80% marks for plants are read with that floor in mind.
+
+FOUR PLAIN FAULTS MENDED (rule: the code did not do what it says; commit 431c987), each turned back by a word in TUNE_OLD
+(S4's input `old`):
+  - `pool`: a shrub and a limb over it in one square foot stay two boxes, in the pool of the walks and in the coarser copy
+    for the map's record.
+  - `plantground`: a plant past 20 ft is measured from the walk's own ground there, or the lidar's at the height the walk
+    stands, not from the ground at the crosshair. A deck is told from the phone's drift.
+  - `rooftop`: a tree over a roof does not raise the roof's height.
+  - `castscale`: a walk placed by its corners has its picture depth cast at its own size.
+Their effect on the second lot is not measured yet: the maps are not made again until M0 has read them both ways.
+LEFT ALONE and written down: surfaces.py's check on ARCore's tracked points multiplies by castScale points already in map
+metres (a printed check only); skyline-prep's "with trees" surface no longer holds a crown over a roof; scan-deploy's task
+`trunks` replaces the pooled plants by one walk's on the old ground (not to be run between tuning runs).
 
 ## 6. Results
 
