@@ -1,4 +1,5 @@
 name: S12. The AR held against the twin
+run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 
 # TUNING THE AR BY THE TWIN (core session, 2026-12-23; docs/TWIN-TUNING.md has the plan, every result and every decision).
 # Reads the second lot's packed walks and the twin; writes private files under study/twin-tune/ and nothing of the live
@@ -36,6 +37,9 @@ on:
       run:
         description: 'A name for this go (kept files carry it)'
         default: 'a'
+      pack:
+        description: 'Which lot: the walk its study pack is kept under (the second lot unless said; the first lot has no twin, so only pack, lag, photos, graph and make)'
+        default: '1796674435810'
 
 permissions:
   contents: read
@@ -51,7 +55,7 @@ env:
   WALKS: ${{ inputs.walks }}
   WORDS: ${{ inputs.words }}
   RUN: ${{ inputs.run }}
-  PACK: '1796674435810'
+  PACK: ${{ inputs.pack }}
   FIVE: '1796674435810,1796846156385,1796506957481,1796332044737,1796247961444'
   REPLAY: '1797457489763'
 
@@ -72,6 +76,7 @@ jobs:
           [[ "$WALKS" =~ ^[0-9,]*$ ]] || { echo "walks: ids and commas"; exit 1; }
           [[ "$WORDS" =~ ^[a-z0-9_=.,:+\ -]*$ ]] || { echo "words: small letters, figures, = . , : + -"; exit 1; }
           [[ "$RUN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "run: small letters and figures"; exit 1; }
+          [[ "$PACK" =~ ^[0-9]{13}$ ]] || { echo "pack: a walk's id"; exit 1; }
           [ -n "$WALKS" ] || echo "WALKS=$FIVE,$REPLAY" >> "$GITHUB_ENV"
       - name: What is kept
         if: ${{ inputs.task == 'list' }}
