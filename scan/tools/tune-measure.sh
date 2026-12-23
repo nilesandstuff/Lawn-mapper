@@ -5,7 +5,7 @@
 #   tune-measure.sh ground clean=<run> tie=<run> placed=<run> made=<map name> [learn=pack|mend|drop] [level=yes] [sure=1.5] [rule=<run>]
 #   tune-measure.sh shapes clean=<run> tie=<run> placed=<run> made=<map name> [evidence=<score run>] [only=solids+plants+..] [airrules=yes]
 #   tune-measure.sh lidar  clean=<run> tie=<run> [photo=yes] [lockbox=yes]
-#   tune-measure.sh graph  [<knob>=<value> ...] [anyway=yes] [grids=no]      all walks laid on one another (walk_graph.py's knobs)
+#   tune-measure.sh graph  [<knob>=<value> ...] [anyway=yes] [grids=no] [ties=<photos run>]      all walks laid on one another (walk_graph.py's knobs)
 #   tune-measure.sh photos [<knob>=<value> ...] [placed=<run>]     the walks tied by their own photos (photo_ties.py), judged by the twin when placed= is given
 #   (graph=<run> beside ground's words: the walks as that has them)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
@@ -16,7 +16,7 @@ set -uo pipefail
 WHAT="$1"; shift
 CLEAN=""; TIE=""; PLACED=""; MADE=""; LEARN=drop; LEVEL=""; SURE=""; RULE=""; EVID=""; ONLY=""; AIRR=""; PHOTO=""; LOCKBOX=""; BENT=""; SELF=""
 if [ "$WHAT" = graph ]; then
-  GRIDS=yes; KN=(); for w in "$@"; do case "$w" in grids=no) GRIDS="" ;; anyway=yes) KN+=(--anyway) ;; selftest=yes) python -I scan/tools/walk_graph.py --selftest 2>&1 | tail -3 | cut -c1-890 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
+  GRIDS=yes; KN=(); for w in "$@"; do case "$w" in ties=*) node scan/tools/tune-r2.mjs get got "ties-${w#*=}.npz" > /dev/null || exit 1; KN+=(--ties "got/ties-${w#*=}.npz") ;; grids=no) GRIDS="" ;; anyway=yes) KN+=(--anyway) ;; selftest=yes) python -I scan/tools/walk_graph.py --selftest 2>&1 | tail -3 | cut -c1-890 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
   ARGS=(); [ -n "${ASKED:-}" ] || WALKS="$FIVE"
   node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
   node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-300

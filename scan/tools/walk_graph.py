@@ -10,7 +10,7 @@ solved at once. NO TWIN AND NO LIDAR IN IT: the lidar is printed beside it as a 
 Proved on made-up walks only when written (it says so itself: --selftest); the real lot is to be judged by tune_tie.py.
 
     python -I scan/tools/walk_graph.py <out dir> --walk <raw walk dir> [lag-<walk>.npz | - [<grids dir>]] [--walk ...]
-                                       [--lidar <lidar-built.mjs's json>] [--anyway] [--<knob> <value> ...]
+                                       [--ties <photo_ties.py's npz>] [--lidar <lidar-built.mjs's json>] [--anyway] [--<knob> <value> ...]
     python -I scan/tools/walk_graph.py --selftest
 
   raw walk dir   the walk as the phone sent it (its own session frame, never after twin-onref), with onref.json beside it:
@@ -21,6 +21,11 @@ Proved on made-up walks only when written (it says so itself: --selftest); the r
                  ones): with the lag file, each kept picture's own depth, 72 x 128 cells, is read beside the live points. On the five
                  real walks the live points alone gave too few upright patches (2026-12-23, run g1): a picture holds a hundred
                  times a batch's cells.
+
+  --ties         THE WALKS TIED BY THEIR OWN PHOTOS (photo_ties.py): two photos of one place from two walks, and what lies between the walks'
+                 frames there. On the real lot 1.2 in right in the middle and 4.3 on one in twenty, where the map has the same places
+                 15 in apart (2026-12-23). With them the walks are first brought together by the photos alone, the phone's own path held stiff,
+                 and the shapes are asked only then; a part three such ties hold is in its place whatever its shapes say.
 
 HOW, one step after another:
   1. PATCHES. The live points seen within 20 ft in 3 s, in cubes of 20 in: a flat piece of 5 points or more has a middle and
@@ -90,6 +95,7 @@ KNOBS = dict(
     wander=0.65,                # in a root second an axis: the phone's own path (0.42 to 0.91 measured)
     turn=0.14,                  # degrees a root second (0.10 to 0.18 measured)
     rise=0.25,                  # in a root second: its height
+    same=3.0,                   # photo ties of the same two 8 s spells that count in full; the rest share that much say
     size=0.3,                   # per cent: how far a walk's size may lie from today's (the five paths of the second lot: 0.3 apart)
     apart=40.0,                 # s: a walk is not matched to itself closer in time than this (that would be the phone agreeing with itself)
     votes=12.0,                 # pairs of the same two 8 s spells that count in full; the rest share that much say
@@ -106,6 +112,7 @@ KNOBS = dict(
 )
 ROUNDS = ((1.0, .5, 30.), (.8, .4, 30.), (.6, .3, 10.), (.5, .2, 4.), (.4, .12, 2.), (.3, .07, 1.), (.25, .04, 1.), (.25, .04, 1.), (.25, .04, 1.))     # gate m, softness m, how much stiffer the path
 QUICK = ((.8, .4, 30.), (.5, .2, 4.), (.35, .1, 1.), (.25, .04, 1.), (.25, .04, 1.), (.25, .04, 1.))          # the same end, for the trials
+TIED = ((0., 1.5, 30.), (0., .8, 30.), (0., .4, 10.), (0., .2, 4.), (0., .1, 2.), (0., .05, 1.), (0., .05, 1.), (0., .05, 1.))        # by the photos alone
 AGAIN = ((.4, .1, 1.), (.25, .04, 1.), (.25, .04, 1.))                                                        # from a place already good
 SETTLED_IN = 0.5                # the last round is done again while it still moves the walks this much
 TILE_M = 5.5                    # 18 ft tiles for what is held out
@@ -348,6 +355,36 @@ class Yard:
         s.M0 = np.concatenate([today(x, s.odo[s.w == i]) for i, x in enumerate(W)]); s.now = by(s.M0, s.cs)
         s.ls0 = np.array([math.log(np.nanmedian(s.M0[s.w == i, 3])) if np.isfinite(s.M0[s.w == i, 3]).any() else 0. for i in range(len(W))]); s.ls = s.ls0.copy()
 
+    T = None                                               # the photo ties, once hung
+
+    def hang(s, Z):
+        """The photo ties (photo_ties.py's file) hung on the chains, each end between its two nodes. -> how many could be"""
+        ids = [x["id"] for x in s.W]; name = [str(x) for x in Z["walks"]]; n = len(Z["wa"]); ok = np.ones(n, bool); T = {k: np.asarray(Z[k], float) for k in ("turn", "sd", "today")}
+        first = np.cumsum([0] + [len(x["bounds"]) + 1 for x in s.W]); at = np.array([[x["o"], x["m"], x["a"], x["b"]] for x in s.parts], float)
+        for e in "ab":
+            w = np.array([ids.index(name[i]) if name[i] in ids else -1 for i in Z["w" + e]], int); t = np.asarray(Z["t" + e], float); ok &= w >= 0; p = np.zeros(n, int)
+            for i, x in enumerate(s.W):
+                p[w == i] = first[i] + np.searchsorted(x["bounds"], t[w == i])
+            q = at[p]; ok &= (q[:, 1] >= 2) & (t > q[:, 2] - .5) & (t < q[:, 3] + .5); f = np.clip((t - q[:, 2]) / np.maximum(q[:, 3] - q[:, 2], 1e-6) * (q[:, 1] - 1), 0, np.maximum(q[:, 1] - 1 - 1e-9, 0)); j = np.floor(f).astype(int)
+            j = np.where(ok, q[:, 0].astype(int) + j, 0); f = f - np.floor(f); T |= {"w" + e: w, "p" + e: p, "j" + e: j, "f" + e: f, "l" + e: np.asarray(Z["P" + e], float) - (s.cs[j] * (1 - f)[:, None] + s.cs[j + 1] * f[:, None])}
+        s.T = {k: v[ok] for k, v in T.items()} | dict(use=np.ones(int(ok.sum()), bool), rob=np.ones(int(ok.sum()))); return int(ok.sum())
+
+    def end(s, e):
+        """One end of every tie, where the walks now stand: the point (n,3), its arm, how its walk is turned there"""
+        T = s.T; j, f = T["j" + e], T["f" + e][:, None]; y = s.y[j] * (1 - f[:, 0]) + s.y[j + 1] * f[:, 0]; l = T["l" + e]; r = np.c_[spin(l[:, :2], y), l[:, 2]] * np.exp(s.ls)[T["w" + e]][:, None]
+        return s.C[j] * (1 - f) + s.C[j + 1] * f + r, r, y
+
+    def apart(s):
+        """How far apart each tie's two ends stand now -> (n,4): plan, height, turn"""
+        (Xa, _, ya), (Xb, _, yb) = s.end("a"), s.end("b"); return np.c_[Xa - Xb, wrap(ya - yb - s.T["turn"])]
+
+    def tied(s, p):
+        """Does a part stand where the photos put it? -> the believed ties it has to other parts, the spells of 10 s they come from"""
+        if s.T is None:
+            return 0, 0
+        T = s.T; g = (T["rob"] > .3) & T["use"] & s.on[T["pa"]] & s.on[T["pb"]] & (T["pa"] != T["pb"]); a, b = g & (T["pa"] == p), g & (T["pb"] == p)
+        return int(a.sum() + b.sum()), len(np.unique(np.r_[s.t[T["ja"][a]] // 10, s.t[T["jb"][b]] // 10]))
+
     def keep(s):
         return s.C.copy(), s.y.copy(), s.ls.copy(), s.on.copy()
 
@@ -482,6 +519,21 @@ class Yard:
             i, j, r, w = s.across(); one = np.ones(len(i)); w = w / (1 + (r * r * w).sum(1) / 16)[:, None] ** 2 if stiff <= 1 else w
             for x in range(4):
                 R += [base + np.arange(len(i))] * 2; C += [4 * j + x, 4 * i + x]; V += [one, -one]; res.append(r[:, x]); ww.append(w[:, x]); base += len(i)
+        # what the photos say lies between two walks, the whole tie believed or not at once
+        if s.T is not None and len(s.T["use"]):
+            T = s.T; (Xa, ra, ya), (Xb, rb, yb) = s.end("a"), s.end("b"); D = np.c_[Xa - Xb, wrap(ya - yb - T["turn"])]; g = T["use"] & s.on[T["pa"]] & s.on[T["pb"]]; m = np.arange(len(g))
+            v = np.c_[T["sd"][:, 0], T["sd"][:, 0], T["sd"][:, 1], T["sd"][:, 2]] ** 2 + soft ** 2 * np.array([1, 1, .25, .03]); T["rob"] = 1 / (1 + (D * D / v).sum(1) / 9) ** 2
+            k = np.minimum(T["ja"], T["jb"]) // 2 * 1000003 + np.maximum(T["ja"], T["jb"]) // 2; _, inv, cnt = np.unique(np.where(g, k, -1), return_inverse=True, return_counts=True); w = g * T["rob"] * np.minimum(1, K["same"] / cnt[inv.ravel()])
+            for x in range(4):
+                for sg, e, q in ((1., "a", ra), (-1., "b", rb)):
+                    j, f = T["j" + e], T["f" + e]
+                    for z, h in ((j, 1 - f), (j + 1, f)):
+                        R.append(base + m); C.append(4 * z + x); V.append(sg * h)
+                        if x < 2:
+                            R.append(base + m); C.append(4 * z + 3); V.append(sg * h * (-q[:, 1] if x == 0 else q[:, 0]))
+                    if x < 3:
+                        R.append(base + m); C.append(M + T["w" + e]); V.append(sg * q[:, x])
+                res.append(D[:, x]); ww.append(w / v[:, x]); base += len(g)
         # each part as a whole loosely where it started, and the sizes: near today's, their middle where it is
         cnt = np.bincount(s.p, minlength=len(s.parts))[s.p]; g = 1 / (np.array([K["pull"] / IN, K["pull"] / IN, 12 / IN, math.radians(3)]) ** 2)
         at = np.c_[s.C - s.C0, wrap(s.y - s.y0)]
@@ -496,6 +548,16 @@ class Yard:
         x = A.solve(-(A.J.T @ (ww * res))[:, None])[:, 0]; D = x[:M].reshape(-1, 4); s.C += D[:, :3]; s.y += D[:, 3]; s.ls += x[M:]
         if keep:
             s.last = (A, ww)
+
+    def by_photos(s, use=None, free=None):
+        """The walks brought together by the photos alone. use: which ties (None: all)"""
+        if s.T is None:
+            return
+        s.T["use"] = np.ones(len(s.T["use"]), bool) if use is None else use.copy()
+        if s.T["use"].any():
+            no = np.zeros(len(s.S["t"]), bool); s.run(TIED, free=free, ask=no, of=no)
+            if free is None:
+                s.level()
 
     def run(s, rounds=ROUNDS, free=None, ask=None, of=None, log=None, keep=False):
         """The rounds one after another, and the last of them again until the walks hardly move among themselves (one begun far off takes longer).
@@ -580,7 +642,10 @@ class Yard:
                 why = "it lands as well elsewhere"
             elif share < LANDED_SHARE * mid and (lead < .3 or share < .55 * mid):
                 why = "it lands far worse than the other walks' parts do"
-            out[p] = dict(ok=not why, why=why, landed=share, asked=asked, ties=n, good=good, lead=lead, best=L["best"] if L else 0., look=L)
+            nt, sp = s.tied(p)
+            if why and nt >= 3 and sp >= 2:                # the photos hold it: what its shapes say is no judge of that
+                why = ""
+            out[p] = dict(photos=nt, ok=not why, why=why, landed=share, asked=asked, ties=n, good=good, lead=lead, best=L["best"] if L else 0., look=L)
         # a part too short to tell is told by the one beside it, over the jump: the phone was in one place, and they agree where
         if s.K["over"] and s.over:
             _, _, r, w = s.across(); near = [o[5] for o, x in zip(s.over, (r * r * w).sum(1)) if x < 9]
@@ -645,10 +710,14 @@ NOW = {}                        # what the processes start from (fork): yard, st
 def trial(job):
     kind, n = job; s, start, end, tx, tz = (NOW[k] for k in ("yard", "start", "end", "tx", "tz")); S = s.S
     if kind == "held":                                     # a fifth of the lot, by place, seen by nobody; then what does it say?
-        h = (tx + 2 * tz) % s.K["folds"] == n; s.back(start); s.on = end[3].copy(); s.run(QUICK, ask=~h, of=~h); out = {}
+        h = (tx + 2 * tz) % s.K["folds"] == n; s.back(start); s.on = end[3].copy(); th = (NOW["ux"] + 2 * NOW["uz"]) % s.K["folds"] == n if s.T else None; s.by_photos(~th if s.T else None); s.run(QUICK, ask=~h, of=~h); out = {}
+        if s.T:
+            g = th & s.on[s.T["pa"]] & s.on[s.T["pb"]]; out["photos"] = [np.linalg.norm(s.apart()[g, :2], axis=1), None, s.T["today"][g], np.abs(s.apart()[g, 2])]
         for name, x in (("after", None), ("whole", start), ("maps", NOW["maps"])):
             if name == "whole":
                 s.back(start); s.on = end[3].copy()
+                if s.T:
+                    out["photos"][1] = np.linalg.norm(s.apart()[g, :2], axis=1)
             put = s.put
             if name == "maps":
                 X, N = x; s.put = lambda i: (X[i], None, N[i])
@@ -658,11 +727,11 @@ def trial(job):
             s.put = put; out[name] = (e, S["up"][a])
         return job, out
     if kind == "half":                                     # the lot in two halves, checkered, each solved alone
-        h = (tx + tz) % 2 == n; s.back(start); s.on = end[3].copy(); s.run(QUICK, ask=h, of=h); return job, (s.C.copy(), s.y.copy())
+        h = (tx + tz) % 2 == n; s.back(start); s.on = end[3].copy(); s.by_photos((NOW["ux"] + NOW["uz"]) % 2 == n if s.T else None); s.run(QUICK, ask=h, of=h); return job, (s.C.copy(), s.y.copy())
     s.back(end); mine = s.w == n; pw = np.array([x["w"] for x in s.parts]); was = s.on.copy(); s.on = was & (pw != n); rest = s.on[s.p]
     s.run(AGAIN)                                           # a walk left out: the others by themselves
     q, d, e = rigid(s.C[rest, :2], end[0][rest, :2], rounds=1); s.C[mine], s.y[mine] = start[0][mine], start[1][mine]; s.ls[n] = start[2][n]; s.on = was; me = S["w"] == n
-    s.run(QUICK, free=mine & s.on[s.p], ask=me); m = mine & s.on[s.p]
+    s.by_photos(free=mine & s.on[s.p]); s.run(QUICK, free=mine & s.on[s.p], ask=me); m = mine & s.on[s.p]
     return job, (e, np.linalg.norm(spin(s.C[m, :2], q) + d - end[0][m, :2], axis=1), s.C[m, 2] - end[0][m, 2])
 
 
@@ -761,10 +830,16 @@ def held_by(s, sd):
 def tried(s, start, end, maps, sd, F, say):
     """THE TRIALS (each in a process of its own) and what they say. -> how sure each node is, widened by the halves; the held-out misfits"""
     K, names, on = s.K, [x["id"] for x in s.W], s.on[s.p]; live = sorted({s.parts[p]["w"] for p in np.flatnonzero(s.on)}); tx, tz = s.tiles(); NOW.clear()
+    if s.T:
+        u = np.floor(s.end("a")[0][:, :2] / TILE_M).astype(int); NOW.update(ux=u[:, 0], uz=u[:, 1])
     NOW.update(yard=s, start=start, end=end, tx=tx, tz=tz, maps=maps)
     jobs = [("out", i) for i in live if len(live) > 1] + [("held", f) for f in range(K["folds"])] + [("half", 0), ("half", 1)]
     R = dict(shared_out(trial, jobs, int(K["jobs"]))); s.back(end)
     E = {n: {up: np.concatenate([R["held", f][n][0][R["held", f][n][1] == up] for f in range(K["folds"])]) for up in (True, False)} for n in ("maps", "whole", "after")}
+    if s.T:
+        Q = [np.concatenate([R["held", f]["photos"][k] for f in range(K["folds"])]) for k in range(4)]; F["held_out_photos"] = dict(after=cuts(Q[0]), whole=cuts(Q[1]), maps=cuts(Q[2]), n=len(Q[0]))
+        say(f"HELD OUT BY PLACE, THE PHOTOS' TIES ({len(Q[0]):,}, each asked of a solve that saw no tie and no shape within its 18 ft tile): the two walks stand {pct(Q[2])} in apart there on today's maps (50 / 80 / 95%), "
+            f"{pct(Q[1])} with each part laid whole, {pct(Q[0])} solved without them; {pct(Q[3])} in height.")
     for up, key, nm in ((True, "held_out_upright", "UPRIGHT THINGS"), (False, "held_out_ground", "GROUND")):
         F[key] = {n: cuts(E[n][up]) for n in E}; near = " / ".join(f"{100 * (E[n][up] < 2 / IN).mean() if len(E[n][up]) else 0:.0f}" for n in E)
         say(f"HELD OUT BY PLACE ({K['folds']} times a share of the lot, in 18 ft tiles, seen by nobody in the solve), {nm}, one sight off another along its facing, 50 / 80 / 95% in: "
@@ -783,8 +858,12 @@ def tried(s, start, end, maps, sd, F, say):
 
 def doubts(s, E, F, before, after):
     """Why the whole is not to be believed: a list, empty when it is. (The bars are set on made-up lots; docs/TWIN-TUNING.md has what the real one said.)"""
-    why, m = [], {n: float(np.median(E[n][True])) if len(E[n][True]) else np.nan for n in E} if E else {}
-    if E:
+    why, h, m = [], F.get("held_out_photos"), {n: float(np.median(E[n][True])) if len(E[n][True]) else np.nan for n in E} if E else {}
+    if E and h and h["n"] >= 60:                           # the photos' ties judge: they are right to an inch or two, a match of shapes is not
+        why += [] if h["after"][0] < .5 * h["maps"][0] else ["held-out photo ties did not come together by half"]
+        why += [] if h["after"][0] < .85 * h["whole"][0] else ["held-out photo ties hardly better than each part laid whole"]
+        why += ["the two halves of the lot do not agree within 8 in"] if F["halves_in"][0] > 8 else []
+    elif E:
         why += ["too few held-out sights to judge by"] if len(E["after"][True]) < 200 else []
         why += [] if m["after"] < .7 * m["maps"] else ["held-out upright things did not come together by a third"]
         why += [] if m["after"] < .85 * m["whole"] else ["held-out upright things hardly better than each part laid whole"]
@@ -795,20 +874,27 @@ def doubts(s, E, F, before, after):
     return why
 
 
-def together(W, K, say=say, checks=True):
+def together(W, K, say=say, checks=True, ties=None):
     """Every walk laid on the others. W: read_walk()s. -> Yard (as solved, on the map), dict of what was found"""
     s = Yard(W, K); s.start(); S = s.S; names = [x["id"] for x in W]; F = dict(parts=[], believe=False)
     say(f"THE CHAINS: {s.n:,} places {K['node']:.0f} s apart, {int(s.on.sum())} parts of {len(W)} walks; {int(S['up'].sum()):,} upright patches and {int((~S['up'] & S['use']).sum()):,} of ground tie them."
         + (f" Carried over a jump, with no stretch of their own on the map: {', '.join(named(s, p) for p in s.carried)}." if s.carried else ""))
     if not s.on.any() or len(S["t"]) < 200:
         say("NOTHING TO LAY TOGETHER: no part has a place and enough patches."); F["why"] = "nothing to lay together"; return s, F
-    look_first(s, say); first = s.keep(); s.run(ROUNDS, log=say if K["tell"] else None); V, start = put_right(s, first, say)
+    first = s.keep(); n = s.hang(ties) if ties is not None and len(ties["wa"]) else 0
+    if n >= 10:                                            # (the start of every trial is the one from before the photos were asked)
+        s.by_photos(); g = s.T["rob"] > .3; F["photo_ties"] = [n, int(g.sum())]; held = [p for p in np.flatnonzero(s.on) if s.tied(p)[0] >= 3]
+        say(f"THE PHOTOS' TIES: {n:,}; by them alone, the phone's own path held as measured, {g.sum():,} are believed and stand {pct(np.linalg.norm(s.apart()[g, :2], axis=1))} in off (50 / 80 / 95%); they hold {len(held)} of {int(s.on.sum())} parts.")
+        s.C0, s.y0 = s.C.copy(), s.y.copy()
+    else:
+        s.T = None; look_first(s, say); first = s.keep()
+    s.run(ROUNDS, log=say if K["tell"] else None); V, start = put_right(s, first, say)
     for p, v in V.items():
         x = s.parts[p]
-        F["parts"].append(dict(walk=names[x["w"]], part=x["k"] + 1, seconds=round(x["b"] - x["a"]), kept=bool(s.on[p]), **{k: round(v[k], 3) if isinstance(v[k], float) else v[k] for k in ("landed", "asked", "ties", "good", "lead", "why")}, joined=bool(v.get("joined"))))
+        F["parts"].append(dict(walk=names[x["w"]], part=x["k"] + 1, seconds=round(x["b"] - x["a"]), kept=bool(s.on[p]), **{k: round(v[k], 3) if isinstance(v[k], float) else v[k] for k in ("landed", "asked", "ties", "good", "lead", "why", "photos")}, joined=bool(v.get("joined"))))
     for q in range(0, len(F["parts"]), 3):
         say(("IS EACH PART IN ITS PLACE? " if not q else "  ") + "; ".join(
-            f"{x['walk']} part {x['part']} ({x['seconds'] / 60:.1f} min): {x['landed']:.2f} of what it saw lands on another's, lead {x['lead']:.2f}, {x['ties']:,} upright ties, {100 * x['good']:.0f}% within 2 in"
+            f"{x['walk']} part {x['part']} ({x['seconds'] / 60:.1f} min): {x['landed']:.2f} of what it saw lands on another's, lead {x['lead']:.2f}, {x['ties']:,} upright ties, {100 * x['good']:.0f}% within 2 in" + (f", {x['photos']} by photos" if x['photos'] else "")
             + (" (told by the part beside it)" if x["joined"] else "") + ("" if x["kept"] else f": OUT ({x['why']}), keeps today's placing") for x in F["parts"][q:q + 3]) + ".")
     if not s.on.any():
         say("NO PART COULD BE TOLD TO BE IN ITS PLACE: nothing is laid together."); F["why"] = "no part landed"; return s, F
@@ -902,13 +988,15 @@ def main():
     a = sys.argv[1:]
     if "--selftest" in a:
         return selftest()
-    K, walks, lidar, anyway, i, rest = dict(KNOBS), [], None, False, 0, []
+    K, walks, lidar, ties, anyway, i, rest = dict(KNOBS), [], None, None, False, 0, []
     while i < len(a):
         if a[i] == "--walk" and i + 1 < len(a):
             lag = a[i + 2] if i + 2 < len(a) and (a[i + 2] == "-" or a[i + 2].endswith(".npz")) else None; grids = a[i + 3] if lag and i + 3 < len(a) and not a[i + 3].startswith("--") and os.path.isdir(a[i + 3]) else None
             walks.append((a[i + 1], lag, grids)); i += 2 + bool(lag) + bool(grids); continue
         if a[i] == "--lidar" and i + 1 < len(a):
             lidar = a[i + 1]; i += 2; continue
+        if a[i] == "--ties" and i + 1 < len(a):
+            ties = a[i + 1]; i += 2; continue
         if a[i] == "--anyway":
             anyway = True; i += 1; continue
         k = a[i][2:].replace("-", "_") if a[i].startswith("--") else None
@@ -917,10 +1005,10 @@ def main():
         rest.append(a[i]); i += 1
     if len(rest) != 1 or not walks or rest[0].startswith("--"):
         print(__doc__); print("knobs: " + ", ".join(f"--{k} {v}" for k, v in KNOBS.items())); return 1
-    return run(rest[0], walks, K, lidar, anyway)
+    return run(rest[0], walks, K, lidar, anyway, ties=ties)
 
 
-def run(out, walks, K, lidar=None, anyway=False, say=say):
+def run(out, walks, K, lidar=None, anyway=False, say=say, ties=None):
     t0 = time.time(); os.makedirs(out, exist_ok=True); W = []; said = []
     say("ALL THE WALKS LAID ON ONE ANOTHER. Set to: " + ", ".join(f"{k} {v}" for k, v in K.items()) + ".")
     ask = []
@@ -935,7 +1023,7 @@ def run(out, walks, K, lidar=None, anyway=False, say=say):
         say(f"  walk {x['id']}: {(x['t'][-1] - x['t'][0]) / 60:.1f} min, {j + 1} part{'' if not j else 's'} ({q['jumps']} jumps, {q['lost']} times lost), {x['n']:,} live points, by {'their own cameras' if x['lag'] else 'the phone at their moment'}; {'' if not x['pics'][0] else f'''and {x['pics'][1]:,} cells of {x['pics'][0]} pictures; '''}{int(S['up'].sum()):,} upright patches ({int((S['up'] & (S['z'] < 4)).sum()):,} from within 13 ft), {int((~S['up']).sum()):,} of ground.")
     F = dict(v=1, believe=False, left_out_walks=said)
     if W:
-        s, G = together(W, K, say); F.update(G)
+        s, G = together(W, K, say, ties=dict(np.load(ties)) if ties and os.path.exists(ties) else None); F.update(G)
         ok = F["believe"] or anyway; solved = "ties" in F
         for i, x in enumerate(W):
             src = os.path.join(x["raw"], "onref.json")
@@ -1147,6 +1235,23 @@ def selftest():
             globals()["doubts"] = keep_
         assert "made to say so" in said[-2] and load_(f"{D}/r", "graph-1.json") == dict(old[0], refused=True) and load_(f"{D}/r", "refused-1.json")["believed"] is False and len(load_(f"{D}/r", "refused-1.json")["windows"]) > 40
         assert all(math.isfinite(v) for f in ("graph-1.json", "graph-2.json") for w in load_(f"{D}/a", f)["windows"] for v in (*w["M"].values(), w["c"], w["up"], w["sd"]))
+        # 7. THE PHOTOS' TIES: with most of the shapes gone the walks hold together by them, a wrong one in ten outvoted; and they say what was held out
+        rng = np.random.default_rng(7); Z = {k: [] for k in ("wa", "wb", "ta", "tb", "Pa", "Pb", "turn", "sd", "today")}
+        def at_(i, q):                                     # noqa: E306  (a walk's moment: its place on the map, its place in its session, its turn)
+            t, X, th = truth[i]; T, _, cs = tr[i]; return (np.array([np.interp(q, t, X[:, k]) for k in range(3)]), np.array([np.interp(q, T, cs[:, k]) for k in range(3)]), float(np.interp(q, t, np.broadcast_to(th, len(t)))))
+        while len(Z["wa"]) < 150:
+            i, j = rng.choice(4, 2, replace=False); p_ = rng.uniform(5, 350); g = np.linalg.norm(truth[j][1][:, :2] - at_(i, p_)[0][:2], axis=1); u = int(g.argmin())
+            if g[u] > 1.5:
+                continue
+            q_ = float(truth[j][0][u]); (A, ca, ya), (B, cb, yb) = at_(i, p_), at_(j, q_); X = A + np.r_[rng.uniform(-2, 2, 2), -1.]; bad = rng.uniform() < .1; e = np.r_[rng.normal(0, 1 / IN, 2), rng.normal(0, .4 / IN)] + bad * np.r_[rng.normal(0, .6, 2), 0]
+            Z["wa"].append(i); Z["wb"].append(j); Z["ta"].append(p_); Z["tb"].append(q_); Z["turn"].append(wrap(ya - yb) + rng.normal(0, .004)); Z["sd"].append([1 / IN, .4 / IN, .005]); Z["today"].append(.4)
+            Z["Pa"].append(ca + np.r_[spin((X - A)[:2], -ya), X[2] - A[2]]); Z["Pb"].append(cb + np.r_[spin((X + e - B)[:2], -yb), (X + e - B)[2]])
+        Z = {k: np.array(v) for k, v in Z.items()} | dict(walks=np.array(["1", "2", "3", "4"])); V = []
+        for x in W:
+            S = {k: v.copy() for k, v in x["S"].items()}; k = ~S["up"] | (rng.uniform(size=len(S["t"])) < .06); V.append(dict(x, S={n: v[k] for n, v in S.items()}))
+        s0, _ = solve(V); s, G = together(V, K, quiet, ties=Z); e1, e2 = (np.median(np.concatenate(_off(files(q, V), truth, tr)[0])) for q in (s0, s)); H = G["held_out_photos"]
+        assert e2 < 2.5 and e2 < .7 * e1 and H["after"][0] < .5 * H["whole"][0] and all(x["kept"] for x in G["parts"]), (e1, e2, H, G["why"])
+        print(f"  7. most shapes gone, by 150 photo ties: {e1:.1f} -> {e2:.1f} in; ties held out {H['whole'][0]:.1f} -> {H['after'][0]:.1f} in; {time.time() - t0:.0f} s", flush=True)
     print("walk_graph: ok")
 
 
