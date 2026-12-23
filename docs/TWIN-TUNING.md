@@ -546,3 +546,12 @@ HARD:
     such rule, 6.2-6.9 with 3-8 in; the halves 12.9 in apart with none, 8.4, 7.7, 6.7 with 8, 5, 3 in. Upright shapes left out and the
     path held stiffer: 5.5 / 10.7 / 32.7.
   - The ground, one pass against the others: 2.4 / 5.5 / 12.1 in as the maps are, 1.3 / 3.3 / 9.0 laid together, in every setting.
+  - MORE TIES (run p2): a guess now needs a depth in either photo and not in both. 39,912 pairs, 1,416 ties, as right as before (349 between
+    walks judged: 1.2 / 2.7 / 5.4 in; 1% over a foot). 29, 30, 91, 82 and 47% of the five walks' ten-second spells hold one.
+  - THE SETTING CHOSEN BEFORE THE TWIN WAS ASKED (run g7, six tried; the ties held out by place, then the halves): photo ties and ground, NO
+    upright shapes, bend 3 in, the path at 0.4 in and 0.1 degree a root second ("g7c"): ties held out 4.2 / 10.2 / 35.7 in (the maps
+    14.3 / 25.1 / 34.8), the halves 6.1 in apart.
+  - THE TWIN'S ANSWER (S12 51389656172), each walk's middle, as the maps have it -> laid together: 1796674435810 17.6 -> 7.4 in, 1796846156385 21.4 ->
+    12.2, 1796506957481 7.3 -> 2.7, 1796332044737 9.5 -> 3.0, 1796247961444 15.5 -> 5.3. With the replay (not in the graph, 12.7) all moments
+    7.2 / 22.6. THE MARK OF 6.10 (under 8.0 in the middle, 23.2 on one in twenty, better on every walk): MET. For the record the same
+    with upright shapes in (g7b): 5.7, 8.3, 4.1, 3.4, 7.5; 6.9 / 21.2: better where the photos are few, worse where they are many.
