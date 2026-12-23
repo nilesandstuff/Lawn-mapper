@@ -23,6 +23,10 @@
  *
  *   node scan/tools/plants-pool.mjs <out dir> <walk dir> <walk dir>... [--edits <json>] [--sky <sky_open.py layer's json>]   (newest walk first)
  *
+ *   --far <name>[:<feet>]   (ON TRIAL, the bench only; docs/TWIN-TUNING.md 6.29) each walk dir also holds <name>, its plants read with the photos' depth
+ *             taken much farther. A run of those is kept only when TWO walks have plant there or within <feet> of it (1 unless said), and a third of those
+ *             that spoke; it is added to the runs kept by the rule above, and none of those is lost by it.
+ *
  * Counts only: no places.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -160,7 +164,26 @@ export function shaveBoxes(boxes, sky, cellM = 0.3048) {
   return { boxes: out, cut, gone, dm };
 }
 
-export function poolPlants(docs, { erased = new Set() } = {}) {
+/* FAR PLANT TWO WALKS AGREE ON (2026-12-23, on trial; the owner: "we can use the unreliable distant depth points of trees to make rough shapes, then shave them
+   down with the rays"). One walk's far points are wrong half the time (6.29); two walks look from different places, so what their wrong points have in common is little.
+   far: plants-map.json objects read with the far depth. -> [[i, j, lo, hi], ...] */
+export function farAgreed(far, { wide = 1, erased = new Set() } = {}) {
+  const use = far.filter((d) => d && Array.isArray(d.boxes)), at = new Map(), out = []; if (use.length < 2) return out;
+  const cellM = use[0].cellM, highs = use.map((d) => (typeof d.clearHigh?.bands === 'string' ? { ...d.clearHigh, a: new Uint8Array(inflateSync(Buffer.from(d.clearHigh.bands, 'base64'))) } : null)), airs = use.map((d, w) => airOf(grid(d.seen), highs[w], cellM));
+  use.forEach((d, w) => { for (const [i, j, lo, hi] of d.boxes) { const k = `${i},${j}`; if (!at.has(k)) at.set(k, []); at.get(k).push([lo, hi, w]); } });
+  for (const [k, list] of at) {
+    if (erased.has(k)) continue; const [i, j] = k.split(',').map(Number);
+    for (const { lo, hi, by } of runsOf(list)) {
+      const say = new Set(by.keys()), mid = (lo + hi) / 2; let no = 0;
+      for (let a = -wide; a <= wide; a++) for (let b = -wide; b <= wide; b++) for (const [l, h, w] of (a || b) && at.get(`${i + a},${j + b}`) || []) if (h >= lo - JOIN_DM / 2 && l <= hi + JOIN_DM / 2) say.add(w);
+      for (let w = 0; w < use.length; w++) if (!say.has(w) && airs[w](i, j).some(([a, b]) => a <= mid && mid <= b)) no++;
+      if (say.size >= 2 && say.size >= OUTVOTE * (say.size + no)) out.push([i, j, lo, hi]);
+    }
+  }
+  return out;
+}
+
+export function poolPlants(docs, { erased = new Set(), far = null, farWide = 1 } = {}) {
   const use = docs.filter((d) => d && Array.isArray(d.boxes));
   if (!use.length) return { doc: null, stats: { walks: 0 } };
   const old = turnedBack('pool'), join = old ? Infinity : JOIN_DM;   // (joined over any break: one box a square, as it was)
@@ -203,6 +226,12 @@ export function poolPlants(docs, { erased = new Set() } = {}) {
     }
     fringe[d <= 1 ? 0 : d <= 3 ? 1 : d <= 6 ? 2 : 3]++;
   }
+  let farRuns = 0;
+  if (far) {                                // what two walks agree on from far, joined to what stands already
+    const by = new Map(); for (const [i, j, lo, hi] of boxes.splice(0)) { const k = `${i},${j}`; if (!by.has(k)) by.set(k, []); by.get(k).push([lo, hi, 0]); }
+    for (const [i, j, lo, hi] of farAgreed(far, { wide: farWide, erased })) { const k = `${i},${j}`; farRuns++; if (!by.has(k)) by.set(k, []); by.get(k).push([lo, hi, 1]); }
+    for (const [k, list] of by) { const [i, j] = k.split(',').map(Number); for (const r of runsOf(list, join)) boxes.push([i, j, r.lo, r.hi]); }
+  }
   boxes.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
   const doc = { ...use[0], boxes, walks: use.length, pooled: { walks: use.length, twoOrMore: two, oneWalk: one, leftOut: dropped, outvoted, ...(old ? {} : { squares }) } };
   // the open air: the union of the walks' squares, the most any saw, under the lowest plant kept
@@ -239,17 +268,18 @@ export function poolPlants(docs, { erased = new Set() } = {}) {
     }
     return { at0, ...best, of: m.size };
   });
-  return { doc, stats: { walks: use.length, boxes: boxes.length, squares, manyRuns, betweenDm: between.length ? between[between.length >> 1] : 0, two, one, dropped, outvoted, fringe, erasedOut, each: use.map((d) => d.boxes.length), eachSquares: per.map((m) => m.size), steps } };
+  return { doc, stats: { walks: use.length, boxes: boxes.length, squares, manyRuns, betweenDm: between.length ? between[between.length >> 1] : 0, two, one, dropped, outvoted, farRuns, fringe, erasedOut, each: use.map((d) => d.boxes.length), eachSquares: per.map((m) => m.size), steps } };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('plants-pool.mjs')) {
   let [out, ...dirs] = process.argv.slice(2);
   let edits = null;
   const ei = dirs.indexOf('--edits'); if (ei >= 0) { try { edits = JSON.parse(readFileSync(dirs[ei + 1], 'utf8')); } catch { edits = null; } dirs = [...dirs.slice(0, ei), ...dirs.slice(ei + 2)]; }
+  let farName = null, farWide = 1; const fi = dirs.indexOf('--far'); if (fi >= 0) { const [f, w] = dirs[fi + 1].split(':'); farName = f; if (w) farWide = Number(w); dirs = [...dirs.slice(0, fi), ...dirs.slice(fi + 2)]; }
   let sky = null, crown = null; const si = dirs.indexOf('--sky');
   if (si >= 0) { const f = dirs[si + 1]; dirs = [...dirs.slice(0, si), ...dirs.slice(si + 2)]; if (!turnedBack('sky')) try { sky = JSON.parse(readFileSync(f, 'utf8')); crown = JSON.parse(readFileSync(`${f}.crown`, 'utf8')); } catch { sky = crown = null; } }
   const docs = dirs.map((d) => { const f = join(d, 'plants-map.json'); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; });
-  const { doc, stats } = poolPlants(docs, { erased: erasedOf(edits, docs.find(Boolean)?.cellM || 0.3048) });
+  const { doc, stats } = poolPlants(docs, { erased: erasedOf(edits, docs.find(Boolean)?.cellM || 0.3048), far: farName ? dirs.map((d) => { const f = join(d, farName); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; }) : null, farWide });
   if (!doc) { console.log(`The walks' plants as one: none of the ${dirs.length} walks has plants on the map (no fit by agreeing corners).`); process.exit(0); }
   const shaved = sky ? shaveBoxes(doc.boxes, sky, doc.cellM || 0.3048) : null;
   if (shaved) { doc.boxes = shaved.boxes; doc.skyOpen = crown; } else delete doc.skyOpen;
@@ -257,6 +287,7 @@ if (process.argv[1] && process.argv[1].endsWith('plants-pool.mjs')) {
   const n = (x) => x.toLocaleString();
   console.log(`THE WALKS' PLANTS AS ONE: ${stats.walks} of ${dirs.length} walks have plants on the map (${stats.each.map((x, q) => `${n(x)} boxes on ${n(stats.eachSquares[q])}`).join(', ')} square feet).${turnedBack('pool') ? ' (TUNE_OLD pool: one box a square, lowest to highest.)' : ''} Kept ${n(stats.boxes)} runs of plant on ${n(stats.squares)} square feet: ${n(stats.two)} seen by two walks or more and a third or more of the walks that spoke there, ${n(stats.one)} by one and not gainsaid; LEFT OUT ${n(stats.dropped)} that one walk saw where another saw the air open through its middle, and ${n(stats.outvoted)} that two walks or more saw but more than twice as many saw the air open through.`);
   console.log(`  RUNS WITH AIR BETWEEN THEM: ${n(stats.manyRuns)} square feet hold two or more, ${(stats.betweenDm * 0.32808).toFixed(1)} ft of air between them in the middle (it was filled until 2026-12-23). Squares only one walk saw, from the nearest square two walks kept: within 1 ft ${n(stats.fringe[0])}, 2-3 ft ${n(stats.fringe[1])}, 4-6 ft ${n(stats.fringe[2])}, farther ${n(stats.fringe[3])}.${stats.erasedOut ? ` Left out as the owner erased them: ${n(stats.erasedOut)}.` : ''} The air seen open: joined, from the ground and above 8 ft, and the air empty in any season, never through a plant kept. The file is ${(JSON.stringify(doc).length / 1e3).toFixed(0)} KB.`);
+  if (farName) console.log(`  FAR PLANT TWO WALKS AGREE ON (on trial): ${n(stats.farRuns)} runs added to or joined with the rest.`);
   if (shaved) console.log(`  SHAVED BY THE SKY (what the photos see straight through; docs/TWIN-TUNING.md 6.29): ${n(shaved.cut)} boxes cut, ${n(shaved.gone)} of them gone, ${n(Math.round(shaved.dm * 0.32808))} ft of height in all; the same air goes with the map for the lidar's crowns.`);
   stats.steps.forEach((x, q) => console.log(`  ARE THE WALKS IN STEP? walk ${q + 2}'s ${x.of.toLocaleString()} squares against the newest's: ${x.at0.toLocaleString()} shared as placed; shifted ${x.dx} ft east, ${x.dy} ft north, ${x.n.toLocaleString()} shared.`));
 }

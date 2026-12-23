@@ -3,15 +3,16 @@
 # lot's packed walks with one thing changed, and nothing sent to the maps. The steps and their order are S4's
 # (scan-after-walk.yml); the labels are the pack's. Run in a folder holding the pack (m1-*, m1-dirs.txt...), raw-<walk>
 # folders, and mend-<walk> folders when asked for.
-#   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes] [sky=2:15:30]
+#   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes] [sky=2:15:30] [far=<m>:<feet>]
+# far=12:1: each walk's plants read once more with the photos' depth taken to 12 m; a run of them is kept only when two walks have plant there or within 1 ft (plants-pool.mjs --far)
 # study: surfaces.py's words. The live rules (default) unless said, and words beside them; study=none for none of them.
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # frozen=yes: the walks as the pack has them (not moved again): what the code of that day did to them stays.
 set -uo pipefail
 MAP="$1"; OUT="$2"; shift 2
-OLD=""; NEW=""; MEND=no; ONLY=""; STUDY=default; FROZEN=no; SKY=""
-for w in "$@"; do case "$w" in old=*) OLD="${w#old=}" ;; new=*) NEW="${w#new=}" ;; mend=*) MEND="${w#mend=}" ;; study=*) STUDY="${w#study=}" ;; only=*) ONLY="${w#only=}" ;; frozen=*) FROZEN="${w#frozen=}" ;; sky=*) SKY="${w#sky=}" ;; esac; done
+OLD=""; NEW=""; MEND=no; ONLY=""; STUDY=default; FROZEN=no; SKY=""; FAR=""
+for w in "$@"; do case "$w" in old=*) OLD="${w#old=}" ;; new=*) NEW="${w#new=}" ;; mend=*) MEND="${w#mend=}" ;; study=*) STUDY="${w#study=}" ;; only=*) ONLY="${w#only=}" ;; frozen=*) FROZEN="${w#frozen=}" ;; sky=*) SKY="${w#sky=}" ;; far=*) FAR="${w#far=}" ;; esac; done
 [ "$STUDY" = none ] && STUDY=""
 export TUNE_OLD="${OLD//+/ }" TUNE_NEW="${NEW//+/ }" SURF_STUDY="${STUDY//+/ }"
 mkdir -p "$OUT"
@@ -33,13 +34,16 @@ node scan/tools/lidar-built.mjs "m1-$MAP" m1-lidar.json | cut -c1-500
 one() {
   D="$1"; rm -f "$D/plants-map.json" "$D/plants-alone.json"; { python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants.json" --lidar m1-lidar.json; python scan/tools/cast_plants.py "$D" --undo; } 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 > "$D/said-plants.txt"
   [ -f "$D/plants-map.json" ] && cp "$D/plants-map.json" "$D/plants-alone.json"   # (the pool is written over the first walk's)
+  [ -n "$FAR" ] || return 0; rm -f "$D/plants-far.json"; { TUNE_NEW="$TUNE_NEW castreach=${FAR%%:*}" python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants-farther.json" --lidar m1-lidar.json; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1
+  [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$D/plants-map.json"; return 0
 }
-export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'
+export FAR; export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'
 for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
 # sky=<places>:<cm bare>:<cm in leaf>: the walks' plants and the lidar's crowns shaved by what the photos see straight through to the sky (sky_open.py layer), as S4 does
 SK=(); if [ -n "$SKY" ]; then A=(); for D in $DIRS; do [ -d "raw-${D#m1-}" ] && A+=(--walk "raw-${D#m1-}" "$D"); [ -f "$F/yard-kinds.json" ] && [ ! -f "$D/yard-kinds.json" ] && cp "$F/yard-kinds.json" "$D/"; done; IFS=: read -r SP SB SL <<< "$SKY"
   python -I scan/tools/sky_open.py layer m1-sky.json m1-lidar.json "${A[@]}" --places "$SP" --wide "$(python3 -c "print($SB/100)")" --leaf "$(python3 -c "print($SL/100)")" 2>&1 | cut -c1-890; [ -s m1-sky.json ] && SK=(--sky m1-sky.json); fi
-node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json "${SK[@]}" | cut -c1-890
+FR=(); [ -n "$FAR" ] && FR=(--far "plants-far.json:${FAR#*:}")
+node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json "${SK[@]}" "${FR[@]}" | cut -c1-890
 ADE="--ade"; [ -f "$F/yard-kinds.json" ] && ADE="--ade --deck-label"
 python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar m1-lidar.json --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|WALKS' WALLS FIRST|SHAPES MADE AGAIN|SHAPES, CHECKED BY|AGAINST EACH OTHER|Error|Traceback" | cut -c1-890
 # (the walks the graph laid, as lay-walks.sh names them for the map's update: those share one height on the lidar)

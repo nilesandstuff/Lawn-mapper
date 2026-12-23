@@ -112,3 +112,14 @@ console.log('plants-pool (turned back): ok');
   assert.deepEqual(recordCopy(doc, small).doc.boxes, [[0, 0, 2, 14], [0, 0, 40, 80], [3, 3, 3, 9]]);
   process.env.TUNE_OLD = 'pool'; assert.deepEqual(recordCopy(doc, small).doc.boxes, [[0, 0, 2, 80], [3, 3, 3, 9]]); delete process.env.TUNE_OLD; }
 console.log('plants-keep (the coarser copy, run by run): ok');
+// FAR PLANT (on trial): kept only where two walks have plant there or a foot beside it; joined to what stands; nothing kept is lost, and air a third walk saw open speaks against it
+{ const { poolPlants: pool, farAgreed } = await import('../tools/plants-pool.mjs');
+  const D = (boxes, more) => ({ v: 1, cellM: 0.3048, boxes, ...more }), near = [D([[0, 0, 10, 20]]), D([])];
+  const far = [D([[0, 0, 10, 20], [5, 5, 40, 60], [9, 9, 40, 60], [0, 0, 24, 30]]), D([[6, 5, 50, 70], [9, 9, 80, 90], [1, 0, 26, 30]])];
+  assert.deepEqual(farAgreed(far, { wide: 0 }), [], 'side by side is not agreeing when no width is given');
+  assert.deepEqual(farAgreed(far).sort((a, b) => a[0] - b[0]), [[0, 0, 10, 30], [1, 0, 26, 30], [5, 5, 40, 60], [6, 5, 50, 70]], 'one walk alone (9,9, at two heights) is out');
+  const r = pool(near, { far });
+  assert.deepEqual(r.doc.boxes, [[0, 0, 10, 30], [1, 0, 26, 30], [5, 5, 40, 60], [6, 5, 50, 70]]); assert.equal(r.stats.farRuns, 4);
+  assert.deepEqual(pool(near).doc.boxes, [[0, 0, 10, 20]], 'without it, as it was');
+  assert.deepEqual(pool(near, { far, erased: new Set(['5,5']) }).doc.boxes.some((b) => b[0] === 5), false, 'an erased square stays empty'); }
+console.log('plants-pool (far plant two walks agree on): ok');
