@@ -45,6 +45,9 @@ KNOBS = dict(
     aim=0.35, off=0.10,         # what a camera may be out by: degrees and metres (the laid walks: 3 to 8 in and a few tenths of a degree)
     dark=3.5, darkmin=7.0,      # a pixel darker than the sky's sheet by this many of its own scatter, or this many levels, is not sky
     odd=5.0, oddmin=12.0,       # any colour off the sheet by this much is not sky
+    wrong=.02, asked=60,        # a photo is left out when more than this share of the walks' own near points in it (so many at least) stand in what it calls clean sky
+    close=5.0,                  # m: a point seen from nearer than this is where it says it is
+    level=2.0,                  # degrees: sky lower than this over the horizon is not sky (snow, water, a pale road)
     seeds=150,                  # label cells of sky, inside its edge, that a photo must have
     fit=0.6,                    # of those cells, this share must lie on the sheet, or the photo says nothing
     lens=1.02,                  # the photo's lens longer than the phone says (docs/TWIN-TUNING.md 6.11, as photo_ties.py)
@@ -126,13 +129,15 @@ def hole(sky):
 
 def one_photo(a):
     import cv2
-    cv2.setNumThreads(1); path, stem, yk_sky, w, h, K = a; img = cv2.imread(path)
+    cv2.setNumThreads(1); path, stem, yk_sky, w, h, K, cam = a; img = cv2.imread(path)
     if img is None or abs(math.log(img.shape[1] / img.shape[0] * h / w)) > .05:
         return None
     s = label_sky(stem, yk_sky)
     if s is None or s.sum() < K["seeds"]:
         return None
     m = sky_of(img, s, K)
+    if m is not None:
+        m = low_sky(m, *cam, K)
     return None if m is None or m.mean() < .005 else (hole(m), float(m.mean()))
 
 
@@ -207,6 +212,33 @@ def ground_offset(raw, ground):
     return (float(np.median(d)), float(np.percentile(np.abs(d - np.median(d)), 80))) if len(d) > 200 else None
 
 
+def near_points(raw, up, K):
+    """The walk's own points off the ground, seen from near, on the map -> (n, 3) e n h, one a 6 in cube"""
+    import tune_lag as TL
+    import walk_graph as WG
+    a = [np.fromfile(p, "<f4")[:os.path.getsize(p) // 24 * 6].reshape(-1, 6) for p in TL._parts(raw, "cloud", "bin")]; t = [np.fromfile(p, "<f4")[:os.path.getsize(p) // 40 * 10].reshape(-1, 10) for p in TL._parts(raw, "track", "bin")]
+    a, t = np.concatenate(a).astype(float), np.concatenate(t).astype(float); a = a[np.isfinite(a).all(1)]; t = t[np.isfinite(t[:, :5]).all(1)]; t = t[np.argsort(t[:, 0], kind="stable")]
+    cam = np.stack([np.interp(a[:, 0], t[:, 0], t[:, i]) for i in (2, 3, 4)], 1); d = np.linalg.norm(a[:, 2:5] - cam, axis=1); a = a[(d < K["close"]) & (d > .3) & (a[:, 3] - a[:, 5] > .5)]
+    if len(a) < 100:
+        return np.zeros((0, 3))
+    W = dict(raw=raw); M = WG.today(W, a[:, 1]); z = WG.heights(W, a[:, 1]); z = np.zeros(len(a)) if z is None else z; c, s = np.cos(M[:, 0]) * M[:, 3], np.sin(M[:, 0]) * M[:, 3]
+    P = np.stack([c * a[:, 2] + s * a[:, 4] + M[:, 1], s * a[:, 2] - c * a[:, 4] + M[:, 2], a[:, 3] * M[:, 3] + z + up], 1); P = P[np.isfinite(P).all(1)]
+    _, i = np.unique(np.floor(P / .15).astype(int), axis=0, return_index=True); return P[i]
+
+
+def in_photo(P, C, R, F, WH, hole_, K):
+    """Points in one photo: which are in the picture (2 m to 40 off), and how wide a clean hole of sky (m) each stands in"""
+    d = P - C; z = d @ R[:, 2]; r = np.linalg.norm(d, axis=1); k = np.flatnonzero((z > 1) & (r > K["near"]) & (r < 40)); q = d[k] @ R[:, :2] / z[k][:, None]; u, v = q[:, 0] * F[0] + F[2], q[:, 1] * F[1] + F[3]
+    m = (u >= 0) & (u < WH[0]) & (v >= 0) & (v < WH[1]); k, u, v = k[m], u[m], v[m]; h, w = hole_.shape; px = hole_[np.minimum((v * h / WH[1]).astype(int), h - 1), np.minimum((u * w / WH[0]).astype(int), w - 1)].astype(float)
+    return k, np.where(px > 1, (px - 1) * WH[0] / w * z[k] / F[0] - K["off"] - math.radians(K["aim"]) * r[k], -1.)
+
+
+def low_sky(sky, R, F, WH, K):
+    """The sky with what lies under the horizon taken out: the ray's own height over level"""
+    h, w = sky.shape; x, y = np.meshgrid((np.arange(w) + .5) * WH[0] / w, (np.arange(h) + .5) * WH[1] / h); dx, dy = (x - F[2]) / F[0], (y - F[3]) / F[1]
+    up = (R[2, 0] * dx + R[2, 1] * dy + R[2, 2]) / np.sqrt(dx * dx + dy * dy + 1); return sky & (up > math.sin(math.radians(K["level"])))
+
+
 def spots(G, K, sub=2):
     """The middles of the pieces a cell of the grid is cut into (sub x sub across, 2 sub up: quarter-metre cubes for sub 2) of the cells low m or more over the ground.
     -> cell index (flat), E, N, H"""
@@ -224,7 +256,7 @@ def make(out, grid, walks, K, say=print):
 
     def ground(e, n):
         c, r = np.round((e - e0) / de).astype(int), np.round((n - n0) / dn).astype(int); ok = (c >= 0) & (r >= 0) & (c < G["w"]) & (r < G["h"]); v = np.full(len(e), np.nan); v[ok] = G["ground"][r[ok], c[ok]]; return v
-    P = []; pid = 0
+    P = []; pid = 0; own = []
     for raw, photos in walks:
         W = cameras(raw, photos, K)
         if not W["n"]:
@@ -232,12 +264,12 @@ def make(out, grid, walks, K, say=print):
         off = ground_offset(raw, ground)
         if off is None:
             say(f"  walk {W['id']}: its ground could not be set on the lidar's: left out"); continue
-        W["C"][:, 2] += off[0]; yk = None
+        W["C"][:, 2] += off[0]; own.append(near_points(raw, off[0], K)); yk = None
         for d in (photos, raw):
             f = os.path.join(d, "yard-kinds.json")
             if os.path.exists(f):
                 kinds = json.load(open(f)); kinds = kinds.get("kinds", kinds) if isinstance(kinds, dict) else kinds; yk = list(kinds).index("sky") if "sky" in list(kinds) else None
-        jobs = [(f, f.rsplit(".", 1)[0], yk, int(W["WH"][i, 0]), int(W["WH"][i, 1]), K) for i, f in enumerate(W["files"])]
+        jobs = [(f, f.rsplit(".", 1)[0], yk, int(W["WH"][i, 0]), int(W["WH"][i, 1]), K, (W["R"][i], W["F"][i], W["WH"][i])) for i, f in enumerate(W["files"])]
         with ProcessPoolExecutor(int(K["jobs"])) as ex:
             got = list(ex.map(one_photo, jobs, chunksize=8))
         k = [i for i, g in enumerate(got) if g is not None]; last = None; pl = np.zeros(len(W["C"]), int)
@@ -249,7 +281,14 @@ def make(out, grid, walks, K, say=print):
         say(f"  walk {W['id']}: {W['of']} photos, {W['n']} on the map and apart; the sky's colour found in {len(k)}, {cuts([100 * got[i][1] for i in k], d=0)}% of the picture (20 / 50 / 80%); its ground set on the lidar's, 80% within {off[1] * IN:.0f} in")
         for i in range(len(W["C"])):
             P.append((W["C"][i], W["R"][i], W["F"][i], W["WH"][i], pl[i], got[i][0] if got[i] is not None else None))
-    P = [p for p in P if p[5] is not None]
+    P = [p for p in P if p[5] is not None]; own = np.concatenate(own) if own else np.zeros((0, 3)); keep, bad, share = [], 0, []
+    for p in P:                     # A PHOTO THE WALKS' OWN NEAR POINTS SPEAK AGAINST: something else taken for sky, or its camera is not where it says
+        k, r = in_photo(own, *p[:4], p[5], K); w = float(np.mean(r >= .1)) if len(k) >= K["asked"] else np.nan; share.append(w)
+        if w > K["wrong"]:
+            bad += 1
+        else:
+            keep.append(p)
+    s = np.array(share); say(f"[{time.time() - t0:4.0f} s] EACH PHOTO AGAINST {len(own):,} OF THE WALKS' OWN NEAR POINTS: {np.isfinite(s).sum()} of {len(P)} had {K['asked']:.0f} or more in the picture; standing in its clean sky {cuts(100 * s, (50, 80, 90, 95))}% of them (50 / 80 / 90 / 95% of the photos); {bad} photos over {100 * K['wrong']:.0f}% left out."); P = keep
     if not P:
         say("NO PHOTO HAS A SKY THAT CAN BE READ: nothing made."); return None
     P.sort(key=lambda p: p[4]); C, R, F, WH, pl = (np.array([p[i] for p in P], float) for i in range(5)); pl = pl.astype(np.int64); size = np.array([p[5].shape for p in P], np.int64)
