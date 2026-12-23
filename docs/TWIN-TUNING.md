@@ -13,19 +13,20 @@ Nothing here names a place.
 
 ## 0. In a few lines (kept current)
 
-(2026-12-23, late evening UTC) NOTHING THE MAPS ARE MADE BY HAS CHANGED LIVE YET, but for plain faults mended (5b, 6.4) and the easing of 6.22,
-which the maps take when they are next made. What the twin has said:
+(2026-12-23, night) THE SECOND LOT'S LIVE MAPS ARE MADE FROM WALKS LAID TOGETHER BY THEIR PHOTOS (6.31), with the two faults of 6.28 mended (walls as tall as the tallest thing near; the phone's size lost); the first lot follows. The
+open sky (6.29) is built, its rule chosen, and off until the twin's own frames have judged it in the high air. Nothing else of the maps' making has changed. What the twin has said:
   - WHAT WAS WRONG MOST WAS OUR PLACING, not the phone. The phone's own path is good, 4 to 11 in over a whole walk (6.7), and its depth
     is under 1% of itself off once the page's old lag is taken out, which it can be (6.4, 6.14). But each walk was matched by stretches
     to a reference itself bent by about 8 in, and stood 7 to 21 in off (6.10).
   - THE CURE: the walks tied to one another by their own photos (nothing of the twin or the lidar in it) and solved all at once: 3 to 8 in off on the
     second lot; on the first lot, which has no twin, places seen on two walks go from 17 in apart to under 7 (6.19). It is built into the
-    map's update behind a switch, off until the bench has made both lots' maps by that very step (6.23).
+    map's update (6.23) and live on the second lot (6.31).
   - THE GROUND: with the walks so laid, what they are believed on beats the lidar's for the first time: as good at 2 in, ten times fewer
     places over 6 in off (6.20). Beside believed ground the walks' word is worth half of itself for 4 ft, then nothing (6.22).
   - WALLS "bulge" because walks that disagree are laid over one another, not because of the depth (6.16); laid together they agree better.
   - PLANTS: a third to a half of what the walks add to the lidar's stands in air the twin saw empty (6.18, 6.19); leaving out what was seen
-    from far mends that and spoils the light on the lawn, so it is not done (6.22). Not solved.
+    from far mends that and spoils the light on the lawn, so it is not done (6.22). Where the photos see straight through to the sky is right 99 times in 100 (6.29, the owner's
+    idea) and takes out what is wrong high up; farther tree points bring in as much wrong as right, even where two walks agree (6.29).
   - A PINNED THING (sprinkler head, gutter) landed 30 in off in the middle; with the reference made of laid walks 10 in, and the update then puts it where the walk
     really was (6.27).
   - THE LIDAR (6.13): its ground is good to an inch in the open and 5 to 12 in off beside steps; it was flown nine years before the walks.
@@ -782,5 +783,35 @@ them back by 0.3 to 0.7% of the lawn. WHY JUNE STILL: the map lacks a third of t
 again when the twin's own frames have told it of the high air (scan/tools/tune_sky_modal.py), for now it can judge 1% of what is emptied.
 THE SECOND HALF OF THE OWNER'S IDEA, more of the rough far points and then the shaving: TRIED, AND NOT TAKEN AS IT STANDS (make b11; score s17). The photos' own tree depth used to 39 and 82 ft (13 ft as it stands): right / false
 4,756 / 1,176 and 5,091 / 1,605; shaved (6 in from two) 4,755 / 1,091 and 5,084 / 1,470, beside 4,585 / 960 with the near points alone. So of what the far points add half is wrong, and the sky takes away only a quarter of the
-wrong half: what stands wrongly in FRONT OF ANOTHER TREE is never seen against the sky. The light is farther off with them (April 10: off by 2.6 and 3.2 points of light a cell, 2.3 without). SPECULATION: far points two walks agree on may be another matter.
+wrong half: what stands wrongly in FRONT OF ANOTHER TREE is never seen against the sky. The light is farther off with them (April 10: off by 2.6 and 3.2 points of light a cell, 2.3 without). (Far points two walks agree on: next.)
+THROUGH THE UPDATE'S OWN STEPS (make b14, maps k1; score s19): the walks' plants cut by plants-pool.mjs, the lidar's crowns by the record's own squares (2 ft by 3.3 ft, 11 KB in the map's record). It does what the scorecard's
+shortcut did, a little less of it: right 4,586 as before, false 1,045 -> 1,035; 2,011 cubes emptied, nine in ten of them over 30 ft up; the lawn's light nearer the twin's on 0.4% and farther on 0.1% in June, 1.3 and 0.5 on April 10.
+FAR POINTS TWO WALKS AGREE ON (make b13, b14; maps f12, f25, f12s; plants-pool.mjs --far, bench only): the walks' plants read once more with the photos' depth to 39 or 82 ft, a run kept only where two walks have plant there or a foot
+beside it. HARD: to 39 ft 102 cubes more are right and 66 more wrong (56 with the shaving), so 39% of what it adds is wrong against 48% without the agreeing; to 82 ft 315 and 217. The light: to 39 ft nearer on 1.1% and farther on
+1.8% on April 10, 1.3 and 0.5 in June; to 82 ft 1.6 and 9.5. DECISION: not taken. Two walks agree on wrong places too often: both look along the same open lanes, and a far point lies along its line of sight wherever it is wrong.
+FROM THE FEATURES SESSION (its SHADE-FINDINGS 37, 2026-12-23), of the building footprints suggested to it: on the 12 labelled lots 73% of the columns the shared rule calls building lie inside an Overture outline, but only 23% of what a
+looser split (SOLID_TREE_SPLIT 0.35) would add; so the looser split is not proposed. Outlines as an input to the shared rule would be the owner's call.
+
+### 6.30 A laid walk's parts that nothing ties to the others: their ground's height by themselves (S12 make b15, first lot; 2026-12-23)
+
+LOOKED FOR because one number of the first lot's laid ground had got worse while all the others got better: a single pass against the middle of the others, on 95%, 10.6 in as the maps are, 23.2 in laid.
+HARD, THE CAUSE: walk 1795898565063's second part (9 minutes) crosses almost nothing the other walks saw. The graph leaves such a part where it was, and gives it the height of the part beside it carried over the jump of the phone's tracking; the
+phone's own height is about 6 ft out there (69 in on four in five of its passes). Until the laying each walk was held on the lidar in squares, which hid it; laid walks share ONE height, so it showed. A second walk had 148 such passes.
+MENDED: the graph marks what it could not tie (sd: null), the mover writes the mark beside the pictures and the near looks (twin-onref.mjs nearestOf `loose`), surfaces.py beside each pass, and ground-fix.mjs holds those passes by themselves, as an unlaid
+walk is held (splitLoose). A part laid on an earlier night keeps the sureness it had then (walk_graph.py as_today). Way back: `old: groundparts`.
+| the first lot | as the maps were | laid, before this | laid, with it |
+|---|---|---|---|
+| squares believed | 732 | 968 | 1,038 |
+| one pass against the others, 50 / 80 / 95% in | 2.2 / 5.4 / 10.6 | 2.0 / 5.3 / 23.2 | 1.9 / 4.5 / 10.4 |
+| the walks against themselves | 1.2 / 1.9 / 3.5 | 1.0 / 2.2 / 4.8 | 1.0 / 2.2 / 4.0 |
+The log now tells every walk against the others, so that such a part is seen at once ("EACH WALK AGAINST THE OTHER WALKS"). The second lot has almost none of it (nearly all its walking is tied).
+NOT MENDED, SAID: the 3D view of every walk together still draws such a part at the height the phone had there, as it always did.
+
+### 6.31 Live: the second lot's maps made from the laid walks; and an update in half an hour (S4 51425115928, 51458997716; S12 packs pk2, pk3; 2026-12-23)
+
+THE SECOND LOT IS LIVE WITH ITS WALKS LAID TOGETHER since 6:35 pm Eastern (S4 51458997716; the afternoon's run was made with the faults of 6.23 and is written over). HARD: all five walks laid, 89% of the walking moved; places two walks share, seen by no solve,
+15.3 / 26.7 / 35.5 in apart before, 3.9 / 8.9 / 20.2 after; the ground believed on 3,183 squares, a pass off by 1.2 / 2.9 / 6.7 in, the walks against themselves 0.8 / 1.5 / 2.7; the walls of walk 1796247961444 back in; one pinned thing moved 48 in to where the
+walk really was; the phone's reference made from the laid walks (the one before kept for good). The owner has erased nothing on that map.
+HOW LONG AN UPDATE TAKES: 2 h 37 -> 34 min. 2 h 20 of it was asking the store for 17,000 small parts one at a time. Each walk's parts are now kept in the bucket as one file too (twin-r2.mjs `pack`; checked against the list of parts, and made again when it
+differs), read through the store's own fast door (S3), else as before. Both lots' walks are packed.
 
