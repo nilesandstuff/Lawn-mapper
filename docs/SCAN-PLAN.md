@@ -10726,3 +10726,42 @@ WHAT IS BUILT:
     both; a reload shows the same count; a save of 80,000 points is about 6 KB.
 NOT KNOWN: whether it is smooth on the owner's phone (a desktop browser says nothing of that); what else the owner
 meant by "buggy".
+
+212, continued (2026-12-23, later): THE POLE'S TOP MADE UP AT THE OWNER'S WORD, AND THE VIEW locked2. The owner
+(CLAUDE.md has the words): "fake the top part of the pole... The little pole, that was used as one end of two
+different measurements... copy and paste the pole as it's visible in the lower 5 feet of it, and extend that up to
+the current height that the distorted pole currently reaches (after my erases). You can do it destructively."
+HOW (scan/tools/view_mend.py, workflow S11 scan-view.yml): on the PAGE'S OWN FILE of fill15, nothing fused again. Every
+point the owner rubbed out is left out for good; the one place two tapes end at is the pole; what stands within 24 in
+of the plumb line through its middle, from 5 ft up to 2.5 ft over the new top, is taken out of every layer of the
+video's; the pole's own points between 0.8 and 5 ft are copied straight up seven times over. The copies are a layer of
+their own, "The pole's top, copied up from its own lower part (made up at the owner's word, not measured)": a made-up
+piece is not to pass for a measured one, and THE REFERENCE CHECKS NOTHING THERE.
+HARD, as measured in fill15 after the rubbing out (S11 51281329311, a look; heights over the ground at its foot):
+  - rubbed out by the owner: 221,773 points in the file, 221,954 found (two layers can hold one place): locked 37,206;
+    added 98,154; added from carried cameras 86,195; taken out by the bars 201; matched 48; seen through 150.
+  - one place where two tapes end, tapped 3.1 and 3.2 ft up. Between 0.5 and 5 ft it is NOT a thin pole: 1,190 points,
+    half within 4.9 in of a plumb line through their middle and 90% within 5.9 in (a post about 9-10 in across), and
+    nothing else within 2 ft of it. The other walk added 16-45 points per half foot between 1 and 3.5 ft, on its skin.
+  - above 5 ft the locked points thin and drift: 3.5 in spread and 1 in off the plumb line at 6 ft; 2 in spread and
+    6-7 in off at 11-12 ft; nothing at 12.5 ft; a clump again 14-20.5 ft (up to 145 points per half foot, 4 in spread,
+    7-9 in off); pieces at 24, 25.5, 26.5-27.5 ft and a few at 32-33 ft, all 8-10 in off on the same side. The other
+    walk drew a thin column (1-2 in spread) 5-7 in from the locked one between 7.5 and 18 ft, and another 27-34.5 ft
+    that stands 14-18 in from the locked pieces. From 32 to 36.5 ft there is wider stuff 1-2 ft from the line. Nothing
+    from 36.5 to 45 ft.
+  - so "the height the distorted pole reaches" has three readings: 20.5 ft (solid), 27.5 ft (pieces on its own line),
+    34.5 ft (the last points within a foot of the line). 34.5 WAS TAKEN, because the pole's own line has points at
+    32-33 ft and because a top too high can be rubbed out by the owner and a top too low cannot be put there.
+  - made (S11 51281886458): 4,563 points taken out (locked 2,613; added 1,179; taken out by the bars 386; matched 385);
+    8,001 copied up from 1,143 (within 9.4 in of the plumb line, 4.21 ft a copy). The page, 56.2 MB: locked
+    3,817,483; seen through 7,205 and 32,410; added 2,465,908; added from carried cameras 1,630,812; taken out by the
+    bars 1,251,058; matched 867,501; the made-up top 8,001.
+THE VIEW locked2 of walk 1797627607573 is that page, the other walk's two layers named "locked with the view
+locked2". It is not to be made again under that name (S11 refuses a name that exists); fill15 and its rubbed-out file
+stay as they are.
+NOT KNOWN: which of the three heights the owner meant (it is the owner's to say on a look); what the thin column
+27-34.5 ft and the wider stuff 32-36.5 ft are (the top of the pole with what hangs on it, or branches); whether the
+copies' seams (each 4.21 ft) show.
+NOT BUILT: a later filling against locked2. The fill reads the locked drawing from the fusing kept on the Modal volume
+(tsdf7) less a rubbed-out file; locked2 is a page (whole centimetres) with another walk's layers and a made-up piece
+in it, and a filling against it has to read the page and must leave the made-up layer out of what it is gated on.

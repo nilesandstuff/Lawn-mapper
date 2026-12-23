@@ -344,7 +344,15 @@ with the way the dots are positioned... I accidentally created a few gaps in the
 misplaced swipes that i didn't notice until later... So i don't want to undo everything else I've done. Can you give me
 a return brush? And do something about how buggy the page is? And move the brush/eraser tools to the very top of the
 page just under the viewer so I don't have to keep scrolling up and down". So what the owner rubbed out in fill15 is
-kept (erased-reference-fill15.json on the locked walk's twin) and fill15 is not made again under that name. AND THE DECK SLATS smoothed into a wall by the
+kept (erased-reference-fill15.json on the locked walk's twin) and fill15 is not made again under that name. AND ONE
+THING MADE UP BEFORE THE LOCKING (the owner, 2026-12-23): "So I've done all of the erasing I can do. Last thing I want
+to do before locking it: i need you to fake the top part of the pole... The little pole, that was used as one end of two
+different measurements. The pole got all messed up near the top... So could you basically just copy and paste the pole
+as it's visible in the lower 5 feet of it, and extend that up to the current height that the distorted pole currently
+reaches (after my erases). You can do it destructively." Done as the view locked2 (docs/SCAN-PLAN.md 212, the last
+block; scan/tools/view_mend.py): fill15 less what was rubbed out, the pole's top a layer that says it is made up, not
+measured. locked2 is not made again under that name; a later locking takes a new name. Nothing else is to be made up in
+a reference without the owner's word for that thing. AND THE DECK SLATS smoothed into a wall by the
 fuse's slant change (tsdf4 to tsdf7) are "an acceptable cost": "not good enough to be worth trying to get back to, so
 we'll leave it alone".
 
