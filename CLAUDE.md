@@ -324,7 +324,21 @@ be able to fix other issues... Are the new ground points sitting at different he
 the new walk disagrees about the position of the phone at the time that it saw that ground? Or is it legitimately just
 that the new walk estimated the depth wrong at those spots? I have a feeling that it's more the former option... Which
 is a harder problem to chase, but I think it's worth chasing if that's the case". So a fault seen in a view is MEASURED
-to its cause (the camera's place, or the depth, apart) before a step is built that hides it. AND THE DECK SLATS smoothed into a wall by the
+to its cause (the camera's place, or the depth, apart) before a step is built that hides it. AND OF fill13 (the owner, 2026-12-22, night): "your fixes did improve some of the worst ground. There's still a few floating
+patches of ground both above and below locked ground. So the new ground seems to have done poorly in areas that were
+already well seen"; "it's really hard to give feedback because there's just so much going on and theres so much that
+seems like an issue in one spot but was done well in other spots"; "there's 2 poles that were seen from atleast 3
+sides, but they're placed up to a foot away from the poles from the locked walk... Those are the same poles that were
+used in tape measurements", and then: "The poles are correct in fill9". AND HOW THE SECOND CAPTURE WAS WALKED: "in areas
+that were covered well by the locked walk, I angled the camera much higher on average, to get better looks at trees
+and buildings... So A. The ground genuinely did get less looks overall. B. There was probably less to match with for
+loop closures and colmap in general." AND A MORE TRADITIONAL PIPELINE, asked of: "I wonder if there's a more
+traditional pipeline that might get us better results. A user in the photogrammetry subreddit mentioned that they'd be
+curious about how Metashape would handle these videos. Is that something worth trying? Is it possible to use it on
+mobile, and is there a free trial?" (Answered: desktop only; a 30-day full trial; whether it can be run without a
+screen on a rented machine under the trial is not known.) SO THE OWNER IS NOT TO BE ASKED TO HUNT FAULTS VIEW BY VIEW: a
+change is checked here first by a measure that needs no look (the tape points as landmarks, the ground's layering),
+and a view is sent when the measures say it is better. AND THE DECK SLATS smoothed into a wall by the
 fuse's slant change (tsdf4 to tsdf7) are "an acceptable cost": "not good enough to be worth trying to get back to, so
 we'll leave it alone".
 

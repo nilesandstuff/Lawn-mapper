@@ -10637,3 +10637,25 @@ fetched from fill12's fusing): added 3,299,250; from carried cameras 2,699,680; 
 taken out 777,475.
 MODAL: five fillings from the kept depth (the measuring one, fill10, fill11, fill12 and one more) about $1.20; fetched
 goes, cents. RUNNING TOTAL ABOUT $43.80 of $65.
+
+212, continued (2026-12-22, night): THE CAMERAS' SHIFT ONTO THE TWIN MOVED GOOD CAMERAS, AND IS OFF. The owner's look
+at fill13: two poles "seen from atleast 3 sides... placed up to a foot away from the poles from the locked walk...
+the same poles that were used in tape measurements"; then "The poles are correct in fill9" (the last view before the
+shift). BUILT TO CHECK IT WITHOUT A LOOK (video_ref do_align, "THE OWNER'S TAPE POINTS AS LANDMARKS"): at each end of a
+tape kept in the walk's frame, whether the locked thing there is a thin upright or a surface, and how far off the
+other walk drew it (a pole: the middle of the other walk's densest clump within 2.5 ft, across the ground; a surface:
+along its own upright). HARD: on a made-up pole drawn 10.6 in off it reads 10 in. On fill13 (S10 fetched): ten places;
+the two poles 11 in and 12 in off; two surfaces 0.3 and 0.2 in off in the middle (their points spread 9.9 and 9.6 in);
+at six the other walk drew nothing within a foot. So the measure agrees with the owner's eye, and the shift
+(fill_frames' refine, 718 cameras moved the whole foot allowed) is switched off; the field's cut-off is back to 2 in.
+fill14 (S10 51206661675) is that. STILL STANDING from the day: the twin drawn into a frame without its near lean
+(known_in), each new frame's depth held place by place to the solver's points, the ground's one sheet at its heaviest
+height.
+THE OWNER ON HOW THE SECOND CAPTURE WAS WALKED (CLAUDE.md): the camera angled much higher where the locked walk had
+covered well, so the ground got fewer looks there and the solver less to match. NEXT, the camera's place where it is
+truly off: only one new frame in five had a direct tie to a frame of the locked walk, the ties found by likeness of
+picture alone (the vocabulary's 60 nearest); with every new frame's place now known to a foot or so, each can be
+matched against the locked frames taken NEAR it, and the placing run again on those ties. Judged by the landmarks.
+METASHAPE (the owner's question): desktop only; a 30-day full trial; whether the trial can be run without a screen on
+a rented machine is not known. What it would do otherwise: both walks' cameras solved together, and depth by matching
+pixels between frames (no learned depth: no frame-by-frame layers; holes on snow, blank walls, thin limbs).
