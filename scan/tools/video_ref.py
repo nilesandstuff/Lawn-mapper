@@ -851,7 +851,7 @@ def good_look(frames, passes, spread=None):
     return sc >= 1.5
 
 
-def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), least=300, looks=None, fair=0.6, small=40, sure=None, far=2.0, far_least=100):
+def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), least=300, looks=None, fair=0.6, small=40, sure=None, far=2.0, far_least=100, take_before=False):
     """WHICH OF THE POINTS ANOTHER WALK WOULD ADD ARE TAKEN, BY WHAT STANDS THERE (docs/SCAN-PLAN.md 212; the owner,
     2026-12-21: "a higher bar for number of new points seen in different frames for areas that were seen well... But
     still keep the bar lower for trees, but match shapes that were previously seen"). Fp (n,3) the new points, Fseen
@@ -971,7 +971,13 @@ def fill_bars(Fp, Fseen, L, Fc=None, near=0.3, tree=1.0, bars=(3.0, 1.0, 0.5), l
             c = Fc.astype(np.int32)
             notsky = ~((c[:, 2] > c[:, 0] + 25) & (c[:, 2] > c[:, 1] + 8) & (c[:, 2] > 120))
         kind = np.where(mk, 3, kind).astype(np.int8)
-        take = np.where(mk, gl & notsky & (Fseen >= bars[1]), take)
+        # (`take_before` OFF, 2026-12-22: what stands a little before a surface the locked walk saw well was taken on a very
+        # good look, for a deck's boards before a wall. The owner, of the boards: "No significant change... which is
+        # fine"; of what was seen already: "phantoms/noise on buildings and trees", "the new ground seems to have done
+        # poorly in areas that were already well seen". At the owner's tape points the other walk's points lay 1 to
+        # 4.5 in off well-seen locked surfaces, by the hundred. So where the locked walk saw a thing well, another
+        # walk adds nothing just before it; the points are in the layer taken out, to be looked at.)
+        take = np.where(mk, gl & notsky & (Fseen >= bars[1]) & bool(take_before), take)
         fill_bars.said.update(before=int(mk.sum()), before_taken=int((mk & take).sum()))
     return take, kind
 
@@ -1598,6 +1604,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
     try:
         tpl_ = [t for t in (json.load(open(os.path.join(twin, "tapes.json"))).get("tapes") or []) if t.get("w") == 1 and t.get("a") and t.get("b")]
         newp_ = np.concatenate([P_ for nm_, P_, c_ in fill_layers if nm_.startswith("Added by another walk") and len(P_)]) if any(nm_.startswith("Added by another walk") and len(P_) for nm_, P_, c_ in fill_layers) else np.zeros((0, 3))
+        outp_ = np.concatenate([P_ for nm_, P_, c_ in fill_layers if "taken out" in nm_ and len(P_)]) if any("taken out" in nm_ and len(P_) for nm_, P_, c_ in fill_layers) else np.zeros((0, 3))
         if tpl_ and len(newp_) and len(dref):
             from scipy.spatial import cKDTree as _TT
             ends_ = np.unique(np.round(np.array([e_ for t in tpl_ for e_ in (t["a"], t["b"])], np.float64), 2), axis=0)
@@ -1635,8 +1642,15 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                         out_.append("a surface: the other walk drew nothing within a foot"); continue
                     sd_ = (n3_ - Lp_.mean(0)) @ nrm_
                     out_.append(f"a surface ({'lying' if abs(nrm_[1]) > 0.8 else 'upright' if abs(nrm_[1]) < 0.35 else 'sloping'}): {abs(np.median(sd_)) * IN:.1f} in off in the middle, its points spread {(np.percentile(sd_, 90) - np.percentile(sd_, 10)) * IN:.1f} ({len(n3_):,} points)")
+            # (and how many points of the other walk stand within a foot of each place, taken and taken out: a second copy
+            # of a thing shows as hundreds where a clean filling shows next to none, since what the locked walk saw
+            # well there is not drawn again)
+            tO_ = _TT(outp_) if len(outp_) else None
+            t3_ = _TT(newp_)
+            near_n = [len(t3_.query_ball_point(E_, 0.30)) for E_ in ends_]
+            near_o = [len(tO_.query_ball_point(E_, 0.30)) if tO_ is not None else 0 for E_ in ends_]
             if out_:
-                print(f"  THE OWNER'S TAPE POINTS AS LANDMARKS ({len(ends_)} places tapped on the locked twin; what the other walk drew there, from the locked thing): " + "; ".join(out_) + ".")
+                print(f"  THE OWNER'S TAPE POINTS AS LANDMARKS ({len(ends_)} places tapped on the locked twin; what the other walk drew there, from the locked thing): " + "; ".join(out_) + f". The other walk's points within a foot of each place, taken: {near_n} (in all {sum(near_n):,}); taken out by the bars: {near_o} (in all {sum(near_o):,}).")
     except Exception as e:
         print(f"  (the tape points could not be used as landmarks: {type(e).__name__}: {str(e)[:160]})")
     R_all = np.concatenate([ref, dref]) if len(dref) else ref
