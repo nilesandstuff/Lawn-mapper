@@ -253,3 +253,37 @@ together by itself (in a wood any frame gives dozens of chance matches). By walk
   - The second capture's frames against the locked walk's alone: 49 told, 1.9 / 4.2 / 12.2 in.
 DECISION: the phone's length, the captures' bend; the full run is S12 51310880532 (run "full1").
 MODAL: three trials about $0.75. The running total is kept in docs/SCAN-PLAN.md 195.
+
+### 6.4 The lag of the old walks CAN be undone, and how good the phone's depth is once it is (S12 51324504344, 51325129792)
+HARD, on all six sets of the second lot, no twin used:
+  - The proof is as clean on real walks as on made-up ones: the best batch's share of points on a grid has two separate
+    humps, and 99-100% of the batches of live points have their own depth frame's camera told, to 0.005 degree and a
+    fifth of a millimetre by their own points. The phone's own word (the near looks carry their frame's place) agrees
+    within 3 mm for 79-83% of them, for 0% of cameras put 30 mm off.
+  - A picture's depth came from a frame 3.5 to 4.6 degrees and 5 to 12 in away in the middle, 17 to 21 degrees and 19 to 30 in
+    on one in twenty.
+  - PUT BACK for 58-68% of the raw grids of the five old walks (the rest came from a snapshot no batch was made of).
+  - WHAT IT WAS WORTH, the grids against the clean live points of OTHER moments of the same walk, how unlike in depth
+    (50 / 80 / 95%): as written 3.8-5.1 / 8.2-10.7 / 17.5-23.2%; put right 0.6-0.8 / 1.0-1.5 / 1.8-2.9%. So ARCore's raw depth
+    agrees with itself over a walk to under 1% in the middle: MOST OF WHAT WAS TAKEN FOR ITS NOISE IN SCAN-PLAN 125-192
+    WAS THE LAG. (With itself: whether it is right is the twin's to say, 6.6 on.)
+  - TODAY'S PAGE, by the replay: 29 of 1,602 grids of pictures marked mended are still written the old way, and 202 of 555
+    smoothed grids cannot be told. Use only rows with `ok`.
+SCAN-PLAN 193's "the old grids cannot be repaired" is WITHDRAWN for about three in five of them.
+SPECULATION: the rest could be placed by sliding their camera along the track until the grid fits the walk's own clean
+points (choosing among known cameras by likeness was right 96-98% of the time). Not built: new walks do not need it.
+
+### 6.5 The clean twin, and how far it can be trusted (S13 51324537026, 51325915412, run c1)
+HARD, inches, each capture's depth pictures held only to its OWN solve's points:
+  - GROUND: one pass is good to 0.7 (locked walk) and 1.0 (second capture); capture against capture 1.0 / 2.3 / 4.9 apart,
+    of which 1.1 is shared and does not average out. 28,154 sq ft of ground, 8,634 squares may judge a height, 697 are
+    SURE. Steady difference -0.2 (snow and placing together).
+  - WALLS: 25 faces, 2,800 sq ft trusted, their place known to 0.8 / 1.0 / 1.2; the captures 0.8 / 1.4 / 2.8 apart on 31
+    faces. 5 phantoms told and left out, 10 double sheets that judge nothing.
+  - AIR: 0.00-0.03% of known flat things called empty; it finds 71-95% of the empty places it was tried on, so what it does
+    not call empty says nothing.
+  - TRUNKS ARE POOR: 10 of 46 seen by two passes, two may judge a place. CROWNS: 5% of their parts have a sure outside.
+    The clean twin cannot judge a crown's outline by itself; the air, cell by cell (M0), has to.
+  - TAPES on it: +5.9, +3.6, +1.3, -6.7, +5.0 in.
+  - THE LIDAR ALONE COULD PLACE IT ONE WAY ONLY (one pair of opposite walls seen whole): 38 in unsure the other way.
+DECISION: the twin is laid on the map by the walks' photos instead (tune_tie.py), the lidar's answer beside it as a check.
