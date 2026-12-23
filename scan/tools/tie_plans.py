@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""TWO WAYS OF PLACING THE SAME WALKS, JUDGED BY THEIR OWN PHOTOS (core session, 2026-12-23; docs/TWIN-TUNING.md 6.23).
+
+  python -I scan/tools/tie_plans.py <ties.npz> <folder> <name,name> <walk> ...
+
+<folder>/plan-<name>/<walk>/onref.json is where each way puts the walk, <folder>/raw-<walk> the walk as the phone sent it (its track says how far it had
+walked at each second). A photo tie (photo_ties.py) is one spot of the lot seen from two walks: how far apart the two stand on the map is how far the
+placing is wrong about them, together. Neither way ever saw a tie, so both may be judged by all of them. Only ties BOTH ways place are counted, so that a way does
+not win by leaving out what it does badly; how many each places is said beside. On the plan, in inches; nothing of where.
+"""
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tune_lag as TL  # noqa: E402
+import walk_graph as WG  # noqa: E402
+
+IN = 39.3701
+
+
+def odo_at(raw, t):
+    a = np.concatenate([np.fromfile(p, "<f4")[:os.path.getsize(p) // 40 * 10].reshape(-1, 10) for p in TL._parts(raw, "track", "bin")]).astype(float)
+    a = a[np.isfinite(a[:, :2]).all(1)]; a = a[np.argsort(a[:, 0], kind="stable")]
+    return np.interp(t, a[:, 0], a[:, 1])
+
+
+def put(plan, odo, P):
+    """session x, y, z at these metres walked -> the map's e, n (nan where the way places nothing)"""
+    if not os.path.isfile(os.path.join(plan, "onref.json")):
+        return np.full((len(P), 2), np.nan)
+    M = WG.today(dict(raw=plan), odo); c, s = np.cos(M[:, 0]) * M[:, 3], np.sin(M[:, 0]) * M[:, 3]; x, y = P[:, 0], -P[:, 2]
+    return np.stack([c * x - s * y + M[:, 1], s * x + c * y + M[:, 2]], 1)
+
+
+def main(ties, top, names, ids):
+    Z = np.load(ties); all_ = [str(x) for x in Z["walks"]]; D = {}; two = Z["wa"] != Z["wb"]
+    for n in names:
+        e = {}
+        for side in "ab":
+            w, t, P, out = Z[f"w{side}"], Z[f"t{side}"], Z[f"P{side}"], np.full((len(Z["wa"]), 2), np.nan)
+            for i, x in enumerate(all_):
+                m = w == i
+                if x in ids and m.any():
+                    out[m] = put(os.path.join(top, f"plan-{n}", x), odo_at(os.path.join(top, f"raw-{x}"), t[m]), P[m])
+            e[side] = out
+        D[n] = np.hypot(*(e["a"] - e["b"]).T) * IN
+    both = two & np.all([np.isfinite(D[n]) for n in names], 0)
+    q = lambda v: "/".join(f"{x:.1f}" for x in np.percentile(v, [50, 80, 95])) + f" in, over 2 ft {100 * np.mean(v > 24):.0f}%" if len(v) else "none"  # noqa: E731
+    print(f"SPOTS SEEN ON TWO WALKS, HOW FAR APART EACH WAY PUTS THEM: {both.sum():,} placed both ways of {two.sum():,}")
+    for n in names:
+        print(f"  {n}: places {np.isfinite(D[n][two]).sum():,}; apart {q(D[n][both])} (50 / 80 / 95%)")
+    for i, x in enumerate(all_):
+        m = both & ((Z["wa"] == i) | (Z["wb"] == i))
+        if x in ids:
+            print(f"  walk {x}: {m.sum()} ties; " + "; ".join(f"{n} {q(D[n][m])}" for n in names))
+    d = D[names[1]][both] - D[names[0]][both] if len(names) > 1 else np.zeros(0)
+    if len(d):
+        k = np.stack([Z["wa"][both], Z["wb"][both], np.floor(Z["ta"][both] / 10)], 1); _, g = np.unique(k, axis=0, return_inverse=True); g = g.ravel(); mid = np.array([np.median(d[g == j]) for j in range(g.max() + 1)])
+        print(f"  {names[1]} against {names[0]}, by spells of 10 s with one other walk ({len(mid)}): nearer by an inch or more in {100 * np.mean(mid < -1):.0f}%, farther in {100 * np.mean(mid > 1):.0f}%, the middle {np.median(mid):+.1f} in")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2], sys.argv[3].split(","), sys.argv[4:])

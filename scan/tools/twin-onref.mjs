@@ -366,7 +366,7 @@ async function placeIt(dir, refFile, plan) {
   const own0 = fitOf(live);
   // (a walk its own single fit already places is left to it, as before: only a walk with NO fit is tried a stretch at a time)
   if (!ref) { if (own0.ok || !byOwn(dir, marks, g, own0, 'the map has no reference')) console.log('On the reference: NOT done (the map has no reference); left by its own fit.'); return false; }
-  const res = placeOnShape(ref, twinPoints(dir), marks, []);
+  const res = placeOnShape(ref, twinPoints(dir), marks, [], { sized: process.env.PLAN_SIZED === 'yes' });
   const own = fitOf(live);
   const ok = res.windows.filter((w) => w.T);
   // a walk with no stretch at all (0 of 0) was taken as placed and ranked with the well placed (2026-11-27 repool run)

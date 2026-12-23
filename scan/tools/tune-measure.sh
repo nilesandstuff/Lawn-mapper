@@ -10,6 +10,7 @@
 #   tune-measure.sh photos [<knob>=<value> ...] [placed=<run>]     the walks tied by their own photos (photo_ties.py), judged by the twin when placed= is given
 #   tune-measure.sh refs  [graph=<run>]    the map's reference made from the walks where they lie, each walk left out in turn (reference-laid.mjs try), kept as a graph
 #   tune-measure.sh saves made=<map name>    which save the walks are tied to, and what lies past its line
+#   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
 #   tune-measure.sh lay                 all of it as the map's update does it (lay-walks.sh), kept as a graph
 #   (graph=<run> beside ground's words: the walks as that has them)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
@@ -72,6 +73,16 @@ if [ "$WHAT" = photos ]; then
   [ -f "ties-$RUN.npz" ] || exit 1
   node scan/tools/tune-r2.mjs put "ties-$RUN.npz"
   [ ${#PL[@]} -gt 0 ] && python -I scan/tools/tune_ties.py "ties-$RUN.npz" "${PL[@]}" 2>&1 | cut -c1-890; exit 0
+fi
+if [ "$WHAT" = plans ]; then
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; T=""; for w in "$@"; do case "$w" in ties=*) T="${w#*=}" ;; esac; done; [[ "$T" =~ ^[a-z0-9]{1,20}$ ]] || { echo "ties=<run>"; exit 1; }
+  node scan/tools/tune-r2.mjs get got "ties-$T.npz" > /dev/null || exit 1; mkdir -p plan-now plan-sized; IDS=()
+  for W in ${WALKS//,/ }; do
+    node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; IDS+=("$W")
+    for P in now sized; do rm -f "raw-$W/onref.json"; echo "$W, $P:"; PLAN_SIZED=$([ $P = sized ] && echo yes) node scan/tools/twin-onref.mjs --plan "raw-$W" 2>&1 | cut -c1-330; mkdir -p "plan-$P/$W"; [ -f "raw-$W/onref.json" ] && cp "raw-$W/onref.json" "plan-$P/$W/onref.json"; done
+  done
+  echo "=============================================================="
+  python -I scan/tools/tie_plans.py "got/ties-$T.npz" . now,sized "${IDS[@]}" 2>&1 | cut -c1-600; exit 0
 fi
 if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=()
