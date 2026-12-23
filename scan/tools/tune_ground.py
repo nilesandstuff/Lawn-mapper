@@ -640,10 +640,10 @@ def live(runs, lot):
     """The real rule on these runs: {name: [(P, own)...] or (ground, trust) of the whole map} -> name: dict(ground, trust, fused, from) of the whole map"""
     e = lambda a, t: base64.b64encode(np.ascontiguousarray(a, t).tobytes()).decode(); job = dict(w=lot.w, h=lot.h, lidar=e(lot.g, "<f4"), runs=[])
     for nm, r in runs.items():
-        opts = {}
+        opts, fuse = {}, None
         if isinstance(r, dict):
-            opts, r = r["opts"], r["walks"]
-        job["runs"].append(dict(name=nm, ground=e(r[0], "<f4"), trust=e(r[1], "u1")) if isinstance(r, tuple) else dict(name=nm, opts=opts, walks=[dict(k=e(own[0], "<i4"), z=e(own[1], "<f4"), sk=e(P["k"], "<i4"), sz=e(P["z"], "<f4")) for P, own in r]))
+            opts, fuse, r = r.get("opts", {}), r.get("fuse"), r["walks"]
+        job["runs"].append(dict(name=nm, fuse=fuse, ground=e(r[0], "<f4"), trust=e(r[1], "u1")) if isinstance(r, tuple) else dict(name=nm, opts=opts, fuse=fuse, walks=[dict(k=e(own[0], "<i4"), z=e(own[1], "<f4"), sk=e(P["k"], "<i4"), sz=e(P["z"], "<f4")) for P, own in r]))
     with tempfile.TemporaryDirectory() as d:
         a, b = os.path.join(d, "job.json"), os.path.join(d, "out.json"); json.dump(job, open(a, "w"))
         try:
@@ -1314,6 +1314,19 @@ def against(lot, S, O, t, k, on0, J0, J, on, stood):
         say(f"   WHAT THE MAPS THEN GET (fuseGround), {nm}: " + "; ".join(f"{w} {v[0]:,} sq ft judged, half an inch or more nearer the twin than the lidar on {v[1]:.0%} and farther on {v[2]:.0%}, {v[3] / IN:.1f} in on 80% against the lidar's {v[4] / IN:.1f}" for w, v in r.items() if w != "believes") + ".")
         if nm in ONE_WAY or nm == "today's rule":
             O["maps"][nm]["easing"] = easing(S, lot, x, say, f", {nm}")
+            on2 = (x["was"] == 2).astype("u1") * 2; ways = live({f"whole for {a_} ft, let go over {b_} more": dict(fuse=dict(hold=a_, feather=b_), walks=(x["ground"].astype("f4"), on2)) for a_, b_ in EASE}, lot); O["maps"][nm]["ways"] = {}
+            for w, y in ways.items():
+                m = (y["was"] == 3) & f; wide = (~np.isin(x["was"], (0, 2))) & f & by_a_believed(x, lot, 9); z_ = off(S, np.arange(len(lot.g)), y["fused"])[0]
+                O["maps"][nm]["ways"][w] = r_ = [int(m.sum()), *(float(np.quantile(np.abs(v), .8)) if len(v) else np.nan for v in (z_[m], e[m], z_[wide], e[wide]))]
+                say(f"     eased {w}: {r_[0]:,} sq ft judged, {r_[1] / IN:.1f} in on 80% (the lidar {r_[2] / IN:.1f}); over every square within 9 ft of a believed one {r_[3] / IN:.2f} (the lidar {r_[4] / IN:.2f}).")
+
+
+EASE = ((2, 6), (0, 8), (0, 6), (0, 5), (0, 4), (0, 3), (1, 4))       # fuseGround's hold and feather, tried; the first is today's
+
+
+def by_a_believed(x, lot, ft):
+    from scipy import ndimage as nd
+    return (nd.distance_transform_edt((x["was"] != 2).reshape(lot.h, lot.w)) <= ft).ravel()
 
 
 def easing(S, lot, x, say, nm=""):

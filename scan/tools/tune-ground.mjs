@@ -6,6 +6,7 @@
  *
  * job: { w, h, lidar, runs: [{ name, walks: [{ k, z, sk, sz }], opts }           today's rule: poolPasses, then fuseGround
  *                          | { name, ground, trust }] }                          another rule's ground, through fuseGround alone
+ * (fuse: fuseGround's own options, { feather, hold }, for that run; none = its defaults)
  * out: { runs: { <name>: { ground, trust, fused, from, passed, twice, believed } } }
  * Arrays are base64 of their little-endian bytes: k, sk Int32; z, sz, lidar, ground, fused Float32; trust, from Uint8.
  */
@@ -24,7 +25,7 @@ for (const r of job.runs) {
   const p = r.walks
     ? poolPasses(r.walks.map((d) => ({ k: read(d.k, Int32Array), z: read(d.z, Float32Array), ...(d.sk ? { sk: read(d.sk, Int32Array), sz: read(d.sz, Float32Array) } : {}) })), lidar, w, h, { agreeM: AGREE_M, ...(r.opts || {}) })
     : { ground: read(r.ground, Float32Array), trust: read(r.trust, Uint8Array) };
-  const f = fuseGround(p.ground, lidar, w, h, { ok: true, offsetM: 0, believed: true }, { trust: p.trust });
+  const f = fuseGround(p.ground, lidar, w, h, { ok: true, offsetM: 0, believed: true }, { trust: p.trust, ...(r.fuse || {}) });
   runs[r.name] = { ground: write(p.ground), trust: write(p.trust), fused: write(f.ground), from: write(f.from), passed: p.passed, twice: p.twice, believed: p.believed };
 }
 writeFileSync(outFile, JSON.stringify({ runs }));
