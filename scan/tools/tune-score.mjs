@@ -66,8 +66,8 @@ const say = (s) => console.log(s.length > 890 ? `${s.slice(0, 887)}...` : s);
 /* The twin's verdict on a cell (tune_evidence.py writes these numbers). */
 export const NOT_SEEN = 0, PLANT = 1, BUILT = 2, EMPTY = 3;
 export const LOCK_FOLD = 3;
-export const SOURCES = ['boxes', 'seen', 'seenHigh', 'clearHigh', 'structures', 'ground', 'moves'];
-const WHAT = { change: 'THE CHANGE, against the record it is to replace', boxes: 'plant the walks saw (boxes; the trees left where the lidar has them)', seen: 'air open from the ground (seen)', seenHigh: 'air open over 8 ft (seenHigh)', clearHigh: 'air empty in any season (clearHigh)', structures: 'walls and decks (structures)', ground: 'the walks\' ground (cover)', moves: 'whole trees moved' };
+export const SOURCES = ['boxes', 'seen', 'seenHigh', 'clearHigh', 'structures', 'ground', 'sky', 'moves'];
+const WHAT = { change: 'THE CHANGE, against the record it is to replace', boxes: 'plant the walks saw (boxes; the trees left where the lidar has them)', seen: 'air open from the ground (seen)', seenHigh: 'air open over 8 ft (seenHigh)', clearHigh: 'air empty in any season (clearHigh)', structures: 'walls and decks (structures)', ground: 'the walks\' ground (cover)', sky: 'the air the photos see straight through to the sky (skyOpen)', moves: 'whole trees moved' };
 const BANDS_FT = [0, 3, 8, 15, 30, 1e9];                       // heights over the lidar's ground
 const bandName = (b) => (BANDS_FT[b + 1] > 1e8 ? `over ${BANDS_FT[b]} ft` : `${BANDS_FT[b]}-${BANDS_FT[b + 1]} ft`);
 const NEAR_FT = [0, 6.6, 13, 20, 33, 66, 1e9];                 // level distance to the nearest place a walk's phone stood
@@ -206,10 +206,11 @@ export async function sidesOf(plants, origin, grid) {
     openBare: await one('clearHigh', plants.clearHigh, () => FUSE.openHighFromSeen(plants.clearHigh, origin, grid)),
     built: await one('structures', plants.structures, () => FUSE.structuresFromWalk(plants.structures, origin, grid)),
     walkGround: await one('cover ground', plants.cover, () => FUSE.walkGroundFromCover(plants.cover, origin, grid)),
+    sky: await one('skyOpen', plants.skyOpen, () => FUSE.skyFromPlants(plants.skyOpen, origin, grid)),
   };
 }
 
-const ARG = { seen: 'open', seenHigh: 'openHigh', clearHigh: 'openBare', structures: 'built', ground: 'walkGround' };
+const ARG = { seen: 'open', seenHigh: 'openHigh', clearHigh: 'openBare', structures: 'built', ground: 'walkGround', sky: 'sky' };
 /** One way of fusing: 'lidar' (alone), 'all', or everything less the source named. */
 export function fuseAs(name, lidar, plants, origin, sides, F, Fstill) {
   if (name === 'lidar') return F.fuseModel(lidar, { ...plants, boxes: [] }, origin, {});
@@ -1383,7 +1384,7 @@ async function selftest() {
   /* the air seen open from the ground empties the hedge that is gone, all of it rightly */
   assert.ok(Sx.seen.taken.right >= 12 * 4 && Sx.seen.taken.wrong === 0, `the hedge that is gone: ${Sx.seen.taken.right} right, ${Sx.seen.taken.wrong} false`);
   assert.ok(Sx.clearHigh.taken.right > 0 && Sx.clearHigh.taken.wrong === 0, `the wood's false rim: ${Sx.clearHigh.taken.right}, ${Sx.clearHigh.taken.wrong}`);
-  assert.deepEqual(A.idle, ['seenHigh'], 'a source that is not in the record changes nothing');
+  assert.deepEqual(A.idle, ['seenHigh', 'sky'], 'a source that is not in the record changes nothing');
   /* the prize: the wood 1 m too far out over 20 m, 9 layers (2 cells x 40 x 9 = 720), the hedge (12 x 4 x 2 = 96), the first tree's west 2 m (12 x 4 x 6 = 288) */
   near(A.prize.cells, 1104, 100, 'the prize');
   assert.ok(A.prize.trimmed > 96 && A.prize.trimmed < A.prize.cells, 'part of the prize is taken');

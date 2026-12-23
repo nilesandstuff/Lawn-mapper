@@ -218,6 +218,36 @@ export async function openHighFromSeen(seenHigh, origin, grid, { inflate = null 
 }
 
 /**
+ * THE AIR THE WALKS' PHOTOS SEE STRAIGHT THROUGH TO THE SKY (plants.skyOpen, the core session's, 2026-12-23; scan/tools/sky_open.py, docs/TWIN-TUNING.md
+ * 6.29; the owner's idea: "draw rays... that find space that's definitely open. And use that to determine where trees definitely aren't"). A bit a metre layer over the ground
+ * on 2 ft squares, once for the trees bare and once, asked of a wider hole, for the trees in leaf. -> { open(f, a, b), leaf(f, a, b) }: is the air a..b metres over the
+ * ground of the fused cell f open all the way; or null. Async: the bytes are deflated (zlib).
+ */
+export async function skyFromPlants(sky, origin, grid, { inflate = null } = {}) {
+  if (!sky?.open || !(sky.w > 0) || !(sky.h > 0) || !(sky.layers > 0) || !(sky.layerM > 0)) return null;
+  const by = Math.ceil(sky.layers / 8), n = sky.w * sky.h * by;
+  const unpack = async (b64) => {
+    const raw = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    return inflate ? inflate(raw) : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  };
+  const bare = await unpack(sky.open), leafy = sky.openLeaf ? await unpack(sky.openLeaf) : bare;
+  if (bare.length < n || leafy.length < n) return null;
+  const cm = sky.cellM || 0.6096, cy = grid.cellY || grid.cell, sq = new Int32Array(grid.w * grid.h).fill(-1);
+  const sw = toMerc(fromLocal(origin, [sky.i0 * cm, sky.j0 * cm])), ne = toMerc(fromLocal(origin, [(sky.i0 + sky.w) * cm, (sky.j0 + sky.h) * cm]));
+  for (let r = 0; r < grid.h; r++) for (let c = 0; c < grid.w; c++) {
+    const sc = Math.floor(((grid.x0 + (c + 0.5) * grid.cell - sw[0]) / (ne[0] - sw[0])) * sky.w), sr = Math.floor(((grid.y1 - (r + 0.5) * cy - sw[1]) / (ne[1] - sw[1])) * sky.h);
+    if (sc >= 0 && sr >= 0 && sc < sky.w && sr < sky.h) sq[r * grid.w + c] = sr * sky.w + sc;
+  }
+  const from = sky.fromM || 0, lm = sky.layerM, ask = (bits) => (f, a, b) => {
+    const q = sq[f]; if (q < 0 || !(b > a)) return false;
+    const l0 = Math.floor((a - from) / lm + 1e-6), l1 = Math.ceil((b - from) / lm - 1e-6) - 1; if (l0 < 0 || l1 >= sky.layers) return false;
+    for (let l = l0; l <= l1; l++) if (!(bits[q * by + (l >> 3)] & (1 << (l & 7)))) return false;
+    return true;
+  };
+  return { open: ask(bare), leaf: ask(leafy) };
+}
+
+/**
  * The built things the walks saw (plants.structures, docs/MAPS.md) on the fused grid: per half-metre cell the share
  * (0..1) of it a SOLID square covers and the tallest such square's top (metres over the ground), the same for OPEN
  * squares (a deck: its walking surface), and the share kind-6 squares cover ("the lidar's built thing is not here", the
@@ -320,7 +350,7 @@ function clumpsOf(kind, w, h) {
  * read ({ meta, arrays }, joined with any overflow), `plants` the scan tool's record, `origin` the map's [lng, lat]
  * (the point the walk's metres are measured from).
  */
-export function fuseModel(lidar, plants, origin, { now = new Date(), open = null, openHigh = null, openBare = null, built = null, walkGround = null } = {}) {
+export function fuseModel(lidar, plants, origin, { now = new Date(), open = null, openHigh = null, openBare = null, built = null, walkGround = null, sky = null } = {}) {
   const { meta, arrays } = lidar;
   const G = meta.grid, { z0, dz, nz } = meta.layers;
   const W = G.w, H = G.h, S = FUSE_SUB, w = W * S, h = H * S;
@@ -568,6 +598,19 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
   };
   const mu = refine(muL), muOn = refine(muOnL);
 
+  /* 4b. SHAVED BY THE SKY (plants.skyOpen, skyFromPlants; the core session's, 2026-12-23): a cell the walks' photos see straight through to the sky holds nothing, the
+     lidar's crown and the walks' plant alike; the lidar's own roofs and structures are left alone. A cell goes whole or not at all: the middle four fifths of its height open.
+     The summer copy asks a wider hole (a gap between bare twigs is full of leaves in June). Nothing here ever adds. */
+  let shaved = 0;
+  if (sky) for (let f = 0; f < w * h; f++) {
+    if (hard(f)) continue;
+    for (let l = 0; l < nz; l++) {
+      const i = f * nz + l; if (!(mu[i] > 0) && !(muOn && muOn[i] > 0)) continue;
+      const a = z0 + (l + 0.1) * dz - ground[f], b = a + 0.8 * dz;
+      if (sky.open(f, a, b)) { if (mu[i] > 0) { mu[i] = 0; shaved++; } if (muOn && sky.leaf(f, a, b)) muOn[i] = 0; }
+    }
+  }
+
   /* 5. BUILT THINGS THE WALKS SAW: walls and decks added where the lidar has no roof or structure (only added). */
   const builtKind = new Uint8Array(w * h);
   let structuresAdded = 0, decksAdded = 0;
@@ -623,7 +666,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
   const out = {
     meta: {
       v: meta.v, tool: 'shade', build: meta.build, at: now.toISOString(), basedOn: meta.basedOn || null,
-      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck, ground: groundFused },
+      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, shaved, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck, ground: groundFused },
       fences: meta.fences || [], grid, layers: { z0, dz, nz }, lidar: meta.lidar || null, photo: meta.photo || null, rule: meta.rule, leaves: meta.leaves,
     },
     arrays: { ground, kind: kindF, top, mu, walk },

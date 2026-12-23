@@ -27,10 +27,13 @@ on:
         description: 'yes: also run the large labeller on a walk that has none (half an hour for 700 pictures; only wanted before a retraining)'
         default: 'no'
       old:
-        description: 'Tuning steps turned back for this run (docs/TWIN-TUNING.md): pool, plantground, rooftop, castscale, groundsquares, filltop; empty for none'
+        description: 'Tuning steps turned back for this run (docs/TWIN-TUNING.md): pool, plantground, rooftop, castscale, groundsquares, filltop, sky; empty for none'
         default: ''
       lay:
         description: 'yes or no: lay the map''s walks on one another by their photos before they are moved onto it (docs/TWIN-TUNING.md 6.23); fresh: yes, and not from where an earlier update laid them; empty for the setting in the file (LAY)'
+        default: ''
+      sky:
+        description: 'yes or no: shave the walks'' plants and the lidar''s crowns by what the photos see straight through to the sky (docs/TWIN-TUNING.md 6.29); empty for the setting in the file (SKY_ON)'
         default: ''
 
 permissions:
@@ -85,6 +88,8 @@ jobs:
           # THE WALKS LAID ON ONE ANOTHER (docs/TWIN-TUNING.md 6.23): off until the bench has made both lots' maps by this very step
           LAY: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'no' }}
           LAY_FRESH: ${{ inputs.lay == 'fresh' && 'yes' || '' }}
+          # and the open sky (6.29): off until its rule is chosen
+          SKY_ON: ${{ inputs.sky || 'no' }}
           # and the reference the phone fixes itself to, made again from them (6.24)
           LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'no' }}
         run: |
@@ -154,6 +159,17 @@ jobs:
                 echo "::warning::MAP $n: its walks are laid together for the first time, and the owner's erasures on it do NOT move with them: look at them once"
               fi
             fi
+            # WHAT THE WALKS' PHOTOS SEE STRAIGHT THROUGH TO THE SKY holds nothing (the owner's idea, 2026-12-23; docs/TWIN-TUNING.md 6.29; sky_open.py): asked while
+            # the walks are still in their own frames, with the places just found. The walks' plants are cut by it (plants-pool.mjs) and it goes with the map, where the
+            # fused model shaves the lidar's crowns by it (public/shade/fuse.js). SKY_ON: no leaves it out
+            SKY=""
+            if [ "$SKY_ON" = yes ]; then
+              node scan/tools/lidar-built.mjs "m$n-$FIRST" "m$n-lidar.json" | tee -a after.txt || true
+              pip install --quiet numba "opencv-python-headless==4.10.0.84" > /dev/null 2>&1 || true
+              A=(); for D in $DIRS; do A+=(--walk "$D" "$D"); done
+              if [ -f "m$n-lidar.json" ]; then timeout 40m python -I scan/tools/sky_open.py layer "m$n-sky.json" "m$n-lidar.json" "${A[@]}" 2>&1 | grep -v "^  walk" | cut -c1-890 | tee -a after.txt || true; fi
+              if [ -s "m$n-sky.json" ] && [ -s "m$n-sky.json.crown" ]; then SKY="--sky m$n-sky.json"; else echo "  OPEN SKY: not made tonight; nothing is shaved." | tee -a after.txt; fi
+            fi
             for W in ${LINE//,/ }; do
               D="m$n-$W"
               # moved, by its onref.json as it now stands, and its old depth grids put back into their pictures' own frames
@@ -165,7 +181,7 @@ jobs:
               # THE LIDAR'S SHAPES AND GROUND, once a map, BEFORE the first walk's plants (2026-12-23, docs/TWIN-TUNING.md 3; it
               # was made after them until then): plants.py puts the ground under a walk's far points right by it, and
               # surfaces.py checks the lidar's shapes with it below
-              if [ "$W" = "$FIRST" ]; then node scan/tools/lidar-built.mjs "$D" "m$n-lidar.json" | tee -a after.txt || true; fi
+              if [ "$W" = "$FIRST" ] && [ ! -f "m$n-lidar.json" ]; then node scan/tools/lidar-built.mjs "$D" "m$n-lidar.json" | tee -a after.txt || true; fi
               LIDAR=""; if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; fi
               # the pictures' own tree cells (their depth to 12 m, the smoothed depth in the raw one's holes) beside the walk's
               # points for plants.py, then taken away again before the ground is read (cast_plants.py)
@@ -175,7 +191,7 @@ jobs:
             done
             rm -rf "m$n-lay"
             # the plants of every walk as one, kept with the map (the one before is a backup)
-            node scan/tools/plants-pool.mjs "m$n-$FIRST" $DIRS --edits "m$n-edits.json" | tee -a after.txt
+            node scan/tools/plants-pool.mjs "m$n-$FIRST" $DIRS --edits "m$n-edits.json" $SKY | tee -a after.txt
             node scan/tools/plants-keep.mjs "$FIRST" "m$n-$FIRST" | tee -a after.txt || true
             # the ground's colours of every walk as one, kept with the map
             # (the traced lawn is not read here: the comparison with it is the surfaces task's, by hand)

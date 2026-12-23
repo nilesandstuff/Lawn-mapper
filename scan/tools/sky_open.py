@@ -11,6 +11,7 @@ video twin can say whether a cut was right.
   python -I scan/tools/sky_open.py make <out.npz> <grid dir> --walk <raw walk dir> <photos dir> [--walk ...] [--<knob> <v>]
   python -I scan/tools/sky_open.py judge <open.npz> <evidence dir> <grid dir>
   python -I scan/tools/sky_open.py flat <open.npz> <out.u8> [--wide <m>] [--places <1-3>]      what is open by one rule, for the scorecard to shave by
+  python -I scan/tools/sky_open.py layer <out.json> <lidar-built.json> --walk <raw walk dir> <photos dir> ...      for the maps (S4), before the walks are moved
   python -I scan/tools/sky_open.py --selftest
 
   raw walk dir  the walk as the phone sent it, with the onref.json that lays it on the map
@@ -28,6 +29,7 @@ hole is kept for each spot, from the three best camera places at least half a me
 WHAT IT CANNOT SAY: a spot with a tree, a house or cloud behind it is never called open; nor one under a sky the sheet does not fit (broken cloud). Nothing here
 says something STANDS anywhere. The log holds counts, shares and inches; the files are private.
 """
+import functools
 import json
 import math
 import os
@@ -148,6 +150,7 @@ def one_photo(a):
 
 # ---------------------------------------------------------------- the lot asked
 
+@functools.lru_cache(None)
 def _kernel():
     from numba import njit, prange
 
@@ -209,7 +212,7 @@ def sure_of(raw, t):
     except (OSError, ValueError):
         w = []
     w = sorted((x["t"], x["sd"]) for x in w if x.get("sd") is not None and x.get("t") is not None)
-    return np.interp(t, *zip(*w)) if w else np.zeros(len(t))
+    return np.interp(t, *zip(*w)) if w else np.full(len(t), .4)        # (laid by its corners or the old reference: 8 to 20 in off, 6.10)
 
 
 def ground_offset(raw, ground):
@@ -263,14 +266,10 @@ def spots(G, K, sub=2):
     return k, (G["east"][cc][:, None] + ox).ravel(), (G["north"][rr][:, None] + oy).ravel(), (G["z0"] + ll[:, None] * G["dz"] + oz).ravel(), m
 
 
-def make(out, grid, walks, K, say=print):
+def gather(walks, ground, K, say, t0):
+    """Every photo of the walks whose sky can be read and that the walks' own near points do not speak against, its camera on the map in the lidar's own heights.
+    ground: (e, n) -> the lidar's ground, m. -> [(C, R, F, WH, place, hole map, slack)] by place"""
     from concurrent.futures import ProcessPoolExecutor
-
-    import tune_evidence as TE
-    t0 = time.time(); G = TE.read_grid(grid); e0, n0 = G["east"][0], G["north"][0]; de, dn = (G["east"][-1] - e0) / (G["w"] - 1), (G["north"][-1] - n0) / (G["h"] - 1)
-
-    def ground(e, n):
-        c, r = np.round((e - e0) / de).astype(int), np.round((n - n0) / dn).astype(int); ok = (c >= 0) & (r >= 0) & (c < G["w"]) & (r < G["h"]); v = np.full(len(e), np.nan); v[ok] = G["ground"][r[ok], c[ok]]; return v
     P = []; pid = 0; own = []
     for raw, photos in walks:
         W = cameras(raw, photos, K)
@@ -300,7 +299,7 @@ def make(out, grid, walks, K, say=print):
     for p in P:                     # A PHOTO THE WALKS' OWN NEAR POINTS SPEAK AGAINST: something else taken for sky, or its camera is not where it says
         # (what the walk's own place may be off by is left out of this: the points and the photo are off together)
         k, r = in_photo(own, *p[:4], p[5], K, K["off"]); w = float(np.mean(r >= .1)) if len(k) >= K["asked"] else np.nan; share.append(w)
-        if len(k) and w <= K["wrong"] and (r >= .1).sum() >= K["piece"]:       # one PIECE of its sky holds them: a bright wall beside a true sky. That piece goes
+        if len(k) and not w > K["wrong"] and (r >= .1).sum() >= K["piece"]:       # one PIECE of its sky holds them: a bright wall beside a true sky. That piece goes
             import cv2
             n, lab = cv2.connectedComponents((p[5] > 0).astype(np.uint8), connectivity=4); d = own[k[r >= .1]] - p[0]; q = d @ p[1]; u, v = q[:, 0] / q[:, 2] * p[2][0] + p[2][2], q[:, 1] / q[:, 2] * p[2][1] + p[2][3]
             i, j = np.clip((u * lab.shape[1] / p[3][0]).astype(int), 0, lab.shape[1] - 1), np.clip((v * lab.shape[0] / p[3][1]).astype(int), 0, lab.shape[0] - 1); c = np.bincount(lab[j, i], minlength=n); c[0] = 0; drop = c >= K["piece"]
@@ -310,16 +309,74 @@ def make(out, grid, walks, K, say=print):
             bad += 1
         else:
             keep.append(p)
-    s = np.array(share); say(f"[{time.time() - t0:4.0f} s] EACH PHOTO AGAINST {len(own):,} OF THE WALKS' OWN NEAR POINTS: {np.isfinite(s).sum()} of {len(P)} had {K['asked']:.0f} or more in the picture; standing in its clean sky {cuts(100 * s, (50, 80, 90, 95))}% of them (50 / 80 / 90 / 95% of the photos); {bad} photos over {100 * K['wrong']:.0f}% left out, and {cut} pieces of sky in others that {K['piece']:.0f} or more stand in."); P = keep
+    s = np.array(share); say(f"[{time.time() - t0:4.0f} s] EACH PHOTO AGAINST {len(own):,} OF THE WALKS' OWN NEAR POINTS: {np.isfinite(s).sum()} of {len(P)} had {K['asked']:.0f} or more in the picture; standing in its clean sky {cuts(100 * s, (50, 80, 90, 95))}% of them (50 / 80 / 90 / 95% of the photos); {bad} photos over {100 * K['wrong']:.0f}% left out, and {cut} pieces of sky in others that {K['piece']:.0f} or more stand in.")
+    keep.sort(key=lambda p: p[4]); return keep
+
+
+def ask_all(P, E, N, H, K):
+    """How wide a clean hole of sky (m) stands round each spot, from its three best places; and in how many places it was in a picture at all"""
+    C, R, F, WH, pl = (np.array([p[i] for p in P], float) for i in range(5)); size = np.array([p[5].shape for p in P], np.int64); off = np.r_[0, np.cumsum(size[:, 0] * size[:, 1])[:-1]].astype(np.int64)
+    best, seen = np.zeros((len(E), NTOP), np.float32), np.zeros(len(E), np.int32)
+    _kernel()(E, N, H, C, R, F, WH, off, size, np.concatenate([p[5].ravel() for p in P]), pl.astype(np.int64), K["near"], K["far"], math.radians(K["aim"]), np.array([p[6] for p in P], float), best, seen); return best, seen
+
+
+def make(out, grid, walks, K, say=print):
+    import tune_evidence as TE
+    t0 = time.time(); G = TE.read_grid(grid); e0, n0 = G["east"][0], G["north"][0]; de, dn = (G["east"][-1] - e0) / (G["w"] - 1), (G["north"][-1] - n0) / (G["h"] - 1)
+
+    def ground(e, n):
+        c, r = np.round((e - e0) / de).astype(int), np.round((n - n0) / dn).astype(int); ok = (c >= 0) & (r >= 0) & (c < G["w"]) & (r < G["h"]); v = np.full(len(e), np.nan); v[ok] = G["ground"][r[ok], c[ok]]; return v
+    P = gather(walks, ground, K, say, t0)
     if not P:
         say("NO PHOTO HAS A SKY THAT CAN BE READ: nothing made."); return None
-    P.sort(key=lambda p: p[4]); C, R, F, WH, pl = (np.array([p[i] for p in P], float) for i in range(5)); pl = pl.astype(np.int64); size = np.array([p[5].shape for p in P], np.int64)
-    off = np.r_[0, np.cumsum(size[:, 0] * size[:, 1])[:-1]].astype(np.int64); holes = np.concatenate([p[5].ravel() for p in P]); k, E, N, H, m = spots(G, K); best, seen = np.zeros((len(E), NTOP), np.float32), np.zeros(len(E), np.int32)
-    say(f"[{time.time() - t0:4.0f} s] {len(P):,} photos from {len(np.unique(pl)):,} places; {len(E):,} quarter-metre spots over {K['low'] * FT:.0f} ft asked.")
-    _kernel()(E, N, H, C, R, F, WH, off, size, holes, pl, K["near"], K["far"], math.radians(K["aim"]), np.array([p[6] for p in P], float), best, seen)
+    k, E, N, H, m = spots(G, K); say(f"[{time.time() - t0:4.0f} s] {len(P):,} photos from {len({p[4] for p in P}):,} places; {len(E):,} quarter-metre spots over {K['low'] * FT:.0f} ft asked.")
+    best, seen = ask_all(P, E, N, H, K)
     np.savez_compressed(out, v=1, cells=k.astype(np.int32), pieces=m, best=best.reshape(len(k), m, NTOP).astype(np.float16), seen=np.minimum(seen.reshape(len(k), m).max(1), 65535).astype(np.uint16), shape=[G["h"], G["w"], G["nz"]], knobs=json.dumps(K))
     b = best[:, 0]; say(f"[{time.time() - t0:4.0f} s] SPOTS IN SOME PHOTO {100 * np.mean(seen > 0):.0f}%; with a clean hole of sky round them of 3 in or more in radius {100 * np.mean(b >= .076):.1f}%, 6 in {100 * np.mean(b >= .152):.1f}%, 1 ft {100 * np.mean(b >= .305):.1f}%, 2 ft {100 * np.mean(b >= .61):.1f}%.")
     return best
+
+
+# ---------------------------------------------------------------- for the maps
+
+SQ_M, LAYER_M, FROM_M, LAYERS = .6096, 1., 2., 40          # the layer's squares (2 ft), and its metre layers from 2 m over the lidar's ground up to 42
+
+
+def layer(out, lidar_json, walks, K, say=print):
+    """What the photos see straight through, for plants-pool.mjs (the walks' plants cut by it) and for the fusing (the lidar's crowns): <out>: every square; <out>.crown: only
+    where the lidar has a crown and no higher than a layer over it, for the map's record. Bits, a square's layers from the lowest, open first for the trees bare, then in leaf"""
+    import base64
+    import zlib
+    t0 = time.time(); L = json.load(open(lidar_json)); w, h, cm = L["w"], L["h"], L["cellM"]; dec = lambda k, t: np.frombuffer(zlib.decompress(base64.b64decode(L[k])), t).reshape(h, w)  # noqa: E731
+    g = dec("ground", "<i2").astype(float); g[g == -32768] = np.nan; g = g / 100 + L["groundBaseM"]; vt = dec("vtops", np.uint8) / 10.
+
+    def ground(e, n):
+        c, r = np.floor(e / cm).astype(int) - L["i0"], np.floor(n / cm).astype(int) - L["j0"]; ok = (c >= 0) & (r >= 0) & (c < w) & (r < h); v = np.full(len(e), np.nan); v[ok] = g[r[ok], c[ok]]; return v
+    for f in (out, out + ".crown"):
+        if os.path.exists(f):
+            os.remove(f)
+    P = gather(walks, ground, K, say, t0)
+    if not P:
+        say("OPEN SKY: no photo has a sky that can be read; nothing is shaved."); return False
+    I0, J0 = L["i0"] // 2, L["j0"] // 2; W, H = (L["i0"] + w - 1) // 2 - I0 + 1, (L["j0"] + h - 1) // 2 - J0 + 1; r, c = np.mgrid[0:H, 0:W]; e, n = (I0 + c + .5) * SQ_M, (J0 + r + .5) * SQ_M
+    zg = np.nanmedian([ground((e + a * cm / 2).ravel(), (n + b * cm / 2).ravel()) for a in (-1, 1) for b in (-1, 1)], 0).reshape(H, W); C = np.array([p[0] for p in P])
+    near = np.zeros((H, W), bool)
+    for x, y, _ in C[:: max(1, len(C) // 400)]:
+        near |= np.hypot(e - x, n - y) < K["far"]
+    q = np.flatnonzero((near & np.isfinite(zg)).ravel()); o = (np.arange(2) + .5) / 2 - .5; u = (np.arange(4) + .5) / 4; oy, ox, oz = (v.ravel() for v in np.meshgrid(o * SQ_M, o * SQ_M, u * LAYER_M, indexing="ij")); m = len(ox); lay = FROM_M + LAYER_M * np.arange(LAYERS)
+    openb, openl = np.zeros((H * W, LAYERS), bool), np.zeros((H * W, LAYERS), bool); asked = 0
+    for part in np.array_split(q, max(1, len(q) // 12000)):
+        E = np.broadcast_to(e.ravel()[part][:, None, None] + ox, (len(part), LAYERS, m)); N = np.broadcast_to(n.ravel()[part][:, None, None] + oy, E.shape); Z = zg.ravel()[part][:, None, None] + lay[None, :, None] + oz
+        b, _ = ask_all(P, E.ravel(), N.ravel(), np.ascontiguousarray(Z).ravel(), K); b = b[:, int(K["places"]) - 1].reshape(len(part), LAYERS, m).min(2); openb[part] = b >= K["wide"]; openl[part] = b >= (K["leaf"] or K["wide"]); asked += b.size
+    top = np.zeros((H, W)); rr, cc = np.nonzero(vt); np.maximum.at(top, ((rr + L["j0"]) // 2 - J0, (cc + L["i0"]) // 2 - I0), vt[rr, cc]); from scipy import ndimage; top = ndimage.maximum_filter(top, 3); crown = (lay[None] < top.ravel()[:, None] + LAYER_M) & (top.ravel()[:, None] > 0)
+
+    def doc(a, b):
+        enc = lambda x: base64.b64encode(zlib.compress(np.packbits(x, axis=1, bitorder="little").tobytes(), 9)).decode()  # noqa: E731
+        return dict(v=1, cellM=SQ_M, i0=int(I0), j0=int(J0), w=int(W), h=int(H), fromM=FROM_M, layerM=LAYER_M, layers=LAYERS, enc="zlib+base64", open=enc(a), openLeaf=enc(b), photos=len(P), hole=[K["wide"], K["leaf"] or K["wide"], K["places"]],
+                    what="the air the walks' photos see straight through to the sky, so nothing stands there (sky_open.py): bits, a byte's lowest first, 5 bytes a square, rows south to north, a bit a metre layer from fromM over the lidar's ground; openLeaf the same asked of a wider hole, for the trees in leaf")
+    for f, d in ((out, doc(openb, openl)), (out + ".crown", doc(openb & crown, openl & crown))):
+        json.dump(d, open(f, "w"))
+    say(f"OPEN SKY: {len(P):,} photos from {len({p[4] for p in P}):,} places see straight through {100 * openb[q].mean():.0f}% of the air {FROM_M * FT:.0f}-{(FROM_M + LAYERS * LAYER_M) * FT:.0f} ft up within {K['far'] * FT:.0f} ft of them; of the lidar's crowns {int((openb & crown & (lay[None] < top.ravel()[:, None])).sum()):,} of {int((crown & (lay[None] < top.ravel()[:, None])).sum()):,} cubes of 2 ft by 3.3 ft stand in it; for the map's record {os.path.getsize(out + '.crown') / 1e3:.0f} KB ({time.time() - t0:.0f} s).")
+    return True
 
 
 # ---------------------------------------------------------------- judged by the twin
@@ -437,6 +494,8 @@ if __name__ == "__main__":
             rest.append(a[i]); i += 1
     if a[:1] == ["make"] and len(rest) == 2 and walks:
         sys.exit(0 if make(rest[0], rest[1], walks, K) is not None else 1)
+    if a[:1] == ["layer"] and len(rest) == 2 and walks:
+        sys.exit(0 if layer(rest[0], rest[1], walks, K) else 1)
     if a[:1] == ["judge"] and len(rest) == 3:
         o = judge(*rest); json.dump(o, open(rest[0].replace(".npz", "") + "-judged.json", "w")); sys.exit(0)
     if a[:1] == ["flat"] and len(rest) == 2:                       # percent of each cell of the grid that is open, a byte a cell (tune-score.mjs --sky)

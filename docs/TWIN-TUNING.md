@@ -767,3 +767,8 @@ points or more on half of it (June 34% of open sky -> 39 to 41%, April 10 47% ->
 of the lawn, farther on 3.4 / 9.4 / 2.1 / 2.3. June: nearer on 3.0 / 3.1 / 2.7 / 2.1, FARTHER on 6.6 / 10.3 / 4.5 / 4.5. WHY JUNE IS THE WORSE, two reasons looked for: a gap that shows clean sky between bare twigs in
 December is full of leaves in June, so the crown in leaf wants a wider hole; and cells only partly open were thinned, of which 19 to 72% wrongly. SO (written before s15 is read) four more, whole cells only, the crown in leaf by
 a wider hole, and each photo allowed what the solve says its walk may be off by: 6 in bare and 12 in leaf from two places; 4 and 12 from three; 12 and 18 from two; 18 and 24 from one. The same rule chooses.
+READ (s15): one of the four passes, narrowly: 4 in bare and 12 in leaf from three places, whole cells: right 4,586 -> 4,585, false 1,045 -> 1,002; the lawn's light nearer the twin's on 1.1% and farther on 1.0% in June, 1.6 and 1.3 on
+April 10. The bolder ones still move June the wrong way on more of the lawn than the right one.
+THE PHOTOS CLEANED ONCE MORE (sk5): a connected PIECE of a photo's sky that 6 or more of the walks' near points stand in goes by itself (91 pieces of the 635 photos left), so a bright wall beside a true sky no
+longer spoils it. Something stands / empty air found, against the twin: 6 in from one place 2.3% / 48% (sk2: 6.2% / 55%), 12 in from one 1.0% / 43%, 6 in from two 0.3% / 39% (1.0% / 44%), 6 in from three 0.2% / 33%; at 15-30 ft up 6 in
+from two places 0.1% / 19%, at 30-60 ft 2.9% / 60%. TO BE SCORED BY THE SAME RULE, written before s16 is read: 6 and 12 in from two places; 12 and 18 from one; 4 and 12 from three; 4 and 8 from two; whole cells all.

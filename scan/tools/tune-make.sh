@@ -3,15 +3,15 @@
 # lot's packed walks with one thing changed, and nothing sent to the maps. The steps and their order are S4's
 # (scan-after-walk.yml); the labels are the pack's. Run in a folder holding the pack (m1-*, m1-dirs.txt...), raw-<walk>
 # folders, and mend-<walk> folders when asked for.
-#   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes]
+#   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes] [sky=2:15:30]
 # study: surfaces.py's words. The live rules (default) unless said, and words beside them; study=none for none of them.
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # frozen=yes: the walks as the pack has them (not moved again): what the code of that day did to them stays.
 set -uo pipefail
 MAP="$1"; OUT="$2"; shift 2
-OLD=""; NEW=""; MEND=no; ONLY=""; STUDY=default; FROZEN=no
-for w in "$@"; do case "$w" in old=*) OLD="${w#old=}" ;; new=*) NEW="${w#new=}" ;; mend=*) MEND="${w#mend=}" ;; study=*) STUDY="${w#study=}" ;; only=*) ONLY="${w#only=}" ;; frozen=*) FROZEN="${w#frozen=}" ;; esac; done
+OLD=""; NEW=""; MEND=no; ONLY=""; STUDY=default; FROZEN=no; SKY=""
+for w in "$@"; do case "$w" in old=*) OLD="${w#old=}" ;; new=*) NEW="${w#new=}" ;; mend=*) MEND="${w#mend=}" ;; study=*) STUDY="${w#study=}" ;; only=*) ONLY="${w#only=}" ;; frozen=*) FROZEN="${w#frozen=}" ;; sky=*) SKY="${w#sky=}" ;; esac; done
 [ "$STUDY" = none ] && STUDY=""
 export TUNE_OLD="${OLD//+/ }" TUNE_NEW="${NEW//+/ }" SURF_STUDY="${STUDY//+/ }"
 mkdir -p "$OUT"
@@ -36,7 +36,10 @@ one() {
 }
 export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'
 for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
-node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json | cut -c1-890
+# sky=<places>:<cm bare>:<cm in leaf>: the walks' plants and the lidar's crowns shaved by what the photos see straight through to the sky (sky_open.py layer), as S4 does
+SK=(); if [ -n "$SKY" ]; then A=(); for D in $DIRS; do [ -d "raw-${D#m1-}" ] && A+=(--walk "raw-${D#m1-}" "$D"); [ -f "$F/yard-kinds.json" ] && [ ! -f "$D/yard-kinds.json" ] && cp "$F/yard-kinds.json" "$D/"; done; IFS=: read -r SP SB SL <<< "$SKY"
+  python -I scan/tools/sky_open.py layer m1-sky.json m1-lidar.json "${A[@]}" --places "$SP" --wide "$(python3 -c "print($SB/100)")" --leaf "$(python3 -c "print($SL/100)")" 2>&1 | cut -c1-890; [ -s m1-sky.json ] && SK=(--sky m1-sky.json); fi
+node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json "${SK[@]}" | cut -c1-890
 ADE="--ade"; [ -f "$F/yard-kinds.json" ] && ADE="--ade --deck-label"
 python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar m1-lidar.json --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|WALKS' WALLS FIRST|SHAPES MADE AGAIN|SHAPES, CHECKED BY|AGAINST EACH OTHER|Error|Traceback" | cut -c1-890
 # (the walks the graph laid, as lay-walks.sh names them for the map's update: those share one height on the lidar)

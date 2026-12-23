@@ -53,7 +53,7 @@ import { treesModel } from './trees-model.js';
 import { Erased } from './erase.js';
 import { readSurround } from './surround.js';
 import { finishedModel, modelFiles, putModelFiles } from './model-out.js';
-import { fuseModel, openFromSeen, openHighFromSeen, structuresFromWalk, walkGroundFromCover, fusedGrid, FUSE_VERSION } from './fuse.js';
+import { fuseModel, openFromSeen, openHighFromSeen, structuresFromWalk, walkGroundFromCover, skyFromPlants, fusedGrid, FUSE_VERSION } from './fuse.js';
 import { lazDecoder, browserFactory } from './laz.js';
 import { nad83Correction } from './datum.js';
 import { alignToPhoto } from './align.js';
@@ -214,7 +214,8 @@ export async function rebuildModel(mapId, { onProgress = () => {}, signal = null
         const openBare = plants.clearHigh ? await openHighFromSeen(plants.clearHigh, origin, fusedGrid(fin.meta)).catch(() => null) : null; // the air seen empty in any season
         const built = plants.structures ? await structuresFromWalk(plants.structures, origin, fusedGrid(fin.meta)).catch(() => null) : null; // the walls and decks the walks saw
         const walkGround = plants.cover ? await walkGroundFromCover(plants.cover, origin, fusedGrid(fin.meta)).catch(() => null) : null; // the walks' believed ground
-        const fused = fuseModel(fin, plants, origin, { open, openHigh, openBare, built, walkGround });
+        const sky = plants.skyOpen ? await skyFromPlants(plants.skyOpen, origin, fusedGrid(fin.meta)).catch(() => null) : null; // the air the photos see straight through to the sky
+        const fused = fuseModel(fin, plants, origin, { open, openHigh, openBare, built, walkGround, sky });
         const madeFrom = put.at ? `${put.at}|${plants.at}|${FUSE_VERSION}` : null;
         const fp = await putModelFiles(fetchFn, base, mapId, await modelFiles(fused), 'fused', { madeFrom });
         fusedInfo = { ok: fp.ok, walkAt: plants.at ?? null, version: FUSE_VERSION, refined: fused.meta.fused.refined, added: fused.meta.fused.added, trimmed: fused.meta.fused.trimmed, trimmedBare: fused.meta.fused.trimmedBare, moved: fused.meta.fused.moved.length, removed: fused.meta.fused.removed.length, structuresAdded: fused.meta.fused.structuresAdded, decksAdded: fused.meta.fused.decksAdded, notBuilt: fused.meta.fused.notBuilt, toDeck: fused.meta.fused.toDeck, ground: fused.meta.fused.ground };
