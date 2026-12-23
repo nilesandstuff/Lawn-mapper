@@ -8,6 +8,7 @@
 #   tune-measure.sh graph  [<knob>=<value> ...] [anyway=yes] [grids=no] [ties=<photos run>]      all walks laid on one another (walk_graph.py's knobs)
 #   tune-measure.sh lot    graph=<run> [try=yes]
 #   tune-measure.sh photos [<knob>=<value> ...] [placed=<run>]     the walks tied by their own photos (photo_ties.py), judged by the twin when placed= is given
+#   tune-measure.sh refs  [graph=<run>]    the map's reference made from the walks where they lie, each walk left out in turn (reference-laid.mjs try), kept as a graph
 #   tune-measure.sh lay                 all of it as the map's update does it (lay-walks.sh), kept as a graph
 #   (graph=<run> beside ground's words: the walks as that has them)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
@@ -85,6 +86,15 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
 fi
 GRAPH=""
 for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+if [ "$WHAT" = refs ]; then    # the map's reference from the walks where they lie (graph=<run>; none = where the map has them), each left out in turn; kept as a graph
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=()
+  for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; DS+=("raw-$W"); done
+  [ -n "$GRAPH" ] && { bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1; }
+  npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
+  echo "=============================================================="
+  node --max-old-space-size=6000 scan/tools/reference-laid.mjs try graph "${DS[@]}" 2>&1 | cut -c1-890
+  tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
+fi
 [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
 TIE="${TIE:-$CLEAN}"
 get() { node scan/tools/tune-r2.mjs get "$@" > /dev/null || { echo "could not be fetched: ${*:2}"; exit 1; }; }
