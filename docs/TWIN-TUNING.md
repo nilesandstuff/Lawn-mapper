@@ -484,3 +484,22 @@ only 372 are SURE, so BY THE PLAN'S OWN RULE THESE NUMBERS RANK, THEY SET NO MAR
 CANNOT SAY: decks (5 sq ft); the old pictures' lag in the ground (not found in what is near the feet: 2.3 and 2.3 in).
 DECIDED: the ground's cure is sought in the walks laid on one another (scan/tools/walk_graph.py, whose heights are exactly such ties),
 not in a cleverer rule of belief. It is judged by this same tool, today's rule kept, the hold its own.
+
+### 6.16 The walks' walls against the twin's (M5, solids only; S12 51369609143, run sh1; bench map m2, evidence s2, clean c1, placing t3; 2026-12-23)
+scan/tools/tune_shapes.py. 214 ft of 20 trusted wall faces in 9 zones, 3 ft tall or more. The measure: square feet of solid past the wall,
+joined to it, in air the twin saw empty, for each foot of wall (how many feet it bulges), and the share of the wall found. HARD:
+  - WALLS DO BULGE, AND IN THE MIDDLE, as the owner said of ARCore: the cells that looked at a wall stand 5.7 in farther out at its middle
+    than at its ends (1.8 to 10.9; 29 walls, 69% of them that way); as drawn 20 in (0.5 to 39; 5 walls of 8 ft or longer, thin).
+  - THE MAP AS MADE: 0.73 ft of false solid a foot of wall (0.56 to 0.96), wall found 94%. The walks' own walls 0.42 (0.22 to 0.65) and
+    67%, and they are 9% of the map's solid but 52% of its bulge.
+  - IT IS SCATTER, NOT A LEAN: with every lean taken out the same scatter alone draws 0.35 of the 0.42; the lean gives -0.06 (-0.25 to 0.17).
+    The cells scatter 11-17 in (one standard deviation) about their walls.
+  - MUCH OF THE SCATTER IS THE WALKS DISAGREEING WITH ONE ANOTHER: one walk alone draws 0.09 ft of bulge (and finds 8% of the walls: the drawing
+    asks for many sights), the five together 0.42. The map has the walks 17.6, 21.4, 7.3, 9.5 and 15.5 in from their photos' places.
+  - NO NUMBER OF THE DRAWING HELPS without losing the walls with it (27 settings of HALO_SHARE, BUILT_MAX_M, STAND_M, STAND_TOP_M, MIN_PTS,
+    WALL_SHARE, CAST_CONF, smoothed fill or not): HALO_SHARE 0.4 halves the bulge and drops the wall found from 67% to 42%.
+  - The lag, undone, changes the walls' drawing by nothing (0.35 -> 0.34 ft on the same 2,336 pictures).
+  - ARCore's own flat walls stand 1.0 in out in the middle but one by one -9.6 to +11.4, 6.9 in either way: no better than the cells.
+WHAT FOLLOWS: (1) the placing first (the walks laid on one another), then this again. (2) A wall to be drawn at the MIDDLE of its
+sights ACROSS it (thinned along its own facing) and not wherever enough sights fall: HALO_SHARE compares a square with the most crowded one
+near it in ANY direction, so a well-seen stretch of wall puts out a less-seen stretch beside it. To be built and tried after (1).
