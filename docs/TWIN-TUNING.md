@@ -721,3 +721,17 @@ AND THE UPDATE CAN PUT A PIN RIGHT AFTERWARDS: the walk kept where each pin was 
 sighting outranks every other, and two of a kind within 20 in that no one walk pinned both of are one thing kept twice, and joined. The way back:
 `things-laid.mjs back <walk>`, run by the reference task's ":restore:nolaid". The water map is told in the words it knows (laid -> "three corners").
 NOT MEASURED: how well a hand aims the crosshair (the page's own check pins say 1 to 4 in on a corner), which this cannot better.
+
+### 6.28 Two faults mended: walls as tall as the tallest thing near them, and a walk's stretches looked for without the phone's size (2026-12-23)
+WALLS TOO TALL. SEEN in 6.25's light table: the walks' walls and decks moved the April light on 9.8% of the lawn by 3 points or more, 1.2% nearer the twin's and 4.1% farther,
+though 87% of their cells were right. WHY (score s11, which now says it): of the 260 cells of wall in air the twin saw empty, 108 stood over everything it saw in that square and
+44 more by nothing at all, the walks' top there 25 ft in the middle where the twin's highest sight was 16. surfaces.py fills a building's never-seen inside, and gave each
+filled square the height of the TALLEST solid square within 8 ft: a gable, or a crown the lidar took for roof. Now the middle of the nine nearest (fill_top). HARD, on
+the same walks (make b8, score s12), cubes right / false, too tall, April's light against the map as it was: the tallest near 4,672 / 1,181, 108; the nearest one 4,565 / 1,031, 7;
+THE MIDDLE OF NINE 4,586 / 1,045, 13, and 3.8% of the lawn nearer the twin's light in April, 1.0% farther; June 0.6% and 0.1%. The walls now help the light instead of
+spoiling it. The way back: `old: filltop`. What it costs: 86 right cubes, walls that are truly tall beside something low.
+STRETCHES WITHOUT THEIR SIZE (refkeep.js placeOnShape; found by the review, 6.23). The shift from a walk's corners was worked out with the phone's size, and the size
+then dropped, so a phone 6.7% short was looked for 1 m off at 50 ft. Mended (`sized`, true). HARD, places seen on two walks by the photos (tie_plans.py), 80% apart within and the
+share over 2 ft apart, before -> after: the first lot's eight walks (plans pl2) 36 -> 29 in and 52 -> 30%; 21 -> 23, 13 -> 16; 30 -> 24, 24 -> 19; 32 -> 30, 33 -> 32; 18 -> 19, 10 -> 9;
+22 -> 19, 19 -> 12; 63 -> 52, 80 -> 79; 33 -> 23, 28 -> 18. The second lot, whose phone's size is near the map's (pl3): the same within half an inch on 80%, 1 to 3 in worse in the middle
+on three walks and 1 better on one. Taken: it is what the code says it does, and what goes wrong without it is what the laying cannot mend.

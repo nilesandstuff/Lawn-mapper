@@ -685,6 +685,14 @@ def check(j, r, tmp):
         return g
 
 
+def fill_height():
+    """A wall beside a gable: the inside between them stands as high as the solid squares nearest it, not as the tallest within 8 ft"""
+    b, t = np.zeros((30, 30), bool), np.zeros((30, 30)); b[5:25, 5] = b[5, 5:25] = True; t[b] = 5.; b[12, 12] = True; t[12, 12] = 8.5; f = np.zeros_like(b); f[6:12, 6:12] = True
+    now, was = S.fill_top(b, t, f, 8), S.fill_top(b, t, f, 8, near=0)
+    assert now[7, 7] == 5 and was[7, 7] == 8.5 and now[5, 5] == 5 and now[12, 12] == 8.5 and S.fill_top(b & False, t, f, 8)[7, 7] == 0, (now[7, 7], was[7, 7])
+    print("a building's never-seen inside as high as what stands nearest it: ok")
+
+
 if __name__ == "__main__":
     main()
 
@@ -799,3 +807,15 @@ def _thin_test():
 
 
 _thin_test()
+
+
+def _fill_height_test():
+    """A wall beside a gable: the inside between them stands as high as the solid squares nearest it, not as the tallest within 8 ft (docs/TWIN-TUNING.md 6.28)"""
+    import surfaces as SF
+    b, t = np.zeros((30, 30), bool), np.zeros((30, 30)); b[5:25, 5] = b[5, 5:25] = True; t[b] = 5.; b[12, 12] = True; t[12, 12] = 8.5; f = np.zeros_like(b); f[6:12, 6:12] = True
+    now, was = SF.fill_top(b, t, f, 8), SF.fill_top(b, t, f, 8, near=0)
+    assert now[7, 7] == 5 and was[7, 7] == 8.5 and now[5, 5] == 5 and now[12, 12] == 8.5 and SF.fill_top(b & False, t, f, 8)[7, 7] == 0, (now[7, 7], was[7, 7])
+    print("a building's never-seen inside as high as what stands nearest it: ok")
+
+
+_fill_height_test()

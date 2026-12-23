@@ -27,7 +27,7 @@ on:
         description: 'yes: also run the large labeller on a walk that has none (half an hour for 700 pictures; only wanted before a retraining)'
         default: 'no'
       old:
-        description: 'Tuning steps turned back for this run (docs/TWIN-TUNING.md): pool, plantground, rooftop, castscale, groundsquares; empty for none'
+        description: 'Tuning steps turned back for this run (docs/TWIN-TUNING.md): pool, plantground, rooftop, castscale, groundsquares, filltop; empty for none'
         default: ''
       lay:
         description: 'yes or no: lay the map''s walks on one another by their photos before they are moved onto it (docs/TWIN-TUNING.md 6.23); fresh: yes, and not from where an earlier update laid them; empty for the setting in the file (LAY)'
