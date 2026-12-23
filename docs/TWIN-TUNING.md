@@ -401,3 +401,33 @@ bent" is NOT shown. What is: a straight lens at the length the phone gives puts 
 of the picture, one way or the other. Which of the two it is hardly matters at the edges and is 0.1-0.2 degree in between.
 MODAL: 2 h 50 min; the machine was taken back at 1 h 32 min and the run began again from nothing (the frames' features and the
 vetting were kept, the photos' work was not). About $4.40, where I had said $2.
+
+### 6.12 The bench had left out the live study words; run again with them (S12 51361222908; made o2, n2, m2, d2; 2026-12-23)
+FOUND by the shapes' checker: tune-make.sh passed an EMPTY SURF_STUDY, which surfaces.py reads as "none of the day's studies", while
+the live update sets nothing and gets the default words. Mended (study=default unless said). HARD, all four made again: 6.8 stands.
+Believed squares 2,233 / 2,233 / 2,468 / 2,473 and one pass 1.9/4.4/8.9, 1.9/4.4/8.9, 1.6/3.6/7.4, 1.5/3.3/6.7 in, the same to the last
+figure; solid 7,557 / 7,558 / 7,550 / 7,528 sq ft; boards 331 / 331 / 332 / 167. NEW IN IT: leaving out the pictures that cannot be
+mended (d2) loses HALF THE DECK (332 -> 167 sq ft) and 1.7 million of 3.2 million built cells. A point against "dropped" for solids,
+beside the one for it on the ground. These four take the place of maps-old/new/mend/drop in what follows.
+
+### 6.13 The aerial lidar against the clean twin, first reading (S12 51361738033, run l1; clean c1, placing t3; 2026-12-23)
+scan/tools/tune_lidar.py + tune-lidar.mjs, the shade map's rule run again column by column (99.7% the same kinds as the model that
+ships). The lidar of this lot was FLOWN 9 YEARS BEFORE the video, leaves off, 1.8 ground returns a square metre. HARD, on what the
+twin may judge (its ground's own error 0.9 in in the middle; the lidar's height and tilt as a whole taken out as the placing's):
+  - THE LIDAR'S GROUND IS GOOD HERE, 50/80/95% off in inches: flat and open 0.7/1.2/2.3 (302 sq ft); sloping 5-15% 0.8/1.3/2.0 (1,881);
+    15-35% 0.8/2.1/3.3 (66); under a crown 1.0/1.9/3.1 (1,088) and no higher or lower there than the open ground beside it (-0.2 in,
+    -0.5 to +0.4); within 4 ft of a wall 0.9/1.8/2.5 (264). WHERE IT FAILS: on or within 4 ft of a step or steep bank 2.0/5.3/11.9 (1,588
+    sq ft), and where no ground return lies within 7 ft 6.6/12.1/14.2 (60 sq ft, thin).
+    So the walks' ground earns its keep AT STEPS, BANKS AND GAPS, and must beat about 1 in / 2 in elsewhere to be worth believing.
+  - THE HOUSE UNDER TREES IS HALF MISSED BY THE RULE: inside the bigger building's own walls (2,842 sq ft) the model calls 64% built;
+    30% of its high returns are of split pulses (branches over the roof). The other building 94%. Of the misses, by the first test
+    failed: a quarter of the patch's pulses split (structures.js why 5, SOLID_TREE_SPLIT) 678 sq ft, returns spread 1.5 m or more 129, no
+    return 118, under 3 returns 108. SOLID_TREE_SPLIT 0.25 -> 0.35 would find 1,012 sq ft more here and call nothing falsely
+    HERE; ROOF_FLOOR_MIN 2 -> 1 646. ONE BUILDING, one lot: a finding for the features session to try on its 49 lots, not a setting.
+  - Decks a foot or more up: the lidar's ground is not pulled up to the boards (100%, 85 to 100, of 211 sq ft).
+  - THE GROUND KERNEL (0.8 m today): 0.5 m reads 0.13 in better everywhere (0.00 to 0.28), 0.29 near steps (-0.03 to 0.59): not worth
+    a change by itself.
+  - Plant 8-60 ft up that the twin saw: the lidar has something at 95% (84 to 100) of 636 sq ft, though nine years older. Low
+    things 1.5-7 ft: at 49% (24 to 77) of 210 sq ft.
+CANNOT SAY: the twin's word on empty air (c1) reaches 0% of the lidar's 72,160 plant returns, so what of the lidar's crowns is gone or
+drifted waits for the matched lines (5b, c2); how far roofs reach past walls (one pair of opposite sides); steps' rounding (2 steps).
