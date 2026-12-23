@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# THE BENCH (core session, 2026-12-23; docs/TWIN-TUNING.md 5b): everything the maps are given, made again from the second
+# lot's packed walks with one thing changed, and nothing sent to the maps. The steps and their order are S4's
+# (scan-after-walk.yml); the labels are the pack's. Run in a folder holding the pack (m1-*, m1-dirs.txt...), raw-<walk>
+# folders, and mend-<walk> folders when asked for.
+#   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes]
+# frozen=yes: the walks as the pack has them (not moved again): what the code of that day did to them stays.
+set -uo pipefail
+MAP="$1"; OUT="$2"; shift 2
+OLD=""; MEND=no; ONLY=""; STUDY=""; FROZEN=no
+for w in "$@"; do case "$w" in old=*) OLD="${w#old=}" ;; mend=*) MEND="${w#mend=}" ;; study=*) STUDY="${w#study=}" ;; only=*) ONLY="${w#only=}" ;; frozen=*) FROZEN="${w#frozen=}" ;; esac; done
+export TUNE_OLD="${OLD//+/ }" SURF_STUDY="${STUDY//+/ }"
+mkdir -p "$OUT"
+DIRS=$(cat m1-dirs.txt)
+if [ -n "$ONLY" ]; then K=""; for D in $DIRS; do case "+$ONLY+" in *"+${D#m1-}+"*) K="$K $D" ;; esac; done; DIRS=${K# }; fi
+[ -n "$DIRS" ] || { echo "none of those walks is in the pack"; exit 1; }
+F=${DIRS%% *}
+[ -f "m1-$MAP/yard-kinds.json" ] && [ ! -f "$F/yard-kinds.json" ] && cp "m1-$MAP/yard-kinds.json" "$F/"
+[ -f "m1-$MAP/meta.json" ] || { echo "no map beside the pack"; exit 1; }
+echo "MADE WITH: turned back [${TUNE_OLD:-nothing}], grids mended [$MEND], study words [${SURF_STUDY:-none}], $(echo $DIRS | wc -w) walks$([ "$FROZEN" = yes ] && echo ", as the pack has them")"
+if [ "$FROZEN" != yes ]; then
+  for D in $DIRS; do
+    W="${D#m1-}"; M=""
+    if [ "$MEND" != no ]; then [ -d "mend-$W" ] && M="--mend mend-$W" || echo "  $W: no mended grids here"; [ "$MEND" = drop ] && M="$M --drop"; fi
+    echo -n "$W"; node scan/tools/tune-move.mjs "$D" "raw-$W" $M || echo "  $W: left as the pack has it"
+  done
+fi
+node scan/tools/lidar-built.mjs "m1-$MAP" m1-lidar.json | cut -c1-500
+one() {
+  D="$1"; rm -f "$D/plants-map.json" "$D/plants-alone.json"; { python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants.json" --lidar m1-lidar.json; python scan/tools/cast_plants.py "$D" --undo; } 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 > "$D/said-plants.txt"
+  [ -f "$D/plants-map.json" ] && cp "$D/plants-map.json" "$D/plants-alone.json"   # (the pool is written over the first walk's)
+}
+export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'
+for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
+node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json | cut -c1-890
+ADE="--ade"; [ -f "$F/yard-kinds.json" ] && ADE="--ade --deck-label"
+python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar m1-lidar.json --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|Error|Traceback" | cut -c1-890
+node scan/tools/ground-fix.mjs "$F/surfaces-map.json" m1-lidar.json | cut -c1-890
+for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
+cp m1-lidar.json "$OUT/lidar-built.json"; for D in $DIRS; do [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$OUT/plants-${D#m1-}.json"; done
+echo "$DIRS" | tr ' ' '\n' | sed 's/^m1-//' > "$OUT/walks.txt"
+ls "$OUT" | wc -l | sed 's/$/ files made./'

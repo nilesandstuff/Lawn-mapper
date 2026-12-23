@@ -8,21 +8,24 @@ name: S12. The AR held against the twin
 #   lag      each old picture's depth and labels given their own moment's camera back (I1); mended copies kept
 #   place    each walk laid in the twin by its photos (I3), from the locate run named in words: locate=full1
 #   tie      the clean twin laid on the map by those photos (words: clean=c1 placed=<the place run's name>)
-#   score    the scorecard (M0) on what the maps are given now, or on words: plants=<record name>. Needs a clean twin
-#            (S13) named in words: clean=c1
+#   make     THE BENCH: everything the maps are given made again from the packed walks, a go for each word
+#            name:old=..,mend=..,study=..,only=..,frozen=.. (scan/tools/tune-make.sh), kept as maps-<name>.tar; the
+#            maps themselves are not touched
+#   score    the scorecard (M0) on what the maps are given now and on each made=<name>+<name>. Needs a clean twin
+#            (S13) named in words: clean=c1, and tie=<run> for the placing by the photos
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
 #   list     what is kept
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | lag | place | tie | score | safe | list'
+        description: 'pack | locate | lag | place | tie | make | score | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
         default: ''
       words:
-        description: 'More words for the task (small letters, figures, = . , -)'
+        description: 'More words for the task (small letters, figures, = . , : + -)'
         default: ''
       run:
         description: 'A name for this go (kept files carry it)'
@@ -61,7 +64,7 @@ jobs:
       - name: The words checked
         run: |
           [[ "$WALKS" =~ ^[0-9,]*$ ]] || { echo "walks: ids and commas"; exit 1; }
-          [[ "$WORDS" =~ ^[a-z0-9_=.,\ -]*$ ]] || { echo "words: small letters, figures, = . , -"; exit 1; }
+          [[ "$WORDS" =~ ^[a-z0-9_=.,:+\ -]*$ ]] || { echo "words: small letters, figures, = . , : + -"; exit 1; }
           [[ "$RUN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "run: small letters and figures"; exit 1; }
           [ -n "$WALKS" ] || echo "WALKS=$FIVE,$REPLAY" >> "$GITHUB_ENV"
       - name: What is kept
@@ -176,13 +179,35 @@ jobs:
           echo "=============================================================="
           python -I scan/tools/tune_tie.py got/clean.npz raw/sky-points.bin "$RUN-twin-map.json" --lidar-says "got/$CLEAN-twin-map.json" "${ARGS[@]}" 2>&1 | cut -c1-890
           node scan/tools/tune-r2.mjs put "$RUN-twin-map.json"
+      - name: The bench
+        if: ${{ inputs.task == 'make' }}
+        run: |
+          set -o pipefail
+          pip install --quiet numpy scipy pillow
+          node scan/tools/study-r2.mjs get "$PACK" pack
+          mkdir base && cat pack/study-pack-* | tar -xf - -C base && rm -rf pack
+          for W in $(sed 's/m1-//g' base/m1-dirs.txt); do
+            node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null; cat got/raw-$W.tar.* | tar -xf - -C base && rm -rf got
+            if [[ "$WORDS" == *mend=yes* || "$WORDS" == *mend=drop* ]]; then node scan/tools/tune-r2.mjs get got "mend-$W.tar" && tar -xf "got/mend-$W.tar" -C base && rm -rf got; fi
+          done
+          for S in $WORDS; do
+            NAME="${S%%:*}"; REST="${S#*:}"; [ "$REST" = "$S" ] && REST=""
+            [[ "$NAME" =~ ^[a-z0-9]{1,20}$ ]] || { echo "each word: name:old=..,mend=.."; exit 1; }
+            echo "=============================================================="; echo "== $NAME"
+            rm -rf at && cp -r base at && ln -s "$PWD/scan" at/scan && ln -s "$PWD/public" at/public
+            start=$(date +%s)
+            (cd at && bash scan/tools/tune-make.sh "$PACK" "maps-$NAME" ${REST//,/ }) 2>&1 | cut -c1-890
+            [ -f "at/maps-$NAME/plants-map.json" ] || { echo "  NOTHING MADE"; continue; }
+            tar -cf "maps-$NAME.tar" -C at "maps-$NAME"; node scan/tools/tune-r2.mjs put "maps-$NAME.tar"; rm -f "maps-$NAME.tar"
+            echo "  $(( $(date +%s) - start )) s"
+          done
       - name: The scorecard
         if: ${{ inputs.task == 'score' }}
         run: |
           set -o pipefail
           pip install --quiet numpy scipy
-          CLEAN=""; PLACED=""; REC=""; MORE=""; TIE=""
-          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; plants=*) REC="${w#plants=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; esac; done
+          CLEAN=""; PLACED=""; MADE=""; MORE=""; TIE=""
+          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; esac; done
           [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
           TIE="${TIE:-$CLEAN}"
           node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1
@@ -193,7 +218,11 @@ jobs:
           if [ -n "$PLACED" ]; then node scan/tools/tune-r2.mjs get got-walks "walk-*"; WALKS_AT="--walks $(ls got-walks/walk-*-"$PLACED".npz | tr '\n' ' ')"; fi
           mv "got/$CLEAN-clean.npz" got/clean.npz; mv "got/$CLEAN-clean.json" got/clean.json
           python -I scan/tools/tune_evidence.py grid "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" got/clean.npz "got/$TIE-twin-map.json" evidence $WALKS_AT 2>&1 | cut -c1-890
-          P=grid/grid-plants.json
-          if [ -n "$REC" ]; then node scan/tools/tune-r2.mjs get got "$REC"; P="got/$REC"; fi
-          node scan/tools/tune-score.mjs score grid evidence "$P" "score-$RUN.json" $MORE 2>&1 | cut -c1-890
-          node scan/tools/tune-r2.mjs put "score-$RUN.json"
+          echo "=============================================================="; echo "== WHAT THE MAPS ARE GIVEN NOW"
+          [[ " $WORDS " == *" now=no "* ]] || { node scan/tools/tune-score.mjs score grid evidence grid/grid-plants.json "score-$RUN-now.json" $MORE 2>&1 | cut -c1-890; node scan/tools/tune-r2.mjs put "score-$RUN-now.json"; }
+          for N in ${MADE//+/ }; do
+            echo "=============================================================="; echo "== $N"
+            node scan/tools/tune-r2.mjs get got "maps-$N.tar" > /dev/null && tar -xf "got/maps-$N.tar" || { echo "not made yet: $N"; continue; }
+            node scan/tools/tune-score.mjs score grid evidence "maps-$N" "score-$RUN-$N.json" $MORE 2>&1 | cut -c1-890
+            node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
+          done
