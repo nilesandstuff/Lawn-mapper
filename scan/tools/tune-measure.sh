@@ -83,7 +83,8 @@ if [ "$WHAT" = plans ]; then
     for P in now sized; do rm -f "raw-$W/onref.json"; echo "$W, $P:"; PLAN_SIZED=$([ $P = sized ] && echo yes) node scan/tools/twin-onref.mjs --plan "raw-$W" 2>&1 | cut -c1-330; mkdir -p "plan-$P/$W"; [ -f "raw-$W/onref.json" ] && cp "raw-$W/onref.json" "plan-$P/$W/onref.json"; done
   done
   echo "=============================================================="
-  python -I scan/tools/tie_plans.py "got/ties-$T.npz" . now,sized "${IDS[@]}" 2>&1 | cut -c1-600; exit 0
+  python -I scan/tools/tie_plans.py "got/ties-$T.npz" . now,sized "${IDS[@]}" 2>&1 | cut -c1-600
+  tar -cf "plans-$RUN.tar" plan-now plan-sized; node scan/tools/tune-r2.mjs put "plans-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=()

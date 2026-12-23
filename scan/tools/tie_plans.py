@@ -27,10 +27,10 @@ def odo_at(raw, t):
 
 
 def put(plan, odo, P):
-    """session x, y, z at these metres walked -> the map's e, n (nan where the way places nothing)"""
+    """the ties' own [x, -z, y] (photo_ties.py) at these metres walked -> the map's e, n (nan where the way places nothing)"""
     if not os.path.isfile(os.path.join(plan, "onref.json")):
         return np.full((len(P), 2), np.nan)
-    M = WG.today(dict(raw=plan), odo); c, s = np.cos(M[:, 0]) * M[:, 3], np.sin(M[:, 0]) * M[:, 3]; x, y = P[:, 0], -P[:, 2]
+    M = WG.today(dict(raw=plan), odo); c, s = np.cos(M[:, 0]) * M[:, 3], np.sin(M[:, 0]) * M[:, 3]; x, y = P[:, 0], P[:, 1]
     return np.stack([c * x - s * y + M[:, 1], s * x + c * y + M[:, 2]], 1)
 
 
