@@ -3,7 +3,7 @@
  * standardize the ground fixing... So I want it to be cohesive"). The rule is public/lib/walk-ground.js and nowhere
  * else; this only brings it the two grounds on the same squares and keeps what it says:
  *
- *   node scan/tools/ground-fix.mjs <surfaces-map.json> <lidar file of lidar-built.mjs>
+ *   node scan/tools/ground-fix.mjs <surfaces-map.json> <lidar file of lidar-built.mjs> [--laid]
  *
  * It writes `groundFix` into surfaces-map.json beside `ground` (and so into the cover, surfaces-keep.mjs):
  *   { v, zeroM, n, within50M, within80M, within95M, lidarAt, by }
@@ -26,19 +26,24 @@ export const BELIEVED = false;
 export const BELIEVED_SQUARES = 50;
 export const AGREE_M = 0.05;      // 2 in: two passes this close are one ground
 
-/** How the walks are held on the lidar before they are pooled (walk-ground.js `held`): in squares, as ever, unless a trial asks:
- *  TUNE_NEW=oneheight, by one number a walk; TUNE_NEW=allheight, by one for all (docs/TWIN-TUNING.md 6.20). */
-export const heldBy = (env = process.env.TUNE_NEW) => { const w = (env || '').split(/[\s,]+/); return w.includes('allheight') ? 'all' : w.includes('oneheight') ? 'walk' : 'squares'; };
+/** How the walks are held on the lidar before they are pooled (walk-ground.js `held`): in squares, as ever, unless they were laid on
+ *  one another first (the third word, --laid: lay-walks.sh laid every walk of the map, heights and all; then by one number for all of
+ *  them), or a trial asks: TUNE_NEW=oneheight, by one number a walk; TUNE_NEW=allheight, by one for all (docs/TWIN-TUNING.md 6.20).
+ *  TUNE_OLD=groundsquares: in squares whatever else is said. */
+export const heldBy = (env = process.env.TUNE_NEW, laid = false, old = process.env.TUNE_OLD) => {
+  if ((old || '').split(/[\s,]+/).includes('groundsquares')) return 'squares';
+  if (laid) return 'all';
+  const w = (env || '').split(/[\s,]+/); return w.includes('allheight') ? 'all' : w.includes('oneheight') ? 'walk' : 'squares'; };
 
 const unb = (s, T) => { const b = inflateSync(Buffer.from(s, 'base64')); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 
 /** The passes file of surfaces.py and the lidar file -> what goes into the map's file, or null. */
-export function pooledGround(passes, map, lid) {
+export function pooledGround(passes, map, lid, laid = false) {
   if (!passes?.walks?.length || !lid?.ground || passes.w !== map.w || passes.h !== map.h || passes.i0 !== map.i0 || passes.j0 !== map.j0) return null;
   if (Math.abs((map.cellM || 0) - (lid.cellM || 0)) > 1e-6) return null;
   const lidar = lidarOnMapSquares(lid, map);
   const walks = passes.walks.map((d) => ({ k: unb(d.k, Int32Array), z: unb(d.z, Float32Array), ...(d.sk ? { sk: unb(d.sk, Int32Array), sz: unb(d.sz, Float32Array) } : {}) }));
-  const p = poolPasses(walks, lidar, map.w, map.h, { agreeM: AGREE_M, held: heldBy() });
+  const p = poolPasses(walks, lidar, map.w, map.h, { agreeM: AGREE_M, held: heldBy(undefined, laid) });
   if (!p.passed) return null;
   let lo = Infinity; for (const v of p.ground) if (Number.isFinite(v) && v < lo) lo = v;
   const baseM = Math.floor(lo * 100) / 100, n = map.w * map.h, cm = new Uint16Array(n).fill(65535), d = [];
@@ -78,24 +83,25 @@ export function groundFixOf(map, lid) {
 }
 
 function main() {
-  const [mapFile, lidFile] = process.argv.slice(2);
+  const args = process.argv.slice(2), laid = args.includes('--laid'), [mapFile, lidFile] = args.filter((x) => x !== '--laid');
   if (!mapFile || !existsSync(mapFile)) { console.log('     THE GROUND, SET ON THE LIDAR\'S: no map file.'); return; }
   const map = JSON.parse(readFileSync(mapFile, 'utf8'));
   const lid = lidFile && existsSync(lidFile) ? JSON.parse(readFileSync(lidFile, 'utf8')) : null;
   const inch = (m) => (m * 39.37).toFixed(1), num = (v) => v.toLocaleString('en-US');
   const pf = join(dirname(mapFile), 'ground-passes.json');
-  const pg = existsSync(pf) ? pooledGround(JSON.parse(readFileSync(pf, 'utf8')), map, lid) : null;
+  const pg = existsSync(pf) ? pooledGround(JSON.parse(readFileSync(pf, 'utf8')), map, lid, laid) : null;
   if (pg) {
     const believed = pg.believed >= BELIEVED_SQUARES;
     map.ground = deflateSync(Buffer.from(pg.cm.buffer), { level: 9 }).toString('base64'); map.groundNotSeen = 65535;
     map.groundTrust = deflateSync(Buffer.from(pg.trust.buffer), { level: 9 }).toString('base64');
     map.groundWhat = 'ground: TWO bytes a square (little-endian), rows south to north: the walks\' ground in centimetres over groundFix.zeroM, which is metres in the lidar\'s own datum; 65535 where no walk stood. '
-      + 'Each walk\'s slow wander was held on the lidar by itself (public/lib/walk-ground.js holdDrift) and the walks then pooled (poolPasses). groundTrust: ONE byte a square: how many separate passes (walks, or stretches of a walk) '
+      + (heldBy(undefined, laid) === 'squares' ? 'Each walk\'s slow wander was held on the lidar by itself (public/lib/walk-ground.js holdDrift)' : 'The walks were laid on one another, heights and all, and set on the lidar by one number (scan/tools/walk_graph.py; held, below)') + ' and the walks then pooled (poolPasses). groundTrust: ONE byte a square: how many separate passes (walks, or stretches of a walk) '
       + 'stand behind it there (agreeing within 2 in, or four or more pinning their middle to an inch); 0 = not believed, take the lidar\'s ground. Fuse with fuseGround(walkGroundM(ground), lidar, w, h, { ok: true, offsetM: groundFix.zeroM, believed: groundFix.believed }, { trust: groundTrust }) and no other way. '
       + 'Every other height in these files is over the ground under it.';
     map.groundFix = { v: 2, zeroM: pg.baseM, n: pg.believed, passed: pg.passed, twice: pg.twice, agreeM: AGREE_M, bandM: +(pg.bandM || 0).toFixed(3),
       within50M: +pg.lidar50M.toFixed(3), within80M: +pg.lidar80M.toFixed(3), within95M: +pg.lidar95M.toFixed(3), lidarAt: lid.lidarAt || null,
-      by: 'public/lib/walk-ground.js poolPasses: each walk held on the lidar by itself, a square believed where two passes or more agree within agreeM',
+      held: heldBy(undefined, laid),
+      by: `public/lib/walk-ground.js poolPasses: ${{ squares: 'each walk held on the lidar by itself', walk: 'each walk held on the lidar by one number', all: 'the walks laid on one another, and all of them on the lidar by one number' }[heldBy(undefined, laid)]}, a square believed where two passes or more agree within agreeM`,
       believed, why: believed ? '' : `only ${pg.believed} squares where two passes agree` };
     writeFileSync(mapFile, JSON.stringify(map));
     const h = pg.passes || [], share = (a) => `${Math.round(100 * a / Math.max(1, pg.passed))}%`;

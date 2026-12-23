@@ -21,13 +21,14 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   lot      a graph's walks set on the lidar's roofs by one move (scan/tools/lot_on_lidar.py), kept as a graph of its own
 #   graph    all the walks laid on one another at once (scan/tools/walk_graph.py), kept as graph-<run>.tar; then
 #            graph=<run> among the words of tie, make or ground puts each walk where that has it
+#   lay      the walks laid on one another by the very step of the map's update (scan/tools/lay-walks.sh), kept as a graph
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
 #   list     what is kept
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -39,7 +40,7 @@ on:
         description: 'A name for this go (kept files carry it)'
         default: 'a'
       pack:
-        description: 'Which lot: the walk its study pack is kept under (the second lot unless said; the first lot has no twin, so only pack, lag, photos, graph and make)'
+        description: 'Which lot: the walk its study pack is kept under (the second lot unless said; the first lot has no twin, so only pack, lag, photos, graph, lay and make)'
         default: '1796674435810'
 
 permissions:
@@ -263,11 +264,11 @@ jobs:
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}
         run: |
           set -o pipefail
-          pip install --quiet numpy scipy numba opencv-python-headless
+          pip install --quiet numpy scipy numba "opencv-python-headless==4.10.0.84"
           bash scan/tools/tune-measure.sh "$TASK" $WORDS

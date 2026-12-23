@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { lidarOnSquares, localToMerc, mercToLocal } from '../tools/lidar-built.mjs';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { coverOf, coarserCover, withBuiltAndCover } from '../tools/surfaces-keep.mjs';
-import { groundFixOf, lidarOnMapSquares } from '../tools/ground-fix.mjs';
+import { groundFixOf, heldBy, lidarOnMapSquares } from '../tools/ground-fix.mjs';
 
 const origin = [-80, 35];
 for (const p of [[0, 0], [12.5, -40], [-200, 150]]) {
@@ -120,4 +120,6 @@ assert.equal(at(-3.5, -4.5)[0], 0, 'the tree is not a built thing');
   assert.equal(groundFixOf({ ...map, ground: undefined }, lid), null, 'no walked ground: nothing to fix');
   assert.equal(groundFixOf(map, { ...lid, ground: undefined }), null, 'a lidar file with no ground: nothing to fix on');
 }
+// how the walks are held before they are pooled: in squares as ever; by one number once they were laid on one another; the word that turns it back
+assert.equal(heldBy('', false, ''), 'squares'); assert.equal(heldBy('', true, ''), 'all'); assert.equal(heldBy('oneheight', false, ''), 'walk'); assert.equal(heldBy('hold allheight', false, ''), 'all'); assert.equal(heldBy('allheight', true, 'pool,groundsquares'), 'squares');
 console.log('lidar-built: ok');
