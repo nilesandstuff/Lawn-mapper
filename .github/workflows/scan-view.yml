@@ -59,8 +59,11 @@ jobs:
           node scan/tools/twin-r2.mjs parts "$WALK" twin "reference-$FROM.bin" "erased-reference-$FROM.json" tapes.json | tail -1
           [ -f "twin/reference-$FROM.bin" ] || { echo "no view of that name beside the walk"; exit 1; }
           if [ "$LOOK" = no ]; then
-            node scan/tools/twin-r2.mjs parts "$WALK" was "reference-$NAME.bin" | tail -1
+            # (the reader ends in an error when the part is not there, which is what is wanted here: anything else it
+            # says is the bucket not answering, and then nothing is written either)
+            node scan/tools/twin-r2.mjs parts "$WALK" was "reference-$NAME.bin" > was.txt 2>&1 || true
             [ ! -f "was/reference-$NAME.bin" ] || { echo "a view is already kept as $NAME: it is not written over (a later locking takes a new name)"; exit 1; }
+            grep -q "none of the parts asked for is there" was.txt || { echo "could not tell whether a view is already kept as $NAME: nothing written"; tail -2 was.txt | cut -c1-200; exit 1; }
           fi
           echo "=============================================================="
           python -I scan/tools/view_mend.py twin "$FROM" "$NAME" $WORDS | cut -c1-3000
