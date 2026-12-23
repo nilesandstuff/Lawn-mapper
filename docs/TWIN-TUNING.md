@@ -735,3 +735,30 @@ then dropped, so a phone 6.7% short was looked for 1 m off at 50 ft. Mended (`si
 share over 2 ft apart, before -> after: the first lot's eight walks (plans pl2) 36 -> 29 in and 52 -> 30%; 21 -> 23, 13 -> 16; 30 -> 24, 24 -> 19; 32 -> 30, 33 -> 32; 18 -> 19, 10 -> 9;
 22 -> 19, 19 -> 12; 63 -> 52, 80 -> 79; 33 -> 23, 28 -> 18. The second lot, whose phone's size is near the map's (pl3): the same within half an inch on 80%, 1 to 3 in worse in the middle
 on three walks and 1 better on one. Taken: it is what the code says it does, and what goes wrong without it is what the laying cannot mend.
+
+### 6.29 OPEN SKY SEEN PAST THE TREES SHAVES WHAT STANDS IN EMPTY AIR (the owner's idea; scan/tools/sky_open.py; S12 sky sk1, sk2; score s13, s14; 2026-12-23)
+THE OWNER, 2026-12-23: "draw rays (with some arbitrary cross-sectional area... like 3-6 inch diameter per ray or something like that) that find space that's definitely open. And
+use that to determine where trees definitely aren't... That way we can use the unreliable distant depth points of trees to make rough shapes, then shave them down with the
+rays which should theoretically work on great distances (especially if blue sky is visible in the background, which works to infinity)... working purely on sightlines rather than
+relying on the imprecise and low resolution labels." And of bare trees (2026-11-24): "it's going to need to think about seeing large enough sections of sky."
+WHY IT FAILED IN NOVEMBER (docs/SCAN-PLAN.md 64, 70): first the cameras were read inside out; then the sky was a label grid a foot wide at 60 ft, on walks feet out of line.
+HOW IT IS DONE NOW: a label says only which COLOUR is sky in a photo; the photo's own pixels say where the sky ends. A spot of the lot is open when a clean hole of sky at least so wide stands
+round it in a photo, less what the camera may be out by. On made-up bare trees with twigs a quarter inch thick: a 6 in hole calls 0.1% of the limbs open and finds 90% of the empty air;
+with the cameras a degree out 2%, with broken cloud 1.4%.
+HARD, the second lot's five walks (sk1), against the twin where it is sure, a hole of 6 in seen from ONE place: 36% of the cells where something stands were called open. WHY: a few photos had taken something
+else for sky (one place wrong, two places 5%, three 0.5%). So each photo is asked of the walks' own near points (seen from under 16 ft, so where they say they are): 22 of 657 photos had over
+2% of them standing in their "clean sky" and are left out, and sky under the horizon is no sky. THEN (sk2), something stands / empty air found:
+
+| hole (radius) and places | all | 15-30 ft up | 30-60 ft up |
+|---|---|---|---|
+| 6 in, one | 6.2% / 55% | 14% / 45% | 8% / 77% |
+| 12 in, one | 3.6% / 50% | 8% / 34% | 6% / 72% |
+| 6 in, two | 1.0% / 44% | 1.4% / 27% | 4.8% / 66% |
+| 24 in, two | 0.2% / 32% | 0.0% / 9% | 1.9% / 52% |
+| 6 in, three | 0.5% / 38% | 0.6% / 19% | 3.0% / 59% |
+
+(The twin's own "something stands" at 30-60 ft is thin, 794 cells, and may itself be off.) Under 15 ft up it says next to nothing: something always stands behind.
+ON THE MAP (score s13; the walks laid together, walls of 6.28), shaved by a 6 in hole from two places: 9,272 cubes emptied and 8,668 thinned, the lidar's crowns and the walks' plants alike; of the emptied ones the
+twin can judge, 121 rightly and 10 wrongly. The whole model: right 4,586 -> 4,574, FALSE 1,045 -> 866. The best single thing yet.
+THE RULE WILL BE CHOSEN, of the four in score s14 (6 in from two places; 12 in from one; 4 in from three; 12 in from two), BY THIS, written before that run is read: the most false cubes gone with
+under 1% of the right ones lost, and the lawn's light nearer the twin's on more of it than farther, in June and in April.
