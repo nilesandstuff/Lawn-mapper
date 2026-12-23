@@ -10,6 +10,7 @@
 #   tune-measure.sh photos [<knob>=<value> ...] [placed=<run>]     the walks tied by their own photos (photo_ties.py), judged by the twin when placed= is given
 #   tune-measure.sh refs  [graph=<run>]    the map's reference made from the walks where they lie, each walk left out in turn (reference-laid.mjs try), kept as a graph
 #   tune-measure.sh saves made=<map name>    which save the walks are tied to, and what lies past its line
+#   tune-measure.sh sky   graph=<run> evidence=<score run> [<knob>=<v> ...]    where the photos see through to the sky (sky_open.py), judged by the twin
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
 #   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
 #   tune-measure.sh lay [plans=<run>]   all of it as the map's update does it (lay-walks.sh), kept as a graph
@@ -107,6 +108,18 @@ if [ "$WHAT" = saves ]; then   # which save the walks are tied to, and what lies
   node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-200
   node scan/tools/tune-r2.mjs get got "maps-${MADE:-none}.tar" > /dev/null && tar -xf "got/maps-$MADE.tar"
   node scan/tools/map-saves.mjs m1 "maps-$MADE/surfaces-map.json" m1-lidar.json; exit 0
+fi
+if [ "$WHAT" = sky ]; then     # where the walks' photos see straight through to the sky (sky_open.py), judged by the twin's evidence of an earlier score run
+  GRAPH=""; EV=""; KN=(); for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; selftest=yes) python -I scan/tools/sky_open.py --selftest 2>&1 | cut -c1-890 || exit 1 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ ]] || { echo "graph=<run> evidence=<score run>"; exit 1; }
+  node scan/tools/tune-r2.mjs get ev "evidence-$EV.tar" > /dev/null && tar -xf "ev/evidence-$EV.tar" && rm -rf ev || exit 1
+  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' '*/key-*.sem' '*/key-*.yk' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1)
+  for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; [ -n "$Y" ] && [ ! -f "$P/yard-kinds.json" ] && cp "$Y" "$P/"; ARGS+=(--walk "raw-$W" "$P"); done
+  bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
+  echo "=============================================================="
+  python -I scan/tools/sky_open.py make "sky-$RUN.npz" grid "${ARGS[@]}" "${KN[@]}" 2>&1 | cut -c1-890; [ -f "sky-$RUN.npz" ] || exit 1
+  node scan/tools/tune-r2.mjs put "sky-$RUN.npz"
+  python -I scan/tools/sky_open.py judge "sky-$RUN.npz" evidence grid 2>&1 | cut -c1-890; exit 0
 fi
 if [ "$WHAT" = pins ]; then    # how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs; graph=<run>)
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=()

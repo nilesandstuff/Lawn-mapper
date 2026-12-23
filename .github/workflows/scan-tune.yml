@@ -22,6 +22,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   graph    all the walks laid on one another at once (scan/tools/walk_graph.py), kept as graph-<run>.tar; then
 #            graph=<run> among the words of tie, make or ground puts each walk where that has it
 #   lay      the walks laid on one another by the very step of the map's update (scan/tools/lay-walks.sh), kept as a graph
+#   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
 #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
 #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 #   refs     the map's reference made from the walks where they lie, each left out in turn (scan/tools/reference-laid.mjs)
@@ -31,7 +32,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | plans | pins | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | plans | pins | sky | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -267,7 +268,7 @@ jobs:
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves","plans","pins"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves","plans","pins","sky"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}
