@@ -15,7 +15,7 @@ view's middle, so the tapes (kept in the walk's frame) stay where they were.
     python -I scan/tools/view_mend.py <twin dir> <from made> <new made> [words]
 
     look            say what is found and write nothing
-    pole=<k>        which of the places found (as numbered in the look); without it, the only thin upright, or the shortest
+    pole=<k>        which of the places found (as numbered in the look); without it, the only upright standing clear, or the shortest
     top=<ft>        how high the pole is to reach above the ground at its foot; without it, as high as its points go on
     from=<ft> to=<ft>   the part that is copied is below `to` (5) and never below `from` (1: the ground's clutter)
     reach=<in>      how far from the pole's line the messed-up top is taken out (12)
@@ -132,10 +132,12 @@ def radial(P, c, d):
 
 
 def pole_at(P, ends, lo=1.0, hi=5.0):
-    """The upright at a place: P the points round it (m, y up), ends the taps there. Returns a dict: ground (the
-    height of the ground at its foot), c and d (a point on the pole's line at the ground's height, and its direction,
-    up), n, lean (deg), r50 and r90 (how far its points stand off the line, m), cover (how much of lo..hi ft it fills),
-    thin (whether this is a thin upright)."""
+    """The upright at a place: P the points round it (m, y up), ends the taps there (a tap is on its skin). Returns a
+    dict: ground (the height of the ground at its foot), c (the middle of the upright at the ground's height) and d
+    (PLUMB: the real one read as a post 9 in across with too few points to say which way it leans, and a lean carried
+    up four times its own length is a guess), n, lean (deg, of the middles of its half-foot slices: said, not used),
+    r50 and r90 (how far its points stand off the plumb line, m), cover (how much of lo..hi ft it fills), thin
+    (whether this is one upright standing clear)."""
     c2 = ends[:, [0, 2]].mean(0)
     h = np.hypot(P[:, 0] - c2[0], P[:, 2] - c2[1])
     ring = P[(h > 0.3) & (h < 1.0) & (P[:, 1] < ends[:, 1].min() + 0.3)]
@@ -146,47 +148,28 @@ def pole_at(P, ends, lo=1.0, hi=5.0):
         g = float(col[:, 1].min())
     else:
         return None
-    # the pole is the densest upright clump within a foot of the taps: where most points of lo..hi ft stand, seen from
-    # above in 1 in squares (a tap is on the pole's skin, and other things may stand beside it)
     upP = P[:, 1] - g
     band = (upP >= lo / FT) & (upP <= hi / FT)
-    B = P[band & (h < 0.3048)]
     d = np.array([0.0, 1.0, 0.0])
-    if len(B) < 20:
-        return dict(ground=g, c=np.array([c2[0], g, c2[1]]), d=d, n=int(len(B)), lean=0.0, r50=float("nan"), r90=float("nan"), cover=0.0, thin=False)
-    cell = 0.0254
-    ij = np.floor((B[:, [0, 2]] - c2) / cell).astype(int) + 13
-    H = np.zeros((27, 27))
-    np.add.at(H, (ij[:, 0].clip(0, 26), ij[:, 1].clip(0, 26)), 1.0)
-    Hs = sum(np.roll(np.roll(H, a_, 0), b_, 1) for a_ in (-1, 0, 1) for b_ in (-1, 0, 1))
-    pk = np.unravel_index(int(Hs.argmax()), Hs.shape)
-    p0 = c2 + (np.array(pk) - 13 + 0.5) * cell
-    c = np.array([p0[0], g, p0[1]])
-    lim = 0.0762
+    m2, keep = c2, band & (h <= 0.3048)
     for it in range(3):
-        r, s = radial(P, c, d)
-        keep = band & (r <= lim)
         if keep.sum() < 20:
-            break
-        Q = P[keep]
-        m = Q.mean(0)
-        w = np.linalg.svd(Q - m, full_matrices=False)[2][0]
-        w = w if w[1] > 0 else -w
-        if w[1] < 0.9:                                  # not an upright at all: keep the plumb line through the clump
-            c = np.array([m[0], g, m[2]])
-            break
-        d = w
-        c = m + d * ((g - m[1]) / d[1])
-        lim = float(min(0.1016, max(0.0508, 2.5 * np.median(radial(Q, c, d)[0]))))
-    r, s = radial(P, c, d)
-    up = (P[:, 1] - g)
-    keep = (up >= lo / FT) & (up <= hi / FT) & (r <= 0.15)
-    rr = r[keep]
-    slices = np.unique(np.floor(up[keep] * FT * 2).astype(int))
+            return dict(ground=g, c=np.array([m2[0], g, m2[1]]), d=d, n=int(keep.sum()), lean=0.0, r50=float("nan"), r90=float("nan"), cover=0.0, thin=False)
+        m2 = P[keep][:, [0, 2]].mean(0)
+        keep = band & (np.hypot(P[:, 0] - m2[0], P[:, 2] - m2[1]) <= 0.254)
+    c = np.array([m2[0], g, m2[1]])
+    rr = np.hypot(P[keep][:, 0] - m2[0], P[keep][:, 2] - m2[1])
+    ks = np.floor(upP[keep] * FT * 2).astype(int)
+    slices = np.unique(ks)
     cover = len(slices) / max(1, int(round((hi - lo) * 2)))
-    r90 = float(np.percentile(rr, 90)) if len(rr) else float("nan")
-    return dict(ground=g, c=c, d=d, n=int(keep.sum()), lean=float(np.degrees(np.arccos(min(1.0, d[1])))), r50=float(np.median(rr)) if len(rr) else float("nan"),
-                r90=r90, cover=float(cover), thin=bool(len(rr) >= 40 and r90 < 0.10 and cover >= 0.7))
+    lean = 0.0
+    if len(slices) >= 3:
+        mids = np.array([[P[keep][ks == k_][:, 0].mean(), (k_ + 0.5) / 2 / FT, P[keep][ks == k_][:, 2].mean()] for k_ in slices])
+        ax, az = np.polyfit(mids[:, 1], mids[:, 0], 1)[0], np.polyfit(mids[:, 1], mids[:, 2], 1)[0]
+        lean = float(np.degrees(np.arctan(math.hypot(ax, az))))
+    r90 = float(np.percentile(rr, 90))
+    return dict(ground=g, c=c, d=d, n=int(keep.sum()), lean=lean, r50=float(np.median(rr)), r90=r90, cover=float(cover),
+                thin=bool(len(rr) >= 40 and r90 < 0.2032 and cover >= 0.7))
 
 
 def profile(P, pole, top_ft=30.0):
@@ -260,7 +243,7 @@ def mend_pole(pos, col, lay, layers, mid, pole, top_ft, lo=1.0, hi=5.0, reach_in
         return pos, col, lay, layers, dict(removed=0, copied=0, step=0.0, copies=0, by_layer={})
     n = max(1, int(math.ceil(E / (hi - lo) - 1e-9)))
     step = E / n
-    rp = float(min(0.1524, max(0.0508, 3 * pole["r50"]))) if np.isfinite(pole["r50"]) else 0.1
+    rp = float(min(0.3048, max(0.0508, 1.6 * pole["r90"]))) if np.isfinite(pole["r90"]) else 0.1
     src = see & (up > hi - step) & (up <= hi) & (r <= rp)
     S, Sc = P[src], col[src]
     add_p, add_c = [], []
@@ -342,17 +325,17 @@ def main():
         prof = profile(Q, po)
         top = top_of(prof, hi)
         taps = ", ".join(f"{(y - po['ground']) * FT:.1f}" for y in sorted(e[:, 1]))
-        print(f"  place {k}: {len(tp)} tapes end here, tapped {taps} ft up. Between {lo:g} and {hi:g} ft: {po['n']:,} points within 6 in of an upright line leaning {po['lean']:.1f} deg, "
+        print(f"  place {k}: {len(tp)} tapes end here, tapped {taps} ft up. Between {lo:g} and {hi:g} ft: {po['n']:,} points within 10 in of a plumb line through their middle (their half-foot middles lean {po['lean']:.1f} deg), "
               f"half within {po['r50'] * IN:.1f} in of it and 90% within {po['r90'] * IN:.1f} in, filling {100 * po['cover']:.0f}% of that height: "
-              f"{'A THIN UPRIGHT (a pole)' if po['thin'] else 'not a thin upright'}. Its points go on to {top:.1f} ft.")
+              f"{'AN UPRIGHT STANDING CLEAR (a pole)' if po['thin'] else 'not an upright standing clear'}. Its points go on to {top:.1f} ft.")
         print("    ft up: points within 6 in / 12 in / 24 in of the line; the middle distance off it; how far their middle stands off it")
         last = max((i for i, r_ in enumerate(prof) if r_[3]), default=0)
         for ft, n6, n12, n24, r_, off in prof[:min(len(prof), last + 1)]:
             print(f"    {ft:4.1f}: {n6:5d} / {n12:5d} / {n24:5d}" + (f"; {r_:4.1f} in; {off:4.1f} in" if n12 else ""))
         grp = np.array([0 if "locked" in l["name"] and "not locked" not in l["name"] else 1 for l in layers])[lay][near]
         tapoff = np.hypot(e[:, 0] - po["c"][0], e[:, 2] - po["c"][2]) * IN
-        print(f"    (The taps stand {', '.join(f'{x:.1f}' for x in tapoff)} in from the clump's middle across the ground.)")
-        print("    AGAINST A PLUMB LINE through the clump's foot, points within a foot of it. ft up: the locked layers (n; their middle's offset, two level axes, in; spread in) | added by the other walk (the same)")
+        print(f"    (The taps stand {', '.join(f'{x:.1f}' for x in tapoff)} in from the upright's middle across the ground.)")
+        print("    AGAINST THE PLUMB LINE through the upright's middle, points within a foot of it. ft up: the locked layers (n; their middle's offset, two level axes, in; spread in) | added by the other walk (the same)")
         pr = plumb(Q, grp, po)
         lastp = max((i for i, r_ in enumerate(pr) if r_[1][0][0] or r_[1][1][0]), default=0)
         for ft, (L_, A_) in pr[:lastp + 1]:
@@ -363,7 +346,7 @@ def main():
     thin = [f for f in found if f[1]["thin"]]
     pick = next((f for f in found if f[0] == which), None) if which else (min(thin, key=lambda f: f[2]) if thin else None)
     if pick is None:
-        print("  NO POLE CHOSEN: none of the places is a thin upright (say which with pole=<k>). Nothing written.")
+        print("  NO POLE CHOSEN: none of the places is an upright standing clear (say which with pole=<k>). Nothing written.")
         return 0 if look else 1
     k, po, top, near = pick
     top = num("top", top)
@@ -373,7 +356,7 @@ def main():
         return 0
     pos, col, lay, layers, said = mend_pole(pos, col, lay, layers, mid, po, top, lo, hi, reach)
     print(f"  MENDED: taken out {said['removed']:,} points above {hi:g} ft (" + "; ".join(f"{n_[:60]} {c_:,}" for n_, c_ in said["by_layer"].items()) + f"); copied up {said['copied']:,} points, "
-          f"{said.get('source', 0):,} from the {said['step']:.2f} ft below {hi:g} ft (within {said.get('rp', 0) * IN:.1f} in of the line), {said['copies']} time{'s' if said['copies'] != 1 else ''} over.")
+          f"{said.get('source', 0):,} from the {said['step']:.2f} ft below {hi:g} ft (within {said.get('rp', 0) * IN:.1f} in of its plumb line; each copy straight up), {said['copies']} time{'s' if said['copies'] != 1 else ''} over.")
     if lock:
         for l in layers:
             l["name"] = l["name"].replace("(not locked)", f"(locked with the view {name})")
