@@ -431,3 +431,31 @@ twin may judge (its ground's own error 0.9 in in the middle; the lidar's height 
     things 1.5-7 ft: at 49% (24 to 77) of 210 sq ft.
 CANNOT SAY: the twin's word on empty air (c1) reaches 0% of the lidar's 72,160 plant returns, so what of the lidar's crowns is gone or
 drifted waits for the matched lines (5b, c2); how far roofs reach past walls (one pair of opposite sides); steps' rounding (2 steps).
+
+### 6.14 The phone's depth against the twin (M1-M3; S12 51365361349, run dp1; clean c1, placing p3, six walks; 2026-12-23)
+scan/tools/tune_depth.py: each depth frame's own camera put in the twin by the photos, each cell's sight line met with the twin's walls, ground
+and decks. 1.18 million cells on surfaces, right or wrong asked of 680,000, nearly all GROUND WITHIN 6-10 FT; walls, trunks and trees
+too few to rule on (21 of 110 faces may judge). DEPTH ledger: it explains, it changes nothing by itself. HARD:
+  - THE LAG FIX IS RIGHT, BY A WITNESS THAT HAD NO PART IN MAKING IT. The old walks' grids stand 3.6 in off the surface as written (2.9 to
+    4.7), 1.9 put right (1.5 to 2.8), 8.6 turned the other way by as much; grossly wrong 24% -> 12%. What the lag's turn carries them off
+    falls by 93% (61 to 119). Where the phone had hardly turned the two are alike (2.0, 1.5).
+  - THE DEPTH PICTURE IS NO OLDER THAN THE POSE IT IS GIVEN: -7 ms (-15 to 0); a made-up turning, which must read nothing, -4. No live fix.
+  - NO CORRECTION OF THE DISTANCE IS WORTH MAKING: one size and slope for all takes 2% off the held-out miss (-8 to 7), one each walk
+    none. It reads 3% shorter for every 10 ft past 10 (1.9 to 4.5), too little against its scatter.
+  - CAST_CONF 0.3 STAYS: raw from 0.05 up does no better (-0.5 points, -4.7 to 4.4). At one and the same cell the raw and the smoothed are
+    equally often right at every confidence.
+  - NO REACH BY CONFIDENCE BEATS TODAY'S by the 3 points asked, where the twin can judge (ground within 6 ft: today 77.5% right, 3.4% grossly
+    wrong, 98% of the surface kept).
+  - Ground 6-13 ft off: 58% right (to the tool's own mark), 13-30 ft 31%, reading 5% short; walls 41% and 26%. NEARNESS IS WORTH MORE THAN
+    ANYTHING THE PHONE SAYS OF ITSELF; cells met at over 60 degrees are wrong 12 points oftener than at 30 less (3 to 22).
+LIKELY, NOT YET A RULE:
+  - THE LENS AGAIN (6.1, 6.11), now from the depth itself: its rays as the app draws them are 0.4 degrees too wide at the picture's top and foot
+    (0.01 to 0.71); a 2% longer lens or a bend, which of the two is not told. At 10 ft, under an inch, at the edges only.
+  - CELLS FILLED FROM THE SMOOTHED PICTURE PAST 10 FT are grossly wrong 37-75% of the time where the raw ones there are 8-26%, under every
+    label alike. But the twin could judge only 1-11% of them (the mark is 30%), and at one cell raw and smoothed are equal, so it
+    is the CELLS that are hard (raw under 0.3) and not the smoothing. To be tried as a rule on the PRODUCT: no fill past 10 or 13 ft.
+  - TREE POINTS ARE NOT DRAWN TOO FAR out to 66 ft: the live ones stand -2 to +0.3 ft past the first thing the twin has on their line. PAST 66
+    FT they stand 33-52 ft past it. The smoothed fill 26-66 ft is 9 ft past (4 to 17).
+CANNOT SAY: any share of tree points right (put 15 ft wrong on purpose they are called wrong 0-3% of the time: c1's air is silent there); the
+depth's size to 1%.
+WHAT IT MEANS FOR THE PLAN: the phone's depth is not where the errors are, once the lag is out. The placing is (6.7, 6.10).
