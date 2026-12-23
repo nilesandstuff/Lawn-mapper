@@ -81,7 +81,7 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
   done; rm -rf pics
   echo "=============================================================="
   LAY_DRY=1 bash scan/tools/lay-walks.sh m1-lay "${DS[@]}"
-  [ -f m1-lay/laid.txt ] || exit 1
+  [ -s m1-lay/laid.txt ] || { echo "It stood down: nothing kept."; exit 0; }
   rm -rf graph; mkdir graph; for D in "${DS[@]}"; do cp "$D/onref.json" "graph/graph-${D#m1-}.json"; done; cp m1-lay/graph/graph.json graph/; tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
 fi
 GRAPH=""

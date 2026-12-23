@@ -49,7 +49,7 @@ timeout 60m python -I scan/tools/photo_ties.py "$WORK/ties.npz" "${P[@]}" 2>&1 |
 python -I -c 'import sys, numpy as np; z = np.load(sys.argv[1]); n = int((z["wa"] != z["wb"]).sum()); w = float(z["wild"]) if "wild" in z else 0.
 if n < 60 or w > 25: print(f"THE WALKS LAID ON ONE ANOTHER: {n} ties between walks, {w:.0f}% of those asked about found wrong: too weak; left as the map has them."); sys.exit(1)' "$WORK/ties.npz" || exit 0
 # HOW STIFF THE PHONE'S PATH IS HELD, the map's own to choose (docs/TWIN-TUNING.md 6.19: what suits one lot refused itself on the other): solved
-# both ways, and of those believed the one taken whose held-out photo ties, which its solve never saw, come nearest (lay-pick.mjs)
+# both ways, and of those believed the one taken that leaves the map's walks nearest one another by photo ties its solve never saw (lay-pick.mjs)
 solve() { # <name> <knobs...>
   local N="$1"; shift; echo "THE PHONE'S PATH HELD $N ($*):"
   timeout 60m python -I scan/tools/walk_graph.py "$WORK/graph-$N" "${G[@]}" --ties "$WORK/ties.npz" "$@" > "$WORK/graph-$N.txt" 2>&1; grep -E "$SEE" "$WORK/graph-$N.txt" | cut -c1-700
