@@ -13,8 +13,15 @@ Nothing here names a place.
 
 ## 0. In a few lines (kept current)
 
-The instruments are built and proved on made-up data (5b); section 6 holds what the real data has said so far. No live rule
-has been changed by the twin yet.
+(2026-12-23, evening UTC) No live rule has been changed by the twin yet. What it has said so far:
+  - The phone's depth is far better than was thought: under 1% of itself over a walk once the page's lag is out, and the lag
+    CAN be taken out of the old walks (6.4). That alone makes the walks' grounds agree much better (6.8).
+  - The phone's own path is good, 4 to 11 in over a whole walk; OUR PLACING of it on the map is worse, 15 in, because each
+    stretch is matched alone to a reference that is itself bent by about 8 in (6.7, 6.10). Holding the stretches together did
+    not pass its mark. All the walks laid on one another at once is being built.
+  - The twin: ground and walls to about an inch, trunks and crowns poor (6.5). It can hardly say "empty" among bare trees, so
+    plants cannot be judged yet (6.9). Being built.
+  - Four plain faults on the way to the maps are mended with a way back (5b), not yet in any map.
 
 ## 1. What is compared with what
 
@@ -249,7 +256,8 @@ together by itself (in a wood any frame gives dozens of chance matches). By walk
   - THE SAME PHOTO SOLVED FROM TWO SEPARATE PASSES: mostly 2 to 5 in and 0.3 to 0.6 degrees apart, with some far out (10 to
     22 in): single answers are not to be believed alone; the smoother has to throw such out.
   - THE LENS: on every one of the six walks 0.98 of the video solve's length fits best, which is the phone's own length,
-    with the bend as the solves have it. SO THE PHONE'S LENGTH IS RIGHT AND ITS LENS IS NOT STRAIGHT.
+    with the bend as the solves have it. SO THE PHONE'S LENGTH IS RIGHT AND ITS LENS IS NOT STRAIGHT. (Not borne out on more
+    photos: see the correction in 6.11.)
   - The second capture's frames against the locked walk's alone: 49 told, 1.9 / 4.2 / 12.2 in.
 DECISION: the phone's length, the captures' bend; the full run is S12 51310880532 (run "full1").
 MODAL: three trials about $0.75. The running total is kept in docs/SCAN-PLAN.md 195.
@@ -378,3 +386,18 @@ measured, and a shape match wherever two stretches saw the same thing. No twin a
   passes when: under 10.6 x 0.75 = 8.0 in in the middle, one in twenty under 23.2, better than as shipped on every walk; the
   walks' own ground passes agree better than 1.5 / 3.3 / 6.7 (6.8), and no fewer squares are believed; on the FIRST lot (no
   twin) its walks' ground passes and plants in step no worse than as shipped.
+
+### 6.11 The full photo run (S12 51310880532, "full1"; place p3, tie t3; 2026-12-23)
+HARD: 1,219 of 4,461 photos have a camera: 274 of 796, 167 of 713, 267 of 698, 182 of 900, 202 of 797, replay 127 of 557. 1,152 of
+the 1,153 sure ones of all six sets agree on one place of the walks' map in the twin, 1.2 ft off it in the middle. The same photo
+from one pass of each capture: 1.4 to 2.9 in and 0.3 to 0.5 degree apart in the middle, 5.5 to 14 in on one in twenty. What gets no
+camera is mostly what the captures never stood near, or looked at the other way. The third pass added 5% and no more is asked.
+6.6, 6.7 and 6.10 were measured again on it: the same within half an inch everywhere. The files to use from here: walk-<id>-p3,
+t3-twin-map.
+CORRECTION TO 6.3's LENS (60 photos a walk this time, not 10 to 15): on all six walks a straight lens at the phone's own length is
+the worst of those tried (1.60-1.68 px across the lines), the phone's length with the captures' bend 1.51-1.62, and a STRAIGHT
+lens 2% longer than the phone's 1.48-1.56, as good or better on five of six. So "the phone's length is right and its lens is
+bent" is NOT shown. What is: a straight lens at the length the phone gives puts rays out by up to 0.7 degree at the top and foot
+of the picture, one way or the other. Which of the two it is hardly matters at the edges and is 0.1-0.2 degree in between.
+MODAL: 2 h 50 min; the machine was taken back at 1 h 32 min and the run began again from nothing (the frames' features and the
+vetting were kept, the photos' work was not). About $4.40, where I had said $2.

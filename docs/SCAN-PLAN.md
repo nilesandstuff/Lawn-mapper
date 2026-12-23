@@ -8891,6 +8891,9 @@ NOT TRIED: the first lot (isolated bare trees against open sky), where the sky h
 
 ## 193. A picture's depth came from another moment than the picture: the owner's lag, found and fixed in the page (2026-12-13)
 
+(2026-12-23, docs/TWIN-TUNING.md 6.4: "the old grids cannot be repaired", below, is WITHDRAWN. The live points of the same
+depth snapshot give its camera exactly, and 58-68% of the old walks' raw grids are put back in their pictures' frames.)
+
 The owner, 2026-12-13, of 188's "about a degree": "That's... Odd... How could that be possible? Are you sure it's not
 that the photos and the AR at the same moment are suffering some sort of lag?"
 
@@ -9066,6 +9069,8 @@ the running total is the last line of this list).
     $45.05 of $65.
   2026-12-23 (docs/TWIN-TUNING.md 6.2, 6.3): the AR photos placed in the twin, three trials about $0.75. RUNNING TOTAL
     ABOUT $45.80 of $65.
+  2026-12-23 (docs/TWIN-TUNING.md 6.11): all 4,461 AR photos placed, 2 h 50 min of an L4 (Modal took the machine back
+    half way and it began again) about $4.40. RUNNING TOTAL ABOUT $50.20 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
