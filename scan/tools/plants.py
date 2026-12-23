@@ -53,7 +53,12 @@ import trunks as TR  # noqa: E402
 # the tuning steps turned back: words in the environment variable TUNE_OLD (docs/TWIN-TUNING.md); here "plantground"
 OLD = set(re.split(r"[\s,]+", os.environ.get("TUNE_OLD", "")))
 
+NEW = re.split(r"[\s,]+", os.environ.get("TUNE_NEW", ""))          # and steps on trial, TUNE_NEW
+
 FT = 3.28084
+# NO PLANT IS DRAWN FROM A POINT SEEN FROM FARTHER THAN THIS, on trial (ft; 0: any; TUNE_NEW=plantfar=49; 2026-12-23, docs/TWIN-TUNING.md 6.22):
+# against the video twin the walks' plant was right 71-84% of the time out to 33 ft, 45% at 33-49 ft, 23% past 49 ft
+PLANT_FAR_FT = next((float(w.split("=")[1]) for w in NEW if w.startswith("plantfar=")), 0.0)
 CELL = 0.3048          # m: the plan grid, 1 ft
 MIN_TOP = 0.9144       # m: 3 ft, the owner's line ("anything over 3 feet that the phone calls a tree, is a tree")
 MIN_PTS = 5            # points in a run (a cell's plant seen without a break), at the least
@@ -75,6 +80,15 @@ WANT = ("tree", "plant")
 BUILT = ("built", "fence")
 BUILT_OTHER = ("tree", "plant", "paved", "movable", "grass", "bare ground", "water")
 BUILT_MIN_TOP = 0.45   # m: a foot and a half
+
+
+def near_enough(recs, trk, far_ft=None):
+    """Which points were seen from within far_ft of the phone, by where it was at their moment. A walk without a track: all."""
+    far_ft = PLANT_FAR_FT if far_ft is None else far_ft
+    if not far_ft or trk is None or len(trk) < 2 or not len(recs):
+        return np.ones(len(recs), bool)
+    i = np.clip(np.searchsorted(trk[:, 0], recs[:, 0]), 1, len(trk) - 1); i = np.where(np.abs(trk[i - 1, 0] - recs[:, 0]) < np.abs(trk[i, 0] - recs[:, 0]), i - 1, i)
+    return ~(np.linalg.norm(recs[:, 2:5].astype(np.float64) - trk[i, 1:4], axis=1) * FT > far_ft)
 
 
 def shapes_of(recs, kind, flags, cut_s=0.0, fit=None, want=WANT, other_kinds=OTHER, min_top=MIN_TOP):
@@ -751,8 +765,12 @@ def main():
                 print(f"  THE GROUND UNDER EACH POINT: LEFT AS THE PHONE WROTE IT, the step failed ({type(ex).__name__} at line {ex.__traceback__.tb_next.tb_lineno if ex.__traceback__.tb_next else 0}).")
         elif onto:
             print("  THE GROUND UNDER EACH POINT: as the phone wrote it (the walk has no place on the map).")
-    shapes, st = shapes_of(recs, kind, flags, cut)
     pk = phone_kinds(d, len(recs))
+    if PLANT_FAR_FT and len(recs):                       # a plant point seen from too far says nothing (it outvotes nothing and stands for nothing)
+        far = ~near_enough(recs, read_track(d)); plant = [TR.KINDS.index(w) for w in WANT]; said_ = [int((far & np.isin(k, plant)).sum()) for k in (kind, pk) if k is not None]
+        kind, pk = (None if k is None else np.where(far & np.isin(k, plant), 0, k).astype(np.asarray(k).dtype) for k in (kind, pk))
+        print(f"  ON TRIAL: plant points seen from over {PLANT_FAR_FT:.0f} ft left out: {' and '.join(f'{n:,}' for n in said_)} (by the kinds voted, by the phone's labels).")
+    shapes, st = shapes_of(recs, kind, flags, cut)
     if not st["kinds"] and pk is None:
         print("PLANTS: this walk has neither voted kinds (view-kind.bin) nor the phone's own labels. Nothing kept.")
         return 0
