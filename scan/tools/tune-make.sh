@@ -39,7 +39,9 @@ for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
 node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json | cut -c1-890
 ADE="--ade"; [ -f "$F/yard-kinds.json" ] && ADE="--ade --deck-label"
 python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar m1-lidar.json --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|WALKS' WALLS FIRST|SHAPES MADE AGAIN|SHAPES, CHECKED BY|AGAINST EACH OTHER|Error|Traceback" | cut -c1-890
-node scan/tools/ground-fix.mjs "$F/surfaces-map.json" m1-lidar.json | cut -c1-890
+# (the walks the graph laid, as lay-walks.sh names them for the map's update: those share one height on the lidar)
+rm -f m1-laid.txt; for D in $DIRS; do grep -qE '"by": ?"the walks together"' "raw-${D#m1-}/onref.json" 2>/dev/null && ! grep -qE '"(refused|out)": ?true' "raw-${D#m1-}/onref.json" && echo "${D#m1-}" >> m1-laid.txt; done
+node scan/tools/ground-fix.mjs "$F/surfaces-map.json" m1-lidar.json --laid m1-laid.txt | cut -c1-890
 for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
 cp m1-lidar.json "$OUT/lidar-built.json"; for D in $DIRS; do [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$OUT/plants-${D#m1-}.json"; done
 echo "$DIRS" | tr ' ' '\n' | sed 's/^m1-//' > "$OUT/walks.txt"
