@@ -122,7 +122,7 @@ jobs:
           pip install --quiet numpy scipy
           if [ "$WALKS" != "$REPLAY" ]; then
             node scan/tools/study-r2.mjs get "$PACK" pack
-            cat pack/study-pack-* | tar -xf - --wildcards '*/key-*.rdepth' '*/key-*.sdepth' '*/key-*.depth' '*/key-*.sem' && rm -rf pack
+            cat pack/study-pack-* | tar -xf - --wildcards '*/key-*.rdepth' '*/key-*.sdepth' '*/key-*.sem' && rm -rf pack
           fi
           for W in ${WALKS//,/ }; do
             echo "=============================================================="; echo "walk $W"
@@ -162,6 +162,7 @@ jobs:
           for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; plants=*) REC="${w#plants=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; esac; done
           [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
           node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1
+          npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
           node scan/tools/tune-score.mjs grid grid raw 2>&1 | cut -c1-890
           node scan/tools/tune-r2.mjs get got "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz" "$CLEAN-clean.npz" "$CLEAN-clean.json" "$CLEAN-twin-map.json"
           WALKS_AT=""

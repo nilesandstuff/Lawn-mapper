@@ -161,11 +161,14 @@ jobs:
             python -I scan/tools/tune_witness.py floors "$RUN-floors.json" --ground work/passes-ground-locked.npz work/passes-ground-second.npz --faces work/passes-faces-locked.npz work/passes-faces-second.npz --trunks work/passes-trunks-locked.npz work/passes-trunks-second.npz --sure "$RUN-sure.npz" 2>&1 | cut -c1-890
             node scan/tools/tune-r2.mjs put "$RUN-floors.json" "$RUN-sure.npz"
             python -I scan/tools/tune_clean.py make work --tapes twin/tapes.json 2>&1 | cut -c1-890
+            for f in clean.npz clean.json; do cp "work/$f" "$RUN-$f"; done
+            node scan/tools/tune-r2.mjs put "$RUN-clean.npz" "$RUN-clean.json"
           else
             node scan/tools/tune-r2.mjs get got "$RUN-clean.npz" "$RUN-clean.json"
             mv "got/$RUN-clean.npz" work/clean.npz; mv "got/$RUN-clean.json" work/clean.json
           fi
           echo "== the clean twin on the map"
+          npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || npm install --silent --no-audit --no-fund > /dev/null
           node scan/tools/twin-r2.mjs parts 1796674435810 raw meta.json | tail -1
           node scan/tools/skyline-prep.mjs raw 2>&1 | cut -c1-600
           python -I scan/tools/tune_onmap.py work/clean.npz raw/sky-points.bin work/twin-map.json --input raw/sky-input.json 2>&1 | cut -c1-890
