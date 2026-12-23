@@ -11,7 +11,7 @@ OLD=""; MEND=no; ONLY=""; STUDY=""; FROZEN=no
 for w in "$@"; do case "$w" in old=*) OLD="${w#old=}" ;; mend=*) MEND="${w#mend=}" ;; study=*) STUDY="${w#study=}" ;; only=*) ONLY="${w#only=}" ;; frozen=*) FROZEN="${w#frozen=}" ;; esac; done
 export TUNE_OLD="${OLD//+/ }" SURF_STUDY="${STUDY//+/ }"
 mkdir -p "$OUT"
-DIRS=$(cat m1-dirs.txt)
+DIRS=$(xargs < m1-dirs.txt)      # (S4 writes a space before the first)
 if [ -n "$ONLY" ]; then K=""; for D in $DIRS; do case "+$ONLY+" in *"+${D#m1-}+"*) K="$K $D" ;; esac; done; DIRS=${K# }; fi
 [ -n "$DIRS" ] || { echo "none of those walks is in the pack"; exit 1; }
 F=${DIRS%% *}
