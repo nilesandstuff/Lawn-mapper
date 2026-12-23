@@ -2423,7 +2423,7 @@ async function shareThings(things) {
    pinned twice 6-7 ft apart and the page had no way to take one away). Each by its id (the same id is on the map
    above), what it is, what vouched for its place and how many times it was sighted; "Take away" marks it gone (kept,
    not deleted: "Put back" undoes it), and the list is kept and shared with the map's record again. */
-const GRADE_WORDS = { corners3: 'three roof corners agreed', earlier: 'placed by the earlier walk', corners2: 'two roof corners', unsure: 'the walk\'s place was unsure' };
+const GRADE_WORDS = { laid: 'put right after the walk, from its photos', corners3: 'three roof corners agreed', earlier: 'placed by the earlier walk', corners2: 'two roof corners', unsure: 'the walk\'s place was unsure' };
 async function askThings() {
   const box = $('#things-list'); if (!box) return;
   st.placed = []; box.hidden = true;

@@ -218,6 +218,8 @@ jobs:
             # THE PHONE'S REFERENCE, made of the walks where they now stand (lay-walks.sh), sent only now: the phone and its maps
             # change together
             if [ -f "m$n-ref.bin" ]; then node scan/tools/reference-laid.mjs send "m$n-ref.bin" | tee -a after.txt || echo "::warning::THE PHONE'S REFERENCE WAS NOT MADE AGAIN: it stays as it was, and the next update tries again" | tee -a after.txt; fi
+            # THE THINGS PINNED ON THE WALKS (sprinkler heads, gutters), put where their walks really were (docs/TWIN-TUNING.md 6.27)
+            if [ -n "$LAID" ]; then node scan/tools/things-laid.mjs "m$n-laid.txt" $DIRS | tee -a after.txt || echo "::warning::THE THINGS PLACED WERE NOT PUT RIGHT: they stay where the phone put them, and the next update tries again" | tee -a after.txt; fi
             # each walk names the walks of its map, for the 3D view of them all together (together.html): the one file of
             # their points (surfaces.py --cloud) kept beside the newest, and when it was made (the page asks for it by that)
             CLOUD_AT=""

@@ -890,6 +890,7 @@ jobs:
           if [[ "$WALK" == *:restore ]]; then
             W="${WALK%:restore}"; node scan/tools/twin-r2.mjs get "$W" twin > /dev/null
             node scan/tools/reference-build.mjs restore twin | tee reference.txt
+            if [ "${LAID:-}" = no ]; then node scan/tools/things-laid.mjs back "$W" | tee -a reference.txt; fi      # (and the things pinned, where the phone had them)
             exit 0
           fi
           # "<walk>:on:<other walk>": keep a walk that names no map into the reference of the other walk's map

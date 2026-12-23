@@ -26,6 +26,8 @@ which the maps take when they are next made. What the twin has said:
   - WALLS "bulge" because walks that disagree are laid over one another, not because of the depth (6.16); laid together they agree better.
   - PLANTS: a third to a half of what the walks add to the lidar's stands in air the twin saw empty (6.18, 6.19); leaving out what was seen
     from far mends that and spoils the light on the lawn, so it is not done (6.22). Not solved.
+  - A PINNED THING (sprinkler head, gutter) landed 30 in off in the middle; with the reference made of laid walks 10 in, and the update then puts it where the walk
+    really was (6.27).
   - THE LIDAR (6.13): its ground is good to an inch in the open and 5 to 12 in off beside steps; it was flown nine years before the walks.
   - THE TWIN'S OWN LIMITS: ground and walls to about an inch; crowns poorly seen, and it can say "empty" of a sixth of the cells (6.5, 6.18).
 
@@ -658,7 +660,7 @@ folder). The solve itself stood; what broke was the keeping. ALL OF THIS WAS MEN
   - a store that would not answer read as "there is none", for the reference, for the owner's erasures and for the marks of what was done. Now the update stops, red.
   - on the phone: a walk that ended where there was no signal could put itself alone in place of the reference every walk built (older than this work); a reference
     replaced while the page was open was not read again. Mended in app.js; twin.js refuses a late one from a walk already laid.
-  - NOT MENDED, SAID: what the owner erased on a map by hand, and heads and gutters placed on it, do not move with the walks (the update says so once, the first time).
+  - NOT MENDED, SAID: what the owner erased on a map by hand does not move with the walks (the update says so once, the first time). Heads and gutters do (6.27).
     A stretch near its corners loses the phone's size (refkeep.js placeOnShape; on made-up walks 6.7% short: 43 in off, 0.2 with it): it changes where every first-lot walk
     starts, so it waits for a bench run of that lot.
 
@@ -699,3 +701,23 @@ Two of 6.14's "likely, not yet a rule", tried on the product with the walks laid
   - THE FILL cut at 10 ft: 259 sq ft less solid, false cells 1,227 for 1,181, the light nearer on 1.1% of the lawn in June and farther on 2.1%. What the smoothed
     depth fills is often wrong, and what it leaves empty is wrong oftener. The fill stays to 12 ft.
   - AND A WALL THINNED ACROSS ITS RUN (6.17), tried again on laid walks (map lt of score s6): the wall in air the twin saw 45 sq ft for 47. Not worth a rule. Off.
+
+### 6.27 Where a pinned thing lands (M9): 30 in off while walking; put right by the map's update (S12 pins pn1, refs rpn; 2026-12-23)
+A sprinkler head or a gutter's end goes on the map at the walk's end by the phone's own fix (the whole walk matched to the earlier walks' reference by one turn
+and one shift, else its corners). The walks keep what that fix was, so it can be held against where the photos lay the same walk (graph g9a, 3 to 8 in off the
+twin), for a thing at the phone's feet every 2 m walked. HARD, five walks of the second lot, inches on 50 / 80 / 95% of the walking:
+
+| placed by | off |
+|---|---|
+| the phone, as it was those days | 30 / 45 / 64 (by walk 31, 12, 36, 43 and, by corners alone, 23); the two things really pinned 48 |
+| the phone's fix of that very moment, not the walk's last | 27 / 45 / 65 |
+| THE SAME WAY OF FIXING, with a reference of the OTHER four walks laid on one another | 10.5 / 27 / 49 (by walk 30, 13, 6, 7, 7) |
+| ... a stretch at a time (as the map's update does) | 12 / 25 / 40 |
+
+So most of it was the reference's: bent (6.10), and standing elsewhere on the map from one week to the next. Nothing in the page's fixing needs to change; the straighter reference
+(6.24) is worth 20 in to it. What is left is the walk's own bend (the first two walks), which one turn and one shift cannot follow.
+AND THE UPDATE CAN PUT A PIN RIGHT AFTERWARDS: the walk kept where each pin was in its own session, so once it is laid the pin goes where the walk really was
+(scan/tools/things-laid.mjs, last in S4 on the walks laid.txt names; lib/things.js resight). The phone's own place stays beside each sighting ("own"), a laid
+sighting outranks every other, and two of a kind within 20 in that no one walk pinned both of are one thing kept twice, and joined. The way back:
+`things-laid.mjs back <walk>`, run by the reference task's ":restore:nolaid". The water map is told in the words it knows (laid -> "three corners").
+NOT MEASURED: how well a hand aims the crosshair (the page's own check pins say 1 to 4 in on a corner), which this cannot better.

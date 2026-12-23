@@ -29,7 +29,9 @@ export const MAX_SIGHTINGS = 12;  // kept per thing, the newest
 export const MAX_THINGS = 400;
 
 /* What vouched for the walk's place on the map at the moment of a sighting, best first. */
-export const GRADES = ['corners3', 'earlier', 'corners2', 'unsure'];
+/* 'laid' (2026-12-23, docs/TWIN-TUNING.md 6.27): the sighting was put right after the walk, when the map's update had laid its walks on one another by
+   their photos. Three agreeing corners say where a walk is to a foot or four; that says it to inches. */
+export const GRADES = ['laid', 'corners3', 'earlier', 'corners2', 'unsure'];
 const rank = (g) => { const i = GRADES.indexOf(g); return i < 0 ? GRADES.length : i; };
 const mid = (v) => { const s = [...v].sort((a, b) => a - b); return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
 const r2 = (x) => +(+x).toFixed(2);
@@ -114,11 +116,62 @@ export function forRecord(things, toLngLat) {
   const r6 = (x) => +(+x).toFixed(7);
   return (things || []).filter((t) => t?.at && kindOf(t.kind)).map((t) => {
     const ll = toLngLat(t.at), newest = Math.max(0, ...(t.seen || []).map((s) => s.t || 0));
-    const o = { id: t.id, kind: t.kind, lng: r6(ll[0]), lat: r6(ll[1]), e: t.at[0], n: t.at[1], h: t.h ?? null, grade: t.grade || 'unsure', seen: (t.seen || []).length, last: newest ? new Date(newest).toISOString() : null };
+    const o = { id: t.id, kind: t.kind, lng: r6(ll[0]), lat: r6(ll[1]), e: t.at[0], n: t.at[1], h: t.h ?? null, grade: t.grade === 'laid' ? 'corners3' : t.grade || 'unsure', seen: (t.seen || []).length, last: newest ? new Date(newest).toISOString() : null };
     if (t.gone) o.gone = true;
     if (t.pair) o.pair = t.pair;
     return o;
   }).sort((a, b) => String(b.last || '').localeCompare(String(a.last || ''))).slice(0, RECORD_MAX);
+}
+
+/**
+ * A WALK'S SIGHTINGS PUT WHERE THE WALK REALLY WAS (core session, 2026-12-23; docs/TWIN-TUNING.md 6.27). At a walk's end each thing goes on the map by the
+ * phone's own fix; where the map's update has since laid the walks on one another, the same pin has a better place. put: [{ kind, was: [e, n] as the
+ * phone had it, at: [e, n] by the laid walk }]. The phone's own place and grade are kept beside it (own, ownGrade), so that the next update finds
+ * the sighting again, and unlaid() gives it all back. A sighting no pin answers to is left as it is.
+ * -> { things, put: sightings put right, moved: [{ id, m }] things that moved by an inch or more }
+ */
+export const SAME_SIGHT_M = 0.04;
+export function resight(things, walk, put) {
+  const out = (things || []).map((t) => ({ ...t, seen: (t.seen || []).map((s) => ({ ...s })) })), left = [...(put || [])], moved = []; let n = 0;
+  for (const t of out) {
+    let any = false;
+    for (const s of t.seen) {
+      if (s.walk !== String(walk)) continue;
+      const from = s.own || s.at; let bi = -1, bd = SAME_SIGHT_M;
+      left.forEach((p, i) => { const d = Math.hypot(p.was[0] - from[0], p.was[1] - from[1]); if (p.kind === t.kind && d <= bd) { bd = d; bi = i; } });
+      if (bi < 0) continue;
+      const p = left.splice(bi, 1)[0]; if (!s.own) { s.own = s.at; s.ownGrade = s.grade; }
+      s.at = [r2(p.at[0]), r2(p.at[1])]; s.grade = 'laid'; n++; any = true;
+    }
+    if (any) settle(t, moved);
+  }
+  return { things: out, put: n, moved };
+}
+function settle(t, moved) {
+  const was = t.at, p = placeOf(t.seen); if (!p) return;
+  const m = Math.hypot(p.at[0] - was[0], p.at[1] - was[1]); Object.assign(t, { at: p.at, h: p.h ?? t.h, grade: p.grade }); if (m >= 0.0254) moved.push({ id: t.id, m });
+}
+/** All of it given back: every sighting where the phone had it. */
+export function unlaid(things) {
+  const moved = [], out = (things || []).map((t) => ({ ...t, seen: (t.seen || []).map((s) => { if (!s.own) return s; const { own, ownGrade, ...o } = s; return { ...o, at: own, grade: ownGrade }; }) }));
+  for (const t of out) if (t.seen.length) settle(t, moved);
+  return { things: out, moved };
+}
+/**
+ * ONE THING THE PHONE KEPT AS TWO: two of a kind, each placed by laid walks, within JOIN_M of each other and never both seen on one walk (a walk that
+ * pinned both says they are two). The older keeps its number and takes the other's sightings. Nothing taken away is joined. -> { things, joined: [{ id, into, m }] }
+ */
+export const JOIN_M = 0.5;
+export function joinSame(things) {
+  const out = (things || []).map((t) => ({ ...t, seen: [...(t.seen || [])] })), num = (t) => Number(String(t.id).replace(/\D/g, '')) || 0, joined = [], away = new Set(), pairs = [];
+  const laid = out.filter((t) => t.at && !t.gone && t.grade === 'laid').sort((a, b) => num(a) - num(b));
+  for (let i = 0; i < laid.length; i++) for (let j = i + 1; j < laid.length; j++) { const a = laid[i], b = laid[j], m = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]); if (a.kind === b.kind && m <= JOIN_M) pairs.push([m, a, b]); }
+  for (const [m, a, b] of pairs.sort((x, y) => x[0] - y[0])) {
+    if (away.has(a) || away.has(b) || a.seen.some((s) => b.seen.some((q) => q.walk === s.walk))) continue;
+    a.seen = [...a.seen, ...b.seen].sort((x, y) => (x.t || 0) - (y.t || 0)).slice(-MAX_SIGHTINGS); const p = placeOf(a.seen); Object.assign(a, { at: p.at, h: p.h ?? a.h, grade: p.grade }); if (!a.pair && b.pair) a.pair = b.pair;
+    away.add(b); joined.push({ id: b.id, into: a.id, m });
+  }
+  return { things: out.filter((t) => !away.has(t)), joined };
 }
 
 /** A thing taken away by a walk: marked, not deleted. -> the things. */
