@@ -224,7 +224,7 @@ jobs:
         if: ${{ inputs.task == 'score' }}
         run: |
           set -o pipefail
-          pip install --quiet numpy scipy
+          pip install --quiet numpy scipy numba
           CLEAN=""; PLACED=""; MADE=""; MORE=""; TIE=""
           for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; esac; done
           [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
