@@ -178,6 +178,29 @@ def tie(W, say=say):
                 halves=halves, walks=len(U), a=a, b=b, left=C.quantile(e, wt, [.5, .8, .95]))
 
 
+def shared_by_place(E, XY, tile=4.0, turns=200, seed=2):
+    """WHOSE FAULT A BEND IS. E: {walk: (n,2) how far it stands from the twin}, XY: {walk: (n,2) where}. Each walk's own turn and
+    shift taken out first; then, tile by tile, do different walks stand off the SAME way? What they share belongs to the
+    place (the map's reference, or the twin, is bent there), the rest to each walk by itself. A replay is its walk.
+    -> (all, shared, own: root mean squares in m; shared's bounds; tiles that two walks or more passed)"""
+    T = {}
+    for w, e in E.items():
+        ok = np.isfinite(e).all(1); a, d = XY[w][ok], e[ok]
+        if ok.sum() < 20:
+            continue
+        q, s, t = held(a, a + d, np.ones(len(a)), size=False); r = a + d - go(a, q, s, t); k = np.floor(a / tile).astype(int)
+        for u in np.unique(k, axis=0):
+            m = (k == u).all(1)
+            if m.sum() >= 2:
+                T.setdefault(tuple(u), {}).setdefault(C.REPLAY_OF.get(w, w), []).append(np.median(r[m], 0))
+    V = [[np.mean(v, 0) for v in x.values()] for x in T.values() if len(x) >= 2]
+    if len(V) < 6:
+        return None
+    tot = np.array([np.mean([v @ v for v in x]) for x in V]); sh = np.array([np.mean([x[i] @ x[j] for i in range(len(x)) for j in range(i)]) for x in V]); r = np.random.default_rng(seed)
+    root = lambda v: float(np.sign(v) * np.sqrt(abs(v))); b = [root(sh[r.integers(0, len(V), len(V))].mean()) for _ in range(turns)]
+    return root(tot.mean()), root(sh.mean()), root(max(0.0, tot.mean() - sh.mean())), np.percentile(b, 2.5), np.percentile(b, 97.5), len(V)
+
+
 REACH_M = (15., 30., 60., 120., 240., float("inf"))
 
 
@@ -196,6 +219,10 @@ def others(W, Z, r, say=say):
     say("THE PLACING ITSELF: how far each walk stands from the twin, by how its stretches are held together (inches; the middle, one in twenty, and the middle with the walk's own steady shift taken out):")
     for k in range(n):
         say(f"  {name[k]}: " + "; ".join(f"{w} {mid[i, k, 0] / IN:.1f} / {mid[i, k, 1] / IN:.1f} / {mid[i, k, 2] / IN:.1f}" for i, w in enumerate(E)) + f"; ALL WALKS {np.mean(mid[:, k, 0]) / IN:.1f} / {np.mean(mid[:, k, 1]) / IN:.1f} / {np.mean(mid[:, k, 2]) / IN:.1f}")
+    for k in (0, 4, n - 1):
+        x = shared_by_place({w: e[k] for w, e in E.items()}, {w: W[w][:, 4:6] - E[w][0] for w in E})
+        if x:
+            say(f"  WHOSE BEND, {name[k]}: with each walk's own turn and shift out, {x[0] / IN:.1f} in (rms) by 13 ft tiles that two walks or more passed ({x[5]}); of it {x[1] / IN:.1f} in ({x[3] / IN:.1f} to {x[4] / IN:.1f}) is THE SAME for different walks at one place (the map's reference or the twin is bent there), {x[2] / IN:.1f} each walk's own.")
     best = []                                              # chosen on the other walks, judged on this one
     for i in range(len(E)):
         k = int(np.argmin(np.nanmean(np.delete(mid[:, :, 0], i, 0), 0))) if len(E) > 1 else 0; best.append((k, mid[i, 0, 0] - mid[i, k, 0]))
@@ -291,6 +318,13 @@ def selftest():
         r2 = np.random.default_rng(5); json.dump(dict(windows=[dict(c=c_, M=dict(theta=th + r2.normal(0, .005), tx=4.0 + r2.normal(0, .2), ty=-7.0 + r2.normal(0, .2), s=1.0)) for c_ in np.arange(0, 2000, 15.0)]), open(f"{d}/raw-1/onref.json", "w"))
         z = P.load(f"{d}/walk-1-x.npz"); m = moments(f"{d}/raw-1", z); W = {"1": m, "2": m.copy()}; mid = others(W, {w: (f"{d}/raw-1", z) for w in W}, tie(W, say=lambda s: None), say=lambda s: None)
         assert mid[0, 0, 0] > .12 and mid[0, -1, 0] < .75 * mid[0, 0, 0], mid[0, :, 0]
+    # WHOSE BEND: one that lies in the place is told from one that lies in the walks
+    for place_m, own_m in ((.25, .05), (.02, .25)):
+        E, XY = {}, {}
+        for i in range(5):
+            a = r.uniform(-20, 20, (900, 2)); own = r.normal(0, own_m, (12, 12, 2)); k = np.clip((a + 24) // 4, 0, 11).astype(int); XY[str(i)] = a
+            E[str(i)] = place_m * np.stack([np.sin(a[:, 0] / 5), np.cos(a[:, 1] / 4)], 1) + own[k[:, 0], k[:, 1]]
+        x = shared_by_place(E, XY); assert (x[1] > 2 * x[2]) if place_m > own_m else (x[1] < .4 * x[2]), x
     print("tune_tie: ok")
 
 
