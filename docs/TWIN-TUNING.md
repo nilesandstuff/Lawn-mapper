@@ -555,3 +555,36 @@ HARD:
     12.2, 1796506957481 7.3 -> 2.7, 1796332044737 9.5 -> 3.0, 1796247961444 15.5 -> 5.3. With the replay (not in the graph, 12.7) all moments
     7.2 / 22.6. THE MARK OF 6.10 (under 8.0 in the middle, 23.2 on one in twenty, better on every walk): MET. For the record the same
     with upright shapes in (g7b): 5.7, 8.3, 4.1, 3.4, 7.5; 6.9 / 21.2: better where the photos are few, worse where they are many.
+  - HOW MUCH SAY THE SHAPES GET BESIDE THE PHOTOS (run g8, chosen by the ties held out by place and the halves): a wall's many patches count as ONE
+    word a pair of spells (--votes 1; 12 before): ties held out 4.4 / 9.5 / 20.1 in, the halves 4.7 in apart: better than no shapes and
+    than much of them on every line. THE SETTING TAKEN ("g8c": photo_ties --each 6 --own 3; walk_graph --bend 3 --wander 0.4 --turn 0.1
+    --votes 1). THE TWIN (S12 51392004090): 4.7, 8.4, 2.9, 2.7 and 5.9 in in the middle (the maps: 17.6, 21.4, 7.3, 9.5, 15.5); one in twenty
+    25, 22, 8, 7, 17. What is left the same for different walks at one place 3.1 in (-1.0 to 4.5): no bend the walks share is told any
+    more. The five walks lay the twin on the map to 1.5 in (2.9 before).
+  - THE MAPS MADE WITH IT (bench hc, hcd; S12 51392347672). Ground, one pass against the others: mended 1.6/3.6/7.4 -> 1.3/3.0/6.5 in, mended or
+    dropped 1.5/3.3/6.7 -> 1.2/2.7/5.9; squares believed 2,468 -> 2,921, 2,473 -> 2,868. THE SECOND HALF OF 6.10's MARK: MET. The walks' walls on one
+    another 0.6 -> 0.3-0.4 ft. Walls stand 4.7 -> 2.0 in off the twin's, ARCore's own planes 6.9 -> 3.5; the walks' own false solid
+    0.42 -> 0.31 ft a foot of wall. By the square foot the finished map: 90% -> 89% of the inside of the twin's houses solid, 136 -> 130
+    sq ft of solid in air the twin sees open (the walks' own walls 40 -> 21). It draws 880 sq ft more solid in all: a neighbour's house that now
+    falls inside its frame, not a fault.
+  - THE FIRST LOT, no twin (ten walks, run l1; two could not be used: no place on the map, no live points). 2,226 ties of 59,283 pairs. The
+    map has the tied places 16.6 / 45.4 / 63.4 in apart: far worse than was known. With the setting above it refuses itself: those walks
+    bend by FEET, and 3 in is too stiff. With the path left free (--bend 0 --wander 0.65 --turn 0.14): 6.5 / 13.2 / 26.9 in held out, the halves 6.7 in
+    apart, the ground's passes 4.0/8.9/20.4 -> 1.6/4.1/15.9 in, and it says BELIEVE IT. SO THE STIFFNESS IS THE MAP'S TO CHOOSE, each by its
+    own held-out ties (to be built in).
+
+### 6.20 With the walks laid together the ground needs the lidar for one number only (S12 run gh2; bench hc)
+HARD, the real rule (walk-ground.js poolPasses) run on the same passes, of what it believes and the twin can judge:
+    each walk held on the lidar in 21 ft squares (today)   2,159 sq ft believed, 34% over 2 in off, 0.4% over 6 in
+    each walk by one number                                 3,172, 17%, 0.3%   (the lidar on the same squares 20% and 4.0%)
+    all the walks by one number                             3,205, 17%, 0.3%   (the lidar 20% and 3.9%)
+THE WALKS' GROUND IS NOW THE BETTER WITNESS WHERE IT IS BELIEVED, for the first time: a little better at 2 in, ten times better at 6 in. The
+squares had been bending right heights back to the lidar. poolPasses `held` ('squares' the default, 'walk', 'all'); on the bench by
+TUNE_NEW=oneheight | allheight. NOT YET RIGHT: what is EASED into the lidar's ground beside believed squares (fuseGround carries the
+difference 8 ft out) stands 3.0 in off on 80% where the lidar alone stands 2.5: a shorter easing is to be tried.
+
+### 6.21 One move of the whole lot onto the lidar's roofs: built, and it stands down here (scan/tools/lot_on_lidar.py; S12 51403107754)
+SUSPECTED, because the walks' walls stand from 1.5 ft outside to 2.5 ft inside the lidar's edges: that the whole stands to one side. The tool asks the
+walls (each looks out along its facing for the roof's edge) for ONE turn and ONE shift. On made-up lots right to 1-3 in. On the second lot it
+says no, rightly: two buildings near walls, one of them the house under trees whose lidar shape is ragged (6.13), the halves 10 in
+apart, nothing gained. The placing is left as the walks' corners have it on the whole.
