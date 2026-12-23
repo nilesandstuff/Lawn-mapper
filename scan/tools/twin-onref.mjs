@@ -32,6 +32,7 @@ import { BUCKET, readObject } from './twin-r2.mjs';
 import { fitOf } from './walk-fit.mjs';
 import { fitAt } from '../lib/align.js';
 import { FLOOR_BIN } from '../lib/locate.js';
+import { holdStretches } from '../lib/hold.js';
 
 const TRACK_REC = 10, FT = 3.28084;
 // a tuning step turned back: its word in the environment variable TUNE_OLD (docs/TWIN-TUNING.md)
@@ -70,12 +71,35 @@ function inv4(m) { // general 4x4 inverse (column-major)
 
 /** (odo) -> the map similarity for that moment of the walk, or null. wins: placeOnShape's windows; P: the reference's. */
 export function placerOf(wins, P, fallback = null) {
-  const ok = wins.filter((w) => w.T).map((w) => ({ c: w.c, M: compose({ ...P, s: 1 }, w.T) }));
+  return nearestOf(wins.filter((w) => w.T).map((w) => ({ c: w.c, M: compose({ ...P, s: 1 }, w.T) })), fallback);
+}
+/** The same from stretches already on the map: [{ c, M }] */
+export function nearestOf(ok, fallback = null) {
   return (odo) => {
     let best = null, bd = Infinity;
     for (const w of ok) { const d = Math.abs(w.c - odo); if (d < bd) { bd = d; best = w; } }
     return best && bd <= 30 ? best.M : fallback;
   };
+}
+
+/** The track's records as hold.js takes them: [t s, metres walked, x, y, z, state], as the phone kept them (before moveTwin). */
+export function trackRecs(dir) {
+  const out = [];
+  for (const f of readdirSync(dir).filter((x) => /^track-\d{4}\.bin$/.test(x)).sort()) {
+    const b = readFileSync(join(dir, f)), a = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + Math.floor(b.byteLength / 4) * 4));
+    for (let i = 0; i + TRACK_REC <= a.length; i += TRACK_REC) out.push([a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 9]]);
+  }
+  return out;
+}
+
+/** THE STRETCHES HELD TOGETHER over 394 ft of walking, never across a jump (hold.js; 2026-12-23, docs/TWIN-TUNING.md 6.7:
+ *  placed each by itself they bent the walk). wins: [{ c, M }]. HOLD says whether the maps get it; whatever it says,
+ *  TUNE_NEW=hold asks for it and TUNE_OLD=hold for the stretches as they came. */
+export const HOLD = false;      // not until it has passed on the walks it was not chosen on
+export function heldTogether(wins, dir) {
+  const asked = (process.env.TUNE_NEW || '').split(/[\s,]+/).includes('hold');
+  if (turnedBack('hold') || !(HOLD || asked)) return { windows: wins, breaks: 0, held: false };
+  return { ...holdStretches(wins, trackRecs(dir)), held: true };
 }
 
 /**
@@ -326,20 +350,21 @@ async function main() {
   if (!ref) { if (own0.ok || !byCorners(dir, marks, g, own0, 'the map has no reference')) console.log('On the reference: NOT done (the map has no reference); left by its own fit.'); return; }
   const res = placeOnShape(ref, twinPoints(dir), marks, []);
   const own = fitOf(live);
-  const at = placerOf(res.windows, ref.P || { theta: 0, tx: 0, ty: 0 }, own.ok ? own.T : null);
   const ok = res.windows.filter((w) => w.T);
   // a walk with no stretch at all (0 of 0) was taken as placed and ranked with the well placed (2026-11-27 repool run)
   if (!ok.length) { if (own.ok || !byCorners(dir, marks, g, own, `no stretch of it could be matched: ${res.windows.length} tried`)) console.log(`On the reference: NOT done (no stretch of it could be matched: ${res.windows.length} tried); left by its own fit.`); return; }
   if (ok.length < res.windows.length / 2) { if (own.ok || !byCorners(dir, marks, g, own, `only ${ok.length} of ${res.windows.length} stretches matched`)) console.log(`On the reference: NOT done (only ${ok.length} of ${res.windows.length} stretches matched); left by its own fit.`); return; }
   // how far the reference puts the walk from where its own corners did, along the walk (the gap the old way left)
   const gaps = own.ok ? ok.map((w) => { const M = compose({ ...(ref.P || {}), s: 1 }, w.T); const pc = w.part.stand[Math.floor(w.part.stand.length / 2)]; if (!pc) return null; const a = place(M, pc[0], pc[1]), b = place(own.T, pc[0], pc[1]); return Math.hypot(a[0] - b[0], a[1] - b[1]); }).filter((x) => x != null).sort((a, b) => a - b) : [];
+  const h = heldTogether(ok.map((w) => ({ c: w.c, M: compose({ ...(ref.P || { theta: 0, tx: 0, ty: 0 }), s: 1 }, w.T) })), dir);
+  const at = nearestOf(h.windows, own.ok ? own.T : null);
   const mv = moveTwin(dir, at);
   const ss = ok.map((w) => w.T.s ?? 1).sort((a, b) => a - b), sMid = ss[ss.length >> 1] || 1;
   writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, n: g.n, worstM: g.worstM, by: 'the reference', castScale: sMid, closing: own.closing || null }));
   // how each moment of the walk goes onto the map, for the 3D view of every walk of the map (cloud-view.js ?all=1)
   const r4 = (v) => +(+v).toFixed(5);
-  writeFileSync(join(dir, 'onref.json'), JSON.stringify({ v: 1, by: 'the reference', reachM: 30, windows: ok.map((w) => { const M = compose({ ...(ref.P || {}), s: 1 }, w.T); return { c: +w.c.toFixed(1), M: { theta: r4(M.theta), tx: r4(M.tx), ty: r4(M.ty), s: r4(M.s ?? 1) } }; }), fallback: own.ok ? own.T : null }));
-  console.log(`On the reference: ${ok.length} of ${res.windows.length} stretches matched; ${mv.pts.toLocaleString()} points moved onto the map through it${mv.dropped ? `, ${mv.dropped.toLocaleString()} in no stretch and with no fit of its own dropped` : ''}; ${mv.keys} pictures' poses moved (${mv.appWay ? 'session to camera' : 'camera to session'}). Where it puts the walk against its own corners' one fit: ${gaps.length ? `middle ${(gaps[gaps.length >> 1] * 39.37).toFixed(0)} in, the most ${(gaps[gaps.length - 1] * 39.37).toFixed(0)} in` : 'not comparable'}.`);
+  writeFileSync(join(dir, 'onref.json'), JSON.stringify({ v: 1, by: 'the reference', reachM: 30, ...(h.held ? { held: true } : {}), windows: h.windows.map(({ c, M }) => ({ c: +c.toFixed(2), M: { theta: r4(M.theta), tx: r4(M.tx), ty: r4(M.ty), s: r4(M.s ?? 1) } })), fallback: own.ok ? own.T : null }));
+  console.log(`On the reference: ${ok.length} of ${res.windows.length} stretches matched${h.held ? `, held together over 394 ft of walking${h.breaks ? ` and never across its ${h.breaks} jump${h.breaks === 1 ? '' : 's'} of the tracking` : ''}` : ''}; ${mv.pts.toLocaleString()} points moved onto the map through it${mv.dropped ? `, ${mv.dropped.toLocaleString()} in no stretch and with no fit of its own dropped` : ''}; ${mv.keys} pictures' poses moved (${mv.appWay ? 'session to camera' : 'camera to session'}). Where it puts the walk against its own corners' one fit: ${gaps.length ? `middle ${(gaps[gaps.length >> 1] * 39.37).toFixed(0)} in, the most ${(gaps[gaps.length - 1] * 39.37).toFixed(0)} in` : 'not comparable'}.`);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('twin-onref.mjs')) main().catch((e) => { console.log(`On the reference: ${e.message}`); process.exit(1); });

@@ -2,8 +2,8 @@
  * A PACKED WALK PUT ON THE MAP AGAIN, EXACTLY WHERE THE LAST UPDATE PUT IT (core session, 2026-12-23; docs/TWIN-TUNING.md
  * 5b, the bench). The study pack holds the walks already moved by the code of that day; a change in how a walk is moved
  * (the ground each point carries, the pictures' size) cannot be tried on it. Here the pack's folder gets the walk's raw
- * parts back and is moved by TODAY'S moveTwin with the SAME places (onref.json's stretches, or its own corners when the
- * reference did not place it), so that only the code differs and never the placing.
+ * parts back and is moved by TODAY'S moveTwin with the SAME matches (onref.json's stretches, held together
+ * when that is on (twin-onref.mjs HOLD) or on trial (TUNE_NEW=hold); or its own corners when the reference did not place it).
  *
  *   node scan/tools/tune-move.mjs <the pack's walk dir, rewritten> <raw walk dir> [--mend <dir of tune_lag.py's mended grids>] [--drop]
  *
@@ -13,7 +13,7 @@
  */
 import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { byCorners, moveTwin } from './twin-onref.mjs';
+import { byCorners, heldTogether, moveTwin, nearestOf } from './twin-onref.mjs';
 import { fitOf } from './walk-fit.mjs';
 import { keepPlan } from '../lib/refkeep.js';
 
@@ -31,10 +31,10 @@ for (const f of have) if (kinds.has(f.replace(/-?\d{4}\..*$/, ''))) copyFileSync
 const o = read(raw, 'onref.json') || read(dir, 'onref.json'), old = (process.env.TUNE_OLD || '').split(/[\s,]+/).includes('castscale');
 let how;
 if (o?.windows?.length) {
-  const at = (odo) => { let best = null, bd = Infinity; for (const w of o.windows) { const d = Math.abs(w.c - odo); if (d < bd) { bd = d; best = w; } } return best && bd <= (o.reachM || 30) ? best.M : o.fallback; };
-  const mv = moveTwin(dir, at), s = o.windows.map((w) => w.M.s ?? 1).sort((p, q) => p - q);
+  const h = o.held ? { windows: o.windows, breaks: 0, held: true } : heldTogether(o.windows, dir);
+  const mv = moveTwin(dir, nearestOf(h.windows, o.fallback)), s = o.windows.map((w) => w.M.s ?? 1).sort((p, q) => p - q);
   writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ...(read(dir, 'fit.json') || {}), ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, by: 'the reference', castScale: s[s.length >> 1] }));
-  how = `by its ${o.windows.length} stretches on the reference: ${mv.pts.toLocaleString()} points, ${mv.dropped.toLocaleString()} dropped, ${mv.keys} pictures, ${mv.looks} near looks`;
+  how = `by its ${o.windows.length} stretches on the reference${h.held ? `, held together, ${h.breaks} jumps` : ''}: ${mv.pts.toLocaleString()} points, ${mv.dropped.toLocaleString()} dropped, ${mv.keys} pictures, ${mv.looks} near looks`;
 } else {
   const live = read(dir, 'live.json') || {}, g = keepPlan(live.marks || [], []).g, left = new Set(g?.left || []), own = fitOf(live);
   if (own.ok) { writeFileSync(join(dir, 'fit.json'), JSON.stringify(own)); how = 'left in its own frame, with one fit of its own corners beside it'; } else how = byCorners(dir, (live.marks || []).filter((m) => !left.has(m.id)), g, own, 'no stretches kept') ? 'by its own corners, a stretch at a time' : 'NOT PLACED';

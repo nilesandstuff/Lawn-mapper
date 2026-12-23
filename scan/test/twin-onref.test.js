@@ -140,3 +140,12 @@ assert.ok(Math.hypot(cam[0] - tr[2], cam[1] - tr[3], cam[2] - tr[4]) < 1e-4, `th
 }
 void c2w; void m4Of;
 console.log('twin-onref: ok');
+// HELD TOGETHER only when it is on or on trial, and turned back by its word (hold.js; docs/TWIN-TUNING.md 6.7)
+{ const { heldTogether, HOLD } = await import('../tools/twin-onref.mjs'), { mkdtempSync, writeFileSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
+  const d = mkdtempSync(join(tmpdir(), 'hold-')), a = []; for (let i = 0; i < 1500; i++) { const h = i / 60; a.push(i / 5, i * 0.14, 10 * Math.sin(h), 1.4, 10 * Math.cos(h), 0, 0, 0, 1, 0); }
+  writeFileSync(join(d, 'track-0000.bin'), Buffer.from(Float32Array.from(a).buffer));
+  const w = Array.from({ length: 13 }, (_, i) => ({ c: 15 * (i + 1), M: { theta: 0, tx: i % 2 ? 0.3 : -0.3, ty: 0, s: 1 } }));
+  assert.equal(heldTogether(w, d).held, HOLD);
+  process.env.TUNE_NEW = 'hold'; const h = heldTogether(w, d); assert.ok(h.held && h.breaks === 0 && h.windows.every((x) => Math.abs(x.M.tx) < 0.15 && Math.abs(x.M.theta) < 0.02));
+  process.env.TUNE_OLD = 'pool,hold'; assert.deepEqual(heldTogether(w, d).windows, w); delete process.env.TUNE_OLD; delete process.env.TUNE_NEW; }
+console.log('twin-onref (stretches held together, on trial): ok');

@@ -3,13 +3,13 @@
 # lot's packed walks with one thing changed, and nothing sent to the maps. The steps and their order are S4's
 # (scan-after-walk.yml); the labels are the pack's. Run in a folder holding the pack (m1-*, m1-dirs.txt...), raw-<walk>
 # folders, and mend-<walk> folders when asked for.
-#   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes]
+#   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes]
 # frozen=yes: the walks as the pack has them (not moved again): what the code of that day did to them stays.
 set -uo pipefail
 MAP="$1"; OUT="$2"; shift 2
-OLD=""; MEND=no; ONLY=""; STUDY=""; FROZEN=no
-for w in "$@"; do case "$w" in old=*) OLD="${w#old=}" ;; mend=*) MEND="${w#mend=}" ;; study=*) STUDY="${w#study=}" ;; only=*) ONLY="${w#only=}" ;; frozen=*) FROZEN="${w#frozen=}" ;; esac; done
-export TUNE_OLD="${OLD//+/ }" SURF_STUDY="${STUDY//+/ }"
+OLD=""; NEW=""; MEND=no; ONLY=""; STUDY=""; FROZEN=no
+for w in "$@"; do case "$w" in old=*) OLD="${w#old=}" ;; new=*) NEW="${w#new=}" ;; mend=*) MEND="${w#mend=}" ;; study=*) STUDY="${w#study=}" ;; only=*) ONLY="${w#only=}" ;; frozen=*) FROZEN="${w#frozen=}" ;; esac; done
+export TUNE_OLD="${OLD//+/ }" TUNE_NEW="${NEW//+/ }" SURF_STUDY="${STUDY//+/ }"
 mkdir -p "$OUT"
 DIRS=$(xargs < m1-dirs.txt)      # (S4 writes a space before the first)
 if [ -n "$ONLY" ]; then K=""; for D in $DIRS; do case "+$ONLY+" in *"+${D#m1-}+"*) K="$K $D" ;; esac; done; DIRS=${K# }; fi
@@ -17,7 +17,7 @@ if [ -n "$ONLY" ]; then K=""; for D in $DIRS; do case "+$ONLY+" in *"+${D#m1-}+"
 F=${DIRS%% *}
 [ -f "m1-$MAP/yard-kinds.json" ] && [ ! -f "$F/yard-kinds.json" ] && cp "m1-$MAP/yard-kinds.json" "$F/"
 [ -f "m1-$MAP/meta.json" ] || { echo "no map beside the pack"; exit 1; }
-echo "MADE WITH: turned back [${TUNE_OLD:-nothing}], grids mended [$MEND], study words [${SURF_STUDY:-none}], $(echo $DIRS | wc -w) walks$([ "$FROZEN" = yes ] && echo ", as the pack has them")"
+echo "MADE WITH: turned back [${TUNE_OLD:-nothing}], on trial [${TUNE_NEW:-nothing}], grids mended [$MEND], study words [${SURF_STUDY:-none}], $(echo $DIRS | wc -w) walks$([ "$FROZEN" = yes ] && echo ", as the pack has them")"
 if [ "$FROZEN" != yes ]; then
   for D in $DIRS; do
     W="${D#m1-}"; M=""
