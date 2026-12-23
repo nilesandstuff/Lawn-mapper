@@ -75,8 +75,9 @@ function inv4(m) { // general 4x4 inverse (column-major)
 export function placerOf(wins, P, fallback = null) {
   return nearestOf(wins.filter((w) => w.T).map((w) => ({ c: w.c, M: compose({ ...P, s: 1 }, w.T) })), fallback);
 }
-/** The same from stretches already on the map: [{ c, M }] */
-export function nearestOf(ok, fallback = null) {
+/** The same from stretches already on the map: [{ c, M, up }], up the height to add when the placing gives one (walk_graph.py) */
+export function nearestOf(wins, fallback = null) {
+  const ok = wins.map((w) => (w.up == null ? w : { c: w.c, M: { ...w.M, up: w.up } }));
   return (odo) => {
     let best = null, bd = Infinity;
     for (const w of ok) { const d = Math.abs(w.c - odo); if (d < bd) { bd = d; best = w; } }

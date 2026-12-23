@@ -5,6 +5,8 @@
 #   tune-measure.sh ground clean=<run> tie=<run> placed=<run> made=<map name> [learn=pack|mend|drop] [level=yes] [sure=1.5] [rule=<run>]
 #   tune-measure.sh shapes clean=<run> tie=<run> placed=<run> made=<map name> [evidence=<score run>] [only=solids+plants+..] [airrules=yes]
 #   tune-measure.sh lidar  clean=<run> tie=<run> [photo=yes] [lockbox=yes]
+#   tune-measure.sh graph  [<knob>=<value> ...] [anyway=yes]      all walks laid on one another (walk_graph.py's knobs)
+#   (graph=<run> beside ground's words: the walks as that has them)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
 # Any of them: selftest=yes, the tool proved on its made-up yards first.
 # learn: the walks the ground rule is read from: as the pack has them, or moved again by the bench's own mover with the
@@ -12,14 +14,29 @@
 set -uo pipefail
 WHAT="$1"; shift
 CLEAN=""; TIE=""; PLACED=""; MADE=""; LEARN=drop; LEVEL=""; SURE=""; RULE=""; EVID=""; ONLY=""; AIRR=""; PHOTO=""; LOCKBOX=""; BENT=""; SELF=""
-for w in "$@"; do case "$w" in clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+if [ "$WHAT" = graph ]; then
+  KN=(); for w in "$@"; do case "$w" in anyway=yes) KN+=(--anyway) ;; selftest=yes) python -I scan/tools/walk_graph.py --selftest 2>&1 | tail -3 | cut -c1-890 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
+  ARGS=(); [ -n "${ASKED:-}" ] || WALKS="$FIVE"
+  node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
+  node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-300
+  for W in ${WALKS//,/ }; do
+    node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
+    if node scan/tools/tune-r2.mjs get got "lag-$W.npz" > /dev/null; then ARGS+=(--walk "raw-$W" "got/lag-$W.npz"); else ARGS+=(--walk "raw-$W" -); fi
+  done
+  echo "=============================================================="
+  python -I scan/tools/walk_graph.py graph "${ARGS[@]}" --lidar m1-lidar.json "${KN[@]}" 2>&1 | cut -c1-890
+  [ -f graph/graph.json ] || exit 1
+  tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
+fi
+GRAPH=""
+for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
 [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
 TIE="${TIE:-$CLEAN}"
 get() { node scan/tools/tune-r2.mjs get "$@" > /dev/null || { echo "could not be fetched: ${*:2}"; exit 1; }; }
 say() { cut -c1-890; }
 pack() { # <tar's own words...>: the study pack, unpacked here
   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; cat pack/study-pack-* | tar -xf - "$@"; rm -rf pack; }
-raws() { for W in "$@"; do get got-raw "raw-$W.tar.*"; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; done; }
+raws() { for W in "$@"; do get got-raw "raw-$W.tar.*"; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; done; if [ -n "$GRAPH" ]; then bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1; fi; }
 twin() { get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json"; mv "got/$CLEAN-clean.npz" got/clean.npz; mv "got/$CLEAN-clean.json" got/clean.json; mv "got/$TIE-twin-map.json" got/twin-map.json; }
 made() { get got "maps-$MADE.tar"; tar -xf "got/maps-$MADE.tar"; rm "got/maps-$MADE.tar"; }
 moved() { # the pack's walks moved again as the bench does, when the map was made so

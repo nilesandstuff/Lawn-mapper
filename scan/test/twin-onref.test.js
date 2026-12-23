@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { m4Of, moveTwin, cornersPlacer, byCorners } from '../tools/twin-onref.mjs';
+import { m4Of, moveTwin, nearestOf, cornersPlacer, byCorners } from '../tools/twin-onref.mjs';
 import { place } from '../lib/walkref.js';
 
 const T = { theta: 0.6, tx: 4, ty: -3, s: 1.04 };
@@ -69,6 +69,9 @@ assert.ok(Math.hypot(cam[0] - tr[2], cam[1] - tr[3], cam[2] - tr[4]) < 1e-4, `th
   const a0 = go(null), a1 = go(0.5), az = go(0);
   assert.deepEqual(az, a0, 'none and nought are the same');
   a1.high.forEach((v, i) => assert.ok(Math.abs(v - a0.high[i] - 0.5) < 1.1e-3, `height ${i} up by the placing's own (${a0.high[i]} to ${v})`));
+  // the stretch nearest in metres walked brings its own height with it; one without any brings none
+  const at = nearestOf([{ c: 10, M: T, up: 0.2 }, { c: 20, M: T }]);
+  assert.equal(at(12).up, 0.2); assert.equal(at(19).up, undefined); assert.equal(at(19), T); assert.equal(at(60), null);
   a1.wide.forEach((v, i) => assert.ok(Math.abs(v - a0.wide[i]) < 1e-6, `place ${i} not moved by a height`));
 }
 // A WALK PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME (the owner's rule of 2026-12-07)

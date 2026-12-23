@@ -16,13 +16,15 @@ name: S12. The AR held against the twin
 #            (S13) named in words: clean=c1, and tie=<run> for the placing by the photos
 #   ground | shapes | lidar | depth   one measure of the AR against the twin (M4-M8; scan/tools/tune-measure.sh has the words),
 #            say: ground, words clean=c1 tie=t3 placed=p3 made=d2
+#   graph    all the walks laid on one another at once (scan/tools/walk_graph.py), kept as graph-<run>.tar; then
+#            graph=<run> among the words of tie, make or ground puts each walk where that has it
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
 #   list     what is kept
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -183,7 +185,7 @@ jobs:
         run: |
           set -o pipefail
           pip install --quiet numpy scipy
-          CLEAN=""; PLACED=""; for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; esac; done
+          CLEAN=""; PLACED=""; GRAPH=""; for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; graph=*) GRAPH="${w#graph=}" ;; esac; done
           [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$PLACED" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<run> placed=<run>"; exit 1; }
           node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$CLEAN-twin-map.json"
           mv "got/$CLEAN-clean.npz" got/clean.npz; mv "got/$CLEAN-clean.json" got/clean.json
@@ -197,6 +199,7 @@ jobs:
             cat got-raw/raw-$W.tar.* | tar -xf - --wildcards '*/meta.json' '*/track-*' '*/onref.json' '*/live.json' && rm -rf got-raw
             ARGS+=(--walk "raw-$W" "got-walks/walk-$W-$PLACED.npz")
           done
+          [ -z "$GRAPH" ] || bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
           echo "=============================================================="
           python -I scan/tools/tune_tie.py got/clean.npz raw/sky-points.bin "$RUN-twin-map.json" --lidar-says "got/$CLEAN-twin-map.json" "${ARGS[@]}" 2>&1 | cut -c1-890
           node scan/tools/tune-r2.mjs put "$RUN-twin-map.json"
@@ -211,7 +214,9 @@ jobs:
             node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null; cat got/raw-$W.tar.* | tar -xf - -C base && rm -rf got
             if [[ "$WORDS" == *mend=yes* || "$WORDS" == *mend=drop* ]]; then node scan/tools/tune-r2.mjs get got "mend-$W.tar" && tar -xf "got/mend-$W.tar" -C base && rm -rf got; fi
           done
+          for S in $WORDS; do case "$S" in graph=*) bash scan/tools/tune-graph-in.sh "${S#graph=}" base || exit 1 ;; esac; done
           for S in $WORDS; do
+            case "$S" in graph=*) continue ;; esac
             NAME="${S%%:*}"; REST="${S#*:}"; [ "$REST" = "$S" ] && REST=""
             [[ "$NAME" =~ ^[a-z0-9]{1,20}$ ]] || { echo "each word: name:old=..,mend=.."; exit 1; }
             echo "=============================================================="; echo "== $NAME"
@@ -248,8 +253,8 @@ jobs:
             node scan/tools/tune-score.mjs score grid evidence "maps-$N" "score-$RUN-$N.json" $MORE 2>&1 | cut -c1-890
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
-      - name: One measure of the AR against the twin
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth"]'), inputs.task) }}
+      - name: One measure of the AR against the twin, or the walks laid on one another
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}

@@ -459,3 +459,28 @@ LIKELY, NOT YET A RULE:
 CANNOT SAY: any share of tree points right (put 15 ft wrong on purpose they are called wrong 0-3% of the time: c1's air is silent there); the
 depth's size to 1%.
 WHAT IT MEANS FOR THE PLAN: the phone's depth is not where the errors are, once the lag is out. The placing is (6.7, 6.10).
+
+### 6.15 The walks' ground against the twin's (M4, M8; S12 51366634143, run gd; bench map d2, clean c1, placing t3; 2026-12-23)
+scan/tools/tune_ground.py. 5,557 sq ft stood on outside the lock box, 2,139 of them the twin may judge (its own error 0.8 in in the middle);
+only 372 are SURE, so BY THE PLAN'S OWN RULE THESE NUMBERS RANK, THEY SET NO MARK. HARD, within that:
+  - THE RIGHT HEIGHT IS NEARLY ALWAYS AMONG WHAT THE WALKS SAW (the owner's question: which ground is the right one). One of a square's
+    passes lies within 2 in of the twin on 76% of squares, 91-93% where four to ten passed. Were every pass's height known, today's
+    rule would believe 1,221 sq ft and 5% of it would be over 2 in off.
+  - WHAT SPOILS IT IS THE HEIGHT WE SET EACH WALK AT. Today one height a walk (against the lidar, 21 ft squares): what is believed is over 2
+    in off on 34% (14 to 52), over 6 in on 3.0%. THE LIDAR on the ground stood on: 23% and 6.5%. So where both speak the walks'
+    believed ground is today WORSE than the lidar's, but for slopes over 20%, where the lidar is over 2 in off on 88% and the walks on
+    65% (41 sq ft). BELIEVED stays off (ground-fix.mjs), rightly.
+  - The phone's own height wanders 1.7 to 7.0 in (80%) about one number over a walk, 1.0 to 2.6 about its mean over a minute, 0.3 to 0.6 over
+    ten seconds. A walk at one number cannot be right to 2 in.
+  - EACH HOLD TRIED, a pass off on 80%, in: today 4.0; one number 4.0; along the walk's own time 180 s 3.9, 90 s 3.7, 60 s 3.4, 30 s 3.2, 10 s
+    3.0; THE STRETCHES TIED TO ONE ANOTHER WHERE THEY CROSS 3.0, holding all of them; the twin itself 2.0. Those by time lean
+    on the lidar more the shorter they are; THE TIES DO NOT.
+  - WITH TODAY'S RULE AND ONLY THE HOLD CHANGED, held by ties: 1,224 sq ft believed (976), 20% over 2 in (34), 0.7% over 6 (3.0); rightly believed
+    +338 sq ft (+87 to +631), wrongly -90 (-337 to +162). The best of 25 single changes, so EXPLORATORY until seen elsewhere.
+  - A LEARNT SCORE DOES NOT PASS (the plan's mark): 38 sq ft believed. Dropped. Not found at fault: plants or chairs taken for ground (2.2% of
+    squares), a square's own height against its look's plane, heights stretched by the size.
+  - Two passes under 20 s apart agree and are both wrong 45% of the time, no better than two walks (47%): agreement within a shared wrong
+    height says little. Again the hold.
+CANNOT SAY: decks (5 sq ft); the old pictures' lag in the ground (not found in what is near the feet: 2.3 and 2.3 in).
+DECIDED: the ground's cure is sought in the walks laid on one another (scan/tools/walk_graph.py, whose heights are exactly such ties),
+not in a cleverer rule of belief. It is judged by this same tool, today's rule kept, the hold its own.

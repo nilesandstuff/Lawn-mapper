@@ -48,7 +48,7 @@ def on_map(d):
         o = json.load(open(os.path.join(d, "onref.json")))
         W = o.get("windows") or []
         if W:
-            cs = np.array([w["c"] for w in W]); Ms = [m4(w["M"]) for w in W]
+            cs = np.array([w["c"] for w in W]); Ms = [m4(dict(w["M"], up=w.get("up") or 0.0)) for w in W]
             return lambda odo: Ms[int(np.argmin(np.abs(cs - odo)))] if np.abs(cs - odo).min() <= 30 else None
     except Exception:
         pass
