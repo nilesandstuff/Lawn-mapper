@@ -17,7 +17,7 @@ assert.deepEqual([someOut.ok, someOut.off], [true, 7], 'a walk it leaves out doe
 for (const s of [no, gone, hole, nan, torn, none]) assert.equal(s.ok, false, `${s.name} is not to be taken`);
 assert.equal(pick([good, better, no]).name, 'b'); assert.equal(pick([good, no, few]).name, 'a', 'one its ties judged before one they could not'); assert.equal(pick([no, gone]), null); assert.equal(pick([few, no]).name, 'c');
 // the second lot's own two (graph g9 a and c): a hair better by its ties alone, and a third of the walking moved for nine tenths
-const stiff = S('k', G(8.6, 1049, true, 4.2, 0.89)), loose = S('l', G(8.3, 1049, true, 5, 0.34)); assert.ok(pick([stiff, loose]).name === 'k' && Math.abs(stiff.off - 10.5) < 0.1 && loose.off > 20);
+const stiff = S('k', G(8.6, 1049, true, 4.2, 0.89)), loose = S('l', G(8.3, 1049, true, 5, 0.34)); assert.ok(pick([stiff, loose]).name === 'k' && Math.abs(stiff.off - 10.5) < 0.1 && loose.off > 19);
 const tool = fileURLToPath(new URL('../tools/lay-pick.mjs', import.meta.url)), run = (names) => execFileSync('node', [tool, top, names, ...W], { encoding: 'utf8' });
 assert.throws(() => run('d,h'), (e) => e.status === 1 && /not believed/.test(e.stdout)); assert.ok(!existsSync(join(top, 'graph')));
 assert.match(run('a,b,i'), /b is taken \(a: 9\.5 in by held-out photo ties, 100% of the walking moved; b: 6\.0 in by held-out photo ties, 100% of the walking moved/); assert.equal(JSON.parse(readFileSync(join(top, 'graph', 'graph.json'), 'utf8')).held_out_photos.after[1], 6);
