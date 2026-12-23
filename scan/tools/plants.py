@@ -26,7 +26,15 @@ What it does NOT do: tell a trunk from a shrub (trunks.py still does, for a land
 see a crown (the phone's depth reaches about 13 ft and gets almost nothing from bare branches: the lidar has the
 crown), or take out a shape drawn twice by a walk that slid (it is drawn a little fat instead).
 
-    python scan/tools/plants.py <twin dir> [out plants.json]
+THE GROUND UNDER A POINT (2026-12-23, docs/TWIN-TUNING.md 3; ground_under, below). A plant's height is its height over the
+ground, and the ground the phone wrote under a point past 20 ft, and under every point of its once-a-second wide look, is
+not the ground there: it is the crosshair's running average, the ground near the phone. On a slope a shrub 25 ft uphill
+was drawn floating and one downhill was not drawn at all. With --lidar those points get the walk's OWN near ground where
+it stood on or looked at that spot from near, and otherwise the lidar's ground put at the height the walk stands at just
+then. Without it, or with TUNE_OLD=plantground, the ground the phone wrote, as before.
+
+    python scan/tools/plants.py <twin dir> [out plants.json] [--lidar <the lidar's squares, lidar-built.mjs's json>]
+    python scan/tools/plants.py --selftest        (scan/tools/plants_selftest.py)
 
 Kept: plants.json, { v, frame, cellM, startCutS, shapes: [{ id, y, top, areaM2, points, cells: [[x, z, bottom, top]] }] }
 in the walk's own frame (ARCore session, metres, y up; bottom and top over the shape's ground y). Prints counts and
@@ -34,12 +42,16 @@ sizes only: no places.
 """
 import json
 import os
+import re
 import sys
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trunks as TR  # noqa: E402
+
+# the tuning steps turned back: words in the environment variable TUNE_OLD (docs/TWIN-TUNING.md); here "plantground"
+OLD = set(re.split(r"[\s,]+", os.environ.get("TUNE_OLD", "")))
 
 FT = 3.28084
 CELL = 0.3048          # m: the plan grid, 1 ft
@@ -213,6 +225,231 @@ def shapes_of(recs, kind, flags, cut_s=0.0, fit=None, want=WANT, other_kinds=OTH
     return out, st
 
 
+# ---------------------------------------------------------------- the ground under a point (2026-12-23)
+
+FLOOR_STEP = 0.05      # m: a column's floor, as the phone writes it, is the middle of one of these steps (scan/lib/locate.js FLOOR_BIN)
+OWN_REACH = 6.5        # m: past locate.js GROUND_RANGE (6 m, stretched up to 7% on the map) no ground a point carries is the walk's near ground
+OWN_TOL = 0.2          # m: a point this near its column's floor is ground (locate.js BANDS.groundTol)
+OWN_SQ = 0.6096        # m: the walk's own ground is kept on 2 ft squares, the middle of what was seen in each
+OWN_MIN = 3            # ground points in a square, or in a second, at the least
+STAND_S = 10           # s: how high the walk stands over the lidar's ground is read over this long either side of a moment
+STAND_REACH = 30       # s: and is taken from the nearest such reading this near a moment that has none
+BROAD_S = 90           # s: how high it stands BROADLY is read over this long either side, each square of ground once, every BROAD_STEP s
+BROAD_STEP = 5
+RAISED_M = 0.3048      # m: ground that stands this far off the lidar's, at the height the walk broadly stands, says nothing of the phone's own drift
+DECK_M = 0.5           # m: and this far ABOVE it is no ground to stand a plant on: a deck, a porch (locate.js FLOOR_ABOVE, the app's own line)
+CHECK_MIN = 200        # points past 20 ft over the walk's own ground, at the least, to say whether the walk lies on the lidar's
+FAR_BAD_M = 0.3048     # m: the lidar's ground is not used where it is this far off the walk's own (on 20%) and worse than the crosshair's
+
+
+def _middles(key, val):
+    """The middle of the values of each key. -> (the keys, sorted; their middles; how many each)"""
+    o = np.lexsort((val, key)); k, v = key[o], val[o]
+    s = np.flatnonzero(np.r_[True, np.diff(k) != 0]) if len(k) else np.zeros(0, np.int64)
+    n = np.diff(np.r_[s, len(k)]).astype(np.int64)
+    return k[s], 0.5 * (v[s + (n - 1) // 2] + v[s + n // 2]), n
+
+
+def lidar_ground(path):
+    """The lidar's ground out of the file lidar-built.mjs writes (1 ft squares of the map, rows south to north).
+    -> (e, n) -> metres over that file's own zero, NaN where it has none; or None when the file has no ground."""
+    import base64
+    import zlib
+    j = json.load(open(path))
+    if not j.get("ground"):
+        return None
+    h, w, c = int(j["h"]), int(j["w"]), float(j["cellM"])
+    q = np.frombuffer(zlib.decompress(base64.b64decode(j["ground"])), "<i2").reshape(h, w)
+    Z = np.where(q <= -32768, np.nan, q / 100.0)
+
+    def at(e, n):
+        i, k = np.floor(np.nan_to_num(e, nan=-1e9) / c).astype(np.int64) - int(j["i0"]), np.floor(np.nan_to_num(n, nan=-1e9) / c).astype(np.int64) - int(j["j0"])
+        ok = (i >= 0) & (k >= 0) & (i < w) & (k < h)
+        return np.where(ok, Z[np.where(ok, k, 0), np.where(ok, i, 0)], np.nan)
+    return at
+
+
+def own_floor(d, recs):
+    """Which points carry their own column's floor, not the crosshair's average (locate.js groundUnder, addDepth): the
+    floor stands on FLOOR_STEP steps, an average anywhere. A walk that has been stretched onto the map has lost the
+    steps, so twin-onref.mjs reads them first and keeps ground-own.bin. The cells cast_plants.py adds (cloud-9000.bin,
+    last by name) carry neither: they were given the middle of what the points round them carried."""
+    own = np.zeros(len(recs), bool)
+    f9, fo = os.path.join(d, "cloud-9000.bin"), os.path.join(d, "ground-own.bin")
+    n = len(recs) - (os.path.getsize(f9) // 24 if os.path.exists(f9) else 0)
+    if os.path.exists(fo) and os.path.getsize(fo) == n:
+        own[:n] = np.fromfile(fo, np.uint8) == 1
+    else:
+        q = np.nan_to_num(recs[:n, 5].astype(np.float64) / FLOOR_STEP - 0.5, nan=0.25)
+        own[:n] = np.abs(q - np.round(q)) < 1e-4
+    return own
+
+
+def near_ground(d, track):
+    """THE NEAR LOOKS' GROUND (bridge 13, near-NNNN.json; cloud_study.near_cells: each look's quarter-metre squares, what
+    stands off its small tilted plane left out). They carry the camera frame's own clock: it is set on the track's by
+    PLACE, as twin-onref.mjs sets it (wherever a look's camera lies within 2 in of a track record the difference of the
+    clocks is a vote, and the second with the most votes is it). -> (t, x, y, z) or None"""
+    looks, moved, cell = [], False, 0.25
+    for n in sorted(x for x in os.listdir(d) if re.fullmatch(r"near-\d+\.json", x)):
+        try:
+            j = json.load(open(os.path.join(d, n)))
+            looks += [r for r in j.get("looks") or [] if r and len(r) >= 5 and None not in r[:4]]; moved = moved or bool(j.get("moved")); cell = float(j.get("cellM") or cell)
+        except Exception:
+            continue
+    T = track[np.isfinite(track[:, 1:4]).all(1)]
+    if not looks or len(T) < 10:
+        return None
+    from scipy.spatial import cKDTree
+    import cloud_study as CS
+    some = looks[:: max(1, len(looks) // 400)]
+    hits = cKDTree(T[:, 1:4]).query_ball_point(np.array([r[1:4] for r in some], np.float64), 0.05)
+    votes = np.sort(np.concatenate([T[h, 0] - r[0] / 1000.0 for r, h in zip(some, hits)] + [np.zeros(0)]))
+    if len(votes) < 20:
+        return None
+    a = np.arange(len(votes)); b = np.searchsorted(votes, votes + 1.0, "right")
+    i = int(np.argmax(b - a)); c = CS.near_cells(looks, cell, moved)
+    if b[i] - i < 20 or c is None:
+        return None
+    return c["t"] / 1000.0 + float(np.median(votes[i:b[i]])), c["x"], c["y"], c["z"]
+
+
+def _broadly(et, sq, up):
+    """HOW HIGH THE WALK STANDS OVER THE LIDAR'S GROUND, BROADLY, WHATEVER IT STOOD ON (2026-12-23). et (s), sq, up: every piece
+    of its near ground: when, on which square, how far over the lidar's. While the phone is on a deck the ground round its
+    feet is the deck's, 3 ft up, and read as the phone's own drift that lifted the ground under every plant seen from there
+    by 3 ft. A drift is of a TIME, a deck of a PLACE: so the middle is taken over the squares seen within BROAD_S, each
+    once, however long the phone stood by it (a tracking jump is still followed). -> (the 5 s steps, how high in each; and
+    for every piece how far its square stands off that, the middle of the times it was seen)"""
+    ks, k = np.unique(sq, return_inverse=True)
+    b = np.floor(et / BROAD_STEP).astype(np.int64)
+    rows, v, _ = _middles((b - b.min()) * len(ks) + k, up)
+    rb, rk = rows // len(ks) + b.min(), rows % len(ks)
+    steps, at = np.unique(rb, return_inverse=True)
+    n = BROAD_S // BROAD_STEP
+    a, z = np.searchsorted(rb, steps - n), np.searchsorted(rb, steps + n, "right")
+    high = np.array([np.median(_middles(rk[p:q], v[p:q])[1]) for p, q in zip(a, z)])
+    return steps, high, _middles(rk, v - high[at])[1][k]
+
+
+def ground_under(recs, flags, own, track, cut_s, fit, lidar=None, near=None):
+    """THE GROUND UNDER EVERY POINT. recs (n, 6) [t, odo, x, y, z, ground]; own: which carry their own column's floor
+    (own_floor); fit { theta, tx, ty, s }: the walk to the map, as shapes_of takes it; lidar: lidar_ground's reader;
+    near: near_ground's points.
+      1. A point within OWN_REACH of the phone that carries its own column's floor keeps it: that is the walk's own.
+      2. HOW HIGH THE WALK STANDS over the lidar's ground, moment by moment: the walk's near ground less the lidar's, the
+         middle over STAND_S seconds either side. One slowly varying number, so the phone's own drift up and down is
+         followed (the idea of walk-ground.js holdDrift, whose window is feet of ground; here it is the walking, since a
+         far point is wanted at the height of the moment it was seen, wherever it lies). A deck the phone stands on is not
+         drift (_broadly): ground RAISED_M or more off the lidar's is left out of this number, and only out of this number.
+      3. Any other point over a 2 ft square the walk saw from near takes the walk's OWN ground there (carried from the
+         moment it was seen to this one by 2); over any other square, and over one that stands DECK_M or more ABOVE the
+         lidar's (a deck's top, a porch: not the ground a plant's height is counted from, nor the app's own idea of a floor),
+         the lidar's ground at 2's height.
+      4. Where there is neither, the number it came with.
+    THE LIDAR IS CHECKED FIRST, on the points past 20 ft over squares the walk saw from near: when it is over FAR_BAD_M off
+    the walk's own ground on 20% of them and worse than the crosshair's number, the walk does not lie on it and it is
+    not used.  -> (ground (n,), in the points' own frame and metres; stats)"""
+    t, x, y, z, g = (recs[:, i].astype(np.float64) for i in (0, 2, 3, 4, 5))
+    k_ = float(fit.get("s") or 1.0)
+    c_, s_ = np.cos(fit["theta"]) * k_, np.sin(fit["theta"]) * k_
+    on_map = lambda X, Z: (c_ * X + s_ * Z + fit["tx"], s_ * X - c_ * Z + fit["ty"])  # noqa: E731
+    e, n = on_map(x, z)
+    fin = np.isfinite(x) & np.isfinite(y) & np.isfinite(z)
+    st = {"points": int(fin.sum()), "carried": int((fin & own).sum())}
+    if len(track) < 10 or not fin.any():
+        return g, {**st, "why": "no camera track beside the walk"}
+    i_ = np.clip(np.searchsorted(track[:, 0], t), 1, len(track) - 1)
+    i_ = np.where(np.abs(track[i_ - 1, 0] - t) < np.abs(track[i_, 0] - t), i_ - 1, i_)
+    rng = np.linalg.norm(np.stack([x, y, z], 1) - track[i_, 1:4], axis=1)
+    keep = fin & own & (rng <= OWN_REACH)
+    ev = keep & (t >= cut_s) & ((flags & 3) == 0) & (np.abs(y - g) <= OWN_TOL)
+    et, ee, en, ey = t[ev], e[ev], n[ev], y[ev] * k_
+    st.update({"kept": int(keep.sum()), "groundPts": int(ev.sum()), "nearPts": 0})
+    if near is not None:
+        m = near[0] >= cut_s
+        ne, nn = on_map(near[1][m], near[3][m])
+        et, ee, en, ey = np.r_[et, near[0][m]], np.r_[ee, ne], np.r_[en, nn], np.r_[ey, near[2][m] * k_]
+        st["nearPts"] = int(m.sum())
+    todo = fin & ~keep
+    if not len(et) or not todo.any():
+        return g, {**st, "todo": int(todo.sum()), "why": "the walk saw no ground of its own from near" if not len(et) else "every point carries its own column's floor"}
+    sq = lambda a, b: np.floor(a / OWN_SQ).astype(np.int64) * 1000003 + np.floor(b / OWN_SQ).astype(np.int64)  # noqa: E731
+    sq_all = np.where(fin, sq(np.nan_to_num(e), np.nan_to_num(n)), -1)
+
+    def on_squares(over, base):
+        """the walk's own ground on its squares, as its height over `over` (a number for each piece of its ground), put
+        back over `base` at each point. -> metres on the map, NaN where the walk has no ground of its own"""
+        m = np.isfinite(over)
+        ks, r, c = _middles(sq(ee[m], en[m]), ey[m] - over[m]); ks, r = ks[c >= OWN_MIN], r[c >= OWN_MIN]
+        if not len(ks):
+            return np.full(len(t), np.nan), 0
+        j = np.clip(np.searchsorted(ks, sq_all), 0, len(ks) - 1)
+        return np.where(ks[j] == sq_all, r[j], np.nan) + base, len(ks)
+    alone, nsq = on_squares(np.zeros(len(et)), np.zeros(len(t)))      # with no lidar: the middle of every time it was seen
+    here, broad = alone, np.full(len(t), np.nan)
+    st.update({"todo": int(todo.sum()), "squares": nsq, "lidar": "none"})
+    if lidar is not None:
+        le = lidar(ee, en)
+        m = np.isfinite(le)
+        if m.sum() >= OWN_MIN:
+            steps, high, off = _broadly(et[m], sq(ee[m], en[m]), (ey - le)[m])
+            lvl = np.abs(off) <= RAISED_M
+            secs, mid, c = _middles(np.floor(et[m][lvl]).astype(np.int64), (ey - le)[m][lvl]); secs, mid = secs[c >= OWN_MIN], mid[c >= OWN_MIN]
+            a, b = np.searchsorted(secs, secs - STAND_S), np.searchsorted(secs, secs + STAND_S, "right")
+            ok = (b - a) >= OWN_MIN
+            up = np.array([np.median(mid[p:q]) for p, q in zip(a[ok], b[ok])]); secs = secs[ok]
+
+            def nearest(at, val, q):
+                """the value of the nearest reading in time, NaN where none is within STAND_REACH"""
+                if not len(at):
+                    return np.full(len(q), np.nan)
+                q = np.nan_to_num(q, nan=-1e9)
+                j = np.clip(np.searchsorted(at, q), 0, len(at) - 1); i = np.maximum(j - 1, 0)
+                j = np.where(np.abs(at[i] - q) <= np.abs(at[j] - q), i, j)
+                return np.where(np.abs(at[j] - q) <= STAND_REACH, val[j], np.nan)
+
+            def stands(q):
+                v = nearest(secs + 0.5, up, q)
+                return np.where(np.isfinite(v), v, nearest((steps + 0.5) * BROAD_STEP, high, q))
+            base = lidar(e, n) + stands(t)
+            own_there, _ = on_squares(le + stands(et), base)
+            far = todo & (rng > OWN_REACH) & np.isfinite(own_there) & np.isfinite(g)
+            offs = lambda v: tuple(float(np.percentile(np.abs(v[far] - own_there[far]), p)) for p in (50, 80, 95)) if far.any() else (0.0, 0.0, 0.0)  # noqa: E731
+            st.update({"check": int(far.sum()), "crossOff": offs(g * k_), "lidarOff": offs(base), "wander": float(np.ptp(np.percentile(up if len(up) else high, (10, 90)))), "lidar": "used"})
+            st["deck"] = 0
+            if far.sum() >= CHECK_MIN and st["lidarOff"][1] > max(FAR_BAD_M, st["crossOff"][1]):
+                st["lidar"] = "not used"
+            else:
+                here, broad = np.where(np.isfinite(own_there), own_there, alone), base
+                deck = own_there - base >= DECK_M
+                here = np.where(deck, np.nan, here); st["deck"] = int((todo & deck).sum())
+        else:
+            st["lidar"] = "not reached"
+    new = np.where(np.isfinite(here), here, broad) / k_
+    use = todo & np.isfinite(new)
+    out = np.where(use, new, g)
+    moved = np.abs(out - g)[use & np.isfinite(g)] * k_
+    st.update({"byOwn": int((use & np.isfinite(here)).sum()), "byLidar": int((use & ~np.isfinite(here)).sum()), "left": int((todo & ~use).sum()),
+               "moved": tuple(float(np.percentile(moved, p)) for p in (50, 80, 95)) if len(moved) else (0.0, 0.0, 0.0)})
+    return out, st
+
+
+def ground_said(st):
+    """What ground_under found (counts and inches only): a line, and a second with the check on the lidar, each starting
+    THE GROUND UNDER (the workflow keeps those) and short enough for the end of its log (600 characters)."""
+    inch = lambda v: " / ".join(f"{a * 39.37:.0f}" for a in v) + " in"  # noqa: E731
+    if "byOwn" not in st:
+        return f"  THE GROUND UNDER EACH POINT: as the phone wrote it ({st.get('why')})."
+    tail = {"used": f"the lidar's ground, set at the height the walk stood at just then (that varied by {st.get('wander', 0) * 39.37:.0f} in over the walk)", "none": "nothing: no lidar ground was given",
+            "not used": "nothing: THE WALK DOES NOT LIE ON THE LIDAR'S GROUND, which is not used", "not reached": "nothing: the walk's near ground is not on the lidar's"}[st["lidar"]]
+    return (f"  THE GROUND UNDER EACH POINT: {st['kept']:,} of {st['points']:,} points carry their own column's floor from near and keep it; under {st['todo']:,} the phone wrote the crosshair's average or the like. "
+            f"Of these {st['byOwn']:,} take the walk's own ground there ({st['squares']:,} squares of 2 ft seen from near), {st['byLidar']:,} {tail}; {st['left']:,} are left. Their ground moved by {inch(st['moved'])} (50 / 80 / 95%)."
+            + (("\n  THE GROUND UNDER THEM, CHECKED " + (f"on {st['check']:,} points past 20 ft over ground the walk saw from near: the crosshair's was off by {inch(st['crossOff'])}, the lidar's by {inch(st['lidarOff'])}." if st["check"] >= CHECK_MIN else f"on too few points to say ({st['check']:,} past 20 ft over ground the walk saw from near): the lidar's ground is taken UNCHECKED.")
+                + f" {st['deck']:,} points stand over ground {DECK_M * 39.37:.0f} in or more above the lidar's (a deck, a porch, a drop it smoothed) and take the lidar's under it."
+                + f" ({st['groundPts']:,} ground points and {st['nearPts']:,} squares of the near looks.)") if "check" in st else ""))
+
+
 SEEN_CELL = 0.6096     # m: 2 ft, the plan grid of where the walk saw open air
 SEEN_TOP_FT = 8        # ft: open air is claimed only this far up (where the phone is near what it looks at)
 SEEN_REACH = 65.0      # m: every sight line is used (it was 8 m, the core session's caution: taken off 2026-11-23)
@@ -225,7 +462,6 @@ SEEN_HIGH_BANDS = 165  # feet of height counted for the band of open air above 8
 def read_track(d):
     """-> (M, 4) [t, x, y, z] by time: where the camera was (track-NNNN.bin; segment_study.read_track, kept here so
     this tool needs numpy and scipy only)."""
-    import re
     tr = []
     for n in sorted(x for x in os.listdir(d) if re.fullmatch(r"track-\d+\.bin", x)):
         a = np.fromfile(os.path.join(d, n), dtype="<f4")
@@ -481,8 +717,14 @@ def in_shape(shapes, x, z, reach=CELL):
 
 def main():
     a = sys.argv[1:]
+    if a[:1] == ["--selftest"]:
+        import plants_selftest
+        return plants_selftest.main()
+    lid = None
+    if "--lidar" in a:
+        q = a.index("--lidar"); lid = a[q + 1] if q + 1 < len(a) else None; a = a[:q] + a[q + 2:]
     if not a or not os.path.isdir(a[0]):
-        print("usage: plants.py <twin dir> [out plants.json]")
+        print("usage: plants.py <twin dir> [out plants.json] [--lidar <lidar-built.mjs's json>]")
         return 1
     d = a[0]
     recs, kind, flags = TR.read_walk(d)
@@ -492,6 +734,23 @@ def main():
             cut = max(cut, float(json.load(open(os.path.join(d, f))).get("startCutS") or 0))
         except Exception:
             pass
+    if lid and "plantground" not in OLD:      # the ground under each point put right before anything is measured from it
+        onto, lg = {}, None
+        try:
+            onto = json.load(open(os.path.join(d, "fit.json")))
+            lg = lidar_ground(lid)
+        except Exception as ex:
+            print(f"  THE GROUND UNDER EACH POINT: {'the lidar' + chr(39) + 's ground' if onto else 'the walk' + chr(39) + 's fit to the map'} could not be read ({type(ex).__name__}).")
+        if onto.get("ok") and onto.get("T") and len(recs):
+            try:                               # (this step failing must not cost the walk its plants)
+                trk = read_track(d)
+                g_new, gst = ground_under(recs, flags, own_floor(d, recs), trk, cut, onto["T"], lg, near_ground(d, trk))
+                recs = recs.copy(); recs[:, 5] = g_new
+                print(ground_said(gst))
+            except Exception as ex:
+                print(f"  THE GROUND UNDER EACH POINT: LEFT AS THE PHONE WROTE IT, the step failed ({type(ex).__name__} at line {ex.__traceback__.tb_next.tb_lineno if ex.__traceback__.tb_next else 0}).")
+        elif onto:
+            print("  THE GROUND UNDER EACH POINT: as the phone wrote it (the walk has no place on the map).")
     shapes, st = shapes_of(recs, kind, flags, cut)
     pk = phone_kinds(d, len(recs))
     if not st["kinds"] and pk is None:

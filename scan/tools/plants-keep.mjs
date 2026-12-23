@@ -16,6 +16,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUCKET, readObject, writeObject, walkOk } from './twin-r2.mjs';
+import { runsOf, JOIN_DM } from './plants-pool.mjs';
 
 export const MAX_BYTES = 400000;  // of the 512 KB the scan tool's part of a map's record may hold (docs/MAPS.md; 64 KB until 2026-11-24, 192 KB and 160000 here until 2026-12-02: the owner, "I'd rather raise the file size cap than lose detail"); the built things, the ground's cover and the placed things have the rest
 
@@ -50,9 +51,11 @@ export function recordCopy(doc, max = MAX_BYTES) {
   let out = { ...doc };
   const size = () => Buffer.byteLength(JSON.stringify(out));
   while (size() > max && (out.cellM || 0.3048) < 2.4) {
-    const m = new Map();
-    for (const [i, j, lo, hi] of out.boxes) { const k = `${Math.floor(i / 2)},${Math.floor(j / 2)}`, o = m.get(k); if (o) { o[0] = Math.min(o[0], lo); o[1] = Math.max(o[1], hi); } else m.set(k, [lo, hi]); }
-    out = { ...out, boxes: [...m].map(([k, [lo, hi]]) => { const [i, j] = k.split(',').map(Number); return [i, j, lo, hi]; }), cellM: (out.cellM || 0.3048) * 2 };
+    // run by run, as the pool joins them (2026-12-23): joined from the lowest to the highest, a shrub and a limb over it
+    // became a solid column here again. TUNE_OLD=pool brings that back (docs/TWIN-TUNING.md 3)
+    const m = new Map(), gap = (process.env.TUNE_OLD || '').split(/[\s,]+/).includes('pool') ? Infinity : JOIN_DM;
+    for (const [i, j, lo, hi] of out.boxes) { const k = `${Math.floor(i / 2)},${Math.floor(j / 2)}`; if (!m.has(k)) m.set(k, []); m.get(k).push([lo, hi, 0]); }
+    out = { ...out, boxes: [...m].flatMap(([k, list]) => { const [i, j] = k.split(',').map(Number); return runsOf(list, gap).map((r) => [i, j, r.lo, r.hi]); }), cellM: (out.cellM || 0.3048) * 2 };
   }
   const left = [];
   for (const [f, said] of [['clearHigh', 'the air seen empty in any season'], ['seenHigh', 'the air seen open above 8 ft'], ['seen', 'where the walks saw open air']]) {

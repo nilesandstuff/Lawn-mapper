@@ -26,6 +26,9 @@ on:
       big:
         description: 'yes: also run the large labeller on a walk that has none (half an hour for 700 pictures; only wanted before a retraining)'
         default: 'no'
+      old:
+        description: 'Tuning steps turned back for this run (docs/TWIN-TUNING.md): pool, plantground, rooftop, castscale; empty for none'
+        default: ''
 
 permissions:
   contents: read
@@ -75,8 +78,10 @@ jobs:
           YARD_LABELLER: yard-labeller-v6
           STUDY: ${{ inputs.study }}
           BIG: ${{ inputs.big }}
+          TUNE_OLD: ${{ inputs.old }}
         run: |
           set -o pipefail
+          [[ "$TUNE_OLD" =~ ^[a-z,\ ]*$ ]] || { echo "old: words only"; exit 1; }
           pip install --quiet numpy scipy pillow
           # the picture models (the large labeller for a walk that has none yet, and the small one for the ground), on the CPU
           TORCH=0
@@ -120,10 +125,15 @@ jobs:
               # how the walk was placed, for the next pool (well placed walks first; the owner, 2026-11-27: "pick the
               # well-aligned ones")
               if [ -f "$D/onref.json" ]; then echo "$W ref"; elif grep -q '"ok":true' "$D/fit.json" 2>/dev/null; then echo "$W own"; else echo "$W none"; fi >> "placed-$n.txt"
+              # THE LIDAR'S SHAPES AND GROUND, once a map, BEFORE the first walk's plants (2026-12-23, docs/TWIN-TUNING.md 3; it
+              # was made after them until then): plants.py puts the ground under a walk's far points right by it, and
+              # surfaces.py checks the lidar's shapes with it below
+              if [ "$W" = "$FIRST" ]; then node scan/tools/lidar-built.mjs "$D" "m$n-lidar.json" | tee -a after.txt || true; fi
+              LIDAR=""; if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; fi
               # the pictures' own tree cells (their depth to 12 m, the smoothed depth in the raw one's holes) beside the walk's
               # points for plants.py, then taken away again before the ground is read (cast_plants.py)
               python scan/tools/cast_plants.py "$D" | tee -a after.txt || true
-              python scan/tools/plants.py "$D" "$D/plants.json" 2>&1 | grep -E "ON THE MAP|Nothing kept|neither" | cut -c1-400 | tee -a after.txt || true
+              python scan/tools/plants.py "$D" "$D/plants.json" $LIDAR 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 | tee -a after.txt || true
               python scan/tools/cast_plants.py "$D" --undo || true
               DIRS="$DIRS $D"
             done
@@ -147,8 +157,8 @@ jobs:
             # plant is fallen leaves and not called, and a plant standing on a square takes it from the ground (surfaces.py)
             # THE LIDAR'S SHAPES for the walks to check (2026-11-27; the owner: "checks on the lidar... 'lidar says there's a
             # building here. Yup there is, but the shape is a bit off'"): the shade map's lidar model on the walks' squares
+            # (made above, before the first walk's plants)
             LIDAR=""
-            node scan/tools/lidar-built.mjs "m$n-$FIRST" "m$n-lidar.json" | tee -a after.txt || true
             if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; fi
             # THE PREPARED WALKS KEPT FOR STUDY (2026-11-30, scan/tools/study-r2.mjs): S6 runs surfaces.py on them alone
             # THE YARD LABELLER'S KINDS BESIDE THE FIRST WALK, ALWAYS (2026-12-01): surfaces.py reads its sky, built and tree

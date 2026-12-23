@@ -6,14 +6,20 @@
  * its own agreeing corners) become one of the same shape, so the page, the map's record and the fusing read it as
  * they read one walk's:
  *
- *   boxes     a square foot's plant is KEPT when the walks that saw plant there are a third or more of the walks that
- *             spoke about it (OUTVOTE, below), two of them at the least, or when one walk did and no other walk saw
- *             open air through it (the lowest low, the highest high); the rest is the uncertain part and is left out.
- *             A walk speaks against a plant when the air it saw open (`seen` from the ground, `clearHigh` above 8 ft,
- *             the air empty in any season) holds the plant's middle height.
+ *   boxes     a square foot's plant is taken RUN BY RUN (a run: plant seen without a break; runsOf, below). A run is
+ *             KEPT when the walks that saw plant in it are a third or more of the walks that spoke about it (OUTVOTE,
+ *             below), two of them at the least, or when one walk did and no other walk saw open air through it (the
+ *             lowest low, the highest high); the rest is the uncertain part and is left out. A walk speaks against a
+ *             run when the air it saw open (`seen` from the ground, `clearHigh` above 8 ft, the air empty in any
+ *             season) holds the run's middle height. A square may keep several runs: several boxes with its i, j.
  *   seen      the open air from the ground up, per 2 ft square: the most any walk saw, but never claimed higher than
  *             the lowest plant kept in that square.
- *   seenHigh, clearHigh   one band a square: the longest any walk claimed, cut so it never passes through a kept plant.
+ *   seenHigh, clearHigh   one band a square: the longest any walk claimed, cut so it never passes through a kept plant
+ *             (the longest stretch of it free of every plant kept there).
+ *
+ * RUNS, NOT ONE COLUMN (2026-12-23, docs/TWIN-TUNING.md 3): until then every plant a square foot held, in one walk and
+ * across the walks, was joined into one box from the lowest to the highest, so a shrub and a limb over it came out as a
+ * solid column and the open air a walk had seen between them was rubbed out. TUNE_OLD=pool brings that back exactly.
  *
  *   node scan/tools/plants-pool.mjs <out dir> <walk dir> <walk dir>...   (newest walk first)
  *
@@ -23,13 +29,33 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync, deflateSync } from 'node:zlib';
 
+// a tuning step turned back: its word in the environment variable TUNE_OLD (docs/TWIN-TUNING.md)
+const turnedBack = (word) => (process.env.TUNE_OLD || '').split(/[\s,]+/).includes(word);
+
+/* A RUN ENDS AT A BREAK OF OVER 2 FT, plants.py's own rule (GAP_FT) for a square foot's points, so two boxes that
+   overlap or lie 2 ft or less apart are one run. The same all the way up: plants.py's looser 6 ft (HIGH_GAP_FT) is only
+   for the points above 8 ft that no run took, read on 3 ft squares, and two boxes it has already drawn over 2 ft apart
+   up there are two it found with air between them. */
+export const JOIN_DM = 0.6096 * 10;
+
+/** One square's boxes [[lo, hi, walk], ...] (decimetres) joined into runs. -> [{ lo, hi, by: Map(walk -> [lo, hi]) }], the lowest first */
+export function runsOf(list, join = JOIN_DM) {
+  const out = []; let r = null;
+  for (const [lo, hi, w] of [...list].sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+    if (!r || lo - r.hi > join) { r = { lo, hi, by: new Map() }; out.push(r); }
+    r.hi = Math.max(r.hi, hi);
+    const o = r.by.get(w); if (o) { o[0] = Math.min(o[0], lo); o[1] = Math.max(o[1], hi); } else r.by.set(w, [lo, hi]);
+  }
+  return out;
+}
+
 const grid = (s) => (s?.clearTo ? { ...s, a: new Uint8Array(inflateSync(Buffer.from(s.clearTo, 'base64'))) } : null);
 
 /* ONE BAND OF OPEN AIR A SQUARE, FROM SEVERAL WALKS (seenHigh, clearHigh: plants.py; per square lo then hi in units of
    unitDm over the ground, 0 0 no claim, 255 255 never looked). Each square takes the longest band any walk claimed
    (the newest on a tie); then no band may pass through a plant kept in that square (a box, decimetres): it is cut to
-   its longer part above or below the plant, and dropped when nothing of it is left. Never looked only when no walk
-   looked. -> the grid in the same shape, or null */
+   the longest part of it that no kept plant stands in (the higher one on a tie), and dropped when nothing of it is
+   left. Never looked only when no walk looked. -> the grid in the same shape, or null */
 export function joinBands(grids, boxes, cellM) {
   if (!grids.length) return null;
   const real = grids.filter((g) => typeof g.bands === 'string');
@@ -48,17 +74,28 @@ export function joinBands(grids, boxes, cellM) {
     const had = out[t] === NS && out[t + 1] === NS ? null : [out[t], out[t + 1]];
     if (!had || (hi - lo) > (had[1] - had[0])) { out[t] = lo; out[t + 1] = hi; }
   }
-  const r = Math.round(c / cellM);
+  const r = Math.round(c / cellM), old = turnedBack('pool'), stand = new Map();
   for (const [i, j, blo, bhi] of boxes) {
     const x = Math.floor(i / r) - i0, q = Math.floor(j / r) - j0;
     if (x < 0 || q < 0 || x >= w || q >= h) continue;
     const t = (q * w + x) * 2, lo = out[t], hi = out[t + 1];
     if ((lo === NS && hi === NS) || hi <= lo) continue;
     const plo = Math.floor(blo / unit), phi = Math.ceil(bhi / unit);
+    if (!old) { if (!stand.has(t)) stand.set(t, []); stand.get(t).push([plo, phi]); continue; }
     if (phi <= lo || plo >= hi) continue;                         // the plant is not in the band
     const below = Math.max(0, plo - lo), above = Math.max(0, hi - phi);
     if (!below && !above) { out[t] = 0; out[t + 1] = 0; continue; }
     if (above >= below) out[t] = phi; else out[t + 1] = plo;
+  }
+  // (cut by all of a square's plants at once: one after another, a short piece could be kept and a longer one lost)
+  for (const [t, list] of stand) {
+    const lo = out[t]; let top = out[t + 1], best = [0, 0];
+    for (const [plo, phi] of [...list.sort((a, b) => b[1] - a[1]), [-Infinity, lo]]) {
+      const from = Math.max(phi, lo);
+      if (top - from > best[1] - best[0]) best = [from, top];
+      top = Math.min(top, plo);
+    }
+    [out[t], out[t + 1]] = best;
   }
   return { ...grids[0], i0, j0, w, h, bands: deflateSync(Buffer.from(out), { level: 9 }).toString('base64'), walks: grids.length };
 }
@@ -104,28 +141,35 @@ function airOf(seen, high, cellM) {
 export function poolPlants(docs, { erased = new Set() } = {}) {
   const use = docs.filter((d) => d && Array.isArray(d.boxes));
   if (!use.length) return { doc: null, stats: { walks: 0 } };
-  const cellM = use[0].cellM, per = use.map((d) => { const m = new Map(); for (const [i, j, lo, hi] of d.boxes) { const k = `${i},${j}`, o = m.get(k); if (o) { o[0] = Math.min(o[0], lo); o[1] = Math.max(o[1], hi); } else m.set(k, [lo, hi]); } return m; });
+  const old = turnedBack('pool'), join = old ? Infinity : JOIN_DM;   // (joined over any break: one box a square, as it was)
+  const cellM = use[0].cellM, per = use.map((d) => new Set(d.boxes.map(([i, j]) => `${i},${j}`)));
+  const at = new Map();                    // square -> every walk's boxes there, [lo, hi, walk]
+  use.forEach((d, w) => { for (const [i, j, lo, hi] of d.boxes) { const k = `${i},${j}`; if (!at.has(k)) at.set(k, []); at.get(k).push([lo, hi, w]); } });
   const seens = use.map((d) => grid(d.seen));
   const highs = use.map((d) => (typeof d.clearHigh?.bands === 'string' ? { ...d.clearHigh, a: new Uint8Array(inflateSync(Buffer.from(d.clearHigh.bands, 'base64'))) } : null));
   const airs = use.map((d, w) => airOf(seens[w], highs[w], cellM));
-  const keys = new Set(); for (const m of per) for (const k of m.keys()) keys.add(k);
-  const boxes = []; let two = 0, one = 0, dropped = 0, outvoted = 0; const twoSet = new Set(), oneList = [];
-  let erasedOut = 0;
-  for (const k of keys) {
+  const boxes = []; let two = 0, one = 0, dropped = 0, outvoted = 0; const twoSet = new Set(), oneSet = new Map();
+  let erasedOut = 0, squares = 0, manyRuns = 0; const between = [];
+  for (const [k, list] of at) {
     if (erased.has(k)) { erasedOut++; continue; }
-    const [i, j] = k.split(',').map(Number);
-    let n = 0, lo = Infinity, hi = -Infinity; const mids = [];
-    per.forEach((m) => { const o = m.get(k); if (o) { n++; lo = Math.min(lo, o[0]); hi = Math.max(hi, o[1]); mids.push((o[0] + o[1]) / 2); } });
-    // the walks that saw the air open through the plant's middle height there
-    mids.sort((a, b) => a - b);
-    const mid = mids[(mids.length - 1) >> 1];
-    let no = 0;
-    per.forEach((m, w) => { if (!m.has(k) && airs[w](i, j).some(([a, b]) => a <= mid && mid <= b)) no++; });
-    if (n >= 2 && n >= OUTVOTE * (n + no)) { two++; twoSet.add(k); }
-    else if (n === 1 && !no) { one++; oneList.push([i, j]); }
-    else { if (n >= 2) outvoted++; else dropped++; continue; }
-    boxes.push([i, j, lo, hi]);
+    const [i, j] = k.split(',').map(Number), kept = [];
+    for (const { lo, hi, by } of runsOf(list, join)) {
+      const n = by.size, mids = [...by.values()].map(([a, b]) => (a + b) / 2).sort((a, b) => a - b);
+      // the walks that saw the air open through the run's middle height there, and no plant in it
+      const mid = mids[(mids.length - 1) >> 1];
+      let no = 0;
+      for (let w = 0; w < use.length; w++) if (!by.has(w) && airs[w](i, j).some(([a, b]) => a <= mid && mid <= b)) no++;
+      if (n >= 2 && n >= OUTVOTE * (n + no)) { two++; twoSet.add(k); }
+      else if (n === 1 && !no) { one++; oneSet.set(k, [i, j]); }
+      else { if (n >= 2) outvoted++; else dropped++; continue; }
+      kept.push([i, j, lo, hi]);
+    }
+    if (kept.length) squares++;
+    if (kept.length > 1) { manyRuns++; for (let q = 1; q < kept.length; q++) between.push(kept[q][2] - kept[q - 1][3]); }
+    boxes.push(...kept);
   }
+  // (a square with a run two walks saw is no fringe, whatever else stands in it)
+  const oneList = [...oneSet].filter(([k]) => !twoSet.has(k)).map(([, ij]) => ij);
   /* A CREEP IS A FRINGE (section 121): how far each square only one walk saw stands from the nearest square two walks
      kept, in feet (Chebyshev, on the map's squares): next to one, a few feet out, or alone. Counts only. */
   const fringe = [0, 0, 0, 0];             // within 1 ft, 2-3 ft, 4-6 ft, farther or alone
@@ -137,8 +181,8 @@ export function poolPlants(docs, { erased = new Set() } = {}) {
     }
     fringe[d <= 1 ? 0 : d <= 3 ? 1 : d <= 6 ? 2 : 3]++;
   }
-  boxes.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const doc = { ...use[0], boxes, walks: use.length, pooled: { walks: use.length, twoOrMore: two, oneWalk: one, leftOut: dropped, outvoted } };
+  boxes.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  const doc = { ...use[0], boxes, walks: use.length, pooled: { walks: use.length, twoOrMore: two, oneWalk: one, leftOut: dropped, outvoted, ...(old ? {} : { squares }) } };
   // the open air: the union of the walks' squares, the most any saw, under the lowest plant kept
   const S = seens.filter(Boolean);
   if (S.length) {
@@ -163,16 +207,17 @@ export function poolPlants(docs, { erased = new Set() } = {}) {
   /* ARE THE WALKS IN STEP? (2026-11-26: of 3,073 squares only 260 were seen by both walks of 2026-11-24.) Each later
      walk's squares shifted against the newest's, a foot at a time up to 6 ft each way: how many they share unshifted
      and at the best shift. A best shift of a foot or more that shares many more says the walks are put a little apart. */
+  between.sort((a, b) => a - b);
   const steps = per.slice(1).map((m) => {
     const ref = per[0]; let best = { dx: 0, dy: 0, n: -1 }, at0 = 0;
     for (let dx = -6; dx <= 6; dx++) for (let dy = -6; dy <= 6; dy++) {
-      let n = 0; for (const k of m.keys()) { const [i, j] = k.split(',').map(Number); if (ref.has(`${i + dx},${j + dy}`)) n++; }
+      let n = 0; for (const k of m) { const [i, j] = k.split(',').map(Number); if (ref.has(`${i + dx},${j + dy}`)) n++; }
       if (!dx && !dy) at0 = n;
       if (n > best.n) best = { dx, dy, n };
     }
     return { at0, ...best, of: m.size };
   });
-  return { doc, stats: { walks: use.length, boxes: boxes.length, two, one, dropped, outvoted, fringe, erasedOut, each: use.map((d) => d.boxes.length), steps } };
+  return { doc, stats: { walks: use.length, boxes: boxes.length, squares, manyRuns, betweenDm: between.length ? between[between.length >> 1] : 0, two, one, dropped, outvoted, fringe, erasedOut, each: use.map((d) => d.boxes.length), eachSquares: per.map((m) => m.size), steps } };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('plants-pool.mjs')) {
@@ -183,6 +228,8 @@ if (process.argv[1] && process.argv[1].endsWith('plants-pool.mjs')) {
   const { doc, stats } = poolPlants(docs, { erased: erasedOf(edits, docs.find(Boolean)?.cellM || 0.3048) });
   if (!doc) { console.log(`The walks' plants as one: none of the ${dirs.length} walks has plants on the map (no fit by agreeing corners).`); process.exit(0); }
   writeFileSync(join(out, 'plants-map.json'), JSON.stringify(doc));
-  console.log(`THE WALKS' PLANTS AS ONE: ${stats.walks} of ${dirs.length} walks have plants on the map (${stats.each.map((n) => n.toLocaleString()).join(', ')} squares each). Kept ${stats.boxes.toLocaleString()} squares: ${stats.two.toLocaleString()} seen by two walks or more and a third or more of the walks that spoke there, ${stats.one.toLocaleString()} by one and not gainsaid; LEFT OUT ${stats.dropped.toLocaleString()} that one walk saw where another saw the air open through its middle, and ${stats.outvoted.toLocaleString()} that two walks or more saw but more than twice as many saw the air open through (outvoted: noise that adds up as walks do). The ones one walk saw, from the nearest square two walks kept: within 1 ft ${stats.fringe[0].toLocaleString()}, 2-3 ft ${stats.fringe[1].toLocaleString()}, 4-6 ft ${stats.fringe[2].toLocaleString()}, farther ${stats.fringe[3].toLocaleString()}.${stats.erasedOut ? ` Left out as the owner erased them: ${stats.erasedOut.toLocaleString()}.` : ''} The air seen open: joined, from the ground and above 8 ft, and the air empty in any season, never through a plant kept.`);
+  const n = (x) => x.toLocaleString();
+  console.log(`THE WALKS' PLANTS AS ONE: ${stats.walks} of ${dirs.length} walks have plants on the map (${stats.each.map((x, q) => `${n(x)} boxes on ${n(stats.eachSquares[q])}`).join(', ')} square feet).${turnedBack('pool') ? ' (TUNE_OLD pool: one box a square, lowest to highest.)' : ''} Kept ${n(stats.boxes)} runs of plant on ${n(stats.squares)} square feet: ${n(stats.two)} seen by two walks or more and a third or more of the walks that spoke there, ${n(stats.one)} by one and not gainsaid; LEFT OUT ${n(stats.dropped)} that one walk saw where another saw the air open through its middle, and ${n(stats.outvoted)} that two walks or more saw but more than twice as many saw the air open through.`);
+  console.log(`  RUNS WITH AIR BETWEEN THEM: ${n(stats.manyRuns)} square feet hold two or more, ${(stats.betweenDm * 0.32808).toFixed(1)} ft of air between them in the middle (it was filled until 2026-12-23). Squares only one walk saw, from the nearest square two walks kept: within 1 ft ${n(stats.fringe[0])}, 2-3 ft ${n(stats.fringe[1])}, 4-6 ft ${n(stats.fringe[2])}, farther ${n(stats.fringe[3])}.${stats.erasedOut ? ` Left out as the owner erased them: ${n(stats.erasedOut)}.` : ''} The air seen open: joined, from the ground and above 8 ft, and the air empty in any season, never through a plant kept. The file is ${(JSON.stringify(doc).length / 1e3).toFixed(0)} KB.`);
   stats.steps.forEach((x, q) => console.log(`  ARE THE WALKS IN STEP? walk ${q + 2}'s ${x.of.toLocaleString()} squares against the newest's: ${x.at0.toLocaleString()} shared as placed; shifted ${x.dx} ft east, ${x.dy} ft north, ${x.n.toLocaleString()} shared.`));
 }

@@ -37,6 +37,33 @@ assert.equal(at(-3.5, -4.5)[0], 0, 'the tree is not a built thing');
   assert.ok(Math.abs(gAt(0.2, 0.2) - gAt(0.5, 0.2)) > 0.01, 'two squares a foot apart inside one lidar column differ: no steps');
   assert.equal(lidarOnSquares({ meta: model.meta, arrays: { kind, top } }, origin).ground, null, 'a model with no ground: none');
 }
+// A BUILDING IS AS HIGH AS ITS ROOF, NOT AS A TREE OVER IT (2026-12-23, docs/TWIN-TUNING.md 3): a 5.6 m house with a 16 m
+// crown over its west half; a tree beside it; a shed. In the squares' file (lidar-built) and the studies' surface
+// (skyline-prep) alike; TUNE_OLD=rooftop, or a model made before the roofs' own heights, gives the highest return
+{
+  const { surfaceOf } = await import('../tools/skyline-prep.mjs');
+  const kd = new Uint8Array(w * h), tp = new Float32Array(w * h).fill(NaN), roof = new Float32Array(w * h).fill(NaN), gr2 = new Float32Array(w * h).fill(100);
+  for (let r = 8; r < 12; r++) for (let c = 10; c < 18; c++) { kd[r * w + c] = 1; roof[r * w + c] = 5.6; tp[r * w + c] = c < 14 ? 16 : 5.6; }
+  for (let r = 8; r < 12; r++) for (let c = 6; c < 10; c++) { kd[r * w + c] = 2; tp[r * w + c] = 16; }
+  kd[2 * w + 2] = 4; tp[2 * w + 2] = 1.1;
+  const A = { kind: kd, top: tp, roof, ground: gr2 }, read = (arrays) => {
+    const q = lidarOnSquares({ meta: model.meta, arrays }, origin), S = surfaceOf(arrays, w * h);
+    const sq = (e, n) => { const i = (Math.floor(n / q.cellM) - q.j0) * q.w + Math.floor(e / q.cellM) - q.i0; return [q.kinds[i], q.tops[i], q.vtops[i]]; };
+    const col = (e, n) => S.surf[Math.floor(10 - n) * w + Math.floor(e + 10)];
+    return { q, S, under: sq(2, 0), clear: sq(6, 0), tree: sq(-2, 0), shed: sq(-7.5, 7.5), surf: [col(2, 0), col(6, 0), col(-2, 0), col(-7.5, 7.5), col(0, -8)].map((v) => +v.toFixed(2)) };
+  };
+  const now = read(A);
+  assert.deepEqual([now.under, now.clear, now.tree, now.shed], [[1, 56, 0], [1, 56, 0], [0, 0, 160], [4, 11, 0]], 'the house 5.6 m all over, the tree beside it 16 m, the shed as it was');
+  assert.deepEqual(now.surf, [105.6, 105.6, 116, 101.1, 100], 'the same in the studies\' surface');
+  assert.ok(now.q.crowned.n > 100 && Math.abs(now.q.crowned.m - 10.4) < 0.01, `the roof under the tree is counted (${now.q.crowned.n} squares, ${now.q.crowned.m} m)`);
+  process.env.TUNE_OLD = 'pool rooftop'; const old = read(A); delete process.env.TUNE_OLD;
+  const before = read({ kind: kd, top: tp, ground: gr2 });
+  for (const o of [old, before]) { assert.deepEqual(o.under, [1, 160, 0], 'as it was: the tree\'s height'); assert.deepEqual(o.clear, now.clear); assert.equal(o.surf[0], 116); assert.equal(o.q.crowned.n, 0); }
+  // to the byte what the code before made of it: a building's square and column took `top`, whatever stood over it
+  const was = new Uint8Array(old.q.w * old.q.h);
+  for (let r = 0; r < old.q.h; r++) for (let c = 0; c < old.q.w; c++) { const cc = Math.floor((old.q.i0 + c + 0.5) * old.q.cellM + 10), rr = Math.floor(10 - (old.q.j0 + r + 0.5) * old.q.cellM), i = rr * w + cc; if (cc >= 0 && rr >= 0 && cc < w && rr < h && (kd[i] === 1 || kd[i] === 4)) was[r * old.q.w + c] = Math.round(tp[i] * 10); }
+  assert.deepEqual(old.q.tops, was, 'every square'); assert.deepEqual([...old.S.surf], [...tp].map((t) => Math.fround(100 + (Number.isFinite(t) ? t : 0))), 'every column'); assert.deepEqual(old.S, before.S);
+}
 // THE BUILT THINGS AND THE GROUND'S COVER KEPT WITH THE MAP'S PLANTS (scan/tools/surfaces-keep.mjs; docs/MAPS.md
 // plants.structures, plants.cover): the cover is the map's squares and their layers and nothing else of the file; the
 // record's copy leaves the cover out before it goes over its size, and is not written at all when the rest is over.

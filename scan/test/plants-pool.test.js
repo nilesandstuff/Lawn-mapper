@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { poolPlants } from '../tools/plants-pool.mjs';
 
@@ -62,3 +63,52 @@ console.log('plants-pool (outvoted as walks add up): ok');
   const r = pool([P([[0, 0, 10, 30], [1, 0, 10, 30], [3, 0, 10, 30], [20, 0, 10, 30]]), P([[0, 0, 10, 30]])]);
   assert.deepEqual(r.stats.fringe, [1, 1, 0, 1], 'next to it, 3 ft off, alone'); }
 console.log('plants-pool (the fringe): ok');
+// RUNS, NOT ONE COLUMN (2026-12-23, docs/TWIN-TUNING.md 3): a shrub with a limb over it stays two boxes with air between
+{ const { poolPlants: pool, joinBands, runsOf } = await import('../tools/plants-pool.mjs');
+  const P = (b, more = {}) => ({ v: 1, cellM: 0.3048, boxes: b, ...more });
+  const inf = (s) => [...inflateSync(Buffer.from(s, 'base64'))];
+  const hb = (pairs, unitDm = 1) => ({ cellM: 0.6096, i0: 0, j0: 0, w: pairs.length, h: 1, unitDm, notSeen: 255, enc: 'zlib+base64', bands: deflateSync(Buffer.from(Uint8Array.from(pairs.flat()))).toString('base64') });
+  // one walk, a shrub 2-4 ft and a limb 13-16 ft: as it came, and the open air above 8 ft keeps the longer piece free of the limb
+  const one = pool([P([[0, 0, 6, 12], [0, 0, 40, 50]], { clearHigh: hb([[24, 90]]) })]);
+  assert.deepEqual(one.doc.boxes, [[0, 0, 6, 12], [0, 0, 40, 50]], 'one walk: its two boxes');
+  assert.deepEqual(inf(one.doc.clearHigh.bands), [50, 90], 'the longer part of the band beside the limb');
+  assert.deepEqual([one.stats.boxes, one.stats.squares, one.stats.manyRuns, one.stats.betweenDm], [2, 1, 1, 28]);
+  // the air UNDER the limb, down to the shrub, when that is the longer: the old column rubbed it out
+  const under = [P([[0, 0, 6, 12], [0, 0, 60, 70]], { seenHigh: hb([[13, 40]], 2) })];
+  assert.deepEqual(inf(pool(under).doc.seenHigh.bands), [13, 30], 'the air between the shrub and the limb is kept');
+  process.env.TUNE_OLD = 'pool'; assert.deepEqual(inf(pool(under).doc.seenHigh.bands), [35, 40], 'and it was not'); delete process.env.TUNE_OLD;
+  // two walks: runs that overlap or lie 2 ft (6 dm) or less apart are one, seen by both; the rest stand each on its own
+  const r = pool([P([[0, 0, 10, 20], [1, 0, 10, 20], [2, 0, 6, 12]]), P([[0, 0, 26, 40], [1, 0, 27, 40], [2, 0, 40, 50]])]);
+  assert.deepEqual(r.doc.boxes, [[0, 0, 10, 40], [1, 0, 10, 20], [1, 0, 27, 40], [2, 0, 6, 12], [2, 0, 40, 50]]);
+  assert.deepEqual([r.stats.two, r.stats.one, r.stats.squares], [1, 4, 3]);
+  // voted run by run: walk B saw the limb, and the air open to 24 dm under it: the shrub A saw there is gainsaid, the limb is both walks'
+  const v = pool([P([[0, 0, 6, 12], [0, 0, 40, 50]]), P([[0, 0, 42, 52]], { seen: seen(0, 0, 1, 1, [24]) })]);
+  assert.deepEqual(v.doc.boxes, [[0, 0, 40, 52]]); assert.deepEqual([v.stats.two, v.stats.dropped], [1, 1]);
+  assert.deepEqual(inf(v.doc.seen.clearTo), [24], 'and the air it saw open there stands');
+  // several plants in one 2 ft square: the longest stretch free of all of them, not what cutting one by one leaves
+  assert.deepEqual(inf(joinBands([hb([[24, 124]])], [[0, 0, 60, 64], [1, 0, 70, 120]], 0.3048).bands), [24, 60]);
+  // a third walk's box bridging two runs makes them one, and each walk votes once
+  const b = runsOf([[10, 20, 0], [40, 50, 0], [18, 42, 1]]);
+  assert.equal(b.length, 1); assert.deepEqual([b[0].lo, b[0].hi, b[0].by.size], [10, 50, 2]); }
+console.log('plants-pool (runs with air between them): ok');
+// TURNED BACK (TUNE_OLD=pool), what came out is to the byte what the code before 2026-12-23 made: the digest was taken
+// from that code (commit c097baa) on these same made-up walks
+{ const { poolPlants: pool } = await import('../tools/plants-pool.mjs');
+  let q = 11; const rnd = (n) => { q = (q * 1103515245 + 12345) % 2147483648; return Math.floor((q / 2147483648) * n); };
+  const pack = (a) => deflateSync(Buffer.from(Uint8Array.from(a))).toString('base64');
+  const walk = () => { const boxes = []; for (let i = -9; i < 9; i++) for (let j = -9; j < 9; j++) { let z = 3 + rnd(12); for (let k = rnd(4); k > 0; k--) { const t = z + 4 + rnd(25); boxes.push([i, j, z, t]); z = t + 1 + rnd(30); } }
+    const g = { cellM: 0.6096, i0: -5, j0: -5, w: 10, h: 10, notSeen: 255, enc: 'zlib+base64' }, many = (f) => pack(Array.from({ length: 100 }, f).flat());
+    const band = () => { if (!rnd(6)) return [255, 255]; if (!rnd(4)) return [0, 0]; const lo = 24 + rnd(30); return [lo, lo + 5 + rnd(120)]; };
+    return { v: 1, cellM: 0.3048, boxes, seen: { ...g, capDm: 24, clearTo: many(() => (rnd(5) ? rnd(25) : 255)) }, seenHigh: { ...g, unitDm: 2, bands: many(band) }, clearHigh: { ...g, unitDm: 1, bands: many(band) } }; };
+  const walks = [walk(), walk(), walk(), walk()];
+  const said = () => { const h = createHash('sha256'); for (const n of [1, 2, 4]) { const { doc: d, stats: s } = pool(walks.slice(0, n)); const un = (x) => [...inflateSync(Buffer.from(x, 'base64'))];
+    h.update(JSON.stringify([d.boxes, d.pooled, un(d.seen.clearTo), un(d.seenHigh.bands), un(d.clearHigh.bands), s.two, s.one, s.dropped, s.outvoted, s.fringe, s.steps, s.each])); } return h.digest('hex').slice(0, 16); };
+  const now = said(); process.env.TUNE_OLD = 'castscale, pool'; const then = said(); delete process.env.TUNE_OLD;
+  assert.equal(then, '577d04ca9ca5325f', 'the old way, exactly'); assert.notEqual(now, then); }
+console.log('plants-pool (turned back): ok');
+// THE COARSER COPY FOR THE MAP'S RECORD keeps the air between a shrub and the limb over it as well (plants-keep.mjs)
+{ const { recordCopy } = await import('../tools/plants-keep.mjs');
+  const doc = { v: 1, cellM: 0.3048, boxes: [[0, 0, 2, 12], [1, 1, 4, 14], [0, 1, 40, 80], [6, 6, 3, 9]] }, small = Buffer.byteLength(JSON.stringify(doc)) - 5;
+  assert.deepEqual(recordCopy(doc, small).doc.boxes, [[0, 0, 2, 14], [0, 0, 40, 80], [3, 3, 3, 9]]);
+  process.env.TUNE_OLD = 'pool'; assert.deepEqual(recordCopy(doc, small).doc.boxes, [[0, 0, 2, 80], [3, 3, 3, 9]]); delete process.env.TUNE_OLD; }
+console.log('plants-keep (the coarser copy, run by run): ok');

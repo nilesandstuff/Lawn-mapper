@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { m4Of, moveTwin, cornersPlacer } from '../tools/twin-onref.mjs';
+import { m4Of, moveTwin, cornersPlacer, byCorners } from '../tools/twin-onref.mjs';
 import { place } from '../lib/walkref.js';
 
 const T = { theta: 0.6, tx: 4, ty: -3, s: 1.04 };
@@ -86,6 +86,57 @@ assert.ok(Math.hypot(cam[0] - tr[2], cam[1] - tr[3], cam[2] - tr[4]) < 1e-4, `th
     const at = cornersPlacer([mk('a', 5), mk('b', 20), mk('c', 35), mk('a', 300, 12)]);
     assert.ok(at(0) && at(35), 'up to the last mark that agrees: placed'); assert.equal(at(100), null, 'where the jump fell between the two is not known: not placed'); assert.equal(at(400), null);
   }
+}
+// A WALK SO PLACED SAYS HOW MUCH IT WAS STRETCHED (2026-12-23, docs/TWIN-TUNING.md 3): the phone 4% short, a jump late. The
+// scale is kept for the pictures' depth, which is cast in the phone's metres: a thing 4 m before a camera must land where
+// the walk's own point of it does. TUNE_OLD=castscale: the file to the byte as it was
+{
+  const corner = { a: [0, 0], b: [12, 0], c: [12, 10], d: [0, 10] }, s = 1.04;
+  const mk = (id, odo, shift = 0) => ({ id, kind: 'ref', odo, map: corner[id], ar: [corner[id][0] / s + shift, corner[id][1] / s] });
+  const marks = [mk('a', 5), mk('b', 30), mk('c', 55), mk('d', 80), mk('a', 305, 12), mk('b', 330, 12), mk('c', 355, 12), mk('d', 380, 12)];
+  const make = () => {
+    const x = mkdtempSync(join(tmpdir(), 'bycorners-')), tr = [];
+    for (let i = 0; i < 400; i++) tr.push(i * 0.5, i, 3, 1.5, -3, 0, 0, 0, 1, 0);
+    writeFileSync(join(x, 'track-0000.bin'), Buffer.from(Float32Array.from(tr).buffer));
+    // a point 4 m ahead (north) of the camera at (3, 1.5, -3), 20 m into the walk: its ground a column's (5 cm steps); then
+    // the same with the crosshair's average under it
+    writeFileSync(join(x, 'cloud-0000.bin'), Buffer.from(Float32Array.from([10, 20, 3, 1.5, -7, 0.075, 10, 20, 3, 1.5, -7, 0.0813]).buffer));
+    writeFileSync(join(x, 'keys-0000.json'), JSON.stringify([{ name: 'key-0000.jpg', t: 10, odo: 20, view: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -3, -1.5, 3, 1] }]));
+    return x;
+  };
+  const x = make(), say = console.log; let line = '';
+  console.log = (l) => { line += l; };
+  try { assert.equal(byCorners(x, marks, { n: 4 }, { closing: null }, 'a test'), true); } finally { console.log = say; }
+  const fit = JSON.parse(readFileSync(join(x, 'fit.json'), 'utf8'));
+  assert.ok(Math.abs(fit.castScale - s) < 1e-3, `the stretch is said (${fit.castScale})`); assert.ok(/stretched 4\.0%/.test(line) && !/-?\d+\.\d{3,}/.test(line), line);
+  const b = readFileSync(join(x, 'cloud-0000.bin')), p = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + 24));
+  const cam = inv(JSON.parse(readFileSync(join(x, 'keys-0000.json'), 'utf8'))[0].view);
+  assert.ok(Math.abs(Math.hypot(p[2] - cam[0], p[3] - cam[1], p[4] - cam[2]) - 4 * fit.castScale) < 2e-3, 'the picture\'s own 4 m, stretched, reach the walk\'s own point');
+  assert.deepEqual([...readFileSync(join(x, 'ground-own.bin'))], [1, 0], 'whose ground each point carries, told by the 5 cm steps');
+  const y = make(); process.env.TUNE_OLD = 'castscale'; console.log = () => {};
+  try { byCorners(y, marks, { n: 4 }, { closing: null }, 'a test'); } finally { console.log = say; delete process.env.TUNE_OLD; }
+  const { castScale, ...rest } = fit; void castScale;
+  assert.equal(readFileSync(join(y, 'fit.json'), 'utf8'), JSON.stringify(rest), 'turned back: no stretch said, the rest the same');
+  for (const f of ['cloud-0000.bin', 'track-0000.bin', 'keys-0000.json']) assert.ok(readFileSync(join(x, f)).equals(readFileSync(join(y, f))), `${f} the same either way`);
+}
+// WHOSE GROUND A POINT CARRIES, ON POINTS THE APP'S OWN CODE WROTE (locate.js addDepth, twin.js addPoints), 58 m under the
+// session's zero, where a stored height is coarsest: every column's floor is told from the crosshair's average
+{
+  const { newLocate, noteGround, addDepth } = await import('../lib/locate.js'), { newTwin, addPoints, flush } = await import('../lib/twin.js');
+  const L = newLocate(), tw = newTwin({ walk: '1', started: 0 }), dir = mkdtempSync(join(tmpdir(), 'own-')), want = []; let q = 7;
+  const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, G = (x, z) => -58.2 + 0.1 * x - 0.05 * z;
+  for (let k = 0; k < 60; k++) {
+    const cam = { x: k / 5, y: G(k / 5, 0) + 1.4, z: 0 }; noteGround(L, G(cam.x + 1.5, 0) + 0.03 * (rnd() - 0.5));
+    const some = (n) => Array.from({ length: n }, () => { const r = 1 + 14 * rnd(), a = 6.283 * rnd(), x = cam.x + r * Math.cos(a), z = r * Math.sin(a); return { x, z, y: G(x, z) + (rnd() < 0.5 ? 0 : 5 * rnd()) }; });
+    const live = some(150), wide = some(50), n0 = tw.cloud.length; addDepth(L, live, k, cam, { standing: false }); addPoints(tw, k * 330, k, live, L.groundY, cam); addPoints(tw, k * 330, k, wide, L.groundY, cam);
+    const of = new Map([...live, ...wide].map((p) => [`${p.x},${p.y}`, p]));
+    for (let i = n0; i < tw.cloud.length; i += 6) { const p = of.get(`${tw.cloud[i + 2]},${tw.cloud[i + 3]}`); want.push(p.g != null && Math.abs(p.g - L.groundY) > 1e-9 ? 1 : 0); }
+  }
+  for (const f of flush(tw, 20000)) if (/^cloud/.test(f.name)) writeFileSync(join(dir, f.name), Buffer.from(f.body));
+  moveTwin(dir, () => ({ theta: 0.4, tx: 90, ty: -30, s: 1.0437 }));
+  const own = [...readFileSync(join(dir, 'ground-own.bin'))], floors = want.filter((v) => v).length;
+  assert.equal(own.length, want.length); assert.ok(floors > 2000 && want.length - floors > 3000, 'both kinds are there');
+  assert.equal(want.filter((v, i) => v && !own[i]).length, 0, 'no floor missed'); assert.ok(own.filter((v, i) => v && !want[i]).length <= 5, 'an average on a step by luck is rare');
 }
 void c2w; void m4Of;
 console.log('twin-onref: ok');

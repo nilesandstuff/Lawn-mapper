@@ -3,7 +3,10 @@
  * "S. Yard AR tool", task `skyline`, on a twin fetched with its pictures. Writes beside the twin:
  *
  *   sky-surface.bin  Float32, the shade map's model as one surface: ground + the highest return per column (the
- *                    ground where a column has none), absolute metres, row-major from the north edge
+ *                    ground where a column has none), absolute metres, row-major from the north edge. A BUILDING's
+ *                    column stands as high as its ROOF, not as a tree over it (2026-12-23; lidar-built.mjs standsTo):
+ *                    the studies take the roofs alone out of it by sky-kind.bin, as what no picture can see the sky
+ *                    below, and draw houses by it. The part of a crown that hangs over a roof is in neither file.
  *   sky-ground.bin   Float32, the ground alone, the same grid
  *   sky-points.bin   Float32 [east, north, z, intensity, class, kind] per return, when the model carries its points
  *   sky-input.json   the grid in the map's local metres (east, north round the map's origin), the check points
@@ -20,6 +23,20 @@ import { toLocal } from '../lib/frames.js';
 import { readCloud, readTrack } from '../lib/twin.js';
 import { readMap, readModel } from './twin-io.mjs';
 import { gpsPrior, checkMarks } from '../lib/postfix.js';
+import { standsTo } from './lidar-built.mjs';
+
+/** The model as one surface, and its ground: absolute metres a column, NaN where it has no ground. -> { surf, gr, tops: how many columns have something standing } */
+export function surfaceOf(arrays, n) {
+  const surf = new Float32Array(n), gr = new Float32Array(n);
+  let tops = 0;
+  for (let i = 0; i < n; i++) {
+    const z = arrays.ground[i], t = standsTo(arrays, i), up = Number.isFinite(t) && t > 0;
+    gr[i] = Number.isFinite(z) ? z : NaN;
+    surf[i] = Number.isFinite(z) ? z + (up ? t : 0) : NaN;
+    if (up) tops++;
+  }
+  return { surf, gr, tops };
+}
 
 async function main() {
   const dir = process.argv[2] || 'twin';
@@ -29,16 +46,7 @@ async function main() {
   const m = await readMap(meta.map);
   const model = await readModel(meta.map, m.ownerId);
   const origin = [m.lng, m.lat], k = Math.cos((origin[1] * Math.PI) / 180), [ox, oy] = toMerc(origin);
-  const g = model.meta.grid, n = g.w * g.h, ground = model.arrays.ground, top = model.arrays.top;
-  const surf = new Float32Array(n), gr = new Float32Array(n);
-  let tops = 0;
-  for (let i = 0; i < n; i++) {
-    const z = ground[i];
-    gr[i] = Number.isFinite(z) ? z : NaN;
-    const t = top ? top[i] : NaN;
-    surf[i] = Number.isFinite(z) ? z + (Number.isFinite(t) && t > 0 ? t : 0) : NaN;
-    if (Number.isFinite(t) && t > 0) tops++;
-  }
+  const g = model.meta.grid, n = g.w * g.h, { surf, gr, tops } = surfaceOf(model.arrays, n);
   writeFileSync(join(dir, 'sky-surface.bin'), Buffer.from(surf.buffer));
   writeFileSync(join(dir, 'sky-ground.bin'), Buffer.from(gr.buffer));
   // THE SHADE MAP'S ADDITIONS OF 2026-11-06 (the features session, asked for by the core): the ground's intensity per
@@ -123,4 +131,4 @@ async function main() {
   console.log(`Skyline inputs: the model's surface ${g.w} x ${g.h} columns of ${(g.cell * k).toFixed(2)} m (${tops.toLocaleString()} with something standing), ${pics.length} pictures (phone over its ground: median ${eyes.length ? eyes[eyes.length >> 1].toFixed(2) : '-'} m), ${checks.length} check marks, ${refs.length} reference marks.`);
 }
 
-main().catch((e) => { console.log(`Skyline inputs: ${String(e.message).replace(/-?\d+\.\d{3,}/g, '#')}`); process.exit(1); });
+if (process.argv[1] && process.argv[1].endsWith('skyline-prep.mjs')) main().catch((e) => { console.log(`Skyline inputs: ${String(e.message).replace(/-?\d+\.\d{3,}/g, '#')}`); process.exit(1); });

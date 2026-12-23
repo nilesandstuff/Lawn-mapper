@@ -23,6 +23,22 @@ import { CORPUS_BUCKET, readObject, API, account } from './twin-r2.mjs';
 import { loadModel } from '../../public/lib/lidar-model.js';
 
 export const CELL_M = 0.3048;
+
+// a tuning step turned back: its word in the environment variable TUNE_OLD (docs/TWIN-TUNING.md)
+const turnedBack = (word) => (process.env.TUNE_OLD || '').split(/[\s,]+/).includes(word);
+
+/**
+ * HOW HIGH A COLUMN'S OWN THING STANDS, metres over the ground (2026-12-23, docs/TWIN-TUNING.md 3): a building's is its
+ * ROOF's. `top` is a column's highest return, which under a crown is the crown's, so a house with a tree over one
+ * corner was given a corner as tall as the tree. The model's own `roof` (public/shade/model-out.js: the roof's height
+ * for every building column, NaN elsewhere) says it right, as the live page has read it since 2026-11-12
+ * (scan/lib/lidar-load.js colTop); a model made before that array, and every other kind of column, `top` as before.
+ * TUNE_OLD=rooftop gives `top` for all. arrays: a model's; i: the column. -> metres, or NaN
+ */
+export function standsTo(arrays, i) {
+  const { top, roof } = arrays, t = top ? top[i] : NaN;
+  return roof && Number.isFinite(roof[i]) && !turnedBack('rooftop') ? roof[i] : t;
+}
 const R_EARTH = 6378137; // scan/lib/frames.js and fuse.js fromLocal: the walk's local frame is a sphere of this radius
 const MERC_R = 6378137;
 
@@ -42,9 +58,10 @@ export function mercToLocal(origin, [x, y]) {
 
 /**
  * The lidar file's kinds and tops on 1 ft squares of the map's local frame. -> { cellM, i0, j0, w, h, kinds (Uint8,
- * rows south to north), tops (Uint8 decimetres over the ground, 0 none), vtops (the same for the trees' crowns, TREE 2 and
+ * rows south to north), tops (Uint8 decimetres over the ground, 0 none; a building's is its roof's: standsTo), vtops (the same for the trees' crowns, TREE 2 and
  * SOLID_TREE 3: 2026-11-30, for the photos' sky and trees beyond their depth) }. Only BUILDING (1) and STRUCTURE (4) kept
- * as kinds.
+ * as kinds. `crowned`: the building squares whose column has something 3 ft or more over the roof (a tree over it), and how
+ * much too high its top would have been there, the middle, metres.
  */
 export function lidarOnSquares(model, origin, { cellM = CELL_M } = {}) {
   const G = model.meta.grid, cy = G.cellY || G.cell, kind = model.arrays.kind, top = model.arrays.top;
@@ -72,6 +89,7 @@ export function lidarOnSquares(model, origin, { cellM = CELL_M } = {}) {
     }
     return wt > 0.25 ? sum / wt : NaN;
   };
+  const over = [];
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const [x, y] = localToMerc(origin, [(i0 + c + 0.5) * cellM, (j0 + r + 0.5) * cellM]);
     const cc = Math.floor((x - G.x0) / G.cell), rr = Math.floor((G.y1 - y) / cy);
@@ -85,10 +103,12 @@ export function lidarOnSquares(model, origin, { cellM = CELL_M } = {}) {
     }
     if (k !== 1 && k !== 4) continue;
     kinds[r * w + c] = k;
-    const t = top ? top[rr * G.w + cc] : NaN;
+    const t = standsTo(model.arrays, rr * G.w + cc);
+    if (k === 1 && top && top[rr * G.w + cc] - t >= 0.9) over.push(top[rr * G.w + cc] - t);
     tops[r * w + c] = Number.isFinite(t) && t > 0 ? Math.min(254, Math.round(t * 10)) : 0;
   }
-  return { cellM, i0, j0, w, h, kinds, tops, vtops, ground: gnd ? ground : null, groundBaseM };
+  over.sort((a, b) => a - b);
+  return { cellM, i0, j0, w, h, kinds, tops, vtops, ground: gnd ? ground : null, groundBaseM, crowned: { n: over.length, m: over.length ? over[over.length >> 1] : 0 } };
 }
 
 export async function sql(statement, params = []) {
@@ -131,7 +151,7 @@ async function main() {
     what: 'the shade map\'s lidar kinds on the map\'s 1 ft squares, rows south to north: 1 building, 4 low structure (structures.js), 0 neither; tops in decimetres over the ground',
     kinds: enc(g.kinds), tops: enc(g.tops), vtops: enc(g.vtops),
     ...(g.ground ? { ground: enc(g.ground), groundBaseM: g.groundBaseM, groundWhat: 'the lidar model\'s ground on the same squares: Int16 little-endian, centimetres over groundBaseM (absolute metres), -32768 none' } : {}) }));
-  console.log(`  THE LIDAR'S BUILT THINGS, for the walks to check: buildings ${nb.toLocaleString('en-US')} sq ft, low structures ${ns.toLocaleString('en-US')} sq ft (the shade map's lidar model of ${String(model.meta.at || '').slice(0, 10) || 'unknown date'}).`);
+  console.log(`  THE LIDAR'S BUILT THINGS, for the walks to check: buildings ${nb.toLocaleString('en-US')} sq ft, low structures ${ns.toLocaleString('en-US')} sq ft (the shade map's lidar model of ${String(model.meta.at || '').slice(0, 10) || 'unknown date'}). A building's height: ${turnedBack('rooftop') ? 'its highest return, a tree over it included (TUNE_OLD rooftop)' : !model.arrays.roof ? 'its highest return, a tree over it included (a model made before the roofs\' own heights)' : g.crowned.n ? `its roof's; ${g.crowned.n.toLocaleString('en-US')} sq ft of roof stand under a tree ${(g.crowned.m * 3.28084).toFixed(0)} ft higher in the middle, whose height they were given until 2026-12-23` : 'its roof\'s; no roof stands under a tree'}.`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.log(`  THE LIDAR'S BUILT THINGS: not read (${String(e?.message || e).slice(0, 120)}).`); });

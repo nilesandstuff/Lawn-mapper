@@ -14,6 +14,11 @@
  * on it unchanged. A point in no matched stretch is moved by the walk's own corners' fit when they vouch for it; else
  * it is dropped (NaN). A walk whose corners cannot be trusted is left as it was (fit.json untouched).
  *
+ * fit.json also says how much the walk's metres were stretched (castScale, the middle of its stretches), so the pictures'
+ * depth, which is kept in the phone's metres, is stretched alike when it is cast (cast_plants.py, surfaces.py). And
+ * ground-own.bin, one byte a point in the parts' order: 1 where the ground the phone wrote under it was a column's own
+ * floor (moveTwin says how that is known; plants.py reads it).
+ *
  *   node scan/tools/twin-onref.mjs <twin dir> [reference file]     (default: the map's, from the bucket)
  *
  * Counts and distances only.
@@ -26,8 +31,11 @@ import { twinPoints } from './reference-build.mjs';
 import { BUCKET, readObject } from './twin-r2.mjs';
 import { fitOf } from './walk-fit.mjs';
 import { fitAt } from '../lib/align.js';
+import { FLOOR_BIN } from '../lib/locate.js';
 
 const TRACK_REC = 10, FT = 3.28084;
+// a tuning step turned back: its word in the environment variable TUNE_OLD (docs/TWIN-TUNING.md)
+const turnedBack = (word) => (process.env.TUNE_OLD || '').split(/[\s,]+/).includes(word);
 const readJson = (d, n) => { try { return JSON.parse(readFileSync(join(d, n), 'utf8')); } catch { return null; } };
 
 /** The similarity (turn about the vertical, shift, scale) as a 4x4 on [x, y, z, 1] in the session's axes: (u, v) =
@@ -140,27 +148,38 @@ export function cornersPlacer(marks, { tol = 0.6, ahead = 4 } = {}) {
   return at;
 }
 
-/** A walk's own corners, tried a stretch at a time, when the reference could not place it. -> true when it was moved. */
-function byCorners(dir, marks, g, own, why) {
+/** A walk's own corners, tried a stretch at a time, when the reference could not place it. -> true when it was moved.
+ *  (castScale since 2026-12-23, docs/TWIN-TUNING.md 3: the walk's places were stretched by its corners' own size and
+ *  nothing said so, so its pictures' depth was cast unstretched; TUNE_OLD=castscale leaves it out again) */
+export function byCorners(dir, marks, g, own, why) {
   const at = cornersPlacer(marks);
   // how much of the walk that places: the track's own records
-  let all = 0, placed = 0;
+  let all = 0, placed = 0; const sizes = [];
   for (const f of readdirSync(dir).filter((x) => /^track-\d{4}\.bin$/.test(x))) {
     const b = readFileSync(join(dir, f)), a = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + Math.floor(b.byteLength / 4) * 4));
-    for (let i = 0; i + TRACK_REC <= a.length; i += TRACK_REC) { all++; if (at(a[i + 1])) placed++; }
+    for (let i = 0; i + TRACK_REC <= a.length; i += TRACK_REC) { all++; const T = at(a[i + 1]); if (T) { placed++; sizes.push(T.s ?? 1); } }
   }
   if (!all || placed < 0.2 * all) { console.log(`On the reference: NOT done (${why}); its own corners, a stretch at a time, place ${all ? Math.round(100 * placed / all) : 0}% of the walk: too little, left by its own fit.`); return false; }
   const mv = moveTwin(dir, at);
-  writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, n: g.n, worstM: 0.6, by: 'its corners, a stretch at a time', share: +(placed / all).toFixed(3), closing: own.closing || null }));
-  console.log(`On the reference: NOT done (${why}). PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME: ${Math.round(100 * placed / all)}% of the walk placed, by ${at.groups.filter((x) => x.corners >= 2).length} group${at.groups.filter((x) => x.corners >= 2).length === 1 ? '' : 's'} of marks that agree (${at.groups.length - 1} jump${at.groups.length === 2 ? '' : 's'} found, ${at.left.length} mark${at.left.length === 1 ? '' : 's'} left out as wrong); ${mv.pts.toLocaleString()} points moved onto the map, ${mv.dropped.toLocaleString()} in the rest dropped; ${mv.keys} pictures' poses moved.`);
+  sizes.sort((a, b) => a - b);
+  const size = sizes[sizes.length >> 1], old = turnedBack('castscale');
+  writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, n: g.n, worstM: 0.6, by: 'its corners, a stretch at a time', share: +(placed / all).toFixed(3), ...(old ? {} : { castScale: size }), closing: own.closing || null }));
+  console.log(`On the reference: NOT done (${why}). PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME: ${Math.round(100 * placed / all)}% of the walk placed, by ${at.groups.filter((x) => x.corners >= 2).length} group${at.groups.filter((x) => x.corners >= 2).length === 1 ? '' : 's'} of marks that agree (${at.groups.length - 1} jump${at.groups.length === 2 ? '' : 's'} found, ${at.left.length} mark${at.left.length === 1 ? '' : 's'} left out as wrong); ${mv.pts.toLocaleString()} points moved onto the map, ${mv.dropped.toLocaleString()} in the rest dropped; ${mv.keys} pictures' poses moved. Its metres stretched ${((size - 1) * 100).toFixed(1)}% in the middle (${((sizes[0] - 1) * 100).toFixed(1)} to ${((sizes[sizes.length - 1] - 1) * 100).toFixed(1)}%)${old ? '; its pictures\' depth NOT, as before 2026-12-23 (TUNE_OLD castscale)' : ', and its pictures\' depth with them'}.`);
   return true;
 }
 
 export function moveTwin(dir, at) {
   let pts = 0, dropped = 0;
-  for (const f of readdirSync(dir).filter((x) => /^cloud-\d{4}\.bin$/.test(x))) {
+  /* WHOSE GROUND A POINT CARRIES, read before anything is stretched (2026-12-23, docs/TWIN-TUNING.md 3): the page writes
+     under each point either its column's own floor, which stands on 5 cm steps (scan/lib/locate.js floorOf: a bin's
+     middle, FLOOR_BIN), or, past 20 ft and for the once-a-second wide look, the crosshair's running average, which stands
+     anywhere. The step tells them apart (an average falls on one by luck once in thousands); once stretched it cannot.
+     Kept beside the walk, a byte a point in the order of the parts (ground-own.bin), for plants.py */
+  const own = [], onStep = (g) => { const k = g / FLOOR_BIN - 0.5; return Math.abs(k - Math.round(k)) < 1e-4 ? 1 : 0; };
+  for (const f of readdirSync(dir).filter((x) => /^cloud-\d{4}\.bin$/.test(x)).sort()) {
     const b = readFileSync(join(dir, f)), a = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + Math.floor(b.byteLength / 24) * 24));
     for (let i = 0; i + 5 < a.length; i += 6) {
+      own.push(onStep(a[i + 5]));
       const T = at(a[i + 1]);
       if (!T) { a[i + 2] = a[i + 3] = a[i + 4] = NaN; dropped++; continue; }
       const s = T.s ?? 1, [e, n] = place(T, a[i + 2], -a[i + 4]);
@@ -168,6 +187,7 @@ export function moveTwin(dir, at) {
     }
     writeFileSync(join(dir, f), Buffer.from(a.buffer));
   }
+  if (own.length) writeFileSync(join(dir, 'ground-own.bin'), Buffer.from(own));
   // the camera's track, and each picture's pose (by its own odometer reading, else the track's nearest in time)
   const track = [];
   for (const f of readdirSync(dir).filter((x) => /^track-\d{4}\.bin$/.test(x))) {
