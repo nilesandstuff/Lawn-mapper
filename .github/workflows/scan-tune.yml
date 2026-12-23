@@ -18,6 +18,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   ground | shapes | lidar | depth   one measure of the AR against the twin (M4-M8; scan/tools/tune-measure.sh has the words),
 #            say: ground, words clean=c1 tie=t3 placed=p3 made=d2
 #   photos   the walks tied by their own photos (scan/tools/photo_ties.py), kept as ties-<run>.npz
+#   lot      a graph's walks set on the lidar's roofs by one move (scan/tools/lot_on_lidar.py), kept as a graph of its own
 #   graph    all the walks laid on one another at once (scan/tools/walk_graph.py), kept as graph-<run>.tar; then
 #            graph=<run> among the words of tie, make or ground puts each walk where that has it
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
@@ -26,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -262,7 +263,7 @@ jobs:
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}

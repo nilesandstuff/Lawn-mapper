@@ -6,6 +6,7 @@
 #   tune-measure.sh shapes clean=<run> tie=<run> placed=<run> made=<map name> [evidence=<score run>] [only=solids+plants+..] [airrules=yes]
 #   tune-measure.sh lidar  clean=<run> tie=<run> [photo=yes] [lockbox=yes]
 #   tune-measure.sh graph  [<knob>=<value> ...] [anyway=yes] [grids=no] [ties=<photos run>]      all walks laid on one another (walk_graph.py's knobs)
+#   tune-measure.sh lot    graph=<run> [try=yes]
 #   tune-measure.sh photos [<knob>=<value> ...] [placed=<run>]     the walks tied by their own photos (photo_ties.py), judged by the twin when placed= is given
 #   (graph=<run> beside ground's words: the walks as that has them)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
@@ -36,6 +37,20 @@ if [ "$WHAT" = graph ]; then
   fi
   python -I scan/tools/walk_graph.py graph "${ARGS[@]}" --lidar m1-lidar.json "${KN[@]}" 2>&1 | cut -c1-890
   [ -f graph/graph.json ] || exit 1
+  tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
+fi
+if [ "$WHAT" = lot ]; then     # a graph's walks set on the lidar's roofs by one move (lot_on_lidar.py), kept as graph-<run>.tar
+  G=""; MORE=(); for w in "$@"; do case "$w" in graph=*) G="${w#*=}" ;; try=yes) MORE+=(--try) ;; esac; done; [[ "$G" =~ ^[a-z0-9]{1,20}$ ]] || { echo "graph=<run>"; exit 1; }
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"
+  node scan/tools/tune-r2.mjs get got "graph-$G.tar" > /dev/null || exit 1; tar -xf "got/graph-$G.tar"
+  node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true; node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-300
+  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.rdepth' '*/key-*.sem'; rm -rf pack; ARGS=()
+  for W in ${WALKS//,/ }; do
+    node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
+    if node scan/tools/tune-r2.mjs get got "lag-$W.npz" > /dev/null; then ARGS+=(--walk "raw-$W" "got/lag-$W.npz"); [ -d "pics/m1-$W" ] && ARGS+=("pics/m1-$W"); else ARGS+=(--walk "raw-$W" -); fi
+  done
+  echo "=============================================================="
+  python -I scan/tools/lot_on_lidar.py graph m1-lidar.json "${ARGS[@]}" "${MORE[@]}" 2>&1 | cut -c1-890
   tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = photos ]; then

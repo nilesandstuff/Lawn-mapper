@@ -37,15 +37,15 @@ def keys_of(d):
     return ks, said
 
 
-def on_map(d):
+def on_map(d, placing=None):
     """Where the map's update put each moment of a walk (onref.json: a turn, a shift and a size for each stretch), or, for a
-    walk it did not place, one fit of its own corner marks. -> odo -> 4x4 session to map axes (x east, y up, z south), or None."""
+    walk it did not place, one fit of its own corner marks. placing: another file of the same shape to read instead. -> odo -> 4x4 session to map axes (x east, y up, z south), or None."""
     def m4(M):
         c, s = np.cos(M["theta"]) * M.get("s", 1.0), np.sin(M["theta"]) * M.get("s", 1.0)
         # e = c x + s z + tx ; n = s x - c z + ty ; z' = -n (scan/tools/twin-onref.mjs m4Of)
         return np.array([[c, 0, s, M["tx"]], [0, M.get("s", 1.0), 0, M.get("up", 0.0)], [-s, 0, c, -M["ty"]], [0, 0, 0, 1.0]])
     try:
-        o = json.load(open(os.path.join(d, "onref.json")))
+        o = json.load(open(placing or os.path.join(d, "onref.json")))
         W = o.get("windows") or []
         if W:
             cs = np.array([w["c"] for w in W]); Ms = [m4(dict(w["M"], up=w.get("up") or 0.0)) for w in W]
