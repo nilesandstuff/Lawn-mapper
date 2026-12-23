@@ -522,3 +522,27 @@ apart. To be asked again once the walks lie together.
     often than empty air is seen empty, so "false" read far too low. Now each kind is divided by its own rate, by height, distance and how
     well the zone was seen; it says CANNOT SAY where a rate is under 2%; two records are compared on the cells they differ in. The light
     figures of 6.9 (5.9 and 7.5 against 2.1 and 1.9) are the kind the checker found to flatter the walks 1.5 to 2.8 times: NOT TO BE QUOTED.
+
+### 6.19 THE WALKS TIED BY THEIR OWN PHOTOS (2026-12-23; S12 51372426163, 51373058274, 51373410187, 51374621174, 51378993712, 51381845036, 51382960291)
+What 6.10, 6.15 and 6.16 all came to: the walks must be laid on one another, and on nothing bent. Two tools, neither with any of the
+twin, the lidar or a paid machine in it, both able to run in a map's nightly update:
+  - scan/tools/walk_graph.py: every walk a chain of moments 4 s apart, stiff as the phone's path was measured to be, tied where two sights
+    share a flat piece of wall, trunk or ground; and by --ties, the photos';
+  - scan/tools/photo_ties.py: a photo against the photos of the other walks (and of its own at another time) that stood near looking the same
+    way; SIFT marks; the turn, shift and height between the two walks' frames there, from the walks' own depth and sense of down.
+HARD:
+  - BY SHAPES ALONE IT FAILS HERE and says so itself (runs g1-g4): 1,400-2,700 upright patches a walk, in the wood mostly branches; the lot
+    solved in two halves stands 13-16 in apart. Reading the kept pictures' own depth as well as the live points gave a third more
+    patches, not ten times. Against the twin 11.3-12.3 in in the middle (the maps 14.6), 28-35 on one in twenty.
+  - THE PHOTOS' TIES ARE RIGHT (run p1): 415 of 30,063 pairs compared. 188 have both moments near a photo the twin's locator placed: the two
+    sights of one point stand 1.2 / 2.1 / 4.3 in apart across the ground (50/80/95%), 0.6 / 1.3 / 2.2 in height, 0.2 degree; 1% over a
+    foot, none over two. The map has the same places 15.3 / 29.6 / 38.9 in apart. (It is also a check on the twin's locator: two
+    ways that share nothing agree to an inch.) 8 minutes on a free runner.
+  - WHERE THE PHOTOS TIE THEM THE WALKS AGREE, BETWEEN THE TIES THE PATH BENDS TOO EASILY: with the ties the walks stood 11.1 in from the twin
+    in the middle but 8.1 when each part of the answer was laid whole. The phone's steps wander 0.65 in a root second, but the phone
+    knows places again and comes back: over 13-20 minutes a path lies 4.5-10.6 in off one whole placing, not feet. A rule was added
+    (--bend: how far a moment may stand from its part laid whole). Chosen by ties the solve never saw and by the two halves, never by
+    the twin: held-out ties 14.3 / 26.3 / 35.6 in on today's maps, 11.5 / 23.9 / 42.2 with parts laid whole; solved 7.2 / 12.7 / 24.9 with no
+    such rule, 6.2-6.9 with 3-8 in; the halves 12.9 in apart with none, 8.4, 7.7, 6.7 with 8, 5, 3 in. Upright shapes left out and the
+    path held stiffer: 5.5 / 10.7 / 32.7.
+  - The ground, one pass against the others: 2.4 / 5.5 / 12.1 in as the maps are, 1.3 / 3.3 / 9.0 laid together, in every setting.
