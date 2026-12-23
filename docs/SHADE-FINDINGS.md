@@ -1777,6 +1777,24 @@ against the owner's aerial photo: the garage's east wall now runs whole at
 and the garage's south end at -14.0 (about -14.4). Within 0.4 m everywhere
 except one stretch of the west wall, which the core session is looking at.
 
+
+2026-12-23, A TRY OF TWO SETTINGS ASKED ABOUT BY THE CORE SESSION (docs/TWIN-TUNING.md 6.13: on the second lot, inside
+a house's true walls from the owner's video model, the rule called 64% building under trees; SOLID_TREE_SPLIT 0.25 ->
+0.35 found 1,012 sq ft more of it and ROOF_FLOOR_MIN 2 -> 1 found 646, with too little known no-building there to see
+the cost). The cost on the labelled crowns (data/labelled-crowns.csv; 52 lots loaded, 8 did not: 3 with no lidar, 5
+whose tiles come only through the live site's /api/lidar/tiles); columns called BUILDING, no NAIP (low structures off,
+the same for every setting); a scratch copy of structures.js with the one number changed, nothing committed:
+  - as shipped: 145,309 building columns on the lots, 3,335 of them inside a labelled crown (of 107,207 crown columns);
+  - SOLID_TREE_SPLIT 0.35: +797 on 12 lots (-13), 34 of them inside crowns: 30 on C22 (the long flat strips beside C21,
+    finding 37: most likely poultry houses, NOT established) and 4 on C80 (the large flat-roofed building and the roof
+    in pine shade, finding 36). No other crown gains a column;
+  - ROOF_FLOOR_MIN 1: +4, -63 (all 63 on C22); it finds next to nothing on these lots and loses a little;
+  - both: +797, -76.
+So on these lots the split change costs almost nothing in labelled crowns (34 of 107,207 columns, on two lots already
+doubtful), and the floor change does nothing useful. NOT MEASURED: whether the 763 new building columns outside the
+labelled crowns are buildings (only a sample of each lot's trees is labelled, so they may still be unlabelled crowns);
+the footprint check of finding 24 would say. Nothing changed in the rule.
+
 ### 38. The lidar refined by a yard walk: a fused file, the walk saying where, the lidar how dense (2026-11-23)
 
 The owner: "I do actually want the AR to override/correct/refine the lidar. The lidar is coarse, messes up the edges
