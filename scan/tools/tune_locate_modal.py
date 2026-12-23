@@ -171,6 +171,27 @@ def map_back(xy_up, k, w, h, SW, SH):
     return np.stack([y, h - x], 1)                         # k == 3: out[i, j] = in[h-1-j, i]
 
 
+def pair_holds(q, m, r, px=2.0, least=15):
+    """ONE PHOTO AGAINST ONE FRAME, BY THEMSELVES: do their matches lie on one two-view geometry (any turn, any shift)? Only
+    those that do have a say after: in a wood every frame gives a few dozen chance matches, and pooled they drown the
+    true ones (trial 2 of 2026-12-23: 20 to 29 of 40 photos without a camera, 10 to 20 refused for frames "against").
+    -> the matches that hold, or none of them when fewer than `least` or under a quarter do."""
+    import numpy as np
+    import poselib
+    if len(m) < least:
+        return m[:0]
+    f = 0.5 * (q["fx"] + q["fy"])
+    a = rays_of(q, m[:, 0])[:, :2] * f
+    b = r["n"][m[:, 1]] * f
+    cam = {"model": "SIMPLE_PINHOLE", "width": 2000, "height": 2000, "params": [f, 0.0, 0.0]}
+    try:
+        _, info = poselib.estimate_relative_pose(a, b, cam, cam, {"max_epipolar_error": px, "max_iterations": 1200, "min_iterations": 60, "seed": 0}, {"loss_type": "CAUCHY"})
+    except Exception:
+        return m[:0]
+    ok = np.array(info["inliers"], bool)
+    return m[ok] if ok.sum() >= least and ok.mean() >= 0.25 else m[:0]
+
+
 def gather(q, matches, refs):
     """A photo's matches as rows: its keypoint, the frame's direction and place (nan with none), the frame, its number."""
     import numpy as np
@@ -210,7 +231,7 @@ def solve_photo(q, matches, refs, n_min=30, seed=0, start=None, boots=12, px=1.3
         if ok3.sum() < n_min:
             return None
         pose, info = poselib.estimate_absolute_pose(pix[ok3], X[ok3], {"model": "SIMPLE_PINHOLE", "width": 2000, "height": 2000, "params": [f, 0.0, 0.0]},
-                                                    {"max_reproj_error": 6.0, "max_iterations": 5000, "min_iterations": 200, "seed": seed}, {"loss_type": "HUBER", "loss_scale": 1.5})
+                                                    {"max_reproj_error": 6.0, "max_iterations": 20000, "min_iterations": 200, "seed": seed}, {"loss_type": "HUBER", "loss_scale": 1.5})
         inl = np.array(info["inliers"], bool)
         if inl.sum() < n_min:
             return None
@@ -518,7 +539,7 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
             z = nb[4]
             flat = (nb > 0).all(0) & ((nb.max(0) - nb.min(0)) < 0.08 * np.maximum(z, 1e-3)) & (z > 0.3) & (z < 20)
             X = np.where(flat[:, None], r["c2w"][:3, 3] + d * np.median(nb, 0)[:, None], np.nan)
-        R3[i] = dict(c=r["c2w"][:3, 3], dirs=d, X=X)
+        R3[i] = dict(c=r["c2w"][:3, 3], dirs=d, X=X, n=n)
         return R3[i]
     sets = np.array([r["set"] for r in refs]); rt = np.array([r["t"] for r in refs])
     RC = np.array([r["c2w"][:3, 3] for r in refs]); RF = np.array([r["c2w"][:3, 2] for r in refs])
@@ -573,7 +594,7 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
             qd = dict(fx=r["f"] * up[0, 0], fy=r["f"] * up[1, 1], cx=SIZE[0] / 2 + (r["cy"] - r["h"] / 2) * up[0, 0] * (1 if rk[i] == 1 else -1), cy=SIZE[1] / 2 + (r["cx"] - r["w"] / 2) * up[1, 1] * (-1 if rk[i] == 1 else 1), k=r["k"], w=SIZE[0], h=SIZE[1], xy=KR[i].numpy().astype(np.float64))
             if rk[i] not in (1, 3):
                 continue
-            fut[i] = pool.submit(solve_photo, qd, ms, {a: R3[a] for a, _ in ms})
+            fut[i] = pool.submit(lambda qd_, ms_: solve_photo(qd_, [(j_, pair_holds(qd_, m_, R3[j_])) for j_, m_ in ms_], {a: R3[a] for a, _ in ms_}), qd, ms)
             if q_ % 400 == 0:
                 say(f"the second capture's frames tested: {q_:,} of {len(idx2):,}")
         dm, dd, tm, su = [], [], [], []
@@ -599,8 +620,10 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
     def answers(q, ms):
         """From every frame, then from each pass alone."""
         rr = {j: R3[j] for j, _ in ms}
+        ms = [(j, pair_holds(q, m, R3[j])) for j, m in ms]
+        ms = [(j, m) for j, m in ms if len(m)]
         a = solve_photo(q, ms, rr)
-        out = {"all": a, "passes": []}
+        out = {"all": a, "passes": [], "tied": len(ms)}
         if not a:
             return out
         js = sorted((j for j, _ in ms), key=lambda j: rt[j])
@@ -618,7 +641,8 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
                     out["passes"].append(dict(set=int(sets[g[0]]), t=round(float(rt[g[0]] % 1e5), 1), weak=bool(any(refs[j]["weak"] for j in g)), told=bool(any(vet[j] == 1 or sets[j] == 0 for j in g)), c2w=b["c2w"], sd_m=b["sd_m"], sd_deg=b["sd_deg"], points=b["points"], frames=b["frames"]))
         return out
 
-    # 1. EVERY WALK'S PHOTOS, FIRST BY LIKENESS
+    # 1. EVERY WALK'S PHOTOS, FIRST BY LIKENESS (not when an earlier go has said where the map stands: nothing is gained)
+    seeded = os.path.exists(f"{ROOT}/tune/map-seed.json")
     for walk in walks:
         d = f"{ROOT}/tune/{run}/stills/{walk}"
         S = json.load(open(f"{d}/stills.json"))
@@ -639,7 +663,7 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
         sim = (VQ.cuda().half() @ VRg.T).float().cpu().numpy()
         tried, fut = [None] * len(S), {}
         for i in range(len(S)):
-            tried[i] = matched(KQ[i], DQ[i], pick(sim[i], k1, gap=1.0, spread=0.3))
+            tried[i] = matched(KQ[i], DQ[i], pick(sim[i], k1, gap=1.0, spread=0.3)) if not seeded else []
             fut[i] = pool.submit(answers, qs[i], tried[i])
         A = [fut[i].result() for i in range(len(S))]
         W[walk] = dict(S=S, KQ=KQ, DQ=DQ, qs=qs, sim=sim, tried=tried, A=A, app=[np.array(s_["app"], np.float64).reshape(4, 4) for s_ in S], map=[np.array(s_["map"], np.float64).reshape(4, 4) if s_.get("map") else None for s_ in S])
@@ -685,8 +709,13 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
         res = np.linalg.norm((A_ @ Ry.T + T[:3, 3] - B_)[:, [0, 2]], axis=1)
         return T, len(n), len(V), res, sorted({V[b][0] for b in n})
 
+    seed_f = f"{ROOT}/tune/map-seed.json"          # where the map stood in an earlier go (only to choose frames)
+
     def one_round(name, reach, wide, k):
         C_ = consensus()
+        if C_[0] is None and os.path.exists(seed_f):
+            z_ = json.load(open(seed_f)); C_ = (np.array(z_["T"]).reshape(4, 4), 0, 0, np.zeros(1), [])
+            say(f"{name}: where the map stands is taken from an earlier go ({z_['n']:,} photos agreed)")
         T = C_[0]
         if T is None:
             say(f"{name}: too few sure photos on the map ({C_[2]}) to say where it stands"); return False
@@ -741,6 +770,9 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
         vol.commit()
         return True
     ok_ = one_round("second pass", 6.0, 45, k2) and one_round("third pass", 4.0, 35, k2)
+    C_ = consensus()
+    if C_[0] is not None and C_[1] >= 8:
+        json.dump({"T": C_[0].ravel().tolist(), "n": C_[1]}, open(seed_f, "w")); vol.commit()
 
     # 3. WHAT CAME OF IT
     for walk in walks:
@@ -754,7 +786,8 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
                 continue
             key = "no camera at all" if not a else "under 40 points" if a["points"] < 40 else "under 3 frames" if a["frames"] < 3 else "frames that say otherwise" if a["against"] > 0.35 else "its own error"
             why[key] += 1
-        say(f"walk {walk}: {len(ok2):,} of {len(S):,} WITH A CAMERA (not: {', '.join(f'{k_} {v}' for k_, v in why.items() if v)}); the photo's own points held {P_([a['points'] for a in al], 50):.0f} in the middle (a tenth under {P_([a['points'] for a in al], 10):.0f}), in {P_([a['frames'] for a in al], 50):.0f} frames; across their lines {P_([a['across_px'] for a in al], 50):.2f} px; the frames stand {P_([a['side_m'] for a in al], 50) * 3.281:.1f} ft to the side; its own error {P_([max(a['sd_m']) for a in al], 50) * 39.37:.1f} / {P_([max(a['sd_m']) for a in al], 80) * 39.37:.1f} in, {P_([max(a['sd_deg']) for a in al], 50):.2f} / {P_([max(a['sd_deg']) for a in al], 80):.2f} degrees (50/80%)")
+        tie = [a_.get("tied", 0) for a_ in A]
+        say(f"walk {walk}: {len(ok2):,} of {len(S):,} WITH A CAMERA (not: {', '.join(f'{k_} {v}' for k_, v in why.items() if v)}); frames that hold with a photo by themselves {P_(tie, 20):.0f} / {P_(tie, 50):.0f} / {P_(tie, 80):.0f} (a fifth under, middle, a fifth over), none for {sum(t == 0 for t in tie):,}; the photo's own points held {P_([a['points'] for a in al], 50):.0f} in the middle (a tenth under {P_([a['points'] for a in al], 10):.0f}), in {P_([a['frames'] for a in al], 50):.0f} frames; across their lines {P_([a['across_px'] for a in al], 50):.2f} px; the frames stand {P_([a['side_m'] for a in al], 50) * 3.281:.1f} ft to the side; its own error {P_([max(a['sd_m']) for a in al], 50) * 39.37:.1f} / {P_([max(a['sd_m']) for a in al], 80) * 39.37:.1f} in, {P_([max(a['sd_deg']) for a in al], 50):.2f} / {P_([max(a['sd_deg']) for a in al], 80):.2f} degrees (50/80%)")
         tm = np.array([S[i]["t"] for i in ok2]); end = S[-1]["t"] if S else 1
         if len(tm):
             gap = np.diff(np.concatenate([[S[0]["t"]], np.sort(tm), [end]]))
@@ -780,12 +813,13 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
         try:
             some = [i for i in ok2 if A[i]["all"]["points"] >= 80]
             some = some[:: max(1, len(some) // 40)][:40]
+            held = {i: [(j, pair_holds(qs[i], m, R3[j])) for j, m in tried[i]] for i in some}
             tab = []
             for fs in (0.98, 0.985, 0.99, 0.995, 1.0, 1.005, 1.01) if len(some) >= 5 else ():
                 for dk in (-0.05, -0.025, 0.0, 0.025):
                     tot, n_ = 0.0, 0
                     for i in some:
-                        G = gather(qs[i], tried[i], R3)
+                        G = gather(qs[i], held[i], R3)
                         kp, X, D, Cc, wh = G
                         rq = rays_of(qs[i], kp, fs, qs[i]["k"] + dk)
                         M = mat(A[i]["all"]); f_ = qs[i]["fx"] * fs
