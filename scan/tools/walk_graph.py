@@ -123,6 +123,10 @@ KNOBS = dict(
     seen=0.8,                   # in: and at any distance
     over=6.0,                   # in: over a jump the phone itself went nowhere, to within this (and 3 degrees); 0: nothing across one
     pull=36.0,                  # in: how loosely a part as a whole is held to where it started
+    today=0.0,                  # in an axis (0: not asked): how loosely every MOMENT is held to where today's map has it. Where no tie is near, the phone's own path is
+                                # all that says where a walk went, and it wanders; today's place, 10 to 20 in out, then is the better witness, and
+                                # where ties are near it is nothing beside them (an inch or two each). One error to a stretch of `stretch` m, not to a moment
+    stretch=15.0,               # m walked that today's map placed as one (refkeep.js STEP_M)
     reach=8.0,                  # ft either way: the look at a whole part before anything is matched
     every=2.0,                  # m of walking between the windows written
     leave=6,                    # each walk is left out and laid back only on a map of so many walks or fewer (nothing is decided by it)
@@ -642,6 +646,12 @@ class Yard:
         at = np.c_[s.C - s.C0, wrap(s.y - s.y0)]
         for x in range(4):
             R.append(base + np.arange(s.n)); C.append(4 * np.arange(s.n) + x); V.append(np.ones(s.n)); res.append(at[:, x]); ww.append(g[x] / cnt); base += s.n
+        if K["today"]:                                     # and every moment, across the ground, loosely where today's map has it (one far off from the rest is outvoted)
+            k = np.flatnonzero(np.isfinite(s.now[:, :2]).all(1) & s.on[s.p]); e = (s.C - s.now)[k, :2]; o = s.odo[k] + 1e7 * s.p[k]      # (the parts one after another, the odometer within each)
+            u = np.argsort(o, kind="stable"); h = K["stretch"] / 2; cnt = np.zeros(len(k)); cnt[u] = np.searchsorted(o[u], o[u] + h, "right") - np.searchsorted(o[u], o[u] - h, "left")
+            v = (K["today"] / IN) ** 2; w = 1 / (1 + (e * e).sum(1) / v / 9) ** 2 / np.maximum(cnt, 1) / v
+            for x in range(2):
+                R.append(base + np.arange(len(k))); C.append(4 * k + x); V.append(np.ones(len(k))); res.append(e[:, x]); ww.append(w); base += len(k)
         z = np.flatnonzero(walks); R.append(base + np.arange(len(z))); C.append(M + z); V.append(np.ones(len(z))); res.append((s.ls - s.ls0)[z])
         ww.append(np.full(len(z), 1 / (K["size"] / 100) ** 2)); base += len(z)
         if free[s.on[s.p]].all():
@@ -1565,6 +1575,16 @@ def selftest():
         assert e2 < 3 and e2 < .7 * e1 and H["after"][0] < .5 * H["maps"][0] and all(x["kept"] for x in G["parts"]) and G["believe"], (e1, e2, H, G["why"], G["parts"])
         print(f"  7. most shapes gone, by 150 photo ties: {e1:.1f} -> {e2:.1f} in; ties held out {H['maps'][0]:.1f} -> {H['after'][0]:.1f} in; {time.time() - t0:.0f} s", flush=True)
         _faults(D, V, Z, ties_(450), K, truth, tr, old); print(f"  8. the faults of 2026-12-23, each by itself; {time.time() - t0:.0f} s", flush=True)
+        # 9. TIES NEAR THE BEGINNING ONLY: past them the path is held loosely to today's map, and is no worse than that; where the ties are it is as good as without
+        Z = ties_(900); g = (Z["ta"] < 130) & (Z["tb"] < 130); Y = {k: v[g] if k != "walks" else v for k, v in Z.items()}; bare = [dict(x, S={n: v[~x["S"]["up"]] for n, v in x["S"].items()}) for x in V]; loose = dict(K, bend=0., wander=.65, turn=.14); E9 = {}
+        for q in (0., 15.):
+            y = Yard(bare, dict(loose, today=q)); y.start(); assert y.hang(Y) > 50; y.by_photos(); e = np.full(y.n, np.nan)
+            for i in range(4):
+                t, X, _ = truth[i]; m = y.w == i; e[m] = np.linalg.norm(y.C[m, :2] - np.stack([np.interp(y.t[m], t, X[:, c]) for c in (0, 1)], 1), axis=1) * IN
+            E9[q] = [float(np.percentile(e[m], 80)) for m in (y.t < 120, y.t > 220)]
+        now9 = float(np.nanpercentile(np.concatenate([np.linalg.norm(y.now[y.w == i, :2] - np.stack([np.interp(y.t[y.w == i], truth[i][0], truth[i][1][:, c]) for c in (0, 1)], 1), axis=1)[y.t[y.w == i] > 220] * IN for i in range(4)]), 80))
+        print(f"  9. ties near the beginning only, 80% off there and past them: {E9[0.][0]:.1f} and {E9[0.][1]:.1f} in, held loosely to today {E9[15.][0]:.1f} and {E9[15.][1]:.1f} (today's own {now9:.1f}); {time.time() - t0:.0f} s", flush=True)
+        assert E9[15.][1] < E9[0.][1] and E9[15.][1] < 1.15 * now9 and E9[15.][0] < E9[0.][0] + 1.5, (E9, now9)
     print("walk_graph: ok")
 
 
