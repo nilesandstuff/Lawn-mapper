@@ -18,13 +18,13 @@ frames() {
   D="$1"; W="${D##*-}"; K="$WORK/k-$W"; mkdir -p "$K"
   node scan/tools/twin-r2.mjs parts "$W" "$K" lag.npz mend-grids.tar > /dev/null 2>&1
   if [ ! -f "$K/lag.npz" ] || [ ! -f "$K/mend-grids.tar" ]; then
-    cp -al "$D" "$WORK/raw-$W" && node scan/tools/twin-r2.mjs parts "$W" "$WORK/raw-$W" 'weak-*' 'weaklabels-*' 'key-*.depth' > /dev/null 2>&1
-    timeout 40m python -I scan/tools/tune_lag.py "$WORK/raw-$W" "$WORK/raw-$W" "$K/lag.npz" --mend "$WORK/mend-$W" > "$K/said.txt" 2>&1
+    cp -al "$D" "$WORK/full-$W" && node scan/tools/twin-r2.mjs parts "$W" "$WORK/full-$W" 'weak-*' 'weaklabels-*' 'key-*.depth' > /dev/null 2>&1
+    timeout 40m python -I scan/tools/tune_lag.py "$WORK/full-$W" "$WORK/full-$W" "$K/lag.npz" --mend "$WORK/mend-$W" > "$K/said.txt" 2>&1
     if [ -f "$K/lag.npz" ] && [ -d "$WORK/mend-$W" ]; then
       tar -cf "$K/mend-grids.tar" -C "$WORK" "mend-$W"; [ -n "${LAY_DRY:-}" ] || node scan/tools/twin-r2.mjs put "$W" "$K/lag.npz" "$K/mend-grids.tar" > /dev/null
       echo "  $W: its depth's own frames found: $(grep -c . "$K/said.txt") lines;$(grep -o "BETWEEN A PICTURE AND ITS DEPTH'S FRAME.*" "$K/said.txt" | cut -c40-200 | head -1)"
     else echo "  $W: its depth's own frames NOT found: $(grep -E "Error|exit" "$K/said.txt" | tail -1 | cut -c1-200)"; rm -rf "$WORK/mend-$W"; fi
-    rm -rf "$WORK/raw-$W"
+    rm -rf "$WORK/full-$W"
   else tar -xf "$K/mend-grids.tar" -C "$WORK"; fi
 }
 export -f frames; printf '%s\n' "$@" | xargs -P 3 -I{} bash -c 'frames {}'
@@ -33,11 +33,15 @@ for D in "$@"; do
   W="${D##*-}"; [ -f "$D/onref.json" ] || { echo "  $W: not on the map's reference: not laid with the others"; continue; }
   # (a walk whose grids could not be put right has no depth of its own to give: its photos are tied by the others')
   M="-"; [ -d "$WORK/mend-$W" ] && M="$WORK/mend-$W"; L="-"; [ -f "$WORK/k-$W/lag.npz" ] && L="$WORK/k-$W/lag.npz"
-  P+=(--walk "$D" "$D" "$M"); G+=(--walk "$D" "$L"); [ "$L" != - ] && G+=("$D"); IDS+=("$W")
+  R="$WORK/raw-$W"; ln -sfn "$(realpath "$D")" "$R"        # (both tools name a walk by its folder)
+  P+=(--walk "$R" "$R" "$M"); G+=(--walk "$R" "$L"); [ "$L" != - ] && G+=("$R"); IDS+=("$W")
 done
 [ ${#IDS[@]} -ge 2 ] || { echo "THE WALKS LAID ON ONE ANOTHER: ${#IDS[@]} walk to lay; nothing done."; exit 0; }
-timeout 60m python -I scan/tools/photo_ties.py "$WORK/ties.npz" "${P[@]}" --each 6 --own 3 2>&1 | tail -3 | cut -c1-600
+timeout 60m python -I scan/tools/photo_ties.py "$WORK/ties.npz" "${P[@]}" 2>&1 | grep -v "^  walk" | tail -8 | cut -c1-700
 [ -f "$WORK/ties.npz" ] || { echo "THE WALKS LAID ON ONE ANOTHER: no ties; left as the map's reference has them."; exit 0; }
+# (the photos are what vouches for the rest: too few ties between walks, or too many that other ties of the same walks speak against, and it stands down)
+python -I -c 'import sys, numpy as np; z = np.load(sys.argv[1]); n = int((z["wa"] != z["wb"]).sum()); w = float(z["wild"]) if "wild" in z else 0.
+if n < 60 or w > 25: print(f"THE WALKS LAID ON ONE ANOTHER: {n} ties between walks, {w:.0f}% of those asked about found wrong: too weak; left as the map has them."); sys.exit(1)' "$WORK/ties.npz" || exit 0
 # HOW STIFF THE PHONE'S PATH IS HELD, the map's own to choose (docs/TWIN-TUNING.md 6.19: what suits one lot refused itself on the other): solved
 # both ways, and of those believed the one taken whose held-out photo ties, which its solve never saw, come nearest (lay-pick.mjs)
 solve() { # <name> <knobs...>
