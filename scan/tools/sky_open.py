@@ -44,6 +44,7 @@ KNOBS = dict(
     step=0.3,                   # m: photos nearer to one another than this, looking the same way to 5 degrees, are one
     place=0.5,                  # m between two camera places that count as two
     aim=0.35, off=0.10,         # what a camera may be out by: degrees and metres (the laid walks: 3 to 8 in and a few tenths of a degree)
+    sd=1.0,                     # and this many times what the solve itself says that moment of the walk may be off (onref.json's sd, m)
     dark=3.5, darkmin=7.0,      # a pixel darker than the sky's sheet by this many of its own scatter, or this many levels, is not sky
     odd=5.0, oddmin=12.0,       # any colour off the sheet by this much is not sky
     wrong=.02, asked=60,        # a photo is left out when more than this share of the walks' own near points in it (so many at least) stand in what it calls clean sky
@@ -53,6 +54,7 @@ KNOBS = dict(
     fit=0.6,                    # of those cells, this share must lie on the sheet, or the photo says nothing
     lens=1.02,                  # the photo's lens longer than the phone says (docs/TWIN-TUNING.md 6.11, as photo_ties.py)
     low=2.0,                    # m over the ground: lower spots are not asked
+    leaf=0., full=0,            # flat: the same for the trees in leaf (0: as wide); full 1: only a cell whose every piece is open, wholly
     wide=.15, places=2,         # flat: a spot is open when a clean hole this wide (m, its radius) stands round it from so many places
     jobs=4)
 NTOP = 3
@@ -179,7 +181,7 @@ def _kernel():
                 inpic = True; h, w = size[b, 0], size[b, 1]; i, j = min(int(u * w / WH[b, 0]), w - 1), min(int(v * h / WH[b, 1]), h - 1); px = holes[off[b] + j * w + i]
                 if px <= 1:
                     continue
-                d = math.sqrt(d2); r = (px - 1.) * WH[b, 0] / w * z / F[b, 0] - slack - aim * d
+                d = math.sqrt(d2); r = (px - 1.) * WH[b, 0] / w * z / F[b, 0] - slack[b] - aim * d
                 if r > curbest:
                     curbest = r
             for t in range(len(top)):
@@ -196,7 +198,17 @@ def cameras(raw, photos, K):
     ok = np.isfinite(W["place"]).all(1); R = np.zeros((n, 3, 3))
     for i in np.flatnonzero(ok):
         a = W["turn"][i]; Z = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.]]); R[i] = Z @ W["R"][i]
-    return dict(id=W["id"], n=int(ok.sum()), of=W["n"], C=W["place"][ok], R=R[ok], F=W["lens"][ok], WH=W["wh"][ok], files=[W["jobs"][i][0] for i in np.flatnonzero(ok)], size=W["size"][ok], t=W["t"][ok])
+    return dict(id=W["id"], n=int(ok.sum()), of=W["n"], C=W["place"][ok], R=R[ok], F=W["lens"][ok], WH=W["wh"][ok], files=[W["jobs"][i][0] for i in np.flatnonzero(ok)], size=W["size"][ok], t=W["t"][ok], sd=sure_of(raw, W["t"][ok]))
+
+
+def sure_of(raw, t):
+    """What the solve says each moment of the walk may be off by (m; 0 where it does not say)"""
+    try:
+        w = json.load(open(os.path.join(raw, "onref.json"))).get("windows") or []
+    except (OSError, ValueError):
+        w = []
+    w = sorted((x["t"], x["sd"]) for x in w if x.get("sd") is not None and x.get("t") is not None)
+    return np.interp(t, *zip(*w)) if w else np.zeros(len(t))
 
 
 def ground_offset(raw, ground):
@@ -228,11 +240,11 @@ def near_points(raw, up, K):
     _, i = np.unique(np.floor(P / .15).astype(int), axis=0, return_index=True); return P[i]
 
 
-def in_photo(P, C, R, F, WH, hole_, K):
+def in_photo(P, C, R, F, WH, hole_, K, slack):
     """Points in one photo: which are in the picture (2 m to 40 off), and how wide a clean hole of sky (m) each stands in"""
     d = P - C; z = d @ R[:, 2]; r = np.linalg.norm(d, axis=1); k = np.flatnonzero((z > 1) & (r > K["near"]) & (r < 40)); q = d[k] @ R[:, :2] / z[k][:, None]; u, v = q[:, 0] * F[0] + F[2], q[:, 1] * F[1] + F[3]
     m = (u >= 0) & (u < WH[0]) & (v >= 0) & (v < WH[1]); k, u, v = k[m], u[m], v[m]; h, w = hole_.shape; px = hole_[np.minimum((v * h / WH[1]).astype(int), h - 1), np.minimum((u * w / WH[0]).astype(int), w - 1)].astype(float)
-    return k, np.where(px > 1, (px - 1) * WH[0] / w * z[k] / F[0] - K["off"] - math.radians(K["aim"]) * r[k], -1.)
+    return k, np.where(px > 1, (px - 1) * WH[0] / w * z[k] / F[0] - slack - math.radians(K["aim"]) * r[k], -1.)
 
 
 def low_sky(sky, R, F, WH, K):
@@ -282,10 +294,10 @@ def make(out, grid, walks, K, say=print):
         pid += 1
         say(f"  walk {W['id']}: {W['of']} photos, {W['n']} on the map and apart; the sky's colour found in {len(k)}, {cuts([100 * got[i][1] for i in k], d=0)}% of the picture (20 / 50 / 80%); its ground set on the lidar's, 80% within {off[1] * IN:.0f} in")
         for i in range(len(W["C"])):
-            P.append((W["C"][i], W["R"][i], W["F"][i], W["WH"][i], pl[i], got[i][0] if got[i] is not None else None))
+            P.append((W["C"][i], W["R"][i], W["F"][i], W["WH"][i], pl[i], got[i][0] if got[i] is not None else None, K["off"] + K["sd"] * W["sd"][i]))
     P = [p for p in P if p[5] is not None]; own = np.concatenate(own) if own else np.zeros((0, 3)); keep, bad, share = [], 0, []
     for p in P:                     # A PHOTO THE WALKS' OWN NEAR POINTS SPEAK AGAINST: something else taken for sky, or its camera is not where it says
-        k, r = in_photo(own, *p[:4], p[5], K); w = float(np.mean(r >= .1)) if len(k) >= K["asked"] else np.nan; share.append(w)
+        k, r = in_photo(own, *p[:4], p[5], K, p[6]); w = float(np.mean(r >= .1)) if len(k) >= K["asked"] else np.nan; share.append(w)
         if w > K["wrong"]:
             bad += 1
         else:
@@ -296,7 +308,7 @@ def make(out, grid, walks, K, say=print):
     P.sort(key=lambda p: p[4]); C, R, F, WH, pl = (np.array([p[i] for p in P], float) for i in range(5)); pl = pl.astype(np.int64); size = np.array([p[5].shape for p in P], np.int64)
     off = np.r_[0, np.cumsum(size[:, 0] * size[:, 1])[:-1]].astype(np.int64); holes = np.concatenate([p[5].ravel() for p in P]); k, E, N, H, m = spots(G, K); best, seen = np.zeros((len(E), NTOP), np.float32), np.zeros(len(E), np.int32)
     say(f"[{time.time() - t0:4.0f} s] {len(P):,} photos from {len(np.unique(pl)):,} places; {len(E):,} quarter-metre spots over {K['low'] * FT:.0f} ft asked.")
-    _kernel()(E, N, H, C, R, F, WH, off, size, holes, pl, K["near"], K["far"], math.radians(K["aim"]), K["off"], best, seen)
+    _kernel()(E, N, H, C, R, F, WH, off, size, holes, pl, K["near"], K["far"], math.radians(K["aim"]), np.array([p[6] for p in P], float), best, seen)
     np.savez_compressed(out, v=1, cells=k.astype(np.int32), pieces=m, best=best.reshape(len(k), m, NTOP).astype(np.float16), seen=np.minimum(seen.reshape(len(k), m).max(1), 65535).astype(np.uint16), shape=[G["h"], G["w"], G["nz"]], knobs=json.dumps(K))
     b = best[:, 0]; say(f"[{time.time() - t0:4.0f} s] SPOTS IN SOME PHOTO {100 * np.mean(seen > 0):.0f}%; with a clean hole of sky round them of 3 in or more in radius {100 * np.mean(b >= .076):.1f}%, 6 in {100 * np.mean(b >= .152):.1f}%, 1 ft {100 * np.mean(b >= .305):.1f}%, 2 ft {100 * np.mean(b >= .61):.1f}%.")
     return best
@@ -396,7 +408,7 @@ def selftest(say=print):
         far = far[(d > 1.) & (np.hypot(far[:, 0], far[:, 1]) > 5)]; got = []
         for P in (on, far):
             best, seen = np.zeros((len(P), NTOP), np.float32), np.zeros(len(P), np.int32)
-            ask(P[:, 0], P[:, 1], P[:, 2], C, R, np.tile([f, f, w / 2, h / 2], (n, 1)), np.tile([float(w), h], (n, 1)), np.arange(n, dtype=np.int64) * w * h, np.tile([h, w], (n, 1)).astype(np.int64), np.concatenate([x.ravel() for x in H]), np.arange(n, dtype=np.int64), K["near"], K["far"], math.radians(K["aim"]), K["off"], best, seen); got.append((best, seen))
+            ask(P[:, 0], P[:, 1], P[:, 2], C, R, np.tile([f, f, w / 2, h / 2], (n, 1)), np.tile([float(w), h], (n, 1)), np.arange(n, dtype=np.int64) * w * h, np.tile([h, w], (n, 1)).astype(np.int64), np.concatenate([x.ravel() for x in H]), np.arange(n, dtype=np.int64), K["near"], K["far"], math.radians(K["aim"]), np.full(n, K["off"]), best, seen); got.append((best, seen))
         (b0, s0), (b1, s1) = got; x = {r: (np.mean(b0[s0 > 0, 0] >= r), np.mean(b1[s1 > 0, 0] >= r)) for r in WIDE}
         say(f"  {name}: {n} of {len(pics)} photos' sky read; spots ON a limb or twig called open / spots a yard or more from anything found open, by the hole asked for: " + "; ".join(f"{r * IN:.0f} in {100 * a:.1f}% / {100 * b:.0f}%" for r, (a, b) in x.items()))
         assert x[.3][0] <= want[0] and x[.3][1] >= want[1], (name, x[.3], want)
@@ -420,6 +432,9 @@ if __name__ == "__main__":
     if a[:1] == ["judge"] and len(rest) == 3:
         o = judge(*rest); json.dump(o, open(rest[0].replace(".npz", "") + "-judged.json", "w")); sys.exit(0)
     if a[:1] == ["flat"] and len(rest) == 2:                       # percent of each cell of the grid that is open, a byte a cell (tune-score.mjs --sky)
-        z = np.load(rest[0]); o = z["best"].astype(np.float32)[:, :, int(K["places"]) - 1] >= K["wide"]; f = np.zeros(int(np.prod(z["shape"])), np.uint8); f[z["cells"]] = np.round(100 * o.mean(1)); f.tofile(rest[1])
-        print(f"OPEN by a clean hole of {K['wide'] * IN:.0f} in from {K['places']} places: {int((f == 100).sum()):,} cells wholly, {int(((f > 0) & (f < 100)).sum()):,} in part"); sys.exit(0)
+        z = np.load(rest[0]); b = z["best"].astype(np.float32)[:, :, int(K["places"]) - 1]; both = []
+        for r in (K["wide"], K["leaf"] or K["wide"]):               # (the trees bare, then in leaf: a gap between bare twigs is full of leaves in June)
+            o = (b >= r).mean(1); f = np.zeros(int(np.prod(z["shape"])), np.uint8); f[z["cells"]] = 100 * (o == 1) if K["full"] else np.round(100 * o); both.append(f)
+            print(f"OPEN by a clean hole of {r * IN:.0f} in from {K['places']} places: {int((f == 100).sum()):,} cells wholly, {int(((f > 0) & (f < 100)).sum()):,} in part")
+        np.concatenate(both).tofile(rest[1]); sys.exit(0)
     print("sky_open: make <out.npz> <grid dir> --walk <raw> <photos> ... | judge <open.npz> <evidence dir> <grid dir> | --selftest"); sys.exit(1)

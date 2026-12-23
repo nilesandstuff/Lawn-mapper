@@ -762,3 +762,8 @@ ON THE MAP (score s13; the walks laid together, walls of 6.28), shaved by a 6 in
 twin can judge, 121 rightly and 10 wrongly. The whole model: right 4,586 -> 4,574, FALSE 1,045 -> 866. The best single thing yet.
 THE RULE WILL BE CHOSEN, of the four in score s14 (6 in from two places; 12 in from one; 4 in from three; 12 in from two), BY THIS, written before that run is read: the most false cubes gone with
 under 1% of the right ones lost, and the lawn's light nearer the twin's on more of it than farther, in June and in April.
+READ (s14): NONE OF THE FOUR PASSES, by June. False cubes 1,045 -> 866 / 796 / 923 / 902, right ones 4,586 -> 4,574 / 4,486 / 4,584 / 4,579 (the second loses 2%: one place is not enough). The light on the lawn moves by 3
+points or more on half of it (June 34% of open sky -> 39 to 41%, April 10 47% -> 49 to 50%): this is no small thing, and most of it lies where the twin cannot judge. April 10: nearer the twin's on 6.0 / 10.7 / 3.4 / 4.0%
+of the lawn, farther on 3.4 / 9.4 / 2.1 / 2.3. June: nearer on 3.0 / 3.1 / 2.7 / 2.1, FARTHER on 6.6 / 10.3 / 4.5 / 4.5. WHY JUNE IS THE WORSE, two reasons looked for: a gap that shows clean sky between bare twigs in
+December is full of leaves in June, so the crown in leaf wants a wider hole; and cells only partly open were thinned, of which 19 to 72% wrongly. SO (written before s15 is read) four more, whole cells only, the crown in leaf by
+a wider hole, and each photo allowed what the solve says its walk may be off by: 6 in bare and 12 in leaf from two places; 4 and 12 from three; 12 and 18 from two; 18 and 24 from one. The same rule chooses.

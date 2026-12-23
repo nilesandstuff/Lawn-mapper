@@ -864,7 +864,8 @@ const same = (a, b) => { const A = a.arrays, B = b.arrays; for (const k of ['mu'
 /** The model shaved by the sky (sky_open.py flat: percent of each cell the photos see straight through to the sky): the lidar's own roofs and structures are left alone. */
 export function shavedBy(m, sky, base) {
   const { mu, muOn, kind } = m.arrays, nz = mu.length / kind.length, a = Float32Array.from(mu), b = muOn ? Float32Array.from(muOn) : null, k0 = base.arrays.kind; let cells = 0;
-  for (let i = 0; i < sky.length; i++) { if (!sky[i]) continue; const f = (i / nz) | 0; if (k0[f] === 1 || k0[f] === 4) continue; const s = 1 - sky[i] / 100; if (a[i] > 0) cells++; a[i] *= s; if (b) b[i] *= s; }
+  const n = mu.length, leaf = sky.length === 2 * n ? n : 0;       // (a second half: the same for the trees in leaf)
+  for (let i = 0; i < n; i++) { const f = (i / nz) | 0, u = sky[i], v = sky[i + leaf]; if (!u && !v) continue; if (k0[f] === 1 || k0[f] === 4) continue; if (u && a[i] > 0) cells++; a[i] *= 1 - u / 100; if (b) b[i] *= 1 - v / 100; }
   return { ...m, arrays: { ...m.arrays, mu: a, ...(b ? { muOn: b } : {}) }, shaved: cells };
 }
 
@@ -1455,7 +1456,7 @@ async function main() {
     const list = only ? only.split(',').filter(Boolean) : null;
     const odd = (list || []).filter((k) => !SOURCES.includes(k));
     if (odd.length) throw new Error(`--only: ${SOURCES.join(', ')}`);
-    const G = await readGrid(gd), ev = readEvidence(ed, G), sky = skyf ? new Uint8Array(readFileSync(skyf)) : null; if (sky && sky.length !== G.w * G.h * G.nz) throw new Error('--sky: not of this grid');
+    const G = await readGrid(gd), ev = readEvidence(ed, G), sky = skyf ? new Uint8Array(readFileSync(skyf)) : null; if (sky && sky.length !== G.w * G.h * G.nz && sky.length !== 2 * G.w * G.h * G.nz) throw new Error('--sky: not of this grid');
     const out = await score({ sky, G, ev, plants: readPlants(pl), against: against ? readPlants(against) : null, only: list, lockbox, set: set ? Object.fromEntries(set.split(',').map((x) => { const [k, v] = x.split('='); return [k.toUpperCase(), v]; })) : null, ...(need ? { need: Number(need) } : {}), ...(draws ? { draws: Number(draws) } : {}) });
     writeFileSync(outFile, JSON.stringify(out));
     return;
