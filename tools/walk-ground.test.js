@@ -126,3 +126,16 @@ console.log(`walk-ground: ok (the bank kept: ${(at(29, 20) - at(30, 20)).toFixed
   assert.equal(p5.believed, 0, 'two camps that disagree: not believed');
 }
 console.log('walk-ground: pooled passes ok');
+// HELD BY ONE NUMBER, A WALK OR ALL OF THEM (2026-12-23): walks that agree about a hump the lidar smoothed away keep it whole; held in squares they lose
+// some of it; by one number for all, a walk standing higher than the others keeps standing higher (nothing evens it but its own placing)
+{
+  const w = 60, h = 60, n = w * h, lid = new Float32Array(n).fill(100), hump = (c, r) => 0.4 * Math.exp(-((c - 30) ** 2 + (r - 30) ** 2) / 72);
+  const walk = (zero, off = 0) => { const k = [], z = []; for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { k.push(r * w + c); z.push(hump(c, r) + zero + off); } return { k: Int32Array.from(k), z: Float32Array.from(z) }; };
+  const top = 30 * w + 30, a = [walk(1.2), walk(-0.7)], b = [walk(1.2), walk(1.2, 0.03)];
+  const sq = poolPasses(a, lid, w, h), one = poolPasses(a, lid, w, h, { held: 'walk' }), all = poolPasses(b, lid, w, h, { held: 'all' }), same = poolPasses(a, lid, w, h, { held: 'squares' });
+  assert.deepEqual([...same.ground], [...sq.ground], 'the default is what it was');
+  assert.ok(one.ground[top] - 100 > 0.37 && sq.ground[top] - 100 < 0.25 && one.believed === n, `the hump ${(one.ground[top] - 100).toFixed(2)} by one number, ${(sq.ground[top] - 100).toFixed(2)} in squares`);
+  assert.ok(Math.abs(all.ground[top] - 100 - 0.4) < 0.03 && all.bandM > 0.025 && poolPasses(b, lid, w, h, { held: 'walk' }).bandM < 0.005, 'one number for all leaves what parts them');
+  assert.equal(poolPasses([{ k: Int32Array.from([1]), z: Float32Array.from([1]) }], new Float32Array(n).fill(NaN), w, h, { held: 'walk' }).passed, 0, 'no lidar, nothing');
+  console.log('walk-ground: held by one number ok');
+}

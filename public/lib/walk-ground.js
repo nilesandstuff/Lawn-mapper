@@ -178,16 +178,24 @@ export function fuseGround(walk, lidar, w, h, fix, { feather = 6, hold = 2, trus
  *   4. a square not believed keeps the middle of its passes, for the eye, with trust 0: fuseGround's `trust` leaves the
  *      lidar's ground there.
  * The lidar says nothing here about whether a square is believed: the walks agree with themselves or they do not.
+ * held (2026-12-23, docs/TWIN-TUNING.md 6.20): how a walk is held on the lidar in step 1. 'squares', the default and all there was: its
+ *   wander in 21 ft squares. 'walk': by ONE number a walk. 'all': by one number for all of them. Once the walks have been laid on one
+ *   another, heights and all (scan/tools/walk_graph.py), they need the lidar only to say how high the whole stands over the sea, and
+ *   holding each on it in small squares again bends them to it: against the video twin 34% of the believed ground was over 2 in off
+ *   held in squares, 17% held by one number.
  * -> { ground: Float32Array absolute metres (NaN none), trust: Uint8Array (how many passes agreed; 0 not believed),
  *      passed, twice, believed (counts of squares), bandM (the agreeing passes' spread, the middle over believed squares) }
  */
-export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, minShare = 0.15, minNear = 2, manyN = 4, seM = 0.025 } = {}) {
+export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, minShare = 0.15, minNear = 2, manyN = 4, seM = 0.025, held = 'squares' } = {}) {
   const n = w * h, lists = new Array(n);
+  // the one number a walk (or all of them) stands off the lidar by: the middle over the squares both have
+  const middle = (wks) => { const d = []; for (const wk of wks) for (let i = 0; i < wk.k.length; i++) { const v = lidar[wk.k[i]] - wk.z[i]; if (Number.isFinite(v)) d.push(v); } d.sort((x, y) => x - y); return d.length ? pct(d, 0.5) : NaN; };
+  const whole = held === 'all' ? middle(walks || []) : NaN;
   for (const wk of walks || []) {
     const g = new Float32Array(n).fill(NaN);
     for (let i = 0; i < wk.k.length; i++) { const k = wk.k[i]; if (k >= 0 && k < n) g[k] = wk.z[i]; }
-    const drift = holdDrift(g, lidar, w, h, { window, minShare });
-    const push = (k, z) => { const d = drift[k]; if (k >= 0 && k < n && Number.isFinite(d) && Number.isFinite(z)) (lists[k] || (lists[k] = [])).push(z + d); };
+    const by = held === 'all' ? whole : held === 'walk' ? middle([wk]) : null, drift = by === null ? holdDrift(g, lidar, w, h, { window, minShare }) : null;
+    const push = (k, z) => { const d = drift ? drift[k] : by; if (k >= 0 && k < n && Number.isFinite(d) && Number.isFinite(z)) (lists[k] || (lists[k] = [])).push(z + d); };
     if (wk.sk && wk.sz && wk.sk.length) for (let i = 0; i < wk.sk.length; i++) push(wk.sk[i], wk.sz[i]);
     else for (let i = 0; i < wk.k.length; i++) push(wk.k[i], wk.z[i]);
   }

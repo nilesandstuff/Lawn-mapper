@@ -633,11 +633,17 @@ def believe(R, lot, agree=AGREE, many=MANY, sem=SEM, lone=LONE):
     return B.k, g, trust
 
 
+ONE_WAY = {"by one number a walk": "walk", "by one number for all": "all"}      # poolPasses' `held`
+
+
 def live(runs, lot):
     """The real rule on these runs: {name: [(P, own)...] or (ground, trust) of the whole map} -> name: dict(ground, trust, fused, from) of the whole map"""
     e = lambda a, t: base64.b64encode(np.ascontiguousarray(a, t).tobytes()).decode(); job = dict(w=lot.w, h=lot.h, lidar=e(lot.g, "<f4"), runs=[])
     for nm, r in runs.items():
-        job["runs"].append(dict(name=nm, ground=e(r[0], "<f4"), trust=e(r[1], "u1")) if isinstance(r, tuple) else dict(name=nm, walks=[dict(k=e(own[0], "<i4"), z=e(own[1], "<f4"), sk=e(P["k"], "<i4"), sz=e(P["z"], "<f4")) for P, own in r]))
+        opts = {}
+        if isinstance(r, dict):
+            opts, r = r["opts"], r["walks"]
+        job["runs"].append(dict(name=nm, ground=e(r[0], "<f4"), trust=e(r[1], "u1")) if isinstance(r, tuple) else dict(name=nm, opts=opts, walks=[dict(k=e(own[0], "<i4"), z=e(own[1], "<f4"), sk=e(P["k"], "<i4"), sz=e(P["z"], "<f4")) for P, own in r]))
     with tempfile.TemporaryDirectory() as d:
         a, b = os.path.join(d, "job.json"), os.path.join(d, "out.json"); json.dump(job, open(a, "w"))
         try:
@@ -1054,7 +1060,8 @@ def run(clean, twin_map, lidar, out, walks, raw=(), placed=(), mend=(), passes=N
         say(f"  THE TWIN AND THE LIDAR, BROADLY (5 m tiles): the lidar's ground stands from the twin's {O['left number'] / IN:.1f} in on 80% after one number, {O['left plane'] / IN:.1f} after one lean of {O['twin_lean']:.2f} deg (give or take {O['twin_lean_sd']:.2f}), {O['left bend'] / IN:.1f} after a slow bend." + (" --level: THE TWIN WAS LAID ON THE LIDAR BY THAT LEAN before anything below." if level else ""))
     if passes and not lockbox:
         O["same"] = same_as_kept(passes, Ws, lot)
-    L = live({"today": [(W["P"], W["own"]) for W in Ws], **({f"alone {q}": [(Ws[q]["P"], Ws[q]["own"])] for q in Q} if len(Ws) > 1 else {})}, lot)
+    L = live({"today": [(W["P"], W["own"]) for W in Ws], **{n: dict(opts=dict(held=v), walks=[(W["P"], W["own"]) for W in Ws]) for n, v in ONE_WAY.items()}, **({f"alone {q}": [(Ws[q]["P"], Ws[q]["own"])] for q in Q} if len(Ws) > 1 else {})}, lot)
+    lot.ways = {n: L[n] for n in ONE_WAY}
     memo = {}
 
     def pooled(use, hold):
@@ -1295,12 +1302,15 @@ def against(lot, S, O, t, k, on0, J0, J, on, stood):
     say("   Over 2 in / over 6 in, by the lidar's slope:"); [say("     " + r + ".") for r in rows]
     # what the maps then get, eased squares too
     gd, tr2 = np.full(lot.w * lot.h, np.nan, "f4"), np.zeros(lot.w * lot.h, "u1"); gd[J.k] = J.h; tr2[J.k[on]] = 2; new = live({"new": (gd, tr2)}, lot)["new"]; O["maps"] = {}
-    for nm, x in (("today's rule", t), ("the score", new)):
+    for nm, x in (("today's rule", t), *getattr(lot, "ways", {}).items(), ("the score", new)):
         r = {}
         for what, m in (("taken from the walks", x["was"] == 2), ("eased beside them", x["was"] == 3)):
             m = m & f; x_, y_ = np.abs(off(S, np.arange(len(lot.g)), x["fused"])[0])[m], np.abs(e)[m]
             r[what] = (int(m.sum()), float(np.mean(x_ < y_ - .5 * IN)) if m.any() else 0, float(np.mean(x_ > y_ + .5 * IN)) if m.any() else 0, float(np.quantile(x_, .8)) if m.any() else np.nan, float(np.quantile(y_, .8)) if m.any() else np.nan)
         O["maps"][nm] = r
+        if x is not t and nm in ONE_WAY:                       # the real rule with its walks held another way: what it believes, and the lidar on the same squares
+            b_ = (x["was"] == 2) & f; z_, l_ = off(S, np.arange(len(lot.g)), x["ground"])[0][b_], e[b_]; O["maps"][nm]["believes"] = [int((x["was"] == 2).sum()), int(b_.sum()), float((np.abs(z_) > GOOD).mean()), float((np.abs(z_) > GROSS).mean()), float((np.abs(l_) > GOOD).mean()), float((np.abs(l_) > GROSS).mean())]
+            say(f"   THE REAL RULE, THE WALKS HELD {nm.upper()} (poolPasses held '{ONE_WAY[nm]}'): believes {int((x['was'] == 2).sum()):,} sq ft; of the {int(b_.sum()):,} the twin can judge over 2 in {(np.abs(z_) > GOOD).mean():.0%}, over 6 in {(np.abs(z_) > GROSS).mean():.1%}; the lidar on the same squares {(np.abs(l_) > GOOD).mean():.0%} and {(np.abs(l_) > GROSS).mean():.1%}.")
         say(f"   WHAT THE MAPS THEN GET (fuseGround), {nm}: " + "; ".join(f"{w} {v[0]:,} sq ft judged, half an inch or more nearer the twin than the lidar on {v[1]:.0%} and farther on {v[2]:.0%}, {v[3] / IN:.1f} in on 80% against the lidar's {v[4] / IN:.1f}" for w, v in r.items()) + ".")
 
 
