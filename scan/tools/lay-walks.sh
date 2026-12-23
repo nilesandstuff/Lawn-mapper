@@ -17,6 +17,7 @@ export WORK="$1"; shift; mkdir -p "$WORK"; rm -f "$WORK/laid.txt"
 SEE="THE PHOTOS|UPRIGHT|, GROUND|HALVES|THE GROUND, one|LEFT OUT|BELIEVE|STIFF|Error|Traceback|OUT \\("
 frames() {
   D="$1"; W="${D##*-}"; K="$WORK/k-$W"; mkdir -p "$K"
+  ls "$D"/cloud-*.bin > /dev/null 2>&1 || { echo "  $W: no points of its own (a recording for the video twin): not laid"; return; }
   node scan/tools/twin-r2.mjs parts "$W" "$K" lag.npz mend-grids.tar > /dev/null 2>&1
   if [ ! -f "$K/lag.npz" ] || [ ! -f "$K/mend-grids.tar" ]; then
     cp -al "$D" "$WORK/full-$W" && node scan/tools/twin-r2.mjs parts "$W" "$WORK/full-$W" 'weak-*' 'weaklabels-*' 'key-*.depth' > /dev/null 2>&1
