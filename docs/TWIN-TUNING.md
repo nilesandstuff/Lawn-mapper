@@ -287,3 +287,32 @@ HARD, inches, each capture's depth pictures held only to its OWN solve's points:
   - TAPES on it: +5.9, +3.6, +1.3, -6.7, +5.0 in.
   - THE LIDAR ALONE COULD PLACE IT ONE WAY ONLY (one pair of opposite walls seen whole): 38 in unsure the other way.
 DECISION: the twin is laid on the map by the walks' photos instead (tune_tie.py), the lidar's answer beside it as a check.
+
+### 6.6 The first three walks laid in the twin by their photos (S12 51335424319 and the runs after it, locate "part1", place "p1"; 2026-12-23)
+The full photo run keeps its answers after each walk; the first three were read while it went on. HARD:
+  - Photos with a camera kept: 259 of 796, 157 of 713, 252 of 698. A held-out photo 0-3 s from a kept one stands 1.9 / 0.8 / 1.2 in
+    from the path in the middle, 7.4 / 3.0 / 5.9 on one in twenty: the instrument is good to about an inch near a photo.
+  - A photo's pose is right in time: 0 to 1 ms from its own moment, give or take 2. (The lag was the depth's alone.)
+  - THE PHONE'S OWN PATH IS GOOD: one turn, one shift, one size and one tilt for a whole 13-15 minute walk leave 8.4, 4.3 and
+    4.8 in of it from the twin's in the middle, 21.6 / 12.9 / 8.6 on one in twenty; its HEIGHT 2.1, 0.8, 0.9 in (4.7 / 3.3 / 2.8).
+  - Two of the three hold two jumps of the tracking each, 30-41 in.
+  - Size: the twin is +0.92, -0.03 and +0.10% of the phone's (give or take 0.2 each): walks differ from each other by a percent.
+  - The twin leans 0.14 degree against the walks' gravity, which agree with each other to 0.07.
+  - Laid on the map by these, the LIDAR'S GROUND stands 1.1 / 3.1 / 5.3 in from the twin's by 15 ft tiles, after one height; the
+    lidar's own way of placing the twin comes out 14 in and 0.36 degree from it, inside its own doubt.
+
+### 6.7 OUR PLACING BENDS THE WALKS (S12 "tie" t1, three walks; the other two not yet looked at)
+HARD: AS SHIPPED ON THE MAP the three walks stand 16.6, 8.9 and 6.8 in from where they were (middle; one in twenty 32.7, 20.5,
+14.5), one common turn and shift taken out: WORSE than the phone's own path as it came (6.6). twin-onref.mjs gives every
+15 m stretch the turn and shift its own shapes ask for, by itself, and the stretches jitter. The placing also draws the
+walks 1.2% small (give or take 0.75).
+The same stretches held together, one turn and shift fitted over R of walking either way, never across a jump (all three
+walks, middle / one in twenty, in):
+  as shipped 10.8 / 22.6; 49 ft 10.2 / 19.6; 98 ft 9.3 / 18.6; 197 ft 8.4 / 18.1; 394 ft 7.4 / 17.4; 787 ft 7.5 / 17.3; the whole walk 7.9 / 17.2
+  chosen on the other two walks each time (394 ft every time), judged on the third: 3.5, 3.8, 2.8 in better.
+G0, WRITTEN BEFORE THE OTHER TWO WALKS (1796674435810, 1796846156385) ARE PLACED:
+  change: a walk's stretches held over 120 m (394 ft) of walking, never across a jump. Switch: TUNE_OLD=hold.
+  measure: the middle distance of a walk's path as placed from the twin's (PRODUCT: one common turn and shift for all).
+  passes when: better on BOTH walks, by 15% or more taken together, and one in twenty not worse on either.
+  coverage: no stretch loses its place (a moment further than 30 m from any matched stretch has none today; the same then).
+  first lot: the walks' squares in common (plants-pool's "in step") and the ground's passes agreeing: not fewer.
