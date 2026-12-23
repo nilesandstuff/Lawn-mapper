@@ -29,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -265,7 +265,7 @@ jobs:
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}

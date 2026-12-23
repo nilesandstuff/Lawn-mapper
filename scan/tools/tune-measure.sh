@@ -9,6 +9,7 @@
 #   tune-measure.sh lot    graph=<run> [try=yes]
 #   tune-measure.sh photos [<knob>=<value> ...] [placed=<run>]     the walks tied by their own photos (photo_ties.py), judged by the twin when placed= is given
 #   tune-measure.sh refs  [graph=<run>]    the map's reference made from the walks where they lie, each walk left out in turn (reference-laid.mjs try), kept as a graph
+#   tune-measure.sh saves made=<map name>    which save the walks are tied to, and what lies past its line
 #   tune-measure.sh lay                 all of it as the map's update does it (lay-walks.sh), kept as a graph
 #   (graph=<run> beside ground's words: the walks as that has them)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
@@ -86,6 +87,12 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
 fi
 GRAPH=""
 for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+if [ "$WHAT" = saves ]; then   # which save the walks are tied to, and what lies past its line (map-saves.mjs); made=<map name>
+  npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
+  node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-200
+  node scan/tools/tune-r2.mjs get got "maps-${MADE:-none}.tar" > /dev/null && tar -xf "got/maps-$MADE.tar"
+  node scan/tools/map-saves.mjs m1 "maps-$MADE/surfaces-map.json" m1-lidar.json; exit 0
+fi
 if [ "$WHAT" = refs ]; then    # the map's reference from the walks where they lie (graph=<run>; none = where the map has them), each left out in turn; kept as a graph
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=()
   for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; DS+=("raw-$W"); done
