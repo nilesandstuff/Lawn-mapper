@@ -687,6 +687,22 @@ export function solidOutside(built, roof, G, ev, use) {
   return o;
 }
 
+/** The cells of wall and deck the walks put in air the twin saw empty, by what else the twin saw of that square (2026-12-23): too TALL (all it saw there is lower),
+ *  UNDER something (an eave, a limb: the wall drawn down from it), BESIDE a wall of the next square (drawn too thick or a little off), or neither. */
+export function wallsFalse(all, without, G, ev, use) {
+  const o = { tall: [0, 0], under: [0, 0], beside: [0, 0], alone: [0, 0] }, { nz, z0, dz, w, h } = G;
+  for (let f = 0; f < w * h; f++) {
+    if (!use[f]) continue; const c = f % w, r = (f / w) | 0; let hi = -1, lo = nz;
+    for (let l = 0; l < nz; l++) { const v = ev.verdict[f * nz + l]; if (v === PLANT || v === BUILT) { hi = Math.max(hi, l); lo = Math.min(lo, l); } }
+    for (let l = 0; l < nz; l++) {
+      const i = f * nz + l; if (ev.verdict[i] !== EMPTY || !(all.arrays.mu[i] > 0) || without.arrays.mu[i] > 0) continue;
+      const near = () => { for (let y = Math.max(0, r - 1); y <= Math.min(h - 1, r + 1); y++) for (let x = Math.max(0, c - 1); x <= Math.min(w - 1, c + 1); x++) for (let k = Math.max(0, l - 1); k <= Math.min(nz - 1, l + 1); k++) if ((y !== r || x !== c) && ev.verdict[(y * w + x) * nz + k] === BUILT) return true; return false; };
+      const k = hi > l ? 'under' : hi >= 0 ? 'tall' : near() ? 'beside' : 'alone'; o[k][(z0 + (l + 0.5) * dz - G.ground[f]) * FT >= 8 ? 1 : 0]++;
+    }
+  }
+  return o;
+}
+
 // ---------------------------------------------------------------------------------------------- light
 
 /**
@@ -977,6 +993,7 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
   shown.sort((a, b) => b.columns - a.columns).slice(0, 20).forEach((o, i) => say(`    tree ${i + 1}: ${num(o.columns)} lidar columns moved ${o.ft.toFixed(1)} ft: ${o.says}. Cells of it on the twin's plant ${num(o.plantBefore)} -> ${num(o.plantAfter)}, in its empty air ${num(o.airBefore)} -> ${num(o.airAfter)}; of its four sides ${o.sidesSeen} seen, ${o.better} nearer, ${o.worse} farther.`));
   const so = solidOutside(sides.built, roof, G, ev, use); out.solid = so;
   say(`  WALL THE WALKS ADDED OFF THE LIDAR'S ROOFS: ${num(so.added)} sq ft, ${num(so.inside)} within the twin's footprint and 6 in, ${num(so.outside)} PAST IT: ${num(so.air)} where the twin saw air, ${num(so.thing)} where it saw something, ${num(so.unseen)} not seen.${ev.meta.footSqft ? '' : ' (The twin has no footprint: all of it reads as past it.)'}`);
+  if (models.structures) { const o = (out.wallsFalse = wallsFalse(all, models.structures, G, ev, use)), p = ([a, b]) => `${num(a)} under 8 ft, ${num(b)} over`; say(`    WHERE THE WALLS AND DECKS STAND IN AIR THE TWIN SAW EMPTY: too tall (all it saw in that square is lower) ${p(o.tall)}; under something else (an eave, a limb) ${p(o.under)}; beside a wall in the next square ${p(o.beside)}; by nothing it saw ${p(o.alone)}.`); }
 
   /* THE LIGHT ON THE LAWN */
   const looked = new Map(); for (let f = 0; f < n; f++) if (use[f]) for (let l = 0; l < nz; l++) if (ev.verdict[f * nz + l]) looked.set(ev.zone[f], (looked.get(ev.zone[f]) || 0) + 1);
