@@ -11,6 +11,7 @@
 #   tune-measure.sh refs  [graph=<run>]    the map's reference made from the walks where they lie, each walk left out in turn (reference-laid.mjs try), kept as a graph
 #   tune-measure.sh saves made=<map name>    which save the walks are tied to, and what lies past its line
 #   tune-measure.sh sky   graph=<run> evidence=<score run> [<knob>=<v> ...]    where the photos see through to the sky (sky_open.py), judged by the twin
+#   tune-measure.sh skycells high=<skyframes run> evidence=<score run> tie=<run> [<knob>=<v> ...]    the same in the twin's own video frames (tune_sky_modal.py cells), kept as skyhigh-<run>.tar
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
 #   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
 #   tune-measure.sh lay [plans=<run>]   all of it as the map's update does it (lay-walks.sh), kept as a graph
@@ -101,14 +102,6 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
   [ -s m1-lay/laid.txt ] || { echo "It stood down: nothing kept."; exit 0; }
   rm -rf graph; mkdir graph; for D in "${DS[@]}"; do cp "$D/onref.json" "graph/graph-${D#m1-}.json"; done; cp m1-lay/graph/graph.json graph/; tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
 fi
-GRAPH=""
-for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
-if [ "$WHAT" = saves ]; then   # which save the walks are tied to, and what lies past its line (map-saves.mjs); made=<map name>
-  npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
-  node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-200
-  node scan/tools/tune-r2.mjs get got "maps-${MADE:-none}.tar" > /dev/null && tar -xf "got/maps-$MADE.tar"
-  node scan/tools/map-saves.mjs m1 "maps-$MADE/surfaces-map.json" m1-lidar.json; exit 0
-fi
 if [ "$WHAT" = sky ]; then     # where the walks' photos see straight through to the sky (sky_open.py), judged by the twin's evidence of an earlier score run
   GRAPH=""; EV=""; KN=(); for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; selftest=yes) python -I scan/tools/sky_open.py --selftest 2>&1 | cut -c1-890 || exit 1 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ ]] || { echo "graph=<run> evidence=<score run>"; exit 1; }
@@ -120,6 +113,21 @@ if [ "$WHAT" = sky ]; then     # where the walks' photos see straight through to
   python -I scan/tools/sky_open.py make "sky-$RUN.npz" grid "${ARGS[@]}" "${KN[@]}" 2>&1 | cut -c1-890; [ -f "sky-$RUN.npz" ] || exit 1
   node scan/tools/tune-r2.mjs put "sky-$RUN.npz"
   python -I scan/tools/sky_open.py judge "sky-$RUN.npz" evidence grid 2>&1 | cut -c1-890; exit 0
+fi
+if [ "$WHAT" = skycells ]; then   # the twin's own frames' looks at the sky asked of the grid's cells (tune_sky_modal.py cells): high=<skyframes run> evidence=<score run> tie=<run>, and its knobs
+  HIGH=""; EV=""; KN=(); for w in "$@"; do case "$w" in high=*) HIGH="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
+  [[ "$HIGH" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "high=<skyframes run> evidence=<score run> tie=<run>"; exit 1; }
+  node scan/tools/tune-r2.mjs get got "evidence-$EV.tar" "skyframes-$HIGH.npz" "$TIE-twin-map.json" && tar -xf "got/evidence-$EV.tar" || exit 1
+  python -I scan/tools/tune_sky_modal.py cells "got/skyframes-$HIGH.npz" grid "got/$TIE-twin-map.json" evidence skyhigh "${KN[@]}" 2>&1 | cut -c1-890; [ -f skyhigh/sky-twin.u8 ] || exit 1
+  tar -cf "skyhigh-$RUN.tar" skyhigh; node scan/tools/tune-r2.mjs put "skyhigh-$RUN.tar"; exit 0
+fi
+GRAPH=""
+for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+if [ "$WHAT" = saves ]; then   # which save the walks are tied to, and what lies past its line (map-saves.mjs); made=<map name>
+  npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
+  node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-200
+  node scan/tools/tune-r2.mjs get got "maps-${MADE:-none}.tar" > /dev/null && tar -xf "got/maps-$MADE.tar"
+  node scan/tools/map-saves.mjs m1 "maps-$MADE/surfaces-map.json" m1-lidar.json; exit 0
 fi
 if [ "$WHAT" = packs ]; then   # each walk's parts, as the phone sent them, kept in the bucket as one file (twin-r2.mjs PACKS)
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"

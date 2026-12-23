@@ -24,6 +24,9 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   lay      the walks laid on one another by the very step of the map's update (scan/tools/lay-walks.sh), kept as a graph
 #   packs    each walk's parts kept in the bucket as one file, so that a map's update reads it in seconds (twin-r2.mjs)
 #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
+#   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
+#   skycells   those looks asked of the fused grid's cells: words high=<the skyframes run> evidence=<a score run> tie=<run>, kept as skyhigh-<run>.tar;
+#            then score with high=<that run>: the evidence's unknown air is told EMPTY where the twin's own video saw through it
 #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
 #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 #   refs     the map's reference made from the walks where they lie, each left out in turn (scan/tools/reference-laid.mjs)
@@ -33,7 +36,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | plans | pins | sky | packs | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | plans | pins | sky | skyframes | skycells | packs | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -137,6 +140,17 @@ jobs:
           LIMIT=0; for w in $WORDS; do case "$w" in limit=*) LIMIT="${w#limit=}" ;; esac; done
           modal run scan/tools/tune_locate_modal.py --stills stills --out "locate-$RUN.json" --run "$RUN" --limit "$LIMIT" 2>&1 | grep --line-buffered -v -E "(f[0-9]{6}|key-[0-9]{4})\.jpg" | stdbuf -oL cut -c1-900
           node scan/tools/tune-r2.mjs put "locate-$RUN.json"
+      - name: The sky seen through to in the twin's own frames
+        if: ${{ inputs.task == 'skyframes' }}
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          set -o pipefail
+          pip install --quiet modal numpy
+          LIMIT=0; STEP=3; for w in $WORDS; do case "$w" in limit=*) LIMIT="${w#limit=}" ;; step=*) STEP="${w#step=}" ;; esac; done
+          modal run scan/tools/tune_sky_modal.py --run "$RUN" --out "skyframes-$RUN.npz" --step "$STEP" --limit "$LIMIT" 2>&1 | grep --line-buffered -v -E "f[0-9]{6}\.jpg" | stdbuf -oL cut -c1-890
+          node scan/tools/tune-r2.mjs put "skyframes-$RUN.npz"
       - name: What a locate run has answered so far
         if: ${{ inputs.task == 'fetch' }}
         env:
@@ -246,7 +260,7 @@ jobs:
           set -o pipefail
           pip install --quiet numpy scipy numba
           CLEAN=""; PLACED=""; MADE=""; MORE=""; TIE=""
-          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; against=*) AGAINST="${w#against=}" ;; sky=*) SKY="${w#sky=}" ;; esac; done
+          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; against=*) AGAINST="${w#against=}" ;; sky=*) SKY="${w#sky=}" ;; high=*) HIGH="${w#high=}" ;; esac; done
           [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
           # (against=<a made map>: what each is set beside; else what the maps are given now)
           if [ -n "${AGAINST:-}" ]; then node scan/tools/tune-r2.mjs get got-ag "maps-$AGAINST.tar" > /dev/null && tar -xf "got-ag/maps-$AGAINST.tar" && AGAINST="maps-$AGAINST" || exit 1; fi
@@ -259,6 +273,10 @@ jobs:
           if [ -n "$PLACED" ]; then node scan/tools/tune-r2.mjs get got-walks "walk-*"; WALKS_AT="--walks $(ls got-walks/walk-*-"$PLACED".npz | tr '\n' ' ')"; fi
           mv "got/$CLEAN-clean.npz" got/clean.npz; mv "got/$CLEAN-clean.json" got/clean.json
           python -I scan/tools/tune_evidence.py grid "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" got/clean.npz "got/$TIE-twin-map.json" evidence $WALKS_AT 2>&1 | cut -c1-890
+          if [ -n "${HIGH:-}" ]; then   # (high=<a skycells run>: what the evidence has no word for is told EMPTY where the twin's own video saw through it to the sky)
+            node scan/tools/tune-r2.mjs get got-high "skyhigh-$HIGH.tar" > /dev/null && tar -xf "got-high/skyhigh-$HIGH.tar" || exit 1
+            python -I scan/tools/tune_sky_modal.py merge evidence evidence-high --sky skyhigh 2>&1 | cut -c1-890; [ -f evidence-high/evidence.json ] || exit 1; rm -rf evidence; mv evidence-high evidence
+          fi
           tar -cf "evidence-$RUN.tar" grid evidence; node scan/tools/tune-r2.mjs put "evidence-$RUN.tar"; rm "evidence-$RUN.tar"
           echo "=============================================================="; echo "== WHAT THE MAPS ARE GIVEN NOW"
           [[ " $WORDS " == *" now=no "* ]] || { node scan/tools/tune-score.mjs score grid evidence grid/grid-plants.json "score-$RUN-now.json" $MORE 2>&1 | cut -c1-890; node scan/tools/tune-r2.mjs put "score-$RUN-now.json"; }
@@ -275,7 +293,7 @@ jobs:
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves","plans","pins","sky","packs"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves","plans","pins","sky","skycells","packs"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}
