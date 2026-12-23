@@ -45,6 +45,7 @@ export const POSE_EVERY = 200;       // ms between camera poses
 export const KEY_EVERY = 1000;       // ms at least between pictures
 export const KEY_MOVE = 0.3, KEY_TURN = 10; // m, degrees: what counts as having moved for a new picture
 export const KEY_MAX = 900;          // pictures per walk at most (15 minutes of one a second)
+export const KEY_MAX_REPLAY = 1800;  // a replay's: nobody waits on it, and a capture of 24 minutes ran past 900 (2026-12-23, docs/TWIN-TUNING.md)
 export const CLOUD_REC = 6, TRACK_REC = 10, LABEL_REC = 4;
 /** ARCore's Scene Semantics labels (track.js SEM_LABELS), in its order; stored as index + 1, 0 for none. */
 export const LABELS = ['unlabeled', 'sky', 'building', 'tree', 'road', 'sidewalk', 'terrain', 'structure', 'object', 'vehicle', 'person', 'water'];
@@ -113,7 +114,7 @@ export function turnDeg(a, b) {
 }
 /** Is it time for a camera picture? */
 export function wantKey(tw, now, pos, quat) {
-  if (!pos || !quat || tw.counts.keys >= KEY_MAX) return false;
+  if (!pos || !quat || tw.counts.keys >= (tw.replayOf ? KEY_MAX_REPLAY : KEY_MAX)) return false;
   const k = tw.lastKey;
   if (!k) return true;
   if (now - k.now < KEY_EVERY) return false;

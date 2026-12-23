@@ -3,7 +3,7 @@
  *   node scan/test/twin.test.js
  */
 import assert from 'node:assert/strict';
-import { newTwin, addPoints, addPose, wantKey, addKey, flush, flushDue, liveOf, readCloud, readTrack, turnDeg, FLUSH_EVERY, KEY_MAX } from '../lib/twin.js';
+import { newTwin, addPoints, addPose, wantKey, addKey, flush, flushDue, liveOf, readCloud, readTrack, turnDeg, FLUSH_EVERY, KEY_MAX, KEY_MAX_REPLAY } from '../lib/twin.js';
 
 const T0 = 1_700_000_000_000;
 const tw = newTwin({ walk: '123', map: 'm1', engine: 'webxr', started: T0 });
@@ -52,6 +52,12 @@ assert.deepEqual(flush(tw, T0 + 40000).map((p) => p.name), ['cloud-0001.bin']);
 const tw2 = newTwin({ walk: 'x', started: T0 });
 for (let i = 0; i < KEY_MAX; i++) addKey(tw2, T0 + i * 2000, i, { x: i, y: 0, z: 0 }, q, cam);
 assert.equal(wantKey(tw2, T0 + 1e9, { x: -50, y: 0, z: 0 }, q), false, 'no more than KEY_MAX');
+// a replay goes on past it, to a cap of its own (a capture of 24 minutes)
+const tw3 = newTwin({ walk: 'y', started: T0, replayOf: 'x' });
+for (let i = 0; i < KEY_MAX; i++) addKey(tw3, T0 + i * 2000, i, { x: i, y: 0, z: 0 }, q, cam);
+assert.equal(wantKey(tw3, T0 + 1e9, { x: -50, y: 0, z: 0 }, q), true, 'a replay keeps more');
+for (let i = KEY_MAX; i < KEY_MAX_REPLAY; i++) addKey(tw3, T0 + i * 2000, i, { x: i, y: 0, z: 0 }, q, cam);
+assert.equal(wantKey(tw3, T0 + 1e9, { x: -50, y: 0, z: 0 }, q), false, 'and stops there');
 console.log('twin: ok');
 // the viewer's sums: a point placed by the fix nearest in the walk, else the references; classed by its height
 {
