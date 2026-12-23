@@ -181,8 +181,11 @@ def pose_keys(keys, track):
     inv = False
     if len(track) >= 2 and keys:
         want = cam_at(track, np.array([k["t"] for k in keys]))
-        as_is = np.median(np.linalg.norm(np.array([M[:3, 3] for M in Ms]) - want, axis=1))
-        turned = np.median(np.linalg.norm(np.array([np.linalg.inv(M)[:3, 3] for M in Ms]) - want, axis=1))
+        # a moment no stretch placed is not-a-number in the track (twin-onref.mjs): ONE of them nearest a picture made both
+        # medians so, "turned" was never the lesser, and the walk's every picture was read inside out (found 2026-12-23)
+        ok = np.isfinite(want).all(axis=1); ok = ok if ok.any() else np.ones(len(want), bool)
+        as_is = np.median(np.linalg.norm(np.array([M[:3, 3] for M in Ms]) - want, axis=1)[ok])
+        turned = np.median(np.linalg.norm(np.array([np.linalg.inv(M)[:3, 3] for M in Ms]) - want, axis=1)[ok])
         inv = turned < as_is
         which = f"{'session to camera (the app)' if inv else 'camera to session'}; the cameras then sit {min(as_is, turned) * 39.37:.0f} in from the track (the other reading: {max(as_is, turned) * FT:.0f} ft)"
     for k, M in zip(keys, Ms):

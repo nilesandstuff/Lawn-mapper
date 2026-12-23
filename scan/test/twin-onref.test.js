@@ -48,6 +48,29 @@ const inv = (m) => { // rigid-with-scale inverse is enough to read the place: so
   const D = det(A); return [0, 1, 2].map((c) => det(A.map((row, i) => row.map((v, j) => (j === c ? b[i] : v)))) / D); };
 const cam = inv(k.view);
 assert.ok(Math.hypot(cam[0] - tr[2], cam[1] - tr[3], cam[2] - tr[4]) < 1e-4, `the picture's camera on the moved track (${cam} vs ${[tr[2], tr[3], tr[4]]})`);
+// A PLACING THAT CARRIES A HEIGHT (up, 2026-12-23): every height of the walk by so much more, nothing else moved
+{
+  const go = (up) => {
+    const q = mkdtempSync(join(tmpdir(), 'onref-'));
+    writeFileSync(join(q, 'cloud-0000.bin'), Buffer.from(Float32Array.from([0, 5, 2, 0.8, -6, -1.2]).buffer));
+    const tr = [], looks = [], feet = [];
+    for (let i = 0; i < 40; i++) { tr.push(1 + i * 0.2, 5 + i * 0.1, 1 + i * 0.1, 1.5, -2, 0, 0, 0, 1, 0); looks.push([(1 + i * 0.2) * 1000, 1 + i * 0.1, 1.5, -2, [8, -24, 250, 9]]); feet.push([(1 + i * 0.2) * 1000, 1 + i * 0.1, 1.5, -2, [[0.5, 0.5, 1, 0.1, -3, 4, 1.4, 0.12, null]]]); }
+    writeFileSync(join(q, 'track-0000.bin'), Buffer.from(Float32Array.from(tr).buffer));
+    writeFileSync(join(q, 'near-0000.json'), JSON.stringify({ v: 1, cellM: 0.25, looks }));
+    writeFileSync(join(q, 'feet-0000.json'), JSON.stringify({ v: 1, feet }));
+    writeFileSync(join(q, 'pts-0000.json'), JSON.stringify({ v: 1, points: [[3, 1, 0.4, -2, 0.9, 5, 0, 2000]] }));
+    writeFileSync(join(q, 'keys-0000.json'), JSON.stringify([{ t: 1, odo: 5, view }]));
+    writeFileSync(join(q, 'planes.json'), JSON.stringify({ v: 1, planes: [[7, 2, 0, [2, 0, -6, 3, 0, -6, 3, 2, -6]]] }));
+    moveTwin(q, () => (up == null ? T : { ...T, up }));
+    const read = (f) => readFileSync(join(q, f)), bin = (f) => { const b = read(f); return [...new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))]; }, js = (f) => JSON.parse(String(read(f)));
+    const c = bin('cloud-0000.bin'), t = bin('track-0000.bin'), l = js('near-0000.json').looks[0], f = js('feet-0000.json').feet[0], p = js('pts-0000.json').points[0], pl = js('planes.json').planes[0][3], cam = inv(js('keys-0000.json')[0].view);
+    return { high: [c[3], c[5], t[3], l[2], l[4][2] / 1000, f[2], f[4][0][3], f[4][0][7], p[2], pl[1], pl[7], cam[1]], wide: [c[2], c[4], t[2], t[4], l[1], l[3], l[4][0], l[4][1], f[1], f[4][0][2], f[4][0][6], p[1], pl[0], pl[2], cam[0], cam[2]] };
+  };
+  const a0 = go(null), a1 = go(0.5), az = go(0);
+  assert.deepEqual(az, a0, 'none and nought are the same');
+  a1.high.forEach((v, i) => assert.ok(Math.abs(v - a0.high[i] - 0.5) < 1.1e-3, `height ${i} up by the placing's own (${a0.high[i]} to ${v})`));
+  a1.wide.forEach((v, i) => assert.ok(Math.abs(v - a0.wide[i]) < 1e-6, `place ${i} not moved by a height`));
+}
 // A WALK PLACED BY ITS OWN CORNERS, A STRETCH AT A TIME (the owner's rule of 2026-12-07)
 {
   const corner = { a: [0, 0], b: [10, 0], c: [10, 8], d: [0, 8], e: [5, 12] };

@@ -40,11 +40,13 @@ const turnedBack = (word) => (process.env.TUNE_OLD || '').split(/[\s,]+/).includ
 const readJson = (d, n) => { try { return JSON.parse(readFileSync(join(d, n), 'utf8')); } catch { return null; } };
 
 /** The similarity (turn about the vertical, shift, scale) as a 4x4 on [x, y, z, 1] in the session's axes: (u, v) =
- *  (x, -z) goes to (e, n) = s R (u, v) + t, then x' = e, z' = -n; y' = s y. Column-major like WebGL. */
+ *  (x, -z) goes to (e, n) = s R (u, v) + t, then x' = e, z' = -n; y' = s y + up. Column-major like WebGL.
+ *  up (metres, after the size): the height a placing gives that moment beside its turn and shift (walk_graph.py, 2026-12-23);
+ *  the stretches laid on the reference carry none, and the walk's one height is then the update's to set, as ever. */
 export function m4Of(T) {
   const s = T.s ?? 1, c = Math.cos(T.theta) * s, n = Math.sin(T.theta) * s;
   // x' = c x + n z + tx ; z' = -(n x - c z + ty) = -n x + c z - ty ; y' = s y
-  return [c, 0, -n, 0, 0, s, 0, 0, n, 0, c, 0, T.tx, 0, -T.ty, 1];
+  return [c, 0, -n, 0, 0, s, 0, 0, n, 0, c, 0, T.tx, T.up ?? 0, -T.ty, 1];
 }
 const mul = (A, B) => { const o = new Array(16).fill(0); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) for (let k = 0; k < 4; k++) o[c * 4 + r] += A[k * 4 + r] * B[c * 4 + k]; return o; };
 function inv4(m) { // general 4x4 inverse (column-major)
@@ -206,8 +208,8 @@ export function moveTwin(dir, at) {
       own.push(onStep(a[i + 5]));
       const T = at(a[i + 1]);
       if (!T) { a[i + 2] = a[i + 3] = a[i + 4] = NaN; dropped++; continue; }
-      const s = T.s ?? 1, [e, n] = place(T, a[i + 2], -a[i + 4]);
-      a[i + 2] = e; a[i + 4] = -n; a[i + 3] *= s; a[i + 5] *= s; pts++;
+      const s = T.s ?? 1, up = T.up ?? 0, [e, n] = place(T, a[i + 2], -a[i + 4]);
+      a[i + 2] = e; a[i + 4] = -n; a[i + 3] = a[i + 3] * s + up; a[i + 5] = a[i + 5] * s + up; pts++;
     }
     writeFileSync(join(dir, f), Buffer.from(a.buffer));
   }
@@ -221,7 +223,7 @@ export function moveTwin(dir, at) {
       track.push([a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4]]);   // as it was, for the pictures' convention below
       if (!T) { a[i + 2] = a[i + 3] = a[i + 4] = NaN; continue; }
       const s = T.s ?? 1, [e, n] = place(T, a[i + 2], -a[i + 4]);
-      a[i + 2] = e; a[i + 4] = -n; a[i + 3] *= s;
+      a[i + 2] = e; a[i + 4] = -n; a[i + 3] = a[i + 3] * s + (T.up ?? 0);
     }
     writeFileSync(join(dir, f), Buffer.from(a.buffer));
   }
@@ -277,12 +279,12 @@ export function moveTwin(dir, at) {
     for (const L of j.looks) {
       const r = nearMs(L[0]), T = r ? at(r[1]) : null;
       if (!T) { looksOut++; continue; }
-      const sc = T.s ?? 1, [ce, cn] = place(T, L[1], -L[3]), sq = L[4], out = [];
+      const sc = T.s ?? 1, up = T.up ?? 0, [ce, cn] = place(T, L[1], -L[3]), sq = L[4], out = [];
       for (let i = 0; i + 3 < sq.length; i += 4) {
         const [e, n] = place(T, (sq[i] + 0.5) * cell, -((sq[i + 1] + 0.5) * cell));
-        out.push(Math.round(e * 1000), Math.round(-n * 1000), Math.round(sq[i + 2] * sc), sq[i + 3]);
+        out.push(Math.round(e * 1000), Math.round(-n * 1000), Math.round(sq[i + 2] * sc + up * 1000), sq[i + 3]);
       }
-      kept.push([L[0], +ce.toFixed(3), +(L[2] * sc).toFixed(3), +(-cn).toFixed(3), out]); looks++;
+      kept.push([L[0], +ce.toFixed(3), +(L[2] * sc + up).toFixed(3), +(-cn).toFixed(3), out]); looks++;
     }
     writeFileSync(join(dir, f), JSON.stringify({ ...j, moved: true, frame: "the map's metres (x east, z south, y up), a square as its middle point in millimetres", looks: kept }));
   }
@@ -292,9 +294,9 @@ export function moveTwin(dir, at) {
     for (const R of j.feet) {
       const r = nearMs(R[0]), T = r ? at(r[1]) : null;
       if (!T) continue;
-      const sc = T.s ?? 1, [ce, cn] = place(T, R[1], -R[3]);
-      const hits = (R[4] || []).map((h) => { const [e, n] = place(T, h[2], -h[4]); return [h[0], h[1], +e.toFixed(3), +(h[3] * sc).toFixed(3), +(-n).toFixed(3), h[5], h[6], h[7] == null ? null : +(h[7] * sc).toFixed(3), h[8] ?? null]; });
-      kept.push([R[0], +ce.toFixed(3), +(R[2] * sc).toFixed(3), +(-cn).toFixed(3), hits]);
+      const sc = T.s ?? 1, up = T.up ?? 0, [ce, cn] = place(T, R[1], -R[3]);
+      const hits = (R[4] || []).map((h) => { const [e, n] = place(T, h[2], -h[4]); return [h[0], h[1], +e.toFixed(3), +(h[3] * sc + up).toFixed(3), +(-n).toFixed(3), h[5], h[6], h[7] == null ? null : +(h[7] * sc + up).toFixed(3), h[8] ?? null]; });
+      kept.push([R[0], +ce.toFixed(3), +(R[2] * sc + up).toFixed(3), +(-cn).toFixed(3), hits]);
     }
     writeFileSync(join(dir, f), JSON.stringify({ ...j, moved: true, feet: kept }));
   }
@@ -305,7 +307,7 @@ export function moveTwin(dir, at) {
       const r = nearMs(P[7]), T = r ? at(r[1]) : null;      // by when it was last seen: its place then is the one kept
       if (!T) continue;
       const sc = T.s ?? 1, [e, n] = place(T, P[1], -P[3]);
-      kept.push([P[0], +e.toFixed(3), +(P[2] * sc).toFixed(3), +(-n).toFixed(3), P[4], P[5], P[6], P[7]]);
+      kept.push([P[0], +e.toFixed(3), +(P[2] * sc + (T.up ?? 0)).toFixed(3), +(-n).toFixed(3), P[4], P[5], P[6], P[7]]);
     }
     writeFileSync(join(dir, f), JSON.stringify({ ...j, moved: true, points: kept }));
   }
@@ -326,7 +328,7 @@ export function moveTwin(dir, at) {
       const T = best ? at(best[1]) : null;
       if (!T) continue;
       const s = T.s ?? 1, out = [];
-      for (let i = 0; i < nv; i++) { const [e, n] = place(T, xyz[3 * i], -xyz[3 * i + 2]); out.push(+e.toFixed(3), +(xyz[3 * i + 1] * s).toFixed(3), +(-n).toFixed(3)); }
+      for (let i = 0; i < nv; i++) { const [e, n] = place(T, xyz[3 * i], -xyz[3 * i + 2]); out.push(+e.toFixed(3), +(xyz[3 * i + 1] * s + (T.up ?? 0)).toFixed(3), +(-n).toFixed(3)); }
       kept.push([pl[0], pl[1], pl[2], out]);
     }
     writeFileSync(join(dir, 'planes.json'), JSON.stringify({ ...pj, moved: 'onto the map by the reference', planes: kept }));

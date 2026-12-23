@@ -43,7 +43,7 @@ def on_map(d):
     def m4(M):
         c, s = np.cos(M["theta"]) * M.get("s", 1.0), np.sin(M["theta"]) * M.get("s", 1.0)
         # e = c x + s z + tx ; n = s x - c z + ty ; z' = -n (scan/tools/twin-onref.mjs m4Of)
-        return np.array([[c, 0, s, M["tx"]], [0, M.get("s", 1.0), 0, 0], [-s, 0, c, -M["ty"]], [0, 0, 0, 1.0]])
+        return np.array([[c, 0, s, M["tx"]], [0, M.get("s", 1.0), 0, M.get("up", 0.0)], [-s, 0, c, -M["ty"]], [0, 0, 0, 1.0]])
     try:
         o = json.load(open(os.path.join(d, "onref.json")))
         W = o.get("windows") or []
