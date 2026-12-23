@@ -49,7 +49,7 @@ if (cmd === 'put') {
     }
     let bytes = 0, i = 0;
     await Promise.all(Array.from({ length: 3 }, async () => {
-      while (i < want.length) { const n = want[i++], b = await readObject(BUCKET, PRE + n); if (!b) throw new Error(`could not be read: ${n}`); writeFileSync(join(dir, n), b); bytes += b.length; }
+      while (i < want.length) { const n = want[i++]; let b = null; for (let t = 0; t < 5 && !b; t++) { if (t) await new Promise((ok) => setTimeout(ok, 3000 * 2 ** t)); b = await readObject(BUCKET, PRE + n).catch(() => null); } if (!b) throw new Error(`could not be read: ${n}`); writeFileSync(join(dir, n), b); bytes += b.length; }
     }));
     for (const n of new Set(want.filter((x) => piece(x) !== x).map(piece))) {
       const parts = want.filter((x) => piece(x) === n && x !== n).sort();
