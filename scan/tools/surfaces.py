@@ -25,6 +25,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trunks as TR  # noqa: E402
+from tune_new import FILL_M, LENS  # noqa: E402  (numbers on trial: the rules as they stand unless TUNE_NEW says)
 
 FT = 3.28084
 CELL = 0.3048          # m: a foot
@@ -1405,7 +1406,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             if len(sd) >= 2 + nx * ny and int(sd[0]) == nx and int(sd[1]) == ny:
                 sdist = sd[2:2 + nx * ny].astype(np.float64) / 1000.0 * scale
                 sdist_ = sdist
-                hole = ~((dist > 0.4) & (conf >= CAST_CONF)) & (sdist > 0.4) & (sdist <= reach) & (lab < 12) & sure
+                hole = ~((dist > 0.4) & (conf >= CAST_CONF)) & (sdist > 0.4) & (sdist <= min(reach, FILL_M)) & (lab < 12) & sure
                 dist = np.where(hole, sdist, dist); m = m | hole
         # A DEPTH ON A PIXEL THE YARD LABELLER CALLS SKY (study sky-label; docs/SCAN-PLAN.md 144): of 1,317,573 such cells
         # on the nine walks another walk's best depth found nothing at 97% and the walk's own sky lines crossed 93%
@@ -1420,7 +1421,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         if not m.any():
             continue
         V = k["c2w"]
-        Pi = np.linalg.inv(np.asarray(k["proj"], np.float64).reshape(4, 4).T)
+        Pi = np.linalg.inv(np.asarray(k["proj"], np.float64).reshape(4, 4).T * np.array([[LENS], [LENS], [1.0], [1.0]]))
         jj, ii = np.divmod(np.flatnonzero(m), nx)
         u, v = 2 * (ii + 0.5) / nx - 1, 1 - 2 * (jj + 0.5) / ny
         a4 = np.stack([u, v, -np.ones_like(u), np.ones_like(u)], 1) @ Pi.T

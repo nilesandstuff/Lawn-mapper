@@ -31,6 +31,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trunks as TR  # noqa: E402
+from tune_new import FILL_M, LENS  # noqa: E402
 
 TREE = 3            # ARCore's label (not + 1) for tree
 CONF = 0.3          # the least raw depth confidence for a raw cell
@@ -91,12 +92,12 @@ def main():
             sd = np.fromfile(fsd, dtype="<u2")
             if len(sd) >= 2 + nx * ny and int(sd[0]) == nx and int(sd[1]) == ny:
                 sdist = sd[2:2 + nx * ny].astype(np.float64) / 1000.0 * scale
-                hole = ~rawok & (sdist > 0.4) & (sdist <= reach) & (lab == TREE) & sure
+                hole = ~rawok & (sdist > 0.4) & (sdist <= min(reach, FILL_M)) & (lab == TREE) & sure
                 dist = np.where(hole, sdist, dist); m = m | hole; sm_n += int(hole.sum())
         if not m.any():
             continue
         V = k["c2w"]
-        Pi = np.linalg.inv(np.asarray(k["proj"], np.float64).reshape(4, 4).T)
+        Pi = np.linalg.inv(np.asarray(k["proj"], np.float64).reshape(4, 4).T * np.array([[LENS], [LENS], [1.0], [1.0]]))
         jj, ii = np.divmod(np.flatnonzero(m), nx)
         u, v = 2 * (ii + 0.5) / nx - 1, 1 - 2 * (jj + 0.5) / ny
         a4 = np.stack([u, v, -np.ones_like(u), np.ones_like(u)], 1) @ Pi.T

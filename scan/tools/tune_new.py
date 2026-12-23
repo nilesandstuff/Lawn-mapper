@@ -1,0 +1,18 @@
+"""
+A NUMBER ON TRIAL (core session, 2026-12-23; docs/TWIN-TUNING.md 5b): the environment variable TUNE_NEW holds words, some with a number, as
+"thinwall=0.7 lens=1.02"; a word not there is the rule as it stands. Only the bench (S12 make) sets it; the map's update never does.
+"""
+import os
+
+
+def number(word, default):
+    for w in os.environ.get("TUNE_NEW", "").replace(",", " ").split():
+        if w.startswith(word + "="):
+            return float(w.split("=", 1)[1])
+    return default
+
+
+# THE LENS AS LONG AS THE TWIN HAS IT (6.11, 6.14): a picture's rays, as the phone's own length gives them, are 0.4 to 0.7 degree too wide at its top and foot;
+# a straight lens 2% longer fits best on five walks of six. 1: the phone's own. And THE SMOOTHED DEPTH'S FILL no farther than this (m): past 10 ft what
+# it fills is grossly wrong 37-75% of the time (6.14).
+LENS, FILL_M = number("lens", 1.0), number("fill", float("inf"))
