@@ -38,12 +38,15 @@ done
 [ ${#IDS[@]} -ge 2 ] || { echo "THE WALKS LAID ON ONE ANOTHER: ${#IDS[@]} walk to lay; nothing done."; exit 0; }
 timeout 60m python -I scan/tools/photo_ties.py "$WORK/ties.npz" "${P[@]}" --each 6 --own 3 2>&1 | tail -3 | cut -c1-600
 [ -f "$WORK/ties.npz" ] || { echo "THE WALKS LAID ON ONE ANOTHER: no ties; left as the map's reference has them."; exit 0; }
-timeout 60m python -I scan/tools/walk_graph.py "$WORK/graph" "${G[@]}" --ties "$WORK/ties.npz" > "$WORK/graph.txt" 2>&1; grep -E "$SEE" "$WORK/graph.txt" | cut -c1-700
-node -e '
-  const fs = require("fs"), [work, ...ids] = process.argv.slice(1), read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
-  if (!fs.existsSync(`${work}/graph/graph.json`) || !read(`${work}/graph/graph.json`).believe) { console.log("THE WALKS LAID ON ONE ANOTHER: not believed; left as the map has them."); process.exit(1); }
-  for (const w of ids) { const g = read(`${work}/graph/graph-${w}.json`); if (g.refused || !g.windows?.length || !g.windows.every((x) => [x.c, x.M.theta, x.M.tx, x.M.ty, x.M.s ?? 1, x.up ?? 0].every(Number.isFinite))) { console.log(`THE WALKS LAID ON ONE ANOTHER: ${w} has no placing that can be read; none is taken.`); process.exit(1); } }
-' "$WORK" "${IDS[@]}" || exit 0
+# HOW STIFF THE PHONE'S PATH IS HELD, the map's own to choose (docs/TWIN-TUNING.md 6.19: what suits one lot refused itself on the other): solved
+# both ways, and of those believed the one taken whose held-out photo ties, which its solve never saw, come nearest (lay-pick.mjs)
+solve() { # <name> <knobs...>
+  local N="$1"; shift; echo "THE PHONE'S PATH HELD $N ($*):"
+  timeout 60m python -I scan/tools/walk_graph.py "$WORK/graph-$N" "${G[@]}" --ties "$WORK/ties.npz" "$@" > "$WORK/graph-$N.txt" 2>&1; grep -E "$SEE" "$WORK/graph-$N.txt" | cut -c1-700
+}
+solve stiff --bend 3 --wander 0.4 --turn 0.1 --votes 1
+solve loose --bend 0 --wander 0.65 --turn 0.14 --votes 1
+rm -rf "$WORK/graph"; node scan/tools/lay-pick.mjs "$WORK" stiff,loose "${IDS[@]}" || exit 0
 for D in "$@"; do W="${D##*-}"; [ -f "$WORK/graph/graph-$W.json" ] || continue
   cp "$D/onref.json" "$D/onref-map.json"
   node -e 'const fs = require("fs"), [d, g] = process.argv.slice(1), r = (f) => JSON.parse(fs.readFileSync(f, "utf8")), o = r(`${d}/onref-map.json`); fs.writeFileSync(`${d}/onref.json`, JSON.stringify({ ...r(g), n: o.n, worstM: o.worstM, closing: o.closing ?? null }))' "$D" "$WORK/graph/graph-$W.json"
