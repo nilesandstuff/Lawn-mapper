@@ -438,6 +438,11 @@ twin may judge (its ground's own error 0.9 in in the middle; the lidar's height 
 CANNOT SAY: the twin's word on empty air (c1) reaches 0% of the lidar's 72,160 plant returns, so what of the lidar's crowns is gone or
 drifted waits for the matched lines (5b, c2); how far roofs reach past walls (one pair of opposite sides); steps' rounding (2 steps).
 
+THE FEATURES SESSION'S ANSWER on the two settings of public/shade/structures.js named above (their count on the labelled crowns, 2026-12-23, their
+SHADE-FINDINGS 37; not measured here): 52 lots, 145,309 columns called building as it ships. SOLID_TREE_SPLIT 0.35: +797 and -13, of which 34 inside a labelled
+crown (30 of them on what are most likely poultry houses). ROOF_FLOOR_MIN 1: +4 and -63. So the split would cost next to nothing in crowns; whether
+the 763 new columns outside them are buildings is not known. Nothing changed in the rule: a check against building footprints comes first.
+
 ### 6.14 The phone's depth against the twin (M1-M3; S12 51365361349, run dp1; clean c1, placing p3, six walks; 2026-12-23)
 scan/tools/tune_depth.py: each depth frame's own camera put in the twin by the photos, each cell's sight line met with the twin's walls, ground
 and decks. 1.18 million cells on surfaces, right or wrong asked of 680,000, nearly all GROUND WITHIN 6-10 FT; walls, trunks and trees
