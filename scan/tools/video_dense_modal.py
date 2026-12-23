@@ -1192,6 +1192,44 @@ def known_in(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0, dot=0.03):
     return D, (D > 0) & (S >= well)
 
 
+def known_in_was(L, seenL, K, R, c, H, W, far=22.0, q=4, well=2.0, dot=0.03):
+    """(AS IT WAS UP TO fill10, kept to tell changes apart: fill()'s `twin_was`.) THE LOCKED TWIN AS ONE FRAME SEES IT (2026-12-21, the owner: "evaluate what was seen well, then when the next
+    walk comes in we look at it's path to see when we might have seen those spots"). The locked points (L (M,3), each
+    with how well it was seen, seenL) are drawn from the frame's camera into a picture a `q`-th the size (so that
+    points 1.2 in apart leave no pinholes down to a yard off), the nearest winning each cell, a point hidden behind
+    a nearer surface not counted. -> (the distance to the locked surface in each small cell, 0 where none; whether
+    it was SEEN WELL there: a weight of `well` or more), both (H//q, W//q)."""
+    import torch
+    import torch.nn.functional as Fn
+    h, w = H // q, W // q
+    Y = (L - c) @ R
+    z = Y[:, 2]
+    zs = z.clamp(min=0.05)
+    u = (Y[:, 0] / zs * K[0, 0] + K[0, 2]) / q; v = (Y[:, 1] / zs * K[1, 1] + K[1, 2]) / q
+    ok = (z > 0.25) & (z < far) & (u >= 0) & (u < w) & (v >= 0) & (v < h)
+    pix = (v[ok].long().clamp(0, h - 1) * w + u[ok].long().clamp(0, w - 1))
+    zo, so = z[ok], seenL[ok]
+    big = torch.full((h * w,), 1e9, device=L.device)
+    zb = big.scatter_reduce(0, pix, zo, reduce="amin", include_self=True)
+    near = -Fn.max_pool2d(-zb.view(1, 1, h, w), 3, 1, 1).view(-1)             # the nearest thing in the cells round it
+    vis = zo <= near[pix] * 1.05 + 0.05
+    # THE DISTANCE IS THE MIDDLE OF WHAT SHOWS ROUND THE CELL, NOT THE NEAREST OF IT (2026-12-22). It was the nearest
+    # point of the cell and the eight round it, which on a surface seen at a slant is the near edge of twelve pixels
+    # of it: a made-up ground seen from 5 ft up read 3% short in the middle and 7% for one cell in twenty, a wall at
+    # 40 degrees 4%. The second capture's 4,712 frames stood at 0.969 of the twin for that reason alone (its solved
+    # points, with no depth model in it, read 0.970), and 1,812 good frames were left out as "the wrong size"; and
+    # every frame that was used had its depth pulled that much nearer on the ground and on slanted walls when it
+    # was held to the twin. Now: the mean distance of the points that show (those within 5% and 2 in of the nearest
+    # round them, as before, so a post before a wall is still the post) over the cell and the eight round it.
+    Zs = torch.zeros(h * w, device=L.device).scatter_add(0, pix[vis], zo[vis])
+    Cn = torch.zeros(h * w, device=L.device).scatter_add(0, pix[vis], torch.ones_like(zo[vis]))
+    S = torch.zeros(h * w, device=L.device).scatter_reduce(0, pix[vis], so[vis], reduce="amax", include_self=True)
+    Zb = Fn.avg_pool2d(Zs.view(1, 1, h, w), 3, 1, 1).view(h, w); Cb = Fn.avg_pool2d(Cn.view(1, 1, h, w), 3, 1, 1).view(h, w)
+    S = Fn.max_pool2d(S.view(1, 1, h, w), 3, 1, 1).view(h, w)
+    D = torch.where(Cb > 0, Zb / Cb.clamp(min=1e-6), torch.zeros_like(Zb))
+    return D, (D > 0) & (S >= well)
+
+
 def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, off=0.05, size=0.04, share=0.002, device=None, say=print, times=None, close=(0.15, 0.06), clear=(0.25, 0.06), apart=30.0, obs=None, K0=None, trust=None, vouched=None, size_vouched=0.15, refine=False, most=0.30):
     """WHICH OF ANOTHER WALK'S FRAMES MAY ADD TO A LOCKED TWIN, AND WHERE IN EACH (docs/SCAN-PLAN.md 212).
       - the locked twin is drawn into each frame (known_in): the cells where it was seen well, and its distance there;
@@ -1439,7 +1477,7 @@ def fill_frames(depth, Ks, c2ws, L, seenL, far=20.0, q=4, well=2.0, least=150, o
 
 
 @app.function(image=base, gpu=GPU, volumes={ROOT: vol}, timeout=2 * 60 * 60, cpu=4.0, memory=49152)
-def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"", far: float = 20.0, voxel: float = 0.03, band: float = 0.05, mend_places: bool = False) -> dict:
+def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"", far: float = 20.0, voxel: float = 0.03, band: float = 0.05, mend_places: bool = False, hold: bool = True, twin_was: bool = False) -> dict:
     """ANOTHER WALK FUSED ONLY WHERE THE LOCKED TWIN WAS NOT SEEN WELL (docs/SCAN-PLAN.md 212). `tag`: the new walk's
     frames placed into the solve that stayed, their depth pictures kept (da3() run on them with new_poses()).
     `base_tag`/`locked`: the first walk's kept drawing (out/dense-<locked>.ply, each point with how well it was seen),
@@ -1521,7 +1559,14 @@ def fill(tag: str, base_tag: str, locked: str = "tsdf7", erased_cm: bytes = b"",
             obs_ = [sp_.get(x) for x in nms]; K0_ = np.array(ab_["K"], np.float64)
     except Exception as e:
         print(f"    (the solve's matched points could not be read for the check: {type(e).__name__}: {str(e)[:120]})", flush=True)
-    if obs_ is not None:
+    # (to tell the day's changes apart at the owner's landmarks: `hold` off = the new frames' depth by one number only,
+    # as up to fill9; `twin_was` = the twin drawn into a frame as it was up to fill10)
+    if twin_was:
+        globals()["known_in"] = known_in_was
+        print("    (A TRIAL: the twin drawn into a frame as it was up to fill10.)", flush=True)
+    if not hold:
+        print("    (A TRIAL: the new frames' depth held to the solver's points by ONE number a frame only, as up to fill9.)", flush=True)
+    if obs_ is not None and hold:
         Raw.obs, Raw.K0 = obs_, K0_
         print(f"    EACH NEW FRAME'S DEPTH IS HELD TO THE SOLVER'S OWN MATCHED POINTS PLACE BY PLACE (as the locked walk's was): {sum(1 for o_ in obs_ if o_ is not None and len(o_[0]) >= 8):,} of {N:,} frames have points to hold to; the rest keep their one number.", flush=True)
     held, masks, rows = fill_frames(Raw(), Ks, Ms, L, seenL, far=far, times=tms, obs=obs_, K0=K0_, refine=mend_places)
@@ -1964,7 +2009,7 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
             r = {"depth": da3.remote(fill_from, pn, 1, chunk if 0 < chunk < 99 else 20, far, 0, "depth-anything/DA3NESTED-GIANT-LARGE-1.1", max(280, min(1512, res)))}
             print("  DENSE: " + json.dumps(r["depth"]))
         er = base64.b64decode(json.load(open(erased))["cm"]) if erased and os.path.exists(erased) else b""
-        r["fill"] = fill.remote(fill_from, tag, keep, er, far)
+        r["fill"] = fill.remote(fill_from, tag, keep, er, far, hold=chunk not in (91, 93), twin_was=chunk in (92, 93))      # (dense_chunk 91, 92, 93 with a filling fused again: trials that tell changes apart)
         print("  FILL: " + json.dumps(r["fill"]))
         os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, "dense.ply"), "wb") as f:
