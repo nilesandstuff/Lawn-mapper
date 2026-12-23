@@ -88,12 +88,16 @@ export async function readObject(bucket, key) {
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!token) throw new Error('no CLOUDFLARE_API_TOKEN');
   const base = `${API}/accounts/${await account(token)}/r2/buckets/${bucket}`;
-  for (let t = 0; t < 3; t++) {
+  // (2026-12-23: it asked three times with no wait between, so one spell of the store's rate limit, 429, failed two bench runs at once)
+  let last = 'no answer';
+  for (let t = 0; t < 6; t++) {
+    if (t) await new Promise((ok) => setTimeout(ok, (last === 429 ? Math.min(60000, 8000 * 2 ** (t - 1)) : Math.min(30000, 1000 * 2 ** t)) * (0.75 + Math.random() / 2)));
     const r = await fetch(`${base}/objects/${key.split('/').map(encodeURIComponent).join('/')}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
     if (r?.status === 404) return null;
-    if (r?.ok) return Buffer.from(await r.arrayBuffer());
+    last = r?.status || 'no answer';
+    if (r?.ok) { const b = await r.arrayBuffer().catch(() => null); if (b) return Buffer.from(b); last = 'cut short'; }
   }
-  throw new Error(`the object could not be read from ${bucket}`);
+  throw new Error(`the object could not be read from ${bucket} (${last}, asked six times)`);
 }
 
 async function main() {
