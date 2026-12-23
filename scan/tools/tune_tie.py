@@ -10,8 +10,12 @@ So one turn, one shift and one size join the two, from thousands of moments of f
     What is left, walk by walk, is itself a result: how far a walk as shipped stands from where it was.
   - TILT from gravity: each walk's own (the phone knows down), as tune_place.py read it against the twin's upright.
   - HEIGHT from the lidar's ground alone, one number: a walk's own zero is not the lidar's.
-The lidar's answer, given beside it, is a check. SIZE goes into M only when it is surely not 1 (three times its doubt and
-0.3%): then a foot of the twin is M's size of a foot on the map; the log says so.
+The lidar's answer, given beside it, is a check. SIZE is said and left out of M: the twin's size is
+right to about 1% by the owner's tapes, the map's is the lidar's, and a walk the placing drew small is the placing's own
+fault, to be charged to it and not hidden in M (the first trial, three walks: 1.2% small, give or take 0.75).
+HOW ELSE A WALK COULD BE PLACED (docs/TWIN-TUNING.md 6.7): as shipped each 15 m stretch has a turn and shift of its own.
+Beside it, from the SAME stretches and nothing else: one placing held over R metres of walking either way, up to one for
+the whole walk between jumps of the tracking. No twin goes into them, so the live update could do any of them.
 
     python -I scan/tools/tune_tie.py <clean.npz> <sky-points.bin> <out twin-map.json> [--lidar-says twin-map-lidar.json] --walk <raw walk dir> <walk-X.npz> [--walk ...]
     python -I scan/tools/tune_tie.py --selftest
@@ -40,6 +44,12 @@ def say(s):
     print(s[:889], flush=True)
 
 
+def track_of(raw):
+    """The track's records by time: t s, the walk's own count of metres, ..."""
+    tr = np.concatenate([np.fromfile(f, "<f4")[: os.path.getsize(f) // 40 * 10].reshape(-1, 10) for f in P.TL._parts(raw, "track", "bin")]).astype(float)
+    tr = tr[np.isfinite(tr).all(1)]; return tr[np.argsort(tr[:, 0], kind="stable")]
+
+
 def moments(raw, z, step=1.0):
     """Every second near a solved photo: -> t, twin place (n,3), map place [east, north, up of the walk's own zero] (n,3),
     the turn from the twin to the map that moment (rad), the size the map's update gave the walk there, the walk's own up
@@ -47,8 +57,7 @@ def moments(raw, z, step=1.0):
     place = on_map(raw)
     if place is None:
         return None
-    tr = np.concatenate([np.fromfile(f, "<f4")[: os.path.getsize(f) // 40 * 10].reshape(-1, 10) for f in P.TL._parts(raw, "track", "bin")]).astype(float)
-    tr = tr[np.isfinite(tr).all(1)]; tr = tr[np.argsort(tr[:, 0], kind="stable")]; T, odo = tr[:, 0], tr[:, 1]      # t s, the walk's own count of metres
+    tr = track_of(raw); T, odo = tr[:, 0], tr[:, 1]
     t = np.arange(z["t"][0], z["t"][-1], step)
     j = np.clip(np.searchsorted(T, t), 0, len(T) - 1); t, od = T[j], odo[j]
     Ctw, R, cs, near, _, _ = P.moment(z, t)
@@ -100,6 +109,26 @@ def matrix(q, s, d, up, L=np.eye(3)):
     M = np.eye(4); M[:3, :3] = s * R; M[:3, 3] = [d[0], d[1], up]; return M
 
 
+def held_over(raw, z, m, R):
+    """Where the moments m (moments()) would stand on the map if the walk were placed, at each, by one turn and shift
+    fitted to its stretches' own answers over R metres of walking either way (never across a jump of the tracking)."""
+    k = np.clip(np.searchsorted(z["t"], m[:, 0]), 0, len(z["t"]) - 1); cs = z["cs"][k]; a = np.c_[cs[:, 0], -cs[:, 2]]; part = np.cumsum(z["broken"])
+    # the whole path as shipped, a pose a second: the stretches' answers, whether or not a photo is near
+    tr = track_of(raw); place = on_map(raw); t = np.arange(z["t"][0], z["t"][-1], 1.0); j = np.clip(np.searchsorted(z["t"], t), 0, len(z["t"]) - 1); od = np.interp(z["t"][j], tr[:, 0], tr[:, 1])
+    M = [place(float(o)) for o in od]; ok = np.array([x is not None for x in M]); j, od, M = j[ok], od[ok], np.array([x for x in M if x is not None])
+    p = z["cs"][j]; A = np.c_[p[:, 0], -p[:, 2]]; B = np.einsum("nij,nj->ni", M[:, :3, :3], p) + M[:, :3, 3]; B = np.c_[B[:, 0], -B[:, 2]]; om = np.interp(m[:, 0], tr[:, 0], tr[:, 1]); out = np.full((len(m), 2), np.nan)
+    for q in np.unique(part[k]):
+        here = np.flatnonzero(part[k] == q); there = part[j] == q
+        if there.sum() < 8:
+            continue
+        for c in np.unique(np.round(om[here] / 5)) if np.isfinite(R) else [0.]:
+            w = there * (np.exp(-0.5 * ((od - 5 * c) / R) ** 2) if np.isfinite(R) else 1.0); i = here[np.round(om[here] / 5) == c] if np.isfinite(R) else here
+            u = w > 1e-3
+            if u.sum() >= 8:
+                out[i] = go(a[i], *held(A[u], B[u], w[u], size=False, soft=.3, rounds=10))
+    return out
+
+
 def tie(W, say=say):
     """W: {walk: moments()}. -> dict(q, s, d, L, sd...)"""
     ids = list(W); own = [C.REPLAY_OF.get(w, w) for w in ids]
@@ -125,13 +154,10 @@ def tie(W, say=say):
         if (ww > 0).sum() > 50:
             got.append(fit(ww))
     sd = np.std(np.array(got), 0) if len(got) > 20 else np.full(4, np.inf)
-    size, se = math.exp(x[1]), float(sd[1]); use = abs(size - 1) > max(0.003, 3 * se)
-    if not use:
-        x = x1
-    q, s = x[0], math.exp(x[1]) if use else 1.0; d = x[2:] - go(mid[None], q, s, np.zeros(2))[0]
+    size, se = math.exp(x[1]), float(sd[1]); x = x1; q, s = x[0], 1.0; d = x[2:] - go(mid[None], q, s, np.zeros(2))[0]
     e = np.linalg.norm(go(a, q, s, d) - b, axis=1)
     say(f"THE WALKS' PLACES, IN THE TWIN AND ON THE MAP: {len(a):,} moments of {len(ids)} walks within {NEAR_S:.0f} s of a solved photo, {len(np.unique(zo))} zones.")
-    say(f"SIZE: a foot of the twin is {size:.4f} of a foot on the walks' map, give or take {2 * se:.4f}: {'TAKEN INTO THE PLACING' if use else 'not surely other than 1, left out of the placing'}.")
+    say(f"SIZE: a foot of the twin is {size:.4f} of a foot on the walks' map, give or take {2 * se:.4f}: said, and left out of the placing{'' if abs(size - 1) < 3 * se else ' (surely not 1: the walks as placed are drawn ' + ('small' if size < 1 else 'large') + ')'}.")
     alone = []
     for i, w in enumerate(ids):
         k = who == i; qi, si, di = held(a[k], b[k], np.ones(k.sum())); y = go(mid[None], qi, si, di)[0] - x[2:]
@@ -147,34 +173,60 @@ def tie(W, say=say):
     for h in (0, 1):
         k = np.isin(who, [i for i in range(len(ids)) if U.index(own[i]) % 2 == h])
         if k.sum() > 50:
-            y = fit(wt * k, use); sh = math.exp(y[1]) if use else 1.0; halves.append((y[0], sh, y[2:] - go(mid[None], y[0], sh, np.zeros(2))[0]))
+            y = fit(wt * k, False); sh = 1.0; halves.append((y[0], sh, y[2:] - go(mid[None], y[0], sh, np.zeros(2))[0]))
     return dict(q=q, s=s, d=d, size=size, size_sd=se, sd=dict(shift_m=float(max(0.01, np.hypot(*sd[2:]))), turn_deg=math.degrees(sd[0])), L=L, tilt_sd=max(off_),
                 halves=halves, walks=len(U), a=a, b=b, left=C.quantile(e, wt, [.5, .8, .95]))
+
+
+REACH_M = (15., 30., 60., 120., 240., float("inf"))
+
+
+def others(W, Z, r, say=say):
+    """THE SAME STRETCHES HELD OVER MORE WALKING, each against the twin laid by ALL the walks as shipped (one turn, one shift,
+    no size), each walk's own steady shift said apart: what is left is the walk bent by its placing."""
+    rows = []; E = {}
+    for w, m in W.items():
+        raw, z = Z[w]; lv = m[:, 1:4] @ r["L"].T; true = go(np.c_[lv[:, 0], -lv[:, 2]], r["q"], r["s"], r["d"]); own = C.REPLAY_OF.get(w, w); E[w] = [m[:, 4:6] - true] + [held_over(raw, z, m, R) - true for R in REACH_M]
+    n = len(REACH_M) + 1; mid = np.full((len(E), n, 3), np.nan)
+    for i, (w, e) in enumerate(E.items()):
+        ok = np.all([np.isfinite(x).all(1) for x in e], 0)
+        for k, x in enumerate(e):
+            d = np.linalg.norm(x[ok], axis=1); mid[i, k] = [np.median(d), np.percentile(d, 95), np.median(np.linalg.norm(x[ok] - np.median(x[ok], 0), axis=1))]
+    name = ["as shipped"] + [f"held over {R / FT:.0f} ft" if np.isfinite(R) else "one for the whole walk (between jumps)" for R in REACH_M]
+    say("THE PLACING ITSELF: how far each walk stands from the twin, by how its stretches are held together (inches; the middle, one in twenty, and the middle with the walk's own steady shift taken out):")
+    for k in range(n):
+        say(f"  {name[k]}: " + "; ".join(f"{w} {mid[i, k, 0] / IN:.1f} / {mid[i, k, 1] / IN:.1f} / {mid[i, k, 2] / IN:.1f}" for i, w in enumerate(E)) + f"; ALL WALKS {np.mean(mid[:, k, 0]) / IN:.1f} / {np.mean(mid[:, k, 1]) / IN:.1f} / {np.mean(mid[:, k, 2]) / IN:.1f}")
+    best = []                                              # chosen on the other walks, judged on this one
+    for i in range(len(E)):
+        k = int(np.argmin(np.nanmean(np.delete(mid[:, :, 0], i, 0), 0))) if len(E) > 1 else 0; best.append((k, mid[i, 0, 0] - mid[i, k, 0]))
+    say("  CHOSEN ON THE OTHER WALKS, JUDGED ON EACH: " + "; ".join(f"{w}: {name[k]}, {g / IN:+.1f} in better" for w, (k, g) in zip(E, best)) + ".")
+    return mid
 
 
 def ground_height(T, L, M):
     """ONE number: how far the lidar's ground stands over the twin's laid by M, a vote a 15 ft tile. -> (m, tiles' spread, left (m))"""
     import tune_onmap as TO
+    M = M.copy(); q = TO.laid(M, T.g); first = float(np.nanmedian(L.at(L.ground, q) - q[:, 2])) if len(T.g) else 0.0; M[2, 3] += first      # (ground_rows looks only near the height it is given)
     E, d, tile, _ = TO.ground_rows(T, L, M)
     if len(d) < 50:
-        return 0.0, float("inf"), d
+        return first, float("inf"), d
     d0 = np.median(d); k = np.abs(d - d0) < max(0.3, 4 * 1.4826 * np.median(np.abs(d - d0))); d, tile = d[k], tile[k]
     m = np.array([np.median(d[tile == u]) for u in np.unique(tile) if (tile == u).sum() >= 5])
-    return float(np.median(m)), 1.4826 * float(np.median(np.abs(m - np.median(m)))), m - np.median(m)
+    return first + float(np.median(m)), 1.4826 * float(np.median(np.abs(m - np.median(m)))), m - np.median(m)
 
 
 def main():
     a = sys.argv[1:]
     if "--selftest" in a:
         return selftest()
-    walks = []; says = None
+    walks = []; says = None;
     while "--walk" in a:
         i = a.index("--walk"); walks.append((a[i + 1], a[i + 2])); del a[i:i + 3]
     if "--lidar-says" in a:
         i = a.index("--lidar-says"); says = a[i + 1]; del a[i:i + 2]
     if len(a) != 3 or not walks:
         print(__doc__); return 1
-    W = {}
+    W, Z = {}, {}
     for raw, f in walks:
         w = os.path.basename(f).split("-")[1]
         if not os.path.exists(f):
@@ -182,11 +234,11 @@ def main():
         z = P.load(f); m = moments(raw, z)
         if m is None or len(m) < 30:
             say(f"  walk {w}: {'has no place on the map' if m is None else f'only {len(m)} moments near a photo'}: left out."); continue
-        W[w] = m
+        W[w] = m; Z[w] = (raw, z)
     if len({C.REPLAY_OF.get(w, w) for w in W}) < 2:
         say("NOT PLACED: fewer than two walks to place it by."); json.dump(dict(v=1, ok=False, M=np.eye(4).ravel().tolist(), sd={}, halves=[], size=None, by="photos", said=["too few walks"]), open(a[2], "w")); return 0
     import tune_onmap as TO
-    r = tie(W); T, L = TO.Twin(a[0]), TO.Lidar(np.fromfile(a[1], "<f4").reshape(-1, 6))
+    r = tie(W); others(W, Z, r); T, L = TO.Twin(a[0]), TO.Lidar(np.fromfile(a[1], "<f4").reshape(-1, 6))
     M = matrix(r["q"], r["s"], r["d"], 0.0, r["L"]); up, tiles, left = ground_height(T, L, M); M[2, 3] += up
     say(f"HEIGHT by the lidar's ground: its tiles of 15 ft stand {C.spread_in(left)} (50 / 80 / 95%) from one height; with each walk's gravity for the tilt.")
     f = TO.fit_ground(T, L, M)[0]
@@ -223,7 +275,7 @@ def selftest():
         for _ in range(3):
             x = tie(yard(size=size, bad=bad), say=lambda s: None); p = np.c_[r.uniform(-25, 25, 500), np.full(500, 3.0), r.uniform(-25, 25, 500)]
             M = matrix(x["q"], x["s"], x["d"], 0.0, x["L"]); g = (M[:3, :3] @ (p @ T0.T).T).T + M[:3, 3]; e = np.linalg.norm(g[:, :2] - go(np.c_[p[:, 0], -p[:, 2]], q0, size, d0), axis=1)
-            assert np.median(e) < 4 * max(x["sd"]["shift_m"], .05) and e.max() < .9 and np.abs(g[:, 2] - 3 * x["s"]).max() < .08, (size, bad, np.median(e), e.max(), x["sd"]); assert abs(x["size"] - size) < 0.015
+            assert np.median(e) < .4 + 25 * abs(size - 1) and np.abs(g[:, 2] - 3).max() < .08 and x["s"] == 1.0, (size, bad, np.median(e), e.max(), x["sd"]); assert abs(x["size"] - size) < 0.015
     # M's own convention, and the turn read from two rotations: about up by +0.3, level x -> (cos, sin) with north = -z
     m = matrix(q0, 1.0, d0, 2.0) @ np.array([3.0, 1.0, -2.0, 1.0]); assert np.allclose(m[:2], go(np.array([[3.0, 2.0]]), q0, 1.0, d0)[0]) and abs(m[2] - 3.0) < 1e-9 and np.linalg.det(matrix(q0, 1.0, d0, 2.0)[:3, :3]) > 0
     Q = np.array([[math.cos(.3), 0, math.sin(.3)], [0, 1, 0], [-math.sin(.3), 0, math.cos(.3)]]); v = Q @ np.array([1.0, 0, 0]); assert abs(math.atan2(-v[2], v[0]) - math.atan2(Q[0, 2] - Q[2, 0], Q[0, 0] + Q[2, 2])) < 1e-9 and lean.shape == (3, 3)
@@ -235,6 +287,10 @@ def selftest():
         m = moments(f"{d}/raw-1", P.load(f"{d}/walk-1-x.npz")); L = upright(np.median(m[:, 9:12], 0)); lv = m[:, 1:4] @ L.T; a = np.c_[lv[:, 0], -lv[:, 2]]; q, s, dd = similarity(a, m[:, 4:6], np.ones(len(m)))
         e = np.linalg.norm(go(a, q, s, dd) - m[:, 4:6], axis=1); tq = np.median((m[:, 7] - q + np.pi) % (2 * np.pi) - np.pi)
         assert len(m) > 60 and np.median(e) < .2 and abs(math.degrees(tq)) < 1.0 and abs(s * float(z["size"]) / s1 - 1) < .02, (len(m), np.median(e), math.degrees(tq), s, float(z["size"]))
+        # A WALK BENT BY ITS PLACING: each stretch put down 8 in out by itself. Held over the whole walk most of that is gone, and it is said
+        r2 = np.random.default_rng(5); json.dump(dict(windows=[dict(c=c_, M=dict(theta=th + r2.normal(0, .005), tx=4.0 + r2.normal(0, .2), ty=-7.0 + r2.normal(0, .2), s=1.0)) for c_ in np.arange(0, 2000, 15.0)]), open(f"{d}/raw-1/onref.json", "w"))
+        z = P.load(f"{d}/walk-1-x.npz"); m = moments(f"{d}/raw-1", z); W = {"1": m, "2": m.copy()}; mid = others(W, {w: (f"{d}/raw-1", z) for w in W}, tie(W, say=lambda s: None), say=lambda s: None)
+        assert mid[0, 0, 0] > .12 and mid[0, -1, 0] < .75 * mid[0, 0, 0], mid[0, :, 0]
     print("tune_tie: ok")
 
 
