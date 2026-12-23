@@ -1312,6 +1312,30 @@ def against(lot, S, O, t, k, on0, J0, J, on, stood):
             b_ = (x["was"] == 2) & f; z_, l_ = off(S, np.arange(len(lot.g)), x["ground"])[0][b_], e[b_]; O["maps"][nm]["believes"] = [int((x["was"] == 2).sum()), int(b_.sum()), float((np.abs(z_) > GOOD).mean()), float((np.abs(z_) > GROSS).mean()), float((np.abs(l_) > GOOD).mean()), float((np.abs(l_) > GROSS).mean())]
             say(f"   THE REAL RULE, THE WALKS HELD {nm.upper()} (poolPasses held '{ONE_WAY[nm]}'): believes {int((x['was'] == 2).sum()):,} sq ft; of the {int(b_.sum()):,} the twin can judge over 2 in {(np.abs(z_) > GOOD).mean():.0%}, over 6 in {(np.abs(z_) > GROSS).mean():.1%}; the lidar on the same squares {(np.abs(l_) > GOOD).mean():.0%} and {(np.abs(l_) > GROSS).mean():.1%}.")
         say(f"   WHAT THE MAPS THEN GET (fuseGround), {nm}: " + "; ".join(f"{w} {v[0]:,} sq ft judged, half an inch or more nearer the twin than the lidar on {v[1]:.0%} and farther on {v[2]:.0%}, {v[3] / IN:.1f} in on 80% against the lidar's {v[4] / IN:.1f}" for w, v in r.items() if w != "believes") + ".")
+        if nm in ONE_WAY or nm == "today's rule":
+            O["maps"][nm]["easing"] = easing(S, lot, x, say, f", {nm}")
+
+
+def easing(S, lot, x, say, nm=""):
+    """HOW FAR FROM A BELIEVED SQUARE ITS CORRECTION IS STILL WORTH HAVING. fuseGround gives a square nobody's walk decided the lidar's ground plus
+    the correction (walk less lidar) of the nearest believed square: whole for 2 squares, let go over 6 more. Here each such square the twin
+    can judge gets 0, a quarter, half, three quarters and all of it, by how far off it is; the nearest square's own, and the mean of the believed
+    squares within 2 of that one (one square's own error is not the ground's)."""
+    from scipy import ndimage as nd
+    W = ((x["was"] == 2) & np.isfinite(lot.g) & np.isfinite(x["ground"])).reshape(lot.h, lot.w); c = np.where(W, (x["ground"] - lot.g).reshape(W.shape), 0.)
+    if W.sum() < 30:
+        return None
+    d, (r, q) = nd.distance_transform_edt(~W, return_indices=True); disc = np.hypot(*np.mgrid[-2:3, -2:3]) <= 2.3
+    mean = nd.convolve(c, disc.astype(float), mode="constant") / np.maximum(1, nd.convolve(W.astype(float), disc.astype(float), mode="constant")); inside = nd.binary_closing(np.pad(W, 4), disc, iterations=1)[4:-4, 4:-4] & ~W
+    d, one, many, inside = d.ravel(), c[r, q].ravel(), mean[r, q].ravel(), inside.ravel(); k0 = np.arange(len(lot.g)); e0, no = off(S, k0, lot.g); f = S.judge & np.isfinite(e0) & ~no & ~W.ravel(); out = {}
+    p8 = lambda v: float(np.quantile(np.abs(v), .8)) / IN; T = (0, .25, .5, .75, 1); say(f"   HOW FAR A BELIEVED SQUARE'S CORRECTION CARRIES{nm}: off the twin on 80%, in, with none / a quarter / half / three quarters / all of it added to the lidar:")
+    for what, m in (("in a gap among them", inside), *((f"{a:g}-{b:g} ft off" if a else f"next to one", ~inside & (d > a) & (d <= b)) for a, b in ((0, 1.5), (1.5, 2.5), (2.5, 4), (4, 6), (6, 9), (9, 14), (14, 25)))):
+        k = k0[m & f]
+        if len(k) < 60:
+            continue
+        r_ = [[p8(off(S, k, lot.g[k] + t * v[k])[0]) for t in T] for v in (one, many)]; out[what] = [len(k), *r_]
+        say(f"     {what} ({len(k):,} sq ft): the nearest one's " + " / ".join(f"{v:.1f}" for v in r_[0]) + "; the mean of those round it " + " / ".join(f"{v:.1f}" for v in r_[1]) + ".")
+    return out
 
 
 def faults(Ws, ids, lot, S, TT, pooled, Q, O, k, on0, J0):
