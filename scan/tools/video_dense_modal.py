@@ -1978,6 +1978,20 @@ def things(tag: str, score: float = 0.5, grow: int = 16, far: int = 120) -> dict
     return out
 
 
+def erased_cm(j) -> bytes:
+    """What the owner rubbed out of a view, as the page keeps it (scan/public/reference-erased.js; the same reading as
+    video_ref.erased_cm): v 1 {"cm"}, v 2 {"z": gzip of each Int32 triplet less the one before}. -> Int32 triplets, bytes."""
+    import base64
+    import gzip
+    import numpy as np
+    if isinstance(j, dict) and isinstance(j.get("z"), str):
+        d = np.frombuffer(gzip.decompress(base64.b64decode(j["z"])), "<i4")
+        return np.cumsum(d[: len(d) // 3 * 3].reshape(-1, 3).astype(np.int64), axis=0).astype("<i4").tobytes()
+    if isinstance(j, dict) and isinstance(j.get("cm"), str):
+        return base64.b64decode(j["cm"])
+    return b""
+
+
 @app.local_entrypoint()
 def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", stride: int = 2, chunk: int = 0, far: float = 20.0, limit: int = 0, res: int = 504, keep: str = "", again: int = 0,
          fill_from: str = "", erased: str = ""):
@@ -2008,7 +2022,7 @@ def main(tag: str, poses: str, model: str = "mapanything", out: str = "dense", s
         else:
             r = {"depth": da3.remote(fill_from, pn, 1, chunk if 0 < chunk < 99 else 20, far, 0, "depth-anything/DA3NESTED-GIANT-LARGE-1.1", max(280, min(1512, res)))}
             print("  DENSE: " + json.dumps(r["depth"]))
-        er = base64.b64decode(json.load(open(erased))["cm"]) if erased and os.path.exists(erased) else b""
+        er = erased_cm(json.load(open(erased))) if erased and os.path.exists(erased) else b""
         r["fill"] = fill.remote(fill_from, tag, keep, er, far, hold=chunk not in (91, 93), twin_was=chunk in (92, 93))      # (dense_chunk 91, 92, 93 with a filling fused again: trials that tell changes apart)
         print("  FILL: " + json.dumps(r["fill"]))
         os.makedirs(out, exist_ok=True)

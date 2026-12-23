@@ -132,6 +132,21 @@ def read_model(d):
     return cams, np.array(xyz, np.float64).reshape(-1, 3), np.array(rgb, np.uint8).reshape(-1, 3), np.array(err), np.array(seen)
 
 
+def erased_cm(j):
+    """WHAT THE OWNER RUBBED OUT OF A VIEW, as the page keeps it (scan/public/reference-erased.js) -> the points as bytes,
+    three little-endian Int32 a point, cm in the walk's frame. v 1: {"cm": base64 of those}. v 2 (2026-12-23, since
+    468,000 points filled a part the old way): {"z": base64 of gzip of each triplet less the one before it}."""
+    import base64
+    import gzip
+    if isinstance(j, dict) and isinstance(j.get("z"), str):
+        d = np.frombuffer(gzip.decompress(base64.b64decode(j["z"])), "<i4")
+        d = d[: len(d) // 3 * 3].reshape(-1, 3).astype(np.int64)
+        return np.cumsum(d, axis=0).astype("<i4").tobytes()
+    if isinstance(j, dict) and isinstance(j.get("cm"), str):
+        return base64.b64decode(j["cm"])
+    return b""
+
+
 def read_ply(path):
     """A binary little-endian PLY of points (COLMAP's fused.ply): xyz (n,3) float64, rgb (n,3) uint8."""
     with open(path, "rb") as f:
@@ -1522,7 +1537,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
         try:
             import base64
             ej = json.load(open(erased))
-            E = np.frombuffer(base64.b64decode(ej["cm"]), "<i4").reshape(-1, 3) / 100.0
+            E = np.frombuffer(erased_cm(ej), "<i4").reshape(-1, 3) / 100.0
             if len(E):
                 et = cKDTree(E)
                 gd = np.isfinite(et.query(dref, k=1, distance_upper_bound=0.012, workers=-1)[0]) if len(dref) else np.zeros(0, bool)

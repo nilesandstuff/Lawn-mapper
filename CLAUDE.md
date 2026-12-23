@@ -338,7 +338,13 @@ curious about how Metashape would handle these videos. Is that something worth t
 mobile, and is there a free trial?" (Answered: desktop only; a 30-day full trial; whether it can be run without a
 screen on a rented machine under the trial is not known.) SO THE OWNER IS NOT TO BE ASKED TO HUNT FAULTS VIEW BY VIEW: a
 change is checked here first by a measure that needs no look (the tape points as landmarks, the ground's layering),
-and a view is sent when the measures say it is better. AND THE DECK SLATS smoothed into a wall by the
+and a view is sent when the measures say it is better. AND THE ERASING OF fill15 (the owner, 2026-12-23): "I did as
+much erasing as I can do. There's a little bit of static ground dots remaining, but it was too difficult to keep going
+with the way the dots are positioned... I accidentally created a few gaps in the ground and a shrub with some
+misplaced swipes that i didn't notice until later... So i don't want to undo everything else I've done. Can you give me
+a return brush? And do something about how buggy the page is? And move the brush/eraser tools to the very top of the
+page just under the viewer so I don't have to keep scrolling up and down". So what the owner rubbed out in fill15 is
+kept (erased-reference-fill15.json on the locked walk's twin) and fill15 is not made again under that name. AND THE DECK SLATS smoothed into a wall by the
 fuse's slant change (tsdf4 to tsdf7) are "an acceptable cost": "not good enough to be worth trying to get back to, so
 we'll leave it alone".
 

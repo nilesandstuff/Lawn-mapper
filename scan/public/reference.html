@@ -9,7 +9,11 @@
   body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #0b1220; color: #e2e8f0; }
   main { max-width: 1100px; margin: 0 auto; padding: 10px; }
   a { color: #7dd3fc; }
-  #stage { position: relative; width: 100%; height: 66vh; border-radius: 10px; overflow: hidden; background: #05080f; touch-action: none; }
+  #stage { position: relative; width: 100%; height: 60vh; min-height: 280px; border-radius: 10px; overflow: hidden; background: #05080f; touch-action: none; }
+  .top { margin: 2px 0 6px; }
+  .row.tight { margin: 6px 0 4px; gap: 6px 8px; }
+  #tools .say { font-weight: 600; font-size: .9rem; min-height: 1.3em; margin: 2px 0; }
+  #tools button.small { padding: 9px 13px; }
   #stage canvas { display: block; width: 100%; height: 100%; }
   [hidden] { display: none !important; }
   .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 8px 0; }
@@ -28,10 +32,34 @@
 </head>
 <body>
 <main>
-  <p><a href="/">&larr; Yard AR</a></p>
-  <strong>A walk's video solved together, beside the app's own points</strong> <span class="dim" id="status">Reading…</span>
+  <p class="top"><a href="/">&larr; Yard AR</a> &nbsp; <strong>A walk's video solved together</strong> <span class="dim" id="status">Reading…</span></p>
   <div id="stage"></div>
-  <p class="dim" id="numbers"></p>
+  <!-- THE BRUSHES STAND RIGHT UNDER THE PICTURE (the owner, 2026-12-23: "move the brush/eraser tools to the very top of the
+       page just under the viewer so I don't have to keep scrolling up and down") -->
+  <div id="tools">
+    <div class="row tight">
+      <button type="button" id="erase" aria-pressed="false" class="small">Rub out</button>
+      <button type="button" id="erase-back" aria-pressed="false" class="small">Put back</button>
+      <button type="button" id="erase-undo" class="small" disabled>Undo</button>
+      <button type="button" id="measure" aria-pressed="false" class="small">Measure</button>
+    </div>
+    <div class="row tight" id="erase-row" hidden>
+      <label>Reach <input type="range" id="reach" min="0" max="100" value="35"> <span class="dim" id="reach-say"></span></label>
+      <label>Brush <input type="range" id="brush" min="8" max="60" value="24"></label>
+    </div>
+    <div class="say" id="erase-say"></div>
+    <div class="say" id="measure-say"></div>
+  </div>
+  <div class="row" id="tape-row" hidden>
+    <label>The tape said <input type="number" id="tape-ft" inputmode="decimal" min="0" step="1" class="num"> ft <input type="number" id="tape-in" inputmode="decimal" min="0" step="0.1" class="num"> in</label>
+    <label>What it is <input type="text" id="tape-note" maxlength="80" placeholder="optional" class="txt"></label>
+    <button type="button" id="tape-save" class="small">Save this measurement</button>
+    <span class="dim" id="tape-say"></span>
+  </div>
+  <div class="row">
+    <label>Hide above <input type="range" id="hmax" min="1" max="61" value="61"> <span id="hmax-say">nothing hidden</span></label>
+    <label>Dots <input type="range" id="size" min="1" max="12" value="3"></label>
+  </div>
   <div class="row" id="layers"></div>
   <div class="row">
     <label>Colour by <select id="colour">
@@ -41,32 +69,14 @@
     </select></label>
     <label id="far-row" hidden>Scale <input type="range" id="far" min="2" max="36" value="12"> <span id="far-say">red at 12 in or more</span></label>
   </div>
-  <div class="row">
-    <label>Hide above <input type="range" id="hmax" min="1" max="61" value="61"> <span id="hmax-say">nothing hidden</span></label>
-    <label>Dots <input type="range" id="size" min="1" max="12" value="3"></label>
-  </div>
-  <div class="row">
-    <button type="button" id="measure" aria-pressed="false" style="font:inherit;padding:8px 11px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#e2e8f0">Measure between two points</button>
-    <strong id="measure-say"></strong>
-  </div>
-  <div class="row">
-    <button type="button" id="erase" aria-pressed="false" class="small">Rubber: rub points out</button>
-    <strong id="erase-say"></strong>
-  </div>
-  <div class="row" id="erase-row" hidden>
-    <label>Reach <input type="range" id="reach" min="0" max="100" value="35"> <span id="reach-say"></span></label>
-    <label>Rubber's size <input type="range" id="brush" min="8" max="60" value="24"></label>
-    <button type="button" id="erase-undo" class="small" disabled>Undo the last stroke</button>
-    <button type="button" id="erase-all" class="small" disabled>Put everything back</button>
-  </div>
-  <div class="row" id="tape-row" hidden>
-    <label>The tape said <input type="number" id="tape-ft" inputmode="decimal" min="0" step="1" class="num"> ft <input type="number" id="tape-in" inputmode="decimal" min="0" step="0.1" class="num"> in</label>
-    <label>What it is <input type="text" id="tape-note" maxlength="80" placeholder="optional" class="txt"></label>
-    <button type="button" id="tape-save" class="small">Save this measurement</button>
-    <span class="dim" id="tape-say"></span>
-  </div>
+  <p class="dim" id="numbers"></p>
   <div id="tapes"></div>
   <p class="dim" id="tapes-sum"></p>
+  <details>
+    <summary>Put back everything that was rubbed out</summary>
+    <p class="dim">Every point rubbed out of this view comes back at once. It cannot be undone. To put back only a part, use <b>Put back</b> under the picture.</p>
+    <button type="button" id="erase-all" class="small" disabled>Put everything back</button>
+  </details>
   <details>
     <summary>What this is</summary>
     <p class="dim">The walk's recorded video, every camera position worked out together from the pictures alone, with no help from the phone's tracking. It is laid on the walk by one turn, one shift and one size for the whole walk, so where the app's points sit away from the video's, the app wandered or its depth was off. Tick <b>the app's points, with the video's camera poses</b> to see the same depth with the wander taken out. One finger turns, two fingers move and zoom.</p>

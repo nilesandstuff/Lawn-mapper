@@ -20,7 +20,7 @@ import { decodeThings, encodeThings } from '../lib/things.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-export const MAX_PART = 8 * 1024 * 1024;
+export const MAX_PART = 16 * 1024 * 1024;      // (8 MB until 2026-12-23: what the owner rubs out of a view of nine million points is one part)
 export const PART = /^(meta|live|end|splat|fixed|inspect|consensus|thermal-notes|thermal-placement|thermal-snap|view|seg|seg-names|mend|trunks|plants|plants-phone|built|start|owner-trunks|onref|mapwalks|planes|tapes)\.json$|^(inspect-points|view-rgb|view-kind|view-dense|view-mended|erased|mapcloud)\.bin$|^(cloud|track|labels|weak|weaklabels)-\d{4}\.bin$|^(keys|feet|pts|near)-\d{4}\.json$|^key-\d{4}\.(jpg|depth|sdepth|rdepth|sem)$|^splat\.splat$|^splat-compare\.jpg$|^mesh\.bin$|^seg-\d{4}\.png$|^segments-[a-z-]{1,40}\.(png|jpg)$|^study-[a-z0-9]{1,24}(\.json|-[a-z0-9-]{1,60}\.(png|jpg))$|^fix\.json$|^fix-\d{4}\.png$|^reference-[a-z0-9]{1,24}(-[a-z0-9]{1,24})?\.(bin|json)$|^erased-reference-[a-z0-9-]{1,49}\.json$/;
 export const WALK = /^[0-9a-zA-Z_-]{1,40}$/;
 const INDEX = 'index/twins.json', INDEX_MS = 30 * 60 * 1000;

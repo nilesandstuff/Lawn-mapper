@@ -10695,3 +10695,34 @@ NOT KNOWN: what the like-weighted double layers of the worse fifth of ground sta
 locked ground and was left out held anything real (a bench, a low step).
 MODAL: five more fusings from the kept depth (fill14, three trials, fill15) about $1.25. RUNNING TOTAL ABOUT $45.05
 of $65.
+
+212, continued (2026-12-23): THE OWNER'S ERASING IN fill15, A BRUSH THAT PUTS BACK, AND THE PAGE. The owner (CLAUDE.md
+has the words) rubbed out what could be rubbed out in fill15, left "a little bit of static ground dots", made "a few
+gaps in the ground and a shrub with some misplaced swipes", and asked for "a return brush", for the page to be less
+"buggy", and for the tools "just under the viewer".
+HARD, what was wrong in the page (read in the code, scan/public/reference-view.js):
+  - the picture was drawn 60 times a second whether or not anything moved (9 million dots a frame on a phone);
+  - each stroke went over every dot twice, and the rubbed-out ones were counted twice more after it;
+  - the first finger of a pinch rubbed out a dab before the second finger landed (the likely "misplaced swipes");
+  - a finger-lift the page missed could leave the rubber dead until a reload;
+  - the erased file was plain base64 of 12 bytes a point and the twin route takes 8 MB, so past about 468,000 points a
+    stroke was NOT KEPT and nothing said so loudly;
+  - two saves could be on the wire at once and land out of order.
+WHAT IS BUILT:
+  - "Put back" beside "Rub out": while it is on, what was rubbed out shows again (yellow within the reach, violet
+    beyond it) and a drag restores it. Undo takes back a stroke of either kind (the last 60). "Put everything back"
+    is in a folded box at the bottom, away from the thumb.
+  - The tools (Rub out, Put back, Undo, Measure, Reach, Brush) sit straight under the picture; the picture is 60% of
+    the screen's height.
+  - The picture is drawn only when something changes. A stroke waits for 4 px of movement or a tenth of a second; a
+    second finger within 0.6 s takes the stroke back whole (so turning the picture cannot rub out); one pass over the
+    dots a stroke.
+  - Saves go one at a time, and when the page is hidden. The file is v2 {v:2, made, n, z}: each point's cm triplet
+    less the one before, gzipped (scan/public/reference-erased.js; the old v1 is still read, by the page and by
+    video_ref.py / video_dense_modal.py erased_cm). 600,000 points come to under 6 letters a point in the test; the
+    twin route's part size is 16 MB; over the cap the page says "NOT KEPT" in so many words.
+  - Checked in a phone-sized browser with touch (Playwright, not the owner's phone): the buttons are on screen without
+    scrolling; strokes rub out; a pinch and a late pinch leave the count alone; Put back restores; Undo reverses
+    both; a reload shows the same count; a save of 80,000 points is about 6 KB.
+NOT KNOWN: whether it is smooth on the owner's phone (a desktop browser says nothing of that); what else the owner
+meant by "buggy".
