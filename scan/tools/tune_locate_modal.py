@@ -58,7 +58,7 @@ NKP = 1536
 img = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("git", "libgl1", "libglib2.0-0")
-    .pip_install("torch==2.6.0", "torchvision==0.21.0", "numpy<2.3", "pillow", "scipy", "timm==1.0.15", "poselib==2.0.4", "opencv-python-headless", "huggingface_hub")
+    .pip_install("torch==2.6.0", "torchvision==0.21.0", "numpy<2.3", "pillow", "scipy", "timm==1.0.15", "poselib==2.0.4", "opencv-python-headless", "huggingface_hub==0.29.3")
     .run_commands("pip install git+https://github.com/cvg/LightGlue.git@5a650c444718caffc2669dc0094cde908f42dd73")
     .env({"HF_HOME": "/w/hf", "TORCH_HOME": "/w/torch"})
 )
