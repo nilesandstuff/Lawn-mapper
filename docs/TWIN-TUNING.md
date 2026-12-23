@@ -13,15 +13,21 @@ Nothing here names a place.
 
 ## 0. In a few lines (kept current)
 
-(2026-12-23, evening UTC) No live rule has been changed by the twin yet. What it has said so far:
-  - The phone's depth is far better than was thought: under 1% of itself over a walk once the page's lag is out, and the lag
-    CAN be taken out of the old walks (6.4). That alone makes the walks' grounds agree much better (6.8).
-  - The phone's own path is good, 4 to 11 in over a whole walk; OUR PLACING of it on the map is worse, 15 in, because each
-    stretch is matched alone to a reference that is itself bent by about 8 in (6.7, 6.10). Holding the stretches together did
-    not pass its mark. All the walks laid on one another at once is being built.
-  - The twin: ground and walls to about an inch, trunks and crowns poor (6.5). It can hardly say "empty" among bare trees, so
-    plants cannot be judged yet (6.9). Being built.
-  - Four plain faults on the way to the maps are mended with a way back (5b), not yet in any map.
+(2026-12-23, late evening UTC) NOTHING THE MAPS ARE MADE BY HAS CHANGED LIVE YET, but for plain faults mended (5b, 6.4) and the easing of 6.22,
+which the maps take when they are next made. What the twin has said:
+  - WHAT WAS WRONG MOST WAS OUR PLACING, not the phone. The phone's own path is good, 4 to 11 in over a whole walk (6.7), and its depth
+    is under 1% of itself off once the page's old lag is taken out, which it can be (6.4, 6.14). But each walk was matched by stretches
+    to a reference itself bent by about 8 in, and stood 7 to 21 in off (6.10).
+  - THE CURE: the walks tied to one another by their own photos (nothing of the twin or the lidar in it) and solved all at once: 3 to 8 in off on the
+    second lot; on the first lot, which has no twin, places seen on two walks go from 17 in apart to under 7 (6.19). It is built into the
+    map's update behind a switch, off until the bench has made both lots' maps by that very step (6.23).
+  - THE GROUND: with the walks so laid, what they are believed on beats the lidar's for the first time: as good at 2 in, ten times fewer
+    places over 6 in off (6.20). Beside believed ground the walks' word is worth half of itself for 4 ft, then nothing (6.22).
+  - WALLS "bulge" because walks that disagree are laid over one another, not because of the depth (6.16); laid together they agree better.
+  - PLANTS: a third to a half of what the walks add to the lidar's stands in air the twin saw empty (6.18, 6.19); leaving out what was seen
+    from far mends that and spoils the light on the lawn, so it is not done (6.22). Not solved.
+  - THE LIDAR (6.13): its ground is good to an inch in the open and 5 to 12 in off beside steps; it was flown nine years before the walks.
+  - THE TWIN'S OWN LIMITS: ground and walls to about an inch; crowns poorly seen, and it can say "empty" of a sixth of the cells (6.5, 6.18).
 
 ## 1. What is compared with what
 
