@@ -412,11 +412,9 @@ def picture_walk(mapd, rawd, grids, names=None):
     """A walk from before the near looks: each picture's plane through its own sure ground near the feet, as surfaces.py fits it.
     grids: the folder of the .rdepth and .sem (the walk's own, or tune_lag.py's mended ones). -> cells, looks, or None"""
     j = [k for p in TP.TL._parts(mapd, "keys", "json") for k in json.load(open(p))]; tr = SS.read_track(mapd); whole = np.isfinite(tr).all(1); said = SS.pose_keys(j, tr[whole])
-    # (surfaces.py hands pose_keys the track WITH the records no stretch could place, which are not numbers: one beside a picture and the
-    # middle is not a number either, and every picture of the walk would be read inside out)
-    bad = False
-    if (~whole).any():
-        q = [dict(k) for k in j]; SS.pose_keys(q, tr); bad = any(not np.allclose(a["c2w"], b["c2w"]) for a, b in zip(q, j))
+    # (until 2026-12-23 a record no stretch could place, which is not a number, turned every picture of the walk inside out when it lay
+    # beside one of them: segment_study.pose_keys, since mended. `bad`: a walk whose maps of before then have that in them)
+    bad = bool((~whole).any() and len(j) and (~np.isfinite(SS.cam_at(tr, np.array([k["t"] for k in j]))).all(1)).any())
     raw = {}
     if rawd:
         q = [k for p in TP.TL._parts(rawd, "keys", "json") for k in json.load(open(p))]; SS.pose_keys(q, SS.read_track(rawd)); raw = {k["name"]: k for k in q}
@@ -1030,7 +1028,7 @@ def run(clean, twin_map, lidar, out, walks, raw=(), placed=(), mend=(), passes=N
         Ws.append(W)
         say(f"  walk {wid}: {len(W['L']['t']):,} looks by {W['kind']}, {len(W['own'][0]):,} sq ft in {len(np.unique(W['P']['s']))} stretches" + (f" (the whole walk); put on the map from {'its folder there' if mapd else 'its raw parts by onref.json'}") + ("" if pl else "; its photos' path not given") + ".")
         if W["bad"]:
-            say("    A LIVE FAULT: a track record no stretch could place makes segment_study.pose_keys read this walk's pictures INSIDE OUT (its middle is then not a number); here they are read the right way.")
+            say("    A FAULT MENDED 2026-12-23: a track record no stretch could place made segment_study.pose_keys read this walk's pictures INSIDE OUT; maps made before then have that in them, here they are read the right way.")
     if not Ws:
         say("  No walk could be read: nothing done."); json.dump(O, open(out, "w")); return O
     ids, Q = [W["id"] for W in Ws], list(range(len(Ws))); O["order"] = ids; stood = np.unique(np.concatenate([W["P"]["k"] for W in Ws])); on = np.zeros(len(lot.g), bool); on[stood] = True
@@ -1587,7 +1585,7 @@ def selftest():
             assert j_.sum() > 500 and (a.judge == b.judge).all() and np.array_equal(a.u[a.judge], b.u[a.judge]) and (a.beside[a.judge] == b.beside[a.judge]).all() and np.array_equal(a.deck_half, b.deck_half), "the lock box leaks"
         # what the twin's own error adds to a share is told from the walks' (7% over the mark, read as 14% through an error of 0.8 in)
         r = np.random.default_rng(1); e_ = np.full(60000, .8 * IN); x = r.normal(0, 1.1 * IN, 60000); y = x + r.normal(0, .8 * IN, 60000); assert np.mean(np.abs(y) > GOOD) > .13 and abs(bare(y, np.zeros(60000, bool), e_, np.ones(60000), GOOD) - np.mean(np.abs(x) > GOOD)) < .025
-        # a track record no stretch could place, beside a picture: surfaces.py's reader turns the walk inside out, this one does not
+        # a track record no stretch could place, beside a picture: surfaces.py's reader turned the walk inside out until 2026-12-23; read rightly now, and said
         m = YA["walks"][3]; f = f"{m}/track-0000.bin"; a = np.fromfile(f, "<f4").reshape(-1, 10); t = json.load(open(f"{m}/keys-0000.json"))[5]["t"]; was = picture_walk(m, None, m)
         a[np.abs(a[:, 0] - t) < .16, 2:5] = np.nan; a.tofile(f); now = picture_walk(m, None, m); assert not was[2] and now[2] and np.allclose(was[0]["h"], now[0]["h"])
         # 2. NOTHING PLANTED, and the walks put on the map from their raw parts by onref.json
