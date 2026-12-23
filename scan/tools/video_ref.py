@@ -759,9 +759,38 @@ def one_ground(Fp, Fseen, Fc, extras, L, cell=0.06, gap=0.25, near=0.08, sub=0.0
         inside = (lo + k < ns) & (scol[j] == colF) & (yF >= ymin[j] - cell) & (yF <= ymax[j] + cell) & ~tall[j]
         drop |= inside & locked[j]
         scrap |= inside & ~locked[j] & (mine != j)
-    sheet = (mine >= 0) & ~locked[np.maximum(mine, 0)] & ~tall[np.maximum(mine, 0)] & ~drop
-    scrap &= ~sheet & ~drop
-    keep = ~drop & ~scrap & ~sheet
+    # A SHEET THAT FLOATS OVER OR UNDER LOCKED GROUND (2026-12-22, the owner, of the ground drawn as one: "There's still
+    # a few floating patches of ground both above and below locked ground. So the new ground seems to have done poorly
+    # in areas that were already well seen"; and of how the second capture was walked there: "I angled the camera much
+    # higher on average... The ground genuinely did get less looks overall"). A thin stack of new points whose own
+    # height stands off the locked lying boxes within a foot of it across the ground, by more than 4 in and half the
+    # distance to them (so ground that carries a locked lawn ON, up a slope or down, is kept), and by under 40 in (a
+    # roof over a lawn is another thing): left out. The locked walk saw the ground there and the new one did not see
+    # it well.
+    floaty = np.zeros(ns, bool)
+    try:
+        from scipy.spatial import cKDTree as _KT
+        Lg = L[lyL]
+        if len(Lg) > 50:
+            qg = np.floor(Lg / cell).astype(np.int64)
+            _, fi_ = np.unique(qg, axis=0, return_index=True)
+            Lg = Lg[fi_]
+            cand = np.flatnonzero(~locked & ~tall & (S["1"] > 0))
+            if len(cand):
+                dd_, ii_ = _KT(Lg[:, [0, 2]]).query(np.stack([x0[cand], z0[cand]], 1), k=min(12, len(Lg)), distance_upper_bound=0.30, workers=-1)
+                okn = np.isfinite(dd_)
+                dH = np.abs(Ym[cand][:, None] - Lg[np.minimum(ii_, len(Lg) - 1), 1])
+                by_ = okn & (dH < 1.0)
+                on_ = by_ & (dH <= 0.10 + 0.5 * np.where(okn, dd_, 0.0))
+                floaty[cand] = by_.any(1) & ~on_.any(1)
+    except Exception:
+        pass
+    fl = (mine >= 0) & floaty[np.maximum(mine, 0)]
+    sheet = (mine >= 0) & ~locked[np.maximum(mine, 0)] & ~tall[np.maximum(mine, 0)] & ~drop & ~fl
+    scrap &= ~sheet & ~drop & ~fl
+    keep = ~drop & ~scrap & ~sheet & ~fl
+    said["floating"] = int(fl.sum()); said["floating_stacks"] = int(floaty.sum())
+    said["gone"] = (Fp[drop | fl], Fc[drop | fl])
     # the sheets' points moved to the plane, one kept a `sub` square of a stack
     ish = np.flatnonzero(sheet)
     sI = mine[ish]
@@ -1520,7 +1549,7 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
             if "lying" in og_:
                 print(f"  THE GROUND IN ONE LAYER (sheets that lie down: ground, a deck's floor, a low roof; no angle asked, a box lies down when 18 of the 25 columns round it hold one at its level): of {og_['offered']:,} points offered, {og_['lying']:,} lie on such a sheet (of the locked twin's {og_['of_locked']:,}, {og_['locked_lying']:,}). "
                       f"Where a locked sheet lies in the same column within 10 in of height, the locked one stands and the new points there are left out: {og_['on_locked']:,}. The rest, {og_['sheets_from']:,} points in {og_['stacks']:,} stacks (a stack's thickness, bottom layer to top: {og_['thick_in'][0]} in in the middle, {og_['thick_in'][1]} on 80%, {og_['thick_in'][2]} on 95%), "
-                      f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points. HOW MUCH OF THAT WAS LAYERS (a stack's points measured from the plane fitted there, the span left; one clean sheet reads next to nothing): {og_.get('off_plane_in', [0, 0, 0])[0]} in in the middle, {og_.get('off_plane_in', [0, 0, 0])[1]} on 80%, {og_.get('off_plane_in', [0, 0, 0])[2]} on 95%; over 2 in for {100 * og_.get('layered', 0):.0f}% of the stacks" + (f" (stacks drawn mostly from cameras the app's motion carried, {og_['carried'][0]:,}: {og_['carried'][1]} / {og_['carried'][2]} / {og_['carried'][3]}, over 2 in {100 * og_['carried'][4]:.0f}%; the rest, {og_['not_carried'][0]:,}: {og_['not_carried'][1]} / {og_['not_carried'][2]} / {og_['not_carried'][3]}, over 2 in {100 * og_['not_carried'][4]:.0f}%)" if "carried" in og_ else "") + (f". WHAT THE LAYERS ARE MADE OF: over only the points with a weight of 1 or more ({og_['w10'][0]:,} stacks hold three): {og_['w10'][1]} / {og_['w10'][2]} / {og_['w10'][3]}, over 2 in {100 * og_['w10'][4]:.0f}%; of 0.6 or more ({og_['w06'][0]:,}): {og_['w06'][1]} / {og_['w06'][2]} / {og_['w06'][3]}, over 2 in {100 * og_['w06'][4]:.0f}%. Of a stack's whole weight, the share within an inch of its heaviest height: {og_['one_height_share'][1]} in the middle stack, {og_['one_height_share'][0]} for the worse fifth, {og_['one_height_share'][2]} for the better fifth" if "w10" in og_ else "") + f"; scraps of other layers in those columns left out: {og_['scraps']:,}. A stack over 12 in tall (a wall, a trunk, a bush) is no ground and is left as it was: {og_.get('tall_stacks', 0):,} stacks, {og_.get('tall_points', 0):,} points. Not touched in all: {og_['kept_as_they_were']:,}.")
+                      f"are drawn as ONE sheet at the height a small tilted plane fitted to the stack and its neighbours gives: {og_['sheets_to']:,} points. HOW MUCH OF THAT WAS LAYERS (a stack's points measured from the plane fitted there, the span left; one clean sheet reads next to nothing): {og_.get('off_plane_in', [0, 0, 0])[0]} in in the middle, {og_.get('off_plane_in', [0, 0, 0])[1]} on 80%, {og_.get('off_plane_in', [0, 0, 0])[2]} on 95%; over 2 in for {100 * og_.get('layered', 0):.0f}% of the stacks" + (f" (stacks drawn mostly from cameras the app's motion carried, {og_['carried'][0]:,}: {og_['carried'][1]} / {og_['carried'][2]} / {og_['carried'][3]}, over 2 in {100 * og_['carried'][4]:.0f}%; the rest, {og_['not_carried'][0]:,}: {og_['not_carried'][1]} / {og_['not_carried'][2]} / {og_['not_carried'][3]}, over 2 in {100 * og_['not_carried'][4]:.0f}%)" if "carried" in og_ else "") + (f". WHAT THE LAYERS ARE MADE OF: over only the points with a weight of 1 or more ({og_['w10'][0]:,} stacks hold three): {og_['w10'][1]} / {og_['w10'][2]} / {og_['w10'][3]}, over 2 in {100 * og_['w10'][4]:.0f}%; of 0.6 or more ({og_['w06'][0]:,}): {og_['w06'][1]} / {og_['w06'][2]} / {og_['w06'][3]}, over 2 in {100 * og_['w06'][4]:.0f}%. Of a stack's whole weight, the share within an inch of its heaviest height: {og_['one_height_share'][1]} in the middle stack, {og_['one_height_share'][0]} for the worse fifth, {og_['one_height_share'][2]} for the better fifth" if "w10" in og_ else "") + f"; scraps of other layers in those columns left out: {og_['scraps']:,}. SHEETS THAT FLOAT OVER OR UNDER LOCKED GROUND (off the locked lying boxes within a foot of them by over 4 in and half the distance, and under 40 in) left out: {og_.get('floating', 0):,} points in {og_.get('floating_stacks', 0):,} stacks. A stack over 12 in tall (a wall, a trunk, a bush) is no ground and is left as it was: {og_.get('tall_stacks', 0):,} stacks, {og_.get('tall_points', 0):,} points. Not touched in all: {og_['kept_as_they_were']:,}.")
             # THE SAME MEASURE ON THE LOCKED TWIN'S OWN GROUND (one walk, fused once, which the owner locked as good):
             # what a stack's span off its fitted plane reads where there are no layers from another walk at all
             # (rough ground, low plants, snow, the boxes' own size). The new walk's is to be read against it.
@@ -1553,7 +1582,8 @@ def do_align(model, twin, out, fps, dense=None, name="colmap", walk="", dense_in
                 print(f"  BEFORE A SURFACE THE LOCKED WALK SAW WELL (nearer than it by 6 in or 6%, and not 2 ft clear: a deck's boards, or a second copy of a wall): {sd_.get('before', 0):,} points offered; taken on a VERY GOOD LOOK {sd_.get('before_taken', 0):,}. "
                       f"Of those offered: seen on 2 passes or more {100 * (lk_['passes'][b3] >= 2).mean():.0f}%, from angles spread 40 deg or more {100 * (lk_['spread'][b3] >= 40).mean():.0f}%, drawn by 24 frames or more {100 * (lk_['frames'][b3] >= 24).mean():.0f}%; a very good look (two passes and 16 frames, or one with a look back and 24, or the like) {100 * gl_[b3].mean():.0f}%.")
                 fill_layers.append(("Added by another walk before things the locked walk saw well, on a very good look", fx_[take & b3], fc_[take & b3]))
-            fill_layers.append(("Offered by another walk, taken out by the bars", fx_[~take], fc_[~take]))
+            gone_ = og_.get("gone")
+            fill_layers.append(("Offered by another walk, taken out by the bars", np.concatenate([fx_[~take], gone_[0]]) if gone_ is not None and len(gone_[0]) else fx_[~take], np.concatenate([fc_[~take], gone_[1]]) if gone_ is not None and len(gone_[0]) else fc_[~take]))
         except Exception as e:
             print(f"  (what another walk would add could not be read: {type(e).__name__}: {str(e)[:160]})")
     # WHAT OF THE LOCKED TWIN ANOTHER WALK WOULD WRITE OVER (`over`: the locked points its frames saw through, with
