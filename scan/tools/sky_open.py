@@ -47,6 +47,7 @@ KNOBS = dict(
     sd=1.0,                     # and this many times what the solve itself says that moment of the walk may be off (onref.json's sd, m)
     dark=3.5, darkmin=7.0,      # a pixel darker than the sky's sheet by this many of its own scatter, or this many levels, is not sky
     odd=5.0, oddmin=12.0,       # any colour off the sheet by this much is not sky
+    piece=6,                    # and a connected piece of a photo's sky with so many of them standing in it goes by itself
     wrong=.02, asked=60,        # a photo is left out when more than this share of the walks' own near points in it (so many at least) stand in what it calls clean sky
     close=5.0,                  # m: a point seen from nearer than this is where it says it is
     level=2.0,                  # degrees: sky lower than this over the horizon is not sky (snow, water, a pale road)
@@ -295,14 +296,21 @@ def make(out, grid, walks, K, say=print):
         say(f"  walk {W['id']}: {W['of']} photos, {W['n']} on the map and apart; the sky's colour found in {len(k)}, {cuts([100 * got[i][1] for i in k], d=0)}% of the picture (20 / 50 / 80%); its ground set on the lidar's, 80% within {off[1] * IN:.0f} in")
         for i in range(len(W["C"])):
             P.append((W["C"][i], W["R"][i], W["F"][i], W["WH"][i], pl[i], got[i][0] if got[i] is not None else None, K["off"] + K["sd"] * W["sd"][i]))
-    P = [p for p in P if p[5] is not None]; own = np.concatenate(own) if own else np.zeros((0, 3)); keep, bad, share = [], 0, []
+    P = [p for p in P if p[5] is not None]; own = np.concatenate(own) if own else np.zeros((0, 3)); keep, bad, share, cut = [], 0, [], 0
     for p in P:                     # A PHOTO THE WALKS' OWN NEAR POINTS SPEAK AGAINST: something else taken for sky, or its camera is not where it says
-        k, r = in_photo(own, *p[:4], p[5], K, p[6]); w = float(np.mean(r >= .1)) if len(k) >= K["asked"] else np.nan; share.append(w)
+        # (what the walk's own place may be off by is left out of this: the points and the photo are off together)
+        k, r = in_photo(own, *p[:4], p[5], K, K["off"]); w = float(np.mean(r >= .1)) if len(k) >= K["asked"] else np.nan; share.append(w)
+        if len(k) and w <= K["wrong"] and (r >= .1).sum() >= K["piece"]:       # one PIECE of its sky holds them: a bright wall beside a true sky. That piece goes
+            import cv2
+            n, lab = cv2.connectedComponents((p[5] > 0).astype(np.uint8), connectivity=4); d = own[k[r >= .1]] - p[0]; q = d @ p[1]; u, v = q[:, 0] / q[:, 2] * p[2][0] + p[2][2], q[:, 1] / q[:, 2] * p[2][1] + p[2][3]
+            i, j = np.clip((u * lab.shape[1] / p[3][0]).astype(int), 0, lab.shape[1] - 1), np.clip((v * lab.shape[0] / p[3][1]).astype(int), 0, lab.shape[0] - 1); c = np.bincount(lab[j, i], minlength=n); c[0] = 0; drop = c >= K["piece"]
+            if drop.any():
+                cut += int(drop.sum()); h = p[5].copy(); h[drop[lab]] = 0; p = (*p[:5], h, *p[6:])
         if w > K["wrong"]:
             bad += 1
         else:
             keep.append(p)
-    s = np.array(share); say(f"[{time.time() - t0:4.0f} s] EACH PHOTO AGAINST {len(own):,} OF THE WALKS' OWN NEAR POINTS: {np.isfinite(s).sum()} of {len(P)} had {K['asked']:.0f} or more in the picture; standing in its clean sky {cuts(100 * s, (50, 80, 90, 95))}% of them (50 / 80 / 90 / 95% of the photos); {bad} photos over {100 * K['wrong']:.0f}% left out."); P = keep
+    s = np.array(share); say(f"[{time.time() - t0:4.0f} s] EACH PHOTO AGAINST {len(own):,} OF THE WALKS' OWN NEAR POINTS: {np.isfinite(s).sum()} of {len(P)} had {K['asked']:.0f} or more in the picture; standing in its clean sky {cuts(100 * s, (50, 80, 90, 95))}% of them (50 / 80 / 90 / 95% of the photos); {bad} photos over {100 * K['wrong']:.0f}% left out, and {cut} pieces of sky in others that {K['piece']:.0f} or more stand in."); P = keep
     if not P:
         say("NO PHOTO HAS A SKY THAT CAN BE READ: nothing made."); return None
     P.sort(key=lambda p: p[4]); C, R, F, WH, pl = (np.array([p[i] for p in P], float) for i in range(5)); pl = pl.astype(np.int64); size = np.array([p[5].shape for p in P], np.int64)

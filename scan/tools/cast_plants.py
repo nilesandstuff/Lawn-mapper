@@ -31,7 +31,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trunks as TR  # noqa: E402
-from tune_new import FILL_M, LENS  # noqa: E402
+from tune_new import CAST_REACH, FILL_M, LENS  # noqa: E402
 
 TREE = 3            # ARCore's label (not + 1) for tree
 CONF = 0.3          # the least raw depth confidence for a raw cell
@@ -47,7 +47,7 @@ def main():
             if os.path.exists(f):
                 os.remove(f)
         return 0
-    reach = float(a[a.index("--reach") + 1]) if "--reach" in a else 4.0
+    reach = float(a[a.index("--reach") + 1]) if "--reach" in a else CAST_REACH
     smooth = "--raw-only" not in a
     try:
         fit = json.load(open(os.path.join(d, "fit.json")))
@@ -92,7 +92,7 @@ def main():
             sd = np.fromfile(fsd, dtype="<u2")
             if len(sd) >= 2 + nx * ny and int(sd[0]) == nx and int(sd[1]) == ny:
                 sdist = sd[2:2 + nx * ny].astype(np.float64) / 1000.0 * scale
-                hole = ~rawok & (sdist > 0.4) & (sdist <= min(reach, FILL_M)) & (lab == TREE) & sure
+                hole = ~rawok & (sdist > 0.4) & (sdist <= min(reach, FILL_M, 4.0)) & (lab == TREE) & sure
                 dist = np.where(hole, sdist, dist); m = m | hole; sm_n += int(hole.sum())
         if not m.any():
             continue

@@ -16,6 +16,8 @@ def number(word, default):
 # a straight lens 2% longer fits best on five walks of six. 1: the phone's own. And THE SMOOTHED DEPTH'S FILL no farther than this (m): past 10 ft what
 # it fills is grossly wrong 37-75% of the time (6.14).
 LENS, FILL_M = number("lens", 1.0), number("fill", float("inf"))
+# HOW FAR THE PHOTOS' OWN DEPTH IS TAKEN FOR TREES (m; cast_plants.py: 4 since 2026-12-01, when the walks lay feet apart and nothing could take the wrong ones out again)
+CAST_REACH = number("castreach", 4.0)
 # HOW HIGH A BUILDING'S NEVER-SEEN INSIDE STANDS (surfaces.py fill_top; 6.28): the middle of this many solid squares nearest it. 0, which is what TUNE_OLD=filltop
 # turns it back to: the tallest solid square within 8 ft.
 FILL_TOP = 0 if "filltop" in os.environ.get("TUNE_OLD", "").replace(",", " ").split() else int(number("filltop", 9))
