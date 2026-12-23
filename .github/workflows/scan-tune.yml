@@ -5,6 +5,7 @@ name: S12. The AR held against the twin
 # maps'. The log carries counts, distances and shares only: no places, no pictures, no notes.
 #   pack     the walks' raw parts (as the phone sent them) packed once, so later tasks take minutes
 #   locate   where each photo was taken, in the twin (Modal, about $1-2 for all of them; the AR allotment)
+#   fetch    a locate run's answers as far as it has come (kept on the volume after each pass), under words: as=<name>
 #   lag      each old picture's depth and labels given their own moment's camera back (I1); mended copies kept
 #   place    each walk laid in the twin by its photos (I3), from the locate run named in words: locate=full1
 #   tie      the clean twin laid on the map by those photos (words: clean=c1 placed=<the place run's name>)
@@ -19,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | lag | place | tie | make | score | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -119,6 +120,24 @@ jobs:
           LIMIT=0; for w in $WORDS; do case "$w" in limit=*) LIMIT="${w#limit=}" ;; esac; done
           modal run scan/tools/tune_locate_modal.py --stills stills --out "locate-$RUN.json" --run "$RUN" --limit "$LIMIT" 2>&1 | grep --line-buffered -v -E "(f[0-9]{6}|key-[0-9]{4})\.jpg" | stdbuf -oL cut -c1-900
           node scan/tools/tune-r2.mjs put "locate-$RUN.json"
+      - name: What a locate run has answered so far
+        if: ${{ inputs.task == 'fetch' }}
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          AS=""; for w in $WORDS; do case "$w" in as=*) AS="${w#as=}" ;; esac; done
+          [[ "$AS" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: as=<a name for it>"; exit 1; }
+          pip install --quiet modal
+          modal volume get lawn-scan-video "tune/$RUN/locate.json" "locate-$AS.json" > /dev/null 2>&1 || { echo "nothing kept yet by $RUN"; exit 1; }
+          python3 -c "
+          import json, sys
+          J = json.load(open(sys.argv[1]))
+          for w, L in J['walks'].items():
+              a = [p.get('all') for p in L]; g = [x for x in a if x and x.get('points', 0) >= 40 and x.get('frames', 0) >= 3 and (x.get('against') or 0) <= .35]
+              print(f'walk {w}: {len(L)} photos, {sum(x is not None for x in a)} answered, about {len(g)} good')
+          " "locate-$AS.json"
+          node scan/tools/tune-r2.mjs put "locate-$AS.json"
       - name: The old pictures given their own moment back
         if: ${{ inputs.task == 'lag' }}
         run: |
