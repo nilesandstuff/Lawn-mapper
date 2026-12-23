@@ -654,11 +654,13 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
             P = torch.stack([g[0] for g in got]); br += P.mean((1, 2, 3)).tolist()
             k, ds = E.features(P); KQ.append(k); DQ.append(ds); VQ.append(E.vectors(P))
             for s_, (_, (w, h), z), kk in zip(S[b:b + 32], got, k):
-                f_ = still["f"] * h if still else 0.5 * (s_["fx"] + s_["fy"])
-                ph.append(f_ / (0.5 * (s_["fx"] + s_["fy"])))
+                # THE LENS: the phone's own length, with the bend the captures' solves found (trial 3 of 2026-12-23: on every one
+                # of six walks 0.98 of the solve's length fitted best, which IS the phone's own, and the bend as it was)
+                f_ = 0.5 * (s_["fx"] + s_["fy"])
+                ph.append((still["f"] * h if still else f_) / f_)
                 xy = kk.numpy().astype(np.float64) / z
                 xy[(xy[:, 0] > w) | (xy[:, 1] > h)] = np.nan
-                qs.append(dict(fx=f_, fy=f_, cx=s_["cx"], cy=s_["cy"], k=still["k"] if still else refs[-1]["k"], w=w, h=h, xy=np.nan_to_num(xy, nan=-1e4)))
+                qs.append(dict(fx=f_, fy=f_, cx=s_["cx"], cy=s_["cy"], k=0.5 * (refs[0]["k"] + refs[-1]["k"]), w=w, h=h, xy=np.nan_to_num(xy, nan=-1e4)))
         KQ, DQ, VQ = torch.cat(KQ), torch.cat(DQ), torch.cat(VQ)
         sim = (VQ.cuda().half() @ VRg.T).float().cpu().numpy()
         tried, fut = [None] * len(S), {}
@@ -812,11 +814,11 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
                 say(f"  THE SAME PHOTO BY {nm.upper()} ({len(dc):,} pairs): {P_(dc, 50):.1f} / {P_(dc, 80):.1f} / {P_(dc, 95):.1f} in apart, {P_(dr, 50):.2f} / {P_(dr, 80):.2f} / {P_(dr, 95):.2f} degrees (50/80/95%); their own errors say {P_(ex, 50):.1f} in in the middle")
         try:
             some = [i for i in ok2 if A[i]["all"]["points"] >= 80]
-            some = some[:: max(1, len(some) // 40)][:40]
+            some = some[:: max(1, len(some) // 60)][:60]
             held = {i: [(j, pair_holds(qs[i], m, R3[j])) for j, m in tried[i]] for i in some}
             tab = []
-            for fs in (0.98, 0.985, 0.99, 0.995, 1.0, 1.005, 1.01) if len(some) >= 5 else ():
-                for dk in (-0.05, -0.025, 0.0, 0.025):
+            for fs in (0.97, 0.98, 0.985, 0.99, 0.995, 1.0, 1.005, 1.01, 1.02) if len(some) >= 5 else ():
+                for dk in (-0.05, -0.025, 0.0, 0.025, 0.05):
                     tot, n_ = 0.0, 0
                     for i in some:
                         G = gather(qs[i], held[i], R3)
@@ -831,7 +833,7 @@ def locate(run: str, walks: list, k1: int = 14, k2: int = 28, limit: int = 0, ag
                     tab.append((tot / max(1, n_), fs, dk))
             if tab:
                 tab.sort(); result["lens"][walk] = tab
-                say(f"  THE LENS TRIED on {len(some)} photos: best {tab[0][1]:.4f} of the solve's length with {tab[0][2]:+.3f} on its bend ({tab[0][0]:.3f} px across the lines in the mean), then {tab[1][1]:.4f} {tab[1][2]:+.3f} ({tab[1][0]:.3f}); as the solve has it {next(t for t in tab if t[1] == 1.0 and t[2] == 0.0)[0]:.3f}; the phone's own (no bend, its length) nearest {min((t for t in tab if t[2] == -0.05), key=lambda t: abs(t[1] - 0.985))[0]:.3f}")
+                say(f"  THE LENS TRIED on {len(some)} photos: best {tab[0][1]:.3f} of the phone's length with {tab[0][2]:+.3f} on the bend ({tab[0][0]:.3f} px across the lines in the mean), then {tab[1][1]:.3f} {tab[1][2]:+.3f} ({tab[1][0]:.3f}); as used {next(t for t in tab if t[1] == 1.0 and t[2] == 0.0)[0]:.3f}; with no bend {next(t for t in tab if t[1] == 1.0 and t[2] == -0.05)[0]:.3f}")
         except Exception as e:
             say(f"  (the lens was not tried: {type(e).__name__}: {str(e)[:120]})")
         result["walks"][walk] = [dict(name=S[i]["name"], **{k_: v for k_, v in A[i].items() if k_ != "unsure"}) for i in range(len(S))]
