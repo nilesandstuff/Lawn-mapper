@@ -20,10 +20,13 @@
  * floor (moveTwin says how that is known; plants.py reads it).
  *
  *   node scan/tools/twin-onref.mjs <twin dir> [reference file]     (default: the map's, from the bucket)
+ *   node scan/tools/twin-onref.mjs --plan <twin dir> [reference file]     where it goes, onref.json, and nothing moved (a walk
+ *                                  only its own corners can place is moved here as ever: it has no onref.json)
+ *   node scan/tools/twin-onref.mjs --move <twin dir> [--mend <folder>]    moved by the onref.json beside it, whoever wrote it
  *
  * Counts and distances only.
  */
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeRef, place } from '../lib/walkref.js';
 import { keepPlan, placeOnShape, compose } from '../lib/refkeep.js';
@@ -339,7 +342,9 @@ export function moveTwin(dir, at) {
 }
 
 async function main() {
-  const [dir, refFile] = process.argv.slice(2);
+  const args = process.argv.slice(2), take = (w) => { const i = args.indexOf(w); return i >= 0 && !!args.splice(i, 1); }, plan = take('--plan'), move = take('--move');
+  const mi = args.indexOf('--mend'), mend = mi >= 0 ? args.splice(mi, 2)[1] : null, [dir, refFile] = args;
+  if (move) { moveOnto(dir, mend); return; }
   const meta = readJson(dir, 'meta.json') || {}, live = readJson(dir, 'live.json') || {};
   if (!meta.map) throw new Error('the walk names no map');
   const g = keepPlan(live.marks || [], []).g;
@@ -360,14 +365,30 @@ async function main() {
   // how far the reference puts the walk from where its own corners did, along the walk (the gap the old way left)
   const gaps = own.ok ? ok.map((w) => { const M = compose({ ...(ref.P || {}), s: 1 }, w.T); const pc = w.part.stand[Math.floor(w.part.stand.length / 2)]; if (!pc) return null; const a = place(M, pc[0], pc[1]), b = place(own.T, pc[0], pc[1]); return Math.hypot(a[0] - b[0], a[1] - b[1]); }).filter((x) => x != null).sort((a, b) => a - b) : [];
   const h = heldTogether(ok.map((w) => ({ c: w.c, M: compose({ ...(ref.P || { theta: 0, tx: 0, ty: 0 }), s: 1 }, w.T) })), dir);
-  const at = nearestOf(h.windows, own.ok ? own.T : null);
-  const mv = moveTwin(dir, at);
-  const ss = ok.map((w) => w.T.s ?? 1).sort((a, b) => a - b), sMid = ss[ss.length >> 1] || 1;
-  writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, n: g.n, worstM: g.worstM, by: 'the reference', castScale: sMid, closing: own.closing || null }));
-  // how each moment of the walk goes onto the map, for the 3D view of every walk of the map (cloud-view.js ?all=1)
+  // how each moment of the walk goes onto the map: read by the move below, by the 3D view of every walk of the map
+  // (cloud-view.js ?all=1), and by walk_graph.py, which may put its own in its place (lay-walks.sh)
   const r4 = (v) => +(+v).toFixed(5);
-  writeFileSync(join(dir, 'onref.json'), JSON.stringify({ v: 1, by: 'the reference', reachM: 30, ...(h.held ? { held: true } : {}), windows: h.windows.map(({ c, M }) => ({ c: +c.toFixed(2), M: { theta: r4(M.theta), tx: r4(M.tx), ty: r4(M.ty), s: r4(M.s ?? 1) } })), fallback: own.ok ? own.T : null }));
-  console.log(`On the reference: ${ok.length} of ${res.windows.length} stretches matched${h.held ? `, held together over 394 ft of walking${h.breaks ? ` and never across its ${h.breaks} jump${h.breaks === 1 ? '' : 's'} of the tracking` : ''}` : ''}; ${mv.pts.toLocaleString()} points moved onto the map through it${mv.dropped ? `, ${mv.dropped.toLocaleString()} in no stretch and with no fit of its own dropped` : ''}; ${mv.keys} pictures' poses moved (${mv.appWay ? 'session to camera' : 'camera to session'}). Where it puts the walk against its own corners' one fit: ${gaps.length ? `middle ${(gaps[gaps.length >> 1] * 39.37).toFixed(0)} in, the most ${(gaps[gaps.length - 1] * 39.37).toFixed(0)} in` : 'not comparable'}.`);
+  writeFileSync(join(dir, 'onref.json'), JSON.stringify({ v: 1, by: 'the reference', reachM: 30, ...(h.held ? { held: true } : {}), windows: h.windows.map(({ c, M }) => ({ c: +c.toFixed(2), M: { theta: r4(M.theta), tx: r4(M.tx), ty: r4(M.ty), s: r4(M.s ?? 1) } })), fallback: own.ok ? own.T : null, n: g.n, worstM: g.worstM, closing: own.closing || null }));
+  console.log(`On the reference: ${ok.length} of ${res.windows.length} stretches matched${h.held ? `, held together over 394 ft of walking${h.breaks ? ` and never across its ${h.breaks} jump${h.breaks === 1 ? '' : 's'} of the tracking` : ''}` : ''}. Where it puts the walk against its own corners' one fit: ${gaps.length ? `middle ${(gaps[gaps.length >> 1] * 39.37).toFixed(0)} in, the most ${(gaps[gaps.length - 1] * 39.37).toFixed(0)} in` : 'not comparable'}.`);
+  if (!plan) moveOnto(dir);
+}
+
+/** THE MOVE ITSELF, by the walk's onref.json as it stands (2026-12-23: apart from the matching, so that the walks can be laid
+ *  on one another between the two, lay-walks.sh). mend: a folder of the walk's old depth and label grids put back into their
+ *  pictures' own frames (tune_lag.py --mend; the lag of before 2026-12-13), laid over the walk's. Once a walk only. */
+export function moveOnto(dir, mend = null) {
+  const o = readJson(dir, 'onref.json'), was = readJson(dir, 'fit.json');
+  if (o?.windows?.length) {
+    if (was?.moved) throw new Error('the walk has been moved already');
+    const mv = moveTwin(dir, nearestOf(o.windows, o.fallback || null)), ss = o.windows.map((w) => w.M.s ?? 1).sort((a, b) => a - b), by = o.by || 'the reference';
+    writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, n: o.n, worstM: o.worstM, by, castScale: ss[ss.length >> 1] || 1, closing: o.closing || null, moved: true }));
+    console.log(`Moved onto the map (by ${by}, ${o.windows.length} stretches): ${mv.pts.toLocaleString()} points${mv.dropped ? `, ${mv.dropped.toLocaleString()} in no stretch and with no fit of its own dropped` : ''}; ${mv.keys} pictures' poses (${mv.appWay ? 'session to camera' : 'camera to session'}).`);
+  }
+  if (mend && existsSync(mend)) {
+    let put = 0;
+    for (const f of readdirSync(mend)) if (/^key-\d+\.(rdepth|sdepth|sem|depth)$/.test(f) && existsSync(join(dir, f))) { copyFileSync(join(mend, f), join(dir, f)); put++; }
+    console.log(`  ${put.toLocaleString()} of its old depth and label grids put back into their pictures' own frames (docs/TWIN-TUNING.md 6.4).`);
+  }
 }
 
 if (process.argv[1] && process.argv[1].endsWith('twin-onref.mjs')) main().catch((e) => { console.log(`On the reference: ${e.message}`); process.exit(1); });

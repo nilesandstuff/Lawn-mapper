@@ -143,7 +143,7 @@ async function loadAll() {
     const nm = (j.parts || []).map((p) => p.name).sort();
     const on = nm.includes('onref.json') ? await (await tp(wk, 'onref.json')).json().catch(() => null) : null;
     if (!on?.windows?.length) { said.push(`walk ${wk} not put on the reference (left out)`); continue; }
-    const at = (odo) => { let b = null, bd = Infinity; for (const w of on.windows) { const d = Math.abs(w.c - odo); if (d < bd) { bd = d; b = w; } } return b && bd <= (on.reachM || 30) ? b.M : on.fallback; };
+    const at = (odo) => { let b = null, bd = Infinity; for (const w of on.windows) { const d = Math.abs(w.c - odo); if (d < bd) { bd = d; b = w; } } return b && bd <= (on.reachM || 30) ? (b.up ? { ...b.M, up: b.up } : b.M) : on.fallback; };
     const fs = [], ls = [];
     for (const n of nm.filter((x) => /^cloud-\d+\.bin$/.test(x))) {
       const ab = await (await tp(wk, n)).arrayBuffer().catch(() => null); if (!ab || ab.byteLength % 24) continue;

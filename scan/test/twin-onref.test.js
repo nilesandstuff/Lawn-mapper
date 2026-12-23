@@ -175,3 +175,20 @@ console.log('twin-onref: ok');
   process.env.TUNE_NEW = 'hold'; const h = heldTogether(w, d); assert.ok(h.held && h.breaks === 0 && h.windows.every((x) => Math.abs(x.M.tx) < 0.15 && Math.abs(x.M.theta) < 0.02));
   process.env.TUNE_OLD = 'pool,hold'; assert.deepEqual(heldTogether(w, d).windows, w); delete process.env.TUNE_OLD; delete process.env.TUNE_NEW; }
 console.log('twin-onref (stretches held together, on trial): ok');
+// THE MOVE APART FROM THE MATCHING (--plan, --move; lay-walks.sh between them): the walk goes where the onref.json beside it says, heights
+// and all, whoever wrote it; its size is said; the mended grids are laid over the old ones and nothing new is put in; and it is moved once
+{ const { moveOnto } = await import('../tools/twin-onref.mjs'), { mkdtempSync, writeFileSync, readFileSync, existsSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
+  const d = mkdtempSync(join(tmpdir(), 'onto-')), m = mkdtempSync(join(tmpdir(), 'mend-')), tr = [], say = console.log, said = [];
+  for (let i = 0; i < 300; i++) tr.push(i / 5, i * 0.2, i * 0.2, 1.4, 0, 0, 0, 0, 1, 0);
+  writeFileSync(join(d, 'track-0000.bin'), Buffer.from(Float32Array.from(tr).buffer));
+  writeFileSync(join(d, 'cloud-0000.bin'), Buffer.from(Float32Array.from([2, 5, 1, 2, -3, 0, 40, 55, 1, 2, -3, 0]).buffer));
+  writeFileSync(join(d, 'onref.json'), JSON.stringify({ v: 1, by: 'a test', reachM: 30, windows: [{ c: 5, M: { theta: 0, tx: 10, ty: 20, s: 1.02 }, up: 0.5 }, { c: 50, M: { theta: Math.PI / 2, tx: 0, ty: 0, s: 1.02 } }], fallback: null, n: 3, worstM: 0.1 }));
+  writeFileSync(join(d, 'key-0001.rdepth'), 'old'); writeFileSync(join(d, 'key-0001.jpg'), 'photo'); writeFileSync(join(m, 'key-0001.rdepth'), 'mended'); writeFileSync(join(m, 'key-0002.rdepth'), 'not the walk\'s'); writeFileSync(join(m, 'key-0001.jpg'), 'no');
+  console.log = (l) => said.push(l); try { moveOnto(d, m); } finally { console.log = say; }
+  const b = readFileSync(join(d, 'cloud-0000.bin')), p = [...new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + 48))], near = (a, e) => Math.abs(a - e) < 1e-4;
+  assert.ok(near(p[2], 11.02) && near(p[3], 2.54) && near(p[4], -23.06) && near(p[5], 0.5), 'the first stretch: its shift, its size and its height');
+  assert.ok(near(p[8], -3.06) && near(p[9], 2.04) && near(p[10], -1.02), 'the second: its turn, and no height of its own');
+  const fit = JSON.parse(readFileSync(join(d, 'fit.json'), 'utf8')); assert.ok(fit.ok && fit.moved && fit.by === 'a test' && fit.castScale === 1.02 && fit.n === 3 && fit.T.s === 1);
+  assert.equal(readFileSync(join(d, 'key-0001.rdepth'), 'utf8'), 'mended'); assert.equal(readFileSync(join(d, 'key-0001.jpg'), 'utf8'), 'photo'); assert.ok(!existsSync(join(d, 'key-0002.rdepth')));
+  assert.ok(/2 stretches/.test(said[0]) && /^ {2}1 of its old/.test(said[1])); assert.throws(() => moveOnto(d), /moved already/); }
+console.log('twin-onref (the move apart from the matching): ok');
