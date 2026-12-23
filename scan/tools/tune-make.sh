@@ -38,7 +38,7 @@ export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'
 for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
 node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json | cut -c1-890
 ADE="--ade"; [ -f "$F/yard-kinds.json" ] && ADE="--ade --deck-label"
-python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar m1-lidar.json --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|Error|Traceback" | cut -c1-890
+python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar m1-lidar.json --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|WALKS' WALLS FIRST|SHAPES MADE AGAIN|SHAPES, CHECKED BY|AGAINST EACH OTHER|Error|Traceback" | cut -c1-890
 node scan/tools/ground-fix.mjs "$F/surfaces-map.json" m1-lidar.json | cut -c1-890
 for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
 cp m1-lidar.json "$OUT/lidar-built.json"; for D in $DIRS; do [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$OUT/plants-${D#m1-}.json"; done

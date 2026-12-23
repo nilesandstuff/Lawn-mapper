@@ -26,6 +26,10 @@ export const BELIEVED = false;
 export const BELIEVED_SQUARES = 50;
 export const AGREE_M = 0.05;      // 2 in: two passes this close are one ground
 
+/** How the walks are held on the lidar before they are pooled (walk-ground.js `held`): in squares, as ever, unless a trial asks:
+ *  TUNE_NEW=oneheight, by one number a walk; TUNE_NEW=allheight, by one for all (docs/TWIN-TUNING.md 6.20). */
+export const heldBy = (env = process.env.TUNE_NEW) => { const w = (env || '').split(/[\s,]+/); return w.includes('allheight') ? 'all' : w.includes('oneheight') ? 'walk' : 'squares'; };
+
 const unb = (s, T) => { const b = inflateSync(Buffer.from(s, 'base64')); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 
 /** The passes file of surfaces.py and the lidar file -> what goes into the map's file, or null. */
@@ -34,7 +38,7 @@ export function pooledGround(passes, map, lid) {
   if (Math.abs((map.cellM || 0) - (lid.cellM || 0)) > 1e-6) return null;
   const lidar = lidarOnMapSquares(lid, map);
   const walks = passes.walks.map((d) => ({ k: unb(d.k, Int32Array), z: unb(d.z, Float32Array), ...(d.sk ? { sk: unb(d.sk, Int32Array), sz: unb(d.sz, Float32Array) } : {}) }));
-  const p = poolPasses(walks, lidar, map.w, map.h, { agreeM: AGREE_M });
+  const p = poolPasses(walks, lidar, map.w, map.h, { agreeM: AGREE_M, held: heldBy() });
   if (!p.passed) return null;
   let lo = Infinity; for (const v of p.ground) if (Number.isFinite(v) && v < lo) lo = v;
   const baseM = Math.floor(lo * 100) / 100, n = map.w * map.h, cm = new Uint16Array(n).fill(65535), d = [];
