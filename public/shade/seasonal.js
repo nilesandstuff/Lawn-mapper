@@ -43,7 +43,10 @@
  *     against 9, leaving 3 of 143 broadleaf bare. H73's own classifier
  *     (pulses reaching the ground, cut 0.79) is the better CLASSIFIER, 29 of
  *     34 and 99 of 143 here, but the worse light (0.078): its 44 broadleaf
- *     called evergreen are each nine times too bright. Replaced (2026-10-12):
+ *     called evergreen are each nine times too bright. (CORRECTED 2026-12-24,
+ *     SHADE-FINDINGS 40: the 17 is not what the map does. With crowns found,
+ *     roofs told apart and domes ruled out it calls 7 of 42, and has since
+ *     this rule was written.) Replaced (2026-10-12):
  *     that classifier with a "below 4 m counts as through" line (from the
  *     owner's honeysuckle woods; it cost lawn trees, 15 of 34), a density
  *     check against the flight's bare crowns, and a rim grown out from solid

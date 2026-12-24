@@ -2362,10 +2362,13 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
       && bk[wallF] === 4 && bw[wallF] === 4 && bk[deckF] === OPEN_STRUCTURE && bw[deckF] === 5 && Math.abs(bm[deckF * nz + L(0.5)] + Math.log(1 - DECK_STOP) / dz) < 1e-4 && bm[deckF * nz + L(1.5)] === 0
       && !solidAtGrass(solidModel, deckF) && bo.meta.fused.structuresAdded > 0 && bo.meta.fused.decksAdded > 0 && bo.meta.fused.version >= 5,
     `wall share ${wallShare.toFixed(2)}, mu ${bm[wallF * nz + L(0.5)]}/${bm[wallF * nz + L(1.5)]}/${bm[wallF * nz + L(2.5)]}, kind ${bk[wallF]}, walk ${bw[wallF]}; deck mu ${bm[deckF * nz + L(0.5)]}, kind ${bk[deckF]}; added ${bo.meta.fused.structuresAdded}/${bo.meta.fused.decksAdded}`);
+  /* Each fused once: fused anew for every cell compared, this check alone took four minutes. */
+  const plainMu = fuseModel(lidar, { cellM: cm, boxes: [] }, origin).arrays.mu, builtMu = fuseModel(lidar, { cellM: cm, boxes: [] }, origin, { built: { solid: new Float32Array(w * w), solidTop: new Float32Array(w * w), open: new Float32Array(w * w), openTop: new Float32Array(w * w) } }).arrays.mu;
+  const sameMu = plainMu.length === builtMu.length && plainMu.every((v, i) => v === builtMu[i]);
   check('fuse: the walk never changes a lidar roof; under a crown the wall fills only its own height and the crown keeps the kind; a square with no top is left out; with no structures the file is as before',
     Math.abs(bm[roofF * nz + L(2)] - 4.6) < 1e-3 && bk[roofF] === 1 && bw[roofF] !== 4
       && bm[crownF * nz + L(0.5)] > 0 && bm[crownF * nz + L(6)] === 1 && (bk[crownF] === 2 || bk[crownF] === 3) && bw[crownF] === 4
-      && bw[noTopF] === 0 && bm[noTopF * nz + L(0.5)] === 0 && fuseModel(lidar, { cellM: cm, boxes: [] }, origin).arrays.mu.every((v, i) => v === fuseModel(lidar, { cellM: cm, boxes: [] }, origin, { built: { solid: new Float32Array(w * w), solidTop: new Float32Array(w * w), open: new Float32Array(w * w), openTop: new Float32Array(w * w) } }).arrays.mu[i]),
+      && bw[noTopF] === 0 && bm[noTopF * nz + L(0.5)] === 0 && sameMu,
     `roof ${bm[roofF * nz + L(2)]}/${bk[roofF]}; crown low ${bm[crownF * nz + L(0.5)]}, high ${bm[crownF * nz + L(6)]}, kind ${bk[crownF]}; no top ${bw[noTopF]}`);
 
   /* THE WALKS' VERDICT ON THE LIDAR'S BUILT SHAPES (fusing 6): the lidar roof's east metre "not built here" (a tree

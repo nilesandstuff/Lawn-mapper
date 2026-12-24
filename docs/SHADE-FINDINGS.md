@@ -1777,6 +1777,91 @@ against the owner's aerial photo: the garage's east wall now runs whole at
 and the garage's south end at -14.0 (about -14.4). Within 0.4 m everywhere
 except one stretch of the west wall, which the core session is looking at.
 
+
+2026-12-23, A TRY OF TWO SETTINGS ASKED ABOUT BY THE CORE SESSION (docs/TWIN-TUNING.md 6.13: on the second lot, inside
+a house's true walls from the owner's video model, the rule called 64% building under trees; SOLID_TREE_SPLIT 0.25 ->
+0.35 found 1,012 sq ft more of it and ROOF_FLOOR_MIN 2 -> 1 found 646, with too little known no-building there to see
+the cost). The cost on the labelled crowns (data/labelled-crowns.csv; 52 lots loaded, 8 did not: 3 with no lidar, 5
+whose tiles come only through the live site's /api/lidar/tiles); columns called BUILDING, no NAIP (low structures off,
+the same for every setting); a scratch copy of structures.js with the one number changed, nothing committed:
+  - as shipped: 145,309 building columns on the lots, 3,335 of them inside a labelled crown (of 107,207 crown columns);
+  - SOLID_TREE_SPLIT 0.35: +797 on 12 lots (-13), 34 of them inside crowns: 30 on C22 (the long flat strips beside C21,
+    finding 37: most likely poultry houses, NOT established) and 4 on C80 (the large flat-roofed building and the roof
+    in pine shade, finding 36). No other crown gains a column;
+  - ROOF_FLOOR_MIN 1: +4, -63 (all 63 on C22); it finds next to nothing on these lots and loses a little;
+  - both: +797, -76.
+So on these lots the split change costs almost nothing in labelled crowns (34 of 107,207 columns, on two lots already
+doubtful), and the floor change does nothing useful. NOT MEASURED: whether the 763 new building columns outside the
+labelled crowns are buildings (only a sample of each lot's trees is labelled, so they may still be unlabelled crowns);
+the footprint check of finding 24 would say. Nothing changed in the rule.
+
+THE SAME DAY, THE FOOTPRINT CHECK (Overture's building outlines over each lot, read with water/lib/overture.js, the
+latest release; a column is "in" when its middle is inside an outline, "near" when one of its 8 neighbours is). On the
+12 lots where SOLID_TREE_SPLIT 0.35 adds building (801 columns this run; the lidar tiles come back a little different
+each time, 797 before):
+  - the columns the rule calls building now, as shipped: 73% in an outline, 86% in or near one (34,478 columns);
+  - the columns 0.35 adds: 23% in an outline, 44% in or near one (184 and 172 of 801). C35 adds 60 and none is in or
+    near an outline; B17 (42 of 74 in) and C80 (22 of 51) do best;
+  - of the outline columns the shipped rule misses (2,903 on these lots), 0.35 finds 177 (6%).
+So the new columns are buildings far less often than the ones the rule already calls building, and about 445 of them
+lie a metre or more from any outline. Overture's outlines miss some real buildings (sheds, new houses; C21/C22's
+strips may have none), so "not in an outline" is not proof of a tree; but the gap (23% against 73%) is too wide to
+be that alone. Applied everywhere, 0.35 adds more doubtful building than real. The second lot's case (a nine-year-old
+leaf-off flight with trees over the roof) may be one that a split change gated on an outline would serve; NOT TRIED,
+and it would make Overture a source of the shared rule, which is the owner's call. Nothing changed in the rule.
+
+THE FOOTPRINT CHECK ABOVE DOES NOT SETTLE IT (the owner, 2026-12-23): "Overture is a very poor yard stick to compare
+with... they were close sometimes, but could be wildly off other times... And have a tendency to miss outbuildings."
+Outbuildings and roof edges under trees are just what the split change picks up, so its conclusion ("adds more doubtful
+building than real") is withdrawn; the counts stand only as counts against Overture. Instead the owner judges the
+patches by eye: the 33 largest patches that 0.35 adds (669 of 791 columns, 11 lots), each on the county's and Mapbox's
+photos with a side view of the laser's points. What the page shows: building, a building's edge, tree or plant,
+something else, can't tell. Nothing changed in the rule.
+
+THE OWNER'S ANSWERS (2026-12-23, all 33; "Very mixed results"; columns are 1 m2):
+
+| Answer | Patches | Columns | Touching what is already building | Standing alone |
+|---|---|---|---|---|
+| building or shed | 3 | 138 | 138 | 0 |
+| edge of a building | 10 | 119 | 102 | 17 |
+| tree or plant | 10 | 184 | 49 | 135 |
+| something else (boats, by the photos) | 2 | 67 | 11 | 56 |
+| can't tell | 8 | 161 | 130 | 31 |
+
+So of the 508 columns the owner could name, 0.35 is right on 257 (51%). 79 of those are one pergola (C74, called
+building): open slats, which the light should not take for a solid roof; without it 178 of 429 (41%).
+WHAT TELLS THEM APART: touching a building. Of the named columns that touch one, 240 of 300 are building; of those
+standing alone, 17 of 208.
+TRIED ON THE SAME ANSWERS, in a scratch copy (so it is FITTED to them, not tested by them): 0.25 as shipped, but a solid
+patch split 0.25-0.35 (and not a speck or a small rough one) is kept a building when a column of it is next to a
+building that passed step 3. It adds 230 columns instead of 791: 150 of the owner's 257 building columns, 0 of the 184
+tree ones, 11 boat, 40 can't-tell, 29 not shown. Within two columns instead of one: 278, the same building, 29 tree.
+It needs lots it was not made on before it goes in the shared rule.
+
+THE GATE ON THE SECOND LOT (measured by the core session against the video twin's walls, the same evening; docs/
+TWIN-TUNING.md, S12 lidar l5). A lot the gate was not made on, so a fair test, on ONE house under trees. Of 1,109 sq ft
+inside two buildings' walls that the shipped rule misses:
+
+| Setting | Missed roof found | Lost | More called building where the twin knows nothing |
+|---|---|---|---|
+| plain 0.35 | 915 | 11 | 4,176 |
+| the gate, 1 column (2 and 3 the same) | 893 | 11 | 1,410 |
+| the gate, 5 columns | 893 | 11 | 2,056 |
+
+None is called building in the 75 sq ft known to hold none (too little to say much). The gate must count the roofs found
+under crowns (why 10, kept from the same patch in step 3) as neighbours: a first run of it that did not found nothing.
+ON THE OWNER'S ANSWERS the building columns stay 150 at every reach and the tree ones go 0 (1 column), 29 (2), 29 (3),
+57 (5; of 184); without why 10, 89 of the 150. So one column it is, if it ships. It would also call the C74 pergola a
+solid building (79 columns; today 0 of them). PARKED BY THE OWNER (2026-12-23): "let
+the core session keep working and then we'll revisit it when core is done". Nothing changed in the rule.
+
+THE RULE AS SHIPPED IS WRONG IN PLACES TOO (the owner, the same evening: "some of the blue outlines also had issues",
+blue being what is called building today). One kind found: on the 11 lots, 9 building patches of 8 columns or more have
+a middle height over 12 m (40 ft); one (B31, 60 columns) is a roof found under a crown (why 10, its floor 3.3 m up).
+The other 8 (297 columns, 6 on C22) are most likely all crowns, 12-32 m up. Each starts as 4-28 columns of a dense
+crown's top that pass the flat-roof test (why 1), and the eave and roof-edge steps (why 3, 11) then grow it two to six
+times. Not yet looked at by the owner patch by patch, and other kinds of wrong blue were not searched for.
+
 ### 38. The lidar refined by a yard walk: a fused file, the walk saying where, the lidar how dense (2026-11-23)
 
 The owner: "I do actually want the AR to override/correct/refine the lidar. The lidar is coarse, messes up the edges
@@ -1889,6 +1974,73 @@ meta.fused.ground { believedSquares, walkedSquares, easedSquares, walkedCells, e
 Tested on the synthetic lot only (a 30 cm bank: the walks' to 2 cm on believed cells, a strip walked but not believed
 only eased, the lidar's 100 m far off and in the lidar file untouched). NOT MEASURED: anything on a real lot, and
 whether the light or the water moves the way the owner expects on a bank the lidar smoothed.
+LIVE 2026-12-08, 7:46 am Eastern (core session's deploys, c293777). Its fuse-check on the kept plants (scan-deploy runs
+48116350057, 48116422839): first lot 449 believed squares, 278 half-metre cells on the walks' ground, 2,118 eased,
+the walks' ground from the lidar's 1.2 / 2.6 / 4.1 in (middle / 80% / 95% of walked cells); second lot 1,329
+squares, 702 cells, 2,835 eased, 1.5 / 2.9 / 5.8 in. Fewer cells than squares is the grid: a 1 ft square is 0.093
+sq m, a half-metre cell 0.25, so about 2.7 middles fall in a cell; 1.6 and 1.9 squares a walked cell say the believed
+squares lie scattered and in strips. A cell takes the MEAN correction of the squares in it, so at a patch's edge it
+carries only part of the walks' height. Counts, not a measure of the light or the water. (The lidar's own ground is
+good to about 4 in and averages each 1 m square: these differences are a loose check, not a grade, CLAUDE.md.)
+
+### 39. The October light readings cannot say how dense plant only the walks have is in leaf: 29 of 525 readings pass any (first lot, 2026-12-24)
+
+Asked by the core session of fuse.js PLANT_LEAF_MU (0.5 per metre, from the
+literature; 0 gives the old 2.3). Workflow 35, input `fused`
+(tools/shade-fused-readings.js), run 51538243570: the first lot's lidar model
+and the plants kept by the workflow fused once per density (fusing 10, the
+one number changed in a copy), and the walk of finding 25 (2026-10-17, on
+foot, the only recording inside a walked map's model) judged on each. 525
+readings judged. 1,711 cubes over 954 half-metre cells take that density.
+
+| leaves on | readings it matters to | verdict changes | of those, right at 2.3 | 1 | 0.5 | 0.25 | 0.15 |
+|---|---|---|---|---|---|---|---|
+| 15% | 25 (10 places) | 0 | - | - | - | - | - |
+| 50% | 29 (12) | 8 (3 places) | 3 | 5 | 5 | 5 | 5 |
+| 75% (the calendar's) | 29 (12) | 11 (5) | 5 | 7 | 7 | 8 | 6 |
+| 100% | 28 (12) | 12 (6) | 5 | 5 | 6 | 6 | 7 |
+
+A place is a 16 ft square. TOO FEW TO TELL: at most 12 readings from 6 places
+change, the best and worst densities are 1 to 3 readings apart, and the
+walk's fixes were good to about 10 m. At the 15% of leaves that finding 25's
+readings fitted best, no reading changes at all. So 0.5 is neither supported
+nor contradicted; it still rests on the literature. What would tell: a walk
+with the light sensor in full leaf, in the shade of plant the walks added.
+Not in this: two maps with walks' plants are not among the signed-in maps,
+and the second lot has no light readings.
+
+### 40. The evergreen rule keeps 7 of 42 labelled lawn evergreens, not 17 of 34, and always has (2026-12-24)
+
+The core session could not get back the "17 of the 34 evergreens" told in
+seasonal.js (2) and asked why. Run again on every labelled lot with an
+evergreen (data/labelled-crowns.csv, 22 lots, all leaf-off, 80 m each way),
+crowns with 6 or more columns of plant in the label's circle, a crown right
+when more of its columns are called evergreen than deciduous:
+
+| code as of | evergreens called evergreen | bare | in leaf |
+|---|---|---|---|
+| 2026-10-13 | 7 of 42 | 1 of 31 | 1 of 29 |
+| 10-15 (branch floor) | 7 of 42 | 1 of 31 | 1 of 29 |
+| 10-17 (smooth ground) to 11-04, four versions | 6 of 42 (6 of 40 on 10-29) | 1 of 31 | 1 of 29 (27) |
+| today | 7 of 42 | 1 of 31 | 1 of 28 |
+
+- NOTHING BROKE. The branch floor, the smooth ground, the flight picked and
+  structures.js each move it by one crown at most, and the 2026-10-12 version
+  has the same evergreen rule as the 10-13 one (compared by eye, not scored).
+- THE 17 WAS NOT THE MAP'S ANSWER. Most likely it counted labelled circles
+  whose own median light is under 0.2: 19 of 40 today. (The script that made
+  it is gone, so this is inferred.) The map then finds its own crowns, takes
+  roofs out and rules out domes, and that was never counted end to end.
+- WHERE THE 40 GO (those with 6 or more columns holding a return over 2 m):
+  20 pass 0.2 or more of the light themselves; 8 circles are over half roof
+  (a label by a house, or a spruce read as a building: not checked against
+  photos); 7 are dense but lie in a found crown that is not; 1 is a dome;
+  4 are called evergreen.
+- WHAT IT COSTS: a missed evergreen gets summer leaves on its needles, a
+  little too dark from leaf-out to leaf-fall; winter light is untouched.
+
+Few crowns, noisy labels, many of them shrubs of 10-30 m2. Nothing changed
+in the rule: finding 7 found no better one, and it errs the cheap way.
 
 ## Speculation
 
