@@ -5,7 +5,7 @@
  *
  *   node scan/tools/roof-cubes.mjs --selftest
  *   node scan/tools/roof-cubes.mjs run [--lots 60] [--per 2,4,8] [--seed 1] [--things plain,chimney,porch,dormer,overcrown,bytree,offlevel,evergreen,trees] [--arms today,roofs,column,...] [--set name=number,..]
- *        [--over metres] every overhang that wide; [--step metres] the second swath laid so much higher than the first
+ *        [--over metres] every overhang that wide; [--step metres] the second swath laid so much higher than the first; [--stuff a] the evergreens so dense, a metre (4)
  *   node scan/tools/roof-cubes.mjs choose [--lots 24] [--per 2,4,8] --set name=a:b:c      a constant of roofs.mjs tried at several values, on houses the tables never show (other seeds)
  *   node scan/tools/roof-cubes.mjs time
  *   node scan/tools/roof-cubes.mjs --write <dir>       one made-up lot in the bench's own files (tune-score.mjs grid and light) with light-roofs.f32 and light-roofs-under.u8 beside them
@@ -345,7 +345,7 @@ function swallowed(way, p) {
 export const RINGS = [10, 20, 40, 80, 1e9], SIDES = ['south', 'east', 'north', 'west'];
 /** One lot's counts: a way, a day, a ring (or a side within 20 ft): [the sun there truly is, taken, given, the taken in spots the map takes for house, spots, what a spot's day is off by], in steps of 20 minutes. */
 export async function lotCounts(thing, seed, per, arms, { set = null, lib = ROOFS, o = {} } = {}) {
-  const L = madeLot(thing, seed, o); L.step = o.step || 0; const M = await ways(L, per, seed, arms, set, lib), spots = lawnOf(L, seed), T = truthOf(L, spots), C = {}, sides = {};
+  const L = madeLot(thing, seed, o); L.step = o.step || 0; if (o.stuff) for (const B of L.media) if (B.ever) B.bare = B.leaf = o.stuff; const M = await ways(L, per, seed, arms, set, lib), spots = lawnOf(L, seed), T = truthOf(L, spots), C = {}, sides = {};
   for (const a of arms) {
     const X = lightOf(M.ways[a], spots), in_ = spots.map((p) => swallowed(M.ways[a], p)); C[a] = PATHS.map(() => RINGS.map(() => new Float64Array(6))); sides[a] = PATHS.map(() => SIDES.map(() => new Float64Array(6)));
     PATHS.forEach(({ path }, d) => spots.forEach((p, i) => {
@@ -514,7 +514,7 @@ async function main() {
   const setOf = (t) => (t ? Object.fromEntries(t.split(',').map((x) => { const [k, v] = x.split('='); if (!(k in ROOFS.KNOBS)) throw new Error(`no constant ${k}`); return [k, Number(v)]; })) : null);
   if (cmd === 'run') {
     const seed = Number(opt.seed || 1); if (seed + lots > CHOOSE) throw new Error('those seeds choose: the tables take others');
-    for (const t of things) for (const p of per) { const got = []; for (let i = 0; i < lots; i++) got.push(await lotCounts(t, seed + i, p, arms, { set: setOf(opt.set), o: { ...(opt.over ? { over: Number(opt.over) } : {}), ...(opt.step ? { step: Number(opt.step) } : {}) } })); tables(got, arms); if (opt.json) writeFileSync(`${opt.json}-${t}-${p}.json`, JSON.stringify(got.map((l) => ({ ...l, g: { ...l.g, up: undefined, cube: undefined } })))); }
+    for (const t of things) for (const p of per) { const got = []; for (let i = 0; i < lots; i++) got.push(await lotCounts(t, seed + i, p, arms, { set: setOf(opt.set), o: { ...(opt.over ? { over: Number(opt.over) } : {}), ...(opt.step ? { step: Number(opt.step) } : {}), ...(opt.stuff ? { stuff: Number(opt.stuff) } : {}) } })); tables(got, arms); if (opt.json) writeFileSync(`${opt.json}-${t}-${p}.json`, JSON.stringify(got.map((l) => ({ ...l, g: { ...l.g, up: undefined, cube: undefined } })))); }
     return;
   }
   if (cmd === 'choose') for (const one of opt.set.split(',')) {

@@ -20,7 +20,8 @@
  *   - A SMALL DORMER, too small for a plane: a square where most returns are lone echoes over the plane takes their own height. They never bend the plane (it is made only of what lies on it). A CHIMNEY
  *     is too small even for that (two or three squares, their returns mixed with the roof's): it keeps the cubes it has today, as anything standing over the roof does.
  *   - A FLIGHT'S RETURNS FROM A WALL lie on no roof plane and count for nothing; neither do they raise anything.
- *   - A PATCH THAT DOES NOT LIE ON PLANES KEEPS ITS CUBES: a dense evergreen that structures.js calls a building, or a roof too broken for this, is left exactly as canopy.js laid it.
+ *   - A PATCH THAT DOES NOT LIE ON PLANES KEEPS ITS CUBES, exactly as canopy.js laid them: a roof too broken for this, a ragged evergreen that structures.js calls a building. A clipped hedge or a smooth
+ *     yew so called does lie on planes, near enough, and is given a top like a roof's (as solid as canopy.js makes it today; roof-cubes.mjs evergreen says what that does to the light).
  * WHERE THE ROOF ENDS: where half the pulses round a square (nearer ones counting more) came back from the roof and half went on past it (KNOBS.half). A pulse that went past is put where it passed
  * the roof's height, not where it landed: the laser leans, by as much as its own split echoes say (leaning).
  * WHERE THE WALLS ARE: structures.js wallsOf, the owner's number (2 ft in from the roof's edge), on this outline. A thing too narrow to have an inside by that rule (a garden wall, a truck) is solid.
@@ -33,7 +34,7 @@ import { BUILDING, STRUCTURE, STRUCTURE_FLOOR_M, NOISE, wallsOf, WALL_INSET_M } 
 
 export const ROOF_SUB = 2;          // half-metre squares to the lidar's metre, each way (fuse.js FUSE_SUB)
 export const SLAB_M = 0.3;          // how thick a roof is where it hangs over (the common form)
-/** Every number of this file that was chosen, not given. Chosen on one set of made-up houses, reported on another (roof-cubes.mjs). */
+/** The numbers of this file. Chosen on one set of made-up houses, reported on another (roof-cubes.mjs choose, run), but for `half` and `inset`, which mean what they say. */
 export const KNOBS = {
   tol: 0.12,                        // a return lies on a plane when it is no farther from it than this, up or down (a flight's noise is 3 to 5 cm, and a beam on a slope adds)
   on: 0.3,                          // ...and is the roof's, once the plane is known, when no farther than this
@@ -47,6 +48,7 @@ export const KNOBS = {
   own: 0.35,                        // a lone echo so far over the plane is a chimney's or a dormer's
   grow: 6,                          // how many columns past those structures.js names a roof's plane is followed
   lean: 1,                          // 1: pulses that went past the roof are put back along the laser's lean
+  inset: WALL_INSET_M,              // how far in from the roof's edge its walls stand: the owner's number (structures.js), not chosen here
   specks: 8,                        // squares a roof needs (2 square metres)
 };
 
@@ -189,7 +191,7 @@ export function roofHeights(cols, model, built, { shift = null, set = null } = {
     top[r * w + c] = z;
   }
   tidy(top, w, h, K, why);
-  walls(out, fm);
+  walls(out, fm, K.inset);
   /* the wall's own returns, and whatever else came back from under the roof: the building's too (the cubes they made are not a plant's) */
   for (const i of all) {
     if (roofs[i]) continue;
@@ -232,12 +234,12 @@ function tidy(top, w, h, K, why) {
 }
 
 /** Inside the walls, or hanging over: structures.js wallsOf on the roofs' outline. In place. */
-function walls(out, fm) {
-  const { w, h, top, under } = out, mask = Uint8Array.from(top, (t) => (t === t ? 1 : 0)), W2 = wallsOf(mask, w, h, { cellM: fm, fineM: fm / 2, insetM: WALL_INSET_M }), q = W2.w / w, inside = new Uint8Array(w * h);
+function walls(out, fm, insetM) {
+  const { w, h, top, under } = out, mask = Uint8Array.from(top, (t) => (t === t ? 1 : 0)), W2 = wallsOf(mask, w, h, { cellM: fm, fineM: fm / 2, insetM }), q = W2.w / w, inside = new Uint8Array(w * h);
   for (let f = 0; f < w * h; f++) if (mask[f]) { let n = 0; const r = ((f / w) | 0) * q, c = (f % w) * q; for (let v = 0; v < q; v++) for (let u = 0; u < q; u++) n += W2.walls[(r + v) * W2.w + c + u]; if (2 * n >= q * q) inside[f] = 1; }
   /* an overhang hangs on a wall: a square with no inside within reach belongs to a thing too narrow to have one, and is solid */
-  const R = Math.ceil((2 * WALL_INSET_M) / fm);
-  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { const f = r * w + c; if (!mask[f]) continue; if (inside[f]) { under[f] = 1; continue; } let by = false; for (let v = Math.max(0, r - R); v <= Math.min(h - 1, r + R) && !by; v++) for (let u = Math.max(0, c - R); u <= Math.min(w - 1, c + R); u++) if (inside[v * w + u] && Math.hypot(u - c, v - r) * fm <= 2 * WALL_INSET_M) { by = true; break; } under[f] = by ? 0 : 1; }
+  const R = Math.ceil((2 * insetM) / fm);
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { const f = r * w + c; if (!mask[f]) continue; if (inside[f]) { under[f] = 1; continue; } let by = false; for (let v = Math.max(0, r - R); v <= Math.min(h - 1, r + R) && !by; v++) for (let u = Math.max(0, c - R); u <= Math.min(w - 1, c + R); u++) if (inside[v * w + u] && Math.hypot(u - c, v - r) * fm <= 2 * insetM) { by = true; break; } under[f] = by ? 0 : 1; }
 }
 
 /**
