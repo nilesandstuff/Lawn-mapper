@@ -1838,6 +1838,14 @@ building that passed step 3. It adds 230 columns instead of 791: 150 of the owne
 tree ones, 11 boat, 40 can't-tell, 29 not shown. Within two columns instead of one: 278, the same building, 29 tree.
 It needs lots it was not made on before it goes in the shared rule.
 
+THE GATE ON THE SECOND LOT (the core session's own version of it, against the video twin's walls, the same evening):
+within 1, 2 or 3 columns it changes nothing there; within 5 it finds the same 915 sq ft of missed roof (of 1,109) as
+plain 0.35 and calls 2,164 sq ft more building where the twin knows nothing, against 4,176. The missed roof there lies
+4-5 m from the found one, with crown between. ON THE OWNER'S ANSWERS a wider reach only adds trees: the building
+columns stay 150 at every reach, the tree ones go 0 (1 column), 29 (2), 29 (3), 57 (5; of 184). And the gate leans on
+the roofs found under crowns (why 10, set in step 3): not counting those as neighbours it adds 97 columns, not 230, and
+89 of the 150. Whether the core session's version counted them is asked. So no reach yet serves both; nothing changed.
+
 THE RULE AS SHIPPED IS WRONG IN PLACES TOO (the owner, the same evening: "some of the blue outlines also had issues",
 blue being what is called building today). One kind found: on the 11 lots, 9 building patches of 8 columns or more have
 a middle height over 12 m (40 ft); one (B31, 60 columns) is a roof found under a crown (why 10, its floor 3.3 m up).
