@@ -956,3 +956,25 @@ So the borrowed ones are about right and the constant is FIFTEEN TIMES TOO DENSE
 THE CHANGE (public/shade/fuse.js unlent): plant only the walks have, 6.6 ft up and more, with no lidar crown near to lend it a density, stops 0.15 a metre in the bare copy (PLANT_BARE_MU). Lower down no picture looks through it against the sky and a hedge may be dense: left at 2.3. What a crown lends is left.
 IN LEAF no picture says anything (SPECULATION, reasoned and not measured): since it stands bare as the lidar's own plant does, it is to be given in leaf what the lidar's crowns are given there, 0.5 a metre (seasonal.js, from the literature on city trees), not 2.3 (PLANT_LEAF_MU). A map that is too dark in June is no safer than one too light.
 WRITTEN BEFORE IT IS JUDGED: the bare number is taken if the map with it is NEARER the two captures' frames than k2, two thirds or more of the light it moves going their way, and nearer by the walks' photos on the first lot too. The leaf number goes with it, or not at all. Then 6.38's question of the far plant is asked again beside the mended map, by 6.38's own rules.
+READ (S12 gap g5, second lot; g6, first lot), the same map with the bare number and nothing else changed:
+| | light less the pictures', points | error a patch | follows | of the light it moves, the pictures' way |
+|---|---|---|---|---|
+| second lot, the two captures' frames: before | -10.7 | 16.4 | 22% | |
+| after | -4.8 (-9.7 to +0.3) | 12.7 | 53% | 82% (69 to 92): NEARER, as read and with the pictures' crowns a quarter thinner or denser |
+| 0.15 for the borrowed ones too | -6.5 | 13.1 | 50% | 79%: no better than leaving what a crown lends |
+| first lot, the walks' photos: before | -3.8 | 17.9 | 25% | |
+| after | +2.1 (-3.6 to +9.4) | 15.8 | 39% | 68% (57 to 78): nearer as read; NOT TOLD APART were the crowns there a quarter denser than read |
+TAKEN: PLANT_BARE_MU 0.15 and, with it as said above, PLANT_LEAF_MU 0.5 (fusing 9; way back: 0 and 0). To be plain about it: the judge says NEARER without a doubt; the first lot says so as read and not under the strictest doubt, and its own answer for these very cells is 0.15 to 0.16. The map with the walks in it is now as near the pictures as the lidar alone is
+(42% of the light between them goes the lidar's way) and follows them better, 53% for 48; before it was plainly worse.
+THE SAME IN SMALLER: phantom shade 4.8 -> 3.7% of the patches; shade missing 0.00 -> 0.06%.
+
+### 6.40 The far plant asked again beside the mended map (S12 gap g7; 2026-12-24)
+All with the bare number of 6.39; k2d is k2 with it. Judge: the two captures' frames; the last column the walks' photos (part of what the rules were made from, so no judge of them).
+| | light | error a patch | follows | the pictures' way, beside k2d | right / false cells (6.32, 6.35) | photos' error |
+|---|---|---|---|---|---|---|
+| k2d | -4.8 | 12.7 | 53% | | 4,587 / 980 | 12.1 |
+| h25a: photo depth to 82 ft, two walks agree, never clear, 15 ft up | -5.0 | 12.8 | 53% | 48% (28 to 72): not told apart | +109 / +15 | 11.9 |
+| s33f: plant past 33 ft only where never clear, with that depth | -5.2 | 12.0 | 56% | 69% (51 to 82): nearer as read, not told apart in doubt | +160 / -57 | 11.5 |
+| s33a: the same where two walks agree | -3.0 | 12.7 | 53% | 52% (27 to 77): not told apart | -55 / -200 | 12.2 |
+BY 6.38'S RULES: h25a is taken (it moves next to nothing here and does no harm); s33f is NOT, for it is not told NEARER in every doubt, though it is the best of them in every column; s33a is not. What had stood in s33f's way in 6.35 was April's light, and that was judged against a truth fifteen times too dense (6.38).
+SO, WRITTEN NOW, for the one opening of the lock box (fold 3, in no number above): s33f is taken in h25a's place if there, against h25a, it has more right cells, no more false ones, and half or more of the light between them goes the pictures' way. Else h25a stands.

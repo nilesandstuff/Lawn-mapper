@@ -104,7 +104,7 @@ import { SOLID_MU } from './canopy.js';
 import { walkGroundM, fuseGround, FROM, GROUND_NOT_SEEN } from '../lib/walk-ground.js';
 
 /** The fusing's own build, written into meta.fused.version: bump it whenever what fuseModel makes changes. */
-export const FUSE_VERSION = 8; // 8: a tree is moved only when the walk saw a tenth of it (SHIFT_SHARE). 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
+export const FUSE_VERSION = 9; // 9: plant only the walks have, high up, no longer as dense as a hedge (PLANT_BARE_MU, PLANT_LEAF_MU). 8: a tree is moved only when the walk saw a tenth of it (SHIFT_SHARE). 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
 export const FUSE_SUB = 2;            // half-metre cells per lidar metre
 export const PLANT_TRUST_M = Infinity; // no cap on the walk's heights (the owner, 2026-11-23)
 export const PLANT_MU = 2.3;          // a cube of plant the lidar did not see: stops 90% of the light a metre
@@ -112,8 +112,8 @@ export const PLANT_MU = 2.3;          // a cube of plant the lidar did not see: 
    wholly filled stops 0.15 of the light a metre with the leaves off (asked of how much sky shows through it in two videos and in the photos of thirteen walks on two lots: 0.03 to 0.17), as the
    lidar's own bare plant does; at PLANT_MU it stood four times as dense as a summer crown. In leaf no picture says; as it stands bare as the lidar's plant does, it is given what the lidar's
    crowns are given in leaf (seasonal.js: G x LAD). 0: PLANT_MU, as before. Under PLANT_LOW_M no picture looks through it against the sky, and a hedge may well be dense: left as it was */
-export const PLANT_BARE_MU = 0;
-export const PLANT_LEAF_MU = 0;
+export const PLANT_BARE_MU = 0.15;
+export const PLANT_LEAF_MU = 0.5;
 export const PLANT_LOW_M = 2;
 export const PLANT_LENT = 1;          // 0: no lidar crown lends its density (tune-score.mjs asks so how much of a cell the walks filled)
 export const BORROW_M = 2;            // ...unless a lidar crown within this, at that height, says how dense it is

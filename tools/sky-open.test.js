@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { mercScale, toMerc } from '../public/shade/ept.js';
 import { fromLocal } from '../public/shade/fuse.js';
-import { fusedGrid, fuseModel, skyFromPlants } from '../public/shade/fuse.js';
+import { fusedGrid, fuseModel, PLANT_BARE_MU, PLANT_LEAF_MU, PLANT_MU, skyFromPlants } from '../public/shade/fuse.js';
 import { shaveBoxes } from '../scan/tools/plants-pool.mjs';
 
 const SQ = 0.6096, W = 40, H = 40, LAYERS = 40, by = 5;
@@ -47,3 +47,13 @@ console.log('open sky: the walks\' plants cut and the crowns shaved by it: ok');
   const small = moved((c, r) => c >= 19 && c <= 21 && r >= 20 && r <= 22), wood = moved((c) => c >= 19);
   assert.equal(small.length, 1, 'a small tree goes to where the walk saw it'); assert.ok(small[0].east < -0.4); assert.equal(wood.length, 0, `a wood stays: ${JSON.stringify(wood)}`); }
 console.log('fusing: a tree moved, a wood not: ok');
+// HOW DENSE PLANT ONLY THE WALKS HAVE IS (fuse.js unlent; docs/TWIN-TUNING.md 6.39): high up and with no lidar crown near it, a bare crown's in the bare copy and a leafy one's in the summer copy; low down a hedge's in both; beside a lidar crown, that crown's
+{ const origin = [-80, 40], w = 40, h = 40, nz = 16, dz = 1, z0 = 100, cell = 1 / mercScale(origin[1]), [ox, oy] = toMerc(origin), n = w * h, kind = new Uint8Array(n), top = new Float32Array(n).fill(NaN), ground = new Float32Array(n).fill(100), mu = new Float32Array(n * nz), muOn = new Float32Array(n * nz);
+  for (let r = 0; r < h; r++) { const i = r * w + 39; kind[i] = 2; top[i] = 112; for (let l = 3; l < 12; l++) { mu[i * nz + l] = 0.3; muOn[i * nz + l] = 0.9; } }      // a row of crowns along the east edge
+  const lidar = (leaf) => ({ meta: { at: '2026-01-01', grid: { w, h, x0: ox - 20 * cell, y1: oy + 20 * cell, cell, cellY: cell, lat: origin[1] }, layers: { z0, dz, nz } }, arrays: { kind, top, ground, mu, ...(leaf ? { muOn } : {}) } });
+  const boxes = []; for (let i = -4; i < 4; i++) for (let j = -4; j < 4; j++) boxes.push([i, j, 0, 60]); for (let i = 57; i < 62; i++) for (let j = -4; j < 4; j++) boxes.push([i, j, 30, 60]);      // a bush from the ground to 6 m in the middle; a branch 1 to 2 m short of the crowns
+  const plants = { v: 1, cellM: 0.3048, boxes, walk: '1796083200000', at: '2026-12-01T00:00:00Z' }, a = fuseModel(lidar(true), plants, origin, {}), one = fuseModel(lidar(false), plants, origin, {}), at = (m, k, c, l) => +m.arrays[k][(40 * 80 + c) * nz + l].toFixed(3);
+  for (const l of [2, 3, 4, 5]) { assert.equal(at(a, 'mu', 40, l), PLANT_BARE_MU, `bare, ${l} m up`); assert.equal(at(a, 'muOn', 40, l), PLANT_LEAF_MU); assert.equal(at(one, 'mu', 40, l), PLANT_MU, 'a file with one copy only: as it was'); }
+  for (const l of [0, 1]) { assert.equal(at(a, 'mu', 40, l), PLANT_MU, 'low down: a hedge\'s'); assert.equal(at(a, 'muOn', 40, l), PLANT_MU); }
+  assert.equal(at(a, 'mu', 76, 4), 0.3, 'beside a crown: its own'); assert.equal(at(a, 'muOn', 76, 4), 0.9); assert.ok(PLANT_BARE_MU < PLANT_LEAF_MU && PLANT_LEAF_MU < PLANT_MU); }
+console.log('fusing: how dense plant only the walks have is: ok');
