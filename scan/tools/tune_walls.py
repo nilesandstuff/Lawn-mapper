@@ -222,8 +222,8 @@ def why(Q, A, K, on=None):
 
 
 def ledger(S, A, G, Y, K):
-    """EVERY POINT OF THE WALLS' PHANTOM LIGHT TO ONE CAUSE: what a camera's own error makes, to the cameras; else to its piece's word; and in a piece that stands as it is but for its form, to the sort of cell -> (points by cause, by piece and cause)"""
-    c = S["cell"]; p = A["of"][c // G["nz"]]; w = np.array([y["cause"] for y in Y] + [FEW]); own = np.array([TOP, RIM, READ, DECK])[A["sort"][c]]; k = np.where(np.isin(w[p], (GONE, ELSE, PLANT, HANGS, TALL)), w[p], np.where((w[p] == FEW) & (own == READ), FEW, own)); n = len(CAUSES); q = np.maximum(p, 0); M = np.bincount(q * n + k, S["sure"], (A["n"]) * n).reshape(-1, n); M[:, CAM] += np.bincount(q, S["ph"] - S["sure"], A["n"]); return M.sum(0), M
+    """EVERY POINT OF THE WALLS' PHANTOM LIGHT TO ONE CAUSE: what a camera's own error makes, to the cameras; else to its piece's word (one seen past from too few places has none); and in a piece that stands but for its form, to the sort of cell -> (points by cause, by piece and cause)"""
+    c = S["cell"]; p = A["of"][c // G["nz"]]; w = np.array([y["cause"] for y in Y] + [FEW]); own = np.array([TOP, RIM, READ, DECK])[A["sort"][c]]; k = np.where(np.isin(w[p], (GONE, ELSE, PLANT, HANGS, TALL, FEW)), w[p], own); n = len(CAUSES); q = np.maximum(p, 0); M = np.bincount(q * n + k, S["sure"], (A["n"]) * n).reshape(-1, n); M[:, CAM] += np.bincount(q, S["ph"] - S["sure"], A["n"]); return M.sum(0), M
 
 
 def pieces(L, G, S, A, Q, K, stood, nm, say):
