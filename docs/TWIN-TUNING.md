@@ -1184,3 +1184,28 @@ SOLVE_ON is 'yes' in scan-after-walk.yml: every update solves the bare plant fro
 SO THE FIRST LOT GETS A LITTLE DARKER, not lighter: there the map let more light through its bare trees than the photos show. "Too dark overall" is not the bare trees on that lot.
 The photos read are a tenth fewer than the bench's (the update leaves out pictures whose sky its own near points stand in, and walks it could not place); not looked into further.
 JUNE IS AS IT WAS on both.
+
+### 6.56 Roofs in metre cubes, on made-up houses through the real code: 1.5 ft too tall, and NOT why the map reads too dark (2026-12-24)
+HOW FAR TO TRUST IT. HARD for made-up houses only; its maker's report, whose second reader had not finished when the container was restarted at some hour before 3:20 pm ET; the tool itself (scan/tools/roof-cubes.mjs) was lost with it, uncommitted, and is being made again. 60 lots a pulse density that chose nothing; gable, hip, flat, 1 to 12 in 12; buildCanopy, seasonalCanopyFor and rays.js as rebuild.js calls them; lawns at 42 N on 21 Dec, 20 Apr, 21 Jun. Left out: chimneys, dormers, porches, decks, trees against walls, a flight laid a foot off, a roof changed since.
+| | 2 pulses a sq m | 4 | 8 |
+|---|---|---|---|
+| the solid stands too tall, pitch 3 to 5 in 12 | 1.5 ft (give or take 0.8) | 1.6 (0.7) | 1.7 (0.7) |
+| walls 5 ft up stand IN by | 2.7 ft | 1.3 | 0.35 |
+| house columns with no solid cube at all | 15% | 6% | 0.4% |
+| of an April lawn's sun within 20 ft, wrongly taken / given | 4.2 / 2.6% | 3.2 / 1.6 | 2.5 / 1.2 |
+| of a 0.3 acre lot's sun, the same | 2.0 / 1.2% | 1.5 / 0.7 | 1.2 / 0.6 |
+SO: roofs too tall and open walls under them pay each other back; net some half a percent of a lawn's sun too dark. "Too dark overall" is not the roofs. Within 20 ft of a house they matter, both ways.
+WHERE IT COMES FROM: the rim (columns part on the roof) a third to a half of what is taken and over half of what is given; the solid top cube 5 to 23% of what is taken; the rest part-filled cubes on a slope, and at 2 pulses what a thin column borrows from its neighbours.
+CURES, all that is wrong left as a share of today's, at 2 / 4 / 8 pulses:
+| | left |
+|---|---|
+| cubes half a metre tall (dz 0.5) | 96 / 92 / 87% (and it moves the light under trees: not taken) |
+| the roof's height, one a metre column | 51 / 61 / 68 |
+| THE ROOF'S HEIGHT ON HALF-METRE SQUARES, the overhang left open under it | 36 / 34 / 37 |
+| half-metre columns, metre cubes (fuse.js alone, walked lots alone) | 45 / 48 / 54 |
+| the top cube as dense as it is full | 79 / 87 / 90 |
+| the part-filled cubes emptied and nothing put | 93 / 79 / 82 |
+No tree's cube changes by the roof heights with trees alone (0 of 37,000 to 57,000), but a dense evergreen that structures.js calls a building would be given a roof.
+TWO THINGS IT SAYS OF 6.54 AND 6.55, by reasoning, not measured on the lots:
+- tune_gap sets apart every line that meets something built, so what is left beside a roof is nearly all clear sky; "0 to 5% left" is what a roof's part-filled cubes would read even where they are right on average. It shows what they ARE, not that they should go.
+- THE SOLVE (live since today) thins such cubes. By itself that swaps too dark for too light by a house: in April within 20 ft at 2 pulses from 4.2 taken and 2.6 given to 0.7 and 6.6. All in all no worse (93 / 79 / 82% left), so it stays on; but the roofs want their own height, and the solve is then to leave these cubes alone.
