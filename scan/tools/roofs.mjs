@@ -23,16 +23,19 @@
  *   - A PATCH THAT DOES NOT LIE ON PLANES KEEPS ITS CUBES, exactly as canopy.js laid them: a roof too broken for this, a ragged evergreen that structures.js calls a building. A clipped hedge or a smooth
  *     yew so called does lie on planes, near enough, and is given a top like a roof's (as solid as canopy.js makes it today; roof-cubes.mjs evergreen says what that does to the light).
  * WHERE THE ROOF ENDS: where half the pulses round a square (nearer ones counting more) came back from the roof and half went on past it (KNOBS.half). A pulse that went past is put where it passed
- * the roof's height, not where it landed: the laser leans, by as much as its own split echoes say (leaning).
+ * the roof's height, not where it landed: the laser leans, by as much as its own split echoes say (leaning). Where nothing came back at all beside it (water), it ends where the returns do.
  * WHERE THE WALLS ARE: structures.js wallsOf, the owner's number (2 ft in from the roof's edge), on this outline. A thing too narrow to have an inside by that rule (a garden wall, a truck) is solid.
  *
- * WHAT IT CANNOT KNOW: whether a roof stands on walls or on posts (a porch, a carport): it is taken as walls, as canopy.js takes it. How far a roof hangs over: 2 ft always.
+ * WHAT IT CANNOT KNOW: whether a roof stands on walls or on posts (a porch, a carport): it is taken as walls, as canopy.js takes it. How far a roof hangs over: 2 ft always (none, on a shop with a
+ * parapet or a tank: too light beside it). Which returns at a roof's height, or under it, are a tree's: of a tree that touches the wall a tenth to a third of the returns are counted the house's (a
+ * smooth, dense crown over a whole roof may be taken for the roof), which costs the light next to nothing (roof-cubes.mjs bytree).
  */
 import { GRASS_M, MAX_OVER_M } from '../../public/shade/canopy.js';
 import { mercScale } from '../../public/shade/ept.js';
 import { BUILDING, STRUCTURE, STRUCTURE_FLOOR_M, NOISE, wallsOf, WALL_INSET_M } from '../../public/shade/structures.js';
 
 export const ROOF_SUB = 2;          // half-metre squares to the lidar's metre, each way (fuse.js FUSE_SUB)
+const BRIDGE = 17;                  // the survey's class for a bridge's deck: open under it, so it is no roof here and keeps its cubes
 export const SLAB_M = 0.3;          // how thick a roof is where it hangs over (the common form)
 /** The numbers of this file. Chosen on one set of made-up houses, reported on another (roof-cubes.mjs choose, run), but for `half` and `inset`, which mean what they say. */
 export const KNOBS = {
@@ -113,7 +116,7 @@ export function planesOf(S, X, Y, Z, K = KNOBS) {
 
 /**
  * The roofs by height. `cols` the readers' columns (las.js), `model` canopy.js buildCanopy's over the same grid, `built` structures.js structuresOf's answer (seasonal.js keeps it as season.built),
- * `shift` the one the model was built with.
+ * `shift` the one the model was built with. Neither `cols` nor season.built knows what a person has erased: for a map with erasures ask roofsOf, of the finished file.
  * -> { w, h, top, under, roofs (Uint8 a return: 1 it is a roof's or the wall's under it), near (Uint8 a lidar column: 1 a roof in it or beside it), max, planes, why: counts }
  */
 export function roofHeights(cols, model, built, { shift = null, set = null } = {}) {
@@ -127,7 +130,7 @@ export function roofHeights(cols, model, built, { shift = null, set = null } = {
   /* the returns in and about the buildings, in metres from the grid's corner (x east, y SOUTH) */
   const X = new Float32Array(cols.n), Y = new Float32Array(cols.n), Z = cols.z, C = new Int32Array(cols.n).fill(-1), all = [], S = [], more = [];
   for (let i = 0; i < cols.n; i++) {
-    if (NOISE.has(cols.cls[i])) continue;
+    if (NOISE.has(cols.cls[i]) || cols.cls[i] === BRIDGE) continue;
     const u = (cols.x[i] + sx - grid.x0) / grid.cell, v = (grid.y1 - cols.y[i] - sy) / cy, c = Math.floor(u), r = Math.floor(v); if (c < 0 || r < 0 || c >= W || r >= H) continue;
     const k = r * W + c, over = Z[i] - ground[k]; if (!wide[k] || over > MAX_OVER_M) continue;
     X[i] = u * cm; Y[i] = v * cm; C[i] = k; all.push(i);
