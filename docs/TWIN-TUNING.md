@@ -792,6 +792,15 @@ beside it. HARD: to 39 ft 102 cubes more are right and 66 more wrong (56 with th
 FROM THE FEATURES SESSION (its SHADE-FINDINGS 37, 2026-12-23), of the building footprints suggested to it: on the 12 labelled lots 73% of the columns the shared rule calls building lie inside an Overture outline, but only 23% of what a
 looser split (SOLID_TREE_SPLIT 0.35) would add; so the looser split is not proposed. Outlines as an input to the shared rule would be the owner's call.
 
+THE TWIN'S OWN FRAMES ASKED THE SAME QUESTION, so that the high air can be judged (scan/tools/tune_sky_modal.py, built, then attacked by a second reader with a yard and a ray caster of its own; S12 skyframes sf1, skycells sh1; under $0.25 of Modal).
+Nothing of the AR's is in it. A frame's sky is believed only where the video's own matched points do not stand: 776 frames of 2,203 looked at; in what is kept 41 points stand where 111,000 would were it like the rest of the pictures. HARD, THE PROOF THAT COUNTS,
+one capture's sky against the OTHER capture's sure points (another day, no frame shared): of 9,700 points 8 ft up and more, 2 called open (0.00 to 0.16% by height), where 10% of any air at 30-60 ft is called open and 31% over 60 ft. It gives a word of
+330,000 cubes that had none: 2,000 at 15-30 ft, 29,000 at 30-60 ft, 298,000 over 60 ft; nothing under 15 ft. It can say EMPTY and never "something stands".
+(A fault met on the way: numpy 2.2.6's own matrix sums come out wrong, silently, when several of Python's threads ask for large ones at once: 8 of 200 at one depth picture's size. The tool sets OPENBLAS_NUM_THREADS=1 and tests itself. The earlier
+twin tools were read for it: what they do in threads is their own compiled loops, no such sums; the map's update has none.)
+THE RULE FOR CHOOSING WITH IT, written before score s20 is read: of the same four, the one that takes most false cubes away, provided that of the emptied cubes the twin can judge under 2% are wrong and that under 1% of the right ones are lost. THE LIGHT DOES NOT
+CHOOSE THIS TIME: this judge's word is one-sided, so a "twin's light" made with it is too bright by whatever the map lacks up there; it is told beside, from the evidence without it (s16).
+
 ### 6.30 A laid walk's parts that nothing ties to the others: their ground's height by themselves (S12 make b15, first lot; 2026-12-23)
 
 LOOKED FOR because one number of the first lot's laid ground had got worse while all the others got better: a single pass against the middle of the others, on 95%, 10.6 in as the maps are, 23.2 in laid.
