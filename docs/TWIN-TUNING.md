@@ -927,4 +927,16 @@ WRITTEN BEFORE ANY REAL NUMBER IS READ (maps k2 = today's live rule, h25a, s33f,
   1. h25a (passed its own rule in 6.32) goes live unless it is FARTHER or DIVIDED here with half or more of the light it moves going the wrong way.
   2. s33f or s33a is taken over it only if it is NEARER here than k2, two thirds or more of the light it moves going the pictures' way (a share near 60 is what thinning misplaced crowns gives), and not farther than h25a on the same lines. s33a also needs the false it takes away; s33f is the first choice of the two if both pass (it has more right).
   3. NO density is changed by this run. A power is only told; it would have to be asked of the walks' own photos and hold in both captures.
-
+READ (S12 skyframes sf2, gap g1; 633 frames with a sky, 1,677 patches of 7.5 degrees; the pictures show 70.4% sky; both captures say the same of everything below to a point or two):
+| the map | its light less the pictures', points | error a patch, middle / four in five | follows the pictures |
+|---|---|---|---|
+| k2, today's rule | -10.6 (-15.8 to -5.4): too dark | 10.6 / 29.2 | 21% |
+| h25a | -11.2 | 10.7 / 29.5 | 20% |
+| s33f | -11.5 | 9.7 / 26.8 | 31% |
+| s33a | -5.3 (-10.4 to +0.7) | 9.0 / 23.1 | 46% |
+| the lidar alone | -3.5 (-8.7 to +2.4) | 8.5 / 23.3 | 48% |
+Beside k2, of the light each moves: h25a 36% the pictures' way (11 to 69), s33f 62% (49 to 82), s33a 75% (63 to 86, NEARER), the lidar alone 67% (53 to 81; not told apart were the pictures read a quarter off).
+SO RULE 0 STOPS IT: the lidar alone lies nearer the pictures than five walks fused. Nothing of far plant is decided until that is understood. WHERE IT IS: patches of mostly the walks' own plant show 68% sky and the map passes 38%; of the lidar's plant 69 and 58; where the pictures show clear sky (over 95%) the map passes 87.
+THE CAUSE, by the fusing's own text: plant only the walks have is given the density of a lidar crown within 6.6 ft, else PLANT_MU = 2.3, "a dense shrub", 90% of the light stopped a metre, AND THE SAME IN BOTH COPIES, bare and in leaf. A crown in full leaf is 0.5 a metre by the shade map's own calibration (seasonal.js). So a bare branch seen in December is
+drawn four times as dense as a summer crown. The powers the pictures ask of the walks' own cells say so too: 0.12 to 0.20 in both captures (0.12 is the least that was tried); the lidar's own plant about 0.7 (0.4 to 1.05), not told to be off.
+AND THE SCORECARD COULD NOT SEE IT: it gives the plant the twin saw and the map lacks the same 2.3 (tune-score.mjs putRight), so its "light nearer on 35% of the lawn on April 10" (6.36) was the walks' plant set against a truth as dense as itself. Its counts of right and false cells stand; its light for April is not to be quoted until it is asked again.

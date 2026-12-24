@@ -9071,6 +9071,8 @@ the running total is the last line of this list).
     ABOUT $45.80 of $65.
   2026-12-23 (docs/TWIN-TUNING.md 6.11): all 4,461 AR photos placed, 2 h 50 min of an L4 (Modal took the machine back
     half way and it began again) about $4.40. RUNNING TOTAL ABOUT $50.20 of $65.
+  2026-12-23 and 24 (docs/TWIN-TUNING.md 6.29, 6.38): the open sky read in the twin's own frames, four goes on 4 cores
+    with no GPU, 2 to 6 min each, about $0.10. RUNNING TOTAL ABOUT $50.30 of $65.
   THE OWNER, 2026-12-18: "I'm adding another $20 to the budget so that we can get the most out of this as possible".
   So the count is now against $40.
 
