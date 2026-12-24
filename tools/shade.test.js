@@ -2424,7 +2424,7 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
     `mid ${mid?.toFixed(3)} want ${bankAt(5.25).toFixed(3)}; east ${eastMid?.toFixed(3)} want ${bankAt(7.25).toFixed(3)}; strip ${strip?.toFixed(3)} (bank ${bankAt(8.25).toFixed(3)}); eased ${ease?.toFixed(3)}; far ${far}; ${JSON.stringify(gf)}`);
 
   /* WHERE THE WALK SAW OPEN AIR (plants.seen): the lidar's skirt under the tree, 1.5-2.5 m up on its east side, seen open
-     to 2.4 m -> emptied there; a cube seen open in half its cells keeps its density in the other half. */
+     to 2.4 m -> emptied there; a cube seen open in half its cells holds nothing there and the lidar's own in the other half. */
   const { openFromSeen, fusedGrid } = await import('../public/shade/fuse.js');
   const { deflateSync: zdef } = await import('node:zlib');
   const sc = 0.6096, sw = 60, sh2 = 60, bytes = new Uint8Array(sw * sh2).fill(255);
@@ -2441,8 +2441,8 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
   const cubeOf = (arr, e, n, z) => [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].map(([a, b]) => arr[fAt(e + a, n + b) * nz + L(z)]);
   const whole = cubeOf(nm, 12, 15, 1.5), half = cubeOf(nm, 11, 15, 1.5), above = cubeOf(nm, 12, 15, 3);
   const halfMean = half.reduce((a, b) => a + b, 0) / 4;
-  check('fuse: where the walk saw open air (to 8 ft) all through a lidar cube it is emptied; half open, its density moves to the other half, the mean kept; above what was seen open, and where the record makes no claim, the lidar stands',
-    lidarAt(12.5, 15.5, 1.5) === 1 && whole.every((v) => v === 0) && Math.abs(halfMean - 1) < 1e-5 && half.some((v) => v === 0) && above.every((v) => v === 1)
+  check('fuse: where the walk saw open air (to 8 ft) all through a lidar cube it is emptied; half open, the open half holds nothing and the other stands as the lidar has it (fusing 10; docs/TWIN-TUNING.md 6.42), not denser; above what was seen open, and where the record makes no claim, the lidar stands',
+    lidarAt(12.5, 15.5, 1.5) === 1 && whole.every((v) => v === 0) && Math.abs(halfMean - 0.5) < 1e-5 && half.every((v) => v === 0 || v === 1) && above.every((v) => v === 1)
       && noBoxes.meta.fused.trimmed > 0 && Number.isNaN(open[fAt(2, 2)]) && Math.abs(open[fAt(12.5, 15)] - 2.4) < 1e-6,
     `whole ${whole}; half ${half}; above ${above}; trimmed ${noBoxes.meta.fused.trimmed}`);
 
