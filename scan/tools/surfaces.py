@@ -804,8 +804,10 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
             q, _, sh = best
             d_ = np.array([a - b for a, b in sh]); off[q] = float(np.median(d_))
             spread[q] = float(np.percentile(np.abs(d_ - off[q]), 80))
-        u, v = per[q]
+        u, v = per[q]; only = q in whose and spread[q] is not None and spread[q] > 0.5      # (an untied part that wanders over 20 in against the others speaks only where nobody else stood)
         for k, v_ in zip(u, v):
+            if only and int(k) in placed:
+                continue
             placed.setdefault(int(k), []).append(v_ - off[q])
         left.remove(q)
     G = np.full(H * W, np.nan)

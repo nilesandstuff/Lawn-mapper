@@ -814,7 +814,8 @@ walk is held (splitLoose). A part laid on an earlier night keeps the sureness it
 | one pass against the others, 50 / 80 / 95% in | 2.2 / 5.4 / 10.6 | 2.0 / 5.3 / 23.2 | 1.9 / 4.5 / 10.4 |
 | the walks against themselves | 1.2 / 1.9 / 3.5 | 1.0 / 2.2 / 4.8 | 1.0 / 2.2 / 4.0 |
 The log now tells every walk against the others, so that such a part is seen at once ("EACH WALK AGAINST THE OTHER WALKS"). The second lot has almost none of it (nearly all its walking is tied).
-NOT MENDED, SAID: the 3D view of every walk together still draws such a part at the height the phone had there, as it always did.
+THE 3D VIEW of every walk together drew the same step, and draws it no more (surfaces.py loose_apart; make b17): that walk's ground against the others' 39 in on four in five of its squares, now 12; the next worst 32, now 14. The untied part itself wanders
+4 ft against the others within its nine minutes, so it speaks only for ground nobody else stood on. The same way back.
 
 ### 6.31 Live: the second lot's maps made from the laid walks; and an update in half an hour (S4 51425115928, 51458997716; S12 packs pk2, pk3; 2026-12-23)
 
