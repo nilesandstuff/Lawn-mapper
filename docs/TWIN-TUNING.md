@@ -911,3 +911,7 @@ A FAULT FOUND ON THE WAY. As first scored, walk 1796506957481 alone changed 119,
 every crown that touches another, so in a wood it is the wood. MENDED: the walk must have seen plant in a tenth of the tree's cubes where it is put (public/shade/fuse.js SHIFT_SHARE; fusing 8; way back: 0). That map: right 3,227 -> 3,536, June farther 5.9% -> 0.0%. The other four and the five together: the same to the last cube.
 WHAT IS STILL MOVED: two to five lidar columns at a time, nearly the whole of the way allowed. Of six such the twin could judge three: two AGAINST, one nearer on its one side seen. Like 6.25's trial, this says the slide does not earn its keep; it stays until the lock box is opened on the five together.
 
+### 6.37 Plant by the yard labeller's word too (on trial; S12 make b28)
+The maps draw plant only from what the PHONE calls "tree" (cast_plants.py, and the walk's own points), and lack a third of the plant cells the twin saw. The yard labeller's answer lies beside every picture and knows shrub and evergreen. TRIED: the photos' own depth within 13 ft also where it says tree, evergreen or shrub (castyard=1), and low plants too (2).
+WRITTEN BEFORE THE SCORE IS READ: taken (the first that passes, 1 before 2) if of the cubes it adds three are right for each wrong one or better, and the lawn's light is not farther on more of the lawn than it is nearer, in June and on April 10 both.
+

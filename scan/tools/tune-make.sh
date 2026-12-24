@@ -22,6 +22,7 @@ if [ -n "$ONLY" ]; then K=""; for D in $DIRS; do case "+$ONLY+" in *"+${D#m1-}+"
 F=${DIRS%% *}
 [ -f "m1-$MAP/yard-kinds.json" ] && [ ! -f "$F/yard-kinds.json" ] && cp "m1-$MAP/yard-kinds.json" "$F/"
 [ -f "m1-$MAP/meta.json" ] || { echo "no map beside the pack"; exit 1; }
+if [ -f "$F/yard-kinds.json" ]; then for D in $DIRS; do [ -f "$D/yard-kinds.json" ] || cp "$F/yard-kinds.json" "$D/"; done; fi
 echo "MADE WITH: turned back [${TUNE_OLD:-nothing}], on trial [${TUNE_NEW:-nothing}], grids mended [$MEND], study words [${SURF_STUDY:-none}], $(echo $DIRS | wc -w) walks$([ "$FROZEN" = yes ] && echo ", as the pack has them")"
 if [ "$FROZEN" != yes ]; then
   for D in $DIRS; do
@@ -32,7 +33,7 @@ if [ "$FROZEN" != yes ]; then
 fi
 node scan/tools/lidar-built.mjs "m1-$MAP" m1-lidar.json | cut -c1-500
 one() {
-  D="$1"; rm -f "$D/plants-map.json" "$D/plants-alone.json"; { python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants.json" --lidar m1-lidar.json; python scan/tools/cast_plants.py "$D" --undo; } 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 > "$D/said-plants.txt"
+  D="$1"; rm -f "$D/plants-map.json" "$D/plants-alone.json"; { python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants.json" --lidar m1-lidar.json; python scan/tools/cast_plants.py "$D" --undo; } 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|The pictures' plants|Error" | cut -c1-890 > "$D/said-plants.txt"
   [ -f "$D/plants-map.json" ] && cp "$D/plants-map.json" "$D/plants-alone.json"   # (the pool is written over the first walk's)
   [ -n "$FAR" ] || return 0; rm -f "$D/plants-far.json"; { export TUNE_NEW="castreach=${FAR%%:*} plantfar=9999 $TUNE_NEW"; python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants-farther.json" --lidar m1-lidar.json; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1
   [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$D/plants-map.json"; return 0

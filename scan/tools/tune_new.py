@@ -20,6 +20,9 @@ LENS, FILL_M = number("lens", 1.0), number("fill", float("inf"))
 CAST_REACH = number("castreach", 4.0)
 # HOW HIGH A BUILDING'S NEVER-SEEN INSIDE STANDS (surfaces.py fill_top; 6.28): the middle of this many solid squares nearest it. 0, which is what TUNE_OLD=filltop
 # turns it back to: the tallest solid square within 8 ft.
+# PLANT BY THE YARD LABELLER'S WORD TOO (cast_plants.py; docs/TWIN-TUNING.md 6.37): 0 the phone's "tree" alone, as it is; 1 also what the yard labeller calls tree, evergreen or
+# shrub; 2 also its low plants. Only where a walk's pictures have its answers beside them (key-*.yk, yard-kinds.json)
+CAST_YARD = int(number("castyard", 0))
 # HOW FAR INSIDE THE LINE ITS WALLS MAKE A LIDAR SHAPE IS DRAWN (ft; surfaces.py; docs/TWIN-TUNING.md 6.33: the finished drawing ends a foot too far out). 0: on the line, as it is
 WALL_IN = number("wallin", 0.0)
 FILL_TOP = 0 if "filltop" in os.environ.get("TUNE_OLD", "").replace(",", " ").split() else int(number("filltop", 9))

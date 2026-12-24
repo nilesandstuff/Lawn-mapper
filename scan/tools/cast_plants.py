@@ -31,7 +31,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trunks as TR  # noqa: E402
-from tune_new import CAST_REACH, FILL_M, LENS  # noqa: E402
+from tune_new import CAST_REACH, CAST_YARD, FILL_M, LENS  # noqa: E402
 
 TREE = 3            # ARCore's label (not + 1) for tree
 CONF = 0.3          # the least raw depth confidence for a raw cell
@@ -71,7 +71,10 @@ def main():
         keys += json.load(open(os.path.join(d, n)))
     import segment_study as SS
     SS.pose_keys(keys, SS.read_track(d))
-    out, used, raw_n, sm_n = [], 0, 0, 0
+    out, used, raw_n, sm_n, yard_n = [], 0, 0, 0, 0; yk_ = []
+    if CAST_YARD and os.path.exists(os.path.join(d, "yard-kinds.json")):
+        kinds = json.load(open(os.path.join(d, "yard-kinds.json"))); kinds = list(kinds.get("kinds", kinds) if isinstance(kinds, dict) else kinds)
+        yk_ = [i for i, n in enumerate(kinds) if n in ("tree", "evergreen", "shrub", *(("plant",) if CAST_YARD > 1 else ()))]
     for k in keys:
         fs, fr = os.path.join(d, k["name"].replace(".jpg", ".sem")), os.path.join(d, k["name"].replace(".jpg", ".rdepth"))
         if not (os.path.exists(fs) and os.path.exists(fr)) or k.get("view") is None:
@@ -85,14 +88,19 @@ def main():
         lab = b[4:4 + nx * ny].astype(np.int64)
         sure = b[4 + nx * ny:4 + 2 * nx * ny] >= 128 if len(b) >= 4 + 2 * nx * ny else np.ones(nx * ny, bool)
         rawok = (dist > 0.4) & (dist <= reach) & (conf >= CONF)
-        m = rawok & (lab == TREE) & sure
+        plant = (lab == TREE) & sure; fy = fs.replace(".sem", ".yk")
+        if yk_ and os.path.exists(fy):
+            y = np.fromfile(fy, dtype=np.uint8)
+            if len(y) >= 4 + nx * ny and (int(y[0]) | (int(y[1]) << 8)) == nx:
+                p2 = np.isin(y[4:4 + nx * ny], yk_); yard_n += int((rawok & p2 & ~plant).sum()); plant = plant | p2
+        m = rawok & plant
         raw_n += int(m.sum())
         fsd = os.path.join(d, k["name"].replace(".jpg", ".sdepth"))
         if smooth and os.path.exists(fsd):
             sd = np.fromfile(fsd, dtype="<u2")
             if len(sd) >= 2 + nx * ny and int(sd[0]) == nx and int(sd[1]) == ny:
                 sdist = sd[2:2 + nx * ny].astype(np.float64) / 1000.0 * scale
-                hole = ~rawok & (sdist > 0.4) & (sdist <= min(reach, FILL_M, 4.0)) & (lab == TREE) & sure
+                hole = ~rawok & (sdist > 0.4) & (sdist <= min(reach, FILL_M, 4.0)) & plant
                 dist = np.where(hole, sdist, dist); m = m | hole; sm_n += int(hole.sum())
         if not m.any():
             continue
@@ -122,7 +130,7 @@ def main():
     L = np.zeros((len(A), 4), np.uint8); L[:, 0] = TREE + 1; L[:, 1] = 200; L[:, 2] = 255
     L.tofile(extra[1])
     print(f"  The pictures' plants: {used} pictures, {raw_n:,} raw and {sm_n:,} smoothed cells the phone called tree within {reach * 3.281:.0f} ft; "
-          f"{len(A):,} points, one a 4 in cube, added beside the walk's own {len(recs):,}.")
+          f"{len(A):,} points, one a 4 in cube, added beside the walk's own {len(recs):,}." + (f" Of the raw ones {yard_n:,} by the yard labeller's word alone." if yk_ else ""))
     return 0
 
 
