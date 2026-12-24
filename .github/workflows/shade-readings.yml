@@ -57,6 +57,10 @@ on:
         description: 'For the check: the ground under the model, mean (the smooth surface shared with the water map, ground.js, as shipped) or lowest (the lowest return per column, as before 2026-10-17)'
         required: false
         default: 'mean'
+      fused:
+        description: 'Also score the readings inside the walked maps against the fused model, at several densities of plant only the walks have (yes/no)'
+        required: false
+        default: 'no'
 
 jobs:
   readings:
@@ -78,6 +82,12 @@ jobs:
           LEVELS: ${{ inputs.levels }}
           LIDAR: ${{ inputs.lidar }}
         run: node tools/shade-readings.js
+      - name: The readings against the fused model
+        if: ${{ inputs.fused == 'yes' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node tools/shade-fused-readings.js
       - name: Score the day against the model
         if: ${{ inputs.check == 'yes' }}
         env:
