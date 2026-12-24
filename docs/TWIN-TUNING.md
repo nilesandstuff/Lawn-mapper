@@ -917,3 +917,14 @@ WRITTEN BEFORE THE SCORE IS READ: taken (the first that passes, 1 before 2) if o
 READ (score s29, against k2): with trees, evergreens and shrubs 19 cubes added rightly and 21 wrongly, with low plants too 19 and 22; the light the same to a quarter of a point. NOT TAKEN: off. HARD, and worth more than the setting: the labeller's word adds only 5 to 17% to the phone's own raw tree cells within 13 ft (low plants more, but those land where plant was already drawn),
 and the share of the twin's plant found does not move (66%). So the missing third is not a matter of names: it is plant the walks did not come near, or saw no depth on.
 
+### 6.38 The light judged directly: how much sky comes through the bare trees, in the video's frames and in the made maps (scan/tools/tune_gap.py; 2026-12-24)
+
+WHY. The scorecard judges light by single cells and the twin can speak for about one in a hundred of them; 6.32's and 6.35's far plant hung on that. A picture that looks up through bare trees measures the light itself: the share of sky along a line of sight. So the share of sky in the twin's own frames, block by block of about a degree, is set beside what the made map
+passes along the same lines. Built by one agent, attacked by a second with a made-up wood and camera of its own; four faults in its statistics found and mended before it saw anything real (a power "by balance" that misplaced crowns could fake; error a patch that rewards thinning; bounds holding the truth 79 to 89 times in 100 and not 95; a wall in open air going unsaid). Nothing of the AR walks is
+in the judge. What it cannot say is at the head of the file: leaves, anything under 25 degrees up, snow on limbs, the phone's own light curve.
+WRITTEN BEFORE ANY REAL NUMBER IS READ (maps k2 = today's live rule, h25a, s33f, s33a, and the lidar alone; the lock box out):
+  0. THE JUDGE IS BELIEVED AT ALL only if today's map goes with the pictures (squared correlation a patch 0.1 or more, its own warning) and if k2 comes out NEARER than the lidar alone or not told apart. If the lidar alone is said to be nearer than five walks fused, find out why before anything is decided by it.
+  1. h25a (passed its own rule in 6.32) goes live unless it is FARTHER or DIVIDED here with half or more of the light it moves going the wrong way.
+  2. s33f or s33a is taken over it only if it is NEARER here than k2, two thirds or more of the light it moves going the pictures' way (a share near 60 is what thinning misplaced crowns gives), and not farther than h25a on the same lines. s33a also needs the false it takes away; s33f is the first choice of the two if both pass (it has more right).
+  3. NO density is changed by this run. A power is only told; it would have to be asked of the walks' own photos and hold in both captures.
+

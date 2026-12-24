@@ -33,6 +33,8 @@ locked walk whose camera stands or is turned otherwise in its solve than in its 
      (under 100) only what is high overhead is believed, for a wall that runs into the sky may hold none of them by chance. Were
      no points used here, a bare white wall would pass (the selftest shows it).
   4. What is kept is the HOLE map (sky_open.hole): pixels to the nearest that is not sky.
+  5. And, for tune_gap.py, HOW MUCH SKY each block of the picture shows (8 px of the kept picture, about a degree): a hole map throws away every gap narrower than 3 pixels, between
+     bare twigs most of the light. Arrays gap_*, by themselves; the rest of the file is as it was without them. How it is read, and what is never asked, is told over `shares`.
 THE LENS' BEND: the sky is found and the holes measured on the picture as it was taken, so no twig is blurred by a
 straightening; then the ANSWER is laid on a straight picture of half the size (each of its pixels asks the pixel it came
 from, and the hole is made less by the most the bend can stretch it). So whoever reads the file needs no bend. A frame is
@@ -118,6 +120,18 @@ LOOK = dict(SO.KNOBS,                     # sky_of's own numbers are sky_open.py
     check=1)
 BLOCK, USE = 8, 3                         # px of a patch; and a hole narrower than this (px of the kept picture) is never of use and is not kept
 
+SHARE = dict(                             # HOW MUCH SKY, BLOCK BY BLOCK (shares, below). Kept apart from LOOK, whose words are in the file as they were
+    side=8,                               # px of the kept picture a block has a side: about a degree, 7 in at 33 ft and so a third of a cell of the fused grid
+    curve=1,                              # 1: a colour is made light by the usual curve (sRGB's) before it is measured: half a pixel of twig is half the light, not half the number. 0: as it stands
+    reach=9.0,                            # degrees from where the sky's colour is known: past it the sheet is a guess, and only what is dark whatever the sheet is asked
+    grow=3, some=.04,                     # so many times over the colour is known from bits of it between the twigs, within reach of where it was: in this much of 8 x 8 pixels
+    sure=.97,                             # of a block's pixels under `dark`: something stands there, however far the sheet
+    near=2.5,                             # degrees from a piece refused or not told, and nearer to it than to a believed one: not asked, dark or light
+    most=.125,                            # of a block's pixels that cannot be told what they are: over it the block is not asked
+    bright=1.15, blue=.3, pale=1.2,       # times the sheet's light: brighter than a sky; how much bluer than a mix, a blue hole in a white one; and, in red, over which what stands before a blue sky is lit itself
+    light=.45, rough=3.0,                 # over this much of the sky's light and smoother than this (levels): a cloud, a white wall, snow. A crown is never both
+    full=247,                             # the sheet's own colour over this: burnt out, its light not known
+    core=3.0, dark=.35, dull=.05)         # pixels (of a lens 1000 of them long) to anything light, and how light at most, for a pixel to say what the dark is; and the dark where none says
 CELLS = dict(SO.KNOBS, off=.05, aim=.10, sd=1.0,      # what a camera may be out by (m, degrees), and how many times what twin-map.json says of its own sureness
              off2=.08,                    # the second capture's: solved from the locked walk's frames alone they stood 2 in off in the middle, 4 on 80%, that test's own error in it (TWIN-TUNING 6.2, 6.3)
              wide=.15, wider=.30, places=2, place=.5, blown=0, chunk=3_000_000)
@@ -253,19 +267,79 @@ def asked_of_points(H, lens, C, R, P, often, K):
     return H, said
 
 
-def look_at(path, lens, C, R, P, often, K):
-    """One frame -> (hole map, burnt, share of the picture that is sky) or the word why not; and what the points said"""
+# HOW MUCH OF THE SKY EACH BIT OF THE PICTURE SHOWS. A hole map throws away every gap narrower than 3 pixels, which between bare twigs is most of the light. The share of sky along a line of sight is what a
+# crown lets pass (the "gap fraction" of forest ecology), so for each block of the straight picture two readings are kept and a word on whether it may be asked at all. WHAT WAS DECIDED, AND WHY:
+#   (px)  the share of its pixels sky_of calls sky. It reads LOW in a crown: a gap must be joined to the open sky, and a pixel a twig darkens by 7 levels is gone whole.
+#   (lit) each pixel's light between the picture's own dark (trunks and limbs near the sky) and the sheet of sky at that place, averaged. A pixel a twig half fills is half light, so twigs thinner than a pixel count for what
+#         they stop, and BLOOM, BLUR AND SHARPENING only move light from one pixel to the next: the block's mean is right whatever they do. For that the light must be light, so the picture's curve is taken off first; and
+#         blue is used, in which bark is darkest beside a sky (in red a limb in the sun is brighter than a blue sky; where one is, its own colour is found in the thick of it and reckoned with). It reads HIGH where what stands is pale:
+#         snow on limbs, white bark, a haze. No single dark is right for a picture of dark trunks and white ones.
+#   ASKED ONLY WHERE "NOT SKY" MEANS "SOMETHING STANDS THERE". Were only the doubtful LIGHT left out, the dark kept beside it would make every crown denser than it is; so where a place cannot be trusted it goes whole, dark and
+#         light alike. 1: outside the picture as taken. 4: nearer to a piece of sky that was refused or not told than to a believed one, and within 2.5 degrees of it. 2: farther than 9 degrees from where the sky's colour is
+#         known. It is known in a believed piece, and from there it is FOLLOWED IN BETWEEN THE TWIGS, 9 degrees at a time, by bits of that very colour: without this only the edges of a dense crown were ever asked (made-up wood: 64%
+#         of the blocks, 13 points of light too open as a choice; with it 97% and none). Past it only what is dark from edge to edge is asked: no error of the sheet would make that a sky. And, by what it shows, 3: only what can
+#         be neither sky nor a crown before a sky: brighter than the sheet, bluer than a mix of the two, white before a blue sky, or light and smooth yet not the sheet's colour (the edge of a cloud, a white wall, snow on a
+#         roof, a burnt place). tune_gap.py says what the answer would be were all of 2, 3 and 4 sky, and were none of it.
+# WHAT CANNOT BE MENDED HERE: a frame is in the file only when a sky was found in it, so a view with none, under something dense, is never asked (the cameras of those are kept: gap_no_*).
+
+def light(v, curve=1):
+    """A colour's number (0 to 255) -> light, 0 to 1"""
+    v = np.asarray(v, np.float32) / 255; return v if not curve else np.where(v <= .04045, v / 12.92, ((np.maximum(v, 0) + .055) / 1.055) ** 2.4).astype(np.float32)
+
+
+def blocks_of(lens, side):
+    """Which block of the straight picture each pixel of the picture as taken lies in, and which pixel of it (-1: outside) -> dict(at, back, shape (ny, nx), whole: the blocks wholly in the picture as taken, f, cx, cy in blocks)"""
+    if getattr(lens, "blocks", None) is None:
+        u, v = lens.ray[..., 0] / lens.ray[..., 2] * lens.rf + lens.rcx, lens.ray[..., 1] / lens.ray[..., 2] * lens.rf + lens.rcy; ny, nx = lens.rh // side, lens.rw // side; i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
+        ok = (i >= 0) & (j >= 0) & (i < lens.rw) & (j < lens.rh); inb = ok & (i < nx * side) & (j < ny * side); lens.blocks = dict(at=np.where(inb, j // side * nx + i // side, -1), back=np.where(ok, j * lens.rw + i, -1), shape=(ny, nx),
+            whole=lens.inside[:ny * side, :nx * side].reshape(ny, side, nx, side).all((1, 3)), f=lens.rf / side, cx=lens.rcx / side, cy=lens.rcy / side)
+    return lens.blocks
+
+
+def shares(img, skies, doubt, B, f, K):
+    """img as taken (BGR, u8); skies: of each believed sheet (its sky by sky_of, the middle of its believed pieces), bool pictures; doubt: the pieces refused or not told; B: blocks_of's; f: the lens' length in its pixels
+    -> dict(px, lit (0 to 250: the share of sky by each reading), ask (0: asked, else why not), dark: the picture's dark, as a share of its sky)"""
+    import cv2
+    h, w = img.shape[:2]; I = img.astype(np.float32); gw, gh = max(2, w // 8), max(2, h // 8); small = lambda a: cv2.resize(np.asarray(a, np.float32), (gw, gh), interpolation=cv2.INTER_AREA); big = lambda a, how=cv2.INTER_LINEAR: cv2.resize(a, (w, h), interpolation=how)  # noqa: E731
+    dist = lambda m: cv2.distanceTransform((~m).astype(np.uint8), cv2.DIST_L2, 3) if m.any() else np.full(m.shape, 1e9, np.float32)  # noqa: E731
+    near, bad = np.min([dist(c) for _, c in skies], 0), dist(doubt); reach, by = (f * math.tan(math.radians(K[a])) for a in ("reach", "near")); beside = (bad < near) & (bad <= by); free = small(beside) < .01; gy, gx = np.mgrid[0:gh, 0:gw]; X = SO.sheet((gx + .5) / gw * 2 - 1, (gy + .5) / gh * 2 - 1).astype(float); sheets = []
+    for m, c in skies:
+        # ITS SHEET ONCE MORE, by the pieces believed: never past what the sky itself shows by more than a little; and what it misses by there, smoothed, as far as there is sky to say. THEN GROWN: where within `reach` of what is
+        # known of it bits of the very colour show between the twigs, the sheet is known there too, and reaches on from there. Not beside a piece refused or not told
+        n = small(c); C = small(I * c[..., None]) / np.maximum(n, 1e-3)[..., None]
+        for turn in range(int(K["grow"]) + 1):
+            q = n > .02; q = q if q.any() else n >= n.max(); t = 6 if (n > .5).sum() >= 150 else 3 if q.sum() >= 30 else 1; v = np.sqrt(np.minimum(1, 2 * n[q]))[:, None]; E, *_ = np.linalg.lstsq(X[q][:, :t] * v, C[q] * v, rcond=None); s = np.clip(X[..., :t] @ E, C[q].min(0) - 3, C[q].max(0) + 3).astype(np.float32)
+            W = cv2.GaussianBlur(n, (0, 0), 4); s += cv2.GaussianBlur(((C - s) * (n * q)[..., None]).astype(np.float32), (0, 0), 4) / (W + .05)[..., None]
+            if turn < K["grow"]:
+                d = I - big(s); on = (np.abs(d) < LOOK["oddmin"]).all(2) & (np.abs(d.mean(2)) < LOOK["darkmin"] / 2); v = small(on); new = (v > K["some"]) & (v > n) & free & (dist(q) * 8 <= reach); C[new] = (small(I * on[..., None]) / np.maximum(v, 1e-3)[..., None])[new]; n = np.where(new, v, n)
+        sheets.append((dist(q) * 8, s, m))
+    D = np.stack([d for d, _, _ in sheets]); who = D.argmin(0); S = np.take_along_axis(np.stack([s for _, s, _ in sheets]), who[None, ..., None], 0)[0]; known = big((D.min(0) <= reach).astype(np.uint8), cv2.INTER_NEAREST) > 0; sky = np.any([m for _, _, m in sheets], 0) & ~beside; a = 0 if np.percentile(S[D.min(0) <= reach][:, 0], 95) <= K["full"] else 1                 # (blue; green where the sky's blue is burnt out)
+    L, T, S = light(np.arange(256), K["curve"])[img], big(light(S, K["curve"])), big(S); bb, r = (L[..., j] / np.maximum(T[..., j], .01) for j in (0, 2)); Ib, Ir = I[..., 0], I[..., 2]; wide = lambda m: cv2.blur((m & ~sky).astype(np.float32), (5, 5)) > .5  # noqa: E731
+    blue = a == 0 and np.median((T[..., 0] - T[..., 2])[known][::29]) > .1; lit_ = (r > K["pale"]) & (bb < 1.05) if blue else np.zeros((h, w), bool); thick = cv2.distanceTransform(((L[..., a] < .4 * T[..., a]) | lit_).astype(np.uint8), cv2.DIST_L2, 3) >= max(2.5, K["core"] * f / 1000); core = thick & known & ~beside; own = L[core & lit_]
+    core &= L[..., a] < K["dark"] * T[..., a]; d = np.median(L[core], 0) if core.sum() >= 200 else K["dull"] * np.median(T[::9, ::9].reshape(-1, 3), 0); b = (L[..., a] - d[a]) / np.maximum(T[..., a] - d[a], .02)
+    if len(own) >= 200:                                           # BEFORE A BLUE SKY, WHAT IS LIT ITSELF (snow, a limb in the sun: brighter than the sky in red and in blue not, as a cloud is) would by its blue alone pass for part of a sky. Its own colour is known from the thick of it, so blue less so much of red says how much sky is in a pixel
+        c = np.median(own, 0); c = min(1., c[0] / max(c[2], .01)); b = np.where(lit_, np.minimum(b, (L[..., 0] - c * L[..., 2]) / np.maximum(T[..., 0] - c * T[..., 2], .05)), b)
+    # what can be neither sky nor something before a sky: over 5 x 5 pixels, for sharpening draws a line brighter than the sky beside every twig
+    odd = wide(b > K["bright"]) | wide((bb > .8) & (np.abs(Ib - Ir) < 15) & (S[..., 0] - S[..., 2] > 30)) | wide((bb > K["light"]) & (r < bb - K["blue"]) & (Ib - Ir > 20)) | (S[..., a] > K["full"])
+    g = I.mean(2); sd = np.sqrt(np.maximum(small(g * g) - small(g) ** 2, 0)); flat = (sd < K["rough"]) & (small(np.clip(b, 0, 2)) > K["light"]) & (small(sky) < .2) & (small((np.abs(I - S) < LOOK["oddmin"]).all(2)) < .5); odd |= big(flat.astype(np.uint8), cv2.INTER_NEAREST) > 0
+    at = B["at"].ravel(); k = at >= 0; at = at[k]; n = B["shape"][0] * B["shape"][1]; of = lambda v: np.bincount(at, v.ravel()[k], n) / np.maximum(np.bincount(at, minlength=n), 1)  # noqa: E731
+    lit, px, od, far, z4, dark = of(np.clip(b, -.25, 1.25)), of(sky), of(odd), of(~known), of(beside), of(b < K["dark"]); ask = np.zeros(n, np.uint8); ask[od > K["most"]] = 3; ask[z4 > K["most"]] = 4; ask[(far > .5) & (dark < K["sure"])] = 2; ask[~B["whole"].ravel()] = 1
+    return dict(px=np.round(250 * np.clip(px, 0, 1)).astype(np.uint8), lit=np.round(250 * np.clip(lit, 0, 1)).astype(np.uint8), ask=ask, dark=float(d[a] / max(1e-3, np.median(T[known][::29, a]))))
+
+
+def look_at(path, lens, C, R, P, often, K, share=None):
+    """One frame -> (hole map, burnt, share of the picture that is sky) or the word why not; and what the points said (with the sky block by block: shares)"""
     import cv2
     # (imread would say a missing file's name in a public log)
     img = path if not isinstance(path, str) else cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION) if os.path.exists(path) and os.path.getsize(path) else None
     if img is None or img.shape[:2] != (lens.h, lens.w):
         return "no picture of its lens' size", {}
-    S = seeds_of(img, lens, R, K); why, said, got = "nothing like a sky in it", dict(refused=0, untold=0, held=0, would=0., shares=[]), []
+    S = seeds_of(img, lens, R, K); why, said, got = "nothing like a sky in it", dict(refused=0, untold=0, held=0, would=0., shares=[]), []; every = []
     for s in S:                                                   # (a trunk or a cloud may part one sky into two sheets: each that its points believe is kept)
         m = sky_from(img, s, lens, R, K)
         if m is None:
             continue
-        H, x = asked_of_points(lens.straight(SO.hole(m[0])), lens, C, R, P, often, K)
+        H0 = lens.straight(SO.hole(m[0])); H, x = asked_of_points(H0, lens, C, R, P, often, K); every.append((H0, H, m[0]))
         for a in ("refused", "untold", "shares"):
             said[a] += x[a]
         said["bare"] = max(said.get("bare", 0), x.get("bare", 0))
@@ -279,7 +353,16 @@ def look_at(path, lens, C, R, P, often, K):
     burnt = all(q[1] for q in got); got = [q for q in got if burnt or not q[1]]
     if not got or np.mean(np.any([q[0] > 0 for q in got], 0)) < .003:
         return why, said
-    H = np.max([q[0] for q in got], 0); said["held"], said["would"] = (sum(q[2][a] for q in got) for a in ("held", "would")); return (H, burnt, float((H > 0).mean())), said
+    H = np.max([q[0] for q in got], 0); said["held"], said["would"] = (sum(q[2][a] for q in got) for a in ("held", "would")); said["blocks"] = blocks(img, lens, every, got, H, dict(SHARE, **(share or {}))); return (H, burnt, float((H > 0).mean())), said
+
+
+def blocks(img, lens, every, got, H, K):
+    """shares() of a frame look_at has read. every: of each sheet tried (its holes, those believed, its sky); got: the sheets kept; H: the holes kept"""
+    import cv2
+    B = blocks_of(lens, SHARE["side"]); back = B["back"]; up = lambda a: np.where(back >= 0, a.ravel()[back], False); kept = [id(q[0]) for q in got]; doubt = np.zeros(H.shape, bool)  # noqa: E731
+    for H0, _, _ in every:                                        # a piece large enough to have been asked of the points and not believed, whichever way
+        _, lab, st, _ = cv2.connectedComponentsWithStats((H0 >= USE).astype(np.uint8), connectivity=8); large = st[:, cv2.CC_STAT_AREA] >= 60; large[0] = False; doubt |= large[lab] & (H == 0)
+    return shares(img, [(m, up(h > 0)) for _, h, m in every if id(h) in kept], up(doubt), B, lens.f, K)
 
 
 # ---------------------------------------------------------------- the two captures, read off the volume
@@ -339,13 +422,13 @@ def threads_ok(pool, jobs):
     g = np.random.default_rng(0); a, b = g.normal(size=(720 * 1280, 6)), g.normal(size=(6, 3)); right = np.einsum("ij,jk->ik", a, b); return all(pool.map(lambda _: np.abs(a @ b - right).max() < 1e-6, range(8 * jobs)))
 
 
-def look(root, step=3, limit=0, red=2, jobs=4, K=None, say=print, most=900e6):
+def look(root, step=3, limit=0, red=2, jobs=4, K=None, say=print, most=900e6, share=None):
     """PART 1's work -> the arrays of the file, and dict(counts) for the log"""
     from concurrent.futures import ThreadPoolExecutor
 
     import cv2
     import tune_witness as TW
-    cv2.setNumThreads(1); K = dict(LOOK, **(K or {})); t0 = time.time(); out, pts, told = [], [], []; pool = ThreadPoolExecutor(jobs)
+    cv2.setNumThreads(1); K = dict(LOOK, **(K or {})); t0 = time.time(); out, pts, told = [], [], []; pool = ThreadPoolExecutor(jobs); lost = []
     if jobs > 1 and not threads_ok(pool, jobs):
         say("  (numpy's products come out wrong from several threads here: one frame at a time)"); pool = ThreadPoolExecutor(1)
     for cap in captures(root, lambda s: say(f"[{time.time() - t0:4.0f} s] {s}")):
@@ -368,19 +451,23 @@ def look(root, step=3, limit=0, red=2, jobs=4, K=None, say=print, most=900e6):
             lenses[l] = Lens(*l, red)
         some = took[:: max(1, len(took) // 80)]; often = float(np.median([(in_view(P, cap["C"][o[i]], cap["R"][o[i]], lenses[cap["lens"][o[i]]], K)[5] > math.sin(math.radians(5))).sum() for i in some])) if some else 0.
         say(f"[{time.time() - t0:4.0f} s] {name}: {len(o):,} frames, {int((~ok).sum()):,} left out where the solver wandered, or may have, or a camera stands in two places; of each {step} the stillest: {len(took) + len(fast):,}, {len(fast)} turned too fast{f'; every so many of them, {len(took)} (a trial)' if limit else ''}. {all_:,} sure points of its own, {len(P):,} a 4 in box apart; {often:,.0f} of them in a picture over the horizon, in the middle.")
-        got = list(pool.map(lambda a: look_at(cap["paths"][o[a[0]]], lenses[a[1]], cap["C"][o[a[0]]], cap["R"][o[a[0]]], P, often, K), zip(took, L))); why = {}
+        got = list(pool.map(lambda a: look_at(cap["paths"][o[a[0]]], lenses[a[1]], cap["C"][o[a[0]]], cap["R"][o[a[0]]], P, often, K, share), zip(took, L))); why = {}
         for i, l, (g, s) in zip(took, L, got):
             told.append(s)
             if isinstance(g, str):
-                why[g] = why.get(g, 0) + 1
+                why[g] = why.get(g, 0) + 1; Z = lenses[l]; b = blocks_of(Z, SHARE["side"]); lost.append(dict(C=cap["C"][o[i]], R=cap["R"][o[i]], f=b["f"], cx=b["cx"], cy=b["cy"], h=b["shape"][0], w=b["shape"][1], set=cap["set"], t=t[i], why=WHY_NOT.get(g, 9)))
             else:
-                Z = lenses[l]; out.append(dict(C=cap["C"][o[i]], R=cap["R"][o[i]], f=Z.rf, cx=Z.rcx, cy=Z.rcy, w=Z.rw, h=Z.rh, set=cap["set"], t=t[i], blown=g[1], sky=g[2], hole=g[0]))
+                Z = lenses[l]; out.append(dict(C=cap["C"][o[i]], R=cap["R"][o[i]], f=Z.rf, cx=Z.rcx, cy=Z.rcy, w=Z.rw, h=Z.rh, set=cap["set"], t=t[i], blown=g[1], sky=g[2], hole=g[0], blk=(s.pop("blocks"), blocks_of(Z, SHARE["side"]))))
         mine = [x for x in out if x["set"] == cap["set"]]; tot = lambda a: sum(s.get(a, 0) for _, s in got)  # noqa: E731
         say(f"[{time.time() - t0:4.0f} s]   ITS SKY READ IN {len(mine):,}, {SO.cuts([100 * x['sky'] for x in mine], d=0)}% of the picture (20 / 50 / 80%), {sum(x['blown'] for x in mine)} of them burnt out to white (marked); not in {len(got) - len(mine):,}: {', '.join(f'{a} {b}' for a, b in sorted(why.items(), key=lambda q: -q[1])) or '-'}.")
         say(f"    pieces of sky its own points refuse {tot('refused'):,}, too few points to tell {tot('untold'):,}; {tot('bare'):,} pictures had so few points over the horizon that only what is high overhead was believed; in what is kept {tot('held'):,} points stand, where {tot('would'):,.0f} would if it were like the rest of the pictures ({100 * tot('held') / max(1, tot('would')):.2f}%).")
         w = np.array([x for _, s in got for x in s.get("shares", [])]).reshape(-1, 2)
         if len(w):                                                # is the line between them drawn where few pieces are?
             h = np.histogram(w[:, 0], [0, .002, .004, .008, .015, .03, .06, .15, np.inf])[0]; say(f"    of the {len(w):,} pieces that would hold 60 or more, what they do hold: under 0.2% {h[0]:,}, to 0.4% {h[1]:,}, 0.8% {h[2]:,}, 1.5% {h[3]:,}, 3% {h[4]:,}, 6% {h[5]:,}, 15% {h[6]:,}, more {h[7]:,} (over 1.5% is refused, or 30 points and 0.4%, or a knot of them: {int(w[:, 1].sum()):,}).")
+        b = [(x["blk"][0], over_(x["blk"][1], x["R"], 25)) for x in mine if not x["blown"]]
+        if b:
+            a, l, p = (np.concatenate([q[k][v] for q, v in b]) for k in ("ask", "lit", "px")); m = a == 0; n = max(1, len(a)); say(f"    THE SKY BLOCK BY BLOCK (about a degree each; tune_gap.py), 25 degrees up and more, burnt pictures left out: {len(a):,} blocks, asked {100 * m.mean():.0f}%; not asked: past the picture's edge {100 * (a == 1).sum() / n:.0f}%, over {SHARE['reach']:.0f} degrees from any believed sky {100 * (a == 2).sum() / n:.0f}%, beside a piece refused or not told {100 * (a == 4).sum() / n:.0f}%, "
+                f"neither sky nor a thing before it {100 * (a == 3).sum() / n:.0f}%. Of the asked the sky is {100 * l[m].mean() / 250:.0f}% by its light, {100 * p[m].mean() / 250:.0f}% by sky_of's pixels; the pictures' own dark {SO.cuts([100 * q['dark'] for q, _ in b], d=0)}% of their sky (20 / 50 / 80%).")
         pts.append((P, np.full(len(P), cap["set"], np.uint8)))
     pool.shutdown()
     if not out:
@@ -394,7 +481,19 @@ def look(root, step=3, limit=0, red=2, jobs=4, K=None, say=print, most=900e6):
     col = lambda a, t: np.array([x[a] for x in out], t)  # noqa: E731
     A = dict(v=1, C=col("C", np.float64), R=col("R", np.float64), f=col("f", np.float64), cx=col("cx", np.float64), cy=col("cy", np.float64), w=col("w", np.int64), h=col("h", np.int64), set=col("set", np.uint8), t=col("t", np.float32), blown=col("blown", np.uint8), sky=col("sky", np.float32),
              off=np.r_[0, np.cumsum(size)].astype(np.int64), holes=np.concatenate([x.pop("hole").ravel() for x in out]), pts=np.concatenate([p[0] for p in pts]).astype(np.float32), pts_set=np.concatenate([p[1] for p in pts]), knobs=json.dumps(K), step=step)
+    # HOW MUCH SKY, BLOCK BY BLOCK (shares): frame i's blocks at gap_off[i], gap_h x gap_w of them; gap_f, gap_cx, gap_cy: its lens in blocks (the middle of block j, i at j + .5, i + .5), whatever the hole maps were halved to; and gap_no_*: the frames looked at in which no sky was believed
+    B = [x["blk"] for x in out]; n = np.array([b["px"].size for b, _ in B], np.int64); A.update({f"gap_{a}": np.concatenate([b[a] for b, _ in B]) for a in ("px", "lit", "ask")}, gap_off=np.r_[0, np.cumsum(n)].astype(np.int64), gap_h=np.array([g["shape"][0] for _, g in B], np.int64), gap_w=np.array([g["shape"][1] for _, g in B], np.int64),
+        gap_dark=np.array([b["dark"] for b, _ in B], np.float32), gap_knobs=json.dumps(dict(SHARE, **(share or {}))), **{f"gap_{a}": np.array([g[a] for _, g in B], np.float64) for a in ("f", "cx", "cy")})
+    A.update({f"gap_no_{a}": np.array([x[a] for x in lost], t).reshape((len(lost), *s)) for a, t, s in (("C", np.float64, (3,)), ("R", np.float64, (3, 3)), ("f", np.float64, ()), ("cx", np.float64, ()), ("cy", np.float64, ()), ("h", np.int64, ()), ("w", np.int64, ()), ("set", np.uint8, ()), ("t", np.float32, ()), ("why", np.uint8, ()))})
     return A
+
+
+WHY_NOT = {"no picture of its lens' size": 1, "nothing like a sky in it": 2, "its own points refuse it": 3, "too few points to tell": 4, "several pieces its own points refuse": 5}
+
+
+def over_(B, R, deg):
+    """The blocks whose middle looks so many degrees up or more, by the frame's own camera (the twin's y is up)"""
+    ny, nx = B["shape"]; x, y = np.meshgrid((np.arange(nx) + .5 - B["cx"]) / B["f"], (np.arange(ny) + .5 - B["cy"]) / B["f"]); return ((x * R[1, 0] + y * R[1, 1] + R[1, 2]) / np.sqrt(x * x + y * y + 1) > math.sin(math.radians(deg))).ravel()
 
 
 if modal is not None:
@@ -756,7 +855,7 @@ def selftest(say=print):
             _model(f"{b}/sparse", old + fr if s else fr, P[s], lens, g); open(f"{b}/best.txt", "w").write(f"{b}/sparse\n"); T[s] = dict(C=C, R=R, Ct=Ct, Rt=Rt, clear=[q[1] for q in got], sky=sky, names=nm)
         say(f"[{time.time() - t0:3.0f} s] two made-up captures: {len(trees)} bare trees with twigs a third of an inch thick, a white house with eaves; 160 frames, a lens bent {lens[5]:+.3f}; clear with a low sun and a contrail, burnt white, grey as the house's walls (snow on the limbs of {len(SNOWY)} trees), broken cloud")
         # ---- PART 1 on them
-        A = look(d, step=1, say=lambda s: say("  " + s)); assert A is not None; np.savez_compressed(f"{d}/sf.npz", **A); say(f"  the file: {os.path.getsize(f'{d}/sf.npz') / len(A['t']) / 1e3:.0f} KB a frame of {A['w'][0]} x {A['h'][0]}")
+        A = look(d, step=1, say=lambda s: say("  " + s), share=dict(curve=0)); assert A is not None; np.savez_compressed(f"{d}/sf.npz", **A); say(f"  the file: {os.path.getsize(f'{d}/sf.npz') / len(A['t']) / 1e3:.0f} KB a frame of {A['w'][0]} x {A['h'][0]}")
         assert not ((A["t"] > WEAK[0]) & (A["t"] < WEAK[1]) & (A["set"] == 0)).any() and not ((A["t"] > WANDER[0]) & (A["t"] < WANDER[1]) & (A["set"] == 1)).any() and not ((np.abs(A["t"] - gone) < .1) & (A["set"] == 1)).any()
         # several frames at a time give what one at a time gives, to the last pixel (numpy's own library does not see to that: the note over its import)
         one, six = (look(d, step=2, limit=12, jobs=j, say=lambda s: None) for j in (1, 6)); assert all(np.array_equal(one[a], six[a]) for a in one), "threads change the answer"
@@ -775,6 +874,14 @@ def selftest(say=print):
             w = np.array(list(pool.map(wall, hp)))
         big = w[:, 0] > .3; say(f"[{time.time() - t0:3.0f} s] THE WHITE WALL: over 30% of the picture in {int(big.sum())} frames (up to {100 * w[:, 0].max():.0f}%); taken for a clean sky, of the wall in the {int((w[:, 0] > 0).sum())} frames it is over 10% of: {100 * w[:, 2].sum() / w[:, 0].sum():.1f}% (in {int((w[:, 2] > .01).sum())} frames) without the check by points, {100 * w[:, 1].sum() / w[:, 0].sum():.2f}% (in {int((w[:, 1] > .01).sum())}) with it")
         assert big.sum() >= 15 and w[:, 1].sum() / w[:, 0].sum() < .01 and (w[:, 1] > .01).sum() == 0
+        # ---- HOW MUCH SKY, BLOCK BY BLOCK, against the share of each pixel nothing stood before when it was drawn (these pictures are mixed as numbers, not as light: read with curve 0); the walls apart, and what stands before a wall
+        G = blocks_of(Z, SHARE["side"]); n = G["shape"][0] * G["shape"][1]; k = G["at"].ravel() >= 0; at = G["at"].ravel()[k]; of = lambda v: np.bincount(at, np.asarray(v, float).ravel()[k], n) / np.maximum(np.bincount(at, minlength=n), 1); name = lambda s, i: int(T[s]["names"][i][-10:-4]) / 4; Q = []  # noqa: E731
+        for i in np.flatnonzero(A["blown"] == 0):
+            s = int(A["set"][i]); j = next(q for q in range(len(T[s]["C"])) if abs(name(s, q) - A["t"][i]) < .01); a, b = A["gap_off"][i:i + 2]; f = _hit(Z, T[s]["C"][j], T[s]["R"][j], house); w = np.isfinite(f)[:G["shape"][0] * 8, :G["shape"][1] * 8].reshape(G["shape"][0], 8, -1, 8).mean((1, 3)).ravel(); up = over_(G, A["R"][i], 25)
+            Q.append(np.stack([of(T[s]["clear"][j]), A["gap_lit"][a:b] / 250, A["gap_px"][a:b] / 250, A["gap_ask"][a:b], w, _by_house(G, A["C"][i], A["R"][i], house)], 1)[up])
+        Q = np.concatenate(Q); t, lit, px, ask_, wall_, hs = Q.T; k = (ask_ == 0) & (hs == 0); some = k & (t > .1) & (t < .9); w = wall_ > .9; told = w & (ask_ == 0) & (lit > .5)
+        say(f"[{time.time() - t0:3.0f} s] THE SKY BLOCK BY BLOCK, {len(Q):,} blocks over 25 degrees up, the house's own apart: asked {100 * np.mean(ask_[hs == 0] == 0):.0f}%, open {100 * t[k].mean():.1f}% in truth, {100 * lit[k].mean():.1f}% by its light, {100 * px[k].mean():.1f}% by sky_of's pixels; where part of it is open ({some.sum():,}) {100 * t[some].mean():.1f}, {100 * lit[some].mean():.1f}, {100 * px[some].mean():.1f}%. Of {w.sum():,} blocks of the white walls {100 * (w & (lit > .5)).sum() / w.sum():.0f}% have the light of a sky, {100 * told.sum() / w.sum():.1f}% are asked and called sky")
+        assert np.mean(ask_[hs == 0] == 0) > .6 and abs(lit[k].mean() - t[k].mean()) < .01 and abs(lit[some].mean() - t[some].mean()) < .03 and px[some].mean() < t[some].mean() - .2 and some.sum() > 2000 and w.sum() > 5000 and told.sum() < .01 * w.sum() and (w & (lit > .5)).sum() > .5 * w.sum()
         # ---- spots ON the trees, spots a yard and more from anything, and what a perfect eye would find, by capture
         ask = kernel(); S = np.concatenate(trees); on = np.concatenate([S[:, :3] + (S[:, 3:6] - S[:, :3]) * g.uniform(size=(len(S), 1)) for _ in range(4)]); snow = np.tile(np.repeat([t[0, 0] in SNOWY for t in trees], [len(t) for t in trees]), 4); snow, on = snow[on[:, 1] > 2.5], on[on[:, 1] > 2.5]; far = np.stack([g.uniform(-22, 22, 60000), g.uniform(3, 16, 60000), g.uniform(-22, 22, 60000)], 1); far = far[_far_from(far, trees, house) > 1.]
         hs = np.concatenate([Q[0] + (Q[1] - Q[0]) * a + (Q[-1] - Q[0]) * b + np.array(n) / np.linalg.norm(n) * .02 for Q, n, name in _faces(house) for a, b in g.random((400, 2)) if name != "window"]).reshape(-1, 3); hs = hs[hs[:, 1] > 2]
@@ -815,6 +922,13 @@ def _hit(Z, C, R, house):
             q = (v - C[a]) / D[..., a]; P = C + D * q[..., None]
         b = 2 - a; lo, hi = (x0, x1) if b == 0 else (z0, z1); z = np.where((q > .3) & (P[..., b] > lo) & (P[..., b] < hi) & (P[..., 1] > 0) & (P[..., 1] < t) & (q < z), q, z)
     return np.where(np.isfinite(z), z, np.nan)
+
+
+def _by_house(G, C, R, house):
+    """Which blocks' lines pass the box the house stands in, eaves and all"""
+    ny, nx = G["shape"]; x, y = np.meshgrid((np.arange(nx) + .5 - G["cx"]) / G["f"], (np.arange(ny) + .5 - G["cy"]) / G["f"]); D = np.stack([x, y, np.ones_like(x)], -1).reshape(-1, 3) @ R.T; e = house["eave"] + .3; lo, hi = np.array([house["x"][0] - e, -1, house["z"][0] - e]), np.array([house["x"][1] + e, house["ridge"] + .3, house["z"][1] + e])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        a, b = (lo - C) / D, (hi - C) / D; return np.minimum(a, b).max(1).clip(0) < np.maximum(a, b).min(1)
 
 
 def _folds(east, north, ground, M):

@@ -18,6 +18,9 @@
  *       record this one is to replace, fused as shipped: what the change does, cell by cell and on the lawn, and which of
  *       the two is the better, by the cells one has and the other has not. --draws: truths drawn for the light both ways
  *       (0: none; each costs a lighting of the lawn or two). The last lines, at most eight, are THE CARD.
+ *   node scan/tools/tune-score.mjs light <grid dir> <plants record json, or a run's folder> <out dir> [--sky <u8>]
+ *       the fused model's cells and the lidar's alone AS THE LIGHT ABOVE READS THEM (writeLight), for tune_gap.py, which
+ *       holds them against how much sky the pictures show through the trees. Scores nothing.
  *   node scan/tools/tune-score.mjs --selftest | yard <dir>   (a made-up yard with known answers)
  *
  * HOW IT KEEPS HONEST. A cell the twin did not see is "not seen", never wrong; how much was seen is printed beside every
@@ -51,7 +54,7 @@ import { loadModel, packModel, unpackModel } from '../../public/lib/lidar-model.
 import { rasterizePolygon } from '../../public/lib/mask.js';
 import { SOLID_MU, GRASS_M } from '../../public/shade/canopy.js';
 import { toMerc, mercScale } from '../../public/shade/ept.js';
-import { dayLight, skyView } from '../../public/shade/rays.js';
+import { dayLight, skyView, transmittance } from '../../public/shade/rays.js';
 import { sunPath } from '../../public/shade/sun.js';
 import * as FUSE from '../../public/shade/fuse.js';
 import { mercToLocal } from './lidar-built.mjs';
@@ -826,6 +829,60 @@ function bothSaid(o, mine, other) {
   return o.days.map(({ day, right: r, false: f, all }) => `${day}: ${mine} off by ${span100(r.wi)}, ${other} by ${span100(r.wo)}${f ? ` if what the twin cannot tell is right, ${span100(f.wi)} and ${span100(f.wo)} if it is false` : ''}; nearer in every draw on ${p100(all.nearer)}% of the lawn, farther on ${p100(all.farther)}%`).join('. ');
 }
 
+// ---------------------------------------------------------------------------------------------- the cells as light, for tune_gap.py
+
+/** What a cell holds, as writeLight says it. */
+export const HOLDS = { nothing: 0, lidarPlant: 1, walkPlant: 2, built: 3, builtPart: 4, underGround: 5 };
+const LIGHT_FILES = { 'fused-bare': 'the fused model, the trees bare (mu)', 'fused-leaf': 'the same in leaf (muOn)', 'lidar-bare': 'the lidar alone, bare', 'lidar-leaf': 'the same in leaf' };
+
+/** Which fused cells lie in a lidar cube that has something in it where the fusing PUT the lidar (its moved trees moved, its gone ones gone): what stands there is the lidar's, thinned or shifted within the cube by the walks as may be; what stands in the others is the walks' alone. */
+function lidarHas(lidar, m, clumps, built) {
+  const S = FUSE.FUSE_SUB, { w: W, h: H, cell, lat } = lidar.meta.grid, { nz } = lidar.meta.layers, cm = (cell * mercScale(lat)) / S, { kind, mu } = lidar.arrays, has = new Uint8Array(W * H * nz), to = new Map(), gone = new Set((m.meta.fused.removed || []).map((q) => q.clump));
+  for (const q of m.meta.fused.moved || []) to.set(q.clump, [Math.round(q.east / cm), -Math.round(q.north / cm)]);
+  for (let k = 0; k < W * H; k++) {
+    if (gone.has(clumps.id[k])) continue;
+    const [dx, dy] = to.get(clumps.id[k]) || [0, 0], hard = kind?.[k] === 1 || kind?.[k] === 4;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const c = (k % W) * S + x + dx, r = ((k / W) | 0) * S + y + dy; if (c < 0 || r < 0 || c >= W * S || r >= H * S) continue;
+      const f = r * W * S + c, q = ((r / S) | 0) * W + ((c / S) | 0), deck = hard && built && !(built.notBuilt?.[f] >= FUSE.BUILT_VERDICT_SHARE) && built.open[f] >= FUSE.BUILT_VERDICT_SHARE && built.openTop[f] > 0;
+      for (let l = 0; l < nz; l++) if (mu[k * nz + l] > 0 && !(deck && mu[k * nz + l] >= SOLID_MU * 0.99)) has[q * nz + l] = 1;      // (a lidar roof the walks call a deck leaves nothing of the lidar's)
+    }
+  }
+  return has;
+}
+
+/**
+ * THE CELLS AS LIGHT. The scorecard's own light (rays.js transmittance) is exp(- sum mu ds): so what is written is mu, the
+ * light a cell stops A METRE OF PATH through it, whichever way the path goes: a line that crosses d metres of the cell
+ * leaves exp(-mu d) of its light; straight up through it, exp(-mu dz). Not the share a cell passes: a slanting line crosses more or
+ * less than its height, and a share of nothing at all could not be put to a power. Arrays at (r * w + c) * nz + l, as the grid's.
+ * -> the json written
+ */
+export async function writeLight(dir, { G, plants, sky = null }) {
+  mkdirSync(dir, { recursive: true });
+  const origin = Array.isArray(plants.origin) && plants.origin.length === 2 && plants.origin.every(Number.isFinite) ? plants.origin : G.origin, { lidar, w, h, nz, z0, dz } = G, F = await patchedFuse({}), sides = await sidesOf(plants, origin, FUSE.fusedGrid(lidar.meta)), S = FUSE.FUSE_SUB;
+  const base = fuseAs('lidar', lidar, plants, origin, sides, F, F), plain = fuseAs('all', lidar, plants, origin, sides, F, F), all = sky ? shavedBy(plain, sky, base) : plain, clumps = F.clumpsOf(lidar.arrays.kind, lidar.meta.grid.w, lidar.meta.grid.h), counts = {}, H = HOLDS;
+  for (const [name, m, built] of [['fused', all, sides.built], ['lidar', base, null]]) {
+    const { mu, muOn = mu, kind, walk, ground } = m.arrays, has = lidarHas(lidar, m, clumps, built), out = new Uint8Array(w * h * nz), n = new Array(6).fill(0);
+    for (let f = 0; f < w * h; f++) {
+      const q = (((f / w) | 0) / S | 0) * (w / S) + (((f % w) / S) | 0), roof = (kind[f] === 1 || kind[f] === 4) && walk?.[f] !== 4, wall = built && walk[f] === 4 ? built.solidTop[f] : 0, deck = built && built.open[f] > 0 && built.openTop[f] > 0 && (walk[f] === 4 || walk[f] === 5) ? Math.floor((ground[f] + built.openTop[f] - 0.01 - z0) / dz) : -1;
+      for (let l = 0; l < nz; l++) {
+        const i = f * nz + l, v = mu[i], w_ = wall > 0 && z0 + l * dz < ground[f] + wall;
+        out[i] = z0 + (l + 1) * dz <= ground[f] ? H.underGround : !(v > 0) ? H.nothing : (roof || w_) && v >= SOLID_MU * 0.5 ? H.built : w_ || l === deck ? H.builtPart : has[q * nz + l] ? H.lidarPlant : H.walkPlant;
+        n[out[i]]++;
+      }
+    }
+    f32(dir, `light-${name}-bare.f32`, mu); f32(dir, `light-${name}-leaf.f32`, muOn); f32(dir, `light-${name}-kind.u8`, out); counts[name] = Object.fromEntries(Object.entries(H).map(([k, v]) => [k, n[v]]));
+  }
+  /* by column: 1 broadleaf (its summer copy is denser somewhere in it); 2 plant whose summer copy is the same: an evergreen by the map's rule, or what that rule left as it was */
+  const leafs = new Uint8Array(w * h), A = all.arrays; for (let f = 0; f < w * h; f++) { let some = 0, more = 0; for (let l = 0; l < nz; l++) { const i = f * nz + l; if (A.mu[i] > 0) some = 1; if (A.muOn && A.muOn[i] > A.mu[i] + 1e-6) more = 1; } leafs[f] = more ? 1 : some && A.muOn && A.kind[f] !== 1 && A.kind[f] !== 4 ? 2 : 0; }
+  f32(dir, 'light-leafs.u8', leafs);
+  const j = { v: 1, w, h, nz, z0, dz, order: G.order, unit: 'the light stopped a metre of path (mu, rays.js): d metres of a cell pass exp(-mu d) of it', files: LIGHT_FILES, kinds: H, counts, solid: SOLID_MU, leaf: !!all.arrays.muOn, leafs: 'light-leafs.u8, by column: 0 none, 1 broadleaf, 2 plant that is the same in leaf (evergreen, or not told)', fuse: FUSE.FUSE_VERSION, shaved: sky ? all.shaved : null, moved: all.meta.fused.moved.length };
+  writeFileSync(join(dir, 'light.json'), JSON.stringify(j));
+  const c = counts.fused; say(`THE CELLS AS LIGHT: ${num(c.lidarPlant)} cells of the lidar's plant, ${num(c.walkPlant)} of plant only the walks have, ${num(c.built)} built (${num(c.builtPart)} in part); the lidar alone ${num(counts.lidar.lidarPlant)} and ${num(counts.lidar.built)}.${sky ? ` Shaved by the sky: ${num(all.shaved)}.` : ''}`);
+  return j;
+}
+
 // ---------------------------------------------------------------------------------------------- the score, in words
 
 /** Of all the cells, those it cannot tell as well: from the least share, the rest all right, to the most, the rest all false. */
@@ -1359,6 +1416,28 @@ async function writeYard(dir) {
   return Y;
 }
 
+/** THE CELLS AS LIGHT: what is written is what the scorecard's light reads, and each cell is said to be whose it is. */
+async function lightTest(assert, dir, G, Y) {
+  const at = join(dir, 'light'), log = console.log; let j; console.log = () => {}; try { j = await writeLight(at, { G, plants: Y.plants }); } finally { console.log = log; }
+  const { w, h, nz, z0, dz } = G, bare = readF32(join(at, 'light-fused-bare.f32')), leaf = readF32(join(at, 'light-fused-leaf.f32')), alone = readF32(join(at, 'light-lidar-bare.f32')), kind = readU8(join(at, 'light-fused-kind.u8')), was = readU8(join(at, 'light-lidar-kind.u8')), leafs = readU8(join(at, 'light-leafs.u8')), H = HOLDS;
+  assert.ok(j.leaf && [bare, leaf, alone, kind, was].every((a) => a.length === w * h * nz) && leafs.length === w * h, 'the sizes of what is written');
+  const cell = (e, n) => Math.floor((h / 4 - n) * 2) * w + Math.floor((e + w / 4) * 2), i = (e, n, up) => cell(e, n) * nz + Math.floor((Y.zg + up - z0) / dz), is = (e, n, up, k, what) => assert.equal(kind[i(e, n, up)], k, `${what}: a cell of kind ${kind[i(e, n, up)]}`);
+  is(10, -14, 6, H.lidarPlant, 'the wood'); is(4.8, -3, 1.6, H.walkPlant, 'a shrub only the walks have'); is(15.2, 5, 6, H.lidarPlant, 'a tree, where it was moved to'); is(8.6, 5, 6, H.nothing, 'where it was moved from'); for (const [e, n] of [[15.4, 7.6], [15.4, 2.4], [10.4, 7.6]]) is(e, n, 6, H.lidarPlant, 'all of it'); is(-13, 3.3, 6, H.lidarPlant, 'a tree dragged a metre south'); is(-13, 9.7, 6, H.nothing, 'where it was'); is(0, 16, 3, H.built, 'the house'); is(0, 11.6, 1.5, H.built, 'a wall only the walks have'); is(0, 0.6, 9, H.nothing, 'the air');
+  assert.equal(was[i(4.8, -3, 1.6)], H.nothing); assert.equal(was[i(8.6, 5, 6)], H.lidarPlant, 'the lidar alone, nothing moved'); assert.ok(kind.every((k, q) => (k === H.nothing) === !(bare[q] > 0) || k === H.underGround), 'a cell that stops light holds something'); assert.equal(leafs[cell(10, -14)], 1, 'a broadleaf'); assert.equal(kind[cell(10, -14) * nz], H.nothing);
+  assert.ok(Math.abs(alone[i(10, -14, 6)] - 0.25) < 1e-6 && Math.abs(leaf[i(10, -14, 6)] - 0.8) < 1e-6);
+  /* a slanting line through them, by the cells' own light and by the light the scorecard measures with */
+  const sides = await sidesOf(Y.plants, Y.origin, FUSE.fusedGrid(G.lidar.meta)), all = fuseAs('all', G.lidar, Y.plants, Y.origin, sides, FUSE, FUSE), model = { grid: all.meta.grid, w, h, nz, dz, z0, mu: all.arrays.mu, ground: all.arrays.ground, top: z0 + nz * dz };
+  for (const [e, n, d] of [[10, -6, [0.1, -0.5, 0.86]], [-15, 2, [0.05, 0.6, 0.8]], [5, -3, [0, 0, 1]], [0, 4, [0.1, 0.9, 0.42]]]) {
+    const len = Math.hypot(...d), u = d.map((x) => x / len), step = 0.002; let tau = 0;
+    for (let t = step / 2; t < 60; t += step) { const c = (e + u[0] * t + w / 4) * 2, r = (h / 4 - n - u[1] * t) * 2, l = Math.floor((Y.zg + 0.2 + u[2] * t - z0) / dz); if (c < 0 || r < 0 || c >= w || r >= h || l >= nz) break; tau += bare[(Math.floor(r) * w + Math.floor(c)) * nz + l] * step; }
+    const T = transmittance(model, (e + w / 4) * 2, (h / 4 - n) * 2, Y.zg + 0.2, u, { stepM: 0.002 }); assert.ok(Math.abs(Math.exp(-tau) - T) < 0.01, `a line's light by the cells ${Math.exp(-tau)}, by the scorecard ${T}`);
+  }
+  /* and with layers not a metre high (a cell's own light, mu x its height, would pass for its light a metre where they are): the same cubes, seven tenths as tall */
+  const low = { ...G, dz: 0.7, lidar: { ...G.lidar, meta: { ...G.lidar.meta, layers: { ...G.lidar.meta.layers, dz: 0.7 } } } }, at7 = join(dir, 'light7'); console.log = () => {}; try { await writeLight(at7, { G: low, plants: Y.plants }); } finally { console.log = log; }
+  const thin = readF32(join(at7, 'light-lidar-bare.f32')), m7 = fuseAs('lidar', low.lidar, Y.plants, Y.origin, {}, FUSE, FUSE), o = cell(10, -14); let up = 0; for (let l = 0; l < nz; l++) up += thin[o * nz + l] * 0.7;
+  const T7 = transmittance({ grid: m7.meta.grid, w, h, nz, dz: 0.7, z0, mu: m7.arrays.mu, ground: m7.arrays.ground, top: z0 + nz * 0.7 }, (o % w) + 0.5, ((o / w) | 0) + 0.5, Y.zg + 0.1, [0, 0, 1], { stepM: 0.002 }); assert.ok(up > 1 && Math.abs(Math.exp(-up) - T7) < 0.01, `straight up through layers of 0.7 m: ${Math.exp(-up)} by the cells, ${T7} by the scorecard`);
+}
+
 async function selftest() {
   const { strict: assert } = await import('node:assert');
   const dir = mkdtempSync(join(tmpdir(), 'yard-')), Y = await writeYard(dir), G = await readGrid(dir);
@@ -1433,6 +1512,7 @@ async function selftest() {
     let Q; console.log = () => {}; try { Q = await score({ G, ev, plants: readPlants(run), against: Y.plants, only: ['seenHigh'], draws: 0 }); } finally { console.log = log; }
     assert.deepEqual(Q.idle, ['change', 'seenHigh'], 'a run\'s folder is not read as the record kept from it');
   }
+  await lightTest(assert, dir, G, Y);
   await shedTest(assert);
   besideTest(assert);
   const sight = await sightTest(assert, process.argv.includes('--show'));
@@ -1462,7 +1542,13 @@ async function main() {
     writeFileSync(outFile, JSON.stringify(out));
     return;
   }
-  throw new Error('tune-score: grid | score | --selftest');
+  if (cmd === 'light') {
+    const skyf = opt('--sky'); if (rest.length !== 3 || rest.some((x) => x.startsWith('--'))) throw new Error('light <grid dir> <plants record or run folder> <out dir> [--sky <u8>]');
+    const G = await readGrid(rest[0]), sky = skyf ? readU8(skyf) : null; if (sky && sky.length !== G.w * G.h * G.nz && sky.length !== 2 * G.w * G.h * G.nz) throw new Error('--sky: not of this grid');
+    await writeLight(rest[2], { G, plants: readPlants(rest[1]), sky });
+    return;
+  }
+  throw new Error('tune-score: grid | score | light | --selftest');
 }
 if (process.argv[1] && process.argv[1].endsWith('tune-score.mjs')) main().catch((e) => {
   // a parser's own words quote the file it failed on, and these files name a place
