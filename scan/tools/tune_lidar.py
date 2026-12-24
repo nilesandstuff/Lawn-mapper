@@ -1555,6 +1555,10 @@ def rules(D, B, K):
     for v in J["variants"]:
         c = np.isin(L.grid(v["file"]), (BUILDING, STRUCTURE)) if v["changed"] else base
         by.setdefault(v["name"], []).append((v["value"], wrong(c), v["changed"], c))
+    # the split between a crown and a roof, and the features session's gate on it (its SHADE-FINDINGS 37), told whatever they do: the columns of a looser split that the gate keeps are the other's too
+    for name in ("SOLID_TREE_SPLIT", "SPLIT_GATED"):
+        for value, _, n_, c in by.get(name, []):
+            say(f"    {name} {value}: {n_:,} columns change; of what is known, {f(yes & c & ~base):,.0f} sq ft of building found and {f(yes & ~c & base):,.0f} lost, {f(no & c & ~base):,.0f} called wrongly and {f(no & ~c & base):,.0f} put right; {(c & ~base & ~yes & ~no).sum() * L.area * SQFT:,.0f} more called building where the twin knows nothing.", True)
     helped, idle = [], []
     for name, tries in by.items():
         if not any(t[2] for t in tries):
