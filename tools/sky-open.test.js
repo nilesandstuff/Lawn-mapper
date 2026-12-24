@@ -57,3 +57,14 @@ console.log('fusing: a tree moved, a wood not: ok');
   for (const l of [0, 1]) { assert.equal(at(a, 'mu', 40, l), PLANT_MU, 'low down: a hedge\'s'); assert.equal(at(a, 'muOn', 40, l), PLANT_MU); }
   assert.equal(at(a, 'mu', 76, 4), 0.3, 'beside a crown: its own'); assert.equal(at(a, 'muOn', 76, 4), 0.9); assert.ok(PLANT_BARE_MU < PLANT_LEAF_MU && PLANT_LEAF_MU < PLANT_MU); }
 console.log('fusing: how dense plant only the walks have is: ok');
+// A LIDAR CUBE A WALK SAW PARTLY OPEN (fuse.js OPEN_KEEPS, OPEN_TAKES; docs/TWIN-TUNING.md 6.41, 6.42): the open part's density is gone and what is left stands as the lidar has it; over half open it holds nothing; a cube nobody saw open is not touched
+{ const origin = [-80, 40], w = 16, h = 16, nz = 8, dz = 1, z0 = 100, cell = 1 / mercScale(origin[1]), [ox, oy] = toMerc(origin), n = w * h, kind = new Uint8Array(n).fill(2), top = new Float32Array(n).fill(106), ground = new Float32Array(n).fill(100), mu = new Float32Array(n * nz), muOn = new Float32Array(n * nz);
+  for (let i = 0; i < n; i++) for (let l = 1; l < 6; l++) { mu[i * nz + l] = 0.4; muOn[i * nz + l] = 0.4; }
+  const lidar = { meta: { at: '2026-01-01', grid: { w, h, x0: ox - 8 * cell, y1: oy + 8 * cell, cell, cellY: cell, lat: origin[1] }, layers: { z0, dz, nz } }, arrays: { kind, top, ground, mu, muOn } }, G = fusedGrid(lidar.meta), plants = { v: 1, cellM: 0.3048, boxes: [], walk: '1796083200000', at: '2026-12-01T00:00:00Z' };
+  // metres seen open from the ground: one half-metre cell of a cube to 2 m; three cells of another; none of a third
+  const open = new Float32Array(G.w * G.h).fill(NaN), f = (c, r) => r * G.w + c; open[f(10, 10)] = 2; for (const [c, r] of [[14, 14], [15, 14], [14, 15]]) open[f(c, r)] = 2;
+  const m = fuseModel(lidar, plants, origin, { open }), at = (c, r, l) => +m.arrays.mu[f(c, r) * nz + l].toFixed(3);
+  assert.equal(at(10, 10, 1), 0, 'seen open: nothing there'); assert.equal(at(11, 10, 1), 0.4, 'the rest as it was, not denser for it'); assert.equal(at(11, 11, 1), 0.4);
+  for (const [c, r] of [[14, 14], [15, 14], [14, 15], [15, 15]]) assert.equal(at(c, r, 1), 0, 'over half of it open: all of it');
+  assert.equal(at(15, 15, 3), 0.4, 'over what was seen'); assert.equal(at(4, 4, 1), 0.4); }
+console.log('fusing: a lidar cube seen partly open: ok');

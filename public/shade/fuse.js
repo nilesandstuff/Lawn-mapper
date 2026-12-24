@@ -35,8 +35,8 @@
  *   trunk and branches the walk saw.
  *
  *   EDGES: where the walk saw OPEN AIR (plants.seen, the core session's, 2026-11-23: per 2 ft square, the
- *   decimetres seen open from the ground up, up to 8 ft; openFromSeen), a lidar cube's density leaves the part seen
- *   open for the rest of the cube (its mean kept); a cube seen open all through, with no plant seen in it, is
+ *   decimetres seen open from the ground up, up to 8 ft; openFromSeen), a lidar cube's density in the part seen open
+ *   is gone (OPEN_KEEPS), and a cube seen open over half of it (OPEN_TAKES), with no plant seen in it, is
  *   emptied: the lidar's 1 m blocks (and the pooling of a sparse flight) spread a crown's skirt, a hedge's side or a
  *   low limb over air the phone looked through. Nothing is trimmed above what was seen open, or where the record
  *   says no claim (0) or not looked (255). ABOVE 8 FT (plants.seenHigh, a band of air seen open, openHighFromSeen)
@@ -104,7 +104,7 @@ import { SOLID_MU } from './canopy.js';
 import { walkGroundM, fuseGround, FROM, GROUND_NOT_SEEN } from '../lib/walk-ground.js';
 
 /** The fusing's own build, written into meta.fused.version: bump it whenever what fuseModel makes changes. */
-export const FUSE_VERSION = 9; // 9: plant only the walks have, high up, no longer as dense as a hedge (PLANT_BARE_MU, PLANT_LEAF_MU). 8: a tree is moved only when the walk saw a tenth of it (SHIFT_SHARE). 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
+export const FUSE_VERSION = 10; // 10: the density of a lidar cube's open part is gone, not pressed into the rest, and a cube over half open is emptied (OPEN_KEEPS, OPEN_TAKES). 9: plant only the walks have, high up, no longer as dense as a hedge (PLANT_BARE_MU, PLANT_LEAF_MU). 8: a tree is moved only when the walk saw a tenth of it (SHIFT_SHARE). 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
 export const FUSE_SUB = 2;            // half-metre cells per lidar metre
 export const PLANT_TRUST_M = Infinity; // no cap on the walk's heights (the owner, 2026-11-23)
 export const PLANT_MU = 2.3;          // a cube of plant the lidar did not see: stops 90% of the light a metre
@@ -129,9 +129,9 @@ export const GONE_SHARE = 0.9;        // ...this much of it in air the walk saw 
 export const GONE_MIN_CELLS = 8;      // ...out of this many half-metre cells of crown in the band, at the least
 export const OPEN_STRUCTURE = 6;      // the fused file's kind for a deck: built, off the ground, rain passes (lidar files: 0-5)
 export const BUILT_VERDICT_SHARE = 0.5; // a walk's verdict on a lidar built cell (not built, a deck) holds where its squares cover this much of the half-metre cell
-/* What becomes of a lidar cube the walk saw partly open (core session, 2026-12-23, on trial: docs/TWIN-TUNING.md 6.25; 1 and 1 are the rule as it has been) */
-export const OPEN_KEEPS = 1;          // the density of the open part: 1, all of it goes to the rest of the cube (its mean kept); 0, it is gone
-export const OPEN_TAKES = 1;          // a cube seen open over this share is emptied whole (1: only one open all through)
+/* What becomes of a lidar cube the walk saw partly open (core session, 2026-12-24: docs/TWIN-TUNING.md 6.41, 6.42; asked of how much sky the videos show through the trees. 1 and 1 were the rule until fusing 10) */
+export const OPEN_KEEPS = 0;          // the density of the open part: 1, all of it goes to the rest of the cube (its mean kept); 0, it is gone
+export const OPEN_TAKES = 0.5;         // a cube seen open over this share is emptied whole (1: only one open all through)
 export const PLANT_MOVES = 1;         // where the walk saw plant in part of a lidar cube: 1, the cube's density goes there from the rest; 0, the cube stands as the lidar has it
 export const OPEN_HIGH_TRIMS = 1;     // plants.seenHigh trims (after a walk in leaf, or a cell not a deciduous crown): 1; only plants.clearHigh does: 0
 export const DECK_STOP = 0.95;        // the share of the light a deck's boards stop (the gaps between boards pass the rest)

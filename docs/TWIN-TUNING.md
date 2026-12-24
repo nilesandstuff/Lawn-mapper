@@ -1004,3 +1004,18 @@ FROZEN, AND WRITTEN BEFORE THE LOCK BOX IS OPENED (fold 3 alone, the words lockb
   B. OPEN_KEEPS=0 with OPEN_TAKES=0.5, on the map A leaves standing: taken if under 1% of its right cells are lost, no more are false, and half or more of the light it moves goes the pictures' way.
   C. The bare number of 6.39 is only looked at there: if its light goes the wrong way in fold 3 (under a half) that is said and it is asked again; it is live by its own rule.
 Fold 3 is a third of the others' size: a tie is a tie, and what A and B say then is the rule as written, not a second look.
+
+### 6.42 THE LOCK BOX, OPENED ONCE (fold 3 alone; S12 gap lb1, lb2; scores lb3, lb4, lb5; 2026-12-24)
+547 patches of sky whose plant stands in 23 tiles, 16 zones for the cells: none of it in any number above.
+| in fold 3 | right cells | false | light of what it moves, the pictures' way |
+|---|---|---|---|
+| h25a | 2,117 | 301 | |
+| A. s33f against it | 2,111 | 292 | 69% (30 to 92) |
+| B. h25a with OPEN_KEEPS=0, OPEN_TAKES=0.5 | 2,116 | 286 | 94% (74 to 100): NEARER in every doubt |
+| (s33f with the same) | 2,110 | 275 | 93% beside s33f |
+| C. h25a at the old density, 2.3 | | | 22% (0 to 44): it goes the wrong way, 3.2 points farther off as a whole |
+A. S33F IS NOT TAKEN: the rule asked for more right cells and it has six fewer. (Fewer false, and its light leans the right way: a near thing, but the rule was written to be kept. It may be asked again on another lot.) h25a goes into the map's update.
+B. TAKEN: one right cell in 2,117 lost, 15 fewer false, 94% of the light. Fusing 10; way back: OPEN_KEEPS 1, OPEN_TAKES 1.
+C. The bare number of 6.39 holds where nothing was fitted: h25a with it is 4.9 points too dark there (0.2 to 11.5) and off by 9.7 a patch, with the old one 8.1 and 11.4.
+Fold 3 is spent for these questions: whatever is tuned on this lot from here on has no unseen part left to be asked, and is to be asked of another lot.
+ORDER OF GOING LIVE: the fusing first (main and scan deployed), then FAR_ON 25.1.0 in scan-after-walk.yml and both lots made again: far branches fused by an older fusing would be drawn as thick as a hedge.
