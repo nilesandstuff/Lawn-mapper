@@ -131,9 +131,9 @@ if [ "$WHAT" = skycells ]; then   # the twin's own frames' looks at the sky aske
   tar -cf "skyhigh-$RUN.tar" skyhigh; node scan/tools/tune-r2.mjs put "skyhigh-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made maps' against the pictures' (tune_gap.py)
-  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; photos=*) READ="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
   # (dense=yes: how dense the walks' own plant is, bare, of the first map, by the twin's frames and by the walks' photos, and no comparing of maps; with no sky=, on a lot with no twin, by the photos alone)
-  [ -z "$SK" ] && [ -n "${DENSE:-}" ] && [ -n "$GRAPH" ] && { ALONE=yes; SK=none; EV=none; TIE=none; }
+  [ -z "$SK" ] && [ -n "${DENSE:-}" ] && [ -n "$GRAPH${READ:-}" ] && { ALONE=yes; SK=none; EV=none; TIE=none; }
   TIE="${TIE:-$CLEAN}"; [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$SK" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{0,20}$ ]] || { echo "made=<map>+<map>.. sky=<skyframes run> tie=<run> evidence=<score run> [graph=<run>]"; exit 1; }
   if [ -n "$SELF" ]; then python -I scan/tools/tune_gap.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; fi
   npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
@@ -143,6 +143,8 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
     if [ "$N" = now ]; then P=grid/grid-plants.json; else node scan/tools/tune-r2.mjs get got "maps-$N.tar" > /dev/null && tar -xf "got/maps-$N.tar" || { echo "not made yet: $N"; exit 1; }; rm -f "got/maps-$N.tar"; P="maps-$N"; fi
     echo "== $N"; node scan/tools/tune-score.mjs light grid "$P" "light-$N" 2>&1 | cut -c1-890; [ -f "light-$N/light.json" ] || exit 1; MAPS+=(--map "$N" "light-$N")
   done
+  # (photos=<an earlier gap run with graph=>: its reading of the photos, not made again)
+  if [[ "${READ:-}" =~ ^[a-z0-9]{1,20}$ ]]; then node scan/tools/tune-r2.mjs get got "gapphotos-$READ.npz" > /dev/null || { echo "not read yet: $READ"; exit 1; }; TUNE=(--tune "got/gapphotos-$READ.npz"); GRAPH=""; fi
   if [ -n "$GRAPH" ]; then        # the walks' own photos where that graph has them, as `sky` reads them: to fit on, never to judge by
     [ -n "${ASKED:-}" ] || WALKS="$FIVE"; node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' '*/key-*.sem' '*/key-*.yk' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1)
     for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; [ -n "$Y" ] && [ ! -f "$P/yard-kinds.json" ] && cp "$Y" "$P/"; ARGS+=(--walk "raw-$W" "$P"); done
