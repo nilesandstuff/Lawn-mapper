@@ -263,7 +263,7 @@ jobs:
           set -o pipefail
           pip install --quiet numpy scipy numba
           CLEAN=""; PLACED=""; MADE=""; MORE=""; TIE=""
-          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; against=*) AGAINST="${w#against=}" ;; sky=*) SKY="${w#sky=}" ;; high=*) HIGH="${w#high=}" ;; esac; done
+          for w in $WORDS; do case "$w" in clean=*) CLEAN="${w#clean=}" ;; placed=*) PLACED="${w#placed=}" ;; made=*) MADE="${w#made=}" ;; tie=*) TIE="${w#tie=}" ;; set=*) MORE="$MORE --set ${w#set=}" ;; need=*) MORE="$MORE --need ${w#need=}" ;; lockbox=only) MORE="$MORE --lockbox-only" ;; against=*) AGAINST="${w#against=}" ;; sky=*) SKY="${w#sky=}" ;; high=*) HIGH="${w#high=}" ;; esac; done
           [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ ]] || { echo "words: clean=<the clean twin's run>"; exit 1; }
           # (against=<a made map>: what each is set beside; else what the maps are given now)
           if [ -n "${AGAINST:-}" ]; then node scan/tools/tune-r2.mjs get got-ag "maps-$AGAINST.tar" > /dev/null && tar -xf "got-ag/maps-$AGAINST.tar" && AGAINST="maps-$AGAINST" || exit 1; fi

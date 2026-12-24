@@ -35,6 +35,9 @@ on:
       sky:
         description: 'yes or no: shave the walks'' plants and the lidar''s crowns by what the photos see straight through to the sky (docs/TWIN-TUNING.md 6.29); empty for the setting in the file (SKY_ON)'
         default: ''
+      far:
+        description: 'The far trees (docs/TWIN-TUNING.md 6.40): <metres the photos'' depth is taken to>.<feet two walks must agree within, 0 for one walk''s word>.<feet past which the ordinary reading is not heard, 0 for never>; no: none; empty for the setting in the file (FAR_ON)'
+        default: ''
 
 permissions:
   contents: read
@@ -90,11 +93,14 @@ jobs:
           LAY_FRESH: ${{ inputs.lay == 'fresh' && 'yes' || '' }}
           # and the open sky (6.29): on since 2026-12-23, its rule chosen by the twin's own frames
           SKY_ON: ${{ inputs.sky || 'yes' }}
+          # and the far trees: plant the photos' own depth sees past 13 ft, kept only 15 ft up and more and where no photo ever sees clear sky (6.32, 6.35, 6.40). 'no' until the lock box has been asked
+          FAR_ON: ${{ inputs.far || 'no' }}
           # and the reference the phone fixes itself to, made again from them (6.24)
           LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
         run: |
           set -o pipefail
           [[ "$TUNE_OLD" =~ ^[a-z,\ ]*$ ]] || { echo "old: words only"; exit 1; }
+          FAR=""; NEAR=""; if [[ "$FAR_ON" =~ ^([0-9]+)[.]([0-9]+)[.]([0-9]+)$ ]]; then FAR="${BASH_REMATCH[1]}"; AGREE="${BASH_REMATCH[2]}"; [ "$AGREE" = 0 ] && AGREE=-1; [ "${BASH_REMATCH[3]}" = 0 ] || NEAR="plantfar=${BASH_REMATCH[3]}"; elif [ "$FAR_ON" != no ]; then echo "far: <metres>.<feet>.<feet>, or no"; exit 1; fi
           pip install --quiet numpy scipy pillow
           # the picture models (the large labeller for a walk that has none yet, and the small one for the ground), on the CPU
           TORCH=0
@@ -188,12 +194,20 @@ jobs:
               # the pictures' own tree cells (their depth to 12 m, the smoothed depth in the raw one's holes) beside the walk's
               # points for plants.py, then taken away again before the ground is read (cast_plants.py)
               python scan/tools/cast_plants.py "$D" | tee -a after.txt || true
-              python scan/tools/plants.py "$D" "$D/plants.json" $LIDAR 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 | tee -a after.txt || true
+              TUNE_NEW="$([ -n "$SKY" ] && echo "$NEAR")" python scan/tools/plants.py "$D" "$D/plants.json" $LIDAR 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 | tee -a after.txt || true
               python scan/tools/cast_plants.py "$D" --undo || true
+              # THE FAR TREES (FAR_ON; docs/TWIN-TUNING.md 6.40), as tune-make.sh's far= makes them: the walk's plants read once more with the photos' own depth taken farther, for the pool to sift by the sky. With no sky made there is nothing to sift them by, and none are read
+              rm -f "$D/plants-far.json"
+              if [ -n "$FAR" ] && [ -n "$SKY" ]; then
+                rm -f "$D/plants-alone.json"; [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-alone.json"
+                { TUNE_NEW="castreach=$FAR plantfar=9999" python scan/tools/cast_plants.py "$D"; TUNE_NEW="castreach=$FAR plantfar=9999" python scan/tools/plants.py "$D" "$D/plants-farther.json" $LIDAR; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1 || true
+                [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && mv "$D/plants-alone.json" "$D/plants-map.json"
+              fi
             done
             rm -rf "m$n-lay"
             # the plants of every walk as one, kept with the map (the one before is a backup)
-            node scan/tools/plants-pool.mjs "m$n-$FIRST" $DIRS --edits "m$n-edits.json" $SKY | tee -a after.txt
+            FARS=""; if [ -n "$FAR" ] && [ -n "$SKY" ]; then FARS="--far plants-far.json:$AGREE:never"; fi
+            node scan/tools/plants-pool.mjs "m$n-$FIRST" $DIRS --edits "m$n-edits.json" $SKY $FARS | tee -a after.txt
             node scan/tools/plants-keep.mjs "$FIRST" "m$n-$FIRST" | tee -a after.txt || true
             # the ground's colours of every walk as one, kept with the map
             # (the traced lawn is not read here: the comparison with it is the surfaces task's, by hand)

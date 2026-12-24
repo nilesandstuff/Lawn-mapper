@@ -978,3 +978,29 @@ All with the bare number of 6.39; k2d is k2 with it. Judge: the two captures' fr
 | s33a: the same where two walks agree | -3.0 | 12.7 | 53% | 52% (27 to 77): not told apart | -55 / -200 | 12.2 |
 BY 6.38'S RULES: h25a is taken (it moves next to nothing here and does no harm); s33f is NOT, for it is not told NEARER in every doubt, though it is the best of them in every column; s33a is not. What had stood in s33f's way in 6.35 was April's light, and that was judged against a truth fifteen times too dense (6.38).
 SO, WRITTEN NOW, for the one opening of the lock box (fold 3, in no number above): s33f is taken in h25a's place if there, against h25a, it has more right cells, no more false ones, and half or more of the light between them goes the pictures' way. Else h25a stands.
+
+THE SCORECARD WITH THE MENDED DENSITY (fusing 9, score s30; its own truth given the same, by the same rule): the lawn's light off by 1.0 point a cell in June and 1.1 on April 10 with the walks, 2.8 and 2.5 with the lidar alone; nearer for sure on 7.9 and 11.7% of the lawn, farther on 2.4 and 2.2%. (6.36's 35% nearer in April was the walks' plant against a truth as dense as itself.)
+| fusing 9 | right | false |
+|---|---|---|
+| k2 | 4,587 | 764 |
+| h25a | 4,745 | 761 |
+| s33f | 4,747 | 708 |
+h25a moves the light nowhere on the lawn by 3 points. MIND, WHEN COUNTS ARE SET BESIDE EARLIER ONES: a cell that stops little is called false only where the twin saw the air that much clearer, so thinner plant can be called false less often (k2's 980 are 764 with not a cell moved). False counts from fusing 9 on are to be set beside each other alone.
+
+### 6.41 What becomes of a lidar cube seen partly open, asked of the pictures (6.25's five numbers; S12 gap g8, g9, ga; fusing 9; 2026-12-24)
+Each beside the same map without it; the lock box out. "The pictures' way" is of the light the change moves; the second column by the walks' photos on the first lot, no judge as independent:
+| the change | second lot, the captures' frames | first lot, the walks' photos |
+|---|---|---|
+| OPEN_KEEPS=0: the open part's density is gone, not pressed into the rest | 87% (71 to 95), NEARER in every doubt | |
+| OPEN_TAKES=0.5: a cube over half open is emptied | 86% (67 to 96), NEARER in every doubt | |
+| PLANT_MOVES=0 | 58% (25 to 73), 15 patches: nothing to tell by | |
+| OPEN_HIGH_TRIMS=0 | 35% (14 to 59) | |
+| those four | 74% (56 to 85) | 69% (48 to 85) |
+| SHIFT_MAX_M=0: whole trees not slid | 11% (0 to 69) | 22% (2 to 92) |
+| all five | 60 to 62% | 60% (38 to 80) |
+SO 6.25'S "ALL FIVE" IS WITHDRAWN before the lock box was asked of it: two of the five are plainly right, two do nothing that can be told, and the slides, which 6.25 and 6.36 doubted by cells and corners, look right by the light (few patches, wide bounds): they stay.
+FROZEN, AND WRITTEN BEFORE THE LOCK BOX IS OPENED (fold 3 alone, the words lockbox=only of gap and score; once):
+  A. s33f against h25a: 6.40's rule (more right cells, no more false, half or more of the light between them the pictures' way; else h25a).
+  B. OPEN_KEEPS=0 with OPEN_TAKES=0.5, on the map A leaves standing: taken if under 1% of its right cells are lost, no more are false, and half or more of the light it moves goes the pictures' way.
+  C. The bare number of 6.39 is only looked at there: if its light goes the wrong way in fold 3 (under a half) that is said and it is asked again; it is live by its own rule.
+Fold 3 is a third of the others' size: a tie is a tie, and what A and B say then is the rule as written, not a second look.

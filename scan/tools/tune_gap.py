@@ -7,8 +7,8 @@ picture that looks up through trees MEASURES the light: the share of sky seen al
 Every picture there is was taken in December, the trees bare. So: along the same lines, how much light does the fused model let through in its bare state, and how much sky does the picture show?
 
   python -I scan/tools/tune_gap.py judge <skyframes.npz | photos.npz> <grid dir> <evidence dir, or -> <out.json> --map <name> <light dir> [--map ...]
-         [--twin-map <json>] [--tune <photos.npz>] [--lockbox] [--anyway] [--<knob> <v>]
-  python -I scan/tools/tune_gap.py dense <skyframes.npz | photos.npz> <grid dir> <evidence dir, or -> <out.json> <light dir> [--twin-map <json>] [--lockbox] [--anyway] [--<knob> <v>]
+         [--twin-map <json>] [--tune <photos.npz>] [--lockbox | --lockbox-only] [--anyway] [--<knob> <v>]
+  python -I scan/tools/tune_gap.py dense <skyframes.npz | photos.npz> <grid dir> <evidence dir, or -> <out.json> <light dir> [--twin-map <json>] [--lockbox | --lockbox-only] [--anyway] [--<knob> <v>]
   python -I scan/tools/tune_gap.py photos <out.npz> <grid dir> --walk <raw walk dir> <photos dir> [--walk ...]
   python -I scan/tools/tune_gap.py --selftest
 
@@ -559,10 +559,10 @@ def judge(frames, grid, evidence, out, maps, twin_map=None, tune=None, K=None, l
 def ask(L, G, zone, fold, Q, K, tune=None, lockbox=False, out=None, say=print, t0=None, stood=None):
     t0 = t0 or time.time(); names, mu, kind = lay_out(Q, G); R = trace(L, G, mu, kind, K); R["leaf"] = by_leaf(L, G, Q[0][1], K, R["tall"]); R["stood"] = stood_in(L, G, stood, K, R["tall"]) if stood is not None else None; n = max(1, R["lines"]); sets = sorted(set(L["set"].tolist())); O = dict(v=1, maps=names, knobs=dict(K), lockbox=lockbox)
     a, built = R["ask"], set_apart(R); whose = "; ".join(L["names"][s] + f" {int((L['set'] == s).sum()):,}" for s in sets); burnt = f", {L['burnt']} burnt out to white " + ("too" if K["blown"] else "not heard") if L["burnt"] else ""
-    say(f"[{time.time() - t0:4.0f} s] THE LIGHT THROUGH BARE TREES{', THE LOCK BOX OPEN' if lockbox else ', fold 3 left out'}: {len(L['C']):,} pictures with a sky ({whose}) from {len(np.unique(L['place'])):,} places{burnt}; {R['lines']:,} lines of sight {K['up']:.0f} degrees up and more, a block of about a degree each.")
+    say(f"[{time.time() - t0:4.0f} s] THE LIGHT THROUGH BARE TREES{', THE LOCK BOX ALONE' if lockbox == 'only' else ', THE LOCK BOX OPEN' if lockbox else ', fold 3 left out'}: {len(L['C']):,} pictures with a sky ({whose}) from {len(np.unique(L['place'])):,} places{burnt}; {R['lines']:,} lines of sight {K['up']:.0f} degrees up and more, a block of about a degree each.")
     m = len(a) or 1; only = f" or in the twin ({pc((built & ~R['hit'].any(1)).mean())}% there alone)" if stood is not None else ""; say(f"  LEFT OUT by where they go: {pc(R['low'] / n, 0)}% leave the grid lower than {R['tall'] * FT:.0f} ft over its edge (the lidar's tallest and {K['grown'] * FT:.0f} ft); {pc(built.mean(), 0)}% of the rest meet something built in some map{only}. By the picture, of those that end well: past its edge {pc((a == 1).sum() / m, 0)}%, too far from any believed sky {pc((a == 2).sum() / m, 0)}%, beside a piece refused or not told {pc((a == 4).sum() / m, 0)}%, neither sky nor a thing before it {pc((a == 3).sum() / m, 0)}%; asked {pc((a == 0).sum() / m, 0)}%.")
     O["lines"] = dict(all=R["lines"], low=R["low"], built=int(built.sum()), codes=[int((a == c).sum()) for c in range(5)], tall_m=R["tall"])
-    out_ = lambda X, C: ~lockbox_(X, C, G, fold, len(names) - 1) | bool(lockbox); T0 = light_of(R["tau"][:, 0], R["hit"][:, 0]); mine = out_(R, L["C"]); vv = R["v"] * mine; by = lambda k: float(np.sum(T0[k] * vv[k]) / max(1e-12, vv[k].sum())); u = ~built & mine; O["unasked"] = {str(c): by(u & (a == c)) if (u & (a == c)).any() else None for c in range(5)}  # noqa: E731
+    out_ = lambda X, C: lockbox_(X, C, G, fold, len(names) - 1) if lockbox == "only" else ~lockbox_(X, C, G, fold, len(names) - 1) | bool(lockbox); T0 = light_of(R["tau"][:, 0], R["hit"][:, 0]); mine = out_(R, L["C"]); vv = R["v"] * mine; by = lambda k: float(np.sum(T0[k] * vv[k]) / max(1e-12, vv[k].sum())); u = ~built & mine; O["unasked"] = {str(c): by(u & (a == c)) if (u & (a == c)).any() else None for c in range(5)}  # noqa: E731
     say(f"    What the first map ({names[0]}) says of the light there, so that one can see whether what was left out is unlike the rest: asked {pc(O['unasked']['0'] or 0, 0)}%" + "".join(f", {w} {pc(O['unasked'][c], 0)}%" for c, w in (("1", "past the edge"), ("2", "far from sky"), ("4", "not told"), ("3", "neither")) if O["unasked"][c] is not None) + ".")
     if (built & mine & (a == 0)).sum() > 50:
         k = built & mine & (a == 0); say(f"    Along the lines that meet something built in some map the pictures show {pc(np.sum(R['lit'][k] * vv[k]) / vv[k].sum(), 0)}% sky (they end at a wall or roof, or pass its edge); in no number below."); O["built_sky"] = float(np.sum(R["lit"][k] * vv[k]) / vv[k].sum())
@@ -618,7 +618,7 @@ def ask(L, G, zone, fold, Q, K, tune=None, lockbox=False, out=None, say=print, t
         row.append(f"{nm} {pc(ph.mean(), 2)}% ({100 * b['lo'][0]:.2f} to {100 * b['hi'][0]:.2f}) and {pc(ms.mean(), 2)}% ({100 * b['lo'][1]:.2f} to {100 * b['hi'][1]:.2f})")
     say(f"  PHANTOM SHADE (the picture shows over {pc(K['clear'], 0)}% sky, {(P['pic'] > K['clear']).sum():,} patches, and the model stops over a third) and MISSING SHADE (the picture shows under half, {(P['pic'] < K['dark']).sum():,}, and the model lets over {pc(K['passes'], 0)}% through), of all patches: " + "; ".join(row) + ".")
     # ---- each beside the first
-    O["beside"] = {}; seen_ = crossed(L, G, R, mine & ~built & (a == 0), K); free = np.repeat((fold != CO.LOCK_BOX).ravel() | bool(lockbox), G["nz"])
+    O["beside"] = {}; seen_ = crossed(L, G, R, mine & ~built & (a == 0), K); free = np.repeat((fold == CO.LOCK_BOX).ravel() if lockbox == "only" else (fold != CO.LOCK_BOX).ravel() | bool(lockbox), G["nz"])
     for i, nm in enumerate(names):
         if i:
             o = beside(P, i, K, wide=main[float(K["wide"])]); O["beside"][nm] = o
@@ -957,7 +957,7 @@ def selftest(say=print):
         X = trace(L, G, *lots(Y["lidar"], Y["walks"]), K, tall=1e9); T = light_of(X["tau"][:, 0], X["hit"][:, 0]); k = X["ask"] == 0; C = L["C"][X["fr"]]; el, az = np.radians(X["el"]), np.radians(X["az"]); te = np.minimum(np.where(np.sin(az) > 0, G["east"][-1] + .25 - C[:, 0], C[:, 0] - G["east"][0] + .25) / np.maximum(1e-9, np.abs(np.sin(az) * np.cos(el))), np.where(np.cos(az) > 0, G["north"][0] + .25 - C[:, 1], C[:, 1] - G["north"][-1] + .25) / np.maximum(1e-9, np.abs(np.cos(az) * np.cos(el)))); leaves = C[:, 2] + te * np.sin(el) - GROUND; low, among = leaves < R["tall"], leaves < TALL * BIG - 2
         a, b, c = (float((T - X["lit"])[k & q].mean()) for q in (among, low, ~low)); say(f"{clock()} (5) lines that would leave under {R['tall'] * FT:.0f} ft: {int(low.sum()):,}, dropped {R['low']:,}; along them the cells are {100 * b:+.1f} points too light ({100 * a:+.1f} along those that pass among the crowns past the edge), along the rest {100 * c:+.1f}"); assert R["low"] > 500 and abs(R["low"] - int(low.sum())) < .01 * R["low"] and a > c + .03 and b > c + .01, (R["low"], int(low.sum()), a, b, c)
         # ---- THE LOCK BOX: a crown altered only there changes next to nothing, and the box opened has more
-        alt = Y["lidar"].copy(); alt[fold == 3] *= 4; a, b = (patches(trace(L, G, *lots(alt, Y["walks"]), K, tall=R["tall"]), L, G, zone, fold, K, 7.5, lockbox=q) for q in (False, True)); z = [float((q["light"][:, 0] - q["pic"]).mean()) for q in (a, b)]; say(f"{clock()} the lock box: its crowns four times as dense move what is printed from {100 * float(o['bias']['at']):+.1f} to {100 * z[0]:+.1f}, with the box open to {100 * z[1]:+.1f}; {P['counts']['locked']:,} patches in it"); assert abs(z[0] - float(o["bias"]["at"])) < .4 * abs(z[1] - float(o["bias"]["at"])) and P["counts"]["locked"] > 100, z
+        alt = Y["lidar"].copy(); alt[fold == 3] *= 4; u = patches(R, L, G, zone, fold, K, 7.5, lockbox="only"); v = patches(R, L, G, zone, fold, K, 7.5, lockbox=True); assert len(u["pic"]) + len(P["pic"]) == len(v["pic"]) and len(u["pic"]) > 20, "the box alone and the rest are all of it"; a, b = (patches(trace(L, G, *lots(alt, Y["walks"]), K, tall=R["tall"]), L, G, zone, fold, K, 7.5, lockbox=q) for q in (False, True)); z = [float((q["light"][:, 0] - q["pic"]).mean()) for q in (a, b)]; say(f"{clock()} the lock box: its crowns four times as dense move what is printed from {100 * float(o['bias']['at']):+.1f} to {100 * z[0]:+.1f}, with the box open to {100 * z[1]:+.1f}; {P['counts']['locked']:,} patches in it"); assert abs(z[0] - float(o["bias"]["at"])) < .4 * abs(z[1] - float(o["bias"]["at"])) and P["counts"]["locked"] > 100, z
         # ---- pictures laid somewhere else: it says so
         X = M.copy(); X[:2, 3] += [9., -7.]; json.dump(dict(M=X.ravel().tolist(), ok=True), open(f"{d}/map4.json", "w")); lines = []; O = judge(words[0], words[1], "-", f"{d}/o4.json", words[4][:1], twin_map=f"{d}/map4.json", K=dict(draws=30), say=lines.append); assert O.get("astray") and any("MIND: WHERE" in x for x in lines), O["whole"]["true"]["lit"]["together"]
         # ---- refused: frames made before there were blocks; evidence made with the twin placed otherwise; a placing that does not trust itself
@@ -981,7 +981,7 @@ def selftest(say=print):
 
 # ---------------------------------------------------------------- called by hand or by a workflow
 
-USAGE = "tune_gap: judge <skyframes.npz | photos.npz> <grid dir> <evidence dir, or -> <out.json> --map <name> <light dir> [--map ...] [--twin-map <json>] [--tune <photos.npz>] [--lockbox] [--anyway] [--<knob> <v>] | photos <out.npz> <grid dir> --walk <raw> <photos> [--walk ...] | --selftest"
+USAGE = "tune_gap: judge <skyframes.npz | photos.npz> <grid dir> <evidence dir, or -> <out.json> --map <name> <light dir> [--map ...] [--twin-map <json>] [--tune <photos.npz>] [--lockbox | --lockbox-only] [--anyway] [--<knob> <v>] | photos <out.npz> <grid dir> --walk <raw> <photos> [--walk ...] | --selftest"
 
 
 def main(a):
@@ -993,6 +993,8 @@ def main(a):
             (maps if a[i] == "--map" else walks).append((a[i + 1], a[i + 2])); i += 3
         elif a[i] in ("--lockbox", "--anyway"):
             kv[a[i][2:]] = True; i += 1
+        elif a[i] == "--lockbox-only":                            # (the one opening: nothing but fold 3)
+            kv["lockbox"] = "only"; i += 1
         elif a[i] in ("--twin-map", "--tune") and i + 1 < len(a):
             kv[a[i][2:].replace("-", "_")] = a[i + 1]; i += 2
         elif a[i].startswith("--") and a[i][2:] in KNOBS and i + 1 < len(a):

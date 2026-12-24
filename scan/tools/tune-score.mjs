@@ -9,7 +9,7 @@
  *       from the buckets (as fuse-check.mjs does), and the fused grid's cells in the map's own metres. PRIVATE files.
  *   python -I scan/tools/tune_evidence.py <out dir> ...      what the twin saw of each of those cells
  *   node scan/tools/tune-score.mjs score <grid dir> <evidence dir> <plants record json, or a run's folder> <out json>
- *        [--only boxes,moves,...] [--lockbox] [--set SHIFT_GAIN=1.5,...] [--against <plants record json, or a run's folder>] [--need 20] [--draws 8]
+ *        [--only boxes,moves,...] [--lockbox | --lockbox-only] [--set SHIFT_GAIN=1.5,...] [--against <plants record json, or a run's folder>] [--need 20] [--draws 8]
  *       the fusing run as the lidar alone, as everything, and as everything less ONE source at a time. What a source DOES
  *       is the difference between the last two: each half-metre cell it changed is right, false, or not seen by the twin.
  *       Then the light those changes make on the lawn, against the same model with what the twin can say put right.
@@ -940,9 +940,9 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
   const lidar = G.lidar, n = G.w * G.h, nz = G.nz, grid = FUSE.fusedGrid(lidar.meta);
   const trial = set && Object.keys(set).length ? set : {};
   const F = await patchedFuse(trial), Fstill = await patchedFuse({ ...trial, SHIFT_MAX_M: 0 });
-  const use = Uint8Array.from(ev.fold, (f) => (lockbox || f !== LOCK_FOLD ? 1 : 0));
+  const use = Uint8Array.from(ev.fold, (f) => (lockbox === 'only' ? f === LOCK_FOLD : lockbox || f !== LOCK_FOLD) ? 1 : 0);
   const out = { v: 1, at: new Date().toISOString(), lockbox, set: trial, fuse: FUSE.FUSE_VERSION, evidence: ev.meta.said || null };
-  say(`THE SCORECARD (docs/TWIN-TUNING.md M0)${lockbox ? ', THE LOCK BOX OPEN' : ', fold 3 left out'}${Object.keys(trial).length ? `, a trial of ${Object.entries(trial).map(([k, v]) => `${k}=${v}`).join(' ')}` : ''}: ${num(n)} half-metre squares of ${nz} layers; ${num((plants.boxes || []).length)} boxes of ${((plants.cellM || 0.3048) * FT).toFixed(0)} ft; fusing ${FUSE.FUSE_VERSION}.`);
+  say(`THE SCORECARD (docs/TWIN-TUNING.md M0)${lockbox === 'only' ? ', THE LOCK BOX ALONE' : lockbox ? ', THE LOCK BOX OPEN' : ', fold 3 left out'}${Object.keys(trial).length ? `, a trial of ${Object.entries(trial).map(([k, v]) => `${k}=${v}`).join(' ')}` : ''}: ${num(n)} half-metre squares of ${nz} layers; ${num((plants.boxes || []).length)} boxes of ${((plants.cellM || 0.3048) * FT).toFixed(0)} ft; fusing ${FUSE.FUSE_VERSION}.`);
   if (ev.meta.met?.includes(false)) say('  MIND: a capture\'s own calibration of its empty air WAS NOT MET (tune_witness.py): what is called false below rests on it.');
   if (ev.meta.placed === false) say('  MIND: the twin\'s place on the map is not to be trusted by its own word: nothing below is.');
   let sees = 0, all_ = 0, flips = 0; for (let f = 0; f < n; f++) if (use[f]) for (let l = 0; l < nz; l++) { all_++; if (ev.verdict[f * nz + l]) { sees++; if (ev.flip[f * nz + l]) flips++; } }
@@ -1063,7 +1063,7 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
 
   /* each moved tree, and the wall past the footprint */
   const clumps = F.clumpsOf(lidar.arrays.kind, lidar.meta.grid.w, lidar.meta.grid.h);
-  const mv = moveChecks(all, lidar, clumps, G, ev, use), shown = mv.filter((o) => lockbox || !o.lock);
+  const mv = moveChecks(all, lidar, clumps, G, ev, use), shown = mv.filter((o) => (lockbox === 'only' ? o.lock : lockbox || !o.lock));
   out.moves = shown;
   say(`  WHOLE TREES MOVED: ${mv.length}${mv.length > shown.length ? ` (${mv.length - shown.length} of them in the lock box, not looked at)` : ''}; backed by the twin ${shown.filter((o) => o.says === 'BACKED').length}, against ${shown.filter((o) => o.says === 'AGAINST').length}.`);
   shown.sort((a, b) => b.columns - a.columns).slice(0, 20).forEach((o, i) => say(`    tree ${i + 1}: ${num(o.columns)} lidar columns moved ${o.ft.toFixed(1)} ft: ${o.says}. Cells of it on the twin's plant ${num(o.plantBefore)} -> ${num(o.plantAfter)}, in its empty air ${num(o.airBefore)} -> ${num(o.airAfter)}; of its four sides ${o.sidesSeen} seen, ${o.better} nearer, ${o.worse} farther.`));
@@ -1535,7 +1535,7 @@ async function main() {
   if (cmd === 'yard') { await writeYard(rest[0]); return; }
   if (cmd === 'grid') { if (rest.length < 2) throw new Error('grid <out dir> <walk folder or id>'); return gridFromBuckets(rest[0], rest[1]); }
   if (cmd === 'score') {
-    const only = opt('--only'), set = opt('--set'), need = opt('--need'), draws = opt('--draws'), against = opt('--against'), lockbox = flag('--lockbox'), skyf = opt('--sky');
+    const only = opt('--only'), set = opt('--set'), need = opt('--need'), draws = opt('--draws'), against = opt('--against'), lockbox = flag('--lockbox-only') ? 'only' : flag('--lockbox'), skyf = opt('--sky');
     const [gd, ed, pl, outFile] = rest;
     if (rest.length !== 4 || rest.some((x) => x.startsWith('--'))) throw new Error('score <grid dir> <evidence dir> <plants record or run folder> <out json>');
     for (const [k, v] of [['--need', need], ['--draws', draws]]) if (v != null && !(Number(v) >= 0)) throw new Error(`${k}: a number, 0 or more`);
