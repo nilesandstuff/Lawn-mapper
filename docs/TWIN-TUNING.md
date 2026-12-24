@@ -1209,3 +1209,25 @@ No tree's cube changes by the roof heights with trees alone (0 of 37,000 to 57,0
 TWO THINGS IT SAYS OF 6.54 AND 6.55, by reasoning, not measured on the lots:
 - tune_gap sets apart every line that meets something built, so what is left beside a roof is nearly all clear sky; "0 to 5% left" is what a roof's part-filled cubes would read even where they are right on average. It shows what they ARE, not that they should go.
 - THE SOLVE (live since today) thins such cubes. By itself that swaps too dark for too light by a house: in April within 20 ft at 2 pulses from 4.2 taken and 2.6 given to 0.7 and 6.6. All in all no worse (93 / 79 / 82% left), so it stays on; but the roofs want their own height, and the solve is then to leave these cubes alone.
+
+### 6.57 A roof by its height: the module made again, the photos' tool, and how the photos' answer will be read, WRITTEN BEFORE THE RUNS (2026-12-24)
+MADE AGAIN after the restart: scan/tools/roofs.mjs (the roof's top on half-metre squares from the lidar's own returns on planes; the overhang open; nothing live reads it), scan/tools/roof-cubes.mjs (the made-up houses), scan/tools/tune_roof.py (asks the pictures how tall and how wide the roofs stand), scan/tools/tune-roofs.mjs (lays a real lot's roofs by height beside a map's light). Bench word: `roof=<map>[+<map>..]`.
+HARD FOR MADE-UP HOUSES ONLY (the makers' own reports; second readers at work as this is written), what is left of today's wrong light within 20 ft of a wall, at 2 / 4 / 8 pulses:
+| | left |
+|---|---|
+| roofs.mjs | 42 / 46 / 54% (6.56's lost one said 36 / 34 / 37, on other houses) |
+| the TRUE roof in the same form: the best the form can do | 19 / 22 / 26% |
+| true walls under roofs.mjs's own roof | 28 / 29 / 36%: what is left is mostly WHERE THE WALLS STAND, not the heights |
+| the one height a metre column the shade file already holds (arrays.roof) | 117 / 190 / 261% as it is, 85 / 101 / 130% with the walls 2 ft in: NOT a cure |
+| bare trees and no house | 100%: not a cube changed in 120 flights |
+| dense evergreens that structures.js calls a building | 77 to 100%; the worst lot 0.2 points of its sun worse than today |
+Net over a whole lot it goes from 0.4 to 0.5% too dark to 0.2 to 0.6% too LIGHT: again, roofs are not why the map reads dark.
+THE PHOTOS' TOOL on made-up lots: cubes as canopy.js lays them read 2.1 to 2.8 ft too tall; roofs by height read right. It tells no error under some 0.8 ft; right cubes read about 0.6 too tall by themselves (their corners stand against the sky), right roofs by height 0.2.
+THE RUNS: the second lot (h25a, and st = h25a with the live solve; the twin's frames, then the walks' photos) and the first (l1, and st; the walks' photos).
+HOW IT WILL BE READ:
+  1. IS THE FAULT REAL? The cubes of h25a and l1 (without the solve) are to be told TOO TALL (or too tall and too wide, not told apart) on both lots, by 1 ft or more. Some 0.6 or "not told" on either: the made-up houses' fault is not shown there, and no roof change is made on that lot's word.
+  2. DOES THE CURE CURE IT? Roofs by height, on the same lines, over the patches past roofs: two thirds or more of the light they move goes the pictures' way, its lower bound over half, and they are not told too tall, too low, too wide or too narrow by more than a foot.
+  3. BOTH on both lots: roofs by height are proposed to the features session, whose rays.js and light-worker.js it would change. On one lot only: said so, and not made live. If the cure is told worse on either lot: not made.
+  4. st beside h25a and l1: whether the solve made roofs better or worse is only reported; whether it leaves the roofs' cubes alone is decided with 3, since they go together.
+  5. A word that hangs on the blocks the picture readers refused (snow, pale metal) counts as not told.
+  6. If near and far cameras, or captures and walks, give words that contradict each other, it is not told, whatever the whole says.
