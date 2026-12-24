@@ -123,3 +123,11 @@ console.log('plants-keep (the coarser copy, run by run): ok');
   assert.deepEqual(pool(near).doc.boxes, [[0, 0, 10, 20]], 'without it, as it was');
   assert.deepEqual(pool(near, { far, erased: new Set(['5,5']) }).doc.boxes.some((b) => b[0] === 5), false, 'an erased square stays empty'); }
 console.log('plants-pool (far plant two walks agree on): ok');
+// AND ONLY WHERE NO PHOTO EVER SEES CLEAR SKY: a far box is cut to the cubes marked `never`; a foot under the first layer, over the last and off the grid nothing is kept
+{ const { poolPlants: pool, onlyNever } = await import('../tools/plants-pool.mjs'), bits = new Uint8Array(4); bits[0] = 0b0110;      // 2 x 2 squares of 2 ft, 8 metre layers from 2 m: square 0 never clear at 3-5 m
+  const sky = { cellM: 0.6096, i0: 0, j0: 0, w: 2, h: 2, fromM: 2, layerM: 1, layers: 8, open: deflateSync(Buffer.from(new Uint8Array(4))).toString('base64'), never: deflateSync(Buffer.from(bits)).toString('base64') };
+  assert.deepEqual(onlyNever([[0, 0, 5, 120], [1, 1, 32, 45], [2, 0, 25, 60], [9, 9, 30, 50]], sky), [[0, 0, 30, 50], [1, 1, 32, 45]]);
+  assert.deepEqual(onlyNever([[0, 0, 5, 120]], {}), [], 'nothing known of the sky: nothing far is kept');
+  const D = (boxes) => ({ v: 1, cellM: 0.3048, boxes });
+  assert.deepEqual(pool([D([[0, 0, 5, 15]]), D([])], { far: [D([[0, 0, 5, 120]]), D([])], farWide: -1, farSky: sky }).doc.boxes, [[0, 0, 5, 15], [0, 0, 30, 50]]); }
+console.log('plants-pool (far plant only where no photo sees clear sky): ok');

@@ -59,6 +59,7 @@ KNOBS = dict(
     low=2.0,                    # m over the ground: lower spots are not asked
     leaf=.30, full=0,           # flat: the same for the trees in leaf (0: as wide); full 1: only a cell whose every piece is open, wholly
     wide=.15, places=2,         # flat: a spot is open when a clean hole this wide (m, its radius) stands round it from so many places
+    never=.05, looked=12,       # layer: a cube is NEVER CLEAR when no place of so many that had it in a picture saw a clean hole this wide (m) at any piece of it (docs/TWIN-TUNING.md 6.32)
     jobs=4)
 NTOP = 3
 
@@ -363,17 +364,18 @@ def layer(out, lidar_json, walks, K, say=print):
     for x, y, _ in C[:: max(1, len(C) // 400)]:
         near |= np.hypot(e - x, n - y) < K["far"]
     q = np.flatnonzero((near & np.isfinite(zg)).ravel()); o = (np.arange(2) + .5) / 2 - .5; u = (np.arange(4) + .5) / 4; oy, ox, oz = (v.ravel() for v in np.meshgrid(o * SQ_M, o * SQ_M, u * LAYER_M, indexing="ij")); m = len(ox); lay = FROM_M + LAYER_M * np.arange(LAYERS)
-    openb, openl = np.zeros((H * W, LAYERS), bool), np.zeros((H * W, LAYERS), bool); asked = 0
+    openb, openl, never = (np.zeros((H * W, LAYERS), bool) for _ in range(3)); asked = 0
     for part in np.array_split(q, max(1, len(q) // 12000)):
         E = np.broadcast_to(e.ravel()[part][:, None, None] + ox, (len(part), LAYERS, m)); N = np.broadcast_to(n.ravel()[part][:, None, None] + oy, E.shape); Z = zg.ravel()[part][:, None, None] + lay[None, :, None] + oz
-        b, _ = ask_all(P, E.ravel(), N.ravel(), np.ascontiguousarray(Z).ravel(), K); b = b[:, int(K["places"]) - 1].reshape(len(part), LAYERS, m).min(2); openb[part] = b >= K["wide"]; openl[part] = b >= (K["leaf"] or K["wide"]); asked += b.size
+        b, n_ = ask_all(P, E.ravel(), N.ravel(), np.ascontiguousarray(Z).ravel(), K); never[part] = (b[:, 0].reshape(len(part), LAYERS, m).max(2) < K["never"]) & (n_.reshape(len(part), LAYERS, m).max(2) >= K["looked"]); b = b[:, int(K["places"]) - 1].reshape(len(part), LAYERS, m).min(2); openb[part] = b >= K["wide"]; openl[part] = b >= (K["leaf"] or K["wide"]); asked += b.size
     top = np.zeros((H, W)); rr, cc = np.nonzero(vt); np.maximum.at(top, ((rr + L["j0"]) // 2 - J0, (cc + L["i0"]) // 2 - I0), vt[rr, cc]); from scipy import ndimage; top = ndimage.maximum_filter(top, 3); crown = (lay[None] < top.ravel()[:, None] + LAYER_M) & (top.ravel()[:, None] > 0)
 
     def doc(a, b):
         enc = lambda x: base64.b64encode(zlib.compress(np.packbits(x, axis=1, bitorder="little").tobytes(), 9)).decode()  # noqa: E731
         return dict(v=1, cellM=SQ_M, i0=int(I0), j0=int(J0), w=int(W), h=int(H), fromM=FROM_M, layerM=LAYER_M, layers=LAYERS, enc="zlib+base64", open=enc(a), openLeaf=enc(b), photos=len(P), hole=[K["wide"], K["leaf"] or K["wide"], K["places"]],
                     what="the air the walks' photos see straight through to the sky, so nothing stands there (sky_open.py): bits, a byte's lowest first, 5 bytes a square, rows south to north, a bit a metre layer from fromM over the lidar's ground; openLeaf the same asked of a wider hole, for the trees in leaf")
-    for f, d in ((out, doc(openb, openl)), (out + ".crown", doc(openb & crown, openl & crown))):
+    enc = lambda x: base64.b64encode(zlib.compress(np.packbits(x, axis=1, bitorder="little").tobytes(), 9)).decode()  # noqa: E731
+    for f, d in ((out, dict(doc(openb, openl), never=enc(never))), (out + ".crown", doc(openb & crown, openl & crown))):      # (never: for far plant on trial only, plants-pool.mjs --far; not in the map's record)
         json.dump(d, open(f, "w"))
     say(f"OPEN SKY: {len(P):,} photos from {len({p[4] for p in P}):,} places see straight through {100 * openb[q].mean():.0f}% of the air {FROM_M * FT:.0f}-{(FROM_M + LAYERS * LAYER_M) * FT:.0f} ft up within {K['far'] * FT:.0f} ft of them; of the lidar's crowns {int((openb & crown & (lay[None] < top.ravel()[:, None])).sum()):,} of {int((crown & (lay[None] < top.ravel()[:, None])).sum()):,} cubes of 2 ft by 3.3 ft stand in it; for the map's record {os.path.getsize(out + '.crown') / 1e3:.0f} KB ({time.time() - t0:.0f} s).")
     return True

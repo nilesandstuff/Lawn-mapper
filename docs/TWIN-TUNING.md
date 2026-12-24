@@ -838,3 +838,13 @@ DECISION: BOTH ARE ON FOR GOOD from here (scan-after-walk.yml LAY, LAY_REF, SKY_
 HOW LONG AN UPDATE TAKES: 2 h 37 -> 34 min. 2 h 20 of it was asking the store for 17,000 small parts one at a time. Each walk's parts are now kept in the bucket as one file too (twin-r2.mjs `pack`; checked against the list of parts, and made again when it
 differs), read through the store's own fast door (S3), else as before. Both lots' walks are packed.
 
+### 6.32 Never clear from anywhere: the sightlines used to say where something DOES stand (S12 hull hu1; 2026-12-23)
+
+6.29 takes away what stands in open air. The model still lacks a third of the plant cells the twin saw. Can the same photos say where a branch IS: a spot many of them look at, and none sees clear sky at?
+HARD (tune_hull.py; the sky run sk5, the evidence of s20 with the twin's own frames in it, fold 3 left out). Half-metre cells in pictures from 24 places or more, every piece of the cell without a clean hole of 2 in from any place: of the cells something stands in / of the empty ones:
+    8-15 ft up 86 / 71% (1.2 times likelier)    15-30 ft 63 / 24% (2.7)    30-60 ft 76 / 9% (8.9)    over 60 ft 49 / 2% (22; 35 cells only)
+So over 30 ft a cell's being never clear is worth nine times, at 15-30 ft under three, and lower nothing: there something always stands behind. Not enough to draw a crown from by itself (few cells of all that air hold anything, so most of what is never clear is still empty).
+BUT ENOUGH TO SIFT THE ROUGH FAR POINTS, which are half wrong (6.29): of the wrong ones at 30-60 ft nine in ten should go, of the right ones a quarter. TRIED NEXT (make b20): the photos' tree depth taken to 39 and 82 ft, one walk's word enough, and only what of it stands
+in cubes never clear (sky_open.py layer `never`: 12 places or more, no hole of 2 in); beside the same where two walks agree. WRITTEN BEFORE THE SCORE IS READ: taken if of the cubes it adds at least three are right for each wrong one, and the lawn's light, by the evidence without
+the sky's word, is nearer on more of the lawn than it is farther on, in June and on April 10 both.
+
