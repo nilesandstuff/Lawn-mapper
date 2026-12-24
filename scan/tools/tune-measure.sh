@@ -114,6 +114,11 @@ if [ "$WHAT" = sky ]; then     # where the walks' photos see straight through to
   node scan/tools/tune-r2.mjs put "sky-$RUN.npz"
   python -I scan/tools/sky_open.py judge "sky-$RUN.npz" evidence grid 2>&1 | cut -c1-890; exit 0
 fi
+if [ "$WHAT" = hull ]; then      # is something there where no photo ever sees clear sky (tune_hull.py): sky=<sky run> evidence=<score run>
+  SK=""; EV=""; for w in "$@"; do case "$w" in sky=*) SK="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; esac; done; [[ "$SK" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ ]] || { echo "sky=<sky run> evidence=<score run>"; exit 1; }
+  node scan/tools/tune-r2.mjs get got "evidence-$EV.tar" "sky-$SK.npz" && tar -xf "got/evidence-$EV.tar" || exit 1
+  python -I scan/tools/tune_hull.py "got/sky-$SK.npz" evidence grid 2>&1 | cut -c1-890; exit 0
+fi
 if [ "$WHAT" = skycells ]; then   # the twin's own frames' looks at the sky asked of the grid's cells (tune_sky_modal.py cells): high=<skyframes run> evidence=<score run> tie=<run>, and its knobs
   HIGH=""; EV=""; KN=(); for w in "$@"; do case "$w" in high=*) HIGH="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
   [[ "$HIGH" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "high=<skyframes run> evidence=<score run> tie=<run>"; exit 1; }

@@ -27,6 +27,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
 #   skycells   those looks asked of the fused grid's cells: words high=<the skyframes run> evidence=<a score run> tie=<run>, kept as skyhigh-<run>.tar;
 #            then score with high=<that run>: the evidence's unknown air is told EMPTY where the twin's own video saw through it
+#   hull     is something there where no photo ever sees clear sky (tune_hull.py): words sky=<sky run> evidence=<score run>
 #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
 #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 #   refs     the map's reference made from the walks where they lie, each left out in turn (scan/tools/reference-laid.mjs)
@@ -36,7 +37,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | plans | pins | sky | skyframes | skycells | packs | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | plans | pins | sky | skyframes | skycells | hull | packs | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -293,7 +294,7 @@ jobs:
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves","plans","pins","sky","skycells","packs"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves","plans","pins","sky","skycells","hull","packs"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}
