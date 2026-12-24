@@ -106,7 +106,10 @@ export function lawnMask(shapes, grid) {
  * The fused grid written for tune_evidence.py and for `score`. Cell (r, c) is column c from the west, row r from the
  * NORTH, its middle at (east[c], north[r]) metres of the map's point; layer l spans z0 + l * dz .. + dz (the lidar's
  * absolute metres); every array a cell and layer is at (r * w + c) * nz + l.
+ * When the lidar model has its returns (public/shade/model-out.js keptPoints), they are written beside the grid, an array a
+ * file, for tune-lay.mjs; readGrid hands them back as `points` (null for a grid made without them).
  */
+const POINTS = { ptX: ['i32', Int32Array], ptY: ['i32', Int32Array], ptZ: ['i32', Int32Array], ptI: ['u16', Uint16Array], ptCls: ['u8', Uint8Array], ptRet: ['u8', Uint8Array], ptKind: ['u8', Uint8Array] };
 export async function writeGrid(dir, lidar, origin, lawn = null, plants = null) {
   mkdirSync(dir, { recursive: true });
   const g = FUSE.fusedGrid(lidar.meta), cy = g.cellY || g.cell, S = FUSE.FUSE_SUB, W = lidar.meta.grid.w;
@@ -120,7 +123,9 @@ export async function writeGrid(dir, lidar, origin, lawn = null, plants = null) 
   const { ground: gr, kind, top, mu, muOn } = lidar.arrays;
   writeFileSync(join(dir, 'grid-model.bin'), Buffer.from(await packModel(lidar.meta, { ground: gr, kind, top, mu, muOn })));
   if (plants) writeFileSync(join(dir, 'grid-plants.json'), JSON.stringify(plants));
-  const j = { v: 1, w: g.w, h: g.h, nz: lidar.meta.layers.nz, z0: lidar.meta.layers.z0, dz: lidar.meta.layers.dz, origin, lidarAt: lidar.meta.at || null, order: '(r * w + c) * nz + l; row 0 the north edge; east[c], north[r] metres of the map\'s point', lawn: !!lawn };
+  const n_ = lidar.arrays.ptX?.length || 0, nPt = Object.keys(POINTS).every((k) => lidar.arrays[k]?.length === n_) ? n_ : 0;
+  if (nPt) for (const [k, [ext]] of Object.entries(POINTS)) f32(dir, `grid-${k}.${ext}`, lidar.arrays[k]);
+  const j = { v: 1, points: nPt, w: g.w, h: g.h, nz: lidar.meta.layers.nz, z0: lidar.meta.layers.z0, dz: lidar.meta.layers.dz, origin, lidarAt: lidar.meta.at || null, order: '(r * w + c) * nz + l; row 0 the north edge; east[c], north[r] metres of the map\'s point', lawn: !!lawn };
   writeFileSync(join(dir, 'grid.json'), JSON.stringify(j));
   return j;
 }
@@ -129,7 +134,9 @@ export async function readGrid(dir) {
   const j = JSON.parse(readFileSync(join(dir, 'grid.json'), 'utf8'));
   const lidar = await unpackModel(readFileSync(join(dir, 'grid-model.bin')));
   const lawn = existsSync(join(dir, 'grid-lawn.u8')) ? readU8(join(dir, 'grid-lawn.u8')) : null;
-  return { ...j, lidar, lawn, ground: readF32(join(dir, 'grid-ground.f32')) };
+  let points = null;
+  if (j.points > 0 && Object.entries(POINTS).every(([k, [ext, T]]) => { const p = join(dir, `grid-${k}.${ext}`); return existsSync(p) && statSync(p).size === j.points * T.BYTES_PER_ELEMENT; })) points = Object.fromEntries(Object.entries(POINTS).map(([k, [ext, T]]) => { const b = readFileSync(join(dir, `grid-${k}.${ext}`)); return [k, new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))]; }));
+  return { ...j, lidar, lawn, ground: readF32(join(dir, 'grid-ground.f32')), points };
 }
 
 /** What tune_evidence.py wrote, checked against the grid it is to be laid on. */
