@@ -856,7 +856,7 @@ READ (make b22, score s24, against k2; nothing under 15 ft): cubes added right /
     to 82 ft, one walk's word      214 / 61     1.3 / 1.7%    2.1 / 11.3%      out by the light
     to 82 ft, two walks agreeing   109 / 15     0.2 / 0.0     0.5 / 0.3        PASSES: seven right for each wrong
     to 39 ft, two walks agreeing    22 / 5      0.0 / 0.0     0.1 / 0.0        passes, and does next to nothing
-The whole model right 4,745, false 994 (k2 4,636 or so and 979). It waits for 6.35's trial, which sifts what the maps already draw from far as well, and then for the fold kept aside.
+The whole model right 4,745, false 994 (k2: right 4,587, false about 980; 1,016 with the sky's word in the evidence, s26). It waits for 6.35's trial, which sifts what the maps already draw from far as well, and then for the fold kept aside.
 
 ### 6.33 The walls asked again, now the walks lie together (S12 shapes sh4, sh5, sh6; make b21; score s23; clean c2, tie tg9a, evidence s19; 2026-12-23)
 
@@ -882,4 +882,13 @@ A plain cut at 33 ft would take away 83% of what is false and HALF of what is ri
 TRUNKS (trunks.py, landmarks only, no map reads them): the twin knows 8 by two passes; one walk finds 10% of them, any of the five 4 of the 8; 18 more found where it has none (7 of them at a wall or deck). Not good enough to place trees by.
 TRIED NEXT (make b23): the walks' plant seen from within 33 ft as ever, and what was seen from farther only where no photo ever sees clear sky, 15 ft up and higher; the same with 49 ft; and with the photos' own depth to 82 ft in the far part, on one walk's word and on two's.
 WRITTEN BEFORE THE SCORE IS READ: taken if false cubes fall by 10% or more against maps k2 with under 1% of the right ones lost, and the lawn's light (the evidence without the sky's word) is nearer on more of the lawn than it is farther on, in June and on April 10 both. If several pass, the one with the fewest false.
+READ (make b23; score s25 without the sky's word, s26 with it: the false of both), against k2, right 4,587, false about 980 / 1,016:
+| the walks' plant | right | false | found | light nearer / farther, June | April 10 |
+|---|---|---|---|---|---|
+| to 33 ft, and past it one walk's word where never clear (s33) | 4,464 (-2.7%) | 861 / 889 | 64% | 1.2 / 1.1% | 4.0 / 3.3% |
+| to 49 ft, the same (s49) | 4,521 (-1.4%) | 899 / 927 | 65% | 0.5 / 0.8 | 2.6 / 2.4 |
+| s33 with the photos' own depth to 82 ft in the far part (s33f) | 4,747 (+3.5%) | 923 / 951 | 68% | 1.4 / 1.6 | 1.9 / 7.2 |
+| s33f where two walks agree (s33a) | 4,532 (-1.2%) | 780 / 808 | 65% | 1.7 / 6.7 | 7.8 / 11.2 |
+NONE PASSES the rule written above. The last takes a fifth of what is false away and loses a hair over the hundredth allowed; the third is better in both counts, more right and fewer false, and its light is farther off on April 10. WHAT STANDS IN THE WAY is the light, and the light is judged here through the 1% of cells
+the twin can speak of. So before any of these is taken the light is to be judged directly, by how much sky comes through the bare trees in the video's frames along the same sightlines as the model's (scan/tools/tune_gap.py, being built): h25a (6.32), s33f and s33a wait for it.
 
