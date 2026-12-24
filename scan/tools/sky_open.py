@@ -342,13 +342,18 @@ def make(out, grid, walks, K, say=print):
 SQ_M, LAYER_M, FROM_M, LAYERS = .6096, 1., 2., 40          # the layer's squares (2 ft), and its metre layers from 2 m over the lidar's ground up to 42
 
 
+def crown_tops(b):
+    """The lidar file's crown heights (lidar-built.mjs vtops: decimetres in a byte, 254 at the most) -> metres; one that fills the byte is that tall OR TALLER, so it is asked about to the top of the layer. (Until 2026-12-24 it was taken for 25.4 m, and nothing of a tree over 87 ft was ever shaved by the sky.)"""
+    return np.where(b >= 254, FROM_M + LAYERS * LAYER_M, b / 10.)
+
+
 def layer(out, lidar_json, walks, K, say=print):
     """What the photos see straight through, for plants-pool.mjs (the walks' plants cut by it) and for the fusing (the lidar's crowns): <out>: every square; <out>.crown: only
     where the lidar has a crown and no higher than a layer over it, for the map's record. Bits, a square's layers from the lowest, open first for the trees bare, then in leaf"""
     import base64
     import zlib
     t0 = time.time(); L = json.load(open(lidar_json)); w, h, cm = L["w"], L["h"], L["cellM"]; dec = lambda k, t: np.frombuffer(zlib.decompress(base64.b64decode(L[k])), t).reshape(h, w)  # noqa: E731
-    g = dec("ground", "<i2").astype(float); g[g == -32768] = np.nan; g = g / 100 + L["groundBaseM"]; vt = dec("vtops", np.uint8) / 10.
+    g = dec("ground", "<i2").astype(float); g[g == -32768] = np.nan; g = g / 100 + L["groundBaseM"]; vt = crown_tops(dec("vtops", np.uint8))
 
     def ground(e, n):
         c, r = np.floor(e / cm).astype(int) - L["i0"], np.floor(n / cm).astype(int) - L["j0"]; ok = (c >= 0) & (r >= 0) & (c < w) & (r < h); v = np.full(len(e), np.nan); v[ok] = g[r[ok], c[ok]]; return v
@@ -461,6 +466,7 @@ def made(seed=3, cloud=False, tilt=.25, slip=.08):
 
 def selftest(say=print):
     K = dict(KNOBS); t0 = time.time(); ask = _kernel()
+    t = crown_tops(np.array([0, 100, 253, 254], np.uint8)); assert t[0] == 0 and t[1] == 10 and t[2] == 25.3 and t[3] >= FROM_M + LAYER_M * (LAYERS - 1) + 1, "a crown taller than the lidar file can say is not asked about to its top"
     for name, kw, want in (("a clear sky", {}, (.02, .5)), ("broken cloud", dict(cloud=True), (.02, .0)), ("the cameras a degree out", dict(tilt=1.0, slip=.15), (.2, .0))):
         seg, cams, pics, labs, (w, h, f) = made(**kw); H, keep = [], []
         for i, (im, L) in enumerate(zip(pics, labs)):
