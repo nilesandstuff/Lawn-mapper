@@ -852,6 +852,11 @@ READ (make b20; scores s21 without the sky's word, s22 with it; against maps k2,
 None passes. BUT the table above had said where the sky's word is worth nothing, and that is where the wrong ones are: 8-15 ft up 69 of 110 are wrong with two walks agreeing, 15-30 ft 11 of 99, over 30 ft 6 of 37 (one walk's word: 144 of 200, 48 of 214, 17 of 76).
 SO ONCE MORE, WITH NOTHING UNDER 15 FT (sky_open.py `neverlow`; make b22), the same rule as written above choosing. By this reading it would be 119 right for 17 wrong with two walks agreeing, 225 for 65 on one's word; the floor was chosen after seeing it, for a reason
 given before it, so the fold kept aside is to be asked too before it goes live.
+READ (make b22, score s24, against k2; nothing under 15 ft): cubes added right / wrong by the evidence without the sky's word; the lawn's light nearer / farther in June, on April 10:
+    to 82 ft, one walk's word      214 / 61     1.3 / 1.7%    2.1 / 11.3%      out by the light
+    to 82 ft, two walks agreeing   109 / 15     0.2 / 0.0     0.5 / 0.3        PASSES: seven right for each wrong
+    to 39 ft, two walks agreeing    22 / 5      0.0 / 0.0     0.1 / 0.0        passes, and does next to nothing
+The whole model right 4,745, false 994 (k2 4,636 or so and 979). It waits for 6.35's trial, which sifts what the maps already draw from far as well, and then for the fold kept aside.
 
 ### 6.33 The walls asked again, now the walks lie together (S12 shapes sh4, sh5, sh6; make b21; score s23; clean c2, tie tg9a, evidence s19; 2026-12-23)
 
