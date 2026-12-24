@@ -14,7 +14,7 @@
 #   tune-measure.sh skycells high=<skyframes run> evidence=<score run> tie=<run> [<knob>=<v> ...]    the same in the twin's own video frames (tune_sky_modal.py cells), kept as skyhigh-<run>.tar
 #   tune-measure.sh gap   made=<map>[+<map>..] sky=<skyframes run> tie=<run> evidence=<score run> [clean=<run>] [graph=<run>] [lockbox=yes] [selftest=yes] [<knob>=<v> ...]
 #                         how much light each made map (now: what the maps are given today) lets through its bare trees, against how much sky the twin's own frames show (tune_gap.py), each map beside the
-#                         first; as=<new>:<map>:<NAME>=<v>,.. a map once more with the fusing's numbers changed; base=<name> the one they are set beside; without sky= judged by the walks' own photos (a lot with no twin); dense=yes instead: how much light the walks' own bare plant stops (tune_gap.py dense), by the frames and (graph=) by the walks' photos, or without sky= by the photos alone;
+#                         first; as=<new>:<map>:<name>=<v>,.. (the name in small letters) a map once more with the fusing's numbers changed; base=<name> the one they are set beside; without sky= judged by the walks' own photos (a lot with no twin); dense=yes instead: how much light the walks' own bare plant stops (tune_gap.py dense), by the frames and (graph=) by the walks' photos, or without sky= by the photos alone;
 #                         with graph= the walks' own photos too, for the densities to be fitted on. The skyframes run must be of 2026-12-24 or later (its sky block by block)
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
 #   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
@@ -145,7 +145,7 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
   done
   # (as=<new name>:<map>:<NAME>=<number>[,..]: that map once more with some of the fusing's numbers changed, set beside the rest)
   for Q in "${AS[@]}"; do
-    IFS=: read -r N M V <<< "$Q"; [[ "$N" =~ ^[a-z0-9]{1,20}$ && "$M" =~ ^[a-z0-9]{1,20}$ && "$V" =~ ^[A-Z0-9_=.,]+$ ]] || { echo "as=<new name>:<map>:<NAME>=<number>"; exit 1; }
+    IFS=: read -r N M V <<< "$Q"; [[ "$N" =~ ^[a-z0-9]{1,20}$ && "$M" =~ ^[a-z0-9]{1,20}$ && "$V" =~ ^[a-zA-Z0-9_=.,]+$ ]] || { echo "as=<new name>:<map>:<NAME>=<number>"; exit 1; }
     P="maps-$M"; [ "$M" = now ] && P=grid/grid-plants.json; echo "== $N: $M with $V"; node scan/tools/tune-score.mjs light grid "$P" "light-$N" --set "$V" 2>&1 | cut -c1-890; [ -f "light-$N/light.json" ] || exit 1; MAPS+=(--map "$N" "light-$N")
   done
   # (base=<name>: the map the others are set beside, else the first of made=)
