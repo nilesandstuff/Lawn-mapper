@@ -1,107 +1,107 @@
 {
   "ar-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 3.941
   },
   "az-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 5.006
   },
   "ct-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.242
   },
   "dc-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.037
   },
   "de-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.195
   },
   "id-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 1.93
   },
   "in-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 1.66
   },
   "md-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": false,
     "down": true,
     "why": "MD's server did not answer 5 times running (HTTP 503) -- the endpoint is there, the service is not",
     "since": "2026-10-04",
-    "strikes": 79
+    "strikes": 80
   },
   "mn-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": false,
     "why": "0 of 25 points across MN returned a parcel (5 nothing, 0 under 0.01 ac, 20 over 100000 ac)",
     "since": "2026-11-10",
-    "strikes": 41
+    "strikes": 42
   },
   "nh-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.413
   },
   "ny-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 6.602
   },
   "oh-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": false,
     "why": "0 of 25 points across OH returned a parcel (25 nothing, 0 under 0.01 ac, 0 over 100000 ac)",
     "since": "2026-10-04",
-    "strikes": 79
+    "strikes": 80
   },
   "or-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": false,
     "why": "OR's server refused 5 times running (Token Required) -- an answer, and a permanent one",
     "since": "2026-10-04",
-    "strikes": 79
+    "strikes": 80
   },
   "tx-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": false,
     "why": "TX's server refused 5 times running (Service not found) -- an answer, and a permanent one",
     "since": "2026-10-04",
-    "strikes": 79
+    "strikes": 80
   },
   "ut-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 25.768
   },
   "va-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.408
   },
   "vt-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.997
   },
   "wa-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 12.226
   },
   "wv-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.229
   },
@@ -773,34 +773,32 @@
     "acres": 0.414
   },
   "tx-el-paso": {
-    "at": "2026-10-17",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.095
   },
   "tx-fort-bend": {
-    "at": "2026-10-17",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.198
   },
   "tx-harris": {
-    "at": "2026-10-18",
-    "ok": false,
-    "why": "extent query: timed out",
-    "since": "2026-10-18",
-    "strikes": 1
+    "at": "2026-12-24",
+    "ok": true,
+    "acres": 10.74
   },
   "tx-tarrant": {
-    "at": "2026-10-18",
+    "at": "2026-12-24",
     "ok": true,
-    "acres": 35.101
+    "acres": 2.061
   },
   "tx-travis": {
-    "at": "2026-10-18",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 14.714
   },
   "tx-williamson": {
-    "at": "2026-10-18",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 1.535
   },
@@ -1864,9 +1862,11 @@
     "strikes": 2
   },
   "ma-statewide": {
-    "at": "2026-12-23",
-    "ok": true,
-    "acres": 0.169
+    "at": "2026-12-24",
+    "ok": false,
+    "why": "6 hits but all within 57% x 19% of MA -- a local layer wearing a statewide name",
+    "since": "2026-12-24",
+    "strikes": 1
   },
   "ga-forsyth": {
     "at": "2026-11-12",
@@ -3699,7 +3699,7 @@
     "strikes": 3
   },
   "oh-lorain": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.242
   },
@@ -4074,9 +4074,9 @@
     "strikes": 1
   },
   "sc-greenville": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
-    "acres": 0.996
+    "acres": 0.02
   },
   "sc-greenwood": {
     "at": "2026-12-17",
@@ -4457,38 +4457,36 @@
     "acres": 4.314
   },
   "tx-howard": {
-    "at": "2026-10-18",
+    "at": "2026-12-24",
     "ok": true,
-    "acres": 0.112
+    "acres": 7.088
   },
   "tx-la-salle": {
-    "at": "2026-10-18",
+    "at": "2026-12-24",
     "ok": true,
-    "acres": 5.599
+    "acres": 32.219
   },
   "tx-lubbock": {
-    "at": "2026-10-18",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.15
   },
   "tx-montgomery": {
-    "at": "2026-10-18",
-    "ok": false,
-    "why": "extent query: {\"code\":400,\"message\":\"\",\"details\":[\"Unable to perform query. Please check your parameters.\"]}",
-    "since": "2026-10-18",
-    "strikes": 2
+    "at": "2026-12-24",
+    "ok": true,
+    "acres": 0.567
   },
   "tx-rusk": {
-    "at": "2026-10-18",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.634
   },
   "tx-van-zandt": {
-    "at": "2026-10-18",
+    "at": "2026-12-24",
     "ok": false,
     "why": "layer metadata: Invalid URL",
     "since": "2026-10-18",
-    "strikes": 2
+    "strikes": 3
   },
   "ut-box-elder": {
     "at": "2026-10-18",
@@ -5244,117 +5242,117 @@
     "acres": 61.002
   },
   "fl-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 5.346
   },
   "hi-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": false,
     "why": "0 of 25 points across HI returned a parcel (25 nothing, 0 under 0.01 ac, 0 over 100000 ac)",
     "since": "2026-10-04",
-    "strikes": 79
+    "strikes": 80
   },
   "ia-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 9.885
   },
   "me-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": false,
     "why": "7 hits but all within 76% x 38% of ME -- a local layer wearing a statewide name",
     "since": "2026-10-04",
-    "strikes": 79
+    "strikes": 80
   },
   "mt-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 4.969
   },
   "nc-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
-    "acres": 4.51
+    "acres": 6.125
   },
   "nj-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.164
   },
   "nv-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 240.92
   },
   "ri-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": false,
     "down": true,
     "why": "RI's server did not answer 5 times running (fetch failed) -- the endpoint is there, the service is not",
     "since": "2026-12-09",
-    "strikes": 13
+    "strikes": 14
   },
   "tn-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 2.03
   },
   "wi-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 4.437
   },
   "wy-statewide": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 40.626
   },
   "ks-johnson": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
-    "acres": 0.332
+    "acres": 0.222
   },
   "ks-leavenworth": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 2.529
   },
   "mi-washtenaw": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.05
   },
   "oh-athens": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.485
   },
   "oh-warren": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 62.727
   },
   "pa-delaware": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.37
   },
   "pa-lackawanna": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 2.007
   },
   "tn-knox": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": false,
     "why": "its parcels are not in Tennessee (centred -99.73,33.62)",
     "since": "2026-10-24",
-    "strikes": 58,
+    "strikes": 59,
     "final": true
   },
   "tn-rutherford": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.164
   },
@@ -5396,27 +5394,27 @@
     "strikes": 1
   },
   "pa-york": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.172
   },
   "ny-nassau": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.092
   },
   "pa-cumberland": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 38.578
   },
   "mi-livingston": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 1.146
   },
   "ks-sedgwick": {
-    "at": "2026-12-23",
+    "at": "2026-12-24",
     "ok": true,
     "acres": 0.172
   }
