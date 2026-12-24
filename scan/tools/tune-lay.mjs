@@ -4,9 +4,10 @@
  * square metres round it where fewer than 4 pulses came down. The kept model file has every return, to the centimetre. This lays them other ways, so that tune_gap.py can say which one lets
  * through what the pictures show. It makes no map and changes none: it writes another light dir beside the one writeLight made.
  *
- *   node scan/tools/tune-lay.mjs lay <grid dir with points> <light dir in> <light dir out> --way <name> [--alone 1] [--radius 1] [--weight 1] [--times 1] [--fill 1] [--leaf 0]
+ *   node scan/tools/tune-lay.mjs lay <grid dir with points> <light dir in> <light dir out> --way <name> [--alone 1] [--radius 1] [--weight 1] [--times 1] [--fill 1] [--leaf 0] [--est ml|fair|light|paper] [--fillfrom 0] [--lend 0]
  *   node scan/tools/tune-lay.mjs points <grid dir with points> <older grid dir>       the returns put beside a grid made before they were kept (an evidence tar's), if it is the very same lidar
  *   node scan/tools/tune-lay.mjs bench [--woods 4] [--per 2,4,8] [--ways same+blob] [--moved 0.5] [--grown 1] [--bark 0.5] [--least 0.06] [--wide 0.4] [--trees 15] [--limbs 110]
+ *   node scan/tools/tune-lay.mjs bench --rules 1 [--spruces 3] [--pines 3] [... as above]      the rules for few pulses side by side, and why the woods' cubes are solid
  *   node scan/tools/tune-lay.mjs --selftest [--show]
  *
  *   grid dir   tune-score.mjs grid's, made from a model file that has its returns (grid-pt*.i32 ... beside it); light dir: tune-score.mjs light's, made from that very grid.
@@ -29,9 +30,12 @@
  *   times    a plain factor on all the lidar's plant laid.
  *   alone 1  the lidar alone in the fused files too (above).
  *   fill 0   the cubes canopy.js calls solid only because nothing was seen beneath them are given back what was measured in them.
+ *   est      how much a cube stops, from the few pulses that came into it (EST, below). ml: the likeliest number, the shade map's, right for the light. fair: right for how much plant there is, and too light. light: right for the light of slanting lines, and with --lend. With any but ml what no pulse got through to is as dense as the layer over it was found, not solid. paper: the literature's own equation to the letter, to be set beside fair.
+ *   fillfrom a tree or low plant is filled solid under what nothing got through only where at least so many pulses came into that very layer (as it is: wherever 2 came down the column); else what was measured there stands, which is mostly nothing. What is built, and what the map cannot name, keeps its fill.
+ *   lend     every column borrows: its own number and that of the 3 x 3 round it, by its own pulses against so many of theirs. As it is a column of 4 pulses stands on its own and one of 3 is wholly its neighbours'. What is built lends nothing. With the ways file, same and half (the others share the 3 x 3 out their own way).
  *   leaf 1   in the leaf copy too, a cell the laying emptied goes if nothing at all is left within a metre of it. Else the leaf copy is not touched: no picture says anything of it.
  * NEVER TOUCHED: what is built, what is under the ground, the walks' own plant; and in the fused copy every cell the fusing changed (shaved, thinned, moved, emptied): only where it left the lidar as it was does the lidar's new laying go in, and a return in a cell the walks changed is no ball there. A cell the walks emptied stays empty.
- *   Solid plant (a dense spruce, or solid by the fill) stands as it is unless --fill 0. The lidar alone, the other half of a light dir, is laid anew everywhere.
+ *   Solid plant (a dense spruce, or solid by the fill) stands as it is unless --fill 0, or est, fillfrom or lend is asked for: they are about nothing else so much. The lidar alone, the other half of a light dir, is laid anew everywhere.
  *
  * WHICH OUGHT TO WIN, known before any real number, from two readers' made-up woods. ONE is `bench`: bare woods of rods whose every line of light is known, a laser flown over them with a footprint of 0.4 m and up to 5 returns, its points through the shade map's own code; 8 woods, 19,488 patches of sky and the ground under
  * four suns; 2, 4 and 8 pulses a square metre. TWO is the second reader's, made with nothing of ONE's and not kept here (2026-12-24): trees grown by the pipe rule, 280,000 rods a wood, on a sloping lot with a house, 400 fine rays a pulse, all light by lines cast, the maps read back from the files in metres; 4 woods in each of 6 settings,
@@ -49,6 +53,23 @@
  *     third) is 2.4 and 4.6% of the patches, where a fresh wood has 0.5 and no laying changes it: tune_gap.py prints that number for the lidar alone.
  *   - WHAT tune_gap.py WOULD SAY OF THE RIGHT ANSWER (TWO; "of the light it moves ..% goes the pictures' way", beside the lidar as it is): a ball of 1 m 65 to 67 on fresh wood, 63 with the wood half a metre off, 57 a metre off, and THE SAME within 2 or 3 points were the pictures' crowns a quarter thinner or denser than read. Being merely 6% thinner scores 66 to
  *     70 too, but swings from 55 to 80 with that doubt. So a share of two thirds is no bar to set here: the ball is known by standing still, and by 60 to 62 beside the plain thinning that gives as much light (`--way file --times 0.94 --alone 1`; 53, which is nothing, a metre off).
+ *
+ * FEW PULSES (docs/TWIN-TUNING.md 6.48): HOW MUCH, NOT WHERE. Way "same" tells of the solid cubes why they are solid. The shade map takes what a cube stops from the share of the pulses that ended in it. That NUMBER is too high on the average by half the variance of its share (I / 2n(1 - I) for a share I of n pulses), and endless wherever the last of a pulse ended.
+ * Pimont and others 2018 (RSE 215:343) have the cure for scanners on the ground, their equation 27; `fair` is the sum it stands for, worked out here, and holds for parts of a pulse too. `bench --rules 1`, 4 woods and 9,744 patches of sky a setting, at 2, 3.3, 4 and 8 pulses (ONE); and a second reader's woods, 3 or 4 in each of 13 settings, made with nothing of these and not
+ * kept here (THREE, 2026-12-24: 580,000 to 2,000,000 rods a wood, crowns of five orders of branches, spruces with their needles on the outside, pines, a thicket; four lasers, every pulse 120 lines cast, or one). HARD, on made-up woods. THE FIRST READING OF IT WAS THAT THE BIAS IS A FIFTH TO A THIRD OF THE DARKNESS; IT IS NOT:
+ *   - THE NUMBER IS TOO HIGH AND THE LIGHT IS NOT. What a line of light passes is exp(-number), and the same luck that makes the number too high makes the mean of that too high back again: for a line through the whole of a cube they cancel to nothing, whatever the count. In an even cloud, no branch out of its place (`bench --rules 1` begins with it; .06 to .25 of plant a metre,
+ *     8 m deep, 2 to 8 pulses, 20 clouds each) today's map is 0.1 to 2.0 points too dark, WITH 3 TO 74% OF ITS PLANT IN SOLID CUBES; by the fair number 1.3 to 3.3 too LIGHT; by `light`, which allows for lines that cut corners, right to 0.7. And the same woods flown at 40 pulses a square metre read no lighter to speak of than at 3.3: ONE, bare, 3.8 too dark for 4.2, the dim wood below 2.8 too light
+ *     for 1.7; THREE 7.1 too dark for 7.8, and 2.8 to 3.5 too light for 1.7 to 3.3. FEW PULSES ARE 0 TO 1.1 POINTS OF THE DARKNESS (a real cloud dealt in two, by the shade side's reader: 1.4 to 3.0).
+ *   - SO fair IS A THINNING, by 1 to 3 points of light whatever was wrong: nearer where the smear had made it too dark (ONE, bare: 4.2 to 3.1), farther where the light was right or too light (THREE, 11 settings of 13). Made as light as the truth it is within 3% of today's error either way, mostly 1. And with pulses that split it takes off up to a third more than its own reason asks: a pulse in three parts
+ *     counts here as one, and where its last third comes in as a third of one, though it is a throw of its own.
+ *   - "THE SAME IN LEAF" IS TOO DARK BECAUSE IT IS PICKED FOR IT. What nothing got through is called a solid tree and given no leaves (broadleaf's share of what is solid: 0 to 0.3%), so those patches are where the count's luck was bad, and broadleaf's where it was good. The row "same, flown again" is the very same rule on ANOTHER flight, asked in the patches the first one sorts: the gap between the two is
+ *     gone or half gone (a wood with no evergreen in it under a laser that loses dim returns, --trees 25 --limbs 200 --least 0.35 --bark 3: 11.5 points, flown again -1.3; evergreens at 4 pulses 5.0 and 0.9, at 3.3 4.4 and 3.0; THREE 16 and 7, 12 and 5, 9 and 6, 7 and 1; an even cloud, every patch of it alike, 24 and 2). So a rule that closes the gap has proved nothing: a new throw of the
+ *     dice closes it as well. What counts is the error over ALL patches, beside the map made as light by a plain factor.
+ *   - BARE RODS A LASER SEES WELL MAKE NO SOLID CUBE (0.3 to 2% of what is laid). Two things do: DENSE EVERGREENS (3 spruces and 3 pines among 8 bare trees: 18, 28, 35 and 44%), and A LASER THAT LOSES WHAT COMES BACK DIM (the wood above: 15, 28, 29 and 27%), or a beam so thin that a twig stops it whole (THREE: 17%). The table cannot tell them apart; the share of pulses that ended in the plant hints
+ *     at it (1 to 6% in bare woods seen well, 25 to 29% where dim returns are lost, 8% among the evergreens; THREE 0, 16, and 38% for the thin beam).
+ *   - fillfrom IS NEARER NOWHERE by more than a hair in ONE, and up to 0.5 of a point farther (0.9 with the fair number); THREE 3% nearer to 1% farther. With it a spruce loses its middle: the middle of its shade passes 0.5% in truth; as it is 8.6, 4.8, 2.5, 0.3 (at 2, 3.3, 4, 8 pulses); by the fair number 14, 10, 7, 3; by that and fillfrom 4, 18, 17, 18, 20.
+ *   - BORROWING IS WHAT COMES NEARER, for it takes the luck OUT, and then the number may no longer lean on luck to be right: `lend` with today's number is 1.3 to 5.4 points too dark in the even cloud, with `light` 0.1 to 1.5, with `fair` 0.4 too dark to 2.7 too light. So --est light --lend 3. Made as light as the truth its error is 1 to 7% less in ONE (none in the sky at 8 pulses, 6% MORE among evergreens there),
+ *     THREE 6% in the mean (0 to 13). BUT A BALL OF 1 M DOES AS MUCH OR MORE (THREE 8%, and nearer than lend in 10 settings of 13), and lending makes a dense spruce see-through where the cloud is dense: its middle 5 to 9% at 8 pulses for 0.3 (THREE: 9 to 10 for 2 to 4, and at 40 degrees 29 to 31 for 8 to 12, where 9 is true; the ball 7, and 14 to 17). Fair by itself: 3 for 0.3 (THREE 6 to 7, and 20).
  *   What the woods leave out: trees grown, cut or fallen since the flight; leaves held through the winter; needles; a slope; an automatic gain on the laser's brightness.
  *
  * Prints counts and shares only. The files are PRIVATE.
@@ -79,7 +100,7 @@ export const WAYS = {
   file: 'nothing laid anew: the file\'s own numbers', same: 'as the shade map lays it, rebuilt from the points', own: 'no pooling: each column by its own pulses', gather: 'pooled for how much, laid where returns fell', half: 'each cube\'s on the half-metre cells its returns fell in',
   both: 'gathered, then on the half-metre cells', blob: 'each return a small ball of what it stopped',
 };
-export const KNOBS = { radius: 1, weight: '1', times: 1, fill: 1, leaf: 0, alone: 0 };
+export const KNOBS = { radius: 1, weight: '1', times: 1, fill: 1, leaf: 0, alone: 0, est: 'ml', fillfrom: 0, lend: 0 };
 
 // ---------------------------------------------------------------------------------------------- the returns, counted as canopy.js counts them
 
@@ -102,37 +123,83 @@ export function weighed(P, weight = '1') {
 /** The returns by column and cube: ret (weighed, a cube each), floor (those that reached the grass), their 3 x 3 sums, and each column's own pulses. */
 export function pulsesOf(G, weight = '1') {
   const { points: P, nz, z0, dz, lidar: { meta: { grid: g }, arrays: { ground, kind } } } = G, W = g.w, H = g.h, N = W * H, cx = g.cell * 100, cy = (g.cellY || g.cell) * 100, n = P.ptX.length;
-  const wt = weighed(P, weight), one = weighed(P), cube = new Int32Array(n).fill(-1), x = new Float32Array(n), y = new Float32Array(n), ret = new Float32Array(N * nz), floor = new Float32Array(N), ret1 = weight === '1' ? ret : new Float32Array(N * nz), floor1 = weight === '1' ? floor : new Float32Array(N), crown = new Float32Array(N * nz);
+  const wt = weighed(P, weight), one = weighed(P), cube = new Int32Array(n).fill(-1), in_ = new Uint8Array(n), x = new Float32Array(n), y = new Float32Array(n), ret = new Float32Array(N * nz), floor = new Float32Array(N), ret1 = weight === '1' ? ret : new Float32Array(N * nz), floor1 = weight === '1' ? floor : new Float32Array(N), crown = new Float32Array(N * nz);
   let used = 0, pulses = 0;
   for (let i = 0; i < n; i++) {
     if (P.ptCls[i] === 7 || P.ptCls[i] === 18) continue;
     x[i] = P.ptX[i] / cx; y[i] = P.ptY[i] / cy; const c = Math.floor(P.ptX[i] / cx), r = Math.floor(P.ptY[i] / cy); if (c < 0 || r < 0 || c >= W || r >= H) continue;
     const k = r * W + c, z = P.ptZ[i] / 100, over = z - ground[k]; if (over > MAX_OVER_M) continue;
-    used++; pulses += one[i];
+    used++; in_[i] = 1; pulses += one[i];
     const l = Math.min(nz - 1, Math.max(0, Math.floor((z - z0) / dz)));
     if (over > CROWN_ABOVE_M && over < CROWN_UNDER_M) crown[k * nz + l]++;
     if (z <= ground[k] + GRASS_M) { floor[k] += wt[i]; if (floor1 !== floor) floor1[k] += one[i]; continue; }
     cube[i] = k * nz + l; ret[cube[i]] += wt[i]; if (ret1 !== ret) ret1[cube[i]] += one[i];
   }
   const own = Float32Array.from(floor1); for (let k = 0; k < N; k++) for (let l = 0; l < nz; l++) own[k] += ret1[k * nz + l];
-  return { W, H, N, nz, z0, dz, ground, kind, n, used, pulses, weight, wt, cube, x, y, z: P.ptZ, ret, floor, own, own9: nine(own, W, H, 1), ret9: nine(ret, W, H, nz), floor9: nine(floor, W, H, 1), crown, few: Uint8Array.from(own, (v) => (v < MIN_PULSES - 1e-4 ? 1 : 0)), cellM: g.cell * mercScale(g.lat) };
+  return { W, H, N, nz, z0, dz, ground, kind, n, used, pulses, weight, wt, in: in_, cube, x, y, z: P.ptZ, ret, floor, own, own9: nine(own, W, H, 1), ret9: nine(ret, W, H, nz), floor9: nine(floor, W, H, 1), crown, few: Uint8Array.from(own, (v) => (v < MIN_PULSES - 1e-4 ? 1 : 0)), cellM: g.cell * mercScale(g.lat) };
 }
 
-/** canopy.js's rule from those counts, with seasonal.js's end of a tree's solid fill at its branch floor. -> { mu, filled: the cubes that are solid only for want of anything seen beneath } */
-export function canopyOf(Q, { pool = true, fill = true } = {}) {
-  const { N, nz, z0, dz, ground, kind, ret, floor, ret9, floor9, few, own, own9 } = Q, mu = new Float32Array(N * nz), filled = new Uint8Array(N * nz);
+/** The digamma function: psi(n + 1) - psi(k + 1) is 1/(k + 1) + ... + 1/n, for parts of a pulse too. */
+export function psi(x) { let r = 0; while (x < 8) { r -= 1 / x; x++; } const f = 1 / (x * x); return r + Math.log(x) - 0.5 / x - f * (1 / 12 - f * (1 / 120 - f / 252)); }
+/** ln of the gamma function, x > 0. */
+export function lgam(x) { let r = 0; while (x < 9) { r -= Math.log(x); x++; } return r + (x - 0.5) * Math.log(x) - x + 0.9189385332046727 + 1 / (12 * x) - 1 / (360 * x ** 3); }
+const CHORD = 0.7;                              // how much of a cube a line of light crosses, of its height (est light)
+/**
+ * WHAT A CUBE STOPS (-ln of the light it passes, straight through it), when of `e` pulses that came into it `here` ended there.
+ *   ml      -ln(1 - here / e): the likeliest number, and canopy.js's. What passes straight down is right with it on the average, but the number itself is too high, the more so the fewer the pulses, and without end where all of them stopped (held at 99%).
+ *   fair    1/e + 1/(e - 1) + ... down to the pulses that went on: each pulse stopped counted against those that were still there to be stopped (Nelson and Aalen's sum). With n pulses its mean is the truth less only what lies deeper than the last of the n could see:
+ *           the integral over s from 0 to the truth of 1 - (1 - exp(-s))^n. Never endless: one pulse, stopped, says 1; four 2.1; thirty 4.
+ *           RIGHT FOR HOW MUCH PLANT THERE IS, AND NOT FOR THE LIGHT: what a line of light asks of a column whose count is a throw of dice is the mean of exp(-number), which is more than exp(-the mean number). `ml` has that mean right for a line through the whole of a cube, whatever the count; with `fair` it is too light (one pulse, half of the light
+ *           stopped: 14 points; four: 5). It comes to its own where the luck has been taken out of the number first, by many columns lending to one.
+ *   light   between the two, the number whose LIGHT is right along CHORD of a cube, for a slanting line cuts corners: k of n went on, and gamma(k + 1) gamma(n + 1 - u) / (gamma(k + 1 - u) gamma(n + 1)) has the light to the power u for its mean, exactly for u = 1 (ml) and u = 2, nearly between. For u near 0 it is fair. To go with --lend.
+ *   paper   Pimont, Allard, Soma, Dupuy 2018 (Remote Sensing of Environment 215:343), their equation 27, to the letter: -ln(1 - I) - I / (2 n (1 - I)), and ln(2 n + 2) where all n were stopped. The first is what `fair` comes to for many pulses (to 1 / n^2); but it falls to nothing as I nears 1, which with thirds and halves of pulses
+ *           does happen (3.8 of 4 stopped: 0.6 where 3.4 of 4 say 1.2), so fair is the one to use.
+ */
+export const EST = {
+  ml: (here, e) => -Math.log(Math.max(P_MIN, 1 - here / e)),
+  fair: (here, e) => Math.min(SOLID_MU, Math.max(0, psi(e + 1) - psi(Math.max(0, e - here) + 1))),
+  light: (here, e) => { const k = Math.max(0, e - here); return Math.min(SOLID_MU, Math.max(0, (lgam(k + 1 - CHORD) + lgam(e + 1) - lgam(k + 1) - lgam(e + 1 - CHORD)) / CHORD)); },
+  paper: (here, e) => { const I = here / e; return Math.min(SOLID_MU, Math.max(0, I < 1 - 1e-6 ? -Math.log(1 - I) - I / (2 * e * (1 - I)) : Math.log(2 * e + 2))); },
+};
+
+/**
+ * canopy.js's rule from those counts, with seasonal.js's end of a tree's solid fill at its branch floor.
+ * -> { mu, filled: the cubes that are what they are only for want of anything seen beneath, into: how many pulses came into each cube (a pooled column's: into its 3 x 3), hung: of a filled cube, how many came into the layer the fill hangs from }
+ * With the knobs as they are by default the very numbers of the shade map; est, fillfrom, lend: at the head. `wall`: cubes that lend nothing (what is built).
+ */
+export function canopyOf(Q, { pool = true, fill = true, est = 'ml', fillfrom = 0, lend = 0, wall = null } = {}) {
+  if (lend > 0) return lentOf(Q, { fill, est, fillfrom, lend, wall });
+  const { N, nz, z0, dz, ground, kind, ret, floor, ret9, floor9, few, own, own9 } = Q, mu = new Float32Array(N * nz), filled = new Uint8Array(N * nz), into = new Float32Array(N * nz), hung = new Float32Array(N * nz), bright = Q.weight === 'bright', stops = EST[est];
   for (let k = 0; k < N; k++) {
-    const p = pool && few[k], src = p ? ret9 : ret, b = k * nz; let e = p ? floor9[k] : floor[k];
-    for (let l = 0; l < nz; l++) { const here = src[b + l]; e += here; if (here > 0 && e > 0) mu[b + l] = -Math.log(Math.max(P_MIN, 1 - here / e)) / dz; }
-    if (!fill || !((Q.weight === 'bright' ? (p ? own9 : own)[k] : e) >= MIN_PULSES * 0.5)) continue;
+    const p = pool && few[k], src = p ? ret9 : ret, b = k * nz; let e = p ? floor9[k] : floor[k], v = 1;
+    if (bright) { let t = e; for (let l = 0; l < nz; l++) t += src[b + l]; v = t > 0 ? (p ? own9 : own)[k] / t : 1; }          // brightness into pulses
+    for (let l = 0; l < nz; l++) { const here = src[b + l]; e += here; into[b + l] = e * v; if (here > 0 && e > 0) mu[b + l] = (est === 'ml' ? stops(here, e) : stops(here * v, e * v)) / dz; }
+    if (!fill || !((bright ? (p ? own9 : own)[k] : e) >= MIN_PULSES * 0.5)) continue;
     for (let l = nz - 1, below = e; l >= 0; l--) {
       below -= src[b + l]; if (!(src[b + l] > 0 && below / e < SOLID_BELOW)) continue;
-      const end = kind[k] === 2 || kind[k] === 3 ? branchFloor(Q, k) : NaN;
-      for (let m = l; m >= 0; m--) { const top = z0 + (m + 1) * dz; if (top <= ground[k] + GRASS_M || top <= ground[k] + end) break; if (mu[b + m] < (SOLID_MU / dz) * 0.999) filled[b + m] = 1; mu[b + m] = SOLID_MU / dz; }
-      break;
+      hang(Q, k, l, mu, filled, hung, into[b + l], est, fillfrom); break;
     }
   }
-  return { mu, filled };
+  return { mu, filled, into, hung };
+}
+/** The fill of one column from layer l down: solid, as canopy.js has it, to the grass, or to a tree's branch floor. Of what stands loose (a tree, low plant; never what the map calls built, or cannot name): nothing at all where under `fillfrom` pulses came into that layer; and by another number than ml, as dense as that layer was found, no more. */
+function hang(Q, k, l, mu, filled, hung, came, est, fillfrom) {
+  const { nz, z0, dz, ground, kind } = Q, b = k * nz, loose = kind[k] === 0 || kind[k] === 2 || kind[k] === 3; if (loose && came < fillfrom) return;
+  const end = kind[k] === 2 || kind[k] === 3 ? branchFloor(Q, k) : NaN, soft = loose && est !== 'ml', v = soft ? mu[b + l] : SOLID_MU / dz;
+  for (let m = l; m >= 0; m--) { const top = z0 + (m + 1) * dz; if (top <= ground[k] + GRASS_M || top <= ground[k] + end) break; hung[b + m] = came; if (mu[b + m] < (soft ? v : v * 0.999)) { filled[b + m] = 1; mu[b + m] = v; } else if (!soft) mu[b + m] = v; }
+}
+/**
+ * EVERY COLUMN BORROWS (--lend a): its own number and its 3 x 3's together, weighed by the pulses of its own that came into the cube against `a` of the others' (a mean of the two is what is likeliest where a cube is like those round it, but not quite). Nothing is all its own at 4 pulses and all its neighbours' at 3.9, as in canopy.js. What is built lends nothing and is in no 3 x 3.
+ */
+function lentOf(Q, { fill, est, fillfrom, lend, wall }) {
+  const { W, H, N, nz, dz, ret, floor, own } = Q, one = new Float32Array(N * nz), a = new Float32Array(N * nz), b = new Float32Array(N * nz), t = new Float32Array(N * nz), mu = new Float32Array(N * nz), filled = new Uint8Array(N * nz), hung = new Float32Array(N * nz), stops = EST[est];
+  for (let k = 0; k < N; k++) { let e = floor[k], v = 1, all = e; for (let l = 0; l < nz; l++) all += ret[k * nz + l]; if (Q.weight === 'bright') { v = all > 0 ? own[k] / all : 1; e *= v; } for (let l = 0; l < nz; l++) { const i = k * nz + l; e += ret[i] * v; one[i] = e; if (wall && wall[i]) continue; a[i] = ret[i] * v; b[i] = e; t[i] = all * v; } }
+  const a9 = nine(a, W, H, nz), b9 = nine(b, W, H, nz), t9 = nine(t, W, H, nz);
+  for (let k = 0; k < N; k++) {
+    for (let l = 0; l < nz; l++) { const i = k * nz + l; if (a9[i] > 1e-6) mu[i] = (lend * stops(a9[i], b9[i]) + (a[i] > 0 ? one[i] * stops(a[i], one[i]) : 0)) / (lend + one[i]) / dz; }
+    if (fill) for (let l = nz - 1; l >= 0; l--) { const i = k * nz + l; if (!(a9[i] > 1e-6 && t9[i] >= MIN_PULSES * 0.5 && (b9[i] - a9[i]) / t9[i] < SOLID_BELOW)) continue; hang(Q, k, l, mu, filled, hung, b9[i], est, fillfrom); break; }
+  }
+  return { mu, filled, into: b9, hung };
 }
 /** seasonal.js floor10: the height under which a tenth of the crown returns within 2 m fall. */
 function branchFloor({ W, H, nz, z0, dz, ground, crown }, k) {
@@ -153,19 +220,20 @@ const BALL = (() => { const h = (i, b) => { let f = 1, r = 0; for (let j = i; j 
  * -> { out: mu of the plant, 0 where there is none; n: what became of what the plant stops, as light x square metres (mu x cubic metres) }
  */
 export function layLidar(Q, Q1, was, holds, way, K, skip = null) {
-  const { W, H, N, nz, z0, dz, ret, floor, ret9, few, wt, cube: at, x, y, ground, cellM } = Q, w = W * S, h = H * S, out = new Float32Array(w * h * nz), A = cellM * cellM, n = { was: 0, laid: 0, toBuilt: 0, toSolid: 0, lost: 0, stayed: 0, solid: 0 };
+  const { W, H, N, nz, z0, dz, ret, floor, ret9, few, wt, cube: at, x, y, ground, cellM } = Q, w = W * S, h = H * S, out = new Float32Array(w * h * nz), A = cellM * cellM, n = { was: 0, laid: 0, toBuilt: 0, toSolid: 0, lost: 0, stayed: 0, solid: 0, under: 0 };
   const SUB = [0, 1, w, w + 1], corner = (k) => ((k / W) | 0) * S * w + (k % W) * S;
   const base = new Float32Array(N * nz), plant = new Uint8Array(N * nz), solid = new Uint8Array(N * nz), built = new Uint8Array(N * nz), shut = new Uint8Array(N * nz);
   /* what each cube stops before it is laid anew: the file's own number; with other weights, or without the fill, that number times what the change does to the points' own (so what the kept points cannot give back, a rule of the shade map's or an erased return, is not lost by it) */
-  const plain = Q.weight === '1' && K.fill, now = canopyOf(Q, { fill: !!K.fill }).mu, then = plain ? now : canopyOf(Q1).mu, hard = (SOLID_MU / dz) * 0.99;
+  for (let k = 0; k < N; k++) for (let l = 0; l < nz; l++) { const i = k * nz + l, q = holds[corner(k) * nz + l]; plant[i] = q === PLANT ? 1 : 0; built[i] = q === BUILT || q === PART ? 1 : 0; shut[i] = q === PLANT || q === NOTHING ? 0 : 1; }
+  const rule = { est: K.est ?? 'ml', fillfrom: K.fillfrom ?? 0, lend: K.lend ?? 0, wall: built }, asMap = rule.est === 'ml' && !rule.fillfrom && !rule.lend, plain = Q.weight === '1' && K.fill && asMap, C = canopyOf(Q, { ...rule, fill: !!K.fill }), now = C.mu, then = plain ? now : canopyOf(Q1).mu, hard = (SOLID_MU / dz) * 0.99;
   for (let k = 0; k < N; k++) for (let l = 0; l < nz; l++) {
-    const i = k * nz + l, f = corner(k) * nz + l, q = holds[f]; plant[i] = q === PLANT ? 1 : 0; built[i] = q === BUILT || q === PART ? 1 : 0; shut[i] = q === PLANT || q === NOTHING ? 0 : 1;
-    if (!plant[i]) continue;
+    const i = k * nz + l, f = corner(k) * nz + l;
+    if (!plant[i]) { if (rule.lend && !shut[i] && !(then[i] > 0) && z0 + (l + 1) * dz > ground[k] + GRASS_M) base[i] = now[i]; continue; }                             // (a column that borrows has plant where its neighbours have it; what the file empties by a rule of its own stays empty)
     base[i] = plain ? (way === 'same' ? now[i] : was[f]) : then[i] > 0 && then[i] >= hard === was[f] >= hard ? Math.min(SOLID_MU / dz, (was[f] * now[i]) / then[i]) : was[f];
-    n.was += was[f] * dz * A; if (K.fill && base[i] >= hard) { solid[i] = 1; n.solid += base[i] * dz * A; }
+    n.was += was[f] * dz * A; if (!K.fill) continue; if (base[i] >= hard) { solid[i] = 1; n.solid += base[i] * dz * A; } else if (!asMap && C.filled[i]) { solid[i] = 1; n.under += base[i] * dz * A; }      // (what no return says anything of stays in its cube, solid or as dense as what it hangs from)
   }
   let mu = base;
-  if (way === 'own') { const c = canopyOf(Q, { pool: false, fill: !!K.fill }).mu; mu = Float32Array.from(c, (v, i) => (shut[i] ? 0 : v)); }
+  if (way === 'own') { const c = canopyOf(Q, { ...rule, pool: false, fill: !!K.fill }).mu; mu = Float32Array.from(c, (v, i) => (shut[i] ? 0 : v)); }
   if (way === 'gather' || way === 'both') {
     mu = new Float64Array(N * nz);
     for (let k = 0; k < N; k++) for (let l = 0; l < nz; l++) {
@@ -193,7 +261,7 @@ export function layLidar(Q, Q1, was, holds, way, K, skip = null) {
     /* what one whole pulse stopped in a cube is worth there: -ln(1 - share stopped) of each of the nine 3 x 3 squares it is counted in, shared out among the returns that made it, so that summed over the returns it is
        what the map pooled everywhere stops. A cube left as it is (a wall, a roof, solid plant) is in no square, neither its returns nor the pulses that ended on it, and a square counts for as much as the rest of it is: a branch beside a roof is not made thick by the roof's returns */
     const a = new Float32Array(N * nz), b = new Float32Array(N * nz), one = new Float32Array(N * nz); for (let k = 0; k < N; k++) for (let l = 0, e = floor[k]; l < nz; l++) { const i = k * nz + l; e += ret[i]; if (!built[i] && !solid[i]) { a[i] = ret[i]; b[i] = e; one[i] = 1; } }
-    const a9 = nine(a, W, H, nz), b9 = nine(b, W, H, nz), n9 = nine(one, W, H, nz), all9 = nine(new Float32Array(N).fill(1), W, H, 1), each = new Float32Array(N * nz); for (let i = 0; i < N * nz; i++) if (a9[i] > 0) each[i] = (-Math.log(Math.max(P_MIN, 1 - a9[i] / b9[i])) / a9[i]) * (n9[i] / all9[(i / nz) | 0]);
+    const a9 = nine(a, W, H, nz), b9 = nine(b, W, H, nz), n9 = nine(one, W, H, nz), all9 = nine(new Float32Array(N).fill(1), W, H, 1), each = new Float32Array(N * nz), v9 = Q.weight === 'bright' ? nine(floor.map((v, k) => { let t = v; for (let l = 0; l < nz; l++) t += ret[k * nz + l]; return t; }), W, H, 1).map((t, k) => (t > 0 ? Q.own9[k] / t : 1)) : null; for (let i = 0; i < N * nz; i++) if (a9[i] > 0) { const v = v9 && rule.est !== 'ml' ? v9[(i / nz) | 0] : 1; each[i] = (EST[rule.est](a9[i] * v, b9[i] * v) / a9[i]) * (n9[i] / all9[(i / nz) | 0]); }
     const m9 = nine(each, W, H, nz), R = K.radius / cellM, V = dz / (S * S), cells = [];
     for (let k = 0; k < N; k++) for (let l = 0; l < nz; l++) if (solid[k * nz + l]) for (const s of SUB) out[(corner(k) + s) * nz + l] = base[k * nz + l];
     for (let i = 0; i < Q.n; i++) {
@@ -228,12 +296,43 @@ export function proof(Q1, was, holds) {
   return o;
 }
 
+/* how many pulses came into a cube, in classes */
+const CAME = [0.5, 1, 2, 4, 8, 16, Infinity], CAMES = ['<.5', '.5-1', '1-2', '2-4', '4-8', '8-16', '16+'], WHY = ['not solid', 'stopped, own', 'stopped, 3x3', 'filled, own', 'filled, 3x3', 'by neither'];
+/**
+ * WHY IS PLANT SOLID? Of what the lidar's plant stops (light x square metres, as layLidar has it), how much is in cubes the file calls solid, by how many pulses came into the cube; by whether its column stood on its own pulses or on its 3 x 3's; and by why: all that came in stopped there, or
+ * the fill (nothing was seen beneath), or neither by the points (a rule of the shade map's). `leafs`: writeLight's word by half-metre column (1 broadleaf, 2 the same in leaf). -> { by: [leaf 0..2][WHY][CAME], hung: the fill's by how many came into the layer it hangs from, [leaf][own, 3x3][CAME], high, tree: of the solid, over 3 m up, and in columns the map calls a tree, lent: what a pooled column has only of its neighbours, no return of its own in that cube [leaf][CAME] }
+ */
+export function why(Q1, was, holds, leafs = null) {
+  const { W, N, nz, z0, dz, few, ground, kind, ret, cellM } = Q1, w = W * S, { mu, filled, into, hung } = canopyOf(Q1), hard = (SOLID_MU / dz) * 0.99, V = (dz * cellM * cellM) / (S * S), o = { by: [0, 1, 2].map(() => WHY.map(() => new Float64Array(CAME.length))), hung: [0, 1, 2].map(() => [0, 1].map(() => new Float64Array(CAME.length))), high: 0, tree: 0, lent: [0, 1, 2].map(() => new Float64Array(CAME.length)) }, class_ = (e) => CAME.findIndex((v) => e < v);
+  for (let k = 0; k < N; k++) for (let l = 0; l < nz; l++) for (const s of [0, 1, w, w + 1]) {
+    const c = ((k / W) | 0) * S * w + (k % W) * S + s, f = c * nz + l; if (holds[f] !== PLANT) continue;
+    const i = k * nz + l, v = was[f] * V, q = leafs ? leafs[c] : 0, p = few[k] ? 1 : 0, y = was[f] < hard ? 0 : filled[i] ? 3 + p : mu[i] >= hard ? 1 + p : 5;
+    o.by[q][y][class_(into[i])] += v; if (p && !(ret[i] > 0)) o.lent[q][class_(into[i])] += v; if (y === 3 || y === 4) o.hung[q][p][class_(hung[i])] += v; if (y && z0 + (l + 0.5) * dz - ground[k] > 3) o.high += v; if (y && (kind[k] === 2 || kind[k] === 3)) o.tree += v;
+  }
+  return o;
+}
+/** Of the pulses that came down over columns with plant in them (none of what is built): how many there were, and how many ended over the grass, their last return in a branch. In a bare wood that a laser sees well next to none do. */
+export function endedOver(Q1, holds, ptRet) {
+  const { W, N, nz, kind, cube, x, y } = Q1, w = W * S, has = new Uint8Array(N); for (let k = 0; k < N; k++) if (kind[k] !== 1 && kind[k] !== 4) for (let l = 0, f = (((k / W) | 0) * S * w + (k % W) * S) * nz; l < nz && !has[k]; l++) if (holds[f + l] === PLANT) has[k] = 1;
+  let of = 0, over = 0; for (let i = 0; i < Q1.n; i++) if (Q1.in[i] && ptRet[i] >> 4 === (ptRet[i] & 15) && has[Math.floor(y[i]) * W + Math.floor(x[i])]) { of++; if (cube[i] >= 0) over++; } return { of, over };
+}
+function tellWhy({ by, hung, high, tree, lent, ended }) {
+  const t = (a) => a.reduce((x, y) => x + y, 0), plus = (...a) => a[0].map((_, i) => a.reduce((x, b) => x + b[i], 0)), all = t(by.flatMap((q) => q.map(t))), solid = t(by.flatMap((q) => q.slice(1).map(t))); if (!(all > 0)) return;
+  say(`  WHY SOLID: ${pct(solid, all)} of what the lidar's plant stops is in cubes the map calls solid, ${pct(high, solid)} of that more than 10 ft up and ${pct(tree, solid)} in columns it calls a tree.${ended ? ` Of the ${num(ended.of)} pulses that came down on plant ${pct(ended.over, ended.of)} ended in it, their last return over the grass.` : ''} Below, in percent of what the plant of that kind stops, by HOW MANY PULSES CAME INTO THE CUBE (for a column that caught under ${MIN_PULSES}: into its 3 x 3). "Stopped": all that came in ended there. "Filled": the cubes under that, solid because nothing was seen there (the last row has them by the pulses that came into the layer the fill hangs from). "Only of its neighbours": in a pooled column, with no return of its own in that cube.`);
+  const row = (name, a, of) => say(`    ${name.padEnd(38)}|${[...a, t(a)].map((v) => ((100 * v) / of).toFixed(1).padStart(6)).join('')}`);
+  for (const [name, q] of [['ALL OF IT', plus(...[0, 1, 2].map((q) => by[q].flatMap((a) => [...a])))], ['BROADLEAF (denser in leaf)', by[1].flatMap((a) => [...a])], ['THE SAME IN LEAF', by[2].flatMap((a) => [...a])]]) {
+    const n = CAME.length, r = WHY.map((_, y) => q.slice(y * n, (y + 1) * n)), of = t(q); if (!(of > 0)) continue; const h = name === 'ALL OF IT' ? [0, 1].map((p) => plus(...hung.map((x) => x[p]))) : hung[name[0] === 'B' ? 1 : 2];
+    say(`    ${`${name}, ${pct(of, all)}`.padEnd(38)}|${[...CAMES, 'all'].map((v) => v.padStart(6)).join('')}`); row('  the plant, solid or not', plus(...r), of); row('  only of its neighbours', name === 'ALL OF IT' ? plus(...lent) : lent[name[0] === 'B' ? 1 : 2], of); r.slice(1).forEach((a, y) => { if (y < 4 || t(a) > 0) row(`  solid, ${WHY[y + 1]}`, a, of); }); row('  filled, by what came into the top', plus(...h), of);
+  }
+}
+
 /**
  * A light dir's cells laid anew. L: { lidarBare, lidarKind, lidarLeaf, fusedBare, fusedKind, fusedLeaf }. Nothing of L is changed.
  * -> { ...the same, new; told: the counts }
  */
 export function lay(G, L, way, K_ = {}) {
   const K = { ...KNOBS, ...K_, weight: String(K_.weight ?? KNOBS.weight) }; if (!WAYS[way]) throw new Error(`--way: ${Object.keys(WAYS).join(', ')}`);
+  if (!EST[K.est]) throw new Error(`--est: ${Object.keys(EST).join(', ')}`); if (K.lend && !['file', 'same', 'half'].includes(way)) throw new Error(`--lend goes with the ways file, same and half: ${way} has its own way of sharing out the 3 x 3`);
   if (!G.points) throw new Error('this grid has none of the lidar\'s returns beside it: make it again (tune-score.mjs grid), from a lidar model that has them');
   const { w, h, nz, dz } = G, n = w * h * nz, Q1 = pulsesOf(G), Q = K.weight === '1' ? Q1 : pulsesOf(G, K.weight);
   /* a light dir made from another lidar model of the same lot (the shade map builds it anew now and then) has the same size and other numbers: nothing would say so but a poor proof */
@@ -241,7 +340,7 @@ export function lay(G, L, way, K_ = {}) {
   for (let r = 0; r < h; r += S) for (let c = 0; c < w; c += S) for (let l = 0; l < nz; l++) { const i = (r * w + c) * nz + l, v = L.lidarBare[i]; if (L.lidarBare[i + nz] !== v || L.lidarBare[i + w * nz] !== v || L.lidarBare[i + (w + 1) * nz] !== v) throw new Error('the lidar in this light dir is not one number a metre cube: it was laid finer already'); }
   /* the middle brightness of a whole pulse on the ground, and of a pulse that came back in two the plant's and the ground's */
   const seen = [[], [], []], { ptRet, ptI } = G.points; for (let i = 0; i < ptRet.length; i++) { const m = ptRet[i] & 15, low = Q1.wt[i] > 0 && Q1.cube[i] < 0; if (ptI[i] > 0 && (m === 2 || (m === 1 && low))) seen[m === 1 ? 0 : low ? 2 : 1].push(ptI[i]); } const mid = seen.map((a) => a.sort((p, q) => p - q)[a.length >> 1] || 0);
-  const told = { way, ...K, bright: mid.every((v) => v > 0) ? mid.slice(1).map((v) => v / mid[0]) : null, proof: proof(Q1, L.lidarBare, L.lidarKind), pulses: Q1.pulses, returns: Q1.used, area: Q1.N * Q1.cellM ** 2 }, A = layLidar(Q, Q1, L.lidarBare, L.lidarKind, way, K); told.mass = A.n;
+  const told = { way, ...K, bright: mid.every((v) => v > 0) ? mid.slice(1).map((v) => v / mid[0]) : null, proof: proof(Q1, L.lidarBare, L.lidarKind), pulses: Q1.pulses, returns: Q1.used, area: Q1.N * Q1.cellM ** 2 }, A = layLidar(Q, Q1, L.lidarBare, L.lidarKind, way, K); told.mass = A.n; if (way === 'same' || told.proof.near < 0.9 * told.proof.cubes) told.why = { ...why(Q1, L.lidarBare, L.lidarKind, L.leafs), ended: endedOver(Q1, L.lidarKind, G.points.ptRet) };
   /* where the fusing left the lidar as it was: the lidar's plant, or nothing, in both, and the same number */
   const free = new Uint8Array(n); for (let i = 0; i < n; i++) if ((L.lidarKind[i] === PLANT || L.lidarKind[i] === NOTHING) && (L.fusedKind[i] === PLANT || L.fusedKind[i] === NOTHING) && Math.abs(L.fusedBare[i] - L.lidarBare[i]) <= 1e-5) free[i] = 1;
   /* a return in a cell the walks changed lays nothing in the fused copy, or its ball would hang over the air they saw empty */
@@ -270,8 +369,9 @@ function within(bare, i, w, h, nz, dz) {
 const FILES = { lidarBare: 'light-lidar-bare.f32', lidarLeaf: 'light-lidar-leaf.f32', lidarKind: 'light-lidar-kind.u8', fusedBare: 'light-fused-bare.f32', fusedLeaf: 'light-fused-leaf.f32', fusedKind: 'light-fused-kind.u8' };
 export function readLight(dir, G) {
   const j = JSON.parse(readFileSync(join(dir, 'light.json'), 'utf8')), n = G.w * G.h * G.nz; if (j.w !== G.w || j.h !== G.h || j.nz !== G.nz || Math.abs(j.z0 - G.z0) > 1e-3 || Math.abs(j.dz - G.dz) > 1e-6) throw new Error('the light dir was made on another grid');
-  if (j.laid) throw new Error('this light dir was laid anew already: give the one writeLight made');
+  if (j.laid && typeof j.laid === 'object') throw new Error('this light dir was laid anew already: give the one writeLight made');      // (writeLight's own `laid` is a line of words: by what rule the shade map laid the file)
   const L = Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, (f.endsWith('u8') ? readU8 : readF32)(join(dir, f))])); for (const [k, a] of Object.entries(L)) if (a.length !== n) throw new Error(`${FILES[k]} is not of this grid`);
+  { const f = join(dir, 'light-leafs.u8'); if (existsSync(f)) { L.leafs = readU8(f); if (L.leafs.length !== G.w * G.h) throw new Error('light-leafs.u8 is not of this grid'); } }
   return { ...L, json: j };
 }
 /** One light dir into another. */
@@ -295,14 +395,15 @@ export async function lendPoints(from, to) {
   for (const f of readdirSync(from)) if (/^grid-pt[A-Z]/.test(f)) copyFileSync(join(from, f), join(to, f)); const j = JSON.parse(readFileSync(join(to, 'grid.json'), 'utf8')); writeFileSync(join(to, 'grid.json'), JSON.stringify({ ...j, points: A.points.ptX.length })); if (!(await readGrid(to)).points) throw new Error('points: not all of them were there'); say(`THE LIDAR'S RETURNS put beside the older grid: ${num(A.points.ptX.length)}; its lidar is the same in every cube.`);
 }
 function tell(t) {
-  const p = t.proof, m = t.mass, part = ([c, by], what) => (c ? `${what} ${num(c)} (${pct(by, p.by)})` : ''), knobs = [t.way === 'blob' ? `radius ${t.radius} m` : '', `weight ${t.weight}`, `times ${t.times}`, t.fill ? '' : 'nothing filled solid', t.leaf ? 'the leaf copy emptied too' : '', t.alone ? 'the lidar alone' : ''].filter(Boolean).join(', ');
+  const p = t.proof, m = t.mass, part = ([c, by], what) => (c ? `${what} ${num(c)} (${pct(by, p.by)})` : ''), knobs = [t.way === 'blob' ? `radius ${t.radius} m` : '', `weight ${t.weight}`, `times ${t.times}`, t.fill ? '' : 'nothing filled solid', t.est === 'ml' ? '' : `the ${t.est} number of few pulses`, t.fillfrom ? `a tree filled only under a layer ${t.fillfrom} pulses came into` : '', t.lend ? `every column borrowing ${t.lend} pulses of its 3 x 3` : '', t.leaf ? 'the leaf copy emptied too' : '', t.alone ? 'the lidar alone' : ''].filter(Boolean).join(', ');
   const full = t.way === 'same' || p.near < 0.9 * p.cubes;
-  say(`THE LIDAR LAID ANEW, way "${t.way}" (${WAYS[t.way]}; ${knobs}): ${num(t.returns)} returns, ${(t.pulses / t.area).toFixed(1)} pulses a square metre. ${num(p.pooled)} of the ${num(p.plantColumns)} columns with plant caught under ${MIN_PULSES} pulses of their own and were pooled (${pct(p.pooled, p.plantColumns)}).${full ? '' : ` The points give back the file's own number within 10% in ${pct(p.near, p.cubes)} of the plant's cubes (way "same" tells it in full).`}`);
+  say(`THE LIDAR LAID ANEW, way "${t.way}" (${t.way === 'file' && (t.est !== 'ml' || t.fillfrom || t.lend) ? 'laid as the file has it, by another number' : WAYS[t.way]}; ${knobs}): ${num(t.returns)} returns, ${(t.pulses / t.area).toFixed(1)} pulses a square metre. ${num(p.pooled)} of the ${num(p.plantColumns)} columns with plant caught under ${MIN_PULSES} pulses of their own and were pooled (${pct(p.pooled, p.plantColumns)}).${full ? '' : ` The points give back the file's own number within 10% in ${pct(p.near, p.cubes)} of the plant's cubes (way "same" tells it in full).`}`);
   if (full) say(`  REBUILT FROM THE POINTS, as the shade map lays them: ${num(p.same)} of the ${num(p.cubes)} cubes of the lidar's plant come out within 1% (${pct(p.same, p.cubes)}), ${pct(p.near, p.cubes)} within 10%; together they stop ${pct(p.points, p.by)} of what the file's do, and straight down through a column the light differs by ${((100 * p.light) / Math.max(1, p.plantColumns)).toFixed(2)} points on the average. ${p.same === p.cubes ? 'All of them.' : `The others, and their share of what is stopped: ${[part(p.solidThere, 'solid in the file and not by the points'), part(p.solidHere, 'solid by the points and not in the file'), part(p.none, 'nothing by the points (erased returns, or a rule of the shade map\'s)'), part(p.other, 'another number (the points are kept to the centimetre, so one at a cube\'s face or the grass line changes sides; or a return erased next door)')].filter(Boolean).join('; ')}.`}`);
   if (full) say(`    Solid only for want of anything seen beneath: ${num(p.filled)} cubes. Plant by the points where the file has none: ${num(p.extra)} cubes.`);
+  if (t.why) tellWhy(t.why);
   if (p.near < 0.8 * p.cubes || Math.abs(p.points / p.by - 1) > 0.1) say(`  MIND: THE POINTS DO NOT GIVE THE FILE'S NUMBERS BACK (${pct(p.near, p.cubes)} of the cubes within 10%, ${pct(p.points, p.by)} of what it stops): returns are missing from the kept points, or the file was made by other rules. ${t.way === 'file' ? 'Nothing is laid by them here.' : 'What is laid by them is not to be judged before that is understood.'}`);
   if (t.bright && (full || t.weight === 'bright')) say(`  BRIGHTNESS, for --weight bright to stand on: of the pulses that came back in two, the plant's return is ${pct(t.bright[0], 1)} and the ground's ${pct(t.bright[1], 1)} as bright as a whole pulse on the ground (the middle ones). If brightness is a share of the pulse the two come to about 100%; 1 / number takes them for 50 and 50.`);
-  say(`  WHAT THE LIDAR'S PLANT STOPS (as it was 100%): laid ${pct(m.laid, m.was)}; of it left as they were ${pct(m.solid, m.was)} in solid cubes${m.stayed ? ` and ${pct(m.stayed, m.was)} where no return says where` : ''}.${m.toBuilt || m.toSolid ? ` Given back to the roofs and walls whose returns had been spread over the air beside them ${pct(m.toBuilt, m.was)}, to solid cubes ${pct(m.toSolid, m.was)}.` : ''}${m.lost > 1e-6 * m.was ? ` No room for ${pct(m.lost, m.was)}.` : ''}`);
+  say(`  WHAT THE LIDAR'S PLANT STOPS (as it was 100%): laid ${pct(m.laid, m.was)}; of it ${t.est === 'ml' && !t.fillfrom && !t.lend ? 'left as they were ' : ''}${pct(m.solid, m.was)} in solid cubes${m.under ? `, ${pct(m.under, m.was)} under what no pulse got through, as dense as that` : ''}${m.stayed ? ` and ${pct(m.stayed, m.was)} where no return says where` : ''}.${m.toBuilt || m.toSolid ? ` Given back to the roofs and walls whose returns had been spread over the air beside them ${pct(m.toBuilt, m.was)}, to solid cubes ${pct(m.toSolid, m.was)}.` : ''}${m.lost > 1e-6 * m.was ? ` No room for ${pct(m.lost, m.was)}.` : ''}`);
   for (const [k, what] of t.alone ? [['lidar', 'THE LIDAR ALONE, written as the fused map too, which is what tune_gap.py judges']] : [['lidar', 'THE LIDAR ALONE'], ['fused', 'THE FUSED MAP']]) { const q = t[k]; say(`  ${what}: ${num(q.before)} half-metre cells of the lidar's plant before, ${num(q.after)} after${k === 'fused' ? `; ${num(q.open)} of them stood as the lidar had them and could be laid anew (${pct(q.open, q.before)})${t.silent ? `, ${num(t.silent)} returns silent in cells the walks changed` : ''}` : ''}: ${num(q.gone)} emptied, ${num(q.fresh)} new. What they stop: ${pct(q.by, q.byWas)} of before.${t.leaf ? ` In leaf ${num(q.leaves)} cells emptied.` : ''}`); }
 }
 
@@ -329,6 +430,31 @@ function wood(seed, { trees = 15, limbs = 110, grown = null } = {}) {
   }
   for (let s = 0; s < 4; s++) { const x = g.in(20, SIDE - 4), y = g.in(4, SIDE - 4); for (let i = 0; i < 90; i++) { const p = [x + g.normal() * 0.5, y + g.normal() * 0.5, 0], e = along(p, way(g, 0.8), g.in(0.8, 1.9)); rod(p, e, 0.006); for (let k = 0; k < 4; k++) { const u = mix(p, e, g.in(0.3, 1)); rod(u, along(u, way(g), g.in(0.2, 0.5)), 0.003); } } }
   return Float64Array.from(R);
+}
+
+/**
+ * EVERGREENS, for the woods above are all bare rods and hardly make a solid cube: `spruces` stand dense to the grass (needled twigs, about 1.6 of plant a cubic metre in a cone 26 to 36 ft high: not one part in a hundred of the light comes straight down through its middle), `pines` sparse (tufts of
+ * needles at the ends of bare branches, over a clear trunk: a fifth comes through the middle of its shade). Each in the clearest place left. -> [{ what, x, y, rods, mid: how high the middle of its shade is asked for }]
+ */
+function evergreens(seed, spruces, pines, bare) {
+  const g = dice(seed + 9000), at = [], out = []; for (let i = 0; i < bare.length; i += 7) if (bare[i + 6] === 0.14) at.push([bare[i], bare[i + 1]]);
+  for (let i = 0; i < spruces + pines; i++) {
+    let x, y, far = -1; for (let k = 0; k < 400 && far <= 6.5; k++) { const p = [g.in(8, SIDE - 8), g.in(8, SIDE - 8)], d = Math.min(99, ...at.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1]))); if (d > far) [far, x, y] = [d, ...p]; } at.push([x, y]);
+    const R = [], rod = (a, b, r) => R.push(a[0], a[1], Math.max(0, a[2]), b[0], b[1], Math.max(0, Math.min(HIGH, b[2])), r);
+    if (i < spruces) {
+      const H = g.in(8, 11), wide = g.in(1.8, 2.5), r = 0.014, len = 0.35; rod([x, y, 0], [x, y, 0.95 * H], 0.09);
+      for (let k = Math.round((1.6 * Math.PI * wide * wide * H) / 3 / (2 * r * len * 0.785)); k > 0; k--) { const z = H * (1 - Math.cbrt(g())), q = wide * (1 - z / H) * Math.sqrt(g()), a = g.in(0, 2 * Math.PI), p = [x + q * Math.cos(a), y + q * Math.sin(a), Math.max(0.1, z)], t = a + 0.5 * g.normal(), d = g.in(-0.45, 0.25), c = Math.sqrt(1 - d * d); rod(p, [p[0] + len * c * Math.cos(t), p[1] + len * c * Math.sin(t), p[2] + len * d], r); }
+      out.push({ what: 'spruce', x, y, wide, rods: R, mid: 0.3 * H });
+    } else {
+      const H = g.in(9, 12.5), wide = g.in(2.2, 3), low = 0.42 * H, r = 0.009, len = 0.18; rod([x, y, 0], [x, y, 0.9 * H], 0.12);
+      for (let k = Math.round((0.14 * (2 / 3) * Math.PI * wide * wide * (H - low)) / (8 * 2 * r * len * 0.785) / 9); k > 0; k--) {
+        const u = g(), z = low + u * (H - low) * 0.97, q = wide * Math.sqrt(Math.max(0.03, 1 - u * u)) * g.in(0.5, 1), a = g.in(0, 2 * Math.PI), p = [x, y, z - 0.15 * q], e = [x + q * Math.cos(a), y + q * Math.sin(a), Math.min(H, z + 0.1 * q)]; rod(p, e, 0.014);
+        for (let j = 0; j < 9; j++) { const f = g.in(0.35, 1), c = p.map((v, m) => v + (e[m] - v) * f + 0.22 * g.normal()); for (let m = 0; m < 8; m++) { const v = [g.normal(), g.normal(), g.normal() + 0.5], n = Math.hypot(...v); rod(c, c.map((w, s) => w + (len * v[s]) / n), r); } }
+      }
+      out.push({ what: 'pine', x, y, wide, rods: R, mid: (low + H) / 2 - 0.5 });
+    }
+  }
+  return out;
 }
 
 /** A rod's shadow taken out of a picture: each pixel loses the share of it the band covers (after tune_gap.py draw). */
@@ -427,6 +553,8 @@ function survey(pts, { toCm = false, slope = 0 } = {}) {
   const model = buildCanopy(cols, grid), season = seasonalCanopy(cols, model, { green: null });
   return Object.assign(finishedModel({ model, season, cols }), { cols, grid });
 }
+/** What is laid, with what the map calls built put back where it stands (a dense spruce's middle may be called a wall, and light meets it as such): what a line of light is asked of. */
+const withBuilt = (out, was, holds) => { for (let i = 0; i < out.length; i++) if (holds[i] === BUILT || holds[i] === PART) out[i] = was[i]; return out; };
 /** The grid and the lidar's own cells as writeLight has them (no walk): for many layings without a file. */
 function bareGrid(lidar) {
   const { grid: g, layers: { nz, z0, dz } } = lidar.meta, w = g.w * S, h = g.h * S, { mu, kind, ground } = lidar.arrays, was = new Float32Array(w * h * nz), holds = new Uint8Array(w * h * nz);
@@ -460,16 +588,26 @@ function beside(m, p) {
   return { lean: 100 * (mean(m) - mp), half: 100 * e[n >> 1], four: 100 * e[Math.floor(0.8 * n)], rms: 100 * Math.sqrt(se / n), follows: 100 * (1 - se / all) };
 }
 /** A wood with everything known of its light. */
-function world(seed, { places = 12, ...o } = {}) {
-  const rods = wood(seed, o), g = dice(seed + 1000), L = looks(rods, Array.from({ length: places }, () => [g.in(5, SIDE - 5), g.in(5, SIDE - 5), EYE])), om = new Float64Array(L.patches), sky = new Float64Array(L.patches); for (let i = 0; i < L.n; i++) { om[L.patch[i]] += L.omega[i]; sky[L.patch[i]] += L.omega[i] * L.clear[i]; }
-  const mid = Float64Array.from(om).sort()[L.patches >> 1], keep = [...om.keys()].filter((i) => om[i] > mid / 2); return { seed, rods, L, om, sky: sky.map((v, i) => v / om[i]), keep, ground: SUNS.map((s) => onGround(rods, s)) };
+function world(seed, { places = 12, spruces = 0, pines = 0, ...o } = {}) {
+  const bare = wood(seed, o), ever = spruces + pines ? evergreens(seed, spruces, pines, bare) : [], rods = ever.length ? Float64Array.from([...bare, ...ever.flatMap((e) => e.rods)]) : bare, g = dice(seed + 1000), stand = () => { let p; for (let k = 0; k < 50; k++) { p = [g.in(5, SIDE - 5), g.in(5, SIDE - 5), EYE]; if (ever.every((e) => Math.hypot(e.x - p[0], e.y - p[1]) > e.wide + 0.7)) break; } return p; }, L = looks(rods, Array.from({ length: places }, stand)), om = new Float64Array(L.patches), sky = new Float64Array(L.patches); for (let i = 0; i < L.n; i++) { om[L.patch[i]] += L.omega[i]; sky[L.patch[i]] += L.omega[i] * L.clear[i]; }
+  const mid = Float64Array.from(om).sort()[L.patches >> 1], keep = [...om.keys()].filter((i) => om[i] > mid / 2); const W = { seed, rods, ever, L, om, sky: sky.map((v, i) => v / om[i]), keep, ground: SUNS.map((s) => onGround(rods, s)) };
+  /* the patches an evergreen has the most of, by the same pictures of the evergreens alone */
+  W.of = Object.fromEntries(['spruce', 'pine'].filter((w) => ever.some((e) => e.what === w)).map((w) => { const c = looks(Float64Array.from(ever.filter((e) => e.what === w).flatMap((e) => e.rods)), L.places).clear, a = new Float64Array(L.patches); for (let i = 0; i < L.n; i++) a[L.patch[i]] += L.omega[i] * (1 - c[i]); return [w, new Set(keep.filter((i) => a[i] > 0.1 * om[i] && a[i] > 0.6 * (om[i] - sky[i])))]; })); return W;
+}
+/** The evergreens by themselves: the patches of sky they have the most of (light less true, rms), and what comes through the middle of their shade under the four suns (the map's, and the truth). */
+function theirs(Wd, maps, G, said) {
+  return maps.map(([, mu], m) => Object.fromEntries(Object.entries(Wd.of).map(([w, of]) => {
+    let d = 0, dd = 0, n = 0, a = 0, b = 0, c_ = 0; const tau = new Float64Array(1); Wd.keep.forEach((i, j) => { if (!of.has(i)) return; const e = said[m][j] - Wd.sky[i]; d += e; dd += e * e; n++; });
+    SUNS.forEach((s, q) => { const u = toSun(s); for (const e of Wd.ever) { if (e.what !== w) continue; const x = e.x - (u[0] / u[2]) * e.mid, y = e.y - (u[1] / u[2]) * e.mid; for (let r = Math.max(0, Math.floor((y - 0.8) * S)); r <= Math.min(G.h - 1, (y + 0.8) * S); r++) for (let c = Math.max(0, Math.floor((x - 0.8) * S)); c <= Math.min(G.w - 1, (x + 0.8) * S); c++) { const p = [(c + 0.5) / S, (r + 0.5) / S]; if (Math.hypot(p[0] - x, p[1] - y) > 0.8) continue; through(mu, 1, G, [...p, ZG + 0.05], u, 0, tau); a += Math.exp(-tau[0]); b += Wd.ground[q][r * G.w + c]; c_++; } } });
+    return [w, { lean: (100 * d) / n, rms: 100 * Math.sqrt(dd / n), core: (100 * a) / c_, truth: (100 * b) / c_ }];
+  })));
 }
 /** Maps ([name, mu]) asked of a wood's light: by patches of sky, and on the ground cell by cell. Then all of it again with each map's plant made so much denser or thinner that its light is right as a whole: what is left is the laying's own. */
 function judged(Wd, maps, G, times = null) {
   const M = maps.length, n = maps[0][1].length, mu = new Float32Array(n * M), { L, om, sky, keep, ground } = Wd, tau = new Float64Array(M), sum = maps.map(() => new Float64Array(L.patches)), dark = new Float32Array(L.n * M); maps.forEach(([, a], m) => { for (let i = 0; i < n; i++) mu[i * M + m] = a[i] * (times ? times[m] : 1); });
   for (let i = 0; i < L.n; i++) { const C = L.places[L.place[i]]; through(mu, M, G, [C[0], C[1], ZG + C[2]], [L.D[3 * i], L.D[3 * i + 1], L.D[3 * i + 2]], 0.3, tau); for (let m = 0; m < M; m++) { sum[m][L.patch[i]] += L.omega[i] * Math.exp(-tau[m]); dark[i * M + m] = tau[m]; } }
   const truth = keep.map((i) => sky[i]), said = sum.map((s) => keep.map((i) => s[i] / om[i])), over = (a, f) => { let s = 0, k = 0; truth.forEach((v, i) => { if (f(v)) { s += a[i]; k++; } }); return (100 * s) / k; };
-  const out = maps.map(([name], m) => ({ name, sky: beside(said[m], truth), clear: over(said[m], (v) => v > 0.95), dark: over(said[m], (v) => v < 1 / 3), ground: [] })), edge = 6;
+  const out = maps.map(([name], m) => ({ name, said: said[m], sky: beside(said[m], truth), clear: over(said[m], (v) => v > 0.95), dark: over(said[m], (v) => v < 1 / 3), ground: [] })), edge = 6;
   SUNS.forEach((s, q) => { const d = toSun(s), T = maps.map(() => []), t = []; for (let r = edge; r < G.h - edge; r++) for (let c = edge; c < G.w - edge; c++) { through(mu, M, G, [(c + 0.5) / S, (r + 0.5) / S, ZG + 0.05], d, 0, tau); for (let m = 0; m < M; m++) T[m].push(Math.exp(-tau[m])); t.push(ground[q][r * G.w + c]); } out.forEach((o, m) => o.ground.push(beside(T[m], t))); });
   if (!times) {
     const want = truth.reduce((a, b) => a + b, 0) / truth.length, ok = new Uint8Array(L.patches); for (const i of keep) ok[i] = 1;
@@ -478,30 +616,66 @@ function judged(Wd, maps, G, times = null) {
   }
   return out;
 }
+/**
+ * NOTHING BUT THE COUNT: an even cloud of plant, `mu` a metre, 8 m deep over a clear 3 m, and pulses straight down that stop at one point each (a thin beam: no branch laid out of its place, no pulse split). What the light on the ground is, at every height of the sun, is known on paper; what is wrong with a rule here is wrong with its count.
+ * -> by rule: the light less the truth, points, the mean of suns 90, 60 and 40 degrees up; solid: the share of today's map that is in solid cubes
+ */
+function evenCloud(mu, per, seeds, list) {
+  const o = Object.fromEntries(list.map(([name]) => [name, 0])), ways = [[90, 0], [60, 35], [60, 215], [40, 125], [40, 305]].map(toSun), tau = new Float64Array(list.length); let solid = 0, of = 0;
+  for (const seed of seeds) {
+    const g = dice(7000 + seed), pts = []; for (let i = Math.round(per * SIDE * SIDE); i > 0; i--) { const d = -Math.log(1 - g()) / mu, hit = d < 8; pts.push(g() * SIDE, g() * SIDE, hit ? 11 - d : 0.03 * g.normal(), 1, 1, hit ? 1 : 2, 500); }
+    const { G, was, holds } = bareGrid(survey(pts)), Q1 = pulsesOf(G), all = new Float32Array(was.length * list.length); list.forEach(([, way, K = {}], m) => { const out = withBuilt(layLidar(Q1, Q1, was, holds, way, { ...KNOBS, ...K }).out, was, holds); for (let i = 0; i < out.length; i++) all[i * list.length + m] = out[i]; });
+    for (let i = 0; i < was.length; i++) { of += was[i]; if (was[i] > 0.99 * SOLID_MU) solid += was[i]; }
+    for (const d of ways) for (let q = 0; q < 500; q++) { through(all, list.length, G, [g.in(14, 30), g.in(14, 30), ZG + 0.05], d, 0, tau); const w = (d[2] < 0.999 ? 0.5 : 1) / (3 * 500 * seeds.length); list.forEach(([name], m) => { o[name] += 100 * w * (Math.exp(-tau[m]) - Math.exp((-8 * mu) / d[2])); }); }
+  }
+  return { ...o, solid: (100 * solid) / of };
+}
 const TRIED = [['same', 'same'], ['own', 'own'], ['gather', 'gather'], ['half', 'half'], ['both', 'both'], ['blob 0.25', 'blob', { radius: 0.25 }], ['blob 0.5', 'blob', { radius: 0.5 }], ['blob 0.75', 'blob', { radius: 0.75 }], ['blob 1', 'blob', { radius: 1 }], ['blob 1.5', 'blob', { radius: 1.5 }], ['same, weight 2', 'same', { weight: '2' }], ['blob 1, weight 2', 'blob', { radius: 1, weight: '2' }], ['same, bright', 'same', { weight: 'bright' }], ['blob 1, bright', 'blob', { radius: 1, weight: 'bright' }]];
-/** Every way of `list` in one wood, seen by one laser. */
-function trial(Wd, per, { list = TRIED, laser = {}, moved = [0, 0], older = null, dim = null, oracles = false, seed = 11 } = {}) {
+/** The map's own word on the leaves, by half-metre column as writeLight has it (1 broadleaf, 2 the same bare as in leaf); and the patches of sky by it, as tune_gap.py sorts them: which class the plant along their lines is of by four fifths, 0 mixed or next to nothing. */
+function leafWord(Wd, { G, was, holds }) {
+  const { w, h, nz, lidar: { arrays: { mu, muOn } } } = G, W = w / S, leafs = new Uint8Array(w * h), two = new Float32Array(2 * was.length), { L, om, keep } = Wd, a = new Float64Array(L.patches), b = new Float64Array(L.patches), t = new Float64Array(2);
+  for (let f = 0; f < w * h; f++) { const k = (((f / w) | 0) >> 1) * W + ((f % w) >> 1); let some = 0, more = 0; for (let l = 0; l < nz; l++) { if (holds[f * nz + l] === PLANT) some = 1; if (muOn && muOn[k * nz + l] > mu[k * nz + l] + 1e-6) more = 1; } leafs[f] = more ? 1 : some ? 2 : 0; for (let l = 0, q = more ? 0 : 1; l < nz; l++) if (holds[f * nz + l] === PLANT) two[2 * (f * nz + l) + q] = was[f * nz + l]; }
+  for (let i = 0; i < L.n; i++) { const C = L.places[L.place[i]]; through(two, 2, G, [C[0], C[1], ZG + C[2]], [L.D[3 * i], L.D[3 * i + 1], L.D[3 * i + 2]], 0.3, t); a[L.patch[i]] += L.omega[i] * t[0]; b[L.patch[i]] += L.omega[i] * t[1]; }
+  return { leafs, of: keep.map((i) => (a[i] + b[i] < 0.05 * om[i] ? 0 : b[i] < 0.2 * (a[i] + b[i]) ? 1 : b[i] >= 0.8 * (a[i] + b[i]) ? 2 : 0)) };
+}
+/** Every way of `list` in one wood, seen by one laser. `leaves`: and the patches by the map's word on their leaves, and why its cubes are solid. */
+function trial(Wd, per, { list = TRIED, laser = {}, moved = [0, 0], older = null, dim = null, oracles = false, seed = 11, leaves = false } = {}) {
   const pts = fly(older || Wd.rods, per, seed + Wd.seed, { laser, moved }); if (dim) dim(pts); const { G, was, holds } = bareGrid(survey(pts)), Q1 = pulsesOf(G), qs = { 1: Q1 };
-  const maps = list.map(([name, way, k = {}]) => { const K = { ...KNOBS, ...k }; qs[K.weight] ??= pulsesOf(G, K.weight); return [name, layLidar(qs[K.weight], Q1, was, holds, way, K).out]; });
-  if (!oracles) return judged(Wd, maps, G);
+  const maps = list.map(([name, way, k = {}]) => { const K = { ...KNOBS, ...k }; qs[K.weight] ??= pulsesOf(G, K.weight); return [name, withBuilt(layLidar(qs[K.weight], Q1, was, holds, way, K).out, was, holds)]; });
+  const solids = (a, m) => { const hard = 0.99 * SOLID_MU * (list[m - (maps.length - list.length)]?.[2]?.times ?? 1); let s = 0, all = 0; for (const v of a) { all += v; if (v > hard) s += v; } return all > 0 ? (100 * s) / all : 0; }, more = (rows) => { const e = Wd.ever.length ? theirs(Wd, maps, G, rows.map((o) => o.said)) : []; rows.forEach((o, m) => { o.solid = solids(maps[m][1], m); o.of = e[m]; }); if (leaves) { const q = leafWord(Wd, { G, was, holds }); rows[0].why = { ...why(Q1, was, holds, q.leafs), ended: endedOver(Q1, holds, G.points.ptRet) }; for (const o of rows) o.word = [1, 2].map((c) => { let n = 0, d = 0, t = 0; q.of.forEach((v, j) => { if (v === c) { n++; t += Wd.sky[Wd.keep[j]]; d += o.said[j] - Wd.sky[Wd.keep[j]]; } }); return [n, t, d]; }); } return rows; };
+  /* THE SAME RULE ON A SECOND FLIGHT of the same laser over the same wood, asked in the patches the FIRST flight's word sorts: what is gone of "the same in leaf is too dark" there was the luck of the first count, and any other number would have closed it as well */
+  if (leaves) { const again = fly(older || Wd.rods, per, seed + Wd.seed + 5000, { laser, moved }); if (dim) dim(again); const B = bareGrid(survey(again)), o = new Float32Array(was.length), z = Math.round((G.z0 - B.G.z0) / G.dz); for (let f = 0; f < G.w * G.h; f++) for (let l = 0; l < G.nz; l++) if (l + z >= 0 && l + z < B.G.nz) o[f * G.nz + l] = B.was[f * B.G.nz + l + z]; maps.unshift(['same, flown again', o]); }
+  if (!oracles) return more(judged(Wd, maps, G));
   const t = trueCells(Wd.rods, G), up = (a) => { let q = 0; for (let i = 0; i < a.length; i++) if (G.z0 + ((i % G.nz) + 1) * G.dz > ZG + GRASS_M) q += a[i]; return q; }, all = up(t); maps.unshift(['TRUE half metres', t], ['TRUE metre cubes', spread(t, G, 0)], ['TRUE, 3 x 3 spread', spread(t, G, 1)]);
-  return judged(Wd, maps, G).map((o, m) => ({ ...o, plant: (100 * up(maps[m][1])) / all }));
+  return more(judged(Wd, maps, G)).map((o, m) => ({ ...o, plant: (100 * up(maps[m][1])) / all }));
 }
 /** The mean over woods, a row a way; `won`: in how many of them its error, as light as the truth, was less than that of the map as it is (the sky, the ground). */
 function meanOf(trials) {
   const as = trials[0].findIndex((o) => o.name === 'same'); return trials[0].map(({ name }, m) => { const a = (f) => trials.reduce((s, t) => s + f(t[m]), 0) / trials.length, g = (o, f) => o.ground.reduce((s, q) => s + f(q), 0) / o.ground.length;
-    return { name, lean: a((o) => o.sky.lean), half: a((o) => o.sky.half), four: a((o) => o.sky.four), rms: a((o) => o.sky.rms), follows: a((o) => o.sky.follows), clear: a((o) => o.clear), dark: a((o) => o.dark), times: a((o) => o.times), plant: a((o) => o.plant), evenRms: a((o) => o.even.sky.rms), evenFollows: a((o) => o.even.sky.follows), evenClear: a((o) => o.even.clear), gLean: a((o) => g(o, (q) => q.lean)), gRms: a((o) => g(o, (q) => q.rms)), gFollows: a((o) => g(o, (q) => q.follows)), down: a((o) => o.ground[0].rms), gEven: a((o) => g(o.even, (q) => q.rms)), won: as < 0 || as === m ? '' : [(o) => o.even.sky.rms, (o) => g(o.even, (q) => q.rms)].map((f) => trials.filter((t) => f(t[m]) < f(t[as])).length).join(', ') }; });
+    return { name, lean: a((o) => o.sky.lean), half: a((o) => o.sky.half), four: a((o) => o.sky.four), rms: a((o) => o.sky.rms), follows: a((o) => o.sky.follows), clear: a((o) => o.clear), dark: a((o) => o.dark), times: a((o) => o.times), plant: a((o) => o.plant), solid: a((o) => o.solid), word: trials[0][m].word && [0, 1].map((c) => { const [n, t, d] = [0, 1, 2].map((q) => trials.reduce((s, r) => s + r[m].word[c][q], 0)); return { n, sky: (100 * t) / n, lean: (100 * d) / n }; }), of: Object.fromEntries(Object.keys(trials[0][m].of || {}).map((w) => [w, Object.fromEntries(['lean', 'rms', 'core', 'truth'].map((q) => [q, a((o) => o.of[w][q])]))])), evenRms: a((o) => o.even.sky.rms), evenFollows: a((o) => o.even.sky.follows), evenClear: a((o) => o.even.clear), gLean: a((o) => g(o, (q) => q.lean)), gRms: a((o) => g(o, (q) => q.rms)), gFollows: a((o) => g(o, (q) => q.follows)), down: a((o) => o.ground[0].rms), gEven: a((o) => g(o.even, (q) => q.rms)), won: as < 0 || as === m ? '' : [(o) => o.even.sky.rms, (o) => g(o.even, (q) => q.rms)].map((f) => trials.filter((t) => f(t[m]) < f(t[as])).length).join(', ') }; });
 }
 function table(title, rows) {
   const f = (v, n = 6, d = 1) => v.toFixed(d).padStart(n); say(title);
   say('    laid                 |  sky, patches of 7.5 degrees: light less true, error half / 4 in 5 / rms, follows | clear passes, dark | OF THE TRUE PLANT it holds | AS LIGHT AS THE TRUTH: times, rms, follows, clear | ground: less true, rms, follows, straight down | as light | nearer than "same" in how many woods, sky, ground');
   for (const o of rows) say(`    ${o.name.padEnd(20)} |${f(o.lean)}${f(o.half)}${f(o.four)}${f(o.rms)}${f(o.follows, 5, 0)}% |${f(o.clear)}${f(o.dark, 5, 0)} |${f(o.plant, 5, 0)}% |${f(o.times, 6, 2)}${f(o.evenRms)}${f(o.evenFollows, 5, 0)}%${f(o.evenClear)} |${f(o.gLean)}${f(o.gRms)}${f(o.gFollows, 5, 0)}%${f(o.down)} |${f(o.gEven)} | ${o.won}`);
 }
+/** The same rows: how much of what is laid is in solid cubes, the patches by the map's word on their leaves, and the evergreens by themselves. */
+function table2(rows) {
+  const f = (v, n = 7) => v.toFixed(1).padStart(n), w = Object.keys(rows[0].of), q = rows[0].word; say(`    laid                 | of it in solid cubes${q ? ` | light less true where the plant is, by the map, BROADLEAF (${num(q[0].n)} patches, ${q[0].sky.toFixed(0)}% sky), THE SAME IN LEAF (${num(q[1].n)}, ${q[1].sky.toFixed(0)}%)` : ''}${w.map((k) => ` | THE ${k.toUpperCase()}S: their sky less true, rms; the middle of their shade passes (truth ${rows[0].of[k].truth.toFixed(1)})`).join('')}`);
+  for (const o of rows) say(`    ${o.name.padEnd(20)} |${f(o.solid)}%${q ? ` |${o.word.map((v) => f(v.lean)).join('')}` : ''}${w.map((k) => ` |${f(o.of[k].lean)}${f(o.of[k].rms)}${f(o.of[k].core)}`).join('')}`);
+}
+/* The rules for few pulses, side by side (bench --rules 1): how much is laid, not where; all on the file's own numbers, with the controls for being merely thinner. "same" is the map as it is. */
+export const RULES = [['same', 'file'], ['times .9', 'file', { times: 0.9 }], ['times .8', 'file', { times: 0.8 }], ['fair', 'file', { est: 'fair' }], ['light', 'file', { est: 'light' }], ['paper', 'file', { est: 'paper' }], ['fillfrom 2', 'file', { fillfrom: 2 }], ['fillfrom 4', 'file', { fillfrom: 4 }], ['fair, fillfrom 2', 'file', { est: 'fair', fillfrom: 2 }], ['fair, fillfrom 4', 'file', { est: 'fair', fillfrom: 4 }], ['lend 3', 'file', { lend: 3 }], ['fair, lend 2', 'file', { est: 'fair', lend: 2 }], ['fair, lend 3', 'file', { est: 'fair', lend: 3 }], ['fair, lend 5', 'file', { est: 'fair', lend: 5 }], ['light, lend 3', 'file', { est: 'light', lend: 3 }], ['blob 1', 'blob', { radius: 1 }], ['blob 1, fair', 'blob', { radius: 1, est: 'fair' }]];
 function bench(o) {
-  const n = Number(o.woods || 4), pers = String(o.per || '2,4,8').split(',').map(Number), mv = Number(o.moved || 0), laser = Object.fromEntries(['least', 'wide', 'bark'].filter((k) => o[k]).map((k) => [k, Number(o[k])])), list = o.ways ? TRIED.filter(([t]) => String(o.ways).split('+').some((q) => t.includes(q))) : TRIED;
-  const W = Array.from({ length: n }, (_, i) => world(3 + i, { ...(o.trees ? { trees: Number(o.trees) } : {}), ...(o.limbs ? { limbs: Number(o.limbs) } : {}) }));
-  say(`${n} made-up woods, ${num(W.reduce((a, q) => a + q.keep.length, 0))} patches of sky (${(100 * W.reduce((a, q) => a + q.keep.reduce((s, i) => s + q.sky[i], 0) / q.keep.length, 0) / n).toFixed(1)}% of it seen), the ground under ${SUNS.length} suns.${mv ? ` The lidar's wood stood ${mv} m off.` : ''}${o.grown ? ' Its twigs and branchlets were others.' : ''}`);
-  for (const per of pers) table(`  ${per} PULSES A SQUARE METRE`, meanOf(W.map((q) => trial(q, per, { list, laser, moved: [0.8 * mv, 0.6 * mv], older: o.grown ? wood(q.seed, { grown: q.seed + 500, ...(o.trees ? { trees: Number(o.trees) } : {}), ...(o.limbs ? { limbs: Number(o.limbs) } : {}) }) : null, oracles: true }))));
+  const n = Number(o.woods || 4), pers = String(o.per || '2,4,8').split(',').map(Number), mv = Number(o.moved || 0), laser = Object.fromEntries(['least', 'wide', 'bark'].filter((k) => o[k]).map((k) => [k, Number(o[k])])), all = Number(o.rules || 0) ? RULES : TRIED, trees = Object.fromEntries(['trees', 'limbs'].filter((k) => o[k]).map((k) => [k, Number(o[k])])), ever = { spruces: Number(o.spruces || 0), pines: Number(o.pines || 0) }, list = o.ways ? all.filter(([t]) => String(o.ways).split('+').some((q) => t.includes(q))) : all;
+  const W = Array.from({ length: n }, (_, i) => world(3 + i, { ...trees, ...ever }));
+  say(`${n} made-up woods, ${num(W.reduce((a, q) => a + q.keep.length, 0))} patches of sky (${(100 * W.reduce((a, q) => a + q.keep.reduce((s, i) => s + q.sky[i], 0) / q.keep.length, 0) / n).toFixed(1)}% of it seen), the ground under ${SUNS.length} suns.${mv ? ` The lidar's wood stood ${mv} m off.` : ''}${o.grown ? ' Its twigs and branchlets were others.' : ''}${ever.spruces + ever.pines ? ` In each ${ever.spruces} dense spruces and ${ever.pines} sparse pines.` : ''}`);
+  if (all === RULES) {
+    const few = RULES.filter(([t]) => ['same', 'times .9', 'fair', 'light', 'paper', 'fillfrom 4', 'lend 3', 'fair, lend 3', 'light, lend 3', 'blob 1'].includes(t)), cells = ({ solid, ...e }) => `${[...few.map(([t]) => e[t])].map((v) => v.toFixed(1).padStart(6)).join('')} |${solid.toFixed(0).padStart(4)}%`;
+    say('  NOTHING BUT THE COUNT: an even cloud of plant 8 m deep, thin beams straight down, no branch out of its place. Light on the ground less the truth, points (suns 90, 60, 40 degrees up; 8 clouds a line, good to about .4); of today\'s map, in solid cubes.'); say(`    plant a metre, pulses | ${few.map(([t]) => t).join(' | ')} | solid`);
+    for (const mu of [0.06, 0.12, 0.25]) for (const per of pers) say(`    ${String(mu).padEnd(5)} ${String(per).padStart(4)}            |${cells(evenCloud(mu, per, [0, 1, 2, 3, 4, 5, 6, 7], few))}`);
+  }
+  for (const per of pers) { const tried = W.map((q) => trial(q, per, { list, laser, moved: [0.8 * mv, 0.6 * mv], older: o.grown ? Float64Array.from([...wood(q.seed, { grown: q.seed + 500, ...trees }), ...q.ever.flatMap((e) => e.rods)]) : null, oracles: true, leaves: all === RULES })), rows = meanOf(tried); table(`  ${per} PULSES A SQUARE METRE`, rows); if (all === RULES || ever.spruces + ever.pines) table2(rows); if (all === RULES) tellWhy(tried.map((t) => t[0].why).reduce((a, b) => ({ by: a.by.map((x, i) => x.map((y, j) => y.map((v, k) => v + b.by[i][j][k]))), hung: a.hung.map((x, i) => x.map((y, j) => y.map((v, k) => v + b.hung[i][j][k]))), high: a.high + b.high, tree: a.tree + b.tree, ended: { of: a.ended.of + b.ended.of, over: a.ended.over + b.ended.over }, lent: a.lent.map((x, i) => x.map((v, k) => v + b.lent[i][k])) }))); }
 }
 
 // ---------------------------------------------------------------------------------------------- the self-test
@@ -586,6 +760,62 @@ export function checks({ G, L }, assert) {
   for (const k of Object.keys(FILES)) assert.deepEqual(L[k], copy[k], 'the light dir handed in was written on');
 }
 
+/** The knobs for few pulses (est, fillfrom, lend) and the table of why cubes are solid, held to counts made here afresh from the kept returns, and to what a sum over every throw of the dice says. Throws where one does not agree. */
+export function checksFew({ G, L }, assert) {
+  const { w, h, nz, z0, dz, points: P } = G, n = w * h * nz, W = w / S, H = h / S, A = G.lidar.arrays, cm = G.lidar.meta.grid.cell * 100, MAX = SOLID_MU / dz, close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a}, wanted ${b}`);
+  /* few pulses, every outcome by its chance: the mean of `fair` is the truth less what lies deeper than the last of them sees; that of ml is over it */
+  for (const [T, N] of [[0.1, 1], [0.5, 1], [0.5, 4], [1, 2], [1, 8], [2, 4], [2, 30], [4, 12]]) {
+    const p = Math.exp(-T), mean = { ml: 0, fair: 0 }; let c = 1; for (let k = 0; k <= N; k++) { const chance = c * p ** k * (1 - p) ** (N - k); c = (c * (N - k)) / (k + 1); for (const q in mean) mean[q] += chance * EST[q](N - k, N); }
+    let sum = 0; for (let i = 0; i < 4000; i++) sum += (1 - (1 - Math.exp((-T * (i + 0.5)) / 4000)) ** N) * (T / 4000); close(mean.fair, sum, 1e-4, `the fair number of ${N} pulses where ${T} is true`); if (T <= 1) assert.ok(mean.ml > 1.03 * T, `ml says too much of ${N} pulses: ${mean.ml} for ${T}`);
+  }
+  for (const [here, e] of [[0.3, 0.3], [1, 1], [2.5, 3], [4, 4], [7.5, 8], [12, 40]]) { const v = EST.fair(here, e); assert.ok(v > 0 && v <= EST.ml(here, e) + 1e-12 && v < EST.fair(here * 1.05, e * 1.05) + 1e-9 && EST.fair(0, e) === 0, `fair ${here} of ${e}: ${v}`); } close(EST.paper(4, 10), EST.fair(4, 10), 2e-3, 'the paper\'s equation 27 and the sum it stands for'); close(EST.paper(3, 3), Math.log(8), 1e-9, 'the paper\'s number where all were stopped');
+  /* and the light through CHORD of a cube, every outcome by its chance: `light` has it right, `fair` lets too much through and ml too little; between the two everywhere */
+  for (const [T, N] of [[0.1, 2], [0.5, 2], [0.5, 4], [1, 4], [1, 8], [2, 12]]) { const p = Math.exp(-T), mean = { ml: 0, fair: 0, light: 0 }; let c = 1; for (let k = 0; k <= N; k++) { const chance = c * p ** k * (1 - p) ** (N - k); c = (c * (N - k)) / (k + 1); for (const q in mean) mean[q] += 100 * chance * Math.exp(-0.7 * EST[q](N - k, N)); assert.ok(EST.light(N - k, N) <= EST.ml(N - k, N) + 1e-9 && EST.light(N - k, N) >= EST.fair(N - k, N) - 1e-9, `light lies between: ${N - k} of ${N}`); } const want = 100 * Math.exp(-0.7 * T); close(mean.light, want, 1, `the light through 0.7 of a cube, ${N} pulses where ${T} is true`); if (T >= 0.5) assert.ok(mean.fair > want + 0.9 && mean.ml < want - 0.2, `by the others: ${JSON.stringify(mean)}, wanted ${want}`); } assert.ok(EST.light(0, 3) < 1e-12); for (const [a, b] of [[0.4, 24], [3.3, 7], [9, 141]]) close(Math.exp(lgam(a + 1) - lgam(a)), a, 1e-6 * b, 'gamma'); assert.ok(EST.paper(3.8, 4) < 0.7 && EST.fair(3.8, 4) > 1.7, 'where the paper\'s own form gives way');
+  /* the returns counted afresh, and the sum 1/e + 1/(e - 1) + ... by its long series */
+  const got = new Float64Array(W * H * nz), low = new Float64Array(W * H); for (let i = 0; i < P.ptX.length; i++) { const c = Math.floor(P.ptX[i] / cm), r = Math.floor(P.ptY[i] / cm), k = r * W + c, z = P.ptZ[i] / 100, one = 1 / (P.ptRet[i] & 15); if (c >= W || r >= H) continue; if (z <= A.ground[k] + GRASS_M) low[k] += one; else got[k * nz + Math.floor((z - z0) / dz)] += one; }
+  const fair = (here, e) => { const k = Math.max(0, e - here); let s = 0; for (let j = 1; j <= 300; j++) s += (e - k) / ((j + k) * (j + e)); return Math.min(SOLID_MU, s + (e - k) / (300.5 + (k + e) / 2)) / dz; }, ml = (here, e) => Math.min(SOLID_MU, here < e ? -Math.log(1 - here / e) : SOLID_MU) / dz;
+  const cellOf_ = (k, l) => (((k / W) | 0) * S * w + (k % W) * S) * nz + l, round = (k, f) => { const x = k % W, y = (k / W) | 0; for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) f(v * W + u); }, plant = (f) => L.lidarKind[f] === PLANT, hard = (v) => v >= 0.99 * MAX, wallAt = (k, l) => { const q = L.lidarKind[cellOf_(k, l)]; return q === BUILT || q === PART; };
+  const cols = Array.from({ length: W * H }, (_, k) => { let own = low[k]; for (let l = 0; l < nz; l++) own += got[k * nz + l]; const nine_ = own < MIN_PULSES - 1e-4, here = new Float64Array(nz), into = new Float64Array(nz); let e = 0; const from = []; if (nine_) round(k, (j) => from.push(j)); else from.push(k); for (const j of from) { e += low[j]; for (let l = 0; l < nz; l++) here[l] += got[j * nz + l]; } for (let l = 0; l < nz; l++) into[l] = e += here[l]; let top = -1; if (e >= 2 - 1e-4) for (let l = nz - 1; l >= 0 && top < 0; l--) if (here[l] > 1e-6 && (into[l] - here[l]) / e < SOLID_BELOW) top = l; return { nine_, here, into, top }; });
+  const loose = (k) => A.kind[k] === 0 || A.kind[k] === 2 || A.kind[k] === 3, run = (way, K) => { const o = lay(G, L, way, K); let bad = 0; for (let i = 0; i < n; i++) if (!plant(i) && L.lidarKind[i] !== NOTHING && (o.lidarBare[i] !== L.lidarBare[i] || o.lidarKind[i] !== L.lidarKind[i])) bad++; assert.equal(bad, 0, `${way} ${JSON.stringify(K)}: a wall or the ground was touched`); return o; };
+  /* said out loud, the numbers as they are today are the numbers of today */
+  { const a = lay(G, L, 'same'), b = lay(G, L, 'same', { est: 'ml', fillfrom: 0, lend: 0 }); for (const f of Object.keys(FILES)) assert.deepEqual(a[f], b[f], `the default: ${f}`); }
+  /* every cube of the plant by the fair number; what no pulse got through to, as dense as the layer it hangs from */
+  const fairOf = (k, l) => { const c = cols[k], f = L.lidarBare[cellOf_(k, l)]; if (!loose(k) && c.top >= l && hard(f)) return MAX; const v = c.here[l] > 0 ? fair(c.here[l], c.into[l]) : 0; return c.top > l && hard(f) ? Math.max(v, fair(c.here[c.top], c.into[c.top])) : v; };
+  { const o = run('same', { est: 'fair' }); let asked = 0, under = 0; for (let k = 0; k < W * H; k++) for (let l = 0; l < nz; l++) { const f = cellOf_(k, l); if (!plant(f) || !loose(k)) continue; const v = fairOf(k, l); close(o.lidarBare[f], v, 2e-3 * v + 1e-4, `the fair number, ${cols[k].nine_ ? 'pooled' : 'its own'}, ${l < cols[k].top ? 'filled' : 'seen'}`); asked++; if (cols[k].top > l) under++; } assert.ok(asked > 3000 && under > 10, `${asked} cubes, ${under} of them filled`);
+    const q = canopyOf(pulsesOf(G), { est: 'fair', fillfrom: 1000 }), q0 = canopyOf(pulsesOf(G)); let kept = 0; for (let k = 0; k < W * H; k++) if (!loose(k)) for (let l = 0; l < nz; l++) if (q0.filled[k * nz + l]) { assert.ok(hard(q.mu[k * nz + l]), 'a wall under a roof is not solid any more'); kept++; } assert.ok(kept > 50, 'the lot has a house'); }
+  /* a tree's fill only where so many came into the layer it hangs from; the rest of the file stands */
+  { const o = run('same', { fillfrom: 2 }); let out = 0, left = 0; for (let k = 0; k < W * H; k++) for (let l = 0; l < nz; l++) { const f = cellOf_(k, l), c = cols[k]; if (!plant(f) || !loose(k)) continue; const drop = c.top >= l && c.into[c.top] < 2 && c.into[c.top] > 0, v = drop ? (c.here[l] > 0 ? ml(c.here[l], c.into[l]) : 0) : L.lidarBare[f]; close(o.lidarBare[f], v, 1e-3 * v + 1e-4, `filled from 2 pulses on, ${c.into[Math.max(0, c.top)]} came`); if (hard(L.lidarBare[f]) && c.top > l) { if (drop) out++; else left++; } } assert.ok(out > 5 && left > 5, `${out} cubes of fill dropped, ${left} left`); }
+  /* every column borrowing: its own and its 3 x 3's by their pulses, and nothing from a wall */
+  { const o = run('same', { est: 'fair', lend: 3 }); let asked = 0, beside_ = 0, fresh = 0; const own = cols.map((_, k) => { const e = new Float64Array(nz); let s = low[k]; for (let l = 0; l < nz; l++) e[l] = s += got[k * nz + l]; return e; });
+    for (let k = 0; k < W * H; k++) for (let l = 0; l < nz; l++) {
+      const f = cellOf_(k, l); if (!(plant(f) || (L.lidarKind[f] === NOTHING && o.lidarBare[f] > 0)) || !loose(k) || hard(L.lidarBare[f]) || cols[k].top >= l) continue; let a = 0, b = 0, t = 0, by = 0; round(k, (j) => { if (wallAt(j, l)) { if (got[j * nz + l] > 0) by++; return; } a += got[j * nz + l]; b += own[j][l]; t += own[j][nz - 1]; }); if (!(a > 1e-6)) continue;
+      const e = own[k][l], v = (3 * fair(a, b) + (got[k * nz + l] > 0 ? e * fair(got[k * nz + l], e) : 0)) / (3 + e); if ((b - a) / t < 0.05 || o.lidarBare[f] > 1.05 * v && (() => { for (let m = l + 1; m < nz; m++) { let p = 0, q = 0, u = 0; round(k, (j) => { if (!wallAt(j, m)) { p += got[j * nz + m]; q += own[j][m]; u += own[j][nz - 1]; } }); if (p > 1e-6 && (q - p) / u < SOLID_BELOW + 1e-3) return true; } return false; })()) continue;      // (under a fill of its own)
+      close(o.lidarBare[f], v, 2e-3 * v + 1e-4, `borrowing 3 pulses${by ? ', beside a wall' : ''}`); asked++; if (by) beside_++; if (!plant(f)) fresh++;
+    } assert.ok(asked > 3000 && beside_ > 5 && fresh > 200, `${asked} cubes, ${beside_} beside a wall, ${fresh} where the file has nothing`); }
+  /* the other ways with the fair number: nothing of it is lost on the way */
+  { const V = dz / 4, sum = (o) => { let t = 0; for (let i = 0; i < n; i++) if (o.lidarKind[i] === PLANT) t += o.lidarBare[i]; return t * V; }, s = sum(run('same', { est: 'fair' })), g = run('gather', { est: 'fair' }), q = run('half', { est: 'fair' }), b = run('blob', { est: 'fair', radius: 0.5 }); close(sum(g) + g.told.mass.toBuilt + g.told.mass.toSolid + g.told.mass.lost, s, 2e-3 * s, 'gathered, by the fair number'); close(sum(q), s, 1e-3 * s, 'on half metres, by the fair number');
+    let all = 0; const stays = (k, l) => wallAt(k, l) || (plant(cellOf_(k, l)) && (hard(fairOf(k, l)) || (cols[k].top > l && hard(L.lidarBare[cellOf_(k, l)]) && fairOf(k, l) > (cols[k].here[l] > 0 ? fair(cols[k].here[l], cols[k].into[l]) : 0) + 1e-9))), into = (j, l) => { let e = low[j]; for (let m = 0; m <= l; m++) e += got[j * nz + m]; return e; };
+    for (let k = 0; k < W * H; k++) for (let l = 0; l < nz; l++) { if (plant(cellOf_(k, l)) && stays(k, l)) all += fairOf(k, l) * dz; let a = 0, e = 0, some = 0, of = 0; round(k, (j) => { of++; if (stays(j, l)) return; some++; a += got[j * nz + l]; e += into(j, l); }); if (a > 0) all += fair(a, e) * (some / of) * dz; } const m = b.told.mass; close(sum(b) + m.toBuilt + m.toSolid + m.lost, all, 5e-3 * all, 'balls, by the fair number'); }
+  /* why cubes are solid: the same table counted here */
+  { const { by, hung, high, tree, lent } = why(pulsesOf(G), L.lidarBare, L.lidarKind, L.leafs), T = [0, 1, 2].map(() => WHY.map(() => new Float64Array(CAME.length))), F = [0, 1, 2].map(() => [0, 1].map(() => new Float64Array(CAME.length))), cls = (e) => [0.5, 1, 2, 4, 8, 16].filter((v) => e >= v).length; let up = 0, wood_ = 0, all = 0; const E = [0, 1, 2].map(() => new Float64Array(CAME.length));
+    for (let k = 0; k < W * H; k++) for (let l = 0; l < nz; l++) for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const f = cellOf_(k, l) + (y * w + x) * nz; if (!plant(f)) continue; const c = cols[k], p = c.nine_ ? 1 : 0, v = L.lidarBare[f] * dz * 0.25, q = L.leafs[(f / nz) | 0], filled = c.top > l && !(c.here[l] > 0 && hard(ml(c.here[l], c.into[l]))), z = !hard(L.lidarBare[f]) ? 0 : filled ? 3 + p : 1 + p; T[q][z][cls(c.into[l] + 1e-7)] += v; all += v; if (p && !(got[k * nz + l] > 0)) E[q][cls(c.into[l] + 1e-7)] += v; if (z > 2) F[q][p][cls(c.into[c.top] + 1e-7)] += v; if (z && z0 + (l + 0.5) * dz - A.ground[k] > 3) up += v; if (z && (A.kind[k] === 2 || A.kind[k] === 3)) wood_ += v; }
+    const off = (a, b, what) => a.flat(2).forEach((r, i) => r.forEach?.((v, j) => close(v, b.flat(2)[i][j], 1e-3 * all, what))); off(by, T, 'why it is solid'); off(hung, F, 'what the fills hang from'); off([lent], [E], 'only of its neighbours'); close(high, up, 1e-3 * all, 'solid high up'); close(tree, wood_, 1e-3 * all, 'solid in trees'); assert.ok(T[2][1].reduce((a, b) => a + b, 0) > 0.05 * all && F.flat().reduce((s, a) => s + a.reduce((x, y) => x + y, 0), 0) > 0.03 * all && T[1][0].reduce((a, b) => a + b, 0) > 0.1 * all, 'the lot has solid plant of both kinds, and broadleaf'); }
+  { const has = Array.from({ length: W * H }, (_, k) => A.kind[k] !== 1 && A.kind[k] !== 4 && Array.from({ length: nz }, (__, l) => plant(cellOf_(k, l))).some(Boolean)), e = endedOver(pulsesOf(G), L.lidarKind, P.ptRet); let of = 0, over = 0; for (let i = 0; i < P.ptX.length; i++) { const k = Math.floor(P.ptY[i] / cm) * W + Math.floor(P.ptX[i] / cm); if (!has[k] || P.ptRet[i] % 16 !== Math.floor(P.ptRet[i] / 16)) continue; of++; if (P.ptZ[i] / 100 > A.ground[k] + GRASS_M) over++; } assert.deepEqual(e, { of, over }, 'the pulses that ended in the plant'); assert.ok(over > 100 && over < 0.6 * of, `${over} of ${of} pulses ended in the plant`); }
+  for (const way of ['own', 'gather', 'both', 'blob']) assert.throws(() => lay(G, L, way, { lend: 3 }), /--lend goes with/); assert.throws(() => lay(G, L, 'same', { est: 'least' }), /--est/);
+}
+const FAULTS_FEW = [
+  ['the fair number counts a pulse too many', 'Math.max(0, psi(e + 1) - psi(', 'Math.max(0, psi(e + 2) - psi('],
+  ['the light number not brought back to a whole metre', '- lgam(e + 1 - CHORD)) / CHORD)); },', '- lgam(e + 1 - CHORD)))); },'],
+  ['the fill left solid whatever the number', 'v = soft ? mu[b + l] : SOLID_MU / dz;', 'v = SOLID_MU / dz;'],
+  ['the walls under a roof thinned with the trees', 'loose = kind[k] === 0 || kind[k] === 2 || kind[k] === 3; if (loose', 'loose = true; if (loose'],
+  ['fillfrom asks the whole column', 'hang(Q, k, l, mu, filled, hung, into[b + l], est, fillfrom); break;', 'hang(Q, k, l, mu, filled, hung, e * v, est, fillfrom); break;'],
+  ['a roof lends to the air beside it', 'if (wall && wall[i]) continue;', ''],
+  ['its own and its neighbours\' weights changed over', '(lend * stops(a9[i], b9[i]) + (a[i] > 0 ? one[i] * stops(', '(one[i] * stops(a9[i], b9[i]) + (a[i] > 0 ? lend * stops('],
+  ['pooled columns told as standing on their own', 'p = few[k] ? 1 : 0, y =', 'p = 0, y ='],
+  ['the balls by today\'s number still', '(EST[rule.est](a9[i] * v,', '(EST.ml(a9[i] * v,'],
+  ['the classes of pulses told one too high', 'CAME.findIndex((v) => e < v)', 'CAME.findIndex((v) => 2 * e < v)'],
+];
+
 /* Faults put in on purpose, each in a copy of this very file: [what, as it is written, as it is made]. The checks are to catch every one. */
 const FAULTS = [
   ['the points\' south taken for north', "const c = Math.floor(P.ptX[i] / cx), r = Math.floor(P.ptY[i] / cy);", 'const c = Math.floor(P.ptX[i] / cx), r = H - 1 - Math.floor(P.ptY[i] / cy);'],
@@ -617,10 +847,12 @@ async function selftest() {
   checks(lot, assert);
   const text = readFileSync(fileURLToPath(import.meta.url), 'utf8'); let caught = 0;
   for (const [i, f] of FAULTS.entries()) { const m = await faulty(text, f, dir, i); let seen = null; try { m.checks(lot, assert); } catch (e) { seen = e; } assert.ok(seen?.code === 'ERR_ASSERTION', `a fault the checks do not see: ${f[0]}${seen ? ` (${seen.stack})` : ''}`); if (process.argv.includes('--show')) say(`  ${f[0]}: ${seen.message}`); caught++; }
+  /* few pulses, and why cubes are solid */
+  checksFew(lot, assert); for (const [i, f] of FAULTS_FEW.entries()) { const m = await faulty(text, f, dir, `few-${i}`); let seen = null; try { m.checksFew(lot, assert); } catch (e) { seen = e; } assert.ok(seen?.code === 'ERR_ASSERTION', `a fault the checks do not see: ${f[0]}${seen ? ` (${seen.stack})` : ''}`); if (process.argv.includes('--show')) say(`  ${f[0]}: ${seen.message}`); caught++; }
   /* the files: a light dir as tune_gap.py reads one, laid once and not twice; an older grid still read, and refused here */
   const [told, lines] = await quiet(() => layDir(join(dir, 'grid'), join(dir, 'light'), join(dir, 'out'), 'blob', { radius: 0.5 })), j = JSON.parse(readFileSync(join(dir, 'out', 'light.json'), 'utf8')), n = G.w * G.h * G.nz, bare = readF32(join(dir, 'out', 'light-fused-bare.f32')), kind = readU8(join(dir, 'out', 'light-fused-kind.u8'));
   assert.ok(bare.length === n && kind.length === n && j.laid.way === 'blob' && j.laid.radius === 0.5 && j.counts.fused.lidarPlant === kind.reduce((a, k) => a + (k === PLANT ? 1 : 0), 0) && j.counts.fused.lidarPlant === told.fused.after, 'the light dir written'); for (const f of ['light-leafs.u8', 'light-fused-fill.f32', 'light-fused-leaf.f32']) assert.deepEqual(readFileSync(join(dir, 'out', f)), readFileSync(join(dir, 'light', f)), f);
-  assert.ok(lines.length === 4 && lines.every((q) => q.length < 890 && !/undefined|NaN|\[object/.test(q)), lines.join('\n')); await assert.rejects(layDir(join(dir, 'grid'), join(dir, 'out'), join(dir, 'out2'), 'same'), /laid anew already/); await assert.rejects(layDir(join(dir, 'grid'), join(dir, 'light'), join(dir, 'light'), 'same'), /written over/);
+  assert.ok(lines.length === 4 && lines.every((q) => q.length < 890 && !/undefined|NaN|\[object/.test(q)), lines.join('\n')); await assert.rejects(layDir(join(dir, 'grid'), join(dir, 'out'), join(dir, 'out2'), 'same'), /laid anew already/); { const f = join(dir, 'out', 'light.json'), { laid: { by, ...older }, ...rest } = j; assert.equal(by, 'tune-lay.mjs'); writeFileSync(f, JSON.stringify({ ...rest, laid: older })); assert.throws(() => readLight(join(dir, 'out'), G), /laid anew already/); writeFileSync(f, JSON.stringify(j)); assert.equal(typeof (L.json.laid ?? ''), 'string'); } await assert.rejects(layDir(join(dir, 'grid'), join(dir, 'light'), join(dir, 'light'), 'same'), /written over/);
   /* the lidar alone in the files the judge reads: what it says of the leaves is what writeLight says when there is no walk at all */
   { const none = { v: 1, cellM: 0.3048, boxes: [], walk: '1' }; await quiet(() => writeLight(join(dir, 'plain'), { G, plants: none })); const [, l] = await quiet(() => layDir(join(dir, 'grid'), join(dir, 'light'), join(dir, 'alone'), 'file', { alone: 1 })); for (const f of [...Object.values(FILES), 'light-leafs.u8', 'light-fused-fill.f32']) assert.deepEqual(readFileSync(join(dir, 'alone', f)), readFileSync(join(dir, 'plain', f)), `the lidar alone: ${f}`); assert.ok(l.length === 3 && !l.some((q) => /MIND/.test(q)), l.join('\n')); }
   /* a third of the kept returns lost: said out loud */
@@ -647,7 +879,16 @@ async function selftest() {
     assert.ok(r.own.evenRms > r.same.evenRms + 0.7, `no pooling is the worst on a thin cloud: ${shown}`); assert.ok(r.both.half < r.same.half - 1 && r.both.evenRms > r.same.evenRms + 0.3, `gathered on half-metre cells: the middle patch better by being thinner, the whole worse: ${shown}`);
     assert.ok(r['blob 1, bright'].evenRms < r.same.evenRms - 0.4 && r['blob 1, bright'].times > 1.5, `by brightness: ${shown}`);
   }
-  log(`tune-lay: ok in ${Math.round((Date.now() - t0) / 1000)} s (every way keeps what it says; ${caught} faults of ${FAULTS.length} put in and seen; the kept points, to the centimetre, give the shade map's number back within 10% in ${pct(told.cm.near, told.cm.cubes)} of the cubes, a cloud on whole centimetres in all)`);
+  /* NOTHING BUT THE COUNT: where no branch is out of its place today's number gives the light to 2 points however much of it is solid, the fair one lets too much through, and `light` is the right one, alone and with every column borrowing */
+  { const list = [['ml', 'file'], ['fair', 'file', { est: 'fair' }], ['light', 'file', { est: 'light' }], ['lend', 'file', { lend: 3 }], ['light, lend', 'file', { est: 'light', lend: 3 }]], e = [[0.12, 3.3], [0.12, 8], [0.25, 3.3]].map(([mu, per]) => evenCloud(mu, per, [0, 1, 2, 3], list)), m = Object.fromEntries(Object.keys(e[0]).map((k) => [k, e.reduce((a, q) => a + q[k], 0) / 3])), shown = JSON.stringify(e.map((q) => Object.fromEntries(Object.entries(q).map(([k, v]) => [k, +v.toFixed(1)]))));
+    assert.ok(m.solid > 25 && m.ml < -0.3 && m.ml > -2.2 && m.fair > 1 && m.fair > m.ml + 2 && Math.abs(m.light) < 0.9 && m.lend < m.ml - 1 && Math.abs(m['light, lend']) < 1.8, `an even cloud, only counted: ${shown}`); if (process.argv.includes('--show')) say(`  an even cloud: ${shown}`); }
+  /* FEW PULSES, what the head of this file says of them: bare woods; a bare wood under a laser that loses what comes back dim; and evergreens */
+  { const rules = RULES.filter(([t]) => ['same', 'times .9', 'fair', 'fillfrom 4', 'fair, fillfrom 4', 'lend 3', 'fair, lend 3'].includes(t)), ask = (woods, per, laser = {}) => { const rows = meanOf(woods.map((q) => trial(q, per, { list: rules, laser, oracles: true, leaves: true }))); if (process.argv.includes('--show')) { table(`  the rules at ${per} pulses`, rows); table2(rows); } return [Object.fromEntries(rows.map((r) => [r.name, r])), JSON.stringify(rows.map((q) => [q.name, ...[q.lean, q.plant, q.solid, q.evenRms, q.gEven, ...(q.word || []).map((v) => v.lean), ...Object.values(q.of).flatMap((v) => [v.lean, v.core])].map((v) => +v.toFixed(1))]))]; };
+    const [a, shownA] = ask(W, 4), [b, shownB] = ask([world(3, { trees: 25, limbs: 200 })], 3.3, { least: 0.35, bark: 3 }), [c, shownC] = ask([world(5, { trees: 8, spruces: 3, pines: 3 })], 4);
+    assert.ok(a.same.solid < 6 && a.same.plant > 106 && Math.abs(a.fair.plant - 100) < 5 && a.fair.lean > a.same.lean + 0.7 && Math.abs(a.fair.evenRms - a.same.evenRms) < 0.3 && a['fair, lend 3'].gEven < a.same.gEven - 0.15, `bare rods make hardly a solid cube, and the fair number holds the plant there is; no nearer for it than a plain factor: ${shownA}`);
+    assert.ok(b.same.solid > 18 && b.same.word[1].lean < b.same.word[0].lean - 8 && b.fair.solid < 3 && b.fair.word[1].lean - b.fair.word[0].lean > b.same.word[1].lean - b.same.word[0].lean + 3 && b['lend 3'].evenRms < b.same.evenRms - 0.3 && b['lend 3'].gEven < b.same.gEven && b['same, flown again'].word[1].lean - b['same, flown again'].word[0].lean > b.same.word[1].lean - b.same.word[0].lean + 7 && Math.abs(b['same, flown again'].lean - b.same.lean) < 2, `a bare wood whose dim returns are lost has solid cubes, called evergreen, and too dark; and it is the luck of the count, for the same rule on another flight is not too dark there: ${shownB}`);
+    assert.ok(c.same.solid > 15 && c.fair.solid < 3 && c.same.of.spruce.core < 7 && c.fair.of.spruce.core < 15 && c['fair, fillfrom 4'].of.spruce.core > c.fair.of.spruce.core + 2 && c.fair.of.pine.lean > c.same.of.pine.lean, `a dense spruce stays dense by the fair number, less so without its fill: ${shownC}`); }
+  log(`tune-lay: ok in ${Math.round((Date.now() - t0) / 1000)} s (every way keeps what it says; ${caught} faults of ${FAULTS.length + FAULTS_FEW.length} put in and seen; the kept points, to the centimetre, give the shade map's number back within 10% in ${pct(told.cm.near, told.cm.cubes)} of the cubes, a cloud on whole centimetres in all)`);
 }
 
 async function main() {
@@ -656,7 +897,7 @@ async function main() {
   if (cmd === 'bench') return bench(opt);
   if (cmd === 'lay') {
     const { way, ...K } = opt; if (rest.length !== 3 || !WAYS[way]) throw new Error(`lay <grid dir> <light dir in> <light dir out> --way ${Object.keys(WAYS).join('|')} [${Object.keys(KNOBS).map((k) => `--${k} <v>`).join('] [')}]`);
-    for (const [k, v] of Object.entries(K)) { if (!(k in KNOBS)) throw new Error(`--${k}: the knobs are ${Object.keys(KNOBS).join(', ')}`); if (k !== 'weight') { K[k] = Number(v); if (!(K[k] >= 0 && K[k] <= 10) || (k === 'radius' && !(K[k] >= 0.05 && K[k] <= 3)) || ((k === 'fill' || k === 'leaf' || k === 'alone') && K[k] !== 0 && K[k] !== 1)) throw new Error(`--${k} ${v}: not a number for it`); } }
+    for (const [k, v] of Object.entries(K)) { if (!(k in KNOBS)) throw new Error(`--${k}: the knobs are ${Object.keys(KNOBS).join(', ')}`); if (k === 'est') { if (!EST[v]) throw new Error(`--est ${v}: ${Object.keys(EST).join(', ')}`); } else if (k !== 'weight') { K[k] = Number(v); if (!(K[k] >= 0 && K[k] <= (k === 'fillfrom' ? 1000 : 10)) || (k === 'radius' && !(K[k] >= 0.05 && K[k] <= 3)) || ((k === 'fill' || k === 'leaf' || k === 'alone') && K[k] !== 0 && K[k] !== 1)) throw new Error(`--${k} ${v}: not a number for it`); } }
     return layDir(rest[0], rest[1], rest[2], way, K);
   }
   if (cmd === 'points') { if (rest.length !== 2) throw new Error('points <grid dir with points> <older grid dir>'); return lendPoints(...rest); }
