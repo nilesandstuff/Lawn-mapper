@@ -853,3 +853,16 @@ None passes. BUT the table above had said where the sky's word is worth nothing,
 SO ONCE MORE, WITH NOTHING UNDER 15 FT (sky_open.py `neverlow`; make b22), the same rule as written above choosing. By this reading it would be 119 right for 17 wrong with two walks agreeing, 225 for 65 on one's word; the floor was chosen after seeing it, for a reason
 given before it, so the fold kept aside is to be asked too before it goes live.
 
+### 6.33 The walls asked again, now the walks lie together (S12 shapes sh4, sh5, sh6; make b21; score s23; clean c2, tie tg9a, evidence s19; 2026-12-23)
+
+The question 6.16 left: is the bulge the walks disagreeing? HARD, the same 214 ft of 20 faces, by the same evidence (stricter on empty air than 6.16's, so its numbers are not to be set beside these):
+  - THE WALKS' OWN WALLS bulge 0.26 ft for each foot of wall with the walks laid together, 0.34 before, and more of the wall is found (65%, 62%). Of what is left most is the cells' own scatter (0.20 of the 0.26).
+  - THE MAP AS MADE hardly moves: 0.87 ft (0.55 to 1.25) for 0.82 (0.54 to 1.17); wall found 94%; inside the twin's walls 89% is solid (the lidar alone 74%). Half of its bulge lies past the lidar's roof, and the drawing ends a foot too far out in the middle: that is the
+    lidar's shapes and what is filled between, not the walks' cells.
+  - A WALL THINNED ACROSS ITS OWN RUN (6.17, thinwall=0.55): on the finished map 0.87 -> 0.82 ft, wall found the same, 214 cubes of the fused model changed, 16 of the 17 the twin can judge for the better, the light not at all. On the walks' own walls alone it loses some (65% found, chosen in one fold of three).
+DECISION: thinning stays off. It gains nothing the maps would notice where the lidar has the building, and where only the walks have it (what CLAUDE.md asks the walks to add) it would lose wall. What would help the map's walls is the lidar's shapes moved a foot nearer to where the walls are seen: not begun.
+
+### 6.34 The features session's gate on the tree-building split, against the twin's walls (S12 lidar l3, l4; 2026-12-23)
+Their rule, fitted to the owner's 33 answers: keep SOLID_TREE_SPLIT 0.25, but a solid patch split 0.25-0.35 stays a building when it is next to a building. Of 4,166 sq ft inside two buildings' walls the shipped rule misses 1,109. HARD: plain 0.35 finds 915 of them (and calls 4,176 sq ft more building
+where the twin knows nothing); gated at 1, 2 or 3 columns it changes nothing here; at 5 columns it finds the same 915 with 2,164 unknown. The missed roof lies 4 to 5 m from what is found, crown between. Told to them. One house: it chooses nothing by itself.
+
