@@ -800,6 +800,16 @@ one capture's sky against the OTHER capture's sure points (another day, no frame
 twin tools were read for it: what they do in threads is their own compiled loops, no such sums; the map's update has none.)
 THE RULE FOR CHOOSING WITH IT, written before score s20 is read: of the same four, the one that takes most false cubes away, provided that of the emptied cubes the twin can judge under 2% are wrong and that under 1% of the right ones are lost. THE LIGHT DOES NOT
 CHOOSE THIS TIME: this judge's word is one-sided, so a "twin's light" made with it is too bright by whatever the map lacks up there; it is told beside, from the evidence without it (s16).
+READ (s20, the judge with the twin's own frames in it), the whole model right 4,586, false 1,121 not shaved; of what each empties, what the twin can judge:
+  4 and 12 in from three places   false 1,065 (-56)    54 rightly, 2 wrongly      3,294 cubes emptied
+  6 and 12 in from two            992 (-129)           127 and 2 (1.6%)           7,055
+  4 and 8 in from two             985 (-136)           134 and 2 (1.5%)           7,754
+  12 and 18 in from one           974 (-147)           145 and 21 (13%)           14,380
+Over 30 ft up false falls from 41% of what is seen there to 35%; right ones lost, 1 (20 for the last). THE LIGHT, beside: June nearer on 0.9 / 1.3 / 1.3 / 1.4% of the lawn and farther on 0.7 / 1.6 / 1.9 / 1.6; April 10 1.7 / 2.6 / 2.6 / 3.3 and 0.7 / 1.8 / 1.8 / 2.0.
+Even this judge has a word of 2% of what is emptied: most of it stands far off, where the video never walked near.
+DECISION: 6 IN BARE AND 12 IN IN LEAF, FROM TWO PLACES. The last is out by the rule. The rule's own winner is 4 and 8 in, by 7 cubes in 136, which is no difference; between the two the wider hole in leaf is taken, for a reason the score cannot
+see: every picture there is, the walks' and the video's, was taken in December, and a leaf reaches 6 to 8 in from its twig. June's light is not made better by it as far as the twin can tell ("cannot say which is nearer"); what is emptied is empty all the same, and what
+hides it there is that the map lacks a third of the plants the twin saw. sky_open.py KNOBS; way back `old: sky`, or S4's input `sky: no`.
 
 ### 6.30 A laid walk's parts that nothing ties to the others: their ground's height by themselves (S12 make b15, first lot; 2026-12-23)
 

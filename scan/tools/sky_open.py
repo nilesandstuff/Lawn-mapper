@@ -58,7 +58,7 @@ KNOBS = dict(
     lens=1.02,                  # the photo's lens longer than the phone says (docs/TWIN-TUNING.md 6.11, as photo_ties.py)
     low=2.0,                    # m over the ground: lower spots are not asked
     leaf=.30, full=0,           # flat: the same for the trees in leaf (0: as wide); full 1: only a cell whose every piece is open, wholly
-    wide=.10, places=3,         # flat: a spot is open when a clean hole this wide (m, its radius) stands round it from so many places
+    wide=.15, places=2,         # flat: a spot is open when a clean hole this wide (m, its radius) stands round it from so many places
     jobs=4)
 NTOP = 3
 
