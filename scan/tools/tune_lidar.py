@@ -1558,7 +1558,7 @@ def rules(D, B, K):
     # the split between a crown and a roof, and the features session's gate on it (its SHADE-FINDINGS 37), told whatever they do: the columns of a looser split that the gate keeps are the other's too
     for name in ("SOLID_TREE_SPLIT", "SPLIT_GATED"):
         for value, _, n_, c in by.get(name, []):
-            say(f"    {name} {value}: {n_:,} columns change; of what is known, {f(yes & c & ~base):,.0f} sq ft of building found and {f(yes & ~c & base):,.0f} lost, {f(no & c & ~base):,.0f} called wrongly and {f(no & ~c & base):,.0f} put right; {(c & ~base & ~yes & ~no).sum() * L.area * SQFT:,.0f} more called building where the twin knows nothing.", True)
+            say(f"    {name + ' 0.35, so many columns from a building at most:' if name == 'SPLIT_GATED' else name} {value}: {n_:,} columns change; of what is known, {f(yes & c & ~base):,.0f} sq ft of building found and {f(yes & ~c & base):,.0f} lost, {f(no & c & ~base):,.0f} called wrongly and {f(no & ~c & base):,.0f} put right; {(c & ~base & ~yes & ~no).sum() * L.area * SQFT:,.0f} more called building where the twin knows nothing.", True)
     helped, idle = [], []
     for name, tries in by.items():
         if not any(t[2] for t in tries):

@@ -85,19 +85,19 @@ async function patched(dir, name, value) {
 }
 
 /* THE FEATURES SESSION'S GATE (its SHADE-FINDINGS 37, 2026-12-23), a rule and not a number, so it is written into the copy: a solid patch split between today's SOLID_TREE_SPLIT and
-   `value`, that no other test refuses, stays a building when a column of it is next to (sides or corners) a building that passed step 3 without this. */
+   `value`, that no other test refuses, stays a building when a column of it is within `apart` columns (1: sides or corners) of a building that passed step 3 without this. */
 export const GATE = 'SPLIT_GATED';
-async function gated(dir, value) {
+async function gated(dir, value, apart = 1) {
   const at = join(ROOT, 'public/shade/structures.js'); let s = readFileSync(at, 'utf8');
   const swap = (a, b) => { if (s.split(a).length !== 2) throw new Error(`structures.js no longer reads "${a.slice(0, 60)}": the gate's trial no longer fits it`); s = s.replace(a, () => b); };
   swap("    if (!reason) continue;\n", "    if (!reason) continue;\n    if (reason === 5 && m / a < " + value + " && patch.length >= SOLID_SPECK_M2 && !(patch.length < SOLID_TREE_MAX_M2 && rough >= SOLID_TREE_ROUGH_M)) { gatedPatches.push(patch); continue; }\n");
   swap("  const seen = new Uint8Array(N);\n  for (let s0 = 0; s0 < N; s0++) {\n    if (kind[s0] !== BUILDING || seen[s0]) continue;\n    const patch = [s0];", "  const seen = new Uint8Array(N), gatedPatches = [];\n  for (let s0 = 0; s0 < N; s0++) {\n    if (kind[s0] !== BUILDING || seen[s0]) continue;\n    const patch = [s0];");
   swap("  /* 4. Eaves (decided", `  { const inGate = new Uint8Array(N); for (const p of gatedPatches) for (const k of p) inGate[k] = 1;
-    const stay = gatedPatches.map((p) => p.some((k) => { const x = k % w, y = (k / w) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx; if (kind[j] === BUILDING && !inGate[j]) return true; } return false; }));
+    const stay = gatedPatches.map((p) => p.some((k) => { const x = k % w, y = (k / w) | 0; for (let dy = -${apart}; dy <= ${apart}; dy++) for (let dx = -${apart}; dx <= ${apart}; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx; if (kind[j] === BUILDING && !inGate[j]) return true; } return false; }));
     gatedPatches.forEach((p, i) => { if (stay[i]) return; const keep = roofFloor ? roofUnderCrown(p, st, w) : null; for (const k of p) { if (keep?.has(k)) { why[k] = 10; continue; } kind[k] = SOLID_TREE; why[k] = 5; } }); }
   /* 4. Eaves (decided`);
   s = s.replace(/from '(\.\.?\/[^']+)'/g, (_, p) => `from '${pathToFileURL(resolve(at, '..', p)).href}'`);
-  const f = join(dir, `structures-gate-${String(value).replace('.', '_')}.mjs`); writeFileSync(f, s); return import(pathToFileURL(f).href);
+  const f = join(dir, `structures-gate-${String(value).replace('.', '_')}-${apart}.mjs`); writeFileSync(f, s); return import(pathToFileURL(f).href);
 }
 
 /** A PNG of 8-bit RGB or RGBA -> { data (RGBA), width, height } (Node has no canvas, and this folder takes no packages). */
@@ -171,9 +171,9 @@ export async function write(dir, { cols, grid, local, at, kept = null, green = n
       if (changed) { v.file = `lc-v-${variants.length}.u8`; put(v.file, r.kind); }
       variants.push(v);
     }
-    for (const value of [0.35, 0.45]) {
-      const r = (await gated(tmp, value)).structuresOf(cols, model, { low }); let changed = 0; for (let k = 0; k < N; k++) if (r.kind[k] !== again.kind[k]) changed++;
-      const v = { name: GATE, value, changed }; if (changed) { v.file = `lc-v-${variants.length}.u8`; put(v.file, r.kind); } variants.push(v);
+    for (const [value, apart] of [[0.35, 1], [0.35, 2], [0.35, 3], [0.35, 5]]) {
+      const r = (await gated(tmp, value, apart)).structuresOf(cols, model, { low }); let changed = 0; for (let k = 0; k < N; k++) if (r.kind[k] !== again.kind[k]) changed++;
+      const v = { name: GATE, value: apart, changed }; if (changed) { v.file = `lc-v-${variants.length}.u8`; put(v.file, r.kind); } variants.push(v);
     }
     C[GATE] = { ...C.SOLID_TREE_SPLIT };
   } finally { rmSync(tmp, { recursive: true, force: true }); }
