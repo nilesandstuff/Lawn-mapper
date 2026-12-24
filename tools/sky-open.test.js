@@ -37,3 +37,13 @@ const layer = (open, leaf = open) => { const bits = (fn) => { const a = new Uint
   assert.equal(await skyFromPlants({ open: '' }, origin, G, { inflate }), null);
   assert.deepEqual(fromLocal(origin, [0, 0]).map((v) => +v.toFixed(9)), origin); }
 console.log('open sky: the walks\' plants cut and the crowns shaved by it: ok');
+// A TREE IS MOVED BY WHAT A WALK SAW OF IT, A WOOD IS NOT (fuse.js SHIFT_SHARE; docs/TWIN-TUNING.md 6.36): the same few cubes of plant 1-2 m west of a crown's edge slide a small tree on to them, and leave a wood of touching crowns where the lidar has it
+{ const origin = [-80, 40], w = 40, h = 40, nz = 16, dz = 1, z0 = 100, cell = 1 / mercScale(origin[1]), [ox, oy] = toMerc(origin), n = w * h;
+  const lot = (inTree) => { const kind = new Uint8Array(n), top = new Float32Array(n).fill(NaN), ground = new Float32Array(n).fill(100), mu = new Float32Array(n * nz), muOn = new Float32Array(n * nz);
+    for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (inTree(c, r)) { const i = r * w + c; kind[i] = 2; top[i] = 112; for (let l = 3; l < 12; l++) { mu[i * nz + l] = 0.4; muOn[i * nz + l] = 1; } }
+    return { meta: { at: '2026-01-01', grid: { w, h, x0: ox - 20 * cell, y1: oy + 20 * cell, cell, cellY: cell, lat: origin[1] }, layers: { z0, dz, nz } }, arrays: { kind, top, ground, mu, muOn } }; };
+  const boxes = []; for (let i = -7; i < 0; i++) for (let j = -7; j < 0; j++) boxes.push([i, j, 30, 110]);      // plant 2.1 m wide, up to the east edge of column 19, 3-11 m up
+  const plants = { v: 1, cellM: 0.3048, boxes, walk: '1796083200000', at: '2026-12-01T00:00:00Z' }, moved = (t) => fuseModel(lot(t), plants, origin, {}).meta.fused.moved;
+  const small = moved((c, r) => c >= 19 && c <= 21 && r >= 20 && r <= 22), wood = moved((c) => c >= 19);
+  assert.equal(small.length, 1, 'a small tree goes to where the walk saw it'); assert.ok(small[0].east < -0.4); assert.equal(wood.length, 0, `a wood stays: ${JSON.stringify(wood)}`); }
+console.log('fusing: a tree moved, a wood not: ok');

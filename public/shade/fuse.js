@@ -103,7 +103,7 @@ import { SOLID_MU } from './canopy.js';
 import { walkGroundM, fuseGround, FROM, GROUND_NOT_SEEN } from '../lib/walk-ground.js';
 
 /** The fusing's own build, written into meta.fused.version: bump it whenever what fuseModel makes changes. */
-export const FUSE_VERSION = 7; // 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
+export const FUSE_VERSION = 8; // 8: a tree is moved only when the walk saw a tenth of it (SHIFT_SHARE). 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
 export const FUSE_SUB = 2;            // half-metre cells per lidar metre
 export const PLANT_TRUST_M = Infinity; // no cap on the walk's heights (the owner, 2026-11-23)
 export const PLANT_MU = 2.3;          // a cube of plant the lidar did not see: stops 90% of the light a metre
@@ -111,6 +111,9 @@ export const BORROW_M = 2;            // ...unless a lidar crown within this, at
 export const SHIFT_BAND_M = [1.5, Infinity]; // the heights both see, for moving a tree (from 5 ft up, every height)
 export const SHIFT_MAX_M = 2;
 export const SHIFT_GAIN = 1.3;        // the best overlap must beat the unmoved one by this much
+/* AND THE WALK MUST HAVE SEEN PLANT IN THIS SHARE OF THE TREE'S CUBES where it is put (core session, 2026-12-23; docs/TWIN-TUNING.md 6.36). A "tree" here is every crown that
+   touches another, so in a wood it is the wood: one walk's few hundred cubes of plant slid 100,000 of them by up to 2 m, and the light on a third of the lawn with it */
+export const SHIFT_SHARE = 0.1;
 export const CLUMP_MIN_CELLS = 12;    // half-metre cells of the walk's plant in the band, at the least, to move a tree
 export const GONE_BAND_FT = [8, 30];  // a tree gone: judged on its crown in these heights (the walk's clearHigh reach)
 export const GONE_SHARE = 0.9;        // ...this much of it in air the walk saw empty in any season
@@ -455,7 +458,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
       if (o.seen >= CLUMP_MIN_CELLS) near = Math.max(near, o.seen);
     }
     if (near < CLUMP_MIN_CELLS || (best.dx === 0 && best.dy === 0)) continue;
-    if (!(best.s >= SHIFT_GAIN * at0.s && best.s > 0)) continue;
+    if (!(best.s >= SHIFT_GAIN * at0.s && best.s > 0) || best.seen < SHIFT_SHARE * (cells.length / 2)) continue;
     moveOf[id] = [best.dx, best.dy];
     moved.push({ clump: id, east: best.dx * G.cell * mercScale(G.lat) / S, north: -best.dy * G.cell * mercScale(G.lat) / S });
   }
