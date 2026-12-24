@@ -135,7 +135,7 @@ if [ "$WHAT" = skycells ]; then   # the twin's own frames' looks at the sky aske
   tar -cf "skyhigh-$RUN.tar" skyhigh; node scan/tools/tune-r2.mjs put "skyhigh-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made maps' against the pictures' (tune_gap.py)
-  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); LAID=(); THIN=(); CROSS=(); CARRY=(); declare -A FROM=() SETS=() OF=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; lay=*) LAID+=("${w#*=}") ;; thin=*) THIN+=("${w#*=}") ;; cross=*) CROSS+=("${w#*=}") ;; carry=*) CARRY+=("${w#*=}") ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); LAID=(); THIN=(); CROSS=(); CARRY=(); SLIDE=""; WHO=""; declare -A FROM=() SETS=() OF=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; lay=*) LAID+=("${w#*=}") ;; thin=*) THIN+=("${w#*=}") ;; cross=*) CROSS+=("${w#*=}") ;; carry=*) CARRY+=("${w#*=}") ;; slide=*) SLIDE="${w#*=}" ;; who=*) WHO="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
   # (dense=yes: how dense the walks' own plant is, bare, of the first map, by the twin's frames and by the walks' photos, and no comparing of maps; with no sky=, on a lot with no twin, by the photos alone)
   [ -z "$SK" ] && [ -n "$GRAPH${READ:-}" ] && { ALONE=yes; SK=none; EV=none; TIE=none; }
   TIE="${TIE:-$CLEAN}"; [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$SK" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{0,20}$ ]] || { echo "made=<map>+<map>.. sky=<skyframes run> tie=<run> evidence=<score run> [graph=<run>]"; exit 1; }
@@ -197,6 +197,21 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
     done; }
   BASE="${BASE:-}"; BASE="${BASE//+/ }"
   echo "=============================================================="
+  # (slide=<map>[+<map>..]: whether all the plant stands slid from where the pictures have it; who=<map>[+..]: what makes the shade where the pictures see clear sky (tune_phantom.py); by the twin's frames, or on a lot with no twin by the walks' photos, each walk by itself; `slide` by the walks' photos once more where there are both. No comparing of maps with it. Places and directions stay in the private file)
+  if [ -n "$SLIDE$WHO" ]; then
+    python -I scan/tools/tune_phantom.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890
+    if [ -n "${ALONE:-}" ]; then LOOK="${TUNE[1]:-}"; W=(); [ -n "$LOOK" ] || { echo "photos= or graph= is needed"; exit 1; }; else LOOK="got/skyframes-$SK.npz"; W=(--twin-map "got/$TIE-twin-map.json"); fi
+    PH=(); [ -z "${ALONE:-}" ] && [ ${#TUNE[@]} -gt 0 ] && PH=(--photos "${TUNE[1]}")
+    for M in ${SLIDE//+/ }; do [ -f "light-$M/light.json" ] || { echo "no such map: $M"; exit 1; }
+      echo "=== IS $M SLID FROM THE PICTURES"; python -I -u scan/tools/tune_phantom.py slide "$LOOK" grid $E_ "slide-$RUN-$M.json" --map "$M" "light-$M" "${W[@]}" 2>&1 | cut -c1-890
+      [ ${#PH[@]} -gt 0 ] && { echo "=== THE SAME BY THE WALKS' OWN PHOTOS"; python -I -u scan/tools/tune_phantom.py slide "${TUNE[1]}" grid $E_ "slide-$RUN-$M-photos.json" --map "$M" "light-$M" 2>&1 | cut -c1-890; }
+      for J in "slide-$RUN-$M.json" "slide-$RUN-$M-photos.json"; do [ -f "$J" ] && node scan/tools/tune-r2.mjs put "$J"; done
+    done
+    for M in ${WHO//+/ }; do [ -f "light-$M/light.json" ] || { echo "no such map: $M"; exit 1; }; P="${FROM[$M]:-${FROM[${OF[$M]:-none}]:-}}"; PL=(); [ -n "$P" ] && PL=(--plants "$P")
+      echo "=== WHAT MAKES THE PHANTOM SHADE OF $M"; python -I -u scan/tools/tune_phantom.py who "$LOOK" grid $E_ "phantom-$RUN-$M.json" --map "$M" "light-$M" "${W[@]}" "${PH[@]}" "${PL[@]}" 2>&1 | cut -c1-890
+      [ -f "phantom-$RUN-$M.json" ] && node scan/tools/tune-r2.mjs put "phantom-$RUN-$M.json"
+    done; exit 0
+  fi
   if [ -n "${DENSE:-}" ]; then
     F="light-${MADE%%+*}"; [ -n "${ALONE:-}" ] || { echo "== BY THE TWIN'S OWN FRAMES"; python -I scan/tools/tune_gap.py dense "got/skyframes-$SK.npz" grid evidence "dense-$RUN.json" "$F" --twin-map "got/$TIE-twin-map.json" "${KN[@]}" 2>&1 | cut -c1-890; }
     [ ${#TUNE[@]} -gt 0 ] && { echo "== BY THE WALKS' OWN PHOTOS"; python -I scan/tools/tune_gap.py dense "${TUNE[1]}" grid "$([ -n "${ALONE:-}" ] && echo - || echo evidence)" "dense-$RUN-photos.json" "$F" "${KN[@]}" 2>&1 | cut -c1-890; }

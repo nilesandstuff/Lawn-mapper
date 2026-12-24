@@ -1118,3 +1118,16 @@ By 6.50's rule, line by line:
   DECIDED: THE UPDATE DOES NOT EMPTY ANYTHING IN LEAF (no `--leaf 1`). June keeps the lidar's crowns as they are; what changes there is only plant put where none stood, and cells found denser bare than the summer copy had them. The summer side of phantom crowns waits for photos or light readings in leaf, or for a tree told to be gone whole.
 - THE SLIDE: not asked yet (tune_phantom.py is being built). SOLVE_ON stays 'no' until it is.
 ON THE LAWN, bare trees, the sun 27 / 45 / 65 degrees up: second lot 32 / 58 / 70% of the light as it was, 35 / 61 / 73 solved, moved by 5 points and more on 39 / 55 / 41% of the spots; first lot 66 / 79 / 84 -> 63 / 77 / 82, on 25 / 24 / 19%. So it is not a lightening of the map: it puts the shade where the pictures have it, lighter on the one lot and darker on the other.
+
+### 6.53 Is it all slid, and what is the phantom shade: how it will be read, WRITTEN BEFORE THE RUNS (2026-12-24)
+scan/tools/tune_phantom.py, wired into S12 gap (`slide=<map>`, `who=<map>`). On made-up woods: no slide told in 21 of 21 woods without one, 3.3 ft found as 2.9 to 3.5, 1.6 ft as 1.7 to 2.2. It is read in this order: `slide`, then `who` (a wood slid 6.6 ft is called "gone" in part).
+SLIDE, the condition on turning the solve on (6.50):
+- Second lot, map h25a: by the captures and by the walks' photos. First lot, map l1: by the walks' photos. "Told from none" is the tool's own word, with its 95% bound and 4 in for the cameras.
+- Not told from none on both lots, or the level slide is under 1.6 ft (half a metre, a cell): THE SOLVE GOES ON.
+- Told, 1.6 ft or more, and the captures and the walks agree on it (or on the first lot the walks among themselves): the plant is moved first, the solve made after, and nothing goes on until the moved map has been judged NEARER in every doubt by itself.
+- Told on one side and not agreed: it is looked into, and that lot waits; the other lot need not.
+WHO, for what comes after (nothing is turned on by it):
+- GONE, OR NEVER THERE holds a third or more of the phantom light: the next step is a rule for whole trees gone, which could then speak for June as well (what 6.52 left open), and the owner is asked of the biggest ones, by where they stand and in plain words, whether a tree went.
+- Most of it at EDGES or in SOLID cubes: the solve is the cure for the bare trees and nothing more is built on it.
+- Most of it over the height the open sky is asked to: sky_open.py is mended (below) and the maps made again.
+READ IN THE CODE WHILE BUILDING IT, not yet measured: lidar-built.mjs keeps a crown's height as decimetres in one byte (25.4 m at most), and sky_open.py asks no higher than a metre over that. So nothing over about 87 ft is ever shaved by the open sky, however clear the photos see through it, and the second lot has trees that tall.
