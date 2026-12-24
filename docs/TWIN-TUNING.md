@@ -1045,3 +1045,19 @@ THE RULES:
      The same without the number a lot (--common 0) is run beside it, and is the one taken if both pass and under a third of the plant is seen from places enough.
      Taken means: worth building into the map's update behind a switch. Fold 3 is spent (6.42) and is not asked again; the captures' frames have been heard by no part of B, so all of their other folds are its judge.
   WHAT NEITHER CAN SEE: the captures are laid on the map by the walks' photos (tg9a). Were all the walks a foot off the lidar the same way, the frames would be so too, B would pull the crowns after them, and this judge would call it NEARER. That is to be measured by itself: whether the lidar alone fits the pictures best where it is, or slid.
+
+### 6.46 The walks' photos as a scanner, on the second lot (S12 gap th1; 2026-12-24)
+Solved from the five bench walks' 609 photos on the live map h25a, judged by the two captures' 633 frames, which the solve never hears (1,678 patches, fold 3 left out). Only 13 to 15% of the lidar's plant is seen from places enough (the grid runs far past the walks); 63 to 68% of the walks' own.
+| the map | light less the pictures' | error a patch, mean (middle) | follows | phantom shade | of the light it moves, the pictures' way (were they a quarter thinner / denser) | verdict beside h25a |
+|---|---|---|---|---|---|---|
+| h25a, live | -4.3 (-9.9 to +1.9) | 12.2 (8.0) | 56% | 3.2% | | |
+| the lidar alone | -3.5 | 13.4 (8.5) | 48% | 4.2% | | not told apart |
+| the one number a lot alone (the lidar's 0.51, the walks' own 2.7) | +1.4 | 13.2 (9.8) | 53% | 1.6% | 45 (31 to 60) | not told apart |
+| solved, 1 m blocks, nothing added | +0.7 | 10.5 (7.3) | 68% | 1.3% | 62 (50 to 72) / 71 / 52 | as read only |
+| solved, --add 1 --block 2 | -1.7 | 9.1 (6.4) | 75% | 1.2% | 67 (57 to 76) / 69 / 63 (46 to 75) | as read only |
+| the same, --common 0: what no photo saw stays as the lidar has it | -2.2 (-5.1 to +0.9) | 8.4 (5.4) | 78% | 1.0% | 74 (65 to 82) / 74 (60 to 84) / 71 (57 to 80) | NEARER IN EVERY DOUBT |
+Beside the one number a lot alone, as a control for being merely thinner: --common 0 75% (64 to 82), --add 1 --block 2 74% (62 to 82), both NEARER in every doubt.
+By the walks' own photos, each walk left out in turn: 14.8 a patch before; the solve with the number a lot is NEARER in every doubt (72%, 59 to 84), and every one of the five walks is followed better by what the other four solved.
+BY 6.45'S RULE, READ AS IT STANDS: the map it was written for (--add 1 --block 2) is NOT taken, for it is not told NEARER were the crowns a quarter denser than read (46% at the low end). The same without the number a lot passes every test that one was given, on the very condition the rule names for preferring it (15% of the plant seen, under a third), but the rule said "if both pass", and one did not. So this is
+said openly and not called a pass: --common 0 goes to the first lot as the one candidate, and is taken for the next step only if it stands there.
+WRITTEN BEFORE THE FIRST LOT IS ASKED (S12 gap, map l1, its 902 photos, each walk left out in turn): `cross --add 1 --block 2 --common 0` must be NEARER in every doubt beside l1. The other settings are not asked there. And before anything goes live: whether all of it is slid (6.45, what neither can see).
