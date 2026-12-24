@@ -25,7 +25,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trunks as TR  # noqa: E402
-from tune_new import FILL_M, FILL_TOP, LENS  # noqa: E402  (numbers on trial: the rules as they stand unless TUNE_NEW says)
+from tune_new import FILL_M, FILL_TOP, LENS, WALL_IN  # noqa: E402  (numbers on trial: the rules as they stand unless TUNE_NEW says)
 
 FT = 3.28084
 CELL = 0.3048          # m: a foot
@@ -2935,7 +2935,7 @@ def main():
                 cy_, cx_ = np.nonzero(cand)
                 _, ne = cKDTree(np.c_[ey, ex].astype(float)).query(np.c_[cy_, cx_].astype(float))
                 newfp = np.zeros_like(fp)
-                newfp[cy_, cx_] = sd[cy_, cx_] >= off[ne] - 0.5 * ft_sq
+                newfp[cy_, cx_] = sd[cy_, cx_] >= off[ne] - 0.5 * ft_sq + WALL_IN
                 # where a tree touches: an edge stretch with no wall seen, under a plant standing on the ground, is cut
                 treecut = newfp & plant_ground[y0:y1, x0:x1] & ~ndimage.binary_dilation(walls, structure=np.ones((3, 3)), iterations=int(np.ceil(WALL_NEAR_FT / ft_sq)))
                 newfp &= ~treecut
