@@ -1138,3 +1138,30 @@ THE SECOND READER'S MENDS AND THREE LINES ADDED TO THE RULE, still before any re
 - A slide told while the looks are more than 50% from one side does not count as told; "up and down" told alone is growth, not a slide.
 - GONE is counted LESS its part within 7 ft of something built (a roof's rim left as plant), and what of the rest is solid cubes is said beside it.
 - The owner is asked only of a thing 15 ft or more across, clear from most places, dark from none, left 10% or less.
+
+### 6.54 No slide on either lot, so the solve goes on; and half of the phantom shade is no tree's (S12 gap sl1, sl2; 2026-12-24)
+SLIDE (HARD, by 6.53's rule). Nothing is told from none, by any witness:
+| | the lidar alone, level | the live map, level | each capture or walk by itself |
+|---|---|---|---|
+| second lot, the two captures | 0.8 ft (0.0 to 3.3) | 0.6 (0.0 to 2.6) | 1.3 and 0.8, neither told |
+| second lot, 609 photos | 1.3 (0.0 to 4.3) | 0.8 (0.0 to 3.2) | five walks, none told |
+| first lot, 902 photos | 2.7 (0.0 to 7.0) | 3.4 (0.0 to 7.0) | seven walks, none told |
+THE SOLVE GOES ON, on both. MIND: on the first lot the bound is wide (a slide of 5 ft could hide there); its own capture, when it is walked, asks it again. Crown by crown, 2 of 9 (captures), 0 of 15 (photos) and 4 of 14 (first lot) stand 3.5 to 5 ft from their place each its own way: trees that leaned or grew, not a fault of the placing.
+WHO (by 6.53's rule and its three lines):
+| of the phantom light of the live map | second lot | first lot |
+|---|---|---|
+| whole things gone, less what is by something built | 5% | 6% |
+| next to nothing left, within 5 ft of what stands | 44% | 36% |
+| there, but too dense | 14% | 6% |
+| as dense as the pictures ask | 12% | 19% |
+| in cubes called solid | 0% | 0% |
+| over 87 ft | 0% | 0% |
+So GONE holds far under a third: no rule for whole trees gone, and nobody is asked about a tree. Most is at edges: the solve is the cure for bare trees. The 87 ft limit cost nothing here (mended all the same). After the solve (the same photos it was fitted on for the first lot, the captures for the second) the phantom light is 2.8 of 4.2 points and 2.0 of 3.7, and nothing is GONE.
+WHAT WAS NOT LOOKED FOR. The plant that carries most of the phantom light is not the trees':
+| "the lidar's, by its rule no tree" (its summer copy is its bare one) | second lot | first lot |
+|---|---|---|
+| of the phantom light | 44% (18 to 80) | 79% (56 to 92) |
+| of all the light the plant stops in the pictures | 16% | 43% |
+| of the map's phantom light, over a roof or a low structure, where the open sky never shaves | 22% | 41% |
+| the biggest things of it | 15 to 17 ft across, 13 to 30 ft up, by something built, 0 to 5% left by the pictures | the same, and one 28 ft across |
+They are cubes that hold a little of a roof: half a roof's edge, the slope's top cube. SPECULATION, to be measured next: the shade map's cubes are 1 m tall (canopy.js dz 1) and a cube with a roof anywhere in it is solid or part solid over its whole height, so a roof stands half a cube (1.6 ft) too tall on average, on every lot, in every season, walked or not. And as these cells take no leaves by the map's own word, what the solve empties bare should be emptied in June as well (it is not today).
