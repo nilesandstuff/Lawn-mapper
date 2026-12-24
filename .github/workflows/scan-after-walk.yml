@@ -85,13 +85,13 @@ jobs:
           STUDY: ${{ inputs.study }}
           BIG: ${{ inputs.big }}
           TUNE_OLD: ${{ inputs.old }}
-          # THE WALKS LAID ON ONE ANOTHER (docs/TWIN-TUNING.md 6.23): off until the bench has made both lots' maps by this very step
-          LAY: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'no' }}
+          # THE WALKS LAID ON ONE ANOTHER (docs/TWIN-TUNING.md 6.23): on since 2026-12-23, both lots' live maps being made so (6.31). To turn it back for good: 'no' here and in LAY_REF, and 6.23's THE WAY BACK
+          LAY: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
           LAY_FRESH: ${{ inputs.lay == 'fresh' && 'yes' || '' }}
-          # and the open sky (6.29): off until its rule is chosen
-          SKY_ON: ${{ inputs.sky || 'no' }}
+          # and the open sky (6.29): on since 2026-12-23, its rule chosen by the twin's own frames
+          SKY_ON: ${{ inputs.sky || 'yes' }}
           # and the reference the phone fixes itself to, made again from them (6.24)
-          LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'no' }}
+          LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
         run: |
           set -o pipefail
           [[ "$TUNE_OLD" =~ ^[a-z,\ ]*$ ]] || { echo "old: words only"; exit 1; }

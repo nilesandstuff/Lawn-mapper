@@ -13,14 +13,14 @@ Nothing here names a place.
 
 ## 0. In a few lines (kept current)
 
-(2026-12-23, night) THE SECOND LOT'S LIVE MAPS ARE MADE FROM WALKS LAID TOGETHER BY THEIR PHOTOS (6.31), with the two faults of 6.28 mended (walls as tall as the tallest thing near; the phone's size lost); the first lot follows. The
-open sky (6.29) is built, its rule chosen, and off until the twin's own frames have judged it in the high air. Nothing else of the maps' making has changed. What the twin has said:
+(2026-12-23, night) BOTH LOTS' LIVE MAPS ARE MADE FROM WALKS LAID TOGETHER BY THEIR PHOTOS (6.31), with three faults mended on the way (walls as tall as the tallest thing near and the phone's size lost, 6.28; untied parts of a walk feet out in height, 6.30),
+and shaved by the open sky (6.29, the owner's idea). Every new walk's update does both by itself. Nothing else of the maps' making has changed. What the twin has said:
   - WHAT WAS WRONG MOST WAS OUR PLACING, not the phone. The phone's own path is good, 4 to 11 in over a whole walk (6.7), and its depth
     is under 1% of itself off once the page's old lag is taken out, which it can be (6.4, 6.14). But each walk was matched by stretches
     to a reference itself bent by about 8 in, and stood 7 to 21 in off (6.10).
   - THE CURE: the walks tied to one another by their own photos (nothing of the twin or the lidar in it) and solved all at once: 3 to 8 in off on the
     second lot; on the first lot, which has no twin, places seen on two walks go from 17 in apart to under 7 (6.19). It is built into the
-    map's update (6.23) and live on the second lot (6.31).
+    map's update (6.23) and live on both lots (6.31).
   - THE GROUND: with the walks so laid, what they are believed on beats the lidar's for the first time: as good at 2 in, ten times fewer
     places over 6 in off (6.20). Beside believed ground the walks' word is worth half of itself for 4 ft, then nothing (6.22).
   - WALLS "bulge" because walks that disagree are laid over one another, not because of the depth (6.16); laid together they agree better.
@@ -832,6 +832,9 @@ THE 3D VIEW of every walk together drew the same step, and draws it no more (sur
 THE SECOND LOT IS LIVE WITH ITS WALKS LAID TOGETHER since 6:35 pm Eastern (S4 51458997716; the afternoon's run was made with the faults of 6.23 and is written over). HARD: all five walks laid, 89% of the walking moved; places two walks share, seen by no solve,
 15.3 / 26.7 / 35.5 in apart before, 3.9 / 8.9 / 20.2 after; the ground believed on 3,183 squares, a pass off by 1.2 / 2.9 / 6.7 in, the walks against themselves 0.8 / 1.5 / 2.7; the walls of walk 1796247961444 back in; one pinned thing moved 48 in to where the
 walk really was; the phone's reference made from the laid walks (the one before kept for good). The owner has erased nothing on that map.
+THE FIRST LOT IS LIVE SO TOO since 7:33 pm Eastern (S4 51468084513). HARD: 5 of its 8 walks that lie on the reference laid (two of the ten do not, one has no points), 48% of the walking moved; places two walks share, seen by no solve, 14.7 in apart before and 6.8 after; the ground
+believed on 1,050 squares (732 before), a pass off by 1.9 / 4.5 / 10.6 in; the phone's reference made again from the laid ones. What the owner erased there by hand (1,584 plant squares, 2,019 ground) stays where it was drawn while the walks under it moved by a foot or so: to be told to them once.
+DECISION: BOTH ARE ON FOR GOOD from here (scan-after-walk.yml LAY, LAY_REF, SKY_ON default yes): every new walk's update lays the map's walks together and shaves by the open sky. The way back: the inputs `lay: no`, `sky: no`, or those three defaults.
 HOW LONG AN UPDATE TAKES: 2 h 37 -> 34 min. 2 h 20 of it was asking the store for 17,000 small parts one at a time. Each walk's parts are now kept in the bucket as one file too (twin-r2.mjs `pack`; checked against the list of parts, and made again when it
 differs), read through the store's own fast door (S3), else as before. Both lots' walks are packed.
 
