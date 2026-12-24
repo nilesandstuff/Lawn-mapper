@@ -1100,7 +1100,11 @@ THE SECOND READER MENDED TWO FAULTS NO JUDGE HERE COULD HAVE SEEN, made-up woods
 SO WHAT S4 WOULD RUN IS NOT WORD FOR WORD WHAT 6.46 JUDGED (`--leaf 1 --still 1` more), and the bench is asked once more.
 THE RULE, WRITTEN BEFORE THE RUNS. It is turned on when all of these hold:
 - Second lot: `st` (add 1, block 2, common 0, leaf 1, still 1) is NEARER in every doubt beside h25a, and its share of the light moved the pictures' way beside `sn` (6.46's own) is not under half with its bounds.
-- First lot: the same beside l1.
+- First lot: the same beside l1, each walk left out in turn and asked of what the others solved (`cross=`), for that lot has no capture to judge a solve its own walks made.
 - `live` (the solve carried by the record) is THE SAME WITHIN A POINT as `st` on both lots, by the tool's own word.
 - What goes in leaf is under 3% of the summer's crowns in reach on both lots; more is looked into before anything.
 - THE SLIDE (6.46's one condition): the check whether all of the lidar's plant stands slid from the pictures says it does not, or by under half a metre. If it is slid by more, the plant is to be moved first and the solve made after.
+
+### 6.51 Few pulses: CLOSED, nothing changed (S12 gap lb1, lb2; 2026-12-24)
+By 6.49's rule. `lend` (neighbours lent gently) beside the lidar as laid today: 61% of the light it moves goes the pictures' way on the second lot and 56% on the first, NOT TOLD APART on either; beside a plain thinning of the same light 55 to 58% and 57 to 59%, not told apart. `fair` 51 and 46%, `ball` 56 and 53%. So the question of few pulses is closed for both lots, and canopy.js is left alone. The patches "the same in leaf" on the second lot are 20 points too dark with today's laying and 19 with a tenth taken off everything: no laying of the same returns mends them.
+WHY SOLID, on the real second lot: 34% of what the lidar's plant stops is in solid cubes, 66% of that over 10 ft up and 65% in columns the map calls a tree; 29% of the pulses that came down on plant ended in it. (Made woods with the laser seeing well: 1 to 8%; with its dim returns lost: 25 to 29%. So that flight looks like one that loses its dim last returns: SPECULATION, from one number.)
