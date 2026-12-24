@@ -165,9 +165,11 @@ export function roofHeights(cols, model, built, { shift = null, set = null } = {
   const A = binned(all, X, Y, 1), R = 3 * K.sigma, inv = 1 / (2 * K.sigma * K.sigma), nP = planes.length, votes = new Float32Array(nP);
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const k = ((r / U) | 0) * W + ((c / U) | 0); if (!reach[k]) continue;
-    const x = (c + 0.5) * fm, y = (r + 0.5) * fm, got = [], seen = []; let roof = 0;
-    A.near(x, y, R, (i, d2) => { const g = Math.exp(-d2 * inv) / Math.max(1, cols.nret[i] || 1); got.push(i, g); if (mine[i] >= 0) { const p = mine[i]; if (!votes[p]) seen.push(p); votes[p] += g; roof += g; } });
+    const x = (c + 0.5) * fm, y = (r + 0.5) * fm, got = [], seen = []; let roof = 0, ax = 0, ay = 0, an = 0;
+    A.near(x, y, R, (i, d2) => { ax += X[i] - x; ay += Y[i] - y; an++; const g = Math.exp(-d2 * inv) / Math.max(1, cols.nret[i] || 1); got.push(i, g); if (mine[i] >= 0) { const p = mine[i]; if (!votes[p]) seen.push(p); votes[p] += g; roof += g; } });
     if (!seen.length) continue;
+    /* all that came back lies to one side (half a disc's middle is 0.42 of its reach off), and nothing at all across from it for 3 m (water, wet blacktop, a gap between flights): no pulse is there to say it went past, so the roof ends where the returns do */
+    if (Math.hypot(ax, ay) > 0.424 * R * an) { let other = false; const m = 0.5 * Math.hypot(ax, ay); A.near(x, y, 3, (i, d2) => { if ((X[i] - x) * ax + (Y[i] - y) * ay < -m * Math.sqrt(d2)) other = true; }); if (!other) { for (const q of seen) votes[q] = 0; continue; } }
     seen.sort((p, q) => votes[q] - votes[p] || p - q);
     const p = seen[0], q = seen[1] ?? -1, zp = at(p, x, y); let z = zp;
     if (q >= 0 && votes[q] > 0.15 * votes[p]) {      // where two planes meet near by

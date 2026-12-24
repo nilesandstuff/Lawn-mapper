@@ -253,6 +253,7 @@ def rimmed(foot, has, r):
 
 class Cubes:
     """A map's roofs as its own cubes: slid down by d metres (which is the cameras slid up: no cube is drawn anew), their rims moved by r"""
+    right = np.array([.8, -.4, .6, .3]) / FT                      # what cubes whose tops are right on the average ask for all the same (m; the four of `fitted`: height and rims at once, each alone): their stair, not a fault
     def __init__(self, solid, foot, G, K):
         self.a, self.foot, self.G, self.K = solid.reshape(-1, G["nz"]), foot, G, K; self.has = (self.a > 0).any(1).reshape(foot.shape); self.r = None
 
@@ -270,6 +271,7 @@ class Cubes:
 
 class Heights:
     """Roofs by their height (read_roofs), the same way"""
+    right = np.array([.2, .2, .2, .3]) / FT
     def __init__(self, H, under, foot, G, K):
         self.H, self.u, self.foot, self.G, self.K = H, under, foot, G, K; self.has = np.isfinite(H).reshape(foot.shape)
 
@@ -332,7 +334,7 @@ def smooth(K):
 
 def fitted(S, H, j, K, on=None, draws=None):
     """WHERE THE PICTURES' SKY FITS BEST, by reading j, over the pairs `on` -> dict: d (m the roofs are too tall), r (m their rims are too wide, under nought too narrow) both free, V their spread; d0 with the rims held, r0 with the height held; miss: points a spot as they are, both free, height alone, rims alone; height: in how
-    many of the draws the height alone fits better than the rims alone; part: the miss with the part-filled cells as they are, moved, away, and in how many draws each is the best"""
+    many of the draws the height alone fits better than the rims alone; part: the miss with the part-filled cells as they are, moved, away, and in how many draws each is the best. TOLD: past nought AND past what right roofs ask for (K["right"], the class's own)"""
     from scipy import stats
     on = np.arange(len(S)) if on is None else np.flatnonzero(on); on = on[H["weight"][j][on] > 0]; tile, a = np.unique(H["pair"][on, 0], return_inverse=True); piece, b = np.unique(H["pair"][on, 1], return_inverse=True)
     if len(tile) < 4 or not len(on) or H["spots"][on].sum() < K["piece"]:
@@ -346,8 +348,8 @@ def fitted(S, H, j, K, on=None, draws=None):
         w = (g.multinomial(len(tile), np.full(len(tile), 1 / len(tile)))[a.ravel()] * g.multinomial(len(piece), np.full(len(piece), 1 / len(piece)))[b.ravel()]).astype(float)
         if (w * W).sum() > 0:
             x, _, c, q = find(w); got.append(x); better += c < 0; first[q.argmin()] += 1; n += 1
-    got = np.array(got); wide = TG.wider(H["pair"][on, 1], H["stake"][on] + 1e-9) if len(piece) > 1 else 3.; own = K["off"] ** 2 + (math.radians(K["aim"]) * H["dist"]) ** 2; V = np.cov(got[:, :2].T) * wide ** 2 + np.eye(2) * own; sd = np.sqrt(got.var(0, ddof=1) * wide ** 2 + own); u = v[:2]; far = 100 / math.sqrt(max(W.sum(), 1e-9)); rt = lambda e: far * math.sqrt(max(e, 0))  # noqa: E731
-    return dict(d=float(v[0]), r=float(v[1]), d0=float(v[2]), r0=float(v[3]), sd=sd.tolist(), V=V, lo=(v - 1.96 * sd).tolist(), hi=(v + 1.96 * sd).tolist(), told=[bool(abs(x) > 1.96 * y) for x, y in zip(v, sd)], either=bool(stats.chi2.sf(float(u @ np.linalg.solve(V, u)), 2) < .05), miss=[rt(f[zd, zr]), rt(f.min()), rt(f[:, zr].min()), rt(f[zd].min())], height=better / max(1, n), part=[rt(x) for x in by], parts=(first / max(1, n)).tolist(),
+    got = np.array(got); wide = TG.wider(H["pair"][on, 1], H["stake"][on] + 1e-9) if len(piece) > 1 else 3.; own = K["off"] ** 2 + (math.radians(K["aim"]) * H["dist"]) ** 2; V = np.cov(got[:, :2].T) * wide ** 2 + np.eye(2) * own; sd = np.sqrt(got.var(0, ddof=1) * wide ** 2 + own); due = K.get("right", np.zeros(4)); x = np.clip(v, np.minimum(0, due), np.maximum(0, due)); u = v[:2] - np.stack(np.meshgrid(np.linspace(0, due[0], 9), np.linspace(0, due[1], 9)), -1).reshape(-1, 2); far = 100 / math.sqrt(max(W.sum(), 1e-9)); rt = lambda e: far * math.sqrt(max(e, 0))  # noqa: E731
+    return dict(d=float(v[0]), r=float(v[1]), d0=float(v[2]), r0=float(v[3]), sd=sd.tolist(), V=V, lo=(v - 1.96 * sd).tolist(), hi=(v + 1.96 * sd).tolist(), told=[bool(a > 1.96 * b) for a, b in zip(np.abs(v - x), sd)], either=bool(stats.chi2.sf(float(np.einsum("ki,ki->k", u, np.linalg.solve(V, u.T).T).min()), 2) < .05), miss=[rt(f[zd, zr]), rt(f.min()), rt(f[:, zr].min()), rt(f[zd].min())], height=better / max(1, n), part=[rt(x) for x in by], parts=(first / max(1, n)).tolist(),
                 pieces=len(piece), tiles=len(tile), spots=int(H["spots"][on].sum()), edge=[bool(abs(x) > y - .03) for x, y in zip(v, (K["most"], 1., K["most"], 1.))], thin=len(piece) < 3)
 
 
@@ -382,7 +384,7 @@ def told(o):
 
 def stand(L, G, A, H, S, parts, K, nm, zone, say):
     """2. HOW TALL AND HOW WIDE THE ROOFS STAND -> dict; use: the roof that fits best (height, rims, part-filled cells) for part 4"""
-    P = H["pair"]; O = dict(lines=H["every"], heard=len(H["k"]), told=H["told"]); fit = lambda j=0, on=None, draws=None: fitted(S, H, j, K, on, draws); w = fit(); O["whole"] = w; sets = np.unique(P[:, 0] // 10 ** 6)  # noqa: E731
+    K = dict(K, right=A["roof"].right); P = H["pair"]; O = dict(lines=H["every"], heard=len(H["k"]), told=H["told"]); fit = lambda j=0, on=None, draws=None: fitted(S, H, j, K, on, draws); w = fit(); O["whole"] = w; sets = np.unique(P[:, 0] // 10 ** 6)  # noqa: E731
     if w is None:
         say(f"  {nm}: {H['every']:,} lines past its roofs, too few spots of sky from too few places to say how tall they stand."); return O
     m = w["miss"]; say(f"  {nm.upper()}, {H['every']:,} lines from {K['up']:.0f} degrees up that its roofs' height or rims could change ({pc(H['told'], 0)}% of them could be asked), {w['spots']:,} spots of {K['spot']:.0f} degrees from {w['tiles']} tiles, {w['pieces']} pieces of roof, {H['dist'] * FT:.0f} ft off on the average: {told(w)}.")
@@ -395,7 +397,7 @@ def stand(L, G, A, H, S, parts, K, nm, zone, say):
     O["sets"] = {L["names"][int(s)]: fit(on=P[:, 0] // 10 ** 6 == s) for s in sets}
     for n, x in O["sets"].items():
         say(f"    by {n} alone: {told(x)}.")
-    O["near"], O["far"] = fit(on=P[:, 2] == 1), fit(on=P[:, 2] == 0); say(f"    from nearer than {K['far'] * FT:.0f} ft: {told(O['near'])}.  From farther: {told(O['far'])}.")
+    O["near"], O["far"] = fit(on=P[:, 2] == 1), fit(on=P[:, 2] == 0); say(f"    from nearer than {K['far'] * FT:.0f} ft: {told(O['near'])}."); say(f"    from farther: {told(O['far'])}.")
     lab = P[:, 1] % 1000; O["each"] = []
     for b in np.unique(lab[lab > 0]):                             # roof by roof, the height alone
         x = fitted(S, H, 0, {**K, "piece": 4 * K["piece"]}, lab == b, 60)
@@ -471,7 +473,7 @@ def judge(frames, grid, evidence, out, maps, twin_map=None, K=None, lockbox=Fals
     say("1. WHAT THE CELLS ARE, and what light they stop that the pictures let through.")
     for nm, i, n, m in who:
         O["maps"][nm] = dict(cells=cells_say(L, G, zone, fold, nm, m, i, cols, stood, K, lockbox, say))
-    say(f"[{time.time() - t0:4.0f} s] 2. HOW TALL AND HOW WIDE THE ROOFS STAND: tried lower and higher by up to {K['most'] * FT:.1f} ft, their rims in and out by up to 3.3. + is too tall, too wide; - too low, too narrow.")
+    say(f"[{time.time() - t0:4.0f} s] 2. HOW TALL AND HOW WIDE THE ROOFS STAND: tried lower and higher by up to {K['most'] * FT:.1f} ft, their rims in and out by up to 3.3. + is too tall, too wide; - too low, too narrow. ROOFS THAT ARE RIGHT ASK FOR SOMETHING ALL THE SAME: metre cubes whose tops are right on the average for {ft(Cubes.right[2])} ft, roofs by height for {ft(Heights.right[2])}; the words are given only past that.")
     for nm, i, n, m in who:
         o = O["maps"][nm]; a, k = (m["bare"], m["kind"]) if i == 0 else (m["bare_lidar"], m["kind_lidar"]); forms = [("cubes", taken_apart(G, cols, a, k, K))] + ([("heights", taken_apart(G, cols, a, k, K, m["roofs"], m["roofs"]["left"][i]))] if m["roofs"] else []); o["A"] = dict(forms)
         for f, A in forms:
