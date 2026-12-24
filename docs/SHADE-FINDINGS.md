@@ -1810,6 +1810,14 @@ be that alone. Applied everywhere, 0.35 adds more doubtful building than real. T
 leaf-off flight with trees over the roof) may be one that a split change gated on an outline would serve; NOT TRIED,
 and it would make Overture a source of the shared rule, which is the owner's call. Nothing changed in the rule.
 
+THE FOOTPRINT CHECK ABOVE DOES NOT SETTLE IT (the owner, 2026-12-23): "Overture is a very poor yard stick to compare
+with... they were close sometimes, but could be wildly off other times... And have a tendency to miss outbuildings."
+Outbuildings and roof edges under trees are just what the split change picks up, so its conclusion ("adds more doubtful
+building than real") is withdrawn; the counts stand only as counts against Overture. Instead the owner judges the
+patches by eye: the 33 largest patches that 0.35 adds (669 of 791 columns, 11 lots), each on the county's and Mapbox's
+photos with a side view of the laser's points. What the page shows: building, a building's edge, tree or plant,
+something else, can't tell. RESULT PENDING. Nothing changed in the rule.
+
 ### 38. The lidar refined by a yard walk: a fused file, the walk saying where, the lidar how dense (2026-11-23)
 
 The owner: "I do actually want the AR to override/correct/refine the lidar. The lidar is coarse, messes up the edges
