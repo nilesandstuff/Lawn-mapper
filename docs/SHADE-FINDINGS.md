@@ -1852,7 +1852,8 @@ None is called building in the 75 sq ft known to hold none (too little to say mu
 under crowns (why 10, kept from the same patch in step 3) as neighbours: a first run of it that did not found nothing.
 ON THE OWNER'S ANSWERS the building columns stay 150 at every reach and the tree ones go 0 (1 column), 29 (2), 29 (3),
 57 (5; of 184); without why 10, 89 of the 150. So one column it is, if it ships. It would also call the C74 pergola a
-solid building (79 columns; today 0 of them). Awaiting the owner; nothing changed in the rule.
+solid building (79 columns; today 0 of them). PARKED BY THE OWNER (2026-12-23): "let
+the core session keep working and then we'll revisit it when core is done". Nothing changed in the rule.
 
 THE RULE AS SHIPPED IS WRONG IN PLACES TOO (the owner, the same evening: "some of the blue outlines also had issues",
 blue being what is called building today). One kind found: on the 11 lots, 9 building patches of 8 columns or more have
