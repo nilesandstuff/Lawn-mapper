@@ -496,7 +496,7 @@ def density(L, G, zone, fold, one_, fill, verdict, K, lockbox=False, say=print, 
         say(f"  Too few patches: {N}."); return dict(ok=False)
     tl, tp = R["tau"][g, 0, 0].astype(np.float64), R["tau"][g, 0, 2].astype(np.float64); pic = P["pic"]; mean = lambda x: np.bincount(at, v * x, N) / W  # noqa: E731
     up = np.repeat(np.where(np.isfinite(G["ground"]), G["ground"], np.nanmedian(G["ground"])).ravel(), n); hi = (G["z0"] + (np.tile(np.arange(n), G["h"] * G["w"]) + .5) * G["dz"] - up) * FT
-    split = {"all of it": [np.ones(len(own), bool)], "by the twin's word": [verdict == j for j in (1, 3, 0)] if verdict is not None else [], "by height": [hi < 15, (hi >= 15) & (hi < 30), hi >= 30]}; label = {"by the twin's word": ["plant there", "empty air there", "nothing said"], "by height": ["under 15 ft", "15-30 ft", "over 30 ft"], "all of it": ["all"]}
+    split = {"all of it": [np.ones(len(own), bool)], "by the twin's word": [verdict == j for j in (1, 3, 0)] if verdict is not None else [], "by height": [hi < 15, (hi >= 15) & (hi < 30), hi >= 30], "by how much of the cell they filled": [fill < .2, (fill >= .2) & (fill < .6), fill >= .6], "by the density it was given": [np.abs(one_["bare"] / np.maximum(fill, 1e-6) - 2.3) > .02, np.abs(one_["bare"] / np.maximum(fill, 1e-6) - 2.3) <= .02]}; label = {"by the twin's word": ["plant there", "empty air there", "nothing said"], "by height": ["under 15 ft", "15-30 ft", "over 30 ft"], "all of it": ["all"], "by how much of the cell they filled": ["under a fifth", "to three fifths", "more"], "by the density it was given": ["a lidar crown's near it", "a dense shrub's"]}
     span = lambda s, j: f"{float(np.ravel(s['at'])[j]):.2f} ({max(0, float(np.ravel(s['lo'])[j])):.2f} to {float(np.ravel(s['hi'])[j]):.2f})"; O = dict(ok=True, cells=int(own.sum()), patches=N)  # noqa: E731
     def fit(T, w, weigh, al):                                 # one kind of plant at a time, the others held, round after round
         b = np.full(T.shape[1], .5)
@@ -520,7 +520,7 @@ def density(L, G, zone, fold, one_, fill, verdict, K, lockbox=False, say=print, 
         for x in (0, .15, .3, .5, .8, 1.2, 2.3):
             j = np.interp(x, GRID_B, np.arange(len(GRID_B))); i = min(int(j), len(GRID_B) - 2); d = D[:, i] * (1 - j + i) + D[:, i + 1] * (j - i); row.append(f"{x:g}: {100 * d.mean():+.1f}, {pc(np.abs(d).mean())} | {100 * d[q].mean():+.1f}, {pc(np.abs(d[q]).mean())}")
         say("    The light less the pictures', and the error a patch, over all the patches | over those with 2% or more in question: " + "; ".join(row) + ".")
-    for what in ("by the twin's word", "by height"):
+    for what in list(split)[1:]:
         if not split[what]:
             continue
         T = through(split[what]); hs = np.stack([mean(1 - np.exp(-.5 * T[:, j])) for j in range(T.shape[1])], 1); parts = []; al = 1.
@@ -708,7 +708,9 @@ def photos(out, grid, walks, K=None, jobs=3, say=print):
             work.append((x, p))
     if len(work) < len(P):
         say(f"  MIND: {len(P) - len(work)} photos' cameras could not be found again.")
-    with ProcessPoolExecutor(int(jobs)) as ex:
+    say(f"[{time.time() - t0:4.0f} s] {len(work):,} photos with a sky, to be read block by block")
+    # (fresh processes, not copies of this one: on the real photos (2026-12-24) the copies stood still for 45 minutes, gather had used the picture library, whose threads a copy does not have)
+    with ProcessPoolExecutor(int(jobs), mp_context=__import__("multiprocessing").get_context("spawn")) as ex:
         got = list(ex.map(one_photo, [(x[1], x[2], p[1], p[2], p[3], p[5], S, dict(SM.SHARE)) for x, p in work], chunksize=4))
     looks = [dict(g, C=p[0], set=x[0], t=x[3]) for (x, p), g in zip(work, got) if g is not None]
     if not looks:

@@ -149,7 +149,7 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
     [ -n "${ASKED:-}" ] || WALKS="$FIVE"; node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' '*/key-*.sem' '*/key-*.yk' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1)
     for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; [ -n "$Y" ] && [ ! -f "$P/yard-kinds.json" ] && cp "$Y" "$P/"; ARGS+=(--walk "raw-$W" "$P"); done
     bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
-    python -I scan/tools/tune_gap.py photos "gapphotos-$RUN.npz" grid "${ARGS[@]}" 2>&1 | cut -c1-890; [ -f "gapphotos-$RUN.npz" ] && { TUNE=(--tune "gapphotos-$RUN.npz"); node scan/tools/tune-r2.mjs put "gapphotos-$RUN.npz"; }; rm -rf pics
+    timeout 1800 python -I -u scan/tools/tune_gap.py photos "gapphotos-$RUN.npz" grid "${ARGS[@]}" 2>&1 | cut -c1-890; [ -f "gapphotos-$RUN.npz" ] && { TUNE=(--tune "gapphotos-$RUN.npz"); node scan/tools/tune-r2.mjs put "gapphotos-$RUN.npz"; }; rm -rf pics
   fi
   echo "=============================================================="
   if [ -n "${DENSE:-}" ]; then
