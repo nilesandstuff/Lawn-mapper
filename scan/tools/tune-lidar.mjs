@@ -84,17 +84,18 @@ async function patched(dir, name, value) {
   return import(pathToFileURL(f).href);
 }
 
-/* THE FEATURES SESSION'S GATE (its SHADE-FINDINGS 37, 2026-12-23), a rule and not a number, so it is written into the copy: a solid patch split between today's SOLID_TREE_SPLIT and
-   `value`, that no other test refuses, stays a building when a column of it is within `apart` columns (1: sides or corners) of a building that passed step 3 without this. */
+/* THE FEATURES SESSION'S GATE (its SHADE-FINDINGS 37, 2026-12-23), a rule and not a number, so it is written into the copy, word for word as they sent it: in step 3, after a patch
+   is set to solid tree for its split alone and splits under `value`, it is noted; before step 4 a noted patch any column of which lies within `apart` columns (1: sides or corners) of a
+   building column as step 3 left them (a roof kept under a crown, why 10, counts, this very patch's too) is a building, its columns why 2. */
 export const GATE = 'SPLIT_GATED';
 async function gated(dir, value, apart = 1) {
   const at = join(ROOT, 'public/shade/structures.js'); let s = readFileSync(at, 'utf8');
   const swap = (a, b) => { if (s.split(a).length !== 2) throw new Error(`structures.js no longer reads "${a.slice(0, 60)}": the gate's trial no longer fits it`); s = s.replace(a, () => b); };
-  swap("    if (!reason) continue;\n", "    if (!reason) continue;\n    if (reason === 5 && m / a < " + value + " && patch.length >= SOLID_SPECK_M2 && !(patch.length < SOLID_TREE_MAX_M2 && rough >= SOLID_TREE_ROUGH_M)) { gatedPatches.push(patch); continue; }\n");
-  swap("  const seen = new Uint8Array(N);\n  for (let s0 = 0; s0 < N; s0++) {\n    if (kind[s0] !== BUILDING || seen[s0]) continue;\n    const patch = [s0];", "  const seen = new Uint8Array(N), gatedPatches = [];\n  for (let s0 = 0; s0 < N; s0++) {\n    if (kind[s0] !== BUILDING || seen[s0]) continue;\n    const patch = [s0];");
-  swap("  /* 4. Eaves (decided", `  { const inGate = new Uint8Array(N); for (const p of gatedPatches) for (const k of p) inGate[k] = 1;
-    const stay = gatedPatches.map((p) => p.some((k) => { const x = k % w, y = (k / w) | 0; for (let dy = -${apart}; dy <= ${apart}; dy++) for (let dx = -${apart}; dx <= ${apart}; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx; if (kind[j] === BUILDING && !inGate[j]) return true; } return false; }));
-    gatedPatches.forEach((p, i) => { if (stay[i]) return; const keep = roofFloor ? roofUnderCrown(p, st, w) : null; for (const k of p) { if (keep?.has(k)) { why[k] = 10; continue; } kind[k] = SOLID_TREE; why[k] = 5; } }); }
+  swap('      kind[k] = SOLID_TREE; why[k] = reason;\n    }\n', `      kind[k] = SOLID_TREE; why[k] = reason;\n    }\n    if (reason === 5 && m / a < ${value} && !(patch.length < SOLID_SPECK_M2) && !(patch.length < SOLID_TREE_MAX_M2 && rough >= SOLID_TREE_ROUGH_M)) maybe.push(patch);\n`);
+  swap("  const seen = new Uint8Array(N);\n  for (let s0 = 0; s0 < N; s0++) {\n    if (kind[s0] !== BUILDING || seen[s0]) continue;\n    const patch = [s0];", "  const seen = new Uint8Array(N), maybe = [];\n  for (let s0 = 0; s0 < N; s0++) {\n    if (kind[s0] !== BUILDING || seen[s0]) continue;\n    const patch = [s0];");
+  swap("  /* 4. Eaves (decided", `  { const was = kind.slice(), D = ${apart};
+    const by = (k) => { const x = k % w, y = (k / w) | 0; for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && was[yy * w + xx] === BUILDING) return true; } return false; };
+    for (const p of maybe) if (p.some(by)) for (const k of p) if (kind[k] !== BUILDING) { kind[k] = BUILDING; why[k] = 2; } }
   /* 4. Eaves (decided`);
   s = s.replace(/from '(\.\.?\/[^']+)'/g, (_, p) => `from '${pathToFileURL(resolve(at, '..', p)).href}'`);
   const f = join(dir, `structures-gate-${String(value).replace('.', '_')}-${apart}.mjs`); writeFileSync(f, s); return import(pathToFileURL(f).href);
