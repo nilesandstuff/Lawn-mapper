@@ -214,7 +214,9 @@ function leaning(all, cols, X, Y, Z, mine, K) {
   for (const i of edge) B.near(X[i], Y[i], 3.5, (j) => { const d = Z[i] - Z[j]; if (d < 1.5 || cols.nret[j] !== cols.nret[i]) return; const a = (X[j] - X[i]) / d, b = (Y[j] - Y[i]) / d; if (a * a + b * b < 0.14) pairs.push([a, b, i]); });
   const out = [];
   while (out.length < 3 && pairs.length) {
-    let most = 0, at = null; for (const [a, b] of pairs) { const who = new Set(); let x = 0, y = 0, n = 0; for (const [c, d, i] of pairs) if ((c - a) ** 2 + (d - b) ** 2 < 0.035 ** 2) { who.add(i); x += c; y += d; n++; } if (who.size > most) { most = who.size; at = [x / n, y / n, who]; } }
+    /* by the lean's own bins, and of very many pairs some 2,000 asked as the middle: one against all is seconds on a dense lot */
+    let most = 0, at = null; const cell = (v) => Math.floor(v / 0.035) + 16, bins = new Map(), each = Math.ceil(pairs.length / 2000); for (const p of pairs) { const q = cell(p[1]) * 32 + cell(p[0]); if (bins.has(q)) bins.get(q).push(p); else bins.set(q, [p]); }
+    for (let e = 0; e < pairs.length; e += each) { const [a, b] = pairs[e], who = new Set(); let x = 0, y = 0, n = 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) for (const [c, d, i] of bins.get((cell(b) + v) * 32 + cell(a) + u) || []) if ((c - a) ** 2 + (d - b) ** 2 < 0.035 ** 2) { who.add(i); x += c; y += d; n++; } if (who.size > most) { most = who.size; at = [x / n, y / n, who]; } }
     if (!(most >= 5 && most >= 0.25 * edge.length)) break;
     out.push([at[0], at[1], most]); const w = at[2]; pairs = pairs.filter((p) => !w.has(p[2]));
   }
