@@ -1983,6 +1983,32 @@ squares lie scattered and in strips. A cell takes the MEAN correction of the squ
 carries only part of the walks' height. Counts, not a measure of the light or the water. (The lidar's own ground is
 good to about 4 in and averages each 1 m square: these differences are a loose check, not a grade, CLAUDE.md.)
 
+### 39. The October light readings cannot say how dense plant only the walks have is in leaf: 29 of 525 readings pass any (first lot, 2026-12-24)
+
+Asked by the core session of fuse.js PLANT_LEAF_MU (0.5 per metre, from the
+literature; 0 gives the old 2.3). Workflow 35, input `fused`
+(tools/shade-fused-readings.js), run 51538243570: the first lot's lidar model
+and the plants kept by the workflow fused once per density (fusing 10, the
+one number changed in a copy), and the walk of finding 25 (2026-10-17, on
+foot, the only recording inside a walked map's model) judged on each. 525
+readings judged. 1,711 cubes over 954 half-metre cells take that density.
+
+| leaves on | readings it matters to | verdict changes | of those, right at 2.3 | 1 | 0.5 | 0.25 | 0.15 |
+|---|---|---|---|---|---|---|---|
+| 15% | 25 (10 places) | 0 | - | - | - | - | - |
+| 50% | 29 (12) | 8 (3 places) | 3 | 5 | 5 | 5 | 5 |
+| 75% (the calendar's) | 29 (12) | 11 (5) | 5 | 7 | 7 | 8 | 6 |
+| 100% | 28 (12) | 12 (6) | 5 | 5 | 6 | 6 | 7 |
+
+A place is a 16 ft square. TOO FEW TO TELL: at most 12 readings from 6 places
+change, the best and worst densities are 1 to 3 readings apart, and the
+walk's fixes were good to about 10 m. At the 15% of leaves that finding 25's
+readings fitted best, no reading changes at all. So 0.5 is neither supported
+nor contradicted; it still rests on the literature. What would tell: a walk
+with the light sensor in full leaf, in the shade of plant the walks added.
+Not in this: two maps with walks' plants are not among the signed-in maps,
+and the second lot has no light readings.
+
 ## Speculation
 
 - FENCES (2026-10-27, IN USE, unmeasured; fences.js): drawn by the visitor
