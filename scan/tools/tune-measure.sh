@@ -15,6 +15,8 @@
 #   tune-measure.sh gap   made=<map>[+<map>..] sky=<skyframes run> tie=<run> evidence=<score run> [clean=<run>] [graph=<run>] [lockbox=yes] [selftest=yes] [<knob>=<v> ...]
 #                         how much light each made map (now: what the maps are given today) lets through its bare trees, against how much sky the twin's own frames show (tune_gap.py), each map beside the
 #                         first; as=<new>:<map>:<name>=<v>,.. (the name in small letters) a map once more with the fusing's numbers changed; base=<name> the one they are set beside; without sky= judged by the walks' own photos (a lot with no twin); dense=yes instead: how much light the walks' own bare plant stops (tune_gap.py dense), by the frames and (graph=) by the walks' photos, or without sky= by the photos alone;
+#                         lay=<new>:<way>[,<knob>=<v>..] the lidar's returns laid another way (tune-lay.mjs), the lidar alone; thin=<new>:<map>[,<knob>=<v>..] the plant solved for from the walks' photos (tune_thin.py; wants photos= or graph=);
+#                         cross=<map>[,<knob>=<v>..] the same with each walk left out in turn; base=<name>+<name> all of it beside each of those;
 #                         with graph= the walks' own photos too, for the densities to be fitted on. The skyframes run must be of 2026-12-24 or later (its sky block by block)
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
 #   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
@@ -131,7 +133,7 @@ if [ "$WHAT" = skycells ]; then   # the twin's own frames' looks at the sky aske
   tar -cf "skyhigh-$RUN.tar" skyhigh; node scan/tools/tune-r2.mjs put "skyhigh-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made maps' against the pictures' (tune_gap.py)
-  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); LAID=(); THIN=(); CROSS=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; lay=*) LAID+=("${w#*=}") ;; thin=*) THIN+=("${w#*=}") ;; cross=*) CROSS+=("${w#*=}") ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
   # (dense=yes: how dense the walks' own plant is, bare, of the first map, by the twin's frames and by the walks' photos, and no comparing of maps; with no sky=, on a lot with no twin, by the photos alone)
   [ -z "$SK" ] && [ -n "$GRAPH${READ:-}" ] && { ALONE=yes; SK=none; EV=none; TIE=none; }
   TIE="${TIE:-$CLEAN}"; [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$SK" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{0,20}$ ]] || { echo "made=<map>+<map>.. sky=<skyframes run> tie=<run> evidence=<score run> [graph=<run>]"; exit 1; }
@@ -148,8 +150,15 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
     IFS=: read -r N M V <<< "$Q"; [[ "$N" =~ ^[a-z0-9]{1,20}$ && "$M" =~ ^[a-z0-9]{1,20}$ && "$V" =~ ^[a-zA-Z0-9_=.,]+$ ]] || { echo "as=<new name>:<map>:<NAME>=<number>"; exit 1; }
     P="maps-$M"; [ "$M" = now ] && P=grid/grid-plants.json; echo "== $N: $M with $V"; node scan/tools/tune-score.mjs light grid "$P" "light-$N" --set "$V" 2>&1 | cut -c1-890; [ -f "light-$N/light.json" ] || exit 1; MAPS+=(--map "$N" "light-$N")
   done
-  # (base=<name>: the map the others are set beside, else the first of made=)
-  if [ -n "${BASE:-}" ]; then [ -f "light-$BASE/light.json" ] || { echo "no such map: $BASE"; exit 1; }; Q=(--map "$BASE" "light-$BASE"); for ((i = 0; i < ${#MAPS[@]}; i += 3)); do [ "${MAPS[i+1]}" = "$BASE" ] || Q+=("${MAPS[@]:i:3}"); done; MAPS=("${Q[@]}"); fi
+  # (lay=<new name>:<way>[,<knob>=<v>..]: the lidar's returns laid another way, on the first map of made=, the lidar alone unless alone=0 is among its knobs; tune-lay.mjs has the ways)
+  if [ ${#LAID[@]} -gt 0 ]; then
+    if [ -z "${ALONE:-}" ]; then node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1; node scan/tools/tune-score.mjs grid grid2 raw 2>&1 | cut -c1-890; node scan/tools/tune-lay.mjs points grid2 grid 2>&1 | cut -c1-890; rm -rf grid2; fi
+    for Q in "${LAID[@]}"; do
+      N="${Q%%:*}"; V="${Q#*:}"; M="${V%%,*}"; [[ "$N" =~ ^[a-z0-9]{1,20}$ && "$M" =~ ^[a-z]{1,10}$ && "$V" =~ ^[a-z0-9=.,]+$ ]] || { echo "lay=<new name>:<way>[,<knob>=<v>..]"; exit 1; }
+      A=(--way "$M"); [[ "$V" == *alone=* ]] || A+=(--alone 1); [[ "$V" == *,* ]] && for w in $(tr , ' ' <<< "${V#*,}"); do A+=("--${w%%=*}" "${w#*=}"); done
+      echo "== $N: the lidar laid by $V"; node --max-old-space-size=8000 scan/tools/tune-lay.mjs lay grid "light-${MADE%%+*}" "light-$N" "${A[@]}" 2>&1 | cut -c1-890; [ -f "light-$N/light.json" ] || exit 1; MAPS+=(--map "$N" "light-$N")
+    done
+  fi
   # (photos=<an earlier gap run with graph=>: its reading of the photos, not made again)
   if [[ "${READ:-}" =~ ^[a-z0-9]{1,20}$ ]]; then node scan/tools/tune-r2.mjs get got "gapphotos-$READ.npz" > /dev/null || { echo "not read yet: $READ"; exit 1; }; TUNE=(--tune "got/gapphotos-$READ.npz"); GRAPH=""; fi
   if [ -n "$GRAPH" ]; then        # the walks' own photos where that graph has them, as `sky` reads them: to fit on, never to judge by
@@ -158,15 +167,32 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
     bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
     timeout 1800 python -I -u scan/tools/tune_gap.py photos "gapphotos-$RUN.npz" grid "${ARGS[@]}" 2>&1 | cut -c1-890; [ -f "gapphotos-$RUN.npz" ] && { TUNE=(--tune "gapphotos-$RUN.npz"); node scan/tools/tune-r2.mjs put "gapphotos-$RUN.npz"; }; rm -rf pics
   fi
+  # (cross=<map>[,<knob>=<v>..] and thin=<new name>:<map>[,<knob>=<v>..]: the plant solved for from the walks' own photos (tune_thin.py), each walk left out in turn, and as one more map; never by the twin's frames)
+  E_=evidence; [ -n "${ALONE:-}" ] && E_=-
+  for Q in "${CROSS[@]}"; do
+    M="${Q%%,*}"; A=(); [[ "$Q" =~ ^[a-z0-9=.,]+$ && ${#TUNE[@]} -gt 0 && -d "light-$M" ]] || { echo "cross=<map>[,<knob>=<v>..] with photos= or graph="; exit 1; }; [[ "$Q" == *,* ]] && for w in $(tr , ' ' <<< "${Q#*,}"); do A+=("--${w%%=*}" "${w#*=}"); done
+    echo "== $M, each walk left out in turn: $Q"; timeout 2400 python -I -u scan/tools/tune_thin.py cross "${TUNE[1]}" grid $E_ "light-$M" "cross-$RUN-$M.json" "${A[@]}" 2>&1 | cut -c1-890; [ -f "cross-$RUN-$M.json" ] && node scan/tools/tune-r2.mjs put "cross-$RUN-$M.json"
+  done
+  for Q in "${THIN[@]}"; do
+    N="${Q%%:*}"; V="${Q#*:}"; M="${V%%,*}"; A=(); [[ "$N" =~ ^[a-z0-9]{1,20}$ && "$V" =~ ^[a-z0-9=.,]+$ && ${#TUNE[@]} -gt 0 && -d "light-$M" ]] || { echo "thin=<new name>:<map>[,<knob>=<v>..] with photos= or graph="; exit 1; }; [[ "$V" == *,* ]] && for w in $(tr , ' ' <<< "${V#*,}"); do A+=("--${w%%=*}" "${w#*=}"); done
+    echo "== $N: $M solved for by the photos, $V"; timeout 2400 python -I -u scan/tools/tune_thin.py fit "${TUNE[1]}" grid $E_ "light-$M" "light-$N" "${A[@]}" 2>&1 | cut -c1-890; [ -f "light-$N/light.json" ] || exit 1; MAPS+=(--map "$N" "light-$N")
+  done
+  # (base=<name>[+<name>..]: the map the others are set beside, else the first of made=; with more than one, all of it once beside each)
+  judge_() { # <words before the maps...> -- : tune_gap.py judge on every map, beside each base in turn
+    local B I Q J; for B in ${BASE:-${MAPS[1]}}; do
+      [ -f "light-$B/light.json" ] || { echo "no such map: $B"; exit 1; }; Q=(--map "$B" "light-$B"); for ((I = 0; I < ${#MAPS[@]}; I += 3)); do [ "${MAPS[I+1]}" = "$B" ] || Q+=("${MAPS[@]:I:3}"); done
+      J="gap-$RUN.json"; [ "$B" = "${BASE%% *}" ] || [ -z "${BASE:-}" ] || J="gap-$RUN-$B.json"
+      [ -n "${BASE:-}" ] && echo "=== BESIDE $B"; python -I scan/tools/tune_gap.py judge "$1" grid $E_ "$J" "${@:2}" "${Q[@]}" "${KN[@]}" 2>&1 | cut -c1-890; [ -f "$J" ] || exit 1; node scan/tools/tune-r2.mjs put "$J"
+    done; }
+  BASE="${BASE:-}"; BASE="${BASE//+/ }"
   echo "=============================================================="
   if [ -n "${DENSE:-}" ]; then
     F="light-${MADE%%+*}"; [ -n "${ALONE:-}" ] || { echo "== BY THE TWIN'S OWN FRAMES"; python -I scan/tools/tune_gap.py dense "got/skyframes-$SK.npz" grid evidence "dense-$RUN.json" "$F" --twin-map "got/$TIE-twin-map.json" "${KN[@]}" 2>&1 | cut -c1-890; }
     [ ${#TUNE[@]} -gt 0 ] && { echo "== BY THE WALKS' OWN PHOTOS"; python -I scan/tools/tune_gap.py dense "${TUNE[1]}" grid "$([ -n "${ALONE:-}" ] && echo - || echo evidence)" "dense-$RUN-photos.json" "$F" "${KN[@]}" 2>&1 | cut -c1-890; }
     for J in "dense-$RUN.json" "dense-$RUN-photos.json"; do [ -f "$J" ] && node scan/tools/tune-r2.mjs put "$J"; done; exit 0
   fi
-  if [ -n "${ALONE:-}" ]; then python -I scan/tools/tune_gap.py judge "${TUNE[1]}" grid - "gap-$RUN.json" "${MAPS[@]}" "${KN[@]}" 2>&1 | cut -c1-890; [ -f "gap-$RUN.json" ] || exit 1; node scan/tools/tune-r2.mjs put "gap-$RUN.json"; exit 0; fi
-  python -I scan/tools/tune_gap.py judge "got/skyframes-$SK.npz" grid evidence "gap-$RUN.json" --twin-map "got/$TIE-twin-map.json" "${MAPS[@]}" "${TUNE[@]}" "${KN[@]}" 2>&1 | cut -c1-890; [ -f "gap-$RUN.json" ] || exit 1
-  node scan/tools/tune-r2.mjs put "gap-$RUN.json"; exit 0
+  if [ -n "${ALONE:-}" ]; then judge_ "${TUNE[1]}"; exit 0; fi
+  judge_ "got/skyframes-$SK.npz" --twin-map "got/$TIE-twin-map.json" "${TUNE[@]}"; exit 0
 fi
 GRAPH=""
 for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
