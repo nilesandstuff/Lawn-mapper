@@ -34,6 +34,8 @@ THE LOCK BOX (evidence given): fold 3 is in no error told here, by tune_gap's ru
   1.2, in the wood where it told most) and cost nothing to a sixth of a point a spot where none was. Off by default: it has not been asked of a real lot.
 --leaf 1 EMPTIES IN LEAF what the solve empties bare: only a block of which under a tenth is left and under .03 a metre (as thin as bare plant was ever measured, 6.39: .03 to .17), crossed by 40 lines and more from 4 tiles and more, THREE IN TEN OF WHICH SEE CLEAR SKY.
   A crown that is not there bare is not there in June. Off by default: the copy in leaf is otherwise not touched, thinned or not.
+  AND NOTHING THAT STANDS WITHIN A METRE OF THE CELL (`twig`, `stands`): a crown's last twigs let nearly all of the light through bare and read as clear sky, and in June they carry leaves. On the first lot the rule without it took 1.6% of the cells in reach, but 6.2% of what those stop in leaf (2026-12-24); with it, in the wood below, every cell it empties
+  is still a phantom's and 37% of the phantoms' cells go, not 61. THE MAP'S UPDATE RUNS WITHOUT --leaf ALL THE SAME (docs/TWIN-TUNING.md 6.52): no photo here was taken in leaf, and June is not to be changed by bare ones until something in leaf has judged it.
   (The tenth and the lines alone would not do. A third of the lidar's shade is in cubes called solid (6.48): a twentieth of a solid cube is a bare crown as it should be; and beside such cubes, which the solve can thin only so far, it takes a true crown down to nothing to make up for them. On the second reader's two lots
   with such cubes 53 and 77% of the cells so emptied truly held plant, 7 and 3% of all the summer's crowns within the photos' reach, and in the wood below, one cell in ten called solid, 8.5% of all that stands. Asked for clear sky through it as well: none on either, and a thousandth of the wood; and nine tenths of the phantoms' cells it took before still go. No picture in leaf can
   judge this, so it is held to what was seen: nothing is there means that the sky was seen there.)
@@ -103,7 +105,7 @@ KNOBS = dict(
     still=0,                    # 1: that low plant is not solved for either, cell by cell (still_): it stops what it stops, as what is built in part does. For the map's update, whose record says nothing of it and whose fusing never changes it
     add=0, leaf=0, box=0, folds=0, jobs=4)
 ADD = dict(up=2.0, tiles=3, by=.15, of=.7, clear=.95, see=.1, mu=.1, hold=.2)      # --add's rule; mu: the unit its blocks are counted in
-GONE = dict(left=.1, rest=.03, tiles=4, lines=40, clear=.3, sky=.95)               # --leaf's rule: under a tenth of it left, and under so much a metre; seen so often; and three in ten of those lines see clear sky
+GONE = dict(left=.1, rest=.03, tiles=4, lines=40, clear=.3, sky=.95, twig=1., stands=.06)      # --leaf's rule: under a tenth of it left, and under so much a metre; seen so often; three in ten of those lines see clear sky; and no plant that still stands (over `stands` a metre) within `twig` metres of the cell
 LAWN = (27., 45., 65.)                                                             # how high the sun stands where the light on the ground is asked: a winter noon, a spring one, a summer one
 _K = {}
 
@@ -293,7 +295,7 @@ def scan(L, G, m, R, use, K, fold=None, ready=None):
         c = missing(S, B, X, hear, bare, kind, G, K); c &= True if out is None else ~out
         if c.any():
             bare, kind = np.where(c, np.float32(ADD["mu"]), bare), np.where(c, NEW, kind).astype(np.uint8); B = blocks(bare, kind, G, K); S = lines(L, G, bare, B, R, K); X = solve(S, B, hear, K, held(B)); added = np.flatnonzero(c)
-    a = bare.astype(np.float64); a[B["cells"]] *= X["f"][B["inv"]]; a = np.minimum(a, np.maximum(bare, K["cap"])); a[added] = np.where(a[added] > .1 * ADD["mu"], a[added], 0); added = added[a[added] > 0]; kind = m["kind"].copy(); kind[added] = WALKS; return dict(bare=a.astype(np.float32), kind=kind, B=B, S=S, X=X, g=X["g"], added=added, hear=hear, heard=int((hear > 0).sum()))
+    a = bare.astype(np.float64); a[B["cells"]] *= X["f"][B["inv"]]; a = np.minimum(a, np.maximum(bare, K["cap"])); a[added] = np.where(a[added] > .1 * ADD["mu"], a[added], 0); added = added[a[added] > 0]; kind = m["kind"].copy(); kind[added] = WALKS; return dict(bare=a.astype(np.float32), kind=kind, B=B, S=S, X=X, g=X["g"], shape=(G["h"], G["w"], G["nz"], G["dz"]), added=added, hear=hear, heard=int((hear > 0).sum()))
 
 
 def alone(m, F, K):
@@ -383,18 +385,31 @@ def fit(photos, grid, evidence, light, out, K=None, leave=(), say=print):
                 elif i == 0:
                     say(f"  {nm}: {len(P['pic'])} patches, too few to tell anything by.")
     O["lawn"] = on_lawn(grid, G, m, F, say)
-    leaf = np.fromfile(os.path.join(light, "light-fused-leaf.f32"), "<f4"); c = emptied(F); O["gone_in_leaf"] = len(c) if K["leaf"] else 0; over = int(((F["bare"] > leaf + 1e-6) & (m["bare"] > 0)).sum()); O["over_leaf"] = over; seen_ = F["B"]["cells"][F["X"]["asked"][F["B"]["inv"]]]; JUNE = float(leaf[c].sum() / max(leaf[seen_].sum(), 1e-9)); O["june"] = JUNE
-    say(f"  {len(c):,} cells have next to nothing left and were crossed by {GONE['lines']} lines and more from {GONE['tiles']} tiles and more, three in ten of them to clear sky ({pc(len(c) / max(len(seen_), 1), 1)}% of the cells seen from places enough, and {pc(JUNE, 1)}% of what those stop in leaf): " + ("emptied in leaf too." if K["leaf"] else "left as they were in leaf (--leaf 1 empties them there too).") + (f" MIND: {over:,} cells are now denser bare than in leaf." if over else ""))
+    leaf = np.fromfile(os.path.join(light, "light-fused-leaf.f32"), "<f4"); c = emptied(F); O["gone_in_leaf"] = len(c) if K["leaf"] else 0; over = int(((F["bare"] > leaf + 1e-6) & (m["bare"] > 0)).sum()); O["over_leaf"] = over; seen_ = F["B"]["cells"][F["X"]["asked"][F["B"]["inv"]]]; june = lambda c_: float(leaf[c_].sum() / max(leaf[seen_].sum(), 1e-9)); JUNE = june(c); O["june"] = JUNE; any_ = emptied(F, 0)
+    say(f"  {len(c):,} cells have next to nothing left and were crossed by {GONE['lines']} lines and more from {GONE['tiles']} tiles and more, three in ten of them to clear sky, with nothing standing beside them ({pc(len(c) / max(len(seen_), 1), 1)}% of the cells seen from places enough, and {pc(JUNE, 1)}% of what those stop in leaf; within {GONE['twig']:g} m of plant that still stands, and so left for its leaves: {len(any_) - len(c):,} more, with which it were {pc(june(any_), 1)}%): " + ("emptied in leaf too." if K["leaf"] else "left as they were in leaf (--leaf 1 empties them there too).") + (f" MIND: {over:,} cells are now denser bare than in leaf." if over else ""))
     os.makedirs(out, exist_ok=True); [shutil.copy2(os.path.join(light, f), out) for f in os.listdir(light) if f.startswith("light")]; F["bare"].astype("<f4").tofile(os.path.join(out, "light-fused-bare.f32"))
     if K["leaf"] or len(F["added"]):
         leaf = leaf.copy(); leaf[c if K["leaf"] else c[:0]] = 0; leaf[F["added"]] = np.maximum(leaf[F["added"]], F["bare"][F["added"]]); leaf.astype("<f4").tofile(os.path.join(out, "light-fused-leaf.f32")); kind = F["kind"].copy(); kind[m["still"]] = WALKS; kind.tofile(os.path.join(out, "light-fused-kind.u8"))
     j = json.load(open(os.path.join(light, "light.json"))); j["thin"] = O; TG.write(os.path.join(out, "light.json"), j); O["s"] = time.time() - t0; say(f"[{O['s']:4.0f} s] written."); O["F"] = F; return O
 
 
-def emptied(F):
-    """--leaf's cells: those of blocks with next to nothing left that many lines from several places crossed, three in ten of them to clear sky"""
+def near(on, side, up):
+    """The cells within `side` cells across and `up` layers of one that is on (a box; the grid's edge ends it)"""
+    for ax, n in ((0, side), (1, side), (2, up)):
+        o = on.copy()
+        for d in range(1, n + 1):
+            a, b = [slice(None)] * 3, [slice(None)] * 3; a[ax], b[ax] = slice(d, None), slice(None, -d); o[tuple(a)] |= on[tuple(b)]; o[tuple(b)] |= on[tuple(a)]
+        on = o
+    return on
+
+
+def emptied(F, twig=None):
+    """--leaf's cells: those of blocks with next to nothing left that many lines from several places crossed, three in ten of them to clear sky, and that no plant still standing is near: a crown's last twigs let nearly all of the light through bare, and in June they carry its leaves (the first lot, 2026-12-24)"""
     X, B, S = F["X"], F["B"], F["S"]; v = np.repeat(S["v"] * F["hear"], np.diff(S["ptr"])); sky = np.repeat(S["y"] > GONE["sky"], np.diff(S["ptr"])); clear = np.bincount(S["idx"], v * sky, B["n"]) / np.maximum(np.bincount(S["idx"], v, B["n"]), 1e-12); rest = np.bincount(B["inv"], F["bare"][B["cells"]], B["n"]) / np.maximum(1, np.bincount(B["inv"], minlength=B["n"]))
-    return B["cells"][((X["f"] < GONE["left"]) & (rest < GONE["rest"]) & (clear >= GONE["clear"]) & X["asked"] & (X["tiles"] >= GONE["tiles"]) & (X["lines"] >= GONE["lines"]) & (B["what"] < 2))[B["inv"]]]
+    gone = ((X["f"] < GONE["left"]) & (rest < GONE["rest"]) & (clear >= GONE["clear"]) & X["asked"] & (X["tiles"] >= GONE["tiles"]) & (X["lines"] >= GONE["lines"]) & (B["what"] < 2))[B["inv"]]; c = B["cells"][gone]; twig = GONE["twig"] if twig is None else twig
+    if not twig or not len(c):
+        return c
+    h, w, nz, dz = F["shape"]; stands = F["bare"] > GONE["stands"]; stands[c] = False; return c[~near(stands.reshape(h, w, nz), max(1, round(twig / .5)), max(1, round(twig / dz))).ravel()[c]]
 
 
 def on_lawn(grid, G, m, F, say):
@@ -569,8 +584,10 @@ def selftest(say=print):
 
     # ---- WHAT GOES IN LEAF TOO: phantoms, hardly any of what stands
     F, ghost = O["three phantom crowns"]["F"], (O["three phantom crowns"]["m"]["bare"] > sum(true).ravel() + .02); c = emptied(F); t = sum(true).ravel(); say(f"{clock()} --leaf 1 would empty {len(c):,} cells of the wood with phantom crowns in leaf too, {pc(ghost[c].mean(), 0)}% of them phantom; what truly stands in the rest is {pc(t[c].sum() / t.sum(), 2)}% of all that does; of the phantoms' cells {pc(np.isin(np.flatnonzero(ghost), c).mean(), 0)}% go"); assert len(c) > 200 and ghost[c].mean() > .9 and t[c].sum() < .005 * t.sum() and (F["bare"][c] <= GONE["left"] * O["three phantom crowns"]["m"]["bare"][c] + 1e-6).all(), "emptied in leaf what stands"
+    b2 = F["bare"].copy(); h, w, nz, dz = F["shape"]; q, d_ = int(c[len(c) // 2]), round(GONE["twig"] / .5); put_ = q + nz * (d_ if q // nz % w < w - d_ else -d_); b2[put_] = .5; kept = np.setdiff1d(c, emptied({**F, "bare": b2})); r_, c_, l_ = (lambda x: (x // nz // w, x // nz % w, x % nz))(kept); r0, c0, l0 = put_ // nz // w, put_ // nz % w, put_ % nz; side = round(GONE["twig"] / .5); assert q in kept and (np.abs(r_ - r0) <= side).all() and (np.abs(c_ - c0) <= side).all() and (np.abs(l_ - l0) <= max(1, round(GONE["twig"] / dz))).all() and len(emptied(F, 0)) >= len(c), "a twig that stands does not keep the leaves about it, or keeps them farther than it should"
+    say(f"    one twig put {GONE['twig']:g} m from a cell so emptied keeps {len(kept):,} cells about it in leaf; without asking what stands beside them {len(emptied(F, 0)):,} cells would go")
     # ...AND WHERE SOLID CUBES STAND FOR BARE TWIGS (a third of the lidar's shade, 6.48) nothing that stands is taken for gone: by how little is left of it alone it would be
-    r = np.random.default_rng(6); o = row("right, but one cell in ten called solid, --add 1, blocks of 2 m", [np.where((x > .02) & (r.random(x.shape) < .1), 4.6, x) for x in true], add=1, block=2., common=0); was_ = dict(GONE); c = emptied(o["F"]); GONE.update(rest=9., clear=0.); c0 = emptied(o["F"]); GONE.update(was_); lost = [float(t[x].sum() / t.sum()) for x in (c0, c)]
+    r = np.random.default_rng(6); o = row("right, but one cell in ten called solid, --add 1, blocks of 2 m", [np.where((x > .02) & (r.random(x.shape) < .1), 4.6, x) for x in true], add=1, block=2., common=0); was_ = dict(GONE); c = emptied(o["F"]); GONE.update(rest=9., clear=0., twig=0); c0 = emptied(o["F"]); GONE.update(was_); lost = [float(t[x].sum() / t.sum()) for x in (c0, c)]
     say(f"    by a tenth left and the lines alone {len(c0):,} of its cells would go in leaf, {pc(lost[0], 1)}% of all that stands; asked for clear sky through them {len(c):,}, {pc(lost[1], 2)}%"); assert lost[0] > .02 and lost[1] < .003, ("plant that stands is taken for gone where solid cubes stand beside it", len(c0), len(c), lost)
 
     # ---- WHAT IS LEFT OUT IS NOT HEARD: a walk left out, and the lock box, may say what they like

@@ -132,7 +132,7 @@ async function tests() {
     for (const c of [1, 5]) { const i = c * 4 + 2; was.bare[i] = was.leaf[i] = 1; was.kind[i] = 2; bare[i] = 0.5; } const now = { bare, leaf: was.leaf, kind: was.kind }, own = G.ground.slice(); for (let r = 0; r < 4; r++) own.fill(101, r * 8, r * 8 + 4);
     assert.equal(solvedWords({ G, was, now, info }).stats.walks, 2); assert.equal(solvedWords({ G, was: { ...was, ground: own }, now, info }).stats.walks, 1); }
   // AND THE MAP'S UPDATE SOLVES AS THE RECORD CAN HOLD IT: the walks' own low plant left standing (tune_thin.py --still), what no photo saw left alone, what is gone gone in leaf
-  { const { readFileSync } = await import('node:fs'), fit = /tune_thin\.py fit [^|]*?&&/.exec(readFileSync(new URL('../.github/workflows/scan-after-walk.yml', import.meta.url), 'utf8'))?.[0] || ''; for (const k of ['--add 1', '--block 2', '--common 0', '--leaf 1', '--still 1']) assert.ok(fit.includes(k), `the update solves without ${k}`); }
+  { const { readFileSync } = await import('node:fs'), fit = /tune_thin\.py fit [^|]*?&&/.exec(readFileSync(new URL('../.github/workflows/scan-after-walk.yml', import.meta.url), 'utf8'))?.[0] || ''; for (const k of ['--add 1', '--block 2', '--common 0', '--still 1']) assert.ok(fit.includes(k), `the update solves without ${k}`); assert.ok(!fit.includes('--leaf 1'), 'June is not to be changed by photos of bare trees (TWIN-TUNING 6.52)'); }
   console.log('plants-solved: laid the same way or not, what is low by which ground, and how the update solves: ok');
 
   // INTO THE RECORD, AND WHO HANDS IT ON: the words go in last and only when all fits; the page that makes the fused file, the shade page, the server's rebuild and the bench all read them

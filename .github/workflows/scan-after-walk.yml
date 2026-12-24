@@ -264,11 +264,11 @@ jobs:
             # (S3 run 5, 2026-11-26: cast to 12 m with the smoothed depth in the raw one's holes, the two walks both called
             # 3,937 sq ft and agreed on 94.8% of it; as before, 1,128 sq ft and 93.5%. So kept that way. docs/SCAN-PLAN.md 74)
             # THE WALKS' PHOTOS AS A SCANNER, the second half: the fused model of what THIS update made (the plants shaved by the sky, the walls, the ground: this folder's files, never the record the last update kept, so a solve never
-            # stands on a solve) as light, the solve (tune_thin.py, with the numbers judged in 6.46, what is gone for good gone in leaf too, and the walks' own plant under 6.6 ft left standing in every line as it is, for the fusing never changes it), and what it changed as words for the map's record (plants-solved.mjs), which go in
+            # stands on a solve) as light, the solve (tune_thin.py, with the numbers judged in 6.46, June's crowns left as they are (no --leaf 1: 6.52), and the walks' own plant under 6.6 ft left standing in every line as it is, for the fusing never changes it), and what it changed as words for the map's record (plants-solved.mjs), which go in
             # with the walls and the ground just below (surfaces-keep.mjs, into both of the plants files kept above). It waits for the walls: a line that meets a wall the solve knows nothing of would thicken the plant before it
             rm -f "m$n-$FIRST/solved.json"
             if [ -n "$SOLVE" ]; then
-              { timeout 3m node scan/tools/tune-score.mjs light "$SCAN/grid" "m$n-$FIRST" "$SCAN/was" && timeout 6m python -I scan/tools/tune_thin.py fit "$SCAN/photos.npz" "$SCAN/grid" - "$SCAN/was" "$SCAN/now" --add 1 --block 2 --common 0 --leaf 1 --still 1 && timeout 1m node scan/tools/plants-solved.mjs make "$SCAN/grid" "$SCAN/was" "$SCAN/now" "m$n-$FIRST/solved.json" --edits "m$n-edits.json"; } 2>&1 | cut -c1-890 | tee -a after.txt || true
+              { timeout 3m node scan/tools/tune-score.mjs light "$SCAN/grid" "m$n-$FIRST" "$SCAN/was" && timeout 6m python -I scan/tools/tune_thin.py fit "$SCAN/photos.npz" "$SCAN/grid" - "$SCAN/was" "$SCAN/now" --add 1 --block 2 --common 0 --still 1 && timeout 1m node scan/tools/plants-solved.mjs make "$SCAN/grid" "$SCAN/was" "$SCAN/now" "m$n-$FIRST/solved.json" --edits "m$n-edits.json"; } 2>&1 | cut -c1-890 | tee -a after.txt || true
               if [ ! -s "m$n-$FIRST/solved.json" ]; then rm -f "m$n-$FIRST/solved.json"; echo "  THE PLANT AS DENSE AS THE PHOTOS SHOW IT: not solved tonight (the lines above say why); the map goes without." | tee -a after.txt; fi
             fi
             rm -rf "$SCAN"
