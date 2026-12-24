@@ -1816,7 +1816,34 @@ Outbuildings and roof edges under trees are just what the split change picks up,
 building than real") is withdrawn; the counts stand only as counts against Overture. Instead the owner judges the
 patches by eye: the 33 largest patches that 0.35 adds (669 of 791 columns, 11 lots), each on the county's and Mapbox's
 photos with a side view of the laser's points. What the page shows: building, a building's edge, tree or plant,
-something else, can't tell. RESULT PENDING. Nothing changed in the rule.
+something else, can't tell. Nothing changed in the rule.
+
+THE OWNER'S ANSWERS (2026-12-23, all 33; "Very mixed results"; columns are 1 m2):
+
+| Answer | Patches | Columns | Touching what is already building | Standing alone |
+|---|---|---|---|---|
+| building or shed | 3 | 138 | 138 | 0 |
+| edge of a building | 10 | 119 | 102 | 17 |
+| tree or plant | 10 | 184 | 49 | 135 |
+| something else (boats, by the photos) | 2 | 67 | 11 | 56 |
+| can't tell | 8 | 161 | 130 | 31 |
+
+So of the 508 columns the owner could name, 0.35 is right on 257 (51%). 79 of those are one pergola (C74, called
+building): open slats, which the light should not take for a solid roof; without it 178 of 429 (41%).
+WHAT TELLS THEM APART: touching a building. Of the named columns that touch one, 240 of 300 are building; of those
+standing alone, 17 of 208.
+TRIED ON THE SAME ANSWERS, in a scratch copy (so it is FITTED to them, not tested by them): 0.25 as shipped, but a solid
+patch split 0.25-0.35 (and not a speck or a small rough one) is kept a building when a column of it is next to a
+building that passed step 3. It adds 230 columns instead of 791: 150 of the owner's 257 building columns, 0 of the 184
+tree ones, 11 boat, 40 can't-tell, 29 not shown. Within two columns instead of one: 278, the same building, 29 tree.
+It needs lots it was not made on before it goes in the shared rule.
+
+THE RULE AS SHIPPED IS WRONG IN PLACES TOO (the owner, the same evening: "some of the blue outlines also had issues",
+blue being what is called building today). One kind found: on the 11 lots, 9 building patches of 8 columns or more have
+a middle height over 12 m (40 ft); one (B31, 60 columns) is a roof found under a crown (why 10, its floor 3.3 m up).
+The other 8 (297 columns, 6 on C22) are most likely all crowns, 12-32 m up. Each starts as 4-28 columns of a dense
+crown's top that pass the flat-roof test (why 1), and the eave and roof-edge steps (why 3, 11) then grow it two to six
+times. Not yet looked at by the owner patch by patch, and other kinds of wrong blue were not searched for.
 
 ### 38. The lidar refined by a yard walk: a fused file, the walk saying where, the lidar how dense (2026-11-23)
 
