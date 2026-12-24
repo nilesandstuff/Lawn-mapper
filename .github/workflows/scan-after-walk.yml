@@ -93,8 +93,8 @@ jobs:
           LAY_FRESH: ${{ inputs.lay == 'fresh' && 'yes' || '' }}
           # and the open sky (6.29): on since 2026-12-23, its rule chosen by the twin's own frames
           SKY_ON: ${{ inputs.sky || 'yes' }}
-          # and the far trees: plant the photos' own depth sees past 13 ft, kept only 15 ft up and more and where no photo ever sees clear sky (6.32, 6.35, 6.40). 'no' until the lock box has been asked
-          FAR_ON: ${{ inputs.far || 'no' }}
+          # and the far trees: plant the photos' own depth sees past 13 ft (to 82), where two walks agree within a foot, kept only 15 ft up and more and where no photo ever sees clear sky (6.32, 6.40, 6.42): on since 2026-12-24, after fusing 10 went live
+          FAR_ON: ${{ inputs.far || '25.1.0' }}
           # and the reference the phone fixes itself to, made again from them (6.24)
           LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
         run: |
