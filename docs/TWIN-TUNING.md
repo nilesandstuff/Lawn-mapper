@@ -892,3 +892,20 @@ READ (make b23; score s25 without the sky's word, s26 with it: the false of both
 NONE PASSES the rule written above. The last takes a fifth of what is false away and loses a hair over the hundredth allowed; the third is better in both counts, more right and fewer false, and its light is farther off on April 10. WHAT STANDS IN THE WAY is the light, and the light is judged here through the 1% of cells
 the twin can speak of. So before any of these is taken the light is to be judged directly, by how much sky comes through the bare trees in the video's frames along the same sightlines as the model's (scan/tools/tune_gap.py, being built): h25a (6.32), s33f and s33a wait for it.
 
+### 6.36 One walk alone against five (M8), and a wood slid by one walk's few branches (S12 make b24; scores s27, s28; clean c2, tie tg9a; 2026-12-23)
+
+WHAT A NEW USER GETS: the second lot's maps made from each of its five walks alone, each where the photos have it (graph g9a), by the update's own steps of today. HARD, against the twin (of 6,991 half-metre cells it saw something in; the lock box out):
+| the walk | found | right | false | ground believed, squares | lawn's light nearer / farther than the lidar alone, June | April 10 |
+|---|---|---|---|---|---|---|
+| the lidar alone | 35% | 2,461 | 726 (23%) | - | - | - |
+| 1796674435810 | 55% | 3,836 | 956 (20%) | 941 | 1.3 / 0.5% | 7.7 / 1.4% |
+| 1796846156385 | 61% | 4,264 | 994 (19%) | 436 | 7.0 / 1.6 | 24.3 / 2.4 |
+| 1796506957481 | 51% | 3,536 | 799 (18%) | 1,365 | 1.7 / 0.0 | 4.9 / 0.3 |
+| 1796332044737 | 49% | 3,440 | 841 (20%) | 988 | 9.8 / 1.0 | 16.9 / 1.7 |
+| 1796247961444 | 57% | 4,012 | 974 (20%) | 194 | 6.9 / 3.8 | 17.1 / 1.6 |
+| all five (k2) | 66% | 4,587 | 980 (18%) | 3,107 | 15.9 / 1.9 | 35.5 / 4.6 |
+So one walk is worth most of the way: half to two thirds of what stands is found where the lidar alone has a third, no more of it false. What more walks buy is the ground (two passes on a square) and the light. (Each stands here where five walks' photos put it; a first walk by itself has its corners only.)
+A FAULT FOUND ON THE WAY. As first scored, walk 1796506957481 alone changed 119,000 cubes where the others change 5,000, and moved the light the wrong way on 5.9% of the lawn. CAUSE: the fusing slides a whole lidar "tree" by up to 6.6 ft to where a walk saw plant, on the word of 12 half-metre cubes; and a "tree" there is
+every crown that touches another, so in a wood it is the wood. MENDED: the walk must have seen plant in a tenth of the tree's cubes where it is put (public/shade/fuse.js SHIFT_SHARE; fusing 8; way back: 0). That map: right 3,227 -> 3,536, June farther 5.9% -> 0.0%. The other four and the five together: the same to the last cube.
+WHAT IS STILL MOVED: two to five lidar columns at a time, nearly the whole of the way allowed. Of six such the twin could judge three: two AGAINST, one nearer on its one side seen. Like 6.25's trial, this says the slide does not earn its keep; it stays until the lock box is opened on the five together.
+
