@@ -680,6 +680,14 @@ def loose_apart(walks):
             m = np.isin(np.asarray(ft[6]), w["loose_pics"])
             if 0 < m.sum() < len(m):
                 cut = lambda k: tuple(np.asarray(x)[k] if np.ndim(x) and len(x) == len(m) else x for x in ft); a["fit"], b["fit"], some = cut(~m), cut(m), True  # noqa: E731
+        pic = w.get("pic")
+        if pic is not None and len(pic) and len(pic) == len(w["e"]) and len(w.get("loose_pics", ())):      # (the cells themselves, for the ways that read those)
+            m = np.isin(np.asarray(pic), w["loose_pics"])
+            if 0 < m.sum() < len(m):
+                some = True
+                for x in ("e", "n", "h", "gy", "used", "rng", "q", "pic", "kind"):
+                    if w.get(x) is not None and len(w[x]) == len(m):
+                        a[x], b[x] = np.asarray(w[x])[~m], np.asarray(w[x])[m]
         if some:
             out[q] = a; own[len(out)] = q; out.append(b)
     return out, own
@@ -700,7 +708,7 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
     walk's spread against the others (80% of their differences within, m)."""
     from scipy import ndimage as _nd
     mode = mode or GROUND_MODE
-    walks, whose = loose_apart(walks) if out is None and mode in ("looks", *FIT_MODES) else (walks, {})
+    walks, whose = loose_apart(walks) if out is None else (walks, {})
     per = {}
     if mode == "looks":
         LOOK_STRETCHES.clear()

@@ -239,6 +239,8 @@ def noise_check():
     os.environ["TUNE_OLD"] = "groundparts"; G2 = SF.terrain_of([w1], 0, 0, 40, 40, mode="looks")[0]; del os.environ["TUNE_OLD"]; assert abs(rise_(G2) - 0.15 * 27 * SF.CELL - 1.8) < 0.05, "one height for both: the step stands"
     pic = np.r_[np.zeros(6000, int), np.ones(6000, int)]; f3 = tuple(np.concatenate([x, y]) for x, y in zip(A_[:3], B_[:3])); w3 = {"fit": f3 + (f3[2], f3[2], f3[2], pic), "loose_pics": np.array([1])}; f4 = two[:3] + (two[2], two[2], two[2], np.zeros(6000, int))
     G = SF.terrain_of([w3, {"fit": f4}], 0, 0, 40, 40, mode="looks")[0]; assert abs(rise_(G) - 0.15 * 27 * SF.CELL) < 0.05, "the same by the pictures' fitted ground"
+    w5 = gw_(0, 6, 1.0); x5 = gw_(6, 12, 2.8); w5 = {k: np.r_[w5[k], x5[k]] for k in w5}; w5["pic"], w5["loose_pics"] = pic, np.array([1])
+    G, off, said, _h, _s = SF.terrain_of([w5, gw_(0, 12, -0.5)], 0, 0, 40, 40, mode="cell"); assert abs(rise_(G) - 0.15 * 27 * SF.CELL) < 0.05 and len(off) == 3, "and by the ground's own cells"
     print("surfaces selftest, a part nothing tied to the other walks: ok")
     # THE DEPTH THAT LOOKED THROUGH A WALL (occluded, docs/SCAN-PLAN.md 133): a camera 5 m from a wall seen near and raw;
     # weaker cells 3 m behind it (the owner's lines in the house) left out; weaker cells in front of it, and the far end
