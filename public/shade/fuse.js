@@ -96,6 +96,25 @@
  *   lidar put them (absolute heights). The tree-gone count and the tree move still read the lidar's own ground: they
  *   judge the lidar's crown in the lidar's place.
  *
+ *   AS DENSE AS THE WALKS' PHOTOS SHOW IT (plants.solved, the core session's, 2026-12-24; docs/TWIN-TUNING.md 6.45, 6.46;
+ *   solvedFromPlants, asSolved): a photo that looks up through a bare tree says how much light comes along each line, and
+ *   where many lines from several places cross a block of plant (2 m a side), how dense that block is can be solved for,
+ *   as a scanner does it (scan/tools/tune_thin.py). The record says, block by block, for the lidar's plant and the walks'
+ *   own apart, what the block should stop; the cells that hold plant there are scaled to it, never past SOLVED_MOST times
+ *   nor SOLVED_CAP a metre; plant is put where many dark lines cross and nothing stood; and a block with next to nothing
+ *   left, crossed by many lines of which three in ten see clear sky, is emptied for good. It is asked of the BARE copy, for every photo there is was taken in
+ *   December: in leaf only what is emptied for good goes too, what is put stands as dense as it does bare, and nothing
+ *   scaled is left less dense in leaf than bare. Not touched: what is built, the ground, the walks' own plant under 6.6 ft
+ *   (no picture looks through it against the sky), and all plant no photo saw from places enough. Done LAST, on the
+ *   finished cells, for that is what the photos were asked about.
+ *     WHAT IS KEPT IS WHAT A BLOCK STOPS IN ALL, not how dense its cells are: a line of sight measures the sum of what
+ *   stands along it and knows nothing of how that is shared out among cells. So when the lidar is laid by another rule
+ *   (fewer cells and denser, or more and thinner, or the same cells with another number) the block's cells are scaled to
+ *   the same sum, and the light along the lines stays what the photos showed. BUT where the lidar was laid by the same rule
+ *   as when it was asked (layingOf) and a block holds less than it did, somebody has taken a part of it away (the shade
+ *   map's eraser, the owner's on a walk's plants): then what is left keeps the factor it was given, and the part taken away
+ *   is not pressed into the rest.
+ *
  * muOn (the summer copy) is fused the same way; what the walk adds takes that copy's own density of a crown near it, or unlent's.
  */
 import { toMerc, mercScale } from './ept.js';
@@ -103,8 +122,12 @@ import { leafOfMs, LEAF_ON } from './las.js';
 import { SOLID_MU } from './canopy.js';
 import { walkGroundM, fuseGround, FROM, GROUND_NOT_SEEN } from '../lib/walk-ground.js';
 
+/* AS DENSE AS THE WALKS' PHOTOS SHOW IT (plants.solved, above; core session, 2026-12-24). 1: read. 0, THE WAY BACK: not read, and the fusing's version goes back to 10 with it, so that every kept file is made again without it */
+export const SOLVED_READ = 1;
+export const SOLVED_MOST = 4;         // no cell is made so many times as dense as it was and more (tune_thin.py `most`)
+export const SOLVED_CAP = 2.3;        // ...nor past so much a metre (its `cap`; a cell that is denser already is not thickened)
 /** The fusing's own build, written into meta.fused.version: bump it whenever what fuseModel makes changes. */
-export const FUSE_VERSION = 10; // 10: the density of a lidar cube's open part is gone, not pressed into the rest, and a cube over half open is emptied (OPEN_KEEPS, OPEN_TAKES). 9: plant only the walks have, high up, no longer as dense as a hedge (PLANT_BARE_MU, PLANT_LEAF_MU). 8: a tree is moved only when the walk saw a tenth of it (SHIFT_SHARE). 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
+export const FUSE_VERSION = SOLVED_READ ? 11 : 10; // 11: the plant as dense as the walks' photos show it, where the record says so (plants.solved); a record without it comes out as by 10 to the last bit. 10: the density of a lidar cube's open part is gone, not pressed into the rest, and a cube over half open is emptied (OPEN_KEEPS, OPEN_TAKES). 9: plant only the walks have, high up, no longer as dense as a hedge (PLANT_BARE_MU, PLANT_LEAF_MU). 8: a tree is moved only when the walk saw a tenth of it (SHIFT_SHARE). 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
 export const FUSE_SUB = 2;            // half-metre cells per lidar metre
 export const PLANT_TRUST_M = Infinity; // no cap on the walk's heights (the owner, 2026-11-23)
 export const PLANT_MU = 2.3;          // a cube of plant the lidar did not see: stops 90% of the light a metre
@@ -330,6 +353,105 @@ export async function walkGroundFromCover(cover, origin, grid, { inflate = null 
   return { w: gw, h: gh, walk, trust, cellOf, believed, fix: { ok: true, offsetM: fx.zeroM, believed: true } };
 }
 
+/** By what rule, how fine, from which flight and set how far over (its shift onto the photo, to the decimetre) a lidar file's plant was laid. Two files that say the same differ only by where their grid begins and by what somebody has erased. */
+export const layingOf = (meta) => { const m = mercScale(meta?.grid?.lat ?? 0), at = (v) => Math.round(10 * v * m) / 10 || 0, by = meta?.lidar?.shift; return [meta?.build ?? 0, meta?.layers?.dz ?? 1, Math.round(1000 * (meta?.grid?.cell ?? 1) * m) / 1000, meta?.lidar?.name || '', Array.isArray(by) ? by.map(at).join() : ''].join('|'); };
+
+/* A density as a byte (plants.solved): 0 nothing, 254 `top`, and half of it every `steps` under that: 20 a doubling is a step of 3.5%, so no number is more than 1.8% off, down to a 6,000th of `top`. 255 is no number: "gone for good". */
+export const SOLVED_STEPS = 20;
+export const solvedCode = (v, top, steps = SOLVED_STEPS) => (v > 0 ? Math.max(1, Math.min(254, Math.round(254 + steps * Math.log2(v / top)))) : 0);
+export const solvedValue = (code, top, steps = SOLVED_STEPS) => (code > 0 && code < 255 ? top * 2 ** ((code - 254) / steps) : 0);
+
+/**
+ * How dense the walks' photos show the bare plant to be (plants.solved, docs/MAPS.md; made by scan/tools/plants-solved.mjs), laid on the fused grid: which of its blocks each
+ * half-metre column falls in, and what is asked of each block. By the metres of the map's point, never by the cells of the lidar model it was solved on, whose grid may begin
+ * elsewhere the next time; its heights are the lidar's own metres (over the sea), not over the ground, for the lidar's cubes are too. null: nothing asked, not a record this
+ * fusing knows, or one that cannot be read. Async: the bytes are deflated (zlib).
+ */
+export async function solvedFromPlants(solved, origin, grid, { inflate = null } = {}) {
+  const s = solved;
+  if (!SOLVED_READ || s?.v !== 1 || !(s.w > 0) || !(s.h > 0) || !(s.layers > 0) || !(s.cellM > 0) || !(s.layerM > 0) || !Number.isFinite(s.e0) || !Number.isFinite(s.n0) || !Number.isFinite(s.zM) || !((s.steps ?? SOLVED_STEPS) > 0)) return null;
+  const unpack = async (b64) => {
+    if (!b64) return new Uint8Array(0);
+    const raw = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    return inflate ? inflate(raw) : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  };
+  const n = s.w * s.h * s.layers, [side, deep] = s.sub || [4, 2], maskBytes = Math.ceil((side * side * deep) / 8), T = s.tops || {};
+  /* the blocks marked, numbered from 1 in the order their numbers come in */
+  const number = (bits, m) => { const o = new Int32Array(m); let k = 0; for (let q = 0; q < m; q++) if (bits[q >> 3] & (1 << (q & 7))) o[q] = ++k; return [o, k]; };
+  const bits = await unpack(s.at), by = await unpack(s.by), to = await unpack(s.to), putBits = await unpack(s.putAt), putCells = await unpack(s.putCells), putMu = await unpack(s.putMu);
+  if (bits.length < Math.ceil((2 * n) / 8) || (putBits.length && putBits.length < Math.ceil(n / 8))) return null;
+  const [slot, blocks] = number(bits, 2 * n), [put, puts] = number(putBits, putBits.length ? n : 0);
+  if (by.length < blocks || to.length < blocks || putCells.length < puts * maskBytes || putMu.length < puts) return null;
+  const any = new Uint8Array(s.w * s.h);
+  for (let q = 0; q < s.w * s.h; q++) for (let l = 0; l < s.layers && !any[q]; l++) if (slot[q * s.layers + l] || slot[n + q * s.layers + l] || put[q * s.layers + l]) any[q] = 1;
+  const col = new Int32Array(grid.w * grid.h).fill(-1), at = new Uint8Array(grid.w * grid.h), cy = grid.cellY || grid.cell;
+  const sw = toMerc(fromLocal(origin, [s.e0, s.n0])), ne = toMerc(fromLocal(origin, [s.e0 + s.w * s.cellM, s.n0 + s.h * s.cellM]));
+  for (let r = 0; r < grid.h; r++) {
+    const v = ((grid.y1 - (r + 0.5) * cy - sw[1]) / (ne[1] - sw[1])) * s.h, R = Math.floor(v);
+    if (R < 0 || R >= s.h) continue;
+    for (let c = 0; c < grid.w; c++) {
+      const u = ((grid.x0 + (c + 0.5) * grid.cell - sw[0]) / (ne[0] - sw[0])) * s.w, C = Math.floor(u);
+      if (C < 0 || C >= s.w || !any[R * s.w + C]) continue;
+      col[r * grid.w + c] = R * s.w + C; at[r * grid.w + c] = Math.floor((v - R) * side) * side + Math.floor((u - C) * side);
+    }
+  }
+  const nums = (b, m, top) => Float32Array.from({ length: m }, (_, q) => solvedValue(b[q], top, s.steps));
+  return {
+    n, layers: s.layers, layerM: s.layerM, cellM: s.cellM, zM: s.zM, deep, maskBytes, col, at, slot, put, blocks, puts, putCells,
+    gone: Uint8Array.from({ length: blocks }, (_, q) => (by[q] === 255 ? 1 : 0)), by: nums(by, blocks, T.by || SOLVED_MOST), to: nums(to, blocks, T.to || SOLID_MU), putMu: nums(putMu, puts, T.put || SOLVED_CAP),
+    laid: s.on?.laid ?? null, fuse: s.on?.fuse ?? null, on: s.on || null,
+  };
+}
+
+/**
+ * The finished cells as dense as the photos show them (AS DENSE AS THE WALKS' PHOTOS SHOW IT, above): mu and muOn changed where they lie. A cell is the lidar's plant when the
+ * lidar has any in its metre cube, as placed, else the walks' own (tune-score.mjs writeLight says it so, and the solve was asked of cells so called).
+ */
+function asSolved(s, { mu, muOn, muL, ground, hard, built, builtKind, w, h, nz, z0, dz, cellM, laying }) {
+  const same = s.laid === laying && s.fuse === FUSE_VERSION; // laid as it was when it was asked: a block that stops less now has lost a part to somebody's eraser
+  const layer = new Int32Array(nz).fill(-1), low = new Uint8Array(nz), S = FUSE_SUB, cells = ((s.cellM / cellM) ** 2 * s.layerM) / dz, sum = same ? null : new Float64Array(s.blocks);
+  for (let l = 0; l < nz; l++) { const u = (z0 + (l + 0.5) * dz - s.zM) / s.layerM, L = Math.floor(u); if (L >= 0 && L < s.layers) { layer[l] = L; low[l] = Math.floor((u - L) * s.deep); } }
+  const lidars = (f, l) => { const c = f % w, r = (f / w) | 0, o = (r - (r % S)) * w + c - (c % S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (muL[(o + y * w + x) * nz + l] > 0) return true; return false; };
+  const each = (plant, nothing) => {
+    for (let f = 0; f < w * h; f++) {
+      const q = s.col[f];
+      if (q < 0) continue;
+      const g = ground[f], roof = hard(f), wall = built && builtKind[f] % 100 === 4 ? built.solidTop[f] : 0, deck = built && builtKind[f] && built.open[f] > 0 && built.openTop[f] > 0 ? Math.floor((g + built.openTop[f] - 0.01 - z0) / dz) : -1;
+      for (let l = 0; l < nz; l++) {
+        const L = layer[l];
+        if (L < 0 || z0 + (l + 1) * dz <= g || (wall > 0 && z0 + l * dz < g + wall) || l === deck) continue; // under the ground, a wall the walks saw, a deck's boards
+        const a = q * s.layers + L, ours = s.slot[a], walks = s.slot[s.n + a], p = s.put ? s.put[a] : 0;
+        if (!ours && !walks && !p) continue;
+        const i = f * nz + l, v = mu[i], up = z0 + (l + 0.5) * dz - g;
+        if (v > 0) {
+          if (roof && v >= SOLID_MU * 0.5) continue; // a roof, a shed
+          const k = lidars(f, l) ? ours : up >= PLANT_LOW_M ? walks : 0;
+          if (k) plant(i, k - 1, v);
+        } else if (p && nothing && up >= PLANT_LOW_M) {
+          const b = low[l] + s.deep * s.at[f];
+          if (s.putCells[(p - 1) * s.maskBytes + (b >> 3)] & (1 << (b & 7))) nothing(i, p - 1, f);
+        }
+      }
+    }
+  };
+  if (!same) each((i, k, v) => { sum[k] += v; });
+  const did = { laid: same ? 'as it was asked' : 'anew since', blocks: s.blocks, thinner: 0, denser: 0, gone: 0, put: 0, on: s.on }, puts = new Uint8Array(w * h);
+  let was = 0, is = 0;
+  each((i, k, v) => {
+    was += v;
+    if (s.gone[k]) { mu[i] = 0; if (muOn) muOn[i] = 0; did.gone++; return; }
+    const by = Math.min(SOLVED_MOST, same ? s.by[k] : (s.to[k] * cells) / sum[k]), a = by > 1 ? Math.min(v * by, Math.max(v, SOLVED_CAP)) : v * by;
+    if (a < v) did.thinner++; else if (a > v) did.denser++;
+    mu[i] = a; is += a;
+    if (muOn && muOn[i] < mu[i]) muOn[i] = mu[i];
+  }, (i, k, f) => {
+    mu[i] = s.putMu[k]; is += mu[i]; if (muOn && muOn[i] < mu[i]) muOn[i] = mu[i];
+    did.put++; puts[f] = 1;
+  });
+  did.stops = was > 0 ? Math.round((1000 * is) / was) / 1000 : null; // what the blocks it speaks of stop, of what they did (the plant put among it)
+  return { did, puts };
+}
+
 /** The fused grid for a lidar file (the same corner, FUSE_SUB cells to the lidar's metre). */
 export function fusedGrid(meta) {
   const G = meta.grid;
@@ -368,7 +490,7 @@ function clumpsOf(kind, w, h) {
  * read ({ meta, arrays }, joined with any overflow), `plants` the scan tool's record, `origin` the map's [lng, lat]
  * (the point the walk's metres are measured from).
  */
-export function fuseModel(lidar, plants, origin, { now = new Date(), open = null, openHigh = null, openBare = null, built = null, walkGround = null, sky = null } = {}) {
+export function fuseModel(lidar, plants, origin, { now = new Date(), open = null, openHigh = null, openBare = null, built = null, walkGround = null, sky = null, solved = null } = {}) {
   const { meta, arrays } = lidar;
   const G = meta.grid, { z0, dz, nz } = meta.layers;
   const W = G.w, H = G.h, S = FUSE_SUB, w = W * S, h = H * S;
@@ -663,6 +785,9 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
     }
   }
 
+  /* 6. AS DENSE AS THE WALKS' PHOTOS SHOW IT (plants.solved): the finished cells' bare density, block by block. */
+  const dense = SOLVED_READ && solved ? asSolved(solved, { mu, muOn, muL, ground, hard, built, builtKind, w, h, nz, z0, dz, cellM: grid.cell * mercScale(G.lat), laying: layingOf(meta) }) : null;
+
   /* The fine grid's kinds and tops, from the lidar's (as placed) and the walk's plant. */
   const kindF = Uint8Array.from(placed), top = new Float32Array(w * h).fill(NaN);
   for (let f = 0; f < w * h; f++) {
@@ -676,6 +801,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
      lidar tree stood here and is gone. */
   const walk = new Uint8Array(w * h);
   for (let f = 0; f < w * h; f++) for (let l = 0; l < nz; l++) if (share[f * nz + l] > 0) { walk[f] = 1; break; }
+  if (dense) for (let f = 0; f < w * h; f++) if (dense.puts[f]) walk[f] = 1; // plant only the walks' photos know of
   const claims = (f) => (open && open[f] > 0) || (openHigh && openHigh.hi[f] > openHigh.lo[f]) || (openBare && openBare.hi[f] > openBare.lo[f]);
   if (muL) for (let f = 0; f < w * h; f++) if (!walk[f] && claims(f)) { for (let l = 0; l < nz; l++) if (muL[f * nz + l] > 0 && mu[f * nz + l] === 0) { walk[f] = 2; break; } }
   for (let f = 0; f < w * h; f++) if (unbuilt[f] === 6) walk[f] = 6; // a lidar built thing taken away here
@@ -684,7 +810,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
   const out = {
     meta: {
       v: meta.v, tool: 'shade', build: meta.build, at: now.toISOString(), basedOn: meta.basedOn || null,
-      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, shaved, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck, ground: groundFused },
+      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, shaved, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck, ground: groundFused, ...(dense ? { solved: dense.did } : {}) },
       fences: meta.fences || [], grid, layers: { z0, dz, nz }, lidar: meta.lidar || null, photo: meta.photo || null, rule: meta.rule, leaves: meta.leaves,
     },
     arrays: { ground, kind: kindF, top, mu, walk },

@@ -56,8 +56,19 @@ export function coarserCover(cover) {
  * A plants file with the built things and the ground's cover put in, no larger than `max` bytes: the cover is made
  * coarser first (2 ft squares, then 4), then left out (the fusing needs the built things more), then nothing is
  * written. A file given neither keeps what it had. -> { doc | null, withCover, coverCellM, why }
+ *
+ * AND LAST, HOW DENSE THE PHOTOS SHOW THE PLANT TO BE (`solved`, scan/tools/plants-solved.mjs, 2026-12-24; or the words the
+ * file had): only when all of it still fits as it is. They never cost the map a square of its ground or its cover; left out,
+ * the map is what it was without them. -> withSolved too
  */
-export function withBuiltAndCover(doc, structures, cover, at, max = Infinity) {
+export function withBuiltAndCover(doc, structures, cover, at, max = Infinity, solved = null) {
+  const { solved: had, ...rest } = doc, r = builtAndCover(rest, structures, cover, at, max), words = solved || had;
+  if (!words || !r.doc) return r;
+  const full = { ...r.doc, solved: words }, n = Buffer.byteLength(JSON.stringify(full));
+  if (n <= max) return { ...r, doc: full, withSolved: true };
+  return { ...r, withSolved: false, why: `${r.why}${r.why ? ' ' : ''}How dense the photos show the plant to be is NOT put into the record's copy: with it the copy would be ${(n / 1e3).toFixed(0)} KB, over the ${(max / 1e3).toFixed(0)} KB the plants may take of the record.` };
+}
+function builtAndCover(doc, structures, cover, at, max) {
   const size = (d) => Buffer.byteLength(JSON.stringify(d));
   const base = { ...doc, ...(structures ? { structures } : {}), at };
   for (let c = cover, n = 0; c && n < 3; c = coarserCover(c), n++) {
@@ -73,7 +84,7 @@ async function main() {
   const [walk, dir] = process.argv.slice(2);
   if (!walkOk(walk) || !dir) throw new Error('which walk, and which twin directory?');
   const f = join(dir, 'surfaces-map.json');
-  if (!existsSync(f)) { console.log('Ground NOT kept with the map: the walk has no ground on the map (no fit by three agreeing corners).'); return; }
+  if (!existsSync(f)) { console.log('Ground NOT kept with the map: the walk has no ground on the map (no fit by three agreeing corners).' + (existsSync(join(dir, 'solved.json')) ? ' How dense the photos show the plant to be goes in with it, so that is NOT kept either.' : '')); return; }
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
   if (!meta?.map) throw new Error('the walk was made with no map open');
   const surf = JSON.parse(readFileSync(f, 'utf8'));
@@ -93,21 +104,26 @@ async function main() {
   const sf = join(dir, 'structures.json');
   const structures = existsSync(sf) ? JSON.parse(readFileSync(sf, 'utf8')) : null;
   const cover = coverOf(surf);
-  if (!structures && !cover) return;
+  /* HOW DENSE THE WALKS' PHOTOS SHOW THE PLANT TO BE (2026-12-24; docs/MAPS.md plants.solved; plants-solved.mjs make, when this
+     update solved for it): with the walls and the ground, for it was asked of the plants with these in their place. */
+  const vf = join(dir, 'solved.json');
+  let solved = null; try { solved = existsSync(vf) ? JSON.parse(readFileSync(vf, 'utf8')) : null; } catch { solved = null; }
+  if (!structures && !cover && !solved) return;
   const at = new Date().toISOString();
-  let n = 0, nc = 0;
+  let n = 0, nc = 0, ns = 0;
   for (const k of [`plants/${meta.map}.json`, `plants/${meta.map}-record.json`]) {
     const b = await readObject(BUCKET, k).catch(() => null);
     if (!b) continue;
     const doc = JSON.parse(Buffer.from(b).toString('utf8'));
-    const { doc: next, withCover, why } = withBuiltAndCover(doc, structures, cover, at, k.endsWith('-record.json') ? RECORD_MAX : Infinity);
+    const { doc: next, withCover, withSolved, why } = withBuiltAndCover(doc, structures, cover, at, k.endsWith('-record.json') ? RECORD_MAX : Infinity, solved);
     if (why) console.log(why);
     if (!next) continue;
     await writeObject(BUCKET, k, Buffer.from(JSON.stringify(next)), 'application/json', { walk: String(doc.walk || walk) });
-    n++; if (withCover) nc++;
+    n++; if (withCover) nc++; if (withSolved) ns++;
   }
   const sz = structures ? Buffer.byteLength(JSON.stringify(structures)) : 0, cz = cover ? Buffer.byteLength(JSON.stringify(cover)) : 0;
   console.log(n ? `Built things put with the map's plants (${n} files, ${(sz / 1e3).toFixed(0)} KB): the scan page puts them into the map's record when the map next opens, for the fused model.` : 'Built things NOT put with the plants: the map has no plants kept.');
   if (n && cover) console.log(`The ground's cover put with the map's plants (${nc} of ${n} files, ${(cz / 1e3).toFixed(0)} KB): the map's squares${cover.detail ? ', their finer kinds' : ''}${cover.standing ? ', what kind of plant stands over them' : ''}${cover.ground ? ", the ground's own height" : ''}.`);
+  if (n && solved) console.log(`How dense the photos show the plant to be put with the map's plants (${ns} of ${n} files, ${(Buffer.byteLength(JSON.stringify(solved)) / 1e3).toFixed(0)} KB): the fused model is made by it when the map next opens.`);
 }
 if (process.argv[1] && process.argv[1].endsWith('surfaces-keep.mjs')) main().catch((e) => { console.log(`Ground: ${e.message}`); process.exit(1); });

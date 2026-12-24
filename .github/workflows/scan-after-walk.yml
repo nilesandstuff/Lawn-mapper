@@ -38,6 +38,9 @@ on:
       far:
         description: 'The far trees (docs/TWIN-TUNING.md 6.40): <metres the photos'' depth is taken to>.<feet two walks must agree within, 0 for one walk''s word>.<feet past which the ordinary reading is not heard, 0 for never>; no: none; empty for the setting in the file (FAR_ON)'
         default: ''
+      solve:
+        description: 'yes or no: solve from the walks'' photos how dense each block of the map''s bare plant is, and put plant where many dark lines cross and nothing stands (docs/TWIN-TUNING.md 6.46); empty for the setting in the file (SOLVE_ON)'
+        default: ''
 
 permissions:
   contents: read
@@ -95,6 +98,8 @@ jobs:
           SKY_ON: ${{ inputs.sky || 'yes' }}
           # and the far trees: plant the photos' own depth sees past 13 ft (to 82), where two walks agree within a foot, kept only 15 ft up and more and where no photo ever sees clear sky (6.32, 6.40, 6.42): on since 2026-12-24, after fusing 10 went live
           FAR_ON: ${{ inputs.far || '25.1.0' }}
+          # and the walks' photos as a scanner (6.45, 6.46): how dense each 2 m block of the bare plant is, solved from the photos that look up through it, as words in the map's record (plants.solved) that the fused model reads (fuse.js 11). OFF until the lead has seen it carried. The way back: 'no' (the next update leaves the words out), or fuse.js SOLVED_READ 0
+          SOLVE_ON: ${{ inputs.solve || 'no' }}
           # and the reference the phone fixes itself to, made again from them (6.24)
           LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
         run: |
@@ -178,6 +183,18 @@ jobs:
               if [ -f "m$n-lidar.json" ]; then timeout 40m python -I scan/tools/sky_open.py layer "m$n-sky.json" "m$n-lidar.json" "${A[@]}" 2>&1 | grep -v "^  walk" | cut -c1-890 | tee -a after.txt || true; fi
               if [ -s "m$n-sky.json" ] && [ -s "m$n-sky.json.crown" ]; then SKY="--sky m$n-sky.json"; else echo "  OPEN SKY: not made tonight; nothing is shaved." | tee -a after.txt; fi
             fi
+            # THE WALKS' PHOTOS AS A SCANNER, the first half (docs/TWIN-TUNING.md 6.45, 6.46; SOLVE_ON): each photo that looks up is read block by block, how much light comes along each line of sight (tune_gap.py photos), here,
+            # while the walks are still in their own frames with the places just found, as sky_open.py above reads them. (It opens the pictures a second time, for it wants their light and not only where the sky is open:
+            # a minute and a half, of which what the two do alike is 40 seconds; not worth tying the one to the other.) The second half is below, when the plants, the walls and the ground are made.
+            # Whatever fails in either half, the map goes as it would have gone without, and says so. Kept outside m$n-*, so that no study pack takes it along
+            SCAN="solve-$n"; SOLVE=""; rm -rf "$SCAN"
+            if [ "$SOLVE_ON" = yes ]; then
+              if [ -n "$SKY" ]; then
+                mkdir -p "$SCAN"; timeout 2m node scan/tools/tune-score.mjs grid "$SCAN/grid" "m$n-$FIRST" 2>&1 | cut -c1-600 | tee -a after.txt || true
+                if [ -s "$SCAN/grid/grid.json" ]; then timeout 8m python -I scan/tools/tune_gap.py photos "$SCAN/photos.npz" "$SCAN/grid" "${A[@]}" 2>&1 | grep -v "^  walk" | cut -c1-890 | tee -a after.txt || true; fi
+              fi
+              if [ -s "$SCAN/photos.npz" ]; then SOLVE=yes; else echo "  THE PLANT AS DENSE AS THE PHOTOS SHOW IT: the photos were not read block by block tonight (they are when the open sky is made and the map's lidar model can be had); the map goes without." | tee -a after.txt; fi
+            fi
             for W in ${LINE//,/ }; do
               D="m$n-$W"
               # moved, by its onref.json as it now stands, and its old depth grids put back into their pictures' own frames
@@ -246,6 +263,15 @@ jobs:
             node scan/tools/ground-fix.mjs "m$n-$FIRST/surfaces-map.json" "m$n-lidar.json" $LAID | tee -a after.txt || true
             # (S3 run 5, 2026-11-26: cast to 12 m with the smoothed depth in the raw one's holes, the two walks both called
             # 3,937 sq ft and agreed on 94.8% of it; as before, 1,128 sq ft and 93.5%. So kept that way. docs/SCAN-PLAN.md 74)
+            # THE WALKS' PHOTOS AS A SCANNER, the second half: the fused model of what THIS update made (the plants shaved by the sky, the walls, the ground: this folder's files, never the record the last update kept, so a solve never
+            # stands on a solve) as light, the solve (tune_thin.py, with the numbers judged in 6.46, what is gone for good gone in leaf too, and the walks' own plant under 6.6 ft left standing in every line as it is, for the fusing never changes it), and what it changed as words for the map's record (plants-solved.mjs), which go in
+            # with the walls and the ground just below (surfaces-keep.mjs, into both of the plants files kept above). It waits for the walls: a line that meets a wall the solve knows nothing of would thicken the plant before it
+            rm -f "m$n-$FIRST/solved.json"
+            if [ -n "$SOLVE" ]; then
+              { timeout 3m node scan/tools/tune-score.mjs light "$SCAN/grid" "m$n-$FIRST" "$SCAN/was" && timeout 6m python -I scan/tools/tune_thin.py fit "$SCAN/photos.npz" "$SCAN/grid" - "$SCAN/was" "$SCAN/now" --add 1 --block 2 --common 0 --leaf 1 --still 1 && timeout 1m node scan/tools/plants-solved.mjs make "$SCAN/grid" "$SCAN/was" "$SCAN/now" "m$n-$FIRST/solved.json" --edits "m$n-edits.json"; } 2>&1 | cut -c1-890 | tee -a after.txt || true
+              if [ ! -s "m$n-$FIRST/solved.json" ]; then rm -f "m$n-$FIRST/solved.json"; echo "  THE PLANT AS DENSE AS THE PHOTOS SHOW IT: not solved tonight (the lines above say why); the map goes without." | tee -a after.txt; fi
+            fi
+            rm -rf "$SCAN"
             node scan/tools/surfaces-keep.mjs "$FIRST" "m$n-$FIRST" | tee -a after.txt || true
             # THE PHONE'S REFERENCE, made of the walks where they now stand (lay-walks.sh), sent only now: the phone and its maps
             # change together

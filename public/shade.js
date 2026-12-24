@@ -33,7 +33,7 @@ import { flightOf } from './shade/find.js';
 import { onePass } from './shade/passes.js';
 import { flagStrays } from './shade/structures.js';
 import { finishedModel, modelFiles, putModelFiles } from './shade/model-out.js';
-import { fuseModel, openFromSeen, openHighFromSeen, structuresFromWalk, walkGroundFromCover, skyFromPlants, fusedGrid, FUSE_VERSION } from './shade/fuse.js';
+import { fuseModel, openFromSeen, openHighFromSeen, structuresFromWalk, walkGroundFromCover, skyFromPlants, solvedFromPlants, fusedGrid, FUSE_VERSION } from './shade/fuse.js';
 import { readSurround } from './shade/surround.js';
 import { siteFromSave, siteBounds, partFits, asFeature } from './shade/site.js';
 import { MARGIN_M, alignFrame, lotOf, lotDensity as densityOver, modelBox, fitFrom, shiftFrom, MIN_DENSITY } from './shade/lineup.js';
@@ -227,7 +227,8 @@ async function saveFusedFile(site, fin, lidarAt = null) {
     const built = plants.structures ? await structuresFromWalk(plants.structures, origin, fusedGrid(fin.meta)).catch(() => null) : null; // the walls and decks the walks saw
     const walkGround = plants.cover ? await walkGroundFromCover(plants.cover, origin, fusedGrid(fin.meta)).catch(() => null) : null; // the walks' believed ground
     const sky = plants.skyOpen ? await skyFromPlants(plants.skyOpen, origin, fusedGrid(fin.meta)).catch(() => null) : null; // the air the walks' photos see straight through to the sky
-    const fused = fuseModel(fin, plants, origin, { open, openHigh, openBare, built, walkGround, sky });
+    const solved = plants.solved ? await solvedFromPlants(plants.solved, origin, fusedGrid(fin.meta)).catch(() => null) : null; // how dense the walks' photos show the bare plant to be
+    const fused = fuseModel(fin, plants, origin, { open, openHigh, openBare, built, walkGround, sky, solved });
     view.fused = fused;
     const f = fused.meta.fused;
     track('fused', `${f.refined} refined, ${f.added} added, ${f.trimmed} trimmed (${f.trimmedBare} by air seen empty in any season), ${f.moved.length} trees moved, ${f.removed.length} gone, ${f.structuresAdded} structure and ${f.decksAdded} deck blocks added, ground ${f.ground ? `walked on ${f.ground.walkedCells} blocks (${f.ground.believedSquares} believed squares)` : 'the lidar\'s'}`);

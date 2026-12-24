@@ -12,6 +12,7 @@ the model says it thins or goes, where they are darker it thickens. It begins fr
 
   photos.npz     tune_gap.py photos' (the AR walks' own photos). NEVER the twin's frames: those are the judge.
   light dir      tune-score.mjs light's. Out comes another: light-fused-bare.f32 changed in the plant cells (kinds 1 and 2), all else copied, what was done in light.json (`thin`). So tune_gap.py judge takes it as one more --map.
+  INTO THE MAP   scan/tools/plants-solved.mjs makes the words for a map's record of the light dir that came in and the one that came out (S4, SOLVE_ON); a light dir made with such words is refused here: a solve begins from the cells as the lidar and the walks have them.
   evidence dir   the score run's (its tiles and folds; "-" on a lot with no twin). What the twin itself has as built is left out of what is TOLD, as tune_gap does; the fit does not hear of it (--twin 1 lets it), for that word comes from the judge's own captures.
   --leave        the walks, by their numbers in the file (0, 1 ..), whose photos the fit does not hear; how it does on them is told.
   cross          each walk (or, with --folds n, each n-th part of them) left out in turn, fitted on the rest, asked of the one left out; all together through tune_gap's own patches, bounds and `beside`, so the words mean the same.
@@ -31,7 +32,11 @@ THE LOCK BOX (evidence given): fold 3 is in no error told here, by tune_gap's ru
 --add 1 MAY PUT PLANT WHERE THE MODEL HAS NONE: only into empty cells 6.6 ft up and more that lie on lines from 3 or more tiles of 3 m along which the picture is much darker than the solved model (by 15 points and three tenths), and that next to no place saw the
   clear sky through (one tile in ten). In the copy in leaf such a cell gets what it got bare, for no more is known; it is called the walks' own plant. On made-up woods it gave back most of a crown that was missing (a patch 11.0 off and 3.9, a spot of the lawn 3.0 and
   1.2, in the wood where it told most) and cost nothing to a sixth of a point a spot where none was. Off by default: it has not been asked of a real lot.
---leaf 1 EMPTIES IN LEAF what the solve empties bare: only a block of which under a tenth is left, crossed by 40 lines and more from 4 tiles and more. A crown that is not there bare is not there in June. Off by default: the copy in leaf is otherwise not touched, thinned or not.
+--leaf 1 EMPTIES IN LEAF what the solve empties bare: only a block of which under a tenth is left and under .03 a metre (as thin as bare plant was ever measured, 6.39: .03 to .17), crossed by 40 lines and more from 4 tiles and more, THREE IN TEN OF WHICH SEE CLEAR SKY.
+  A crown that is not there bare is not there in June. Off by default: the copy in leaf is otherwise not touched, thinned or not.
+  (The tenth and the lines alone would not do. A third of the lidar's shade is in cubes called solid (6.48): a twentieth of a solid cube is a bare crown as it should be; and beside such cubes, which the solve can thin only so far, it takes a true crown down to nothing to make up for them. On the second reader's two lots
+  with such cubes 53 and 77% of the cells so emptied truly held plant, 7 and 3% of all the summer's crowns within the photos' reach, and in the wood below, one cell in ten called solid, 8.5% of all that stands. Asked for clear sky through it as well: none on either, and a thousandth of the wood; and nine tenths of the phantoms' cells it took before still go. No picture in leaf can
+  judge this, so it is held to what was seen: nothing is there means that the sky was seen there.)
 
 HOW THE NUMBERS WERE CHOSEN: on made-up woods (every way of being wrong in the self-test's table, two seeds, cameras as real ones, 1 degree and 6 in out, 2 degrees and 12 in out), by photos NOT fitted on and by the light on the lawn, never by the fit's own error.
   It is flat about them: hold and smooth .1 / .3 / 1 / 3 gave 4.9 / 5.0 / 5.3 / 5.8 points off a patch and 2.70 / 2.67 / 2.73 / 2.88 off a spot of lawn, blocks of .5 / 1 / 2 m 5.2 / 5.0 / 5.1, spots of 2 / 3 / 5 degrees 4.9 / 5.0 / 5.2. Taken: what does least to a map that is right
@@ -95,9 +100,10 @@ KNOBS = dict(
     common=1, sure=.05,         # 1: the one number a lot first; how hard it is held to 1
     low=2.0,                    # m over the ground: the walks' own plant under it keeps its density, whatever number a lot the rest of it gets
     twin=0, anyway=0,           # 1: the twin's word on what is built says which lines are heard too; 1: goes on where the pictures and the map have nothing to do with each other
+    still=0,                    # 1: that low plant is not solved for either, cell by cell (still_): it stops what it stops, as what is built in part does. For the map's update, whose record says nothing of it and whose fusing never changes it
     add=0, leaf=0, box=0, folds=0, jobs=4)
 ADD = dict(up=2.0, tiles=3, by=.15, of=.7, clear=.95, see=.1, mu=.1, hold=.2)      # --add's rule; mu: the unit its blocks are counted in
-GONE = dict(left=.1, tiles=4, lines=40)                                            # --leaf's rule
+GONE = dict(left=.1, rest=.03, tiles=4, lines=40, clear=.3, sky=.95)               # --leaf's rule: under a tenth of it left, and under so much a metre; seen so often; and three in ten of those lines see clear sky
 LAWN = (27., 45., 65.)                                                             # how high the sun stands where the light on the ground is asked: a winter noon, a spring one, a summer one
 _K = {}
 
@@ -287,7 +293,7 @@ def scan(L, G, m, R, use, K, fold=None, ready=None):
         c = missing(S, B, X, hear, bare, kind, G, K); c &= True if out is None else ~out
         if c.any():
             bare, kind = np.where(c, np.float32(ADD["mu"]), bare), np.where(c, NEW, kind).astype(np.uint8); B = blocks(bare, kind, G, K); S = lines(L, G, bare, B, R, K); X = solve(S, B, hear, K, held(B)); added = np.flatnonzero(c)
-    a = bare.astype(np.float64); a[B["cells"]] *= X["f"][B["inv"]]; a = np.minimum(a, np.maximum(bare, K["cap"])); a[added] = np.where(a[added] > .1 * ADD["mu"], a[added], 0); added = added[a[added] > 0]; kind = m["kind"].copy(); kind[added] = WALKS; return dict(bare=a.astype(np.float32), kind=kind, B=B, S=S, X=X, g=X["g"], added=added, heard=int((hear > 0).sum()))
+    a = bare.astype(np.float64); a[B["cells"]] *= X["f"][B["inv"]]; a = np.minimum(a, np.maximum(bare, K["cap"])); a[added] = np.where(a[added] > .1 * ADD["mu"], a[added], 0); added = added[a[added] > 0]; kind = m["kind"].copy(); kind[added] = WALKS; return dict(bare=a.astype(np.float32), kind=kind, B=B, S=S, X=X, g=X["g"], added=added, hear=hear, heard=int((hear > 0).sum()))
 
 
 def alone(m, F, K):
@@ -338,7 +344,18 @@ def ready_(photos, grid, evidence, light, K, say):
     K = {**TG.KNOBS, **KNOBS, **(K or {})}; import numba; numba.set_num_threads(max(1, min(int(K["jobs"]), numba.config.NUMBA_NUM_THREADS))); G = TE.read_grid(grid)
     if "frame" not in np.load(photos).files:
         raise SystemExit("these are the twin's own frames, not the walks' photos: they are the judge and are not fitted on")
-    L = TG.placed(TG.read_looks(photos, None, K, say), K); zone, fold = TG.tiles_of(G, L, evidence, say); m = TG.read_light(light, G); v = os.path.join(evidence or "-", "ev-verdict.u8"); stood = np.fromfile(v, np.uint8) == 2 if os.path.exists(v) else None; return K, G, L, zone, fold, m, stood
+    L = TG.placed(TG.read_looks(photos, None, K, say), K); zone, fold = TG.tiles_of(G, L, evidence, say); m = TG.read_light(light, G)
+    if m["info"].get("solved"):                                   # (a second solve on top of a first would bend what the photos have bent already: it begins from the cells as the lidar and the walks have them, always)
+        raise SystemExit("this map has been solved already (its record holds `solved`): solve from the one without (tune-score.mjs light ... --set SOLVED_READ=0)")
+    still_(m, G, light, K); v = os.path.join(evidence or "-", "ev-verdict.u8"); stood = np.fromfile(v, np.uint8) == 2 if os.path.exists(v) else None; return K, G, L, zone, fold, m, stood
+
+
+def still_(m, G, light, K):
+    """--still 1: the walks' own plant under `low` m called built in part while it is solved, so that every line is stopped by it and no block holds it (m["still"]: its cells, called what they are again when they are written). By the ground the fused model stands
+    on (light-fused-ground.f32, tune-score.mjs), for fuse.js asSolved counts from there which plant is low; the lidar's own where the light dir does not say.
+    WHY: --common's number leaves that plant alone, but the solve itself did not, and the map's record cannot hold it. On a made-up lot with slopes and hedges the map then came out 1.5 points off what was solved on 5 lines in 100, 17 at the worst (the second reader's, 2026-12-24)"""
+    f = os.path.join(light, "light-fused-ground.f32"); g = np.fromfile(f, "<f4") if os.path.exists(f) else np.asarray(G["ground"]).ravel(); up = G["z0"] + G["dz"] * (np.arange(G["nz"]) + .5)[None] - g.astype(float)[:, None]
+    m["still"] = np.flatnonzero((m["kind"] == WALKS) & (up.ravel() < K["low"])) if K["still"] else np.zeros(0, np.int64); m["kind"] = m["kind"].copy(); m["kind"][m["still"]] = TG.PART
 
 
 def fit(photos, grid, evidence, light, out, K=None, leave=(), say=print):
@@ -355,7 +372,7 @@ def fit(photos, grid, evidence, light, out, K=None, leave=(), say=print):
     if not F["X"]["asked"].any():
         raise SystemExit("no block is seen from places enough: nothing is solved, nothing written")
     say(f"[{time.time() - t0:4.0f} s] {F['B']['n']:,} blocks of {K['block']:g} m, {int(F['X']['asked'].sum()):,} of them solved for, on {F['heard']:,} lines, {F['X']['rounds']} rounds" + (f"; {len(F['added']):,} cells of plant put where the model had none" if K["add"] else "") + ".")
-    O = dict(v=1, knobs=dict(K), left=[int(x) for x in np.unique(L["set"][left])], cells=changed(m, F, say), added=len(F["added"]))
+    O = dict(v=1, knobs=dict(K), photos=int((~left).sum()), walks=len(np.unique(L["set"][~left])), heard=F["heard"], asked=int(F["X"]["asked"].sum()), left=[int(x) for x in np.unique(L["set"][left])], cells=changed(m, F, say), added=len(F["added"]))
     one_ = alone(m, F, K); R = asked(L, G, [m["bare"], one_, F["bare"], m["bare_lidar"]], [m["kind"], m["kind"], F["kind"], m["kind_lidar"]], K, tall=R["tall"], stood=stood)
     for nm, who in (("the photos fitted on", ~left), ("the walks left out", left)):
         if who.any():
@@ -367,16 +384,17 @@ def fit(photos, grid, evidence, light, out, K=None, leave=(), say=print):
                     say(f"  {nm}: {len(P['pic'])} patches, too few to tell anything by.")
     O["lawn"] = on_lawn(grid, G, m, F, say)
     leaf = np.fromfile(os.path.join(light, "light-fused-leaf.f32"), "<f4"); c = emptied(F); O["gone_in_leaf"] = len(c) if K["leaf"] else 0; over = int(((F["bare"] > leaf + 1e-6) & (m["bare"] > 0)).sum()); O["over_leaf"] = over
-    say(f"  {len(c):,} cells have next to nothing left and were crossed by {GONE['lines']} lines and more from {GONE['tiles']} tiles and more: " + ("emptied in leaf too." if K["leaf"] else "left as they were in leaf (--leaf 1 empties them there too).") + (f" MIND: {over:,} cells are now denser bare than in leaf." if over else ""))
+    say(f"  {len(c):,} cells have next to nothing left and were crossed by {GONE['lines']} lines and more from {GONE['tiles']} tiles and more, three in ten of them to clear sky: " + ("emptied in leaf too." if K["leaf"] else "left as they were in leaf (--leaf 1 empties them there too).") + (f" MIND: {over:,} cells are now denser bare than in leaf." if over else ""))
     os.makedirs(out, exist_ok=True); [shutil.copy2(os.path.join(light, f), out) for f in os.listdir(light) if f.startswith("light")]; F["bare"].astype("<f4").tofile(os.path.join(out, "light-fused-bare.f32"))
     if K["leaf"] or len(F["added"]):
-        leaf = leaf.copy(); leaf[c if K["leaf"] else c[:0]] = 0; leaf[F["added"]] = np.maximum(leaf[F["added"]], F["bare"][F["added"]]); leaf.astype("<f4").tofile(os.path.join(out, "light-fused-leaf.f32")); F["kind"].tofile(os.path.join(out, "light-fused-kind.u8"))
+        leaf = leaf.copy(); leaf[c if K["leaf"] else c[:0]] = 0; leaf[F["added"]] = np.maximum(leaf[F["added"]], F["bare"][F["added"]]); leaf.astype("<f4").tofile(os.path.join(out, "light-fused-leaf.f32")); kind = F["kind"].copy(); kind[m["still"]] = WALKS; kind.tofile(os.path.join(out, "light-fused-kind.u8"))
     j = json.load(open(os.path.join(light, "light.json"))); j["thin"] = O; TG.write(os.path.join(out, "light.json"), j); O["s"] = time.time() - t0; say(f"[{O['s']:4.0f} s] written."); O["F"] = F; return O
 
 
 def emptied(F):
-    """--leaf's cells: those of blocks with next to nothing left that many lines from several places crossed"""
-    X, B = F["X"], F["B"]; return B["cells"][((X["f"] < GONE["left"]) & X["asked"] & (X["tiles"] >= GONE["tiles"]) & (X["lines"] >= GONE["lines"]) & (B["what"] < 2))[B["inv"]]]
+    """--leaf's cells: those of blocks with next to nothing left that many lines from several places crossed, three in ten of them to clear sky"""
+    X, B, S = F["X"], F["B"], F["S"]; v = np.repeat(S["v"] * F["hear"], np.diff(S["ptr"])); sky = np.repeat(S["y"] > GONE["sky"], np.diff(S["ptr"])); clear = np.bincount(S["idx"], v * sky, B["n"]) / np.maximum(np.bincount(S["idx"], v, B["n"]), 1e-12); rest = np.bincount(B["inv"], F["bare"][B["cells"]], B["n"]) / np.maximum(1, np.bincount(B["inv"], minlength=B["n"]))
+    return B["cells"][((X["f"] < GONE["left"]) & (rest < GONE["rest"]) & (clear >= GONE["clear"]) & X["asked"] & (X["tiles"] >= GONE["tiles"]) & (X["lines"] >= GONE["lines"]) & (B["what"] < 2))[B["inv"]]]
 
 
 def on_lawn(grid, G, m, F, say):
@@ -551,6 +569,9 @@ def selftest(say=print):
 
     # ---- WHAT GOES IN LEAF TOO: phantoms, hardly any of what stands
     F, ghost = O["three phantom crowns"]["F"], (O["three phantom crowns"]["m"]["bare"] > sum(true).ravel() + .02); c = emptied(F); t = sum(true).ravel(); say(f"{clock()} --leaf 1 would empty {len(c):,} cells of the wood with phantom crowns in leaf too, {pc(ghost[c].mean(), 0)}% of them phantom; what truly stands in the rest is {pc(t[c].sum() / t.sum(), 2)}% of all that does; of the phantoms' cells {pc(np.isin(np.flatnonzero(ghost), c).mean(), 0)}% go"); assert len(c) > 200 and ghost[c].mean() > .9 and t[c].sum() < .005 * t.sum() and (F["bare"][c] <= GONE["left"] * O["three phantom crowns"]["m"]["bare"][c] + 1e-6).all(), "emptied in leaf what stands"
+    # ...AND WHERE SOLID CUBES STAND FOR BARE TWIGS (a third of the lidar's shade, 6.48) nothing that stands is taken for gone: by how little is left of it alone it would be
+    r = np.random.default_rng(6); o = row("right, but one cell in ten called solid, --add 1, blocks of 2 m", [np.where((x > .02) & (r.random(x.shape) < .1), 4.6, x) for x in true], add=1, block=2., common=0); was_ = dict(GONE); c = emptied(o["F"]); GONE.update(rest=9., clear=0.); c0 = emptied(o["F"]); GONE.update(was_); lost = [float(t[x].sum() / t.sum()) for x in (c0, c)]
+    say(f"    by a tenth left and the lines alone {len(c0):,} of its cells would go in leaf, {pc(lost[0], 1)}% of all that stands; asked for clear sky through them {len(c):,}, {pc(lost[1], 2)}%"); assert lost[0] > .02 and lost[1] < .003, ("plant that stands is taken for gone where solid cubes stand beside it", len(c0), len(c), lost)
 
     # ---- WHAT IS LEFT OUT IS NOT HEARD: a walk left out, and the lock box, may say what they like
     L, m = pics[200], model(A); ear = lambda L, use, Q, f=None: (lambda R: scan(L, G, m, R, use, Q, f))(asked(L, G, [m["bare"], m["bare_lidar"]], [m["kind"], m["kind_lidar"]], Q)); Q = {**K, "rounds": 8}; use = L["set"] != 4; own = np.repeat(np.arange(len(L["C"])), 80 * 60); mad = dict(L, lit=np.where(L["set"][own] == 4, 250 - L["lit"], L["lit"]).astype(np.uint8)); x, y, z = ear(L, use, Q), ear(mad, use, Q), ear(mad, use | True, Q); assert np.array_equal(x["bare"], y["bare"]) and not np.allclose(x["bare"], z["bare"], atol=1e-3), "a walk left out is heard"
@@ -581,12 +602,18 @@ def selftest(say=print):
         ver = np.zeros((G["h"], G["w"], G["nz"]), np.uint8); ver[40:46, 60:68, :7] = 2; ver.tofile(f"{words[2]}/ev-verdict.u8")      # (from here on the twin knows a house no map has)
         o = main(["fit", f"{d}/ph.npz", words[1], words[2], was, f"{d}/more", "--leave", "2", "--add", "1"], say=quiet); more = o["F"]["added"]; kd, bb, ll = rd(f"{d}/more", "fused-kind.u8", np.uint8), rd(f"{d}/more", "fused-bare.f32"), rd(f"{d}/more", "fused-leaf.f32"); q = np.ones(len(kd), bool); q[more] = False; assert o["left"] == [2] and o["the walks left out"]["solved"]["mean_err"] < o["the walks left out"]["as it was"]["mean_err"] and len(more) > 20 and (kd[more] == WALKS).all() and (m["kind"][more] == 0).all() and (bb[more] > 0).all() and (ll[more] >= bb[more]).all() and np.array_equal(kd[q], m["kind"][q]) and np.array_equal(ll[q], lf[q]), "a walk left out, or plant put there"
         main(["cross", f"{d}/ph.npz", words[1], words[2], was, f"{d}/x.json", "--draws", "30", "--rounds", "8"], say=quiet); x = json.load(open(f"{d}/x.json")); assert x["ok"] and x["walks"] == 3 and x["whole"]["solved"]["mean_err"] < x["whole"]["as it was"]["mean_err"], x["whole"]
+        # --still 1: the walks' own plant under 6.6 ft stays to the last bit and is still called theirs, though without the word the solve moves it; low by the ground the fused model stands on (here 2 ft higher in the east half), not by the lidar's
+        shutil.copytree(was, f"{d}/hedged"); g2 = np.where(np.arange(G["w"])[None] >= 50, G["ground"] + .6, G["ground"]).astype("<f4"); g2.tofile(f"{d}/hedged/light-fused-ground.f32"); up2 = (G["z0"] + G["dz"] * (np.arange(G["nz"]) + .5) - g2[..., None].astype(float)).ravel()
+        hedge = np.zeros((G["h"], G["w"], G["nz"]), bool); hedge[30:66:4, 20:80, 1:4] = True; hedge = hedge.ravel() & (m["kind"] == 0); ah, kh, lh = a.copy(), m["kind"].copy(), lf.copy(); ah[hedge], kh[hedge], lh[hedge] = 2.3, WALKS, 2.3; low = (kh == WALKS) & (up2 < KNOBS["low"]); high = (kh == WALKS) & ~low; [x.tofile(f"{d}/hedged/light-fused-{n}") for x, n in ((ah.astype("<f4"), "bare.f32"), (kh, "kind.u8"), (lh.astype("<f4"), "leaf.f32"))]
+        own = [fit(f"{d}/ph.npz", words[1], "-", f"{d}/hedged", f"{d}/still{x}", dict(leaf=1, add=1, block=2., common=0, still=x), say=quiet)["F"]["added"] for x in (0, 1)]; (b0, k0), (b1, k1) = ((rd(f"{d}/still{x}", "fused-bare.f32"), rd(f"{d}/still{x}", "fused-kind.u8", np.uint8)) for x in (0, 1)); q = np.ones(len(k1), bool); q[own[1]] = False
+        assert low.sum() > 400 and np.mean(b0[low] != ah[low]) > .05 and np.array_equal(b1[low], ah[low]) and np.array_equal(k1[q], kh[q]) and (k1[~q] == WALKS).all() and np.array_equal(rd(f"{d}/still1", "fused-leaf.f32")[low], lh[low]) and np.mean(b1[high] != ah[high]) > .1, ("--still: the walks' own low plant is moved, or called something else, or the rest of theirs is not solved for", int(low.sum()), float(np.mean(b0[low] != ah[low])), float(np.mean(b1[high] != ah[high])))
         # PHOTOS OF ANOTHER LOT, here the same walks moved 16 ft and turned (moved, for this wood stands in rings and looks alike when only turned about its middle), and photos none of which stands on the grid: neither is to be solved by; and the twin's
         # word on what is built is not heard by the fit
         z = dict(np.load(f"{d}/ph.npz")); o = np.array([121., 301., 0]); q = np.array([[-.342, -.940, 0], [.940, -.342, 0], [0, 0, 1]]); np.savez(f"{d}/other.npz", **{**z, "C": (z["C"] - o) @ q.T + o + [4, -3, 0], "R": np.einsum("ij,njk->nik", q, z["R"])}); np.savez(f"{d}/far.npz", **{**z, "C": z["C"] + 1000.}); fit(f"{d}/ph.npz", words[1], words[2], was, f"{d}/house", dict(leaf=1), say=quiet); assert np.array_equal(rd(f"{d}/house", "fused-bare.f32"), b), "the twin's word on what is built moves the fit"
         for f in ("other", "far"):
             lines_ = []; o = cross(f"{d}/{f}.npz", words[1], "-", was, f"{d}/x.json", dict(draws=5), say=lines_.append); assert not o["ok"] and o["astray"] and "stopped" in lines_[-1] and not json.load(open(f"{d}/x.json"))["ok"], (f, lines_)
-        for bad_ in (lambda: fit(f"{d}/other.npz", words[1], "-", was, f"{d}/no", say=quiet), lambda: fit(f"{d}/far.npz", words[1], "-", was, f"{d}/no", say=quiet), lambda: fit(words[0], words[1], "-", was, f"{d}/no", say=quiet), lambda: fit(f"{d}/ph.npz", words[1], "-", was, was, say=quiet), lambda: fit(f"{d}/ph.npz", words[1], "-", was, f"{d}/no", leave=(7,), say=quiet)):
+        shutil.copytree(was, f"{d}/again"); j = json.load(open(f"{was}/light.json")); json.dump({**j, "solved": {"blocks": 9}}, open(f"{d}/again/light.json", "w"))      # (a map solved already is not solved again)
+        for bad_ in (lambda: fit(f"{d}/ph.npz", words[1], "-", f"{d}/again", f"{d}/no", say=quiet), lambda: fit(f"{d}/other.npz", words[1], "-", was, f"{d}/no", say=quiet), lambda: fit(f"{d}/far.npz", words[1], "-", was, f"{d}/no", say=quiet), lambda: fit(words[0], words[1], "-", was, f"{d}/no", say=quiet), lambda: fit(f"{d}/ph.npz", words[1], "-", was, was, say=quiet), lambda: fit(f"{d}/ph.npz", words[1], "-", was, f"{d}/no", leave=(7,), say=quiet)):
             try:
                 bad_()
             except SystemExit:

@@ -1093,3 +1093,14 @@ ONE THING LEFT TO ASK of the pictures: neighbours lent to each other gently (`la
 - It goes to the features session as a case only if, on the second lot, it is NEARER in every doubt beside the lidar as laid today AND over half with its bounds beside whichever of today's, times .9 and times .95 is nearest it in light; and on the first lot over half with its bounds beside both.
 - The gap between "the same in leaf" and broadleaf decides nothing: any new throw of the dice closes it.
 - Otherwise the question of few pulses is closed for both lots and canopy.js is left alone.
+
+### 6.50 The solved plant in the map's update, SWITCHED OFF, and what it must show before it is on (2026-12-24)
+BUILT AND ATTACKED: a record beside the plants (`plants.solved`, docs/MAPS.md), fuse.js 11 reading it, S4 making it (input `solve`, SOLVE_ON 'no'), and a bench word that carries a solve through the map's own road and sets it beside the solve itself (`carry=<new>:<the thin's name>`). A record without the words comes out as by fusing 10 to the last bit (70 made-up lots by two readers).
+THE SECOND READER MENDED TWO FAULTS NO JUDGE HERE COULD HAVE SEEN, made-up woods both: (1) the rule for "gone in leaf too" took true crowns for gone beside cubes called solid (53 and 77% of the cells it emptied truly held plant; 7 and 3% of the summer's crowns in reach). Now a block must also have under .03 a metre left and three in ten of its lines must see clear sky: none wrongly emptied on the same lots, nine tenths of the phantoms still go. (2) The solve moved the walks' own low plant, which the fusing never does, so the map was not the solve (17 points at the worst line). `--still 1` leaves that plant standing while solving.
+SO WHAT S4 WOULD RUN IS NOT WORD FOR WORD WHAT 6.46 JUDGED (`--leaf 1 --still 1` more), and the bench is asked once more.
+THE RULE, WRITTEN BEFORE THE RUNS. It is turned on when all of these hold:
+- Second lot: `st` (add 1, block 2, common 0, leaf 1, still 1) is NEARER in every doubt beside h25a, and its share of the light moved the pictures' way beside `sn` (6.46's own) is not under half with its bounds.
+- First lot: the same beside l1.
+- `live` (the solve carried by the record) is THE SAME WITHIN A POINT as `st` on both lots, by the tool's own word.
+- What goes in leaf is under 3% of the summer's crowns in reach on both lots; more is looked into before anything.
+- THE SLIDE (6.46's one condition): the check whether all of the lidar's plant stands slid from the pictures says it does not, or by under half a metre. If it is slid by more, the plant is to be moved first and the solve made after.

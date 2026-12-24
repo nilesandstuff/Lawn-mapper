@@ -69,8 +69,8 @@ const say = (s) => console.log(s.length > 890 ? `${s.slice(0, 887)}...` : s);
 /* The twin's verdict on a cell (tune_evidence.py writes these numbers). */
 export const NOT_SEEN = 0, PLANT = 1, BUILT = 2, EMPTY = 3;
 export const LOCK_FOLD = 3;
-export const SOURCES = ['boxes', 'seen', 'seenHigh', 'clearHigh', 'structures', 'ground', 'sky', 'moves'];
-const WHAT = { change: 'THE CHANGE, against the record it is to replace', boxes: 'plant the walks saw (boxes; the trees left where the lidar has them)', seen: 'air open from the ground (seen)', seenHigh: 'air open over 8 ft (seenHigh)', clearHigh: 'air empty in any season (clearHigh)', structures: 'walls and decks (structures)', ground: 'the walks\' ground (cover)', sky: 'the air the photos see straight through to the sky (skyOpen)', moves: 'whole trees moved' };
+export const SOURCES = ['boxes', 'seen', 'seenHigh', 'clearHigh', 'structures', 'ground', 'sky', 'solved', 'moves'];
+const WHAT = { change: 'THE CHANGE, against the record it is to replace', boxes: 'plant the walks saw (boxes; the trees left where the lidar has them)', seen: 'air open from the ground (seen)', seenHigh: 'air open over 8 ft (seenHigh)', clearHigh: 'air empty in any season (clearHigh)', structures: 'walls and decks (structures)', ground: 'the walks\' ground (cover)', sky: 'the air the photos see straight through to the sky (skyOpen)', solved: 'the plant as dense as the photos show it (solved)', moves: 'whole trees moved' };
 const BANDS_FT = [0, 3, 8, 15, 30, 1e9];                       // heights over the lidar's ground
 const bandName = (b) => (BANDS_FT[b + 1] > 1e8 ? `over ${BANDS_FT[b]} ft` : `${BANDS_FT[b]}-${BANDS_FT[b + 1]} ft`);
 const NEAR_FT = [0, 6.6, 13, 20, 33, 66, 1e9];                 // level distance to the nearest place a walk's phone stood
@@ -181,7 +181,7 @@ export function readPlants(path) {
   if (!p) throw new Error('the run\'s folder has no plants-map.json');
   const walk = p.walk ?? /(\d{13})/.exec(basename(resolve(path)))?.[1];
   const rec = recordCopy({ ...p, ...(walk ? { walk: String(walk) } : {}), at: new Date().toISOString() });
-  const { doc, why } = withBuiltAndCover(rec.doc, get('structures.json'), coverOf(get('surfaces-map.json')), new Date().toISOString(), RECORD_MAX);
+  const { doc, why } = withBuiltAndCover(rec.doc, get('structures.json'), coverOf(get('surfaces-map.json')), new Date().toISOString(), RECORD_MAX, get('solved.json'));
   say(`  The plants record made from the run's folder: ${num(rec.doc.boxes.length)} boxes of ${Math.round(rec.doc.cellM * FT)} ft${rec.left.length ? `, left out to fit: ${rec.left.join(', ')}` : ''}${why ? `; ${why}` : ''}`);
   return doc || rec.doc;
 }
@@ -217,10 +217,11 @@ export async function sidesOf(plants, origin, grid) {
     built: await one('structures', plants.structures, () => FUSE.structuresFromWalk(plants.structures, origin, grid)),
     walkGround: await one('cover ground', plants.cover, () => FUSE.walkGroundFromCover(plants.cover, origin, grid)),
     sky: await one('skyOpen', plants.skyOpen, () => FUSE.skyFromPlants(plants.skyOpen, origin, grid)),
+    solved: await one('solved', plants.solved, () => FUSE.solvedFromPlants(plants.solved, origin, grid)),
   };
 }
 
-const ARG = { seen: 'open', seenHigh: 'openHigh', clearHigh: 'openBare', structures: 'built', ground: 'walkGround', sky: 'sky' };
+const ARG = { seen: 'open', seenHigh: 'openHigh', clearHigh: 'openBare', structures: 'built', ground: 'walkGround', sky: 'sky', solved: 'solved' };
 /** One way of fusing: 'lidar' (alone), 'all', or everything less the source named. */
 export function fuseAs(name, lidar, plants, origin, sides, F, Fstill) {
   if (name === 'lidar') return F.fuseModel(lidar, { ...plants, boxes: [] }, origin, {});
@@ -879,19 +880,20 @@ export async function writeLight(dir, { G, plants, sky = null, set = {} }) {
         n[out[i]]++;
       }
     }
+    if (name === 'fused') f32(dir, 'light-fused-ground.f32', ground);      // (the ground the fused model stands on: from it, and not from the lidar's own, is plant low; tune_thin.py --still, plants-solved.mjs)
     f32(dir, `light-${name}-bare.f32`, mu); f32(dir, `light-${name}-leaf.f32`, muOn); f32(dir, `light-${name}-kind.u8`, out); counts[name] = Object.fromEntries(Object.entries(H).map(([k, v]) => [k, n[v]]));
   }
   /* of the plant only the walks have: how much of each cell they filled (its density were a full cell's 1 a metre), for its density to be asked of the pictures; and what density it was given */
-  const one1 = fuseAs('all', lidar, plants, origin, sides, await patchedFuse({ PLANT_LENT: 0, PLANT_MU: 1, PLANT_BARE_MU: 0 }), F), fill = new Float32Array(w * h * nz), own = readU8(join(dir, 'light-fused-kind.u8')), dens = [], alone = []; let lent = 0;
+  const one1 = fuseAs('all', lidar, plants, origin, { ...sides, solved: null }, await patchedFuse({ PLANT_LENT: 0, PLANT_MU: 1, PLANT_BARE_MU: 0 }), F), fill = new Float32Array(w * h * nz), own = readU8(join(dir, 'light-fused-kind.u8')), dens = [], alone = []; let lent = 0;
   if (one1.arrays.muOn) for (let i = 0; i < fill.length; i++) if (own[i] === H.walkPlant) { fill[i] = one1.arrays.mu[i]; const d = all.arrays.mu[i] / (fill[i] || 1); if (fill[i] > 0) { dens.push(d); if (Math.abs(d - FUSE.PLANT_MU) > 0.01) lent++; } } else if (own[i] === H.lidarPlant) alone.push(all.arrays.mu[i]);
   f32(dir, 'light-fused-fill.f32', fill);
   if (dens.length) { const q = (a, p) => { a.sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * p))]?.toFixed(2); }, fs = [...fill].filter((v) => v > 0); say(`  Of the plant only the walks have: a cell filled ${[0.2, 0.5, 0.8].map((p) => q(fs, p)).join(' / ')} of the whole (20 / 50 / 80%), and given a density, were it full, of ${[0.2, 0.5, 0.8].map((p) => q(dens, p)).join(' / ')} a metre bare; ${num(lent)} of ${num(dens.length)} took a lidar crown's near them, the rest ${FUSE.PLANT_MU}. The lidar's own plant bare: ${[0.2, 0.5, 0.8].map((p) => q(alone, p)).join(' / ')}.`); }
   /* by column: 1 broadleaf (its summer copy is denser somewhere in it); 2 plant whose summer copy is the same: an evergreen by the map's rule, or what that rule left as it was */
   const leafs = new Uint8Array(w * h), A = all.arrays; for (let f = 0; f < w * h; f++) { let some = 0, more = 0; for (let l = 0; l < nz; l++) { const i = f * nz + l; if (A.mu[i] > 0) some = 1; if (A.muOn && A.muOn[i] > A.mu[i] + 1e-6) more = 1; } leafs[f] = more ? 1 : some && A.muOn && A.kind[f] !== 1 && A.kind[f] !== 4 ? 2 : 0; }
   f32(dir, 'light-leafs.u8', leafs);
-  const j = { v: 1, w, h, nz, z0, dz, order: G.order, unit: 'the light stopped a metre of path (mu, rays.js): d metres of a cell pass exp(-mu d) of it', files: LIGHT_FILES, kinds: H, counts, solid: SOLID_MU, leaf: !!all.arrays.muOn, leafs: 'light-leafs.u8, by column: 0 none, 1 broadleaf, 2 plant that is the same in leaf (evergreen, or not told)', fuse: FUSE.FUSE_VERSION, shaved: sky ? all.shaved : null, moved: all.meta.fused.moved.length };
+  const j = { v: 1, w, h, nz, z0, dz, order: G.order, unit: 'the light stopped a metre of path (mu, rays.js): d metres of a cell pass exp(-mu d) of it', files: LIGHT_FILES, kinds: H, counts, solid: SOLID_MU, leaf: !!all.arrays.muOn, leafs: 'light-leafs.u8, by column: 0 none, 1 broadleaf, 2 plant that is the same in leaf (evergreen, or not told)', fuse: FUSE.FUSE_VERSION, shaved: sky ? all.shaved : null, moved: all.meta.fused.moved.length, laid: FUSE.layingOf(lidar.meta), lidarAt: lidar.meta.at || null, solved: all.meta.fused.solved ? { blocks: all.meta.fused.solved.blocks, put: all.meta.fused.solved.put } : null };      // (laid, lidarAt: what plants-solved.mjs writes down; solved: such a map is not to be solved again, tune_thin.py)
   writeFileSync(join(dir, 'light.json'), JSON.stringify(j));
-  const c = counts.fused; say(`THE CELLS AS LIGHT: ${num(c.lidarPlant)} cells of the lidar's plant, ${num(c.walkPlant)} of plant only the walks have, ${num(c.built)} built (${num(c.builtPart)} in part); the lidar alone ${num(counts.lidar.lidarPlant)} and ${num(counts.lidar.built)}.${sky ? ` Shaved by the sky: ${num(all.shaved)}.` : ''}`);
+  const c = counts.fused; say(`THE CELLS AS LIGHT: ${num(c.lidarPlant)} cells of the lidar's plant, ${num(c.walkPlant)} of plant only the walks have, ${num(c.built)} built (${num(c.builtPart)} in part); the lidar alone ${num(counts.lidar.lidarPlant)} and ${num(counts.lidar.built)}.${sky ? ` Shaved by the sky: ${num(all.shaved)}.` : ''}${j.solved ? ` As dense as the photos show it: ${num(j.solved.blocks)} blocks, ${num(j.solved.put)} cells put.` : ''}`);
   return j;
 }
 
@@ -970,7 +972,7 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
   out.roofCheck = { built: rf[BUILT], plant: rf[PLANT], air: rf[EMPTY], unseen: rf[0] };
   say(`  A CHECK OF THE PLACING, cells well inside the lidar's roofs: ${num(rf[BUILT])} the twin has as built, ${num(rf[PLANT])} as something else, ${num(rf[EMPTY])} as EMPTY AIR (${pct(rf[EMPTY], rf[1] + rf[2] + rf[3])} of those seen; over a few in a hundred and the twin, or the lidar, is misplaced there), ${num(rf[0])} not seen.`);
 
-  const wanted = SOURCES.filter((k) => !only || only.includes(k)), models = { all, lidar: base };
+  const wanted = SOURCES.filter((k) => (!only || only.includes(k)) && (k !== 'solved' || sides.solved)), models = { all, lidar: base };
   /* what a source does: [the model without it, the model with it]. Plant is asked with every tree left where the lidar has
      it, or a moved wood would drown the count; the moves are asked by themselves. */
   const pairs = {}, records = [[plants, origin, sides]]; let wasSolid = null;
