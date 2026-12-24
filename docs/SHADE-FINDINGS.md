@@ -2009,6 +2009,39 @@ with the light sensor in full leaf, in the shade of plant the walks added.
 Not in this: two maps with walks' plants are not among the signed-in maps,
 and the second lot has no light readings.
 
+### 40. The evergreen rule keeps 7 of 42 labelled lawn evergreens, not 17 of 34, and always has (2026-12-24)
+
+The core session could not get back the "17 of the 34 evergreens" told in
+seasonal.js (2) and asked why. Run again on every labelled lot with an
+evergreen (data/labelled-crowns.csv, 22 lots, all leaf-off, 80 m each way),
+crowns with 6 or more columns of plant in the label's circle, a crown right
+when more of its columns are called evergreen than deciduous:
+
+| code as of | evergreens called evergreen | bare | in leaf |
+|---|---|---|---|
+| 2026-10-13 | 7 of 42 | 1 of 31 | 1 of 29 |
+| 10-15 (branch floor) | 7 of 42 | 1 of 31 | 1 of 29 |
+| 10-17 (smooth ground) to 11-04, four versions | 6 of 42 (6 of 40 on 10-29) | 1 of 31 | 1 of 29 (27) |
+| today | 7 of 42 | 1 of 31 | 1 of 28 |
+
+- NOTHING BROKE. The branch floor, the smooth ground, the flight picked and
+  structures.js each move it by one crown at most, and the 2026-10-12 version
+  has the same evergreen rule as the 10-13 one (compared by eye, not scored).
+- THE 17 WAS NOT THE MAP'S ANSWER. Most likely it counted labelled circles
+  whose own median light is under 0.2: 19 of 40 today. (The script that made
+  it is gone, so this is inferred.) The map then finds its own crowns, takes
+  roofs out and rules out domes, and that was never counted end to end.
+- WHERE THE 40 GO (those with 6 or more columns holding a return over 2 m):
+  20 pass 0.2 or more of the light themselves; 8 circles are over half roof
+  (a label by a house, or a spruce read as a building: not checked against
+  photos); 7 are dense but lie in a found crown that is not; 1 is a dome;
+  4 are called evergreen.
+- WHAT IT COSTS: a missed evergreen gets summer leaves on its needles, a
+  little too dark from leaf-out to leaf-fall; winter light is untouched.
+
+Few crowns, noisy labels, many of them shrubs of 10-30 m2. Nothing changed
+in the rule: finding 7 found no better one, and it errs the cheap way.
+
 ## Speculation
 
 - FENCES (2026-10-27, IN USE, unmeasured; fences.js): drawn by the visitor
