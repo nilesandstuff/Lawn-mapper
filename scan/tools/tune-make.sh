@@ -4,7 +4,7 @@
 # (scan-after-walk.yml); the labels are the pack's. Run in a folder holding the pack (m1-*, m1-dirs.txt...), raw-<walk>
 # folders, and mend-<walk> folders when asked for.
 #   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes] [sky=2:15:30] [far=<m>:<feet>]
-# far=12:1: each walk's plants read once more with the photos' depth taken to 12 m; a run of them is kept only when two walks have plant there or within 1 ft (plants-pool.mjs --far)
+# far=12:1: each walk's plants read once more with the photos' depth taken to 12 m; a run of them is kept only when two walks have plant there or within 1 ft (plants-pool.mjs --far). The far reading leaves out no far point (a word given first wins), so new=plantfar=33,far=4:-1:never is: the plant seen from within 33 ft as ever, what was seen from farther only where no photo ever sees clear sky
 # study: surfaces.py's words. The live rules (default) unless said, and words beside them; study=none for none of them.
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
@@ -34,7 +34,7 @@ node scan/tools/lidar-built.mjs "m1-$MAP" m1-lidar.json | cut -c1-500
 one() {
   D="$1"; rm -f "$D/plants-map.json" "$D/plants-alone.json"; { python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants.json" --lidar m1-lidar.json; python scan/tools/cast_plants.py "$D" --undo; } 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 > "$D/said-plants.txt"
   [ -f "$D/plants-map.json" ] && cp "$D/plants-map.json" "$D/plants-alone.json"   # (the pool is written over the first walk's)
-  [ -n "$FAR" ] || return 0; rm -f "$D/plants-far.json"; { TUNE_NEW="$TUNE_NEW castreach=${FAR%%:*}" python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants-farther.json" --lidar m1-lidar.json; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1
+  [ -n "$FAR" ] || return 0; rm -f "$D/plants-far.json"; { export TUNE_NEW="castreach=${FAR%%:*} plantfar=9999 $TUNE_NEW"; python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants-farther.json" --lidar m1-lidar.json; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1
   [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$D/plants-map.json"; return 0
 }
 export FAR; export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'

@@ -866,3 +866,15 @@ DECISION: thinning stays off. It gains nothing the maps would notice where the l
 Their rule, fitted to the owner's 33 answers: keep SOLID_TREE_SPLIT 0.25, but a solid patch split 0.25-0.35 stays a building when it is next to a building. Of 4,166 sq ft inside two buildings' walls the shipped rule misses 1,109. HARD: plain 0.35 finds 915 of them (and calls 4,176 sq ft more building
 where the twin knows nothing); gated at 1, 2 or 3 columns it changes nothing here; at 5 columns it finds the same 915 with 2,164 unknown. The missed roof lies 4 to 5 m from what is found, crown between. Told to them. One house: it chooses nothing by itself.
 
+### 6.35 The walks' plant by how far away the phone was, now the walks lie together; and the far part of it sifted by the sky (S12 shapes sh7; clean c2, tie tg9a, evidence s19, maps k2; 2026-12-23)
+
+HARD (scan/tools/tune_shapes.py, each walk by itself, the lock box out; "right" is of what the twin can judge, made up for how often it can say either thing):
+    seen from   0-6.5 ft 93%   6.5-13 ft 90%   13-20 ft 84%   20-26 ft 88%   26-33 ft 79%   33-49 ft 53%   over 49 ft 28%      (the last is 55% of all the plant the walks draw, the one before it 23%)
+    and over 30 ft up in the air   61% (seen from 26-33 ft)   33% (33-49 ft)   13% (over 49 ft); at 15-30 ft up 86% / 62% / 58%
+    by how many walks saw it: one 30%, two 67%, three 65%, four or more 76%
+THE DEPTH OR THE PLACING? The same points right where the map has them / where their own photos put them: within 13 ft 96 / 99%, 13-26 ft 85 / 95%, farther 67 / 71%. So past 26 ft it is the phone's depth, not where the walk stands.
+A plain cut at 33 ft would take away 83% of what is false and HALF of what is right, and 6.22 found the light worse for such a cut. The sky can sift instead (6.32).
+TRUNKS (trunks.py, landmarks only, no map reads them): the twin knows 8 by two passes; one walk finds 10% of them, any of the five 4 of the 8; 18 more found where it has none (7 of them at a wall or deck). Not good enough to place trees by.
+TRIED NEXT (make b23): the walks' plant seen from within 33 ft as ever, and what was seen from farther only where no photo ever sees clear sky, 15 ft up and higher; the same with 49 ft; and with the photos' own depth to 82 ft in the far part, on one walk's word and on two's.
+WRITTEN BEFORE THE SCORE IS READ: taken if false cubes fall by 10% or more against maps k2 with under 1% of the right ones lost, and the lawn's light (the evidence without the sky's word) is nearer on more of the lawn than it is farther on, in June and on April 10 both. If several pass, the one with the fewest false.
+
