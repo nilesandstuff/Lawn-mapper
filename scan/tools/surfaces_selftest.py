@@ -228,6 +228,18 @@ def noise_check():
     assert abs(rise - 0.15 * 27 * SF.CELL) < 0.05, f"the slope kept ({rise:.2f} m)"
     assert "THE GROUND'S RISE AND FALL" in said and "80% within" in said, said
     print("surfaces selftest, the ground's rise and fall: ok")
+    # A PART NOTHING TIED TO THE OTHER WALKS (docs/TWIN-TUNING.md 6.30): walk 1 sees the north half again after a jump, 1.8 m too high; walk 2 saw it all
+    def lw_(n_lo, n_hi, base, st, loose, k=6000):
+        e = r.uniform(0, 12, k); n = r.uniform(n_lo, n_hi, k); return e, n, base + 0.15 * n + r.normal(0, 0.01, k), np.full(k, st), np.full(k, loose)
+    A_, B_ = lw_(0, 6, 1.0, 0, False), lw_(6, 12, 2.8, 5, True); two = lw_(0, 12, -0.5, 0, False)
+    w1 = {"looks": tuple(np.concatenate([x, y]) for x, y in zip(A_, B_))}; lone = {"looks": two}
+    rise_ = lambda G: G[30:36, 5:35].mean() - G[3:9, 5:35].mean()  # noqa: E731
+    G, off, said, _h, spread = SF.terrain_of([w1, lone], 0, 0, 40, 40, mode="looks"); assert abs(rise_(G) - 0.15 * 27 * SF.CELL) < 0.05 and "walk 1's parts nothing tied" in said and len(off) == 3, (rise_(G), said)
+    out_ = {}; SF.terrain_of([w1, lone], 0, 0, 40, 40, mode="looks", out=out_); assert sorted(out_["per"]) == [0, 1] and out_["loose"][0].any() and not out_["loose"][0].all() and 1 not in out_["loose"], "the passes themselves stay the walk's, marked"
+    os.environ["TUNE_OLD"] = "groundparts"; G2 = SF.terrain_of([w1], 0, 0, 40, 40, mode="looks")[0]; del os.environ["TUNE_OLD"]; assert abs(rise_(G2) - 0.15 * 27 * SF.CELL - 1.8) < 0.05, "one height for both: the step stands"
+    pic = np.r_[np.zeros(6000, int), np.ones(6000, int)]; f3 = tuple(np.concatenate([x, y]) for x, y in zip(A_[:3], B_[:3])); w3 = {"fit": f3 + (f3[2], f3[2], f3[2], pic), "loose_pics": np.array([1])}; f4 = two[:3] + (two[2], two[2], two[2], np.zeros(6000, int))
+    G = SF.terrain_of([w3, {"fit": f4}], 0, 0, 40, 40, mode="looks")[0]; assert abs(rise_(G) - 0.15 * 27 * SF.CELL) < 0.05, "the same by the pictures' fitted ground"
+    print("surfaces selftest, a part nothing tied to the other walks: ok")
     # THE DEPTH THAT LOOKED THROUGH A WALL (occluded, docs/SCAN-PLAN.md 133): a camera 5 m from a wall seen near and raw;
     # weaker cells 3 m behind it (the owner's lines in the house) left out; weaker cells in front of it, and the far end
     # of a side wall seen along it, kept

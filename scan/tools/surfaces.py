@@ -664,6 +664,27 @@ def tree_depth_said(walks, LG):
     return out
 
 
+def loose_apart(walks):
+    """A WALK'S PARTS THAT NOTHING TIED TO THE OTHER WALKS (docs/TWIN-TUNING.md 6.30), as walks of their own after the rest: their ground may stand feet from the
+    walk's own other ground, over a jump of the phone's tracking, and one height for both draws a step in the 3D view. -> (walks, whose part each added one is).
+    TUNE_OLD=groundparts: none."""
+    out, own = list(walks), {}
+    if "groundparts" in os.environ.get("TUNE_OLD", "").replace(",", " ").split():
+        return out, own
+    for q, w in enumerate(walks):
+        lk, ft, a, b = w.get("looks"), w.get("fit"), dict(w), dict(w)
+        some = False
+        if lk is not None and len(lk) > 4 and 0 < lk[4].sum() < len(lk[4]):
+            a["looks"], b["looks"], some = tuple(x[~lk[4]] for x in lk), tuple(x[lk[4]] for x in lk), True
+        if ft is not None and len(ft) > 6 and len(w.get("loose_pics", ())):
+            m = np.isin(np.asarray(ft[6]), w["loose_pics"])
+            if 0 < m.sum() < len(m):
+                cut = lambda k: tuple(np.asarray(x)[k] if np.ndim(x) and len(x) == len(m) else x for x in ft); a["fit"], b["fit"], some = cut(~m), cut(m), True  # noqa: E731
+        if some:
+            out[q] = a; own[len(out)] = q; out.append(b)
+    return out, own
+
+
 def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cells=3, out=None):
     """THE GROUND'S RISE AND FALL (the owner, 2026-11-29: "the ground is all on one flat plane, the 5-6 feet of elevation
     change between my front and back yard is not visible at all"): every cell's height is over its own walk's ground,
@@ -679,6 +700,7 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
     walk's spread against the others (80% of their differences within, m)."""
     from scipy import ndimage as _nd
     mode = mode or GROUND_MODE
+    walks, whose = loose_apart(walks) if out is None and mode in ("looks", *FIT_MODES) else (walks, {})
     per = {}
     if mode == "looks":
         LOOK_STRETCHES.clear()
@@ -768,8 +790,8 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
             if len(sh) >= min_shared and (best is None or len(sh) > best[1]):
                 best = (q, len(sh), sh)
         if best is None:                   # sharing too little with any walk set so far: by its median
-            q = left[0]; u, v = per[q]
-            off[q] = float(np.median(v) - np.median(np.concatenate([np.asarray(a_) for a_ in placed.values()]))); spread[q] = None
+            q = left[0]; u, v = per[q]; p_ = whose.get(q)
+            off[q] = off[p_] if p_ in off else float(np.median(v) - np.median(np.concatenate([np.asarray(a_) for a_ in placed.values()]))); spread[q] = None
         else:
             q, _, sh = best
             d_ = np.array([a - b for a, b in sh]); off[q] = float(np.median(d_))
@@ -788,7 +810,7 @@ def terrain_of(walks, i0, j0, W, H, min_shared=30, mode=None, near=4.0, min_cell
     G = G[ri, ci] - mid
     lo, hi = np.percentile(G[have], [5, 95])
     said = (f"THE GROUND'S RISE AND FALL: {int(have.sum()):,} squares stood on, {(hi - lo) * 3.281:.1f} ft from the 5th to the 95th percentile; the walks' grounds set on one another, "
-            + ", ".join(f"walk {q + 1} {off[q] * 39.37:+.1f} in" + ("" if q == order[0] else " (by its median: too few squares shared)" if spread[q] is None else f" (80% within {spread[q] * 39.37:.1f} in)") for q in sorted(off)))
+            + ", ".join(f"walk {whose.get(q, q) + 1}{chr(39) + 's parts nothing tied' if q in whose else ''} {off[q] * 39.37:+.1f} in" + ("" if q == order[0] else " (by its median: too few squares shared)" if spread[q] is None else f" (80% within {spread[q] * 39.37:.1f} in)") for q in sorted(off)))
     return G, off, said, have, spread
 
 
