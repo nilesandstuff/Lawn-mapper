@@ -914,4 +914,6 @@ WHAT IS STILL MOVED: two to five lidar columns at a time, nearly the whole of th
 ### 6.37 Plant by the yard labeller's word too (on trial; S12 make b28)
 The maps draw plant only from what the PHONE calls "tree" (cast_plants.py, and the walk's own points), and lack a third of the plant cells the twin saw. The yard labeller's answer lies beside every picture and knows shrub and evergreen. TRIED: the photos' own depth within 13 ft also where it says tree, evergreen or shrub (castyard=1), and low plants too (2).
 WRITTEN BEFORE THE SCORE IS READ: taken (the first that passes, 1 before 2) if of the cubes it adds three are right for each wrong one or better, and the lawn's light is not farther on more of the lawn than it is nearer, in June and on April 10 both.
+READ (score s29, against k2): with trees, evergreens and shrubs 19 cubes added rightly and 21 wrongly, with low plants too 19 and 22; the light the same to a quarter of a point. NOT TAKEN: off. HARD, and worth more than the setting: the labeller's word adds only 5 to 17% to the phone's own raw tree cells within 13 ft (low plants more, but those land where plant was already drawn),
+and the share of the twin's plant found does not move (66%). So the missing third is not a matter of names: it is plant the walks did not come near, or saw no depth on.
 
