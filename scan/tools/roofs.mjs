@@ -20,8 +20,8 @@
  *   - A CHIMNEY, A SMALL DORMER, too small for a plane: a square where most returns are lone echoes over the plane takes their own height. They never bend the plane (it is made only of what lies on it).
  *   - A FLIGHT'S RETURNS FROM A WALL lie on no roof plane and count for nothing; neither do they raise anything.
  *   - A PATCH THAT DOES NOT LIE ON PLANES KEEPS ITS CUBES: a dense evergreen that structures.js calls a building, or a roof too broken for this, is left exactly as canopy.js laid it.
- * WHERE THE ROOF ENDS: by half squares of the pulses round a square: the roof's against those that went on past it (KNOBS.half), and where nothing at all came down (the ground a leaning laser
- * cannot see behind a house) against the pulses there ought to be.
+ * WHERE THE ROOF ENDS: where half the pulses round a square (nearer ones counting more) came back from the roof and half went on past it (KNOBS.half). A pulse that went past is put where it passed
+ * the roof's height, not where it landed: the laser leans, by as much as its own split echoes say (leaning).
  * WHERE THE WALLS ARE: structures.js wallsOf, the owner's number (2 ft in from the roof's edge), on this outline. A thing too narrow to have an inside by that rule (a garden wall, a truck) is solid.
  *
  * WHAT IT CANNOT KNOW: whether a roof stands on walls or on posts (a porch, a carport): it is taken as walls, as canopy.js takes it. How far a roof hangs over: 2 ft always.
@@ -43,8 +43,9 @@ export const KNOBS = {
   steep: 2.5,                       // rise over run past which a plane is a wall's (68 degrees)
   sigma: 0.45,                      // how near a return must be to speak for a square, metres
   half: 0.5,                        // the roof's share of the pulses at which a square is roof
-  seen: 0,                        // of the pulses there ought to be, how many a place must have had before their absence says nothing
+  seen: 0,                          // of the pulses there ought to be, how many a place must have had before their absence says nothing
   own: 0.35,                        // a lone echo so far over the plane is a chimney's or a dormer's
+  grow: 6,                          // how many columns past those structures.js names a roof's plane is followed
   lean: 1,                          // 1: pulses that went past the roof are put back along the laser's lean
   specks: 8,                        // squares a roof needs (2 square metres)
 };
@@ -120,18 +121,24 @@ export function roofHeights(cols, model, built, { shift = null, set = null } = {
   const hard = new Uint8Array(W * H); for (let k = 0; k < W * H; k++) if (built.kind[k] === BUILDING || built.kind[k] === STRUCTURE) { hard[k] = 1; why.building++; }
   if (!why.building) return out;
   const wider = (a) => { const b = Uint8Array.from(a); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x]) for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) b[v * W + u] = 1; return b; };
-  const reach = wider(hard), wide = wider(wider(reach));
+  const reach = wider(hard); let wide = reach; for (let e = 0; e < Math.max(2, K.grow); e++) wide = wider(wide);
   /* the returns in and about the buildings, in metres from the grid's corner (x east, y SOUTH) */
-  const X = new Float32Array(cols.n), Y = new Float32Array(cols.n), Z = cols.z, C = new Int32Array(cols.n).fill(-1), all = [], S = [];
+  const X = new Float32Array(cols.n), Y = new Float32Array(cols.n), Z = cols.z, C = new Int32Array(cols.n).fill(-1), all = [], S = [], more = [];
   for (let i = 0; i < cols.n; i++) {
     if (NOISE.has(cols.cls[i])) continue;
     const u = (cols.x[i] + sx - grid.x0) / grid.cell, v = (grid.y1 - cols.y[i] - sy) / cy, c = Math.floor(u), r = Math.floor(v); if (c < 0 || r < 0 || c >= W || r >= H) continue;
     const k = r * W + c, over = Z[i] - ground[k]; if (!wide[k] || over > MAX_OVER_M) continue;
     X[i] = u * cm; Y[i] = v * cm; C[i] = k; all.push(i);
-    if (reach[k] && over >= STRUCTURE_FLOOR_M && (cols.ret[i] || 1) >= (cols.nret[i] || 1)) S.push(i);
+    if (over >= STRUCTURE_FLOOR_M && (cols.ret[i] || 1) >= (cols.nret[i] || 1)) (reach[k] ? S : more).push(i);
   }
-  const { planes, of, n } = planesOf(S, X, Y, Z, K); out.planes = planes; why.planes = planes.length;
+  const { planes, of } = planesOf(S, X, Y, Z, K); out.planes = planes; why.planes = planes.length;
   if (!planes.length) { why.leftAsCubes = why.building; return out; }
+  /* a roof goes on where structures.js has lost it under a crown: last echoes on the same plane, each within reach of the one before (whether the squares there are roof is asked below, as everywhere) */
+  if (K.grow && more.length) {
+    const T = binned(more, X, Y, 1), go = S.filter((i) => of[i] >= 0), gone = new Uint8Array(W * H);
+    for (let q = 0; q < go.length; q++) { const p = of[go[q]]; T.near(X[go[q]], Y[go[q]], K.join, (j) => { if (of[j] < 0 && Math.abs(Z[j] - planes[p][0] * X[j] - planes[p][1] * Y[j] - planes[p][2]) <= K.tol) { of[j] = p; go.push(j); gone[C[j]] = 1; S.push(j); } }); }
+    const g = wider(gone); for (let k = 0; k < W * H; k++) if (g[k] && !reach[k]) { reach[k] = 1; why.grown = (why.grown || 0) + 1; }
+  }
   const on = S.filter((i) => of[i] >= 0), P = binned(on, X, Y, 1), at = (p, x, y) => planes[p][0] * x + planes[p][1] * y + planes[p][2];
   /* every return that lies on a plane, near returns of it: a roof's (a pulse split on its edge among them, by its first echo) */
   const mine = new Int32Array(cols.n).fill(-1);
@@ -156,12 +163,12 @@ export function roofHeights(cols, model, built, { shift = null, set = null } = {
     for (const [a, b, share] of lean) { let x = X[i], y = Y[i]; for (let e = 0; e < 2; e++) { const d = Math.max(0, at(p, x, y) - Z[i]); x = X[i] - a * d; y = Y[i] - b * d; } passed.push(PX.length); PX.push(x); PY.push(y); PG.push(g * share); }
   }
   const rim = binned(passed, PX, PY, 1);
-  const A = binned(all, X, Y, 1), R = 3 * K.sigma, inv = 1 / (2 * K.sigma * K.sigma), full = 2 * Math.PI * K.sigma * K.sigma, nP = planes.length, votes = new Float32Array(nP), side = new Float64Array(nP * 2);
+  const A = binned(all, X, Y, 1), R = 3 * K.sigma, inv = 1 / (2 * K.sigma * K.sigma), full = 2 * Math.PI * K.sigma * K.sigma, nP = planes.length, votes = new Float32Array(nP);
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const k = ((r / U) | 0) * W + ((c / U) | 0); if (!reach[k]) continue;
     const x = (c + 0.5) * fm, y = (r + 0.5) * fm, got = [], seen = []; let roof = 0;
     A.near(x, y, R, (i, d2) => { const g = Math.exp(-d2 * inv) / Math.max(1, cols.nret[i] || 1); got.push(i, g); if (mine[i] >= 0) { const p = mine[i]; if (!votes[p]) seen.push(p); votes[p] += g; roof += g; } });
-    if (!seen.length) { why.leftAsCubes += 0; continue; }
+    if (!seen.length) continue;
     seen.sort((p, q) => votes[q] - votes[p] || p - q);
     const p = seen[0], q = seen[1] ?? -1, zp = at(p, x, y); let z = zp;
     if (q >= 0 && votes[q] > 0.15 * votes[p]) {      // where two planes meet near by
@@ -274,7 +281,7 @@ export function roofCubes(roofs, cols, model, season, { shift = null, minPulses 
     const over = cols.z[i] - ground[k], wt = 1 / Math.max(1, cols.nret[i] || 1), a = at(k); if (over > MAX_OVER_M) continue;
     a.n += wt; if (over <= GRASS_M) { a.floor += wt; continue; }
     const l = Math.min(nz - 1, Math.max(0, Math.floor((cols.z[i] - z0) / dz)));
-    if (roofs.roofs[i]) { a.roof[l] += wt; a.any = 1; if (over > 2 && l > -1) a.top = Math.max(a.top ?? -1, l); } else { a.rest[l] += wt; if (over > 2) a.crown = 1; }
+    if (roofs.roofs[i]) { a.roof[l] += wt; a.any = 1; } else { a.rest[l] += wt; if (over > 2) a.crown = 1; }
   }
   const none = { n: 0, roof: new Float32Array(nz), rest: new Float32Array(nz), floor: 0, any: 0, crown: 0 };
   for (let k = 0; k < W * H; k++) {
