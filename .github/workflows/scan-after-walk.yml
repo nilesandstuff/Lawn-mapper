@@ -98,8 +98,8 @@ jobs:
           SKY_ON: ${{ inputs.sky || 'yes' }}
           # and the far trees: plant the photos' own depth sees past 13 ft (to 82), where two walks agree within a foot, kept only 15 ft up and more and where no photo ever sees clear sky (6.32, 6.40, 6.42): on since 2026-12-24, after fusing 10 went live
           FAR_ON: ${{ inputs.far || '25.1.0' }}
-          # and the walks' photos as a scanner (6.45, 6.46): how dense each 2 m block of the bare plant is, solved from the photos that look up through it, as words in the map's record (plants.solved) that the fused model reads (fuse.js 11). OFF until the lead has seen it carried. The way back: 'no' (the next update leaves the words out), or fuse.js SOLVED_READ 0
-          SOLVE_ON: ${{ inputs.solve || 'no' }}
+          # and the walks' photos as a scanner (6.45, 6.46): how dense each 2 m block of the bare plant is, solved from the photos that look up through it, as words in the map's record (plants.solved) that the fused model reads (fuse.js 11). ON since 2026-12-24, both lots judged nearer the pictures in every doubt and no slide told (6.52, 6.54, 6.55). The way back: 'no' (the next update leaves the words out), or fuse.js SOLVED_READ 0
+          SOLVE_ON: ${{ inputs.solve || 'yes' }}
           # and the reference the phone fixes itself to, made again from them (6.24)
           LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
         run: |

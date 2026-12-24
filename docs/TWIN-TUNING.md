@@ -13,6 +13,7 @@ Nothing here names a place.
 
 ## 0. In a few lines (kept current)
 
+(2026-12-24, midday) THE BARE TREES OF BOTH LIVE MAPS ARE AS DENSE AS THE WALKS' OWN PHOTOS SHOW THEM (6.45 to 6.55; `SOLVE_ON`). What is left of the shade where the photos show sky is half roof edges, not trees (6.54); being measured.
 (2026-12-23, night) BOTH LOTS' LIVE MAPS ARE MADE FROM WALKS LAID TOGETHER BY THEIR PHOTOS (6.31), with three faults mended on the way (walls as tall as the tallest thing near and the phone's size lost, 6.28; untied parts of a walk feet out in height, 6.30),
 and shaved by the open sky (6.29, the owner's idea). Every new walk's update does both by itself. Nothing else of the maps' making has changed. What the twin has said:
   - WHAT WAS WRONG MOST WAS OUR PLACING, not the phone. The phone's own path is good, 4 to 11 in over a whole walk (6.7), and its depth
@@ -1165,3 +1166,19 @@ WHAT WAS NOT LOOKED FOR. The plant that carries most of the phantom light is not
 | of the map's phantom light, over a roof or a low structure, where the open sky never shaves | 22% | 41% |
 | the biggest things of it | 15 to 17 ft across, 13 to 30 ft up, by something built, 0 to 5% left by the pictures | the same, and one 28 ft across |
 They are cubes that hold a little of a roof: half a roof's edge, the slope's top cube. SPECULATION, to be measured next: the shade map's cubes are 1 m tall (canopy.js dz 1) and a cube with a roof anywhere in it is solid or part solid over its whole height, so a roof stands half a cube (1.6 ft) too tall on average, on every lot, in every season, walked or not. And as these cells take no leaves by the map's own word, what the solve empties bare should be emptied in June as well (it is not today).
+
+### 6.55 THE PHOTOS AS A SCANNER ARE LIVE ON BOTH LOTS (DECISION; S4 51608608023, 51614662762; 2026-12-24)
+SOLVE_ON is 'yes' in scan-after-walk.yml: every update solves the bare plant from its own walks' photos. The way back: SOLVE_ON 'no' and one update a lot, or fuse.js SOLVED_READ 0 (all maps at once).
+| | second lot | first lot |
+|---|---|---|
+| photos read (bench: 609, 902) | 536 of 5 walks | 806 of 8 walks |
+| blocks of 7 ft thinner / denser | 4,359 / 957 | 609 / 1,107 |
+| half-metre cells of plant put where nothing stood | 19,866 | 22,185 |
+| the light through the bare trees less the photos', before and after (fitted on these) | -8.5, -1.4 points | +3.2, +1.4 |
+| follows the photos, before and after | 58%, 85% | 45%, 75% |
+| the lawn's direct light bare, sun 27 / 45 / 65 degrees, before | 32 / 57 / 70% | 66 / 79 / 85% |
+| after | 34 / 61 / 72% | 64 / 77 / 83% |
+| its words in the map's record | 24 KB | 17 KB |
+SO THE FIRST LOT GETS A LITTLE DARKER, not lighter: there the map let more light through its bare trees than the photos show. "Too dark overall" is not the bare trees on that lot.
+The photos read are a tenth fewer than the bench's (the update leaves out pictures whose sky its own near points stand in, and walks it could not place); not looked into further.
+JUNE IS AS IT WAS on both.
