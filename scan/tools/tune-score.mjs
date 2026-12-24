@@ -18,7 +18,7 @@
  *       record this one is to replace, fused as shipped: what the change does, cell by cell and on the lawn, and which of
  *       the two is the better, by the cells one has and the other has not. --draws: truths drawn for the light both ways
  *       (0: none; each costs a lighting of the lawn or two). The last lines, at most eight, are THE CARD.
- *   node scan/tools/tune-score.mjs light <grid dir> <plants record json, or a run's folder> <out dir> [--sky <u8>]
+ *   node scan/tools/tune-score.mjs light <grid dir> <plants record json, or a run's folder> <out dir> [--sky <u8>] [--set NAME=number,..]
  *       the fused model's cells and the lidar's alone AS THE LIGHT ABOVE READS THEM (writeLight), for tune_gap.py, which
  *       holds them against how much sky the pictures show through the trees. Scores nothing.
  *   node scan/tools/tune-score.mjs --selftest | yard <dir>   (a made-up yard with known answers)
@@ -721,13 +721,13 @@ export function wallsFalse(all, without, G, ev, use, built = null, base = null, 
  * the lidar's roofs that no model took away. The bottom half metre and the lock box are left as they are. mu and muOn
  * alike: nothing in the air in December is nothing in the air in June.
  */
-export function putRight(m, roof, G, ev, use, { sure = false, models = [] } = {}) {
+export function putRight(m, roof, G, ev, use, { sure = false, models = [], fuse = FUSE } = {}) {
   const { w, h, nz, z0, dz } = G, R = Math.round(FUSE.BORROW_M / 0.5);
   const near = (src, f, l) => {
     let best = 0, bd = Infinity;
     const c = f % w, r = (f / w) | 0;
     for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const cc = c + x, rr = r + y; if (cc < 0 || rr < 0 || cc >= w || rr >= h) continue; const v = src[(rr * w + cc) * nz + l], d = x * x + y * y; if (v > 0 && v < SOLID_MU * 0.999 && d < bd) { bd = d; best = v; } }
-    return best || FUSE.PLANT_MU;
+    return best || fuse.unlent(!m.arrays.muOn ? 0 : src === m.arrays.muOn ? 2 : 1, z0 + (l + 0.5) * dz - m.arrays.ground[f]);
   };
   const edges = edgesOf(ev), one = (name) => {
     const src = m.arrays[name];
@@ -858,9 +858,9 @@ function lidarHas(lidar, m, clumps, built) {
  * less than its height, and a share of nothing at all could not be put to a power. Arrays at (r * w + c) * nz + l, as the grid's.
  * -> the json written
  */
-export async function writeLight(dir, { G, plants, sky = null }) {
+export async function writeLight(dir, { G, plants, sky = null, set = {} }) {
   mkdirSync(dir, { recursive: true });
-  const origin = Array.isArray(plants.origin) && plants.origin.length === 2 && plants.origin.every(Number.isFinite) ? plants.origin : G.origin, { lidar, w, h, nz, z0, dz } = G, F = await patchedFuse({}), sides = await sidesOf(plants, origin, FUSE.fusedGrid(lidar.meta)), S = FUSE.FUSE_SUB;
+  const origin = Array.isArray(plants.origin) && plants.origin.length === 2 && plants.origin.every(Number.isFinite) ? plants.origin : G.origin, { lidar, w, h, nz, z0, dz } = G, F = await patchedFuse(set), sides = await sidesOf(plants, origin, FUSE.fusedGrid(lidar.meta)), S = FUSE.FUSE_SUB;
   const base = fuseAs('lidar', lidar, plants, origin, sides, F, F), plain = fuseAs('all', lidar, plants, origin, sides, F, F), all = sky ? shavedBy(plain, sky, base) : plain, clumps = F.clumpsOf(lidar.arrays.kind, lidar.meta.grid.w, lidar.meta.grid.h), counts = {}, H = HOLDS;
   for (const [name, m, built] of [['fused', all, sides.built], ['lidar', base, null]]) {
     const { mu, muOn = mu, kind, walk, ground } = m.arrays, has = lidarHas(lidar, m, clumps, built), out = new Uint8Array(w * h * nz), n = new Array(6).fill(0);
@@ -875,7 +875,7 @@ export async function writeLight(dir, { G, plants, sky = null }) {
     f32(dir, `light-${name}-bare.f32`, mu); f32(dir, `light-${name}-leaf.f32`, muOn); f32(dir, `light-${name}-kind.u8`, out); counts[name] = Object.fromEntries(Object.entries(H).map(([k, v]) => [k, n[v]]));
   }
   /* of the plant only the walks have: how much of each cell they filled (its density were a full cell's 1 a metre), for its density to be asked of the pictures; and what density it was given */
-  const one1 = fuseAs('all', lidar, plants, origin, sides, await patchedFuse({ PLANT_BARE_MU: 1 }), F), fill = new Float32Array(w * h * nz), own = readU8(join(dir, 'light-fused-kind.u8')), dens = [], alone = []; let lent = 0;
+  const one1 = fuseAs('all', lidar, plants, origin, sides, await patchedFuse({ PLANT_LENT: 0, PLANT_MU: 1, PLANT_BARE_MU: 0 }), F), fill = new Float32Array(w * h * nz), own = readU8(join(dir, 'light-fused-kind.u8')), dens = [], alone = []; let lent = 0;
   if (one1.arrays.muOn) for (let i = 0; i < fill.length; i++) if (own[i] === H.walkPlant) { fill[i] = one1.arrays.mu[i]; const d = all.arrays.mu[i] / (fill[i] || 1); if (fill[i] > 0) { dens.push(d); if (Math.abs(d - FUSE.PLANT_MU) > 0.01) lent++; } } else if (own[i] === H.lidarPlant) alone.push(all.arrays.mu[i]);
   f32(dir, 'light-fused-fill.f32', fill);
   if (dens.length) { const q = (a, p) => { a.sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * p))]?.toFixed(2); }, fs = [...fill].filter((v) => v > 0); say(`  Of the plant only the walks have: a cell filled ${[0.2, 0.5, 0.8].map((p) => q(fs, p)).join(' / ')} of the whole (20 / 50 / 80%), and given a density, were it full, of ${[0.2, 0.5, 0.8].map((p) => q(dens, p)).join(' / ')} a metre bare; ${num(lent)} of ${num(dens.length)} took a lidar crown's near them, the rest ${FUSE.PLANT_MU}. The lidar's own plant bare: ${[0.2, 0.5, 0.8].map((p) => q(alone, p)).join(' / ')}.`); }
@@ -1087,7 +1087,7 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
   out.lawn = { cells: pts.length, of: lawnAll, lit: at.length };
   /* the roofs left alone are the ones every model still has; a wall the twin confirms is lent by the model that has it */
   const stays = roof.map((v, f) => (v && Object.values(models).every((m) => m.arrays.kind[f] === 1 || m.arrays.kind[f] === 4) ? 1 : 0));
-  const right_ = (m, more = {}) => lightOf(putRight(m, stays, G, ev, use, { models: [all, base, ...(models.change ? [models.change] : [])], ...more }), xy, origin);
+  const right_ = (m, more = {}) => lightOf(putRight(m, stays, G, ev, use, { fuse: F, models: [all, base, ...(models.change ? [models.change] : [])], ...more }), xy, origin);
   const L = {};
   if (at.length) for (const k of ['all', 'lidar', ...does]) {
     const m = models[k];
@@ -1121,7 +1121,7 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
   /* the light both ways: all the walks did over the lidar alone, and what replacing the record does */
   out.both = {};
   if (at.length && draws) {
-    const start = putRight(all, stays, G, ev, use, { models: [all, base, ...(models.change ? [models.change] : [])] }), g = { ...G, ev };
+    const start = putRight(all, stays, G, ev, use, { fuse: F, models: [all, base, ...(models.change ? [models.change] : [])] }), g = { ...G, ev };
     for (const [k, wo] of [['walks', 'lidar'], ...(did.change ? [['change', 'change']] : [])]) {
       const c = did[k] || changes(models[wo], all, G, ev, use, sides.built?.solid, witness); did[k] = c;
       if (!c.cells.length) continue;
@@ -1548,9 +1548,9 @@ async function main() {
     return;
   }
   if (cmd === 'light') {
-    const skyf = opt('--sky'); if (rest.length !== 3 || rest.some((x) => x.startsWith('--'))) throw new Error('light <grid dir> <plants record or run folder> <out dir> [--sky <u8>]');
+    const skyf = opt('--sky'), set = opt('--set'); if (rest.length !== 3 || rest.some((x) => x.startsWith('--'))) throw new Error('light <grid dir> <plants record or run folder> <out dir> [--sky <u8>] [--set NAME=number,..]');
     const G = await readGrid(rest[0]), sky = skyf ? readU8(skyf) : null; if (sky && sky.length !== G.w * G.h * G.nz && sky.length !== 2 * G.w * G.h * G.nz) throw new Error('--sky: not of this grid');
-    await writeLight(rest[2], { G, plants: readPlants(rest[1]), sky });
+    await writeLight(rest[2], { G, plants: readPlants(rest[1]), sky, set: set ? Object.fromEntries(set.split(',').map((x) => { const [k, v] = x.split('='); return [k.toUpperCase(), v]; })) : {} });
     return;
   }
   throw new Error('tune-score: grid | score | light | --selftest');

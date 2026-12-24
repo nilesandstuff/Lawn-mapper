@@ -25,7 +25,8 @@
  *
  *   NEW SHAPE: plant the walk saw where the lidar has nothing at that height (an edge the lidar's 1 m blocks missed,
  *   a hedge under its noise floor) takes the density of the lidar's own canopy nearest it at that height (within
- *   BORROW_M), else PLANT_MU (a dense shrub), scaled by how much of the cell the walk filled.
+ *   BORROW_M), else one of its own (unlent: a dense shrub's low down, a bare or a leafy crown's higher), scaled by how
+ *   much of the cell the walk filled.
  *
  *   POSITION: a lidar tree (a clump of tree columns, 8-neighbour) that the walk saw well (CLUMP_MIN_CELLS half-metre
  *   cells of plant in the band both see, SHIFT_BAND_M) is moved, whole and at every height, to where its cubes best
@@ -95,7 +96,7 @@
  *   lidar put them (absolute heights). The tree-gone count and the tree move still read the lidar's own ground: they
  *   judge the lidar's crown in the lidar's place.
  *
- * muOn (the summer copy) is fused the same way; plant added from the walk gets the same density in both.
+ * muOn (the summer copy) is fused the same way; what the walk adds takes that copy's own density of a crown near it, or unlent's.
  */
 import { toMerc, mercScale } from './ept.js';
 import { leafOfMs, LEAF_ON } from './las.js';
@@ -107,9 +108,14 @@ export const FUSE_VERSION = 8; // 8: a tree is moved only when the walk saw a te
 export const FUSE_SUB = 2;            // half-metre cells per lidar metre
 export const PLANT_TRUST_M = Infinity; // no cap on the walk's heights (the owner, 2026-11-23)
 export const PLANT_MU = 2.3;          // a cube of plant the lidar did not see: stops 90% of the light a metre
-/* THE SAME PLANT WITH ITS LEAVES OFF (core session, 2026-12-24, on trial: docs/TWIN-TUNING.md 6.38): what a half-metre cell wholly filled by plant only the walks have stops of the light a
-   metre in the BARE copy. 0: the rule as it has been, as dense bare as in leaf (borrowed from a lidar crown near it, else PLANT_MU). The summer copy is never touched by it */
+/* ...AND HIGH UP, WHERE THE PICTURES CAN TELL (core session, 2026-12-24; docs/TWIN-TUNING.md 6.38, 6.39): plant only the walks have, over PLANT_LOW_M up, with no lidar crown near it to say. A cell of it
+   wholly filled stops 0.15 of the light a metre with the leaves off (asked of how much sky shows through it in two videos and in the photos of thirteen walks on two lots: 0.03 to 0.17), as the
+   lidar's own bare plant does; at PLANT_MU it stood four times as dense as a summer crown. In leaf no picture says; as it stands bare as the lidar's plant does, it is given what the lidar's
+   crowns are given in leaf (seasonal.js: G x LAD). 0: PLANT_MU, as before. Under PLANT_LOW_M no picture looks through it against the sky, and a hedge may well be dense: left as it was */
 export const PLANT_BARE_MU = 0;
+export const PLANT_LEAF_MU = 0;
+export const PLANT_LOW_M = 2;
+export const PLANT_LENT = 1;          // 0: no lidar crown lends its density (tune-score.mjs asks so how much of a cell the walks filled)
 export const BORROW_M = 2;            // ...unless a lidar crown within this, at that height, says how dense it is
 export const SHIFT_BAND_M = [1.5, Infinity]; // the heights both see, for moving a tree (from 5 ft up, every height)
 export const SHIFT_MAX_M = 2;
@@ -328,6 +334,12 @@ export async function walkGroundFromCover(cover, origin, grid, { inflate = null 
 export function fusedGrid(meta) {
   const G = meta.grid;
   return { w: G.w * FUSE_SUB, h: G.h * FUSE_SUB, x0: G.x0, y1: G.y1, cell: G.cell / FUSE_SUB, cellY: (G.cellY || G.cell) / FUSE_SUB, lat: G.lat };
+}
+
+/** The density of plant only the walks have where no lidar crown is near to lend it one. copy: 1 the bare one, 2 the summer one, 0 the only one there is; up: metres over the ground. */
+export function unlent(copy, up) {
+  const high = copy === 1 ? PLANT_BARE_MU : copy === 2 ? PLANT_LEAF_MU : 0;
+  return high > 0 && up >= PLANT_LOW_M ? high : PLANT_MU;
 }
 
 /** The lidar's tree clumps (TREE 2 or SOLID_TREE 3 columns, 8-neighbour): an id per column, -1 elsewhere. */
@@ -553,7 +565,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
       const v = mu[(rr * w + cc) * nz + l], d = dx * dx + dy * dy;
       if (v > 0 && v < SOLID_MU * 0.999 && d < bd) { bd = d; best = v; }
     }
-    return best || PLANT_MU;
+    return best;
   };
   let added = 0, refined = 0, trimmed = 0, trimmedBare = 0;
   /* metres of layer l of fine cell f inside the band a..b over the ground (0 where there is no band: NaN, or b <= a) */
@@ -597,7 +609,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
           const all = sumW > 0 ? (S * S) / sumW : 0, bare = !(sumShare > 0);
           out[i] = !all || (bare && sumOpen > OPEN_TAKES * S * S) ? 0 : Math.min(SOLID_MU, meanMu * wts[q] * (bare ? 1 + OPEN_KEEPS * (all - 1) : all));
           if (mu === muL) { if (sumShare > 0) refined++; else if (out[i] === 0) { trimmed++; if (bareShare(r * w + c, l) > 0) trimmedBare++; } }
-        } else if (sh[q] > 0) { out[i] = Math.min(SOLID_MU, sh[q] * (PLANT_BARE_MU > 0 && muOnL && mu === muL ? PLANT_BARE_MU : borrow(mu, c, r, l))); if (mu === muL) added++; }
+        } else if (sh[q] > 0) { out[i] = Math.min(SOLID_MU, sh[q] * ((PLANT_LENT && borrow(mu, c, r, l)) || unlent(muOnL ? (mu === muL ? 1 : 2) : 0, z0 + (l + 0.5) * dz - ground[r * w + c]))); if (mu === muL) added++; }
       }
     }
     return out;

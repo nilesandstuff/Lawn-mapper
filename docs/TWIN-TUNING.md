@@ -940,3 +940,19 @@ SO RULE 0 STOPS IT: the lidar alone lies nearer the pictures than five walks fus
 THE CAUSE, by the fusing's own text: plant only the walks have is given the density of a lidar crown within 6.6 ft, else PLANT_MU = 2.3, "a dense shrub", 90% of the light stopped a metre, AND THE SAME IN BOTH COPIES, bare and in leaf. A crown in full leaf is 0.5 a metre by the shade map's own calibration (seasonal.js). So a bare branch seen in December is
 drawn four times as dense as a summer crown. The powers the pictures ask of the walks' own cells say so too: 0.12 to 0.20 in both captures (0.12 is the least that was tried); the lidar's own plant about 0.7 (0.4 to 1.05), not told to be off.
 AND THE SCORECARD COULD NOT SEE IT: it gives the plant the twin saw and the map lacks the same 2.3 (tune-score.mjs putRight), so its "light nearer on 35% of the lawn on April 10" (6.36) was the walks' plant set against a truth as dense as itself. Its counts of right and false cells stand; its light for April is not to be quoted until it is asked again.
+
+### 6.39 How much light a bare branch stops, asked of the pictures, and the walks' own plant given that (S12 gap d1, g3, g4 dense=yes; 2026-12-24)
+
+THE QUESTION: 12,020 half-metre cells of the second lot's map hold plant only the walks have (9,522 on the first lot). What must such a cell, wholly filled, stop of the light a metre for the pictures to show the sky they show? One number for all of them, times how much of the cell the walks filled, the lidar's plant left as it is. HARD:
+| asked of | by the plant about / in the patch / least error | what they were given |
+|---|---|---|
+| the two captures' frames, second lot (nothing of the AR walks) | 0.03 / 0.04 / 0.06 (none over 0.21); each capture by itself the same | a lidar crown's near them (62%, 0.13 in the middle), else 2.3 (38%) |
+| the photos of five walks, second lot | 0.09 / 0.12 / 0.14 (none over 0.27) | |
+| the photos of eight walks, first lot (no twin) | 0.14 / 0.12 / 0.17 (0.02 to 0.37) | 67% a crown's, 33% 2.3 |
+| the lidar's own plant, bare, as it was measured by the laser | 0.04 / 0.09 / 0.23 (20 / 50 / 80% of its cells), the same on both lots | |
+| the cells that got 2.3, by themselves | 0.12-0.13 (frames), 0.16-0.17 (photos), 0.15-0.16 (first lot) | 2.3 |
+| the cells that got a lidar crown's | 0.00-0.03, 0.11, 0.10-0.17 | 0.13 in the middle |
+So the borrowed ones are about right and the constant is FIFTEEN TIMES TOO DENSE. And the evidence is borne out by a witness it never heard: cells the twin says hold plant ask for 0.17 to 0.24, cells it says are empty air ask for 0.00 in every fit, those it has no word on 0.09 to 0.12.
+THE CHANGE (public/shade/fuse.js unlent): plant only the walks have, 6.6 ft up and more, with no lidar crown near to lend it a density, stops 0.15 a metre in the bare copy (PLANT_BARE_MU). Lower down no picture looks through it against the sky and a hedge may be dense: left at 2.3. What a crown lends is left.
+IN LEAF no picture says anything (SPECULATION, reasoned and not measured): since it stands bare as the lidar's own plant does, it is to be given in leaf what the lidar's crowns are given there, 0.5 a metre (seasonal.js, from the literature on city trees), not 2.3 (PLANT_LEAF_MU). A map that is too dark in June is no safer than one too light.
+WRITTEN BEFORE IT IS JUDGED: the bare number is taken if the map with it is NEARER the two captures' frames than k2, two thirds or more of the light it moves going their way, and nearer by the walks' photos on the first lot too. The leaf number goes with it, or not at all. Then 6.38's question of the far plant is asked again beside the mended map, by 6.38's own rules.
