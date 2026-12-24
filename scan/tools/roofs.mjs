@@ -35,15 +35,14 @@ export const SLAB_M = 0.3;          // how thick a roof is where it hangs over (
 /** Every number of this file that was chosen, not given. Chosen on one set of made-up houses, reported on another (roof-cubes.mjs). */
 export const KNOBS = {
   tol: 0.12,                        // a return lies on a plane when it is no farther from it than this, up or down (a flight's noise is 3 to 5 cm, and a beam on a slope adds)
-  on: 0.2,                          // ...and is the roof's, once the plane is known, when no farther than this
+  on: 0.3,                          // ...and is the roof's, once the plane is known, when no farther than this
   seek: 2,                          // how far round a return its first plane is looked for, metres
-  join: 1.6,                        // how far apart two returns of one plane may lie
+  join: 2.2,                        // how far apart two returns of one plane may lie
   least: 6,                         // returns a plane needs
   agree: 0.6,                       // of the last echoes among a plane's own, the share that must lie on it, or it is no roof
   steep: 2.5,                       // rise over run past which a plane is a wall's (68 degrees)
   sigma: 0.45,                      // how near a return must be to speak for a square, metres
   half: 0.5,                        // the roof's share of the pulses at which a square is roof
-  seen: 0,                          // of the pulses there ought to be, how many a place must have had before their absence says nothing
   own: 0.35,                        // a lone echo so far over the plane is a chimney's or a dormer's
   grow: 6,                          // how many columns past those structures.js names a roof's plane is followed
   lean: 1,                          // 1: pulses that went past the roof are put back along the laser's lean
@@ -149,9 +148,6 @@ export function roofHeights(cols, model, built, { shift = null, set = null } = {
   }
   /* lone last echoes on no plane, over a building's column: a chimney, a dormer too small for a plane, or branches */
   const lone = new Uint8Array(cols.n); for (const i of S) if (mine[i] < 0 && hard[C[i]]) lone[i] = (cols.nret[i] || 1) === 1 ? 1 : 2;
-  const dens = new Float32Array((W + 1) * (H + 1)), per = new Float32Array(W * H); for (const i of all) per[C[i]] += 1 / Math.max(1, cols.nret[i] || 1);
-  const looked = new Float32Array((W + 1) * (H + 1)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = (y + 1) * (W + 1) + x + 1; dens[q] = per[y * W + x] + dens[q - 1] + dens[q - W - 1] - dens[q - W - 2]; looked[q] = wide[y * W + x] + looked[q - 1] + looked[q - W - 1] - looked[q - W - 2]; }
-  const sumOf = (a, x, y, R) => { const x0 = Math.max(0, x - R), y0 = Math.max(0, y - R), x1 = Math.min(W, x + R + 1), y1 = Math.min(H, y + R + 1); return a[y1 * (W + 1) + x1] - a[y0 * (W + 1) + x1] - a[y1 * (W + 1) + x0] + a[y0 * (W + 1) + x0]; };
   /* a pulse that went on past the roof is put where it passed the roof's height, not where it landed (leaning, below) */
   const lean = leaning(all, cols, X, Y, Z, mine, K); why.leans = lean.length; why.lean = lean.map(([a, b]) => Math.hypot(a, b));
   const PX = [], PY = [], PG = [], passed = [];
@@ -163,7 +159,7 @@ export function roofHeights(cols, model, built, { shift = null, set = null } = {
     for (const [a, b, share] of lean) { let x = X[i], y = Y[i]; for (let e = 0; e < 2; e++) { const d = Math.max(0, at(p, x, y) - Z[i]); x = X[i] - a * d; y = Y[i] - b * d; } passed.push(PX.length); PX.push(x); PY.push(y); PG.push(g * share); }
   }
   const rim = binned(passed, PX, PY, 1);
-  const A = binned(all, X, Y, 1), R = 3 * K.sigma, inv = 1 / (2 * K.sigma * K.sigma), full = 2 * Math.PI * K.sigma * K.sigma, nP = planes.length, votes = new Float32Array(nP);
+  const A = binned(all, X, Y, 1), R = 3 * K.sigma, inv = 1 / (2 * K.sigma * K.sigma), nP = planes.length, votes = new Float32Array(nP);
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const k = ((r / U) | 0) * W + ((c / U) | 0); if (!reach[k]) continue;
     const x = (c + 0.5) * fm, y = (r + 0.5) * fm, got = [], seen = []; let roof = 0;
@@ -177,17 +173,16 @@ export function roofHeights(cols, model, built, { shift = null, set = null } = {
       a /= na || 1; b /= nb || 1;
       if (a > 0 && b > 0) z = Math.min(zp, zq); else if (a < 0 && b < 0) z = Math.max(zp, zq);
     }
-    /* what else came down here: past the roof, over it, or on something by itself */
-    let past = 0, over = 0, own = 0, rough = 0; const zs = [];
+    /* what else came down here: past the roof, or on something by itself (what came back from over it, a crown's, says nothing of it) */
+    let past = 0, own = 0, rough = 0; const zs = [];
     for (let e = 0; e < got.length; e += 2) {
       const i = got[e], g = got[e + 1]; if (mine[i] >= 0) continue;
       const up = Z[i] - at(p, X[i], Y[i]);
-      if (lone[i] === 1 && up > K.own) { own += g; zs.push(Z[i], g); } else if (lone[i] && Math.abs(up) <= 1.5) rough += g; else if (up > 0) over += g;
+      if (lone[i] === 1 && up > K.own) { own += g; zs.push(Z[i], g); } else if (lone[i] && Math.abs(up) <= 1.5) rough += g;
     }
     rim.near(x, y, R, (i, d2) => { past += Math.exp(-d2 * inv) * PG[i]; });
     for (const s of seen) votes[s] = 0;
-    const looks = sumOf(looked, (c / U) | 0, (r / U) | 0, 3), due = looks > 0 ? (sumOf(dens, (c / U) | 0, (r / U) | 0, 3) / looks / (cm * cm)) * full : 0;
-    if (roof + own < K.half * Math.max(roof + own + past + rough, K.seen * due - over)) continue;
+    if (roof + own < K.half * (roof + own + past + rough)) continue;
     if (own > roof) { let a = 0, b = 0; for (let e = 0; e < zs.length; e += 2) { a += zs[e] * zs[e + 1]; b += zs[e + 1]; } z = Math.max(z, a / b); why.own++; }
     if (z - ground[k] < GRASS_M) continue;
     top[r * w + c] = z;
