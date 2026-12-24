@@ -59,7 +59,7 @@ KNOBS = dict(
     low=2.0,                    # m over the ground: lower spots are not asked
     leaf=.30, full=0,           # flat: the same for the trees in leaf (0: as wide); full 1: only a cell whose every piece is open, wholly
     wide=.15, places=2,         # flat: a spot is open when a clean hole this wide (m, its radius) stands round it from so many places
-    never=.05, looked=12,       # layer: a cube is NEVER CLEAR when no place of so many that had it in a picture saw a clean hole this wide (m) at any piece of it (docs/TWIN-TUNING.md 6.32)
+    never=.05, looked=12, neverlow=4.6,   # layer (neverlow: m over the ground, 15 ft; lower, something always stands behind and a spot's being never clear says nothing): a cube is NEVER CLEAR when no place of so many that had it in a picture saw a clean hole this wide (m) at any piece of it (docs/TWIN-TUNING.md 6.32)
     jobs=4)
 NTOP = 3
 
@@ -368,6 +368,7 @@ def layer(out, lidar_json, walks, K, say=print):
     for part in np.array_split(q, max(1, len(q) // 12000)):
         E = np.broadcast_to(e.ravel()[part][:, None, None] + ox, (len(part), LAYERS, m)); N = np.broadcast_to(n.ravel()[part][:, None, None] + oy, E.shape); Z = zg.ravel()[part][:, None, None] + lay[None, :, None] + oz
         b, n_ = ask_all(P, E.ravel(), N.ravel(), np.ascontiguousarray(Z).ravel(), K); never[part] = (b[:, 0].reshape(len(part), LAYERS, m).max(2) < K["never"]) & (n_.reshape(len(part), LAYERS, m).max(2) >= K["looked"]); b = b[:, int(K["places"]) - 1].reshape(len(part), LAYERS, m).min(2); openb[part] = b >= K["wide"]; openl[part] = b >= (K["leaf"] or K["wide"]); asked += b.size
+    never[:, lay < K["neverlow"]] = False
     top = np.zeros((H, W)); rr, cc = np.nonzero(vt); np.maximum.at(top, ((rr + L["j0"]) // 2 - J0, (cc + L["i0"]) // 2 - I0), vt[rr, cc]); from scipy import ndimage; top = ndimage.maximum_filter(top, 3); crown = (lay[None] < top.ravel()[:, None] + LAYER_M) & (top.ravel()[:, None] > 0)
 
     def doc(a, b):

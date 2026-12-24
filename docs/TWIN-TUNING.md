@@ -847,4 +847,9 @@ So over 30 ft a cell's being never clear is worth nine times, at 15-30 ft under 
 BUT ENOUGH TO SIFT THE ROUGH FAR POINTS, which are half wrong (6.29): of the wrong ones at 30-60 ft nine in ten should go, of the right ones a quarter. TRIED NEXT (make b20): the photos' tree depth taken to 39 and 82 ft, one walk's word enough, and only what of it stands
 in cubes never clear (sky_open.py layer `never`: 12 places or more, no hole of 2 in); beside the same where two walks agree. WRITTEN BEFORE THE SCORE IS READ: taken if of the cubes it adds at least three are right for each wrong one, and the lawn's light, by the evidence without
 the sky's word, is nearer on more of the lawn than it is farther on, in June and on April 10 both.
+READ (make b20; scores s21 without the sky's word, s22 with it; against maps k2, today's rule): cubes added right / wrong by the evidence without the sky's word, and of the wrong how many stand under 15 ft:
+    to 39 ft, one walk's word 63 / 65 (54 under 15 ft)     to 82 ft, one walk's 283 / 225 (160)     to 82 ft, two walks agreeing 164 / 95 (78)
+None passes. BUT the table above had said where the sky's word is worth nothing, and that is where the wrong ones are: 8-15 ft up 69 of 110 are wrong with two walks agreeing, 15-30 ft 11 of 99, over 30 ft 6 of 37 (one walk's word: 144 of 200, 48 of 214, 17 of 76).
+SO ONCE MORE, WITH NOTHING UNDER 15 FT (sky_open.py `neverlow`; make b22), the same rule as written above choosing. By this reading it would be 119 right for 17 wrong with two walks agreeing, 225 for 65 on one's word; the floor was chosen after seeing it, for a reason
+given before it, so the fold kept aside is to be asked too before it goes live.
 
