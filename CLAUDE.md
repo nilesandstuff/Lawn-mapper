@@ -402,6 +402,14 @@ So: the cleaned model used for judging is made BESIDE locked2 (which stays as it
 not seen (a roof, a straightened wall's gap) is marked so and judges nothing it did not see; and a rule of the live
 pipeline changes only by a switch that can be turned back, with the measure that justified it in docs/TWIN-TUNING.md.
 
+THE SHADE MAP READS TOO DARK, AND THE SHAPES ARE THE CORE SESSION'S (the owner, 2026-12-24): "I have noticed that overall the shade map reads too dark. It doesn't seem like that should be because of an issue with the
+way that light is estimated to pass through branches (because we did a lot of tuning on public light sensor data), but rather the way that the branches are being laid out. So, the way light is actually calculated is
+the shade maps job, but because of the current way that AR, lidar, and the video model are all intertwined at the moment, the shapes of trees and buildings is best in your hands. So publish what you think is
+trustworthy, then look for the other things to make gains on using our walks." And: "the shade map builds trees based on leaf off lidar, then simulates leaves on the trees. So that specific mechanism is definitely
+something that light readings will need to refine... But we should be able to match the current walks with the lidar because they were both taken with leaves off." So: where the branches stand (the lidar's and the
+walks') is judged and mended here, bare against bare; the light's passing through a crown, and the leaves put on it, stay the shade map's until there are light readings in leaf. And the old property can be walked
+again ("I'm currently at the old property, so I can do some video walks tomorrow if weather permits").
+
 TAKING LIDAR CROWN AWAY (the owner, 2026-11-24, after docs/SCAN-PLAN.md 62 showed a leaf-off walk can say "this air
 is empty" 8-30 ft up): three reasons, all to be covered: branches trimmed since the flight ("mostly happens close to
 the ground"); whole trees removed ("Easy with isolated crowns. Zero branches (or a trunk) seen within a certain
