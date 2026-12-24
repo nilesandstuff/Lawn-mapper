@@ -867,9 +867,10 @@ The question 6.16 left: is the bulge the walks disagreeing? HARD, the same 214 f
   - A WALL THINNED ACROSS ITS OWN RUN (6.17, thinwall=0.55): on the finished map 0.87 -> 0.82 ft, wall found the same, 214 cubes of the fused model changed, 16 of the 17 the twin can judge for the better, the light not at all. On the walks' own walls alone it loses some (65% found, chosen in one fold of three).
 DECISION: thinning stays off. It gains nothing the maps would notice where the lidar has the building, and where only the walks have it (what CLAUDE.md asks the walks to add) it would lose wall. What would help the map's walls is the lidar's shapes moved a foot nearer to where the walls are seen: not begun.
 
-### 6.34 The features session's gate on the tree-building split, against the twin's walls (S12 lidar l3, l4; 2026-12-23)
-Their rule, fitted to the owner's 33 answers: keep SOLID_TREE_SPLIT 0.25, but a solid patch split 0.25-0.35 stays a building when it is next to a building. Of 4,166 sq ft inside two buildings' walls the shipped rule misses 1,109. HARD: plain 0.35 finds 915 of them (and calls 4,176 sq ft more building
-where the twin knows nothing); gated at 1, 2 or 3 columns it changes nothing here; at 5 columns it finds the same 915 with 2,164 unknown. The missed roof lies 4 to 5 m from what is found, crown between. Told to them. One house: it chooses nothing by itself.
+### 6.34 The features session's gate on the tree-building split, against the twin's walls (S12 lidar l3, l4, l5; 2026-12-23)
+Their rule, fitted to the owner's 33 answers on 11 other lots: keep SOLID_TREE_SPLIT 0.25, but a solid patch split 0.25-0.35 stays a building when a column of it touches a building as step 3 leaves them, a roof found under a crown (why 10) counting, the patch's own too. This lot had no part in making it. Of 4,166 sq ft inside
+two buildings' walls the shipped rule misses 1,109. HARD: THE GATE AS THEY WROTE IT FINDS 893 of them, loses 11, and calls 1,410 sq ft more building where the twin knows nothing; plain 0.35 finds 915 and calls 4,176 unknown ones. At 2 and 3 columns the same, at 5 the same found and 2,056 unknown.
+(First run from my reading of it, without the why-10 columns, it changed nothing here at under 5 columns; l3 and l4 are that. The mistake was mine and is said to them.) One house under trees, but a fair test: the first setting that serves both their lots and this one. It is their rule and the owner's to ship.
 
 ### 6.35 The walks' plant by how far away the phone was, now the walks lie together; and the far part of it sifted by the sky (S12 shapes sh7; clean c2, tie tg9a, evidence s19, maps k2; 2026-12-23)
 
