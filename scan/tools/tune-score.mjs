@@ -874,6 +874,11 @@ export async function writeLight(dir, { G, plants, sky = null }) {
     }
     f32(dir, `light-${name}-bare.f32`, mu); f32(dir, `light-${name}-leaf.f32`, muOn); f32(dir, `light-${name}-kind.u8`, out); counts[name] = Object.fromEntries(Object.entries(H).map(([k, v]) => [k, n[v]]));
   }
+  /* of the plant only the walks have: how much of each cell they filled (its density were a full cell's 1 a metre), for its density to be asked of the pictures; and what density it was given */
+  const one1 = fuseAs('all', lidar, plants, origin, sides, await patchedFuse({ PLANT_BARE_MU: 1 }), F), fill = new Float32Array(w * h * nz), own = readU8(join(dir, 'light-fused-kind.u8')), dens = [], alone = []; let lent = 0;
+  if (one1.arrays.muOn) for (let i = 0; i < fill.length; i++) if (own[i] === H.walkPlant) { fill[i] = one1.arrays.mu[i]; const d = all.arrays.mu[i] / (fill[i] || 1); if (fill[i] > 0) { dens.push(d); if (Math.abs(d - FUSE.PLANT_MU) > 0.01) lent++; } } else if (own[i] === H.lidarPlant) alone.push(all.arrays.mu[i]);
+  f32(dir, 'light-fused-fill.f32', fill);
+  if (dens.length) { const q = (a, p) => { a.sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * p))]?.toFixed(2); }, fs = [...fill].filter((v) => v > 0); say(`  Of the plant only the walks have: a cell filled ${[0.2, 0.5, 0.8].map((p) => q(fs, p)).join(' / ')} of the whole (20 / 50 / 80%), and given a density, were it full, of ${[0.2, 0.5, 0.8].map((p) => q(dens, p)).join(' / ')} a metre bare; ${num(lent)} of ${num(dens.length)} took a lidar crown's near them, the rest ${FUSE.PLANT_MU}. The lidar's own plant bare: ${[0.2, 0.5, 0.8].map((p) => q(alone, p)).join(' / ')}.`); }
   /* by column: 1 broadleaf (its summer copy is denser somewhere in it); 2 plant whose summer copy is the same: an evergreen by the map's rule, or what that rule left as it was */
   const leafs = new Uint8Array(w * h), A = all.arrays; for (let f = 0; f < w * h; f++) { let some = 0, more = 0; for (let l = 0; l < nz; l++) { const i = f * nz + l; if (A.mu[i] > 0) some = 1; if (A.muOn && A.muOn[i] > A.mu[i] + 1e-6) more = 1; } leafs[f] = more ? 1 : some && A.muOn && A.kind[f] !== 1 && A.kind[f] !== 4 ? 2 : 0; }
   f32(dir, 'light-leafs.u8', leafs);

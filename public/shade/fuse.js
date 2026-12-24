@@ -107,6 +107,9 @@ export const FUSE_VERSION = 8; // 8: a tree is moved only when the walk saw a te
 export const FUSE_SUB = 2;            // half-metre cells per lidar metre
 export const PLANT_TRUST_M = Infinity; // no cap on the walk's heights (the owner, 2026-11-23)
 export const PLANT_MU = 2.3;          // a cube of plant the lidar did not see: stops 90% of the light a metre
+/* THE SAME PLANT WITH ITS LEAVES OFF (core session, 2026-12-24, on trial: docs/TWIN-TUNING.md 6.38): what a half-metre cell wholly filled by plant only the walks have stops of the light a
+   metre in the BARE copy. 0: the rule as it has been, as dense bare as in leaf (borrowed from a lidar crown near it, else PLANT_MU). The summer copy is never touched by it */
+export const PLANT_BARE_MU = 0;
 export const BORROW_M = 2;            // ...unless a lidar crown within this, at that height, says how dense it is
 export const SHIFT_BAND_M = [1.5, Infinity]; // the heights both see, for moving a tree (from 5 ft up, every height)
 export const SHIFT_MAX_M = 2;
@@ -594,7 +597,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
           const all = sumW > 0 ? (S * S) / sumW : 0, bare = !(sumShare > 0);
           out[i] = !all || (bare && sumOpen > OPEN_TAKES * S * S) ? 0 : Math.min(SOLID_MU, meanMu * wts[q] * (bare ? 1 + OPEN_KEEPS * (all - 1) : all));
           if (mu === muL) { if (sumShare > 0) refined++; else if (out[i] === 0) { trimmed++; if (bareShare(r * w + c, l) > 0) trimmedBare++; } }
-        } else if (sh[q] > 0) { out[i] = Math.min(SOLID_MU, sh[q] * borrow(mu, c, r, l)); if (mu === muL) added++; }
+        } else if (sh[q] > 0) { out[i] = Math.min(SOLID_MU, sh[q] * (PLANT_BARE_MU > 0 && muOnL && mu === muL ? PLANT_BARE_MU : borrow(mu, c, r, l))); if (mu === muL) added++; }
       }
     }
     return out;

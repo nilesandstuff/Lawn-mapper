@@ -14,7 +14,8 @@
 #   tune-measure.sh skycells high=<skyframes run> evidence=<score run> tie=<run> [<knob>=<v> ...]    the same in the twin's own video frames (tune_sky_modal.py cells), kept as skyhigh-<run>.tar
 #   tune-measure.sh gap   made=<map>[+<map>..] sky=<skyframes run> tie=<run> evidence=<score run> [clean=<run>] [graph=<run>] [lockbox=yes] [selftest=yes] [<knob>=<v> ...]
 #                         how much light each made map (now: what the maps are given today) lets through its bare trees, against how much sky the twin's own frames show (tune_gap.py), each map beside the
-#                         first; with graph= the walks' own photos too, for the densities to be fitted on. The skyframes run must be of 2026-12-24 or later (its sky block by block)
+#                         first; dense=yes instead: how much light the walks' own bare plant stops (tune_gap.py dense), by the frames and (graph=) by the walks' photos, or without sky= by the photos alone;
+#                         with graph= the walks' own photos too, for the densities to be fitted on. The skyframes run must be of 2026-12-24 or later (its sky block by block)
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
 #   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
 #   tune-measure.sh lay [plans=<run>]   all of it as the map's update does it (lay-walks.sh), kept as a graph
@@ -130,10 +131,14 @@ if [ "$WHAT" = skycells ]; then   # the twin's own frames' looks at the sky aske
   tar -cf "skyhigh-$RUN.tar" skyhigh; node scan/tools/tune-r2.mjs put "skyhigh-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made maps' against the pictures' (tune_gap.py)
-  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; selftest=yes) SELF=yes ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+  # (dense=yes: how dense the walks' own plant is, bare, of the first map, by the twin's frames and by the walks' photos, and no comparing of maps; with no sky=, on a lot with no twin, by the photos alone)
+  [ -z "$SK" ] && [ -n "${DENSE:-}" ] && [ -n "$GRAPH" ] && { ALONE=yes; SK=none; EV=none; TIE=none; }
   TIE="${TIE:-$CLEAN}"; [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$SK" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{0,20}$ ]] || { echo "made=<map>+<map>.. sky=<skyframes run> tie=<run> evidence=<score run> [graph=<run>]"; exit 1; }
   if [ -n "$SELF" ]; then python -I scan/tools/tune_gap.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; fi
-  node scan/tools/tune-r2.mjs get got "evidence-$EV.tar" "skyframes-$SK.npz" "$TIE-twin-map.json" && tar -xf "got/evidence-$EV.tar" || exit 1; rm -f "got/evidence-$EV.tar"; npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
+  npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
+  if [ -n "${ALONE:-}" ]; then node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1; node scan/tools/tune-score.mjs grid grid raw 2>&1 | cut -c1-890; [ -f grid/grid.json ] || exit 1
+  else node scan/tools/tune-r2.mjs get got "evidence-$EV.tar" "skyframes-$SK.npz" "$TIE-twin-map.json" && tar -xf "got/evidence-$EV.tar" || exit 1; rm -f "got/evidence-$EV.tar"; fi
   for N in ${MADE//+/ }; do
     if [ "$N" = now ]; then P=grid/grid-plants.json; else node scan/tools/tune-r2.mjs get got "maps-$N.tar" > /dev/null && tar -xf "got/maps-$N.tar" || { echo "not made yet: $N"; exit 1; }; rm -f "got/maps-$N.tar"; P="maps-$N"; fi
     echo "== $N"; node scan/tools/tune-score.mjs light grid "$P" "light-$N" 2>&1 | cut -c1-890; [ -f "light-$N/light.json" ] || exit 1; MAPS+=(--map "$N" "light-$N")
@@ -145,6 +150,11 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
     python -I scan/tools/tune_gap.py photos "gapphotos-$RUN.npz" grid "${ARGS[@]}" 2>&1 | cut -c1-890; [ -f "gapphotos-$RUN.npz" ] && { TUNE=(--tune "gapphotos-$RUN.npz"); node scan/tools/tune-r2.mjs put "gapphotos-$RUN.npz"; }; rm -rf pics
   fi
   echo "=============================================================="
+  if [ -n "${DENSE:-}" ]; then
+    F="light-${MADE%%+*}"; [ -n "${ALONE:-}" ] || { echo "== BY THE TWIN'S OWN FRAMES"; python -I scan/tools/tune_gap.py dense "got/skyframes-$SK.npz" grid evidence "dense-$RUN.json" "$F" --twin-map "got/$TIE-twin-map.json" "${KN[@]}" 2>&1 | cut -c1-890; }
+    [ ${#TUNE[@]} -gt 0 ] && { echo "== BY THE WALKS' OWN PHOTOS"; python -I scan/tools/tune_gap.py dense "${TUNE[1]}" grid "$([ -n "${ALONE:-}" ] && echo - || echo evidence)" "dense-$RUN-photos.json" "$F" "${KN[@]}" 2>&1 | cut -c1-890; }
+    for J in "dense-$RUN.json" "dense-$RUN-photos.json"; do [ -f "$J" ] && node scan/tools/tune-r2.mjs put "$J"; done; exit 0
+  fi
   python -I scan/tools/tune_gap.py judge "got/skyframes-$SK.npz" grid evidence "gap-$RUN.json" --twin-map "got/$TIE-twin-map.json" "${MAPS[@]}" "${TUNE[@]}" "${KN[@]}" 2>&1 | cut -c1-890; [ -f "gap-$RUN.json" ] || exit 1
   node scan/tools/tune-r2.mjs put "gap-$RUN.json"; exit 0
 fi

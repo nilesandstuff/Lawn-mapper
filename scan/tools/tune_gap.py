@@ -8,6 +8,7 @@ Every picture there is was taken in December, the trees bare. So: along the same
 
   python -I scan/tools/tune_gap.py judge <skyframes.npz | photos.npz> <grid dir> <evidence dir, or -> <out.json> --map <name> <light dir> [--map ...]
          [--twin-map <json>] [--tune <photos.npz>] [--lockbox] [--anyway] [--<knob> <v>]
+  python -I scan/tools/tune_gap.py dense <skyframes.npz | photos.npz> <grid dir> <evidence dir, or -> <out.json> <light dir> [--twin-map <json>] [--lockbox] [--anyway] [--<knob> <v>]
   python -I scan/tools/tune_gap.py photos <out.npz> <grid dir> --walk <raw walk dir> <photos dir> [--walk ...]
   python -I scan/tools/tune_gap.py --selftest
 
@@ -471,6 +472,81 @@ def power_lines(R, P, i, K, name, halves, tune=None, say=print):
     return res
 
 
+# ---------------------------------------------------------------- how dense the walks' own plant is
+
+GRID_B = np.concatenate([[0], np.geomspace(.03, 5, 45)])      # densities tried: the light a metre of a cell wholly filled stops
+
+
+def density(L, G, zone, fold, one_, fill, verdict, K, lockbox=False, say=print, tell=True):
+    """HOW MUCH LIGHT DOES A CELL OF THE WALKS' OWN PLANT STOP, a metre of it wholly filled, the trees bare? The lidar's plant kept as it is (and, asked apart, at the power that suits it); in place of the density the fusing gave the walks' own cells, one number for all of them, times how
+    much of the cell the walks filled. Found three ways, as the powers are: the light right on the average over the patches weighed by the plant about them, by the plant in them, and the least error a patch. Then the same number asked apart of the cells the twin's evidence says hold
+    plant, are empty, and has no word on (each with the others at what they were found to be), and by how high over the ground they stand. -> dict"""
+    names, mu, kind = lay_out([("map", one_)], G); R = trace(L, G, mu, kind, K); own = (one_["kind"] == WALKS) & (fill > 0); n = G["nz"]; bare_ = {a: v for a, v in L.items() if a not in ("ask", "lost")}
+    if own.sum() < 100:
+        say("  Too little plant that only the walks have."); return dict(ok=False)
+    def through(masks):                                       # metres of filled cell along each line, for each of the masks
+        o = []
+        for i in range(0, len(masks), 4):
+            m = np.stack([np.where(q & own, fill, 0).astype(np.float32) for q in masks[i:i + 4]] + [np.zeros_like(fill, np.float32)], 1); o.append(trace(bare_, G, np.ascontiguousarray(m), np.ascontiguousarray(np.where(m > 0, OURS, 0).astype(np.uint8)), K, tall=R["tall"])["tau"][:, :-1, 0])
+        return np.concatenate(o, 1).astype(np.float64)[g]
+    if verdict is not None:
+        R["stood"] = stood_in(L, G, verdict == 2, K, R["tall"])
+    P = patches(R, L, G, zone, fold, K, float(K["size"]), lockbox); g = P["line"] >= 0; at, v, W = P["line"][g], R["v"][g], P["weight"]; N = len(W)
+    if N < 40:
+        say(f"  Too few patches: {N}."); return dict(ok=False)
+    tl, tp = R["tau"][g, 0, 0].astype(np.float64), R["tau"][g, 0, 2].astype(np.float64); pic = P["pic"]; mean = lambda x: np.bincount(at, v * x, N) / W  # noqa: E731
+    up = np.repeat(np.where(np.isfinite(G["ground"]), G["ground"], np.nanmedian(G["ground"])).ravel(), n); hi = (G["z0"] + (np.tile(np.arange(n), G["h"] * G["w"]) + .5) * G["dz"] - up) * FT
+    split = {"all of it": [np.ones(len(own), bool)], "by the twin's word": [verdict == j for j in (1, 3, 0)] if verdict is not None else [], "by height": [hi < 15, (hi >= 15) & (hi < 30), hi >= 30]}; label = {"by the twin's word": ["plant there", "empty air there", "nothing said"], "by height": ["under 15 ft", "15-30 ft", "over 30 ft"], "all of it": ["all"]}
+    span = lambda s, j: f"{float(np.ravel(s['at'])[j]):.2f} ({max(0, float(np.ravel(s['lo'])[j])):.2f} to {float(np.ravel(s['hi'])[j]):.2f})"; O = dict(ok=True, cells=int(own.sum()), patches=N)  # noqa: E731
+    def fit(T, w, weigh, al):                                 # one kind of plant at a time, the others held, round after round
+        b = np.full(T.shape[1], .5)
+        for _ in range(6 if T.shape[1] > 1 else 1):
+            for j in range(T.shape[1]):
+                rest = al * tl + tp + sum(b[i] * T[:, i] for i in range(T.shape[1]) if i != j); D = np.stack([mean(np.exp(-rest - x * T[:, j])) for x in GRID_B], 1) - pic[:, None]; b[j] = weigh(D, w, j)
+        return b
+    # (the table of every density, once, so that the bounds' draws cost nothing)
+    A = through(split["all of it"])[:, 0]; tab = {al: np.stack([mean(np.exp(-al * tl - tp - x * A)) for x in GRID_B], 1) - pic[:, None] for al in (1., .85, .7)}; has = mean(1 - np.exp(-.5 * A)); wide = dict(P); wide["shade"] = np.stack([has, has], 1)[:, None, :]; far = about(wide, K)[:, 0, 0]
+    def zero(q, D):                                           # the density at which the light is right over these patches (0: too dark with none at all)
+        f = q @ D; return 0. if f[0] <= 0 else float(np.interp(0, -f, GRID_B))
+    ways = {"the light right, weighed by the plant about": lambda w, D: zero(w * far, D), "by the plant in the patch": lambda w, D: zero(w * has, D), "least error a patch": lambda w, D: float(GRID_B[int(np.argmin(w @ (D * D)))])}; O["one"] = {}
+    say(f"  HOW DENSE THE WALKS' OWN PLANT IS, BARE: {own.sum():,} cells, {N:,} patches ({(has > .02).sum():,} with 2% or more of their light in question). The light a metre of a cell wholly filled stops, as the lidar's mu (0.3 passes 74%, 1 passes 37%, 2.3 passes 10%):")
+    for al, D in tab.items():
+        r = {}
+        for nm, f in ways.items():
+            r[nm] = bound(lambda w: [f(w, D)], P, K)
+        O["one"][str(al)] = {nm: [float(np.ravel(x[a])[0]) for a in ("at", "lo", "hi")] for nm, x in r.items()}; say(f"    with the lidar's plant {'as it is' if al == 1 else f'at a power of {al:g}'}: " + "; ".join(f"{nm} {span(x, 0)}" for nm, x in r.items()) + ".")
+    if tell:                                                  # what each density would do, on every patch and where it matters
+        D = tab[1.]; q = has > .02; now = P["light"][:, 0] - pic; row = [f"as the map has it {100 * now.mean():+.1f}, {pc(np.abs(now).mean())} | {100 * now[q].mean():+.1f}, {pc(np.abs(now[q]).mean())}"]
+        for x in (0, .15, .3, .5, .8, 1.2, 2.3):
+            j = np.interp(x, GRID_B, np.arange(len(GRID_B))); i = min(int(j), len(GRID_B) - 2); d = D[:, i] * (1 - j + i) + D[:, i + 1] * (j - i); row.append(f"{x:g}: {100 * d.mean():+.1f}, {pc(np.abs(d).mean())} | {100 * d[q].mean():+.1f}, {pc(np.abs(d[q]).mean())}")
+        say("    The light less the pictures', and the error a patch, over all the patches | over those with 2% or more in question: " + "; ".join(row) + ".")
+    for what in ("by the twin's word", "by height"):
+        if not split[what]:
+            continue
+        T = through(split[what]); hs = np.stack([mean(1 - np.exp(-.5 * T[:, j])) for j in range(T.shape[1])], 1); parts = []; al = 1.
+        for nm, weigh in (("by the plant in the patch", lambda D, w, j: zero(w * hs[:, j], D)), ("least error", lambda D, w, j: float(GRID_B[int(np.argmin(w @ (D * D)))]))):
+            b = fit(T, np.ones(N), weigh, al); O.setdefault(what, {})[nm] = b.tolist(); parts.append(f"{nm}: " + ", ".join(f"{l} {x:.2f}" for l, x in zip(label[what], b)))
+        cnt = [int((q & own).sum()) for q in split[what]]; say(f"    {what} (cells " + ", ".join(f"{l} {c:,}" for l, c in zip(label[what], cnt)) + "), each with the others at theirs: " + "; ".join(parts) + ".")
+    return O
+
+
+def dense(frames, grid, evidence, out, light, twin_map=None, K=None, lockbox=False, anyway=False, say=print):
+    """density() on the twin's frames (each capture by itself too) or on the walks' photos"""
+    import tune_evidence as TE
+    K = dict(KNOBS, **(K or {})); G = TE.read_grid(grid); L = placed(read_looks(frames, twin_map, K, say, anyway), K); zone, fold = tiles_of(G, L, evidence, say, anyway); m = read_light(light, G); fill = np.fromfile(os.path.join(light, "light-fused-fill.f32"), "<f4"); v = os.path.join(evidence or "-", "ev-verdict.u8"); verdict = np.fromfile(v, np.uint8) if os.path.exists(v) else None
+    O = dict(all=density(L, G, zone, fold, m, fill, verdict, K, lockbox, say))
+    for s in sorted(set(L["set"].tolist())) if len(set(L["set"].tolist())) > 1 else []:
+        k = np.flatnonzero(L["set"] == s); say(f"  -- {L['names'][s]} alone, {len(k):,} pictures"); O[L["names"][s]] = density(some_of(L, k), G, zone, fold, m, fill, verdict, K, lockbox, say, tell=False)
+    if out:
+        write(out, O)
+    return O
+
+
+def some_of(L, k):
+    """The looks of some of the pictures alone"""
+    o = {a: (v[k] if isinstance(v, np.ndarray) and len(v) == len(L["C"]) and a not in ("px", "lit", "ask") else v) for a, v in L.items() if a != "lost"}; n = L["h"].astype(int) * L["w"].astype(int); o["off"] = L["off"][k]; assert (n[k] > 0).all(); return o
+
+
 # ---------------------------------------------------------------- the judging
 
 def judge(frames, grid, evidence, out, maps, twin_map=None, tune=None, K=None, lockbox=False, anyway=False, say=print):
@@ -858,6 +934,9 @@ def selftest(say=print):
         mu3, kd = lay_out([("out", _light(a, b)), ("halved", _light(.5 * a, .5 * b)), ("true", true), ("phantom", _light(lone, Y["walks"]))], G)[1:]; X = trace(L, G, mu3, kd, K, tall=R["tall"]); Q, W = (patches(X, L, G, zone, fold, K, q) for q in (7.5, 30.)); h, r_, u = beside(Q, 1, K, wide=W), beside(Q, 2, K, wide=W), beside(Q, 2, K, base=3, wide=W); F, _ = fitters(table(X, Q, 0), Q, 0, K); w = {f: 2 ** float(v(np.ones(len(Q["pic"])))[0]) for f, v in F.items()}
         say(f"{clock()} (3b) every crown 5 ft out of its place: halved as well, {three(h['right'], d=0)}% of the light so moved goes the pictures' way, its light as a whole {100 * float(h['whole']['at']):+.1f} points farther off: {h['says'][:15]}; put back {three(r_['right'], d=0)}%: {r_['says'][:6]}; one phantom crown taken away {three(u['right'], d=0)}% (one tile's word: {u['says'][:14].lower()}). The power for the lidar's plant (1 is right): by the plant about each patch {w['by balance']:.2f}, by the plant in it {w['where it stands']:.2f}, by least error {w['by error']:.2f}, all plant alike {w['all alike']:.2f}")
         assert not h["says"].startswith("NEARER") and h["whole"]["at"] > .03 and r_["says"].startswith("NEARER") and not u["says"].startswith("FARTHER") and h["right"]["at"] < .75 < .85 < min(r_["right"]["at"], u["right"]["at"]) and w["where it stands"] < w["by balance"] - .08 and w["by error"] < .92 and .8 < w["by balance"] and .8 < w["all alike"] < 1.25, (h["says"], r_["says"], u["says"], w)
+        # ---- (3b2) HOW DENSE THE WALKS' OWN PLANT IS: found, whatever the map gives it, and apart where the twin saw plant and where it saw air
+        ghost = (lone > 0) & (Y["lidar"] == 0) & (Y["walks"] == 0); fill = (Y["walks"] + np.where(ghost, .8, 0)).astype(np.float32); word = np.where(ghost, 3, np.where(Y["walks"] > 0, 1, 0)).astype(np.uint8).ravel(); lines = []; q = density(L, G, zone, fold, _light(Y["lidar"], 2.3 * fill), fill.ravel(), word, dict(K, draws=40), say=lines.append); [say("    " + x) for x in lines]; z = density(L, G, zone, fold, _light(Y["lidar"], .4 * Y["walks"]), Y["walks"].astype(np.float32).ravel(), None, dict(K, draws=10), say=lambda s: None, tell=False); a = [v[0] for v in z["one"]["1.0"].values()]
+        say(f"{clock()} (3b2) the density of the walks' own plant, 1 in truth: " + ", ".join(f"{x:.2f}" for x in a) + " with none of it false; with a phantom crown, where the twin saw plant and air: " + ", ".join(f"{b[0]:.2f} and {b[1]:.2f}" for b in q["by the twin's word"].values())); assert all(.8 < x < 1.25 for x in a) and all(.7 < b[0] < 1.3 and b[1] < .2 for b in q["by the twin's word"].values()), (a, q)
         # ---- (3c) WHAT IS BUILT is in no patch: a wall drawn in open air, and a house the twin knows and no map has, are said by themselves
         shed = true["bare"].reshape(G["h"], G["w"], -1).copy(); solid = np.zeros(shed.shape, bool); solid[near, 2:12] = True; shed[solid] = 4.6; mad = dict(true, bare=shed.ravel(), kind=np.where(solid, BUILT, true["kind"].reshape(shed.shape)).ravel().astype(np.uint8)); w2 = _on_disk(f"{d}/b", Y, [("true", true), ("shed", mad)], zone, fold); at_ = M[:3, :3] @ rods[0, :3] + M[:3, 3]; house = np.zeros(shed.shape, np.uint8); house[(np.abs(e - at_[0]) < 2) & (np.abs(n - at_[1]) < 2), :9] = 2
         O = judge(*w2, twin_map=f"{d}/map.json", K=dict(draws=30), say=lambda s: None); house.tofile(f"{d}/b/ev/ev-verdict.u8"); lines = []; O2 = judge(*w2, twin_map=f"{d}/map.json", K=dict(draws=30), say=lines.append); x, y = O["built_by"]["shed and not true"], O2["lines"]["built"] - O["lines"]["built"]; say(f"{clock()} (3c) a shed drawn in open air: {x['lines']:,} lines meet it, the pictures show {pc(x['sky'], 0)}% sky along them; a house only the twin knows sets {y:,} lines more apart")
@@ -922,6 +1001,8 @@ def main(a):
             rest.append(a[i]); i += 1
     if a[:1] == ["judge"] and len(rest) == 4 and maps:
         O = judge(*rest, maps, K=K, **kv); sys.exit(0 if O["ok"] else 1)
+    if a[:1] == ["dense"] and len(rest) == 5:
+        O = dense(*rest, twin_map=kv.get("twin_map"), K=K, lockbox=kv.get("lockbox", False), anyway=kv.get("anyway", False)); sys.exit(0 if O["all"].get("ok") else 1)
     if a[:1] == ["photos"] and len(rest) == 2 and walks:
         sys.exit(0 if photos(*rest, walks, jobs=int(K.get("jobs", KNOBS["jobs"]))) else 1)
     print(USAGE); sys.exit(1)
