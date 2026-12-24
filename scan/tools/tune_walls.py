@@ -1,6 +1,45 @@
 #!/usr/bin/env python3
 """
-HEAD
+WHICH OF THE WALKS' WALLS AND DECKS STAND WHERE THE PICTURES SEE SKY, AND WHY (core session, 2026-12-24; docs/TWIN-TUNING.md 6.58). It changes no map.
+
+fuse.js step 5 lays the walks' walls and decks on half-metre columns of metre cells. Of the light they stop 16 to 27% is clear sky in the pictures, against 1% under the lidar's roofs. Which of them, and is it the way they are laid (cured in fuse.js) or what the walks say stands there (cured in the walks)?
+
+  node scan/tools/tune-walls.mjs <grid dir> <light dir>=<the record or run it was made from> [..]
+      first: writes beside the light what the record says on each fused column (share covered, the tallest and the middle top, boards, what is called a roof over open air) and the light with the walks' walls and decks left out.
+  python -I scan/tools/tune_walls.py <skyframes.npz | gapphotos.npz> <grid dir> <evidence dir, or -> <out.json> --map <name> <light dir> [--map ..] [--twin-map <json>] [--lockbox] [--anyway] [--<knob> <v>]
+  python -I scan/tools/tune_walls.py --selftest
+      The files are tune_roof.py's own, and so are the readers, the sliding and the judges; the charging is tune_phantom.py's. Fold 3 is left out unless --lockbox. out.json is private: it says where each piece is. Only sizes, shares and kinds are printed.
+
+1. WHICH CELLS: by sort (the TOP cell, over the thing's own height; the RIM, under half of the column covered, which stops 1 - .01^share a metre and so is all but solid; the core; a deck's boards), by where they stand, by height, by how far from the camera: the light they stop, how much of it is PHANTOM (the picture round the line over 95% sky; lines from 25 degrees up, as `who` counts), how much could be asked.
+   WHAT THE CAMERA MAY DO: every such line is drawn again from 4 in to each of eight sides (more where the twin's own word is more), turned .3 degrees the same way. What one of these lets by is "within what the cameras may be out by" and is held against no wall. On made-up lots that takes up a quarter to a half of TRUE phantom light too (at rims 6 in out, two thirds and more): so it is the most the cameras can have done, not what they did.
+2. PIECE BY PIECE. What touches is a piece (one over 26 ft long is told in squares of 13). By looks from 5 ft and farther, 15 degrees up, over spots of 2 degrees, it is laid as it is; to its own height; by the half rule (solid only where half of the column is covered); gone; a slab over open air; 1 to 8 ft lower; as plant; 3 or 5 ft away. The simplest is believed that nothing less simple beats in 90 of 100 draws of the camera tiles and by 8% of the miss (16 for plant and for a move). OR: another does as well in one draw of five.
+   Then THE LEDGER: every point of phantom light to one cause (the cameras first, then the piece's word, else what of the laying lets the line by when it is mended: boards, height, rim). And the same for ALL the light they take beyond the pictures, half-light and all: a hedge or a slab leaves no clear sky, and is only seen there. A cause is NAMED when it makes more than right walls read (phantom 1.5% of what they stop, or 2.5% taken beyond the pictures).
+3. HOW TALL AND WIDE, by tune_roof's sliding, all and by place. A wall is a column or two thick: pulled in by half a metre it is gone. READ THE HEIGHT WITH THE RIMS HELD; "too wide" may be a thin wall that is not wanted there.
+4. CURES on the very same lines: of the light each moves, how much goes the pictures' way (tune_gap's draws and bounds); TRUE WALL LOST, of what the walls rightly take; WRONG LEFT, of what they wrongly take. The worst pieces are chosen by one half of the camera tiles (or of the walks) and judged by the other. "EACH PIECE as the other half would have it" is no rule for a map: it says how much a cure of the walks' own shapes could win. 5. The sun on the lawn, 27, 45 and 65 degrees up.
+   Walls laid as columns are closed to light wholly; metre cells let it by at their corners. So on RIGHT walls "its own height, with the half rule" still moves some light, 76% (70 to 83) of it rightly, takes 10% MORE than they did, and "wrong left" passes 200% of next to nothing.
+
+MADE-UP LOTS: a lidar house, 9 bare trees, a shed, an addition to the house, two walls 1.6 ft thick, a barn; 160 pictures of two captures, 2 to 2.5 in and .35 degrees off, 6 in 100 blocks along edges misnamed each way. Eight lots a kind, one fault put into all of them (or into the pieces named):
+    | the fault | phantom, % of what they stop | taken beyond the pictures, % | named first |
+    |---|---|---|---|
+    | none (tops on whole metres, edges on the squares) | 0 to .2 | 1 to 3 | none 8 |
+    | tops 2.5 ft under the cell's own | 38 to 56 | 46 to 62 | the top cell 8 |
+    | the tops given 3.3 ft too tall | 42 to 62 | 50 to 63 | too tall 8 |
+    | everything 6 in into the next columns | 5 to 11 | 10 to 12 | the rim 5, none 3 |
+    | two porch roofs filled from the grass | 0 to 1 | 4 to 8 | hangs in the air 7, none 1 |
+    | a wall and a block that are not there | 1 to 55 | 5 to 30 | not there 6, none 2 (hardly seen past) |
+    | a shed, a wall and a barn 3 to 5 ft away | 29 to 58 | 21 to 43 | stands somewhere else 8 |
+    | a tall hedge called a wall | .1 to .7 | 6 to 13 | plant 8 |
+    | two decks' boards | 9 to 29 | 19 to 30 | the boards 8 |
+    | cameras 2 to 13 ft from the walls, 4 to 5 in and .5 to 1 degree off, 10 in 100 misnamed | .3 to 2 | 3 to 6 | none 8 (8 in and 1 degree: none 6 of 6) |
+    | a fifth of what stands read as sky, in blotches (a pale wall, windows) | 6 to 8 | 19 to 22 | none 8 ("the thing stands: ..") |
+    | nothing but fuse.js's own rule (any height, any place, drawn by the foot square) | 35 to 58 | 39 to 63 | the top cell 8 (and once "somewhere else", once "plant") |
+    | that, and a fault of its own to most things | 56 to 76 | 56 to 67 | too tall 5, not there 3; two to four named in each |
+  Piece by piece in the last (8 lots): too tall 8 of 8; boards 8 of 8; not there 7 of 8 (the other "the top cell, OR"); the hedge's squares 18 of 24 plant; a wall 4 ft out of place 4 of 14 "somewhere else", 4 "not there", the rest other words; A PORCH FILLED FROM THE GRASS 1 of 8: looks from beside it go over it, and the top cell is all they see.
+  How tall (rims held), ft too tall: right walls -.2 to -.3, "not told" 8 of 8; those of fuse.js's own rule .9 to 1.6 (true: 0 to 3.3, 1.6 on the average), told in 5 of 8.
+  Cures there (8 lots): its own height 91% rightly moved (87 to 94), wrong left 25%, true wall lost 9%; the half rule alone 73% (told in 3 of 8), wrong left 79%; both 85%, wrong left 18%, lost 10%; the worst pieces dropped 41 to 71% in the 3 lots where any were chosen, never told: nothing was there to drop. With faults of their own besides: its own height leaves 81% of the wrong, each piece as the other half would have it 20%. Where the tallest square of each column stood 3.3 ft over the rest: to the tallest 4% rightly moved, to the MIDDLE 94%.
+
+WHAT IT CANNOT TELL. A PALE WALL OR A WINDOW READ AS SKY from a wall with gaps of its own: both are "the thing stands", and only the picture tells. Which of near causes: a wall 2 to 4 ft out of place, one not there and one too tall are taken for each other when seen from one side. The rim, unless it is most of the fault: a cell filled over its height hides it, and it is then told by sort alone. A thing that hangs, from looks over it: go by the record's own word (the cover) and by what the open-air scores say. A thing's foot: all looks are up. Anything seen from fewer than 3 camera tiles of 10 ft: "seen past from too few places". A fault of all the cameras the same way past 8 in or 1 degree (not tried). What the walks have not drawn at all.
+THE MADE-UP LOTS' WALLS ARE BOXES drawn by the same rule as the map's; the real share of each cause is not known from them, and their size (phantom 35 to 58% where the real lots have 16 to 27) is not a likeness of the real lots.
 """
 import json
 import math
@@ -34,7 +73,7 @@ KNOBS = dict(
     tried=100000,               # part 3 is asked of so many lines, for each sort of place
     slab=.3, board=.1,          # m: how thick a thing is that hangs; and a deck's boards
     rows=12, draws_of=100)
-SORTS = ("the top cell, over the thing's own height", "the rim: under half of the column covered", "the core", "a deck's boards")
+SORTS = ("the top cell, some of it over the thing's own height", "the rim: under half of the column covered", "the core", "a deck's boards")
 PLACES = ("standing alone", "within 3 ft of the lidar's roof", "2 ft and more inside")
 HIGH = (0, 2., 3., 5., 1e9); FAR = (0, 1.524, 4.572, 1e9)      # m: over the ground; level from the camera
 CAUSES = ("within what the cameras may be out by", "not there", "stands somewhere else", "plant, not a wall: lets light by", "hangs in the air, filled from the grass", "too tall", "a deck's boards, a metre thick", "the top cell filled over its height", "the rim as good as solid", "the thing stands: a pale wall or a window read as sky, or a fault not tried", "seen past from too few places")
@@ -151,10 +190,12 @@ def charge(L, G, m, A, zone, fold, K, lockbox):
     i = np.unique(row[ph > 0]); left = np.ones(len(k)); D = TP.ways(R, k[i]); c = L["C"][R["fr"][k[i]]]; a = np.stack([D[:, 1], -D[:, 0], 0 * D[:, 0]], 1); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(a, D); most = C["T"][i].copy(); fr = np.arange(len(i), dtype=np.int32)
     for q in np.arange(8) * math.pi / 4:
         e = a * math.cos(q) + b * math.sin(q); o = np.zeros(len(i)); TP.kernels()["taus"](np.ascontiguousarray(c + K["slip"] * e), fr, np.ascontiguousarray(D + math.radians(K["tilt"]) * e), m["bare"], *TT.grid_of(G), K["start"], o); most = np.maximum(most, np.exp(-o))
-    left[i] = np.clip((C["near"][i] - most) / np.maximum(C["near"][i] - C["T"][i], 1e-9), 0, 1); f = cell // G["nz"]; far = np.hypot(G["east"][f % G["w"]] - L["C"][R["fr"][k[row]], 0], G["north"][f // G["w"]] - L["C"][R["fr"][k[row]], 1])
+    gap = np.maximum(C["near"][i] - C["T"][i], 1e-9); left[i] = np.clip((C["near"][i] - most) / gap, 0, 1)
+    # WHAT THE WAY THEY ARE LAID LETS BY: the boards as thin as they are, then the walls to their own height, then the half rule; what still stands in the line's way is no fault of the laying (a cell filled over its height is charged with that alone: a pale wall's top cell is a pale wall)
+    o = np.zeros(len(i)); TP.kernels()["taus"](np.ascontiguousarray(L["C"]), R["fr"][k[i]], D, A["rest"], *TT.grid_of(G), K["start"], o); form = np.zeros((4, len(k))); form[3] = 1; form[:3, i] = np.diff(np.maximum.accumulate([0 * o] + [np.clip((np.exp(-o - laid(A, G, K, **x).tau(L["C"], R["fr"][k[i]], D)) - C["T"][i]) / gap, 0, 1) for x in (dict(exact=False, half=False), dict(half=False), {})]), axis=0); form[3] -= form[:3].sum(0); f = cell // G["nz"]; far = np.hypot(G["east"][f % G["w"]] - L["C"][R["fr"][k[row]], 0], G["north"][f // G["w"]] - L["C"][R["fr"][k[row]], 1])
     # how much of the light they stop lies where the pictures could be asked at all
     z = np.flatnonzero(np.isin(R["ask"], (0, 2, 3, 4))); p, y, v = TP.along(L["C"], R["fr"][z], TP.ways(R, z), np.where(A["wall"] > 0, A["sort"], -1), A["wall"], G, K); r = np.repeat(np.arange(len(z)), np.diff(p)); s = v / np.maximum(R["tau"][z, 0].sum(1), 1e-9)[r] * (1 - np.exp(-R["tau"][z, 0].sum(1)))[r] * R["v"][z][r]; asked = np.bincount(y, s * (R["ask"][z] == 0)[r], 4) / np.maximum(np.bincount(y, s, 4), 1e-12)
-    return dict(cell=cell, stop=stop, ph=ph, sure=ph * left[row], far=far, all=C["all"][0], stops=float((u * (1 - C["T"])).sum()), P=P, R=R, k=k, row=row, asked=asked, total=C["tau"], K=K)
+    return dict(cell=cell, stop=stop, ph=ph, sure=ph * left[row], far=far, all=C["all"][0], stops=float((u * (1 - C["T"])).sum()), P=P, R=R, k=k, row=row, form=form, asked=asked, total=C["tau"], K=K)
 
 
 def which(S, A, G, nm, stood, say):
@@ -222,8 +263,8 @@ def why(Q, A, K, on=None):
 
 
 def ledger(S, A, G, Y, K):
-    """EVERY POINT OF THE WALLS' PHANTOM LIGHT TO ONE CAUSE: what a camera's own error makes, to the cameras; else to its piece's word (one seen past from too few places has none); and in a piece that stands but for its form, to the sort of cell -> (points by cause, by piece and cause)"""
-    c = S["cell"]; p = A["of"][c // G["nz"]]; w = np.array([y["cause"] for y in Y] + [FEW]); own = np.array([TOP, RIM, READ, DECK])[A["sort"][c]]; k = np.where(np.isin(w[p], (GONE, ELSE, PLANT, HANGS, TALL, FEW)), w[p], own); n = len(CAUSES); q = np.maximum(p, 0); M = np.bincount(q * n + k, S["sure"], (A["n"]) * n).reshape(-1, n); M[:, CAM] += np.bincount(q, S["ph"] - S["sure"], A["n"]); return M.sum(0), M
+    """EVERY POINT OF THE WALLS' PHANTOM LIGHT TO ONE CAUSE: what a camera's own error makes, to the cameras; else to its piece's word (one seen past from too few places has none); and in a piece that stands but for its form, to what of its form lets the line by when it is mended (`charge`), else to the picture -> (points by cause, by piece and cause)"""
+    c = S["cell"]; p = A["of"][c // G["nz"]]; w = np.array([y["cause"] for y in Y] + [FEW]); own = ~np.isin(w[p], (GONE, ELSE, PLANT, HANGS, TALL, FEW)); n = len(CAUSES); q = np.maximum(p, 0); M = sum(np.bincount(q * n + np.where(own, x, w[p]), S["sure"] * np.where(own, S["form"][j][S["row"]], j == 3), A["n"] * n) for j, x in enumerate((DECK, TOP, RIM, READ))).reshape(-1, n); M[:, CAM] += np.bincount(q, S["ph"] - S["sure"], A["n"]); return M.sum(0), M
 
 
 def pieces(L, G, S, A, Q, K, stood, nm, say):
