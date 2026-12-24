@@ -286,7 +286,7 @@ export function trueRoofs(L, grid, { slip = false, n = 5 } = {}) {
 }
 
 export const ARMS = {
-  today: 'as it is today', roofs: 'THE ROOF BY HEIGHT (roofs.mjs)', column: 'arrays.roof, one height a metre column', colwalls: 'arrays.roof, and the walls 2 ft in from its edge', ideal: 'the true roof on the same half-metre squares', plain: 'roofs.mjs, only the roofed columns emptied',
+  today: 'as it is today', roofs: 'THE ROOF BY HEIGHT (roofs.mjs)', column: 'arrays.roof, one height a metre column', colwalls: 'arrays.roof, and the walls 2 ft in from its edge', colbest: 'the same with the smeared cubes beside the roof let go too (roofs.mjs roofCubes)', ideal: 'the true roof on the same half-metre squares', plain: 'roofs.mjs, only the roofed columns emptied',
   trueedge: 'the true outline and walls, roofs.mjs heights', truetop: 'the true heights, roofs.mjs outline', truewalls: 'roofs.mjs, the true walls under it',
 };
 /** One lot flown and mapped: the ways asked for, each { model at a leaf share, roofs or null }. */
@@ -300,7 +300,7 @@ export async function ways(L, per, seed, arms, set = null, lib = ROOFS) {
     if (a === 'roofs') out[a] = way(eased(file, cubes), roofs);
     if (a === 'plain') out[a] = way(emptied(file, roofs), roofs);
     if (a === 'column') { const R = byColumn(file); out[a] = way(emptied(file, R), R); }
-    if (a === 'colwalls') { const R = byColumn(file), W2 = wallsOf(Uint8Array.from(R.top, (t) => (t === t ? 1 : 0)), R.w, R.h, { cellM: 1, fineM: 0.5 }), up = (f) => (((f / roofs.w) | 0) >> 1) * R.w + ((f % roofs.w) >> 1); out[a] = way(emptied(file, R), mix((f) => R.top[up(f)], (f) => W2.walls[f])); }
+    if (a === 'colwalls' || a === 'colbest') { const R = byColumn(file), W2 = wallsOf(Uint8Array.from(R.top, (t) => (t === t ? 1 : 0)), R.w, R.h, { cellM: 1, fineM: 0.5 }), up = (f) => (((f / roofs.w) | 0) >> 1) * R.w + ((f % roofs.w) >> 1); out[a] = way(a === 'colwalls' ? emptied(file, R) : eased(file, cubes), mix((f) => R.top[up(f)], (f) => W2.walls[f])); if (a === 'colbest') emptyIn(out[a], out[a].roofs, file); }
     if (a === 'ideal') { const m = way(eased(file, cubes), T); emptyIn(m, T, file); out[a] = m; }
     if (a === 'trueedge') { const near = nearest(roofs), R = mix((f) => (T.top[f] === T.top[f] ? near(f, T.top[f]) : NaN), (f) => T.under[f]), m = way(eased(file, cubes), R); emptyIn(m, R, file); out[a] = m; }
     if (a === 'truetop') { const near = nearest(T), R = mix((f) => (roofs.top[f] === roofs.top[f] ? near(f, roofs.top[f]) : NaN), (f) => roofs.under[f]); out[a] = way(eased(file, cubes), R); }
@@ -481,6 +481,8 @@ async function selftest() {
     const P = await patchedRays(), spots = lawnOf(L, 304).filter((_, i) => i % 3 === 0), W = M.ways.roofs, X = lightOf(W, spots), cm = cellMetres(W.base); let off = 0, n = 0, dark = 0; const plainM = M.ways.today, Y = lightOf({ ...plainM }, spots); let same = 0;
     PATHS.forEach(({ path, leaf }, dd) => { const m = { ...W.at(leaf), roofs: M.roofs }, m0 = plainM.at(leaf); spots.forEach((p, i) => { const [gx, gy] = cellAt(m.grid, p.e, p.n), z = groundAt(m, gx, gy) + START_M; path.forEach((s, j) => { const v = P.transmittance(m, gx, gy, z, s.dir, { cm }), v0 = P.transmittance(m0, gx, gy, z, s.dir, { cm }); n++; if (Math.abs(v - X[dd][i * path.length + j]) > 1e-6) off++; if (Math.abs(v0 - Y[dd][i * path.length + j]) > 1e-6) same++; if (v === 0) dark++; }); }); });
     ok('the lines put into rays.js give the wrapper\'s light, and without roofs change nothing', off === 0 && same === 0 && dark > 500, `${n} rays, ${off} and ${same} differ`); }
+  /* 5b. from a finished file alone (the returns it keeps, to the centimetre): the same roofs, but for squares that hang on a hair */
+  { const L = madeLot('dormer', 306), M = await ways(L, 4, 306, []), F = ROOFS.roofsOf(M.file); let differ = 0, both = 0; M.roofs.top.forEach((t, f) => { const u = F.roofs.top[f]; if ((t === t) !== (u === u) || Math.abs(t - u) > 0.1) differ++; else if (t === t) both++; }); ok('a saved model file gives the same roofs by itself', both > 300 && differ <= 0.02 * both && Math.abs(F.cubes.i.length - M.cubes.i.length) <= 0.05 * M.cubes.i.length, `${both} squares alike, ${differ} more than 4 in apart or not there`); }
   /* 6. trees alone: not a cube */
   { let cubes = 0, tops = 0, differ = 0, all = 0; for (const per of [2, 8]) for (let i = 0; i < 4; i++) { const M = await ways(madeLot('trees', 310 + i), per, 310 + i, ['today', 'roofs']); cubes += M.cubes.i.length; for (const t of M.roofs.top) if (t === t) tops++; const a = M.ways.today, b = M.ways.roofs; for (let q = 0; q < a.off.length; q++) { all++; if (a.off[q] !== b.off[q] || a.on[q] !== b.on[q]) differ++; } } ok('trees by themselves change by nothing, cube by cube', cubes === 0 && tops === 0 && differ === 0, `${all.toLocaleString('en-US')} cubes, bare and in leaf`); }
   /* 7. it is better than today, the true roofs are better still, and each fault put in is caught */

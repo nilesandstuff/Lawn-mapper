@@ -17,7 +17,8 @@
  * square has a return of its own one time in two, so a square's height is not its own returns' but that of the plane they lie on, found from all the returns round it that lie on it (planesOf).
  *   - A CROWN OVER THE ROOF: only a pulse's LAST echo is asked for a plane (the branches answer first), and a roof's plane is where many last echoes agree to a hand's width.
  *   - A RIDGE, A VALLEY: where two planes meet, the lower of the two over a ridge, the higher in a valley. A STEP between two roofs: whichever plane the returns nearest the square lie on.
- *   - A CHIMNEY, A SMALL DORMER, too small for a plane: a square where most returns are lone echoes over the plane takes their own height. They never bend the plane (it is made only of what lies on it).
+ *   - A SMALL DORMER, too small for a plane: a square where most returns are lone echoes over the plane takes their own height. They never bend the plane (it is made only of what lies on it). A CHIMNEY
+ *     is too small even for that (two or three squares, their returns mixed with the roof's): it keeps the cubes it has today, as anything standing over the roof does.
  *   - A FLIGHT'S RETURNS FROM A WALL lie on no roof plane and count for nothing; neither do they raise anything.
  *   - A PATCH THAT DOES NOT LIE ON PLANES KEEPS ITS CUBES: a dense evergreen that structures.js calls a building, or a roof too broken for this, is left exactly as canopy.js laid it.
  * WHERE THE ROOF ENDS: where half the pulses round a square (nearer ones counting more) came back from the roof and half went on past it (KNOBS.half). A pulse that went past is put where it passed
@@ -301,3 +302,16 @@ export function roofCubes(roofs, cols, model, season, { shift = null, minPulses 
   return { i: Int32Array.from(I), off: Float32Array.from(Off), on: Float32Array.from(On) };
 }
 const beside = (near, k, W, H) => { const x = k % W, y = (k / W) | 0; for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) if (near[v * W + u]) return true; return false; };
+
+/**
+ * The same two from a FINISHED model file alone (model-out.js finishedModel, or one unpacked: { meta, arrays }), which keeps every return it was made of (ptX .. ptRet): a map already saved needs no
+ * lidar fetched again. `points`: the returns, when they are held apart from the file (tune-score.mjs readGrid). Erasures are in it already: an erased column's returns are not kept.
+ * -> { roofs, cubes }, or null where the file has no returns or no kinds.
+ */
+export function roofsOf(file, { points = file.arrays, set = null } = {}) {
+  const { meta, arrays: a } = file, n = points?.ptX?.length || 0, g = meta?.grid; if (!n || !a.kind || !g || !a.mu) return null;
+  const grid = { w: g.w, h: g.h, x0: g.x0, y1: g.y1, cell: g.cell, cellY: g.cellY || g.cell, lat: g.lat }, x = new Float64Array(n), y = new Float64Array(n), z = new Float32Array(n), ret = new Uint8Array(n), nret = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { x[i] = g.x0 + points.ptX[i] / 100; y[i] = g.y1 - points.ptY[i] / 100; z[i] = points.ptZ[i] / 100; ret[i] = points.ptRet[i] >> 4; nret[i] = points.ptRet[i] & 15; }
+  const cols = { n, x, y, z, ret, nret, cls: points.ptCls }, model = { grid, w: g.w, h: g.h, nz: meta.layers.nz, dz: meta.layers.dz, z0: meta.layers.z0, ground: a.ground }, roofs = roofHeights(cols, model, { kind: a.kind }, { set });
+  return { roofs, cubes: roofCubes(roofs, cols, model, { muOff: a.mu, muOn: a.muOn || a.mu }) };
+}

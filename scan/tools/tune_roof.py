@@ -1,7 +1,63 @@
 #!/usr/bin/env python3
 """
 HOW TALL AND HOW WIDE THE MAP'S ROOFS STAND, ASKED OF THE PICTURES' SKY (core session, 2026-12-24; docs/TWIN-TUNING.md 6.54, 6.56). It changes no map.
-draft
+
+The shade map's cubes are 1 m wide and 1 m tall. On made-up houses that makes roofs some 1.5 ft too tall by their columns (6.56). Is it so on the real lots, and would ROOFS BY HEIGHT (a line of light stopped AT the roof's height, on half-metre squares) be nearer the pictures? A roof is opaque: along a line past it the picture shows sky or it does not.
+
+  python -I scan/tools/tune_roof.py <skyframes.npz | gapphotos.npz> <grid dir> <evidence dir, or -> <out.json> --map <name> <light dir> [--map ..] [--twin-map <json>] [--lockbox] [--anyway] [--<knob> <v>]
+  python -I scan/tools/tune_roof.py --selftest
+      The files are tune_gap.py's own (its head says what each is); the grid dir must hold the lidar's columns (grid-model.bin). Everything is told for the lidar alone and for each map. Fold 3 is left out unless --lockbox. out.json is private: it says where each roof is. Only sizes are printed.
+
+WHY TUNE_GAP DOES NOT ANSWER IT. It sets apart every line that meets something built, in a map or in the twin, for it asks after plants: a wall in open air must not move a number on crowns. Those are the lines wanted here. So here what is built stops what the shade map's own rays let it stop (99% a metre, by the metres in it: a corner clipped lets light by), and no line is set apart.
+
+1. WHAT THE CELLS ARE, by where they lie: in a roof's column at its TOP CUBE (the highest that holds anything, no more than one over the solid ones of the columns about it), over that, under it; in a low structure's; in one no rule names, by how far from a roof; each solid (built, or half as dense and more) or part-filled. What light they stop, and how much of it is PHANTOM
+   (the picture round the line over 95% sky), by tune_phantom's own charging; from 25 degrees up, as `who` counts. In brackets the share as `who` has it, with the lines that meet something built left out. The last number: how much of the light they stop lies where the pictures could be asked at all.
+
+2. HOW TALL AND HOW WIDE. Only the lines that the roofs tried could change, from 15 degrees up. The roofs (the solid cells of roofs' and low structures' columns) are slid down and up by quarter metres (which is the cameras slid up and down: exact, no cube drawn anew), their outline pulled in and pushed out by half metres; their part-filled cells, and those within 3 ft of them, left, moved with them,
+   or taken away; and at each step ONE FACTOR on all the other plant along the lines fitted anew. What is made least is the squared miss of the light over spots of 2 degrees. HOW SURE: camera tiles and pieces of roof drawn again and again, both at once, widened for few of these; and what the cameras may all be out by the same way (4 in and .2 degrees, or the twin's own word where that is more).
+   THE NUMBER IS WHAT THE LIGHT ASKS FOR, NOT THE MEAN OF THE COLUMNS. A roof in metre cubes is a stair, and it is the stairs' outer corners that stand against the sky: cubes whose tops are right on the average ask to be lowered by .6 ft all the same (.3 to 1.0), and those that hold any layer the roof enters (canopy.js; 1.6 ft too tall by their columns) by 2.3 (2.1 to 2.9). SO 2 TO 3 FT ON A REAL LOT IS WHAT 6.56 FORETELLS.
+   Half-metre squares with the true height at each one's middle ask for .2 (0 to .3; thought, not measured: at an eave the square's middle lies a hand in from the edge, and so higher). Take that as the nought for roofs by height, and .6 as the nought for metre cubes.
+   HEIGHT OR WIDTH? A roof too wide and one too tall hide the same sky from one who looks up past its eave at one steepness; only looks of several steepnesses tell them apart. The word is that of the two asked at once, when either is told then; else of the one that does better by itself in 95 of 100 draws; else both are named, and that they cannot be told apart.
+   Held at one of them, the other takes up its error: a roof 1.6 ft too wide "asks" for .8 to 1.6 ft less height. READ `both at once` WHENEVER THE WORD NAMES BOTH.
+
+HOW THE PICTURES' READERS TAKE A ROOF, measured by drawing houses in light (camera curve, blur, grain, jpeg) and handing them to tune_sky_modal.look_at (the captures) and tune_gap's reader of the walks' photos; of blocks of a degree wholly on a roof within 2.5 degrees of the sky's edge, and of blocks cut by the edge, % that are asked, and the light read there (truly 0, and 51):
+    | roof, sky | captures: on it | cut by the edge | walks' photos: on it | cut by the edge |
+    |---|---|---|---|---|
+    | dark or grey shingles, blue | 96: 0 to 1 | 96: 50 to 52 | 100: 1 to 2 | 100: 50 to 54 |
+    | the same, grey sky | 97: 3 to 4 | 96: 52 to 56 | 100: 6 to 8 | 100: 53 to 56 |
+    | pale metal, concrete, blue | 52: 0 | 70: 54 | 84: 2 | 85: 56 |
+    | the same, grey sky | 68: 14 | 91: 67 | 100: 25 | 100: 69 |
+    | snow on it, blue | 28: 3 | 20: 62 | 39: 2 | 33: 66 |
+    | the same, grey sky | 56: 25 | 67: 81 | 27: 22 | 38: 74 |
+   So a dark roof is asked and read right to its edge. A PALE ONE, OR ONE WITH SNOW ON IT, IS LARGELY REFUSED (it can be neither sky nor crown), and what is left beside it is sky: a roof lowered then costs nothing, and the answer LEANS TO TOO TALL, in made-up lots by .7 to .8 ft for cubes and .2 to .3 by height (a right map was told too tall). So everything is read once more with each refused block taken as something that stands,
+   which leans the other way, and A WORD IS ONLY GIVEN WHEN BOTH READINGS GIVE IT; else "it hangs on the blocks that were refused".
+
+3. ROOFS BY HEIGHT, where a light dir holds light-roofs.f32 (the roof's top on the fused grid's half-metre columns, row by row; NaN: none) and light-roofs-under.u8 (1: solid from the grass to it; 0: a slab .3 m thick with open air below): how tall and wide they stand (as 2), and their light beside the cubes' on the very same lines, in tune_gap's patches, words and bounds, over all patches and over those
+   past roofs (a tenth of their lines moved). What the cubes still stop: light-roofs-left.u8 where it is there (roof-cubes.mjs --write; 255ths of each cell); else the common form: in a column with a roof by height the built and part-built cells and the plant that is the same in leaf within the roof's own cubes stop nothing. A COLUMN IS THERE THE LIDAR'S METRE, all four half-metre ones of it:
+   left in the others the cube stood as a wall down to the grass outside the roof's edge (two made-up lots: 26 and 25 points missed a spot in place of 18 and 17).
+   tune_gap also asks whether a word holds were the crowns read a quarter thinner or denser. A roof has no such doubt: where it says only "but not were they read a quarter off", go by the share and its bounds.
+
+4. HOW MUCH SHADE IT IS: the patches' light with the cubes' roofs moved as they fit best (on these very pictures: it says how much, not whether), and the sun on the lawn (27, 45 and 65 degrees up in the south, over the ways of the compass 120 to 240): the light, and how many spots it moves by 5 points and more, all told and within 20 ft of a roof.
+
+WHAT IT CANNOT TELL: which roof is wrong (roof by roof is told loosely, and where is in the json); a roof no picture looks past from under it; whether a roof is too tall or too LOW BY LESS THAN SOME .8 FT (the cubes; .7 by height); what a tree that touches a roof does to its edge beyond one factor for all plant; anything of walls (looks are up, past the eaves).
+
+MADE-UP LOTS (three houses each, other sizes, turns, pitches and eaves in every lot; one of two storeys; 11 bare trees, 4 of them within reach of a roof; 200 pictures of two captures, 1 to 4 in and .2 to .5 degrees off, 6 in 100 blocks along the roofs misnamed each way), eight lots of each kind. "By light": how much too tall by 3,000 lines counted another way.
+    | the map | too tall by its columns | by light | told too tall by, rims held (all 8) | give or take | too wide by, both at once | the word |
+    |---|---|---|---|---|---|---|
+    | cubes, tops right on the average | 0 | .4 | .6 (.3 to 1.0) | .9 | -.4 | not told 7, too tall 1 |
+    | 1.6 ft too tall / too low | 1.6 / -1.6 | 2.1 / -1.2 | 2.3 (2.1 to 2.7) / -1.0 (-1.2 to -.6) | .8 | -.4 / -.3 | too tall 8 / too low 4, too low or too narrow 2, not told 2 |
+    | 1.6 ft too wide | 0 | 1.5 | 1.4 (1.0 to 1.6) | .8 | 1.6 (1.0 to 2.1) | too wide 7, either 1 |
+    | any layer the roof enters / and a ring of part-filled cells that is not there | 1.6 | 2.2 | 2.3 (2.1 to 2.7) / 2.3 (2.1 to 2.9) | .8 / 1.0 | -.2 | too tall 8 / 8 (the ring asked away in 7, in 1 rather moved down with the roof) |
+    | no trees in the map / trees twice as dense, tops right | 0 | .4 | .5 (.2 to .9) / .6 (.3 to 1.0) | .8 | -.4 | as the first |
+    | BY HEIGHT, right | 0 | .2 | .2 (0 to .3) | .7 | .2 | not told 8 |
+    | BY HEIGHT, too tall by .8 / 1.6 / too low by 1.6 | .8 / 1.6 / -1.6 | 1.0 / 1.8 / -1.5 | 1.0 / 1.8 / -1.5, each to within .2 | .7 | .2 | told 8 / 8 / 8 |
+    | BY HEIGHT, 1.6 ft too wide | 0 | 1.3 | 1.1 (.8 to 1.2) | .8 | 2.1 (2.0 to 2.5) | too wide 8 |
+    | a pale metal roof: cubes right / BY HEIGHT right | 0 | .4 / .2 | 1.3 (.4 were what was refused something that stands) / .4 (.1) | .7 | .5 | not told 7, too tall 1 / not told 8 |
+    | snow on it: cubes right / BY HEIGHT right | 0 | .4 / .2 | 1.4 (.3) / .5 (0) | .7 | .6 | not told 8 / 8 |
+    | snow on it: any layer entered / BY HEIGHT 1.6 too tall | 1.6 | 2.2 / 1.8 | 3.1 (2.0) / 2.1 (1.6) | .8 / .7 | .9 / .7 | too tall 8 / 8 |
+  "By light" lay within the bounds told every time (112 of 112) where the roofs were dark; with pale ones or snow in 8 of 32 for cubes, and between the two readings (give or take .1) in 25 of 32: there the second reading (refused = stands) was the nearer, within .4 ft. Cameras 4 in and .5 degrees off moved the answer by up to .25 ft, always to "too tall", 8 in and 1 degree by .3 to .4 (two lots); 15 in 100 blocks along the roofs misnamed all one way by .2 (one lot).
+  One lot of roof-cubes.mjs's (its laser, the real classifier and canopy.js, its truth; my pictures of it, the tree taken from the map): the cubes too tall by 2.1 ft and too wide by .7, by height -.1 and 0.
+  The sun on the lawn within 20 ft of a house, beside what the houses' own planes let through (one lot, the ring and all): wrong by 7.2% as the cubes stand, 2.6 with the cubes made to fit the pictures, .8 by height.
 """
 import json
 import math
@@ -625,15 +681,14 @@ def selftest(say=print):
     away = _world(3, tools=(Y["eyes"], Y["many"]), trees=0, n=60); o = _asks(away, _spoil(away), _map(away), K, _heights(away))[0]; assert o["says"] == "NOT TOLD FROM RIGHT", o["says"]
 
     # ---- FAULTS PUT IN ON PURPOSE: each must make one of the checks above fail
-    me = sys.modules[__name__] if __name__ in sys.modules else None; space = globals(); snow = _spoil(Y, pale="snow"); tau, rim_, read, apart, tops_ = Cubes.tau, rimmed, heard, taken_apart, Heights.first; caught = []
+    space = globals(); snow = _spoil(Y, pale="snow"); tau, rim_, read, apart, tops_ = Cubes.tau, rimmed, heard, taken_apart, Heights.first; caught = []
 
     def bright(L, G, R, *a):                                      # the refused blocks heard as if they had been asked
         return read(L, G, {**R, "ask": np.where(np.isin(R["ask"], (2, 3, 4)), 0, R["ask"])}, *a)
     slow = lambda: (lambda s: s[0] < .005 and s[1] < .02)(stopped())  # noqa: E731
     for nm, put, check in (("the roofs moved up where they are said to be lowered", lambda: setattr(Cubes, "tau", lambda s, C, fr, D, d=0., r=0., start=None: tau(s, C, fr, D, -d, r, start)), lambda: fine("1.6 ft too tall")), ("the rims pulled in where they are said to be pushed out", lambda: space.update(rimmed=lambda f, h, r: rim_(f, h, -r)), lambda: fine("BY HEIGHT, 1.6 ft too wide")),
                            ("the blocks that were refused heard as they were read", lambda: space.update(heard=bright), lambda: _asks(Y, snow, right, K)[0]["says"].startswith("NOT TOLD")), ("the trees left out", lambda: space.update(taken_apart=lambda *a, **k: (lambda A: dict(A, plant=0 * A["plant"], part=0 * A["part"]))(apart(*a, **k))), lambda: _asks(Y, L, right, K, exact)[0]["whole"]["miss"][0] < 21),
-                           ("the overhang closed down to the grass", lambda: setattr(Heights, "first", lambda s, *a, **k: (setattr(s, "u", np.ones_like(s.u)), tops_(s, *a, **k))[1]), slow), ("the walls under a roof by height left open", lambda: setattr(Heights, "first", lambda s, *a, **k: (setattr(s, "u", np.zeros_like(s.u)), tops_(s, *a, **k))[1]), slow), ("the cubes under a roof by height still stopping light", lambda: space.update(taken_apart=lambda *a: apart(*a[:-1], 0 * a[-1] + 1) if len(a) > 6 else apart(*a)), lambda: right_with_cubes())):
-        right_with_cubes = lambda: (lambda o: o["whole"]["miss"][0] < 21)(_asks(Y, L, MAPS["any layer the roof enters (canopy.js)"][0], K, exact)[0])      # noqa: E731
+                           ("the overhang closed down to the grass", lambda: setattr(Heights, "first", lambda s, *a, **k: (setattr(s, "u", np.ones_like(s.u)), tops_(s, *a, **k))[1]), slow), ("the walls under a roof by height left open", lambda: setattr(Heights, "first", lambda s, *a, **k: (setattr(s, "u", np.zeros_like(s.u)), tops_(s, *a, **k))[1]), slow), ("the cubes under a roof by height still stopping light", lambda: space.update(taken_apart=lambda *a: apart(*a[:-1], 0 * a[-1] + 1) if len(a) > 6 else apart(*a)), lambda: _asks(Y, L, MAPS["any layer the roof enters (canopy.js)"][0], K, exact)[0]["whole"]["miss"][0] < 21)):
         was = check(); put(); bad = check(); Cubes.tau, Heights.first = tau, tops_; space.update(rimmed=rim_, heard=read, taken_apart=apart); caught.append(was and not bad); say(f"{clock()} {nm}: {'caught' if was and not bad else 'NOT CAUGHT' if was else 'THE CHECK FAILS WITHOUT IT'}")
     assert all(caught), "a fault put in on purpose goes unseen"
 
@@ -648,6 +703,7 @@ def selftest(say=print):
             err[nm] = float(np.abs(np.exp(-total(A, C, fr, D, K, G, use, 0.)) - true[:, 0, 0]).mean())
         say(f"{clock()} the sun on the lawn within 20 ft of a house, beside what the houses' own planes let through, the trees left out: wrong by " + ", ".join(f"{pc(v)}% ({nm})" for nm, v in err.items())); x = list(err.values()); assert x[2] < .5 * x[0] and x[1] < x[0], err
         o = main([*_disk(d, Y, _spoil(Y, seed=9), [("right", right, None)], twin=False), "--draws", "60", "--lines", "40000", "--lockbox"], lines.append); assert o["maps"]["right"]["cubes"]["says"] == "NOT TOLD FROM RIGHT" and "lawn" in o["maps"]["right"] and any("of 2 walks" in x or " walks;" in x for x in lines), o["maps"]["right"]["cubes"]["says"]
+        o = main([*_disk(d, Y, L, [("wide", MAPS["1.6 ft too wide"][0], wide)]), "--draws", "60", "--lines", "40000", "--lockbox"], lines.append)["maps"]["wide"]; say(f"{clock()} from files: the right map by two walks' photos and no twin, NOT TOLD FROM RIGHT; the one too wide: {o['cubes']['says']}, and by height {o['heights']['says']}"); assert o["cubes"]["says"] == o["heights"]["says"] == "TOO WIDE", (o["cubes"]["says"], o["heights"]["says"])
         assert all(len(x) < 890 for x in lines) and not any(w in x.lower().replace(",", " ").split() for w in ("north", "east", "west") for x in lines), ("a line too long for the log, or one that names a direction", max(map(len, lines)))
         say(f"tune_roof: ok ({time.time() - t0:.0f} s)")
     finally:
