@@ -34,6 +34,16 @@ def put(plan, odo, P):
     return np.stack([c * x - s * y + M[:, 1], s * x + c * y + M[:, 2]], 1)
 
 
+def along(top, names, x):
+    """how far the second way lays the walk's own path from where the first does, every 25 ft walked: distances alone, nothing of where or which way -> a line"""
+    raw = os.path.join(top, f"raw-{x}"); a = np.concatenate([np.fromfile(p, "<f4")[:os.path.getsize(p) // 40 * 10].reshape(-1, 10) for p in TL._parts(raw, "track", "bin")]).astype(float)
+    a = a[np.isfinite(a[:, :5]).all(1)]; a = a[np.argsort(a[:, 1], kind="stable")]; o = np.arange(a[0, 1] + 3.81, a[-1, 1], 7.62)
+    if not len(o):
+        return "too short"
+    q = a[np.clip(np.searchsorted(a[:, 1], o), 0, len(a) - 1)]; P = np.stack([q[:, 2], -q[:, 4]], 1); A, B = (put(os.path.join(top, f"plan-{n}", x), q[:, 1], P) for n in names[:2]); d = np.hypot(*(A - B).T) * IN / 12
+    return " ".join("-" if not np.isfinite(v) else f"{v:.0f}" for v in d)
+
+
 def main(ties, top, names, ids):
     Z = np.load(ties); all_ = [str(x) for x in Z["walks"]]; D = {}; two = Z["wa"] != Z["wb"]
     for n in names:
@@ -55,6 +65,8 @@ def main(ties, top, names, ids):
         m = both & ((Z["wa"] == i) | (Z["wb"] == i))
         if x in ids:
             print(f"  walk {x}: {m.sum()} ties; " + "; ".join(f"{n} {q(D[n][m])}" for n in names))
+    for x in ids if len(names) > 1 else ():
+        print(f"  walk {x}, how far {names[1]} lies from {names[0]}, ft, every 25 ft walked: {along(top, names, x)}")
     d = D[names[1]][both] - D[names[0]][both] if len(names) > 1 else np.zeros(0)
     if len(d):
         k = np.stack([Z["wa"][both], Z["wb"][both], np.floor(Z["ta"][both] / 10)], 1); _, g = np.unique(k, axis=0, return_inverse=True); g = g.ravel(); mid = np.array([np.median(d[g == j]) for j in range(g.max() + 1)])
