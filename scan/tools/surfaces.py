@@ -305,7 +305,7 @@ SHAPE_SAID = []        # each walk: (the lidar's built squares, those its own de
 RIM_SAID = []          # each walk: (tree cells, left out as a nearer built thing's depth on a tree label)
 DECK_THRU = [0]        # squares the labeller's deck was not taken on: the ground seen under floor cells hanging over 3 ft of height
 SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
-STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tree-agree=4 built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe solid-seen tree-by-look small-by-look tops-by-look seen-tops"   # docs/SCAN-PLAN.md 143, 144, 147, 154
+STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tree-agree=4 built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe solid-seen tree-by-look small-by-look tops-by-look seen-tops asked-share"   # docs/SCAN-PLAN.md 143, 144, 147, 154
 # THE LAST FIVE SINCE 2026-12-25 (docs/TWIN-TUNING.md 6.68, docs/LIDAR-GATES.md): what a walk saw well is not lost to the lidar, and a building the walks saw through whole goes. Each is
 # turned back by its word in TUNE_OLD without the hyphens (solidseen, treebylook, smallbylook, topsbylook, seentops)
 # NO TREE IS PLACED ALONG A PICTURE'S LINE (2026-12-02, docs/SCAN-PLAN.md 151): wtrees-apply is out of the default. The

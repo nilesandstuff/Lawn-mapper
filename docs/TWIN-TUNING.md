@@ -1529,3 +1529,5 @@ SO THE MOVE STAYS OFF (`asked-apply`). On the first lot the walks themselves are
 THE SHARE ALONE (`asked-share`: a byte a dot, nothing moved, the best borne out kept of a cube) has met rule 1 on both lots; that judge was asked of the dots where they stood, so it holds unchanged.
 Its rule 3 was measured with the move in it, so it is measured again without (map v12). WRITTEN BEFORE THAT RUN: live when half or more lie nearer the twin than all of today's dots at 50, 80 and 95,
 ground and walls each.
+SHARE ALONE, SECOND LOT, RUN (mk12b, map v12; dt2), off the twin at 50 / 80 / 95, today's dots against half or more agree: ground 4.2 / 8.3 / 13.9 to 3.4 / 6.5 / 10.6; walls 10.6 / 21.0 / 31.9 to 6.6 / 14.2 / 23.7.
+RULE 3 MET, so LIVE from 2026-12-25: `asked-share` in STUDY_DEFAULT. It changes the 3D view's file alone, not the map. To turn it off: take the word out. Cost: some 2 to 4 minutes a map update.
