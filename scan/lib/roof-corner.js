@@ -37,6 +37,14 @@ export const TURN_DEG = 25;        // the second sight from at least this far ro
 export const MISS_M = 0.15;        // how near two sight lines must pass
 export const EAVE_TOL_M = 0.8;     // the crossing's height against the lidar's eave (a slope under the phone is in it)
 export const EAVE_TOL_PLACED_M = 1.6; // and when the crossing is where the lined-up map puts this corner (EXPECT_M): a real corner, at the right place
+/* THE CROSSING SAYS HOW HIGH A CORNER IS, NOT THE LIDAR (2026-12-25; docs/LIDAR-GATES.md row 9). A corner whose two aims met to the inch was refused for
+   standing off the lidar's eave: where the lidar has another roof there, or none, or an old one, a true corner could not be marked at all, and the walk
+   went without. false: two clean aims mark it wherever they meet, the difference is kept with the mark (eaveOffM) and past the tolerance the mark
+   counts for less (w: locate.js), and only when the aims themselves are poor as well (more than half of MISS_M apart, or from under TURN_DEG round) is
+   one more asked for; what the camera's depth reads against the lidar's range is said and no longer stops the hold, but for a low corner aimed down at,
+   where the depth alone tells the top from the foot of the wall. "Too far" is then asked of the crossing too, not of the lidar's height (a lidar eave 6 ft
+   over the true one had a corner 30 ft off read as 60). true: as it was. The way back is this word and a scan deploy. */
+export const EAVE_REFUSES = true;
 export const EXPECT_M = 2.5;       // how near (on the level) the crossing must be to where the map puts the corner, for that
 export const MIN_UP_DEG = 8;       // an aim at a roof corner looks up
 /* A LOW CORNER (the owner, 2026-11-16, R3 on a stone wall about 6 ft tall: "The device angle wasn't as steep... So I had
@@ -205,13 +213,13 @@ export function crossing(rays) {
 }
 
 /** A new sighting of one roof corner. eaveM: the lidar's eave height there; groundY: the ground's y in the session. */
-export function newSight({ eaveM, groundY, eaveY = null, expect = null, loose = false }) {
+export function newSight({ eaveM, groundY, eaveY = null, expect = null, loose = false, eaveRefuses = EAVE_REFUSES }) {
   // eaveY: the eave's height in the session when it is known better than "the ground under the phone + eaveM" (from a
   // roof corner already marked: its own crossing, and the lidar's difference between the two eaves). expect: { x, z },
   // where the lined-up map puts this corner, when there is a fit.
   // loose: a corner the lidar is less sure of (a circle, not a diamond): its eave height is rougher, so the
   // crossing's height is held to the wider tolerance wherever it lands (the owner's R3, 2026-11-15: refused 2.9 ft off)
-  return { eaveM, groundY, eaveY, expect, loose, rays: [], win: [], state: 'aim', say: 'Aim at the roof corner and hold still', detail: '', first: null, tries: 0, done: null, log: [] };
+  return { eaveM, groundY, eaveY, expect, loose, ...(eaveRefuses ? {} : { free: true }), rays: [], win: [], state: 'aim', say: 'Aim at the roof corner and hold still', detail: '', first: null, tries: 0, done: null, log: [] };
 }
 
 /**
@@ -227,7 +235,9 @@ export function sight(S, f) {
   const upDeg = (Math.asin(Math.max(-1, Math.min(1, d[1]))) * 180) / Math.PI;
   // where this aim reaches the eave's height: the corner, if the aim is on it
   // (a low corner may be aimed at downward: then the top's height is below the phone and t is positive all the same)
-  const eaveY = S.eaveY ?? S.groundY + S.eaveM, t = Math.abs(d[1]) > 1e-3 ? (eaveY - o[1]) / d[1] : NaN;
+  const eaveY = S.eaveY ?? S.groundY + S.eaveM, t0 = Math.abs(d[1]) > 1e-3 ? (eaveY - o[1]) / d[1] : NaN;
+  // (EAVE_REFUSES false, and the lidar's eave under the phone: how far the corner is, is not known, and it is not "too close under it" for that. 20 ft, until the aims cross)
+  const guess = S.free && d[1] > 0 && !(t0 > 0), t = guess ? 6 / Math.max(0.2, Math.hypot(d[0], d[2])) : t0;
   const reach = Number.isFinite(t) && t > 0 ? [o[0] + t * d[0], eaveY, o[2] + t * d[2]] : null;
   const levelTo = reach ? Math.hypot(reach[0] - o[0], reach[2] - o[2]) : NaN;
 
@@ -241,7 +251,7 @@ export function sight(S, f) {
     const turned = angDeg(a, b2), dist = Math.hypot(b2[0], b2[2]);
     S.turnDeg = turned;
     if (dist < nearOf(S)) { S.say = 'Too close: back away from the corner'; S.detail = ''; S.win = []; return S; }
-    if (dist > FAR_M) { S.say = 'Too far: walk back toward the corner'; S.detail = ''; S.win = []; return S; }
+    if (dist > FAR_M && !S.free) { S.say = 'Too far: walk back toward the corner'; S.detail = ''; S.win = []; return S; }
     if (turned < TURN_DEG) {
       const need = 2 * dist * Math.sin(((TURN_DEG - turned) * Math.PI) / 360);
       // WHICH WAY (the owner, 2026-11-12: "It was saying to step to the side, but it didn't say which direction"):
@@ -261,7 +271,7 @@ export function sight(S, f) {
   // aiming: is it an aim at a roof corner at all?
   if (isLow(S) ? Math.abs(upDeg) < LOW_AIM_DEG : upDeg < MIN_UP_DEG) { S.win = []; S.detail = isLow(S) ? 'Hold the phone a little lower and aim up at the top corner' : 'Tilt up: the circle goes on the corner of the roof itself'; return S; }
   if (!reach || levelTo < nearOf(S)) { S.win = []; S.detail = 'Too close under it: step back a little'; return S; }
-  if (levelTo > FAR_M) { S.win = []; S.detail = 'Too far: walk closer to the corner'; return S; }
+  if (levelTo > FAR_M && !S.free) { S.win = []; S.detail = 'Too far: walk closer to the corner'; return S; }
   if (S.rays.length && S.turnDeg != null && S.turnDeg < TURN_DEG * 0.8) { S.state = 'move'; S.win = []; return S; }
   S.detail = '';
   // WHAT THE CAMERA'S DEPTH READS THERE, AGAINST WHAT IT SHOULD (the owner, 2026-11-11: "getting live shape/depth
@@ -278,12 +288,12 @@ export function sight(S, f) {
     const edge = f.depths.some((v) => v == null || !Number.isFinite(v) || v <= 0 || v > range + tol);
     const nearest = read.length ? read.reduce((a, b) => (Math.abs(b - range) < Math.abs(a - range) ? b : a)) : null;
     S.depth = { range, read: nearest, on: on.length, edge };
-    if (read.length >= 3 && !on.length) {
+    if (read.length >= 3 && !on.length && !S.free) {
       S.win = [];
       S.detail = `The camera reads ${(nearest * 3.281).toFixed(0)} ft there; this corner should be about ${(range * 3.281).toFixed(0)} ft away. Put the circle on the roof's corner itself.`;
       return S;
     }
-    S.detail = on.length ? `Reads ${(nearest * 3.281).toFixed(0)} ft, as expected (${(range * 3.281).toFixed(0)} ft)${edge ? ', with sky beside it' : ''}. Hold.` : 'Hold still…';
+    S.detail = on.length ? `Reads ${(nearest * 3.281).toFixed(0)} ft, as expected (${(range * 3.281).toFixed(0)} ft)${edge ? ', with sky beside it' : ''}. Hold.` : S.free && read.length >= 3 ? `The camera reads ${(nearest * 3.281).toFixed(0)} ft there and the lidar ${(range * 3.281).toFixed(0)}. If the circle is on the roof's own corner, hold.` : 'Hold still…';
   }
   // an aim DOWN at a low corner's top only when the camera's depth says it is on it: looking down, the foot of the wall
   // or the ground in front of it is just as steady an aim, and only the depth tells them apart
@@ -298,7 +308,9 @@ export function sight(S, f) {
   // taken: the mean of the hold
   const n = S.win.length, mo = [0, 0, 0], md = [0, 0, 0];
   for (const w of S.win) for (let i = 0; i < 3; i++) { mo[i] += w.o[i] / n; md[i] += w.d[i] / n; }
-  const ray = { o: mo, d: norm(md), t: f.t, reach };
+  // (how far round to walk is reckoned from where the lidar puts the corner; its height not trusted, from no farther than 26 ft: at four times the true
+  // distance the walker was sent four times as far round. Too little is caught when the aims cross)
+  const k = S.free && levelTo > 8 ? 8 / levelTo : 1, ray = { o: mo, d: norm(md), t: f.t, reach: k === 1 ? reach : reach.map((v, i) => o[i] + k * (v - o[i])) };
   S.rays.push(ray); S.win = []; S.progress = 0; S.tries++;
   S.log.push({ t: f.t, upDeg: +upDeg.toFixed(1), levelM: +levelTo.toFixed(2) });
   if (S.rays.length === 1) { S.first = ray; S.turnDeg = 0; S.side = null; S.state = 'move'; S.say = 'Got it. Now step to your right'; S.detail = 'Or left, if a wall is in the way: walk round the corner in an arc, keeping it in view.'; S.took = f.t; return S; }
@@ -314,13 +326,15 @@ export function sight(S, f) {
   const eaveOff = X ? X.p[1] - eaveY : Infinity;
   let turn = 0; if (X) for (let i = 0; i < rays.length; i++) for (let j = i + 1; j < rays.length; j++) turn = Math.max(turn, angDeg([rays[i].o[0] - X.p[0], 0, rays[i].o[2] - X.p[2]], [rays[j].o[0] - X.p[0], 0, rays[j].o[2] - X.p[2]]));
   const lv = X ? Math.min(...rays.map((r) => Math.hypot(X.p[0] - r.o[0], X.p[2] - r.o[2]))) : 0;
+  const tol = S.expect && X && Math.hypot(X.p[0] - S.expect.x, X.p[2] - S.expect.z) <= EXPECT_M ? EAVE_TOL_PLACED_M : S.loose ? EAVE_TOL_PLACED_M : EAVE_TOL_M, off = Math.abs(eaveOff) > tol;
   const why = !X || X.behind ? 'the two aims do not meet in front of you'
     : miss > MISS_M ? `the aims pass ${(miss * 39.37).toFixed(0)} in apart: not the same spot`
-      : Math.abs(eaveOff) > (S.expect && Math.hypot(X.p[0] - S.expect.x, X.p[2] - S.expect.z) <= EXPECT_M ? EAVE_TOL_PLACED_M : S.loose ? EAVE_TOL_PLACED_M : EAVE_TOL_M) ? `your aims meet ${Math.abs(eaveOff * 3.281).toFixed(1)} ft ${eaveOff > 0 ? 'above' : 'below'} the roof edge the lidar has for this corner. Aim at the corner of the ${eaveOff > 0 ? 'lower' : 'higher'} roof edge there, or pick another corner`
+      : off && !(S.free && miss <= MISS_M / 2 && turn >= TURN_DEG) ? `your aims meet ${Math.abs(eaveOff * 3.281).toFixed(1)} ft ${eaveOff > 0 ? 'above' : 'below'} the roof edge the lidar has for this corner. Aim at the corner of the ${eaveOff > 0 ? 'lower' : 'higher'} roof edge there, or pick another corner`
         : turn < TURN_DEG * 0.8 ? 'the two places are too close together'
-          : lv < nearOf(S) * 0.7 ? 'too close under the corner' : null;
+          : lv < nearOf(S) * 0.7 ? 'too close under the corner'
+            : S.free && lv > 1.2 * FAR_M ? 'too far from the corner: walk closer' : null;
   S.log.push({ t: f.t, sights: rays.length, missM: Number.isFinite(miss) ? +miss.toFixed(3) : null, eaveOffM: Number.isFinite(eaveOff) ? +eaveOff.toFixed(2) : null, turnDeg: +turn.toFixed(0), why });
-  if (!why) { S.done = { ok: true, position: { x: X.p[0], y: X.p[1], z: X.p[2] }, missM: miss, sights: rays.length, turnDeg: turn, eaveOffM: eaveOff, distance: lv }; S.say = 'Marked'; S.detail = ''; return S; }
+  if (!why) { S.done = { ok: true, position: { x: X.p[0], y: X.p[1], z: X.p[2] }, missM: miss, sights: rays.length, turnDeg: turn, eaveOffM: eaveOff, distance: lv, ...(off ? { w: +((tol / eaveOff) ** 2).toFixed(3) } : {}) }; S.say = 'Marked'; S.detail = ''; return S; }
   if (S.tries >= MAX_SIGHTS) { S.done = { ok: false, why }; S.say = 'Could not mark this corner'; S.detail = why; return S; }
   // one more, from another place
   S.first = rays[rays.length - 1]; S.turnDeg = 0; S.side = null; S.state = 'move';

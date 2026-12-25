@@ -134,3 +134,10 @@ console.log('walkref: ok');
   const atW = wrong.T ? pl(wrong.T, corner[0], corner[1]) : null;
   if (atW && Math.hypot(atW[0] - 30, atW[1]) < 3) throw new Error('a corner pinned to the wrong place still gave the truth');
   console.log(`walkref (one roof corner as a pin): ok (its corner ${(Math.hypot(at[0] - 30, at[1]) * 39.37).toFixed(0)} in out)`); }
+// A CORNER THAT IS WRONG MUST NOT HIDE THE YARD (2026-12-25, PIN_SECOND_LOOK): the house's corner marked 20 ft off, a second look without it finds the yard
+// where it is; a walk of another yard finds nothing either time
+{ const c = Math.cos(-TB.theta), s = Math.sin(-TB.theta), own = ([e, n]) => [c * (e - TB.tx) - s * (n - TB.ty), s * (e - TB.tx) + c * (n - TB.ty)], at = own([12, 0]);
+  const prior = { pin: { ar: at, map: [12 + 4.3, -4.3] }, searchM: 1.5 }, one = shapeFix(ref, B, { prior }), two = shapeFix(ref, B, { prior, secondLook: true });
+  assert.ok(!one.ok, 'held to the wrong corner: no fix'); assert.ok(two.ok && two.without === 'the corner' && err(two.T, TB, at) < 0.15, `the second look: ${two.why || `${err(two.T, TB, at).toFixed(2)} m off`}`);
+  assert.ok(!shapeFix(ref, other, { prior, secondLook: true }).ok, 'a walk of nowhere is still nowhere');
+  console.log(`walkref (a corner 20 ft off, a second look without it): ok (${(err(two.T, TB, at) * 39.37).toFixed(1)} in out, spoken for in ${Math.round(100 * two.spoken)}% of the squares, ${two.ms} ms)`); }

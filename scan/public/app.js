@@ -2013,10 +2013,11 @@ function startSight(f, target) {
   /* THE EAVE'S HEIGHT FROM A CORNER ALREADY MARKED (2026-11-12: R2 refused 3.9 ft low on the owner's walk; the ground
      under the phone had read 0.3 m different from one corner to the next, and a lot slopes): a marked roof corner's
      crossing is that eave's height in the session, and the lidar knows how much higher or lower this eave is (each
-     one's ground + its height over it). The ground under the phone is only used for the first corner. */
+     one's ground + its height over it). The ground under the phone is only used for the first corner. (Not from a mark that
+     stands off the lidar's own height, m.w: its lidar eave is the wrong one, and would put every other corner out by as much) */
   const dem = st.lid.overlay?.dem1, abs = (p) => { const g = dem ? demAt(dem, p.map[0], p.map[1], NaN) : NaN; return Number.isFinite(g) ? g + p.roof.eaveM : NaN; };
   const ys = [];
-  for (const m of st.L.marks) { if (m.by !== 'ROOF') continue; const p = st.points.find((q) => q.id === m.id); if (p?.roof && Number.isFinite(abs(p)) && Number.isFinite(abs(target))) ys.push(m.y + abs(target) - abs(p)); }
+  for (const m of st.L.marks) { if (m.by !== 'ROOF' || m.w != null) continue; const p = st.points.find((q) => q.id === m.id); if (p?.roof && Number.isFinite(abs(p)) && Number.isFinite(abs(target))) ys.push(m.y + abs(target) - abs(p)); }
   /* BUT NOT FOR A LOW CORNER (the owner, 2026-11-16, R3 on a 6 ft stone wall: "the scanning only worked when i pointed
      the cursor 2 feet down the wall from the actual top"; the estimate from the marked roofs was 0.77 m under the
      ground's): a wall's top is near the ground the phone stands on, which the phone reads well there, while the lidar's
@@ -2143,7 +2144,7 @@ function stepSight(f) {
   try { navigator.vibrate?.([60, 60, 120]); } catch { /* no buzz */ }
   // scanned before on this walk: how far the phone now has the corner from where it had it then (the walk's own slide)
   const before = [...st.L.marks].reverse().find((m) => m.id === s.target.id && m.kind === 'ref');
-  mark(st.L, s.target, { position: S.done.position, distance: S.done.distance, type: 'ROOF' }, st.walk.odo);
+  mark(st.L, s.target, { position: S.done.position, distance: S.done.distance, type: 'ROOF', w: S.done.w }, st.walk.odo);
   const slid = before ? { m: Math.hypot(S.done.position.x - before.ar[0], -S.done.position.z - before.ar[1]), walkedM: st.walk.odo - before.odo } : null;
   st.rescan = null;
   // after a tracking jump: two corners sighted afresh, and the marks from before it are let go

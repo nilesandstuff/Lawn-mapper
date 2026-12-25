@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { m4Of, moveTwin, nearestOf, cornersPlacer, byCorners } from '../tools/twin-onref.mjs';
@@ -195,4 +195,74 @@ console.log('twin-onref (the move apart from the matching): ok');
 // a part of a laid walk nothing tied to the others (sd: null, which only the graph writes) is marked, and its height kept; a stretch of the reference (no sd at all) is not
 { const { nearestOf: near } = await import('../tools/twin-onref.mjs'), M = { theta: 0, tx: 1, ty: 2, s: 1 }, f = near([{ c: 10, M, up: 0.2, sd: 0.1 }, { c: 20, M, up: 0.3, sd: null }, { c: 30, M }]);
   assert.deepEqual([f(10).loose, f(20).loose, f(20).up, f(30).loose], [undefined, true, 0.3, undefined]); }
+// NO WALK LOST BECAUSE ITS CORNERS DISAGREE WITH THE LIDAR (2026-12-25; docs/LIDAR-GATES.md rows 1 and 20), on made-up yards, the tool itself run on a
+// walk's folder with its switches off and on (TUNE_NEW)
+{
+  const { spawnSync } = await import('node:child_process'), { existsSync } = await import('node:fs'), { buildRef, encodeRef } = await import('../lib/walkref.js'), { invert } = await import('../lib/refkeep.js'), { carried } = await import('../tools/twin-onref.mjs');
+  const rngOf = (seed) => { let q = seed * 7919 + 13; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; r(); r(); return r; };
+  /** A house, a fence, plants, sloping ground, 40 m across; another number, another yard */
+  const yard = (seed) => {
+    const r = rngOf(seed), g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.283 * r()), S = [], G = [], sx = (r() - 0.5) * 0.08, sy = (r() - 0.5) * 0.08, H = (x, y) => sx * x + sy * y;
+    const wall = (a, b, h) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let i = 0; i < L * 30; i++) { const f = r(), x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; S.push([x, y, H(x, y) + 0.3 + r() * (h - 0.3)]); } };
+    const w = 9 + r() * 7, d = 7 + r() * 5, x = 10 + r() * 6, y = 13 + r() * 6, ew = 3 + r() * 3, ed = 2 + r() * 3, P = [[x, y], [x + w, y], [x + w, y + d], [x + ew, y + d], [x + ew, y + d + ed], [x, y + d + ed]];
+    P.forEach((p, i) => wall(p, P[(i + 1) % 6], 2.6)); wall([1, 39], [39, 39], 1.6); if (r() < 0.7) wall([1, 39], [1, 16], 1.6); if (r() < 0.7) wall([39, 39], [39, 20], 1.6);
+    const inside = (a, b) => a > x && a < x + w && b > y && b < y + d;
+    for (let k = 0; k < 14; k++) { let a, b; do { a = r() * 40; b = r() * 40; } while (inside(a, b)); const tree = r() < 0.4, s = tree ? 0.15 : 0.4 + r() * 0.5, t = tree ? 4 : 0.6 + r() * 1.2; for (let i = 0; i < 250; i++) { const u = a + g() * s, v = b + g() * s; S.push([u, v, H(u, v) + 0.3 + r() * Math.max(0.1, t - 0.3)]); } }
+    while (G.length < 20000) { const a = r() * 40, b = r() * 40; if (!inside(a, b)) G.push([a, b, H(a, b) + g() * 0.02]); }
+    return { S, G, P, x, y, w, d };
+  };
+  /** Walked once round and half round again, what lies within 7 m of the path; it wanders by `slide` metres on the way */
+  const walked = (Y, T, seed, { slide = 0, share = 0.5 } = {}) => {
+    const r = rngOf(seed + 500), g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.283 * r()), q = [[Y.x - 5, Y.y - 4], [Y.x + Y.w + 5, Y.y - 4], [Y.x + Y.w + 5, Y.y + Y.d + 7], [Y.x - 5, Y.y + Y.d + 7], [Y.x - 5, Y.y - 4], [Y.x + Y.w + 5, Y.y - 4]], path = []; let odo = 0;
+    for (let i = 0; i < 5; i++) { const L = Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]); for (let s = 0; s < L; s += 0.5) path.push([q[i][0] + (q[i + 1][0] - q[i][0]) * s / L, q[i][1] + (q[i + 1][1] - q[i][1]) * s / L, odo + s]); odo += L; }
+    const I = invert(T), slid = (o) => [slide * Math.sin(3 * o / odo), slide * (Math.cos(4 * o / odo) - 1)], own = (p, o) => { const s = slid(o); return place(I, p[0] + s[0], p[1] + s[1]); };
+    const see = (l) => { const out = []; for (const p of l) { const at = Math.floor(r() * path.length); for (let k = 0; k < path.length; k++) { const c = path[(at + k) % path.length]; if (Math.hypot(c[0] - p[0], c[1] - p[1]) >= 7) continue; if (r() < share) { const u = own([p[0] + g() * 0.05, p[1] + g() * 0.05], c[2]); out.push([u[0], u[1], p[2] - 1.4 + g() * 0.05, c[2]]); } break; } } return out; };
+    return { stand: see(Y.S), ground: see(Y.G), path, own, odo };
+  };
+  const T = { theta: 1.1, tx: 9, ty: -5, s: 1 }, still = { theta: 0, tx: 0, ty: 0, s: 1 }, tool = new URL('../tools/twin-onref.mjs', import.meta.url).pathname, root = mkdtempSync(join(tmpdir(), 'byshape-'));
+  const A = yard(3), wA = walked(A, T, 3, { slide: 0.2 }), refFile = (n, w) => { const f = join(root, `${n}.bin`); writeFileSync(f, w ? encodeRef({ ...buildRef(w, still, 1), P: still }) : ''); return f; };
+  const whole = walked(A, still, 80, { share: 0.7 }), onA = refFile('A', whole), onB = refFile('B', walked(yard(103), still, 81, { share: 0.7 })), none = refFile('none', null);
+  let made = 0;
+  const run = (w, ref, off, words, { move = false } = {}) => {
+    const d = join(root, `w${++made}`), rec = [], tr = []; mkdirSync(d);
+    for (const p of w.stand) rec.push(p[3], p[3], p[0], p[2], -p[1], -1.4); for (const p of w.ground) rec.push(p[3], p[3], p[0], p[2], -p[1], p[2]);
+    w.path.forEach((c, i) => { const u = w.own(c, c[2]); tr.push(i * 0.5, c[2], u[0], 0, -u[1], 0, 0, 0, 1, 0); });
+    writeFileSync(join(d, 'cloud-0000.bin'), Buffer.from(Float32Array.from(rec).buffer)); writeFileSync(join(d, 'track-0000.bin'), Buffer.from(Float32Array.from(tr).buffer)); writeFileSync(join(d, 'meta.json'), '{"map":"made up"}');
+    const marks = off.map((o, i) => { const odo = 8 + 18 * i; return { id: `R${i + 1}`, kind: 'ref', by: 'ROOF', odo, ar: w.own(A.P[i], odo), map: [A.P[i][0] + o[0], A.P[i][1] + o[1]] }; });
+    writeFileSync(join(d, 'live.json'), JSON.stringify({ marks, pins: [] })); writeFileSync(join(d, 'fit.json'), '{"ok":false}');
+    const q = spawnSync('node', [tool, ...(move ? [] : ['--plan']), d, ref], { env: { ...process.env, TUNE_OLD: '', TUNE_NEW: words } }), j = existsSync(join(d, 'onref.json')) ? JSON.parse(readFileSync(join(d, 'onref.json'), 'utf8')) : null;
+    const at = j && nearestOf(j.windows, j.fallback), miss = at ? w.path.map((c) => { const M = at(c[2]), u = w.own(c, c[2]); if (!M) return Infinity; const p = place(M, ...u); return Math.hypot(p[0] - c[0], p[1] - c[1]) * 39.37; }) : null;
+    assert.equal(q.status, 0, String(q.stderr)); assert.ok(!/-?\d+\.\d{3,}/.test(String(q.stdout)), 'no place in the log');
+    return { said: String(q.stdout), j, miss, mid: miss && [...miss].sort((a, b) => a - b)[miss.length >> 1], fit: JSON.parse(readFileSync(join(d, 'fit.json'), 'utf8')) };
+  };
+  const apart = [[3.05, 0], [-1.5, 2.65], [-1.5, -2.65]], along = [[3.05, 0], [3.05, 0], [3.05, 0]];
+  // 1. EACH OF ITS THREE CORNERS 10 ft FROM WHERE THE LIDAR HAS IT: refused whole as it was; by its shape, on its place
+  const was = run(wA, onA, apart, ''), now = run(wA, onA, apart, 'byshape');
+  assert.ok(!was.j && /its corners cannot be trusted/.test(was.said) && !/SHAPE/.test(was.said));
+  assert.ok(now.j && now.j.corners === 'not used' && now.j.by === 'the reference' && now.mid < 6 && Math.max(...now.miss) < 12, `by its shape: middle ${now.mid} in, worst ${now.miss && Math.max(...now.miss)}\n${now.said}`);
+  // 2. ALL THREE 10 ft THE SAME WAY: they agree with each other, and held to them it was put on the lawn beside its place
+  const w2 = run(wA, onA, along, ''), n2 = run(wA, onA, along, 'byshape');
+  assert.ok(n2.j?.corners === 'not used' && n2.mid < 6, `middle ${n2.mid} in\n${n2.said}`);
+  // 3. THE SAME WALK ON ANOTHER YARD'S REFERENCE: refused, whatever its corners say
+  const other = run(wA, onB, apart, 'byshape'), good = run(wA, onB, [[0, 0], [0, 0], [0, 0]], 'byshape');
+  assert.ok(!other.j && /NOT PLACED/.test(other.said) && !/PLACED BY ITS SHAPE/.test(other.said), other.said); assert.ok(!good.j || !good.j.corners, 'its corners agreeing changes nothing');
+  // 4. LESS THAN HALF OF IT ON WHAT THE EARLIER WALKS SAW, and two corners alone: the part that matches is kept, the rest goes with it, loose
+  const seen = (l) => l.filter((p) => p[1] < A.y - 1), part = refFile('part', { stand: seen(whole.stand), ground: seen(whole.ground) }), good2 = [[0, 0], [0, 0]];
+  const h0 = run(wA, part, good2, ''), h1 = run(wA, part, good2, 'halfwalk'), M1 = h1.j?.windows.filter((x) => x.sd === undefined) || [], L1 = h1.j?.windows.filter((x) => x.sd === null) || [];
+  console.log(`  half a walk: before, ${h0.j ? `${h0.j.windows.length} stretches` : 'none'}; now ${M1.length} matched and ${L1.length} loose, middle ${h1.mid?.toFixed(1)} in; ${h0.said.split('\n').filter((x) => /On the ref/.test(x))[0]}`);
+  assert.ok(!h0.j && h1.j && M1.length < 4 && Math.max(...h1.miss) < Infinity && h1.mid < 12, h1.said);
+  // (never across a break of the tracking, and nothing added within a matched one's reach)
+  const M = still, C = carried([{ c: 15, M }, { c: 30, M }], [15, 30, 45, 60, 75, 90, 105, 120], [100]);
+  assert.deepEqual(C.map((x) => [x.c, x.sd, x.none]), [[15, undefined, undefined], [30, undefined, undefined], [75, null, undefined], [90, null, undefined], [99.95, null, undefined], [100.05, undefined, true]]);
+  // THE NEAREST STRETCH IS ALWAYS OF THE SAME PART OF THE WALK (review of 2026-12-25: 60 to 100 ft of walking after a jump went by the part before it, up to 125 ft off): a jump
+  // 10 ft after a placed stretch: past it the walk has no place, or its own part's, and never the other's
+  { const N = { ...still, tx: 50 }, one = nearestOf(carried([{ c: 45, M }], [15, 30, 45, 60, 75], [48])), two = nearestOf(carried([{ c: 45, M }, { c: 75, M: N }], [45, 60, 75], [48]));
+    assert.deepEqual([one(47.9)?.tx, one(48.1), one(60), two(47.9).tx, two(48.1).tx, two(60).tx], [0, null, null, 0, 50, 50]);
+    assert.equal(nearestOf([{ c: 48, M, none: true }], N)(50).tx, 50, 'and the walk\'s own fit serves there, when it has one'); }
+  // 5. A MAP WITH NO REFERENCE, AND TWO CORNERS A PHONE 6% SHORT PUTS TOO NEAR: laid loosely, and never so that a built thing is placed by it
+  const short = [[0, 0], [1.0, 0]], t0 = run(wA, none, short, '', { move: true }), t1 = run(wA, none, short, 'twocorners', { move: true });
+  assert.ok(t0.fit.ok === false && t1.fit.ok === true && t1.fit.weak === true && t1.fit.worstM > 0.3, `${t0.said}${t1.said}`);
+  assert.equal(run(wA, onB, short, 'twocorners', { move: true }).fit.weak, undefined, 'a map with a reference: its shape is asked, not its two corners');
+  console.log(`twin-onref (no walk lost for its corners): by its shape ${now.mid.toFixed(1)} in off in the middle (three corners 10 ft out each its own way), ${n2.mid.toFixed(1)} (all one way; before: ${w2.j ? `put ${w2.mid.toFixed(0)} in off` : 'not placed'}); another yard refused: ok`);
+}
 console.log('twin-onref (a part nothing tied to the others, marked): ok');

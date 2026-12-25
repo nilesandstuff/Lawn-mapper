@@ -82,7 +82,10 @@ for D in "$@"; do
   P+=(--walk "$R" "$R" "$M"); G+=(--walk "$R" "$L"); [ "$L" != - ] && G+=("$R"); IDS+=("$W")
 done
 [ ${#IDS[@]} -ge 2 ] || { echo "THE WALKS LAID ON ONE ANOTHER: ${#IDS[@]} walk to lay; nothing done."; exit 0; }
-timeout 60m python -I scan/tools/photo_ties.py "$WORK/ties.npz" "${P[@]}" 2>&1 | grep -v "^  walk" | tail -8 | cut -c1-700
+# (A WALK THE MAP HAS 8 TO 16 ft OUT, 2026-12-25, docs/LIDAR-GATES.md row 20: its ties are asked again and not thrown out, photo_ties.py's `again`. Off until the
+# bench has judged it: FAR_TIES=yes in the next line makes it live; before that TUNE_NEW=farties asks for it, and after it TUNE_OLD=farties turns it back)
+FAR_TIES=""; [[ " ${TUNE_NEW:-} " =~ [,\ ]farties[,\ ] ]] && FAR_TIES=yes; [[ " ${TUNE_OLD:-} " =~ [,\ ]farties[,\ ] ]] && FAR_TIES=""
+timeout 60m python -I scan/tools/photo_ties.py "$WORK/ties.npz" "${P[@]}" ${FAR_TIES:+--again 1} 2>&1 | grep -v "^  walk" | tail -8 | cut -c1-700
 [ -f "$WORK/ties.npz" ] || { echo "THE WALKS LAID ON ONE ANOTHER: no ties; left as the map has them."; exit 0; }
 # (the photos are what vouches for the rest: too few ties between walks, or too many that other ties of the same walks speak against, and it stands down)
 python -I -c 'import sys, numpy as np; z = np.load(sys.argv[1]); n = int((z["wa"] != z["wb"]).sum()); w = float(z["wild"]) if "wild" in z else 0.

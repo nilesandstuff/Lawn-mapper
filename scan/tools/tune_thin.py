@@ -219,9 +219,17 @@ def spots(el, az, place, up, size):
     b = np.floor((el - up) / size).astype(np.int64); n = np.maximum(1, np.round(360 * np.cos(np.radians(np.minimum(89, up + (b + .5) * size))) / size)).astype(np.int64); return np.unique((place * 200 + b) * 1000 + np.minimum((az / 360 * n).astype(np.int64), n - 1), return_inverse=True)[1].ravel()
 
 
+def set_apart(R, K):
+    """The lines not heard, for they meet something built: in the finished map or in the lidar alone (TG.set_apart, as it was); --apart map (2026-12-25, docs/LIDAR-GATES.md row 16): in the finished map only. A shed the lidar has and the map has not
+    any more was looked for by the walks and is gone; behind it the photos see the trees that stand there, and until this was asked the plant there kept whatever density it had. (R["hit"]: the maps side by side, the finished one first.)"""
+    if K.get("apart", "any") != "map":
+        return TG.set_apart(R)
+    b = R["hit"][:, 0]; return b if R.get("stood") is None else b | R["stood"]
+
+
 def lines(L, G, bare, B, R, K):
     """The lines that are asked, each with the blocks it runs through and what they stop of it as they stand -> dict"""
-    k = np.flatnonzero((R["ask"] == 0) & ~TG.set_apart(R)); el, az = np.radians(R["el"][k]), np.radians(R["az"][k]); D = np.ascontiguousarray(np.stack([np.cos(el) * np.sin(az), np.cos(el) * np.cos(az), np.sin(el)], 1)); fr = R["fr"][k]; C = np.ascontiguousarray(L["C"]); Q = kernels()["segs"]; g = grid_of(G); ptr = np.zeros(len(k) + 1, np.int64)
+    k = np.flatnonzero((R["ask"] == 0) & ~set_apart(R, K)); el, az = np.radians(R["el"][k]), np.radians(R["az"][k]); D = np.ascontiguousarray(np.stack([np.cos(el) * np.sin(az), np.cos(el) * np.cos(az), np.sin(el)], 1)); fr = R["fr"][k]; C = np.ascontiguousarray(L["C"]); Q = kernels()["segs"]; g = grid_of(G); ptr = np.zeros(len(k) + 1, np.int64)
     Q(C, fr, D, B["of"], bare, *g, K["start"], ptr, np.zeros(1, np.int32), np.zeros(1, np.float32), False); ptr = np.cumsum(ptr); idx, val = np.zeros(ptr[-1], np.int32), np.zeros(ptr[-1], np.float32); Q(C, fr, D, B["of"], bare, *g, K["start"], ptr, idx, val, True)
     X = np.floor(C[fr, :2] / K["tile"]).astype(np.int64); X -= X.min(0) if len(X) else 0; tile = np.unique(X[:, 0] * 100000 + X[:, 1], return_inverse=True)[1].ravel()      # (whichever walk: two walks past one spot see a crown from one side)
     at = {a: spots(R["el"][k], R["az"][k], L["place"][fr], K["up"], K[a]) for a in ("spot", "broad")}
@@ -367,7 +375,7 @@ def fit(photos, grid, evidence, light, out, K=None, leave=(), say=print):
     t0 = time.time(); K, G, L, zone, fold, m, stood = ready_(photos, grid, evidence, light, K, say); box = evidence not in (None, "-"); R = asked(L, G, [m["bare"], m["bare_lidar"]], [m["kind"], m["kind_lidar"]], K, stood=stood if K["twin"] else None); left = np.isin(L["set"], list(leave))
     if not set(leave) <= set(L["set"].tolist()) or left.all():
         raise SystemExit(f"--leave names walks by their numbers in the file, 0 to {int(L['set'].max())}, and not all of them")
-    say(f"[{time.time() - t0:4.0f} s] THE CROWNS SOLVED FOR: {int((~left).sum()):,} photos of {len(np.unique(L['set'][~left]))} walks" + (f" ({int(left.sum()):,} of {len(np.unique(L['set'][left]))} more left out, to be judged on)" if left.any() else "") + f" (photos a walk: {', '.join(f'{int(x):,}' for x in np.bincount(L['set']))}); {R['lines']:,} lines of sight, {pc(R['low'] / max(1, R['lines']), 0)}% of them begin outside the grid or leave it low, {int(((R['ask'] == 0) & ~TG.set_apart(R)).sum()):,} asked.")
+    say(f"[{time.time() - t0:4.0f} s] THE CROWNS SOLVED FOR: {int((~left).sum()):,} photos of {len(np.unique(L['set'][~left]))} walks" + (f" ({int(left.sum()):,} of {len(np.unique(L['set'][left]))} more left out, to be judged on)" if left.any() else "") + f" (photos a walk: {', '.join(f'{int(x):,}' for x in np.bincount(L['set']))}); {R['lines']:,} lines of sight, {pc(R['low'] / max(1, R['lines']), 0)}% of them begin outside the grid or leave it low, {int(((R['ask'] == 0) & ~set_apart(R, K)).sum()):,} asked" + (" (--apart map: what only the lidar has built stands in no line's way)." if K.get("apart") == "map" else "."))
     if not together(R, L, G, zone, fold, K, say) and not K["anyway"]:
         raise SystemExit(1)
     F = scan(L, G, m, R, ~left, K, fold if box else None)
@@ -555,6 +563,15 @@ def selftest(say=print):
     assert np.array_equal(F["bare"][hedge], m["bare"][hedge]) and F["g"][1] < .6 and np.median(F["bare"][high] / m["bare"][high]) < .6 and r.max() < K["most"] + 1e-3 and (r > .98 * K["most"]).any() and np.array_equal(alone(m, F, K)[hedge], m["bare"][hedge]), ("a hedge no picture looks through is thinned with the crowns, or a cell made denser than `most` times", F["g"], r.max())
     say(f"{clock()} the sun stands in the south; crowns that wanted {1 / .15:.1f} times are given {K['most']:g} and no more; the walks' own made {F['g'][1]:.2f} as dense, and the hedge among them left as it was")
 
+    # ---- A HOUSE ONLY THE LIDAR HAS (2026-12-25, docs/LIDAR-GATES.md row 16), long gone: every photo is taken from this side of it, and the crowns behind it stand three times as dense in the map as in truth. As it was no line through it is heard and they stay so; with --apart map they are solved for like the rest. One the finished map has too stops
+    # the lines either way; and without the word, or with `any`, all is as it was, what is written of the solve included
+    far = np.arange(G["w"])[None, :, None] >= 64; m = model([np.where(far, 3 * x, x) for x in true]); gone = np.zeros((G["h"], G["w"], G["nz"]), bool); gone[:, 62:64, :16] = True; gone = gone.ravel(); [m.update({a: np.where(gone, b, m[a]).astype(m[a].dtype)}) for a, b in (("bare_lidar", 4.6), ("kind_lidar", TG.BUILT))]; L = _snaps(many, rods, M, 100, 5, 61); use = L["C"][:, 0] < 125; o = {}
+    for a, still_there in ((None, 0), ("any", 0), ("map", 0), (None, 1), ("map", 1)):
+        b, k = (np.where(gone, x, y).astype(y.dtype) if still_there else y for x, y in ((4.6, m["bare"]), (TG.BUILT, m["kind"]))); R = asked(L, G, [b, m["bare_lidar"]], [k, m["kind_lidar"]], K); o[a, still_there] = scan(L, G, dict(m, bare=b, kind=k), R, use, K if a is None else {**K, "apart": a})
+    F = o["map", 0]; seen = np.zeros(len(gone), bool); seen[F["B"]["cells"][F["X"]["asked"][F["B"]["inv"]]]] = True; seen &= (np.broadcast_to(far, (G["h"], G["w"], G["nz"])).ravel()) & (m["bare"] > 0); r = [float(x[seen].sum() / sum(true).ravel()[seen].sum()) for x in (m["bare"], o[None, 0]["bare"], F["bare"])]; say(f"{clock()} behind a house only the lidar has, crowns {r[0]:.1f} times as dense as they are come out {r[1]:.2f} times, with --apart map {r[2]:.2f}; {o[None, 0]['heard']:,} lines heard, and {F['heard']:,}")
+    assert np.array_equal(o[None, 0]["bare"], o["any", 0]["bare"]) and np.array_equal(o[None, 1]["bare"], o["map", 1]["bare"]) and o[None, 1]["heard"] == o["map", 1]["heard"] and "apart" not in K, "without the word the solve is not what it was, or a house that stands lets lines through"
+    assert r[1] > 2.6 and r[2] < 2.1 and F["heard"] > 1.2 * o[None, 0]["heard"], ("a house only the lidar has still hides the trees behind it", r)
+
     # ---- THE TABLE
     pics = {n: _snaps(many, rods, M, n, w, 20 + n) for n, w in ((60, 3), (200, 5), (600, 8))}; other = _snaps(many, rods, M, 60, 2, 977); O = {}
     pics["bad"] = _snaps(many, rods, M, 200, 5, 41, turn=1., step=6.); pics["worse"] = _snaps(many, rods, M, 200, 5, 43, turn=2., step=12., lean=1.); pics["all off"] = _snaps(many, rods, M, 200, 5, 45, all_off=24.)
@@ -644,7 +661,7 @@ def selftest(say=print):
 
 # ---------------------------------------------------------------- called by hand or by a workflow
 
-USAGE = "tune_thin: fit <photos.npz> <grid dir> <evidence dir, or -> <light dir in> <light dir out> [--leave <i,j>] [--<knob> <v>] | cross <photos.npz> <grid dir> <evidence dir, or -> <light dir in> <out.json> [--<knob> <v>] | --selftest"
+USAGE = "tune_thin: fit <photos.npz> <grid dir> <evidence dir, or -> <light dir in> <light dir out> [--leave <i,j>] [--apart map|any] [--<knob> <v>] | cross <photos.npz> <grid dir> <evidence dir, or -> <light dir in> <out.json> [--apart map|any] [--<knob> <v>] | --selftest"
 
 
 def main(a, say=print):
@@ -654,6 +671,8 @@ def main(a, say=print):
     while i < len(a):
         if a[i] == "--leave" and i + 1 < len(a):
             leave = tuple(int(x) for x in a[i + 1].split(",") if x.strip()); i += 2
+        elif a[i] == "--apart" and a[i + 1:i + 2] and a[i + 1] in ("map", "any"):      # (a word, and no knob of the list: what is written of a solve without it stays to the byte)
+            K["apart"] = a[i + 1]; i += 2
         elif a[i].startswith("--") and a[i][2:] in all_ and i + 1 < len(a):
             K[a[i][2:]] = type(all_[a[i][2:]])(float(a[i + 1])); i += 2
         elif a[i].startswith("--"):

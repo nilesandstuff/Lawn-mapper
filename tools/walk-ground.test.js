@@ -1,6 +1,6 @@
 /* THE WALKS' GROUND SET ON THE LIDAR'S, AND FUSED (public/lib/walk-ground.js): the one home of that rule. */
 import assert from 'node:assert/strict';
-import { walkGroundM, fixWalkGround, fuseGround, holdDrift, poolPasses, EASE, FROM, GROUND_NOT_SEEN } from '../public/lib/walk-ground.js';
+import { walkGroundM, fixWalkGround, fuseGround, heldByTime, holdDrift, poolPasses, EASE, FROM, GROUND_NOT_SEEN } from '../public/lib/walk-ground.js';
 
 const w = 60, h = 40, n = w * h;
 // THE LIDAR: a smooth slope, 5 cm a square to the east, 200 m up. THE TRUTH: the same slope with a bank the lidar
@@ -160,4 +160,44 @@ console.log('walk-ground: pooled passes ok');
   const split = poolPasses([far(1.2), far(1.2), far(1.2), far(-0.7), far(-0.7)], lid, w, h), flat = (c) => split.ground[10 * w + c] - 100 - hump(c, 10);
   assert.ok(Math.abs(flat(8)) < 0.06 && Math.abs(flat(52)) < 0.06, `no step between them (${flat(8).toFixed(2)}, ${flat(52).toFixed(2)})`);
   console.log('walk-ground: held by one number ok');
+}
+// WHERE THE LIDAR HAS NO GROUND (2026-12-25, docs/LIDAR-GATES.md row 14): a house 40 x 36 ft stood there at the flight and is gone; one walk went over its place, a second beside it
+{
+  const w = 90, h = 60, n = w * h, sq = (c, r) => r * w + c, truth = Float32Array.from({ length: n }, (_, k) => 100 + 0.01 * (k % w)), lid = truth.slice(), house = (c, r) => c >= 20 && c < 60 && r >= 12 && r < 48;
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (house(c, r) || c >= 80) lid[sq(c, r)] = NaN;
+  const walk = (zero, on) => { const k = []; for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (on(c, r)) k.push(sq(c, r)); return { k: Int32Array.from(k), z: Float32Array.from(k, (q) => truth[q] - zero) }; };
+  const ws = [walk(3, (c, r) => r >= 6 && r < 54), walk(-8, (c, r) => r < 20)], was = poolPasses(ws, lid, w, h), now = poolPasses(ws, lid, w, h, { alone: true });
+  assert.ok(Number.isNaN(was.ground[sq(40, 30)]), 'in the middle of the hole, 21 ft from any ground of the lidar\'s: nothing, as it was');
+  assert.ok(Math.abs(now.ground[sq(40, 30)] - truth[sq(40, 30)]) < 0.02 && now.trust[sq(40, 30)] === 0 && now.trust[sq(40, 16)] === 2, 'with `alone`: the walk\'s own there, one pass and so not trusted, two where two passed');
+  for (let k = 0; k < n; k++) if (Number.isFinite(lid[k])) assert.ok(Object.is(was.ground[k], now.ground[k]) && was.trust[k] === now.trust[k], 'and where the lidar has ground nothing is changed');
+  const fix = { ok: true, offsetM: 0, believed: true }, F = fuseGround(now.ground, lid, w, h, fix, { trust: now.trust }), G = fuseGround(now.ground, lid, w, h, fix, { trust: now.trust, alone: true }), un = fuseGround(now.ground, lid, w, h, { ...fix, believed: false }, { trust: now.trust, alone: true });
+  assert.ok(F.from[sq(40, 30)] === FROM.NONE && Number.isNaN(F.ground[sq(40, 30)]) && !('alone' in F), 'without the word the fused ground has a hole there');
+  assert.ok(G.from[sq(40, 30)] === FROM.WALK_ALONE && Math.abs(G.ground[sq(40, 30)] - truth[sq(40, 30)]) < 0.02 && G.from[sq(85, 30)] === FROM.WALK_ALONE && G.from[sq(85, 58)] === FROM.NONE, 'with it the walk\'s, past the lidar\'s edge too; where nobody walked still none');
+  for (let k = 0; k < n; k++) if (Number.isFinite(lid[k])) assert.ok(Object.is(F.ground[k], G.ground[k]) && F.from[k] === G.from[k], 'and nothing else');
+  assert.ok(un.from[sq(40, 30)] === FROM.WALK_ALONE && un.walked === 0 && fuseGround(now.ground, lid, w, h, { ok: false, offsetM: 0 }, { alone: true }).from[sq(40, 30)] === FROM.NONE, 'a ground not believed over the lidar\'s is still the only one there; a fix that failed gives no height at all');
+  console.log(`walk-ground: where the lidar has no ground ok (${G.alone} squares the walk's alone)`);
+}
+// HELD BY THE WALKS' OWN CROSSINGS (2026-12-25, row 13): a yard dug down 1 ft over 30 x 30 ft since the flight, and a walk whose height wanders 6 in and more, in lanes east and west and then north and south. Held in squares the digging is
+// filled back in by most of a foot; by one number the wander stays; by the crossings the digging is kept and the wander is gone. A walk that never crosses itself says nothing of its wander: held in squares, as ever, and said so
+{
+  const W = 100, H = 100, N = W * H, dug = (c, r) => c >= 30 && c < 60 && r >= 35 && r < 65, lid = Float32Array.from({ length: N }, (_, k) => 100 + 0.01 * (k % W) + 0.005 * Math.floor(k / W)), truth = lid.map((v, k) => v - (dug(k % W, Math.floor(k / W)) ? 0.3048 : 0));
+  const walk = (zero, both = true, lanes = 8, jump = 0) => { const m = new Map(); let ft = 0;
+    const see = (c, r) => { const t = ft / 3, s = Math.floor(t / 10); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const x = c + a, y = r + b, key = (y * W + x) * 1000 + s; if (x >= 0 && y >= 0 && x < W && y < H && !m.has(key)) m.set(key, truth[y * W + x] - zero + 0.15 * Math.sin(t / 55) + 0.05 * Math.sin(t / 21 + 1) + (t > 200 ? jump : 0)); } };
+    for (const north of both ? [0, 1] : [0]) for (let L = 6, i = 0; L < W - 4; L += lanes, i++) for (let u = 3; u < W - 3; u++, ft++) { const v = i % 2 ? W - 1 - u : u; if (north) see(L, v); else see(v, L); }
+    const ks = [...m.keys()].sort((a, b) => a - b), at = new Map(); for (const q of ks) { const k = Math.floor(q / 1000); if (!at.has(k)) at.set(k, []); at.get(k).push(m.get(q)); }
+    return { k: Int32Array.from(at.keys()), z: Float32Array.from(at.values(), (v) => { v.sort((a, b) => a - b); return v[v.length >> 1]; }), sk: Int32Array.from(ks, (q) => Math.floor(q / 1000)), ss: Int32Array.from(ks, (q) => q % 1000), sz: Float32Array.from(ks, (q) => m.get(q)) }; };
+  const off = (p, on) => { const v = []; for (let k = 0; k < N; k++) if (Number.isFinite(p.ground[k]) && on(k % W, Math.floor(k / W))) v.push(Math.abs(p.ground[k] - truth[k]) * 39.37); v.sort((a, b) => a - b); return v[Math.floor(0.8 * v.length)]; };
+  const inside = (c, r) => c >= 33 && c < 57 && r >= 38 && r < 62, beside = (c, r) => !(c >= 28 && c < 62 && r >= 33 && r < 67), a = walk(97), by = (ws, held) => { const p = poolPasses(ws, lid, W, H, { held }); return [off(p, inside), off(p, beside), p]; };
+  const S = by([a], 'squares'), O = by([a], 'walk'), T = by([a], 'time'), J = by([walk(97, true, 8, 0.4)], 'time'), two = by([a, walk(-5, true, 9)], 'time'), L = walk(97, false), l1 = by([L], 'squares'), l2 = by([L], 'time'), bare = by([{ ...a, ss: undefined }], 'time');
+  assert.ok(S[0] > 8 && O[1] > 3, `the fault is in the made-up walk (${S[0].toFixed(1)}, ${O[1].toFixed(1)} in)`);
+  assert.ok(T[0] < 1 && T[1] < 1 && T[2].believed > 1.5 * S[2].believed && T[2].byTime.wholes === 1 && T[2].byTime.inSquares === 0 && T[2].how.some((x) => x === 2), `by its crossings: the dug yard off by ${T[0].toFixed(1)} in on 80%, the rest ${T[1].toFixed(1)} (${JSON.stringify(T[2].byTime)})`);
+  assert.ok(J[0] < 1.5 && J[1] < 1.5, `a jump of the phone's tracking, 16 in, is followed (${J[0].toFixed(1)}, ${J[1].toFixed(1)} in)`);
+  assert.ok(two[0] < 1 && two[1] < 1 && two[2].byTime.wholes === 1, 'two walks from zeros 330 ft apart come out as one, with one number from the lidar for both');
+  assert.ok(l2[2].byTime.passes === 0 && l2[2].how.every((x) => x < 2) && l2[2].ground.every((v, k) => Object.is(v, l1[2].ground[k])), 'a walk that never crosses itself: held in squares, to the bit');
+  assert.ok(bare[2].ground.every((v, k) => Object.is(v, S[2].ground[k])), 'and one whose passes do not say of which stretch they are');
+  // two walks laid on one another and two laid another night, over ground they do not share: each pair one height, whatever the lidar says between them; a fifth walk, not laid, crosses all four and ties them
+  const half = (wk, west, up) => { const keep = [...wk.k.keys()].filter((i) => (wk.k[i] % W < 50) === west); return { k: Int32Array.from(keep, (i) => wk.k[i]), z: Float32Array.from(keep, (i) => truth[wk.k[i]] + up), laid: true }; };
+  const four = [half(a, true, -97), half(a, true, -96.98), half(a, false, 5), half(a, false, 5.02)], q = heldByTime(four, lid, W, H), g = by([...four, walk(12)], 'time');
+  assert.ok(q.said.stretches === 2 && q.said.wholes === 2 && Math.abs(q.of[0][0] - 97) < 0.03 && Math.abs(q.of[2][0] + 5) < 0.03 && g[2].byTime.wholes === 1 && g[0] < 1 && g[1] < 1, JSON.stringify([q.said, q.of[0][0], q.of[2][0], g[0], g[1]]));
+  console.log(`walk-ground: held by the walks' own crossings ok (dug ground / the rest off by, 80%, in: in squares ${S[0].toFixed(1)} / ${S[1].toFixed(1)}, one number ${O[0].toFixed(1)} / ${O[1].toFixed(1)}, by the crossings ${T[0].toFixed(1)} / ${T[1].toFixed(1)})`);
 }

@@ -14,6 +14,11 @@ video twin can say whether a cut was right.
   python -I scan/tools/sky_open.py layer <out.json> <lidar-built.json> --walk <raw walk dir> <photos dir> ...      for the maps (S4), before the walks are moved
   python -I scan/tools/sky_open.py --selftest
 
+  ON TRIAL, words in TUNE_NEW (2026-12-25, docs/LIDAR-GATES.md; none: to the byte as it was):
+    neverasked  where the lidar has no ground, or its file ends, or the map has no lidar at all (layer <out.json> - ...), the walks' own ground serves, and a walk that cannot be set on the lidar's is set on the other walks'; and a cube nobody LOOKED at says so (`unasked`), beside open and never clear, so that the pool does not take
+                it for one the sky was seen through (plants-pool.mjs)
+    skyroofs    <out>.crown says besides which cubes of the lidar's ROOFS two walks or more each saw clean sky through (`openRoof`; public/shade/fuse.js SKY_OPENS_ROOFS)
+
   raw walk dir  the walk as the phone sent it, with the onref.json that lays it on the map
   photos dir    key-*.jpg, and key-*.sem / key-*.yk: a label grid only says which COLOUR is sky in that photo, never where the sky ends
   grid dir      `tune-score.mjs grid`'s: the fused model's half-metre squares and metre layers
@@ -33,8 +38,10 @@ import functools
 import json
 import math
 import os
+import re
 import sys
 import time
+import warnings
 
 import numpy as np
 
@@ -62,6 +69,7 @@ KNOBS = dict(
     never=.05, looked=12, neverlow=4.6,   # layer (neverlow: m over the ground, 15 ft; lower, something always stands behind and a spot's being never clear says nothing): a cube is NEVER CLEAR when no place of so many that had it in a picture saw a clean hole this wide (m) at any piece of it (docs/TWIN-TUNING.md 6.32)
     jobs=4)
 NTOP = 3
+NEW = set(re.split(r"[\s,]+", os.environ.get("TUNE_NEW", "")))          # steps on trial (above)
 
 
 def cuts(v, q=(20, 50, 80), k=1., d=1):
@@ -216,6 +224,11 @@ def sure_of(raw, t):
     return np.interp(t, *zip(*w)) if w else np.full(len(t), .4)        # (laid by its corners or the old reference: 8 to 20 in off, 6.10)
 
 
+def own_ground(raw):
+    """The ground the phone saw, where the map has it, in the walk's own heights -> e, n, h (m); None with next to none of it"""
+    return ground_offset(raw, None)
+
+
 def ground_offset(raw, ground):
     """What a walk's heights on the map want added to be the lidar's own metres: the middle over the ground the phone saw. ground: (e, n) -> metres, nan none"""
     import tune_lag as TL
@@ -227,8 +240,47 @@ def ground_offset(raw, ground):
     if len(a) < 200:
         return None
     W = dict(raw=raw); M = WG.today(W, a[:, 1]); up = WG.heights(W, a[:, 1]); up = np.zeros(len(a)) if up is None else up; c, s = np.cos(M[:, 0]) * M[:, 3], np.sin(M[:, 0]) * M[:, 3]; x, y = a[:, 2], -a[:, 4]
-    e, n, h = c * x - s * y + M[:, 1], s * x + c * y + M[:, 2], a[:, 3] * M[:, 3] + up; d = ground(e, n) - h; d = d[np.isfinite(d)]
+    e, n, h = c * x - s * y + M[:, 1], s * x + c * y + M[:, 2], a[:, 3] * M[:, 3] + up
+    if ground is None:
+        k = np.isfinite(e + n + h); return e[k], n[k], h[k]
+    d = ground(e, n) - h; d = d[np.isfinite(d)]
     return (float(np.median(d)), float(np.percentile(np.abs(d - np.median(d)), 80))) if len(d) > 200 else None
+
+
+def squares_of(e, n, h):
+    """Ground points as one ground: the middle of each 2 ft square's -> the squares (k, 2), their heights (k,)"""
+    ij = np.floor(np.stack([e, n], 1) / SQ_M).astype(np.int64); o = np.lexsort((h, ij[:, 1], ij[:, 0])); ij, h = ij[o], h[o]; s = np.flatnonzero(np.r_[True, (np.diff(ij, axis=0) != 0).any(1)]) if len(ij) else np.zeros(0, int); m = np.diff(np.r_[s, len(ij)]); return ij[s], .5 * (h[s + (m - 1) // 2] + h[s + m // 2])
+
+
+def offsets_of(walks, ground, say=print):
+    """(neverasked) HOW HIGH EACH WALK STANDS, WITH OR WITHOUT THE LIDAR: by the lidar's ground where the walk saw enough of it, as ever; else by the ground of the walks already set; else, for walks laid on one another (walk_graph.py gives them one height),
+    by the others laid with it. With no lidar the first walk's own heights are the zero. A walk none of that reaches stands at no known height and is left out, as before -> a list of (offset, 80% within) or None, and all their ground (e, n, h)"""
+    import walk_graph as WG
+    own = [own_ground(raw) for raw, _ in walks]; off = [ground_offset(raw, ground) for raw, _ in walks]; laid = [WG.heights(dict(raw=raw), np.zeros(1)) is not None for raw, _ in walks]; name = lambda i: os.path.basename(os.path.normpath(walks[i][0])).replace("raw-", "")  # noqa: E731
+    if not any(off):
+        i = next((i for i in sorted(range(len(walks)), key=lambda i: not laid[i]) if own[i] is not None), None)
+        if i is None:
+            return off, None
+        off[i] = (0., 0.); say(f"  walk {name(i)}: no ground of the lidar's under any walk: this one's own heights are the zero")
+    while True:
+        at = [np.stack([*own[i][:2], own[i][2] + off[i][0]]) for i in range(len(walks)) if off[i] and own[i] is not None]; have = np.concatenate(at, 1) if at else None; new = False
+        if have is not None:
+            sq, z = squares_of(*have); key = sq[:, 0] * 4_000_037 + sq[:, 1]; order = np.argsort(key); key, z = key[order], z[order]
+
+            def there(e, n):
+                q = np.floor(e / SQ_M).astype(np.int64) * 4_000_037 + np.floor(n / SQ_M).astype(np.int64); j = np.clip(np.searchsorted(key, q), 0, len(key) - 1); return np.where(key[j] == q, z[j], np.nan)
+            for i, (raw, _) in enumerate(walks):
+                if not off[i] and (o := ground_offset(raw, there)) is not None:
+                    off[i], new = o, True; say(f"  walk {name(i)}: not over the lidar's ground: set on the other walks', 80% within {o[1] * IN:.0f} in")
+        if not new:
+            break
+    base = [off[i][0] for i in range(len(walks)) if off[i] and laid[i]]
+    for i in range(len(walks)):
+        if not off[i] and laid[i] and base:
+            off[i] = (float(np.median(base)), 0.); say(f"  walk {name(i)}: over nobody else's ground: at the height of the walks it was laid on")
+            if own[i] is not None:
+                have = np.concatenate([have, np.stack([*own[i][:2], own[i][2] + off[i][0]])], 1)
+    return off, have
 
 
 def near_points(raw, up, K):
@@ -271,14 +323,15 @@ def gather(walks, ground, K, say, t0):
     """Every photo of the walks whose sky can be read and that the walks' own near points do not speak against, its camera on the map in the lidar's own heights.
     ground: (e, n) -> the lidar's ground, m. -> [(C, R, F, WH, place, hole map, slack)] by place"""
     from concurrent.futures import ProcessPoolExecutor
-    P = []; pid = 0; own = []
+    P = []; pid = 0; own = []; set_ = dict(zip([raw for raw, _ in walks], offsets_of(walks, ground, say)[0])) if "neverasked" in NEW else None; whose = -1
     for raw, photos in walks:
+        whose += 1
         W = cameras(raw, photos, K)
         if not W["n"]:
             say(f"  walk {W['id']}: no photo of it on the map"); continue
-        off = ground_offset(raw, ground)
+        off = ground_offset(raw, ground) if set_ is None else set_[raw]
         if off is None:
-            say(f"  walk {W['id']}: its ground could not be set on the lidar's: left out"); continue
+            say(f"  walk {W['id']}: its ground could not be set on the lidar's{'' if set_ is None else ', nor on any other walk'}: left out"); continue
         W["C"][:, 2] += off[0]; own.append(near_points(raw, off[0], K)); yk = None
         for d in (photos, raw):
             f = os.path.join(d, "yard-kinds.json")
@@ -295,7 +348,7 @@ def gather(walks, ground, K, say, t0):
         pid += 1
         say(f"  walk {W['id']}: {W['of']} photos, {W['n']} on the map and apart; the sky's colour found in {len(k)}, {cuts([100 * got[i][1] for i in k], d=0)}% of the picture (20 / 50 / 80%); its ground set on the lidar's, 80% within {off[1] * IN:.0f} in")
         for i in range(len(W["C"])):
-            P.append((W["C"][i], W["R"][i], W["F"][i], W["WH"][i], pl[i], got[i][0] if got[i] is not None else None, K["off"] + K["sd"] * W["sd"][i]))
+            P.append((W["C"][i], W["R"][i], W["F"][i], W["WH"][i], pl[i], got[i][0] if got[i] is not None else None, K["off"] + K["sd"] * W["sd"][i], *((whose,) if "skyroofs" in NEW else ())))      # (last: which walk's, for openRoof)
     P = [p for p in P if p[5] is not None]; own = np.concatenate(own) if own else np.zeros((0, 3)); keep, bad, share, cut = [], 0, [], 0
     for p in P:                     # A PHOTO THE WALKS' OWN NEAR POINTS SPEAK AGAINST: something else taken for sky, or its camera is not where it says
         # (what the walk's own place may be off by is left out of this: the points and the photo are off together)
@@ -347,12 +400,34 @@ def crown_tops(b):
     return np.where(b >= 254, FROM_M + LAYERS * LAYER_M, b / 10.)
 
 
+ROUND_M = 30.              # (neverasked) m round the walks' cameras that the layer covers whatever the lidar's file does: the far trees are read to 25
+FAR_GROUND_M = .5          # (neverasked) the nearest ground known serves a square no farther off than the yard's own slope may part them by this: 33 ft along a bank of 1 in 5 is 6 ft, and the sky over the trees' tops would be taken for sky through them
+
+
+def past_the_lidar(zg, I0, J0, have):
+    """(neverasked) The ground under the squares the lidar has none for: the walks' own where they saw it, else the nearest ground known; the lidar's stays wherever it is, for every reader of this layer counts its heights from there -> zg with no hole, how many squares are the walks',
+    how many the nearest's, where any of it is known near enough (FAR_GROUND_M: beyond that no
+    height over the ground can be said, so nothing is called open and nothing cut), and how far that is, m"""
+    from scipy import ndimage
+    z = zg.copy(); H, W = z.shape; own = 0
+    if have is not None:
+        sq, h = squares_of(*have); c, r = sq[:, 0] - I0, sq[:, 1] - J0; k = (c >= 0) & (r >= 0) & (c < W) & (r < H); c, r, h = c[k], r[k], h[k]; k = ~np.isfinite(z[r, c]); z[r[k], c[k]] = h[k]; own = int(k.sum())
+    no = ~np.isfinite(z); known, reach = ~no, 0.
+    if no.any() and not no.all():
+        s = np.concatenate([np.abs(z[8:] - z[:-8]).ravel(), np.abs(z[:, 8:] - z[:, :-8]).ravel()]) / (8 * SQ_M); s = s[np.isfinite(s)]; reach = FAR_GROUND_M / max(float(np.percentile(s, 80)) if len(s) >= 20 else .1, .01)      # (how steep the yard is, over 16 ft)
+        d, i = ndimage.distance_transform_edt(no, return_indices=True); z = z[i[0], i[1]]; known = d * SQ_M <= reach
+    return z, own, int((no & known).sum()), known, reach
+
+
 def layer(out, lidar_json, walks, K, say=print):
     """What the photos see straight through, for plants-pool.mjs (the walks' plants cut by it) and for the fusing (the lidar's crowns): <out>: every square; <out>.crown: only
     where the lidar has a crown and no higher than a layer over it, for the map's record. Bits, a square's layers from the lowest, open first for the trees bare, then in leaf"""
     import base64
     import zlib
-    t0 = time.time(); L = json.load(open(lidar_json)); w, h, cm = L["w"], L["h"], L["cellM"]; dec = lambda k, t: np.frombuffer(zlib.decompress(base64.b64decode(L[k])), t).reshape(h, w)  # noqa: E731
+    t0 = time.time(); far_ = "neverasked" in NEW; L = json.load(open(lidar_json)) if not far_ or os.path.exists(lidar_json) else {}
+    if far_ and not L.get("ground"):               # a map with no lidar, or a file of it with no ground: a square foot of nothing, which the walks' own ground and rectangle fill
+        z_ = lambda b: base64.b64encode(zlib.compress(b)).decode(); say("  no lidar ground here: the walks' own serves"); L = dict(w=1, h=1, cellM=.3048, i0=0, j0=0, groundBaseM=0, ground=z_(b"\x00\x80"), vtops=z_(b"\0"), kinds=z_(b"\0"), tops=z_(b"\0"), none=True)  # noqa: E731
+    w, h, cm = L["w"], L["h"], L["cellM"]; dec = lambda k, t: np.frombuffer(zlib.decompress(base64.b64decode(L[k])), t).reshape(h, w)  # noqa: E731
     g = dec("ground", "<i2").astype(float); g[g == -32768] = np.nan; g = g / 100 + L["groundBaseM"]; vt = crown_tops(dec("vtops", np.uint8))
 
     def ground(e, n):
@@ -363,17 +438,34 @@ def layer(out, lidar_json, walks, K, say=print):
     P = gather(walks, ground, K, say, t0)
     if not P:
         say("OPEN SKY: no photo has a sky that can be read; nothing is shaved."); return False
-    I0, J0 = L["i0"] // 2, L["j0"] // 2; W, H = (L["i0"] + w - 1) // 2 - I0 + 1, (L["j0"] + h - 1) // 2 - J0 + 1; r, c = np.mgrid[0:H, 0:W]; e, n = (I0 + c + .5) * SQ_M, (J0 + r + .5) * SQ_M
-    zg = np.nanmedian([ground((e + a * cm / 2).ravel(), (n + b * cm / 2).ravel()) for a in (-1, 1) for b in (-1, 1)], 0).reshape(H, W); C = np.array([p[0] for p in P])
+    I0, J0 = L["i0"] // 2, L["j0"] // 2; W, H = (L["i0"] + w - 1) // 2 - I0 + 1, (L["j0"] + h - 1) // 2 - J0 + 1
+    if far_:                                       # the lidar's rectangle and the walks', together
+        x = np.array([p[0][:2] for p in P]); a, b = np.floor((x.min(0) - ROUND_M) / SQ_M).astype(int), np.floor((x.max(0) + ROUND_M) / SQ_M).astype(int); i, j = (a[0], a[1]) if L.get("none") else (min(I0, a[0]), min(J0, a[1])); W, H = (b[0] - i + 1, b[1] - j + 1) if L.get("none") else (max(I0 + W - 1, b[0]) - i + 1, max(J0 + H - 1, b[1]) - j + 1); I0, J0, W, H = int(i), int(j), int(W), int(H)
+    r, c = np.mgrid[0:H, 0:W]; e, n = (I0 + c + .5) * SQ_M, (J0 + r + .5) * SQ_M
+    if far_:
+        with warnings.catch_warnings():            # (squares with no ground of the lidar's are what this is about)
+            warnings.simplefilter("ignore", RuntimeWarning); zg = np.nanmedian([ground((e + a * cm / 2).ravel(), (n + b * cm / 2).ravel()) for a in (-1, 1) for b in (-1, 1)], 0).reshape(H, W)
+        zg, ours, nearest, known, reach = past_the_lidar(zg, I0, J0, offsets_of(walks, ground, lambda s: None)[1])
+    else:
+        zg = np.nanmedian([ground((e + a * cm / 2).ravel(), (n + b * cm / 2).ravel()) for a in (-1, 1) for b in (-1, 1)], 0).reshape(H, W)
+    C = np.array([p[0] for p in P])
     near = np.zeros((H, W), bool)
     for x, y, _ in C[:: max(1, len(C) // 400)]:
         near |= np.hypot(e - x, n - y) < K["far"]
+    if far_:
+        near &= known                              # (the rest stays unasked)
     q = np.flatnonzero((near & np.isfinite(zg)).ravel()); o = (np.arange(2) + .5) / 2 - .5; u = (np.arange(4) + .5) / 4; oy, ox, oz = (v.ravel() for v in np.meshgrid(o * SQ_M, o * SQ_M, u * LAYER_M, indexing="ij")); m = len(ox); lay = FROM_M + LAYER_M * np.arange(LAYERS)
-    openb, openl, never = (np.zeros((H * W, LAYERS), bool) for _ in range(3)); asked = 0
+    openb, openl, never = (np.zeros((H * W, LAYERS), bool) for _ in range(3)); asked = 0; un = np.ones((H * W, LAYERS), bool) if far_ else None
     for part in np.array_split(q, max(1, len(q) // 12000)):
         E = np.broadcast_to(e.ravel()[part][:, None, None] + ox, (len(part), LAYERS, m)); N = np.broadcast_to(n.ravel()[part][:, None, None] + oy, E.shape); Z = zg.ravel()[part][:, None, None] + lay[None, :, None] + oz
-        b, n_ = ask_all(P, E.ravel(), N.ravel(), np.ascontiguousarray(Z).ravel(), K); never[part] = (b[:, 0].reshape(len(part), LAYERS, m).max(2) < K["never"]) & (n_.reshape(len(part), LAYERS, m).max(2) >= K["looked"]); b = b[:, int(K["places"]) - 1].reshape(len(part), LAYERS, m).min(2); openb[part] = b >= K["wide"]; openl[part] = b >= (K["leaf"] or K["wide"]); asked += b.size
+        b, n_ = ask_all(P, E.ravel(), N.ravel(), np.ascontiguousarray(Z).ravel(), K); never[part] = (b[:, 0].reshape(len(part), LAYERS, m).max(2) < K["never"]) & (n_.reshape(len(part), LAYERS, m).max(2) >= K["looked"])
+        if far_:                                   # somebody looked: from places enough, or clear sky was seen at a piece of it
+            un[part] = (n_.reshape(len(part), LAYERS, m).max(2) < K["looked"]) & (b[:, 0].reshape(len(part), LAYERS, m).max(2) < K["never"])
+        b = b[:, int(K["places"]) - 1].reshape(len(part), LAYERS, m).min(2); openb[part] = b >= K["wide"]; openl[part] = b >= (K["leaf"] or K["wide"]); asked += b.size
     never[:, lay < K["neverlow"]] = False
+    if far_:
+        un[:, lay < K["neverlow"]] = False
+    roof = roofs_seen_through(P, L, dec, e, n, zg, near, I0, J0, ox, oy, oz, lay, K) if "skyroofs" in NEW else None
     top = np.zeros((H, W)); rr, cc = np.nonzero(vt); np.maximum.at(top, ((rr + L["j0"]) // 2 - J0, (cc + L["i0"]) // 2 - I0), vt[rr, cc]); from scipy import ndimage; top = ndimage.maximum_filter(top, 3); crown = (lay[None] < top.ravel()[:, None] + LAYER_M) & (top.ravel()[:, None] > 0)
 
     def doc(a, b):
@@ -381,10 +473,28 @@ def layer(out, lidar_json, walks, K, say=print):
         return dict(v=1, cellM=SQ_M, i0=int(I0), j0=int(J0), w=int(W), h=int(H), fromM=FROM_M, layerM=LAYER_M, layers=LAYERS, enc="zlib+base64", open=enc(a), openLeaf=enc(b), photos=len(P), hole=[K["wide"], K["leaf"] or K["wide"], K["places"]],
                     what="the air the walks' photos see straight through to the sky, so nothing stands there (sky_open.py): bits, a byte's lowest first, 5 bytes a square, rows south to north, a bit a metre layer from fromM over the lidar's ground; openLeaf the same asked of a wider hole, for the trees in leaf")
     enc = lambda x: base64.b64encode(zlib.compress(np.packbits(x, axis=1, bitorder="little").tobytes(), 9)).decode()  # noqa: E731
-    for f, d in ((out, dict(doc(openb, openl), never=enc(never))), (out + ".crown", doc(openb & crown, openl & crown))):      # (never: for far plant on trial only, plants-pool.mjs --far; not in the map's record)
+    for f, d in ((out, dict(doc(openb, openl), never=enc(never), **(dict(unasked=enc(un), unaskedFrom=K["neverlow"]) if far_ else {}))), (out + ".crown", dict(doc(openb & crown, openl & crown), **(dict(openRoof=enc(roof[0]), roofWalks=2) if roof else {})))):      # (never: for far plant on trial only, plants-pool.mjs --far; not in the map's record)
         json.dump(d, open(f, "w"))
+    if far_:
+        say(f"  WHERE NOBODY LOOKED (on trial, neverasked): {100 * un[q][:, lay >= K['neverlow']].mean():.0f}% of the cubes over {K['neverlow'] * FT:.0f} ft within {K['far'] * FT:.0f} ft of the photos were asked of too few places and say nothing; the ground under {ours:,} squares of 2 ft is the walks' own and under {nearest:,} the nearest known, for the lidar has none there; {int((~known).sum()):,} squares have none within {reach * FT:.0f} ft, as steep as this yard is, and say nothing.")
+    if roof:
+        say(f"  THE LIDAR'S ROOFS (on trial, skyroofs): of {roof[1]:,} squares of 2 ft with a roof or a shed in the photos' reach, {int(roof[0].any(1).sum()):,} have a cube two walks or more each saw clean sky through ({int(roof[0].sum()):,} cubes).")
     say(f"OPEN SKY: {len(P):,} photos from {len({p[4] for p in P}):,} places see straight through {100 * openb[q].mean():.0f}% of the air {FROM_M * FT:.0f}-{(FROM_M + LAYERS * LAYER_M) * FT:.0f} ft up within {K['far'] * FT:.0f} ft of them; of the lidar's crowns {int((openb & crown & (lay[None] < top.ravel()[:, None])).sum()):,} of {int((crown & (lay[None] < top.ravel()[:, None])).sum()):,} cubes of 2 ft by 3.3 ft stand in it; for the map's record {os.path.getsize(out + '.crown') / 1e3:.0f} KB ({time.time() - t0:.0f} s).")
     return True
+
+
+def roofs_seen_through(P, L, dec, e, n, zg, near, I0, J0, ox, oy, oz, lay, K):
+    """(skyroofs) THE SKY SEEN THROUGH WHAT THE LIDAR CALLS A ROOF OR A SHED (its kinds 1 and 4): a house taken down since the flight has nothing where its roof was. The crowns' layer leaves those squares out, and one walk's word is not enough to open a roof (its place may be off, or a pale wall read as sky):
+    a cube is open when TWO WALKS OR MORE, each by its own photos, saw a clean hole of `wide` at every piece of it. From the layers' foot to a layer over the roof -> bits (H * W, LAYERS), how many squares were asked"""
+    H, W = zg.shape; kd, tp = dec("kinds", np.uint8), dec("tops", np.uint8); rr, cc = np.nonzero(((kd == 1) | (kd == 4)) & (tp > 0)); top = np.zeros((H, W)); np.maximum.at(top, ((rr + L["j0"]) // 2 - J0, (cc + L["i0"]) // 2 - I0), crown_tops(tp[rr, cc]))
+    q = np.flatnonzero((near & np.isfinite(zg) & (top > 0)).ravel()); said = np.zeros((H * W, LAYERS), np.int16); m = len(ox); by = {}
+    for p in P:
+        by.setdefault(p[7], []).append(p)
+    for part in np.array_split(q, max(1, len(q) // 12000)) if len(q) else ():
+        a, l = np.nonzero(lay[None] < top.ravel()[part][:, None] + LAYER_M); E, N, Z = e.ravel()[part][a][:, None] + ox, n.ravel()[part][a][:, None] + oy, zg.ravel()[part][a][:, None] + lay[l][:, None] + oz
+        for one in by.values() if len(a) else ():
+            said[part[a], l] += ask_all(one, E.ravel(), N.ravel(), Z.ravel(), K)[0][:, 0].reshape(-1, m).min(1) >= K["wide"]
+    return said >= 2, len(q)
 
 
 # ---------------------------------------------------------------- judged by the twin
@@ -464,6 +574,77 @@ def made(seed=3, cloud=False, tilt=.25, slip=.08):
     return seg, cams, pics, labs, (w, h, f)
 
 
+def _on_disk(d, name, cams, pics, labs, whf, zero=0., ground=True, laid=False, slope=.01):
+    """Some of made()'s photos as a phone sends a walk (photo_ties.read_walk's keys, the track, the ground's points, the labels' grids, where the map has it); zero: how far under the yard's heights its own begin; laid: as walk_graph.py leaves one -> its folder"""
+    import cv2
+    AX = np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]]); w, h, f = whf; raw = f"{d}/raw-{name}"; os.makedirs(raw); keys, tr, cl = [], [], []; g = np.random.default_rng(int(name)); lens = KNOBS["lens"]
+    for i, ((C, R), im, L) in enumerate(zip(cams, pics, labs)):
+        n = f"key-{i:04d}"; cv2.imwrite(f"{raw}/{n}.jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 92]); np.r_[np.array([72, 0, 96, 0], np.uint8), L.astype(np.uint8).ravel()].tofile(f"{raw}/{n}.sem"); C = C - [0, 0, zero]
+        c2w = np.eye(4); c2w[:3, :3] = AX.T @ R @ np.diag([1, -1, -1.]); c2w[:3, 3] = AX.T @ C; Pr = np.zeros((4, 4)); Pr[0, 0], Pr[1, 1], Pr[2, 2], Pr[2, 3], Pr[3, 2] = 2 * f / w / lens, 2 * f / h / lens, -1, -.1, -1; T, odo = 1. + i, 1.2 * i
+        keys.append(dict(name=f"{n}.jpg", t=T, re=1, odo=odo, w=w, h=h, view=np.linalg.inv(c2w).T.ravel().tolist(), proj=Pr.T.ravel().tolist())); tr += [[T + .2 * k, odo + .24 * k, *(AX.T @ C), 0, 0, 0, 1, 0] for k in range(5)]
+        q = np.c_[C[:2] + g.uniform(-3, 3, (60, 2)), np.zeros(60)]; q[:, 2] = slope * q[:, 0] - zero; y = q @ AX; cl.append(np.c_[np.full(60, T), np.full(60, odo), y, y[:, 1]])
+    json.dump(keys, open(f"{raw}/keys-0000.json", "w")); np.array(tr, "<f4").tofile(f"{raw}/track-0000.bin"); (np.concatenate(cl) if ground else np.zeros((0, 6))).astype("<f4").tofile(f"{raw}/cloud-0000.bin")
+    json.dump(dict(by="the walks together" if laid else "its own corners", windows=[dict(c=float(c), t=float(c) / 1.2 + 1, sd=.05, M=dict(theta=0., tx=0., ty=0., s=1.), **(dict(up=0.) if laid else {})) for c in np.arange(0, 1.2 * len(cams), 5.)]), open(f"{raw}/onref.json", "w")); return raw
+
+
+def _lidar_file(f, box, ground, kinds, crowns):
+    """A made-up lidar file (lidar-built.mjs): box (e0, n0, e1, n1) m; ground, kinds, crowns: (e, n) -> metres, a kind and its top, a crown's top"""
+    import base64
+    import zlib
+    c = .3048; i0, j0, i1, j1 = (int(round(v / c)) for v in box); w, h = i1 - i0, j1 - j0; J, I = np.mgrid[0:h, 0:w]; e, n = (i0 + I + .5) * c, (j0 + J + .5) * c; z = lambda a: base64.b64encode(zlib.compress(a.tobytes())).decode(); (k, t), g = kinds(e, n), ground(e, n)  # noqa: E731
+    json.dump(dict(cellM=c, i0=i0, j0=j0, w=w, h=h, groundBaseM=200., ground=z(np.where(np.isfinite(g), np.round(np.nan_to_num(g) * 100), -32768).astype("<i2")), kinds=z(k.astype(np.uint8)), tops=z(np.round(t * 10).astype(np.uint8)), vtops=z(np.round(crowns(e, n) * 10).astype(np.uint8))), open(f, "w")); return f
+
+
+def layer_selftest(say=print, d=None):
+    """THE LAYER ON A MADE-UP YARD WHOSE LIDAR IS OLD (2026-12-25, docs/LIDAR-GATES.md rows 11 and 4): its file ends 13 ft east of the middle, it has a house where there is none any more and one where there still is a wall, and no ground under the gone one. Two walks of the same photos, the second from a zero 3 ft off, and a third half"""
+    import base64
+    import shutil
+    import subprocess
+    import tempfile
+    import zlib
+
+    from scipy import ndimage
+    keep, d = d, d or tempfile.mkdtemp(prefix="sky-open-"); t0 = time.time(); seg, cams, pics, labs, whf = made(tilt=.05, slip=.02); K = KNOBS
+    part = lambda k, **kw: _on_disk(d, kw.pop("name"), [cams[i] for i in k], [pics[i] for i in k], [labs[i] for i in k], whf, **kw); a, b = part(range(0, 70, 2), name="1"), part(range(1, 70, 2), name="2", zero=.9); on = np.concatenate([s_[:3] + (s_[3:6] - s_[:3]) * np.linspace(0, 1, 9)[:, None] for s_ in seg])  # noqa: E731
+    gone, here = (lambda e, n: (np.abs(e + 9) < 3) & (np.abs(n + 1) < 3)), lambda e, n: (e > -28) & (e < -14) & (n > 26.6) & (n < 32)
+    old = lambda e, n: (np.where(gone(e, n) | here(e, n), 1, 0), np.where(gone(e, n), 5., np.where(here(e, n), 6., 0)))  # noqa: E731
+    tall = lambda e, n: np.max([np.where((np.hypot(e - s_[0], n - s_[1]) < 3), 14., 0) for s_ in seg if s_[6] > .1], 0)  # noqa: E731
+    lid = _lidar_file(f"{d}/lidar.json", (-34, -34, 4, 34), lambda e, n: np.where(gone(e, n), np.nan, .01 * e), old, tall)
+    read = lambda f, k: (lambda j: np.unpackbits(np.frombuffer(zlib.decompress(base64.b64decode(j[k])), np.uint8).reshape(j["h"], j["w"], 5), axis=2, bitorder="little").astype(bool))(json.load(open(f)))  # noqa: E731
+
+    def run(name, words, walks, lidar=lid):
+        # (each by its own command, as the map's update runs it: the words come from TUNE_NEW, and no photo is read by processes forked after the kernel's threads)
+        q = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "layer", f"{d}/{name}.json", lidar, *[x for w_ in walks for x in ("--walk", w_, w_)], "--jobs", "2"], env={**os.environ, "TUNE_NEW": " ".join(words)}, capture_output=True, text=True); assert q.returncode == 0, (name, q.stdout, q.stderr[-2000:])
+        return json.load(open(f"{d}/{name}.json")), json.load(open(f"{d}/{name}.json.crown")), f"{d}/{name}.json", q.stdout.splitlines()
+    try:
+        bank = np.full((8, 90), np.nan); bank[:, :20] = .2 * SQ_M * np.arange(20); flat = np.where(np.isfinite(bank), 0., np.nan); (_, _, _, k1, r1), (_, _, _, k2, r2) = (past_the_lidar(z_, 0, 0, None) for z_ in (bank, flat)); assert k1[:, :23].all() and not k1[:, 25:].any() and 2.4 < r1 < 2.6 and k2.all() and r2 > 40, "on a bank, ground far off is taken for the ground under a square; or on the flat it is not"
+        o, oc, of, _ = run("was", (), (a, b)); assert not {"unasked", "openRoof"} & (set(o) | set(oc))
+        j, jc, jf, said = run("now", ("neverasked",), (a, b)); r, c = o["j0"] - j["j0"], o["i0"] - j["i0"]; big = {k: read(jf, k) for k in ("open", "openLeaf", "never", "unasked")}; small = {k: read(of, k) for k in ("open", "openLeaf", "never")}; cut = {k: v[r:r + o["h"], c:c + o["w"]] for k, v in big.items()}
+        e, n = np.meshgrid((o["i0"] + np.arange(o["w"]) + .5) * SQ_M, (o["j0"] + np.arange(o["h"]) + .5) * SQ_M); had = (e < 3) & (e > -33) & (np.abs(n) < 33) & ~((np.abs(e + 9) < 4) & (np.abs(n + 1) < 4)); lay = FROM_M + np.arange(LAYERS)
+        for k in small:
+            assert np.array_equal(small[k][had], cut[k][had]), ("where the lidar has ground the layer is not what it was", k)
+        assert not (big["unasked"] & (big["never"] | big["open"])).any() and not big["unasked"][:, :, lay < K["neverlow"]].any(), "a cube both looked at and not, or a word said of the lowest"
+        hole = (np.abs(e + 9) < 2) & (np.abs(n + 1) < 2); assert not small["open"][hole].any() and cut["open"][hole].mean() > .5, "the air over the ground the lidar has none for"
+        ee = (j["i0"] + np.arange(j["w"]) + .5) * SQ_M; east = np.zeros((j["h"], j["w"]), bool); east[:, ee > 6] = True; t = np.floor(on[(on[:, 0] > 6) & (on[:, 2] > 5)] / [SQ_M, SQ_M, LAYER_M]).astype(int) - [j["i0"], j["j0"], int(FROM_M)]; t = np.unique(t[(t[:, 2] < LAYERS) & (t[:, 0] < j["w"]) & (t[:, 1] < j["h"]) & (t[:, 1] >= 0)], axis=0); at = lambda k: float(big[k][t[:, 1], t[:, 0], t[:, 2]].mean())  # noqa: E731
+        say(f"  past the lidar's edge ({ee[-1] - 4:.0f} m of it covered; nothing was before): sky seen through {100 * big['open'][east].mean():.0f}% of the cubes, {100 * big['unasked'][east].mean():.0f}% nobody looked at; of {len(t)} cubes with a tree in them past it, open {100 * at('open'):.0f}%, never clear {100 * at('never'):.0f}%, not asked {100 * at('unasked'):.0f}%")
+        assert o["i0"] + o["w"] < 8 and big["open"][east].mean() > .1 and at("open") < .02 and at("never") + at("unasked") > .5 and any("neverasked" in x for x in said)
+        # the second walk's ground lies nowhere on the lidar's: left out until now, set on the first's; and one with no ground points at all but laid with the others
+        east_only = _lidar_file(f"{d}/strip.json", (-34, -34, -1.5, 34), lambda e_, n_: np.where(e_ < -3.7, .01 * e_, np.nan), lambda e_, n_: (0 * e_, 0. * e_), lambda e_, n_: 0. * e_); x = part([i for i in range(1, 70, 2) if cams[i][0][0] > -1], name="3", zero=.9); _, _, _, s0 = run("w", (), (a, x), east_only); _, _, _, s1 = run("v", ("neverasked",), (a, x), east_only)
+        assert any("walk 3" in q and "left out" in q for q in s0) and any("walk 3" in q and "set on the other walks" in q for q in s1) and not any("left out" in q and "walk" in q for q in s1), (s0, s1)
+        l1, l2 = part(range(0, 70, 2), name="4", laid=True), part(range(1, 70, 2), name="5", laid=True, ground=False); NEW.add("neverasked"); off, _ = offsets_of([(l1, l1), (l2, l2)], lambda e_, n_: np.full(len(e_), 200.) + .01 * e_, lambda q: None); NEW.discard("neverasked"); assert abs(off[0][0] - 200) < .02 and off[1][0] == off[0][0], off
+        # A MAP WITH NO LIDAR AT ALL: its sky is the one the lidar's map has, square by square
+        z, zc, zf, sz = run("none", ("neverasked",), (a, b), "-"); u = read(zf, "open"); i0, j0 = max(z["i0"], j["i0"]), max(z["j0"], j["j0"]); W, H = min(z["i0"] + z["w"], j["i0"] + j["w"]) - i0, min(z["j0"] + z["h"], j["j0"] + j["h"]) - j0; p, q = (v[j0 - y["j0"]:j0 - y["j0"] + H, i0 - y["i0"]:i0 - y["i0"] + W] for v, y in ((u, z), (big["open"], j))); near = (p != q).mean() / max(q.mean(), 1e-9)
+        say(f"  with no lidar at all: {100 * p.mean():.1f}% of the same air open, {100 * q.mean():.1f}% with it; {100 * near:.0f}% as many cubes differ as are open"); assert near < .15 and not read(zf + ".crown", "open").any() and any("no ground of the lidar's under any walk" in v for v in sz)
+        # THE GONE HOUSE'S ROOF, seen through by two walks; one walk alone does not open it; the wall that stands keeps its own
+        k, kc, kf, sk = run("roof", ("skyroofs",), (a, b), _lidar_file(f"{d}/full.json", (-34, -34, 34, 34), lambda e_, n_: .01 * e_, old, tall)); kr, _, wf, _ = run("base", (), (a, b), f"{d}/full.json"); e, n = np.meshgrid((k["i0"] + np.arange(k["w"]) + .5) * SQ_M, (k["j0"] + np.arange(k["h"]) + .5) * SQ_M); R = read(kf + ".crown", "openRoof"); G, S = gone(e, n), here(e, n); up = lay < 5
+        one = read(run("lone", ("skyroofs",), (a,), f"{d}/full.json")[2] + ".crown", "openRoof"); assert open(kf).read() == open(wf).read() and {x: y for x, y in kc.items() if x not in ("openRoof", "roofWalks")} == json.load(open(wf + ".crown")), "the rest of the layer is not what it was"
+        c_ = read(kf + ".crown", "open"); say(f"  a roof the lidar has and nothing stands under: {100 * R[G][:, up].mean():.0f}% of its cubes seen through by two walks (the crowns' layer has {100 * c_[G][:, up].mean():.0f}%), by one alone {100 * one[G][:, up].mean():.0f}%; behind the wall that stands {100 * R[S][:, up].mean():.0f}%; off the roofs {int(R[~ndimage.binary_dilation(G | S)].sum())}"); assert R[G][:, up].mean() > .4 and not one.any() and R[S][:, up].mean() < .02 and not R[~ndimage.binary_dilation(G | S)].any()
+        say(f"sky_open's layer: ok ({time.time() - t0:.0f} s)"); return lid, (a, b)
+    finally:
+        if not keep:
+            shutil.rmtree(d, ignore_errors=True)
+
+
 def selftest(say=print):
     K = dict(KNOBS); t0 = time.time(); ask = _kernel()
     t = crown_tops(np.array([0, 100, 253, 254], np.uint8)); assert t[0] == 0 and t[1] == 10 and t[2] == 25.3 and t[3] >= FROM_M + LAYER_M * (LAYERS - 1) + 1, "a crown taller than the lidar file can say is not asked about to its top"
@@ -492,7 +673,7 @@ def selftest(say=print):
 if __name__ == "__main__":
     a = sys.argv[1:]; K = dict(KNOBS)
     if a[:1] == ["--selftest"]:
-        selftest(); sys.exit(0)
+        selftest() if a[1:] != ["layer"] else None; layer_selftest(); sys.exit(0)
     walks, rest, i = [], [], 1
     while i < len(a):
         if a[i] == "--walk":

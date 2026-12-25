@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { lidarOnSquares, localToMerc, mercToLocal } from '../tools/lidar-built.mjs';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { coverOf, coarserCover, withBuiltAndCover } from '../tools/surfaces-keep.mjs';
-import { groundFixOf, heldBy, laidOf, lidarOnMapSquares } from '../tools/ground-fix.mjs';
+import { groundFixOf, aloneOf, heldBy, laidOf, lidarOnMapSquares } from '../tools/ground-fix.mjs';
 
 const origin = [-80, 35];
 for (const p of [[0, 0], [12.5, -40], [-200, 150]]) {
@@ -134,4 +134,11 @@ assert.equal(heldBy(''), 'squares'); assert.equal(heldBy('oneheight'), 'walk'); 
   const now = pooledGround(P, map, lid, laid); process.env.TUNE_OLD = 'groundparts'; const was = pooledGround(P, map, lid, laid); delete process.env.TUNE_OLD;
   assert.ok(was.onePass && now.believed > 1.3 * was.believed && now.walks === 2 && now.laid === 2 && now.loose === 1, `${now.believed} believed, ${was.believed} with the part held by the others' number`);
   assert.ok(Math.abs(was.against[0].m80 - 0.3) < 0.02 && now.against.length === 3 && now.against.every((x) => Math.abs(x.mid) < 0.03 && x.m80 < 0.03), JSON.stringify(now.against)); }
+// ON TRIAL (2026-12-25, docs/LIDAR-GATES.md rows 13, 14): TUNE_NEW=groundalone keeps a walk's ground where the lidar has none, and says how many squares; without it nothing of it is in what comes out. bytime: the stretch each pass is of (ss) goes with it, a loose part's too
+assert.equal(heldBy('groundalone,bytime'), 'time'); assert.ok(aloneOf('hold groundalone') && !aloneOf('') && !aloneOf('alone'));
+{ const { splitLoose, pooledGround } = await import('../tools/ground-fix.mjs'), b = (a) => deflateSync(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).toString('base64'), W = 60, all = Int32Array.from({ length: W * W }, (_, k) => k), z = Float32Array.from(all, (k) => 0.02 * (k % W)), gone = (k) => k % W >= 15 && k % W < 45 && k >= W * 15 && k < W * 45;
+  const lid = { cellM: 0.3048, i0: 0, j0: 0, w: W, h: W, groundBaseM: 150, ground: b(Int16Array.from(all, (k) => (gone(k) ? -32768 : 2 * (k % W)))) }, map = { cellM: 0.3048, i0: 0, j0: 0, w: W, h: W }, one = { walk: '1700000000001', k: b(all), z: b(z), sk: b(all), sz: b(z) }, P = { ...map, walks: [one] }, mid = 30 * W + 30;
+  const was = pooledGround(P, map, lid); process.env.TUNE_NEW = 'groundalone'; const now = pooledGround(P, map, lid); delete process.env.TUNE_NEW;
+  assert.ok(!('alone' in was) && was.cm[mid] === 65535 && now.alone === 900 && Math.abs(now.baseM + now.cm[mid] / 100 - 150.6) < 0.02 && now.trust[mid] === 0, `${was.cm[mid]} ${now.alone} ${now.baseM + now.cm[mid] / 100}`);
+  const s = splitLoose({ ...one, ss: b(Int32Array.from(all, (k) => k % 7)), loose: b(Uint8Array.from(all, (k) => (k < 100 ? 1 : 0))) }, new Set([one.walk]), ''); assert.deepEqual(s.map((x) => [x.ss.length, x.ss[9]]), [[W * W - 100, (100 + 9) % 7], [100, 2]]); assert.ok(!('ss' in splitLoose(one, new Set(), '')[0])); }
 console.log('lidar-built: ok');

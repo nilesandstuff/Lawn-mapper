@@ -78,6 +78,7 @@ KNOBS = dict(
     rows=12, draws_of=100)
 SORTS = ("the top cell, some of it over the thing's own height", "the rim: under half of the column covered", "the core", "a deck's boards")
 PLACES = ("standing alone", "within 3 ft of the lidar's roof", "2 ft and more inside")
+ON_ROOF = "on the lidar's own roof"                            # a fourth, only when asked for (--roofs, 2026-12-25): as the map stands today no such wall is laid at all
 HIGH = (0, 2., 3., 5., 1e9); FAR = (0, 1.524, 4.572, 1e9)      # m: over the ground; level from the camera
 CAUSES = ("within what the cameras may be out by", "not there", "stands somewhere else", "plant, not a wall: lets light by", "hangs in the air, filled from the grass", "too tall", "a deck's boards, a metre thick", "the top cell filled over its height", "the rim as good as solid", "the thing stands: a pale wall or a window read as sky, or a fault not tried", "seen past from too few places")
 CAM, GONE, ELSE, PLANT, HANGS, TALL, DECK, TOP, RIM, READ, FEW = range(11)
@@ -124,6 +125,25 @@ def read_walls(d, G):
     return W.reshape(n, 8).astype(np.float64), B
 
 
+def on_roofs(d, G, m, cols, stood, nm, say):
+    """THE WALLS THE FUSING DROPS BECAUSE THE LIDAR HAS A ROOF THERE (tune-walls.mjs --roofs out), told by themselves: how many, how high over that roof, and what the twin has where they would stand over it -> dict. No verdict: whether the taller one is right the twin says, or a map fused with BUILT_OVER_LIDAR set beside the pictures"""
+    f = os.path.join(d, "light-walls-roofed.f32"); n, nz = G["h"] * G["w"], G["nz"]; W = np.fromfile(f, "<f4") if os.path.exists(f) else np.zeros(0)
+    if len(W) != 8 * n:
+        raise SystemExit("the light dir does not hold the walls on the lidar's roofs (node scan/tools/tune-walls.mjs --roofs out)")
+    W = W.reshape(n, 8); at = np.flatnonzero(W[:, 0] > 0); O = dict(columns=len(at), sqft=float(W[at, 0].sum() * SQFT), inside=float((W[at, 7] >= .5).mean()) if len(at) else 0.)
+    if not len(at):
+        say(f"  {nm}, {ON_ROOF.upper()}: the walks put no wall there."); return O
+    hard = m["bare"].reshape(n, nz)[at] >= HARD / 2; has = hard.any(1); z = G["z0"] + G["dz"] * np.arange(nz); g = np.where(np.isfinite(m["ground"]), m["ground"], np.nanmedian(m["ground"])).ravel()[at]; lid = np.where(has, G["z0"] + G["dz"] * (nz - hard[:, ::-1].argmax(1)), g); top = g + W[at, 1]; by = (top - lid)[has] * FT; O.update(over=np.quantile(by, (.1, .5, .9)).tolist() if len(by) else None, taller=float((by > 1.5).mean()) if len(by) else 0., lower=float((by < -1.5).mean()) if len(by) else 0.)
+    say(f"  {nm}, {ON_ROOF.upper()} (they change nothing in the map: the fusing drops them): {O['columns']:,} half-metre columns, {O['sqft']:.0f} sq ft of wall, {pc(O['inside'], 0)}% of them 2 ft and more inside of something" + (f"; their tops {' / '.join(f'{x:.1f}' for x in O['over'])} ft over that roof (10 / 50 / 90%), {pc(O['taller'], 0)}% more than a foot and a half over it, {pc(O['lower'], 0)}% as much under it" if len(by) else "") + ".")
+    if stood is not None:
+        s = stood.reshape(n, nz)[at]; high = (z[None] >= lid[:, None] - 1e-6) & (z[None] + G["dz"] / 2 < top[:, None]); low = (z[None] + G["dz"] / 2 > g[:, None]) & (z[None] + G["dz"] <= np.minimum(lid, top)[:, None] + 1e-6); O["twin"] = {}
+        for x, k in (("over the roof, up to the wall's top", high), ("under it, where both have something", low)):
+            q = [int((s[k] == v).sum()) for v in (2, 1, 3, 0)]; O["twin"][x] = q
+            if sum(q):
+                say(f"    the twin, {x}: {sum(q):,} cells, {q[0]:,} built, {q[1]:,} plant, {q[2]:,} empty air, {q[3]:,} never seen.")
+    return O
+
+
 def as_live(W, g, G):
     """fuse.js step 5 -> of every cell (columns, nz): the share its solid fills, and what the boards stop in it a metre"""
     z = G["z0"] + G["dz"] * np.arange(G["nz"]); s, t, o, u = W[:, 0:1], g[:, None] + W[:, 1:2], W[:, 3], W[:, 4]; a = np.where((s > 0) & (W[:, 1:2] > 0), s * np.clip((np.minimum(z + G["dz"], t) - np.maximum(z, g[:, None])) / G["dz"], 0, None), 0); b = np.zeros_like(a); k = np.flatnonzero((o > 0) & (u > 0)); l = np.floor((g[k] + u[k] - .01 - G["z0"]) / G["dz"]).astype(int); ok = (l >= 0) & (l < G["nz"]); b[k[ok], l[ok]] = o[k[ok]] * BOARDS / G["dz"]; return a, b
@@ -134,14 +154,14 @@ def apart(G, m, W, base, cols, K):
     from scipy import ndimage
     nz, sh = G["nz"], (G["h"], G["w"]); g = np.where(np.isfinite(m["ground"]), m["ground"], np.nanmedian(m["ground"])).ravel().astype(np.float64); a, b = as_live(W, g, G); on = (a + b).ravel() > 1e-6; rest = np.where(on, np.minimum(base, m["bare"]), m["bare"]).astype(np.float32); wall = m["bare"] - rest; due = np.minimum(HARD, a * HARD + (1 - a) * base.reshape(-1, nz) + b).ravel()[on]
     z = G["z0"] + G["dz"] * (np.arange(nz) + 1); over = (z > g[:, None] + W[:, 1:2] + .02) & (a > 0); sort = np.where(b > a * HARD, 3, np.where(over, 0, np.where(W[:, 0:1] < .5, 1, 2))).ravel(); sort = np.where(wall > 0, sort, -1); built = ~on & np.isin(m["kind"], (TG.BUILT, TG.PART))
-    hard = np.isin(cols, (TR.IN_ROOF, TR.LOW)); d = ndimage.distance_transform_edt(~hard) * .5 if hard.any() else np.full(sh, 99.); solid, deck = W[:, 0] >= .05, (W[:, 3] >= .05) & (W[:, 0] < .05); place = np.where(W[:, 7] >= .5, 2, np.where(d.ravel() <= 1.01, 1, 0)); of = np.full(len(W), -1); n = 0; box = np.ones((3, 3))
+    hard = np.isin(cols, (TR.IN_ROOF, TR.LOW)); d = ndimage.distance_transform_edt(~hard) * .5 if hard.any() else np.full(sh, 99.); solid, deck = W[:, 0] >= .05, (W[:, 3] >= .05) & (W[:, 0] < .05); place = np.where(W[:, 7] >= .5, 2, np.where(d.ravel() <= 1.01, 1, 0)); place = np.where(hard.ravel(), 3, place) if K.get("roofs") else place; of = np.full(len(W), -1); n = 0; box = np.ones((3, 3))
     for k in (solid, deck):                                       # PIECES: columns that touch; a long one in squares of `cut`
         lab, q = ndimage.label(k.reshape(sh), box); code = np.zeros(sh, np.int64); side = max(1, round(K["cut"] / .5))
         for i, s in enumerate(ndimage.find_objects(lab)):
             long = max(s[0].stop - s[0].start, s[1].stop - s[1].start) * .5 > K["long"]; y, x = np.nonzero(lab[s] == i + 1); code[s][y, x] = (i + 1) * 10 ** 6 + ((y // side) * 1000 + x // side if long else 0)
         u, inv = np.unique(code, return_inverse=True); inv = inv.ravel() - (u[0] == 0); of = np.where(inv >= 0, inv + n, of); n += int(inv.max()) + 1
     pick = lambda k: np.ascontiguousarray(np.where(k, rest, 0).astype(np.float32))  # noqa: E731
-    return dict(W=W, g=g, wall=np.ascontiguousarray(wall.astype(np.float32)), rest=np.ascontiguousarray(rest), plant=pick(~built), fix=pick(built), sort=sort, place=place, of=of, n=n, deck=np.array([bool(deck[of == i].any()) for i in range(n)]), foot=(solid | deck).reshape(sh), share=a, same=float(np.mean(np.abs(m["bare"][on] - due) < .05 * due + 1e-3)) if on.any() else 1.)
+    return dict(W=W, g=g, wall=np.ascontiguousarray(wall.astype(np.float32)), rest=np.ascontiguousarray(rest), plant=pick(~built), fix=pick(built), sort=sort, place=place, places=PLACES + ((ON_ROOF,) if K.get("roofs") else ()), of=of, n=n, deck=np.array([bool(deck[of == i].any()) for i in range(n)]), foot=(solid | deck).reshape(sh), share=a, same=float(np.mean(np.abs(m["bare"][on] - due) < .05 * due + 1e-3)) if on.any() else 1.)
 
 
 class Walls:
@@ -218,7 +238,7 @@ def which(S, A, G, nm, stood, say):
     c, f = S["cell"], S["cell"] // G["nz"]; up = G["z0"] + G["dz"] * (c % G["nz"] + .5) - A["g"][f]; cells = np.flatnonzero(A["wall"] > 0); fc = cells // G["nz"]; uc = G["z0"] + G["dz"] * (cells % G["nz"] + .5) - A["g"][fc]; band = lambda v, e: np.searchsorted(e, v, "right") - 1; O = dict(points=float(S["stop"].sum()), phantom=float(S["ph"].sum()), sure=float(S["sure"].sum()), all=S["all"], stops=S["stops"], by={}); tot = max(1e-12, O["phantom"])  # noqa: E731
     say(f"  {nm.upper()}: the walks' walls and decks, {len(cells):,} cells in {A['n']} pieces, stop {100 * O['points']:.2f} of the {100 * O['stops']:.1f} points of light the map stops over {len(S['P']['pic']):,} patches from {S['K']['up']:.0f} degrees up; {100 * O['phantom']:.2f} of that ({pc(O['phantom'] / max(1e-12, O['points']), 0)}%) is PHANTOM (clear sky in the pictures), {pc(O['phantom'] / max(1e-12, O['all']), 0)}% of all the map's phantom light. {pc(1 - O['sure'] / tot, 0)}% of theirs is no more than one camera {S['K']['slip'] * FT * 12:.0f} in and {S['K']['tilt']:.1f} degrees out would make.")
     seen = lambda k: "" if stood is None else (lambda v: f"; the twin saw {(v > 0).sum():,} of these cells, {pc((v == 2).sum() / max(1, (v > 0).sum()), 0)}% built, {pc((v == 3).sum() / max(1, (v > 0).sum()), 0)}% empty air")(stood[cells[k]])  # noqa: E731
-    for title, names, own, seg in (("BY SORT", SORTS, A["sort"][cells], A["sort"][c]), ("BY WHERE THEY STAND", PLACES, A["place"][fc], A["place"][f]), ("BY HEIGHT", ("under 6.6 ft over the ground", "6.6 to 10", "10 to 16", "over 16"), band(uc, HIGH), band(up, HIGH)), ("BY HOW FAR FROM THE CAMERA", ("under 5 ft", "5 to 15", "over 15"), None, band(S["far"], FAR))):
+    for title, names, own, seg in (("BY SORT", SORTS, A["sort"][cells], A["sort"][c]), ("BY WHERE THEY STAND", A["places"], A["place"][fc], A["place"][f]), ("BY HEIGHT", ("under 6.6 ft over the ground", "6.6 to 10", "10 to 16", "over 16"), band(uc, HIGH), band(up, HIGH)), ("BY HOW FAR FROM THE CAMERA", ("under 5 ft", "5 to 15", "over 15"), None, band(S["far"], FAR))):
         n = len(names); st, ph, su = (np.bincount(np.maximum(seg, 0), x, n) for x in (S["stop"], S["ph"], S["sure"])); O["by"][title] = {x: dict(stops=float(st[i]), phantom=float(ph[i]), sure=float(su[i]), cells=int((own == i).sum()) if own is not None else None) for i, x in enumerate(names)}; say(f"    {title} (points they stop; of that phantom; so much of the walls' phantom light, and of what no camera's error makes):")
         for i, x in enumerate(names):
             if st[i] > 1e-6:
@@ -287,7 +307,7 @@ def pieces(L, G, S, A, Q, K, stood, nm, say):
     # (the held of a wall is asked with what else the map has along the line left as it is)
     say(f"  {nm}: {n} pieces (what touches; one over {K['long'] * FT:.0f} ft long in squares of {K['cut'] * FT:.0f}). THE WORST 1 / 3 / 10 hold {' / '.join(pc(O['worst'][str(j)] / tot, 0) for j in (1, 3, 10))}% of the walls' phantom light, {' / '.join(pc(O['worst'][str(j)] / max(1e-12, S['all']), 0) for j in (1, 3, 10))}% of all the map's.")
     for r, i in enumerate(order):
-        f = A["of"] == i; W = A["W"][f]; at = np.flatnonzero(f); s, o = W[:, 0], W[:, 3]; a = np.where(s > 0, s, o); top = np.where(s > 0, W[:, 1], W[:, 4]); y, x = at // G["w"], at % G["w"]; wide = math.hypot((y.max() - y.min() + 1) * .5, (x.max() - x.min() + 1) * .5); z = Y[i]; d = dict(sqft=float(a.sum() * SQFT), long=wide * FT, tall=float(np.median(top)) * FT, tallest=float(top.max()) * FT, deck=bool(A["deck"][i]), place=PLACES[np.bincount(A["place"][f], minlength=3).argmax()], stops=float(st[i]), phantom=float(ph[i]), sure=float(M[i][1:].sum()), seen=seen[i].tolist(), sets=int(sets[i].sum()), held=float(held[i]), at=[float(G["east"][x].mean()), float(G["north"][y].mean())], causes=np.maximum(M[i], 0).tolist(), **{**z, "cause": CAUSES[z["cause"]]})
+        f = A["of"] == i; W = A["W"][f]; at = np.flatnonzero(f); s, o = W[:, 0], W[:, 3]; a = np.where(s > 0, s, o); top = np.where(s > 0, W[:, 1], W[:, 4]); y, x = at // G["w"], at % G["w"]; wide = math.hypot((y.max() - y.min() + 1) * .5, (x.max() - x.min() + 1) * .5); z = Y[i]; d = dict(sqft=float(a.sum() * SQFT), long=wide * FT, tall=float(np.median(top)) * FT, tallest=float(top.max()) * FT, deck=bool(A["deck"][i]), place=A["places"][np.bincount(A["place"][f], minlength=3).argmax()], stops=float(st[i]), phantom=float(ph[i]), sure=float(M[i][1:].sum()), seen=seen[i].tolist(), sets=int(sets[i].sum()), held=float(held[i]), at=[float(G["east"][x].mean()), float(G["north"][y].mean())], causes=np.maximum(M[i], 0).tolist(), **{**z, "cause": CAUSES[z["cause"]]})
         if stood is not None:
             v = stood[(at[:, None] * nz + np.arange(nz)).ravel()][A["wall"].reshape(-1, nz)[at].ravel() > 0]; d["twin"] = [int((v == t).sum()) for t in (2, 1, 3)]
         O["each"].append(d)
@@ -306,7 +326,7 @@ def pieces(L, G, S, A, Q, K, stood, nm, say):
 def tallness(L, G, R, A, K, zone, fold, lockbox, nm, say):
     """3. HOW TALL AND HOW WIDE THEY STAND, by tune_roof's own trying of roofs: all, and the three sorts of place, each with the others left as they are"""
     O = {}
-    for x, on in [("all of them", np.ones(len(A["place"]), bool))] + [(p, A["place"] == i) for i, p in enumerate(PLACES)]:
+    for x, on in [("all of them", np.ones(len(A["place"]), bool))] + [(p, A["place"] == i) for i, p in enumerate(A["places"])]:
         c = np.repeat(on, G["nz"]); own = np.where(c, A["wall"], 0).astype(np.float32)
         if (own > 0).sum() < 8:
             O[x] = None; continue
@@ -394,9 +414,9 @@ def one_map(L, G, m, nm, cols, zone, fold, K, stood=None, lockbox=False, grid=No
     say(f"3. HOW TALL AND WIDE THEY STAND: tried lower and higher by up to {K['most'] * FT:.1f} ft, their rims in and out. + is too tall, too wide. Right walls ask for nothing"); O["stand"] = tallness(L, G, R, A, K, zone, fold, lockbox, nm, say); say("4. CURES, and 5. what they are worth on the lawn"); O["cures"] = cures(L, G, R, A, Q, Y, K, zone, fold, lockbox, nm, grid, say); return O
 
 
-def judge(frames, grid, evidence, out, maps, twin_map=None, K=None, lockbox=False, anyway=False, say=print):
+def judge(frames, grid, evidence, out, maps, twin_map=None, K=None, lockbox=False, anyway=False, roofs=False, say=print):
     """maps: [(name, light dir)] -> dict of everything told, written to out as json (private: it holds where each piece is)"""
-    t0 = time.time(); K, G, L, zone, fold, M, _, cols = TR.ready(frames, grid, evidence, maps, twin_map, {**KNOBS, **(K or {})}, say, anyway); O = dict(v=1, knobs={a: v for a, v in K.items()}, lockbox=lockbox, maps={}); v = os.path.join(evidence or "-", "ev-verdict.u8"); stood = np.fromfile(v, np.uint8) if os.path.exists(v) else None; K["anyway"], K["slip"] = K["anyway"] or anyway, max(K["slip"], K["off"])
+    t0 = time.time(); K, G, L, zone, fold, M, _, cols = TR.ready(frames, grid, evidence, maps, twin_map, {**KNOBS, **(K or {})}, say, anyway); O = dict(v=1, knobs={a: v for a, v in K.items()}, lockbox=lockbox, maps={}); v = os.path.join(evidence or "-", "ev-verdict.u8"); stood = np.fromfile(v, np.uint8) if os.path.exists(v) else None; K.update(roofs=True) if roofs else None; K["anyway"], K["slip"] = K["anyway"] or anyway, max(K["slip"], K["off"])
     for (nm, m), (_, d) in zip(M, maps):
         m["W"], m["base"] = read_walls(d, G); f = os.path.join(d, "light-fused-ground.f32"); m["ground"] = np.fromfile(f, "<f4") if os.path.exists(f) else G["ground"].ravel()
     names, mu, kind = TG.lay_out(M, G); R = TG.trace(L, G, mu, np.stack([TR.alike(kind[:, i], mu[:, i]) for i in range(len(names))], 1).copy(order="C"), K); R["stood"] = None
@@ -404,8 +424,10 @@ def judge(frames, grid, evidence, out, maps, twin_map=None, K=None, lockbox=Fals
     if not TT.together(R, L, G, zone, fold, K, say) and not K["anyway"]:
         raise SystemExit(1)
     del R
-    for nm, m in M:
-        say(f"[{time.time() - t0:4.0f} s] === {nm}"); O["maps"][nm] = one_map(L, G, m, nm, cols, zone, fold, K, stood, lockbox, grid, say)
+    for (nm, m), (_, d) in zip(M, maps):
+        say(f"[{time.time() - t0:4.0f} s] === {nm}"); on = on_roofs(d, G, m, cols, stood, nm, say) if roofs else None; O["maps"][nm] = one_map(L, G, m, nm, cols, zone, fold, K, stood, lockbox, grid, say)
+        if roofs:
+            O["maps"][nm]["on the lidar's roofs"] = on
     O.update(ok=True, s=time.time() - t0); TG.write(out, O); say(f"[{O['s']:4.0f} s] told."); return O
 
 
@@ -517,6 +539,16 @@ def selftest(say=print):
         put(); bad = again(what); space.update(laid=lay, apart=cut, asked_why=ask); caught.append(not bad); say(f"{clock()} {nm}: {'NOT CAUGHT' if bad else 'caught'}")
     assert all(caught) and KNOBS["better"] == sure, "a fault put in on purpose goes unseen"
 
+    # ---- THE WALLS ON THE LIDAR'S OWN ROOFS, told when asked for: three metres of wall over a roof where the twin saw air, and lower ones under it; a wall that is laid there gets a place of its own; not asked for, not a word of it
+    Y, L, m, cols = lots["right"]; G = Y["G"]; d = tempfile.mkdtemp(prefix="tune-walls-on-"); lines = []
+    try:
+        on = np.flatnonzero((cols == TR.IN_ROOF).ravel()); hi, lo_ = on[:40], on[40:60]; g = m["ground"]; nz = G["nz"]; top = (nz - (m["bare"].reshape(-1, nz)[on] >= HARD / 2)[:, ::-1].argmax(1)) * G["dz"] + G["z0"] - g[on]; W = np.zeros((len(m["W"]), 8), np.float32); W[on[:60], 0] = 1; W[hi, 1] = top[:40] + 3; W[lo_, 1] = np.maximum(.5, top[40:60] - 2); W.astype("<f4").tofile(f"{d}/light-walls-roofed.f32"); st = np.zeros(len(m["bare"]), np.uint8).reshape(-1, nz); st[hi] = 3; o = on_roofs(d, G, m, cols, st.ravel(), "it", lines.append); q = next(iter(o["twin"].values()))
+        assert o["columns"] == 60 and abs(o["over"][1] - 3 * FT) < .05 and abs(o["taller"] - 2 / 3) < 1e-6 and abs(o["lower"] - 1 / 3) < 1e-6 and q[2] >= 80 and not q[0] and not q[1], (o, q)
+        a, b = apart(G, m, m["W"], m["base"], cols, K), apart(G, m, np.where(W > 0, W, m["W"]), m["base"], cols, dict(K, roofs=True)); assert a["places"] == PLACES and a["place"].max() <= 2 and (b["place"][on] == 3).all() and b["places"][3] == ON_ROOF and all(len(x) < 890 for x in lines); say(f"{clock()} walls on the lidar's own roofs: {o['columns']} columns told, {100 * o['taller']:.0f}% of them taller than it, {q[2]} of the cells over it in empty air")
+        W[:] = 0; W.tofile(f"{d}/light-walls-roofed.f32"); assert on_roofs(d, G, m, cols, None, "it", lines.append)["columns"] == 0
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
     # ---- FROM FILES TO FILES: things as they come, a fault to most; the cures, and the sun on the lawn beside the truth
     d = tempfile.mkdtemp(prefix="tune-walls-"); lines = []
     try:
@@ -532,7 +564,7 @@ def selftest(say=print):
 
 # ---------------------------------------------------------------- called by hand or by a workflow
 
-USAGE = "tune_walls: <skyframes.npz | gapphotos.npz> <grid dir> <evidence dir, or -> <out.json> --map <name> <light dir, with tune-walls.mjs's files> [--map ..] [--twin-map <json>] [--lockbox] [--anyway] [--<knob> <v>] | --selftest"
+USAGE = "tune_walls: <skyframes.npz | gapphotos.npz> <grid dir> <evidence dir, or -> <out.json> --map <name> <light dir, with tune-walls.mjs's files> [--map ..] [--twin-map <json>] [--lockbox] [--anyway] [--roofs: the walls on the lidar's own roofs too, tune-walls.mjs --roofs out] [--<knob> <v>] | --selftest"
 
 
 def main(a, say=print):
@@ -542,7 +574,7 @@ def main(a, say=print):
     while i < len(a):
         if a[i] == "--map" and i + 2 < len(a):
             maps.append((a[i + 1], a[i + 2])); i += 3
-        elif a[i] in ("--lockbox", "--anyway"):
+        elif a[i] in ("--lockbox", "--anyway", "--roofs"):
             kv[a[i][2:]] = True; i += 1
         elif a[i] == "--twin-map" and i + 1 < len(a):
             kv["twin_map"] = a[i + 1]; i += 2

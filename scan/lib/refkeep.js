@@ -21,7 +21,7 @@
  *
  * Pure; marks are locate.js L.marks ({ id, ar: [u, v], map: [e, n], odo, by }).
  */
-import { fitRigid, fitSimilar, place, VOX, MAX_SCALE, shapeFix } from './walkref.js';
+import { fitRigid, fitSimilar, place, VOX, MAX_SCALE, shapeFix, sameFix, voxel, GATE, STAND_GATE, spokenFor, SPOKEN, ENOUGH, CLEAR } from './walkref.js';
 import { fitAt } from './align.js';
 
 export const AGREE_M = 0.45;       // 1.5 ft: how well the marks of a kept part agree with the map, at the least
@@ -541,6 +541,86 @@ export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null
   if (errs.length) log(`    the walk's corners under the stretch they were marked in: ${errs.map((e) => `${e.toFixed(0)} in`).join(', ')}.`);
   log(`    points placed: ${S.out.length} standing, ${G.out.length} ground; left out ${S.left + G.left} (no matched stretch in their part of the walk).`);
   return { stand: S.out, ground: G.out, windows: wins, readings: ok.map((w) => w.reading).filter(Boolean), left: S.left + G.left };
+}
+
+/* A WALK PLACED BY WHAT IT SAW, ITS CORNERS NOT ASKED (2026-12-25; docs/LIDAR-GATES.md row 1). The owner: "I never want anything
+   thrown out because the lidar says there's nothing there, or vice versa." A walk whose corners could not be made to agree with the
+   lidar's was lost whole, points and photos, and never matched to what the earlier walks saw at all. Here it is, with nothing to
+   hold it.
+   THE BAR. How much of the walk lands (shapeFix's own gates, its lead over the next best) does not tell one yard from another when
+   nothing holds the search: of nine made-up walks of a WRONG yard those gates placed three, for lawn lies on lawn anywhere. What
+   tells them apart is asked here of both sides, half a metre at a time: WHERE BOTH LOOKED, does the thing one saw stand where the
+   other has it (`yes`), or did the other see open ground there, or a thing standing beside it (`no`)? A square only one side looked
+   at says nothing (`blind`), so a walk that goes on past what the earlier ones saw is not marked down for it. Asked after each
+   stretch has been laid (a slide of the phone is not a disagreement). Made-up yards, the phone's points up to 8 in out and a
+   third of them phantoms: the right yard 69 to 97% yes, years on and half its plants changed 69 to 86; another yard 20 to 52, half a walk of one up to 63, a quarter 68;
+   another yard round a house of the very same shape, laid on that house, 38 to 68, and half a walk of it up to 74 (the house is most of what it saw).
+   So: SPOKEN of the squares both looked at, or
+   SPOKEN_WITH when two of its corners also lie about where the lidar has them (a second witness, never asked for); of ENOUGH
+   squares, and of twice as many when only a piece of the walk is asked (a quarter of a walk round a house of the same shape in another
+   yard came to 73% of 146); and CLEAR of what any other place gets. */
+export const SPOKEN_WITH = 0.7, CORNERS_NEAR_M = 4;
+export { spokenFor, SPOKEN, ENOUGH, CLEAR };      // (walkref.js, which asks it too)
+/** A walk already placed on the shape (placeOnShape's answer), asked the same: is it spoken for where it lies? */
+export const spokenOn = (ref, res) => { const l = (a) => { const o = []; for (let i = 0; i + 2 < a.length; i += 3) o.push([a[i], a[i + 1], a[i + 2]]); return o; }; return spokenFor({ stand: voxel(res.stand), ground: voxel(res.ground) }, { stand: l(ref.stand), ground: l(ref.ground) }); };
+/**
+ * pts: { stand, ground } [[u, v, y, odo]]; marks: the walk's corners, for the second witness alone; breaks: metres walked where the
+ * phone lost its place (hold.js trackBreaks): past one it stands in another frame, and each part is asked by itself when the whole
+ * has no one place (with no break told, its two halves are: a walk may slide by yards).
+ * -> { ok, windows: [{ c, T, part }] (T null where a stretch found no place), parts: [what each piece asked was told], why }
+ */
+export function placeByShape(ref, pts, { marks = [], breaks = [], log = () => {} } = {}) {
+  const P = { ...(ref.P || AS_IS), s: 1 }, had = { stand: [], ground: [] }, said = [];
+  for (const k of ['stand', 'ground']) for (let i = 0; i + 2 < ref[k].length; i += 3) had[k].push([ref[k][i], ref[k][i + 1], ref[k][i + 2]]);
+  const between = (lo, hi) => { const f = (p) => (p[3] || 0) >= lo && (p[3] || 0) < hi; return { stand: pts.stand.filter(f), ground: pts.ground.filter(f) }; };
+  const corners = marks.filter((m) => m?.ar && m?.map && Number.isFinite(m.odo));
+  const at = (wins, odo) => { let b = null, d = WIN_M; for (const w of wins) if (w.T && Math.abs(w.c - odo) <= d) { d = Math.abs(w.c - odo); b = w; } return b; };
+  /** One piece of the walk: the places its whole gives, each laid a stretch at a time and asked. -> its windows, or null */
+  const ask = (lo, hi) => {
+    const part = between(lo, hi), enough = Number.isFinite(lo) || Number.isFinite(hi) ? 2 * ENOUGH : ENOUGH, f = shapeFix(ref, part, { rivals: true }), tried = [];
+    const mid = part.stand[part.stand.length >> 1], word = { from: lo, to: hi, stand: f.stand ?? 0 };
+    said.push(word);
+    for (const r of f.rivals || []) {
+      // (half the page's own shares: what lies on new ground lands on nothing, and that is no fault of the place)
+      if (tried.length >= 3 || r.landed < GATE / 2 || r.standLanded < STAND_GATE / 2 || tried.some((t) => sameFix(t.T, r.T, mid))) continue;
+      const res = placeOnShape(ref, part, [], breaks, { T0: r.T }), wins = res.windows;
+      // a stretch that slid past what its whole holds: from the stretch beside it, as one held by its corners is
+      for (const step of [1, -1]) for (let i = step > 0 ? 1 : wins.length - 2; i >= 0 && i < wins.length; i += step) {
+        const w = wins[i], b = wins[i - step]; if (w.T || !b.T || b.k !== w.k) continue;
+        const g = shapeFix(ref, w.part, { prior: { T: b.T, searchM: 1, searchDeg: 2 }, step: 1, lead: 0, gate: HELD_GATE, standGate: HELD_STAND_GATE });
+        if (g.ok) { w.T = g.T; w.f = g; w.how = 'the stretch before'; }
+      }
+      const put = (l) => { const o = []; for (const p of l) { const w = at(wins, p[3] || 0); if (w) { const q = place(w.T, p[0], p[1]); o.push([q[0], q[1], p[2] + (w.f.tz || 0)]); } } return voxel(o); };
+      const S = spokenFor({ stand: put(part.stand), ground: put(part.ground) }, had);
+      const near = new Set(corners.filter((m) => { const w = m.odo >= lo && m.odo < hi && at(wins, m.odo); if (!w) return false; const q = place(P, ...place(w.T, ...m.ar)); return Math.hypot(q[0] - m.map[0], q[1] - m.map[1]) <= CORNERS_NEAR_M; }).map((m) => m.id)).size;
+      tried.push({ ...S, T: r.T, wins, near, landed: r.landed, place: wins.find((w) => w.T)?.T });
+    }
+    tried.sort((a, b) => b.share - a.share);
+    const [best] = tried, other = best && tried.find((t) => t !== best && !(best.place && t.place && sameFix(best.place, t.place, mid, { m: 1 })));
+    Object.assign(word, best ? { yes: best.yes, no: best.no, blind: best.blind, share: best.share, near: best.near, next: other?.share ?? null } : {});
+    word.why = !best ? f.why || 'it lies nowhere on what the earlier walks saw'
+      : best.yes < enough ? `only ${best.yes} squares where the two saw the same thing`
+        : best.share < (best.near >= 2 ? SPOKEN_WITH : SPOKEN) ? `where both looked they saw the same thing in ${Math.round(100 * best.share)}% of the squares`
+          : other && best.share - other.share < CLEAR ? `another place is spoken for nearly as well (${Math.round(100 * best.share)}% against ${Math.round(100 * other.share)}%)` : null;
+    log(`    ${Number.isFinite(hi) ? `${Math.round(Math.max(0, lo) * 3.281)} to ${Math.round(hi * 3.281)} ft walked` : lo > 0 ? `from ${Math.round(lo * 3.281)} ft walked` : 'the whole walk'}: ${best ? `where both looked, the same thing in ${best.yes} squares and not in ${best.no} (${Math.round(100 * best.share)}%), ${best.blind} only one looked at; ${other ? `the next place ${Math.round(100 * other.share)}%` : 'no other place'}; ${best.near} of its corners within ${Math.round(CORNERS_NEAR_M * 3.281)} ft of the lidar's` : 'no place'}: ${word.why ? `NOT PLACED (${word.why})` : 'placed'}.`);
+    return word.why ? null : best.wins.filter((w) => w.part.stand.length && w.c >= lo && w.c < hi);
+  };
+  let wins = ask(-Infinity, Infinity);
+  if (!wins) {
+    const odo = pts.stand.map((p) => p[3] || 0).sort((a, b) => a - b), cuts = breaks.length ? [...breaks].sort((a, b) => a - b) : odo.length ? [odo[odo.length >> 1]] : [];
+    const ends = [-Infinity, ...cuts, Infinity]; wins = [];
+    for (let i = 0; i + 1 < ends.length; i++) wins.push(...(ask(ends[i], ends[i + 1]) || []));
+    /* AND THE PIECES MUST SPEAK FOR THE WALK TOGETHER: the quarter that went round a house of the same shape in another yard was spoken for by 79% of 208
+       squares, being nothing but the house; the quarter beside it, by 41%. So what the refused pieces said counts too. */
+    const P2 = said.slice(1).filter((p) => p.yes != null), yes = P2.reduce((a, p) => a + p.yes, 0), all = yes + P2.reduce((a, p) => a + p.no, 0), bar = P2.some((p) => !p.why && p.near >= 2) ? SPOKEN_WITH : SPOKEN;
+    if (wins.length && yes < bar * all) { log(`    its pieces together: ${yes} of ${all} squares (${Math.round(100 * yes / all)}%): NOT PLACED.`); for (const p of P2) p.why ||= 'its other pieces do not bear it out'; wins = []; }
+  } else {
+    // what the whole's place does not hold: after a jump the phone stands in another frame, and its shape is asked there by itself
+    const runs = []; for (const w of wins) { const l = runs[runs.length - 1]; if (w.T) runs.push([]); else if (l) l.push(w); else runs.push([w]); }
+    for (const u of runs) { if (u.length < 3) continue; const lo = u[0].c - STEP_M / 2, hi = u[u.length - 1].c + STEP_M / 2, more = ask(lo, hi); if (more) wins = wins.filter((w) => !u.includes(w)).concat(more); }
+  }
+  wins.sort((a, b) => a.c - b.c);
+  return { ok: wins.some((w) => w.T), windows: wins, parts: said, why: said[0].why };
 }
 
 /** A walk placed on the shape (placeOnShape's answer) added to the reference, counted; its readings of where the shape

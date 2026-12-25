@@ -254,4 +254,15 @@ const hitAt = (map, y = 0) => { const [u, v] = toAR(map); return { position: { x
   const T0 = rf(L, 4); assert.ok(Math.abs(T0.tx) < 0.3, `at the start, the first mark still places the walk: ${T0.tx}`);
   const M = nl(); mk(M, P('R1', [0, 0]), hit(0, 0), 4); mk(M, P('R2', [19.6, 0]), hit(19.9, 0), 32);
   assert.deepEqual(lo(M), [], 'two that agree within the allowance (0.3 m) are left alone'); }
+// A CORNER THAT DISAGREES COUNTS FOR LESS, NOT FOR NOTHING (2026-12-25, CORNER_WEIGHS; asked for here on the walk itself): 20 ft off among two that agree
+{ const { newLocate: nl, mark: mk, refFit: rf, leftOutOf: lo } = await import('../lib/locate.js'), P = (id, map) => ({ id, kind: 'ref', map }), hit = (u, v, w) => ({ position: { x: u, y: 3, z: -v }, distance: 5, type: 'ROOF', ...(w ? { w } : {}) });
+  const go = (weighs) => { const L = nl(); if (weighs) L.weighs = true; mk(L, P('R2', [10, 0]), hit(10, 0), 10); mk(L, P('R3', [10, 8]), hit(10, 8), 30); mk(L, P('R1', [0, 0]), hit(6.1, 0), 50); return L; };
+  const off = (T) => Math.hypot(...[[0, 0], [10, 0], [10, 8]].map(([u, v]) => Math.hypot(Math.cos(T.theta) * u - Math.sin(T.theta) * v + T.tx - u, Math.sin(T.theta) * u + Math.cos(T.theta) * v + T.ty - v)));
+  const a = go(false), b = go(true); assert.deepEqual([lo(a), lo(b)], [['R1'], ['R1']], 'asked for again either way');
+  for (const odo of [50, 90, 200]) { const x = off(rf(a, odo)), y = off(rf(b, odo)); assert.ok(x < 1e-6 && y > 1e-6 && y < 0.12, `${odo} m walked: it says something and does not rule (${y.toFixed(3)} m)`); }
+  // its word is not on the SIZE: two corners that agree, 1 ft nearer together than on the map, and a third one 70 ft away and 13 ft off: the phone's metres are not stretched for it
+  { const L = nl(); L.weighs = true; mk(L, P('A', [0, 0]), hit(0, 0), 10); mk(L, P('B', [8, 0]), hit(7.7, 0), 20); mk(L, P('C', [0, -22]), hit(3, -24.7), 45); assert.deepEqual([lo(L), rf(L, 50).s], [['C'], 1]); }
+  // and a corner sighted well off the lidar's own height (roof-corner.js EAVE_REFUSES) counts for its weight
+  const L = nl(), K = nl(); for (const [l, w] of [[L, 0.2], [K, undefined]]) { mk(l, P('A', [0, 0]), hit(0, 0), 5); mk(l, P('B', [10, 0]), hit(10, 0), 5); mk(l, P('C', [5, 8]), hit(5, 8.4, w), 5); }
+  assert.ok(Math.abs(rf(L, 5).ty) < Math.abs(rf(K, 5).ty) && !('w' in K.marks[2]), 'lighter'); }
 console.log('locate: ok');

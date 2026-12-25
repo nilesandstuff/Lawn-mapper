@@ -158,6 +158,17 @@ export const OPEN_TAKES = 0.5;         // a cube seen open over this share is em
 export const PLANT_MOVES = 1;         // where the walk saw plant in part of a lidar cube: 1, the cube's density goes there from the rest; 0, the cube stands as the lidar has it
 export const OPEN_HIGH_TRIMS = 1;     // plants.seenHigh trims (after a walk in leaf, or a cell not a deciduous crown): 1; only plants.clearHigh does: 0
 export const DECK_STOP = 0.95;        // the share of the light a deck's boards stop (the gaps between boards pass the rest)
+/* NOTHING THE WALKS SAW IS LEFT OUT BECAUSE THE LIDAR HAS A ROOF THERE (core session, 2026-12-25; docs/LIDAR-GATES.md rows 3, 4, 10, 17, 21): each asks who LOOKED there, never how near the
+   lidar's shape is. All 0 until judged on the real lots: at 0 the file comes out as before to the last bit. Which of them were on is written into meta.fused.switches. Raise FUSE_VERSION with any that ships */
+export const UNBUILT_BY_LOOK = 0;     // 1: a lidar built cube the walks say is not built keeps plant only where the walks saw plant, or, where nobody saw air, as a lidar crown within BORROW_M at that height has it or over a tree the walks saw stand there; 0: plant all through, PLANT_MU where no crown is near
+export const PLANT_BY_ROOF = 0;       // 1: beside a roof's own solid cubes and over them the walks' plant and air count as anywhere (the sky's too); 0: nothing they saw counts in a whole metre cube with a lidar roof in it
+export const BUILT_OVER_LIDAR = 0;    // 1: a wall or a deck the walks saw higher than the lidar's roof or shed stands on over it; 0: the lidar's height is the last word
+export const AIR_UNDER_ROOF = 0;      // 1: a cube of a lidar roof's column the walks saw open over OPEN_TAKES of its height is air (under eaves, a porch, past the roof's true edge), the rest of the column kept; 0: solid to the ground
+export const SKY_OPENS_ROOFS = 0;     // 1: the sky two walks or more saw through a lidar roof (plants.skyOpen.openRoof, a layer of its own) opens it; 2: any sky the record has, for a trial (sky_open.py keeps that layer only where the lidar has a CROWN: no effect over a roof in the open is no answer); 0: never
+export const DECK_KEEPS_ROOF = 0;     // 1: the verdict "a deck" clears the lidar's cubes up to a person's height over the boards, and on as far as air was seen; a roof over the deck stays; 0: it clears the whole column
+export const DECK_HEADROOM_M = 1.8;   // ...what stands lower than this over the boards is the lidar's own metre of the deck (a rail, a bench), no roof over it
+export const SHIFT_LEAVES_OLD = 0;    // 1: a moved crown is taken from its old place only where air was seen there; 0: everywhere
+export const COUNT_LOST = 0;          // 1: counts what the walks saw that has no place in this file (meta.fused.lost); changes nothing in it
 const R_EARTH = 6378137;              // scan/lib/frames.js: the walk's local frame is a sphere of this radius
 
 /** A walk's local metres east/north of `origin` [lng, lat] -> [lng, lat] (scan/lib/frames.js fromLocal). */
@@ -256,7 +267,8 @@ export async function openHighFromSeen(seenHigh, origin, grid, { inflate = null 
  * THE AIR THE WALKS' PHOTOS SEE STRAIGHT THROUGH TO THE SKY (plants.skyOpen, the core session's, 2026-12-23; scan/tools/sky_open.py, docs/TWIN-TUNING.md
  * 6.29; the owner's idea: "draw rays... that find space that's definitely open. And use that to determine where trees definitely aren't"). A bit a metre layer over the ground
  * on 2 ft squares, once for the trees bare and once, asked of a wider hole, for the trees in leaf. -> { open(f, a, b), leaf(f, a, b) }: is the air a..b metres over the
- * ground of the fused cell f open all the way; or null. Async: the bytes are deflated (zlib).
+ * ground of the fused cell f open all the way; or null. Async: the bytes are deflated (zlib). `openRoof`, where the record has it: the same bits, only where two walks or
+ * more saw the sky, the lidar's roofs not left out -> roof(f, a, b); null without.
  */
 export async function skyFromPlants(sky, origin, grid, { inflate = null } = {}) {
   if (!sky?.open || !(sky.w > 0) || !(sky.h > 0) || !(sky.layers > 0) || !(sky.layerM > 0)) return null;
@@ -265,8 +277,8 @@ export async function skyFromPlants(sky, origin, grid, { inflate = null } = {}) 
     const raw = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
     return inflate ? inflate(raw) : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
   };
-  const bare = await unpack(sky.open), leafy = sky.openLeaf ? await unpack(sky.openLeaf) : bare;
-  if (bare.length < n || leafy.length < n) return null;
+  const bare = await unpack(sky.open), leafy = sky.openLeaf ? await unpack(sky.openLeaf) : bare, two = sky.openRoof ? await unpack(sky.openRoof) : null;
+  if (bare.length < n || leafy.length < n || (two && two.length < n)) return null;
   const cm = sky.cellM || 0.6096, cy = grid.cellY || grid.cell, sq = new Int32Array(grid.w * grid.h).fill(-1);
   const sw = toMerc(fromLocal(origin, [sky.i0 * cm, sky.j0 * cm])), ne = toMerc(fromLocal(origin, [(sky.i0 + sky.w) * cm, (sky.j0 + sky.h) * cm]));
   for (let r = 0; r < grid.h; r++) for (let c = 0; c < grid.w; c++) {
@@ -279,7 +291,7 @@ export async function skyFromPlants(sky, origin, grid, { inflate = null } = {}) 
     for (let l = l0; l <= l1; l++) if (!(bits[q * by + (l >> 3)] & (1 << (l & 7)))) return false;
     return true;
   };
-  return { open: ask(bare), leaf: ask(leafy) };
+  return { open: ask(bare), leaf: ask(leafy), roof: two ? ask(two) : null }; // roof: seen open by two walks or more, over the lidar's roofs too (SKY_OPENS_ROOFS)
 }
 
 /**
@@ -600,8 +612,33 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
     moved.push({ clump: id, east: best.dx * G.cell * mercScale(G.lat) / S, north: -best.dy * G.cell * mercScale(G.lat) / S });
   }
 
+  /* what the walk saw open, asked from here on. decid: a deciduous crown's cell, known only once the lidar is laid (below) */
+  const walkInLeaf = leafOfMs(Number(plants.walk)) === LEAF_ON;
+  const decid = new Uint8Array(w * h);
+  /* metres of layer l of fine cell f inside the band a..b over the ground (0 where there is no band: NaN, or b <= a) */
+  const inBand = (f, l, a, b) => (b > a ? Math.max(0, Math.min(z0 + (l + 1) * dz, ground[f] + b) - Math.max(z0 + l * dz, ground[f] + a)) : 0);
+  const bareShare = (f, l) => (openBare ? inBand(f, l, openBare.lo[f], openBare.hi[f]) / dz : 0);
+  /* The share of layer l of fine cell f the walk saw open (0..1), from `open` (metres open from the ground, NaN: no
+     claim), `openHigh` and `openBare` (bands over the ground; where both speak, their union, never counted twice).
+     leaves: does `openHigh` speak here (below). */
+  const openShare = (f, l, leaves = !decid[f]) => {
+    const zl = z0 + l * dz;
+    let sh = 0;
+    const o = open ? open[f] : NaN;
+    if (o > 0) sh += Math.max(0, Math.min(1, (ground[f] + o - zl) / dz));
+    /* above 8 ft, seenHigh: only after a walk in leaf, or where the lidar's cell is not a deciduous crown (THE LEAVES);
+       clearHigh: in any season (AIR SEEN EMPTY IN ANY SEASON) */
+    const high = OPEN_HIGH_TRIMS && openHigh && leaves, a1 = high ? openHigh.lo[f] : NaN, b1 = high ? openHigh.hi[f] : NaN;
+    const a2 = openBare ? openBare.lo[f] : NaN, b2 = openBare ? openBare.hi[f] : NaN;
+    sh += (inBand(f, l, a1, b1) + inBand(f, l, a2, b2) - inBand(f, l, Math.max(a1, a2), Math.min(b1, b2))) / dz;
+    return Math.min(1, sh);
+  };
+  /* Seen open over half of it. `stiff`: asked of something that never has leaves (a roof), so air seen through it is air in any month; else plant may stand there bare (THE LEAVES) */
+  const seenOpen = (f, l, stiff = false) => openShare(f, l, stiff || walkInLeaf) > OPEN_TAKES;
+
   /* 2. The lidar on the fine grid, each tree where step 1 put it (a moved tree leaves its old place empty; a tree gone
      is not there at all). */
+  let leftBehind = 0;
   const fuseOne = (src) => {
     if (!src) return null;
     const out = new Float32Array(w * h * nz);
@@ -615,6 +652,12 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
         const f = r * w + c;
         for (let l = 0; l < nz; l++) { const v = src[k * nz + l]; if (v > out[f * nz + l]) out[f * nz + l] = v; }
       }
+    }
+    /* A MOVED TREE'S OLD PLACE is emptied only where somebody saw it empty: a crown seen from one side is moved by that side, and nobody has looked at the other */
+    if (SHIFT_LEAVES_OLD && moved.length) for (let k = 0; k < W * H; k++) {
+      if (clump[k] < 0 || (!moveOf[clump[k]][0] && !moveOf[clump[k]][1])) continue;
+      const X = k % W, Y = (k / W) | 0;
+      for (let q = 0; q < S * S; q++) { const f = (Y * S + ((q / S) | 0)) * w + X * S + (q % S); for (let l = 0; l < nz; l++) { const v = src[k * nz + l], i = f * nz + l; if (v > 0 && !(out[i] > 0) && (share[i] > 0 || !seenOpen(f, l))) { out[i] = v; if (src === arrays.mu) leftBehind++; } } }
     }
     return out;
   };
@@ -630,10 +673,11 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
       if (c >= 0 && r >= 0 && c < w && r < h) placed[r * w + c] = kind[k];
     }
   }
+  if (leftBehind) for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { const f = r * w + c; if (!placed[f] && kind[parent(c, r)]) for (let l = 0; l < nz; l++) if (muL[f * nz + l] > 0) { placed[f] = kind[parent(c, r)]; break; } }
   const hard = (f) => placed[f] === 1 || placed[f] === 4;
   /* 2b. THE WALKS' VERDICT ON THE LIDAR'S BUILT SHAPES: a lidar roof or structure cell the walks say is not built
      (kind 6) or is a deck (kind 5) stops being built; its opaque cubes are the built thing. */
-  let notBuilt = 0, toDeck = 0;
+  let notBuilt = 0, toDeck = 0, unbuiltLent = 0, unbuiltLeft = 0, deckKept = 0;
   const unbuilt = new Uint8Array(w * h); // 6: not built here, 5: a deck here
   if (built) {
     const opaque = (v) => v >= SOLID_MU * 0.99; // a built cube (a roof or structure stands at SOLID_MU, or within a hair of it)
@@ -646,7 +690,15 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
         const v = src[(rr * w + cc) * nz + l], d = dx * dx + dy * dy;
         if (v > 0 && !opaque(v) && d < bd) { bd = d; best = v; }
       }
-      return best || PLANT_MU;
+      return best || (UNBUILT_BY_LOOK ? 0 : PLANT_MU);
+    };
+    /* did the walks see plant stand PLANT_LOW_M and more over the ground within BORROW_M of here (UNBUILT_BY_LOOK) */
+    const treeUnder = (f) => {
+      const c = f % w, r = (f / w) | 0;
+      for (let rr = Math.max(0, r - borrowR0); rr <= Math.min(h - 1, r + borrowR0); rr++) for (let cc = Math.max(0, c - borrowR0); cc <= Math.min(w - 1, c + borrowR0); cc++) {
+        const j = rr * w + cc; for (let l = 0; l < nz; l++) if (share[j * nz + l] > 0 && z0 + (l + 0.5) * dz >= ground[j] + PLANT_LOW_M) return true;
+      }
+      return false;
     };
     const verdict = new Uint8Array(w * h);
     for (let f = 0; f < w * h; f++) {
@@ -656,24 +708,54 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
     }
     /* the borrowed densities are read before any cell changes (a cell is never lent by one just unbuilt) */
     const lend = [];
-    for (let f = 0; f < w * h; f++) if (verdict[f] === 6) for (const src of [muL, muOnL]) if (src) for (let l = 0; l < nz; l++) if (opaque(src[f * nz + l])) lend.push(src, f * nz + l, canopyNear(src, f % w, (f / w) | 0, l));
+    for (let f = 0; f < w * h; f++) if (verdict[f] === 6) for (const src of [muL, muOnL]) if (src) for (let l = 0; l < nz; l++) if (opaque(src[f * nz + l])) {
+      if (!UNBUILT_BY_LOOK) { lend.push(src, f * nz + l, canopyNear(src, f % w, (f / w) | 0, l)); continue; }
+      /* by who looked (UNBUILT_BY_LOOK): the walk's own plant where plant was seen, by as much of the cell as it fills (as step 4 lays it: left to step 4 it was lost beside a broadleaf crown, whose cubes step 3
+         does not touch); nothing where air was seen; where nobody looked, a crown's density where one stands beside it, or the walks' own plant's where they saw a tree stand under it (its top is over what a
+         phone sees, not gone); else nothing: "not built here" is no word for a shrub 4 m tall */
+      const sh = share[f * nz + l], air = !(sh > 0) && seenOpen(f, l), own = () => unlent(muOnL ? (src === muL ? 1 : 2) : 0, z0 + (l + 0.5) * dz - ground[f]);
+      const v = air ? 0 : (canopyNear(src, f % w, (f / w) | 0, l) || (sh > 0 || treeUnder(f) ? own() : 0)) * (sh > 0 ? sh : 1);
+      if (src === muL && !(sh > 0) && !air) { if (v > 0) unbuiltLent++; else unbuiltLeft++; }
+      lend.push(src, f * nz + l, v);
+    }
+    /* a deck: how far up the lidar's cubes go (DECK_KEEPS_ROOF: over a person's height, only as far as air was seen) */
+    const clearTo = (f) => {
+      if (!DECK_KEEPS_ROOF || verdict[f] !== 5) return nz;
+      let l = 0;
+      while (l < nz && z0 + (l + 0.5) * dz < ground[f] + built.openTop[f] + DECK_HEADROOM_M) l++;
+      while (l < nz && seenOpen(f, l, true)) l++;
+      return l;
+    };
     for (let f = 0; f < w * h; f++) {
       if (!verdict[f]) continue;
-      for (const src of [muL, muOnL]) if (src) for (let l = 0; l < nz; l++) if (opaque(src[f * nz + l])) src[f * nz + l] = 0;
+      const upTo = clearTo(f);
+      for (const src of [muL, muOnL]) if (src) for (let l = 0; l < upTo; l++) if (opaque(src[f * nz + l])) src[f * nz + l] = 0;
     }
     for (let q = 0; q < lend.length; q += 3) lend[q][lend[q + 1]] = lend[q + 2];
     for (let f = 0; f < w * h; f++) {
       if (!verdict[f]) continue;
-      let any = false;
+      let any = false, roofed = false;
       for (let l = 0; l < nz && !any; l++) if (muL[f * nz + l] > 0) any = true;
-      placed[f] = any ? 2 : 0;
+      if (DECK_KEEPS_ROOF && verdict[f] === 5) for (let l = 0; l < nz && !roofed; l++) roofed = opaque(muL[f * nz + l]);
+      if (roofed) deckKept++; else placed[f] = any ? 2 : 0; // a roof over the deck keeps its kind
       unbuilt[f] = verdict[f];
       if (verdict[f] === 6) notBuilt++; else toDeck++;
     }
   }
+  /* 2c. AIR THE WALKS SAW UNDER A LIDAR ROOF (AIR_UNDER_ROOF): the file stands a roof's column solid to the ground, eaves, porches and the metre past the true edge with it. What was seen open is air; what
+     nobody looked at stays as the lidar has it. A column with nothing solid left is no roof. */
+  const solidAt = (arr, i) => arr[i] >= SOLID_MU * 0.5, under = AIR_UNDER_ROOF || SKY_OPENS_ROOFS ? new Uint8Array(w * h) : null;
+  const stillRoof = (arr, f) => { let any = false; for (let l = nz - 1; l >= 0; l--) { if (solidAt(arr, f * nz + l)) return; if (arr[f * nz + l] > 0) any = true; } placed[f] = any ? 2 : 0; };
+  /* what a cube a roof is taken out of holds then: the walks' own plant, by as much of it as they saw it fill (the column is still a roof's, which step 4 passes by), or nothing */
+  const plantAt = (f, l) => { const i = f * nz + l, up = z0 + (l + 0.5) * dz - ground[f]; muL[i] = share[i] > 0 ? share[i] * unlent(muOnL ? 1 : 0, up) : 0; if (muOnL) muOnL[i] = share[i] > 0 ? share[i] * unlent(2, up) : 0; };
+  if (deckKept) for (let f = 0; f < w * h; f++) if (unbuilt[f] === 5 && hard(f)) for (let l = 0; l < nz; l++) if (share[f * nz + l] > 0 && !(muL[f * nz + l] > 0)) plantAt(f, l);
+  let airUnder = 0;
+  if (AIR_UNDER_ROOF && (open || openHigh || openBare)) for (let f = 0; f < w * h; f++) {
+    if (!hard(f)) continue;
+    for (let l = 0; l < nz; l++) { const i = f * nz + l; if (!solidAt(muL, i) || !seenOpen(f, l, true)) continue; plantAt(f, l); airUnder++; under[f] = 1; }
+    if (under[f]) stillRoof(muL, f);
+  }
   /* A deciduous crown's cell (its summer copy denser somewhere in the column) and whether the walk saw leaves. */
-  const walkInLeaf = leafOfMs(Number(plants.walk)) === LEAF_ON;
-  const decid = new Uint8Array(w * h);
   if (muOnL && !walkInLeaf) for (let f = 0; f < w * h; f++) for (let l = 0; l < nz; l++) if (muOnL[f * nz + l] > muL[f * nz + l] + 1e-6) { decid[f] = 1; break; }
 
   /* 3. Within each lidar cube's footprint (S x S half-metre cells, one layer, as placed), the density moved to where
@@ -690,46 +772,31 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
     return best;
   };
   let added = 0, refined = 0, trimmed = 0, trimmedBare = 0;
-  /* metres of layer l of fine cell f inside the band a..b over the ground (0 where there is no band: NaN, or b <= a) */
-  const inBand = (f, l, a, b) => (b > a ? Math.max(0, Math.min(z0 + (l + 1) * dz, ground[f] + b) - Math.max(z0 + l * dz, ground[f] + a)) : 0);
-  const bareShare = (f, l) => (openBare ? inBand(f, l, openBare.lo[f], openBare.hi[f]) / dz : 0);
-  /* The share of layer l of fine cell f the walk saw open (0..1), from `open` (metres open from the ground, NaN: no
-     claim), `openHigh` and `openBare` (bands over the ground; where both speak, their union, never counted twice). */
-  const openShare = (f, l) => {
-    const zl = z0 + l * dz;
-    let sh = 0;
-    const o = open ? open[f] : NaN;
-    if (o > 0) sh += Math.max(0, Math.min(1, (ground[f] + o - zl) / dz));
-    /* above 8 ft, seenHigh: only after a walk in leaf, or where the lidar's cell is not a deciduous crown (THE LEAVES);
-       clearHigh: in any season (AIR SEEN EMPTY IN ANY SEASON) */
-    const high = OPEN_HIGH_TRIMS && openHigh && !decid[f], a1 = high ? openHigh.lo[f] : NaN, b1 = high ? openHigh.hi[f] : NaN;
-    const a2 = openBare ? openBare.lo[f] : NaN, b2 = openBare ? openBare.hi[f] : NaN;
-    sh += (inBand(f, l, a1, b1) + inBand(f, l, a2, b2) - inBand(f, l, Math.max(a1, a2), Math.min(b1, b2))) / dz;
-    return Math.min(1, sh);
-  };
   const refine = (mu) => {
     if (!mu) return null;
     const out = Float32Array.from(mu);
-    const sh = new Float32Array(S * S), av = new Float32Array(S * S);
+    const sh = new Float32Array(S * S), av = new Float32Array(S * S), shut = new Uint8Array(S * S);
     for (let R = 0; R < H; R++) for (let C = 0; C < W; C++) for (let l = 0; l < nz; l++) {
-      let sumShare = 0, sumMu = 0, sumOpen = 0, isHard = false, isDecid = false;
+      let sumShare = 0, sumMu = 0, sumOpen = 0, isHard = false, isDecid = false, n = S * S; // n: the cube's cells that are not a roof's own
       for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
         const q = sy * S + sx, f = (R * S + sy) * w + C * S + sx;
+        if (PLANT_BY_ROOF && hard(f)) { if ((shut[q] = solidAt(mu, f * nz + l) ? 1 : 0)) { sh[q] = av[q] = 0; n--; continue; } } else { shut[q] = 0; if (hard(f)) isHard = true; }
         sh[q] = share[f * nz + l]; av[q] = 1 - openShare(f, l);
-        sumShare += sh[q]; sumMu += mu[f * nz + l]; sumOpen += 1 - av[q]; if (hard(f)) isHard = true; if (decid[f]) isDecid = true;
+        sumShare += sh[q]; sumMu += mu[f * nz + l]; sumOpen += 1 - av[q]; if (decid[f]) isDecid = true;
       }
-      if (isHard || !(sumShare > 0 || (sumOpen > 0 && sumMu > 0))) continue; // a roof, or nothing the walk can say: the lidar as it is
+      if (isHard || !n || !(sumShare > 0 || (sumOpen > 0 && sumMu > 0))) continue; // a roof, or nothing the walk can say: the lidar as it is
       if (isDecid && sumMu > 0 && sumShare > 0) continue; // a deciduous crown seen leaf-off: its branches, not its leaves (THE LEAVES)
       if (!PLANT_MOVES && sumMu > 0 && sumShare > 0) continue;
-      const meanMu = sumMu / (S * S);
+      const meanMu = sumMu / n;
       /* where the density goes: where the walk saw plant, else where it did not see open air */
       const wts = sumShare > 0 ? sh : av;
       let sumW = 0; for (let q = 0; q < S * S; q++) sumW += wts[q];
       for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
         const q = sy * S + sx, c = C * S + sx, r = R * S + sy, i = (r * w + c) * nz + l;
+        if (shut[q]) continue;
         if (meanMu > 0) {
-          const all = sumW > 0 ? (S * S) / sumW : 0, bare = !(sumShare > 0);
-          out[i] = !all || (bare && sumOpen > OPEN_TAKES * S * S) ? 0 : Math.min(SOLID_MU, meanMu * wts[q] * (bare ? 1 + OPEN_KEEPS * (all - 1) : all));
+          const all = sumW > 0 ? n / sumW : 0, bare = !(sumShare > 0);
+          out[i] = !all || (bare && sumOpen > OPEN_TAKES * n) ? 0 : Math.min(SOLID_MU, meanMu * wts[q] * (bare ? 1 + OPEN_KEEPS * (all - 1) : all));
           if (mu === muL) { if (sumShare > 0) refined++; else if (out[i] === 0) { trimmed++; if (bareShare(r * w + c, l) > 0) trimmedBare++; } }
         } else if (sh[q] > 0) { out[i] = Math.min(SOLID_MU, sh[q] * ((PLANT_LENT && borrow(mu, c, r, l)) || unlent(muOnL ? (mu === muL ? 1 : 2) : 0, z0 + (l + 0.5) * dz - ground[r * w + c]))); if (mu === muL) added++; }
       }
@@ -741,45 +808,59 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
   /* 4b. SHAVED BY THE SKY (plants.skyOpen, skyFromPlants; the core session's, 2026-12-23): a cell the walks' photos see straight through to the sky holds nothing, the
      lidar's crown and the walks' plant alike; the lidar's own roofs and structures are left alone. A cell goes whole or not at all: the middle four fifths of its height open.
      The summer copy asks a wider hole (a gap between bare twigs is full of leaves in June). Nothing here ever adds. */
-  let shaved = 0;
+  let shaved = 0, roofShaved = 0;
+  const skyOverRoof = !sky || !SKY_OPENS_ROOFS ? null : SKY_OPENS_ROOFS === 2 ? sky.open : sky.roof; // (SKY_OPENS_ROOFS: a roof has no leaves, so both copies are opened alike)
   if (sky) for (let f = 0; f < w * h; f++) {
-    if (hard(f)) continue;
+    const roofed = hard(f);
+    if (roofed && !PLANT_BY_ROOF && !skyOverRoof) continue;
+    let opened = false;
     for (let l = 0; l < nz; l++) {
       const i = f * nz + l; if (!(mu[i] > 0) && !(muOn && muOn[i] > 0)) continue;
       const a = z0 + (l + 0.1) * dz - ground[f], b = a + 0.8 * dz;
+      if (roofed && solidAt(mu, i)) { if (skyOverRoof && skyOverRoof(f, a, b)) { mu[i] = 0; if (muOn) muOn[i] = 0; roofShaved++; opened = true; } continue; }
+      if (roofed && !PLANT_BY_ROOF) continue;
       if (sky.open(f, a, b)) { if (mu[i] > 0) { mu[i] = 0; shaved++; } if (muOn && sky.leaf(f, a, b)) muOn[i] = 0; }
     }
+    if (opened) { under[f] = 1; stillRoof(mu, f); }
   }
 
   /* 5. BUILT THINGS THE WALKS SAW: walls and decks added where the lidar has no roof or structure (only added). */
   const builtKind = new Uint8Array(w * h);
-  let structuresAdded = 0, decksAdded = 0;
+  let structuresAdded = 0, decksAdded = 0, builtOver = 0;
   if (built) {
     const deckMu = -Math.log(1 - DECK_STOP) / dz; // a layer's mean density that lets 1 - DECK_STOP through it straight down
     const crownOver = (f, zm) => { for (let l = 0; l < nz; l++) if (z0 + l * dz >= ground[f] + zm - 1e-6 && mu[f * nz + l] > 0) return true; return false; };
     for (let f = 0; f < w * h; f++) {
-      if (hard(f)) continue; // the lidar's roof or structure stands as it is
+      /* the lidar's roof or structure stands as it is; the walks' own go on over it (BUILT_OVER_LIDAR), and in what they opened under it (2c, a deck under a roof, the sky) */
+      const roofed = hard(f), below = roofed && (unbuilt[f] === 5 || (under !== null && under[f] === 1));
+      if (roofed && !BUILT_OVER_LIDAR && !below) continue;
+      let lid = -1; if (roofed) for (let l = 0; l < nz; l++) if (solidAt(mu, f * nz + l)) lid = l;
+      const mayAt = (l) => !roofed || (l > lid ? BUILT_OVER_LIDAR === 1 : below && !solidAt(mu, f * nz + l));
+      let put = 0;
       const g = ground[f];
       const s = built.solid[f], t = built.solidTop[f];
       if (s > 0 && t > 0) {
         const over = crownOver(f, t);
         for (let l = 0; l < nz; l++) {
           const fz = (Math.min(z0 + (l + 1) * dz, g + t) - Math.max(z0 + l * dz, g)) / dz;
-          if (!(fz > 0)) continue;
+          if (!(fz > 0) || !mayAt(l)) continue;
+          put++; if (roofed && l > lid) builtOver++;
           const a = s * fz;
           for (const arr of [mu, muOn]) if (arr) arr[f * nz + l] = Math.min(SOLID_MU, a * SOLID_MU + (1 - a) * arr[f * nz + l]);
         }
-        structuresAdded++;
-        builtKind[f] = over ? 104 : 4; // under a crown the crown keeps the kind
+        if (!roofed || put) {
+          structuresAdded++;
+          builtKind[f] = over || roofed ? 104 : 4; // under a crown the crown keeps the kind, over a roof the roof does
+        }
       }
       const so = built.open[f], to = built.openTop[f];
       if (so > 0 && to > 0) {
         const l = Math.floor((g + to - 0.01 - z0) / dz); // the boards, just under the walking surface
-        if (l >= 0 && l < nz) {
+        if (l >= 0 && l < nz && mayAt(l)) {
           const over = crownOver(f, to);
           for (const arr of [mu, muOn]) if (arr) arr[f * nz + l] = Math.min(SOLID_MU, arr[f * nz + l] + so * deckMu);
           decksAdded++;
-          if (!builtKind[f]) builtKind[f] = over ? 106 : OPEN_STRUCTURE;
+          if (!builtKind[f]) builtKind[f] = over || roofed ? 106 : OPEN_STRUCTURE;
         }
       }
     }
@@ -804,13 +885,33 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
   if (dense) for (let f = 0; f < w * h; f++) if (dense.puts[f]) walk[f] = 1; // plant only the walks' photos know of
   const claims = (f) => (open && open[f] > 0) || (openHigh && openHigh.hi[f] > openHigh.lo[f]) || (openBare && openBare.hi[f] > openBare.lo[f]);
   if (muL) for (let f = 0; f < w * h; f++) if (!walk[f] && claims(f)) { for (let l = 0; l < nz; l++) if (muL[f * nz + l] > 0 && mu[f * nz + l] === 0) { walk[f] = 2; break; } }
+  if (under) for (let f = 0; f < w * h; f++) if (under[f] && !walk[f]) walk[f] = 2; // air seen where the lidar has a roof's column
   for (let f = 0; f < w * h; f++) if (unbuilt[f] === 6) walk[f] = 6; // a lidar built thing taken away here
   for (let f = 0; f < w * h; f++) if (builtKind[f]) walk[f] = builtKind[f] % 100 === 4 ? 4 : 5; // what the walk built here
   if (removed.length) for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) { const f = r * w + c; if (!walk[f] && isGone(parent(c, r)) && Number.isNaN(top[f])) walk[f] = 3; }
+  /* WHAT THE WALKS SAW THAT HAS NO PLACE HERE (COUNT_LOST; docs/LIDAR-GATES.md row 21): the grid is the lidar's, as wide and as tall as the lidar found things to be */
+  let lost = null;
+  if (COUNT_LOST) {
+    const roofM = z0 + nz * dz, bc = plants.cellM || 0.3048, cy = grid.cellY || grid.cell;
+    lost = { boxes: (plants.boxes || []).length, plantOff: 0, plantOver: 0, plantOverM3: 0, wallOver: 0, deckOver: 0, underCrown: 0 };
+    for (const [i, j, lo, hi] of plants.boxes || []) {
+      const [x, y] = toMerc(fromLocal(origin, [(i + 0.5) * bc, (j + 0.5) * bc])), c = Math.floor((x - grid.x0) / grid.cell), r = Math.floor((grid.y1 - y) / cy);
+      if (c < 0 || r < 0 || c >= w || r >= h) { lost.plantOff++; continue; }
+      const over = ground[r * w + c] + hi / 10 - Math.max(roofM, ground[r * w + c] + lo / 10);
+      if (over > 0) { lost.plantOver++; lost.plantOverM3 += over * bc * bc; }
+    }
+    lost.plantOverM3 = Math.round(lost.plantOverM3);
+    if (built) for (let f = 0; f < w * h; f++) {
+      if (built.solid[f] > 0 && built.solidTop[f] > 0 && ground[f] + built.solidTop[f] > roofM) lost.wallOver++;
+      if (built.open[f] > 0 && built.openTop[f] > 0 && ground[f] + built.openTop[f] - 0.01 >= roofM) lost.deckOver++;
+      if (builtKind[f] > 100 && !hard(f)) lost.underCrown++; // it stands in the file, but the cell is called tree
+    }
+  }
+  const switches = Object.entries({ UNBUILT_BY_LOOK, PLANT_BY_ROOF, BUILT_OVER_LIDAR, AIR_UNDER_ROOF, SKY_OPENS_ROOFS, DECK_KEEPS_ROOF, SHIFT_LEAVES_OLD }).filter(([, v]) => v);
   const out = {
     meta: {
       v: meta.v, tool: 'shade', build: meta.build, at: now.toISOString(), basedOn: meta.basedOn || null,
-      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, shaved, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck, ground: groundFused, ...(dense ? { solved: dense.did } : {}) },
+      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, shaved, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck, ground: groundFused, ...(dense ? { solved: dense.did } : {}), ...(switches.length ? { switches: Object.fromEntries(switches), unbuiltLent, unbuiltLeft, deckKept, airUnder, roofShaved, builtOver, leftBehind } : {}), ...(lost ? { lost } : {}) },
       fences: meta.fences || [], grid, layers: { z0, dz, nz }, lidar: meta.lidar || null, photo: meta.photo || null, rule: meta.rule, leaves: meta.leaves,
     },
     arrays: { ground, kind: kindF, top, mu, walk },

@@ -21,7 +21,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUCKET, API, account, list, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
-import { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf, settledOf } from '../lib/afterplan.js';
+import { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf, settledOf, PLACE_RULE } from '../lib/afterplan.js';
 export { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf };
 
 const json = async (key) => { const b = await readObject(BUCKET, key).catch(() => null); if (!b) return null; try { return JSON.parse(Buffer.from(b).toString('utf8')); } catch { return null; } };
@@ -56,15 +56,15 @@ async function done(lineArg, dir, placedFile) {
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
   if (!meta?.map || !ids.length) throw new Error('which walks, and which map?');
   const before = markerOf(await jsonOrStop(`auto/${meta.map}.json`));
-  const placed = { ...before.placed };
+  const placed = { ...before.placed }, refused = { ...before.refused };
   // walks asked for by hand carry no left-out list: the earlier one is kept (less the walks now pooled), else the walks
   // it named would count as new at the next hourly look and make the map again (2026-11-28)
   if (!String(lineArg || '').includes('|')) for (const w of before.left || []) if (!ids.includes(w) && !left.includes(w)) left.push(w);
   for (const w of before.walks || []) if (!String(lineArg || '').includes('|') && !ids.includes(w) && !left.includes(w)) left.push(w);
   if (placedFile) {
-    try { for (const l of readFileSync(placedFile, 'utf8').split('\n')) { const [w, how] = l.trim().split(/\s+/); if (walkOk(w) && ['ref', 'own', 'none'].includes(how)) placed[w] = how; } } catch { /* none */ }
+    try { for (const l of readFileSync(placedFile, 'utf8').split('\n')) { const [w, how] = l.trim().split(/\s+/); if (walkOk(w) && ['ref', 'own', 'none'].includes(how)) { placed[w] = how; if (how === 'none') refused[w] = PLACE_RULE; else delete refused[w]; } } } catch { /* none */ }
   }
-  await writeObject(BUCKET, `auto/${meta.map}.json`, Buffer.from(JSON.stringify({ v: 2, walks: ids, left, placed, at: new Date().toISOString() })), 'application/json');
+  await writeObject(BUCKET, `auto/${meta.map}.json`, Buffer.from(JSON.stringify({ v: 2, walks: ids, left, placed, ...(Object.keys(refused).length ? { refused } : {}), at: new Date().toISOString() })), 'application/json');
   const by = (k) => ids.filter((w) => placed[w] === k).length;
   console.log(`Marked: this map's plants and ground are made from ${ids.length} walk${ids.length === 1 ? '' : 's'} (${ids.join(', ')}): ${by('ref')} placed through the reference, ${by('own')} by their own corners, ${by('none')} not placed; ${left.length} left out.`);
 }

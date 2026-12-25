@@ -9,7 +9,7 @@
  *       from the buckets (as fuse-check.mjs does), and the fused grid's cells in the map's own metres. PRIVATE files.
  *   python -I scan/tools/tune_evidence.py <out dir> ...      what the twin saw of each of those cells
  *   node scan/tools/tune-score.mjs score <grid dir> <evidence dir> <plants record json, or a run's folder> <out json>
- *        [--only boxes,moves,...] [--lockbox | --lockbox-only] [--set SHIFT_GAIN=1.5,...] [--against <plants record json, or a run's folder>] [--need 20] [--draws 8]
+ *        [--only boxes,moves,...] [--lockbox | --lockbox-only] [--set SHIFT_GAIN=1.5,...] [--against <plants record json, or a run's folder>] [--need 20] [--draws 8] [--roofs own|out]
  *       the fusing run as the lidar alone, as everything, and as everything less ONE source at a time. What a source DOES
  *       is the difference between the last two: each half-metre cell it changed is right, false, or not seen by the twin.
  *       Then the light those changes make on the lawn, against the same model with what the twin can say put right.
@@ -18,6 +18,10 @@
  *       record this one is to replace, fused as shipped: what the change does, cell by cell and on the lawn, and which of
  *       the two is the better, by the cells one has and the other has not. --draws: truths drawn for the light both ways
  *       (0: none; each costs a lighting of the lawn or two). The last lines, at most eight, are THE CARD.
+ *       --roofs out (own, as ever, without it; 2026-12-25, docs/LIDAR-GATES.md B1): the columns the lidar calls a roof or a structure scored too, IN A TABLE OF THEIR OWN: everywhere
+ *       above they are left alone, so a rule that opens a porch or drops a roof that is none showed as nothing. No other line changes by it. Two words of --set are not numbers of
+ *       fuse.js but the scorecard's own, so that whatever hands --set on can ask for them: roofs=1 is --roofs out, and itself=1 sets the record beside ITSELF, fused as shipped:
+ *       what a changed number of fuse.js does and nothing else (--set itself=1,roofs=1,air_under_roof=1).
  *   node scan/tools/tune-score.mjs light <grid dir> <plants record json, or a run's folder> <out dir> [--sky <u8>] [--set NAME=number,..]
  *       the fused model's cells and the lidar's alone AS THE LIGHT ABOVE READS THEM (writeLight), for tune_gap.py, which
  *       holds them against how much sky the pictures show through the trees. Scores nothing.
@@ -145,7 +149,7 @@ export function readEvidence(dir, G) {
   if (j.w !== G.w || j.h !== G.h || j.nz !== G.nz || Math.abs(j.z0 - G.z0) > 1e-3 || Math.abs((j.dz ?? G.dz) - G.dz) > 1e-6) throw new Error('the evidence was made on another grid');
   const ev = { meta: j, verdict: readU8(join(dir, 'ev-verdict.u8')), flip: readU8(join(dir, 'ev-flip.u8')), why: readU8(join(dir, 'ev-why.u8')), fill: readU8(join(dir, 'ev-fill.u8')),
     zone: readU16(join(dir, 'ev-zone.u16')), fold: readU8(join(dir, 'ev-fold.u8')), foot: readU8(join(dir, 'ev-foot.u8')), ground: readF32(join(dir, 'ev-ground.f32')),
-    near: existsSync(join(dir, 'ev-near.f32')) ? readF32(join(dir, 'ev-near.f32')) : null, most: existsSync(join(dir, 'ev-most.u8')) ? readU8(join(dir, 'ev-most.u8')) : null };
+    near: existsSync(join(dir, 'ev-near.f32')) ? readF32(join(dir, 'ev-near.f32')) : null, most: existsSync(join(dir, 'ev-most.u8')) ? readU8(join(dir, 'ev-most.u8')) : null, built: existsSync(join(dir, 'ev-built.u8')) ? readU8(join(dir, 'ev-built.u8')) : null };
   if (ev.verdict.length !== n * G.nz || ev.flip.length !== n * G.nz || ev.fold.length !== n || ev.zone.length !== n) throw new Error('the evidence is not the size of the grid');
   return ev;
 }
@@ -699,6 +703,55 @@ export function solidOutside(built, roof, G, ev, use) {
   return o;
 }
 
+const BUILT_SEEN = 9;                                           // percent of a cell in a wall, a deck or a roof piece the video SAW (tune_evidence.py BUILT_SHARE, a tenth, cut to a whole number)
+/**
+ * THE LIDAR'S ROOF COLUMNS BY THEMSELVES (--roofs out; docs/LIDAR-GATES.md B1). `holds`, the prize, the moves, the light put right and the shaving leave them alone, for the twin saw few
+ * roofs. But it saw the air under eaves and in porches, and where a lidar roof is none. The same counts, on those columns only. LEFT OUT, not seen: what the twin has as built only because
+ * it lies inside a building's walls (tune_evidence.py foot3: built by inference, nobody looked), or every solid cube of a lidar roof would be right by it.
+ * -> { columns, left (cells so left out), models: { name: { has, found, band, solid: Tally of the cells that stop as much as a wall } }, changes, weigh, walls, sky, light }
+ */
+export function roofColumns({ models, shown = Object.keys(models), pairs, roof, G, ev, use, H = null, built = null, wasSolid = null, sky = null }) {
+  const n = G.w * G.h, { nz } = G, on = use.map((u, f) => (u && roof[f] ? 1 : 0)), none = new Uint8Array(n), verdict = Uint8Array.from(ev.verdict), why = Uint8Array.from(ev.why);
+  let left = 0, columns = 0;
+  for (let f = 0; f < n; f++) if (on[f]) { columns++; if (ev.built) for (let l = 0; l < nz; l++) { const i = f * nz + l; if (verdict[i] === BUILT && ev.built[i] < BUILT_SEEN) { verdict[i] = NOT_SEEN; why[i] = 1; left++; } } }
+  const e = { ...ev, verdict, why, beside: ev.beside }, o = { columns, left, models: {}, changes: {}, weigh: null, walls: null, sky: null }, edges = edgesOf(ev);
+  Object.defineProperty(o, 'ev', { value: e });
+  for (const k of shown) {
+    const m = models[k], t = holds(m, none, G, e, on), solid = new Tally();
+    for (let f = 0; f < n; f++) if (on[f]) for (let l = 0; l < nz; l++) { const i = f * nz + l; if (!(m.arrays.mu[i] >= SOLID_MU * 0.5)) continue; const v = verdict[i] === EMPTY && !denies(ev, edges, i, thickOf(edges, m.arrays.mu[i])) ? NOT_SEEN : verdict[i]; solid.add(keyOf(ev, f), v === NOT_SEEN ? 0 : v === EMPTY ? -1 : 1, !ev.flip[i], G.dz); }
+    o.models[k] = { ...t, solid };
+  }
+  for (const [k, [a, b]] of Object.entries(pairs)) o.changes[k] = changes(models[a], models[b], G, e, on, k === 'structures' || k === 'change' ? built?.solid : null, null, k === 'change' ? wasSolid : null);
+  if (H && o.changes.change) o.weigh = weigh(o.changes.change.strata.put, o.changes.change.strata.taken, H);
+  if (built) o.walls = solidOutside(built, none, G, e, on);
+  if (sky) { const t = (o.sky = { solid: 0, air: 0, built: 0, plant: 0, unseen: 0 }), m = models.all.arrays.mu; for (let f = 0; f < n; f++) if (on[f]) for (let l = 0; l < nz; l++) { const i = f * nz + l; if (!sky[i] || !(m[i] >= SOLID_MU * 0.5)) continue; t.solid++; t[['unseen', 'plant', 'built', 'air'][verdict[i]]]++; } }
+  return o;
+}
+
+/** Those counts in words. */
+function roofsSaid(o, { ev, H }) {
+  const A = (0.5 * FT) ** 2, names = { all: 'the fused model', lidar: 'the lidar alone', change: 'the record it is to replace' };
+  say(`  THE LIDAR'S ROOF COLUMNS BY THEMSELVES (--roofs out): ${num(o.columns * A)} sq ft that the lidar calls a roof or a structure, left alone in every line above but what each source changes. ${ev.built ? `${num(o.left)} of their cells the twin has as built only for lying inside a building's walls: nobody looked, NOT COUNTED.` : 'MIND: this evidence does not say which cells are built only for lying inside a building\'s walls, so they count as right.'}`);
+  if (!o.columns) return;
+  for (const [k, m] of Object.entries(o.models)) {
+    say(`    ${names[k] || k}: ${m.has.line()}.`);
+    say(`      as solid as a wall ${num(m.solid.n)}, of them seen ${num(m.solid.judged)}: ${num(m.solid.right)} where something stands, ${num(m.solid.wrong)} IN EMPTY AIR (${pct(m.solid.wrong, m.solid.judged)}, ${m.solid.wrongShare().zones} zones); of the ${num(m.found.n)} cells there the twin saw something in it has ${pct(m.found.right, m.found.n)}; by height, false of those seen / found: ${BANDS_FT.slice(0, -1).map((_, b) => `${bandName(b)} ${pct(m.band[`has:${b}`].wrong, m.band[`has:${b}`].judged)} / ${pct(m.band[`found:${b}`].right, m.band[`found:${b}`].n)}`).join('; ')}.`);
+  }
+  for (const [k, c] of Object.entries(o.changes)) {
+    const all = DID.reduce((t, q) => t + c[q].n, 0); if (!all) continue;
+    say(`    ${WHAT[k]}: on these columns ${num(all)} cells.`);
+    for (const [q, w] of [['put', 'puts something where there was nothing'], ['taken', 'empties'], ['denser', 'makes denser'], ['thinner', 'makes thinner']]) if (c[q].n) {
+      const by = BANDS_FT.slice(0, -1).map((_, b) => [b, c.band[`${q}:${b}`]]).filter(([, t]) => t.judged).map(([b, t]) => `${bandName(b)} ${num(t.wrong)} of ${num(t.judged)}`).join('; ');
+      say(`      ${w}: ${c[q].line()}${by && (q === 'put' || q === 'taken') ? `; false of those seen by height ${by}` : ''}.`);
+    }
+    if (H && k === 'change') for (const q of ['put', 'taken']) if (c[q].n) say(`      ${q === 'put' ? 'put' : 'emptied'}, with what the twin can see taken out (how often it can say was asked off the roofs): ${trueSaid(corrected(c.strata[q], H), c.strata[q], H)}`);
+  }
+  if (o.weigh) say(`    CELL BY CELL ON THESE COLUMNS: ${o.weigh.says}${o.weigh.can ? `, right on ${among(o.weigh.right, o.weigh.lo, o.weigh.hi)} of the ${num(o.weigh.can)} of ${num(o.weigh.n)} that can be told (${o.weigh.zones} zones)` : ''}.`);
+  if (o.walls?.added) say(`    Walls the walks drew on these columns: ${num(o.walls.added)} sq ft, ${num(o.walls.inside)} within the twin's footprint and 6 in, ${num(o.walls.outside)} past it: ${num(o.walls.air)} where the twin saw air, ${num(o.walls.thing)} where it saw something, ${num(o.walls.unseen)} not seen.`);
+  if (o.sky) say(`    Solid cells of these columns the sky's file sees straight through (never shaved; the file itself may leave the lidar's roofs out): ${num(o.sky.solid)}: the twin has ${num(o.sky.air)} of them empty, ${num(o.sky.built + o.sky.plant)} with something in them, ${num(o.sky.unseen)} not seen.`);
+  if (o.light) say(`    THE LIGHT ON THE LAWN with these columns put right too, a cell off by: ${Object.entries(o.light).map(([k, v]) => `${names[k] || k} ${v.map((d) => `${p100(d.off)} (${d.day}; ${p100(d.before)} above)`).join(', ')}`).join('; ')}.`);
+}
+
 /** The cells of wall and deck the walks put in air the twin saw empty, by what else the twin saw of that square (2026-12-23): too TALL (all it saw there is lower),
  *  UNDER something (an eave, a limb: the wall drawn down from it), BESIDE a wall of the next square (drawn too thick or a little off), or neither. */
 export function wallsFalse(all, without, G, ev, use, built = null, base = null, kindOf = null) {
@@ -846,15 +899,17 @@ const LIGHT_FILES = { 'fused-bare': 'the fused model, the trees bare (mu)', 'fus
 /** Which fused cells lie in a lidar cube that has something in it where the fusing PUT the lidar (its moved trees moved, its gone ones gone): what stands there is the lidar's, thinned or shifted within the cube by the walks as may be; what stands in the others is the walks' alone. */
 function lidarHas(lidar, m, clumps, built) {
   const S = FUSE.FUSE_SUB, { w: W, h: H, cell, lat } = lidar.meta.grid, { nz } = lidar.meta.layers, cm = (cell * mercScale(lat)) / S, { kind, mu } = lidar.arrays, has = new Uint8Array(W * H * nz), to = new Map(), gone = new Set((m.meta.fused.removed || []).map((q) => q.clump));
+  const on = m.meta.fused.switches || {};      // (fuse.js's switches: a deck that keeps the lidar's roof; a moved crown that leaves some of itself behind)
   for (const q of m.meta.fused.moved || []) to.set(q.clump, [Math.round(q.east / cm), -Math.round(q.north / cm)]);
   for (let k = 0; k < W * H; k++) {
     if (gone.has(clumps.id[k])) continue;
     const [dx, dy] = to.get(clumps.id[k]) || [0, 0], hard = kind?.[k] === 1 || kind?.[k] === 4;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const c = (k % W) * S + x + dx, r = ((k / W) | 0) * S + y + dy; if (c < 0 || r < 0 || c >= W * S || r >= H * S) continue;
-      const f = r * W * S + c, q = ((r / S) | 0) * W + ((c / S) | 0), deck = hard && built && !(built.notBuilt?.[f] >= FUSE.BUILT_VERDICT_SHARE) && built.open[f] >= FUSE.BUILT_VERDICT_SHARE && built.openTop[f] > 0;
+      const f = r * W * S + c, q = ((r / S) | 0) * W + ((c / S) | 0), deck = hard && built && !on.DECK_KEEPS_ROOF && !(built.notBuilt?.[f] >= FUSE.BUILT_VERDICT_SHARE) && built.open[f] >= FUSE.BUILT_VERDICT_SHARE && built.openTop[f] > 0;
       for (let l = 0; l < nz; l++) if (mu[k * nz + l] > 0 && !(deck && mu[k * nz + l] >= SOLID_MU * 0.99)) has[q * nz + l] = 1;      // (a lidar roof the walks call a deck leaves nothing of the lidar's)
     }
+    if (on.SHIFT_LEAVES_OLD && (dx || dy)) for (let l = 0; l < nz; l++) if (mu[k * nz + l] > 0) has[k * nz + l] = 1;
   }
   return has;
 }
@@ -870,10 +925,11 @@ export async function writeLight(dir, { G, plants, sky = null, set = {} }) {
   mkdirSync(dir, { recursive: true });
   const origin = Array.isArray(plants.origin) && plants.origin.length === 2 && plants.origin.every(Number.isFinite) ? plants.origin : G.origin, { lidar, w, h, nz, z0, dz } = G, F = await patchedFuse(set), sides = await sidesOf(plants, origin, FUSE.fusedGrid(lidar.meta)), S = FUSE.FUSE_SUB;
   const base = fuseAs('lidar', lidar, plants, origin, sides, F, F), plain = fuseAs('all', lidar, plants, origin, sides, F, F), all = sky ? shavedBy(plain, sky, base) : plain, clumps = F.clumpsOf(lidar.arrays.kind, lidar.meta.grid.w, lidar.meta.grid.h), counts = {}, H = HOLDS;
+  const roofed = (f) => (base.arrays.kind[f] === 1 || base.arrays.kind[f] === 4) && !(sides.built?.notBuilt?.[f] >= FUSE.BUILT_VERDICT_SHARE);      // (a lidar roof with the walks' wall over it is still the lidar's own: fuse.js BUILT_OVER_LIDAR)
   for (const [name, m, built] of [['fused', all, sides.built], ['lidar', base, null]]) {
     const { mu, muOn = mu, kind, walk, ground } = m.arrays, has = lidarHas(lidar, m, clumps, built), out = new Uint8Array(w * h * nz), n = new Array(6).fill(0);
     for (let f = 0; f < w * h; f++) {
-      const q = (((f / w) | 0) / S | 0) * (w / S) + (((f % w) / S) | 0), roof = (kind[f] === 1 || kind[f] === 4) && walk?.[f] !== 4, wall = built && walk[f] === 4 ? built.solidTop[f] : 0, deck = built && built.open[f] > 0 && built.openTop[f] > 0 && (walk[f] === 4 || walk[f] === 5) ? Math.floor((ground[f] + built.openTop[f] - 0.01 - z0) / dz) : -1;
+      const q = (((f / w) | 0) / S | 0) * (w / S) + (((f % w) / S) | 0), roof = (kind[f] === 1 || kind[f] === 4) && (walk?.[f] !== 4 || (m.meta.fused.switches && (kind[f] === 1 || roofed(f)))), wall = built && walk[f] === 4 ? built.solidTop[f] : 0, deck = built && built.open[f] > 0 && built.openTop[f] > 0 && (walk[f] === 4 || walk[f] === 5) ? Math.floor((ground[f] + built.openTop[f] - 0.01 - z0) / dz) : -1;
       for (let l = 0; l < nz; l++) {
         const i = f * nz + l, v = mu[i], w_ = wall > 0 && z0 + l * dz < ground[f] + wall;
         out[i] = z0 + (l + 1) * dz <= ground[f] ? H.underGround : !(v > 0) ? H.nothing : (roof || w_) && v >= SOLID_MU * 0.5 ? H.built : w_ || l === deck ? H.builtPart : has[q * nz + l] ? H.lidarPlant : H.walkPlant;
@@ -941,7 +997,7 @@ export function shavedBy(m, sky, base) {
   return { ...m, arrays: { ...m.arrays, mu: a, ...(b ? { muOn: b } : {}) }, shaved: cells };
 }
 
-export async function score({ G, ev: seen, plants, against = null, only = null, lockbox = false, set = null, need = 20, draws = 8, sky = null }) {
+export async function score({ G, ev: seen, plants, against = null, only = null, lockbox = false, set = null, need = 20, draws = 8, sky = null, roofs = false }) {
   const t0 = Date.now(), secs = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
   /* the point the walks' metres are measured from: their own when they were lent from another map (shade.js) */
   const from = (p) => (Array.isArray(p.origin) && p.origin.every(Number.isFinite) && p.origin.length === 2 ? p.origin : G.origin), origin = from(plants);
@@ -963,6 +1019,10 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
   if (sky) { say(`  SHAVED BY THE SKY: ${num(all.shaved)} of its cells lie in air the walks' photos see straight through. Set beside the same model not shaved; the other sources are not asked.`); only = []; against = plants; }
   const roof = Uint8Array.from(base.arrays.kind, (k) => (k === 1 || k === 4 ? 1 : 0)), fz = all.meta.fused;
   say(`  The fusing as shipped: ${num(fz.refined)} refined, ${num(fz.added)} added, ${num(fz.trimmed)} trimmed (${num(fz.trimmedBare)} by air empty in any season), ${fz.moved.length} trees moved, ${fz.removed.length} gone, ${num(fz.structuresAdded)} of wall and ${num(fz.decksAdded)} of deck added, ${num(fz.notBuilt)} lidar built cells taken away, ground on ${num(fz.ground?.walkedCells || 0)} (${secs()}).`);
+  /* what a switch of fuse.js did (its own counts), and what the walks saw that has no place in the file (COUNT_LOST) */
+  if (fz.switches) { const c = Object.fromEntries(['unbuiltLent', 'unbuiltLeft', 'deckKept', 'airUnder', 'roofShaved', 'builtOver', 'leftBehind'].map((k) => [k, fz[k] || 0])); out.switched = { switches: fz.switches, ...c };
+    say(`  SWITCHED ON in the fusing: ${Object.entries(fz.switches).map(([k, v]) => `${k}=${v}`).join(' ')}. Of the cells of lidar built things the walks say are not there, ${num(c.unbuiltLent)} nobody looked at stay as plant (a crown beside them, or a tree the walks saw under them) and ${num(c.unbuiltLeft)} hold nothing though nobody saw them empty; decks that kept a roof ${num(c.deckKept)}; cells under a lidar roof opened ${num(c.airUnder)}, by the sky ${num(c.roofShaved)}; wall over a lidar roof ${num(c.builtOver)}; crown left where a moved tree stood ${num(c.leftBehind)}.`); }
+  if (fz.lost) { const c = (out.lost = fz.lost); say(`  WITH NO PLACE IN THE FILE, for its grid is only as wide and tall as the lidar's things: of ${num(c.boxes)} boxes of the walks' plant ${num(c.plantOff)} off its sides, ${num(c.plantOver)} standing over its top (${num(c.plantOverM3)} cubic metres); half-metre cells of wall over its top ${num(c.wallOver)}, of deck ${num(c.deckOver)}. In it, but called tree for the crown over them: ${num(c.underCrown)} cells of wall or deck.`); }
   out.fused = { refined: fz.refined, added: fz.added, trimmed: fz.trimmed, trimmedBare: fz.trimmedBare, moved: fz.moved.length, gone: fz.removed.length, structuresAdded: fz.structuresAdded, decksAdded: fz.decksAdded, notBuilt: fz.notBuilt, groundCells: fz.ground?.walkedCells || 0 };
 
   /* IS THE TWIN IN THE RIGHT PLACE ON THE MAP? The lidar's roofs, 3 ft and more in from their edge (the eaves hang over
@@ -1138,6 +1198,11 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
       say(`    BOTH WAYS${k === 'change' ? ', against the record it is to replace' : ''} (${out.both[k].draws} draws of the truth: what the twin saw as it saw it, of the other changed cells as many false as the corrected shares say; it cannot tell ${p0(out.both[k].unsure)} of the ${num(out.both[k].cells)}): ${bothSaid(out.both[k], k === 'change' ? 'this record' : 'the fused model', k === 'change' ? 'the other' : 'the lidar alone')} (${secs()}).`);
     }
   }
+  if (roofs) {
+    const shown_ = ['all', 'lidar', 'change'].filter((k) => models[k]), o = (out.roofs = roofColumns({ models, shown: shown_, pairs: Object.fromEntries(does.map((k) => [k, pairs[k]])), roof, G, ev, use, H, built: sides.built, wasSolid, sky }));
+    if (at.length) { const none = new Uint8Array(n); o.light = Object.fromEntries(shown_.filter((k) => L[k]).map((k) => { const r = lightOf(putRight(models[k], none, G, o.ev, use, { fuse: F, models: shown_.map((q) => models[q]) }), xy, origin); return [k, DAYS.map(([day], d) => ({ day, off: meanGap(L[k].as[d], r[d]), before: out.light[k][d].off }))]; })); }
+    roofsSaid(o, { ev, H });
+  }
   if (out.light) {
     const a = out.light.all, b = out.light.lidar;
     say(`  IN SHORT, as the twin saw it (bent by what it can see; the card below is not): ${out.sources.boxes ? `of the plant the walks put where the lidar has none, the twin could see ${pct(out.sources.boxes.put.judged, out.sources.boxes.put.n)}, and ${pct(out.sources.boxes.put.wrong, out.sources.boxes.put.judged)} of that is false (20% or less is the mark), by how much it stops ${pct(out.sources.boxes.put.wrongBy, out.sources.boxes.put.wrongBy + out.sources.boxes.put.rightBy)}${out.sources.boxes.put.thin ? ' [THIN: cannot say]' : ''}; ` : ''}the fused model's light on a lawn cell is off by ${a.map((o) => `${p100(o.off)} (${o.day})`).join(' and ')}, the lidar alone's by ${b.map((o) => p100(o.off)).join(' and ')} (20% better is the mark). ${secs()}.`);
@@ -1163,6 +1228,7 @@ function cardOf({ out, did, H, held, than, against, mind = [] }) {
   card.push(`    All it holds: ${['all', 'lidar'].map((k) => `${k === 'all' ? 'the fused model' : 'the lidar alone'} ${held[k].says ? `at least ${p0(held[k].lo)} FALSE of the ${p0(held[k].can / held[k].n)} it can tell` : 'cannot say'}`).join('; ')} (if its empties are right; the gaps among branches it can hardly tell).`);
   const light = (o, mine, other) => o.days.map(({ day, right: r, false: f, all }) => { const g = [r, f].filter(Boolean).map((q) => q.gain), lo = Math.min(...g.map((x) => x[1])), hi = Math.max(...g.map((x) => x[2])); if (Math.max(Math.abs(lo), Math.abs(hi)) < 0.0025) return `${day} no difference to speak of (under a quarter of a point either way)`; return `${day} ${lo > 0 ? `${mine} is the nearer` : hi < 0 ? `${other} is the nearer` : 'cannot say which is nearer'} (a cell's error ${lo > 0 ? 'less' : hi < 0 ? 'more' : 'between less'} by ${lo > 0 ? `${p100(lo)} to ${p100(hi)}` : hi < 0 ? `${p100(-hi)} to ${p100(-lo)}` : `${p100(hi)} and more by ${p100(-lo)}`}; nearer for sure on ${p100(all.nearer)}% of the lawn, farther on ${p100(all.farther)}%)`; }).join('; ');
   if (out.both.walks) card.push(`    The lawn's light both ways: ${light(out.both.walks, 'the fused model', 'the lidar alone')}.`);
+  if (out.roofs?.columns) card.push(`    On the lidar's roof columns, solid cells in air seen empty: ${Object.entries(out.roofs.models).map(([k, m]) => `${{ all: 'the fused model', lidar: 'the lidar alone', change: 'the other' }[k]} ${num(m.solid.wrong)} of ${num(m.solid.judged)} seen`).join(', ')}${out.roofs.weigh ? `; cell by cell there this one is ${out.roofs.weigh.says}` : ''}.`);
   if (against) card.push(`    AGAINST THE RECORD IT IS TO REPLACE: ${!than ? 'the same model' : `cell by cell ${than.says === 'better' ? 'BETTER' : than.says === 'worse' ? 'WORSE' : than.says}${/^(better|worse)$/.test(than.says) && than.can < LITTLE * than.n ? ' WHERE IT CAN TELL, WHICH IS LITTLE' : ''}${than.says === 'cannot say' ? ` (${num(than.seen)} of the ${num(than.n)} cells seen where it can tell, in ${than.zones} zones)` : `, right on ${among(than.right, than.lo, than.hi)} of what can be told, ${p0(than.can / than.n)} of the ${num(than.n)} cells`}${out.both.change ? `; the light: ${light(out.both.change, 'this one', 'the other')}` : ''}`}.`);
   return card;
 }
@@ -1281,6 +1347,23 @@ async function shedTest(assert) {
   { const log = console.log, sky = new Uint8Array(G.w * G.h * G.nz); console.log = () => {}; let a, b; try { a = await score({ G, ev, plants, sky, draws: 0 }); sky.fill(100); b = await score({ G, ev, plants, sky, draws: 0 }); } finally { console.log = log; }
     assert.equal(a.compare.says, 'the same', 'a sky that sees through nothing shaves nothing'); assert.ok(b.sources.change.taken.n > 0 && b.sources.change.put.n === 0, 'a sky that sees through all of it leaves nothing but the roofs'); }
   const log = console.log; let o, gone; console.log = () => {}; try { o = await score({ G, ev, plants, only: ['structures'], draws: 0 }); gone = await score({ G, ev, plants: { ...plants, structures: null }, against: plants, only: ['seenHigh'], draws: 0 }); } finally { console.log = log; rmSync(dir, { recursive: true }); }
+  /* THE LIDAR'S ROOF COLUMNS BY THEMSELVES (--roofs out): the roof that is none, 13 by 13 ft, 3 layers the twin can say of. Nothing else in the score sees it; a changed number of fuse.js (the record beside itself) is seen there and there
+     alone; what the twin has as built only for lying inside walls is not counted; and every other line stays as it was */
+  {
+    const all = [], count = [], plain = [], byWalls = { ...ev, verdict: Uint8Array.from(ev.verdict), built: Uint8Array.from(ev.verdict, (v) => (v === BUILT ? 100 : 0)) }; let q, p, w;
+    for (let f = 0; f < m; f++) { const e = ((f % G.w) + 0.5) / 2 - W / 2, nn = H / 2 - (((f / G.w) | 0) + 0.5) / 2; if (e > 8 && e < 9 && nn > -4 && nn < 0) byWalls.verdict.fill(BUILT, f * nz + 1, f * nz + 4); }
+    console.log = (s) => plain.push(s); try { p = await score({ G, ev, plants, only: ['structures'], draws: 0 }); console.log = (s) => all.push(s); q = await score({ G, ev, plants, only: ['structures'], draws: 0, roofs: true });
+      console.log = (s) => count.push(s); w = await score({ G, ev: byWalls, plants, against: plants, only: ['seenHigh'], draws: 0, roofs: true, set: { UNBUILT_BY_LOOK: 1 } }); } finally { console.log = log; }
+    const bare_ = ({ at, roofs, card, ...rest }) => JSON.stringify(rest);
+    const cut = (a) => a.filter((s) => !/ROOF COLUMNS|roof columns|columns|^ {6}(puts|empties|makes)|^ {4}(the fused model|the lidar alone): [\d,]+ cells|^ {6}as solid/.test(s)).map((s) => s.replace(/\(?\d+ s\)?/g, '')), same_ = cut(plain).filter((s) => !cut(all).includes(s));
+    assert.ok(same_.length === 0 && !plain.some((s) => /ROOF COLUMNS/.test(s)) && p.roofs === undefined && bare_(q) === bare_(p), `the roofs' table changes another number: ${JSON.stringify(same_)}`);
+    assert.equal(q.models.lidar.has.wrong, 0, 'the lidar\'s false roof is seen by no other count');
+    assert.ok(q.roofs.models.lidar.solid.wrong === 192 && q.roofs.models.all.solid.n === 0 && q.roofs.models.all.has.wrong === 192, `a lidar roof that is none, in its own table: ${JSON.stringify(q.roofs.models.lidar.solid)}`);
+    assert.ok(w.roofs.left === 48 && w.roofs.models.lidar.solid.wrong === 144 && w.roofs.changes.change.taken.right === 144 && w.roofs.changes.change.taken.wrong === 0 && w.fused.notBuilt === 64, `and the shrub left in its place, emptied by a switch of fuse.js: ${JSON.stringify([w.roofs.left, w.roofs.models.lidar.solid, w.roofs.changes.change?.taken])}`);
+    assert.ok([...all, ...count].every((s) => s.length < 890) && count.some((s) => /SWITCHED ON in the fusing: UNBUILT_BY_LOOK=1/.test(s)) && w.card.length <= 9 && w.card.some((s) => /roof columns/.test(s)), 'its lines');
+    assert.deepEqual(setOf('roofs=1,itself=1,air_under_roof=1'), { set: { AIR_UNDER_ROOF: '1' }, roofs: true, itself: true }); assert.deepEqual(setOf(null), { set: null, roofs: false, itself: false }); assert.deepEqual(setOf('roofs=1'), { set: null, roofs: true, itself: false });
+    if (process.argv.includes('--show')) for (const s of count.filter((s) => /SWITCHED|ROOF COLUMNS|COLUMNS|columns|as solid/.test(s))) console.log(s);
+  }
   const c = o.sources.structures;
   assert.ok(c.put.right > 90 && c.put.wrong === 0 && c.thinner.right > 150 && c.thinner.wrong === 0, `a shed rightly added: ${JSON.stringify([c.put, c.thinner])}`);
   { const t = gone.sources.change.taken; assert.ok(t.right === 0 && t.wrong === c.put.right && gone.compare.says !== 'better', `a true shed taken away, rims and all: ${JSON.stringify([t, c.put.right])}`); }
@@ -1536,6 +1619,13 @@ async function selftest() {
   console.log(`tune-score: ok (what the twin can see, taken out: the truth outside the bounds ${sight.miss} times in ${sight.asked}; the better of two records called better ${sight.called.better.better} times in 12 and never worse)`);
 }
 
+/** --set as given -> { set: fuse.js's own numbers, roofs, itself: the scorecard's own two words }. */
+export function setOf(text) {
+  const set = text ? Object.fromEntries(text.split(',').map((x) => { const [k, v] = x.split('='); return [k.toUpperCase(), v]; })) : null, mine = {};
+  for (const k of ['ROOFS', 'ITSELF']) if (set && k in set) { if (set[k] !== '0' && set[k] !== '1') throw new Error(`--set ${k.toLowerCase()}=1, or 0`); mine[k] = set[k] === '1'; delete set[k]; }
+  return { set: set && (Object.keys(set).length || !Object.keys(mine).length) ? set : null, roofs: !!mine.ROOFS, itself: !!mine.ITSELF };
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const opt = (name) => { const i = rest.indexOf(name); if (i < 0) return null; const v = rest[i + 1]; rest.splice(i, 2); return v; };
@@ -1544,7 +1634,9 @@ async function main() {
   if (cmd === 'yard') { await writeYard(rest[0]); return; }
   if (cmd === 'grid') { if (rest.length < 2) throw new Error('grid <out dir> <walk folder or id>'); return gridFromBuckets(rest[0], rest[1]); }
   if (cmd === 'score') {
-    const only = opt('--only'), set = opt('--set'), need = opt('--need'), draws = opt('--draws'), against = opt('--against'), lockbox = flag('--lockbox-only') ? 'only' : flag('--lockbox'), skyf = opt('--sky');
+    const only = opt('--only'), set = opt('--set'), need = opt('--need'), draws = opt('--draws'), against = opt('--against'), lockbox = flag('--lockbox-only') ? 'only' : flag('--lockbox'), skyf = opt('--sky'), rf = opt('--roofs');
+    if (rf != null && rf !== 'own' && rf !== 'out') throw new Error('--roofs own, or out');
+    const mine = setOf(set);
     const [gd, ed, pl, outFile] = rest;
     if (rest.length !== 4 || rest.some((x) => x.startsWith('--'))) throw new Error('score <grid dir> <evidence dir> <plants record or run folder> <out json>');
     for (const [k, v] of [['--need', need], ['--draws', draws]]) if (v != null && !(Number(v) >= 0)) throw new Error(`${k}: a number, 0 or more`);
@@ -1552,7 +1644,7 @@ async function main() {
     const odd = (list || []).filter((k) => !SOURCES.includes(k));
     if (odd.length) throw new Error(`--only: ${SOURCES.join(', ')}`);
     const G = await readGrid(gd), ev = readEvidence(ed, G), sky = skyf ? new Uint8Array(readFileSync(skyf)) : null; if (sky && sky.length !== G.w * G.h * G.nz && sky.length !== 2 * G.w * G.h * G.nz) throw new Error('--sky: not of this grid');
-    const out = await score({ sky, G, ev, plants: readPlants(pl), against: against ? readPlants(against) : null, only: list, lockbox, set: set ? Object.fromEntries(set.split(',').map((x) => { const [k, v] = x.split('='); return [k.toUpperCase(), v]; })) : null, ...(need ? { need: Number(need) } : {}), ...(draws ? { draws: Number(draws) } : {}) });
+    const out = await score({ sky, G, ev, plants: readPlants(pl), against: mine.itself ? readPlants(pl) : against ? readPlants(against) : null, only: list, lockbox, set: mine.set, roofs: rf === 'out' || mine.roofs, ...(need ? { need: Number(need) } : {}), ...(draws ? { draws: Number(draws) } : {}) });
     writeFileSync(outFile, JSON.stringify(out));
     return;
   }

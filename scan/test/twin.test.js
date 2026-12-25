@@ -121,3 +121,9 @@ const PART_OK = (n) => PART_RE.test(n);
   assert.ok(w.weak && w.label === 'terrain' && readCloud(parts.find((p) => p.name === 'weak-0000.bin').body).length === 1);
 }
 console.log('twin labels: ok');
+// a corner sighted well off the lidar's own height counts for less (roof-corner.js EAVE_REFUSES): its weight is kept with the walk, or the fit after it would not know; and a mark with none has no such word
+{ const { newLocate, mark } = await import('../lib/locate.js'), { fitAt } = await import('../lib/align.js'), L = newLocate(), hit = (u, v, w) => ({ position: { x: u, y: 3, z: -v }, distance: 5, type: 'ROOF', w });
+  mark(L, { id: 'A', kind: 'ref', map: [0, 0] }, hit(0, 0), 5); mark(L, { id: 'B', kind: 'ref', map: [10, 0] }, hit(10, 0), 5); mark(L, { id: 'C', kind: 'ref', map: [5, 8] }, hit(5, 9, 0.2), 5);
+  const M = JSON.parse(JSON.stringify(liveOf(L, null).marks)); assert.deepEqual(M.map((m) => m.w), [undefined, undefined, 0.2]); assert.ok(!('w' in M[0]));
+  assert.ok(Math.abs(fitAt(M, 5).ty) < Math.abs(fitAt(M.map((m) => ({ ...m, w: undefined })), 5).ty), 'and the fit after the walk reads it'); }
+console.log('twin (a corner\'s weight kept): ok');

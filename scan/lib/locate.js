@@ -11,8 +11,8 @@
  * Node tests it. Positions here are session {x, y, z} or level [u, v]; map points are [e, n].
  */
 import { level, levelDist } from './frames.js';
-import { apply, unapply, fitAt } from './align.js';
-import { goodPart, agreement as pairAgreement } from './refkeep.js';
+import { apply, unapply, fitAt, fitRigid, walkWeight } from './align.js';
+import { goodPart, allowedOf, agreement as pairAgreement } from './refkeep.js';
 import { geoPrior, geoFit } from './geo.js';
 
 export const FIX_REACH = 20;   // m of walk a lidar fix stands for
@@ -61,7 +61,7 @@ export function mark(L, ref, hit, odo) {
   // tol: how far the map's own corner may be from the real one (refkeep.js allowedOf): the roof corner's `within` when
   // the returns pinned its sides, else 0.7 x the lidar's return spacing (L.spacing, set by the page), else unknown
   const w = ref.roof?.within, tol = Number.isFinite(w) ? w : Number.isFinite(ref.tol) ? ref.tol : Number.isFinite(L.spacing) ? +(0.7 * L.spacing).toFixed(2) : null;
-  const m = { id: ref.id, kind: ref.kind || 'ref', map: ref.map, ar: level(hit.position), y: hit.position.y, odo, aim: hit.distance ?? null, by: hit.type || null, tol };
+  const m = { id: ref.id, kind: ref.kind || 'ref', map: ref.map, ar: level(hit.position), y: hit.position.y, odo, aim: hit.distance ?? null, by: hit.type || null, tol, ...(Number.isFinite(hit.w) ? { w: hit.w } : {}) };      // (w: a corner sighted well off the lidar's own height counts for less; roof-corner.js EAVE_REFUSES)
   L.marks.push(m);
   return m;
 }
@@ -84,6 +84,12 @@ export function mark(L, ref, hit, odo) {
    not throwing away other data"). Both stay in the fit; align.js fitAt already counts a mark for less the farther
    back in the walk it was made, so the fresh one rules from where it was made on, and the first still places the
    stretch of the walk it was made in (refkeep.js placeWalk does the same for the reference). */
+/* A CORNER THAT DISAGREES COUNTS FOR LESS, NOT FOR NOTHING (2026-12-25; docs/LIDAR-GATES.md row 19). true: with three corners or more, one that does not
+   agree with the rest is weighed by how far off it stands, 1 / (1 + (off / allowed)^2), and never counts for more than that share of what the LIGHTEST of
+   the agreeing ones does at that moment (R1, 9 ft off, sighted last, must not rule, nor turn the walk about the last good one: the walk of 2026-11-15): 2 ft
+   off, a third; 20 ft off, half a hundredth. It is still asked for
+   again. false: left out, as it was. The way back: false, and a scan deploy. */
+export const CORNER_WEIGHS = false;
 function agreeing(L) {
   const refs = L.marks.filter((m) => m.kind === 'ref');
   if (L._agree?.n === L.marks.length) return L._agree;
@@ -99,6 +105,7 @@ function agreeing(L) {
       // the points that agree, every mark of each (a corner sighted again keeps its first mark: see above)
       const keep = new Set(g.ids);
       out = { n: L.marks.length, refs: refs.filter((m) => keep.has(m.id)), left: g.left };
+      if (L.weighs ?? CORNER_WEIGHS) out.doubted = refs.filter((m) => !keep.has(m.id)).map((m) => { const [e, n] = apply(g.T, m.ar), d = Math.hypot(e - m.map[0], n - m.map[1]) / allowedOf(m); return { m, share: 1 / (1 + d * d) }; });
     }
   }
   L._agree = out;
@@ -108,7 +115,13 @@ const refMarks = (L) => agreeing(L).refs;
 /** The ids of the marked references left out of the fit for disagreeing with the others. */
 export const leftOutOf = (L) => agreeing(L).left;
 /** The references' fit for a moment of the walk, or null before two different references are marked. */
-export const refFit = (L, odo) => fitAt(refMarks(L), odo);
+export const refFit = (L, odo) => {
+  const { refs, doubted = [] } = agreeing(L);
+  const T = fitAt(refs, odo);
+  if (!T || !doubted.length) return T;
+  const pairs = refs.map((m) => ({ ar: m.ar, map: m.map, w: walkWeight(odo - m.odo) * (m.w ?? 1) })), least = Math.min(...pairs.map((p) => p.w));
+  return fitRigid([...pairs, ...doubted.map(({ m, share }) => ({ ar: m.ar, map: m.map, w: Math.min(walkWeight(odo - m.odo), least) * share * (m.w ?? 1) }))], { scaled: T.s !== 1 });      // (the size is for the corners that agree to say: the doubted one, a third and far off, had two of them 1 ft short read as a phone 2% short, 2.5 ft at 100 ft)
+};
 
 /* -------------------------------------------------------- the depth cloud */
 

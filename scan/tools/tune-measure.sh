@@ -22,15 +22,17 @@
 #                         with graph= the walks' own photos too, for the densities to be fitted on. The skyframes run must be of 2026-12-24 or later (its sky block by block)
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
 #   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
-#   tune-measure.sh lay [plans=<run>]   all of it as the map's update does it (lay-walks.sh), kept as a graph
-#   (graph=<run> beside ground's words: the walks as that has them)
+#                         new=<words, joined by +> as it is against the steps on trial of twin-onref.mjs (byshape, halfwalk, twocorners; docs/LIDAR-GATES.md rows 1 and 20); spoil=yes beside it: the trial's walks with every
+#                         corner's place on the map moved 10 ft, each its own way; other=<a walk of ANOTHER lot> beside it: the trial's walks asked of THAT lot's reference, where every one must be refused
+#   tune-measure.sh lay [plans=<run>] [new=<words>]   all of it as the map's update does it (lay-walks.sh), kept as a graph (new=farties: photo_ties.py's `again`)
+#   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
 # Any of them: selftest=yes, the tool proved on its made-up yards first.
 # learn: the walks the ground rule is read from: as the pack has them, or moved again by the bench's own mover with the
 # old pictures' grids put back (mend), or put back and the rest left out (drop). made= must be a map made the same way.
 set -uo pipefail
 WHAT="$1"; shift
-CLEAN=""; TIE=""; PLACED=""; MADE=""; LEARN=drop; LEVEL=""; SURE=""; RULE=""; EVID=""; ONLY=""; AIRR=""; PHOTO=""; LOCKBOX=""; BENT=""; SELF=""
+CLEAN=""; TIE=""; PLACED=""; MADE=""; LEARN=drop; LEVEL=""; SURE=""; RULE=""; EVID=""; ONLY=""; AIRR=""; PHOTO=""; LOCKBOX=""; BENT=""; SELF=""; ASIDE=()
 if [ "$WHAT" = graph ]; then
   GRIDS=yes; KN=(); TRY=(); for w in "$@"; do case "$w" in try=*) TRY+=("${w#try=}") ;; ties=*) node scan/tools/tune-r2.mjs get got "ties-${w#*=}.npz" > /dev/null || exit 1; KN+=(--ties "got/ties-${w#*=}.npz") ;; grids=no) GRIDS="" ;; anyway=yes) KN+=(--anyway) ;; selftest=yes) python -I scan/tools/walk_graph.py --selftest 2>&1 | tail -3 | cut -c1-890 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
   ARGS=(); [ -n "${ASKED:-}" ] || WALKS="$FIVE"
@@ -86,23 +88,29 @@ if [ "$WHAT" = photos ]; then
   [ ${#PL[@]} -gt 0 ] && python -I scan/tools/tune_ties.py "ties-$RUN.npz" "${PL[@]}" 2>&1 | cut -c1-890; exit 0
 fi
 if [ "$WHAT" = plans ]; then
-  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; T=""; for w in "$@"; do case "$w" in ties=*) T="${w#*=}" ;; esac; done; [[ "$T" =~ ^[a-z0-9]{1,20}$ ]] || { echo "ties=<run>"; exit 1; }
-  node scan/tools/tune-r2.mjs get got "ties-$T.npz" > /dev/null || exit 1; mkdir -p plan-now plan-sized; IDS=()
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; T=""; NEWS=""; SPOIL=""; OTHER=""; for w in "$@"; do case "$w" in ties=*) T="${w#*=}" ;; new=*) NEWS="${w#*=}" ;; spoil=yes) SPOIL=yes ;; other=*) OTHER="${w#*=}" ;; esac; done; [[ "$T" =~ ^[a-z0-9]{1,20}$ ]] || { echo "ties=<run>"; exit 1; }
+  node scan/tools/tune-r2.mjs get got "ties-$T.npz" > /dev/null || exit 1; mkdir -p plan-now plan-sized; IDS=(); TWO=sized; REF=""; [ -n "$NEWS" ] && TWO=new
+  if [ -n "$OTHER" ]; then node scan/tools/twin-r2.mjs parts "$OTHER" other-lot meta.json > /dev/null; node --input-type=module -e 'import { readFileSync, writeFileSync } from "node:fs"; import { BUCKET, readObject } from "./scan/tools/twin-r2.mjs"; const b = await readObject(BUCKET, `refs/${JSON.parse(readFileSync("other-lot/meta.json", "utf8")).map}.bin`); if (!b) process.exit(1); writeFileSync("other-lot.bin", b);' 2> /dev/null || { echo "the other lot has no reference"; exit 1; }; REF=other-lot.bin; fi
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; IDS+=("$W")
-    for P in now sized; do rm -f "raw-$W/onref.json"; echo "$W, $P:"; PLAN_SIZED=$([ $P = sized ] && echo yes || echo no) node scan/tools/twin-onref.mjs --plan "raw-$W" 2>&1 | cut -c1-330; mkdir -p "plan-$P/$W"; [ -f "raw-$W/onref.json" ] && cp "raw-$W/onref.json" "plan-$P/$W/onref.json"; done
+    if [ -n "$NEWS" ]; then cp "raw-$W/live.json" live-was.json; fi
+    for P in now "$TWO"; do rm -f "raw-$W/onref.json"; echo "$W, $P:"; ON=(); SZ=$([ $P = sized ] && echo yes || echo no); TN=""; if [ -n "$NEWS" ]; then SZ=yes; [ $P = new ] && TN="${NEWS//+/ }"; fi
+      if [ $P = new ] && [ -n "$REF" ]; then ON=("$REF"); fi
+      if [ $P = new ] && [ -n "$SPOIL" ]; then node -e 'const f = require("fs"), p = process.argv[1], L = JSON.parse(f.readFileSync(p)), by = new Map(); for (const m of L.marks || []) if (m.map) { if (!by.has(m.id)) by.set(m.id, by.size); const a = 2.4 * by.get(m.id) + 0.7; m.map = [m.map[0] + 3.05 * Math.cos(a), m.map[1] + 3.05 * Math.sin(a)]; } f.writeFileSync(p, JSON.stringify(L)); console.log(`  (${by.size} corners each moved 10 ft)`);' "raw-$W/live.json"; fi
+      PLAN_SIZED=$SZ TUNE_NEW="$TN" node scan/tools/twin-onref.mjs --plan "raw-$W" "${ON[@]}" 2>&1 | cut -c1-330; mkdir -p "plan-$P/$W"; [ -f "raw-$W/onref.json" ] && cp "raw-$W/onref.json" "plan-$P/$W/onref.json"; done
+    if [ -n "$NEWS" ]; then mv live-was.json "raw-$W/live.json"; fi
   done
   echo "=============================================================="
-  python -I scan/tools/tie_plans.py "got/ties-$T.npz" . now,sized "${IDS[@]}" 2>&1 | cut -c1-600
-  tar -cf "plans-$RUN.tar" plan-now plan-sized; node scan/tools/tune-r2.mjs put "plans-$RUN.tar"; exit 0
+  python -I scan/tools/tie_plans.py "got/ties-$T.npz" . "now,$TWO" "${IDS[@]}" 2>&1 | cut -c1-600
+  tar -cf "plans-$RUN.tar" plan-now "plan-$TWO"; node scan/tools/tune-r2.mjs put "plans-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=(); FROM=""
-  for w in "$@"; do case "$w" in plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; esac; done      # (each walk starting where that run's plan-sized has it)
+  for w in "$@"; do case "$w" in new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; esac; done      # (each walk starting where that run's plan-sized has it)
   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
-    if [ -n "$FROM" ]; then rm -f "raw-$W/onref.json"; [ -f "plan-sized/$W/onref.json" ] && cp "plan-sized/$W/onref.json" "raw-$W/onref.json"; fi
+    if [ -n "$FROM" ]; then rm -f "raw-$W/onref.json"; P=plan-sized; [ -d plan-new ] && P=plan-new; [ -f "$P/$W/onref.json" ] && cp "$P/$W/onref.json" "raw-$W/onref.json"; fi
     [ -d "pics/m1-$W" ] && mv "pics/m1-$W"/* "raw-$W/"; rm -f "raw-$W"/weak-* "raw-$W"/weaklabels-*; mv "raw-$W" "m1-$W"; DS+=("m1-$W")
   done; rm -rf pics
   echo "=============================================================="
@@ -135,7 +143,7 @@ if [ "$WHAT" = skycells ]; then   # the twin's own frames' looks at the sky aske
   tar -cf "skyhigh-$RUN.tar" skyhigh; node scan/tools/tune-r2.mjs put "skyhigh-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made maps' against the pictures' (tune_gap.py)
-  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); LAID=(); THIN=(); CROSS=(); CARRY=(); SLIDE=""; WHO=""; ROOF=""; WALLS=""; TOPS=""; BESIDE=""; declare -A FROM=() SETS=() OF=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; lay=*) LAID+=("${w#*=}") ;; thin=*) THIN+=("${w#*=}") ;; cross=*) CROSS+=("${w#*=}") ;; carry=*) CARRY+=("${w#*=}") ;; slide=*) SLIDE="${w#*=}" ;; who=*) WHO="${w#*=}" ;; roof=*) ROOF="${w#*=}" ;; walls=*) WALLS="${w#*=}" ;; tops=*) TOPS="${w#*=}" ;; beside=*) BESIDE="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); LAID=(); THIN=(); CROSS=(); CARRY=(); SLIDE=""; WHO=""; ROOF=""; WALLS=""; TOPS=""; BESIDE=""; ONROOF=""; FAR=(); declare -A FROM=() SETS=() OF=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; lay=*) LAID+=("${w#*=}") ;; thin=*) THIN+=("${w#*=}") ;; cross=*) CROSS+=("${w#*=}") ;; carry=*) CARRY+=("${w#*=}") ;; slide=*) SLIDE="${w#*=}" ;; who=*) WHO="${w#*=}" ;; roof=*) ROOF="${w#*=}" ;; walls=*) WALLS="${w#*=}" ;; tops=*) TOPS="${w#*=}" ;; beside=*) BESIDE="${w#*=}" ;; roofs=out) ONROOF=yes ;; far=1) FAR=(--far 1) ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
   # (dense=yes: how dense the walks' own plant is, bare, of the first map, by the twin's frames and by the walks' photos, and no comparing of maps; with no sky=, on a lot with no twin, by the photos alone)
   [ -z "$SK" ] && [ -n "$GRAPH${READ:-}" ] && { ALONE=yes; SK=none; EV=none; TIE=none; }
   TIE="${TIE:-$CLEAN}"; [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$SK" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{0,20}$ ]] || { echo "made=<map>+<map>.. sky=<skyframes run> tie=<run> evidence=<score run> [graph=<run>]"; exit 1; }
@@ -218,16 +226,18 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
     python -I scan/tools/tune_walls.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890
     if [ -n "${ALONE:-}" ]; then LOOK="${TUNE[1]:-}"; W=(); [ -n "$LOOK" ] || { echo "photos= or graph= is needed"; exit 1; }; else LOOK="got/skyframes-$SK.npz"; W=(--twin-map "got/$TIE-twin-map.json"); fi
     A=(); for M in ${WALLS//+/ }; do [ -f "light-$M/light.json" ] || { echo "no such map: $M"; exit 1; }; P="${FROM[$M]:-${FROM[${OF[$M]:-none}]:-}}"; [ -n "$P" ] || { echo "the record $M was made from is not here"; exit 1; }
-      V="${SETS[$M]:-${SETS[${OF[$M]:-none}]:-}}"; S=(); [ -n "$V" ] && S=(--set "$V"); node --max-old-space-size=8000 scan/tools/tune-walls.mjs grid "light-$M=$P" "${S[@]}" 2>&1 | cut -c1-890; [ -f "light-$M/light-walls-base.f32" ] || exit 1; A+=(--map "$M" "light-$M"); done
+      V="${SETS[$M]:-${SETS[${OF[$M]:-none}]:-}}"; S=(); [ -n "$V" ] && S=(--set "$V"); [ -n "$ONROOF" ] && S+=(--roofs out); node --max-old-space-size=8000 scan/tools/tune-walls.mjs grid "light-$M=$P" "${S[@]}" 2>&1 | cut -c1-890; [ -f "light-$M/light-walls-base.f32" ] || exit 1; A+=(--map "$M" "light-$M"); done
+    [ -n "$ONROOF" ] && W+=(--roofs); PW=(); [ -n "$ONROOF" ] && PW=(--roofs)
     echo "=== THE WALKS' WALLS AND DECKS"; timeout 7200 python -I -u scan/tools/tune_walls.py "$LOOK" grid $E_ "walls-$RUN.json" "${A[@]}" "${W[@]}" 2>&1 | cut -c1-890
-    [ -z "${ALONE:-}" ] && [ ${#TUNE[@]} -gt 0 ] && { echo "=== THE SAME BY THE WALKS' OWN PHOTOS"; timeout 7200 python -I -u scan/tools/tune_walls.py "${TUNE[1]}" grid $E_ "walls-$RUN-photos.json" "${A[@]}" 2>&1 | cut -c1-890; }
+    [ -z "${ALONE:-}" ] && [ ${#TUNE[@]} -gt 0 ] && { echo "=== THE SAME BY THE WALKS' OWN PHOTOS"; timeout 7200 python -I -u scan/tools/tune_walls.py "${TUNE[1]}" grid $E_ "walls-$RUN-photos.json" "${A[@]}" "${PW[@]}" 2>&1 | cut -c1-890; }
     for J in "walls-$RUN.json" "walls-$RUN-photos.json"; do [ -f "$J" ] && node scan/tools/tune-r2.mjs put "$J"; done; [ -f "walls-$RUN.json" ] || exit 1
+    # (roofs=out beside walls=, 2026-12-25: the walls the fusing drops because the lidar has a roof there told by themselves, and a map fused with built_over_lidar=1 told with a place of their own; far=1 beside tops=yes: what stands far from the lidar's outline in a column of its own)
     # (tops=yes beside walls=: how those walls and decks were made, the false pieces beside those that stand (tune_tops.py), of each map made with study=default+tops; beside=<a run with tops=yes on the other lot>: the two lots together. The out file says where: private)
     [ -n "$TOPS" ] || exit 0
     if [ -n "${ALONE:-}" ]; then J=(--judge "photos=walls-$RUN.json"); else J=(); [ -f "walls-$RUN-photos.json" ] && J=(--judge "photos=walls-$RUN-photos.json"); J+=(--judge "captures=walls-$RUN.json"); fi
     echo "=== HOW THEY WERE MADE"
-    timeout 3600 python -I -u scan/tools/tune_tops.py read "tops-$RUN.json" grid $E_ "${T[@]}" "${J[@]}" 2>&1 | cut -c1-890; [ -f "tops-$RUN.json" ] || exit 1; node scan/tools/tune-r2.mjs put "tops-$RUN.json"
-    if [ -n "$BESIDE" ]; then echo "=== THE TWO LOTS TOGETHER"; python -I -u scan/tools/tune_tops.py pool "got/tops-$BESIDE.json" "tops-$RUN.json" 2>&1 | cut -c1-890; fi
+    timeout 3600 python -I -u scan/tools/tune_tops.py read "tops-$RUN.json" grid $E_ "${T[@]}" "${J[@]}" "${FAR[@]}" 2>&1 | cut -c1-890; [ -f "tops-$RUN.json" ] || exit 1; node scan/tools/tune-r2.mjs put "tops-$RUN.json"
+    if [ -n "$BESIDE" ]; then echo "=== THE TWO LOTS TOGETHER"; python -I -u scan/tools/tune_tops.py pool "got/tops-$BESIDE.json" "tops-$RUN.json" "${FAR[@]}" 2>&1 | cut -c1-890; fi
     exit 0
   fi
   if [ -n "$SLIDE$WHO" ]; then
@@ -253,7 +263,7 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
   judge_ "got/skyframes-$SK.npz" --twin-map "got/$TIE-twin-map.json" "${TUNE[@]}"; exit 0
 fi
 GRAPH=""
-for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
 if [ "$WHAT" = saves ]; then   # which save the walks are tied to, and what lies past its line (map-saves.mjs); made=<map name>
   npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
   node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-200
@@ -301,7 +311,7 @@ case "$WHAT" in
     pack; five; raws $IDS; made; moved
     PL=(); RW=(); MD=(); for W in $IDS; do get got "walk-$W-$PLACED.npz"; PL+=("got/walk-$W-$PLACED.npz"); RW+=("raw-$W"); [ -d "mend-$W" ] && MD+=("mend-$W"); done
     node scan/tools/lidar-built.mjs "m1-$PACK" m1-lidar.json | cut -c1-300
-    MORE=(); [ ${#MD[@]} -gt 0 ] && MORE+=(--mend "${MD[@]}"); [ -n "$SURE" ] && MORE+=(--sure "$SURE"); [ -n "$LEVEL" ] && MORE+=("$LEVEL")
+    MORE=("${ASIDE[@]}"); [ ${#MD[@]} -gt 0 ] && MORE+=(--mend "${MD[@]}"); [ -n "$SURE" ] && MORE+=(--sure "$SURE"); [ -n "$LEVEL" ] && MORE+=("$LEVEL")
     [ -n "$RULE" ] && { get got "tune-ground-$RULE.json"; MORE+=(--lockbox --rule "got/tune-ground-$RULE.json"); }
     echo "=============================================================="
     python -I scan/tools/tune_ground.py got/clean.npz got/twin-map.json m1-lidar.json "tune-ground-$RUN.json" --walks $DIRS --raw "${RW[@]}" --placed "${PL[@]}" --map "maps-$MADE/surfaces-map.json" --passes "maps-$MADE/ground-passes.json" "${MORE[@]}" 2>&1 | say
@@ -321,7 +331,7 @@ case "$WHAT" in
     node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1
     node scan/tools/tune-lidar.mjs cells raw cells $PHOTO 2>&1 | say
     echo "=============================================================="
-    python -I scan/tools/tune_lidar.py got/clean.npz got/twin-map.json "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" cells "tune-lidar-$RUN.json" $LOCKBOX 2>&1 | say
+    python -I scan/tools/tune_lidar.py got/clean.npz got/twin-map.json "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" cells "tune-lidar-$RUN.json" $LOCKBOX "${ASIDE[@]}" 2>&1 | say
     [ -f "tune-lidar-$RUN.json" ] && node scan/tools/tune-r2.mjs put "tune-lidar-$RUN.json" ;;
   depth)
     mkdir -p work; cp got/clean.npz "work/$CLEAN-clean.npz"; cp got/clean.json "work/$CLEAN-clean.json"

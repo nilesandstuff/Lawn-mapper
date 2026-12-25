@@ -833,3 +833,238 @@ def _fill_height_test():
 
 
 _fill_height_test()
+
+
+# WHAT THE LIDAR MAY NOT DECIDE ALONE (2026-12-25, docs/LIDAR-GATES.md rows 2, 5, 6, 7, 8, 10, 12, 21): a drawn yard of small lots 14 m apart, each a
+# case of its own, walked once and drawn by its pictures; surfaces.py run with no study word beside the default's, then with each new one
+LOTS = {}
+
+
+def _yard():
+    """-> (boxes, views, lidar shapes, plant boxes, planes). A box: x0, x1, n0, n1, y0, y1 (metres east, north, up), what. A lidar shape: x0, x1, n0, n1, kind, top."""
+    B, V, Ls, Pl, Pn = [], [], [], [], []
+    names = ["gone", "stands", "porch", "halfseen", "maple", "spruce", "post", "gazebo", "screened", "halfdeck", "decwall", "lowwall", "carport", "strip", "plane"]
+    for i, nm in enumerate(names):
+        LOTS[nm] = (7.0 + 14 * (i % 5), 7.0 + 14 * (i // 5))
+    box = lambda nm, x0, x1, n0, n1, y0, y1, what: B.append((LOTS[nm][0] + x0, LOTS[nm][0] + x1, LOTS[nm][1] + n0, LOTS[nm][1] + n1, y0, y1, what))  # noqa: E731
+    lid = lambda nm, x0, x1, n0, n1, k, t: Ls.append((LOTS[nm][0] + x0, LOTS[nm][0] + x1, LOTS[nm][1] + n0, LOTS[nm][1] + n1, k, t))  # noqa: E731
+
+    def look(nm, eye, to):
+        x, n = LOTS[nm]; V.append(([x + eye[0], eye[2] if len(eye) > 2 else 1.5, -(n + eye[1])], [x + to[0], to[2], -(n + to[1])]))
+
+    def ring(nm, r, up, k=12, frm=0, till=360, at=(0, 0)):
+        for a in np.radians(np.linspace(frm, till, k, endpoint=till - frm < 360)):
+            look(nm, (at[0] + r * np.cos(a), at[1] + r * np.sin(a)), (at[0], at[1], up))
+    # 1 a garage of 13 by 13 ft, 10 ft tall, in the lidar and gone: the lawn walked round and over, looking down and up
+    lid("gone", -2, 2, -2, 2, 1, 3.0); ring("gone", 4.0, 0.3, 16); ring("gone", 4.0, 2.6, 16); ring("gone", 1.0, 3.4, 12)
+    # 2 the same, standing
+    lid("stands", -2, 2, -2, 2, 1, 3.0); box("stands", -1.6, 1.6, -1.6, 1.6, 0, 2.6, "wall"); ring("stands", 4.6, 0.8, 16); ring("stands", 4.6, 2.4, 16)
+    # 3 a porch's roof on its posts, looked at under and from under; 13 its like, nobody ever looking up (a carport)
+    for nm in ("porch", "carport"):
+        lid(nm, -2, 2, -2, 2, 1, 2.8); box(nm, -2, 2, -2, 2, 2.5, 2.8, "roof"); ring(nm, 3.6, 0.0, 16)
+    ring("porch", 2.6, 2.3, 16)
+    box("carport", 2.3, 2.45, -1.5, 1.5, 0, 1.4, "wall")                 # ...and a low fence a foot off that roof's edge
+    # 4 a garage gone, its west half behind a hedge taller than the walker, walked past on the east alone
+    lid("halfseen", -3, 3, -2, 2, 1, 3.0); box("halfseen", -0.3, 0.0, -2.5, 2.5, 0, 2.6, "tree"); ring("halfseen", 2.6, 0.2, 9, -70, 70, at=(0.8, 0)); ring("halfseen", 2.6, 2.8, 9, -70, 70, at=(0.8, 0))
+    Pl += [(-0.3, 0.0, -2.5, 2.5, 0, 26, "halfseen")]
+    # 5 a house under a maple, a hedge all round it, so that no wall was seen: plant over all of it, higher than its roof
+    lid("maple", -2, 2, -2, 2, 1, 3.0); box("maple", -1.7, 1.7, -1.7, 1.7, 0, 3.0, "wall")
+    for x0, x1, n0, n1 in ((-2.4, 2.4, -2.4, -2.0), (-2.4, 2.4, 2.0, 2.4), (-2.4, -2.0, -2.4, 2.4), (2.0, 2.4, -2.4, 2.4)):
+        box("maple", x0, x1, n0, n1, 0, 3.1, "tree"); Pl.append((x0, x1, n0, n1, 0, 30, "maple"))
+    Pl.append((-2, 2, -2, 2, 36, 60, "maple")); ring("maple", 4.6, 1.2, 16)
+    # 6 a tree the lidar calls a shed: its branches from 6 ft up, bare lawn under it
+    lid("spruce", -1.6, 1.6, -1.6, 1.6, 1, 5.0); box("spruce", -1.6, 1.6, -1.6, 1.6, 1.9, 5.0, "tree"); Pl.append((-1.6, 1.6, -1.6, 1.6, 19, 40, "spruce")); ring("spruce", 3.6, 0.0, 16); ring("spruce", 1.0, 0.0, 6)
+    # 7 a post a foot square, seen from all round; and a stray lump seen from one spot by two pictures
+    box("post", -2.0, -1.7, -0.15, 0.15, 0, 2.2, "wall"); ring("post", 2.6, 1.1, 8, at=(-1.85, 0)); box("post", 3.0, 3.3, 3.0, 3.3, 0, 1.5, "wall")
+    look("post", (5.6, 3.1), (3.1, 3.1, 0.9)); look("post", (5.6, 3.2), (3.1, 3.1, 0.9))
+    # 8 a gazebo no lidar has: a roof on four posts
+    box("gazebo", -1.5, 1.5, -1.5, 1.5, 2.4, 2.6, "roof"); ring("gazebo", 2.6, 2.2, 14); ring("gazebo", 3.6, 1.0, 10)
+    for x in (-1.5, 1.2):
+        for n in (-1.5, 1.2):
+            box("gazebo", x, x + 0.3, n, n + 0.3, 0, 2.4, "wall")
+    # 9 a screened porch: boards 20 in up under a roof the lidar has as a building
+    lid("screened", -2, 2, -2, 2, 1, 3.4); box("screened", -2, 2, -2, 2, 0, 0.5, "deck"); box("screened", -2, 2, -2, 2, 3.1, 3.4, "roof"); ring("screened", 3.8, 0.3, 16)
+    # 10 a low shape of the lidar's 26 ft long, only its east half ever seen
+    lid("halfdeck", -4, 4, -1.5, 1.5, 4, 0.6); box("halfdeck", -4, 4, -1.5, 1.5, 0, 0.6, "deck"); ring("halfdeck", 2.8, 0.4, 9, -60, 60, at=(1.6, 0))
+    # 11 a low shape the walks call a deck, with a wall of its own standing beside the boards
+    lid("decwall", -2.5, 2.5, -2, 2, 4, 0.7); box("decwall", -2.5, 0.6, -2, 2, 0, 0.7, "deck"); box("decwall", 1.6, 1.9, -1.9, 1.9, 0, 2.4, "wall"); ring("decwall", 4.2, 0.8, 16)
+    # 12 a wall 6 ft 6 in tall under a lidar top of 16 ft, clear sky over it
+    lid("lowwall", -2, 2, -2, 2, 1, 5.0); box("lowwall", -1.7, 1.7, -1.7, 1.7, 0, 2.0, "wall"); ring("lowwall", 4.4, 1.6, 16); ring("lowwall", 4.6, 3.0, 16)
+    # 14 a ceiling of ARCore's over open lawn, no picture naming a roof there; 15 a wall by its plane, the labels along a third of it only
+    Pn += [[1, ("strip", [(-1, -1, 2.6), (1, -1, 2.6), (1, 1, 2.6), (-1, 1, 2.6)])], [2, ("plane", [(-4, 0, 0), (4, 0, 0), (4, 0, 2.4), (-4, 0, 2.4)])]]
+    ring("strip", 3.0, 0.2, 8); lid("plane", -2, 2, 0, 3, 1, 3.0); box("plane", -1.6, 1.6, 0, 0.3, 0, 2.4, "wall"); ring("plane", 3.4, 1.1, 5, 230, 310)
+    return B, V, Ls, Pl, Pn
+
+
+SEM = {"wall": 2, "roof": 2, "deck": 7, "tree": 3}                       # the phone's own label: building, structure, tree
+ADE_K = {"wall": 8, "roof": 10, "deck": 9, "tree": 6}
+YK = ["sky", "grass", "building", "deck", "tree"]
+
+
+def draw_walk(d, B, V, Pn, shift=(0, 0), fit=None, size=(70, 42), views=None):
+    """A twin folder of the yard: the walk's kept ground points and what each picture's depth, labels and sky come to."""
+    os.makedirs(d)
+    xs, ns = np.meshgrid(np.arange(0, size[0], 0.15) + 0.07, np.arange(0, size[1], 0.15) + 0.07); xs, ns = xs.ravel(), ns.ravel()
+    under = np.zeros(len(xs), bool)
+    for x0, x1, n0, n1, y0, y1, what in B:
+        if y0 < 0.1:
+            under |= (xs >= x0) & (xs <= x1) & (ns >= n0) & (ns <= n1)
+    xs, ns = xs[~under], ns[~under]
+    recs = np.zeros((len(xs), 6), np.float32); recs[:, 0] = np.arange(len(xs)) * 0.001; recs[:, 2] = xs - shift[0]; recs[:, 4] = -(ns - shift[1])
+    lab = np.zeros((len(xs), 4), np.uint8); lab[:, 0] = 7
+    recs.tofile(os.path.join(d, "cloud-0.bin")); lab.tofile(os.path.join(d, "labels-0.bin"))
+    nx, ny = 72, 128; P = persp(); Pi = np.linalg.inv(P); keys, track = [], []
+    jj, ii = np.divmod(np.arange(nx * ny), nx); u, v = 2 * (ii + 0.5) / nx - 1, 1 - 2 * (jj + 0.5) / ny
+    a4 = np.stack([u, v, -np.ones_like(u), np.ones_like(u)], 1) @ Pi.T; b4 = np.stack([u, v, np.ones_like(u), np.ones_like(u)], 1) @ Pi.T; dc = b4[:, :3] / b4[:, 3:4] - a4[:, :3] / a4[:, 3:4]
+    lo = np.array([[b[0], b[4], -b[3]] for b in B]); hi = np.array([[b[1], b[5], -b[2]] for b in B]); hdr = np.array([nx & 255, nx >> 8, ny & 255, ny >> 8], np.uint8)
+    sem_of, ade_of, yk_of = (np.array([t[b[6]] for b in B]) for t in (SEM, ADE_K, {"wall": 2, "roof": 2, "deck": 3, "tree": 4}))
+    for i, (eye, to) in enumerate(V if views is None else views):
+        C = look_at(eye, to); D = dc @ C[:3, :3].T; D /= np.linalg.norm(D, axis=1, keepdims=True); eye = np.asarray(eye, float)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t0, t1 = (lo[None] - eye) / D[:, None], (hi[None] - eye) / D[:, None]
+        near, far = np.nanmax(np.minimum(t0, t1), axis=2), np.nanmin(np.maximum(t0, t1), axis=2); hit = np.where((near < far) & (near > 0.05), near, np.inf)
+        k = hit.argmin(1); tb = hit[np.arange(len(k)), k]; tg = np.where(D[:, 1] < -1e-6, -eye[1] / np.minimum(D[:, 1], -1e-6), np.inf); on_b = tb < tg; dist = np.minimum(tb, tg)
+        sky = ~np.isfinite(dist); seen = dist < 12
+        name = f"key-{i:04d}.jpg"; C2 = C.copy(); C2[0, 3] -= shift[0]; C2[2, 3] += shift[1]
+        keys.append({"name": name, "t": 1.0 + i, "view": C2.T.ravel().tolist(), "proj": P.T.ravel().tolist()}); track.append([1.0 + i, 0, *C2[:3, 3], 0, 0, 0, 0, 0])
+        sem, ade, yk = np.where(on_b, sem_of[k], 6), np.where(on_b, ade_of[k], 1), np.where(sky, 0, np.where(on_b, yk_of[k], 1))
+        np.concatenate([[nx, ny], np.where(seen, np.round(np.where(seen, dist, 0) * 1000), 0), np.where(seen, 255, 0)]).astype("<u2").tofile(os.path.join(d, name.replace(".jpg", ".rdepth")))
+        np.concatenate([hdr, np.where(seen, sem, 0).astype(np.uint8), np.full(nx * ny, 255, np.uint8)]).tofile(os.path.join(d, name.replace(".jpg", ".sem")))
+        np.concatenate([hdr, np.where(seen, ade, 0).astype(np.uint8)]).tofile(os.path.join(d, name.replace(".jpg", ".ade"))); np.concatenate([hdr, yk.astype(np.uint8)]).tofile(os.path.join(d, name.replace(".jpg", ".yk")))
+    json.dump(keys, open(os.path.join(d, "keys-0.json"), "w")); json.dump({"kinds": YK}, open(os.path.join(d, "yard-kinds.json"), "w")); np.array(track, np.float32).tofile(os.path.join(d, "track-0.bin"))
+    json.dump({"v": 1, "planes": [[i + 1, kd, 0, [c for e, n, y in pts for c in (LOTS[nm][0] + e - shift[0], y, -(LOTS[nm][1] + n - shift[1]))]] for i, (kd, (nm, pts)) in enumerate(Pn)]}, open(os.path.join(d, "planes.json"), "w"))
+    json.dump(fit or {"ok": True, "T": {"theta": 0, "tx": 0, "ty": 0, "s": 1}, "n": 3, "worstM": 0.1}, open(os.path.join(d, "fit.json"), "w"))
+
+
+def yard_files(tmp, Ls, Pl, size=(70, 42)):
+    c = 0.3048; w, h = int(size[0] / c) + 1, int(size[1] / c) + 1; k, t = np.zeros((h, w), np.uint8), np.zeros((h, w), np.uint8)
+    x, n = np.meshgrid((np.arange(w) + 0.5) * c, (np.arange(h) + 0.5) * c)
+    for x0, x1, n0, n1, kd, top in Ls:
+        m = (x >= x0) & (x <= x1) & (n >= n0) & (n <= n1); k[m] = kd; t[m] = round(top * 10)
+    enc = lambda a: base64.b64encode(zlib.compress(a.tobytes(), 9)).decode()  # noqa: E731
+    json.dump({"v": 1, "cellM": c, "i0": 0, "j0": 0, "w": w, "h": h, "enc": "zlib+base64", "kinds": enc(k), "tops": enc(t)}, open(os.path.join(tmp, "yard-lidar.json"), "w"))
+    bx = []
+    for x0, x1, n0, n1, lo, hi, nm in Pl:
+        a, b = LOTS[nm]; bx += [[int(i), int(j), lo, hi] for j, i in zip(*np.nonzero((x >= a + x0 - 0.1) & (x <= a + x1 + 0.1) & (n >= b + n0 - 0.1) & (n <= b + n1 + 0.1)))]
+    json.dump({"cellM": c, "boxes": bx}, open(os.path.join(tmp, "yard-plants.json"), "w"))
+
+
+def run_yard(tmp, dirs, study, tool="surfaces.py", old=None, new=None, cloud=True):
+    """surfaces.py on the yard with these study words -> (what it printed, at(lot, east, north) -> (the map's kind, the fused model's, its top dm), its files' bytes)"""
+    o = os.path.join(tmp, "out"); os.makedirs(o, exist_ok=True); out = os.path.join(o, "surfaces-map.json")
+    env = {k: v for k, v in os.environ.items() if k not in ("SURF_STUDY", "TUNE_OLD", "TUNE_NEW")}; env.update({"SURF_STUDY": study} if study is not None else {}); env.update({"TUNE_OLD": old} if old else {}); env.update({"TUNE_NEW": new} if new else {})
+    r = subprocess.run([sys.executable, os.path.join(HERE, tool), *dirs, "--ade", "--keep", out, "--lidar", os.path.join(tmp, "yard-lidar.json"), "--plants", os.path.join(tmp, "yard-plants.json"), *(["--cloud", os.path.join(o, "c.bin")] if cloud else [])], capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stderr[-3000:]
+    j, s = json.load(open(out)), json.load(open(os.path.join(o, "structures.json"))); un = lambda q, f: np.frombuffer(zlib.decompress(base64.b64decode(q[f])), np.uint8).reshape(q["h"], q["w"])  # noqa: E731
+    g, k, t = un(j, "kinds"), un(s, "kinds"), un(s, "tops")
+
+    def at(nm, x, n):
+        c = j["cellM"]; a, b = int(np.floor((LOTS[nm][1] + n) / c)) - j["j0"], int(np.floor((LOTS[nm][0] + x) / c)) - j["i0"]
+        return int(g[a, b]), int(k[a, b]), int(t[a, b])
+    return r.stdout, at, (open(out, "rb").read(), open(os.path.join(o, "structures.json"), "rb").read())
+
+
+def cloud_kinds(path):
+    """The together file's points -> (metres on the map east, north, up; kind; what the map used it for)"""
+    import gzip
+    b = gzip.open(path).read(); hl = int(np.frombuffer(b[4:8], "<u4")[0]); hd = json.loads(b[8:8 + hl]); o = 8 + hl + (-(8 + hl) % 4); n = hd["n"]
+    P = np.frombuffer(b[o:o + 6 * n], "<i2").reshape(-1, 3) / 100.0 + [*hd["middle"][:2], 0]; o += 6 * n + (-(6 * n) % 4); K = np.frombuffer(b[o:o + 4 * n], np.uint8).reshape(-1, 4)[:, 3]; o += 4 * n
+    return P, K, np.frombuffer(b[o:o + n], np.uint8)
+
+
+def _look_test():
+    with tempfile.TemporaryDirectory() as tmp:
+        B, V, Ls, Pl, Pn = _yard(); yard_files(tmp, Ls, Pl); one = os.path.join(tmp, "w-1"); draw_walk(one, B, V, Pn)
+        fence = lambda b: (lambda j, a, f: "fence" in j and f[a] > 0)(*(lambda j: (j, (int(np.floor((LOTS["carport"][1]) / j["cellM"])) - j["j0"], int(np.floor((LOTS["carport"][0] + 2.35) / j["cellM"])) - j["i0"]),  # noqa: E731
+            np.frombuffer(zlib.decompress(base64.b64decode(j["fence"])), np.uint8).reshape(j["h"], j["w"]) if "fence" in j else None))(json.loads(b)))
+        near = lambda P, nm, x, n: (np.abs(P[:, 0] - LOTS[nm][0] - x) < 0.35) & (np.abs(P[:, 1] - LOTS[nm][1] - n) < 0.35) & (P[:, 2] > 0.6)  # noqa: E731
+        # AS IT STANDS (no word): what the rules by the lidar's shapes make of each
+        _s0, a0, f0 = run_yard(tmp, [one], None); c0 = cloud_kinds(os.path.join(tmp, "out", "c.bin"))
+        assert a0("gone", 0, 0)[0] == 4 and a0("maple", 0, 0)[1] == 6 and a0("spruce", 0, 0)[1] == 6 and a0("post", -1.85, 0)[0] == 1 and a0("gazebo", 0, 0)[0] == 1 and a0("screened", 0, 0)[0] == 4, "today's rules on the drawn yard"
+        assert a0("porch", 0, 0)[0] == 4 and a0("halfdeck", -3.5, 0)[0] == 5 and a0("decwall", 1.9, 0)[0] == 5 and a0("lowwall", 1.5, 0)[2] == 50 and a0("plane", -3, -0.1)[0] == 1 and not fence(f0[0]), "today's rules on the drawn yard, the rest"
+        assert (c0[1][near(c0[0], "post", -1.85, 0)] == 7).mean() > 0.9, "today a post the map has no square for is called other"
+        # ROWS 2, 7, 21
+        s1, a1, f1 = run_yard(tmp, [one], "default solid-seen small-by-look tops-by-look fence-anywhere")
+        for x in (-1.9, 0, 1.7):
+            assert a1("gone", x, 0)[:2] == (1, 6) and a1("gone", 0, x)[:2] == (1, 6), f"a garage gone since the flight: lawn, and not built here ({a1('gone', x, 0)})"
+        for x in np.arange(-2.2, 2.3, 0.3):
+            for n in np.arange(-2.2, 2.3, 0.3):
+                assert a1("stands", x, n)[:2] == a0("stands", x, n)[:2], f"the garage that stands is as it was ({x:.1f}, {n:.1f}: {a0('stands', x, n)}, {a1('stands', x, n)})"
+        assert a1("porch", 0, 0)[:2] == (7, 0) and a1("carport", 0, 0)[:2] == (7, 0), f"the ground seen under a roof takes no roof away ({a1('porch', 0, 0)}, {a1('carport', 0, 0)})"
+        assert a1("halfseen", -1.5, 0) == a0("halfseen", -1.5, 0) and a1("halfseen", -1.5, 0)[0] == 4 and a1("halfseen", 1.0, 0)[1] == 6, "of a garage gone, the half behind the hedge, never looked at, stays the lidar's"
+        assert a1("post", -1.85, 0)[:2] == (4, 4) and a1("post", 3.15, 3.15)[0] == 1, f"a post seen from all round stands; a lump two pictures saw from one spot does not ({a1('post', -1.85, 0)}, {a1('post', 3.15, 3.15)})"
+        assert a1("decwall", 1.9, 0)[:2] == (4, 4) and a1("decwall", -1, 0)[:2] == (5, 5), "a wall on a low shape of the lidar's called a deck is a wall, the boards beside it boards"
+        assert a1("plane", -3, -0.1)[0] == 4, "a wall by its plane, past the lidar's corner"
+        assert 15 <= a1("lowwall", 1.6, 0)[2] <= 22 and a1("lowwall", 0, 0)[2] == 50, f"a wall as high as it was seen, what was not seen as before ({a1('lowwall', 1.6, 0)})"
+        assert fence(f1[0]), "the fence beside a lidar roof's edge"
+        # ROWS 5, 6, 8, 10
+        s2, a2, f2 = run_yard(tmp, [one], "default tree-by-look roof-by-look deck-by-look built-on-map-plants"); c2 = cloud_kinds(os.path.join(tmp, "out", "c.bin"))
+        assert a2("maple", 0, 0)[:2] == (4, 4) and a2("spruce", 0, 0)[1] == 6, f"a house under a tree nobody saw through stays; a tree the lidar calls a shed goes ({a2('maple', 0, 0)}, {a2('spruce', 0, 0)})"
+        assert a2("gone", 0, 0)[0] == 4, "a building with no plant over it is not this word's"
+        assert a2("gazebo", 0, 0)[0] == 7 and a2("gazebo", 0, 0)[2] == 0 and a2("strip", 0, 0)[0] == 1, f"a gazebo no lidar has: a roof over open air; a ceiling nobody named, with nothing under it, none ({a2('gazebo', 0, 0)}, {a2('strip', 0, 0)})"
+        assert a2("screened", 0, 0)[:2] == (7, 0), f"a screened porch's boards: open under a roof, and no claim to the fused model that would take the roof away ({a2('screened', 0, 0)})"
+        assert a2("halfdeck", 1, 0)[0] == 5 and a2("halfdeck", -3.5, 0)[0] == 4, "a deck where its boards were seen, the lidar's own word past that"
+        assert (c2[1][near(c2[0], "post", -1.85, 0)] == 8).mean() > 0.9, "a post keeps its name in the 3D file"
+        # ROW 12, and all of them at once: a second walk that may be 20 in out of place, 1 ft east of where it should be. What it saw of the lump, the first walk saw too; what it alone saw is nowhere
+        two = os.path.join(tmp, "w-2"); lone = (LOTS["strip"][0] - 3, LOTS["strip"][0] + 3, LOTS["strip"][1] + 4.0, LOTS["strip"][1] + 4.3, 0, 2.0, "wall"); V2 = []
+        for a in np.radians(np.arange(0, 360, 45)):
+            for (nm, x, n, r) in (("post", 3.15, 3.15, 2.4), ("strip", 0, 4.15, 3.4)):
+                e_, n_ = LOTS[nm][0] + x, LOTS[nm][1] + n; V2.append(([e_ + r * np.cos(a), 1.5, -(n_ + r * np.sin(a))], [e_, 0.8, -n_]))
+        draw_walk(two, B + [lone], V2, [], shift=(-0.3, 0), fit={"ok": True, "T": {"theta": 0, "tx": 0, "ty": 0, "s": 1}, "n": 3, "worstM": 0.5}); words = "solid-seen tree-by-look small-by-look roof-by-look deck-by-look built-on-map-plants tops-by-look fence-anywhere"
+        s3, a3, f3 = run_yard(tmp, [one, two], f"default {words}"); s4, a4, f4 = run_yard(tmp, [one, two], f"default {words} loose-built")
+        assert a3("post", 3.15, 3.15)[0] == 1 and a4("post", 3.15, 3.15)[0] == 4, f"what a walk out of place saw beside another's: a second witness ({a3('post', 3.15, 3.15)}, {a4('post', 3.15, 3.15)})"
+        assert all(a4("strip", x, 4.15)[0] != 4 for x in np.arange(-3, 3, 0.3)), "what a walk out of place alone saw stands nowhere"
+        all_ = {nm: a4(nm, x, n) for nm, x, n in (("gone", 0, 0), ("stands", 0, 0), ("maple", 0, 0), ("spruce", 0, 0), ("porch", 0, 0), ("screened", 0, 0), ("gazebo", 0, 0))}; post_ = max(a4("gazebo", x, n)[1] == 4 and a4("gazebo", x, n)[0] == 4 for x in (1.2, 1.5) for n in (1.2, 1.5))
+        assert all_["gone"][1] == 6 and all_["stands"][1] == 4 and all_["maple"][1] == 4 and all_["spruce"][1] == 6 and all_["porch"][0] == 7 and all_["screened"][0] == 7 and all_["gazebo"][0] == 7 and post_, f"all of them at once ({all_}, {post_})"
+        # NOBODY LOOKED WITHOUT THE SIGHT LINES, and TUNE_OLD turns any word back, to the byte
+        s5, a5, f5 = run_yard(tmp, [one], "default solid-seen", cloud=False)
+        assert a5("gone", 0, 0)[0] == 4 and "nobody looked" in s5, "without --cloud there are no sight lines and the lidar stays"
+        _s6, _a6, f6 = run_yard(tmp, [one], f"default {words} loose-built", old="solidseen treebylook smallbylook roofbylook deckbylook builtonmapplants topsbylook fenceanywhere loosebuilt")
+        assert f6 == f0, "every word turned back by TUNE_OLD: the map and the built things to the byte"
+        r = subprocess.run([sys.executable, "-c", "import sys; sys.argv = ['x']; sys.path.insert(0, %r); import surfaces as S; print(sorted(S.STUDY))" % HERE], capture_output=True, text=True, env={**{k: v for k, v in os.environ.items() if k != "SURF_STUDY"}, "TUNE_OLD": "treeagree pool, skyapply"})
+        assert r.returncode == 0 and "tree-agree" not in r.stdout and "'sky-apply'" not in r.stdout and "dedupe" in r.stdout, (r.stdout, r.stderr[-500:])
+        for l_ in (s1 + s2 + s4).splitlines():
+            if any(w_ in l_ for w_ in ("-by-look)", "SAW THROUGH", "(loose-built)")):
+                print("  (the drawn yard) " + l_.strip()[:330])
+        print("surfaces selftest, what the lidar may not decide alone: ok (a garage gone, a porch, a house under a maple, a tree called a shed, a post, a gazebo, a screened porch, half a deck, a low wall, a fence, a walk out of place; each off and on)")
+
+
+def _look_far_test():
+    """What the drawn yard above did not ask (2026-12-25): a walk out of place opens no shed that stands and makes no wall; shrubs under a house's eaves do not make it a tree"""
+    keep = dict(LOTS); LOTS.clear(); LOTS["a"] = (8.0, 8.0); size = (16, 16); fit = lambda m: {"ok": True, "T": {"theta": 0, "tx": 0, "ty": 0, "s": 1}, "n": 3, "worstM": m}  # noqa: E731
+    box = lambda x0, x1, n0, n1, y0, y1, w: (8 + x0, 8 + x1, 8 + n0, 8 + n1, y0, y1, w)  # noqa: E731
+
+    def ring(r, up, k=16, at=(0, 0)):
+        return [([8 + at[0] + r * np.cos(a), 1.5, -(8 + at[1] + r * np.sin(a))], [8 + at[0], up, -(8 + at[1])]) for a in np.arange(k) * 2 * np.pi / k]
+
+    def kinds(walks, Ls, Pl, words):
+        with tempfile.TemporaryDirectory() as tmp:
+            yard_files(tmp, Ls, Pl, size=size); ds = []
+            for i, (B, V, shift, m, loose) in enumerate(walks):
+                ds.append(os.path.join(tmp, f"w-{i + 1}")); draw_walk(ds[-1], B, V, [], shift=shift, fit=fit(m), size=size)
+                if loose:                      # every picture of a part nothing tied to the others (twin-onref.mjs), the walk itself laid by them
+                    p = os.path.join(ds[-1], "keys-0.json"); K = json.load(open(p)); json.dump([{**k, "loose": True} for k in K], open(p, "w"))
+                    p = os.path.join(ds[-1], "fit.json"); J = json.load(open(p)); json.dump({**J, "by": "the walks together"}, open(p, "w"))
+            at = run_yard(tmp, ds, words)[1]; c = 0.3048
+            return np.array([[at("a", -3.35 + c * b, 3.35 - c * a)[:2] for b in range(22)] for a in range(22)]).transpose(2, 0, 1)
+    shed = box(-1.6, 1.6, -1.6, 1.6, 0, 2.6, "wall"); L = [(8 - 2, 8 + 2, 8 - 2, 8 + 2, 1, 3.0)]; look = ring(4.6, 0.8) + ring(4.6, 2.4); away = [([10.0, 1.5, -2.0], [8.5, 0.0, -0.5])] * 3
+    # one walk in place that never looked at the shed, one 5 ft out of place (its corners say so; then only its pictures do) that walked round it
+    a = kinds([([shed], away, (0, 0), 0.1, 0), ([shed], look, (-1.5, 0), 1.6, 0)], L, [], "default solid-seen"); b = kinds([([shed], away, (0, 0), 0.1, 0), ([box(7.5, 7.7, 7.5, 7.7, 0, 0.2, "wall")], look, (-1.5, 0), 0.6, 1)], L, [], "default solid-seen")
+    assert (a[1] == 6).sum() == 0 and (a[0] == 4).sum() == 121, f"a walk out of place opened a shed that stands ({(a[1] == 6).sum()} squares gone)"
+    assert (b[1] == 6).sum() == 0, f"pictures nothing tied opened a shed ({(b[1] == 6).sum()} squares gone)"
+    # a house under a tree, its walls hidden by shrubs that stand under its eaves, 2 ft inside what the lidar has
+    ed = [(-2.0, 2.0, -2.0, -1.6), (-2.0, 2.0, 1.6, 2.0), (-2.0, -1.6, -2.0, 2.0), (1.6, 2.0, -2.0, 2.0)]; P = [(*e, 0, 24, "a") for e in ed] + [(-2, 2, -2, 2, 40, 70, "a")]
+    c = kinds([([shed] + [box(*e, 0, 2.4, "tree") for e in ed], ring(4.8, 1.2) + ring(4.8, 2.2), (0, 0), 0.1, 0)], [(8 - 2.3, 8 + 2.3, 8 - 2.3, 8 + 2.3, 1, 3.0)], P, "default solid-seen tree-by-look")
+    assert (c[1] == 6).sum() == 0 and (c[0] == 4).sum() >= 160, f"a house whose walls the shrubs under its eaves hide is no tree ({(c[1] == 6).sum()} squares gone)"
+    # a second witness: 16 ft out it is none; 20 in out, it is no weight either (a wall it saw much oftener is the wall the other walk placed)
+    far = [([12.0, 1.5, -9.1], [9.1, 0.9, -9.1]), ([12.0, 1.5, -9.2], [9.1, 0.9, -9.1])]; none = [(15, 15.5, 15, 15.5, 1, 3.0)]
+    d = kinds([([box(1, 1.3, 1, 1.3, 0, 1.6, "wall")], far, (0, 0), 0.1, 0), ([box(-3.5, 3.5, -3.4, -3.1, 0, 2.2, "wall")], ring(4, 1.0, 24, at=(0, -3.2)), (0, 0), 5.0, 0)], none, [], "default small-by-look loose-built")
+    assert (d[0] == 4).sum() == 0, "a walk 16 ft out of place is no second witness of a lump"
+    W = [box(-2.5, 2.5, 0, 0.3, 0, 2.2, "wall")]; one = (W, ring(3.4, 1.0, 6), (0, 0), 0.1, 0); e, f = kinds([one], none, [], "default small-by-look"), kinds([one, (W, ring(3.4, 1.0, 40), (-0.5, 0.4), 0.7, 0)], none, [], "default small-by-look loose-built")
+    assert ((e[0] == 4) & (f[0] != 4)).sum() == 0 and (f[0] == 4).sum() >= 13, f"a witness thinned the wall the walk in place saw ({(e[0] == 4).sum()} squares, {(f[0] == 4).sum()})"
+    LOTS.clear(); LOTS.update(keep); print("surfaces selftest, a walk out of place, pictures nothing tied, shrubs under the eaves: ok")
+
+
+if __name__ == "__main__":
+    _look_test()
+    _look_far_test()

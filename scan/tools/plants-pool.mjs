@@ -194,6 +194,14 @@ export function onlyNever(boxes, sky, cellM = 0.3048) {
   return shaveBoxes(use, { ...sky, open: deflateSync(Buffer.from(no)).toString('base64') }, cellM).boxes;
 }
 
+/* AND WHERE NOBODY LOOKED (`unasked`, on trial; docs/LIDAR-GATES.md row 11; sky_open.py, TUNE_NEW=neverasked, is what writes it): cubes no photo, or too few, had before them, past the lidar's edge among them, are no word against
+   a tree. What two walks agree on stands there as near plant does; one walk's word is not enough where no picture can gainsay it. Off the layer altogether nobody looked either; under `unaskedFrom` (m) far plant is not to be had anywhere (6.32) */
+export function onlyUnasked(boxes, sky, cellM = 0.3048) {
+  if (!sky?.unasked) return [];
+  const from = Math.round(sky.unaskedFrom * 10), k = Math.round(sky.cellM / cellM), off = ([i, j]) => { const c = Math.floor((i + 0.5) / k) - sky.i0, r = Math.floor((j + 0.5) / k) - sky.j0; return c < 0 || r < 0 || c >= sky.w || r >= sky.h; };
+  return [...onlyNever(boxes, { ...sky, never: sky.unasked }, cellM), ...boxes.filter(off).map(([i, j, lo, hi]) => [i, j, Math.max(lo, from), hi]).filter(([, , lo, hi]) => hi - lo >= 3)];
+}
+
 export function poolPlants(docs, { erased = new Set(), far = null, farWide = 1, farSky = null } = {}) {
   const use = docs.filter((d) => d && Array.isArray(d.boxes));
   if (!use.length) return { doc: null, stats: { walks: 0 } };
@@ -237,11 +245,12 @@ export function poolPlants(docs, { erased = new Set(), far = null, farWide = 1, 
     }
     fringe[d <= 1 ? 0 : d <= 3 ? 1 : d <= 6 ? 2 : 3]++;
   }
-  let farRuns = 0;
+  let farRuns = 0, farUnasked = 0;
   if (far) {                                // what two walks agree on from far, joined to what stands already
     const by = new Map(); for (const [i, j, lo, hi] of boxes.splice(0)) { const k = `${i},${j}`; if (!by.has(k)) by.set(k, []); by.get(k).push([lo, hi, 0]); }
     const runs = farAgreed(far, { wide: farWide, erased });
     for (const [i, j, lo, hi] of farSky ? onlyNever(runs, farSky, cellM) : runs) { const k = `${i},${j}`; farRuns++; if (!by.has(k)) by.set(k, []); by.get(k).push([lo, hi, 1]); }
+    if (farSky?.unasked) for (const [i, j, lo, hi] of onlyUnasked(farWide < 0 ? farAgreed(far, { erased }) : runs, farSky, cellM)) { const k = `${i},${j}`; farUnasked++; if (!by.has(k)) by.set(k, []); by.get(k).push([lo, hi, 1]); }
     for (const [k, list] of by) { const [i, j] = k.split(',').map(Number); for (const r of runsOf(list, join)) boxes.push([i, j, r.lo, r.hi]); }
   }
   boxes.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
@@ -280,7 +289,7 @@ export function poolPlants(docs, { erased = new Set(), far = null, farWide = 1, 
     }
     return { at0, ...best, of: m.size };
   });
-  return { doc, stats: { walks: use.length, boxes: boxes.length, squares, manyRuns, betweenDm: between.length ? between[between.length >> 1] : 0, two, one, dropped, outvoted, farRuns, fringe, erasedOut, each: use.map((d) => d.boxes.length), eachSquares: per.map((m) => m.size), steps } };
+  return { doc, stats: { walks: use.length, boxes: boxes.length, squares, manyRuns, betweenDm: between.length ? between[between.length >> 1] : 0, two, one, dropped, outvoted, farRuns, farUnasked, fringe, erasedOut, each: use.map((d) => d.boxes.length), eachSquares: per.map((m) => m.size), steps } };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('plants-pool.mjs')) {
@@ -299,7 +308,7 @@ if (process.argv[1] && process.argv[1].endsWith('plants-pool.mjs')) {
   const n = (x) => x.toLocaleString();
   console.log(`THE WALKS' PLANTS AS ONE: ${stats.walks} of ${dirs.length} walks have plants on the map (${stats.each.map((x, q) => `${n(x)} boxes on ${n(stats.eachSquares[q])}`).join(', ')} square feet).${turnedBack('pool') ? ' (TUNE_OLD pool: one box a square, lowest to highest.)' : ''} Kept ${n(stats.boxes)} runs of plant on ${n(stats.squares)} square feet: ${n(stats.two)} seen by two walks or more and a third or more of the walks that spoke there, ${n(stats.one)} by one and not gainsaid; LEFT OUT ${n(stats.dropped)} that one walk saw where another saw the air open through its middle, and ${n(stats.outvoted)} that two walks or more saw but more than twice as many saw the air open through.`);
   console.log(`  RUNS WITH AIR BETWEEN THEM: ${n(stats.manyRuns)} square feet hold two or more, ${(stats.betweenDm * 0.32808).toFixed(1)} ft of air between them in the middle (it was filled until 2026-12-23). Squares only one walk saw, from the nearest square two walks kept: within 1 ft ${n(stats.fringe[0])}, 2-3 ft ${n(stats.fringe[1])}, 4-6 ft ${n(stats.fringe[2])}, farther ${n(stats.fringe[3])}.${stats.erasedOut ? ` Left out as the owner erased them: ${n(stats.erasedOut)}.` : ''} The air seen open: joined, from the ground and above 8 ft, and the air empty in any season, never through a plant kept. The file is ${(JSON.stringify(doc).length / 1e3).toFixed(0)} KB.`);
-  if (farName) console.log(`  FAR PLANT ${farWide < 0 ? 'ON ONE WALK\'S WORD' : 'TWO WALKS AGREE ON'}${farNever ? ', ONLY WHERE NO PHOTO EVER SEES CLEAR SKY' : ''} (on trial): ${n(stats.farRuns)} runs added to or joined with the rest.`);
+  if (farName) console.log(`  FAR PLANT ${farWide < 0 ? 'ON ONE WALK\'S WORD' : 'TWO WALKS AGREE ON'}${farNever ? ', ONLY WHERE NO PHOTO EVER SEES CLEAR SKY' : ''} (on trial): ${n(stats.farRuns)} runs added to or joined with the rest.${farNever && sky?.unasked ? ` WHERE NOBODY LOOKED (on trial, neverasked), two walks agreeing: ${n(stats.farUnasked)} more.` : ''}`);
   if (shaved) console.log(`  SHAVED BY THE SKY (what the photos see straight through; docs/TWIN-TUNING.md 6.29): ${n(shaved.cut)} boxes cut, ${n(shaved.gone)} of them gone, ${n(Math.round(shaved.dm * 0.32808))} ft of height in all; the same air goes with the map for the lidar's crowns.`);
   stats.steps.forEach((x, q) => console.log(`  ARE THE WALKS IN STEP? walk ${q + 2}'s ${x.of.toLocaleString()} squares against the newest's: ${x.at0.toLocaleString()} shared as placed; shifted ${x.dx} ft east, ${x.dy} ft north, ${x.n.toLocaleString()} shared.`));
 }

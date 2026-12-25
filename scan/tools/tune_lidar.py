@@ -17,11 +17,13 @@ And one more way, for the twin's own sake: what the lidar has, the captures' dep
 
     node scan/tools/tune-lidar.mjs cells <raw walk folder> <cells dir> [--photo]
     python -I scan/tools/tune_lidar.py <clean.npz> <twin-map.json> <air-locked.npz|-> <air-second.npz|-> <cells dir> <out.json>
-           [--built m1-lidar.json] [--lockbox]
+           [--built m1-lidar.json] [--lockbox] [--beside]
     python -I scan/tools/tune_lidar.py --selftest            (needs node on the path)
 
 twin-map.json: laid by the walks' photos (tune_tie.py) or by the lidar (tune_onmap.py). clean.json must lie beside clean.npz.
 --built: what lidar-built.mjs wrote for the walks, checked against the model it came from.
+--beside (2026-12-25; without it every word is as it was): what is left out of a question because the LIDAR does not have it is counted
+and sized beside the answer: the steps only the twin shows.
 --lockbox: the numbers are fitted on the open folds as always and everything printed is of the lock box alone.
 
 HOW IT KEEPS HONEST. Where the lidar's walls and trunks put the twin on the map (tune_onmap.py), each thing is judged by the
@@ -1405,7 +1407,7 @@ def steps(D, B, d, ok, up, r, here, drop, P, Q, Y, J):
     own doubt would make of the twin's own steps is said beside it."""
     q = ok & (r <= 8.1) & (r > 0)
     z = Q[:, 2] + d                                                                            # the lidar's ground, its height and tilt as a whole taken out
-    ids, only = [], 0
+    ids, only, alone = [], 0, []
     for b in np.unique(here[q]):
         m = q & (here == b) & (r > 3)
         if min((m & up).sum(), (m & ~up).sum()) < 10:
@@ -1423,8 +1425,15 @@ def steps(D, B, d, ok, up, r, here, drop, P, Q, Y, J):
             ids.append(b)
         else:
             only += 1
+            alone.append((t, jump(z), int((q & (here == b)).sum())))
     q &= np.isin(here, ids)
     more = f" ({only} more that only the twin shows: its own error, or ground moved since; not asked)" if only else ""
+    if getattr(D, "beside", False) and alone:                                                    # (--beside: the lidar smooths a step away, so its not falling there is no word against the step)
+        A = np.array(alone, float)
+        g = lambda v: " / ".join(f"{x / IN:.0f}" for x in np.percentile(v, (10, 50, 90)))
+        k = A[:, 0] >= 5 * IN
+        say(f"    BESIDE IT, NO JUDGEMENT: the {only} steps the lidar does not have hold {A[:, 2].sum():,.0f} sq ft within 8 ft of their edges. {k.sum()} of them fall 5 in and more by the twin's own ground carried to the edge" + (f": {g(A[k, 0])} in by the twin, {g(A[k, 1])} by the lidar (10 / 50 / 90%)" if k.any() else "") + f"; the other {(~k).sum()} are slopes or noise.", True)
+        B.rows.append(dict(way="c", kind="steps only the twin has", n=only, five_in=int(k.sum()), sqft=int(A[:, 2].sum()), twin_in=[round(float(v) / IN, 1) for v in A[:, 0]], lidar_in=[round(float(v) / IN, 1) for v in A[:, 1]]))
     if q.sum() < 30:
         return say(f"    STEPS AND BANKS: too few squares beside one both have to say how the lidar rounds them{more}.")
     H = np.median([np.median(drop[q & (here == b)]) for b in ids])
@@ -1614,10 +1623,11 @@ def check_built(D, path):
     say(f"WHAT THE WALKS ARE GIVEN (lidar-built.mjs) against the model it came from: {text}.")
 
 
-def run(clean, mapfile, airs, cells, out, built=None, lockbox=False):
+def run(clean, mapfile, airs, cells, out, built=None, lockbox=False, beside=False):
     LINES.clear(), SEND.clear()
     B = Book("lock box" if lockbox else "")
     D = Lot(clean, mapfile, airs, cells, B.box)
+    D.beside = beside
     L, j = D.L, D.L.j
     if lockbox:
         say("THE LOCK BOX IS OPEN: everything below is of fold 3 alone, by numbers fitted on the other folds.")
@@ -1693,13 +1703,14 @@ def main():
         a.add_argument(n)
     a.add_argument("--built")
     a.add_argument("--lockbox", action="store_true")
+    a.add_argument("--beside", action="store_true")
     o = a.parse_args()
     for p in (o.clean, o.clean[:-4] + ".json", o.twin_map, o.cells, *(x for x in (o.air_locked, o.air_second, o.built) if x and x != "-")):
         if not os.path.exists(p):
             raise SystemExit(f"STOPPED: an input is not there: {os.path.basename(p)}")
     if o.air_locked == o.air_second == "-":
         raise SystemExit("STOPPED: at least one capture's air is wanted")
-    run(o.clean, o.twin_map, (o.air_locked, o.air_second), o.cells, o.out, o.built, o.lockbox)
+    run(o.clean, o.twin_map, (o.air_locked, o.air_second), o.cells, o.out, o.built, o.lockbox, o.beside)
     return 0
 
 
@@ -1987,6 +1998,15 @@ def selftest():
         G["y"] = G["y"] + (N / N.std())[G["ix"] % 400, G["iz"] % 400] * 0.09
         ground(D, B)
         assert not [r for r in B.rows if r["kind"] == "steps and banks" and r["told"]] and sum(f["kind"] == "step or bank" for f in B.finds) <= 2, "the twin's own noise reads as steps rounded off"
+        # --beside: a step 20 in high the lidar has smoothed away is counted and sized; not asked for, not a word more than before
+        e = np.random.default_rng(3).uniform(-8, 8, 600)
+        X = np.c_[e, np.zeros(600), np.where(e > 0, 20 * IN, 0)]
+        for on in (False, True):
+            D.beside, B, was = on, Book(""), len(LINES)
+            steps(D, B, 10 * IN - X[:, 2], np.ones(600, bool), e > 0, np.abs(e), np.zeros(600, int), np.full(600, 20 * IN), X, X, None, None)
+            K = [r for r in B.rows if r["kind"] == "steps only the twin has"]
+            assert len(LINES) - was == 1 + on and len(K) == on, LINES[was:]
+        assert K[0]["n"] == K[0]["five_in"] == 1 and abs(K[0]["twin_in"][0] - 20) < 0.2 and abs(K[0]["lidar_in"][0]) < 0.2 and len(LINES[was]) < 890, K
         # an input that is not settled stops it
         json.dump(dict(J, ok=False), open(os.path.join(d, "bad.json"), "w"))
         try:

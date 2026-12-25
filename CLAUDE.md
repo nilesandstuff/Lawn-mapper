@@ -586,6 +586,14 @@ is not). Where the two disagree both are kept with what each saw, and the better
 a cut-off by distance. Before writing any step that reads both, ask: "if the lidar were ten years old and wrong here, what
 would this throw away?" The list of the places where such rules were found, and what became of each, is
 docs/LIDAR-GATES.md; a new step that reads both is added to it.
+THE OWNER'S CORRECTION OF HOW FAR IT GOES (the same day, later): "To be clear, i was banning rules that throw out strong AR
+observations based on lidar. We can still use lidar for things that don't invalidate good ar data." So the paragraph above
+is read by that: what a walk saw WELL is never lost, renamed, moved or capped by the lidar. The lidar may still fill where
+the walks did not look, hold a walk's slow wander, be a loose check, and speak against a WEAK look (a stray, one poor look,
+a walk known to be out of place). A step that uses it so says which looks it counts as weak, and by the walk's own numbers,
+never by their distance from the lidar. The lawn detector's lidar rule is left alone for now (docs/DETECTOR-FINDINGS.md has
+the note for next time), and points the lidar files name as noise stay dropped: "The class 18 noise i think was a good rule,
+because that overwhelmingly included floating points in the air."
 
 WHAT TO WORK ON (the owner, the same message): "Don't chase the shade specifically too much. I really just want you to
 tune the AR, and lidar in leaf off".

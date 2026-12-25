@@ -584,6 +584,15 @@ def pool(walks, use, hold, lot, S=None):
     return {k: np.concatenate([o[k] for o in out]) for k in out[0]}
 
 
+def no_lidar(walks, use, lot, S):
+    """--beside (2026-12-25): WHAT IS LEFT OUT OF EVERY RULE HERE BECAUSE THE LIDAR HAS NO GROUND THERE: the passes on such squares (pool, and walk-ground.js the same), and those whose height cannot be held because too little of the lidar's ground lies about them -> dict, counts"""
+    O = dict(passes=0, bare=0, unheld=0); at, held, walks_ = [], [], []
+    for q in use:
+        P = walks[q]["P"]; none = ~np.isfinite(lot.g[P["k"]]); far = ~none & ~np.isfinite(box_hold(lot, *walks[q]["own"])[P["k"]]); O["passes"] += len(none); O["bare"] += int(none.sum()); O["unheld"] += int(far.sum()); u = np.unique(P["k"][none]); at.append(u); held.append(np.unique(P["k"][far])); walks_.append(np.full(len(u), q))
+    k, w = np.concatenate(at), np.concatenate(walks_); u, n = np.unique(k, return_counts=True); O.update(squares=len(u), two=int((n >= 2).sum()), twin=int(S.judge[u].sum()), squares_unheld=len(np.setdiff1d(np.concatenate(held), u)), stood=len(np.unique(np.concatenate([walks[q]["P"]["k"] for q in use]))))
+    say(f"  BESIDE IT, LEFT OUT FOR WANT OF THE LIDAR and in none of the numbers here: {O['squares']:,} of the {O['stood']:,} sq ft the walks stood on have no ground of the lidar's ({O['bare']:,} of {O['passes']:,} passes); {O['two']:,} of them were stood on by two walks or more, and on {O['twin']:,} the twin could judge. Of {O['squares_unheld']:,} more, one walk or another cannot be held in height, too little of the lidar's ground about them ({O['unheld']:,} passes)."); return O
+
+
 def visits(R, gap):
     """Passes of one walk within `gap` seconds of each other on a square are ONE visit (they share the phone's error): their mean."""
     o = np.lexsort((R["t"], R["w"], R["k"])); k, w, t = R["k"][o], R["w"][o], R["t"][o]; g = np.cumsum(np.r_[True, (np.diff(k) != 0) | (np.diff(w) != 0) | (np.diff(t) > gap)]) - 1
@@ -988,7 +997,7 @@ def table(rows):
     say(line + ".")
 
 
-def run(clean, twin_map, lidar, out, walks, raw=(), placed=(), mend=(), passes=None, kinds=None, aside=None, lockbox=False, rule=None, sure=None, level=False):
+def run(clean, twin_map, lidar, out, walks, raw=(), placed=(), mend=(), passes=None, kinds=None, aside=None, lockbox=False, rule=None, sure=None, level=False, beside=False):
     box = "lock box" if lockbox else ""; O = dict(v=1, lockbox=lockbox, walks={})
     name = lambda p: (re.search(r"\d{13}", os.path.basename(os.path.normpath(p))) or [sys.exit(f"no walk's number in the name {os.path.basename(os.path.normpath(p))}")])[0]
     frozen = json.load(open(rule))["rule"] if rule else None
@@ -1069,6 +1078,8 @@ def run(clean, twin_map, lidar, out, walks, raw=(), placed=(), mend=(), passes=N
         if k not in memo:
             memo[k] = pool(Ws, use, hold, lot, S)
         return memo[k]
+    if beside:
+        O["no lidar"] = no_lidar(Ws, Q, lot, S)
     # the port against the real rule
     R0 = pooled(Q, "walk"); k, g, tr = believe(R0, lot); t = L["today"]; bad = int((t["trust"][k] != np.minimum(tr, 255)).sum()) + int((np.abs(t["ground"][k] - g) > 1e-4).sum())
     O["port_off"] = bad
@@ -1625,6 +1636,9 @@ def selftest():
         # a square with the foot and the top of a wall: right at either, not judged on a level the twin is unsure of
         S = type("S", (), dict(u=np.full(4, 1.), lo=np.zeros(4), hi=np.zeros(4), more=np.array([[1.5, np.nan]] * 2 + [[1.2, np.nan], [np.nan] * 2]), more_may=np.array([[True, False]] * 2 + [[False] * 2] * 2), judge=np.ones(4, bool), deck_half=np.full(4, np.inf), snow=np.zeros(4)))
         a = mark(S, np.arange(4), np.array([1.51, 1.25, 1.21, 1.21])); assert a[0].tolist() == [True, True, False, True] and a[2].tolist()[:2] == [False, True] and a[2][3] and abs(a[1][0] - .01) < 1e-9
+        # --beside: a hole in the lidar's ground, 12 squares by 12 under two walks, one of them round it alone: counted, and what the rules leave out of it is just that
+        L_ = type("L", (), dict(w=60, h=60, g=np.full(3600, 100.))); y_, x_ = np.divmod(np.arange(3600), 60); hole = (x_ >= 20) & (x_ < 32) & (y_ >= 20) & (y_ < 32); L_.g[hole] = np.nan; k_ = np.arange(3600); one_ = np.flatnonzero(x_ < 26); w_ = [dict(P=dict(k=q), own=(q, np.full(len(q), 99.))) for q in (k_, one_)]; o = no_lidar(w_, [0, 1], L_, type("S", (), dict(judge=x_ < 23)))
+        assert o == dict(passes=3600 + len(one_), bare=144 + 72, unheld=0, squares=144, two=72, twin=36, squares_unheld=0, stood=3600) and len(SAID[-1]) < 890, o
         # the lock box is in nothing: its heights moved a yard, every open square's truth stays what it was, and the other way about
         G = Clean(f"{d}/all/clean.npz"); L_, M_ = Lot(f"{d}/all/lidar.json"), np.reshape(json.load(open(f"{d}/all/twin-map.json"))["M"], (4, 4)); y0 = G.T["g"]["y"].copy()
         for box in ("", "lock box"):
@@ -1664,7 +1678,7 @@ def main():
         return selftest()
     p = argparse.ArgumentParser(); [p.add_argument(a) for a in ("clean", "twin_map", "lidar", "out")]
     [p.add_argument(f"--{a}", nargs="+", default=[]) for a in ("walks", "raw", "placed", "mend")]; p.add_argument("--passes"); p.add_argument("--map", dest="kinds")
-    p.add_argument("--aside"); p.add_argument("--rule"); p.add_argument("--sure", type=float); p.add_argument("--level", action="store_true"); p.add_argument("--lockbox", action="store_true"); a = vars(p.parse_args())
+    p.add_argument("--aside"); p.add_argument("--rule"); p.add_argument("--sure", type=float); p.add_argument("--level", action="store_true"); p.add_argument("--lockbox", action="store_true"); p.add_argument("--beside", action="store_true"); a = vars(p.parse_args())
     for f in [a[k] for k in ("clean", "twin_map", "lidar", "passes", "kinds", "aside", "rule") if a[k]] + a["walks"] + a["raw"] + a["placed"] + a["mend"]:
         if not os.path.exists(f):
             raise SystemExit(f"not there: {os.path.basename(os.path.normpath(f))}")

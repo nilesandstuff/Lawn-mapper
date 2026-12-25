@@ -91,6 +91,9 @@ KNOBS = dict(
     mess=50.0,                  # per cent: and with more than this found wrong none of them is: the photos' own places must be out, not a match here and there
     thing=4.5,                  # m: a part of a walk tied to the others by nothing wider than this in all may have been tied by one thing that was moved
     tries=600, jobs=4, seed=0,
+    again=0,                    # 1: A WALK THE MAP HAS SEVERAL YARDS OUT (2026-12-25, docs/LIDAR-GATES.md row 20): `far` threw out the very ties that say so. A tie past
+                                # it, and under twice it, that fails nothing else is asked again before the jury and kept when two spells speak for it for each one against,
+                                # and two at the least. Once a night: so moved, the walk lies within `far` for the next
 )
 
 
@@ -382,10 +385,11 @@ def shared(f, jobs, n, chunk=8):
         return pool.map(f, jobs, chunksize=chunk)
 
 
-def jury(Z, part, K):
+def jury(Z, part, K, against=None):
     """DO THE OTHERS SAY THE SAME? Each tie against those of the same two parts of walks near it in time at both ends, so near that the phone cannot have
     wandered far between: how many spells of 6 s speak for it, how many against, one spell one voice. The one most spoken against goes first, and the rest are
-    asked again, until none has more against it than for it. -> keep (n,), how many speak for each, whether there was any to ask"""
+    asked again, until none has more against it than for it. -> keep (n,), how many speak for each, whether there was any to ask; against, an (n,)
+    of noughts when given, is filled with how many speak against"""
     n = len(Z["wa"]); keep, voices, any_ = np.ones(n, bool), np.zeros(n, int), np.zeros(n, bool); key = part[0] * 100003 + part[1]; w = lambda a: (a + np.pi) % (2 * np.pi) - np.pi  # noqa: E731
     for k in np.unique(key):
         g = np.flatnonzero(key == k); m = len(g)
@@ -405,6 +409,8 @@ def jury(Z, part, K):
                 break
             inn[b] = False; Y[:, sp[b]] -= yes[:, b]; N[:, sp[b]] -= no[:, b]
         keep[g[~inn]] = False; voices[g] = v
+        if against is not None:
+            against[g] = c
     return keep, voices, any_
 
 
@@ -423,7 +429,7 @@ def one_thing(Z, part, K):
 
 def run(out, walks, K, say=say):
     t0 = time.time(); W = []; J = int(K["jobs"])
-    say("THE WALKS TIED BY THEIR OWN PHOTOS. Set to: " + ", ".join(f"{k} {v:g}" for k, v in K.items()) + ".")
+    say("THE WALKS TIED BY THEIR OWN PHOTOS. Set to: " + ", ".join(f"{k} {v:g}" for k, v in K.items() if k != "again" or v) + ".")
     for w in walks:                                         # one walk that cannot be read does not lose the others
         try:
             x = read_walk(*w, K)
@@ -461,12 +467,18 @@ def run(out, walks, K, say=say):
     ok = np.ones(all_, bool); told = []
     for why, m in lost:
         told.append(f"{int((ok & m).sum())} {why}"); ok &= ~m
+    much = lost[0][1] & (Z["today"] < 2 * K["far"]) & ~np.any([m for _, m in lost[1:]], 0) if K["again"] else np.zeros(all_, bool); far, fpart = mend(much)
     Z, part = mend(ok); ok, voices, any_ = jury(Z, part, K); wild = 100 * (~ok).sum() / max(1, any_.sum()); told.append(f"{int((~ok).sum())} more of the same two walks' ties near by speak against than for ({wild:.1f}% of the {int(any_.sum())} that had any to ask)"); Z["voices"] = voices
     if wild > K["alone"] or any_.sum() < 20:                # where many were found wrong, or none could be, one that nobody speaks for is not to be trusted
         told.append(f"{int((ok & (voices == 0)).sum())} nobody speaks for, " + ("where that many were wrong" if any_.sum() >= 20 else "and too few could be asked to know how many are wrong")); ok &= voices > 0
     if wild > K["mess"] and any_.sum() >= 20:
         told.append(f"{int(ok.sum())} THE REST OF THEM, FOR THAT MANY WERE WRONG"); ok[:] = False
-    Z, part = mend(ok); m, n = one_thing(Z, part, K)
+    Z, part = mend(ok)
+    if K["again"] and much.any() and not (wild > K["mess"] and any_.sum() >= 20):
+        far["voices"] = np.zeros(int(much.sum()), int); k = len(ok := np.ones(len(Z["wa"]), bool)); Z = {x: np.concatenate([Z[x], far[x]]) for x in Z}; part = [np.concatenate(p) for p in zip(part, fpart)]
+        no = np.zeros(len(Z["wa"]), int); up, v, _ = jury(Z, part, K, no); Z["voices"][k:] = v[k:]; back = up & (v >= 2) & (v >= 2 * no); told.append(f"but {int(back[k:].sum())} of the {len(far['wa'])} over {K['far'] * FT:.0f} ft and under {2 * K['far'] * FT:.0f} TAKEN BACK, two to one for them")
+        Z, part = mend(np.r_[ok, back[k:]])
+    m, n = one_thing(Z, part, K)
     told.append(f"{int(m.sum())} hold a part of a walk ({n} such) by one thing no wider than {K['thing'] * FT:.0f} ft"); Z, part = mend(~m); two = Z["wa"] != Z["wb"]
     say(f"PAIRS: {len(todo):,} compared, {each:g} of each other walk a photo ({t2 - t0:.0f} s to read, {time.time() - t2:.0f} s to compare){f', {bad} FAILED' if bad else ''}; {all_:,} agree ({100 * all_ / max(1, len(todo)):.1f}%). LEFT OUT of them, in turn: " + "; ".join(told) + f". KEPT {len(two):,}.")
     tmp = f"{out}.part.npz"; np.savez_compressed(tmp, walks=np.array([x["id"] for x in W], str), wild=wild, asked=int(any_.sum()), **Z); os.replace(tmp, out)
@@ -571,6 +583,11 @@ def selftest():
         said = []; Z = run(f"{D}/ties.npz", walks, dict(K, jobs=2), say=said.append); two = (Z["wa"] == 0) & (Z["wb"] == 1); assert two.sum() >= 12, said
         X = carry(Z["Pa"][two], true[1][0], true[1][1]); e = np.linalg.norm((X - Z["Pb"][two])[:, :2], axis=1) * IN; assert np.median(e) < 1.5 and np.abs(np.degrees(Z["turn"][two] - true[1][0])).max() < 2, (e, np.degrees(Z["turn"][two] - true[1][0]))
         say(f"  2. two walks of a painted room, frames 63 deg and 12 ft apart: {two.sum()} ties, off {cuts(e)} in ({time.time() - t0:.0f} s)")
+        # THE MAP HAS THE SECOND WALK 11 ft OUT (again): every tie lost as it was; upheld by one another, taken back
+        q = json.load(open(f"{walks[1][0]}/onref.json")); out_ = json.loads(json.dumps(q)); [x["M"].update(tx=x["M"]["tx"] + 2.9) for x in out_["windows"]]; json.dump(out_, open(f"{walks[1][0]}/onref.json", "w")); wide = dict(K, jobs=2, near=8.); keep_ = dict(NOW)
+        n0, n1 = (int((lambda z: ((z["wa"] == 0) & (z["wb"] == 1)).sum())(run(f"{D}/far.npz", walks, dict(wide, again=v), say=said.append))) for v in (0, 1)); F = np.load(f"{D}/far.npz"); m = (F["wa"] == 0) & (F["wb"] == 1)
+        e = np.linalg.norm((carry(F["Pa"][m], true[1][0], true[1][1]) - F["Pb"][m])[:, :2], axis=1) * IN; json.dump(q, open(f"{walks[1][0]}/onref.json", "w")); NOW.update(keep_)
+        assert n0 <= 2 and n1 >= 12 and np.median(e) < 1.5, (n0, n1, e, said[-8:]); say(f"  2b. the second walk 11 ft out on the map: {n0} ties between them as it was, {n1} with --again 1, off {cuts(e)} in")
         # the two photos' own depths: they agree on the answer, and speak against it put 3 ft wrong; and too many pairs are cut down to what was asked
         W, L = NOW["W"], NOW["L"]; k = int(np.flatnonzero(two)[0]); i, j = (int(np.flatnonzero(W[w]["t"] == Z[t][k])[0]) for w, t in ((0, "ta"), (1, "tb"))); A, B_ = ((W[w]["C"][m], W[w]["R"][m], W[w]["lens"][m], 640.) for w, m in ((0, i), (1, j)))
         d = Z["Pb"][k] - np.r_[spin(Z["Pa"][k][:2], Z["turn"][k]), Z["Pa"][k][2]]; a = W[1]["R"][j][:2, 2]; f = [shapes_agree(L[0][i], L[1][j], A, B_, Z["turn"][k], d + np.r_[c * a, 0], W[0]["wh"][i], W[1]["wh"][j]) for c in (0, .9)]

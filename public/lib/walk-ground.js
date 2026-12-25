@@ -110,7 +110,7 @@ function nearestSource(src, w, h) {
   return { dist, near };
 }
 
-export const FROM = { NONE: 0, LIDAR: 1, WALK: 2, EASED: 3 };
+export const FROM = { NONE: 0, LIDAR: 1, WALK: 2, EASED: 3, WALK_ALONE: 4 };
 
 /* HOW FAR A WALKED SQUARE'S CORRECTION CARRIES (2026-12-23, docs/TWIN-TUNING.md 6.22). Until then { gap: 0, hold: 2, feather: 6 }: whole
    for 2 squares, let go over 6 more. Held against the video twin on the second lot, what a walked square says of the ground is worth
@@ -135,10 +135,15 @@ export const EASE = { gap: 2, hold: 0, feather: 4 };
  * differences from the lidar have next to nothing in common (+0.08 to +0.13), so what a walk's ground says against
  * the lidar is, today, the walk's own error. The day the walks agree with each other on where the lidar is wrong,
  * that one flag changes at the map's update and every tool that fuses through here follows.
+ *
+ * alone (2026-12-25, docs/LIDAR-GATES.md row 14; the owner: nothing is thrown out because the lidar has nothing there): where the lidar has NO ground,
+ * under a house taken down since the flight or past the end of its file, and a walk stood, the walk's ground as it stands (FROM.WALK_ALONE), though one
+ * pass only saw it and `trust` or `believed` says no: there is no other ground for it to be worse than. false, the default: nothing there, as it was.
+ * Nothing is eased round such a square: what the lidar has beside it stays the lidar's.
  * -> { ground: Float32Array absolute metres (NaN where neither knows), from: Uint8Array of FROM, walked: the squares
  *      the walk decided, eased: the squares it leaned on }
  */
-export function fuseGround(walk, lidar, w, h, fix, { feather = EASE.feather, hold = EASE.hold, gap = EASE.gap, trust = null } = {}) {
+export function fuseGround(walk, lidar, w, h, fix, { feather = EASE.feather, hold = EASE.hold, gap = EASE.gap, trust = null, alone = false } = {}) {
   const n = w * h, ground = new Float32Array(n), from = new Uint8Array(n);
   const use = new Uint8Array(n), src = new Uint8Array(n);
   // fix.drift (holdDrift): the walk's wander held by the lidar, a square at a time; without it, the one number
@@ -155,17 +160,69 @@ export function fuseGround(walk, lidar, w, h, fix, { feather = EASE.feather, hol
     for (let k = 0; k < n; k++) shut[k] = src[k] || (dist[k] <= gap && out[k] > gap) ? 1 : 0;
     dist = nearestSource(shut, w, h).dist;
   }
-  let walked = 0, eased = 0;
+  let walked = 0, eased = 0, lone = 0;
   for (let k = 0; k < n; k++) {
     const L = lidar[k], hasL = Number.isFinite(L);
     if (use[k]) { ground[k] = walk[k] + off(k); from[k] = FROM.WALK; walked++; continue; }
+    if (!hasL && alone && fix && fix.ok && Number.isFinite(walk[k] + off(k))) { ground[k] = walk[k] + off(k); from[k] = FROM.WALK_ALONE; lone++; continue; }
     if (!hasL) { ground[k] = NaN; from[k] = FROM.NONE; continue; }
     const t = near[k] < 0 ? 0 : feather > 0 ? Math.max(0, Math.min(1, 1 - (dist[k] - hold) / feather)) : dist[k] <= hold ? 1 : 0;
     if (t <= 0) { ground[k] = L; from[k] = FROM.LIDAR; continue; }
     const j = near[k];
     ground[k] = L + t * (walk[j] + off(j) - lidar[j]); from[k] = FROM.EASED; eased++;
   }
-  return { ground, from, walked, eased };
+  return { ground, from, walked, eased, ...(alone ? { alone: lone } : {}) };
+}
+
+/**
+ * THE WALKS HELD BY THEIR OWN CROSSINGS (2026-12-25, docs/LIDAR-GATES.md row 13; the same thing measured first in scan/tools/tune_ground.py, docs/TWIN-TUNING.md
+ * 6.15: of the ground so believed 20% was over 2 in off the video twin, and 34% held in squares). A hold by PLACE cannot tell the phone's own wander from
+ * ground that was dug or filled since the flight: it bends both back to the lidar. But a wander belongs to a MOMENT and a regrade to a place, and a walk that
+ * comes back over its own ground, or over another's, says which it is. So every ten-second stretch of a walk gets one height; stretches that stood on the
+ * same squares are tied by the middle of what parts them there, one stretch and the next a little (a phone wanders slowly), and a tie that agrees with
+ * nothing is let go. Of the lidar ONE number is taken for each piece of all this that hangs together: the middle over its squares.
+ * Walks laid on one another (`laid`) that agree where they share ground are one height together, and it is the walks that say so, not the lidar.
+ * WHAT IT CANNOT DO: a part of a walk that never comes near its own path or another's says nothing of its own wander, and is held in squares as before (NaN
+ * here); and when more than half of what hangs together was regraded, the middle is the regrade's.
+ * walks: as poolPasses takes them, with ss: which stretch each of sk, sz is of (whole numbers, one more a ten seconds). One without: held as before.
+ * -> { of: a list a walk, what to add to each of its passes (NaN: hold it in squares), or null; said: counts }
+ */
+export const TIED = { least: 4, sd: 0.025, square: 0.05, drift: 0.04, reach: 3, apart: 2, laid: 0.2 };      // least: squares shared; sd, square: a tie is good to sd and square / root of how many, m; drift: a stretch to the next, m; reach: stretches from a crossing past which nothing is known; apart: nearer in time than this a tie is no crossing; laid: m
+export function heldByTime(walks, lidar, w, h, K = TIED) {
+  const n = w * h, mid = (v) => { v.sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const pass = walks.map((wk) => (wk.sk && wk.sz && wk.sk.length ? { k: wk.sk, z: wk.sz, s: wk.ss && wk.ss.length === wk.sk.length ? wk.ss : null } : { k: wk.k, z: wk.z, s: null }));
+  // the laid walks that agree where they share ground: one height together
+  const group = walks.map((_, i) => i), root = (i) => { while (group[i] !== i) i = group[i]; return i; }, flat = walks.map((wk, q) => { if (!wk.laid) return null; const m = new Map(); for (let i = 0; i < wk.k.length; i++) m.set(wk.k[i], wk.z[i]); return m; });
+  for (let a = 0; a < walks.length; a++) for (let b = a + 1; b < walks.length; b++) if (flat[a] && flat[b]) { const d = []; for (const [k, z] of flat[a]) { const v = flat[b].get(k); if (v !== undefined && Number.isFinite(v - z)) d.push(v - z); } if (d.length >= K.least && Math.abs(mid(d)) <= K.laid) group[root(b)] = root(a); }
+  const many = new Map(); walks.forEach((_, i) => many.set(root(i), (many.get(root(i)) || 0) + 1));
+  // the pieces that have one height each: a group of laid walks, or a stretch
+  const node = new Map(), walkOf = [], strOf = [], name = (q, s) => { const g = many.get(root(q)) > 1 ? `g${root(q)}` : `${q}.${s}`; let v = node.get(g); if (v === undefined) { v = node.size; node.set(g, v); walkOf.push(g[0] === 'g' ? -1 : q); strOf.push(s); } return v; };
+  const of = pass.map((p, q) => (p.s || many.get(root(q)) > 1 ? Int32Array.from(p.k, (_, i) => name(q, p.s ? p.s[i] : 0)) : null)), at = new Map();
+  pass.forEach((p, q) => { if (of[q]) for (let i = 0; i < p.k.length; i++) { const k = p.k[i]; if (!(k >= 0 && k < n) || !Number.isFinite(p.z[i])) continue; let m = at.get(k); if (!m) at.set(k, (m = new Map())); const c = m.get(of[q][i]); if (c) { c[0] += p.z[i]; c[1]++; } else m.set(of[q][i], [p.z[i], 1]); } });
+  const N = node.size, pairs = new Map(); if (!N) return { of: walks.map(() => null), said: { stretches: 0, ties: 0, crossings: 0, wholes: 0, passes: 0, inSquares: pass.reduce((t, p) => t + p.k.length, 0) } };
+  for (const m of at.values()) { const L = [...m]; for (let i = 0; i < L.length; i++) for (let j = 0; j < L.length; j++) if (L[i][0] < L[j][0]) { const key = L[i][0] * N + L[j][0]; let d = pairs.get(key); if (!d) pairs.set(key, (d = [])); d.push(L[i][1][0] / L[i][1][1] - L[j][1][0] / L[j][1][1]); } }
+  const A = [], B = [], D = [], S = [], sure = new Uint8Array(N); let crossings = 0;
+  for (const [key, d] of pairs) { if (d.length < K.least) continue; const a = Math.floor(key / N), b = key % N; A.push(a); B.push(b); D.push(mid(d)); S.push(Math.hypot(K.sd, K.square / Math.sqrt(d.length))); if (walkOf[a] !== walkOf[b] || walkOf[a] < 0 || Math.abs(strOf[a] - strOf[b]) > K.apart) { sure[a] = sure[b] = 1; crossings++; } }
+  for (let i = 0; i < N; i++) if (walkOf[i] < 0) sure[i] = 1;
+  const ties = A.length, line = new Map(); for (let i = 0; i < N; i++) if (walkOf[i] >= 0) { if (!line.has(walkOf[i])) line.set(walkOf[i], []); line.get(walkOf[i]).push(i); }
+  const near = Uint8Array.from(sure);
+  for (const L of line.values()) { L.sort((a, b) => strOf[a] - strOf[b]); for (let i = 1; i < L.length; i++) { A.push(L[i - 1]); B.push(L[i]); D.push(0); S.push(K.drift * Math.sqrt(strOf[L[i]] - strOf[L[i - 1]])); } for (const a of L) if (sure[a]) for (const b of L) if (Math.abs(strOf[a] - strOf[b]) <= K.reach) near[b] = 1; }
+  // x: what each piece wants added so that z + x agrees over every tie, x[b] - x[a] = D; the least of the squares, each tie weighed again by how far off it is left (conjugate gradients)
+  const E = A.length, x = new Float64Array(N), W = Float64Array.from(S, (v) => 1 / (v * v));
+  for (let round = 0; round < 12; round++) {
+    if (round) for (let e = 0; e < E; e++) { const r = (x[B[e]] - x[A[e]] - D[e]) / S[e]; W[e] = 1 / (S[e] * S[e] * (1 + (r * r) / 4)); }
+    const dia = new Float64Array(N), mul = (v) => { const o = new Float64Array(N); for (let e = 0; e < E; e++) { const f = W[e] * (v[B[e]] - v[A[e]]); o[B[e]] += f; o[A[e]] -= f; } return o; }, dot = (a, b) => { let t = 0; for (let i = 0; i < N; i++) t += a[i] * b[i]; return t; };
+    const b = new Float64Array(N); for (let e = 0; e < E; e++) { b[B[e]] += W[e] * D[e]; b[A[e]] -= W[e] * D[e]; dia[A[e]] += W[e]; dia[B[e]] += W[e]; }
+    const Ax = mul(x), r = b.map((v, i) => v - Ax[i]), pre = (v) => v.map((q, i) => (dia[i] > 0 ? q / dia[i] : 0)); let zv = pre(r), p = zv.slice(), rz = dot(r, zv); const stop = 1e-14 * Math.max(1e-9, dot(b, pre(b)));
+    for (let it = 0; it < 4 * N + 20 && rz > stop; it++) { const q = mul(p), a = rz / dot(p, q); if (!Number.isFinite(a)) break; for (let i = 0; i < N; i++) { x[i] += a * p[i]; r[i] -= a * q[i]; } zv = pre(r); const t = dot(r, zv), g = t / rz; rz = t; p = p.map((v, i) => zv[i] + g * v); }
+  }
+  // what hangs together, and the lidar's one number for it
+  const own = Int32Array.from({ length: N }, (_, i) => i), top = (i) => { while (own[i] !== i) { own[i] = own[own[i]]; i = own[i]; } return i; }; for (let e = 0; e < E; e++) own[top(B[e])] = top(A[e]);
+  const off = new Map(); for (const [k, m] of at) if (Number.isFinite(lidar[k])) for (const [i, [z, c]] of m) { if (!near[i]) continue; const t = top(i); if (!off.has(t)) off.set(t, []); off.get(t).push(lidar[k] - z / c - x[i]); }
+  const zero = new Map(); for (const [t, v] of off) zero.set(t, mid(v));
+  let passes = 0, inSquares = 0;
+  const out = pass.map((p, q) => (of[q] ? Float32Array.from(p.k, (_, i) => { const j = of[q][i], z = near[j] ? zero.get(top(j)) : undefined; if (z === undefined) { inSquares++; return NaN; } passes++; return x[j] + z; }) : ((inSquares += p.k.length), null)));
+  return { of: out, said: { stretches: N, ties, crossings, wholes: zero.size, passes, inSquares } };
 }
 
 /**
@@ -197,10 +254,13 @@ export function fuseGround(walk, lidar, w, h, fix, { feather = EASE.feather, hol
  *   held in squares, 17% held by one number.
  *   A walk that carries `laid: true` is held by one number with the others that do, and only the rest as `held` says: a map whose newest
  *   walk could not be laid on the others keeps what the others say together.
+ *   'time' (2026-12-25, docs/LIDAR-GATES.md row 13): by the walks themselves where they cross (heldByTime below); wants each pass's stretch (`ss`).
+ * alone (2026-12-25, row 14): where the lidar has no ground a walk held in squares takes the correction of the nearest square it was held on, and is not
+ *   dropped there; false, the default, as it was.
  * -> { ground: Float32Array absolute metres (NaN none), trust: Uint8Array (how many passes agreed; 0 not believed),
  *      passed, twice, believed (counts of squares), bandM (the agreeing passes' spread, the middle over believed squares) }
  */
-export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, minShare = 0.15, minNear = 2, manyN = 4, seM = 0.025, held = 'squares', tell = false } = {}) {
+export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, minShare = 0.15, minNear = 2, manyN = 4, seM = 0.025, held = 'squares', tell = false, alone = false } = {}) {
   const n = w * h, lists = new Array(n), told = tell ? new Array(n) : null;      // tell: also every pass as it was held, a square's [which walk, height, ...] (`held`)
   // the one number a walk (or all of them) stands off the lidar by: the middle over the squares both have
   const middle = (wks) => { const d = []; for (const wk of wks) for (let i = 0; i < wk.k.length; i++) { const v = lidar[wk.k[i]] - wk.z[i]; if (Number.isFinite(v)) d.push(v); } d.sort((x, y) => x - y); return d.length ? pct(d, 0.5) : NaN; };
@@ -210,13 +270,16 @@ export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, min
   const all1 = (walks || []).filter((wk) => wk.laid), own1 = all1.map((wk) => middle([wk])), sure1 = own1.filter(Number.isFinite).sort((x, y) => x - y), mid1 = sure1.length ? pct(sure1, 0.5) : NaN;
   const laid = all1.filter((_, i) => Math.abs(own1[i] - mid1) <= 0.2), one1 = laid.length >= 2 ? middle(laid) : NaN;
   const whole = held === 'all' ? middle(walks || []) : NaN;
+  const tied = held === 'time' ? heldByTime(walks || [], lidar, w, h) : null, how = tied ? new Uint8Array(n) : null;      // how: 1 a pass there held as before, 2 by the walks' own crossings, 3 both kinds
   for (const [q, wk] of (walks || []).entries()) {
     const g = new Float32Array(n).fill(NaN);
     for (let i = 0; i < wk.k.length; i++) { const k = wk.k[i]; if (k >= 0 && k < n) g[k] = wk.z[i]; }
     const by = held === 'all' ? whole : laid.length >= 2 && laid.includes(wk) ? one1 : held === 'walk' ? middle([wk]) : null, drift = by === null ? holdDrift(g, lidar, w, h, { window, minShare }) : null;
-    const push = (k, z) => { const d = drift ? drift[k] : by; if (k >= 0 && k < n && Number.isFinite(d) && Number.isFinite(z)) { (lists[k] || (lists[k] = [])).push(z + d); if (told) (told[k] || (told[k] = [])).push(q, z + d); } };
-    if (wk.sk && wk.sz && wk.sk.length) for (let i = 0; i < wk.sk.length; i++) push(wk.sk[i], wk.sz[i]);
-    else for (let i = 0; i < wk.k.length; i++) push(wk.k[i], wk.z[i]);
+    if (alone && drift) { const has = nearestSource(Uint8Array.from(drift, (v) => (Number.isFinite(v) ? 1 : 0)), w, h).near, was = drift.slice(); for (let k = 0; k < n; k++) if (!Number.isFinite(lidar[k]) && !Number.isFinite(was[k]) && has[k] >= 0) drift[k] = was[has[k]]; }
+    const T = tied ? tied.of[q] : null;
+    const push = (k, z, i) => { const t = T ? T[i] : NaN, d = Number.isFinite(t) ? t : drift ? drift[k] : by; if (k >= 0 && k < n && Number.isFinite(d) && Number.isFinite(z)) { (lists[k] || (lists[k] = [])).push(z + d); if (how) how[k] |= Number.isFinite(t) ? 2 : 1; if (told) (told[k] || (told[k] = [])).push(q, z + d); } };
+    if (wk.sk && wk.sz && wk.sk.length) for (let i = 0; i < wk.sk.length; i++) push(wk.sk[i], wk.sz[i], i);
+    else for (let i = 0; i < wk.k.length; i++) push(wk.k[i], wk.z[i], i);
   }
   const ground = new Float32Array(n).fill(NaN), trust = new Uint8Array(n), band = new Float32Array(n);
   let passed = 0, twice = 0;
@@ -277,5 +340,5 @@ export function poolPasses(walks, lidar, w, h, { agreeM = 0.05, window = 20, min
   // of the others where three or more passed; halves: every other pass against the rest on believed squares of 4+
   return { ground, trust, passed, twice, believed, byMany, bandM: pct(bands, 0.5), passes: hist,
     onePass: { n: one.length, m50: pct(one, 0.5), m80: pct(one, 0.8), m95: pct(one, 0.95) },
-    halves: { n: halves.length, m50: pct(halves, 0.5), m80: pct(halves, 0.8), m95: pct(halves, 0.95) }, ...(told ? { held: told } : {}) };
+    halves: { n: halves.length, m50: pct(halves, 0.5), m80: pct(halves, 0.8), m95: pct(halves, 0.95) }, ...(told ? { held: told } : {}), ...(how ? { how, byTime: tied.said } : {}) };
 }

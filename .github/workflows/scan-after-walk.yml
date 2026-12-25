@@ -41,6 +41,9 @@ on:
       solve:
         description: 'yes or no: solve from the walks'' photos how dense each block of the map''s bare plant is, and put plant where many dark lines cross and nothing stands (docs/TWIN-TUNING.md 6.46); empty for the setting in the file (SOLVE_ON)'
         default: ''
+      new:
+        description: 'Steps on trial for this run (docs/LIDAR-GATES.md): neverasked, skyroofs, terrace, groundalone, bytime; empty for none. IT CHANGES THE LIVE MAP'
+        default: ''
 
 permissions:
   contents: read
@@ -91,6 +94,8 @@ jobs:
           STUDY: ${{ inputs.study }}
           BIG: ${{ inputs.big }}
           TUNE_OLD: ${{ inputs.old }}
+          # words on trial, for the steps that know them: sky_open.py (and tune_gap.py photos, which reads the walks through it), plants.py, plants-pool.mjs, ground-fix.mjs (and no other: the walks are laid and the walls made as ever). Not called TUNE_NEW here, for every tool under this step would read it
+          TRIAL: ${{ inputs.new }}
           # THE WALKS LAID ON ONE ANOTHER (docs/TWIN-TUNING.md 6.23): on since 2026-12-23, both lots' live maps being made so (6.31). To turn it back for good: 'no' here and in LAY_REF, and 6.23's THE WAY BACK
           LAY: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
           LAY_FRESH: ${{ inputs.lay == 'fresh' && 'yes' || '' }}
@@ -105,6 +110,8 @@ jobs:
         run: |
           set -o pipefail
           [[ "$TUNE_OLD" =~ ^[a-z,\ ]*$ ]] || { echo "old: words only"; exit 1; }
+          [[ "$TRIAL" =~ ^[a-z,\ ]*$ ]] || { echo "new: words only"; exit 1; }
+          case ",${TRIAL// /,}," in *,neverasked,*) ASKED=yes ;; *) ASKED="" ;; esac
           FAR=""; NEAR=""; if [[ "$FAR_ON" =~ ^([0-9]+)[.]([0-9]+)[.]([0-9]+)$ ]]; then FAR="${BASH_REMATCH[1]}"; AGREE="${BASH_REMATCH[2]}"; [ "$AGREE" = 0 ] && AGREE=-1; [ "${BASH_REMATCH[3]}" = 0 ] || NEAR="plantfar=${BASH_REMATCH[3]}"; elif [ "$FAR_ON" != no ]; then echo "far: <metres>.<feet>.<feet>, or no"; exit 1; fi
           pip install --quiet numpy scipy pillow
           # the picture models (the large labeller for a walk that has none yet, and the small one for the ground), on the CPU
@@ -180,7 +187,9 @@ jobs:
               node scan/tools/lidar-built.mjs "m$n-$FIRST" "m$n-lidar.json" | tee -a after.txt || true
               pip install --quiet numba "opencv-python-headless==4.10.0.84" > /dev/null 2>&1 || true
               A=(); for D in $DIRS; do A+=(--walk "$D" "$D"); done
-              if [ -f "m$n-lidar.json" ]; then timeout 40m python -I scan/tools/sky_open.py layer "m$n-sky.json" "m$n-lidar.json" "${A[@]}" 2>&1 | grep -v "^  walk" | cut -c1-890 | tee -a after.txt || true; fi
+              # (a map with no lidar: with neverasked on, the walks' own ground serves and the layer is made all the same, "-" for the file; without it none is, as before)
+              LF="m$n-lidar.json"; if [ -n "$ASKED" ] && [ ! -f "$LF" ]; then LF="-"; fi
+              if [ "$LF" = "-" ] || [ -f "$LF" ]; then TUNE_NEW="$TRIAL" timeout 40m python -I scan/tools/sky_open.py layer "m$n-sky.json" "$LF" "${A[@]}" 2>&1 | grep -v "^  walk" | cut -c1-890 | tee -a after.txt || true; fi
               if [ -s "m$n-sky.json" ] && [ -s "m$n-sky.json.crown" ]; then SKY="--sky m$n-sky.json"; else echo "  OPEN SKY: not made tonight; nothing is shaved." | tee -a after.txt; fi
             fi
             # THE WALKS' PHOTOS AS A SCANNER, the first half (docs/TWIN-TUNING.md 6.45, 6.46; SOLVE_ON): each photo that looks up is read block by block, how much light comes along each line of sight (tune_gap.py photos), here,
@@ -191,7 +200,7 @@ jobs:
             if [ "$SOLVE_ON" = yes ]; then
               if [ -n "$SKY" ]; then
                 mkdir -p "$SCAN"; timeout 2m node scan/tools/tune-score.mjs grid "$SCAN/grid" "m$n-$FIRST" 2>&1 | cut -c1-600 | tee -a after.txt || true
-                if [ -s "$SCAN/grid/grid.json" ]; then timeout 8m python -I scan/tools/tune_gap.py photos "$SCAN/photos.npz" "$SCAN/grid" "${A[@]}" 2>&1 | grep -v "^  walk" | cut -c1-890 | tee -a after.txt || true; fi
+                if [ -s "$SCAN/grid/grid.json" ]; then TUNE_NEW="$TRIAL" timeout 8m python -I scan/tools/tune_gap.py photos "$SCAN/photos.npz" "$SCAN/grid" "${A[@]}" 2>&1 | grep -v "^  walk" | cut -c1-890 | tee -a after.txt || true; fi
               fi
               if [ -s "$SCAN/photos.npz" ]; then SOLVE=yes; else echo "  THE PLANT AS DENSE AS THE PHOTOS SHOW IT: the photos were not read block by block tonight (they are when the open sky is made and the map's lidar model can be had); the map goes without." | tee -a after.txt; fi
             fi
@@ -207,24 +216,24 @@ jobs:
               # was made after them until then): plants.py puts the ground under a walk's far points right by it, and
               # surfaces.py checks the lidar's shapes with it below
               if [ "$W" = "$FIRST" ] && [ ! -f "m$n-lidar.json" ]; then node scan/tools/lidar-built.mjs "$D" "m$n-lidar.json" | tee -a after.txt || true; fi
-              LIDAR=""; if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; fi
+              LIDAR=""; if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; elif [ -n "$ASKED" ]; then LIDAR="--lidar -"; fi
               # the pictures' own tree cells (their depth to 12 m, the smoothed depth in the raw one's holes) beside the walk's
               # points for plants.py, then taken away again before the ground is read (cast_plants.py)
               python scan/tools/cast_plants.py "$D" | tee -a after.txt || true
-              TUNE_NEW="$([ -n "$SKY" ] && echo "$NEAR")" python scan/tools/plants.py "$D" "$D/plants.json" $LIDAR 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 | tee -a after.txt || true
+              TUNE_NEW="$([ -n "$SKY" ] && echo "$NEAR")${TRIAL:+ $TRIAL}" python scan/tools/plants.py "$D" "$D/plants.json" $LIDAR 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 | tee -a after.txt || true
               python scan/tools/cast_plants.py "$D" --undo || true
               # THE FAR TREES (FAR_ON; docs/TWIN-TUNING.md 6.40), as tune-make.sh's far= makes them: the walk's plants read once more with the photos' own depth taken farther, for the pool to sift by the sky. With no sky made there is nothing to sift them by, and none are read
               rm -f "$D/plants-far.json"
               if [ -n "$FAR" ] && [ -n "$SKY" ]; then
                 rm -f "$D/plants-alone.json"; [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-alone.json"
-                { TUNE_NEW="castreach=$FAR plantfar=9999" python scan/tools/cast_plants.py "$D"; TUNE_NEW="castreach=$FAR plantfar=9999" python scan/tools/plants.py "$D" "$D/plants-farther.json" $LIDAR; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1 || true
+                { TUNE_NEW="castreach=$FAR plantfar=9999" python scan/tools/cast_plants.py "$D"; TUNE_NEW="castreach=$FAR plantfar=9999${TRIAL:+ $TRIAL}" python scan/tools/plants.py "$D" "$D/plants-farther.json" $LIDAR; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1 || true
                 [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && mv "$D/plants-alone.json" "$D/plants-map.json"
               fi
             done
             rm -rf "m$n-lay"
             # the plants of every walk as one, kept with the map (the one before is a backup)
             FARS=""; if [ -n "$FAR" ] && [ -n "$SKY" ]; then FARS="--far plants-far.json:$AGREE:never"; fi
-            node scan/tools/plants-pool.mjs "m$n-$FIRST" $DIRS --edits "m$n-edits.json" $SKY $FARS | tee -a after.txt
+            TUNE_NEW="$TRIAL" node scan/tools/plants-pool.mjs "m$n-$FIRST" $DIRS --edits "m$n-edits.json" $SKY $FARS | tee -a after.txt
             node scan/tools/plants-keep.mjs "$FIRST" "m$n-$FIRST" | tee -a after.txt || true
             # the ground's colours of every walk as one, kept with the map
             # (the traced lawn is not read here: the comparison with it is the surfaces task's, by hand)
@@ -255,12 +264,12 @@ jobs:
               node scan/tools/study-r2.mjs put "$FIRST" study-pack-* | tee -a after.txt || true
               rm -f study-pack-*
             fi
-            python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$FIRST/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$FIRST/surfaces-map.json" --cloud "m$n-$FIRST/mapcloud.bin" | grep -E "THE GROUND AS|WALK . AGAINST|THE PHONE'S OWN LABELS|OWN COLOUR|PLANTS ON THE SAME|owner's erasures|SECOND LABELLER|THE COLOUR, WALK|OWNER'S ERASURES|Kept for|BUILT|built things|ARCORE|SPECKS|THE FILL|GAPS FILLED|LIDAR'S SHAPES|SHAPES MADE|YARD LABELS|THE POOL|AWAY FROM EVERY|WALLS AGAINST|POINT BY POINT|EVERY WALK TOGETHER|FINER KINDS|THE FENCES|GROUND'S OWN HEIGHT|LOW PLANTS AS|WHAT STANDS OVER" | cut -c1-4000 | tee -a after.txt || true
+            python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$FIRST/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$FIRST/surfaces-map.json" --cloud "m$n-$FIRST/mapcloud.bin" | grep -E "THE GROUND AS|WALK . AGAINST|THE PHONE'S OWN LABELS|OWN COLOUR|PLANTS ON THE SAME|owner's erasures|SECOND LABELLER|THE COLOUR, WALK|OWNER'S ERASURES|Kept for|BUILT|built things|ARCORE|SPECKS|THE FILL|GAPS FILLED|LIDAR'S SHAPES|SHAPES MADE|YARD LABELS|THE POOL|AWAY FROM EVERY|WALLS AGAINST|POINT BY POINT|EVERY WALK TOGETHER|FINER KINDS|THE FENCES|GROUND'S OWN HEIGHT|LOW PLANTS AS|WHAT STANDS OVER|SAW THROUGH|WALKS OUT OF PLACE|BY WHAT WAS SEEN OF IT|OWN SMALL SOLIDS|HIGH AS IT WAS SEEN" | cut -c1-4000 | tee -a after.txt || true
             # the walks' ground set on the lidar's by the one rule (public/lib/walk-ground.js), kept beside it in the map's file
             # (no surfaces made from walks that have been MOVED: the plants above are kept in their new place and the ground and
             # walls would stay in the old. Red, and not marked done, so the next update makes them)
             if [ -n "$LAID" ] && [ ! -s "m$n-$FIRST/surfaces-map.json" ]; then echo "::error::MAP $n: the walks were laid together and its ground and walls were NOT made: not marked done"; exit 1; fi
-            node scan/tools/ground-fix.mjs "m$n-$FIRST/surfaces-map.json" "m$n-lidar.json" $LAID | tee -a after.txt || true
+            TUNE_NEW="$TRIAL" node scan/tools/ground-fix.mjs "m$n-$FIRST/surfaces-map.json" "m$n-lidar.json" $LAID | tee -a after.txt || true
             # (S3 run 5, 2026-11-26: cast to 12 m with the smoothed depth in the raw one's holes, the two walks both called
             # 3,937 sq ft and agreed on 94.8% of it; as before, 1,128 sq ft and 93.5%. So kept that way. docs/SCAN-PLAN.md 74)
             # THE WALKS' PHOTOS AS A SCANNER, the second half: the fused model of what THIS update made (the plants shaved by the sky, the walls, the ground: this folder's files, never the record the last update kept, so a solve never

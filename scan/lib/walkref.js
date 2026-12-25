@@ -222,6 +222,28 @@ export function sameFix(A, B, at = [0, 0], { m = SAME_M, deg = SAME_DEG } = {}) 
   return Math.hypot(a[0] - b[0], a[1] - b[1]) <= m && turn <= deg;
 }
 
+/* WHERE BOTH LOOKED, DID THEY SEE THE SAME THING? (2026-12-25.) What a placement is asked when nothing else vouches for it: half a metre at a time,
+   refkeep.js placeByShape says why, and what these numbers were measured on. */
+export const SPOKEN = 0.8, ENOUGH = 80, CLEAR = 0.1;
+const SQUARE_M = 0.5;
+/** a, b: { stand, ground } [[e, n, y]] in one frame. -> { yes, no, blind, share } */
+export function spokenFor(a, b) {
+  const L = LAND_M, sq = (p) => `${Math.floor(p[0] / SQUARE_M)},${Math.floor(p[1] / SQUARE_M)}`, out = { yes: 0, no: 0, blind: 0 };
+  for (const [X, Y] of [[a, b], [b, a]]) {
+    const near3 = new Map(), looked = new Map(), squares = new Map();
+    for (const p of Y.stand) { const k = `${Math.floor(p[0] / L)},${Math.floor(p[1] / L)},${Math.floor(p[2] / L)}`; let l = near3.get(k); if (!l) near3.set(k, (l = [])); l.push(p); }
+    for (const l of [Y.stand, Y.ground]) for (const p of l) looked.set(sq(p), (looked.get(sq(p)) || 0) + 1);
+    const lands = (p) => {
+      const [i, j, h] = p.map((v) => Math.floor(v / L));
+      for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) for (const q of near3.get(`${i + x},${j + y},${h + z}`) || []) if ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 < L * L) return true;
+      return false;
+    };
+    for (const p of X.stand) { const k = sq(p); let s = squares.get(k); if (!s) squares.set(k, (s = [0, 0])); s[0]++; if (lands(p)) s[1]++; }
+    for (const [k, [n, on]] of squares) { if (n < 3) continue; if ((looked.get(k) || 0) < 2) out.blind++; else if (on >= n / 2) out.yes++; else out.no++; }
+  }
+  return { ...out, share: out.yes / Math.max(1, out.yes + out.no) };
+}
+
 /* ------------------------------------------------------------- FFT (radix 2) */
 function fft1(re, im, inverse) {
   const n = re.length;
@@ -293,16 +315,34 @@ function lookups(points3) {
 }
 
 /* ------------------------------------------------------------- the fix */
+/* A CORNER THAT IS WRONG MUST NOT HIDE THE YARD (2026-12-25; docs/LIDAR-GATES.md row 19). With a marked corner as the pin the search is only a circle round
+   the lidar's place for it: a corner marked 20 ft off, or one the lidar has wrong, and the walk was "nowhere on the earlier walk" for good. true: when the
+   circle gives no fix, one more look without the corner, by the whole yard, at the gates of a walk with no corner AND spoken for where both looked
+   (spokenFor), which a walk of another yard is not. It costs the phone a second search of a second or more each time the first fails. The way back: false,
+   and a scan deploy. */
+export const PIN_SECOND_LOOK = false;
+function byShapeAlone(ref, walk, opts) {
+  const f = shapeFix(ref, walk, { ...opts, gate: Math.max(opts.gate, GATE), standGate: Math.max(opts.standGate, STAND_GATE), lead: 0, rivals: true });
+  if (!f.ok) return f;
+  const lay = (T, tz, l) => voxel(l || []).map((p) => { const q = place(T, p[0], p[1]); return [q[0], q[1], p[2] + tz]; }), of = (a) => { const o = []; for (let i = 0; i + 2 < a.length; i += 3) o.push([a[i], a[i + 1], a[i + 2]]); return o; };
+  const had = { stand: of(ref.stand), ground: of(ref.ground) }, at = (walk.stand || [])[(walk.stand || []).length >> 1] || [0, 0];
+  const told = f.rivals.slice(0, 4).map((r) => ({ ...r, S: spokenFor({ stand: lay(r.T, r.tz, walk.stand), ground: lay(r.T, r.tz, walk.ground) }, had) })).sort((a, b) => b.S.share - a.S.share);
+  const [best] = told, other = told.find((r) => r !== best && !sameFix(r.T, best.T, at, { m: 1 })), { rivals, ...said } = f; void rivals;
+  const ok = best.S.yes >= ENOUGH && best.S.share >= SPOKEN && !(other && best.S.share - other.S.share < CLEAR);
+  return { ...said, T: best.T, tz: best.tz, landed: +best.landed.toFixed(3), standLanded: +best.standLanded.toFixed(3), spoken: +best.S.share.toFixed(2), without: 'the corner', ok, why: ok ? null : 'no place in the yard is spoken for' };
+}
 /**
  * This walk placed on the reference. walk: { stand: [[u, v, y]], ground: [[u, v, y]] } in its session.
  * -> { ok, T: { theta, tx, ty, s }, tz, landed, second, stand, ms, why }
+ * rivals: every place that was tried with it, the best first (`rivals`: [{ T, tz, landed, standLanded }]), for a caller that
+ * asks more of a place than how much lands on it (refkeep.js placeByShape, 2026-12-25).
  */
 /* A PRIOR (2026-11-22). Run 490: the walk's first 100 ft matched by shape alone was called PLACED at 50-95 ft from the
    truth on three walks of three (landed 0.41-0.52, the next best 0.40-0.49): a yard's first few walls fit many places.
    `prior` { T, searchM, searchDeg } (walkfix.js walkPrior: where GPS or Street View has the phone's trail) keeps the
    search to turns within searchDeg of it and to placements that put the walk's middle within searchM of where the
    prior does. Without it the search is the whole reference, as before. */
-export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, margin = MARGIN, gate = GATE, standGate = STAND_GATE, minStand = MIN_STAND, prior = null, lead = LEAD, scale = null } = {}) {
+export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, margin = MARGIN, gate = GATE, standGate = STAND_GATE, minStand = MIN_STAND, prior = null, lead = LEAD, scale = null, rivals = false, secondLook = PIN_SECOND_LOOK } = {}) {
   const t0 = Date.now();
   /* THE WALK IN THE REFERENCE'S METRES (2026-11-22, run 491). The reference lies in the map's metres; the phone's
      are shorter (5-7% at the owner's lot, steady: docs/SCAN-PLAN.md 50). Matched as walked, a whole walk landed
@@ -451,20 +491,22 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
     // what the refining did with it must still lie by the prior
     for (let i = results.length - 1; i >= 0; i--) { const q = place(results[i].T, bx, by); if (Math.hypot(q[0] - pc[0], q[1] - pc[1]) > 1.5 * pR || (pTheta != null && turnOff(results[i].T.theta, pTheta) > pDeg + 5)) results.splice(i, 1); }
   }
-  if (!results.length) return { ok: false, why: pin ? 'nothing of the earlier walk matches with that corner where it should be' : 'nothing of the earlier walk matches near where GPS has this one', stand: stand.length, ms: Date.now() - t0 };
+  // (the second look: the walk without its corner, by what it saw alone; PIN_SECOND_LOOK)
+  const again = (r) => { const f = pin && secondLook ? byShapeAlone(ref, walk, { cell, step, margin, gate, standGate, minStand, scale }) : null; return f?.ok ? { ...f, ms: Date.now() - t0 } : r; };
+  if (!results.length) return again({ ok: false, why: pin ? 'nothing of the earlier walk matches with that corner where it should be' : 'nothing of the earlier walk matches near where GPS has this one', stand: stand.length, ms: Date.now() - t0 });
   results.sort((a, b) => b.landed - a.landed);
   const best = results[0];
   const other = results.find((r) => Math.hypot(r.T.tx - best.T.tx, r.T.ty - best.T.ty) > 2
     || Math.abs((((r.T.theta - best.T.theta) * 180) / Math.PI + 540) % 360 - 180) > 5);
-  const out = { T: K === 1 ? best.T : { theta: best.T.theta, tx: best.T.tx, ty: best.T.ty, s: K }, tz: best.tz, landed: +best.landed.toFixed(3), standLanded: +best.standLanded.toFixed(3), second: other ? +other.landed.toFixed(3) : null, stand: stand.length, ms: Date.now() - t0 };
-  if (best.landed < gate) return { ...out, ok: false, why: `only ${Math.round(best.landed * 100)}% of the walk's points land on the earlier walk's (${Math.round(gate * 100)}% wanted)` };
-  if (best.standLanded < standGate) return { ...out, ok: false, why: `the ground lines up but only ${Math.round(best.standLanded * 100)}% of the walls, fences and shrubs do (${Math.round(standGate * 100)}% wanted)` };
+  const out = { T: K === 1 ? best.T : { theta: best.T.theta, tx: best.T.tx, ty: best.T.ty, s: K }, tz: best.tz, landed: +best.landed.toFixed(3), standLanded: +best.standLanded.toFixed(3), second: other ? +other.landed.toFixed(3) : null, stand: stand.length, ms: Date.now() - t0, ...(rivals ? { rivals: results.map((r) => ({ ...r, T: K === 1 ? r.T : { ...r.T, s: K } })) } : {}) };
+  if (best.landed < gate) return again({ ...out, ok: false, why: `only ${Math.round(best.landed * 100)}% of the walk's points land on the earlier walk's (${Math.round(gate * 100)}% wanted)` });
+  if (best.standLanded < standGate) return again({ ...out, ok: false, why: `the ground lines up but only ${Math.round(best.standLanded * 100)}% of the walls, fences and shrubs do (${Math.round(standGate * 100)}% wanted)` });
   /* WITH A CORNER AS THE PIN THE LEAD ASKED IS 15% OF THE BEST, NOT TEN POINTS FLAT (2026-11-25, runs 593 and 595, one
      walk of 1,259 ft): as a walk grows past what the reference holds the best falls (61% to 35%) and its rivals with
      it, so ten points flat refused every match from 443 ft to the end (35% against 26%) while the walk's other
      corners sat 1-24 in from their places under those very fits. The rival there is the same place turned a little
      about the corner. Without a pin a rival can be across the yard, and the flat ten points stand. */
   const need = pin ? Math.min(lead, 0.15 * best.landed) : lead;
-  if (other && best.landed - other.landed < need) return { ...out, ok: false, why: `another place fits nearly as well (${Math.round(best.landed * 100)}% against ${Math.round(other.landed * 100)}%): walk on` };
+  if (other && best.landed - other.landed < need) return again({ ...out, ok: false, why: `another place fits nearly as well (${Math.round(best.landed * 100)}% against ${Math.round(other.landed * 100)}%): walk on` });
   return { ...out, ok: true, why: null };
 }

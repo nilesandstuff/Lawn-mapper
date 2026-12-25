@@ -29,4 +29,16 @@ assert.deepEqual(P(planOf([W('9', 'a'), W('2', 'a')], new Map([['a', ['9', '8']]
 }
 // a new walk is pooled even when nothing could place it before it was tried
 assert.deepEqual(P(planOf([W('30', 'a')], new Map([['a', { walks: ['9'], left: [], placed: { 30: 'none' } }]]))), [['30,9', '']]);
+// A WALK ONCE REFUSED IS TRIED AGAIN (2026-12-25): when the map is asked to pool anew, or was refused under older rules than today's; last of all, and it
+// makes no map due by itself. A map with no such walk: the plan as it was, whatever the rule
+{
+  const mk = (x = {}) => new Map([['a', { walks: ['9', '8'], left: ['7'], placed: { 9: 'ref', 8: 'own', 7: 'none' }, ...x }]]), old = [W('9', 'a'), W('7', 'a')], one = [W('10', 'a'), ...old];
+  assert.deepEqual(P(planOf(one, mk())), [['10,9,8', '7']], 'refused under the rules as they are: left out');
+  assert.deepEqual(P(planOf(old, mk(), { repool: true })), [['9,8,7', '']], 'asked to pool anew: tried again');
+  assert.deepEqual(P(planOf(one, mk(), { rule: 2 })), [['10,9,8,7', '']], 'refused under the first rules (no number kept): tried again under the second');
+  assert.deepEqual(P(planOf(one, mk({ refused: { 7: 2 } }), { rule: 2 })), [['10,9,8', '7']], 'refused under the second: not again');
+  assert.deepEqual(planOf(old, mk(), { rule: 2 }), [], 'and no map is due for it alone');
+  const full = new Map([['a', { walks: many, left: ['7'], placed: { 7: 'none' } }]]);
+  assert.deepEqual(P(planOf([W('7', 'a')], full, { repool: true })), [[many.join(','), '7']], 'a full pool of placed walks comes first');
+}
 console.log('after-walk: ok');

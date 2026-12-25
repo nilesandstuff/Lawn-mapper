@@ -49,7 +49,8 @@ def on_map(d, placing=None):
         W = o.get("windows") or []
         if W:
             cs = np.array([w["c"] for w in W]); Ms = [m4(dict(w["M"], up=w.get("up") or 0.0)) for w in W]
-            return lambda odo: Ms[int(np.argmin(np.abs(cs - odo)))] if np.abs(cs - odo).min() <= 30 else None
+            none = [bool(w.get("none")) for w in W]          # (a part of the walk past a jump that nothing placed: twin-onref.mjs carried)
+            return lambda odo: Ms[int(np.argmin(np.abs(cs - odo)))] if np.abs(cs - odo).min() <= 30 and not none[int(np.argmin(np.abs(cs - odo)))] else None
     except Exception:
         pass
     try:

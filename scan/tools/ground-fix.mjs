@@ -27,8 +27,11 @@ export const BELIEVED_SQUARES = 50;
 export const AGREE_M = 0.05;      // 2 in: two passes this close are one ground
 
 /** How the walks are held on the lidar before they are pooled (walk-ground.js `held`): in squares, as ever, unless a trial asks: TUNE_NEW=oneheight,
- *  by one number a walk; TUNE_NEW=allheight, by one for all (docs/TWIN-TUNING.md 6.20). */
-export const heldBy = (env = process.env.TUNE_NEW) => { const w = (env || '').split(/[\s,]+/); return w.includes('allheight') ? 'all' : w.includes('oneheight') ? 'walk' : 'squares'; };
+ *  by one number a walk; TUNE_NEW=allheight, by one for all (docs/TWIN-TUNING.md 6.20); TUNE_NEW=bytime, by the walks' own crossings, a height a ten-second stretch (docs/LIDAR-GATES.md row 13). */
+export const heldBy = (env = process.env.TUNE_NEW) => { const w = (env || '').split(/[\s,]+/); return w.includes('bytime') ? 'time' : w.includes('allheight') ? 'all' : w.includes('oneheight') ? 'walk' : 'squares'; };
+/** THE WALKS' GROUND WHERE THE LIDAR HAS NONE (2026-12-25, docs/LIDAR-GATES.md row 14; walk-ground.js `alone`): under a house taken down since the flight and past the end of the lidar's file it is kept,
+ *  and said; and too few squares two passes agree on (BELIEVED_SQUARES) are said in the log and no bar. On trial: TUNE_NEW=groundalone. */
+export const aloneOf = (env = process.env.TUNE_NEW) => (env || '').split(/[\s,]+/).includes('groundalone');
 /** The walks laid on one another, heights and all (lay-walks.sh's laid.txt, a walk a line; --laid <file>): those are held by one number together
  *  and only the others as heldBy says. TUNE_OLD=groundsquares: none, whatever the file says. */
 export const laidOf = (file, old = process.env.TUNE_OLD) => { if (!file || !existsSync(file) || (old || '').split(/[\s,]+/).includes('groundsquares')) return new Set(); return new Set(readFileSync(file, 'utf8').split(/\s+/).filter((x) => /^\d+$/.test(x))); };
@@ -37,13 +40,13 @@ export const laidOf = (file, old = process.env.TUNE_OLD) => { if (!file || !exis
  *  surfaces.py) are a walk by themselves, held as an unlaid one is: the graph left that part where it was, and its height only follows the part beside it across a
  *  jump of the phone's, so the one number of the laid ones is not its (docs/TWIN-TUNING.md 6.30). TUNE_OLD=groundparts: one walk, as it was. */
 export function splitLoose(d, laid, old = process.env.TUNE_OLD) {
-  const isLaid = !!(d.walk && laid.has(String(d.walk))), all = { ...(isLaid ? { laid: true } : {}), k: unb(d.k, Int32Array), z: unb(d.z, Float32Array), ...(d.sk ? { sk: unb(d.sk, Int32Array), sz: unb(d.sz, Float32Array) } : {}) };
+  const isLaid = !!(d.walk && laid.has(String(d.walk))), all = { ...(isLaid ? { laid: true } : {}), k: unb(d.k, Int32Array), z: unb(d.z, Float32Array), ...(d.sk ? { sk: unb(d.sk, Int32Array), sz: unb(d.sz, Float32Array), ...(d.ss ? { ss: unb(d.ss, Int32Array) } : {}) } : {}) };      // (ss: which ten-second stretch each pass is of, where surfaces.py wrote it: `bytime` wants it)
   if (!isLaid || !d.loose || !all.sk || (old || '').split(/[\s,]+/).includes('groundparts')) return [all];
   const L = unb(d.loose, Uint8Array); if (L.length !== all.sk.length || !L.some((x) => x)) return [all];
   return [0, 1].map((b) => {
-    const at = new Map(), sk = [], sz = []; for (let i = 0; i < L.length; i++) if ((L[i] ? 1 : 0) === b) { sk.push(all.sk[i]); sz.push(all.sz[i]); if (!at.has(all.sk[i])) at.set(all.sk[i], []); at.get(all.sk[i]).push(all.sz[i]); }
+    const at = new Map(), sk = [], sz = [], ss = []; for (let i = 0; i < L.length; i++) if ((L[i] ? 1 : 0) === b) { sk.push(all.sk[i]); sz.push(all.sz[i]); if (all.ss) ss.push(all.ss[i]); if (!at.has(all.sk[i])) at.set(all.sk[i], []); at.get(all.sk[i]).push(all.sz[i]); }
     const k = [...at.keys()].sort((p, q) => p - q), mid = (v) => { v.sort((p, q) => p - q); const h = v.length >> 1; return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2; };
-    return { ...(b ? { loose: true } : { laid: true }), k: Int32Array.from(k), z: Float32Array.from(k, (x) => mid(at.get(x))), sk: Int32Array.from(sk), sz: Float32Array.from(sz) };
+    return { ...(b ? { loose: true } : { laid: true }), k: Int32Array.from(k), z: Float32Array.from(k, (x) => mid(at.get(x))), sk: Int32Array.from(sk), sz: Float32Array.from(sz), ...(all.ss ? { ss: Int32Array.from(ss) } : {}) };
   }).filter((x) => x.sk.length);
 }
 
@@ -55,11 +58,12 @@ export function pooledGround(passes, map, lid, laid = new Set()) {
   if (Math.abs((map.cellM || 0) - (lid.cellM || 0)) > 1e-6) return null;
   const lidar = lidarOnMapSquares(lid, map);
   const parts = passes.walks.map((d) => splitLoose(d, laid)), walks = parts.flat(), whose = parts.flatMap((x, i) => x.map(() => i)), loose = walks.filter((x) => x.loose);
-  const p = poolPasses(walks, lidar, map.w, map.h, { agreeM: AGREE_M, held: heldBy(), tell: true });
+  const p = poolPasses(walks, lidar, map.w, map.h, { agreeM: AGREE_M, held: heldBy(), tell: true, ...(aloneOf() ? { alone: true } : {}) });
   if (!p.passed) return null;
   // EACH WALK (and each walk's loose parts) AGAINST THE OTHERS: its passes, as they were held, less the middle of the OTHER walks' on the same square
   const stand = walks.map(() => []); p.held.forEach((L) => { if (L) for (let i = 0; i < L.length; i += 2) { const o = []; for (let j = 0; j < L.length; j += 2) if (whose[L[j]] !== whose[L[i]]) o.push(L[j + 1]); if (o.length) { o.sort((x, y) => x - y); const h = o.length >> 1; stand[L[i]].push(L[i + 1] - (o.length % 2 ? o[h] : (o[h - 1] + o[h]) / 2)); } } });
   let lo = Infinity; for (const v of p.ground) if (Number.isFinite(v) && v < lo) lo = v;
+  let alone = 0; if (aloneOf()) for (let k = 0; k < p.ground.length; k++) if (Number.isFinite(p.ground[k]) && !Number.isFinite(lidar[k])) alone++;
   const baseM = Math.floor(lo * 100) / 100, n = map.w * map.h, cm = new Uint16Array(n).fill(65535), d = [];
   for (let k = 0; k < n; k++) {
     const v = p.ground[k]; if (!Number.isFinite(v)) continue;
@@ -68,7 +72,7 @@ export function pooledGround(passes, map, lid, laid = new Set()) {
   }
   d.sort((x, y) => x - y);
   const at = (q) => (d.length ? d[Math.min(d.length - 1, Math.round((d.length - 1) * q))] : NaN);
-  return { ...p, baseM, cm, lidar50M: at(0.5), lidar80M: at(0.8), lidar95M: at(0.95), walks: passes.walks.length, laid: walks.filter((x) => x.laid).length, byStretches: passes.walks.filter((x) => x.sk).length, loose: loose.length, loosePasses: loose.reduce((n, x) => n + x.sk.length, 0),
+  return { ...p, ...(aloneOf() ? { alone } : {}), baseM, cm, lidar50M: at(0.5), lidar80M: at(0.8), lidar95M: at(0.95), walks: passes.walks.length, laid: walks.filter((x) => x.laid).length, byStretches: passes.walks.filter((x) => x.sk).length, loose: loose.length, loosePasses: loose.reduce((n, x) => n + x.sk.length, 0),
     against: stand.map((v, i) => { const s = v.sort((x, y) => x - y), a = v.map(Math.abs).sort((x, y) => x - y); return { walk: passes.walks[whose[i]].walk, how: walks[i].laid ? 'laid' : walks[i].loose ? 'its parts nothing tied' : 'not laid', n: s.length, mid: s[s.length >> 1], m80: a[Math.min(a.length - 1, Math.round((a.length - 1) * 0.8))] }; }) };
 }
 
@@ -106,17 +110,18 @@ function main() {
   const pf = join(dirname(mapFile), 'ground-passes.json');
   const pg = existsSync(pf) ? pooledGround(JSON.parse(readFileSync(pf, 'utf8')), map, lid, laid) : null;
   if (pg) {
-    const believed = pg.believed >= BELIEVED_SQUARES;
+    const byAlone = aloneOf(), believed = byAlone ? pg.believed > 0 || pg.alone > 0 : pg.believed >= BELIEVED_SQUARES;
     map.ground = deflateSync(Buffer.from(pg.cm.buffer), { level: 9 }).toString('base64'); map.groundNotSeen = 65535;
     map.groundTrust = deflateSync(Buffer.from(pg.trust.buffer), { level: 9 }).toString('base64');
     map.groundWhat = 'ground: TWO bytes a square (little-endian), rows south to north: the walks\' ground in centimetres over groundFix.zeroM, which is metres in the lidar\'s own datum; 65535 where no walk stood. '
       + (pg.laid >= 2 ? `${pg.laid} walks were laid on one another, heights and all (scan/tools/walk_graph.py), and set on the lidar by one number together; any other walk's slow wander was held on it by itself (public/lib/walk-ground.js)` : 'Each walk\'s slow wander was held on the lidar by itself (public/lib/walk-ground.js holdDrift)') + ' and the walks then pooled (poolPasses). groundTrust: ONE byte a square: how many separate passes (walks, or stretches of a walk) '
       + 'stand behind it there (agreeing within 2 in, or four or more pinning their middle to an inch); 0 = not believed, take the lidar\'s ground. Fuse with fuseGround(walkGroundM(ground), lidar, w, h, { ok: true, offsetM: groundFix.zeroM, believed: groundFix.believed }, { trust: groundTrust }) and no other way. '
+      + (byAlone ? `Where the lidar has no ground (${pg.alone} squares) this is the only ground there is, trusted or not: add alone: true to that call. ` : '')
       + 'Every other height in these files is over the ground under it.';
     map.groundFix = { v: 2, zeroM: pg.baseM, n: pg.believed, passed: pg.passed, twice: pg.twice, agreeM: AGREE_M, bandM: +(pg.bandM || 0).toFixed(3),
       within50M: +pg.lidar50M.toFixed(3), within80M: +pg.lidar80M.toFixed(3), within95M: +pg.lidar95M.toFixed(3), lidarAt: lid.lidarAt || null,
-      held: heldBy(), laid: pg.laid,
-      by: `public/lib/walk-ground.js poolPasses: ${pg.laid >= 2 ? `${pg.laid} walks laid on one another and set on the lidar by one number, any other` : 'each walk'} held on the lidar by itself, a square believed where two passes or more agree within agreeM`,
+      held: heldBy(), laid: pg.laid, ...(pg.byTime ? { byTime: pg.byTime } : {}), ...(byAlone ? { alone: pg.alone } : {}),
+      by: `public/lib/walk-ground.js poolPasses: ${pg.laid >= 2 ? `${pg.laid} walks laid on one another and set on the lidar by one number, any other` : 'each walk'} held on the lidar by itself${pg.byTime ? ' (where walks cross, by the crossings: heldByTime)' : ''}, a square believed where two passes or more agree within agreeM`,
       believed, why: believed ? '' : `only ${pg.believed} squares where two passes agree` };
     writeFileSync(mapFile, JSON.stringify(map));
     const h = pg.passes || [], share = (a) => `${Math.round(100 * a / Math.max(1, pg.passed))}%`;
@@ -124,6 +129,8 @@ function main() {
       + `${num(pg.believed)} BELIEVED (${share(pg.believed)}): ${num(pg.believed - (pg.byMany || 0))} where two thirds of the passes lie within 2.0 in of one another, ${num(pg.byMany || 0)} where four passes or more scatter but pin their middle to an inch. `
       + `${believed ? 'The fused ground takes the walks\' there and the lidar\'s elsewhere.' : 'Too few: the lidar\'s ground stays.'}`);
     console.log(`       HOW OFTEN A SQUARE WAS PASSED (a pass = a walk, or a ten-second stretch of one): once ${num(h[1] || 0)}, twice ${num(h[2] || 0)}, 3 ${num(h[3] || 0)}, 4-5 ${num((h[4] || 0) + (h[5] || 0))}, 6-10 ${num(h.slice(6, 11).reduce((x, y) => x + y, 0))}, 11 or more ${num(h[11] || 0)}.`);
+    if (pg.byTime) console.log(`       HELD BY THE WALKS' OWN CROSSINGS (on trial, bytime): ${num(pg.byTime.stretches)} stretches of ten seconds tied where they stood on the same ground, ${num(pg.byTime.crossings)} times by walks that crossed; ${pg.byTime.wholes} number${pg.byTime.wholes === 1 ? '' : 's'} taken from the lidar; ${num(pg.byTime.passes)} passes held so, ${num(pg.byTime.inSquares)} nowhere near a crossing and held as before${pg.byTime.passes ? '' : ' (NO WALK SAYS WHICH STRETCH ITS PASSES ARE OF, or none crosses: nothing is changed)'}.`);
+    if (byAlone) console.log(`       WHERE THE LIDAR HAS NO GROUND (on trial, groundalone): ${num(pg.alone)} squares a walk stood on, kept as the walk has them.${pg.believed < BELIEVED_SQUARES ? ` Only ${num(pg.believed)} squares where two passes agree: they are taken all the same.` : ''}`);
     if (pg.onePass?.n) console.log(`       WHAT ONE PASS IS WORTH (each pass against the middle of the others, where three or more passed; ${num(pg.onePass.n)} passes): off by ${inch(pg.onePass.m50)} in in the middle, ${inch(pg.onePass.m80)} in on 80%, ${inch(pg.onePass.m95)} in on 95%.`);
     if (pg.against?.some((x) => x.n)) console.log(`       EACH WALK AGAINST THE OTHER WALKS on the squares both passed: ${pg.against.filter((x) => x.n).map((x) => `${x.walk || '?'} (${x.how}) ${x.mid >= 0 ? '+' : ''}${inch(x.mid)} in, 80% within ${inch(x.m80)}, ${num(x.n)} passes`).join('; ')}.`);
     if (pg.halves?.n) console.log(`       THE WALKS AGAINST THEMSELVES (believed squares of four passes or more, every other pass against the rest; ${num(pg.halves.n)} squares): the two halves lie ${inch(pg.halves.m50)} in apart in the middle, ${inch(pg.halves.m80)} in on 80%, ${inch(pg.halves.m95)} in on 95%.`);

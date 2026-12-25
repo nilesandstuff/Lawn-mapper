@@ -92,6 +92,27 @@ function run(S, places, { tremorDeg = 0.15, seed = 1 } = {}) {
   assert.ok(!S.done?.ok, 'a corner at the wrong height is not this corner');
 }
 {
+  // THE CROSSING SAYS HOW HIGH A CORNER IS (2026-12-25, EAVE_REFUSES false): a corner truly 6 ft over the lidar's eave, seen by a camera whose depth says so
+  const top = [C[0], 3 + 1.83, C[2]], from = [[0, 1.4, 0], [5.5, 1.4, -1], [9, 1.4, -5], [2, 1.4, -2], [7, 1.4, -1]];
+  const walk = (S, aims, depths = null, round = from) => { let t = 0; const r = rng(3), w = () => ((r() - 0.5) * 0.15 * Math.PI) / 180; round.forEach((p, i) => { const a = aims[i % aims.length], d = depths ? depths(p, a) : undefined; for (let k = 0; k < 50 && !S.done; k++) { sight(S, { t, pos: { x: p[0], y: p[1], z: p[2] }, quat: quatTo(p, a, [w(), w()]), tracking: 'normal', depths: d }); t += 33; } t += 500; }); return S; };
+  const true5 = (p, a) => { const d = Math.hypot(a[0] - p[0], a[1] - p[1], a[2] - p[2]); return [d, d + 0.1, d - 0.1, null, d]; };
+  const was = walk(newSight({ eaveM: 3, groundY: 0 }), [top]), now = walk(newSight({ eaveM: 3, groundY: 0, eaveRefuses: false }), [top], true5);
+  assert.ok(!was.done?.ok, 'as it was: refused');
+  assert.ok(now.done?.ok && now.done.sights === 2 && Math.abs(now.done.eaveOffM - 1.83) < 0.1 && Math.hypot(now.done.position.x - top[0], now.done.position.z - top[2]) < 0.1, `marked by its own crossing (${now.done?.why || now.say}; ${now.done?.eaveOffM})`);
+  assert.ok(now.done.w > 0.05 && now.done.w < 0.5, `and counts for less (${now.done.w})`);
+  // branches in front: each aim is on whichever the walker took for the corner; the lines do not cross, and it is refused as now
+  const twigs = [[2, 2.6, -3], [5.5, 2.9, -4], [6, 2.4, -7], [3.5, 3.1, -5], [6.2, 2.8, -3.4]]; let i = 0; const T = newSight({ eaveM: 3, groundY: 0, eaveRefuses: false }); { let t = 0; for (const p of from) { const a = twigs[i++]; for (let k = 0; k < 50 && !T.done; k++) { sight(T, { t, pos: { x: p[0], y: p[1], z: p[2] }, quat: quatTo(p, a), tracking: 'normal' }); t += 33; } t += 500; } }
+  assert.ok(!T.done?.ok && T.rays.length >= 2, `aims at branches: not marked (${T.done?.why || T.detail})`);
+  // a corner at the lidar's own height: the very same mark either way, and no weight written
+  const a = walk(newSight({ eaveM: 3, groundY: 0 }), [C]), b = walk(newSight({ eaveM: 3, groundY: 0, eaveRefuses: false }), [C]);
+  assert.deepEqual(a.done, b.done); assert.ok(!('w' in b.done));
+  // THE LIDAR'S EAVE 6 ft, OR 16, OVER THE TRUE ONE (a tree read as the eave), OR UNDER THE PHONE (an old flight): "too far" and "too close under it" were asked of the lidar's height, so the true corner could not be aimed at
+  for (const eaveM of [4.83, 8, 1.2]) { const S = walk(newSight({ eaveM, groundY: 0, eaveRefuses: false }), [C], null, [[0, 1.4, 0], [9, 1.4, -1], [12, 1.4, -8], [10, 1.4, -13]]); assert.ok(S.done?.ok && Math.hypot(S.done.position.x - C[0], S.done.position.z - C[2]) < 0.15 && S.done.w < 0.6, `the lidar's eave at ${eaveM} m, the corner at 3: ${S.done?.why || S.detail || 'marked'}`); }
+  // a low corner aimed down at still wants the depth
+  const D = walk(newSight({ eaveM: 1.1, groundY: 0, eaveRefuses: false }), [[C[0], 1.1, C[2]]]); assert.equal(D.rays.length, 0);
+  console.log(`roof-corner (the crossing decides): marked ${(now.done.eaveOffM * 3.281).toFixed(1)} ft over the lidar's eave, weight ${now.done.w}; branches: ${T.done?.why || T.detail}`);
+}
+{
   // A LOW CORNER (the owner, 2026-11-16, R3 on a stone wall about 6 ft tall): its top 1.8 m up, aimed at from chest
   // height a few metres off, the aim nearly level (1.8 m and 2.3 m tops, phone at 1.4 m: 3-10 degrees up, under the roof rule's 8 at 1.8)
   for (const top of [1.8, 2.3]) {

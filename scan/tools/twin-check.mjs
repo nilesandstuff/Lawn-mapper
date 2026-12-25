@@ -15,10 +15,17 @@
  *   - the solid cells near the walk that the phone never saw anything at (phantoms).
  * NUMBERS ONLY: no coordinates, no address, no picture. The map is read from the database with the Cloudflare token.
  *
- *   CLOUDFLARE_API_TOKEN=... node scan/tools/twin-check.mjs twin
+ *   CLOUDFLARE_API_TOKEN=... node scan/tools/twin-check.mjs twin [--looked]
+ *   node scan/tools/twin-check.mjs --selftest
+ *
+ * --looked (or LOOKED=1; 2026-12-25; without it every line is as it was): A SOLID THE PHONE HAS NO POINT AT IS TWO
+ * THINGS, and "phantom" is said of both: nobody looked there, or the phone looked THROUGH it at something behind it.
+ * Only the second says anything against the lidar. And what the phone has and the lidar has not is said without a
+ * judgement: "missing" was printed as the phone's fault, and it may as well be the lidar's. No "within 6 m" here.
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { toMerc, ringsOf } from '../lib/photo.js';
 import { toLocal } from '../lib/frames.js';
 import { gridsFromModel } from '../lib/lidar-load.js';
@@ -32,8 +39,46 @@ import jpeg from 'jpeg-js';
 
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : '-');
 
-async function main() {
-  const dir = process.argv[2] || 'twin';
+/** HOW MANY OF THE PHONE'S LINES OF SIGHT GO THROUGH each solid cell on their way to something behind it. `g`: { W, H, cell, west, north };
+ *  `rays`: [camera e, n, height, point e, n, height] in metres, heights over the ground; the line stops `past` m short of its point (the point's own
+ *  thing, and what the depth is out by); only its part between `lo` and `hi` over the ground counts: that is where these solids are said to stand.
+ *  -> Uint32Array of lines a cell, each line once in a cell. */
+export function linesThrough(g, solid, rays, { past = 0.45, lo = 0.4, hi = 1.8 } = {}) {
+  const n = new Uint32Array(g.W * g.H), step = g.cell / 3;
+  for (const [ce, cn, ch, e, nn, h] of rays) {
+    const de = e - ce, dn = nn - cn, dh = h - ch, L = Math.hypot(de, dn, dh); if (!(L > past)) continue; let last = -1;
+    for (let t = 0; t <= L - past; t += step) {
+      const z = ch + (dh * t) / L; if (z < lo || z > hi) continue;
+      const c = Math.floor((ce + (de * t) / L - g.west) / g.cell), r = Math.floor((g.north - cn - (dn * t) / L) / g.cell); if (c < 0 || r < 0 || c >= g.W || r >= g.H) { last = -1; continue; }
+      const k = r * g.W + c; if (k !== last && solid[k]) n[k]++; last = k;
+    }
+  }
+  return n;
+}
+
+/** What --looked says of the solids: every one of them, seen, looked through, or never looked at. `through`: linesThrough's; `many`: so many lines make a
+ *  look (fewer may be a line or two that went by a rim). The solids that were seen are the measure of the rest: they are looked through too where a line
+ *  grazes one, or the placing is out, so the share of THEM is what a right solid gives. */
+export function lookedSays(kindOfSolid, seenNear, through, many = 5) {
+  const names = [null, 'the standing columns', 'building walls', 'STRUCTURE walls'], out = [];
+  for (let q = 1; q < 4; q++) {
+    const c = { n: 0, seen: 0, seenThrough: 0, through: 0, few: 0, never: 0 };
+    for (let k = 0; k < kindOfSolid.length; k++) { if (kindOfSolid[k] !== q) continue; c.n++; if (seenNear[k]) { c.seen++; if (through[k] >= many) c.seenThrough++; } else if (through[k] >= many) c.through++; else if (through[k]) c.few++; else c.never++; }
+    if (c.n) out.push({ name: names[q], ...c });
+  }
+  return { rows: out, text: `  THE LIDAR'S SOLIDS BY WHO LOOKED, all of them and not only those near the walk: ${out.map((c) => `${c.name} ${c.n.toLocaleString()}: ${pct(c.seen, c.n)} have a point of the phone's within half a metre (${pct(c.seenThrough, c.seen)} of these are looked through as well: that much a thing that stands gives), ${pct(c.through, c.n)} have none and were LOOKED THROUGH ${many} times or more, ${pct(c.few, c.n)} fewer times, ${pct(c.never, c.n)} were never looked at (nothing is known of them)`).join('; ')}.` };
+}
+
+/** What --looked says of the phone's things the lidar has nothing at. `at`: [east, north, metres walked] of each such point: how many places, and how many
+ *  of them were seen again after 20 m and more of walking: a thing seen on two passes is not one bad depth. */
+export function notInLidar(at, n, cell = 0.5) {
+  const m = new Map(); for (const [e, nn, odo] of at) { const k = `${Math.floor(e / cell)},${Math.floor(nn / cell)}`, b = m.get(k); if (!b) m.set(k, [odo, odo]); else { b[0] = Math.min(b[0], odo); b[1] = Math.max(b[1], odo); } }
+  let twice = 0; for (const [a, b] of m.values()) if (b - a > 20) twice++;
+  return { places: m.size, twice, text: `  NOT IN THE LIDAR (no judgement: the thing may be new, thin, low, or the depth out): ${pct(at.length, n)} of the standing points, in ${m.size.toLocaleString()} half-metre places, ${pct(twice, m.size)} of them seen again after 20 m and more of walking.` };
+}
+
+async function main(argv) {
+  const looked = argv.includes('--looked') || process.env.LOOKED === '1', dir = argv.filter((x) => x !== '--looked')[0] || 'twin';
   const site = (process.env.SITE || '').replace(/\/$/, ''), key = process.env.MAPS_READ_TOKEN;
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
   const live = existsSync(join(dir, 'live.json')) ? JSON.parse(readFileSync(join(dir, 'live.json'), 'utf8')) : { fixes: [], marks: [] };
@@ -204,6 +249,10 @@ async function main() {
     }
     console.log(`Placed by ${mode === 'refs' ? 'the references alone' : 'the walk\'s fixes, else its references'}: ${P.placed.toLocaleString()} points (${P.unplaced.toLocaleString()} not placed). Standing points ${st.toLocaleString()}: ${pct(stHit, st)} within 30 cm of a solid cell (on the lidar's own points ${byKind[1]}, on building walls ${byKind[2]}, on STRUCTURE walls ${byKind[3]}); ${pct(stOverCrown, st)} of them stand under a crown, and of those ${pct(stOverCrownHit, stOverCrown)} land. Ground points ${gr.toLocaleString()}.`);
     console.log(`  Solid cells within 6 m of the walk that the phone saw nothing at (phantoms): the standing columns ${ph[1]} of ${tot[1]} (${pct(ph[1], tot[1])}), building walls ${ph[2]} of ${tot[2]} (${pct(ph[2], tot[2])}), STRUCTURE walls ${ph[3]} of ${tot[3]} (${pct(ph[3], tot[3])}).`);
+    if (looked) {
+      const rays = []; for (const r of recs) { const T = pl(r.odo), cam = camAt(r.t); if (T && cam && Number.isFinite(r.ground)) rays.push([...apply(T, [cam.x, -cam.z]), cam.y - r.ground, ...apply(T, [r.x, -r.z]), r.y - r.ground]); }
+      console.log(lookedSays(kindOfSolid, seenNear, linesThrough({ W, H, cell: G.cell, west: box[0], north: box[3] }, kindOfSolid, rays)).text);
+    }
   }
 
   if (patchRows.length) {
@@ -319,6 +368,7 @@ async function main() {
     const diffs = { length: diffsN }, tz = tzAt(0);
     const k = { groundMisread: 0, landed: 0, near: 0, missing: 0, high: 0, n: 0 }, slopes = { misread: [], all: [] };
     const ranges = { misread: [], landed: [], missing: [] }, inLawn = { missing: 0, missingN: 0, landed: 0, landedN: 0 }, farMissing = { n: 0, far: 0 };
+    const newAt = [], ours = looked && label === RULES[2][0]; // (--looked: once, by the classing the page uses)
     const slopeAt = (e, n) => { const a = demAt(e + 1, n), b = demAt(e - 1, n), c = demAt(e, n + 1), d = demAt(e, n - 1); return Number.isFinite(a + b + c + d) ? Math.hypot((a - b) / 2, (c - d) / 2) : NaN; };
     for (const r of recs) {
       if (!isStand(r)) continue;
@@ -331,13 +381,14 @@ async function main() {
       else if (hl > 2.5) k.high++;
       else if (d <= 0.3) { k.landed++; if (Number.isFinite(range)) ranges.landed.push(range); if (Number.isFinite(sd)) { inLawn.landedN++; if (sd > 0.5) inLawn.landed++; } }
       else if (d <= 1) k.near++;
-      else { k.missing++; if (Number.isFinite(range)) { ranges.missing.push(range); farMissing.n++; if (range > 4) farMissing.far++; } if (Number.isFinite(sd)) { inLawn.missingN++; if (sd > 0.5) inLawn.missing++; } }
+      else { k.missing++; if (ours) newAt.push([e, n, r.odo]); if (Number.isFinite(range)) { ranges.missing.push(range); farMissing.n++; if (range > 4) farMissing.far++; } if (Number.isFinite(sd)) { inLawn.missingN++; if (sd > 0.5) inLawn.missing++; } }
       const s = slopeAt(e, n); if (Number.isFinite(s) && k.n % 3 === 0) slopes.all.push(s);
     }
     const med = (a) => { a.sort((x, y) => x - y); return a.length ? a[a.length >> 1] : NaN; };
     console.log(`The phone's standing points, ${label}, at the references' pose (${k.n.toLocaleString()}; the phone's up lined to the lidar's per 20 m of walk from ${diffs.length.toLocaleString()} ground points; ${[...tzOf.values()].map((v) => v.toFixed(2)).join(', ')} m): ${pct(k.groundMisread, k.n)} are under 0.3 m over the LIDAR ground (the phone misread the ground as a thing; the lidar's slope under them ${(med(slopes.misread) * 100).toFixed(0)}%, under all of them ${(med(slopes.all) * 100).toFixed(0)}%); ${pct(k.landed, k.n)} land on a solid cell; ${pct(k.near, k.n)} within 1 m of one; ${pct(k.missing, k.n)} stand 0.3-2.5 m up with nothing solid within 1 m (things the lidar does not have); ${pct(k.high, k.n)} are over 2.5 m up by the lidar (a crown, a wall top on a slope).`);
     const q = (a, f) => { a.sort((x, y) => x - y); return a.length ? a[Math.floor(a.length * f)].toFixed(1) : '?'; };
     console.log(`  Range from the camera when seen (median / 9 in 10 under): misread ground ${q(ranges.misread, 0.5)} / ${q(ranges.misread, 0.9)} m, landed ${q(ranges.landed, 0.5)} / ${q(ranges.landed, 0.9)} m, missing from the lidar ${q(ranges.missing, 0.5)} / ${q(ranges.missing, 0.9)} m; ${pct(farMissing.far, farMissing.n)} of the missing were seen from over 4 m. Inside the traced lawn, where nothing stands: ${pct(inLawn.missing, inLawn.missingN)} of the missing, ${pct(inLawn.landed, inLawn.landedN)} of the landed.`);
+    if (ours) console.log(notInLidar(newAt, k.n).text);
     // the same points by range band: what share of each band lands, is missing, or is misread ground
     const bands = [[0, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 8]], tot = bands.map(() => ({ n: 0, landed: 0, missing: 0, misread: 0 }));
     for (const r of recs) {
@@ -480,5 +531,18 @@ async function main() {
   }
 }
 
+/** A made-up yard: a trunk that is seen, one that was cut (the phone looks through it at a wall), one behind the wall nobody looked at. */
+async function selftest() {
+  const assert = (await import('node:assert/strict')).default, g = { W: 80, H: 80, cell: 0.25, west: -10, north: 10 }, at = (e, n) => Math.floor((10 - n) / 0.25) * 80 + Math.floor((e + 10) / 0.25);
+  const solid = new Uint8Array(6400), seen = new Uint8Array(6400), wall = 6, rays = []; for (const [e, n] of [[-3.1, 0.1], [3.1, 0.1], [0.1, 8.1]]) solid[at(e, n)] = 1; for (let e = -9; e < 9; e += 0.25) solid[at(e, wall)] = 2;
+  for (let a = -9; a < 9; a += 0.05) for (const ch of [1.4, 1.6]) { const c = [a / 3, -5, ch], p = [a, wall, 1.1], t = 5.1 / 11, e = c[0] + (a - c[0]) * t; rays.push(Math.abs(e + 3.125) < 0.17 ? [...c, e, 0, 1.3] : [...c, ...p]); }      // (what goes at the standing trunk ends on it)
+  for (const [, , , e, n] of rays) for (let r = -2; r <= 2; r++) for (let q = -2; q <= 2; q++) seen[at(e, n) + r * 80 + q] = 1;
+  const th = linesThrough(g, solid, rays), S = lookedSays(solid, seen, th), [T, B] = S.rows;
+  assert.ok(th[at(3.1, 0.1)] >= 5 && th[at(-3.1, 0.1)] === 0 && th[at(0.1, 8.1)] === 0, 'through the one that was cut, and no other'); assert.deepEqual([T.n, T.seen, T.through, T.never], [3, 1, 1, 1]); assert.ok(B.seen > 0.9 * B.n && !B.through && !B.seenThrough, 'the wall itself stops them');
+  assert.ok(!linesThrough(g, solid, rays.map(([a, b, , d, e]) => [a, b, 2.4, d, e, 2.2])).some(Boolean), 'a line over their heads says nothing');
+  const N = notInLidar([[1, 1, 3], [1.1, 1.2, 60], [5, 5, 3], [5.1, 5.1, 9]], 40); assert.deepEqual([N.places, N.twice], [2, 1]); assert.ok(/no judgement/.test(N.text) && [S.text, N.text].every((x) => x.length < 890 && !/-?\d+\.\d{3,}/.test(x)));
+  console.log('twin-check: ok');
+}
+
 // an error can carry a URL with a place in it: long decimals are blanked before it is printed (the repository is public)
-main().catch((e) => { console.log(`Twin check: ${String(e.message).replace(/-?\d+\.\d{3,}/g, '#')}`); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) (process.argv[2] === '--selftest' ? selftest() : main(process.argv.slice(2))).catch((e) => { console.log(`Twin check: ${String(e.message).replace(/-?\d+\.\d{3,}/g, '#')}`); process.exit(1); });

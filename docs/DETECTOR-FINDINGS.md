@@ -533,6 +533,17 @@ got here. Update it whenever the in-flight run changes.*
   there, which H41 says it does); seen column no better, because stage 3
   clears the detector's answer under the new canopy and refills it only by
   span. Write H42.
+- **TO CONSIDER NEXT TIME THE DETECTOR IS PICKED UP: loosening the lidar
+  veto (the owner, 2026-12-25: "Let's leave the lawn detector rule alone for
+  now, but make a note in the relevant file that it's something to consider
+  loosening next time we pick it up").** Today what the lidar calls roof or
+  void is never lawn (public/lib/finish.js, and the model server's copy). It
+  is measured to help (H38, H39: several lots mended, none worse; 0.2-0.5% of
+  lawn cells lie under it), but a shed taken down since the flight stays a
+  hole in the traced lawn. The idea, NOT TESTED: the veto gives way where the
+  photo's own score for lawn is high. To be tried on the corpus with a
+  scoring run, against the lots H39 mended (the pond, Kent 8,626's roof),
+  before it is anything. Until then nothing is changed.
 - **Nothing in flight (2026-09-25, after H39).** The lidar veto (roof and
   void never lawn) is adopted into THE PLAN's row: same medians, the pond
   and Kent 8,626's roof fixed, none worse. Next, in order: (1) look at

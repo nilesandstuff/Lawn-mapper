@@ -207,7 +207,45 @@ def deck(stay=50.0, jump=-0.36, T=400.0, seed=1):
     return [(off(rec[:, 5], q), off(g, q)) for q in (far & ~top & ~up[K], far & ~top & up[K], far & top & ~up[K])], P.ground_said(st)
 
 
+def terrace(run=2.0, word=True, labels=None, holes=False, T=400.0, seed=2, rail=0.0):
+    """Ground filled 2 ft up since the lidar flew, 26 x 16 ft, coming down in a slope `run` m long (0.05: a deck's edge, or a wall's), with a hedge 3 ft thick across the middle of it that hides its own ground, and a phone that
+    walks round and over it. labels: what the phone names its ground (a kind of trunks.py KINDS), None no labels. holes: the lidar has no ground there at all (a house stood there). -> inches the ground is off (80%) under the
+    hedge's far points, and under other far points on top; what is said; the ground made"""
+    rng = np.random.default_rng(seed); half = (4.0, 2.5)
+    lawn = lambda x, z: 0.04 * x + 0.02 * z  # noqa: E731
+    up = lambda x, z: 0.61 * np.clip(1 - np.hypot(np.maximum(0, np.abs(x) - half[0]), np.maximum(0, np.abs(z) - half[1])) / run, 0, 1)  # noqa: E731
+    stood = lambda x, z: lawn(x, z) + up(x, z)  # noqa: E731
+    hedge = lambda x, z: (np.abs(z) < 0.9) & (np.abs(x) < half[0])  # noqa: E731
+    t = np.arange(0, T, 0.4); a = 2 * np.pi * t / 70; over = (t % 100) < 30
+    x, z = np.where(over, 3.4 * np.cos(3 * a), 10 * np.cos(a)), np.where(over, np.sign(np.sin(a) + 1e-9) * 1.8, 8 * np.sin(a)); w = 0.15 * np.sin(2 * np.pi * t / T)
+    n, m = 220, 60; K, q, b = np.repeat(np.arange(len(t)), n), 0.8 + 13.5 * rng.random(n * len(t)), 2 * np.pi * rng.random(n * len(t))
+    X, Z = x[K] + q * np.cos(b), z[K] + q * np.sin(b); inh = hedge(X, Z); Y = stood(X, Z) + w[K] + np.where(inh, 0.2 + 1.0 * rng.random(len(K)), 0.0)
+    cross = (lawn(x, z) + w)[K]; floor = stood(np.floor(X) + 0.5, np.floor(Z) + 0.5) + w[K]; rgn = np.sqrt(q ** 2 + (Y - stood(x, z)[K] - w[K] - 1.4) ** 2); own = (rgn <= 6) & ~inh
+    rec = np.c_[t[K], t[K], X, Y, Z, np.where(own, floor, cross)]; k, q, b = np.repeat(np.arange(len(t)), m), 2.5 * np.sqrt(rng.random(m * len(t))), 2 * np.pi * rng.random(m * len(t))
+    nx, nz = x[k] + q * np.cos(b), z[k] + q * np.sin(b); ok = ~hedge(nx, nz); near = (t[k][ok], nx[ok], (stood(nx, nz) + w[k] + 0.02 * rng.standard_normal(len(k)))[ok], nz[ok]); fit = {"theta": 0.0, "tx": 60.0, "ty": 40.0, "s": 1.05}
+
+    def lidar(e, nn):
+        X_, Z_ = (e - 60) / 1.05, (40 - nn) / 1.05; v = 250 + 1.05 * lawn(X_, Z_) + 0.04 * np.sin(1.3 * e) * np.cos(nn); return np.where(holes & (np.abs(X_) < 5) & (np.abs(Z_) < 3.5), np.nan, v)
+    kinds = None if labels is None else np.where(inh, P.TR.KINDS.index("tree"), P.TR.KINDS.index(labels)).astype(np.uint8); was, P.NEW = P.NEW, ["terrace"] if word else []
+    try:
+        g, st = P.ground_under(rec, np.zeros(len(rec), np.uint8), own, np.c_[t, x, stood(x, z) + w + 1.4, z], 0.0, fit, lidar, near, **({"kinds": kinds} if word else {}))
+    finally:
+        P.NEW = was
+    true, far = stood(X, Z) + w[K], rgn > 6.5; top = up(X, Z) > 0.55; off = lambda v: round(39.37 * float(np.percentile(np.abs(g - true)[v], 80)), 1); return off(far & inh), off(far & top & ~inh), P.ground_said(st), g  # noqa: E731
+
+
 def main():
+    # A TERRACE WITH A HEDGE ON IT (on trial, TUNE_NEW=terrace): the hedge stands on the terrace and not 2 ft under it; a deck stays a deck; the labels, where there are any, have the first word
+    a, b, c, d_, e, f, h = terrace(word=False), terrace(), terrace(0.05), terrace(0.05, labels="grass"), terrace(labels="built"), terrace(word=False, holes=True), terrace(holes=True)
+    print(f"a terrace 2 ft up, the ground under far points off by (80%, in; the hedge on it / beside the hedge): as it was {a[:2]}, asked whether it is a deck {b[:2]}; its edge a drop: {c[:2]}, and named grass {d_[:2]}; sloped but named built {e[:2]}; no lidar ground there {f[:2]}, asked {h[:2]}")
+    assert min(a[:2]) > 18 and max(b[:2]) < 4 and min(c[:2]) > 18 and max(d_[:2]) < 4 and min(e[:2]) > 18 and f[0] > 20 and max(h[:2]) < 7, (a[:2], b[:2], c[:2], d_[:2], e[:2], f[:2], h[:2])
+    assert "ON TRIAL, terrace" in b[2] and "terrace" not in a[2] and all(len(ln) < 890 for ln in b[2].split("\n"))
+    was = {stay: deck(stay) for stay in (50.0, 85.0)}; P.NEW = ["terrace"]
+    try:
+        for stay, (off, _) in was.items():
+            now = deck(stay)[0]; assert all(abs(x[1] - y[1]) < 0.3 for x, y in zip(off, now)), ("a deck with a pot on it is not as it was", stay, off, now)
+    finally:
+        P.NEW = []
     for stay in (50.0, 85.0):
         off, said = deck(stay)
         print(f"a deck stood on for {stay:.0f} s, far points' ground off by (80%, in, as written and now): from the lawn {off[0]}, from the deck {off[1]}, over the deck {off[2]}")

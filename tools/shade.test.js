@@ -2449,6 +2449,90 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
       && noBoxes.meta.fused.trimmed > 0 && Number.isNaN(open[fAt(2, 2)]) && Math.abs(open[fAt(12.5, 15)] - 2.4) < 1e-6,
     `whole ${whole}; half ${half}; above ${above}; trimmed ${noBoxes.meta.fused.trimmed}`);
 
+  /* NOTHING THE WALKS SAW IS LEFT OUT BECAUSE THE LIDAR HAS A ROOF THERE (2026-12-25; docs/LIDAR-GATES.md rows 3, 4, 10, 17, 21): each switch off (as it ships) and on, in a copy of
+     fuse.js with the one number changed. The lot's garage: 20-26 m east, 3-9 north, five layers solid. */
+  {
+    const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { join } = await import('node:path'), { tmpdir } = await import('node:os'), { pathToFileURL } = await import('node:url');
+    const names = ['UNBUILT_BY_LOOK', 'PLANT_BY_ROOF', 'BUILT_OVER_LIDAR', 'AIR_UNDER_ROOF', 'SKY_OPENS_ROOFS', 'DECK_KEEPS_ROOF', 'SHIFT_LEAVES_OLD', 'COUNT_LOST'], home = new URL('../public/shade/fuse.js', import.meta.url), src = readFileSync(home, 'utf8'), tmp = mkdtempSync(join(tmpdir(), 'fuse-'));
+    let copies = 0;
+    const copyOf = async (set = {}) => {
+      let t = src;
+      for (const nm of names) { const re = new RegExp(`export const ${nm} = -?[\\d.]+;`, 'g'); if ((t.match(re) || []).length !== 1) throw new Error(`fuse.js: ${nm}`); t = t.replace(re, `export const ${nm} = ${set[nm] ?? 0};`); }
+      const at = join(tmp, `f${copies++}.mjs`); writeFileSync(at, t.replace(/from '(\.\.?\/[^']+)'/g, (_, q) => `from '${new URL(q, home).href}'`)); return (await import(pathToFileURL(at).href)).fuseModel;
+    };
+    const off = await copyOf(), NOV = Date.UTC(2025, 10, 20), n4 = 4 * W * H, arr = (inside, v, none = 0) => { const o = new Float32Array(n4).fill(none); for (let e = 0.25; e < 30; e += 0.5) for (let n = 0.25; n < 30; n += 0.5) if (inside(e, n)) o[fAt(e, n)] = v; return o; };
+    const garage = (e, n) => e > 20 && e < 26 && n > 3 && n < 9, B = (o) => ({ solid: new Float32Array(n4), solidTop: new Float32Array(n4), open: new Float32Array(n4), openTop: new Float32Array(n4), notBuilt: new Float32Array(n4), squares: 1, ...o });
+    const boxesOf = (inside, lo, hi) => { const o = []; for (let i = 0; i < 99; i++) for (let j = 0; j < 99; j++) if (inside((i + 0.5) * cm, (j + 0.5) * cm)) o.push([i, j, lo, hi]); return o; };
+    const col = (o, e, n) => Array.from({ length: 10 }, (_, z) => +o.arrays.mu[fAt(e, n) * nz + L(z)].toFixed(2)), of = (o, e, n) => [o.arrays.kind[fAt(e, n)], o.arrays.walk[fAt(e, n)]], is = (x, y) => JSON.stringify(x) === JSON.stringify(y), S5 = [4.6, 4.6, 4.6, 4.6, 4.6], Z = (k) => new Array(k).fill(0);
+    const run = (fm_, side = {}, bxs = [], lid = lidar, walk = NOV) => fm_(lid, { cellM: cm, boxes: bxs, walk }, origin, side);
+
+    /* row 3: "not built here" */
+    const byLook = await copyOf({ UNBUILT_BY_LOOK: 1 }), gone6 = { built: B({ notBuilt: arr(garage, 1) }) }, plantLow = boxesOf(garage, 0, 30);
+    const besideMu = Float32Array.from(mu), besideKind = Uint8Array.from(kind); for (let e = 13.5; e < 15; e++) for (const n of [14.5, 15.5]) { besideKind[colAt(e, n)] = 1; for (let z = 0; z < 5; z++) besideMu[colAt(e, n) * nz + L(z)] = 4.6; }
+    const beside = { ...lidar, arrays: { ...lidar.arrays, kind: besideKind, mu: besideMu, muOn: Float32Array.from(besideMu) } }, by6 = B({ notBuilt: arr((e, n) => e > 13 && e < 15 && n > 14 && n < 16, 1) }), g0 = run(off, gone6), g1 = run(byLook, gone6), t1 = run(byLook, gone6, plantLow), t2 = run(byLook, { ...gone6, openBare: { lo: arr(garage, 3, NaN), hi: arr(garage, 6, NaN) } }, plantLow), t3 = run(byLook, gone6, boxesOf(garage, 0, 10)), c1 = run(byLook, { built: by6 }, [], beside), c2 = run(byLook, { built: by6, open: arr(() => true, 2.4, NaN) }, [], beside);
+    check('fuse, UNBUILT_BY_LOOK: a garage gone leaves no shrub 5 m tall (off: PLANT_MU on every layer); where the walks saw a tree stand 3 m up its top, which nobody looked at, stays as thin plant, and goes where air was seen; over a shrub of 1 m nothing stays; a lidar crown beside lends its density, but not to air seen open',
+      is(col(g0, 23.25, 5.25), [2.3, 2.3, 2.3, 2.3, 2.3, ...Z(5)]) && is(col(g1, 23.25, 5.25), Z(10)) && is(of(g1, 23.25, 5.25), [0, 6]) && g1.meta.fused.unbuiltLeft === 144 * 5
+        && is(col(t1, 23.25, 5.25), [2.3, 2.3, 0.15, 0.15, 0.15, ...Z(5)]) && is(col(t2, 23.25, 5.25), [2.3, 2.3, 0.15, ...Z(7)]) && is(col(t3, 23.25, 5.25), [2.3, ...Z(9)]) && is(col(c1, 13.25, 15.25), [0, 1, 1, 1, 1, ...Z(5)]) && is(col(c2, 13.25, 15.25), [0, 0, 0.6, 1, 1, ...Z(5)]),
+      `gone ${col(g0, 23.25, 5.25)} -> ${col(g1, 23.25, 5.25)}, left ${g1.meta.fused.unbuiltLeft}; plant ${col(t1, 23.25, 5.25)}; crown beside ${col(c1, 13.25, 15.25)}, and open ${col(c2, 13.25, 15.25)}`);
+
+    /* the same beside a broadleaf crown (denser in June), the walks' plant in half of the metre: that half is lent the crown's as the rest is, and is not lost for being seen */
+    { const on2 = Float32Array.from(besideMu, (v) => (v > 0 && v < 4 ? v * 2 : v)), lid2 = { ...beside, arrays: { ...beside.arrays, muOn: on2 } }, b1 = run(byLook, { built: by6 }, boxesOf((e, n) => e > 13 && e < 13.5 && n > 15 && n < 16, 20, 40), lid2);
+      check('fuse, UNBUILT_BY_LOOK: plant the walks saw in half of a metre beside a broadleaf crown stands, as the half nobody saw does', col(b1, 13.25, 15.25)[3] > 0 && col(b1, 13.75, 15.25)[3] > 0, `seen ${col(b1, 13.25, 15.25)}; not seen ${col(b1, 13.75, 15.25)}`); }
+
+    /* row 4a: plant over a roof, and in the half of a metre that is no roof */
+    const byRoof = await copyOf({ PLANT_BY_ROOF: 1 }), over = boxesOf(garage, 30, 90), half = { built: B({ notBuilt: arr((e, n) => e > 25.5 && e < 26 && n > 3 && n < 9, 1) }) }, p0 = run(off, {}, over), p1 = run(byRoof, {}, over), h0 = run(off, half, boxesOf((e, n) => e > 25 && e < 26.6 && n > 3 && n < 9, 60, 80)), h1 = run(byRoof, half, boxesOf((e, n) => e > 25 && e < 26.6 && n > 3 && n < 9, 60, 80)), skyAll = { open: () => true, leaf: () => true, roof: null }, ps = run(byRoof, { sky: skyAll }, over);
+    check('fuse, PLANT_BY_ROOF: a limb the walks saw over a garage stands over it (off: gone), the garage as it was; so does plant in the half metre the walks said is not built; sky seen through the limb takes it and leaves the garage',
+      is(col(p0, 23.25, 5.25), [...S5, ...Z(5)]) && is(col(p1, 23.25, 5.25), [...S5, 0.15, 0.15, 0.15, 0.15, 0]) && of(p1, 23.25, 5.25)[0] === 1 && col(h0, 25.75, 5.25)[6] === 0 && col(h1, 25.75, 5.25)[6] === 0.15 && is(col(h1, 25.25, 5.25).slice(0, 5), S5) && is(col(ps, 23.25, 5.25), [...S5, ...Z(5)]),
+      `over ${col(p0, 23.25, 5.25)} -> ${col(p1, 23.25, 5.25)}; half ${col(h0, 25.75, 5.25)} -> ${col(h1, 25.75, 5.25)}; with sky ${col(ps, 23.25, 5.25)}`);
+
+    /* row 4b: a wall taller than the lidar's roof */
+    const overL = await copyOf({ BUILT_OVER_LIDAR: 1 }), tall = { built: B({ solid: arr(garage, 1), solidTop: arr(garage, 8) }) }, low = { built: B({ solid: arr(garage, 1), solidTop: arr(garage, 3) }) }, w0 = run(off, tall), w1 = run(overL, tall), w2 = run(overL, low);
+    check('fuse, BUILT_OVER_LIDAR: a wall the walks saw 8 m tall stands 8 m tall over a lidar roof of 5 (off: 5), still a roof by kind, the walks\' by arrays.walk; a lower one changes nothing',
+      is(col(w0, 23.25, 5.25), [...S5, ...Z(5)]) && col(w1, 23.25, 5.25).slice(5).every((v, z) => (z < 3 ? v > 4.5 : v === 0)) && is(of(w1, 23.25, 5.25), [1, 4]) && w1.arrays.top[fAt(23.25, 5.25)] === 8 && is(col(w2, 23.25, 5.25), [...S5, ...Z(5)]) && of(w2, 23.25, 5.25)[1] === 0,
+      `${col(w0, 23.25, 5.25)} -> ${col(w1, 23.25, 5.25)}, kind and walk ${of(w1, 23.25, 5.25)}; low ${col(w2, 23.25, 5.25)}`);
+
+    /* row 4c: air under a roof */
+    const air = await copyOf({ AIR_UNDER_ROOF: 1 }), eave = (e, n) => e > 25 && e < 26 && n > 3 && n < 9, o24 = arr(eave, 2.4, NaN), all = { open: o24, openBare: { lo: arr(eave, 2, NaN), hi: arr(eave, 9, NaN) } }, a0 = run(off, { open: o24 }), a1 = run(air, { open: o24 }), a2 = run(air, all), a3 = run(air, { open: o24, built: B({ solid: arr(eave, 0.5), solidTop: arr(eave, 2) }) });
+    check('fuse, AIR_UNDER_ROOF: under eaves seen open to 8 ft the two layers are air and the roof over them stands (off: solid to the ground); a metre seen open all the way up is no roof; a wall seen in it stands in what was opened; the rest of the garage is as it was',
+      is(col(a0, 25.25, 5.25), [...S5, ...Z(5)]) && is(col(a1, 25.25, 5.25), [0, 0, 4.6, 4.6, 4.6, ...Z(5)]) && is(of(a1, 25.25, 5.25), [1, 2]) && is(col(a2, 25.25, 5.25), Z(10)) && is(of(a2, 25.25, 5.25), [0, 2])
+        && Math.abs(col(a3, 25.25, 5.25)[0] - 2.3) < 0.02 && col(a3, 25.25, 5.25)[2] === 4.6 && is(col(a1, 22.25, 5.25), [...S5, ...Z(5)]),
+      `eaves ${col(a0, 25.25, 5.25)} -> ${col(a1, 25.25, 5.25)}; open all through ${col(a2, 25.25, 5.25)}, kind ${of(a2, 25.25, 5.25)}; a wall there ${col(a3, 25.25, 5.25)}`);
+
+    { /* a shrub under those eaves, and one on a roofed deck: the column is still a roof's, and what was opened in it holds what the walks saw there */
+      const e1 = run(air, { open: o24 }, boxesOf(eave, 0, 10)), e2 = run(await copyOf({ DECK_KEEPS_ROOF: 1 }), { built: B({ open: arr(garage, 1), openTop: arr(garage, 0.6) }) }, boxesOf(garage, 10, 20));
+      check('fuse, AIR_UNDER_ROOF and DECK_KEEPS_ROOF: plant the walks saw in what a roof is taken out of stands there', is(col(e1, 25.25, 5.25), [2.3, 0, 4.6, 4.6, 4.6, ...Z(5)]) && col(e2, 23.25, 5.25)[1] === 2.3 && col(e2, 23.25, 5.25)[3] === 4.6, `under eaves ${col(e1, 25.25, 5.25)}; on a deck ${col(e2, 23.25, 5.25)}`);
+    }
+
+    /* row 4d: the sky seen through a roof */
+    const sky1 = await copyOf({ SKY_OPENS_ROOFS: 1 }), sky2 = await copyOf({ SKY_OPENS_ROOFS: 2 }), two = { ...skyAll, roof: (f, za) => za > 2 }, s0 = run(off, { sky: two }), s1 = run(sky1, { sky: skyAll }), s2 = run(sky1, { sky: two }), s3 = run(sky2, { sky: skyAll });
+    check('fuse, SKY_OPENS_ROOFS: 1 opens a lidar roof only where two walks saw the sky through it (the record\'s own layer; without it nothing), 2 by any sky the record has, off never',
+      [s0, s1].every((o) => is(col(o, 23.25, 5.25), [...S5, ...Z(5)])) && is(col(s2, 23.25, 5.25), [4.6, 4.6, ...Z(8)]) && of(s2, 23.25, 5.25)[0] === 1 && is(col(s3, 23.25, 5.25), Z(10)) && of(s3, 23.25, 5.25)[0] === 0,
+      `off ${col(s0, 23.25, 5.25)}; one walk's ${col(s1, 23.25, 5.25)}; two walks' ${col(s2, 23.25, 5.25)}; trial ${col(s3, 23.25, 5.25)}`);
+    { /* and the record's layer is read: bits from 2 m up on one square, in openRoof alone */
+      const { skyFromPlants } = await import('../public/shade/fuse.js'), none = new Uint8Array(60 * 60 * 2), some = Uint8Array.from(none, (_, q) => (q % 2 ? 255 : 252)), pk = (b) => zdef2(Buffer.from(b)).toString('base64'), rec2 = { w: 60, h: 60, layers: 16, layerM: 1, cellM: 0.6096, i0: 0, j0: 0, open: pk(none) }, y0 = await skyFromPlants(rec2, origin, fusedGridH(lidar.meta)), y1 = await skyFromPlants({ ...rec2, openRoof: pk(some) }, origin, fusedGridH(lidar.meta)), q = fAt(23.25, 5.25);
+      check('fuse: plants.skyOpen.openRoof is read beside the sky\'s own layer; a record without it has none', y0.roof === null && y1.roof(q, 2.1, 2.9) === true && y1.roof(q, 1.1, 1.9) === false && y1.open(q, 2.1, 2.9) === false, `${y0.roof} ${y1.roof(q, 2.1, 2.9)} ${y1.roof(q, 1.1, 1.9)}`);
+    }
+
+    /* row 10c: a deck under a roof */
+    const deckR = await copyOf({ DECK_KEEPS_ROOF: 1 }), dk = { built: B({ open: arr(garage, 1), openTop: arr(garage, 0.6) }) }, d0 = run(off, dk), d1 = run(deckR, dk), d2 = run(deckR, { ...dk, openBare: { lo: arr(garage, 2, NaN), hi: arr(garage, 4, NaN) } }), boards = +(-Math.log(1 - DECK_STOP) / dz).toFixed(2);
+    const lowMu = Float32Array.from(mu, (v, i) => (kind[Math.floor(i / nz)] === 1 && i % nz >= L(2) ? 0 : v)), d3 = run(deckR, dk, [], { ...lidar, arrays: { ...lidar.arrays, mu: lowMu, muOn: Float32Array.from(lowMu) } });
+    check('fuse, DECK_KEEPS_ROOF: a deck under a roof keeps the roof (off: the whole column goes), a person\'s height over the boards is air, and more where air was seen; a deck the lidar drew as a low block is a deck as before',
+      is(col(d0, 23.25, 5.25), [boards, ...Z(9)]) && is(col(d1, 23.25, 5.25), [boards, 0, 4.6, 4.6, 4.6, ...Z(5)]) && is(of(d1, 23.25, 5.25), [1, 5]) && is(col(d2, 23.25, 5.25), [boards, 0, 0, 0, 4.6, ...Z(5)]) && is(col(d3, 23.25, 5.25), [boards, ...Z(9)]) && of(d3, 23.25, 5.25)[0] === OPEN_STRUCTURE,
+      `${col(d0, 23.25, 5.25)} -> ${col(d1, 23.25, 5.25)}, kind and walk ${of(d1, 23.25, 5.25)}; with air seen ${col(d2, 23.25, 5.25)}; a low block ${col(d3, 23.25, 5.25)}, kind ${of(d3, 23.25, 5.25)[0]}`);
+
+    /* row 17: a moved crown's old place (the tree of the first case, moved 1.5 m east) */
+    const leaves = await copyOf({ SHIFT_LEAVES_OLD: 1 }), side17 = { openBare: { lo: arr((e, n) => e < 8.5 && n > 15, 3, NaN), hi: arr((e, n) => e < 8.5 && n > 15, 9, NaN) } }, m0 = run(off, side17, boxes), m1 = run(leaves, side17, boxes), six = (o, e, n) => o.arrays.mu[fAt(e, n) * nz + L(6)];
+    check('fuse, SHIFT_LEAVES_OLD: a moved crown leaves its old place empty only where air was seen (its north-west); its south-west, which nobody looked at, stands as the lidar had it (off: emptied); the moved crown is where it was put',
+      m0.meta.fused.moved.length === 1 && m1.meta.fused.moved.length === 1 && six(m0, 7.75, 14.25) === 0 && six(m1, 7.75, 14.25) === 1 && m1.arrays.kind[fAt(7.75, 14.25)] === 2 && six(m1, 7.75, 15.75) === 0 && six(m0, 7.75, 15.75) === 0 && six(m1, 14.25, 15) === 1 && m1.meta.fused.leftBehind > 0,
+      `never looked at ${six(m0, 7.75, 14.25)} -> ${six(m1, 7.75, 14.25)}; seen open ${six(m1, 7.75, 15.75)}; left ${m1.meta.fused.leftBehind}`);
+
+    /* row 21: what has no place in the file, counted; and nothing else */
+    const count = await copyOf({ COUNT_LOST: 1 }), bx21 = [[10, 10, 100, 160], [10, 11, 0, 50], [500, 10, 0, 20]], sd21 = { built: B({ solid: arr((e, n) => e < 1 && n < 0.5, 1), solidTop: arr((e, n) => e < 1 && n < 0.5, 14), open: arr((e, n) => e < 0.5 && n > 29.5, 1), openTop: arr((e, n) => e < 0.5 && n > 29.5, 13.5) }) }, l0 = run(off, sd21, bx21), l1 = run(count, sd21, bx21), lo = l1.meta.fused.lost;
+    check('fuse, COUNT_LOST: a limb and a wall past the top of the lidar\'s grid, a deck over it and a plant off its side are counted, and the file is the same',
+      lo && lo.plantOver === 1 && lo.plantOff === 1 && lo.wallOver === 2 && lo.deckOver === 1 && l1.arrays.mu.every((v, i) => v === l0.arrays.mu[i]) && l0.meta.fused.lost === undefined && l0.meta.fused.switches === undefined, JSON.stringify(lo));
+    rmSync(tmp, { recursive: true });
+  }
+
   /* The light worker reads a fused file as it reads the lidar's: a walk that saw nothing gives the same light. */
   const empty = fuseModel(lidar, { cellM: cm, boxes: [] }, origin);
   const got = [];

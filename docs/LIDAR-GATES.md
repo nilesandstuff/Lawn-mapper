@@ -2,12 +2,47 @@
 
 THE OWNER'S RULE (2026-12-25, CLAUDE.md): "i REALLY need those strict rules to go away forever... I never want anything thrown out because the lidar says there's nothing there, or vice versa." This is the list of the places where such a rule was found, and what became of each. A new step that reads both sources is added here. FOUND 2026-12-25 by four readers and a checker; the STATE of each row is in the table just below, and the rows themselves follow as they were found.
 
+## How far the rule goes (the owner's correction, 2026-12-25, later the same day)
+
+"To be clear, i was banning rules that throw out strong AR observations based on lidar. We can still use lidar for things that don't invalidate good ar data." So the rows that matter are those where a walk saw a thing WELL and the lidar loses it. Read by that:
+
+- STRONG LOOKS LOST, to be mended: 1, 2, 4, 5, 7, 8, 9, 10a, 11, 14, 15, 17, 18, 19.
+- THE LIDAR'S OWN THINGS DROPPED ON A POOR LOOK (the "vice versa" of the first message): 3, 6, 10b, 10c. Mended when the bench says it helps; second in line.
+- THE LIDAR AGAINST A WEAK LOOK, or holding slow wander: ALLOWED, and no longer gates: 12 (a walk known to be out of place), 13 (a lone walk's ground held over tens of feet), and the ceiling rule of row 5 for one poor look of one walk. Their trial words stay on the bench and are run only if there is time.
+
 ## State of the rows
 
-| rows | state |
-|---|---|
-| all of A and B | FOUND, not yet changed (2026-12-25) |
-| A22, the lawn detector's veto; public/shade/structures.js rule 6 | not to be changed without the owner's word |
+BUILT means: written, attacked by a second reader, and behind a switch that is OFF, so the live maps are what they were (compared file for file on made-up walks). NOTHING HERE HAS BEEN JUDGED ON A REAL LOT YET. The names are the real ones; where the rows below propose another name, this table is right.
+
+| row | switch (bench word) | state |
+|---|---|---|
+| 1a a walk placed by its shape | `new=byshape` in task plans; live BY_SHAPE in twin-onref.mjs and PLACE_RULE 2 in afterplan.js together | BUILT. 18 of 18 right walks placed and 26 of 26 wrong yards refused, made-up; the margin over a house of the same shape is thin |
+| 1b two corners as a weak start | `new=twocorners` | BUILT, not to go live until something reads `weak` |
+| 1c a refused walk tried again on a repool | none | IN, no switch: harmless where no walk was refused |
+| 2 a building gone since the flight | study word solid-seen | BUILT |
+| 3 "not built here" lends no plant | fuse.js UNBUILT_BY_LOOK | BUILT |
+| 4a, 4b, 4c, 4d | fuse.js PLANT_BY_ROOF, BUILT_OVER_LIDAR, AIR_UNDER_ROOF, SKY_OPENS_ROOFS (with `new=skyroofs`) | BUILT; 4b waits for the count of walls on roofs |
+| 5 a roof one walk saw | study word roof-by-look | BUILT. One rule that leans on the lidar is LEFT: a ceiling ARCore alone found is believed at once under a lidar roof, and elsewhere needs a second sign. That is a weak look, so it is allowed |
+| 6 a house called a tree | study word tree-by-look | BUILT |
+| 7 the walks' own small solids | study word small-by-look | BUILT |
+| 8 built points renamed | study word built-on-map-plants | BUILT |
+| 9 a corner off the lidar's eave | roof-corner.js EAVE_REFUSES (false to mend) | BUILT; the phone page, no bench: one deploy and one walk |
+| 10a, b decks; 10c | study word deck-by-look (deck-roofed only with fuse.js DECK_KEEPS_ROOF) | BUILT |
+| 11 far plant past the lidar's edge | `new=neverasked` | BUILT; the fused model's grid still ends where the lidar's does |
+| 12 loosely placed walks | study word loose-built | BUILT, trial only (allowed) |
+| 13 a lone walk's ground | `new=bytime` | BUILT, does nothing yet (allowed) |
+| 14 ground where the lidar has none | `new=groundalone` | BUILT; no map reads it yet |
+| 15 a terrace called a deck | `new=terrace` | BUILT; a deck seen only from on top may turn into ground |
+| 16 sight lines through a gone building | gap word `apart=map` | BUILT, bench only |
+| 17 a slid crown's old place | fuse.js SHIFT_LEAVES_OLD | BUILT, last in line |
+| 18 the reference of a first walk | - | NOT DONE: every reader takes the reference's place for true |
+| 19 the phone's second look; a doubted corner | walkref.js PIN_SECOND_LOOK; locate.js CORNER_WEIGHS | BUILT; the second is NOT to go live (one doubted corner swings the far end of the yard 1-2 ft) |
+| 20 half a walk kept; far photo ties | `new=halfwalk`; `lay new=farties` | BUILT |
+| 21 small ones | study words tops-by-look, fence-anywhere; fuse.js COUNT_LOST | BUILT |
+| B1-B5 the bench sees what it left out | score `set=itself=1,roofs=1`; gap `far=1`, `roofs=out`; lidar and ground `beside=yes`; twin-check `--looked` | BUILT |
+| 22 the lawn detector's veto | - | LEFT ALONE, the owner's word 2026-12-25; the note for next time is in docs/DETECTOR-FINDINGS.md |
+| structures.js rule 6 | - | not to be changed without the owner's word |
+| points the lidar files call noise (classes 7 and 18) | - | STAY DROPPED, the owner's word 2026-12-25; what was measured is in docs/TWIN-TUNING.md 6.64 |
 
 Read at commit 340f4546, 2026-12-25. Nothing in the repository was changed, no workflow was run. The code was opened at every place; what was also RUN is marked RUN (fuse.js on a made-up garage: gates/check_unbuilt.mjs; afterplan.js planOf on made-up markers). No bench run was made, so no row here says a change helps: it says what is lost, and which run would judge it.
 

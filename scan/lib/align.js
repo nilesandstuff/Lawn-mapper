@@ -67,11 +67,11 @@ export function fitRigid(pairs, { scaled = false } = {}) {
 export const DRIFT_L = 12;
 export const walkWeight = (d, L = DRIFT_L) => 1 / (1 + (Math.abs(d) / L) ** 4);
 
-/** The fit for the moment the phone had walked `odo` metres: marks [{ ar: [u, v], map, odo }], two different places at least. */
+/** The fit for the moment the phone had walked `odo` metres: marks [{ ar: [u, v], map, odo, w? }], two different places at least (w: a corner sighted well off the lidar's height counts for less; roof-corner.js EAVE_REFUSES). */
 export function fitAt(marks, odo, L = DRIFT_L) {
   const places = new Set(marks.map((m) => `${m.map[0].toFixed(2)},${m.map[1].toFixed(2)}`));
   if (places.size < 2) return null;
-  return fitRigid(marks.map((m) => ({ ar: m.ar, map: m.map, w: walkWeight(odo - m.odo, L) })), { scaled: true });
+  return fitRigid(marks.map((m) => ({ ar: m.ar, map: m.map, w: walkWeight(odo - m.odo, L) * (m.w ?? 1) })), { scaled: true });
 }
 
 /**

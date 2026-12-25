@@ -131,3 +131,15 @@ console.log('plants-pool (far plant two walks agree on): ok');
   const D = (boxes) => ({ v: 1, cellM: 0.3048, boxes });
   assert.deepEqual(pool([D([[0, 0, 5, 15]]), D([])], { far: [D([[0, 0, 5, 120]]), D([])], farWide: -1, farSky: sky }).doc.boxes, [[0, 0, 5, 15], [0, 0, 30, 50]]); }
 console.log('plants-pool (far plant only where no photo sees clear sky): ok');
+// AND WHERE NOBODY LOOKED (on trial, `unasked`; docs/LIDAR-GATES.md row 11): a tree past the lidar's edge two walks saw is kept, one walk's is not; one where the sky was seen is cut as ever; nothing under 15 ft
+{ const { poolPlants: pool, onlyUnasked } = await import('../tools/plants-pool.mjs'), pack = (a) => deflateSync(Buffer.from(Uint8Array.from(a))).toString('base64');
+  // 3 x 1 squares of 2 ft, 8 metre layers from 2 m: square 0 nobody looked at, square 1 seen through to the sky, square 2 never clear at 5-7 m and not asked at 7-9
+  const sky = { cellM: 0.6096, i0: 0, j0: 0, w: 3, h: 1, fromM: 2, layerM: 1, layers: 8, open: pack([0, 255, 0]), never: pack([0, 0, 0b00011000]) }, asked = { ...sky, unasked: pack([0b11111000, 0, 0b01100000]), unaskedFrom: 4.6 };
+  const D = (boxes) => ({ v: 1, cellM: 0.3048, boxes }), tree = [[0, 0, 30, 100], [2, 0, 30, 100], [4, 0, 30, 100], [30, 0, 30, 100]], near = [D([[9, 9, 5, 15]]), D([])];
+  const got = (walks, s, farWide = 0) => pool(near, { far: walks, farWide, farSky: s }).doc.boxes.filter((b) => b[0] !== 9);
+  assert.deepEqual(got([D(tree), D(tree)], sky), [[4, 0, 50, 70]], 'as it was: only what no photo ever saw clear, inside the layer');
+  assert.deepEqual(got([D(tree), D(tree)], asked), [[0, 0, 50, 100], [4, 0, 50, 90], [30, 0, 46, 100]], 'two walks: kept where nobody looked and past the edge, cut where the sky was seen');
+  assert.deepEqual(got([D(tree), D([])], asked), [], 'one walk alone, two asked for');
+  assert.deepEqual(got([D(tree), D([])], asked, -1), [[4, 0, 50, 70]], 'one walk\'s word taken where the photos looked is still not enough where nobody did');
+  assert.deepEqual(onlyUnasked(tree, sky), []); assert.equal(pool(near, { far: [D(tree), D(tree)], farWide: 0, farSky: asked }).stats.farUnasked, 3); }
+console.log('plants-pool (far plant where nobody looked): ok');

@@ -15,7 +15,7 @@ surfaces.py calls a foot square solid in eight ways and takes its height from fo
    So "an eave, a gutter or a branch over a low thing" (6.60) is HIGH OVER LOW and HANGS; everything else is something else, and WALL FROM LOW DOWN is its opposite.
 2. BY WAY AND BY WHERE THE TOP CAME FROM: square feet in the pieces the first judge calls false (not there, somewhere else, too tall, hangs), in those that stand, and in the rest; and with a twin its own cells there, built / plant / empty, the lock box left out.
 3. DOES THE TWIN HAVE ANYTHING WHERE THE WALKS HAVE NO CELL: the metre cells the walls fill, with a built cell of the walks in them or without.
-   (False is what the first judge calls false and the twin, where there is one, does not have more built than empty; and what stands the other way round. What is false stands by the lidar's edge, so what stands farther off than `near` ft is counted with the rest: beside a fence far off, whatever goes with being near a house would look like the cause.)
+   (False is what the first judge calls false and the twin, where there is one, does not have more built than empty; and what stands the other way round. What is false stands by the lidar's edge, so what stands farther off than `near` ft is counted with the rest: beside a fence far off, whatever goes with being near a house would look like the cause. --far 1: those that stand far off are told in a column of their own instead, false / standing near / standing far off / the rest: they are the walks' best walls, and nobody saw how they were made.)
 4. WHICH NUMBER TELLS FALSE FROM RIGHT. For each: of 100 pairs of one false and one right, in how many the false one has more of it (0 is as good as 100). By pieces; by squares of those pieces; by squares as the twin has them. The squares of a piece are not independent: their bounds are by dealing whole pieces. A number is TOLD only when it falls outside what the words "false" and "right" dealt again give it, the taller the sooner false as among the real ones, by more than any of the numbers does in 19 of 20 dealings. (Not so with the squares and the twin's word: a tall square has more air over the thing in it, whatever made it.)
 A second judge: only whether what set the height comes out the same by him.
 
@@ -35,13 +35,13 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 FT, FOOT = 3.28084, 0.3048
 NB = 34                                                        # steps of a foot
-KNOBS = dict(gap=4.0, hangs=6.0, reach=6.0, step=.1, past=.45, draws=1000, tell=14, stand=6, near=6.0)
+KNOBS = dict(gap=4.0, hangs=6.0, reach=6.0, step=.1, past=.45, draws=1000, tell=14, stand=6, near=6.0, far=0.0)      # far: 1, what stands far from the lidar's outline in a column of its own (2026-12-25; 0 as it was, lumped with the rest)
 WAYS = ("nothing known", "the lidar's own square (inside its outline)", "the lidar's shape moved out", "own cells, A WALL FROM LOW DOWN", "own cells, HIGH OVER LOW", "own cells, HANGS", "a wall plane, no such cells", "FILLED, seen by nobody", "a ceiling seen from under", "a hot tub by name",
         "a low shape of the lidar's called a deck", "boards lying flat, in or beside a shape of the lidar's", "boards by their name", "boards by lying flat", "a floor plane", "FILLED, though the walks have built cells in it")
 NONE_, LIDAR, MOVED, OWN, OVER, HANGS, PLANE, FILL, CEIL, HOT, SHAPE, INSIDE, NAMED, FLAT, FLOOR, FILLON = range(16)
 TOPS = ("none", "the walks' cells", "the lidar's height", "ARCore's plane", "the middle of the nine nearest, mostly the lidar's", "the middle of the nine nearest, mostly the walks'")
 BAD = ("not there", "stands somewhere else", "too tall", "hangs in the air, filled from the grass")      # tune_walls.py CAUSES
-FALSE, RIGHT, REST = 0, 1, 2
+FALSE, RIGHT, REST, FAR = 0, 1, 2, 3
 
 
 # ---------------------------------------------------------------- handed over by surfaces.py (study word tops)
@@ -241,18 +241,21 @@ def tables(M, K, say, brief=False):
     """2, 3 and 4, over one map or more [(name, what `one` gave)] -> dict. brief: only what set the height, and the sum of it"""
     O = {}; solid = [(~np.asarray(o["deck"])) for _, o in M]; L = np.concatenate([np.where(d, np.asarray(o["label"]), REST) for (_, o), d in zip(M, solid)]); lot = np.concatenate([np.full(o["n"], i) for i, (_, o) in enumerate(M)]); V = np.concatenate([np.asarray(o["V"], float) for _, o in M], 1); keep = np.concatenate(solid); near, loud, say = K["near"], say, (lambda x: None) if brief else say
     far = (L == RIGHT) & (V[NUMBERS.index("ft outside the lidar's outline")] > K["near"]); off = int(far.sum()) if ((L == RIGHT) & ~far).sum() >= 3 else 0      # (all that was called false stands by the lidar's edge: beside a wall far off, whatever goes with being near a house would look like the cause)
+    F = np.where(far, FAR, L) if K["far"] else None; O.update(far={}) if K["far"] else None      # (of the tables alone; what tells false from right is asked as before)
     if off:
         L = np.where(far, REST, L)
     nf, nr = int((L == FALSE).sum()), int((L == RIGHT).sum()); names = " and ".join(nm for nm, _ in M); tw = [np.asarray(o["twin"]) for _, o in M if o["twin"] is not None]; twin = sum(tw) if tw else None
-    say(f"  {names}: THE SOLID PIECES BY HOW THEY WERE MADE, sq ft in the {nf} called false / in the {nr} that stand / in the rest{f' ({off} that stand over {near:.0f} ft outside the lidar{chr(39)}s outline among them)' if off else ''}" + ("; the twin's cells in them, built / plant / empty" if twin is not None else "") + ":")
+    say(f"  {names}: THE SOLID PIECES BY HOW THEY WERE MADE, sq ft in the {nf} called false / in the {nr} that stand / in the rest{f' ({off} that stand over {near:.0f} ft outside the lidar{chr(39)}s outline among them)' if off else ''}" + (f"; AND IN COLUMNS OF THEIR OWN, false / standing near / the {int(far.sum())} standing over {near:.0f} ft outside the lidar's outline / the rest" if F is not None else "") + ("; the twin's cells in them, built / plant / empty" if twin is not None else "") + ":")
     for title, key, words in (("way", "ways", WAYS), ("top", "tops", TOPS), ("high", "high", WAYS), ("high top", "htop", TOPS)):
         B = np.concatenate([np.asarray(o[key], float) for _, o in M]); B = B * keep[:, None]; O[title] = {}
         if title != "way":
             say({"top": "    by where their tops came from:", "high": "    AND ONLY THE TALLEST SQUARE OF EACH COLUMN, which sets the height the map lays: by how it was made", "high top": "    and where that top came from:"}[title] + ("," if title == "high" else ""))
         for j in np.argsort(-B[L == FALSE].sum(0), kind="stable"):
-            t = [float(B[L == k, j].sum()) for k in (FALSE, RIGHT, REST)]; q = [int(((B[:, j] >= .5 * B.sum(1)) & (B[:, j] > 0) & (L == k)).sum()) for k in (FALSE, RIGHT)]; O[title][words[j]] = t + q
+            t = [float(B[L == k, j].sum()) for k in (FALSE, RIGHT, REST)]; q = [int(((B[:, j] >= .5 * B.sum(1)) & (B[:, j] > 0) & (L == k)).sum()) for k in (FALSE, RIGHT)]; O[title][words[j]] = t + q; f4 = [float(B[F == k, j].sum()) for k in (FALSE, RIGHT, FAR, REST)] if F is not None else None
+            if f4:
+                O["far"].setdefault(title, {})[words[j]] = f4
             if sum(t) >= .5:
-                say(f"      {words[j]}: {t[0]:.0f} / {t[1]:.0f} / {t[2]:.0f} sq ft ({q[0]} false pieces and {q[1]} that stand are half or more this)" + (f"; twin {' / '.join(str(int(x)) for x in twin[j].sum(0))}" if title == "way" and twin is not None else "") + ".")
+                say(f"      {words[j]}: {t[0]:.0f} / {t[1]:.0f} / {t[2]:.0f} sq ft ({q[0]} false pieces and {q[1]} that stand are half or more this)" + (f"; {' / '.join(f'{x:.0f}' for x in f4)}" if f4 else "") + (f"; twin {' / '.join(str(int(x)) for x in twin[j].sum(0))}" if title == "way" and twin is not None else "") + ".")
     if twin is not None:
         t = twin.sum(0); O["cells"] = t.tolist(); p = lambda r: f"{100 * r[2] / max(1, r.sum()):.0f}% empty ({r[0]:,} built, {r[1]:,} plant, {r[2]:,} empty)"; g = twin[:, 0]  # noqa: E731
         say(f"    THE METRE CELLS THESE WALLS FILL, by the twin: where the walks have a built cell in them {p(t[1])}; where they have none {p(t[0])}: " + "; ".join(f"{WAYS[j]} {p(g[j])}" for j in np.argsort(-g.sum(1)) if g[j].sum() >= 5) + ". (Cells of one piece are not independent.)")
@@ -422,6 +425,8 @@ def selftest(say=print):
         for r in range(60):                                       # (a piece is called false the sooner the taller, and the longest run follows the height alone; the lowest cell tells in every other lot; 15 of those that stand are far off)
             n = 45; V = g.normal(size=(len(NUMBERS), n)); h = g.uniform(4, 22, n); o = np.argsort(-(h / 5 + g.gumbel(size=n))); L = np.full(n, RIGHT); L[o[:7]] = FALSE; V[0] = h; V[run] = np.maximum(0, h - 13) + g.gamma(1, 1.5, n); V[3, L == FALSE] += 2.5 * (r % 2); V[out] = 1; V[out, o[-15:]] = 30; V[3, o[-15:]] -= 9
             q = dict(n=n, deck=np.zeros(n, bool), label=L, V=V, ways=np.eye(len(WAYS))[g.integers(1, 9, n)], tops=np.eye(len(TOPS))[g.integers(1, 5, n)], high=np.eye(len(WAYS))[g.integers(1, 9, n)], htop=np.eye(len(TOPS))[g.integers(1, 5, n)], twin=None, sq=dict(piece=np.arange(n), X=V, twin=np.full(n, REST), kind=np.full(n, 4))); o = tables([("made", q)], dict(KNOBS, draws=200), lambda s: None); assert o["right"] == 23; o = o["numbers"]; hit = [x for x in NUMBERS if o[x]["told"]]; alarms += bool(hit) and not r % 2; found += NUMBERS[3] in hit; tall += NUMBERS[run] in hit or NUMBERS[0] in hit
+        # ---- what stands far off in a column of its own, when asked for: the 15 of the last lot, all made one way; and nothing else of it is told otherwise
+        w_ = np.eye(len(WAYS))[np.where(q["V"][out] > 6, FILL, np.where(L == FALSE, OVER, OWN))]; a = ([], []); o0, o1 = (tables([("made", {**q, "ways": w_, "high": w_})], dict(KNOBS, draws=20, far=x), a[i].append) for i, x in enumerate((0, 1))); assert "far" not in o0 and {k: v for k, v in o1.items() if k != "far"} == o0 and o1["far"]["way"][WAYS[FILL]] == [0, 0, 15, 0] and o1["far"]["way"][WAYS[OWN]] == [0, 23, 0, 0] and o0["way"][WAYS[FILL]][:3] == [0, 0, 15] and len(a[0]) == len(a[1]) and max(map(len, a[1])) < 890, o1["far"]; say(f"{clock()} what stands far from the lidar's outline: with the rest as it was, and by itself when asked for: 15 of 15")
         said = [tables([("made", {**q, "ways": np.eye(len(WAYS))[np.where(L == FALSE, w, FILL)], "high": np.eye(len(WAYS))[np.where(L == FALSE, w, FILL)]})], dict(KNOBS, draws=20), lambda s: None) for w in (OWN, OVER)]; assert [x["guess"] for x in said] == [0, 1] == [x["guess high"] for x in said] and said[0]["most"] == WAYS[OWN], "6.60's guess, right and wrong"; say(f"{clock()} false pieces that are all walls from low down: the guess holds in 0% of them; all high over low: in 100%")
         say(f"{clock()} 7 false of 45 pieces: a number told where none tells {alarms} times of 30, the one that tells {found} of 30; the height and what follows it {tall} of 60"); assert alarms <= 5 and found >= 20 and tall <= 6, (alarms, found, tall)
     finally:

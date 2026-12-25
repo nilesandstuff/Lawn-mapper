@@ -346,7 +346,43 @@ def _broadly(et, sq, up):
     return steps, high, _middles(rk, v - high[at])[1][k]
 
 
-def ground_under(recs, flags, own, track, cut_s, fit, lidar=None, near=None):
+# A TERRACE IS NOT A DECK (2026-12-25, on trial, TUNE_NEW=terrace; docs/LIDAR-GATES.md row 15). The walk's own ground DECK_M and more over the lidar's was a deck, whoever had looked, and
+# what grew there was stood on the lidar's ground below: on ground filled since the flight every plant came out taller by the whole fill. Now the walk is asked, a patch of such ground at a time
+EDGE = 2                 # squares: how near beside the patch lower ground must lie to be a drop and not a slope (two of 2 ft)
+EDGE_FALL = 2 / 3        # of the patch's own height it must fall there
+SAID_MIN = 20            # points of the patch's ground with a name, at the least, for the labels to say what it is
+HIDDEN = 5               # squares (10 ft): how far a point whose own ground nobody saw (a hedge hides it) looks for ground the walk did see
+
+
+def decks_of(at, up, kinds=None):
+    """WHICH RAISED GROUND IS A DECK. at (n, 2): the squares where the walk saw its own ground from near; up (n,): how high it stood over the lidar's there; kinds: a square's count of
+    points named grass or bare ground, and named built, (n, 2), or None. A patch is the squares DECK_M up or more that touch. The labels first: two thirds of SAID_MIN or more named
+    points say grass or earth: ground; say built: a deck. With no word from them it is a deck when most of its edge, where the walk saw the ground beside it too, falls away at once, as
+    boards on posts do; ground that was filled comes down in a slope, or its edge was not seen, and it stands as the walk saw it.  -> (n,): 0 not raised, 1 raised ground, 2 a deck"""
+    from scipy import ndimage
+    out = np.zeros(len(at), np.int8); high = up >= DECK_M
+    if not high.any():
+        return out
+    lo = at.min(0) - EDGE; q = at - lo; H = np.full(q.max(0) + 1 + EDGE, np.nan); H[q[:, 0], q[:, 1]] = up
+    lab, n = ndimage.label(np.nan_to_num(H, nan=-9.0) >= DECK_M, np.ones((3, 3))); mine = lab[q[:, 0], q[:, 1]]
+    ring = [(a, b) for a in range(-EDGE, EDGE + 1) for b in range(-EDGE, EDGE + 1) if a or b]
+    for p in range(1, n + 1):
+        k = np.flatnonzero(mine == p); out[k] = 1
+        named = kinds[k].sum(0) if kinds is not None else np.zeros(2)
+        if named.sum() >= SAID_MIN and named.max() * 3 >= named.sum() * 2:
+            out[k] = 1 if named[0] >= named[1] else 2; continue
+        tall, seen, falls = float(np.median(up[k])), 0, 0
+        for i in k:                       # an edge place: a square of the patch with ground beside it that is none of the patch
+            z = [H[q[i, 0] + a, q[i, 1] + b] for a, b in ring if lab[q[i, 0] + a, q[i, 1] + b] != p]
+            z = [v for v in z if np.isfinite(v)]
+            if z:
+                seen += 1; falls += min(z) <= up[i] - EDGE_FALL * tall
+        if falls * 2 > seen:
+            out[k] = 2
+    return out
+
+
+def ground_under(recs, flags, own, track, cut_s, fit, lidar=None, near=None, kinds=None):
     """THE GROUND UNDER EVERY POINT. recs (n, 6) [t, odo, x, y, z, ground]; own: which carry their own column's floor
     (own_floor); fit { theta, tx, ty, s }: the walk to the map, as shapes_of takes it; lidar: lidar_ground's reader;
     near: near_ground's points.
@@ -359,7 +395,9 @@ def ground_under(recs, flags, own, track, cut_s, fit, lidar=None, near=None):
       3. Any other point over a 2 ft square the walk saw from near takes the walk's OWN ground there (carried from the
          moment it was seen to this one by 2); over any other square, and over one that stands DECK_M or more ABOVE the
          lidar's (a deck's top, a porch: not the ground a plant's height is counted from, nor the app's own idea of a floor),
-         the lidar's ground at 2's height.
+         the lidar's ground at 2's height. (On trial, TUNE_NEW=terrace: a square so high is asked whether it IS a deck, decks_of;
+         one that is ground keeps the walk's height, and a point over a square nobody saw, whose nearest seen square within
+         10 ft is such ground, takes the lidar's shape lifted as much. kinds: the points' own, phone_kinds.)
       4. Where there is neither, the number it came with.
     THE LIDAR IS CHECKED FIRST, on the points past 20 ft over squares the walk saw from near: when it is over FAR_BAD_M off
     the walk's own ground on 20% of them and worse than the crosshair's number, the walk does not lie on it and it is
@@ -437,9 +475,30 @@ def ground_under(recs, flags, own, track, cut_s, fit, lidar=None, near=None):
             else:
                 here, broad = np.where(np.isfinite(own_there), own_there, alone), base
                 deck = own_there - base >= DECK_M
+                if "terrace" in NEW:
+                    over = ey - le - stands(et); m = np.isfinite(over); ks, up_, c = _middles(sq(ee[m], en[m]), over[m]); ks, up_ = ks[c >= OWN_MIN], up_[c >= OWN_MIN]
+                    if len(ks):
+                        _, i = np.unique(sq(ee, en), return_index=True); i = i[np.searchsorted(sq(ee, en)[i], ks)]; at = np.floor(np.c_[ee[i], en[i]] / OWN_SQ).astype(np.int64)
+                        named = None
+                        if kinds is not None:
+                            kd, j = kinds[ev], np.clip(np.searchsorted(ks, sq(e[ev], n[ev])), 0, len(ks) - 1); on = ks[j] == sq(e[ev], n[ev]); nm = np.array(TR.KINDS)
+                            named = np.stack([np.bincount(j[on & np.isin(kd, [int(np.flatnonzero(nm == w)[0]) for w in ws])], minlength=len(ks)) for ws in (("grass", "bare ground"), ("built",))], 1)
+                        what = decks_of(at, up_, named)
+                        j = np.clip(np.searchsorted(ks, sq_all), 0, len(ks) - 1); on = ks[j] == sq_all; deck &= ~(on & (what[j] == 1)); st["raised"] = int((todo & on & (what[j] == 1)).sum())
+                        # a hedge hides the ground it stands on: the nearest the walk did see says whether it stands on raised ground
+                        from scipy.spatial import cKDTree
+                        gap = np.flatnonzero(todo & ~on & np.isfinite(base)); d, j = cKDTree(at + 0.5).query(np.c_[e[gap], n[gap]] / OWN_SQ, distance_upper_bound=HIDDEN); ok = np.isfinite(d); gap, j = gap[ok], j[ok]
+                        lift = what[j] == 1; broad = base.copy(); broad[gap[lift]] += up_[j[lift]]; st["hidden"] = int(lift.sum())
                 here = np.where(deck, np.nan, here); st["deck"] = int((todo & deck).sum())
         else:
             st["lidar"] = "not reached"
+    if "terrace" in NEW and len(et):          # where the lidar has no ground at all (or there is none): the walk's own within 10 ft, before the number the point came with
+        gap = np.flatnonzero(todo & ~np.isfinite(here) & ~np.isfinite(broad)); ks, r, c = _middles(sq(ee, en), ey); ks, r = ks[c >= OWN_MIN], r[c >= OWN_MIN]
+        if len(gap) and len(ks):
+            from scipy.spatial import cKDTree
+            _, i = np.unique(sq(ee, en), return_index=True); i = i[np.searchsorted(sq(ee, en)[i], ks)]
+            d, j = cKDTree(np.floor(np.c_[ee[i], en[i]] / OWN_SQ) + 0.5).query(np.c_[e[gap], n[gap]] / OWN_SQ, distance_upper_bound=HIDDEN); ok = np.isfinite(d)
+            broad = broad.copy(); broad[gap[ok]] = r[j[ok]]
     new = np.where(np.isfinite(here), here, broad) / k_
     use = todo & np.isfinite(new)
     out = np.where(use, new, g)
@@ -461,6 +520,7 @@ def ground_said(st):
             f"Of these {st['byOwn']:,} take the walk's own ground there ({st['squares']:,} squares of 2 ft seen from near), {st['byLidar']:,} {tail}; {st['left']:,} are left. Their ground moved by {inch(st['moved'])} (50 / 80 / 95%)."
             + (("\n  THE GROUND UNDER THEM, CHECKED " + (f"on {st['check']:,} points past 20 ft over ground the walk saw from near: the crosshair's was off by {inch(st['crossOff'])}, the lidar's by {inch(st['lidarOff'])}." if st["check"] >= CHECK_MIN else f"on too few points to say ({st['check']:,} past 20 ft over ground the walk saw from near): the lidar's ground is taken UNCHECKED.")
                 + f" {st['deck']:,} points stand over ground {DECK_M * 39.37:.0f} in or more above the lidar's (a deck, a porch, a drop it smoothed) and take the lidar's under it."
+                + (f" ON TRIAL, terrace: {st['raised']:,} more stand over ground as high that the walk saw to be ground, and {st['hidden']:,} beside it over ground it could not see: they keep its height." if "raised" in st else "")
                 + f" ({st['groundPts']:,} ground points and {st['nearPts']:,} squares of the near looks.)") if "check" in st else ""))
 
 
@@ -752,13 +812,13 @@ def main():
         onto, lg = {}, None
         try:
             onto = json.load(open(os.path.join(d, "fit.json")))
-            lg = lidar_ground(lid)
+            lg = None if lid == "-" else lidar_ground(lid)      # (-: a map with no lidar; the walk's own near ground still counts)
         except Exception as ex:
             print(f"  THE GROUND UNDER EACH POINT: {'the lidar' + chr(39) + 's ground' if onto else 'the walk' + chr(39) + 's fit to the map'} could not be read ({type(ex).__name__}).")
         if onto.get("ok") and onto.get("T") and len(recs):
             try:                               # (this step failing must not cost the walk its plants)
                 trk = read_track(d)
-                g_new, gst = ground_under(recs, flags, own_floor(d, recs), trk, cut, onto["T"], lg, near_ground(d, trk))
+                g_new, gst = ground_under(recs, flags, own_floor(d, recs), trk, cut, onto["T"], lg, near_ground(d, trk), **({"kinds": phone_kinds(d, len(recs))} if "terrace" in NEW else {}))
                 recs = recs.copy(); recs[:, 5] = g_new
                 print(ground_said(gst))
             except Exception as ex:
