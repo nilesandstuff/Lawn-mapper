@@ -235,7 +235,7 @@ def words_of(w, z, wide=True):
 def shapes(A, G, K):
     """What a piece might be in place of what the map has: (its cause, a word, how early it is believed, the walls so, m the walls are slid by). In every one but the first few the walls stand to their own height, on the half rule"""
     form = dict(exact=True); o = [(READ, "as it is", 0, dict(exact=False, half=False, plane=False)), (TOP, "to its own height", 1, dict(half=False)), (RIM, "by the half rule", 1, dict(exact=False)), (TOP, "to its own height, by the half rule", 1, form), (GONE, "gone", 2, dict(keep=np.zeros(len(A["W"]), bool))), (HANGS, "a slab over open air", 2, dict(hollow="all"))]
-    o += [(TALL, f"{x * FT:.0f} ft lower", 2, dict(lower=x)) for x in (.3, .6, .9, 1.2, 1.8, 2.4)] + [(PLANT, f"stopping {pc(1 - math.exp(-x), 0)}% a metre{', which a pale wall may read as too' if x > 1 else ''}", 3, dict(soft=x)) for x in (.2, .5, 1.1)]; w = laid(A, G, K)
+    o += [(TALL, f"{x * FT:.0f} ft lower", 2, dict(lower=x)) for x in (.3, .6, .9, 1.2, 1.8, 2.4)] + [(PLANT, f"stopping {pc(1 - math.exp(-x), 0)}% a metre{', as a pale wall or one drawn too wide may read too' if x > 1 else ''}", 3, dict(soft=x)) for x in (.2, .5, 1.1)]; w = laid(A, G, K)
     return [(*x[:3], laid(A, G, K, **x[3]), (0., 0.), x[3]) for x in o] + [(READ, f"it stands, {pc(x, 0)}% of it read as sky", 3, Pale(w, x), (0., 0.), form) for x in (.2, .35, .5)] + [(ELSE, f"{r * FT:.0f} ft away", 3, w, (r * math.cos(q), r * math.sin(q)), form) for r in (1., 1.5) for q in np.arange(8) * math.pi / 4]
 
 
@@ -356,7 +356,7 @@ def cures(L, G, R, A, Q, Y, K, zone, fold, lockbox, nm, grid, say):
         for _ in range(30):
             q = (lo + hi) / 2; lo, hi = (q, hi) if let(q * live) > let(t) else (lo, q)
         b = taken(rest[k], live[k], lo * live[k], y[k], v[k]); return 1 - b[2] / max(1e-12, a[0]), b[3] / max(1e-12, a[1])
-    say(f"  {nm}: as they are, the walls and decks alone take {100 * (a[0] + a[1]) / tot:.2f} points of the light of all lines from {K['up']:.0f} degrees up, {100 * a[0] / tot:.2f} rightly and {100 * a[1] / tot:.2f} wrongly by the pictures. Each cure: of the light it moves so much goes the pictures' way (bounds; over patches past what it moves); points off a patch; the light over all patches; TRUE WALL LOST, of what is rightly taken; and WRONG LEFT, of what is wrongly (a cure that does no better on both than all of them thinned alike has only let light by):")
+    say(f"  {nm}: as they are, the walls and decks alone take {100 * (a[0] + a[1]) / tot:.2f} points of the light of all lines from {K['up']:.0f} degrees up, {100 * a[0] / tot:.2f} rightly and {100 * a[1] / tot:.2f} wrongly by the pictures. Each cure: of the light it moves so much goes the pictures' way (bounds; over patches past what it moves); points off a patch; the light over all patches; TRUE WALL LOST, of what is rightly taken; and WRONG LEFT, of what is wrongly (in brackets all of them thinned alike: a cure that does no better is not told by these two from merely letting light by):")
     for x, t in taus.items():
         r = TR.weighed(L, G, R, zone, fold, K, lockbox, base, rest + t, "as they are", x, lambda s: None); b = taken(rest[k], live[k], t[k], y[k], v[k]); p = r.get("those past roofs") or {}; z = thinned(t); o = O[x] = dict(patches=r, thinned=z, lost=1 - b[2] / max(1e-12, a[0]), left=b[3] / max(1e-12, a[1]), took=a, takes=b[2:], unasked=float((v * np.abs(np.exp(-base) - np.exp(-rest - t)) * ~ok).sum() / max(1e-12, (v * np.abs(np.exp(-base) - np.exp(-rest - t))).sum())))
         if "right" in p and p["says"].startswith("nearer as"):  # (tune_gap's doubt of a crown read a quarter off: a wall stops light or it does not)
@@ -458,6 +458,8 @@ def _case(what, seed=3, tools=None, **kw):
         hedge = RIGHT["wall"]; true["wall"] = RIGHT["wall"] + (0,); rec = dict(RIGHT)
     elif what == "boards":
         true = {**RIGHT, "deck": (3, 8, -5, -1, 2.05, 2.15), "deck2": (-2, 2, 12, 16, 3.05, 3.15)}; rec = dict(true); decks = ("deck", "deck2")
+    elif what == "under":                                         # 4 in under the cell's top, and pale as below: the laying's tops are filled over, and it is not their fault
+        true = {a: (*b[:5], b[5] - .1) for a, b in RIGHT.items()}
     elif what in ("cameras", "pale"):
         away, spoil = (.7, 4.), dict(shift=5, turn=.5, each=(4., 1.), wrong=.10) if what == "cameras" else {}
     elif what in ("drawn", "mixed"):                              # things as they come: any height, any place, a fence a foot thick; and drawn by the foot, without a fault but fuse.js's own
@@ -465,7 +467,7 @@ def _case(what, seed=3, tools=None, **kw):
         if what == "mixed":                                       # one fault of its own to each thing but the shed
             rec = dict(true); rec["barn"] = (*true["barn"][:5], true["barn"][5] + 1); rec["false"] = (4, 10, 2, 2.6, 0, 3.4); rec["wall2"] = (true["wall2"][0] + 1.2, true["wall2"][1] + 1.2, *true["wall2"][2:]); true["porch"] = (3, 8, -5, -1, 2.5, 2.8); rec["porch"] = (3, 8, -5, -1, 0, 2.8); over = ("porch",); true["deck"] = rec["deck"] = (-2, 2, 12, 16, 3.2, 3.3); decks = ("deck",); hedge = (*rec["wall"][:5], 3.); true["wall"] = rec["wall"] = (*rec["wall"][:5], 3.); true["wall"] += (0,)
     Y = _lot(seed, true, tools, hedge, away, **kw); Y["true"] = true
-    if what == "pale":                                            # a fifth of what stands named sky, in blotches: windows, a white wall in the sun
+    if what in ("pale", "under"):                                            # a fifth of what stands named sky, in blotches: windows, a white wall in the sun
         Y["pale"] = .2
     Y["rec"] = rec or true; return Y, _lay(Y, rec or true, over, decks, foot=what in ("drawn", "mixed")), spoil
 
@@ -479,7 +481,7 @@ def _shot(Y, spoil):
     return L
 
 
-CASES = dict(right=None, top=TOP, tall=TALL, rim=RIM, hangs=HANGS, gone=GONE, **{"else": ELSE}, hedge=PLANT, boards=DECK, cameras=None, pale=None)
+CASES = dict(right=None, top=TOP, tall=TALL, rim=RIM, hangs=HANGS, gone=GONE, **{"else": ELSE}, hedge=PLANT, boards=DECK, cameras=None, pale=None, under=None)
 
 
 def _disk(d, Y, L, m, cols, twin=True):
