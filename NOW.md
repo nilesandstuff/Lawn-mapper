@@ -20,3 +20,5 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 20:55 ch.sh p|l|e running: bt2p bt1p; bt2k0 bt2k1 bt1k1 bt1k2; e1 e2 (rules in 6.72 b, c)
 - 20:30 mk72.sh running: ins2 ins2b ins1 (6.72 a)
 - 20:35 (c) closed. waiting: bt2k0.. (ch.sh l), ins2.. (mk72.sh), S4 lot 1 (s4y1.txt)
+- 20:55 lvv.sh: live placing vs fresh (6.70 LAID AFRESH rule)
+- 21:00 workflow join-half-laid-map running (build/join.patch); (b) lot 2 failed by count, placed well; ov*: afresh fails
