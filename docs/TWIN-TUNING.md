@@ -1278,3 +1278,23 @@ Held: 30 other right, near, tilted and refused-block trials name nothing; fuse.j
 SO THE RULE IS MADE STRICTER, still before the runs:
   3b. A CURE MUST BEAT PLAIN THINNING. Letting the same light through all walls alike already goes the pictures' way 74 to 79%. So a cure passes only if its true wall lost and its wrong light left, together, are better than those of the same walls thinned alike, printed beside it. (The half rule alone was no better than thinning in 14 of 16 made-up lots.)
   6b. PLANT at "67% a metre" is not believed: a pale wall and one drawn too wide read so too. If part 3 says TOO WIDE for all of them, PLANT is not believed at all, and the width is the question.
+
+### 6.60 The walks' walls and decks: no way of laying them passes, a few false pieces by the houses make most of it, and it is NOT why the map reads too dark (S12 gap wl2, wl1; 2026-12-24)
+HARD, read by 6.59's rule. "st" is the map with the live solve.
+| st | second lot, captures | second lot, walks' photos | first lot, walks' photos |
+|---|---|---|---|
+| of what they stop, clear sky in the pictures | 27% | 21% | 18% |
+| of it, no more than one camera's error could make | 30% | 41% | 32% |
+| the worst 1 / 3 / 10 pieces hold | 36 / 83 / 99% | 32 / 70 / 98% | 22 / 50 / 88% |
+| of it, within 3 ft of the lidar's roof | 68% | 88% | 92% |
+| named | somewhere else; too tall | too tall; somewhere else | too tall; the rim |
+| laid to their own height: the pictures' way; wrong left (thinned alike) | 87% (34 to 100); 92% (92) | 80% (61 to 94); 82% (81) | 73% (45 to 93); 90% (91) |
+| the half rule alone | 82% (40 to 100); 33% (38), true wall lost 39% | 86% (46 to 96); 71% (71) | 66% (45 to 85); 86% (81) |
+| the two together | 75% (29 to 100); 33% (38), lost 38% | 82% (55 to 91); 70% (69) | 61% (42 to 77); 89% (84) |
+1. WHOSE FAULT (rule 2): the three worst of 101 and of 70 pieces make 50 to 83% of it: what the walks say stands there, not fuse.js's way of laying it.
+2. A CHANGE IN fuse.js (rules 3, 3b): NONE PASSES. Own height leaves over 80% of the wrong light on every witness; and no way of laying does better than plain thinning beyond a few points. So step 5 stays as it is. 6.58's reading of the code (a third covered still stops three quarters) is true, and is not where the phantom light comes from.
+3. THE DECK BOARDS (first lot): 64% of what they stop is clear sky, but one piece makes nearly all of it: 15 sq ft of "deck" 13 ft up beside a roof, clear from 7 of the 9 places that see past it, by 4 walks of 8. No deck: something by the eaves.
+4. THE PIECES (rule 6): of those told, 6 on the second lot by the photos and 7 on the first are called too tall or not there on the map as it was before the solve, all of them beside the lidar's roof. The twin, no part of that judging, has the three small ones EMPTY: 6 of 8, 6 of 6, 21 of 31 cells. So the walks do put small tall solids by a house's edge that are not there. WHY is not known. Read in the code, not measured: surfaces.py gives a solid square the height of the highest built cell over it, whatever is between, so points of an eave, a gutter or a branch over a low thing would make a tall one (SPECULATION).
+WHAT IT IS WORTH, the lawn's direct light at 27 / 45 / 65 degrees with NO walls and decks of the walks at all: second lot 35 / 62 / 73 -> 36 / 62 / 74%, first 64 / 78 / 83 -> 65 / 79 / 84%. A point at most. By a house more: 5 points and more on 5 to 24% of the spots within 20 ft of one.
+DECISION: nothing is changed; the false pieces by the eaves are written down as a fault of the walks' shapes, for the walls' own work.
+WHERE THIS LEAVES "TOO DARK" (HARD for these two lots, BARE trees, sun 27 to 65 degrees): the trees' solve gave the second lot 2 to 4 points of light and took 1 to 2 from the first; roofs are a point at most; the walks' walls a point at most. So in the bare season nothing large is left that these pictures can show. What they cannot show is a crown IN LEAF: that is the next question.
