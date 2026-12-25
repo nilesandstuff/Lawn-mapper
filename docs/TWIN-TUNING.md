@@ -1644,3 +1644,16 @@ END lower). To be measured before anything is changed, and not by letting out th
 its inside is taken for looked into. So (a) is NOT TAKEN on either lot. Rules 2 and 4 hold, there being nothing filled. THE CAUSE is measured next (inside_why.py: at the lidar's big houses, what stands along the outline and how high it
 was seen, and which look says the inside was seen into; ina2, ina1). Any cure is a new rule, and these two lots have then been looked at: it is to be shown on made-up yards first and said to be tuned on them.
 
+### 6.73 A wall's own foot counted as ground seen (2026-12-25; study word `ground-by-name`, OFF)
+THE CAUSE OF 6.72 (a) (ina, inb, inc; HARD). At the houses walled along 65% or more of their outline: first lot, a wall as high as a house's on 81% of it, but GROUND SEEN on 62% of what lies over 3 ft inside, half of that 8 ft in or more,
+up to 15; second lot, a wall that high on 39%, ground seen on 36% of the inside and "a roof seen from under" on 49%. No camera ever stood in either house. The ground cells there, first lot: 18,286 from 8 of the 10 walks, 98% of them the
+pictures' own depth, from 17 to 35 ft; by the phone's own label 58% BUILDING, 27% tree, 6% a vehicle, 4% terrain. Second lot: 1,954, 89% building. (The core session's first guess, the points the phone keeps as it goes, was WRONG: 2% and 0%.)
+So surfaces.py counts EVERY cell at the ground's height as "the ground was seen here", whatever it is called. A wall seen from far off leaks along the line of sight, and its foot then speaks for open ground against the wall itself.
+WHERE IT IS READ IN THE LIVE MAP: a square is built only where built cells are half the ground cells or more; a deck's boards the same; a gap between walls is not filled where ground was seen; a lidar deck gives way to ground seen.
+THE SWITCH: a cell at the ground's height that the yard labeller calls a wall or a roof (or, where it says nothing, the phone calls a building) is a look at the place, and no word for ground. A floor's name is left alone: it may be a patio.
+No depth, no lidar and no distance in it. THE RULE, WRITTEN BEFORE THE RUNS (gn73: gb0/gb1 second lot, hb0/hb1 first; score made=gb1 against=gb0). It goes live when:
+1. SECOND LOT, by the twin: of what it PUTS in the fused model and the twin can judge, 3 right to 1 false or better, with 10 judged or more (else NOT TOLD, and it stays off); of what it EMPTIES, no more false than right;
+2. BOTH LOTS: solid it adds is no more than 10% of the solid there was, and no more than 1 ft in 5 of it stands where no walk has a wall of its own within 2 ft (made up out of nothing);
+3. no house loses solid: under the lidar's houses the solid is no less than before, on both.
+And (a) of 6.72 is asked again with it, on the same rule as before, saying that these two lots have been looked at.
+Rules 2 and 3 are read by solids_beside.py (each map of a `make` run beside its first; made with the study word `tops`, which says by which way a square was made).

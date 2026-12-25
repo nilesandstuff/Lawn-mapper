@@ -1430,6 +1430,11 @@ def erased_squares(edits, i0, j0, W, H):
     return m
 
 
+def named_built(phone, yard):
+    """Of cells at the ground's height, those the labellers call a building: the yard labeller's wall or roof; where it says nothing, the phone's "building". Its floor (a deck, a patio taken for one) may be ground."""
+    return np.isin(yard, (8, 10)) | ((yard == 0) & (phone == 3))
+
+
 def dense_only(mask, n, share, r):
     """mask, less the squares holding under share of the most n on a mask square within r squares."""
     if not mask.any():
@@ -2816,7 +2821,13 @@ def main():
 
     def bgrid(m):
         return np.bincount(bkey[m & bin_], minlength=W * H).reshape(H, W)
-    ground_all = np.bincount(key, minlength=W * H).reshape(H, W)
+    ground_all = ground_any = np.bincount(key, minlength=W * H).reshape(H, W)
+    if "ground-by-name" in STUDY:
+        # A WALL'S OWN FOOT IS NO GROUND (2026-12-25, docs/TWIN-TUNING.md 6.73): every cell at the ground's height was counted as "the ground was seen here", a cell the labellers call a building among them. A wall seen from
+        # 20 to 35 ft leaks along its line of sight, and its foot then speaks for open ground against the wall itself and as far as 15 ft into the house. Such a cell is still a look at the place (looked, below), and no more.
+        nb_g = named_built(L, Ad); ground_all = np.bincount(key[~nb_g], minlength=W * H).reshape(H, W)
+        STUDY_SAID.append(f"STUDY THE GROUND BY ITS NAME (ground-by-name): {int(nb_g.sum()):,} of {len(key):,} cells at the ground's height are named a building's, no word for ground; the ground seen on {int((ground_any >= MIN_PTS).sum() * (CELL * FT) ** 2):,} sq ft before, "
+                          f"{int((ground_all >= MIN_PTS).sum() * (CELL * FT) ** 2):,} now.")
 
     # ARCORE'S SURFACES, ON THE SQUARES (bridge 10): a wall's line, a floor's or a ceiling's outline, for each walk
     cxs, cys = (np.arange(W) + i0 + 0.5) * CELL, (np.arange(H) + j0 + 0.5) * CELL
@@ -3010,7 +3021,7 @@ def main():
     _n, _p10, p50_all, p90_all, _ns = sq_stats(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M))
     top_solid = np.maximum(p90_all, plane_top)
     top_deck = np.where(plane_floor > 0, plane_floor, p50_all)
-    looked = (ground_all > 0) | (bgrid(np.ones(len(BE), bool)) > 0)
+    looked = (ground_any > 0) | (bgrid(np.ones(len(BE), bool)) > 0)
     if "roof-by-look" in STUDY:
         own_solid_sq, deck_sq = bstat["_walls"], bstat["_boards"]
         if lidar_b is None:

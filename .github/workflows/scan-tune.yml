@@ -255,6 +255,7 @@ jobs:
             start=$(date +%s)
             (cd at && bash scan/tools/tune-make.sh "$PACK" "maps-$NAME" ${REST//,/ }) 2>&1 | cut -c1-890
             [ -f "at/maps-$NAME/plants-map.json" ] || { echo "  NOTHING MADE"; continue; }
+            if [ -d first-map ]; then python scan/tools/solids_beside.py first-map "at/maps-$NAME" 2>&1 | tail -1 | cut -c1-890; else cp -r "at/maps-$NAME" first-map; fi      # (what this one has solid and the run's first has not)
             tar -cf "maps-$NAME.tar" -C at "maps-$NAME"; node scan/tools/tune-r2.mjs put "maps-$NAME.tar"; rm -f "maps-$NAME.tar"
             echo "  $(( $(date +%s) - start )) s"
           done

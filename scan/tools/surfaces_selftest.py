@@ -1219,6 +1219,7 @@ def _inside_test():
     """The study word inside-by-walls (inside_walls.py, docs/TWIN-TUNING.md 6.72) and a lot with no lidar (--lidar -), on fifteen drawn lots, walked once with a perfect phone, and by two walks that disagree with a real one's depth"""
     import importlib
     IW = importlib.import_module("inside_walls"); IW.selftest()
+    nb = importlib.import_module("surfaces").named_built; assert nb(np.array([3, 3, 7, 7, 4, 3]), np.array([0, 1, 0, 8, 0, 9])).tolist() == [True, False, False, True, False, False], "a wall's foot is no ground; a name of the yard labeller's for ground, or its floor, is heard over the phone's building"
     keep = dict(LOTS); LOTS.clear(); B, V, Ls = _inside_yard(); size = (104, 96); c = 0.3048
     with tempfile.TemporaryDirectory() as tmp:
         yard_files(tmp, [(LOTS[nm][0] + a, LOTS[nm][0] + b, LOTS[nm][1] + d, LOTS[nm][1] + e, k, t) for nm, a, b, d, e, k, t in Ls], [], size=size); one = os.path.join(tmp, "w-1"); draw_walk(one, B, V, [], size=size)
@@ -1257,6 +1258,9 @@ def _inside_test():
         # THE SAME LOTS AS A PHONE SEES THEM: two walks 8 in apart, each picture's depth 4% off and waving 4% more. The houses fill all the same, and what was to stay open does
         B, V, _l = _inside_yard(("house", "oneside", "twosides", "fence", "court", "porch", "strip", "gate8", "gate12")); two = [os.path.join(tmp, f"r-{q + 1}") for q in range(2)]
         for q, d_ in enumerate(two): draw_walk(d_, B, V, [], size=size, shift=((0, 0), (.16, .12))[q]); _rough(d_, .04, 7 + q)
+        # (with ground-by-name too: what the walls' feet say of the ground is taken back, and what was to stay open stays open)
+        s3, p3, _b3, _d3 = run("default small-by-look inside-by-walls ground-by-name", walks=two, lidar="-"); g3 = ga(p3); assert "GROUND BY ITS NAME" in s3
+        assert p3("house", *inn)[1] > .85 and max([p3(nm, *inn)[3] for nm in ("twosides", "fence", "court", "porch")] + [p3("strip", -.5, .5, -2.9, 2.9)[3]] + [g3[nm][2] for nm in ("gate8", "gate12")]) < .03, "ground-by-name fills nothing it should not"
         s2, p2, _b, _d = run("default small-by-look inside-by-walls", walks=two, lidar="-"); g2 = ga(p2)
         for l_ in s2.splitlines():
             if "INSIDE OF A HOUSE" in l_: print("  (made up, as a phone sees it) " + l_.strip()[72:900])
