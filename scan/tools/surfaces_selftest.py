@@ -1065,6 +1065,71 @@ def _look_far_test():
     LOTS.clear(); LOTS.update(keep); print("surfaces selftest, a walk out of place, pictures nothing tied, shrubs under the eaves: ok")
 
 
+def _seen_test():
+    """What the first run on the real lots asked for (2026-12-25): the small pieces take nothing from the house beside them; solid-seen takes whole buildings alone; the tops the walks themselves saw"""
+    keep = dict(LOTS); LOTS.clear(); LOTS["a"] = (10.0, 10.0); size = (20, 20); c = 0.3048
+    box = lambda x0, x1, n0, n1, y0, y1, w: (10 + x0, 10 + x1, 10 + n0, 10 + n1, y0, y1, w)  # noqa: E731
+    see = lambda ex, en, x, n, u: ([10 + ex, 1.5, -(10 + en)], [10 + x, u, -(10 + n)])  # noqa: E731
+
+    def run(B, V, Ls, words, planes=(), **k):
+        with tempfile.TemporaryDirectory() as tmp:
+            yard_files(tmp, [(10 + a, 10 + b, 10 + d, 10 + e, kd, t) for a, b, d, e, kd, t in Ls], [], size=size); one = os.path.join(tmp, "w-1"); draw_walk(one, B, V, [[2, ("a", p)] for p in planes], size=size)
+            r, _at, (m, st) = run_yard(tmp, [one], words, **k); j, s_ = json.loads(m), json.loads(st); un = lambda q, f: np.frombuffer(zlib.decompress(base64.b64decode(q[f])), np.uint8).reshape(q["h"], q["w"]).astype(int)  # noqa: E731
+            full = lambda q, f, none=0: np.pad(un(q, f), ((40 + q["j0"], 100 - q["j0"] - q["h"]), (40 + q["i0"], 100 - q["i0"] - q["w"])), constant_values=none)  # noqa: E731
+            return r, full(j, "kinds"), full(s_, "tops"), full(s_, "seenTops") if "seenTops" in s_ else None, (m, st), full(s_, "kinds")
+    at = lambda g, x, n: int(g[40 + int(np.floor((10 + n) / c)), 40 + int(np.floor((10 + x) / c))])  # noqa: E731
+    # ROW 7, THE HOUSE THAT SANK TO A PATCH OF ITS WALL: a house 25 ft tall the lidar has in two pieces, 8 ft apart; across the mouth between them a gate 5 ft tall, and of the wall behind it only small patches are seen, over the gate, to 9 ft
+    tall = [box(-5, -1.2, 0, 4, 0, 7.6, "wall"), box(1.2, 5, 0, 4, 0, 7.6, "wall"), box(-1.2, 1.2, 0.1, 0.25, 0, 1.5, "wall"), box(-1.2, 1.2, 1.5, 4, 0, 7.6, "wall")]; two = [(-5, -1.2, 0, 4, 1, 7.6), (1.2, 5, 0, 4, 1, 7.6)]
+    front = [see(x, -3.2, 0.7 * x, 0.1, u) for x in np.linspace(-4, 4, 12) for u in (0.4, 1.2)]
+    _r, k0, t0, _s, _b, _k = run(tall, front, two, "default"); r1, k1, t1, _s, _b, _k = run(tall, front, two, "default small-by-look")
+    deep = [(at(t0, x, n), at(t1, x, n)) for x in np.arange(-0.8, 0.9, c) for n in np.arange(1.0, 3.0, c)]
+    assert re.search(r"adds \((\d+) sq ft\) \1 stand in the never-seen inside", r1) and "adds (0 " not in r1 and at(t1, 0, 0.15) == at(t0, 0, 0.15) >= 14, "the patches are added, all of them in the house's never-seen inside, and the gate stands"
+    assert ((k0 == 4) & (k1 != 4)).sum() == 0 and ((k0 == 4) & (t1 < t0)).sum() == 0, f"no square of the house is lost or lower for the patches ({((k0 == 4) & (k1 != 4)).sum()} lost, {((k0 == 4) & (t1 < t0)).sum()} lower)"
+    assert sum(a_ == 76 for a_, _ in deep) > 20 and all(a_ == b_ for a_, b_ in deep), "the house's never-seen inside behind the gate is as high as it was"
+    # ... and between small pieces with nothing else near, the inside is theirs: three sides of a bin's shelter 5 ft square, looked at from the front and the sides, the lidar without it (the last box: no ground was ever seen inside)
+    bin_ = [box(-0.75, 0.75, -0.75, -0.6, 0, 1.5, "wall"), box(-0.75, -0.6, -0.75, 0.7, 0, 1.5, "wall"), box(0.6, 0.75, -0.75, 0.7, 0, 1.5, "wall"), box(-0.6, 0.6, -0.6, 0.7, 0, 0.01, "deck")]; far = [(-9, -8.7, -9, -8.7, 1, 3.0)]; arc = [see(3.2 * np.cos(a), 3.2 * np.sin(a), 0, -0.3, u) for a in np.radians(np.arange(180, 361, 20)) for u in (0.4, 1.2)]
+    _r, k2, _t, _s, _b, _k = run(bin_, arc, far, "default"); _r, k3, t3, _s, _b, _k = run(bin_, arc, far, "default small-by-look")
+    assert at(k2, 0, -0.65) != 4 and at(k3, 0, -0.65) == 4 and at(k3, 0, 0) == 4 and 12 <= at(t3, 0, 0) <= 16, f"a shelter of small walls alone: its inside filled, as high as they are ({at(k3, 0, 0)}, {at(t3, 0, 0)} dm)"
+    # ROW 2, A HOUSE THAT STANDS, seen under its eaves at one corner alone: a glance takes nothing from it whole; the word of its own takes the squares seen through
+    house = [box(-4.2, 4.2, -3.2, 3.2, 0, 4.4, "wall"), box(-5, 5, -4, 4, 4.4, 5.0, "roof")]; lid = [(-5, 5, -4, 4, 1, 5.0)]; past = [see(-7, -1.5 - t, -3.5, -6, u) for t in (0, 0.4, 0.8) for u in (0.0, 0.5)]
+    _r, k4, _t, _s, b4, _k = run(house, past, lid, "default"); r5, _k5, _t, _s, b5, _k = run(house, past, lid, "default solid-seen tree-by-look"); r6, k6, _t, _s, _b, s6 = run(house, past, lid, "default solid-seen-squares")
+    assert b4 == b5 and "WHOLE (solid-seen, tree-by-look): 0 shapes gone" in r5 and "A SQUARE AT A TIME" not in r5, "a standing house seen through at one corner is as it was, to the byte"
+    lost = (k4 == 4) & (k6 != 4)
+    assert 0 < lost.sum() < 20 and (k6[lost] == 7).all() and not (s6 == 6).any() and "A SQUARE AT A TIME (solid-seen-squares): 1 shapes" in r6 and "WHOLE (" not in r6, f"solid-seen-squares: the squares seen through are no wall under a roof that stays ({lost.sum()})"
+    # ROW 4b, THE TOPS THE WALKS SAW: the same house again (its walls are seen to 13 ft at most), and a deck
+    deck = tall + [box(-9, -6, -2, 1, 0, 0.6, "deck")]; look = front + [see(-7.5 + 3 * np.cos(a), -0.5 + 3 * np.sin(a), -7.5, -0.5, 0.5) for a in np.radians(np.arange(150, 331, 20))]
+    _r, k7, t7, s7, b7, _k = run(deck, look, two, "default"); r8, k8, t8, s8, b8, sk = run(deck, look, two, "default seen-tops")
+    assert s7 is None and b7[0] == b8[0] and (t7 == t8).all() and {k_: v_ for k_, v_ in json.loads(b8[1]).items() if k_ not in ("seenTops", "what")} == {k_: v_ for k_, v_ in json.loads(b7[1]).items() if k_ != "what"}, "seen-tops adds a layer and changes nothing else"
+    assert at(t8, -3, 2) == 76 and at(s8, -3, 2) == 0 and at(t8, 0, 2) == 76 and at(s8, 0, 2) == 0, "the lidar's own height, and a filled square's, are not heights a walk saw"
+    both, front_ = (sk == 4) & (t8 == 76) & (s8 > 0), [(at(t8, x, 0.02), at(s8, x, 0.02)) for x in np.arange(-3.4, -1.4, c)]      # the wall's side, in the lidar's outline; its front, a foot out of it
+    assert both.sum() >= 3 and s8[both].min() >= 14 and s8[both].max() <= 40 and all(a_ == b_ and 20 <= b_ <= 40 for a_, b_ in front_), f"a wall as high as it was seen ({s8[both].tolist()}, {front_})"
+    assert np.isin(sk[s8 > 0], (4, 5)).all() and 5 <= at(s8, -7.5, -0.5) <= 7 and at(s8, -7.5, -0.5) == at(t8, -7.5, -0.5) and at(sk, -7.5, -0.5) == 5, f"a deck's boards where they were seen ({at(s8, -7.5, -0.5)} dm)"
+    # WHAT THE SECOND READER BROKE (2026-12-25). A branch named built over a shed 7 ft tall: no wall by the walks' own tests, so the shed is seen no higher than the map has it
+    shed = [box(-1.5, 1.5, -1.5, 1.5, 0, 2.2, "wall"), box(-0.5, 2.2, -0.2, 0.0, 3.3, 3.5, "wall")]; round_ = [see(4.2 * np.cos(a), 4.2 * np.sin(a), 0, 0, u) for a in np.arange(16) * np.pi / 8 for u in (1.4, 3.0)]
+    _r, _k, t9, s9, _b, k9 = run(shed, round_, [(-1.8, 1.8, -1.8, 1.8, 1, 2.4)], "default seen-tops")
+    assert (k9 == 4).sum() > 80 and at(s9, -1.4, 1.4) >= 17 and at(s9, 0, -0.1) > 0 and (s9 <= t9).all(), f"a branch over a shed lifts it nowhere ({at(s9, 0, -0.1)} over {at(t9, 0, -0.1)})"
+    # ... a gable's wall by ARCore's plane: over each square as high as the outline goes there, not its peak out to the eaves
+    gable = [(-3, -2, 0), (3, -2, 0), (3, -2, 3.0), (0, -2, 6.5), (-3, -2, 3.0)]
+    _r, _k, _t, s10, _b, _k = run([box(-3, 3, -2, 2, 0, 3.0, "wall")], [see(x, -5.5, 0.8 * x, -2, 1.2) for x in np.linspace(-3, 3, 8)], [(-3.3, 3.3, -2.3, 2.3, 1, 4.5)], "default seen-tops", planes=[gable])
+    assert max(at(s10, x, -2) for x in (-2.8, 2.8)) <= 36 and at(s10, 0, -2) >= 60, f"a gable's plane by its outline ({[at(s10, x, -2) for x in np.arange(-2.8, 2.9, 0.7)]})"
+    # ... a house and the carport on its end, one shape to the lidar: the air under the carport is no wall, the house's end wall, 10 ft of it, stays and as high
+    end = [box(-5, 0, -1.5, 1.5, 0, 3, "wall"), box(0, 4.5, -1.5, 1.5, 2.7, 3.0, "roof")]; both = [(-5, 4.5, -1.5, 1.5, 1, 3.0)]
+    into = [see(2.6, n, 0, 0.8 * n, u) for n in np.linspace(-1.3, 1.3, 7) for u in (0.4, 1.4)] + [see(x, d_ * 4, x + 0.3, 0, 0.3) for x in (2.5, 3.5) for d_ in (-1, 1)] + [see(6.5, n, 2.5, 0.3 * n, 0) for n in np.linspace(-1.2, 1.2, 7)]
+    _r, k11, t11, _s, _b, _k = run(end, into, both, "default"); r12, k12, t12, _s, _b, _k = run(end, into, both, "default solid-seen"); wall_ = [(at(k11, x, n), at(k12, x, n), at(t11, x, n), at(t12, x, n)) for x in (-0.5, 0.02) for n in np.arange(-0.6, 0.9, c)]
+    assert at(k11, 3, 0) == 4 and at(k12, 3, 0) == 7 and "1 seen through under a roof" in r12 and all(a_ == b_ == 4 and h_ == g_ for a_, b_, h_, g_ in wall_), f"a house's end wall under its carport stays, as high as it was ({at(k12, 3, 0)}, {wall_})"
+    # ... and a lean-to that is gone off a house that stands, one shape to the lidar, the house's end wall never seen well enough to be a wall by itself: the lean-to goes, the house keeps every square and its height
+    off = [see(2.6, 0, 0, 0, 1.2)] + [see(x, d_ * 4, x + 0.2, 0, u) for x in (1.2, 1.8, 2.4, 3.0, 3.6) for d_ in (-1, 1) for u in (0.2, 3.2)] + [see(5.2, n, 2.6, 0.4 * n, u) for n in (-2, -0.8, 0.8, 2) for u in (0.2, 2.6)]; one_ = [(-5, 3.6, -2, 2, 1, 3.0)]
+    _r, k13, t13, _s, _b, _k = run([box(-5, 0, -2, 2, 0, 3, "wall")], off, one_, "default"); r14, k14, t14, _s, _b, s14 = run([box(-5, 0, -2, 2, 0, 3, "wall")], off, one_, "default solid-seen")
+    house_ = [(at(k13, x, n), at(k14, x, n), at(t13, x, n), at(t14, x, n)) for x in np.arange(-4, 0, c) for n in np.arange(-1.6, 1.7, c)]
+    assert at(k13, 2, 0) == 4 and at(s14, 2, 0) == 6 and at(s14, 3, 1) == 6 and "1 shapes gone" in r14 and all(a_ == b_ == 4 and h_ == g_ for a_, b_, h_, g_ in house_), "a lean-to gone off a house that stands takes no square of the house and none of its height"
+    LOTS.clear(); LOTS.update(keep)
+    for l_ in (r1 + r6 + r8).splitlines():
+        if any(w_ in l_ for w_ in ("SMALL SOLIDS", "small-by-look adds", "SAW THROUGH", "(seen-tops)")):
+            print("  (made up) " + l_.strip()[:330])
+    print("surfaces selftest, the small pieces beside a tall house, a glance under a standing house's eaves, the end wall under a carport, the tops the walks saw: ok")
+
+
 if __name__ == "__main__":
     _look_test()
     _look_far_test()
+    _seen_test()

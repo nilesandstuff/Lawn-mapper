@@ -1374,3 +1374,27 @@ WHAT FUSE.JS'S SWITCHES DID (S12 score sw0 to sw7, second lot, the record beside
 | BUILT_OVER_LIDAR | 4,604 cells | put: 579 right, 54 wrong; made denser: 698 right, 110 wrong | second lot FARTHER (3% of the light it moves goes their way), first not told apart | NOT AS IT IS |
 BUILT_OVER_LIDAR IS THE ONE THAT MATTERS: walls the walks saw over a low lidar roof were thrown away, and the twin has nine in ten of them. The pictures' complaint is of the TOP: on the first lot the wall's core makes 14% of its wrong light and its top cell 68%; on the second the pieces are told up to 4 ft too tall. So a wall is to stand over the lidar's roof only as high as a walk SAW it (the study word tops-by-look), and that pair is asked next. (The roofs the lidar has are sound: of 221 solid cells the twin can speak of, 4 stand in empty air.)
 THE PLACING, FIRST LOOK (plans qa2, second lot, every corner moved 10 ft): the bar of 80% (70 with two corners near) refused four of five right walks. On real walks the RIGHT place is spoken for by 62 to 76% of the squares, and the next best place by 42 to 56: the made-up yards were too clean. The bar is to be set again from the real walks, once the other lot's reference has said what a WRONG place gets.
+
+### 6.66 The trial rules one by one, and where a walk is placed by its shape (2026-12-25)
+THE RUNS: make gm2 (second lot, v0 to v6), gm1 (first, u0 to u6); score sv1, sv2; gap gv2, gv1. Each map beside the plain one. "Right" and "wrong" are of the cells the twin can speak of.
+| word | what it did | the twin (second lot) | the pictures, second / first lot | decision |
+|---|---|---|---|---|
+| solid-seen (as first written) | no shape gone on either lot; 11 and 9 sq ft at the edges of standing houses | changed cells: 21 right, 14 wrong | the same light / not told | split: whole shapes only; the squares by themselves are a word of their own, off |
+| tree-by-look | nothing beyond solid-seen | - | - | a guard: no such case on these lots |
+| small-by-look | 103 and 65 sq ft of small walls kept | put or made denser: 68 right, 5 wrong; emptied or thinned: 2 right, 29 WRONG | not told / not told | mended, asked again |
+| roof-by-look | 1,829 and 1,342 sq ft of roof over open air more | put: 14 right, 78 WRONG | not told, "something built in open air" / not told | stays off: posts and boards under a depth plane do not make a roof |
+| deck-by-look | 113 and 102 sq ft of the lidar's shapes called deck | put or denser: 26 right, 3 wrong; emptied or thinned: 9 right, 22 WRONG | not told / not told | stays off |
+| tops-by-look | 63 and 199 sq ft of wall lower | 2 cells, both right | the same light / not told | see seen-tops |
+| tops-by-look with BUILT_OVER_LIDAR 1 | | put: 577 right, 54 wrong | FARTHER / not told | the tops are still too high |
+WHY small-by-look LOST HEIGHT (HARD on a made-up yard, inferred for the real one): the small low pieces were among the nine nearest squares by which the never-seen inside of a tall house is given its height, so it sank to theirs. Mended: they set no height and take no filling away.
+BUILT_OVER_LIDAR = 2 (new, off) with the new study word seen-tops: over a lidar roof a wall stands only as high as the walks' own cells or an ARCore plane go, never by the lidar's height or a neighbour's. Two agents, one to build, one to break: 7 faults found and mended (docs/LIDAR-GATES.md).
+
+A WALK PLACED BY ITS SHAPE (twin-onref BY_SHAPE, off). S12 plans: qa (corners moved 10 ft), qb (asked of the OTHER lot), qc (corners as they are), qd (corners moved, and the walk's own points left out of the reference: the fair one). How much of what both looked at is spoken for:
+| | whole walk | lead over the next place | its corners within 13 ft |
+|---|---|---|---|
+| right place, the walk in the reference (13 walks) | 49 to 76% | 11 to 37 | 2 or 3 |
+| right place, the walk LEFT OUT, second lot (5) | 45 to 64% | 7 to 16 | 2 or 3 |
+| the same, first lot (8; not looked at when the bar was set) | 49 to 63% | 7 to 18 | 3 |
+| the other lot (13) | 22 to 32% (a piece: 36) | 0 to 7 | 0 (a piece: 1) |
+The bar from made-up yards (80%, or 70 with two corners) refused every right walk of the fair test. SET NOW: 42% and 6 points of lead with two of its corners near; without them 80 and 10 as before. With its corners as they are, nothing changed on either lot (0 of 358 spells moved). HARD for these two lots. MIND: the corners were moved 10 ft and "near" is 13, so all of them still counted as near; a walk with most of its corners far off will mostly be refused, and stays as today.
+Two walks of the first lot have 0 and 106 standing points: they cannot be placed by shape by anybody.
