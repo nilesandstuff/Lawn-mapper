@@ -141,4 +141,22 @@ assert.equal(heldBy('groundalone,bytime'), 'time'); assert.ok(aloneOf('hold grou
   const was = pooledGround(P, map, lid); process.env.TUNE_NEW = 'groundalone'; const now = pooledGround(P, map, lid); delete process.env.TUNE_NEW;
   assert.ok(!('alone' in was) && was.cm[mid] === 65535 && now.alone === 900 && Math.abs(now.baseM + now.cm[mid] / 100 - 150.6) < 0.02 && now.trust[mid] === 0, `${was.cm[mid]} ${now.alone} ${now.baseM + now.cm[mid] / 100}`);
   const s = splitLoose({ ...one, ss: b(Int32Array.from(all, (k) => k % 7)), loose: b(Uint8Array.from(all, (k) => (k < 100 ? 1 : 0))) }, new Set([one.walk]), ''); assert.deepEqual(s.map((x) => [x.ss.length, x.ss[9]]), [[W * W - 100, (100 + 9) % 7], [100, 2]]); assert.ok(!('ss' in splitLoose(one, new Set(), '')[0])); }
+// A FILE THAT COULD NOT BE READ IS NOT "NO LIDAR" (2026-12-25): the update made the map without its lidar and kept it over the good one
+{
+  const { lidarOf, flownOf } = await import('../tools/lidar-built.mjs'), { packModel } = await import('../../public/lib/lidar-model.js');
+  const whole = { meta: { grid: { w, h, x0: ox, y1: oy, cell: k, cellY: k } }, arrays: { kind, top, ground } }, bytes = (m) => packModel(m.meta, m.arrays).then((b) => Buffer.from(b));
+  const good = await bytes(whole), split = await bytes({ meta: { ...whole.meta, overflow: [{ part: 1, arrays: ['ground'] }] }, arrays: { kind, top } });
+  const rowOf = async () => ({ user_id: 1, lng: origin[0], lat: origin[1] }), from = (o) => async (name) => { const v = o[/\.1\.bin$/.test(name) ? 'part' : 'main']; if (v instanceof Error) throw v; return v ?? null; }, down = new Error('asked six times');
+  const m = await lidarOf('a', { rowOf, read: from({ main: good }) });
+  assert.deepEqual([...m.model.arrays.kind], [...kind]); assert.equal(m.row.lng, origin[0]);
+  assert.match((await lidarOf(null, { rowOf, read: from({}) })).none, /names no map/);
+  assert.match((await lidarOf('a', { rowOf: async () => undefined, read: from({}) })).none, /not a signed-in map/);
+  assert.match((await lidarOf('a', { rowOf, read: from({}) })).none, /no lidar model/, 'truly none');
+  await assert.rejects(lidarOf('a', { rowOf, read: from({ main: down }) }), 'the file refused');
+  await assert.rejects(lidarOf('a', { rowOf: async () => { throw down; }, read: from({}) }), 'the database refused');
+  await assert.rejects(lidarOf('a', { rowOf, read: from({ main: split, part: down }) }), 'a part refused');
+  await assert.rejects(lidarOf('a', { rowOf, read: from({ main: split }) }), 'a part that is not there');
+  await assert.rejects(lidarOf('a', { rowOf, read: from({ main: Buffer.from('cut short') }) }), 'a file that does not open');
+  assert.equal(flownOf({ lidar: { flown: { start: Date.UTC(2015, 3, 2), mid: Date.UTC(2015, 3, 9), end: null } } }), '2015-04'); assert.equal(flownOf({ at: '2026-01-01' }), null);
+}
 console.log('lidar-built: ok');

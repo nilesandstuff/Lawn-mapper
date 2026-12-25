@@ -184,7 +184,9 @@ jobs:
             # fused model shaves the lidar's crowns by it (public/shade/fuse.js). SKY_ON: no leaves it out
             SKY=""
             if [ "$SKY_ON" = yes ]; then
-              node scan/tools/lidar-built.mjs "m$n-$FIRST" "m$n-lidar.json" | tee -a after.txt || true
+              # (a lidar file that could not be read is not "no lidar", 3: the map would be made without it and kept over the good one)
+              C=0; node scan/tools/lidar-built.mjs "m$n-$FIRST" "m$n-lidar.json" > built.txt 2>&1 || C=$?; tee -a after.txt < built.txt
+              if [ "$C" = 3 ]; then echo "::error::the map's lidar could not be read: nothing made again tonight"; exit 1; fi
               pip install --quiet numba "opencv-python-headless==4.10.0.84" > /dev/null 2>&1 || true
               A=(); for D in $DIRS; do A+=(--walk "$D" "$D"); done
               # (a map with no lidar: with neverasked on, the walks' own ground serves and the layer is made all the same, "-" for the file; without it none is, as before)
@@ -215,7 +217,10 @@ jobs:
               # THE LIDAR'S SHAPES AND GROUND, once a map, BEFORE the first walk's plants (2026-12-23, docs/TWIN-TUNING.md 3; it
               # was made after them until then): plants.py puts the ground under a walk's far points right by it, and
               # surfaces.py checks the lidar's shapes with it below
-              if [ "$W" = "$FIRST" ] && [ ! -f "m$n-lidar.json" ]; then node scan/tools/lidar-built.mjs "$D" "m$n-lidar.json" | tee -a after.txt || true; fi
+              if [ "$W" = "$FIRST" ] && [ ! -f "m$n-lidar.json" ]; then
+                C=0; node scan/tools/lidar-built.mjs "$D" "m$n-lidar.json" > built.txt 2>&1 || C=$?; tee -a after.txt < built.txt
+                if [ "$C" = 3 ]; then echo "::error::the map's lidar could not be read: nothing made again tonight"; exit 1; fi
+              fi
               LIDAR=""; if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; elif [ -n "$ASKED" ]; then LIDAR="--lidar -"; fi
               # the pictures' own tree cells (their depth to 12 m, the smoothed depth in the raw one's holes) beside the walk's
               # points for plants.py, then taken away again before the ground is read (cast_plants.py)

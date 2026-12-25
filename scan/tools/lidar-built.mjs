@@ -126,32 +126,47 @@ export async function sql(statement, params = []) {
   throw new Error('the main database would not answer (asked four times)');
 }
 
+/**
+ * THE MAP'S LIDAR MODEL, OR WHY THERE IS NONE (2026-12-25). A file the store would not hand over tonight is NOT "no lidar": the map would be made without its lidar and kept
+ * over the good one, with a green run. So: { model } | { none: 'why' } for what is truly so, and a throw for whatever could not be read (the database, the file, one of its
+ * parts, or a file that does not open). main() then ends with 3 and the update stops, as it does for the map's reference.
+ * rowOf(key) -> { user_id, lng, lat } or nothing; read(name) -> bytes, null when there is no such file, or a throw.
+ */
+export async function lidarOf(key, { rowOf, read }) {
+  if (!key) return { none: 'the walk names no map' };
+  const row = await rowOf(key);
+  if (!row || !Number.isFinite(row.lng)) return { none: 'the walk\'s map is not a signed-in map' };
+  const prefix = `models/user/${row.user_id}/${createHash('sha256').update(key).digest('hex')}/shade`;
+  const fromBucket = async (u) => {
+    const part = /[?&]part=(\d+)/.exec(u)?.[1], bytes = await read(part ? `${prefix}.${part}.bin` : `${prefix}.bin`);
+    return bytes ? { ok: true, status: 200, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) } : { ok: false, status: 404 };
+  };
+  const model = await loadModel(fromBucket, 'model');
+  return model?.arrays?.kind ? { model, row } : { none: 'the map has no lidar model: open it in the shade map once, if there is public lidar over it' };
+}
+
+/** The month the laser flew over, 'YYYY-MM', or null. Said, never a gate: `at` is the day the shade map built the file, and a ten-year-old flight built yesterday read as new. */
+export function flownOf(meta) {
+  const f = meta?.lidar?.flown, d = f ? new Date(f.mid ?? f.start ?? f.end ?? NaN) : null;
+  return d && Number.isFinite(d.getTime()) && d.getFullYear() > 1990 ? d.toISOString().slice(0, 7) : null;
+}
+
 async function main() {
   const [dir, out] = process.argv.slice(2);
   if (!dir || !out) throw new Error('a twin dir and an out file');
   let key = null;
   try { key = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')).map || null; } catch { key = null; }
-  if (!key) { console.log('  THE LIDAR\'S BUILT THINGS: none read (the walk names no map).'); return; }
-  const row = (await sql('SELECT user_id, lng, lat FROM maps WHERE key = ? LIMIT 1', [key]))[0];
-  if (!row || !Number.isFinite(row.lng)) { console.log('  THE LIDAR\'S BUILT THINGS: none read (the walk\'s map is not a signed-in map).'); return; }
-  const prefix = `models/user/${row.user_id}/${createHash('sha256').update(key).digest('hex')}/shade`;
-  const fromBucket = async (u) => {
-    const part = /[?&]part=(\d+)/.exec(u)?.[1];
-    const bytes = await readObject(CORPUS_BUCKET, part ? `${prefix}.${part}.bin` : `${prefix}.bin`).catch(() => null);
-    return bytes ? { ok: true, status: 200, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) } : { ok: false, status: 404 };
-  };
-  let model = null;
-  try { model = await loadModel(fromBucket, 'model'); } catch { model = null; }
-  if (!model?.arrays?.kind) { console.log('  THE LIDAR\'S BUILT THINGS: none read (the map has no lidar model: open it in the shade map once).'); return; }
+  const { model, row, none } = await lidarOf(key, { rowOf: async (k) => (await sql('SELECT user_id, lng, lat FROM maps WHERE key = ? LIMIT 1', [k]))[0], read: (name) => readObject(CORPUS_BUCKET, name) });
+  if (none) { console.log(`  THE LIDAR'S BUILT THINGS: none read (${none}).`); return; }
   const g = lidarOnSquares(model, [row.lng, row.lat]);
   const enc = (a) => deflateSync(Buffer.from(a.buffer, a.byteOffset, a.byteLength), { level: 9 }).toString('base64');
   let nb = 0, ns = 0;
   for (const k of g.kinds) { if (k === 1) nb++; else if (k === 4) ns++; }
-  writeFileSync(out, JSON.stringify({ v: 1, cellM: g.cellM, i0: g.i0, j0: g.j0, w: g.w, h: g.h, enc: 'zlib+base64', lidarAt: model.meta.at || null,
+  writeFileSync(out, JSON.stringify({ v: 1, cellM: g.cellM, i0: g.i0, j0: g.j0, w: g.w, h: g.h, enc: 'zlib+base64', lidarAt: model.meta.at || null, ...(flownOf(model.meta) ? { flown: flownOf(model.meta) } : {}),
     what: 'the shade map\'s lidar kinds on the map\'s 1 ft squares, rows south to north: 1 building, 4 low structure (structures.js), 0 neither; tops in decimetres over the ground',
     kinds: enc(g.kinds), tops: enc(g.tops), vtops: enc(g.vtops),
     ...(g.ground ? { ground: enc(g.ground), groundBaseM: g.groundBaseM, groundWhat: 'the lidar model\'s ground on the same squares: Int16 little-endian, centimetres over groundBaseM (absolute metres), -32768 none' } : {}) }));
-  console.log(`  THE LIDAR'S BUILT THINGS, for the walks to check: buildings ${nb.toLocaleString('en-US')} sq ft, low structures ${ns.toLocaleString('en-US')} sq ft (the shade map's lidar model of ${String(model.meta.at || '').slice(0, 10) || 'unknown date'}). A building's height: ${turnedBack('rooftop') ? 'its highest return, a tree over it included (TUNE_OLD rooftop)' : !model.arrays.roof ? 'its highest return, a tree over it included (a model made before the roofs\' own heights)' : g.crowned.n ? `its roof's; ${g.crowned.n.toLocaleString('en-US')} sq ft of roof stand under a tree ${(g.crowned.m * 3.28084).toFixed(0)} ft higher in the middle, whose height they were given until 2026-12-23` : 'its roof\'s; no roof stands under a tree'}.`);
+  console.log(`  THE LIDAR'S BUILT THINGS, for the walks to check: buildings ${nb.toLocaleString('en-US')} sq ft, low structures ${ns.toLocaleString('en-US')} sq ft (the shade map's lidar model of ${String(model.meta.at || '').slice(0, 10) || 'unknown date'}, flown ${flownOf(model.meta) || 'on a day the file does not say'}). A building's height: ${turnedBack('rooftop') ? 'its highest return, a tree over it included (TUNE_OLD rooftop)' : !model.arrays.roof ? 'its highest return, a tree over it included (a model made before the roofs\' own heights)' : g.crowned.n ? `its roof's; ${g.crowned.n.toLocaleString('en-US')} sq ft of roof stand under a tree ${(g.crowned.m * 3.28084).toFixed(0)} ft higher in the middle, whose height they were given until 2026-12-23` : 'its roof\'s; no roof stands under a tree'}.`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.log(`  THE LIDAR'S BUILT THINGS: not read (${String(e?.message || e).slice(0, 120)}).`); });
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.log(`  THE LIDAR'S BUILT THINGS: COULD NOT BE READ (${String(e?.message || e).replace(/models\/\S+/g, 'the file').slice(0, 120)}). That is not the same as none: nothing is made without them.`); process.exitCode = 3; });

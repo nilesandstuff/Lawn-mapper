@@ -1531,3 +1531,17 @@ Its rule 3 was measured with the move in it, so it is measured again without (ma
 ground and walls each.
 SHARE ALONE, SECOND LOT, RUN (mk12b, map v12; dt2), off the twin at 50 / 80 / 95, today's dots against half or more agree: ground 4.2 / 8.3 / 13.9 to 3.4 / 6.5 / 10.6; walls 10.6 / 21.0 / 31.9 to 6.6 / 14.2 / 23.7.
 RULE 3 MET, so LIVE from 2026-12-25: `asked-share` in STUDY_DEFAULT. It changes the 3D view's file alone, not the map. To turn it off: take the word out. Cost: some 2 to 4 minutes a map update.
+
+### 6.72 Lots with old lidar or none, and roofs from what the walks see: what is so today, and the order of the work (2026-12-25; workflow wf_ef7926e8-4c6)
+THE OWNER: "we do need a pipeline for such lots to use the AR"; "Basically, ar is good where lidar is weakest, roof edges, and lidar is good where ar is weakest (not near edges)".
+READ IN THE CODE, AND RUN ON MADE-UP YARDS (nothing here is from a real lot):
+- A FAULT, MENDED THE SAME DAY: a lidar file the store would not hand over was taken for "no lidar", and the map was made without it and kept over the good one, the run green. lidar-built.mjs now
+  ends with 3 and the update stops, as it does for the reference. It also says the month of the flight: until now it said the day the shade map built the file.
+- WITH NO LIDAR FILE the walls stay but nothing is filled between them (a 13 ft garage: 44 of 196 sample points solid; 144 with an empty one-square lidar; 144 with its own).
+- A HOUSE THE LIDAR DOES NOT KNOW is filled inside only as far as an 8 ft closing reaches: 20 x 24 ft 23%, 28 x 40 ft 9%. A new house stands in the shade map as a ring of walls.
+- THE GROUND, no lidar: nothing is believed, though two laid walks agree without it. OLD LIDAR, ground regraded: a walk that was not laid is bent back onto the old ground and believed (made-up pad of 4 ft).
+- With no roof corners to mark, a walk is not placed, not laid, and lost to the map.
+ROOFS: on the two lots a perfect roof is worth about a point of lawn light at most (6.58). The gain is the house the lidar has not, and roof edges as lines to place walks by.
+THE ORDER, after two agents tried to refute both designs: (a) the inside of a house by its walls, whatever its width; (b) no corners at all: each walk started from the phone's own Street View trail, then
+tied by photos; (c) a COUNT only of how much roof edge stands against the sky in the walks' photos. NOT to be tried: placing by shape alone (6.69), roof-by-look (6.66: 14 right, 78 wrong), a second roof beside the
+lidar's (6.58).
