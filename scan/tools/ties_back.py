@@ -21,7 +21,7 @@ TILE_M, FOLDS = 5.5, 4
 
 def tiles(xy, tile=TILE_M):
     """places (n,2), nan where nothing places it -> a number for each one's tile, -1 for none"""
-    ok = np.isfinite(xy).all(1); k = np.floor(np.where(ok[:, None], xy, 0) / tile).astype(np.int64); return np.where(ok, k[:, 0] * 100003 + k[:, 1], -1)
+    ok = np.isfinite(xy).all(1); k = np.floor(np.where(ok[:, None], xy, 0) / tile).astype(np.int64); return np.where(ok, (k[:, 0] + 50000) * 100003 + k[:, 1] + 50000, -1)      # (west and south of the middle too: a number under 0 is none)
 
 
 def shares(tile, folds=FOLDS):

@@ -54,4 +54,13 @@ const body = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), len, hb])), 
   const ab = body.buffer.slice(body.byteOffset, body.byteOffset + body.length);
   assert.deepEqual([...parseTogether(ab).seen], [255, 255, 255], 'an older file: every point seen enough');
 }
+{
+  // v4: of the other looks at a point's place, how many in 200 agree; an older file's points asked of nobody (255)
+  const h4 = { ...hdr, v: 3, over: true, seen: true, asked: true }, hb4 = Buffer.from(JSON.stringify(h4) + ' '), l4 = Buffer.alloc(4); l4.writeUInt32LE(hb4.length);
+  const b4 = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), l4, hb4])), pad(pos), pad(col), pad(used), pad(grid), pad(lidar), pad(Buffer.from([7, 0, 255])), pad(Buffer.from([1, 4, 255])), pad(Buffer.from([200, 12, 255]))]);
+  const T4 = parseTogether(b4.buffer.slice(b4.byteOffset, b4.byteOffset + b4.length));
+  assert.deepEqual([[...T4.seen], [...T4.asked]], [[1, 4, 255], [200, 12, 255]]);
+  const ab = body.buffer.slice(body.byteOffset, body.byteOffset + body.length);
+  assert.deepEqual([...parseTogether(ab).asked], [255, 255, 255]);
+}
 console.log('together.test.js: ok');

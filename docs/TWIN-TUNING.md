@@ -1486,9 +1486,9 @@ THE TRIAL (word `bothsay`, off): where the photos' ties AND the upright things b
 JUDGED BY TIES THE LAYING NEVER KNEW OF: a quarter of the lot's 18 ft tiles gives up its ties before anything is solved (ties_back.py). lb: as it is. lc: bothsay.
 WRITTEN BEFORE THE RUNS: it goes live when, by the kept-back ties, the first lot is nearer by 2 in or more at 80 in 100, and neither lot farther by over half an inch
 at 50 or 80 in 100, or by over 2 in at 95.
-FIRST RUNS VOID (lb1, lc1, 2026-12-25): the tiles were dealt by a hash, and one share held 778 of the first lot's 897 ties (they lie in a few tiles), so the laying had
-almost nothing to go by. Now the fullest tiles are dealt first, each to the share with the least (ties_back.py `shares`), word keepback=<share 0 to 3>. The same rule as
-written above stands, read on shares 0 and 1 of each lot put together (ld/le: as it is / bothsay).
+FIRST RUNS VOID (lb1, lc1, ld1, le1, 2026-12-25), my own faults: the tiles were dealt by a hash, and one share held 778 of the first lot's 897 ties; then every tile
+west or south of the middle was missed (8 tiles counted where there are many more). Now all count and the fullest tiles are dealt first, each to the share with the least (ties_back.py `shares`), word keepback=<share 0 to 3>. The same rule as
+written above stands, read on shares 0 and 1 of each lot put together (lu/lv: as it is / bothsay; where a laying stands down its map is the start).
 
 ### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
 THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."

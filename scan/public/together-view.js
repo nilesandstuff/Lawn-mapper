@@ -31,7 +31,7 @@ const east = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/N
 
 let renderer, scene, camera, controls;
 const objs = [];        // each walk: { pts, planes, mat }
-const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, smin: { value: 0 }, kindCol: { value: KIND_COL.map(hex) } };
+const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, smin: { value: 0 }, doubt: { value: 0 }, kindCol: { value: KIND_COL.map(hex) } };
 
 async function main() {
   if (!walk) { $('#status').textContent = 'Which walk? Open this from a walk\'s twin page or the map.'; return; }
@@ -40,9 +40,10 @@ async function main() {
   const mw = await (await tp(walk, 'mapwalks.json', { cache: 'no-store' })).json().catch(() => null);
   if (!mw?.walks?.length) { $('#status').textContent = 'This walk names no map\'s walks yet: that comes with the map\'s next update.'; return; }
   const src = mw.cloudWalk || mw.walks[0];
+  const trial = new URLSearchParams(location.search).get('trial');      // (a view on trial, beside the live one: mapcloud-trial.bin)
   const t0 = performance.now();
   // the map's update time in the address: the browser keeps the file until the map is made again
-  const res = await fetch(`/api/scan/twin?walk=${encodeURIComponent(src)}&part=mapcloud.bin&v=${encodeURIComponent(mw.cloudAt || mw.at || '')}`, { credentials: 'same-origin' });
+  const res = await fetch(`/api/scan/twin?walk=${encodeURIComponent(src)}&part=${trial ? 'mapcloud-trial.bin' : 'mapcloud.bin'}&v=${encodeURIComponent(trial || mw.cloudAt || mw.at || '')}`, { credentials: 'same-origin' });
   if (!res.ok) { $('#status').textContent = 'The points of every walk together are not made yet: they come with the map\'s next update.'; return; }
   const buf = await readTogether(res, (got, total) => {
     $('#status').textContent = `Reading ${(got / 1e6).toFixed(1)}${total ? ` of ${(total / 1e6).toFixed(1)}` : ''} MB…`;
@@ -70,11 +71,11 @@ function build(T) {
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0, 0); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.maxDistance = 600; controls.minDistance = 0.3;
   // ONE SET OF ARRAYS, every walk a run of it: uploaded to the card once, drawn by each walk's own object
-  const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true), used = new THREE.BufferAttribute(T.used, 1), over = new THREE.BufferAttribute(T.over, 1), seen = new THREE.BufferAttribute(T.seen, 1);
+  const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true), used = new THREE.BufferAttribute(T.used, 1), over = new THREE.BufferAttribute(T.over, 1), seen = new THREE.BufferAttribute(T.seen, 1), asked = new THREE.BufferAttribute(T.asked, 1);
   const shader = {
     vertexShader: `
-      attribute vec4 col; attribute float used; attribute float over; attribute float seen;
-      uniform float size, px, mode, usedOnly, hmax, smin; uniform vec3 wcol; uniform vec3 kindCol[13];
+      attribute vec4 col; attribute float used; attribute float over; attribute float seen; attribute float asked;
+      uniform float size, px, mode, usedOnly, hmax, smin, doubt; uniform vec3 wcol; uniform vec3 kindCol[13];
       varying vec3 vC;
       void main() {
         vec3 p = vec3(position.x, position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
@@ -94,8 +95,12 @@ function build(T) {
         // low plants a dull green, all else dark
         vec3 t = k == 12 ? vec3(0.98, 0.57, 0.24) : k == 6 ? (used > 4.5 ? vec3(0.22, 0.74, 0.97) : used > 3.5 ? vec3(0.98, 0.8, 0.08) : vec3(0.29, 1.0, 0.4)) : k == 2 ? vec3(0.3, 0.42, 0.2) : vec3(0.17, 0.19, 0.24);
         vC = mode < 0.5 ? col.rgb : mode < 1.5 ? wcol : mode < 2.5 ? kindCol[k < 13 ? k : 0] : mode < 3.5 ? u : t;
+        // A DOT THE OTHER LOOKS AT ITS PLACE DO NOT BEAR OUT (scan/tools/asked.py): under half of them have anything there. Small and dark unless asked for
+        // whole (doubt 1) or not at all (doubt 2); one nobody else looked at (255) is as any other
+        bool weak = asked < 99.5; if (weak && doubt < 0.5) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.28);
+        gone = gone || (weak && doubt > 1.5);
         gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
-        gl_PointSize = clamp(size * px * 3.0 / max(d, 0.4), 1.0 * px, 14.0 * px);
+        gl_PointSize = clamp(size * px * (weak && doubt < 0.5 ? 1.0 : 3.0) / max(d, 0.4), 1.0 * px, 14.0 * px);
       }`,
     fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }',
   };
@@ -104,7 +109,7 @@ function build(T) {
     let pts = null;
     if (w.n) {
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', pos); geo.setAttribute('col', col); geo.setAttribute('used', used); geo.setAttribute('over', over); geo.setAttribute('seen', seen);
+      geo.setAttribute('position', pos); geo.setAttribute('col', col); geo.setAttribute('used', used); geo.setAttribute('over', over); geo.setAttribute('seen', seen); geo.setAttribute('asked', asked);
       geo.setDrawRange(w.start, w.n);
       pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
     }
@@ -173,7 +178,12 @@ function controlsUi(T) {
   // stays only if at least this many pictures, of any walk, put a point in its 1 ft block
   const sm = () => { const v = Number($('#smin').value); each((u) => { u.smin.value = v; }); $('#smin-say').textContent = v <= 1 ? 'every point' : `${v} photos or more`; };
   if (!T.hdr.seen) { $('#smin').disabled = true; $('#smin-say').textContent = 'not in this file yet'; } else $('#smin').addEventListener('input', sm);
-  void T;
+  // what the other looks at a dot's place do not bear out (v4 of the file): only offered where the file says it
+  if (T.hdr.asked) {
+    $('#doubt-row').hidden = false; $('#doubt').addEventListener('change', (e) => each((u) => { u.doubt.value = Number(e.target.value); }));
+    let k = 0; for (let i = 0; i < T.asked.length; i++) if (T.asked[i] < 100) k++;
+    $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots`;
+  }
 }
 
 function legend() {

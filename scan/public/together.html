@@ -53,6 +53,13 @@
     <label>Seen by <input type="range" id="smin" min="1" max="12" value="1"> <span id="smin-say">every point</span></label>
     <label>Dots <input type="range" id="size" min="1" max="12" value="4"></label>
   </div>
+  <div class="row" id="doubt-row" hidden>
+    <label>Dots most other looks don't agree with <select id="doubt">
+      <option value="0">small and faint</option>
+      <option value="2">hidden</option>
+      <option value="1">drawn like the rest</option>
+    </select></label> <span class="dim" id="doubt-say"></span>
+  </div>
   <div id="legend" class="dim"></div>
   <details>
     <summary>How to use this</summary>
