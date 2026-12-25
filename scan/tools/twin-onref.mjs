@@ -51,7 +51,9 @@ const stepOn = (live, word) => !turnedBack(word) && (live || (process.env.TUNE_N
    TWO_CORNERS on a map with NO reference, a walk its corners could not place at all is laid loosely by the two or three it has (a phone 6% short puts
                two corners 90 ft apart 5 ft out, which no test of inches passes): a start, that says how far out it is, so that no built thing is
                placed by it (surfaces.py BUILT_FIT_M). Never a walk the shape was asked about and refused. Word: twocorners */
-export const BY_SHAPE = false, HALF_WALK = false, TWO_CORNERS = false;
+/* SHAPE_FIRST (with byshape; 2026-12-25): the shape's place is taken when it is spoken for as well as the corners', not only when CLEAR of it. On the bench walks whose
+               corners had been moved 10 ft and which went by their shape alone stood nearer the walks' own photo ties than with good corners (docs/TWIN-TUNING.md 6.66). Word: shapefirst */
+export const BY_SHAPE = false, HALF_WALK = false, TWO_CORNERS = false, SHAPE_FIRST = false;
 const readJson = (d, n) => { try { return JSON.parse(readFileSync(join(d, n), 'utf8')); } catch { return null; } };
 
 /** The similarity (turn about the vertical, shift, scale) as a 4x4 on [x, y, z, 1] in the session's axes: (u, v) =
@@ -443,7 +445,7 @@ function shapeAlone(dir, ref, live, why, over = 0) {
   const res = placeByShape(ref, twinPoints(dir), { marks, breaks, log: (l) => console.log(l) }), ok = res.windows.filter((w) => w.T);
   const told = res.parts.filter((p) => !p.why), S = { yes: told.reduce((a, p) => a + p.yes, 0), no: told.reduce((a, p) => a + p.no, 0) };
   if (!ok.length) return false;
-  if (S.yes / Math.max(1, S.yes + S.no) < over + CLEAR) { console.log('    no better spoken for there than where its corners have it: left with them.'); return false; }
+  if (S.yes / Math.max(1, S.yes + S.no) < over + (stepOn(SHAPE_FIRST, 'shapefirst') ? 0 : CLEAR)) { console.log('    no better spoken for there than where its corners have it: left with them.'); return false; }
   const P = { ...(ref.P || { theta: 0, tx: 0, ty: 0 }), s: 1 }, at = nearestOf(ok.map((w) => ({ c: w.c, M: compose(P, w.T) })));
   // a match of one stretch among many unmatched holds what its reach does; the rest of its part goes by it, loose (carried)
   const wins = carried(ok.map((w) => ({ c: w.c, M: compose(P, w.T) })), res.windows.map((w) => w.c), breaks), loose = wins.filter((w) => w.sd === null).length, r4 = (v) => +(+v).toFixed(5);
