@@ -253,6 +253,7 @@ CLOUD_VOX_M = 0.0762   # 3 in
 # size"): None keeps every walk at CLOUD_VOX_M; a number thins the tiers to it (section 122's way)
 CLOUD_CAP = None
 CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality; its ground's height, session; its camera x, y, z session; its picture; filled; the raw depth's confidence 0-255), thinned as it goes
+ASK_PICS = []          # the words asked, asked-apply (asked.py): each picture's camera and raw depth, in the walk's own frame: (picture, seconds, camera to session, lens, across, down, range)
 CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb, q, gy}
 # THE WEAKER DEPTH UNTIL BETTER IS SEEN (the owner, 2026-11-29: "I just want to leave things open for still being able
 # to use points that are still weak when there's not better points available. So basically, use less accurate depth
@@ -316,6 +317,7 @@ STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tr
 # 2026-12-02: "The blue tree points look decent. There's some stray points out of place, but far fewer than the yellow
 # dots were"; 153, 154).
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
+ASK_WORDS = {"asked", "asked-apply"}      # (asked.py)
 if "default" in STUDY:      # the word default: the default's words, and whatever is written beside it (S6 with no words means none,
     STUDY = (STUDY - {"default"}) | set(STUDY_DEFAULT.split())   # which once published an unfiltered file, 2026-12-02 1:50 pm)
 # ANY OF THEM TURNED BACK (2026-12-25, docs/LIDAR-GATES.md): TUNE_OLD holds the word without its hyphens and its number ("solidseen" for solid-seen, "treeagree"
@@ -1209,15 +1211,40 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                             w["z"] = w["z"][k_]; w["seen"] = w["seen"][k_]
         except Exception as e_:
             STUDY_SAID.append(f"STUDY THE AGREED FAR TREE CELLS BY HEIGHT: not measured ({type(e_).__name__}: {str(e_)[:80]}).")
+    # EVERY POINT ASKED OF EVERY OTHER LOOK AT ITS PLACE (asked.py; docs/TWIN-TUNING.md 6.71). asked: only how well that tells, by a walk left out. asked-apply: each
+    # point laid where the looks that agree have it, the best borne out kept of a cube, and its share written beside it for the page. Nothing is dropped.
+    SHARE_ = None
+    if ASK_WORDS & STUDY and any(w.get("ask") for w in walks):
+        try:
+            import asked as ASK
+            P_ = np.stack([E_, N_, np.concatenate([w["h"] + w["gy"] for w in walks])], 1); none_ = np.zeros(0)
+            C_ = np.stack([np.concatenate([w.get("ce", none_) for w in walks]), np.concatenate([w.get("cn", none_) for w in walks]), np.concatenate([w["ch"] + w["gy"] if "ch" in w else none_ for w in walks])], 1)
+            Q_ = np.concatenate([np.full(len(w["e"]), q) for q, w in enumerate(walks)]); U_ = np.concatenate([w["used"] for w in walks]); K_ = np.concatenate([w["kind"] for w in walks])
+            S_ = np.concatenate([np.array([w["spell"].get(int(p_), -1) for p_ in np.unique(w["pic"])], np.int64)[np.unique(w["pic"], return_inverse=True)[1].ravel()] if "spell" in w and len(w["e"]) else np.full(len(w["e"]), -1, np.int64) for w in walks])
+            real_ = np.flatnonzero(U_ != 4); looks_ = [w.get("ask") or [] for w in walks]; gk_ = np.where(K_ == 6, 2, np.where(K_ == 2, 3, np.where(U_ == 1, 0, np.where(U_ >= 2, 1, 4))))      # (4: put on the lidar along a photo's line, no depth of its own)
+            if "asked" in STUDY:
+                ASK.judge(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], STUDY_SAID.append)
+            if "asked-apply" in STUDY:
+                R_ = ASK.ask(P_[real_], C_[real_], Q_[real_], S_[real_], looks_); sh_a = ASK.share(R_); mv_ = np.where((np.nan_to_num(sh_a) >= .5)[:, None], ASK.settled(R_), 0.)
+                SHARE_ = np.full(len(E_), np.nan); SHARE_[real_] = sh_a; E_[real_] += mv_[:, 0]; N_[real_] += mv_[:, 1]; H_[real_] += mv_[:, 2]; fr_ = np.linalg.norm(mv_, axis=1)[np.linalg.norm(mv_, axis=1) > 0]
+                STUDY_SAID.append(f"THE POINTS ASKED OF THE OTHER LOOKS: {len(real_):,} asked by {sum(len(l_) for l_ in looks_):,} pictures; " + "; ".join(f"{nm_} " + ", ".join(f"{100 * np.mean((sh_a[gk_[real_] == z_] >= lo_) & (sh_a[gk_[real_] == z_] < hi_)):.0f}%" for lo_, hi_ in ASK.BINS)
+                                  + f", {100 * np.mean(np.isnan(sh_a[gk_[real_] == z_])):.0f}% nobody else looked at" for z_, nm_ in enumerate(("ground", "built", "trees", "low plants", "the rest")) if (gk_[real_] == z_).any()) + " (the share that agree: under 10%, 10-25, 25-50, 50-75, over 75)"
+                                  + (f"; {len(fr_):,} moved, 50 / 80 / 95% " + " / ".join(f"{v_ * 39.37:.1f}" for v_ in np.percentile(fr_, (50, 80, 95))) + " in." if len(fr_) else "."))
+                st_ = 0
+                for w in walks:
+                    nw_ = len(w["e"]); w["e"] = E_[st_:st_ + nw_].copy(); w["n"] = N_[st_:st_ + nw_].copy(); st_ += nw_
+        except Exception as e_:
+            SHARE_ = None; STUDY_SAID.append(f"THE POINTS ASKED OF THE OTHER LOOKS: not done ({type(e_).__name__}: {str(e_)[:160]}).")
     if "dedupe" in STUDY:              # ONE POINT A CUBE ACROSS THE WALKS (study dedupe): where walks agree, one point says it
         U_ = np.concatenate([w["used"] for w in walks]); Q_ = np.concatenate([w["q"] for w in walks])
         v_ = np.floor(np.c_[E_, N_, H_] / CLOUD_VOX_M).astype(np.int64) + (1 << 20)
         ky_ = (v_[:, 0] << 42) | (v_[:, 1] << 21) | v_[:, 2]
-        o_ = np.lexsort((-seen.astype(np.int16), -Q_.astype(np.int8), -(U_ > 0).astype(np.int8)))
+        o_ = np.lexsort((-seen.astype(np.int16), -Q_.astype(np.int8)) + (() if SHARE_ is None else (-np.nan_to_num(SHARE_, nan=.5),)) + (-(U_ > 0).astype(np.int8),))
         _, fi_ = np.unique(ky_[o_], return_index=True)
         keep_ = np.zeros(len(E_), bool); keep_[o_[fi_]] = True
         n0_ = len(E_)
         E_, N_, H_, over, seen = E_[keep_], N_[keep_], H_[keep_], over[keep_], seen[keep_]
+        SHARE_ = None if SHARE_ is None else SHARE_[keep_]
         st_ = 0
         for w in walks:
             nw_ = len(w["e"]); take(w, np.flatnonzero(keep_[st_:st_ + nw_])); st_ += nw_
@@ -1289,9 +1316,11 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
            "walks": [{"id": w["name"], "n": int(len(w["e"])), "built": bool(w["built"])} for w in walks],
            "kinds": GL.KIND_NAMES + ["evergreen"], "grid": {"i0": int(i0), "j0": int(j0), "w": int(W), "h": int(H), "cellM": CELL},
            "planes": pl}
+    if SHARE_ is not None:
+        hdr["asked"] = True          # (v4: a byte a point more, the share of the other looks that agree, 0 to 200; 255 nobody else looked)
     hb = json.dumps(hdr).encode()
     pad = lambda b_: b_ + b"\0" * (-len(b_) % 4)
-    body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes()) + pad(over.tobytes()) + pad(seen.tobytes())
+    body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes()) + pad(over.tobytes()) + pad(seen.tobytes()) + (b"" if SHARE_ is None else pad(np.where(np.isnan(SHARE_), 255, np.round(np.nan_to_num(SHARE_) * 200)).astype(np.uint8).tobytes()))
     with gzip.open(path, "wb", compresslevel=6) as f:
         f.write(body)
     print("     STUDY THE 3D VIEW'S POINTS BY USE (0 not used, 1 ground, 2 built, 3 built left out, 4 placed on the lidar, 5 far trees agreed): " + ", ".join(f"{u_}: {int((used == u_).sum()):,}" for u_ in range(6)) + ".")
@@ -1531,6 +1560,10 @@ WALK_ONLY_SQFT = number("walkonly", 16)    # (TUNE_NEW walkonly=) a solid piece 
 WALLS_FILL_FT = 8      # never-seen squares between the walks' own walls and the lidar's pieces, within this, are the building's inside
 
 
+def _slid(V, x, y, z):
+    V = V.copy(); V[:3, 3] += (x, y, z); return V
+
+
 def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colour=False):
     """THE PICTURES' OWN GROUND (2026-11-25; the owner: "look into how we can make better use of it, because I gave
     pretty clear views of the ground"). The walk's kept points are thinned to one a small cube, so a clear view of a
@@ -1562,7 +1595,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         ylab = {}
     YX, YZ, YI = [], [], []
     KX, KZ, KH, KI = [], [], [], []
-    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear(); LOOSE_PICS.clear();
+    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear(); LOOSE_PICS.clear(); ASK_PICS.clear()
     # THE POINTS ARCORE ITSELF TRACKS (bridge 12), seen twice or more, for holding each picture's fitted ground against
     PT_CHECK.clear(); mpts_ = None
     try:
@@ -1718,6 +1751,9 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             if not (CAM_LOW_M <= camh_ <= CAM_HIGH_M):
                 CAM_OFF[1] += 1
                 q_ = None
+        if CLOUD_ON and q_ is not None and ASK_WORDS & STUDY and not (k.get("loose") or "rdepth" in (k.get("left") or [])):      # (asked.py: a depth put back at the wrong moment, or a part of the walk nothing tied, is no witness)
+            rr_ = np.where((dist0_ > 0.4) & (dist0_ <= reach) & (conf >= CAST_CONF), dist0_, 0.0).astype(np.float32)
+            ASK_PICS.append((pic_no, float(k.get("t", 0)), V.copy(), np.linalg.inv(Pi), nx, ny, rr_))
         if CLOUD_ON and q_ is not None and SKY_IDX is not None and ({"sky", "sky-apply", "far", "far-apply"} & STUDY):
             fy_ = os.path.join(d, k["name"].replace(".jpg", ".yk"))
             if os.path.exists(fy_):
@@ -2216,6 +2252,7 @@ def load_walk(d):
                     if len(wc_):
                         wp_ = np.clip(wc_[:, 6].astype(np.int64), 0, len(sx_) - 1)
                         wc_ = wc_.copy(); wc_[:, 0] -= sx_[wp_]; wc_[:, 1] -= sz_[wp_]; wc_[:, 4] -= sx_[wp_]; wc_[:, 5] -= sz_[wp_]
+                    ASK_PICS[:] = [(a_[0], a_[1], _slid(a_[2], -sx_[min(a_[0], len(sx_) - 1)], 0.0, -sz_[min(a_[0], len(sz_) - 1)])) + a_[3:] for a_ in ASK_PICS]
                     SKY_RAYS[:] = [(p_, c_ - np.array([sx_[min(p_, len(sx_) - 1)], 0.0, sz_[min(p_, len(sz_) - 1)]]), d_) for p_, c_, d_ in SKY_RAYS]
                     FAR_RAYS[:] = [(p_, c_ - np.array([sx_[min(p_, len(sx_) - 1)], 0.0, sz_[min(p_, len(sz_) - 1)]]), d_, k_, r_) for p_, c_, d_, k_, r_ in FAR_RAYS]
         # THE PICTURES SET ONTO THEIR WALK'S AGREED GROUND (study hreg; cloud_study.register_heights)
@@ -2234,6 +2271,7 @@ def load_walk(d):
                     if len(wc_):
                         wc_ = wc_.copy(); wc_[:, 7] -= ho_[np.clip(wc_[:, 6].astype(np.int64), 0, len(ho_) - 1)]
                     up_ = lambda p_: np.array([0.0, ho_[min(p_, len(ho_) - 1)], 0.0])  # noqa: E731
+                    ASK_PICS[:] = [(a_[0], a_[1], _slid(a_[2], 0.0, -ho_[min(a_[0], len(ho_) - 1)], 0.0)) + a_[3:] for a_ in ASK_PICS]
                     SKY_RAYS[:] = [(p_, c_ - up_(p_), d_) for p_, c_, d_ in SKY_RAYS]
                     FAR_RAYS[:] = [(p_, c_ - up_(p_), d_, k_, r_) for p_, c_, d_, k_, r_ in FAR_RAYS]
         pe_ = lambda x__, z__: (cth * x__ - sth * (-z__) + T["tx"], sth * x__ + cth * (-z__) + T["ty"])  # noqa: E731
@@ -2420,6 +2458,14 @@ def load_walk(d):
                               "ce": cth * t_[6][:, 0].astype(np.float64) - sth * (-t_[6][:, 2].astype(np.float64)) + T["tx"],
                               "cn": sth * t_[6][:, 0].astype(np.float64) + cth * (-t_[6][:, 2].astype(np.float64)) + T["ty"],
                               "ch": t_[6][:, 1].astype(np.float64) - t_[5].astype(np.float64)})
+            if ASK_WORDS & STUDY:
+                import asked as ASK
+                sc_a = float(np.hypot(cth, sth)); B_ = np.array([[cth, 0, sth, T["tx"]], [sth, 0, -cth, T["ty"]], [0, sc_a, 0, 0], [0, 0, 0, 1]], np.float64)
+                tt_ = np.diff(sorted({a_[1] for a_ in ASK_PICS})); un_ = 1000.0 if len(tt_) and np.median(tt_) > 50 else 1.0      # (milliseconds or seconds)
+                ak_ = []
+                for a_ in ASK_PICS:
+                    V_ = B_ @ a_[2]; V_[:3, :3] /= sc_a; ak_.append(ASK.look(a_[1] / un_, V_, a_[3], a_[4], a_[5], a_[6] * sc_a))
+                CLOUD_MAP[-1]["ask"] = ak_; CLOUD_MAP[-1]["spell"] = {a_[0]: int(a_[1] / un_ // ASK.SPELL_S) for a_ in ASK_PICS}
             if LOOK_WORDS & STUDY and left_:
                 CLOUD_MAP[-1]["out"] = worst         # (m: how far out of place it may be; sight_lines hears it only so far inside what is asked)
             if LOOK_WORDS & STUDY and SKY_RAYS:      # its sky lines too, on the map (sight_lines)

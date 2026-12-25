@@ -633,6 +633,16 @@ def main():
         for l_ in rs_.stdout.splitlines():
             if "STUDY" in l_:
                 print("  (study on the made-up walks) " + l_.strip()[:260])
+        # EVERY POINT ASKED OF THE OTHER LOOKS (asked.py): the wall stands where it did, a byte a point says how many agree, and the walk left out is asked
+        ra_ = subprocess.run([sys.executable, os.path.join(HERE, "surfaces.py"), d, d2, "--ade", "--keep", out + ".a", "--lidar", lf, "--cloud", cf_ + ".a"], capture_output=True, text=True, env={**os.environ, "SURF_STUDY": "default asked asked-apply"})
+        assert ra_.returncode == 0 and "JUDGED BY A WALK NEVER ASKED" in ra_.stdout and "THE POINTS ASKED OF THE OTHER LOOKS: not done" not in ra_.stdout, [l_[:300] for l_ in ra_.stdout.splitlines() if "ASKED" in l_] + [ra_.stderr[-800:]]
+        import gzip as _gza
+        ba_ = _gza.open(cf_ + ".a").read(); ha_ = int(np.frombuffer(ba_[4:8], "<u4")[0]); ja_ = json.loads(ba_[8:8 + ha_]); na_ = ja_["n"]; la_ = na_ + (-na_ % 4); sa_ = np.frombuffer(ba_[len(ba_) - la_:len(ba_) - la_ + na_], np.uint8)
+        pa_ = np.frombuffer(ba_[8 + ha_ + (-(8 + ha_) % 4):][:6 * na_], "<i2").reshape(-1, 3) / 100.0 + [ja_["middle"][0], ja_["middle"][1], 0]; wa_ = pa_[(np.abs(pa_[:, 0]) < 3) & (pa_[:, 2] > .8) & (pa_[:, 2] < 1.8) & (np.abs(pa_[:, 1] + WALL_Z) < 1)]
+        assert ja_["asked"] and ((sa_ <= 200) | (sa_ == 255)).all() and (sa_ <= 200).any() and len(wa_) > 20 and abs(np.median(wa_[:, 1]) + WALL_Z) < .5, (ja_.get("asked"), np.bincount(sa_)[[0, 200, 255]] if sa_.max() == 255 else sa_.max(), len(wa_), np.median(wa_[:, 1]) if len(wa_) else None)
+        for l_ in ra_.stdout.splitlines():
+            if "ASKED" in l_ or "left-out walk" in l_:
+                print("  (asked, on the made-up walks) " + l_.strip()[:400])
         assert "BY THE TOGETHER FILE'S RULE" in r2.stdout and "The weaker depth left out where better was seen" not in r2.stdout, "the rule measured, not applied to the file (BETTER_ON)"
         assert "THE GROUND'S RISE AND FALL" in r2.stdout and "BUILT POINTS DEEP INSIDE THE LIDAR'S BUILDINGS" in r2.stdout and "THE DEPTH THAT LOOKED THROUGH A WALL" in r2.stdout and "SEEN BY" in r2.stdout and "LEFT OUT AS IMPOSSIBLE" in r2.stdout, "the ground's heights and the points inside the buildings said"
         # THE GROUND'S OWN HEIGHT BESIDE THE SQUARES (2026-12-02): two bytes a square, centimetres over the lowest stood

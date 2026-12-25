@@ -29,10 +29,12 @@ export function parseTogether(buf) {
   if (hdr.seen && o + n <= buf.byteLength) seen = new Uint8Array(buf, o, n);
   else seen = new Uint8Array(n).fill(255);
   o = up4(o + n);
+  // v4 (2026-12-25, scan/tools/asked.py): of the other looks at a point's place, how many in 200 agree it is there; 255 where nobody else looked, and in an older file
+  const asked = hdr.asked && o + n <= buf.byteLength ? new Uint8Array(buf, o, n) : new Uint8Array(n).fill(255);
   // where each walk's points start: they are sorted by walk, in the header's order
   let at = 0;
   const walks = hdr.walks.map((w) => { const r = { ...w, start: at }; at += w.n; return r; });
-  return { hdr, walks, pos, col, used, grid, lidar, over, seen };
+  return { hdr, walks, pos, col, used, grid, lidar, over, seen, asked };
 }
 
 /** Unzip as it arrives, saying how far it has got (bytes of the zipped file). */

@@ -1489,3 +1489,26 @@ at 50 or 80 in 100, or by over 2 in at 95.
 FIRST RUNS VOID (lb1, lc1, 2026-12-25): the tiles were dealt by a hash, and one share held 778 of the first lot's 897 ties (they lie in a few tiles), so the laying had
 almost nothing to go by. Now the fullest tiles are dealt first, each to the share with the least (ties_back.py `shares`), word keepback=<share 0 to 3>. The same rule as
 written above stands, read on shares 0 and 1 of each lot put together (ld/le: as it is / bothsay).
+
+### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
+THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
+HOW THICK A WALL IS DRAWN (surfaces.py wall_study, in every map update's log; across the wall, 10th to 90th percentile; second lot 51816049322 / first lot 51614662762):
+one picture alone 14.5 / 14.0 in; one walk alone 32.6 / 32.4 (seen from under 10 ft 14.8 / 15.1, over 20 ft 36.5 / 32.9); all the walks 37.5 / 41.1; only the raw depth from
+under 10 ft, walks shifted onto one another, 8.6 / 13.3. (51 and 34 squares, chosen because they lie in a line; so a loose measure.)
+READ AS: most of it is the depth, picture by picture, far off or filled in; the walks' placing is second, more on the first lot. And the drawing makes the most of it: one existing dot
+is kept a 3 in cube and nothing is averaged, so a thousand looks that agree leave one dot and each stray leaves one too. On a made-up floor with 15% strays the kept dots were 38% strays at 200
+looks a sq ft and 76% at 4,000: more walks, a worse picture. (Two readers found this apart from one another; made-up, not measured on the walks.)
+THE FIRST DESIGN, NOT BUILT (workflow wf_d1040b94-556: flat pieces voting, dots laid on the pieces): it left every stray where it was; twigs passed for flat pieces; and "the
+walk's true height" would have brought back the layers 6.30 took out (one walk 39 in from the rest, now 12).
+WHAT WAS BUILT: every dot is put into every other depth picture that looked at its place (under 26 ft; its own 10 s of walking left out; 10 s have one vote). The picture agrees, sees
+past it, or stops short of it from the same side. SHARE is how much of the votes agree. The looks that agree also say how far off along their own surface's facing they have it, and the
+dot moves by what they say together. Of a cube's dots the one best borne out is kept. No lidar and no twin in it; nothing is dropped; a dot nobody else looked at says so and stays.
+Made-up yard (depth out by 3% a picture, 12% strays): strays a foot clear of everything get under a half 98%, true points over a half 99%, those on a 4 in post 94%;
+the floor off its place at 80 in 100 2.2 -> 0.5 in, the wall 6.8 -> 1.8, the post's face 2.4 -> 1.9, a 5 in step 5.1.
+THE JUDGE needs no twin: each walk left out in turn, its looks from under 13 ft asked whether a dot of the others is there, by the share the REST gave it; and how far the dot lies from the
+left-out walk's own surface, before and after the move. (The walks were laid on one another beforehand, all of them, so the distances hold that too, the same for both.)
+WRITTEN BEFORE THE RUNS. It may be shown to the owner when, on BOTH lots:
+  1. dots with half or more are there for the left-out walk at least 15 points in 100 oftener than dots with under a quarter, for ground, built things and trees each;
+  2. the move brings ground and built dots 15% nearer the left-out surface at 80 in 100, and none of ground, built, trees farther at 50, 80 or 95 by over 0.2 in;
+  3. on the second lot, against the twin where it can judge, the dots with half or more lie nearer than all of today's dots, ground and walls each.
+The page draws the dots with a low share faint, with a tick to draw them whole.
