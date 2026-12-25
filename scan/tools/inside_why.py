@@ -44,9 +44,37 @@ def why(Z, lid, least=400, say=print):
             + (f"; those walls were seen {hs_(o['heights'])} ft up (20 / 50 / 80%)" if o["heights"] else "") + f". OVER 3 FT INSIDE IT ({o['deep']:,} sq ft): said to be looked into {100 * o['into']:.0f}%"
             + (f", {hs_(o['how_deep'])} ft in from its edge (50 / 80 / 95%)" if o["how_deep"] else "") + "; by " + ", ".join(f"{SAID[k]} {100 * v:.0f}%" for k, v in sorted(share.items(), key=lambda x: -x[1]) if v >= .005)
             + f"; walls of the walks' standing in it {100 * o['inside_wall']:.0f}%.")
+        if "names" in Z:
+            o["walks"] = by_walk(Z, deep, H, W, say)
     if not got:
         say(f"  WHY A HOUSE STAYS OPEN: the lidar has no house of {least} sq ft here.")
     return got
+
+
+GROUND, BUILT, USED_OUT = (1, 3, 4, 5), 8, 4      # surfaces.py's kinds of cell, and "left out" among its uses
+
+
+def by_walk(Z, deep, H, W, say, cell=0.3048):
+    """WHOSE is what stands in the house: every fourth cell of each walk that lies over 3 ft inside it. through: the line from its camera crosses a wall of the walks' own that stands as high as a house's (or the camera was inside: indoors)"""
+    out = []
+    for i, name in enumerate(Z["names"]):
+        P = Z.get(f"p{i}")
+        if P is None or not len(P):
+            continue
+        q = lambda x, y: (np.floor(y / cell).astype(int) - int(Z["j0"]), np.floor(x / cell).astype(int) - int(Z["i0"]))  # noqa: E731
+        def on(m, x, y):
+            r, c = q(x, y); ok = (r >= 0) & (c >= 0) & (r < H) & (c < W); v = np.zeros(len(r), bool); v[ok] = m[r[ok], c[ok]]; return v
+        P = P[on(deep, P[:, 0], P[:, 1]) & (P[:, 8] != USED_OUT)]; gr = np.isin(P[:, 6], GROUND) & (np.abs(P[:, 4]) <= .15); hi = (P[:, 6] == BUILT) & (P[:, 4] > 2)
+        if gr.sum() + hi.sum() < 20:
+            continue
+        cam = on(deep, P[:, 2], P[:, 3]); thru = np.zeros(len(P), bool)
+        for s in np.linspace(.02, .98, 60):
+            thru |= on(Z["face"], P[:, 2] + s * (P[:, 0] - P[:, 2]), P[:, 3] + s * (P[:, 1] - P[:, 3]))
+        d = dict(walk=str(name), out=float(Z["out"][i]), ground=int(gr.sum()), overhead=int(hi.sum()), indoors=float(cam[gr | hi].mean()), through=float((thru & ~cam)[gr | hi].mean()), pics=int(len(np.unique(P[gr | hi][:, 9]))), rng=(np.percentile(P[gr | hi][:, 5], [20, 50, 80]) * 3.28084).tolist())
+        r, c = q(P[gr][:, 0], P[gr][:, 1]); d["sqft"] = len(np.unique(r * W + c)); out.append(d)
+        say(f"    {d['walk']}{' (out of place by ' + format(d['out'] * 3.28084, '.1f') + ' ft)' if d['out'] else ''}: ground on {d['sqft']:,} sq ft of it, {4 * d['ground']:,} cells, and {4 * d['overhead']:,} built ones over 6.6 ft up, from {d['pics']} pictures {hs_(d['rng'])} ft off; the camera itself in the house for "
+            f"{100 * d['indoors']:.0f}% of them, a wall of the walks' in the way for {100 * d['through']:.0f}%.")
+    return out
 
 
 def hs_(v):
@@ -58,6 +86,8 @@ def selftest():
     lid = dict(i0=5, j0=-3, w=60, h=60, kinds=base64.b64encode(zlib.compress(k.tobytes())).decode()); Z = {x: z() for x in (*LAYERS, "own", "face", "solid", "low", "high")}; Z |= dict(i0=5, j0=-3, up=np.zeros((60, 60), np.float32))
     Z["own"][10, 10:42] = Z["own"][41, 10:42] = True; Z["face"][10, 10:42] = True; Z["up"][10, 10:42] = 3; Z["up"][41, 10:42] = 1.5; Z["to_sky"][20:30, 10:42] = True; s = []
     o = why(Z, lid, say=s.append)[0]; assert o["sqft"] == 32 * 32 and .5 < o["seen_wall"] < .65 and .25 < o["as_high"] < .32 and o["deep"] == 26 * 26 and abs(o["into"] - 260 / 676) < 1e-9 and "to the sky 38%" in s[0], (o, s)
+    P = np.zeros((400, 10), np.float32); P[:, 0] = np.linspace(20, 30, 400) * .3048; P[:, 1] = 25.5 * .3048; P[:, 6] = 1; P[:, 5] = 6; P[:, 2] = P[:, 0]; P[:, 3] = 0; Q = P.copy(); Q[:, 3] = 25.5 * .3048      # (one walk looks through the wall, one stands in the house)
+    Z |= dict(i0=0, j0=0, names=np.array(["a", "b"]), out=np.zeros(2), p0=P, p1=Q); lid |= dict(i0=0, j0=0); o = why(Z, lid, say=s.append)[0]["walks"]; assert [round(x["through"]) for x in o] == [1, 0] and [round(x["indoors"]) for x in o] == [0, 1] and o[0]["sqft"] in (10, 11), o
     lid["i0"] = 500; assert not why(Z, lid, say=s.append); print("inside_why: ok")
 
 

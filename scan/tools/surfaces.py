@@ -3525,7 +3525,9 @@ def main():
                     part_ = {k_: IW.looked(CLOUD_MAP, i0, j0, W, H, ask_, up_, lambda *x_, g_=g_, **y_: sight_lines(*x_, **dict(y_, **g_)), CELL)[0] if high_.any() else np.zeros((H, W), bool)
                              for k_, g_ in (("to_ground", dict(sky_reach=0.0, things=0.0)), ("to_sky", dict(reach=0.0, things=0.0)), ("to_things", dict(reach=IW.THING_M, sky_reach=0.0)))}
                     np.savez_compressed(os.environ["INSIDE_DUMP"], i0=i0, j0=j0, own=mine_, up=up_.astype(np.float32), face=face_, solid=sol_, high=high_, low=low_, looks=nw.astype(np.int32), walked=walked, ground=ground_all >= MIN_PTS, plant=plant_ground,
-                                        deck=l_deck | w_deck | flat_w, roofed=roofed_sq, opened=opened, **part_)
+                                        deck=l_deck | w_deck | flat_w, roofed=roofed_sq, opened=opened, **part_,
+                                        names=np.array([w_["name"] for w_ in CLOUD_MAP]), out=np.array([float(w_.get("out") or 0) for w_ in CLOUD_MAP]),
+                                        **{f"p{i_}": np.c_[w_["e"], w_["n"], w_["ce"], w_["cn"], w_["h"], w_["rng"], w_["kind"], w_["q"], w_["used"], w_["pic"] % 1_000_000][::4].astype(np.float32) for i_, w_ in enumerate(CLOUD_MAP) if "ce" in w_ and len(w_["e"])})
                 off_ = erased_squares(edits, i0, j0, W, H)
                 inside_sq, rings_, no_ = IW.fill(face_, sol_, seen_ & ~face_ & ~sol_, solid_sq | off_, CELL, tuple(np.concatenate(x_) for x_ in zip(*cams_)) if cams_ else None, low=low_)
                 # AS HIGH AS THE WALLS ROUND IT WERE SEEN, the middle of the nine nearest: a built cell over STRUCT_TOP_M (13 ft) is never put down, so under a second storey the lid stands too low, and never
