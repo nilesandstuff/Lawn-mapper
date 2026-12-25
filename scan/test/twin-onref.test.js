@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { m4Of, moveTwin, nearestOf, cornersPlacer, byCorners } from '../tools/twin-onref.mjs';
+import { borneOut, m4Of, moveTwin, nearestOf, cornersPlacer, byCorners } from '../tools/twin-onref.mjs';
 import { place } from '../lib/walkref.js';
 
 const T = { theta: 0.6, tx: 4, ty: -3, s: 1.04 };
@@ -259,6 +259,9 @@ console.log('twin-onref (the move apart from the matching): ok');
   { const N = { ...still, tx: 50 }, one = nearestOf(carried([{ c: 45, M }], [15, 30, 45, 60, 75], [48])), two = nearestOf(carried([{ c: 45, M }, { c: 75, M: N }], [45, 60, 75], [48]));
     assert.deepEqual([one(47.9)?.tx, one(48.1), one(60), two(47.9).tx, two(48.1).tx, two(60).tx], [0, null, null, 0, 50, 50]);
     assert.equal(nearestOf([{ c: 48, M, none: true }], N)(50).tx, 50, 'and the walk\'s own fit serves there, when it has one'); }
+  // A STRETCH ITS NEIGHBOURS DO NOT BEAR OUT carries nothing: one 20 ft off between four that agree, and one alone past a jump
+  { const st = (c, k, tx) => ({ c, k, T: { ...still, tx }, part: { stand: [[0, 0, 0, c]] } }), l = [st(15, 0, 0), st(30, 0, 0.3), st(45, 0, 6), st(60, 0, 0.5), st(75, 0, 0.6), st(90, 1, 0.6)];
+    assert.deepEqual(borneOut(l).map((w) => w.c), [15, 30, 60, 75]); }
   // 5. A MAP WITH NO REFERENCE, AND TWO CORNERS A PHONE 6% SHORT PUTS TOO NEAR: laid loosely, and never so that a built thing is placed by it
   const short = [[0, 0], [1.0, 0]], t0 = run(wA, none, short, '', { move: true }), t1 = run(wA, none, short, 'twocorners', { move: true });
   assert.ok(t0.fit.ok === false && t1.fit.ok === true && t1.fit.weak === true && t1.fit.worstM > 0.3, `${t0.said}${t1.said}`);
