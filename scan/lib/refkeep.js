@@ -558,8 +558,11 @@ export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null
    So: SPOKEN of the squares both looked at, or
    SPOKEN_WITH when two of its corners also lie about where the lidar has them (a second witness, never asked for); of ENOUGH
    squares, and of twice as many when only a piece of the walk is asked (a quarter of a walk round a house of the same shape in another
-   yard came to 73% of 146); and CLEAR of what any other place gets. */
-export const SPOKEN_WITH = 0.7, CORNERS_NEAR_M = 4;
+   yard came to 73% of 146); and CLEAR of what any other place gets.
+   SPOKEN_WITH WAS 0.7 AND CLEAR_WITH 0.1 BY THE MADE-UP YARDS, AND REAL ONES ARE DIRTIER (docs/TWIN-TUNING.md 6.66, 2026-12-25): five real walks, each on a
+   reference of the OTHERS alone and its corners moved 10 ft, were found in their right place with 45 to 64% of the squares, 7 to 16 points over the next place, and
+   two corners or more near. Fifteen walks asked of the other lot's reference got 22 to 32% (a piece of one 36), 0 to 7 points of lead, and none had two corners near. */
+export const SPOKEN_WITH = 0.42, CLEAR_WITH = 0.06, CORNERS_NEAR_M = 4;
 export { spokenFor, SPOKEN, ENOUGH, CLEAR };      // (walkref.js, which asks it too)
 /** A walk already placed on the shape (placeOnShape's answer), asked the same: is it spoken for where it lies? */
 export const spokenOn = (ref, res) => { const l = (a) => { const o = []; for (let i = 0; i + 2 < a.length; i += 3) o.push([a[i], a[i + 1], a[i + 2]]); return o; }; return spokenFor({ stand: voxel(res.stand), ground: voxel(res.ground) }, { stand: l(ref.stand), ground: l(ref.ground) }); };
@@ -601,7 +604,7 @@ export function placeByShape(ref, pts, { marks = [], breaks = [], log = () => {}
     word.why = !best ? f.why || 'it lies nowhere on what the earlier walks saw'
       : best.yes < enough ? `only ${best.yes} squares where the two saw the same thing`
         : best.share < (best.near >= 2 ? SPOKEN_WITH : SPOKEN) ? `where both looked they saw the same thing in ${Math.round(100 * best.share)}% of the squares`
-          : other && best.share - other.share < CLEAR ? `another place is spoken for nearly as well (${Math.round(100 * best.share)}% against ${Math.round(100 * other.share)}%)` : null;
+          : other && best.share - other.share < (best.near >= 2 ? CLEAR_WITH : CLEAR) ? `another place is spoken for nearly as well (${Math.round(100 * best.share)}% against ${Math.round(100 * other.share)}%)` : null;
     log(`    ${Number.isFinite(hi) ? `${Math.round(Math.max(0, lo) * 3.281)} to ${Math.round(hi * 3.281)} ft walked` : lo > 0 ? `from ${Math.round(lo * 3.281)} ft walked` : 'the whole walk'}: ${best ? `where both looked, the same thing in ${best.yes} squares and not in ${best.no} (${Math.round(100 * best.share)}%), ${best.blind} only one looked at; ${other ? `the next place ${Math.round(100 * other.share)}%` : 'no other place'}; ${best.near} of its corners within ${Math.round(CORNERS_NEAR_M * 3.281)} ft of the lidar's` : 'no place'}: ${word.why ? `NOT PLACED (${word.why})` : 'placed'}.`);
     return word.why ? null : best.wins.filter((w) => w.part.stand.length && w.c >= lo && w.c < hi);
   };
