@@ -1522,3 +1522,10 @@ walls, every dot 10.6 / 21.0 / 31.9 today, half or more 6.6 / 14.3 / 23.8, under
 WHAT IT DOES NOT DO: 43 of 100 ground and built dots, 90 of 100 tree dots, had no second look to ask (over 26 ft off, or the same 10 s of walking); those are no better and no worse than the average
 (walls 12.1 / 23.1 / 34.3) and are drawn half way. And over ALL its dots a file is as thick as before: the gain is in telling good from bad and drawing them so. A wall of the best dots is still 14 in out at
 80 in 100: walks out of step with one another, which no asking mends.
+FIRST LOT, RUN (mk11a, map u11). By the share of the others, as above: ground 53 / 53 / 65 / 72 / 70; built 24 / 31 / 53 / 77 / 82; trees 29 / 39 / 58 / 51 / 68; low plants 36 / 43 / 58 / 68 / 76.
+RULE 1 MET (half or more against under a quarter: ground 71 to 53, built 80 to 27, trees 62 to 32).
+The move: ground 4.0 / 7.7 / 10.5 -> 3.7 / 7.4 / 10.9; built 4.1 / 7.5 / 10.3 -> 3.4 / 6.8 / 10.3. RULE 2 NOT MET: 4% and 9% nearer at 80 for a bar of 15, and the ground 0.4 in farther at 95.
+SO THE MOVE STAYS OFF (`asked-apply`). On the first lot the walks themselves are out of step (6.70), so what the others agree on is not where the left-out one has it: a GUESS at the cause, the numbers are not.
+THE SHARE ALONE (`asked-share`: a byte a dot, nothing moved, the best borne out kept of a cube) has met rule 1 on both lots; that judge was asked of the dots where they stood, so it holds unchanged.
+Its rule 3 was measured with the move in it, so it is measured again without (map v12). WRITTEN BEFORE THAT RUN: live when half or more lie nearer the twin than all of today's dots at 50, 80 and 95,
+ground and walls each.

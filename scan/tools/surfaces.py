@@ -317,7 +317,7 @@ STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tr
 # 2026-12-02: "The blue tree points look decent. There's some stray points out of place, but far fewer than the yellow
 # dots were"; 153, 154).
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
-ASK_WORDS = {"asked", "asked-apply"}      # (asked.py)
+ASK_WORDS = {"asked", "asked-share", "asked-apply"}      # (asked.py)
 if "default" in STUDY:      # the word default: the default's words, and whatever is written beside it (S6 with no words means none,
     STUDY = (STUDY - {"default"}) | set(STUDY_DEFAULT.split())   # which once published an unfiltered file, 2026-12-02 1:50 pm)
 # ANY OF THEM TURNED BACK (2026-12-25, docs/LIDAR-GATES.md): TUNE_OLD holds the word without its hyphens and its number ("solidseen" for solid-seen, "treeagree"
@@ -1211,7 +1211,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                             w["z"] = w["z"][k_]; w["seen"] = w["seen"][k_]
         except Exception as e_:
             STUDY_SAID.append(f"STUDY THE AGREED FAR TREE CELLS BY HEIGHT: not measured ({type(e_).__name__}: {str(e_)[:80]}).")
-    # EVERY POINT ASKED OF EVERY OTHER LOOK AT ITS PLACE (asked.py; docs/TWIN-TUNING.md 6.71). asked: only how well that tells, by a walk left out. asked-apply: each
+    # EVERY POINT ASKED OF EVERY OTHER LOOK AT ITS PLACE (asked.py; docs/TWIN-TUNING.md 6.71). asked: only how well that tells, by a walk left out. asked-share: that, kept with each point. asked-apply: each
     # point laid where the looks that agree have it, the best borne out kept of a cube, and its share written beside it for the page. Nothing is dropped.
     SHARE_ = None
     if ASK_WORDS & STUDY and any(w.get("ask") for w in walks):
@@ -1224,8 +1224,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             real_ = np.flatnonzero(U_ != 4); looks_ = [w.get("ask") or [] for w in walks]; gk_ = np.where(K_ == 6, 2, np.where(K_ == 2, 3, np.where(U_ == 1, 0, np.where(U_ >= 2, 1, 4))))      # (4: put on the lidar along a photo's line, no depth of its own)
             if "asked" in STUDY:
                 ASK.judge(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], STUDY_SAID.append)
-            if "asked-apply" in STUDY:
-                R_ = ASK.ask(P_[real_], C_[real_], Q_[real_], S_[real_], looks_); sh_a = ASK.share(R_); mv_ = np.where((np.nan_to_num(sh_a) >= .5)[:, None], ASK.settled(R_), 0.)
+            if {"asked-share", "asked-apply"} & STUDY:      # (asked-share: how well each is borne out, and nothing moved)
+                R_ = ASK.ask(P_[real_], C_[real_], Q_[real_], S_[real_], looks_); sh_a = ASK.share(R_); mv_ = np.where((np.nan_to_num(sh_a) >= .5)[:, None], ASK.settled(R_), 0.) if "asked-apply" in STUDY else np.zeros((len(real_), 3))
                 SHARE_ = np.full(len(E_), np.nan); SHARE_[real_] = sh_a; E_[real_] += mv_[:, 0]; N_[real_] += mv_[:, 1]; H_[real_] += mv_[:, 2]; fr_ = np.linalg.norm(mv_, axis=1)[np.linalg.norm(mv_, axis=1) > 0]
                 STUDY_SAID.append(f"THE POINTS ASKED OF THE OTHER LOOKS: {len(real_):,} asked by {sum(len(l_) for l_ in looks_):,} pictures; " + "; ".join(f"{nm_} " + ", ".join(f"{100 * np.mean((sh_a[gk_[real_] == z_] >= lo_) & (sh_a[gk_[real_] == z_] < hi_)):.0f}%" for lo_, hi_ in ASK.BINS)
                                   + f", {100 * np.mean(np.isnan(sh_a[gk_[real_] == z_])):.0f}% nobody else looked at" for z_, nm_ in enumerate(("ground", "built", "trees", "low plants", "the rest")) if (gk_[real_] == z_).any()) + " (the share that agree: under 10%, 10-25, 25-50, 50-75, over 75)"
