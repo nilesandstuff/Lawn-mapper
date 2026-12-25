@@ -117,7 +117,7 @@ if [ "$WHAT" = plans ]; then
 fi
 if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=(); FROM=""
-  for w in "$@"; do case "$w" in keepback=yes) export KEEP_BACK=yes ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; esac; done      # (each walk starting where that run's plan-sized has it)
+  for w in "$@"; do case "$w" in keepback=[0-3]) export KEEP_BACK="${w#*=}" ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; esac; done      # (each walk starting where that run's plan-sized has it)
   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw

@@ -1486,3 +1486,6 @@ THE TRIAL (word `bothsay`, off): where the photos' ties AND the upright things b
 JUDGED BY TIES THE LAYING NEVER KNEW OF: a quarter of the lot's 18 ft tiles gives up its ties before anything is solved (ties_back.py). lb: as it is. lc: bothsay.
 WRITTEN BEFORE THE RUNS: it goes live when, by the kept-back ties, the first lot is nearer by 2 in or more at 80 in 100, and neither lot farther by over half an inch
 at 50 or 80 in 100, or by over 2 in at 95.
+FIRST RUNS VOID (lb1, lc1, 2026-12-25): the tiles were dealt by a hash, and one share held 778 of the first lot's 897 ties (they lie in a few tiles), so the laying had
+almost nothing to go by. Now the fullest tiles are dealt first, each to the share with the least (ties_back.py `shares`), word keepback=<share 0 to 3>. The same rule as
+written above stands, read on shares 0 and 1 of each lot put together (ld/le: as it is / bothsay).
