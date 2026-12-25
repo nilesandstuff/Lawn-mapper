@@ -10,3 +10,5 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - Workflow wf_d1040b94-556 (sharp-points): measure + cure design; read it when done.
 - 17:40 asked.py built (TWIN-TUNING 6.71); ldmk.sh runs S12 make mk11b (v11, second lot) then mk11a (u11, first lot); read the lines 'POINTS ASKED OF'/'left-out walk' against the rule there. together page has the faint dots and ?trial=1 (mapcloud-trial.bin), committed, not deployed.
 - 18:00 tune_dots.py / S12 'dots made=v10+v11 clean=c2 tie=tg9a' = rule 3 of 6.71; run once v11 is made
+- 17:55 self-test with asked-apply in STUDY_DEFAULT passed; asked-live.patch (scratch) turns it on: apply when mk11a (first lot) meets rules 1, 2 of 6.71, push, scan-deploy, then S4 both lots. Workflow wf_ef7926e8-4c6: designs for no-lidar lots and roofs.
+- 18:05 first lot: move failed rule 2, share passed. asked-share only: ldmk2.sh (v12, dt2); asked-live.patch now turns on asked-share.

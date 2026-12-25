@@ -1,0 +1,26 @@
+diff --git a/.github/workflows/scan-after-walk.yml b/.github/workflows/scan-after-walk.yml
+index 87ab0321..00c9172b 100644
+--- a/.github/workflows/scan-after-walk.yml
++++ b/.github/workflows/scan-after-walk.yml
+@@ -264,7 +264,7 @@ jobs:
+               node scan/tools/study-r2.mjs put "$FIRST" study-pack-* | tee -a after.txt || true
+               rm -f study-pack-*
+             fi
+-            python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$FIRST/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$FIRST/surfaces-map.json" --cloud "m$n-$FIRST/mapcloud.bin" | grep -E "THE GROUND AS|WALK . AGAINST|THE PHONE'S OWN LABELS|OWN COLOUR|PLANTS ON THE SAME|owner's erasures|SECOND LABELLER|THE COLOUR, WALK|OWNER'S ERASURES|Kept for|BUILT|built things|ARCORE|SPECKS|THE FILL|GAPS FILLED|LIDAR'S SHAPES|SHAPES MADE|YARD LABELS|THE POOL|AWAY FROM EVERY|WALLS AGAINST|POINT BY POINT|EVERY WALK TOGETHER|FINER KINDS|THE FENCES|GROUND'S OWN HEIGHT|LOW PLANTS AS|WHAT STANDS OVER|SAW THROUGH|WALKS OUT OF PLACE|BY WHAT WAS SEEN OF IT|OWN SMALL SOLIDS|HIGH AS IT WAS SEEN" | cut -c1-4000 | tee -a after.txt || true
++            python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE $LIDAR --plants "m$n-$FIRST/plants-map.json" --edits "m$n-edits.json" --keep "m$n-$FIRST/surfaces-map.json" --cloud "m$n-$FIRST/mapcloud.bin" | grep -E "THE GROUND AS|WALK . AGAINST|THE PHONE'S OWN LABELS|OWN COLOUR|PLANTS ON THE SAME|owner's erasures|SECOND LABELLER|THE COLOUR, WALK|OWNER'S ERASURES|Kept for|BUILT|built things|ARCORE|SPECKS|THE FILL|GAPS FILLED|LIDAR'S SHAPES|SHAPES MADE|YARD LABELS|THE POOL|AWAY FROM EVERY|WALLS AGAINST|POINT BY POINT|EVERY WALK TOGETHER|FINER KINDS|THE FENCES|GROUND'S OWN HEIGHT|LOW PLANTS AS|WHAT STANDS OVER|SAW THROUGH|WALKS OUT OF PLACE|BY WHAT WAS SEEN OF IT|OWN SMALL SOLIDS|HIGH AS IT WAS SEEN|POINTS ASKED OF" | cut -c1-4000 | tee -a after.txt || true
+             # the walks' ground set on the lidar's by the one rule (public/lib/walk-ground.js), kept beside it in the map's file
+             # (no surfaces made from walks that have been MOVED: the plants above are kept in their new place and the ground and
+             # walls would stay in the old. Red, and not marked done, so the next update makes them)
+diff --git a/scan/tools/surfaces.py b/scan/tools/surfaces.py
+index fd333422..fb051335 100644
+--- a/scan/tools/surfaces.py
++++ b/scan/tools/surfaces.py
+@@ -305,7 +305,7 @@ SHAPE_SAID = []        # each walk: (the lidar's built squares, those its own de
+ RIM_SAID = []          # each walk: (tree cells, left out as a nearer built thing's depth on a tree label)
+ DECK_THRU = [0]        # squares the labeller's deck was not taken on: the ground seen under floor cells hanging over 3 ft of height
+ SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
+-STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tree-agree=4 built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe solid-seen tree-by-look small-by-look tops-by-look seen-tops"   # docs/SCAN-PLAN.md 143, 144, 147, 154
++STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tree-agree=4 built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe solid-seen tree-by-look small-by-look tops-by-look seen-tops asked-share"   # docs/SCAN-PLAN.md 143, 144, 147, 154
+ # THE LAST FIVE SINCE 2026-12-25 (docs/TWIN-TUNING.md 6.68, docs/LIDAR-GATES.md): what a walk saw well is not lost to the lidar, and a building the walks saw through whole goes. Each is
+ # turned back by its word in TUNE_OLD without the hyphens (solidseen, treebylook, smallbylook, topsbylook, seentops)
+ # NO TREE IS PLACED ALONG A PICTURE'S LINE (2026-12-02, docs/SCAN-PLAN.md 151): wtrees-apply is out of the default. The
