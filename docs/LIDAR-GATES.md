@@ -16,7 +16,7 @@ BUILT means: written, attacked by a second reader, and behind a switch that is O
 
 | row | switch (bench word) | state |
 |---|---|---|
-| 1a a walk placed by its shape | `new=byshape` in task plans; live BY_SHAPE in twin-onref.mjs and PLACE_RULE 2 in afterplan.js together | BUILT. 18 of 18 right walks placed and 26 of 26 wrong yards refused, made-up; the margin over a house of the same shape is thin |
+| 1a a walk placed by its shape | `new=byshape` in task plans; live BY_SHAPE in twin-onref.mjs and PLACE_RULE 2 in afterplan.js together | BUILT. 18 of 18 right walks placed and 26 of 26 wrong yards refused, made-up; the margin over a house of the same shape is thin. MEASURED since (docs/TWIN-TUNING.md 6.69, 6.70): with the corners as they are it changes nothing; `shapefirst` gained nothing once the walks were laid by their photos; `eachsaid` was worse on the second lot and the same on the first. All stay off |
 | 1b two corners as a weak start | `new=twocorners` | BUILT, not to go live until something reads `weak` |
 | 1c a refused walk tried again on a repool | none | IN, no switch: harmless where no walk was refused |
 | 2 a building gone since the flight | study word solid-seen | LIVE since 2026-12-25 (TWIN-TUNING 6.68) |

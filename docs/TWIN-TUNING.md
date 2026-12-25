@@ -1489,6 +1489,8 @@ at 50 or 80 in 100, or by over 2 in at 95.
 FIRST RUNS VOID (lb1, lc1, ld1, le1, 2026-12-25), my own faults: the tiles were dealt by a hash, and one share held 778 of the first lot's 897 ties; then every tile
 west or south of the middle was missed (8 tiles counted where there are many more). Now all count and the fullest tiles are dealt first, each to the share with the least (ties_back.py `shares`), word keepback=<share 0 to 3>. The same rule as
 written above stands, read on shares 0 and 1 of each lot put together (lu/lv: as it is / bothsay; where a laying stands down its map is the start).
+THE RULE CHANGED BEFORE ANY `bothsay` RESULT WAS SEEN: on the first lot ONE tile of 18 ft holds 495 of the 897 ties (28 hold any), so share 0 takes over half of them away and the laying as it is stands
+down (lu10: nothing believed). That says how much hangs on that one spot; it does not judge the word. The first lot is read on shares 1 and 2 (some 134 ties each), the second on 0 and 1.
 
 ### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
 THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
