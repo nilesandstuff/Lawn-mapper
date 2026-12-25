@@ -81,7 +81,8 @@ export function said(o, name = '') {
     + `of it filled by the walls round it ${n(o.outsideByWalls)}, by the 8 ft closing ${n(o.outsideClosed)}, at the lidar's low structures ${n(o.outsideLow)}. FILLED BY THE WALLS PAST THEIR EAVES, no 2 ft let go: ${n(o.byWallsPast)} sq ft, between two of them ${n(o.byWallsBetween)}.${o.topsUnderM === null ? '' : ` What the walls filled stands ${(o.topsUnderM * 3.28084).toFixed(0)} ft under the lidar's roof in the middle.`}`;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// (by its name: the bench runs it through a linked folder, where the path asked for is not the path it is at)
+if (process.argv[1]?.endsWith('inside-judge.mjs')) {
   const [sf, lf, name] = process.argv.slice(2);
   if (!sf || !lf || !existsSync(sf) || !existsSync(lf)) console.log('  THE LIDAR\'S HOUSES, ONLY TO JUDGE BY: not asked (no map, or this lot has no lidar file).');
   else console.log(said(judge(JSON.parse(readFileSync(sf, 'utf8')), JSON.parse(readFileSync(lf, 'utf8'))), name));

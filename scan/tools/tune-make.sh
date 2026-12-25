@@ -39,7 +39,8 @@ if [ "$FROZEN" != yes ]; then
     echo -n "$W"; node scan/tools/tune-move.mjs "$D" "raw-$W" $M || echo "  $W: left as the pack has it"
   done
 fi
-node scan/tools/lidar-built.mjs "m1-$MAP" m1-lidar.json | cut -c1-500
+# (the lidar's built things as the PACK has them. This line had asked for them afresh, and until 2026-12-25 that call did nothing, being run through a linked folder: every map of this bench was made on the pack's own file, the same for all it is held against. Said now, and kept so)
+if [ -s m1-lidar.json ]; then echo "  THE LIDAR'S BUILT THINGS: as the pack has them."; else node scan/tools/lidar-built.mjs "m1-$MAP" m1-lidar.json | cut -c1-500; fi
 export LF=m1-lidar.json; BUILTF=m1-lidar.json; case " $TUNE_NEW " in *" neverasked "*) [ -f "$LF" ] || LF="-" ;; esac      # (no lidar: the walks' own ground)
 case "$LID" in none) LF="-"; BUILTF="-"; echo "  PRETENDED: this lot has no lidar; the true file only judges." ;;
   nohouses) node scan/tools/lidar-built.mjs --without-houses m1-lidar.json m1-lidar-nohouses.json || exit 1; LF=m1-lidar-nohouses.json; BUILTF="$LF" ;; esac

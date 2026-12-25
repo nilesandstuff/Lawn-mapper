@@ -189,4 +189,11 @@ assert.equal(heldBy('groundalone,bytime'), 'time'); assert.ok(aloneOf('hold grou
   const out = execFileSync(process.execPath, [fileURLToPath(new URL('../tools/ground-fix.mjs', import.meta.url)), f, '-'], { encoding: 'utf8', env: { ...process.env, TUNE_NEW: 'groundalone neverasked' } });
   assert.match(out, /no lidar here/); assert.equal(readFileSync(f, 'utf8'), was, 'no ground anybody could believe');
 }
+{ // RUN THROUGH A LINKED FOLDER, as the bench runs them: they do their work (until 2026-12-25 they ended well having done nothing)
+  const { mkdtempSync, symlinkSync, writeFileSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path'), { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url');
+  const d = mkdtempSync(join(tmpdir(), 'linked-')), z = deflateSync(Buffer.alloc(1)).toString('base64'); symlinkSync(fileURLToPath(new URL('..', import.meta.url)), join(d, 'scan'));
+  writeFileSync(join(d, 'l.json'), JSON.stringify({ v: 1, i0: 0, j0: 0, w: 1, h: 1, kinds: z, tops: z, vtops: z })); const run = (...a) => spawnSync(process.execPath, a, { cwd: d, encoding: 'utf8' });
+  assert.match(run('scan/tools/lidar-built.mjs', '--without-houses', 'l.json', 'n.json').stdout, /PRETENDED/); assert.match(run('scan/tools/inside-judge.mjs', 'l.json', 'n.json', 'x').stdout, /ONLY TO JUDGE BY \(x\)/);
+  assert.notEqual(run('scan/tools/lidar-built.mjs').status, 0, 'and asked for nothing it says so');
+}
 console.log('lidar-built: ok');

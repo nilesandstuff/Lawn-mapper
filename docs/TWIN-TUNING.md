@@ -1629,3 +1629,11 @@ two of them (1795728070119, 1795720228639) about 30 ft out, which is the end of 
 RESULT OF (b), SECOND LOT (bt2k0, bt2k1; HARD): FAILS rules 1 and 2. 3 of 5 walks placed (one kept no trail, one refused: 2 bunches of ties), 57% of the walking; the usual laying then stood down.
 But what was placed was placed WELL: from 96 / 180 in off by the trail to 6.3 / 9.4 / 13.5 in and 4.5 / 7.9 / 11.7 in (50 / 80 / 95) from where corners and laying have it, its size right to 0.2%, no walk wrong.
 By ties neither knew of (80, too few: NOT TOLD): 8.5 / 21.0 / 34.3 against the control's 2.5 / 4.6 / 6.7.
+RESULT OF (b), FIRST LOT (bt1k1, bt1k2; HARD): FAILS rules 1, 2 and 4. 8 and 6 of 10 walks placed but 51 and 46% of the walking (two put 24 and 33 ft from their trail were refused); the usual laying stood down; the size
+taken out 3.5 and 4.3%. Placed 7.0 / 16.3 / 83.1 and 10.7 / 25.0 / 77.4 in from the control, from 83 / 171 by the trail; no walk 3 ft wrong. Ties neither knew of (164 of 296: NOT TOLD): 22.1 / 30.2 / 41.8 against 12.6 / 30.5 / 34.1.
+SO, BOTH LOTS: the photos' vote finds a walk's place without a corner, to a foot or so, and never put one wrong; what fails is after it: the usual laying does not take it up (it stands down each time), and the size of a lot with no
+corner is 0 to 4% out. NEXT, on a new rule: why the laying stands down from there (the same bars that go by "today", 6.70), then a second look for ties once the first walks stand.
+A FAULT OF THE BENCH, MENDED 2026-12-25: two tools run through the bench's linked folder ended well having done nothing (they asked whether the path they were called by was the path they are at): inside-judge.mjs, new, and
+lidar-built.mjs, for as long as the bench has stood. So every map of the bench was made on the lidar file IN ITS PACK, never one read afresh. The same file on both sides of every comparison, so none of them changes; the log says so now.
+(a) SO FAR, second lot (ins2, ins2b): 0 sq ft filled, with no lidar and with a good one: of 373 sq ft of wall as high as a house's too much of every outline lies on no wall.
+
