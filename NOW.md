@@ -5,3 +5,6 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - LIVE: fusing 13 (35f29bbb). S4 rebuild of the second lot, run 51816049322, then the first lot (s4.sh, both `yes yes "" yes`). Compare with the last rebuild and tell the owner.
 - RUNNING: lde.sh: S12 lay ld/le (as is / bothsay) with shares 0, 1 of the photo ties kept back, both lots; then plans nd/ne judge them. The rule is in 6.70.
 - NEXT: the points of all walks have no clear shape (owner): measure how thick a surface is within one look, one walk, and between walks; then sharpen.
+- SECOND LOT REBUILT 17:07 (solid 8,219 -> 8,268 sq ft; 109 sq ft of small walls kept; no building gone). First lot running, 51819411866.
+- WHY THE POINTS ARE BLOBS (surfaces.py wall_study, already in every S4 log): across a wall, 10th-90th, second / first lot: all walks 37.5 / 41.1 in; one walk alone 32.6 / 32.4; one picture alone 14.5 / 14.0; a walk's pictures' middles apart 33.6 / 31.4; walks' middles apart 12.1 / 27.1. Only near, unfilled depth, walks shifted: 8.6 / 13.3. So: depth from far away or filled in, picture by picture, is most of it; the walks' placing is second, and larger on the first lot.
+- Workflow wf_d1040b94-556 (sharp-points): measure + cure design; read it when done.
