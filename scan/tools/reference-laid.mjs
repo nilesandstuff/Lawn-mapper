@@ -98,6 +98,11 @@ async function main() {
     }
     writeFileSync(join(out, 'graph.json'), JSON.stringify({ believe: true, by: 'reference-laid try' })); return;
   }
+  if (cmd === 'refs' && rest.length > 1) {      // for S12's plans, leftout=: ref-<walk>.bin for each walk, made of the others that were laid together (one not laid, or kept out, vouches for nothing)
+    const [out, ...dirs] = rest, W = dirs.filter((d) => /together/.test(readJson(d, 'onref.json')?.by || '')).map(laidWalk).filter((w) => !w.held); mkdirSync(out, { recursive: true });
+    for (const d of dirs) { const id = d.replace(/^.*-/, ''), rest2 = W.filter((w) => w.id !== id); if (rest2.length < 2) continue; const ref = refOfLaid(rest2); writeFileSync(join(out, `ref-${id}.bin`), encodeRef(ref)); console.log(`WALK ${id} left out: a reference of the other ${rest2.length}: ${said(ref)}.`); }
+    return;
+  }
   if (cmd === 'make' && rest.length > 1) {
     const [out, ...dirs] = rest, all = dirs.map(laidWalk), W = all.filter((w) => !w.held);
     if (W.length < all.length) console.log(`  ${all.length - W.length} of the walks laid kept out of the reference, as asked when they were walked.`);
