@@ -1636,4 +1636,8 @@ corner is 0 to 4% out. NEXT, on a new rule: why the laying stands down from ther
 A FAULT OF THE BENCH, MENDED 2026-12-25: two tools run through the bench's linked folder ended well having done nothing (they asked whether the path they were called by was the path they are at): inside-judge.mjs, new, and
 lidar-built.mjs, for as long as the bench has stood. So every map of the bench was made on the lidar file IN ITS PACK, never one read afresh. The same file on both sides of every comparison, so none of them changes; the log says so now.
 (a) SO FAR, second lot (ins2, ins2b): 0 sq ft filled, with no lidar and with a good one: of 373 sq ft of wall as high as a house's too much of every outline lies on no wall.
+(a) SECOND LOT, JUDGED (ins2c; HARD): FAILS rule 1. One house counts (1,239 sq ft, walls seen along 75% of its outline): 14% solid with the word off and with it on, nothing filled; the other seven had walls seen along 0 to 32%
+(with no lidar at all: 6% of the lidar's houses solid, and 479 sq ft solid over 2 ft outside them, all of it seen). Rule 2 holds, there being nothing filled. Asked and left open: "too much of the outline is on no wall".
+NOT YET KNOWN, why a house walled along 75% is told to have too little wall: the judge counts any solid square the walks saw within 3 ft, the rule only wall seen 7.5 ft up within 6 ft along it (373 sq ft; 212 more were seen to
+END lower). To be measured before anything is changed, and not by letting out the 35%.
 
