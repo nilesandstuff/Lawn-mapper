@@ -153,6 +153,15 @@ class Walls:
         return self.told(C + [0, 0, d], fr, D, start)[0]
 
 
+class Pale:
+    """Walls of which the pictures show so much as sky, wherever one looks (a pale wall, windows): no way of laying them, only what `why` holds a hedge's word against"""
+    def __init__(self, walls, much):
+        self.walls, self.much = walls, much
+
+    def tau(self, C, fr, D):
+        return -np.log(self.much + (1 - self.much) * np.exp(-self.walls.tau(C, fr, D)))
+
+
 def laid(A, G, K, exact=True, half=True, middle=False, hollow=None, lower=0., soft=None, keep=None, plane=True, solid=True):
     """THE WALLS LAID ANOTHER WAY. exact: to their own height (else to the top of the metre cell); half: only where half of the column is covered, and then wholly (else so dense as it is covered); middle: to the middle of the foot squares' tops and not the tallest; hollow: "said", what the record calls a roof over open air is a slab
     with air below, or "all"; lower (m); soft: so much stopped a metre; keep: these columns alone; plane: a deck's boards as thin as they are, at their own height (else the metre cell); solid: False, the solid as it is laid today"""
@@ -176,6 +185,7 @@ def along_walls(A, roof, K):
 class AsLaid(TR.Cubes):
     """The walls as the map's own cells, which tune_roof slides up and down and pulls in at the rims"""
     right = np.array([-.06, -.05, -.08, -.10])                    # what right ones ask for: metre cells let a line by at their corners
+    deep = np.array([-.45, -.4, -.43, -.4])                       # and the inside of a thing slid by itself, what lies round it left: it stops up those corners (made-up lots: -.33 to -.43)
 
 
 # ---------------------------------------------------------------- 1. which cells
@@ -225,8 +235,8 @@ def words_of(w, z, wide=True):
 def shapes(A, G, K):
     """What a piece might be in place of what the map has: (its cause, a word, how early it is believed, the walls so, m the walls are slid by). In every one but the first few the walls stand to their own height, on the half rule"""
     form = dict(exact=True); o = [(READ, "as it is", 0, dict(exact=False, half=False, plane=False)), (TOP, "to its own height", 1, dict(half=False)), (RIM, "by the half rule", 1, dict(exact=False)), (TOP, "to its own height, by the half rule", 1, form), (GONE, "gone", 2, dict(keep=np.zeros(len(A["W"]), bool))), (HANGS, "a slab over open air", 2, dict(hollow="all"))]
-    o += [(TALL, f"{x * FT:.0f} ft lower", 2, dict(lower=x)) for x in (.3, .6, .9, 1.2, 1.8, 2.4)] + [(PLANT, f"stopping {pc(1 - math.exp(-x), 0)}% a metre", 3, dict(soft=x)) for x in (.2, .5, 1.1)]; w = laid(A, G, K)
-    return [(*x[:3], laid(A, G, K, **x[3]), (0., 0.), x[3]) for x in o] + [(ELSE, f"{r * FT:.0f} ft away", 3, w, (r * math.cos(q), r * math.sin(q)), form) for r in (1., 1.5) for q in np.arange(8) * math.pi / 4]
+    o += [(TALL, f"{x * FT:.0f} ft lower", 2, dict(lower=x)) for x in (.3, .6, .9, 1.2, 1.8, 2.4)] + [(PLANT, f"stopping {pc(1 - math.exp(-x), 0)}% a metre{', which a pale wall may read as too' if x > 1 else ''}", 3, dict(soft=x)) for x in (.2, .5, 1.1)]; w = laid(A, G, K)
+    return [(*x[:3], laid(A, G, K, **x[3]), (0., 0.), x[3]) for x in o] + [(READ, f"it stands, {pc(x, 0)}% of it read as sky", 3, Pale(w, x), (0., 0.), form) for x in (.2, .35, .5)] + [(ELSE, f"{r * FT:.0f} ft away", 3, w, (r * math.cos(q), r * math.sin(q)), form) for r in (1., 1.5) for q in np.arange(8) * math.pi / 4]
 
 
 def asked_why(L, G, R, A, K, zone, fold, lockbox):
@@ -257,7 +267,7 @@ def why(Q, A, K, on=None):
             j = np.flatnonzero((tier == t) & ok); b = j[S[j].argmin()]
             if S[b] < (1 - K["by"] * (1 + (t > 2))) * S[cur] and (d[:, j].min(1) < d[:, cur]).mean() >= K["better"]:
                 cur = int(b)
-        c = int(cause[cur]) if not (A["deck"][i] and cause[cur] == TOP) else DECK; near = np.flatnonzero(ok & (tier <= max(2, tier[cur]))); win = cause[near][d[:, near].argmin(1)]; other = [(float((win == x).mean()), x) for x in np.unique(win) if x not in (cause[cur], READ, TOP, RIM)] if cur else []; other = max(other, default=(0, 0))
+        c = int(cause[cur]) if not (A["deck"][i] and cause[cur] == TOP) else DECK; near = np.flatnonzero(ok & (tier <= max(2, tier[cur]))); win = cause[near][d[:, near].argmin(1)]; other = [(float((win == x).mean()), x) for x in np.unique(win) if x not in (cause[cur], TOP, RIM)] if cur else []; other = max(other, default=(0, 0))
         out.append(dict(shape=cur, cause=c, says=H[cur][1], miss=[rt(S[0]), rt(S[cur])], other=CAUSES[other[1]] if other[0] >= .2 else None, few=False, tiles=len(k)))
     return out
 
@@ -280,7 +290,7 @@ def pieces(L, G, S, A, Q, K, stood, nm, say):
         O["each"].append(d)
         if r < K["rows"] and ph[i] > .01 * tot:
             say(f"    {r + 1}. {'a deck' if d['deck'] else 'solid'}, {d['sqft']:.0f} sq ft, {d['long']:.0f} ft long, {d['tall']:.0f} ft tall ({d['tallest']:.0f} at the most), {d['place']}: {pc(d['phantom'] / tot, 0)}% of the walls' phantom light, which is {pc(d['phantom'] / max(1e-12, d['stops']), 0)}% of what it stops; clear from {seen[i][0]} of the {seen[i][3]} tiles that see past it ({TP.names_of(L, sets[i])}), dark from {seen[i][1]}; as a whole the pictures leave it {pc(held[i], 0)}%"
-                + (f"; the twin has {d['twin'][0]} of its cells built, {d['twin'][1]} plant, {d['twin'][2]} empty" if "twin" in d else "") + f". {z['says'].upper() if z['few'] else ('STANDS AS IT IS, or nothing tried does better' if z['cause'] == READ else CAUSES[z['cause']].upper() + ' (' + z['says'] + ')')}{'' if z['few'] else f': miss {z['miss'][0]:.0f} -> {z['miss'][1]:.0f} a spot'}{f'; OR {z['other']}' if z.get('other') else ''}.")
+                + (f"; the twin has {d['twin'][0]} of its cells built, {d['twin'][1]} plant, {d['twin'][2]} empty" if "twin" in d else "") + f". {z['says'].upper() if z['few'] else ('STANDS AS IT IS, or nothing tried does better' if z['shape'] == 0 else CAUSES[z['cause']].upper() + ' (' + z['says'] + ')')}{'' if z['few'] else f': miss {z['miss'][0]:.0f} -> {z['miss'][1]:.0f} a spot'}{f'; OR {z['other']}' if z.get('other') else ''}.")
     share = by / tot; O["share"] = share.tolist(); O["much"] = float(tot / max(1e-12, st.sum())); few = sum(ph[i] for i in range(n) if Y[i]["few"]) / tot; w = np.array([y["cause"] for y in Y]); took, bad = (Q["took"], Q["wrong"]) if Q else (np.zeros(n), np.zeros(n)); own = np.bincount(w, bad, len(CAUSES)) / max(1e-12, bad.sum()); O["low"] = dict(much=float(bad.sum() / max(1e-12, took.sum())), share=own.tolist())
     O["named"] = [CAUSES[i] for i in np.argsort(-np.maximum(share * O["much"] / K["much"], own * O["low"]["much"] / K["low"])) if 0 < i < READ and (share[i] >= K["named"] and share[i] * O["much"] >= K["much"] or own[i] >= K["named"] and own[i] * O["low"]["much"] >= K["low"])]; told = lambda x: "; ".join(f"{CAUSES[i]} {pc(x[i], 0)}%" for i in np.argsort(-x) if x[i] >= .005)  # noqa: E731
     say(f"    THE LEDGER, every point of the walls' phantom light ({pc(O['much'], 0)}% of what they stop) to one cause: {told(share)}. ({pc(few, 0)}% lies in pieces seen past from too few places.)")
@@ -300,7 +310,9 @@ def tallness(L, G, R, A, K, zone, fold, lockbox, nm, say):
         foot = (on & A["foot"].ravel()).reshape(A["foot"].shape); B = dict(roof=AsLaid(own, foot, G, K), part=np.zeros_like(own), plant=A["plant"], fix=np.ascontiguousarray((A["fix"] + np.where(c, 0, A["wall"])).astype(np.float32)), foot=foot); H = TR.heard(L, G, R, B, zone, fold, dict(K, lines=min(K["lines"], K["tried"])), lockbox)
         if len(H["k"]) < 50:
             O[x] = None; say(f"    {nm}, {x}: {len(H['k'])} lines, too few."); continue
-        S = TR.tables(L, H, B, K, (0,)); q = dict(K, right=AsLaid.right); w, z = (TR.fitted(S, H, j, q) for j in (0, 2)); O[x] = dict(fit=w, refused=z, says=words_of(w, z, x != PLACES[2]) if w else None)
+        S = TR.tables(L, H, B, K, (0,)); q = dict(K, right=AsLaid.deep if x == PLACES[2] else AsLaid.right); w, z = (TR.fitted(S, H, j, q) for j in (0, 2)); O[x] = dict(fit=w, refused=z, says=words_of(w, z, x != PLACES[2]) if w else None)
+        if w and x == PLACES[2] and w["miss"][2] ** 2 > (1 - K["by"]) * w["miss"][0] ** 2:      # (a pale wall's inside is slid to the end of what is tried, for next to nothing: right ones were told so in 9 of 10 made-up lots)
+            O[x]["says"] = "NOT TOLD: no height fits it much better"
         say(f"    {nm}, {x}: " + (f"{O[x]['says']}. Too tall by {TR.feet(w, 'd0', 2)} ft with the rims left where they are; too wide by {TR.feet(w, 'r0', 3)} with the height left; both at once {TR.feet(w, 'd', 0)} and {TR.feet(w, 'r', 1)}. Miss {w['miss'][0]:.0f} -> {w['miss'][2]:.0f} (the height alone), {w['miss'][3]:.0f} (the width alone) a spot." if w else "too few spots of sky to say."))
     return O
 
@@ -315,7 +327,7 @@ def taken(rest, live, now, y, v):
 
 def cures(L, G, R, A, Q, Y, K, zone, fold, lockbox, nm, grid, say):
     """4 and 5. THE CURES beside the cubes as they are, on the very same lines; the worst pieces chosen on one half of the camera tiles (or of the walks) and judged on the other; and what each is worth on the lawn"""
-    D, fr = TP.ways(R, slice(None)), R["fr"]; rest = np.zeros(len(D)); TP.kernels()["taus"](np.ascontiguousarray(L["C"]), fr, D, A["rest"], *TT.grid_of(G), K["start"], rest); live = np.zeros(len(D)); TP.kernels()["taus"](np.ascontiguousarray(L["C"]), fr, D, A["wall"], *TT.grid_of(G), K["start"], live); y, v, ok = R["lit"], R["v"], R["ask"] == 0; every = lambda w: w.tau(L["C"], fr, D).astype(np.float32); O = {}; J = lambda **k: laid(A, G, K, **k)  # noqa: E731
+    D, fr = TP.ways(R, slice(None)), R["fr"]; rest = np.zeros(len(D)); TP.kernels()["taus"](np.ascontiguousarray(L["C"]), fr, D, A["rest"], *TT.grid_of(G), K["start"], rest); live = np.zeros(len(D)); TP.kernels()["taus"](np.ascontiguousarray(L["C"]), fr, D, A["wall"], *TT.grid_of(G), K["start"], live); y, v, ok = R["lit"], R["v"], R["ask"] == 0; box = TG.lockbox_(R, L["C"], G, fold, 1); ok = ok & (box if lockbox == "only" else ~box | bool(lockbox)); every = lambda w: w.tau(L["C"], fr, D).astype(np.float32); O = {}; J = lambda **k: laid(A, G, K, **k)  # noqa: E731
     said = (A["W"][:, 6] >= .5).any(); decks = (A["W"][:, 3] > 0).any(); solids = (A["W"][:, 0] > 0).any(); many = [("its own height, the rest as it is", J(half=False, plane=False)), ("the half rule alone, in metre cells", J(exact=False, plane=False)), ("ITS OWN HEIGHT, WITH THE HALF RULE", J(plane=False)), ("the same, to the middle of its squares' tops", J(middle=True, plane=False))] if solids else []
     many += [("the same (tallest), hollow under what the record says hangs", J(hollow="said", plane=False))] if said else []; many += [("the boards alone, as thin as they are at their own height", J(solid=False))] if decks else []; best = dict(middle=False, hollow="said" if said else None); taus = {x: every(w) for x, w in many}
     c = np.floor(L["C"][:, :2] / K["tile"]).astype(np.int64) % 1000; tile = ((L["set"] * 1000 + c[:, 0]) * 1000 + c[:, 1]); u = np.unique(tile); h = np.random.default_rng(5).permutation(len(u)) % 2; half = h[np.searchsorted(u, tile)]; sets = len(np.unique(L["set"])); dropped = {}
@@ -332,16 +344,24 @@ def cures(L, G, R, A, Q, Y, K, zone, fold, lockbox, nm, grid, say):
                 a = [every(each(why(Q, A, K, q == 1 - j))) for j in (0, 1)]; taus["EACH PIECE as the other half of the tiles would have it (lower, a slab, gone, a plant)"] = np.where(two[fr] == 0, a[0], a[1])
             for word, kw in ((f"the worst pieces dropped, chosen by the other half of the {x}", dict(exact=False, half=False, plane=False)), (f"ALL OF IT, and those dropped (the other half of the {x})", best)):
                 a = [every(without(z, **kw)) for z in b]; taus[f"{word}: {len(b[0])} and {len(b[1])} of {A['n']}"] = np.where(two[fr] == 0, a[0], a[1])
-    taus["no walls and no decks at all"] = np.zeros(len(D)); base = rest + live; k = live > .01
+    NONE = "no walls and no decks at all"; taus[NONE] = np.zeros(len(D)); base = rest + live; k = live > .01
     for t in taus.values():
         k |= np.abs(t - live) > .01
-    k &= ok; a = taken(rest[k], live[k], live[k], y[k], v[k]); tot = float(v[ok].sum())
-    say(f"  {nm}: as they are, the walls and decks alone take {100 * (a[0] + a[1]) / tot:.2f} points of the light of all lines from {K['up']:.0f} degrees up, {100 * a[0] / tot:.2f} rightly and {100 * a[1] / tot:.2f} wrongly by the pictures. Each cure: of the light it moves so much goes the pictures' way (bounds; over patches past what it moves); points off a patch; the light over all patches; TRUE WALL LOST, of what is rightly taken; and WRONG LEFT, of what is wrongly:")
+    k &= ok; a = taken(rest[k], live[k], live[k], y[k], v[k]); tot = float(v[ok].sum()); let = lambda t: float((v[k] * np.exp(-rest[k] - t[k])).sum())  # noqa: E731
+
+    def thinned(t):                                               # ALL OF THEM MADE THINNER ALIKE until as much light passes as this cure lets by: a cure that is no better than that has only let light by -> (true wall lost, wrong left), None where it lets no more by
+        if not let(t) > let(live) + 1e-4 * tot or t is taus[NONE]:
+            return None
+        lo, hi = 0., 1.
+        for _ in range(30):
+            q = (lo + hi) / 2; lo, hi = (q, hi) if let(q * live) > let(t) else (lo, q)
+        b = taken(rest[k], live[k], lo * live[k], y[k], v[k]); return 1 - b[2] / max(1e-12, a[0]), b[3] / max(1e-12, a[1])
+    say(f"  {nm}: as they are, the walls and decks alone take {100 * (a[0] + a[1]) / tot:.2f} points of the light of all lines from {K['up']:.0f} degrees up, {100 * a[0] / tot:.2f} rightly and {100 * a[1] / tot:.2f} wrongly by the pictures. Each cure: of the light it moves so much goes the pictures' way (bounds; over patches past what it moves); points off a patch; the light over all patches; TRUE WALL LOST, of what is rightly taken; and WRONG LEFT, of what is wrongly (a cure that does no better on both than all of them thinned alike has only let light by):")
     for x, t in taus.items():
-        r = TR.weighed(L, G, R, zone, fold, K, lockbox, base, rest + t, "as they are", x, lambda s: None); b = taken(rest[k], live[k], t[k], y[k], v[k]); p = r.get("those past roofs") or {}; o = O[x] = dict(patches=r, lost=1 - b[2] / max(1e-12, a[0]), left=b[3] / max(1e-12, a[1]), took=a, takes=b[2:], unasked=float((v * np.abs(np.exp(-base) - np.exp(-rest - t)) * ~ok).sum() / max(1e-12, (v * np.abs(np.exp(-base) - np.exp(-rest - t))).sum())))
+        r = TR.weighed(L, G, R, zone, fold, K, lockbox, base, rest + t, "as they are", x, lambda s: None); b = taken(rest[k], live[k], t[k], y[k], v[k]); p = r.get("those past roofs") or {}; z = thinned(t); o = O[x] = dict(patches=r, thinned=z, lost=1 - b[2] / max(1e-12, a[0]), left=b[3] / max(1e-12, a[1]), took=a, takes=b[2:], unasked=float((v * np.abs(np.exp(-base) - np.exp(-rest - t)) * ~ok).sum() / max(1e-12, (v * np.abs(np.exp(-base) - np.exp(-rest - t))).sum())))
         if "right" in p and p["says"].startswith("nearer as"):  # (tune_gap's doubt of a crown read a quarter off: a wall stops light or it does not)
             p["says"] = "NEARER the pictures"
-        say(f"    {x}: " + (f"{pc(p['right'][0], 0)}% ({pc(p['right'][1], 0)} to {pc(p['right'][2], 0)}), {p['says']}; {pc(p['err'][0])} -> {pc(p['err'][1])} over {p['n']:,} patches" if "right" in p else f"moves next to nothing ({p.get('n', 0)} patches)") + (f"; {TG.three(r['all patches']['shift'])}" if "shift" in r.get("all patches", {}) and isinstance(r["all patches"]["shift"], dict) else f"; {100 * (r['all patches']['now'] - r['all patches']['was']):+.2f} points" if "now" in r.get("all patches", {}) else "") + f"; lost {pc(o['lost'], 0)}%; wrong left {pc(o['left'], 0)}%.")
+        say(f"    {x}: " + (f"{pc(p['right'][0], 0)}% ({pc(p['right'][1], 0)} to {pc(p['right'][2], 0)}), {p['says']}; {pc(p['err'][0])} -> {pc(p['err'][1])} over {p['n']:,} patches" if "right" in p else f"moves next to nothing ({p.get('n', 0)} patches)") + (f"; {TG.three(r['all patches']['shift'])}" if "shift" in r.get("all patches", {}) and isinstance(r["all patches"]["shift"], dict) else f"; {100 * (r['all patches']['now'] - r['all patches']['was']):+.2f} points" if "now" in r.get("all patches", {}) else "") + f"; lost {pc(o['lost'], 0)}%; wrong left {pc(o['left'], 0)}%{'' if z is None else f' (all thinned alike to let as much by: {pc(z[0], 0)}% and {pc(z[1], 0)}%)'}.")
     E = TR.lawn(grid, G, A["foot"] | (A["hard"])) if grid else None; O["dropped"] = dropped
     if E is None:
         say("    (the grid does not say where the lawn is: the light on it is not told)"); return O
