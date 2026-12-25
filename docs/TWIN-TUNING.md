@@ -1640,4 +1640,7 @@ lidar-built.mjs, for as long as the bench has stood. So every map of the bench w
 (with no lidar at all: 6% of the lidar's houses solid, and 479 sq ft solid over 2 ft outside them, all of it seen). Rule 2 holds, there being nothing filled. Asked and left open: "too much of the outline is on no wall".
 NOT YET KNOWN, why a house walled along 75% is told to have too little wall: the judge counts any solid square the walks saw within 3 ft, the rule only wall seen 7.5 ft up within 6 ft along it (373 sq ft; 212 more were seen to
 END lower). To be measured before anything is changed, and not by letting out the 35%.
+(a) FIRST LOT, JUDGED (ins1; HARD): FAILS rule 1. The one house that counts (2,789 sq ft, walls seen along 81%) is 14% solid with the word off and on; nothing filled anywhere. With no lidar there was next to nothing to ASK (15 sq ft):
+its inside is taken for looked into. So (a) is NOT TAKEN on either lot. Rules 2 and 4 hold, there being nothing filled. THE CAUSE is measured next (inside_why.py: at the lidar's big houses, what stands along the outline and how high it
+was seen, and which look says the inside was seen into; ina2, ina1). Any cure is a new rule, and these two lots have then been looked at: it is to be shown on made-up yards first and said to be tuned on them.
 

@@ -3521,6 +3521,11 @@ def main():
                 k_ = k_[face_[a_[k_], b_[k_]]]; cams_.append((a_[k_], b_[k_], cr_[k_], cc_[k_]))
             if face_.any():
                 seen_ |= walked | (ground_all >= MIN_PTS) | plant_ground | l_deck | w_deck | flat_w | roofed_sq | opened
+                if os.environ.get("INSIDE_DUMP"):          # (the bench: what this step was given, a layer at a time, for inside_why.py to say why a house stays open; nothing is changed by it)
+                    part_ = {k_: IW.looked(CLOUD_MAP, i0, j0, W, H, ask_, up_, lambda *x_, g_=g_, **y_: sight_lines(*x_, **dict(y_, **g_)), CELL)[0] if high_.any() else np.zeros((H, W), bool)
+                             for k_, g_ in (("to_ground", dict(sky_reach=0.0, things=0.0)), ("to_sky", dict(reach=0.0, things=0.0)), ("to_things", dict(reach=IW.THING_M, sky_reach=0.0)))}
+                    np.savez_compressed(os.environ["INSIDE_DUMP"], i0=i0, j0=j0, own=mine_, up=up_.astype(np.float32), face=face_, solid=sol_, high=high_, low=low_, looks=nw.astype(np.int32), walked=walked, ground=ground_all >= MIN_PTS, plant=plant_ground,
+                                        deck=l_deck | w_deck | flat_w, roofed=roofed_sq, opened=opened, **part_)
                 off_ = erased_squares(edits, i0, j0, W, H)
                 inside_sq, rings_, no_ = IW.fill(face_, sol_, seen_ & ~face_ & ~sol_, solid_sq | off_, CELL, tuple(np.concatenate(x_) for x_ in zip(*cams_)) if cams_ else None, low=low_)
                 # AS HIGH AS THE WALLS ROUND IT WERE SEEN, the middle of the nine nearest: a built cell over STRUCT_TOP_M (13 ft) is never put down, so under a second storey the lid stands too low, and never

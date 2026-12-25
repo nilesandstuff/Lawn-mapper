@@ -50,6 +50,7 @@ one() {
   [ -n "$FAR" ] || return 0; rm -f "$D/plants-far.json"; { export TUNE_NEW="castreach=${FAR%%:*} plantfar=9999 $TUNE_NEW"; python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants-farther.json" --lidar "$LF"; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1
   [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$D/plants-map.json"; return 0
 }
+rm -f m1-inside.npz; [ -n "$LID" ] && export INSIDE_DUMP=m1-inside.npz
 export FAR; export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'
 for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
 # sky=<places>:<cm bare>:<cm in leaf>: the walks' plants and the lidar's crowns shaved by what the photos see straight through to the sky (sky_open.py layer), as S4 does
@@ -63,6 +64,7 @@ python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar "$
 rm -f m1-laid.txt; for D in $DIRS; do grep -qE '"by": ?"the walks together"' "raw-${D#m1-}/onref.json" 2>/dev/null && ! grep -qE '"(refused|out)": ?true' "raw-${D#m1-}/onref.json" && echo "${D#m1-}" >> m1-laid.txt; done
 node scan/tools/ground-fix.mjs "$F/surfaces-map.json" "$BUILTF" --laid m1-laid.txt | cut -c1-890
 [ -z "$LID" ] || node scan/tools/inside-judge.mjs "$F/structures.json" m1-lidar.json "$LID" | cut -c1-890
+[ -n "$LID" ] && [ -s m1-inside.npz ] && { python scan/tools/inside_why.py m1-inside.npz m1-lidar.json 2>&1 | cut -c1-890; cp m1-inside.npz "$OUT/"; }      # (why a house stays open)
 for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin square-tops.npz; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
 cp m1-lidar.json "$OUT/lidar-built.json" || true; for D in $DIRS; do [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$OUT/plants-${D#m1-}.json"; done
 echo "$DIRS" | tr ' ' '\n' | sed 's/^m1-//' > "$OUT/walks.txt"
