@@ -1504,6 +1504,11 @@ HARD besides: on the second lot the laying is right to 3 to 6 in at 80 in 100 BY
 AGAINST IT: on the first lot, where one end moved and the other was left, the ties are 2 to 5 in worse in the middle (12.0 -> 14.4, 25.9 -> 31.0). Parts left behind are still the first lot's whole trouble.
 MIND: with a quarter of its ties taken the laying as it is stands down on the first lot; with all of them, as the live update has them, it does not. So the same laying with all ties is looked at (lw1) before anything is live.
 
+WITH ALL ITS TIES (lw1, nw1; most of these ties the laying knew, so no proof by itself): the first lot's 908 stand 14.6 / 29.6 / 46.3 at the start, 5.8 / 28.8 / 48.3 as it was (lf1), 4.0 / 10.9 / 31.5 with bothsay;
+54% of the walking moved for 48, 6 of 8 walks for 5; and where one end was left, 10.2 / 19.2 / 33.4 for 11.1 / 33.0 / 49.9.
+LIVE from 2026-12-25 (walk_graph.py BOTH_SAY = True; TUNE_OLD=bothsay turns it back). MIND: the live update starts from where the map has the walks, laid already by earlier nights (6.0 / 18.5 / 39.5 in by its own ties
+that evening), so its gain is smaller than this table's.
+
 ### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
 THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
 HOW THICK A WALL IS DRAWN (surfaces.py wall_study, in every map update's log; across the wall, 10th to 90th percentile; second lot 51816049322 / first lot 51614662762):

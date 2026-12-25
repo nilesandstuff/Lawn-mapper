@@ -154,10 +154,10 @@ FAR_END = .35                   # a fifth of a part is not to be less sure than 
 FAR_IN, BORNE_OUT = 30., .8      # a part moved farther than this from today's (the real ones moved 3 to 21) is not moved on the photos' word alone: the upright things must come nearer too, by this
 ALL_HALVES_IN, SHARE = 8., .3                       # and the whole: how near its halves agree, how much of the walking is moved
 WALLS, WALLS_NEARER, WALLS_HALVES_IN = 200, .6, 6.          # the same by upright things alone, where there are no photos to ask
-# TWO WITNESSES THAT SAY THE SAME (2026-12-25; docs/TWIN-TUNING.md 6.70; word bothsay, off): on the first lot a part whose held-out photo ties stood 6 in apart for 18, on 88% of 17 bunches, and
+# TWO WITNESSES THAT SAY THE SAME (2026-12-25; docs/TWIN-TUNING.md 6.70; live; TUNE_OLD=bothsay turns it back): on the first lot a part whose held-out photo ties stood 6 in apart for 18, on 88% of 17 bunches, and
 # whose upright things stood nearer too, was left for having its ties in 3 places and not 4, and the walls were then asked as if there were no photos. Where BOTH say nearer, so much is
 # enough of each: bunches, spells, places; the walls' share of today's; and the two bars that go by today's error, let out to this (a map that is less wrong had made them stricter)
-BOTH_SAY, BOTH, BOTH_WALLS, BOTH_HALVES, BOTH_FAR = False, (4, 3, 2), .8, .9, .5
+BOTH_SAY, BOTH, BOTH_WALLS, BOTH_HALVES, BOTH_FAR = True, (4, 3, 2), .8, .9, .5
 
 
 def both_say():
@@ -1468,18 +1468,20 @@ def _faults(D, W, Z, many, K, truth, tr, old):
         return {n: v if n == "walks" else v[k] for n, v in Z.items()}
     k = np.ones(len(Z["wa"]), bool); k[one] = np.abs(t_[one] - np.median(t_[one])) < 15; k &= ~((Z["wa"] == 2) & (Z["wb"] == 2)); q, G = together(W, K, quiet, ties=without(k)); x = next(x for x in G["parts"] if x["walk"] == "3")
     assert not x["kept"] and x["why"] and sum(y["kept"] for y in G["parts"]) >= 4 and np.abs(_read(windows(q, 2), *tr[2][1:]) - _read(old[2], *tr[2][1:]))[:, :2].max() < 1e-9, x
+    was = os.environ.get("TUNE_OLD"); os.environ["TUNE_OLD"] = "bothsay"          # (d as the rule was before its two witnesses: d2 is what they change)
     # d. THE RULE ITSELF. First: every tie of a walk 4 ft off alike (a row of things all the same) agrees with the others of it, held out or not; nothing upright bears it out
     d = dict(bunches=40, spells=20, places=12, after=4., today=50., after80=7., today80=60., better=1., seen=2., walls=[300, 10.6, 10.2], ground=[900, 1., 1.8], halves=5., halves80=9., sure=1., sure80=1.5, moved=44.)
     for k, w, nearer in ((dict(), "bears that out", False), (dict(walls=[300, 6., 10.2]), "", True), (dict(moved=20.), "", True), (dict(moved=20., halves=31.), "halves", False), (dict(moved=20., sure80=20.), "far from any tie", False), (dict(moved=20., ground=[900, 2.5, 1.8]), "ground", False),
                          (dict(moved=3., after=5., today=4.), "no nearer", False), (dict(moved=9., after=9., today=11., after80=15., today80=18.), "hardly nearer", False), (dict(moved=3., after=3.8, today=4., after80=5., today80=5., halves=3., sure80=1.), "", False), (dict(bunches=4, spells=2, places=1, walls=[20, 1., 9.]), "too little", False), (dict(bunches=5, spells=4, places=3, moved=20.), "", True), (dict(bunches=5, spells=4, places=3, moved=20., better=.8), "too few|hardly nearer", False),
                          (dict(bunches=7, spells=3, places=4, moved=9., walls=[600, 5.8, 8.1]), "too few", False), (dict(bunches=0, moved=9., walls=[600, 4.5, 8.1]), "", True)):
         y, z = unproved(d | k); assert (any(v in y for v in w.split("|")) if w else not y) and z == nearer, (k, y, z)
-    # d2. TWO WITNESSES (word bothsay): off, all as above; on, a part they both bring nearer is moved on fewer ties, and one the walls do not is not
-    few_ = dict(bunches=17, spells=6, places=3, after=6.1, today=17.6, after80=9., today80=30., better=.88, walls=[4178, 4.6, 6.9], moved=20., halves=9.5, sure80=6.5); was = os.environ.pop("TUNE_NEW", None)
-    assert "too few" in unproved(d | few_)[0]; os.environ["TUNE_NEW"] = "bothsay"
+    # d2. TWO WITNESSES (TUNE_OLD=bothsay turns it off): on, a part they both bring nearer is moved on fewer ties, and one the walls do not is not
+    few_ = dict(bunches=17, spells=6, places=3, after=6.1, today=17.6, after80=9., today80=30., better=.88, walls=[4178, 4.6, 6.9], moved=20., halves=9.5, sure80=6.5)
+    assert "too few" in unproved(d | few_)[0]; os.environ.pop("TUNE_OLD")
+    assert unproved(d | dict(bunches=7, spells=3, places=4, moved=9., walls=[600, 5.8, 8.1])) == ("", True)          # (too few in d)
     for k, w in ((dict(), ""), (dict(walls=[4178, 6.4, 6.9]), "too few"), (dict(places=1), "too few"), (dict(better=.5), "too few"), (dict(halves=17.), "halves"), (dict(sure80=9.), "far from any tie"), (dict(ground=[900, 2.5, 1.8]), "ground")):
         y = unproved(d | few_ | k); assert (w in y[0] if w else y == ("", True)), (k, y)
-    os.environ.pop("TUNE_NEW"); os.environ.update({"TUNE_NEW": was} if was is not None else {})
+    os.environ.update({"TUNE_OLD": was} if was is not None else {})
     # e. THE NEXT NIGHTS. Three walks laid together, today's placing of them that night's; a fourth comes. It is moved on to them and they hardly stir, heights and all; then nothing is left to do
     Z = many; three = [0, 1, 3]; g = np.isin(Z["wa"], three) & np.isin(Z["wb"], three); T = without(g, Z); U = []
     for i in range(4):
