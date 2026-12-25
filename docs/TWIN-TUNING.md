@@ -1597,3 +1597,16 @@ THE RULE, WRITTEN BEFORE ANY RUN; each lot by itself:
 - THE TWIN'S GUTTERS (second lot; 3 gutters and 40 ft, else NOT TOLD): height 6 / 10 in, place 8 / 12 in; in the twin's empty air 1 ft in 10 at most.
 - Height, how far out and ridge are judged apart. A pass changes no map: it says a step that sets a roof's edge by the sky is worth designing.
 RUNS: bt2p, bt1p (starts), bt2k0, bt2k1, bt1k1, bt1k2 (laid); e1 (second lot), e2 (first).
+
+RESULT OF (c), BOTH LOTS CLOSED (e1, e2, 2026-12-25). HARD:
+| | wall asked | called a building | edge found on buildings | on walls moved |
+|---|---|---|---|---|
+| second lot | 209 ft, 27 walls | 164 ft | 0 ft | 0 |
+| first lot | 196 ft, 25 walls | 162 ft | 1 ft | 1 |
+So by the rule no roof edge is made of the sky. The line and the gutters: NOT TOLD (no line to judge).
+WHY, by what the looks at those walls say: the photo's sky could not be read in 56% / 36% of them, no sky over the wall in 14% / 32%, something standing above the wall in 22% / 26%; sky at the edge in 7% / 6%. And that sky
+mostly from looks all as steep, which say how high and not how far out (26 / 43 ft), and are no better than the same walls moved 4.5 and 6 ft (18 / 38 ft).
+AND BEFORE ALL OF IT: the walks hold only about 200 ft of wall of 6.5 ft and up on each lot. What is short is wall, and looks up at it.
+SPECULATION: photos taken along the walls with the phone tipped up would do it (made-up walks of that kind passed 27 of 30). That is a thing to ask of a walk, not a rule to let out.
+STARTS OF (b), bt2p and bt1p, by the trail alone: the second lot 4 of 5 walks (one kept no trail), 83% of the walking, 98.8 / 299.3 / 396.5 in off where the corners have them; the first lot 10 of 10, 94.3 / 193.7 / 400.2 in,
+two of them (1795728070119, 1795720228639) about 30 ft out, which is the end of the photo ties' reach. No corner leaked in.
