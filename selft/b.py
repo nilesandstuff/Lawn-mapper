@@ -8,3 +8,5 @@ r=np.random.default_rng(1); P=np.c_[r.uniform(-30,30,(3000,2)),np.zeros(3000)]; 
 np.savez(d+'/t.npz',walks=np.array(['1','2']),wa=np.zeros(3000,int),wb=wb,ta=r.uniform(5,190,3000),tb=r.uniform(5,190,3000),Pa=P,Pb=P,wild=3.,sd=np.zeros((3000,3)))
 B.main(d+'/t.npz',d+'/b.npz',int(sys.argv[1]) if len(sys.argv)>1 else 0,[d+'/raw-1',d+'/raw-2'])
 a,b=np.load(d+'/t.npz'),np.load(d+'/b.npz'); print(len(a['wa']),len(b['wa']),float(a['wild']),(b['wa']!=b['wb']).all(),b['sd'].shape)
+X=np.array([[-20.,-20],[-20,3],[4,-9],[4,9],[np.nan,1]]); k=B.tiles(X); assert (k[:4]>=0).all() and len(set(k[:4]))==4 and k[4]==-1
+of=B.shares(B.tiles(P[:2500,:2])); assert len(of)>=100 and sorted(set(of.values()))==[0,1,2,3],len(of); print('tiles',len(of))
