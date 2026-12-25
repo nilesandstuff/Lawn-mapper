@@ -275,6 +275,12 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
 fi
 GRAPH=""
 for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
+  [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "made=<map>+<map>.. clean=<run> tie=<run>"; exit 1; }
+  python -I scan/tools/tune_dots.py --selftest | tail -1; node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; F=()
+  for M in ${MADE//+/ }; do node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" && F+=("$M=maps-$M/mapcloud.bin"); rm -f "got/maps-$M.tar"; done
+  python -I scan/tools/tune_dots.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]}" 2>&1 | cut -c1-890; exit 0
+fi
 if [ "$WHAT" = saves ]; then   # which save the walks are tied to, and what lies past its line (map-saves.mjs); made=<map name>
   npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
   node scan/tools/twin-r2.mjs parts "$PACK" m1 meta.json | tail -1; node scan/tools/lidar-built.mjs m1 m1-lidar.json | cut -c1-200
