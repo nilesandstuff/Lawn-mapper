@@ -25,3 +25,4 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 21:20 mk72b.sh: ins2c, ins1 (judge mended)
 - 21:58 ins2c judged: lot 2 fails rule 1; ins1 running (51852752853); join workflow: cause 1 of 2 back
 - 22:35 iny.sh: ina1 ina2 (why a house stays open)
+- 23:22 inc1 inc2: whose ground cells stand in a house
