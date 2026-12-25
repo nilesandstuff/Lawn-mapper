@@ -24,6 +24,7 @@ on:
     branches: [claude/resume-previous-session-y94slo]
     paths:
       - 'public/shade/structures.js'
+      - 'public/shade/naip.js'
       - 'public/shade/canopy.js'
       - 'public/shade/grid.js'
       - 'public/shade/ground.js'

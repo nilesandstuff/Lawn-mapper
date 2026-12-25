@@ -139,20 +139,6 @@ export const PROPOSALS = {
       ['shade/structures.js', '  if (!cols?.n) return 0;\n  const { w, h } = grid;', '  if (!cols?.n) return 0;\n  nameOverlap(cols, grid, cellOf, { shift });\n  const { w, h } = grid;'],
     ],
   },
-  cloudphoto: {
-    why: 'a summer photo with nothing in it (a cloud: every square the same green) is passed over for the next nearest frame',
-    edits: [
-      ['shade/naip.js', 'async function readFrame(bbox, w, h, { flownMs, fetchFn, decodePng, timeoutMs }) {', `/** Is there nothing to tell apart in this reading? A cloud over the frame reads the same everywhere (0.04 from its 5th to its 95th in a hundred; a yard with a roof and a tree 0.3 to 0.6). */
-export function featureless(green, least = 0.1) {
-  const v = Float32Array.from(green).filter(Number.isFinite).sort();
-  return !v.length || v[Math.floor(0.95 * (v.length - 1))] - v[Math.floor(0.05 * (v.length - 1))] < least;
-}
-
-async function readFrame(bbox, w, h, { flownMs, fetchFn, decodePng, timeoutMs }) {`],
-      ['shade/naip.js', '  const frame = pickFrame(items, ring, flownMs);\n  if (!frame) return null;\n', '  let first = null;\n  for (let go = 0; go < 4 && items.length; go++) {\n  const frame = pickFrame(items, ring, flownMs);\n  if (!frame) break;\n  items.splice(items.indexOf(frame), 1);\n'],
-      ['shade/naip.js', "  if (out) out.frame = { id: frame.id, date: new Date(frame.date).toISOString().slice(0, 10), source: 'planetary-computer' };\n  return out;\n", "  if (out) out.frame = { id: frame.id, date: new Date(frame.date).toISOString().slice(0, 10), source: 'planetary-computer' };\n  if (out && !featureless(out)) return out;\n  first = first || out;\n  }\n  return first; // nothing but even frames (a lot of one kind of ground): the nearest, as before\n"],
-    ],
-  },
   flatlow: {
     why: 'a low top whose returns lie on one plane is a structure (a shed, a porch), not a tree, whatever the photo says',
     edits: [
@@ -302,20 +288,14 @@ export async function selftest() {
   const fetchFn = async (u, i) => (i?.method === 'POST'
     ? { ok: true, json: async () => ({ features: [['cloud', '2020-05-01'], ['clear', '2019-07-01']].map(([id, d]) => ({ id, geometry: world, properties: { datetime: d, gsd: 0.6 } })) }) }
     : { ok: true, arrayBuffer: async () => new Uint8Array([/item=clear/.test(u) ? 1 : 0]).buffer });
-  const took = {};
-  for (const names of [[], ['cloudphoto']]) {
-    const { dir, done } = shadeWith(names);
-    try {
-      const { greenOver } = await import(pathToFileURL(join(dir, 'shade', 'naip.js')).href), { gridOver } = await import(pathToFileURL(join(dir, 'shade', 'grid.js')).href);
-      took[names.length] = (await greenOver(gridOver(where.box, 1, where.lat), { flownMs: Date.UTC(2020, 3, 1), fetchFn, decodePng })).frame.id;
-    } finally { done(); }
-  }
-  ok(took[0] === 'cloud' && took[1] === 'clear', `the photo: ${took[0]} off, ${took[1]} on`);
+  const { greenOver } = await import(new URL('../../public/shade/naip.js', import.meta.url).href), { gridOver } = await import(new URL('../../public/shade/grid.js', import.meta.url).href);
+  const took = (await greenOver(gridOver(where.box, 1, where.lat), { flownMs: Date.UTC(2020, 3, 1), fetchFn, decodePng })).frame.id;
+  ok(took === 'clear', `the photo under a cloud is passed over: ${took}`);      // (the site's own way since 2026-12-25, SHADE-FINDINGS 41; a trial here before)
 
   /* THE LAST ECHO: more light through the crown, the house as solid as it was. */
   const last = await run(['lastecho'], rows, where);
   ok(mean(last) > mean(site) + 0.1 && light(last, at(12, 11)) === light(site, at(12, 11)), `the last echo: ${mean(site).toFixed(3)} off, ${mean(last).toFixed(3)} on`);
-  console.log(`lidar-public selftest: ok. Light through the made-up crown ${mean(site).toFixed(3)}; half its pulses named 17 and 18: ${mean(dropped).toFixed(3)} as now, ${mean(heard).toFixed(3)} with overlap18. The shed: ${n(thinSite, shed, 4)} of ${shed.length} columns a structure (${n(thinSite, shed, 2) + n(thinSite, shed, 3)} a tree), ${n(flat, shed, 4)} with flatlow. The photo: ${took[0]}, ${took[1]} with cloudphoto. lastecho ${mean(last).toFixed(3)}.`);
+  console.log(`lidar-public selftest: ok. Light through the made-up crown ${mean(site).toFixed(3)}; half its pulses named 17 and 18: ${mean(dropped).toFixed(3)} as now, ${mean(heard).toFixed(3)} with overlap18. The shed: ${n(thinSite, shed, 4)} of ${shed.length} columns a structure (${n(thinSite, shed, 2) + n(thinSite, shed, 3)} a tree), ${n(flat, shed, 4)} with flatlow. The photo: ${took}. lastecho ${mean(last).toFixed(3)}.`);
 }
 
 async function main(argv) {
@@ -330,7 +310,7 @@ async function main(argv) {
     try {
       let green = null;
       if (opt('green', 'no') === 'yes') {
-        const kept = `${boxFile}.green${String(opt('try', '')).includes('cloudphoto') ? '2' : ''}.f32`; // the summer photo, read once for a box
+        const kept = `${boxFile}.green.f32`; // the summer photo, read once for a box
         if (existsSync(kept)) { const g = readFileSync(kept); green = new Float32Array(g.buffer.slice(g.byteOffset, g.byteOffset + g.byteLength)); }
         else { green = await photoFor(where.box, where.lat, dir); if (!green) throw new Error('the summer photo did not answer'); writeFileSync(kept, Buffer.from(green.buffer, green.byteOffset, green.byteLength)); }
       }
