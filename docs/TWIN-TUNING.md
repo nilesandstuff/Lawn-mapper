@@ -1269,3 +1269,12 @@ HOW IT WILL BE READ:
   8. A fault that is mostly "the thing stands" is parked: only pictures looked at, or a day without snow, would tell.
   9. Whatever is changed is a switch with a way back, the shade map's own checks and the light at 27, 45 and 65 degrees before and after, and the features session told before it is live.
 WHAT IT CAN BE WORTH: not known. Phantom light is counted along lines at which the pictures look, not over the lawn; the lawn's own sun, before and after, is printed for that.
+THE SECOND READER (made-up lots; before any real number was read). Mended:
+- the pictures' fault was charged to the laying: right walls a fifth misread as sky were called "the top cell" in 3 of 3 lots (now 2 of 8, so not gone);
+- half of the pieces of right walls were called "the top cell", only because the tool's columns are darker than metre cells (now none of 56);
+- a pale wall was called PLANT in 6 of 6 (now 1 of 6 on right walls, but still 1 to 4 of 6 on walls laid by fuse.js's rule);
+- the lock box's pictures leaked into two of the cures' numbers; the height of "2 ft and more inside" was a false word.
+Held: 30 other right, near, tilted and refused-block trials name nothing; fuse.js's own fusing is repeated to 5e-7 over 7,778 cells; the bounds held the truth in 61 of 64.
+SO THE RULE IS MADE STRICTER, still before the runs:
+  3b. A CURE MUST BEAT PLAIN THINNING. Letting the same light through all walls alike already goes the pictures' way 74 to 79%. So a cure passes only if its true wall lost and its wrong light left, together, are better than those of the same walls thinned alike, printed beside it. (The half rule alone was no better than thinning in 14 of 16 made-up lots.)
+  6b. PLANT at "67% a metre" is not believed: a pale wall and one drawn too wide read so too. If part 3 says TOO WIDE for all of them, PLANT is not believed at all, and the width is the question.
