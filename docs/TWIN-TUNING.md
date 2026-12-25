@@ -1492,6 +1492,18 @@ written above stands, read on shares 0 and 1 of each lot put together (lu/lv: as
 THE RULE CHANGED BEFORE ANY `bothsay` RESULT WAS SEEN: on the first lot ONE tile of 18 ft holds 495 of the 897 ties (28 hold any), so share 0 takes over half of them away and the laying as it is stands
 down (lu10: nothing believed). That says how much hangs on that one spot; it does not judge the word. The first lot is read on shares 1 and 2 (some 134 ties each), the second on 0 and 1.
 
+THE RUNS (lu, lv; nu, nv), the kept-back ties at the start / as it is / bothsay, 50 / 80 / 95 in 100, in:
+| | ties | start | as it is | bothsay |
+|---|---|---|---|---|
+| first lot, share 1 | 189 | 11.3 / 19.2 / 35.5 | stands down: the start | 8.0 / 17.3 / 30.3 |
+| first lot, share 2 | 107 | 24.1 / 38.2 / 56.7 | stands down: the start | 14.0 / 32.1 / 39.8 |
+| second lot, share 0 | 165 | 20.4 / 27.5 / 45.3 | 3.9 / 5.8 / 6.9 | 3.9 / 5.8 / 6.9 |
+| second lot, share 1 | 121 | 12.1 / 25.1 / 36.2 | 1.9 / 3.2 / 6.8 | 2.0 / 3.2 / 6.8 |
+THE RULE IS MET: the first lot put together 14.3 / 30.0 / 47.5 -> 10.3 / 23.9 / 37.2 (put together from the two rows by drawing lines between their percentiles, so good to an inch or so); the second not moved by 0.1 in.
+HARD besides: on the second lot the laying is right to 3 to 6 in at 80 in 100 BY TIES IT NEVER SAW, in tiles it had none in. That is the first proof of the laying that owes nothing to its own ties.
+AGAINST IT: on the first lot, where one end moved and the other was left, the ties are 2 to 5 in worse in the middle (12.0 -> 14.4, 25.9 -> 31.0). Parts left behind are still the first lot's whole trouble.
+MIND: with a quarter of its ties taken the laying as it is stands down on the first lot; with all of them, as the live update has them, it does not. So the same laying with all ties is looked at (lw1) before anything is live.
+
 ### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
 THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
 HOW THICK A WALL IS DRAWN (surfaces.py wall_study, in every map update's log; across the wall, 10th to 90th percentile; second lot 51816049322 / first lot 51614662762):
