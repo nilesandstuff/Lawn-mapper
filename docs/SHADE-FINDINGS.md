@@ -2042,6 +2042,31 @@ when more of its columns are called evergreen than deciduous:
 Few crowns, noisy labels, many of them shrubs of 10-30 m2. Nothing changed
 in the rule: finding 7 found no better one, and it errs the cheap way.
 
+### 41. A summer photo under solid cloud was read as if it were a photo; the next nearest is read now (2026-12-25)
+
+Found by the core session on a public test square in Philadelphia. naip.js
+took the NAIP frame nearest the flight whatever was in it. Under solid cloud
+the green index is the same everywhere and low, so the low-structure check
+(33) had nothing to go by: 0 low structures there, 293 with the next frame
+(the core session's count, not repeated here).
+
+SEEN HERE: 225 squares of 160 m round that site, flight dated 2025-04; the
+2022-07-04 frame reads flat (5th to 95th percentile spread 0.03-0.05) on 5,
+and looked at, one of them is solid cloud. The next frame spreads 0.52-0.79.
+
+THE RULE: a spread under 0.1 is a photo with nothing in it. The next nearest
+is asked, never one of the same day (same cloud), three more at most; one
+that does not answer costs nothing; when all are alike the nearest stands.
+
+DOES IT PASS OVER GOOD PHOTOS? On every NAIP frame of 1 m or finer over the
+60 labelled lawns (591 frames, 2010-2025) the flattest reads 0.124, 1 in 100 under 0.185,
+half under 0.643: none passed over, so none read as solid cloud either. It is
+rare. Of 196 squares over Philadelphia one other changed: open river.
+
+NOT CAUGHT: cloud over part of a lot (a square at the edge of the same cloud
+read 0.113), or cloud shadow. Maps already saved keep the photo they were
+built with until they are next rebuilt; SHADE_BUILD is not raised for it.
+
 ## Speculation
 
 - FENCES (2026-10-27, IN USE, unmeasured; fences.js): drawn by the visitor
