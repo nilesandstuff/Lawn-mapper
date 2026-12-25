@@ -87,6 +87,8 @@ done
 FAR_TIES=""; [[ " ${TUNE_NEW:-} " =~ [,\ ]farties[,\ ] ]] && FAR_TIES=yes; [[ " ${TUNE_OLD:-} " =~ [,\ ]farties[,\ ] ]] && FAR_TIES=""
 timeout 60m python -I scan/tools/photo_ties.py "$WORK/ties.npz" "${P[@]}" ${FAR_TIES:+--again 1} 2>&1 | grep -v "^  walk" | tail -8 | cut -c1-700
 [ -f "$WORK/ties.npz" ] || { echo "THE WALKS LAID ON ONE ANOTHER: no ties; left as the map has them."; exit 0; }
+# (KEEP_BACK=yes, the bench: a quarter of the ties between walks taken out before anything is solved, to judge the whole by; ties_back.py)
+if [ -n "${KEEP_BACK:-}" ] && [ -n "${LAY_DRY:-}" ]; then BD=(); for W in "${IDS[@]}"; do BD+=("$WORK/raw-$W"); done; python -I scan/tools/ties_back.py "$WORK/ties.npz" "$WORK/back.npz" "${BD[@]}" || exit 0; fi
 # (the photos are what vouches for the rest: too few ties between walks, or too many that other ties of the same walks speak against, and it stands down)
 python -I -c 'import sys, numpy as np; z = np.load(sys.argv[1]); n = int((z["wa"] != z["wb"]).sum()); w = float(z["wild"]) if "wild" in z else 0.
 if n < 60 or w > 25: print(f"THE WALKS LAID ON ONE ANOTHER: {n} ties between walks, {w:.0f}% of those asked about found wrong: too weak; left as the map has them."); sys.exit(1)' "$WORK/ties.npz" || exit 0

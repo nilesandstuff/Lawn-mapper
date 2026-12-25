@@ -92,7 +92,7 @@ if [ "$WHAT" = plans ]; then
   GR=""; FR=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; from=*) FR="${w#*=}" ;; esac; done
   if [ -n "$GR" ]; then      # graph=<lay run> from=<the plans run it started from>: nothing placed again, the laying's whole result against its start by the ties (which it moved, which it left)
     [[ "$GR$FR" =~ ^[a-z0-9]{2,40}$ ]] || { echo "graph=<lay run> from=<plans run>"; exit 1; }
-    node scan/tools/tune-r2.mjs get got "ties-$T.npz" "plans-$FR.tar" "graph-$GR.tar" > /dev/null || exit 1; mkdir was; tar -xf "got/plans-$FR.tar" -C was; tar -xf "got/graph-$GR.tar"; mkdir -p plan-start plan-laid; IDS=(); P=was/plan-sized; [ -d was/plan-new ] && P=was/plan-new
+    node scan/tools/tune-r2.mjs get got "ties-$T.npz" "plans-$FR.tar" "graph-$GR.tar" > /dev/null || exit 1; mkdir was; tar -xf "got/plans-$FR.tar" -C was; tar -xf "got/graph-$GR.tar"; mkdir -p plan-start plan-laid; [ -f graph/back.npz ] && { cp graph/back.npz "got/ties-$T.npz"; echo "(judged by the ties this laying never knew of)"; }; IDS=(); P=was/plan-sized; [ -d was/plan-new ] && P=was/plan-new
     for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf - --wildcards '*/track-*' '*/live.json' 2> /dev/null; rm -rf got-raw; IDS+=("$W"); mkdir -p "plan-start/$W" "plan-laid/$W"
       cp "$P/$W/onref.json" "plan-start/$W/" 2> /dev/null; cp "graph/graph-$W.json" "plan-laid/$W/onref.json" 2> /dev/null; done
     echo "=============================================================="; python -I scan/tools/tie_plans.py "got/ties-$T.npz" . "start,laid" "${IDS[@]}" 2>&1 | grep -v "how far laid" | cut -c1-600; exit 0
@@ -117,7 +117,7 @@ if [ "$WHAT" = plans ]; then
 fi
 if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=(); FROM=""
-  for w in "$@"; do case "$w" in new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; esac; done      # (each walk starting where that run's plan-sized has it)
+  for w in "$@"; do case "$w" in keepback=yes) export KEEP_BACK=yes ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; esac; done      # (each walk starting where that run's plan-sized has it)
   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
@@ -127,7 +127,7 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
   echo "=============================================================="
   LAY_DRY=1 bash scan/tools/lay-walks.sh m1-lay "${DS[@]}"
   [ -s m1-lay/laid.txt ] || { echo "It stood down: nothing kept."; exit 0; }
-  rm -rf graph; mkdir graph; for D in "${DS[@]}"; do cp "$D/onref.json" "graph/graph-${D#m1-}.json"; done; cp m1-lay/graph/graph.json graph/; tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
+  rm -rf graph; mkdir graph; for D in "${DS[@]}"; do cp "$D/onref.json" "graph/graph-${D#m1-}.json"; done; cp m1-lay/graph/graph.json graph/; [ -f m1-lay/back.npz ] && cp m1-lay/back.npz graph/; tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = sky ]; then     # where the walks' photos see straight through to the sky (sky_open.py), judged by the twin's evidence of an earlier score run
   GRAPH=""; EV=""; KN=(); for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; selftest=yes) python -I scan/tools/sky_open.py --selftest 2>&1 | cut -c1-890 || exit 1 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done

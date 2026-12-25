@@ -1469,3 +1469,20 @@ either lot, nearer by half an inch or more on one, and moves no less of the walk
 RESULT (lr against lf, after the photos' laying): FAILS BY ITS OWN RULE. Second lot 13.2 in against 10.7, with 73% of the walking moved against 89%; first lot 17.9
 against 19.8, 48% and 48%. `eachsaid` STAYS OFF. HARD: the solve itself is as good from either start on the second lot (4.2 / 9.3 / 19.8 in against 4.2 / 9.1 / 20.0 by
 ties it never saw): what differs is which parts of the walks the laying dares to MOVE. A better start makes a part's gain smaller, so it is not "shown better" and is left.
+
+### 6.70 What the laying leaves behind (2026-12-25; runs mf, mr; then lb, lc)
+THE QUESTION: the solve is right to 4 to 6 in wherever it is asked, and on the first lot the laying moved 48% of the walking. lay-pick.mjs RECKONS the rest as standing
+where it stood; what it costs the walks beside it was never measured. (plans graph=<lay run> from=<plans run>, tie_plans.py: the ties by whether both ends were moved.)
+| | all ties, at the start | laid | both ends moved | one moved, one left: start / laid | neither |
+|---|---|---|---|---|---|
+| second lot (lf2) | 16.6 / 26.8 / 38.3 | 1.8 / 3.4 / 7.0 | 487 | 39 ties: 7.1 / 13.4 / 25.1, laid 3.4 / 5.8 / 15.9 | 0 |
+| first lot (lf1) | 14.6 / 29.6 / 46.3 | 5.8 / 28.8 / 48.3 | 412 | 400 ties: 17.1 / 35.3 / 44.8, laid 11.1 / 33.0 / 49.9 | 96 ties, 28.7 / 48.2 / 64.3 |
+HARD: leaving a part does not make it stand worse against the parts that move, but on the first lot 496 of 908 ties have an end left behind, and those are the whole
+of its error: at 80 in 100 the lot is as far out as it began. (Where both moved the laying saw the ties, so that column proves nothing.) From `eachsaid` starts (lr):
+second lot 3.9 / 8.1 / 11.6, for 1.8 / 3.4 / 7.0; first lot the same as without. That settles 6.69: off.
+WHY PARTS ARE LEFT, first lot, from the log: 17 bunches of ties at 6.1 in for 17.6 today, nearer on 88%, but in 3 places and not 4, so the walls were asked ALONE
+and stood at 0.67 of today's for a bar of 0.6. Two more bars go by today's error, so a start that is less wrong makes them stricter.
+THE TRIAL (word `bothsay`, off): where the photos' ties AND the upright things both say nearer, each may be fewer or weaker (walk_graph.py BOTH).
+JUDGED BY TIES THE LAYING NEVER KNEW OF: a quarter of the lot's 18 ft tiles gives up its ties before anything is solved (ties_back.py). lb: as it is. lc: bothsay.
+WRITTEN BEFORE THE RUNS: it goes live when, by the kept-back ties, the first lot is nearer by 2 in or more at 80 in 100, and neither lot farther by over half an inch
+at 50 or 80 in 100, or by over 2 in at 95.
