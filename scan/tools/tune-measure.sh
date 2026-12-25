@@ -100,7 +100,7 @@ if [ "$WHAT" = plans ]; then
     for P in now "$TWO"; do rm -f "raw-$W/onref.json"; echo "$W, $P:"; ON=(); SZ=$([ $P = sized ] && echo yes || echo no); TN=""; if [ -n "$NEWS" ]; then SZ=yes; [ $P = new ] && TN="${NEWS//+/ }"; fi
       if [ $P = new ] && [ -n "$REF" ]; then ON=("$REF"); fi; if [ -n "$LEFT" ]; then [ -f "left-refs/ref-$W.bin" ] || { echo "  no reference of the others: passed over"; continue; }; ON=("left-refs/ref-$W.bin"); fi
       if [ $P = new ] && [ -n "$SPOIL" ]; then node -e 'const f = require("fs"), p = process.argv[1], L = JSON.parse(f.readFileSync(p)), by = new Map(); for (const m of L.marks || []) if (m.map) { if (!by.has(m.id)) by.set(m.id, by.size); const a = 2.4 * by.get(m.id) + 0.7; m.map = [m.map[0] + 3.05 * Math.cos(a), m.map[1] + 3.05 * Math.sin(a)]; } f.writeFileSync(p, JSON.stringify(L)); console.log(`  (${by.size} corners each moved 10 ft)`);' "raw-$W/live.json"; fi
-      PLAN_SIZED=$SZ TUNE_NEW="$TN" node scan/tools/twin-onref.mjs --plan "raw-$W" "${ON[@]}" 2>&1 | cut -c1-330; mkdir -p "plan-$P/$W"; [ -f "raw-$W/onref.json" ] && cp "raw-$W/onref.json" "plan-$P/$W/onref.json"; done
+      PLAN_NOW="plan-now/$W/onref.json" PLAN_SIZED=$SZ TUNE_NEW="$TN" node scan/tools/twin-onref.mjs --plan "raw-$W" "${ON[@]}" 2>&1 | cut -c1-330; mkdir -p "plan-$P/$W"; [ -f "raw-$W/onref.json" ] && cp "raw-$W/onref.json" "plan-$P/$W/onref.json"; done
     if [ -n "$NEWS" ]; then mv live-was.json "raw-$W/live.json"; fi
   done
   echo "=============================================================="

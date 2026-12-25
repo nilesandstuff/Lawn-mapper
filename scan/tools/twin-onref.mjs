@@ -28,8 +28,8 @@
  */
 import { copyFileSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { decodeRef, place, sameFix } from '../lib/walkref.js';
-import { keepPlan, placeOnShape, compose, placeByShape, spokenOn, closingOf, SPOKEN, CLEAR, GROSS_M, WIN_M } from '../lib/refkeep.js';
+import { decodeRef, place, sameFix, shapeFix, spokenFor, voxel } from '../lib/walkref.js';
+import { keepPlan, placeOnShape, compose, invert, placeByShape, spokenOn, closingOf, SPOKEN, CLEAR, GROSS_M, WIN_M } from '../lib/refkeep.js';
 import { twinPoints } from './reference-build.mjs';
 import { BUCKET, readObject } from './twin-r2.mjs';
 import { fitOf } from './walk-fit.mjs';
@@ -441,20 +441,38 @@ async function placeIt(dir, refFile, plan) {
 /** Of matched stretches, those another one near by in the same part of the walk puts in the same place. */
 export const borneOut = (ok) => ok.filter((w) => ok.some((x) => x !== w && x.k === w.k && Math.abs(x.c - w.c) <= 2 * WIN_M && sameFix(x.T, w.T, w.part.stand[w.part.stand.length >> 1])));
 
+/** (word asked, the bench) EACH STRETCH ASKED BY ITSELF: where both looked, the same thing in how many of the squares, where the whole walk's place has it, where another placing
+ *  has it (today's onref.json, PLAN_NOW) and in the best place anywhere. Says whether a stretch far off could have been known for one. Shares and distances alone, nothing of where. */
+export function askedAll(ref, wins, breaks, today = null, log = (l) => console.log(l)) {
+  const l3 = (a) => { const o = []; for (let i = 0; i + 2 < a.length; i += 3) o.push([a[i], a[i + 1], a[i + 2]]); return o; }, had = { stand: l3(ref.stand), ground: l3(ref.ground) };
+  const J = (() => { try { return JSON.parse(readFileSync(today, 'utf8')); } catch { return null; } })(), at = J ? nearestOf(J.windows, J.fallback) : () => null, back = invert({ ...(ref.P || { theta: 0, tx: 0, ty: 0 }), s: 1 }), out = [];
+  const said = (part, T, tz) => { const put = (l) => voxel(l.map((p) => { const q = place(T, p[0], p[1]); return [q[0], q[1], p[2] + (tz || 0)]; })), S = spokenFor({ stand: put(part.stand), ground: put(part.ground) }, had); return { n: S.yes + S.no, share: S.share }; };
+  const from = (part, T) => { const f = shapeFix(ref, part, { prior: { T, searchM: 0.5, searchDeg: 1 }, step: 1, lead: 0, gate: 0, standGate: 0 }); return f.T ? { T: f.T, ...said(part, f.T, f.tz) } : null; };
+  for (const w of wins) {
+    const mid = w.part.stand[w.part.stand.length >> 1]; if (!mid) continue;
+    const M = at(w.c), here = w.T ? { T: w.T, ...said(w.part, w.T, w.f?.tz) } : null, now = M ? from(w.part, compose(back, M)) : null, f = shapeFix(ref, w.part, { rivals: true, lead: 0, gate: 0, standGate: 0 });
+    const any = (f.rivals || []).slice(0, 4).map((r) => ({ T: r.T, ...said(w.part, r.T, r.tz) })).sort((a, b) => b.share - a.share)[0] || null;
+    const gap = (a, b) => { if (!a || !b) return null; const p = place(a.T, mid[0], mid[1]), q = place(b.T, mid[0], mid[1]); return { ft: Math.hypot(p[0] - q[0], p[1] - q[1]) * FT, deg: Math.abs((((a.T.theta - b.T.theta) * 180) / Math.PI + 540) % 360 - 180) }; };
+    out.push({ c: w.c, k: w.k, how: w.how, here, now, any, hn: gap(here, now), an: gap(any, now) });
+  }
+  const s = (x) => (x ? `${Math.round(100 * x.share)}%/${x.n}` : '-'), g = (x) => (x ? `${x.ft.toFixed(0)}ft ${x.deg.toFixed(0)}d` : '-');
+  log(`    EACH STRETCH ASKED (jumps at ${breaks.map((b) => Math.round(b * FT)).join(', ') || 'none'} ft): ft walked: held by | the whole's place | today's | the best anywhere | whole to today | best to today`);
+  for (const o of out) log(`      ${Math.round(o.c * FT)}: ${/whole/.test(o.how) ? 'W' : /before/.test(o.how) ? 'B' : 'N'}${o.k} | ${s(o.here)} | ${s(o.now)} | ${s(o.any)} | ${g(o.hn)} | ${g(o.an)}`);
+  return out;
+}
+
 /** A walk looked for on the map's reference by its shape alone (BY_SHAPE). over: how well it is spoken for where its corners have it, to be beaten. -> true: onref.json written */
 function shapeAlone(dir, ref, live, why, over = 0) {
   const marks = (live.marks || []).filter((m) => m?.ar && m?.map && m.kind !== 'check' && Number.isFinite(m.odo)), breaks = trackBreaks(trackRecs(dir));
   console.log(`  LOOKED FOR BY ITS SHAPE ALONE (${why}):`);
   const res = placeByShape(ref, twinPoints(dir), { marks, breaks, log: (l) => console.log(l) });
-  /* (word nochain, a bench trial, 2026-12-25) A STRETCH MATCHED FROM THE ONE BESIDE IT, NOT FROM THE WHOLE WALK'S PLACE, may move 3 ft on every 49 ft walked, with nothing that adds it up: lawn lies on lawn, and one walk of the
-     first lot crept 44 ft away so in 450 ft (docs/TWIN-TUNING.md 6.66). The phone's own path wanders inches there. So such a stretch places nothing, and goes by the nearest the whole's place holds, loose */
-  const crept = stepOn(false, 'nochain') ? res.windows.filter((w) => w.T && w.how === 'the stretch before').length : 0, ok = res.windows.filter((w) => w.T && !(crept && w.how === 'the stretch before'));
-  if (crept) console.log(`    ${crept} stretches matched only from the one beside them: not used.`);
+  const ok = res.windows.filter((w) => w.T);
+  if (stepOn(false, 'asked')) askedAll(ref, res.windows, breaks, process.env.PLAN_NOW);
   const told = res.parts.filter((p) => !p.why), S = { yes: told.reduce((a, p) => a + p.yes, 0), no: told.reduce((a, p) => a + p.no, 0) };
   if (!ok.length) return false;
   if (S.yes / Math.max(1, S.yes + S.no) < over + (stepOn(SHAPE_FIRST, 'shapefirst') ? 0 : CLEAR)) { console.log('    no better spoken for there than where its corners have it: left with them.'); return false; }
   /* A STRETCH THAT NO OTHER BEARS OUT carries nothing, and the rest are HELD TOGETHER as the walks by their corners are (2026-12-25: on the first lot one photo tie in
-     twenty stood 11 ft or more apart by the shape and 4 ft by the corners; that lone wrong stretches did it was a guess, and the bench said no: runs of them had crept, above) */
+     twenty stood 11 ft or more apart by the shape and 4 ft by the corners; that lone wrong stretches did it was a guess, and the bench said no: docs/TWIN-TUNING.md 6.69) */
   const fine = borneOut(ok), alone = ok.length - fine.length;
   if (fine.length < 2) { console.log('    no two stretches of it bear each other out: left.'); return false; }
   const P = { ...(ref.P || { theta: 0, tx: 0, ty: 0 }), s: 1 }, h = heldTogether(fine.map((w) => ({ c: w.c, M: compose(P, w.T) })), dir), at = nearestOf(h.windows);
