@@ -159,4 +159,34 @@ assert.equal(heldBy('groundalone,bytime'), 'time'); assert.ok(aloneOf('hold grou
   await assert.rejects(lidarOf('a', { rowOf, read: from({ main: Buffer.from('cut short') }) }), 'a file that does not open');
   assert.equal(flownOf({ lidar: { flown: { start: Date.UTC(2015, 3, 2), mid: Date.UTC(2015, 3, 9), end: null } } }), '2015-04'); assert.equal(flownOf({ at: '2026-01-01' }), null);
 }
+// THE BENCH'S PRETENDED LOTS (2026-12-25): the lidar's houses taken out and nothing else; the judge, on made-up maps good and bad; and no lidar at all writes no ground anybody could believe
+{
+  const { withoutHouses } = await import('../tools/lidar-built.mjs'), { judge, said } = await import('../tools/inside-judge.mjs'), enc = (a) => deflateSync(Buffer.from(a)).toString('base64'), un = (x) => new Uint8Array(inflateSync(Buffer.from(x, 'base64')));
+  const W = 60, H = 50, fill = (m, x0, x1, y0, y1, v) => { for (let r = y0; r < y1; r++) for (let c = x0; c < x1; c++) m[r * W + c] = v; return m; }, zero = () => new Uint8Array(W * H);
+  // a house of 30 x 24 and one of 12 x 12, a shed of 6 x 6
+  const lk = fill(fill(fill(zero(), 5, 35, 5, 29, 1), 45, 57, 5, 17, 1), 45, 51, 40, 46, 4), lt = lk.map((k) => (k === 1 ? 50 : k ? 22 : 0)), lid = { cellM: 0.3048, i0: 0, j0: 0, w: W, h: H, kinds: enc(lk), tops: enc(lt), vtops: enc(fill(zero(), 0, 60, 0, 50, 90)), ground: 'the ground', groundBaseM: 7 };
+  const { file, gone } = withoutHouses(lid); assert.equal(gone, 30 * 24 + 144); assert.deepEqual([file.vtops, file.ground, file.groundBaseM, file.w], [lid.vtops, lid.ground, 7, W], 'its ground and its plants stay');
+  assert.deepEqual([un(file.kinds).filter((k) => k === 1).length, un(file.kinds).filter((k) => k === 4).length, un(file.tops).filter((t) => t > 0).length], [0, 36, 36], 'the shed stays, with its top'); assert.equal(un(lid.kinds)[10 * W + 10], 1, 'the true file is not touched');
+  const str = (k, b) => ({ i0: 0, j0: 0, w: W, h: H, kinds: enc(k), tops: enc(k.map((v) => (v === 4 ? 26 : 0))), ...(b ? { builtNotSeen: enc(b) } : {}) });
+  // a ring of wall alone; the same filled; the same with a yard of 100 sq ft filled outside; a map of nothing
+  const ring = fill(fill(zero(), 7, 33, 7, 27, 4), 8, 32, 8, 26, 0), whole = fill(zero(), 7, 33, 7, 27, 4), by = fill(zero(), 8, 32, 8, 26, 1);
+  const a = judge(str(ring), lid), b = judge(str(whole, by), lid), c = judge(str(fill(whole.slice(), 45, 55, 25, 35, 4), fill(by.slice(), 45, 55, 25, 35, 1)), lid), d = judge(str(zero()), lid);
+  assert.deepEqual([a.within, a.withinSolid, a.houses.map((x) => x.sqft)], [26 * 20 + 64, 26 * 20 - 24 * 18, [520, 64]]); assert.ok(b.withinSolid === 520 && b.withinByWalls === 432 && b.houses[0].solid === 1 && b.houses[1].solid === 0 && b.outside === 0 && Math.abs(b.topsUnderM - 2.4) < 1e-9);
+  assert.deepEqual([c.outside, c.outsideByWalls, d.withinSolid, d.outside], [100, 100, 0, 0], 'a yard filled in shows, and so does a map of nothing'); assert.match(said(c, 'none'), /SOLID MORE THAN 2 FT OUTSIDE THEM 100 sq ft, of it filled by the walls round it 100/);
+  // walls seen: the ring has them along its house, the map of nothing nowhere, and the house nobody walked round (the 12 x 12) none
+  assert.ok(a.houses[0].walled === 1 && a.houses[1].walled === 0 && d.houses[0].walled === 0, 'walls seen along a house'); const half = fill(zero(), 7, 33, 7, 8, 4); assert.ok(judge(str(half), lid).houses[0].walled > .25 && judge(str(half), lid).houses[0].walled < .45);
+  // THE STRIP BETWEEN TWO HOUSES filled whole, its eaves over it from both sides: the 2 ft let go hid it (0 sq ft of an 8 ft strip with 2 ft eaves), so it is counted by itself; the same past one house alone is not between two
+  for (const [gap, eave, n] of [[6, 1, 4], [6, 2, 2], [8, 2, 4], [12, 2, 8]]) {
+    const lk2 = fill(fill(zero(), 2, 18 + eave, 5, 35, 1), 18 + gap - eave, 50, 5, 35, 1), o = judge(str(fill(zero(), 4, 48, 7, 33, 4), fill(zero(), 18, 18 + gap, 7, 33, 1)), { ...lid, kinds: enc(lk2), tops: enc(lk2.map((v) => v * 50)) });
+    assert.deepEqual([o.byWallsBetween, o.byWallsPast], [n * 26, n * 26], `a strip of ${gap} ft, eaves of ${eave}`); if (gap === 8) assert.equal(o.outsideByWalls, 0, 'what the first judge said of it');
+  }
+  assert.deepEqual([c.byWallsPast, c.byWallsBetween, b.byWallsPast], [100, 0, 0], 'a yard past one house'); assert.match(said(c), /FILLED BY THE WALLS PAST THEIR EAVES, no 2 ft let go: 100 sq ft, between two of them 0/);
+  // the map's own corner elsewhere: the same squares
+  const off = str(whole, by); off.i0 = 0; const lid2 = { ...lid, i0: 100, j0: -7 }; assert.deepEqual({ ...judge({ ...off, i0: 100, j0: -7 }, lid2) }, { ...b });
+  // ground-fix with no lidar: said, and the file left byte for byte
+  const { mkdtempSync, writeFileSync, readFileSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path'), { execFileSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url');
+  const f = join(mkdtempSync(join(tmpdir(), 'nolidar-')), 'surfaces-map.json'), was = JSON.stringify({ cellM: 0.3048, i0: 0, j0: 0, w: 2, h: 1, ground: enc(new Uint8Array([1, 0, 2, 0])), groundNotSeen: 65535 }); writeFileSync(f, was);
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL('../tools/ground-fix.mjs', import.meta.url)), f, '-'], { encoding: 'utf8', env: { ...process.env, TUNE_NEW: 'groundalone neverasked' } });
+  assert.match(out, /no lidar here/); assert.equal(readFileSync(f, 'utf8'), was, 'no ground anybody could believe');
+}
 console.log('lidar-built: ok');

@@ -104,6 +104,8 @@ export function groundFixOf(map, lid) {
 function main() {
   const args = process.argv.slice(2), li = args.indexOf('--laid'), laid = laidOf(li >= 0 ? args.splice(li, 2)[1] : null), [mapFile, lidFile] = args;
   if (!mapFile || !existsSync(mapFile)) { console.log('     THE GROUND, SET ON THE LIDAR\'S: no map file.'); return; }
+  // a lot with no lidar ('-', as plants.py and surfaces.py have it): there is nothing to set the walks' ground on, so no height above the sea and nothing a reader could believe; the map file stays as it is, its ground the walks' own shape
+  if (lidFile === '-') { console.log('     THE GROUND, SET ON THE LIDAR\'S: not done (no lidar here: the walks\' ground stays a shape of its own, believed by no other map).'); return; }
   const map = JSON.parse(readFileSync(mapFile, 'utf8'));
   const lid = lidFile && existsSync(lidFile) ? JSON.parse(readFileSync(lidFile, 'utf8')) : null;
   const inch = (m) => (m * 39.37).toFixed(1), num = (v) => v.toLocaleString('en-US');

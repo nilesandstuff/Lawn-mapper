@@ -1563,6 +1563,20 @@ THE ORDER, after two agents tried to refute both designs: (a) the inside of a ho
 tied by photos; (c) a COUNT only of how much roof edge stands against the sky in the walks' photos. NOT to be tried: placing by shape alone (6.69), roof-by-look (6.66: 14 right, 78 wrong), a second roof beside the
 lidar's (6.58).
 
+(a) THE INSIDE OF A HOUSE BY ITS WALLS (study word inside-by-walls; inside_walls.py; built and attacked 2026-12-25; off). The walks' own walls (7.5 ft and up somewhere near) are joined, and round each never-seen place the
+cheapest line that shuts it off from outside is found: going along a wall is cheap, crossing a gap costs its length, crossing a place somebody saw into is not allowed. No rule of angle or width. It fills when at most 35% of the
+outline is on no wall. What it fills is marked builtNotSeen in structures.json: built, not seen; no other map reads it yet. `--lidar -` makes a map with no lidar at all; the bench's lidar=none, nohouses and judged pretend it.
+The lidar here only JUDGES (inside-judge.mjs), on lots where it is known to be good.
+THE RULE, WRITTEN BEFORE ANY RUN. The houses that count are fixed by the run with the word off: the lidar's of 400 sq ft or more whose walls the walks saw along 65% of the outline. None on a lot: NOT TOLD.
+Taken for lots with no lidar only if 1 to 3 hold on every lot that can be told, and one can:
+1. IT FILLS HOUSES (lidar=none): half of those that count, and one at least, are 80% solid, and over them all the share is 25 points over the word off.
+2. NOT YARDS: filled more than 2 ft outside the lidar's houses 150 sq ft at most and 10% of what it filled within; between two houses 40 sq ft at most; past their eaves 20% at most.
+3. OLD LIDAR (nohouses): within 5 points of lidar=none, and 2 holds.
+4. GOOD LIDAR (judged): more than 2 ft outside grows by 100 sq ft at most and between two 40 at most; if this alone fails it may still serve lots with no lidar, not by default.
+If 1 fails while 2 holds the 35% is not let out and run again on the same lots as if that were a new test.
+KNOWN TO FOOL IT: a garden inside walls of 7.5 ft that nobody ever looked into is filled. A two-storey house gets a lid of 11 to 13 ft.
+RUNS: ins2 (ib0, ib1), ins2b (ia0, ia1, ic0, ic1), ins1 (ja, jb, jc).
+
 (b) WALKS WITH NO CORNER (bench word new=bytrail; trail_start.py; built and attacked 2026-12-25). Each walk starts from the phone's own Street View trail (4 to 16 ft out), photo ties are looked for over 30 ft and 8 deg,
 each walk is placed whole by their vote or refused, then the usual laying runs from there. THE CONTROL (was=) is the same laying from the corners with the same words and the same spots kept back.
 THE RULE, WRITTEN BEFORE ANY RUN ON A REAL LOT; two runs a lot, one a share; 1 to 4 must hold in both, 5 is read once over both shares:

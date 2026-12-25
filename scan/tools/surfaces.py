@@ -337,8 +337,9 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #   built-on-map-plants  in place of built-on-map-apply: a built point among plants is called low plant, any other keeps its name (8)
 #   loose-built   a walk out of place still speaks for what another walk saw there (12)
 #   seen-tops     how high the walks' own cells or an ARCore plane stand on each built square, a layer of its own in structures.json; for fuse.js BUILT_OVER_LIDAR 2 (4b)
+#   inside-by-walls  a place nobody saw into, closed in or nearly by the walks' OWN walls, is a building's inside at any width (inside_walls.py; docs/TWIN-TUNING.md 6.72), marked built, not seen
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
-LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look", "tops-by-look"}      # the ones that need the sight lines (sight_lines)
+LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look", "tops-by-look", "inside-by-walls"}      # the ones that need the sight lines (sight_lines)
 WITNESS_M = 1.0        # (loose-built) a walk that may be farther out of place than this (m) is no witness either: near what it saw there is always something
 WHOLE_LOOK = 0.25      # (solid-seen, 2026-12-25) a whole lidar building is seen through only where this share of it was looked at: a glance under a standing house's eaves is no word on the house
 LOOSE_OF = []          # (loose-built) by walk on the map: how far out of place it may be, m; 0 a walk in place
@@ -1413,6 +1414,22 @@ def fill_top(base, top, fill, r, near=None):
     return out
 
 
+def no_lidar():
+    """THE FILE OF A LOT WITH NO LIDAR (`--lidar -`, 2026-12-25): one square and nothing on it. Every rule that makes the walks' own walls into solids stands inside the lidar's part, and with no file
+    at all none of them ran: a drawn garage of 13 ft was 44 solid of 196 squares without a file, 144 with an empty one, 144 with its lidar. It says nothing, so it takes nothing."""
+    z = base64.b64encode(zlib.compress(b"\0", 9)).decode()
+    return {"v": 1, "cellM": CELL, "i0": 0, "j0": 0, "w": 1, "h": 1, "enc": "zlib+base64", "kinds": z, "tops": z, "vtops": z}
+
+
+def erased_squares(edits, i0, j0, W, H):
+    """The ground squares the owner rubbed out, at the size they were rubbed out at"""
+    m = np.zeros((H, W), bool); f = max(1, int(round(float((edits or {}).get("cellM") or CELL) / CELL)))
+    for e in (edits or {}).get("erased") or []:
+        if len(e) >= 3 and e[0] == "g":
+            c, r = int(e[1]) * f - i0, int(e[2]) * f - j0; m[max(0, r):max(0, r + f), max(0, c):max(0, c + f)] = True
+    return m
+
+
 def dense_only(mask, n, share, r):
     """mask, less the squares holding under share of the most n on a mask square within r squares."""
     if not mask.any():
@@ -1422,7 +1439,7 @@ def dense_only(mask, n, share, r):
     return mask & (n >= share * peak)
 
 
-def sight_lines(walks, i0, j0, W, H, top, own_top, step=0.1, reach=6.0, sky_reach=10.0, m=0.3):
+def sight_lines(walks, i0, j0, W, H, top, own_top, step=0.1, reach=6.0, sky_reach=10.0, m=0.3, low_to=1.8, things=0.0):
     """WHAT THE WALKS SAW THROUGH (2026-12-25, docs/LIDAR-GATES.md): of the squares where something is SAID to stand as high as `top` (m over the ground; 0
     not asked), what the walks' own sight lines say of it. A line runs from the camera to the cell its picture's depth put down (quality 1 or better, within
     `reach` m), or along a pixel of sky; it ends for good where it comes to a thing the walks themselves saw standing that high (own_top, m; 0 none): what a
@@ -1431,6 +1448,7 @@ def sight_lines(walks, i0, j0, W, H, top, own_top, step=0.1, reach=6.0, sky_reac
       low   the line passed under 6 ft (or under the top, if that is lower) and over 1 ft, and ended on the ground or in the sky: no wall there
       roof  the line went through the top itself, from `m` under it to `m` over it or the other way, all on asked squares: no roof there
       over  the line passed 6 in to 4 ft over what the walks saw standing there, under the top it is said to have: it is no higher
+    low_to: m, for `low` in place of the 6 ft; things: m, a line that ends on a thing no farther off than this is heard for `low` too (it stops 2 ft short of it).
     -> {name: (lines, pictures)}, "any": squares a line passed 1-6 ft up; each count over the square alone, the roof's over it and the eight round it."""
     from scipy import ndimage as _nd
     n = H * W; tp = np.where(top > 0, top, 0.0).ravel(); ot = own_top.ravel()
@@ -1470,7 +1488,7 @@ def sight_lines(walks, i0, j0, W, H, top, own_top, step=0.1, reach=6.0, sky_reac
         C = np.c_[w["ce"][ok], w["cn"][ok], w["ch"][ok] + gy]; D = np.c_[w["e"][ok], w["n"][ok], w["h"][ok] + gy] - C
         R = np.linalg.norm(D, axis=1); D = D / np.maximum(R, 1e-9)[:, None]
         gr = np.isin(w["kind"][ok], (1, 3, 4, 5)) & (np.abs(w["h"][ok]) <= 0.15)
-        sets = [(C, D, R - np.where(gr, 0.0, 0.6), gr, w["pic"][ok].astype(np.int64))]      # (a line that ends on a thing stops 2 ft short of it)
+        sets = [(C, D, R - np.where(gr, 0.0, 0.6), gr | (R <= things), w["pic"][ok].astype(np.int64))]      # (a line that ends on a thing stops 2 ft short of it)
         if "sky" in w:
             c_, d_, p_ = w["sky"]
             if len(lp):
@@ -1495,7 +1513,7 @@ def sight_lines(walks, i0, j0, W, H, top, own_top, step=0.1, reach=6.0, sky_reac
                     hit = (ot[sq] > 0) & (h < ot[sq]); live[j[hit]] = False          # the walks' own thing stands in its way
                     j, sq, h = j[~hit], sq[~hit], h[~hit] + st[sq[~hit]]
                     T = tq[sq]; asked = T > 0
-                    low = asked & (h >= 0.3) & (h <= np.minimum(1.8, T - 0.15))
+                    low = asked & (h >= 0.3) & (h <= np.minimum(low_to, T - 0.15))
                     for k_, g in (("any", low), ("low", low & s1[j]), ("over", asked & (ot[sq] > 0) & (h > ot[sq] + 0.15) & (h < np.minimum(ot[sq] + 1.2, T - m)))):
                         g = g & (last[k_][j] != sq); i = j[g]; last[k_][i] = sq[g]     # a square once a line
                         if k_ == "any":
@@ -2509,7 +2527,7 @@ def main():
     if "--lidar" in a:     # the lidar's built things on the map's squares (lidar-built.mjs): each checked by the walks
         i = a.index("--lidar"); lf = a[i + 1]; a = a[:i] + a[i + 2:]
         try:
-            lidar_b = json.load(open(lf))
+            lidar_b = json.load(open(lf)) if lf != "-" else no_lidar()      # (-: a lot with no lidar, as plants.py and sky_open.py have it)
         except Exception:
             lidar_b = None
         if lidar_b is not None and "tops" in lidar_b:      # the tops for the photos' lines past their depth (study far)
@@ -3472,6 +3490,48 @@ def main():
             solid_sq = (solid_sq | own_w | fill_) & ~l_deck if "small-by-look" not in STUDY else ((solid_sq | fill_) & ~l_deck) | own_w
             STUDY_SAID.append(f"STUDY THE WALKS' WALLS FIRST: solid from the lidar's shapes and the walks' lone pieces {int(base_.sum() * SQ - add_own.sum() * SQ):,} sq ft; the walks' own walls added where the lidar's shapes kept them out {int(add_own.sum() * SQ):,} sq ft "
                               f"({int((add_own & claimed).sum() * SQ):,} of it within {LIDAR_BAND_FT} ft of a lidar shape); never-seen squares between those walls and the lidar's pieces filled as the building's inside {int(fill_.sum() * SQ):,} sq ft (within {WALLS_FILL_FT} ft); SOLID now {int(solid_sq.sum() * SQ):,} sq ft.")
+        # THE INSIDE OF A HOUSE BY ITS WALLS, WHATEVER ITS WIDTH (inside-by-walls; inside_walls.py has the rule and what it cannot tell). Nothing here is the lidar's: the outline is the walks' own walls,
+        # and what they looked into stays open
+        inside_sq, inside8 = np.zeros((H, W), bool), fill_ & solid_sq if "solid-as-lidar" not in STUDY else np.zeros((H, W), bool)
+        if "inside-by-walls" in STUDY and CLOUD_MAP:
+            import time
+            import inside_walls as IW
+            mine_ = own_w if "solid-as-lidar" not in STUDY else own_solid_sq & dense_only(own_solid_sq, nw, WALL_SHARE, r_w) & ~l_deck
+            up_ = np.maximum(np.where(wall_w, p90w, 0), plane_top); all_up = np.maximum(up_, np.where(solid_sq, top_solid, 0))
+            fence_ = np.zeros(H * W)                   # built cells a labeller names fence, 1 to 8 ft up
+            for e_, n_, h_, i_ in YKC_MAP:
+                c_, r_ = np.floor(e_ / CELL).astype(np.int64) - i0, np.floor(n_ / CELL).astype(np.int64) - j0
+                k_ = np.isin(i_, list(YK_FENCE)) & (h_ > 0.3) & (h_ < 2.5) & (c_ >= 0) & (r_ >= 0) & (c_ < W) & (r_ < H); fence_ += np.bincount(r_[k_] * W + c_[k_], minlength=H * W)
+            fence_ = fence_.reshape(H, W); fence_ = (fence_ >= MIN_PTS) & (fence_ >= 0.5 * nw)
+            face_, sol_ = IW.faces(mine_, solid_sq & ~inside8, all_up, fence_, CELL); high_ = IW.tall(mine_ | (solid_sq & ~inside8), all_up, fence_)      # (what the closing filled is no wall)
+            low_, seen_, t_in = np.zeros((H, W), bool), np.zeros((H, W), bool), time.time()
+            if high_.any():
+                # one pass of the walks' sight lines asks two things: what lies between the walls, under their height, was it looked into; and the walks' own lower things, did anybody look over them (a gate, a fence)
+                far_, at_ = ndimage.distance_transform_edt(~high_, return_indices=True); ask_ = np.where((far_ <= 60 / ft_sq) & ~face_ & ~sol_, all_up[at_[0], at_[1]], 0.0)
+                ask_ = np.where(mine_ & (up_ > 0) & (up_ < IW.FACE_M), IW.FACE_M + IW.END_M, ask_); seen_, over_ = IW.looked(CLOUD_MAP, i0, j0, W, H, ask_, up_, sight_lines, CELL)
+                low_ = IW.low_things(mine_, up_, fence_, over_); face_, sol_ = IW.faces(mine_, solid_sq & ~inside8, all_up, fence_, CELL, low_)
+            cams_, walked = [], np.zeros((H, W), bool)
+            for w_ in CLOUD_MAP:
+                if w_.get("out") or "ce" not in w_ or not len(w_["e"]):
+                    continue                           # (a walk out of place saw it from somewhere else)
+                cr_, cc_ = w_["cn"] / CELL - j0 - 0.5, w_["ce"] / CELL - i0 - 0.5; a_, b_ = np.round(cr_).astype(np.int64), np.round(cc_).astype(np.int64)
+                k_ = (a_ >= 0) & (b_ >= 0) & (a_ < H) & (b_ < W); walked[a_[k_], b_[k_]] = True
+                a_, b_ = np.floor(w_["n"] / CELL).astype(np.int64) - j0, np.floor(w_["e"] / CELL).astype(np.int64) - i0
+                k_ = (w_["kind"] == 8) & (w_["q"] >= 1) & (w_["used"] != 4) & (w_["h"] > 0.5) & (a_ >= 0) & (b_ >= 0) & (a_ < H) & (b_ < W); k_ = np.flatnonzero(k_)
+                k_ = k_[face_[a_[k_], b_[k_]]]; cams_.append((a_[k_], b_[k_], cr_[k_], cc_[k_]))
+            if face_.any():
+                seen_ |= walked | (ground_all >= MIN_PTS) | plant_ground | l_deck | w_deck | flat_w | roofed_sq | opened
+                off_ = erased_squares(edits, i0, j0, W, H)
+                inside_sq, rings_, no_ = IW.fill(face_, sol_, seen_ & ~face_ & ~sol_, solid_sq | off_, CELL, tuple(np.concatenate(x_) for x_ in zip(*cams_)) if cams_ else None, low=low_)
+                # AS HIGH AS THE WALLS ROUND IT WERE SEEN, the middle of the nine nearest: a built cell over STRUCT_TOP_M (13 ft) is never put down, so under a second storey the lid stands too low, and never
+                # too high, unless a wall plane of ARCore's says how high the wall goes
+                hs_ = []
+                for m_, ring_, _g in rings_:
+                    top_solid = np.where(m_, fill_top(ring_ & high_ if (ring_ & high_).any() else ring_, all_up, m_, r_w), top_solid); hs_.append(np.median(top_solid[m_]) * FT)
+                solid_sq = solid_sq | inside_sq; big_ = np.sort(np.bincount(ndimage.label(inside_sq)[0].ravel())[1:])[::-1]
+                STUDY_SAID.append(f"STUDY THE INSIDE OF A HOUSE BY ITS WALLS (inside-by-walls): {int(face_.sum() * SQ):,} sq ft of the walks' own walls stand as high as a house's, {int(low_.sum() * SQ):,} were seen to end lower (a gate, a fence: no outline crosses them); {int(inside_sq.sum() * SQ):,} sq ft nobody saw into, shut in by them, filled in {len(big_)} pieces"
+                                  + (f" ({', '.join(f'{b_ * SQ:,.0f}' for b_ in big_[:6])}{' and more' if len(big_) > 6 else ''}), of their outlines at most {100 * max(g_['gap'] for _m, _r, g_ in rings_):.0f}% on no wall, {min(hs_):.0f} to {max(hs_):.0f} ft high as the walls were seen (over {STRUCT_TOP_M * FT:.0f} ft nothing built is put down)" if rings_ else "")
+                                  + (f"; asked and left open, by why (a square may be asked more than once): " + ", ".join(f"{k_} {int(v_ * SQ):,}" for k_, v_ in sorted(no_.items(), key=lambda x_: -x_[1])) if no_ else "") + f". {time.time() - t_in:.0f} s.")
         roof_sq = (l_roof | roofed_l) & ~solid_sq
         roof_seen = roofed_l & roof_sq
         deck_sq = (l_deck | w_deck) & ~solid_sq
@@ -4017,6 +4077,9 @@ def main():
                     "what": "kinds: one byte a square, rows south to north: 0 no claim, 4 solid structure, 5 open structure (a deck's boards), 6 the lidar's built thing is not here, 255 never looked; tops: decimetres over the ground (a solid's top, a deck's walking surface; 0 not known)"}
             if seen_doc:
                 sdoc.update(seen_doc); sdoc["what"] += "; seenTops: the same, only as high as the walks' own cells or an ARCore plane stand on that square (0 where they saw none there; no height of the lidar's, none filled in)"
+            if "inside-by-walls" in STUDY and lidar_b is not None:      # BUILT, NOT SEEN: which solid squares nobody saw, so that no reader takes them for a look
+                bn_ = np.where(sk_ == 4, np.where(inside_sq, 1, np.where(inside8, 2, 0)), 0).astype(np.uint8); sdoc["builtNotSeen"] = enc_(bn_)
+                sdoc["what"] += f"; builtNotSeen: 1 a solid square nobody saw, filled because the walks' own walls shut it in (its top is theirs), 2 one filled because it lies within {WALLS_FILL_FT} ft of walls all round, 0 any other"
             json.dump(sdoc, open(os.path.join(os.path.dirname(keep) or ".", "structures.json"), "w"))
             if "tops" in STUDY:      # the bench alone (tune_tops.py; docs/TWIN-TUNING.md 6.60), off by default: how each solid square was made and where its top came from, in a file beside; the map's own files are not touched
                 __import__("tune_tops").dump({**globals(), **locals()}, os.path.join(os.path.dirname(keep) or ".", "square-tops.npz"))

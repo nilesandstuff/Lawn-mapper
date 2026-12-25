@@ -964,11 +964,11 @@ WAS = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tree-agree=4
 LIVE = "solid-seen tree-by-look small-by-look tops-by-look seen-tops"
 
 
-def run_yard(tmp, dirs, study, tool="surfaces.py", old=None, new=None, cloud=True):
+def run_yard(tmp, dirs, study, tool="surfaces.py", old=None, new=None, cloud=True, lidar=None, more=()):
     """surfaces.py on the yard with these study words -> (what it printed, at(lot, east, north) -> (the map's kind, the fused model's, its top dm), its files' bytes)"""
     o = os.path.join(tmp, "out"); os.makedirs(o, exist_ok=True); out = os.path.join(o, "surfaces-map.json"); study = WAS if study is None else None if study == "live" else re.sub(r"\bdefault\b", WAS, study)
     env = {k: v for k, v in os.environ.items() if k not in ("SURF_STUDY", "TUNE_OLD", "TUNE_NEW")}; env.update({"SURF_STUDY": study} if study is not None else {}); env.update({"TUNE_OLD": old} if old else {}); env.update({"TUNE_NEW": new} if new else {})
-    r = subprocess.run([sys.executable, os.path.join(HERE, tool), *dirs, "--ade", "--keep", out, "--lidar", os.path.join(tmp, "yard-lidar.json"), "--plants", os.path.join(tmp, "yard-plants.json"), *(["--cloud", os.path.join(o, "c.bin")] if cloud else [])], capture_output=True, text=True, env=env)
+    r = subprocess.run([sys.executable, os.path.join(HERE, tool), *dirs, "--ade", "--keep", out, "--lidar", lidar or os.path.join(tmp, "yard-lidar.json"), *more, "--plants", os.path.join(tmp, "yard-plants.json"), *(["--cloud", os.path.join(o, "c.bin")] if cloud else [])], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr[-3000:]
     j, s = json.load(open(out)), json.load(open(os.path.join(o, "structures.json"))); un = lambda q, f: np.frombuffer(zlib.decompress(base64.b64decode(q[f])), np.uint8).reshape(q["h"], q["w"])  # noqa: E731
     g, k, t = un(j, "kinds"), un(s, "kinds"), un(s, "tops")
@@ -1147,7 +1147,128 @@ def _seen_test():
     print("surfaces selftest, the small pieces beside a tall house, a glance under a standing house's eaves, the end wall under a carport, the tops the walks saw: ok")
 
 
+GATES = {"gate8": 2.44, "gate12": 3.66, "gate20": 6.1}
+
+
+def _rough(d, off, seed):
+    """THE DEPTH OF A REAL PHONE in a drawn walk's pictures: each picture's whole depth off by a share of it (`off`, one sigma), and waving as much again across the picture (a wall at 16 to 26 ft is 11 in off in the
+    middle, SCAN-PLAN 60: 4 to 5%). The drawn walks have no error at all, and the first version of inside-by-walls, which passed on them, left houses empty at 3%"""
+    import glob
+    from scipy import ndimage
+    r = np.random.default_rng(seed)
+    for f in sorted(glob.glob(os.path.join(d, "*.rdepth"))):
+        a = np.fromfile(f, "<u2"); nx, ny = int(a[0]), int(a[1]); k = nx * ny; g = ndimage.gaussian_filter(r.normal(size=(ny, nx)), 8); g /= g.std()
+        a[2:2 + k] = np.clip(np.round(a[2:2 + k].reshape(ny, nx) * (1 + off * r.normal() + off * g)), 0, 65535).ravel(); a.tofile(f)
+
+
+def _inside_yard(only=None):
+    """-> (boxes, views, lidar shapes), of these lots alone where they are named. Houses are boxes of wall; a thin `deck` under ground level's first half inch stands for ground nobody ever saw (its kept points are left out)"""
+    B, V, Ls = [], [], []
+    for i, nm in enumerate(["house", "tall", "oneside", "twosides", "fence", "court", "garden", "porch", "strip", "rubbed", "garage", "wing", "gate8", "gate12", "gate20"]):
+        LOTS[nm] = (13.0 + 26 * (i % 4), 12.0 + 24 * (i // 4))
+    here = lambda nm: only is None or nm in only  # noqa: E731
+    box = lambda nm, x0, x1, n0, n1, y0, y1, what: B.append((LOTS[nm][0] + x0, LOTS[nm][0] + x1, LOTS[nm][1] + n0, LOTS[nm][1] + n1, y0, y1, what)) if here(nm) else None  # noqa: E731
+
+    def look(nm, eye, to, up):
+        x, n = LOTS[nm]
+        if here(nm): V.append(([x + eye[0], 1.5, -(n + eye[1])], [x + to[0], up, -(n + to[1])]))
+
+    def round_(nm, x0, x1, n0, n1, sides="snwe", off=3.4, ups=(0.6, 2.4), step=1.9):
+        """walked past, `off` m from its walls, along these sides"""
+        for a in np.arange(x0 + 0.3, x1, step):
+            for sd, n, e in (("s", n0, -1), ("n", n1, 1)):
+                [look(nm, (a, n + e * off), (a, n), u) for u in ups if sd in sides]
+        for a in np.arange(n0 + 0.3, n1, step):
+            for sd, x, e in (("w", x0, -1), ("e", x1, 1)):
+                [look(nm, (x + e * off, a), (x, a), u) for u in ups if sd in sides]
+
+    def walls(nm, x0, x1, n0, n1, top, t=0.2, gate=0.0):
+        for b in ((x0, -gate, n0, n0 + t), (gate, x1, n0, n0 + t), (x0, x1, n1 - t, n1), (x0, x0 + t, n0, n1), (x1 - t, x1, n0, n1)):
+            box(nm, *b, 0, top, "wall")
+        box(nm, x0, x1, n0, n1, 0, 0.01, "deck")
+    H = (-6.1, 6.1, -4.0, 4.0)                                           # 40 by 26 ft
+    box("house", *H, 0, 2.7, "wall"); round_("house", *H); Ls.append(("house", *H, 1, 5.0))
+    box("tall", *H, 0, 5.8, "wall"); round_("tall", *H, ups=(0.6, 2.8, 4.2))          # two storeys
+    box("oneside", *H, 0, 2.7, "wall"); round_("oneside", *H, "swe")     # its back never walked
+    box("twosides", *H, 0, 2.7, "wall"); round_("twosides", *H, "sw")    # HARD: the back and one end never walked: not to be made up
+    walls("fence", *H, 1.8); round_("fence", *H)                         # a yard inside a fence 6 ft tall, never looked into
+    # a court with walls 9 ft tall and an opening of 5 ft in one of them, looked into through it; and its like with nobody ever looking in ("garden"), which nothing tells from a house with an open garage
+    for nm in ("court", "garden"):
+        walls(nm, *H, 2.8, gate=0.8); round_(nm, *H, "nwe")
+        round_(nm, H[0], -2.2, H[2], H[3], "s"); round_(nm, 2.2, H[1], H[2], H[3], "s")
+    for e in np.linspace(-3.2, 3.2, 9):
+        [look("court", (e, -5.6 + 0.2 * abs(e)), (-1.3 * e, 1.0), u) for u in (0.0, 1.2)]
+    # a porch 26 ft long on posts, its roof 9 ft up, open on every side and looked under; its boards never named
+    box("porch", -4, 4, -2, 2, 2.6, 2.8, "roof"); [box("porch", x, x + 0.25, n, n + 0.25, 0, 2.6, "wall") for x in (-4, -1.4, 1.2, 3.75) for n in (-2, 1.75)]; box("porch", -4, 4, -2, 2, 0, 0.01, "deck"); round_("porch", -4, 4, -2, 2, off=2.6, ups=(0.3, 1.5))
+    # two houses 6 ft apart, nobody ever between them, looked at along the strip from its two ends
+    box("strip", -7.5, -0.9, -3.2, 3.2, 0, 2.7, "wall"); box("strip", 0.9, 7.5, -3.2, 3.2, 0, 2.7, "wall"); box("strip", -0.9, 0.9, -3.2, 3.2, 0, 0.01, "deck"); round_("strip", -7.5, 7.5, -3.2, 3.2)
+    box("rubbed", *H, 0, 2.7, "wall"); round_("rubbed", *H)              # the owner rubbed out the east half of it
+    box("garage", -2, 2, -2, 2, 0, 2.7, "wall"); round_("garage", -2, 2, -2, 2, step=1.2); Ls.append(("garage", -2.3, 2.3, -2.3, 2.3, 1, 3.4))         # 13 ft: the old closing has it
+    box("wing", -6.1, 6.1, -4, 0, 0, 2.7, "wall"); box("wing", -6.1, -1.5, 0, 5, 0, 2.7, "wall"); round_("wing", -6.1, 6.1, -4, 5, "sw"); round_("wing", 6.1, 6.1, -4, 0, "e")       # an L
+    for a in np.arange(-3.7, 0, 1.3): [look("wing", (9.5, a), (6.1, a), u) for u in (0.6, 2.4)]
+    for a in np.arange(-1.0, 6, 1.3): [look("wing", (a, 3.6), (a, 0), u) for u in (0.6, 2.4)]
+    for a in np.arange(0.8, 5, 1.3): [look("wing", (2.0, a), (-1.5, a), u) for u in (0.6, 2.4)]
+    for a in np.arange(-5.8, -1.5, 1.3): [look("wing", (a, 8.4), (a, 5), u) for u in (0.6, 2.4)]
+    # a side yard of 8, 12 and 20 ft between two houses, shut at both ends by a gate 5 ft 11 in tall; walked along the front, the back and the outer ends, nobody ever in it
+    for nm, w in GATES.items():
+        q = w / 2 + 6.5; box(nm, -q, -w / 2, -4, 4, 0, 2.7, "wall"); box(nm, w / 2, q, -4, 4, 0, 2.7, "wall"); box(nm, -w / 2, w / 2, -4, -3.9, 0, 1.8, "wall"); box(nm, -w / 2, w / 2, 3.9, 4, 0, 1.8, "wall"); box(nm, -w / 2, w / 2, -4, 4, 0, 0.01, "deck"); round_(nm, -q, q, -4, 4)
+    return B, V, Ls
+
+
+def _inside_test():
+    """The study word inside-by-walls (inside_walls.py, docs/TWIN-TUNING.md 6.72) and a lot with no lidar (--lidar -), on fifteen drawn lots, walked once with a perfect phone, and by two walks that disagree with a real one's depth"""
+    import importlib
+    IW = importlib.import_module("inside_walls"); IW.selftest()
+    keep = dict(LOTS); LOTS.clear(); B, V, Ls = _inside_yard(); size = (104, 96); c = 0.3048
+    with tempfile.TemporaryDirectory() as tmp:
+        yard_files(tmp, [(LOTS[nm][0] + a, LOTS[nm][0] + b, LOTS[nm][1] + d, LOTS[nm][1] + e, k, t) for nm, a, b, d, e, k, t in Ls], [], size=size); one = os.path.join(tmp, "w-1"); draw_walk(one, B, V, [], size=size)
+        ed = os.path.join(tmp, "edits.json"); x, n = LOTS["rubbed"]; json.dump({"cellM": c, "erased": [["g", i, j, "solid"] for i in range(int(x / c) + 2, int((x + 5) / c)) for j in range(int((n - 3) / c), int((n + 3) / c))]}, open(ed, "w"))
+
+        def run(words, walks=(one,), **k):
+            said, at, b = run_yard(tmp, list(walks), words, more=("--edits", ed), **k); d = json.loads(b[1]); m = np.frombuffer(zlib.decompress(base64.b64decode(d["builtNotSeen"])), np.uint8).reshape(d["h"], d["w"]) if "builtNotSeen" in d else None
+
+            def part(nm, x0, x1, n0, n1):
+                """-> (share solid on the map, share solid in the fused model's file, the middle top there in dm, the share marked built-not-seen by its walls)"""
+                g = [(*at(nm, a, b_), int(m[int(np.floor((LOTS[nm][1] + b_) / c)) - d["j0"], int(np.floor((LOTS[nm][0] + a) / c)) - d["i0"]]) if m is not None else 0) for a in np.arange(x0, x1, c) for b_ in np.arange(n0, n1, c)]
+                g = np.array(g); return (g[:, 0] == 4).mean(), (g[:, 1] == 4).mean(), float(np.median(g[g[:, 1] == 4, 2])) if (g[:, 1] == 4).any() else 0.0, (g[:, 3] == 1).mean()
+            return said, part, b, d
+        inn = (-5.2, 5.2, -3.1, 3.1)
+        s0, p0, b0, d0 = run("default small-by-look", lidar="-"); s1, p1, b1, d1 = run("default small-by-look inside-by-walls", lidar="-")
+        for l_ in s1.splitlines():
+            if "INSIDE OF A HOUSE" in l_: print("  (made up) " + l_.strip()[:600])
+        q0, q1 = ({nm: p(nm, *inn) for nm in LOTS} for p in (p0, p1)); say = lambda nm: f"{nm}: solid {q0[nm][1]:.0%} -> {q1[nm][1]:.0%}, {q1[nm][2]:.0f} dm"  # noqa: E731
+        print("  (made up) of each lot's inside, a foot in from its walls: " + "; ".join(say(nm) for nm in LOTS))
+        # THE LOT WITH NO LIDAR: a garage of 13 ft is solid by the closing alone, wider houses are rings
+        assert p0("garage", -1.2, 1.2, -1.2, 1.2)[1] == 1 and q0["house"][1] < .3 and "builtNotSeen" not in d0, "with no lidar at all the walks' own walls make solids"
+        # FILLED: a house of 40 by 26 ft, the same of two storeys, one whose back was never walked; as high as its walls were seen, the tall one no higher than the 13 ft a built cell is put down at
+        for nm in ("house", "tall", "oneside"): assert q1[nm][0] > .95 and q1[nm][1] > .95 and q1[nm][3] > .5, say(nm)
+        assert 20 <= q1["house"][2] <= 28 and 28 <= q1["tall"][2] <= 41, (say("house"), say("tall")); assert p1("wing", -5.5, 5.5, -3.4, -.6)[1] > .95 and p1("wing", -5.5, -2.1, .6, 4.4)[1] > .95 and p1("wing", .5, 5.5, 1.5, 4.5)[1] == 0, "an L of 13 and 15 ft"
+        # HARD: two sides never walked: a corner of wall is not made into a house. NULL: a fenced yard, a court looked into, a porch, the strip between two houses, the owner's erasures
+        assert q1["garden"][1] > .9, "WHAT IT CANNOT TELL, held here so that nobody forgets it: the same court with nobody ever looking in is filled as a house"
+        for nm, lo in (("twosides", .1), ("fence", .15), ("court", .1), ("porch", .02)): assert q1[nm][1] <= q0[nm][1] + 1e-9 and q1[nm][1] < lo and q1[nm][3] == 0, say(nm)
+        a, b_, st = p1("strip", -6.6, -1.4, -2.4, 2.4), p1("strip", 1.4, 6.6, -2.4, 2.4), p1("strip", -.5, .5, -2.9, 2.9); assert a[1] > .9 and b_[1] > .9 and st[1] == 0, ("two houses and the strip between them", a[1], b_[1], st[1])
+        assert p1("rubbed", -5, -.5, -3, 3)[1] > .95 and p1("rubbed", 1.2, 4.2, -2.4, 2.4)[1] == 0, "what the owner rubbed out is not filled in again"
+        ga = lambda p: {nm: (p(nm, -w / 2 - 5.5, -w / 2 - 1, -3, 3)[1], p(nm, w / 2 + 1, w / 2 + 5.5, -3, 3)[1], p(nm, -w / 2 + .6, w / 2 - .6, -3, 3)[3]) for nm, w in GATES.items()}  # noqa: E731
+        g1 = ga(p1); print("  (made up) two houses and the share filled of the side yard behind gates between them: " + "; ".join(f"{nm} {a:.0%} {b_:.0%}, {y:.0%}" for nm, (a, b_, y) in g1.items()))
+        for nm, (a, b_, y) in g1.items(): assert a > .95 and b_ > .95 and y == 0, ("a side yard behind gates", nm, a, b_, y)
+        # nothing but those squares is touched: every other square of both files as it was
+        un = lambda q, f: np.frombuffer(zlib.decompress(base64.b64decode(q[f])), np.uint8)  # noqa: E731
+        by = un(d1, "builtNotSeen") == 1; assert (un(d0, "kinds") == un(d1, "kinds"))[~by].all() and (un(d0, "tops") == un(d1, "tops"))[~by].all() and (un(d1, "kinds")[by] == 4).all() and "builtNotSeen" in d1["what"], "only never-seen squares are changed, and each is marked"
+        # THE SAME LOTS AS A PHONE SEES THEM: two walks 8 in apart, each picture's depth 4% off and waving 4% more. The houses fill all the same, and what was to stay open does
+        B, V, _l = _inside_yard(("house", "oneside", "twosides", "fence", "court", "porch", "strip", "gate8", "gate12")); two = [os.path.join(tmp, f"r-{q + 1}") for q in range(2)]
+        for q, d_ in enumerate(two): draw_walk(d_, B, V, [], size=size, shift=((0, 0), (.16, .12))[q]); _rough(d_, .04, 7 + q)
+        s2, p2, _b, _d = run("default small-by-look inside-by-walls", walks=two, lidar="-"); g2 = ga(p2)
+        for l_ in s2.splitlines():
+            if "INSIDE OF A HOUSE" in l_: print("  (made up, as a phone sees it) " + l_.strip()[72:900])
+        hs = {"house": p2("house", *inn)[1], "one side never walked": p2("oneside", *inn)[1], "by the strip": min(p2("strip", -6.6, -1.4, -2.4, 2.4)[1], p2("strip", 1.4, 6.6, -2.4, 2.4)[1]), "by a gate": min(min(g2[nm][:2]) for nm in ("gate8", "gate12"))}
+        no = {**{nm: p2(nm, *inn)[3] for nm in ("twosides", "fence", "court", "porch")}, "strip": p2("strip", -.5, .5, -2.9, 2.9)[3], **{nm: g2[nm][2] for nm in ("gate8", "gate12")}}
+        print("  (made up, as a phone sees it) houses solid: " + ", ".join(f"{k} {v:.0%}" for k, v in hs.items()) + "; filled where nothing should be: " + ", ".join(f"{k} {v:.0%}" for k, v in no.items()))
+        assert min(hs.values()) > .85 and max(no.values()) < .03, (hs, no)
+    LOTS.clear(); LOTS.update(keep); print("surfaces selftest, the inside of a house by its walls, and a lot with no lidar: ok")
+
+
 if __name__ == "__main__":
     _look_test()
     _look_far_test()
     _seen_test()
+    _inside_test()

@@ -13,12 +13,14 @@
  *
  *   node scan/tools/lidar-built.mjs <a walk's twin dir (its meta.json names the map)> <out.json>
  *
+ *   node scan/tools/lidar-built.mjs --without-houses <that file> <out.json>          its houses taken out, for the bench (withoutHouses)
+ *
  * Prints counts and sizes only: no ids, no places.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 import { CORPUS_BUCKET, readObject, API, account } from './twin-r2.mjs';
 import { loadModel } from '../../public/lib/lidar-model.js';
 
@@ -151,7 +153,22 @@ export function flownOf(meta) {
   return d && Number.isFinite(d.getTime()) && d.getFullYear() > 1990 ? d.toISOString().slice(0, 7) : null;
 }
 
+/**
+ * THE SAME FILE WITH ITS HOUSES TAKEN OUT (2026-12-25, docs/TWIN-TUNING.md 6.72): what a flight from before the houses were built would have said. For the bench alone (tune-make.sh lidar=nohouses): the
+ * squares of kind 1 go to 0 and their tops with them; the ground, the plants' tops and the low structures stay. The true file is kept aside, to judge by.
+ */
+export function withoutHouses(f) {
+  const kinds = new Uint8Array(inflateSync(Buffer.from(f.kinds, 'base64'))), tops = new Uint8Array(inflateSync(Buffer.from(f.tops, 'base64'))); let gone = 0;
+  for (let i = 0; i < kinds.length; i++) if (kinds[i] === 1) { kinds[i] = 0; tops[i] = 0; gone++; }
+  const enc = (a) => deflateSync(Buffer.from(a), { level: 9 }).toString('base64');
+  return { file: { ...f, kinds: enc(kinds), tops: enc(tops), pretended: 'the lidar\'s buildings taken out, for the bench alone' }, gone };
+}
+
 async function main() {
+  if (process.argv[2] === '--without-houses') {
+    const { file, gone } = withoutHouses(JSON.parse(readFileSync(process.argv[3], 'utf8'))); writeFileSync(process.argv[4], JSON.stringify(file));
+    console.log(`  PRETENDED: the lidar's houses taken out, ${gone.toLocaleString('en-US')} sq ft of them; its ground, its plants and its low structures kept.`); return;
+  }
   const [dir, out] = process.argv.slice(2);
   if (!dir || !out) throw new Error('a twin dir and an out file');
   let key = null;
