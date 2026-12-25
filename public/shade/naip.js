@@ -19,6 +19,9 @@
  * date the newest frame is read. When no one frame covers the whole lot,
  * or the service does not answer, the USGS National Map's NAIP service (the
  * newest mosaic; the water session's reading, water/lib/naip.js) stands in.
+ * A frame under solid cloud reads the same everywhere (`featureless`): the
+ * next nearest is asked instead, three more at most (the core session's
+ * find, 2026-12-25; SHADE-FINDINGS 41).
  * This is the check's photo only: the picture under the map stays the one
  * the map was traced on.
  */
@@ -30,6 +33,8 @@ export const STAC = 'https://planetarycomputer.microsoft.com/api/stac/v1/search'
 export const CROP = 'https://planetarycomputer.microsoft.com/api/data/v1/item/bbox';
 export const UP = 2; // pixels asked for per cell, each way, then averaged
 export const NEAR_YEARS = 3; // a frame this far from the flight still counts as its year's
+export const FLAT_GREEN = 0.1; // an index spread (5th to 95th percentile) under this is a photo with nothing in it; the flattest of 591 over 60 lawns read 0.124
+export const MORE_FRAMES = 3; // frames asked for past a featureless one
 
 const asked = new Map(); // one request per lot and date per page, however many callers ask
 
@@ -66,8 +71,28 @@ async function readFrame(bbox, w, h, { flownMs, fetchFn, decodePng, timeoutMs })
   });
   if (!res.ok) return null;
   const items = ((await res.json())?.features || []).map((f) => ({ id: f.id, date: Date.parse(f.properties?.datetime), gsd: f.properties?.gsd, geometry: f.geometry }));
-  const frame = pickFrame(items, ring, flownMs);
-  if (!frame) return null;
+  let left = items, first = null;
+  for (let go = 0; go <= MORE_FRAMES; go++) {
+    const frame = pickFrame(left, ring, flownMs);
+    if (!frame) break;
+    const ask = () => cropFrame(frame, bbox, w, h, { fetchFn, decodePng, timeoutMs });
+    const out = first ? await ask().catch(() => null) : await ask(); // one that does not answer never costs the first
+    if (!first && !out) return null;
+    if (out && !featureless(out)) return out;
+    first = first || out;
+    left = left.filter((it) => Math.abs(it.date - frame.date) > 864e5); // its neighbour of the same day lay under the same cloud
+  }
+  return first; // all alike (one kind of ground, or cloud every time): the nearest, as it always was
+}
+
+/** Has this reading nothing to tell apart: the same green everywhere, as under solid cloud? */
+export function featureless(green, least = FLAT_GREEN) {
+  const v = Float32Array.from(green).sort(), at = (q) => v[Math.floor(q * (v.length - 1))];
+  return !v.length || at(0.95) - at(0.05) < least;
+}
+
+/** One frame's crop over the box, as greenOver answers it; null when it does not answer or is mostly black. */
+async function cropFrame(frame, bbox, w, h, { fetchFn, decodePng, timeoutMs }) {
   const W = w * UP, H = h * UP;
   /* One opaque PNG: NIR as red, red as green, green as blue (no alpha, so a
      canvas cannot premultiply the values away). */

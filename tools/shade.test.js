@@ -6,7 +6,7 @@
 import { lasHeader, makeColumns, readRecord, gpsTimes, gpsMs, leafOfMs, LEAF_OFF, LEAF_ON } from '../public/shade/las.js';
 import { onePass } from '../public/shade/passes.js';
 import { structuresOf, structuresFrom, structuresFor, flagStrays, wallsOf, greenCut, WALL_INSET_M, NOTHING, BUILDING, TREE, SOLID_TREE, STRUCTURE, UNKNOWN } from '../public/shade/structures.js';
-import { ndviFromBsq, ndviFromRgba, pickFrame, inPolygon, STAC, CROP } from '../public/shade/naip.js';
+import { ndviFromBsq, ndviFromRgba, pickFrame, inPolygon, featureless, greenOver, STAC, CROP } from '../public/shade/naip.js';
 import { PNG as PngJs } from 'pngjs';
 import { kindOf as kindOfTrees } from '../public/shade/trees-ui.js';
 import { nodeBox, walk, hierarchyReader, pointsIn, toMerc, fromMerc, mercScale, flownOf } from '../public/shade/ept.js';
@@ -1699,6 +1699,24 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
   const its = stacItems.map((f) => ({ id: f.id, date: Date.parse(f.properties.datetime), gsd: f.properties.gsd, geometry: f.geometry }));
   check('naip: without a date the newest covering frame; a flight far from every frame takes the newest; no covering frame, none',
     pickFrame(its, ring).id === 'f2022' && pickFrame(its, ring, Date.UTC(2019, 5, 1)).id === 'f2018' && pickFrame(its, ring, Date.UTC(2005, 5, 1)).id === 'f2022' && pickFrame(its.filter((i) => i.id === 'f2016'), ring) === null && inPolygon([0.00005, 0.00005], tiny) && !inPolygon([1, 1], tiny), '');
+  /* A FRAME UNDER SOLID CLOUD (core session, 2026-12-25): the nearest reads the same everywhere, so the next nearest is read. */
+  const cloudy = async (clouds, { dead = [], flownMs }) => {
+    const got = [], day = (id, d) => ({ id, properties: { datetime: d, gsd: 0.6 }, geometry: big });
+    const items = [day('a', '2018-07-06T15:00:00Z'), day('a2', '2018-07-06T15:04:00Z'), day('b', '2019-07-06T00:00:00Z'), day('c', '2020-07-06T00:00:00Z'), day('d', '2021-07-06T00:00:00Z'), day('e', '2022-07-06T00:00:00Z')];
+    const fetchFn = async (u) => {
+      if (u === STAC) return { ok: true, json: async () => ({ features: items }) };
+      const id = (/item=(\w+)/.exec(String(u)) || [])[1]; got.push(id);
+      if (dead.includes(id)) throw new Error('timed out');
+      const b = pngOf(clouds.includes(id) ? photo((e) => -0.28 + 0.0005 * e) : green);
+      return { ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) };
+    };
+    const g = await greenOver(grid, { flownMs, fetchFn, decodePng });
+    return `${got.join('')}>${g?.frame?.id}`;
+  };
+  const month = (m) => ({ flownMs: Date.UTC(2018, m, 1) }); // a date of its own each, or the kept answer comes back
+  const cl = [await cloudy([], month(0)), await cloudy(['a', 'a2'], month(1)), await cloudy(['a', 'a2'], { ...month(2), dead: ['b'] }), await cloudy(['a', 'a2', 'b', 'c', 'd', 'e'], month(3))];
+  check('naip: a frame under solid cloud is passed over for the next nearest (not its neighbour of the same day), one that does not answer costs nothing, four are asked at most (the newest once the flight\'s own years are used up), and when all are alike the nearest stands',
+    /^a2?>a2?$/.test(cl[0]) && /^a2?b>b$/.test(cl[1]) && /^a2?bc>c$/.test(cl[2]) && /^a2?bce>a2?$/.test(cl[3]) && !featureless(green) && featureless(photo(() => 0.3)), cl.join(' '));
   const noPhoto = await structuresFor(cols, gridOver([0, 0, 61 / k, 60 / k], 1, lat), { fetchFn: async () => ({ ok: false }) });
   /* A STRAY THE SURVEY MISSED (owner, 2026-11-04): one return 46 m up over open lawn, class 1; and a real 25 m tree top with its crown under it. */
   const strayCols = makeColumns(cols.n + 14);
