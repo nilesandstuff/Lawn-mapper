@@ -13,3 +13,4 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 17:55 self-test with asked-apply in STUDY_DEFAULT passed; asked-live.patch (scratch) turns it on: apply when mk11a (first lot) meets rules 1, 2 of 6.71, push, scan-deploy, then S4 both lots. Workflow wf_ef7926e8-4c6: designs for no-lidar lots and roofs.
 - 18:05 first lot: move failed rule 2, share passed. asked-share only: ldmk2.sh (v12, dt2); asked-live.patch now turns on asked-share.
 - 18:12 asked-share LIVE in code (afd35f2f), scan deploy 51826876368, then S4 both lots -> s4x2.txt, s4x1.txt; then tell the owner + link to together page. lde.sh running (lu/lv 11,12 lot 1; 20,21 lot 2).
+- 18:35 lidar-built fix pushed. TWIN-TUNING 6.72 = order of work for no-lidar lots and roofs; building (a)(b)(c) by workflow into scratch build/*.patch
