@@ -1516,6 +1516,15 @@ LAID AFRESH (S4's own `lay=fresh`: from the map's reference and not from an earl
 1. by the ties the fresh laying was kept back and the live one saw (lv11 and lv12 on the first lot: a test leaning to the live one), it is no more than 1 in worse at 50 and nearer at 80, both shares put together;
 2. by all the ties (lw1), nearer at 50, 80 and 95; 3. by spells, nearer in more than it is farther. Fails: the live map stays.
 
+THE RULE FAILS, so the first lot's live map stays (ov1, ov11, ov12; HARD), the live map / laid afresh, in at 50 / 80 / 95:
+| ties | live | afresh |
+|---|---|---|
+| kept back from the fresh one, share 1 (189) | 5.6 / 15.9 / 38.9 | 8.0 / 17.3 / 30.3 |
+| kept back, share 2 (107) | 11.4 / 18.1 / 42.1 | 14.0 / 32.1 / 39.8 |
+| all of them (908; both saw most) | 6.1 / 18.5 / 39.5 | 4.0 / 10.9 / 31.5 |
+Rule 2 holds and rule 1 does not. The live one had seen the ties of rule 1, as was said before; the rule stands all the same.
+So bothsay is live and on the first lot does nothing yet: it acts on a walk not laid before. THE CURE LOOKED FOR (word join): what is laid stays as anchors, and what is not is laid on it.
+
 ### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
 THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
 HOW THICK A WALL IS DRAWN (surfaces.py wall_study, in every map update's log; across the wall, 10th to 90th percentile; second lot 51816049322 / first lot 51614662762):
@@ -1617,3 +1626,6 @@ AND BEFORE ALL OF IT: the walks hold only about 200 ft of wall of 6.5 ft and up 
 SPECULATION: photos taken along the walls with the phone tipped up would do it (made-up walks of that kind passed 27 of 30). That is a thing to ask of a walk, not a rule to let out.
 STARTS OF (b), bt2p and bt1p, by the trail alone: the second lot 4 of 5 walks (one kept no trail), 83% of the walking, 98.8 / 299.3 / 396.5 in off where the corners have them; the first lot 10 of 10, 94.3 / 193.7 / 400.2 in,
 two of them (1795728070119, 1795720228639) about 30 ft out, which is the end of the photo ties' reach. No corner leaked in.
+RESULT OF (b), SECOND LOT (bt2k0, bt2k1; HARD): FAILS rules 1 and 2. 3 of 5 walks placed (one kept no trail, one refused: 2 bunches of ties), 57% of the walking; the usual laying then stood down.
+But what was placed was placed WELL: from 96 / 180 in off by the trail to 6.3 / 9.4 / 13.5 in and 4.5 / 7.9 / 11.7 in (50 / 80 / 95) from where corners and laying have it, its size right to 0.2%, no walk wrong.
+By ties neither knew of (80, too few: NOT TOLD): 8.5 / 21.0 / 34.3 against the control's 2.5 / 4.6 / 6.7.
