@@ -36,7 +36,7 @@ if HERE not in sys.path:
 FT, FOOT = 3.28084, 0.3048
 NB = 34                                                        # steps of a foot
 KNOBS = dict(gap=4.0, hangs=6.0, reach=6.0, step=.1, past=.45, draws=1000, tell=14, stand=6, near=6.0)
-WAYS = ("nothing known", "the lidar's own square, over its edge", "the lidar's shape moved out", "own cells, A WALL FROM LOW DOWN", "own cells, HIGH OVER LOW", "own cells, HANGS", "a wall plane, no such cells", "FILLED, seen by nobody", "a ceiling seen from under", "a hot tub by name",
+WAYS = ("nothing known", "the lidar's own square (inside its outline)", "the lidar's shape moved out", "own cells, A WALL FROM LOW DOWN", "own cells, HIGH OVER LOW", "own cells, HANGS", "a wall plane, no such cells", "FILLED, seen by nobody", "a ceiling seen from under", "a hot tub by name",
         "a low shape of the lidar's called a deck", "boards lying flat, in or beside a shape of the lidar's", "boards by their name", "boards by lying flat", "a floor plane", "FILLED, though the walks have built cells in it")
 NONE_, LIDAR, MOVED, OWN, OVER, HANGS, PLANE, FILL, CEIL, HOT, SHAPE, INSIDE, NAMED, FLAT, FLOOR, FILLON = range(16)
 TOPS = ("none", "the walks' cells", "the lidar's height", "ARCore's plane", "the middle of the nine nearest, mostly the lidar's", "the middle of the nine nearest, mostly the walks'")
@@ -80,7 +80,7 @@ def _dump(S, path):
     from scipy.spatial import cKDTree
     H, W, i0, j0, cell = int(S["H"]), int(S["W"]), int(S["i0"]), int(S["j0"]), float(S["CELL"]); no = np.zeros((H, W), bool); lidar = S.get("lidar_b") is not None; on = lambda k: S[k] if k in S and S[k] is not None else no  # noqa: E731
     sk, tp = S["sk_"], S["tp_"]; LK, LT = (S["LK"], S["LT"]) if lidar else (np.zeros((H, W), np.uint8), np.zeros((H, W))); out = LK == 0
-    ask = np.isin(sk, (4, 5)) & (tp > 0) & (ndimage.binary_dilation(out, structure=np.ones((3, 3)), iterations=2) if out.any() else no); at = np.flatnonzero(ask); n = len(at); lut = np.full(H * W, -1, np.int64); lut[at] = np.arange(n); f = lambda a: np.asarray(a).ravel()[at]  # noqa: E731
+    ask = np.isin(sk, (4, 5)) & (tp > 0); at = np.flatnonzero(ask); n = len(at); lut = np.full(H * W, -1, np.int64); lut[at] = np.arange(n); f = lambda a: np.asarray(a).ravel()[at]  # noqa: E731
     BE, BH, BK, BL, BR, BS, BW, key = (S[k] for k in ("BE", "BH", "BK", "BL", "BR", "BS", "BW", "bkey")); mine = S["bok"] & np.isin(BK, (8, 9)) & (BH > .15) & (BH <= S["STRUCT_TOP_M"]) & S["bin_"]; num, p10, p50, p90, src = S["sq_stats"](mine); stands = (num >= S["MIN_PTS"]) & (2 * num >= S["ground_all"]) & (p90 - p10 >= S["STAND_M"]) & (p90 >= S["STAND_TOP_M"]) & (src >= 2)
     row = np.where(mine, lut[key], -1); k = np.flatnonzero(row >= 0); row = row[k]; count = lambda m=slice(None): np.bincount(row[m], minlength=n); band = np.minimum(NB - 1, np.floor(BH[k] * FT).astype(np.int64)); cells = np.bincount(row * NB + band, minlength=n * NB).reshape(n, NB); nw = len(S["Bs"]); walks = np.bincount(row * nw + BW[k], minlength=n * nw).reshape(n, nw)
     # BY WHICH WAY, in the order that says most: a ceiling (a square that is no solid of surfaces.py's own and is handed on as one for that alone), the lidar where it has its own square, then the walks' own cells whoever drew the shape (`moved` keeps that a shape of the lidar's was drawn out over it), then what needed none
@@ -167,6 +167,7 @@ def one(nm, d, light, grid, evidence, judges, K, say):
         lay[i] = np.minimum(1, np.bincount(c[deck == i], a[deck == i], len(W)))
     here = (W[:, 0] > 0) | (W[:, 3] > 0); off = float(np.mean((np.abs(lay[0] - W[:, 0]) > .06) | (np.abs(lay[1] - W[:, 3]) > .06), where=here)) if here.any() else 0.
     if off > .05:
+        less, more = (float(np.mean(m, where=here)) for m in ((lay[0] < W[:, 0] - .06) | (lay[1] < W[:, 3] - .06), (lay[0] > W[:, 0] + .06) | (lay[1] > W[:, 3] + .06))); none = float(np.mean((lay.sum(0) == 0), where=here)); say(f"  {nm}: of the {int(here.sum()):,} columns {100 * less:.0f}% get less from these squares than the light has, {100 * more:.0f}% more, {100 * none:.0f}% nothing")
         raise SystemExit(f"{nm}: {100 * off:.0f}% of the wall columns are not what these squares make: the light was made from another map")
     # THE COLUMN TAKES THE TALLEST SQUARE THAT TOUCHES IT (fuse.js): which that is, and how far over each square's own top the column then stands
     laid_ = np.where(deck, W[c, 4], W[c, 1]) * FT; P["lift"] = np.bincount(s, a * np.maximum(0, laid_ - P["top"][s]), len(P["top"])) / np.maximum(1e-9, np.bincount(s, a, len(P["top"]))); X = numbers(T, P)
