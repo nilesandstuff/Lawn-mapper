@@ -17,3 +17,4 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 19:10 3D view live on both lots; first lot as-is laying stands down with kept-back shares 1,2 (nu11,nu12 fail for no graph); nv11,nv12 read
 - 19:15 bothsay meets 6.70's rule by kept-back ties; ldw.sh = the full-tie laying lw1 on lot 1 before going live
 - 20:10 bothsay LIVE; S4 lot 1 -> s4y1.txt
+- 20:55 ch.sh p|l|e running: bt2p bt1p; bt2k0 bt2k1 bt1k1 bt1k2; e1 e2 (rules in 6.72 b, c)
