@@ -445,12 +445,16 @@ export const borneOut = (ok) => ok.filter((w) => ok.some((x) => x !== w && x.k =
 function shapeAlone(dir, ref, live, why, over = 0) {
   const marks = (live.marks || []).filter((m) => m?.ar && m?.map && m.kind !== 'check' && Number.isFinite(m.odo)), breaks = trackBreaks(trackRecs(dir));
   console.log(`  LOOKED FOR BY ITS SHAPE ALONE (${why}):`);
-  const res = placeByShape(ref, twinPoints(dir), { marks, breaks, log: (l) => console.log(l) }), ok = res.windows.filter((w) => w.T);
+  const res = placeByShape(ref, twinPoints(dir), { marks, breaks, log: (l) => console.log(l) });
+  /* (word nochain, a bench trial, 2026-12-25) A STRETCH MATCHED FROM THE ONE BESIDE IT, NOT FROM THE WHOLE WALK'S PLACE, may move 3 ft on every 49 ft walked, with nothing that adds it up: lawn lies on lawn, and one walk of the
+     first lot crept 44 ft away so in 450 ft (docs/TWIN-TUNING.md 6.66). The phone's own path wanders inches there. So such a stretch places nothing, and goes by the nearest the whole's place holds, loose */
+  const crept = stepOn(false, 'nochain') ? res.windows.filter((w) => w.T && w.how === 'the stretch before').length : 0, ok = res.windows.filter((w) => w.T && !(crept && w.how === 'the stretch before'));
+  if (crept) console.log(`    ${crept} stretches matched only from the one beside them: not used.`);
   const told = res.parts.filter((p) => !p.why), S = { yes: told.reduce((a, p) => a + p.yes, 0), no: told.reduce((a, p) => a + p.no, 0) };
   if (!ok.length) return false;
   if (S.yes / Math.max(1, S.yes + S.no) < over + (stepOn(SHAPE_FIRST, 'shapefirst') ? 0 : CLEAR)) { console.log('    no better spoken for there than where its corners have it: left with them.'); return false; }
   /* A STRETCH THAT NO OTHER BEARS OUT carries nothing, and the rest are HELD TOGETHER as the walks by their corners are (2026-12-25: on the first lot one photo tie in
-     twenty stood 11 ft or more apart by the shape and 4 ft by the corners; that lone wrong stretches did it is a GUESS until the bench has run this) */
+     twenty stood 11 ft or more apart by the shape and 4 ft by the corners; that lone wrong stretches did it was a guess, and the bench said no: runs of them had crept, above) */
   const fine = borneOut(ok), alone = ok.length - fine.length;
   if (fine.length < 2) { console.log('    no two stretches of it bear each other out: left.'); return false; }
   const P = { ...(ref.P || { theta: 0, tx: 0, ty: 0 }), s: 1 }, h = heldTogether(fine.map((w) => ({ c: w.c, M: compose(P, w.T) })), dir), at = nearestOf(h.windows);
