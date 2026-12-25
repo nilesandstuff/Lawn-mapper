@@ -452,6 +452,34 @@ ADDED TO THE ROADMAP BY THE OWNER, 2026-11-22 ("fit this in whenever and however
 prioritize the more feasible things if you get stuck on the harder ones." Where the work stands against each line of
 this is kept at the top of docs/SCAN-REVIEW.md; update it when a line moves.
 
+THE OWNER'S THOUGHTS OF 2026-12-25 (evening of the second lot's wall fixes; to be worked in, in the order that makes sense):
+
+  - THE POINTS THEMSELVES HAVE NO CLEAR SHAPE: "the "all walk points in 3d" view is very busy, blobby, and imprecise... Ground and
+    objects just don't have a clear shape that's discernable from the points. So that's a big thing to work on if you haven't already,
+    that should probably help with the shape matching too." (Said of the old property, from a look "a little under 24 hours ago".)
+  - LOTS WITH OLD LIDAR OR NONE: "how we would handle walks where the lidar came from before a house was built, or if there's no lidar
+    at all... we do need a pipeline for such lots to use the AR (especially because such lots won't be able to use the shade map or water
+    map at all)... I don't quite know how we'll place those in the real world though. I guess placing the references manually on aerial
+    imagery is one path... I definitely don't know what to do if the aerial rgb imagery is also out of date".
+  - ROOFS FROM WALLS: "should work as long as the geometry is guessed at logically. Like, if an angled roof is seen from the side, the AR
+    (or video model) generally sees the sloped wall and the eave, so we can pretty accurately guess at the way the roof slopes for large
+    sections of the roof... That won't work for gables/differently shaped peaks that weren't seen at all from below, so lidar would be
+    better at those... Basically, ar is good where lidar is weakest, roof edges, and lidar is good where ar is weakest (not near edges)".
+  - SHAPE MATCHING BETWEEN WALKS "is weaker than it could be. I've marked a lot of corners more often than I believe will be normal for
+    users of the eventual live app... Especially for the eventual live-placing AR." So a step is also judged with few or no marked corners.
+  - A STRETCH PLACED FROM ITS NEIGHBOUR: "It would be nice to be able to place sections that way. As part of the whole "each walk builds
+    upon the others that came before it" thing." So chaining is wanted, not to be banned.
+  - THE CITY'S LASER THAT SHOWS TWIGS: "if that survey is detailed enough to show twigs it has to be good enough for something, since
+    that's a rare look."
+  - NO WALK ON THE OLD PROPERTY FOR A LONG TIME: "it snow like 6 inches here, and there's snow piles from shoveling/plowing".
+
+SAVE THE WORK AGAINST A RESTART (the owner, the same message): "we've run into problems with your container restarting and losing work. So
+you should do something to preserve work, maybe make a scratch space in github, and always save/push before a break". So the core session
+has the branch `core-scratch`: its helper scripts and NOW.md (what is running, what is next), saved by itself every 15 minutes while the
+session works and before every pause. It is public like the rest: no coordinates, addresses, map ids, keys, pictures or logs in it. Work in
+the repository itself is committed when it parses, half made or not, marked so and read by nothing. The two lots' walks and results are in
+the private bucket already.
+
 ## The label classes the other maps need (owner, 2026-12-02: "commit this to memory and write it down")
 
 "just a reminder of the label classes that are important for the other maps":
