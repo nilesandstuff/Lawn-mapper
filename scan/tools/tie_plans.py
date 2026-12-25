@@ -54,6 +54,15 @@ def said_at(top, n, x, odo):
     return np.where(np.abs(c[i] - odo) <= 30, v, np.nan)
 
 
+def left_at(plan, odo):
+    """whether the walks' own laying (walk_graph.py) LEFT a walk where it was at these metres walked: the whole walk out, or a part of it, whose windows carry no sureness (as_today) -> bools, or None: not its file"""
+    f = os.path.join(plan, "onref.json"); o = json.load(open(f)) if os.path.isfile(f) else {}
+    if o.get("by") != "the walks together" or o.get("out") or o.get("refused"):
+        return np.ones(len(odo), bool)
+    c = np.array([w["c"] for w in o["windows"]], float); sd = np.array([w.get("sd") is None for w in o["windows"]])
+    return sd[np.abs(np.asarray(odo, float)[:, None] - c).argmin(1)]
+
+
 def main(ties, top, names, ids):
     Z = np.load(ties); all_ = [str(x) for x in Z["walks"]]; D = {}; two = Z["wa"] != Z["wb"]
     for n in names:
@@ -77,6 +86,19 @@ def main(ties, top, names, ids):
             print(f"  walk {x}: {m.sum()} ties; " + "; ".join(f"{n} {q(D[n][m])}" for n in names))
     for x in ids if len(names) > 1 else ():
         print(f"  walk {x}, how far {names[1]} lies from {names[0]}, ft, every 25 ft walked: {along(top, names, x)}")
+    L, laid = np.ones((2, len(Z["wa"])), bool), False
+    for i, x in enumerate(all_):
+        f = os.path.join(top, f"plan-{names[-1]}", x, "onref.json")
+        if x not in ids or not os.path.isfile(f) or json.load(open(f)).get("by") != "the walks together":
+            continue
+        laid = True
+        for k, side in enumerate("ab"):
+            m = Z[f"w{side}"] == i
+            if m.any():
+                L[k][m] = left_at(os.path.join(top, f"plan-{names[-1]}", x), odo_at(os.path.join(top, f"raw-{x}"), Z[f"t{side}"][m]))
+    if laid:
+        for nm, m in (("both moved (the laying saw these: no proof)", ~L[0] & ~L[1]), ("one moved and one left (it used none of these at the end)", L[0] ^ L[1]), ("neither moved", L[0] & L[1])):
+            m = m & both; print(f"  ties with {nm}: {m.sum()}; " + "; ".join(f"{n} {q(D[n][m])}" for n in names))
     sh = np.full((2, len(Z["wa"])), np.nan)
     for k, side in enumerate("ab"):
         for i, x in enumerate(all_):

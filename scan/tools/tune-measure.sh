@@ -89,6 +89,14 @@ if [ "$WHAT" = photos ]; then
 fi
 if [ "$WHAT" = plans ]; then
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; T=""; NEWS=""; SPOIL=""; OTHER=""; LEFT=""; for w in "$@"; do case "$w" in leftout=*) LEFT="${w#*=}" ;; ties=*) T="${w#*=}" ;; new=*) NEWS="${w#*=}" ;; spoil=yes) SPOIL=yes ;; other=*) OTHER="${w#*=}" ;; esac; done; [[ "$T" =~ ^[a-z0-9]{1,20}$ ]] || { echo "ties=<run>"; exit 1; }
+  GR=""; FR=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; from=*) FR="${w#*=}" ;; esac; done
+  if [ -n "$GR" ]; then      # graph=<lay run> from=<the plans run it started from>: nothing placed again, the laying's whole result against its start by the ties (which it moved, which it left)
+    [[ "$GR$FR" =~ ^[a-z0-9]{2,40}$ ]] || { echo "graph=<lay run> from=<plans run>"; exit 1; }
+    node scan/tools/tune-r2.mjs get got "ties-$T.npz" "plans-$FR.tar" "graph-$GR.tar" > /dev/null || exit 1; mkdir was; tar -xf "got/plans-$FR.tar" -C was; tar -xf "got/graph-$GR.tar"; mkdir -p plan-start plan-laid; IDS=(); P=was/plan-sized; [ -d was/plan-new ] && P=was/plan-new
+    for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf - --wildcards '*/track-*' '*/live.json' 2> /dev/null; rm -rf got-raw; IDS+=("$W"); mkdir -p "plan-start/$W" "plan-laid/$W"
+      cp "$P/$W/onref.json" "plan-start/$W/" 2> /dev/null; cp "graph/graph-$W.json" "plan-laid/$W/onref.json" 2> /dev/null; done
+    echo "=============================================================="; python -I scan/tools/tie_plans.py "got/ties-$T.npz" . "start,laid" "${IDS[@]}" 2>&1 | grep -v "how far laid" | cut -c1-600; exit 0
+  fi
   node scan/tools/tune-r2.mjs get got "ties-$T.npz" > /dev/null || exit 1; mkdir -p plan-now plan-sized; IDS=(); TWO=sized; REF=""; [ -n "$NEWS" ] && TWO=new
   if [ -n "$OTHER" ]; then node scan/tools/twin-r2.mjs parts "$OTHER" other-lot meta.json > /dev/null; node --input-type=module -e 'import { readFileSync, writeFileSync } from "node:fs"; import { BUCKET, readObject } from "./scan/tools/twin-r2.mjs"; const b = await readObject(BUCKET, `refs/${JSON.parse(readFileSync("other-lot/meta.json", "utf8")).map}.bin`); if (!b) process.exit(1); writeFileSync("other-lot.bin", b);' 2> /dev/null || { echo "the other lot has no reference"; exit 1; }; REF=other-lot.bin; fi
   if [ -n "$LEFT" ]; then DS=()      # leftout=<graph run>: each walk placed on a reference of the OTHERS alone, where that run lays them (the map's own reference holds the walk itself)
