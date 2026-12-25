@@ -25,6 +25,11 @@
 #                         new=<words, joined by +> as it is against the steps on trial of twin-onref.mjs (byshape, halfwalk, twocorners; docs/LIDAR-GATES.md rows 1 and 20); leftout=<graph run>: each walk placed on a reference of the others alone; spoil=yes beside it: the trial's walks with every
 #                         corner's place on the map moved 10 ft, each its own way; other=<a walk of ANOTHER lot> beside it: the trial's walks asked of THAT lot's reference, where every one must be refused
 #   tune-measure.sh lay [plans=<run>] [new=<words>]   all of it as the map's update does it (lay-walks.sh), kept as a graph (new=farties: photo_ties.py's `again`)
+#   tune-measure.sh plans ties=<photos run> new=bytrail    NO CORNER READ (trail_start.py, 2026-12-25): each walk started from the phone's own Street View trail, beside where the corners put it; kept as a plans run
+#   tune-measure.sh lay new=bytrail[+<words>] [was=<graph run>] [keepback=<0 to 3>] [wide=<run>]    the whole of it with every corner hidden: the starts, photo ties over that far a reach (photo_ties.py --wide 1),
+#                         each walk placed as a whole by their vote or refused, then lay-walks.sh from there. was=: the CONTROL, the same laying from the corners with the same words and share, fetched only when all is laid, to
+#                         judge by; with keepback= only the ties IT was kept back are fetched before (no placing in them), so that the same spots are kept back here, and one that stood down makes the run VOID.
+#                         wide=<an earlier run of the same walks>: its far ties again, not looked for afresh (the starts are the same, and it is checked), and its kept-back ties put with this share's. Kept as trail-<run>.tar (and graph-<run>.tar)
 #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
 # Any of them: selftest=yes, the tool proved on its made-up yards first.
@@ -97,7 +102,7 @@ if [ "$WHAT" = plans ]; then
       cp "$P/$W/onref.json" "plan-start/$W/" 2> /dev/null; cp "graph/graph-$W.json" "plan-laid/$W/onref.json" 2> /dev/null; done
     echo "=============================================================="; python -I scan/tools/tie_plans.py "got/ties-$T.npz" . "start,laid" "${IDS[@]}" 2>&1 | grep -v "how far laid" | cut -c1-600; exit 0
   fi
-  node scan/tools/tune-r2.mjs get got "ties-$T.npz" > /dev/null || exit 1; mkdir -p plan-now plan-sized; IDS=(); TWO=sized; REF=""; [ -n "$NEWS" ] && TWO=new
+  node scan/tools/tune-r2.mjs get got "ties-$T.npz" > /dev/null || exit 1; mkdir -p plan-now plan-sized; IDS=(); TWO=sized; REF=""; [ -n "$NEWS" ] && TWO=new; TRAIL=""; [[ "+$NEWS+" == *+bytrail+* ]] && TRAIL=yes
   if [ -n "$OTHER" ]; then node scan/tools/twin-r2.mjs parts "$OTHER" other-lot meta.json > /dev/null; node --input-type=module -e 'import { readFileSync, writeFileSync } from "node:fs"; import { BUCKET, readObject } from "./scan/tools/twin-r2.mjs"; const b = await readObject(BUCKET, `refs/${JSON.parse(readFileSync("other-lot/meta.json", "utf8")).map}.bin`); if (!b) process.exit(1); writeFileSync("other-lot.bin", b);' 2> /dev/null || { echo "the other lot has no reference"; exit 1; }; REF=other-lot.bin; fi
   if [ -n "$LEFT" ]; then DS=()      # leftout=<graph run>: each walk placed on a reference of the OTHERS alone, where that run lays them (the map's own reference holds the walk itself)
     for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; DS+=("raw-$W"); done
@@ -105,29 +110,59 @@ if [ "$WHAT" = plans ]; then
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw; IDS+=("$W")
     if [ -n "$NEWS" ]; then cp "raw-$W/live.json" live-was.json; fi
-    for P in now "$TWO"; do rm -f "raw-$W/onref.json"; echo "$W, $P:"; ON=(); SZ=$([ $P = sized ] && echo yes || echo no); TN=""; if [ -n "$NEWS" ]; then SZ=yes; [ $P = new ] && TN="${NEWS//+/ }"; fi
+    for P in now "$TWO"; do rm -f "raw-$W/onref.json"; echo "$W, $P:"
+      # (new=bytrail: the corners' own plan is made first, beside it; then the folder is made blind and the walk starts from its trail)
+      if [ $P = new ] && [ -n "$TRAIL" ]; then python -I scan/tools/trail_start.py blind "raw-$W" || exit 1; python -I scan/tools/trail_start.py start plan-new trail-frame.json "raw-$W" 2>&1 | grep -v "^STARTED" | cut -c1-890; [[ "${PIPESTATUS[0]}" = [03] ]] || exit 1; python -I scan/tools/trail_start.py check "raw-$W" || exit 1; continue; fi
+      ON=(); SZ=$([ $P = sized ] && echo yes || echo no); TN=""; if [ -n "$NEWS" ]; then SZ=yes; [ $P = new ] && TN="${NEWS//+/ }"; fi
       if [ $P = new ] && [ -n "$REF" ]; then ON=("$REF"); fi; if [ -n "$LEFT" ]; then [ -f "left-refs/ref-$W.bin" ] || { echo "  no reference of the others: passed over"; continue; }; ON=("left-refs/ref-$W.bin"); fi
       if [ $P = new ] && [ -n "$SPOIL" ]; then node -e 'const f = require("fs"), p = process.argv[1], L = JSON.parse(f.readFileSync(p)), by = new Map(); for (const m of L.marks || []) if (m.map) { if (!by.has(m.id)) by.set(m.id, by.size); const a = 2.4 * by.get(m.id) + 0.7; m.map = [m.map[0] + 3.05 * Math.cos(a), m.map[1] + 3.05 * Math.sin(a)]; } f.writeFileSync(p, JSON.stringify(L)); console.log(`  (${by.size} corners each moved 10 ft)`);' "raw-$W/live.json"; fi
       PLAN_NOW="plan-now/$W/onref.json" PLAN_SIZED=$SZ TUNE_NEW="$TN" node scan/tools/twin-onref.mjs --plan "raw-$W" "${ON[@]}" 2>&1 | cut -c1-330; mkdir -p "plan-$P/$W"; [ -f "raw-$W/onref.json" ] && cp "raw-$W/onref.json" "plan-$P/$W/onref.json"; done
     if [ -n "$NEWS" ]; then mv live-was.json "raw-$W/live.json"; fi
   done
   echo "=============================================================="
-  python -I scan/tools/tie_plans.py "got/ties-$T.npz" . "now,$TWO" "${IDS[@]}" 2>&1 | cut -c1-600
+  if [ -n "$TRAIL" ]; then JD=(); for W in "${IDS[@]}"; do [ -f "plan-new/$W/onref.json" ] && JD+=("$W"); done; python -I scan/tools/tie_plans.py "got/ties-$T.npz" . "now,new" "${JD[@]}" 2>&1 | grep -v "how far new" | cut -c1-600; python -I scan/tools/trail_start.py judge . now new "${IDS[@]}" 2>&1 | cut -c1-890      # (two frames: how far one lies from the other means nothing before one move is taken out)
+  else python -I scan/tools/tie_plans.py "got/ties-$T.npz" . "now,$TWO" "${IDS[@]}" 2>&1 | cut -c1-600; fi
   tar -cf "plans-$RUN.tar" plan-now "plan-$TWO"; node scan/tools/tune-r2.mjs put "plans-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
-  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=(); FROM=""
-  for w in "$@"; do case "$w" in keepback=[0-3]) export KEEP_BACK="${w#*=}" ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; esac; done      # (each walk starting where that run's plan-sized has it)
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=(); FROM=""; WAS=""; WIDE=""; TRAIL=""; for w in "$@"; do [[ "$w" == new=* && "+${w#new=}+" == *+bytrail+* ]] && TRAIL=yes; done; TA=(); IDS=()
+  for w in "$@"; do case "$w" in keepback=[0-3]) export KEEP_BACK="${w#*=}" ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; was=*) WAS="${w#*=}" ;; wide=*) WIDE="${w#*=}" ;; esac; done      # (each walk starting where that run's plan-sized has it)
+  if [ -n "$TRAIL" ]; then [ -z "$FROM" ] || { echo "new=bytrail starts from the trails: no plans="; exit 1; }; [[ "$WAS" =~ ^[a-z0-9]{0,20}$ && "$WIDE" =~ ^[a-z0-9]{0,20}$ ]] || { echo "was=<graph run> wide=<an earlier run of this>"; exit 1; }
+    # (THE CONTROL: which ties it was kept back, and of them the photos and their places in the walks' own sessions alone. Its placings go from this machine again until all is laid)
+    if [ -n "$WAS" ]; then node scan/tools/tune-r2.mjs get got-was "graph-$WAS.tar" > /dev/null || { echo "VOID: the control $WAS stood down or was never made (it kept no graph): nothing to judge by, nothing run."; exit 1; }
+      if [ -n "${KEEP_BACK:-}" ] && tar -xOf "got-was/graph-$WAS.tar" graph/back.npz > was-back.npz 2> /dev/null; then export TRAIL_LIKE="$PWD/was-back.npz"; else rm -f was-back.npz; [ -z "${KEEP_BACK:-}" ] || echo "(the control $WAS was kept nothing back: it saw the ties it is judged by below)"; fi; rm -rf got-was; fi
+    if [ -n "$WIDE" ]; then node scan/tools/tune-r2.mjs get got-first "trail-$WIDE.tar" > /dev/null || { echo "no trail-$WIDE kept"; exit 1; }; mkdir first; tar -xf "got-first/trail-$WIDE.tar" -C first; rm -rf got-first; [ -f first/wide.npz ] || { echo "trail-$WIDE holds no ties"; exit 1; }; fi
+    python -I scan/tools/trail_start.py --selftest > self.txt 2>&1 || { tail -3 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing laid"; exit 1; }; cut -c1-890 self.txt; fi
   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack
   for W in ${WALKS//,/ }; do
     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
     if [ -n "$FROM" ]; then rm -f "raw-$W/onref.json"; P=plan-sized; [ -d plan-new ] && P=plan-new; [ -f "$P/$W/onref.json" ] && cp "$P/$W/onref.json" "raw-$W/onref.json"; fi
+    if [ -n "$TRAIL" ]; then python -I scan/tools/trail_start.py blind "raw-$W" || exit 1; if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null; then tar -xf "got/mend-$W.tar"; rm -rf got; fi; fi
     [ -d "pics/m1-$W" ] && mv "pics/m1-$W"/* "raw-$W/"; rm -f "raw-$W"/weak-* "raw-$W"/weaklabels-*; mv "raw-$W" "m1-$W"; DS+=("m1-$W")
   done; rm -rf pics
   echo "=============================================================="
+  if [ -n "$TRAIL" ]; then      # every walk where the photos' vote puts it from its trail (or refused, with no onref.json: lay-walks.sh passes it over); of the laid result nothing is on this machine yet
+    for D in "${DS[@]}"; do W="${D#m1-}"; ln -sfn "$D" "raw-$W"; IDS+=("$W"); G="mend-$W"; [ -d "$G" ] || G="-"; TA+=(--walk "raw-$W" "raw-$W" "$G"); done
+    python -I scan/tools/trail_start.py check "${DS[@]}" || exit 1; python -I scan/tools/trail_start.py start plan-trail trail-frame.json "${DS[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "NO WALK COULD BE STARTED: nothing laid"; exit 1; }
+    if [ -n "$WIDE" ]; then diff -rq first/plan-trail plan-trail > /dev/null || { echo "$WIDE started these walks elsewhere, or other walks: its ties do not serve"; exit 1; }; cp first/wide.npz .; echo "THE FAR TIES OF $WIDE, from these very starts, serve again."
+    else timeout 100m python -I scan/tools/photo_ties.py wide.npz "${TA[@]}" --wide 1 --near 10 --far 10 --facing 40 --each 40 --most 300000 2>&1 | cut -c1-890; fi; [ -f wide.npz ] || exit 1; for W in "${IDS[@]}"; do rm -rf "mend-$W"; done      # (lay-walks.sh makes its own)
+    python -I scan/tools/trail_start.py place plan-placed plan-trail wide.npz "${DS[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "THE VOTE DID NOT FINISH: nothing laid"; exit 1; }; python -I scan/tools/trail_start.py check --placed "${DS[@]}" || exit 1
+    export TRAIL_TIES="$PWD/wide.npz" TRAIL_STARTS="$PWD/plan-trail" TRAIL_PLACED="$PWD/plan-placed"
+  fi
   LAY_DRY=1 bash scan/tools/lay-walks.sh m1-lay "${DS[@]}"
+  if [ -n "$TRAIL" ]; then      # judged whether the laying believed itself or stood down (then `laid` is where the vote put them)
+    [ ! -f m1-lay/not-kept-back ] || exit 1; python -I scan/tools/trail_start.py check --placed "${DS[@]}" || exit 1; mkdir -p plan-laid plan-was
+    JD=(); for W in "${IDS[@]}"; do [ -f "plan-trail/$W/onref.json" ] && JD+=("$W"); done      # (a walk whose track cannot be read has nothing to be judged by)
+    for W in "${IDS[@]}"; do [ -f "m1-$W/onref.json" ] && mkdir -p "plan-laid/$W" && cp "m1-$W/onref.json" "plan-laid/$W/"; done; tar -cf "trail-$RUN.tar" plan-trail plan-placed plan-laid wide.npz; node scan/tools/tune-r2.mjs put "trail-$RUN.tar"
+    [ -s m1-lay/laid.txt ] && echo "LAID WITH NO CORNER: $(grep -c . m1-lay/laid.txt) of ${#IDS[@]} walks by the usual laying." || echo "LAID WITH NO CORNER: none; the usual laying stood down, and laid below is where the vote put them."
+    if [ -n "$WAS" ] && node scan/tools/tune-r2.mjs get got-was "graph-$WAS.tar" > /dev/null; then tar -xf "got-was/graph-$WAS.tar" -C got-was; for W in "${IDS[@]}"; do [ -f "got-was/graph/graph-$W.json" ] && mkdir -p "plan-was/$W" && cp "got-was/graph/graph-$W.json" "plan-was/$W/onref.json"; done
+      python -I scan/tools/trail_start.py judge . was trail,placed,laid "${IDS[@]}" 2>&1 | cut -c1-890; fi
+    if [ -f m1-lay/back.npz ]; then echo "BY THIS RUN'S OWN TIES KEPT BACK (nothing above was given them$([ -n "${TRAIL_LIKE:-}" ] || echo "; the control saw most of them")):"; for N in placed,laid was,laid; do [ $N = was,laid ] && [ -z "$(ls plan-was)" ] && continue; python -I scan/tools/tie_plans.py m1-lay/back.npz . $N "${JD[@]}" 2>&1 | grep -v "how far laid" | cut -c1-600; done; fi
+    if [ -f was-back.npz ] && [ -n "$(ls plan-was)" ]; then EARLY=-; [ -f first/kept.npz ] && EARLY=first/kept.npz
+      python -I scan/tools/trail_start.py kept kept.npz was-back.npz . was,laid "$EARLY" "${JD[@]}" 2>&1 | cut -c1-890; [ -f kept.npz ] && { tar -rf "trail-$RUN.tar" kept.npz; node scan/tools/tune-r2.mjs put "trail-$RUN.tar"; }; fi
+  fi
   [ -s m1-lay/laid.txt ] || { echo "It stood down: nothing kept."; exit 0; }
-  rm -rf graph; mkdir graph; for D in "${DS[@]}"; do cp "$D/onref.json" "graph/graph-${D#m1-}.json"; done; cp m1-lay/graph/graph.json graph/; [ -f m1-lay/back.npz ] && cp m1-lay/back.npz graph/; tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
+  rm -rf graph; mkdir graph; for D in "${DS[@]}"; do [ -n "$TRAIL" ] && [ ! -f "$D/onref.json" ] && continue; cp "$D/onref.json" "graph/graph-${D#m1-}.json"; done; cp m1-lay/graph/graph.json graph/; [ -f m1-lay/back.npz ] && cp m1-lay/back.npz graph/; tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = sky ]; then     # where the walks' photos see straight through to the sky (sky_open.py), judged by the twin's evidence of an earlier score run
   GRAPH=""; EV=""; KN=(); for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; selftest=yes) python -I scan/tools/sky_open.py --selftest 2>&1 | cut -c1-890 || exit 1 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done

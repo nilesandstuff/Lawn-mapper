@@ -89,6 +89,11 @@ timeout 60m python -I scan/tools/photo_ties.py "$WORK/ties.npz" "${P[@]}" ${FAR_
 [ -f "$WORK/ties.npz" ] || { echo "THE WALKS LAID ON ONE ANOTHER: no ties; left as the map has them."; exit 0; }
 # (KEEP_BACK=<0 to 3>, the bench: a quarter of the ties between walks taken out before anything is solved, to judge the whole by; ties_back.py)
 if [ -n "${KEEP_BACK:-}" ] && [ -n "${LAY_DRY:-}" ]; then BD=(); for W in "${IDS[@]}"; do BD+=("$WORK/raw-$W"); done; python -I scan/tools/ties_back.py "$WORK/ties.npz" "$WORK/back.npz" "$KEEP_BACK" "${BD[@]}" || exit 0; fi
+# (and the bench's trial with no corner marked, tune-measure.sh lay new=bytrail: the walks stand here where ties over a far reach put them, some of the tiles kept back among them: placed again without those)
+if [ -n "${TRAIL_TIES:-}" ] && [ -n "${KEEP_BACK:-}" ] && [ -n "${LAY_DRY:-}" ]; then
+  # (not done: the walks still stand by ties the judge was to be kept, so neither the laying nor the judging goes on)
+  python -I scan/tools/trail_start.py keptback "$WORK/ties.npz" "$WORK/back.npz" "$TRAIL_PLACED" "$TRAIL_STARTS" "$TRAIL_TIES" "${TRAIL_LIKE:--}" "${BD[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { rm -f "$WORK/back.npz"; touch "$WORK/not-kept-back"; echo "THE TIES KEPT BACK COULD NOT BE KEPT BACK: nothing laid."; exit 0; }
+fi
 # (the photos are what vouches for the rest: too few ties between walks, or too many that other ties of the same walks speak against, and it stands down)
 python -I -c 'import sys, numpy as np; z = np.load(sys.argv[1]); n = int((z["wa"] != z["wb"]).sum()); w = float(z["wild"]) if "wild" in z else 0.
 if n < 60 or w > 25: print(f"THE WALKS LAID ON ONE ANOTHER: {n} ties between walks, {w:.0f}% of those asked about found wrong: too weak; left as the map has them."); sys.exit(1)' "$WORK/ties.npz" || exit 0
