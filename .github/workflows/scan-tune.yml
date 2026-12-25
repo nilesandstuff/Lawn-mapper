@@ -30,6 +30,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   hull     is something there where no photo ever sees clear sky (tune_hull.py): words sky=<sky run> evidence=<score run>
 #   gap      how much light the made maps let through their bare trees, against how much sky the twin's own frames show along the same lines (tune_gap.py): words made=<map>+<map>.. sky=<skyframes run>
 #            tie=<run> evidence=<score run>, graph=<run> for the walks' own photos beside it (to fit densities on), lockbox=yes; each map is set beside the first; kept as gap-<run>.json
+#   eaves    how much roof edge stands against the sky in the walks' photos, a count (eaves.py): words made=<map> graph=<run>, clean=<run> tie=<run> evidence=<score run> on a lot with a twin; kept as eaves-<run>.json
 #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
 #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 #   refs     the map's reference made from the walks where they lie, each left out in turn (scan/tools/reference-laid.mjs)
@@ -39,7 +40,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | dots | packs | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | dots | packs | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -296,7 +297,7 @@ jobs:
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves","plans","pins","sky","skycells","hull","gap","dots","packs"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","dots","packs"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}

@@ -20,6 +20,8 @@
 #                         carry=<new>:<thin's name> that solved light made into the words of a map's record (plants-solved.mjs), put into a copy of the record it was solved from, fused by fuse.js: one more map, and one line on how near it comes to the solved light itself (what goes live is what was judged);
 #                         cross=<map>[,<knob>=<v>..] the same with each walk left out in turn; base=<name>+<name> all of it beside each of those;
 #                         with graph= the walks' own photos too, for the densities to be fitted on. The skyframes run must be of 2026-12-24 or later (its sky block by block)
+#   tune-measure.sh eaves made=<map> graph=<run> [clean=<run> tie=<run>] [evidence=<score run>] [lockbox=yes] [selftest=yes] [<knob>=<v> ...]    how much roof edge stands against the sky in the walks' photos, over the walls the walks hold themselves, each foot once and by what the walks' own labels call the wall (only a building's is roof edge), and one level line
+#                         a wall judged by a walk left out, the twin's gutters (clean=, tie=) and the lidar's roof by its planes on the same pixels (eaves.py); reads only, kept as eaves-<run>.json (private: it says where the walls are). The map must be of 2026-12-24 or later (its seen-tops)
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
 #   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
 #                         new=<words, joined by +> as it is against the steps on trial of twin-onref.mjs (byshape, halfwalk, twocorners; docs/LIDAR-GATES.md rows 1 and 20); leftout=<graph run>: each walk placed on a reference of the others alone; spoil=yes beside it: the trial's walks with every
@@ -307,6 +309,24 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
   fi
   if [ -n "${ALONE:-}" ]; then judge_ "${TUNE[1]}"; exit 0; fi
   judge_ "got/skyframes-$SK.npz" --twin-map "got/$TIE-twin-map.json" "${TUNE[@]}"; exit 0
+fi
+if [ "$WHAT" = eaves ]; then   # how much roof edge stands against the sky in the walks' photos (eaves.py): a count, and nothing is made of it
+  GRAPH=""; EV=""; KN=(); W=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; lockbox=yes) LOCKBOX=--lockbox ;; selftest=yes) SELF=yes ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$CLEAN$TIE$EV" =~ ^[a-z0-9]*$ ]] || { echo "made=<map> graph=<run> [clean=<run> tie=<run>] [evidence=<score run>]"; exit 1; }
+  python -I scan/tools/eaves.py --knobs "${KN[@]}" || exit 1      # (a knob it does not know is said before anything is fetched)
+  if [ -n "$SELF" ]; then python -I scan/tools/eaves.py --selftest quick > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; fi
+  node scan/tools/tune-r2.mjs get got "maps-$MADE.tar" > /dev/null && tar -xf "got/maps-$MADE.tar" && [ -f "maps-$MADE/structures.json" ] && [ -f "maps-$MADE/lidar-built.json" ] || { echo "not made yet, or without its walls: $MADE"; exit 1; }; rm -f "got/maps-$MADE.tar"
+  if [ -n "$CLEAN" ]; then node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; W+=(--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json"); fi
+  if [ -n "$EV" ]; then mkdir -p told; node scan/tools/tune-r2.mjs get got "evidence-$EV.tar" > /dev/null && tar -xf "got/evidence-$EV.tar" -C told || exit 1; rm -f "got/evidence-$EV.tar"; W+=(--evidence told/grid told/evidence); fi
+  # (the rival: the lidar's roofs by their planes, on a grid with its returns. Without it the count still stands, and says so)
+  npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true; node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1; rm -rf grid; node scan/tools/tune-score.mjs grid grid raw 2>&1 | cut -c1-890
+  if node --max-old-space-size=6000 scan/tools/tune-roofs.mjs --alone grid rival 2>&1 | cut -c1-890 && [ -f rival/light-roofs.f32 ]; then W+=(--roofs grid rival); else echo "NO RIVAL: the lidar's roofs could not be made here"; fi
+  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' '*/key-*.sem' '*/key-*.yk' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1)
+  for N in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$N.tar.*" > /dev/null || exit 1; cat got-raw/raw-$N.tar.* | tar -xf -; rm -rf got-raw; P="pics/m1-$N"; [ -d "$P" ] || P="raw-$N"; [ -n "$Y" ] && [ ! -f "$P/yard-kinds.json" ] && cp "$Y" "$P/"; ARGS+=(--walk "raw-$N" "$P"); done
+  bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
+  echo "=============================================================="
+  timeout 5400 python -I -u scan/tools/eaves.py run "eaves-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" $LOCKBOX "${KN[@]}" 2>&1 | cut -c1-890; [ -f "eaves-$RUN.json" ] || exit 1
+  node scan/tools/tune-r2.mjs put "eaves-$RUN.json"; exit 0
 fi
 GRAPH=""
 for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done

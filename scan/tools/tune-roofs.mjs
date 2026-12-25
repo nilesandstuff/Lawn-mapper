@@ -7,9 +7,10 @@
  *   light-roofs.f32, light-roofs-under.u8   the roof's top on the fused half-metre columns (NaN none), and 1 solid to the grass / 0 open below
  *   light-roofs-left.u8                     of each cube of the lidar's, how much is left once the roofs stop by themselves, in 255ths
  * A square whose built cubes the walks have taken away in that map (a lidar building that is not there) gets no roof: the walks' word goes first, as in fuse.js.
+ *   node scan/tools/tune-roofs.mjs --alone <grid dir, with the lidar's returns> <out dir>      the lidar's roofs by themselves (the same two files), with no map's light and nothing taken away: the rival of eaves.py
  * Prints counts and feet only.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readGrid, HOLDS } from './tune-score.mjs';
@@ -39,6 +40,13 @@ export function goneFrom(top, lidarKind, kind, nz) {
 }
 
 async function main([dir, ...lights]) {
+  if (dir === '--alone') {
+    const [grid, out] = lights; if (!grid || !out) throw new Error('--alone <grid dir> <out dir>');
+    const G = await readGrid(grid), got = G.points && roofsOf(G.lidar, { points: G.points }), R = got && got.roofs; if (!R || R.w !== G.w || R.h !== G.h) throw new Error("no roofs: the grid holds no returns of the lidar's, or no kinds of column");
+    mkdirSync(out, { recursive: true }); const put = (name, a) => writeFileSync(join(out, name), Buffer.from(a.buffer, a.byteOffset, a.byteLength)); put('light-roofs.f32', Float32Array.from(R.top)); put('light-roofs-under.u8', R.under);
+    let n = 0; for (const v of R.top) if (v === v) n++;
+    console.log(`THE LIDAR'S ROOFS BY THEIR PLANES, alone: ${n.toLocaleString('en-US')} half-metre squares, ${R.planes.length} planes`); return;
+  }
   if (!dir || !lights.length) throw new Error('<grid dir> <light dir> [..]');
   const G = await readGrid(dir); if (!G.points) throw new Error("the grid does not hold the lidar's returns (tune-lay.mjs points)");
   const got = roofsOf(G.lidar, { points: G.points }); if (!got) throw new Error('the file holds no kinds of column');
