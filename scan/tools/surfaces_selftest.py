@@ -949,9 +949,14 @@ def yard_files(tmp, Ls, Pl, size=(70, 42)):
     json.dump({"cellM": c, "boxes": bx}, open(os.path.join(tmp, "yard-plants.json"), "w"))
 
 
+# the study words that were live before 2026-12-25, when five of the words tested here became the default: the drawn yards are asked each word off and on, beside these
+WAS = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tree-agree=4 built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe"
+LIVE = "solid-seen tree-by-look small-by-look tops-by-look seen-tops"
+
+
 def run_yard(tmp, dirs, study, tool="surfaces.py", old=None, new=None, cloud=True):
     """surfaces.py on the yard with these study words -> (what it printed, at(lot, east, north) -> (the map's kind, the fused model's, its top dm), its files' bytes)"""
-    o = os.path.join(tmp, "out"); os.makedirs(o, exist_ok=True); out = os.path.join(o, "surfaces-map.json")
+    o = os.path.join(tmp, "out"); os.makedirs(o, exist_ok=True); out = os.path.join(o, "surfaces-map.json"); study = WAS if study is None else None if study == "live" else re.sub(r"\bdefault\b", WAS, study)
     env = {k: v for k, v in os.environ.items() if k not in ("SURF_STUDY", "TUNE_OLD", "TUNE_NEW")}; env.update({"SURF_STUDY": study} if study is not None else {}); env.update({"TUNE_OLD": old} if old else {}); env.update({"TUNE_NEW": new} if new else {})
     r = subprocess.run([sys.executable, os.path.join(HERE, tool), *dirs, "--ade", "--keep", out, "--lidar", os.path.join(tmp, "yard-lidar.json"), "--plants", os.path.join(tmp, "yard-plants.json"), *(["--cloud", os.path.join(o, "c.bin")] if cloud else [])], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr[-3000:]
@@ -1021,6 +1026,9 @@ def _look_test():
         assert a5("gone", 0, 0)[0] == 4 and "nobody looked" in s5, "without --cloud there are no sight lines and the lidar stays"
         _s6, _a6, f6 = run_yard(tmp, [one], f"default {words} loose-built", old="solidseen treebylook smallbylook roofbylook deckbylook builtonmapplants topsbylook fenceanywhere loosebuilt")
         assert f6 == f0, "every word turned back by TUNE_OLD: the map and the built things to the byte"
+        # WHAT RUNS WITH NO WORD AT ALL is the words of before and the five, and each of the five has its way back
+        f7, f8, f9 = run_yard(tmp, [one], "live")[2], run_yard(tmp, [one], f"default {LIVE}")[2], run_yard(tmp, [one], "live", old=LIVE.replace("-", ""))[2]
+        assert f7 == f8 and f7 != f0 and f9 == f0, "the live rules are the ones named here, and TUNE_OLD gives back the ones before"
         r = subprocess.run([sys.executable, "-c", "import sys; sys.argv = ['x']; sys.path.insert(0, %r); import surfaces as S; print(sorted(S.STUDY))" % HERE], capture_output=True, text=True, env={**{k: v for k, v in os.environ.items() if k != "SURF_STUDY"}, "TUNE_OLD": "treeagree pool, skyapply"})
         assert r.returncode == 0 and "tree-agree" not in r.stdout and "'sky-apply'" not in r.stdout and "dedupe" in r.stdout, (r.stdout, r.stderr[-500:])
         for l_ in (s1 + s2 + s4).splitlines():

@@ -12,20 +12,20 @@ THE OWNER'S RULE (2026-12-25, CLAUDE.md): "i REALLY need those strict rules to g
 
 ## State of the rows
 
-BUILT means: written, attacked by a second reader, and behind a switch that is OFF, so the live maps are what they were (compared file for file on made-up walks). NOTHING HERE HAS BEEN JUDGED ON A REAL LOT YET. The names are the real ones; where the rows below propose another name, this table is right.
+BUILT means: written, attacked by a second reader, and behind a switch that is OFF, so the live maps are what they were (compared file for file on made-up walks). LIVE means: judged on both of the owner's lots and on (docs/TWIN-TUNING.md 6.66, 6.68). The names are the real ones; where the rows below propose another name, this table is right.
 
 | row | switch (bench word) | state |
 |---|---|---|
 | 1a a walk placed by its shape | `new=byshape` in task plans; live BY_SHAPE in twin-onref.mjs and PLACE_RULE 2 in afterplan.js together | BUILT. 18 of 18 right walks placed and 26 of 26 wrong yards refused, made-up; the margin over a house of the same shape is thin |
 | 1b two corners as a weak start | `new=twocorners` | BUILT, not to go live until something reads `weak` |
 | 1c a refused walk tried again on a repool | none | IN, no switch: harmless where no walk was refused |
-| 2 a building gone since the flight | study word solid-seen | BUILT, mended after its first run (below): whole shapes alone |
+| 2 a building gone since the flight | study word solid-seen | LIVE since 2026-12-25 (TWIN-TUNING 6.68) |
 | 2, square by square | study word solid-seen-squares | BUILT; costs a standing house squares at its edge: NOT to go live |
-| 3 "not built here" lends no plant | fuse.js UNBUILT_BY_LOOK | BUILT |
-| 4a, 4b, 4c, 4d | fuse.js PLANT_BY_ROOF, BUILT_OVER_LIDAR, AIR_UNDER_ROOF, SKY_OPENS_ROOFS (with `new=skyroofs`) | BUILT; 4a and 4c stay off (docs/TWIN-TUNING.md 6.65); 4b: 1 as it was, 2 only as high as seen (below), which needs the study word seen-tops |
+| 3 "not built here" lends no plant | fuse.js UNBUILT_BY_LOOK | LIVE since 2026-12-25 (TWIN-TUNING 6.68) |
+| 4a, 4b, 4c, 4d | fuse.js PLANT_BY_ROOF, BUILT_OVER_LIDAR, AIR_UNDER_ROOF, SKY_OPENS_ROOFS (with `new=skyroofs`) | 4b LIVE since 2026-12-25 as BUILT_OVER_LIDAR 2, only as high as seen, with the study word seen-tops (TWIN-TUNING 6.68); 4a and 4c judged and off (6.65); 4d BUILT, off |
 | 5 a roof one walk saw | study word roof-by-look | BUILT. One rule that leans on the lidar is LEFT: a ceiling ARCore alone found is believed at once under a lidar roof, and elsewhere needs a second sign. That is a weak look, so it is allowed |
-| 6 a house called a tree | study word tree-by-look | BUILT |
-| 7 the walks' own small solids | study word small-by-look | BUILT, mended after its first run (below) |
+| 6 a house called a tree | study word tree-by-look | LIVE since 2026-12-25 (TWIN-TUNING 6.68) |
+| 7 the walks' own small solids | study word small-by-look | LIVE since 2026-12-25 (TWIN-TUNING 6.68) |
 | 8 built points renamed | study word built-on-map-plants | BUILT |
 | 9 a corner off the lidar's eave | roof-corner.js EAVE_REFUSES (false to mend) | BUILT; the phone page, no bench: one deploy and one walk |
 | 10a, b decks; 10c | study word deck-by-look (deck-roofed only with fuse.js DECK_KEEPS_ROOF) | BUILT |
@@ -39,7 +39,7 @@ BUILT means: written, attacked by a second reader, and behind a switch that is O
 | 18 the reference of a first walk | - | NOT DONE: every reader takes the reference's place for true |
 | 19 the phone's second look; a doubted corner | walkref.js PIN_SECOND_LOOK; locate.js CORNER_WEIGHS | BUILT; the second is NOT to go live (one doubted corner swings the far end of the yard 1-2 ft) |
 | 20 half a walk kept; far photo ties | `new=halfwalk`; `lay new=farties` | BUILT |
-| 21 small ones | study words tops-by-look, fence-anywhere; fuse.js COUNT_LOST | BUILT |
+| 21 small ones | study words tops-by-look, fence-anywhere; fuse.js COUNT_LOST | tops-by-look LIVE since 2026-12-25; the others BUILT, off |
 | B1-B5 the bench sees what it left out | score `set=itself=1,roofs=1`; gap `far=1`, `roofs=out`; lidar and ground `beside=yes`; twin-check `--looked` | BUILT |
 | 22 the lawn detector's veto | - | LEFT ALONE, the owner's word 2026-12-25; the note for next time is in docs/DETECTOR-FINDINGS.md |
 | structures.js rule 6 | - | not to be changed without the owner's word |
@@ -53,7 +53,7 @@ BUILT means: written, attacked by a second reader, and behind a switch that is O
 - WHAT THE SECOND READER BROKE, on yards made up for it, and mended (2026-12-25). (a) seenTops: six squares of a shed 7.9 ft tall were "seen" at 11.5 for a branch over it that the labels called built, which switch 1 would not have put there; a gable's wall by ARCore's plane had the peak's 21 ft all along it, out to eaves of 10; and planes the map had not taken could get in. (b) solid-seen: a house and the carport on its end are one shape to the lidar, and with the carport's air went the wall of the house at its back: 10 ft of it sank from 9.8 ft to the 7.5 it was seen to (and by the code a piece under 16 sq ft would have gone; not made up). A house whose porch, or a lean-to gone since, is one shape with it lost squares of a wall that was seen too poorly to be a wall by itself (one random yard of some 140: 5 true squares), and the edge of a roof that stays was called gone where the lidar's outline stands a foot past the roof. Now what stays of a shape keeps the face beside it that stopped a look and one square more, so a foot of the porch's air stays solid as today; a wall the walks saw stands on, at its own height only where the roof over it is gone too; and a roof that stays keeps every square. (c) small-by-look: nothing is filled between small pieces under a roof seen from under (a gazebo's posts). Then random yards, a house in one or two pieces, porch, shed, hedge, small walls, the lidar up to a foot off, with small-by-look, solid-seen, tree-by-look and seen-tops: nothing that stands lost a square or height, nothing was put where nothing stands, no height was seen that is not there (90 yards on the code as it is now).
 - STILL OPEN IN 4b: a height is over the WALK'S ground and is stood on the model's; under a building that is the lidar's, so where the two differ a wall stands that much too high or too low over the roof (switch 1 has the same). And a branch over a true wall in the same square, if it is called built, is taken for the wall's top; 6.62 found no such case on the two lots.
 - WHO READS THE LAYER: fuse.js alone. Every other reader hands structures on whole or reads `kinds` and `tops` by name (surfaces-keep.mjs, the record's store and the lent plants, the scan page, the shade page and rebuild.js, the readings, the bench; the water map reads the cover only). Size: structures.json is 11 to 13 KB on the two lots, the layer is at most as big as `tops`. It counts towards the 480 KB the plants may take of the record, past which the cover is made coarser first (surfaces-keep.mjs); the two lots are far under.
-- BEFORE seen-tops goes live: a line in docs/MAPS.md at plants.structures, and the features session told (fuse.js is read by its page).
+- seen-tops and BUILT_OVER_LIDAR 2 are LIVE since 2026-12-25 (TWIN-TUNING 6.68); the line is in docs/MAPS.md at plants.structures.seenTops.
 
 Read at commit 340f4546, 2026-12-25. Nothing in the repository was changed, no workflow was run. The code was opened at every place; what was also RUN is marked RUN (fuse.js on a made-up garage: gates/check_unbuilt.mjs; afterplan.js planOf on made-up markers). No bench run was made, so no row here says a change helps: it says what is lost, and which run would judge it.
 

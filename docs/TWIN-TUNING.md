@@ -1412,3 +1412,60 @@ REFUTED, not to be tried again: a square whose own pulses all reached the ground
 NOT SETTLED: a bare square touching a roof reads too dark in a thin flight (0.78 to 0.92 where the truth is 1.0), for it borrows the roof's pulses. Its own test first.
 FOR ANY LATER RULE ON CROWNS: thin a dense flight, read it, hold it against its own full cloud, with a control beside it that lightens every crown evenly. That takes minutes, and has no other laser, year or placing in it.
 SO: public/shade/canopy.js stays as it is. What is left of "too dark" in bare trees is the survey's laser (6.64), and the walks' own solve (6.47 on) is its cure.
+
+### 6.68 LIVE: what a walk saw well stands where the lidar has a low roof, and a building seen through goes (2026-12-25)
+THE RUNS: make gn2, gn1 (v7 to v10, u7 to u10); score sw2, sw3, sx1; gap gw2, gw1. Judged by 6.65's rule, written before.
+| what | sq ft, second / first lot | the twin (second lot) | the pictures, second / first lot | decision |
+|---|---|---|---|---|
+| small-by-look, mended | 103 / 65 kept | 16 right, 2 wrong; nothing emptied any more | the same light / not told (7%, 0 to 58, on 7 patches) | LIVE |
+| solid-seen + tree-by-look, whole shapes | 0 / 0 | nothing changed | the same light on both | LIVE, a guard: its made-up yards carry it |
+| tops-by-look | 63 / 199 lower | 2 cells | the same light / not told (73%, 37 to 91) | LIVE |
+| seen-tops with BUILT_OVER_LIDAR 2 | 524 cells put, 221 denser, second lot | put 340 right, 18 wrong; denser 167 right, 19 wrong | not told (14%, 0 to 100, one patch) / not told (70%, 32 to 87) | LIVE |
+| all, with UNBUILT_BY_LOOK 1 too | | as the line above | not told (14%) / not told (68%, 26 to 87) | LIVE |
+HARD: the counts. No standing house lost a square: solid ground went from 8,179 to 8,235 sq ft and from 6,337 to 6,383. NOT KNOWN: 166 of the 524 cells the twin did not see; and by the corrected count the range is still wide (48 to 100% there).
+WHAT IT COST AGAINST BUILT_OVER_LIDAR 1: that one put 633 judged cells, this 358. The missing ones are walls over 13 ft, which cells alone do not reach, and tops nobody saw.
+THE WAY BACK: the words solidseen, treebylook, smallbylook, topsbylook, seentops in TUNE_OLD (the map update's `old`); UNBUILT_BY_LOOK and BUILT_OVER_LIDAR 0 in fuse.js. FUSE_VERSION is now 10, and 1 for the solve, and 2 for these: 13 live, 11 without them, 12 without the solve, so every way back makes the kept files again.
+STILL OFF, judged: roof-by-look, deck-by-look, solid-seen-squares; BUILT_OVER_LIDAR 1, AIR_UNDER_ROOF, PLANT_BY_ROOF, SHIFT_LEAVES_OLD.
+
+### 6.69 A walk placed by its shape alone: what the photo ties say, still OFF (2026-12-25, runs qe to qk, lf, lh; more to come)
+HOW JUDGED: spots seen in the photos of two walks, how far apart each way of placing puts them (526 on the second lot, 908 on the first). Each
+walk is laid on a reference of the OTHERS alone, except qj, which has today's reference.
+| run | what | second lot, over 2 ft, today / new | first lot, today / new |
+|---|---|---|---|
+| qe, again as qi and qk | corners moved 10 ft, `byshape` | 28% / 11% | 27% / 32%, and at 95 in 100: 46.3 in / 133.7 in |
+| qf | corners as they are, `byshape+halfwalk` | nothing changes | nothing changes |
+| qg | asked of the other lot's reference | all refused | all refused |
+| qh | corners as they are, `byshape+shapefirst` | 28% / 18% | 27% / 26% |
+| qj | the same on today's reference | 30% / 17% | 15% / 19% |
+HARD: `shapefirst` STAYS OFF. After the walks are laid by their photos (lf without it, lh with it) held-out ties stand 10.7 / 10.9 in apart on the
+second lot, with 89% / 81% of the walking moved, and 19.8 / 18.2 in on the first, with 48% / 48%. What it gains before the photos is mostly had without it.
+HARD: `byshape` FAILS rule (a) of 6.65 on the first lot (at 80 in 100, 42.6 in against 29.6), so it stays off as a rescue too.
+REFUTED: that lone wrong stretches made the first lot's long tail. With stretches no neighbour bears out left away (qi1) every number is as before (qe1).
+HARD: where the tail is (qk1, the new placing against today's every 25 ft walked): walk 1795898565063 goes from 4 ft off to 44 ft off over about 475 ft of
+walking, and 1795807198787, 1795720228639 and 1795556910374 come to 7 to 11 ft off in places. The rest of the walking lies within a foot or two.
+HARD: `hold` (stretches held together over 394 ft; ql), corners moved 10 ft: over 2 ft 28% / 7% on the second lot (without it 11%), and 27% / 37% on the first
+(without it 32%). It steadies what is mostly right and spreads what is far wrong: walk 1795898565063 goes from 39% to 78% over 2 ft. By itself it is no cure.
+REFUTED: that such a run creeps by stretches matched from the one BESIDE them (`nochain`, taken out again; qm1, qm2, qn1). Not one stretch on either lot was
+matched so: every number is that of the run without the word. All of them are held within 5 ft and 2 degrees of the whole walk's one place.
+SPECULATION: so it is the other way about. The phone's own path bends or turns there, the stretches held to one place cannot follow it, and the bar a held stretch
+must pass (12% of its points landing) is low enough to say yes in the wrong place. Asked next (word `asked`, qo): each stretch by itself, how much of what both
+looked at is the same thing where the whole's place has it, where today's placing has it, and in the best place anywhere.
+HARD (qo1, qo2): asked one by one, the share falls in two heaps on the second lot: of 169 stretches as today's placing has them, each on a reference of the
+others and with 150 squares or more, 32 are under 30% and 23 of those under 20%. On the first lot 6 of 126 are under 30%, none under 20. The best place more than 15 ft off gets 15 to
+40%, mostly under 30. Walk 1795898565063 from about 980 ft walked on, past its jump at 780: no place gets over 35% but at its very end, on about 100 squares: it
+walks where the others hardly looked, and its shape cannot say where that is.
+SO, WRITTEN BEFORE THE RUNS (word `eachsaid`, off): a stretch under 30% of 150 squares or more places nothing and goes by the nearest that does, loose; with its
+corners not used, fewer squares are no word for it either, and past 197 ft of walking nothing is carried. It PASSES when: (1) corners as they are (qr), the ties
+placed both ways stand no farther than today's by over 2 in at 50 and 80 in 100 on either lot, and nearer by an inch or more at one of them on a lot; and no tie loses its place;
+(2) with corners moved 10 ft (qp), rule (a) of 6.65 on the ties it places, and it says how many it does not. 30% was read off these same walks, without the ties.
+RESULT (1), corners as they are (qr): PASSES. Second lot 16.6 / 26.8 / 38.3 in today, 15.3 / 25.1 / 31.4 with it (50 / 80 / 95 in 100; over 2 ft 28% / 23%); first
+lot 14.6 / 29.6 / 46.3 and 14.7 / 28.4 / 46.0. No tie loses its place. By spells nearer 21%, farther 5% on the second lot; 3% and 1% on the first.
+HARD, and it was not chosen by them: THE SHARE KNOWS A STRETCH OUT OF PLACE. Ties whose worse stretch has under 20% of its squares stand 25.6 in apart today (110 ties,
+second lot), 17.2 with the rule; 50% and up, 7.9. First lot: 20 to 30%, 38.3 in today and 32.3 with it; 50% and up, 13.5. (30 to 40% on the second lot is bad too, 24.1.)
+RESULT (2), corners moved 10 ft (qp): second lot 11.8 / 18.6 / 27.7 in; FIRST LOT FAILS, 27.8 in against 23.0 at 80 in 100, with 814 of the 908 ties placed. `byshape`
+STAYS OFF; nothing more is tried for it without a new idea.
+WRITTEN BEFORE THE RUNS (lay from qr, against lf): `eachsaid` goes live when the photos' laying from it leaves held-out ties no more than half an inch farther on
+either lot, nearer by half an inch or more on one, and moves no less of the walking on either by over 5 in 100. A tie of the two is no reason to change.
+RESULT (lr against lf, after the photos' laying): FAILS BY ITS OWN RULE. Second lot 13.2 in against 10.7, with 73% of the walking moved against 89%; first lot 17.9
+against 19.8, 48% and 48%. `eachsaid` STAYS OFF. HARD: the solve itself is as good from either start on the second lot (4.2 / 9.3 / 19.8 in against 4.2 / 9.1 / 20.0 by
+ties it never saw): what differs is which parts of the walks the laying dares to MOVE. A better start makes a part's gain smaller, so it is not "shown better" and is left.

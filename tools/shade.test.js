@@ -2406,8 +2406,8 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
   const vm = vo.arrays.mu, vkd = vo.arrays.kind, vw = vo.arrays.walk;
   const eastF = fAt(25.25, 5.25), westF = fAt(20.25, 5.25), midF = fAt(22.25, 5.25), sliverF = fAt(23.25, 5.25);
   const colOf = (f) => Array.from({ length: nz }, (_, l) => +vm[f * nz + l].toFixed(3));
-  check('fuse: the walks\' verdict "not built here" turns a lidar roof cell to tree density and kind; "a deck, not a building" clears it and lays a deck; a sliver of a verdict, and the rest of the roof, stand',
-    (vkd[eastF] === 2) && vw[eastF] === 6 && Math.abs(vm[eastF * nz + L(2)] - PLANT_MU) < 1e-4 && colOf(eastF).every((v) => v < 4.5)
+  check('fuse: the walks\' verdict "not built here" takes a lidar roof cell away, and leaves no plant where nobody saw any (until fusing 13: a thicket of its height); "a deck, not a building" clears it and lays a deck; a sliver of a verdict, and the rest of the roof, stand',
+    vkd[eastF] === 0 && vw[eastF] === 6 && colOf(eastF).every((v) => v === 0)
       && vkd[westF] === OPEN_STRUCTURE && vw[westF] === 5 && vb.open[westF] >= 0.5 && Math.abs(vm[westF * nz + L(0.5)] + vb.open[westF] * Math.log(1 - DECK_STOP) / dz) < 1e-4 && vm[westF * nz + L(3)] === 0
       && vkd[midF] === 1 && Math.abs(vm[midF * nz + L(2)] - 4.6) < 1e-3 && vkd[sliverF] === 1 && Math.abs(vm[sliverF * nz + L(2)] - 4.6) < 1e-3
       && vo.meta.fused.notBuilt > 0 && vo.meta.fused.toDeck > 0 && vo.meta.fused.version >= 6,

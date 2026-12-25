@@ -53,8 +53,10 @@ const wordsOf = async () => ({ v: 1, w: 1, h: 1, layers: 1, cellM: 2, layerM: 2,
 async function tests() {
   // A RECORD WITHOUT THE WORDS COMES OUT AS BY FUSING 10, TO THE LAST BIT: these are what version 10 itself made of two made-up lots with every part a record may hold (2026-12-24; beside them 40 more lots were set side by side, cell for cell, before 10 was replaced).
   // They change when the fusing is changed for every record, as every version before this one did: then make them again (--digest), and say so
-  const L = lot(), P = walked(), TEN = ['0588b185a42f5ebec88a4231', '64884b3c73277b906953db88'], old = await fuse(L, P);
-  assert.equal(digest(old), TEN[0]); assert.equal(digest(await fuse(lot({ seed: 5 }), { ...walked(4), structures: undefined, cover: undefined })), TEN[1]); assert.equal(old.meta.fused.solved, undefined); assert.equal(F.FUSE_VERSION, 11);
+  const L = lot(), P = walked(), TEN = ['0588b185a42f5ebec88a4231', '64884b3c73277b906953db88'], T0 = await import('../scan/tools/tune-score.mjs'), F11 = await T0.patchedFuse({ UNBUILT_BY_LOOK: 0, BUILT_OVER_LIDAR: 0 }), old = await fuse(L, P, F11);
+  assert.equal(digest(old), TEN[0]); assert.equal(digest(await fuse(lot({ seed: 5 }), { ...walked(4), structures: undefined, cover: undefined }, F11)), TEN[1]); assert.equal(old.meta.fused.solved, undefined); assert.equal(F11.FUSE_VERSION, 11); assert.equal(F.FUSE_VERSION, 13);
+  // (fusing 13, 2026-12-25: a record with no built things comes out as by 11; one with a verdict "not built here" does not)
+  assert.equal(digest(await fuse(lot({ seed: 5 }), { ...walked(4), structures: undefined, cover: undefined })), TEN[1]); assert.notEqual(digest(await fuse(L, P)), TEN[0]);
   // ...and words of another version, or torn ones, are no words
   for (const bad of [null, {}, { v: 2, w: 4 }, { v: 1, w: 4, h: 4, layers: 2, cellM: 2, layerM: 2, e0: 0, n0: 0, zM: 100, at: pack(new Uint8Array(1)) }, { ...(await wordsOf()), steps: 0 }]) assert.equal(await F.solvedFromPlants(bad, ORIGIN, F.fusedGrid(L.meta), { inflate }), null);
   assert.equal((await F.solvedFromPlants(await wordsOf(), ORIGIN, F.fusedGrid(L.meta), { inflate })).blocks, 1);
@@ -89,7 +91,7 @@ async function tests() {
     assert.equal(m.meta.fused.solved.put, 8); assert.equal(m.meta.fused.solved.gone, 0); assert.equal(base.meta.fused.added, m.meta.fused.added); }
   { const m = await fuse(flat, { ...plain, solved: words([[-7, -3, 6, 0, 'gone', 0], [-7, -1, 6, 0, 0.3, 0.06], [-5, -1, 8, 0, 0.5, 0.05]]) }), A = m.arrays; is(A.mu, f(-6.8, -2.2, 6), 0, 'gone for good: bare'); is(A.muOn, f(-6.8, -2.2, 6), 0, 'and in leaf'); is(A.mu, f(-6.8, -0.2, 6), 0.06, 'thinned'); is(A.muOn, f(-6.8, -0.2, 6), 0.5, 'in leaf as it was'); is(A.muOn, f(-4.2, -0.2, 9), 3, 'an evergreen thinned bare stands in leaf as it did'); is(A.mu, f(-4.2, -0.2, 9), 1.5, ''); }
   // the same words with the constant turned back: as if there were none, and the version goes back with it
-  { const old10 = await T.patchedFuse({ SOLVED_READ: 0 }); assert.equal(old10.FUSE_VERSION, 10); assert.equal(digest(await fuse(flat, { ...plain, solved: words([[-7, -3, 6, 0, 'gone', 0]]) }, old10)), digest(base)); }
+  { const old10 = await T.patchedFuse({ SOLVED_READ: 0 }); assert.equal(old10.FUSE_VERSION, 12); assert.equal(digest(await fuse(flat, { ...plain, solved: words([[-7, -3, 6, 0, 'gone', 0]]) }, old10)), digest(base)); }
   console.log('plants-solved: the scaling, the caps, the copy in leaf, what is not touched, and the way back: ok');
 
   // THE LIDAR LAID ANEW. A solve asked on one grid: a factor a block. The words are fused on to the same lot as it lies on other grids and by other rules, and set beside the light it should give: the lot drawn with the very same factors
@@ -141,7 +143,7 @@ async function tests() {
   { const { readFileSync } = await import('node:fs'); for (const p of ['public/shade.js', 'public/shade/rebuild.js', 'scan/lib/fuse-walk.js', 'scan/tools/tune-score.mjs', 'scan/tools/fuse-check.mjs']) { const s = readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'); assert.ok(/solvedFromPlants\(plants\.solved/.test(s), `${p} does not hand the words to the fusing`); }
     const solved = words([[-7, -3, 6, 0, 0.3, 0.06]]), { packModel, unpackModel, loadModel } = await import('../public/lib/lidar-model.js'), { modelFiles } = await import('../public/shade/model-out.js'), bytes = new Uint8Array(await packModel(flat.meta, flat.arrays)); let kept = null;
     const fetchFn = async (u, i = {}) => { if (i.method === 'PUT') { kept = new Uint8Array(i.body); return new Response('{}'); } if (/file=fused/.test(u)) return new Response(null, { status: 404 }); return new Response(i.method === 'HEAD' ? null : bytes, { headers: { 'X-Model-At': 'L' } }); };
-    const r = await fuseWalk({ fetchFn, map: 'm', plants: { ...plain, solved }, origin: ORIGIN, F, loadModel, modelFiles }); assert.ok(r.made && r.madeFrom.endsWith('|11')); const m = await unpackModel(kept.buffer); is(m.arrays.mu, f(-6.8, -2.2, 6), 0.06, 'the scan page\'s fused file'); assert.ok(m.meta.fused.solved.thinner > 0); }
+    const r = await fuseWalk({ fetchFn, map: 'm', plants: { ...plain, solved }, origin: ORIGIN, F, loadModel, modelFiles }); assert.ok(r.made && r.madeFrom.endsWith(`|${F.FUSE_VERSION}`)); const m = await unpackModel(kept.buffer); is(m.arrays.mu, f(-6.8, -2.2, 6), 0.06, 'the scan page\'s fused file'); assert.ok(m.meta.fused.solved.thinner > 0); }
   console.log('plants-solved: into the record, and on by every page that fuses: ok');
 }
 
