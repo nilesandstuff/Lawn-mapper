@@ -107,12 +107,13 @@ export function nearestOf(wins, fallback = null) {
 /** Some stretches of a walk placed, [{ c, M }], and the middles of all of them: what lies past a placed one's reach goes by the nearest in its own part of
  *  the walk (never across a break of the tracking), marked loose (sd: null, as nearestOf reads it). AND ONE TO EITHER SIDE OF EACH BREAK, as hold.js has them:
  *  the readers take the nearest whatever lies between, and the 60 to 100 ft after a jump went by the part before it, up to 125 ft off (made-up yards, 2026-12-25).
+ *  farM: past so much walking from a placed one nothing is carried (none).
  *  A part with no stretch placed at all has no place, and says so there (none: true; read by nearestOf, tune_prep.py on_map and cloud-view.js). -> all of them, in order */
-export function carried(wins, middles, breaks = []) {
+export function carried(wins, middles, breaks = [], farM = Infinity) {
   const part = (o) => { let k = 0; while (k < breaks.length && breaks[k] <= o) k++; return k; }, out = [...wins];
   for (const c of middles) {
     let best = null, bd = Infinity; for (const w of wins) { const d = Math.abs(w.c - c); if (d < bd && part(w.c) === part(c)) { bd = d; best = w; } }
-    if (best && bd > WIN_M) out.push({ c, M: best.M, sd: null });
+    if (best && bd > WIN_M) out.push({ c, M: best.M, ...(bd > farM ? { none: true } : { sd: null }) });
   }
   const near = (c, l) => l.reduce((a, w) => (!a || Math.abs(w.c - c) < Math.abs(a.c - c) ? w : a), null);
   if (wins.length) breaks.forEach((b, k) => {
@@ -423,6 +424,11 @@ async function placeIt(dir, refFile, plan) {
     const fine = borneOut(ok);
     if (fine.length >= 2) { kept = true; if (ok.length < res.windows.length / 2) ok = fine; more = own.ok ? null : res.windows.map((w) => w.c); }
   }
+  let said = null;
+  if (stepOn(EACH_SAID, 'eachsaid') && ok.length >= res.windows.length / 2) {
+    said = eachSaid(ref, ok); const good = said.filter((s) => s.ok).map((s) => s.w); console.log(countSaid(said));
+    if (good.length >= 2 && good.length < ok.length) { kept = true; ok = good; more = res.windows.map((w) => w.c); }
+  }
   // a walk with no stretch at all (0 of 0) was taken as placed and ranked with the well placed (2026-11-27 repool run)
   if (!ok.length) { if (own.ok || !byOwn(dir, marks, g, own, `no stretch of it could be matched: ${res.windows.length} tried`)) console.log(`On the reference: NOT done (no stretch of it could be matched: ${res.windows.length} tried); left by its own fit.`); return false; }
   if (!kept && ok.length < res.windows.length / 2) { if (own.ok || !byOwn(dir, marks, g, own, `only ${ok.length} of ${res.windows.length} stretches matched`)) console.log(`On the reference: NOT done (only ${ok.length} of ${res.windows.length} stretches matched); left by its own fit.`); return false; }
@@ -433,13 +439,30 @@ async function placeIt(dir, refFile, plan) {
   // how each moment of the walk goes onto the map: read by the move below, by the 3D view of every walk of the map
   // (cloud-view.js ?all=1), and by walk_graph.py, which may put its own in its place (lay-walks.sh)
   const r4 = (v) => +(+v).toFixed(5);
-  writeFileSync(join(dir, 'onref.json'), JSON.stringify({ v: 1, by: 'the reference', reachM: 30, ...(h.held ? { held: true } : {}), windows: h.windows.map(({ c, M, sd, none }) => ({ c: +c.toFixed(2), M: { theta: r4(M.theta), tx: r4(M.tx), ty: r4(M.ty), s: r4(M.s ?? 1) }, ...(sd === null ? { sd } : {}), ...(none ? { none } : {}) })), fallback: own.ok ? own.T : null, n: g.n, worstM: g.worstM, closing: own.closing || null }));
+  writeFileSync(join(dir, 'onref.json'), JSON.stringify({ v: 1, by: 'the reference', reachM: 30, ...(h.held ? { held: true } : {}), ...(said ? { said: saidAs(said) } : {}), windows: h.windows.map(({ c, M, sd, none }) => ({ c: +c.toFixed(2), M: { theta: r4(M.theta), tx: r4(M.tx), ty: r4(M.ty), s: r4(M.s ?? 1) }, ...(sd === null ? { sd } : {}), ...(none ? { none } : {}) })), fallback: own.ok ? own.T : null, n: g.n, worstM: g.worstM, closing: own.closing || null }));
   console.log(`On the reference: ${ok.length} of ${res.windows.length} stretches matched${h.held ? `, held together over 394 ft of walking${h.breaks ? ` and never across its ${h.breaks} jump${h.breaks === 1 ? '' : 's'} of the tracking` : ''}` : ''}. Where it puts the walk against its own corners' one fit: ${gaps.length ? `middle ${(gaps[gaps.length >> 1] * 39.37).toFixed(0)} in, the most ${(gaps[gaps.length - 1] * 39.37).toFixed(0)} in` : 'not comparable'}.`);
   return true;
 }
 
 /** Of matched stretches, those another one near by in the same part of the walk puts in the same place. */
 export const borneOut = (ok) => ok.filter((w) => ok.some((x) => x !== w && x.k === w.k && Math.abs(x.c - w.c) <= 2 * WIN_M && sameFix(x.T, w.T, w.part.stand[w.part.stand.length >> 1])));
+
+/* EACH STRETCH SPEAKS FOR ITSELF (word eachsaid, off; docs/TWIN-TUNING.md 6.69). A stretch held near its place matches whatever it lies on, for 12% of its points landing is enough and
+   lawn lies on lawn; the whole walk's share hides it. Asked one by one (qo1, qo2) the stretches fall in two heaps, 30% and up and, on the second lot, one in six under 25%; and places
+   more than 15 ft off get 15 to 40%. So one that says no to more than TOLD_NO of enough squares places nothing: its moments go by the nearest that does, loose. Where only its shape
+   holds it, too few squares is no word for it either, and past CARRY_M of walking nothing is carried: the walk has no place there. */
+export const EACH_SAID = false, TOLD_NO = 0.3, SAID_OF = 150, CARRY_M = 60;
+const listed = (a) => { const o = []; for (let i = 0; i + 2 < a.length; i += 3) o.push([a[i], a[i + 1], a[i + 2]]); return o; };
+export function eachSaid(ref, wins, { alone = false } = {}) {
+  const had = { stand: listed(ref.stand), ground: listed(ref.ground) }, said = [];
+  for (const w of wins) {
+    const put = (l) => voxel(l.map((p) => { const q = place(w.T, p[0], p[1]); return [q[0], q[1], p[2] + (w.f?.tz || 0)]; })), S = spokenFor({ stand: put(w.part.stand), ground: put(w.part.ground) }, had), n = S.yes + S.no;
+    said.push({ w, c: w.c, n, share: S.share, ok: n >= SAID_OF ? S.share >= TOLD_NO : !alone });
+  }
+  return said;
+}
+const saidAs = (said) => said.map((s) => ({ c: +s.c.toFixed(2), n: s.n, share: +s.share.toFixed(3), ok: s.ok }));
+const countSaid = (said) => `    each stretch asked by itself: ${said.filter((s) => !s.ok).length} of ${said.length} not spoken for (${said.filter((s) => !s.ok && s.n >= SAID_OF).length} told no, ${said.filter((s) => !s.ok && s.n < SAID_OF).length} with too little to go by): they place nothing.`;
 
 /** (word asked, the bench) EACH STRETCH ASKED BY ITSELF: where both looked, the same thing in how many of the squares, where the whole walk's place has it, where another placing
  *  has it (today's onref.json, PLAN_NOW) and in the best place anywhere. Says whether a stretch far off could have been known for one. Shares and distances alone, nothing of where. */
@@ -473,14 +496,15 @@ function shapeAlone(dir, ref, live, why, over = 0) {
   if (S.yes / Math.max(1, S.yes + S.no) < over + (stepOn(SHAPE_FIRST, 'shapefirst') ? 0 : CLEAR)) { console.log('    no better spoken for there than where its corners have it: left with them.'); return false; }
   /* A STRETCH THAT NO OTHER BEARS OUT carries nothing, and the rest are HELD TOGETHER as the walks by their corners are (2026-12-25: on the first lot one photo tie in
      twenty stood 11 ft or more apart by the shape and 4 ft by the corners; that lone wrong stretches did it was a guess, and the bench said no: docs/TWIN-TUNING.md 6.69) */
-  const fine = borneOut(ok), alone = ok.length - fine.length;
+  const said = stepOn(EACH_SAID, 'eachsaid') ? eachSaid(ref, ok, { alone: true }) : null; if (said) console.log(countSaid(said));
+  const fine = borneOut(said ? said.filter((s) => s.ok).map((s) => s.w) : ok), alone = ok.length - fine.length;
   if (fine.length < 2) { console.log('    no two stretches of it bear each other out: left.'); return false; }
   const P = { ...(ref.P || { theta: 0, tx: 0, ty: 0 }), s: 1 }, h = heldTogether(fine.map((w) => ({ c: w.c, M: compose(P, w.T) })), dir), at = nearestOf(h.windows);
   // a match of one stretch among many unmatched holds what its reach does; the rest of its part goes by it, loose (carried)
-  const wins = carried(h.windows, res.windows.map((w) => w.c), breaks), loose = wins.filter((w) => w.sd === null).length, r4 = (v) => +(+v).toFixed(5);
+  const wins = carried(h.windows, res.windows.map((w) => w.c), breaks, said ? CARRY_M : Infinity), loose = wins.filter((w) => w.sd === null).length, r4 = (v) => +(+v).toFixed(5);
   const off = marks.map((m) => { const T = at(m.odo); if (!T) return null; const q = place(T, ...m.ar); return Math.hypot(q[0] - m.map[0], q[1] - m.map[1]) * FT; }).filter((x) => x != null).sort((a, b) => a - b);
   // n and worstM say what the corners vouch for, and here that is nothing: what reads them goes by `by` (surfaces.py BY_OTHERS)
-  writeFileSync(join(dir, 'onref.json'), JSON.stringify({ v: 1, by: 'the reference', corners: 'not used', spoken: S, reachM: 30, ...(h.held ? { held: true } : {}), windows: wins.map(({ c, M, sd, none }) => ({ c: +c.toFixed(2), M: { theta: r4(M.theta), tx: r4(M.tx), ty: r4(M.ty), s: r4(M.s ?? 1) }, ...(sd === null ? { sd } : {}), ...(none ? { none } : {}) })), fallback: null, n: 0, worstM: null, closing: fitOf(live).closing || null }));
+  writeFileSync(join(dir, 'onref.json'), JSON.stringify({ v: 1, by: 'the reference', corners: 'not used', spoken: S, ...(said ? { said: saidAs(said) } : {}), reachM: 30, ...(h.held ? { held: true } : {}), windows: wins.map(({ c, M, sd, none }) => ({ c: +c.toFixed(2), M: { theta: r4(M.theta), tx: r4(M.tx), ty: r4(M.ty), s: r4(M.s ?? 1) }, ...(sd === null ? { sd } : {}), ...(none ? { none } : {}) })), fallback: null, n: 0, worstM: null, closing: fitOf(live).closing || null }));
   console.log(`On the reference: PLACED BY ITS SHAPE, ITS CORNERS NOT USED: ${ok.length} of ${res.windows.length} stretches${alone ? ` (${alone} borne out by no other, not used)` : ''}${loose ? `, ${loose} more carried from the nearest of them, loose` : ''}${wins.some((w) => w.none) ? ', and what lies past a jump of the tracking with no stretch placed is left out' : ''}. ${off.length ? `It puts the walk's ${off.length} marked corners ${off.map((x) => x.toFixed(1)).join(', ')} ft from where the lidar has them` : 'It has no marked corner to compare'}.`);
   return true;
 }

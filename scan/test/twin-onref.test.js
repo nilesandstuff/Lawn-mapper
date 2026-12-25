@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { borneOut, m4Of, moveTwin, nearestOf, cornersPlacer, byCorners } from '../tools/twin-onref.mjs';
+import { borneOut, eachSaid, m4Of, moveTwin, nearestOf, cornersPlacer, byCorners } from '../tools/twin-onref.mjs';
 import { place } from '../lib/walkref.js';
 
 const T = { theta: 0.6, tx: 4, ty: -3, s: 1.04 };
@@ -198,7 +198,7 @@ console.log('twin-onref (the move apart from the matching): ok');
 // NO WALK LOST BECAUSE ITS CORNERS DISAGREE WITH THE LIDAR (2026-12-25; docs/LIDAR-GATES.md rows 1 and 20), on made-up yards, the tool itself run on a
 // walk's folder with its switches off and on (TUNE_NEW)
 {
-  const { spawnSync } = await import('node:child_process'), { existsSync } = await import('node:fs'), { buildRef, encodeRef } = await import('../lib/walkref.js'), { invert } = await import('../lib/refkeep.js'), { carried } = await import('../tools/twin-onref.mjs');
+  const { spawnSync } = await import('node:child_process'), { existsSync } = await import('node:fs'), { buildRef, encodeRef, decodeRef } = await import('../lib/walkref.js'), { invert, compose } = await import('../lib/refkeep.js'), { carried } = await import('../tools/twin-onref.mjs');
   const rngOf = (seed) => { let q = seed * 7919 + 13; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; r(); r(); return r; };
   /** A house, a fence, plants, sloping ground, 40 m across; another number, another yard */
   const yard = (seed) => {
@@ -240,6 +240,13 @@ console.log('twin-onref (the move apart from the matching): ok');
   const was = run(wA, onA, apart, ''), now = run(wA, onA, apart, 'byshape');
   assert.ok(!was.j && /its corners cannot be trusted/.test(was.said) && !/SHAPE/.test(was.said));
   assert.ok(now.j && now.j.corners === 'not used' && now.j.by === 'the reference' && now.mid < 6 && Math.max(...now.miss) < 12, `by its shape: middle ${now.mid} in, worst ${now.miss && Math.max(...now.miss)}\n${now.said}`);
+  // 1b. EACH STRETCH ASKED BY ITSELF (eachsaid, off): the right place still stands, and the same stretches laid 10 ft and 15 degrees off are told no
+  { const q = run(wA, onA, apart, 'byshape eachsaid'), ref = decodeRef(new Uint8Array(readFileSync(onA))), W = q.j.said;
+    assert.ok(q.j.corners === 'not used' && q.mid < 6 && W.length >= 4 && W.filter((s) => s.ok).length >= W.length - 1, q.said);
+    const right = (o) => { const p = nearestOf(q.j.windows)(o); return { theta: p.theta, tx: p.tx, ty: p.ty, s: 1 }; }, cut = (l, c) => l.filter((p) => Math.abs(p[3] - c) < 30);
+    const at = (off) => eachSaid(ref, W.map((s) => ({ c: s.c, T: off(right(s.c)), f: { tz: 0 }, part: { stand: cut(wA.stand, s.c), ground: cut(wA.ground, s.c) } })), { alone: true });
+    assert.ok(at((T0) => T0).filter((s) => s.ok).length >= W.length - 1); const bad = at((T0) => compose({ theta: 0.26, tx: 3, ty: 0, s: 1 }, T0)); assert.ok(bad.every((s) => !s.ok), JSON.stringify(bad.map((s) => [s.n, s.share])));
+    assert.deepEqual(carried([{ c: 15, M: still }], [15, 60, 90], [], 60).map((x) => [x.c, x.sd, x.none]), [[15, undefined, undefined], [60, null, undefined], [90, undefined, true]]); }
   // 2. ALL THREE 10 ft THE SAME WAY: they agree with each other, and held to them it was put on the lawn beside its place
   const w2 = run(wA, onA, along, ''), n2 = run(wA, onA, along, 'byshape');
   assert.ok(n2.j?.corners === 'not used' && n2.mid < 6, `middle ${n2.mid} in\n${n2.said}`);

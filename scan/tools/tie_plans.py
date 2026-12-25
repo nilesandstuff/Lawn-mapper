@@ -8,6 +8,7 @@ walked at each second). A photo tie (photo_ties.py) is one spot of the lot seen 
 placing is wrong about them, together. Neither way ever saw a tie, so both may be judged by all of them. Only ties BOTH ways place are counted, so that a way does
 not win by leaving out what it does badly; how many each places is said beside. On the plan, in inches; nothing of where.
 """
+import json
 import os
 import sys
 
@@ -44,6 +45,15 @@ def along(top, names, x):
     return " ".join("-" if not np.isfinite(v) else f"{v:.0f}" for v in d)
 
 
+def said_at(top, n, x, odo):
+    """how well the stretch a moment stands in was spoken for (onref.json `said`, twin-onref.mjs eachSaid) -> share, nan where nothing was asked or too little to go by"""
+    f = os.path.join(top, f"plan-{n}", x, "onref.json"); s = (json.load(open(f)).get("said") or []) if os.path.isfile(f) else []
+    if not s:
+        return np.full(len(odo), np.nan)
+    c = np.array([q["c"] for q in s]); i = np.abs(np.asarray(odo, float)[:, None] - c).argmin(1); v = np.array([q["share"] if q["n"] >= 150 else np.nan for q in s], float)[i]
+    return np.where(np.abs(c[i] - odo) <= 30, v, np.nan)
+
+
 def main(ties, top, names, ids):
     Z = np.load(ties); all_ = [str(x) for x in Z["walks"]]; D = {}; two = Z["wa"] != Z["wb"]
     for n in names:
@@ -67,6 +77,16 @@ def main(ties, top, names, ids):
             print(f"  walk {x}: {m.sum()} ties; " + "; ".join(f"{n} {q(D[n][m])}" for n in names))
     for x in ids if len(names) > 1 else ():
         print(f"  walk {x}, how far {names[1]} lies from {names[0]}, ft, every 25 ft walked: {along(top, names, x)}")
+    sh = np.full((2, len(Z["wa"])), np.nan)
+    for k, side in enumerate("ab"):
+        for i, x in enumerate(all_):
+            m = Z[f"w{side}"] == i
+            if x in ids and m.any():
+                sh[k][m] = said_at(top, names[-1], x, odo_at(os.path.join(top, f"raw-{x}"), Z[f"t{side}"][m]))
+    if np.isfinite(sh).any():
+        low = np.where(np.isfinite(sh).any(0), np.nanmin(np.where(np.isfinite(sh), sh, 9.), 0), np.nan)
+        for lo, hi in ((0, .2), (.2, .3), (.3, .4), (.4, .5), (.5, 1.01)):
+            m = two & (low >= lo) & (low < hi); print(f"  ties whose worse stretch is spoken for by {100 * lo:.0f} to {100 * min(hi, 1):.0f}% of its squares: {m.sum()}; " + "; ".join(f"{n} {q(D[n][m & np.isfinite(D[n])])}" for n in names))
     d = D[names[1]][both] - D[names[0]][both] if len(names) > 1 else np.zeros(0)
     if len(d):
         k = np.stack([Z["wa"][both], Z["wb"][both], np.floor(Z["ta"][both] / 10)], 1); _, g = np.unique(k, axis=0, return_inverse=True); g = g.ravel(); mid = np.array([np.median(d[g == j]) for j in range(g.max() + 1)])
