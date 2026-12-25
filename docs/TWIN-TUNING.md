@@ -1562,3 +1562,24 @@ ROOFS: on the two lots a perfect roof is worth about a point of lawn light at mo
 THE ORDER, after two agents tried to refute both designs: (a) the inside of a house by its walls, whatever its width; (b) no corners at all: each walk started from the phone's own Street View trail, then
 tied by photos; (c) a COUNT only of how much roof edge stands against the sky in the walks' photos. NOT to be tried: placing by shape alone (6.69), roof-by-look (6.66: 14 right, 78 wrong), a second roof beside the
 lidar's (6.58).
+
+(b) WALKS WITH NO CORNER (bench word new=bytrail; trail_start.py; built and attacked 2026-12-25). Each walk starts from the phone's own Street View trail (4 to 16 ft out), photo ties are looked for over 30 ft and 8 deg,
+each walk is placed whole by their vote or refused, then the usual laying runs from there. THE CONTROL (was=) is the same laying from the corners with the same words and the same spots kept back.
+THE RULE, WRITTEN BEFORE ANY RUN ON A REAL LOT; two runs a lot, one a share; 1 to 4 must hold in both, 5 is read once over both shares:
+- VOID: the control kept no graph; a NOT BLIND or A CORNER CAN STILL BE READ line; or the trail stands under 24 in off at 50 (a corner leaked). FAILS AT ONCE: any walk laid over 3 ft wrong in the middle (refused is not wrong).
+- SECOND LOT (5 walks): (1) 4 walks and 80% of the walking placed; (2) the laying believes itself and lays 4; (3) laid against the control within 6 in at 50, 12 at 80; (4) one size taken out, 2% at most; (5) by ties neither
+  knew of, no more than 2 in worse than the control at 50, 4 at 80.
+- FIRST LOT (10 walks; the control places 8, lays 5): 6 placed and 60%; lays 5; within 12 in at 50, 24 at 80; 2%; no more than 3 in worse at 50, 6 at 80.
+- (5) says NOT TOLD: not proved, neither passed nor failed. No number in trail_start.py is changed after these runs but on a new rule judged on the other lot.
+MIND: the control is not the truth, and on the first lot it moved half the walking. The first lot's bars come from made-up walks that bend as those do.
+
+(c) THE COUNT OF ROOF EDGE AGAINST THE SKY (bench task eaves; eaves.py; built and attacked 2026-12-25). Along each wall the walks hold themselves: where in the photos does building stop and sky begin, and do walks from
+different places agree how high and how far out that is? A foot of edge counts once, and only on what the walks' OWN labels call a building; what the lidar has there is printed and counts nothing out.
+THE RULE, WRITTEN BEFORE ANY RUN; each lot by itself:
+- THE COUNT, less the mean of the same walls moved 4.5 and 6 ft: PASSES at 40 ft or more, that mean a third of what was found at most, and 1 ft in 10 of the building wall asked. CLOSED under 15 ft or the mean over half. THIN between:
+  no pass, and no rule is let out for it. Both lots CLOSED: no roof edge is made of the sky.
+- THE LINE, a walk left out: FAILS with sky 3 ft or more below it in more than 1 of 5 columns. NOT TOLD under 200 judged columns, 3 walls, 3 walks, half its columns judged, or 100 with a lidar roof. PASSES at 6 / 12 in (50 / 80)
+  on the second lot, 10 / 15 on the first, and at 80 a quarter nearer than the lidar's roof on the same columns.
+- THE TWIN'S GUTTERS (second lot; 3 gutters and 40 ft, else NOT TOLD): height 6 / 10 in, place 8 / 12 in; in the twin's empty air 1 ft in 10 at most.
+- Height, how far out and ridge are judged apart. A pass changes no map: it says a step that sets a roof's edge by the sky is worth designing.
+RUNS: bt2p, bt1p (starts), bt2k0, bt2k1, bt1k1, bt1k2 (laid); e1 (second lot), e2 (first).
