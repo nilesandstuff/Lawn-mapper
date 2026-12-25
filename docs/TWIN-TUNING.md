@@ -1398,3 +1398,17 @@ A WALK PLACED BY ITS SHAPE (twin-onref BY_SHAPE, off). S12 plans: qa (corners mo
 | the other lot (13) | 22 to 32% (a piece: 36) | 0 to 7 | 0 (a piece: 1) |
 The bar from made-up yards (80%, or 70 with two corners) refused every right walk of the fair test. SET NOW: 42% and 6 points of lead with two of its corners near; without them 80 and 10 as before. With its corners as they are, nothing changed on either lot (0 of 358 spells moved). HARD for these two lots. MIND: the corners were moved 10 ft and "near" is 13, so all of them still counted as near; a walk with most of its corners far off will mostly be refused, and stays as today.
 Two walks of the first lot have 0 and 106 standing points: they cannot be placed by shape by anybody.
+
+### 6.67 The University of Michigan's walking-pace scans against our reading of the flight (NCLT; scan/tools/lidar_nclt.py; 2026-12-25)
+Two bare, snow-free days of November and December 2012 (Open Database License), three windows of 330 ft: a grove (flight 5.6 returns a square metre), a sloping road bank (2.8), trees between buildings (2.9). The flight is USGS 3DEP, late April 2017. One agent built it, another tried to refute every line; what is below is what was left. The bench only; nothing on any site changed.
+HARD:
+1. THE PLACING holds: shifted either way, the light itself finds its best place within 0.4 m of ours in all three.
+2. THE GROUND is right on lawns (90% of squares within -7 to +7 cm) and on slopes of 5 to 15% (0.5 to 10% of squares over 10 cm out). Only over short distances: the slow part was taken from the flight. Under bare trees the middle is right and 4 to 24% of squares are over 10 cm out, ours the lower; a GUESS, better borne out than not, that the ground laser took low plants for ground there.
+3. A BARE CROWN'S LIGHT HAS NO LEAN IN OUR READING. The clean test is one laser as reading and as truth (the Philadelphia drone thinned to 3 returns, against its own full cloud): 0.765 / 0.840 / 0.927 for 0.760 / 0.839 / 0.921. On NCLT along slanted lines from below: 0.707 for 0.707, 0.765 for 0.779, 0.852 for 0.797 (the last not explained; not the density).
+4. COUNTING THE ECHOES IN EQUAL SHARES is the best way, each other way given its own best strength.
+5. TRUNKS: in a flight of 3 returns a square metre something of ours stands at a trunk no oftener than by luck (20 against 16 in 100); at 5.6, four in ten are found. Low branches, hedges and posts likewise hardly or not. THE WALKS HAVE TO SUPPLY THEM.
+6. Under a crown we fill 1 to 4% of the cubes the beams went through; the underside is right to one cube (1 m).
+REFUTED, not to be tried again: a square whose own pulses all reached the ground borrowing nothing (`ownground`): it looked good on NCLT's kept window and is 1 to 4 points too light where the truth is known; pooling such squares apart (right in sum, worse square by square); first or last echoes alone.
+NOT SETTLED: a bare square touching a roof reads too dark in a thin flight (0.78 to 0.92 where the truth is 1.0), for it borrows the roof's pulses. Its own test first.
+FOR ANY LATER RULE ON CROWNS: thin a dense flight, read it, hold it against its own full cloud, with a control beside it that lightens every crown evenly. That takes minutes, and has no other laser, year or placing in it.
+SO: public/shade/canopy.js stays as it is. What is left of "too dark" in bare trees is the survey's laser (6.64), and the walks' own solve (6.47 on) is its cure.
