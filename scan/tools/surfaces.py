@@ -3553,6 +3553,8 @@ def main():
                     "kinds": enc_(sk_), "tops": enc_(tp_), "unitDm": 1,
                     "what": "kinds: one byte a square, rows south to north: 0 no claim, 4 solid structure, 5 open structure (a deck's boards), 6 the lidar's built thing is not here, 255 never looked; tops: decimetres over the ground (a solid's top, a deck's walking surface; 0 not known)"}
             json.dump(sdoc, open(os.path.join(os.path.dirname(keep) or ".", "structures.json"), "w"))
+            if "tops" in STUDY:      # the bench alone (tune_tops.py; docs/TWIN-TUNING.md 6.60), off by default: how each solid square was made and where its top came from, in a file beside; the map's own files are not touched
+                __import__("tune_tops").dump({**globals(), **locals()}, os.path.join(os.path.dirname(keep) or ".", "square-tops.npz"))
             print(f"     The built things for the fused model: {int((sk_ == 6).sum() * SQ):,} sq ft where the lidar's built thing is not; {int((sk_ == 4).sum() * SQ):,} sq ft solid (tops in the middle {np.median(tp_[sk_ == 4]) / 10 * FT if (sk_ == 4).any() else 0:.0f} ft), {int((sk_ == 5).sum() * SQ):,} sq ft open (boards in the middle {np.median(tp_[sk_ == 5]) / 10 * FT if (sk_ == 5).any() else 0:.1f} ft up); kept as structures.json ({os.path.getsize(os.path.join(os.path.dirname(keep) or '.', 'structures.json')) / 1e3:.0f} KB).")
             # THE GROUND'S OWN HEIGHT, A SQUARE AT A TIME (2026-12-02; the owner: "are 2d map squares fixed to their true
             # elevation? So when the water map and shade map get them, they'll be able to adjust their elevations

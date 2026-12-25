@@ -135,7 +135,7 @@ if [ "$WHAT" = skycells ]; then   # the twin's own frames' looks at the sky aske
   tar -cf "skyhigh-$RUN.tar" skyhigh; node scan/tools/tune-r2.mjs put "skyhigh-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made maps' against the pictures' (tune_gap.py)
-  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); LAID=(); THIN=(); CROSS=(); CARRY=(); SLIDE=""; WHO=""; ROOF=""; WALLS=""; declare -A FROM=() SETS=() OF=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; lay=*) LAID+=("${w#*=}") ;; thin=*) THIN+=("${w#*=}") ;; cross=*) CROSS+=("${w#*=}") ;; carry=*) CARRY+=("${w#*=}") ;; slide=*) SLIDE="${w#*=}" ;; who=*) WHO="${w#*=}" ;; roof=*) ROOF="${w#*=}" ;; walls=*) WALLS="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); LAID=(); THIN=(); CROSS=(); CARRY=(); SLIDE=""; WHO=""; ROOF=""; WALLS=""; TOPS=""; BESIDE=""; declare -A FROM=() SETS=() OF=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; lay=*) LAID+=("${w#*=}") ;; thin=*) THIN+=("${w#*=}") ;; cross=*) CROSS+=("${w#*=}") ;; carry=*) CARRY+=("${w#*=}") ;; slide=*) SLIDE="${w#*=}" ;; who=*) WHO="${w#*=}" ;; roof=*) ROOF="${w#*=}" ;; walls=*) WALLS="${w#*=}" ;; tops=*) TOPS="${w#*=}" ;; beside=*) BESIDE="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
   # (dense=yes: how dense the walks' own plant is, bare, of the first map, by the twin's frames and by the walks' photos, and no comparing of maps; with no sky=, on a lot with no twin, by the photos alone)
   [ -z "$SK" ] && [ -n "$GRAPH${READ:-}" ] && { ALONE=yes; SK=none; EV=none; TIE=none; }
   TIE="${TIE:-$CLEAN}"; [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$SK" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{0,20}$ ]] || { echo "made=<map>+<map>.. sky=<skyframes run> tie=<run> evidence=<score run> [graph=<run>]"; exit 1; }
@@ -211,13 +211,24 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
   fi
   # (walls=<map>[+<map>..]: which of the walks' own walls and decks stand where the pictures see sky, and why, piece by piece, and what laying them another way is worth (tune_walls.py). The out file says where each piece is: private)
   if [ -n "$WALLS" ]; then
+    # (tops=yes, asked for first so that a fault costs no hour: Pillow is what surfaces.py's own parts need, and its self-test runs that)
+    if [ -n "$TOPS" ]; then T=(); [[ "$BESIDE" =~ ^[a-z0-9]{0,20}$ ]] || { echo "beside=<run>"; exit 1; }; for M in ${WALLS//+/ }; do [ -f "${FROM[$M]:-none}/square-tops.npz" ] && T+=(--map "$M" "${FROM[$M]}" "light-$M"); done; [ ${#T[@]} -gt 0 ] || { echo "no map of walls= says how its squares were made: task make, study=default+tops"; exit 1; }
+      [ -z "$BESIDE" ] || node scan/tools/tune-r2.mjs get got "tops-$BESIDE.json" > /dev/null || { echo "not read yet: $BESIDE"; exit 1; }
+      python -I -c "import PIL" 2> /dev/null || pip install --quiet pillow; python -I scan/tools/tune_tops.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; fi
     python -I scan/tools/tune_walls.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890
     if [ -n "${ALONE:-}" ]; then LOOK="${TUNE[1]:-}"; W=(); [ -n "$LOOK" ] || { echo "photos= or graph= is needed"; exit 1; }; else LOOK="got/skyframes-$SK.npz"; W=(--twin-map "got/$TIE-twin-map.json"); fi
     A=(); for M in ${WALLS//+/ }; do [ -f "light-$M/light.json" ] || { echo "no such map: $M"; exit 1; }; P="${FROM[$M]:-${FROM[${OF[$M]:-none}]:-}}"; [ -n "$P" ] || { echo "the record $M was made from is not here"; exit 1; }
       V="${SETS[$M]:-${SETS[${OF[$M]:-none}]:-}}"; S=(); [ -n "$V" ] && S=(--set "$V"); node --max-old-space-size=8000 scan/tools/tune-walls.mjs grid "light-$M=$P" "${S[@]}" 2>&1 | cut -c1-890; [ -f "light-$M/light-walls-base.f32" ] || exit 1; A+=(--map "$M" "light-$M"); done
     echo "=== THE WALKS' WALLS AND DECKS"; timeout 7200 python -I -u scan/tools/tune_walls.py "$LOOK" grid $E_ "walls-$RUN.json" "${A[@]}" "${W[@]}" 2>&1 | cut -c1-890
     [ -z "${ALONE:-}" ] && [ ${#TUNE[@]} -gt 0 ] && { echo "=== THE SAME BY THE WALKS' OWN PHOTOS"; timeout 7200 python -I -u scan/tools/tune_walls.py "${TUNE[1]}" grid $E_ "walls-$RUN-photos.json" "${A[@]}" 2>&1 | cut -c1-890; }
-    for J in "walls-$RUN.json" "walls-$RUN-photos.json"; do [ -f "$J" ] && node scan/tools/tune-r2.mjs put "$J"; done; [ -f "walls-$RUN.json" ]; exit $?
+    for J in "walls-$RUN.json" "walls-$RUN-photos.json"; do [ -f "$J" ] && node scan/tools/tune-r2.mjs put "$J"; done; [ -f "walls-$RUN.json" ] || exit 1
+    # (tops=yes beside walls=: how those walls and decks were made, the false pieces beside those that stand (tune_tops.py), of each map made with study=default+tops; beside=<a run with tops=yes on the other lot>: the two lots together. The out file says where: private)
+    [ -n "$TOPS" ] || exit 0
+    if [ -n "${ALONE:-}" ]; then J=(--judge "photos=walls-$RUN.json"); else J=(); [ -f "walls-$RUN-photos.json" ] && J=(--judge "photos=walls-$RUN-photos.json"); J+=(--judge "captures=walls-$RUN.json"); fi
+    echo "=== HOW THEY WERE MADE"
+    timeout 3600 python -I -u scan/tools/tune_tops.py read "tops-$RUN.json" grid $E_ "${T[@]}" "${J[@]}" 2>&1 | cut -c1-890; [ -f "tops-$RUN.json" ] || exit 1; node scan/tools/tune-r2.mjs put "tops-$RUN.json"
+    if [ -n "$BESIDE" ]; then echo "=== THE TWO LOTS TOGETHER"; python -I -u scan/tools/tune_tops.py pool "got/tops-$BESIDE.json" "tops-$RUN.json" 2>&1 | cut -c1-890; fi
+    exit 0
   fi
   if [ -n "$SLIDE$WHO" ]; then
     python -I scan/tools/tune_phantom.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890

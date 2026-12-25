@@ -6,6 +6,7 @@
 #   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes] [sky=2:15:30] [far=<m>:<feet>]
 # far=12:1: each walk's plants read once more with the photos' depth taken to 12 m; a run of them is kept only when two walks have plant there or within 1 ft (plants-pool.mjs --far). The far reading leaves out no far point (a word given first wins), so new=plantfar=33,far=4:-1:never is: the plant seen from within 33 ft as ever, what was seen from farther only where no photo ever sees clear sky
 # study: surfaces.py's words. The live rules (default) unless said, and words beside them; study=none for none of them.
+# (study=default+tops: the same maps, and beside them how each solid square was made, square-tops.npz, for tune_tops.py)
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # frozen=yes: the walks as the pack has them (not moved again): what the code of that day did to them stays.
@@ -50,7 +51,7 @@ python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar m1
 # (the walks the graph laid, as lay-walks.sh names them for the map's update: those share one height on the lidar)
 rm -f m1-laid.txt; for D in $DIRS; do grep -qE '"by": ?"the walks together"' "raw-${D#m1-}/onref.json" 2>/dev/null && ! grep -qE '"(refused|out)": ?true' "raw-${D#m1-}/onref.json" && echo "${D#m1-}" >> m1-laid.txt; done
 node scan/tools/ground-fix.mjs "$F/surfaces-map.json" m1-lidar.json --laid m1-laid.txt | cut -c1-890
-for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
+for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin square-tops.npz; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
 cp m1-lidar.json "$OUT/lidar-built.json"; for D in $DIRS; do [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$OUT/plants-${D#m1-}.json"; done
 echo "$DIRS" | tr ' ' '\n' | sed 's/^m1-//' > "$OUT/walks.txt"
 ls "$OUT" | wc -l | sed 's/$/ files made./'
