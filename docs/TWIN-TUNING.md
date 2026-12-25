@@ -1509,6 +1509,13 @@ WITH ALL ITS TIES (lw1, nw1; most of these ties the laying knew, so no proof by 
 LIVE from 2026-12-25 (walk_graph.py BOTH_SAY = True; TUNE_OLD=bothsay turns it back). MIND: the live update starts from where the map has the walks, laid already by earlier nights (6.0 / 18.5 / 39.5 in by its own ties
 that evening), so its gain is smaller than this table's.
 
+LIVE, AND IT MOVED NOTHING (S4 51841245527, first lot, the evening of 2026-12-25; HARD): the walks stand as they did, 6.0 / 18.5 / 39.5 in. The numbers above were from walks not laid before; the live update starts from where
+an earlier night laid them. Of its parts five are laid already and 2 to 4 in apart, so no solve that has not seen their ties can bring them nearer; each then keeps its place FOR ITSELF, and those still 11 to 17 in out
+(1795720228639, 1795557888788, 1795556910374: 5.5, 8.3 and 4.1 by the solve) fall one by one to the halves or to "too far from any tie". So a map half laid stays half laid, whatever the rule.
+LAID AFRESH (S4's own `lay=fresh`: from the map's reference and not from an earlier night's laying): THE RULE, WRITTEN BEFORE THE NUMBERS. Taken for a lot when, against where the LIVE map has the walks (plans live=yes):
+1. by the ties the fresh laying was kept back and the live one saw (lv11 and lv12 on the first lot: a test leaning to the live one), it is no more than 1 in worse at 50 and nearer at 80, both shares put together;
+2. by all the ties (lw1), nearer at 50, 80 and 95; 3. by spells, nearer in more than it is farther. Fails: the live map stays.
+
 ### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
 THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
 HOW THICK A WALL IS DRAWN (surfaces.py wall_study, in every map update's log; across the wall, 10th to 90th percentile; second lot 51816049322 / first lot 51614662762):
