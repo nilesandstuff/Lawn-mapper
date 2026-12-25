@@ -312,7 +312,7 @@ def tallness(L, G, R, A, K, zone, fold, lockbox, nm, say):
             O[x] = None; say(f"    {nm}, {x}: {len(H['k'])} lines, too few."); continue
         S = TR.tables(L, H, B, K, (0,)); q = dict(K, right=AsLaid.deep if x == PLACES[2] else AsLaid.right); w, z = (TR.fitted(S, H, j, q) for j in (0, 2)); O[x] = dict(fit=w, refused=z, says=words_of(w, z, x != PLACES[2]) if w else None)
         if w and x == PLACES[2] and w["miss"][2] ** 2 > (1 - K["by"]) * w["miss"][0] ** 2:      # (a pale wall's inside is slid to the end of what is tried, for next to nothing: right ones were told so in 9 of 10 made-up lots)
-            O[x]["says"] = "NOT TOLD: no height fits it much better"
+            O[x]["says"] = "NOT TOLD: no height fits it much better"; say(f"    {nm}, {x}: {O[x]['says']}."); continue
         say(f"    {nm}, {x}: " + (f"{O[x]['says']}. Too tall by {TR.feet(w, 'd0', 2)} ft with the rims left where they are; too wide by {TR.feet(w, 'r0', 3)} with the height left; both at once {TR.feet(w, 'd', 0)} and {TR.feet(w, 'r', 1)}. Miss {w['miss'][0]:.0f} -> {w['miss'][2]:.0f} (the height alone), {w['miss'][3]:.0f} (the width alone) a spot." if w else "too few spots of sky to say."))
     return O
 
