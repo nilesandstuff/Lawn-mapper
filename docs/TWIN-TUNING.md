@@ -1312,3 +1312,21 @@ HOW IT WILL BE READ:
   5. Else: "not told by these pieces", and nothing is changed. Decks are told one by one.
   6. FEW PIECES: some 3 on the second lot and 7 on the first. A cause that is there may well not be told.
   7. A CURE, if a cause is told, is tried as a word of the bench first and judged by the twin (score), the photos (gap walls=) and the walls that must not be lost (shapes), on both lots where both can speak.
+
+### 6.62 The answer to 6.61: no one way of making them is the cause, and 6.60's guess was wrong. Nothing changed (2026-12-25)
+THE RUNS: make h25t 51709641819, l1t 51709844176; gap tp1 51711935905 (first lot), tp2 51712586665 (second, and both together). A first pair (gap tp1 51708728567) stopped itself: 23% of the wall columns were not what the handed-over squares make, because the tool handed over only the squares near the edge of the lidar's outline and left out those well inside. Mended (every built square is handed over); the check passes on both lots now.
+| solid pieces called false by the photos | first lot (8, 127 sq ft) | second lot (6, 119 sq ft) |
+|---|---|---|
+| made most by, of the area | the walks' own cells, a wall from low down: 48% | filled, seen by nobody: 88% |
+| what set the column's height, most | the lidar's own square: 53% | filled, seen by nobody: 88% |
+| high over low, or hanging (6.60's guess) | 0% | 0% |
+| a roof's underside, of what set the height | 21% | 0% |
+HARD, for these two lots:
+1. 6.60's GUESS IS WRONG. No false piece is points of an eave over a low thing: where the walks have cells in the first lot's false solids, the cells run through 84 to 100% of the height, from 1 to 3 ft up.
+2. NO CAUSE IS TOLD (rule 1). The two lots name different ways, and each way makes at least as much that stands: filled, seen by nobody 105 sq ft false to 232 standing; own cells from low down 66 to 104; the lidar's own square 27 to 44. The one that does not is a roof's underside, 25 to 20, all on the first lot and in few pieces.
+3. NO NUMBER IS TOLD with both lots together (rule 4). "In a shape of the lidar's moved out" is told on the first lot (82 of 100) and points the other way on the second (41). The lines that go through part the twin's empty squares from its built ones well (95 of 100), but not the photos' false pieces from the standing ones (64, inside chance).
+4. THE FILLING IS NOT TO BE BLAMED: of the metre cells it fills where nobody saw, the twin has 545 built, 9 plant, 0 empty.
+5. THE DECKS, one by one (first lot): of the two called false, one is 149 sq ft of a low shape of the lidar's called a deck, whose squares are 4 ft up on the average and one of them 12; the other, 20 sq ft, is the thing by the eaves of 6.60's point 3. Five decks made the same way stand. Not a rule.
+MIND: the second lot has 10 called false here where 6.60 named 6. 6.60 read the list of the worst; this tool takes every piece that was given a word. The four more are tall insides of buildings (11 to 56 sq ft, 37 ft and up) that hold little of the wrong light; the twin has one of them built and is blank on three. So those three, 104 of the 119 sq ft, rest on the pictures alone, and the second lot's column in the table is mostly them. The three small ones the twin has empty are made in three different ways.
+SPECULATION: on the first lot six of the eight false solids are only 3 to 8 ft too tall, and in five of the eight the column's height comes from a square of the lidar's roof beside a lower wall. That would be the half-metre column taking its tallest square. But giving each its own height was tried in 6.60 and left 92 / 82 / 90% of the wrong light, so it is not worth a change.
+DECISION: nothing is changed, on the bench or live. The question is closed: the walls are worth a point of light at most (6.60). It is opened again only with a new witness: the capture walk of the old property, which would give the first lot a twin.
