@@ -31,7 +31,7 @@ const east = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/N
 
 let renderer, scene, camera, controls;
 const objs = [];        // each walk: { pts, planes, mat }
-const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, smin: { value: 0 }, doubt: { value: 0 }, kindCol: { value: KIND_COL.map(hex) } };
+const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, smin: { value: 0 }, doubt: { value: 0 }, heard: { value: 0 }, kindCol: { value: KIND_COL.map(hex) } };
 
 async function main() {
   if (!walk) { $('#status').textContent = 'Which walk? Open this from a walk\'s twin page or the map.'; return; }
@@ -75,7 +75,7 @@ function build(T) {
   const shader = {
     vertexShader: `
       attribute vec4 col; attribute float used; attribute float over; attribute float seen; attribute float asked;
-      uniform float size, px, mode, usedOnly, hmax, smin, doubt; uniform vec3 wcol; uniform vec3 kindCol[13];
+      uniform float size, px, mode, usedOnly, hmax, smin, doubt, heard; uniform vec3 wcol; uniform vec3 kindCol[13];
       varying vec3 vC;
       void main() {
         vec3 p = vec3(position.x, position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
@@ -96,11 +96,12 @@ function build(T) {
         vec3 t = k == 12 ? vec3(0.98, 0.57, 0.24) : k == 6 ? (used > 4.5 ? vec3(0.22, 0.74, 0.97) : used > 3.5 ? vec3(0.98, 0.8, 0.08) : vec3(0.29, 1.0, 0.4)) : k == 2 ? vec3(0.3, 0.42, 0.2) : vec3(0.17, 0.19, 0.24);
         vC = mode < 0.5 ? col.rgb : mode < 1.5 ? wcol : mode < 2.5 ? kindCol[k < 13 ? k : 0] : mode < 3.5 ? u : t;
         // A DOT THE OTHER LOOKS AT ITS PLACE DO NOT BEAR OUT (scan/tools/asked.py): under half of them have anything there. Small and dark unless asked for
-        // whole (doubt 1) or not at all (doubt 2); one nobody else looked at (255) is as any other
+        // whole (doubt 1) or not at all (doubt 2). One nobody else looked at (255) is half way: neither borne out nor spoken against
         bool weak = asked < 99.5; if (weak && doubt < 0.5) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.28);
+        bool once = asked > 200.5 && heard > 0.5 && doubt < 0.5; if (once) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.62);
         gone = gone || (weak && doubt > 1.5);
         gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
-        gl_PointSize = clamp(size * px * (weak && doubt < 0.5 ? 1.0 : 3.0) / max(d, 0.4), 1.0 * px, 14.0 * px);
+        gl_PointSize = clamp(size * px * (weak && doubt < 0.5 ? 1.0 : once ? 1.9 : 3.0) / max(d, 0.4), 1.0 * px, 14.0 * px);
       }`,
     fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }',
   };
@@ -180,9 +181,9 @@ function controlsUi(T) {
   if (!T.hdr.seen) { $('#smin').disabled = true; $('#smin-say').textContent = 'not in this file yet'; } else $('#smin').addEventListener('input', sm);
   // what the other looks at a dot's place do not bear out (v4 of the file): only offered where the file says it
   if (T.hdr.asked) {
-    $('#doubt-row').hidden = false; $('#doubt').addEventListener('change', (e) => each((u) => { u.doubt.value = Number(e.target.value); }));
+    each((u) => { u.heard.value = 1; }); $('#doubt-row').hidden = false; $('#doubt').addEventListener('change', (e) => each((u) => { u.doubt.value = Number(e.target.value); }));
     let k = 0; for (let i = 0; i < T.asked.length; i++) if (T.asked[i] < 100) k++;
-    $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots`;
+    $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots; the ones only one look ever saw are drawn half way`;
   }
 }
 

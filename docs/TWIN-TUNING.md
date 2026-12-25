@@ -1512,3 +1512,11 @@ WRITTEN BEFORE THE RUNS. It may be shown to the owner when, on BOTH lots:
   2. the move brings ground and built dots 15% nearer the left-out surface at 80 in 100, and none of ground, built, trees farther at 50, 80 or 95 by over 0.2 in;
   3. on the second lot, against the twin where it can judge, the dots with half or more lie nearer than all of today's dots, ground and walls each.
 The page draws the dots with a low share faint, with a tick to draw them whole.
+SECOND LOT, RUN (mk11b, map v11; the dots against the twin dt1). A dot found there by a walk left out, by the share of the others: under 10 / 10-25 / 25-50 / 50-75 / over 75 in 100:
+ground 47 / 44 / 63 / 79 / 87; built 23 / 31 / 53 / 75 / 86; trees 15 / 25 / 42 / 63 / 79; low plants 24 / 23 / 43 / 67 / 85. RULE 1 MET.
+The move, from the left-out walk's own surface at 50 / 80 / 95: ground 3.2 / 6.0 / 8.9 -> 2.3 / 5.0 / 8.4 in; built 3.4 / 6.2 / 9.2 -> 2.4 / 5.0 / 8.5. (Trees too few flat faces to say.) RULE 2 MET (17 and 19% at 80).
+Off the twin, one middle taken out a 12 ft tile and a wall (tune_dots.py), 50 / 80 / 95: ground, every dot 4.2 / 8.3 / 13.9 today, half or more agree 3.2 / 6.3 / 10.7, under a quarter 7.8 / 11.8 / 16.8;
+walls, every dot 10.6 / 21.0 / 31.9 today, half or more 6.6 / 14.3 / 23.8, under a quarter 14.7 / 24.5 / 33.9. RULE 3 MET.
+WHAT IT DOES NOT DO: 43 of 100 ground and built dots, 90 of 100 tree dots, had no second look to ask (over 26 ft off, or the same 10 s of walking); those are no better and no worse than the average
+(walls 12.1 / 23.1 / 34.3) and are drawn half way. And over ALL its dots a file is as thick as before: the gain is in telling good from bad and drawing them so. A wall of the best dots is still 14 in out at
+80 in 100: walks out of step with one another, which no asking mends.
