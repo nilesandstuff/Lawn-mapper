@@ -574,6 +574,22 @@ each other; a number against the lidar is a loose check with the lidar's own 4 i
 it; nothing is kept, dropped or bent because the lidar says so. The job is to get the AR to its best, not to grade it
 against the lidar.
 
+NOTHING IS THROWN OUT BECAUSE THE LIDAR SAYS SO, OR THE OTHER WAY ROUND (the owner, 2026-12-25, of a measuring tool that
+kept only the squares near the lidar's outline): "That is a big problem, i REALLY need those strict rules to go away
+forever. Lidar can be older than structures and our interpretations of the lidar is imperfect. I never want anything
+thrown out because the lidar says there's nothing there, or vice versa. I've forbade such rules easily 4 or 5 times but
+they keep popping back up." So, in the live maps, on the bench and in a measuring tool alike: no point, square, wall,
+deck, tree, roof or ground of a walk is dropped, renamed, moved, capped or left uncounted because the lidar has nothing
+(or something else) there, or because it stands some distance off a lidar shape; and nothing of the lidar's is dropped
+only because a walk has nothing there (a walk that LOOKED and saw through the place is evidence; a walk that did not look
+is not). Where the two disagree both are kept with what each saw, and the better witness of that thing is weighed, never
+a cut-off by distance. Before writing any step that reads both, ask: "if the lidar were ten years old and wrong here, what
+would this throw away?" The list of the places where such rules were found, and what became of each, is
+docs/LIDAR-GATES.md; a new step that reads both is added to it.
+
+WHAT TO WORK ON (the owner, the same message): "Don't chase the shade specifically too much. I really just want you to
+tune the AR, and lidar in leaf off".
+
 HOW THE PHONE IS CARRIED (the owner, the same message, correcting the core session's "carried at a height that hardly
 changes"): "Phone is not always held at the same height. It trends lower when walking down a slope, higher when going
 up a slope, and much higher when looking at roofs or trees. Not to mention, it could go much higher or lower for any
