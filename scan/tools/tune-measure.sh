@@ -135,7 +135,7 @@ if [ "$WHAT" = skycells ]; then   # the twin's own frames' looks at the sky aske
   tar -cf "skyhigh-$RUN.tar" skyhigh; node scan/tools/tune-r2.mjs put "skyhigh-$RUN.tar"; exit 0
 fi
 if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made maps' against the pictures' (tune_gap.py)
-  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); LAID=(); THIN=(); CROSS=(); CARRY=(); SLIDE=""; WHO=""; ROOF=""; declare -A FROM=() SETS=() OF=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; lay=*) LAID+=("${w#*=}") ;; thin=*) THIN+=("${w#*=}") ;; cross=*) CROSS+=("${w#*=}") ;; carry=*) CARRY+=("${w#*=}") ;; slide=*) SLIDE="${w#*=}" ;; who=*) WHO="${w#*=}" ;; roof=*) ROOF="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+  SK=""; EV=""; GRAPH=""; KN=(); MAPS=(); TUNE=(); AS=(); LAID=(); THIN=(); CROSS=(); CARRY=(); SLIDE=""; WHO=""; ROOF=""; WALLS=""; declare -A FROM=() SETS=() OF=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; sky=*) SK="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lockbox=yes) KN+=(--lockbox) ;; lockbox=only) KN+=(--lockbox-only) ;; selftest=yes) SELF=yes ;; dense=yes) DENSE=yes ;; as=*) AS+=("${w#*=}") ;; base=*) BASE="${w#*=}" ;; photos=*) READ="${w#*=}" ;; lay=*) LAID+=("${w#*=}") ;; thin=*) THIN+=("${w#*=}") ;; cross=*) CROSS+=("${w#*=}") ;; carry=*) CARRY+=("${w#*=}") ;; slide=*) SLIDE="${w#*=}" ;; who=*) WHO="${w#*=}" ;; roof=*) ROOF="${w#*=}" ;; walls=*) WALLS="${w#*=}" ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
   # (dense=yes: how dense the walks' own plant is, bare, of the first map, by the twin's frames and by the walks' photos, and no comparing of maps; with no sky=, on a lot with no twin, by the photos alone)
   [ -z "$SK" ] && [ -n "$GRAPH${READ:-}" ] && { ALONE=yes; SK=none; EV=none; TIE=none; }
   TIE="${TIE:-$CLEAN}"; [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$SK" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{0,20}$ ]] || { echo "made=<map>+<map>.. sky=<skyframes run> tie=<run> evidence=<score run> [graph=<run>]"; exit 1; }
@@ -186,7 +186,7 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
     M="${OF[$V]}"; A=(); S="$(tr , '\n' <<< "${SETS[$M]:-}" | { grep -vi '^solved_read=' || true; } | paste -sd , -)"; [ -n "$S" ] && A=(--set "$S"); P="carried-$N"; [ -d "${FROM[$M]}" ] || P="carried-$N.json"; echo "== $N: $V as the map's record would carry it"
     node scan/tools/plants-solved.mjs make grid "light-$M" "light-$V" "solved-$N.json" 2>&1 | cut -c1-890; [ -f "solved-$N.json" ] || exit 1
     node scan/tools/plants-solved.mjs put "solved-$N.json" "${FROM[$M]}" "$P" && node scan/tools/tune-score.mjs light grid "$P" "light-$N" "${A[@]}" 2>&1 | cut -c1-890; [ -f "light-$N/light.json" ] || exit 1
-    node scan/tools/plants-solved.mjs near grid "light-$M" "light-$V" "light-$N" 2>&1 | cut -c1-890; MAPS+=(--map "$N" "light-$N"); rm -rf "$P"
+    node scan/tools/plants-solved.mjs near grid "light-$M" "light-$V" "light-$N" 2>&1 | cut -c1-890; MAPS+=(--map "$N" "light-$N"); OF[$N]="$M"; rm -rf "$P"
   done
   # (base=<name>[+<name>..]: the map the others are set beside, else the first of made=; with more than one, all of it once beside each)
   judge_() { # <words before the maps...> -- : tune_gap.py judge on every map, beside each base in turn
@@ -208,6 +208,16 @@ if [ "$WHAT" = gap ]; then        # the light through the bare trees, the made m
     echo "=== HOW TALL AND HOW WIDE THE ROOFS STAND"; timeout 5400 python -I -u scan/tools/tune_roof.py "$LOOK" grid $E_ "roof-$RUN.json" "${A[@]}" "${W[@]}" 2>&1 | cut -c1-890
     [ -z "${ALONE:-}" ] && [ ${#TUNE[@]} -gt 0 ] && { echo "=== THE SAME BY THE WALKS' OWN PHOTOS"; timeout 5400 python -I -u scan/tools/tune_roof.py "${TUNE[1]}" grid $E_ "roof-$RUN-photos.json" "${A[@]}" 2>&1 | cut -c1-890; }
     for J in "roof-$RUN.json" "roof-$RUN-photos.json"; do [ -f "$J" ] && node scan/tools/tune-r2.mjs put "$J"; done; [ -f "roof-$RUN.json" ]; exit $?
+  fi
+  # (walls=<map>[+<map>..]: which of the walks' own walls and decks stand where the pictures see sky, and why, piece by piece, and what laying them another way is worth (tune_walls.py). The out file says where each piece is: private)
+  if [ -n "$WALLS" ]; then
+    python -I scan/tools/tune_walls.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890
+    if [ -n "${ALONE:-}" ]; then LOOK="${TUNE[1]:-}"; W=(); [ -n "$LOOK" ] || { echo "photos= or graph= is needed"; exit 1; }; else LOOK="got/skyframes-$SK.npz"; W=(--twin-map "got/$TIE-twin-map.json"); fi
+    A=(); for M in ${WALLS//+/ }; do [ -f "light-$M/light.json" ] || { echo "no such map: $M"; exit 1; }; P="${FROM[$M]:-${FROM[${OF[$M]:-none}]:-}}"; [ -n "$P" ] || { echo "the record $M was made from is not here"; exit 1; }
+      V="${SETS[$M]:-${SETS[${OF[$M]:-none}]:-}}"; S=(); [ -n "$V" ] && S=(--set "$V"); node --max-old-space-size=8000 scan/tools/tune-walls.mjs grid "light-$M=$P" "${S[@]}" 2>&1 | cut -c1-890; [ -f "light-$M/light-walls-base.f32" ] || exit 1; A+=(--map "$M" "light-$M"); done
+    echo "=== THE WALKS' WALLS AND DECKS"; timeout 7200 python -I -u scan/tools/tune_walls.py "$LOOK" grid $E_ "walls-$RUN.json" "${A[@]}" "${W[@]}" 2>&1 | cut -c1-890
+    [ -z "${ALONE:-}" ] && [ ${#TUNE[@]} -gt 0 ] && { echo "=== THE SAME BY THE WALKS' OWN PHOTOS"; timeout 7200 python -I -u scan/tools/tune_walls.py "${TUNE[1]}" grid $E_ "walls-$RUN-photos.json" "${A[@]}" 2>&1 | cut -c1-890; }
+    for J in "walls-$RUN.json" "walls-$RUN-photos.json"; do [ -f "$J" ] && node scan/tools/tune-r2.mjs put "$J"; done; [ -f "walls-$RUN.json" ]; exit $?
   fi
   if [ -n "$SLIDE$WHO" ]; then
     python -I scan/tools/tune_phantom.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890
