@@ -6,7 +6,10 @@
  *   grid  = gridOver(box, 1, lat)        the water map's grid exactly (1 m, row 0 north)
  *   kind  = structuresFrom(cols, grid).kind     1 = BUILDING, 4 = a low STRUCTURE
  *
- * No datum shift is passed: the water map works in the cloud's own frame.
+ * No datum shift is passed HERE because the points given are already moved onto the web map's ground (lib/lowspots.js
+ * analyse moves the cloud before gridding, by the shade part's kept shift or the datum): this grid is ON THE MAP, not in
+ * the cloud's NAD83 frame. (Until 2026-12-26 this line said "the water map works in the cloud's own frame", which read
+ * as if the points were not moved, and misled a reader about which photo lines up with it.)
  *
  * What decides a roof (the features session's summary): (a) H38's flat-roof
  * rule per column (3+ returns 2 m up, spanning under 1.5 m, no last return
