@@ -13,6 +13,7 @@ import { readMap, readModel } from './twin-io.mjs';
 import { readObject, BUCKET } from './twin-r2.mjs';
 import { gridsFromModel } from '../lib/lidar-load.js';
 import { lidarMarks, returnsFrom } from '../lib/lidar-marks.js';
+import { edgePulses, edgeSay } from '../lib/edge-pulses.js';
 import { roofCorners } from '../lib/roof-corner.js';
 import { ringsOf, toMerc } from '../lib/photo.js';
 import { toLocal } from '../lib/frames.js';
@@ -58,6 +59,14 @@ async function main() {
     const cs = M.corners.filter((c) => c.kind === 'corner' && os.some((o) => o.id === c.of));
     console.log(`  ${kind}: ${os.length} (${os.filter((o) => o.square).length} squared), ${cs.length} corners, ${cs.filter((c) => c.sure).length} sure; sizes ${os.map((o) => `${o.area} m2 at ${o.top} m`).slice(0, 12).join(', ')}`);
   }
+  // WHERE THE ROOFS' EDGES ARE BY THE PULSES THAT ONLY CLIPPED THEM (2026-12-26): inches off the side as drawn, never which way on the ground
+  const R = model.arrays.ptRet;
+  if (R?.length === P.n) {
+    const ps = []; for (let i = 0; i < P.n; i++) if (P.kind(i) !== 2 && !Number.isNaN(P.hag(i))) ps.push({ e: P.e(i), n: P.nn(i), h: P.hag(i), ret: R[i] >> 4, nret: R[i] & 15 });
+    const sides = M.objects.filter((o) => o.kind === 'building' && o.ring && !o.traced).map((o) => { const near = ps.filter((p) => Math.hypot(p.e - o.middle[0], p.n - o.middle[1]) < 40); return edgePulses(o.ring, near).map((x) => ({ ...x, of: o.id })); });
+    console.log("THE ROOFS' EDGES BY THE PULSES THAT CLIPPED THEM:"); for (const l of edgeSay(sides.flat())) console.log(`  ${l}`);
+    for (const g of sides.filter((x) => x.length)) console.log(`  a building of ${M.objects.find((o) => o.id === g[0].of).area} m2, side by side (length; pulses that gave both, their middle in in): ${g.map((x) => `${(x.lenM * 3.2808).toFixed(0)} ft ${x.first.n}${x.first.n ? ` ${(x.first.p50 / 0.0254).toFixed(0)}` : ''}`).join('; ')}`);
+  } else console.log("The roofs' edges by the pulses that clipped them: not told, the model does not keep each return's number.");
   // where each thing is, as a distance from the traced lawn's middle only (no place; the biggest building on the
   // owner's map is the neighbour's house)
   const lp = lawn.flat(), lm = lp.length ? [lp.reduce((t, p) => t + p[0], 0) / lp.length, lp.reduce((t, p) => t + p[1], 0) / lp.length] : null;
