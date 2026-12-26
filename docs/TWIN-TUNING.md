@@ -1803,3 +1803,16 @@ Then the second day; then the one move into the update, numbered, carried by wal
 THE RULE FOR THE MATCH WITHOUT A HAND, WRITTEN BEFORE IT IS BUILT; each lot by itself, the corners' laying the judge (not the truth), ONE common shift of the lot taken out and said (photo and lidar stand 1 to 2 ft apart on most lots measured):
 from 40 planted starts (shift up to 16 ft, turn up to 10 deg, size up to 4%, none told to it) it answers at least 32, and of those it answers 80 in 100 put a place 50 ft from the lot's middle within 2.5 ft, and none it calls sure is over 5 ft out.
 Where several photos are to be had the tool chooses by its own measure, never by the judge. A lot it stands down on is NOT TOLD. FAILS where it is sure and wrong.
+THE MATCH WITHOUT A HAND, BUILT (scan/tools/on_photo.py, on-photo-get.mjs, S12 task onphoto; bench only; workflow wf_c95563af-11c: one built it, two attacked it, one mended it). ON MADE-UP YARDS ONLY SO FAR. The walks' own ground dots on 1 ft squares (kinds and
+colours; no walls, no decks, nothing placed on the lidar) against the photo by three cues: kinds against the photo's colours, the walks' colours against the photo's, and which way the lines run. Every shift to 19 ft, turn to 12 deg and size to 5%, coarse to fine. Sure only
+if the peak, the lead (also as a share of the peak), the same picture turned over, 6 of 8 halves, 2 of 3 cues and the edge of the search all allow it; else it stands down.
+CHOICES IN READING THE RULE, MADE BEFORE ANY REAL RUN: an answer is one it is sure of; a start's place 50 ft out is the worst of 16 round the ring; under 32 answers with none sure and wrong is NOT TOLD; 32 or more with under 80 in 100 near enough is FAILS; the
+photo is chosen by its own margin over the 40 starts.
+SAID BESIDE A PASS, NEVER IN PLACE OF IT: the common shift (over 3 ft: not believed until another photo agrees; the rule itself cannot see one wrong place found from every start), how far apart the photos put the lot, the word with the photo chosen start by start, and how
+often it is sure on the same photo 75 ft away, where nothing is right.
+MADE-UP RESULTS, yards not used to set the bars, one start a yard, sure of all, then ft out at 50 / 80 / worst for a place 50 ft out, none over 5 ft out: plain 20 of 20, 0.4 / 0.8 / 1.0; leaf-on 0.6 m near infrared 18 of 20, 0.6 / 0.7 / 1.2; half the garden made over
+16 of 20, 0.4 / 0.6 / 1.6; wooded with poor names 11 of 20, 0.7 / 1.1 / 2.1; all at once 13 of 20, 2.3 / 2.8 / 3.9 (2 ft of it the photo's own slide). Wooded with the photo in leaf 2 of 12.
+KNOWN TO FOOL IT: ANOTHER LOT'S PHOTO, ABOUT 1 IN 100 (3 of 220 here, 1 of 119 by another hand), with every measure good, and no bar stops it without losing right answers; but not steadily: four such lots asked from 40 starts answered 4, 9, 14 and 19, where plain lots
+answered 34 to 40. A row of like houses with one's own garden made over since the photo: 7 of 80 wrong before the lead had to be a share of the peak, 0 of 450 after. IT STANDS DOWN on a photo from before the house, beds that repeat, much plain lawn, one's own drive newer
+than the photo, and often on wooded lots.
+RUNS: op2 (second lot, made=gb0) and op1 (first lot, made=hb0). Standing down is the likeliest answer, above all on the second lot (SPECULATION).

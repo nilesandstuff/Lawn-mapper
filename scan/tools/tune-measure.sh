@@ -22,6 +22,8 @@
 #                         with graph= the walks' own photos too, for the densities to be fitted on. The skyframes run must be of 2026-12-24 or later (its sky block by block)
 #   tune-measure.sh eaves made=<map> graph=<run> [clean=<run> tie=<run>] [evidence=<score run>] [lockbox=yes] [selftest=yes] [<knob>=<v> ...]    how much roof edge stands against the sky in the walks' photos, over the walls the walks hold themselves, each foot once and by what the walks' own labels call the wall (only a building's is roof edge), and one level line
 #                         a wall judged by a walk left out, the twin's gutters (clean=, tie=) and the lidar's roof by its planes on the same pixels (eaves.py); reads only, kept as eaves-<run>.json (private: it says where the walls are). The map must be of 2026-12-24 or later (its seen-tops)
+#   tune-measure.sh onphoto made=<map> [selftest=yes]    can the walks' own picture from above be laid on the aerial photo without a hand (on_photo.py; docs/TWIN-TUNING.md 6.74, its rule)? From 40 planted moves, on the photo the map was
+#                         traced on and on each NAIP, judged by the corners' laying the made map stands in (a map made with graph=<run> stands as that laying has it). It takes no number to turn: the rule was written first. Then the same photo 75 ft away, where nothing is right. pack= has to be a walk of the same lot as made= (the photos are asked for by its map). Kept as onphoto-<run>.json (private: it says how the lot lies)
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
 #   tune-measure.sh plans ties=<photos run>    where the update's first step puts each walk, as it is and with the phone's size kept (PLAN_SIZED), judged by the photo ties
 #                         new=<words, joined by +> as it is against the steps on trial of twin-onref.mjs (byshape, halfwalk, twocorners; docs/LIDAR-GATES.md rows 1 and 20); leftout=<graph run>: each walk placed on a reference of the others alone; spoil=yes beside it: the trial's walks with every
@@ -364,6 +366,16 @@ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune
   python -I scan/tools/tune_dots.py --selftest | tail -1; node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; F=()
   for M in ${MADE//+/ }; do node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" && F+=("$M=maps-$M/mapcloud.bin"); rm -f "got/maps-$M.tar"; done
   python -I scan/tools/tune_dots.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]}" 2>&1 | cut -c1-890; exit 0
+fi
+if [ "$WHAT" = onphoto ]; then # the walks' picture from above laid on the aerial photo without a hand (on_photo.py): made=<map>
+  for w in "$@"; do case "$w" in made=*|selftest=yes) ;; *) echo "onphoto takes made=<map> and selftest=yes, not $w"; exit 1 ;; esac; done; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "made=<map>"; exit 1; }
+  if [ -n "$SELF" ]; then python -I scan/tools/on_photo.py --selftest quick > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt; fi
+  node scan/tools/tune-r2.mjs get got "maps-$MADE.tar" > /dev/null && tar -xf "got/maps-$MADE.tar" "maps-$MADE/mapcloud.bin" "maps-$MADE/surfaces-map.json" || { echo "not made yet, or without its 3D view: $MADE"; exit 1; }; rm -f "got/maps-$MADE.tar"
+  npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || echo "MIND: npm ci failed, so the photo step may not start"; node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1; mkdir -p aerial
+  node scan/tools/on-photo-get.mjs raw "maps-$MADE/surfaces-map.json" aerial 2> /dev/null | cut -c1-890; [ -f aerial/photos.json ] || { echo "NOT TOLD: the photo step kept nothing (it did not start, or the map could not be read)"; exit 1; }
+  echo "=============================================================="
+  timeout 10000 python -I -u scan/tools/on_photo.py run "onphoto-$RUN.json" "maps-$MADE/mapcloud.bin" aerial --jobs 4 --walk "$PACK" 2>&1 | cut -c1-890; rm -rf aerial; [ -f "onphoto-$RUN.json" ] || exit 1
+  node scan/tools/tune-r2.mjs put "onphoto-$RUN.json"; exit 0
 fi
 if [ "$WHAT" = saves ]; then   # which save the walks are tied to, and what lies past its line (map-saves.mjs); made=<map name>
   npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
