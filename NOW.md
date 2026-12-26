@@ -27,3 +27,4 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 22:35 iny.sh: ina1 ina2 (why a house stays open)
 - 23:22 inc1 inc2: whose ground cells stand in a house
 - 00:15 gn73.sh: ground-by-name on both lots, then score sgn1; rule in 6.73
+- 01:25 (12-26) ground-by-name fails 6.73 rule 2 on both, stays off; (a) closed. Join: 2 attackers said mend, mender running. NEXT: apply join.patch, new pass rule, bench lay start=live
