@@ -28,3 +28,5 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 23:22 inc1 inc2: whose ground cells stand in a house
 - 00:15 gn73.sh: ground-by-name on both lots, then score sgn1; rule in 6.73
 - 01:25 (12-26) ground-by-name fails 6.73 rule 2 on both, stays off; (a) closed. Join: 2 attackers said mend, mender running. NEXT: apply join.patch, new pass rule, bench lay start=live
+- 01:32 join mended, committed 453b5b55 (off). jn.sh: ja1 ja2 pja, jc1 jc2 pjc, jb0 jb1 pjb, jd0 jd1 pjd; rule in 6.70 THE WORD join
+- 01:45 workflow second-look-no-corner wf_2fa46fa2-b8e (build/look2.patch): coverage + standing down of (b), new rule to be in 6.72 (b)
