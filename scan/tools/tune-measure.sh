@@ -373,8 +373,10 @@ if [ "$WHAT" = onphoto ]; then # the walks' picture from above laid on the aeria
   node scan/tools/tune-r2.mjs get got "maps-$MADE.tar" > /dev/null && tar -xf "got/maps-$MADE.tar" "maps-$MADE/mapcloud.bin" "maps-$MADE/surfaces-map.json" || { echo "not made yet, or without its 3D view: $MADE"; exit 1; }; rm -f "got/maps-$MADE.tar"
   npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || echo "MIND: npm ci failed, so the photo step may not start"; node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1; mkdir -p aerial
   node scan/tools/on-photo-get.mjs raw "maps-$MADE/surfaces-map.json" aerial 2> /dev/null | cut -c1-890; [ -f aerial/photos.json ] || { echo "NOT TOLD: the photo step kept nothing (it did not start, or the map could not be read)"; exit 1; }
+  node scan/tools/on-photo-check.mjs lidar raw "maps-$MADE/surfaces-map.json" aerial 2> /dev/null | cut -c1-400      # (the lidar's picture, for the check below alone: the match never sees it)
   echo "=============================================================="
-  timeout 10000 python -I -u scan/tools/on_photo.py run "onphoto-$RUN.json" "maps-$MADE/mapcloud.bin" aerial --jobs 4 --walk "$PACK" 2>&1 | cut -c1-890; rm -rf aerial; [ -f "onphoto-$RUN.json" ] || exit 1
+  timeout 10000 python -I -u scan/tools/on_photo.py run "onphoto-$RUN.json" "maps-$MADE/mapcloud.bin" aerial --jobs 4 --walk "$PACK" 2>&1 | cut -c1-890
+  [ -f "onphoto-$RUN.json" ] && node scan/tools/on-photo-check.mjs say aerial "onphoto-$RUN.json" 2> /dev/null | cut -c1-700; rm -rf aerial; [ -f "onphoto-$RUN.json" ] || exit 1
   node scan/tools/tune-r2.mjs put "onphoto-$RUN.json"; exit 0
 fi
 if [ "$WHAT" = saves ]; then   # which save the walks are tied to, and what lies past its line (map-saves.mjs); made=<map name>

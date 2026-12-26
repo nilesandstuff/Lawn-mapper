@@ -393,6 +393,17 @@ def beliefs(v, own, others, null, single):
     return no
 
 
+def on_grid(folder, j, to):
+    """A photo in grey (near infrared where it has it) on the grid of the lidar's picture, north up, for on-photo-check.mjs"""
+    import cv2, os      # noqa: E401
+    if not os.path.exists(f"{folder}/grid.json"):
+        return
+    G = json.load(open(f"{folder}/grid.json")); im = cv2.imdecode(np.fromfile(f"{folder}/{j['file']}", np.uint8), cv2.IMREAD_COLOR); A = np.array(j["A"], float)
+    X, Y = np.meshgrid(G["e0"] + (np.arange(G["W"]) + .5) * G["cell"], G["n1"] - (np.arange(G["H"]) + .5) * G["cell"]); u, v = (A[i, 0] * X + A[i, 1] * Y + A[i, 2] - .5 for i in (0, 1))
+    g = im[..., 2] if j.get("nir") else cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); s = max(0., .5 * G["cell"] * math.sqrt(abs(np.linalg.det(A[:, :2]))) - .5); g = cv2.GaussianBlur(g, (0, 0), s) if s > .3 else g
+    o = cv2.remap(g, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); cv2.imwrite(to, np.dstack([o, o, o, np.full_like(o, 255)]))
+
+
 def run(out, cloud, folder, K, starts=40, jobs=2, walk=None, say=print):
     import cv2
     with gzip.open(cloud) as fh:
@@ -437,7 +448,10 @@ def run(out, cloud, folder, K, starts=40, jobs=2, walk=None, say=print):
         say("  HAD THE PHOTO BEEN CHOSEN START BY START, as a single use has to:"); single = judged([max((got[i][n] for i in pool), key=lambda r: r["hand"]) for n in range(starts)], say)[0]
     null = nowhere(D, S0, lambda d: load(Is[best][0], d), box, Ps, mid, K, jobs, say) if v == "PASS" else None
     S = lay(S0, Is[best][1], K); no = beliefs(v, own, others, null, single); A = [r for r in got[best] if r["sure"]]
-    json.dump(dict(v=2, what="the walks' picture on the photo: turn (rad), ln size, metres east and north, about mid", photo=Is[best][0]["name"], verdict=v, believed=v == "PASS" and not no, doubts=no, common_ft=own.get("common"), nothing_right=null, mid=mid.tolist(),
+    each = []
+    for i, ((j, _), Rs) in enumerate(zip(Is, got)):          # (for on-photo-check.mjs: each photo on the lidar picture's own grid, and what was answered on it. A size is signed: over 0, the photo has the lot larger than the corners' laying)
+        A = [r for r in Rs if r["sure"]]; each.append(dict(name=j["name"], answers=len(A), at=np.median([r["off"][0] for r in A], 0).tolist() if A else None, turn=float(np.median([r["turn"] for r in A])) if A else 0., size=float(np.expm1(np.median([r["size"] for r in A]))) if A else 0.)); on_grid(folder, j, f"{folder}/on-{i}.png")
+    json.dump(dict(v=3, each=each, what="the walks' picture on the photo: turn (rad), ln size, metres east and north, about mid", photo=Is[best][0]["name"], verdict=v, believed=v == "PASS" and not no, doubts=no, common_ft=own.get("common"), nothing_right=null, mid=mid.tolist(),
                    answers=None if not A else [math.radians(np.median([r["turn"] for r in A])), float(np.median([r["size"] for r in A])), *np.median([r["off"][0] for r in A], 0).tolist()],          # (the middle of the sure answers, each from its own start)
                    from_the_corners_laying_itself=dict(no_test="this search started at the judge's own place", sure=bool(S["sure"]), why=S["why"], place=None if S["place"] is None else np.asarray(S["place"]).tolist(), own={k: float(S[k]) for k in ("peak", "lead", "chance", "halves", "cues") if k in S})), open(out, "w"))
     say(f"  THE LOT: {v}" + (f" by the rule, common shift {own['common']:.1f} ft" if own["answers"] else "") + ("" if v != "PASS" else ", and no warning beside it" if not no else f". NOT TO BE BELIEVED YET: {'; '.join(no)}")); return v
