@@ -43,7 +43,7 @@ index 063b3a20..c7b5c4b0 100644
  #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
  #   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index a4272d22..902bdbcd 100644
+index a4272d22..8c6ae97c 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -19,11 +19,14 @@ WHAT IS PLACED: a stretch between two losses of its place that passes every bar,
@@ -191,12 +191,12 @@ index a4272d22..902bdbcd 100644
      os.makedirs(plan, exist_ok=True); json.dump(dict(v=1, by=BY, reachM=30, windows=[dict(c=w["c"], M=w["M"]) for w in aside], fallback=None, n=0, worstM=9., closing=None), open(os.path.join(plan, "onref.json"), "w")); odo, X, _ = TS.moments(raw); e = np.linalg.norm(PL.put(plan, odo, X) - PL.put(was, odo, X), axis=1)
 -    c = np.array([w["c"] for w in aside]); k = np.isfinite(e) & ~PL.left_at(was, odo) & (np.abs(odo[:, None] - c).min(1) < 6); n = np.abs(odo[k][:, None] - c).argmin(1); new = [(aside[i]["e"], *aside[i]["terms"], aside[i]["far"], float(v)) for i, v in zip(n, e[k])]; rows += [new]; return new
 +    c = np.array([w["c"] for w in aside]); k = np.isfinite(e) & ~PL.left_at(was, odo) & (np.abs(odo[:, None] - c).min(1) < 6); n = np.abs(odo[k][:, None] - c).argmin(1); new = [(aside[i]["e"], *aside[i]["terms"], aside[i]["far"], float(v)) for i, v in zip(n, e[k]) if not aside[i].get("no")]; rows += [new]; return new
++
++
++TERMS, BENT_TERMS = ("its ties' scatter", "the size", "the turn", "the wander", "its turning"), ("its ties and the wander between them", "the size", "the walks that stand", "one thing that carries it alone", "a window's own bow")
  
  
 -def reached(rows, can, say=say):
-+TERMS, BENT_TERMS = ("its ties' scatter", "the size", "the turn", "the wander", "its turning"), ("its ties and the wander between them", "the size", "the walks that stand", "one thing that carries it alone", "a window's own bow")
-+
-+
 +def reached(rows, can, say=say, terms=TERMS):
      """What a smaller word would have placed, and how far out. rows: one list a walk; can: spots the control moved, all judged walks together"""
      A = [np.array(r) for r in rows if r]
@@ -301,6 +301,74 @@ index a4272d22..902bdbcd 100644
  
  
  def beside(was, lost, dirs, say=say):
+@@ -465,9 +547,14 @@ def selftest():
+     THE TERMS of what it says of itself are proved here whole (WORD 1, REACH 30, as they were made): WORD is a number measured on real walks, and these yards' paths wander more than the lot it was measured on: at the word that is live the first walk here says 1.6 ft and is 2.1 (2026-12-26). Said, not hidden: see "live" below"""
+     import hashlib
+     import tempfile
+-    global WORD, REACH
++    global WORD, REACH, put
+     in_use = WORD, REACH; WORD, REACH = 1., 30.
+     t0 = time.time(); sec = lambda: f"{time.time() - t0:.0f} s"; size = 1.04; quiet = lambda s: None  # noqa: E731
++    real, bent = put, []
++
++    def both(*a, **k):                                      # (what the word bends would have made of the same look, kept beside; what is given is as without it)
++        bent.append(real(*a, **dict(k, aside=None, bends=True))[0]); return real(*a, **k)
++    words = {k: os.environ.pop(k, None) for k in ("TUNE_NEW", "TUNE_OLD")}; put = both
+     with tempfile.TemporaryDirectory() as D:
+         Y = TS._yard(D); P, six = Y.T, Y.six; w = lambda *i: [(f"{D}/raw-{six[k]}", f"{D}/raw-{six[k]}", "-") for k in i]; os.makedirs(f"{D}/map")  # noqa: E731
+         for x in six:                                       # (where each truly was, on a map 4% too large)
+@@ -486,6 +573,7 @@ def selftest():
+             assert TS.load(here(x)) == o and o["by"] == BY and o["n"] == 0 and o["worstM"] >= FLOOR and o["fallback"] is None and o["closing"] is None and all(v.get("none") or (v["sd"] > 0 and "up" not in v and "t" in v) for v in o["windows"]) and stands(f"{D}/raw-{x}") is None and TS.WG.onref(f"{D}/raw-{x}")["by"] not in STANDS
+         d = f"{D}/laid-4"; os.makedirs(d); json.dump(dict(a, by=STANDS[1]), open(f"{d}/onref.json", "w")); assert stands(d), "once it is laid others may be laid on it"
+         ja = off("4", a, 1); assert not ja["wrong"] and ja["said"] and a["photos"]["sizeHow"] == "theirs" and abs(ja["size"]) < .003 and np.percentile(ja["off"], 80) < 24, (ja, said)
++        ba = bent[0]; assert ba["photos"].pop("bends") and "bends" not in a["photos"] and ba["windows"] != a["windows"] and len({v["M"]["s"] for v in ba["windows"]}) == 1; jc = off("4", ba, 7); assert not jc["wrong"] and jc["said"] and np.percentile(jc["off"], 80) < np.percentile(ja["off"], 80), (jc, ja)
+         assert all(abs(v["M"]["s"] - a["windows"][0]["M"]["s"]) < 1e-6 for v in a["windows"]), "the pictures would be cast by another size than the points (twin-onref.mjs moveOnto)"
+         H, got, V, T, back = looked(D, Y, sh, P); phone = off("4", put(H, got, V, T, back, size="phone")[0], 2); assert np.percentile(phone["off"], 80) > np.percentile(ja["off"], 80), "the phone's own size is the worse one here"
+         # (WHY A SPOT IS WRONG, along: put where it is right, near no spot is over 3 ft and its ties agree; put 6.6 ft beside it, the ties there say another place, of one mind, and moved as they say it is right again)
+@@ -511,24 +599,39 @@ def selftest():
+             pass
+         _rule_selftest(D, Y); os.makedirs(f"{D}/beside"); [shutil.copy(f"{D}/map/{x}/onref.json", f"{D}/beside/graph-{x}.json") for x in six]; m = beside(f"{D}/beside", "4", [f"{D}/raw-{x}" for x in six if x != "5"], quiet); assert m["1"] == (0., 0.) and 0 < m["4"][0] < 24 and "6" in m, m
+         few = []; assert place(f"{D}/work", w(0, 1), w(3), say=few.append, seen=(P, sh.W, sh.L)) == {} and "could be checked" in few[-1]
+-        print(f"  1. a lost walk whose corners are 10 ft wrong: placed, {TS.pct_(ja['off'])} in off, not reading them; with the phone's own size {TS.pct_(phone['off'])}; at the word in use {100 * now_['share']:.0f}% placed, {TS.pct_(now_['off'])}, says {now_['says'] * FT:.1f} ft and is {now_['true'] * FT:.1f}; one with no trail and 4% long in itself: its size found to {100 * abs(k / size ** 2 - 1):.1f}%, {TS.pct_(jb['off'])} in off; nothing that stands touched, to the byte; a place 5 ft wrong is caught; two that stand: nothing done; {sec()}", flush=True)
++        print(f"  1. a lost walk whose corners are 10 ft wrong: placed, {TS.pct_(ja['off'])} in off, not reading them (bent by its ties: {TS.pct_(jc['off'])}); with the phone's own size {TS.pct_(phone['off'])}; at the word in use {100 * now_['share']:.0f}% placed, {TS.pct_(now_['off'])}, says {now_['says'] * FT:.1f} ft and is {now_['true'] * FT:.1f}; one with no trail and 4% long in itself: its size found to {100 * abs(k / size ** 2 - 1):.1f}%, {TS.pct_(jb['off'])} in off; nothing that stands touched, to the byte; a place 5 ft wrong is caught; two that stand: nothing done; {sec()}", flush=True)
+         # 2. THREE STAND. One lost walk has photos of its first half alone; one was taken on ANOTHER LOT where one thing 39 ft through is like one here, 40 ft along; one on another lot altogether
+-        [TS.blind(d) for d in Y.raw]; lay(0, 1, 2); sh = SL._shots(Y, 1, lot={4: (12.2, 12.), 5: (0., 0.)}); M = list(sh.L); M[3] = [m if t < 130 else None for m, t in zip(M[3], sh.W[3]["t"])]; said = []; out = place(f"{D}/work", w(0, 1, 2), w(3, 4, 5), say=said.append, seen=(P, sh.W, M)); o = out["4"]
++        [TS.blind(d) for d in Y.raw]; lay(0, 1, 2); sh = SL._shots(Y, 1, lot={4: (12.2, 12.), 5: (0., 0.)}); M = list(sh.L); M[3] = [m if t < 130 else None for m, t in zip(M[3], sh.W[3]["t"])]; said = []; bent.clear(); out = place(f"{D}/work", w(0, 1, 2), w(3, 4, 5), say=said.append, seen=(P, sh.W, M)); o = out["4"]; assert len(bent) == 3 and bent[1] is None and bent[2] is None and (not bent[0] or not off("4", bent[0], 9)["wrong"]), "bent, another lot is refused as ever"
+         assert out["5"] is None and out["6"] is None and not os.path.exists(here("5")) and not os.path.exists(here("6")), said
+         if o:
+             j = off("4", o, 4); c = [v["c"] for v in o["windows"] if not v.get("none")]; assert not j["wrong"] and j["said"] and j["share"] < .9 and max(c) < np.interp(130, P[3]["t"], P[3]["odo"]) + REACH + 1 and o["windows"][-1]["none"], (j, said)
+         print(f"  2. photos of its first half alone: {'placed for ' + format(100 * j['share'], '.0f') + '% of its walking and said to have no place for the rest, ' + TS.pct_(j['off']) + ' in off' if o else 'refused'}; a walk of another lot with one thing like one here, and one of another lot altogether: refused; {sec()}", flush=True)
+         # 3. THE BENCH ITSELF, the last two among it as another lot's
+         print("  1b. put 6.6 ft beside its place: " + saw[:600])
+-        said = []; r = later(f"{D}/map", f"{D}/later", w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(P, sh.W, sh.L), trail_too=False); assert all(v is None for v in r["another lot"].values()) and len(r["its trail hidden"]) == 4 and not any("AT ONCE" in s for s in said) and r["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and sum("RIGHTLY" in s for s in said) == 2 and sum(j is not None for j in r["its trail hidden"].values()) > 1, said
++        said = []; put = real; os.environ["TUNE_NEW"] = "bends"; r = later(f"{D}/map", f"{D}/later", w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(P, sh.W, sh.L), trail_too=False); os.environ["TUNE_NEW"] = ""; put = both
++        q = r["bent"]; assert list(q["another lot"].values()) == [None, None] and [bool(v) for v in q["its trail hidden"].values()] == [bool(v) for v in r["its trail hidden"].values()] and q["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and any("WHY, BENT" in s for s in said) and sum("THE PASS RULE ON THIS LOT" in s for s in said) == 2, said      # (both ways in one run, each with its rule)
++        i = next(n for n, s in enumerate(said) if s.startswith("THE SAME WALKS")); bends_ = next(s for s in said[i:] if s.startswith("IN ALL, its trail hidden"))[25:]; said = [s for s in said[:i] + said[-1:] if "BENT" not in s]
++        assert all(v is None for v in r["another lot"].values()) and len(r["its trail hidden"]) == 4 and not any("AT ONCE" in s for s in said) and r["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and sum("RIGHTLY" in s for s in said) == 2 and sum(j is not None for j in r["its trail hidden"].values()) > 1, said
+         assert not any(k in " ".join(said) for k in ("theta", "tx", "lng"))
+-        print(f"  3. each of four left out in turn: {next(s for s in said if s.startswith('IN ALL, its trail hidden'))[25:]} {sec()}", flush=True)
++        print(f"  3. each of four left out in turn: {next(s for s in said if s.startswith('IN ALL, its trail hidden'))[25:]} BENT by the same ties: {bends_} {sec()}", flush=True)
+         # 4. IT SHARES MARKS WITH ONE WALK THAT STANDS AND NO OTHER: placed rightly, that one having been found again, or refused; and that one 5 ft wrong: never placed by it
+         sh = SL._shots(Y, 2, season={0: (0,), 1: (0,), 2: (0,), 3: (0,), 4: (0, 1), 5: (1,)}); got = []
+         for wrong in (0., 1.6):
+             lay(0, 1, 2, 3, 4); o = TS.load(here("5")); [v["M"].update(tx=v["M"]["tx"] + wrong) for v in o["windows"]]; json.dump(o, open(here("5"), "w")); said = []; got.append(place(f"{D}/work", w(0, 1, 2, 3, 4), w(5), say=said.append, seen=(P, sh.W, sh.L))["6"])
++        assert bent[-1] is None, "bent, it would have followed the one that stands wrong"
+         j = off("6", got[0], 5) if got[0] else None; assert got[1] is None and (not j or (not j["wrong"] and j["said"] and got[0]["photos"]["walks"] == 1)), (j, said)
+         print(f"  4. tied to one walk that stands alone: {'placed, ' + TS.pct_(j['off']) + ' in off' if j else 'refused'}; with that one 5 ft wrong: refused; {sec()}", flush=True)
++    # 5. PATHS THAT BEND 2.5 TIMES AS MUCH (the word bends): by the same ties the bent way is nearer and has a place for no less; without the word, or turned back, the file is the stiff one to the byte
++    with tempfile.TemporaryDirectory() as D:
++        Y = TS._yard(D, 2.5); six = Y.six; w = lambda *i: [(f"{D}/raw-{six[k]}", f"{D}/raw-{six[k]}", "-") for k in i]; sh = SL._shots(Y); [shutil.copy(f"{D}/plan-was/{six[k]}/onref.json", f"{D}/raw-{six[k]}/onref.json") for k in (0, 1, 2, 5)]; files = []; bent.clear(); looks = []      # noqa: E731
++        put = lambda *a, **k: (looks.append(a), both(*a, **k))[1]; one = place(f"{D}/work", w(0, 1, 2, 5), w(3, 4), say=quiet, seen=(Y.T, sh.W, sh.L)); put = both  # noqa: E731
++        for new, old in (("", ""), ("photoplace, bends", "bends"), ("bends2", ""), ("photoplace,bends", "")):
++            os.environ.update(TUNE_NEW=new, TUNE_OLD=old); files.append([json.dumps(real(*a, bends=word("bends"))[0]) for a in looks])
++        assert files[0] == files[1] == files[2] == [json.dumps(one[x]) for x in ("4", "5")] and files[3] == [json.dumps(o) for o in bent] != files[0]
++        J = [[judge(f"{D}/raw-{x}", f"{D}/said", o, f"{D}/plan-was/{x}", quiet) if o else None for x, o in zip(("4", "5"), f)] for f in ([one["4"], one["5"]], bent)]; f = lambda R: " and ".join(f"{100 * j['share']:.0f}% placed, {TS.pct_(j['off'])} in off, says {j['says'] * FT:.1f} ft and is {j['true'] * FT:.1f}" if j else "refused" for j in R)  # noqa: E731
++        print(f"  5. two walks that bend 2.5 times as much: stiff {f(J[0])}; bent {f(J[1])}; {sec()}", flush=True)
++        assert all(b and not b["wrong"] and b["said"] and (not a or np.percentile(b["off"], 80) < np.percentile(a["off"], 80) and b["share"] >= a["share"]) for a, b in zip(*J)), J
++    put = real; [os.environ.pop(k, None) if v is None else os.environ.update({k: v}) for k, v in words.items()]
+     WORD, REACH = in_use; print("photo_place: ok"); return 0
+ 
+ 
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
 index 47558359..eb50d5b5 100755
 --- a/scan/tools/tune-measure.sh
