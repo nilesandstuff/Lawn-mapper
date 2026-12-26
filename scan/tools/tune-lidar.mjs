@@ -224,7 +224,7 @@ async function cells(walk, out, photo) {
   if (!model?.arrays?.kind || !model.arrays.ground) throw new Error('the map has no lidar model: open it in the shade map once');
   if (!model.arrays.ptX?.length || !model.arrays.ptRet) throw new Error('the lidar model carries no points: save the map in the shade map again');
   const g = model.meta.grid, grid = { ...g, cellY: g.cellY || g.cell }, k = Math.cos((origin[1] * Math.PI) / 180), [ox, oy] = toMerc(origin), { cols, leaf } = colsOf(model);
-  const flown = model.meta.lidar?.flown, green = photo ? await greenOver(grid, { flownMs: flown?.mid ?? null, decodePng }) : null;
+  const flown = model.meta.lidar?.flown, green = photo ? await greenOver(grid, { onMap: true, flownMs: flown?.mid ?? null, decodePng }) : null;
   if (photo && !green) say('THE SUMMER PHOTO DID NOT ANSWER: the rule run again calls no low structures.');
   // (how long before the captures, in half years: the day itself names a survey, and the log is public)
   const years = Number.isFinite(flown?.mid) ? Math.round(((Date.UTC(2026, 11, 20) - flown.mid) / 31557600000) * 2) / 2 : null;

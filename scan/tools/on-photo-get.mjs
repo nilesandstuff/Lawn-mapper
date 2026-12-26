@@ -22,8 +22,7 @@ import { localToMerc } from './lidar-built.mjs';
 import { toPx } from '../lib/photo.js';
 import { fromMerc } from '../../public/shade/ept.js';
 import { CROP, NAIP, STAC, inPolygon } from '../../public/shade/naip.js';
-import { nad83Correction } from '../../public/shade/datum.js';
-import { nadBox, yearOf } from '../lib/nad-box.js';
+import { nad83Correction, nadBox, yearOf } from '../../public/shade/datum.js';
 import { photoSpec } from '../../worker/src/map-photo.js';
 import { liveCaptureFrame } from '../../worker/src/imagery.js';
 
