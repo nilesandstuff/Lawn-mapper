@@ -43,7 +43,7 @@ index 063b3a20..c7b5c4b0 100644
  #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
  #   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index a4272d22..17159a10 100644
+index a4272d22..d264b0b5 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -19,11 +19,14 @@ WHAT IS PLACED: a stretch between two losses of its place that passes every bar,
@@ -317,7 +317,7 @@ index a4272d22..17159a10 100644
      with tempfile.TemporaryDirectory() as D:
          Y = TS._yard(D); P, six = Y.T, Y.six; w = lambda *i: [(f"{D}/raw-{six[k]}", f"{D}/raw-{six[k]}", "-") for k in i]; os.makedirs(f"{D}/map")  # noqa: E731
          for x in six:                                       # (where each truly was, on a map 4% too large)
-@@ -486,6 +573,7 @@ def selftest():
+@@ -486,13 +573,14 @@ def selftest():
              assert TS.load(here(x)) == o and o["by"] == BY and o["n"] == 0 and o["worstM"] >= FLOOR and o["fallback"] is None and o["closing"] is None and all(v.get("none") or (v["sd"] > 0 and "up" not in v and "t" in v) for v in o["windows"]) and stands(f"{D}/raw-{x}") is None and TS.WG.onref(f"{D}/raw-{x}")["by"] not in STANDS
          d = f"{D}/laid-4"; os.makedirs(d); json.dump(dict(a, by=STANDS[1]), open(f"{d}/onref.json", "w")); assert stands(d), "once it is laid others may be laid on it"
          ja = off("4", a, 1); assert not ja["wrong"] and ja["said"] and a["photos"]["sizeHow"] == "theirs" and abs(ja["size"]) < .003 and np.percentile(ja["off"], 80) < 24, (ja, said)
@@ -325,6 +325,14 @@ index a4272d22..17159a10 100644
          assert all(abs(v["M"]["s"] - a["windows"][0]["M"]["s"]) < 1e-6 for v in a["windows"]), "the pictures would be cast by another size than the points (twin-onref.mjs moveOnto)"
          H, got, V, T, back = looked(D, Y, sh, P); phone = off("4", put(H, got, V, T, back, size="phone")[0], 2); assert np.percentile(phone["off"], 80) > np.percentile(ja["off"], 80), "the phone's own size is the worse one here"
          # (WHY A SPOT IS WRONG, along: put where it is right, near no spot is over 3 ft and its ties agree; put 6.6 ft beside it, the ties there say another place, of one mind, and moved as they say it is right again)
+         for by in (0., 2.):
+             aside, told = [], []; put(H, got, V, T, back, aside=aside); aside = [dict(v, M=dict(v["M"], tx=v["M"]["tx"] + by * H["size"])) for v in aside]; d = f"{D}/why-{by:.0f}"; assert reach(f"{D}/raw-4", d, aside, f"{D}/map/4", []); z = np.array(along(H, {p: (m[0], m[1] + by, *m[2:]) for p, m in got.items()}, T, f"{D}/raw-4", d, f"{D}/map/4", [t for t, m in zip(sh.W[3]["t"], sh.L[3]) if m is not None], told.append))
+             wrong = z[:, 0] > TS.WRONG; assert len(z) > 20 and told and (by or wrong.mean() < .2 and (z[:, 1] > 0).mean() > .5) and (not by or wrong.mean() > .8 and np.median(z[z[:, 2] > 1, 4]) < .6 and (z[:, 1] > 0).mean() < .3), told
+-        saw = told[0].strip()
++        saw = told[0].strip(); b_, aside, told = {}, [], []; real(H, got, V, T, back, aside=aside, bends=b_); d = f"{D}/why-bent"; z = reach(f"{D}/raw-4", d, aside, f"{D}/map/4", []) and np.array(along(H, got, T, f"{D}/raw-4", d, f"{D}/map/4", [], told.append, b_)); assert len(b_) == len(got) and len(z) > 20 and (z[:, 0] > TS.WRONG).mean() < .1 and (z[:, 1] > 0).mean() > .5, told      # (and asked of the bent path)
+         WORD, REACH = in_use; now_ = off("4", put(H, got, V, T, back)[0], 6); WORD, REACH = 1., 30.; assert not now_["wrong"] and now_["share"] >= ja["share"], now_      # live: placed no worse than 3 ft wrong at the word in use
+         # (ONE THAT STANDS HOLDS ALL OF WHAT SPEAKS FOR IT, and does not come back when it is asked by name: refused, though a place stands that the others bear out as well; and one that comes back carries it)
+         proved, walk = SL.proved, TS.numbered(H["P"])[1]; most = max({x for p in got for x in V[p]["by"]}, key=lambda x: sum(V[p]["by"].get(x, 0) for p in got)); V2 = {p: dict(V[p], by={most: V[p]["n"]}) for p in V}; T2 = TS.some(T, np.array([walk[int(u)] == most or walk[int(v)] == most for u, v in zip(T["pa"], T["pb"])]))
 @@ -511,24 +599,39 @@ def selftest():
              pass
          _rule_selftest(D, Y); os.makedirs(f"{D}/beside"); [shutil.copy(f"{D}/map/{x}/onref.json", f"{D}/beside/graph-{x}.json") for x in six]; m = beside(f"{D}/beside", "4", [f"{D}/raw-{x}" for x in six if x != "5"], quiet); assert m["1"] == (0., 0.) and 0 < m["4"][0] < 24 and "6" in m, m
@@ -342,7 +350,7 @@ index a4272d22..17159a10 100644
          print("  1b. put 6.6 ft beside its place: " + saw[:600])
 -        said = []; r = later(f"{D}/map", f"{D}/later", w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(P, sh.W, sh.L), trail_too=False); assert all(v is None for v in r["another lot"].values()) and len(r["its trail hidden"]) == 4 and not any("AT ONCE" in s for s in said) and r["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and sum("RIGHTLY" in s for s in said) == 2 and sum(j is not None for j in r["its trail hidden"].values()) > 1, said
 +        said = []; put = real; os.environ["TUNE_NEW"] = "bends"; r = later(f"{D}/map", f"{D}/later", w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(P, sh.W, sh.L), trail_too=False); os.environ["TUNE_NEW"] = ""; put = both
-+        q = r["bent"]; assert list(q["another lot"].values()) == [None, None] and [bool(v) for v in q["its trail hidden"].values()] == [bool(v) for v in r["its trail hidden"].values()] and q["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and any("WHY, BENT" in s for s in said) and sum("THE PASS RULE ON THIS LOT" in s for s in said) == 2, said      # (both ways in one run, each with its rule)
++        q = r["bent"]; assert list(q["another lot"].values()) == [None, None] and [bool(v) for v in q["its trail hidden"].values()] == [bool(v) for v in r["its trail hidden"].values()] and q["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and sum("THE PASS RULE ON THIS LOT" in s for s in said) == 2, said      # (both ways in one run, each with its rule)
 +        i = next(n for n, s in enumerate(said) if s.startswith("THE SAME WALKS")); bends_ = next(s for s in said[i:] if s.startswith("IN ALL, its trail hidden"))[25:]; said = [s for s in said[:i] + said[-1:] if "BENT" not in s]
 +        assert all(v is None for v in r["another lot"].values()) and len(r["its trail hidden"]) == 4 and not any("AT ONCE" in s for s in said) and r["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and sum("RIGHTLY" in s for s in said) == 2 and sum(j is not None for j in r["its trail hidden"].values()) > 1, said
          assert not any(k in " ".join(said) for k in ("theta", "tx", "lng"))
