@@ -1,8 +1,8 @@
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 253bb00d..a6afa5cc 100644
+index b61554e5..5612823d 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
-@@ -1674,6 +1674,40 @@ RESULT OF (b), FIRST LOT (bt1k1, bt1k2; HARD): FAILS rules 1, 2 and 4. 8 and 6 o
+@@ -1685,6 +1685,63 @@ RESULT OF (b), FIRST LOT (bt1k1, bt1k2; HARD): FAILS rules 1, 2 and 4. 8 and 6 o
  taken out 3.5 and 4.3%. Placed 7.0 / 16.3 / 83.1 and 10.7 / 25.0 / 77.4 in from the control, from 83 / 171 by the trail; no walk 3 ft wrong. Ties neither knew of (164 of 296: NOT TOLD): 22.1 / 30.2 / 41.8 against 12.6 / 30.5 / 34.1.
  SO, BOTH LOTS: the photos' vote finds a walk's place without a corner, to a foot or so, and never put one wrong; what fails is after it: the usual laying does not take it up (it stands down each time), and the size of a lot with no
  corner is 0 to 4% out. NEXT, on a new rule: why the laying stands down from there (the same bars that go by "today", 6.70), then a second look for ties once the first walks stand.
@@ -11,33 +11,56 @@ index 253bb00d..a6afa5cc 100644
 +come from made-up yards, not from these logs. If it passes it stays off until a lot nobody has looked at has passed too.
 +WHAT IT DOES. (i) The first look's ties are no longer thrown out for lying 33 ft or 15 degrees off the trail; the vote's own bars decide. (ii) What no photo placed (no trail, a trail 30 ft wrong, a stretch after a loss of tracking)
 +is looked for among all the photos of the walks that stand: the likeliest by their marks alone, then the best place AND the next best asked of fresh photos; placed by two places 30 ft apart (45 where no trail bears it out), no rival half as strong; then the next on
-+it, three rounds. A check with no corner, on every lot: two walks that stand are asked as if they did not; one that comes back over 3 ft or 7 degrees off and nothing of the second look is taken. (iii) Where EVERY walk starts by the
++it, three rounds. A check with no corner, on every lot: walks that stand are asked as if they did not, the best tied, the LEAST tied, then the rest till two have come back; one that comes back over 3 ft or 7 degrees off, OR NONE AT ALL, and nothing of
++the second look is taken. A stretch that hangs on one walk alone is taken only where that very walk was found again. (iii) Where EVERY walk starts by the
 +vote the laying is asked against that vote laid whole again without the held-out ties, not whether it betters by a third a placing made of those very ties; a part not sure is put down and NOT CALLED LAID (sd null).
 +RUNS, two a lot, one a share, against the same controls as before; the second run of a lot takes the ties of the first (wide=):
 +  second lot: lay new=bytrail+secondlook keepback=0 was=<the control of bt2k0>;   the same with keepback=1 was=<of bt2k1> wide=<the first run>
 +  first lot:  lay new=bytrail+secondlook keepback=1 was=<the control of bt1k1>;   the same with keepback=2 was=<of bt1k2> wide=<the first run>
 +THE RULE; every line must hold in both runs of a lot, a lot is judged by itself, and a pass is a pass of both lots:
-+- FAILS AT ONCE, whatever else holds: any walk, or any stretch of one between two losses of tracking, PLACED or LAID over 3 ft wrong in its middle where the control moved it. (The log's own line says so. Refused is not wrong.)
++- FAILS AT ONCE, whatever else holds: any walk, or any stretch of one between two losses of tracking, over 3 ft wrong in its middle where the control moved it, or over 8 ft from where the control left it as the corners had it (50 ft walked at least), at the FIRST
++  placing, PLACED or LAID. (The log's own line says so, of each of the three. Refused is not wrong. 8 ft: two stretches both by corners stood 5.3 ft apart at worst, 6.70, and what the vote placed there 4.3 in the middle: the bar is a plain one, half as much again.)
++- NOT TOLD: a stretch the control left as the corners had it and one it has no place for are named by the log ("NO PASS IS TOLD FOR"). A pass is a pass of the others.
 +- VOID, to be mended and run again, neither passed nor failed: the control kept no graph; a NOT BLIND or A CORNER CAN STILL BE READ line; the second look did not finish.
-+- THE CHECK BY WALKS THAT STAND must be made and pass: it speaks against the whole step on that lot if not (fails).
++- THE CHECK BY WALKS THAT STAND must be made and pass. A walk that comes back elsewhere speaks against the whole step on that lot: FAILS. None that comes back at all ("SAYS NOTHING", "NOT CHECKED"): NOT TOLD, which is not a pass. It is made once a lot, in the first run;
++  the second, which takes its ties, prints that log again.
 +- The bars of the rule of 2026-12-25 are not let out:
-+- (1) PLACED, counted at the first placing, before the control's spots are taken out: second lot 4 of 5 walks and 80% of the walking; first lot 8 of 10 (as many as bt1k1 had; the older rule asked 6) and 60%.
++- (1) PLACED, read of `first` (before the control's spots are taken out) in the log's line OF WHAT was HAS A PLACE FOR: of the walks the control places and of their walking that it places, no others above the line or below it: second lot 4 of its 5 walks and 80%;
++  first lot 7 of its 8 (bt1k1 had 7) and 80% (bt1k1 about 66, reckoned from the photos' times. The older rule asked 60% of ALL ten walks, two of which nothing can judge: 85 of these, so this is a little under it, and said to be).
 +- (2) TAKEN UP: the laying believes itself, and 4 walks are laid on the second lot, 5 on the first (a walk with no part called laid is not one of them).
 +- (3) LAID, against the control, where the control moved it: within 6 in at 50 and 12 at 80 on the second lot, 12 and 24 on the first; and no farther than PLACED was at 50, 80 or 95 (half an inch let go: the solve scatters).
 +- (4) BY TIES NEITHER KNEW OF, both shares together: no more than 2 in worse than the control at 50 and 4 at 80 (first lot 3 and 6). NOT TOLD (under 60, or under two thirds of what the control places) is not a pass.
 +- (5) THE WIDER DOOR HARMS NOBODY: each walk placed in bt2k0 to bt1k2 that the log can tell is placed again, no more than 2 in farther at 50 and 4 at 80 than there.
 +- (6) ONE SIZE TAKEN OUT: 2% at most. The second lot's was 0.2%. THE FIRST LOT'S WAS 3.5 AND 4.3% AND NOTHING HERE MENDS IT: that lot is expected to fail here (SPECULATION), and the bar is not let out for it.
-+- On either lot a walk the control never placed has nothing to be judged by: it is NOT TOLD and counts neither as right nor towards (1).
++- On either lot a walk the control never placed has nothing to be judged by: it is NOT TOLD and counts neither as right nor towards (1); the log says how far it lies from its own trail.
 +- No number in second_look.py or by_vote is changed after these runs but on another new rule, and that judged on another lot.
 +WHAT THE MADE-UP YARDS SAY (nothing here is from a real lot):
-+  - The second look, marks made up and matched by the real matcher, 8 yards, each with paths that wander as usual and as the first lot's do. A walk with no trail: 14 of 16 placed, 0.5 to 2.9 ft from the truth. Taken on another lot
++  - (This line and the next are of the bars as first written, before the mending below.) The second look, marks made up and matched by the real matcher, 8 yards, each with paths that wander as usual and as the first lot's do. A walk with no trail: 14 of 16 placed, 0.5 to 2.9 ft from the truth. Taken on another lot
 +    with one thing here like one there, 20 to 49 ft through, 40 ft along: 32 of 32 refused. On another lot altogether: 8 of 8 refused. A thing 26 to 52 ft through moved 6 or 10 ft before the walk: 31 of 32 refused, ONE PLACED 3.2 FT WRONG.
 +  - Which bars did it: at 30 ft and not 45 between the two places, 20 of the like things would have been taken, 37 to 92 ft wrong. The bar on how the ties are turned (3 degrees) was added after the first 4 yards showed a walk 4.1 ft
 +    wrong; on the 4 yards not yet seen it stopped one more, 4.6 ft wrong. The least counts of bunches (6, and 3 of photos asked there) never decided a case there: they are cautious guesses, not measured.
 +  - The laying, stiff solve, most upright things taken away: 7.6 / 12.5 / 19.3 in off by the vote; it stood down without the word and came to 5.4 / 7.9 / 15.1 with it. With half of what one walk saw 4 ft along it stands down.
 +  - AGAINST IT: on 3 of 3 such yards whose paths bend as the first lot's do the word made the loose solve stand down, where without it that was believed and came nearer the truth (17.4 / 31.7 / 46.2 to 9.1 / 23.2 / 41.9 at best). Its bars
 +    are plain inches, and a lot that bends so does not meet them. So the first lot may well stand down again; its bars are not let out for it.
-+KNOWN TO FOOL IT: one like thing over some 50 ft through (33 of 60 made-up ones 59 ft through passed; 39 ft, none), 35 ft where the walk's own trail leaves it possible; or a row alike in two places so far apart. NOT KNOWN: whether the picking by likeness finds anything on real photos: the first
++TWO WHO TRIED TO BREAK IT DID (2026-12-26, before any run); what was found on made-up yards and what was mended:
++  - The check passed when both walks asked were refused, and so said nothing. Now that is NOT CHECKED and nothing is taken. (Coming back by the vote alone, with fresh ties, will do for this one question, for the harder bars refuse one right walk in several; coming back ELSEWHERE counts by all the bars, and a walk that something hangs on alone must come back by all of them.)
++  - A walk the first look had 5.0 and 5.4 ft wrong was not asked again, and what hung on it alone came out 5.2 and 5.3 ft wrong, 13 and 21 bunches for it. Now the least tied is asked too, and in both yards came back 4.9 and 5.5 ft from where it stood: nothing taken. And the new ties are asked
++    of what stands: a walk that half as many bunches put elsewhere as have it where it is bears nothing out any more, and one that more put elsewhere is refused.
++  - Two places 3 to 4.6 ft apart were counted as one mind. Now two bunchings of ties 2.5 ft apart or more, one half as full as the other, are refused. MADE-UP TIES (no photos), 24 walks of 8 yards at each of two wanders, tied to three that stand right, things 39 to 59 ft through moved 2.5 to 6 ft and some of the other ties taken away: of placings over 3 ft wrong it stops 20 of 63 with paths that wander as usual, 47 of 63
++    with paths that bend as the first lot's; what it does not stop are nearly all ties of the moved thing and nothing else. THE COST: of the right ones it refuses 3 of 45, and 12 of 20 WHERE PATHS BEND SO. Whether the places slide from one to the other along the way tells the two apart
++    not at all (tried: not one saved), so a lot whose paths bend loses walks by it, and the first lot is likelier still to miss (1).
++  - A trail was outvoted however far off (274 ft, a walk of another lot). Now past 66 ft or 40 degrees, twice what the least sure reading used claims of itself, neither is taken.
++  - A stretch after a loss of tracking leapt 22 and 39 ft in 0.2 s. Now past 15 ft more than a walker does it is refused, past 10 the strict bars are asked (144 right cuts: 5.8 ft at worst, 8.2 on paths that bend).
++  - Half a stretch's ties stood 6 ft higher than the other half and nothing said so. Now as many as half over 2 ft off is refused. And the bar on turn is asked of every stretch, 4 degrees where its trail bears it out.
++  - The judge passed over a stretch 20 ft wrong where the control had left it as the corners had it, and a walk wrong at the first placing and refused at the second. Both are read now (above).
++  - A FAULT OF THE MENDING ITSELF, found by its own sweep: three new walks that had seen one thing 4 ft along spoke a right standing walk down (14 bunches to 16), and with its word gone came out 4.4 ft wrong and not 2.8. Now, where only new ones speak against a walk that stands, they are refused with it.
++THE WHOLE STEP SWEPT AGAIN, marks and matcher, the walks that stand put down by the first look as they came (so 0.2 to 2.6 ft wrong themselves). ONLY YARDS WHERE THE FIRST LOOK LAID ALL THREE, 16 of the 60 tried; some of them had been looked at while the bars were chosen, so this is no blind test. The decision as first written | as mended, on the same ties:
++  - nothing moved, 11 yards, 18 walks with any tie: 13 placed | the same 13, 1.3 ft off at worst.
++  - one thing 26 ft through moved 4 ft, 7 yards, 16 walks: 10 placed | 9, 2.0 ft off at worst.
++  - 49 ft through moved 4 ft, 7 yards, 19 walks: 9 placed | 4, TWO OF THEM 3.5 AND 3.6 FT WRONG (both ways). 39 ft through moved 5 ft, 17 walks: 3 placed | 2, ONE 4.7 FT WRONG (both ways). There nearly all a walk's ties are of the one thing, and nothing it saw contradicts it. The mending does not cure that.
++  - THINNER YARDS, where the first look would not have laid all three and they were put where they truly stood (2 with usual paths, 1 that bends): nothing moved, 6 right walks WERE ALL REFUSED, each hanging on one walk the check had not found again by all its bars; on the one that bends no walk
++    was found again and the lot is NOT CHECKED. One thing 49 ft through moved 4 ft: two of six were placed 3.7 and 3.8 ft wrong. SO THE COST FALLS WHERE TIES ARE THIN, and "nothing taken" or "it hangs on one walk alone" may well be the answer on a real lot.
++KNOWN TO FOOL IT: a wide thing moved 4 or 5 ft that is nearly all a walk shares with the others (just above); one like thing over some 50 ft through (33 of 60 made-up ones 59 ft through passed; 39 ft, none), 35 ft where the walk's own trail leaves it possible; or a row alike in two places so far apart. NOT KNOWN: whether the picking by likeness finds anything on real photos: the first
 +lines of the second look's log say it of each lot, and where it is no better than the lot the lot picks.
 +BEFORE ANY OF IT IS LIVE: live-fix.mjs, things-laid.mjs, eaves.py, tie_plans.py and tune-make.sh go by a walk's `by` and not by a part's sd null; each is to be read again for a walk half called laid.
  A FAULT OF THE BENCH, MENDED 2026-12-25: two tools run through the bench's linked folder ended well having done nothing (they asked whether the path they were called by was the path they are at): inside-judge.mjs, new, and
@@ -158,10 +181,10 @@ index bf96a97d..81c52ff6 100644
      pts, marks: g?.ok ? (live.marks || []).filter((m) => !left.has(m.id)) : [], laid: { stand: put(pts.stand), ground: put(pts.ground) }, unlaid: left0 };
 diff --git a/scan/tools/second_look.py b/scan/tools/second_look.py
 new file mode 100644
-index 00000000..0243765d
+index 00000000..745e4a66
 --- /dev/null
 +++ b/scan/tools/second_look.py
-@@ -0,0 +1,462 @@
+@@ -0,0 +1,600 @@
 +#!/usr/bin/env python3
 +"""A SECOND LOOK FOR THE WALKS NO PHOTO HAS PLACED YET (core session, 2026-12-26; docs/TWIN-TUNING.md 6.72 b; the bench alone, word new=bytrail+secondlook).
 +
@@ -178,13 +201,15 @@ index 00000000..0243765d
 +  second_look.py --selftest
 +
 +A STRETCH IS PLACED (judged) only when trail_start.py's own vote passes, and: FRESH bunches of the photos asked where it was said to lie, from FRESH_SPELLS spells, agree; no other place, nor
-+no place at all, has half as much to say; and the ties that agree lie in TWO PLACES 30 ft apart: one thing that was moved, or one like it on another lot, cannot do that. With no trail to bear
-+it out, or one over 30 ft or 20 degrees off, or with nothing but other stretches of this second look to lie on, STRICT bunches, and the two places 45 ft apart.
-+WHAT STOOD BEFORE IS NOT MOVED BY IT. AND A CHECK ON EVERY LOT, no corner needed (proved): two walks that stand are asked as if they did not; one that comes back elsewhere, and nothing here is taken.
-+KNOWN TO FOOL IT: one like thing over some 50 ft through (35 where the walk's own trail leaves it possible), or a row alike in two places so far apart. NOT HERE: a walk with no photo tie to any other; what lies just before and after a loss of tracking.
++no place at all, has half as much to say, nor one 2.5 ft off within what the vote calls agreeing (minds); the ties that agree lie in TWO PLACES 30 ft apart: one thing that was moved, or one like it on another lot, cannot
++do that; they are turned as their places say, and stand at one height; and the phone need not have leapt there from the stretch beside it. With no trail to bear it out, or one over 30 ft or 20 degrees off, or with nothing
++but other stretches of this second look, or ONE WALK ALONE, to lie on: STRICT bunches, and the two places 45 ft apart. Over 66 ft or 40 degrees from its own trail neither is taken.
++WHAT STOOD BEFORE IS NOT MOVED BY IT, but the new ties are asked of it too (taken): one half as many put elsewhere bears nothing out any more, one that more put elsewhere is refused.
++AND A CHECK ON EVERY LOT, no corner needed (proved): walks that stand are asked as if they did not; one that comes back elsewhere, OR NONE AT ALL, and nothing here is taken. What hangs on one walk alone wants that one found again.
++KNOWN TO FOOL IT: one like thing over some 50 ft through (35 where the walk's own trail leaves it possible), or a row alike in two places so far apart; a thing moved that is nearly all a walk's photos share with the others. NOT HERE: a walk with no photo tie to any other; what lies just before and after a loss of tracking.
 +Nothing reads the lidar. The log: counts, feet, degrees between two placings.
 +
-+FOR A MAP'S UPDATE LATER, a walk that could not be placed at all: seek(P, at, T1, shots, trail) wants the walks as trail_start.path has them and `at`, where those that stand lie, each whole.
++FOR A MAP'S UPDATE LATER, a walk that could not be placed at all: search(P, at, how, T1, shots, trail) wants the walks as trail_start.path has them and `at`, where those that stand lie, each whole.
 +"""
 +import math
 +import os
@@ -204,7 +229,17 @@ index 00000000..0243765d
 +                                                # turning the walk 10 degrees, 53 bunches for it: 4 ft wrong. That one was 3.6 off, 216 right ones 2.9 at most)
 +RIVAL, RIVAL_DEG = 1.5, 9.                      # m, degrees: the ties that do not agree are asked too, and what they say is another place when it is so far off. (The vote asks from 6 ft on: a place 5.5 ft off with four ties in ten went by it on 9 made-up lots of 12)
 +SAME, SAME_DEG = .914, 7.                       # m, degrees: a walk that stands, asked as if it did not, must come back so near
++BACK = 2                                        # so many of those that stand are to come back before the check stops asking (one must, or it says nothing)
++# (THE SIX BELOW WERE ADDED THE SAME DAY, after two who tried to break it had: each on made-up yards, the measuring is in docs/TWIN-TUNING.md 6.72 b)
++OUT_M, OUT_DEG = 2 * TS.HACC, 2 * TS.YAW         # 66 ft, 40 degrees: farther from its own trail than this and neither is taken. (The readings used are those the phone says are sure to 33 ft and 20 degrees or better, two times in three; twice that is
++                                                # ninety-nine in a hundred of ONE reading, and a trail is ten at the least. A walk of another lot 300 ft away with one like thing 59 ft through had been taken, its trail "outvoted")
++MIND, APART = .5, .76                           # m: 20 in and 2.5 ft, see minds
++TURNED_EASY = 4.                                # degrees: the bar on turn where the walk's own trail bears the place out
++RISE = .61                                      # m, 2 ft: a tie's spot stands so much higher or lower than one placing of the stretch allows
++LEAN = .25                                      # what all other walks together must bear out of a place, or it hangs on one
++PACE, LEAP, LEAP_OUT = 2., 3.05, 4.57           # m a second a walker does; 10 ft more than that while the phone was lost and STRICT is asked, 15 and it is refused. (Stretches of 144 made-up cuts, each laid whole on the truth: 2.9 ft apart at 95 in 100 and 5.8 at worst; on paths that bend 2.5 times as much 5.9 and 8.2)
 +ROUNDS = 3
++CHECK = 100000                                  # pairs the check may ask, out of its own purse
 +PHOTOS_LEAST = 8                                # photos a stretch must have to be asked
 +BY_LOOKS, BY_LOT, ONE_WALK = 24, 6, 10          # photos a photo is held against with no place known: the likeliest, so many of one walk at most; and some by lot
 +AT_PLACE, MOST = 4000, 150000                   # pairs asked at one place in one round; and in all
@@ -231,49 +266,113 @@ index 00000000..0243765d
 +    """{walk: how far the second look puts it from its trail, the farthest of its stretches}"""
 +    walk = TS.numbered(P)[1]; out = {}
 +    for p, v in V.items():
-+        f = off_trail(P, S, p, v["M"], (q, d)) if not v["why"] else None
++        f = off_trail(P, S, p, v["M"], (q, d)) if not v["why"] and not v.get("first") else None
 +        if f:
 +            out[walk[p]] = max(out.get(walk[p], (0., 0.)), f)
 +    return out
 +
 +
-+def judged(T, p, at, size=1., far=lambda M: None, chained=()):
-+    """WHERE A STRETCH'S TIES TO THOSE THAT STAND PUT IT, and whether that is to be believed. -> dict: M, n bunches for it, why not or "", fresh, other (another place, to be asked too, or None)"""
++def minds(e, bunch):
++    """TWO PLACES INSIDE THE ONE THE VOTE GAVE (2026-12-26). A tie agrees within 4 ft, so what a thing moved 3 to 4.6 ft says and what stood still says are counted as one mind, and the place lies on either or between.
++    e: how far each tie has its spot from where the place has it (n,2). Each bunch one say, in a circle MIND: the fullest, and the fullest of what lies APART from it. A path that bends strews them, and seldom so -> bunches of the one, of the other, m apart"""
++    u = np.unique(bunch); r = np.array([np.median(e[bunch == x], 0) for x in u]).reshape(-1, 2)
++    if len(r) < 2:
++        return len(r), 0, 0.
++    D = np.linalg.norm(r[:, None] - r[None], axis=2) < MIND; c = np.median(r[D[D.sum(1).argmax()]], 0); one = np.linalg.norm(r - c, axis=1) < MIND; two = D & ~one & (np.linalg.norm(r - c, axis=1) >= APART)[:, None]; k = int(two.sum(1).argmax()); n = int(two[k].sum())
++    return int(one.sum()), n, float(np.linalg.norm(np.median(r[two[k]], 0) - c)) if n else 0.
++
++
++def leapt(P, p, M, at):
++    """WHERE THE PHONE WOULD HAVE GONE WHILE IT WAS LOST: from the end of the stretch before (or to the beginning of the one after) that stands -> m beyond what a walker does in that time, or 0"""
++    first, walk, _ = TS.numbered(P); W = P[walk[p]]; far = 0.
++    for q in (p - 1, p + 1):
++        if q in at and walk.get(q) == walk[p]:
++            a, b = (np.flatnonzero(W["part"] == x - first[walk[p]]) for x in sorted((p, q)))
++            if len(a) and len(b):
++                put = lambda k, m: spin(W["cs"][k], m[0]) * m[3] + np.array(m[1:3]); Ma, Mb = (M, at[q]) if p < q else (at[q], M); far = max(far, float(np.linalg.norm(put(a[-1], Ma) - put(b[0], Mb))) - PACE * float(W["t"][b[0]] - W["t"][a[-1]]))  # noqa: E731
++    return far
++
++
++def judged(T, p, at, size=1., far=lambda M: None, chained=(), walk=None, checked=None, leap=lambda M: 0.):
++    """WHERE A STRETCH'S TIES TO THOSE THAT STAND PUT IT, and whether that is to be believed. walk: {stretch: its walk}; checked: the walks that stand and were found again there (None: not asked yet)
++    -> dict: M, n bunches for it, why not or "", fresh, other (another place, to be asked too, or None), by ({walk: bunches}), one (the walk of the first look it hangs on alone, or None)"""
 +    s = TS.sides(T, p, at)
 +    if s is None:
-+        return dict(M=None, n=0, why="no tie to any walk that is down", fresh=0, other=None)
-+    P, X, q, bunch, spell = (s[0] * size, *s[1:]); a, b = TS.rows(T, p, at); i = np.r_[a, b]; new = T["fresh"][i] > 0; to = np.r_[T["pb"][a], T["pa"][b]]; count = lambda m: len(np.unique(bunch[m]))  # noqa: E731
++        return dict(M=None, n=0, why="no tie to any walk that is down", fresh=0, other=None, by={}, one=None)
++    P, X, q, bunch, spell = (s[0] * size, *s[1:]); a, b = TS.rows(T, p, at); i = np.r_[a, b]; new = T["fresh"][i] > 0; to = np.r_[T["pb"][a], T["pa"][b]]; up = np.r_[T["up"][a], -T["up"][b]]; count = lambda m: len(np.unique(bunch[m]))  # noqa: E731
 +    v = TS.vote((P, X, q, bunch, spell)); th, d = v["M"][0], np.array(v["M"][1:3]); m = TS.agrees(P, X, q, th, d); n, fresh = count(m), count(m & new); other, n2, fresh2 = None, 0, 0; r = ~m
 +    if r.sum() > 1:                                         # (what the rest of them say, by themselves)
 +        w = TS.vote((P[r], X[r], q[r], bunch[r], spell[r])); M2 = w["M"]; k = TS.agrees(P, X, q, M2[0], np.array(M2[1:3])) & r
 +        if k.any() and (np.median(np.linalg.norm(spin(P[k], th) + d - spin(P[k], M2[0]) - M2[1:3], axis=1)) > RIVAL or abs(math.degrees(wrap(M2[0] - th))) > RIVAL_DEG):
 +            other, n2, fresh2 = (*M2[:3], size), count(k), count(k & new)
-+    M = (th, *d, size); f = far(M); lone = m.any() and np.isin(to[m], list(chained)).all(); hard = lone or f is None or f[0] > TS.TRAIL_M or f[1] > TS.TRAIL_DEG; need, apart = (STRICT, WIDE) if hard else (TS.BUNCHES, TWO)
++    M = (th, *d, size); f, jump = far(M), leap(M); lone = m.any() and np.isin(to[m], list(chained)).all(); whose = np.array([(walk or {}).get(int(x), int(x)) for x in to]); by = {int(x): count(m & (whose == x)) for x in np.unique(whose[m])}; most = max(by, key=lambda x: (by[x], -x)) if by else None
++    # (its ties with every other walk together are under two bunches, or under one in four: where that one is wrong this is too, and little or nothing says so)
++    one = most if m.any() and not lone and count(m & (whose != most)) < max(2, LEAN * n) and not np.isin(to[m & (whose == most)], list(chained)).any() else None
++    hard = lone or one is not None or f is None or f[0] > TS.TRAIL_M or f[1] > TS.TRAIL_DEG or jump > LEAP; need, apart = (STRICT, WIDE) if hard else (TS.BUNCHES, TWO)
 +    Y = P[m] - np.median(P[m], 0) if m.any() else P[m]; two = 0
 +    if len(Y) > 1:                                          # (along the way they lie farthest apart: the best cut, so many feet of it left out)
 +        u = Y @ np.linalg.svd(Y, full_matrices=False)[2][0]; two = max(min(count(np.flatnonzero(m)[u <= c]), count(np.flatnonzero(m)[u >= c + apart])) for c in u)
-+    turned = abs(math.degrees(np.median(wrap(q[m] - th)))) if m.any() else 0.; against = count(~TS.agrees(P, X, q, th, d, TS.AGAINST - TS.TOL, 2.))
-+    why = v["why"] or (f"only {n} bunches of ties say one thing, and {'it hangs on the second look alone' if lone else 'no trail of its own bears it out'}" if n < need else f"{n2} bunches say another place and {n} this" if n2 >= TS.OTHER * n else
-+                       "more of its ties speak against the place than for it" if against > n else f"all that ties it lies within {apart * FT:.0f} ft: it may be one thing" if two < 2 else
-+                       f"its ties are turned {turned:.0f} degrees from what their places say" if hard and turned > TURNED else
-+                       f"only {fresh} bunches of the photos asked there bear it out" if fresh < FRESH or len(np.unique(spell[m & new])) < FRESH_SPELLS else f"asked at both, another place has {fresh2} bunches and this {fresh}" if fresh2 >= TS.OTHER * fresh else "")
-+    return dict(M=M, n=n, why=why, fresh=fresh, other=other if n2 > 1 else None, off=f, hard=hard)
++    turned = abs(math.degrees(np.median(wrap(q[m] - th)))) if m.any() else 0.; against = count(~TS.agrees(P, X, q, th, d, TS.AGAINST - TS.TOL, 2.)); e = X - spin(P, th) - d; near = TS.agrees(P, X, q, th, d, TS.AGAINST - TS.TOL, 2.); na, nb, gap = minds(e[near], bunch[near])
++    # (one placing has one height over each stretch it is tied to)
++    rise = np.zeros(len(up)); [rise.__setitem__(to == x, up[to == x] - np.median(up[m & (to == x)])) for x in np.unique(to[m])]; tall = count(m & (np.abs(rise) > RISE)); level = count(m & (np.abs(rise) <= RISE)); high = float(np.percentile(np.abs(rise[m]), 80)) if m.any() else 0.
++    # (that so many ties speak for one place that is not to be believed all the same)
++    no = (f"{f[0] * FT:.0f} ft and {f[1]:.0f} degrees from where its own trail has it, farther than a trail is wrong: neither is taken" if f and (f[0] > OUT_M or f[1] > OUT_DEG) else f"the phone would have gone {jump * FT:.0f} ft farther than a walker does while it was lost" if jump > LEAP_OUT else
++          f"{nb} bunches say a place {gap * FT:.1f} ft from the one {na} say" if nb >= TS.OTHER * na else f"{tall} bunches say it stands over {RISE * FT:.0f} ft higher or lower than the {level} do" if tall >= TS.OTHER * level else
++          "it hangs on one walk alone, and that one was not found again where it stands" if one is not None and checked is not None and one not in checked else "")
++    why = v["why"] or (f"only {n} bunches of ties say one thing, and {'it hangs on the second look alone' if lone else 'it hangs on one walk alone' if one is not None else 'the phone leaps to it from the stretch beside it' if jump > LEAP else 'no trail of its own bears it out'}" if n < need else f"{n2} bunches say another place and {n} this" if n2 >= TS.OTHER * n else
++                       "more of its ties speak against the place than for it" if against > n else no or (f"all that ties it lies within {apart * FT:.0f} ft: it may be one thing" if two < 2 else
++                       f"its ties are turned {turned:.0f} degrees from what their places say" if turned > (TURNED if hard else TURNED_EASY) else
++                       f"only {fresh} bunches of the photos asked there bear it out" if fresh < FRESH or len(np.unique(spell[m & new])) < FRESH_SPELLS else f"asked at both, another place has {fresh2} bunches and this {fresh}" if fresh2 >= TS.OTHER * fresh else ""))
++    return dict(M=M, n=n, why=why, fresh=fresh, other=other if n2 > 1 else None, off=f, hard=hard, by=by, one=one, jump=jump, high=high, turned=turned, minds=(na, nb, gap), vote=v["why"])
 +
 +
-+def taken(P, S, T, at, how):
-+    """THE WHOLE DECISION, by the ties of both looks and nothing else. at, how: what the first look placed, which is not moved. One stretch after another, the best borne out first, is laid on those that stand;
-+    then each is asked of ALL the others, those that came after it too: one that no longer passes is shut out and all of it done again without it. -> at, how, {stretch asked: judged}"""
-+    first, walk, _ = TS.numbered(P); lost = [p for p in walk if p not in at]; shut = {}; move = None
++def speaks(T, p, at, M, size=1.):
++    """Of a stretch that stands at M: how many bunches of its ties to those in at have it there, the most that have it at one other place, 5 ft or 9 degrees off or more, and how many of those each stretch says"""
++    s = TS.sides(T, p, at)
++    if s is None:
++        return 0, 0, {}
++    P, X, q, bunch, spell = (s[0] * size, *s[1:]); m = TS.agrees(P, X, q, M[0], np.array(M[1:3])); r = ~m
++    if r.sum() < 2:
++        return len(np.unique(bunch[m])), 0, {}
++    w = TS.vote((P[r], X[r], q[r], bunch[r], spell[r])); M2 = w["M"]; k = TS.agrees(P, X, q, M2[0], np.array(M2[1:3])) & r; off = k.any() and (np.median(np.linalg.norm(spin(P[k], M[0]) + M[1:3] - spin(P[k], M2[0]) - M2[1:3], axis=1)) > RIVAL or abs(math.degrees(wrap(M2[0] - M[0]))) > RIVAL_DEG)
++    a, b = TS.rows(T, p, at); to = np.r_[T["pb"][a], T["pa"][b]]; return len(np.unique(bunch[m])), len(np.unique(bunch[k])) if off else 0, {int(x): len(np.unique(bunch[k & (to == x)])) for x in np.unique(to[k])} if off else {}
++
++
++def taken(P, S, T, at, how, checked=None):
++    """THE WHOLE DECISION, by the ties of both looks and nothing else. at, how: what the first look placed. That is not MOVED; but the new ties are asked of it too, for an error of the first look is handed on to all that hangs on it (a walk the
++    first look had 5 ft wrong, 10 bunches for it: one hung on it alone came out 5 ft wrong, 13 for it, and the ties of a third said so). One that half as many bunches put somewhere else as have it here (the vote's own bar) bears nothing out any
++    more; one that MORE put somewhere else is REFUSED, as the vote refuses. AND WHERE IT IS THE NEW ONES THAT SAY SO, and those that stood before do not say it by themselves, the new ones that do are refused too: which of the two is wrong nobody can tell (three walks that
++    saw one thing 4 ft along spoke a right one down, and without its word came out 4.4 ft wrong and not 2.8). -> at, how, {stretch: judged}: those asked, and those refused after all (`first`), and what is said of one that bears nothing (`doubt`)"""
++    first, walk, _ = TS.numbered(P); size = {p: next((at[q][3] for q in at if walk[q] == walk[p]), 1.) for p in walk}; shaky, shut = {}, {}
++    while True:
++        base = {p: M for p, M in at.items() if p not in shaky}; now, h, V = _laid(P, S, T, base, how, checked, walk, first, size, shaky, shut); worst = None
++        for p in base:                                      # (what hangs mostly on its walk is no witness for it)
++            hang = {x for x in now if x not in at and V[x]["by"].get(walk[p], 0) > .5 * V[x]["n"]}; n, n2, who = speaks(T, p, {x: M for x, M in now.items() if x != p and x not in hang}, at[p], at[p][3])
++            if n2 >= max(2, TS.OTHER * n) and (worst is None or n2 / max(n, .5) > worst[0]):
++                worst = (n2 / max(n, .5), p, n, n2, {x for x, k in who.items() if x not in at and k > 1} if sum(k for x, k in who.items() if x in at) < max(2, TS.OTHER * n) else ())
++        if worst is None:
++            break
++        shaky[worst[1]] = worst[2:4]; shut |= {x: f"it puts walk {P[walk[worst[1]]]['id']}, which stood before it, somewhere else, and which of the two is wrong nobody can tell" for x in worst[4]}
++    out = {p for p, (n, n2) in shaky.items() if n2 > n}; V = {p: v for p, v in V.items() if p not in shaky}
++    for p, (n, n2) in shaky.items():
++        V[p] = dict(first=True, n=n, why=f"placed by the first look, but with the others down {n2} bunches put it somewhere else and {n} here" if p in out else "", doubt=(n, n2))
++    return {p: M for p, M in at.items() if p not in out} | {p: M for p, M in now.items() if p not in at}, {p: x for p, x in how.items() if p not in out} | {p: x for p, x in h.items() if p not in at}, V
++
++
++def _laid(P, S, T, at, how, checked, walk, first, size, but=(), no={}):
++    """One stretch after another, the best borne out first, is laid on those that stand; then each is asked of ALL the others, those that came after it too: one that no longer passes is shut out and all of it done again without it. but: stretches of the first look not asked, for they are not moved. no: {stretch: why it is not to be laid}"""
++    lost = [p for p in walk if p not in at and p not in but]; shut = dict(no); move = None
 +    if S:
 +        old = {p: M for p, M in at.items() if S[walk[p]] is not None}; move = TS.on_trails(P, S, first, walk, old)[:2] if old else None
-+    size = {p: next((at[q][3] for q in at if walk[q] == walk[p]), 1.) for p in walk}; ask = lambda p, at_, new: judged(T, p, at_, size[p], (lambda M: off_trail(P, S, p, M, move)) if move else (lambda M: None), new)  # noqa: E731
++    ask = lambda p, at_, new: judged(T, p, at_, size[p], (lambda M: off_trail(P, S, p, M, move)) if move else (lambda M: None), new, walk, checked, lambda M: leapt(P, p, M, at_))  # noqa: E731
 +    while True:
 +        now, V = dict(at), {p: ask(p, at, ()) for p in lost}; order = []
 +        while True:
 +            ok = [p for p in lost if p not in now and p not in shut and not V[p]["why"]]
 +            if not ok:
 +                break
-+            p = max(ok, key=lambda p: (V[p]["n"], -p)); now[p] = V[p]["M"]; order.append(p); V |= {x: ask(x, now, order) for x in lost if x not in now and sum(map(len, TS.rows(T, x, [p])))}
++            # (its neighbour across a loss of place may have come down with no tie between them)
++            p = max(ok, key=lambda p: (V[p]["n"], -p)); now[p] = V[p]["M"]; order.append(p); V |= {x: ask(x, now, order) for x in lost if x not in now and (sum(map(len, TS.rows(T, x, [p]))) or walk[x] == walk[p])}
 +        bad, fine = {}, {}
 +        for p in order:
 +            v = ask(p, {x: M for x, M in now.items() if x != p}, [x for x in order if x != p])
@@ -291,10 +390,12 @@ index 00000000..0243765d
 +
 +def told(P, S, V, say=TS.say):
 +    """The log: every stretch asked, its reason. Counts and feet alone"""
-+    n = names(P); secs = TS.numbered(P)[2]; ok = [p for p in V if not V[p]["why"]]; say(f"THE SECOND LOOK: {len(ok)} of the {len(V)} stretches the first left out are placed, {sum(secs[p] for p in ok) / 60:.1f} of their {sum(secs[p] for p in V) / 60:.1f} minutes.")
++    n = names(P); secs = TS.numbered(P)[2]; old, V = {p: v for p, v in V.items() if v.get("first")}, {p: v for p, v in V.items() if not v.get("first")}; ok = [p for p in V if not V[p]["why"]]; say(f"THE SECOND LOOK: {len(ok)} of the {len(V)} stretches the first left out are placed, {sum(secs[p] for p in ok) / 60:.1f} of their {sum(secs[p] for p in V) / 60:.1f} minutes.")
++    for p, v in sorted(old.items()):
++        say(f"  {n[p]} ({secs[p] / 60:.1f} min), WHICH THE FIRST LOOK PLACED: with these down {v['doubt'][1]} bunches put it somewhere else and {v['doubt'][0]} where it stands: " + ("REFUSED after all." if v["why"] else "it is left there, and nothing may hang on it."))
 +    for p, v in sorted(V.items()):
 +        if secs[p] >= 20:
-+            f = v.get("off"); say(f"  {n[p]} ({secs[p] / 60:.1f} min): " + (f"placed by {v['n']} bunches, {v['fresh']} of them by photos asked there" + (f"; {f[0] * FT:.0f} ft and {f[1]:.0f} degrees from where its trail had it{', which is outvoted' if v['hard'] and (f[0] > TS.TRAIL_M or f[1] > TS.TRAIL_DEG) else ''}" if f else "; it has no trail") if not v["why"] else f"not placed: {v['why']}") + ".")
++            f = v.get("off"); lean = ("; IT HANGS ON ONE WALK ALONE" if v.get("one") is not None else "") + (f"; the phone goes {v['jump'] * FT:.0f} ft farther than a walker does while it was lost" if v.get("jump", 0) > 1 else "") + f"; heights within {v.get('high', 0) * FT:.1f} ft, turned {v.get('turned', 0):.1f} degrees from their places"; say(f"  {n[p]} ({secs[p] / 60:.1f} min): " + (f"placed by {v['n']} bunches, {v['fresh']} of them by photos asked there" + (f"; {f[0] * FT:.0f} ft and {f[1]:.0f} degrees from where its trail had it{', which is outvoted' if v['hard'] and (f[0] > TS.TRAIL_M or f[1] > TS.TRAIL_DEG) else ''}" if f else "; it has no trail") + lean if not v["why"] else f"not placed: {v['why']}") + ".")
 +
 +
 +# ---------------------------------------------------------------- which photos look alike, no place known
@@ -337,7 +438,7 @@ index 00000000..0243765d
 +class Photos:
 +    """The walks' photos, their marks held, and the ties found so far. P: the walks (trail_start.path), W: the same as photo_ties.read_walk has them, L: the marks of each photo"""
 +    def __init__(s, P, W, L, K, say=TS.say):
-+        s.P, s.W, s.L, s.K, s.say = P, W, L, K, say; first = TS.numbered(P)[0]; s.part = [first[i] + np.searchsorted(P[i]["bounds"], x["t"]) for i, x in enumerate(W)]; s.new(); s.left = MOST
++        s.P, s.W, s.L, s.K, s.say = P, W, L, K, say; first = TS.numbered(P)[0]; s.part = [first[i] + np.searchsorted(P[i]["bounds"], x["t"]) for i, x in enumerate(W)]; s.new(); s.left, s.check = MOST, CHECK
 +        s.tip = [np.degrees(np.arcsin(np.clip(x["R"][:, 2, 2], -1, 1))) if len(x["t"]) else np.zeros(0) for x in W]; s.lot = None
 +
 +    def new(s):
@@ -467,36 +568,64 @@ index 00000000..0243765d
 +    out["bunch"] = np.unique(np.stack([out["pa"], out["pb"], np.floor(out["ta"] / 10), np.floor(out["tb"] / 10)], 1), axis=0, return_inverse=True)[1].ravel() if len(out["pa"]) else np.zeros(0, int); return out
 +
 +
-+def proved(P, at, how, T1, shots, say=TS.say):
-+    """A CHECK THAT NEEDS NO CORNER: the two best tied walks that stand are asked one at a time as if they did not, by the second look alone. -> False when one comes back somewhere else; one refused is no fault, but is said"""
-+    first, walk, _ = TS.numbered(P); n = {}; ok = True
++def proved(P, at, how, T1, shots, say=TS.say, only=None):
++    """A CHECK THAT NEEDS NO CORNER: walks that stand are asked one at a time as if they did not, by the second look alone: the best tied, the LEAST tied (the likeliest to be wrong), then the rest, till BACK of them have come back where they stand.
++    One refused says nothing, and is said to. only: these walks and no others (what hangs on one alone wants that very one asked). The ties found so far are kept.
++    ELSEWHERE counts only by all the bars. BACK, where the vote alone puts it there and FRESH bunches of the photos asked there agree, will do too: those bars refuse one right walk in several (it was refused with 18 bunches, 0.4 ft from its place), and what is asked here is
++    whether this can find a walk at all. What hangs on a walk alone wants it back by all the bars.
++    -> True: one at least came back, and none elsewhere; False: one came back somewhere else, or none at all: NOT CHECKED (with `only`: only the former); and the walks that came back by all the bars"""
++    first, walk, _ = TS.numbered(P); n = {}; ok, again, near = True, set(), set()
 +    for p in at:
 +        n[walk[p]] = n.get(walk[p], 0) + how.get(p, 0)
 +    if len(n) < 3:
-+        say("  THE CHECK by walks that stand: fewer than three do, so none can be asked of the others: NOT CHECKED, nothing of the second look is taken."); return False
-+    for i in sorted(n, key=lambda i: (-n[i], i))[:2]:
-+        rest = {p: M for p, M in at.items() if walk[p] != i}; mine = [p for p in at if walk[p] == i]; shots.new(); none = {k: v[:0] for k, v in T1.items()}; got = seek(P, rest, {p: how[p] for p in rest}, none, shots, None, mine, lambda s: None, 1)[0]; far = []
++        say("  THE CHECK by walks that stand: fewer than three do, so none can be asked of the others: NOT CHECKED."); return False, again
++    best = sorted(n, key=lambda i: (-n[i], i)); kept, left = (shots.Z, shots.done), shots.left; shots.left = shots.check
++    for i in (best[:1] + best[-1:] + best[1:-1]) if only is None else only:
++        if shots.left < CHECK / 10:
++            say("  THE CHECK: no more photos may be compared for it."); break
++        rest = {p: M for p, M in at.items() if walk[p] != i}; mine = [p for p in at if walk[p] == i]; shots.new(); none = {k: v[:0] for k, v in T1.items()}; V = seek(P, rest, {p: how[p] for p in rest}, none, shots, None, mine, lambda s: None, 1)[2]; far = []
 +        for p in mine:
-+            if p in got:
-+                c = _middle(P, first, walk, p); e = np.linalg.norm(spin(c, got[p][0]) * got[p][3] + got[p][1:3] - spin(c, at[p][0]) * at[p][3] - at[p][1:3]); a = abs(math.degrees(wrap(got[p][0] - at[p][0]))); far.append((float(e), a)); ok &= bool(e < SAME and a < SAME_DEG)
-+        say(f"  THE CHECK: walk {P[i]['id']}, which stands, asked as if it did not: " + ("refused." if not far else "; ".join(f"{e * FT:.1f} ft and {a:.1f} degrees from where it stands" for e, a in far) + "."))
-+    shots.new(); return ok
++            v = V.get(p)
++            if v and v["M"] and (not v["why"] or (not v["vote"] and v["fresh"] >= FRESH)):
++                c = _middle(P, first, walk, p); e = np.linalg.norm(spin(c, v["M"][0]) * v["M"][3] + v["M"][1:3] - spin(c, at[p][0]) * at[p][3] - at[p][1:3]); far.append((float(e), abs(math.degrees(wrap(v["M"][0] - at[p][0]))), not v["why"]))
++        right = [e < SAME and a < SAME_DEG for e, a, _ in far]; ok &= all(g for g, x in zip(right, far) if x[2]); near |= {i} if far and all(right) else set(); again |= {i} if any(x[2] for x in far) and all(right) else set()
++        say(f"  THE CHECK: walk {P[i]['id']}, which stands, asked as if it did not: " + ("refused, which says nothing." if not far else "; ".join(f"{e * FT:.1f} ft and {a:.1f} degrees from where it stands" + ("" if x else " by the vote, though not by all the bars") for e, a, x in far) + "."))
++        if not ok or (only is None and len(near) >= BACK):
++            break
++    shots.check, shots.left, (shots.Z, shots.done) = shots.left, left, kept
++    if only is None and ok:
++        say(f"  THE CHECK: {len(near)} walks came back where they stand, {len(again)} of them by all the bars." if near else "  THE CHECK SAYS NOTHING: not one walk that stands was found again at all. NOT CHECKED."); ok = bool(near)
++    return ok, again
++
++
++def search(P, at, how, T1, shots, S=None, say=TS.say):
++    """THE WHOLE LOOK: the check, the asking, the check of any walk that something hangs on alone, and the decision with all of it known -> at, how, what was said of each, the walks found again. Nothing taken: at, how, {}, and shots left with no tie"""
++    ok, again = proved(P, at, how, T1, shots, say)
++    if ok:
++        V = seek(P, at, how, T1, shots, S, say=say)[2]; hung = {v["one"] for v in V.values() if v.get("one") is not None and not v["why"]} - again
++        if hung:
++            ok, more = proved(P, at, how, T1, shots, say, sorted(hung)); again |= more
++    if not ok:
++        shots.new(); say("NOTHING OF THE SECOND LOOK IS TAKEN ON THIS LOT: a walk that stands was found again somewhere else, or none was found again at all."); return dict(at), how, {}, set()
++    return *taken(P, S, _join(T1, TS.ties_of([shots.ties()], P)), at, how, again), again
++
++
++def found_again(files, P):
++    """The walks the check found again where they stand, as second.npz has them (none, if it does not say)"""
++    ids = {x for f in files if "checked" in f for x in str(f["checked"]).split(",")}; return {i for i, W in enumerate(P) if W["id"] in ids}
 +
 +
 +def look(out, starts, ties, walks, say=TS.say, K=None):
 +    """-> second.npz, or None: nothing placed to look in"""
-+    t0 = time.time(); K = K or dict(PT.KNOBS); P = [p for p in (TS.read(w[0]) for w in walks) if p]; first, walk, secs = TS.numbered(P); S = TS.by_trails(P, starts); T = TS.ties_of([ties], P); at, how, *_ = TS.first_look(P, T, S, first, walk, secs)
++    t0 = time.time(); K = K or dict(PT.KNOBS); P = [p for p in (TS.read(w[0]) for w in walks) if p]; first, walk, secs = TS.numbered(P); S = TS.by_trails(P, starts); T = TS.ties_of([ties], P); at, how, *_ = TS.first_look(P, T, S, first, walk, secs); again = set()
 +    say(f"A SECOND LOOK (NEW RULE of 2026-12-26, off by default) for the {len(walk) - len(at)} of {len(walk)} stretches the first left out, {sum(v for p, v in secs.items() if p not in at) / 60:.0f} of {sum(secs.values()) / 60:.0f} minutes:")
 +    shots = read_photos(walks, P, K, say); say(f"  {sum(len(x['t']) for x in shots.W):,} photos read again, {time.time() - t0:.0f} s.")
 +    if at:
-+        shots.picker(T, at)
-+        if proved(P, at, how, T, shots, say):
-+            told(P, S, seek(P, at, how, T, shots, S, say=say)[2], say)
-+        else:
-+            say("NOTHING OF THE SECOND LOOK IS TAKEN ON THIS LOT: a walk that stands was not found again where it stands, or none could be asked.")
++        shots.picker(T, at); V, again = search(P, at, how, T, shots, S, say)[2:]; told(P, S, V, say) if V else None
 +    else:
 +        say("Nothing stands to look in.")
-+    Z = shots.ties(); tmp = f"{out}.part.npz"; np.savez_compressed(tmp, wild=0., asked=0, **Z); os.replace(tmp, out); say(f"THE SECOND LOOK'S TIES: {len(Z['wa']):,}, {int(Z['fresh'].sum()):,} of them by photos asked at a place, of {MOST - shots.left:,} pairs; {time.time() - t0:.0f} s."); return Z
++    Z = shots.ties(); tmp = f"{out}.part.npz"; np.savez_compressed(tmp, wild=0., asked=0, checked=np.array(",".join(P[i]["id"] for i in sorted(again))), **Z); os.replace(tmp, out)
++    say(f"THE SECOND LOOK'S TIES: {len(Z['wa']):,}, {int(Z['fresh'].sum()):,} of them by photos asked at a place, of {MOST - shots.left:,} pairs, and {CHECK - shots.check:,} more for the check; {time.time() - t0:.0f} s."); return Z
 +
 +
 +# ---------------------------------------------------------------- the self-test
@@ -532,21 +661,44 @@ index 00000000..0243765d
 +
 +def selftest():
 +    import json
++    import shutil
 +    import tempfile
 +    t0 = time.time(); quiet = lambda s: None; r = np.random.default_rng(3); sec = lambda: f"{time.time() - t0:.0f} s"  # noqa: E731
 +    # 1. THE DECISION BY ITSELF: a stretch 60 ft long, 24 bunches of it tied to one that stands. Right; and all it must say no to
-+    def ties(at=lambda P, k: 0 * P, n=24, long=9., fresh=.5, far=lambda M: (1., 2.)):  # noqa: E306
++    def ties(at=lambda P, k: 0 * P, n=24, long=9., fresh=.5, far=lambda M: (1., 2.), turn=0., up=lambda k: 0. * k, alone=False, **more):  # noqa: E306
 +        k = np.repeat(np.arange(n), 3); P = np.c_[(k / max(1, n - 1) * 2 - 1) * long, r.uniform(-1, 1, len(k))]; X = spin(P, .5) + [3., 4.] + r.normal(0, .05, P.shape) + at(P, k); new = k % 2 < 2 * fresh
-+        T = dict(pa=np.ones(len(k), int), pb=np.zeros(len(k), int), ta=10. * k + 1, tb=10. * k + 1, Pa=P, Pb=X, turn=.5 + r.normal(0, .01, len(k)), sd=np.zeros((len(k), 3)), fresh=new.astype(int)); return judged(_join(T), 1, {0: (0., 0., 0., 1.)}, 1., far)
++        T = dict(pa=np.ones(len(k), int), pb=0 * k if alone else 2 * (k // 3 % 2), ta=10. * k + 1, tb=10. * k + 1, Pa=P, Pb=X, turn=.5 + math.radians(turn) + r.normal(0, .01, len(k)), sd=np.zeros((len(k), 3)), up=up(k) + r.normal(0, .05, len(k)), fresh=new.astype(int)); return judged(_join(T), 1, {0: (0., 0., 0., 1.), 2: (0., 0., 0., 1.)}, 1., far, **more)
 +    v = ties(); assert not v["why"] and np.linalg.norm(np.array(v["M"][1:3]) - [3, 4]) < .1 and abs(v["M"][0] - .5) < .02 and v["n"] == 24 and v["other"] is None, v
 +    half = lambda d: lambda P, k: np.where((k % 5 < 2)[:, None], [d, 0.], 0.)  # noqa: E731  (two bunches in five say a place so far off, all along)
-+    no = dict(five=ties(half(1.65)), six=ties(half(1.83)), forty=ties(half(12.2)), one=ties(long=3.), asked=ties(fresh=0.), few=ties(n=3), lone=ties(n=5, long=12., far=lambda M: None), off=ties(n=5, long=12., far=lambda M: (12.2, 3.)), turned=ties(n=5, long=12., far=lambda M: (3., 28.)), wide=ties(long=6.5, far=lambda M: None), bent=ties(lambda P, k: spin(P, .59) - spin(P, .5), long=12., far=lambda M: None))
-+    for k, s in (("five", "another place"), ("six", "somewhere else"), ("forty", "somewhere else"), ("one", "one thing"), ("asked", "photos asked there"), ("few", "say one thing"), ("lone", "no trail"), ("off", "no trail"), ("turned", "no trail"), ("wide", "within 45 ft"), ("bent", "are turned 5 degrees")):
++    no = dict(five=ties(half(1.65)), six=ties(half(1.83)), forty=ties(half(12.2)), one=ties(long=3.), asked=ties(fresh=0.), few=ties(n=3), lone=ties(n=5, long=12., far=lambda M: None), off=ties(n=5, long=12., far=lambda M: (12.2, 3.)), turned=ties(n=5, long=12., far=lambda M: (3., 28.)), wide=ties(long=6.5, far=lambda M: None), bent=ties(lambda P, k: spin(P, .59) - spin(P, .5), long=12., far=lambda M: None),
++              three=ties(half(1.05)), four=ties(half(1.3)), lot=ties(n=8, long=12., far=lambda M: (91., 3.)), round=ties(n=8, long=12., far=lambda M: (9., 170.)), twist=ties(turn=5.5), high=ties(up=lambda k: 1.83 * (k % 2)), leap=ties(leap=lambda M: 7.), hung=ties(alone=True, checked={5}))
++    for k, s in (("five", "another place"), ("three", "ft from the one"), ("four", "ft from the one"), ("lot", "neither is taken"), ("round", "neither is taken"), ("twist", "are turned"), ("high", "higher or lower"), ("leap", "while it was lost"), ("hung", "on one walk alone"), ("six", "somewhere else"), ("forty", "somewhere else"), ("one", "one thing"), ("asked", "photos asked there"), ("few", "say one thing"), ("lone", "no trail"), ("off", "no trail"), ("turned", "no trail"), ("wide", "within 45 ft"), ("bent", "are turned 5 degrees")):
 +        assert s in no[k]["why"], (k, no[k])
-+    assert not ties(n=5, long=12.)["why"] and not ties(n=8, long=12., far=lambda M: None)["why"] and not ties(long=6.5)["why"] and no["forty"]["other"] is not None and no["five"]["other"] is not None
-+    print(f"  1. the decision: a place borne out is taken; 5.5, 6 and 40 ft off with two bunches in five, one thing, no photo asked there, too few, no trail or one far off, 40 ft of it with no trail, ties turned otherwise than their places say: refused; {sec()}", flush=True)
++    assert not ties(n=5, long=12.)["why"] and not ties(n=8, long=12., far=lambda M: None)["why"] and not ties(long=6.5)["why"] and no["forty"]["other"] is not None and not ties(alone=True, checked={0})["why"] and not ties(up=lambda k: .3 * (k % 2), leap=lambda M: 2.)["why"]
++    print(f"  1. the decision: a place borne out is taken; 3.4, 4.3, 5.4, 6 and 40 ft off with two bunches in five, 300 ft or half a turn from its trail, half its ties 6 ft higher, a leap of 23 ft while the phone was lost, hung on one walk the check has not found again, one thing, no photo asked there, too few, no trail or one far off, 40 ft of it with no trail, ties turned otherwise than their places say: refused; {sec()}", flush=True)
 +    with tempfile.TemporaryDirectory() as D:
 +        Y = TS._yard(D); P, six = Y.T, Y.six; first, walk, secs = TS.numbered(P); of = lambda i: [p for p in walk if walk[p] == i]; [TS.blind(d) for d in Y.raw]; TS.start(f"{D}/plan-trail", f"{D}/frame.json", Y.raw, say=quiet); os.remove(f"{D}/plan-trail/4/onref.json"); S = TS.by_trails(P, f"{D}/plan-trail")  # noqa: E731
++        # 1b. AN ERROR OF THE FIRST LOOK IS NOT HANDED ON (ties as they would be found; the truth known): the third walk stands 5 ft wrong, two in three of its ties to the first two saying so (a thing moved); the fourth is tied to it alone; the fifth to all, rightly
++        F = Y.found("was", 4.5, 55, 99, .3, wild=0., seed=7); F["fresh"] = np.ones(len(F["wa"]), int); F = TS.some(F, np.maximum(F["wa"], F["wb"]) < 5); F = TS.some(F, ~((F["wa"] == 3) | (F["wb"] == 3)) | (F["wa"] == 2) | (F["wb"] == 2)); true = {}
++        for p, i in walk.items():
++            k = np.flatnonzero(P[i]["part"] == p - first[i]); q, d, _ = TS.WG.rigid(P[i]["cs"][k], np.stack([np.interp(P[i]["t"][k], Y.truth[i][0], Y.truth[i][1][:, c]) for c in (0, 1)], 1), soft=.3); true[p] = (q, *d, 1.)
++        p3, p4 = of(2)[0], of(3)[0]; stand = {p: M for p, M in true.items() if walk[p] < 3}; right = taken(P, None, TS.ties_of([F], P), stand, {p: 9 for p in stand}); wrong = {k: np.array(v) for k, v in F.items()}; to = lambda i, t: np.interp(t, Y.truth[i][0], np.broadcast_to(Y.truth[i][2], len(Y.truth[i][0])))  # noqa: E731
++        for m in np.flatnonzero((F["wb"] == 2) & (F["wa"] < 2)):
++            if int(F["tb"][m] / 10) % 3:
++                wrong["Pb"][m, :2] -= spin(np.array([1.6, 0.]), -to(2, F["tb"][m]))
++        stand[p3] = (true[p3][0], true[p3][1] + 1.6, *true[p3][2:]); bad = taken(P, None, TS.ties_of([wrong], P), stand, {p: 9 for p in stand}); here = lambda now, p: float(np.linalg.norm(spin(_middle(P, first, walk, p), now[p][0]) + now[p][1:3] - spin(_middle(P, first, walk, p), true[p][0]) - true[p][1:3]))  # noqa: E731
++        blind = _laid(P, None, TS.ties_of([wrong], P), stand, {p: 9 for p in stand}, None, walk, first, {p: 1. for p in walk}); assert not right[2][p4]["why"] and here(right[0], p4) < .6 and "doubt" not in str(right[2]), right[2]
++        assert here(blind[0], p4) > 1.2 and p4 not in bad[0] and bad[0][p3] == stand[p3] and bad[2][p3]["first"] and of(4)[0] in bad[0] and here(bad[0], of(4)[0]) < .6, (bad[2], here(blind[0], p4))
++        assert taken(P, None, TS.ties_of([F], P), {p: M for p, M in true.items() if walk[p] < 3}, {p: 9 for p in stand}, {0, 1})[2][p4]["why"].startswith("it hangs on one walk alone") and right[2][p4]["one"] == 2
++        # (and the other way round: the fifth saw one thing 5 ft along in the first two and not in the third, which stands rightly and has little else to say so: neither may be taken against the other)
++        odd = {k: np.array(v) for k, v in TS.some(F, (np.maximum(F["wa"], F["wb"]) != 3) & ~((F["wa"] < 2) & (F["wb"] == 2) & (F["ta"] // 10 % 8 > 0)) & ~((F["wa"] == 2) & (F["wb"] == 4) & (F["ta"] // 10 % 4 > 0))).items()}; stand[p3], p5 = true[p3], of(4)[0]
++        for m in np.flatnonzero((odd["wb"] == 4) & (odd["wa"] < 2)):
++            i = odd["wa"][m]; odd["Pa"][m, :2] += spin(np.array([1.6, 0.]), -to(i, odd["ta"][m]))
++        odd = TS.ties_of([odd], P); fooled = _laid(P, None, odd, stand, {p: 9 for p in stand}, None, walk, first, {p: 1. for p in walk}); both = taken(P, None, odd, stand, {p: 9 for p in stand}); assert here(fooled[0], p5) > 1.2 and p5 not in both[0] and "nobody can tell" in both[2][p5]["why"] and both[2][p3]["first"], (fooled[2], both[2])
++        class Mute:                                         # (photos no two of which share a mark: snow, lawn)
++            Z = None; done = set(); left = MOST; check = CHECK; new = blind = near = lambda s, *a: 0; of = lambda s, p: [0] * 99; ties = lambda s: dict(PT.table([], [], []), fresh=np.zeros(0, int), walks=np.array(six))  # noqa: E702,E731
++        said = []; assert proved(P, true, {p: 9 for p in true}, TS.ties_of([F], P), Mute(), said.append) == (False, set()) and "SAYS NOTHING" in said[-1] and len(said) == 7 and search(P, true, {p: 9 for p in true}, TS.ties_of([F], P), Mute(), say=said.append)[2] == {}, said
++        print(f"  1b. a walk the first look had 5 ft wrong, {bad[2][p3]['doubt'][1]} bunches against it and {bad[2][p3]['doubt'][0]} for: nothing may hang on it, and the one that hung on it alone is refused (without this {here(blind[0], p4) * FT:.1f} ft wrong); a new one {here(fooled[0], p5) * FT:.1f} ft wrong that speaks a right one down is refused with it; nothing found of any walk that stands: NOT CHECKED, nothing taken; {sec()}", flush=True)
 +        # 2. A CHAIN, WITH THE MARKS THEMSELVES: the fourth walk kept no trail; the fifth has three ties for a start; the sixth's trail is 40 ft out, and it shares marks with those two alone. The first look says of none of them where it is
 +        Z = Y.found("trail", 10, 40, 99, .10); two = np.flatnonzero((Z["wa"] == 4) | (Z["wb"] == 4))[3:]; k = np.ones(len(Z["wa"]), bool); k[two] = False; k &= (Z["wa"] != 5) & (Z["wb"] != 5); Z = TS.some(Z, k); np.savez(f"{D}/wide.npz", **Z)
 +        T = TS.ties_of([Z], P); at, how, _, out, *_ = TS.first_look(P, T, S, first, walk, secs); assert {walk[p] for p in at} == {0, 1, 2} and out == {3: "no start of its own"}, (at, out)
@@ -555,12 +707,21 @@ index 00000000..0243765d
 +            globals()["read_photos"] = lambda *a: shots; look(f"{D}/second.npz", f"{D}/plan-trail", f"{D}/wide.npz", [(d, d, "-") for d in Y.raw], said.append)
 +        finally:
 +            globals()["read_photos"] = read
-+        now = taken(P, S, TS.ties_of([Z, f"{D}/second.npz"], P), at, how)[0]; assert shots.lot is False and sum("asked as if it did not" in x and "refused" not in x for x in said) == 2, said
++        now = taken(P, S, TS.ties_of([Z, f"{D}/second.npz"], P), at, how, found_again([np.load(f"{D}/second.npz")], P))[0]; assert shots.lot is False and sum("asked as if it did not" in x and "refused" not in x for x in said) >= 2 and len(found_again([np.load(f"{D}/second.npz")], P)) >= 2, said
 +        n = TS.place(f"{D}/plan-placed", f"{D}/plan-trail", [f"{D}/wide.npz", f"{D}/second.npz"], Y.raw, say=said.append); G = TS.judge(D, "was", ["placed"], six, say=said.append, stretches=True)["placed"]; rounds = [s for s in said if s.startswith("  round")]
 +        assert n == 6 and not G["wrong"] and not G["wrong_parts"] and np.percentile(G["off"], 80) < 24 and "2 more stand" in rounds[0] and "1 more stand" in rounds[1] and any("which is outvoted" in s for s in said) and all(now[p] == at[p] for p in at), said
 +        # (and a stretch put 5 ft wrong is not hidden by the rest of its walk)
 +        o = TS.load(f"{D}/plan-placed/2/onref.json"); [w["M"].update(tx=w["M"]["tx"] + 1.5) for w in o["windows"] if w["c"] > np.interp(150, P[1]["t"], P[1]["odo"])]; os.makedirs(f"{D}/plan-off/2"); json.dump(o, open(f"{D}/plan-off/2/onref.json", "w")); [os.makedirs(f"{D}/plan-off/{x}") or open(f"{D}/plan-off/{x}/onref.json", "w").write(open(f"{D}/plan-placed/{x}/onref.json").read()) for x in six if x != "2"]
 +        w = TS.judge(D, "was", ["off"], six, say=said.append, stretches=True)["off"]["wrong_parts"]; assert len(w) == 1 and w[0].startswith("2 part 2 ") and "FAILS AT ONCE" in said[-1], (w, said[-1])
++        # (AND WHAT THE CONTROL SAYS LITTLE OR NOTHING OF IS NOT PASSED OVER: it left the second walk's second stretch as the corners had it, and never placed the sixth. The stretch 20 ft wrong fails, 5 ft wrong it does not and no pass is told for it; nor for the sixth)
++        os.rename(f"{D}/plan-was", f"{D}/plan-true"); os.makedirs(f"{D}/plan-was"); b2 = np.interp(150, P[1]["t"], P[1]["odo"])
++        for x in six[:5]:
++            o = TS.load(f"{D}/plan-true/{x}/onref.json"); [w.update(sd=None) for w in o["windows"] if x == "2" and w["c"] > b2]; os.makedirs(f"{D}/plan-was/{x}"); json.dump(o, open(f"{D}/plan-was/{x}/onref.json", "w"))
++        got = []
++        for far in (1.5, 6.1):
++            o = TS.load(f"{D}/plan-placed/2/onref.json"); [w["M"].update(tx=w["M"]["tx"] + far) for w in o["windows"] if w["c"] > b2]; json.dump(o, open(f"{D}/plan-off/2/onref.json", "w")); g = TS.judge(D, "was", ["off"], six, say=said.append, stretches=True)["off"]; got.append((len(g["wrong_parts"]), g["untold_parts"], said[-1]))
++        assert got[0][:2] == (0, ["2 part 2", "6 part 1"]) and "NO PASS IS TOLD FOR: 2 part 2, 6 part 1" in got[0][2] and got[1][0] == 1 and "FAILS AT ONCE" in got[1][2] and g["of"][:2] == (5, 5) and any("HAS NO PLACE FOR: 6 part 1 (4" in x for x in said), (got, g["of"], said[-4:])
++        shutil.rmtree(f"{D}/plan-was"); os.rename(f"{D}/plan-true", f"{D}/plan-was")
 +        # WHAT CAME BY THEM GOES WITH THEM (the three tied well to one another, and to nothing that stands); and the first look alone places what it did
 +        x = TS.some(dict(np.load(f"{D}/second.npz")), (lambda z: (z["wa"] > 2) & (z["wb"] > 2))(np.load(f"{D}/second.npz"))); assert {walk[p] for p in taken(P, S, TS.ties_of([TS.some(Z, (Z["wa"] < 3) & (Z["wb"] < 3)), x], P), at, how)[0]} == {0, 1, 2} and len(x["wa"]) > 9, len(x["wa"])
 +        assert TS.place(f"{D}/plan-one", f"{D}/plan-trail", [f"{D}/wide.npz"], Y.raw, say=quiet) == 3
@@ -579,7 +740,7 @@ index 00000000..0243765d
 +        np.savez(f"{D}/wide.npz", **Z); np.savez(f"{D}/second.npz", **shots.ties()); TS.place(f"{D}/plan-no", f"{D}/plan-trail", [f"{D}/wide.npz", f"{D}/second.npz"], Y.raw, say=quiet); G = TS.judge(D, "was", ["no"], six, say=quiet, stretches=True)["no"]; assert not G["wrong"] and not G["wrong_parts"], G
 +        print(f"  4. a walk of another lot with one thing 39 ft through like one here, 40 ft along: refused with {V[of(4)[0]]['n']} bunches for it ({V[of(4)[0]]['why']}); one of another lot altogether: refused; a thing moved 6 ft: the walk that saw it so is {'placed right' if 3 in got else 'refused'}; {sec()}", flush=True)
 +        # 5. THE CHECK BY WALKS THAT STAND (passed in 2): one of them put 5 ft wrong is caught, whoever is asked
-+        shots = _shots(Y, 2); two = sorted({walk[p] for p in at}, key=lambda i: -sum(how[p] for p in of(i)))[0]; assert not proved(P, {p: (M[0], M[1] + 1.5, *M[2:]) if walk[p] == two else M for p, M in at.items()}, how, T, shots, said.append), said[-3:]
++        shots = _shots(Y, 2); two = sorted({walk[p] for p in at}, key=lambda i: -sum(how[p] for p in of(i)))[0]; assert not proved(P, {p: (M[0], M[1] + 1.5, *M[2:]) if walk[p] == two else M for p, M in at.items()}, how, T, shots, said.append)[0], said[-3:]
 +        print(f"  5. two walks that stand, asked as if they did not, came back where they stand (2); with one put 5 ft wrong it is said; {sec()}", flush=True)
 +    # 6. THE LAYING FROM THERE (walk_graph.py by_vote). Most of the upright things taken away, as on the real lots, the usual stiff solve: without the word it stands down, with it the walks are laid, nearer the truth; half of what a walk saw 4 ft along: stands down; one walk of the map not there by the vote: as without the word, to the last figure. Then paths that bend as
 +    # the first lot's do, the usual loose solve: what is not sure is put down with the rest, and says so by its file
@@ -625,7 +786,7 @@ index 00000000..0243765d
 +if __name__ == "__main__":
 +    sys.exit(main())
 diff --git a/scan/tools/trail_start.py b/scan/tools/trail_start.py
-index 7dbf1a72..1a51ad2c 100644
+index 7dbf1a72..a61b293f 100644
 --- a/scan/tools/trail_start.py
 +++ b/scan/tools/trail_start.py
 @@ -12,16 +12,18 @@ from the trails themselves: it holds every moment to within 15 in of its start a
@@ -659,19 +820,28 @@ index 7dbf1a72..1a51ad2c 100644
  # WHAT A WALK KEEPS WHEN THE CORNERS ARE HIDDEN: a list of what may stay, so that a file nobody thought of goes. (view.json and start.json hold the cut of the walk's
  # start, which is when every corner had been marked; onref-*.json, fit.json, summary.json a placing; the map's name in meta.json is no use to anyone here)
  STAYS = r"(track|cloud|labels|weak|weaklabels|near|feet|pts)-\d+\.\w+|keys-\d+\.json|key-[\w-]+\.\w+|grids-mended\.json|refused\.txt|meta\.json|live\.json"
-@@ -210,20 +212,25 @@ def start(plan, frame_file, dirs, say=say):
+@@ -57,6 +59,8 @@ OTHER = .5                                      # another place, 6 ft or 12 degr
+ NEAR_KEPT = 1.                                  # m: a tie so near one of the control's kept-back ones, in one walk's own session, is kept back here too. (On made-up walks: a quarter
+                                                 # of the ties, as its tiles take, and as far from the nearest tie the laying does see, 5 to 6 ft in the middle; 2.75 m, half a tile, took over half)
+ WRONG, ENOUGH = .914, 60                        # m: a walk's middle this far off is a walk laid wrong; so many kept-back ties, or nothing is told by them
++NO_SPOT = 2.44                                  # m, 8 ft: the same where the control itself left a stretch as the corners had it (2026-12-26, with secondlook, a new rule). Such a place is no yardstick for inches, but it is one for yards: the worst two such
++                                                # stretches of the first lot stood 64 in apart (6.70), and what the vote placed there 51 in at most in the middle (bt1k2)
+ TRAIL_M, TRAIL_DEG = 9.14, 20.                  # the farthest a walk may lie from its own trail, all the walks' trails laid on the whole by one move
+ spin, wrap = WG.spin, WG.wrap
+ 
+@@ -210,20 +214,25 @@ def start(plan, frame_file, dirs, say=say):
  
  def ties_of(files, P):
      """The photo ties between two stretches of these walks -> dict of arrays; pa, pb: the stretch (a number for all walks' together)"""
 -    at = {W["id"]: i for i, W in enumerate(P)}; first = np.cumsum([0] + [W["n"] for W in P]); out = {k: [] for k in ("pa", "pb", "ta", "tb", "Pa", "Pb", "turn", "sd")}
-+    at = {W["id"]: i for i, W in enumerate(P)}; first = np.cumsum([0] + [W["n"] for W in P]); out = {k: [] for k in ("pa", "pb", "ta", "tb", "Pa", "Pb", "turn", "sd", "fresh")}
++    at = {W["id"]: i for i, W in enumerate(P)}; first = np.cumsum([0] + [W["n"] for W in P]); out = {k: [] for k in ("pa", "pb", "ta", "tb", "Pa", "Pb", "turn", "sd", "fresh", "up")}
      for f in files:
          Z = np.load(f) if isinstance(f, str) else f; ids = [at.get(str(x), -1) for x in Z["walks"]]
          w = {e: np.array(ids + [-1])[Z["w" + e].astype(int)] for e in "ab"}; k = (w["a"] >= 0) & (w["b"] >= 0)
          for e in "ab":
              out["p" + e].append(np.array([first[i] + np.searchsorted(P[i]["bounds"], t) for i, t in zip(w[e][k], Z["t" + e][k])], int)); out["t" + e].append(Z["t" + e][k]); out["P" + e].append(Z["P" + e][k][:, :2])
 -        out["turn"].append(Z["turn"][k]); out["sd"].append(Z["sd"][k])
-+        out["turn"].append(Z["turn"][k]); out["sd"].append(Z["sd"][k]); out["fresh"].append(np.array(Z["fresh"][k] if "fresh" in Z else np.zeros(int(k.sum())), int))      # (fresh: of the second look, by photos picked where a placing said, second_look.py)
++        out["turn"].append(Z["turn"][k]); out["sd"].append(Z["sd"][k]); out["up"].append(Z["Pa"][k][:, 2] - Z["Pb"][k][:, 2]); out["fresh"].append(np.array(Z["fresh"][k] if "fresh" in Z else np.zeros(int(k.sum())), int))      # (fresh: of the second look, by photos picked where a placing said, second_look.py; up: how much higher the spot lies in the one's session than in the other's, asked there alone)
      T = {k: np.concatenate(v) for k, v in out.items()}; k = T["pa"] != T["pb"]; T = {n: v[k] for n, v in T.items()}
      T["bunch"] = np.unique(np.stack([T["pa"], T["pb"], np.floor(T["ta"] / 10), np.floor(T["tb"] / 10)], 1), axis=0, return_inverse=True)[1].ravel() if len(T["pa"]) else np.zeros(0, int); return T
  
@@ -688,7 +858,7 @@ index 7dbf1a72..1a51ad2c 100644
      if not len(i):
          return None
      M = np.array([at[int(k)] for k in np.r_[T["pb"][a], T["pa"][b]]]); O = np.r_[T["Pb"][a], T["Pa"][b]]; X = spin(O, M[:, 0]) * M[:, 3:4] + M[:, 1:3]
-@@ -302,37 +309,61 @@ def grow(T, walk, secs, can):
+@@ -302,37 +311,61 @@ def grow(T, walk, secs, can):
      return (*best, told)
  
  
@@ -755,8 +925,8 @@ index 7dbf1a72..1a51ad2c 100644
 +    at, how, mine, out, q, all_, far = first_look(P, T, S, first, walk, secs); second = {}
 +    if again and at:
 +        import second_look as SL
-+        T = ties_of(files, P); at, how, second = SL.taken(P, S, T, at, how); far = far | {i: v for i, v in SL.trails(P, S, second, q, all_).items() if i not in far}
-+        SL.told(P, S, second, say); out = {i: w for i, w in out.items() if i not in {walk[p] for p in second}}; mine = mine | second
++        T = ties_of(files, P); at, how, second = SL.taken(P, S, T, at, how, SL.found_again(again, P)); far = far | {i: v for i, v in SL.trails(P, S, second, q, all_).items() if i not in far}
++        SL.told(P, S, second, say); out = {i: w for i, w in out.items() if i not in {walk[p] for p in second}}; mine = {**mine, **second}
      for i, (W, d) in enumerate(zip(P, dirs)):
          ps = [int(first[i]) + k for k in range(W["n"])]; on = [p for p in ps if p in at]
          if not on:
@@ -768,7 +938,7 @@ index 7dbf1a72..1a51ad2c 100644
      n = len({walk[p] for p in at}); say(f"PLACED WITH NO CORNER: {n} of {all_walks} walks, {100 * sum(secs[p] for p in at) / max(1e-9, sum(secs.values())):.0f}% of the walking." + ("" if n else " NOTHING IS LAID.")); return n
  
  
-@@ -402,11 +433,12 @@ def moments(d):
+@@ -402,11 +435,13 @@ def moments(d):
      W = path(d); o = np.arange(W["odo"][0] + 1, W["odo"][-1], 3.05); i = np.unique(np.clip(np.searchsorted(W["odo"], o), 0, len(W["odo"]) - 1)); return W["odo"][i], np.c_[W["cs"][i], 0 * i], W["secs"].sum()
  
  
@@ -779,30 +949,52 @@ index 7dbf1a72..1a51ad2c 100644
      Where `was` itself left a stretch where the corners had it, it is no yardstick (6.70: 28.7 / 48.2 / 64.3 in between two such): only what it MOVED sets the move taken
 -    out, and only by that is a walk said to be wrong."""
 +    out, and only by that is a walk said to be wrong.
-+    stretches: so is every stretch between two losses of its place asked, for a stretch put wrong hides in the middle of a walk (2026-12-26, with secondlook)."""
++    stretches (2026-12-26, with secondlook): so is every stretch between two losses of its place asked, for a stretch put wrong hides in the middle of a walk. One the control did not move is asked too, by the coarser bar NO_SPOT;
++    one the control has no place for is NAMED, with how far it lies from its own trail: nothing here can say it is right, and no pass is told for it. And what is placed is counted over what the control places."""
      at = {}
      for x in ids:
          try:
-@@ -430,6 +462,18 @@ def judge(top, was, names, ids, say=say):
+@@ -430,9 +465,39 @@ def judge(top, was, names, ids, say=say):
          E = np.linalg.norm(spin(a * size, Q) + D - b, axis=1); wrong = [x for i, x in enumerate(use) if x in sure and np.median(E[(w == i) & f]) > WRONG]; untold = [x for x in on if x not in sure]; G[n] = dict(walks=len(on), share=share, off=E * IN, w=w, use=use, moved=f, wrong=wrong, untold=untold, size=size)
          say(f"  {n}: {len(on)} of {n_} walks placed, {100 * share:.0f}% of the walking. THE LOT{', where ' + was + ' moved them itself' if laying else ''}: {WG.pct(E[f])} in (with its size left in, {WG.pct(e[f])}); THE SIZE taken out {100 * (size - 1):+.2f}%" + (f"; where {was} left them as the corners had them, no yardstick: {WG.pct(E[left])}" if left.any() else "") + f". WALKS OVER 3 ft OFF IN THE MIDDLE: {len(wrong)}{' (' + ', '.join(wrong) + ')' if wrong else ''}." + (f" NOT TOLD of {len(untold)} ({', '.join(untold)})." if untold else ""))
          say(f"    each walk, {n}{', where ' + was + ' moved it (what share of its places that is)' if laying else ''}: " + "; ".join(f"{x} {WG.pct(E[(w == i) & f])}" + (f" ({100 * f[w == i].mean():.0f}%)" if laying else "") if x in sure else f"{x} NOT TOLD ({100 * f[w == i].mean():.0f}%; in all {WG.pct(E[w == i])})" for i, x in enumerate(use)) + ".")
 +        if stretches:
-+            part = np.concatenate([np.searchsorted(P[x]["bounds"], np.interp(at[x][0], P[x]["odo"], P[x]["t"]))[k[x]] for x in use]) if (P := {x: path(os.path.join(top, f"raw-{x}")) for x in use}) else []; bad, un = [], []
-+            for i, x in enumerate(use):
-+                for j in np.unique(part[w == i]):
-+                    m = (w == i) & (part == j); g = m & f
-+                    if g.sum() >= 5:
-+                        bad += [f"{x} part {j + 1} {WG.pct(E[g])}"] if np.median(E[g]) > WRONG else []
-+                    else:
-+                        un.append(f"{x} part {j + 1}")
-+            G[n]["wrong_parts"] = bad; say(f"    {n}, STRETCH BY STRETCH, OVER 3 ft OFF IN THE MIDDLE: {len(bad)}{' (' + '; '.join(bad) + ')' if bad else ''}." + (f" NOT TOLD: {', '.join(un)}." if un else ""))
-+            if n != "trail" and (bad or wrong):
-+                say(f"    {n}: FAILS AT ONCE: a walk or a stretch of one stands over 3 ft wrong.")
++            judge_stretches(top, was, n, at, A, B, {x: (E[w == i], f[w == i], k[x]) for i, x in enumerate(use)}, G[n], say)
      return G
  
  
-@@ -460,16 +504,16 @@ def kept(out, back, top, names, earlier, ids, say=say):
++def judge_stretches(top, was, n, at, A, B, E, G, say):
++    """Every stretch between two losses of its place by itself (judge). A, B: {walk: its places by the plan n, by the control}; E: {walk: (how far apart, moved by the control or not, which of its places these are)}"""
++    bad, coarse, alone, un = [], [], [], []; full = lambda x, v, m, no: (lambda o: (o.__setitem__(m, v), o)[1])(np.full(len(m), no, type(no)))  # noqa: E731
++    have = [x for x in at if np.isfinite(B[x]).any()]; both = {x: np.isfinite(A[x]).all(1) & np.isfinite(B[x]).all(1) for x in have}; G["of"] = (sum(bool(m.any()) for m in both.values()), len(have), sum(both[x].mean() * at[x][2] for x in have) / max(1e-9, sum(np.isfinite(B[x]).all(1).mean() * at[x][2] for x in have)))
++    say(f"    {n}, OF WHAT {was} HAS A PLACE FOR: {G['of'][0]} of {G['of'][1]} walks, {100 * G['of'][2]:.0f}% of their walking that {was} places.")
++    for x in at:
++        on = np.isfinite(A[x]).all(1)
++        if not on.any():
++            continue
++        W = path(os.path.join(top, f"raw-{x}")); part = np.searchsorted(W["bounds"], np.interp(at[x][0], W["odo"], W["t"])); e, g, m_ = E.get(x, (np.zeros(0), np.zeros(0, bool), np.zeros(len(on), bool))); e, g = full(x, e, m_, np.nan), full(x, g, m_, False)
++        t = PL.put(os.path.join(top, "plan-trail", x), *at[x][:2]) if n != "trail" and os.path.exists(os.path.join(top, "plan-trail", x, "onref.json")) else np.full((len(on), 2), np.nan)
++        for j in np.unique(part[on]):
++            m = (part == j) & on; s = f"{x} part {j + 1}"; told = m & g; seen = m & np.isfinite(e)
++            if told.sum() >= 5:
++                bad += [f"{s} {WG.pct(e[told])}"] if np.median(e[told]) > WRONG else []; continue
++            un.append(s) if m.sum() >= 5 else None
++            if seen.any():
++                d = float(np.median(e[seen])); coarse.append(f"{s} {d * FT:.1f} ft"); bad += [f"{s} {d * FT:.1f} ft from where the corners had it"] if d > NO_SPOT and seen.sum() >= 5 else []
++            else:
++                d = np.linalg.norm(A[x] - t, axis=1)[m]; alone.append(s + (f" ({np.nanmedian(d) * FT:.0f} ft from its own trail)" if np.isfinite(d).any() else " (it has no trail)" if n != "trail" else ""))
++    G.update(wrong_parts=bad, untold_parts=un); say(f"    {n}, STRETCH BY STRETCH, OVER 3 ft OFF IN THE MIDDLE, or over {NO_SPOT * FT:.0f} where {was} left it as the corners had it: {len(bad)}{' (' + '; '.join(bad) + ')' if bad else ''}."
++                                                              + (f" No yardstick for inches, the middle from there: {', '.join(coarse)}." if coarse else "") + (f" {was} HAS NO PLACE FOR: {', '.join(alone)}." if alone else ""))
++    if n != "trail" and (bad or G["wrong"]):
++        say(f"    {n}: FAILS AT ONCE: a walk or a stretch of one stands over 3 ft wrong.")
++    elif n != "trail" and un:
++        say(f"    {n}: NOTHING STANDS WRONG THAT CAN BE JUDGED, AND NO PASS IS TOLD FOR: {', '.join(un)}.")
++
++
+ def kept(out, back, top, names, earlier, ids, say=say):
+     """THE TWO LAYINGS BY THE PHOTO TIES NEITHER KNEW OF: how far apart each puts the two ends, in inches; where both ends were moved by both, beside it; and with an earlier
+     share's put with it, for one share of a lot is a few spots. Only ties both place are counted; how many the second alone does not place is said (it does not win by leaving out)."""
+@@ -460,16 +525,16 @@ def kept(out, back, top, names, earlier, ids, say=say):
  
  # ---------------------------------------------------------------- the self-test
  
@@ -823,7 +1015,7 @@ index 7dbf1a72..1a51ad2c 100644
      finally:
          WG._slow = slow
      T = [path(d) for d in raw]
-@@ -636,13 +680,13 @@ def main():
+@@ -636,13 +701,13 @@ def main():
      if c == "start" and len(a) > 3:
          return 0 if start(a[1], a[2], a[3:]) else 3
      if c == "place" and len(a) > 4:
@@ -841,7 +1033,7 @@ index 7dbf1a72..1a51ad2c 100644
  
  
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 5907ec10..bd4054b3 100755
+index 5907ec10..204b6e17 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -37,6 +37,8 @@
@@ -849,7 +1041,7 @@ index 5907ec10..bd4054b3 100755
  #                         judge by; with keepback= only the ties IT was kept back are fetched before (no placing in them), so that the same spots are kept back here, and one that stood down makes the run VOID.
  #                         wide=<an earlier run of the same walks>: its far ties again, not looked for afresh (the starts are the same, and it is checked), and its kept-back ties put with this share's. Kept as trail-<run>.tar (and graph-<run>.tar)
 +#                         new=bytrail+secondlook[+<words>] (2026-12-26, docs/TWIN-TUNING.md 6.72 b, a new rule): the first look's ties are left to the vote whatever they say against the trail; what no photo placed is looked for among the photos of the walks that
-+#                         stand (second_look.py); and the laying is judged against the vote fairly (walk_graph.py by_vote). wide= then names a run made with the same word, whose second look serves again too
++#                         stand (second_look.py); and the laying is judged against the vote fairly (walk_graph.py by_vote). wide= then names a run made with the same word, whose second look serves again too, its log printed again. Judged at `first`, the placing before the control's spots are taken out, as well
  #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
  #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
  # Any of them: selftest=yes, the tool proved on its made-up yards first.
@@ -876,7 +1068,7 @@ index 5907ec10..bd4054b3 100755
    node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack
    for W in ${WALKS//,/ }; do
      node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf -; rm -rf got-raw
-@@ -163,19 +169,20 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
+@@ -163,19 +169,21 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
    if [ -n "$TRAIL" ]; then      # every walk where the photos' vote puts it from its trail (or refused, with no onref.json: lay-walks.sh passes it over); of the laid result nothing is on this machine yet
      for D in "${DS[@]}"; do W="${D#m1-}"; ln -sfn "$D" "raw-$W"; IDS+=("$W"); G="mend-$W"; [ -d "$G" ] || G="-"; TA+=(--walk "raw-$W" "raw-$W" "$G"); done
      python -I scan/tools/trail_start.py check "${DS[@]}" || exit 1; python -I scan/tools/trail_start.py start plan-trail trail-frame.json "${DS[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "NO WALK COULD BE STARTED: nothing laid"; exit 1; }
@@ -884,10 +1076,11 @@ index 5907ec10..bd4054b3 100755
 -    else timeout 100m python -I scan/tools/photo_ties.py wide.npz "${TA[@]}" --wide 1 --near 10 --far 10 --facing 40 --each 40 --most 300000 2>&1 | cut -c1-890; fi; [ -f wide.npz ] || exit 1; for W in "${IDS[@]}"; do rm -rf "mend-$W"; done      # (lay-walks.sh makes its own)
 -    python -I scan/tools/trail_start.py place plan-placed plan-trail wide.npz "${DS[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "THE VOTE DID NOT FINISH: nothing laid"; exit 1; }; python -I scan/tools/trail_start.py check --placed "${DS[@]}" || exit 1
 -    export TRAIL_TIES="$PWD/wide.npz" TRAIL_STARTS="$PWD/plan-trail" TRAIL_PLACED="$PWD/plan-placed"
-+    if [ -n "$WIDE" ]; then diff -rq first/plan-trail plan-trail > /dev/null || { echo "$WIDE started these walks elsewhere, or other walks: its ties do not serve"; exit 1; }; cp first/wide.npz .; [ -z "$SECOND" ] || cp first/second.npz .; echo "THE FAR TIES OF $WIDE, from these very starts, serve again."
++    if [ -n "$WIDE" ]; then diff -rq first/plan-trail plan-trail > /dev/null || { echo "$WIDE started these walks elsewhere, or other walks: its ties do not serve"; exit 1; }; cp first/wide.npz .; [ -z "$SECOND" ] || { cp first/second.npz .; cp first/second.txt . 2> /dev/null && { echo "HOW THE SECOND LOOK OF $WIDE WENT, whose ties serve here too (its check is this run's check):"; cat second.txt; } }; echo "THE FAR TIES OF $WIDE, from these very starts, serve again."
 +    else timeout 100m python -I scan/tools/photo_ties.py wide.npz "${TA[@]}" --wide 1 --near 10 --far 10 --facing 40 --each 40 --most 300000 ${SECOND:+--far 99 --twist 180 --thing 0} 2>&1 | cut -c1-890; fi; [ -f wide.npz ] || exit 1; TIES="wide.npz"      # (secondlook: a trail 30 ft or 15 degrees wrong threw out the very ties that say so; the vote has its own bars)
-+    if [ -n "$SECOND" ]; then [ -f second.npz ] || timeout 90m python -I scan/tools/second_look.py look second.npz plan-trail wide.npz "${TA[@]}" 2>&1 | cut -c1-890; [ -f second.npz ] || { echo "VOID: THE SECOND LOOK DID NOT FINISH: nothing laid"; exit 1; }; TIES="wide.npz,second.npz"; fi; for W in "${IDS[@]}"; do rm -rf "mend-$W"; done      # (lay-walks.sh makes its own)
++    if [ -n "$SECOND" ]; then [ -f second.npz ] || timeout 90m python -I scan/tools/second_look.py look second.npz plan-trail wide.npz "${TA[@]}" 2>&1 | cut -c1-890 | tee second.txt; [ -f second.npz ] || { echo "VOID: THE SECOND LOOK DID NOT FINISH: nothing laid"; exit 1; }; TIES="wide.npz,second.npz"; fi; for W in "${IDS[@]}"; do rm -rf "mend-$W"; done      # (lay-walks.sh makes its own)
 +    python -I scan/tools/trail_start.py place plan-placed plan-trail "$TIES" "${DS[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "THE VOTE DID NOT FINISH: nothing laid"; exit 1; }; python -I scan/tools/trail_start.py check --placed "${DS[@]}" || exit 1
++    [ -z "$SECOND" ] || { rm -rf plan-first; cp -r plan-placed plan-first; }      # (secondlook: what is counted as placed is counted here, and a walk refused once the control's spots are out would never be judged)
 +    export TRAIL_TIES="$PWD/${TIES//,/,$PWD/}" TRAIL_STARTS="$PWD/plan-trail" TRAIL_PLACED="$PWD/plan-placed"
    fi
    LAY_DRY=1 bash scan/tools/lay-walks.sh m1-lay "${DS[@]}"
@@ -895,17 +1088,17 @@ index 5907ec10..bd4054b3 100755
      [ ! -f m1-lay/not-kept-back ] || exit 1; python -I scan/tools/trail_start.py check --placed "${DS[@]}" || exit 1; mkdir -p plan-laid plan-was
 -    JD=(); for W in "${IDS[@]}"; do [ -f "plan-trail/$W/onref.json" ] && JD+=("$W"); done      # (a walk whose track cannot be read has nothing to be judged by)
 -    for W in "${IDS[@]}"; do [ -f "m1-$W/onref.json" ] && mkdir -p "plan-laid/$W" && cp "m1-$W/onref.json" "plan-laid/$W/"; done; tar -cf "trail-$RUN.tar" plan-trail plan-placed plan-laid wide.npz; node scan/tools/tune-r2.mjs put "trail-$RUN.tar"
-+    JD=(); for W in "${IDS[@]}"; do if [ -f "plan-trail/$W/onref.json" ] || [ -f "plan-placed/$W/onref.json" ]; then JD+=("$W"); fi; done      # (a walk whose track cannot be read has nothing to be judged by)
-+    for W in "${IDS[@]}"; do [ -f "m1-$W/onref.json" ] && mkdir -p "plan-laid/$W" && cp "m1-$W/onref.json" "plan-laid/$W/"; done; tar -cf "trail-$RUN.tar" plan-trail plan-placed plan-laid ${TIES//,/ }; node scan/tools/tune-r2.mjs put "trail-$RUN.tar"
++    JD=(); for W in "${IDS[@]}"; do if [ -f "plan-trail/$W/onref.json" ] || { [ -n "$SECOND" ] && [ -f "plan-placed/$W/onref.json" ]; }; then JD+=("$W"); fi; done      # (a walk whose track cannot be read has nothing to be judged by)
++    for W in "${IDS[@]}"; do [ -f "m1-$W/onref.json" ] && mkdir -p "plan-laid/$W" && cp "m1-$W/onref.json" "plan-laid/$W/"; done; tar -cf "trail-$RUN.tar" plan-trail plan-placed plan-laid ${SECOND:+plan-first second.txt} ${TIES//,/ }; node scan/tools/tune-r2.mjs put "trail-$RUN.tar"
      [ -s m1-lay/laid.txt ] && echo "LAID WITH NO CORNER: $(grep -c . m1-lay/laid.txt) of ${#IDS[@]} walks by the usual laying." || echo "LAID WITH NO CORNER: none; the usual laying stood down, and laid below is where the vote put them."
      if [ -n "$WAS" ] && node scan/tools/tune-r2.mjs get got-was "graph-$WAS.tar" > /dev/null; then tar -xf "got-was/graph-$WAS.tar" -C got-was; for W in "${IDS[@]}"; do [ -f "got-was/graph/graph-$W.json" ] && mkdir -p "plan-was/$W" && cp "got-was/graph/graph-$W.json" "plan-was/$W/onref.json"; done
 -      python -I scan/tools/trail_start.py judge . was trail,placed,laid "${IDS[@]}" 2>&1 | cut -c1-890; fi
-+      python -I scan/tools/trail_start.py judge ${SECOND:+--by-stretch} . was trail,placed,laid "${IDS[@]}" 2>&1 | cut -c1-890; fi
++      python -I scan/tools/trail_start.py judge ${SECOND:+--by-stretch} . was "trail,${SECOND:+first,}placed,laid" "${IDS[@]}" 2>&1 | cut -c1-890; fi
      if [ -f m1-lay/back.npz ]; then echo "BY THIS RUN'S OWN TIES KEPT BACK (nothing above was given them$([ -n "${TRAIL_LIKE:-}" ] || echo "; the control saw most of them")):"; for N in placed,laid was,laid; do [ $N = was,laid ] && [ -z "$(ls plan-was)" ] && continue; python -I scan/tools/tie_plans.py m1-lay/back.npz . $N "${JD[@]}" 2>&1 | grep -v "how far laid" | cut -c1-600; done; fi
      if [ -f was-back.npz ] && [ -n "$(ls plan-was)" ]; then EARLY=-; [ -f first/kept.npz ] && EARLY=first/kept.npz
        python -I scan/tools/trail_start.py kept kept.npz was-back.npz . was,laid "$EARLY" "${JD[@]}" 2>&1 | cut -c1-890; [ -f kept.npz ] && { tar -rf "trail-$RUN.tar" kept.npz; node scan/tools/tune-r2.mjs put "trail-$RUN.tar"; }; fi
 diff --git a/scan/tools/walk_graph.py b/scan/tools/walk_graph.py
-index 714036f1..ea25d16a 100644
+index db8c1155..0df7da05 100644
 --- a/scan/tools/walk_graph.py
 +++ b/scan/tools/walk_graph.py
 @@ -176,6 +176,24 @@ def both_say():
@@ -974,7 +1167,7 @@ index 714036f1..ea25d16a 100644
      def apart(s):
          """How far apart each tie's two ends stand now -> (n,4): plan, height, turn"""
          (Xa, _, ya), (Xb, _, yb) = s.end("a"), s.end("b"); return np.c_[Xa - Xb, wrap(ya - yb - s.T["turn"])]
-@@ -924,18 +969,20 @@ NOW = {}                        # what the processes start from (fork): yard, st
+@@ -925,18 +970,20 @@ NOW = {}                        # what the processes start from (fork): yard, st
  
  
  def trial(job):
@@ -999,7 +1192,7 @@ index 714036f1..ea25d16a 100644
                  X, N = x; s.put = lambda i: (X[i], None, N[i])
              a, b = s.match(.6, h, h); e = np.zeros(0)
              if len(a):
-@@ -943,7 +990,7 @@ def trial(job):
+@@ -944,7 +991,7 @@ def trial(job):
              s.put = put; two = (S["w"][a] != S["w"][b]) | (len(s.W) == 1); out[name] = (e, S["up"][a], np.where(two, S["p"][a], -1), np.where(two, S["p"][b], -1))
          return job, out
      if kind == "half":                                     # the lot in two halves, checkered, each solved alone
@@ -1008,7 +1201,7 @@ index 714036f1..ea25d16a 100644
      s.back(end); mine = s.w == n; pw = np.array([x["w"] for x in s.parts]); was = s.on.copy(); s.on = was & (pw != n); rest = s.on[s.p]
      s.run(AGAIN)                                           # a walk left out: the others by themselves
      q, d, e = rigid(s.C[rest, :2], end[0][rest, :2], rounds=1); up = np.median(s.C[rest, 2] - end[0][rest, 2]); s.C[mine], s.y[mine] = start[0][mine], start[1][mine]; s.ls[n] = start[2][n]; s.on = was; me = S["w"] == n
-@@ -1047,7 +1094,7 @@ def held_by(s, sd):
+@@ -1048,7 +1095,7 @@ def held_by(s, sd):
          for a, same in zip(z, np.r_[True, np.diff(s.p[k]) == 0]):
              run = (run if same else 0) + 1 if a else 0; best = max(best, run)
          thin[x["id"]] = [round(float(z.mean()), 3), round(best * s.K["node"])]
@@ -1017,7 +1210,7 @@ index 714036f1..ea25d16a 100644
      return "; ".join(said), thin
  
  
-@@ -1056,14 +1103,16 @@ def tried(s, start, end, maps, sd, F, say):
+@@ -1057,14 +1104,16 @@ def tried(s, start, end, maps, sd, F, say):
      K, names, on = s.K, [x["id"] for x in s.W], s.on[s.p]; live = sorted({s.parts[p]["w"] for p in np.flatnonzero(s.on)}); tx, tz = s.tiles(); NOW.clear()
      if s.T:
          _, one, of = np.unique(s.T["bunch"], return_index=True, return_inverse=True); u = np.floor(s.end("a")[0][one][of.ravel(), :2] / TILE_M).astype(int); NOW.update(ux=u[:, 0], uz=u[:, 1])      # (a bunch goes where its first tie lies)
@@ -1037,12 +1230,12 @@ index 714036f1..ea25d16a 100644
      for up, key, nm in ((True, "held_out_upright", "UPRIGHT THINGS"), (False, "held_out_ground", "GROUND")):
          F[key] = {n: cuts(E[n][up]) for n in E}; near = " / ".join(f"{100 * (E[n][up] < 2 / IN).mean() if len(E[n][up]) else 0:.0f}" for n in E)
          say(f"HELD OUT BY PLACE ({K['folds']} times a share of the lot, in 18 ft tiles, seen by nobody in the solve), {nm}, one sight off another along its facing, 50 / 80 / 95% in: "
-@@ -1116,6 +1165,24 @@ def proof(s, trials, sd):
+@@ -1117,6 +1166,24 @@ def proof(s, trials, sd):
      return out
  
  
 +def lot_nearer(h):
-+    """THE LOT AS A WHOLE, held-out ties: solved, against each part laid whole by the same ties -> is it to be taken?"""
++    """THE LOT AS A WHOLE, held-out ties: solved, against each part laid whole by the same ties -> is it to be taken? NO FARTHER is what is asked (a twentieth and a third of an inch let go, a tenth and an inch at 95), not nearer: the message says so"""
 +    return bool(h and h["n"] >= 60 and h["after"] and h["maps"]) and all(a <= k * m + c for a, m, k, c in zip(h["after"], h["maps"], (1.05, 1.05, 1.1), (.3, .3, 1.)))
 +
 +
@@ -1062,7 +1255,7 @@ index 714036f1..ea25d16a 100644
  def unproved(d, before=False):
      """WHY A PART KEEPS TODAY'S PLACING, by what the trials say of it by itself (proof); "" when it is to be moved. The photos' ties are asked where there
      are enough; else the upright things; where neither can tell, nothing is moved. -> why, and whether it is NEARER than today or only NO FARTHER: a part
-@@ -1151,7 +1218,9 @@ def unproved(d, before=False):
+@@ -1152,7 +1219,9 @@ def unproved(d, before=False):
  
  
  def was_laid(s, p):
@@ -1073,7 +1266,7 @@ index 714036f1..ea25d16a 100644
      return s.lifted[s.parts[p]["w"]] is not None if getattr(s, "was", None) is None else bool(s.was[p])
  
  
-@@ -1249,9 +1318,13 @@ def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
+@@ -1250,9 +1319,13 @@ def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
      say(f"TIES: {n[0]:,} upright and {n[1]:,} of ground between walks, {n[2]:,} and {n[3]:,} of a walk to itself at another time; outvoted {100 * out[0]:.0f}% of the upright, {100 * out[1]:.0f}% of the ground's.")
      thin = held_by(s, sd)
      if checks:
@@ -1082,14 +1275,14 @@ index 714036f1..ea25d16a 100644
 +        if vote:                                           # (all of them or none: what one has is worth no more than what it is tied to)
 +            s.sd = sd; s.unsure = {int(p): unsure(P[p]) for p in np.unique(s.p[s.freed()])}; s.unsure = {p: w for p, w in s.unsure.items() if w}; F["sure_in"] = round(float(sum(secs[p] for p in np.flatnonzero(s.on) if p not in s.unsure) / max(1, secs.sum())), 3)
 +            if not lot_nearer(F["held_out_photos"]) or F["sure_in"] < SHARE:
-+                no = {int(p): s.unsure.get(int(p), "") or "the lot as a whole is not nearer solved, or too little of it is sure" for p in np.flatnonzero(s.on)}; s.on[:] = False
++                no = {int(p): s.unsure.get(int(p), "") or "the lot as a whole stands farther solved, or too little of it is sure" for p in np.flatnonzero(s.on)}; s.on[:] = False
          # WHICH PARTS ARE MOVED. A part is told by its ties to parts that are moved themselves, so each one out is asked for again without it
 -        while True:
 +        while not vote:
              say_ = {p: unproved(P[p], was_laid(s, p)) for p in np.unique(s.p[s.freed()])}; new = {p: w for p, (w, _) in say_.items() if w}
              if s.fast is not None and len(new) > 1:        # (where something stands to lay the rest on, one at a time, the one its ties speak most against: a walk tied to a look-alike row 4 ft off took a right one out with it, 2026-12-25)
                  p = max(new, key=lambda p: P[p]["after"] / max(P[p]["today"], .1) if P[p]["bunches"] else -1.); new = {p: new[p]} if P[p]["bunches"] else new
-@@ -1277,6 +1350,8 @@ def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
+@@ -1278,6 +1351,8 @@ def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
          _, Q, half = F.pop("trials")
          if not s.on.any():
              say("NO PART IS SHOWN TO BE BETTER PLACED THAN TODAY: nothing is moved."); F["why"] = "no part is shown to be better placed than today"; F["share_in"] = 0.; del F["ties"]; return s, F
@@ -1098,7 +1291,7 @@ index 714036f1..ea25d16a 100644
          if no:                                             # the others by themselves
              was = s.C.copy(); s.run(AGAIN, keep=True); sd = s.sure() * F["said_times"]; m = s.freed(); F["without_them_in"] = cuts(rigid(was[m, :2], s.C[m, :2], rounds=1)[2] if s.fast is None else np.linalg.norm((was - s.C)[m, :2], axis=1), (50, 95))
          F["share_in"] = round(float(secs[s.on].sum() / max(1, secs.sum())), 3); thin = held_by(s, sd); F["halves_in"] = cuts(half[s.freed()], (50, 95))
-@@ -1350,7 +1425,7 @@ def windows(s, i):
+@@ -1351,7 +1426,7 @@ def windows(s, i):
      out = [w for _, A in rows for w in A]; last = -1e9
      for w in out:
          w["c"] = last = round(max(w["c"], last + .01), 3)
@@ -1107,12 +1300,12 @@ index 714036f1..ea25d16a 100644
  
  
  def as_it_stands(od, old):
-@@ -1471,7 +1546,8 @@ def run(out, walks, K, lidar=None, anyway=False, say=say, ties=None):
+@@ -1472,7 +1547,8 @@ def run(out, walks, K, lidar=None, anyway=False, say=say, ties=None):
      said = F.get("why"); said = "; ".join(said) if isinstance(said, list) else said or ""
      if F["believe"]:
          h, u = F.get("held_out_photos"), F["held_out_upright"]; h = h if h and h["n"] >= 60 else None; u = h or u; out_ = [f"{x['walk']} part {x['part']}" for x in F["parts"] if not x["kept"]]
 -        say(f"BELIEVE IT: {'photo ties' if h else 'things'} the solve never saw stand {u['after'][0]:.1f} in from one another where they stood {u['maps'][0]:.1f} on today's maps, the two halves of the lot agree within {F['halves_in'][0]:.1f} in, and " + (f"{100 * F['share_in']:.0f}% of the walking is shown to be better placed than today and is moved" if "stands_in" not in F
-+        say(f"BELIEVE IT: {'photo ties' if h else 'things'} the solve never saw stand {u['after'][0]:.1f} in from one another where they stood {u['maps'][0]:.1f} on today's maps, the two halves of the lot agree within {F['halves_in'][0]:.1f} in, and " + (f"the lot as a whole stands nearer than the photos' vote had it: {100 * F['sure_in']:.0f}% of the walking is called laid, the rest of {100 * F['share_in']:.0f}% is put down with it and not called so" if "sure_in" in F else
++        say(f"BELIEVE IT: {'photo ties' if h else 'things'} the solve never saw stand {u['after'][0]:.1f} in from one another where they stood {u['maps'][0]:.1f} on today's maps, the two halves of the lot agree within {F['halves_in'][0]:.1f} in, and " + (f"the lot as a whole stands no farther than the photos' vote laid it without them ({' / '.join(f'{v:.1f}' for v in u['after'])} in, the vote {' / '.join(f'{v:.1f}' for v in u['maps'])}): {100 * F['sure_in']:.0f}% of the walking is called laid, the rest of {100 * F['share_in']:.0f}% is put down with it and not called so" if "sure_in" in F else
 +                                                                      f"{100 * F['share_in']:.0f}% of the walking is shown to be better placed than today and is moved" if "stands_in" not in F
                                                                        else f"{100 * F['stands_in']:.0f}% of the walking stands where an earlier night laid it and {100 * (F['share_in'] - F['stands_in']):.0f}% more is laid on it: " + ", ".join(f"{x['walk']} part {x['part']}" for x in F["parts"] if x["kept"] and not x.get("stands")))
              + (f" (left as today: {', '.join(out_)})" if out_ else "") + ". What it cannot say: a bend that every walk shares, and the size of them all.")
