@@ -1644,7 +1644,7 @@ END lower). To be measured before anything is changed, and not by letting out th
 its inside is taken for looked into. So (a) is NOT TAKEN on either lot. Rules 2 and 4 hold, there being nothing filled. THE CAUSE is measured next (inside_why.py: at the lidar's big houses, what stands along the outline and how high it
 was seen, and which look says the inside was seen into; ina2, ina1). Any cure is a new rule, and these two lots have then been looked at: it is to be shown on made-up yards first and said to be tuned on them.
 
-### 6.73 A wall's own foot counted as ground seen (2026-12-25; study word `ground-by-name`, OFF)
+### 6.73 A wall's own foot counted as ground seen (2026-12-25; study word `ground-by-name`; FAILS its rule, stays OFF)
 THE CAUSE OF 6.72 (a) (ina, inb, inc; HARD). At the houses walled along 65% or more of their outline: first lot, a wall as high as a house's on 81% of it, but GROUND SEEN on 62% of what lies over 3 ft inside, half of that 8 ft in or more,
 up to 15; second lot, a wall that high on 39%, ground seen on 36% of the inside and "a roof seen from under" on 49%. No camera ever stood in either house. The ground cells there, first lot: 18,286 from 8 of the 10 walks, 98% of them the
 pictures' own depth, from 17 to 35 ft; by the phone's own label 58% BUILDING, 27% tree, 6% a vehicle, 4% terrain. Second lot: 1,954, 89% building. (The core session's first guess, the points the phone keeps as it goes, was WRONG: 2% and 0%.)
@@ -1657,3 +1657,20 @@ No depth, no lidar and no distance in it. THE RULE, WRITTEN BEFORE THE RUNS (gn7
 3. no house loses solid: under the lidar's houses the solid is no less than before, on both.
 And (a) of 6.72 is asked again with it, on the same rule as before, saying that these two lots have been looked at.
 Rules 2 and 3 are read by solids_beside.py (each map of a `make` run beside its first; made with the study word `tops`, which says by which way a square was made).
+THE RESULT (2026-12-26 UTC; makes gn73b 51866961576, gn73h 51870828885; score sgn2). IT FAILS RULE 2 ON BOTH LOTS AND STAYS OFF. HARD:
+| | second lot (gb1 beside gb0) | first lot (hb1 beside hb0) |
+|---|---|---|
+| ground-high cells named a building's | 259,776 of 12,727,685 | 106,175 of 5,928,080 |
+| ground seen, sq ft | 29,900 -> 28,595 | 35,136 -> 34,092 |
+| solid, sq ft | 8,337 -> 8,448 (111 new, 1.3%; 0 gone) | 6,469 -> 6,489 (20 new, 0.3%; 0 gone) |
+| of the new, no walk's own wall within 2 ft | **61%** (68 sq ft; bar 20%) | **30%** (6 sq ft; bar 20%) |
+| solid lost under the lidar's houses | 0 | 0 |
+Rule 1, second lot: PASSES, on little. What it PUTS: 17 right, 0 false (7 of the right ones another kind of thing than it says); what it EMPTIES: 1 right, 1 false. It makes 303 cells denser (180 right, 8 false) and 16 thinner (0 right, 9 false).
+The lawn's light: no difference to speak of. Rule 3 passes on both.
+Most of what is new is the FILLING between walls (96 of 111 sq ft, and 17 of 20), let in because less ground counts as seen; only 7 and 3 sq ft are walls from the walks' own cells. So on the live maps, which have the lidar's houses, the false
+ground costs a few feet of wall and no more. Leaving the filling out of the word would leave 10 sq ft or so over both lots: not worth a switch.
+A SLIP, so that it is not made again: the first score (sgn1, 51875567695) had `set=itself=1`, which sets a map beside ITSELF, and said "changes nothing". Never with against=<another map>. No earlier score had it so.
+(a) OF 6.72 ASKED AGAIN WITH IT (gc1, hc1; lidar=none): FAILS AGAIN. The walled house: first lot 14% -> 15% solid, second lot 14% -> 14%, nothing filled by its walls on either. The false ground did go: of what lies over 3 ft inside, ground seen
+fell from 62% to 26% (first lot) and from 36% to 11% (second). What still holds them open: first lot, ground seen by the cells the phone calls tree, vehicle or object, a roof "seen from under" on 24%, and an outline with no wall along it once the seen
+part is taken off; second lot, a roof seen from under 49% and walls seen as high as a house's on 39% only. So on these two lots the inside of a house cannot be told from walls alone, as they were walked. CLOSED until there is a walk along
+a house with the phone tipped up; a third rule tried on the same two houses would be fitted to them.
