@@ -51,6 +51,8 @@ STAYS = r"(track|cloud|labels|weak|weaklabels|near|feet|pts)-\d+\.\w+|keys-\d+\.
 OF_TRAIL = ("lat", "lng", "hacc", "yawAcc", "eus", "theta", "phone", "y", "odo")     # (not `at`: metres from a map's middle, and two saves of one lot have two)
 HACC, YAW, READINGS = 10., 20., 10              # a reading worth having (reference-build.mjs), and how many of them a walk must have, and a stretch to have its own
 STEP = 15.                                      # m walked between the windows written
+FAR = {TRAIL: 5., PHOTOS: 1.75}                 # m: how far out such a walk may be, said in its file (worstM): 16 ft by the trail; laid whole by the vote, 69 in, the 95th on the first lot (below). With
+                                                # nothing said, surfaces.py took it to be exact, and in place for its walls and its ground (the corners' own bar there is 0.3 m)
 TOL, TURN = 1.2, 7.                             # m, degrees: a tie agrees with a placing of the whole stretch. (Two walks each laid WHOLE by their ties stood 10 / 23 / 32 in apart on
                                                 # the second lot and 23 / 46 / 69 on the first, 6.72's runs: a path bends, and nothing here bends it back; that is the laying's work)
 BUNCHES, SPELLS, THING = 4, 3, 4.5              # so many bunches (10 s of one walk with 10 s of another) from so many spells of its own, over more than one thing 15 ft wide
@@ -146,7 +148,7 @@ def windows(W, M, by):
         if out and c[0] <= out[-1]["c"] + .02:              # (a loss of place that added nothing to the metres)
             c[0] = out[-1]["c"] + .1; c = np.maximum.accumulate(c)
         out += [dict(c=round(float(x), 3), **w) for x in np.unique(c)]
-    return dict(v=1, by=by, reachM=30, windows=out, fallback=None, n=0, worstM=None, closing=None)
+    return dict(v=1, by=by, reachM=30, windows=out, fallback=None, n=0, worstM=FAR.get(by), closing=None)
 
 
 def put_down(plan, d, o):

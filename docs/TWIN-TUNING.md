@@ -1799,9 +1799,11 @@ HARD, read in the code or run through its own modules (no real walk):
 - The way by photo spots exists end to end, behind "Backup mode: mark by tapping". In the normal mode a map with no lidar lines nothing up: the card "Choose the roof corners first" always comes, and photo spots are never asked for.
 - THE SECOND DAY IS LOST: once a map has a reference, a walk with no agreeing corners gets no place in the update (twin-onref.mjs placeIt), though the phone placed it live. So a lot with no lidar takes its first walks and none after. 6.72 (b) must cure that too:
   a walk voted by its photos onto walks HELD STILL. By shape alone is closed (6.69).
-- A TRAP: trail_start.py writes no worst error, and surfaces.py reads none as 0, so a walk placed by the trail alone (4 to 16 ft) would pass as in place and its walls be drawn. To be mended before any of it goes near a live map.
+- A TRAP: trail_start.py writes no worst error, and surfaces.py reads none as 0, so a walk placed by the trail alone (4 to 16 ft) would pass as in place and its walls be drawn. To be mended before any of it goes near a live map. MENDED 2026-12-26: it says 5 m by the trail
+  and 1.75 m by the photos' vote (69 in, the 95th on the first lot), so neither passes for in place until the walks are laid together. Nothing live reads it yet.
 - reference-laid.mjs refuses one walk alone. The start card must STAY on the two good lots: the update still needs corners there.
-- S4 hands "-" for no lidar only under the word neverasked, and never to surfaces.py.
+- S4 hands "-" for no lidar only under the word neverasked, and never to surfaces.py. MENDED 2026-12-26: a map that was asked for its lidar and truly has none is made as the bench's lidar=none makes it
+  (sky, plants, walls, ground), with no word needed; a lidar file that could not be READ still stops the update. No map with walks is without lidar today, so NOT YET RUN on a real one; both lots, which have it, go as before.
 - Naip is not asked for when the kept photo is missing.
 MADE-UP YARDS, spots 0.32 m out a side (that number is from spots AIMED AT on a walk, not tapped on a picture): 4 spots put a place 50 ft off 1.0 / 1.6 / 2.2 ft out at 50 / 80 / 95 in 100, 6 spots 0.9 / 1.3 / 1.8.
 THE DESIGNER'S PASS RULE WAS POOR BOTH WAYS (run by the refuter): it judged spots by themselves; few and bad spots passed 87 in 100, many and truer ones 66. Not used.

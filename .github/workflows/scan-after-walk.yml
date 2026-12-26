@@ -128,7 +128,7 @@ jobs:
             [ -z "$RAW" ] && continue
             # a plan line: the pool, then | and the walks left out of it (scan/lib/afterplan.js planOf)
             LINE="${RAW%%|*}"
-            n=$((n + 1)); FIRST="${LINE%%,*}"; DIRS=""; : > "placed-$n.txt"
+            n=$((n + 1)); FIRST="${LINE%%,*}"; DIRS=""; NOLID=""; : > "placed-$n.txt"
             echo "MAP $n: walks ${LINE//,/, }" | tee -a after.txt
             for W in ${LINE//,/ }; do
               D="m$n-$W"
@@ -187,11 +187,13 @@ jobs:
               # (a lidar file that could not be read is not "no lidar", 3: the map would be made without it and kept over the good one)
               C=0; node scan/tools/lidar-built.mjs "m$n-$FIRST" "m$n-lidar.json" > built.txt 2>&1 || C=$?; tee -a after.txt < built.txt
               if [ "$C" = 3 ]; then echo "::error::the map's lidar could not be read: nothing made again tonight"; exit 1; fi
+              if [ "$C" = 0 ] && [ ! -f "m$n-lidar.json" ]; then NOLID=yes; fi
               pip install --quiet numba "opencv-python-headless==4.10.0.84" > /dev/null 2>&1 || true
               A=(); for D in $DIRS; do A+=(--walk "$D" "$D"); done
-              # (a map with no lidar: with neverasked on, the walks' own ground serves and the layer is made all the same, "-" for the file; without it none is, as before)
-              LF="m$n-lidar.json"; if [ -n "$ASKED" ] && [ ! -f "$LF" ]; then LF="-"; fi
-              if [ "$LF" = "-" ] || [ -f "$LF" ]; then TUNE_NEW="$TRIAL" timeout 40m python -I scan/tools/sky_open.py layer "m$n-sky.json" "$LF" "${A[@]}" 2>&1 | grep -v "^  walk" | cut -c1-890 | tee -a after.txt || true; fi
+              # (A MAP WITH TRULY NO LIDAR (NOLID: asked, answered, and none; 2026-12-26, docs/TWIN-TUNING.md 6.74): the walks' own ground serves and the layer is made all the same, "-" for the file, as the bench's lidar=none does.
+              # A map that has lidar goes as ever: neverasked is on trial there)
+              LF="m$n-lidar.json"; if [ -n "$ASKED$NOLID" ] && [ ! -f "$LF" ]; then LF="-"; fi
+              if [ "$LF" = "-" ] || [ -f "$LF" ]; then TUNE_NEW="$TRIAL${NOLID:+ neverasked}" timeout 40m python -I scan/tools/sky_open.py layer "m$n-sky.json" "$LF" "${A[@]}" 2>&1 | grep -v "^  walk" | cut -c1-890 | tee -a after.txt || true; fi
               if [ -s "m$n-sky.json" ] && [ -s "m$n-sky.json.crown" ]; then SKY="--sky m$n-sky.json"; else echo "  OPEN SKY: not made tonight; nothing is shaved." | tee -a after.txt; fi
             fi
             # THE WALKS' PHOTOS AS A SCANNER, the first half (docs/TWIN-TUNING.md 6.45, 6.46; SOLVE_ON): each photo that looks up is read block by block, how much light comes along each line of sight (tune_gap.py photos), here,
@@ -221,8 +223,9 @@ jobs:
               if [ "$W" = "$FIRST" ] && [ ! -f "m$n-lidar.json" ]; then
                 C=0; node scan/tools/lidar-built.mjs "$D" "m$n-lidar.json" > built.txt 2>&1 || C=$?; tee -a after.txt < built.txt
                 if [ "$C" = 3 ]; then echo "::error::the map's lidar could not be read: nothing made again tonight"; exit 1; fi
+                if [ "$C" = 0 ] && [ ! -f "m$n-lidar.json" ]; then NOLID=yes; fi
               fi
-              LIDAR=""; if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; elif [ -n "$ASKED" ]; then LIDAR="--lidar -"; fi
+              LIDAR=""; if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; elif [ -n "$ASKED$NOLID" ]; then LIDAR="--lidar -"; fi
               # the pictures' own tree cells (their depth to 12 m, the smoothed depth in the raw one's holes) beside the walk's
               # points for plants.py, then taken away again before the ground is read (cast_plants.py)
               python scan/tools/cast_plants.py "$D" | tee -a after.txt || true
@@ -258,7 +261,7 @@ jobs:
             # building here. Yup there is, but the shape is a bit off'"): the shade map's lidar model on the walks' squares
             # (made above, before the first walk's plants)
             LIDAR=""
-            if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; fi
+            if [ -f "m$n-lidar.json" ]; then LIDAR="--lidar m$n-lidar.json"; elif [ -n "$NOLID" ]; then LIDAR="--lidar -"; fi      # (none at all: the walks' own walls are made into solids all the same)
             # THE PREPARED WALKS KEPT FOR STUDY (2026-11-30, scan/tools/study-r2.mjs): S6 runs surfaces.py on them alone
             # THE YARD LABELLER'S KINDS BESIDE THE FIRST WALK, ALWAYS (2026-12-01): surfaces.py reads its sky, built and tree
             # kinds from this file. It was copied only when the pack was kept, so a rebuild without "keep" (S4 46783038793,
@@ -275,7 +278,7 @@ jobs:
             # (no surfaces made from walks that have been MOVED: the plants above are kept in their new place and the ground and
             # walls would stay in the old. Red, and not marked done, so the next update makes them)
             if [ -n "$LAID" ] && [ ! -s "m$n-$FIRST/surfaces-map.json" ]; then echo "::error::MAP $n: the walks were laid together and its ground and walls were NOT made: not marked done"; exit 1; fi
-            TUNE_NEW="$TRIAL" node scan/tools/ground-fix.mjs "m$n-$FIRST/surfaces-map.json" "m$n-lidar.json" $LAID | tee -a after.txt || true
+            TUNE_NEW="$TRIAL" node scan/tools/ground-fix.mjs "m$n-$FIRST/surfaces-map.json" "$([ -n "$NOLID" ] && echo - || echo "m$n-lidar.json")" $LAID | tee -a after.txt || true
             # (S3 run 5, 2026-11-26: cast to 12 m with the smoothed depth in the raw one's holes, the two walks both called
             # 3,937 sq ft and agreed on 94.8% of it; as before, 1,128 sq ft and 93.5%. So kept that way. docs/SCAN-PLAN.md 74)
             # THE WALKS' PHOTOS AS A SCANNER, the second half: the fused model of what THIS update made (the plants shaved by the sky, the walls, the ground: this folder's files, never the record the last update kept, so a solve never
