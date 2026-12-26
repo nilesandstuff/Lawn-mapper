@@ -43,7 +43,7 @@ index 063b3a20..c7b5c4b0 100644
  #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
  #   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index a4272d22..8c6ae97c 100644
+index a4272d22..17159a10 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -19,11 +19,14 @@ WHAT IS PLACED: a stretch between two losses of its place that passes every bar,
@@ -51,7 +51,7 @@ index a4272d22..8c6ae97c 100644
  45 ft of ground, to under 0.75%, whichever fifth of the time is left out, 3% or more from theirs and three times its own doubt; and the bars are then asked again at that size.
  HOW FAR OUT IT MAY BE is said in its file (worstM, and sd at each window): how far its ties scatter, the size's own doubt times the distance from them, the phone's wander since the nearest. Never under a foot.
 +THE WORD bends (TUNE_NEW, with photoplace; OFF): a stretch, once it has passed every bar as one stiff piece, then bends by its ties as much as a phone wanders (path_bend.py; that is where the numbers are). What the solve leaves open is each window's word of doubt in place of the terms added by hand, held to
-+REACH and SURE as ever, and a window whose photo ties near in time all say another place, and none this one, has none. No bar is asked of the bent piece that the stiff one did not pass first, so it can place no walk that is refused without it. The bench then gives both ways, by the same ties, in one run.
++REACH and SURE as ever, and a window whose photo ties near in time all say another place, and none this one, has none. A stretch the vote or the check refuses is never bent; but one that passed them, and had too little within SURE to be placed as a stiff piece, may have enough when it is bent. The bench then gives both ways, by the same ties, in one run.
  Nothing reads a corner or the lidar. The log: counts, feet, inches, per cent; nothing of where, nor which way.
  """
  import json
@@ -111,7 +111,7 @@ index a4272d22..8c6ae97c 100644
 +
 +def bending(H, T, M, V, doubt):
 +    """EACH STRETCH BENT (path_bend.py), the one with most ties first; held by its ties with the walks that stand and with its own stretches bent before it, each as unsure as it says it is at that moment. -> {stretch: Bent}, less those that keep fewer ties than the vote asks of a stretch"""
-+    P, i, at = H["P"], H["lost"], H["at"]; W = P[i]; first = TS.numbered(P)[0]; out = {}
++    P, i, at = H["P"], H["lost"], H["at"]; W = P[i]; first, walk, _ = TS.numbered(P); out = {}
 +    for p in sorted(M, key=lambda p: -V[p]["n"]):
 +        a, b = TS.rows(T, p, {**at, **out}); n = np.r_[a, b]; mine = np.flatnonzero(W["part"] == p - first[i])
 +        t, u, own, there, q = np.r_[T["ta"][a], T["tb"][b]], np.r_[T["tb"][a], T["ta"][b]], np.r_[T["Pa"][a], T["Pb"][b]], np.r_[T["Pb"][a], T["Pa"][b]], np.r_[T["turn"][a], -T["turn"][b]]; o = np.r_[T["pb"][a], T["pa"][b]]; G, sd = np.zeros((len(n), 4)), np.zeros(len(n))
@@ -121,7 +121,7 @@ index a4272d22..8c6ae97c 100644
 +                G[k] = np.c_[out[x].place(u[k]), np.full(k.sum(), M[x][3])]; sd[k] = np.sqrt(np.trace(out[x].unsure(u[k]), axis1=1, axis2=2) / 2)
 +            else:
 +                G[k], sd[k] = at[int(x)], unsure(H, int(x), u[k])
-+        s = M[p][3]; B = PB.Bent(W["t"][mine], W["cs"][mine] * s, M[p], dict(t=t, P=own * s, X=spin(there, G[:, 0]) * G[:, 3:4] + G[:, 1:3], q=wrap(G[:, 0] + q), bunch=T["bunch"][n], own=T["sd"][n][:, [0, 2]], owe=o * 100000 + np.floor(u / PB.SLOW).astype(int), sd=sd), doubt).grow()
++        s = M[p][3]; B = PB.Bent(W["t"][mine], W["cs"][mine] * s, M[p], dict(t=t, P=own * s, X=spin(there, G[:, 0]) * G[:, 3:4] + G[:, 1:3], q=wrap(G[:, 0] + q), bunch=T["bunch"][n], own=T["sd"][n][:, [0, 2]], who=np.array([walk[int(x)] for x in o], int), owe=o * 100000 + np.floor(u / PB.SLOW).astype(int), sd=sd), doubt).grow()
 +        if len(np.unique(B.T["bunch"][B.on])) >= TS.BUNCHES and len(np.unique(B.spell[B.on])) >= TS.SPELLS:
 +            out[p] = B
 +    return out
@@ -193,7 +193,7 @@ index a4272d22..8c6ae97c 100644
 +    c = np.array([w["c"] for w in aside]); k = np.isfinite(e) & ~PL.left_at(was, odo) & (np.abs(odo[:, None] - c).min(1) < 6); n = np.abs(odo[k][:, None] - c).argmin(1); new = [(aside[i]["e"], *aside[i]["terms"], aside[i]["far"], float(v)) for i, v in zip(n, e[k]) if not aside[i].get("no")]; rows += [new]; return new
 +
 +
-+TERMS, BENT_TERMS = ("its ties' scatter", "the size", "the turn", "the wander", "its turning"), ("its ties and the wander between them", "the size", "the walks that stand", "one thing that carries it alone", "a window's own bow")
++TERMS, BENT_TERMS = ("its ties' scatter", "the size", "the turn", "the wander", "its turning"), ("its ties and the wander between them", "the size", "the walks that stand", "what one walk or one thing carries alone", "a window's own bow")
  
  
 -def reached(rows, can, say=say):
@@ -389,10 +389,10 @@ index 47558359..eb50d5b5 100755
    for WAY in walk other; do
 diff --git a/scan/tools/path_bend.py b/scan/tools/path_bend.py
 new file mode 100644
-index 00000000..2a233641
+index 00000000..b6d73e33
 --- /dev/null
 +++ b/scan/tools/path_bend.py
-@@ -0,0 +1,277 @@
+@@ -0,0 +1,279 @@
 +#!/usr/bin/env python3
 +"""A WALK LAID WHOLE, THEN BENT BY ITS TIES AS MUCH AS A PHONE WANDERS AND NO MORE (core session, 2026-12-26; docs/TWIN-TUNING.md 6.75, WHAT FOLLOWS; photo_place.py's word bends, OFF).
 +
@@ -403,7 +403,7 @@ index 00000000..2a233641
 +  - ITS TIES, let in ROUND BY ROUND: first those that agree with the stiff piece where more near by agree with it than do not; then every tie the bent path comes near, by how sure it is of itself THERE (GATE), and never one farther than
 +    FAR, the vote's own bar. So it grows out from where the ties agree, and what a path that wanders so could not have reached stays out: a thing like another, 5 ft along. One bunch alone is not let in: another near it in time has to be of its mind.
 +  - WHAT NO PHONE COULD HAVE COME TO IS OUT BEFORE ANY OF THAT (jury): ties that agree hand on hand along the walk are one group, however far it bends; a group that begins and ends with a leap from the rest is left out whole, the smaller first.
-+  - ONE THING ALONE CARRIES NOTHING (lean): what the path would be without each group that is no wider than one thing is added to its doubt there.
++  - NO WALK AND NO ONE THING CARRIES IT ALONE (lean): how far off the path would be without each walk that ties it, and without each group no wider than one thing, is added to its doubt there.
 +  - NO TIE COUNTS TWICE: the ties of one bunch share one say, and the bunches of one spell of 10 s of the walk share one, for they hang on the same few photos. A walk that stands is itself out of place, by much the same for a minute (SLOW),
 +    so a hundred ties with it in that minute have that error whole.
 +HOW SURE IT IS, moment by moment, is what the solve leaves open: the wander since the nearest ties either way, those ties' own scatter, what the standing walks are out by, and what the size's doubt does over the distance. Where the ties fit worse than all that says, it is widened to fit.
@@ -447,7 +447,7 @@ index 00000000..2a233641
 +
 +class Bent:
 +    """t, cs: the stretch's path (seconds; metres, its size in them), start: (turn, x, y) of the stiff piece. T: its ties: t (s), P (its own spot, in the same metres), X (where the others have it), q (its turn by each), bunch, own (what the tie itself is unsure by: m an axis, its turn),
-+    owe (a number for the standing walk and the minute of it), sd (m an axis, what that one is unsure by there). doubt: of the size, a share. wander: times WANDER"""
++    who (the walk that says it), owe (a number for that one and the minute of it), sd (m an axis, what that one is unsure by there). doubt: of the size, a share. wander: times WANDER"""
 +    def __init__(s, t, cs, start, T, doubt=0., wander=1.):
 +        s.t, s.cs, s.T, s.doubt = np.asarray(t, float), np.asarray(cs, float), T, doubt; s.th, s.d = float(start[0]), np.array(start[1:3], float); n = max(2, int(math.ceil((s.t[-1] - s.t[0]) / NODE)) + 1); s.tn = np.linspace(s.t[0], max(s.t[-1], s.t[0] + .1), n); s.n = n
 +        s.v = np.array([WANDER * wander] * 2 + [math.radians(WANDER_DEG) * wander]) ** 2 * (s.tn[1] - s.tn[0]); s.step = np.diff(spin(s.own(s.tn), s.th), axis=0); s.x = np.zeros((n, 3)); s.C = None
@@ -517,7 +517,7 @@ index 00000000..2a233641
 +        return np.sqrt((s.terms(t) ** 2).sum(1))
 +
 +    def terms(s, t):
-+        """That circle's four parts, m (n,4): its own ties and the wander between them; the size; the walks that stand; one thing that carries it alone (lean)"""
++        """That circle's four parts, m (n,4): its own ties and the wander between them; the size; the walks that stand; what one walk or one thing carries alone (lean)"""
 +        j, f = s.at(t); return np.c_[[radius(C) for C in s.unsure(t, True)] + [s.lean_[j] * (1 - f) + s.lean_[j + 1] * f]].T
 +
 +    def gate(s):
@@ -550,14 +550,16 @@ index 00000000..2a233641
 +        s.groups, s.of = (k, int((~inn).sum())), g[b]; return ~inn[g][b]
 +
 +    def lean(s):
-+        """ONE THING MAY NOT CARRY A MOMENT ALONE: a group of ties (jury) that lie within ACROSS of one another may be one thing that was moved, or one like it. The path is asked again without each such group: how far it then lies elsewhere, moment by moment, is doubt like any other (a group with
-+        others about it moves nothing). -> m at each node, the most of any"""
-+        x, on, out = s.x.copy(), s.on, np.zeros(s.n); keep = s.w, s.good
++        """NO WALK, AND NO ONE THING, CARRIES A MOMENT ALONE. A walk that stands may stand feet wrong and say it is sure to an inch: the path is asked again without each walk that ties it. And a group of ties (jury) that lie within ACROSS of one another may be one thing that was moved, or one like it. It is asked again without
++        each such group too. How far it then lies elsewhere, moment by moment, is doubt like any other (what has others about it moves nothing; where ALL its ties are with one walk, or of one thing, there is nothing to set it beside, and the bars it passed stand: photo_place.py borne). -> m at each node, the most of any"""
++        x, on, out = s.x.copy(), s.on, np.zeros(s.n); keep = s.w, s.good; less = [on & (s.T["who"] != k) for k in np.unique(s.T["who"][on])]
 +        for k in np.unique(s.of[on]):
 +            i = np.flatnonzero(on & (s.of == k)); X = s.T["X"][i]; Y = X - np.median(X, 0); y = Y @ np.linalg.svd(Y, full_matrices=False)[2][0] if len(i) > 1 else np.zeros(1); u = s.T["bunch"][i]
 +            if max(min(len(np.unique(u[y <= c])), len(np.unique(u[y >= c + ACROSS]))) for c in y) > 1 or len(i) == on.sum():
 +                continue
-+            s.solve(on & (s.of != k), False); out = np.maximum(out, np.linalg.norm(s.x[:, :2] - x[:, :2], axis=1)); s.x = x.copy()
++            less.append(on & (s.of != k))
++        for m in [m for m in less if m.any()]:
++            s.solve(m, False); out = np.maximum(out, np.linalg.norm(s.x[:, :2] - x[:, :2], axis=1)); s.x = x.copy()
 +        s.w, s.good = keep; s.lean_ = out
 +
 +    def grow(s):
@@ -607,7 +609,7 @@ index 00000000..2a233641
 +def _ties(r, t, C, X, th, spells=.4, walks=4, sd=.05, wild=.03, thing=None):
 +    """Ties of a lost walk with four that stand, each of those out by sd an axis, the same for a minute. spells: the share of its 10 s that hold any. thing: (m through, (x, y) m, walks): what it saw of one thing that wide, each time it came by, so many of
 +    those walks say stands so far off (a thing moved, or one like it); of the others there is no word: with them it shares nothing of it"""
-+    c = X[r.integers(len(X))]; out = {k: [] for k in ("t", "P", "X", "q", "bunch", "owe", "sd", "own", "bad")}; err = {}
++    c = X[r.integers(len(X))]; out = {k: [] for k in ("t", "P", "X", "q", "bunch", "who", "owe", "sd", "own", "bad")}; err = {}
 +    for k in range(int(t[-1] // SPELL)):
 +        for w in range(walks):
 +            u = k * SPELL + SPELL / 2; by = thing and np.linalg.norm(X[int(u / (t[1] - t[0]))] - c) < thing[0] / 2; true = r.uniform() < spells * .5
@@ -615,9 +617,9 @@ index 00000000..2a233641
 +                owe = w * 1000 + int(u // SLOW) + 7 * w; z = err.setdefault(owe, r.normal(0, sd, 2)); mid = r.uniform(-2, 2, 2); n = r.integers(1, 6)
 +                for _ in range(n):
 +                    i = min(len(t) - 1, int((k * SPELL + r.uniform(0, SPELL)) / (t[1] - t[0]))); eye = X[i] + mid + r.normal(0, .5, 2)
-+                    for key, v in zip(out, (t[i], C[i] + spin(eye - X[i], -th[i]) + r.normal(0, 1.3 / IN, 2), eye + z + np.array(off), wrap(th[i] + r.normal(0, .012)), k * 100 + w * 10 + is_, owe, sd, (1.3 / IN, .012), is_)):
++                    for key, v in zip(out, (t[i], C[i] + spin(eye - X[i], -th[i]) + r.normal(0, 1.3 / IN, 2), eye + z + np.array(off), wrap(th[i] + r.normal(0, .012)), k * 100 + w * 10 + is_, w, owe, sd, (1.3 / IN, .012), is_)):
 +                        out[key].append(v)
-+    return {k: np.array(v, float if k not in ("bunch", "owe", "bad") else int).reshape(len(v), *((2,) if k in ("P", "X", "own") else ())) for k, v in out.items()}
++    return {k: np.array(v, float if k not in ("bunch", "who", "owe", "bad") else int).reshape(len(v), *((2,) if k in ("P", "X", "own") else ())) for k, v in out.items()}
 +
 +
 +def _stiff(T):
