@@ -53,7 +53,8 @@ HOW, one step after another:
      come from enough spells and places (a part tied at one end swings at the other); the two halves of the lot must agree where it is; its ground must not
      agree worse; and one that would move over 30 in needs the upright things to bear it out. ONE THAT CANNOT SHOW IT KEEPS TODAY'S PLACING to the last
      figure, the rest are solved again without it, and the log says why. No two walks are to stand farther apart than today either (farther). A part already
-     as right as this makes it goes along for the others to lie on; when every part is, nothing is moved. (2026-12-23, made-up lots, 30 sorts of trouble,
+     as right as this makes it goes along for the others to lie on; when every part is, nothing is moved. ONE LAID ON AN EARLIER NIGHT is asked no differently, and so
+     took the walks that hung on it down with it; the word join (joining) has it stand, and the rest laid on it. (2026-12-23, made-up lots, 30 sorts of trouble,
      578 parts moved by this rule: none stood over 1 in worse than today in its middle, nor 3 in worse on one in five of its moments.)
 
 HOW IT KNOWS WHETHER IT WORKED, with no twin: a fifth of the lot at a time held out BY PLACE and the misfit there before and
@@ -75,6 +76,7 @@ The log: counts, inches, feet, degrees, shares and seconds only.
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -163,6 +165,20 @@ BOTH_SAY, BOTH, BOTH_WALLS, BOTH_HALVES, BOTH_FAR = True, (4, 3, 2), .8, .9, .5
 def both_say():
     old, new = (set(os.environ.get(k, "").replace(",", " ").split()) for k in ("TUNE_OLD", "TUNE_NEW"))
     return "bothsay" not in old and (BOTH_SAY or "bothsay" in new)
+
+
+# WHAT AN EARLIER NIGHT LAID STANDS, AND THE REST IS LAID ON IT (2026-12-25; docs/TWIN-TUNING.md 6.70; TUNE_NEW=join, off; TUNE_OLD=join turns it back once it is live). A map half laid stayed half laid for ever:
+# the laid parts, 2 to 4 in right, can be bettered by no solve that has not seen their ties; the bars that go by today's error are the stricter the better they were laid; so they went out first, and took with them the
+# ties the rest hung on. With the word a laid part that tonight's own ties still bear out (vouched) and that no solve betters stands still in every solve, is not judged, and is written word for word. JOIN_IN: how near the
+# ties to the others that stand have to be (the middle bunch, across the ground; between two walks alone, twice that), from BOTH[0] bunches up: what was once let in on so many is not to be too few the next night. JOIN_UP: the
+# same in HEIGHT, a bar of its own, for the ties are good to 0.7 in there and nothing after it asks: by the 6 in a laid walk 5.5 in too high stood, the four that were right were levelled on it, 3 to 3.5 in up, and the next
+# night all of it stood together (a made-up lot; 2 in is set on made-up lots too). (reference-laid.mjs reads the switch out of this very line: one place to turn it)
+JOIN, JOIN_IN, JOIN_UP = False, RIGHT_IN, 2.
+
+
+def joining():
+    old, new = (set(os.environ.get(k, "").replace(",", " ").split()) for k in ("TUNE_OLD", "TUNE_NEW"))
+    return "join" not in old and (JOIN or "join" in new)
 
 
 def say(s):
@@ -432,6 +448,60 @@ class Yard:
         s.lifted = [heights(x, s.odo[s.w == i]) for i, x in enumerate(W)]
         s.ls0 = np.array([math.log(np.nanmedian(s.M0[s.w == i, 3])) if np.isfinite(s.M0[s.w == i, 3]).any() else 0. for i in range(len(W))]); s.ls = s.ls0.copy()
 
+    # the parts (a mask) that stand where an earlier night laid them, or None: nothing does, and all is as it was before the word join; and the parts an earlier night laid, standing or not
+    fast = was = would = would_up = None
+    tall = ()                                              # the parts an earlier night laid that were let go for their height (vouched)
+
+    def laid(s):
+        """THE PARTS AN EARLIER NIGHT OF THIS TOOL SOLVED FOR -> (parts,). Asked by the part and not by the walk: one that night left out has its place in the same file, and nothing was sure of it (its windows' sd is null, as_today)"""
+        out = np.zeros(len(s.parts), bool)
+        for p, x in enumerate(s.parts):
+            o = onref(s.W[x["w"]]); w = o.get("windows") or []; k = slice(x["o"], x["o"] + x["m"])
+            if x["m"] and w and o.get("by") == "the walks together":
+                i = np.abs(s.odo[k][:, None] - np.array([v["c"] for v in w])).argmin(1); out[p] = np.mean([w[j].get("sd") is not None for j in i]) > .5 and np.isfinite(s.now[k]).all()
+        return out
+
+    def vouched(s, laid):
+        """WHICH OF THEM STAND: those over the one zero most of the walks are over (lay-pick.mjs oneZero), and by TONIGHT'S ties to the others that stand, where the map has them, near enough. The file's word alone is not
+        taken: a part laid wrong would hold itself there for ever, and what comes after be laid on it. The worst goes first and the rest are asked again without it.
+        -> (parts,), {part: (bunches, the middle one in, why it does not, the middle one's height in)}; s.tall: those let go for their height"""
+        T, z, said, s.tall = s.T, {}, {}, set(); zero = [onref(x).get("zero") or 0 for x in s.W]
+        for p in np.flatnonzero(laid):
+            z.setdefault(zero[s.parts[p]["w"]], set()).add(s.parts[p]["w"])
+        ok = laid & np.array([bool(z) and zero[x["w"]] == max(z, key=lambda k: len(z[k])) for x in s.parts]); said = {p: (0, None, "over another height than the rest", None) for p in np.flatnonzero(laid & ~ok)}
+        while ok.any():
+            g = ok[T["pa"]] & ok[T["pb"]] & (T["wa"] != T["wb"]) & np.isfinite(T["today"]); bad = {}
+            for p in np.flatnonzero(ok):
+                m = np.flatnonzero(g & ((T["pa"] == p) | (T["pb"] == p))); _, one, u = np.unique(T["bunch"][m], return_index=True, return_inverse=True); n = len(one); u = u.ravel()
+                a, h = (np.array([np.median(T[k][m][u == j]) for j in range(n)]) * IN for k in ("today", "todayz")); q = np.where(T["pa"][m] == p, T["wb"][m], T["wa"][m])[one]; mid, up = (float(np.nanmedian(v)) if np.isfinite(v).any() else None for v in (a, h)); said[p] = (n, mid, "", up)
+                if not n:
+                    bad[p] = (0, 0, 0, "no tie to the others laid")
+                    continue
+                two = [q == w for w in np.unique(q) if (q == w).sum() >= PAIR[0]]; flat, high = (max([mid_ or 0., *(float(np.median(v[k])) / 2 for k in two if np.isfinite(v[k]).all())]) / bar for v, mid_, bar in ((a, mid, JOIN_IN), (h, up, JOIN_UP))); off = max(flat, high)      # (two lots of walks, each right in itself, that stand apart. Each by its own bar)
+                if off > 1:                                # (few ties that agree let it stand: let go for having few, a laid walk was drawn up to 10 in along by the ones being laid, its worst fifth 3.0 -> 3.9 in, on a made-up lot, 2026-12-25)
+                    bad[p] = (int(n >= BOTH[0]), off, -n, "too few ties to the others laid, and those not near" if n < BOTH[0] else "the others laid speak against its HEIGHT" if high > flat else "the others laid speak against it", high > 1)
+            if not bad:
+                break
+            p = max(bad, key=lambda p: bad[p][:3]); ok[p] = False; said[p] = said[p][:2] + (bad[p][3], said[p][3])
+            if bad[p][-1] is True:
+                s.tall.add(int(p))
+        return ok, said
+
+    def hold(s, fast, was, tall=()):
+        """The parts that stand, and the size of their walks: one walk has one size, and it is the one its standing part was laid with"""
+        s.fast, s.was, s.tall = fast, was, tall
+        for i in {s.parts[p]["w"] for p in np.flatnonzero(fast)}:
+            s.ls0[i] = s.ls[i] = math.log(np.median(s.M0[fast[s.p] & (s.w == i), 3]))
+
+    def stand(s):
+        """Each moment of what stands put where the map has it, bend, height and all"""
+        for p in np.flatnonzero(s.fast):
+            x = s.parts[p]; k = slice(x["o"], x["o"] + x["m"]); s.C[k] = s.now[k]; s.C[k, 2] += s.lifted[x["w"]][x["o"] - np.flatnonzero(s.w == x["w"])[0]:][:x["m"]]; s.y[k] = np.unwrap(s.M0[k, 0])      # (read between two moments: no step of a whole turn)
+
+    def freed(s):
+        """The moments that are in and are solved for: not those that stand"""
+        return s.on[s.p] if s.fast is None else s.on[s.p] & ~s.fast[s.p]
+
     T = None                                               # the photo ties, once hung
     zero = 0                                               # which zero the heights are over (anchor)
 
@@ -448,13 +518,13 @@ class Yard:
             T["s" + e] = t // 10
         ok &= np.isfinite(T["sd"]).all(1) & np.isfinite(T["turn"]) & np.isfinite(T["la"] + T["lb"]).all(1)
         s.T = {k: v[ok] for k, v in T.items()} | dict(use=np.ones(int(ok.sum()), bool), rob=np.ones(int(ok.sum())))
-        E = []                                             # how far apart today's map has the two (reckoned here: a file of ties kept from another night holds that night's)
+        E, up = [], []                                     # how far apart today's map has the two (reckoned here: a file of ties kept from another night holds that night's)
         for e in "ab":
-            X = np.full((len(s.T["use"]), 3), np.nan)
+            X, h = np.full((len(s.T["use"]), 3), np.nan), np.full(len(s.T["use"]), np.nan)
             for i, x in enumerate(s.W):
-                m = s.T["w" + e] == i; X[m] = by(today(x, np.interp(np.asarray(Z["t" + e], float)[ok][m], x["t"], x["odo"])), np.asarray(Z["P" + e], float)[ok][m])
-            E.append(X)
-        s.T["today"] = np.linalg.norm((E[0] - E[1])[:, :2], axis=1)
+                m = s.T["w" + e] == i; od = np.interp(np.asarray(Z["t" + e], float)[ok][m], x["t"], x["odo"]); X[m] = by(today(x, od), np.asarray(Z["P" + e], float)[ok][m]); h[m] = X[m, 2] + (np.nan if s.lifted[i] is None else heights(x, od))
+            E.append(X); up.append(h)
+        s.T["today"] = np.linalg.norm((E[0] - E[1])[:, :2], axis=1); s.T["todayz"] = np.abs(up[0] - up[1])      # (heights: only of two walks that an earlier night gave theirs)
         # ties between the same two spells of 10 s are one sight told many times: what is held out is held out by such bunches
         s.T["bunch"] = np.unique(np.stack([s.T[k] for k in ("wa", "wb", "sa", "sb")], 1), axis=0, return_inverse=True)[1].ravel(); return int(ok.sum())
 
@@ -509,6 +579,8 @@ class Yard:
                 s.lay(p, *done[p])
             else:
                 s.on[p] = False                            # nothing of its walk has a place on the map
+        if s.fast is not None:
+            s.stand()
         s.level(); s.C0, s.y0 = s.C.copy(), s.y.copy()
 
     def put(s, i):
@@ -524,6 +596,8 @@ class Yard:
             m = s.S["p"][i] == p; u, v = np.unique(key[m], return_inverse=True); z = X[m, 2]; o = np.lexsort((z, v)); n = np.bincount(v, minlength=len(u))
             H[p] = dict(zip(u, z[o][np.r_[0, np.cumsum(n)[:-1]] + n // 2])) if len(u) else {}
         left = set(H); a = max(left, key=lambda p: len(H[p])) if left else None; done = {a: 0.} if left else {}; left.discard(a); s.unlevel = []
+        if s.fast is not None:                             # (what stands has its height, and the others are set on it)
+            done = {p: 0. for p in H if s.fast[p]}; left = set(H) - set(done)
         while left:
             seen = set().union(*[H[q] for q in done]); b = max(left, key=lambda p: (len(seen & set(H[p])), -p))
             d = [H[q][u] + done[q] - H[b][u] for q in done for u in set(H[b]) & set(H[q])]
@@ -592,7 +666,8 @@ class Yard:
 
     def step(s, a, b, soft, stiff=1., free=None, keep=False):
         """One step of the solve: the pairs' say and the path's. free (n,): the nodes that may move (None: all of the parts that are in)."""
-        K, S, M, nW = s.K, s.S, 4 * s.n, len(s.W); free = s.on[s.p] if free is None else free; walks = np.array([free[s.w == i].any() for i in range(nW)])
+        K, S, M, nW = s.K, s.S, 4 * s.n, len(s.W); free = s.on[s.p] if free is None else free
+        free = free if s.fast is None else free & ~s.fast[s.p]; walks = np.array([free[s.w == i].any() and not (s.fast is not None and s.fast[s.p[s.w == i]].any()) for i in range(nW)])      # (another size would move what stands)
         held = [x for x in s.parts if K["bend"] and x["m"] >= 6 and free[x["o"]:x["o"] + x["m"]].any()]; wide = M + nW + 4 * len(held)       # (the last unknowns: where each part laid whole lies)
         can = np.r_[np.repeat(free, 4), walks, np.ones(4 * len(held))].astype(float); J, ww, res = [], [], []
 
@@ -687,9 +762,12 @@ class Yard:
         NOT until they do not move at all: with much that is wrong among the ties, thirty rounds more carried the answer an inch away."""
         k, todo, gone = 0, list(rounds), 0
         while todo:
-            gate, soft, stiff = todo.pop(0); t0 = time.time(); a, b = s.match(gate, ask, of); t1 = time.time(); old = s.C.copy(); s.step(a, b, soft, stiff, free, keep); k += 1
-            m = s.on[s.p] if free is None else free
-            e = rigid(old[m, :2], s.C[m, :2], rounds=1)[2] if free is None and m.sum() > 2 else np.linalg.norm(old[m, :2] - s.C[m, :2], axis=1)
+            gate, soft, stiff = todo.pop(0); t0 = time.time(); a, b = s.match(gate, ask, of)
+            if s.fast is not None:                         # (two sights that both stand have nothing to say to the solve, and are not to use up a spell's votes)
+                q = ~(s.fast[s.S["p"][a]] & s.fast[s.S["p"][b]]); a, b = a[q], b[q]
+            t1 = time.time(); old = s.C.copy(); s.step(a, b, soft, stiff, free, keep); k += 1
+            m = s.freed() if free is None else free
+            e = rigid(old[m, :2], s.C[m, :2], rounds=1)[2] if free is None and s.fast is None and m.sum() > 2 else np.linalg.norm(old[m, :2] - s.C[m, :2], axis=1)
             e = float(np.sqrt((e ** 2).mean())) if len(e) else 0.
             if log:
                 log(f"  round {k}: {len(a):,} pairs, {(s.rob > .3).mean() if len(a) else 0:.2f} of them believed; the walks moved {e * IN:.2f} in among themselves (rms); {t1 - t0:.1f} s to pair, {time.time() - t1:.1f} to solve.")
@@ -768,6 +846,8 @@ class Yard:
             nt, sp = s.tied(p)
             if why and nt >= 3 and sp >= 2:                # the photos hold it: what its shapes say is no judge of that
                 why = ""
+            if s.fast is not None and s.fast[p]:           # what stands was asked by its ties (vouched), and tells for the part beside it
+                why = ""
             out[p] = dict(photos=nt, ok=not why, why=why, landed=share, asked=asked, ties=n, good=good, lead=lead, best=L["best"] if L else 0., look=L)
         # a part too short to tell is told by the one beside it, over the jump: the phone was in one place, and they agree where
         if s.K["over"] and s.over:
@@ -782,6 +862,8 @@ class Yard:
     def anchor(s):
         """THE WHOLE ON THE MAP: one turn, one shift and one height for all, the ones that keep the walks on the whole where they are today (their heights
         too, those an earlier night of this tool has set)."""
+        if s.fast is not None:                             # (what stands is on the map, over its own zero, and the rest was laid on it)
+            s.zero = onref(s.W[s.parts[int(np.flatnonzero(s.fast)[0])]["w"]]).get("zero") or 0; return 0., np.zeros(2)
         g = s.on[s.p] & np.isfinite(s.now[:, 0]); w = np.zeros(s.n)
         for i in range(len(s.W)):
             m = g & (s.w == i); w[m] = 1 / max(1, m.sum())
@@ -828,7 +910,9 @@ class Yard:
     def sure(s, turns=40, seed=3):
         """HOW SURE EACH NODE IS across the ground, by the sums' own word: the last solve drawn again with errors of the size it was given, one
         common turn and shift taken out of each. -> (n,) m an axis"""
-        A, ww = s.last; r = np.random.default_rng(seed); x = A.solve(A.Jt @ (np.sqrt(ww)[:, None] * r.normal(size=(len(ww), turns))), 1e-3); on = np.flatnonzero(s.on[s.p])
+        A, ww = s.last; r = np.random.default_rng(seed); x = A.solve(A.Jt @ (np.sqrt(ww)[:, None] * r.normal(size=(len(ww), turns))), 1e-3); on = np.flatnonzero(s.freed())
+        if s.fast is not None:                             # (nothing common to take out: what stands says where all of it is)
+            out = np.full(s.n, np.nan); out[on] = np.sqrt((x[4 * on] ** 2 + x[4 * on + 1] ** 2).mean(1) / 2); return out
         P = s.C[on, :2] - s.C[on, :2].mean(0); q2 = (P * P).sum()
         dx, dy = x[4 * on], x[4 * on + 1]; dx, dy = dx - dx.mean(0), dy - dy.mean(0); a = (P[:, 0] @ dy - P[:, 1] @ dx) / q2; dx, dy = dx + P[:, 1:2] * a, dy - P[:, :1] * a
         out = np.full(s.n, np.nan); out[on] = np.sqrt((dx ** 2 + dy ** 2).mean(1) / 2); return out
@@ -956,9 +1040,9 @@ def held_by(s, sd):
         for j in (T["ja"][g], T["jb"][g]):
             np.add.at(h, j, 1); np.add.at(h, j + 1, 1)
     for i, x in enumerate(s.W):
-        k = np.flatnonzero((s.w == i) & s.on[s.p])
+        k = np.flatnonzero((s.w == i) & s.freed())
         if not len(k):
-            said.append(f"{x['id']} not in it"); continue
+            said.append(f"{x['id']} {'stands' if s.fast is not None and (s.fast & s.on)[s.p[s.w == i]].any() else 'not in it'}"); continue
         z = h[k] < 1; run = best = 0
         for a, same in zip(z, np.r_[True, np.diff(s.p[k]) == 0]):
             run = (run if same else 0) + 1 if a else 0; best = max(best, run)
@@ -973,7 +1057,7 @@ def tried(s, start, end, maps, sd, F, say):
     if s.T:
         _, one, of = np.unique(s.T["bunch"], return_index=True, return_inverse=True); u = np.floor(s.end("a")[0][one][of.ravel(), :2] / TILE_M).astype(int); NOW.update(ux=u[:, 0], uz=u[:, 1])      # (a bunch goes where its first tie lies)
     NOW.update(yard=s, start=start, end=end, tx=tx, tz=tz, maps=maps)
-    jobs = [("out", i) for i in live if 1 < len(live) <= K["leave"]] + [("held", f) for f in range(K["folds"])] + [("half", 0), ("half", 1)]
+    jobs = [("out", i) for i in live if 1 < len(live) <= K["leave"] and s.fast is None] + [("held", f) for f in range(K["folds"])] + [("half", 0), ("half", 1)]
     R = dict(shared_out(trial, jobs, int(K["jobs"]))); s.back(end)
     E = {n: {up: np.concatenate([R["held", f][n][0][R["held", f][n][1] == up] for f in range(K["folds"])]) for up in (True, False)} for n in ("maps", "whole", "after")}
     if s.T:
@@ -984,7 +1068,11 @@ def tried(s, start, end, maps, sd, F, say):
         F[key] = {n: cuts(E[n][up]) for n in E}; near = " / ".join(f"{100 * (E[n][up] < 2 / IN).mean() if len(E[n][up]) else 0:.0f}" for n in E)
         say(f"HELD OUT BY PLACE ({K['folds']} times a share of the lot, in 18 ft tiles, seen by nobody in the solve), {nm}, one sight off another along its facing, 50 / 80 / 95% in: "
             f"as the maps are {pct(E['maps'][up])}; each part laid whole {pct(E['whole'][up])}; solved without them {pct(E['after'][up])} ({len(E['after'][up]):,} pairs). Within 2 in, the same three: {near}%.")
-    (Ca, _), (Cb, _) = R["half", 0], R["half", 1]; _, _, e = rigid(Ca[on, :2], Cb[on, :2]); ez = Ca[on, 2] - Cb[on, 2]; ez -= np.median(ez)
+    (Ca, _), (Cb, _) = R["half", 0], R["half", 1]
+    if s.fast is None:
+        _, _, e = rigid(Ca[on, :2], Cb[on, :2]); ez = Ca[on, 2] - Cb[on, 2]; ez -= np.median(ez)
+    else:                                                  # (both halves hang on the same things that stand: what lies between them, a common shift too, is theirs to answer for)
+        on = s.freed(); e, ez = np.linalg.norm(Ca[on, :2] - Cb[on, :2], axis=1), Ca[on, 2] - Cb[on, 2]
     # (halves err twice as widely apart as the whole errs, if their errors are their own)
     k = max(1., float(np.median(e)) / (2 * 1.177 * float(np.nanmedian(sd)))); sd = sd * k; F["said_times"] = round(k, 2)
     say(f"THE LOT IN TWO HALVES, each solved alone: a moment stands {pct(e, (50, 95))} in apart by the two (50 / 95%), {pct(ez, (50, 95))} in height. By that the sums are {k:.1f} times too sure, "
@@ -1003,11 +1091,13 @@ def proof(s, trials, sd):
     to {other walk (its row): [bunches, after, today, seen]}; walls, ground: [pairs, after, today]; halves, halves80; sure, sure80; moved, moved80"""
     (R, Q, half), T, out, on, many = trials, s.T, {}, s.on[s.p], len(s.W) > 1; r1 = lambda v: round(float(v) * IN, 2) if np.isfinite(v) else None  # noqa: E731
     F = range(int(s.K["folds"])); off = np.full(s.n, np.nan); g = on & np.isfinite(s.now[:, 0]); inn = np.r_[s.on, False]      # (the last: a pair of a walk with itself, part -1)
-    if g.sum() > 2:
+    if s.fast is not None:
+        off[g] = np.linalg.norm(s.C[g, :2] - s.now[g, :2], axis=1)
+    elif g.sum() > 2:
         off[g] = rigid(s.C[g, :2], s.now[g, :2], soft=.2)[2]
     if T is not None:
         g = Q[4].astype(int); X = np.floor(s.end("a")[0][:, :2] / TILE_M).astype(np.int64); X = X[:, 0] * 100003 + X[:, 1]
-    for p in np.flatnonzero(s.on):
+    for p in np.unique(s.p[s.freed()]):
         k = s.p == p; d = dict(halves=r1(np.median(half[k])), halves80=r1(np.percentile(half[k], 80)), sure=r1(np.median(sd[k])), sure80=r1(np.percentile(sd[k], 80)), bunches=0, spells=0, places=0)
         if np.isfinite(off[k]).any():
             d |= dict(moved=r1(np.nanmedian(off[k])), moved80=r1(np.nanpercentile(off[k], 80)))
@@ -1060,12 +1150,19 @@ def unproved(d, before=False):
     return ("", better) if good else ("its ground agrees worse with the other walks'", False)
 
 
+def was_laid(s, p):
+    """Is a part's placing today an earlier night's? By the walk's file, as ever; with the word join by the part's own (a laid walk may hold a part that never was)"""
+    return s.lifted[s.parts[p]["w"]] is not None if getattr(s, "was", None) is None else bool(s.was[p])
+
+
 def farther(s, P):
     """THE PAIRS OF WALKS THAT WOULD STAND FARTHER APART THAN TODAY, by the ties between just those two, each part having passed by all of its ties together
     (two walks well tied to one another, carried off as one from the rest). -> the part to leave out: the one with the most such, the less tied of two"""
     bad, n = {}, {}
     for p in np.flatnonzero(s.on):
-        before = s.lifted[s.parts[p]["w"]] is not None
+        if p not in P:                                     # (it stands, and nothing is asked of it)
+            continue
+        before = was_laid(s, p)
         for w, (k, a, t, seen) in P[p].get("to", {}).items():
             n[p] = n.get(p, 0) + k * (a <= t)
             if k >= PAIR[0] and a > PAIR[1] * t + PAIR[2] and not (before and s.lifted[w] is not None and seen <= 1.1 * t + PAIR[2]):
@@ -1075,19 +1172,54 @@ def farther(s, P):
     p = max(bad, key=lambda p: (len(bad[p]), -n.get(p, 0))); return p, f"held-out photo ties to {len(bad[p])} other walk{'s' if len(bad[p]) > 1 else ''} stand farther than on today's map"
 
 
+def taller(up):
+    """Do the held-out ties stand farther apart in HEIGHT than on today's map, the middle one by more than two walks are allowed to across the ground (PAIR)? up: (theirs, today's, how many had a height today) in"""
+    return up is not None and up[2] >= 60 and up[0] > PAIR[1] * up[1] + PAIR[2]
+
+
 def doubts(s, F, before, after):
     """Why the whole is not to be believed, though each part of it that is moved has passed by itself (unproved): a list, empty when it is"""
     why = [f"the two halves of the lot do not agree within {ALL_HALVES_IN:.0f} in"] if F.get("halves_in") and F["halves_in"][0] > ALL_HALVES_IN else []
     why += [f"only {100 * F['share_in']:.0f}% of the walking could be shown to be better placed than today"] if F["share_in"] < SHARE else []
     if len(before) > 50 and len(after) > 50 and np.percentile(np.abs(after), 80) > 1.1 * np.percentile(np.abs(before), 80):
         why.append("the walks' ground agrees worse than before")
+    if s.fast is not None and taller(s.would_up):
+        why.append("held-out photo ties stand farther apart in height than on today's map")
     return why
 
 
 def together(W, K, say=say, checks=True, ties=None):
-    """Every walk laid on the others. W: read_walk()s. -> Yard (as solved, on the map), dict of what was found"""
-    W = fewer(W, K); s = Yard(W, K); s.start(); S = s.S; names = [x["id"] for x in W]; F = dict(parts=[], believe=False)
-    s.first = s.keep()
+    """Every walk laid on the others. W: read_walk()s. -> Yard (as solved, on the map), dict of what was found.
+    THE WORD join (2026-12-25): first all of it is solved with every part free, as without the word. A part an earlier night laid that this shows to be NEARER than today is laid again, on the very proof asked of any part;
+    so is one the other laid parts' ties speak against. The other laid parts stand, and what was never laid is laid on them. (One to be laid again that then fails, with the others standing, stands after all.)"""
+    if not (joining() and checks and ties is not None and len(ties["wa"])):
+        return solved_once(W, K, say, checks, ties)
+    q = Yard(fewer(W, K), K); laid = q.laid(); ok, said = q.vouched(laid) if q.hang(ties) >= 10 else (laid & False, {})
+    if not ok.any():                                       # (nothing to stand on)
+        say(f"WHAT AN EARLIER NIGHT LAID: {int(laid.sum())} parts, none of them borne out by tonight's ties to the others: all of it is laid as ever."); return solved_once(W, K, say, checks, ties)
+    log = []; s, F = solved_once(W, K, log.append, checks, ties); first = s, F; free = [p for p in s.nearer if ok[p]]; ok[free] = False
+    if not ok.any() or ok[q.on].all():                     # (every one bettered: as ever. Or none, and nothing else to lay: it found nothing to move, and says so)
+        say("WHAT AN EARLIER NIGHT LAID: " + ("all there is, it stands together, and no part of it is bettered." if ok.any() else "every part of it is shown to stand nearer solved afresh: all of it is laid as ever.")); [say(m) for m in log]; return s, F
+    while True:
+        for i in range(0, len(said), 3):                   # (three a line: lay-walks.sh shows 700 letters of one)
+            say(("WHAT AN EARLIER NIGHT LAID: " if not i else "  what an EARLIER NIGHT LAID, on: ") + "; ".join(f"{named(q, p)} " + ("STANDS" if ok[p] else "is laid again (" + (why or "solved afresh it stands nearer, by ties held out") + ")") + (f", {n} bunches of ties to the others laid, the middle one {mid:.1f} in" + (f" and {up:.1f} in height" if up is not None else "") if n else "")
+                                                                                                                                   for p, (n, mid, why, up) in list(sorted(said.items()))[i:i + 3]) + ".")
+        s, F = solved_once(W, K, say, checks, ties, ok, laid, q.tall); back = [p for p in free if not ok[p] and not s.on[p]]
+        # (NEVER LESS THAN WITHOUT THE WORD: on one made-up lot the free solve laid both new walks and moved two laid ones right, and with those two standing one of the new ones failed for its few ties)
+        if not back and first[1]["believe"] and (not F["believe"] or first[0].would is not None and s.would is not None and first[0].would[1] < s.would[1] - 1 and not taller(first[0].would_up)):
+            say("With what an earlier night laid standing " + ("nothing is believed, and solved afresh it is" if not F["believe"] else f"the map's walks would stand {s.would[1]:.1f} in apart at 80 in 100 by ties held out, and {first[0].would[1]:.1f} solved afresh") + ": as without the word join."); [say(m) for m in log]; return first
+        if not back:
+            return s, F
+        ok[back] = True; say(f"{', '.join(named(q, p) for p in back)}: not nearer once the others stand, so it stands too. Laid once more:")
+
+
+def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
+    """The whole of it solved, tried and judged once. fast, laid, tall: with the word join, the parts that stand, and all that an earlier night laid (masks); those of them let go for their height"""
+    W = fewer(W, K); s = Yard(W, K)
+    if fast is not None:
+        s.hold(fast, laid, tall)
+    s.start(); S = s.S; names = [x["id"] for x in W]; F = dict(parts=[], believe=False)
+    s.first = s.keep(); s.nearer = []
     say(f"THE CHAINS: {s.n:,} places {K['node']:.0f} s apart, {int(s.on.sum())} parts of {len(W)} walks; {int(S['up'].sum()):,} upright patches and {int((~S['up'] & S['use']).sum()):,} of ground tie them."
         + (f" Carried over a jump, with no stretch of their own on the map: {', '.join(named(s, p) for p in s.carried)}." if s.carried else ""))
     if not s.on.any() or len(S["t"]) < 200:
@@ -1107,7 +1239,7 @@ def together(W, K, say=say, checks=True, ties=None):
         say(("IS EACH PART IN ITS PLACE? " if not q else "  ") + "; ".join(
             f"{x['walk']} part {x['part']} ({x['seconds'] / 60:.1f} min): {x['landed']:.2f} of what it saw lands on another's, lead {x['lead']:.2f}, {x['ties']:,} upright ties, {100 * x['good']:.0f}% within 2 in" + (f", {x['photos']} by photos" if x['photos'] else "")
             + (" (told by the part beside it)" if x["joined"] else "") + ("" if x["kept"] else f": OUT ({x['why']}), keeps today's") for x in F["parts"][q:q + 3]) + ".")
-    if not s.on.any():
+    if not s.freed().any():
         say("NO PART COULD BE TOLD TO BE IN ITS PLACE: nothing is laid together."); F["why"] = "no part landed"; return s, F
     s.run(AGAIN, keep=True); sd = s.sure(); s.sd = sd; end = s.keep(); maps = s.as_mapped(first); secs = np.array([x["b"] - x["a"] for x in s.parts])
     F["share_in"] = round(float(secs[s.on].sum() / max(1, secs.sum())), 3)
@@ -1120,27 +1252,39 @@ def together(W, K, say=say, checks=True, ties=None):
         sd, _, P = tried(s, start, end, maps, sd, F, say); no = {}
         # WHICH PARTS ARE MOVED. A part is told by its ties to parts that are moved themselves, so each one out is asked for again without it
         while True:
-            say_ = {p: unproved(P[p], s.lifted[s.parts[p]["w"]] is not None) for p in np.flatnonzero(s.on)}; new = {p: w for p, (w, _) in say_.items() if w}
+            say_ = {p: unproved(P[p], was_laid(s, p)) for p in np.unique(s.p[s.freed()])}; new = {p: w for p, (w, _) in say_.items() if w}
+            if s.fast is not None and len(new) > 1:        # (where something stands to lay the rest on, one at a time, the one its ties speak most against: a walk tied to a look-alike row 4 ft off took a right one out with it, 2026-12-25)
+                p = max(new, key=lambda p: P[p]["after"] / max(P[p]["today"], .1) if P[p]["bunches"] else -1.); new = {p: new[p]} if P[p]["bunches"] else new
             if not new:                                    # each passes by itself: do they two by two?
                 p, w = farther(s, P); new = {p: w} if p is not None else {}
             if not new:
                 if not any(g for _, g in say_.values()):   # every part that is left is as right as it was: a good map is left alone
                     no |= {p: "already as right as this would make it" for p in say_}; s.on[:] = False
-                break
+                s.nearer = [int(p) for p, (_, g) in say_.items() if g]; break
             no |= new; s.on[list(new)] = False; P |= proof(s, F["trials"], sd)
         for p, x in zip(V, F["parts"]):
             x.update(kept=bool(s.on[p]), proof=P.get(p)); x["why"] = x["why"] or no.get(p, "")
+            if s.fast is not None and s.fast[p]:
+                x.update(stands=True, why="it stands where an earlier night laid it")
+            elif s.fast is not None and s.on[p]:
+                T = s.T; x["on_them"] = bool((((T["pa"] == p) & s.fast[T["pb"]]) | ((T["pb"] == p) & s.fast[T["pa"]])).any())
         L = [x for x in F["parts"] if x["proof"]]; name = lambda x: f"{x['walk']} part {x['part']}"  # noqa: E731
-        for q in range(0, len(L), 3):
+        many = 3 if s.fast is None else 2; tell = lambda x, d: "" if s.fast is None else f", a fifth of it sure to no better than {d['sure80']:.1f} an axis" + ("" if not x["kept"] else ": LAID ON THEM" if x["on_them"] else ": LAID BESIDE THEM, by others laid tonight")  # noqa: E731
+        for q in range(0, len(L), many):
             say(("IS EACH PART BETTER PLACED THAN TODAY? By what no solve had seen: " if not q else "  ") + "; ".join(
                 f"{name(x)}: " + (f"{d['bunches']} bunches of photo ties from {d['places']} places stand {d['after']:.1f} in off (today {d['today']:.1f}), nearer on {100 * d['better']:.0f}%" if d["bunches"] else "no photo tie to another walk")
-                + (f", {d['walls'][0]:,} upright pairs {d['walls'][1]:.1f} ({d['walls'][2]:.1f})" if d["walls"][0] else "") + f"; the halves {d['halves']:.1f} in apart" + ("" if x["kept"] else f": KEEPS TODAY'S ({x['why']})") for x in L[q:q + 3] for d in (x["proof"],)) + ".")
-        half = F.pop("trials")[2]
+                + (f", {d['walls'][0]:,} upright pairs {d['walls'][1]:.1f} ({d['walls'][2]:.1f})" if d["walls"][0] else "") + f"; the halves {d['halves']:.1f} in apart" + tell(x, d) + ("" if x["kept"] else f": KEEPS TODAY'S ({x['why']})") for x in L[q:q + many] for d in (x["proof"],)) + ".")
+        _, Q, half = F.pop("trials")
         if not s.on.any():
             say("NO PART IS SHOWN TO BE BETTER PLACED THAN TODAY: nothing is moved."); F["why"] = "no part is shown to be better placed than today"; F["share_in"] = 0.; del F["ties"]; return s, F
         if no:                                             # the others by themselves
-            was = s.C.copy(); s.run(AGAIN, keep=True); sd = s.sure() * F["said_times"]; m = s.on[s.p]; F["without_them_in"] = cuts(rigid(was[m, :2], s.C[m, :2], rounds=1)[2], (50, 95))
-        F["share_in"] = round(float(secs[s.on].sum() / max(1, secs.sum())), 3); thin = held_by(s, sd); F["halves_in"] = cuts(half[s.on[s.p]], (50, 95))
+            was = s.C.copy(); s.run(AGAIN, keep=True); sd = s.sure() * F["said_times"]; m = s.freed(); F["without_them_in"] = cuts(rigid(was[m, :2], s.C[m, :2], rounds=1)[2] if s.fast is None else np.linalg.norm((was - s.C)[m, :2], axis=1), (50, 95))
+        F["share_in"] = round(float(secs[s.on].sum() / max(1, secs.sum())), 3); thin = held_by(s, sd); F["halves_in"] = cuts(half[s.freed()], (50, 95))
+        if s.T and len(Q[4]):                              # (join chooses between two roads by it: the walks' middle and worst fifth on the map each would leave)
+            g = Q[4].astype(int); s.would = np.percentile(np.where(s.on[s.T["pa"][g]] & s.on[s.T["pb"][g]], Q[0], Q[2]), [50, 80]) * IN
+            z = s.T["todayz"][g]; k = np.isfinite(z); s.would_up = (float(np.median(np.where(s.on[s.T["pa"][g]] & s.on[s.T["pb"][g]], Q[3], z)[k])) * IN, float(np.median(z[k])) * IN, int(k.sum())) if k.any() else None
+        if s.fast is not None:                             # (share_in: what stands counts, being as well placed as what is moved; one new walk of ten would else never be a third of the walking.) And what the MAP would have: a tie of a part left where it was stands as today
+            g = Q[4].astype(int); F["stands_in"] = round(float(secs[s.on & s.fast].sum() / max(1, secs.sum())), 3); F["held_out_photos"]["would"] = cuts(np.where(s.on[s.T["pa"][g]] & s.on[s.T["pb"][g]], Q[0], Q[2])); F["held_out_photos"]["height"] = s.would_up and [round(v, 2) for v in s.would_up]
     F["sizes"] = {n: round(math.exp(a - b), 5) for n, a, b in zip(names, s.ls, s.ls0)}
     s.anchor(); F["zero"] = s.zero; s.sd = sd; X, _, N = s.put(np.arange(len(S["t"]))); before, na = s.passes(*maps); after, nb = s.passes(X, N)
     F["ground_passes"] = dict(before=cuts(before), after=cuts(after), squares=[na, nb])
@@ -1174,14 +1318,16 @@ def windows(s, i):
     W, K, old, rows = s.W[i], s.K, onref(s.W[i]), []
     r5 = lambda v: round(float(v), 5)      # noqa: E731
     on = [p for p, x in enumerate(s.parts) if x["w"] == i and s.on[p]]
-    if not on:
-        return dict(old, out=True)                         # none of it is in: today's file as it is
+    if not on or (s.fast is not None and s.fast[on].all()):
+        return dict(old, out=True)                         # none of it is in, or all of it that is stands: today's file as it is
     for p, x in enumerate(s.parts):
         if x["w"] != i or not len(x["r"]):
             continue
         r = x["r"]; od, t = W["odo"][r], W["t"][r]
         if not s.on[p]:
             rows.append((od, as_today(s, p, on, old))); continue
+        if s.fast is not None and s.fast[p]:
+            rows.append((od, as_it_stands(od, old))); continue
         k = np.floor((od - od[0]) / K["every"]).astype(int); f = np.clip((t - x["a"]) / max(x["b"] - x["a"], 1e-6) * (x["m"] - 1), 0, x["m"] - 1 - 1e-9)
         j = np.floor(f).astype(int); f = f - j; j = j + x["o"]; g = f[:, None]
         y = s.y[j] * (1 - f) + s.y[j + 1] * f; S = math.exp(s.ls[i]); c0 = s.cs[j] * (1 - g) + s.cs[j + 1] * g; C = s.C[j] * (1 - g) + s.C[j + 1] * g
@@ -1207,6 +1353,19 @@ def windows(s, i):
     return dict(v=1, by="the walks together", zero=s.zero, held=True, reachM=30, windows=out, fallback=old.get("fallback"))
 
 
+def as_it_stands(od, old):
+    """A part that stands, in a walk of which another part is laid tonight: its own windows of the earlier night, word for word. (as_today asks again every half metre and at every change: near enough for a part no one
+    vouches for, but a few samples at an edge took the window beside theirs, 1.5 in, and what stands is not to creep night after night.) Where the window that serves an end lies past it, the change is put where it is today"""
+    w = old["windows"]; c = np.array([v["c"] for v in w]); a, b = float(od[0]), float(od[-1]); k = np.unique(np.abs(od[:, None] - c).argmin(1)); inside = [i for i in k if a - .2 <= c[i] <= b + .2]; out = [dict(w[i]) for i in inside]
+    for i, end, j, way in ((k[0], a, k[min(1, len(k) - 1)], 1), (k[-1], b, k[max(0, len(k) - 2)], -1)):
+        if i in inside:
+            continue
+        half = (c[i] + c[j]) / 2; out.append(dict(w[i], c=end))
+        if i != j:
+            out += [dict(w[i], c=half - .01 * way), dict(w[j], c=half + .01 * way)]
+    return sorted(out, key=lambda v: v["c"])
+
+
 def as_today(s, p, on, old):
     """A part that is out, in a walk of which another part is in: today's own placing of it, stretch by stretch, so that the nearest window is the one it is
     today. Its HEIGHT is the exception: today a walk has one, the update's to set; so it goes up or down with the walk's nearest part that is in. What
@@ -1223,6 +1382,10 @@ def as_today(s, p, on, old):
         k = x["o"]; M[:] = [y0[k], *(C0[k, :2] - spin(s.cs[k, :2] * math.exp(ls0[x["w"]]), y0[k])), math.exp(ls0[x["w"]])]
     elif not ok.all():
         M = M[np.flatnonzero(ok)[np.abs(o[:, None] - o[ok]).argmin(1)]]
+    # THE SAME FOR A WALK AN EARLIER NIGHT GAVE ITS HEIGHTS (2026-12-25, with the word join): kept as they were they are over that night's zero, and the file says tonight's: on a made-up lot one part came to -0.2 in and the
+    # other stayed 22.1 up, on the list of the laid. Over the same zero only where the part beside it is let go for its height and this one hangs on it: never laid itself (its height came from that one), or let go for the same
+    if up is not None and joining() and ((old.get("zero") or 0) != (s.zero or 0) or near in s.tall and (s.was is None or not s.was[p] or p in s.tall)):
+        up = np.round(up + float(np.median(s.C[n, 2] - s.cs[n, 2] * math.exp(s.ls[x["w"]]) - heights(W, s.odo[n]))), 5)
     ow = [w for w in old.get("windows") or []] if old.get("by") == "the walks together" else []; oc = np.array([w["c"] for w in ow], float)      # (laid on an earlier night: as sure as it was then)
     st = np.r_[0, np.flatnonzero(np.abs(np.diff(np.c_[M, up if up is not None else 0 * o], axis=0)).max(1) > 1e-9) + 1, len(o)]
     for i, j in zip(st[:-1], st[1:]):
@@ -1308,7 +1471,8 @@ def run(out, walks, K, lidar=None, anyway=False, say=say, ties=None):
     said = F.get("why"); said = "; ".join(said) if isinstance(said, list) else said or ""
     if F["believe"]:
         h, u = F.get("held_out_photos"), F["held_out_upright"]; h = h if h and h["n"] >= 60 else None; u = h or u; out_ = [f"{x['walk']} part {x['part']}" for x in F["parts"] if not x["kept"]]
-        say(f"BELIEVE IT: {'photo ties' if h else 'things'} the solve never saw stand {u['after'][0]:.1f} in from one another where they stood {u['maps'][0]:.1f} on today's maps, the two halves of the lot agree within {F['halves_in'][0]:.1f} in, and {100 * F['share_in']:.0f}% of the walking is shown to be better placed than today and is moved"
+        say(f"BELIEVE IT: {'photo ties' if h else 'things'} the solve never saw stand {u['after'][0]:.1f} in from one another where they stood {u['maps'][0]:.1f} on today's maps, the two halves of the lot agree within {F['halves_in'][0]:.1f} in, and " + (f"{100 * F['share_in']:.0f}% of the walking is shown to be better placed than today and is moved" if "stands_in" not in F
+                                                                      else f"{100 * F['stands_in']:.0f}% of the walking stands where an earlier night laid it and {100 * (F['share_in'] - F['stands_in']):.0f}% more is laid on it: " + ", ".join(f"{x['walk']} part {x['part']}" for x in F["parts"] if x["kept"] and not x.get("stands")))
             + (f" (left as today: {', '.join(out_)})" if out_ else "") + ". What it cannot say: a bend that every walk shares, and the size of them all.")
     else:
         say(f"DO NOT BELIEVE IT: {said}. " + ("Written all the same (--anyway)." if anyway and "ties" in F else "The walks keep today's placing (graph-<walk>.json is today's); what was solved is in refused-<walk>.json." if "ties" in F else "The walks keep today's placing."))
@@ -1506,6 +1670,95 @@ def _faults(D, W, Z, many, K, truth, tr, old):
     json.dump(old[0], open(f"{d}/onref.json", "w")); run(f"{D}/g", [(d, None)], K, say=quiet); assert json.load(open(f"{D}/g/graph-f.json")) == dict(old[0], refused=True)
 
 
+def _half_laid(D, seed, n, spots, laid=4, new=2, off=2.):
+    """A map half laid, as the first lot was on 2026-12-25: `laid` walks where an earlier night put them (right to a slow `off` in an axis, their files as windows() writes them), `new` that no night laid, on the bent
+    map; few shapes, and n photo ties in a few round places of 10 ft. -> K, the walks as read, the ties, the truth, the tracks"""
+    r = np.random.default_rng(seed); lot = _lot(r); ph = r.uniform(0, 6.28, 4); N = laid + new; size = 1 + np.array([3, -2, 0, 2, -1, 1])[:N] / 1000; raw = [f"{D}/raw-{i + 1}" for i in range(N)]
+    bend = lambda p: 24 / IN * np.stack([np.sin(p[:, 0] / 6 + ph[0]) * np.cos(p[:, 1] / 7 + ph[1]), np.sin(p[:, 1] / 6.5 + ph[2]) * np.cos(p[:, 0] / 8 + ph[3])], 1)  # noqa: E731
+    K = dict(KNOBS, bend=0., wander=.65, turn=.14, today=15.); truth = [_walk(d, lot, 10 * seed + i, bend, jumps=(260.,) if i in (1, 4) else (), size=size[i]) for i, d in enumerate(raw)]; tr = [_track(d) for d in raw]; W = [read_walk(d, None, K) for d in raw]; g = np.random.default_rng(seed + 99)
+    for x in W:
+        k = ~x["S"]["up"] | (g.uniform(size=len(x["S"]["t"])) < .12); x["S"] = {a: v[k] for a, v in x["S"].items()}
+    at = lambda i, q: (np.array([np.interp(q, truth[i][0], truth[i][1][:, k]) for k in range(3)]), np.array([np.interp(q, tr[i][0], tr[i][2][:, k]) for k in range(3)]), float(np.interp(q, truth[i][0], np.broadcast_to(truth[i][2], len(truth[i][0])))))  # noqa: E731
+    A = np.concatenate([x[1][::50, :2] for x in truth]); A = A[g.choice(len(A), spots, replace=False)]; Q = {k: [] for k in ("wa", "wb", "ta", "tb", "Pa", "Pb", "turn", "sd", "today")}
+    while len(Q["wa"]) < n:
+        i, j = g.choice(N, 2, replace=False); p = g.uniform(5, 350); a = at(i, p)[0]; d = np.linalg.norm(truth[j][1][:, :2] - a[:2], axis=1); u = int(d.argmin())
+        if np.linalg.norm(A - a[:2], axis=1).min() > 3 or d[u] > 1.5:
+            continue
+        for h in range(3):                                 # (three of one spell)
+            q = float(truth[j][0][u]); (X, ca, ya), (B, cb, yb) = at(i, p + 1.1 * h), at(j, q); Y = X + np.r_[g.uniform(-2, 2, 2), -1.]; e = np.r_[g.normal(0, 1.2 / IN, 2), g.normal(0, .4 / IN)] + (g.uniform() < .04) * np.r_[g.normal(0, .5, 2), 0]
+            for k, v in zip(Q, (i, j, p + 1.1 * h, q, ca + np.r_[spin((Y - X)[:2], -ya), Y[2] - X[2]], cb + np.r_[spin((Y + e - B)[:2], -yb), (Y + e - B)[2]], wrap(ya - yb) + g.normal(0, .01), [1.3 / IN, .7 / IN, .011], .4)):
+                Q[k].append(v)
+    g = np.random.default_rng(77)
+    for i in range(laid):
+        T, odo, cs = tr[i]; t, X, th = truth[i]; m = len(T); Y = np.stack([np.interp(T, t, X[:, k]) for k in range(3)], 1) + np.stack([_slow(g, m, .2, q / IN, 60.) for q in (off, off, off / 3)], 1); y = np.interp(T, t, np.broadcast_to(th, len(t))); w = []
+        for c in np.arange(0, odo[-1] + 1, 2.):
+            k = np.abs(odo - c) <= 1.
+            if k.any():
+                a = float(np.median(y[k])); d = np.median(Y[k, :2] - spin(cs[k, :2] * size[i], a), 0); w.append(dict(c=float(c), M=dict(theta=float(wrap(a)), tx=float(d[0]), ty=float(d[1]), s=float(size[i])), up=float(np.median(Y[k, 2] - cs[k, 2] * size[i])), t=float(T[k][0]), sd=.05))
+        for b in np.interp(W[i]["bounds"][:1], T, odo):    # (its second part was left where the map had it, as that night's file says it)
+            w = [v for v in w if v["c"] < b - .2] + [dict(v, up=w[0]["up"], t=0., sd=None) for v in onref(raw[i])["windows"] if v["c"] > b + .2]
+        json.dump(dict(v=1, by="the walks together", zero=1234, held=True, reachM=30, windows=w, fallback=None), open(f"{raw[i]}/onref.json", "w"))
+    return K, W, {k: np.array(v) for k, v in Q.items()} | dict(walks=np.array([x["id"] for x in W])), truth, tr
+
+
+def _join_selftest(D):
+    """THE WORD join (2026-12-25), on a map half laid as the first lot's was: four walks laid 2 to 3 in right, two never laid 13 to 15 in out, and what is laid cannot be bettered"""
+    word = os.environ.get("TUNE_NEW"); quiet = lambda s_: None  # noqa: E731
+    K, W, Z, truth, tr = _half_laid(D, 32, 240, 6); K = dict(K, folds=3); began = [onref(x) for x in W]; mid = lambda o: np.array([np.median(e) for e in _off(o, truth, tr)[0]])  # noqa: E731
+    put = lambda o: [json.dump(x, open(f"{w['raw']}/onref.json", "w")) for w, x in zip(W, o)]  # noqa: E731
+
+    def night(join, now, ties, log=quiet):
+        """One map update: what the walks' files are after it"""
+        put(now); os.environ["TUNE_NEW"] = "join" if join else ""; s, F = together(W, K, log, ties=ties)
+        if not F["believe"]:
+            return now, F, s
+        return [a if b.get("out") else b for a, b in zip(now, (windows(s, i) for i in range(len(W))))], F, s
+
+    def high(o):
+        """How much too high each walk stands on the map's own zero, its middle, and of the two-part laid walk (the second) each part: inches"""
+        Z_ = [(_read(j, odo, cs)[:, 2] - np.interp(T, t, X[:, 2])) * IN for j, (t, X, _), (T, odo, cs) in zip(o, truth, tr)]; b = W[1]["bounds"][0]; T = tr[1][0]; return np.array([np.median(z) for z in Z_]), np.median(Z_[1][T < b]), np.median(Z_[1][T > b])
+
+    def slid(walk, by):
+        """The ties, every spot of that walk's seen `by` (east, north, m) further on: a look-alike row of posts beside the right one"""
+        Y = {k: v.copy() for k, v in Z.items()}
+        for e in "ab":
+            m = np.flatnonzero((Z["w" + e] == walk) & (Z["wa"] != Z["wb"])); Y["P" + e][m, :2] += spin(np.tile(by, (len(m), 1)), -np.interp(Z["t" + e][m], truth[walk][0], np.broadcast_to(truth[walk][2], len(truth[walk][0]))))
+        return Y
+    try:
+        # a. THE FAULT: off, nothing moves
+        was = mid(began); assert was[:4].max() < 3.5 and was[4:].min() > 12, was
+        got, F, _ = night(False, began, Z); assert not F["believe"] and all(x is y for x, y in zip(got, began)) and "stands_in" not in F, (F["believe"], F["why"])
+        # b. ON: the two come in, what was laid is left to a hair, its file untouched; of the walk laid in one part only, that part's windows are word for word. One zero, and the heights right over it
+        said = []; laid, F, s = night(True, began, Z, said.append); now = mid(laid); up = np.percentile(np.abs(_off(laid, truth, tr)[1]), [50, 95])
+        assert F["believe"] and now[4:].max() < 4 and np.abs(now[:4] - was[:4]).max() < .5, (F["why"], was, now)
+        assert sum(x is y for x, y in zip(laid, began)) >= 3 and all(b in laid[i]["windows"] for i in range(4) for b in began[i]["windows"] if b["sd"] is not None), [x is y for x, y in zip(laid, began)]
+        assert {x["zero"] for x in laid} == {1234} and up[0] < 1 and up[1] < 4 and F["share_in"] > SHARE and 0 < F["stands_in"] < F["share_in"], (up, F["share_in"], F.get("stands_in"))
+        assert all(x.get("stands") or x["proof"] for x in F["parts"] if x["kept"]) and any("LAID ON THEM" in m for m in said) and max(len(m) for m in said) < 890 and not any(k in " ".join(said) for k in ("theta", "tx", "lng"))
+        # (lay-walks.sh shows 700 letters of a line, and a walk's name has 13 figures where these have one)
+        q = [len(re.sub(r"\b[1-6](?= (?:part \d|STANDS|is laid|:))", "1" * 13, m)) for m in said if "EARLIER NIGHT LAID" in m or "LAID ON THEM" in m]; assert q and max(q) <= 700, q
+        # c. FIVE UPDATES MORE WITH NOTHING NEW (each night's ties a little other): not one file changes
+        g = np.random.default_rng(5); n = len(Z["wa"])
+        for _ in range(5):
+            k = g.uniform(size=n) < .85; Y = {a: v if a == "walks" else v[k].copy() for a, v in Z.items()}; Y["Pb"][:, :2] += g.normal(0, .4 / IN, (int(k.sum()), 2)); q, F, _ = night(True, laid, Y)
+            assert all(x is y for x, y in zip(q, laid)), (F["why"], mid(q) - mid(laid))
+        # d. A WALK TIED TO A LOOK-ALIKE ROW 4 FT OFF is not laid; the other one is all the same, and nothing that stands moves
+        q, F, _ = night(True, began, slid(4, np.array([.8, -.6]) * 48 / IN)); e = mid(q); assert q[4] is began[4] and e[5] < 4 and np.abs(e[:4] - was[:4]).max() < .5, (e, F["why"])
+        # e. LAID WRONG ON AN EARLIER NIGHT, 8 in: what stands speaks against it, and it is laid again right
+        bad = json.loads(json.dumps(began)); [v["M"].update(tx=v["M"]["tx"] + 6.4 / IN, ty=v["M"]["ty"] - 4.8 / IN) for v in bad[2]["windows"]]
+        q, F, _ = night(True, bad, Z); e, b = mid(q), mid(bad); assert b[2] > 4.5 and e[2] < 3 and e[4:].max() < 4 and np.abs(e[[0, 1, 3]] - b[[0, 1, 3]]).max() < 1, (b, e)
+        # f. LAID TOO HIGH ON AN EARLIER NIGHT, 5.5 in, and right across the ground: it does not stand, and none is levelled on it (by the 6 in bar it stood, and drew the four others up 3 to 3.5 in, on this lot with ties in more places: the same walks)
+        os.makedirs(f"{D}/more"); Z2 = _half_laid(f"{D}/more", 32, 700, 16)[2]; bad = json.loads(json.dumps(began)); [v.update(up=v["up"] + 5.5 / IN) for v in bad[2]["windows"]]; said = []
+        q, F, s = night(True, bad, Z2, said.append); e, b = high(q)[0], high(bad)[0]; assert F["believe"] and b[2] > 4.5 and np.abs(np.delete(e, 2)).max() < 1 and mid(q)[4:].max() < 4 and any("against its HEIGHT" in m for m in said), (b, e, F["why"])
+        # g. A LAID WALK OF TWO PARTS OVER ANOTHER ZERO, 25 in up, one part of it laid and the other left: the left one goes down with it, for the file says one zero
+        bad = json.loads(json.dumps(began)); bad[1]["zero"] = 999; [v.update(up=v["up"] + 25 / IN) for v in bad[1]["windows"]]
+        q, F, _ = night(True, bad, Z); (_, a0, a1), (_, b0, b1) = high(bad), high(q); assert q[1] is not bad[1] and q[1]["zero"] == 1234 and abs(b0) < 1 and abs((b1 - b0) - (a1 - a0)) < 1 and a1 > 20, (a0, a1, b0, b1, F["why"])
+        # (and an answer whose held-out ties stand worse in height than today is not taken)
+        F = dict(share_in=1.); s.would_up = (3., 1., 99); assert any("height" in x for x in doubts(s, F, [], [])); s.would_up = (2., 1., 99); assert not doubts(s, F, [], []); s.would_up = None; assert not doubts(s, F, [], [])
+    finally:
+        put(began); os.environ.pop("TUNE_NEW", None) if word is None else os.environ.update(TUNE_NEW=word)
+    return was, now
+
+
 def selftest():
     import tempfile
     t0 = time.time(); K = dict(KNOBS, folds=3); r = np.random.default_rng(4); lot = _lot(r); ph = r.uniform(0, 6.28, 4); quiet = lambda s: None  # noqa: E731
@@ -1609,6 +1862,8 @@ def selftest():
         now9 = float(np.nanpercentile(np.concatenate([np.linalg.norm(y.now[y.w == i, :2] - np.stack([np.interp(y.t[y.w == i], truth[i][0], truth[i][1][:, c]) for c in (0, 1)], 1), axis=1)[y.t[y.w == i] > 220] * IN for i in range(4)]), 80))
         print(f"  9. ties near the beginning only, 80% off there and past them: {E9[0.][0]:.1f} and {E9[0.][1]:.1f} in, held loosely to today {E9[15.][0]:.1f} and {E9[15.][1]:.1f} (today's own {now9:.1f}); {time.time() - t0:.0f} s", flush=True)
         assert E9[15.][1] < E9[0.][1] and E9[15.][1] < 1.15 * now9 and E9[15.][0] < E9[0.][0] + 1.5, (E9, now9)
+    with tempfile.TemporaryDirectory() as D:
+        a, b = _join_selftest(D); print(f"  10. the word join: a map half laid, two walks {a[4]:.1f} and {a[5]:.1f} in off come to {b[4]:.1f} and {b[5]:.1f}, what was laid stands at {b[:4].max():.1f} and better; {time.time() - t0:.0f} s", flush=True)
     print("walk_graph: ok")
 
 

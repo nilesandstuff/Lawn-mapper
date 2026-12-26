@@ -7,7 +7,16 @@
 walked at each second). A photo tie (photo_ties.py) is one spot of the lot seen from two walks: how far apart the two stand on the map is how far the
 placing is wrong about them, together. Neither way ever saw a tie, so both may be judged by all of them. Only ties BOTH ways place are counted, so that a way does
 not win by leaving out what it does badly; how many each places is said beside. On the plan, in inches; nothing of where.
+Where the FIRST way is the walks' own laying (the live map), its ties are told apart by whether it had both their ends laid (it saw those: a test that leans to it), one, or none (it used none of these at the end: the fair ones).
+OF THE FAIR ONES ONLY THOSE WITH EVERY END LAID BY ONE WAY OR THE OTHER SAY HOW GOOD THE SECOND WAY'S LAYING IS (2026-12-25): a walk put right stands FARTHER from a neighbour that neither way laid, for on the bent map both were out the same way.
+On a made-up lot two walks came from 14 in to 2.4 and the fair ties' worst twentieth went from 27.5 to 29.8 in by two to four such ties. Those are said apart.
+
+  ... --keep <far.npz>          how far apart each tie stands, by each way, and which of these it is: kept to be put together with another share's
+  ... --had <ties.npz>          the ties the second way WAS given: of the kept-back ones, those of a spell of 10 s it had other ties of are told from the rest (the tiles are 18 ft, and a spell may see over the edge of one)
+  python -I scan/tools/tie_plans.py pool <far.npz> ...      the shares put together, tie by tie
+  python -I scan/tools/tie_plans.py became <graph folder> <walk> ...      what a laying from the live map made of it: which walks it left as they were, which it laid; and a mark of what it began from and was judged by
 """
+import hashlib
 import json
 import os
 import sys
@@ -63,7 +72,70 @@ def left_at(plan, odo):
     return sd[np.abs(np.asarray(odo, float)[:, None] - c).argmin(1)]
 
 
-def main(ties, top, names, ids):
+def ends_left(Z, all_, top, n, ids):
+    """for each tie's two ends, whether way n LEFT that end where it was (left_at) -> (2, ties) bools, and whether any walk of it is laid at all"""
+    L, laid = np.ones((2, len(Z["wa"])), bool), False
+    for i, x in enumerate(all_):
+        f = os.path.join(top, f"plan-{n}", x, "onref.json")
+        if x not in ids or not os.path.isfile(f) or json.load(open(f)).get("by") != "the walks together":
+            continue
+        laid = True
+        for k, side in enumerate("ab"):
+            m = Z[f"w{side}"] == i
+            if m.any():
+                L[k][m] = left_at(os.path.join(top, f"plan-{n}", x), odo_at(os.path.join(top, f"raw-{x}"), Z[f"t{side}"][m]))
+    return L, laid
+
+
+def kinds(Z, F, L, had=None):
+    """What each tie is -> dict of (ties,): kind (0 both ends laid by the first way, 1 one, 2 none), out (an end laid by NEITHER way), spell (a number for the two walks and the 10 s of the first), had (the second way was
+    given another tie of the same two walks within 10 s on both; -1 not asked)"""
+    _, spell = np.unique(np.stack([Z["wa"], Z["wb"], np.floor(Z["ta"] / 10)], 1), axis=0, return_inverse=True); q = dict(kind=F.sum(0), out=(F & L).any(0), spell=spell.ravel(), had=np.full(len(Z["wa"]), -1))
+    if had is not None:
+        T = np.load(had); name = [str(x) for x in Z["walks"]]; to = np.array([name.index(str(x)) if str(x) in name else -1 for x in T["walks"]]); a, b = to[T["wa"]], to[T["wb"]]; near = lambda x, y: np.abs(x - y) < 10  # noqa: E731
+        q["had"] = np.array([((a == i) & (b == j) & near(T["ta"], u) & near(T["tb"], v) | (a == j) & (b == i) & near(T["ta"], v) & near(T["tb"], u)).any() for i, j, u, v in zip(Z["wa"], Z["wb"], Z["ta"], Z["tb"])], int)
+    return q
+
+
+def by_ends(names, D, q):
+    """The ties by how many of their ends the first way had laid; and of the fair ones those the second way's laying is to be judged by"""
+    a, b = names[:2]; tell = lambda nm, m, pre="  ties with ": print(f"{pre}{nm}: {m.sum()}; " + "; ".join(f"{n} {spread(D[n][m])}" for n in names)); kind, fair = q["kind"], q["kind"] > 0; ask = fair & ~q["out"]  # noqa: E731
+    tell(f"BOTH ends laid by {a} (it saw these: no fair test)", kind == 0); tell(f"ONE end laid by {a}", kind == 1); tell(f"NO end laid by {a}", kind == 2); tell(f"an end {a} NEVER LAID, the two before together: THE FAIR ONES", fair)
+    tell("an end NEITHER laid (it says nothing of the laying: what is put right stands off a neighbour that is not)", fair & q["out"], "    of those, "); tell(f"every end laid by {a} or by {b}: THE ONES THE RULE ASKS", ask, "    of those, ")
+    if ask.any():
+        d = np.array([np.median((D[b] - D[a])[ask & (q["spell"] == k)]) for k in np.unique(q["spell"][ask])]); print(f"      by spells of 10 s with one other walk ({len(d)}): {b} nearer by an inch or more in {100 * np.mean(d < -1):.0f}%, farther in {100 * np.mean(d > 1):.0f}%")
+    if (q["had"][ask] >= 0).any():
+        tell("of a spell the laying had other ties of", ask & (q["had"] == 1), "      "); tell("of no spell the laying had a tie of", ask & (q["had"] == 0), "      ")
+
+
+def spread(v):
+    return "/".join(f"{x:.1f}" for x in np.percentile(v, [50, 80, 95])) + f" in, over 2 ft {100 * np.mean(v > 24):.0f}%" if len(v) else "none"
+
+
+def pool(files):
+    Q = [np.load(f) for f in files]; names = [str(x) for x in Q[0]["names"]]; D = {n: np.concatenate([q[n] for q in Q]) for n in names}; print(f"THE {len(files)} SHARES PUT TOGETHER, tie by tie: {len(D[names[0]]):,} ties; " + "; ".join(f"{n} {spread(D[n])}" for n in names))
+    q = {k: np.concatenate([x[k] for x in Q]) for k in ("kind", "out", "had")} | dict(spell=np.concatenate([x["spell"] + 1000000 * i for i, x in enumerate(Q)])); by_ends(names, D, q); return names, D, q
+
+
+def became(graph, ids):
+    """One laying kept by the bench (tune-measure.sh lay start=live): graph-<walk>.json what it made, start-<walk>.json what it began from"""
+    r = lambda n: json.load(open(os.path.join(graph, n))) if os.path.isfile(os.path.join(graph, n)) else None; G = r("graph.json") or {}; by = "the walks together"; same = lambda x: {k: v for k, v in x.items() if k not in ("out", "refused")}  # noqa: E731
+    W = {i: (r(f"start-{i}.json"), r(f"graph-{i}.json")) for i in ids}; W = {i: x for i, x in W.items() if x[0] and x[1]}
+    if not W:
+        return
+    stood = {i for i, (a, b) in W.items() if same(a) == same(b)}; laid = {i for i in W if W[i][0].get("by") == by}
+    if G.get("believe") is not True or len(stood) == len(W):
+        print(f"  STOOD DOWN: laid is live, all {len(W)} walks. Why: {'; '.join(f'{k}: ' + (', '.join(v) if isinstance(v, list) else str(v)) for k, v in (G.get('stood_down') or dict(why=G.get('why'))).items())[:300]}")
+    else:
+        print(f"  BELIEVED: {len(stood & laid)} walks stand as an earlier night laid them, {len(laid - stood)} of those are laid again, {len(set(W) - laid - stood)} never laid are laid now, {len(stood - laid)} stay where the map had them.")
+    # (a run and its control are set beside one another only where these are the same: the ties by which walks and when, for the tying itself is not the same to the last figure from run to run)
+    m = hashlib.sha1(json.dumps([[i, W[i][0]["windows"]] for i in sorted(W)]).encode()).hexdigest()[:8]; f = os.path.join(graph, "back.npz"); t = "none"
+    if os.path.isfile(f):
+        Z = np.load(f); w = [str(x) for x in Z["walks"]]; t = f"{len(Z['wa'])} ties, " + hashlib.sha1(json.dumps(sorted([w[a], w[b], round(float(u)), round(float(v))] for a, b, u, v in zip(Z["wa"], Z["wb"], Z["ta"], Z["tb"]))).encode()).hexdigest()[:8]
+    print(f"  Began from {len(W)} walks, mark {m}; judged by {t}. (A control is this one's only where both marks are the same.)")
+
+
+def main(ties, top, names, ids, keep=None, had=None):
     Z = np.load(ties); all_ = [str(x) for x in Z["walks"]]; D = {}; two = Z["wa"] != Z["wb"]
     for n in names:
         e = {}
@@ -76,7 +148,7 @@ def main(ties, top, names, ids):
             e[side] = out
         D[n] = np.hypot(*(e["a"] - e["b"]).T) * IN
     both = two & np.all([np.isfinite(D[n]) for n in names], 0)
-    q = lambda v: "/".join(f"{x:.1f}" for x in np.percentile(v, [50, 80, 95])) + f" in, over 2 ft {100 * np.mean(v > 24):.0f}%" if len(v) else "none"  # noqa: E731
+    q = spread
     print(f"SPOTS SEEN ON TWO WALKS, HOW FAR APART EACH WAY PUTS THEM: {both.sum():,} placed both ways of {two.sum():,}")
     for n in names:
         print(f"  {n}: places {np.isfinite(D[n][two]).sum():,}; apart {q(D[n][both])} (50 / 80 / 95%)")
@@ -86,19 +158,15 @@ def main(ties, top, names, ids):
             print(f"  walk {x}: {m.sum()} ties; " + "; ".join(f"{n} {q(D[n][m])}" for n in names))
     for x in ids if len(names) > 1 else ():
         print(f"  walk {x}, how far {names[1]} lies from {names[0]}, ft, every 25 ft walked: {along(top, names, x)}")
-    L, laid = np.ones((2, len(Z["wa"])), bool), False
-    for i, x in enumerate(all_):
-        f = os.path.join(top, f"plan-{names[-1]}", x, "onref.json")
-        if x not in ids or not os.path.isfile(f) or json.load(open(f)).get("by") != "the walks together":
-            continue
-        laid = True
-        for k, side in enumerate("ab"):
-            m = Z[f"w{side}"] == i
-            if m.any():
-                L[k][m] = left_at(os.path.join(top, f"plan-{names[-1]}", x), odo_at(os.path.join(top, f"raw-{x}"), Z[f"t{side}"][m]))
+    L, laid = ends_left(Z, all_, top, names[-1], ids)
     if laid:
         for nm, m in (("both moved (the laying saw these: no proof)", ~L[0] & ~L[1]), ("one moved and one left (it used none of these at the end)", L[0] ^ L[1]), ("neither moved", L[0] & L[1])):
             m = m & both; print(f"  ties with {nm}: {m.sum()}; " + "; ".join(f"{n} {q(D[n][m])}" for n in names))
+    F, first = ends_left(Z, all_, top, names[0], ids) if len(names) > 1 else (L, False); k = {a: v[both] for a, v in kinds(Z, F, L, had).items()}
+    if first:
+        by_ends(names, {n: D[n][both] for n in names}, k)
+    if keep:
+        np.savez_compressed(keep, names=np.array(names), **k, **{n: D[n][both] for n in names})
     sh = np.full((2, len(Z["wa"])), np.nan)
     for k, side in enumerate("ab"):
         for i, x in enumerate(all_):
@@ -116,4 +184,7 @@ def main(ties, top, names, ids):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3].split(","), sys.argv[4:])
+    a, more = sys.argv[1:], {}
+    while a[-2:-1] and a[-2] in ("--keep", "--had"):
+        more[a[-2][2:]] = a[-1]; a = a[:-2]
+    pool(a[1:]) if a[0] == "pool" else became(a[1], a[2:]) if a[0] == "became" else main(a[0], a[1], a[2].split(","), a[3:], **more)

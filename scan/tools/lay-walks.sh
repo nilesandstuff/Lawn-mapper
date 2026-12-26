@@ -14,13 +14,13 @@
 #   4. <work>/laid.txt names the walks that stand by this step's placing, tonight's or an earlier night's, over ONE height (ground-fix.mjs --laid),
 #      and <work>/ref.bin is the phone's reference made from them (reference-laid.mjs), sent by S4 once the maps are kept.
 #
-# LAY_DRY=1: nothing is read from an earlier night or kept (the bench). LAY_FRESH=yes: an earlier night's placing is not started from.
+# LAY_DRY=1: nothing is read from an earlier night or kept (the bench; its start=live puts the earlier night's file itself where step 1 below looks for it, <work>/was-<walk>/onref-laid.json). LAY_FRESH=yes: an earlier night's placing is not started from.
 # The log: the tools' own lines (counts, inches, shares).
 set -uo pipefail
 export WORK="$1"; shift; mkdir -p "$WORK"; rm -f "$WORK/laid.txt" "$WORK/ref.bin"; ALL=("$@")
 # the way tune_lag.py finds a walk's depth frames: count it up when that changes, and every walk is done again
 export LAG=lag-1.npz MENDED=mend-grids-1.tar
-SEE="THE PHOTOS|UPRIGHT|, GROUND|HALVES|THE GROUND, one|LEFT OUT|KEEPS TODAY|BELIEVE|Error|Traceback|OUT \\("
+SEE="THE PHOTOS|UPRIGHT|, GROUND|HALVES|THE GROUND, one|LEFT OUT|KEEPS TODAY|EARLIER NIGHT LAID|LAID ON THEM|LAID BESIDE THEM|BELIEVE|Error|Traceback|OUT \\("
 
 frames() {
   D="$1"; W="${D##*-}"; K="$WORK/k-$W"; mkdir -p "$K"
@@ -103,6 +103,8 @@ solve() { # <name> <knobs...>
   local N="$1"; shift; echo "THE PHONE'S PATH HELD $N ($*):"
   timeout 60m python -I scan/tools/walk_graph.py "$WORK/graph-$N" "${G[@]}" --ties "$WORK/ties.npz" "$@" > "$WORK/graph-$N.txt" 2>&1; grep -E "$SEE" "$WORK/graph-$N.txt" | cut -c1-700
 }
+# (TUNE_NEW=join, off, 2026-12-25, docs/TWIN-TUNING.md 6.70: what an earlier night laid and its ties still bear out stands, and the rest is laid on it. A walk all of which stands says "out" in its file: it keeps
+# its onref.json as it is and is still counted among the laid, lay-pick.mjs --take. And the phone's reference takes nothing from a stretch the laying left where it was, reference-laid.mjs)
 # (--today: a moment far from any tie is held loosely to where the map has it, 15 in; without it the first lot refused itself, 6.23)
 solve stiff --bend 3 --wander 0.4 --turn 0.1 --votes 1 --today 15
 solve loose --bend 0 --wander 0.65 --turn 0.14 --votes 1 --today 15

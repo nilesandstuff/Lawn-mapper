@@ -1525,6 +1525,47 @@ THE RULE FAILS, so the first lot's live map stays (ov1, ov11, ov12; HARD), the l
 Rule 2 holds and rule 1 does not. The live one had seen the ties of rule 1, as was said before; the rule stands all the same.
 So bothsay is live and on the first lot does nothing yet: it acts on a walk not laid before. THE CURE LOOKED FOR (word join): what is laid stays as anchors, and what is not is laid on it.
 
+THE WORD join (2026-12-25; walk_graph.py `together`, off; TUNE_NEW=join). In order:
+1. Of what an earlier night laid, a part is asked by TONIGHT'S ties to the others laid, where the map has it: the middle bunch 6 in apart at most in plan and 2 in height, a pair of walks by itself twice that, over the one height most
+   have. The worst is let go first and the rest asked again. (6 in is RIGHT_IN, the bar the file had for "as right as it was"; 2 in was set on made-up lots, the ties being good to 0.7 in height. Neither measured on a real lot.)
+2. All is solved with every part free, as without the word. A laid part this shows nearer, by the proof asked of any part, is let go and laid again: so what could be put right without the word still can.
+3. The rest STANDS, at today's place, height and zero, written out as it was, and what was never laid is laid on it, each part by the bars there were. One let go that then fails stands after all.
+4. SHARE counts what stands with what is laid. Where nothing is believed with it standing and the free solve is, or the free solve would leave the map's walks over 1 in nearer at 80 in 100 (ties held out), the free solve is the answer. An answer whose held-out ties stand worse in
+   height than today's (the middle one, by a quarter and 1 in) is not taken.
+5. A walk over another night's zero of which one part is laid and another left: the left part's heights go with the laid one's, for the file says one zero.
+6. THE PHONE'S REFERENCE takes nothing from a stretch the laying left where it was (reference-laid.mjs; with the word alone, for it changes what the half laid walks of the live maps give it too).
+Nothing here reads the lidar. With the word a part that fails is left out one at a time, the one its ties speak most against first (without it, all that fail at once, as before).
+ON MADE-UP LOTS ONLY (HARD for those, and no more than that; middle miss of each walk against the truth, in). The fault is there: four laid walks 2.3 to 3.1 in right, two never laid 13.8 and 13.9, and nothing moves. 25 lots half laid
+so: without the word 10 move nothing at all; with it, on each of the 10 one of the two comes in to 2 to 4 in, and on 4 of them both (the first one: 3.0 and 2.2; all its walks 3.6 / 13.6 / 27.9 -> 2.5 / 4.1 / 13.9), and the middle
+miss of what was laid changes by less than half an inch. On the other 15 it is as good as without to an inch, or better, but for one (g23), where a walk the free solve laid, 3.0 in, keeps today's 14.3: too few ties of its own.
+A walk tied to a look-alike row 4 ft off is not laid and the one beside it is; a laid walk put 8 in wrong is laid again right; five updates more with nothing new change no file (walk_graph.py --selftest, 10).
+FOUND BY LOOKING FOR WHAT BREAKS IT, AND MENDED (made-up lots, the same night; HARD for those):
+- A laid walk 5.5 in too HIGH stood (one bar of 6 in did for plan and height), and four walks that were right came out 3.0 to 3.5 in too high on it, believed; the next night all of it stood. With the 2 in: the four at 0.1 to 0.2 in, and on
+  two other lots of three the high one itself is laid again, to 0.1 in and better. With no height wrong the same parts stand as before. On the third lot the high one keeps its place AND its height (it fails its own proof), as without the word.
+- Of a walk laid in one part of two the whole went into the phone's reference, 48,235 points of its 155,573 standing 23 in out.
+- A laid walk 25 in up over another zero came down by its laid part alone: -0.2 in, and 22.1 in the other. Now -0.2 and -2.8 (the 2.7 the two parts stood apart before).
+KNOWN TO FOOL IT: what stands is held with its own fault (2 to 4 in, and up to 2 in height), and the new is laid on that. Two groups each right in itself and under 12 in apart both stand. It takes twice as long, near enough. A walk whose
+ties are all 14 in wrong alike is laid 7 to 11 in out with confidence, with the word or without. And the ties kept back lean to the laying by about an inch: a tile is 18 ft, so about three in four of them (made-up lots) are of a spell of
+10 s of which the laying had other ties. The judge prints those apart from the rest.
+
+THE RULE, WRITTEN BEFORE ANY RUN ON A REAL LOT, and written again before any, the first one having thrown out what was right (below). Each walk starts where the live map has it (`lay start=live`), a share of the ties kept back; judged by
+`plans graph=<a>+<b> live=yes`, both shares put together tie by tie. THE FAIR TIES are those kept back with an end the live map NEVER LAID: it used none of them at the end. THE ONES ASKED are the fair ones with every end laid, by live or by this
+run; a tie to a part NEITHER laid says nothing of the laying, for what is put right stands farther from a neighbour that was out the same way. Where a run stands down, laid is live. A run in which a solve did not finish is VOID and is run again.
+1. FIRST LOT, shares 1 and 2 (share 0 holds the one spot with half the ties, and empties it), the ones asked: at 50 in 100 nearer than live by three tenths or more, at 80 nearer by 2 in or more; those over 2 ft apart no more than 3 in 100
+   more than live's; and of the spells of 10 s more nearer by an inch than farther by one.
+2. BOTH LOTS, the ties with both ends laid by live, where there are 20 or more: not farther by over 1 in at 50 or 80, those over 2 ft no more than 3 in 100 more. (Live saw those and this did not: a guard that leans to live, no proof.)
+3. SECOND LOT, shares 0 and 1, all the kept-back ties, and the ones asked where there are 40 or more: not farther than live by over half an inch at 50 or 80, those over 2 ft no more than 3 in 100 more.
+4. AGAINST THE SAME RUNS WITHOUT THE WORD (the controls), read only where both marks `plans` prints (what a run began from, what it was judged by) are the same for the two: by the fair ties of the first lot, not farther at 80 than theirs by
+   over 1 in.
+5. Fewer than 40 asked on the first lot, both shares together: NOT TOLD, and it stays off.
+All of 1 to 4, or it stays off; no number of it is changed after these runs but on a new rule. Then one map update with it (S4 `new: join`, which hands that one word to the laying), read for "STANDS" and "LAID ON THEM", before it is called live.
+That update KEEPS what it lays: `old: join` afterwards turns the way of laying back, not what was laid.
+THE RULE ITSELF TRIED FIRST, on 18 made-up lots half laid with the truth known (each two shares, the judge's own code). The first rule (95 in 100 over all the fair ties, no slack against the controls) failed 5 of 18 where no walk was harmed
+and both or one of the new came in to 2 to 3 in. This one passes all 13 lots it can tell (40 ties asked or more) and says NOT TOLD on 5. AND WHAT IS WRONG, put in the run's place on those 13: the new walks moved 10 in off where they were
+laid, refused on 11 (the other two still far nearer than live); 18 in, on 13; two laid walks moved 6 in, on 12; one moved 8 in, on 12.
+(The three tenths of 1 and the floor of 40 were chosen on these same lots, so the count is kind to it. The real lots chose nothing.)
+BENCH (tune-measure.sh): `lay start=live new=join keepback=1` and `=2` on the first lot, `=0` and `=1` on the second; the same four without new=join (the controls); then for each `plans ties=<photos run> graph=<a>+<b> live=yes`.
+
 ### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
 THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
 HOW THICK A WALL IS DRAWN (surfaces.py wall_study, in every map update's log; across the wall, 10th to 90th percentile; second lot 51816049322 / first lot 51614662762):

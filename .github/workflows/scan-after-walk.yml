@@ -94,7 +94,7 @@ jobs:
           STUDY: ${{ inputs.study }}
           BIG: ${{ inputs.big }}
           TUNE_OLD: ${{ inputs.old }}
-          # words on trial, for the steps that know them: sky_open.py (and tune_gap.py photos, which reads the walks through it), plants.py, plants-pool.mjs, ground-fix.mjs (and no other: the walks are laid and the walls made as ever). Not called TUNE_NEW here, for every tool under this step would read it
+          # words on trial, for the steps that know them: sky_open.py (and tune_gap.py photos, which reads the walks through it), plants.py, plants-pool.mjs, ground-fix.mjs, and of the laying the one word join (2026-12-25; docs/TWIN-TUNING.md 6.70: what an earlier night laid stands and the rest is laid on it; the laying is KEPT with the walks as on any night, so what it lays stays laid). No other: the walls are made as ever. Not called TUNE_NEW here, for every tool under this step would read it
           TRIAL: ${{ inputs.new }}
           # THE WALKS LAID ON ONE ANOTHER (docs/TWIN-TUNING.md 6.23): on since 2026-12-23, both lots' live maps being made so (6.31). To turn it back for good: 'no' here and in LAY_REF, and 6.23's THE WAY BACK
           LAY: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
@@ -170,7 +170,7 @@ jobs:
             LAID=""
             if [ "$LAY" = yes ]; then
               pip install --quiet numba "opencv-python-headless==4.10.0.84" > /dev/null 2>&1 || true
-              bash scan/tools/lay-walks.sh "m$n-lay" $DIRS 2>&1 | tee -a after.txt || true
+              TUNE_NEW="$(case ",${TRIAL// /,}," in *,join,*) echo join ;; esac)" bash scan/tools/lay-walks.sh "m$n-lay" $DIRS 2>&1 | tee -a after.txt || true
               # which walks stand by it, for the ground's height (ground-fix.mjs): they share one, any other has its own
               if [ -s "m$n-lay/laid.txt" ]; then cp "m$n-lay/laid.txt" "m$n-laid.txt"; LAID="--laid m$n-laid.txt"; fi
               if [ -f "m$n-lay/ref.bin" ]; then cp "m$n-lay/ref.bin" "m$n-ref.bin"; cp "m$n-lay/ref.bin.json" "m$n-ref.bin.json"; fi

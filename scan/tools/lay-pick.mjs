@@ -28,8 +28,9 @@ export function solveOf(dir, walks) {
   if (!laid) return { ok: false, why: 'it places no walk' };
   // what the MAP would then have: the share of the walking it moves stands as its held-out ties do, the rest as today's (2026-12-23: by the ties
   // alone the loose solve was a hair better, and moved a third of the second lot's walking where the stiff one moved nine tenths)
-  const h = g.held_out_photos, tied = h?.n >= 60 && Number.isFinite(h.after?.[1]) && Number.isFinite(h.maps?.[1]), part = Number.isFinite(g.share_in) ? Math.min(1, Math.max(0, g.share_in)) : 1;
-  return { ok: true, share: part, by: tied ? 'held-out photo ties' : 'the halves of the lot', off: tied ? part * h.after[1] + (1 - part) * h.maps[1] : g.halves_in?.[0] ?? Infinity };
+  // (THE WORD join, 2026-12-25: `share` then counts what an earlier night laid and the solve let stand, `stands` says how much that is, and the solve has reckoned itself what the map would have, tie by tie: `would`)
+  const stands = Number.isFinite(g.stands_in) ? Math.min(1, Math.max(0, g.stands_in)) : 0, h = g.held_out_photos, tied = h?.n >= 60 && Number.isFinite(h.after?.[1]) && Number.isFinite(h.maps?.[1]), part = Number.isFinite(g.share_in) ? Math.min(1, Math.max(0, g.share_in)) : 1;
+  return { ok: true, share: part, stands, by: tied ? 'held-out photo ties' : 'the halves of the lot', off: tied ? (stands && Number.isFinite(h.would?.[1]) ? h.would[1] : part * h.after[1] + (1 - part) * h.maps[1]) : g.halves_in?.[0] ?? Infinity };
 }
 /** the names in order -> the one to take, or null. (One judged by held-out ties goes before one that could not be.) */
 export function pick(solves) {
@@ -59,7 +60,7 @@ else if (process.argv[1]?.endsWith('lay-pick.mjs') && process.argv[2] === '--one
   writeFileSync(file, keep.length ? `${keep.join('\n')}\n` : '');
 } else if (process.argv[1]?.endsWith('lay-pick.mjs')) {
   const [work, names, ...walks] = process.argv.slice(2), all = names.split(',').map((name) => ({ name, ...solveOf(join(work, `graph-${name}`), walks) })), got = pick(all);
-  const say = all.map((s) => `${s.name}: ${s.ok ? `${s.off.toFixed(1)} in by ${s.by}, ${Math.round(100 * s.share)}% of the walking moved` : s.why}`).join('; ');
+  const say = all.map((s) => `${s.name}: ${s.ok ? `${s.off.toFixed(1)} in by ${s.by}, ${s.stands ? `${Math.round(100 * s.stands)}% of the walking stands where an earlier night laid it and ${Math.round(100 * (s.share - s.stands))}% is laid on it` : `${Math.round(100 * s.share)}% of the walking moved`}` : s.why}`).join('; ');
   if (!got) { console.log(`THE WALKS LAID ON ONE ANOTHER: not believed (${say}); left as the map has them.`); process.exit(1); }
   cpSync(join(work, `graph-${got.name}`), join(work, 'graph'), { recursive: true });
   console.log(`THE WALKS LAID ON ONE ANOTHER: ${got.name} is taken (${say}).`);

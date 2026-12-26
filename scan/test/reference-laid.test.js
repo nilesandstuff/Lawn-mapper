@@ -1,10 +1,10 @@
 // The map's reference made from walks laid on one another (scan/tools/reference-laid.mjs): the points lie where each walk's onref.json puts
 // them, heights and all, counted; and a walk left out is matched back to it where it truly lies.
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { filledFrom, laidWalk, refOfLaid } from '../tools/reference-laid.mjs';
+import { filledFrom, joining, laidWalk, refOfLaid } from '../tools/reference-laid.mjs';
 import { compose, countsOf, invert, placeOnShape } from '../lib/refkeep.js';
 import { decodeRef, encodeRef, place } from '../lib/walkref.js';
 
@@ -51,4 +51,13 @@ for (const w of ok) { const p = w.part.stand[w.part.stand.length >> 1], a = plac
   assert.ok(Math.abs(f.ref.stand[3 * (k - 1)] - 203.19) < 0.02 && Math.abs(f.ref.stand[3 * k - 1] - 9.3) < 0.05 && f.ref.standHits.length === k && f.ref.standMiss.length === k); assert.ok(decodeRef(encodeRef(f.ref)).standHits.length === k);
   assert.equal(filledFrom(ref, null).filled, 0); assert.equal(filledFrom(ref, { ...old, ground: new Float32Array(0) }).filled, 0, 'no ground in common: its heights cannot be set, nothing taken'); }
 assert.throws(() => laidWalk(top), /no onref/);
+// THE WORD join (2026-12-25): a part the laying left where it was (its windows' sd is null) gives the reference nothing; without the word all of the walk goes in, as before. One switch: walk_graph.py's own line
+{ const f = join(A.dir, 'onref.json'), was = readFileSync(f, 'utf8'), o = JSON.parse(was), word = process.env.TUNE_NEW, old = process.env.TUNE_OLD, src = readFileSync(new URL('../tools/walk_graph.py', import.meta.url), 'utf8').match(/^JOIN\b[^=\n]*= (True|False)\b/gm); assert.equal(src?.length, 1);
+  delete process.env.TUNE_OLD; delete process.env.TUNE_NEW; assert.equal(joining(), / True$/.test(src[0])); assert.deepEqual([joining({ TUNE_NEW: 'farties, join' }), joining({ TUNE_NEW: 'join', TUNE_OLD: 'join' }), joining({ TUNE_NEW: 'joined', TUNE_OLD: '' })], [true, false, joining()]);
+  writeFileSync(f, JSON.stringify({ ...o, windows: o.windows.map((w) => ({ ...w, sd: w.c < 115 ? 0.05 : null, M: { ...w.M, tx: w.M.tx + (w.c < 115 ? 0 : 0.6) } })) }));
+  const count = (w) => (w.laid.stand.length + w.laid.ground.length) / 3, first = [...A.pts.stand, ...A.pts.ground].filter((p) => p[3] < 115 - 1e-6).length;
+  process.env.TUNE_OLD = 'join'; assert.deepEqual([count(laidWalk(A.dir)), laidWalk(A.dir).unlaid], [count(A), 0]); delete process.env.TUNE_OLD; process.env.TUNE_NEW = 'join'; const w = laidWalk(A.dir);
+  assert.ok(Math.abs(count(w) - first) < 60 && w.unlaid === count(A) - count(w) && w.unlaid > 0.2 * count(A) && w.pts.stand.length === A.pts.stand.length, `${count(w)} of ${count(A)}, ${first} before the jump`);
+  writeFileSync(f, JSON.stringify({ ...o, by: 'the reference', windows: o.windows.map((x) => ({ ...x, sd: null })) })); assert.equal(count(laidWalk(A.dir)), count(A), 'only of a walk the laying placed');
+  writeFileSync(f, was); for (const [k, v] of [['TUNE_NEW', word], ['TUNE_OLD', old]]) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 console.log(`reference-laid: ok (${n} standing points, ${c.stand[1]} on two walks' word; the third back on it by ${ok.length} stretches)`);

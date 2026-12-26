@@ -15,6 +15,8 @@
  * Each walk dir as the phone sent it (not moved), with the graph's onref.json. Counts and inches only. S4 makes it where the walks are laid
  * (lay-walks.sh) and sends it when the maps are kept, so that the phone and its maps change together. THE WAY BACK: the last reference with
  * no laid walk in it is kept once, refs/backup/before-laid-<map>.bin (scan-deploy's reference task, "<walk>:restore:nolaid").
+ * WHAT THE LAYING LEFT WHERE IT WAS GIVES THE REFERENCE NOTHING (2026-12-25; docs/TWIN-TUNING.md 6.70; with the word join of walk_graph.py, off with it): of a walk laid in one part only the whole went in, on a
+ * made-up lot 48,235 points in 155,573 standing 23 in out. surfaces.py and ground-fix.mjs set such a stretch apart already (its windows' sd is null).
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,6 +30,8 @@ import { BUCKET, readObject, writeObject } from './twin-r2.mjs';
 const readJson = (d, n) => { try { return JSON.parse(readFileSync(join(d, n), 'utf8')); } catch { return null; } };
 // walks whose walker ticked "keep this walk out of the map's reference" before the page kept that word to the end of the walk (2026-12-23)
 const HELD_OUT = ['1795720228639'];
+/** The word join, on or off, as walk_graph.py's joining() has it. The switch is that file's own line, read here, so that turning it there turns both */
+export const joining = (env = process.env) => { const has = (k) => (env[k] || '').split(/[, ]+/).includes('join'); return !has('TUNE_OLD') && (has('TUNE_NEW') || /^JOIN\b[^=\n]*= True\b/m.test(readFileSync(new URL('./walk_graph.py', import.meta.url), 'utf8'))); };
 const num = (v) => v.toLocaleString('en-US'), med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
 
 /** A walk read for this: its points and corners in its own frame, and the same points where its onref.json puts them (a height a point too). */
@@ -37,9 +41,10 @@ export function laidWalk(dir) {
   // (the walk's start left out where a cut is kept beside it, as plants.py, surfaces.py and reference-build.mjs do)
   const cutS = Math.max(0, ...['start.json', 'view.json'].map((f) => Number(readJson(dir, f)?.startCutS) || 0)), cut = cutS ? trackRecs(dir).reduce((m, r) => (r[0] <= cutS && r[1] > m ? r[1] : m), 0) : 0;
   const raw = twinPoints(dir), after = (p) => (p[3] || 0) >= cut, pts = { stand: raw.stand.filter(after), ground: raw.ground.filter(after) }, at = nearestOf(o.windows, null), g = keepPlan(live.marks || [], []).g, left = new Set(g?.left || []);
-  const put = (list) => { const out = []; for (const p of list) { const T = at(p[3] || 0); if (!T) continue; const [e, n] = place(T, p[0], p[1]); out.push(e, n, p[2] * (T.s ?? 1) + (T.up ?? 0)); } return Float32Array.from(out); };
+  const apart = o.by === 'the walks together' && joining(); let left0 = 0;
+  const put = (list) => { const out = []; for (const p of list) { const T = at(p[3] || 0); if (!T) continue; if (apart && T.loose) { left0++; continue; } const [e, n] = place(T, p[0], p[1]); out.push(e, n, p[2] * (T.s ?? 1) + (T.up ?? 0)); } return Float32Array.from(out); };
   return { dir, id: String(meta.walk || dir.replace(/^.*-/, '')), map: meta.map || null, at: Number(meta.walk) || 0, by: o.by, held: !!(live.heldOut || live.recordOnly) || HELD_OUT.includes(String(meta.walk)), size: med(o.windows.map((w) => w.M.s ?? 1)),
-    pts, marks: g?.ok ? (live.marks || []).filter((m) => !left.has(m.id)) : [], laid: { stand: put(pts.stand), ground: put(pts.ground) } };
+    pts, marks: g?.ok ? (live.marks || []).filter((m) => !left.has(m.id)) : [], laid: { stand: put(pts.stand), ground: put(pts.ground) }, unlaid: left0 };
 }
 
 /** The reference of these walks where they lie, every point counted (refkeep.js mergeCounted), on the map as it is. */
@@ -106,10 +111,11 @@ async function main() {
   if (cmd === 'make' && rest.length > 1) {
     const [out, ...dirs] = rest, all = dirs.map(laidWalk), W = all.filter((w) => !w.held);
     if (W.length < all.length) console.log(`  ${all.length - W.length} of the walks laid kept out of the reference, as asked when they were walked.`);
+    const loose = W.filter((w) => w.unlaid); if (loose.length) console.log(`  Left out of it, for the laying left them where they were: ${loose.map((w) => `${num(w.unlaid)} points of ${w.id} (of ${num(w.unlaid + (w.laid.stand.length + w.laid.ground.length) / 3)})`).join(', ')}.`);
     if (W.length < 2) { console.log('::warning::Too few walks for a reference: the phone\'s is left as it is.'); return; }
     if (!W[0].map || W.some((w) => w.map !== W[0].map)) throw new Error('the walks are not all of one map');
     const ref = refOfLaid(W), bytes = encodeRef(ref); if (!decodeRef(bytes)) throw new Error('what was made cannot be read back');
-    const sum = createHash('sha1').update(JSON.stringify(W.map((w) => [w.id, readJson(w.dir, 'onref.json').windows]).sort((a, b) => (a[0] < b[0] ? -1 : 1)))).digest('hex');
+    const sum = createHash('sha1').update(JSON.stringify(W.map((w) => [w.id, readJson(w.dir, 'onref.json').windows]).sort((a, b) => (a[0] < b[0] ? -1 : 1))) + (loose.length ? 'loose left out' : '')).digest('hex');
     writeFileSync(out, bytes); writeFileSync(`${out}.json`, JSON.stringify({ map: W[0].map, walks: W.map((w) => w.id), sum }));
     console.log(`THE PHONE'S REFERENCE FROM ${W.length} WALKS WHERE THEY LIE ON ONE ANOTHER: ${said(ref)}. Made; sent when the maps are kept.`); return;
   }
