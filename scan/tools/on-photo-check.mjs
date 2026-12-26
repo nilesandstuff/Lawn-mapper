@@ -47,6 +47,10 @@ export function compare(G, lidar, photos, mid, say = console.log) {
     const r = asked(a.img, b.img, G, mid); if (!r.d) continue;
     say(`  ${a.name} and ${b.name}, one on the other with neither walk nor lidar: ${far(r.d).toFixed(1)} ft apart (${r.how}); by the walks' match ${far(b.at, a.at).toFixed(1)} ft; the two differ by ${far(r.d, [b.at[0] - a.at[0], b.at[1] - a.at[1]]).toFixed(1)} ft`);
   }
+  /* WERE THE PHOTOS MOVED AS THE LIDAR WAS (2026-12-26). The lidar is surveyed in NAD83 and the shade map moves it to the web map's frame (public/shade/datum.js, some 4 ft). NAIP is kept in NAD83 too; if nobody moves it, it stands just that far from the
+     lidar on every lot. Asked by the walks' match alone: the photo's answer less the lidar's own (the laying's error falls out). */
+  const L = all.find((p) => p.name.startsWith('THE LIDAR')), own = L && (L.answers ? L.at : null);
+  if (own && G.shift) for (const p of all) if (p !== L && p.answers) { const d = [p.at[0] - own[0], p.at[1] - own[1]]; say(`  ${p.name}: by the walks' match ${far(d).toFixed(1)} ft from the lidar; were the photo moved as the lidar was (${far(G.shift).toFixed(1)} ft) ${far([d[0] + G.shift[0], d[1] + G.shift[1]]).toFixed(1)} ft; were it moved the other way ${far([d[0] - G.shift[0], d[1] - G.shift[1]]).toFixed(1)} ft`); }
   return all;
 }
 
@@ -60,8 +64,8 @@ async function lidarPic(dir, squares, out) {
   const B = 8, bw = Math.ceil(pic.W / B) + 2, any = new Uint8Array(bw * (Math.ceil(pic.H / B) + 2)); let seen = 0;
   for (let i = 0; i < P.n; i++) { const c = Math.floor((P.e(i) - pic.e0) / CELL), r = Math.floor((pic.n1 - P.nn(i)) / CELL); if (c >= 0 && r >= 0 && c < pic.W && r < pic.H) for (const y of [0, 1, 2]) for (const x of [0, 1, 2]) any[(Math.floor(r / B) + y) * bw + Math.floor(c / B) + x] = 1; }
   for (let r = 0; r < pic.H; r++) for (let c = 0; c < pic.W; c++) { if (any[(Math.floor(r / B) + 1) * bw + Math.floor(c / B) + 1]) seen++; else png.data.fill(0, (r * pic.W + c) * 4, (r * pic.W + c) * 4 + 4); }
-  writeFileSync(join(out, 'lidar.png'), PNG.sync.write(png)); writeFileSync(join(out, 'grid.json'), JSON.stringify({ e0: pic.e0, n1: pic.n1, cell: CELL, W: pic.W, H: pic.H }));
   const s = model.meta?.lidar?.shift, k = Math.cos((origin[1] * Math.PI) / 180);
+  writeFileSync(join(out, 'lidar.png'), PNG.sync.write(png)); writeFileSync(join(out, 'grid.json'), JSON.stringify({ e0: pic.e0, n1: pic.n1, cell: CELL, W: pic.W, H: pic.H, shift: s ? [s[0] * k, s[1] * k] : null }));
   console.log(`  THE LIDAR'S GROUND BRIGHTNESS drawn, ${(pic.W * CELL).toFixed(0)} x ${(pic.H * CELL).toFixed(0)} m, returns on ${((100 * seen) / pic.W / pic.H).toFixed(0)}% of it. The shade map had moved this lidar ${s ? `${(Math.hypot(...s) * k / FT).toFixed(1)} ft to lie on its photo` : 'by nothing'} when it made the file.`);
 }
 
