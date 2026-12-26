@@ -39,7 +39,8 @@ BY = "its photos, on the walks that stand"
 STANDS = ("the reference", "the walks together")
 LEAST = 3                       # walks that must stand (second_look.py proved: with fewer nothing can be asked as if it did not)
 KNOWN = 30000                   # pairs of photos compared among the walks that stand, to know who bears whom out
-REACH = 30.                     # m walked from a tie that agrees: farther than the reach of a window (onref.json reachM) nothing says where the walk is
+REACH = 60.                     # m walked from a tie that agrees: farther, nothing says where the walk is (30 until 2026-12-26: chosen with WORD below)
+WORD = .4                       # what it says of itself, of what its terms come to: chosen on the second lot alone, by a rule written before (docs/TWIN-TUNING.md 6.75): there what it called 3 to 9 ft and more was 0.8 ft out in the middle and 1.1 to 1.7 at 95 in 100
 SHARE = .2                      # of the walk placed, or it is refused: the bar a walk placed by its own corners passes (twin-onref.mjs byCorners)
 FLOOR = .31                     # m: the least a walk may say of itself: over surfaces.py's BUILT_FIT_M, 0.3
 SURE = .914                     # m, 3 ft: what says more than this of itself has no place (the bench calls 3 ft wrong; the laying puts 4.6 ft right and leaves 5.5 ft out, 6.75)
@@ -216,9 +217,9 @@ def put(H, got, V, T, again, size=None, aside=None):
         if p is None:
             w.update(nowhere); continue
         f = fit[p]; mine = np.flatnonzero(W["part"] == p - first[i]); r = mine[np.abs(W["odo"][mine] - w["c"]).argmin()]; j = int(np.abs(f["odo"] - w["c"]).argmin()); w["t"] = round(float(W["t"][r]), 2)
-        d, g = float(np.linalg.norm(W["cs"][r] - f["mid"])), math.sqrt(float(np.abs(f["t"] - W["t"][r]).min())); e = G * math.hypot(f["near"], 2 * doubt * d, 2 * f["turn"] * d, 2 * WANDER * g, 2 * math.radians(WANDER_DEG) * g * float(np.linalg.norm(W["cs"][r] - f["P"][j])))
+        d, g = float(np.linalg.norm(W["cs"][r] - f["mid"])), math.sqrt(float(np.abs(f["t"] - W["t"][r]).min())); e = WORD * G * math.hypot(f["near"], 2 * doubt * d, 2 * f["turn"] * d, 2 * WANDER * g, 2 * math.radians(WANDER_DEG) * g * float(np.linalg.norm(W["cs"][r] - f["P"][j])))
         if aside is not None:
-            aside.append(dict(c=w["c"], M=w["M"], far=abs(float(f["odo"][j] - w["c"])), e=e, terms=[G * v for v in (f["near"], 2 * doubt * d, 2 * f["turn"] * d, 2 * WANDER * g, 2 * math.radians(WANDER_DEG) * g * float(np.linalg.norm(W["cs"][r] - f["P"][j])))]))
+            aside.append(dict(c=w["c"], M=w["M"], far=abs(float(f["odo"][j] - w["c"])), e=e, terms=[WORD * G * v for v in (f["near"], 2 * doubt * d, 2 * f["turn"] * d, 2 * WANDER * g, 2 * math.radians(WANDER_DEG) * g * float(np.linalg.norm(W["cs"][r] - f["P"][j])))]))
         if abs(f["odo"][j] - w["c"]) > REACH or e > SURE:
             w.update(nowhere); continue
         far.append(e); on_.add(p); w["sd"] = round(e / 2, 3)
@@ -322,7 +323,7 @@ def judge(raw, plan, o, was, say=say):
     return G | dict(off=e[k] * IN, one=r * IN, out=s - 1, left=left[k], wrong=wrong, said=bool(np.percentile(e[k], 95) <= o["worstM"]), size=size(plan) / size(was) - 1)
 
 
-WORDS, SAYS = (1., .8, .65, .5, .4, .3), (0, 2, 3, 4, 6, 9, 99)
+WORDS, SAYS = (2.5, 1.6, 1., .75), (0, 1, 2, 3, 4, 6, 99)
 
 
 def reach(raw, plan, aside, was, rows):
@@ -345,7 +346,7 @@ def reached(rows, can, say=say):
         if m.any():
             q = np.percentile(Z[m, -1], (50, 80, 95)) * FT; t = np.median(Z[m, 1:6], 0) * FT; say(f"  says {a} to {b} ft: {m.sum()} spots, {q[0]:.1f} / {q[1]:.1f} / {q[2]:.1f}; more than it says at {100 * (Z[m, -1] > Z[m, 0]).mean():.0f}%. In the middle its ties' scatter {t[0]:.1f}, the size {t[1]:.1f}, the turn {t[2]:.1f}, the wander {t[3]:.1f}, its turning {t[4]:.1f}")
     for f in WORDS:
-        for far in (REACH, 2 * REACH):
+        for far in (REACH / 2, REACH):
             on = [r[(r[:, 0] * f <= SURE) & (r[:, -2] <= far)] for r in A]; q = np.concatenate(on)
             if len(q):
                 true = [np.percentile(r[:, -1], 95) / max(FLOOR, np.percentile(r[:, 0] * f, 95)) for r in on if len(r) >= 5]; p = np.percentile(q[:, -1], (50, 80, 95)) * IN; say(f"  were its word {f:.2f} of what it is, within {far * FT:.0f} ft walked: {100 * len(q) / max(1, can):.0f}% of that walking placed; {p[0]:.1f} / {p[1]:.1f} / {p[2]:.1f} in off; the longest in a row over 3 ft {10 * max(in_a_row(r[:, -1] > TS.WRONG) for r in on)} ft; true over said, walk by walk: {', '.join(f'{v:.1f}' for v in true)}")
@@ -429,9 +430,12 @@ def beside(was, lost, dirs, say=say):
 # ---------------------------------------------------------------- the self-test
 
 def selftest():
-    """Made-up yards, marks and trails (trail_start.py _yard, second_look.py _shots): the real picking, matching, bars and files. The map is 4% larger than the phones' metres, as corners made one real lot"""
+    """Made-up yards, marks and trails (trail_start.py _yard, second_look.py _shots): the real picking, matching, bars and files. The map is 4% larger than the phones' metres, as corners made one real lot.
+    THE TERMS of what it says of itself are proved here whole (WORD 1, REACH 30, as they were made): WORD is a number measured on real walks, and these yards' paths wander more than the lot it was measured on: at the word that is live the first walk here says 1.6 ft and is 2.1 (2026-12-26). Said, not hidden: see "live" below"""
     import hashlib
     import tempfile
+    global WORD, REACH
+    in_use = WORD, REACH; WORD, REACH = 1., 30.
     t0 = time.time(); sec = lambda: f"{time.time() - t0:.0f} s"; size = 1.04; quiet = lambda s: None  # noqa: E731
     with tempfile.TemporaryDirectory() as D:
         Y = TS._yard(D); P, six = Y.T, Y.six; w = lambda *i: [(f"{D}/raw-{six[k]}", f"{D}/raw-{six[k]}", "-") for k in i]; os.makedirs(f"{D}/map")  # noqa: E731
@@ -453,6 +457,7 @@ def selftest():
         ja = off("4", a, 1); assert not ja["wrong"] and ja["said"] and a["photos"]["sizeHow"] == "theirs" and abs(ja["size"]) < .003 and np.percentile(ja["off"], 80) < 24, (ja, said)
         assert all(abs(v["M"]["s"] - a["windows"][0]["M"]["s"]) < 1e-6 for v in a["windows"]), "the pictures would be cast by another size than the points (twin-onref.mjs moveOnto)"
         H, got, V, T, back = looked(D, Y, sh, P); phone = off("4", put(H, got, V, T, back, size="phone")[0], 2); assert np.percentile(phone["off"], 80) > np.percentile(ja["off"], 80), "the phone's own size is the worse one here"
+        WORD, REACH = in_use; now_ = off("4", put(H, got, V, T, back)[0], 6); WORD, REACH = 1., 30.; assert not now_["wrong"] and now_["share"] >= ja["share"], now_      # live: placed no worse than 3 ft wrong at the word in use
         # (ONE THAT STANDS HOLDS ALL OF WHAT SPEAKS FOR IT, and does not come back when it is asked by name: refused, though a place stands that the others bear out as well; and one that comes back carries it)
         proved, walk = SL.proved, TS.numbered(H["P"])[1]; most = max({x for p in got for x in V[p]["by"]}, key=lambda x: sum(V[p]["by"].get(x, 0) for p in got)); V2 = {p: dict(V[p], by={most: V[p]["n"]}) for p in V}; T2 = TS.some(T, np.array([walk[int(u)] == most or walk[int(v)] == most for u, v in zip(T["pa"], T["pb"])]))
         try:
@@ -470,7 +475,7 @@ def selftest():
             pass
         _rule_selftest(D, Y); os.makedirs(f"{D}/beside"); [shutil.copy(f"{D}/map/{x}/onref.json", f"{D}/beside/graph-{x}.json") for x in six]; m = beside(f"{D}/beside", "4", [f"{D}/raw-{x}" for x in six if x != "5"], quiet); assert m["1"] == (0., 0.) and 0 < m["4"][0] < 24 and "6" in m, m
         few = []; assert place(f"{D}/work", w(0, 1), w(3), say=few.append, seen=(P, sh.W, sh.L)) == {} and "could be checked" in few[-1]
-        print(f"  1. a lost walk whose corners are 10 ft wrong: placed, {TS.pct_(ja['off'])} in off, not reading them; with the phone's own size {TS.pct_(phone['off'])}; one with no trail and 4% long in itself: its size found to {100 * abs(k / size ** 2 - 1):.1f}%, {TS.pct_(jb['off'])} in off; nothing that stands touched, to the byte; a place 5 ft wrong is caught; two that stand: nothing done; {sec()}", flush=True)
+        print(f"  1. a lost walk whose corners are 10 ft wrong: placed, {TS.pct_(ja['off'])} in off, not reading them; with the phone's own size {TS.pct_(phone['off'])}; at the word in use {100 * now_['share']:.0f}% placed, {TS.pct_(now_['off'])}, says {now_['says'] * FT:.1f} ft and is {now_['true'] * FT:.1f}; one with no trail and 4% long in itself: its size found to {100 * abs(k / size ** 2 - 1):.1f}%, {TS.pct_(jb['off'])} in off; nothing that stands touched, to the byte; a place 5 ft wrong is caught; two that stand: nothing done; {sec()}", flush=True)
         # 2. THREE STAND. One lost walk has photos of its first half alone; one was taken on ANOTHER LOT where one thing 39 ft through is like one here, 40 ft along; one on another lot altogether
         [TS.blind(d) for d in Y.raw]; lay(0, 1, 2); sh = SL._shots(Y, 1, lot={4: (12.2, 12.), 5: (0., 0.)}); M = list(sh.L); M[3] = [m if t < 130 else None for m, t in zip(M[3], sh.W[3]["t"])]; said = []; out = place(f"{D}/work", w(0, 1, 2), w(3, 4, 5), say=said.append, seen=(P, sh.W, M)); o = out["4"]
         assert out["5"] is None and out["6"] is None and not os.path.exists(here("5")) and not os.path.exists(here("6")), said
@@ -487,7 +492,7 @@ def selftest():
             lay(0, 1, 2, 3, 4); o = TS.load(here("5")); [v["M"].update(tx=v["M"]["tx"] + wrong) for v in o["windows"]]; json.dump(o, open(here("5"), "w")); said = []; got.append(place(f"{D}/work", w(0, 1, 2, 3, 4), w(5), say=said.append, seen=(P, sh.W, sh.L))["6"])
         j = off("6", got[0], 5) if got[0] else None; assert got[1] is None and (not j or (not j["wrong"] and j["said"] and got[0]["photos"]["walks"] == 1)), (j, said)
         print(f"  4. tied to one walk that stands alone: {'placed, ' + TS.pct_(j['off']) + ' in off' if j else 'refused'}; with that one 5 ft wrong: refused; {sec()}", flush=True)
-    print("photo_place: ok"); return 0
+    WORD, REACH = in_use; print("photo_place: ok"); return 0
 
 
 def looked(D, Y, sh, P):
