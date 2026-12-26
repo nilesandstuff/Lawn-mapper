@@ -1726,3 +1726,23 @@ A SLIP, so that it is not made again: the first score (sgn1, 51875567695) had `s
 fell from 62% to 26% (first lot) and from 36% to 11% (second). What still holds them open: first lot, ground seen by the cells the phone calls tree, vehicle or object, a roof "seen from under" on 24%, and an outline with no wall along it once the seen
 part is taken off; second lot, a roof seen from under 49% and walls seen as high as a house's on 39% only. So on these two lots the inside of a house cannot be told from walls alone, as they were walked. CLOSED until there is a walk along
 a house with the phone tipped up; a third rule tried on the same two houses would be fitted to them.
+
+### 6.74 Lots with old lidar or none: where the whole lot stands on the map (2026-12-26; workflow wf_589c5e42-c7d: three readers, a design, one who tried to refute it)
+THE OWNER: "I guess placing the references manually on aerial imagery is one path... I definitely don't know what to do if the aerial rgb imagery is also out of date".
+TWO QUESTIONS KEPT APART: how the walks stand on EACH OTHER (their photos say; no lidar, no corner; 6.72 b), and where the finished whole stands ON THE MAP: one turn, one shift, one size, given after the walks by the same spots in two pictures, the
+walks' own from above and the aerial photo. An old photo is mended later by one move, the walks untouched.
+HARD, read in the code or run through its own modules (no real walk):
+- The way by photo spots exists end to end, behind "Backup mode: mark by tapping". In the normal mode a map with no lidar lines nothing up: the card "Choose the roof corners first" always comes, and photo spots are never asked for.
+- THE SECOND DAY IS LOST: once a map has a reference, a walk with no agreeing corners gets no place in the update (twin-onref.mjs placeIt), though the phone placed it live. So a lot with no lidar takes its first walks and none after. 6.72 (b) must cure that too:
+  a walk voted by its photos onto walks HELD STILL. By shape alone is closed (6.69).
+- A TRAP: trail_start.py writes no worst error, and surfaces.py reads none as 0, so a walk placed by the trail alone (4 to 16 ft) would pass as in place and its walls be drawn. To be mended before any of it goes near a live map.
+- reference-laid.mjs refuses one walk alone. The start card must STAY on the two good lots: the update still needs corners there.
+- S4 hands "-" for no lidar only under the word neverasked, and never to surfaces.py.
+- Naip is not asked for when the kept photo is missing.
+MADE-UP YARDS, spots 0.32 m out a side (that number is from spots AIMED AT on a walk, not tapped on a picture): 4 spots put a place 50 ft off 1.0 / 1.6 / 2.2 ft out at 50 / 80 / 95 in 100, 6 spots 0.9 / 1.3 / 1.8.
+THE DESIGNER'S PASS RULE WAS POOR BOTH WAYS (run by the refuter): it judged spots by themselves; few and bad spots passed 87 in 100, many and truer ones 66. Not used.
+THE ORDER TAKEN: first, can the walks' picture from above be laid on the aerial photo at all? Asked WITHOUT a hand (the two pictures matched by a tool), which tells whether they show the same edges and, if it holds, asks nothing of anybody. Then by tapped spots.
+Then the second day; then the one move into the update, numbered, carried by walks, fits, reference, erasures and things alike. Page changes are the owner's choice and come last.
+THE RULE FOR THE MATCH WITHOUT A HAND, WRITTEN BEFORE IT IS BUILT; each lot by itself, the corners' laying the judge (not the truth), ONE common shift of the lot taken out and said (photo and lidar stand 1 to 2 ft apart on most lots measured):
+from 40 planted starts (shift up to 16 ft, turn up to 10 deg, size up to 4%, none told to it) it answers at least 32, and of those it answers 80 in 100 put a place 50 ft from the lot's middle within 2.5 ft, and none it calls sure is over 5 ft out.
+Where several photos are to be had the tool chooses by its own measure, never by the judge. A lot it stands down on is NOT TOLD. FAILS where it is sure and wrong.
