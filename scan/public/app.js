@@ -412,7 +412,10 @@ async function naipPhoto() {
     const items = res.ok ? ((await res.json())?.features || []) : [];
     const f = items.filter((x) => ll.every((pt) => (x.geometry?.coordinates || []).some((poly) => inside(pt, poly)))).sort((a, b) => String(b.properties?.datetime).localeCompare(String(a.properties?.datetime)))[0];
     if (f) {
-      const img = await fetch(`${NAIP_CROP}/${bbox.map((v) => v.toFixed(2)).join(',')}/${W}x${H}.png?collection=naip&item=${encodeURIComponent(f.id)}&assets=image&asset_bidx=image%7C1,2,3&coord_crs=EPSG:3857&dst_crs=EPSG:3857&resampling=bilinear`);
+      // Microsoft's copy is kept in the older survey frame, 3 to 4 ft off the web map: the box is moved to match (lib/nad-box.js; the USGS copy below is already right)
+      const [{ nad83Correction }, { nadBox, yearOf }] = await Promise.all([import('/lib/shade/datum.js'), import('/lib/nad-box.js')]);
+      const ask = nadBox(bbox, st.origin[1], nad83Correction(st.origin[1], st.origin[0], yearOf(f.properties?.datetime)));
+      const img = await fetch(`${NAIP_CROP}/${ask.map((v) => v.toFixed(2)).join(',')}/${W}x${H}.png?collection=naip&item=${encodeURIComponent(f.id)}&assets=image&asset_bidx=image%7C1,2,3&coord_crs=EPSG:3857&dst_crs=EPSG:3857&resampling=bilinear`);
       if (img.ok) { bmp = await createImageBitmap(await img.blob()); note = `flown ${String(f.properties?.datetime).slice(0, 10)}, ${f.properties?.gsd || '?'} m a pixel`; }
     }
   } catch (e) { log(`NAIP (frames): ${e.message}`); }

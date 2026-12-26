@@ -81,6 +81,8 @@ jobs:
       - name: Tests
         run: |
           node scan/test/frames.test.js
+          node scan/test/nad-box.test.js
+          node scan/test/edge-pulses.test.js
           node scan/test/pin.test.js
           node scan/test/corners.test.js
           node scan/test/things.test.js

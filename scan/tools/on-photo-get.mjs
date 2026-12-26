@@ -22,6 +22,8 @@ import { localToMerc } from './lidar-built.mjs';
 import { toPx } from '../lib/photo.js';
 import { fromMerc } from '../../public/shade/ept.js';
 import { CROP, NAIP, STAC, inPolygon } from '../../public/shade/naip.js';
+import { nad83Correction } from '../../public/shade/datum.js';
+import { nadBox, yearOf } from '../lib/nad-box.js';
 import { photoSpec } from '../../worker/src/map-photo.js';
 import { liveCaptureFrame } from '../../worker/src/imagery.js';
 
@@ -85,7 +87,7 @@ export async function naip(box, origin, out, say) {
   const days = new Map(), got = [];
   for (const f of fs) if (ring.every((p) => inPolygon(p, f.geometry))) { const d = String(f.properties?.datetime || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(d) && !days.has(d)) days.set(d, f); }
   for (const d of [...days.keys()].sort().reverse().slice(0, DAYS)) {
-    const png = await ask(`${CROP}/${b.map((v) => v.toFixed(2)).join(',')}/${W}x${H}.png?collection=naip&item=${encodeURIComponent(days.get(d).id)}&assets=image&asset_bidx=image%7C4,1,2&coord_crs=EPSG:3857&dst_crs=EPSG:3857&resampling=bilinear`);
+    const png = await ask(`${CROP}/${nadBox(b, origin[1], nad83Correction(origin[1], origin[0], yearOf(d))).map((v) => v.toFixed(2)).join(',')}/${W}x${H}.png?collection=naip&item=${encodeURIComponent(days.get(d).id)}&assets=image&asset_bidx=image%7C4,1,2&coord_crs=EPSG:3857&dst_crs=EPSG:3857&resampling=bilinear`);
     if (!right(png)) { say(`  NAIP of ${d.slice(0, 4)}: ${png ? 'not a picture of the size asked for, so not used' : 'did not answer'}.`); continue; }
     writeFileSync(join(out, `naip-${got.length}.png`), png); const g = Number(days.get(d).properties?.gsd);
     got.push({ name: `NAIP ${got.length + 1} of ${d.slice(0, 4)}${g > 0 ? `, flown at ${g} m` : ''}`, file: `naip-${got.length}.png`, A, nir: true });
