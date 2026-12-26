@@ -897,6 +897,7 @@ class Yard:
         """THE GROUND, PASS AGAINST PASS: on squares of 20 in, each pass's height (one walk within a minute) less the middle of the other
         passes'. -> misses (m), squares that two passes or more saw"""
         S = s.S; i = np.flatnonzero(~S["up"] & s.on[S["p"]] & (np.abs(X[:, 0]) < 1e5)); X, N, t, w = X[i], N[i], S["t"][i], S["w"][i]; c = np.floor(X[:, :2] / .5)
+        if not len(i): return np.zeros(0), 0               # (no part with ground in it is on: nothing to ask)
         z = X[:, 2] - ((N[:, :2] * ((c + .5) * .5 - X[:, :2])).sum(1)) / N[:, 2]
         k = (c[:, 0].astype(np.int64) * 1000003 + c[:, 1].astype(np.int64)); o = np.lexsort((t, w, k)); k, t, w, z = k[o], t[o], w[o], z[o]
         new = np.r_[True, (np.diff(k) != 0) | (np.diff(w) != 0) | (np.diff(t) > 60)]; g = np.cumsum(new) - 1; o = np.lexsort((z, g)); n = np.bincount(g)
