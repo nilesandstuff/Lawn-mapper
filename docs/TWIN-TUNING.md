@@ -1565,6 +1565,13 @@ and both or one of the new came in to 2 to 3 in. This one passes all 13 lots it 
 laid, refused on 11 (the other two still far nearer than live); 18 in, on 13; two laid walks moved 6 in, on 12; one moved 8 in, on 12.
 (The three tenths of 1 and the floor of 40 were chosen on these same lots, so the count is kind to it. The real lots chose nothing.)
 BENCH (tune-measure.sh): `lay start=live new=join keepback=1` and `=2` on the first lot, `=0` and `=1` on the second; the same four without new=join (the controls); then for each `plans ties=<photos run> graph=<a>+<b> live=yes`.
+RUN (2026-12-26; ja1, ja2, jb0, jb1 with the word, jc1, jc2, jd0, jd1 without; pja, pjb, pjc, pjd). BY 5, NOT TOLD: 35 were asked, all of share 1, for a floor of 40. It stays off. What the runs said (HARD, for those ties):
+- Without the word nothing is laid, on either lot, in any share. With it the second lot has nothing to add (all it laid stands; not a tie moved: 2 and 3 are met by standing still), and the first lays three parts in each share on the five walks that stand.
+- First lot, share 1: the 35 asked 15.9 / 17.6 / 19.9 -> 4.2 / 6.8 / 8.9 in; none over 2 ft; spells nearer by an inch 69%, farther 31% (13 spells); none of the 35 of a spell the laying had other ties of. What live laid: not moved.
+- Share 2: 40 fair ties, all to a part NEITHER laid: nothing asked.
+- Two of the parts laid are the same in both shares, one in each is not: what is laid still hangs on which quarter of the ties is away.
+THE RULE FOR THE SHARE NOT YET USED, WRITTEN BEFORE ITS RUN: share 3 of the first lot (tiles none of the runs above was judged by), with the word and without (ja3, jc3). 1 to 5 as they stand, read over shares 1, 2 and 3 put together; AND share 3 by
+itself, if it holds 5 asked or more, not farther than live at 50 or 80. If that is still under 40 asked, NOT TOLD for good on these walks: it then waits for a new walk, and no other cut of the same ties is tried.
 
 ### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
 THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
