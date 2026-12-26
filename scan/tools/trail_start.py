@@ -12,16 +12,18 @@ from the trails themselves: it holds every moment to within 15 in of its start a
   trail_start.py check [--placed] <walk folder>...      exit 1 when any of it is there, or a placing that is not by the trail (--placed: nor one the photos have not borne out)
   trail_start.py start <plan out> <frame.json> <walk folder>...        each walk (each stretch of it between two losses of its place) by its own trail;
                                                         the first good walk is the frame, written to frame.json: IN DEGREES, never kept or printed
-  trail_start.py place <plan out> <starts plan> <ties.npz> <walk folder>...      by the photos' vote; what cannot be placed has no onref.json
-  trail_start.py keptback <found.npz> <back.npz> <plan out> <starts plan> <ties.npz> <control's back.npz, or -> <walk folder>...      the same without the ties of the tiles
+  trail_start.py place <plan out> <starts plan> <ties.npz[,second.npz]> <walk folder>...      by the photos' vote; what cannot be placed has no onref.json
+  trail_start.py keptback <found.npz> <back.npz> <plan out> <starts plan> <ties.npz[,second.npz]> <control's back.npz, or -> <walk folder>...      the same without the ties of the tiles
                                                         kept back to judge by. With a control: the SPOTS it was kept back are kept back here, whichever way each was placed
-  trail_start.py judge <folder> <name it is judged by> <name,name> <walk>...     <folder>/plan-<name>/<walk>/onref.json, <folder>/raw-<walk>
+  trail_start.py judge [--by-stretch] <folder> <name it is judged by> <name,name> <walk>...     <folder>/plan-<name>/<walk>/onref.json, <folder>/raw-<walk>
   trail_start.py kept <out.npz> <control's back.npz> <folder> <the control's name,this one's> <an earlier share's out.npz, or -> <walk>...      the two by the ties neither saw
   trail_start.py --selftest
 
 A plan is <plan>/<walk>/onref.json; start and place put it in the walk's folder too. NOBODY IS PLACED BY SHAPE (closed, 6.69), nor by the lidar.
 A walk is REFUSED, and said to be, when: too few of its ties say one thing; as many as half say another; or the photos put it over 30 ft, or 20
 degrees, from its own trail (two witnesses that far apart: neither is taken).
+THE SECOND LOOK (second_look.py; 2026-12-26, a new rule, the bench word secondlook, off): what this refuses is looked for among the photos of those that stand. Its file of ties beside
+the first's (ties.npz,second.npz) is all there is of it here.
 The log: counts, feet, inches, degrees of turn between two placings. Nothing of where, nor which way.
 """
 import glob
@@ -42,7 +44,7 @@ import walk_graph as WG  # noqa: E402
 from tune_prep import on_map  # noqa: E402
 
 IN, FT = 39.3701, 3.28084
-TRAIL, PHOTOS, LAID = "the phone's own trail", "its photos, from the phone's own trail", "the walks together"
+TRAIL, PHOTOS, LAID = "the phone's own trail", WG.VOTE, "the walks together"
 # WHAT A WALK KEEPS WHEN THE CORNERS ARE HIDDEN: a list of what may stay, so that a file nobody thought of goes. (view.json and start.json hold the cut of the walk's
 # start, which is when every corner had been marked; onref-*.json, fit.json, summary.json a placing; the map's name in meta.json is no use to anyone here)
 STAYS = r"(track|cloud|labels|weak|weaklabels|near|feet|pts)-\d+\.\w+|keys-\d+\.json|key-[\w-]+\.\w+|grids-mended\.json|refused\.txt|meta\.json|live\.json"
@@ -57,6 +59,8 @@ OTHER = .5                                      # another place, 6 ft or 12 degr
 NEAR_KEPT = 1.                                  # m: a tie so near one of the control's kept-back ones, in one walk's own session, is kept back here too. (On made-up walks: a quarter
                                                 # of the ties, as its tiles take, and as far from the nearest tie the laying does see, 5 to 6 ft in the middle; 2.75 m, half a tile, took over half)
 WRONG, ENOUGH = .914, 60                        # m: a walk's middle this far off is a walk laid wrong; so many kept-back ties, or nothing is told by them
+NO_SPOT = 2.44                                  # m, 8 ft: the same where the control itself left a stretch as the corners had it (2026-12-26, with secondlook, a new rule). Such a place is no yardstick for inches, but it is one for yards: the worst two such
+                                                # stretches of the first lot stood 64 in apart (6.70), and what the vote placed there 51 in at most in the middle (bt1k2)
 TRAIL_M, TRAIL_DEG = 9.14, 20.                  # the farthest a walk may lie from its own trail, all the walks' trails laid on the whole by one move
 spin, wrap = WG.spin, WG.wrap
 
@@ -210,20 +214,25 @@ def start(plan, frame_file, dirs, say=say):
 
 def ties_of(files, P):
     """The photo ties between two stretches of these walks -> dict of arrays; pa, pb: the stretch (a number for all walks' together)"""
-    at = {W["id"]: i for i, W in enumerate(P)}; first = np.cumsum([0] + [W["n"] for W in P]); out = {k: [] for k in ("pa", "pb", "ta", "tb", "Pa", "Pb", "turn", "sd")}
+    at = {W["id"]: i for i, W in enumerate(P)}; first = np.cumsum([0] + [W["n"] for W in P]); out = {k: [] for k in ("pa", "pb", "ta", "tb", "Pa", "Pb", "turn", "sd", "fresh", "up")}
     for f in files:
         Z = np.load(f) if isinstance(f, str) else f; ids = [at.get(str(x), -1) for x in Z["walks"]]
         w = {e: np.array(ids + [-1])[Z["w" + e].astype(int)] for e in "ab"}; k = (w["a"] >= 0) & (w["b"] >= 0)
         for e in "ab":
             out["p" + e].append(np.array([first[i] + np.searchsorted(P[i]["bounds"], t) for i, t in zip(w[e][k], Z["t" + e][k])], int)); out["t" + e].append(Z["t" + e][k]); out["P" + e].append(Z["P" + e][k][:, :2])
-        out["turn"].append(Z["turn"][k]); out["sd"].append(Z["sd"][k])
+        out["turn"].append(Z["turn"][k]); out["sd"].append(Z["sd"][k]); out["up"].append(Z["Pa"][k][:, 2] - Z["Pb"][k][:, 2]); out["fresh"].append(np.array(Z["fresh"][k] if "fresh" in Z else np.zeros(int(k.sum())), int))      # (fresh: of the second look, by photos picked where a placing said, second_look.py; up: how much higher the spot lies in the one's session than in the other's, asked there alone)
     T = {k: np.concatenate(v) for k, v in out.items()}; k = T["pa"] != T["pb"]; T = {n: v[k] for n, v in T.items()}
     T["bunch"] = np.unique(np.stack([T["pa"], T["pb"], np.floor(T["ta"] / 10), np.floor(T["tb"] / 10)], 1), axis=0, return_inverse=True)[1].ravel() if len(T["pa"]) else np.zeros(0, int); return T
 
 
+def rows(T, p, at):
+    """The ties of stretch p with those in at: those that have it as their a, as their b"""
+    return tuple(np.flatnonzero((T[x] == p) & np.isin(T[y], list(at))) for x, y in (("pa", "pb"), ("pb", "pa")))
+
+
 def sides(T, p, at):
     """The ties of stretch p with those placed (at: {stretch: (theta, tx, ty, s)}) -> its own points, where the others have them, its turn by each, bunch, its own spell"""
-    a, b = (np.flatnonzero((T[x] == p) & np.isin(T[y], list(at))) for x, y in (("pa", "pb"), ("pb", "pa"))); i = np.r_[a, b]
+    a, b = rows(T, p, at); i = np.r_[a, b]
     if not len(i):
         return None
     M = np.array([at[int(k)] for k in np.r_[T["pb"][a], T["pa"][b]]]); O = np.r_[T["Pb"][a], T["Pa"][b]]; X = spin(O, M[:, 0]) * M[:, 3:4] + M[:, 1:3]
@@ -302,37 +311,61 @@ def grow(T, walk, secs, can):
     return (*best, told)
 
 
+def numbered(P):
+    """The stretches of all the walks in one row -> where each walk's begin, {stretch: its walk's row}, {stretch: its seconds}"""
+    first = np.cumsum([0] + [W["n"] for W in P]); walk = {int(first[i]) + k: i for i, W in enumerate(P) for k in range(W["n"])}; return first, walk, {p: float(P[i]["secs"][p - first[i]]) for p, i in walk.items()}
+
+
+def by_trails(P, starts):
+    """Where each walk's own trail has every moment of it, or None: no start"""
+    return [WG.today(dict(raw=os.path.join(starts, W["id"])), W["odo"]) if os.path.exists(os.path.join(starts, W["id"], "onref.json")) else None for W in P]
+
+
+def on_trails(P, S, first, walk, at):
+    """THE WALKS' TRAILS LAID ON THE WHOLE BY ONE MOVE (every walk one say) -> its turn, its shift, {walk: (how far the photos put it from its own trail, m, degrees)}"""
+    A, B, w, far = [], [], [], {}
+    for p, M in at.items():
+        W = P[walk[p]]; k = np.flatnonzero(W["part"] == p - first[walk[p]]); k = k[np.linspace(0, len(k) - 1, max(2, len(k) // 25)).astype(int)]; A.append(spin(W["cs"][k], M[0]) * M[3] + np.array(M[1:3])); B.append(WG.by(S[walk[p]][k], np.c_[W["cs"][k], 0 * k])[:, :2]); w.append(np.full(len(k), walk[p]))
+    A, B, w = np.concatenate(A), np.concatenate(B), np.concatenate(w); q, all_, e = WG.rigid(A, B, 1 / np.bincount(w)[w], soft=2.)
+    for i in np.unique(w):
+        tw = [abs(math.degrees(wrap(at[p][0] + q - S[i][np.flatnonzero(P[i]["part"] == p - first[i])[0], 0]))) for p in at if walk[p] == i]; far[i] = (float(np.median(e[w == i])), float(np.median(tw)))
+    return q, all_, far
+
+
+def first_look(P, T, S, first, walk, secs):
+    """The vote over all the walks that have a trail; one the photos put far from its own goes, neither taken. -> at, how, mine (grow), {walk: why it is out}, turn, shift, far (on_trails)"""
+    out = {i: "no start of its own" for i, s in enumerate(S) if s is None}
+    while True:
+        at, how, mine = grow(T, walk, secs, [p for p, i in walk.items() if i not in out])
+        if not at:
+            return at, how, mine, out, 0., np.zeros(2), {}
+        q, all_, far = on_trails(P, S, first, walk, at); bad = [i for i, (m, t) in far.items() if m > TRAIL_M or t > TRAIL_DEG]
+        if not bad:
+            return at, how, mine, out, q, all_, far
+        i = max(bad, key=lambda i: far[i][0] / TRAIL_M + far[i][1] / TRAIL_DEG); out[i] = f"the photos put it {far[i][0] * FT:.0f} ft and {far[i][1]:.0f} degrees from where its own trail has it"
+
+
 def place(plan, starts, files, dirs, say=say):
+    """files: of ties. One whose ties say which of them are `fresh` is the second look's (second_look.py, 2026-12-26, the bench word secondlook): it is asked of what the first leaves out, and of nothing else"""
     os.makedirs(plan, exist_ok=True); all_walks = len(dirs); R = [(d, read(d)) for d in dirs]; lost = [d for d, W in R if W is None]; dirs, P = [d for d, W in R if W], [W for _, W in R if W]
     for d in lost:
         put_down(plan, d, None); say(f"  walk {name(d)}: REFUSED, not laid: its track cannot be read.")
     if len(P) < 2:
         [put_down(plan, d, None) for d in dirs]; say(f"PLACED WITH NO CORNER: 0 of {all_walks} walks. NOTHING IS LAID."); return 0
-    first = np.cumsum([0] + [W["n"] for W in P]); walk = {int(first[i]) + k: i for i, W in enumerate(P) for k in range(W["n"])}; secs = {p: float(P[i]["secs"][p - first[i]]) for p, i in walk.items()}
-    S = [WG.today(dict(raw=os.path.join(starts, W["id"])), W["odo"]) if os.path.exists(os.path.join(starts, W["id"], "onref.json")) else None for W in P]; T = ties_of(files, P); out = {i: "no start of its own" for i, s in enumerate(S) if s is None}
+    files = [dict(np.load(f)) if isinstance(f, str) else f for f in files]; again = [f for f in files if "fresh" in f]; first, walk, secs = numbered(P); S = by_trails(P, starts); T = ties_of([f for f in files if "fresh" not in f], P)
     say(f"EACH WALK LAID AS A WHOLE BY ITS PHOTOS' VOTE: {len(T['pa']):,} ties of {len(np.unique(T['bunch'])):,} bunches between {len(walk)} stretches of {len(P)} walks (a bunch: 10 s of one with 10 s of another).")
-    while True:
-        at, how, mine = grow(T, walk, secs, [p for p, i in walk.items() if i not in out]); far = {}
-        if not at:
-            break
-        # THE WALKS' TRAILS LAID ON THE WHOLE BY ONE MOVE (every walk one say): the photos and a walk's own trail far apart, neither is taken
-        A, B, w = [], [], []
-        for p, M in at.items():
-            W = P[walk[p]]; k = np.flatnonzero(W["part"] == p - first[walk[p]]); k = k[np.linspace(0, len(k) - 1, max(2, len(k) // 25)).astype(int)]; A.append(spin(W["cs"][k], M[0]) * M[3] + np.array(M[1:3])); B.append(WG.by(S[walk[p]][k], np.c_[W["cs"][k], 0 * k])[:, :2]); w.append(np.full(len(k), walk[p]))
-        A, B, w = np.concatenate(A), np.concatenate(B), np.concatenate(w); q, all_, e = WG.rigid(A, B, 1 / np.bincount(w)[w], soft=2.)
-        for i in np.unique(w):
-            tw = [abs(math.degrees(wrap(at[p][0] + q - S[i][np.flatnonzero(P[i]["part"] == p - first[i])[0], 0]))) for p in at if walk[p] == i]; far[i] = (float(np.median(e[w == i])), float(np.median(tw)))
-        bad = [i for i, (m, t) in far.items() if m > TRAIL_M or t > TRAIL_DEG]
-        if not bad:
-            break
-        i = max(bad, key=lambda i: far[i][0] / TRAIL_M + far[i][1] / TRAIL_DEG); out[i] = f"the photos put it {far[i][0] * FT:.0f} ft and {far[i][1]:.0f} degrees from where its own trail has it"
+    at, how, mine, out, q, all_, far = first_look(P, T, S, first, walk, secs); second = {}
+    if again and at:
+        import second_look as SL
+        T = ties_of(files, P); at, how, second = SL.taken(P, S, T, at, how, SL.found_again(again, P)); far = far | {i: v for i, v in SL.trails(P, S, second, q, all_).items() if i not in far}
+        SL.told(P, S, second, say); out = {i: w for i, w in out.items() if i not in {walk[p] for p in second}}; mine = {**mine, **second}
     for i, (W, d) in enumerate(zip(P, dirs)):
         ps = [int(first[i]) + k for k in range(W["n"])]; on = [p for p in ps if p in at]
         if not on:
             why = out.get(i) or max(((mine[p].get("n", 0), mine[p]["why"]) for p in ps if p in mine and mine[p]["why"]), default=(0, "no tie to any walk that is down"))[1]; put_down(plan, d, None); say(f"  walk {W['id']}: REFUSED, not laid: {why}."); continue
         # (the whole set on the trails' own frame, by the one move above: the starts and this may be held side by side)
         M = [(wrap(at[p][0] + q), *(spin(np.array(at[p][1:3]), q) + all_), at[p][3]) if p in at else None for p in ps]; put_down(plan, d, windows(W, M, PHOTOS)); T_ = np.isin(T["pa"], on) | np.isin(T["pb"], on); o = {walk[int(p)] for p in np.r_[T["pa"][T_], T["pb"][T_]] if int(p) in at} - {i}
-        say(f"  walk {W['id']}: placed, {sum(secs[p] for p in on) / max(1e-9, W['secs'].sum()) * 100:.0f}% of its walking ({len(on)} of {len(ps)} stretches), by {sum(how[p] for p in on)} bunches of ties with {len(o)} other walks; {far[i][0] * FT:.0f} ft and {far[i][1]:.1f} degrees from where its trail had it.")
+        say(f"  walk {W['id']}: placed, {sum(secs[p] for p in on) / max(1e-9, W['secs'].sum()) * 100:.0f}% of its walking ({len(on)} of {len(ps)} stretches), by {sum(how[p] for p in on)} bunches of ties with {len(o)} other walks; " + (f"{far[i][0] * FT:.0f} ft and {far[i][1]:.1f} degrees from where its trail had it." if i in far else "it has no trail."))
     n = len({walk[p] for p in at}); say(f"PLACED WITH NO CORNER: {n} of {all_walks} walks, {100 * sum(secs[p] for p in at) / max(1e-9, sum(secs.values())):.0f}% of the walking." + ("" if n else " NOTHING IS LAID.")); return n
 
 
@@ -402,11 +435,13 @@ def moments(d):
     W = path(d); o = np.arange(W["odo"][0] + 1, W["odo"][-1], 3.05); i = np.unique(np.clip(np.searchsorted(W["odo"], o), 0, len(W["odo"]) - 1)); return W["odo"][i], np.c_[W["cs"][i], 0 * i], W["secs"].sum()
 
 
-def judge(top, was, names, ids, say=say):
+def judge(top, was, names, ids, say=say, stretches=False):
     """How far each plan has the walks from where `was` (the laid result, made from the corners) has them, once ONE turn, ONE shift and ONE SIZE for the whole lot are taken out:
     neither frame is the truth of where the lot lies, and `was` has its size from the corners, which nothing here can know (the size it takes is said, and has a bar of its own).
     Where `was` itself left a stretch where the corners had it, it is no yardstick (6.70: 28.7 / 48.2 / 64.3 in between two such): only what it MOVED sets the move taken
-    out, and only by that is a walk said to be wrong."""
+    out, and only by that is a walk said to be wrong.
+    stretches (2026-12-26, with secondlook): so is every stretch between two losses of its place asked, for a stretch put wrong hides in the middle of a walk. One the control did not move is asked too, by the coarser bar NO_SPOT;
+    one the control has no place for is NAMED, with how far it lies from its own trail: nothing here can say it is right, and no pass is told for it. And what is placed is counted over what the control places."""
     at = {}
     for x in ids:
         try:
@@ -430,7 +465,37 @@ def judge(top, was, names, ids, say=say):
         E = np.linalg.norm(spin(a * size, Q) + D - b, axis=1); wrong = [x for i, x in enumerate(use) if x in sure and np.median(E[(w == i) & f]) > WRONG]; untold = [x for x in on if x not in sure]; G[n] = dict(walks=len(on), share=share, off=E * IN, w=w, use=use, moved=f, wrong=wrong, untold=untold, size=size)
         say(f"  {n}: {len(on)} of {n_} walks placed, {100 * share:.0f}% of the walking. THE LOT{', where ' + was + ' moved them itself' if laying else ''}: {WG.pct(E[f])} in (with its size left in, {WG.pct(e[f])}); THE SIZE taken out {100 * (size - 1):+.2f}%" + (f"; where {was} left them as the corners had them, no yardstick: {WG.pct(E[left])}" if left.any() else "") + f". WALKS OVER 3 ft OFF IN THE MIDDLE: {len(wrong)}{' (' + ', '.join(wrong) + ')' if wrong else ''}." + (f" NOT TOLD of {len(untold)} ({', '.join(untold)})." if untold else ""))
         say(f"    each walk, {n}{', where ' + was + ' moved it (what share of its places that is)' if laying else ''}: " + "; ".join(f"{x} {WG.pct(E[(w == i) & f])}" + (f" ({100 * f[w == i].mean():.0f}%)" if laying else "") if x in sure else f"{x} NOT TOLD ({100 * f[w == i].mean():.0f}%; in all {WG.pct(E[w == i])})" for i, x in enumerate(use)) + ".")
+        if stretches:
+            judge_stretches(top, was, n, at, A, B, {x: (E[w == i], f[w == i], k[x]) for i, x in enumerate(use)}, G[n], say)
     return G
+
+
+def judge_stretches(top, was, n, at, A, B, E, G, say):
+    """Every stretch between two losses of its place by itself (judge). A, B: {walk: its places by the plan n, by the control}; E: {walk: (how far apart, moved by the control or not, which of its places these are)}"""
+    bad, coarse, alone, un = [], [], [], []; full = lambda x, v, m, no: (lambda o: (o.__setitem__(m, v), o)[1])(np.full(len(m), no, type(no)))  # noqa: E731
+    have = [x for x in at if np.isfinite(B[x]).any()]; both = {x: np.isfinite(A[x]).all(1) & np.isfinite(B[x]).all(1) for x in have}; G["of"] = (sum(bool(m.any()) for m in both.values()), len(have), sum(both[x].mean() * at[x][2] for x in have) / max(1e-9, sum(np.isfinite(B[x]).all(1).mean() * at[x][2] for x in have)))
+    say(f"    {n}, OF WHAT {was} HAS A PLACE FOR: {G['of'][0]} of {G['of'][1]} walks, {100 * G['of'][2]:.0f}% of their walking that {was} places.")
+    for x in at:
+        on = np.isfinite(A[x]).all(1)
+        if not on.any():
+            continue
+        W = path(os.path.join(top, f"raw-{x}")); part = np.searchsorted(W["bounds"], np.interp(at[x][0], W["odo"], W["t"])); e, g, m_ = E.get(x, (np.zeros(0), np.zeros(0, bool), np.zeros(len(on), bool))); e, g = full(x, e, m_, np.nan), full(x, g, m_, False)
+        t = PL.put(os.path.join(top, "plan-trail", x), *at[x][:2]) if n != "trail" and os.path.exists(os.path.join(top, "plan-trail", x, "onref.json")) else np.full((len(on), 2), np.nan)
+        for j in np.unique(part[on]):
+            m = (part == j) & on; s = f"{x} part {j + 1}"; told = m & g; seen = m & np.isfinite(e)
+            if told.sum() >= 5:
+                bad += [f"{s} {WG.pct(e[told])}"] if np.median(e[told]) > WRONG else []; continue
+            un.append(s) if m.sum() >= 5 else None
+            if seen.any():
+                d = float(np.median(e[seen])); coarse.append(f"{s} {d * FT:.1f} ft"); bad += [f"{s} {d * FT:.1f} ft from where the corners had it"] if d > NO_SPOT and seen.sum() >= 5 else []
+            else:
+                d = np.linalg.norm(A[x] - t, axis=1)[m]; alone.append(s + (f" ({np.nanmedian(d) * FT:.0f} ft from its own trail)" if np.isfinite(d).any() else " (it has no trail)" if n != "trail" else ""))
+    G.update(wrong_parts=bad, untold_parts=un); say(f"    {n}, STRETCH BY STRETCH, OVER 3 ft OFF IN THE MIDDLE, or over {NO_SPOT * FT:.0f} where {was} left it as the corners had it: {len(bad)}{' (' + '; '.join(bad) + ')' if bad else ''}."
+                                                              + (f" No yardstick for inches, the middle from there: {', '.join(coarse)}." if coarse else "") + (f" {was} HAS NO PLACE FOR: {', '.join(alone)}." if alone else ""))
+    if n != "trail" and (bad or G["wrong"]):
+        say(f"    {n}: FAILS AT ONCE: a walk or a stretch of one stands over 3 ft wrong.")
+    elif n != "trail" and un:
+        say(f"    {n}: NOTHING STANDS WRONG THAT CAN BE JUDGED, AND NO PASS IS TOLD FOR: {', '.join(un)}.")
 
 
 def kept(out, back, top, names, earlier, ids, say=say):
@@ -460,16 +525,16 @@ def kept(out, back, top, names, earlier, ids, say=say):
 
 # ---------------------------------------------------------------- the self-test
 
-def _yard(D, drift=1.):
+def _yard(D, drift=1., seeds=(5, 4, 44, 48, 49, 53, 54, 58)):
     """Six made-up walks of one yard in folder D, their corners marked (and never to be read), their trails 4 to 16 ft and 4 degrees out, one of them 40 ft; plan-was: where each truly
-    was; found(): what photo_ties.py would find of them from where they START. drift: how much more than usual the phone's own path wanders and turns"""
+    was; found(): what photo_ties.py would find of them from where they START. drift: how much more than usual the phone's own path wanders and turns; seeds: the trails', the lot's, the six walks' own"""
     import types
-    r = np.random.default_rng(5); lot = WG._lot(np.random.default_rng(4)); FR = dict(lat=.1, lng=.1); six = [str(i) for i in range(1, 7)]; slow = WG._slow
+    r = np.random.default_rng(seeds[0]); lot = WG._lot(np.random.default_rng(seeds[1])); FR = dict(lat=.1, lng=.1); six = [str(i) for i in range(1, 7)]; slow = WG._slow
     OUT = {x: (f / FT, r.uniform(0, 6.28), r.choice((-1, 1)) * r.uniform(2.5, 4.5)) for x, f in zip(six, (4, 8, 12, 16, 10, 40))}         # how far each trail is out, which way, degrees
     raw = [f"{D}/raw-{x}" for x in six]
     try:                                                    # (of all that wanders in _walk, only the path's own place (200 s) and turn (50 s))
         WG._slow = lambda g, n, dt, sd, tau: slow(g, n, dt, sd * (drift if tau in (200., 50.) else 1.), tau)
-        truth = [WG._walk(d, lot, (44, 48, 49, 53, 54, 58)[i], lambda p: 0 * p, mins=5., jumps=(150.,) if i == 1 else (), size=(1.004, .997, 1., 1.002, 1., 1.)[i]) for i, d in enumerate(raw)]
+        truth = [WG._walk(d, lot, seeds[2 + i], lambda p: 0 * p, mins=5., jumps=(150.,) if i == 1 else (), size=(1.004, .997, 1., 1.002, 1., 1.)[i]) for i, d in enumerate(raw)]
     finally:
         WG._slow = slow
     T = [path(d) for d in raw]
@@ -636,13 +701,13 @@ def main():
     if c == "start" and len(a) > 3:
         return 0 if start(a[1], a[2], a[3:]) else 3
     if c == "place" and len(a) > 4:
-        place(a[1], a[2], [a[3]], a[4:]); return 0
+        place(a[1], a[2], a[3].split(","), a[4:]); return 0
     if c == "keptback" and len(a) > 7:
-        kept_back(a[1], a[2], a[3], a[4], [a[5]], None if a[6] == "-" else a[6], a[7:]); return 0
+        kept_back(a[1], a[2], a[3], a[4], a[5].split(","), None if a[6] == "-" else a[6], a[7:]); return 0
     if c == "kept" and len(a) > 6:
         kept(a[1], a[2], a[3], a[4].split(","), None if a[5] == "-" else a[5], a[6:]); return 0
     if c == "judge" and len(a) > 4:
-        judge(a[1], a[2], a[3].split(","), a[4:]); return 0
+        by = a[1] == "--by-stretch"; a = a[by:]; judge(a[1], a[2], a[3].split(","), a[4:], stretches=by); return 0
     print(__doc__); return 1
 
 

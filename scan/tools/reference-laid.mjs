@@ -41,7 +41,7 @@ export function laidWalk(dir) {
   // (the walk's start left out where a cut is kept beside it, as plants.py, surfaces.py and reference-build.mjs do)
   const cutS = Math.max(0, ...['start.json', 'view.json'].map((f) => Number(readJson(dir, f)?.startCutS) || 0)), cut = cutS ? trackRecs(dir).reduce((m, r) => (r[0] <= cutS && r[1] > m ? r[1] : m), 0) : 0;
   const raw = twinPoints(dir), after = (p) => (p[3] || 0) >= cut, pts = { stand: raw.stand.filter(after), ground: raw.ground.filter(after) }, at = nearestOf(o.windows, null), g = keepPlan(live.marks || [], []).g, left = new Set(g?.left || []);
-  const apart = o.by === 'the walks together' && joining(); let left0 = 0;
+  const apart = o.by === 'the walks together' && (joining() || (process.env.TUNE_NEW || '').split(/[, ]+/).includes('secondlook')); let left0 = 0;      // (secondlook writes such stretches too, walk_graph.py by_vote)
   const put = (list) => { const out = []; for (const p of list) { const T = at(p[3] || 0); if (!T) continue; if (apart && T.loose) { left0++; continue; } const [e, n] = place(T, p[0], p[1]); out.push(e, n, p[2] * (T.s ?? 1) + (T.up ?? 0)); } return Float32Array.from(out); };
   return { dir, id: String(meta.walk || dir.replace(/^.*-/, '')), map: meta.map || null, at: Number(meta.walk) || 0, by: o.by, held: !!(live.heldOut || live.recordOnly) || HELD_OUT.includes(String(meta.walk)), size: med(o.windows.map((w) => w.M.s ?? 1)),
     pts, marks: g?.ok ? (live.marks || []).filter((m) => !left.has(m.id)) : [], laid: { stand: put(pts.stand), ground: put(pts.ground) }, unlaid: left0 };

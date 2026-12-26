@@ -390,6 +390,20 @@ def shared(f, jobs, n, chunk=8):
         return pool.map(f, jobs, chunksize=chunk)
 
 
+def table(W, todo, got):
+    """The pairs compared (rows wa, ia, wb, ib) and what one() said of each -> the columns of the file, a row a tie"""
+    T = []
+    for (a, i, b, j), g in zip(todo, got):
+        if not g or not isinstance(g[1], dict):
+            continue
+        t, x, y = g[1], W[a], W[b]; Pb = carry(t["mid"][None], t["q"], t["d"])[0]
+        on = lambda w, k, P: np.r_[spin((P - w["C"][k])[:2] * w["size"][k], w["turn"][k]) + w["place"][k, :2]]  # noqa: E731
+        T.append(dict(wa=a, wb=b, ta=x["t"][i], tb=y["t"][j], Pa=t["mid"], Pb=Pb, turn=t["q"], sd=t["sd"], marks=t["marks"], share=t["share"], miss=t["miss"], wide=t["wide"], fit=t["fit"], cells=t["cells"], today=np.linalg.norm(on(x, i, t["mid"]) - on(y, j, Pb)),
+                      twist=abs((x["turn"][i] - y["turn"][j] - t["q"] + np.pi) % (2 * np.pi) - np.pi), apart=np.linalg.norm(carry(x["C"][i][None], t["q"], t["d"])[0] - y["C"][j])))
+    Z = {k: np.array([t[k] for t in T], dt).reshape(len(T), *sh) for k, dt, sh in (("wa", int, ()), ("wb", int, ()), ("ta", float, ()), ("tb", float, ()), ("Pa", float, (3,)), ("Pb", float, (3,)), ("turn", float, ()), ("sd", float, (3,)), ("marks", int, ()), ("miss", float, ()), ("today", float, ()), ("apart", float, ()), ("share", float, ()), ("wide", float, ()), ("fit", float, ()), ("cells", int, ()), ("twist", float, ()))}
+    return Z
+
+
 def jury(Z, part, K, against=None):
     """DO THE OTHERS SAY THE SAME? Each tie against those of the same two parts of walks near it in time at both ends, so near that the phone cannot have
     wandered far between: how many spells of 6 s speak for it, how many against, one spell one voice. The one most spoken against goes first, and the rest are
@@ -454,17 +468,10 @@ def run(out, walks, K, say=say):
             got[i] = v
         n = [len(v[0]) for v in g if v]; z = [np.isfinite(v[2]).mean() for v in g if v]; lack = "" if x["grids"] or not len(x["t"]) else " (NONE READ: no key says they are in the picture's own frame)"
         say(f"  walk {x['id']}: {x['n']} photos{'' if not len(x['t']) else ' of ' + ' x '.join(str(int(v)) for v in x['wh'][0])}, {len(x['t'])} apart from one another, {len(g)} compared; {int(np.median(n)) if n else 0} marks in the middle one, {100 * (np.mean(z) if z else 0):.0f}% of them with a depth{lack}; {int(np.isfinite(x['place'][:, 0]).sum()) if len(x['t']) else 0} on the map.")
-    t2 = time.time(); NOW.update(W=W, L=L, K=K); got = shared(one, todo, J, 32); T = []; bad = sum(g is not None and g[1] == "failed" for g in got)
-    for (a, i, b, j), g in zip(todo, got):
-        if not g or not isinstance(g[1], dict):
-            continue
-        t, x, y = g[1], W[a], W[b]; Pb = carry(t["mid"][None], t["q"], t["d"])[0]
-        on = lambda w, k, P: np.r_[spin((P - w["C"][k])[:2] * w["size"][k], w["turn"][k]) + w["place"][k, :2]]  # noqa: E731
-        T.append(dict(wa=a, wb=b, ta=x["t"][i], tb=y["t"][j], Pa=t["mid"], Pb=Pb, turn=t["q"], sd=t["sd"], marks=t["marks"], share=t["share"], miss=t["miss"], wide=t["wide"], fit=t["fit"], cells=t["cells"], today=np.linalg.norm(on(x, i, t["mid"]) - on(y, j, Pb)),
-                      twist=abs((x["turn"][i] - y["turn"][j] - t["q"] + np.pi) % (2 * np.pi) - np.pi), apart=np.linalg.norm(carry(x["C"][i][None], t["q"], t["d"])[0] - y["C"][j])))
-    Z = {k: np.array([t[k] for t in T], dt).reshape(len(T), *sh) for k, dt, sh in (("wa", int, ()), ("wb", int, ()), ("ta", float, ()), ("tb", float, ()), ("Pa", float, (3,)), ("Pb", float, (3,)), ("turn", float, ()), ("sd", float, (3,)), ("marks", int, ()), ("miss", float, ()), ("today", float, ()), ("apart", float, ()), ("share", float, ()), ("wide", float, ()), ("fit", float, ()), ("cells", int, ()), ("twist", float, ()))}
+    t2 = time.time(); NOW.update(W=W, L=L, K=K); got = shared(one, todo, J, 32); bad = sum(g is not None and g[1] == "failed" for g in got)
+    Z = table(W, todo, got)
     # WHAT IS NOT KEPT, one reason after another
-    first = np.cumsum([0] + [len(x["bounds"]) + 1 for x in W]); part = [np.array([first[w] + np.searchsorted(W[w]["bounds"], t) for w, t in zip(Z["w" + e], Z["t" + e])], int) for e in "ab"]; same = part[0] == part[1]; lost = []; all_ = len(T); seen = Z["fit"][Z["cells"] >= 60]
+    first = np.cumsum([0] + [len(x["bounds"]) + 1 for x in W]); part = [np.array([first[w] + np.searchsorted(W[w]["bounds"], t) for w, t in zip(Z["w" + e], Z["t" + e])], int) for e in "ab"]; same = part[0] == part[1]; lost = []; all_ = len(Z["wa"]); seen = Z["fit"][Z["cells"] >= 60]
     itself = np.hypot(*(Z["Pa"] - Z["Pb"])[:, :2].T); back = np.abs((Z["turn"] + np.pi) % (2 * np.pi) - np.pi); mend = lambda m: ({k: v[m] for k, v in Z.items()}, [p[m] for p in part])  # noqa: E731
     for why, m in ((f"put the walks over {K['far'] * FT:.0f} ft from where the map has them", ~(Z["today"] < K["far"])), (f"turn them over {K['twist']:.0f} degrees against it", ~(np.degrees(Z["twist"]) < K["twist"])),
                    (f"put a walk over {K['strayed'] * FT:.0f} ft from itself", same & ((itself > K["strayed"]) | (np.degrees(back) > K["twist"]))), (f"are not sure to {K['loose']:.0f} in", ~(Z["sd"][:, 0] * IN < K["loose"])), ("the two photos' depths speak against", (Z["cells"] >= 60) & (Z["fit"] < K["fit"]))):

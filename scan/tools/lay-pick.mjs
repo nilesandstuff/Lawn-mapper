@@ -37,10 +37,12 @@ export function pick(solves) {
   const ok = solves.filter((s) => s.ok), tied = ok.filter((s) => s.by === 'held-out photo ties'), of = tied.length ? tied : ok;
   return of.reduce((a, s) => (!a || s.off < a.off ? s : a), null);
 }
-const LAID = 'the walks together';
+const LAID = 'the walks together', VOTE = "its photos, from the phone's own trail";      // (trail_start.py)
 /** One walk's file from the graph, put where the move reads it. -> true when the walk then stands by a laid placing over the graph's zero */
 export function take(dir, graphDir, walk) {
   const f = (n) => join(dir, n), o = read(f('onref.json')) || {}, m = read(f('onref-map.json')) || {}, n = read(join(graphDir, `graph-${walk}.json`)) || {}, zero = (read(join(graphDir, 'graph.json')) || {}).zero;
+  // (A WALK STARTED BY THE PHOTOS' VOTE, none of it sure enough to be called laid, 2026-12-26, walk_graph.py by_vote: it goes where the solve has it with the others it is tied to, and is not counted among the laid)
+  if (n.by === VOTE && o.by === VOTE && !n.out && !n.refused && n.windows?.length && n.zero === zero) { writeFileSync(f('onref.json'), JSON.stringify(n)); return false; }
   // (a walk the graph left out keeps today's: laid only when that is an earlier night's, over the same zero)
   if (n.by !== LAID || n.refused || !n.windows?.length || (n.zero ?? 0) !== (zero ?? 0)) return false;
   if (!n.out) {

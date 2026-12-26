@@ -20,7 +20,7 @@ set -uo pipefail
 export WORK="$1"; shift; mkdir -p "$WORK"; rm -f "$WORK/laid.txt" "$WORK/ref.bin"; ALL=("$@")
 # the way tune_lag.py finds a walk's depth frames: count it up when that changes, and every walk is done again
 export LAG=lag-1.npz MENDED=mend-grids-1.tar
-SEE="THE PHOTOS|UPRIGHT|, GROUND|HALVES|THE GROUND, one|LEFT OUT|KEEPS TODAY|EARLIER NIGHT LAID|LAID ON THEM|LAID BESIDE THEM|BELIEVE|Error|Traceback|OUT \\("
+SEE="THE PHOTOS|UPRIGHT|, GROUND|HALVES|THE GROUND, one|LEFT OUT|KEEPS TODAY|EARLIER NIGHT LAID|LAID ON THEM|LAID BESIDE THEM|BELIEVE|STARTED BY THE PHOTOS|Error|Traceback|OUT \\("
 
 frames() {
   D="$1"; W="${D##*-}"; K="$WORK/k-$W"; mkdir -p "$K"
@@ -105,6 +105,7 @@ solve() { # <name> <knobs...>
 }
 # (TUNE_NEW=join, off, 2026-12-25, docs/TWIN-TUNING.md 6.70: what an earlier night laid and its ties still bear out stands, and the rest is laid on it. A walk all of which stands says "out" in its file: it keeps
 # its onref.json as it is and is still counted among the laid, lay-pick.mjs --take. And the phone's reference takes nothing from a stretch the laying left where it was, reference-laid.mjs)
+# (TUNE_NEW=secondlook, off, 2026-12-26, docs/TWIN-TUNING.md 6.72 b: where every walk starts by the photos' vote, trail_start.py, the solve is judged against that vote fairly, walk_graph.py by_vote, and a walk not sure is put down with the rest but not on the list of the laid)
 # (--today: a moment far from any tie is held loosely to where the map has it, 15 in; without it the first lot refused itself, 6.23)
 solve stiff --bend 3 --wander 0.4 --turn 0.1 --votes 1 --today 15
 solve loose --bend 0 --wander 0.65 --turn 0.14 --votes 1 --today 15

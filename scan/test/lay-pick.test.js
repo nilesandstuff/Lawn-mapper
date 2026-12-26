@@ -32,6 +32,10 @@ assert.match(run('m'), /m is taken \(m: 5\.0 in by held-out photo ties, 70% of t
   assert.deepEqual([take(a, g, 1), at(a).by, at(a).n, at(a).worstM, at(a, 'onref-map.json').by], [true, 'the walks together', 3, 0.2, 'the reference'], 'moved: the graph\'s, with what its corners said kept');
   assert.deepEqual([take(b, g, 2), at(b).by], [false, 'the reference'], 'left out and never laid: today\'s, and not laid'); assert.deepEqual([take(c, g, 3), at(c).out], [true, undefined], 'left out but laid before, over the same zero');
   assert.equal(take(d, g, 4), false, 'laid before over another zero: not one with the rest'); assert.deepEqual([take(e, g, 5), at(e).windows[0].M.tx, at(e).worstM, existsSync(join(e, 'onref-map.json'))], [true, 9, 0.4, false]); assert.equal(take(a, g, 9), false);
+  // STARTED BY THE PHOTOS' VOTE (2026-12-26): one not sure enough to be called laid goes with the rest and is not on the list; left out, refused, or over a zero the graph does not say, it stays as it was
+  { const by = "its photos, from the phone's own trail", v = { ...win(), by }, n = (over = {}) => ({ ...win({ tx: 9 }), by, zero: 7, ...over }); let i = 20;
+    for (const [o, x] of [[n(), 9], [n({ out: true }), 1], [n({ refused: true }), 1], [n({ zero: undefined }), 1], [n({ windows: [] }), 1]]) { const w = dir(++i, v); put(i, o); assert.deepEqual([take(w, g, i), at(w).windows[0].M.tx], [false, x]); }
+    const w = dir(30, { ...win(), zero: 7 }); put(30, n()); assert.deepEqual([take(w, g, 30), at(w).windows[0].M.tx], [false, 1], 'never over one an earlier night laid'); }
   assert.deepEqual(oneZero([{ id: 'a', zero: 5 }, { id: 'b', zero: 7 }, { id: 'c', zero: 7 }]), ['b', 'c']); assert.deepEqual(oneZero([]), []);
   const list = join(top, 'laid.txt'); writeFileSync(list, '3\n4\n5\n'); assert.match(execFileSync('node', [tool, '--one-zero', list, c, d, e], { encoding: 'utf8' }), /1 of the 3/); assert.equal(readFileSync(list, 'utf8'), '3\n5\n'); }
 console.log('lay-pick: ok');
