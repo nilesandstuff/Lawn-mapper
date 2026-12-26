@@ -352,6 +352,36 @@ def reached(rows, can, say=say):
                 true = [np.percentile(r[:, -1], 95) / max(FLOOR, np.percentile(r[:, 0] * f, 95)) for r in on if len(r) >= 5]; p = np.percentile(q[:, -1], (50, 80, 95)) * IN; say(f"  were its word {f:.2f} of what it is, within {far * FT:.0f} ft walked: {100 * len(q) / max(1, can):.0f}% of that walking placed; {p[0]:.1f} / {p[1]:.1f} / {p[2]:.1f} in off; the longest in a row over 3 ft {10 * max(in_a_row(r[:, -1] > TS.WRONG) for r in on)} ft; true over said, walk by walk: {', '.join(f'{v:.1f}' for v in true)}")
 
 
+NEAR_S, MIND = 15., 1.             # (along) s: a tie so near a spot in time speaks of it; m: bunches so near their own middle are of one mind
+
+
+def along(H, got, T, raw, plan, was, marks, say=say):
+    """WHY A SPOT IS WRONG (2026-12-26, 6.75: 210 ft of one walk stood 5 to 8 ft out): each spot 10 ft apart of the stretches it could place, over 3 ft from the control's place or not: is there a photo tie near it in time that agrees with the placing, are there only
+    ties that say ANOTHER place (thrown out by the vote), or none? And were it moved as those others say, all together, how far off would it then be? plan: where reach() left all the windows. Measures; nothing is placed by it"""
+    P, i, at, G = H["P"], H["lost"], H["at"], H["size"]; W = P[i]; first, _, _ = TS.numbered(P); odo, X, _ = TS.moments(raw); A, B = PL.put(plan, odo, X), PL.put(was, odo, X); part = W["part"][np.abs(W["odo"][:, None] - odo).argmin(0)] + first[i]; now = np.interp(odo, W["odo"], W["t"]); near = lambda t, u: np.abs(np.asarray(t) - u) < NEAR_S  # noqa: E731
+    D = {}; rows_ = []
+    for p, M in got.items():
+        q = TS.sides(T, p, at)
+        if q is not None:
+            a, b = TS.rows(T, p, at); r = (q[1] - spin(q[0] * M[3], M[0]) - np.array(M[1:3])) * G; D[p] = (np.r_[T["ta"][a], T["tb"][b]], r, TS.agrees(q[0] * M[3], q[1], q[2], M[0], np.array(M[1:3])), q[3])
+    k = np.isfinite(A).all(1) & np.isfinite(B).all(1) & ~PL.left_at(was, odo) & np.isin(part, list(D))
+    for j in np.flatnonzero(k):
+        t, r, ok, bunch = D[int(part[j])]; n = near(t, now[j]); d = B[j] - A[j]; mids = np.array([np.median(r[n & ~ok & (bunch == u)], 0) for u in np.unique(bunch[n & ~ok])]).reshape(-1, 2); one, left = 0., math.nan
+        if len(mids):
+            c = mids[np.linalg.norm(mids[:, None] - mids, axis=2).sum(1).argmin()]; one = float((np.linalg.norm(mids - c, axis=1) < MIND).mean()); left = float(np.linalg.norm(d - c))
+        rows_.append((float(np.linalg.norm(d)), len(np.unique(bunch[n & ok])), len(mids), one, left, int(near(marks, now[j]).sum())))
+    if not rows_:
+        return []
+    Z = np.array(rows_)
+    for name, m in (("OVER 3 ft off", Z[:, 0] > TS.WRONG), ("within 3 ft", Z[:, 0] <= TS.WRONG)):
+        if not m.any():
+            continue
+        yes, other = m & (Z[:, 1] > 0), m & (Z[:, 1] == 0) & (Z[:, 2] > 0); none = m & (Z[:, 1] == 0) & (Z[:, 2] == 0); q = other & (Z[:, 2] > 1) & (Z[:, 3] >= .6); f = lambda v: " / ".join(f"{x * FT:.1f}" for x in np.percentile(v, (50, 80)))  # noqa: E731
+        say(f"    WHY, {W['id']}: {m.sum()} spots {name} ({f(Z[m, 0])} ft at 50 / 80%): {yes.sum()} have an agreeing photo tie within {NEAR_S:.0f} s ({np.median(Z[yes, 1]) if yes.any() else 0:.0f} bunches in the middle); {other.sum()} only ties that say another place ({np.median(Z[other, 2]) if other.any() else 0:.0f} bunches), {q.sum()} of those with two or more of one mind"
+            + (f": moved as they say, {f(Z[q, 0])} ft off becomes {f(Z[q, 4])}" if q.any() else "") + f"; {none.sum()} have none. Photos with marks within {NEAR_S:.0f} s: {np.median(Z[m, 5]):.0f} in the middle, none at {100 * (Z[m, 5] == 0).mean():.0f}%.")
+    return rows_
+
+
 def rule(arms, can, far, bars, void=(), say=say):
     """THE PASS RULE OF 6.75, bar by bar, so that nobody has to read it off the lines above. arms: {name: {walk: None or judge's}}; can: {walk: moved()}; far: {walk of another lot: None refused, False refused and not told, else placed} -> FAILS | NOT TOLD | STAYS OFF | PASSES"""
     all_ = []; word = lambda ok: "NOT TOLD" if ok is None else "pass" if ok else "NO"  # noqa: E731
@@ -386,7 +416,8 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
             for s in [s for s in log if "THE CHECK" in s or "picking" in s or "round " in s or "NOTHING OF" in s or f" {x} part" in s or s.strip().startswith(x)] if arm != "its trail hidden" or o is None else []:
                 say("      " + s.strip())
             if arm != "its trail hidden" and not other:
-                reach(raw[x], os.path.join(work, "plan-reach", x), aside, os.path.join(plan, x), rows)
+                if reach(raw[x], os.path.join(work, "plan-reach", x), aside, os.path.join(plan, x), rows):
+                    along(H, got[0], got[2], raw[x], os.path.join(work, "plan-reach", x), os.path.join(plan, x), [t for t, m in zip(W[at[x]]["t"], L[at[x]]) if m is not None], say)
             if o is None:
                 seen_ = marked[x] >= PHOTOS and any(TS.numbered(H["P"])[1][p] == at[x] for p in got[1]); r[x] = None if seen_ or not other else False; say(f"  {x}, {arm}: REFUSED: {why}." + ("" if not other else " RIGHTLY." if seen_ else f" NOT TOLD: it has {marked[x]} photos with marks, or nothing could be checked, so it was not looked for in earnest.")); continue
             if other:
@@ -457,6 +488,11 @@ def selftest():
         ja = off("4", a, 1); assert not ja["wrong"] and ja["said"] and a["photos"]["sizeHow"] == "theirs" and abs(ja["size"]) < .003 and np.percentile(ja["off"], 80) < 24, (ja, said)
         assert all(abs(v["M"]["s"] - a["windows"][0]["M"]["s"]) < 1e-6 for v in a["windows"]), "the pictures would be cast by another size than the points (twin-onref.mjs moveOnto)"
         H, got, V, T, back = looked(D, Y, sh, P); phone = off("4", put(H, got, V, T, back, size="phone")[0], 2); assert np.percentile(phone["off"], 80) > np.percentile(ja["off"], 80), "the phone's own size is the worse one here"
+        # (WHY A SPOT IS WRONG, along: put where it is right, near no spot is over 3 ft and its ties agree; put 6.6 ft beside it, the ties there say another place, of one mind, and moved as they say it is right again)
+        for by in (0., 2.):
+            aside, told = [], []; put(H, got, V, T, back, aside=aside); aside = [dict(v, M=dict(v["M"], tx=v["M"]["tx"] + by * H["size"])) for v in aside]; d = f"{D}/why-{by:.0f}"; assert reach(f"{D}/raw-4", d, aside, f"{D}/map/4", []); z = np.array(along(H, {p: (m[0], m[1] + by, *m[2:]) for p, m in got.items()}, T, f"{D}/raw-4", d, f"{D}/map/4", [t for t, m in zip(sh.W[3]["t"], sh.L[3]) if m is not None], told.append))
+            wrong = z[:, 0] > TS.WRONG; assert len(z) > 20 and told and (by or wrong.mean() < .2 and (z[:, 1] > 0).mean() > .5) and (not by or wrong.mean() > .8 and np.median(z[z[:, 2] > 1, 4]) < .6 and (z[:, 1] > 0).mean() < .3), told
+        saw = told[0].strip()
         WORD, REACH = in_use; now_ = off("4", put(H, got, V, T, back)[0], 6); WORD, REACH = 1., 30.; assert not now_["wrong"] and now_["share"] >= ja["share"], now_      # live: placed no worse than 3 ft wrong at the word in use
         # (ONE THAT STANDS HOLDS ALL OF WHAT SPEAKS FOR IT, and does not come back when it is asked by name: refused, though a place stands that the others bear out as well; and one that comes back carries it)
         proved, walk = SL.proved, TS.numbered(H["P"])[1]; most = max({x for p in got for x in V[p]["by"]}, key=lambda x: sum(V[p]["by"].get(x, 0) for p in got)); V2 = {p: dict(V[p], by={most: V[p]["n"]}) for p in V}; T2 = TS.some(T, np.array([walk[int(u)] == most or walk[int(v)] == most for u, v in zip(T["pa"], T["pb"])]))
@@ -483,6 +519,7 @@ def selftest():
             j = off("4", o, 4); c = [v["c"] for v in o["windows"] if not v.get("none")]; assert not j["wrong"] and j["said"] and j["share"] < .9 and max(c) < np.interp(130, P[3]["t"], P[3]["odo"]) + REACH + 1 and o["windows"][-1]["none"], (j, said)
         print(f"  2. photos of its first half alone: {'placed for ' + format(100 * j['share'], '.0f') + '% of its walking and said to have no place for the rest, ' + TS.pct_(j['off']) + ' in off' if o else 'refused'}; a walk of another lot with one thing like one here, and one of another lot altogether: refused; {sec()}", flush=True)
         # 3. THE BENCH ITSELF, the last two among it as another lot's
+        print("  1b. put 6.6 ft beside its place: " + saw[:600])
         said = []; r = later(f"{D}/map", f"{D}/later", w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(P, sh.W, sh.L), trail_too=False); assert all(v is None for v in r["another lot"].values()) and len(r["its trail hidden"]) == 4 and not any("AT ONCE" in s for s in said) and r["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and sum("RIGHTLY" in s for s in said) == 2 and sum(j is not None for j in r["its trail hidden"].values()) > 1, said
         assert not any(k in " ".join(said) for k in ("theta", "tx", "lng"))
         print(f"  3. each of four left out in turn: {next(s for s in said if s.startswith('IN ALL, its trail hidden'))[25:]} {sec()}", flush=True)
