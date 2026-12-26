@@ -389,10 +389,10 @@ index 47558359..eb50d5b5 100755
    for WAY in walk other; do
 diff --git a/scan/tools/path_bend.py b/scan/tools/path_bend.py
 new file mode 100644
-index 00000000..b6d73e33
+index 00000000..7fb2a916
 --- /dev/null
 +++ b/scan/tools/path_bend.py
-@@ -0,0 +1,279 @@
+@@ -0,0 +1,298 @@
 +#!/usr/bin/env python3
 +"""A WALK LAID WHOLE, THEN BENT BY ITS TIES AS MUCH AS A PHONE WANDERS AND NO MORE (core session, 2026-12-26; docs/TWIN-TUNING.md 6.75, WHAT FOLLOWS; photo_place.py's word bends, OFF).
 +
@@ -402,6 +402,7 @@ index 00000000..b6d73e33
 +  - THE PHONE'S OWN STEPS: from one moment to the next the place may slip and the turn may wander by what phones do in so many seconds (WANDER, WANDER_DEG), and a turn that has wandered turns every step after it. Nothing else lets two neighbours differ.
 +  - ITS TIES, let in ROUND BY ROUND: first those that agree with the stiff piece where more near by agree with it than do not; then every tie the bent path comes near, by how sure it is of itself THERE (GATE), and never one farther than
 +    FAR, the vote's own bar. So it grows out from where the ties agree, and what a path that wanders so could not have reached stays out: a thing like another, 5 ft along. One bunch alone is not let in: another near it in time has to be of its mind.
++  - A WALK THAT STANDS WRONG IS NOT BELIEVED WHERE IT SPEAKS ALONE (refuted): where others speak beside it, more of its ties are out than in: then all of them go, and the path is grown again.
 +  - WHAT NO PHONE COULD HAVE COME TO IS OUT BEFORE ANY OF THAT (jury): ties that agree hand on hand along the walk are one group, however far it bends; a group that begins and ends with a leap from the rest is left out whole, the smaller first.
 +  - NO WALK AND NO ONE THING CARRIES IT ALONE (lean): how far off the path would be without each walk that ties it, and without each group no wider than one thing, is added to its doubt there.
 +  - NO TIE COUNTS TWICE: the ties of one bunch share one say, and the bunches of one spell of 10 s of the walk share one, for they hang on the same few photos. A walk that stands is itself out of place, by much the same for a minute (SLOW),
@@ -562,15 +563,33 @@ index 00000000..b6d73e33
 +            s.solve(m, False); out = np.maximum(out, np.linalg.norm(s.x[:, :2] - x[:, :2], axis=1)); s.x = x.copy()
 +        s.w, s.good = keep; s.lean_ = out
 +
++    def refuted(s, bar):
++        """THE WALK MOST SAID AGAINST, OR NONE: where a tie of another walk is let in near in time, are a walk's own bunches in, or out? One with two or more out, and more out than in, does not stand where it says: then it is not believed where it speaks alone either. -> who"""
++        T, k, best = s.T, ~bar, None
++        for w in np.unique(T["who"][s.on]) if s.on.any() else ():
++            m = k & (T["who"] == w); o = np.sort(T["t"][s.on & (T["who"] != w)]); i = np.searchsorted(o, T["t"][m] - NEAR_S), np.searchsorted(o, T["t"][m] + NEAR_S); beside = i[1] > i[0]; b, on = T["bunch"][m][beside], s.near[m][beside]; yes = len(np.unique(b[on])); no = len(np.setdiff1d(b, b[on]))
++            if no > max(1, yes) and (best is None or no - yes > best[0]):
++                best = (no - yes, w)
++        return best and best[1]
++
 +    def grow(s):
-+        """-> itself, bent; s.on: the ties let in; s.near: those that lie near it, let in or not; s.rounds"""
-+        bar = s.jury(); e, q = s.misses(); like = lambda e, q, far: ~bar & (np.linalg.norm(e, axis=1) < far) & (np.abs(np.degrees(q)) < TURN); yes = like(e, q, FAR); m = yes & (count(s.T["t"], s.T["t"], s.T["bunch"], yes) > count(s.T["t"], s.T["t"], s.T["bunch"], ~yes)); m = m if m.any() else yes; been = set()  # noqa: E731
++        """-> itself, bent; s.on: the ties let in; s.near: those that lie near it, let in or not; s.rounds; s.no: the walks not believed"""
++        jury, out, x = s.jury(), np.zeros(len(s.T["t"]), bool), s.x.copy(); s.no = []
++        while True:
++            s.x = x.copy(); s.let_in(jury | out); w = s.refuted(out)
++            if w is None or (out | (s.T["who"] == w)).all():
++                break
++            s.no.append(int(w)); out |= s.T["who"] == w
++        s.lean(); return s
++
++    def let_in(s, bar):
++        e, q = s.misses(); like = lambda e, q, far: ~bar & (np.linalg.norm(e, axis=1) < far) & (np.abs(np.degrees(q)) < TURN); yes = like(e, q, FAR); m = yes & (count(s.T["t"], s.T["t"], s.T["bunch"], yes) > count(s.T["t"], s.T["t"], s.T["bunch"], ~yes)); m = m if m.any() else yes; been = set()  # noqa: E731
 +        for s.rounds in range(1, ROUNDS + 1):
 +            s.solve(m); e, q = s.misses(); near = like(e, q, s.gate()); new = near & s.company(e)
 +            if not new.any() or (new == m).all() or new.tobytes() in been:      # (one that goes round in a ring stays where it is)
 +                break
 +            been.add(new.tobytes()); m = new
-+        s.on, s.near = m, near; s.lean(); return s
++        s.on, s.near = m, near
 +
 +    def disputed(s, t):
 +        """Which of these seconds have ties near, and none of them that says this place"""
