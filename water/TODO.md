@@ -223,6 +223,14 @@ SPECULATION), as always.
     plan, ticked unless the walk was unsure of its place, never over one placed by hand within a metre; places are the
     lidar's, not moved to the photo. NOT TRIED ON A REAL WALK YET (none has placed a thing). Waiting on the core: a
     way to take a thing away (gone), and spray or rotor if the AR ever asks.
+34. **The green photo under the water map's grid is about a metre off** (the features session's note, 2026-12-26; the
+    core's docs/TWIN-TUNING.md 6.77: Microsoft's copy of NAIP is drawn in NAD83, 1.0-1.3 m off the web map; the USGS
+    service's copy is on the map). The water map moves the cloud ONTO the web map before gridding (lib/lowspots.js),
+    so its own USGS mosaic (lib/naip.js, paving) is right and the shade map's greenOver (lib/site.js: the roofs' green
+    veto, and the green handed to the light worker's low-structure rule) is the one that is off. THE MEND: pass
+    greenOver(grid, { onMap: true }) once the features session's change is on the default branch (shade findings 42,
+    waiting for the core's go), then re-measure the roofs on the Chesapeake squares (H32, IoU 0.74) before and after.
+    Not measured on the water map yet.
 
 ## Rules (owner, 2026-10-27)
 
