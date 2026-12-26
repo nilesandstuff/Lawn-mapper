@@ -33,3 +33,4 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 03:25 join: 35 asked for 40, NOT TOLD. jn3.sh running (share 3: ja3 jc3 pja3 pjc3; rule in 6.70). If pass: S4 lot 1 new=join, then JOIN=True. look2 workflow building (wf_2fa46fa2-b8e)
 - 03:50 join NOT TOLD for good on lot 1 (35 of 40), off, waits for a new walk. NOW IN THE MAIN CHECKOUT /home/user/Lawn-mapper (not the worktree). Next: look2.patch from wf_2fa46fa2-b8e
 - 04:20 6.74 written (no-lidar lots, place on photo). Workflow wf_c95563af-11c building build/onphoto.patch (task onphoto; rule in 6.74). wf_2fa46fa2-b8e still building look2. After look2: worstM mend in trail_start.py:145; second day (walk voted onto held walks)
+- 08:15 12-26: look2 in (09c2b87c). bu.sh 2|1 running detached: bu2k0 bu2k1, bu1k1 bu1k2 (rule 6.72 b new). onphoto (wd0m9dy2j) being mended: then apply, text to 6.74, commit, task onphoto on both lots
