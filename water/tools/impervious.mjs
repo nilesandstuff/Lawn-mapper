@@ -43,6 +43,8 @@ import { overtureFor, overtureMasks, alignBuildings } from '../lib/overture.js';
 import { rng } from '../lib/synthetic.js';
 import { lidarAt } from '../../worker/src/shade.js';
 import { shadeRoofs, coreRoofs } from '../lib/roofs.js';
+import { greenOver } from '../lib/shade/naip.js';
+import { gridOver } from '../lib/shade/grid.js';
 import { PNG } from 'pngjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -169,7 +171,18 @@ async function one(lng, lat) {
   let groundGreen = null;
   if (V0) { const gz = []; for (let i = 0; i < N; i++) if (!res.wall[i] && Number.isFinite(res.rawZ[i]) && Number.isFinite(V0[i])) gz.push(V0[i]); gz.sort((a, b) => a - b); groundGreen = gz.length > 50 ? gz[gz.length >> 1] : null; }
   const ovAl = ovm ? alignBuildings(g, ovm, Uint8Array.from(res.ownRoofs, (v, i) => (v && shade.roof[i] ? 1 : 0))) : null;
+  /* THE LIVE RULE WITH EACH GREEN PHOTO UNDER IT (2026-12-26, water/TODO.md 34): the water map's own roofs (analyse's
+     wall, the green given as on the page, lib/site.js) with the USGS mosaic's green (on the web map, this tool's own),
+     and with the shade map's greenOver as it was (Microsoft's copy, drawn in NAD83, about a metre off the map) and
+     moved onto the map (onMap, the features session's mend). The grid here is on the map: analyse moves the points. */
+  const liveWith = (G) => (G && G.length === N ? analyse(cols, bbox, lat, { epoch: cloud.epoch, nullRuns: 0, ndvi: G }).wall : null);
+  const decodePng = async (buf) => { const { PNG } = await import('pngjs'); const img = PNG.sync.read(Buffer.from(buf)); return { data: img.data, width: img.width, height: img.height }; };
+  const shadeGrid = gridOver(bbox, 1, lat);
+  const gCloud = await greenOver(shadeGrid, { decodePng }).catch(() => null);
+  const gMap = await greenOver(shadeGrid, { decodePng, onMap: true }).catch(() => null);
+  const live = { liveUsgs: liveWith(V0), liveGreenAsWas: liveWith(gCloud), liveGreenOnMap: liveWith(gMap) };
   const finders = {
+    ...Object.fromEntries(Object.entries(live).filter(([, m]) => m)),
     water: res.ownRoofs, shadeFlat: shade.flat, shadeSolid: shade.solid, shade: shade.roof,
     // the core session's rule (lib/roofs.js coreRoofs), alone and with the photo's green veto: what the water map uses now
     core: coreRoofs(g, res.points, res.z),
@@ -317,7 +330,7 @@ async function main() {
   console.log(`ROOFS AND IMPERVIOUSNESS ON THE CHESAPEAKE LAND USE: ${done.length} residential squares of ${SIZE} m (${tries} tried)`);
   console.log(`  roofs (cells; "Structures" is the truth): found ${Math.round(100 * R.tp / (R.tp + R.fn))}% of roof cells, ${Math.round(100 * R.tp / (R.tp + R.fp))}% of what it calls roof is roof, IoU ${(R.tp / (R.tp + R.fp + R.fn)).toFixed(2)}`);
   console.log('  roof finders, pooled (exact | within 1 m):       found      precise     IoU');
-  const label = { core: "core's lidar rule alone", coreNotGreen: 'core rule, less what the photo shows green', earlierRule: 'the rule before (Overture + lidar)', coreGrown: 'core rule, eaves grown 4 m, 1 stray ground hit', coreOrBoth: 'core rule, or both lidar finders agree', coreOrShade: "core rule, or the shade map's", coreOrEither: 'core rule, or either lidar finder', coreGrownOrBoth: 'core grown, or both lidar finders agree', coreOrShadeNotGreen: "core rule, or shade's where not green (in use)", water: 'water map (surface.js)', shadeFlat: 'shade: flat-roof rule alone', shadeSolid: 'shade: + solid at the grass, + eaves', shade: 'shade: + tree-vs-roof patch test (full)', either: 'either says roof', both: 'both say roof', waterNoEvergreen: 'water map, less what shade calls evergreen',
+  const label = { liveUsgs: 'LIVE RULE, USGS green (on the map)', liveGreenAsWas: 'LIVE RULE, shade green as it was', liveGreenOnMap: 'LIVE RULE, shade green moved onto the map', core: "core's lidar rule alone", coreNotGreen: 'core rule, less what the photo shows green', earlierRule: 'the rule before (Overture + lidar)', coreGrown: 'core rule, eaves grown 4 m, 1 stray ground hit', coreOrBoth: 'core rule, or both lidar finders agree', coreOrShade: "core rule, or the shade map's", coreOrEither: 'core rule, or either lidar finder', coreGrownOrBoth: 'core grown, or both lidar finders agree', coreOrShadeNotGreen: "core rule, or shade's where not green (in use)", water: 'water map (surface.js)', shadeFlat: 'shade: flat-roof rule alone', shadeSolid: 'shade: + solid at the grass, + eaves', shade: 'shade: + tree-vs-roof patch test (full)', either: 'either says roof', both: 'both say roof', waterNoEvergreen: 'water map, less what shade calls evergreen',
     overture: 'Overture buildings alone', eitherOverture: 'either, or an Overture building', eitherAndOverture: 'either, and an Overture building', overtureOrBoth: 'Overture, or both lidar finders agree', overtureOrBothNotGreen: 'that, less what the photo shows green', eitherNotGreen: 'either, less what the photo shows green', overtureAligned: 'Overture moved onto the lidar roofs', overtureAlignedOrBoth: 'that, or both lidar finders agree', overtureAlignedOrBothNotGreen: 'that, less what the photo shows green' };
   const names = [...new Set(done.flatMap((d) => Object.keys(d.roofScores)))];
   const withOv = done.filter((d) => d.roofScores.overture);
