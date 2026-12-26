@@ -24,6 +24,8 @@
  *   node scan/tools/twin-onref.mjs --move <twin dir> [--mend <folder>]    moved by the onref.json beside it, whoever wrote it; with none
  *                                  there, all of it as the first line does (its own corners may still place it)
  *
+ *   node scan/tools/twin-onref.mjs --noplace <twin dir>            would the update leave it with no place? exit 0: yes, 4: no (noPlace)
+ *
  * Counts and distances only.
  */
 import { copyFileSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
@@ -215,18 +217,38 @@ export function cornersPlacer(marks, { tol = 0.6, ahead = 4 } = {}) {
   return at;
 }
 
-/** A walk's own corners, tried a stretch at a time, when the reference could not place it. -> true when it was moved.
- *  (castScale since 2026-12-23, docs/TWIN-TUNING.md 3: the walk's places were stretched by its corners' own size and
- *  nothing said so, so its pictures' depth was cast unstretched; TUNE_OLD=castscale leaves it out again) */
-export function byCorners(dir, marks, g, own, why) {
-  const at = cornersPlacer(marks);
-  // how much of the walk that places: the track's own records
+/** How much of a walk a placer places: the track's own records. */
+function cornersPlace(dir, at) {
   let all = 0, placed = 0; const sizes = [];
   for (const f of readdirSync(dir).filter((x) => /^track-\d{4}\.bin$/.test(x))) {
     const b = readFileSync(join(dir, f)), a = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + Math.floor(b.byteLength / 4) * 4));
     for (let i = 0; i + TRACK_REC <= a.length; i += TRACK_REC) { all++; const T = at(a[i + 1]); if (T) { placed++; sizes.push(T.s ?? 1); } }
   }
-  if (!all || placed < 0.2 * all) { console.log(`On the reference: NOT done (${why}); its own corners, a stretch at a time, place ${all ? Math.round(100 * placed / all) : 0}% of the walk: too little, left by its own fit.`); return false; }
+  return { all, placed, sizes };
+}
+const enough = (all, placed) => all > 0 && placed >= 0.2 * all;
+
+/** (word photoplace, docs/TWIN-TUNING.md 6.75) WOULD THE UPDATE LEAVE THIS WALK WITH NO PLACE? Asked after --plan and before the move, by what the move itself will ask; nothing is written. -> { lost, why } */
+export function noPlace(dir) {
+  const has = (re) => readdirSync(dir).filter((f) => re.test(f)).length, live = readJson(dir, 'live.json') || {};
+  if (readJson(dir, 'onref.json')?.windows?.length) return { lost: false, why: 'it is on the map\'s reference' };
+  if (readJson(dir, 'fit.json')?.ok || fitOf(live).ok) return { lost: false, why: 'its own corners\' one fit places it' };
+  if (has(/^key-.*\.jpg$/) < 8 || !has(/^cloud-\d+\.bin$/) || !has(/^track-\d{4}\.bin$/)) return { lost: false, why: 'it kept no photos, points or track to look for it by (a recording)' };
+  const g = keepPlan(live.marks || [], []).g;
+  if (g?.ok) {
+    const left = new Set(g.left || []), { all, placed } = cornersPlace(dir, cornersPlacer((live.marks || []).filter((m) => !left.has(m.id))));
+    if (enough(all, placed)) return { lost: false, why: 'its own corners, a stretch at a time, place enough of it' };
+  }
+  return { lost: true, why: 'neither the reference nor its corners place it' };
+}
+
+/** A walk's own corners, tried a stretch at a time, when the reference could not place it. -> true when it was moved.
+ *  (castScale since 2026-12-23, docs/TWIN-TUNING.md 3: the walk's places were stretched by its corners' own size and
+ *  nothing said so, so its pictures' depth was cast unstretched; TUNE_OLD=castscale leaves it out again) */
+export function byCorners(dir, marks, g, own, why) {
+  const at = cornersPlacer(marks);
+  const { all, placed, sizes } = cornersPlace(dir, at);
+  if (!enough(all, placed)) { console.log(`On the reference: NOT done (${why}); its own corners, a stretch at a time, place ${all ? Math.round(100 * placed / all) : 0}% of the walk: too little, left by its own fit.`); return false; }
   const mv = moveTwin(dir, at);
   sizes.sort((a, b) => a - b);
   const size = sizes[sizes.length >> 1], old = turnedBack('castscale');
@@ -380,6 +402,7 @@ export function moveTwin(dir, at) {
 
 async function main() {
   const args = process.argv.slice(2), take = (w) => { const i = args.indexOf(w); return i >= 0 && !!args.splice(i, 1); }, plan = take('--plan'), move = take('--move');
+  if (take('--noplace')) { const r = noPlace(args[0]); console.log(`${r.lost ? 'NO PLACE' : 'not looked for by its photos'}: ${r.why}.`); process.exitCode = r.lost ? 0 : 4; return; }
   const mi = args.indexOf('--mend'), mend = mi >= 0 ? args.splice(mi, 2)[1] : null, [dir, refFile] = args;
   // --move with an onref.json beside the walk: by that. Without one, all of it as ever (its own corners may still place it)
   if (move && readJson(dir, 'onref.json')?.windows?.length) { moveOnto(dir, mend); return; }

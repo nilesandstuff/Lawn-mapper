@@ -1,6 +1,6 @@
 // Which of the walks' placings the map's update takes (scan/tools/lay-pick.mjs): believed, readable for every walk, and by what its solve never saw
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -38,4 +38,32 @@ assert.match(run('m'), /m is taken \(m: 5\.0 in by held-out photo ties, 70% of t
     const w = dir(30, { ...win(), zero: 7 }); put(30, n()); assert.deepEqual([take(w, g, 30), at(w).windows[0].M.tx], [false, 1], 'never over one an earlier night laid'); }
   assert.deepEqual(oneZero([{ id: 'a', zero: 5 }, { id: 'b', zero: 7 }, { id: 'c', zero: 7 }]), ['b', 'c']); assert.deepEqual(oneZero([]), []);
   const list = join(top, 'laid.txt'); writeFileSync(list, '3\n4\n5\n'); assert.match(execFileSync('node', [tool, '--one-zero', list, c, d, e], { encoding: 'utf8' }), /1 of the 3/); assert.equal(readFileSync(list, 'utf8'), '3\n5\n'); }
+// A WALK WITH NO PLACE, LOOKED FOR BY ITS PHOTOS (the word photoplace, 2026-12-26, docs/TWIN-TUNING.md 6.75): that it came so stays said once it is laid, so that what the laying did not take of it is known for what it is
+{ const g = join(top, 'gp'), at = (d) => JSON.parse(readFileSync(join(d, 'onref.json'), 'utf8')), dir = (id, o) => { const d = join(top, `m2-${id}`); mkdirSync(d); writeFileSync(join(d, 'onref.json'), JSON.stringify(o)); return d; };
+  mkdirSync(g); writeFileSync(join(g, 'graph.json'), JSON.stringify({ zero: 7 })); for (const i of [1, 2]) writeFileSync(join(g, `graph-${i}.json`), JSON.stringify({ ...win(), zero: 7 }));
+  const a = dir(1, { ...win(), by: 'its photos, on the walks that stand', n: 0, worstM: 0.5, photos: { walks: 3 } }), b = dir(2, { ...win(), by: 'the reference', n: 3 });
+  assert.deepEqual([take(a, g, 1), at(a).by, at(a).worstM, at(a).photos.walks, take(b, g, 2), 'photos' in at(b)], [true, 'the walks together', 0.5, 3, true, false]); }
+// the step itself, lay-walks.sh, with the pictures' tools left out (a python and a store that only write down what they are asked): without the word, turned back, or with no walk lost, not one thing more is asked than before; with it, the walk with no place alone
+{ const bin = join(top, 'bin'), sh = fileURLToPath(new URL('../tools/lay-walks.sh', import.meta.url)), root = fileURLToPath(new URL('../..', import.meta.url)), f32 = (a) => Buffer.from(Float32Array.from(a).buffer); mkdirSync(bin);
+  writeFileSync(join(bin, 'python'), '#!/bin/bash\necho "$*" >> "$ASKED_OF"\n', { mode: 0o755 }); writeFileSync(join(bin, 'node'), `#!/bin/bash\n[[ "$*" == *twin-r2.mjs* ]] && exit 1\nexec "${process.execPath}" "$@"\n`, { mode: 0o755 });
+  const T = [1, 2, 3, 4, 5, 6].map((k) => `170000000001${k}`), D = T.map((id, k) => { const d = join(top, `y-${id}`); mkdirSync(d); writeFileSync(join(d, 'cloud-0000.bin'), f32([0, 0, 0, 0, 0, 0])); writeFileSync(join(d, 'live.json'), JSON.stringify({ marks: [] }));
+    writeFileSync(join(d, 'track-0000.bin'), f32([0, 0, 0, 1.5, 0, 0, 0, 0, 1, 0])); if (k !== 5) for (let i = 0; i < 9; i++) writeFileSync(join(d, `key-000${i}.jpg`), 'x'); if (k < 3) writeFileSync(join(d, 'onref.json'), JSON.stringify({ ...win(), by: 'the reference' })); if (k === 3) writeFileSync(join(d, 'fit.json'), '{"ok":true}'); return d; });
+  let n = 0; const lay = (dirs, words, old = '') => { const w = join(top, `lay${++n}`), log = join(top, `asked${n}`); writeFileSync(log, ''); const out = execFileSync('bash', [sh, w, ...dirs], { encoding: 'utf8', cwd: root, env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TUNE_NEW: words, TUNE_OLD: old, LAY_DRY: '1', ASKED_OF: log } }); return [out.replaceAll(w, 'WORK').split('\n').sort().join('\n'), readFileSync(log, 'utf8').replaceAll(w, 'WORK').split('\n').sort().join('\n')]; };
+  const files = () => D.map((d) => existsSync(join(d, 'onref.json')) && readFileSync(join(d, 'onref.json'), 'utf8')), was = files(), off = lay(D, ''), on = lay(D, 'join photoplace'), asked = on[1].split('\n').filter((l) => l.includes('photo_place.py'));
+  assert.ok(!off[1].includes('photo_place') && off[1].includes('photo_ties.py')); assert.deepEqual(lay(D, 'photoplace', 'photoplace'), off, 'turned back'); assert.deepEqual(lay(D, 'photoplaces join'), off, 'another word');
+  assert.equal(asked.length, 1); assert.deepEqual([...asked[0].matchAll(/--(stands|lost) WORK\/raw-(\d+)/g)].map((m) => [m[1], m[2]]), [['stands', T[0]], ['stands', T[1]], ['stands', T[2]], ['lost', T[4]]], 'the one placed by its own corners and the one that kept no photos are not asked for');
+  assert.equal(on[1].split('\n').filter((l) => !l.includes('photo_place.py')).join('\n'), off[1], 'the rest as ever'); assert.match(on[0], /one fit places it[^]*kept no photos/);
+  // FOUND BY ITS PHOTOS AND NOT LAID (the solve here is a stub, and takes nothing): it has no place when the step ends, whatever it was asked for, so nothing after it reads one; the walks that stand keep theirs
+  const stub = (solve) => writeFileSync(join(bin, 'python'), `#!${process.execPath}
+const fs = require('fs'), a = process.argv.slice(2), tool = String(a[1]), solve = ${JSON.stringify(solve)}; fs.appendFileSync(process.env.ASKED_OF, a.join(' ') + '\\n');
+if (tool.endsWith('photo_place.py')) a.forEach((v, i) => v === '--lost' && fs.writeFileSync(a[i + 1] + '/onref.json', JSON.stringify({ v: 1, by: 'its photos, on the walks that stand', n: 0, worstM: 0.5, windows: [{ c: 1, M: { theta: 0, tx: 0, ty: 0, s: 1 } }], photos: {} })));
+if (solve && tool.endsWith('photo_ties.py')) fs.writeFileSync(a[2], '');
+if (solve && tool.endsWith('walk_graph.py')) { fs.mkdirSync(a[2]); fs.writeFileSync(a[2] + '/graph.json', JSON.stringify({ believe: true, share_in: 1, halves_in: [3], zero: 0 })); a.forEach((v, i) => { if (v !== '--walk') return; const o = JSON.parse(fs.readFileSync(a[i + 1] + '/onref.json')); fs.writeFileSync(a[2] + '/graph-' + a[i + 1].replace(/^.*-/, '') + '.json', JSON.stringify(solve === 'out' && o.photos ? { ...o, out: true } : { ...o, by: 'the walks together', zero: 0 })); }); }
+`, { mode: 0o755 });
+  const kept = join(D[4], 'onref-photos.json'), hers = () => JSON.parse(readFileSync(join(D[4], 'onref.json'), 'utf8')), again = () => { rmSync(kept, { force: true }); D.forEach((d, i) => { rmSync(join(d, 'onref.json'), { force: true }); if (was[i]) writeFileSync(join(d, 'onref.json'), was[i]); }); };
+  stub(''); const found = lay(D, 'photoplace'); assert.deepEqual(files(), was); assert.ok(existsSync(kept)); assert.match(found[0], /0000000015: found by its photos and NOT LAID, for the laying took nothing tonight/); assert.ok(found[1].split('\n').some((l) => l.includes('photo_ties.py') && l.includes(`raw-${T[4]}`)), 'the laying was asked with it');
+  // the laying believed, and it left out (put 6 ft wrong it is, and kept its wrong place until 2026-12-26); and laid with the rest, which is when it has one
+  again(); stub('out'); const out = lay(D, 'photoplace'); assert.match(out[0], /NOT LAID, for the laying does not bear that place out/); assert.ok(!existsSync(join(D[4], 'onref.json')) && existsSync(kept)); assert.equal(JSON.parse(files()[0]).by, 'the walks together');
+  again(); stub('laid'); const all = lay(D, 'photoplace'); assert.ok(!/NOT LAID/.test(all[0]) && !existsSync(kept)); assert.deepEqual([hers().by, hers().worstM, 'photos' in hers()], ['the walks together', 0.5, true]); again(); stub('');
+  const none = [lay(D.slice(0, 4), ''), lay(D.slice(0, 4), 'photoplace')]; assert.equal(none[0][1], none[1][1]); assert.match(none[1][0], /LOOKED FOR BY THEIR PHOTOS: none/); assert.deepEqual(files(), was); }
 console.log('lay-pick: ok');

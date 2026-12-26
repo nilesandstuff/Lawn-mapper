@@ -261,10 +261,14 @@ class Photos:
         """[(walk, photo)] of these stretches, those with marks, in order"""
         return [(a, int(i)) for a in range(len(s.W)) for i in np.flatnonzero(np.isin(s.part[a], list(parts))) if s.L[a][i] is not None]
 
+    def asked(s, todo):
+        """What photo_ties.py says of each pair (photo_place.py keeps the answers here)"""
+        return PT.shared(PT.one, todo, int(s.K["jobs"]), 32)
+
     def compare(s, pairs, fresh, most):
         """Two photos at a time, photo_ties.py's own way, none twice. What is not sure to 4 in, or its two depths speak against, goes at once -> how many were asked"""
         todo = sorted({(a, i, b, j) if (a, i) < (b, j) else (b, j, a, i) for a, i, b, j in pairs} - s.done); most = int(min(most, s.left)); todo = todo if len(todo) <= most else [todo[k] for k in np.unique(np.linspace(0, len(todo) - 1, most).astype(int))] if most > 0 else []
-        s.done |= set(todo); s.left -= len(todo); PT.NOW.update(W=s.W, L=s.L, K=s.K); Z = PT.table(s.W, todo, PT.shared(PT.one, todo, int(s.K["jobs"]), 32)); Z["fresh"] = np.full(len(Z["wa"]), int(fresh))
+        s.done |= set(todo); s.left -= len(todo); PT.NOW.update(W=s.W, L=s.L, K=s.K); Z = PT.table(s.W, todo, s.asked(todo)); Z["fresh"] = np.full(len(Z["wa"]), int(fresh))
         ok = (Z["sd"][:, 0] * PT.IN < s.K["loose"]) & ~((Z["cells"] >= 60) & (Z["fit"] < s.K["fit"])); Z = {k: v[ok] for k, v in Z.items()}; s.Z = Z if s.Z is None else {k: np.concatenate([s.Z[k], Z[k]]) for k in Z}; return len(todo)
 
     def ties(s):

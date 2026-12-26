@@ -1452,6 +1452,11 @@ def as_today(s, p, on, old):
         q = s.parts[near]; e, g = (q["r"][-1], x["r"][0]) if near < p else (q["r"][0], x["r"][-1]); z0 = float(C0[q["o"], 2] - s.cs[q["o"], 2] * math.exp(ls0[x["w"]])) + (W["cs"][e, 2] - W["cs"][g, 2]) * math.exp(ls0[x["w"]])
     c = np.array([w["c"] for w in old.get("windows") or []], float); c = np.r_[(c[1:] + c[:-1]) / 2, c - 30, c + 30]; o = np.r_[np.arange(a, b, .5), b, c - .01, c + .01]      # (asked on either side of wherever the nearest one changes)
     o = np.unique(np.round(o[(o >= a) & (o <= b)], 2)) if b > a + .02 else np.array([a]); M = today(W, o); ok = np.isfinite(M).all(1); up = heights(W, o); out = []
+    # (A WALK THAT CAME BY ITS PHOTOS, photo_place.py, 2026-12-26, docs/TWIN-TUNING.md 6.75: what no laying has taken of it, tonight or before, has NO place, and the file says so. A start made up for a part the photos did not place, 9 to 16 in out,
+    # went into the phone's reference)
+    came = None if not old.get("photos") else ok if old.get("by") == "the walks together" else np.zeros(len(o), bool); nowhere = lambda c: dict(c=float(c), M=dict(theta=0., tx=0., ty=0., s=round(math.exp(ls0[x["w"]]), 5)), none=True)
+    if came is not None and not came.any():
+        return [nowhere(c) for c in dict.fromkeys((o[0], o[-1]))]
     if not ok.any():
         if not x["m"]:
             return []
@@ -1463,9 +1468,11 @@ def as_today(s, p, on, old):
     if up is not None and joining() and ((old.get("zero") or 0) != (s.zero or 0) or near in s.tall and (s.was is None or not s.was[p] or p in s.tall)):
         up = np.round(up + float(np.median(s.C[n, 2] - s.cs[n, 2] * math.exp(s.ls[x["w"]]) - heights(W, s.odo[n]))), 5)
     ow = [w for w in old.get("windows") or []] if old.get("by") == "the walks together" else []; oc = np.array([w["c"] for w in ow], float)      # (laid on an earlier night: as sure as it was then)
-    st = np.r_[0, np.flatnonzero(np.abs(np.diff(np.c_[M, up if up is not None else 0 * o], axis=0)).max(1) > 1e-9) + 1, len(o)]
+    st = np.r_[0, np.flatnonzero(np.abs(np.diff(np.c_[M, up if up is not None else 0 * o, 0 * o if came is None else came], axis=0)).max(1) > 1e-9) + 1, len(o)]
     for i, j in zip(st[:-1], st[1:]):
         for k in dict.fromkeys((i, j - 1)):
+            if came is not None and not came[i]:
+                out.append(nowhere(o[k])); continue
             out.append(dict(c=float(o[k]), M=dict(zip(("theta", "tx", "ty", "s"), (round(float(v), 5) for v in M[i]))), up=round(z0 + lift, 5) if up is None else float(up[k]), t=round(float(np.interp(o[k], od, t)), 2), sd=ow[int(np.abs(oc - o[k]).argmin())].get("sd") if ow else None))
     return out
 
@@ -1737,6 +1744,12 @@ def _faults(D, W, Z, many, K, truth, tr, old):
     for out in ([0, 2], [1, 3], [3]):
         q.on[:4] = True; q.on[out] = False; f = windows(q, 0); c = np.array([w["c"] for w in f["windows"]]); X, Y = _read(f, od, x["cs"]), _read(old[1], od, x["cs"]); part = np.searchsorted(x["bounds"], x["t"]); m = np.isin(part, out) & (np.abs(od - 60) > .2)
         assert (np.diff(c) > 0).all() and (not m.any() or np.abs((X - Y)[m, :2]).max() < 1e-3) and np.abs(np.median(X[:, 2] - x["cs"][:, 2]) - np.median((q.C - q.cs)[:q.parts[4]["o"], 2])) < .5, (out, np.abs((X - Y)[m, :2]).max())
+    # f2. THE SAME WALK, HAD IT COME BY ITS PHOTOS (photo_place.py): never laid before, a part that is out has no place at all; laid before in some of it, that stays and the rest of that part has none; and what is in is as ever
+    near = lambda f, o: np.array([bool(f["windows"][int(np.abs(np.array([w["c"] for w in f["windows"]]) - v).argmin())].get("none")) for v in o])  # noqa: E731
+    for by_, out, held in (("its photos, on the walks that stand", [0, 2], None), ("the walks together", [3], 200.), ("its photos, on the walks that stand", [3], None)):
+        put = lambda **more: json.dump(dict(old[1], by=by_, windows=[dict(w, sd=.1, **(dict(none=True) if held and w["c"] > held else {})) for w in old[1]["windows"]], **more), open(f"{d}/onref.json", "w")); part = np.searchsorted(x["bounds"], x["t"]); m = np.isin(part, out); far = np.abs(od - 60) > .2; q.on[:4] = True; q.on[out] = False  # noqa: E731
+        put(); plain = windows(q, 0); put(photos=dict(walks=3)); f = windows(q, 0); n = near(f, od); want = m & (od > held + 2 if held else True); sure = far & (np.abs(od - (held or -9)) > 5); k = sure & ~want
+        assert (n[sure] == want[sure]).all() and np.abs((_read(f, od, x["cs"]) - _read(plain, od, x["cs"]))[k]).max() < 1e-4 and all("up" not in w and "sd" not in w for w in f["windows"] if w.get("none")), (by_, out, (n != want)[sure].sum())
     # h. TWO WALKS WELL TIED TO ONE ANOTHER AND CARRIED OFF from the rest: each passes by all of its ties together, not walk by walk; and a crowded spell's say has an end
     class Two:  # noqa: E306
         on, parts, lifted = np.ones(3, bool), [dict(w=i) for i in range(3)], [None] * 3

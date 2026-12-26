@@ -41,6 +41,10 @@
 #                         wide=<an earlier run of the same walks>: its far ties again, not looked for afresh (the starts are the same, and it is checked), and its kept-back ties put with this share's. Kept as trail-<run>.tar (and graph-<run>.tar)
 #                         new=bytrail+secondlook[+<words>] (2026-12-26, docs/TWIN-TUNING.md 6.72 b, a new rule): the first look's ties are left to the vote whatever they say against the trail; what no photo placed is looked for among the photos of the walks that
 #                         stand (second_look.py); and the laying is judged against the vote fairly (walk_graph.py by_vote). wide= then names a run made with the same word, whose second look serves again too, its log printed again. Judged at `first`, the placing before the control's spots are taken out, as well
+#   tune-measure.sh later graph=<control lay run> [other=<another lot's pack>:<walk>[+<walk>..]] [ask=<walk>[+<walk>..]] [minutes=<n>]    A WALK THE UPDATE LEAVES WITH NO PLACE, LOOKED FOR BY ITS PHOTOS (photo_place.py, 2026-12-26, docs/TWIN-TUNING.md 6.75), leave one out: each
+#                         walk as if it were lost, every corner hidden, among the others where the control has them; with its own trail and with that hidden; judged by the control's place for it, nothing taken out. other=: walks of another
+#                         lot asked of this one, each of which must be refused. ask=: these alone looked for, among the same others (a lot too long for one go). Kept as later-<run>.tar (where each was put; private)
+#   tune-measure.sh lay start=live lose=<walk> was=<the same laying without it> new=join+photoplace   (6.75's bar 5) that walk's place, laid file and corners taken away on this machine: is it found by its photos and laid, and how far does every walk then stand from where <was> has it
 #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
 # Any of them: selftest=yes, the tool proved on its made-up yards first.
@@ -103,6 +107,30 @@ if [ "$WHAT" = photos ]; then
   node scan/tools/tune-r2.mjs put "ties-$RUN.npz"
   [ ${#PL[@]} -gt 0 ] && python -I scan/tools/tune_ties.py "ties-$RUN.npz" "${PL[@]}" 2>&1 | cut -c1-890; exit 0
 fi
+if [ "$WHAT" = later ]; then
+  GR=""; OT=""; ASK=""; MIN=270; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; other=*) OT="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; minutes=*) MIN="${w#*=}" ;; selftest=yes) SELF=yes ;; *) echo "later: not a word it knows: $w"; exit 1 ;; esac; done
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GR" =~ ^[a-z0-9]{1,20}$ && "$MIN" =~ ^[0-9]{1,3}$ && "$ASK" =~ ^[0-9,]*$ && "$OT" =~ ^([0-9]+:[0-9]+(\+[0-9]+)*)?$ ]] || { echo "graph=<control lay run> [other=<pack>:<walk>+<walk>..] [minutes=<n>]"; exit 1; }
+  node scan/tools/tune-r2.mjs get got-was "graph-$GR.tar" > /dev/null || { echo "VOID: the control $GR kept no graph: nothing to judge by, nothing run."; exit 1; }; tar -xf "got-was/graph-$GR.tar" -C got-was
+  if [ -n "$SELF" ]; then python -I scan/tools/photo_place.py --selftest > self.txt 2>&1 || { tail -3 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing run"; exit 1; }; cut -c1-890 self.txt; fi
+  ARGS=(); OTHERS="${OT#*:}"; [ -n "$OT" ] || OTHERS=""
+  for WAY in walk other; do
+    if [ $WAY = walk ]; then P="$PACK"; L="${WALKS//,/ }"; else P="${OT%%:*}"; L="${OTHERS//+/ }"; fi; [ -n "$L" ] || continue
+    # (NO PICTURES IS NOT A REFUSAL: with the other lot's pack missing every walk of it was "refused, rightly" and the bench passed, 2026-12-26)
+    node scan/tools/study-r2.mjs get "$P" pack | tail -1; mkdir -p "pics-$WAY"; cat pack/study-pack-* 2> /dev/null | tar -xf - -C "pics-$WAY" --wildcards '*/key-*.jpg' 2> /dev/null || { echo "VOID: the pack named for $([ $WAY = walk ] && echo "this lot" || echo "the other lot") could not be had or read: nothing run."; exit 1; }; rm -rf pack
+    for W in $L; do
+      node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null || exit 1; cat got/raw-$W.tar.* | tar -xf -; rm -rf got; python -I scan/tools/trail_start.py blind "raw-$W" || exit 1
+      G="mend-$W"; if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null; then tar -xf "got/mend-$W.tar"; rm -rf got; else G="-"; echo "  $W: no mended depth"; fi
+      I=$(ls -d "pics-$WAY"/m*-"$W" 2> /dev/null | head -1); [ -n "$I" ] && ls "$I"/key-*.jpg > /dev/null 2>&1 || { echo "VOID: $W has no pictures in that pack: nothing run."; exit 1; }; ARGS+=("--$WAY" "raw-$W" "$I" "$G")
+      if [ $WAY = walk ]; then if [ -f "got-was/graph/graph-$W.json" ]; then mkdir -p "plan-was/$W"; cp "got-was/graph/graph-$W.json" "plan-was/$W/onref.json"; else echo "  $W: the control $GR has no place for it: asked, and not judged"; fi; fi
+    done
+  done; mkdir -p plan-was
+  echo "=============================================================="
+  [ -n "$OT" ] || echo "NO WALK OF ANOTHER LOT IS ASKED (other=): bar b of the rule is not told by this run."
+  # (the bars of docs/TWIN-TUNING.md 6.75, by the lot and not by a word: nobody chooses them with the numbers in hand)
+  BARS=12,24,24; [[ ",$FIVE," == *",${WALKS%%,*},"* ]] && BARS=8,15,15
+  python -I scan/tools/photo_place.py later plan-was later-work "${ARGS[@]}" ${ASK:+--ask "$ASK"} --minutes "$MIN" --bars "$BARS" 2>&1 | cut -c1-890; C="${PIPESTATUS[0]}"; [ "$C" = 0 ] || echo "VOID: THE BENCH DID NOT FINISH (what is above stands for the walks it names)."
+  rm -rf later-work/trails; tar -cf "later-$RUN.tar" later-work; node scan/tools/tune-r2.mjs put "later-$RUN.tar"; exit "$C"
+fi
 if [ "$WHAT" = plans ]; then
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; T=""; NEWS=""; SPOIL=""; OTHER=""; LEFT=""; for w in "$@"; do case "$w" in leftout=*) LEFT="${w#*=}" ;; ties=*) T="${w#*=}" ;; new=*) NEWS="${w#*=}" ;; spoil=yes) SPOIL=yes ;; other=*) OTHER="${w#*=}" ;; esac; done; [[ "$T" =~ ^[a-z0-9]{1,20}$ ]] || { echo "ties=<run>"; exit 1; }
   GR=""; FR=""; LV=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; from=*) FR="${w#*=}" ;; live=yes) LV=yes ;; esac; done
@@ -143,7 +171,9 @@ if [ "$WHAT" = plans ]; then
 fi
 if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=(); FROM=""; BEGIN=""; WAS=""; WIDE=""; TRAIL=""; for w in "$@"; do [[ "$w" == new=* && "+${w#new=}+" == *+bytrail+* ]] && TRAIL=yes; done; TA=(); IDS=(); SECOND=""; for w in "$@"; do [[ "$w" == new=* && "+${w#new=}+" == *+secondlook+* ]] && SECOND=yes; done
-  for w in "$@"; do case "$w" in keepback=[0-3]) export KEEP_BACK="${w#*=}" ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; was=*) WAS="${w#*=}" ;; wide=*) WIDE="${w#*=}" ;; start=live) BEGIN=live ;; start=*) echo "start=live"; exit 1 ;; esac; done      # (each walk starting where that run's plan-sized has it)
+  for w in "$@"; do case "$w" in keepback=[0-3]) export KEEP_BACK="${w#*=}" ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; was=*) WAS="${w#*=}" ;; lose=*) LOSE="${w#*=}" ;; wide=*) WIDE="${w#*=}" ;; start=live) BEGIN=live ;; start=*) echo "start=live"; exit 1 ;; esac; done      # (each walk starting where that run's plan-sized has it)
+  if [ -n "${LOSE:-}" ]; then [[ ",$WALKS," == *",$LOSE,"* && "$BEGIN" = live && "$WAS" =~ ^[a-z0-9]{1,20}$ ]] || { echo "lose=<one of the walks> goes with start=live and was=<the same laying without it>"; exit 1; }
+    node scan/tools/tune-r2.mjs get got-was "graph-$WAS.tar" > /dev/null || { echo "VOID: $WAS kept no graph: nothing to set this beside, nothing run."; exit 1; }; tar -xf "got-was/graph-$WAS.tar" -C got-was; fi
   if [ -n "$BEGIN" ] && [ -n "$TRAIL$FROM" ]; then echo "start=live is a start of its own: no plans=, no new=bytrail"; exit 1; fi
   if [ -n "$SECOND" ] && [ -z "$TRAIL" ]; then echo "secondlook goes with bytrail: new=bytrail+secondlook"; exit 1; fi
   if [ -n "$TRAIL" ]; then [ -z "$FROM" ] || { echo "new=bytrail starts from the trails: no plans="; exit 1; }; [[ "$WAS" =~ ^[a-z0-9]{0,20}$ && "$WIDE" =~ ^[a-z0-9]{0,20}$ ]] || { echo "was=<graph run> wide=<an earlier run of this>"; exit 1; }
@@ -167,6 +197,8 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
     if [ -n "$TRAIL" ]; then python -I scan/tools/trail_start.py blind "raw-$W" || exit 1; if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null; then tar -xf "got/mend-$W.tar"; rm -rf got; fi; fi
     [ -d "pics/m1-$W" ] && mv "pics/m1-$W"/* "raw-$W/"; rm -f "raw-$W"/weak-* "raw-$W"/weaklabels-*; mv "raw-$W" "m1-$W"; DS+=("m1-$W")
   done; rm -rf pics
+  # (lose=: THE UPDATE'S OWN CASE, 6.75 bar 5: on this machine that walk has no place, no laid file and no corner, as one walked past the corners has. Its pictures and its trail stay)
+  if [ -n "${LOSE:-}" ]; then python -I scan/tools/trail_start.py blind "m1-$LOSE" || exit 1; rm -f "m1-lay/was-$LOSE/onref-laid.json"; echo "$LOSE: its place and its corners taken away."; fi
   echo "=============================================================="
   if [ -n "$TRAIL" ]; then      # every walk where the photos' vote puts it from its trail (or refused, with no onref.json: lay-walks.sh passes it over); of the laid result nothing is on this machine yet
     for D in "${DS[@]}"; do W="${D#m1-}"; ln -sfn "$D" "raw-$W"; IDS+=("$W"); G="mend-$W"; [ -d "$G" ] || G="-"; TA+=(--walk "raw-$W" "raw-$W" "$G"); done
@@ -179,6 +211,7 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
     export TRAIL_TIES="$PWD/${TIES//,/,$PWD/}" TRAIL_STARTS="$PWD/plan-trail" TRAIL_PLACED="$PWD/plan-placed"
   fi
   LAY_DRY=1 bash scan/tools/lay-walks.sh m1-lay "${DS[@]}"
+  [ -z "${LOSE:-}" ] || python -I scan/tools/photo_place.py beside got-was/graph "$LOSE" "${DS[@]}" 2>&1 | cut -c1-890
   if [ -n "$TRAIL" ]; then      # judged whether the laying believed itself or stood down (then `laid` is where the vote put them)
     [ ! -f m1-lay/not-kept-back ] || exit 1; python -I scan/tools/trail_start.py check --placed "${DS[@]}" || exit 1; mkdir -p plan-laid plan-was
     JD=(); for W in "${IDS[@]}"; do if [ -f "plan-trail/$W/onref.json" ] || { [ -n "$SECOND" ] && [ -f "plan-placed/$W/onref.json" ]; }; then JD+=("$W"); fi; done      # (a walk whose track cannot be read has nothing to be judged by)

@@ -47,7 +47,7 @@ export function take(dir, graphDir, walk) {
   if (n.by !== LAID || n.refused || !n.windows?.length || (n.zero ?? 0) !== (zero ?? 0)) return false;
   if (!n.out) {
     if (o.by !== LAID) writeFileSync(f('onref-map.json'), JSON.stringify(o));
-    writeFileSync(f('onref.json'), JSON.stringify({ ...n, n: o.n ?? m.n, worstM: o.worstM ?? m.worstM, closing: o.closing ?? m.closing ?? null }));
+    writeFileSync(f('onref.json'), JSON.stringify({ ...n, n: o.n ?? m.n, worstM: o.worstM ?? m.worstM, closing: o.closing ?? m.closing ?? null, ...(o.photos ? { photos: o.photos } : {}) }));      // (photos: it came by its photos, photo_place.py: what no laying takes of it has no place, walk_graph.py as_today)
   }
   return true;
 }

@@ -22,6 +22,8 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   graph    all the walks laid on one another at once (scan/tools/walk_graph.py), kept as graph-<run>.tar; then
 #            graph=<run> among the words of tie, make or ground puts each walk where that has it
 #   lay      the walks laid on one another by the very step of the map's update (scan/tools/lay-walks.sh), kept as a graph
+#   later    each walk in turn as if the map had no place for it, looked for by its photos among the others where a control laying has them (photo_place.py; docs/TWIN-TUNING.md 6.75):
+#            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. (those must all be refused)
 #   packs    each walk's parts kept in the bucket as one file, so that a map's update reads it in seconds (twin-r2.mjs)
 #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
 #   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
@@ -41,7 +43,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | dots | onphoto | packs | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | dots | onphoto | packs | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -299,7 +301,7 @@ jobs:
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","dots","onphoto","packs"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","later","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","dots","onphoto","packs"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}

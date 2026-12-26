@@ -59,7 +59,11 @@ reference() {
     echo "  $W: not laid; placed again by the reference as it now is:"; mv "$D/onref.json" "$D/onref-was.json"
     node scan/tools/twin-onref.mjs --plan "$D" "$WORK/ref.bin"; [ -f "$D/onref.json" ] || mv "$D/onref-was.json" "$D/onref.json"; done
 }
-trap reference EXIT
+# (word photoplace, docs/TWIN-TUNING.md 6.75) A PLACE GIVEN BY THE PHOTOS IS THERE FOR THE LAYING AND FOR NOTHING ELSE: a walk that came by one and is not laid when this ends has none again, however this ends. Else nobody would find out one put 6 ft
+# wrong, and the sky and the light, the ground and the page would read it where the photos alone had it. The name is photo_place.py's BY; kept beside the walk as onref-photos.json, on this machine only
+unlaid() { local D; for D in "${ALL[@]}"; do grep -q '"by":"its photos, on the walks that stand"' "$D/onref.json" 2> /dev/null || continue
+  mv "$D/onref.json" "$D/onref-photos.json"; echo "  ${D##*-}: found by its photos and NOT LAID, for $([ -n "$TONIGHT" ] && echo "the laying does not bear that place out" || echo "the laying took nothing tonight"): no place, as before."; done; }
+trap 'unlaid; reference' EXIT
 
 # WHERE EACH WALK STARTS: an earlier night's own placing by this very step, when the walk has one, before the map's reference: a map already
 # good then stays where it is, and only what is new moves (walk_graph.py knows its own files)
@@ -73,6 +77,15 @@ done
 [ -s "$WORK/laid.txt" ] && node scan/tools/lay-pick.mjs --one-zero "$WORK/laid.txt" "$@"
 
 export -f frames; printf '%s\n' "$@" | xargs -P 3 -I{} bash -c 'frames {}'
+# (A WALK LEFT WITH NO PLACE, 2026-12-26, docs/TWIN-TUNING.md 6.75: looked for by its photos among those of the walks that stand, which stay where they are; found, or refused with its reason (photo_place.py). One found is laid
+# with the rest below, or has no place after all (unlaid, above). One that has a place, by the reference or its own corners, is not asked. Off: TUNE_NEW=photoplace asks for it, TUNE_OLD=photoplace turns it back)
+BY_PHOTOS=""; [[ " ${TUNE_NEW:-} " =~ [,\ ]photoplace[,\ ] ]] && BY_PHOTOS=yes; [[ " ${TUNE_OLD:-} " =~ [,\ ]photoplace[,\ ] ]] && BY_PHOTOS=""
+if [ -n "$BY_PHOTOS" ]; then
+  A=(); B=(); for D in "$@"; do W="${D##*-}"; R="$WORK/raw-$W"; M="-"; [ -d "$WORK/mend-$W" ] && M="$WORK/mend-$W"
+    if [ -f "$D/onref.json" ]; then ln -sfn "$(realpath "$D")" "$R"; A+=(--stands "$R" "$R" "$M"); elif SAID="$(node scan/tools/twin-onref.mjs --noplace "$D" 2> /dev/null)"; then ln -sfn "$(realpath "$D")" "$R"; B+=(--lost "$R" "$R" "$M"); elif [ -n "$SAID" ]; then echo "  $W: $SAID"; else echo "  $W: whether it has a place could not be asked: not looked for by its photos"; fi; done
+  if [ ${#B[@]} -eq 0 ]; then echo "WALKS WITH NO PLACE, TO BE LOOKED FOR BY THEIR PHOTOS: none."
+  else timeout 60m python -I scan/tools/photo_place.py place "$WORK/place" ${A[@]+"${A[@]}"} "${B[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || echo "  THE LOOK BY PHOTOS DID NOT FINISH: a walk it had not placed has no place, as before."; rm -rf "$WORK/place"; fi
+fi
 P=(); G=(); IDS=()
 for D in "$@"; do
   W="${D##*-}"; [ -f "$D/onref.json" ] || { echo "  $W: not on the map's reference: not laid with the others"; continue; }

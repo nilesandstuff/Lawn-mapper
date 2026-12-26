@@ -42,7 +42,7 @@ on:
         description: 'yes or no: solve from the walks'' photos how dense each block of the map''s bare plant is, and put plant where many dark lines cross and nothing stands (docs/TWIN-TUNING.md 6.46); empty for the setting in the file (SOLVE_ON)'
         default: ''
       new:
-        description: 'Steps on trial for this run (docs/LIDAR-GATES.md): neverasked, skyroofs, terrace, groundalone, bytime; empty for none. IT CHANGES THE LIVE MAP'
+        description: 'Steps on trial for this run (docs/LIDAR-GATES.md): neverasked, skyroofs, terrace, groundalone, bytime; of the laying (docs/TWIN-TUNING.md 6.70, 6.75): join, photoplace; empty for none. IT CHANGES THE LIVE MAP'
         default: ''
 
 permissions:
@@ -94,7 +94,7 @@ jobs:
           STUDY: ${{ inputs.study }}
           BIG: ${{ inputs.big }}
           TUNE_OLD: ${{ inputs.old }}
-          # words on trial, for the steps that know them: sky_open.py (and tune_gap.py photos, which reads the walks through it), plants.py, plants-pool.mjs, ground-fix.mjs, and of the laying the one word join (2026-12-25; docs/TWIN-TUNING.md 6.70: what an earlier night laid stands and the rest is laid on it; the laying is KEPT with the walks as on any night, so what it lays stays laid). No other: the walls are made as ever. Not called TUNE_NEW here, for every tool under this step would read it
+          # words on trial, for the steps that know them: sky_open.py (and tune_gap.py photos, which reads the walks through it), plants.py, plants-pool.mjs, ground-fix.mjs, and of the laying the words join (2026-12-25; docs/TWIN-TUNING.md 6.70: what an earlier night laid stands and the rest is laid on it; the laying is KEPT with the walks as on any night, so what it lays stays laid) and photoplace (2026-12-26; 6.75: a walk with no place is looked for by its photos among the walks that stand, and has one if the laying then takes it). No other: the walls are made as ever. Not called TUNE_NEW here, for every tool under this step would read it
           TRIAL: ${{ inputs.new }}
           # THE WALKS LAID ON ONE ANOTHER (docs/TWIN-TUNING.md 6.23): on since 2026-12-23, both lots' live maps being made so (6.31). To turn it back for good: 'no' here and in LAY_REF, and 6.23's THE WAY BACK
           LAY: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
@@ -170,7 +170,7 @@ jobs:
             LAID=""
             if [ "$LAY" = yes ]; then
               pip install --quiet numba "opencv-python-headless==4.10.0.84" > /dev/null 2>&1 || true
-              TUNE_NEW="$(case ",${TRIAL// /,}," in *,join,*) echo join ;; esac)" bash scan/tools/lay-walks.sh "m$n-lay" $DIRS 2>&1 | tee -a after.txt || true
+              TUNE_NEW="$(case ",${TRIAL// /,}," in *,join,*) echo join ;; esac)$(case ",${TRIAL// /,}," in *,photoplace,*) echo " photoplace" ;; esac)" bash scan/tools/lay-walks.sh "m$n-lay" $DIRS 2>&1 | tee -a after.txt || true
               # which walks stand by it, for the ground's height (ground-fix.mjs): they share one, any other has its own
               if [ -s "m$n-lay/laid.txt" ]; then cp "m$n-lay/laid.txt" "m$n-laid.txt"; LAID="--laid m$n-laid.txt"; fi
               if [ -f "m$n-lay/ref.bin" ]; then cp "m$n-lay/ref.bin" "m$n-ref.bin"; cp "m$n-lay/ref.bin.json" "m$n-ref.bin.json"; fi
@@ -213,7 +213,8 @@ jobs:
               if [ -f "$D/onref.json" ]; then node scan/tools/twin-r2.mjs put "$W" "$D/onref.json" > /dev/null || true; fi
               # how the walk was placed, for the next pool (well placed walks first; the owner, 2026-11-27: "pick the
               # well-aligned ones")
-              if [ -f "$D/onref.json" ]; then echo "$W ref"; elif grep -q '"ok":true' "$D/fit.json" 2>/dev/null; then echo "$W own"; else echo "$W none"; fi >> "placed-$n.txt"
+              # (one found by its photos and not laid tonight, photoplace, is marked in no way: tried again when its map is next made, where "none" would keep it out)
+              if [ -f "$D/onref.json" ]; then echo "$W ref"; elif [ -f "$D/onref-photos.json" ]; then :; elif grep -q '"ok":true' "$D/fit.json" 2>/dev/null; then echo "$W own"; else echo "$W none"; fi >> "placed-$n.txt"
               # THE LIDAR'S SHAPES AND GROUND, once a map, BEFORE the first walk's plants (2026-12-23, docs/TWIN-TUNING.md 3; it
               # was made after them until then): plants.py puts the ground under a walk's far points right by it, and
               # surfaces.py checks the lidar's shapes with it below

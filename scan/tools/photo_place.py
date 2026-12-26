@@ -1,0 +1,496 @@
+#!/usr/bin/env python3
+"""A WALK THE MAP'S UPDATE WOULD LEAVE WITH NO PLACE, LOOKED FOR BY ITS PHOTOS AMONG THOSE OF THE WALKS THAT STAND (core session, 2026-12-26; docs/TWIN-TUNING.md 6.75; word photoplace, OFF).
+
+Once a map has a reference, a walk with no agreeing roof corner gets no place in the update (6.74). Here each such walk, one at a time, is looked for by second_look.py's own look: the same picking, the
+same matcher (photo_ties.py), the same bars, the same check by walks that stand, asked as if they did not. NOTHING THAT STANDS IS MOVED, nor any file of it written: their photos and paths are carried onto the map
+through their own windows, moment by moment, and lie there still. One thing is written: the lost walk's own onref.json, by BY, or nothing. Then it goes through the usual laying (lay-walks.sh) as any walk does.
+
+  photo_place.py place <work> --stands <raw> <photos> <grids | -> ... --lost <raw> <photos> <grids | -> ...
+  photo_place.py later <plan> <work> --walk <raw> <photos> <grids | -> ... [--other <raw> <photos> <grids | -> ...] [--ask <walk>,<walk>.. ] [--minutes <n>] [--bars <50%>,<80%>,<a walk's middle>, inches]
+                 THE BENCH, LEAVE ONE OUT: <plan>/<walk>/onref.json is where a control's laying has each walk. Each in turn is asked for as if it were lost, its own placing not opened until it is judged (its folder
+                 holds nothing of a corner, trail_start.py blind), with its own trail and with that hidden; and each walk of ANOTHER lot is asked of this one, its trail hidden: all must be refused. --ask: these alone are asked for, among the same others (a lot too long for one go)
+  photo_place.py beside <folder of graph-<walk>.json> <the lost walk> <raw>...    two layings of the same walks set beside one another (tune-measure.sh lay lose=)
+  photo_place.py --selftest
+
+THE PLACE IS FOR THE LAYING ALONE: lay-walks.sh takes it away again where the laying does not take the walk that night, so nothing else ever reads it (no wall, plant, ground, open sky, page or reference), and of a walk laid in part only that part has one (walk_graph.py as_today).
+WHO STANDS: a walk placed by the reference or laid with the others. One that itself came by its photos, once it is laid: the laying had ties of its own for it (the owner: "each walk builds upon the others that came before it"). FEWER THAN THREE: nothing is done, for nothing can be checked.
+NONE MAY CARRY IT ALONE: borne().
+WHAT IS PLACED: a stretch between two losses of its place that passes every bar, and of it only what lies within REACH of walking from a photo tie that says so and by its own word within SURE. The rest says none:true: it has no place. Under SHARE of the walk: refused.
+ITS SIZE. The walks that stand carry the size their corners gave them (3 to 4% on one real lot, 6.72 b), and the phone is the same phone: so the lost walk gets THEIRS, the middle one. It gets one of its own only where its ties tell it: over
+45 ft of ground, to under 0.75%, whichever fifth of the time is left out, 3% or more from theirs and three times its own doubt; and the bars are then asked again at that size.
+HOW FAR OUT IT MAY BE is said in its file (worstM, and sd at each window): how far its ties scatter, the size's own doubt times the distance from them, the phone's wander since the nearest. Never under a foot.
+Nothing reads a corner or the lidar. The log: counts, feet, inches, per cent; nothing of where, nor which way.
+"""
+import json
+import math
+import os
+import shutil
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import trail_start as TS  # noqa: E402  (first: it holds numpy to one thread a process)
+import numpy as np  # noqa: E402
+import photo_ties as PT  # noqa: E402
+import second_look as SL  # noqa: E402
+
+WG, PL, spin, wrap, FT, IN = TS.WG, TS.PL, TS.spin, TS.wrap, TS.FT, TS.IN
+BY = "its photos, on the walks that stand"
+STANDS = ("the reference", "the walks together")
+LEAST = 3                       # walks that must stand (second_look.py proved: with fewer nothing can be asked as if it did not)
+KNOWN = 30000                   # pairs of photos compared among the walks that stand, to know who bears whom out
+REACH = 30.                     # m walked from a tie that agrees: farther than the reach of a window (onref.json reachM) nothing says where the walk is
+SHARE = .2                      # of the walk placed, or it is refused: the bar a walk placed by its own corners passes (twin-onref.mjs byCorners)
+FLOOR = .31                     # m: the least a walk may say of itself: over surfaces.py's BUILT_FIT_M, 0.3
+SURE = .914                     # m, 3 ft: what says more than this of itself has no place (the bench calls 3 ft wrong; the laying puts 4.6 ft right and leaves 5.5 ft out, 6.75)
+OF_ONE, UNTOLD, SIZED = .005, .015, dict(sd=.0075, fifth=.015, times=3., least=.03, most=.06, spells=10)      # how much one walk's size may differ from another's of the same phone (trail_start.py settle's); how sure of theirs where its ties cannot tell; and what they
+#                                 must show for a size of its own (least: standing walks all bent alike by a corner a foot out made one of 0.8 to 2.7% out of nothing, 8 in 105)
+WANDER, WANDER_DEG = 2 * .65 / IN, 2 * .14      # the phone's drift by the root of the seconds, twice photo_ties.py jury's: real paths bend more than the made-up ones that was set on (6.72 b)
+CARRIED, BESIDE = 1 / 3, SL.SAME / 2            # so great a share of what speaks for the place with ONE walk that was not itself found again, and it must stand without that one, 1.5 ft from it at most
+
+
+def say(s):
+    print(s[:880], flush=True)
+
+
+# ---------------------------------------------------------------- the walks that stand, held where they are
+
+def stands(d):
+    """The file that lays a walk, when it is one that others may be laid on"""
+    o = TS.load(os.path.join(d, "onref.json")) or {}; return o if o.get("windows") and o.get("by") in STANDS else None
+
+
+def placed(d, odo):
+    """Where a walk's file has it at these metres walked -> (n,4) turn, shift, size, nan where nowhere; (n,) what it adds to its heights"""
+    M = WG.today(dict(raw=d), odo) if len(odo) else np.zeros((0, 4)); up = WG.heights(dict(raw=d), odo) if len(odo) else None; return M, np.zeros(len(odo)) if up is None else up
+
+
+class Held(SL.Photos):
+    """The photos of the walks, those that stand lying where the map has them, moment by moment. Two photos are compared as the phone took them (raw), so an answer serves whoever is lost (known);
+    the ties are then carried. M: {walk: (its placing at each photo, height added)}; size: the map's metres to the phone's"""
+    def __init__(s, P, raw, W, L, K, M, size, known, say=say):
+        super().__init__(P, W, L, K, say); s.raw, s.M, s.size, s.known, s.alike = raw, M, size, known, {}
+
+    def compare(s, pairs, fresh, most):
+        W, s.W = s.W, s.raw
+        try:
+            return super().compare(pairs, fresh, most)
+        finally:
+            s.W = W
+
+    def asked(s, todo):
+        new = [j for j in todo if j not in s.known]; s.known.update(zip(new, super().asked(new))); return [s.known[j] for j in todo]
+
+    def order(s, Q, D):
+        k = (tuple(Q), tuple(D))
+        if k not in s.alike:
+            s.alike[k] = super().order(Q, D)
+        return s.alike[k]
+
+    def ties(s):
+        Z = super().ties()
+        for e, way in (("a", -1), ("b", 1)):
+            P, turn = Z["P" + e].copy(), Z["turn"].copy()
+            for w, (M, up) in s.M.items():
+                k = np.flatnonzero(Z["w" + e] == w)
+                if len(k):
+                    i = np.abs(s.raw[w]["t"][None] - Z["t" + e][k][:, None]).argmin(1); m = M[i]; P[k] = np.c_[spin(P[k, :2], m[:, 0]) * m[:, 3:4] + m[:, 1:3], P[k, 2] * m[:, 3] + up[i]] / s.size; turn[k] = wrap(turn[k] + way * m[:, 0])
+            Z["P" + e], Z["turn"] = P, turn
+        return Z
+
+
+def hold(P, W, L, S, where, lost, K, known, say=say):
+    """P, W, L: all the walks as the phone has them (paths, photos, marks); S: their trails (trail_start.py by_trails). where: {walk's row: the folder whose onref.json lays it}; lost: the row of the one looked for. Any other is left out.
+    -> dict: P, S, shots, at, how, T1 (what second_look.py search asks for), size (map metres to one of the phone's, the middle of those that stand), spread (how far apart they are in it)"""
+    all_ = {}; P2, W2, L2, S2, M2 = list(P), [], [], list(S), {}
+    for i, x in enumerate(P):
+        if i in where:
+            all_[i] = placed(where[i], x["odo"])
+    s = np.array([np.nanmedian(M[:, 3]) for M, _ in all_.values() if np.isfinite(M[:, 3]).any()]); size = float(np.median(s)); spread = 1.4826 * float(np.median(np.abs(s - size))) / size; at = {}; first = TS.numbered(P)[0]
+    for i, (x, w) in enumerate(zip(P, W)):
+        n = len(w["t"]); none = dict(place=np.full((n, 3), np.nan), way=np.full((n, 3), np.nan), turn=np.full(n, np.nan), size=np.ones(n))
+        if i not in all_:
+            W2.append({**w, **none}); L2.append(L[i] if i == lost else [None] * len(L[i])); S2[i] = S2[i] if i == lost else None; continue
+        M, up = all_[i]; k = np.isfinite(M).all(1); cs = (WG.by(M, np.c_[x["cs"], 0 * x["odo"]])[:, :2] / size)
+        if S[i] is not None:                                # (where its trail has it, said of its path as it lies on the map)
+            q = S[i][:, 0] - M[:, 0]; S2[i] = np.c_[q, WG.by(S[i], np.c_[x["cs"], 0 * x["odo"]])[:, :2] - spin(cs, q), np.ones(len(q))][k]
+        P2[i] = {**x, "cs": cs[k], **{c: x[c][k] for c in ("t", "odo", "part", "C", "R")}}; at |= {int(first[i]) + j: (0., 0., 0., 1.) for j in range(x["n"]) if (P2[i]["part"] == j).sum() >= 10}
+        m, h = placed(where[i], np.interp(w["t"], x["t"], x["odo"])); M2[i] = (m, h); W2.append({**w, **none}); L2.append([y if f else None for y, f in zip(L[i], np.isfinite(m).all(1))])
+        if n:
+            c, z = np.cos(m[:, 0]), np.sin(m[:, 0]); R = np.einsum("nij,njk->nik", np.stack([c, -z, 0 * c, z, c, 0 * c, 0 * c, 0 * c, 1 + 0 * c], 1).reshape(-1, 3, 3), w["R"]); C = np.c_[spin(w["C"][:, :2], m[:, 0]) * m[:, 3:4] + m[:, 1:3], w["C"][:, 2] * m[:, 3] + h] / size
+            W2[i].update(C=C, R=R, place=C, way=R[:, :, 2])
+    raw = [{**w, "place": np.full((len(w["t"]), 3), np.nan), "way": np.full((len(w["t"]), 3), np.nan), "turn": np.full(len(w["t"]), np.nan), "size": np.ones(len(w["t"]))} for w in W]; shots = Held(P2, raw, W2, L2, K, M2, size, known, say)
+    # (who among them bears whom out: photos that stand near one another and look the same way, as the usual laying picks them)
+    shots.left = KNOWN; shots.compare(PT.pairs(W2, dict(K, own=0, most=KNOWN))[0], 0, KNOWN); T1 = TS.ties_of([shots.ties()], P2); shots.left = SL.MOST; shots.new()
+    return dict(P=P2, S=S2, shots=shots, at=at, how={p: SL.speaks(T1, p, {q: m for q, m in at.items() if q != p}, at[p])[0] for p in at}, T1=T1, size=size, spread=spread, lost=lost, walks=len(all_))
+
+
+# ---------------------------------------------------------------- the one that is lost
+
+def ask(H, trail=True, say=say):
+    """Looked for by second_look.py's whole look. trail: its own trail may speak (for the easier bars where it says the same, and against). -> {stretch: placing}, what was said of each, all ties, the walks found again"""
+    P, i = H["P"], H["lost"]; first, walk, _ = TS.numbered(P); shots = H["shots"].new(); shots.left, shots.check, shots.say = SL.MOST, SL.CHECK, say
+    S = [s if trail or j != i else None for j, s in enumerate(H["S"])]; shots.picker(H["T1"], H["at"]); now, _, V, again = SL.search(P, H["at"], H["how"], H["T1"], shots, S, say); V = {p: v for p, v in V.items() if walk[p] == i or v.get("first")}
+    if V:
+        SL.told(P, S, V, say)
+    got, T = {p: M for p, M in now.items() if walk[p] == i}, SL._join(H["T1"], TS.ties_of([shots.ties()], P)); return borne(H, got, V, T, again, say)
+
+
+def borne(H, got, V, T, again, say):
+    """ONE THAT STANDS FEET WRONG CARRIES THE LOST WALK ALONG where it holds most of its ties and the check, done with two found again, never asked it (1 placed wrong in 128 askings with one of four that stand 4 to 5 ft wrong). So each that holds
+    CARRIED of what speaks for a place is asked by name; one that does not come back is left out, and the place must stand without it, BESIDE where it was: by every bar, or by the vote with STRICT bunches (which photos were asked at the
+    place last is chance: 103 bunches with the others, 0 of them of the photos asked there, all of those with the one left out)"""
+    P, at = H["P"], H["at"]; first, walk, _ = TS.numbered(P); V, again, before = dict(V), set(again), len(got)
+    for w in sorted({x for p in got for x, n in V[p]["by"].items() if x != H["lost"] and n >= max(2, CARRIED * V[p]["n"])} - again):
+        ok, more = SL.proved(P, at, H["how"], H["T1"], H["shots"], say, [w]); again |= more; rest = {q: m for q, m in at.items() if walk[q] != w}
+        for p in [p for p in got if w not in more and V[p]["by"].get(w, 0) >= CARRIED * V[p]["n"]]:
+            c, M = SL._middle(P, first, walk, p), got[p]; v = SL.judged(T, p, rest, M[3], lambda M, p=p: V[p].get("off"), (), walk, again); put = lambda m: spin(c, m[0]) * m[3] + np.array(m[1:3]); far = float(np.linalg.norm(put(v["M"]) - put(M))) if v["M"] else math.inf  # noqa: E731
+            if not ok or far > BESIDE or v["why"] and (v["vote"] or v["n"] < SL.STRICT):
+                V[p] = dict(V[p], why=f"{V[p]['by'][w]} of its {V[p]['n']} bunches are with one walk that " + ("was not found again where it stands, and without that one " + (f"it would lie {far * FT:.1f} ft off" if BESIDE < far < math.inf else v["why"]) if ok else "was found somewhere else than it stands")); got.pop(p)
+            else:
+                say(f"  {V[p]['by'][w]} of the {V[p]['n']} bunches are with one walk that was not found again; without it the place stands, {far * FT:.1f} ft off.")
+    for p in [p for p in got if V[p]["by"].get(H["lost"], 0) and len(got) < before]:      # (and what hung on a stretch of its own that is out now)
+        v = SL.judged(T, p, at, got[p][3], lambda M, p=p: V[p].get("off"), (), walk, again)
+        if v["why"]:
+            V[p] = dict(V[p], why="it hangs on a stretch of its own that was refused after all"); got.pop(p)
+    return got, V, T, again
+
+
+def one_size(H, T, got):
+    """WHAT ITS TIES TO THOSE THAT STAND SAY OF ITS SIZE, theirs being 1: each stretch laid by a turn and a shift of its own, one size for all of it. -> (size, how sure: left out a fifth of the time after another, or None: not told, why not)"""
+    X = []
+    for p, M in got.items():
+        s = TS.sides(T, p, H["at"])
+        if s is not None:
+            m = TS.agrees(*s[:3], M[0], np.array(M[1:3]), TS.AGAINST - TS.TOL, 2.); X += [[p, *(v[m] for v in (s[0], s[1], s[3], s[4]))]] if m.sum() > 3 else []
+    if not X:
+        return 1., None, "no stretch of it is tied to them by itself"
+    wide = max(float(np.subtract(*np.percentile(Y @ np.linalg.svd(Y, full_matrices=False)[2][0], (95, 5)))) for Y in (x[1] - np.median(x[1], 0) for x in X))
+
+    def fit(out=()):
+        k = 1.
+        for _ in range(8):
+            a = b = 0.
+            for _, A, B, bunch, spell in X:
+                m = ~np.isin(spell, out)
+                if m.sum() < 4 or np.ptp(A[m], axis=0).max() < 2.:
+                    continue
+                w = 1 / np.unique(bunch[m], return_inverse=True, return_counts=True)[2][np.unique(bunch[m], return_inverse=True)[1].ravel()]; q, _, e = WG.rigid(A[m] * k, B[m], w, soft=.3); u = w / (1 + (e / max(.3, 1.5 * float(np.median(e)))) ** 2); r = spin(A[m], q); r = r - u @ r / u.sum(); y = B[m] - u @ B[m] / u.sum(); a += float((u * (r * y).sum(1)).sum()); b += float((u * (r ** 2).sum(1)).sum())
+            if not b:
+                return math.nan
+            k = a / b
+        return k
+    t = np.unique(np.concatenate([x[4] for x in X])); k = fit(); each = np.array([fit(f) for f in np.array_split(t, 5)]) if len(t) >= SIZED["spells"] else np.full(5, math.nan); sd = math.sqrt(.8 * float(((each - each.mean()) ** 2).sum()))
+    why = f"they are of {len(t)} spells" if len(t) < SIZED["spells"] else f"they lie over {wide * FT:.0f} ft" if wide < SL.WIDE else "they do not say one size" if not np.isfinite(sd) or sd > SIZED["sd"] or np.abs(each - k).max() > SIZED["fifth"] else ""
+    return k, sd if np.isfinite(sd) else None, why
+
+
+def put(H, got, V, T, again, size=None):
+    """THE FILE. size: None: theirs, or its own where its ties tell it; "theirs"; "phone": the phone's own (the bench). -> onref.json or None, what is to be said"""
+    P, i, at = H["P"], H["lost"], H["at"]; W = P[i]; first, walk, _ = TS.numbered(P)
+    if not got:
+        why = max(((v["n"], v["why"]) for p, v in V.items() if walk[p] == i and v["why"]), default=(0, "it could not be checked by walks that stand, or none of its photos is tied to theirs"))[1]; return None, why
+    own, sd, not_told = one_size(H, T, got); k, doubt, how = 1., math.hypot(H["spread"], UNTOLD if not_told else OF_ONE), "theirs"; others = lambda p: {**at, **{q: (*m[:3], m[3]) for q, m in got.items() if q != p}}; M = dict(got)  # noqa: E731
+    if size == "phone":
+        k, how = 1 / H["size"], "the phone's own"
+    elif size is None and not not_told and abs(own - 1) > SIZED["times"] * sd:
+        doubt = max(doubt, abs(own - 1))
+        if abs(own - 1) > SIZED["most"]:
+            return None, f"its ties would have it {100 * (own - 1):+.0f}% against the walks that stand: no phone is so far out"
+        v = {p: SL.judged(T, p, at, own, lambda M, p=p: V[p].get("off"), (), walk, again) for p in got}
+        if abs(own - 1) < SIZED["least"] or any(x["why"] for x in v.values()):      # (told, and not to be had: then it is a doubt, and said to be)
+            how = "theirs, though its ties say another"
+        else:
+            M, k, doubt, how = {p: x["M"] for p, x in v.items()}, own, max(sd, OF_ONE), "its own, told by its ties"
+    fit = {}
+    for p in got:
+        A, B, q, bunch, spell = TS.sides(T, p, others(p)); m = TS.agrees(A * M[p][3], B, q, M[p][0], np.array(M[p][1:3]))
+        if k != M[p][3] and m.sum() > 1:                    # (another size: about its ties' own middle)
+            w = 1 / np.unique(bunch[m], return_inverse=True, return_counts=True)[2][np.unique(bunch[m], return_inverse=True)[1].ravel()]; t, d, _ = WG.rigid(A[m] * k, B[m], w, soft=.15); M[p] = (t, *d, k)
+        e = np.linalg.norm(spin(A[m] * k, M[p][0]) + M[p][1:3] - B[m], axis=1); e = np.array([np.median(e[bunch[m] == b]) for b in np.unique(bunch[m])]); a, b = TS.rows(T, p, others(p)); t = np.r_[T["ta"][a], T["tb"][b]][m]; mid = np.median(A[m], 0); r = float(np.sqrt(((A[m] - mid) ** 2).sum(1).mean()))
+        near = float(np.percentile(e, 95)); fit[p] = dict(near=near, mid=mid, turn=near / 2 / max(r, 1.) / math.sqrt(max(1., len(np.unique(spell[m])) / 3)), t=t, odo=np.interp(t, W["t"], W["odo"]), P=A[m])
+    G = H["size"]; key = lambda m: tuple(round(float(v), 5) for v in m); to_map = {p: (float(wrap(m[0])), m[1] * G, m[2] * G, m[3] * G) for p, m in M.items()}; of = {key(m): p for p, m in to_map.items()}; o = TS.windows(W, [to_map.get(int(first[i]) + j) for j in range(W["n"])], BY); far, on_ = [], set()  # noqa: E731
+    for w in o["windows"]:
+        p = None if w.get("none") else of[tuple(w["M"][x] for x in ("theta", "tx", "ty", "s"))]; nowhere = dict(M=dict(theta=0., tx=0., ty=0., s=round(k * G, 5)), none=True)      # (its size all the same: the move casts the pictures by the middle one of all, twin-onref.mjs moveOnto)
+        if p is None:
+            w.update(nowhere); continue
+        f = fit[p]; mine = np.flatnonzero(W["part"] == p - first[i]); r = mine[np.abs(W["odo"][mine] - w["c"]).argmin()]; j = int(np.abs(f["odo"] - w["c"]).argmin()); w["t"] = round(float(W["t"][r]), 2)
+        if abs(f["odo"][j] - w["c"]) > REACH:
+            w.update(nowhere); continue
+        d, g = float(np.linalg.norm(W["cs"][r] - f["mid"])), math.sqrt(float(np.abs(f["t"] - W["t"][r]).min())); e = G * math.hypot(f["near"], 2 * doubt * d, 2 * f["turn"] * d, 2 * WANDER * g, 2 * math.radians(WANDER_DEG) * g * float(np.linalg.norm(W["cs"][r] - f["P"][j])))
+        if e > SURE:
+            w.update(nowhere); continue
+        far.append(e); on_.add(p); w["sd"] = round(e / 2, 3)
+    ok = np.array([not w.get("none") for w in o["windows"]]); c = np.array([w["c"] for w in o["windows"]]); near = np.abs(W["odo"][:, None] - c).argmin(1); share = float(ok[near].mean()) if len(c) else 0.
+    if share < SHARE:
+        return None, f"only {100 * share:.0f}% of its walking lies near enough to a photo tie that says where it is (within {REACH * FT:.0f} ft walked, and {SURE * FT:.0f} ft of doubt at 95 in 100)"
+    on = {x for p in on_ for x in V[p]["by"] if x != i}; n = sum(V[p]["n"] for p in on_); worst = max(FLOOR, float(np.percentile(far, 95)))
+    o.update(worstM=round(worst, 3), corners="not used", photos=dict(bunches=n, fresh=sum(V[p]["fresh"] for p in on_), walks=len(on), stands=H["walks"], stretches=len(on_), share=round(share, 3), size=round(k, 5), sizeHow=how, sizeDoubt=round(doubt, 5), checked=len(again)))
+    return o, (f"{100 * share:.0f}% of its walking ({len(on_)} of {W['n']} stretches), by {n} bunches of ties, {o['photos']['fresh']} of them by photos asked there, with {len(on)} walks that stand. Its size is {how}: {100 * (k * G - 1):+.1f}% on the phone's, sure to {100 * doubt:.1f}%"
+               + (f" (its ties: {not_told})" if not_told else f" (its ties say {100 * (own - 1):+.1f}% against theirs, sure to {100 * sd:.1f}%)") + f". It says of itself: within {worst * FT:.1f} ft at 95 in 100")
+
+
+# ---------------------------------------------------------------- the map's update
+
+def read(walks, K, say=say):
+    """-> P, W, L of the walks whose track can be read, in their order"""
+    P = []
+    for w in walks:
+        p = TS.read(w[0]); P += [p] if p else []; say(f"  walk {TS.name(w[0])}: its track cannot be read: left out.") if p is None else None
+    s = SL.read_photos(walks, P, K, say); return P, s.W, s.L
+
+
+def trails(P, work):
+    """Each walk's own trail, in one frame (trail_start.py start), made in folders of its own that hold the track and the trail alone: start writes where it is told, and nothing of the map's is"""
+    top = os.path.join(work, "trails"); shutil.rmtree(top, ignore_errors=True); D = []
+    for x in P:
+        d = os.path.join(top, f"raw-{x['id']}"); os.makedirs(d); D.append(d); L = TS.load(os.path.join(x["dir"], "live.json")) or {}; json.dump(dict(geoTrail=L.get("geoTrail") or []), open(os.path.join(d, "live.json"), "w"))
+        for f in os.listdir(x["dir"]):
+            if f.startswith("track-"):
+                os.symlink(os.path.realpath(os.path.join(x["dir"], f)), os.path.join(d, f))
+    TS.start(os.path.join(top, "plan"), os.path.join(top, "frame.json"), D, say=lambda s: None); return TS.by_trails(P, os.path.join(top, "plan"))
+
+
+def write(d, o):
+    f = os.path.join(d, "onref.json")
+    if os.path.exists(f):
+        raise RuntimeError("it has a place already")
+    json.dump(o, open(f + ".part", "w"), separators=(",", ":")); os.replace(f + ".part", f)
+
+
+def place(work, still, lost, K=None, say=say, seen=None):
+    """still, lost: [(raw, photos, grids)]. seen: P, W, L (the self-test). -> {walk: its file, or None}"""
+    t0 = time.time(); K = K or dict(PT.KNOBS); still = [w for w in still if stands(w[0])]; os.makedirs(work, exist_ok=True); out = {}
+    say(f"WALKS WITH NO PLACE, LOOKED FOR BY THEIR PHOTOS (word photoplace, new, off by default): {len(lost)}, among the photos of {len(still)} walks that stand, which stay where they are.")
+    if len(still) < LEAST:
+        say(f"  under {LEAST} walks stand: nothing found could be checked. As before: no place."); return out
+    P, W, L = seen or read(still + lost, K, say); say(f"  {sum(len(x['t']) for x in W):,} photos read, {time.time() - t0:.0f} s."); S = trails(P, work); at = {x["id"]: i for i, x in enumerate(P)}; where = {at[TS.name(w[0])]: w[0] for w in still if TS.name(w[0]) in at}; known = {}
+    if len(where) < LEAST:
+        say(f"  under {LEAST} of them can be read: nothing found could be checked. As before: no place."); return out
+    for w in lost:
+        x = TS.name(w[0]); out[x] = None
+        if x not in at:
+            continue
+        try:
+            H = hold(P, W, L, S, where, at[x], K, known, say); o, why = put(H, *ask(H, say=say))
+            if o:
+                write(w[0], o); out[x] = o
+            say(f"  walk {x}: " + (f"PLACED BY ITS PHOTOS: {why}." if o else f"REFUSED, no place, as before: {why}."))
+        except Exception as e:                              # (one that fails has no place, as before, and the others go on)
+            say(f"  walk {x}: NO PLACE, as before: the look failed ({type(e).__name__}).")
+    say(f"BY THEIR PHOTOS: {sum(o is not None for o in out.values())} of {len(lost)} have a place now; {len(known):,} pairs of photos compared, {time.time() - t0:.0f} s."); return out
+
+
+# ---------------------------------------------------------------- the bench: each walk left out in turn
+
+IN_A_ROW, YARDS, ALONG, PHOTOS = 5, 2, 10, 40      # spots 10 ft apart: so many one after another over 3 ft off are a piece laid wrong, so many over 8 ft too; so many the control moved, or a walk is not judged. And the photos with marks a walk of another lot needs, or its refusal tells nothing
+BARS = dict(half=12., most=24., each=24.)       # in: where the control moved them, 50 and 80 in 100 of all the spots, and each walk's own middle (docs/TWIN-TUNING.md 6.75; the second lot's are 8, 15, 15)
+
+
+def in_a_row(m):
+    """The longest run of trues"""
+    best = n = 0
+    for x in m:
+        n = n + 1 if x else 0; best = max(best, n)
+    return best
+
+
+def moved(raw, was):
+    """How many spots 10 ft apart of a walk the control moved itself"""
+    odo, X, _ = TS.moments(raw); return int((np.isfinite(PL.put(was, odo, X)).all(1) & ~PL.left_at(was, odo)).sum()) if os.path.exists(os.path.join(was, "onref.json")) else 0
+
+
+def judge(raw, plan, o, was, say=say):
+    """A placing against where the control has the walk, every 10 ft walked, IN THE ONE FRAME: no turn, shift or size is taken out. -> dict: off (in), one (its own size out), wrong (what stands over 3 ft off in the middle, or IN_A_ROW, or over 8 ft for YARDS; where the control
+    left it as the corners had it: over 8 ft in the middle or IN_A_ROW), row (ft walked in a row over 3 ft off), over (the share that is), said (whether 95 in 100 lie within what it says of itself), true (that 95), size (against the control's)"""
+    os.makedirs(plan, exist_ok=True); json.dump(o, open(os.path.join(plan, "onref.json"), "w")); odo, X, _ = TS.moments(raw); A = PL.put(plan, odo, X); have = os.path.exists(os.path.join(was, "onref.json")); B = PL.put(was, odo, X) if have else np.full((len(X), 2), np.nan)
+    left = PL.left_at(was, odo) if have else np.ones(len(X), bool); on = np.isfinite(A).all(1); k = on & np.isfinite(B).all(1); e = np.linalg.norm(A - B, axis=1); W = TS.path(raw); part = np.searchsorted(W["bounds"], np.interp(odo, W["odo"], W["t"])); wrong = []; G = dict(share=float(on.mean()), n=int(k.sum()), moved=int((k & ~left).sum()))
+    if k.sum() < 5:
+        return G | dict(off=np.zeros(0), one=np.zeros(0), wrong=[], said=None, size=None)
+    for name, m in [("the whole walk", k), *((f"part {j + 1}", k & (part == j)) for j in np.unique(part[k]))]:
+        for q, bar, of in ((m & ~left, TS.WRONG, ""), (m & left, TS.NO_SPOT, " from where the corners had it")):
+            if q.sum() >= 5 and np.median(e[q]) > bar:
+                wrong.append(f"{name} {np.median(e[q]) * FT:.1f} ft{of}")
+    row = lambda m, bar: in_a_row(m & (np.nan_to_num(e) > bar)); m = k & ~left  # noqa: E731
+    wrong += [f"{10 * row(q, bar)} ft of it in a row over {bar * FT:.0f} ft{of}" for q, bar, most, of in ((m, TS.WRONG, IN_A_ROW, ""), (m, TS.NO_SPOT, YARDS, ""), (k & left, TS.NO_SPOT, IN_A_ROW, " from where the corners had it")) if row(q, bar) >= most]
+    a, b = A[k] - A[k].mean(0), B[k] - np.median(B[k] - A[k], 0) - A[k].mean(0); s = 1.
+    for _ in range(8):                                      # (one size about its middle, and the shift that goes with it; no turn)
+        r = b - a * s; r = r - np.median(r, 0); u = 1 / (1 + (np.linalg.norm(r, axis=1) / max(.15, 1.5 * float(np.median(np.linalg.norm(r, axis=1))))) ** 2); u /= u.sum(); y, z = a - u @ a, b - u @ b; s = float((u * (y * z).sum(1)).sum() / max(1e-9, (u * (y ** 2).sum(1)).sum()))
+    r = b - a * s; r = np.linalg.norm(r - np.median(r, 0), axis=1); size = lambda d: float(np.nanmedian(WG.today(dict(raw=d), odo)[:, 3]))  # noqa: E731
+    G |= dict(row=10 * row(m, TS.WRONG), over=float((e[m] > TS.WRONG).mean()) if m.any() else 0., mine=e[m] * IN, true=float(np.percentile(e[k], 95)), says=o["worstM"])
+    return G | dict(off=e[k] * IN, one=r * IN, out=s - 1, left=left[k], wrong=wrong, said=bool(np.percentile(e[k], 95) <= o["worstM"]), size=size(plan) / size(was) - 1)
+
+
+def rule(arms, can, far, bars, void=(), say=say):
+    """THE PASS RULE OF 6.75, bar by bar, so that nobody has to read it off the lines above. arms: {name: {walk: None or judge's}}; can: {walk: moved()}; far: {walk of another lot: None refused, False refused and not told, else placed} -> FAILS | NOT TOLD | STAYS OFF | PASSES"""
+    all_ = []; word = lambda ok: "NOT TOLD" if ok is None else "pass" if ok else "NO"  # noqa: E731
+    def bar(n, ok, what):                                   # noqa: E306
+        all_.append((n, ok)); say(f"  {n}. {what}: {word(ok)}")
+    say(f"THE PASS RULE (docs/TWIN-TUNING.md 6.75), bar by bar; bars in inches {bars['half']:.0f} / {bars['most']:.0f} and {bars['each']:.0f} a walk. Judged is a walk the control moved itself over {10 * ALONG} ft or more: {sum(n >= ALONG for n in can.values())} of {len(can)}.")
+    for arm, r in arms.items():
+        on = {x: r[x] for x in r if can.get(x, 0) >= ALONG}; got = {x: j for x, j in on.items() if j and j["n"] >= 5}; half = [x for x, j in got.items() if j["moved"] >= .5 * can[x]]; share = sum(j["moved"] for j in got.values()) / max(1, sum(can[x] for x in on)); mine = np.concatenate([np.zeros(0), *(j["mine"] for j in got.values())]); told = len(mine) >= 100 and sum(len(j["mine"]) > 0 for j in got.values()) > 2; size = [j["size"] for j in got.values()]
+        bad = [x for x, j in r.items() if j and j["wrong"]]; q = np.percentile(mine, (50, 80)) if len(mine) else (0, 0); mid = max((float(np.median(j["mine"])) for j in got.values() if len(j["mine"])), default=0.); out = max((float(np.percentile(j["mine"], 95)) for j in got.values() if len(j["mine"])), default=0.); short = sum(not j["said"] for j in r.values() if j and j["n"] >= 5); full = len(on) > 2 and not void
+        say(f" {arm}:"); bar("a", not bad if got or bad else None, f"walks with something over 3 ft wrong (over 8 where the control left it), of any that can be judged: {len(bad)}, asked: 0"); bar("1", None if not full else len(half) >= len(on) - 1 and share >= .6, f"judged walks placed for half or more of what the control moved: {len(half)} of {len(on)}, asked: all but one; {100 * share:.0f}% of that walking placed, asked: 60")
+        bar("2", None if not told else bool(q[0] <= bars["half"] and q[1] <= bars["most"] and mid <= bars["each"] and out <= TS.WRONG * IN), f"{len(mine)} spots, asked: 100 of three walks; {q[0]:.1f} / {q[1]:.1f} in at 50 / 80%; the worst walk's own middle {mid:.1f}, its 95% {out:.1f}, asked: {TS.WRONG * IN:.0f}")
+        bar("3", None if len(size) < 3 else bool(abs(np.median(size)) <= .01 and max(map(abs, size)) <= .02), "sizes against the control's: " + (f"{100 * float(np.median(size)):+.1f}% in the middle, asked: 1; the farthest {100 * max(map(abs, size)):.1f}, asked: 2" if size else "none")); bar("4", None if len(got) < 3 else short <= 1, f"walks that say too little of themselves (none may say over {SURE * FT:.0f} ft): {short}, asked: one at most")
+    placed_ = sum(v is not None and v is not False for v in far.values()); asked = sum(v is None for v in far.values()); say(" another lot:"); bar("b", False if placed_ else True if asked > 2 else None, f"walks of it placed: {placed_}, asked: 0; refused after a look in earnest: {asked} of {len(far)}, asked: 3 or more. (It counts for those alone that their own lot's run could place)")
+    fails, no = any(ok is False and n in "ab" for n, ok in all_), [n for n, ok in all_ if ok is False]; end = "FAILS" if fails or any(n in "234" for n in no) else "STAYS OFF, for want of reach and not of right places" if no else "NOT TOLD" if any(ok is None for _, ok in all_) else "PASSES"; say(f"THE PASS RULE ON THIS LOT: {end}."); return end.split(",")[0]
+
+
+def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9, trail_too=True, only=(), bars=BARS):
+    """THE BENCH (above). -> {arm: {walk: None or judge's}}"""
+    t0 = time.time(); K = K or dict(PT.KNOBS); os.makedirs(work, exist_ok=True); P, W, L = seen or read([*walks, *others], K, say); S = trails(P, work); at = {x["id"]: i for i, x in enumerate(P)}; ids = [TS.name(w[0]) for w in walks if TS.name(w[0]) in at]; far = [TS.name(w[0]) for w in others if TS.name(w[0]) in at]
+    raw = {TS.name(w[0]): w[0] for w in [*walks, *others]}; where = {at[x]: os.path.join(plan, x) for x in ids if stands(os.path.join(plan, x))}; known, out, void = {}, {}, []
+    marked = {x: sum(m is not None for m in L[at[x]]) for x in [*ids, *far]}; say("  photos with marks: " + ", ".join(f"{x} {n}" for x, n in marked.items()) + ".")
+    say(f"EACH WALK LOOKED FOR AS IF IT WERE LOST, among the others where the control has them: {len(ids)} walks, {len(where)} with a place by the control; {len(far)} walks of another lot asked of this one. {sum(len(x['t']) for x in W):,} photos, {time.time() - t0:.0f} s.")
+    for x in [x for x in [*ids, *far] if not only or x in only]:
+        if (time.time() - t0) / 60 > minutes:
+            void.append(x); continue
+        there = {i: d for i, d in where.items() if i != at[x]}; other = x in far
+        if len(there) < LEAST:
+            say(f"  {x}: under {LEAST} others stand: not asked."); void.append(x); continue
+        H = hold(P, W, L, S, there, at[x], K, known, lambda s: None)
+        for arm in (("another lot",) if other else ("its trail may speak", "its trail hidden") if trail_too and H["S"][at[x]] is not None else ("its trail hidden",) if H["S"][at[x]] is not None else ("no trail kept",)):
+            log = []; got = ask(H, arm == "its trail may speak", log.append); o, why = put(H, *got); r = out.setdefault(arm, {}); name = {"its trail may speak": "with", "another lot": "far"}.get(arm, "none")
+            for s in [s for s in log if "THE CHECK" in s or "picking" in s or "round " in s or "NOTHING OF" in s or f" {x} part" in s or s.strip().startswith(x)] if arm != "its trail hidden" or o is None else []:
+                say("      " + s.strip())
+            if o is None:
+                seen_ = marked[x] >= PHOTOS and any(TS.numbered(H["P"])[1][p] == at[x] for p in got[1]); r[x] = None if seen_ or not other else False; say(f"  {x}, {arm}: REFUSED: {why}." + ("" if not other else " RIGHTLY." if seen_ else f" NOT TOLD: it has {marked[x]} photos with marks, or nothing could be checked, so it was not looked for in earnest.")); continue
+            if other:
+                r[x] = {}; say(f"  {x}, {arm}: PLACED, {why}. FAILS AT ONCE: a walk of another lot was given a place."); continue
+            j = r[x] = judge(raw[x], os.path.join(work, f"plan-{name}", x), o, os.path.join(plan, x), say); say(f"  {x}, {arm}: PLACED: {why}.")
+            if j["n"] < 5:
+                say(f"    {x}: the control has no place for what was placed of it: NOT TOLD."); continue
+            say(f"    {x} FROM THE CONTROL'S PLACE, {j['n']} spots 10 ft apart ({100 * (1 - j['left'].mean()):.0f}% where the control moved it itself), nothing taken out: {TS.pct_(j['off'])} in (50 / 80 / 95%); one size of its own taken out ({100 * j['out']:+.1f}%): {TS.pct_(j['one'])}. Its size {100 * j['size']:+.1f}% from the control's. Over 3 ft off where the control moved it: {100 * j['over']:.0f}% of it, {j['row']} ft in a row at most. "
+                + f"It says {o['worstM'] * FT:.1f} ft of itself, and is {j['true'] * FT:.1f}: " + ("holds." if j["said"] else "TOO LITTLE.") + (f" FAILS AT ONCE, over 3 ft wrong: {'; '.join(j['wrong'])}." if j["wrong"] else ""))
+            if arm != "its trail hidden":                   # (the other two ways of giving it a size, by the same ties)
+                two = [(n, put(H, *got, size=n)[0]) for n in ("theirs", "phone")]; say(f"    {x}, had its size been " + "; ".join(f"{'the standing walks' + chr(39) if n == 'theirs' else 'the phone' + chr(39) + 's own'}: {TS.pct_(judge(raw[x], os.path.join(work, 'plan-size', x), q, os.path.join(plan, x), say)['off'])} in" for n, q in two if q) + ".")
+    can, other = {x: moved(raw[x], os.path.join(plan, x)) if at[x] in where else 0 for x in ids}, out.pop("another lot", {}); no = out.pop("no trail kept", {}); arms = {a: {**r, **no} for a, r in (out or {"its trail hidden": {}}).items()}      # (a walk with no trail counts in both)
+    for arm, r in arms.items():
+        told = {x: j for x, j in r.items() if j and j["n"] >= 5}; off, stay = (np.concatenate([np.zeros(0), *(j["off"][j["left"] == v] for j in told.values())]) for v in (False, True))
+        say(f"IN ALL, {arm}: {sum(bool(j) for j in r.values())} of {len(r)} placed{f' (among them {len(no)} with no trail)' if no else ''}, {len(told)} of them with something to judge by; where the control moved them itself, {len(off)} spots, {TS.pct_(off)} in from it, {100 * float((off > TS.WRONG * IN).mean() if len(off) else 0):.0f}% over 3 ft; where it left them as the corners had them, no yardstick for inches, {len(stay)} spots, {TS.pct_(stay)}; "
+            f"what is true over what they say of themselves: {', '.join(format(j['true'] / j['says'], '.1f') for j in told.values()) or 'none'}.")
+    bad = sorted({x for r in arms.values() for x, j in r.items() if j and j["wrong"]} | {x for x, v in other.items() if v is not None and v is not False}); row = max((j["row"] for r in arms.values() for j in r.values() if j and j["n"] >= 5), default=0)
+    if void:
+        say(f"VOID IN PART: not asked, for want of time or of walks that stand: {', '.join(void)}.")
+    say(f"FAILS AT ONCE: {', '.join(bad)}." if bad else f"No walk and no stretch that can be judged is over 3 ft wrong in its middle, and none of it for {10 * IN_A_ROW} ft walked in a row (the longest: {row} ft); " + ("no walk of another lot was asked: NOT TOLD whether one would be placed." if not other else f"none of the {len(other)} of another lot was placed."))
+    out = {**arms, "another lot": other}; out["rule"] = rule(arms, can, other, bars, [x for x in void if x in ids] or ["some"] * bool(only), say); say(f"{len(known):,} pairs of photos compared, {(time.time() - t0) / 60:.0f} min."); return out
+
+
+def beside(was, lost, dirs, say=say):
+    """Two layings of the same walks, one of them with a walk that had been given no place and came by its photos: how far each walk stands in this one (its folder) from where the other (<was>/graph-<walk>.json) has it. -> {walk: (50, 95 in 100, in)}"""
+    import tempfile
+    out = {}
+    with tempfile.TemporaryDirectory() as D:
+        for d in dirs:
+            x = TS.name(d); odo, X, _ = TS.moments(d); f = os.path.join(was, f"graph-{x}.json"); at = []
+            for k, src in enumerate((os.path.join(d, "onref.json"), f)):
+                q = os.path.join(D, x, str(k)); os.makedirs(q); os.path.exists(src) and shutil.copy(src, os.path.join(q, "onref.json")); at.append(PL.put(q, odo, X) if os.path.exists(src) else np.full((len(X), 2), np.nan))
+            e = np.linalg.norm(at[0] - at[1], axis=1) * IN; k = np.isfinite(e); o = TS.load(os.path.join(d, "onref.json")) or {}; by = o.get("by"); how = "which had lost its place" if x == lost else "which stood"
+            if not k.any():
+                say(f"  {x}, {how}: " + ("HAS NO PLACE" if not by else "is in one of the two only") + "."); continue
+            out[x] = tuple(np.percentile(e[k], (50, 95))); say(f"  {x}, {how}: {out[x][0]:.1f} in the middle and {out[x][1]:.1f} in at 95% from where the other laying has it, {100 * k.mean():.0f}% of its walking" + (f"; it stands by {by}" + ("" if by in STANDS else ", NOT LAID") if x == lost else "") + ".")
+    rest = [v[0] for x, v in out.items() if x != lost]; say(f"BESIDE THE SAME LAYING WITH ITS CORNERS: the lost walk is {'laid' if lost in out and (TS.load(os.path.join(next(d for d in dirs if TS.name(d) == lost), 'onref.json')) or {}).get('by') == STANDS[1] else 'NOT LAID'}; the others' middles moved {max(rest, default=0):.1f} in at most."); return out
+
+
+# ---------------------------------------------------------------- the self-test
+
+def selftest():
+    """Made-up yards, marks and trails (trail_start.py _yard, second_look.py _shots): the real picking, matching, bars and files. The map is 4% larger than the phones' metres, as corners made one real lot"""
+    import hashlib
+    import tempfile
+    t0 = time.time(); sec = lambda: f"{time.time() - t0:.0f} s"; size = 1.04; quiet = lambda s: None  # noqa: E731
+    with tempfile.TemporaryDirectory() as D:
+        Y = TS._yard(D); P, six = Y.T, Y.six; w = lambda *i: [(f"{D}/raw-{six[k]}", f"{D}/raw-{six[k]}", "-") for k in i]; os.makedirs(f"{D}/map")  # noqa: E731
+        for x in six:                                       # (where each truly was, on a map 4% too large)
+            o = TS.load(f"{D}/plan-was/{x}/onref.json"); [a["M"].update(tx=a["M"]["tx"] * size, ty=a["M"]["ty"] * size, s=size) for a in o["windows"]]; os.makedirs(f"{D}/map/{x}"); json.dump(o, open(f"{D}/map/{x}/onref.json", "w"))
+        here = lambda x: os.path.join(D, f"raw-{x}", "onref.json")  # noqa: E731
+        def lay(*i):                                        # noqa: E306
+            [os.path.exists(here(x)) and os.remove(here(x)) for x in six]; [shutil.copy(f"{D}/map/{six[k]}/onref.json", here(six[k])) for k in i]
+        every = lambda: {f: hashlib.sha256(open(f, "rb").read()).hexdigest() for d in Y.raw for f in sorted(os.path.join(d, n) for n in os.listdir(d))}  # noqa: E731
+        off = lambda x, o, n: judge(f"{D}/raw-{x}", f"{D}/said-{n}-{x}", o, f"{D}/map/{x}", quiet)  # noqa: E731
+        # 1. FOUR STAND. One is lost whose corners (still in its folder) are marked 10 ft wrong; one has no trail and its phone's metres are 4% long, so that ITS size on this map is 8%
+        sh = SL._shots(Y); lay(0, 1, 2, 5); L = TS.load(f"{D}/raw-5/live.json"); json.dump(dict(L, geoTrail=[]), open(f"{D}/raw-5/live.json", "w")); Q, W, M = list(P), list(sh.W), list(sh.L)
+        Q[4] = {**P[4], "cs": P[4]["cs"] / size, "C": P[4]["C"] / size}; W[4] = {**W[4], "C": W[4]["C"] / size}; M[4] = [None if m is None else (m[0], m[1], m[2] / size, m[3]) for m in M[4]]; was = every(); said = []
+        out = place(f"{D}/work", w(0, 1, 2, 5), w(3, 4), say=said.append, seen=(Q, W, M)); now = every(); a, b = out["4"], out["5"]; assert a and b, said
+        assert {f for f in now if now[f] != was.get(f)} == {here("4"), here("5")} and set(was) <= set(now), "nothing of the walks that stand is touched"
+        for x, o in out.items():
+            assert TS.load(here(x)) == o and o["by"] == BY and o["n"] == 0 and o["worstM"] >= FLOOR and o["fallback"] is None and o["closing"] is None and all(v.get("none") or (v["sd"] > 0 and "up" not in v and "t" in v) for v in o["windows"]) and stands(f"{D}/raw-{x}") is None and TS.WG.onref(f"{D}/raw-{x}")["by"] not in STANDS
+        d = f"{D}/laid-4"; os.makedirs(d); json.dump(dict(a, by=STANDS[1]), open(f"{d}/onref.json", "w")); assert stands(d), "once it is laid others may be laid on it"
+        ja = off("4", a, 1); assert not ja["wrong"] and ja["said"] and a["photos"]["sizeHow"] == "theirs" and abs(ja["size"]) < .003 and np.percentile(ja["off"], 80) < 24, (ja, said)
+        assert all(abs(v["M"]["s"] - a["windows"][0]["M"]["s"]) < 1e-6 for v in a["windows"]), "the pictures would be cast by another size than the points (twin-onref.mjs moveOnto)"
+        H, got, V, T, back = looked(D, Y, sh, P); phone = off("4", put(H, got, V, T, back, size="phone")[0], 2); assert np.percentile(phone["off"], 80) > np.percentile(ja["off"], 80), "the phone's own size is the worse one here"
+        # (ONE THAT STANDS HOLDS ALL OF WHAT SPEAKS FOR IT, and does not come back when it is asked by name: refused, though a place stands that the others bear out as well; and one that comes back carries it)
+        proved, walk = SL.proved, TS.numbered(H["P"])[1]; most = max({x for p in got for x in V[p]["by"]}, key=lambda x: sum(V[p]["by"].get(x, 0) for p in got)); V2 = {p: dict(V[p], by={most: V[p]["n"]}) for p in V}; T2 = TS.some(T, np.array([walk[int(u)] == most or walk[int(v)] == most for u, v in zip(T["pa"], T["pb"])]))
+        try:
+            SL.proved = lambda *a: (True, set()); r = [len(borne(H, got, V2, t, set(), quiet)[0]) for t in (T2, T)]; SL.proved = lambda *a: (True, {a[7][0]}); r += [len(borne(H, got, V2, T2, set(), quiet)[0])]; SL.proved = lambda *a: (False, set()); r += [len(borne(H, got, V2, T, set(), quiet)[0])]
+        finally:
+            SL.proved = proved
+        assert r == [0, len(got), len(got), 0], r
+        k = b["windows"][0]["M"]["s"]; assert b["photos"]["sizeHow"].startswith("its own") and abs(k / size ** 2 - 1) < .012, (k, said)
+        o = json.loads(json.dumps(b)); [v["M"].update(s=v["M"]["s"] / size) for v in o["windows"]]; jb = off("5", o, 1); assert not jb["wrong"] and jb["said"], (jb, said)      # (read by the judge in the path as it was before its metres were made long)
+        json.dump(dict(L, geoTrail=L["geoTrail"]), open(f"{D}/raw-5/live.json", "w")); lay(0, 1, 2, 5); TS.blind(f"{D}/raw-4"); again = place(f"{D}/work", w(0, 1, 2, 5), w(3), say=quiet, seen=(P, sh.W, sh.L))["4"]; assert again == a, "its corners were read"
+        bad = json.loads(json.dumps(a)); [v["M"].update(tx=v["M"]["tx"] + 1.5) for v in bad["windows"]]; j = off("4", bad, 3); assert j["wrong"] and not j["said"]
+        try:
+            write(f"{D}/raw-1", a); raise AssertionError("a walk with a place was written over")
+        except RuntimeError:
+            pass
+        _rule_selftest(D, Y); os.makedirs(f"{D}/beside"); [shutil.copy(f"{D}/map/{x}/onref.json", f"{D}/beside/graph-{x}.json") for x in six]; m = beside(f"{D}/beside", "4", [f"{D}/raw-{x}" for x in six if x != "5"], quiet); assert m["1"] == (0., 0.) and 0 < m["4"][0] < 24 and "6" in m, m
+        few = []; assert place(f"{D}/work", w(0, 1), w(3), say=few.append, seen=(P, sh.W, sh.L)) == {} and "could be checked" in few[-1]
+        print(f"  1. a lost walk whose corners are 10 ft wrong: placed, {TS.pct_(ja['off'])} in off, not reading them; with the phone's own size {TS.pct_(phone['off'])}; one with no trail and 4% long in itself: its size found to {100 * abs(k / size ** 2 - 1):.1f}%, {TS.pct_(jb['off'])} in off; nothing that stands touched, to the byte; a place 5 ft wrong is caught; two that stand: nothing done; {sec()}", flush=True)
+        # 2. THREE STAND. One lost walk has photos of its first half alone; one was taken on ANOTHER LOT where one thing 39 ft through is like one here, 40 ft along; one on another lot altogether
+        [TS.blind(d) for d in Y.raw]; lay(0, 1, 2); sh = SL._shots(Y, 1, lot={4: (12.2, 12.), 5: (0., 0.)}); M = list(sh.L); M[3] = [m if t < 130 else None for m, t in zip(M[3], sh.W[3]["t"])]; said = []; out = place(f"{D}/work", w(0, 1, 2), w(3, 4, 5), say=said.append, seen=(P, sh.W, M)); o = out["4"]
+        assert out["5"] is None and out["6"] is None and not os.path.exists(here("5")) and not os.path.exists(here("6")), said
+        if o:
+            j = off("4", o, 4); c = [v["c"] for v in o["windows"] if not v.get("none")]; assert not j["wrong"] and j["said"] and j["share"] < .9 and max(c) < np.interp(130, P[3]["t"], P[3]["odo"]) + REACH + 1 and o["windows"][-1]["none"], (j, said)
+        print(f"  2. photos of its first half alone: {'placed for ' + format(100 * j['share'], '.0f') + '% of its walking and said to have no place for the rest, ' + TS.pct_(j['off']) + ' in off' if o else 'refused'}; a walk of another lot with one thing like one here, and one of another lot altogether: refused; {sec()}", flush=True)
+        # 3. THE BENCH ITSELF, the last two among it as another lot's
+        said = []; r = later(f"{D}/map", f"{D}/later", w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(P, sh.W, sh.L), trail_too=False); assert all(v is None for v in r["another lot"].values()) and len(r["its trail hidden"]) == 4 and not any("AT ONCE" in s for s in said) and r["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and sum("RIGHTLY" in s for s in said) == 2 and sum(j is not None for j in r["its trail hidden"].values()) > 1, said
+        assert not any(k in " ".join(said) for k in ("theta", "tx", "lng"))
+        print(f"  3. each of four left out in turn: {next(s for s in said if s.startswith('IN ALL, its trail hidden'))[25:]} {sec()}", flush=True)
+        # 4. IT SHARES MARKS WITH ONE WALK THAT STANDS AND NO OTHER: placed rightly, that one having been found again, or refused; and that one 5 ft wrong: never placed by it
+        sh = SL._shots(Y, 2, season={0: (0,), 1: (0,), 2: (0,), 3: (0,), 4: (0, 1), 5: (1,)}); got = []
+        for wrong in (0., 1.6):
+            lay(0, 1, 2, 3, 4); o = TS.load(here("5")); [v["M"].update(tx=v["M"]["tx"] + wrong) for v in o["windows"]]; json.dump(o, open(here("5"), "w")); said = []; got.append(place(f"{D}/work", w(0, 1, 2, 3, 4), w(5), say=said.append, seen=(P, sh.W, sh.L))["6"])
+        j = off("6", got[0], 5) if got[0] else None; assert got[1] is None and (not j or (not j["wrong"] and j["said"] and got[0]["photos"]["walks"] == 1)), (j, said)
+        print(f"  4. tied to one walk that stands alone: {'placed, ' + TS.pct_(j['off']) + ' in off' if j else 'refused'}; with that one 5 ft wrong: refused; {sec()}", flush=True)
+    print("photo_place: ok"); return 0
+
+
+def looked(D, Y, sh, P):
+    """(the self-test: the fourth walk looked for once more) -> the walks as they are held, and what ask() says"""
+    S = trails(P, f"{D}/work-two"); H = hold(P, sh.W, sh.L, S, {i: f"{D}/map/{Y.six[i]}" for i in (0, 1, 2, 5)}, 3, dict(PT.KNOBS), {}, lambda s: None); return (H, *ask(H, say=lambda s: None))
+
+
+def _rule_selftest(D, Y):
+    """WHAT THE FIRST FORM OF THE RULE LET BY (2026-12-26, by one who tried to fool it), each on five walks put down by hand: it may pass none of them, and passes what is right"""
+    ids = [x for x in Y.six if x != "2"]; quiet = lambda s: None; far = dict(a=None, b=None, c=None); bars = dict(half=8., most=15., each=15.)      # noqa: E731
+    def lot(off, left=(), says=.5, none=1.):                # noqa: E306
+        """off: {walk: ft out at a share of its way}, the rest 5 in; left: those the control left as the corners had them; none: from this share of the way on it has no place"""
+        r, can = {}, {}
+        for x in ids:
+            o = TS.load(f"{D}/plan-was/{x}/onref.json"); was, n, raw = f"{D}/rule/was/{x}", len(o["windows"]), f"{D}/raw-{x}"; os.makedirs(was, exist_ok=True); json.dump(dict(o, windows=[{k: v for k, v in w.items() if k != "sd" or x not in left} for w in o["windows"]]), open(f"{was}/onref.json", "w"))
+            for i, w in enumerate(o["windows"]):
+                w["M"]["tx"] += off.get(x, lambda f: 5 / 12)(i / n) / FT; w.update(dict(none=True) if i / n > none else {})
+            o.update(by=BY, worstM=says); r[x] = judge(raw, f"{D}/rule/said/{x}", o, was, quiet); can[x] = moved(raw, was)
+        return dict(one=r), can
+    say_ = lambda a, f=far, **k: rule(*lot(**a), f, bars, say=quiet, **k); one = lambda ft, to=2.: {ids[3]: lambda f: ft if f < to else 5 / 12}      # noqa: E731
+    got = [say_(dict(off={})), say_(dict(off=one(34 / 12))), say_(dict(off=one(40., .4))), say_(dict(off={}, none=.21)), say_(dict(off={x: lambda f: 7.5 for x in ids[2:]}, left=ids[2:], says=2.5)), say_(dict(off={}, says=.05)), say_(dict(off={}), {}), say_(dict(off={}), dict(far, d={})), say_(dict(off={}), dict(a=False, b=False, c=None)), say_(dict(off={}), void=["9"])]
+    assert got == ["PASSES", "FAILS", "FAILS", "STAYS OFF", "NOT TOLD", "FAILS", "NOT TOLD", "FAILS", "NOT TOLD", "NOT TOLD"], got
+
+
+def main():
+    a = sys.argv[1:]; three = lambda n: [tuple(a[i + 1:i + 4]) for i in range(len(a)) if a[i] == n and i + 3 < len(a)]  # noqa: E731
+    if a == ["--selftest"]:
+        return selftest()
+    if len(a) > 5 and a[0] == "place" and three("--lost"):
+        place(a[1], three("--stands"), three("--lost")); return 0
+    if len(a) > 6 and a[0] == "later" and three("--walk"):
+        word = lambda n, d: a[a.index(n) + 1] if n in a else d; later(a[1], a[2], three("--walk"), three("--other"), minutes=float(word("--minutes", 1e9)), bars=dict(zip(BARS, map(float, word("--bars", "12,24,24").split(",")))), only=[x for x in word("--ask", "").split(",") if x]); return 0  # noqa: E731
+    if len(a) > 3 and a[0] == "beside":
+        beside(a[1], a[2], a[3:]); return 0
+    print(__doc__); return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
