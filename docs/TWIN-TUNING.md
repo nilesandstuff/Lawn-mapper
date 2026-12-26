@@ -1572,6 +1572,10 @@ RUN (2026-12-26; ja1, ja2, jb0, jb1 with the word, jc1, jc2, jd0, jd1 without; p
 - Two of the parts laid are the same in both shares, one in each is not: what is laid still hangs on which quarter of the ties is away.
 THE RULE FOR THE SHARE NOT YET USED, WRITTEN BEFORE ITS RUN: share 3 of the first lot (tiles none of the runs above was judged by), with the word and without (ja3, jc3). 1 to 5 as they stand, read over shares 1, 2 and 3 put together; AND share 3 by
 itself, if it holds 5 asked or more, not farther than live at 50 or 80. If that is still under 40 asked, NOT TOLD for good on these walks: it then waits for a new walk, and no other cut of the same ties is tried.
+SHARE 3, RUN (2026-12-26; ja3, jc3, pja3, pjc3): with the word three parts pass their own proof (the same walks as in share 2) but the two halves of the lot stand over 8 in apart (one part's halves 13.9), so it stands down; without it, nothing. None
+asked. OVER THE THREE SHARES: 35 asked, all of share 1. NOT TOLD FOR GOOD ON THESE WALKS: `join` STAYS OFF and waits for a new walk on the first lot. The live map was not touched.
+What is known all the same (HARD, for these ties): in three shares nothing laid before was moved, and no kept-back tie of a laid walk came out worse; the 35 came in from 16 to 4 in. What is not: whether the next 35 would, one place in the yard having given them all.
+MIND, for a new walk: a share that empties one spot takes a laying down with it (halves over 8 in apart, in one of three here and in the stiff or loose half of the other two). That is a sign of few ties between the later stretches, not of the word.
 
 ### 6.71 The points of all the walks have no clear shape (2026-12-25; words `asked`, `asked-apply` of surfaces.py, off; scan/tools/asked.py)
 THE OWNER, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
