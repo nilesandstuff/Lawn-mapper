@@ -40,3 +40,4 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 10:25 12-26 bu results written in 6.72b (13fb11e8): lot 2 passes, lot 1 fails, stays bench. Now looking at lidar-marks.js: are roof corners pushed ~6 in too far out
 - 10:55 12-26 op5 NOT TOLD. 6.76 roof corners: not settled, left as is. op6 (NAIP frame) waiting; workflow photoplace building
 - 11:35 12-26 6.77 NAIP from Microsoft is NAD83 (3-4 ft off): mended mine; naip.js to be asked of features session (message). scan deploy waits for that
+- 11:35Z 12-26 told features GO on e758209; after merge: tune-lidar onMap, import nadBox from datum.js, drop scan/lib/nad-box.js, main deploy. workflow photoplace in Attack
