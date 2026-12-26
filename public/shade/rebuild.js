@@ -174,7 +174,7 @@ export async function rebuildModel(mapId, { onProgress = () => {}, signal = null
     const u = u0 && passes.season ? { ...u0, season: passes.season } : u0;
 
     say('Reading the summer aerial photo…');
-    const green = await greenOver(gridOver(box, 1, lat), { flownMs: u?.end || u?.start || null, ...(decodePng ? { decodePng } : {}) });
+    const green = await greenOver(gridOver(box, 1, lat), { onMap: true, flownMs: u?.end || u?.start || null, ...(decodePng ? { decodePng } : {}) });
     if (stopped()) return { ok: false, why: 'stopped' };
 
     say('Building the trees…');

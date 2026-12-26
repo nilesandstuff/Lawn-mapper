@@ -22,11 +22,22 @@
  * A frame under solid cloud reads the same everywhere (`featureless`): the
  * next nearest is asked instead, three more at most (the core session's
  * find, 2026-12-25; SHADE-FINDINGS 41).
+ *
+ * WHERE THE PHOTO STANDS (the core session's find, 2026-12-26; SHADE-FINDINGS
+ * 42). Planetary Computer draws NAIP, kept in NAD83, on the web map with no
+ * change of datum: 1.0-1.3 m from the ground it shows, just as the raw lidar
+ * files are (datum.js). So `onMap` says which the grid's columns are:
+ *   true   moved onto the map (the shade map's cells, made with a shift; the
+ *          water map's points, moved before gridding): the photo is asked for
+ *          the same move away, so it stands under them;
+ *   false  left where the cloud's file puts them (a study with no shift): the
+ *          photo is off by the same amount, and already right.
  * This is the check's photo only: the picture under the map stays the one
  * the map was traced on.
  */
 
 import { fromMerc } from './ept.js';
+import { nad83Correction, nadBox, yearOf } from './datum.js';
 
 export const NAIP = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage';
 export const STAC = 'https://planetarycomputer.microsoft.com/api/stac/v1/search';
@@ -42,14 +53,15 @@ const asked = new Map(); // one request per lot and date per page, however many 
  * The vegetation index per column of `grid` (grid.js gridOver: x0, y1, cell,
  * cellY, w, h; EPSG:3857), as a Float32Array (-1..1) with `.frame` ({ id,
  * date, source }) on it, or null when nothing answers. `flownMs`: the
- * lidar flight's date, for the frame nearest it.
+ * lidar flight's date, for the frame nearest it. `onMap`: the columns were
+ * moved from the cloud's datum onto the map's (above).
  */
-export function greenOver(grid, { flownMs = null, fetchFn = (u, i) => globalThis.fetch(u, i), decodePng = decodeInBrowser, timeoutMs = 45000 } = {}) {
+export function greenOver(grid, { flownMs = null, onMap = false, fetchFn = (u, i) => globalThis.fetch(u, i), decodePng = decodeInBrowser, timeoutMs = 45000 } = {}) {
   const w = grid.w, h = grid.h, cy = grid.cellY || grid.cell;
   const bbox = [grid.x0, grid.y1 - h * cy, grid.x0 + w * grid.cell, grid.y1];
-  const key = `${bbox.map((v) => v.toFixed(1)).join(',')}|${flownMs ? new Date(flownMs).toISOString().slice(0, 7) : 'newest'}`;
+  const key = `${bbox.map((v) => v.toFixed(1)).join(',')}|${flownMs ? new Date(flownMs).toISOString().slice(0, 7) : 'newest'}|${onMap ? 'map' : 'cloud'}`;
   if (!asked.has(key)) {
-    const p = readGreen(bbox, w, h, { flownMs, fetchFn, decodePng, timeoutMs });
+    const p = readGreen(bbox, w, h, { flownMs, onMap, fetchFn, decodePng, timeoutMs });
     asked.set(key, p);
     p.then((g) => { if (!g) asked.delete(key); }); // a failure is asked again next time
   }
@@ -63,7 +75,7 @@ async function readGreen(bbox, w, h, o) {
 }
 
 /** Planetary Computer: the NAIP frame nearest the flight that covers the whole box. */
-async function readFrame(bbox, w, h, { flownMs, fetchFn, decodePng, timeoutMs }) {
+async function readFrame(bbox, w, h, { flownMs, onMap, fetchFn, decodePng, timeoutMs }) {
   const ring = [[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[2], bbox[3]], [bbox[0], bbox[3]]].map(fromMerc);
   const res = await fetchFn(STAC, {
     method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(timeoutMs),
@@ -75,7 +87,7 @@ async function readFrame(bbox, w, h, { flownMs, fetchFn, decodePng, timeoutMs })
   for (let go = 0; go <= MORE_FRAMES; go++) {
     const frame = pickFrame(left, ring, flownMs);
     if (!frame) break;
-    const ask = () => cropFrame(frame, bbox, w, h, { fetchFn, decodePng, timeoutMs });
+    const ask = () => cropFrame(frame, onMap ? onNad83(bbox, frame.date) : bbox, w, h, { fetchFn, decodePng, timeoutMs });
     const out = first ? await ask().catch(() => null) : await ask(); // one that does not answer never costs the first
     if (!first && !out) return null;
     if (out && !featureless(out)) return out;
@@ -83,6 +95,12 @@ async function readFrame(bbox, w, h, { flownMs, fetchFn, decodePng, timeoutMs })
     left = left.filter((it) => Math.abs(it.date - frame.date) > 864e5); // its neighbour of the same day lay under the same cloud
   }
   return first; // all alike (one kind of ground, or cloud every time): the nearest, as it always was
+}
+
+/** The box to ask Planetary Computer for, to have the picture of `bbox` (EPSG:3857) as the map has it. */
+function onNad83(bbox, date) {
+  const [lng, lat] = fromMerc([(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2]);
+  return nadBox(bbox, lat, nad83Correction(lat, lng, yearOf(date)));
 }
 
 /** Has this reading nothing to tell apart: the same green everywhere, as under solid cloud? */

@@ -660,7 +660,7 @@ async function build(site) {
      from a shed (structures.js; no photo, no low structures): the frame
      nearest the flight (naip.js). */
   status('Reading the summer aerial photo…');
-  const green = await greenOver(gridOver(box, 1, site.lat), { flownMs: u?.end || u?.start || null });
+  const green = await greenOver(gridOver(box, 1, site.lat), { onMap: true, flownMs: u?.end || u?.start || null });
   const passWords = passes.season !== 'mixed' ? ''
     : `<tr><td>Leaves</td><td class="warn">Part of this lot's lidar was flown with the leaves off (${passes.off.toLocaleString()} points) and part in leaf (${passes.on.toLocaleString()}); every point is kept. Each square meter is judged by its own returns: leaves are added only where the laser saw bare branches, never on top of a canopy it saw in leaf.</td></tr>`;
   const day = (ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : '?');
