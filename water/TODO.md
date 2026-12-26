@@ -230,7 +230,9 @@ SPECULATION), as always.
     veto, and the green handed to the light worker's low-structure rule) is the one that is off. THE MEND: pass
     greenOver(grid, { onMap: true }) once the features session's change is on the default branch (shade findings 42,
     waiting for the core's go), then re-measure the roofs on the Chesapeake squares (H32, IoU 0.74) before and after.
-    Not measured on the water map yet.
+    DONE 2026-12-26: measured (FINDINGS H102: IoU 0.75 either way), onMap switched on, datum.js linked in. LEFT: the
+    server's scorer reads no greenOver (no picture decoder in Node), so it uses the USGS green where the page uses
+    the shade map's; give it pngjs if the two are ever found to disagree on a lot.
 
 ## Rules (owner, 2026-10-27)
 

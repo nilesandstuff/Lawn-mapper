@@ -2967,6 +2967,26 @@ differs without the beam is the sky each square sees and the weeks of shade behi
 tenths. A walk in direct sun on this lot is the test. The whole path ran: the file handed to the builder, the
 worker's 'model' path on the finer grid, both scores kept, no fused file set aside.
 
+### H102. The green photo under the roofs was a metre off the grid; moving it changes the roof score by nothing (water session, 2026-12-26)
+
+The core session found (docs/TWIN-TUNING.md 6.77) that Microsoft's copy of NAIP is drawn in NAD83, 1.0-1.3 m off the
+web map, and the USGS service's copy is on the map. The water map moves the cloud onto the web map before gridding
+(lib/lowspots.js), so the shade map's greenOver (Microsoft's), which the live page uses for the roofs' green veto and
+hands to the light worker's low-structure rule, has been about a metre off its columns; its own USGS mosaic (paving)
+was right. The features session's mend is greenOver(grid, { onMap: true }) (on the default branch since 2026-12-26).
+MEASURED on the Chesapeake land use, 21 residential squares of 160 m (96 tried), the water map's live roof rule
+(analyse's wall) with each green under it; found | found within 1 m, precise | precise within 1 m, IoU:
+  the USGS mosaic's green (on the map), 13 squares with a photo:   88% | 96%   82% | 90%   0.74
+  the shade map's green as it was (a metre off), 21 squares:        89% | 97%   83% | 92%   0.75
+  the shade map's green moved onto the map, 21 squares:             89% | 97%   83% | 91%   0.75
+WHAT THIS SAYS, AS MEASURED: a metre's move of the green changes the roofs by nothing this test can see (one point of
+"precise within 1 m", the other way). H32's 0.74 was measured with the USGS green, on the squares that had one; the
+live page's own green gives 0.75 on all 21. onMap is switched on in lib/site.js because it is the right place for the
+photo, not because the score asked for it. NOT MEASURED: the low structures (sheds, walls), where the features session
+saw about 8% fewer columns in the shade map; this truth has no class for them. The server's scorer does not read
+greenOver at all (no picture decoder there: it falls to the USGS mosaic), so the page and the scorer differ in which
+green they use, as before.
+
 ## SPECULATION
 
 ### S8. Paving beside a lawn raises the lawn's water use at its edge

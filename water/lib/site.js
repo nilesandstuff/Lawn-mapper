@@ -86,7 +86,10 @@ export async function runSite(site, io, pickCloud, { progress = () => {}, nullRu
      with its bands) stays for paving, which needs the bands and is the water map's own. */
   const shadeGrid = gridOver(bbox, 1, site.lat);
   let green = null, greenFrame = null;
-  try { green = await greenOver(shadeGrid, { flownMs: flown?.mid || null }); greenFrame = green?.frame || null; } catch { green = null; }
+  /* onMap (2026-12-26, FINDINGS H102): this grid is on the web map (analyse moves the cloud before gridding), and the
+     photo greenOver reads (Microsoft's copy of NAIP) is drawn in NAD83, 1.0-1.3 m off it; onMap has the shade map's
+     reader move the photo under the grid. Scored the same on the Chesapeake squares either way (IoU 0.75). */
+  try { green = await greenOver(shadeGrid, { flownMs: flown?.mid || null, onMap: true }); greenFrame = green?.frame || null; } catch { green = null; }
   if (green && green.length !== g.W * g.H) green = null; // the two grids are the same 1 m cells over the same box; if not, do without
   if (!green && photo) { green = ndvi(photo); greenFrame = { id: 'usgs-mosaic', date: null, source: 'usgs (the water map\'s own reading)' }; }
   // the yard walks' ground, where the map's record carries squares the core's rule believes (lib/walkground.js)
