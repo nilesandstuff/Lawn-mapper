@@ -2067,6 +2067,42 @@ NOT CAUGHT: cloud over part of a lot (a square at the edge of the same cloud
 read 0.113), or cloud shadow. Maps already saved keep the photo they were
 built with until they are next rebuilt; SHADE_BUILD is not raised for it.
 
+### 42. The summer photo stood 1.2 m off the lidar it is read for; it is asked for where the lidar stands now (2026-12-26)
+
+THE CORE SESSION'S FIND (docs/TWIN-TUNING.md 6.77): Microsoft's Planetary
+Computer draws NAIP, kept in NAD83, on the web map with no change of datum.
+The shade map moves its lidar off that datum (datum.js), so the green it read
+for a column was that of a spot 1.0-1.3 m away.
+
+HARD, asked here without its pictures: over the labelled lawns, 52 with lidar
+and a photo, the lidar's own ROOFS (the rule's kind 1, which reads no photo)
+were laid on the green at every quarter meter within 4 m. In 4 the best lay at
+the search's edge; over the other 48 it is 0.50 m east and 0.75 m south (95%:
+0.25 W to 1.25 E, 0.5 to 1.25 S). The datum predicts 0.77 east, 0.91 south.
+Each frame's own error is a meter or two, so one lawn says little: moved, the
+photo fits the roofs better on 32 of 52 lawns, and its median distance from
+the best goes from 1.74 to 1.43 m (moved the wrong way, 2.55).
+
+WHAT IT CHANGES: only the low structures, the one thing the photo decides.
+Columns of 52 squares of 160 m: 3,574 low structures become 3,303 (334 turn
+tree, 163 unknown, 40 evergreen; 286 the other way); 27 lawns do not change
+at all, the most is 161 columns. Within labelled tree crowns (51 lawns, 55,249
+columns) the ones wrongly called a structure go from 39 to 13, on four lawns.
+NOT KNOWN: how many of the rest that went were real sheds or walls; these
+lawns have no list of them.
+
+WHO ASKS FOR IT. greenOver's `onMap`: true where the columns were moved onto
+the map (shade.js, rebuild.js; seasonalCanopyFor and structuresFor when given a
+shift, or when told), false by default, for points left in the cloud's own
+frame, where Microsoft's photo already stands under them. THE WATER MAP NEEDS
+IT TOO: it moves its points before gridding (water/lib/lowspots.js analyse), so
+its roofs' green is off in the same way; the water session will pass it and
+measure its roofs before and after. (Corrected the same morning by the water
+session: this first said the water map worked in the cloud's frame, from a line
+in water/lib/roofs.js that is about the shift argument only.)
+
+SHADE_BUILD was left alone: saved maps keep their photo until rebuilt.
+
 ## Speculation
 
 - FENCES (2026-10-27, IN USE, unmeasured; fences.js): drawn by the visitor

@@ -23,5 +23,12 @@
  *   6  2026-11-16  edgeUnderCrown: no brightness test where nothing stands
  *                  over the roof's height (a bright gutter); a hole in a roof
  *                  is roof (roofHoles, why 12); findings 37
+ *
+ *   WAITING FOR 7 (the core session, 2026-12-26: not raised alone, as every
+ *   saved map is then rebuilt and the walked lots' plants.solved, laid by
+ *   build, is set aside; with the next change that needs it, or when it next
+ *   rebuilds the two lots). What it owes, both to the low structures only:
+ *     - a summer photo under solid cloud is passed over (findings 41);
+ *     - the summer photo stands where the lidar does, 1.2 m over (findings 42).
  */
 export const SHADE_BUILD = 6;

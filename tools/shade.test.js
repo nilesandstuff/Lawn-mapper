@@ -10,7 +10,7 @@ import { ndviFromBsq, ndviFromRgba, pickFrame, inPolygon, featureless, greenOver
 import { PNG as PngJs } from 'pngjs';
 import { kindOf as kindOfTrees } from '../public/shade/trees-ui.js';
 import { nodeBox, walk, hierarchyReader, pointsIn, toMerc, fromMerc, mercScale, flownOf } from '../public/shade/ept.js';
-import { nad83Correction } from '../public/shade/datum.js';
+import { nad83Correction, nadBox, yearOf } from '../public/shade/datum.js';
 import { rankClouds, leafSeason, nameYear, flightOf } from '../public/shade/find.js';
 import { gridOver, gridForFrame, gridBox, rasterise, fillGaps, resample } from '../public/shade/grid.js';
 import { alignToPhoto, dilate } from '../public/shade/align.js';
@@ -1717,6 +1717,15 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
   const cl = [await cloudy([], month(0)), await cloudy(['a', 'a2'], month(1)), await cloudy(['a', 'a2'], { ...month(2), dead: ['b'] }), await cloudy(['a', 'a2', 'b', 'c', 'd', 'e'], month(3))];
   check('naip: a frame under solid cloud is passed over for the next nearest (not its neighbour of the same day), one that does not answer costs nothing, four are asked at most (the newest once the flight\'s own years are used up), and when all are alike the nearest stands',
     /^a2?>a2?$/.test(cl[0]) && /^a2?b>b$/.test(cl[1]) && /^a2?bc>c$/.test(cl[2]) && /^a2?bce>a2?$/.test(cl[3]) && !featureless(green) && featureless(photo(() => 0.3)), cl.join(' '));
+  /* THE PHOTO UNDER COLUMNS MOVED ONTO THE MAP (core session, 2026-12-26): Planetary Computer's NAIP stands in NAD83, so the box asked for lies the datum's move away; columns left in the cloud's own frame, and the USGS mosaic, ask for their own box. */
+  const g45 = gridOver([-1e7, 5.6e6, -1e7 + 60, 5.6e6 + 60], 1, 44.9), boxOf = (u) => /(?:item\/bbox\/|bbox=)([-\d.,]+)/.exec(u)[1].split(',').map(Number);
+  const boxFor = async (o, dead = false) => { let got = null; await greenOver(g45, { flownMs: Date.UTC(2018, 5, 1), ...o, decodePng: async () => null, fetchFn: async (u) => { if (u === STAC) return { ok: true, json: async () => ({ features: dead ? [] : stacItems }) }; got = got || boxOf(String(u)); return { ok: false }; } }); return got; };
+  const [bMap, bCloud, bUsgs] = [await boxFor({ onMap: true }), await boxFor({}), await boxFor({ onMap: true }, true)];
+  const lat45 = fromMerc([-1e7, 5.6e6 + 30])[1], k45 = Math.cos((lat45 * Math.PI) / 180), off = bMap.map((v, i) => (v - bCloud[i]) * k45), mv = nad83Correction(lat45, fromMerc([-1e7 + 30, 5.6e6])[0], yearOf('2018-07-06'));
+  check('naip: under columns moved onto the map the photo is asked for the datum\'s move away (east and south, about a meter); under the cloud\'s own columns, and of the USGS mosaic, the box itself',
+    Math.abs(off[0] + mv.east) < 0.02 && Math.abs(off[1] + mv.north) < 0.02 && Math.abs(off[2] - off[0]) < 0.02 && off[0] > 0.3 && off[1] < -0.5 && Math.abs(bCloud[0] + 1e7) < 0.02 && Math.abs(bUsgs[0] - bCloud[0]) < 0.02 && Math.abs(bUsgs[3] - bCloud[3]) < 0.02,
+    `${off.map((v) => v.toFixed(2))} against ${mv.east.toFixed(2)}, ${mv.north.toFixed(2)}`);
+  check('datum: nadBox goes the other way from the move, in the map\'s stretched meters; a day is a decimal year', nadBox([0, 0, 10, 10], 60, { east: -1, north: 1 }).map((v) => +v.toFixed(6)).join() === '2,-2,12,8' && Math.abs(yearOf('2022-07-02') - 2022.5) < 0.01 && yearOf(Date.parse('2022-07-02')) === yearOf('2022-07-02') && yearOf('nothing') === 2015.5);
   const noPhoto = await structuresFor(cols, gridOver([0, 0, 61 / k, 60 / k], 1, lat), { fetchFn: async () => ({ ok: false }) });
   /* A STRAY THE SURVEY MISSED (owner, 2026-11-04): one return 46 m up over open lawn, class 1; and a real 25 m tree top with its crown under it. */
   const strayCols = makeColumns(cols.n + 14);

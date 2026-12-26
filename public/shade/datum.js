@@ -80,3 +80,24 @@ export function nad83Correction(lat, lng, epoch) {
   const east = (lo2 - lng) * Math.PI / 180 * 6371000 * Math.cos(lat * Math.PI / 180);
   return { east: -east, north: -north };
 }
+
+/**
+ * THE BOX WHOSE NAD83 PICTURE SHOWS A PLACE ON THE MAP (from the core
+ * session's scan/lib/nad-box.js, 2026-12-26; docs/TWIN-TUNING.md 6.77,
+ * SHADE-FINDINGS 42): a service that draws an NAD83 photo on the web map
+ * with no change of datum has a place's picture `move` short of it, so that
+ * box is asked for and used as if it were the true one. `bbox`: EPSG:3857
+ * [w, s, e, n]; `move`: nad83Correction's, real meters.
+ */
+export function nadBox(bbox, lat, move) {
+  const k = Math.cos((lat * Math.PI) / 180), dx = move.east / k, dy = move.north / k;
+  return [bbox[0] - dx, bbox[1] - dy, bbox[2] - dx, bbox[3] - dy];
+}
+
+/** A day (ms, or anything Date.parse reads) as a decimal year; 2015.5 when it is none. */
+export function yearOf(day) {
+  const t = typeof day === 'number' ? day : Date.parse(day);
+  if (!Number.isFinite(t)) return 2015.5;
+  const y = new Date(t).getUTCFullYear();
+  return y + (t - Date.UTC(y, 0, 1)) / 31557600000;
+}

@@ -211,7 +211,7 @@ export const LEAF_FALL_DAYS = 28;
  */
 export async function seasonalCanopyFor(cols, model, opts = {}) {
   flagStrays(cols, model.grid, { shift: opts.shift ?? null });
-  const green = opts.green ?? await greenOver(model.grid, { flownMs: opts.flownMs ?? null, ...(opts.fetchFn ? { fetchFn: opts.fetchFn } : {}), ...(opts.decodePng ? { decodePng: opts.decodePng } : {}) });
+  const green = opts.green ?? await greenOver(model.grid, { onMap: opts.onMap ?? !!opts.shift, flownMs: opts.flownMs ?? null, ...(opts.fetchFn ? { fetchFn: opts.fetchFn } : {}), ...(opts.decodePng ? { decodePng: opts.decodePng } : {}) });
   return seasonalCanopy(cols, model, { ...opts, green });
 }
 
