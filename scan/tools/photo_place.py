@@ -185,8 +185,9 @@ def one_size(H, T, got):
     return k, sd if np.isfinite(sd) else None, why
 
 
-def put(H, got, V, T, again, size=None):
-    """THE FILE. size: None: theirs, or its own where its ties tell it; "theirs"; "phone": the phone's own (the bench). -> onref.json or None, what is to be said"""
+def put(H, got, V, T, again, size=None, aside=None):
+    """THE FILE. size: None: theirs, or its own where its ties tell it; "theirs"; "phone": the phone's own (the bench). aside: a list, given every window of a stretch that was placed as it was BEFORE any was given no place, with what is
+    said of it, term by term (the bench, reach). -> onref.json or None, what is to be said"""
     P, i, at = H["P"], H["lost"], H["at"]; W = P[i]; first, walk, _ = TS.numbered(P)
     if not got:
         why = max(((v["n"], v["why"]) for p, v in V.items() if walk[p] == i and v["why"]), default=(0, "it could not be checked by walks that stand, or none of its photos is tied to theirs"))[1]; return None, why
@@ -215,10 +216,10 @@ def put(H, got, V, T, again, size=None):
         if p is None:
             w.update(nowhere); continue
         f = fit[p]; mine = np.flatnonzero(W["part"] == p - first[i]); r = mine[np.abs(W["odo"][mine] - w["c"]).argmin()]; j = int(np.abs(f["odo"] - w["c"]).argmin()); w["t"] = round(float(W["t"][r]), 2)
-        if abs(f["odo"][j] - w["c"]) > REACH:
-            w.update(nowhere); continue
         d, g = float(np.linalg.norm(W["cs"][r] - f["mid"])), math.sqrt(float(np.abs(f["t"] - W["t"][r]).min())); e = G * math.hypot(f["near"], 2 * doubt * d, 2 * f["turn"] * d, 2 * WANDER * g, 2 * math.radians(WANDER_DEG) * g * float(np.linalg.norm(W["cs"][r] - f["P"][j])))
-        if e > SURE:
+        if aside is not None:
+            aside.append(dict(c=w["c"], M=w["M"], far=abs(float(f["odo"][j] - w["c"])), e=e, terms=[G * v for v in (f["near"], 2 * doubt * d, 2 * f["turn"] * d, 2 * WANDER * g, 2 * math.radians(WANDER_DEG) * g * float(np.linalg.norm(W["cs"][r] - f["P"][j])))]))
+        if abs(f["odo"][j] - w["c"]) > REACH or e > SURE:
             w.update(nowhere); continue
         far.append(e); on_.add(p); w["sd"] = round(e / 2, 3)
     ok = np.array([not w.get("none") for w in o["windows"]]); c = np.array([w["c"] for w in o["windows"]]); near = np.abs(W["odo"][:, None] - c).argmin(1); share = float(ok[near].mean()) if len(c) else 0.
@@ -321,6 +322,35 @@ def judge(raw, plan, o, was, say=say):
     return G | dict(off=e[k] * IN, one=r * IN, out=s - 1, left=left[k], wrong=wrong, said=bool(np.percentile(e[k], 95) <= o["worstM"]), size=size(plan) / size(was) - 1)
 
 
+WORDS, SAYS = (1., .8, .65, .5, .4, .3), (0, 2, 3, 4, 6, 9, 99)
+
+
+def reach(raw, plan, aside, was, rows):
+    """WHAT THE TOOL GAVE NO PLACE, MEASURED (2026-12-26, 6.75: the second lot had every bar but reach): all the windows it left out for its own doubt or for want of a tie, with the place they would have had, against the control's, where the control moved it itself.
+    Nothing is placed by it. Adds to rows: (said, terms.., walked from a tie, off), m, one a spot 10 ft apart"""
+    if not aside or not os.path.exists(os.path.join(was, "onref.json")):
+        return []
+    os.makedirs(plan, exist_ok=True); json.dump(dict(v=1, by=BY, reachM=30, windows=[dict(c=w["c"], M=w["M"]) for w in aside], fallback=None, n=0, worstM=9., closing=None), open(os.path.join(plan, "onref.json"), "w")); odo, X, _ = TS.moments(raw); e = np.linalg.norm(PL.put(plan, odo, X) - PL.put(was, odo, X), axis=1)
+    c = np.array([w["c"] for w in aside]); k = np.isfinite(e) & ~PL.left_at(was, odo) & (np.abs(odo[:, None] - c).min(1) < 6); n = np.abs(odo[k][:, None] - c).argmin(1); new = [(aside[i]["e"], *aside[i]["terms"], aside[i]["far"], float(v)) for i, v in zip(n, e[k])]; rows += [new]; return new
+
+
+def reached(rows, can, say=say):
+    """What a smaller word would have placed, and how far out. rows: one list a walk; can: spots the control moved, all judged walks together"""
+    A = [np.array(r) for r in rows if r]
+    if not A:
+        return
+    Z = np.concatenate(A); say(f"WHAT WAS GIVEN NO PLACE, MEASURED ({len(A)} walks with a stretch placed, {len(Z)} spots of the {can} the control moved itself; no place is made by this). By what the tool says of a spot, how far it truly is, ft at 50 / 80 / 95%:")
+    for a, b in zip(SAYS[:-1], SAYS[1:]):
+        m = (Z[:, 0] * FT >= a) & (Z[:, 0] * FT < b)
+        if m.any():
+            q = np.percentile(Z[m, -1], (50, 80, 95)) * FT; t = np.median(Z[m, 1:6], 0) * FT; say(f"  says {a} to {b} ft: {m.sum()} spots, {q[0]:.1f} / {q[1]:.1f} / {q[2]:.1f}; more than it says at {100 * (Z[m, -1] > Z[m, 0]).mean():.0f}%. In the middle its ties' scatter {t[0]:.1f}, the size {t[1]:.1f}, the turn {t[2]:.1f}, the wander {t[3]:.1f}, its turning {t[4]:.1f}")
+    for f in WORDS:
+        for far in (REACH, 2 * REACH):
+            on = [r[(r[:, 0] * f <= SURE) & (r[:, -2] <= far)] for r in A]; q = np.concatenate(on)
+            if len(q):
+                true = [np.percentile(r[:, -1], 95) / max(FLOOR, np.percentile(r[:, 0] * f, 95)) for r in on if len(r) >= 5]; p = np.percentile(q[:, -1], (50, 80, 95)) * IN; say(f"  were its word {f:.2f} of what it is, within {far * FT:.0f} ft walked: {100 * len(q) / max(1, can):.0f}% of that walking placed; {p[0]:.1f} / {p[1]:.1f} / {p[2]:.1f} in off; the longest in a row over 3 ft {10 * max(in_a_row(r[:, -1] > TS.WRONG) for r in on)} ft; true over said, walk by walk: {', '.join(f'{v:.1f}' for v in true)}")
+
+
 def rule(arms, can, far, bars, void=(), say=say):
     """THE PASS RULE OF 6.75, bar by bar, so that nobody has to read it off the lines above. arms: {name: {walk: None or judge's}}; can: {walk: moved()}; far: {walk of another lot: None refused, False refused and not told, else placed} -> FAILS | NOT TOLD | STAYS OFF | PASSES"""
     all_ = []; word = lambda ok: "NOT TOLD" if ok is None else "pass" if ok else "NO"  # noqa: E731
@@ -341,7 +371,7 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
     """THE BENCH (above). -> {arm: {walk: None or judge's}}"""
     t0 = time.time(); K = K or dict(PT.KNOBS); os.makedirs(work, exist_ok=True); P, W, L = seen or read([*walks, *others], K, say); S = trails(P, work); at = {x["id"]: i for i, x in enumerate(P)}; ids = [TS.name(w[0]) for w in walks if TS.name(w[0]) in at]; far = [TS.name(w[0]) for w in others if TS.name(w[0]) in at]
     raw = {TS.name(w[0]): w[0] for w in [*walks, *others]}; where = {at[x]: os.path.join(plan, x) for x in ids if stands(os.path.join(plan, x))}; known, out, void = {}, {}, []
-    marked = {x: sum(m is not None for m in L[at[x]]) for x in [*ids, *far]}; say("  photos with marks: " + ", ".join(f"{x} {n}" for x, n in marked.items()) + ".")
+    rows = []; marked = {x: sum(m is not None for m in L[at[x]]) for x in [*ids, *far]}; say("  photos with marks: " + ", ".join(f"{x} {n}" for x, n in marked.items()) + ".")
     say(f"EACH WALK LOOKED FOR AS IF IT WERE LOST, among the others where the control has them: {len(ids)} walks, {len(where)} with a place by the control; {len(far)} walks of another lot asked of this one. {sum(len(x['t']) for x in W):,} photos, {time.time() - t0:.0f} s.")
     for x in [x for x in [*ids, *far] if not only or x in only]:
         if (time.time() - t0) / 60 > minutes:
@@ -351,9 +381,11 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
             say(f"  {x}: under {LEAST} others stand: not asked."); void.append(x); continue
         H = hold(P, W, L, S, there, at[x], K, known, lambda s: None)
         for arm in (("another lot",) if other else ("its trail may speak", "its trail hidden") if trail_too and H["S"][at[x]] is not None else ("its trail hidden",) if H["S"][at[x]] is not None else ("no trail kept",)):
-            log = []; got = ask(H, arm == "its trail may speak", log.append); o, why = put(H, *got); r = out.setdefault(arm, {}); name = {"its trail may speak": "with", "another lot": "far"}.get(arm, "none")
+            log = []; got = ask(H, arm == "its trail may speak", log.append); aside = []; o, why = put(H, *got, aside=aside); r = out.setdefault(arm, {}); name = {"its trail may speak": "with", "another lot": "far"}.get(arm, "none")
             for s in [s for s in log if "THE CHECK" in s or "picking" in s or "round " in s or "NOTHING OF" in s or f" {x} part" in s or s.strip().startswith(x)] if arm != "its trail hidden" or o is None else []:
                 say("      " + s.strip())
+            if arm != "its trail hidden" and not other:
+                reach(raw[x], os.path.join(work, "plan-reach", x), aside, os.path.join(plan, x), rows)
             if o is None:
                 seen_ = marked[x] >= PHOTOS and any(TS.numbered(H["P"])[1][p] == at[x] for p in got[1]); r[x] = None if seen_ or not other else False; say(f"  {x}, {arm}: REFUSED: {why}." + ("" if not other else " RIGHTLY." if seen_ else f" NOT TOLD: it has {marked[x]} photos with marks, or nothing could be checked, so it was not looked for in earnest.")); continue
             if other:
@@ -370,6 +402,7 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
         told = {x: j for x, j in r.items() if j and j["n"] >= 5}; off, stay = (np.concatenate([np.zeros(0), *(j["off"][j["left"] == v] for j in told.values())]) for v in (False, True))
         say(f"IN ALL, {arm}: {sum(bool(j) for j in r.values())} of {len(r)} placed{f' (among them {len(no)} with no trail)' if no else ''}, {len(told)} of them with something to judge by; where the control moved them itself, {len(off)} spots, {TS.pct_(off)} in from it, {100 * float((off > TS.WRONG * IN).mean() if len(off) else 0):.0f}% over 3 ft; where it left them as the corners had them, no yardstick for inches, {len(stay)} spots, {TS.pct_(stay)}; "
             f"what is true over what they say of themselves: {', '.join(format(j['true'] / j['says'], '.1f') for j in told.values()) or 'none'}.")
+    reached(rows, sum(n for n in can.values() if n >= ALONG), say)
     bad = sorted({x for r in arms.values() for x, j in r.items() if j and j["wrong"]} | {x for x, v in other.items() if v is not None and v is not False}); row = max((j["row"] for r in arms.values() for j in r.values() if j and j["n"] >= 5), default=0)
     if void:
         say(f"VOID IN PART: not asked, for want of time or of walks that stand: {', '.join(void)}.")
