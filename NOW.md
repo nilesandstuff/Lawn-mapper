@@ -44,3 +44,4 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 12:20Z 12-26 main deploy + cleanup commit blocked by auto mode, asked the owner; do NOT redo in pieces. photoplace: attack/mend phase
 - 14:30Z 12-26 photoplace pushed b20dd23a (off). S12 later pp2 (second lot, graph=lv20) then pp1 (first lot, graph=lv11) running; logs pp2.txt pp1.txt; rule 6.75. Cleanup+main deploy still wait for the owner
 - 17:00Z pp2: STAYS OFF for reach only (46%). pp1 cancelled. pq2 = second lot again with 'reached' (word measured; choose f by 6.75), then set f, then first lot pq1 is the proof. work in $S/wt (separate checkout), NOT main
+- 18:20Z pq2 read: WORD=.4 REACH=60 chosen (6.75); selftest running (pself2.txt); then commit+push from wt, run first lot: disp.sh later pq1 graph=lv11 other=<second lot five>
