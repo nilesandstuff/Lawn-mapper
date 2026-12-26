@@ -393,9 +393,17 @@ def beliefs(v, own, others, null, single):
     return no
 
 
+def heap(Rs):
+    """What the best places say whether sure or not: the most of the starts that agree on the middle within 2 ft of one of them -> how many, how far (ft) from the corners' laying, the size's 20 / 50 / 80 in 100"""
+    B = [r for r in Rs if r["place"] is not None]
+    if not B:
+        return None
+    a = np.array([r["off"][0] for r in B]); d = np.hypot(*(a[:, None] - a[None]).transpose(2, 0, 1)) <= 2 * FT; k = d[d.sum(1).argmax()]; z = np.expm1([r["size"] for r, o in zip(B, k) if o]); return dict(n=int(k.sum()), of=len(Rs), ft=float(np.hypot(*np.median(a[k], 0))) / FT, size=np.percentile(z, (20, 50, 80)).tolist())
+
+
 def on_grid(folder, j, to):
     """A photo in grey (near infrared where it has it) on the grid of the lidar's picture, north up, for on-photo-check.mjs"""
-    import cv2, os      # noqa: E401
+    import cv2
     if not os.path.exists(f"{folder}/grid.json"):
         return
     G = json.load(open(f"{folder}/grid.json")); im = cv2.imdecode(np.fromfile(f"{folder}/{j['file']}", np.uint8), cv2.IMREAD_COLOR); A = np.array(j["A"], float)
@@ -430,17 +438,23 @@ def run(out, cloud, folder, K, starts=40, jobs=2, walk=None, say=print):
         if I is None:
             say(f"  {j['name']}: could not be read, or does not cover the lot"); continue
         Is.append((j, I))
+    # THE LIDAR'S OWN GROUND BRIGHTNESS asked as if it were one more photo (2026-12-26): never taken, never beside a PASS; the corners laid the walks on this very lidar, so what it answers is how far and how much too large that LAYING is
+    if Is and os.path.exists(f"{folder}/grid.json"):
+        G = json.load(open(f"{folder}/grid.json")); c = 1 / G["cell"]; j = dict(name="THE LIDAR'S OWN GROUND BRIGHTNESS", file="lidar.png", A=[[c, 0., -G["e0"] * c], [0., -c, G["n1"] * c]], lidar=True); I = load(j)
+        Is += [(j, I)] if I is not None else []
     if not Is:
         say("  NO PHOTO to be had: the lot is NOT TOLD"); return "NOT TOLD"
     Ps = plants(starts); score(S0, Is[0][1], np.zeros((1, 4)), True); got = []          # (made ready once, before there are several of it)
     for j, I in Is:
         Rs = ask(D, [I], [(0, p) for p in Ps], mid, K, jobs); got.append(Rs); told(f"{j['name']}, {I['px']:.2f} m a pixel", Rs, say)
     # A PHOTO WHOSE PLACE IS ONLY WORKED OUT FROM THE MAP'S SAVE is taken only when no other answers half its starts
-    hand = [float(np.median([r["hand"] for r in Rs])) for Rs in got]; firm = [i for i, (j, _) in enumerate(Is) if not j.get("guessed")]; pool = firm if any(hand[i] >= 0 for i in firm) else list(range(len(Is))); best = max(pool, key=lambda i: hand[i])
+    hand = [float(np.median([r["hand"] for r in Rs])) for Rs in got]; true = [i for i, (j, _) in enumerate(Is) if not j.get("lidar")]; firm = [i for i in true if not Is[i][0].get("guessed")]; pool = firm if any(hand[i] >= 0 for i in firm) else true; best = max(pool, key=lambda i: hand[i])
     say(f"  THE PHOTO TAKEN, by its own measure: {Is[best][0]['name']}. JUDGED BY THE CORNERS' LAYING (not the truth):"); v, own = judged(got[best], say); others = []
     for i, (j, _) in enumerate(Is):
         if i != best:
-            say(f"  beside it, not taken, {j['name']}:"); q = judged(got[i], say)[1]; others.append({**q, "guessed": j.get("guessed")})
+            say(f"  beside it, not taken, {j['name']}:"); q = judged(got[i], say)[1]
+            if not j.get("lidar"):
+                others.append({**q, "guessed": j.get("guessed")})
             if q["answers"] and own["answers"]:
                 say(f"    it puts the lot {np.hypot(*(q['at'] - own['at'])) / FT:.1f} ft from where the photo taken puts it")
     single = v
@@ -450,7 +464,7 @@ def run(out, cloud, folder, K, starts=40, jobs=2, walk=None, say=print):
     S = lay(S0, Is[best][1], K); no = beliefs(v, own, others, null, single); A = [r for r in got[best] if r["sure"]]
     each = []
     for i, ((j, _), Rs) in enumerate(zip(Is, got)):          # (for on-photo-check.mjs: each photo on the lidar picture's own grid, and what was answered on it. A size is signed: over 0, the photo has the lot larger than the corners' laying)
-        A = [r for r in Rs if r["sure"]]; each.append(dict(name=j["name"], answers=len(A), at=np.median([r["off"][0] for r in A], 0).tolist() if A else None, turn=float(np.median([r["turn"] for r in A])) if A else 0., size=float(np.expm1(np.median([r["size"] for r in A]))) if A else 0.)); on_grid(folder, j, f"{folder}/on-{i}.png")
+        A = [r for r in Rs if r["sure"]]; each.append(dict(name=j["name"], answers=len(A), at=np.median([r["off"][0] for r in A], 0).tolist() if A else None, turn=float(np.median([r["turn"] for r in A])) if A else 0., size=float(np.expm1(np.median([r["size"] for r in A]))) if A else 0., near=heap(Rs))); on_grid(folder, j, f"{folder}/on-{i}.png")
     json.dump(dict(v=3, each=each, what="the walks' picture on the photo: turn (rad), ln size, metres east and north, about mid", photo=Is[best][0]["name"], verdict=v, believed=v == "PASS" and not no, doubts=no, common_ft=own.get("common"), nothing_right=null, mid=mid.tolist(),
                    answers=None if not A else [math.radians(np.median([r["turn"] for r in A])), float(np.median([r["size"] for r in A])), *np.median([r["off"][0] for r in A], 0).tolist()],          # (the middle of the sure answers, each from its own start)
                    from_the_corners_laying_itself=dict(no_test="this search started at the judge's own place", sure=bool(S["sure"]), why=S["why"], place=None if S["place"] is None else np.asarray(S["place"]).tolist(), own={k: float(S[k]) for k in ("peak", "lead", "chance", "halves", "cues") if k in S})), open(out, "w"))

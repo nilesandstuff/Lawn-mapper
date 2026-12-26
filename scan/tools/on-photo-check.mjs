@@ -41,7 +41,7 @@ export function asked(ref, mov, G, mid) {
 
 export function compare(G, lidar, photos, mid, say = console.log) {
   const all = photos.map((p) => { const own = asked(lidar, p.img, G, mid); return { ...p, own, off: p.answers && own.d ? far(p.at, own.d) : null }; });
-  for (const p of all) say(`  ${p.name}: with no walk it stands ${p.own.d ? `${far(p.own.d).toFixed(1)} ft from the lidar` : 'nowhere that can be told'} (${p.own.how})${p.answers ? `; the walks' match says ${far(p.at).toFixed(1)} ft (${p.answers} answers, the lot ${p.size >= 0 ? '+' : ''}${(100 * p.size).toFixed(1)}% on it, turned ${Math.abs(p.turn).toFixed(1)} deg)${p.own.d ? `; THE TWO DIFFER BY ${p.off.toFixed(1)} ft` : ''}` : '; the match stood down'}`);
+  for (const p of all) say(`  ${p.name}: with no walk it stands ${p.own.d ? `${far(p.own.d).toFixed(1)} ft from the lidar` : 'nowhere that can be told'} (${p.own.how})${p.answers ? `; the walks' match says ${far(p.at).toFixed(1)} ft (${p.answers} answers, the lot ${p.size >= 0 ? '+' : ''}${(100 * p.size).toFixed(1)}% on it, turned ${Math.abs(p.turn).toFixed(1)} deg)${p.own.d ? `; THE TWO DIFFER BY ${p.off.toFixed(1)} ft` : ''}` : '; the match stood down'}${p.near ? `. The best places, sure or not: ${p.near.n} of ${p.near.of} within 2 ft of one another, ${p.near.ft.toFixed(1)} ft from the corners' laying, the lot ${p.near.size.map((z) => `${z >= 0 ? '+' : ''}${(100 * z).toFixed(1)}`).join(' / ')}% on them (20 / 50 / 80 in 100)` : ''}`);
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j]; if (!a.answers || !b.answers) continue;
     const r = asked(a.img, b.img, G, mid); if (!r.d) continue;
@@ -52,13 +52,17 @@ export function compare(G, lidar, photos, mid, say = console.log) {
 
 async function lidarPic(dir, squares, out) {
   const [{ readMap, readModel }, { gridsFromModel }, { returnsFrom }, { lidarPicture }, { toMerc }, S] = await Promise.all([import('./twin-io.mjs'), import('../lib/lidar-load.js'), import('../lib/lidar-marks.js'), import('../lib/look.js'), import('../lib/photo.js'), import('../../public/shade/structures.js')]);
-  const key = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')).map, g = JSON.parse(readFileSync(squares, 'utf8')), m = await readMap(key), model = await readModel(key, m.ownerId), origin = [m.lng, m.lat];
-  const box = [g.i0 * g.cellM, g.j0 * g.cellM, (g.i0 + g.w) * g.cellM, (g.j0 + g.h) * g.cellM], P = returnsFrom({ ...gridsFromModel(model, { origin, box, lawn: [], S, toMerc }), model });
+  const key = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')).map, g = JSON.parse(readFileSync(squares, 'utf8')), m = await readMap(key), model = await readModel(key, m.ownerId), origin = [m.lng, m.lat], pad = 40;
+  const box = [g.i0 * g.cellM - pad, g.j0 * g.cellM - pad, (g.i0 + g.w) * g.cellM + pad, (g.j0 + g.h) * g.cellM + pad], P = returnsFrom({ ...gridsFromModel(model, { origin, box, lawn: [], S, toMerc }), model });
   if (!P) throw new Error('no returns');
   const pic = lidarPicture(box, P, CELL, { noRaised: true, noTrees: true }), png = new PNG({ width: pic.W, height: pic.H }); png.data = Buffer.from(pic.rgba);
+  // (black, and no picture at all, where no return lies within 2 m or so)
+  const B = 8, bw = Math.ceil(pic.W / B) + 2, any = new Uint8Array(bw * (Math.ceil(pic.H / B) + 2)); let seen = 0;
+  for (let i = 0; i < P.n; i++) { const c = Math.floor((P.e(i) - pic.e0) / CELL), r = Math.floor((pic.n1 - P.nn(i)) / CELL); if (c >= 0 && r >= 0 && c < pic.W && r < pic.H) for (const y of [0, 1, 2]) for (const x of [0, 1, 2]) any[(Math.floor(r / B) + y) * bw + Math.floor(c / B) + x] = 1; }
+  for (let r = 0; r < pic.H; r++) for (let c = 0; c < pic.W; c++) { if (any[(Math.floor(r / B) + 1) * bw + Math.floor(c / B) + 1]) seen++; else png.data.fill(0, (r * pic.W + c) * 4, (r * pic.W + c) * 4 + 4); }
   writeFileSync(join(out, 'lidar.png'), PNG.sync.write(png)); writeFileSync(join(out, 'grid.json'), JSON.stringify({ e0: pic.e0, n1: pic.n1, cell: CELL, W: pic.W, H: pic.H }));
   const s = model.meta?.lidar?.shift, k = Math.cos((origin[1] * Math.PI) / 180);
-  console.log(`  THE LIDAR'S GROUND BRIGHTNESS drawn, ${(pic.W * CELL).toFixed(0)} x ${(pic.H * CELL).toFixed(0)} m. The shade map had moved this lidar ${s ? `${(Math.hypot(...s) * k / FT).toFixed(1)} ft to lie on its photo` : 'by nothing'} when it made the file.`);
+  console.log(`  THE LIDAR'S GROUND BRIGHTNESS drawn, ${(pic.W * CELL).toFixed(0)} x ${(pic.H * CELL).toFixed(0)} m, returns on ${((100 * seen) / pic.W / pic.H).toFixed(0)}% of it. The shade map had moved this lidar ${s ? `${(Math.hypot(...s) * k / FT).toFixed(1)} ft to lie on its photo` : 'by nothing'} when it made the file.`);
 }
 
 function selftest() {
