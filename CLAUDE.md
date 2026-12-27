@@ -447,6 +447,16 @@ ADDED TO THE ROADMAP BY THE OWNER, 2026-11-22 ("fit this in whenever and however
   - RESOURCE CONSERVATION ON OUR END, "presumably a more distant goal": "Doing as much processing and storage on the
     user's device as possible. To minimize data transfer requirements, server storage costs, and CPU (gpu?) usage on
     our end." A choice between two ways of doing a thing should lean to the one the phone can do by itself.
+    WHAT THE LIVE APP MAY COST (the owner, 2026-12-27): "For the development phase of this app, we can use all the
+    resources at our disposal (within reason)... But the eventual production phase of the app needs to be relatively
+    light. We'll want to offload as much as is feasible to the user's phone, and do a minimal amount of work
+    server-side... Ballpark number of 10 cents per walk. And we don't want to tie up all of the cloudflare/GitHub
+    usage on just the AR." Of time: "A user won't want to wait 2+ hours for results. We're okay with waiting as long
+    as we need to for the dev side." And: "we're not at the stage where we need to solve that completely", but "it
+    seems like the photo matching thing might be a bit heavy for the live app. It's okay to explore and do what you
+    need to do to diagnose and gather info for development". So: a heavy way may be tried and used here, and is not
+    turned down for its cost alone; but a step that goes into the live map has what it costs PER NEW WALK written
+    beside its result (time, and which part the phone could do), with that 10 cents beside it.
 
 "However you accomplish all of that is up to you, work through it in the order that makes sense to you and you can
 prioritize the more feasible things if you get stuck on the harder ones." Where the work stands against each line of
