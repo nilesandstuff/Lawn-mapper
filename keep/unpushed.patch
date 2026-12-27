@@ -43,7 +43,7 @@ index 063b3a20..c7b5c4b0 100644
  #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
  #   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index a4272d22..a37c6532 100644
+index a4272d22..45e8cf4a 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -19,11 +19,14 @@ WHAT IS PLACED: a stretch between two losses of its place that passes every bar,
@@ -355,7 +355,7 @@ index a4272d22..a37c6532 100644
      with tempfile.TemporaryDirectory() as D:
          Y = TS._yard(D); P, six = Y.T, Y.six; w = lambda *i: [(f"{D}/raw-{six[k]}", f"{D}/raw-{six[k]}", "-") for k in i]; os.makedirs(f"{D}/map")  # noqa: E731
          for x in six:                                       # (where each truly was, on a map 4% too large)
-@@ -486,13 +597,14 @@ def selftest():
+@@ -486,13 +597,23 @@ def selftest():
              assert TS.load(here(x)) == o and o["by"] == BY and o["n"] == 0 and o["worstM"] >= FLOOR and o["fallback"] is None and o["closing"] is None and all(v.get("none") or (v["sd"] > 0 and "up" not in v and "t" in v) for v in o["windows"]) and stands(f"{D}/raw-{x}") is None and TS.WG.onref(f"{D}/raw-{x}")["by"] not in STANDS
          d = f"{D}/laid-4"; os.makedirs(d); json.dump(dict(a, by=STANDS[1]), open(f"{d}/onref.json", "w")); assert stands(d), "once it is laid others may be laid on it"
          ja = off("4", a, 1); assert not ja["wrong"] and ja["said"] and a["photos"]["sizeHow"] == "theirs" and abs(ja["size"]) < .003 and np.percentile(ja["off"], 80) < 24, (ja, said)
@@ -368,10 +368,19 @@ index a4272d22..a37c6532 100644
              wrong = z[:, 0] > TS.WRONG; assert len(z) > 20 and told and (by or wrong.mean() < .2 and (z[:, 1] > 0).mean() > .5) and (not by or wrong.mean() > .8 and np.median(z[z[:, 2] > 1, 4]) < .6 and (z[:, 1] > 0).mean() < .3), told
 -        saw = told[0].strip()
 +        saw = told[0].strip(); b_, aside, told = {}, [], []; real(H, got, V, T, back, aside=aside, bends=b_); d = f"{D}/why-bent"; z = reach(f"{D}/raw-4", d, aside, f"{D}/map/4", []) and np.array(along(H, got, T, f"{D}/raw-4", d, f"{D}/map/4", [], told.append, b_)); assert len(b_) == len(got) and len(z) > 20 and (z[:, 0] > TS.WRONG).mean() < .1 and (z[:, 1] > 0).mean() > .5, told      # (and asked of the bent path)
++        # (and where no file of theirs says how sure it is, each walk that stands is owed UNSAID once, however long it speaks: the bent path says more of itself, or is given no place, and is no farther off)
++        sure_ = []
++        for z_ in (0, 1):
++            wh = {}
++            for x, d_ in H["where"].items():
++                o = TS.load(f"{d_}/onref.json"); [v.pop("sd", None) if z_ else v.update(sd=.05) for v in o["windows"]]; wh[x] = f"{D}/sd-{z_}-{x}"; os.makedirs(wh[x]); json.dump(o, open(f"{wh[x]}/onref.json", "w"))
++            got_ = {}; H_ = dict(H, where=wh); real(H_, got, V, T, back, bends=got_); q = next(iter(H["at"])); m_, ok_ = unsure(H_, int(q), np.array([60., 200.])); assert ok_.all() == (not z_) and np.allclose(m_, (UNSAID if z_ else .05) / H["size"]); sure_.append(got_)
++        for p, x in sure_[1].items():
++            assert len(np.unique(x.T["owe"][x.T["who"] != 3])) == len(np.unique(x.T["who"][x.T["who"] != 3])) and np.median(x.radius(x.tn)) > np.median(sure_[0][p].radius(x.tn)) + .1, (p, np.median(x.radius(x.tn)))
          WORD, REACH = in_use; now_ = off("4", put(H, got, V, T, back)[0], 6); WORD, REACH = 1., 30.; assert not now_["wrong"] and now_["share"] >= ja["share"], now_      # live: placed no worse than 3 ft wrong at the word in use
          # (ONE THAT STANDS HOLDS ALL OF WHAT SPEAKS FOR IT, and does not come back when it is asked by name: refused, though a place stands that the others bear out as well; and one that comes back carries it)
          proved, walk = SL.proved, TS.numbered(H["P"])[1]; most = max({x for p in got for x in V[p]["by"]}, key=lambda x: sum(V[p]["by"].get(x, 0) for p in got)); V2 = {p: dict(V[p], by={most: V[p]["n"]}) for p in V}; T2 = TS.some(T, np.array([walk[int(u)] == most or walk[int(v)] == most for u, v in zip(T["pa"], T["pb"])]))
-@@ -511,24 +623,39 @@ def selftest():
+@@ -511,24 +632,39 @@ def selftest():
              pass
          _rule_selftest(D, Y); os.makedirs(f"{D}/beside"); [shutil.copy(f"{D}/map/{x}/onref.json", f"{D}/beside/graph-{x}.json") for x in six]; m = beside(f"{D}/beside", "4", [f"{D}/raw-{x}" for x in six if x != "5"], quiet); assert m["1"] == (0., 0.) and 0 < m["4"][0] < 24 and "6" in m, m
          few = []; assert place(f"{D}/work", w(0, 1), w(3), say=few.append, seen=(P, sh.W, sh.L)) == {} and "could be checked" in few[-1]
@@ -535,10 +544,10 @@ index 1bae6251..84843581 100644
  
 diff --git a/scan/tools/path_bend.py b/scan/tools/path_bend.py
 new file mode 100644
-index 00000000..d1a4cfd6
+index 00000000..21f53e30
 --- /dev/null
 +++ b/scan/tools/path_bend.py
-@@ -0,0 +1,332 @@
+@@ -0,0 +1,334 @@
 +#!/usr/bin/env python3
 +"""A WALK LAID WHOLE, THEN BENT BY ITS TIES AS MUCH AS A PHONE WANDERS AND NO MORE (core session, 2026-12-26; docs/TWIN-TUNING.md 6.75, WHAT FOLLOWS; photo_place.py's word bends, OFF).
 +
@@ -859,6 +868,8 @@ index 00000000..d1a4cfd6
 +    # 3. NO TIE COUNTS TWICE: each said three times over, and the answer and its doubt are the same
 +    r = np.random.default_rng(3); t, C, X, th = _phone(r, 1.7); T = _ties(r, t, C, X, th, .4); go = lambda T, **k: Bent(t, C, _stiff(T), T, .005, **k).grow(); one, u = go(T), np.arange(5., t[-1], 20.); three = go({k: np.concatenate([v] * 3) for k, v in T.items()})  # noqa: E731
 +    assert np.abs(one.place(u) - three.place(u)).max() < .02 and np.abs(one.radius(u) - three.radius(u)).max() < .03
++    # (and a walk out by 15 in all along is out by it whole however often it is asked: by it alone nothing is sure to 3 ft. Taken for another error every minute it would come out less)
++    k = T["who"] == 0; lone = {x: v[k] for x, v in T.items()} | dict(sd=np.full(k.sum(), 15 / IN)); once, each = (radius(go(v).unsure(u, True)[2]) for v in (lone | dict(owe=np.zeros(k.sum(), int)), lone)); assert once.min() > .92 > .87 > each.max(), (once.min(), each.max())
 +    # 4. WHERE NOTHING SAYS, IT IS UNSURE, the more the longer; and what lies near in time and says another place, alone, is a dispute
 +    m = np.abs(T["t"] - 240) > 60; gap = go({k: v[m] for k, v in T.items()}); assert gap.radius(np.array([240.]))[0] > 1.3 * gap.radius(np.array([190.]))[0] and not gap.disputed(np.array([240.]))[0]
 +    k = np.abs(T["t"] - 240) < 30; lie = {x: v.copy() for x, v in T.items()}; lie["X"][k] += [2.6, 0]; b = go(lie); assert b.disputed(np.array([240.]))[0] and not one.disputed(np.array([240.]))[0]
