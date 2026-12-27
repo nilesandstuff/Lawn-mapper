@@ -2008,6 +2008,18 @@ SO THE VIEW WAS THERE AND SIFT WAS WHAT FAILED: 6.75's "asked, no match" is the 
 MIND: the untied spots are by their choosing where SIFT failed, so its 1% says nothing of SIFT elsewhere; "the control" is the laying by SIFT's ties and the corners, not a tape; all walks are of one week, leaf off, no snow. Bar 1 cannot see a matcher fooled by what repeats, and bar 2 found 3 wrong ties in 191.
 WHAT ONE NEW WALK WOULD ASK (worked out from the same times, not run): XFeat, a walk against four that stand, some 14,000 pairs: about 17 min of a four-core machine, and the marks of its photos some 10 s, which the phone could make. It grows with the walks that stand unless fewer pairs are asked. ALIKED the same way: about an hour.
 
+### 6.79 The light matcher (XFeat) beside SIFT in the look for a lost walk (written 2026-12-27, after the second lot's trial and BEFORE the first lot's was read; before it is built or run)
+IT IS RUN ONLY IF XFeat passes 6.78 on the first lot too. If bar 2 is NOT TOLD there for want of 30 ties and nothing else is missed, that is not a pass, and the owner is told so before anything more is done.
+WHAT IS BUILT (word `xfeat` of S12 `later`, with photoplace, OFF; off, every line and file is what it was):
+  - WHERE IT IS ASKED: only where a place has been named (second_look.py near: the best place, and the next best alike, and the same in the check by walks that stand). Never in the look with no place known (blind): that is SIFT's as before.
+  - WHICH PAIRS: those `near` would ask, with no limit of 4,000; SIFT first, XFeat only of a pair SIFT made no standing tie of. A pair has one tie at most.
+  - NOTHING ELSE IS CHANGED: the depth, between(), the doubt, the jury, every bar, the bend, the word of doubt, the 98 ft. A tie says which matcher made it, and nothing reads that but the log.
+  - The marks and matches are match_trial.py's own code and weights (1,024 marks, a score of 0.5), not a second copy.
+HOW IT IS JUDGED: 6.75's pass rule, unchanged, both lots, both ways (stiff and bent), the other lot's walks asked with it as well. Beside it, on the same run: what SIFT alone gave (qy1, qy2 are that), the reach and places walk by walk, and the minutes one lost walk took.
+  - Bar b (a walk of the other lot placed) and bar a (a place 3 ft wrong) are the ones to watch: more ties make every bar that counts bunches easier to pass, for wrong places as for right ones.
+  - Both lots have been looked at, so a pass makes a candidate and no more: then bar 5 of 6.75, then a walk not yet made, lost on purpose and found.
+  - If it fails by a, b, 2, 3 or 4 on either lot it is not tried again with other numbers. If reach alone is missed, the lines say by whom.
+
 ### 6.76 Do the lidar's roof corners stand outside the roof's? (2026-12-26)
 WHY: 6.74 found the first lot 1.2% too large by its corners, and SCAN-PLAN run 483 had two pairs of corners 0.5 to 1.2 ft longer by the lidar than on the photo, short pair and long alike: a fixed 5 to 7 in at each end would do it.
 MADE-UP ROOFS (HARD, of the code only; 14 x 9 m, 3 and 8 returns a square metre, 30 of each): lidar-marks.js puts a side 0 to 0.5 in out for a laser as thin as a thread. Given a beam 1 ft wide whose edge hits count as the roof's: 3.4 to 3.7 in out; 2 ft wide: 6.7 to 7.5. Where an edge hit answers from the roof AND the ground: 2 to 12 in IN. So the
