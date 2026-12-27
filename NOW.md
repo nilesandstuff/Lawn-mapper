@@ -79,3 +79,8 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 18:50 UTC: 6.79 written and pushed (XFeat beside SIFT in `later`, word xfeat). Workflow xfeat-in-later running in $S/wt (build, licence, 2 attackers, mender). DO NOT edit wt meanwhile. Then: read diff, commit, and if mt1 passes run later new=bends+xfeat on both lots.
 
 20:58 UTC: mt1 read: XFEAT PASSES BOTH LOTS (recorded in 6.78, pushed). Next: workflow wf_7486c669-c5e's build in wt -> review, commit, dispatch later new=bends+xfeat on both lots.
+
+22:47 UTC 12-27: xfeat build pushed 44eab82c (bench only, off; AS BUILT + licences in 6.79). RUNNING S12 later:
+52183363942	S12 later xf1	pending	44eab82c	2026-12-27T22:46:37Z
+52183278319	S12 later xf2	in_progress	44eab82c	2026-12-27T22:45:52Z
+read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to none of them' under bar b, OUT OF TIME, ill(). Pass on both -> teach lay-walks.sh/place the word, then bar 5. Fail by a,b,2,3,4 -> closed.
