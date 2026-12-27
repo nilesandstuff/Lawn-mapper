@@ -13,7 +13,7 @@ index c7b5c4b0..25fd5b1d 100644
  #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
  #   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index f9b55d16..b7687699 100644
+index f9b55d16..5fa9e863 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -21,6 +21,7 @@ ITS SIZE. The walks that stand carry the size their corners gave them (3 to 4% o
@@ -242,13 +242,13 @@ index f9b55d16..b7687699 100644
 +        return ((np.abs(w["t"] - t[:, None]) < NEAR_S) & ok).any(1)
 +    assert np.array_equal(g["alone"], g["none"] & ~any_(4.5, 55)) and np.array_equal(g["still"], g["none"] & ~any_(9., 75)) and g["alone"][a_].all() and not g["still"].any() and not g["would"][g["alone"]].any(), said
 +    assert g["less"][b_].all() and not g["would"][b_].any() and (g["less"] | g["alone"] | ~g["none"])[rest].all() and g["would"][rest & g["less"]].mean() > .5 and a["before"] < a["after"] == a["placed"] and a["mend"] == a["would"] and not a["had"] and not a["bare"], said
-+    held = shots.Z, shots.done, shots.left, shots.saw; shots.new(); shots.left, shots.saw = SL.MOST, set(); u = ask_({}); assert u["bare"] == u["would"] > 0 and not u["mend"] and u["placed"] == u["before"] < u["after"], said; shots.Z, shots.done, shots.left, shots.saw = held      # (nothing asked and no place)
++    u = ask_({}); assert u["bare"] == u["would"] > 0 and not u["mend"] and u["placed"] == u["before"] < u["after"], said      # (the same look, but no place found: that cure asks none of them)
 +    shots.compare([(i, *v) for v in partners(H, was)], 1, 1e9); c = ask_({p: M}); g = c["spots"]; assert g["alone"][a_].all() and g["not_"][b_].all() and not c["less"] and not c["thrown"] and not c["would"] and c["before"] == c["after"] == a["after"] and no_ties([c], say=said.append), said
 +    assert ask_({})["not_"] == c["not_"], "with no place the control's is asked"
-+    e = ask_({p: (M[0], M[1] + 2., *M[2:])}); assert e["would"] == e["had"] and not e["mend"] and no_ties([e], say=said.append) == "THE ASKING" and " 0% of the untied, UNDER HALF" in said[-1], said      # (all its pairs asked: the rule's word is still THE ASKING, and the line after it says there is nothing left to ask)
++    e = ask_({p: (M[0], M[1] + 2., *M[2:])}); assert e["would"] == e["had"] and not e["mend"] and e["before"] == e["after"] == e["placed"], said      # (all its pairs asked: what "would be tied" was tied already, by the control's place)
 +    assert e["thrown"] > .5 * rest.sum() and e["would"] >= e["thrown"] and e["spots"]["not_"][b_].all(), said      # (put 6.6 ft aside: its ties were made, and thrown out)
 +    row = lambda **k: dict(dict.fromkeys(("alone", "still", "less", "not_", "thrown", "would", "had", "bare", "mend", "before", "placed"), 0), n=20, none=10, after=11, **k); words = [no_ties([row(**k), row(**k)], say=said.append) for k in (dict(less=5, alone=5, would=5), dict(alone=5, less=5, would=4), dict(not_=6, thrown=4, would=4), dict(alone=4, less=2, not_=4, would=2))] + [no_ties([], say=said.append)]      # noqa: E731
-+    assert words == ["THE ASKING", "ALONE", "THE MATCHER", "MIXED", None] and "would NOT bring" in said[-3], words
++    assert words == ["THE ASKING", "ALONE", "THE MATCHER", "MIXED", None] and "would NOT bring" in said[-3] and [" 0% of the untied, UNDER HALF" in said[k] for k in (-8, -6, -4, -2)] == [True, False, False, False], words
 +    print(f"  1c. why a spot has no tie, made so: of {a['n']} spots {a['none']} untied, {a['alone']} ALONE, {a['less']} NOT ASKED of which {int((a['spots']['would'] & a['spots']['less']).sum())} would be tied; all asked, {c['alone']} ALONE and {c['not_']} NO MATCH; put 6.6 ft aside, {e['thrown']} THROWN OUT; the look left as it was", flush=True)
 +
 +
