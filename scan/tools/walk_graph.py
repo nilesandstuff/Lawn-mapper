@@ -189,6 +189,22 @@ def second_word():
     return "secondlook" in set(os.environ.get("TUNE_NEW", "").replace(",", " ").split())
 
 
+# A WALK WITH NO PLACE, PUT BY ITS PHOTOS AND BENT BY THEM (photo_place.py; 2026-12-27; docs/TWIN-TUNING.md 6.75; the word bends with photoplace, off). The same trouble once more: such a start is made of the very ties the proof asks it to better, 1 to 4 in from the truth on made-up
+# yards, so `nearer than today by a third` was never shown, nothing was believed, and the walk found best had no place that night, where one laid stiff and 16 in out was laid. So with the word such a part is not asked to be BETTER than it stands but whether it is BORNE OUT there: by the bars of `unsure`, in plain inches,
+# asked of ties no solve had seen, and by the solve moving it no farther than the photos alone may (FAR_IN). Then it is laid, over the others' one zero, with heights. One feet wrong is not: its held-out ties stand feet apart, or the solve would carry it feet
+CAME = "its photos, on the walks that stand"                # (what photo_place.py writes in such a walk's file)
+
+
+def came(s, p):
+    """Is this part's start its photos', bent, and the word on?"""
+    old, new = (set(os.environ.get(k, "").replace(",", " ").split()) for k in ("TUNE_OLD", "TUNE_NEW")); return "bends" in new and "bends" not in old and onref(s.W[s.parts[p]["w"]]).get("by") == CAME
+
+
+def borne_out(d):
+    # (by the plain bars, never against today's: today IS the good start, and one 1.3 in off was refused for having begun well: its held-out ties 3.4 in apart after the solve, 2.3 before; 2 of 13 such starts were laid by neither knob set, 2026-12-27)
+    return bool(d) and not unsure(dict(d, today=VOTED_IN[0], today80=VOTED_IN[1])) and d.get("moved", 0) <= FAR_IN
+
+
 def by_vote(W):
     """With the word, and every walk of the map there by the vote. One laid or cornered walk among them: as without the word (but was_laid then goes by the part, not by the walk)"""
     return second_word() and bool(W) and all(onref(x).get("by") == VOTE for x in W)
@@ -1232,7 +1248,7 @@ def farther(s, P):
     for p in np.flatnonzero(s.on):
         if p not in P:                                     # (it stands, and nothing is asked of it)
             continue
-        before = was_laid(s, p)
+        before = was_laid(s, p) or came(s, p)
         for w, (k, a, t, seen) in P[p].get("to", {}).items():
             n[p] = n.get(p, 0) + k * (a <= t)
             if k >= PAIR[0] and a > PAIR[1] * t + PAIR[2] and not (before and s.lifted[w] is not None and seen <= 1.1 * t + PAIR[2]):
@@ -1326,7 +1342,7 @@ def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
                 no = {int(p): s.unsure.get(int(p), "") or "the lot as a whole stands farther solved, or too little of it is sure" for p in np.flatnonzero(s.on)}; s.on[:] = False
         # WHICH PARTS ARE MOVED. A part is told by its ties to parts that are moved themselves, so each one out is asked for again without it
         while not vote:
-            say_ = {p: unproved(P[p], was_laid(s, p)) for p in np.unique(s.p[s.freed()])}; new = {p: w for p, (w, _) in say_.items() if w}
+            say_ = {p: unproved(P[p], was_laid(s, p)) for p in np.unique(s.p[s.freed()])}; say_ |= {p: ("", True) for p, (w, _) in say_.items() if came(s, p) and (not w or borne_out(P[p]))}; new = {p: w for p, (w, _) in say_.items() if w}
             if s.fast is not None and len(new) > 1:        # (where something stands to lay the rest on, one at a time, the one its ties speak most against: a walk tied to a look-alike row 4 ft off took a right one out with it, 2026-12-25)
                 p = max(new, key=lambda p: P[p]["after"] / max(P[p]["today"], .1) if P[p]["bunches"] else -1.); new = {p: new[p]} if P[p]["bunches"] else new
             if not new:                                    # each passes by itself: do they two by two?
@@ -1849,6 +1865,32 @@ def _join_selftest(D):
     return was, now
 
 
+def _came_selftest(D):
+    """A WALK THAT CAME BY ITS PHOTOS AND WAS BENT BY THEM (the word bends, 2026-12-27; came), beside four that stand, on _join_selftest's lot: the start is so near that no solve betters it. -> how far out it started and ends, inches"""
+    word_ = os.environ.get("TUNE_NEW"); K, W, Z, truth, tr = _half_laid(D, 32, 240, 6); K = dict(K, folds=3); size, way = 1 - 1 / 1000, np.array([.8, -.6]); T, odo, cs = tr[4]; t, X, th = truth[4]; quiet = lambda s_: None  # noqa: E731
+
+    def night(words, off, push, ties):
+        g = np.random.default_rng(3); Y = np.stack([np.interp(T, t, X[:, k]) for k in (0, 1)], 1) + np.stack([_slow(g, len(T), .2, off / IN, 60.) for _ in "xy"], 1) + way * push / IN; y = np.interp(T, t, np.broadcast_to(th, len(t))); w = []
+        for c in np.arange(0, odo[-1] + 1, 4.):
+            k = np.abs(odo - c) <= 2.
+            if k.any():
+                a = float(np.median(y[k])); d = np.median(Y[k] - spin(cs[k, :2] * size, a), 0); w.append(dict(c=float(c), M=dict(theta=float(wrap(a)), tx=float(d[0]), ty=float(d[1]), s=size), t=float(T[k][0]), sd=.2))
+        json.dump(dict(v=1, by=CAME, corners="not used", worstM=.4, photos=dict(bunches=40, bends=True), windows=w, fallback=None), open(f"{W[4]['raw']}/onref.json", "w")); os.environ["TUNE_NEW"] = words; s, F = together(W, K, quiet, ties=ties); f = windows(s, 4)
+        laid = F["believe"] and not f.get("out"); e = [float(np.median(np.linalg.norm(_read(o, odo, cs)[:, :2] - np.stack([np.interp(T, t, X[:, k]) for k in (0, 1)], 1), axis=1))) * IN for o in (onref(W[4]), f)]; return laid, e[0], e[1], f
+
+    try:
+        a = night("join", 1.5, 0., Z); assert not a[0], a[:3]                          # (the fault: no nearer than it began, so the walk found best has no place)
+        b = night("join bends", 1.5, 0., Z); assert b[0] and b[2] < 3 and b[3]["zero"] == 1234 and all("up" in w for w in b[3]["windows"]), b[:3]
+        assert not night("join bends", 1.5, 60., Z)[0]                                 # (5 ft wrong by its photos, and its ties of tonight say so)
+        Y = {k: v.copy() for k, v in Z.items()}                                        # (2.5 ft wrong, and every photo tie agrees with it, a look-alike row: the shapes say another)
+        for e in "ab":
+            m = np.flatnonzero((Z["w" + e] == 4) & (Z["wa"] != Z["wb"])); Y["P" + e][m, :2] -= spin(np.tile(way * 30 / IN, (len(m), 1)), -np.interp(Z["t" + e][m], t, np.broadcast_to(th, len(t))))
+        assert not night("join bends", 1.5, 30., Y)[0]
+    finally:
+        os.environ.pop("TUNE_NEW", None) if word_ is None else os.environ.update(TUNE_NEW=word_)
+    return b[1], b[2]
+
+
 def selftest():
     import tempfile
     t0 = time.time(); K = dict(KNOBS, folds=3); r = np.random.default_rng(4); lot = _lot(r); ph = r.uniform(0, 6.28, 4); quiet = lambda s: None  # noqa: E731
@@ -1954,6 +1996,8 @@ def selftest():
         assert E9[15.][1] < E9[0.][1] and E9[15.][1] < 1.15 * now9 and E9[15.][0] < E9[0.][0] + 1.5, (E9, now9)
     with tempfile.TemporaryDirectory() as D:
         a, b = _join_selftest(D); print(f"  10. the word join: a map half laid, two walks {a[4]:.1f} and {a[5]:.1f} in off come to {b[4]:.1f} and {b[5]:.1f}, what was laid stands at {b[:4].max():.1f} and better; {time.time() - t0:.0f} s", flush=True)
+    with tempfile.TemporaryDirectory() as D:
+        a, b = _came_selftest(D); print(f"  11. the word bends: a walk put by its photos {a:.1f} in off is laid, {b:.1f} in off, and not without the word; one 5 ft wrong, or one 2.5 ft wrong that all its ties agree with, is not; {time.time() - t0:.0f} s", flush=True)
     print("walk_graph: ok")
 
 
