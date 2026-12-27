@@ -73,3 +73,7 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 ## 18:15 UTC 2026-12-27
 - Owner's cost guidance recorded (CLAUDE.md, WHAT THE LIVE APP MAY COST): ~10 cents a walk is a ballpark, performance first, tiers possible; say cost per new walk beside results. One-page summary sent.
 - mt2 (52135351144) and mt1 (52135448479) still running/queued on GitHub; waits restarted (they write mt2.txt, mt1.txt in the scratch folder). Then read by 6.78, record, tell owner, with cost per one new walk.
+
+- 18:35 UTC: mt2 DONE: XFeat PASSES all five on second lot (300 of 395 untied spots; 94% near a tie); ALIKED, DISK miss bar 5. Recorded in 6.78. mt1 running. Next: build the word for `later` (XFeat beside SIFT) ahead of mt1, read XFeat training licences.
+
+- 18:50 UTC: 6.79 written and pushed (XFeat beside SIFT in `later`, word xfeat). Workflow xfeat-in-later running in $S/wt (build, licence, 2 attackers, mender). DO NOT edit wt meanwhile. Then: read diff, commit, and if mt1 passes run later new=bends+xfeat on both lots.
