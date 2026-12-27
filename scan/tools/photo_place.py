@@ -377,11 +377,11 @@ def moved(raw, was):
 
 def judge(raw, plan, o, was, say=say):
     """A placing against where the control has the walk, every 10 ft walked, IN THE ONE FRAME: no turn, shift or size is taken out. -> dict: off (in), one (its own size out), wrong (what stands over 3 ft off in the middle, or IN_A_ROW, or over 8 ft for YARDS; where the control
-    left it as the corners had it: over 8 ft in the middle or IN_A_ROW), row (ft walked in a row over 3 ft off), over (the share that is), said (whether 95 in 100 lie within what it says of itself), true (that 95), size (against the control's)"""
+    left it as the corners had it: over 8 ft in the middle or IN_A_ROW), row (ft walked in a row over 3 ft off), over (the share that is), said (whether 95 in 100 lie within what it says of itself), told (the same where the control moved it alone, as the rule's bar 4 asks; None: under 5 such), true (that 95 of all), size (against the control's)"""
     os.makedirs(plan, exist_ok=True); json.dump(o, open(os.path.join(plan, "onref.json"), "w")); odo, X, _ = TS.moments(raw); A = PL.put(plan, odo, X); have = os.path.exists(os.path.join(was, "onref.json")); B = PL.put(was, odo, X) if have else np.full((len(X), 2), np.nan)
     left = PL.left_at(was, odo) if have else np.ones(len(X), bool); on = np.isfinite(A).all(1); k = on & np.isfinite(B).all(1); e = np.linalg.norm(A - B, axis=1); W = TS.path(raw); part = np.searchsorted(W["bounds"], np.interp(odo, W["odo"], W["t"])); wrong = []; G = dict(share=float(on.mean()), n=int(k.sum()), moved=int((k & ~left).sum()))
     if k.sum() < 5:
-        return G | dict(off=np.zeros(0), one=np.zeros(0), wrong=[], said=None, size=None)
+        return G | dict(off=np.zeros(0), one=np.zeros(0), wrong=[], said=None, told=None, size=None)
     for name, m in [("the whole walk", k), *((f"part {j + 1}", k & (part == j)) for j in np.unique(part[k]))]:
         for q, bar, of in ((m & ~left, TS.WRONG, ""), (m & left, TS.NO_SPOT, " from where the corners had it")):
             if q.sum() >= 5 and np.median(e[q]) > bar:
@@ -393,7 +393,7 @@ def judge(raw, plan, o, was, say=say):
         r = b - a * s; r = r - np.median(r, 0); u = 1 / (1 + (np.linalg.norm(r, axis=1) / max(.15, 1.5 * float(np.median(np.linalg.norm(r, axis=1))))) ** 2); u /= u.sum(); y, z = a - u @ a, b - u @ b; s = float((u * (y * z).sum(1)).sum() / max(1e-9, (u * (y ** 2).sum(1)).sum()))
     r = b - a * s; r = np.linalg.norm(r - np.median(r, 0), axis=1); size = lambda d: float(np.nanmedian(WG.today(dict(raw=d), odo)[:, 3]))  # noqa: E731
     G |= dict(row=10 * row(m, TS.WRONG), over=float((e[m] > TS.WRONG).mean()) if m.any() else 0., mine=e[m] * IN, true=float(np.percentile(e[k], 95)), says=o["worstM"])
-    return G | dict(off=e[k] * IN, one=r * IN, out=s - 1, left=left[k], wrong=wrong, said=bool(np.percentile(e[k], 95) <= o["worstM"]), size=size(plan) / size(was) - 1)
+    return G | dict(off=e[k] * IN, one=r * IN, out=s - 1, left=left[k], wrong=wrong, said=bool(np.percentile(e[k], 95) <= o["worstM"]), told=bool(np.percentile(e[m], 95) <= o["worstM"]) if m.sum() >= 5 else None, size=size(plan) / size(was) - 1)
 
 
 WORDS, SAYS = (2.5, 1.6, 1., .75), (0, 1, 2, 3, 4, 6, 99)
@@ -469,10 +469,10 @@ def rule(arms, can, far, bars, void=(), say=say):
     say(f"THE PASS RULE (docs/TWIN-TUNING.md 6.75), bar by bar; bars in inches {bars['half']:.0f} / {bars['most']:.0f} and {bars['each']:.0f} a walk. Judged is a walk the control moved itself over {10 * ALONG} ft or more: {sum(n >= ALONG for n in can.values())} of {len(can)}.")
     for arm, r in arms.items():
         on = {x: r[x] for x in r if can.get(x, 0) >= ALONG}; got = {x: j for x, j in on.items() if j and j["n"] >= 5}; half = [x for x, j in got.items() if j["moved"] >= .5 * can[x]]; share = sum(j["moved"] for j in got.values()) / max(1, sum(can[x] for x in on)); mine = np.concatenate([np.zeros(0), *(j["mine"] for j in got.values())]); told = len(mine) >= 100 and sum(len(j["mine"]) > 0 for j in got.values()) > 2; size = [j["size"] for j in got.values()]
-        bad = [x for x, j in r.items() if j and j["wrong"]]; q = np.percentile(mine, (50, 80)) if len(mine) else (0, 0); mid = max((float(np.median(j["mine"])) for j in got.values() if len(j["mine"])), default=0.); out = max((float(np.percentile(j["mine"], 95)) for j in got.values() if len(j["mine"])), default=0.); short = sum(not j["said"] for j in r.values() if j and j["n"] >= 5); full = len(on) > 2 and not void
+        bad = [x for x, j in r.items() if j and j["wrong"]]; q = np.percentile(mine, (50, 80)) if len(mine) else (0, 0); mid = max((float(np.median(j["mine"])) for j in got.values() if len(j["mine"])), default=0.); out = max((float(np.percentile(j["mine"], 95)) for j in got.values() if len(j["mine"])), default=0.); short = sum(j["told"] is False for j in r.values() if j and j["n"] >= 5); shorter = sum(not j["said"] for j in r.values() if j and j["n"] >= 5); full = len(on) > 2 and not void
         say(f" {arm}:"); bar("a", not bad if got or bad else None, f"walks with something over 3 ft wrong (over 8 where the control left it), of any that can be judged: {len(bad)}, asked: 0"); bar("1", None if not full else len(half) >= len(on) - 1 and share >= .6, f"judged walks placed for half or more of what the control moved: {len(half)} of {len(on)}, asked: all but one; {100 * share:.0f}% of that walking placed, asked: 60")
         bar("2", None if not told else bool(q[0] <= bars["half"] and q[1] <= bars["most"] and mid <= bars["each"] and out <= TS.WRONG * IN), f"{len(mine)} spots, asked: 100 of three walks; {q[0]:.1f} / {q[1]:.1f} in at 50 / 80%; the worst walk's own middle {mid:.1f}, its 95% {out:.1f}, asked: {TS.WRONG * IN:.0f}")
-        bar("3", None if len(size) < 3 else bool(abs(np.median(size)) <= .01 and max(map(abs, size)) <= .02), "sizes against the control's: " + (f"{100 * float(np.median(size)):+.1f}% in the middle, asked: 1; the farthest {100 * max(map(abs, size)):.1f}, asked: 2" if size else "none")); bar("4", None if len(got) < 3 else short <= 1, f"walks that say too little of themselves (none may say over {SURE * FT:.0f} ft): {short}, asked: one at most")
+        bar("3", None if len(size) < 3 else bool(abs(np.median(size)) <= .01 and max(map(abs, size)) <= .02), "sizes against the control's: " + (f"{100 * float(np.median(size)):+.1f}% in the middle, asked: 1; the farthest {100 * max(map(abs, size)):.1f}, asked: 2" if size else "none")); bar("4", None if len(got) < 3 else short <= 1, f"walks that say too little of themselves (none may say over {SURE * FT:.0f} ft): {short}, asked: one at most (counted where the control left it too, which the rule keeps to bar a: {shorter})")
     placed_ = sum(v is not None and v is not False for v in far.values()); asked = sum(v is None for v in far.values()); say(" another lot:"); bar("b", False if placed_ else True if asked > 2 else None, f"walks of it placed: {placed_}, asked: 0; refused after a look in earnest: {asked} of {len(far)}, asked: 3 or more. (It counts for those alone that their own lot's run could place)")
     fails, no = any(ok is False and n in "ab" for n, ok in all_), [n for n, ok in all_ if ok is False]; end = "FAILS" if fails or any(n in "234" for n in no) else "STAYS OFF, for want of reach and not of right places" if no else "NOT TOLD" if any(ok is None for _, ok in all_) else "PASSES"; say(f"THE PASS RULE ON THIS LOT: {end}."); return end.split(",")[0]
 
@@ -686,8 +686,8 @@ def _rule_selftest(D, Y):
             o.update(by=BY, worstM=says); r[x] = judge(raw, f"{D}/rule/said/{x}", o, was, quiet); can[x] = moved(raw, was)
         return dict(one=r), can
     say_ = lambda a, f=far, **k: rule(*lot(**a), f, bars, say=quiet, **k); one = lambda ft, to=2.: {ids[3]: lambda f: ft if f < to else 5 / 12}      # noqa: E731
-    got = [say_(dict(off={})), say_(dict(off=one(34 / 12))), say_(dict(off=one(40., .4))), say_(dict(off={}, none=.21)), say_(dict(off={x: lambda f: 7.5 for x in ids[2:]}, left=ids[2:], says=2.5)), say_(dict(off={}, says=.05)), say_(dict(off={}), {}), say_(dict(off={}), dict(far, d={})), say_(dict(off={}), dict(a=False, b=False, c=None)), say_(dict(off={}), void=["9"])]
-    assert got == ["PASSES", "FAILS", "FAILS", "STAYS OFF", "NOT TOLD", "FAILS", "NOT TOLD", "FAILS", "NOT TOLD", "NOT TOLD"], got
+    got = [say_(dict(off={})), say_(dict(off=one(34 / 12))), say_(dict(off=one(40., .4))), say_(dict(off={}, none=.21)), say_(dict(off={x: lambda f: 7.5 for x in ids[2:]}, left=ids[2:], says=2.5)), say_(dict(off={}, says=.05)), say_(dict(off={}), {}), say_(dict(off={}), dict(far, d={})), say_(dict(off={}), dict(a=False, b=False, c=None)), say_(dict(off={}), void=["9"]), say_(dict(off={x: lambda f: 3. for x in ids[3:]}, left=ids[3:]))]
+    assert got == ["PASSES", "FAILS", "FAILS", "STAYS OFF", "NOT TOLD", "FAILS", "NOT TOLD", "FAILS", "NOT TOLD", "NOT TOLD", "PASSES"], got      # (the last: 3 ft from where the corners had it, where the control left it, is bar a's and not bar 4's: 2026-12-27)
 
 
 def main():
