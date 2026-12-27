@@ -69,3 +69,7 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 
 2026-12-27 08:25 UTC: qy2 read and written (6.75): both ways STAY OFF for want of reach. NEXT: measure WHY spots have no tie (never seen by a standing walk / seen, not asked / asked, not matched) in photo_place.py's bench (S12 later), rule written before the run.
 2026-12-27 08:50 UTC: rule for WHY A SPOT HAS NO TIE pushed; building it by workflow (photo_place.py bench, lines NO TIE, word new=notie in tune-measure.sh later), then S12 later on both lots.
+
+## 18:15 UTC 2026-12-27
+- Owner's cost guidance recorded (CLAUDE.md, WHAT THE LIVE APP MAY COST): ~10 cents a walk is a ballpark, performance first, tiers possible; say cost per new walk beside results. One-page summary sent.
+- mt2 (52135351144) and mt1 (52135448479) still running/queued on GitHub; waits restarted (they write mt2.txt, mt1.txt in the scratch folder). Then read by 6.78, record, tell owner, with cost per one new walk.
