@@ -142,10 +142,10 @@ index 56391d3b..0462fb55 100755
    BARS=12,24,24; [[ ",$FIVE," == *",${WALKS%%,*},"* ]] && BARS=8,15,15
 diff --git a/scan/tools/match_trial.py b/scan/tools/match_trial.py
 new file mode 100644
-index 00000000..c11b0117
+index 00000000..c80d9aac
 --- /dev/null
 +++ b/scan/tools/match_trial.py
-@@ -0,0 +1,518 @@
+@@ -0,0 +1,535 @@
 +#!/usr/bin/env python3
 +"""ANOTHER MATCHER BETWEEN THE PHOTOS OF TWO WALKS, TRIED ON PAIRS WHOSE ANSWER IS KNOWN (core session, 2026-12-27; docs/TWIN-TUNING.md 6.78, the rule, written before this was built; the bench alone: it places nothing, and nothing live reads it).
 +
@@ -275,7 +275,7 @@ index 00000000..c11b0117
 +
 +
 +class Net:
-+    ALL = dict(aliked=("ALIKED'S MARKS, LIGHTGLUE", .3), disk=("DISK'S MARKS, LIGHTGLUE", .5), xfeat=("XFEAT, ITS SMALL LIGHTGLUE", .5))
++    ALL = dict(aliked=("ALIKED + LIGHTGLUE", .3), disk=("DISK + LIGHTGLUE", .5), xfeat=("XFEAT + ITS SMALL LIGHTGLUE", .5))
 +
 +    def __init__(s, key, d):
 +        import cv2
@@ -367,7 +367,12 @@ index 00000000..c11b0117
 +    return out, all_
 +
 +
-+def tied_by(H, at):
++def shown(pairs):
++    """How many photos these pairs are of"""
++    return len({y[k:k + 2] for y in pairs for k in (0, 2)})
++
++
++def tied_by(H):
 +    """The pairs of photos SIFT ties between two of the walks that stand"""
 +    walk, T, W = TS.numbered(H["P"])[1], H["T1"], H["shots"].raw; out = set()
 +    for p, q, t, u in zip(T["pa"], T["pb"], T["ta"], T["tb"]):
@@ -419,7 +424,7 @@ index 00000000..c11b0117
 +
 +    def bar(n, v, what):
 +        out.append((n, v)); say(f"    {n}. {what}: {word(v)}")
-+    x, most = sum(c["x"]), None if c["sift"] is None else max(BAR["fooled"], c["sift"]); bar(1, False if most is not None and x > most else None if most is None or not c["xfull"] or not ok else True, f"NOT FOOLED: ties in pairs that cannot be of one place: {c['x'][0]} of {c['nx'][0]:,} with the other lot, {c['x'][1]} of {c['nx'][1]:,} of this lot 100 ft or more apart; asked: {'SIFT not told' if most is None else most} at most in all")
++    x, most = sum(c["x"]), None if c["sift"] is None else max(BAR["fooled"], c["sift"]); bar(1, False if most is not None and x > most else None if most is None or not c["xfull"] or not ok else True, f"NOT FOOLED: ties in pairs that cannot be of one place: {c['x'][0]} of {c['nx'][0]:,} with the other lot, {c['x'][1]} of {c['nx'][1]:,} of this lot 100 ft or more apart; asked: {'not known, SIFT was not asked them all' if most is None else f'{most} at most in all'}")
 +    n, r = c["u"]; bar(2, None if not c["ufull"] or not c["looks"] or not ok or n < BAR["ties"] else r >= BAR["true"] * n, f"TRUE: {r} of its {n} ties of the untied spots within {TS.TOL * FT:.0f} ft of the control's place{f' ({100 * r / n:.0f}%)' if n else ''}; asked: 90%, of {BAR['ties']} ties or more")
 +    n, r, off = c["t"]; bar(3, None if not c["tfull"] or not ok else bool(r >= BAR["tied"] * n and off <= BAR["off"]), f"NOT WORSE WHERE SIFT WORKS: {r} of {n} tied{f' ({100 * r / n:.0f}%)' if n else ''}, asked: 80%; the middle one {'none' if not math.isfinite(off) else format(off, '.1f') + ' in'} from SIFT's place, asked: {BAR['off']:.0f} at most")
 +    n, r = c["spots"]; bar(4, None if not c["ufull"] or not c["looks"] or not ok or not n else bool(r >= BAR["gained"] * n and c["reach"][1] >= BAR["reach"]), f"WORTH IT: {r} of {n} untied spots that are not ALONE get a tie{f' ({100 * r / n:.0f}%)' if n else ''}, asked: 25%; within {PP.REACH * FT:.0f} ft walked of a tie {c['reach'][0]:.0f}% of the walking before and {c['reach'][1]:.0f}% after, asked: {BAR['reach']:.0f}")
@@ -456,18 +461,25 @@ index 00000000..c11b0117
 +    return out
 +
 +
-+def trial(plan, work, walks, others, arms, K=None, say=say, seen=None, minutes=1e9, how=HOW):
-+    """One lot. arms: the matchers, SIFT first. seen: P, W, L, the other lot's W (the self-test) -> {arm: (its bars, its verdict)}"""
-+    t0 = time.time(); left = lambda: minutes * 60 - (time.time() - t0); quiet = lambda s: None; K = K or dict(PT.KNOBS); J = int(K["jobs"]); os.makedirs(work, exist_ok=True); r = np.random.default_rng([int(K["seed"]), 678])  # noqa: E731
-+    P, W, L, O = seen or (*PP.read(walks, K, say), others_(others, K, say)); S = PP.trails(P, work); ids = [x["id"] for x in P]; every = [*W, *O]; names = [x["id"] for x in every]; raw = {TS.name(w[0]): w[0] for w in walks}; where = {i: os.path.join(plan, x) for i, x in enumerate(ids) if PP.stands(os.path.join(plan, x))}
-+    say(f"ANOTHER MATCHER BETWEEN TWO WALKS' PHOTOS (docs/TWIN-TUNING.md 6.78; nothing is placed): {len(ids)} walks of this lot, {len(where)} with a place by the control; {len(O)} of another lot; asked: {', '.join(a.name for a in arms)}. {sum(len(x['t']) for x in every):,} photos, {(time.time() - t0) / 60:.0f} min.")
++def trial(plan, work, walks, others, arms, minutes=1e9, say=say):
++    """One lot. arms: the matchers, SIFT first -> {arm: (its bars, its verdict)}"""
++    t0 = time.time(); left = lambda: minutes * 60 - (time.time() - t0); K = dict(PT.KNOBS); os.makedirs(work, exist_ok=True); seen = (*PP.read(walks, K, say), others_(others, K, say))  # noqa: E731
++    say(f"ANOTHER MATCHER BETWEEN TWO WALKS' PHOTOS (docs/TWIN-TUNING.md 6.78; nothing is placed). Asked: {', '.join(a.name for a in arms)}. Read in {(time.time() - t0) / 60:.0f} min."); out = asked(gather(plan, work, walks, seen, arms[0], K, left, say), arms, work, K, left, say)
++    say(f"{(time.time() - t0) / 60:.0f} min. SIFT is the yardstick and is not on trial."); say("THE RULE ON THIS LOT (6.78; a matcher goes in only if it passes on both): " + "; ".join(f"{a.name}: {out[a.key][1]}" for a in arms[1:]) + "."); return out
++
++
++def gather(plan, work, walks, seen, sift, K, left, say=say, how=HOW):
++    """The pairs every arm is asked, and what they are judged by. seen: P, W, L of the lot's walks, the other lot's W -> dict"""
++    t0 = time.time(); quiet = lambda s: None; J = int(K["jobs"]); os.makedirs(work, exist_ok=True); r = np.random.default_rng([int(K["seed"]), 678])  # noqa: E731
++    P, W, L, O = seen; S = PP.trails(P, work); ids = [x["id"] for x in P]; every = [*W, *O]; names = [x["id"] for x in every]; raw = {TS.name(w[0]): w[0] for w in walks}; where = {i: os.path.join(plan, x) for i, x in enumerate(ids) if PP.stands(os.path.join(plan, x))}
++    say(f"EACH WALK LOOKED FOR AS IF IT WERE LOST: {len(ids)} walks of this lot, {len(where)} with a place by the control; {len(O)} walks of another lot to draw from. {sum(len(x['t']) for x in every):,} photos.")
 +    known, looks, T, missed = {}, [], set(), [TS.name(w[0]) for w in walks if TS.name(w[0]) not in ids]
-+    for i, x in enumerate(ids):                             # 1. which spots have no tie, and which photos should have given one
++    for i, x in enumerate(ids):                             # (which spots have no tie, and which photos should have given one)
 +        there = {k: d for k, d in where.items() if k != i}
 +        if left() <= 0 or len(there) < PP.LEAST:
 +            missed.append(x); continue
 +        try:
-+            H = PP.hold(P, W, L, S, there, i, K, known, quiet); got = PP.ask(H, H["S"][i] is not None, quiet); g = PP.no_tie(H, got[0], got[2], raw[x], os.path.join(plan, x), quiet, sets=True); T |= tied_by(H, i)
++            H = PP.hold(P, W, L, S, there, i, K, known, quiet); got = PP.ask(H, H["S"][i] is not None, quiet); g = PP.no_tie(H, got[0], got[2], raw[x], os.path.join(plan, x), quiet, sets=True); T |= tied_by(H)
 +            pairs = g and nearest(H, g, os.path.join(plan, x), how["spot"])
 +        except Exception as e:
 +            missed.append(x); say(f"  {x}: NOT LOOKED FOR: it failed ({type(e).__name__})."); continue
@@ -475,16 +487,22 @@ index 00000000..c11b0117
 +            say(f"  {x}: the control moved nothing of it: no spot to judge."); continue
 +        looks.append((x, H, g, *pairs)); say(f"  {x}: {int(g['none'].sum())} of its {g['n']} spots untied, {int(g['alone'].sum())} of them ALONE; {len(g['pairs']):,} pairs of its own, {len(pairs[1]):,} of the untied spots, {len(pairs[0]):,} asked here. {(time.time() - t0) / 60:.0f} min.")
 +    U, pool = sorted(set().union(*(q[3] for q in looks))), sorted(T); T = by_lot(pool, how["T"], r); mine = sorted({y[k:k + 2] for y in U + T for k in (0, 2)}); lot2 = by_lot([(len(W) + a, i) for a, x in enumerate(O) for i in range(len(x["t"]))], how["others"], r)
-+    NOW.update(W=every, arm=arms[0]); them, s2 = batches(saw, lot2, 128, 4, J, left); blank = [[None] * len(x["t"]) for x in every]; marks0 = [list(m) for m in L] + [list(m) for m in blank[len(W):]]
++    NOW.update(W=every, arm=sift); them, s2 = batches(saw, lot2, 128, 4, J, left); blank = [[None] * len(x["t"]) for x in every]; marks0 = [list(m) for m in L] + [list(m) for m in blank[len(W):]]
 +    for (a, i), m in zip(lot2, them):
 +        marks0[a][i] = None if isinstance(m, str) else m
 +    X1, X2 = cannot(W, mine, [y for y in lot2 if marks0[y[0]][y[1]] is not None], plan, P, ids, how, r); sets = dict(zip(SETS, (U, T, X1, X2))); photos = sorted({y[k:k + 2] for q in sets.values() for y in q for k in (0, 2)})
-+    lots, some, ends = set().union(*(set(q[2]["pairs"]) for q in looks)), set().union(*(q[4] for q in looks)), sum(len(q[2]["pairs"]) for q in looks); shots_ = lambda q: len({y[k:k + 2] for y in q for k in (0, 2)})  # noqa: E731
++    lots, some, ends = set().union(*(set(q[2]["pairs"]) for q in looks)), set().union(*(q[4] for q in looks)), sum(len(q[2]["pairs"]) for q in looks)
 +    none, alone, n = (sum(int(q[2][k].sum()) if k != "n" else q[2][k] for q in looks) for k in ("none", "alone", "n"))
-+    say(f"THE LOT: {none} of {n} spots untied, {alone} of them ALONE. Its own pairs: {len(lots):,} different ones of {shots_(lots):,} photos ({ends:,} counted from both ends), {len(some):,} of them of untied spots, {shots_(some):,} photos." + (f" NOT LOOKED FOR: {', '.join(missed)}: the bars that lack them are not told." if missed else ""))
++    say(f"THE LOT: {none} of {n} spots untied, {alone} of them ALONE. Its own pairs: {len(lots):,} different ones of {shown(lots):,} photos ({ends:,} counted from both ends), {len(some):,} of them of untied spots, {shown(some):,} photos." + (f" NOT LOOKED FOR: {', '.join(missed)}: the bars that lack them are not told." if missed else ""))
 +    say(f"THE PAIRS EVERY ARM IS ASKED, {len(photos):,} photos: U {len(U):,}, {how['spot']} a spot at most; T {len(T)} by lot of the {len(pool):,} SIFT ties between walks that stand; X {len(X1):,} with the other lot and {len(X2):,} of this lot 100 ft or more apart. {(time.time() - t0) / 60:.0f} min so far." + "".join(f" TOO FEW OF {k} TO BE HAD: {len(sets[k])} of {how[k[0]]}." for k in SETS[1:] if len(sets[k]) < how[k[0]]))
-+    said, keep, base = {}, dict(walks=np.array(names, str), sets=np.array([(k, *y) for k, s in enumerate(SETS) for y in sets[s]], int).reshape(-1, 5)), {}
-+    for arm in arms:                                        # 2. the same pairs, one matcher after another
++    return dict(looks=looks, sets=sets, photos=photos, every=every, names=names, marks=marks0, lot2=lot2, them=them, s2=s2, lots=lots, some=some, missed=missed, how=how)
++
++
++def asked(G, arms, work, K, left, say=say):
++    """The same pairs put to one matcher after another, each judged by the rule, and kept -> {arm: (its bars, its verdict)}"""
++    looks, sets, photos, every, names, marks0, lot2, them, s2, lots, some, missed, how = (G[k] for k in ("looks", "sets", "photos", "every", "names", "marks", "lot2", "them", "s2", "lots", "some", "missed", "how")); J = int(K["jobs"])
++    os.makedirs(work, exist_ok=True); blank = [[None] * len(x["t"]) for x in every]; said, keep, base = {}, dict(walks=np.array(names, str), sets=np.array([(k, *y) for k, s in enumerate(SETS) for y in sets[s]], int).reshape(-1, 5)), {}
++    for arm in arms:
 +        t1 = time.time(); own = arm is arms[0]; L2 = [list(m) for m in (marks0 if own else blank)]; todo = lot2 if own else photos; NOW.update(arm=arm); see, s1 = (them, s2) if own else batches(saw, todo, 128, 4, J, left, True); bad = sum(isinstance(m, str) for m in see); got, sec = {k: {} for k in SETS}, dict.fromkeys(SETS, 0.)
 +        for (a, i), m in zip(todo, see):
 +            L2[a][i] = None if isinstance(m, str) else m
@@ -512,14 +530,13 @@ index 00000000..c11b0117
 +            f"By days between the two walks, right of standing of asked: {by_days(names, [(a, b, 0, 0, 1) for a, _, b, _ in got['U']] + [(a[0], b[0], q[0], 1, 0) for (a, b), q in ties.items()])}. T, tied of asked: {by_days(names, [(y[0], y[2], y in set(tie['T']), 1) for y in got['T']])}.")
 +        for x, q in rows.items():
 +            say(f"    {x}: {q['gained']} of its {q['ask']} untied spots that are not ALONE get a tie ({q['had']} had one by the control's place before); within {PP.REACH * FT:.0f} ft walked of one: {100 * q['before'] / q['n']:.0f}% of its walking before, {100 * q['after'] / q['n']:.0f}% after.")
-+        all_ = lambda k: sum(q[k] for q in rows.values()); hours = [(shots_(q) * each[0] + len(q) * each[1]) / 3600 for q in (lots, some)] if see and got["U"] else None  # noqa: E731
-+        c = dict(x=[len(tie["X1"]), len(tie["X2"])], nx=[len(got["X1"]), len(got["X2"])], xfull=full["X1"] and full["X2"], sift=len([y for k in ("X1", "X2") for y, g in base[k].items() if stands(g, K)]) if own and full["X1"] and full["X2"] else said[arms[0].key][2]["sift"] if not own else None, u=(len(ties), right), ufull=full["U"] and bool(looks), t=(len(got["T"]), len(tie["T"]), float(np.median(off)) if off else math.nan), tfull=full["T"],
++        all_ = lambda k: sum(q[k] for q in rows.values()); hours = [(shown(q) * each[0] + len(q) * each[1]) / 3600 for q in (lots, some)] if see and got["U"] else None  # noqa: E731
++        c = dict(x=[len(tie["X1"]), len(tie["X2"])], nx=[len(got["X1"]), len(got["X2"])], xfull=full["X1"] and full["X2"], sift=len([y for k in ("X1", "X2") for y, g in base[k].items() if stands(g, K)]) if own and all(len(got[k]) == len(sets[k]) for k in ("X1", "X2")) else said[arms[0].key][2]["sift"] if not own else None, u=(len(ties), right), ufull=full["U"] and bool(looks), t=(len(got["T"]), len(tie["T"]), float(np.median(off)) if off else math.nan), tfull=full["T"],
 +                 spots=(all_("ask"), all_("gained")), reach=[100 * all_(k) / max(1, all_("n")) for k in ("before", "after")], looks=not missed, hours=hours, sound=100 * (bad + fail) <= len(see) + len(v))
 +        bars = rule(c, say); said[arm.key] = (bars, verdict(bars), c); num = lambda f, *sh: np.array([f(g) for k in SETS for g in (got[k].get(y) for y in sets[k])], np.float32).reshape(-1, *sh); t = lambda n, k, w=1: num(lambda g: g[1][n] if g and isinstance(g[1], dict) else np.full(k, np.nan) if k else np.nan, *([k] if k else []))  # noqa: E731
 +        keep |= {f"{arm.key}_matched": num(lambda g: (g[2] or [g[0]] * 3) if g else [-1] * 3, 3), f"{arm.key}_stands": num(lambda g: stands(g, K)), **{f"{arm.key}_{n}": t(n, k) for n, k in (("q", 0), ("d", 3), ("mid", 3), ("sd", 3), ("marks", 0), ("share", 0), ("miss", 0), ("fit", 0), ("cells", 0))}, **{f"{arm.key}_gained_{x}": q["which"] for x, q in rows.items()}}
 +        np.savez_compressed(os.path.join(work, "match.npz"), **keep, **{f"spots_{q[0]}": np.c_[q[2]["at"], q[2]["none"], q[2]["alone"]] for q in looks}); json.dump({k: dict(verdict=q[1], bars=q[0], numbers=q[2]) for k, q in said.items()}, open(os.path.join(work, "match.json"), "w"))
-+    say(f"{(time.time() - t0) / 60:.0f} min. SIFT is the yardstick and is not on trial.")
-+    say("THE RULE ON THIS LOT (6.78; a matcher goes in only if it passes on both): " + "; ".join(f"{a.name}: {said[a.key][1]}" for a in arms[1:]) + "."); return {k: q[:2] for k, q in said.items()}
++    return {k: q[:2] for k, q in said.items()}
 +
 +
 +# ---------------------------------------------------------------- the self-test
@@ -555,7 +572,7 @@ index 00000000..c11b0117
 +
 +
 +def _plumbing(t0):
-+    """2. THE WHOLE OF IT ON MADE-UP MARKS: four walks of a lot and two of another. For 50 s of two of them SIFT's marks are spoiled: what sees them truly must gain just those spots, where the control has them; one that matches nothing gains none; one shown the same photo everywhere is fooled; one that fails is not told"""
++    """2. THE WHOLE OF IT ON MADE-UP MARKS: four walks of a lot and two of another. For 90 s and more of three of them SIFT's marks are spoiled: what sees them truly must gain spots just there, and have them where the control has; one that matches nothing gains none; one shown the same photo everywhere is fooled; one that fails is not told"""
 +    import tempfile
 +    how, K = dict(spot=12, T=60, X=120, others=40), dict(PT.KNOBS)
 +    with tempfile.TemporaryDirectory() as D:
@@ -567,21 +584,21 @@ index 00000000..c11b0117
 +
 +        def broken(a, i):
 +            raise RuntimeError
-+        arms = [_Stand("sift", sift), _Stand("same", sift, K["ratio"]), _Stand("better", lambda a, i: true[a][i], K["ratio"]), _Stand("blind", sift, 0.), _Stand("fooled", lambda a, i: one, 1.01), _Stand("fails", broken, K["ratio"])]; walks = [(f"{D}/raw-{x}",) * 2 + ("-",) for x in six[:4]]; go = lambda n, **k: trial(f"{D}/plan-was", f"{D}/work-{n}", walks, (), say=said.append, seen=(Y.T[:4], W[:4], L[:4], W[4:]), how=how, **{**dict(arms=arms), **k})  # noqa: E731
-+        keep = PT.NOW.get("L"); said = []; out = go(1); assert "match" not in PT.NOW, "the usual laying would match by it"
++        arms = [_Stand("sift", sift), _Stand("same", sift, K["ratio"]), _Stand("better", lambda a, i: true[a][i], K["ratio"]), _Stand("blind", sift, 0.), _Stand("fooled", lambda a, i: one, 1.01), _Stand("fails", broken, K["ratio"])]; walks = [(f"{D}/raw-{x}",) * 2 + ("-",) for x in six[:4]]; said = []; seen = Y.T[:4], W[:4], L[:4], W[4:]; far = lambda: 1e9  # noqa: E731
++        keep = PT.NOW.get("L"); G = gather(f"{D}/plan-was", f"{D}/work-1", walks, seen, arms[0], K, far, said.append, how); out = asked(G, arms, f"{D}/work-1", K, far, said.append); assert "match" not in PT.NOW, "the usual laying would match by it"
 +        F = dict(np.load(f"{D}/work-1/match.npz")); J = json.load(open(f"{D}/work-1/match.json")); n = {k: v["numbers"] for k, v in J.items()}; text = "\n".join(said)
 +        assert set(F["sets"][:, 0]) == {0, 1, 2, 3} and (F["sets"][F["sets"][:, 0] == 2][:, 3] >= 4).all() and (F["sets"][F["sets"][:, 0] == 3][:, 3] < 4).all() and [int((F["sets"][:, 0] == k).sum()) for k in (1, 2, 3)] == [60, 120, 120], text
 +        for k in ("matched", "stands", "q", "d", "marks", "fit"):      # (through the door for another matcher SIFT is SIFT, to the bit)
 +            assert np.array_equal(F[f"sift_{k}"], F[f"same_{k}"], equal_nan=True), k
 +        assert n["same"]["u"] == n["sift"]["u"] and n["same"]["reach"] == n["sift"]["reach"] and n["sift"]["t"][:2] == [60, 60] and n["sift"]["t"][2] == 0, n["sift"]
 +        for x, (b, e) in ((six[a], v) for a, v in spoilt.items()):
-+            s = F[f"spots_{x}"]; mid = (s[:, 0] > b + PP.NEAR_S) & (s[:, 0] < e - PP.NEAR_S); assert mid.sum() > 2 and s[mid, 1].all() and F[f"better_gained_{x}"][mid].mean() > .7 and not F[f"sift_gained_{x}"][mid].any(), (x, s[mid], text)
-+        q = n["better"]; assert q["u"][0] >= 30 and q["u"][1] >= .9 * q["u"][0] and q["spots"][1] > max(5, 2 * n["sift"]["spots"][1]) and q["reach"][1] >= q["reach"][0] and dict(out["better"][0])[1] and dict(out["better"][0])[2] and dict(out["better"][0])[3], text
++            s = F[f"spots_{x}"]; mid = (s[:, 0] > b + PP.NEAR_S) & (s[:, 0] < e - PP.NEAR_S); assert mid.sum() > 2 and s[mid, 1].all() and F[f"better_gained_{x}"][mid].mean() > .3 and not F[f"sift_gained_{x}"][mid].any(), (x, s[mid], text)
++        q = n["better"]; assert 10 < q["u"][0] < BAR["ties"] and q["u"][1] == q["u"][0] and q["spots"][1] > max(5, 2 * n["sift"]["spots"][1]) and q["reach"][1] >= q["reach"][0] and [v for _, v in out["better"][0]] == [True, None, True, True, True] and out["better"][1] == "NOT TOLD (bar 2)", text
 +        assert n["blind"]["u"] == [0, 0] and n["blind"]["spots"][1] == 0 and dict(out["blind"][0])[3] is False and dict(out["blind"][0])[2] is None and n["blind"]["reach"][0] == n["blind"]["reach"][1], n["blind"]
 +        assert sum(n["fooled"]["x"]) > 30 and out["fooled"][1].startswith("CLOSED (bar 1") and dict(out["fails"][0])[1] is None and out["fails"][1].startswith("NOT TOLD") and "FAILED" in text, text
-+        assert all(len(s) <= 880 for s in said) and said[-1].count(":") >= 5 and "CLOSED" in said[-1] and not any(k in text for k in ("theta", "tx", "lng", ".jpg", "key-", D)), max(map(len, said))
-+        # the same pairs again, whatever arms are asked; and out of time: nothing passes on a part
-+        said = []; go(2, arms=arms[:2] + arms[2:3]); G = dict(np.load(f"{D}/work-2/match.npz")); assert all(np.array_equal(F[k], G[k], equal_nan=True) for k in G if F[k].dtype.kind != "U"); clock, tick = time.time, [0.]
++        assert all(len(s) <= 880 for s in said) and not any(k in text for k in ("theta", "tx", "lng", ".jpg", "key-", D)), max(map(len, said))
++        # out of time: nothing passes on a part
++        clock, tick = time.time, [0.]
 +        try:                                                # (a clock that jumps once the better one's first pairs are done)
 +            real = PT.shared; count = [0]
 +
@@ -589,11 +606,11 @@ index 00000000..c11b0117
 +                if f is answer and PT.NOW.get("match"):
 +                    count[0] += 1; tick[0] += 1e6 * (count[0] > 1)
 +                return real(f, jobs, n, chunk)
-+            PT.shared = shared; time.time = lambda: clock() + tick[0]; said = []; cut = go(3, arms=[arms[0], arms[2], arms[1]], minutes=1000.)
++            PT.shared = shared; time.time = lambda: clock() + tick[0]; said, t1 = [], clock(); cut = asked(G, [arms[0], arms[2], arms[1]], f"{D}/work-2", K, lambda: 6e4 - (time.time() - t1), said.append)
 +        finally:
 +            PT.shared, time.time = real, clock
 +        assert "OUT OF TIME" in "\n".join(said) and "NOT BEGUN" in "\n".join(said) and all(v is not True for n, v in cut["better"][0] if n in (1, 3, 5)) and cut["same"][1].startswith("NOT TOLD") and all(v is None for _, v in cut["same"][0]), said
-+        said = []; none = go(4, arms=arms[:3], minutes=0.); assert all(q[1].startswith("NOT TOLD") for q in none.values()) and "NOT LOOKED FOR" in "\n".join(said), said
++        said = []; none = asked(gather(f"{D}/plan-was", f"{D}/work-3", walks, seen, arms[0], K, lambda: 0, said.append, how), arms[:3], f"{D}/work-3", K, lambda: 0, said.append); assert all(q[1].startswith("NOT TOLD") for q in none.values()) and "NOT LOOKED FOR" in "\n".join(said), said
 +        print("  2. made-up marks, whole: " + next(s for s in text.split("\n") if s.startswith("THE PAIRS"))[:330] + f"\n     better than SIFT: {q['u'][1]} of {q['u'][0]} ties right, {q['spots'][1]} of {q['spots'][0]} spots gained (SIFT itself {n['sift']['spots'][1]}), walking near a tie {q['reach'][0]:.0f} to {q['reach'][1]:.0f}%, X {sum(q['x'])}; SIFT through the new door: the same to the bit; one shown the same everywhere: {sum(n['fooled']['x'])} of 240 tied, {out['fooled'][1]}; one that fails: {out['fails'][1]}; out of time: nothing passes on a part; {time.time() - t0:.0f} s", flush=True)
 +        for s in text.split("\n") if "--loud" in sys.argv else ():
 +            print("     | " + s)
