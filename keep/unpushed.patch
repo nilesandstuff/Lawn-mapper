@@ -87,7 +87,7 @@ index 5154c8a1..b7740b2b 100644
  
  def nearest(H, g, was, most):
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index a2530f8f..106f0a1a 100644
+index a2530f8f..15baf326 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -6,11 +6,11 @@ same matcher (photo_ties.py), the same bars, the same check by walks that stand,
@@ -167,7 +167,7 @@ index a2530f8f..106f0a1a 100644
      finally:
          shots.Z, shots.done, shots.left, shots.saw = keep
      has = np.isin(part, list(got)); would = none & tied(then[then[:, 4] > 0]); had = would & tied(old[old[:, 4] > 0]); before, after = (within(Z[Z[:, 4] > 0]) for Z in (old, then)); part_ = 100 * some[less] / all_[less]
-@@ -542,12 +553,32 @@ def rule(arms, can, far, bars, void=(), say=say):
+@@ -542,29 +553,58 @@ def rule(arms, can, far, bars, void=(), say=say):
      fails, no = any(ok is False and n in "ab" for n, ok in all_), [n for n, ok in all_ if ok is False]; end = "FAILS" if fails or any(n in "234" for n in no) else "STAYS OFF, for want of reach and not of right places" if no else "NOT TOLD" if any(ok is None for _, ok in all_) else "PASSES"; say(f"THE PASS RULE ON THIS LOT: {end}."); return end.split(",")[0]
  
  
@@ -203,7 +203,9 @@ index a2530f8f..106f0a1a 100644
      rows = []; marked = {x: sum(m is not None for m in L[at[x]]) for x in [*ids, *far]}; say("  photos with marks: " + ", ".join(f"{x} {n}" for x, n in marked.items()) + ".")
      say(f"EACH WALK LOOKED FOR AS IF IT WERE LOST, among the others where the control has them: {len(ids)} walks, {len(where)} with a place by the control; {len(far)} walks of another lot asked of this one. {sum(len(x['t']) for x in W):,} photos, {time.time() - t0:.0f} s.")
      for x in [x for x in [*ids, *far] if not only or x in only]:
-@@ -556,15 +587,24 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
+         if (time.time() - t0) / 60 > minutes:
+-            void.append(x); continue
++            void.append(x); continue                        # (with the word xfeat a walk of another lot not asked for want of time leaves the rule untold too: they come last, and it is time that runs out)
          there = {i: d for i, d in where.items() if i != at[x]}; other = x in far
          if len(there) < LEAST:
              say(f"  {x}: under {LEAST} others stand: not asked."); void.append(x); continue
@@ -235,7 +237,7 @@ index a2530f8f..106f0a1a 100644
              say(f"VOID IN PART: not asked, for want of time or of walks that stand: {', '.join(void)}.")
          say(f"FAILS AT ONCE: {', '.join(bad)}." if bad else f"No walk and no stretch that can be judged is over 3 ft wrong in its middle, and none of it for {10 * IN_A_ROW} ft walked in a row (the longest: {row} ft); " + ("no walk of another lot was asked: NOT TOLD whether one would be placed." if not other else f"none of the {len(other)} of another lot was placed."))
 -        out = {**arms, "another lot": other}; out["rule"] = rule(arms, can, other, bars, [x for x in void if x in ids] or ["some"] * bool(only or once), say); return out
-+        out = {**arms, "another lot": other}; out["rule"] = rule(arms, can, other, bars, [x for x in void if x in ids] or ["some"] * bool(only or once or beside and not beside.sound()), say); return out
++        out = {**arms, "another lot": other}; out["rule"] = rule(arms, can, other, bars, [x for x in void if x in ids or beside] or ["some"] * bool(only or once or beside and not beside.sound()), say); return out
      out = ending(out, rows)
      if both:
          say("THE SAME WALKS BY THE SAME TIES, EACH STRETCH BENT BY THEM (the word bends):"); out["bent"] = ending(out2, rows2, BENT_TERMS)
