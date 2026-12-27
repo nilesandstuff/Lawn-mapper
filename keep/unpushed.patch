@@ -87,7 +87,7 @@ index 5154c8a1..88ca8644 100644
  
  def nearest(H, g, was, most):
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index a2530f8f..6792d88d 100644
+index a2530f8f..106f0a1a 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -6,11 +6,11 @@ same matcher (photo_ties.py), the same bars, the same check by walks that stand,
@@ -251,7 +251,62 @@ index a2530f8f..6792d88d 100644
      if both:
          say(f"THE PASS RULE, BOTH WAYS: laid stiff, {out['rule']}; BENT by its ties, {out['bent']['rule']}.")
      return out
-@@ -809,10 +852,12 @@ def main():
+@@ -805,14 +848,67 @@ def _notie_selftest(D, H):
+     print(f"  1c. why a spot has no tie, made so: of {a['n']} spots {a['none']} untied, {a['alone']} ALONE, {a['less']} NOT ASKED of which {int((a['spots']['would'] & a['spots']['less']).sum())} would be tied; all asked, {c['alone']} ALONE and {c['not_']} NO MATCH; put 6.6 ft aside, {e['thrown']} THROWN OUT; the look left as it was", flush=True)
+ 
+ 
++def _xfeat_selftest():
++    """THE WORD xfeat (docs/TWIN-TUNING.md 6.79), with a stand-in for the matcher and without torch: four walks of a lot and two of another, one of which shares a thing 39 ft through with it. For 140 s of one lost walk what SIFT sees of its photos is spoiled; the stand-in sees them as they are. So the walk must gain just there what SIFT cannot give, by pairs SIFT made
++    nothing of, each put to the stand-in once in the whole run; the walks of the other lot stay refused; turned back, not a line or a file is another; out of time, nothing is told"""
++    import hashlib
++    import tempfile
++    import match_trial as MT
++    t0 = time.time(); K = dict(PT.KNOBS); words = {k: os.environ.pop(k, None) for k in ("TUNE_NEW", "TUNE_OLD")}; real = globals()["ask"], MT.Beside.ask, SL.Photos.blind, SL.AT_PLACE, MT.Beside.__init__; put_to, seen_, blind_ = [], [], {}
++
++    def spy(H, *a):                                         # (each look as it ends: a pair has one tie; the other matcher's are of pairs SIFT was asked and has no tie of that stands)
++        g = real[0](H, *a); s = H["shots"]; key = {(w, t): i for w, x in enumerate(s.raw) for i, t in enumerate(x["t"].tolist())}; Z = s.Z or {k: np.zeros(0) for k in ("wa", "ta", "wb", "tb", "fresh")}; pairs = [(int(a), key[int(a), t], int(b), key[int(b), u]) for a, t, b, u in zip(Z["wa"], Z["ta"].tolist(), Z["wb"], Z["tb"].tolist())]
++        mine = {y[:4] for y in s.done if len(y) == 5}; assert len(set(pairs)) == len(pairs) and mine <= s.done and not any(MT.stands(s.known[y], K) for y in mine) and {y for y, f in zip(pairs, Z["fresh"]) if f == 2} == {y for y in mine if MT.stands(s.known[(*y, "xfeat")], K)}, "a pair has two ties, or the other matcher was asked where SIFT had one"
++        seen_.append(dict(asked=len(mine), stand=int((Z["fresh"] == 2).sum()), again=len(mine & blind_.get(id(s), set())), past=s.past, cut=s.cut, given=s.given)); return g
++
++    def asked(s, todo):
++        put_to.extend(todo); return real[1](s, todo)
++
++    def blind(s, *a):
++        n = real[2](s, *a); blind_.setdefault(id(s), set()).update(y for y in s.done if len(y) == 4); return n
++    try:
++        with tempfile.TemporaryDirectory() as D:
++            Y = TS._yard(D); six = Y.six; sh = SL._shots(Y, 1, lot={4: (12.2, 12.), 5: (0., 0.)}); W = [{**w, "jobs": [(a, i) for i in range(len(w["t"]))]} for a, w in enumerate(sh.W)]; true = sh.L; L = [list(m) for m in true]; r = np.random.default_rng(5); A, B = 90., 230.
++            for i in np.flatnonzero((W[3]["t"] >= A) & (W[3]["t"] <= B)):
++                L[3][i] = (L[3][i][0], np.clip(r.gamma(.5, 40, L[3][i][1].shape), 0, 255).astype(np.uint8), *L[3][i][2:])
++            stand = MT._Stand("xfeat", lambda a, i: true[a][i], K["ratio"]); w = lambda *i: [(f"{D}/raw-{six[k]}", f"{D}/raw-{six[k]}", "-") for k in i]  # noqa: E731
++            def run(name, new, old="", **k):                # noqa: E306
++                os.environ.update(TUNE_NEW=new, TUNE_OLD=old); said = []; d = f"{D}/go-{name}"; g = later(f"{D}/plan-was", d, w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(Y.T, W, L), other_matcher=stand, **k)
++                return g, said, {os.path.relpath(os.path.join(q, f), d): hashlib.sha256(open(os.path.join(q, f), "rb").read()).hexdigest() for q, _, F in os.walk(d) for f in F if "trails" not in q}
++            globals()["ask"], MT.Beside.ask, SL.Photos.blind, SL.AT_PLACE = spy, asked, blind, 400; one = dict(only=[six[3]], trail_too=False)      # (400: so that these small yards show what a place asks beyond it)
++            off, back = run("off", "bends", **one), run("back", "bends,xfeat", "xfeat", **one); clean = lambda s: [re.sub(r"\d+(\.\d+)? (s|min)\b", "", x) for x in s]  # noqa: E731
++            assert clean(off[1]) == clean(back[1]) and off[2] == back[2] and off[2] and not put_to and not any("XFEAT" in s for s in off[1]) and not any(s["past"] or s["asked"] for s in seen_), "without the word something is another"
++            seen_.clear(); blind_.clear(); on = run("on", "bends,xfeat", only=[six[k] for k in (0, 3, 4, 5)]); lines = [s for s in on[1] if s.startswith("    XFEAT, ")]; text = "\n".join(on[1])
++            assert len(put_to) == len(set(put_to)) > 500 and sum(s["given"] for s in seen_) > 1.3 * len(put_to), "a pair was put to it twice, or no answer served again"
++            assert len(lines) == len(seen_) and sum(s["stand"] for s in seen_) > 50 and sum(s["again"] for s in seen_) > 0 and sum(s["past"] for s in seen_) > 0 and "XFEAT, IN ALL" in on[1][-2] and all(len(s) <= 880 for s in on[1]) and not any(k in text for k in ("theta", "tx", "lng", D)), (seen_, text)
++            assert list(on[0]["another lot"].values()) == [None, None] == list(on[0]["bent"]["another lot"].values()) and "match" not in PT.NOW, text
++            J = [[(g[0]["bent"] if q else g[0])["its trail hidden"][six[3]] for g in (off, on)] for q in (False, True)]; f = lambda j: "refused" if not j else f"{100 * j['share']:.0f}% placed, {TS.pct_(j['off'])} in off"  # noqa: E731
++            assert all(b and not b["wrong"] and b["said"] and b["share"] > (a["share"] if a else 0) + .1 for a, b in J), (J, text)
++            # an empty purse: nothing is asked of either, and it is counted
++            H = hold(Y.T, W, L, trails(Y.T, f"{D}/work-p"), {i: f"{D}/plan-was/{six[i]}" for i in (0, 1, 2)}, 3, K, {}, lambda s: None); s = H["shots"]; s.beside = MT.Beside(stand, W, K); s.left = 0; p = int(TS.numbered(H["P"])[0][3]); m = placed(f"{D}/plan-was/{six[3]}", H["P"][3]["odo"])[0]; q, d, _ = WG.rigid(H["P"][3]["cs"], spin(H["P"][3]["cs"], m[:, 0]) + m[:, 1:3], rounds=1); M = (float(q), *map(float, d), 1.); n = len(put_to)
++            assert s.near(p, M, H["at"]) == 0 and s.cut > 400 and len(put_to) == n and not s.done; s.left = 1000; k = s.cut; assert s.near(p, M, H["at"]) == k and s.left == 600 and s.past == k - 400 and s.near(p, M, H["at"]) == 0 and len(put_to) == len(set(put_to[n:])) + n > n, (s.left, s.past)
++            # out of time in the middle of a walk; and one that fails of itself
++            MT.Beside.__init__ = lambda s, arm, W_, K_, left, say: (real[4](s, arm, W_, K_, left, say), setattr(s, "left", lambda: 1e9 if s.pairs < 200 else 0.))[0]; put_to.clear(); late = run("late", "bends,xfeat", **one); MT.Beside.__init__ = real[4]
++            assert any("OUT OF TIME" in s for s in late[1]) and any(s.startswith("VOID IN PART") and six[3] in s for s in late[1]) and late[0]["rule"] == late[0]["bent"]["rule"] == "NOT TOLD" and not any(v for a, r_ in late[0].items() if a.startswith(("its", "no ")) for v in r_.values()) and "match" not in PT.NOW, late[1]
++            def broken(a, i):                               # noqa: E306
++                raise RuntimeError
++            stand = MT._Stand("xfeat", broken, K["ratio"]); ill = run("ill", "xfeat", **one); assert "FAILED: MORE THAN ONE IN A HUNDRED" in ill[1][-1] and ill[0]["rule"] == "NOT TOLD", ill[1]
++        print(f"  6. the word xfeat, a stand-in for the matcher: 140 s of a lost walk spoiled for SIFT: {f(J[0][0])}; with the word {f(J[0][1])}; bent {f(J[1][0])}, and {f(J[1][1])}.", flush=True)
++        print("     " + lines[2].strip()); print("     " + on[1][-2]); print(f"     no pair put to it twice, nor one SIFT had a tie of; two walks of another lot refused; turned back every line and file the same; an empty purse, no time, one that fails: told; {time.time() - t0:.0f} s", flush=True)
++    finally:
++        globals()["ask"], MT.Beside.ask, SL.Photos.blind, SL.AT_PLACE, MT.Beside.__init__ = real; [os.environ.pop(k, None) if v is None else os.environ.update({k: v}) for k, v in words.items()]
++
++
+ def main():
      a = sys.argv[1:]; three = lambda n: [tuple(a[i + 1:i + 4]) for i in range(len(a)) if a[i] == n and i + 3 < len(a)]  # noqa: E731
      if a == ["--selftest"]:
          return selftest()
@@ -328,7 +383,7 @@ index 67027f34..5effd93c 100644
  
  def read_photos(walks, P, K, say=TS.say):
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index e4382afb..762d9059 100755
+index e4382afb..ffd1e54f 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -46,6 +46,8 @@
@@ -345,8 +400,8 @@ index e4382afb..762d9059 100755
  fi
  if [ "$WHAT" = later ] || [ "$WHAT" = match ]; then
 -  GR=""; OT=""; ASK=""; MIN=270; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; other=*) OT="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; minutes=*) MIN="${w#*=}" ;; new=bends|new=notie|new=bends+notie|new=notie+bends) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/,}" ;; selftest=yes) SELF=yes ;; *) echo "later: not a word it knows: $w"; exit 1 ;; esac; done
-+  GR=""; OT=""; ASK=""; MIN=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; other=*) OT="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; minutes=*) MIN="${w#*=}" ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/,}"; N=",$TUNE_NEW,"; for k in bends notie xfeat; do N="${N/,$k,/,}"; done; [ "$N" = , ] || { echo "later: not a word it knows: $w"; exit 1; } ;; selftest=yes) SELF=yes ;; *) echo "later: not a word it knows: $w"; exit 1 ;; esac; done
-+  XF=""; [[ ",${TUNE_NEW:-}," == *,xfeat,* ]] && [ "$WHAT" = later ] && XF=yes; MIN="${MIN:-$([ -n "$XF" ] && echo 290 || echo 270)}"
++  GR=""; OT=""; ASK=""; MIN=270; MSAID=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; other=*) OT="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; minutes=*) MIN="${w#*=}"; MSAID=yes ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/,}"; N=",$TUNE_NEW,"; for k in bends notie xfeat; do N="${N/,$k,/,}"; done; [ "$N" = , ] || { echo "later: not a word it knows: $w"; exit 1; } ;; selftest=yes) SELF=yes ;; *) echo "later: not a word it knows: $w"; exit 1 ;; esac; done
++  XF=""; [[ ",${TUNE_NEW:-}," == *,xfeat,* ]] && [ "$WHAT" = later ] && XF=yes; [ -z "$XF" ] || [ -n "$MSAID" ] || MIN=290
    [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GR" =~ ^[a-z0-9]{1,20}$ && "$MIN" =~ ^[0-9]{1,3}$ && "$ASK" =~ ^[0-9,]*$ && "$OT" =~ ^([0-9]+:[0-9]+(\+[0-9]+)*)?$ ]] || { echo "graph=<control lay run> [other=<pack>:<walk>+<walk>..] [minutes=<n>] [new=<bends | notie | bends+notie>]"; exit 1; }
    node scan/tools/tune-r2.mjs get got-was "graph-$GR.tar" > /dev/null || { echo "VOID: the control $GR kept no graph: nothing to judge by, nothing run."; exit 1; }; tar -xf "got-was/graph-$GR.tar" -C got-was
 +  # (new=xfeat: the light matcher beside SIFT where a place has been named: its weights, and the word proved on a made-up yard with a stand-in for it, before anything else is fetched)
