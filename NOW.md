@@ -1,3 +1,6 @@
+# 10:00 UTC 27 Dec
+notie measure pushed 65b4dbc8. S12 later nty2 (second lot, graph=lv20 new=notie) running, nty1 (first lot, graph=lv11, ten walks) queued; logs nty2.txt, nty1.txt. Read by TWIN-TUNING 6.75 (rule + ADDED BEFORE THE RUN), record, tell the owner, then build the cure it names.
+
 # Where the core session is (its own notes; times UTC)
 Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S=/tmp/claude-0/s/403355641628/scratchpad.
 
