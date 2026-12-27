@@ -1993,7 +1993,7 @@ AS BUILT (match_trial.py, S12 task `match`; written 2026-12-27 BEFORE ANY RUN ON
   - ALREADY KNOWN TO BE WEAK: on the first lot 98% of the walking is near a tie before anything is done, so only the quarter of its 89 spots can fail bar 4 there; and its ties may be too few for bar 2, which is then NOT TOLD.
 MADE-UP YARD (HARD, of the code only): SIFT through the new door is SIFT to the bit; no tie in 2,929 pairs that cannot be of one place, for any of them; every tie of the untied spots within 4 ft. photo_ties.py asks another matcher only where match_trial.py put one: the laying, `later` and `photos` gave the same lines and files before and after.
 
-RESULT, SECOND LOT (mt2, 52135351144, 2026-12-27, 130 min on a free runner; HARD; the first lot, mt1, not yet run when this was written):
+RESULT, SECOND LOT (mt2, 52135351144, 2026-12-27, 130 min on a free runner; HARD; the first lot, mt1, was not yet run when this was written; it is below):
 | of 1,174 pairs of the 395 untied spots that are not ALONE | SIFT | XFeat | ALIKED | DISK |
 |---|---|---|---|---|
 | 1. ties in 3,000 pairs that cannot be of one place | 0 | 0 | 0 | 0 |
@@ -2007,6 +2007,21 @@ RESULT, SECOND LOT (mt2, 52135351144, 2026-12-27, 130 min on a free runner; HARD
 SO THE VIEW WAS THERE AND SIFT WAS WHAT FAILED: 6.75's "asked, no match" is the matcher's, on this lot. A tie is worked out from the two photos and their depth with no word of where the control has the walk (photo_ties.py between), so 188 of 191 landing within 4 ft is not by its making. The days between the walks (0 to 6) make no difference to be seen.
 MIND: the untied spots are by their choosing where SIFT failed, so its 1% says nothing of SIFT elsewhere; "the control" is the laying by SIFT's ties and the corners, not a tape; all walks are of one week, leaf off, no snow. Bar 1 cannot see a matcher fooled by what repeats, and bar 2 found 3 wrong ties in 191.
 WHAT ONE NEW WALK WOULD ASK (worked out from the same times, not run): XFeat, a walk against four that stand, some 14,000 pairs: about 17 min of a four-core machine, and the marks of its photos some 10 s, which the phone could make. It grows with the walks that stand unless fewer pairs are asked. ALIKED the same way: about an hour.
+
+RESULT, FIRST LOT (mt1, 52135448479, 2026-12-27, 146 min on a free runner; HARD; five walks have a place by the control and are judged):
+| of 455 pairs of the 89 untied spots, none ALONE | SIFT | XFeat | ALIKED | DISK |
+|---|---|---|---|---|
+| 1. ties in 3,000 pairs that cannot be of one place | 0 | 0 | 0 | 0 |
+| 2. ties of untied spots within 4 ft of the control | 14 of 15 | 88 of 92 (96%) | 101 of 107 (94%) | 83 of 85 (98%) |
+| 3. of 300 pairs SIFT ties | 300 | 290, 0.6 in from SIFT's | 291, 0.4 in | 289, 0.4 in |
+| 4. untied spots tied; walking within 98 ft of a tie (98% before) | 20 (22%); 98% | 67 (75%); 100% | 71 (80%); 100% | 62 (70%); 100% |
+| ... of them not gained by SIFT on the same pairs | | 47 | 51 | 42 |
+| 5. the lot's pairs from both ends; those of the untied spots alone | 0.2 h; 0.1 | 1.6 h; 0.4 | 5.9 h; 1.4 | 7.0 h; 1.9 |
+| ms a photo; ms a pair (four processes) | 85; 8 | 22; 82 | 152; 306 | 719; 339 |
+| the rule on this lot | the yardstick | PASSES | PASSES (bar 5 by the untied spots alone) | PASSES (the same) |
+THE RULE ON BOTH LOTS: XFEAT PASSES ALL FIVE BARS ON BOTH AND GOES INTO `later` AS A WORD (6.79). ALIKED and DISK pass here and missed bar 5 on the second lot, so by the rule they do not go in; what they missed is time, not truth. DISK is the slowest and gains the least, so it has no case; ALIKED gains 335 spots to XFeat's 300 and 71 to 67, for three to four times the time.
+MIND, OF THIS LOT: bar 2, which I had feared would be NOT TOLD here, was told (92 ties). SIFT gains 20 of the 89 by the asking alone, 19 of them in one walk (1795807198787), so XFeat's own share is 47, just over half, not three quarters. Before anything is done 98% of the walking is near a tie, so what is gained here is more ties, not reach. XFeat's 4 wrong ties agree with none of the others, and all 4 are with a walk the control left where the corners had it: whether the tie or the control is off there is NOT KNOWN. Of pairs 3 days apart 3 of 5 ties were right, too few to say anything of days.
+WHAT ONE NEW WALK WOULD ASK HERE (worked out, not run): some 13,600 pairs a walk, about 19 min of a four-core machine by XFeat.
 
 ### 6.79 The light matcher (XFeat) beside SIFT in the look for a lost walk (written 2026-12-27, after the second lot's trial and BEFORE the first lot's was read; before it is built or run)
 IT IS RUN ONLY IF XFeat passes 6.78 on the first lot too. If bar 2 is NOT TOLD there for want of 30 ties and nothing else is missed, that is not a pass, and the owner is told so before anything more is done.
