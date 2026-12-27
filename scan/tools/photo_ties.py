@@ -367,7 +367,7 @@ def one(job):
     a, i, b, j = job; W, L, K = NOW["W"], NOW["L"], NOW["K"]; x, y = L[a][i], L[b][j]
     if x is None or y is None:
         return None
-    r, s = alike(root(x[1]), root(y[1]), K["ratio"])
+    r, s = NOW["match"](x, y) if "match" in NOW else alike(root(x[1]), root(y[1]), K["ratio"])      # (match: another matcher on trial, match_trial.py alone)
     if len(r) < K["least"]:
         return (len(r), None)
     cam = lambda w, k: (W[w]["C"][k], W[w]["R"][k], W[w]["lens"][k], W[w]["wh"][k].max())  # noqa: E731

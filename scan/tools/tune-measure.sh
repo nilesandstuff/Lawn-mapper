@@ -46,6 +46,8 @@
 #                         lot asked of this one, each of which must be refused. ask=: these alone looked for, among the same others (a lot too long for one go). Kept as later-<run>.tar (where each was put; private) new=bends: each walk put both ways by the same ties, stiff and bent by them (path_bend.py)
 #                         new=notie (2026-12-27): why a spot has no photo tie, lines NO TIE, two a walk and two for the lot; it places nothing and changes no verdict. By itself each walk is looked for one way and not two: a short run, and the pass rule is not told by it (other= tells it nothing, and is best left out).
 #                         Its pairs are at most 6 a photo and walk from both sides, 89,000 on the second lot and 227,000 on the first (most are had already): at 3,100 a minute, the slowest run so far, 30 and 75 min on top of what the whole bench took (143 and 93 min, both ways and with the other lot): within minutes=270 on either
+#   tune-measure.sh match graph=<control lay run> other=<another lot's pack>:<walk>[+<walk>..] [arms=<aliked | xfeat | disk>[+..]] [minutes=<n>] [selftest=yes]    ANOTHER MATCHER BETWEEN TWO WALKS' PHOTOS (match_trial.py, 2026-12-27, docs/TWIN-TUNING.md 6.78): the pairs of photos about a lost walk's
+#                         untied spots, pairs SIFT ties, and pairs that cannot be of one place (other= is needed for half of those), put to SIFT and to each arm; the rule's five bars for each. It places nothing. Fetched as later has it. One lot a run; arms= asks some of them: the pairs are the same whatever arms are asked. Kept as match-<run>.tar (private)
 #   tune-measure.sh lay start=live lose=<walk> was=<the same laying without it> new=join+photoplace[+bends]   (6.75's bar 5) that walk's place, laid file and corners taken away on this machine: is it found by its photos and laid, and how far does every walk then stand from where <was> has it
 #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
 #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
@@ -109,7 +111,13 @@ if [ "$WHAT" = photos ]; then
   node scan/tools/tune-r2.mjs put "ties-$RUN.npz"
   [ ${#PL[@]} -gt 0 ] && python -I scan/tools/tune_ties.py "ties-$RUN.npz" "${PL[@]}" 2>&1 | cut -c1-890; exit 0
 fi
-if [ "$WHAT" = later ]; then
+if [ "$WHAT" = match ]; then     # (its own words; the rest of them, and all that is fetched, are later's just below)
+  ARMS=aliked,xfeat,disk; MSELF=""; Q=(minutes=290); for w in "$@"; do case "$w" in arms=*) ARMS="${w#*=}"; ARMS="${ARMS//+/,}" ;; selftest=yes) MSELF=yes ;; graph=*|other=*|minutes=*) Q+=("$w") ;; *) echo "match: not a word it knows: $w"; exit 1 ;; esac; done; set -- "${Q[@]}"
+  [[ "$ARMS" =~ ^(aliked|xfeat|disk)(,(aliked|xfeat|disk))*$ ]] || { echo "arms=<aliked | xfeat | disk>[+..]"; exit 1; }
+  python -I scan/tools/match_trial.py fetch match-weights 2>&1 | tail -3 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "VOID: the weights could not be had: nothing run."; exit 1; }
+  if [ -n "$MSELF" ]; then python -I scan/tools/match_trial.py --selftest --weights match-weights > self.txt 2>&1 || { tail -3 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing run"; exit 1; }; cut -c1-890 self.txt; fi
+fi
+if [ "$WHAT" = later ] || [ "$WHAT" = match ]; then
   GR=""; OT=""; ASK=""; MIN=270; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; other=*) OT="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; minutes=*) MIN="${w#*=}" ;; new=bends|new=notie|new=bends+notie|new=notie+bends) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/,}" ;; selftest=yes) SELF=yes ;; *) echo "later: not a word it knows: $w"; exit 1 ;; esac; done
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GR" =~ ^[a-z0-9]{1,20}$ && "$MIN" =~ ^[0-9]{1,3}$ && "$ASK" =~ ^[0-9,]*$ && "$OT" =~ ^([0-9]+:[0-9]+(\+[0-9]+)*)?$ ]] || { echo "graph=<control lay run> [other=<pack>:<walk>+<walk>..] [minutes=<n>] [new=<bends | notie | bends+notie>]"; exit 1; }
   node scan/tools/tune-r2.mjs get got-was "graph-$GR.tar" > /dev/null || { echo "VOID: the control $GR kept no graph: nothing to judge by, nothing run."; exit 1; }; tar -xf "got-was/graph-$GR.tar" -C got-was
@@ -117,18 +125,28 @@ if [ "$WHAT" = later ]; then
   if [[ ",${TUNE_NEW:-}," == *,bends,* ]]; then python -I scan/tools/path_bend.py --selftest > self.txt 2>&1 || { tail -3 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing run"; exit 1; }; cut -c1-890 self.txt; fi
   if [ -n "$SELF" ]; then python -I scan/tools/photo_place.py --selftest > self.txt 2>&1 || { tail -3 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing run"; exit 1; }; cut -c1-890 self.txt; fi
   ARGS=(); OTHERS="${OT#*:}"; [ -n "$OT" ] || OTHERS=""
+  # (match: a walk of this very lot among the other's would count true ties as fooled, and close a good matcher)
+  if [ "$WHAT" = match ] && [ -n "$OT" ]; then [ "${OT%%:*}" != "$PACK" ] || { echo "VOID: other= names this lot's own pack: nothing run."; exit 1; }
+    for W in ${OTHERS//+/ }; do if [[ ",$WALKS," == *",$W,"* ]] || [ -f "got-was/graph/graph-$W.json" ]; then echo "VOID: $W, named as another lot's, is a walk of this one: nothing run."; exit 1; fi; done; fi
   for WAY in walk other; do
     if [ $WAY = walk ]; then P="$PACK"; L="${WALKS//,/ }"; else P="${OT%%:*}"; L="${OTHERS//+/ }"; fi; [ -n "$L" ] || continue
     # (NO PICTURES IS NOT A REFUSAL: with the other lot's pack missing every walk of it was "refused, rightly" and the bench passed, 2026-12-26)
     node scan/tools/study-r2.mjs get "$P" pack | tail -1; mkdir -p "pics-$WAY"; cat pack/study-pack-* 2> /dev/null | tar -xf - -C "pics-$WAY" --wildcards '*/key-*.jpg' 2> /dev/null || { echo "VOID: the pack named for $([ $WAY = walk ] && echo "this lot" || echo "the other lot") could not be had or read: nothing run."; exit 1; }; rm -rf pack
     for W in $L; do
-      node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null || exit 1; cat got/raw-$W.tar.* | tar -xf -; rm -rf got; python -I scan/tools/trail_start.py blind "raw-$W" || exit 1
+      C=0; node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null || C=1; if [ "$WHAT" = match ] && ! ls got/raw-$W.tar.* > /dev/null 2>&1; then echo "VOID: walk $W could not be had from the bucket: nothing run."; exit 1; fi; [ "$C" = 0 ] || exit 1; cat got/raw-$W.tar.* | tar -xf -; rm -rf got; python -I scan/tools/trail_start.py blind "raw-$W" || exit 1
       G="mend-$W"; if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null; then tar -xf "got/mend-$W.tar"; rm -rf got; else G="-"; echo "  $W: no mended depth"; fi
       I=$(ls -d "pics-$WAY"/m*-"$W" 2> /dev/null | head -1); [ -n "$I" ] && ls "$I"/key-*.jpg > /dev/null 2>&1 || { echo "VOID: $W has no pictures in that pack: nothing run."; exit 1; }; ARGS+=("--$WAY" "raw-$W" "$I" "$G")
       if [ $WAY = walk ]; then if [ -f "got-was/graph/graph-$W.json" ]; then mkdir -p "plan-was/$W"; cp "got-was/graph/graph-$W.json" "plan-was/$W/onref.json"; else echo "  $W: the control $GR has no place for it: asked, and not judged"; fi; fi
     done
   done; mkdir -p plan-was
   echo "=============================================================="
+  if [ "$WHAT" = match ]; then
+    [ -n "$OT" ] || echo "NO WALK OF ANOTHER LOT (other=): half of the pairs that cannot be of one place are lacking, and bar 1 of the rule is not told."
+    # (it ends itself by minutes=; should it hang all the same, it is ended while there is still time to keep what is done; line by line, so that the last matcher's bars are not lost with it)
+    END=$((10#$MIN + 25)); [ "$END" -le 315 ] || END=315
+    timeout -k 60 "${END}m" python -I scan/tools/match_trial.py trial plan-was match-work "${ARGS[@]}" --weights match-weights --arms "$ARMS" --minutes "$MIN" 2>&1 | stdbuf -oL cut -c1-890; C="${PIPESTATUS[0]}"; [ "$C" = 0 ] || echo "VOID: THE TRIAL DID NOT FINISH (what is above stands for the arms it names)."
+    rm -rf match-work/trails; tar -cf "match-$RUN.tar" match-work; node scan/tools/tune-r2.mjs put "match-$RUN.tar"; exit "$C"
+  fi
   [ -n "$OT" ] || echo "NO WALK OF ANOTHER LOT IS ASKED (other=): bar b of the rule is not told by this run."
   # (the bars of docs/TWIN-TUNING.md 6.75, by the lot and not by a word: nobody chooses them with the numbers in hand)
   BARS=12,24,24; [[ ",$FIVE," == *",${WALKS%%,*},"* ]] && BARS=8,15,15
