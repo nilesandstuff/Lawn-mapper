@@ -479,10 +479,10 @@ index 1bae6251..2aa8bea1 100644
              if not new:                                    # each passes by itself: do they two by two?
 diff --git a/scan/tools/path_bend.py b/scan/tools/path_bend.py
 new file mode 100644
-index 00000000..60603803
+index 00000000..ae4417a0
 --- /dev/null
 +++ b/scan/tools/path_bend.py
-@@ -0,0 +1,321 @@
+@@ -0,0 +1,326 @@
 +#!/usr/bin/env python3
 +"""A WALK LAID WHOLE, THEN BENT BY ITS TIES AS MUCH AS A PHONE WANDERS AND NO MORE (core session, 2026-12-26; docs/TWIN-TUNING.md 6.75, WHAT FOLLOWS; photo_place.py's word bends, OFF).
 +
@@ -524,6 +524,7 @@ index 00000000..60603803
 +GATE = 2.5                      # times what the path and the tie are unsure by (photo_ties.py jury's)
 +MIND = .5                       # m: bunches so near one another are of one mind (second_look.py MIND); and nearer the path than this no tie is kept out
 +ACROSS = 13.7                   # m, 45 ft: one thing alike or moved is taken to be no wider (second_look.py WIDE: two bunches at each of two places so far apart)
++OTHER = .5                      # another reading with so great a share of a group's spells is set against the whole of it (trail_start.py OTHER, the vote's bar on another place)
 +NEAR_S = 15.                    # s: a tie so near a moment speaks of it (a phone wanders 2.5 in and half a degree in that time)
 +GIVE = 9.                       # a tie so many times its own doubt off, squared, has a quarter of its say (walk_graph.py's photo ties)
 +ROUNDS, TURNS = 60, 8           # only stops: of letting ties in, and of one solve
@@ -624,7 +625,7 @@ index 00000000..60603803
 +        """WHICH TIES A PATH THAT WANDERS AS PHONES DO COULD NOT HAVE COME TO from those beside them (as photo_ties.py jury asks the ties of two walks; here of all the walks that stand together). Each bunch says where the phone was. Two of them near in time agree, or say places
 +        the phone could not have been at one after the other. Those that agree hand on hand are one group, however far it bends as it goes: so a true bend is one, and what a thing like another says, which begins and ends with a leap, is a group of its own. The group most is said
 +        against goes first, by the spells it holds, and the rest are asked again. out: ties that are out already, and have no say. -> the ties barred"""
-+        s.of, s.groups, bar = np.full(len(out), -1), (0, 0), np.zeros(len(out), bool); on = np.flatnonzero(~out)
++        s.of, s.groups, s.against, s.spells, bar = np.full(len(out), -1), (0, 0), np.zeros((0, 0), bool), np.zeros(0), np.zeros(len(out), bool); on = np.flatnonzero(~out)
 +        if not len(on):
 +            return bar
 +        T = {k: v[on] for k, v in s.T.items()}; u, b = np.unique(T["bunch"], return_inverse=True); b = b.ravel(); n = len(u); t, th, p, at, var, vq, owe, sd = (np.zeros((n, k)) if k > 1 else np.zeros(n) for k in (1, 1, 2, 2, 1, 1, 1, 1))
@@ -636,7 +637,7 @@ index 00000000..60603803
 +        g = np.arange(n)
 +        for i, j in np.argwhere(np.triu(yes)):
 +            a, c = g[i], g[j]; g[g == c] = a
-+        g = np.unique(g, return_inverse=True)[1].ravel(); k = g.max() + 1; sp = [np.unique(np.floor(t[g == x] / SPELL)) for x in range(k)]; big = np.array([len(x) + (g == i).sum() / 1e3 for i, x in enumerate(sp)]); A = np.zeros((k, k), bool); i, j = np.nonzero(no); A[g[i], g[j]] = True; np.fill_diagonal(A, False); inn = np.ones(k, bool)
++        g = np.unique(g, return_inverse=True)[1].ravel(); k = g.max() + 1; sp = [np.unique(np.floor(t[g == x] / SPELL)) for x in range(k)]; big = np.array([len(x) + (g == i).sum() / 1e3 for i, x in enumerate(sp)]); A = np.zeros((k, k), bool); i, j = np.nonzero(no); A[g[i], g[j]] = True; np.fill_diagonal(A, False); inn = np.ones(k, bool); s.against, s.spells = A, np.array([len(x) for x in sp])
 +        while True:
 +            v = np.where(inn, (A & inn) @ big - big, -1); x = int(v.argmax())
 +            if v[x] <= 0 or not (A[x] & inn).any():
@@ -644,43 +645,47 @@ index 00000000..60603803
 +            inn[x] = False
 +        s.groups, s.of[on], bar[on] = (k, int((~inn).sum())), g[b], ~inn[g][b]; return bar
 +
-+    def lean(s, out):
-+        """WHAT WOULD MOVE IT IF ONE THING WERE OTHERWISE, moment by moment: doubt like any other, and never less for being asked often. out: the ties of walks not believed.
-+          - WITHOUT ONE WALK that ties it, for a walk may stand feet wrong and say it is sure to an inch; WITHOUT ONE THING, a group of ties (jury) that lie within ACROSS of one another: it may have been moved, or be one like it. The ties are then judged afresh (grown): what was out only because that one spoke against it comes in.
++    def lean(s):
++        """WHAT WOULD MOVE IT IF ONE THING WERE OTHERWISE, moment by moment: doubt like any other, and never less for being asked often.
++          - WITHOUT ONE WALK that ties it, for a walk may stand feet wrong and say it is sure to an inch; WITHOUT ONE THING, a group of ties (jury) that lie within ACROSS of one another: it may have been moved, or be one like it. The ties are then judged afresh (settle): what was out only because that one spoke against it comes in, a walk not believed on the word of one other too. (One that two others spoke against stays out.)
 +          - WITH WHAT WAS LEFT OUT BELIEVED, in place of the ties beside it: a group of two spells or more, or a walk that was refuted. Which of two that say different places is right the path cannot tell by which it came to first.
 +        What has others about it, of one mind with it, moves nothing. Where nothing is left without it there is nothing to set beside it: that is `one` and the bars whoever asks has (photo_place.py bending). -> m at each node, the most of any"""
 +        T, on, x = s.T, s.on, s.x.copy(); keep, far = dict(s.__dict__), np.zeros(s.n); less, more = [on & (T["who"] == w) for w in np.unique(T["who"][on])], []
 +        for k in np.unique(s.of[on & (s.of >= 0)]):
 +            i = np.flatnonzero(on & (s.of == k)); less += [on & (s.of == k)] if not wide(T["X"][i], T["bunch"][i]) else []
 +        e, q = s.misses(); m = s.like(e, q, FAR); s.x = 0 * x; e, q = s.misses(); m |= s.like(e, q, FAR); m &= ~on      # (none that neither the stiff piece nor the bent path came near: a thing like another 12 ft along is no other reading of THIS place)
-+        for g in [m & (s.of == k) for k in np.unique(s.of[m])] + [m & (T["who"] == w) for w in s.no]:
-+            more += [g] if len(np.unique(s.spell[g])) > 1 else []
++        for g, k in [(m & (s.of == k), k) for k in np.unique(s.of[m])] + [(m & (T["who"] == w), -1) for w in s.no]:
++            if len(np.unique(T["bunch"][g])) > 1:
++                more += [on & (count(T["t"], T["t"], T["bunch"], g) == 0) & ~np.isin(s.of, np.flatnonzero(s.against[k] & (s.spells[k] >= OTHER * s.spells)) if k >= 0 else []) | g]
++        hard = np.isin(T["who"], [w for w, k in s.no.items() if k > 1])
 +        for g in less:
-+            s.x = 0 * x
-+            if s.let_in(s.jury(out | g) | out | g):
++            if s.settle(hard | g):
 +                far = np.maximum(far, np.linalg.norm(s.x[:, :2] - x[:, :2], axis=1))
 +        for g in more:
-+            s.x = x.copy(); s.solve(on & (count(T["t"], T["t"], T["bunch"], g) == 0) | g, False, firm=2); far = np.maximum(far, np.linalg.norm(s.x[:, :2] - x[:, :2], axis=1))
++            s.x = x.copy(); s.solve(g, False, firm=2); far = np.maximum(far, np.linalg.norm(s.x[:, :2] - x[:, :2], axis=1))
 +        s.__dict__.update(keep); s.x, s.lean_ = x, far
 +
 +    def refuted(s, bar):
-+        """THE WALK MOST SAID AGAINST, OR NONE: where a tie of another walk is let in near in time, are a walk's own bunches in, or out? One with two or more out, and more out than in, does not stand where it says: then it is not believed where it speaks alone either. -> who"""
++        """THE WALK MOST SAID AGAINST, OR NONE: where a tie of another walk is let in near in time, are a walk's own bunches in, or out? One with two or more out, and more out than in, does not stand where it says: then it is not believed where it speaks alone either. -> who, how many others say so"""
 +        T, k, best = s.T, ~bar, None
 +        for w in np.unique(T["who"][s.on]) if s.on.any() else ():
 +            m = k & (T["who"] == w); o = np.sort(T["t"][s.on & (T["who"] != w)]); i = np.searchsorted(o, T["t"][m] - NEAR_S), np.searchsorted(o, T["t"][m] + NEAR_S); beside = i[1] > i[0]; b, on = T["bunch"][m][beside], s.near[m][beside]; yes = len(np.unique(b[on])); no = len(np.setdiff1d(b, b[on]))
 +            if no > max(1, yes) and (best is None or no - yes > best[0]):
-+                best = (no - yes, w)
-+        return best and best[1]
++                best = (no - yes, w, len(np.unique(T["who"][s.on & (count(T["t"], T["t"][m], T["bunch"][m], np.ones(m.sum(), bool)) > 0) & (T["who"] != w)])))
++        return best and best[1:]
++
++    def settle(s, out):
++        """From the stiff piece, by all ties but these: grown, and grown again without each walk not believed (s.no: how many others speak against each) -> whether it has a tie"""
++        s.no = {}
++        while True:
++            s.x = np.zeros((s.n, 3)); some = s.let_in(s.jury(out) | out); w = s.refuted(out)
++            if w is None or (out | (s.T["who"] == w[0])).all():
++                return some
++            s.no[int(w[0])] = w[1]; out = out | (s.T["who"] == w[0])
 +
 +    def grow(s):
 +        """-> itself, bent; s.on: the ties let in; s.near: those that lie near it, let in or not; s.rounds; s.no: the walks not believed"""
-+        out, x = np.zeros(len(s.T["t"]), bool), s.x.copy(); s.no = []
-+        while True:
-+            s.x = x.copy(); s.let_in(s.jury(out) | out); w = s.refuted(out)
-+            if w is None or (out | (s.T["who"] == w)).all():
-+                break
-+            s.no.append(int(w)); out |= s.T["who"] == w
-+        s.lean(out); return s
++        s.settle(np.zeros(len(s.T["t"]), bool)); s.lean(); return s
 +
 +    def like(s, e, q, far):
 +        return (np.linalg.norm(e, axis=1) < far) & (np.abs(np.degrees(q)) < TURN)
