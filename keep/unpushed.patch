@@ -102,7 +102,7 @@ index 80334ae9..16813133 100644
          return (len(r), None)
      cam = lambda w, k: (W[w]["C"][k], W[w]["R"][k], W[w]["lens"][k], W[w]["wh"][k].max())  # noqa: E731
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 56391d3b..46c7fac0 100755
+index 56391d3b..e4382afb 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -46,6 +46,8 @@
@@ -142,7 +142,7 @@ index 56391d3b..46c7fac0 100755
      node scan/tools/study-r2.mjs get "$P" pack | tail -1; mkdir -p "pics-$WAY"; cat pack/study-pack-* 2> /dev/null | tar -xf - -C "pics-$WAY" --wildcards '*/key-*.jpg' 2> /dev/null || { echo "VOID: the pack named for $([ $WAY = walk ] && echo "this lot" || echo "the other lot") could not be had or read: nothing run."; exit 1; }; rm -rf pack
      for W in $L; do
 -      node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null || exit 1; cat got/raw-$W.tar.* | tar -xf -; rm -rf got; python -I scan/tools/trail_start.py blind "raw-$W" || exit 1
-+      node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null || exit 1; [ "$WHAT" != match ] || ls got/raw-$W.tar.* > /dev/null 2>&1 || { echo "VOID: walk $W is not in the bucket: nothing run."; exit 1; }; cat got/raw-$W.tar.* | tar -xf -; rm -rf got; python -I scan/tools/trail_start.py blind "raw-$W" || exit 1
++      C=0; node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null || C=1; if [ "$WHAT" = match ] && ! ls got/raw-$W.tar.* > /dev/null 2>&1; then echo "VOID: walk $W could not be had from the bucket: nothing run."; exit 1; fi; [ "$C" = 0 ] || exit 1; cat got/raw-$W.tar.* | tar -xf -; rm -rf got; python -I scan/tools/trail_start.py blind "raw-$W" || exit 1
        G="mend-$W"; if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null; then tar -xf "got/mend-$W.tar"; rm -rf got; else G="-"; echo "  $W: no mended depth"; fi
        I=$(ls -d "pics-$WAY"/m*-"$W" 2> /dev/null | head -1); [ -n "$I" ] && ls "$I"/key-*.jpg > /dev/null 2>&1 || { echo "VOID: $W has no pictures in that pack: nothing run."; exit 1; }; ARGS+=("--$WAY" "raw-$W" "$I" "$G")
        if [ $WAY = walk ]; then if [ -f "got-was/graph/graph-$W.json" ]; then mkdir -p "plan-was/$W"; cp "got-was/graph/graph-$W.json" "plan-was/$W/onref.json"; else echo "  $W: the control $GR has no place for it: asked, and not judged"; fi; fi
