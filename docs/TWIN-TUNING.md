@@ -1993,6 +1993,21 @@ AS BUILT (match_trial.py, S12 task `match`; written 2026-12-27 BEFORE ANY RUN ON
   - ALREADY KNOWN TO BE WEAK: on the first lot 98% of the walking is near a tie before anything is done, so only the quarter of its 89 spots can fail bar 4 there; and its ties may be too few for bar 2, which is then NOT TOLD.
 MADE-UP YARD (HARD, of the code only): SIFT through the new door is SIFT to the bit; no tie in 2,929 pairs that cannot be of one place, for any of them; every tie of the untied spots within 4 ft. photo_ties.py asks another matcher only where match_trial.py put one: the laying, `later` and `photos` gave the same lines and files before and after.
 
+RESULT, SECOND LOT (mt2, 52135351144, 2026-12-27, 130 min on a free runner; HARD; the first lot, mt1, not yet run when this was written):
+| of 1,174 pairs of the 395 untied spots that are not ALONE | SIFT | XFeat | ALIKED | DISK |
+|---|---|---|---|---|
+| 1. ties in 3,000 pairs that cannot be of one place | 0 | 0 | 0 | 0 |
+| 2. ties of untied spots within 4 ft of the control | 2 of 2 | 188 of 191 | 257 of 260 | 196 of 196 |
+| 3. of 300 pairs SIFT ties | 300 | 293, 0.3 in from SIFT's | 297, 0.3 in | 289, 0.3 in |
+| 4. untied spots tied; walking within 98 ft of a tie (65% before) | 5 (1%); 65% | 300 (76%); 94% | 335 (85%); 96% | 255 (65%); 94% |
+| ... of them not gained by SIFT on the same pairs | | 295 | 330 | 250 |
+| 5. the lot's pairs from both ends; those of the untied spots alone | 0.2 h; 0.1 | 1.4 h; 0.6 | 5.0 h; 2.1 | 6.8 h; 3.1 |
+| ms a photo; ms a pair (four processes) | 79; 8 | 18; 73 | 160; 247 | 648; 316 |
+| the rule on this lot | the yardstick | PASSES | DOES NOT GO IN (bar 5) | DOES NOT GO IN (bar 5) |
+SO THE VIEW WAS THERE AND SIFT WAS WHAT FAILED: 6.75's "asked, no match" is the matcher's, on this lot. A tie is worked out from the two photos and their depth with no word of where the control has the walk (photo_ties.py between), so 188 of 191 landing within 4 ft is not by its making. The days between the walks (0 to 6) make no difference to be seen.
+MIND: the untied spots are by their choosing where SIFT failed, so its 1% says nothing of SIFT elsewhere; "the control" is the laying by SIFT's ties and the corners, not a tape; all walks are of one week, leaf off, no snow. Bar 1 cannot see a matcher fooled by what repeats, and bar 2 found 3 wrong ties in 191.
+WHAT ONE NEW WALK WOULD ASK (worked out from the same times, not run): XFeat, a walk against four that stand, some 14,000 pairs: about 17 min of a four-core machine, and the marks of its photos some 10 s, which the phone could make. It grows with the walks that stand unless fewer pairs are asked. ALIKED the same way: about an hour.
+
 ### 6.76 Do the lidar's roof corners stand outside the roof's? (2026-12-26)
 WHY: 6.74 found the first lot 1.2% too large by its corners, and SCAN-PLAN run 483 had two pairs of corners 0.5 to 1.2 ft longer by the lidar than on the photo, short pair and long alike: a fixed 5 to 7 in at each end would do it.
 MADE-UP ROOFS (HARD, of the code only; 14 x 9 m, 3 and 8 returns a square metre, 30 of each): lidar-marks.js puts a side 0 to 0.5 in out for a laser as thin as a thread. Given a beam 1 ft wide whose edge hits count as the roof's: 3.4 to 3.7 in out; 2 ft wide: 6.7 to 7.5. Where an edge hit answers from the roof AND the ground: 2 to 12 in IN. So the
