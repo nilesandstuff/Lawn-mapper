@@ -535,7 +535,7 @@ index 1bae6251..84843581 100644
  
 diff --git a/scan/tools/path_bend.py b/scan/tools/path_bend.py
 new file mode 100644
-index 00000000..ae4417a0
+index 00000000..2ca4e84e
 --- /dev/null
 +++ b/scan/tools/path_bend.py
 @@ -0,0 +1,326 @@
@@ -680,8 +680,8 @@ index 00000000..ae4417a0
 +    def jury(s, out):
 +        """WHICH TIES A PATH THAT WANDERS AS PHONES DO COULD NOT HAVE COME TO from those beside them (as photo_ties.py jury asks the ties of two walks; here of all the walks that stand together). Each bunch says where the phone was. Two of them near in time agree, or say places
 +        the phone could not have been at one after the other. Those that agree hand on hand are one group, however far it bends as it goes: so a true bend is one, and what a thing like another says, which begins and ends with a leap, is a group of its own. The group most is said
-+        against goes first, by the spells it holds, and the rest are asked again. out: ties that are out already, and have no say. -> the ties barred"""
-+        s.of, s.groups, s.against, s.spells, bar = np.full(len(out), -1), (0, 0), np.zeros((0, 0), bool), np.zeros(0), np.zeros(len(out), bool); on = np.flatnonzero(~out)
++        against goes first, by the spells it holds, and the rest are asked again. (s.apart: which groups say places no phone could have been at one after the other however long lay between: too long a word to be thrown out by, and doubt for lean.) out: ties that are out already, and have no say. -> the ties barred"""
++        s.of, s.groups, s.apart, s.spells, bar = np.full(len(out), -1), (0, 0), np.zeros((0, 0), bool), np.zeros(0), np.zeros(len(out), bool); on = np.flatnonzero(~out)
 +        if not len(on):
 +            return bar
 +        T = {k: v[on] for k, v in s.T.items()}; u, b = np.unique(T["bunch"], return_inverse=True); b = b.ravel(); n = len(u); t, th, p, at, var, vq, owe, sd = (np.zeros((n, k)) if k > 1 else np.zeros(n) for k in (1, 1, 2, 2, 1, 1, 1, 1))
@@ -693,7 +693,7 @@ index 00000000..ae4417a0
 +        g = np.arange(n)
 +        for i, j in np.argwhere(np.triu(yes)):
 +            a, c = g[i], g[j]; g[g == c] = a
-+        g = np.unique(g, return_inverse=True)[1].ravel(); k = g.max() + 1; sp = [np.unique(np.floor(t[g == x] / SPELL)) for x in range(k)]; big = np.array([len(x) + (g == i).sum() / 1e3 for i, x in enumerate(sp)]); A = np.zeros((k, k), bool); i, j = np.nonzero(no); A[g[i], g[j]] = True; np.fill_diagonal(A, False); inn = np.ones(k, bool); s.against, s.spells = A, np.array([len(x) for x in sp])
++        g = np.unique(g, return_inverse=True)[1].ravel(); k = g.max() + 1; sp = [np.unique(np.floor(t[g == x] / SPELL)) for x in range(k)]; big = np.array([len(x) + (g == i).sum() / 1e3 for i, x in enumerate(sp)]); A = np.zeros((k, k), bool); i, j = np.nonzero(no); A[g[i], g[j]] = True; np.fill_diagonal(A, False); inn = np.ones(k, bool); s.apart, s.spells = np.zeros((k, k), bool), np.array([len(x) for x in sp]); i, j = np.nonzero(e > 1.5 * far); s.apart[g[i], g[j]] = True
 +        while True:
 +            v = np.where(inn, (A & inn) @ big - big, -1); x = int(v.argmax())
 +            if v[x] <= 0 or not (A[x] & inn).any():
@@ -703,16 +703,16 @@ index 00000000..ae4417a0
 +
 +    def lean(s):
 +        """WHAT WOULD MOVE IT IF ONE THING WERE OTHERWISE, moment by moment: doubt like any other, and never less for being asked often.
-+          - WITHOUT ONE WALK that ties it, for a walk may stand feet wrong and say it is sure to an inch; WITHOUT ONE THING, a group of ties (jury) that lie within ACROSS of one another: it may have been moved, or be one like it. The ties are then judged afresh (settle): what was out only because that one spoke against it comes in, a walk not believed on the word of one other too. (One that two others spoke against stays out.)
++          - WITHOUT ONE WALK that ties it, for a walk may stand feet wrong and say it is sure to an inch; WITHOUT ONE THING, a group of ties (jury) that lie within ACROSS of one another: it may have been moved, or be one like it; and without a wider one that groups of as many spells stand apart from. The ties are then judged afresh (settle): what was out only because that one spoke against it comes in, a walk not believed on the word of one other too. (One that two others spoke against stays out.)
 +          - WITH WHAT WAS LEFT OUT BELIEVED, in place of the ties beside it: a group of two spells or more, or a walk that was refuted. Which of two that say different places is right the path cannot tell by which it came to first.
 +        What has others about it, of one mind with it, moves nothing. Where nothing is left without it there is nothing to set beside it: that is `one` and the bars whoever asks has (photo_place.py bending). -> m at each node, the most of any"""
 +        T, on, x = s.T, s.on, s.x.copy(); keep, far = dict(s.__dict__), np.zeros(s.n); less, more = [on & (T["who"] == w) for w in np.unique(T["who"][on])], []
 +        for k in np.unique(s.of[on & (s.of >= 0)]):
-+            i = np.flatnonzero(on & (s.of == k)); less += [on & (s.of == k)] if not wide(T["X"][i], T["bunch"][i]) else []
++            i = np.flatnonzero(on & (s.of == k)); less += [on & (s.of == k)] if not wide(T["X"][i], T["bunch"][i]) or s.apart[k] @ s.spells >= s.spells[k] else []
 +        e, q = s.misses(); m = s.like(e, q, FAR); s.x = 0 * x; e, q = s.misses(); m |= s.like(e, q, FAR); m &= ~on      # (none that neither the stiff piece nor the bent path came near: a thing like another 12 ft along is no other reading of THIS place)
 +        for g, k in [(m & (s.of == k), k) for k in np.unique(s.of[m])] + [(m & (T["who"] == w), -1) for w in s.no]:
 +            if len(np.unique(T["bunch"][g])) > 1:
-+                more += [on & (count(T["t"], T["t"], T["bunch"], g) == 0) & ~np.isin(s.of, np.flatnonzero(s.against[k] & (s.spells[k] >= OTHER * s.spells)) if k >= 0 else []) | g]
++                more += [on & (count(T["t"], T["t"], T["bunch"], g) == 0) & ~np.isin(s.of, np.flatnonzero(s.apart[k] & (s.spells[k] >= OTHER * s.spells)) if k >= 0 else []) | g]
 +        hard = np.isin(T["who"], [w for w, k in s.no.items() if k > 1])
 +        for g in less:
 +            if s.settle(hard | g):
