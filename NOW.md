@@ -1,3 +1,9 @@
+# NOW (2026-12-27 16:20 UTC)
+RUNNING: S12 match mt2 = 52135351144 (second lot, graph=lv20), then mt1 = 52135448479 (first lot, graph=lv11), pending behind it. Logs to mt2.txt, mt1.txt; waits die at 2 h: w.sh <id> again.
+Read by docs/TWIN-TUNING.md 6.78 (rule and AS BUILT); last line first, then bar 4's bracket (SIFT's own gain), bar 2's wrong ties, bar 5.
+All five on both lots -> a word in `later` beside SIFT. If the gain is SIFT's as well: the asking, not the matcher. Record in 6.78, tell the owner.
+Pushed: a53df650 (default branch). Nothing uncommitted.
+
 # 12:15 UTC 27 Dec
 nty1 read and recorded in 6.75: first lot not the asking either; photos reach 98%, bars/doubt keep it out. Waiting on workflow learned-matcher-trial (6.78), then review, commit from wt (rebase first), run S12 match on both lots.
 
