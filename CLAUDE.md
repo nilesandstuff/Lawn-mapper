@@ -457,6 +457,11 @@ ADDED TO THE ROADMAP BY THE OWNER, 2026-11-22 ("fit this in whenever and however
     need to do to diagnose and gather info for development". So: a heavy way may be tried and used here, and is not
     turned down for its cost alone; but a step that goes into the live map has what it costs PER NEW WALK written
     beside its result (time, and which part the phone could do), with that 10 cents beside it.
+    AND THE 10 CENTS IS NOT A LIMIT (the owner, the same day): "the 10 cents number was absolutely just a ballpark.
+    Ultimately, the performance of the app is the most important thing... So if we find that budget just needs to be
+    higher to avoid sacrifices, we can do that. Our [or] we could make different tiers that could be funded by in-app
+    purchases... I want this to be free or cheap for the end user, but more important is that it works well." So the
+    cost is told beside a result for the owner to weigh; a better map is not given up for it without asking.
 
 "However you accomplish all of that is up to you, work through it in the order that makes sense to you and you can
 prioritize the more feasible things if you get stuck on the harder ones." Where the work stands against each line of
