@@ -1,0 +1,55 @@
+diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
+index 5fa9e863..a2530f8f 100644
+--- a/scan/tools/photo_place.py
++++ b/scan/tools/photo_place.py
+@@ -474,12 +474,12 @@ def partners(H, was, **bars):
+     C, R = lie(w, *placed(was, np.interp(w["t"], W["t"], W["odo"])), H["size"]); me = hide({**w, "place": C, "way": R[:, :, 2]}, i); return [(int(j), b, int(u)) for b in sorted(H["where"]) for _, j, _, u in PT.pairs_of([me, hide(shots.W[b], b)], {**shots.K, "own": 0, "wide": 0, **bars})]
+ 
+ 
+-def no_tie(H, got, T, raw, was, say=say):
++def no_tie(H, got, T, raw, was, say=say, sets=False):
+     """WHY A SPOT HAS NO TIE (the word notie; the rule was written before this, docs/TWIN-TUNING.md 6.75). Asked straight after ask(), of what was asked in that look alone (shots.saw). Judged are all the spots 10 ft apart the control moved itself, those in stretches with no place too, that have no agreeing tie within NEAR_S in their own stretch (as along: what
+     lies beyond a loss of its place says nothing of this side of it). AGREEING is, in a stretch that has a place, with the place the look found for it, as a stiff piece; IN ONE THAT HAS NONE, WITH THE CONTROL'S, moment by moment. What would be tied were all asked, and the walking within REACH of a tie before and after, are by the control's place everywhere.
+     Then its partners not asked yet are asked, and the same sieves let them through (doubt, depths, jury). Nothing stays of it: the look's ties, its purse and what it had asked are put back. Only the answers are kept (known), and an answer is of two photos as the phone took them, whoever asks: it saves time and changes none.
+     SAID BESIDE THE RULE'S COUNTS, and not part of it: how many of those that would be tied had such a tie (one by the control's place) before anything more was asked, so that the place is what is off there and not the asking; how many lie in stretches with no place, which the cure the rule names does not ask; and what is left (mend). NOT ASKED is not only the purse
+-    running out (AT_PLACE): the look picks six from the lost photo's side alone and the rule from both, so of a stretch asked in full, at its right place, a spot in seven to one in three still falls under half (it then has 30 to 46% of its pairs, in made-up yards); hence the middle one's share, and how many have none. -> counts, or None: nothing to judge"""
++    running out (AT_PLACE): the look picks six from the lost photo's side alone and the rule from both, so of a stretch asked in full, at its right place, a spot in seven to one in three still falls under half (it then has 30 to 46% of its pairs, in made-up yards); hence the middle one's share, and how many have none. sets: which spots, and the pairs they should have had, nothing asked and nothing said (match_trial.py). -> counts, or None: nothing to judge"""
+     t0 = time.time(); P, i, at, G, shots = H["P"], H["lost"], H["at"], H["size"], H["shots"]; W, w = P[i], shots.raw[i]; first, _, _ = TS.numbered(P); odo, X, _ = TS.moments(raw); have = os.path.exists(os.path.join(was, "onref.json"))
+     k = np.isfinite(PL.put(was, odo, X)).all(1) & ~PL.left_at(was, odo) if have else np.zeros(len(odo), bool)
+     if not k.any():
+@@ -487,17 +487,19 @@ def no_tie(H, got, T, raw, was, say=say):
+     odo = odo[k]; now = np.interp(odo, W["odo"], W["t"]); part = W["part"][np.abs(W["odo"][:, None] - odo).argmin(0)] + first[i]
+ 
+     def ties(T):
+-        """Its ties with those that stand: its stretch, s, metres walked, whether each agrees with the place (above), and with the control's"""
+-        out = [np.zeros((0, 5))]
++        """Its ties with those that stand: its stretch, s, metres walked, whether each agrees with the place (above), and with the control's; then for match_trial.py: fresh, the other's stretch and s, how far it says from the control's place (2, phones' metres) and turn, its bunch"""
++        out = [np.zeros((0, 12))]
+         for p in np.unique(W["part"]) + first[i]:
+             q = TS.sides(T, p, at)
+             if q is not None:                               # (they lie in the phones' metres, and the control's file in the map's)
+-                a, b = TS.rows(T, p, at); t = np.r_[T["ta"][a], T["tb"][b]]; o = np.interp(t, W["t"], W["odo"]); m = placed(was, o)[0]; his = TS.agrees(q[0] * m[:, 3:4] / G, q[1], q[2], m[:, 0], m[:, 1:3] / G); M = got.get(int(p)); out.append(np.c_[np.full(len(t), p), t, o, his if M is None else TS.agrees(q[0] * M[3], q[1], q[2], M[0], np.array(M[1:3])), his])
++                a, b = TS.rows(T, p, at); t = np.r_[T["ta"][a], T["tb"][b]]; o = np.interp(t, W["t"], W["odo"]); m = placed(was, o)[0]; his = TS.agrees(q[0] * m[:, 3:4] / G, q[1], q[2], m[:, 0], m[:, 1:3] / G); M = got.get(int(p)); out.append(np.c_[np.full(len(t), p), t, o, his if M is None else TS.agrees(q[0] * M[3], q[1], q[2], M[0], np.array(M[1:3])), his, np.r_[T["fresh"][a], T["fresh"][b]], np.r_[T["pb"][a], T["pa"][b]], np.r_[T["tb"][a], T["ta"][b]], q[1] - spin(q[0] * m[:, 3:4] / G, m[:, 0]) - m[:, 1:3] / G, wrap(q[2] - m[:, 0]), q[3]])
+         return np.concatenate(out)
+     tied = lambda Z: ((Z[:, 0] == part[:, None]) & (np.abs(Z[:, 1] - now[:, None]) < NEAR_S)).any(1); within = lambda Z: ((Z[:, 0] == part[:, None]) & (np.abs(Z[:, 2] - odo[:, None]) <= REACH)).any(1)  # noqa: E731
+     old = ties(T); none = ~tied(old[old[:, 3] > 0]); near = (shots.part[i] == part[:, None]) & (np.abs(w["t"] - now[:, None]) < NEAR_S); of = lambda j: near @ np.bincount(np.array(j, int), minlength=len(w["t"]))      # noqa: E731  (of: how many of these pairs, by the lost walk's photo, each spot has)
+     name = lambda j, b, u: (i, j, b, u) if (i, j) < (b, u) else (b, u, i, j); Q = {name(*q): q[0] for q in partners(H, was)}; made = lambda y: isinstance((shots.known.get(y) or (0, None))[1], dict); asked = [y for y in Q if y in shots.saw]; new = sum(y not in shots.known for y in Q)  # noqa: E731
+     all_, some, tie = of(list(Q.values())), of([Q[y] for y in asked]), of([Q[y] for y in asked if made(y)]); wide = of([j for j, _, _ in partners(H, was, near=2 * shots.K["near"], facing=75., each=1)]); other = of([y[1] if y[0] == i else y[3] for y in shots.saw if i in (y[0], y[2]) and y not in Q and made(y)])
++    if sets:
++        return dict(n=len(odo), none=none, alone=none & (all_ == 0), at=now, part=part, near=near, pairs=Q, old=old, ties=ties, tied=tied, within=within)
+     alone = none & (all_ == 0); less = none & ~alone & (some < all_ / 2); thrown = none & ~alone & ~less & (tie > 0); not_ = none & ~alone & ~less & (tie == 0)
+     keep = shots.Z, shots.done, shots.left, shots.saw; shots.done, shots.left, shots.saw = set(shots.done), len(Q) + 1, set()
+     try:
+diff --git a/scan/tools/photo_ties.py b/scan/tools/photo_ties.py
+index 80334ae9..16813133 100644
+--- a/scan/tools/photo_ties.py
++++ b/scan/tools/photo_ties.py
+@@ -367,7 +367,7 @@ def one(job):
+     a, i, b, j = job; W, L, K = NOW["W"], NOW["L"], NOW["K"]; x, y = L[a][i], L[b][j]
+     if x is None or y is None:
+         return None
+-    r, s = alike(root(x[1]), root(y[1]), K["ratio"])
++    r, s = NOW["match"](x, y) if "match" in NOW else alike(root(x[1]), root(y[1]), K["ratio"])      # (match: another matcher on trial, match_trial.py alone)
+     if len(r) < K["least"]:
+         return (len(r), None)
+     cam = lambda w, k: (W[w]["C"][k], W[w]["R"][k], W[w]["lens"][k], W[w]["wh"][k].max())  # noqa: E731
