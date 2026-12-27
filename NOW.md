@@ -84,3 +84,4 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 52183363942	S12 later xf1	pending	44eab82c	2026-12-27T22:46:37Z
 52183278319	S12 later xf2	in_progress	44eab82c	2026-12-27T22:45:52Z
 read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to none of them' under bar b, OUT OF TIME, ill(). Pass on both -> teach lay-walks.sh/place the word, then bar 5. Fail by a,b,2,3,4 -> closed.
+23:19 UTC 12-27: OWNER WALKED THE SECOND LOT AGAIN (roof edges, late light). Its S4 = 52184831626 (log /tmp/claude-0/s/403355641628/scratchpad/s4new.txt). RULES in 6.80 written before reading it: A update told, B eaves with N, C inside-by-walls with N, D N lost on purpose ONLY after xf2+xf1 read. Do not run later/match on N before.
