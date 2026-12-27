@@ -1,3 +1,6 @@
+# 12:15 UTC 27 Dec
+nty1 read and recorded in 6.75: first lot not the asking either; photos reach 98%, bars/doubt keep it out. Waiting on workflow learned-matcher-trial (6.78), then review, commit from wt (rebase first), run S12 match on both lots.
+
 # 11:20 UTC 27 Dec
 nty2 read: MIXED, not the asking (4%); recorded in 6.75. New 6.78: learned matcher trial, rule written before build. Workflow learned-matcher-trial builds match_trial.py in wt (do not commit from wt meanwhile; docs from the main checkout). nty1 (first lot) running, log nty1.txt.
 
