@@ -1963,6 +1963,22 @@ the walking before, 70% then, over the 60 asked), but the lot was over 60 before
 past a tree), and whether the control's own place is right there (it is judged within 4 ft).
 NOT DONE: a walk found and not laid is looked for afresh at every update of its map, up to an hour. A walk marked `none` before this is not taken up again until PLACE_RULE is counted up or the map is asked to pool anew. What bends all the standing walks alike can still pass as the lost walk's own size, now only from 3% on.
 
+### 6.78 Photos of two walks matched by a learned matcher (written 2026-12-27 before it is built or run)
+WHY: 6.75's measure on the second lot: photos of the standing walks lie near nine in ten of a lost walk's untied spots, all their pairs were compared, and SIFT made nothing of them. SIFT is the only matcher ever tried between two walks here. The owner, 2026-12-25: the shape matching between walks "is weaker than it could be... Especially for the eventual live-placing AR."
+WHAT IS CHANGED, AND NOTHING ELSE: which marks a photo has and which of them match (photo_ties.py marks and alike). The depth at a mark, the turn and shift (between), the bars on a tie, the doubt, the depths' word, the jury: as they are.
+THE MATCHERS: only such as could go live. Code and weights both under a licence that allows it, read at their source and written here: LightGlue with ALIKED's marks, LightGlue with DISK's, XFeat (small enough for a phone, if it holds). Not SuperPoint's weights (not for commercial use). No model that brings its own code to run; weights fetched by a fixed address, held to
+a fixed sha256, opened as numbers only. A free GitHub runner, no paid machine.
+THE TRIAL (S12 task `match`, both lots; it places nothing): (U) the pairs of every spot 6.75's measure calls untied, the lost walk lying where the control has it, up to 12 pairs a spot, the nearest first; (T) pairs SIFT does tie, 300 a lot by lot; (X) pairs that cannot be of one place: photos of this lot against the other lot's, 1,500, and photos of this lot 100 ft or more apart, 1,500.
+SIFT itself is an arm on the very same pairs.
+RULE, for each matcher, both lots:
+  1. NOT FOOLED: of X no more than 3 ties in the 3,000 of a lot, or no more than SIFT's own count there if that is more.
+  2. TRUE: of its ties in U, 9 in 10 or more within 4 ft of the control's place, asked: 30 ties or more. Those that are not are said apart: how many of them agree with one another (the control may be what is off there); that is told and does not save the bar.
+  3. NOT WORSE WHERE SIFT WORKS: of T, 8 in 10 or more tied, the middle one's place no more than 2 in from SIFT's.
+  4. WORTH IT: of the untied spots that are not ALONE, a quarter or more get a tie within 4 ft on EACH lot, and the walking within 98 ft walked of a tie comes to 75% or more on each.
+  5. IT CAN BE PAID FOR: a photo's marks and a pair's match timed on the runner; a lot's own pairs (6.75's count) in two hours or less, or in that when asked only where SIFT gave nothing.
+All five on both lots: the matcher goes into `later` as a word (beside SIFT, asked where SIFT gave nothing), judged by 6.75's pass rule unchanged. 1 or 2 not passed: that matcher is closed. 4 not passed by any: the photos do not show the same things or not in a way that can be matched, and the reach has to come from elsewhere (the shapes, the wander, a new walk).
+WHAT IT CANNOT TELL: whether a better reach helps a walk that is not lost; whether summer's leaf or snow is bridged (no such pair of walks on one lot is in it unless the days say so; the days between the two walks are said with each count).
+
 ### 6.76 Do the lidar's roof corners stand outside the roof's? (2026-12-26)
 WHY: 6.74 found the first lot 1.2% too large by its corners, and SCAN-PLAN run 483 had two pairs of corners 0.5 to 1.2 ft longer by the lidar than on the photo, short pair and long alike: a fixed 5 to 7 in at each end would do it.
 MADE-UP ROOFS (HARD, of the code only; 14 x 9 m, 3 and 8 returns a square metre, 30 of each): lidar-marks.js puts a side 0 to 0.5 in out for a laser as thin as a thread. Given a beam 1 ft wide whose edge hits count as the roof's: 3.4 to 3.7 in out; 2 ft wide: 6.7 to 7.5. Where an edge hit answers from the roof AND the ground: 2 to 12 in IN. So the
