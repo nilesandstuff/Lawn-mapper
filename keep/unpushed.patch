@@ -89,7 +89,7 @@ index 5154c8a1..70eaa51d 100644
  
  def nearest(H, g, was, most):
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index a2530f8f..b722920c 100644
+index a2530f8f..3b86c918 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -6,11 +6,11 @@ same matcher (photo_ties.py), the same bars, the same check by walks that stand,
@@ -213,7 +213,7 @@ index a2530f8f..b722920c 100644
 +    placed_ = sum(v is not None and v is not False for v in far.values()); asked = sum(v is None for v in far.values()); say(" another lot:"); bar("b", False if placed_ else True if asked > 2 and not cut else None, f"walks of it placed: {placed_}, asked: 0; refused after a look in earnest: {asked} of {len(far)}, asked: 3 or more. (It counts for those alone that their own lot's run could place)" + (f"; NOT ASKED, for want of time or of walks that stand: {', '.join(cut)}" if cut else ""))
 +    if put_to:
 +        n = sum(v[0] > 0 for v in put_to.values()); say(f"     Of these {len(put_to)} walks {n} had a place named by SIFT and so were put to the other matcher: {sum(v[0] for v in put_to.values()):,} pairs of theirs, {sum(v[1] for v in put_to.values()):,} ties of its own that stand." + (" IT WAS PUT TO NONE OF THEM: BAR b SAYS NOTHING OF THE MATCHER, only that SIFT alone does not start on them." if not n else f" Of the other {len(put_to) - n} bar b says nothing of the matcher." if n < len(put_to) else ""))
-+    fails, no = any(ok is False and n in "ab" for n, ok in all_), [n for n, ok in all_ if ok is False]; end = "FAILS" if fails or any(n in "234" for n in no) else "STAYS OFF, for want of reach and not of right places" if no else "NOT TOLD" if any(ok is None for _, ok in all_) else "PASSES"; say(f"THE PASS RULE ON THIS LOT: {end}." + (" (Bar b is not told: not every walk of the other lot was asked.)" if cut else "")); return end.split(",")[0]
++    fails, no = any(ok is False and n in "ab" for n, ok in all_), [n for n, ok in all_ if ok is False]; end = "FAILS" if fails or any(n in "234" for n in no) else "STAYS OFF, for want of reach and not of right places" if no else "NOT TOLD" if any(ok is None for _, ok in all_) else "PASSES"; say(f"THE PASS RULE ON THIS LOT: {end}." + (" (Bar b is not told: not every walk of the other lot was asked.)" if cut and not placed_ else "")); return end.split(",")[0]
 +
 +
 +def whose(H, got, V, T, bent):
