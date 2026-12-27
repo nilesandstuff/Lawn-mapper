@@ -416,9 +416,23 @@ index a4272d22..a37c6532 100644
  
  
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 47558359..eb50d5b5 100755
+index 47558359..d57b7aa5 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
+@@ -41,10 +41,10 @@
+ #                         wide=<an earlier run of the same walks>: its far ties again, not looked for afresh (the starts are the same, and it is checked), and its kept-back ties put with this share's. Kept as trail-<run>.tar (and graph-<run>.tar)
+ #                         new=bytrail+secondlook[+<words>] (2026-12-26, docs/TWIN-TUNING.md 6.72 b, a new rule): the first look's ties are left to the vote whatever they say against the trail; what no photo placed is looked for among the photos of the walks that
+ #                         stand (second_look.py); and the laying is judged against the vote fairly (walk_graph.py by_vote). wide= then names a run made with the same word, whose second look serves again too, its log printed again. Judged at `first`, the placing before the control's spots are taken out, as well
+-#   tune-measure.sh later graph=<control lay run> [other=<another lot's pack>:<walk>[+<walk>..]] [ask=<walk>[+<walk>..]] [minutes=<n>]    A WALK THE UPDATE LEAVES WITH NO PLACE, LOOKED FOR BY ITS PHOTOS (photo_place.py, 2026-12-26, docs/TWIN-TUNING.md 6.75), leave one out: each
++#   tune-measure.sh later graph=<control lay run> [other=<another lot's pack>:<walk>[+<walk>..]] [ask=<walk>[+<walk>..]] [minutes=<n>] [new=bends]    A WALK THE UPDATE LEAVES WITH NO PLACE, LOOKED FOR BY ITS PHOTOS (photo_place.py, 2026-12-26, docs/TWIN-TUNING.md 6.75), leave one out: each
+ #                         walk as if it were lost, every corner hidden, among the others where the control has them; with its own trail and with that hidden; judged by the control's place for it, nothing taken out. other=: walks of another
+-#                         lot asked of this one, each of which must be refused. ask=: these alone looked for, among the same others (a lot too long for one go). Kept as later-<run>.tar (where each was put; private)
+-#   tune-measure.sh lay start=live lose=<walk> was=<the same laying without it> new=join+photoplace   (6.75's bar 5) that walk's place, laid file and corners taken away on this machine: is it found by its photos and laid, and how far does every walk then stand from where <was> has it
++#                         lot asked of this one, each of which must be refused. ask=: these alone looked for, among the same others (a lot too long for one go). Kept as later-<run>.tar (where each was put; private) new=bends: each walk put both ways by the same ties, stiff and bent by them (path_bend.py)
++#   tune-measure.sh lay start=live lose=<walk> was=<the same laying without it> new=join+photoplace[+bends]   (6.75's bar 5) that walk's place, laid file and corners taken away on this machine: is it found by its photos and laid, and how far does every walk then stand from where <was> has it
+ #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
+ #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
+ # Any of them: selftest=yes, the tool proved on its made-up yards first.
 @@ -108,9 +108,11 @@ if [ "$WHAT" = photos ]; then
    [ ${#PL[@]} -gt 0 ] && python -I scan/tools/tune_ties.py "ties-$RUN.npz" "${PL[@]}" 2>&1 | cut -c1-890; exit 0
  fi
@@ -434,7 +448,7 @@ index 47558359..eb50d5b5 100755
    ARGS=(); OTHERS="${OT#*:}"; [ -n "$OT" ] || OTHERS=""
    for WAY in walk other; do
 diff --git a/scan/tools/walk_graph.py b/scan/tools/walk_graph.py
-index 1bae6251..2aa8bea1 100644
+index 1bae6251..84843581 100644
 --- a/scan/tools/walk_graph.py
 +++ b/scan/tools/walk_graph.py
 @@ -189,6 +189,21 @@ def second_word():
@@ -477,6 +491,48 @@ index 1bae6251..2aa8bea1 100644
              if s.fast is not None and len(new) > 1:        # (where something stands to lay the rest on, one at a time, the one its ties speak most against: a walk tied to a look-alike row 4 ft off took a right one out with it, 2026-12-25)
                  p = max(new, key=lambda p: P[p]["after"] / max(P[p]["today"], .1) if P[p]["bunches"] else -1.); new = {p: new[p]} if P[p]["bunches"] else new
              if not new:                                    # each passes by itself: do they two by two?
+@@ -1849,6 +1864,32 @@ def _join_selftest(D):
+     return was, now
+ 
+ 
++def _came_selftest(D):
++    """A WALK THAT CAME BY ITS PHOTOS AND WAS BENT BY THEM (the word bends, 2026-12-27; came), beside four that stand, on _join_selftest's lot: the start is so near that no solve betters it. -> how far out it started and ends, inches"""
++    word_ = os.environ.get("TUNE_NEW"); K, W, Z, truth, tr = _half_laid(D, 32, 240, 6); K = dict(K, folds=3); size, way = 1 - 1 / 1000, np.array([.8, -.6]); T, odo, cs = tr[4]; t, X, th = truth[4]; quiet = lambda s_: None  # noqa: E731
++
++    def night(words, off, push, ties):
++        g = np.random.default_rng(3); Y = np.stack([np.interp(T, t, X[:, k]) for k in (0, 1)], 1) + np.stack([_slow(g, len(T), .2, off / IN, 60.) for _ in "xy"], 1) + way * push / IN; y = np.interp(T, t, np.broadcast_to(th, len(t))); w = []
++        for c in np.arange(0, odo[-1] + 1, 4.):
++            k = np.abs(odo - c) <= 2.
++            if k.any():
++                a = float(np.median(y[k])); d = np.median(Y[k] - spin(cs[k, :2] * size, a), 0); w.append(dict(c=float(c), M=dict(theta=float(wrap(a)), tx=float(d[0]), ty=float(d[1]), s=size), t=float(T[k][0]), sd=.2))
++        json.dump(dict(v=1, by=CAME, corners="not used", worstM=.4, photos=dict(bunches=40, bends=True), windows=w, fallback=None), open(f"{W[4]['raw']}/onref.json", "w")); os.environ["TUNE_NEW"] = words; s, F = together(W, K, quiet, ties=ties); f = windows(s, 4)
++        laid = F["believe"] and not f.get("out"); e = [float(np.median(np.linalg.norm(_read(o, odo, cs)[:, :2] - np.stack([np.interp(T, t, X[:, k]) for k in (0, 1)], 1), axis=1))) * IN for o in (onref(W[4]), f)]; return laid, e[0], e[1], f
++
++    try:
++        a = night("join", 1.5, 0., Z); assert not a[0], a[:3]                          # (the fault: no nearer than it began, so the walk found best has no place)
++        b = night("join bends", 1.5, 0., Z); assert b[0] and b[2] < 3 and b[3]["zero"] == 1234 and all("up" in w for w in b[3]["windows"]), b[:3]
++        assert not night("join bends", 1.5, 60., Z)[0]                                 # (5 ft wrong by its photos, and its ties of tonight say so)
++        Y = {k: v.copy() for k, v in Z.items()}                                        # (2.5 ft wrong, and every photo tie agrees with it, a look-alike row: the shapes say another)
++        for e in "ab":
++            m = np.flatnonzero((Z["w" + e] == 4) & (Z["wa"] != Z["wb"])); Y["P" + e][m, :2] -= spin(np.tile(way * 30 / IN, (len(m), 1)), -np.interp(Z["t" + e][m], t, np.broadcast_to(th, len(t))))
++        assert not night("join bends", 1.5, 30., Y)[0]
++    finally:
++        os.environ.pop("TUNE_NEW", None) if word_ is None else os.environ.update(TUNE_NEW=word_)
++    return b[1], b[2]
++
++
+ def selftest():
+     import tempfile
+     t0 = time.time(); K = dict(KNOBS, folds=3); r = np.random.default_rng(4); lot = _lot(r); ph = r.uniform(0, 6.28, 4); quiet = lambda s: None  # noqa: E731
+@@ -1954,6 +1995,8 @@ def selftest():
+         assert E9[15.][1] < E9[0.][1] and E9[15.][1] < 1.15 * now9 and E9[15.][0] < E9[0.][0] + 1.5, (E9, now9)
+     with tempfile.TemporaryDirectory() as D:
+         a, b = _join_selftest(D); print(f"  10. the word join: a map half laid, two walks {a[4]:.1f} and {a[5]:.1f} in off come to {b[4]:.1f} and {b[5]:.1f}, what was laid stands at {b[:4].max():.1f} and better; {time.time() - t0:.0f} s", flush=True)
++    with tempfile.TemporaryDirectory() as D:
++        a, b = _came_selftest(D); print(f"  11. the word bends: a walk put by its photos {a:.1f} in off is laid, {b:.1f} in off, and not without the word; one 5 ft wrong, or one 2.5 ft wrong that all its ties agree with, is not; {time.time() - t0:.0f} s", flush=True)
+     print("walk_graph: ok")
+ 
+ 
 diff --git a/scan/tools/path_bend.py b/scan/tools/path_bend.py
 new file mode 100644
 index 00000000..ae4417a0
