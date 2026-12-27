@@ -13,7 +13,7 @@ index c7b5c4b0..25fd5b1d 100644
  #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
  #   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index f9b55d16..9058d648 100644
+index f9b55d16..b7687699 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -21,6 +21,7 @@ ITS SIZE. The walks that stand carry the size their corners gave them (3 to 4% o
@@ -73,7 +73,7 @@ index f9b55d16..9058d648 100644
      S = [s if trail or j != i else None for j, s in enumerate(H["S"])]; shots.picker(H["T1"], H["at"]); now, _, V, again = SL.search(P, H["at"], H["how"], H["T1"], shots, S, say); V = {p: v for p, v in V.items() if walk[p] == i or v.get("first")}
      if V:
          SL.told(P, S, V, say)
-@@ -461,6 +466,59 @@ def along(H, got, T, raw, plan, was, marks, say=say, bent=None):
+@@ -461,6 +466,64 @@ def along(H, got, T, raw, plan, was, marks, say=say, bent=None):
      return rows_
  
  
@@ -88,7 +88,9 @@ index f9b55d16..9058d648 100644
 +def no_tie(H, got, T, raw, was, say=say):
 +    """WHY A SPOT HAS NO TIE (the word notie; the rule was written before this, docs/TWIN-TUNING.md 6.75). Asked straight after ask(), of what was asked in that look alone (shots.saw). Judged are all the spots 10 ft apart the control moved itself, those in stretches with no place too, that have no agreeing tie within NEAR_S in their own stretch (as along: what
 +    lies beyond a loss of its place says nothing of this side of it). AGREEING is, in a stretch that has a place, with the place the look found for it, as a stiff piece; IN ONE THAT HAS NONE, WITH THE CONTROL'S, moment by moment. What would be tied were all asked, and the walking within REACH of a tie before and after, are by the control's place everywhere.
-+    Then its partners not asked yet are asked, and the same sieves let them through (doubt, depths, jury). Nothing stays of it: the look's ties, its purse and what it had asked are put back. Only the answers are kept (known), and an answer is of two photos as the phone took them, whoever asks: it saves time and changes none. -> counts, or None: nothing to judge"""
++    Then its partners not asked yet are asked, and the same sieves let them through (doubt, depths, jury). Nothing stays of it: the look's ties, its purse and what it had asked are put back. Only the answers are kept (known), and an answer is of two photos as the phone took them, whoever asks: it saves time and changes none.
++    SAID BESIDE THE RULE'S COUNTS, and not part of it: how many of those that would be tied had such a tie (one by the control's place) before anything more was asked, so that the place is what is off there and not the asking; how many lie in stretches with no place, which the cure the rule names does not ask; and what is left (mend). NOT ASKED is not only the purse
++    running out (AT_PLACE): the look picks six from the lost photo's side alone and the rule from both, so of a stretch asked in full, at its right place, a spot in seven to one in three still falls under half (it then has 30 to 46% of its pairs, in made-up yards); hence the middle one's share, and how many have none. -> counts, or None: nothing to judge"""
 +    t0 = time.time(); P, i, at, G, shots = H["P"], H["lost"], H["at"], H["size"], H["shots"]; W, w = P[i], shots.raw[i]; first, _, _ = TS.numbered(P); odo, X, _ = TS.moments(raw); have = os.path.exists(os.path.join(was, "onref.json"))
 +    k = np.isfinite(PL.put(was, odo, X)).all(1) & ~PL.left_at(was, odo) if have else np.zeros(len(odo), bool)
 +    if not k.any():
@@ -113,27 +115,30 @@ index f9b55d16..9058d648 100644
 +        len(Q) and shots.compare(list(Q), 1, len(Q)); then = ties(TS.ties_of([shots.ties()], P))
 +    finally:
 +        shots.Z, shots.done, shots.left, shots.saw = keep
-+    would = none & tied(then[then[:, 4] > 0]); before, after = (int(within(Z[Z[:, 4] > 0]).sum()) for Z in (old, then)); g = dict(n=len(odo), none=none, alone=alone, still=alone & (wide == 0), less=less, not_=not_, thrown=thrown, would=would); r = {n: int(v.sum()) if n != "n" else v for n, v in g.items()} | dict(before=before, after=after)
-+    say(f"    NO TIE, {W['id']}: {r['none']} of the {len(odo)} spots the control moved itself have no agreeing photo tie within {NEAR_S:.0f} s ({int((none & ~np.isin(part, list(got))).sum())} of them in stretches with no place): {r['alone']} ALONE ({r['still']} still so at twice the distance and 75 degrees; {int((alone & (near[:, [m is not None for m in shots.L[i]]].sum(1) == 0)).sum())} with no photo of its own there), {r['less']} NOT ASKED, "
++    has = np.isin(part, list(got)); would = none & tied(then[then[:, 4] > 0]); had = would & tied(old[old[:, 4] > 0]); before, after = (within(Z[Z[:, 4] > 0]) for Z in (old, then)); part_ = 100 * some[less] / all_[less]
++    g = dict(none=none, alone=alone, still=alone & (wide == 0), less=less, not_=not_, thrown=thrown, would=would, had=had, bare=would & ~has, mend=would & has & ~had, before=before, after=after, placed=np.where(has, after, before)); r = dict(n=len(odo)) | {n: int(v.sum()) for n, v in g.items()}      # (placed: near a tie, were the stretches with a place asked and no other)
++    say(f"    NO TIE, {W['id']}: {r['none']} of the {len(odo)} spots the control moved itself have no agreeing photo tie within {NEAR_S:.0f} s ({int((none & ~has).sum())} of them in stretches with no place): {r['alone']} ALONE ({r['still']} still so at twice the distance and 75 degrees; {int((alone & (near[:, [m is not None for m in shots.L[i]]].sum(1) == 0)).sum())} with no photo of its own there), {r['less']} NOT ASKED{f' ({int((part_ == 0).sum())} with none of its pairs asked, the middle one with {np.median(part_):.0f}%)' if len(part_) else ''}, "
 +        f"{r['not_']} ASKED, NO MATCH ({int((not_ & (other > 0)).sum())} with a tie from some other pair, put away), {r['thrown']} THROWN OUT.")
-+    say(f"    NO TIE, {W['id']}, ALL ITS PAIRS ASKED: {len(Q):,}, of which this look had asked {len(asked):,}. {r['would']} of the {r['none']} would have a tie within {TS.TOL * FT:.0f} ft of the control's place ({', '.join(f'{int((would & g[n]).sum())} of the {v}' for n, v in (('alone', 'ALONE'), ('less', 'NOT ASKED'), ('not_', 'NO MATCH'), ('thrown', 'THROWN OUT')))}). "
-+        f"Within {REACH * FT:.0f} ft walked of such a tie: {100 * before / len(odo):.0f}% of that walking as it was asked, {100 * after / len(odo):.0f}% then. ({new:,} pairs compared for this alone, {(time.time() - t0) / 60:.1f} min.)"); return r | dict(spots=g, at=now)
++    say(f"    NO TIE, {W['id']}, ALL ITS PAIRS ASKED: {len(Q):,}, of which this look had asked {len(asked):,}. {r['would']} of the {r['none']} would have a tie within {TS.TOL * FT:.0f} ft of the control's place ({', '.join(f'{int((would & g[n]).sum())} of the {v}' for n, v in (('alone', 'ALONE'), ('less', 'NOT ASKED'), ('not_', 'NO MATCH'), ('thrown', 'THROWN OUT')))}); of these {r['had']} had one before more was asked, {r['bare']} are in stretches with no place, {r['mend']} neither. "
++        f"Within {REACH * FT:.0f} ft walked of such a tie: {100 * r['before'] / len(odo):.0f}% of that walking as it was asked, {100 * r['after'] / len(odo):.0f}% then. ({new:,} pairs compared for this alone, {(time.time() - t0) / 60:.1f} min.)"); return r | dict(spots=g, at=now)
 +
 +
 +def no_ties(rows, missed=(), say=say):
 +    """The lot's word, all the walks' untied spots together, by the rule (docs/TWIN-TUNING.md 6.75). -> THE ASKING | ALONE | THE MATCHER | MIXED | None: nothing to tell by"""
-+    s = {n: sum(r[n] for r in rows) for n in ("n", "none", "alone", "still", "less", "not_", "thrown", "would", "before", "after")}; part = f" NOT THE WHOLE LOT: not measured: {', '.join(missed)}." if missed else ""
++    s = {n: sum(r[n] for r in rows) for n in ("n", "none", "alone", "still", "less", "not_", "thrown", "would", "had", "bare", "mend", "before", "after", "placed")}; part = f" NOT THE WHOLE LOT: not measured: {', '.join(missed)}." if missed else ""
 +    if not s["none"]:
 +        say(f"NO TIE, THE LOT: {s['n']} spots the control moved itself, none of them untied: NOT TOLD.{part}"); return None
 +    of = lambda n: 100 * s[n] / s["none"]; reach = 100 * s["after"] / s["n"]; end = "THE ASKING" if 2 * s["would"] >= s["none"] else "ALONE" if 2 * s["alone"] >= s["none"] else "THE MATCHER" if 2 * s["not_"] >= s["none"] else "MIXED"  # noqa: E731
 +    say(f"NO TIE, THE LOT ({len(rows)} walks; the rule: docs/TWIN-TUNING.md 6.75): {s['none']} of {s['n']} spots untied: ALONE {of('alone'):.0f}% ({of('still'):.0f}% still so at twice the distance), NOT ASKED {of('less'):.0f}%, ASKED, NO MATCH {of('not_'):.0f}%, THROWN OUT {of('thrown'):.0f}%. WOULD BE TIED IF ASKED: {of('would'):.0f}%. Within {REACH * FT:.0f} ft walked of a tie: {100 * s['before'] / s['n']:.0f}% of that walking, and {reach:.0f}% then. "
-+        + {"THE ASKING": "THE ASKING is the cause: half or more would be tied.", "ALONE": "ALONE: no photo of these walks can help half or more of them.", "THE MATCHER": "THE MATCHER: half or more were asked, and none matched.", "MIXED": f"MIXED: none of the three comes to half. The asking would {'' if reach >= 60 else 'NOT '}bring the lot to bar 1's 60% (of walking near a tie, which is the most it can place)."}[end] + part); return end
++        + {"THE ASKING": "THE ASKING is the cause: half or more would be tied.", "ALONE": "ALONE: no photo of these walks can help half or more of them.", "THE MATCHER": "THE MATCHER: half or more were asked, and none matched.", "MIXED": f"MIXED: none of the three comes to half. The asking would {'' if reach >= 60 else 'NOT '}bring the lot to bar 1's 60% (of walking near a tie, which is the most it can place)."}[end] + part)
++    say(f"NO TIE, THE LOT, WHAT ASKING A PLACED STRETCH AGAIN COULD MEND (beside the rule, whose word stands as it is): of the {s['would']} that would be tied {s['had']} had such a tie before more was asked (there it is not the asking that is wanting), {s['bare']} are in stretches with no place, which that cure does not ask; the {s['mend']} that are neither are, at the most, {of('mend'):.0f}% of the untied"
++        f"{', UNDER HALF: the cure the word names is not the whole of it' if end == 'THE ASKING' and 2 * s['mend'] < s['none'] else ''}. Within {REACH * FT:.0f} ft walked of a tie, those stretches alone asked: {100 * s['placed'] / s['n']:.0f}% of that walking."); return end
 +
 +
  def rule(arms, can, far, bars, void=(), say=say):
      """THE PASS RULE OF 6.75, bar by bar, so that nobody has to read it off the lines above. arms: {name: {walk: None or judge's}}; can: {walk: moved()}; far: {walk of another lot: None refused, False refused and not told, else placed} -> FAILS | NOT TOLD | STAYS OFF | PASSES"""
      all_ = []; word = lambda ok: "NOT TOLD" if ok is None else "pass" if ok else "NO"  # noqa: E731
-@@ -482,6 +540,7 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
+@@ -482,6 +545,7 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
      t0 = time.time(); K = K or dict(PT.KNOBS); os.makedirs(work, exist_ok=True); P, W, L = seen or read([*walks, *others], K, say); S = trails(P, work); at = {x["id"]: i for i, x in enumerate(P)}; ids = [TS.name(w[0]) for w in walks if TS.name(w[0]) in at]; far = [TS.name(w[0]) for w in others if TS.name(w[0]) in at]
      raw = {TS.name(w[0]): w[0] for w in [*walks, *others]}; where = {at[x]: os.path.join(plan, x) for x in ids if stands(os.path.join(plan, x))}; known, out, void = {}, {}, []
      both, rows2, out2, no2 = word("bends"), [], {}, []              # (bends: both ways of putting it, by the same ties, each judged by itself; without the word not a line more)
@@ -141,7 +146,7 @@ index f9b55d16..9058d648 100644
      rows = []; marked = {x: sum(m is not None for m in L[at[x]]) for x in [*ids, *far]}; say("  photos with marks: " + ", ".join(f"{x} {n}" for x, n in marked.items()) + ".")
      say(f"EACH WALK LOOKED FOR AS IF IT WERE LOST, among the others where the control has them: {len(ids)} walks, {len(where)} with a place by the control; {len(far)} walks of another lot asked of this one. {sum(len(x['t']) for x in W):,} photos, {time.time() - t0:.0f} s.")
      for x in [x for x in [*ids, *far] if not only or x in only]:
-@@ -491,7 +550,8 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
+@@ -491,7 +555,8 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
          if len(there) < LEAST:
              say(f"  {x}: under {LEAST} others stand: not asked."); void.append(x); continue
          H = hold(P, W, L, S, there, at[x], K, known, lambda s: None)
@@ -151,7 +156,7 @@ index f9b55d16..9058d648 100644
              log = []; got = ask(H, arm == "its trail may speak", log.append); aside = []; o, why = put(H, *got, aside=aside); r = out.setdefault(arm, {}); name = {"its trail may speak": "with", "another lot": "far"}.get(arm, "none")
              for s in [s for s in log if "THE CHECK" in s or "picking" in s or "round " in s or "NOTHING OF" in s or f" {x} part" in s or s.strip().startswith(x)] if arm != "its trail hidden" or o is None else []:
                  say("      " + s.strip())
-@@ -503,6 +563,11 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
+@@ -503,6 +568,11 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
                      along(H, got[0], got[2], raw[x], os.path.join(work, "plan-reach", x), os.path.join(plan, x), marks_, say)
                  if both and reach(raw[x], os.path.join(work, "plan-reach-bent", x), aside_, os.path.join(plan, x), rows2, no2):
                      along(H, got[0], got[2], raw[x], os.path.join(work, "plan-reach-bent", x), os.path.join(plan, x), marks_, lambda t: say(t.replace("WHY, ", "WHY, BENT, ")), bent)
@@ -163,7 +168,7 @@ index f9b55d16..9058d648 100644
              if both:                                        # (asked before the stiff way's own lines, which may end this walk's turn)
                  r2 = out2.setdefault(arm, {}); seen2 = not other or marked[x] >= PHOTOS and any(TS.numbered(H["P"])[1][p] == at[x] for p in got[1])
                  if o_ is None:
-@@ -537,11 +602,15 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
+@@ -537,11 +607,15 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
          if void:
              say(f"VOID IN PART: not asked, for want of time or of walks that stand: {', '.join(void)}.")
          say(f"FAILS AT ONCE: {', '.join(bad)}." if bad else f"No walk and no stretch that can be judged is over 3 ft wrong in its middle, and none of it for {10 * IN_A_ROW} ft walked in a row (the longest: {row} ft); " + ("no walk of another lot was asked: NOT TOLD whether one would be placed." if not other else f"none of the {len(other)} of another lot was placed."))
@@ -180,7 +185,7 @@ index f9b55d16..9058d648 100644
      say(f"{len(known):,} pairs of photos compared, {(time.time() - t0) / 60:.0f} min.")
      if both:
          say(f"THE PASS RULE, BOTH WAYS: laid stiff, {out['rule']}; BENT by its ties, {out['bent']['rule']}.")
-@@ -621,7 +690,7 @@ def selftest():
+@@ -621,7 +695,7 @@ def selftest():
              SL.proved = lambda *a: (True, set()); r = [len(borne(H, got, V2, t, set(), quiet)[0]) for t in (T2, T)]; SL.proved = lambda *a: (True, {a[7][0]}); r += [len(borne(H, got, V2, T2, set(), quiet)[0])]; SL.proved = lambda *a: (False, set()); r += [len(borne(H, got, V2, T, set(), quiet)[0])]
          finally:
              SL.proved = proved
@@ -189,23 +194,23 @@ index f9b55d16..9058d648 100644
          k = b["windows"][0]["M"]["s"]; assert b["photos"]["sizeHow"].startswith("its own") and abs(k / size ** 2 - 1) < .012, (k, said)
          o = json.loads(json.dumps(b)); [v["M"].update(s=v["M"]["s"] / size) for v in o["windows"]]; jb = off("5", o, 1); assert not jb["wrong"] and jb["said"], (jb, said)      # (read by the judge in the path as it was before its metres were made long)
          json.dump(dict(L, geoTrail=L["geoTrail"]), open(f"{D}/raw-5/live.json", "w")); lay(0, 1, 2, 5); TS.blind(f"{D}/raw-4"); again = place(f"{D}/work", w(0, 1, 2, 5), w(3), say=quiet, seen=(P, sh.W, sh.L))["4"]; assert again == a, "its corners were read"
-@@ -641,12 +710,13 @@ def selftest():
+@@ -641,12 +715,13 @@ def selftest():
          print(f"  2. photos of its first half alone: {'placed for ' + format(100 * j['share'], '.0f') + '% of its walking and said to have no place for the rest, ' + TS.pct_(j['off']) + ' in off' if o else 'refused'}; a walk of another lot with one thing like one here, and one of another lot altogether: refused; {sec()}", flush=True)
          # 3. THE BENCH ITSELF, the last two among it as another lot's
          print("  1b. put 6.6 ft beside its place: " + saw[:600])
 -        said = []; put = real; os.environ["TUNE_NEW"] = "bends"; r = later(f"{D}/map", f"{D}/later", w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(P, sh.W, sh.L), trail_too=False); os.environ["TUNE_NEW"] = ""; put = both
 +        said = []; put = real; os.environ["TUNE_NEW"] = "bends,notie"; r = later(f"{D}/map", f"{D}/later", w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(P, sh.W, sh.L), trail_too=False); os.environ["TUNE_NEW"] = ""; put = both
-+        why = [s for s in said if "NO TIE" in s]; assert len(why) == 9 and "NO TIE, THE LOT (4 walks" in why[-1] and r["notie"] in ("THE ASKING", "ALONE", "THE MATCHER", "MIXED") and not any("NOT MEASURED" in s for s in why), why; said = [s for s in said if "NO TIE" not in s]
++        why = [s for s in said if "NO TIE" in s]; assert len(why) == 10 and "NO TIE, THE LOT (4 walks" in why[-2] and "COULD MEND" in why[-1] and r["notie"] in ("THE ASKING", "ALONE", "THE MATCHER", "MIXED") and not any("NOT MEASURED" in s for s in why), why; said = [s for s in said if "NO TIE" not in s]
          q = r["bent"]; assert list(q["another lot"].values()) == [None, None] and [bool(v) for v in q["its trail hidden"].values()] == [bool(v) for v in r["its trail hidden"].values()] and q["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and sum("THE PASS RULE ON THIS LOT" in s for s in said) == 2, said      # (both ways in one run, each with its rule)
          i = next(n for n, s in enumerate(said) if s.startswith("THE SAME WALKS")); bends_ = next(s for s in said[i:] if s.startswith("IN ALL, its trail hidden"))[25:]; assert said[-1].startswith("THE PASS RULE, BOTH WAYS") and any(s.startswith("SPOTS GIVEN NONE") for s in said[i:]), said; said = [s for s in said[:i] + said[-2:-1] if "BENT" not in s]
          assert all(v is None for v in r["another lot"].values()) and len(r["its trail hidden"]) == 4 and not any("AT ONCE" in s for s in said) and r["rule"] in ("NOT TOLD", "FAILS", "STAYS OFF") and sum("RIGHTLY" in s for s in said) == 2 and sum(j is not None for j in r["its trail hidden"].values()) > 1, said
          assert not any(k in " ".join(said) for k in ("theta", "tx", "lng"))
 -        print(f"  3. each of four left out in turn: {next(s for s in said if s.startswith('IN ALL, its trail hidden'))[25:]} BENT by the same ties: {bends_} {sec()}", flush=True)
-+        print("  3b. " + why[-1]); print(f"  3. each of four left out in turn: {next(s for s in said if s.startswith('IN ALL, its trail hidden'))[25:]} BENT by the same ties: {bends_} {sec()}", flush=True)
++        print("  3b. " + " ".join(why[-2:])); print(f"  3. each of four left out in turn: {next(s for s in said if s.startswith('IN ALL, its trail hidden'))[25:]} BENT by the same ties: {bends_} {sec()}", flush=True)
          # 4. IT SHARES MARKS WITH ONE WALK THAT STANDS AND NO OTHER: placed rightly, that one having been found again, or refused; and that one 5 ft wrong: never placed by it
          sh = SL._shots(Y, 2, season={0: (0,), 1: (0,), 2: (0,), 3: (0,), 4: (0, 1), 5: (1,)}); got = []
          for wrong in (0., 1.6):
-@@ -690,6 +760,42 @@ def _rule_selftest(D, Y):
+@@ -690,6 +765,44 @@ def _rule_selftest(D, Y):
      assert got == ["PASSES", "FAILS", "FAILS", "STAYS OFF", "NOT TOLD", "FAILS", "NOT TOLD", "FAILS", "NOT TOLD", "NOT TOLD", "PASSES"], got      # (the last: 3 ft from where the corners had it, where the control left it, is bar a's and not bar 4's: 2026-12-27)
  
  
@@ -236,12 +241,14 @@ index f9b55d16..9058d648 100644
 +            k = [j for j, y in enumerate(L[b]) if y is not None]; y = shots.W[b]; ok |= ((np.linalg.norm(me[:, None] - see(y["C"], y["R"])[k], axis=2) < m) & (R[:, :, 2] @ y["R"][k][:, :, 2].T > math.cos(math.radians(turn)))).any(1)
 +        return ((np.abs(w["t"] - t[:, None]) < NEAR_S) & ok).any(1)
 +    assert np.array_equal(g["alone"], g["none"] & ~any_(4.5, 55)) and np.array_equal(g["still"], g["none"] & ~any_(9., 75)) and g["alone"][a_].all() and not g["still"].any() and not g["would"][g["alone"]].any(), said
-+    assert g["less"][b_].all() and not g["would"][b_].any() and (g["less"] | g["alone"] | ~g["none"])[rest].all() and g["would"][rest & g["less"]].mean() > .5 and a["before"] < a["after"], said
++    assert g["less"][b_].all() and not g["would"][b_].any() and (g["less"] | g["alone"] | ~g["none"])[rest].all() and g["would"][rest & g["less"]].mean() > .5 and a["before"] < a["after"] == a["placed"] and a["mend"] == a["would"] and not a["had"] and not a["bare"], said
++    held = shots.Z, shots.done, shots.left, shots.saw; shots.new(); shots.left, shots.saw = SL.MOST, set(); u = ask_({}); assert u["bare"] == u["would"] > 0 and not u["mend"] and u["placed"] == u["before"] < u["after"], said; shots.Z, shots.done, shots.left, shots.saw = held      # (nothing asked and no place)
 +    shots.compare([(i, *v) for v in partners(H, was)], 1, 1e9); c = ask_({p: M}); g = c["spots"]; assert g["alone"][a_].all() and g["not_"][b_].all() and not c["less"] and not c["thrown"] and not c["would"] and c["before"] == c["after"] == a["after"] and no_ties([c], say=said.append), said
 +    assert ask_({})["not_"] == c["not_"], "with no place the control's is asked"
-+    e = ask_({p: (M[0], M[1] + 2., *M[2:])}); assert e["thrown"] > .5 * rest.sum() and e["would"] >= e["thrown"] and e["spots"]["not_"][b_].all(), said      # (put 6.6 ft aside: its ties were made, and thrown out)
-+    row = lambda **k: dict(dict.fromkeys(("alone", "still", "less", "not_", "thrown", "would", "before"), 0), n=20, none=10, after=11, **k); words = [no_ties([row(**k), row(**k)], say=said.append) for k in (dict(less=5, alone=5, would=5), dict(alone=5, less=5, would=4), dict(not_=6, thrown=4, would=4), dict(alone=4, less=2, not_=4, would=2))] + [no_ties([], say=said.append)]      # noqa: E731
-+    assert words == ["THE ASKING", "ALONE", "THE MATCHER", "MIXED", None] and "would NOT bring" in said[-2], words
++    e = ask_({p: (M[0], M[1] + 2., *M[2:])}); assert e["would"] == e["had"] and not e["mend"] and no_ties([e], say=said.append) == "THE ASKING" and " 0% of the untied, UNDER HALF" in said[-1], said      # (all its pairs asked: the rule's word is still THE ASKING, and the line after it says there is nothing left to ask)
++    assert e["thrown"] > .5 * rest.sum() and e["would"] >= e["thrown"] and e["spots"]["not_"][b_].all(), said      # (put 6.6 ft aside: its ties were made, and thrown out)
++    row = lambda **k: dict(dict.fromkeys(("alone", "still", "less", "not_", "thrown", "would", "had", "bare", "mend", "before", "placed"), 0), n=20, none=10, after=11, **k); words = [no_ties([row(**k), row(**k)], say=said.append) for k in (dict(less=5, alone=5, would=5), dict(alone=5, less=5, would=4), dict(not_=6, thrown=4, would=4), dict(alone=4, less=2, not_=4, would=2))] + [no_ties([], say=said.append)]      # noqa: E731
++    assert words == ["THE ASKING", "ALONE", "THE MATCHER", "MIXED", None] and "would NOT bring" in said[-3], words
 +    print(f"  1c. why a spot has no tie, made so: of {a['n']} spots {a['none']} untied, {a['alone']} ALONE, {a['less']} NOT ASKED of which {int((a['spots']['would'] & a['spots']['less']).sum())} would be tied; all asked, {c['alone']} ALONE and {c['not_']} NO MATCH; put 6.6 ft aside, {e['thrown']} THROWN OUT; the look left as it was", flush=True)
 +
 +
@@ -249,7 +256,7 @@ index f9b55d16..9058d648 100644
      a = sys.argv[1:]; three = lambda n: [tuple(a[i + 1:i + 4]) for i in range(len(a)) if a[i] == n and i + 3 < len(a)]  # noqa: E731
      if a == ["--selftest"]:
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index d57b7aa5..e6a35a16 100755
+index d57b7aa5..56391d3b 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -41,9 +41,11 @@
@@ -260,7 +267,7 @@ index d57b7aa5..e6a35a16 100755
 +#   tune-measure.sh later graph=<control lay run> [other=<another lot's pack>:<walk>[+<walk>..]] [ask=<walk>[+<walk>..]] [minutes=<n>] [new=<bends | notie | bends+notie>]    A WALK THE UPDATE LEAVES WITH NO PLACE, LOOKED FOR BY ITS PHOTOS (photo_place.py, 2026-12-26, docs/TWIN-TUNING.md 6.75), leave one out: each
  #                         walk as if it were lost, every corner hidden, among the others where the control has them; with its own trail and with that hidden; judged by the control's place for it, nothing taken out. other=: walks of another
  #                         lot asked of this one, each of which must be refused. ask=: these alone looked for, among the same others (a lot too long for one go). Kept as later-<run>.tar (where each was put; private) new=bends: each walk put both ways by the same ties, stiff and bent by them (path_bend.py)
-+#                         new=notie (2026-12-27): why a spot has no photo tie, lines NO TIE, one a walk and one for the lot; it places nothing and changes no verdict. By itself each walk is looked for one way and not two: a short run, and the pass rule is not told by it (other= tells it nothing, and is best left out).
++#                         new=notie (2026-12-27): why a spot has no photo tie, lines NO TIE, two a walk and two for the lot; it places nothing and changes no verdict. By itself each walk is looked for one way and not two: a short run, and the pass rule is not told by it (other= tells it nothing, and is best left out).
 +#                         Its pairs are at most 6 a photo and walk from both sides, 89,000 on the second lot and 227,000 on the first (most are had already): at 3,100 a minute, the slowest run so far, 30 and 75 min on top of what the whole bench took (143 and 93 min, both ways and with the other lot): within minutes=270 on either
  #   tune-measure.sh lay start=live lose=<walk> was=<the same laying without it> new=join+photoplace[+bends]   (6.75's bar 5) that walk's place, laid file and corners taken away on this machine: is it found by its photos and laid, and how far does every walk then stand from where <was> has it
  #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
@@ -272,7 +279,7 @@ index d57b7aa5..e6a35a16 100755
 -  GR=""; OT=""; ASK=""; MIN=270; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; other=*) OT="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; minutes=*) MIN="${w#*=}" ;; new=bends) export TUNE_NEW=bends ;; selftest=yes) SELF=yes ;; *) echo "later: not a word it knows: $w"; exit 1 ;; esac; done
 -  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GR" =~ ^[a-z0-9]{1,20}$ && "$MIN" =~ ^[0-9]{1,3}$ && "$ASK" =~ ^[0-9,]*$ && "$OT" =~ ^([0-9]+:[0-9]+(\+[0-9]+)*)?$ ]] || { echo "graph=<control lay run> [other=<pack>:<walk>+<walk>..] [minutes=<n>] [new=bends]"; exit 1; }
 +  GR=""; OT=""; ASK=""; MIN=270; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; other=*) OT="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; minutes=*) MIN="${w#*=}" ;; new=bends|new=notie|new=bends+notie|new=notie+bends) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/,}" ;; selftest=yes) SELF=yes ;; *) echo "later: not a word it knows: $w"; exit 1 ;; esac; done
-+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GR" =~ ^[a-z0-9]{1,20}$ && "$MIN" =~ ^[0-9]{1,3}$ && "$ASK" =~ ^[0-9,]*$ && "$OT" =~ ^([0-9]+:[0-9]+(\+[0-9]+)*)?$ ]] || { echo "graph=<control lay run> [other=<pack>:<walk>+<walk>..] [minutes=<n>] [new=bends] [new=notie] [new=bends+notie]"; exit 1; }
++  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GR" =~ ^[a-z0-9]{1,20}$ && "$MIN" =~ ^[0-9]{1,3}$ && "$ASK" =~ ^[0-9,]*$ && "$OT" =~ ^([0-9]+:[0-9]+(\+[0-9]+)*)?$ ]] || { echo "graph=<control lay run> [other=<pack>:<walk>+<walk>..] [minutes=<n>] [new=<bends | notie | bends+notie>]"; exit 1; }
    node scan/tools/tune-r2.mjs get got-was "graph-$GR.tar" > /dev/null || { echo "VOID: the control $GR kept no graph: nothing to judge by, nothing run."; exit 1; }; tar -xf "got-was/graph-$GR.tar" -C got-was
    # (new=bends: each walk put both ways by the same ties, stiff and bent by them (path_bend.py), each with its WHY lines and the pass rule)
 -  if [ "${TUNE_NEW:-}" = bends ]; then python -I scan/tools/path_bend.py --selftest > self.txt 2>&1 || { tail -3 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing run"; exit 1; }; cut -c1-890 self.txt; fi
