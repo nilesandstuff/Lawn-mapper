@@ -28,7 +28,7 @@ index 029eb338..554bfa6c 100644
            # (each at a fixed version and nothing else drawn in; the three that matter held to their sums)
            pip install --quiet --no-deps "sympy==1.14.0" "mpmath==1.3.0" "networkx==3.7" "Jinja2==3.1.6" "MarkupSafe==3.0.3" "fsspec==2026.9.0" "filelock==4.6.1" "typing-extensions==4.16.0" "packaging==26.4" "setuptools==78.1.0"
 diff --git a/scan/tools/match_trial.py b/scan/tools/match_trial.py
-index 5154c8a1..88ca8644 100644
+index 5154c8a1..b7740b2b 100644
 --- a/scan/tools/match_trial.py
 +++ b/scan/tools/match_trial.py
 @@ -27,6 +27,8 @@ THE MATCHERS: one package, kornia 0.9.2 (Apache-2.0), nothing of theirs run from
@@ -73,7 +73,7 @@ index 5154c8a1..88ca8644 100644
 +                if len(got) < min(a + s.STEP, len(todo)):
 +                    raise SL.OutOfTime
 +                if time.time() - s.last > s.TELL:
-+                    s.last = time.time(); s.say(f"      {s.arm.name}: {len(got):,} of the {len(todo):,} pairs of one place; {s.pairs:,} in all, {s.matched / 60:.0f} min of matching" + (f", {s.left() / 60:.0f} min left." if math.isfinite(s.left()) else "."))
++                    s.last = time.time(); s.say(f"      {s.arm.name}: {len(got):,} of the {len(todo):,} pairs of one place; {s.pairs:,} in all, {s.matched / 60:.0f} min of matching" + (f", {s.left() / 60:.0f} min left." if s.left() < 1e6 else "."))
 +        finally:                                            # (or the usual matching would go by it)
 +            PT.NOW.clear(); PT.NOW.update(was)
 +        return got
@@ -383,7 +383,7 @@ index 67027f34..5effd93c 100644
  
  def read_photos(walks, P, K, say=TS.say):
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index e4382afb..ffd1e54f 100755
+index e4382afb..2603c436 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -46,6 +46,8 @@
@@ -418,7 +418,7 @@ index e4382afb..ffd1e54f 100755
    BARS=12,24,24; [[ ",$FIVE," == *",${WALKS%%,*},"* ]] && BARS=8,15,15
 -  python -I scan/tools/photo_place.py later plan-was later-work "${ARGS[@]}" ${ASK:+--ask "$ASK"} --minutes "$MIN" --bars "$BARS" 2>&1 | cut -c1-890; C="${PIPESTATUS[0]}"; [ "$C" = 0 ] || echo "VOID: THE BENCH DID NOT FINISH (what is above stands for the walks it names)."
 +  # (xfeat ends itself by minutes=; should it hang all the same it is ended while there is still time to keep what is done, and its lines are said as they come)
-+  RUNNER=(); OUT=(cut -c1-890); if [ -n "$XF" ]; then END=$((10#$MIN + 25)); [ "$END" -le 315 ] || END=315; RUNNER=(timeout -k 60 "${END}m"); OUT=(stdbuf -oL cut -c1-890); ARGS+=(--weights match-weights); fi
++  RUNNER=(); OUT=(cut -c1-890); if [ -n "$XF" ]; then END=$((10#$MIN + 25)); [ "$END" -le 305 ] || END=305; RUNNER=(timeout -k 60 "${END}m"); OUT=(stdbuf -oL cut -c1-890); ARGS+=(--weights match-weights); fi
 +  "${RUNNER[@]}" python -I scan/tools/photo_place.py later plan-was later-work "${ARGS[@]}" ${ASK:+--ask "$ASK"} --minutes "$MIN" --bars "$BARS" 2>&1 | "${OUT[@]}"; C="${PIPESTATUS[0]}"; [ "$C" = 0 ] || echo "VOID: THE BENCH DID NOT FINISH (what is above stands for the walks it names)."
    rm -rf later-work/trails; tar -cf "later-$RUN.tar" later-work; node scan/tools/tune-r2.mjs put "later-$RUN.tar"; exit "$C"
  fi
