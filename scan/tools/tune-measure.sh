@@ -157,7 +157,7 @@ if [ "$WHAT" = later ] || [ "$WHAT" = match ]; then
   fi
   [ -n "$OT" ] || echo "NO WALK OF ANOTHER LOT IS ASKED (other=): bar b of the rule is not told by this run."
   # (the bars of docs/TWIN-TUNING.md 6.75, by the lot and not by a word: nobody chooses them with the numbers in hand)
-  BARS=12,24,24; [[ ",$FIVE," == *",${WALKS%%,*},"* ]] && BARS=8,15,15
+  BARS=12,24,24; for W in ${FIVE//,/ }; do if [[ ",$WALKS," == *",$W,"* ]]; then BARS=8,15,15; fi; done      # (by any walk of the lot's: a new one named first had it judged by the other lot's looser bars, seen 2026-12-27 before any such run)
   # (xfeat ends itself by minutes=; should it hang all the same it is ended while there is still time to keep what is done, and its lines are said as they come)
   RUNNER=(); OUT=(cut -c1-890); if [ -n "$XF" ]; then END=$((10#$MIN + 25)); [ "$END" -le 305 ] || END=305; RUNNER=(timeout -k 60 "${END}m"); OUT=(stdbuf -oL cut -c1-890); ARGS+=(--weights match-weights); fi
   "${RUNNER[@]}" python -I scan/tools/photo_place.py later plan-was later-work "${ARGS[@]}" ${ASK:+--ask "$ASK"} --minutes "$MIN" --bars "$BARS" 2>&1 | "${OUT[@]}"; C="${PIPESTATUS[0]}"; [ "$C" = 0 ] || echo "VOID: THE BENCH DID NOT FINISH (what is above stands for the walks it names)."
