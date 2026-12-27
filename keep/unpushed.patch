@@ -142,7 +142,7 @@ index 56391d3b..0462fb55 100755
    BARS=12,24,24; [[ ",$FIVE," == *",${WALKS%%,*},"* ]] && BARS=8,15,15
 diff --git a/scan/tools/match_trial.py b/scan/tools/match_trial.py
 new file mode 100644
-index 00000000..c80d9aac
+index 00000000..cbeabbbc
 --- /dev/null
 +++ b/scan/tools/match_trial.py
 @@ -0,0 +1,535 @@
@@ -595,7 +595,7 @@ index 00000000..c80d9aac
 +            s = F[f"spots_{x}"]; mid = (s[:, 0] > b + PP.NEAR_S) & (s[:, 0] < e - PP.NEAR_S); assert mid.sum() > 2 and s[mid, 1].all() and F[f"better_gained_{x}"][mid].mean() > .3 and not F[f"sift_gained_{x}"][mid].any(), (x, s[mid], text)
 +        q = n["better"]; assert 10 < q["u"][0] < BAR["ties"] and q["u"][1] == q["u"][0] and q["spots"][1] > max(5, 2 * n["sift"]["spots"][1]) and q["reach"][1] >= q["reach"][0] and [v for _, v in out["better"][0]] == [True, None, True, True, True] and out["better"][1] == "NOT TOLD (bar 2)", text
 +        assert n["blind"]["u"] == [0, 0] and n["blind"]["spots"][1] == 0 and dict(out["blind"][0])[3] is False and dict(out["blind"][0])[2] is None and n["blind"]["reach"][0] == n["blind"]["reach"][1], n["blind"]
-+        assert sum(n["fooled"]["x"]) > 30 and out["fooled"][1].startswith("CLOSED (bar 1") and dict(out["fails"][0])[1] is None and out["fails"][1].startswith("NOT TOLD") and "FAILED" in text, text
++        assert sum(n["fooled"]["x"]) > 30 and dict(out["fooled"][0])[1] is False and out["fooled"][1].startswith("CLOSED (bar") and dict(out["fails"][0])[1] is None and out["fails"][1].startswith("NOT TOLD") and "FAILED" in text, text
 +        assert all(len(s) <= 880 for s in said) and not any(k in text for k in ("theta", "tx", "lng", ".jpg", "key-", D)), max(map(len, said))
 +        # out of time: nothing passes on a part
 +        clock, tick = time.time, [0.]
