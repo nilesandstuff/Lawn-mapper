@@ -1931,6 +1931,8 @@ WHAT DRAGS IT (HARD, the same yards): one standing walk 2.5 to 4 ft wrong: 0 of 
 where the control has the same drift. WHERE THE STANDING WALKS' FILES GIVE NO SURENESS it places a third of what stiff does: count them before reading a run.
 A FAULT OF PHOTOPLACE ITSELF, found on the way: a walk its photos place well is thrown out by the laying, which asks to better it (0 of 7 bent starts laid). With the word bends such a start is asked whether it is BORNE OUT where it stands (walk_graph.py came, borne_out). For the stiff way it is left as it was.
 RUNS: `later new=bends`, one go for both ways: qy1 the first lot, qy2 the second, each with the other's walks asked. If both pass, bar 5 (`lay lose=`), which `later` cannot tell.
+EXPECTED (SPECULATION, written while qy1 (52055326704) runs, nothing of it seen): the first lot's control (lv11) moved 48% of the walking and left the rest where the corners had it, so about half of what stands there gives no sureness: bent likely misses bar 1 (reach) there, and should pass a, 2, 3 and 4. The second lot (qy2, 52055356463), whose control moved most, is where it can pass.
+A miss of bar 1 alone on the first lot is want of reach; the cure is then a sureness MEASURED for what the laying leaves where it was, not a smaller one written in.
 NOT DONE: a walk found and not laid is looked for afresh at every update of its map, up to an hour. A walk marked `none` before this is not taken up again until PLACE_RULE is counted up or the map is asked to pool anew. What bends all the standing walks alike can still pass as the lost walk's own size, now only from 3% on.
 
 ### 6.76 Do the lidar's roof corners stand outside the roof's? (2026-12-26)
