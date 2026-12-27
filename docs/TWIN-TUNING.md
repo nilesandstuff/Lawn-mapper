@@ -2035,6 +2035,23 @@ HOW IT IS JUDGED: 6.75's pass rule, unchanged, both lots, both ways (stiff and b
   - Both lots have been looked at, so a pass makes a candidate and no more: then bar 5 of 6.75, then a walk not yet made, lost on purpose and found.
   - If it fails by a, b, 2, 3 or 4 on either lot it is not tried again with other numbers. If reach alone is missed, the lines say by whom.
 
+AS BUILT (2026-12-27, one built it, two tried to break it, one mended it; written BEFORE ANY RUN ON A REAL LOT; the rule above is unchanged):
+  - photo_place.py's bench alone, word `xfeat`; second_look.py named(), match_trial.py Beside. The word off: every line but the minutes and every file the same as before (162 lines, 53 files; and 42, 28). The map's update and `lay` do not know the word: `lay` refuses it, the update says so and asks SIFT alone.
+  - THE PURSE (6.75's cap on what a look may ask in all): it is charged at most 4,000 a place as before, though all pairs of the place are asked. Charged in full it would have ended the check by standing walks early and refused walks for want of it. What was asked beyond is counted in the log.
+  - OUT OF TIME (290 min): the walk being asked and those after it are NOT TOLD, never judged on a part. A walk of the other lot not reached leaves bar b NOT TOLD and the other bars as measured: such a lot cannot pass.
+  - ALSO NOT TOLD: more than 1 asking in 100 failed; more than 1 pair in 10 with a photo without marks; or more than 1 in 10 (and over three) of one walk's photos.
+WHAT THE JUDGING CANNOT TELL, found before the runs:
+  - BAR b SAYS NOTHING OF THE MATCHER FOR A WALK SIFT NAMES NO PLACE FOR, since the matcher is asked only where a place is named. In qy1 and qy2 every walk of the other lot was refused for want of any tie, so "put to none of them" is to be expected again, and the log says it under the bar. What there is of the matter: no tie by XFeat in 1,500 pairs with the other lot on
+    either lot (6.78 bar 1), and the made-up yards below.
+  - ONE LIKE THING ON TWO LOTS, made-up yards, a stand-in for the matcher: where SIFT itself names the place, a thing 49 ft through or more, or 60 ft or more of like fence, gets a strange walk placed about three times as often as without the word (17 -> 52 of 256 askings stiff, 13 -> 46 bent); at 26 to 45 ft never, of 256. 6.75 knew this weakness; dense ties widen it.
+  - A THING MOVED about 3 ft while half of all else changed: placed wrong 2 -> 17 of 291 stiff, 0 -> 4 bent. So reach gained may hold places SIFT was right to refuse; a stiff FAIL by bar a at 3 to 3.5 ft may be that.
+  - WHERE NOTHING WAS CHANGED: 280 askings with as many as 1 tie in 5 wrong: none placed wrong, with or without; 20 -> 36 of 84 placed.
+THE PICTURES THEY WERE TAUGHT ON (read at the source 2026-12-27; a reading of the texts, not legal advice):
+  - XFeat: code and weights in one Apache-2.0 repository, which allows an app. Taught on MegaDepth (Flickr photos that "come with their own licenses") and 20,000 COCO photos (Flickr; of COCO's train2017 69% are under a NonCommercial licence, by its own file; the 20,000 not opened). Its small LightGlue: what it was taught on is stated nowhere found; likely web photos and MegaDepth (INFERRED).
+  - ALIKED is weaker there: its paper names the Aachen pictures, licensed non-commercial as a whole. DISK: MegaDepth.
+  - WHETHER A PICTURE'S LICENCE REACHES THE WEIGHTS is settled by none of these texts, and the same question stands unanswered with XFeat's authors. So: free to use on the bench; BEFORE A PUBLIC APP it wants an answer, or the matcher taught again on pictures cleared for it (XFeat's training code is public, its LightGlue's settings are not). SIFT has no such question.
+RUNS: `later new=bends+xfeat`, second lot graph=lv20, first lot graph=lv11, each with the other's walks.
+
 ### 6.76 Do the lidar's roof corners stand outside the roof's? (2026-12-26)
 WHY: 6.74 found the first lot 1.2% too large by its corners, and SCAN-PLAN run 483 had two pairs of corners 0.5 to 1.2 ft longer by the lidar than on the photo, short pair and long alike: a fixed 5 to 7 in at each end would do it.
 MADE-UP ROOFS (HARD, of the code only; 14 x 9 m, 3 and 8 returns a square metre, 30 of each): lidar-marks.js puts a side 0 to 0.5 in out for a laser as thin as a thread. Given a beam 1 ft wide whose edge hits count as the roof's: 3.4 to 3.7 in out; 2 ft wide: 6.7 to 7.5. Where an edge hit answers from the roof AND the ground: 2 to 12 in IN. So the

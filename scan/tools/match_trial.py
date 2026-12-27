@@ -24,9 +24,11 @@ THE MATCHERS: one package, kornia 0.9.2 (Apache-2.0), nothing of theirs run from
   aliked  ALIKED's marks (code and weights BSD-3-Clause, Shiaoming/ALIKED: an app that ships them must carry its notice) matched by LightGlue (code and weights Apache-2.0, cvg/LightGlue)
   disk    DISK's marks (Apache-2.0, cvlab-epfl/disk) matched by LightGlue
   xfeat   XFeat's marks and its own small LightGlue (Apache-2.0, verlab/accelerated_features)
-1,024 marks a photo. A match counts from a score of 0.3 for ALIKED and 0.5 for the other two, set before any run on public pictures: at the makers' own 0.1 two windows of ONE brick wall with nothing in common were tied by DISK in 4 of 12 and by XFeat in 6 to 8, at these in none. THAT IS THE DANGER BAR 1 CANNOT SEE: X holds no such pairs. What they were taught on, and its licences, is not read yet.
+1,024 marks a photo. A match counts from a score of 0.3 for ALIKED and 0.5 for the other two, set before any run on public pictures: at the makers' own 0.1 two windows of ONE brick wall with nothing in common were tied by DISK in 4 of 12 and by XFeat in 6 to 8, at these in none. THAT IS THE DANGER BAR 1 CANNOT SEE: X holds no such pairs. What they were taught on, and its licences: read, docs/TWIN-TUNING.md 6.79; not settled for an app.
 
 The log: counts, shares, inches, feet, minutes, days between walks, walk ids. Kept, private: <work>/match.npz and match.json: every pair, its set and what each arm said of it. No picture is kept.
+
+BESIDE SIFT IN THE LOOK FOR A LOST WALK (docs/TWIN-TUNING.md 6.79; photo_place.py's bench, its word xfeat): Beside, below, puts pairs to one of these matchers by the very code of the trial.
 """
 import copy
 import hashlib
@@ -221,6 +223,47 @@ def batches(f, jobs, size, chunk, n, left, whole=False):
 def stands(g, K):
     """Is it a tie the look would let by (second_look.py compare)?"""
     t = g[1] if g else None; return isinstance(t, dict) and bool(t["sd"][0] * IN < K["loose"] and not (t["cells"] >= 60 and t["fit"] < K["fit"]))
+
+
+class Beside:
+    """ONE OF THESE MATCHERS ASKED BESIDE SIFT by photo_place.py's bench (core session, 2026-12-27; its word xfeat, docs/TWIN-TUNING.md 6.79): the pairs it is given and no others, by the trial's own reading, matching, score, processes and clock. A photo's marks are read once, when the first of its pairs is asked. W: the walks as the phone has them.
+    left: seconds there still are. WHAT CANNOT BE ASKED IN TIME ENDS THE LOOK (second_look.py OutOfTime): a place found with some of its pairs unasked would be judged as if they had said nothing"""
+    STEP, TELL = 4096, 600.                                 # (pairs between two looks at the clock for the log; s between two lines of how far it is)
+
+    def __init__(s, arm, W, K, left=lambda: math.inf, say=say):
+        s.arm, s.key, s.W, s.K, s.left, s.say, s.L = arm, arm.key, W, K, left, say, [{} for _ in W]; s.photos = s.pairs = s.lost = s.bare = s.failed = 0; s.read = s.matched = 0.; s.last = time.time()
+
+    def _all(s, f, jobs, size, chunk):
+        try:
+            out, took = batches(f, jobs, size, chunk, int(s.K["jobs"]), s.left)
+        except SystemExit:                                  # (its own word there speaks of the trial's matchers)
+            raise SystemExit("ONE OF ITS PROCESSES WAS KILLED (out of memory?). Ended here: what is above stands for the walks it names, and the rule is not told.") from None
+        return out, took
+
+    def ask(s, todo):
+        """-> what photo_ties.py makes of each pair with this matcher's marks and matches: (matched, tie or None or "failed"), or None: a photo without marks"""
+        new = sorted({y[k:k + 2] for y in todo for k in (0, 2) if y[k + 1] not in s.L[y[k]]}); NOW.update(W=s.W, arm=s.arm); see, took = s._all(saw, new, 128, 4); s.read += took; s.photos += len(see)
+        for (a, i), m in zip(new, see):
+            s.L[a][i] = None if isinstance(m, str) else m; s.failed += isinstance(m, str); s.bare += m is None
+        if len(see) < len(new):
+            raise SL.OutOfTime
+        was, got = dict(PT.NOW), []; PT.NOW.update(W=s.W, L=s.L, K=s.K, match=s.arm.match)
+        try:
+            for a in range(0, len(todo), s.STEP):
+                v, took = s._all(answer, todo[a:a + s.STEP], 256, 4); s.matched += took; s.pairs += len(v); s.lost += sum(g is None for g in v); got += [g and g[:2] for g in v]; s.failed += sum(bool(g) and g[1] == "failed" for g in v)
+                if len(got) < min(a + s.STEP, len(todo)):
+                    raise SL.OutOfTime
+                if time.time() - s.last > s.TELL:
+                    s.last = time.time(); s.say(f"      {s.arm.name}: {len(got):,} of the {len(todo):,} pairs of one place; {s.pairs:,} in all, {s.matched / 60:.0f} min of matching" + (f", {s.left() / 60:.0f} min left." if s.left() < 1e6 else "."))
+        finally:                                            # (or the usual matching would go by it)
+            PT.NOW.clear(); PT.NOW.update(was)
+        return got
+
+    def ill(s):
+        """WHY WHAT IT SAID CANNOT BE JUDGED, or nothing. More than one asking in a hundred failed; or more than LACK of the pairs, or of the photos of ONE walk (over three: fewer may be chance), had no marks to compare, as the trial's own bar 1 asks: pairs that were never compared speak for SIFT alone, and
+        a whole walk whose photos fail is one failure a photo, too few among all the pairs to be seen"""
+        why = ["MORE THAN ONE IN A HUNDRED FAILED"] * (100 * s.failed > s.photos + s.pairs) + [f"MORE THAN ONE PAIR IN {1 / LACK:.0f} HAD A PHOTO WITHOUT MARKS"] * (s.lost > LACK * s.pairs); bad = [(w["id"], sum(m is None for m in x.values()), len(x)) for w, x in zip(s.W, s.L)]
+        return "; ".join(why + [f"walk {i}: {n:,} OF ITS {of:,} PHOTOS WITHOUT MARKS" for i, n, of in bad if n > max(3, LACK * of)])
 
 
 # ---------------------------------------------------------------- the pairs

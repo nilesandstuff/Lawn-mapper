@@ -6,11 +6,11 @@ same matcher (photo_ties.py), the same bars, the same check by walks that stand,
 through their own windows, moment by moment, and lie there still. One thing is written: the lost walk's own onref.json, by BY, or nothing. Then it goes through the usual laying (lay-walks.sh) as any walk does.
 
   photo_place.py place <work> --stands <raw> <photos> <grids | -> ... --lost <raw> <photos> <grids | -> ...
-  photo_place.py later <plan> <work> --walk <raw> <photos> <grids | -> ... [--other <raw> <photos> <grids | -> ...] [--ask <walk>,<walk>.. ] [--minutes <n>] [--bars <50%>,<80%>,<a walk's middle>, inches]
+  photo_place.py later <plan> <work> --walk <raw> <photos> <grids | -> ... [--other <raw> <photos> <grids | -> ...] [--ask <walk>,<walk>.. ] [--minutes <n>] [--bars <50%>,<80%>,<a walk's middle>, inches] [--weights <dir>, for the word xfeat]
                  THE BENCH, LEAVE ONE OUT: <plan>/<walk>/onref.json is where a control's laying has each walk. Each in turn is asked for as if it were lost, its own placing not opened until it is judged (its folder
                  holds nothing of a corner, trail_start.py blind), with its own trail and with that hidden; and each walk of ANOTHER lot is asked of this one, its trail hidden: all must be refused. --ask: these alone are asked for, among the same others (a lot too long for one go)
   photo_place.py beside <folder of graph-<walk>.json> <the lost walk> <raw>...    two layings of the same walks set beside one another (tune-measure.sh lay lose=)
-  photo_place.py --selftest
+  photo_place.py --selftest [xfeat]      (xfeat: the part of that word alone)
 
 THE PLACE IS FOR THE LAYING ALONE: lay-walks.sh takes it away again where the laying does not take the walk that night, so nothing else ever reads it (no wall, plant, ground, open sky, page or reference), and of a walk laid in part only that part has one (walk_graph.py as_today).
 WHO STANDS: a walk placed by the reference or laid with the others. One that itself came by its photos, once it is laid: the laying had ties of its own for it (the owner: "each walk builds upon the others that came before it"). FEWER THAN THREE: nothing is done, for nothing can be checked.
@@ -22,6 +22,10 @@ HOW FAR OUT IT MAY BE is said in its file (worstM, and sd at each window): how f
 THE WORD bends (TUNE_NEW, with photoplace; OFF): a stretch, once it has passed every bar as one stiff piece, then bends by its ties as much as a phone wanders (path_bend.py; that is where the numbers are). What the solve leaves open is each window's word of doubt in place of the terms added by hand, held to
 REACH and SURE as ever, and a window whose photo ties near in time all say another place, and none this one, has none. A stretch the vote or the check refuses is never bent; but one that passed them, and had too little within SURE to be placed as a stiff piece, may have enough when it is bent. The bench then gives both ways, by the same ties, in one run.
 THE WORD notie (the bench alone; it places nothing and changes no verdict): why a spot has no photo tie, lines NO TIE (no_tie; the rule it is read by was written before it was built, 6.75). Alone, each walk is looked for one way and not two, and the run is half as long.
+THE WORD xfeat (the bench alone; OFF; docs/TWIN-TUNING.md 6.79, its rule written before it was built): where a place has been named, and in the check by walks that stand the same, ALL the pairs of photos about it are asked and not 4,000, and those SIFT makes no standing tie of are put to a light matcher too (XFeat: match_trial.py's own, its weights by --weights;
+nothing of it is loaded without the word). The look with no place known, every bar, and what is made of a tie are as they were. Lines XFEAT, one a walk and way: what was asked of it, what stands, how many of the agreeing ties are its, the minutes. Time runs out in the middle of a walk: that walk is not told.
+  WHAT IT DOES NOT TELL, AND WHERE THE WORD DOES HARM (made-up yards, a stand-in for the matcher). Bar b: a walk of another lot that SIFT names no place for is never put to it, and the bar then says of SIFT alone; under the bar it is said how many were. One that shares a like thing 49 ft through or more, or 60 ft of like fence, with this lot, and that SIFT does name a place for, is placed
+  some three times as often as without the word: 17 -> 52 of 256 askings stiff, 13 -> 46 bent; at 26 to 45 ft never, of 256. A thing moved about 3 ft while half of all else changed: 2 -> 17 of 291 placed wrong stiff, 0 -> 4 bent: SIFT alone was right to refuse those, and bar a says so where the control is right.
 Nothing reads a corner or the lidar. The log: counts, feet, inches, per cent; nothing of where, nor which way.
 """
 import json
@@ -79,20 +83,31 @@ def placed(d, odo):
 
 
 class Held(SL.Photos):
+    spent = 0, 0.                                           # (pairs SIFT was put to now and not served from `known`, and the seconds it took: the bench's line of minutes)
+
     """The photos of the walks, those that stand lying where the map has them, moment by moment. Two photos are compared as the phone took them (raw), so an answer serves whoever is lost (known);
     the ties are then carried. M: {walk: (its placing at each photo, height added)}; size: the map's metres to the phone's"""
     def __init__(s, P, raw, W, L, K, M, size, known, say=say):
         super().__init__(P, W, L, K, say); s.raw, s.M, s.size, s.known, s.alike, s.saw = raw, M, size, known, {}, set()      # (saw: the pairs of this look, whatever became of their ties: no_tie)
 
-    def compare(s, pairs, fresh, most):
+    def _raw(s, f, *a):
         W, s.W = s.W, s.raw
         try:
-            return super().compare(pairs, fresh, most)
+            return f(*a)
         finally:
             s.W = W
 
+    def compare(s, pairs, fresh, most):
+        return s._raw(super().compare, pairs, fresh, most)
+
+    def named(s, pairs):
+        return s._raw(super().named, pairs)
+
     def asked(s, todo):
-        s.saw.update(todo); new = [j for j in todo if j not in s.known]; s.known.update(zip(new, super().asked(new))); return [s.known[j] for j in todo]
+        s.saw.update(todo); new = [j for j in todo if j not in s.known]; t0 = time.time(); s.known.update(zip(new, super().asked(new))); s.spent = s.spent[0] + len(new), s.spent[1] + time.time() - t0; return [s.known[j] for j in todo]
+
+    def also(s, todo):                                      # (kept beside SIFT's under the matcher's name: a pair is matched once in the whole run, whoever is lost and whichever way)
+        key = s.beside.key; new = [j for j in todo if (*j, key) not in s.known]; s.known.update(zip([(*j, key) for j in new], super().also(new))); return [s.known[(*j, key)] for j in todo]
 
     def order(s, Q, D):
         k = (tuple(Q), tuple(D))
@@ -146,7 +161,7 @@ def hold(P, W, L, S, where, lost, K, known, say=say):
 
 def ask(H, trail=True, say=say):
     """Looked for by second_look.py's whole look. trail: its own trail may speak (for the easier bars where it says the same, and against). -> {stretch: placing}, what was said of each, all ties, the walks found again"""
-    P, i = H["P"], H["lost"]; first, walk, _ = TS.numbered(P); shots = H["shots"].new(); shots.left, shots.check, shots.say, shots.saw = SL.MOST, SL.CHECK, say, set()
+    P, i = H["P"], H["lost"]; first, walk, _ = TS.numbered(P); shots = H["shots"].new(); shots.left, shots.check, shots.say, shots.saw = SL.MOST, SL.CHECK, say, set(); shots.cut, shots.past, shots.given = 0, 0, frozenset()
     S = [s if trail or j != i else None for j, s in enumerate(H["S"])]; shots.picker(H["T1"], H["at"]); now, _, V, again = SL.search(P, H["at"], H["how"], H["T1"], shots, S, say); V = {p: v for p, v in V.items() if walk[p] == i or v.get("first")}
     if V:
         SL.told(P, S, V, say)
@@ -342,6 +357,8 @@ def place(work, still, lost, K=None, say=say, seen=None):
     """still, lost: [(raw, photos, grids)]. seen: P, W, L (the self-test). -> {walk: its file, or None}"""
     t0 = time.time(); K = K or dict(PT.KNOBS); still = [w for w in still if stands(w[0])]; os.makedirs(work, exist_ok=True); out = {}
     say(f"WALKS WITH NO PLACE, LOOKED FOR BY THEIR PHOTOS (word photoplace, new, off by default): {len(lost)}, among the photos of {len(still)} walks that stand, which stay where they are.")
+    if word("xfeat"):
+        say("  THE WORD xfeat IS NOT KNOWN HERE: it is the bench's alone (task later) until it is judged. SIFT alone is asked.")
     if len(still) < LEAST:
         say(f"  under {LEAST} walks stand: nothing found could be checked. As before: no place."); return out
     P, W, L = seen or read(still + lost, K, say); say(f"  {sum(len(x['t']) for x in W):,} photos read, {time.time() - t0:.0f} s."); S = trails(P, work); at = {x["id"]: i for i, x in enumerate(P)}; where = {at[TS.name(w[0])]: w[0] for w in still if TS.name(w[0]) in at}; known = {}
@@ -496,14 +513,14 @@ def no_tie(H, got, T, raw, was, say=say, sets=False):
         return np.concatenate(out)
     tied = lambda Z: ((Z[:, 0] == part[:, None]) & (np.abs(Z[:, 1] - now[:, None]) < NEAR_S)).any(1); within = lambda Z: ((Z[:, 0] == part[:, None]) & (np.abs(Z[:, 2] - odo[:, None]) <= REACH)).any(1)  # noqa: E731
     old = ties(T); none = ~tied(old[old[:, 3] > 0]); near = (shots.part[i] == part[:, None]) & (np.abs(w["t"] - now[:, None]) < NEAR_S); of = lambda j: near @ np.bincount(np.array(j, int), minlength=len(w["t"]))      # noqa: E731  (of: how many of these pairs, by the lost walk's photo, each spot has)
-    name = lambda j, b, u: (i, j, b, u) if (i, j) < (b, u) else (b, u, i, j); Q = {name(*q): q[0] for q in partners(H, was)}; made = lambda y: isinstance((shots.known.get(y) or (0, None))[1], dict); asked = [y for y in Q if y in shots.saw]; new = sum(y not in shots.known for y in Q)  # noqa: E731
+    name = lambda j, b, u: (i, j, b, u) if (i, j) < (b, u) else (b, u, i, j); Q = {name(*q): q[0] for q in partners(H, was)}; also = shots.beside and shots.beside.key; made = lambda y: isinstance((shots.known.get(y) or (0, None))[1], dict) or bool(also) and (*y, also) in shots.done and isinstance((shots.known.get((*y, also)) or (0, None))[1], dict); asked = [y for y in Q if y in shots.saw]; new = sum(y not in shots.known for y in Q)  # noqa: E731
     all_, some, tie = of(list(Q.values())), of([Q[y] for y in asked]), of([Q[y] for y in asked if made(y)]); wide = of([j for j, _, _ in partners(H, was, near=2 * shots.K["near"], facing=75., each=1)]); other = of([y[1] if y[0] == i else y[3] for y in shots.saw if i in (y[0], y[2]) and y not in Q and made(y)])
     if sets:
         return dict(n=len(odo), none=none, alone=none & (all_ == 0), at=now, part=part, near=near, pairs=Q, old=old, ties=ties, tied=tied, within=within)
     alone = none & (all_ == 0); less = none & ~alone & (some < all_ / 2); thrown = none & ~alone & ~less & (tie > 0); not_ = none & ~alone & ~less & (tie == 0)
     keep = shots.Z, shots.done, shots.left, shots.saw; shots.done, shots.left, shots.saw = set(shots.done), len(Q) + 1, set()
     try:
-        len(Q) and shots.compare(list(Q), 1, len(Q)); then = ties(TS.ties_of([shots.ties()], P))
+        n = len(shots.known); len(Q) and (shots.named(list(Q)) if also else shots.compare(list(Q), 1, len(Q))); new = len(shots.known) - n if also else new; then = ties(TS.ties_of([shots.ties()], P))
     finally:
         shots.Z, shots.done, shots.left, shots.saw = keep
     has = np.isin(part, list(got)); would = none & tied(then[then[:, 4] > 0]); had = would & tied(old[old[:, 4] > 0]); before, after = (within(Z[Z[:, 4] > 0]) for Z in (old, then)); part_ = 100 * some[less] / all_[less]
@@ -526,8 +543,8 @@ def no_ties(rows, missed=(), say=say):
         f"{', UNDER HALF: the cure the word names is not the whole of it' if end == 'THE ASKING' and 2 * s['mend'] < s['none'] else ''}. Within {REACH * FT:.0f} ft walked of a tie, those stretches alone asked: {100 * s['placed'] / s['n']:.0f}% of that walking."); return end
 
 
-def rule(arms, can, far, bars, void=(), say=say):
-    """THE PASS RULE OF 6.75, bar by bar, so that nobody has to read it off the lines above. arms: {name: {walk: None or judge's}}; can: {walk: moved()}; far: {walk of another lot: None refused, False refused and not told, else placed} -> FAILS | NOT TOLD | STAYS OFF | PASSES"""
+def rule(arms, can, far, bars, void=(), say=say, cut=(), put_to=None):
+    """THE PASS RULE OF 6.75, bar by bar, so that nobody has to read it off the lines above. arms: {name: {walk: None or judge's}}; can: {walk: moved()}; far: {walk of another lot: None refused, False refused and not told, else placed}. cut: those of the other lot there was no time for: bar b's to say, not bar 1's; put_to: {such a walk: (its pairs put to the other matcher, its ties of them that stand)} (both of the word xfeat alone) -> FAILS | NOT TOLD | STAYS OFF | PASSES"""
     all_ = []; word = lambda ok: "NOT TOLD" if ok is None else "pass" if ok else "NO"  # noqa: E731
     def bar(n, ok, what):                                   # noqa: E306
         all_.append((n, ok)); say(f"  {n}. {what}: {word(ok)}")
@@ -538,33 +555,69 @@ def rule(arms, can, far, bars, void=(), say=say):
         say(f" {arm}:"); bar("a", not bad if got or bad else None, f"walks with something over 3 ft wrong (over 8 where the control left it), of any that can be judged: {len(bad)}, asked: 0"); bar("1", None if not full else len(half) >= len(on) - 1 and share >= .6, f"judged walks placed for half or more of what the control moved: {len(half)} of {len(on)}, asked: all but one; {100 * share:.0f}% of that walking placed, asked: 60")
         bar("2", None if not told else bool(q[0] <= bars["half"] and q[1] <= bars["most"] and mid <= bars["each"] and out <= TS.WRONG * IN), f"{len(mine)} spots, asked: 100 of three walks; {q[0]:.1f} / {q[1]:.1f} in at 50 / 80%; the worst walk's own middle {mid:.1f}, its 95% {out:.1f}, asked: {TS.WRONG * IN:.0f}")
         bar("3", None if len(size) < 3 else bool(abs(np.median(size)) <= .01 and max(map(abs, size)) <= .02), "sizes against the control's: " + (f"{100 * float(np.median(size)):+.1f}% in the middle, asked: 1; the farthest {100 * max(map(abs, size)):.1f}, asked: 2" if size else "none")); bar("4", None if len(got) < 3 else short <= 1, f"walks that say too little of themselves (none may say over {SURE * FT:.0f} ft): {short}, asked: one at most (counted where the control left it too, which the rule keeps to bar a: {shorter})")
-    placed_ = sum(v is not None and v is not False for v in far.values()); asked = sum(v is None for v in far.values()); say(" another lot:"); bar("b", False if placed_ else True if asked > 2 else None, f"walks of it placed: {placed_}, asked: 0; refused after a look in earnest: {asked} of {len(far)}, asked: 3 or more. (It counts for those alone that their own lot's run could place)")
-    fails, no = any(ok is False and n in "ab" for n, ok in all_), [n for n, ok in all_ if ok is False]; end = "FAILS" if fails or any(n in "234" for n in no) else "STAYS OFF, for want of reach and not of right places" if no else "NOT TOLD" if any(ok is None for _, ok in all_) else "PASSES"; say(f"THE PASS RULE ON THIS LOT: {end}."); return end.split(",")[0]
+    placed_ = sum(v is not None and v is not False for v in far.values()); asked = sum(v is None for v in far.values()); say(" another lot:"); bar("b", False if placed_ else True if asked > 2 and not cut else None, f"walks of it placed: {placed_}, asked: 0; refused after a look in earnest: {asked} of {len(far)}, asked: 3 or more. (It counts for those alone that their own lot's run could place)" + (f"; NOT ASKED, for want of time or of walks that stand: {', '.join(cut)}" if cut else ""))
+    if put_to:
+        n = sum(v[0] > 0 for v in put_to.values()); say(f"     Of these {len(put_to)} walks {n} had a place named by SIFT and so were put to the other matcher: {sum(v[0] for v in put_to.values()):,} pairs of theirs, {sum(v[1] for v in put_to.values()):,} ties of its own that stand." + (" IT WAS PUT TO NONE OF THEM: BAR b SAYS NOTHING OF THE MATCHER, only that SIFT alone does not start on them." if not n else f" Of the other {len(put_to) - n} bar b says nothing of the matcher." if n < len(put_to) else ""))
+    fails, no = any(ok is False and n in "ab" for n, ok in all_), [n for n, ok in all_ if ok is False]; end = "FAILS" if fails or any(n in "234" for n in no) else "STAYS OFF, for want of reach and not of right places" if no else "NOT TOLD" if any(ok is None for _, ok in all_) else "PASSES"; say(f"THE PASS RULE ON THIS LOT: {end}." + (" (Bar b is not told: not every walk of the other lot was asked.)" if cut and not placed_ else "")); return end.split(",")[0]
 
 
-def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9, trail_too=True, only=(), bars=BARS):
-    """THE BENCH (above). -> {arm: {walk: None or judge's}}"""
-    t0 = time.time(); K = K or dict(PT.KNOBS); os.makedirs(work, exist_ok=True); P, W, L = seen or read([*walks, *others], K, say); S = trails(P, work); at = {x["id"]: i for i, x in enumerate(P)}; ids = [TS.name(w[0]) for w in walks if TS.name(w[0]) in at]; far = [TS.name(w[0]) for w in others if TS.name(w[0]) in at]
-    raw = {TS.name(w[0]): w[0] for w in [*walks, *others]}; where = {at[x]: os.path.join(plan, x) for x in ids if stands(os.path.join(plan, x))}; known, out, void = {}, {}, []
+def whose(H, got, V, T, bent):
+    """Of the ties that agree with the place of the lost walk's stretches (the one it was given, or else the one it was said to have): how many there are, and how many are the other matcher's (`fresh` 2, second_look.py named); and the same of the ties the bent path keeps"""
+    n, i = np.zeros(4, int), H["lost"]; walk = TS.numbered(H["P"])[1]
+    for p, v in V.items():
+        M, q = got.get(p) or v.get("M"), TS.sides(T, p, H["at"]) if walk[p] == i else None
+        if q is not None and M is not None:
+            m = TS.agrees(q[0] * M[3], q[1], q[2], M[0], np.array(M[1:3])); n[:2] += m.sum(), (T["fresh"][np.concatenate(TS.rows(T, p, H["at"]))][m] == 2).sum()
+    for b in bent.values():
+        n[2:] += b.on.sum(), (b.T["fresh"][b.on] == 2).sum()
+    return n
+
+
+def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9, trail_too=True, only=(), bars=BARS, weights=None, other_matcher=None):
+    """THE BENCH (above). other_matcher: what stands in for XFeat (the self-test). -> {arm: {walk: None or judge's}}"""
+    t0 = time.time(); K = K or dict(PT.KNOBS); beside = None
+    if word("xfeat"):                                       # (torch, and all of match_trial.py, for this word alone; loaded before anything is read, so that what is lacking is said at once)
+        if not (weights or other_matcher):
+            raise SystemExit("the word xfeat wants its weights: --weights <dir> (match_trial.py fetch <dir>)")
+        import match_trial as MT
+        beside = other_matcher or MT.Net("xfeat", weights)
+    os.makedirs(work, exist_ok=True); P, W, L = seen or read([*walks, *others], K, say); S = trails(P, work); at = {x["id"]: i for i, x in enumerate(P)}; ids = [TS.name(w[0]) for w in walks if TS.name(w[0]) in at]; far = [TS.name(w[0]) for w in others if TS.name(w[0]) in at]
+    raw = {TS.name(w[0]): w[0] for w in [*walks, *others]}; where = {at[x]: os.path.join(plan, x) for x in ids if stands(os.path.join(plan, x))}; known, out, void, put_to, sift = {}, {}, [], {}, np.zeros(2)
     both, rows2, out2, no2 = word("bends"), [], {}, []              # (bends: both ways of putting it, by the same ties, each judged by itself; without the word not a line more)
     why_not, untied, missed = word("notie"), [], []; once = why_not and not both       # (notie: the lines NO TIE, of the first way each walk is looked for; that word alone: the second way is not asked, so the pass rule is not told)
+    if beside:
+        beside = MT.Beside(beside, W, K, lambda: minutes * 60 - (time.time() - t0), say); say(f"BESIDE SIFT, WHERE A PLACE HAS BEEN NAMED AND SIFT MADE NOTHING OF A PAIR (the word xfeat, docs/TWIN-TUNING.md 6.79): {beside.arm.name}. All the pairs of such a place are asked, not {SL.AT_PLACE:,}.")
     rows = []; marked = {x: sum(m is not None for m in L[at[x]]) for x in [*ids, *far]}; say("  photos with marks: " + ", ".join(f"{x} {n}" for x, n in marked.items()) + ".")
     say(f"EACH WALK LOOKED FOR AS IF IT WERE LOST, among the others where the control has them: {len(ids)} walks, {len(where)} with a place by the control; {len(far)} walks of another lot asked of this one. {sum(len(x['t']) for x in W):,} photos, {time.time() - t0:.0f} s.")
     for x in [x for x in [*ids, *far] if not only or x in only]:
         if (time.time() - t0) / 60 > minutes:
-            void.append(x); continue
+            void.append(x); continue                        # (with the word xfeat a walk of another lot not asked for want of time leaves bar b untold: they come last, and it is time that runs out)
         there = {i: d for i, d in where.items() if i != at[x]}; other = x in far
         if len(there) < LEAST:
             say(f"  {x}: under {LEAST} others stand: not asked."); void.append(x); continue
-        H = hold(P, W, L, S, there, at[x], K, known, lambda s: None)
+        t1 = time.time(); H = hold(P, W, L, S, there, at[x], K, known, lambda s: None); H["shots"].beside = beside; held = time.time() - t1, H["shots"].saw, H["shots"].spent; sift += held[2]
         ways = ("another lot",) if other else ("its trail may speak", "its trail hidden") if trail_too and H["S"][at[x]] is not None else ("its trail hidden",) if H["S"][at[x]] is not None else ("no trail kept",)
         for arm in ways[:1] if once else ways:
-            log = []; got = ask(H, arm == "its trail may speak", log.append); aside = []; o, why = put(H, *got, aside=aside); r = out.setdefault(arm, {}); name = {"its trail may speak": "with", "another lot": "far"}.get(arm, "none")
+            log, was_, t1 = [], beside and (beside.pairs, beside.read + beside.matched, *H["shots"].spent), time.time()
+            try:
+                got = ask(H, arm == "its trail may speak", log.append)
+            except SL.OutOfTime:                            # (of this look nothing is told: what was found so far stands on a part of its pairs)
+                void.append(x); say(f"  {x}, {arm}: OUT OF TIME before {beside.arm.name} had been asked all its pairs: NOT TOLD."); break
+            took = time.time() - t1; aside = []; o, why = put(H, *got, aside=aside); r = out.setdefault(arm, {}); name = {"its trail may speak": "with", "another lot": "far"}.get(arm, "none")
             for s in [s for s in log if "THE CHECK" in s or "picking" in s or "round " in s or "NOTHING OF" in s or f" {x} part" in s or s.strip().startswith(x)] if arm != "its trail hidden" or o is None else []:
                 say("      " + s.strip())
             bent, marks_ = {}, [t for t, m in zip(W[at[x]]["t"], L[at[x]]) if m is not None]
             if both:                                        # (the same ties, and the stretches bent by them)
                 aside_ = []; o_, why_ = put(H, *got, aside=aside_, bends=bent)
+            if beside:
+                sh, n = H["shots"], whose(H, *got[:3], bent); d = [b - a for a, b in zip(was_, (beside.pairs, beside.read + beside.matched, *sh.spent))]; mine = [y for y in sh.given if at[x] in (y[0], y[2])]; mine = len(mine), sum(MT.stands(known[(*y, beside.key)], K) for y in mine)      # (the lost walk's own pairs: the check asks of those that stand)
+                if other:
+                    put_to[x] = mine
+                say(f"    XFEAT, {x}, {arm}: asked of {mine[0]:,} pairs where it was said to lie and SIFT had no tie that stands; {mine[1]:,} ties of its own stand, {int((got[2]['fresh'] == 2).sum()):,} past the jury; of the {n[0]:,} ties that agree with its place {n[1]:,} are its" + (f", of the {n[2]:,} its bent path keeps {n[3]:,}" if both else "")
+                    + f". With the check's it was asked of {len(sh.given):,}; {d[0]:,} of them now, the rest known. SIFT was asked {sh.past:,} pairs beyond the {SL.AT_PLACE:,} a place; an empty purse kept {sh.cut:,} from being asked.")
+                # (what this one walk costs: the clock alone would say nothing for a walk asked last, whose answers those before it have had already)
+                sift += d[2:]; ms = lambda t, n: 1000 * t / max(1, n); k = len({y[q:q + 2] for y in sh.given for q in (0, 2)}); a, b = len(held[1] | sh.saw), len(sh.given); each = ms(sift[1], sift[0]), ms(beside.read, beside.photos), ms(beside.matched, beside.pairs); rest = max(0., held[0] + took - held[2][1] - d[3] - d[1])  # noqa: E731
+                say(f"    THE MINUTES, {x}, {arm}: {(held[0] + took) / 60:.1f} by the clock, with what the walks before it had asked already served again. By itself about {(rest + (a * each[0] + k * each[1] + b * each[2]) / 1000) / 60:.1f}: {a:,} pairs by SIFT at {each[0]:.0f} ms, by {beside.arm.name} {k:,} photos' marks at {each[1]:.0f} ms and {b:,} pairs at {each[2]:.0f} ms, all else {rest / 60:.1f} min ({int(K['jobs'])} processes; SIFT's own marks not counted).")
             if arm != "its trail hidden" and not other:
                 if reach(raw[x], os.path.join(work, "plan-reach", x), aside, os.path.join(plan, x), rows):
                     along(H, got[0], got[2], raw[x], os.path.join(work, "plan-reach", x), os.path.join(plan, x), marks_, say)
@@ -609,7 +662,7 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
         if void:
             say(f"VOID IN PART: not asked, for want of time or of walks that stand: {', '.join(void)}.")
         say(f"FAILS AT ONCE: {', '.join(bad)}." if bad else f"No walk and no stretch that can be judged is over 3 ft wrong in its middle, and none of it for {10 * IN_A_ROW} ft walked in a row (the longest: {row} ft); " + ("no walk of another lot was asked: NOT TOLD whether one would be placed." if not other else f"none of the {len(other)} of another lot was placed."))
-        out = {**arms, "another lot": other}; out["rule"] = rule(arms, can, other, bars, [x for x in void if x in ids] or ["some"] * bool(only or once), say); return out
+        out = {**arms, "another lot": other}; out["rule"] = rule(arms, can, other, bars, [x for x in void if x in ids] or ["some"] * bool(only or once or beside and beside.ill()), say, *([x for x in void if x in far], put_to) if beside else ()); return out
     out = ending(out, rows)
     if both:
         say("THE SAME WALKS BY THE SAME TIES, EACH STRETCH BENT BY THEM (the word bends):"); out["bent"] = ending(out2, rows2, BENT_TERMS)
@@ -618,7 +671,10 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
         out["notie"] = no_ties(untied, [x for x in ids if x in void or x in missed or only and x not in only], say)
         if once:
             say("(new=notie alone: each walk was looked for one way, not two, so the pass rule above is not told by this run.)")
-    say(f"{len(known):,} pairs of photos compared, {(time.time() - t0) / 60:.0f} min.")
+    say(f"{sum(len(y) == 4 for y in known):,} pairs of photos compared, {(time.time() - t0) / 60:.0f} min.")
+    if beside:
+        say(f"XFEAT, IN ALL: {beside.pairs - beside.lost:,} pairs compared in {beside.matched / 60:.1f} min ({1000 * beside.matched / max(1, beside.pairs - beside.lost):.0f} ms a pair on {int(K['jobs'])} processes), each once, and {beside.lost:,} not, for want of marks; the marks of {beside.photos:,} photos in {beside.read / 60:.1f} min ({1000 * beside.read / max(1, beside.photos):.0f} ms a photo), {beside.bare:,} of them without marks; {beside.failed:,} askings FAILED."
+            + (f" WHAT THE MATCHER CAN DO IS NOT TOLD by this run: {beside.ill()}." if beside.ill() else ""))
     if both:
         say(f"THE PASS RULE, BOTH WAYS: laid stiff, {out['rule']}; BENT by its ties, {out['bent']['rule']}.")
     return out
@@ -805,14 +861,74 @@ def _notie_selftest(D, H):
     print(f"  1c. why a spot has no tie, made so: of {a['n']} spots {a['none']} untied, {a['alone']} ALONE, {a['less']} NOT ASKED of which {int((a['spots']['would'] & a['spots']['less']).sum())} would be tied; all asked, {c['alone']} ALONE and {c['not_']} NO MATCH; put 6.6 ft aside, {e['thrown']} THROWN OUT; the look left as it was", flush=True)
 
 
+def _xfeat_selftest():
+    """THE WORD xfeat (docs/TWIN-TUNING.md 6.79), with a stand-in for the matcher and without torch: four walks of a lot and two of another, one of which shares a thing 39 ft through with it. For 140 s of one lost walk what SIFT sees of its photos is spoiled; the stand-in sees them as they are. So the walk must gain just there what SIFT cannot give, by pairs SIFT made
+    nothing of, each put to the stand-in once in the whole run; the walks of the other lot stay refused; turned back, not a line or a file is another; out of time, nothing is told"""
+    import hashlib
+    import tempfile
+    import match_trial as MT
+    t0 = time.time(); K = dict(PT.KNOBS); words = {k: os.environ.pop(k, None) for k in ("TUNE_NEW", "TUNE_OLD")}; real = globals()["ask"], MT.Beside.ask, SL.Photos.blind, SL.AT_PLACE, MT.Beside.__init__; put_to, seen_, blind_ = [], [], {}
+
+    def spy(H, *a):                                         # (each look as it ends: a pair has one tie; the other matcher's are of pairs SIFT was asked and has no tie of that stands)
+        g = real[0](H, *a); s = H["shots"]; key = {(w, t): i for w, x in enumerate(s.raw) for i, t in enumerate(x["t"].tolist())}; Z = s.Z or {k: np.zeros(0) for k in ("wa", "ta", "wb", "tb", "fresh")}; pairs = [(int(a), key[int(a), t], int(b), key[int(b), u]) for a, t, b, u in zip(Z["wa"], Z["ta"].tolist(), Z["wb"], Z["tb"].tolist())]
+        mine = {y[:4] for y in s.done if len(y) == 5}; assert len(set(pairs)) == len(pairs) and mine <= s.done and not any(MT.stands(s.known[y], K) for y in mine) and {y for y, f in zip(pairs, Z["fresh"]) if f == 2} == {y for y in mine if MT.stands(s.known[(*y, "xfeat")], K)}, "a pair has two ties, or the other matcher was asked where SIFT had one"
+        seen_.append(dict(asked=len(mine), stand=int((Z["fresh"] == 2).sum()), again=len(mine & blind_.get(id(s), set())), past=s.past, cut=s.cut, given=len(s.given))); return g
+
+    def asked(s, todo):
+        put_to.extend(todo); return real[1](s, todo)
+
+    def blind(s, *a):
+        n = real[2](s, *a); blind_.setdefault(id(s), set()).update(y for y in s.done if len(y) == 4); return n
+    try:
+        with tempfile.TemporaryDirectory() as D:
+            Y = TS._yard(D); six = Y.six; sh = SL._shots(Y, 1, lot={4: (12.2, 12.), 5: (0., 0.)}); W = [{**w, "jobs": [(a, i) for i in range(len(w["t"]))]} for a, w in enumerate(sh.W)]; true = sh.L; L = [list(m) for m in true]; r = np.random.default_rng(5); A, B = 90., 230.
+            for i in np.flatnonzero((W[3]["t"] >= A) & (W[3]["t"] <= B)):
+                L[3][i] = (L[3][i][0], np.clip(r.gamma(.5, 40, L[3][i][1].shape), 0, 255).astype(np.uint8), *L[3][i][2:])
+            stand = MT._Stand("xfeat", lambda a, i: true[a][i], K["ratio"]); w = lambda *i: [(f"{D}/raw-{six[k]}", f"{D}/raw-{six[k]}", "-") for k in i]  # noqa: E731
+            def run(name, new, old="", **k):                # noqa: E306
+                os.environ.update(TUNE_NEW=new, TUNE_OLD=old); said = []; d = f"{D}/go-{name}"; g = later(f"{D}/plan-was", d, w(0, 1, 2, 3), w(4, 5), say=said.append, seen=(Y.T, W, L), other_matcher=stand, **k)
+                return g, said, {os.path.relpath(os.path.join(q, f), d): hashlib.sha256(open(os.path.join(q, f), "rb").read()).hexdigest() for q, _, F in os.walk(d) for f in F if "trails" not in q}
+            globals()["ask"], MT.Beside.ask, SL.Photos.blind, SL.AT_PLACE = spy, asked, blind, 400; one = dict(only=[six[3]], trail_too=False)      # (400: so that these small yards show what a place asks beyond it)
+            two = dict(one, only=[six[0], six[3]]); off, back = run("off", "bends", **two), run("back", "bends,xfeat", "xfeat", **two); clean = lambda s: [re.sub(r"\d+(\.\d+)? (s|min)\b", "", x) for x in s]  # noqa: E731
+            assert clean(off[1]) == clean(back[1]) and off[2] == back[2] and off[2] and not put_to and not any("XFEAT" in s for s in off[1]) and not any(s["past"] or s["asked"] for s in seen_), "without the word something is another"
+            seen_.clear(); blind_.clear(); on = run("on", "bends,xfeat", only=[six[k] for k in (0, 3, 4, 5)]); lines = [s for s in on[1] if s.startswith("    XFEAT, ")]; text = "\n".join(on[1])
+            assert len(put_to) == len(set(put_to)) > 500 and sum(s["given"] for s in seen_) > 1.3 * len(put_to), "a pair was put to it twice, or no answer served again"
+            minutes = [s for s in on[1] if s.startswith("    THE MINUTES, ")]; assert len(minutes) == len(lines) == len(seen_) and sum("     Of these 2 walks" in s for s in on[1]) == 2 and sum(s["stand"] for s in seen_) > 50 and sum(s["again"] for s in seen_) > 0 and sum(s["past"] for s in seen_) > 0 and "XFEAT, IN ALL" in on[1][-2] and all(len(s) <= 880 for s in on[1]) and not any(k in text for k in ("theta", "tx", "lng", D)), (seen_, text)
+            assert list(on[0]["another lot"].values()) == [None, None] == list(on[0]["bent"]["another lot"].values()) and "match" not in PT.NOW, text
+            J = [[(g[0]["bent"] if q else g[0])["its trail hidden"][six[3]] for g in (off, on)] for q in (False, True)]; f = lambda j: "refused" if not j else f"{100 * j['share']:.0f}% placed, {TS.pct_(j['off'])} in off"  # noqa: E731
+            assert all(b and not b["wrong"] and b["said"] and b["share"] > (a["share"] if a else 0) + .1 for a, b in J), (J, text)
+            # an empty purse: nothing is asked of either, and it is counted
+            H = hold(Y.T, W, L, trails(Y.T, f"{D}/work-p"), {i: f"{D}/plan-was/{six[i]}" for i in (0, 1, 2)}, 3, K, {}, lambda s: None); s = H["shots"]; s.beside = MT.Beside(stand, W, K); s.left = 0; p = int(TS.numbered(H["P"])[0][3]); m = placed(f"{D}/plan-was/{six[3]}", H["P"][3]["odo"])[0]; q, d, _ = WG.rigid(H["P"][3]["cs"], spin(H["P"][3]["cs"], m[:, 0]) + m[:, 1:3], rounds=1); M = (float(q), *map(float, d), 1.); n = len(put_to)
+            assert s.near(p, M, H["at"]) == 0 and s.cut > 400 and len(put_to) == n and not s.done; s.left = 1000; k = s.cut; assert s.near(p, M, H["at"]) == k and s.left == 600 and s.past == k - 400 and s.near(p, M, H["at"]) == 0 and len(put_to) == len(set(put_to[n:])) + n > n, (s.left, s.past)
+            # out of time in the middle of a walk; and one that fails of itself
+            MT.Beside.__init__ = lambda s, arm, W_, K_, left, say: (real[4](s, arm, W_, K_, left, say), setattr(s, "left", lambda: 1e9 if s.pairs < 200 else 0.))[0]; put_to.clear(); late = run("late", "bends,xfeat", **one); MT.Beside.__init__ = real[4]
+            assert any("OUT OF TIME" in s for s in late[1]) and any(s.startswith("VOID IN PART") and six[3] in s for s in late[1]) and late[0]["rule"] == late[0]["bent"]["rule"] == "NOT TOLD" and not any(v for a, r_ in late[0].items() if a.startswith(("its", "no ")) for v in r_.values()) and "match" not in PT.NOW, late[1]
+            def broken(a, i):                               # noqa: E306
+                raise RuntimeError
+            stand = MT._Stand("xfeat", broken, K["ratio"]); ill = run("ill", "xfeat", **one); assert "NOT TOLD by this run: MORE THAN ONE IN A HUNDRED FAILED" in ill[1][-1] and ill[0]["rule"] == "NOT TOLD", ill[1]
+            # photos without marks are no answer: of one walk's, of every photo; and a few are nothing
+            for see, word_ in ((lambda a, i: true[a][i], None), (lambda a, i: None, "PAIR IN 10"), (lambda a, i: broken(a, i) if a == 1 else true[a][i], f"walk {six[1]}"), (lambda a, i: None if (a, i) == (1, 3) else true[a][i], None)):
+                s = MT.Beside(MT._Stand("xfeat", see, K["ratio"]), W, K); s.ask([(a, i, a + 1, i) for a in (0, 1, 2) for i in range(0, 60, 1 if a != 1 else 6)]); assert (word_ in s.ill()) if word_ else not s.ill(), (word_, s.ill(), s.lost, s.pairs)
+            # a walk of the other lot not reached: bar b is not told, and what bar 1 measured stands; bar b says when nothing was put to the matcher
+            j = {k: dict(n=20, moved=m, mine=np.full(40, 5.), size=0., wrong=[], told=True, said=True) for k, m in (("1", 5), ("2", 5), ("3", 5))}; q = lambda j=j, **k: (lambda s: (rule({"x": j}, dict.fromkeys(j, 20), {"7": None, "8": None, "9": None}, BARS, say=s.append, **k), "\n".join(s)))([])  # noqa: E731
+            u, v, z = q(), q(cut=["6"], put_to={"7": (0, 0), "8": (0, 0)}), q({k: {**x, "moved": 18} for k, x in j.items()}, cut=["6"], put_to={"7": (9, 2), "8": (0, 0)}); assert u[0] == v[0] == "STAYS OFF" and z[0] == "NOT TOLD" and v[1].count("NOT TOLD") == 1 and "NONE OF THEM" in v[1] and "Of the other 1 " in z[1] and "matcher" not in u[1], (u, v, z)
+            os.environ.update(TUNE_NEW="photoplace,xfeat"); s = []; place(f"{D}/no", [], [], say=s.append); assert "NOT KNOWN HERE" in s[1], s
+        print(f"  6. the word xfeat, a stand-in for the matcher: 140 s of a lost walk spoiled for SIFT: {f(J[0][0])}; with the word {f(J[0][1])}; bent {f(J[1][0])}, and {f(J[1][1])}.", flush=True)
+        print("     " + lines[2].strip()); print("     " + minutes[2].strip()); print(next(s for s in on[1] if "     Of these 2 walks" in s)); print("     " + on[1][-2]); print(f"     no pair put to it twice, nor one SIFT had a tie of; two walks of another lot refused; turned back every line and file the same; an empty purse, no time, one that fails, photos without marks, a walk of the other lot not reached: told; {time.time() - t0:.0f} s", flush=True)
+    finally:
+        globals()["ask"], MT.Beside.ask, SL.Photos.blind, SL.AT_PLACE, MT.Beside.__init__ = real; [os.environ.pop(k, None) if v is None else os.environ.update({k: v}) for k, v in words.items()]
+
+
 def main():
     a = sys.argv[1:]; three = lambda n: [tuple(a[i + 1:i + 4]) for i in range(len(a)) if a[i] == n and i + 3 < len(a)]  # noqa: E731
     if a == ["--selftest"]:
         return selftest()
+    if a == ["--selftest", "xfeat"]:
+        _xfeat_selftest(); print("photo_place, the word xfeat: ok"); return 0
     if len(a) > 5 and a[0] == "place" and three("--lost"):
         place(a[1], three("--stands"), three("--lost")); return 0
     if len(a) > 6 and a[0] == "later" and three("--walk"):
-        word = lambda n, d: a[a.index(n) + 1] if n in a else d; later(a[1], a[2], three("--walk"), three("--other"), minutes=float(word("--minutes", 1e9)), bars=dict(zip(BARS, map(float, word("--bars", "12,24,24").split(",")))), only=[x for x in word("--ask", "").split(",") if x]); return 0  # noqa: E731
+        word = lambda n, d: a[a.index(n) + 1] if n in a else d; later(a[1], a[2], three("--walk"), three("--other"), minutes=float(word("--minutes", 1e9)), bars=dict(zip(BARS, map(float, word("--bars", "12,24,24").split(",")))), only=[x for x in word("--ask", "").split(",") if x], weights=word("--weights", None)); return 0  # noqa: E731
     if len(a) > 3 and a[0] == "beside":
         beside(a[1], a[2], a[3:]); return 0
     print(__doc__); return 1

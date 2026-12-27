@@ -19,7 +19,7 @@ do that; they are turned as their places say, and stand at one height; and the p
 but other stretches of this second look, or ONE WALK ALONE, to lie on: STRICT bunches, and the two places 45 ft apart. Over 66 ft or 40 degrees from its own trail neither is taken.
 WHAT STOOD BEFORE IS NOT MOVED BY IT, but the new ties are asked of it too (taken): one half as many put elsewhere bears nothing out any more, one that more put elsewhere is refused.
 AND A CHECK ON EVERY LOT, no corner needed (proved): walks that stand are asked as if they did not; one that comes back elsewhere, OR NONE AT ALL, and nothing here is taken. What hangs on one walk alone wants that one found again.
-KNOWN TO FOOL IT: one like thing over some 50 ft through (35 where the walk's own trail leaves it possible), or a row alike in two places so far apart; a thing moved that is nearly all a walk's photos share with the others. NOT HERE: a walk with no photo tie to any other; what lies just before and after a loss of tracking.
+KNOWN TO FOOL IT: one like thing over some 50 ft through (35 where the walk's own trail leaves it possible), or a row alike in two places so far apart; a thing moved that is nearly all a walk's photos share with the others. WITH ANOTHER MATCHER BESIDE SIFT (named, below) a like thing starts to fool it at 49 ft and does so some three times as often, for its ties fill both ends of it. NOT HERE: a walk with no photo tie to any other; what lies just before and after a loss of tracking.
 Nothing reads the lidar. The log: counts, feet, degrees between two placings.
 
 FOR A MAP'S UPDATE LATER, a walk that could not be placed at all: search(P, at, how, T1, shots, trail) wants the walks as trail_start.path has them and `at`, where those that stand lie, each whole.
@@ -248,8 +248,15 @@ def likeness(Q, S, jobs=4):
 
 # ---------------------------------------------------------------- the photos
 
+class OutOfTime(Exception):
+    """The other matcher (Photos.beside) could not be asked all that this look wanted of it: the look is not told, and never judged on a part"""
+
+
 class Photos:
     """The walks' photos, their marks held, and the ties found so far. P: the walks (trail_start.path), W: the same as photo_ties.read_walk has them, L: the marks of each photo"""
+    beside = None                                           # (another matcher, asked where a place has been named and of nothing else: photo_place.py's bench alone, its word xfeat; see named)
+    cut, past, given = 0, 0, frozenset()                    # (pairs a purse kept from being asked; asked beyond what a purse pays for; which were put to the other matcher, the check's too: the log of that word alone)
+
     def __init__(s, P, W, L, K, say=TS.say):
         s.P, s.W, s.L, s.K, s.say = P, W, L, K, say; first = TS.numbered(P)[0]; s.part = [first[i] + np.searchsorted(P[i]["bounds"], x["t"]) for i, x in enumerate(W)]; s.new(); s.left, s.check = MOST, CHECK
         s.tip = [np.degrees(np.arcsin(np.clip(x["R"][:, 2, 2], -1, 1))) if len(x["t"]) else np.zeros(0) for x in W]; s.lot = None
@@ -267,9 +274,29 @@ class Photos:
 
     def compare(s, pairs, fresh, most):
         """Two photos at a time, photo_ties.py's own way, none twice. What is not sure to 4 in, or its two depths speak against, goes at once -> how many were asked"""
-        todo = sorted({(a, i, b, j) if (a, i) < (b, j) else (b, j, a, i) for a, i, b, j in pairs} - s.done); most = int(min(most, s.left)); todo = todo if len(todo) <= most else [todo[k] for k in np.unique(np.linspace(0, len(todo) - 1, most).astype(int))] if most > 0 else []
-        s.done |= set(todo); s.left -= len(todo); PT.NOW.update(W=s.W, L=s.L, K=s.K); Z = PT.table(s.W, todo, s.asked(todo)); Z["fresh"] = np.full(len(Z["wa"]), int(fresh))
-        ok = (Z["sd"][:, 0] * PT.IN < s.K["loose"]) & ~((Z["cells"] >= 60) & (Z["fit"] < s.K["fit"])); Z = {k: v[ok] for k, v in Z.items()}; s.Z = Z if s.Z is None else {k: np.concatenate([s.Z[k], Z[k]]) for k in Z}; return len(todo)
+        todo = sorted({(a, i, b, j) if (a, i) < (b, j) else (b, j, a, i) for a, i, b, j in pairs} - s.done); most = int(min(most, s.left)); n = len(todo); todo = todo if len(todo) <= most else [todo[k] for k in np.unique(np.linspace(0, len(todo) - 1, most).astype(int))] if most > 0 else []
+        s.done |= set(todo); s.left -= len(todo); s.cut += n - len(todo); PT.NOW.update(W=s.W, L=s.L, K=s.K); s.let_by(todo, s.asked(todo), fresh); return len(todo)
+
+    def let_by(s, todo, got, fresh):
+        """What stands of these answers is added to the ties"""
+        Z = PT.table(s.W, todo, got); Z["fresh"] = np.full(len(Z["wa"]), int(fresh))
+        ok = (Z["sd"][:, 0] * PT.IN < s.K["loose"]) & ~((Z["cells"] >= 60) & (Z["fit"] < s.K["fit"])); Z = {k: v[ok] for k, v in Z.items()}; s.Z = Z if s.Z is None else {k: np.concatenate([s.Z[k], Z[k]]) for k in Z}
+
+    def also(s, todo):
+        """What the other matcher says of each pair (photo_place.py keeps the answers here too)"""
+        return s.beside.ask(todo)
+
+    def named(s, pairs):
+        """THE PAIRS OF A PLACE THAT HAS BEEN NAMED, SIFT FIRST AND THEN THE OTHER MATCHER (2026-12-27, docs/TWIN-TUNING.md 6.79; photo_place.py's word xfeat), all of them: no limit of AT_PLACE. The other is asked only of a pair SIFT was asked and made no tie of THAT STANDS (let_by), in this look or in its blind one, so a pair has one
+        tie at the most; a pair put to it is in done under its name, and is not put to it again. Its ties are `fresh` 2, which all that decides reads as 1 (over nought) and the log alone as its own.
+        THE PURSE pays for what it paid for before, AT_PLACE a place at the most, so that it ends no check and no round sooner than it did; what is asked beyond that is counted (past). Where it is empty nothing is asked, as before, and that is counted too (cut) -> how many were asked of SIFT"""
+        todo = {(a, i, b, j) if (a, i) < (b, j) else (b, j, a, i) for a, i, b, j in pairs}; left, n = s.left, 0
+        if left > 0:
+            s.left = len(todo) + 1; n = s.compare(todo, 1, len(todo)); s.left = left - min(n, AT_PLACE, left); s.past += n - min(n, AT_PLACE, left)
+        else:
+            s.cut += len(todo - s.done)
+        t = lambda a, i: float(s.W[a]["t"][i]); tied = set(zip(*(s.Z[k].tolist() for k in ("wa", "ta", "wb", "tb")))) if s.Z is not None else set(); more = sorted(y for y in todo if y in s.done and (*y, s.beside.key) not in s.done and (y[0], t(*y[:2]), y[2], t(*y[2:])) not in tied)      # noqa: E731
+        s.done |= {(*y, s.beside.key) for y in more}; s.given |= set(more); s.let_by(more, s.also(more), 2); return n
 
     def ties(s):
         """All that stands of them once the jury has asked each of the others near by"""
@@ -343,7 +370,7 @@ class Photos:
                     if len(took) >= K["each"]:
                         break
                 out += [(a, int(i[k]), b, q) for q in took]
-        return s.compare(out, 1, AT_PLACE)
+        return s.compare(out, 1, AT_PLACE) if s.beside is None else s.named(out)
 
 
 def read_photos(walks, P, K, say=TS.say):
