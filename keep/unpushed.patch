@@ -89,7 +89,7 @@ index 5154c8a1..70eaa51d 100644
  
  def nearest(H, g, was, most):
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index a2530f8f..0f5fd75b 100644
+index a2530f8f..b722920c 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -6,11 +6,11 @@ same matcher (photo_ties.py), the same bars, the same check by walks that stand,
@@ -113,7 +113,7 @@ index a2530f8f..0f5fd75b 100644
 +THE WORD xfeat (the bench alone; OFF; docs/TWIN-TUNING.md 6.79, its rule written before it was built): where a place has been named, and in the check by walks that stand the same, ALL the pairs of photos about it are asked and not 4,000, and those SIFT makes no standing tie of are put to a light matcher too (XFeat: match_trial.py's own, its weights by --weights;
 +nothing of it is loaded without the word). The look with no place known, every bar, and what is made of a tie are as they were. Lines XFEAT, one a walk and way: what was asked of it, what stands, how many of the agreeing ties are its, the minutes. Time runs out in the middle of a walk: that walk is not told.
 +  WHAT IT DOES NOT TELL, AND WHERE THE WORD DOES HARM (made-up yards, a stand-in for the matcher). Bar b: a walk of another lot that SIFT names no place for is never put to it, and the bar then says of SIFT alone; under the bar it is said how many were. One that shares a like thing 49 ft through or more, or 60 ft of like fence, with this lot, and that SIFT does name a place for, is placed
-+  some three times as often as without the word: 17 -> 52 of 512 stiff, 13 -> 46 bent; at 26 to 45 ft never, of 256. A thing moved about 3 ft while half of all else changed: 2 -> 17 of 291 placed wrong stiff, 0 -> 4 bent: SIFT alone was right to refuse those, and bar a says so where the control is right.
++  some three times as often as without the word: 17 -> 52 of 256 askings stiff, 13 -> 46 bent; at 26 to 45 ft never, of 256. A thing moved about 3 ft while half of all else changed: 2 -> 17 of 291 placed wrong stiff, 0 -> 4 bent: SIFT alone was right to refuse those, and bar a says so where the control is right.
  Nothing reads a corner or the lidar. The log: counts, feet, inches, per cent; nothing of where, nor which way.
  """
  import json
@@ -296,7 +296,7 @@ index a2530f8f..0f5fd75b 100644
 +    say(f"{sum(len(y) == 4 for y in known):,} pairs of photos compared, {(time.time() - t0) / 60:.0f} min.")
 +    if beside:
 +        say(f"XFEAT, IN ALL: {beside.pairs - beside.lost:,} pairs compared in {beside.matched / 60:.1f} min ({1000 * beside.matched / max(1, beside.pairs - beside.lost):.0f} ms a pair on {int(K['jobs'])} processes), each once, and {beside.lost:,} not, for want of marks; the marks of {beside.photos:,} photos in {beside.read / 60:.1f} min ({1000 * beside.read / max(1, beside.photos):.0f} ms a photo), {beside.bare:,} of them without marks; {beside.failed:,} askings FAILED."
-+            + (f" {beside.ill()}: this run does not tell what the matcher can do: NOT TOLD." if beside.ill() else ""))
++            + (f" WHAT THE MATCHER CAN DO IS NOT TOLD by this run: {beside.ill()}." if beside.ill() else ""))
      if both:
          say(f"THE PASS RULE, BOTH WAYS: laid stiff, {out['rule']}; BENT by its ties, {out['bent']['rule']}.")
      return out
@@ -348,7 +348,7 @@ index a2530f8f..0f5fd75b 100644
 +            assert any("OUT OF TIME" in s for s in late[1]) and any(s.startswith("VOID IN PART") and six[3] in s for s in late[1]) and late[0]["rule"] == late[0]["bent"]["rule"] == "NOT TOLD" and not any(v for a, r_ in late[0].items() if a.startswith(("its", "no ")) for v in r_.values()) and "match" not in PT.NOW, late[1]
 +            def broken(a, i):                               # noqa: E306
 +                raise RuntimeError
-+            stand = MT._Stand("xfeat", broken, K["ratio"]); ill = run("ill", "xfeat", **one); assert "FAILED. MORE THAN ONE IN A HUNDRED FAILED" in ill[1][-1] and ill[0]["rule"] == "NOT TOLD", ill[1]
++            stand = MT._Stand("xfeat", broken, K["ratio"]); ill = run("ill", "xfeat", **one); assert "NOT TOLD by this run: MORE THAN ONE IN A HUNDRED FAILED" in ill[1][-1] and ill[0]["rule"] == "NOT TOLD", ill[1]
 +            # photos without marks are no answer: of one walk's, of every photo; and a few are nothing
 +            for see, word_ in ((lambda a, i: true[a][i], None), (lambda a, i: None, "PAIR IN 10"), (lambda a, i: broken(a, i) if a == 1 else true[a][i], f"walk {six[1]}"), (lambda a, i: None if (a, i) == (1, 3) else true[a][i], None)):
 +                s = MT.Beside(MT._Stand("xfeat", see, K["ratio"]), W, K); s.ask([(a, i, a + 1, i) for a in (0, 1, 2) for i in range(0, 60, 1 if a != 1 else 6)]); assert (word_ in s.ill()) if word_ else not s.ill(), (word_, s.ill(), s.lost, s.pairs)
