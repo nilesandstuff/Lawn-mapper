@@ -535,10 +535,10 @@ index 1bae6251..84843581 100644
  
 diff --git a/scan/tools/path_bend.py b/scan/tools/path_bend.py
 new file mode 100644
-index 00000000..2ca4e84e
+index 00000000..d1a4cfd6
 --- /dev/null
 +++ b/scan/tools/path_bend.py
-@@ -0,0 +1,326 @@
+@@ -0,0 +1,332 @@
 +#!/usr/bin/env python3
 +"""A WALK LAID WHOLE, THEN BENT BY ITS TIES AS MUCH AS A PHONE WANDERS AND NO MORE (core session, 2026-12-26; docs/TWIN-TUNING.md 6.75, WHAT FOLLOWS; photo_place.py's word bends, OFF).
 +
@@ -550,12 +550,13 @@ index 00000000..2ca4e84e
 +    FAR, the vote's own bar. So it grows out from where the ties agree, and what a path that wanders so could not have reached stays out: a thing like another, 5 ft along. One bunch alone is not let in: another near it in time has to be of its mind.
 +  - A WALK THAT STANDS WRONG IS NOT BELIEVED WHERE IT SPEAKS ALONE (refuted): where others speak beside it, more of its ties are out than in: then all of them go, and the path is grown again.
 +  - WHAT NO PHONE COULD HAVE COME TO IS OUT BEFORE ANY OF THAT (jury): ties that agree hand on hand along the walk are one group, however far it bends; a group that begins and ends with a leap from the rest is left out whole, the smaller first.
-+  - NO WALK AND NO ONE THING CARRIES IT ALONE (lean): how far off the path would be without each walk that ties it, and without each group no wider than one thing, is added to its doubt there.
++  - NO WALK AND NO ONE THING CARRIES IT ALONE (lean): how far off the path would be without each walk that ties it, and without each group no wider than one thing, is added to its doubt there; and so is how far it would move if what was left out were right.
 +  - NO TIE COUNTS TWICE: the ties of one bunch share one say, and the bunches of one spell of 10 s of the walk share one, for they hang on the same few photos. A walk that stands is itself out of place, by much the same for a minute (SLOW),
 +    so a hundred ties with it in that minute have that error whole.
 +HOW SURE IT IS, moment by moment, is what the solve leaves open: the wander since the nearest ties either way, those ties' own scatter, what the standing walks are out by, and what the size's doubt does over the distance. Where the ties fit worse than all that says, it is widened to fit.
-+WHAT IT CANNOT TELL: ties all of one mind and wrong by no more than a phone could have wandered, with none beside them to say so. With one of three or four walks that stand put 3 ft wrong, 56 of 168 made-up askings had a place, and 2 of those 80 and 90 ft in a row 3 ft out (stiff: 29, and 3 of 50 ft; 2026-12-27); a walk of another
-+lot with one thing 60 ft through like one here, let by by the vote, it does not stop either.
++Far from any tie (20 s and more, or past the ends) that word is good to a bend of about twice; at 2.5 times up to 1 moment in 10 there lies outside it, 1 to 3 in 100 of all that has a place.
++WHAT IT CANNOT TELL: ties all of one mind and wrong by no more than a phone could have wandered, with too few beside them to say so: the last 40 s of a walk where two or three walks that stand are 3 to 5 ft out together and most true ties are gone (29 of 501 made-up walks so placed stood wrong, stiff 16 of 345); a fence
++longer than ACROSS that moved, where most else changed too (9 of 9, stiff 10 of 10); and a walk of another lot tied by one thing 60 ft through like one here, let by by the vote (24 of 112 had a place, stiff 29). One walk 2.5 to 4 ft wrong among three or four, all along or by half: 0 of 280 stood wrong, stiff 5 of 247 (2026-12-27).
 +A MOMENT IS DISPUTED where ties lie near it in time and every one of them says another place than the bent path has. Whoever asks gives it none.
 +
 +Arrays in, arrays out; no file, no walk, no lot. The numbers come from how phones wander and from what stands in trail_start.py and walk_graph.py, each said beside it; what they do on made-up paths that bend 1, 1.7 and 2.5 times as much is in the self-test.
@@ -850,6 +851,11 @@ index 00000000..2ca4e84e
 +                for s in range(4):
 +                    _, _, a, b, e, no = _try(s + 700, bend, spells=.6, thing=(wide / FT, (0., ft / FT), 2)); g = np.median(a) < .914; n += g; bad += g and row((b > .914) & ~no & (e < .914)) >= 4      # (20 s, 50 ft walked)
 +    assert n > 40 and bad <= .03 * n, (bad, n)
++    # 2b. WALKS THAT STAND WRONG: one of four all along; and two of them over the last minute, where 7 in 10 of the true ties are gone: what the path is told there it does not believe, or says it is unsure
++    drawn = {}
++    for name, how in (("one of the four walks 3 ft wrong", dict(spells=.6, off={2: (2 / FT, 2.24 / FT)})), ("two of them 4 ft wrong for the last minute", dict(spells=.6, run=(60., (2.4 / FT, 3.2 / FT), 2)))):
++        R = [_try(s + 900, bend, **how) for bend in (1., 1.7) for s in range(12)]; ok = [~x[5] & (x[4] < .914) for x in R]; long = sum(row((x[3] > .914) & k) >= 4 for x, k in zip(R, ok)); out = np.concatenate([(x[3] > x[4])[k] for x, k in zip(R, ok)]).mean()
++        drawn[name] = f"{name}: {100 * np.mean([k.mean() for k in ok]):.0f}% has a place, {100 * out:.1f}% of it farther off than it says, 50 ft in a row over 3 ft in {long} of {len(R)}"; assert long <= .1 * len(R) and out < .05 and np.mean([k.mean() for k in ok]) > .4, drawn[name]
 +    # 3. NO TIE COUNTS TWICE: each said three times over, and the answer and its doubt are the same
 +    r = np.random.default_rng(3); t, C, X, th = _phone(r, 1.7); T = _ties(r, t, C, X, th, .4); go = lambda T, **k: Bent(t, C, _stiff(T), T, .005, **k).grow(); one, u = go(T), np.arange(5., t[-1], 20.); three = go({k: np.concatenate([v] * 3) for k, v in T.items()})  # noqa: E731
 +    assert np.abs(one.place(u) - three.place(u)).max() < .02 and np.abs(one.radius(u) - three.radius(u)).max() < .03
@@ -858,7 +864,7 @@ index 00000000..2ca4e84e
 +    k = np.abs(T["t"] - 240) < 30; lie = {x: v.copy() for x, v in T.items()}; lie["X"][k] += [2.6, 0]; b = go(lie); assert b.disputed(np.array([240.]))[0] and not one.disputed(np.array([240.]))[0]
 +    # 5. A PATH THAT DOES NOT BEND, AND ONE TIE A SPELL AT MOST: it stays where the stiff piece has it
 +    r = np.random.default_rng(4); t, C, X, th = _phone(r, 0.); T = _ties(r, t, C, X, th, .4, wild=0.); b = Bent(t, C, _stiff(T), T, .005).grow(); i = np.arange(0, len(t), 25); M = b.place(t[i]); assert np.percentile(np.linalg.norm(spin(C[i], M[:, 0]) + M[:, 1:] - X[i], axis=1), 95) < .15
-+    print(f"  a thing moved or alike 3, 5 and 8 ft off, 20 and 40 ft through: 50 ft in a row over 3 ft off in {bad} walks of {n}; ties said three times over change nothing; {time.time() - t0:.0f} s"); print("path_bend: ok"); return 0
++    print(f"  a thing moved or alike 3, 5 and 8 ft off, 20 and 40 ft through: 50 ft in a row over 3 ft off in {bad} walks of {n}; ties said three times over change nothing"); print(f"  {'; '.join(drawn.values())}; {time.time() - t0:.0f} s"); print("path_bend: ok"); return 0
 +
 +
 +if __name__ == "__main__":
