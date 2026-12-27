@@ -77,3 +77,5 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 18:35 UTC: mt2 DONE: XFeat PASSES all five on second lot (300 of 395 untied spots; 94% near a tie); ALIKED, DISK miss bar 5. Recorded in 6.78. mt1 running. Next: build the word for `later` (XFeat beside SIFT) ahead of mt1, read XFeat training licences.
 
 - 18:50 UTC: 6.79 written and pushed (XFeat beside SIFT in `later`, word xfeat). Workflow xfeat-in-later running in $S/wt (build, licence, 2 attackers, mender). DO NOT edit wt meanwhile. Then: read diff, commit, and if mt1 passes run later new=bends+xfeat on both lots.
+
+20:58 UTC: mt1 read: XFEAT PASSES BOTH LOTS (recorded in 6.78, pushed). Next: workflow wf_7486c669-c5e's build in wt -> review, commit, dispatch later new=bends+xfeat on both lots.
