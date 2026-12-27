@@ -1,3 +1,6 @@
+# 11:20 UTC 27 Dec
+nty2 read: MIXED, not the asking (4%); recorded in 6.75. New 6.78: learned matcher trial, rule written before build. Workflow learned-matcher-trial builds match_trial.py in wt (do not commit from wt meanwhile; docs from the main checkout). nty1 (first lot) running, log nty1.txt.
+
 # 10:00 UTC 27 Dec
 notie measure pushed 65b4dbc8. S12 later nty2 (second lot, graph=lv20 new=notie) running, nty1 (first lot, graph=lv11, ten walks) queued; logs nty2.txt, nty1.txt. Read by TWIN-TUNING 6.75 (rule + ADDED BEFORE THE RUN), record, tell the owner, then build the cure it names.
 
