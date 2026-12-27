@@ -51,3 +51,6 @@ Read with docs/TWIN-TUNING.md 6.70 (newest) and CLAUDE.md. Scripts here expect S
 - 2026-12-27 04:14 bends pushed 140bd5be (off). RUNNING S12 later: qy1 52055326704 queued 140bd5be;qy2 52055356463 pending 140bd5be; read by TWIN-TUNING 6.75's pass rule (bent way: last line 'THE PASS RULE, BOTH WAYS'); first count sd in standing walks' files. Pass on both -> bar 5 'lay start=live lose=<walk> was=<run> new=join+photoplace+bends'. Fail by a,b,2,3,4 -> dropped, only the disputed step kept.
 
 2026-12-27 06:00 UTC: qy1 (first lot) read and written in TWIN-TUNING 6.75: STAYS OFF for want of reach (bar 4 mended to the rule's words). Waiting for qy2 (52055356463, second lot, writes $S/qy2.txt; re-wait: bash $S/w.sh 52055356463). Then read by the same rule, write, tell the owner.
+
+2026-12-27 08:25 UTC: qy2 read and written (6.75): both ways STAY OFF for want of reach. NEXT: measure WHY spots have no tie (never seen by a standing walk / seen, not asked / asked, not matched) in photo_place.py's bench (S12 later), rule written before the run.
+2026-12-27 08:50 UTC: rule for WHY A SPOT HAS NO TIE pushed; building it by workflow (photo_place.py bench, lines NO TIE, word new=notie in tune-measure.sh later), then S12 later on both lots.
