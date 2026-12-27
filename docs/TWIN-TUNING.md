@@ -2067,6 +2067,16 @@ is told. If the light is what spoiled B, that is said, and B is then NOT PROVED 
 THE OWNER, THE SAME EVENING, OF B (written in before anything of N was read): "sky isn't always the actual backdrop that is visible beyond a roof edge... Sometimes it's another roof/gable, entirely seperate building, trees (very common on the new property, decently common on the old property), or in rare cases (neither of my properties) it could actually be ground. But yes, dull sky or clouds is also a
 possibility." So: B MEASURES ONE BACKDROP OF SEVERAL. A CLOSED there closes the SKY as the way to the edge and says nothing against finding the edge ITSELF, whatever stands behind it: the edge is one line in space seen from many places, and what is behind it moves against it as the walker moves. That is another signal, with a rule of its own, written before it is run (6.81 if it is built). Beside B it is
 told what stands over the wall in N's photos by the labels: sky, plant or tree, building, ground, no name.
+A, THE UPDATE (S4 52184831626, 36 min, 2026-12-27; HARD; beside the same map's last update of five placed walks, 51827113359): N is 1798409126535, 448 pictures. 3 of its 5 corners agree within 15 in; all 23 of its stretches matched the phone's reference. The photos' laying was not believed for any walk ("no part is shown to be better placed than today"), so N stands where the reference put it, NOT laid: on photo
+ties kept back it stands 3.0 in (its first part) and 5.4 in (its second) from the others.
+| | five walks | with N |
+|---|---|---|
+| photos whose sky could be used | 536 | 784, N's own 245, the most of any walk |
+| edge squares of wall, the most by one walk before (190), N's | | 273 |
+| covered by a ceiling ARCore saw (the underside of eaves and porches) | 2,160 sq ft | 2,516 |
+| a roof over open air | 587 sq ft | 612 |
+| solid | 8,268 sq ft | 8,380 |
+SO THE EVENING LIGHT DID NOT SPOIL THE SKY: over half of N's pictures had one that could be used. Whether it is readable at the roof's edge is B's to say. That what was added is RIGHT is not told by this table.
 ONE FAULT OF THE BENCH FOUND WHILE WRITING THIS: `later` took a lot's bars by the FIRST walk named, so N named first would have been judged by the first lot's looser ones (12, 24, 24 in and not 8, 15, 15). Mended: any walk of the lot's tells it. No run so far had it wrong.
 
 ### 6.76 Do the lidar's roof corners stand outside the roof's? (2026-12-26)
