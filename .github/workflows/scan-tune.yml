@@ -26,6 +26,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. (those must all be refused); new=bends: each walk laid stiff and bent by its ties, both in one run;
 #            new=notie: why a spot has no photo tie (lines NO TIE; a short run by itself), or new=bends+notie
 #            new=xfeat, or new=bends+xfeat: a light matcher beside SIFT where a place has been named (docs/TWIN-TUNING.md 6.79)
+#            new=bends+trueother, with the others by +: a right tie far out on a long lot no longer counts as another place (the bent way alone takes what that frees), and why a stretch put down is not kept (docs/TWIN-TUNING.md 6.81; lay takes it beside bytrail or photoplace)
 #   match    another matcher than SIFT between two walks' photos, tried on pairs whose answer is known (match_trial.py; docs/TWIN-TUNING.md 6.78; places nothing), one lot a run:
 #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. [arms=aliked+xfeat+disk] [minutes=<n>] [selftest=yes]
 #   live     the walks as the LIVE MAP has them, kept as graph-<run>.tar (no laying run): words depth=yes also keeps their mended depth for the bench, of a walk that has none here yet

@@ -26,6 +26,7 @@ THE WORD xfeat (the bench alone; OFF; docs/TWIN-TUNING.md 6.79, its rule written
 nothing of it is loaded without the word). The look with no place known, every bar, and what is made of a tie are as they were. Lines XFEAT, one a walk and way: what was asked of it, what stands, how many of the agreeing ties are its, the minutes. Time runs out in the middle of a walk: that walk is not told.
   WHAT IT DOES NOT TELL, AND WHERE THE WORD DOES HARM (made-up yards, a stand-in for the matcher). Bar b: a walk of another lot that SIFT names no place for is never put to it, and the bar then says of SIFT alone; under the bar it is said how many were. One that shares a like thing 49 ft through or more, or 60 ft of like fence, with this lot, and that SIFT does name a place for, is placed
   some three times as often as without the word: 17 -> 52 of 256 askings stiff, 13 -> 46 bent; at 26 to 45 ft never, of 256. A thing moved about 3 ft while half of all else changed: 2 -> 17 of 291 placed wrong stiff, 0 -> 4 bent: SIFT alone was right to refuse those, and bar a says so where the control is right.
+THE WORD trueother (OFF; docs/TWIN-TUNING.md 6.81; trail_start.py vote, which says what it is): every vote of the look has it, the first, the check's and the ones that stand. A stretch that only the word let through is put down BENT or not at all (put): without the word bends it gives a lost walk nothing. Here it adds the lines PUT DOWN AND NOT KEPT (not_kept), in the bench and in the update.
 Nothing reads a corner or the lidar. The log: counts, feet, inches, per cent; nothing of where, nor which way.
 """
 import json
@@ -43,7 +44,7 @@ import path_bend as PB  # noqa: E402
 import photo_ties as PT  # noqa: E402
 import second_look as SL  # noqa: E402
 
-WG, PL, spin, wrap, FT, IN = TS.WG, TS.PL, TS.spin, TS.wrap, TS.FT, TS.IN
+WG, PL, spin, wrap, FT, IN, word = TS.WG, TS.PL, TS.spin, TS.wrap, TS.FT, TS.IN, TS.word
 BY = "its photos, on the walks that stand"
 STANDS = ("the reference", "the walks together")
 LEAST = 3                       # walks that must stand (second_look.py proved: with fewer nothing can be asked as if it did not)
@@ -58,16 +59,13 @@ OF_ONE, UNTOLD, SIZED = .005, .015, dict(sd=.0075, fifth=.015, times=3., least=.
 WANDER, WANDER_DEG = 2 * .65 / IN, 2 * .14      # the phone's drift by the root of the seconds, twice photo_ties.py jury's: real paths bend more than the made-up ones that was set on (6.72 b)
 UNSAID = 15 / IN                # m an axis: how far out a walk that stands is taken to be where its file says nothing of it: one that stands by the reference, or that the laying left. Made-up yards (2026-12-27): a walk laid WHOLE on the very truth still stands 10.2, 14.7 and 20.5 in out an axis where paths bend 1, 1.7 and 2.5 times
 #                                 (84 walks each), for what bends stays in it: the middle one. It is one error for the whole walk, and is owed whole however often the walk is asked (bending). The bent place alone reads it
+TERMS, BENT_TERMS = ("its ties' scatter", "the size", "the turn", "the wander", "its turning"), ("its ties and the wander between them", "the size", "the walks that stand", "what one walk or one thing carries alone", "a window's own bow")      # what put's word of doubt is made of, stiff and bent
+FREED = "only the word trueother let it through, and the stiff way does not take that"
 CARRIED, BESIDE = 1 / 3, SL.SAME / 2            # so great a share of what speaks for the place with ONE walk that was not itself found again, and it must stand without that one, 1.5 ft from it at most
 
 
 def say(s):
     print(s[:880], flush=True)
-
-
-def word(w):
-    """Is this word on trial, and not turned back?"""
-    return w in re.split(r"[\s,]+", os.environ.get("TUNE_NEW", "")) and w not in re.split(r"[\s,]+", os.environ.get("TUNE_OLD", ""))
 
 
 # ---------------------------------------------------------------- the walks that stand, held where they are
@@ -180,7 +178,7 @@ def borne(H, got, V, T, again, say):
             if not ok or far > BESIDE or v["why"] and (v["vote"] or v["n"] < SL.STRICT):
                 V[p] = dict(V[p], why=f"{V[p]['by'][w]} of its {V[p]['n']} bunches are with one walk that " + ("was not found again where it stands, and without that one " + (f"it would lie {far * FT:.1f} ft off" if BESIDE < far < math.inf else v["why"]) if ok else "was found somewhere else than it stands")); got.pop(p)
             else:
-                say(f"  {V[p]['by'][w]} of the {V[p]['n']} bunches are with one walk that was not found again; without it the place stands, {far * FT:.1f} ft off.")
+                V[p] = dict(V[p], freed=True) if v.get("freed") else V[p]; say(f"  {V[p]['by'][w]} of the {V[p]['n']} bunches are with one walk that was not found again; without it the place stands, {far * FT:.1f} ft off.")
     for p in [p for p in got if V[p]["by"].get(H["lost"], 0) and len(got) < before]:      # (and what hung on a stretch of its own that is out now)
         v = SL.judged(T, p, at, got[p][3], lambda M, p=p: V[p].get("off"), (), walk, again)
         if v["why"]:
@@ -257,10 +255,15 @@ def bent_window(H, W, B, mine, c, a, b, s):
     each = B.terms(W["t"][k]); e = G * (float(np.sqrt((each ** 2).sum(1)).max()) + bow); return (float(wrap(m[0, 0])), m[0, 1] * G, m[0, 2] * G, s * G), e, [*(G * each.max(0)), G * bow], bool(B.disputed(W["t"][r:r + 1])[0])
 
 
-def put(H, got, V, T, again, size=None, aside=None, bends=False):
+def put(H, got, V, T, again, size=None, aside=None, bends=False, told=None):
     """THE FILE. size: None: theirs, or its own where its ties tell it; "theirs"; "phone": the phone's own (the bench). aside: a list, given every window of a stretch that was placed as it was BEFORE any was given no place, with what is
-    said of it, term by term (the bench, reach). bends: each stretch then bent by its ties (a dict is filled with them). -> onref.json or None, what is to be said"""
+    said of it, term by term (the bench, reach). bends: each stretch then bent by its ties (a dict is filled with them). told: a list, given every window of a stretch the look placed: (stretch, metres walked, why it has no place or "", its word of doubt term by term or None) (not_kept). -> onref.json or None, what is to be said"""
     P, i, at = H["P"], H["lost"], H["at"]; W = P[i]; first, walk, _ = TS.numbered(P)
+    if bends is False and any(V[p].get("freed") for p in got):
+        # (WHAT ONLY THE WORD trueother LET THROUGH IS PUT DOWN BENT OR NOT AT ALL. Laid whole, a path that jumped 4 to 6 ft half way has its lesser part that far out, and says 2.9: the vote as it was refused such a path for its two halves, and the word frees some. Bent by its ties it is right. And what hangs on such a stretch of its own must stand without it, as in borne)
+        got = {p: M for p, M in got.items() if not V[p].get("freed")}; got = {p: M for p, M in got.items() if not V[p]["by"].get(i) or not SL.judged(T, p, {**at, **{q: m for q, m in got.items() if q != p}}, M[3], lambda M, p=p: V[p].get("off"), (), walk, again)["why"]}
+        if not got:
+            return None, FREED
     if not got:
         why = max(((v["n"], v["why"]) for p, v in V.items() if walk[p] == i and v["why"]), default=(0, "it could not be checked by walks that stand, or none of its photos is tied to theirs"))[1]; return None, why
     own, sd, not_told = one_size(H, T, got); k, doubt, how = 1., math.hypot(H["spread"], UNTOLD if not_told else OF_ONE), "theirs"; others = lambda p: {**at, **{q: (*m[:3], m[3]) for q, m in got.items() if q != p}}; M = dict(got)  # noqa: E731
@@ -283,6 +286,7 @@ def put(H, got, V, T, again, size=None, aside=None, bends=False):
         e = np.linalg.norm(spin(A[m] * k, M[p][0]) + M[p][1:3] - B[m], axis=1); e = np.array([np.median(e[bunch[m] == b]) for b in np.unique(bunch[m])]); a, b = TS.rows(T, p, others(p)); t = np.r_[T["ta"][a], T["tb"][b]][m]; mid = np.median(A[m], 0); r = float(np.sqrt(((A[m] - mid) ** 2).sum(1).mean()))
         near = float(np.percentile(e, 95)); fit[p] = dict(near=near, mid=mid, turn=near / 2 / max(r, 1.) / math.sqrt(max(1., len(np.unique(spell[m])) / 3)), t=t, odo=np.interp(t, W["t"], W["odo"]), P=A[m])
     G = H["size"]; key = lambda m: tuple(round(float(v), 5) for v in m); to_map = {p: (float(wrap(m[0])), m[1] * G, m[2] * G, m[3] * G) for p, m in M.items()}; of = {key(m): p for p, m in to_map.items()}; o = TS.windows(W, [to_map.get(int(first[i]) + j) for j in range(W["n"])], BY); far, on_ = [], set()  # noqa: E731
+    note = (lambda *a: None) if told is None else (lambda *a: told.append(a)); FAR_, OUT_ = f"no photo tie that agrees lies within {REACH * FT:.0f} ft walked", f"by its own word it may be over {SURE * FT:.0f} ft out"      # noqa: E731
     B, shut = ({}, {}) if bends is False else bending(H, T, M, V, doubt); lost_, stiff = [], []; edge = np.array([w["c"] for w in o["windows"]]); edge = np.r_[-np.inf, (edge[1:] + edge[:-1]) / 2, np.inf]; bends.update(B) if isinstance(bends, dict) else None
     for i_, w in enumerate(o["windows"]):
         p = None if w.get("none") else of[tuple(w["M"][x] for x in ("theta", "tx", "ty", "s"))]; nowhere = dict(M=dict(theta=0., tx=0., ty=0., s=round(k * G, 5)), none=True)      # (its size all the same: the move casts the pictures by the middle one of all, twin-onref.mjs moveOnto)
@@ -293,15 +297,18 @@ def put(H, got, V, T, again, size=None, aside=None, bends=False):
         if bends is not False:
             stiff += [w["c"]] if abs(f["odo"][j] - w["c"]) <= REACH and e <= SURE else []
             if p not in B:
-                w.update(nowhere); continue
+                note(p, w["c"], shut[p], None); w.update(nowhere); continue
             b_ = B[p]; m, e, terms, no = bent_window(H, W, b_, mine, w["c"], edge[i_], edge[i_ + 1], k); at_ = float(np.abs(np.interp(b_.T["t"][b_.on], W["t"], W["odo"]) - w["c"]).min()); w["M"] = dict(zip(("theta", "tx", "ty", "s"), (round(float(v), 5) for v in m))); lost_.append(no)
             if aside is not None:
                 aside.append(dict(c=w["c"], M=w["M"], far=at_, e=e, terms=terms, no=no))
+            note(p, w["c"], "all its photo ties near in time say another place" if no else FAR_ if at_ > REACH else OUT_ if e > SURE else "", terms)
             if no or at_ > REACH or e > SURE:
                 w.update(nowhere); continue
             far.append(e); on_.add(p); w["sd"] = round(e / 2, 3); continue
+        if aside is not None or told is not None:
+            terms = [WORD * G * v for v in (f["near"], 2 * doubt * d, 2 * f["turn"] * d, 2 * WANDER * g, 2 * math.radians(WANDER_DEG) * g * float(np.linalg.norm(W["cs"][r] - f["P"][j])))]; note(p, w["c"], FAR_ if abs(f["odo"][j] - w["c"]) > REACH else OUT_ if e > SURE else "", terms)
         if aside is not None:
-            aside.append(dict(c=w["c"], M=w["M"], far=abs(float(f["odo"][j] - w["c"])), e=e, terms=[WORD * G * v for v in (f["near"], 2 * doubt * d, 2 * f["turn"] * d, 2 * WANDER * g, 2 * math.radians(WANDER_DEG) * g * float(np.linalg.norm(W["cs"][r] - f["P"][j])))]))
+            aside.append(dict(c=w["c"], M=w["M"], far=abs(float(f["odo"][j] - w["c"])), e=e, terms=terms))
         if abs(f["odo"][j] - w["c"]) > REACH or e > SURE:
             w.update(nowhere); continue
         far.append(e); on_.add(p); w["sd"] = round(e / 2, 3)
@@ -323,6 +330,28 @@ def put(H, got, V, T, again, size=None, aside=None, bends=False):
         o["photos"]["bends"] = True
     return o, (f"{100 * share:.0f}% of its walking ({len(on_)} of {W['n']} stretches), by {n} bunches of ties, {o['photos']['fresh']} of them by photos asked there, with {len(on)} walks that stand. Its size is {how}: {100 * (k * G - 1):+.1f}% on the phone's, sure to {100 * doubt:.1f}%"
                + (f" (its ties: {not_told})" if not_told else f" (its ties say {100 * (own - 1):+.1f}% against theirs, sure to {100 * sd:.1f}%)") + f". It says of itself: within {worst * FT:.1f} ft at 95 in 100" + (bent and "." + bent))
+
+
+def not_kept(H, got, V, told, why, terms=TERMS, say=say, how=""):
+    """WHAT THE VOTE PUT DOWN AND THE MAP DOES NOT GET (2026-12-28, said under the word trueother alone: a stretch put down by 181 bunches had no place and no line said why): each stretch of the lost walk that the vote placed and that has no place, in whole or in part: how long, and which step took it out.
+    That step is one of: a bar of the look after the vote (V's why: second_look.py judged, taken; borne here); or, window by window, put's own (told). why: what put said of the walk where it has no file, else nothing -> [(stretch, ft walked, ft with no place)]"""
+    P, i = H["P"], H["lost"]; W = P[i]; first, walk, _ = TS.numbered(P); names, out = SL.names(P), []; ft = np.diff(W["odo"], append=W["odo"][-1:]) * FT
+    for p in sorted(p for p, v in V.items() if walk[p] == i and v.get("vote") == "" and v["n"]):
+        mine = np.flatnonzero(W["part"] == p - first[i]); all_ = float(ft[mine[:-1]].sum()); head = f"    PUT DOWN AND NOT KEPT, {names[p]}{how}: {V[p]['n']} bunches put it down, {all_:.0f} ft walked, {(W['t'][mine[-1]] - W['t'][mine[0]]) / 60:.1f} min; "; Z = [x for x in told if x[0] == p]
+        if p not in got:
+            say(head + f"REFUSED WHOLE by a bar after the vote: {V[p]['why']}."); out.append((p, all_, all_)); continue
+        if not Z and V[p].get("freed"):
+            say(head + f"not taken: {FREED}."); out.append((p, all_, all_)); continue
+        if not Z:
+            say(head + f"the walk was refused before any of it was asked: {why}."); out.append((p, all_, all_)); continue
+        near = np.abs(W["odo"][mine][:, None] - np.array([x[1] for x in Z])).argmin(1); long_ = np.array([float(ft[mine[:-1]][near[:-1] == k].sum()) for k in range(len(Z))]); no = np.array([bool(x[2]) for x in Z])
+        if no.any():
+            by = {w: np.array([x[2] == w for x in Z]) for w in dict.fromkeys(x[2] for x in Z if x[2])}; what = []
+            for w, m in sorted(by.items(), key=lambda v: -long_[v[1]].sum()):
+                t = np.array([x[3] for x, k in zip(Z, m) if k and x[3] is not None]); what.append(f"{long_[m].sum():.0f} ft: {w}" + (f" ({np.median(np.linalg.norm(t, axis=1)) * FT:.1f} ft in the middle: " + ", ".join(f"{n} {v * FT:.1f}" for v, n in sorted(zip(np.median(t, 0), terms), reverse=True)) + ")" if len(t) and w.startswith("by its own word") else ""))
+            say(head + ("ALL of it" if no.all() else f"{long_[no].sum():.0f} ft of it") + " has no place. " + "; ".join(what) + "." + (f" And the walk was refused: {why}." if why else ""))
+            out.append((p, all_, float(long_[no].sum())))
+    return out
 
 
 # ---------------------------------------------------------------- the map's update
@@ -369,7 +398,9 @@ def place(work, still, lost, K=None, say=say, seen=None):
         if x not in at:
             continue
         try:
-            H = hold(P, W, L, S, where, at[x], K, known, say); o, why = put(H, *ask(H, say=say), bends=word("bends"))
+            H = hold(P, W, L, S, where, at[x], K, known, say); told = [] if word("trueother") else None; got = ask(H, say=say); o, why = put(H, *got, bends=word("bends"), told=told)
+            if told is not None:
+                not_kept(H, *got[:2], told, "" if o else why, BENT_TERMS if word("bends") else TERMS, say)
             if o:
                 write(w[0], o); out[x] = o
             say(f"  walk {x}: " + (f"PLACED BY ITS PHOTOS: {why}." if o else f"REFUSED, no place, as before: {why}."))
@@ -428,9 +459,6 @@ def reach(raw, plan, aside, was, rows, said=None):
         return []
     os.makedirs(plan, exist_ok=True); json.dump(dict(v=1, by=BY, reachM=30, windows=[dict(c=w["c"], M=w["M"]) for w in aside], fallback=None, n=0, worstM=9., closing=None), open(os.path.join(plan, "onref.json"), "w")); odo, X, _ = TS.moments(raw); e = np.linalg.norm(PL.put(plan, odo, X) - PL.put(was, odo, X), axis=1)
     c = np.array([w["c"] for w in aside]); k = np.isfinite(e) & ~PL.left_at(was, odo) & (np.abs(odo[:, None] - c).min(1) < 6); n = np.abs(odo[k][:, None] - c).argmin(1); new = [(aside[i]["e"], *aside[i]["terms"], aside[i]["far"], float(v)) for i, v in zip(n, e[k]) if not aside[i].get("no")]; rows += [new]; said is None or said.extend(float(v) for i, v in zip(n, e[k]) if aside[i].get("no")); return new
-
-
-TERMS, BENT_TERMS = ("its ties' scatter", "the size", "the turn", "the wander", "its turning"), ("its ties and the wander between them", "the size", "the walks that stand", "what one walk or one thing carries alone", "a window's own bow")
 
 
 def reached(rows, can, say=say, terms=TERMS):
@@ -584,9 +612,11 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
     os.makedirs(work, exist_ok=True); P, W, L = seen or read([*walks, *others], K, say); S = trails(P, work); at = {x["id"]: i for i, x in enumerate(P)}; ids = [TS.name(w[0]) for w in walks if TS.name(w[0]) in at]; far = [TS.name(w[0]) for w in others if TS.name(w[0]) in at]
     raw = {TS.name(w[0]): w[0] for w in [*walks, *others]}; where = {at[x]: os.path.join(plan, x) for x in ids if stands(os.path.join(plan, x))}; known, out, void, put_to, sift = {}, {}, [], {}, np.zeros(2)
     both, rows2, out2, no2 = word("bends"), [], {}, []              # (bends: both ways of putting it, by the same ties, each judged by itself; without the word not a line more)
-    why_not, untied, missed = word("notie"), [], []; once = why_not and not both       # (notie: the lines NO TIE, of the first way each walk is looked for; that word alone: the second way is not asked, so the pass rule is not told)
+    other_place = word("trueother"); why_not, untied, missed = word("notie"), [], []; once = why_not and not both       # (notie: the lines NO TIE, of the first way each walk is looked for; that word alone: the second way is not asked, so the pass rule is not told)
     if beside:
         beside = MT.Beside(beside, W, K, lambda: minutes * 60 - (time.time() - t0), say); say(f"BESIDE SIFT, WHERE A PLACE HAS BEEN NAMED AND SIFT MADE NOTHING OF A PAIR (the word xfeat, docs/TWIN-TUNING.md 6.79): {beside.arm.name}. All the pairs of such a place are asked, not {SL.AT_PLACE:,}.")
+    if other_place:
+        say("ANOTHER PLACE IS ONE THAT IS STILL ANOTHER WHEN IT HAS BEEN MADE GOOD (the word trueother, docs/TWIN-TUNING.md 6.81), or that is one where its ties themselves are: asked in every vote of this run. And of each stretch the vote put down that has no place, in whole or in part, a line says which step took it out.")
     rows = []; marked = {x: sum(m is not None for m in L[at[x]]) for x in [*ids, *far]}; say("  photos with marks: " + ", ".join(f"{x} {n}" for x, n in marked.items()) + ".")
     say(f"EACH WALK LOOKED FOR AS IF IT WERE LOST, among the others where the control has them: {len(ids)} walks, {len(where)} with a place by the control; {len(far)} walks of another lot asked of this one. {sum(len(x['t']) for x in W):,} photos, {time.time() - t0:.0f} s.")
     for x in [x for x in [*ids, *far] if not only or x in only]:
@@ -603,12 +633,16 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
                 got = ask(H, arm == "its trail may speak", log.append)
             except SL.OutOfTime:                            # (of this look nothing is told: what was found so far stands on a part of its pairs)
                 void.append(x); say(f"  {x}, {arm}: OUT OF TIME before {beside.arm.name} had been asked all its pairs: NOT TOLD."); break
-            took = time.time() - t1; aside = []; o, why = put(H, *got, aside=aside); r = out.setdefault(arm, {}); name = {"its trail may speak": "with", "another lot": "far"}.get(arm, "none")
+            took = time.time() - t1; aside = []; told, told_ = ([], []) if other_place else (None, None); o, why = put(H, *got, aside=aside, told=told); r = out.setdefault(arm, {}); name = {"its trail may speak": "with", "another lot": "far"}.get(arm, "none")
             for s in [s for s in log if "THE CHECK" in s or "picking" in s or "round " in s or "NOTHING OF" in s or f" {x} part" in s or s.strip().startswith(x)] if arm != "its trail hidden" or o is None else []:
                 say("      " + s.strip())
             bent, marks_ = {}, [t for t, m in zip(W[at[x]]["t"], L[at[x]]) if m is not None]
             if both:                                        # (the same ties, and the stretches bent by them)
-                aside_ = []; o_, why_ = put(H, *got, aside=aside_, bends=bent)
+                aside_ = []; o_, why_ = put(H, *got, aside=aside_, bends=bent, told=told_)
+            if other_place:
+                not_kept(H, *got[:2], told, "" if o else why, TERMS, say, ", " + arm)
+                if both:
+                    not_kept(H, *got[:2], told_, "" if o_ else why_, BENT_TERMS, say, f", {arm}, BENT")
             if beside:
                 sh, n = H["shots"], whose(H, *got[:3], bent); d = [b - a for a, b in zip(was_, (beside.pairs, beside.read + beside.matched, *sh.spent))]; mine = [y for y in sh.given if at[x] in (y[0], y[2])]; mine = len(mine), sum(MT.stands(known[(*y, beside.key)], K) for y in mine)      # (the lost walk's own pairs: the check asks of those that stand)
                 if other:
@@ -709,7 +743,7 @@ def selftest():
     real, bent = put, []
 
     def both(*a, **k):                                      # (what the word bends would have made of the same look, kept beside; what is given is as without it)
-        bent.append(real(*a, **dict(k, aside=None, bends=True))[0]); return real(*a, **k)
+        bent.append(real(*a, **dict(k, aside=None, told=None, bends=True))[0]); return real(*a, **k)
     words = {k: os.environ.pop(k, None) for k in ("TUNE_NEW", "TUNE_OLD")}; put = both
     with tempfile.TemporaryDirectory() as D:
         Y = TS._yard(D); P, six = Y.T, Y.six; w = lambda *i: [(f"{D}/raw-{six[k]}", f"{D}/raw-{six[k]}", "-") for k in i]; os.makedirs(f"{D}/map")  # noqa: E731
@@ -797,6 +831,18 @@ def selftest():
         J = [[judge(f"{D}/raw-{x}", f"{D}/said", o, f"{D}/plan-was/{x}", quiet) if o else None for x, o in zip(("4", "5"), f)] for f in ([one["4"], one["5"]], bent)]; f = lambda R: " and ".join(f"{100 * j['share']:.0f}% placed, {TS.pct_(j['off'])} in off, says {j['says'] * FT:.1f} ft and is {j['true'] * FT:.1f}" if j else "refused" for j in R)  # noqa: E731
         print(f"  5. two walks that bend 2.5 times as much: stiff {f(J[0])}; bent {f(J[1])}; {sec()}", flush=True)
         assert all(b and not b["wrong"] and b["said"] and (not a or np.percentile(b["off"], 80) < np.percentile(a["off"], 80) and b["share"] >= a["share"]) for a, b in zip(*J)), J
+        # 6. WHAT THE VOTE PUT DOWN AND THE MAP DOES NOT GET (not_kept, the word trueother): asked for, it changes no file; it says all that has no place, by which step, and how long; and what is kept whole has no line
+        for bend, terms in ((False, TERMS), (True, BENT_TERMS)):
+            for a in looks:
+                told, s = [], []; plain, why = real(*a, bends=bend); o = real(*a, bends=bend, told=told)[0]; assert json.dumps(o) == json.dumps(plain); H_, got_, V_ = a[:3]; r = not_kept(H_, got_, V_, told, "" if o else why, terms, s.append); n = len(told)
+                assert n and len(s) == len(r) == len({x[0] for x in told if x[2]}) and all(0 < y <= x + 1e-6 for _, x, y in r), (s, r); assert plain is None or sum(bool(x[2]) for x in told) == sum(bool(v.get("none")) for v in plain["windows"]), (s, n)
+        H_, got_, V_ = looks[0][:3]; p = next(p for p in got_ if TS.numbered(H_["P"])[1][p] == H_["lost"]); s = []; r = not_kept(H_, {q: m for q, m in got_.items() if q != p}, {**V_, p: dict(V_[p], why="a bar")}, [], "nothing", TERMS, s.append); assert "REFUSED WHOLE by a bar after the vote: a bar." in s[0] and r[0][1] == r[0][2] > 100, s
+        kept, WORD = WORD, 9.; told, s = [], []; o, why = real(*looks[0], told=told); r = not_kept(H_, got_, V_, told, why, TERMS, s.append); WORD = kept; assert o is None and "ALL of it has no place" in s[0] and "it may be over 3 ft out" in s[0] and "And the walk was refused" in s[0] and r[0][1] == r[0][2], s
+        # (what only the word let through: the stiff way leaves it out and says so, the bent way takes it as any other)
+        for a in looks:
+            H_, got_, V_ = a[:3]; free = {q: dict(v, freed=True) if q in got_ else v for q, v in V_.items()}; b, told, r = (H_, got_, free, *a[3:]), [], []; o, why = real(*b, told=told); assert (o, told) == (None, []) and (why == FREED or not got_); not_kept(H_, got_, free, told, why, TERMS, r.append); assert len(r) == len(got_) and all(FREED in x for x in r), r
+            assert json.dumps(real(*b, bends=True)[0]) == json.dumps(real(*a, bends=True)[0])
+        print(f"  6. put down and not kept, said and no file changed by the saying: {s[0].strip()[:330]}.. ; {sec()}", flush=True)
     put = real; [os.environ.pop(k, None) if v is None else os.environ.update({k: v}) for k, v in words.items()]
     WORD, REACH = in_use; print("photo_place: ok"); return 0
 

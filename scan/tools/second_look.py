@@ -34,7 +34,7 @@ import trail_start as TS  # noqa: E402  (first: it holds numpy to one thread a p
 import numpy as np  # noqa: E402
 import photo_ties as PT  # noqa: E402
 
-spin, wrap, FT = TS.spin, TS.wrap, TS.FT
+spin, wrap, FT, minds = TS.spin, TS.wrap, TS.FT, TS.minds
 FRESH, FRESH_SPELLS = 3, 2                      # so many bunches of photos asked at the place itself, from so many spells of 10 s of its own
 STRICT = 6                                      # (it and FRESH are cautious guesses: on 16 made-up yards from 4 to 12 bunches, 0 to 5 fresh, all came out the same.) Bunches in all, where there is no trail that says the same, or it hangs on the second look alone (else trail_start.py's BUNCHES)
 TWO, WIDE = 9.14, 13.7                          # m, 30 and 45 ft: two places so far apart must each hold two bunches; the wider where STRICT is asked. (One like thing, all its ties wrong alike, 60 made-up ones of a width: 20 ft through 34 passed at the vote's own 15 ft, none at 30; 39 ft through 33 at 30, none at 45; 59 ft through 33 at 45)
@@ -46,7 +46,6 @@ BACK = 2                                        # so many of those that stand ar
 # (THE SIX BELOW WERE ADDED THE SAME DAY, after two who tried to break it had: each on made-up yards, the measuring is in docs/TWIN-TUNING.md 6.72 b)
 OUT_M, OUT_DEG = 2 * TS.HACC, 2 * TS.YAW         # 66 ft, 40 degrees: farther from its own trail than this and neither is taken. (The readings used are those the phone says are sure to 33 ft and 20 degrees or better, two times in three; twice that is
                                                 # ninety-nine in a hundred of ONE reading, and a trail is ten at the least. A walk of another lot 300 ft away with one like thing 59 ft through had been taken, its trail "outvoted")
-MIND, APART = .5, .76                           # m: 20 in and 2.5 ft, see minds
 TURNED_EASY = 4.                                # degrees: the bar on turn where the walk's own trail bears the place out
 RISE = .61                                      # m, 2 ft: a tie's spot stands so much higher or lower than one placing of the stretch allows
 LEAN = .25                                      # what all other walks together must bear out of a place, or it hangs on one
@@ -83,16 +82,6 @@ def trails(P, S, V, q, d):
         if f:
             out[walk[p]] = max(out.get(walk[p], (0., 0.)), f)
     return out
-
-
-def minds(e, bunch):
-    """TWO PLACES INSIDE THE ONE THE VOTE GAVE (2026-12-26). A tie agrees within 4 ft, so what a thing moved 3 to 4.6 ft says and what stood still says are counted as one mind, and the place lies on either or between.
-    e: how far each tie has its spot from where the place has it (n,2). Each bunch one say, in a circle MIND: the fullest, and the fullest of what lies APART from it. A path that bends strews them, and seldom so -> bunches of the one, of the other, m apart"""
-    u = np.unique(bunch); r = np.array([np.median(e[bunch == x], 0) for x in u]).reshape(-1, 2)
-    if len(r) < 2:
-        return len(r), 0, 0.
-    D = np.linalg.norm(r[:, None] - r[None], axis=2) < MIND; c = np.median(r[D[D.sum(1).argmax()]], 0); one = np.linalg.norm(r - c, axis=1) < MIND; two = D & ~one & (np.linalg.norm(r - c, axis=1) >= APART)[:, None]; k = int(two.sum(1).argmax()); n = int(two[k].sum())
-    return int(one.sum()), n, float(np.linalg.norm(np.median(r[two[k]], 0) - c)) if n else 0.
 
 
 def leapt(P, p, M, at):
@@ -136,7 +125,7 @@ def judged(T, p, at, size=1., far=lambda M: None, chained=(), walk=None, checked
                        "more of its ties speak against the place than for it" if against > n else no or (f"all that ties it lies within {apart * FT:.0f} ft: it may be one thing" if two < 2 else
                        f"its ties are turned {turned:.0f} degrees from what their places say" if turned > (TURNED if hard else TURNED_EASY) else
                        f"only {fresh} bunches of the photos asked there bear it out" if fresh < FRESH or len(np.unique(spell[m & new])) < FRESH_SPELLS else f"asked at both, another place has {fresh2} bunches and this {fresh}" if fresh2 >= TS.OTHER * fresh else ""))
-    return dict(M=M, n=n, why=why, fresh=fresh, other=other if n2 > 1 else None, off=f, hard=hard, by=by, one=one, jump=jump, high=high, turned=turned, minds=(na, nb, gap), vote=v["why"])
+    return dict(M=M, n=n, why=why, fresh=fresh, other=other if n2 > 1 else None, off=f, hard=hard, by=by, one=one, jump=jump, high=high, turned=turned, minds=(na, nb, gap), vote=v["why"], **({"freed": True} if v.get("freed") else {}))
 
 
 def speaks(T, p, at, M, size=1.):
@@ -588,7 +577,8 @@ def selftest():
         print(f"  5. two walks that stand, asked as if they did not, came back where they stand (2); with one put 5 ft wrong it is said; {sec()}", flush=True)
     # 6. THE LAYING FROM THERE (walk_graph.py by_vote). Most of the upright things taken away, as on the real lots, the usual stiff solve: without the word it stands down, with it the walks are laid, nearer the truth; half of what a walk saw 4 ft along: stands down; one walk of the map not there by the vote: as without the word, to the last figure. Then paths that bend as
     # the first lot's do, the usual loose solve: what is not sure is put down with the rest, and says so by its file
-    old, real = os.environ.get("TUNE_NEW"), TS.WG.read_walk
+    # (the word trueother turned back here, whatever is on trial: with it a fifth walk, rightly there, is put down on the first yard, and the laying believes itself without the word that is proved here. tune-measure.sh lay asks this test with its words set)
+    old, real, turned = os.environ.get("TUNE_NEW"), TS.WG.read_walk, os.environ.get("TUNE_OLD")
 
     def bare(*a, **k):
         x = real(*a, **k); S = x["S"]; m = ~S["up"] | (np.random.default_rng(4).uniform(size=len(S["t"])) < few); return dict(x, S={n: v[m] for n, v in S.items()})
@@ -599,7 +589,7 @@ def selftest():
             os.makedirs(f"{D}/plan-{name}/{x}"); open(f"{D}/plan-{name}/{x}/onref.json", "w").write(open(f"{g}/graph-{x}.json").read())
         o = {x: TS.load(f"{g}/graph-{x}.json") for x in on}; G = TS.judge(D, "was", ["placed", name], Y.six, say=quiet); return TS.load(f"{g}/graph.json"), o, G["placed"]["off"], G[name]["off"], G[name]["wrong"]
     try:
-        TS.WG.read_walk = bare
+        TS.WG.read_walk = bare; os.environ["TUNE_OLD"] = f"{turned or ''} trueother"
         for what, few, knobs, yard in (("down", .12, dict(bend=3., wander=.4, turn=.1), (1., (502, 402, 1201, 1202, 1203, 1206, 1207, 1208))), ("part", 1., dict(bend=0., wander=.65, turn=.14), (2.5,))):
             with tempfile.TemporaryDirectory() as D:
                 Y = TS._yard(D, *yard); [TS.blind(d) for d in Y.raw]; TS.start(f"{D}/plan-trail", f"{D}/frame.json", Y.raw, say=quiet); TS.place(f"{D}/plan-placed", f"{D}/plan-trail", [Y.found("trail", 10, 40, 99, .10)], Y.raw, say=quiet)
@@ -612,7 +602,7 @@ def selftest():
                 q = f"{D}/raw-{on[0]}/onref.json"; o = TS.load(q); json.dump(dict(o, by="corners"), open(q, "w")); (fa, oa, *_), (fb, ob, *_) = (lay(D, Y, on, w, F, n) for w, n in (("", "mixa"), ("secondlook", "mixb"))); [f.pop("seconds", None) for f in (fa, fb)]; assert fa == fb and oa == ob  # noqa: E702
                 print(f"  6. {TS.pct_(p)} in off by the vote; without the word the laying stands down, with it {TS.pct_(a1)}; half of what one walk saw 4 ft along: stands down; one walk not there by the vote: the word changes nothing; {sec()}", flush=True)
     finally:
-        TS.WG.read_walk = real; os.environ.pop("TUNE_NEW", None) if old is None else os.environ.update(TUNE_NEW=old)
+        TS.WG.read_walk = real; os.environ.pop("TUNE_NEW", None) if old is None else os.environ.update(TUNE_NEW=old); os.environ.pop("TUNE_OLD", None) if turned is None else os.environ.update(TUNE_OLD=turned)
     print("second_look: ok"); return 0
 
 
