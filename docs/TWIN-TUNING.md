@@ -2340,6 +2340,21 @@ No number of this tool is changed on these lots for a better score; the counting
 THE LOOK, AS BUILT (2026-12-28, BEFORE IT IS RUN on a real photo; word `look=yes`, scan/tools/edges_look.py). Nothing judged changes (made-up walks: same file, same log). Told besides: why held wall is not asked; at which step each foot that could be told is lost, by its best asking and by askings (the fairer for where); and of the lines put aside, how many feet have no edge placed yet, the only ones to gain.
 DRAWN on at most 40 photos a walk, private: /edges.html?walk=<walk>, admin only; the owner may draw a missed edge there (owner-edges.json; no step reads it yet). A line the photo itself does not show is thinner. Made-up, a found eave lies within 1 to 2 px at 80%, of 288 x 640.
 WHAT IT CANNOT SHOW: a good look at a roof over a wall the walks do not hold 6.5 ft tall.
+WHERE THE EDGES ARE LOST, SECOND LOT (el2 52275759099, 2026-12-28; the judged numbers are eb2's to the figure; HARD). Of 251 ft of building wall held 74 are pieces under 3 ft or odd ends, never asked; 166 could be told:
+| each foot once, by its best asking, ft | all six | N alone |
+|---|---|---|
+| no piece of line in any photo | 0 | 0 |
+| pieces, but no line enough photos agree on | 22 | 38 |
+| a line agreed on, but over 3.6 ft out or behind | 21 | 26 |
+| a line there; the wall goes on past it / what is past it not told | 4 / 20 | 8 / 25 |
+| how far out not sure / a possible cable | 4 / 16 | 4 / 0 |
+| sure, but not borne out | 49 | 39 |
+| PLACED | 30 | 3 |
+THE LINES ARE IN THE PHOTOS: not one foot has none, and on 144 of the 166 ft (105 of N's 143) enough photos agree on a line. They are lost afterwards, one judgement at a time. That is the owner's point: the looks were good. (That a line is there does not say it is the roof's edge: a window's top and siding are lines too.)
+  - By the looks: 1,088 of 1,447 are of photos that could not be trued, and 980 show the wall at under 10 px a foot: of these 25% lie on a line within reach, of those at 10 px a foot or more 49%.
+  - By askings, one walk at one run by itself, most is lost earlier: 236 of 569 ft at "too few photos agree".
+  - Put aside as another thing's: 128 lines, 27 borne out by step 8's own test; those that could give an edge where none is placed: over 43 ft of wall, 27 of it by another walk. By the lidar, a loose check, 9 of the 120 not already told lie by a roof edge of its own, where 4 of 128 would by chance.
+WHAT FOLLOWS (a guess, to be a rule of its own and never tuned on this score): each photo-line judged by itself throws away what the lines say together. One edge runs the length of a wall, and is seen by six walks and by the depth of its underside (6.84); the judging should be of the whole edge, with all its witnesses. The owner's own marks on the photos, if any are made, are the truth to judge it by.
 
 ### 6.83 Tree trunks from the walks: does the phone's depth hold a trunk at all? (written 2026-12-28 BEFORE IT IS BUILT OR RUN; bench task `trunks`, scan/tools/trunk_probe.py; no live step reads it)
 
