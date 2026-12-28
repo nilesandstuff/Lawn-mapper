@@ -1,5 +1,189 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index 361c237d..8faa4a9d 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -41,7 +41,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #   eaves    how much roof edge stands against the sky in the walks' photos, a count (eaves.py): words made=<map> graph=<run>, clean=<run> tie=<run> evidence=<score run> on a lot with a twin; kept as eaves-<run>.json
+ #   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first (else clean= and evidence= are wanted), look=yes (where the edges are lost, and what was found drawn on each walk's photos: that walk's private part edgelook-lines.json); kept as edges-<run>.json
+ #   trunks   does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py; the frozen rule docs/TWIN-TUNING.md 6.83): words graph=<run> clean=<run> tie=<run> taps=<the walk whose trunks the owner tapped>; kept as trunkprobe-<run>.json
+-#   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json
++#   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks
+ #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
+ #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
+ #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
+diff --git a/scan/public/edges-tools.js b/scan/public/edges-tools.js
+index 513d7486..4370110a 100644
+--- a/scan/public/edges-tools.js
++++ b/scan/public/edges-tools.js
+@@ -11,19 +11,27 @@
+  * THE OWNER'S, owner-edges.json: { v:1, frame:"photo 0-1", at, photos:{ <key>:[ { id, at, pts:[[u,v],...] } ] } }
+  */
+ 
+-/** The kinds, in the order the legend shows them. found: a thing the tool found (not a piece it threw away, nor a guide). */
++/** The kinds, in the order the legend shows them. found: a thing the tool found (not a piece it threw away, nor a guide). aside: found, and not told as a roof's edge. */
+ export const KINDS = {
+   placed: { name: 'Sure', long: 'A roof edge it is sure of', col: '#2bff3a', w: 4, dash: null, on: true, found: true },
+   alone: { name: 'Not proved', long: 'An edge it saw well, but nothing else backs it up', col: '#ffee00', w: 3.5, dash: null, on: true, found: true },
+   height: { name: 'Height only', long: 'An edge whose height it knows, but not how far out it is', col: '#00e5ff', w: 3.5, dash: [11, 6], on: true, found: true },
+-  cable: { name: 'Cable?', long: 'Perhaps a cable, not a roof', col: '#c79bff', w: 3.5, dash: [4, 6], on: true, found: true },
+-  other: { name: 'Not used', long: "A line it saw and did not use as this roof's edge", col: '#ff7a59', w: 3, dash: [5, 5], on: true, found: true },
++  cable: { name: 'Cable?', aside: true, long: 'Perhaps a cable, not a roof', col: '#c79bff', w: 3.5, dash: [4, 6], on: true, found: true },
++  other: { name: 'Not used', aside: true, long: "A line it saw and did not use as this roof's edge", col: '#ff7a59', w: 3, dash: [5, 5], on: true, found: true },
+   mine: { name: 'Yours', long: 'An edge you drew', col: '#ff3fb4', w: 4, dash: null, on: true, found: false },
+   faint: { name: 'Loose bits', long: 'A bit of line in this photo that nothing was made of', col: '#ffffff', w: 1.8, dash: null, on: false, found: false },
+   wall: { name: 'Wall', long: 'The outline of the wall it searched', col: '#7db0ff', w: 1.8, dash: [3, 4], on: false, found: false },
+   lidar: { name: 'Lidar', long: "The lidar's roof edge, for comparison only", col: '#ffa726', w: 1.8, dash: null, on: false, found: false },
+ };
+-const ASIDE = ['cable', 'other'];   // found, and not used: a line, but not told as a roof's edge
++/** What some kinds mean where another tool drew them (its file's `tool`), and those it has none of (null): the finder of eaves' undersides asks no wall (scan/tools/eave_look.py). */
++const OTHERWISE = { undersides: {
++  alone: { name: 'Not counted', long: 'A roof edge it saw and did not count' },
++  height: { name: 'Nothing hangs', aside: true, long: "The building ends here, but nothing was seen hanging out over the wall: a wall's top, or an eave whose underside gave the phone no distance" },
++  other: { long: "An edge it saw and did not take as a roof's edge" },
++  faint: { name: 'No edge', long: 'Where the building ends and no edge could be told, or a bit of edge that no line was made of', bits: ['place where no edge was made out', 'places where no edge was made out'] },
++  cable: null, wall: null, lidar: null,
++} };
++export const kindsOf = (tool) => Object.fromEntries(Object.entries(KINDS).filter(([k]) => OTHERWISE[tool]?.[k] !== null).map(([k, K]) => [k, { ...K, ...OTHERWISE[tool]?.[k] }]));
+ const AWAY = /no piece of it/;
+ 
+ const okPts = (pts) => (Array.isArray(pts) ? pts.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [p[0], p[1]]) : []);
+@@ -47,11 +55,11 @@ export function readLook(j) {
+ }
+ 
+ const n_ = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+-/** What the photo's line of words says before anything is tapped. on: the kinds switched on. none: this photo itself gave no roof edge. */
+-export function sayOf(photo, on) {
++/** What the photo's line of words says before anything is tapped. on: the kinds switched on. none: this photo itself gave no roof edge. K: the kinds as this tool means them. */
++export function sayOf(photo, on, K = KINDS) {
+   const found = photo.shapes.filter((s) => KINDS[s.kind].found), faint = photo.shapes.filter((s) => s.kind === 'faint').length;
+-  if (!found.length) return { none: true, head: 'Nothing found here.', text: faint ? `${n_(faint, 'bit')} of line that nothing was made of${on.faint ? '' : ' ("Loose bits" shows them)'}.` : '' };
+-  const roof = found.filter((s) => !ASIDE.includes(s.kind)), here = roof.filter((s) => !s.away), away = roof.length - here.length;
++  if (!found.length) return { none: true, head: 'Nothing found here.', text: faint ? `${n_(faint, ...(K.faint.bits || ['bit of line that nothing was made of', 'bits of line that nothing was made of']))}${on.faint ? '' : ` ("${K.faint.name}" shows ${K.faint.bits && faint === 1 ? 'it' : 'them'})`}.` : '' };
++  const roof = found.filter((s) => !(K[s.kind] || KINDS[s.kind]).aside), here = roof.filter((s) => !s.away), away = roof.length - here.length;
+   const aside = found.length - roof.length, hid = found.filter((s) => !on[s.kind]).length, sure = here.filter((s) => s.kind === 'placed').length, rest = here.length - sure;
+   const head = !roof.length ? 'No roof edge found here.' : !here.length ? 'The tool saw no roof edge in this photo.'
+     : sure ? `Sure roof edge here, in ${n_(sure, 'piece')}${rest ? `, and ${n_(rest, 'piece')} not sure` : ''}.` : `Roof edge seen here in ${n_(here.length, 'piece')}, none sure.`;
+@@ -66,8 +74,8 @@ export function whyOf(why) {
+ }
+ 
+ /** One line in words, for a tap on it. */
+-export function lineSay(s) {
+-  const K = KINDS[s.kind], own = (s.say || '').split(/;\s*/).map((v) => v.replace(/\s*\.?\s*$/, '')).filter((v) => v && !AWAY.test(v)).join('; ');
++export function lineSay(s, kinds = KINDS) {
++  const K = kinds[s.kind] || KINDS[s.kind], own = (s.say || '').split(/;\s*/).map((v) => v.replace(/\s*\.?\s*$/, '')).filter((v) => v && !AWAY.test(v)).join('; ');
+   const bits = [own && own.toLowerCase() !== K.long.toLowerCase() ? own : '', s.ft != null ? `about ${s.ft < 10 ? Math.round(s.ft * 10) / 10 : Math.round(s.ft)} ft from the camera` : '',
+     s.photos != null && !/\bphotos? (agree|show)/.test(own) ? `${n_(s.photos, 'photo shows', 'photos agree on')} it` : '',
+     s.away || AWAY.test(s.say) ? 'this photo does not show it: it is drawn where the other photos put it' : ''];
+diff --git a/scan/public/edges-view.js b/scan/public/edges-view.js
+index 51631584..37534d79 100644
+--- a/scan/public/edges-view.js
++++ b/scan/public/edges-view.js
+@@ -10,7 +10,7 @@
+  * walk by the route every walk page uses (/api/scan/twin, the admin only). The owner's edges: owner-edges.json, saved as
+  * changes put into the file as it stands then (edges-tools.js saveChanges), and held on this phone until they are saved.
+  */
+-import { KINDS, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '/edges-tools.js';
++import { KINDS, kindsOf, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '/edges-tools.js';
+ 
+ const $ = (s) => document.querySelector(s);
+ const Q = new URLSearchParams(location.search), walk = Q.get('walk');
+@@ -18,7 +18,7 @@ const part = (name, init) => fetch(`/api/scan/twin?walk=${encodeURIComponent(wal
+ const TOOLS = { lines: 'By lines', undersides: 'By undersides' };
+ const MINE = 'owner-edges.json';
+ 
+-const S = { looks: [], look: null, p: 0, bmp: null, token: 0, file: null, on: Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.on])),
++const S = { looks: [], look: null, kinds: KINDS, p: 0, bmp: null, token: 0, file: null, on: Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.on])),
+   k: 1, cx: 0.5, cy: 0.5, fill: true, pick: -1, picks: [], draft: null, drawn: [], bare: false, bad: false, more: false };
+ const cv = $('#pic'), stage = $('#stage'), G = cv.getContext('2d');
+ 
+@@ -131,12 +131,12 @@ function words() {
+     b.textContent = S.draft.length < 2 ? 'Tap along the edge the tool missed. ' : 'Tap on, or Done. ';
+     box.append(b, S.draft.length ? `${S.draft.length} point${S.draft.length === 1 ? '' : 's'}. Two fingers still zoom.` : 'Two taps are enough for a straight edge. Two fingers zoom.');
+   } else if (S.pick >= 0) {
+-    const s = shapes()[S.pick], L = lineSay(s); own = s.kind === 'mine';
++    const s = shapes()[S.pick], L = lineSay(s, S.kinds); own = s.kind === 'mine';
+     b.textContent = `${L.head}. `; b.style.color = KINDS[s.kind].col;
+     box.append(b, L.text, S.picks.length > 1 ? ` (${S.picks.length} lines here: tap again for the next.)` : '');
+   } else if (S.bad) box.append('Without the photo its lines are not shown.');
+   else {
+-    const w = sayOf(P, S.on); $('#none').hidden = !w.none || !S.bmp; $('#none').textContent = w.head.replace('.', '');
++    const w = sayOf(P, S.on, S.kinds); $('#none').hidden = !w.none || !S.bmp; $('#none').textContent = w.head.replace('.', '');
+     b.textContent = w.head; box.append(b, ` ${w.text}${w.text ? ' ' : ''}`);
+     if (P.why) {
+       const i = document.createElement('span'), y = whyOf(P.why), t = P.t != null ? ` ${Math.floor(P.t / 60)}:${String(Math.floor(P.t % 60)).padStart(2, '0')} into the walk.` : '';
+@@ -156,7 +156,7 @@ function legend() {
+   if (countOf(S.file)) any.add('mine');
+   for (const s of shapes()) here[s.kind] = (here[s.kind] || 0) + 1;
+   box.textContent = '';
+-  for (const [k, K] of Object.entries(KINDS)) {
++  for (const [k, K] of Object.entries(S.kinds)) {
+     if (!any.has(k)) continue;
+     const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k; b.setAttribute('aria-pressed', String(S.on[k])); b.classList.toggle('zero', !here[k]);
+     b.innerHTML = `<svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#000" stroke-width="8"/><line x1="1" y1="5" x2="17" y2="5" stroke="${K.col}" stroke-width="${K.w}"${K.dash ? ` stroke-dasharray="${K.dash.map((d) => Math.max(2, d / 1.6)).join(' ')}"` : ''}/></svg>`;
+@@ -297,7 +297,6 @@ function takeAway(key, id) {
+ }
+ 
+ function wire() {
+-  for (const K of Object.values(KINDS)) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = K.name; b.style.color = K.col; li.append(b, `: ${K.long[0].toLowerCase()}${K.long.slice(1)}.`); $('#key').append(li); }
+   $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
+   $('#fill').addEventListener('click', () => { if (!S.bmp) return; if (S.k > 1.02) { S.fill = false; S.k = 1; } else { S.fill = true; start(); if (S.k < 1.3) S.k = 2; } draw(); });
+   $('#hide').addEventListener('pointerdown', (e) => e.stopPropagation()); $('#hide').addEventListener('click', () => bare(!S.bare));
+@@ -312,7 +311,9 @@ function wire() {
+   document.addEventListener('visibilitychange', () => { if (waiting.size) save(); }); addEventListener('online', () => { if (waiting.size) save(); });
+ }
+ function choose(look, p) {
+-  S.look = look; for (const i of [...held.keys()]) drop(i);
++  S.look = look; S.kinds = kindsOf(look.tool); $('#key').textContent = '';
++  for (const K of Object.values(S.kinds)) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = K.name; b.style.color = K.col; li.append(b, `: ${K.long[0].toLowerCase()}${K.long.slice(1)}.`); $('#key').append(li); }
++  for (const i of [...held.keys()]) drop(i);
+   $('#tool-say').textContent = look.say; $('#run-say').textContent = [Number.isFinite(Date.parse(look.made)) ? `Made ${new Date(look.made).toLocaleString()}` : '', look.run ? `run ${look.run}` : ''].filter(Boolean).join(', ');
+   $('#tools').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tool === look.tool));
+   if (!look.photos.length) { S.token++; S.bmp = null; $('#stage-say').hidden = false; $('#stage-say').textContent = 'The tool kept no photos of this walk.'; return; }
+diff --git a/scan/test/edges-page.test.js b/scan/test/edges-page.test.js
+index 8fbac539..a8cabed4 100644
+--- a/scan/test/edges-page.test.js
++++ b/scan/test/edges-page.test.js
+@@ -1,10 +1,11 @@
+ /**
+  * scan/public/edges-tools.js (the roof edges on the photos, core session, 2026-12-28), and that what the owner draws is
+  * never lost to a stale write, through the site's own route (src/twin.js X-If-Version).
+- *   node scan/test/edges-page.test.js
++ *   node scan/test/edges-page.test.js [<edgelook-undersides.json> ..]     (files eave_look.py made, read as the page reads them)
+  */
+ import assert from 'node:assert/strict';
+-import { KINDS, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '../public/edges-tools.js';
++import { readFileSync } from 'node:fs';
++import { KINDS, kindsOf, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '../public/edges-tools.js';
+ import { twin, checkPart } from '../src/twin.js';
+ 
+ // a tool's file, read with care
+@@ -43,6 +44,24 @@ import { twin, checkPart } from '../src/twin.js';
+   assert.equal(lineSay({ kind: 'lidar', ft: null, photos: null, say: "The lidar's roof edge, for comparison only." }).text, '');
+   assert.deepEqual(whyOf('building wall, 28 ft long; fence wall; and 2 walls more'), { first: 'Building wall, 28 ft long', more: ['Fence wall', 'And 2 walls more'] }); assert.deepEqual(whyOf(''), { first: '', more: [] });
+ }
++// the finder of undersides (eave_look.py): the same kinds, some of them meaning another thing, and none of a wall, a cable or the lidar
++{
++  const U = kindsOf('undersides'), on = Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.on])), F = (n) => ({ shapes: Array(n).fill({ kind: 'faint' }) });
++  assert.deepEqual(kindsOf('lines'), KINDS); assert.deepEqual(Object.keys(U), ['placed', 'alone', 'height', 'other', 'mine', 'faint']); assert.equal(U.height.col, KINDS.height.col); assert.equal(KINDS.faint.name, 'Loose bits');
++  assert.equal(sayOf(F(1), on, U).text, '1 place where no edge was made out ("No edge" shows it).'); assert.equal(sayOf(F(3), { ...on, faint: true }, U).text, '3 places where no edge was made out.');
++  assert.equal(sayOf(F(1), on).text, '1 bit of line that nothing was made of ("Loose bits" shows them).');
++  assert.equal(sayOf({ shapes: [{ kind: 'height' }] }, on, U).head, 'No roof edge found here.'); assert.match(sayOf({ shapes: [{ kind: 'height' }] }, on).head, /^Roof edge seen/);   // a building's end with nothing hanging is no roof edge; a height alone, by lines, is one
++  const w = lineSay({ kind: 'height', ft: 14.6, photos: 9, say: 'part of a line 9 ft long; past it in the picture: the sky; this photo has no piece of it, it is drawn where it should be' }, U);
++  assert.match(w.head, /^The building ends here, but nothing was seen hanging/); assert.equal(w.text, 'Part of a line 9 ft long; past it in the picture: the sky. About 15 ft from the camera. 9 photos agree on it. This photo does not show it: it is drawn where the other photos put it.');
++  for (const f of process.argv.slice(2)) {
++    const j = JSON.parse(readFileSync(f, 'utf8')), L = readLook(j); assert.ok(L && L.tool === 'undersides' && L.say && L.photos.length && L.photos.length <= 40);
++    L.photos.forEach((p, i) => {
++      const was = j.photos[i]; assert.equal(p.shapes.length, was.shapes.length, 'no line of it is lost'); assert.ok(p.why && sayOf(p, on, U).head && whyOf(p.why).first);
++      p.shapes.forEach((q, k) => { assert.equal(q.kind, was.shapes[k].kind); assert.ok(U[q.kind] && q.pts.every((v) => v.every((x) => x >= 0 && x <= 1))); const t = lineSay(q, U); assert.ok(t.head && t.text && !/undefined|null|NaN/.test(t.text)); assert.equal(q.away, /does not show it/.test(t.text)); });
++    });
++    console.log(`  a file of ${L.photos.length} photos and ${L.photos.reduce((n, p) => n + p.shapes.length, 0)} pieces reads`);
++  }
++}
+ // a tap: the nearest line first, none out of reach, a line's end is its end
+ {
+   const px = ([u, v]) => [u * 100, v * 100], S = [{ pts: [[0, 0.5], [1, 0.5]] }, { pts: [[0, 0.6], [0.5, 0.6]] }, { pts: [] }];
 diff --git a/scan/tools/eave_edges.py b/scan/tools/eave_edges.py
-index 11ca1011..f59916c0 100644
+index 11ca1011..1aa0a83a 100644
 --- a/scan/tools/eave_edges.py
 +++ b/scan/tools/eave_edges.py
 @@ -551,7 +551,7 @@ def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=
@@ -22,12 +206,78 @@ index 11ca1011..f59916c0 100644
  
  
  # ---------------------------------------------------------------- the self-test: made-up houses (the design's yards)
+@@ -720,19 +720,23 @@ def on_files(d, say):
+     def go(*a, w=W):
+         import eaves as EV
+         log.clear(); EV.STANDS.clear(); main(["run", f"{d}/o.json", made, *[x for q in w for x in ("--walk", *q)], *a, "--jobs", "2"], lambda s: (log.append(s), say("    " + s))); return json.load(open(f"{d}/o.json")), "\n".join(log)
++    def drawn(walks):                            # (the file as the run leaves it is what the page's drawing reads: eave_look.py)
++        import eave_look as EL
++        shutil.copy(f"{d}/o.json", f"{d}/undersides-t1.json"); shutil.rmtree(f"{d}/look", ignore_errors=True); q = []; EL.main(["draw", f"{d}/undersides-t1.json", f"{d}/look"], q.append); D = {w: json.load(open(f"{d}/look/{w}/edgelook-undersides.json"))["photos"] for w in os.listdir(f"{d}/look")} if walks else {}; assert set(D) == set(walks) and not any("key-" in v for v in q), q; return D
+     J, s = go("--stands", "1000000000002", "--twin", f"{d}/clean.npz", f"{d}/twin-map.json", "--roofs", g, g); r = J["numbers"]; assert r["roof"] >= 30 and r["could"] >= 10 and r["again"] >= .5 * r["could"] and max(r["out"][0], r["high"][0]) < 4, r
+     assert r["twin"] and max(r["twin"][2:]) < 4, ("the twin's gutters", r["twin"]); end = [np.array(x["ends"]) - [0, 0, up] for x in J["lines"] if x["name"] == 1 and any(f["roof"] for f in x["feet"])]; far = [min(np.linalg.norm(p - a - np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1) * (b - a)) for a, b, *_ in Y["E"]) / IN for q in end for p in q]; assert np.median(far) < 6 and np.percentile(far, 80) < 15, ("not where the edges truly are on the map", np.round(far))
+     p = [q for q in J["photos"] if q["lines"]]; u = np.array([x[:2] for q in p for x in q["edge"]]); assert len(p) > 40 and ((u >= -.02) & (u <= 1.02)).mean() > .99 and all(x[2] > 5 for q in p for x in q["bare"]), "what is to be drawn is not on the photos"      # (an edge point lies on its line's drawn stroke)
+     miss = [abs((x[0] - n[1]) * (n[4] - n[2]) - (x[1] - n[2]) * (n[3] - n[1])) / max(1e-6, math.hypot(n[3] - n[1], n[4] - n[2])) for q in p for n in q["lines"] if None not in n for x in q["edge"] if x[2] == n[0] and math.hypot(n[3] - n[1], n[4] - n[2]) > .1]; assert len(miss) > 200 and np.median(miss) < .02, "the lines drawn do not pass the edge points"
+     assert all(len(v) < 890 for v in s.splitlines()) and not __import__("re").search(r"key-|\d\.\d{4}|raw-", s), "a line of the log too long, or with what it may not hold"
++    D = drawn([w[0][-13:] for w in W]); k = {w: [x for p in D[w] for x in p["shapes"]] for w in D}; assert all(8 <= len(D[w]) <= 40 for w in D) and any(x["kind"] == "placed" for x in k["1000000000002"]) and not any(x["kind"] == "placed" and "another look" not in x["say"] for x in k["1000000000001"]) and all(os.path.exists(f"{d}/raw-{w}/{p['key']}") for w in D for p in D[w]), "what is drawn is not what is counted, or on photos that are not there"
+     # one walk without its mended grids is VOID and the other is asked; none at all is VOID, and no STOP
+-    J, s = go(w=[(W[0][0], W[0][1], "-"), W[1]], *("--stands", "1000000000002")); assert J["void"] == ["1000000000001"] and J["word"] != "VOID" and J["numbers"]["roof"] >= 30; J, s = go(w=[(q[0], q[1], "-") for q in W]); assert J["word"] == "VOID" and "STOP" not in s
++    J, s = go(w=[(W[0][0], W[0][1], "-"), W[1]], *("--stands", "1000000000002")); assert J["void"] == ["1000000000001"] and J["word"] != "VOID" and J["numbers"]["roof"] >= 30; drawn(["1000000000002"]); J, s = go(w=[(q[0], q[1], "-") for q in W]); assert J["word"] == "VOID" and "STOP" not in s; drawn([])
+     # a twin that says it is not to be trusted ends the run, and what was found is kept; the smoothed depth handed over in every photo is VOID, and what it held is told
+     json.dump(dict(M=M.ravel().tolist(), ok=False), open(f"{d}/twin-map.json", "w"))
+     try:
+         go("--stands", "1000000000002", "--twin", f"{d}/clean.npz", f"{d}/twin-map.json"); raise AssertionError("a twin not to be trusted was read")
+     except SystemExit:
+-        J = json.load(open(f"{d}/o.json")); assert J["word"].startswith("NOT JUDGED") and len(J["lines"]) > 3 and any(q["edge"] for q in J["photos"]) and not os.path.exists(f"{d}/o.json.part")
++        J = json.load(open(f"{d}/o.json")); assert J["word"].startswith("NOT JUDGED") and len(J["lines"]) > 3 and any(q["edge"] for q in J["photos"]) and not os.path.exists(f"{d}/o.json.part"); drawn([w[0][-13:] for w in W])
+     for _, _, mend in W:
+         for q in __import__("glob").glob(f"{mend}/*.rdepth"):
+             c = np.fromfile(q, "<u2"); c[2 + NX * NY:][c[2 + NX * NY:] >= 200] = 255; c.tofile(q)
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index 68a7dabd..dcca0e9d 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -31,7 +31,9 @@
+ #                         on the lot's walks where that graph has them, and the trunks the owner tapped on the walk taps= names, in its own frame (fetched as the phone sent it, its old grids put right by tune_lag.py and kept: lag-<walk>.npz, mend-<walk>.tar). Nothing is searched for, no lidar is read. Kept as trunkprobe-<run>.json (private: places)
+ #   tune-measure.sh undersides made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>] [selftest=no]    A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW: where an eave's underside, gutter or fascia ends in the depth picture, joined over a walk's photos into lines (eave_edges.py; the rule, frozen: docs/TWIN-TUNING.md
+ #                         6.84; no number of it is a word). It looks for edges first and has no gate. A walk's depth is its mend-<walk>.tar (or a new app's own grids); a walk without is VOID and named. The second lot wants clean=; lot=first has the first lot's bars for the place and no twin. stands=: the word is that walk's alone, where the reference put it, and the
+-#                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 3 minutes; selftest=no leaves it out
++#                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 3 minutes; selftest=no leaves it out.
++#                         At the end what it kept is DRAWN on each walk's own photos (eave_look.py): twins/<walk>/edgelook-undersides.json, private, beside the photos; the page /edges.html shows it. With stands= that walk's alone is put: the others are the lot's own run's to draw. A drawing that fails ends the run red and loses nothing: the kept file is put first
++#   tune-measure.sh undersides draw=<run>    that alone, for a run already kept, a minute: its file fetched, drawn and put beside the photos of every walk in it, or of those named in walks alone (for a run of stands=<walk>: name that walk, or the lot's own drawing of the others is written over); nothing is searched, judged or kept anew
+ #   tune-measure.sh onphoto made=<map> [selftest=yes]    can the walks' own picture from above be laid on the aerial photo without a hand (on_photo.py; docs/TWIN-TUNING.md 6.74, its rule)? From 40 planted moves, on the photo the map was
+ #                         traced on and on each NAIP, judged by the corners' laying the made map stands in (a map made with graph=<run> stands as that laying has it). It takes no number to turn: the rule was written first. Then the same photo 75 ft away, where nothing is right. pack= has to be a walk of the same lot as made= (the photos are asked for by its map). Kept as onphoto-<run>.json (private: it says how the lot lies)
+ #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
+@@ -492,6 +494,14 @@ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at
+   node scan/tools/tune-r2.mjs put "trunkprobe-$RUN.json"; ! grep -q '"word": "VOID"' "trunkprobe-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
+ fi
+ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth, seen from below (eave_edges.py; docs/TWIN-TUNING.md 6.84, its frozen rule): a bench step, and no map reads it. The map, the lidar's roofs and the twin as edges above fetches them, the mended depth as photos does
++  drawn() {                          # <kept file> <the walks whose drawing is put; empty: all of it>: what it holds, on the walks' own photos; private, beside them. PUT: how many were
++    rm -rf edgelook-under; timeout 900 python -I scan/tools/eave_look.py draw "$1" edgelook-under 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "THE DRAWING FAILED: nothing was put beside the photos"; return 1; }
++    local C=0 F N; PUT=0; for F in edgelook-under/*/edgelook-undersides.json; do [ -f "$F" ] || continue; N=$(basename "$(dirname "$F")"); [[ -z "$2" || ",$2," == *",$N,"* ]] || { echo "  walk $N: drawn and not put: it was not asked by name, and what is there stays"; continue; }; PUT=$((PUT + 1)); node scan/tools/twin-r2.mjs put "$N" "$F" 2>&1 | sed "s/^/  walk $N: /"; [ "${PIPESTATUS[0]}" = 0 ] || C=1; done; [ "$C" = 0 ] || echo "NOT EVERY DRAWING WAS KEPT: undersides draw=<run> puts them again"; return "$C"
++  }
++  if [[ "$*" == *draw=* ]]; then
++    [[ "$*" =~ ^draw=([a-z0-9]{1,20})$ ]] || { echo "draw=<run> stands alone: it draws what that run kept, and nothing else"; exit 1; }; D="${BASH_REMATCH[1]}"
++    rm -rf got; node scan/tools/tune-r2.mjs get got "undersides-$D.json" || exit 1; drawn "got/undersides-$D.json" "${ASKED:-}" || exit 1; [ "$PUT" -gt 0 ] || { echo "NOTHING WAS PUT: run $D holds no asked photo of these walks"; exit 1; }; exit 0
++  fi
+   GRAPH=""; W=(); SELF=yes; FIRST=""; ST=""; for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; lot=first) FIRST=yes; W+=(--first) ;; stands=*) ST="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
+   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$CLEAN$TIE" =~ ^[a-z0-9]*$ ]] || { echo "made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>]"; exit 1; }
+   if [ -n "$ST" ]; then [[ "$ST" =~ ^[0-9]{13}$ && ",$WALKS," == *",$ST,"* ]] || { echo "stands=<one of the walks named>"; exit 1; }; W+=(--stands "$ST"); fi
+@@ -513,7 +523,8 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+   bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
+   echo "=============================================================="
+   timeout 7200 python -I -u scan/tools/eave_edges.py run "undersides-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; DONE=$?; [ -f "undersides-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
+-  node scan/tools/tune-r2.mjs put "undersides-$RUN.json" || exit 1; [ "$DONE" = 0 ] || { echo "IT ENDED BEFORE ITS WORD: this lot is NOT TOLD; the edges found till then are kept"; exit 1; }; exit 0
++  node scan/tools/tune-r2.mjs put "undersides-$RUN.json" || exit 1; drawn "undersides-$RUN.json" "$ST"; SEEN=$?; [ "$DONE" = 0 ] || { echo "IT ENDED BEFORE ITS WORD: this lot is NOT TOLD; the edges found till then are kept"; exit 1; }
++  [ "$SEEN" = 0 ] || { echo "THE RUN'S OWN RESULT IS KEPT AND ITS WORD ABOVE STANDS; only the drawing is wanting: undersides draw=$RUN"; exit 1; }; exit 0
+ fi
+ GRAPH=""
+ for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
 diff --git a/scan/tools/eave_look.py b/scan/tools/eave_look.py
 new file mode 100644
-index 00000000..76e7178f
+index 00000000..9e4b6d70
 --- /dev/null
 +++ b/scan/tools/eave_look.py
-@@ -0,0 +1,295 @@
+@@ -0,0 +1,304 @@
 +#!/usr/bin/env python3
 +"""WHAT eave_edges.py SAW, DRAWN ON THE WALK'S OWN PHOTOS (core session, 2026-12-28; docs/TWIN-TUNING.md 6.84): its private file undersides-<run>.json made into edgelook-undersides.json, one a walk, for the page /edges.html?tool=undersides (the frozen shape: edges_look.py's head; written by its `write`).
 +
@@ -67,10 +317,11 @@ index 00000000..76e7178f
 +    """Each line -> L ft long, its feet along it, their places on the map, and each foot's (kind, why)"""
 +    out = []
 +    for l in J["lines"]:  # noqa: E741
-+        a, b = np.array(l["ends"], float); n = len(l["feet"]); at = np.array(l["at"], float) if "at" in l else np.linspace(0, max(1e-9, np.linalg.norm(b - a) / FT), n); out.append(dict(l, at=at, a=a, d=(b - a) / max(1e-9, np.linalg.norm(b - a)), L=at[-1] + 1))
-+    P = [x["a"] + x["at"][:, None] * FT * x["d"] for x in out]; C = [(p, x["n"]) for x, q in zip(out, P) for p, f in zip(q, x["feet"]) if f["counted"]]; Q, N = (np.array([c[k] for c in C]) for k in (0, 1))
++        a, b = np.array(l["ends"], float); n = len(l["feet"]); at = np.array(l["at"], float) if "at" in l else np.linspace(0, max(1e-9, np.linalg.norm(b - a) / FT), n); out.append(dict(l, exact="at" in l, at=at, a=a, d=(b - a) / max(1e-9, np.linalg.norm(b - a)), L=at[-1] + 1))
++    import eaves as EV
++    K = EV.KNOBS; P = [x["a"] + x["at"][:, None] * FT * x["d"] for x in out]; C = [(p, x["n"]) for x, q in zip(out, P) for p, f in zip(q, x["feet"]) if f["counted"]]; Q, N = (np.array([c[k] for c in C]) for k in (0, 1))
 +    for x, q in zip(out, P):
-+        x["kind"] = []
++        x["kind"] = []; n = np.array(x["n"]); along = K["step"] + .01 if x["exact"] else 2 * FT      # (kept without `at`: a foot's place along its line is known to a foot or two)
 +        for p, f in zip(q, x["feet"]):
 +            if x["name"] != 1:
 +                k = ("other", "name")
@@ -80,7 +331,7 @@ index 00000000..76e7178f
 +                k = ("height", "")
 +            elif f["counted"]:
 +                k = ("placed", "")
-+            elif x["laid"] and len(C) and ((np.linalg.norm(Q - p, axis=1) < 1.1) & (N @ x["n"] > .5)).any():      # (eaves.once: within 2.5 ft out and high of a foot that is counted)
++            elif x["laid"] and len(C) and ((np.abs((Q - p)[:, :2] @ [-n[1], n[0]]) <= along) & (np.abs((Q - p)[:, :2] @ n) <= K["alike"] + .01) & (np.abs((Q - p)[:, 2]) <= K["alike"] + .01) & (N @ n > .5)).any():      # (the very test of eaves.once, by which this foot was left out of the count)
 +                k = ("placed", "again")
 +            else:
 +                k = ("alone", "aside" if x["laid"] else "unlaid")
@@ -127,11 +378,11 @@ index 00000000..76e7178f
 +
 +
 +def cut(s, own, gap=8., pad=1.):
-+    """A stroke and this photo's own cells on it -> [(piece, whether this photo shows it)]: its cells a gap or less apart are one look"""
++    """A stroke and this photo's own cells on it -> [(piece, whether this photo shows it)]: its cells a gap or less apart are one look (they are that line's already, within 6 in of it: up to 9 cells off where it is 6 ft away)"""
 +    A, B = s * CELL; L = np.linalg.norm(B - A)
 +    if L < 1e-6:
 +        return []
-+    d = (B - A) / L; q = own * CELL - A if len(own) else np.zeros((0, 2)); t = q @ d; t = np.sort(t[(np.abs(q @ [-d[1], d[0]]) < 4) & (t > -2) & (t < L + 2)]); on = []
++    d = (B - A) / L; q = own * CELL - A if len(own) else np.zeros((0, 2)); t = q @ d; t = np.sort(t[(np.abs(q @ [-d[1], d[0]]) < 10) & (t > -2) & (t < L + 2)]); on = []
 +    for v in t:
 +        if on and v - on[-1][1] <= gap:
 +            on[-1][1] = v
@@ -215,7 +466,7 @@ index 00000000..76e7178f
 +
 +
 +def picks(P, X, most):
-+    """Which photos: the best look at every line (the building's first, by the feet that are counted), then those with a bare top and no line, then those with nothing. P: one walk's photos in their order -> their places in it"""
++    """Which photos: the best look at every line (the building's first, by the feet that are counted), and more of its long ones, then those with a bare top and no line, then those with nothing. P: one walk's photos in their order -> their places in it"""
 +    held = {}; got = []
 +    for i, p in enumerate(P):
 +        for q in p["lines"]:
@@ -224,6 +475,11 @@ index 00000000..76e7178f
 +    for n, b in rank:                            # (a photo taken already may show this line nearly as well)
 +        if not any(held[n].get(g, 0) >= .7 * held[n][b] for g in L):
 +            L.append(b)
++    for k in (2, 3, 4):                          # (one photo holds some 10 ft of a long edge: another look at the building's lines for each, from elsewhere on the walk)
++        for n, _ in rank:
++            q = [i for i in held[n] if held[n][i] >= 3 and all(abs(i - g) > 5 for g in L if g in held[n])]
++            if X[n]["name"] == 1 and X[n]["L"] > 10 * (k - 1) and q and sum(g in held[n] for g in L) < k:
++                L.append(max(q, key=lambda i: (held[n][i], -i)))
 +    more = sorted((i for i, p in enumerate(P) if p["lines"] and i not in L), key=lambda i: (-sum(e[2] >= 0 and X[e[2]]["name"] == 1 for e in P[i]["edge"]), i)); B = sorted((i for i, p in enumerate(P) if not p["lines"] and p["bare"]), key=lambda i: (-len(P[i]["bare"]), i)); N = [i for i, p in enumerate(P) if not p["lines"] and not p["bare"]]; apart = []; late = []
 +    for i in B:                                  # (one after another they show the same)
 +        (apart if all(abs(i - j) > 3 for j in apart) else late).append(i)
@@ -253,7 +509,7 @@ index 00000000..76e7178f
 +        for i in got:
 +            S, why = one_photo(P[i], X, J["reasons"], LK.FAINT); out.append(dict(key=P[i]["photo"], t=P[i].get("t"), why=why, shapes=S))
 +        LK.write(ED, folder, "undersides", walk, run, WHAT + ("" if not str(J["word"]).startswith("NOT JUDGED") else " This run ended before its own checks were done."), out); done += 1; n = lambda k: sum(s["kind"] == k for p in out for s in p["shapes"])  # noqa: E731
-+        say(f"  walk {walk}: {len(out)} photos drawn of {len(P)} asked: {sum(bool(P[i]['lines']) for i in got)} that hold a line ({had} of the {all_} best looks), {sum(bool(P[i]['bare']) and not P[i]['lines'] for i in got)} with the building's end and no edge there, {sum(not P[i]['bare'] and not P[i]['lines'] for i in got)} with neither. Pieces: counted {n('placed')}, not counted {n('alone')}, nothing hanging {n('height')}, other {n('other')}, in no line {n('faint')}; {sum('no piece of it' in s['say'] for p in out for s in p['shapes'])} of them drawn where other photos put them.")
++        say(f"  walk {walk}: {len(out)} photos drawn of {len(P)} asked: {sum(bool(P[i]['lines']) for i in got)} that hold a line ({had} of the {all_} looks chosen for the lines), {sum(bool(P[i]['bare']) and not P[i]['lines'] for i in got)} with the building's end and no edge there, {sum(not P[i]['bare'] and not P[i]['lines'] for i in got)} with neither. Pieces: counted {n('placed')}, not counted {n('alone')}, nothing hanging {n('height')}, other {n('other')}, in no line {n('faint')}; {sum('no piece of it' in s['say'] for p in out for s in p['shapes'])} of them drawn where other photos put them.")
 +    return done
 +
 +
@@ -290,6 +546,9 @@ index 00000000..76e7178f
 +    a = [s for s in of("placed") if away not in s["say"]]; b = of("placed", away, "9 ft long"); assert len(a) == 1 and near(a[0], u(-4.5, 0, 10), u(0, 0, 10)) < 1.5 and len(b) == 1 and near(b[0], u(0, 0, 10), u(1.5, 0, 10)) < 1.5 and "11 in farther" in a[0]["say"] and 14 < a[0]["ft"] < 16, "the counted feet are not drawn where they are, or not as this photo has them"
 +    assert near(of("other", "goes on above", away)[0], u(1.5, 0, 10), u(4.5, 0, 10)) < .1 and len(of("placed", "another look", away)) == 1 and len(of("height", away)) == 1 and not of("alone") and of("other", "plant") and {s["photos"] for s in S if s["kind"] != "faint"} == {9}, "a foot told as another kind, or a line far off, behind, of another walk or not laid with this photo drawn on it"
 +    assert [len(of("faint", v)) for v in ("no distance there", "a plant stands before", "an edge of the building")] == [1, 1, 1] and "no edge told in 2 places" in p["why"] and p["t"] == 31, p["why"]
++    # a photo kept lying on its side: the same line, turned as the picture is. A foot not counted is `the same edge again` by the count's own test and no other: 2 ft out it is, 3 ft out it is another
++    A, B, c = np.array([-4., 0, 10]) * FT, np.array([3., 0, 9]) * FT, np.array(J["photos"][0]["cam"]); R = c[3:12].reshape(3, 3); s, t = (stroke(v, A, B)[0] for v in (c, [*c[:3], *np.c_[R[:, 1], -R[:, 0], R[:, 2]].ravel(), 443, 443, 320, 144, 640, 288])); assert np.abs(np.c_[s[:, 1], 1 - s[:, 0]] - t).max() < 1e-9, "a photo on its side has its lines the upright way"
++    l_ = lambda y: dict(J["lines"][1], ends=[[-4 * FT, y * FT, 10 * FT], [FT, y * FT, 10 * FT]]); assert [set(feet_of(dict(J, lines=[J["lines"][0], l_(y)]))[1]["kind"]) for y in (2, 3)] == [{("placed", "again")}, {("alone", "aside")}], "which feet are the same edge again"  # noqa: E731
 +    # as kept before the cameras were in it: the line as this photo has its ends; an end behind the phone: as far as its own cells go; a photo not laid
 +    O = copy.deepcopy(J); [q.pop(k) for q in O["photos"] for k in ("cam", "t")]; [q.pop("at") for q in O["lines"]]; O["photos"].append(dict(O["photos"][0], photo="key-0004.jpg", lines=[[0, None, None, *u(4, 0, 10)]])); O["photos"].append(dict(O["photos"][0], photo="key-0009.jpg", laid=False, edge=[], bare=[], lines=[[4, *u(-4, 0, 6), *u(4, 0, 6)]])); _, D = go(O); S = {q["key"][4:8]: q["shapes"] for q in D["photos"]}; a, b = [s for s in S["0003"] if s["kind"] == "placed"]
 +    assert near(a, u(-4, 0, 10), u(0, 0, 10)) < 1.5 and near(b, u(0, 0, 10), u(4, 0, 10)) < 1.5 and away in b["say"] and "3 of its 9 ft" in a["say"] and a["ft"] is None and D["photos"][0]["t"] is None, "an older file"

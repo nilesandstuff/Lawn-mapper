@@ -363,7 +363,7 @@ index 2736b6b0..7f21a96a 100755
      if node scan/tools/twin-r2.mjs parts "$TAP" "raw-$TAP" meta.json live.json start.json view.json onref.json owner-trunks.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'feet-*' 'pts-*' 'key-*.rdepth' 'key-*.sdepth' 'key-*.depth' 'key-*.jpg' 2>&1 | tail -1; then
 diff --git a/scan/tools/trunk_blind.py b/scan/tools/trunk_blind.py
 new file mode 100644
-index 00000000..a1cd3f74
+index 00000000..6bd77c32
 --- /dev/null
 +++ b/scan/tools/trunk_blind.py
 @@ -0,0 +1,568 @@
@@ -678,13 +678,13 @@ index 00000000..a1cd3f74
 +
 +
 +def laying(walks, finds):
-+    """In no rule: every asking of a find standing free that is not shown, and every moved place alike, asked again 2 ft off, eight ways, by the probe's own aside -> [finds shown there], [moved places]"""
-+    F = [f for L in finds for f in L]; at, place = np.array([f["at"] for f in F]).reshape(-1, 2), np.array([f["place"] for f in F]); a, b = [], []
++    """In no rule: every asking of a find standing free that is not shown, and every moved place alike, asked again 2 ft off, eight ways, by the probe's own aside -> [finds shown there], [moved places: 300 of them, evenly taken, are enough for a share and cost a minute or two]"""
++    F = [f for L in finds for f in L]; at, place = np.array([f["at"] for f in F]).reshape(-1, 2), np.array([f["place"] for f in F]); a, m = [], []
 +    for f in F:
 +        for o in f["asked"] if not f["wall"] else []:
 +            if "why_not" not in o:
-+                r = walks[o["of"]]; a += [] if o["shown"] else [T.aside(r["G"], f["at"], at[place != f["place"]], r["ground"])]; b += [T.aside(r["G"], m["to"], at, r["ground"]) for m in o["moved"] if not m["shown"]]
-+    return a, b
++                r = walks[o["of"]]; a += [] if o["shown"] else [T.aside(r["G"], f["at"], at[place != f["place"]], r["ground"])]; m += [(r, x["to"]) for x in o["moved"] if not x["shown"]]
++    return a, [T.aside(r["G"], u, at, r["ground"]) for r, u in m[::max(1, math.ceil(len(m) / 300))]]
 +
 +
 +def votes(A, what="shown"):
@@ -850,7 +850,7 @@ index 00000000..a1cd3f74
 +        s = [o for o in B if o["shown"]]; m = [x for o in B for x in o["moved"]]; g = votes(B, "through_given"); say(f"  Where another walk shows it, it slid {PT.cuts([o['slide'] for o in s], d=0)} in (50/80/95%). Not shown, and why: " + "; ".join(f"{v} {sum(o['why'] == i for o in B if not o['shown'])}" for i, v in enumerate(T.WHY)) + f". THE THIRD BAR READ THE HARDER WAY, at the place as given and not slid, in no rule: looked through {pc(g[0])}, moved {pc(g[1])}: {bars(count, end['shown'] or 0., math.nan if end['moved'] is None else end['moved'], g[2], *g[:2])[1][2]}.")
 +        say(f"  ARE THE MOVED PLACES LOOKED AT AS WELL? Photos of the other walk, the middle asking: {np.median([o['photos'] for o in B]):.0f} at a find, {np.median([x['photos'] for x in m]) if m else math.nan:.0f} at a moved place; from {np.median([o['near'] for o in B]) / FT:.0f} and {np.median([x['near'] for x in m]) / FT if m else math.nan:.0f} ft; {sum(o['lost'] for o in B)} moved places had too few photos or no ground, {len(m)} were asked. With those left out where another walk found something of its own, moved {pc(votes([dict(o, moved=[x for x in o['moved'] if x['clear']]) for o in B])[1])}.")
 +        a, b = laying(R, finds); end_ = sum(o["slide"] > 10.5 for o in s); J["aside"] = [sum(a), len(a), sum(b), len(b)]
-+        say(f"  IS IT THE LAYING? In no rule. Asked again 2 ft off, eight ways, are shown: {sum(a)} of the {len(a)} askings not shown, {sum(b)} of the {len(b)} moved places not shown. A share far over the moved places' says that the walks lie beside each other there, and a STOP is then the laying's and no word on the depth. Of the {len(s)} shown, {end_} slid 11 to 12 in, as far as it may" + (": MOST STAND AT THE END OF THE SLIDE, as made-up walks laid 18 in apart or more do." if s and 2 * end_ > len(s) else "."))
++        say(f"  IS IT THE LAYING? In no rule. Asked again 2 ft off, eight ways, are shown: {sum(a)} of the {len(a)} askings not shown, {sum(b)} of {len(b)} moved places not shown. A share far over the moved places' says that the walks lie beside each other there, and a STOP is then the laying's and no word on the depth. Of the {len(s)} shown, {end_} slid 11 to 12 in, as far as it may" + (": MOST STAND AT THE END OF THE SLIDE, as made-up walks laid a foot apart or more do." if s and 2 * end_ > len(s) else "."))
 +    c = lambda F: ", ".join(f"{SAID[k]} {sum(f['name'] == k for f in F)}" for k in SAID if any(f["name"] == k for f in F)) or "none"  # noqa: E731
 +    say("  WHAT THE PHOTOS NAME THEM: " + c([f for L in free for f in L]) + ". By a wall, a deck or a fence: " + c([f for L in finds for f in L if f["wall"]]) + "."); say("  Of the finds, 4 to 6 ft up: {} go on at the same distance, {} are seen past there (a shrub is short), {} not told.".format(*(sum(f["upper"] == k for L in free for f in L) for k in (1, -1, 0))))
 +    part = lambda g: (lambda v, x: f"shown {pc(v[0])}, moved {pc(v[1])}; looked through {pc(x[0])}, moved {pc(x[1])}; {v[2]} places" if v[2] else "none could be asked")(votes(g), votes(g, "through"))  # noqa: E731
