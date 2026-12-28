@@ -2173,6 +2173,18 @@ map and sets the lots' plants.solved aside); it owes this and the cloud cure.
 AND THAT CORRECTION WAS ITSELF WRONG (read in the code the same hour, after the water session said so in water/TODO.md 34): the water map moves the cloud onto the web map before it is gridded (water/lib/lowspots.js, `datum`), and reads greenOver on that grid (water/lib/site.js); the line in water/lib/roofs.js that says no shift is passed means only that the points
 were moved already. So the water map does want the move, asks for it by the same name (`onMap: true`), and is the water session's to do.
 
+RESULT, SECOND LOT, WITH THE OTHER MATCHER (tr2 52254663967, 123 min of pairs, 2026-12-28; beside xf2, the same words without `trueother`; HARD):
+| the bent way | xf2 | tr2 | asked |
+|---|---|---|---|
+| walks placed for half or more | 2 of 5 | 4 of 5 | all but one: MET NOW |
+| of that walking placed | 26% | 54% | 60%: MISSED |
+| spots; off, 50 / 80%, in | 205; 2.3 / 4.7 | 431; 2.6 / 5.7 | 100; 8 / 15: met |
+| anything over 3 ft wrong | 0 | 0 | 0: met |
+| the other lot's walks placed | 0 of 10 | 0 of 10 | 0: met |
+So the word does what it was written for, twice the walking and nothing wrong, and is still OFF by the rule, for reach alone. The stiff way went from 2 judged walks' worth to 3 of 5 and 42% (1796332044737 whole, 55 -> 98%); no more by the word itself (what only it lets through is never stiff).
+WHERE THE REST IS LOST, bent: walk 1796674435810 is refused as before (233 bunches put it somewhere else, 277 here); and on the others most of what has no place has none because the tool's OWN WORD OF DOUBT is over 3 ft. That word is far too large on this lot: spots it calls 3 to 4 ft out are 0.2 / 0.5 / 0.6 ft out (50 / 80 / 95%), 4 to 6 ft: 0.4 / 1.1 / 1.3; true over said 0.2 to 0.4 on three of four walks.
+A word nearer the truth is a new rule of its own: it may not be set on these walks and then judged on them. Not done here. (Beside it, printed by the run for no bar: were the word three quarters of what it is, 49%, for 44 at it as it is, by that table's own count.)
+
 ### 6.82 A roof's edge found by itself, whatever stands behind it (written 2026-12-28, BEFORE IT IS BUILT OR RUN on a real photo; bench task `edges`, scan/tools/edges.py; no live step reads it)
 
 WHY. The sky as the way to the edge is closed (6.80 B: 0 ft on 251 ft of building wall). The owner, 2026-12-27: "sky isn't always the actual backdrop that is visible beyond a roof edge... Sometimes it's another roof/gable, entirely seperate building, trees... or in rare cases... ground."
