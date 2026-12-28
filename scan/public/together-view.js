@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 import { parseTogether, readTogether } from '/together-file.js';
+import { edgeLines, along, strokes, inOrder, besides, looks, edgeSays, edgeHeights, FOOT } from '/roof-edges.js';
 
 const $ = (s) => document.querySelector(s);
 const walk = new URLSearchParams(location.search).get('walk');
@@ -55,6 +56,7 @@ async function main() {
   walkList(T);
   controlsUi(T);
   legend();
+  if (mw.edgesWalk) roofEdges(T, tp, mw.edgesWalk).catch(() => { /* the points stand without them */ });
   const zipped = Number(res.headers.get('Content-Length')) || 0;
   $('#status').textContent = `${T.hdr.n.toLocaleString()} points from ${T.walks.filter((w) => w.n).length} walks, made with the map's update of ${east(Date.parse(T.hdr.at))}${zipped ? `; ${(zipped / 1e6).toFixed(1)} MB` : ''}, read in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
 }
@@ -146,6 +148,58 @@ function build(T) {
   new ResizeObserver(fit).observe(stage); fit();
   const loop = () => { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
   loop();
+}
+
+/**
+ * THE ROOF EDGES THE WALKS SAW, as bars (docs/TWIN-TUNING.md 6.87 (7)): roof-edges.json of the walk the map's update names
+ * (mapwalks.json's edgesWalk; none named, nothing is asked for and no box is shown). The strokes are the map's
+ * (roof-edges.js): whole where measured, dashes where carried on, dots over a gap, grey for a walk not laid, a red mark
+ * where another line stands beside, half as strong when kept from an earlier update; and the map's dark rim, under dashes
+ * and dots too, or a white bar is lost on a white wall. A bar is 1.5 in thick, and never thinner on the screen than 2.5
+ * pixels: from across the yard, where the page opens, 1.5 in is under one pixel of a phone. Drawn half a foot nearer the
+ * eye than it stands, on the same spot of the screen, so that the eave's own points do not speckle it.
+ */
+async function roofEdges(T, tp, walk) {
+  const res = await tp(walk, 'roof-edges.json', { cache: 'no-store' });
+  const lines = res.ok ? edgeLines(await res.json().catch(() => null)) : [];
+  if (!lines.length) return;
+  const [me, mn] = T.hdr.middle, high = edgeHeights(T, lines), from = [], to = [], tint = [], thick = [], over = [];
+  const bar = (p, q, l, rgb, w) => { from.push(p[0], p[2], -p[1]); to.push(q[0], q[2], -q[1]); tint.push(...rgb.map((v) => v / 255), looks(l).strong); thick.push(w); over.push(l.laid === false ? 0 : l.earlier ? 1 : 2); };
+  const drawn = lines.map((l, i) => high[i] && { ...l, at: [[l.a[0] - me, l.a[1] - mn, high[i][0]], [l.b[0] - me, l.b[1] - mn, high[i][1]]] }).filter(Boolean), lost = lines.length - drawn.length;
+  // the rims first, then the strokes over them, then the marks (thick 2, 1 and 3: the shader's own sizes)
+  for (const l of inOrder(drawn)) for (const r of l.runs) if (r.to > r.from) bar(along(l, r.from, ...l.at), along(l, r.to, ...l.at), l, [12, 16, 24], 2);
+  for (const l of inOrder(drawn)) for (const s of strokes(l)) bar(along(l, s.from, ...l.at), along(l, s.to, ...l.at), l, looks(l).rgb, 1);
+  for (const l of drawn) for (const ft of besides(l)) { const p = along(l, ft, ...l.at); bar(p, p, l, [255, 45, 45], 3); }
+  const geo = new THREE.InstancedBufferGeometry(), box = new THREE.BoxGeometry(1, 1, 1);
+  geo.index = box.index; geo.setAttribute('position', box.getAttribute('position'));
+  const inst = (name, v, n) => geo.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(v), n));
+  inst('from', from, 3); inst('to', to, 3); inst('tint', tint, 4); inst('thick', thick, 1); inst('over', over, 1); geo.instanceCount = thick.length;
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: { wide: { value: 1.5 / 12 * FOOT }, tall: { value: 1 } },
+    vertexShader: `
+      attribute vec3 from, to; attribute vec4 tint; attribute float thick, over; uniform float wide, tall; varying vec4 vC;
+      void main() {
+        vec3 mid = 0.5 * (from + to), d = to - from; float len = length(d);
+        d = len > 1e-4 ? d / len : vec3(1.0, 0.0, 0.0);
+        vec3 side = normalize(cross(d, vec3(0.0, 1.0, 0.0))), top = cross(side, d);
+        float each = 2.0 / (projectionMatrix[1][1] * tall), px = each * max(0.05, -(viewMatrix * vec4(mid, 1.0)).z);   // metres a screen pixel there
+        float w = max(wide * thick, (thick < 1.5 ? 2.5 : thick < 2.5 ? 5.0 : 5.5) * px);
+        vec3 p = mid + d * position.x * max(len, w) + side * position.y * w + top * position.z * w;
+        vC = tint;
+        // toward the eye, by a bar's own thickness as seen there: the rim least, the stroke over it, the mark over both;
+        // and a line of a laid walk over one of a walk that was not
+        vec4 e = viewMatrix * vec4(p, 1.0); float far = max(0.05, length(e.xyz)), one = max(wide, 2.5 * each * far);
+        e.xyz *= 1.0 - min(0.3, (0.15 + (1.5 * over + (thick < 1.5 ? 2.0 : thick < 2.5 ? 0.0 : 5.0)) * one) / far);
+        gl_Position = projectionMatrix * e;
+      }`,
+    fragmentShader: 'varying vec4 vC; void main() { gl_FragColor = vC; }',
+  });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.onBeforeRender = () => { mat.uniforms.tall.value = $('#stage').clientHeight || 1; };
+  scene.add(mesh);
+  $('#edges-box').hidden = false; $('#edges').addEventListener('change', (e) => { mesh.visible = e.target.checked; });
+  $('#edges-say').hidden = false;
+  $('#edges-say').textContent = edgeSays(lines) + (lost ? ` ${lost} of the ${lines.length} lines ${lost === 1 ? 'is' : 'are'} not drawn here: how high ${lost === 1 ? 'it stands' : 'they stand'} over the ground is not known.` : '');
 }
 
 function walkList(T) {

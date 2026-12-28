@@ -158,3 +158,13 @@ the "in the woods" test). A plain roof loses nothing: its returns in one column 
 
 It does not change the model, the match, or what the camera view draws. NOT CHECKED: what the camera view draws
 for such a column (its top may be the crown's, not the roof's); that is the model's `top`, the shade map's.
+
+## 12. The walks' own roof edges are drawn beside the lidar's outline (2026-12-28; built, and OFF)
+
+The owner, 2026-12-28: "roof edges are the weakest part of aerial lidar and a strong part of the AR." The shade map's
+model says where a roof ends by its own 1 m columns; the edges the walks saw (docs/MAPS.md `plants.roofEdges`;
+docs/TWIN-TUNING.md 6.87) are drawn on the map and in the 3D view of all walks as white lines beside it: full where the
+phone measured them, dashed where its photos carried them on, dotted over a gap, grey for a walk not laid with the
+others. So where the two part can be seen. Neither is moved to the other, no roof is made of the lines, nothing is
+matched against them, and the shade map's file and the fused one are what they were. The lidar's ground is read for one
+thing, the common zero of the walks' heights. Switch: EDGES_ON in the map's update (scan-after-walk.yml), 'no'.

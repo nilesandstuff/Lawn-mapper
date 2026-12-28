@@ -164,6 +164,83 @@ def kept(Y, Gs, L, R, seed, d):
     P = {k: right(Y, [np.mean(e["ends"], 0) for e in J["edges"] if e["kind"] == k])[:2] for k in ("depth", "carried", "names")}; assert all(a >= 4 * b and a for a, b in P.values()), P; import eave_look as EL; q = []; EL.main(["draw", f, d], q.append); assert "by names alone 0" not in "".join(q) and "carried on 0" not in "".join(q), q; return P
 
 
+# ---------------------------------------------------------------- live: the lines for the map (docs/TWIN-TUNING.md 6.87)
+
+def by_foot(l):
+    """A line of the file -> {foot from its end a: its class}, and that foot's place"""
+    a, b = np.array(l["a"]), np.array(l["b"]); m = np.linalg.norm(b - a); return {f: r["cls"] for r in l["runs"] for f in range(r["from"], r["to"])}, lambda f: a + (b - a) / m * (f + .5) * FT
+
+
+def the_form(J):
+    """The file as 6.87 (3) has it, and what must be true of every line in it"""
+    assert set(J) - {"unread"} == {"v", "zero", "by", "at", "rule", "lines", "corners"} and J["v"] == 1 and len({l["id"] for l in J["lines"]}) == len(J["lines"]); has = {l["id"] for l in J["lines"]}
+    for l in J["lines"]:
+        assert set(l) == {"id", "walk", "laid", "borne", "a", "b", "over", "out", "slope", "ends", "doubt_in", "runs"} and l["id"].startswith(l["walk"] + ":") and len(l["runs"]) and set(l["ends"]) <= {"ends", "steps aside", "not told", "reach"}, l
+        ft = np.linalg.norm(np.subtract(l["b"], l["a"])) / FT; q = [0, *(v for r in l["runs"] for v in (r["from"], r["to"])), round(ft)]; along = np.subtract(l["b"], l["a"])[:2]; assert abs(ft - round(ft)) < .02 and q == sorted(q) and q[1] == 0 and q[-2] == q[-1] and all(r["to"] > r["from"] for r in l["runs"]), (l["id"], ft, q)      # (whole feet from a to b, in order, none told twice)
+        assert abs(np.hypot(*l["out"]) - 1) < 1e-3 and abs(along @ l["out"]) < .01 and abs(l["slope"] - (l["b"][2] - l["a"][2]) / np.hypot(*along)) < .01, l
+        for r in l["runs"]:
+            assert set(r) - {"wallOver"} == {"cls", "from", "to", "photos", "walks", "past", "wall_in", "beside"} and r["cls"] in ("depth", "carried", "between") and r.get("wallOver", True) is True and (r["wall_in"] is None or 0 <= r["wall_in"] <= 3.6 * FT + 1e-3) and (r["beside"] is None or r["beside"] in has - {l["id"]}) and (r["cls"] == "between" or r["photos"] >= (4 if r["cls"] == "depth" else 1)), r
+    assert "key-" not in json.dumps(J), "a photo's name in the file"; return J
+
+
+def live_lines(Y, Gs, L, E, R, seed):
+    """The lines for the map from the yard of seed 6, against what `run`'s own judge put down; and one line put where another stands, a deck past it, a walk not laid -> the file"""
+    V = EC.Eyes(sum(Gs, []), np.repeat(range(len(Gs)), [len(g) for g in Gs])); n = np.r_[0, np.cumsum([len(g) for g in Gs])]; Es = {(w, True): (E[w], np.arange(n[w], n[w + 1])) for w in range(len(Gs))}; ids = [f"100000000000{w + 1}" for w in range(len(Gs))]; flat = {w: lambda q: np.zeros(len(q)) for w in range(len(Gs))}; walls = walls_given(seed); xs = [w[3] for w in walls]  # noqa: E731
+    W = dict(Q=np.concatenate([w[0][:2] + x[:, None] * w[1] for w, x in zip(walls, xs)]), T=np.concatenate([np.repeat(w[1][None], len(w[3]), 0) for w in walls]), N=np.concatenate([np.repeat(w[2][None], len(w[3]), 0) for w in walls])); W.update(low=np.zeros(len(W["Q"])), word=np.ones(len(W["Q"]), int)); as_file = lambda q: the_form(json.loads(json.dumps(dict(v=1, zero="the lidar's own metres", by="the walks", at="2026-01-01T00:00:00Z", rule="6.85 A", lines=q[0], corners=q[1]), default=lambda v: v.item())))["lines"]; make = lambda K, V=V, ap=(), Es=Es, W=W: as_file(EC.map_file(ids, V, K, ap, Es, W, flat))  # noqa: E731
+    J = make(L); assert len(J) == len(L)
+    for (w, x), y, l in zip(L, R, J):             # foot for foot what `run` puts down, class by class, and in its place
+        want = {f: "depth" for f in x["feet"]} | {f: "between" if f in y["gaps"] else "carried" for f in y["f"]}; got, at = by_foot(l); f0 = min(want); assert {f + f0: c for f, c in got.items()} == want and l["walk"] == ids[w] and l["borne"] == y["borne"] and l["laid"], l["id"]; assert max(np.linalg.norm(at(f - f0) - EC.points(x, [f])[0]) for f in want) < .003; how = dict(end="ends", aside="steps aside", reach="reach"); assert l["ends"] == [how.get(e, "not told") for e in y["ends"][::-1]], (l["ends"], y["ends"])
+    # a held wall's face, straight in: as far as the roof truly hangs out, give or take where the wall is held; and none where it is no building's, or too far
+    lev = [l for l in J if abs(l["slope"]) < .1 and l["over"][0] < 10 * FT]; v = [r["wall_in"] for l in lev for r in l["runs"] if r["wall_in"] is not None]; true = [abs(e[0][1]) if e[0][1] < 0 else e[0][1] - 28 * FT for e in Y["E"] if e[2] == "eave" and e[0][2] < 10 * FT]; assert len(v) >= 3 and abs(np.median(v) - np.median(true)) < 8 * IN, (v, true); assert not any(r["wall_in"] for l in make(L, W=dict(W, word=W["word"] * 0)) + make(L, W=dict(W, Q=W["Q"] - 5 * FT * W["N"])) for r in l["runs"] if abs(l["slope"]) < .1 and l["over"][0] < 10 * FT)
+    # one height and 2 ft apart: beside one another, both kept, both saying so; 3 ft apart in height: two roofs, and nothing in dispute; one edge seen twice 6 in apart: neither; facing the other way: neither
+    w, x = max(((w, x) for w, x in L if abs(x["d"][2]) < .1), key=lambda q: len(q[1]["feet"])); two = lambda o: make([(w, x), (w, dict(x, a=x["a"] + o))]); says = lambda K: [[r["beside"] for r in l["runs"]] for l in K]; K = two(x["n"] * 2 * FT); a, b = ([(r["from"], r["to"]) for r in l["runs"] if r["beside"]] for l in K); assert K[1]["id"] in says(K)[0] and K[0]["id"] in says(K)[1] and sum(q - p for p, q in b) >= len(x["feet"]) and sum(len(by_foot(l)[0]) for l in K) >= 2 * len(x["feet"]) and a, says(K)  # noqa: E731
+    for o in ([0, 0, 3 * FT], x["n"] * .5 * FT, x["n"] * 5 * FT, x["n"] * 2 * FT + [0, 0, 13 * IN]):
+        assert not any(sum(says(two(np.array(o))), [])), o
+    assert not any(sum(says(make([(w, x), (w, dict(x, a=x["a"] + x["n"] * 2 * FT, n=-x["n"]))])), []))
+    # what is named past an edge: a deck where the sky was
+    deck = [dict(p, L=np.where(p["L"] == 4, 6, p["L"]).astype(np.uint8)) for p in V.G]; D = make(L, V=EC.Eyes(deck, V.walk)); p = [[r["past"] for r in l["runs"]] for l in J]; q = [[r["past"] for r in l["runs"]] for l in D]; assert sum(v == "sky" for v in sum(p, [])) >= 5 and [len(v) for v in p] == [len(v) for v in q] and all((s == "deck") == (r == "sky") for r, s in zip(sum(p, []), sum(q, []))), (p, q)
+    # building standing on over some of its feet: those are a run apart, and in the file
+    on = dict(x, on=np.arange(len(x["feet"])) < 3); o = make([(w, on)])[0]["runs"]; assert sum(r["to"] - r["from"] for r in o if r.get("wallOver")) == 3 and sum(r["to"] - r["from"] for r in o if r["cls"] == "depth") == len(x["feet"])
+    # A WALK NOT LAID: its lines whole, by its own photos alone, grey (laid false), and in nobody's way though one of them stands 2 ft beside another's
+    mine = [x for w, x in L if w == 3]; U = EC.Eyes(Gs[3], np.zeros(len(Gs[3]))); far = [dict(x, a=x["a"] + x["n"] * 2 * FT)]; Eu = Es | {(3, False): (E[3], np.arange(len(Gs[3])))}; Z = make([(w, x) for w, x in L if w != 3] + [(w, x)] * (w == 3), ap=[(3, U, mine + far)], Es=Eu); g = [l for l in Z if not l["laid"]]; assert len(g) == len(mine) + 1 and not any(sum(says(g), [])) and all(l["walk"] == ids[3] for l in g)
+    for x_, l in zip(mine, g):
+        y = EC.Known(U, x_["a"], x_["d"], x_["n"], x_["feet"]).carry(0); assert {f + min([*x_["feet"], *y["f"]]) for f in by_foot(l)[0]} == {*x_["feet"], *y["f"]}
+    was = [l for l in make([(w, x) for w, x in L if w != 3] + [(w, x)] * (w == 3))]; assert was == [l for l in Z if l["laid"]], "a walk not laid changed another's line"
+    # the carrying held back: the measured feet alone, every one of them
+    EC.EDGES_CARRIED = False
+    try:
+        M = make(L)
+    finally:
+        EC.EDGES_CARRIED = True
+    assert EC.feet_of(M) == EC.feet_of(M, "depth") == sum(len(x["feet"]) for _, x in L) and all(e == "not told" for (_, x), y, l in zip(L, R, M) for e, k in zip(l["ends"], (y["f"] and min(y["f"]) < min(x["feet"]), y["f"] and max(y["f"]) > max(x["feet"]))) if k); return J
+
+
+def refused():
+    """live takes nothing of the lidar's roofs or the twin's, and no walk by name"""
+    for bad in (["--roofs", "a", "b"], ["--twin", "a", "b"], ["--stands", "1000000000002"], ["--first"], ["--twin=a", "b"]):
+        try:
+            EC.main(["live", "/nowhere/o.json", "/nowhere/map", "--walk", "a", "b", "c", *bad]); raise AssertionError(f"live took {bad[0]}")
+        except SystemExit as e:
+            assert "live takes no " + bad[0].split("=")[0] in str(e), e
+
+
+def live_files(d, a, say):
+    """live on the very files, a walk laid and one the reference put, each of another turn, shift, size and height: what `run` finds and carries there, foot for foot and within an inch -> the file"""
+    import re
+    w = [v for i, v in enumerate(a) if v == "--walk" or "--walk" in a[max(0, i - 3):i]]; o, log = f"{d}/roof-edges.json", []; open(o, "w").write("an old answer"); EV.STANDS.clear(); EC.main(["live", o, a[2], *w, "--jobs", "2"], lambda s: (log.append(s), say("    " + s))); s = "\n".join(log); J = the_form(json.load(open(o))); assert all(len(v) < 890 for v in log) and not re.search(r"key-|\d\.\d{4}|raw-", s) and not os.path.exists(o + ".part"), "a line of the log too long, or with what it may not hold"
+    q = []; EV.STANDS.clear(); EC.main(["run", f"{d}/plain.json", a[2], *w, "--jobs", "2"], q.append); K = json.load(open(f"{d}/plain.json")); ft = {}
+    for e in K["edges"]:                          # (the pieces `run` keeps, foot by foot)
+        if e["kind"] in ("depth", "carried", "between"):
+            p, r = np.array(e["ends"]); m = round(np.linalg.norm(r - p) / FT); [ft.setdefault((K["walks"][e["walk"]], e["kind"]), []).append(p + (r - p) * (i + .5) / m) for i in range(m)]
+    mine = {}
+    for l in J["lines"]:
+        c, at = by_foot(l); [mine.setdefault((l["walk"], k), []).append(at(f)) for f, k in c.items() if l["laid"]]
+    assert set(ft) == set(mine) and {k[1] for k in ft} >= {"depth", "carried"} and all(len(ft[k]) == len(mine[k]) and np.abs(np.array(ft[k]) - mine[k]).max() < IN for k in ft), ({k: len(v) for k, v in ft.items()}, {k: len(v) for k, v in mine.items()})
+    g = [l for l in J["lines"] if not l["laid"]]; told = re.search(r"IN NO COUNT: (\d+), (\d+) ft known, (\d+) carried".lower(), "\n".join(q).lower()); assert g and {l["walk"] for l in g} == {"1000000000002"} and [int(v) for v in told.groups()] == [len(g), EC.feet_of(g, "depth"), EC.feet_of(g, "carried") + EC.feet_of(g, "between")], (told and told.groups(), len(g))
+    end = re.fullmatch(r"ROOF EDGES FOR THE MAP: (\d+) lines, (\d+) ft measured, (\d+) ft carried on, (\d+) ft bridged; of these (\d+) lines \((\d+) ft\) of walks not laid; (\d+) ft in disagreement; none dropped\.", log[-1]); assert end and [int(v) for v in end.groups()[:6]] == [len(J["lines"]), *(EC.feet_of(J["lines"], c) for c in ("depth", "carried", "between")), len(g), EC.feet_of(g)], log[-1]
+    Y = EE.yard(5); t = true_of(Y, [at(f) - [0, 0, 200] for l in J["lines"] for c, at in [by_foot(l)] for f in c]); h = [o_ - (l[k][2] - 200) for l in J["lines"] for o_, k in zip(l["over"], "ab")]; assert np.median(t[:, 0]) < .6 and np.percentile(t[:, 0], 80) < 1.3 and np.abs(h).max() < .1, (t[:, 0].round(1), np.round(h, 2)); return J
+
+
 class _Found(Exception):
     pass
 
@@ -187,21 +264,27 @@ def on_files(d, say):
     def go(a):
         import re
         log.clear(); EV.STANDS.clear(); EC.main(a, lambda s: (log.append(s), say("    " + s))); s = "\n".join(log); assert all(len(v) < 890 for v in log) and not re.search(r"key-|\d\.\d{4}|raw-", s), "a line of the log too long, or with what it may not hold"; return json.load(open(a[1])), s
-    J, s = go(a); r, b = J["numbers"]; Y = EE.yard(5); up = np.array([0, 0, 200.]); q = [np.array(e["ends"]) - up for e in J["edges"] if e["kind"] in ("depth", "carried")]; t = true_of(Y, np.concatenate(q)); assert r["known"] >= 30 and r["borne"] >= 40 and r["put"] >= 40 and np.median(t[:, 0]) < .6 and np.percentile(t[:, 0], 80) < 1.3, (r, t[:, 0].round(1)); assert "over 1 pieces of building wall" in s and "THE WHOLE" in s and "GUTTERS" in s and "LIDAR'S ROOF EDGE" in s and J["word"].startswith("A "), s
+    F = live_files(d, a, say); say(f"    live, on the same files: {len(F['lines'])} lines, {EC.feet_of(F['lines'])} ft, as `run` has them"); J, s = go(a); r, b = J["numbers"]; Y = EE.yard(5); up = np.array([0, 0, 200.]); q = [np.array(e["ends"]) - up for e in J["edges"] if e["kind"] in ("depth", "carried")]; t = true_of(Y, np.concatenate(q)); assert r["known"] >= 30 and r["borne"] >= 40 and r["put"] >= 40 and np.median(t[:, 0]) < .6 and np.percentile(t[:, 0], 80) < 1.3, (r, t[:, 0].round(1)); assert "over 1 pieces of building wall" in s and "THE WHOLE" in s and "GUTTERS" in s and "LIDAR'S ROOF EDGE" in s and J["word"].startswith("A "), s
     assert shown(J) > 60 and len(J["photos"]) > 40; import eave_look as EL; os.makedirs(f"{d}/carry", exist_ok=True); shutil.copy(a[1], f"{d}/eave-carry-t1.json"); q = []; EL.main(["draw", f"{d}/eave-carry-t1.json", f"{d}/carry"], q.append); D = [json.load(open(f"{d}/carry/{w}/edgelook-carry.json")) for w in os.listdir(f"{d}/carry")]; k = [x["kind"] for v in D for p in v["photos"] for x in p["shapes"]]; assert D and all(v["tool"] == "carry" and 5 <= len(v["photos"]) <= 40 for v in D) and "placed" in k and not any("key-" in v for v in q), (q, set(k))
     # a walk with no mended depth has no line of its own and its names speak all the same; with no names either, all is VOID
     i = [j for j, v in enumerate(a) if v == "--walk"]; e = list(a); e[i[0] + 3] = "-"; J2, s = go(e); assert not J2["void"] and "asked for their names alone" in s and J2["numbers"][0]["known"] >= 30
+    # (live says which walk was not asked, and that one alone: the map keeps what it had of it)
+    of = lambda e: [v for i, v in enumerate(e) if v == "--walk" or "--walk" in e[max(0, i - 3):i]]; EV.STANDS.clear(); q = []; EC.main(["live", f"{d}/one.json", a[2], *of(e), "--jobs", "2"], q.append); J1 = the_form(json.load(open(f"{d}/one.json"))); lost = os.path.basename(e[i[0] + 1])[4:]; assert J1["unread"] == [lost] and J1["lines"] and all(l["walk"] != lost for l in J1["lines"]) and "unread" not in F, J1.get("unread")  # noqa: E731
     for w in i:
         for f in __import__("glob").glob(f"{a[w + 1]}/*.yk"):
             os.remove(f)
     for w in i:
         e[w + 3] = "-"
-    J, s = go(e); assert J["word"] == "VOID" and "STOP" not in s, s
+    J, s = go(e); assert J["word"] == "VOID" and "STOP" not in s, s; EV.STANDS.clear(); q = []
+    try:                                          # (nothing could be read: no file, not an empty one, and the old one is not left to be taken for it)
+        EC.main(["live", f"{d}/roof-edges.json", a[2], *of(e), "--jobs", "2"], q.append); raise AssertionError("live wrote an answer where nothing could be read")
+    except SystemExit as x:
+        assert x.code == 1 and "VOID" in q[-1] and not os.path.exists(f"{d}/roof-edges.json"), q[-1]
 
 
 def selftest(which="", say=EE.say):
     import tempfile
-    t0 = time.time(); at = lambda: f"({time.time() - t0:.0f} s)"; loud = say if which == "loud" else lambda s: None  # noqa: E731
+    t0 = time.time(); at = lambda: f"({time.time() - t0:.0f} s)"; loud = say if which == "loud" else lambda s: None; refused()  # noqa: E731
     A = dict(known=20, borne=10, put=30, carried=25, kinked=10, moved=10, photos=10, hid=16, back=8, back_moved=2, place=[4, 8, 4, 8], vs_ft=15, vs=[8, 14, 6, 12], twin=(3, 20, 12, 12))
     for ch, w in (({}, "GO"), (dict(known=19), "NOT TOLD"), (dict(hid=14), "NOT TOLD"), (dict(carried=24), "BETWEEN"), (dict(carried=9), "STOP"), (dict(borne=9), "BETWEEN"), (dict(borne=6), "STOP"), (dict(kinked=10.1), "BETWEEN"), (dict(kinked=20), "STOP"), (dict(moved=20), "STOP"), (dict(photos=19), "BETWEEN"), (dict(photos=20), "STOP"), (dict(back=7), "BETWEEN"), (dict(back=3), "STOP"), (dict(back_moved=3), "BETWEEN"), (dict(place=[4, 8.1, 1, 1]), "BETWEEN"), (dict(vs=[8.1, 9, 1, 1]), "BETWEEN"), (dict(vs_ft=14), "BETWEEN"), (dict(twin=(3, 20, 13, 1)), "BETWEEN"), (dict(twin=(2, 50, 40, 1)), "GO"), (dict(twin=None), "GO")):
         assert EC.rule_a(A | ch)[0] == w, (ch, EC.rule_a(A | ch))
@@ -213,6 +296,7 @@ def selftest(which="", say=EE.say):
         if kind == "jog":
             assert no <= (ok + no) / 5 and word[0] != "GO", (ok, no, word); continue
         assert ok >= 40 and no <= (ok + no) / 8 and max(r["moved"], r["kinked"]) <= r["put"] / 4 and r["back"] >= r["hid"] * 2 / 3, r; q = tried(Y, Gs, L, E, blind=True); say(f"  the tool that asks nothing: {q[2]} right, {q[3]} wrong; {told(q[0])}. A: {q[1]} {at()}"); assert q[1][0] == "STOP", q[1]
+        J = live_lines(Y, Gs, L, E, R, seed); say(f"  live, for the map: {len(J)} lines, {EC.feet_of(J, 'depth')} ft measured, {EC.feet_of(J, 'carried')} carried on, {EC.feet_of(J, 'between')} bridged, foot for foot what was put down; beside one another, a deck, a wall over it, a walk not laid, the carrying held back: each told {at()}")
         V = EC.Eyes(sum(Gs, []), np.repeat(range(4), [len(g) for g in Gs])); w, x = L[0]; z = EC.Known(V, x["a"], x["d"], x["n"], x["feet"]); f = z.fs[z.past]; every = np.arange(len(V.C)); assert z.heard()[0][:, z.past].any() and not any(h[:, z.past].any() for k in (None, x["n"] * 2 * FT) for h in z.heard(k, (every, f))) and not z.carry(w, mute=(every, f))["f"] and sum(z.carry(w)["known"]) == len(x["feet"]), "photos told to be silent are heard, in step 6 or before it"
         b, ok, no, alone = tried_b(Y, Gs, L, seed); say(f"  by names alone: two walks agree on {b['agreed']} ft, {ok} right, {no} wrong; walls moved {b['moved']:.0f}; one walk alone {alone}. B: {EC.rule_b(b)} {at()}"); assert ok >= 15 and no <= (ok + no) / 6, b
         with tempfile.TemporaryDirectory(prefix="carry-") as d:

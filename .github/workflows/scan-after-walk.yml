@@ -44,6 +44,9 @@ on:
       new:
         description: 'Steps on trial for this run (docs/LIDAR-GATES.md): neverasked, skyroofs, terrace, groundalone, bytime; of the laying (docs/TWIN-TUNING.md 6.70, 6.75): join, photoplace, and with it bends; empty for none. IT CHANGES THE LIVE MAP'
         default: ''
+      edges:
+        description: 'yes or no: the walks'' roof edges into the map as lines, drawn beside the lidar''s outline (docs/TWIN-TUNING.md 6.87); empty for the setting in the file (EDGES_ON)'
+        default: ''
 
 permissions:
   contents: read
@@ -105,6 +108,8 @@ jobs:
           FAR_ON: ${{ inputs.far || '25.1.0' }}
           # and the walks' photos as a scanner (6.45, 6.46): how dense each 2 m block of the bare plant is, solved from the photos that look up through it, as words in the map's record (plants.solved) that the fused model reads (fuse.js 11). ON since 2026-12-24, both lots judged nearer the pictures in every doubt and no slide told (6.52, 6.54, 6.55). The way back: 'no' (the next update leaves the words out), or fuse.js SOLVED_READ 0
           SOLVE_ON: ${{ inputs.solve || 'yes' }}
+          # and the walks' roof edges, as lines beside the lidar's outline (6.87): OFF until its (8) says GO. With 'no' not one command of theirs is run below. The way back, once on, is that word: the next update leaves the lines out of the map, and what is kept of them (roof-edges/ in the bucket) stays
+          EDGES_ON: ${{ inputs.edges || 'no' }}
           # and the reference the phone fixes itself to, made again from them (6.24)
           LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
         run: |
@@ -208,6 +213,23 @@ jobs:
               fi
               if [ -s "$SCAN/photos.npz" ]; then SOLVE=yes; else echo "  THE PLANT AS DENSE AS THE PHOTOS SHOW IT: the photos were not read block by block tonight (they are when the open sky is made and the map's lidar model can be had); the map goes without." | tee -a after.txt; fi
             fi
+            # THE WALKS' ROOF EDGES, first of three places (docs/TWIN-TUNING.md 6.87 (6); EDGES_ON): each walk as it is NOW, not yet moved, set aside for the step that stands after the solve below, for an edge is searched for in
+            # the walk's own frame. COPIES AND NOT LINKS: the move just below writes into these very files, and a link would be moved along with them. The photos are not copied (they do not change). Not named m$n-*, so that no study pack takes them.
+            # NOTHING OF THIS MAY COST THE MAP ANYTHING: every command of it is allowed to fail, and it is not begun where the copies would leave the disk under 3 GB for the rest of the update (and as much again as the walks take, when they are to be packed for study below)
+            EDGE=""; NOEDGE="no walk of it is laid"
+            if [ "$EDGES_ON" = yes ] && [ -n "$LAID" ]; then
+              rm -rf "edge-$n" || true; NOEDGE="the map has no lidar"
+              if [ -z "$NOLID" ]; then
+                NOEDGE="the walks could not be set aside"
+                NEED=$(du -cm --exclude='key-*.jpg' $DIRS 2> /dev/null | tail -1 | cut -f1) || NEED=""; FREE=$(df -Pm . | awk 'NR == 2 { print $4 }') || FREE=""; PACKED=0
+                if [ "$STUDY" = keep ]; then PACKED=$(du -cm $DIRS 2> /dev/null | tail -1 | cut -f1) || PACKED=""; fi
+                if [[ "$NEED" =~ ^[0-9]+$ && "$FREE" =~ ^[0-9]+$ && "$PACKED" =~ ^[0-9]+$ ]] && [ "$FREE" -gt "$((NEED + PACKED + 3000))" ]; then
+                  EDGE="edge-$n"
+                  for D in $DIRS; do W="${D#m$n-}"; { mkdir -p "$EDGE/raw-$W" && find "$D" -maxdepth 1 -type f ! -name 'key-*.jpg' -exec cp -t "$EDGE/raw-$W" {} +; } 2> /dev/null || { EDGE=""; break; }; done
+                  if [ -z "$EDGE" ]; then rm -rf "edge-$n" || true; fi
+                else NOEDGE="no room on the disk to set the walks aside (${NEED:-?} MB wanted, ${FREE:-?} free)"; fi
+              fi
+            fi
             for W in ${LINE//,/ }; do
               D="m$n-$W"
               # moved, by its onref.json as it now stands, and its old depth grids put back into their pictures' own frames
@@ -239,6 +261,8 @@ jobs:
                 [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && mv "$D/plants-alone.json" "$D/plants-map.json"
               fi
             done
+            # (the roof edges, second place: the depth grids put right by lay-walks.sh, which the search reads, go beside the copies)
+            if [ -n "$EDGE" ]; then mv "m$n-lay"/mend-* "$EDGE/" 2> /dev/null || true; fi
             rm -rf "m$n-lay"
             # the plants of every walk as one, kept with the map (the one before is a backup)
             FARS=""; if [ -n "$FAR" ] && [ -n "$SKY" ]; then FARS="--far plants-far.json:$AGREE:never"; fi
@@ -290,7 +314,26 @@ jobs:
               if [ ! -s "m$n-$FIRST/solved.json" ]; then rm -f "m$n-$FIRST/solved.json"; echo "  THE PLANT AS DENSE AS THE PHOTOS SHOW IT: not solved tonight (the lines above say why); the map goes without." | tee -a after.txt; fi
             fi
             rm -rf "$SCAN"
-            node scan/tools/surfaces-keep.mjs "$FIRST" "m$n-$FIRST" | tee -a after.txt || true
+            # THE WALKS' ROOF EDGES, third place (docs/TWIN-TUNING.md 6.87; EDGES_ON; eave_carry.py live): now all it reads is there: the walks unmoved and their mended depth (set aside above), what the labeller names on the photos, and the
+            # walls the walks hold, which it reads and gives nothing back to. After the solve, so that nothing it does can touch that. It fails, or runs out of its ten minutes: one line, no file, and the update goes on; surfaces-keep.mjs
+            # then lets the edges the map had serve again (--edges and tonight's pool: only an update that asks for the edges says so)
+            KEEP=()
+            if [ "$EDGES_ON" = yes ]; then
+              KEEP=(--edges "$LINE"); OUT="m$n-$FIRST/roof-edges.json"; rm -f "$OUT" || true
+              if [ -n "$EDGE" ]; then
+                NOEDGE="the lidar's model or the walls are not there"
+                if mkdir -p "$EDGE/made" && cp "m$n-$FIRST/structures.json" "$EDGE/made/structures.json" 2> /dev/null && cp "m$n-lidar.json" "$EDGE/made/lidar-built.json" 2> /dev/null; then
+                  E=(); for W in ${LINE//,/ }; do cp yard.json "$EDGE/raw-$W/yard-kinds.json" 2> /dev/null || true; M="$EDGE/mend-$W"; [ -d "$M" ] || M="$EDGE/raw-$W"; E+=(--walk "$EDGE/raw-$W" "m$n-$W" "$M"); done
+                  C=0; timeout -k 30s 10m python -I scan/tools/eave_carry.py live "$OUT" "$EDGE/made" "${E[@]}" --jobs 4 < /dev/null > "$EDGE/said.txt" 2>&1 || C=$?
+                  # (of what it says, its last line; of what stopped it, the kind alone: a message may name a photo)
+                  if [ "$C" = 0 ] && [ -s "$OUT" ]; then { grep "ROOF EDGES FOR THE MAP" "$EDGE/said.txt" | tail -1 | cut -c1-890 | tee -a after.txt; } || true
+                  else rm -f "$OUT" || true; if [ "$C" = 124 ]; then NOEDGE="it ran out of its ten minutes"; elif [ "$C" = 137 ]; then NOEDGE="it was killed: out of memory, or of time"; else NOEDGE="it stopped with $C $(grep -oE '^[A-Za-z_.]+(Error|Exception|Exit)|No photo with names could be read' "$EDGE/said.txt" 2> /dev/null | tail -1 || true)"; fi; fi
+                fi
+              fi
+              [ -s "$OUT" ] || { echo "  ROOF EDGES: not made tonight; the ones the map had stay ($NOEDGE)." | tee -a after.txt; } || true
+              rm -rf "edge-$n" || true
+            fi
+            node scan/tools/surfaces-keep.mjs "$FIRST" "m$n-$FIRST" "${KEEP[@]}" | tee -a after.txt || true
             # THE PHONE'S REFERENCE, made of the walks where they now stand (lay-walks.sh), sent only now: the phone and its maps
             # change together
             if [ -f "m$n-ref.bin" ]; then node scan/tools/reference-laid.mjs send "m$n-ref.bin" | tee -a after.txt || echo "::warning::THE PHONE'S REFERENCE WAS NOT MADE AGAIN: it stays as it was, and the next update tries again" | tee -a after.txt; fi
@@ -301,9 +344,14 @@ jobs:
             CLOUD_AT=""
             if [ -f "m$n-$FIRST/mapcloud.bin" ] && node scan/tools/twin-r2.mjs put "$FIRST" "m$n-$FIRST/mapcloud.bin" | tee -a after.txt | grep -q ": kept"; then CLOUD_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
             node -e "require('fs').writeFileSync('mapwalks.json', JSON.stringify({ v: 1, walks: process.argv[1].split(','), at: new Date().toISOString(), ...(process.argv[3] ? { cloudWalk: process.argv[2], cloudAt: process.argv[3] } : {}) }))" "$LINE" "$FIRST" "$CLOUD_AT"
+            # (and the walks' roof edges, for the same page: the map's file as surfaces-keep.mjs left it beside the newest walk, those of an earlier update in it; named in mapwalks.json as the points are, and only when it was put there)
+            if [ "$EDGES_ON" = yes ] && [ -s "m$n-$FIRST/roof-edges.json" ] && node scan/tools/twin-r2.mjs put "$FIRST" "m$n-$FIRST/roof-edges.json" | tee -a after.txt | grep -q ": kept"; then
+              node -e "const f = require('fs'), j = JSON.parse(f.readFileSync('mapwalks.json', 'utf8')); f.writeFileSync('mapwalks-edges.json', JSON.stringify({ ...j, edgesWalk: process.argv[1], edgesAt: new Date().toISOString() })); f.renameSync('mapwalks-edges.json', 'mapwalks.json')" "$FIRST" || true
+            fi
             for W in ${LINE//,/ }; do node scan/tools/twin-r2.mjs put "$W" mapwalks.json > /dev/null || true; done
             node scan/tools/after-walk.mjs done "$RAW" "m$n-$FIRST" "placed-$n.txt" | tee -a after.txt
             rm -rf m$n-*
+            if [ "$EDGES_ON" = yes ]; then rm -rf "edge-$n" || true; fi
           done < after-plan.txt
       - name: The answer
         if: ${{ always() }}

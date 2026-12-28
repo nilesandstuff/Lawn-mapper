@@ -2,7 +2,10 @@
 // odd lengths everywhere, so every 4-byte boundary is tested. node scan/test/together.test.js
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
 import { parseTogether, readTogether } from '../public/together-file.js';
+import { edgeLines, along, strokes, inOrder, besides, looks, edgeFeet, edgeSays, edgeHeights, FOOT } from '../public/roof-edges.js';
+import { PART, twin, plants } from '../src/twin.js';
 
 const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
 const hdr = { v: 1, n: 3, middle: [1.5, -2], walks: [{ id: '1795898565063', n: 2, built: true }, { id: '1795807963134', n: 1, built: false }], grid: { i0: -1, j0: 2, w: 3, h: 1, cellM: 0.3048 }, planes: [], at: '2026-11-29T05:00:00Z' };
@@ -62,5 +65,63 @@ const body = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), len, hb])), 
   assert.deepEqual([[...T4.seen], [...T4.asked]], [[1, 4, 255], [200, 12, 255]]);
   const ab = body.buffer.slice(body.byteOffset, body.byteOffset + body.length);
   assert.deepEqual([...parseTogether(ab).asked], [255, 255, 255]);
+}
+
+// THE ROOF EDGES THE WALKS SAW (public/roof-edges.js; docs/TWIN-TUNING.md 6.87 (3), (7), (10)). A made-up line of 30 ft.
+const run = (cls, from, to, more = {}) => ({ cls, from, to, photos: 9, walks: 2, past: 'sky', wall_in: null, beside: null, ...more });
+const line = (more = {}) => ({ id: 'w1:1', walk: 'w1', laid: true, borne: true, a: [1.5, -2, 200], b: [1.5 + 30 * FOOT, -2, 200], over: [2.8, 2.9], runs: [run('depth', 0, 12), run('carried', 12, 27), run('between', 27, 29), run('carried', 29, 30)], ...more });
+{
+  // a map without the file, or with an empty one, or a line with nothing to draw: no line, so no box and nothing new
+  for (const none of [undefined, null, {}, { lines: null }, { v: 1, lines: [] }, { lines: [{ runs: [run('depth', 0, 3)] }, line({ runs: [] }), line({ a: [0, null, 1] })] }]) assert.deepEqual(edgeLines(none), []);
+  assert.equal(edgeLines({ lines: [line()] }).length, 1);
+  const box = (page, id) => readFileSync(new URL(`../public/${page}`, import.meta.url), 'utf8').match(new RegExp(`<[a-z]+ id="${id}"[^>]*>`))[0];
+  for (const [page, id] of [['index.html', 'roofedge-box'], ['together.html', 'edges-box'], ['together.html', 'edges-say']]) assert.match(box(page, id), / hidden/, `${id} is hidden until there are edges`);
+}
+{
+  // the strokes: a measured run whole, a carried one in dashes that stay inside it, a gap in dots; every run is drawn, however short
+  const s = strokes(line(), 3, 1), of = (c) => s.filter((x) => x.cls === c);
+  assert.deepEqual(of('depth'), [{ cls: 'depth', from: 0, to: 12 }]);
+  assert.equal(of('carried').length, 6); assert.ok(of('carried').every((x) => x.to > x.from && x.from >= 12 && x.to <= 30 && !(x.from < 29 && x.to > 27)));
+  assert.deepEqual(of('between').map((x) => [x.from, x.to]), [[27.5, 27.5], [28.5, 28.5]]);
+  assert.equal(strokes(line(), 500, 500).length, 4, 'far off, each run has one stroke still');
+  assert.deepEqual(strokes(line({ runs: [run('depth', 0, 1, { past: 'plant' }), run('depth', 1, 12), run('depth', 13, 20)] })).map((x) => [x.from, x.to]), [[0, 12], [13, 20]], 'touching runs of a kind are one, a hole between two stays a hole');
+  assert.ok(Math.abs(along(line(), 10)[0] - (1.5 + 10 * FOOT)) < 1e-9); assert.deepEqual(along(line(), 99), line().b, 'never past the end');
+  // two walks' lines of one eave lie on one another: the walk not laid under, the measured on top, and no run lost by it
+  const O = inOrder([line(), line({ id: 'g', laid: false }), line({ id: 'e', earlier: 'x' })]);
+  assert.deepEqual(O.map((l) => `${l.id} ${l.runs[0].cls}`), ['g between', 'g carried', 'g depth', 'e between', 'e carried', 'e depth', 'w1:1 between', 'w1:1 carried', 'w1:1 depth']);
+  assert.equal(O.reduce((n, l) => n + l.runs.length, 0), 12);
+  // the red mark once in the middle of the stretch another line stands beside; grey, and half as strong
+  assert.deepEqual(besides(line({ runs: [run('depth', 0, 4), run('depth', 4, 10, { beside: 'w2:1' }), run('carried', 10, 14, { beside: 'w2:1' }), run('carried', 14, 20, { beside: 'w3:4' })] })), [9, 17]);
+  assert.deepEqual([looks(line()).strong, looks(line({ earlier: '2026-12-26T10:00:00Z' })).strong], [1, 0.5]);
+  assert.notDeepEqual(looks(line({ laid: false })).rgb, looks(line()).rgb);
+}
+{
+  const L2 = [line(), line({ id: 'w4:1', walk: 'w4', laid: false }), line({ id: 'w1:2', earlier: 'x', runs: [run('depth', 0, 5, { beside: 'w1:1' })] })], c = edgeFeet(L2);
+  assert.deepEqual([c.depth, c.carried, c.between, c.walks, c.lines, c.grey, c.beside, c.earlier], [29, 32, 4, 2, 3, 30, 5, 5]);
+  assert.match(edgeSays(L2), /^Roof edges 2 walks saw: 29 ft measured .* 32 ft carried on .* 4 ft over a gap .* 30 ft .*grey.* 5 ft .*red mark.* 5 ft kept from an earlier update/);
+  assert.equal(edgeSays([line()]), 'Roof edges one walk saw: 12 ft measured (full lines), 16 ft carried on by the photos (dashes), 2 ft over a gap (dots).');
+}
+{
+  // AN END'S HEIGHT: `over` on the middle height of the ground points (used 1) within 6 ft of it, the nearest one's where
+  // there is none; never the lidar's own metres (a[2] is 200). Points in cm from the file's middle [1.5, -2].
+  const P = [[0, 0, 40, 1], [100, 50, 60, 1], [-120, 0, 50, 1], [30, 0, 900, 2], [10, 10, -700, 0], [150, 150, 5000, 1], [1500, 0, -30, 1], [2600, 0, 77, 1]];
+  const T = { hdr: { middle: [1.5, -2] }, pos: new Int16Array(P.flatMap((p) => p.slice(0, 3))), used: new Uint8Array(P.map((p) => p[3])) };
+  const near = (got, want) => got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) < 1e-9, `${got} for ${want}`));
+  near(edgeHeights(T, [line()])[0], [2.8 + 0.5, 2.9 - 0.3]);       // (a: 40, 60 and 50 cm; the wall's point, the one not used and the one 7 ft off do not speak. b: none in 6 ft, the nearest is 19 ft on)
+  near(edgeHeights(T, [line({ over: [null, 2.9], b: [1.5 + 30 * FOOT, -2, 201] })])[0], [2.6 - 1, 2.6]);   // one end not told: by the line's own rise
+  assert.deepEqual(edgeHeights(T, [line({ over: null }), line({ over: [null, null] })]), [null, null]);
+  assert.equal(edgeHeights({ ...T, used: new Uint8Array(P.length) }, [line()])[0][0], 2.8, 'no ground at all: over the page\'s own zero');
+}
+{
+  // the site keeps the part and no browser does
+  assert.ok(PART.test('roof-edges.json') && !PART.test('roof-edges-1.json') && !PART.test('roof-edges.bin'));
+  const kept = { body: '{}', size: 2, etag: 'e' }, env = { TWIN: { get: async (k) => (k === 'twins/w1/roof-edges.json' ? kept : null) } }, url = new URL('https://x/api/scan/twin?walk=w1&part=roof-edges.json');
+  const res = await twin(new Request(url), env, url, { isAdmin: async () => true });
+  assert.equal(res.status, 200); assert.match(res.headers.get('Cache-Control'), /no-store/);
+  // ...and hands it to nobody who is not signed in as the admin, by the walk or with the map's plants; nor is its home (roof-edges/<map>.json) a part that can be asked for
+  const seen = [], shut = { TWIN: { get: async (k) => { seen.push(k); return kept; } } }, isAdmin = async () => false;
+  const no = await twin(new Request(url), shut, url, { isAdmin }), pu = new URL('https://x/api/scan/plants?map=-90,40'), np = await plants(new Request(pu), shut, pu, { isAdmin });
+  for (const r of [no, np]) { assert.equal(r.status, 404); assert.match(r.headers.get('Cache-Control'), /no-store/); }
+  assert.deepEqual(seen, []); assert.ok(!PART.test('roof-edges/-90,40.json'));
 }
 console.log('together.test.js: ok');

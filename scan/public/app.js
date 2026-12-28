@@ -21,6 +21,7 @@ import { newHealth, noteHealth, healthSummary } from '/lib/health.js';
 import { mergePlanes } from '/lib/planes.js';
 import { levelDist, toLocal, fromLocal } from '/lib/frames.js';
 import { frameFor, bboxOf, toPx, fromPx, ringsOf, toMerc } from '/lib/photo.js';
+import { edgeLines, along, strokes, inOrder, besides, looks } from '/roof-edges.js';
 import { newLocate, mark, noteGround, addDepth, nextAsk, answer, fitFor, fitSource, leftOutOf, mapOf, sessionOf, checkError, nearestNamed, agreement, groundOffset, groundUnder, status as fixStatus, summaryOf } from '/lib/locate.js';
 import { STAND as REF_STAND, MIN_STAND as REF_MIN_STAND, VOX as REF_VOX, referenceFit, buildRef, encodeRef, decodeRef, sameFix } from '/lib/walkref.js';
 import { keepPlan, placeWalk, matchUsable, updateRef, cornersShort, AS_IS as REF_AS_IS , closingOf, CLOSE_M, addPlaced, countsOf } from '/lib/refkeep.js';
@@ -695,6 +696,7 @@ function drawMap() {
       g.fillRect(Math.min(a[0], b[0]) - 0.5, Math.min(a[1], b[1]) - 0.5, Math.max(2, Math.abs(b[0] - a[0]) + 1), Math.max(2, Math.abs(b[1] - a[1]) + 1));
     }
   }
+  roofEdges(g, u);
   // the things placed on earlier walks (things.js), by their ids, so the list under the map says which is which
   if (layerOn('things')) for (const t of st.placed || []) if (!t.gone && t.at) dot(t.at, THING_CSS[t.kind] || '#ddd', t.id, 7);
   roofMarks(g, u);
@@ -721,6 +723,43 @@ function drawMap() {
     g.setTransform(st.view.s, 0, 0, st.view.s, st.view.ox, st.view.oy);
   }
   if (st.L && st.ar?.pose && st.walk) { const me = mapOf(st.L, st.ar.pose.position, st.walk.odo); if (me) dot(me, '#ffeb3b', 'you', 7); }
+}
+/**
+ * THE ROOF EDGES THE WALKS SAW (docs/TWIN-TUNING.md 6.87 (7), 2026-12-28; the owner: "roof edges are the weakest part of
+ * aerial lidar and a strong part of the AR"): plants.roofEdges, on the plants' own point. White with a dark rim, for they
+ * lie on the pale violet eaves, which are the LIDAR's outline and stay as they are, so where the two part can be seen.
+ * Full where the phone's distance measured it, dashes where the photos carried it on, dots over a gap; the rim runs
+ * under dashes and dots too, or they are lost on a pale roof. Grey: a walk not laid. A red mark: another line stands
+ * beside at the same height. Half as strong: kept from an earlier update. LINES ONLY: nothing else is made of them.
+ */
+function roofEdges(g, u) {
+  const lines = edgeLines(st.plants?.roofEdges), box = $('#roofedge-box');
+  if (box && box.hidden !== !lines.length) box.hidden = !lines.length;   // (a map without them: no box, nothing new)
+  if (!lines.length || !st.origin || !layerOn('roofedge')) return;
+  const [oe, on] = Array.isArray(st.plants.origin) ? toLocal(st.origin, st.plants.origin) : [0, 0];
+  const at = (l, ft) => { const p = along(l, ft); return px([oe + p[0], on + p[1]]); };
+  // feet a screen pixel, so that a dash and a dot keep their size on the screen whatever the zoom
+  const p0 = px([oe, on]), p1 = px([oe + 30.48, on]), ftPx = (100 / Math.hypot(p1[0] - p0[0], p1[1] - p0[1])) * u;
+  g.save(); g.lineCap = 'butt';
+  const stroke = (a, b, color, lw) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineWidth = lw * u; g.strokeStyle = color; g.stroke(); };
+  for (const l of inOrder(lines)) {
+    const { rgb, strong } = looks(l), color = `rgb(${rgb.join(',')})`;
+    g.globalAlpha = strong;
+    for (const r of l.runs) if (r.to > r.from) stroke(at(l, r.from), at(l, r.to), 'rgb(12,16,24)', 5);
+    for (const s of strokes(l, 10 * ftPx, 6 * ftPx)) {
+      if (s.to > s.from) { stroke(at(l, s.from), at(l, s.to), color, 2.5); continue; }
+      const [x, y] = at(l, s.from);
+      g.beginPath(); g.arc(x, y, 1.4 * u, 0, Math.PI * 2); g.fillStyle = color; g.fill();
+    }
+  }
+  for (const l of lines) {
+    g.globalAlpha = looks(l).strong;
+    for (const ft of besides(l)) {
+      const [x, y] = at(l, ft);
+      g.beginPath(); g.arc(x, y, 3.2 * u, 0, Math.PI * 2); g.fillStyle = '#ff2d2d'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = '#fff'; g.stroke();
+    }
+  }
+  g.restore();
 }
 /**
  * THE LIDAR'S RAISED THINGS AS STRAIGHT LINES, AND THEIR CORNERS (lib/lidar-marks.js; the owner, 2026-11-10: "The

@@ -2300,6 +2300,20 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
   check('fuse: inside a lidar cube the walk only moves the density to where it saw plant; the cube\'s mean, the light it stops, is the lidar\'s', worst < 1e-5, kept.map((v) => v.toFixed(3)).join(' '));
   check('fuse: the lidar file is not written', mu.every((v, i) => v === lidarBefore[i]) && lidar.meta.grid.w === W);
 
+  /* THE WALKS' ROOF EDGES (plants.roofEdges, docs/MAPS.md; core session, 2026-12-28; docs/TWIN-TUNING.md 6.87) are lines to be drawn, and the fusing knows nothing of them: a record with them and one without give
+     one fused file, byte for byte, sent by the scan page's own road (fuse-walk.js) as it stands. An edge right over the roof, one over the hedge and one where the lidar has nothing. */
+  {
+    const F = await import('../public/shade/fuse.js'), { fuseWalk } = await import('../scan/lib/fuse-walk.js'), { packModel, loadModel } = await import('../public/lib/lidar-model.js'), { modelFiles } = await import('../public/shade/model-out.js');
+    const file = new Uint8Array(await packModel(lidar.meta, lidar.arrays)), edge = (id, a, b) => ({ id, walk: '1', laid: true, borne: true, a, b, over: [5, 5], out: [0, 1], slope: 0, ends: ['ends', 'ends'], runs: [{ cls: 'depth', from: 0, to: 10, photos: 9, walks: 2, past: 'sky', wall_in: 0.3, beside: null }] });
+    const lines = [edge('1:0', [20, 9, 105], [26, 9, 105]), edge('1:1', [2, 25, 101], [6, 25, 101]), edge('1:2', [15, 20, 104], [19, 20, 104])];
+    // (the moment it was made at is in the file: held still, for it is no part of the question)
+    const still = { ...F, fuseModel: (l, p, o, x) => F.fuseModel(l, p, o, { ...x, now: new Date(0) }) }, sent = async (more) => { const got = []; const r = await fuseWalk({ map: 'm', origin, F: still, loadModel, modelFiles, plants: { cellM: cm, boxes, walk: 'w1', at: 'A', ...more }, fetchFn: async (u, i = {}) => { if (i.method === 'PUT') { got.push([String(u), i.headers['X-Model-Made-From'], Buffer.from(i.body).toString('base64')]); return new Response('{}'); } return /file=fused/.test(u) ? new Response(null, { status: 404 }) : new Response(i.method === 'HEAD' ? null : file, { headers: { 'X-Model-At': 'L' } }); } }); return { r, got }; };
+    const none = await sent({}), with_ = await sent({ roofEdges: { v: 1, zero: "the lidar's own metres", by: 'the walks', at: 'A', rule: '6.85 A', lines, corners: [[20, 9, 105]] } }), less = await sent({ boxes: boxes.slice(9) });
+    check('fuse: a record with the walks\' roof edges and one without give one fused file, byte for byte (and a record short of nine boxes another)',
+      none.r.made && with_.r.made && none.got.length > 0 && JSON.stringify(none.got) === JSON.stringify(with_.got) && JSON.stringify(none.got) !== JSON.stringify(less.got) && F.FUSE_VERSION === 13 && !/roofEdges/.test(readFileSync(new URL('../public/shade/fuse.js', import.meta.url), 'utf8')),
+      `${none.got.length} file(s), ${none.got[0]?.[2].length} characters; ${none.r.why || ''}${with_.r.why || ''}`);
+  }
+
   /* THE LEAVES: the same lot with its tree deciduous (summer copy denser): a walk in November saw branches, so inside
      the crown's cubes the density stays even; a walk in July refines it; a box 8 m up counts (no height cap). */
   const decidL = { ...lidar, arrays: { ...lidar.arrays, muOn: Float32Array.from(mu, (v) => (v > 0 && v < 4 ? v + 0.8 : v)) } };

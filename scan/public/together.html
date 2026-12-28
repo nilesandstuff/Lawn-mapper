@@ -30,6 +30,7 @@
   <p><a href="/">&larr; Yard AR</a> &middot; <a id="walk-link" href="/cloud.html">One walk's own points</a></p>
   <strong>Every walk of this map, together</strong> <span class="dim" id="status">Reading…</span>
   <div id="stage"><div id="bar"></div></div>
+  <div id="edges-say" class="dim" hidden></div>
   <div class="row" id="walks"></div>
   <div class="row">
     <button type="button" id="all">All walks</button>
@@ -46,6 +47,7 @@
     <label><input type="checkbox" id="used"> only the ground, built things and trees</label>
     <label><input type="checkbox" id="floor" checked> the map's squares underneath</label>
     <label><input type="checkbox" id="lidar" checked> the lidar's building outline</label>
+    <label id="edges-box" hidden><input type="checkbox" id="edges" checked> the roof edges the walks saw</label>
     <label><input type="checkbox" id="planes"> the phone's flat surfaces (ARCore): outlines only, each as far as ARCore last stretched it, often far past what it really saw, so ovals and spikes that match nothing are expected</label>
   </div>
   <div class="row">
