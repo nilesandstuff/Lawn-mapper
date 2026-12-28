@@ -2,6 +2,7 @@
 """WHAT eave_edges.py SAW, DRAWN ON THE WALK'S OWN PHOTOS (core session, 2026-12-28; docs/TWIN-TUNING.md 6.84): its private file undersides-<run>.json made into edgelook-undersides.json, one a walk, for the page /edges.html?tool=undersides (the frozen shape: edges_look.py's head; written by its `write`).
 
     python -I scan/tools/eave_look.py draw <undersides-<run>.json> <folder>      -> <folder>/<walk>/edgelook-undersides.json
+    python -I scan/tools/eave_look.py draw <eave-carry-<run>.json> <folder>       -> <folder>/<walk>/edgelook-carry.json (docs/TWIN-TUNING.md 6.85, eave_carry.py's file; the page's ?tool=carry)
     python -I scan/tools/eave_look.py --selftest [folder]                        (about a minute; the made-up files are left in that folder for scan/test/edges-page.test.js)
 
 NOTHING HERE FEEDS BACK, and nothing is searched or judged: every kind and every reason is the kept file's own.
@@ -214,8 +215,64 @@ def picks(P, X, most):
 WHAT = "Going up a picture past an eave, the distances the phone measured come toward you (the wall, the underside, the gutter) and then jump away, or the picture turns to sky or tree. That place is taken as the roof's edge where four photos or more, not all from one spot, put it on one straight line. The phone's distances reach some 26 ft, so a roof farther off than that is not asked about. The numbers and words here are the run's own; nothing is changed by drawing them."
 
 
+# ---------------------------------------------------------------- the edges carried on (eave_carry.py)
+
+AWAY_ = "; this photo has no piece of it, it is drawn where it should be"
+OF = dict(depth="placed", carried="alone", between="cable", names="height", deck="faint")
+STOP = dict(end="here the photos say that the edge ends", aside="past here the photos fit another edge better, 1.5 to 4 ft farther in or out", dark="past here no photo can tell", reach="it was asked no farther than this")
+WHAT_C = "First come the pieces of roof edge that the phone's own distances measured. Each is then carried on along the same straight line, foot by foot, by the photos in which the building ends just there, with no distance needed, until the photos speak against it or cannot tell. An edge seen only by where the building ends, no distance asked, counts only where two walks each found it by themselves. Nothing is changed by drawing these."
+
+
+def carry_words(e):
+    s = {"depth": f"the phone measured {e['known_ft']} ft of this edge" + (f", and it was carried on to {e['line_ft']} ft" if e["line_ft"] > e["known_ft"] else "") + ("" if e["borne"] else "; where the building ends in the photos does not bear this line out, so it was not carried on"),
+         "carried": f"carried on from {e['known_ft']} ft that were measured, to {e['line_ft']} ft in all", "between": "no photo could tell here; the edge goes on past it", "names": f"part of an edge {e['line_ft']} ft long; {e['walks']} walks found it, each by itself; no distance was asked for it", "deck": "a deck or a pergola stands just past it, so it is not taken for a roof's edge"}
+    return s[e["kind"]]
+
+
+def carry_photo(p, J):
+    """One photo -> its shapes, what is said of it, and the pieces it bears itself"""
+    on = set(p["on"]); C = np.array(p["cam"][:3]); S = []; ft = dict.fromkeys(OF, 0)
+    for k, e in enumerate(J["edges"]):
+        a, b = np.array(e["ends"], float); d = np.linalg.norm((a + b) / 2 - C)
+        if k in on or d < FAR and (C - (a + b) / 2)[:2] @ np.array(e["n"]) > 0:
+            s = stroke(p["cam"], a, b)
+            if s:
+                S.append(dict(kind=OF[e["kind"]], pts=s[0].clip(0, 1).tolist(), ft=round(s[1], 1), photos=e["photos"], say=carry_words(e) + ("" if k in on else AWAY_))); ft[e["kind"]] += (k in on) * round(float(np.linalg.norm(b - a)) / FT)
+    for e in J["stops"]:
+        a = np.array(e["at"], float); s = stroke(p["cam"], a - [0, 0, .7 * FT], a + [0, 0, .7 * FT]) if e["piece"] in on or np.linalg.norm(a - C) < FAR and (C - a)[:2] @ np.array(e["n"]) > 0 else None
+        if s:
+            S.append(dict(kind="other", pts=s[0].clip(0, 1).tolist(), ft=round(s[1], 1), photos=None, say=STOP[e["how"]]))
+    W = [f"{n} ft {w}" for k, w in (("depth", "of measured edge"), ("carried", "carried on"), ("names", "by where the building ends alone"), ("deck", "at a deck's foot")) if (n := ft[k])]; return sorted(S, key=lambda q: ("faint", "other", "cable", "height", "alone", "placed").index(q["kind"])), "this photo bears out " + ", ".join(W) if W else "this photo bears out only a foot or two between", on
+
+
+def carry_picks(P, J, most):
+    """Those that bear out what the others taken do not yet, by feet, what was carried and what is by names before what was measured; then the fullest"""
+    w = np.array([{"depth": 1, "deck": 1, "between": .5}.get(e["kind"], 3) * np.linalg.norm(np.subtract(*e["ends"])) for e in J["edges"]]); left = np.full(len(w), 3.); got = []      # (three looks at each piece)
+    while len(got) < min(most, len(P)):
+        v = [(sum(w[k] * left[k] for k in p["on"]) + 1e-6 * len(p["on"]) if i not in got else -1.) for i, p in enumerate(P)]; i = int(np.argmax(v)); got.append(i); left[P[i]["on"]] = np.maximum(0, left[P[i]["on"]] - 1)
+    return sorted(got)
+
+
+def draw_carry(J, run, folder, say=say):
+    import edges as ED
+    import edges_look as LK
+    done = 0
+    for w, walk in enumerate(J["walks"]):
+        P = sorted((p for p in J.get("photos", []) if p["walk"] == w), key=lambda p: (p.get("t") or 0, p["photo"]))
+        if not P:
+            say(f"  walk {walk}: {'VOID, ' if walk in J.get('void', []) else ''}none of its photos bears out an edge, so nothing is drawn (an older drawing of it stays as it was)."); continue
+        got = carry_picks(P, J, LK.MOST); out = []
+        for i in got:
+            S, why, _ = carry_photo(P[i], J); out.append(dict(key=P[i]["photo"], t=P[i].get("t"), why=why, shapes=S))
+        LK.write(ED, folder, "carry", walk, run, WHAT_C + ("" if not str(J["word"]).startswith("NOT JUDGED") else " This run ended before its own checks were done."), out); done += 1; n = lambda k: sum(s["kind"] == k for p in out for s in p["shapes"])  # noqa: E731
+        say(f"  walk {walk}: {len(out)} photos drawn of the {len(P)} that bear out an edge. Pieces: measured {n('placed')}, carried on {n('alone')}, between {n('cable')}, by names alone {n('height')}, at a deck's foot {n('faint')}; stops {n('other')}; {sum(s['say'].endswith(AWAY_) for p in out for s in p['shapes'])} of them drawn where other photos put them.")
+    return done
+
+
 def draw(kept, folder, say=say):
     """The kept file -> one drawing a walk -> how many"""
+    if m := re.fullmatch(r"eave-carry-([a-z0-9]{1,20})\.json", os.path.basename(kept)):
+        J = json.load(open(kept)); assert J.get("v") == 1 and J.get("tool") == "carry", "a kept file of another shape than this reads"; return draw_carry(J, m[1], folder, say)
     import edges as ED
     import edges_look as LK
     J = json.load(open(kept)); assert J.get("v") == 1, "a kept file of another shape than this reads"; run = re.fullmatch(r"undersides-([a-z0-9]{1,20})\.json", os.path.basename(kept)); run = run[1] if run else ""; done = 0; X = feet_of(J) if J.get("lines") else []; by = {}
@@ -276,6 +333,10 @@ def selftest(folder=None, say=say):
     # many photos: 40, every line's best look among them, and those with a bare top and with nothing too
     M = copy.deepcopy(J); one = M["photos"][0]; M["lines"] = [M["lines"][0]] * 50; M["photos"] = [dict(one, photo=f"key-{i:04d}.jpg", t=i, bare=[[.5, .2, 6]] if i < 90 else [], edge=[[.5, .5, i // 2, 1, 11, 3]] * (1 + i % 2) if i < 60 else [], lines=[[i // 2, .1, .5, .9, .5]] if i < 60 else []) for i in range(120)]; _, D = go(M); k = [int(q["key"][4:8]) for q in D["photos"]]; assert len(k) == 40 and all(i in k for i in range(1, 60, 2)) and any(60 <= i < 90 for i in k) and any(i >= 90 for i in k) and k == sorted(k), k
     assert go(dict(v=1, word="VOID", void=J["walks"], walks=J["walks"]))[0] == 0 and len(log) == 3
+    # the edges carried on: one photo 14 ft before a line of 4 measured ft, 4 carried, 1 bridged, an edge by names and a deck's foot; a piece of another photo, one behind and one far off
+    e = lambda k, x0, x1, z, y=0, **q: dict(dict(kind=k, walk=0, ends=[[x0 * FT, y * FT, z * FT], [x1 * FT, y * FT, z * FT]], n=[0., -1.], line_ft=9, known_ft=4, photos=7, walks=2, borne=True), **q); K = dict(v=1, tool="carry", word="A GO, B GO", walks=J["walks"], void=J["void"], edges=[e("depth", -4, 0, 10), e("carried", 0, 3, 10), e("between", 3, 4, 10), e("names", -4, 0, 12), e("deck", -4, 0, 7), e("carried", 0, 3, 12), e("carried", 0, 3, 12, y=40), e("carried", 0, 3, 12, n=[0., 1.])], stops=[dict(at=[4 * FT, 0, 10 * FT], n=[0., -1.], how="dark", piece=2)], corners=[], photos=[dict(walk=0, photo="key-0003.jpg", t=31., cam=J["photos"][0]["cam"], on=[0, 1, 3, 4])])  # noqa: E731
+    json.dump(K, open(f"{d}/eave-carry-t1.json", "w")); log.clear(); assert draw(f"{d}/eave-carry-t1.json", d, log.append) == 1 and "VOID" in log[2] and "key-" not in "".join(log); D = json.load(open(f"{d}/1000000000001/edgelook-carry.json")); p, = D["photos"]; q = [(s["kind"], away in s["say"]) for s in p["shapes"]]; assert (D["tool"], D["run"]) == ("carry", "t1") and sorted(q) == sorted([("placed", False), ("alone", False), ("cable", True), ("height", False), ("faint", False), ("alone", True), ("other", False)]), q
+    s, = [s for s in p["shapes"] if s["kind"] == "placed"]; t, = [s for s in p["shapes"] if s["kind"] == "other"]; assert near(s, u(-4, 0, 10), u(0, 0, 10)) < .1 and abs(t["pts"][0][0] - u(4, 0, 10)[0]) < .01 and "no photo can tell" in t["say"] and "4 ft of measured edge" in p["why"], p
     # a made-up walk through the finder's own steps and its own keeping: the edges drawn lie on the picture's
     import eave_edges as EE
     Y = EE.yard(5); G = EE.walked(Y, 105, n=60, tour=.4, pose=0.); flat = lambda q: np.zeros(len(q)); ask = EE.Asker(G); E, X, _, _ = EE.searched(G, flat, ask); F, L = EE.footing([(0, True, X)]); f = f"{d}/undersides-t2.json"; EE.keep(f, dict(v=1, word="GO", void=[], walks=["1000000000001"]), F, L, EE.once(F, F["roof"]), [(0, G, E, X, EE.why(G, E, flat)[1])]); J = json.load(open(f)); res = []  # noqa: E731
@@ -296,7 +357,7 @@ def main(a, say=say):
     if a[:1] == ["--selftest"]:
         return selftest(*a[1:2], say=say)
     if len(a) != 3 or a[0] != "draw":
-        raise SystemExit("eave_look.py draw <undersides-<run>.json> <folder>")
+        raise SystemExit("eave_look.py draw <undersides-<run>.json | eave-carry-<run>.json> <folder>")
     n = draw(a[1], a[2], say); say(f"  Drawn: {n} walk{'s' * (n != 1)}.")
 
 

@@ -455,26 +455,31 @@ def group_of(kinds):
     return {k: 6 if k in ("deck", "pergola") else EV.OVER.get(k, 7) for k in kinds or [] if k != "other"}
 
 
-def read(raw, photos, grids, up):
-    """A walk's photos whose raw depth lies in the picture's own frame, on the map -> [photo], what is to be said of them; or why it is VOID"""
+def read(raw, photos, grids, up, every=False):
+    """A walk's photos whose raw depth lies in the picture's own frame, on the map -> [photo], what is to be said of them; or why it is VOID. every (eave_carry.py's word, 6.85): those without depth too, with none in them; and of each its names as kept (L; named: it has some), whether it has depth (deep), and its file (path)"""
     import eaves as EV
     import photo_ties as PT
     W = PT.read_walk(raw, photos, grids if grids != "-" and os.path.isdir(grids) else "-", dict(PT.KNOBS, step=0., longer=1., jobs=1)); n = len(W["t"])
-    if not n or not W["grids"]:
+    if not n or not W["grids"] and not every:
         return [], "none of its photos is here" if not n else "no grid of its is in its picture's own frame"
     kinds = next((json.load(open(f)) for f in (os.path.join(d, "yard-kinds.json") for d in (photos, raw)) if os.path.exists(f)), None); kinds = kinds.get("kinds") if isinstance(kinds, dict) else kinds; laid = EV.laid_at(raw, W["t"]); G = []; got = off = own = full = bare = 0; said = []; phone = {**EV.OVER_PHONE, **dict.fromkeys(range(8, 12), 7)}
     for i, (path, stem, left, w, h, _) in enumerate(W["jobs"]):
-        if "rdepth" in left or not os.path.exists(f"{stem}.rdepth"):
+        deep = bool(stem) and "rdepth" not in left and os.path.exists(f"{stem}.rdepth")
+        if not deep and not every:
             continue
-        got += 1
+        got += deep
         if not np.isfinite(W["place"][i]).all():
-            off += 1; continue
-        F = PT.depth_at(stem, left, np.zeros((1, 2)), w, h)[1]; c = np.fromfile(f"{stem}.rdepth", "<u2")[2 + NX * NY:]; F = F if F.any() else np.zeros((NY, NX), np.float32); smooth = bool(len(c)) and bool(F.any()) and bool((c[F.ravel() > 0] == 255).all()); full += smooth; said.append((F > 0).mean())
-        s = path.rsplit(".", 1)[0]; yk = EV.names_in(s, kinds, group_of(kinds), None) if kinds and os.path.exists(f"{s}.yk") else None; L = yk if yk is not None else EV.names_in(stem, None, {}, phone) if "sem" not in left else None; own += yk is not None; bare += L is None      # (never the pack's phone names of an old walk: they lie degrees off the picture)
-        L = np.zeros((NY, NX), np.uint8) if L is None else L[((np.arange(NY) + .5) / NY * L.shape[0]).astype(int)][:, ((np.arange(NX) + .5) / NX * L.shape[1]).astype(int)]
+            off += deep; continue
+        F, c, smooth = np.zeros((NY, NX), np.float32), (), False
+        if deep:
+            F = PT.depth_at(stem, left, np.zeros((1, 2)), w, h)[1]; c = np.fromfile(f"{stem}.rdepth", "<u2")[2 + NX * NY:]; F = F if F.any() else np.zeros((NY, NX), np.float32); smooth = bool(len(c)) and bool(F.any()) and bool((c[F.ravel() > 0] == 255).all()); full += smooth; said.append((F > 0).mean())
+        s = path.rsplit(".", 1)[0]; yk = EV.names_in(s, kinds, group_of(kinds), None) if kinds and os.path.exists(f"{s}.yk") else None; L = yk if yk is not None else EV.names_in(stem, None, {}, phone) if stem and "sem" not in left else None; own += yk is not None; bare += L is None      # (never the pack's phone names of an old walk: they lie degrees off the picture)
+        named = L is not None; L = np.zeros((NY, NX), np.uint8) if L is None else L[((np.arange(NY) + .5) / NY * L.shape[0]).astype(int)][:, ((np.arange(NX) + .5) / NX * L.shape[1]).astype(int)]
         a = W["turn"][i]; Z = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.]]); R = Z @ W["R"][i]; assert np.abs(R[:, 2] - W["way"][i]).max() < 1e-6, "the photo's way on the map is not its own turned by the walk's turn"
         G.append(photo(W["place"][i] + [0, 0, up], R, W["lens"][i], w, h, F * W["size"][i], L, float(W["t"][i]), os.path.basename(path), bool(laid[i]), smooth))
-    b = np.sum([p["bled"] for p in G], 0) if G else (0, 0); return G, f"{n} photos, {got} with a raw grid in their own frame, {off} of those with no place on the map; asked {len(G) - full}, {sum(p['laid'] and not p['smooth'] for p in G)} of them laid; {100 * np.mean(said or [0]):.0f}% of their cells told; names by the yard labeller in {own}, none in {bare}; of cells named sky {pc(*b)} hold depth within 26 ft (bleeding), left out; {full} hold the smoothed depth for the raw, told apart"
+        if every:
+            G[-1].update(L=L, named=named, deep=deep, path=path)
+    D = [p for p in G if p.get("deep", True)]; b = np.sum([p["bled"] for p in G], 0) if G else (0, 0); return G, f"{n} photos, {got} with a raw grid in their own frame, {off} of those with no place on the map; asked {len(D) - full}, {sum(p['laid'] and not p['smooth'] for p in D)} of them laid; {100 * np.mean(said or [0]):.0f}% of their cells told; names by the yard labeller in {own}, none in {bare}; of cells named sky {pc(*b)} hold depth within 26 ft (bleeding), left out; {full} hold the smoothed depth for the raw, told apart" + (f"; {len(G) - len(D)} more with no depth, asked for their names alone" if every else "")
 
 
 def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say):

@@ -3,7 +3,7 @@
  * scan/test/edges-page.test.js): the kinds of line, reading a tool's file, which line a tap is on, and how the owner's
  * own edges are put into the file kept beside the walk without anything already in it being lost.
  *
- * A TOOL'S FILE, edgelook-<tool>.json beside the walk (docs/TWIN-TUNING.md 6.82, 6.84), private like the photos:
+ * A TOOL'S FILE, edgelook-<tool>.json beside the walk (docs/TWIN-TUNING.md 6.82, 6.84, 6.85), private like the photos:
  *   { v:1, tool, walk, run, made, say, photos:[ { key, t, why, shapes:[ { kind, pts:[[u,v],...], ft, photos, say } ] } ] }
  *   u, v: 0-1 of the kept photo upright as shown, u to the right, v down. A long edge comes in pieces (of 4 ft, by
  *   edges.py), so pieces are what is counted. A piece drawn in a photo that does not itself hold it has "no piece of it"
@@ -29,13 +29,21 @@ const UPRIGHT = {
   alone: { name: 'One walk', long: 'Something upright that only this walk found' },
   other: { name: 'Seen through', long: 'Something this walk found and another walk looks through' },
 };
-/** What some kinds mean where another tool drew them (its file's `tool`), and those it has none of (null): the finder of eaves' undersides asks no wall (scan/tools/eave_look.py). */
+/** What some kinds mean where another tool drew them (its file's `tool`), and those it has none of (null): the finder of eaves' undersides asks no wall (scan/tools/eave_look.py), nor does the one that carries its edges on (`carry`, docs/TWIN-TUNING.md 6.85). asides: how lines set aside are counted in words. */
 const OTHERWISE = { trunks: UPRIGHT, undersides: {
   alone: { name: 'Not counted', long: 'A roof edge it saw and did not count' },
   height: { name: 'Nothing hangs', aside: true, long: "The building ends here, but nothing was seen hanging out over the wall: a wall's top, or an eave whose underside gave the phone no distance" },
   other: { long: "An edge it saw and did not take as a roof's edge" },
   faint: { name: 'No edge', long: 'Where the building ends and no edge could be told, or a bit of edge that no line was made of', bits: ['place where no edge was made out', 'places where no edge was made out'] },
   cable: null, wall: null, lidar: null,
+}, carry: {
+  placed: { name: 'Measured', long: 'A roof edge the phone measured' },
+  alone: { name: 'Carried on', long: 'The same edge carried on past what was measured, by where the building ends in the photos' },
+  height: { name: 'Not measured', long: 'An edge two walks saw, each by where the building ends in its photos; no distance was used for it' },
+  cable: { name: 'Bridged', aside: false, long: 'A foot or two of a carried edge where no photo could tell' },
+  other: { name: 'Stops', long: 'Where an edge that was carried on stopped', asides: ['place where an edge stops', 'places where an edge stops'] },
+  faint: { name: "Deck's foot", long: 'Where the building ends at a deck or a pergola, not at a roof', bits: ["place at a deck's foot", "places at a deck's foot"] },
+  wall: null, lidar: null,
 } };
 export const kindsOf = (tool) => !OTHERWISE[tool] ? KINDS : Object.fromEntries(Object.entries(KINDS).filter(([k]) => OTHERWISE[tool]?.[k] !== null).map(([k, K]) => [k, { ...K, ...OTHERWISE[tool]?.[k] }]));
 const AWAY = /no piece of it/;
@@ -73,7 +81,7 @@ export function sayOf(photo, on, tool = '') {
     : sure ? `Sure roof edge here, in ${n_(sure, 'piece')}${rest ? `, and ${n_(rest, 'piece')} not sure` : ''}.` : `Roof edge seen here in ${n_(here.length, 'piece')}, none sure.`;
   return { none: !here.length, head, text: [
     away ? `${n_(away, here.length ? 'more piece' : 'piece')} that other photos show ${away === 1 ? 'is' : 'are'} drawn thinner, where ${away === 1 ? 'it' : 'they'} should be.` : '',
-    aside ? `${n_(aside, 'line')} seen and not used.` : '', hid ? `${hid} hidden: switch on below.` : 'Tap a line to read about it.'].filter(Boolean).join(' ') };
+    aside ? (K.other.asides ? `${n_(aside, ...K.other.asides)}.` : `${n_(aside, 'line')} seen and not used.`) : '', hid ? `${hid} hidden: switch on below.` : 'Tap a line to read about it.'].filter(Boolean).join(' ') };
 }
 function uprightSay(photo, on) {
   const all = photo.shapes.filter((s) => KINDS[s.kind].found), here = all.filter((s) => !s.away), away = all.length - here.length, two = here.filter((s) => s.kind === 'placed').length;

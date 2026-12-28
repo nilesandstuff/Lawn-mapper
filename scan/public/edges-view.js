@@ -6,7 +6,7 @@
  * and nobody had seen one of its lines on a real photo. So: one photo at a time, large, with what the tool found, what
  * it threw away and what it searched; and, only if the owner wants to, "Draw a missed edge".
  *
- * /edges.html?walk=<id>[&tool=lines|undersides][&p=<which photo>]. Reads edgelook-<tool>.json and the photos beside the
+ * /edges.html?walk=<id>[&tool=lines|undersides|carry][&p=<which photo>]. Reads edgelook-<tool>.json and the photos beside the
  * walk by the route every walk page uses (/api/scan/twin, the admin only). The owner's edges: owner-edges.json, saved as
  * changes put into the file as it stands then (edges-tools.js saveChanges), and held on this phone until they are saved.
  */
@@ -15,7 +15,7 @@ import { KINDS, kindsOf, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, 
 const $ = (s) => document.querySelector(s);
 const Q = new URLSearchParams(location.search), walk = Q.get('walk');
 const part = (name, init) => fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=${encodeURIComponent(name)}`, { credentials: 'same-origin', ...init });
-const TOOLS = { lines: 'By lines', undersides: 'By undersides', trunks: 'Trunks' };
+const TOOLS = { lines: 'By lines', undersides: 'By undersides', carry: 'Carried on', trunks: 'Trunks' };
 const MINE = 'owner-edges.json';
 
 const S = { looks: [], look: null, p: 0, bmp: null, token: 0, file: null, on: Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.on])),

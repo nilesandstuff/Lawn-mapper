@@ -1,7 +1,7 @@
 /**
  * scan/public/edges-tools.js (the roof edges on the photos, core session, 2026-12-28), and that what the owner draws is
  * never lost to a stale write, through the site's own route (src/twin.js X-If-Version).
- *   node scan/test/edges-page.test.js [<edgelook-undersides.json> ..]     (files eave_look.py made, read as the page reads them)
+ *   node scan/test/edges-page.test.js [<edgelook-undersides.json | edgelook-carry.json> ..]     (files eave_look.py made, read as the page reads them)
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -62,8 +62,13 @@ import { twin, checkPart } from '../src/twin.js';
   assert.equal(sayOf({ shapes: [{ kind: 'height' }] }, on, U).head, 'No roof edge found here.'); assert.match(sayOf({ shapes: [{ kind: 'height' }] }, on).head, /^Roof edge seen/);   // a building's end with nothing hanging is no roof edge; a height alone, by lines, is one
   const w = lineSay({ kind: 'height', ft: 14.6, photos: 9, say: 'part of a line 9 ft long; past it in the picture: the sky; this photo has no piece of it, it is drawn where it should be' }, U);
   assert.match(w.head, /^The building ends here, but nothing was seen hanging/); assert.equal(w.text, 'Part of a line 9 ft long; past it in the picture: the sky. About 15 ft from the camera. 9 photos agree on it. This photo does not show it: it is drawn where the other photos put it.');
+  // the edges carried on (eave_carry.py, docs/TWIN-TUNING.md 6.85): measured, carried, bridged, not measured at all; a stop is a place, not a line that was not used
+  const C = kindsOf('carry'), P = (kind, away = false) => ({ kind, away }); assert.deepEqual(Object.keys(C), ['placed', 'alone', 'height', 'cable', 'other', 'mine', 'faint']); assert.ok(!C.cable.aside && C.other.aside && KINDS.cable.aside && new Set(['placed', 'alone', 'height', 'cable'].map((k) => C[k].col)).size === 4 && !checkPart('w', 'edgelook-carry.json').error);
+  const c = sayOf({ shapes: [P('placed'), P('alone'), P('cable'), P('other'), P('alone', true)] }, on, 'carry'); assert.equal(c.head, 'Sure roof edge here, in 1 piece, and 2 pieces not sure.'); assert.match(c.text, /1 place where an edge stops\./); assert.ok(!/not used/.test(c.text));
+  assert.ok(sayOf({ shapes: [P('other')] }, on, 'carry').none); assert.equal(sayOf(F(1), on, 'carry').text, `1 place at a deck's foot ("Deck's foot" shows it).`);
+  assert.equal(lineSay({ kind: 'other', ft: 12.2, photos: null, say: 'past here no photo can tell' }, 'carry').text, 'Past here no photo can tell. About 12 ft from the camera.');
   for (const f of process.argv.slice(2)) {
-    const j = JSON.parse(readFileSync(f, 'utf8')), L = readLook(j); assert.ok(L && L.tool === 'undersides' && L.say && L.photos.length && L.photos.length <= 40);
+    const j = JSON.parse(readFileSync(f, 'utf8')), L = readLook(j), U = kindsOf(L?.tool); assert.ok(L && ['undersides', 'carry'].includes(L.tool) && L.say && L.photos.length && L.photos.length <= 40);
     L.photos.forEach((p, i) => {
       const was = j.photos[i]; assert.equal(p.shapes.length, was.shapes.length, 'no line of it is lost'); assert.ok(p.why && sayOf(p, on, U).head && whyOf(p.why).first);
       p.shapes.forEach((q, k) => { assert.equal(q.kind, was.shapes[k].kind); assert.ok(U[q.kind] && q.pts.every((v) => v.every((x) => x >= 0 && x <= 1))); const t = lineSay(q, U); assert.ok(t.head && t.text && !/undefined|null|NaN/.test(t.text)); assert.equal(q.away, /does not show it/.test(t.text)); });

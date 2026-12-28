@@ -2590,3 +2590,155 @@ HARD (three runs, two lots): real depth does hold eaves and rakes from below, an
 WHAT IT DOES NOT HOLD: most of a roof. 12 to 28 ft of the 162 to 251 ft of building wall the walks hold have an edge over them. WHY NOT, of the columns whose building ends in the picture: no depth on the building 31 to 39%, no depth at the edge 15 to 31%, too far 9 to 11%; and on the old walks as many columns again where the building runs out of the picture. Of the edge points, 31 to 47% stand in lines of under four photos.
 THE EDGE POINTS STAND BY THE NAME'S TURN (83 to 93%), not by the depth's jump: the labeller says where the building ends, the depth says how far off that is. So the names are worth asking where the depth is silent, once a line's place is known.
 STANDS TILL: a doubt of 3 in is the tool's own floor; the place against an error all photos share is told by one gutter of 3 to 4 ft on the second lot and by nothing on the first. No STOP is written for this depth. The owner sees the pictures next (edges.html, tool=undersides).
+
+### 6.85 Whole roof edges: a line the depth holds, carried on by where the building's name ends in photos that have no depth there (written 2026-12-28 BEFORE IT IS BUILT OR RUN on a real photo; one designed it, one attacked it, this is the mended text; bench task `undersides carry=yes`, scan/tools/eave_carry.py; no live step reads it)
+
+WHAT IS ASKED. The owner, 2026-12-28: "There were plenty of good looks at roof edges. Why can't the AR just find roof edges?" 6.84's lines are true-looking and short: 62, 51 and 49 ft, over 12 to 28 of the 162 to 251 ft of building wall held. What is missing there is depth, not sight (6.84 (9)). So two questions, each with a word of its own:
+  A. CARRIED: once the depth has said where a line stands in 3D, how much farther do the photos show the same edge running?
+  B. BY NAMES ALONE: over a wall the walks hold, do two walks, each by itself, show one line where the building ends, with no depth at the edge at all?
+Neither asks what stands behind. Neither reads the lidar or the twin.
+
+#### (1) WHAT THE PROTOTYPES SHOWED (HARD, of made-up yards only; scratchpad whole/ and attack/)
+6.84's own house with a higher storey behind, some 218 ft of true edge; each walk's depth told on a third of each side only; photos of 288 x 640 with siding, windows and shingles, line pieces by edges.py's own finder; names on the kept grid (72 x 128: a cell is 1.6 in at 15 ft), edges wandering 2 cells, 15% of cells named wrong; photos 3 in and 0.3 degree out. Four walks of 200 photos, laid 0, 4, 8 and 12 in off. A JOG yard: the house's eave goes on as a wing's eave at the same height, set back 2.5 or 5 ft. Settled on seeds 5 to 7 and the 2.5 ft jogs; 11 to 13 were fresh; no jog yard was kept fresh.
+A, ft a yard:
+| | seeds 5-7 | fresh 11-13 | jog 2.5 ft: first design / now | jog 5 ft: first / now | one walk alone |
+|---|---|---|---|---|---|
+| true edge covered by depth lines, then carried | 86 -> 146 | 81 -> 155 | 76 -> 120 / 120 | 60 -> 96 / 88 | 22 -> 47 |
+| feet put down (one edge may be carried by two walks): right / 1.5 ft off or more, or past the end | 159 / 11 | 176 / 6 | 82 / 28; 82 / 14 | 78 / 2; 62 / 7 | 25 / 0 |
+| lines moved 3 ft; each photo moved up to 6 ft | 3; 44 | 7; 42 | 24; 14 / 7; 26 | 22; 8 / 13; 27 | 1; 9 |
+| KINKED: the known part true, all past it 3 ft beside | 4 | 7 | 8 / 7 | 16 / 9 | 2 |
+| hidden third, the photos that gave its depth silent there: back; the moved lines' | 56 of 61; 2 | 44 of 51; 3 | 40 of 46; 3 (now) | 26 of 38; 3 (now) | 4 of 13; 0 |
+| off another walk's depth line, in, out; high (50 / 80%) | 4.2 / 6.9; 4.9 / 8.4 | 4.3 / 9.9; 4.0 / 9.2 | 17.9 / 29.2; 5.3 / 8.8, now 6.4 / 24.2; 5.9 / 10.4 | 1.6 / 4.7; 5.9 / 9.1, now 1.4 / 5.2; 6.8 / 9.1 | none to ask |
+WALKS OUT OF PLACE (0, 12, 24 and 36 in off; before step 6 was added): all photos in one heap 132 ft, less than the line's own walk alone gives (134); the own walk first, the others each as one voice (step 5), 148. With all walks in place: heap 144, own 134, step 5 149.
+B, ft a yard, over the four walls GIVEN whole and 3.5 in out of place (153 ft of true edge):
+| | put down | right | wrong | walls moved 6 ft |
+|---|---|---|---|---|
+| all photos in one heap, lines of 8 ft (the first design) | 53 | 51 | 2 | 2 |
+| the same, walks 0, 12, 24, 36 in off | 44 | 25 | 19 | 1 |
+| the same, one walk 48 in off | 56 | 42 | 14 | 3 |
+| the same, one walk by itself | 24 | 19 | 6 | 14 |
+| the same, a raised deck on two walls | 49 | 5 | 44 (40 of it the deck's own foot) | 3 |
+| NOW: two walks agree, each by itself, lines of 5 ft | 30 | 29 | 1 | 8 |
+| now, fresh | 39 | 35 | 4 | 5 |
+| now, walks 0, 12, 24, 36 in off | 12 | 12 | 0 | 5 |
+| now, the deck; the jog | 10; 32 | 8; 29 | 2; 3 | 0; 2 |
+B's lines were never seen to add more than some 3 to 4 ft to what depth and A had (the first design's; now not measured). It is asked because the real depth lines cover so little wall.
+WHAT DID NOT PAY, AND IS LEFT OUT:
+- Line pieces by themselves: they carry about as far, but moved lines go 25 of 72 ft too: siding, trim and shingles run beside every eave. They count only in a photo whose NAME ends on the known part (step 4).
+- Asking of the other walks only those photos that agree on the known part: moved lines rise from 9 to 43 ft. Circular.
+- Setting the line anew on the names: WORSE (2.1 -> 5.8 in off), for from low down the name ends on the roof behind the eave. The place stays the depth's.
+- Lines begun from one photo's depth: 8 right to 6 wrong on one set. Not trusted.
+- The depth's own word against a carried foot: it spoke against none of the 27 ft that were wrong on one set.
+- The lens's bend (6.1): put wrongly on every photo it cost 4 ft of 146. The straight lens stays, as 6.84 has it.
+
+#### (2) A: A KNOWN LINE CARRIED ON
+1. LINES: 6.84's search again in the same run, no number of it moved; only lines with counted roof edge feet are carried. Those of walks not laid are carried by their own photos only, told apart and in no count. Which side is outward: as 6.84 has it.
+2. PHOTOS: every laid photo of every walk with a height on the common zero, with depth or without; also those of walks that are VOID in 6.84 for want of depth, for only their names are asked. Within 60 ft, holding the foot, 0.6 ft or more outside the edge.
+3. A PHOTO'S WORD ON A FOOT. In the picture, straight across the line at that foot, 30 px either way (of 288 x 640), the names of the kept grid (the yard labeller's, else the phone's):
+   ENDS HERE: building on 4 of the 5 steps of 2 px inside, another name on 4 of the 5 outside, no more than 11 px (2 1/2 cells) from the line. FOR.
+   ENDS ELSEWHERE within 24 px; or NOTHING OF A BUILDING under the line. AGAINST.
+   GOES ON over the line: AGAINST, but only from a photo whose names do end within 24 px of this line on 3 of its known feet. Any other sees the edge's own roof behind it, or a higher one, and is silent. (A photo is about 10 ft wide at 15 ft: far from the known part this word is seldom heard. Step 6 stands in for it.)
+   A plant under the line, or no clear answer: silent.
+4. LINE PIECES: in a photo whose names end on 3 known feet (or half of those it holds), a piece of line that lies on the known part (4 degrees in the picture, 11 px, a quarter of it), and the pieces on that same picture line within 2 px: every foot they cover is FOR, whatever the names say there.
+5. WHO IS HEARD. Each walk has one voice on a foot: FOR with 4 photos for it, not all from within 3 ft, that are at least as many as those against; AGAINST with 4 or more against and more than for. The photos of the walks with neither are put together and heard as one walk more. A FOOT STANDS when the line's own walk is not against it, some walk is for it, and either the own walk is for it or as many walks are for as against. So a walk laid 2 ft off cannot shout a true line down, and the foot is asked where the line's own walk stands.
+   A LINE IS CARRIED only if half its own known feet stand by this; else it is told as NOT BORNE. From each end foot by foot; two feet nobody can tell are bridged and marked "between"; at the third the line stops.
+6. ANOTHER EAVE IN THE SAME PICTURE LINE. A wing's eave as high as the house's and 2 to 3 ft farther back lies within 11 px of it from 18 ft away. So each carried foot is asked again with all past the known part standing 1.5, 2, 3 and 4 ft farther out and farther in: where any of the eight has over 1.25 times the photos for it, and one more (the sum over three feet), the foot does not stand and counts as spoken against.
+7. HOW IT STOPPED: "it ends here" (2 of those 3 feet are spoken against: by the own walk, or by more walks than are for them; or by step 6, told apart as "it steps aside") or "nobody can tell". The first is a candidate end, not a measured one: in the first design it stood 0.9 ft short of the true end in the middle, a quarter 4 to 5 ft short or more, 13 of 134 over by more than a foot.
+8. CORNERS, told and in no rule: two lines that are not each other's going-on (in the prototype: 20 degrees apart or more) and pass within a foot of one another, within 2 ft of both their ends. Made-up: 15 told in three yards, 0.2 to 1.2 ft off, 7 of the 36 there.
+CLASS: "carried by names", with its known length, its photos and walks, and what bridged feet it has. It is never written as measured by depth.
+
+#### (3) B: OVER A HELD WALL, BY NAMES ALONE
+1. WALLS named building, 6.5 ft tall, 3 ft long, each once, as 6.82 step 1 has them (planes_of, rims_of, walls_of, words_of). A foot more is asked at each end.
+2. EACH WALK BY ITSELF. Looks that climb 1 in 2 or more from the camera to the place (eaves.py's own word). From lower the name ends on the roof behind the eave.
+3. LINES from the wall's face to 3.6 ft out, 6.5 to 22 ft over the ground, sloping up to 12 in 12, coarse then fine. Each photo's word by foot as (2) 3, with 8 px; pieces are not asked. "Goes on" is against only from looks that climb 0.6 in 1. A foot stands with 4 photos for it, not all from within 3 ft, at least as many as against; three in a row. The line with the most behind it, then the next on the feet left, three a wall at most; lines of 5 ft and more are kept.
+4. A FOOT COUNTS WHERE TWO WALKS' LINES AGREE, 18 in out and 8 high (first lot 12), as 6.84 has "found again". The middle of them is its place. What one walk alone has is told beside it and counted nowhere.
+5. WHAT IS PAST IT, by the photos for it: where most name a deck or a pergola, the building does not end there, that thing stands before it. Told apart as "a deck's foot, or the like", in no count.
+CLASS: "seen by names, no depth", weaker than A. Told beside A, never added into its feet. For the new walk (`stands=`) it must be one of the two that agree.
+
+#### (4) THE NULLS, by the same steps
+- A, KINKED: the known part stays as it is, all past it stands 3 ft out, in, up and down; the mean of four. This one alone tries the CARRYING. A tool that runs every borne line on 10 ft both ways and asks no photo (made-up: 247 ft put down, 71 not right) gets: moved lines 14%, hidden third 60 of 61, off other walks' lines 4.3 / 6.8 out and 4.9 / 10.1 high, past a held corner 5%. It met every row of the first design's rule but the moved photos, at 38% where 33 was asked, and no STOP. Kinked: 100%.
+- A, MOVED: each known line whole, 3 ft out, in, up and down, the mean of four; and each photo by itself up to 6 ft either way, the mean of three draws. They try whether a line is BORNE.
+- B: the walls moved 6 ft out and 6 ft in, the mean of both. (A higher storey set back has a true eave there: harsh.) It does NOT see walks out of place or a deck: (1).
+None sees an error all names share: a labeller that always ends the building a cell too far out, or rounds every corner off.
+
+#### (5) TRUTH THAT NEEDS NO LIDAR
+- A HIDDEN THIRD: each line of 6 ft and more has its outer third hidden, one end then the other; the line is set anew on the depth points left, and carried. THE PHOTOS THAT GAVE DEPTH POINTS ON THE HIDDEN FEET, or a foot beside them, ARE SILENT THERE: 6.84's points stand by the name's turn in 83 to 93%, so those photos would only say again what made the line. How much comes back, how far off the depth's own line; and of the lines moved 3 ft. (The place it gives is that of a straight line drawn a few feet on, not of the names.)
+- ANOTHER WALK: carried feet against depth lines of walks other than the line's own, within 3 ft. (Its names took part; its depth did not.) THE ONLY ROW THAT SEES A LINE CARRIED ONTO THE NEXT EAVE. For B: against all of 6.84's depth lines, none of which took part.
+- PAST A HELD CORNER, printed, in no rule: where two held building walls meet and none goes on in line, carried feet more than 3.6 ft past. Too blunt to judge by: it passed the tool that asks nothing, and saw no foot of the jogs.
+- THE TWIN'S GUTTERS, as 6.84 has them (second lot).
+- THE LIDAR'S ROOF EDGE: a loose check, printed, in no rule. If it were ten years old and wrong here, this would throw away: nothing (that line goes into docs/LIDAR-GATES.md).
+
+#### (6) PRINTED
+Known lines, borne or not and why not; ft carried, each foot once and not already 6.84's; of them bridged; how each end stopped, "steps aside" apart; by names, by pieces, by both; by the own walk's voice alone, by others' alone; feet where walks speak against one another; a table by known length and by how far carried. Rakes and level ones apart. What stands past them, by name. Corners told.
+B: walls two walks could ask (4 climbing looks each, not from one place); ft two walks agree on, one walk alone, a deck's foot; walls with no edge of A over them; and the WHOLE: ft of held building wall with an edge over it by 6.84, with A, with B.
+The nulls and (5). PRIVATE, eave-carry-<run>.json, and drawn on the owner's photos beside 6.84's (edges.html): depth, carried, bridged and by-names in four strokes, stops marked. The public log: counts, feet and inches; no place, photo name or map id.
+
+#### (7) THE RULE, each lot and the new walk by itself; A and B each a word of its own. No number moves after the first real run.
+| A, CARRIED | GO | STOP |
+|---|---|---|
+| ft carried, each once, not 6.84's | 25 | under 10, with 20 ft or more of known line asked |
+| known feet in lines that are borne | half | under a third |
+| KINKED, of what was carried | a third at most | two thirds, with 10 ft or more carried |
+| lines moved 3 ft; photos moved, each of what was carried | a third at most | two thirds, with 10 ft or more carried |
+| hidden third back, its own photos silent | half, and 3 times the moved lines' | under a quarter |
+| there, off the depth's line, out and high each, in, 50 / 80% | 4 / 8 | never |
+| off another walk's depth line, in, out; high | 8 / 14; 6 / 12 (first lot 12 / 20; 10 / 15), on 15 ft | never |
+"Of what was carried" is each time all feet put down, the null's and the true ones counted alike. NOT TOLD: under 20 ft of known line asked, or under 15 ft hidden. All rows met but the last with under 15 ft to ask: BETWEEN, "the edge is carried, its place not proved: it may stand on the next eave". The twin's gutters may take a GO away as in 6.84 (3 gutters, 20 ft, a middle over 12 in).
+| B, BY NAMES ALONE | GO | STOP |
+|---|---|---|
+| ft two walks agree on, each once, decks' feet out | 20 | under 5 |
+| walls moved 6 ft | a third at most | two thirds, with 10 ft or more |
+| off 6.84's depth lines, in, out; high | as A's row for another walk, on 15 ft and 3 walls | never |
+NOT TOLD: under 80 ft of building wall that two walks could ask. With too few depth lines to judge by: "seen, its place not proved", which is no GO.
+Anything else is BETWEEN.
+WHERE THE BARS COME FROM: 15 and 80 ft, a third and two thirds, and the inches are 6.82's and 6.84's; 25 ft is half of what the poorest run had; the rest are guesses of enough, set under what the made-up yards gave.
+CAN A GOOD TOOL REACH IT, CAN A BAD ONE FAIL IT: the four-walk yards meet every row of A (60 and 74 ft; kinked 2 and 4%; photos moved 26 and 23%). The tool that asks nothing is STOPPED by the kink, and so is one that is deaf to what speaks against (73%). The jog yards come out BETWEEN: 24.2 in at 80%, as they should. A good tool may miss: one small walk by itself carried 25 ft and got 4 of 13 hidden feet back; trees set right before the eaves gave 20 ft (the first design). B met 20 ft with walks well laid (28 and 35) and not with walks 12 to 36 in off (12): there it is BETWEEN, and that is the laying's word, not the names'.
+GO for A: its feet may go beside 6.84's into a step DESIGNED for the map, behind a switch, each with its class, beside the lidar's edge and never over it. GO for B: the same, as the weaker class. BETWEEN: the owner sees the pictures first. STOP closes that question for names on this grid, not the AR.
+A may GO where B stops, and the other way round.
+
+#### (8) THE RUNS
+6.84's three, one commit, one day, nothing tuned between: the second lot's five old walks; the first lot's ten; walk 1798409126535, its own lines and the walls it saw, the photos of all six speaking (`stands=`). No STOP is acted on before all three are read. These lots have been looked at in 6.82 and 6.84; nothing of (2), (3) or (7) was set on them but what 6.84 (9) says.
+A SELF-TEST FIRST, on yards of these kinds. Four walks: A 40 ft or more carried right, wrong 1 in 8 at most, moved and kinked 1 in 4 at most, hidden third back 2 in 3; B 15 ft right, wrong 1 in 6 at most. A jog of 2.5 ft: wrong 1 in 5 at most, and the word is no GO. Walks 0, 12, 24 and 36 in off: A no less than its own walks alone. A raised deck: B counts none of its foot. Hedges 0. THE TOOL THAT ASKS NOTHING, put through the rule, is told STOP. And the whole run on files, as 6.84 has it.
+
+#### (9) WHAT IT COSTS A NEW WALK
+Beside 6.84's 5 to 30 s: line pieces 0.01 s a photo; A 37 s of one core for 14 lines and 800 photos (step 6 asks each foot nine times; plain code); B some 2 to 3 s of one core a wall for 800 photos, a minute or so for 27 walls. (Made-up; reading the photos not counted; more photos, more in the same measure.) Some two to three minutes of one core: well under a cent by 6.82's guess of 5 cents a core hour, beside the owner's 10 cents. No card, no model, no Modal, and nothing new kept by the app. The nulls and hidden thirds, some twenty times as much for A, are the bench's alone: give the run an hour or two, and out of time is NOT TOLD. Light enough for the phone (a guess, not timed).
+BUILD: eave_carry.py, some 350 lines, importing eave_edges.py (read, searched, footing, once, again) unchanged but for one word that lets `read` give photos without depth; segs from edges.py; the walls from eaves.py. Copy from scratchpad: whole/carry.py (view, runs_on), attack/c2.py (tally with its kink, stands 'ownfirst', go), attack/a7.py (carried 'mended', the hidden third, the tool that asks nothing), whole/walls.py (wall), attack/a6.py (agree), attack/yards.py and whole/world.py for the yards.
+
+#### (10) THE FIRST DESIGN'S FAULTS, BY WEIGHT (one attacked it on made-up yards)
+MENDED: 1 no row of A's rule tried the carrying itself: a tool that asks no photo came within 5 parts in 100 of GO and met no STOP; now KINKED. 2 a line ran on along the next eave in the same picture line, 28 of 110 ft wrong on a jog of 2.5 ft, a third of all it carried past its own end; now step 6, 14 of 95; and no GO without the row that sees it. 3 B took all walks' photos in one heap: two walks 2 and 3 ft off made 19 of 44 ft wrong while its null stood at 1; now two walks, each by itself. 4 B called the foot of a raised deck a roof's edge: 40 of 49 ft; now told apart. 5 A's heap of photos let walks out of place shout true lines down; now step 5. 6 the hidden third was asked of the very photos that had made it; now they are silent (made-up it cost little, 168 -> 163 of 184; on real walks not known). 7 the row "past a corner of held walls" could judge nothing; now only printed. 8 one draw of moved photos swings; now three.
+WHAT THE MENDS COST: at a jog of 5 ft step 6 covers 8 ft less and has 7 ft wrong where 2 were; the moved photos' share is twice what it was (12 -> 26%), nearer its bar.
+
+#### (11) SPECULATION, AND WHAT IS NOT KNOWN
+- Whether the real labeller's edge wanders as these do. If it rounds corners off, A stops short; if it takes a gutter for sky, all photos agree on a line some inches low and no null sees it. Only the gutters and another walk's depth can.
+- Whether real photos agree across walks as well: 6.84's old walks found again under half of one another's edges.
+- A jog of under 2 ft: not seen by step 6, and the line is then that far out of place on the wing.
+- A carried foot has the depth line's own error, and more the farther it goes: made-up (the first design) 6 / 10 and 8 / 11 in (50 / 80%) off the true edge. That may do for a shade map; it is no tape measure.
+- Made-up roofs are straight and meet at sharp corners. A hip or a porch roof in line with the eave was not tried. The pictures will show it.
+
+#### (12) AS BUILT (2026-12-28, made-up data only; no real walk or photo read yet; no number of (2), (3) or (7) moved)
+eave_carry.py (583 lines) and its yards and self-test eave_carry_yard.py (some 230): more than the 350 asked. eave_edges.py is imported; its `read` has the one word more (`every`), and without it does what it did. Drawn by eave_look.py as edgelook-carry.json, on edges.html as "Carried on" (?tool=carry): measured, carried on, bridged, not measured (by names alone), stops, a deck's foot.
+IT IS THE PROTOTYPE'S TOOL (HARD, made-up): on seeds 5 to 7 it gives the table of (1) again: 86 -> 146 ft, 171 put down, 159 right, B 30 agreed and 29 right; on one yard every number but the photos moved (three draws now) was the prototype's own, foot for foot.
+YARD BY YARD, which (1) does not show, A's put down / wrong and its word: seed 5: 199 / 35, BETWEEN; 6: 152 / 0, GO; 7: 162 / 0, GO; 11 (fresh): 115 / 0, BETWEEN; jogs of 2.5 ft: 86 / 7 and 104 / 20, BETWEEN both. B: GO, BETWEEN, BETWEEN, BETWEEN. The tool that asks nothing: STOP on all six. So a good lot may well be told BETWEEN, by another walk's line in height; and 32 of the 35 wrong ft on seed 5 hang on three lines of the walks laid 8 and 12 in off.
+TWO CLAUSES OF THE SELF-TEST ARE NOT MET AS THEY STAND IN (8), and no number was moved for them:
+- "wrong 1 in 8 at most": seed 5 has 1 in 6. The self-test is run on seed 6, which meets it; so it proves that the tool works, not how often.
+- "Walks 0, 12, 24 and 36 in off: A no less than its own walks alone": met WITHOUT step 6 in all of eight tries (seeds 5 to 7, two or three draws each); WITH it missed in five of the eight (seed 6: 102 ft against 123), though the mean of the eight is 122 ft right against 98. WHY: step 6 counts the photos of all walks in one heap, so a walk laid 1.5 to 4 ft off has "more photos for a line beside" and takes true feet away. Step 5 was mended against that; step 6 was not. It costs feet and puts down none that are wrong. The self-test holds step 5 to the clause and prints both. What it means on real walks: "steps aside" is printed apart, and many of them on a lot whose walks lie badly is this and not a second eave. A mend (step 6 by voices, as step 5) is a change of the rule, to be written before a run and not after one.
+WHERE THE TEXT COULD BE READ TWO WAYS, OR THE BUILD DIFFERS:
+- A kept undersides-<run>.json does not save the search: it holds the lines and not the places of their edge points, which the hidden third needs. The search is run again (its nulls are not).
+- "Within 24 px" is in truth 19 px for A and 21 for B: the five steps on each side must lie within the 30 px asked. As in the prototype.
+- "Another name" is anything that is not building, a cell with no name too. A photo with no names at all is not asked.
+- "25 ft carried" is each foot once and not 6.84's (two walks' lines of one eave are one); the shares "of what was carried" are of all ft put down, as (7) says.
+- NOT TOLD is asked before STOP, and STOP before the rest. The last row with under 15 ft to ask is BETWEEN also where another row fails.
+- A deck's foot is asked of B's nulls too. A deck's line takes its feet of the wall, so an eave over a deck may be missed. On the made-up deck two walks never agreed on its foot; the test shows the telling apart with all photos given twice over: 51 ft of foot found, all told apart.
+- "Walls two walks could ask" is by foot, at the wall's known top. (3)'s 80 ft is held against that.
+- A walk with no mended depth has no line, and its photos' names speak. An old walk whose names were not made by the yard labeller has none that lie on the picture, and is silent.
+SELF-TEST, 9 minutes (550 s on 4 cores): 4 walks 152 ft right, 0 wrong, kinked 1%, lines moved 1%, photos 7%, hidden third 57 of 64; B 26 right, 0 wrong; jog 79 right, 7 wrong, BETWEEN; the deck 0 of its foot counted; hedges 0; the whole run on files; a walk without depth; no names at all: VOID, and no STOP.
+NOT KNOWN TILL A REAL RUN: how the labeller's edge wanders; what it costs on ten walks (see TIME below); whether B can ask enough (in 6.84's file test no look at the wall climbs 1 in 2, and B is NOT TOLD there).
+CHECKED AND MENDED BEFORE ANY REAL RUN (2026-12-28, by another hand; made-up data only; no number of (2), (3) or (7) moved):
+- A HIDDEN THIRD WAS HELPED BY THE PHOTOS IT CALLS SILENT: step 6 still counted them, for the line and for the places beside it. Now they are silent there too: 60 -> 57 of 64 back on seed 6, 54 of 56 as before on seed 5. The prototype had the same fault, so the shares back in (1) are a little too good.
+- "Borne or not, AND WHY NOT", which (6) asks, was not printed. Now, of the known feet of lines not borne: how many stand, how many are spoken against, at how many nobody could tell. The bar stays; but a STOP for "under a third are borne" where nobody could tell is too few looks, not a word against the edge, and is to be read so.
+- 6.84 says when a cap on lines was reached; this search did not. Now it does.
+- A run all VOID ended green. Now it ends red and says that it is no STOP, for `undersides` with and without carry=yes.
+- The page said of B's edges that the phone had no distance there. B never asks the distance, and some of its feet lie by measured ones: now "no distance was used for it".
+FIVE WALKS ON FILES, each of another turn, shift, size and height; one put by the reference, one half laid, one without names, one without depth; a photo in three without depth: every edge kept lies by a true one, 0.1 to 0.5 ft off in the middle, 2.4 at the worst (0.2 and 1.0 for the measured), none past an end; only the laid part speaks; the unlaid lines are told apart; the walk without depth has photos with edges drawn. B found 9 ft by two walks there, 0.15 ft off, and in another such yard 3 ft, 1.4 off. No line of the log was longer than 474 of its 885 letters.
+TIME, 4,000 photos of 6 walks, 4 cores: A with its nulls and hidden thirds some 2 s a line, B with its null some 8 s for a piece of wall of 10 ft: a real run is some 5 to 15 minutes after the self-test, most of it reading.
+STEP 6 BY VOICES, AS STEP 5, TRIED AND NOT TAKEN. The bar for taking it was set before the jogs of seeds 6 and 7 were tried (5 was known): the clause of (8) met in every try, and wrong feet on jogs of 2.5 ft no more than 3 in 100 above the text's own way. Put down / wrong on the jogs of seeds 5, 6 and 7 together: as the text has it 309 / 31 (10%); each walk one voice 293 / 43 (15%); the own walk first 355 / 57 (16%). Both ways meet the clause in all of ten tries, and both let more lines run on along the next eave, which is what step 6 is for. So it stays as written, and "steps aside" is read as said above.
