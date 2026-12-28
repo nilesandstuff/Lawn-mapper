@@ -517,10 +517,10 @@ index 207fd161..42723919 100755
  GRAPH=""
 diff --git a/scan/tools/eave_missed.py b/scan/tools/eave_missed.py
 new file mode 100644
-index 00000000..a5a06947
+index 00000000..a35a23d1
 --- /dev/null
 +++ b/scan/tools/eave_missed.py
-@@ -0,0 +1,736 @@
+@@ -0,0 +1,742 @@
 +#!/usr/bin/env python3
 +"""
 +THE ROOF EDGES THE WALKS LOOKED AT AND THE TOOL MISSED (core session, 2026-12-28; docs/TWIN-TUNING.md 6.88, whose rule is frozen: no number of it is a word here). The owner, 2026-12-28: "There were plenty of good looks at roof edges. Why can't the AR just find roof edges?"
@@ -931,15 +931,16 @@ index 00000000..a5a06947
 +    cut("IS THERE ANYTHING TO ASK? THE NAMES' ENDS ALONG 6.84'S OWN LINES, looks that climb 1 in 2, at the known feet. The walk's own: " + one_(sc[0]) + "."); cut("   Other walks': " + one_(sc[1]) + ". (Made-up yards: 31, 43, 53%, 8% farther; 15, 15, 9%. The middle, outward +, proves nothing: 6.88 (1).)")
 +    R = {(w, off): asked(V_, E[w], mine[w], walls, off) for w, V_ in zip(order, Vs) for off in ((0, 6, -6) if w in speaks else (0,))}; D = {q: put_down(v) for q, v in R.items()}
 +    # the best line there, at the feet at stake
-+    Z = {w: [(q, over(W, k, q["P"])) for q in R[w, 0] if q["ft"] >= FEW] for w in speaks}; best = {}
++    Z = {w: [(q, over(W, k, q["P"])) for q in R[w, 0] if q["ft"] >= FEW and not apart(q)] for w in speaks}; best = {}      # (a deck's foot, or a line cut by the ceiling, is none that could be put down)
 +    for i in np.flatnonzero(stake):
 +        c = [q for w in speaks if good[i, order.index(w)] for q, on in Z[w] if on[i]]
 +        if c:
 +            best[i] = max(c, key=key)
 +    n = lambda f: sum(bool(f(q)) for q in best.values()); r["can"] = n(leans); cut(f"HELD WALL {len(k)} ft, {r['edge']} with an edge by 6.84, A or B; of the rest {r['good']} with four good looks whoever's, {r['stake']} with four of one walk's own: these are AT STAKE. By the best line of names there ({len(best)} ft have any): edge points of 2 photos {n(lambda q: q['dp'] >= 2)}, of 4 {n(lambda q: q['dp'] >= 4)}; a measured edge of its own {n(lambda q: q['inl'] or q['cor'] or q['lev'])} (in line {n(lambda q: q['inl'])}, a corner {n(lambda q: q['cor'])}, level with it {n(lambda q: q['lev'])}); 6 stands {n(lambda q: q['stands'] >= 6)}, two spells {n(lambda q: q['spells'] >= 2)}. SO {r['can']} FT COULD BE ASKED (points or an edge)" + (": UNDER 15, and step 3 has nothing to ask." if r["can"] < 15 else "."))
 +    X = [(w, q, m) for w in speaks for q, m in D[w, 0]]; hits = np.zeros(len(k), bool); vs, wl = [], set(); r["put"] = sum(int(m.sum()) for *_, m in X); r["out"], r["inn"] = (sum(feet_of(D[w, o]) for w in speaks) for o in (6, -6)); r["moved"] = (r["out"] + r["inn"]) / 2; deck = sum(q["past"] == 6 and q["ft"] >= FEW for w in speaks for q in R[w, 0]); high = sum(q["h"] >= CUT and q["ft"] >= FEW for w in speaks for q in R[w, 0])
++    by_new = 0
 +    for w, q, m in X:
-+        o = over(W, k, q["P"][m]); hits |= o; q["new"] = int((o & ~edge).sum()); f = off_others(q["P"][m], np.r_[q["N"], 0.], [x for v, x in S["others"] if v != w]); vs += list(f.values()); wl |= {q["wall"]} if f else set(); q["vs"] = four(list(f.values())); q["vs_ft"] = len(f)
++        o = over(W, k, q["P"][m]); hits |= o; q["new"] = int((o & ~edge).sum()); f = off_others(q["P"][m], np.r_[q["N"], 0.], [x for v, x in S["others"] if v != w]); vs += list(f.values()); wl |= {q["wall"]} if f else set(); q["vs"] = four(list(f.values())); q["vs_ft"] = len(f); by_new += sum(bool(over(W, k[~edge], q["P"][m][i][None]).any()) for i in f)
 +    r.update(new=int((hits & ~edge).sum()), new_stake=int((hits & stake).sum()), vs_ft=len(vs), vs_walls=len(wl), vs=four(vs)); cut(f"PUT DOWN by one walk's names: {r['put']} ft in {len(X)} lines, each foot once a walk; {r['new']} FT OF HELD WALL WITH NO EDGE BY 6.84, A OR B HAVE ONE BY THIS ({r['new_stake']} of them at stake). Left out: {deck} lines at a deck's or a pergola's foot, {high} cut by the ceiling. THE WHOLE again: of {len(k)} ft held, an edge by 6.84 {int(S['o0'].sum())}, with A {int((S['o0'] | S['oA']).sum())}, with B {r['edge']}, with one walk's {int((edge | hits).sum())}.")
 +    pt = {}
 +    for _, q, m in X:
@@ -947,25 +948,30 @@ index 00000000..a5a06947
 +    wt = {a: sum(int(m.sum()) for _, q, m in X if witness(q)[a]) for a in POINTS}; cut("   BY POINTS, lines / ft: " + ("; ".join(f"{a:g}: {b} / {c}" for a, (b, c) in sorted(pt.items())) or "none") + ". BY WITNESS, ft: " + ", ".join(f"{SAID[a]} {v}" for a, v in wt.items()) + ".")
 +    for i, (w, q, m) in enumerate(X[:40]):
 +        z = witness(q); cut(f"   line {i + 1}, of walk {w + 1}: {int(m.sum())} ft, {q['new']} of wall with no other edge; {q['h']:.1f} ft up at the wall's middle, {q['o']:.1f} out, rising {12 * abs(q['sl']):.1f} in 12; {points(q):g} points: {', '.join(SAID[a] for a in POINTS if z[a])}; {q['photos']} photos from {q['stands']} stands; past it {EE.NAMES[q['past']]}" + (f"; off other walks' measured lines at {q['vs_ft']} ft: {show(q['vs'])}" if q["vs"] else "") + ".")
++    if len(X) > 40:
++        cut(f"   and {len(X) - 40} lines more, {sum(int(m.sum()) for *_, m in X[40:])} ft, in the kept file.")
 +    # other walks that looked there: how many of their photos are for the line and how many against
-+    fo = ag = ft = 0
++    fo = ag = ft = 0; bare = [0, 0, 0]
 +    for w, q, m in X:
 +        P = q["P"][m]; own_ = [np.flatnonzero(over(W, k, p[None])) for p in P]
 +        for j, v in enumerate(order):
 +            s = [i for i, o in enumerate(own_) if len(o) and good[o, j].any()] if v != w else []
 +            if s:
-+                h = _heard(Vs[j].C, Vs[j].R, Vs[j].l, Vs[j].L, P[s], q["d"], np.r_[q["N"], 0.], ON, HUSH, EC.STEEP); fo += int((h > 1).sum()); ag += int((h == 1).sum()); ft += len(s)
++                h = _heard(Vs[j].C, Vs[j].R, Vs[j].l, Vs[j].L, P[s], q["d"], np.r_[q["N"], 0.], ON, HUSH, EC.STEEP); fo += int((h > 1).sum()); ag += int((h == 1).sum()); ft += len(s); g = np.array([(~edge[own_[i]]).any() for i in s]); bare = [a + b for a, b in zip(bare, (int((h[:, g] > 1).sum()), int((h[:, g] == 1).sum()), int(g.sum())))]
 +    cut(f"   WHERE ANOTHER WALK HAS FOUR GOOD LOOKS, {ft} ft (each walk's counted): {fo / max(1, ft):.1f} of its photos a foot are for the line, {ag / max(1, ft):.1f} against.")
++    # what is new, by itself: no bar asks it apart (6.88 CHECKED AND MENDED)
++    r["new_out"], r["new_inn"] = (int((over(W, k, np.concatenate([q["P"][m] - np.r_[q["N"], 0.] * o * FT for w in speaks for q, m in D[w, o]] or [np.zeros((0, 3))])) & ~edge).sum()) for o in (6, -6)); r["new_vs"] = by_new; cut(f"   OF THE {r['new']} NEW FT ALONE, in no bar: over the same walls moved 6 ft out {r['new_out']} ft with no other edge would have one, 6 ft in {r['new_inn']}, the mean {(r['new_out'] + r['new_inn']) / 2:.1f} ({pc((r['new_out'] + r['new_inn']) / 2, r['new'])}); where another walk has four good looks, {bare[2]} ft of them, {bare[0] / max(1, bare[2]):.1f} of its photos a foot are for the line, {bare[1] / max(1, bare[2]):.1f} against; another walk's measured line lies within 3 ft of {by_new}" + ("" if must is not None else " (where one lies over the wall the foot has an edge already and is not new: SO THE PLACE BAR SAYS NOTHING OF THE NEW FEET)") + ".")
++
 +    # the nulls
-+    lean = 0.
-+    for a, w in enumerate(speaks):
-+        v = next((order[(order.index(w) + b) % len(order)] for b in range(1, len(order)) if len(E[order[(order.index(w) + b) % len(order)]])), None)
-+        for s in (6, -6) if v is not None else ():
-+            Q = []
-+            for q in R[w, 0]:
-+                by = s * FT * np.r_[q["T"], 0.]; e = E[v].copy(); e[:, EE.X_] += by; Q.append(dict(q, **leaned_on(q["P"], q["d"], e, [dict(y, a=y["a"] + by, P=y["P"] + by) for y in mine[v]])))
-+            lean += feet_of(put_down(Q)) / 2
-+    r["lean"] = lean; cut(f"THE NULLS of the {r['put']} ft: THE WALLS MOVED 6 FT OUT {r['out']}, 6 FT IN {r['inn']}, the mean {r['moved']:.1f} ({pc(r['moved'], r['put'])}). It does not see names that end short, a wall 6 in off or a walk that drifts, and it calls a real edge of another storey false. WITH NOTHING TO LEAN ON (each walk given the next one's points and measured edges, 6 ft along the wall): {lean:.1f} ft ({pc(lean, r['put'])}); printed, no bar.")
++    def leant(w, v, along, up):
++        """One walk's lines again, with walk v's points and measured edges, these moved so many ft -> ft put down"""
++        Q = []
++        for q in R[w, 0]:
++            by = along * FT * np.r_[q["T"], 0.] + np.array([0, 0, up * FT]); e = E[v].copy(); e[:, EE.X_] += by; Q.append(dict(q, **leaned_on(q["P"], q["d"], e, [dict(y, a=y["a"] + by, P=y["P"] + by) for y in mine[v]])))
++        return feet_of(put_down(Q))
++    after = {w: next((order[(order.index(w) + b) % len(order)] for b in range(1, len(order)) if len(E[order[(order.index(w) + b) % len(order)]])), None) for w in speaks}; r["lean"] = sum(leant(w, v, s, 0) / 2 for w, v in after.items() if v is not None for s in (6, -6)); r["lifted"] = sum(leant(w, w, 0, s) / 2 for w in speaks for s in (3, -3))
++    cut(f"THE NULLS of the {r['put']} ft: THE WALLS MOVED 6 FT OUT {r['out']}, 6 FT IN {r['inn']}, the mean {r['moved']:.1f} ({pc(r['moved'], r['put'])}). It does not see names that end short, a wall 6 in off or a walk that drifts, and it calls a real edge of another storey false.")
++    cut("   WITH NOTHING TO LEAN ON, printed, no bar: each walk given the next one's points and measured edges, 6 ft along the wall, " + (f"{r['lean']:.1f} ft ({pc(r['lean'], r['put'])})" if any(v is not None for v in after.values()) else "NOT TOLD, no other walk has any") + f" (an eave runs on along its wall and other walks saw it too, so they still lie by it: this says little); the walk's OWN points and edges 3 ft up and 3 ft down, {r['lifted']:.1f} ft ({pc(r['lifted'], r['put'])}).")
 +    # held against measured lines
 +    cut(f"A WALK HELD OUT: {r['vs_ft']} of the {r['put']} ft have a measured line of ANOTHER walk within 3 ft, over {r['vs_walls']} walls: {show(r['vs'])}."); tot = came = rule_ = 0; off = []
 +    for w in speaks:
@@ -1055,9 +1061,7 @@ index 00000000..a5a06947
 +        if not c.any():
 +            continue
 +        past[A["m"]] = c, at; P = EC.points(A["x"], A["f"][c]); vs = off_near(P, A["x"]["n"], [x for w, x in S["others"] if w != A["w"]]); said.append((A, at, int(c.sum()), len(vs)))
-+    tag = S["tag"]; hit = [m for m, y in enumerate(S["R"]) if y["f"]]; cutf = {m: set((L[m]["f"][c]).tolist()) for m, (c, _) in past.items()}; row = np.array([f in cutf.get(hit[a], ()) for a, f in tag], bool) if tag else np.zeros(0, bool); t1 = EE.once(S["C"], S["new"] & row) if row.any() else row; r["put"] = int(row.sum()); r["taken"] = int(t1.sum()); r["stops"] = len(said)
-+    for i in np.flatnonzero(t1):
-+        w, x, _ = S["hit"][tag[i][0]]; r["by"] += bool(off_near(np.r_[S["C"]["Q"][i], S["C"]["z"][i]][None], x["n"], [y for v, y in S["others"] if v != w]))
++    tag = S["tag"]; hit = [m for m, y in enumerate(S["R"]) if y["f"]]; cutf = {m: set((L[m]["f"][c]).tolist()) for m, (c, _) in past.items()}; row = np.array([f in cutf.get(hit[a], ()) for a, f in tag], bool) if tag else np.zeros(0, bool); t1 = S["c1"] & ~EC.same_edge(S["C"], S["c1"], S["C"], EE.once(S["C"], S["new"] & ~row)) if row.any() else row; r["put"] = int(row.sum()); r["taken"] = int(t1.sum()); r["stops"] = len(said); r["by"] = sum(v for *_, v in said)      # (taken: what A's count loses, for a foot another line still carries is not lost. by: of ALL feet put down past a corner, for a foot by another walk's measured line is hardly ever in A's count, being 6.84's already)
 +    for A in L:                                      # the hidden thirds: would the stop take feet that the depth itself holds?
 +        fe = np.array(sorted(A["x"]["feet"]))
 +        if A["m"] < 0 or not A["borne"] or len(fe) < 6:
@@ -1065,7 +1069,7 @@ index 00000000..a5a06947
 +        h = len(fe) // 3
 +        for hid, left in ((fe[-h:], fe[:-h]), (fe[:h], fe[h:])):
 +            B = dict(A, x=dict(A["x"], feet=left)); B["kn"] = np.isin(B["f"], left); c, _ = cut_at(B, [s for s in L if s is not A]); r["hid"] += h; r["hid_taken"] += int((c & np.isin(B["f"], hid)).sum())
-+    cut(f"2. A CARRIED LINE STOPS AT A CORNER: {len(L)} laid lines of 6.84 by which it may stop, {sum(A['borne'] for A in L)} borne. {r['stops']} of this run's lines are stopped, {r['put']} ft past a corner of all put down, {r['taken']} FT OF A'S COUNT (each foot once); another walk's measured line lies by {r['by']} of them (18 in out, 12 high).")
++    cut(f"2. A CARRIED LINE STOPS AT A CORNER: {len(L)} laid lines of 6.84 by which it may stop, {sum(A['borne'] for A in L)} borne. {r['stops']} of this run's lines are stopped, {r['put']} ft past a corner of all put down, of A's count {r['taken']} FT TAKEN (each foot once, and carried by no line that goes on); another walk's measured line lies by {r['by']} of the {r['put']} (18 in out, 12 high).")
 +    for A, at, n, v in said:
 +        cut(f"   a line of walk {A['w'] + 1}, known {len(A['x']['feet'])} ft, " + ("a rake" if abs(rise(A["x"])) > RAKE else "level") + ": stops at " + " and ".join(f"{'a peak' if p else 'an eave and a gable that meet'} with a line of walk {L[i]['w'] + 1}, {(s - max(A['x']['feet']) - 1) if way > 0 else (min(A['x']['feet']) - s):.0f} ft past its known part" for i, p, s, way in at) + f"; {n} ft past it, another walk's measured line by {v}.")
 +    cut(f"   THE HIDDEN THIRDS (feet the depth holds): the stop would take {r['hid_taken']} of {r['hid']} ft ({pc(r['hid_taken'], r['hid'])})."); return r, past, L
@@ -1124,10 +1128,10 @@ index 00000000..a5a06947
 +    """6.88 (8), part 2, one run by itself"""
 +    if r["taken"] < 3 or r["hid"] < 15:
 +        return "NOT TOLD", EC.those(("it takes under 3 ft", r["taken"] < 3), ("under 15 ft hidden", r["hid"] < 15))
-+    stop = EC.those(("another walk's measured line lies by half of what it takes or more", r["taken"] >= 8 and r["by"] >= r["taken"] / 2), ("it takes 1 in 10 of the hidden thirds or more", r["hid_taken"] >= r["hid"] / 10))
++    stop = EC.those(("another walk's measured line lies by half of what it takes or more", r["taken"] >= 8 and r["by"] >= r["put"] / 2), ("it takes 1 in 10 of the hidden thirds or more", r["hid_taken"] >= r["hid"] / 10))
 +    if stop:
 +        return "STOP", stop
-+    bad = EC.those(("another walk's measured line lies by over a quarter of what it takes", r["by"] > r["taken"] / 4), ("it takes over 1 in 20 of the hidden thirds", r["hid_taken"] > r["hid"] / 20)); return "BETWEEN" if bad else "CANDIDATE", bad
++    bad = EC.those(("another walk's measured line lies by over a quarter of what it takes", r["by"] > r["put"] / 4), ("it takes over 1 in 20 of the hidden thirds", r["hid_taken"] > r["hid"] / 20)); return "BETWEEN" if bad else "CANDIDATE", bad
 +
 +
 +def rule_three(O):
@@ -1138,10 +1142,10 @@ index 00000000..a5a06947
 +    else:
 +        stop = EC.those(("together under 6 ft where 6.84, A and B have no edge", add(A, "new") < 6), ("the walls moved 6 ft give half of it or more", add(A, "put") >= 10 and add(A, "moved") >= add(A, "put") / 2)); held = [(r, rule_one(r | dict(can=15, new=5, moved=0), f)[0]) for r, _, f in O if r["vs_ft"] >= 15 and r["vs_walls"] >= 3]
 +        bad = EC.those(("together under 15 ft where 6.84, A and B have no edge", add(A, "new") < 15), ("5 ft or more on fewer than two of them", sum(r["new"] >= 5 for r in A) < 2), ("the walls moved 6 ft give over a quarter of it", add(A, "moved") > add(A, "put") / 4), ("seen, its place not proved: no run has 15 ft and 3 walls to hold it against", not held), ("off other walks' measured lines by more than its lot's bars on a run that can tell", any(w != "CANDIDATE" for _, w in held))); a = ("STOP", stop) if stop else ("BETWEEN", bad) if bad else ("CANDIDATE", [])
-+    t, by, h, ht = (add(B, k) for k in ("taken", "by", "hid", "hid_taken"))
++    t, p, by, h, ht = (add(B, k) for k in ("taken", "put", "by", "hid", "hid_taken"))
 +    if t < 8 or h < 15:
 +        return a, ("NOT TOLD", EC.those(("it takes under 8 ft together", t < 8), ("under 15 ft hidden", h < 15)))
-+    stop = EC.those(("another walk's measured line lies by half of what it takes or more", by >= t / 2), ("it takes 1 in 10 of the hidden thirds or more", ht >= h / 10)); bad = EC.those(("another walk's measured line lies by over a quarter of what it takes", by > t / 4), ("it takes over 1 in 20 of the hidden thirds", ht > h / 20)); return a, ("STOP", stop) if stop else ("BETWEEN", bad) if bad else ("CANDIDATE", [])
++    stop = EC.those(("another walk's measured line lies by half of what it takes or more", by >= p / 2), ("it takes 1 in 10 of the hidden thirds or more", ht >= h / 10)); bad = EC.those(("another walk's measured line lies by over a quarter of what it takes", by > p / 4), ("it takes over 1 in 20 of the hidden thirds", ht > h / 20)); return a, ("STOP", stop) if stop else ("BETWEEN", bad) if bad else ("CANDIDATE", [])
 +
 +
 +tail = lambda q: f" ({'; '.join(q[1])})" if q[1] else ""  # noqa: E731
@@ -1151,7 +1155,7 @@ index 00000000..a5a06947
 +    """The one word of 6.88 (8) for the kept runs together"""
 +    J = [json.load(open(f)) for f in files]; assert len(J) == 3 and all(j.get("v") == 1 and j.get("tool") == "missed" for j in J), "three kept files of undersides missed= are asked for"; void = [j for j in J if "numbers" not in j or j["word"] in ("NO WORD", "VOID") or str(j["word"]).startswith("NOT JUDGED")]; assert len({j["of"] for j in J}) == 3, "the three are not of three runs"
 +    for j in J:
-+        say(f"  {j['of']}: {j['word']}." + ("" if "numbers" not in j else f" 1: {j['numbers']['one']['new']} ft where nothing else has an edge, {j['numbers']['one']['put']} put down, walls moved {j['numbers']['one']['moved']:.1f}, {j['numbers']['one']['can']} ft could be asked. 2: {j['numbers']['corner']['taken']} ft taken, another walk's line by {j['numbers']['corner']['by']}; hidden thirds {j['numbers']['corner']['hid_taken']} of {j['numbers']['corner']['hid']}."))
++        say(f"  {j['of']}: {j['word']}." + ("" if "numbers" not in j else f" 1: {j['numbers']['one']['new']} ft where nothing else has an edge, {j['numbers']['one']['put']} put down, walls moved {j['numbers']['one']['moved']:.1f}, {j['numbers']['one']['can']} ft could be asked. 2: {j['numbers']['corner']['taken']} ft taken, another walk's line by {j['numbers']['corner']['by']} of the {j['numbers']['corner']['put']} past a corner; hidden thirds {j['numbers']['corner']['hid_taken']} of {j['numbers']['corner']['hid']}."))
 +    if void:
 +        say("THE THREE TOGETHER: NO WORD. " + ", ".join(j["of"] for j in void) + " gave none by itself: run it again."); return None
 +    a, b = rule_three([(j["numbers"]["one"], j["numbers"]["corner"], j["first"]) for j in J]); say(f"THE THREE TOGETHER (6.88 (8)): 1, ONE WALK MAY SPEAK: {a[0]}{tail(a)}."); say(f"THE THREE TOGETHER: 2, A CARRIED LINE STOPS AT A CORNER: {b[0]}{tail(b)}. GO is not to be had from these three: a CANDIDATE is asked once more, by the same rule, of a walk nobody has looked at."); return a[0], b[0]
@@ -1240,7 +1244,7 @@ index 00000000..a5a06947
 +    if not same:
 +        cut(f"THAT RUN'S EDGES DID NOT COME OUT AGAIN{'' if kept else ' (NO KEPT FILE WAS GIVEN)'}: NO WORD IS GIVEN, and what is told above is of another search than the one kept.")
 +    else:
-+        cut(f"THE RULE, {lot}: 1, ONE WALK MAY SPEAK: {a[0]}{tail(a)}. {one['new']} ft where 6.84, A and B have no edge, of {one['put']} put down; walls moved {one['moved']:.1f} (out {one['out']}, in {one['inn']}); {one['can']} of {one['stake']} ft at stake could be asked; off other walks' measured lines {show(one['vs'])} on {one['vs_ft']} ft, {one['vs_walls']} walls."); cut(f"THE RULE, {lot}: 2, A CARRIED LINE STOPS AT A CORNER: {b[0]}{tail(b)}. {c['taken']} ft taken, another walk's line by {c['by']}; hidden thirds {c['hid_taken']} of {c['hid']}. The word that counts is the three runs' together (together=); no STOP is acted on before all three are read.")
++        cut(f"THE RULE, {lot}: 1, ONE WALK MAY SPEAK: {a[0]}{tail(a)}. {one['new']} ft where 6.84, A and B have no edge, of {one['put']} put down; walls moved {one['moved']:.1f} (out {one['out']}, in {one['inn']}); {one['can']} of {one['stake']} ft at stake could be asked; off other walks' measured lines {show(one['vs'])} on {one['vs_ft']} ft, {one['vs_walls']} walls."); cut(f"THE RULE, {lot}: 2, A CARRIED LINE STOPS AT A CORNER: {b[0]}{tail(b)}. {c['taken']} ft taken, another walk's line by {c['by']} of the {c['put']} past a corner; hidden thirds {c['hid_taken']} of {c['hid']}. The word that counts is the three runs' together (together=); no STOP is acted on before all three are read.")
 +    cut(f"[{time.time() - t0:4.0f} s] done."); return (a[0], b[0]) if same else None
 +
 +
@@ -1250,7 +1254,9 @@ index 00000000..a5a06947
 +        import eave_missed_yard
 +        return eave_missed_yard.selftest(*a[1:])
 +    if a[:1] == ["three"]:
-+        return three(a[1:], say)
++        if three(a[1:], say) is None:
++            raise SystemExit(1)
++        return None
 +    p = argparse.ArgumentParser(prog="eave_missed.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--roofs", nargs=2); p.add_argument("--twin", nargs=2); p.add_argument("--stands"); p.add_argument("--first", action="store_true"); p.add_argument("--jobs", type=int, default=4); p.add_argument("--kept"); o = p.parse_args(a)
 +    run(o.out, o.made, o.walk, o.roofs, o.twin, o.stands, o.first, o.jobs, o.kept, say)
 +
@@ -1259,10 +1265,10 @@ index 00000000..a5a06947
 +    main(sys.argv[1:])
 diff --git a/scan/tools/eave_missed_yard.py b/scan/tools/eave_missed_yard.py
 new file mode 100644
-index 00000000..f7ab5fec
+index 00000000..8cab06cd
 --- /dev/null
 +++ b/scan/tools/eave_missed_yard.py
-@@ -0,0 +1,274 @@
+@@ -0,0 +1,285 @@
 +#!/usr/bin/env python3
 +"""The made-up yards of eave_missed.py (docs/TWIN-TUNING.md 6.88) and its self-test: yards with the faults real walks have, one walk speaking for itself on them; a deck; 40 photos from one place; carried lines at corners; the whole run on files.
 +    python -I scan/tools/eave_missed.py --selftest [loud]
@@ -1362,8 +1368,8 @@ index 00000000..f7ab5fec
 +    for w, G in enumerate(Gs):
 +        k, e = lines_of(G, w); K += k; Es.append(e)
 +    S = state(Gs, K, Es, held(kind, seed)); log = []; N, D, past, L, words = MS.judged(S, None, log.append); clean(log); [loud("    " + v) for v in log]; ok, no = by_truth(Y, D); r, c = N["one"], N["corner"]; bare = np.flatnonzero(S["asked"])[~(S["o0"] | S["oA"])]; P = MS.places([v for q in D.values() for v in q]); alone = P[[bool(MS.over(S["W"], bare, p[None]).any()) for p in P]]; fresh = CY.right(Y, alone)[:2] if len(alone) else (0, 0)
-+    say(f"  {kind}, seed {seed}, four walks, {sum(len(x['feet']) for _, x in K)} ft known: one walk by its names {ok / 4:.0f} ft right a walk and {no / 4:.0f} wrong, walls moved {r['moved'] / 4:.1f} (out {r['out']}, in {r['inn']}); with nothing to lean on {r['lean'] / 4:.1f}; {r['new']} ft of {r['held']} have an edge by this alone ({r['new_stake']} of {r['stake']} at stake; of the feet put down over them {fresh[0]} right, {fresh[1]} wrong); off other walks' lines {MS.show(r['vs'])} on {r['vs_ft']} ft, {r['vs_walls']} walls. The corner took {c['taken']} ft, of hidden thirds {c['hid_taken']} of {c['hid']} ({time.time() - t0:.0f} s)")
-+    assert r["put"] == ok + no and ok >= 15 * 4 and no <= (ok + no) / 5 and r["moved"] <= r["put"] / 4 and c["hid_taken"] <= c["hid"] / 20, (ok, no, r, c)
++    say(f"  {kind}, seed {seed}, four walks, {sum(len(x['feet']) for _, x in K)} ft known: one walk by its names {ok / 4:.0f} ft right a walk and {no / 4:.0f} wrong, walls moved {r['moved'] / 4:.1f} (out {r['out']}, in {r['inn']}); its own points 3 ft up and down {r['lifted'] / 4:.1f}; {r['new']} ft of {r['held']} have an edge by this alone ({r['new_stake']} of {r['stake']} at stake; of the feet put down over them {fresh[0]} right, {fresh[1]} wrong); off other walks' lines {MS.show(r['vs'])} on {r['vs_ft']} ft, {r['vs_walls']} walls. The corner took {c['taken']} ft, of hidden thirds {c['hid_taken']} of {c['hid']} ({time.time() - t0:.0f} s)")
++    assert r["put"] == ok + no and ok >= 15 * 4 and no <= (ok + no) / 5 and r["moved"] <= r["put"] / 4 and r["lifted"] <= r["put"] / 4 and c["hid_taken"] <= c["hid"] / 20, (ok, no, r, c)
 +    assert all(not set(L[m]["f"][q].tolist()) & set(S["K"][m][1]["feet"]) for m, (q, _) in past.items()), "a foot the depth holds is called past a corner"
 +    with tempfile.TemporaryDirectory(prefix="missed-") as d:
 +        as_kept(S, D, past, L, N, d)
@@ -1372,6 +1378,8 @@ index 00000000..f7ab5fec
 +        MS.beside_lidar(S, WYY.roof_grid(lambda x: 0 * x, 9.), D, past, L, log.append); T = dict(S, others=S["others"], lidar="not looked at", first=True); V = S["Vs"][0]; E0 = Es[0][Es[0][:, EE.UND] <= 1]; mine = [x for w, x in K if w == 0]; again = MS.put_down(MS.asked(V, E0, mine, T["walls"])); assert len(again) == len(D[0]) and all(np.array_equal(a[0]["P"], b[0]["P"]) and np.array_equal(a[1], b[1]) for a, b in zip(again, D[0])), "the same photos gave other lines"
 +        # with no depth at all: names alone put nothing down
 +        assert MS.put_down(MS.asked(V, NONE, [], T["walls"])) == [], "names alone put a line down"
++        # and depth alone puts nothing down: the same points and measured edges, the names given to other photos of the walk
++        G = Gs[0]; W_ = EC.Eyes([dict(p, L=G[(i + len(G) // 2) % len(G)]["L"]) for i, p in enumerate(G)], np.zeros(len(G))); assert MS.feet_of(MS.put_down(MS.asked(W_, E0, mine, T["walls"]))) <= .1 * MS.feet_of(D[0]), "it finds as much whatever the photos name"
 +        # B's numbers give B's lines, foot for foot
 +        n = 0
 +        for V in S["Vs"][:2]:
@@ -1436,6 +1444,15 @@ index 00000000..f7ab5fec
 +    # through the part itself: the state of a run whose eave was carried on past its gable, another walk's gable there
 +    Y = dict(zip("QE", EE.house(-20, 0, 40, 28, 8.4, 1.5, 1., .45)), T=np.zeros((0, 5))); (a, b, _, n), g = Y["E"][0], [e for e in Y["E"] if e[2] == "rake" and e[3][0] > 0]; Gs = [WYY.row(Y, 40, -11, 14, n=16, x=(-24, 24)), WYY.row(Y, 41, -14, 12, n=16, x=(-24, 24))]; K = [(0, WYY.line_of(a / FT, b / FT, n, range(24, 32)))] + [(1, WYY.line_of(*(np.array(v) / FT for v in e[:2]), e[3], range(1, 9))) for e in g[:2]]; S = state(Gs, K, [NONE, NONE], WYY.wall_at((1, 0), (0, -1), (-20, 0), np.arange(40) + .5, 8.)); y = S["R"][0]; end = int(round(np.linalg.norm(b - a) / FT)); more = [f for f in range(end, end + 12)]; S["R"][0] = dict(y, f=sorted({*y["f"], *more}), borne=True); [r.update(borne=True) for r in S["R"][1:]]
 +    C, _ = EE.footing([(w, True, [dict(x, feet=y["f"], P=EC.points(x, y["f"]), on=np.zeros(len(y["f"]), bool))]) for (w, x), y in zip(S["K"], S["R"]) if y["f"]]); new = np.ones(len(C["Q"]), bool); hit = [(w, x, y) for (w, x), y in zip(S["K"], S["R"]) if y["f"]]; S.update(C=C, new=new, c1=EE.once(C, new), hit=hit, tag=[(m, f) for m, (_, _, y) in enumerate(hit) for f in y["f"]]); log = []; r, past, L = MS.part_2(S, log.append); s = clean(log); [loud("    " + v) for v in log]; assert 0 in past and r["taken"] >= 10 and set(L[0]["f"][past[0][0]].tolist()) == {f for f in more if f >= end + 1} and "an eave and a gable that meet" in s, (r, past, log)
++    # A FALSE CORNER: a steep porch roof stops an eave whose farther part another walk measured. That line has to speak against the stop, though its feet are not in A's count; and a foot that a line which goes on carries too is not taken
++    def told(*X):
++        was = MS.lines_laid; K = [(v["w"], v["x"]) for v in X]; R = [dict(f=v["f"][~v["kn"]].tolist(), borne=True) for v in X]; F, _ = EE.footing([(w, True, [x]) for w, x in K]); hit = [(w, x, y) for (w, x), y in zip(K, R) if y["f"]]; C, _ = EE.footing([(w, True, [dict(x, feet=y["f"], P=EC.points(x, y["f"]), on=np.zeros(len(y["f"]), bool))]) for w, x, y in hit]); new = ~EC.same_edge(C, C["roof"], F, F["roof"]); MS.lines_laid = lambda _: list(X)
++        try:
++            return MS.part_2(dict(K=K, R=R, others=K, C=C, new=new, c1=EE.once(C, new), hit=hit, tag=[(m, f) for m, (_, _, y) in enumerate(hit) for f in y["f"]]), quiet)[0]
++        finally:
++            MS.lines_laid = was
++    near, side = laid((-20.8, -1.5, 9.), E, (0, -1), range(2, 10), range(2, 41)), dict(porch(8.7, .3), w=1, m=2); r = told(near, laid((-20.8, -1.5, 9.), E, (0, -1), range(28, 40), w=1, m=1), side); assert r["put"] == 19 and r["taken"] <= 8 and r["by"] >= 12 and MS.rule_corner(dict(r, taken=8, hid=40, hid_taken=0))[0] == "STOP", r
++    more = laid((-20.8, -1.5, 11.2), (20.8, -1.5, 11.2), (0, -1), range(2, 10), range(2, 41), w=1, m=1); r = told(near, more, side); assert r["put"] == 19 and r["taken"] == 0, r      # (2.2 ft over it: one edge by eaves.py's count of feet, and out of the porch's reach)
 +    MS.part_3(S, L, log.append); clean(log); say(f"  an eave stopped at its gable and a rake at its peak and at its eave, a foot past; over a porch's roof not stopped, but where that roof is steep and comes up within 18 in of the eave it is ({len(close)} ft, 6.88 AS BUILT); known feet never touched")
 +
 +
@@ -1446,17 +1463,17 @@ index 00000000..f7ab5fec
 +
 +
 +def test_rules():
-+    A = dict(can=15, put=20, moved=5, new=5, vs_ft=15, vs_walls=3, vs=[8, 14, 6, 12]); B = dict(taken=8, by=2, hid=40, hid_taken=2); C = MS.rule_one
++    A = dict(can=15, put=20, moved=5, new=5, vs_ft=15, vs_walls=3, vs=[8, 14, 6, 12]); B = dict(taken=8, put=8, by=2, hid=40, hid_taken=2); C = MS.rule_one
 +    for ch, w in (({}, "CANDIDATE"), (dict(can=14, put=20, moved=20), "NOT TOLD"), (dict(new=4), "BETWEEN"), (dict(moved=5.1), "BETWEEN"), (dict(moved=10), "STOP"), (dict(put=9, moved=9), "BETWEEN"), (dict(vs_ft=14, vs=None), "BETWEEN"), (dict(vs_walls=2), "BETWEEN"), (dict(vs=[8.1, 1, 1, 1]), "BETWEEN"), (dict(put=0, new=0, moved=0), "BETWEEN")):
 +        assert C(A | ch)[0] == w, (ch, C(A | ch))
 +    assert C(A | dict(vs=[12, 20, 10, 15]), True)[0] == "CANDIDATE" and "its place not proved" in C(A | dict(vs_ft=3))[1][0]
-+    for ch, w in (({}, "CANDIDATE"), (dict(taken=2), "NOT TOLD"), (dict(hid=14, hid_taken=0), "NOT TOLD"), (dict(by=3), "BETWEEN"), (dict(by=4), "STOP"), (dict(taken=7, by=7), "BETWEEN"), (dict(hid_taken=3), "BETWEEN"), (dict(hid_taken=4), "STOP")):
++    for ch, w in (({}, "CANDIDATE"), (dict(taken=2), "NOT TOLD"), (dict(hid=14, hid_taken=0), "NOT TOLD"), (dict(by=3), "BETWEEN"), (dict(by=4), "STOP"), (dict(taken=7, put=7, by=7), "BETWEEN"), (dict(put=16, by=7), "BETWEEN"), (dict(put=16, by=8), "STOP"), (dict(hid_taken=3), "BETWEEN"), (dict(hid_taken=4), "STOP")):
 +        assert MS.rule_corner(B | ch)[0] == w, (ch, MS.rule_corner(B | ch))
 +    T = lambda ch, cb, *o: tuple(v[0] for v in MS.rule_three([(A | c, B | b, f) for c, b, f in zip(ch, cb, (0, 0, 1))]))  # noqa: E731
-+    n = [{}] * 3; none = dict(can=0, put=0, new=0, moved=0, vs_ft=0, vs_walls=0, vs=None); b3 = [dict(taken=3, by=0)] * 3
++    n = [{}] * 3; none = dict(can=0, put=0, new=0, moved=0, vs_ft=0, vs_walls=0, vs=None); b3 = [dict(taken=3, put=3, by=0)] * 3
 +    for ch, w in ((n, "CANDIDATE"), ([none] * 3, "NOT TOLD"), ([dict(new=1)] * 3, "STOP"), ([dict(new=4)] * 3, "BETWEEN"), ([dict(new=20), dict(new=0), dict(new=0)], "BETWEEN"), ([dict(new=8), dict(new=8), none], "CANDIDATE"), ([dict(moved=10)] * 3, "STOP"), ([dict(moved=6)] * 3, "BETWEEN"), ([dict(vs_ft=3)] * 3, "BETWEEN"), ([{}, dict(vs_ft=3), dict(vs_ft=3)], "CANDIDATE"), ([{}, dict(vs=[9, 9, 1, 1]), {}], "BETWEEN"), ([{}, {}, dict(vs=[9, 9, 1, 1])], "CANDIDATE")):
 +        assert T(ch, b3)[0] == w, (ch, w, T(ch, b3))
-+    for cb, w in ((b3, "CANDIDATE"), ([dict(taken=2, by=0)] * 3, "NOT TOLD"), ([dict(taken=3, by=1)] * 3, "BETWEEN"), ([dict(taken=4, by=2)] * 3, "STOP"), ([dict(taken=3, by=0, hid_taken=4)] * 3, "STOP"), ([dict(taken=3, by=0, hid=4, hid_taken=0)] * 3, "NOT TOLD")):
++    for cb, w in ((b3, "CANDIDATE"), ([dict(taken=2, put=2, by=0)] * 3, "NOT TOLD"), ([dict(taken=3, put=3, by=1)] * 3, "BETWEEN"), ([dict(taken=4, put=4, by=2)] * 3, "STOP"), ([dict(taken=3, put=3, by=0, hid_taken=4)] * 3, "STOP"), ([dict(taken=3, put=3, by=0, hid=4, hid_taken=0)] * 3, "NOT TOLD"), ([dict(taken=3, put=19, by=14)] * 3, "STOP")):
 +        assert T(n, cb)[1] == w, (cb, w, T(n, cb))
 +
 +
