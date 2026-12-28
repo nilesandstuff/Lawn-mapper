@@ -24,10 +24,10 @@ index dd07e2f9..fb00a88f 100644
  - closingOf (a walk that did not come back to itself): the walk against itself.
  - F1 as told ("walls and decks skipped"): true, but inside a lidar roof the column is solid already; the loss is the height over it (row 4).
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 482ff2cd..ed83f852 100644
+index 482ff2cd..30d41b97 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
-@@ -2574,3 +2574,130 @@ HARD (three runs, two lots): real depth does hold eaves and rakes from below, an
+@@ -2574,3 +2574,154 @@ HARD (three runs, two lots): real depth does hold eaves and rakes from below, an
  WHAT IT DOES NOT HOLD: most of a roof. 12 to 28 ft of the 162 to 251 ft of building wall the walks hold have an edge over them. WHY NOT, of the columns whose building ends in the picture: no depth on the building 31 to 39%, no depth at the edge 15 to 31%, too far 9 to 11%; and on the old walks as many columns again where the building runs out of the picture. Of the edge points, 31 to 47% stand in lines of under four photos.
  THE EDGE POINTS STAND BY THE NAME'S TURN (83 to 93%), not by the depth's jump: the labeller says where the building ends, the depth says how far off that is. So the names are worth asking where the depth is silent, once a line's place is known.
  STANDS TILL: a doubt of 3 in is the tool's own floor; the place against an error all photos share is told by one gutter of 3 to 4 ft on the second lot and by nothing on the first. No STOP is written for this depth. The owner sees the pictures next (edges.html, tool=undersides).
@@ -131,7 +131,7 @@ index 482ff2cd..ed83f852 100644
 +
 +#### (7) AS BUILT (2026-12-28, the same day; made-up woods only, no real photo read; no number of (2) to (4) was moved)
 +FILES: scan/tools/trunk_vote.py (the finder, steps 2 to 5), trunk_stripes.py (the walks, the names, (3), (4), (5), the drawings, the self-test), trunk_woods.py (the woods); the page's words for upright things fit this tool and trunk_blind.py alike (scan/public/edges-tools.js).
-+ONE CONDITION OF (6) DOES NOT HOLD, AND THE SELF-TEST SAYS SO: IT ENDS RED, AND THE BENCH THEN READS NOTHING. It is left so, for the core session to settle before a real photo is read. As run, the bent lens, the names and the slope from the walks' own ground all in:
++ONE CONDITION OF (6) DID NOT HOLD HERE, with a newer picture library than the bench's: the self-test ended red, and the bench would then read nothing. With the bench's own library it holds, by one draw's luck: (8) has it, and what is the core session's to settle. As run here, the bent lens, the names and the slope from the walks' own ground all in:
 +| wood | bar | finds / on a stem | trunks | places | shown / moved | word | asked in (6) |
 +|---|---|---|---|---|---|---|---|
 +| 12 ft, fresh | 30 | 18 / 16 | 14 of 48 | 18 | 75 / 12% | GO, TRUNKS | holds |
@@ -158,6 +158,30 @@ index 482ff2cd..ed83f852 100644
 +  9. A walk the graph has no place for is VOID and named, and the run goes on (the first lot has five such). A lot of fewer than two laid walks is VOID.
 +  10. A box is drawn where the photos taken with that one put the thing, up to 9 in from where all of them do, from the walks' ground to 7 ft over it; green: a walk that had no part in it shows it. It takes the place of a drawing trunk_blind.py left on the same walk.
 +NOT TRIED: a real photo, a real label grid, four processes on the bench's own machine (its picture library is an older one: an edge near its threshold may fall the other way), the time of a real lot. Timed here, one core of a busy machine: 1,029 photos of four walks, all the votes, 3 to 4 minutes; the self-test some 30.
++
++#### (8) CHECKED AND MENDED BY ANOTHER HAND (2026-12-28, later; made-up woods only, no real photo read; no number of (2) to (4) was moved)
++MENDED:
++  - A FIND OF THE OTHER WALKS WAS TOLD IF IT STOOD WITHIN 20 FT OF A PHOTO OF ANY WALK, the one left out with them. Now of the walks that found it, as the prototype had it. (The steep wood is what it was.)
++  - Each vote handed every photo and its names back to the first process, some 40 MB a time at a real size: only the finds and their claims now. Maps are held 3 GB at once at the most, so a wide lot is slower and not dead.
++  - A walk whose photos are there but cannot be read was not counted VOID, and with one walk left the rule was asked all the same: now VOID.
++  - One printed line could be longer than the 890 letters a log line keeps, and lost its end: it is two lines. The bench prints every wood of the self-test, pass or fail, and not the last line alone. The kept file's moved places were in feet among metres.
++TRIED ON FILES OF MY OWN, AND SOUND: two walks unlike in turn, shift, size (3% less, 4% more) and height, one with every picture kept lying on its side, three pictures torn, a third walk without a laying. Places of the photos and their turns came back to the last figure; 521 of 542 stripes the same from the lying pictures; names alike; the third walk VOID and named; no photo's name, no place and no nan in what is printed. Of the finds with the same score or more, the eight strongest came again within 1 in. Two processes, and one map at a time, give what one process gives.
++THE CONDITION "10 TRUNKS OF 52" (HARD, of made-up woods):
++  - WITH THE BENCH'S OWN PICTURE LIBRARY (opencv 4.10; here 5.1) THE WHOLE SELF-TEST ENDS GREEN, 29 minutes of one core: 12 ft 15 of 48 trunks, 17 of 19 finds on a stem; 8 ft 19 of 97, 23 of 23; ground 3 in 10 TEN of 52, 13 of 14, bar 25; the line no finds; shrubs GO, UPRIGHTS; the fence NOT TOLD. So the bench would read the real photos as this stands.
++  - IT IS GREEN BY A DRAW'S LUCK. Each null drawn ten times over on four steep woods (three of them never looked at before) and one 12 ft wood:
++    | wood | finds / on a stem / trunks at 20 | at 25 | at 30 | the bar, by one draw at a time | by the mean of five, twice |
++    |---|---|---|---|---|---|
++    | steep, the test's | 23 / 19 / 14 of 52 | 15 / 13 / 10 | 9 / 8 / 6 | 25 seven times, 30 three | 25, 25 |
++    | steep, fresh | 21 / 20 / 14 of 45 | 13 / 13 / 9 | 8 / 8 / 4 | 25 six, 30 three, 40 one | 30, 30 |
++    | steep, fresh | 18 / 14 / 11 of 51 | 14 / 12 / 9 | 11 / 10 / 8 | 25 seven, 30 three | 25, 25 |
++    | steep, fresh | 20 / 18 / 14 of 46 | 13 / 13 / 9 | 9 / 9 / 6 | 25 one, 30 five, 35 four | 30, 30 |
++    | 12 ft, the test's | 24 / 20 / 16 of 48 | 19 / 17 / 15 | 18 / 16 / 14 | 25 one, 30 seven, 35 two | 30, 30 |
++  - With the bench's library the test's own wood gave, one draw at a time, 25, 25, 30, 30, 35, 25, 25, 35, 30, 20 (it holds in five of ten), and by the mean of five 30 and 25; the first fresh one 25 to 40, and 30, 30.
++  - So one draw moves the bar by a step or two, and the finds with it by a third or a half. The mean of five is steadier (the same bar both times in six of seven), and does not settle the condition: at 25 the test's wood has 14 finds, so 1.4 are allowed, and chance gives 1.2. And on a lot as steep as this the finder finds 1 trunk in 5 at 25 and 1 in 10 to 1 in 6 at 30, whatever the draw: "10 of 52" is about the most to hope for there, and no mark of a sound build. (That the band follows the ground is borne out by the score alone: 14 trunks at 20 here, 14 in the prototype.)
++  - THE WHOLE SELF-TEST WITH FIVE DRAWS, the bench's library: 12 ft the same finds; 8 ft bar 25, 28 of 29 on a stem, 23 trunks; the line no finds; shrubs GO, UPRIGHTS; ground 3 in 10 bar 30, SIX TRUNKS: RED.
++  - THE CORE SESSION'S TO SETTLE, and neither is done here. (a) Whether green by luck is enough: as it stands the bench goes on to the real photos. (b) DRAWS in trunk_vote.py: 1, as the text of (2) has it, or 5, each null's count then the mean of its draws against the same tenth. It is built and tried and moves no bar; without it a real lot's finds hang on one draw. But with 5 the condition is red, and would have to say what it is to show: that the band follows the ground, which the score alone says (10 trunks at 20: 14 and 16 here by the two libraries, 14, 11 and 14 on the fresh woods).
++COST, timed on 3,500 photos of five walks (one core of a shared machine): a vote 77 s, the maps of five walks 71 s, 0.6 GB. One draw: 19 votes, some 30 minutes of one core; five draws: 67 votes, some 100, so 30 to 40 on the bench's four (a guess), inside the 150 it is given.
++LEFT: a real photo and a real label grid; the page in a browser. Two walks alone seldom come to 8 places, for each is then asked of what one walk finds by itself: NOT TOLD is to be looked for there.
 diff --git a/scan/public/edges-tools.js b/scan/public/edges-tools.js
 index 675cc001..59f4531c 100644
 --- a/scan/public/edges-tools.js
