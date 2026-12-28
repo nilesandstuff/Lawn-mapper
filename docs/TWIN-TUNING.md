@@ -2310,6 +2310,21 @@ photos without it. The finder keeps an untrued photo all the same, as good to 2.
 SO STEP B IS RUN AFTER ALL (written before it is run). By 6.82 as it is built, lens=bend, no number moved, rules 1, 2 and 3 as they stand, the walls moved and the marks as the check on it; T4's and T9's misses go with its word. Second lot the six with N, which was walked for this (map nv1, graph ln1, stands=N, clean c2, tie tln, evidence s19); first lot its ten (u11, ly5). What it may tell: a PASS is a pass. A FAIL OR THIN IS NOT "THE AR CANNOT FIND ROOF EDGES": this tool looks only over walls the walks hold 6.5 ft tall, by lines in photos shrunk to 288 x 640, one wall at a time;
 the way over the whole yard without a wall (design 1), the edge of the underside ARCore's depth gives, and the depth's own step at the edge have not been tried, and are next.
 AND THE OWNER, THE SAME MORNING, of the eaves' undersides the phone sees: "you said something about not seeing a roof but instead seeing eaves under the roof... I mean... That's exactly what we need." So that comes first: where an eave's underside, gutter or fascia ends, by the phone's own depth, is the roof's edge. The map has turned ARCore's undersides into "square feet under a ceiling" and never asked for their edge. To be 6.84.
+STEP B, RESULT (eb2 52264625776, eb1 52264694411, 2026-12-28; about a minute and a half each; HARD): BOTH LOTS FAIL BY THE RULE, AND FOR TOO LITTLE FOUND MORE THAN FOR WRONG THINGS FOUND.
+| | second lot, six walks | N alone | the five without N | first lot, 5 walks laid of 10 |
+|---|---|---|---|---|
+| building wall held / asked / could be told, ft | 251 / 172 / 166 | 251 / 153 / 143 | 251 / 156 / 152 | 162 / 108 / 101 |
+| edge placed, ft | 30 | 3 | 30 | 12 |
+| the same walls moved, mean, ft | 5.8 | 2.8 | 3.0 | 0.0 |
+| marks on the wall's own face, by runs of wall | 7 of 46 | 3 of 41 | 5 of 41 | 1 of 29 |
+| sure, not borne out / height only, ft | 49 / 15 | 38 / 4 | 26 / 18 | 25 / 19 |
+| lines told as "another thing's edge" (counted in lines, not feet) | 128 | 60 | 68 | 143 |
+| two walks on one run | 1 pair: 3.3 in high, 12 in out | - | - | 1 pair: 2.0 in, 5.0 in |
+| off the lidar's roof edge, a loose check, 50 / 80%, in | 3.7 / 5.9 high, 7.2 / 19.4 out | - | - | 4.9 / 5.9, 7.7 / 10.7 |
+Failed by: second lot, marks (more than 1 run in 10); N alone and the first lot, under 15 ft where 80 ft could be told. Rules 2 and 3 NOT TOLD (one pair; one gutter).
+WHAT IT SAYS: what little is placed lies in height within 6 in of the lidar's edge at 80%, and on the first lot nothing at all was told on moved walls. So a line it places there is mostly real; it places one in six to one in eight of what the cameras' standing would allow. N, walked for roof edges, gave 3 ft.
+WHAT IT DOES NOT SAY: where the rest are lost. The log has no count of it: no line in the photos, a line in too few of them, "past it" not told, not sure how far out, not borne out, or put aside as another thing's edge. And nobody has seen one of these lines on a real photo. Both are done next, before any other number is tried: the losses counted step by step, and the lines DRAWN ON THE WALKS' OWN PHOTOS on a private page.
+No number of this tool is changed on these lots for a better score; the counting changes nothing it tells.
 
 ### 6.83 Tree trunks from the walks: does the phone's depth hold a trunk at all? (written 2026-12-28 BEFORE IT IS BUILT OR RUN; bench task `trunks`, scan/tools/trunk_probe.py; no live step reads it)
 
