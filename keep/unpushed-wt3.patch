@@ -24,7 +24,7 @@ index dd07e2f9..c5069d80 100644
  - closingOf (a walk that did not come back to itself): the walk against itself.
  - F1 as told ("walls and decks skipped"): true, but inside a lidar roof the column is solid already; the loss is the height over it (row 4).
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 482ff2cd..a432a0fe 100644
+index 482ff2cd..ff7c3108 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -2574,3 +2574,146 @@ HARD (three runs, two lots): real depth does hold eaves and rakes from below, an
@@ -172,7 +172,7 @@ index 482ff2cd..a432a0fe 100644
 +- A deck's foot is asked of B's nulls too. A deck's line takes its feet of the wall, so an eave over a deck may be missed. On the made-up deck two walks never agreed on its foot; the test shows the telling apart with all photos given twice over: 51 ft of foot found, all told apart.
 +- "Walls two walks could ask" is by foot, at the wall's known top. (3)'s 80 ft is held against that.
 +- A walk with no mended depth has no line, and its photos' names speak. An old walk whose names were not made by the yard labeller has none that lie on the picture, and is silent.
-+SELF-TEST, 9 minutes or so: 4 walks 152 ft right, 0 wrong, kinked 1%, lines moved 1%, photos 7%, hidden third 60 of 64; B 26 right, 0 wrong; jog 79 right, 7 wrong, BETWEEN; the deck 0 of its foot counted; hedges 0; the whole run on files; a walk without depth; no names at all: VOID, and no STOP.
++SELF-TEST, 9 minutes (550 s on 4 cores): 4 walks 152 ft right, 0 wrong, kinked 1%, lines moved 1%, photos 7%, hidden third 60 of 64; B 26 right, 0 wrong; jog 79 right, 7 wrong, BETWEEN; the deck 0 of its foot counted; hedges 0; the whole run on files; a walk without depth; no names at all: VOID, and no STOP.
 +NOT KNOWN TILL A REAL RUN: how the labeller's edge wanders; what it costs on ten walks (reckoned from the yards: 10 to 40 minutes with the nulls); whether B can ask enough (in 6.84's file test no look at the wall climbs 1 in 2, and B is NOT TOLD there).
 diff --git a/scan/public/edges-tools.js b/scan/public/edges-tools.js
 index 675cc001..e2f29b17 100644
@@ -413,7 +413,7 @@ index 9e4b6d70..74a976ae 100644
  
  
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 6914cf4e..f8aede4f 100755
+index 6914cf4e..9fae8258 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -38,6 +38,8 @@
@@ -421,7 +421,7 @@ index 6914cf4e..f8aede4f 100755
  #                         At the end what it kept is DRAWN on each walk's own photos (eave_look.py): twins/<walk>/edgelook-undersides.json, private, beside the photos; the page /edges.html shows it. With stands= that walk's alone is put: the others are the lot's own run's to draw. A drawing that fails ends the run red and loses nothing: the kept file is put first
  #   tune-measure.sh undersides draw=<run>    that alone, for a run already kept, a minute: its file fetched, drawn and put beside the photos of every walk in it, or of those named in walks alone (for a run of stands=<walk>: name that walk, or the lot's own drawing of the others is written over); nothing is searched, judged or kept anew
 +#   tune-measure.sh undersides carry=yes made=.. graph=.. [the words above]    WHOLE ROOF EDGES (eave_carry.py; the rule, frozen: docs/TWIN-TUNING.md 6.85): the same search once more, and its lines carried on by where the building's NAME ends in photos that need no distance there (A); and edges over held walls by names alone, two walks each by itself (B).
-+#                         Kept as eave-carry-<run>.json (private), drawn as twins/<walk>/edgelook-carry.json beside 6.84's own drawing, which stays. Its self-test first, some 8 minutes; selftest=no leaves it out. An hour or two: out of time is NOT TOLD. undersides carry=yes draw=<run> draws a kept one again
++#                         Kept as eave-carry-<run>.json (private), drawn as twins/<walk>/edgelook-carry.json beside 6.84's own drawing, which stays. Its self-test first, some 9 minutes; selftest=no leaves it out. An hour or two: out of time is NOT TOLD. undersides carry=yes draw=<run> draws a kept one again
  #   tune-measure.sh onphoto made=<map> [selftest=yes]    can the walks' own picture from above be laid on the aerial photo without a hand (on_photo.py; docs/TWIN-TUNING.md 6.74, its rule)? From 40 planted moves, on the photo the map was
  #                         traced on and on each NAIP, judged by the corners' laying the made map stands in (a map made with graph=<run> stands as that laying has it). It takes no number to turn: the rule was written first. Then the same photo 75 ft away, where nothing is right. pack= has to be a walk of the same lot as made= (the photos are asked for by its map). Kept as onphoto-<run>.json (private: it says how the lot lies)
  #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
@@ -453,7 +453,7 @@ index 6914cf4e..f8aede4f 100755
    node scan/tools/tune-r2.mjs get got "maps-$MADE.tar" > /dev/null && tar -xf "got/maps-$MADE.tar" && [ -f "maps-$MADE/structures.json" ] && [ -f "maps-$MADE/lidar-built.json" ] || { echo "not made yet, or without its walls: $MADE"; exit 1; }; rm -f "got/maps-$MADE.tar"
    if [ -n "$CLEAN" ]; then node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; W+=(--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json"); fi
    npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true; node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1; rm -rf grid; node scan/tools/tune-score.mjs grid grid raw 2>&1 | cut -c1-890      # (the lidar's roofs by their planes: a loose check beside the edges)
-@@ -538,9 +541,9 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+@@ -538,9 +541,10 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
    done
    bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
    echo "=============================================================="
@@ -462,13 +462,14 @@ index 6914cf4e..f8aede4f 100755
 -  [ "$SEEN" = 0 ] || { echo "THE RUN'S OWN RESULT IS KEPT AND ITS WORD ABOVE STANDS; only the drawing is wanting: undersides draw=$RUN"; exit 1; }; exit 0
 +  timeout 7200 python -I -u "scan/tools/$TOOL" run "$KIND-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; DONE=$?; [ -f "$KIND-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
 +  node scan/tools/tune-r2.mjs put "$KIND-$RUN.json" || exit 1; drawn "$KIND-$RUN.json" "$ST"; SEEN=$?; [ "$DONE" = 0 ] || { echo "IT ENDED BEFORE ITS WORD: this lot is NOT TOLD; the edges found till then are kept"; exit 1; }
-+  [ "$SEEN" = 0 ] || { echo "THE RUN'S OWN RESULT IS KEPT AND ITS WORD ABOVE STANDS; only the drawing is wanting: undersides ${CARRY:+carry=yes }draw=$RUN"; exit 1; }; exit 0
++  [ "$SEEN" = 0 ] || { echo "THE RUN'S OWN RESULT IS KEPT AND ITS WORD ABOVE STANDS; only the drawing is wanting: undersides ${CARRY:+carry=yes }draw=$RUN"; exit 1; }
++  ! grep -q '"word": "VOID"' "$KIND-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
  fi
  GRAPH=""
  for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
 diff --git a/scan/tools/eave_carry.py b/scan/tools/eave_carry.py
 new file mode 100644
-index 00000000..b0180278
+index 00000000..27253c5a
 --- /dev/null
 +++ b/scan/tools/eave_carry.py
 @@ -0,0 +1,583 @@
@@ -615,19 +616,19 @@ index 00000000..b0180278
 +        for i in np.flatnonzero((q > 0) & (q >= np.minimum(3, .5 * (seen & s.kn).sum(1)))):
 +            s.cov[i] = pieces_on(V.S[i], s.uv[i], s.up[i], seen[i], s.kn & seen[i])
 +
-+    def heard(s, k=None):
-+        """k: all past the known part stands so far beside -> photos by feet: for, against, and for by a piece alone"""
++    def heard(s, k=None, mute=None):
++        """k: all past the known part stands so far beside; mute: (photos, feet) that say nothing -> photos by feet: for, against, and for by a piece alone"""
 +        c, o, cov = s.c, s.o, s.cov
 +        if k is not None:
 +            c1, o1, uv, _ = s.V.see(s.X + k, s.d, s.n); c, o = np.where(s.past, c1, c), np.where(s.past, o1, o); cov = cov & (~s.past | (np.nan_to_num(np.abs(((uv - s.uv) * s.up).sum(-1)), nan=99.) <= TOL) & (c1 > 0))      # (a piece bears the line where it lies on it)
-+        t = c == TURN; y = t & (np.abs(np.nan_to_num(o)) <= TOL); sup = y | cov; return sup, (t & ~y | (c == NONE) | (c == GOES) & s.wit[:, None]) & ~sup, cov & ~y
++        t = c == TURN; y = t & (np.abs(np.nan_to_num(o)) <= TOL); sup = y | cov; out = sup, (t & ~y | (c == NONE) | (c == GOES) & s.wit[:, None]) & ~sup, cov & ~y
++        for v in out if mute is not None else ():
++            v[np.ix_(mute[0], np.isin(s.fs, mute[1]))] = False
++        return out
 +
 +    def carry(s, own, k=None, mute=None, blind=False):
 +        """Steps 5 to 7 -> dict: f the feet put down, ends (how each stopped, up the line and down it), gaps (of f, those bridged), and what was heard. mute: (photos, feet) that say nothing. blind: the self-test's bad tool, 10 ft both ways and no photo asked"""
-+        sup, ag, pieces = s.heard(k); all_ = sup.sum(0).astype(float)
-+        if mute is not None:
-+            q = np.ix_(mute[0], np.isin(s.fs, mute[1])); sup[q] = ag[q] = pieces[q] = False
-+        st, no, F, N, mine = _voices(sup, ag, s.V.walk, s.V.C, own); r = dict(sup=sup, pieces=pieces, F=F, N=N, mine=mine, borne=bool(st[s.kn].mean() >= .5)); kn = np.flatnonzero(s.kn)
++        sup, ag, pieces = s.heard(k, mute); all_ = sup.sum(0).astype(float); st, no, F, N, mine = _voices(sup, ag, s.V.walk, s.V.C, own); r = dict(sup=sup, pieces=pieces, F=F, N=N, mine=mine, borne=bool(st[s.kn].mean() >= .5), known=[int(st[s.kn].sum()), int((no & ~st)[s.kn].sum()), int((~no & ~st)[s.kn].sum())]); kn = np.flatnonzero(s.kn)      # (known: of its known feet, those that stand, that are spoken against, that nobody could tell)
 +        if not r["borne"]:
 +            return dict(r, f=[], ends=["not borne"] * 2, gaps=[])
 +        if blind:
@@ -649,7 +650,7 @@ index 00000000..b0180278
 +            return dict(r, f=sorted(f), ends=ends, gaps=gaps)
 +        got = go(st, no, no)
 +        if got["f"]:                              # step 6: does another place, 1.5 to 4 ft farther in or out, have more photos for it?
-+            three = lambda v: np.convolve(v, np.ones(3), "same"); best = np.max([three(s.heard((0 if k is None else k) + s.n * o * FT)[0].sum(0).astype(float)) for o in ASIDE], 0); beside = (best > 1.25 * three(all_) + 1) & ~s.kn; got = go(st & ~beside, no | beside, no)  # noqa: E731
++            three = lambda v: np.convolve(v, np.ones(3), "same"); best = np.max([three(s.heard((0 if k is None else k) + s.n * o * FT, mute)[0].sum(0).astype(float)) for o in ASIDE], 0); beside = (best > 1.25 * three(all_) + 1) & ~s.kn; got = go(st & ~beside, no | beside, no)  # noqa: E731
 +        return got
 +
 +
@@ -945,7 +946,7 @@ index 00000000..b0180278
 +    if stands:
 +        assert stands in ids, "the walk asked by name is not among the walks"; EV.STANDS.add(stands); cut("THE WORDS BELOW ARE ONE WALK'S, stands=: its own lines and the walls it saw; the photos of all of them speak.")
 +    must = ids.index(stands) if stands else None; got = ED.held(made, [(raw, photos) for raw, photos, _ in walks], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None)
-+    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void = [], {}, [], [], []
++    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void, cap = [], {}, [], [], [], False
 +    for w, (raw, photos, grids) in enumerate(walks):
 +        G, s = EE.read(raw, photos, grids, up.get(raw) or 0., True); G = [p for p in G if p["named"] or p["deep"]]
 +        if not G:
@@ -967,13 +968,13 @@ index 00000000..b0180278
 +            if laid and named:
 +                all_.append((w, named))
 +            if len(D) >= EE.LEAST:
-+                E, X, _, _ = EE.searched(D, ground, EE.Asker(D)); parts.append((w, laid, X)); Es[w, laid] = E, np.array([p["at"] for p in D])
++                E, X, c, _ = EE.searched(D, ground, EE.Asker(D)); cap |= c; parts.append((w, laid, X)); Es[w, laid] = E, np.array([p["at"] for p in D])
 +                if not laid and named:
 +                    apart.append((w, Eyes(named, np.zeros(len(named))), X))
 +    if not all_:
 +        json.dump(dict(v=1, tool="carry", word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No laid photo with names could be read; nothing is said of roof edges."); return "VOID", "VOID"
 +    V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])); F, L = EE.footing(parts); my = np.array([must is None or w == must for w in F["walk"]], bool); roof = F["roof"] & F["laid"]; one = EE.once(F, roof & my); lines_ = [(w, laid, L[i][2]) for i, (w, laid, _) in enumerate(L)]; K = [(w, x) for i, (w, laid, x) in enumerate(lines_) if (roof & my)[F["wall"] == i].any()]; others = [(w, x) for i, (w, laid, x) in enumerate(lines_) if roof[F["wall"] == i].any()]
-+    cut(f"{clock()} ASKED: {len(V.C):,} laid photos with names of {len(all_)} walks. KNOWN LINES, by 6.84's search again: {len(K)}, {sum(len(x['feet']) for _, x in K)} ft of them ({int(one.sum())} ft of roof edge, each foot once).")
++    cut(f"{clock()} ASKED: {len(V.C):,} laid photos with names of {len(all_)} walks. KNOWN LINES, by 6.84's search again: {len(K)}, {sum(len(x['feet']) for _, x in K)} ft of them ({int(one.sum())} ft of roof edge, each foot once)." + (" A CAP ON LINES WAS REACHED in that search: there may be more." if cap else ""))
 +    last = [time.time()]
 +
 +    def on_way(s):
@@ -983,7 +984,7 @@ index 00000000..b0180278
 +    as_line = lambda x, f: dict(x, feet=list(f), P=points(x, f), on=np.zeros(len(f), bool)); C, _ = EE.footing([(w, True, [as_line(x, y["f"])]) for (w, x), y in zip(K, R) if y["f"]]); new = ~same_edge(C, C["roof"], F, roof & my); c1 = EE.once(C, new); r["carried"] = int(c1.sum()); hit = [(w, x, y) for (w, x), y in zip(K, R) if y["f"]]; tag = [(m, f) for m, (_, _, y) in enumerate(hit) for f in y["f"]]  # noqa: E731
 +    keep(out, dict(v=1, tool="carry", word="NOT JUDGED: the run ended before its words", void=void, walks=ids), V, [(w, x, y) for (w, x), y in zip(K, R)], None, [])      # (what was found outlives a judge that fails)
 +    feet = lambda k: int(c1[np.array(k, bool)].sum()) if len(tag) else 0; ys = [hit[m][2] for m, _ in tag]; js = [f - y["z"].fs[0] for (_, f), y in zip(tag, ys)]; gap = [f in y["gaps"] for (_, f), y in zip(tag, ys)]; nam = [(y["sup"][:, j] & ~y["pieces"][:, j]).any() for y, j in zip(ys, js)]; pie = [y["pieces"][:, j].any() for y, j in zip(ys, js)]; mine, F_, N_ = ([int(y[k][j]) for y, j in zip(ys, js)] for k in ("mine", "F", "N")); ends = [e for y in R for e in y["ends"]]; slope = np.abs(C["slope"]) > 1 / 6  # noqa: E731
-+    cut(f"{clock()} A, CARRIED: {r['carried']} ft, each foot once and not 6.84's already ({r['put']} ft put down, one edge by as many walks as have a line on it). Borne: {sum(y['borne'] for y in R)} of the {len(K)} lines, {r['borne']} of {r['known']} known ft; on the others under half the known feet stand by the photos' names. Of the ft carried: bridged {feet(gap)}; by names alone {feet([a and not b for a, b in zip(nam, pie)])}, by pieces of line alone {feet([b and not a for a, b in zip(nam, pie)])}, by both {feet([a and b for a, b in zip(nam, pie)])}; by the own walk's voice alone {feet([m > 0 and f == 1 for m, f in zip(mine, F_)])}, by other walks' alone {feet([m <= 0 and f > 0 for m, f in zip(mine, F_)])}; walks speak against one another on {feet([f > 0 and n > 0 for f, n in zip(F_, N_)])}; a rake (over 1 in 6) {feet(slope)}, level {feet(~slope)}.")
++    cut(f"{clock()} A, CARRIED: {r['carried']} ft, each foot once and not 6.84's already ({r['put']} ft put down, one edge by as many walks as have a line on it). Borne: {sum(y['borne'] for y in R)} of the {len(K)} lines, {r['borne']} of {r['known']} known ft; of the others' known ft {'%d stand, %d are spoken against, at %d nobody could tell' % tuple(np.sum([(0, 0, 0)] + [y['known'] for y in R if not y['borne']], 0))}. Of the ft carried: bridged {feet(gap)}; by names alone {feet([a and not b for a, b in zip(nam, pie)])}, by pieces of line alone {feet([b and not a for a, b in zip(nam, pie)])}, by both {feet([a and b for a, b in zip(nam, pie)])}; by the own walk's voice alone {feet([m > 0 and f == 1 for m, f in zip(mine, F_)])}, by other walks' alone {feet([m <= 0 and f > 0 for m, f in zip(mine, F_)])}; walks speak against one another on {feet([f > 0 and n > 0 for f, n in zip(F_, N_)])}; a rake (over 1 in 6) {feet(slope)}, level {feet(~slope)}.")
 +    cut("HOW THE ENDS STOPPED (a candidate end, not a measured one): it ends here " + f"{ends.count('end')}, it steps aside (more photos for a line 1.5 to 4 ft farther in or out) {ends.count('aside')}, nobody can tell {ends.count('dark')}, ran the whole {REACH} ft asked {ends.count('reach')}.")
 +    band = lambda v, B: next(i for i, b in enumerate(B) if v <= b); B1, B2 = (5, 10, 1e9), (5, 10, 20, 1e9); n1 = [[0, 0, 0] for _ in B1]; n2 = [0] * 4  # noqa: E731
 +    for (w, x), y in zip(K, R):
