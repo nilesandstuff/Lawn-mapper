@@ -12,50 +12,51 @@ index 9da1d33f..37aa46c6 100644
  #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
  #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 diff --git a/docs/LIDAR-GATES.md b/docs/LIDAR-GATES.md
-index c5069d80..16d79259 100644
+index c5069d80..065415d7 100644
 --- a/docs/LIDAR-GATES.md
 +++ b/docs/LIDAR-GATES.md
 @@ -128,6 +128,7 @@ Letters in the first column are the readers' own (S surfaces, P plants and groun
  - trunk_probe.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.83) reads no lidar: it asks the walks' own depth at places the clean twin or the owner's taps name, and drops, moves and names nothing. trunk_blind.py (the same section, step 2; the bench only) reads none either: what a walk finds by a wall, a deck or a fence is told apart by the photos' names, not dropped, and what another walk looks through is counted, not taken out.
  - eave_edges.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.84), a roof's edge from the phone's own depth, seen from below: the lidar's ground sets the walks' heights on one zero, as in eaves.py, and its roof edge is told beside, in no rule. No edge is found, moved, named or dropped by it, or by the twin. Were the lidar ten years old and wrong there, this would throw away nothing.
  - eave_carry.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.85), those edges carried on by where the building's name ends in the photos, and edges over held walls by names alone: the lidar's ground sets the walks' heights on one zero, as in eaves.py; the made map's solid gives a wall to ask (by names alone) only where the walks saw it themselves; the lidar's roof edge is told beside, in no rule. No edge is found, carried, stopped, moved, named or dropped by it, or by the twin. Were the lidar ten years old and wrong there, this would throw away nothing.
-+- eave_why.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.85 (14)), two questions of a kept run of eave_carry.py: how far its carried feet lie from every edge the lidar's roofs have beside them, and what stops the held walls that have no edge. It tells and judges nothing: no edge, wall or photo is dropped, moved, named or counted out by the lidar, and "the lidar has no edge along it" is a word about the lidar. Wall that stands inside the made map's solid is told beside, and not taken out. Were the lidar ten years old and wrong there, this would throw away nothing.
++- eave_why.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.85 (14)), two questions of a kept run of eave_carry.py: how far its carried feet lie from every edge the lidar's roofs have beside them, and what stops the held walls that have no edge. It tells and judges nothing: no edge, wall or photo is dropped, moved, named or counted out by the lidar, and "the lidar has no edge along it" is a word about the lidar. Wall held twice or standing inside the made map's solid is told beside, and not taken out of any count. Were the lidar ten years old and wrong there, this would throw away nothing.
  - The solve standing down under 15% (tune_thin.py 322): asks whether the photos are of this lot.
  - closingOf (a walk that did not come back to itself): the walk against itself.
  - F1 as told ("walls and decks skipped"): true, but inside a lidar roof the column is solid already; the loss is the height over it (row 4).
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 7d31d30e..d99b4baf 100644
+index 7d31d30e..73b7544d 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
-@@ -2766,3 +2766,50 @@ otherwise; no lidar number may decide it. Its own nulls and the other walks' lin
+@@ -2766,3 +2766,60 @@ otherwise; no lidar number may decide it. Its own nulls and the other walks' lin
  THE SECOND LOT'S MISS IN HEIGHT (7.8 / 15.6 in off another walk's line, where 6 / 12 is asked) is between walks: the hidden thirds are 1.0 / 2.2 high there. The photos' share of moved lines (34%) stands with it: under trees, plants stand past 62 of its 64 ft.
  BY THE RULE: A GO on two of three: its feet may go, with 6.84's, into a step DESIGNED for the map, behind a switch, each with its class, beside the lidar's edge and never over it. B GO on the first lot alone.
  COST: a new walk's own part was 77 s of the free runner's clock (A 17 s with its nulls, B 59 with its), so under a cent. No Modal.
 +
 +#### (14) TWO QUESTIONS OF (13), AND A SMALL THIRD (written 2026-12-28, BEFORE ANY RUN of it)
 +A bench diagnostic: scan/tools/eave_why.py, `undersides carry=yes why=<run>` with that run's own words. It judges nothing. No edge, no rule and no number of (2) to (7) is changed by it, whatever comes out.
-+**FIRST, WHAT THE 59 in CAN BE (HARD, read from the code of the measure; which feet of the lot it is true of is NOT KNOWN till the run).** The check beside the lidar (edges.py beside_roof) looks straight across a line from 5 ft in to 5 ft out, takes the OUTERMOST square where the lidar has a roof, whatever that roof's height, and gives the distance without its side. Where the lidar's roof goes on past 5 ft the outermost square is the last one looked at, and the number is 59 in whatever the truth. So 59 says "the lidar's roof goes on 5 ft or more past this line", not "the line is 59 in out". (13)'s words "lie about 59 in out from the lidar's edge" were too much: if anything the line stands IN from where that roof ends. The heights beside it (37 / 114 in) fit another roof at another height, INFERRED. The same end is near in 6.84's 80% numbers of the second lot. A line 5 ft or more OUT from the lidar's roof gives no number there and is counted "none".
++**FIRST, WHAT THE 59 in CAN BE (HARD, read from the code of the measure; which feet of the lot it is true of is NOT KNOWN till the run).** The check beside the lidar (edges.py beside_roof) looks straight across a line from 5 ft in to 5 ft out, takes the OUTERMOST square where the lidar has a roof, whatever that roof's height, and gives the distance without its side. Where the lidar has a roof 5 ft past the line, the same one or another, the outermost square is the last one looked at, and the number is 59 in whatever the truth. So 59 says "the lidar has a roof 5 ft past this line", not "the line is 59 in out". (At how many feet that roof is the same without a break is printed.) (13)'s words "lie about 59 in out from the lidar's edge" were too much: if anything the line stands IN from where that roof ends. The heights beside it (37 / 114 in) fit another roof at another height, INFERRED. The same end is near in 6.84's 80% numbers of the second lot. A line 5 ft or more OUT from the lidar's roof gives no number there and is counted "none".
 +**QUESTION 1: what are the carried feet that stand there?** Every carried line is told by number, each way by itself: how many feet, slope, height, class, whose voices, the held wall under it, another walk's line by it, what is named past it, a corner passed, and every 3 ft how far it lies from the edge the lidar has nearest it in place AND height, 20 ft in and out. An edge of the lidar's is where its roof ends, or drops by 3 ft from one half-metre square to the next.
 +| what it says of a carried part | when (the numbers) | what it would mean |
 +|---|---|---|
 +| it runs with the lidar's edge | the middle within 24 in out and 36 in high | the 59 was the measure's. Nothing to mend in the edge; the check must take the edge by height |
 +| it runs over or under it | within 24 in out, more than 36 in high | an upper and a lower edge, or a height out of place: Question 3 beside it |
-+| beside it from its start (another edge) | the known part is over 24 in off already, and the carried part within 24 in of that | the line was on that edge by DEPTH before anything was carried. The names carried it true; what it is an edge of is the question (a porch, a lower roof, a roof the lidar has otherwise) |
-+| it leaves it little by little | otherwise, the largest step under half of the whole change | the carrying runs on straight where the roof does not, or its slope is off: a fault of the carrying, for step 5 or the way a line is held |
-+| it leaves it at a step | the largest step over half | a jog in the house, or it ran on along another edge: what step 6 is for |
++| beside it from its start (another edge) | the known part is over 24 in off already, and the carried part within 24 in of that; or the carried part is over 24 in off, and within 20 in (one of the lidar's own squares) of the known part | the line was on that edge by DEPTH before anything was carried. The names carried it true; what it is an edge of is the question (a porch, a lower roof, a roof the lidar has otherwise) |
++| it leaves it little by little | otherwise, the largest change over 2 ft of the line at most half of the largest change there is | the carrying runs on straight where the roof does not, or its slope is off: a fault of the carrying, for step 5 or the way a line is held |
++| it leaves it at a step | that largest change over 2 ft is more than half | a jog in the house, or it ran on along another edge: what step 6 is for |
 +| the lidar has an edge beside it, and none by its known part | as said | not told by the lidar |
 +| the lidar has no edge along it | an edge within 10 ft out and 6 ft high on half of its feet or fewer | the lidar cannot speak of it. It is NOT a word against it: roof edges are where the owner has the lidar weakest (2026-12-25: "ar is good where lidar is weakest, roof edges, and lidar is good where ar is weakest (not near edges)") |
++A part's word is by its MIDDLE: a part that runs with the edge for 20 ft and leaves it over the last 8 is still called "runs with it". So beside every word stands at how many of its feet it is over 24 in off or has no edge by it, and FOOT BY FOOT counts every carried foot once by the same numbers: on the lidar's edge, over or under it, beside it, no edge by it. Where the two disagree the count by foot is the answer.
 +"SO THE 59 IS MADE BY THE MEASURE" is said when the looking ran out at half of the feet or more. "ONE LONG STRETCH" when over half of those feet lie on one edge (lines with 3 ft and more within 2.5 ft of each other are one edge). "Along" or "across" is only a word for under or over 45 degrees to the lidar's nearest edge; it decides nothing.
 +None of these takes a foot out. A lidar ten years old and wrong would make this table say "another edge" or "no edge", and nothing would be lost by it. A step off or a bend is a reason to LOOK at that line on the photos, not to drop it.
 +**QUESTION 2: where is the edge of the rest of the held wall lost?** (The owner, 2026-12-28: "There were plenty of good looks at roof edges. Why can't the AR just find roof edges?") For every foot of held building wall with no edge of any class over it: the FIRST step after which fewer than four photos, or only photos from within 3 ft of one another, are left (B's own four photos and 3 ft; `stands=` asks the new walk's photos first). The order is the order a look passes the tool, so that each foot is told by the earliest thing that would have to change:
 +| | the step | if this is the most of it |
 +|---|---|---|
-+| 1 | no laid photo from outside within 60 ft | nobody was there, or the wall's open side is told wrong (how many feet had photos on the other side is said). A walk, not a rule |
-+| 2 | photos from there, and the wall in none of them | they faced elsewhere |
++| 1 | under four laid photos from outside within 60 ft | nobody was there, or the wall's open side is told wrong (how many feet had photos on the other side is said). A walk, not a rule |
++| 2 | photos from there, and the wall in the picture of under four | they faced elsewhere |
 +| 3 | in the picture, but nothing over 6.5 ft of it | nobody looked up. A line for the app to say while walking |
 +| 4 | the picture ends while building still goes on | the photo cuts off under the top: the same, or stand farther back |
 +| 5 | another thing is named there | what is named is said. Plants: hidden, or the names' fault. "No name" or "other": the names' |
-+| 6 | building goes on to 22 ft | a higher wall, a roof seen behind the edge, or an edge the names cannot see for the roof has the same name. NOT KNOWN which |
++| 6 | building goes on to 22 ft | a higher wall, a roof seen behind the edge, another building before it, or an edge the names cannot see for the roof has the same name. NOT KNOWN which |
 +| 7 | no clear end of the name | the names' own raggedness |
 +| 8 | the name ends, all looks too low (under 1 in 2) | step (3)'s bar on B; asks for a nearer stand |
 +| 9 | enough photos by all walks together, not by any one | the walks' photos together could be asked, which B does not do |
@@ -65,17 +66,26 @@ index 7d31d30e..d99b4baf 100644
 +| 14 | one walk alone has a line | as 10, later |
 +| 15 | two walks have lines that disagree | by how much is said: walks out of place, or two edges |
 +| 16 | two agree, told elsewhere or as a deck's foot | a matter of counting |
-+Steps 1 to 4 are what was looked at, 5 to 8 what the names say there, 9 to 16 what the rule does with it. Beside it: the same by how high the wall is held (to 8, 10, 13 ft, over), and by how many photos' pictures hold the place over it (0, to 3, 15, 50, over); and how much of it lies in line with a known edge that stopped before it.
-+WALLS WITH NO ROOF EDGE OF THEIR OWN are told beside and not taken out first, for nobody knows them surely: HELD TWICE (another piece within 2.5 ft facing the other way, or 2.5 to 5 ft off facing the same way) and INSIDE ANOTHER OUTLINE (the made map's solid stands 3 and 5 ft out before it). What is left is "at the most" the wall with an edge to find. A gable's wall or a wall under a higher roof cannot be told from this: NOT KNOWN.
-+**QUESTION 3: the second lot's miss in height.** Every pair of walks with a line by each other's measured line within 3 ft: the signed middle and the spread. Then each walk's own height by least squares over the pairs of lines, and each pair judged by the heights the OTHER pairs give. Left at the middle half or less of what it was: WALKS OUT OF PLACE IN HEIGHT, and the mend is in the laying (6.84's zero, eaves.py), not in the edges. More than three quarters left: SCATTER, not a walk's height. Between: SOME OF EACH. Under 15 ft that another pair can judge: NOT TOLD, and the table of pairs is all there is.
-+HOW IT IS BUILT. The kept file of a run holds neither the walls, the voices nor the photos, so the search is run once more with the same words (eave_carry.run has an ear, `tell`, that is handed what it holds when it is done) and says whether what comes out is what that run kept, piece by piece. If it is not, it says so in capitals, and what follows is of the new search. It writes eave-why-<run>.json (private: it holds places) and nothing else: no drawing, and not the kept run's own file. The log holds no place.
-+MADE-UP YARDS, each told right (the numbers above were not moved for them):
-+- One true eave carried on 34 ft, beside six lidars: its edge there; 5 ft in all along ("beside it from its start"); bending away ("little by little"); jogging 6 ft ("at a step"); the same edge with a lower roof going on before it (the old measure gives 59 at every foot, "MADE BY THE MEASURE, ONE LONG STRETCH, the line stands OVER it", and by place and height "it runs with the lidar's edge"); ending ("no edge along it").
-+- One wall of 20 ft: nobody before it; nobody turned to it; nobody looked up; the photo cut off; behind a hedge; building on up to 22 ft; from too far; three photos; one walk; two walks 2.5 ft apart in height; found; held twice; inside another outline.
-+- Two walks 8 in apart in height: +8.1 in, spread 1.6, "WALKS OUT OF PLACE"; two that only scatter by 8 in: "SCATTER".
++A step is called the most of it at half of the lost feet or more; under that it is said that no one step takes half, and the list is the answer. BY KIND: steps 1 to 4 are how it was looked at, 5 to 7 what the names say there, 8 looks too low, 9 to 16 what the rule and the search do with it. The sum of 9 to 16 is what bears on the owner's words above: feet with four good looks (as this rule counts them) and no edge. If it is half of the lost feet or more, the looks were there and the tool misses them; if 1 to 4 and 8 are, the looks were not there from where this rule can use them; if 5 to 7 are, the names are what stands between.
++THE ORDER CAN HIDE A CAUSE: where forty photos are cut off and a hedge takes the third of the last six, the foot goes to the hedge. So beside the order stands, WITHOUT THE ORDER, what most of the photos with the wall in their picture have at each foot. Where a step leads the one count and not the other, neither is told as THE cause.
++A NAME THAT ENDS UNDER THE WALL'S OWN HELD TOP (by over a foot) is no roof's edge: a bough or a thing before it, or a false name. Its share is said at steps 8 to 16, for such looks pass as "the name ends there". "Too low" and "climbs" are asked of the place where the name ends; (13)'s "two walks could ask" (123, 31 and 84 ft) asks them of the wall's held top, so more feet may pass here.
++Beside it: the same by how high the wall is held (to 8, 10, 13 ft, over), and by how many photos' pictures hold the place over it (0, to 3, 15, 50, over); and how much of it lies in line with a known edge that stopped before it.
++WALLS WITH NO ROOF EDGE OF THEIR OWN are told beside and not taken out first, for nobody knows them surely: HELD TWICE (another piece within 2.5 ft facing the other way, or 2.5 to 5 ft off facing the same way) and INSIDE ANOTHER OUTLINE (the made map's solid stands 3 and 5 ft out before it). Such a wall may have an edge of its own all the same (how many of them do is said, and an old lidar's solid is no proof), so what is left is not "all there is to find". A gable's wall or a wall under a higher roof cannot be told from this: NOT KNOWN.
++**QUESTION 3: the second lot's miss in height.** First (13)'s own number again, over the carried feet; and how many of those feet lie by a line that runs ACROSS them (over 45 degrees: a rake by the end of an eave), where the height off is the corner's and not a walk's: these are told and left out of the rest. If the number falls to 6 / 12 in without them, the miss was corners. Then every pair of walks with a line by each other's measured line within 3 ft, each foot once: the signed middle and the spread. Then each walk's own height by least squares over the pairs of lines, and each pair judged by the heights that pairs ON OTHER EDGES give (lines by one another, or in one line, are one edge: on one eave alone a gutter that one walk sees and a soffit that the other sees look just like a walk out of place). Left at the middle half or less of what it was: WALKS OUT OF PLACE IN HEIGHT, and the mend is in the laying (6.84's zero, eaves.py), not in the edges. More than three quarters left: SCATTER, not a walk's height. Between: SOME OF EACH. Under 15 ft that a pair on another edge can judge: NOT TOLD, and the table of pairs is all there is. The carried feet have the same word by themselves where they are 15 ft; the miss of (13) is of THEM, so where the two words differ theirs is the answer.
++HOW IT IS BUILT. The kept file of a run holds neither the walls, the voices nor the photos, so the search is run once more with the same words (eave_carry.run has an ear, `tell`, that is handed what it holds when it is done) and says whether what comes out is what that run kept, piece by piece (within an inch, for another machine's last figures). If it is not, it says so in capitals, and what follows is of the new search. It writes eave-why-<run>.json (private: it holds places) and nothing else: no drawing, and not the kept run's own file. The log holds no place.
++MADE-UP YARDS, each told right (what was changed after the first ones, before any real run, is said under CHECKED AND MENDED):
++- One true eave carried on 34 ft, beside seven lidars: its edge there; 5 ft in all along ("beside it from its start"); bending away ("little by little"); jogging 6 ft ("at a step"); jogging near its end ("runs with it", and its last feet counted by foot as beside it); the same edge with a lower roof going on before it (the old measure gives 59 at every foot, "MADE BY THE MEASURE, ONE LONG STRETCH, the line stands OVER it", and by place and height "it runs with the lidar's edge"); ending ("no edge along it").
++- One wall of 20 ft: nobody before it; nobody turned to it; nobody looked up; the photo cut off; behind a hedge; building on up to 22 ft; from too far; three photos; one walk; two walks 2.5 ft apart in height; found; held twice; inside another outline; most photos cut off and the last ones behind a hedge; a bough across it.
++- Two walks 8 in apart in height: +8.1 in, spread 1.6, "WALKS OUT OF PLACE"; two that only scatter by 8 in: "SCATTER"; 8 in apart on one eave alone: NOT TOLD; a rake by an eave's end: a corner.
 +- The whole run on files: the same search, place for place; another kept file told as not the same; a run with nothing to ask is VOID and ends red.
 +Without the word nothing changes: eave_carry.py before and after gives the same log and the same file, byte for byte, on made-up files; and `undersides`, with and without carry=yes and draw=, makes the same calls as before.
-+WHAT IT CANNOT TELL: whether an edge the lidar lacks is true (another walk's line and the photos can); how long the names' own mistakes are; a wall no roof edge belongs to, surely. Question 2's "first step" is a count of photos and not a proof that the edge would be found if that step were mended: the next step may stop it too.
++WHAT IT CANNOT TELL: whether an edge the lidar lacks is true (another walk's line and the photos can); how long the names' own mistakes are; a wall no roof edge belongs to, surely. Question 2's "first step" is a count of photos and not a proof that the edge would be found if that step were mended: the next step may stop it too. A building or a shed that stands before the wall has the wall's own name, so its end may be taken for the wall's. And it follows B's way, by names; why the depth gave no line there is 6.84's own table.
++CHECKED AND MENDED BEFORE ANY RUN (2026-12-28, by another hand; made-up data only; no number of (2) to (7) touched):
++- A line 2 ft beside the lidar's edge all along was called "leaves it at a step" in 23 of 60 lays of the house, for the lidar's half-metre squares: now a change of one square is none, and a step is asked over 2 ft of line. A jog over the last 8 of 22 ft was called "runs with it" and nothing said so: now it is counted by foot.
++- The order of Question 2 could hide a cause, and a bough across a wall passed as the end of the name: now both are said beside it. "At the most some N ft have an edge to find" took walls out by the made map's solid, which is the lidar's too: now nothing is taken out.
++- Question 3 counted known feet and pairs of lines twice (12 pairs where 6 are), let two pairs on one eave prove each other, and took a corner's height for a walk's. On the made-up files 8 of 138 ft were corners, 4.2 / 8.2 in high where the rest were 1.0.
++- "Not the same as that run kept" was said for a last figure's difference: now an inch is let pass.
++- The old measure was tried against this one's copy of it on 40 roofs lying every way with holes in them: the same numbers. The whole of tune-measure.sh was run with the real tools on made-up files in the bucket's place: carry=yes, then why= of it, gives "the same search", the same 74 ft and 1.0 / 1.2 in, 36 ft and 34, and 12 / 12 in; a run cut off, a run not kept, why= without carry=yes, and a VOID one end red. lot=first said wrongly of a run is NOT caught, if the same edges come out: the words are the sender's to get right.
 +COST: some 2 to 3 minutes of the free runner for its self-test and 3 for the search and the telling, after the reading. No Modal.
 +THE WORDS (task undersides; walks and pack as each run of (13) had them): ecn `carry=yes why=ecn made=nv1 graph=ln1 clean=c2 tie=tln stands=1798409126535`; ec2 `carry=yes why=ec2 made=v12 graph=g9a clean=c2 tie=tg9a`; ec1 `carry=yes why=ec1 made=u11 graph=ly5 lot=first`.
 diff --git a/scan/tools/eave_carry.py b/scan/tools/eave_carry.py
@@ -152,10 +162,10 @@ index 9fae8258..f94896e1 100755
  fi
 diff --git a/scan/tools/eave_why.py b/scan/tools/eave_why.py
 new file mode 100644
-index 00000000..66804c35
+index 00000000..a90dc788
 --- /dev/null
 +++ b/scan/tools/eave_why.py
-@@ -0,0 +1,471 @@
+@@ -0,0 +1,472 @@
 +#!/usr/bin/env python3
 +"""
 +TWO QUESTIONS OF WHOLE ROOF EDGES, AND A SMALL THIRD (core session, 2026-12-28; docs/TWIN-TUNING.md 6.85 (14), which says before any run what each answer means). A bench diagnostic: it judges nothing, and no edge, rule or number of 6.85 is changed by it.
@@ -192,7 +202,7 @@ index 00000000..66804c35
 +# 2
 +LOW, TOP, FOUR, APART = 6.5 * FT, 22 * FT, 4, 3 * FT           # the place of an edge over the ground and the photos it wants, as 6.85 (3) has them
 +LOOKS = ("not from outside within 60 ft", "the wall is not in the picture, or only what is over it", "in the picture only under 6.5 ft", "building to the picture's end: cut off", "another name stands there", "building goes on to 22 ft and past", "no clear end", "the name ends there")
-+CAUSES = ("no laid photo from outside within 60 ft", "photos from there, and the wall is in none of them", "in the picture, but nothing over 6.5 ft of it (nobody looked up)", "seen, and the picture ends while building still goes on (cut off at the top)", "another thing is named where the wall and its edge should be", "building goes on to 22 ft: a higher wall, a roof behind, or another building before it (NOT KNOWN which)", "seen, and no clear end of the name", "the name ends, but all looks are too low (under 1 in 2)",
++CAUSES = ("under four laid photos from outside within 60 ft", "photos from there, and the wall is in the picture of under four", "in the picture, but nothing over 6.5 ft of it (nobody looked up)", "seen, and the picture ends while building still goes on (cut off at the top)", "another thing is named where the wall and its edge should be", "building goes on to 22 ft: a higher wall, a roof behind, or another building before it (NOT KNOWN which)", "seen, and no clear end of the name", "the name ends, but all looks are too low (under 1 in 2)",
 +          "no walk by itself has four such looks", "one walk alone has four such looks", "a piece of wall under 3 ft, never asked", "two walks looked, and neither has a line in its looks", "two walks looked, and the best line is 4 ft (5 asked)", "one walk alone has a line", "two walks have lines that do not agree", "two walks agree, told elsewhere or as a deck's foot")
 +SHORT = ("nobody outside it", "not in any picture", "nobody looked up", "cut off", "another thing named", "building to 22 ft", "no clear end", "looks too low", "too few by any one walk", "one walk alone", "a piece under 3 ft", "no line", "a line of 4 ft", "one walk's line alone", "lines disagree", "told elsewhere")
 +say, pc = EE.say, EE.pc
@@ -522,7 +532,8 @@ index 00000000..66804c35
 +def answer_2(r, cut):
 +    if not r:
 +        cut("2. NOT TOLD: no building wall is held."); return
-+    w = sorted(r["why"].items(), key=lambda q: -q[1]); n = r["held"] - r["edge"]; cut(f"2. OF {r['held']} FT OF HELD WALL {r['edge']} have an edge; {r['twice']} are held twice and {r['inside']} more stand inside another outline (whether those have one of their own is NOT KNOWN); of the {r['own']} ft that are neither, {r['own_edge']} have one. The {n} ft are lost first to: " + "; ".join(f"{a} {b} ft ({pc(b, n)})" for a, b in w[:5]) + ".")
++    w = sorted(r["why"].items(), key=lambda q: -q[1]); n = r["held"] - r["edge"]; cut(f"2. OF {r['held']} FT OF HELD WALL {r['edge']} have an edge; {r['twice']} are held twice and {r['inside']} more stand inside another outline (whether those have one of their own is NOT KNOWN); of the {r['own']} ft that are neither, {r['own_edge']} have one. The {n} ft without one are lost first to: " + "; ".join(f"{a} {b} ft ({pc(b, n)})" for a, b in w[:5]) + ". " + ("" if not w else f"BY THE ORDER, {w[0][0].split(',')[0].split(':')[0].upper()} IS THE MOST OF IT." if w[0][1] * 2 >= n else "NO ONE STEP TAKES HALF OF IT."))
++    g = [sum(r["why"].get(c, 0) for c in CAUSES[a:b]) for a, b in ((0, 4), (4, 7), (7, 8), (8, 16))]; cut(f"   BY KIND: how it was looked at (steps 1 to 4) {g[0]} ft, what the names say there (5 to 7) {g[1]}, looks too low (8) {g[2]}, and AT {g[3]} FT THERE WERE FOUR GOOD LOOKS AND NO EDGE CAME OF THEM (9 to 16: the rule and the search).")
 +
 +
 +# ---------------------------------------------------------------- 3. the height between walks
@@ -547,8 +558,8 @@ index 00000000..66804c35
 +        return {}
 +    H = np.array([o[5] for o in O]); D = np.array([o[3] for o in O]); A = [tuple(sorted(o[:2])) for o in O]; sg = np.array([1 if o[0] < o[1] else -1 for o in O]); L = [o[2] for o in O]
 +    cut("   BY HOW FAR PAST THE KNOWN PART (50 / 80%, high): " + "; ".join(f"{n} {show(H[k])} at {int(k.sum())} ft" for n, k in (("known feet themselves", D == 0), ("1 to 5 ft", (D > 0) & (D <= 5)), ("6 to 10 ft", (D > 5) & (D <= 10)), ("over 10 ft", D > 10)) if k.any()) + ".")
-+    edge = {v: v for l in L for v in l}          # (lines that stand by one another are one edge, whoever saw it: such pairs may not judge each other)
-+    for a, b in L:
++    edge = {v: v for l in L for v in l}; of = {id(x): x for _, x in (*S["K"], *S["others"]) if id(x) in edge}; on = lambda a, b: (np.linalg.norm(np.cross(EC.points(of[a], of[a]["feet"]) - of[b]["a"], of[b]["d"]), axis=1) < 2.5 * FT).all()  # noqa: E731
++    for a, b in {*L, *((a, b) for a in edge for b in edge if a != b and on(a, b))}:      # (lines by one another, or in one line with one another, are one edge, whoever saw it: such pairs may not judge each other)
 +        i, j = edge[a], edge[b]; edge = {q: min(i, j) if e in (i, j) else e for q, e in edge.items()}
 +    for p in sorted(set(A)):
 +        k = np.array([a == p for a in A]); v = H[k] * sg[k] / IN; o = np.array([o[4] for o, j in zip(O, k) if j]) / IN; cut(f"   walk {p[1] + 1} over walk {p[0] + 1}: middle {np.median(v):+.1f} in, spread {(np.percentile(v, 84) - np.percentile(v, 16)) / 2:.1f} (half of its middle 68%), {int(k.sum())} ft of {len({frozenset(l) for l, j in zip(L, k) if j})} pairs of lines on {len({edge[l[0]] for l, j in zip(L, k) if j})} edge(s); out or in {np.median(np.abs(o)):.1f}.")
@@ -629,10 +640,10 @@ index 00000000..66804c35
 +    main(sys.argv[1:])
 diff --git a/scan/tools/eave_why_yard.py b/scan/tools/eave_why_yard.py
 new file mode 100644
-index 00000000..57c4e15d
+index 00000000..8456894f
 --- /dev/null
 +++ b/scan/tools/eave_why_yard.py
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,174 @@
 +#!/usr/bin/env python3
 +"""The made-up yards of eave_why.py (docs/TWIN-TUNING.md 6.85 (14)) and its self-test: carried lines beside a lidar roof whose edge is known, walls whose reason for having no edge is known, walks a known height apart; and the whole run on files.
 +    python -I scan/tools/eave_why.py --selftest [loud]"""
@@ -690,12 +701,14 @@ index 00000000..57c4e15d
 +    """One true eave 40 ft long, known over 8 ft of it, carried on by two walks' photos; the lidar has it in six ways"""
 +    Q, E = EE.house(-20, 0, 40, 28, 8.4, 1.5, 1., .45); Y = dict(Q=Q, E=E, T=np.zeros((0, 5))); a, b, _, n = E[0]; Gs = [row(Y, 40, -11, 14, n=40, x=(-24, 24)), row(Y, 41, -14, 12, n=40, x=(-24, 24))]; a, b = a / FT, b / FT; y0, z = a[1], a[2]; at = a[0]; K = [(0, line_of(a, b, n, range(4, 12)))]; S = state(Gs, K, wall_at((1, 0), (0, -1), (-20, 0), np.arange(40) + .5, 8.)); f = S["R"][0]["f"]; assert len(f) >= 15 and min(f) >= -1 and max(f) <= 43, ("the eave was not carried on", f)
 +    from_ = at + 12                               # (x, ft, where the known part ends)
-+    six = dict(there=(lambda x: y0 + 0 * x, "it runs with the lidar's edge"), parallel=(lambda x: y0 + 5 + 0 * x, "beside the lidar's edge from its start (another edge)"), bends=(lambda x: y0 + np.maximum(0, x - from_) * .3, "it leaves the lidar's edge little by little"), jogs=(lambda x: y0 + 6. * (x > from_ + 5), "it leaves the lidar's edge at a step"), lower=(lambda x: y0 + 0 * x, "it runs with the lidar's edge"), gone=(lambda x: y0 + 0 * x, "the lidar has no edge along it"))
++    six = dict(there=(lambda x: y0 + 0 * x, "it runs with the lidar's edge"), parallel=(lambda x: y0 + 5 + 0 * x, "beside the lidar's edge from its start (another edge)"), bends=(lambda x: y0 + np.maximum(0, x - from_) * .3, "it leaves the lidar's edge little by little"), jogs=(lambda x: y0 + 6. * (x > from_ + 5), "it leaves the lidar's edge at a step"), late=(lambda x: y0 + 6. * (x > from_ + 20), "it runs with the lidar's edge"), lower=(lambda x: y0 + 0 * x, "it runs with the lidar's edge"), gone=(lambda x: y0 + 0 * x, "the lidar has no edge along it"))
 +    for name, (edge, word) in six.items():
 +        roof = roof_grid(edge, z, (12, 4.) if name == "lower" else None)
 +        if name == "gone":                       # (the lidar's roof ends where the known part does)
 +            roof[0][:, np.abs((np.arange(120) * .5 - 29.75) / FT) < 100] = np.where((np.arange(120) * .5 - 29.75)[None] / FT < from_, roof[0], np.nan)
 +        log = []; O = WY.question_1(S, roof, log.append); r = WY.answer_1(S, roof, O, log.append); s = "\n".join(log); assert "nan" not in s, s; o = O[0]; off = np.array(o["off"])[:, 0] / FT; assert o["word"] == word, (name, o["word"], off.round(1)); [say("    " + v) for v in log]
++        if name == "late":                       # (a jog near its end: the part's word is by its middle, so the feet past the jog are told by number)
++            assert 6 <= r["by_foot"][2] <= 12 and sum(r["by_foot"]) == r["feet"] and re.search(r"over 24 in off it, or with none by it, at ([6-9]|1[012]) ft", s), (r["by_foot"], s)
 +        if name == "parallel":
 +            assert abs(np.nanmedian(off) - 5) < 1. and r["end"] == 0, off
 +        if name == "bends":
@@ -704,6 +717,13 @@ index 00000000..57c4e15d
 +            assert r["end"] >= .9 * r["feet"] and round(r["told"][0]) == 59 and "SO THE 59 IS MADE BY THE MEASURE" in s and "ONE LONG STRETCH" in s and np.nanmedian(np.abs(off)) < 1.5 and re.search(r"OVER the roof that goes on past it on [1-9]", s), (r, off)
 +        if name == "there":
 +            assert r["end"] == 0 and "THE MEASURE MAKES NONE OF IT" in s and "a held building wall by" in s and re.search(r"1\.\d ft in under it", s), s
++    # the same words whichever way the house lies to the lidar's squares, whose steps are half a metre
++    g = np.random.default_rng(1)
++    for name, edge, word, least in (("2 ft in all along", lambda u: 0 * u + 2, "it leaves", 0), ("5 ft in all along", lambda u: 0 * u + 5, "beside the lidar's edge from its start", 40), ("bending", lambda u: np.maximum(0, u - 8) * .3, "little by little", 36), ("a step", lambda u: 5. * (u > 12), "at a step", 36)):
++        n_ = 0
++        for _ in range(40):
++            t = g.uniform(0, 2 * math.pi); c, q = math.cos(t), math.sin(t); m = np.arange(160) * .5 - 39.75; A, B = np.meshgrid(m, m[::-1]); u, v = (A * c + B * q) / FT, (B * c - A * q) / FT; T = np.where((v >= edge(u)) & (v < 30) & (np.abs(u) < 60), (9 + .4 * (v - edge(u))) * FT, np.nan); w = dict(a=np.array([0, 0, 9 * FT]), d=np.array([c, q, 0]), feet=range(8)); n3 = np.array([q, -c, 0.]); n_ += word in WY.arm_word(*(WY.across((T, m[0], m[-1], .5, .5), EC.points(w, f_), n3) for f_ in (range(8), range(8, 30))))
++        assert n_ >= least if least else n_ == 0, (name, n_)
 +    # two walks' lines of one eave are one stretch, and each is seen by the other; the gable's rake that ends on it is a corner; nearest edge across
 +    K = [(0, line_of(a, b, n, range(4, 12))), (1, line_of(a + [0, -.3, 0], b + [0, -.3, 0], n, range(20, 28)))]; S = state(Gs, K); log = []; O = WY.question_1(S, roof_grid(six["there"][0], z), log.append); s = "\n".join(log); assert len({o["stretch"] for o in O}) == 1 and "another line by" in s, s
 +    x = K[0][1]; u = line_of(a + [10, 0, 0], a + [10, 8, 4], (1, 0), range(0, 8)); assert WY.past_corner(x, range(4, 30), [(u, range(0, 8))]) == 1 and WY.past_corner(x, range(11, 30), [(u, range(0, 8))]) == 0; q = WY.Rim(roof_grid(six["there"][0], z)).by(EC.points(u, [3]), u["d"]); assert q[0, 1] > 60, q
@@ -728,10 +748,15 @@ index 00000000..57c4e15d
 +    for name, Gs, must, want in (("nobody stood before it", [row(Y, 1, 45, 10, 180), row(Y, 2, 48, 10, 180)], None, 0), ("nobody turned to it", [row(Y, 1, -10, 10, 180), row(Y, 2, -8, 10, 180)], None, 1), ("nobody looked up at it", [row(Y, 1, -10, -40), row(Y, 2, -8, -42)], None, 2), ("the photo cut off", [row(Y, 1, -10, -17), row(Y, 2, -8, -10)], None, 3), ("behind a hedge", [row(hedge, 1, -12, 12), row(hedge, 2, -14, 12)], None, 4),
 +                                 ("a wall that goes on up", [row(tall, 1, -30, 22), row(tall, 2, -28, 22)], None, 5), ("from far off", [row(Y, 1, -45, 8), row(Y, 2, -40, 8)], None, 7), ("one walk", two[:1], None, 9), ("one walk of two, asked by name", two[:1] + [row(Y, 2, -8, -42)], 1, 2), ("three photos", [row(Y, 1, -10, 18, n=3)], None, 0), ("two walks at other heights", [two[0], up(two[1], 2.5)], None, 14), ("two walks", two, None, 15)):
 +        S = state(Gs, W=W, must=must); log = []; r = WY.question_2(S, None, log.append); WY.answer_2(r, log.append); by = r["why"]; assert r["held"] == 20 and by.get(C[want], 0) >= 15, (name, by, log); say(f"    {name}: {by}")
++        assert re.search(rf"{('1 to 4', '5 to 7', '8', '9 to 16')[(want > 3) + (want > 6) + (want > 7)]}\) (1[5-9]|20)\b" if want < 8 else r"AT (1[5-9]|20) FT THERE WERE FOUR GOOD LOOKS", log[-1]) and "IS THE MOST OF IT" in log[-2], log[-2:]
 +        if want == 0 and len(Gs) == 2:
 +            assert "OTHER side" in "\n".join(log) and "at 0 of them" not in "\n".join(log), log
 +        if want == 4:
 +            assert "named there: plant or tree" in "\n".join(log), log
++    # most photos cut off, and a hedge before three of the six left: the first step is the hedge's, and what most of them have is said beside it
++    S = state([row(Y, 1, -9, -14, n=40) + row(Y, 3, -9, 20, n=3, x=(-3, 3)) + row(hedge, 4, -12, 12, n=3, x=(-3, 3))], W=wall_at((1, 0), (0, -1), (-2, 0), np.arange(4) + .5, 7.)); log = []; r = WY.question_2(S, None, log.append); assert r["why"] == {C[4]: 4} and "WITHOUT THE ORDER" in "\n".join(log) and re.search(r"in their picture have there: cut off [34]", "\n".join(log)), log
++    # a bough across the wall under its held top: a name that ends there is no roof's edge, and it is said
++    S = state([row(dict(Y, Q=Y["Q"] + [(EE.quad((-20, -1, 7.2), (20, -1, 7.2), (20, -1, 13), (-20, -1, 13)), EE.P, 5)]), i, -7, 20) for i in (1, 2)], W=wall_at((1, 0), (0, -1), (-10, 0), np.arange(20) + .5, 9.)); log = []; WY.question_2(S, None, log.append); v = re.findall(r"plant or tree \d+%.*?in (\d+)% of those looks it ends over a foot UNDER", "\n".join(log)); assert v and max(map(int, v)) > 80, log
 +    # and by what the walks' lines say, foot by foot
 +    ones = lambda *v: WY.first_stop(np.full(8, 7), np.ones(8), np.repeat([0, 1], 4), np.ones(8, bool), np.array([[2. * i, 0, 0] for i in range(8)]), True, list(v), None, 8 * IN)[0]; assert [ones(), ones((0, .3, 3., 4)), ones((0, .3, 3., 6)), ones((0, .3, 3., 6), (1, .3, 3.5, 6)), ones((0, .3, 3., 6), (1, .3, 3.1, 6))] == [11, 12, 13, 14, 15]  # noqa: E731
 +    # the same wall held twice, and one inside another outline
@@ -749,7 +774,10 @@ index 00000000..57c4e15d
 +        for w in (0, 1):
 +            for j, (a, b, n) in enumerate(E):
 +                h = [0, 0, (off * w + (g.normal(0, rough) if name != "scatter" else rough * (1 if (j + w) % 2 else -1) / 2)) / 12]; K.append((w, line_of(np.array(a) + h, np.array(b) + h, n, range(6, 14))))
-+        S = dict(K=K, R=[dict(f=[], ends=["end"] * 2, gaps=[]) for _ in K], others=K, ids=["1", "2"]); log = []; r = WY.question_3(S, log.append); WY.answer_3(r, log.append); [say("    " + v) for v in log]; s = "\n".join(log); m = float(re.search(r"walk 2 over walk 1: middle ([+-][\d.]+) in", s).group(1)); assert r["word"] == want and abs(m - off) < 1.5, (name, r, m)
++        S = dict(K=K, R=[dict(f=[], ends=["end"] * 2, gaps=[]) for _ in K], others=K, ids=["1", "2"]); log = []; r = WY.question_3(S, log.append); WY.answer_3(r, log.append); [say("    " + v) for v in log]; s = "\n".join(log); m = float(re.search(r"walk 2 over walk 1: middle ([+-][\d.]+) in", s).group(1)); assert r["word"] == want and abs(m - off) < 1.5 and r["feet"] == 48 and "of 6 pairs of lines on 6 edge(s)" in s, (name, r, m)      # (each pair and each foot once, though either walk could ask it)
++    # one eave alone, 8 in apart, each walk with two pieces of it: a gutter and a soffit would look the same, so it is no walk's height; and a rake that ends by an eave is a corner
++    a, b, n = E[0]; up = lambda h, f: line_of(np.array(a) + [0, 0, h / 12], np.array(b) + [0, 0, h / 12], n, f); K = [(0, up(0, range(4, 12))), (0, up(0, range(20, 28))), (1, up(8, range(2, 14))), (1, up(8, range(18, 30)))]; non = lambda K: dict(S, K=K, others=K, R=[dict(f=[], ends=["end"] * 2, gaps=[]) for _ in K]); assert WY.question_3(non(K), log.append)["word"].startswith("NOT TOLD: only 0 ft"), log[-3:]  # noqa: E731
++    log = []; assert WY.question_3(non([(0, up(0, range(30, 40))), (1, line_of((20, 0, 9), (20, 14, 15), (1, 0), range(10)))]), log.append) == {} and "ACROSS" in "".join(log), log
 +    assert WY.question_3(dict(S, others=[]), log.append) == {}
 +
 +
@@ -775,7 +803,7 @@ index 00000000..57c4e15d
 +    a = kept[0]; import eaves as EV; EV.STANDS.clear(); k = f"{d}/eave-carry-k1.json"; EC.main([a[0], k, *a[2:]], lambda s: None); EV.STANDS.clear(); log = []; o = f"{d}/why.json"  # noqa: E702
 +    WY.main([a[0], o, *a[2:], "--kept", k], lambda s: (log.append(s), say("    " + s))); s = "\n".join(log); J = json.load(open(o)); assert "THE SAME SEARCH" in s and J["same"] and J["word"] == "TOLD" and not os.path.exists(o + ".carry") and all(v in s for v in ("QUESTION 1", "QUESTION 2", "QUESTION 3", "IN SHORT", "THE MEASURE ITSELF")) and J["carried"] and J["walls"]["held"] > 5, s
 +    assert all(len(v) < 890 for v in log) and not re.search(r"key-|\d\.\d{4}|raw-", s), "a line of the log too long, or with what it may not hold"; assert not any(v.endswith(" ...") or "nan" in v for v in log), "a line cut short, or a number that is none"; say(f"    the longest line of the log: {max(map(len, log))}")
-+    q = json.load(open(k)); q["edges"] = q["edges"][1:]; json.dump(q, open(f"{d}/other.json", "w")); log = []; assert WY.same_as(f"{d}/other.json", k, log.append) is False and "NOT THE SAME" in log[0] and WY.same_as(None, k, log.append) is None
++    q = json.load(open(k)); q["edges"][0]["ends"][0][0] += .001; json.dump(q, open(f"{d}/near.json", "w")); assert WY.same_as(f"{d}/near.json", k, log.append) and "within an inch" in log[-1]; q["edges"] = q["edges"][1:]; json.dump(q, open(f"{d}/other.json", "w")); log = []; assert WY.same_as(f"{d}/other.json", k, log.append) is False and "NOT THE SAME" in log[0] and WY.same_as(None, k, log.append) is None
 +    # no names and no depth: that search is VOID, and so is this
 +    i = [j for j, v in enumerate(a) if v == "--walk"]; e = list(a); e[1] = o
 +    for w in i:
@@ -786,7 +814,7 @@ index 00000000..57c4e15d
 +def selftest(which="", say=EE.say):
 +    import tempfile
 +    t0 = time.time(); at = lambda: f"({time.time() - t0:.0f} s)"; loud = say if which == "loud" else lambda s: None  # noqa: E731
-+    n = test_one(loud); say(f"  a true eave carried {n} ft, the lidar's edge under it, 5 ft in, bending away, jogging, over a lower roof that goes on, and ending: each told {at()}"); test_two(loud); say(f"  a wall nobody stood before, turned to or looked up at, cut off, behind a hedge, going on up, seen from far, by one walk, by two that disagree, held twice, inside another: each told {at()}"); test_three(loud); say(f"  two walks 8 in apart in height, and two that only scatter: told apart {at()}")
++    n = test_one(loud); say(f"  a true eave carried {n} ft, the lidar's edge under it, 5 ft in, bending away, jogging, jogging near its end, over a lower roof that goes on, and ending: each told {at()}"); test_two(loud); say(f"  a wall nobody stood before, turned to or looked up at, cut off, behind a hedge, going on up, seen from far, by one walk, by two that disagree, held twice, inside another, most photos cut off, a bough across it: each told {at()}"); test_three(loud); say(f"  two walks 8 in apart in height, and two that only scatter: told apart {at()}")
 +    with tempfile.TemporaryDirectory(prefix="why-") as d:
 +        on_files(d, loud)
 +    say(f"eave_why: ok {at()}")

@@ -226,7 +226,7 @@ index 6914cf4e..fccc23b4 100755
    timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
 diff --git a/scan/tools/trunk_stripes.py b/scan/tools/trunk_stripes.py
 new file mode 100644
-index 00000000..447b88ad
+index 00000000..3db00b6b
 --- /dev/null
 +++ b/scan/tools/trunk_stripes.py
 @@ -0,0 +1,420 @@
@@ -259,7 +259,7 @@ index 00000000..447b88ad
 +import edges as ED  # noqa: E402
 +import photo_ties as PT  # noqa: E402
 +import trunk_probe as T  # noqa: E402
-+from trunk_vote import (_G, AXIS, BARS, CAP, FAR, GAP, LEAST, NULLS, RB, SPELL, TB, TI, Asker, bar_of, chance, foot_of, ground_cells, grouped, look, many, onto, read_one, seek, spells_in, told, warm)  # noqa: E402,F401
++from trunk_vote import (_G, AXIS, BARS, CAP, FAR, GAP, LEAST, NULLS, RB, SPELL, TB, TI, Asker, bar_of, chance, foot_of, ground_cells, grouped, look, many, onto, read_one, spells_in, told)  # noqa: E402
 +
 +FT, wrap, say = T.FT, T.wrap, T.say
 +SHOWN, PASSED, ASKED, AWAY, CLEAR = 6., -4., 8, 5., 2.   # (3)
@@ -560,12 +560,12 @@ index 00000000..447b88ad
 +
 +# ---------------------------------------------------------------- the self-test
 +
-+def _ready(q, n, names=True, cut_=None):
++def _ready(q, n):
 +    """A made-up wood's walks as `run` has them: its photos read, the slope from the walks' own ground"""
 +    import trunk_woods as W
-+    G = _G["ground"] = ground_cells(q[2]); _G["kinds"] = W.KINDS if names else None; R = []
++    G = _G["ground"] = ground_cells(q[2]); _G["kinds"] = W.KINDS; R = []
 +    for w, L in enumerate(q[1]):
-+        P = [dict(L[i], spell=k, L=np.array([W.F, W.F, W.CX, W.CY]), lab=L[i]["lab"] + 1 if names else None, file=f"key-{i:04d}.jpg") for k, g in enumerate(spells_of(np.array([p["t"] for p in L]), np.zeros(len(L)))) for i in g]; R.append(dict(id=str(w + 1), of=len(L), P=many(read_one, P, n)))
++        P = [dict(L[i], spell=k, L=np.array([W.F, W.F, W.CX, W.CY]), lab=L[i]["lab"] + 1, file=f"key-{i:04d}.jpg") for k, g in enumerate(spells_of(np.array([p["t"] for p in L]), np.zeros(len(L)))) for i in g]; R.append(dict(id=str(w + 1), of=len(L), P=many(read_one, P, n)))
 +    return R, G
 +
 +
@@ -652,10 +652,10 @@ index 00000000..447b88ad
 +    main(sys.argv[1:])
 diff --git a/scan/tools/trunk_vote.py b/scan/tools/trunk_vote.py
 new file mode 100644
-index 00000000..34a8dc5c
+index 00000000..505ddbe0
 --- /dev/null
 +++ b/scan/tools/trunk_vote.py
-@@ -0,0 +1,327 @@
+@@ -0,0 +1,326 @@
 +"""
 +UPRIGHT STRIPES OF PHOTOS, AND THE PLACES WHERE THEY MEET (core session, 2026-12-28; docs/TWIN-TUNING.md 6.86 (2), steps 2 to 5): the finder of trunk_stripes.py, which has the walks, the names, the rule and the self-test. Nothing here says what is judged.
 +
@@ -669,7 +669,6 @@ index 00000000..34a8dc5c
 +"""
 +import heapq
 +import math
-+import os
 +
 +import cv2
 +import numpy as np
