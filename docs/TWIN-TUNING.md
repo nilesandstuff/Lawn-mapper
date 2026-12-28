@@ -3600,7 +3600,7 @@ THE RUNS: mcn (missed=ecn), mc2 (missed=ec2), mc1 (missed=ec1), one commit, one 
 | PART 1, ONE WALK MAY SPEAK | BETWEEN | NOT TOLD | NOT TOLD | **BETWEEN** |
 | ft at stake / could be asked (points or a known edge there) | 99 / 26 | 35 / 7 | 52 / 9 | 186 / 42 |
 | ft put down / of them NEW (no edge by 6.84, A, B) | 60 / 7 | 48 / 0 | 119 / 3 | 227 / 10 (15 asked) |
-| walls moved, of all ft put down | 6% | 44% | 20% | a quarter |
+| walls moved, of all ft put down | 6% | 44% | 20% | 21% |
 | off other walks' measured lines, out; high, in (50 / 80%) | 1.9 / 5.1; 3.1 / 8.2 | 1.6 / 5.1; 9.6 / 13.0 | 4.7 / 11.5; 9.0 / 14.5 | |
 | PART 2, THE CORNER, ft taken; hidden thirds | 2; 0 of 24 | 0; 0 of 30 | 0; 1 of 54 | **NOT TOLD** |
 SO NOTHING OF IT GOES ON. One walk by itself finds much (227 ft), nearly all of it where another way had the edge already; of the 186 ft it was made for it gives 10.
