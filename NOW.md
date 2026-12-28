@@ -140,3 +140,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 19:26 UTC: first hand S4 (52356918488) made NO edges: Python 3.11 SyntaxError; mended (7e061fb0) with tools/py311.test.js; 6.87 (18) stands-by-ties pushed (8cdad48b), scan deployed. S4 second lot edges=yes again -> s4e3.txt, then first lot -> s4e1.txt (chained).
 - 20:05 UTC: ts1 read; 6.81 closed in the doc and pushed. No lost-walk runs left.
 - 20:03 UTC: s4e3 = second lot live WITH roof edges (25 lines, 144/222/17 ft, 2 lines 10 ft grey, N's 11 stand by ties 3.0/5.4 in). First lot S4 edges=yes running (s4e1.txt). Then EDGES_ON yes + tell features/water + owner.
+- 20:55 UTC: first lot live with edges (24 lines 153/207/5; 60 ft grey; 42 ft disagree); EDGES_ON yes pushed; 6.87 (19) written; other sessions told. NEXT: 6.88 (wt6), 6.86 (wt4).
