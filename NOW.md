@@ -114,3 +114,4 @@ read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to 
 10:27 UTC: edges.html pushed (8c6931c9); scan deploy 52275756042; el2 edges el2 = 52275759099 el1 edges el1 = 52275810933; tr2 READ: bent 54% (was 26), 4 of 5 walks, 0 wrong; still OFF for reach (60 asked)
 ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then ts1
 10:33 UTC: el2 read; links sent to owner (edges.html?walk=N and 1796674435810). NEXT: judge whole edges with all witnesses (after 6.84 built); owner-edges.json as truth
+10:38 UTC: el1 read & recorded; old-lot pages: 1795807963134 best

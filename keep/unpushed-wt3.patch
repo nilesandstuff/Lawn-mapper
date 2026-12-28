@@ -1,9 +1,171 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index 7cf92564..139356fa 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -40,6 +40,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #            tie=<run> evidence=<score run>, graph=<run> for the walks' own photos beside it (to fit densities on), lockbox=yes; each map is set beside the first; kept as gap-<run>.json
+ #   eaves    how much roof edge stands against the sky in the walks' photos, a count (eaves.py): words made=<map> graph=<run>, clean=<run> tie=<run> evidence=<score run> on a lot with a twin; kept as eaves-<run>.json
+ #   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first (else clean= and evidence= are wanted); kept as edges-<run>.json
++#   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json
+ #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
+ #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
+ #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
+@@ -50,7 +51,7 @@ on:
+   workflow_dispatch:
+     inputs:
+       task:
+-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | dots | onphoto | packs | live | safe | list'
++        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | undersides | dots | onphoto | packs | live | safe | list'
+         default: 'list'
+       walks:
+         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
+@@ -342,7 +343,7 @@ jobs:
+           pip install --quiet --no-deps --require-hashes --index-url https://download.pytorch.org/whl/cpu -r match-torch.txt
+           pip install --quiet --no-deps --require-hashes -r match-kornia.txt
+       - name: One measure of the AR against the twin, or the walks laid on one another
+-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","later","match","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","edges","dots","onphoto","packs"]'), inputs.task) }}
++        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","later","match","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","edges","undersides","dots","onphoto","packs"]'), inputs.task) }}
+         env:
+           TASK: ${{ inputs.task }}
+           ASKED: ${{ inputs.walks }}
+diff --git a/docs/LIDAR-GATES.md b/docs/LIDAR-GATES.md
+index e4b7d3a9..89124a84 100644
+--- a/docs/LIDAR-GATES.md
++++ b/docs/LIDAR-GATES.md
+@@ -125,6 +125,7 @@ Letters in the first column are the readers' own (S surfaces, P plants and groun
+ - march, far-roofs, far-trees, crown carving, trees from sight lines (surfaces.py 2169-2221): study words not in STUDY_DEFAULT; they place nothing live.
+ - S13, the filled inside (surfaces.py 3023): a guess in a gap nobody saw, not a thing thrown out, and right 545 to 0 where the twin can tell (6.62). Leave it; mark it "not seen" in the record. It already keeps off seen ground.
+ - edges.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.82), a roof's edge found from the walls the walks hold: reads both and throws nothing away by either. The lidar's ground sets the walks' heights on one zero, as in eaves.py; the made map's solid gives a wall to ask only where the walks saw it themselves; the lidar's roof edge is printed beside each line's, with no bar, and no line, wall or photo is dropped, moved or named by it. Were the lidar ten years old and wrong there, nothing of a walk's would be lost.
++- eave_edges.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.84), a roof's edge from the phone's own depth, seen from below: the lidar's ground sets the walks' heights on one zero, as in eaves.py, and its roof edge is told beside, in no rule. No edge is found, moved, named or dropped by it, or by the twin. Were the lidar ten years old and wrong there, this would throw away nothing.
+ - The solve standing down under 15% (tune_thin.py 322): asks whether the photos are of this lot.
+ - closingOf (a walk that did not come back to itself): the walk against itself.
+ - F1 as told ("walls and decks skipped"): true, but inside a lidar roof the column is solid already; the loss is the height over it (row 4).
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index 2927d975..f01d1467 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -2383,3 +2383,70 @@ LANDMARKS: a later step with its own rule. First only a second witness to a plac
+ COST FOR A NEW WALK: some 10 s of one core for 900 grids (made-up), light enough for the phone itself (a guess); photo edges a minute or two (a guess). No graphics card, no model; far under 10 cents.
+ 
+ GUESSES THIS STANDS ON: the bars; that bare twigs beside a stem let the depth behind be seen (made-up shrubs were solid); that walk 1795293018927 kept its raw depth and enough of it can be put back.
++
++### 6.84 A roof's edge from the phone's own depth, seen from below (written 2026-12-28 BEFORE IT IS RUN on a real photo; bench task `undersides`, scan/tools/eave_edges.py; no live step reads it)
++
++WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges?", and of eaves seen from underneath: "That's exactly what we need." Going up a picture past an eave, the distance comes TOWARD the phone (wall, underside, gutter), then jumps away, or stops where the names say sky or tree. The last near cell is the roof's edge, in 3D.
++NO GATE: 6.82 stopped before one real edge was asked for. The first run here looks for edges, says how many feet, and why where there are none. The self-test only shows the program is not broken.
++
++#### (1) THE STEPS ([M] measured here on real walks; the rest set on made-up houses)
++1. DEPTH: each kept photo's raw grid, sure 0.3 or more [M], in its picture's own frame, within 26 ft [M]. A walk with no such grid is VOID. A grid whose every cell is "as sure as can be" is the smoothed depth handed over, which bends the step into a ramp (made-up: the edge 13 in too far in): searched apart, told apart, in no count.
++2. NAMES: the yard labeller's beside the photo, else the phone's, mended. A cell named sky has no distance: near depth bleeds into the sky about it. The share that bled is printed.
++3. Each photo TURNED UPRIGHT: columns of one bearing, so a tipped phone changes nothing.
++4. AN EDGE POINT: a sure cell 6.5 ft or more over the walk's own ground; what is told in the 4 cells under it is no more than 6 in nearer; in the next 8 nothing is as near; within 4 cells the distance is 1.5 ft or more farther, OR the names turn to another thing. It is put halfway to where that begins. Where the walk saw no ground there, the ground at the camera stands in; counted.
++   HANGS: what stands within 5 ft under it, named building or nothing, lies 5 in or more farther back. FLUSH: not: a wall's top, or an eave whose underside gave no depth.
++5. LINES, a walk by itself, at any slope: the line most photos agree on, then the next; points named building first, then the rest. A photo speaks for a foot by an edge within 6 in of the line, there or in the next foot. A FOOT STANDS with 4 photos, not all from within 3 ft, that are half or more of those that could tell. Against it: photos that look through the place, see it go on upward, or have their edge elsewhere within 3 ft. Three feet in a row.
++6. EACH LINE: place, doubt (spread between spells 10 s apart, 3 in at least), photos, spells, its name, and what is past it. Porches, bays, decks' undersides, awnings and limbs are told apart by name, never dropped.
++7. ROOF EDGE = named building, hangs, and no wall stands on over it. "Stands on": building or unnamed cells 2 to 7 ft above the line, within 1 ft in or out of it, in 3 photos and over 30% of those that could tell. Such feet (deep window glass, or a roof before a higher wall) are told apart, not dropped.
++8. Each foot once over the walks. Walks not laid on the others, or whose heights could not be set on theirs, are searched and told apart: they count against a STOP, never for a GO.
++NOT FOUND BY ITS NATURE: an edge seen from right UNDER it, looking out (a porch overhead): there the distance jumps nearer going up.
++
++#### (2) MADE-UP HOUSES (HARD, of the code only; a walk of 260 photos, 218 ft of true edge, 153 with two storeys, 172 at 12 in 12; the mean of three)
++| | roof edge, ft | wrong | off, in, 50 / 80%: out; high |
++|---|---|---|---|
++| a third of the cells missing | 146 | 0 | 0.5 / 1.0; 0.8 / 1.6 |
++| 8 in 10 missing | 88 | 0 | 0.5 / 1.0; 0.7 / 1.3 |
++| WORST: 6 in 10 missing, smeared, 6 in 10 of the trim with no depth, a fifth misnamed, photos 3 in out | 81 | 0 | 1.6 / 3.2; 2.7 / 3.9 |
++| WORST, 8 in 10 missing | 25 | 0 | 2.2 / 3.9; 2.6 / 4.6 |
++| WORST, two storeys | 17 | 0 | 2.5 / 3.5; 3.2 / 4.3 |
++| two storeys, window glass 5 ft too deep | 73 | 2 (36 more told apart) | 0.8 / 1.3; 0.7 / 1.1 |
++| roof of 12 in 12, nothing behind it | 119 | 0 | 0.4 / 1.1; 0.9 / 3.0 |
++| near depth bleeding 3 cells into the sky | 143 | 0 | 0.7 / 1.2; 0.9 / 1.6 |
++| trim that never has depth | 0; 29 flush | 0 | |
++| the smoothed depth handed over, if it were counted | 77 | 3 | 12.6 / 14.8; 2.4 / 5.0 |
++| no house, hedges and trees, WORST | 0 | 0 | |
++Rakes are 22 to 48 ft of these where the depth is fair. A second walk 5 in off found 88 to 97% again of what it could tell; WORST 44, 65 and 65%; moved lines 0 to 4 ft. So WORST may fail the half.
++NOT KNOWN: whether real depth holds a plain white soffit or gutter at all. If not, this gives flush feet and few that hang, and "no depth at the edge".
++
++#### (3) THE NULLS, through the same steps
++- MOVED: each photo by itself up to 6 ft either way (made-up 18 ft of 146, but 44 of 138 on one yard; WORST 0).
++- LOW: the same search 2 to 5.5 ft up (made-up 0).
++- For "found again": the other walk's lines moved 4.5 and 6 ft in and out.
++They say "not by chance". They do NOT say "no false edge", and nothing here sees an error all photos share: near depth bleeding 3 cells past every edge puts lines 3.8 in out and 4.8 high, depth 3% short for each 10 ft past 10 (6.14) puts them 4.9 in out (both made-up), and two walks would agree on it. 6.14's own reading of the depth against the twin is harder than these yards: walls right 41% at 6 to 13 ft, 26% at 13 to 30. Only the twin's gutters could show it, and near looks held against far ones on one line, which is printed.
++
++#### (4) PRINTED
++Photos asked, cells told; feet by name, hangs or flush, what is past, height, walk, spells; points by the depth's step, the name's turn, or both; near against far; the nulls. Of the building wall the walks hold, ft with an edge. Off the other walks, the twin's gutters and the lidar's roof edge (a loose check, in no rule).
++WHY NOT, of the columns whose building ends in the picture by name: no depth on the building | too far | low | no depth at the edge | a plant before it | the depth goes on past the name's end | the gap wider than 4 cells | too little told under it | something nearer over it; beside it, building running out of the picture.
++THE FUNNEL, of the edge points: in a line that stands | under 4 photos | all from one place | most look through, see it go on, or have their edge elsewhere.
++PRIVATE, undersides-<run>.json: the lines, and by photo the edge cells and the lines' ends in 0-1 coordinates, name, hang, and the bare tops with their reason, to be drawn on the owner's photos.
++
++#### (5) THE RULE, each lot by itself, the new walk by itself. No number moves after the run.
++| | GO | STOP |
++|---|---|---|
++| roof edge | 40 ft | under 15, flush and unlaid ones counted in |
++| moved; low | each a third of it at most | either two thirds, with 15 ft or more |
++| found again (18 in out, 8 high; first lot 12), of the feet another laid walk could tell (4 of its photos, not from one place, told a building's edge point within 3 ft) | half, 3 times the moved lines', and 20 ft that could | never |
++| off its nearest line within 3 ft, in: out; high | 8 / 14; 6 / 12 (first lot 12 / 20; 10 / 15) | never |
++| the twin's gutters, with 3 and 20 ft | neither middle over 12 | never |
++The 40 and 15 are 6.72 c's, the inches 6.82's; the 300 and 2,000 below are guesses of enough.
++NOT TOLD: under 300 photos asked (100 for one walk alone), or under 2,000 columns that COULD have told: the building's distance told within 26 ft, high enough, its top in the picture. GO: every line. Else BETWEEN; where only the last three fail, "the edge is seen, its place not proved".
++GO: worth putting into the map behind a switch, beside the lidar's edge, never over it. A GO with the gutters NOT TOLD says "place not proved against an error all photos share". A STOP closes only what WHY NOT names. BETWEEN: the owner sees the pictures first.
++
++#### (6) THE RUNS
++Three, one commit, one day, nothing tuned between: the second lot's five old walks; the first lot's ten; walk 1798409126535, made for roof edges, on its own feet, the five only bearing it out (`stands=`). NO STOP is written for this depth until all three are read.
++COST FOR A NEW WALK: some 5 to 30 s on two cores (made-up), no card, no model; far under 10 cents, and light enough for the phone (a guess).
++
++#### (7) THE FIRST DESIGN'S FAULTS (one attacked it on made-up yards)
++MENDED: 1 it did not count an edge with "building past it", which over a low eave is mostly the eave's own roof: 0 of 157 ft counted at 12 in 12; now step 7. 2 it refused the walk made for this until the old ones were read. 3 its STOP called unknown false. 4 "could tell" let in any photo with depth near: a good tool failed the half on one yard in four (the old share is printed beside). 6 bleeding into the sky lost edges silently: 76 ft fell to 34. 7 WHY NOT was one catch-all; the funnel is new.
++SAID, NOT MENDED: 5 the error all photos share, (3).
++LEFT OUT: ARCore's planes. Their outlines run up to 12 ft past the house (docs/SCAN-PLAN.md 112, 113) and would decide nothing.
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index eefd7618..f133f4e9 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -26,6 +26,9 @@
+ #                         walks hold, whatever stands behind it: a line many photos agree on, with something else than that wall past it (edges.py; the rule, frozen: docs/TWIN-TUNING.md 6.82; no number of it is a word). Same inputs as eaves. true-only=yes is step A: do the photos lie truer on a wall
+ #                         once each is trued on it? No edge is looked for, printed or kept, and stands= is refused; it also says which lens= step B is to have. lot=first reads rule 2 by the bars of the lot whose walks lie looser, and says that no twin is there to judge; without it step B wants clean= AND evidence=, for a lot is not to pass by a forgotten word. Told besides, from the same askings: the walk stands= (or apart=) names alone,
+ #                         and the others without it. Kept as edges-<run>.json (private: it says where the edges are). Its own 165 minutes, then NOT TOLD. Its self-test runs first, always (about a minute), for nothing else runs it; selftest=no leaves it out
++#   tune-measure.sh undersides made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>] [selftest=no]    A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW: where an eave's underside, gutter or fascia ends in the depth picture, joined over a walk's photos into lines (eave_edges.py; the rule, frozen: docs/TWIN-TUNING.md
++#                         6.84; no number of it is a word). It looks for edges first and has no gate. A walk's depth is its mend-<walk>.tar (or a new app's own grids); a walk without is VOID and named. The second lot wants clean=; lot=first has the first lot's bars for the place and no twin. stands=: the word is that walk's alone, where the reference put it, and the
++#                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 2 minutes; selftest=no leaves it out
+ #   tune-measure.sh onphoto made=<map> [selftest=yes]    can the walks' own picture from above be laid on the aerial photo without a hand (on_photo.py; docs/TWIN-TUNING.md 6.74, its rule)? From 40 planted moves, on the photo the map was
+ #                         traced on and on each NAIP, judged by the corners' laying the made map stands in (a map made with graph=<run> stands as that laying has it). It takes no number to turn: the rule was written first. Then the same photo 75 ft away, where nothing is right. pack= has to be a walk of the same lot as made= (the photos are asked for by its map). Kept as onphoto-<run>.json (private: it says how the lot lies)
+ #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
+@@ -454,6 +457,30 @@ if [ "$WHAT" = edges ]; then   # a building's roof edge found from the walls the
+   timeout 10200 python -I -u scan/tools/edges.py run "edges-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" $LOCKBOX 2>&1 | cut -c1-890; [ -f "edges-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
+   node scan/tools/tune-r2.mjs put "edges-$RUN.json"; exit 0
+ fi
++if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth, seen from below (eave_edges.py; docs/TWIN-TUNING.md 6.84, its frozen rule): a bench step, and no map reads it. The map, the lidar's roofs and the twin as edges above fetches them, the mended depth as photos does
++  GRAPH=""; W=(); SELF=yes; FIRST=""; ST=""; for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; lot=first) FIRST=yes; W+=(--first) ;; stands=*) ST="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
++  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$CLEAN$TIE" =~ ^[a-z0-9]*$ ]] || { echo "made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>]"; exit 1; }
++  if [ -n "$ST" ]; then [[ "$ST" =~ ^[0-9]{13}$ && ",$WALKS," == *",$ST,"* ]] || { echo "stands=<one of the walks named>"; exit 1; }; W+=(--stands "$ST"); fi
++  # (which lot it is decides the bars and whether the twin judges; neither is left to be forgotten)
++  if [ -n "$FIRST" ]; then [ -z "$CLEAN" ] || { echo "lot=first has no twin: no clean= with it"; exit 1; }; for N in ${WALKS//,/ }; do [[ ",$FIVE," != *",$N,"* ]] || { echo "lot=first, and walk $N is of the second lot"; exit 1; }; done
++  elif [ -z "$CLEAN" ]; then echo "the second lot wants clean=<run>: its gutters judge the place. On the first lot say lot=first"; exit 1; fi
++  if [ -n "$SELF" ]; then python -I scan/tools/eave_edges.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -2 self.txt | cut -c1-890; fi
++  node scan/tools/tune-r2.mjs get got "maps-$MADE.tar" > /dev/null && tar -xf "got/maps-$MADE.tar" && [ -f "maps-$MADE/structures.json" ] && [ -f "maps-$MADE/lidar-built.json" ] || { echo "not made yet, or without its walls: $MADE"; exit 1; }; rm -f "got/maps-$MADE.tar"
++  if [ -n "$CLEAN" ]; then node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; W+=(--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json"); fi
++  npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true; node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1; rm -rf grid; node scan/tools/tune-score.mjs grid grid raw 2>&1 | cut -c1-890      # (the lidar's roofs by their planes: a loose check beside the edges)
++  if node --max-old-space-size=6000 scan/tools/tune-roofs.mjs --alone grid rival 2>&1 | cut -c1-890 && [ -f rival/light-roofs.f32 ]; then W+=(--roofs grid rival); else echo "THE LIDAR'S ROOFS could not be made here: the edges are told without them"; fi
++  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' '*/key-*.sem' '*/key-*.yk' '*/key-*.rdepth' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1)
++  for N in ${WALKS//,/ }; do
++    node scan/tools/tune-r2.mjs get got-raw "raw-$N.tar.*" > /dev/null || exit 1; cat got-raw/raw-$N.tar.* | tar -xf -; rm -rf got-raw; P="pics/m1-$N"; [ -d "$P" ] || P="raw-$N"; [ -n "$Y" ] && [ ! -f "$P/yard-kinds.json" ] && cp "$Y" "$P/"
++    # (no mended depth kept: the grids as the phone sent them, beside its keys. A new app's keys say they are in their picture's frame; an old walk's do not, and it is VOID)
++    G="mend-$N"; if node scan/tools/tune-r2.mjs get got-mend "mend-$N.tar" > /dev/null; then tar -xf "got-mend/mend-$N.tar"; else echo "  $N: no mended depth kept, its own asked"; G="own-$N"; mkdir -p "$G"; find "$P" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "raw-$N"/keys-*.json "$G/"; fi; rm -rf got-mend
++    ARGS+=(--walk "raw-$N" "$P" "$G")
++  done
++  bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
++  echo "=============================================================="
++  timeout 7200 python -I -u scan/tools/eave_edges.py run "undersides-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; [ -f "undersides-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
++  node scan/tools/tune-r2.mjs put "undersides-$RUN.json"; exit 0
++fi
+ GRAPH=""
+ for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
 diff --git a/scan/tools/eave_edges.py b/scan/tools/eave_edges.py
 new file mode 100644
-index 00000000..08028523
+index 00000000..0048721d
 --- /dev/null
 +++ b/scan/tools/eave_edges.py
-@@ -0,0 +1,725 @@
+@@ -0,0 +1,722 @@
 +#!/usr/bin/env python3
 +"""
 +A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW (core session, 2026-12-28; docs/TWIN-TUNING.md 6.84, whose rule is frozen: no number of it is a word here.)
@@ -14,7 +176,7 @@ index 00000000..08028523
 +    python -I scan/tools/eave_edges.py run <out.json> <made map's folder> --walk <raw> <photos> <mended grids | -> [--walk ..] [--roofs <grid> <dir>] [--twin <clean.npz> <twin-map.json>] [--stands <walk>] [--first] [--jobs <n>]
 +    python -I scan/tools/eave_edges.py --selftest [table [from to]]      (table: the made-up houses of 6.84, line by line, or those lines of it; some 12 minutes)
 +
-+  --walk     each walk by itself; its grids are the mend-<walk> folder of tune_lag.py, whose keys say which lie in their picture's own frame (or the walk's own folder, when its keys say so). A walk without them is VOID: not asked, and never "not seen"
++  --walk     each walk by itself; its grids are the mend-<walk> folder of tune_lag.py, whose keys say which lie in their picture's own frame (or a new app's own grids beside its keys, which say so themselves). A walk without them is VOID: not asked, and never "not seen"
 +  --stands   a walk the reference put (docs/TWIN-TUNING.md 6.80 B): asked by name, and the word is then ITS word alone; the others only bear it out
 +  --first    the first lot, whose walks lie looser on one another: its own bars for the place
 +The made map: its lidar's ground sets the walks' heights on one zero, as in eaves.py, and its walls are told beside. No edge is made, moved, named or dropped by the lidar or the twin; no live step reads this. The log: counts, shares, feet and inches only. The out file holds places and photo names: private.
@@ -426,11 +588,11 @@ index 00000000..08028523
 +    if r["roof"] >= 15 and max(r["moved"], r["low"]) >= r["roof"] * 2 / 3:
 +        return "STOP", ["the moved photos, or the search low down, find two thirds of it"]
 +    seen, place = [], []
-+    seen += ["under 40 ft"] * (r["roof"] < 40) + ["a null over a third of it"] * (max(r["moved"], r["low"]) > r["roof"] / 3); bars = ((12, 20), (10, 15)) if first else ((8, 14), (6, 12))
++    seen += ["under 40 ft"] * int(r["roof"] < 40) + ["a null over a third of it"] * int(max(r["moved"], r["low"]) > r["roof"] / 3); bars = ((12, 20), (10, 15)) if first else ((8, 14), (6, 12))
 +    if r["could"] < 20:
 +        place.append("another walk could tell under 20 ft of it")
 +    else:
-+        place += ["found again on under half"] * (r["again"] < r["could"] / 2) + ["found again under 3 times the moved lines"] * (r["again"] < 3 * r["again_moved"]) + [f"walks part in how {w}" for w, v, b in zip(("far out", "high"), (r["out"], r["high"]), bars) if v is None or v[0] > b[0] or v[1] > b[1]]
++        place += ["found again on under half"] * int(r["again"] < r["could"] / 2) + ["found again under 3 times the moved lines"] * int(r["again"] < 3 * r["again_moved"]) + [f"walks part in how {w}" for w, v, b in zip(("far out", "high"), (r["out"], r["high"]), bars) if v is None or v[0] > b[0] or v[1] > b[1]]
 +    t = r["twin"]; t = t if t and t[0] >= 3 and t[1] >= 20 else None; place += ["off the twin's gutters"] * bool(t and max(t[2:]) > 12)
 +    return ("GO", [] if t else ["place not proved against an error all photos share: the twin's gutters NOT TOLD"]) if not seen + place else ("BETWEEN", (["the edge is seen, its place not proved"] if not seen else []) + seen + place)
 +
@@ -443,15 +605,11 @@ index 00000000..08028523
 +    return {k: 6 if k in ("deck", "pergola") else EV.OVER.get(k, 7) for k in kinds or [] if k != "other"}
 +
 +
-+def read(raw, photos, grids, up, say):
++def read(raw, photos, grids, up):
 +    """A walk's photos whose raw depth lies in the picture's own frame, on the map -> [photo], what is to be said of them; or why it is VOID"""
 +    import eaves as EV
 +    import photo_ties as PT
-+    for g in (grids, raw):                       # (a new app's keys say themselves that their grids are in the picture's frame)
-+        W = PT.read_walk(raw, photos, g if g != "-" and os.path.isdir(g) else "-", dict(PT.KNOBS, step=0., longer=1., jobs=1))
-+        if W["grids"] or not len(W["t"]):
-+            break
-+    n = len(W["t"])
++    W = PT.read_walk(raw, photos, grids if grids != "-" and os.path.isdir(grids) else "-", dict(PT.KNOBS, step=0., longer=1., jobs=1)); n = len(W["t"])
 +    if not n or not W["grids"]:
 +        return [], "none of its photos is here" if not n else "no grid of its is in its picture's own frame"
 +    kinds = next((json.load(open(f)) for f in (os.path.join(d, "yard-kinds.json") for d in (photos, raw)) if os.path.exists(f)), None); kinds = kinds.get("kinds") if isinstance(kinds, dict) else kinds; laid = EV.laid_at(raw, W["t"]); G = []; got = off = own = full = bare = 0; said = []; phone = {**EV.OVER_PHONE, **dict.fromkeys(range(8, 12), 7)}
@@ -477,14 +635,14 @@ index 00000000..08028523
 +    cut("A ROOF'S EDGE BY THE PHONE'S DEPTH, SEEN FROM BELOW (docs/TWIN-TUNING.md 6.84). Edges first, the word last; no lidar and no twin makes, moves or drops one.")
 +    if stands:
 +        assert stands in ids, "the walk asked by name is not among the walks"; EV.STANDS.add(stands); cut("THE WORD BELOW IS ONE WALK'S, stands=, where the reference has it; the others only bear it out.")
-+    for raw, photos, _ in walks:                 # (as eaves.py and edges.py have it from the shell: the labeller's list of kinds beside the photos)
-+        assert os.path.isdir(raw), "a walk's folder is not there"
 +    got = ED.held(made, [(raw, photos) for raw, photos, _ in walks], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None); mine = [stands is None or i == stands for i in ids]
 +    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, null, void, O = [], {"moved": [], "low": []}, [], []; E_, asks, cams = {}, {}, {}; N, fun = np.zeros(len(WHY), int), np.zeros(8); asked = lost = 0; smooth = []; cap = False
 +    for w, (raw, photos, grids) in enumerate(walks):
-+        G, s = read(raw, photos, grids, up.get(raw) or 0., say)
++        G, s = read(raw, photos, grids, up.get(raw) or 0.)
 +        if not G:
 +            void.append(ids[w]); cut(f"  walk {ids[w]}: VOID, not asked: {s}."); continue
++        for p in G:                               # (a walk whose heights stand on no common zero is held against nobody's)
++            p["laid"] &= up.get(raw) is not None
 +        a, b = (EV.grounds(*own[raw]) if raw in own else None), every if up.get(raw) is not None else None
 +
 +        def ground(q, a=a, b=b):                  # (the walk's own ground; where it saw none, the other walks' on the same zero; nan: nobody's)
@@ -503,17 +661,18 @@ index 00000000..08028523
 +            if mine[w]:
 +                asked += len(H); N += n; fun += funnel(E, X, cam, ask); rng = np.random.default_rng(w + 7); mv = cam + np.c_[rng.uniform(-6, 6, (len(cam), 2)) * FT, np.zeros(len(cam))]; null["moved"].append((w, laid, searched(H, ground, ask, cams=mv, both=False)[1])); null["low"].append((w, laid, searched(H, ground, ask, 2 * FT, 5.5 * FT, both=False)[1]))
 +            O.append((w, H, E, X, tops))
-+    if not parts:
-+        json.dump(dict(v=1, word="VOID", void=void), open(out, "w")); cut("THE RULE: VOID. No walk's photos could be asked; nothing is said of the depth."); return "VOID"
++    if not any(mine[w] for w, *_ in parts):
++        json.dump(dict(v=1, word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No photo of what is asked could be read; nothing is said of the depth."); return "VOID"
 +    F, L = footing(parts); my = np.array([mine[w] for w in F["walk"]], bool); laid = F["laid"] & my; one = once(F, F["roof"] & laid); far = once(F, (F["roof"] | F["flush"]) & my); nl = {}
 +    for k, p in null.items():
 +        f, _ = footing(p); nl[k] = int(once(f, f["roof"]).sum())
 +    words = {v: int(once(F, my & (F["word"] == k)).sum()) for k, v in NAMES.items() if k != 1}; bare = lambda k: int(once(F, F[k] & my).sum()); S = footing(smooth)[0]; S = int(once(S, S["word"] == 1).sum()); by = lambda k, d: ", ".join(f"{v} {n}" for q, v in d.items() if (n := int((one & (k == q)).sum()))) or "none"  # noqa: E731
-+    cut(f"{clock()} EDGES FOUND, ft, each foot once. ROOF EDGE (named building, hangs, no wall standing on over it): {one.sum()}" + (f", and {int(once(F, F['roof'] & my & ~F['laid']).sum())} by photos that were not laid" if (my & ~F["laid"]).any() else "") + f". TOLD APART: flush, a wall's top or an eave whose underside gave no depth {bare('flush')}; a wall stands on over it (window glass, or a roof before a higher wall) {bare('deep')}; lines named otherwise: " + ", ".join(f"{k} {v}" for k, v in words.items() if v) + f". By the photos holding the smoothed depth, in no count: {S}." + (" A CAP ON LINES WAS REACHED: there may be more." if cap else ""))
++    cut(f"{clock()} EDGES FOUND, ft, each foot once. ROOF EDGE (named building, hangs, no wall standing on over it): {one.sum()}" + (f", and {int(once(F, F['roof'] & my & ~F['laid']).sum())} by photos not laid on the others, or of a walk with no height" if (my & ~F["laid"]).any() else "") + f". TOLD APART: flush, a wall's top or an eave whose underside gave no depth {bare('flush')}; a wall stands on over it (window glass, or a roof before a higher wall) {bare('deep')}; lines named otherwise: " + (", ".join(f"{k} {v}" for k, v in words.items() if v) or "none") + f". By the photos holding the smoothed depth, in no count: {S}." + (" A CAP ON LINES WAS REACHED: there may be more." if cap else ""))
 +    if one.any():
-+        Y = L[:0] + [L[i][2] for i in np.unique(F["wall"][one])]; q = np.array([x["by_far"] for x in Y if x["by_far"] is not None]).reshape(-1, 2) / IN; cut(f"OF THE ROOF EDGE, ft: past it {by(F['past'], {**NAMES, 1: 'building (its own roof or one behind)'})}; sloping over 1 in 6 (a rake) {int((one & (np.abs(F['slope']) > 1 / 6)).sum())}; held by two spells or more {int((one & (F['spells'] > 1)).sum())}; by walk " + ", ".join(str(int((one & (F["walk"] == w)).sum())) for w in range(len(walks)) if mine[w]) + f". Its lines' photos {np.percentile([len(x['photos']) for x in Y], (20, 50, 80)).round().astype(int).tolist()} (20 / 50 / 80%); doubt {two([x['doubt'][0] / IN for x in Y])} in out, {two([x['doubt'][1] / IN for x in Y])} high (50 / 80%).")
++        g = F["z"][one] - (every(F["Q"][one]) if every else np.nan); tall = " / ".join(f"{v / FT:.0f}" for v in np.percentile(g[np.isfinite(g)], (20, 50, 80))) + " ft (20 / 50 / 80%)" if np.isfinite(g).any() else "not known"
++        Y = [L[i][2] for i in np.unique(F["wall"][one])]; q = np.array([x["by_far"] for x in Y if x["by_far"] is not None]).reshape(-1, 2) / IN; cut(f"OF THE ROOF EDGE, ft: past it {by(F['past'], {**NAMES, 1: 'building (its own roof or one behind)'})}; sloping over 1 in 6 (a rake) {int((one & (np.abs(F['slope']) > 1 / 6)).sum())}; over the walks' ground {tall}; held by two spells or more {int((one & (F['spells'] > 1)).sum())}; by walk " + ", ".join(str(int((one & (F["walk"] == w)).sum())) for w in range(len(walks)) if mine[w]) + f". Its lines' photos {np.percentile([len(x['photos']) for x in Y], (20, 50, 80)).round().astype(int).tolist()} (20 / 50 / 80%); doubt {two([x['doubt'][0] / IN for x in Y])} in out, {two([x['doubt'][1] / IN for x in Y])} high (50 / 80%).")
 +        cut("NEAR AND FAR LOOKS AT THE SAME LINE (under 13 ft less 13 to 26 ft): " + (f"out {np.median(q[:, 0]):+.1f} in the middle, {two(q[:, 0])} (50 / 80%); high {np.median(q[:, 1]):+.1f}, {two(q[:, 1])}; {len(q)} lines. An error that grows with distance shows here; one all photos share does not." if len(q) else "no line has both."))
-+    z = E_ and np.concatenate([e for *_, e, _, _ in O]); b = z[z[:, UND] == 1] if len(z) else np.zeros((0, 11)); cut(f"EDGE POINTS NAMED BUILDING, all walks: {len(b):,}; standing by the depth's jump {pc((b[:, BY] == 1).sum(), len(b))}, by the turn of the name {pc((b[:, BY] == 2).sum(), len(b))}, by both {pc((b[:, BY] == 3).sum(), len(b))}. At {lost:,} edge points nobody saw the ground: the ground at the camera stood in.")
++    z = np.concatenate([q[2] for q in O]); b = z[z[:, UND] == 1]; cut(f"EDGE POINTS NAMED BUILDING, all walks: {len(b):,}; standing by the depth's jump {pc((b[:, BY] == 1).sum(), len(b))}, by the turn of the name {pc((b[:, BY] == 2).sum(), len(b))}, by both {pc((b[:, BY] == 3).sum(), len(b))}. At {lost:,} edge points nobody saw the ground: the ground at the camera stood in.")
 +    cut(f"THE FUNNEL: of {fun[0]:,.0f} edge points named building, {pc(fun[1], fun[0])} are in a line that stands. The rest: " + ", ".join(f"{k} {pc(v, fun[0])}" for k, v in zip(("under 4 photos", "all from one place", "most look through it", "most see it go on up", "most have their edge elsewhere", "not three feet in a row, or beside a line"), fun[2:])) + ".")
 +    e = N[2:].sum(); cols = int(N[ASKED].sum()); cut(f"WHY NOT. {e:,} columns whose building ends in the picture by name: " + ", ".join(f"{WHY[i]} {pc(N[i], e)}" for i in range(2, len(WHY)) if N[i]) + f". {cols:,} of them could have told an edge (the building told within 26 ft in the column, high enough). Beside them {N[1]:,} where the building runs out of the picture.")
 +    cut(f"THE NULLS, by the same steps and count: each photo moved by itself up to 6 ft {nl['moved']} ft; the same search 2 to 5.5 ft up {nl['low']} ft. They say `not by chance`, not `no false edge`.")
@@ -527,7 +686,7 @@ index 00000000..08028523
 +        cut(f"BESIDE THE WALLS THE WALKS HOLD: {on.sum()} ft of building wall, {int(hit.any(1).sum()) if hit.size else 0} ft of it with a roof edge from 6 in behind to 3.6 ft before it" + (f", {np.median(up_):+.1f} ft from the wall's known top (the middle)" if up_ else "") + ".")
 +    if twin:
 +        g = EV.gutters(*twin); X = [dict(feet=np.flatnonzero(one & (F["wall"] == i)), d=0., h=float(np.median(F["z"][one & (F["wall"] == i)]))) for i in np.unique(F["wall"][one])]; t = EV.by_twin(F, X, g, None, None, lambda s: None); r["twin"] = (t["gutters"], t["feet"], t["place"][0], t["height"][0]) if t["place"] else None
-+        cut(f"THE TWIN'S GUTTERS, which only judge: {len(g)}, a line at {t['gutters']} of them over {t['feet']} ft" + (f": out {two(t['place'])} in, high {two(t['height'])} (50 / 80%)" if t["place"] else "") + ("." if t["gutters"] >= 3 and t["feet"] >= 20 else ": under 3 gutters or 20 ft, NOT TOLD."))
++        cut(f"THE TWIN'S GUTTERS, which only judge: {len(g)}, a line at {t['gutters']} of them over {t['feet']} ft" + (": out {:.1f} / {:.1f} in, high {:.1f} / {:.1f} (50 / 80%)".format(*t["place"], *t["height"]) if t["place"] else "") + ("." if t["gutters"] >= 3 and t["feet"] >= 20 else ": under 3 gutters or 20 ft, NOT TOLD."))
 +    if roofs and one.any():
 +        import tune_evidence as TE
 +        q = TE.read_grid(roofs[0]); a, b = np.meshgrid(q["east"][::4], q["north"][::4]); o = lidar(a.ravel(), b.ravel()) - q["ground"][::4, ::4].ravel() if lidar else np.zeros(0); c = ED.beside_roof(F, one, zero, F["z"], EV.roof_at(*roofs)); ok = np.isfinite(o).sum() >= 50 and abs(np.nanmedian(o)) < .3
@@ -553,7 +712,7 @@ index 00000000..08028523
 +        for i, p in enumerate(H):
 +            k = E[:, P_] == i; e = [[*r4(q), int(n), int(r[UND]), round(float(r[HNG]) / IN), int(r[BY])] for q, n, r in zip(uv(p, E[k][:, X_]), of[k], E[k])]; ends = [[n, *r4(uv(p, L[n][2]["P"][[0, -1]]).ravel())] for n in told[i]]; d = [(c, p["C"] + [math.sin(a) * math.cos(v), math.cos(a) * math.cos(v), math.sin(v)]) for c, a, v in bare[i]]
 +            J.append(dict(walk=w, photo=p["name"], laid=p["laid"], edge=e, lines=ends, bare=[[*r4(uv(p, x[None])[0]), c] for c, x in d if c != 2]))
-+    json.dump(dict(head, names=NAMES, reasons=WHY, lines=[dict(walk=int(w), laid=bool(l), name=x["name"], hangs=x["hang"] >= HANG, hang_in=round(x["hang"] / IN, 1), past=x["past"], photos=len(x["photos"]), spells=x["spells"], doubt_in=(x["doubt"] / IN).round(1).tolist(), slope=round(x["slope"], 3), ends=x["P"][[0, -1]].round(3).tolist(), n=x["n"][:2].round(4).tolist(), feet=[dict(roof=bool(F["roof"][i]), counted=bool(one[i]), wall_on=bool(F["on"][i])) for i in np.flatnonzero(F["wall"] == n)]) for n, (w, l, x) in enumerate(L)], photos=J), open(out, "w"))
++    json.dump(dict(head, names=NAMES, reasons=WHY, lines=[dict(walk=int(w), laid=bool(l), name=x["name"], hangs=x["hang"] >= HANG, hang_in=round(x["hang"] / IN, 1), past=x["past"], photos=len(x["photos"]), spells=x["spells"], doubt_in=(x["doubt"] / IN).round(1).tolist(), slope=round(x["slope"], 3), ends=x["P"][[0, -1]].round(3).tolist(), n=x["n"][:2].round(4).tolist(), feet=[dict(roof=bool(F["roof"][i]), counted=bool(one[i]), wall_on=bool(F["on"][i])) for i in np.flatnonzero(F["wall"] == n)]) for n, (w, l, x) in enumerate(L)], photos=J), open(out, "w"), default=lambda v: v.item())
 +
 +
 +# ---------------------------------------------------------------- the self-test: made-up houses (the design's yards)
@@ -670,14 +829,14 @@ index 00000000..08028523
 +
 +
 +def on_files(d, say):
-+    """The whole of `run` on files as the store leaves them: one walk laid and one the reference put, each with a turn, a shift, a size and a height of its own; the mended grids, the labeller's names and the phone's; a clean twin and a lidar roof"""
++    """The whole of `run` on files as the store leaves them: one walk laid and one the reference put, each with a turn, a shift, a size and a height of its own (the reference gives none: the lidar's ground does); the mended grids, the labeller's names and the phone's; a clean twin and a lidar roof"""
 +    import shutil
 +
 +    import edges_yard as EY
 +    Y = yard(5); up = 200.; made = EY.made_map(os.path.join(d, "map"), ground=up); W = []
-+    for n, (name, at, ref) in enumerate((("1000000000001", (.8, 4., -9., 1.03, 1.7), False), ("1000000000002", (-2.1, -6., 3., .97, -.9), True))):
-+        G = walked(Y, 105 + 400 * n, n=150, tour=.95); g = np.random.default_rng(3); im = [np.clip(np.select([p["L"] == 4, p["L"] == 1], [225, 150], 70).repeat(6, 0).repeat(4, 1) + g.normal(0, 6, (768, 288)), 0, 255).astype(np.uint8) for p in G]
-+        raw = EY.on_disk(d, name, [dict(im=i, lab=p["L"], C=(p["C"] + [0, 0, up]) / FT, R=p["R"].T, t=p["t"]) for i, p in zip(im, G)], (0., 0., 7.6, -20., 20.), at, ref=ref, ground=up); mend = os.path.join(d, f"mend-{name}"); os.makedirs(mend); ks = json.load(open(f"{raw}/keys-0000.json"))
++    for n, (name, at, ref, zero) in enumerate((("1000000000001", (.8, 4., -9., 1.03, 1.7), False, 0.), ("1000000000002", (-2.1, -6., 3., .97, 0.), True, .9))):
++        G = walked(Y, 105 + 400 * n, n=150, tour=.95); g = np.random.default_rng(3); im = [np.clip(np.select([p["L"] == 4, p["L"] == 1], [225, 150], 70).repeat(5, 0).repeat(4, 1) + g.normal(0, 6, (640, 288)), 0, 255).astype(np.uint8) for p in G]
++        raw = EY.on_disk(d, name, [dict(im=i, lab=p["L"], C=(p["C"] + [0, 0, up]) / FT, R=p["R"].T, t=p["t"]) for i, p in zip(im, G)], (0., 0., 7.6 + up / FT, -20., 20.), at, zero, ref, up); mend = os.path.join(d, f"mend-{name}"); os.makedirs(mend); ks = json.load(open(f"{raw}/keys-0000.json"))
 +        for i, (k, p) in enumerate(zip(ks, G)):
 +            s = k["name"][:-4]; mm = np.where(p["F"] > 0, p["F"] / at[3], g.uniform(.5, 4, p["F"].shape)); lost = i % 9 == 4; mm = g.uniform(.5, 4, mm.shape) if lost else mm; np.r_[NX, NY, np.round(1000 * mm).ravel(), np.where((p["F"] > 0) | lost, 200, 60).ravel()].astype("<u2").tofile(f"{mend}/{s}.rdepth")      # (unsure cells hold wild numbers, and so does a grid that could not be put back)
 +            shutil.copy(f"{raw}/{s}.sem", mend); k.pop("re"); k.update(dict(re=0, left=["rdepth", "sem"]) if lost else dict(re=1))
