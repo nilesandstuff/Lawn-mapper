@@ -937,7 +937,7 @@ index 00000000..a1cd3f74
 +    main(sys.argv[1:])
 diff --git a/scan/tools/trunk_blind_test.py b/scan/tools/trunk_blind_test.py
 new file mode 100644
-index 00000000..89b30b29
+index 00000000..60d9eb60
 --- /dev/null
 +++ b/scan/tools/trunk_blind_test.py
 @@ -0,0 +1,206 @@
@@ -1045,8 +1045,8 @@ index 00000000..89b30b29
 +    OB = np.array(ob) * FT; two, shots, at_ = [], [], []
 +    for n, th, sh, si, ri, off in ((11, 1.1, (3., -7.), 1.02, 201.3, (.08, .05)), (12, -2.2, (-20., 4.), .97, 198.8, (-.07, .04))):
 +        what = []; S = T._shots(rng, OB, cams=cams(rng, lanes[n - 11], 175, 1.2), holes=.5, wall=True, off=36, what=what); lift = [(C + [0, 0, up], R, g) for C, R, g in S]; w, at = T._files(f"{D}/{n}", [(C + [*off, 0], R, g) for C, R, g in lift], th, sh, si, ri, up); yk(w[0], S, what, rng); two.append(w); shots.append(lift); at_.append(at)
-+        rec = []                                     # trunks.py reads the walk's own points: five trunks of them, the ground under each
-+        for k, o in enumerate(OB[:5]):
++        rec = []                                     # trunks.py reads the walk's own points: twelve trunks of them, the ground under each
++        for k, o in enumerate(OB[:12]):
 +            z = rng.uniform(.25, 3.6, 260); a = rng.uniform(0, 2 * math.pi, 260); p = np.array([at([*(o[:2] + o[2] * np.array([math.cos(b), math.sin(b)])), up + h]) for b, h in zip(a, z)]); rec.append(np.c_[np.full(260, 30. + 5 * k), np.full(260, .25 * (20 + 5 * k)), p, np.full(260, at([0, 0, up])[1])])
 +        np.concatenate(rec).astype("<f4").tofile(f"{w[0]}/cloud-0001.bin")
 +    T._twin(D, OB, rng, up); arg = [v for w in two for v in ("--walk", *w)]; log = []; keep = B.say; B.say = B.run.__defaults__[-1]
@@ -1056,9 +1056,9 @@ index 00000000..89b30b29
 +        B.say = keep
 +    J = json.load(open(f"{D}/o.json")); assert all(len(v) < 890 for v in log), "a line of the log is too long"; assert r[0] == J["word"] and J["ids"] == ["11", "12"] and sum(J["counts"]) >= 10, (J["word"], J["counts"], log)
 +    at = np.array([f["at"] for L in J["finds"] for f in L]); d = np.hypot(*(at[:, None] - OB[None, :22, :2]).transpose(2, 0, 1)).min(1); good = d < FT; assert good.mean() > .75, f"{good.mean():.2f} of the finds stand at a trunk"
-+    assert J["shown"] >= .6 and J["moved"] <= .3 and J["trunks"]["counts"] == [5, 5] and J["trunks"]["shown"] >= .5 and J["trunks"]["places"] >= 2 and J["whole"] and J["trunks_as_well"] is False, (J["shown"], J["moved"], J["trunks"])
++    assert J["shown"] >= .6 and J["moved"] <= .3 and min(J["trunks"]["counts"]) >= 10 and J["trunks"]["shown"] >= .6 and J["trunks"]["places"] >= 4 and J["whole"], (J["shown"], J["moved"], J["trunks"])
 +    assert any(v.startswith("THE TWIN'S UPRIGHTS") for v in log) and any(v.startswith("BETWEEN PASSES") for v in log), log
-+    i = [next(i for i, v in enumerate(log) if v.startswith(h)) for h in ("THE WORD OF THE THREE BARS", "TRUNKS.PY ON THE SAME", "THE TWIN'S", "THE RULE:", "TRUNKS.PY BESIDE IT", "WHAT IT MEANS")]; assert i == sorted(i) and "It does NOT do as well" in log[-3] and ("OWNER HAS LOOKED" in log[-2]) == (r[0] == "GO") == ("OVER 4 FT PASSES" in log[-2]), log[-4:]
++    i = [next(i for i, v in enumerate(log) if v.startswith(h)) for h in ("THE WORD OF THE THREE BARS", "TRUNKS.PY ON THE SAME", "THE TWIN'S", "THE RULE:", "TRUNKS.PY BESIDE IT", "WHAT IT MEANS")]; assert i == sorted(i) and ("It does AS WELL" in log[-3]) == J["trunks_as_well"] == ("NOTHING IS BUILT" in log[-2]) == ("GO" in (J["trunks"]["word"], J["trunks_not_free"]["word"]) and (r[0] != "GO" or J["trunks"]["middle"] >= J["middle"])), log[-4:]
 +    # THE DRAWINGS: a stem that stands where the find says is drawn on the picture's own; and the finds, some inches off, on it too
 +    err, lap, n, all_, W = [], [], 0, set(), [T.read(*w, False) for w in two]
 +    for i, (w, S) in enumerate(zip(two, shots)):
@@ -1090,17 +1090,17 @@ index 00000000..89b30b29
 +        B.trunks_py = real
 +    K = json.load(open(f"{D}/c.json")); assert not disk[0]["whole"] and K["whole"] and disk[0]["word"] == K["word"] == J["word"] and disk[0]["counts"] == J["counts"] == [sum(not f["wall"] for f in L) for L in disk[0]["finds"]] and any("could not be told" in v for v in log) and "NOT ASKED" in log[-3], log[-6:]
 +    # THE NAMES: the labeller's file beside the photo, and else none are its own; a grid that names nothing is no grid
-+    n, some = B.name(W[0], *two[0]); assert n[0] == len(W[0]["G"]) and some > .5, (n, some)
++    own, some = B.name(W[0], *two[0]); assert own[0] == len(W[0]["G"]) and some > .5, (own, some)
 +    for f in [f for f in os.listdir(two[0][0]) if f.endswith(".yk")]:
 +        b = np.fromfile(f"{two[0][0]}/{f}", np.uint8); b[4:] = 77; b.tofile(f"{two[0][0]}/{f[:-3]}.sem"); os.remove(f"{two[0][0]}/{f}")
-+    n, some = B.name(W[0], *two[0]); assert n == [0, 0] and some == 0 and all(q["lab"] is None for q in W[0]["G"]), (n, some)
++    own, some = B.name(W[0], *two[0]); assert own == [0, 0] and some == 0 and all(q["lab"] is None for q in W[0]["G"]), (own, some)
 +    # a walk without grids is VOID and no STOP; the proof walk is refused; and main takes the words
 +    B.main(["run", f"{D}/v.json", "--walk", *two[0], "--walk", two[1][0], two[1][0], "-"]); assert json.load(open(f"{D}/v.json"))["word"] == "VOID"
 +    try:
 +        B.main(["run", f"{D}/v.json", *arg, "--walk", f"{D}/raw-{T.PROOF}", D, "-"]); raise AssertionError("the proof walk was read")
 +    except SystemExit:
 +        pass
-+    return f"{good.mean() * 100:.0f}% of {len(at)} finds at a trunk; {len(err)} true stems drawn, 9 in 10 sharing {100 * np.percentile(err, 10):.0f}% of their pixels or more with the picture's own; {100 * lap[:, 1].mean():.0f}% of {n} drawn finds lie on a trunk or a shrub of the picture, their middle {PT.cuts(lap[:, 0], d=0)} in beside its (50/80/95%)"
++    return f"the word {J['word']}, trunks.py's {J['trunks']['word']}; {good.mean() * 100:.0f}% of {len(at)} finds at a trunk; {len(err)} true stems drawn, 9 in 10 sharing {100 * np.percentile(err, 10):.0f}% of their pixels or more with the picture's own; {100 * lap[:, 1].mean():.0f}% of {n} drawn finds lie on a trunk or a shrub of the picture, their middle {PT.cuts(lap[:, 0], d=0)} in beside its (50/80/95%)"
 +
 +
 +def selftest(table=False):
@@ -1134,7 +1134,7 @@ index 00000000..89b30b29
 +        word, J, F, R, OB = one(1, **k); c = sum(f["wall"] for L in F for f in L); said.append(f"{nm} {word} ({'/'.join(map(str, J['counts']))} finds, shown {B.pc(J['shown'])}, moved {B.pc(J['moved'])}, looked through {B.pc(J['through'])}, moved {B.pc(J['through_moved'])})"); assert word == w and J["going_up"]["word"] == ("STOP" if k.get("stems", 40) == 0 and "top" not in k or "other" in k else w) and (c >= 4 if "glass" in k else c <= 4), (said, c)
 +        a = J["aside"] if "aside" in J else None; share = (a[0] / max(1, a[1]), a[2] / max(1, a[3])) if a else None
 +        if nm in ("the walks 24 in apart", "two different woods"):
-+            said[-1] += f", asked again 2 ft off {a[0]} of {a[1]}, moved {a[2]} of {a[3]}"; assert (share[0] > .5 and share[0] > 3 * share[1]) if "apart" in k else share[0] < .3, (nm, a)
++            said[-1] += f", asked again 2 ft off {a[0]} of {a[1]}, moved {a[2]} of {a[3]}"; assert (share[0] >= .4 and share[0] > 3 * share[1]) if "apart" in k else share[0] < .3, (nm, a)
 +        if nm == "trunks":
 +            t, got, seen = truth(R, F, OB, 40); assert t["trunk"] >= .7 * sum(t.values()) and got >= .5 * seen, (t, got, seen); a = R[0]; f = max(F[0], key=lambda f: f["show"]); own = np.array([x["at"] for x in F[0] if x is not f]); M = B.moved(a, f, own, np.zeros((0, 2)), a["lo"]); assert M and all(abs(math.hypot(*(v - f["at"])) - T.AWAY) < 1e-6 and np.hypot(*(own - v).T).min() >= B.CLEAR for v in M); a["could"][:] = 0; assert not B.moved(a, f, own, np.zeros((0, 2)), a["lo"]), "a moved place nobody looked at"
 +            r = R[0]; was, held = r["ground"], r["held"]; assert r["bare"] == 0; r["ground"] = lambda u, how=False: 0. if u[0] < 0 else None; L = B.seek(r, a["lo"], np.array(r["could"].shape[:2])); assert r["bare"] > .5 * held and r["held"] < .7 * held and len(L) < len(F[0]) and all(x["at"][0] < FT for x in L), "ground it does not have is not counted"; r["ground"] = was

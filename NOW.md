@@ -115,3 +115,4 @@ read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to 
 ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then ts1
 10:33 UTC: el2 read; links sent to owner (edges.html?walk=N and 1796674435810). NEXT: judge whole edges with all witnesses (after 6.84 built); owner-edges.json as truth
 10:38 UTC: el1 read & recorded; old-lot pages: 1795807963134 best
+11:36 UTC: 6.84 pushed (15186f66); unn undersides unn = 52286633846, un2 undersides un2 = 52286692726; un1 is dispatched by the waiter after unn (made=u11 graph=ly5 lot=first, ten walks, pack 1796420902873)
