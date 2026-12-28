@@ -194,7 +194,7 @@ jobs:
             python3 -I -c 'import json, sys; o = json.load(open(sys.argv[1])); w = o.get("windows") or []; print("  " + sys.argv[2] + ": by " + str(o.get("by")) + f", {len(w)} stretches, {sum(1 for x in w if x.get(chr(115) + chr(100), 0) is None)} of them carried or left")' at/onref.json "$W"
             [[ " $WORDS " == *" depth=yes "* ]] || continue
             if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null 2>&1; then echo "  $W: its mended depth is here already, left"; rm -rf got; continue; fi
-            if [ -s at/lag-1.npz ] && [ -s at/mend-grids-1.tar ] && tar -tf at/mend-grids-1.tar | grep -q "^mend-$W/"; then mv at/lag-1.npz "lag-$W.npz"; mv at/mend-grids-1.tar "mend-$W.tar"; node scan/tools/tune-r2.mjs put "lag-$W.npz" "mend-$W.tar"
+            if [ -s at/lag-1.npz ] && [ -s at/mend-grids-1.tar ] && [ "$(tar -tf at/mend-grids-1.tar | grep -c "^mend-$W/")" -gt 0 ]; then mv at/lag-1.npz "lag-$W.npz"; mv at/mend-grids-1.tar "mend-$W.tar"; node scan/tools/tune-r2.mjs put "lag-$W.npz" "mend-$W.tar"
             else echo "  $W: the map's update kept no mended depth of it"; fi
           done
           [ "$n" -gt 0 ] || exit 1
