@@ -145,3 +145,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 22:20 UTC: 6.86 (10) written and pushed: NOT TOLD on both lots, no layer. Next idea there: a lower bar with depth as second witness, rule first. wt4 free. NEXT: 6.88 (wt6, workflow w5mxhlxg1).
 - 22:35 UTC: 6.88 merged and pushed; runs mcn, mc2 (mc.sh), then mc1 (first lot, words 'carry=yes missed=ec1 made=u11 graph=ly5 lot=first', pack 1796420902873, walks L1), then together=mcn+mc2+mc1. Read by 6.88 (8) and (16). wt6 free.
 - 23:15 UTC: mcn BETWEEN (7 ft new), mc2 NOT TOLD (0 new); mc1 running/done -> then together=mcn+mc2+mc1 as run mct
+- 23:25 UTC: 6.88 (17) written: BETWEEN / NOT TOLD, 10 of 186 ft; NEXT: look at the photos of the missed feet. ASKED THE OWNER whether I may see ~40 photos, locked with a key only here, via a GitHub artifact deleted after. Without a yes: do not.
