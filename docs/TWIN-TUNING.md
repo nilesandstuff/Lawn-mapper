@@ -2288,3 +2288,19 @@ WHICH OF THE TWO IS ASKED ONCE (step A prints it now; it changes nothing and lif
   THE TOOL: untrued ones fit the photo beside them at 0.5 or better in the middle, yet not the mean; or fit better by 0.1 with the wall elsewhere. Then the way of truing is at fault, and another way is a new rule of its own, proved on walks nobody has looked at.
   WHAT STANDS BEFORE THE WALL: most untrued ones have less than half of the wall's face named a building.
 Made-up walls by the same lines: 95% trued; fit on the photo beside 0.76, chance 0.09; dull ones 90%, 0.56 and 0.08.
+WHICH OF THE TWO, RESULT (ew2, ew1 52256761586, 2026-12-28; the step's own numbers as before; HARD, but for what is said to be a guess): THE PHOTOS, NOT THE TOOL; AND LARGER ONES WOULD NOT BE ENOUGH BY THEMSELVES.
+| | second lot | first lot | made-up |
+|---|---|---|---|
+| photos that show 4 sq ft, trued | 132 of 394 | 91 of 487 | 95% |
+| why not: fits the others under 0.3 / a second place as good / too little shared | 215 / 42 / 0 | 299 / 95 / 0 | |
+| fit on the photo beside, trued / not | 0.70 / 0.18 | 0.56 / 0.27 | 0.76 |
+| the same photo 3 ft along (chance) | 0.13 | 0.17 | 0.09 |
+| px a foot of wall, trued / not | 11 / 7 | 13 / 8 | 17 |
+| degrees from square on, trued / not | 33 / 60 | 42 / 54 | 25 |
+| trued at under 10, 10 to 15, over 15 px a foot | 25, 53, some 41% | 11, 26, some 31% | |
+| untrued with under half of the face named a building | about 125 of 262 | about 135 of 396 | |
+  - NOT THE TOOL: an untrued photo fits the very photo beside it hardly better than chance, and no better were the wall 1 or 2 ft elsewhere (0.32 and 0.32 where it is, 0.24 to 0.33 elsewhere).
+  - THE PHOTOS: six in ten show the wall at under 10 px a foot, from far off or along it. The trued share climbs with the px a foot, to 15 and no further: past that still two in three, or three in five, are not trued. Pictures twice as wide would bring most photos over 15; by that climb some 4 in 10 on the second lot and 3 in 10 on the first would then be trued (a guess from the table, not a measure), where the step had 3 and 2. That does not carry half of the askings.
+  - AND WHAT STANDS BEFORE THE WALL: a third to a half of the untrued ones show something else than the building on over half of the face (plants, by the labels).
+  So nothing here asks for larger pictures from the app for this. What a wall needs is a walker near it, square on, with nothing before it: over a whole house that is a walk made for it, and N was walked for the edges and not for that.
+CLOSED for photos of this kind on both lots, as (3) says. A roof's edge comes from the lidar, or from the underside ARCore sees; where neither has it the map says so.
