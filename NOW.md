@@ -109,3 +109,5 @@ read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to 
 09:21 UTC: workflow roof-edge-from-undersides building eave_edges.py (6.84) in /tmp/claude-0/s/403355641628/scratchpad/wt3; trunks probe in /tmp/claude-0/s/403355641628/scratchpad/wt4
 09:27 UTC: step B read & recorded (both FAIL, too little found). Next: workflow look (wt5): funnel of losses in edges.py + private page drawing lines on photos
 09:27 UTC: workflow w6ex619tt (wf_ddb9cf31-f8f) building look=yes + scan/public/edges.html in wt5
+09:54 UTC: trunk probe pushed; tk1 running (trunks tk1 = 52270475022)
+09:59 UTC: tk1 = GO (7 things, mostly taps). Step 2 blind look (6.83 (4)) to be built in wt4
