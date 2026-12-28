@@ -2082,6 +2082,21 @@ laid by force either. It is asked where it stands, by name (`stands=<walk>`, eav
 THEMSELVES, none carried on from a neighbour. N: 15 bunches, 9 places, each part. No other number of the rule is touched. The map is made of the six walks as the live map has them (S12 `live`, graph ln1), by v12's words; the twin is tied to them afresh. THREE COUNTS ON THE ONE MAP: all six (the rule is read on this one), N alone, the five without N.
 AND WHAT STANDS OVER THE EDGE is told by the same tool now, of every look it asks at a building's wall: the first name the labels have over the building in that column (made-up yards: sky 93%, plant 2%, no name 3%, building to the picture's end 2%).
 C's six makes: v12's words without its asked-share, as 6.72's ins2 had them, each with and without inside-by-walls: lidar=judged, none, nohouses.
+B, RESULT (map nv1, graph ln1; en6 52198024812, enn 52198756989, en5 52199016457; 2026-12-28; HARD): CLOSED, AND BY THE WORD ABOVE THE SKY IS NOT TRIED A THIRD TIME AS THE WAY TO A ROOF'S EDGE.
+| | all six (the rule) | N alone | the five without N |
+|---|---|---|---|
+| building wall asked, ft | 251 | 240 | 246 |
+| edge found on it, ft | 0 | 0 | 0 |
+| looks at walls | 6,916 | 2,498 | 4,448 |
+| the photo's sky not read | 41% | 18% | 54% |
+| no sky over it | 23% | 8% | 19% |
+| something above the edge | 29% | 60% | 21% |
+| sky at the edge | 8% | 14% | 6% |
+NOT THE LIGHT: N's sky was read in all but 18% of its looks, three times better than the five's; "spoiled by the light" is not to be said of it. What stopped it is what stands there. BY THE LABELS, the first thing over the building in the column (4,925 looks that begin on a wall named building): a plant or a tree 45%, sky 33%, building to the picture's end 22%, the ground and a fence under 1%.
+N alone: 39, 47, 13. So the owner's note is right for this lot, and by its numbers: sky stands over the edge in a third of the looks, in under half of those of a walk made for it. ("Building to the picture's end" is either the wall running out of the picture or another roof or building behind; these grids do not tell the two apart.) Where sky was at the edge from two looks (62 ft), all were as
+steep, so how far out it is could not be said; the same walls moved 4.5 and 6 ft gave 45 ft of that, so it says little.
+C, RESULT, by its rule 1 (inn1 52198025211, lidar=none; HARD): FAILS, AND STAYS CLOSED. One house counts (1,239 sq ft, the walks have wall along 86% of its outline): 20% solid with the word off, 20% with it, where 80% was asked; nothing was filled by its walls. Over 3 ft inside it 72% is said to have been looked into (ground seen 51%, under a roof 52%), which the filling may not cross.
+More walls were not what it lacked: this walk brought them and it still fills nothing. WHY the walks say they see the ground inside a house is the next thing to measure there, not another walk.
 ONE FAULT OF THE BENCH FOUND WHILE WRITING THIS: `later` took a lot's bars by the FIRST walk named, so N named first would have been judged by the first lot's looser ones (12, 24, 24 in and not 8, 15, 15). Mended: any walk of the lot's tells it. No run so far had it wrong.
 
 ### 6.76 Do the lidar's roof corners stand outside the roof's? (2026-12-26)
