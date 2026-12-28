@@ -126,3 +126,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 12:49 UTC: tw1 read and pushed (trunks not measured on wooded lot). 6.86 (upright stripes by bearings) being designed in wt4
 - 2026-12-28 15:20 UTC: tr1 read and pushed (70bfb54e): first lot, trail speaks, bent = every bar met (71%, 4 of 5), hidden arm misses reach. ts2 running; nd1 (N lost on purpose, xfeat+trueother, graph ln1) queued. Then: nd2 = the same with new=bends+trueother (SIFT alone), ts1. Workflows wwjhbbi16 (6.85, wt3) and winug7t8b (6.86, wt4) still going.
 - 6.85 pushed 70510758; runs ecn, ec2, ec1 under way (/tmp/claude-0/s/403355641628/scratchpad/ec*.id, ec*.txt)
+- 2026-12-28 16:30 UTC: 6.85 READ and pushed (35be0f0d): new walk A GO 100 ft, second lot BETWEEN 64, first lot GO 82; B GO on first lot only. Drawn: edges.html?walk=..&tool=carry. New workflow roof-edges-to-the-map: (14) diagnostic in wt3, design 6.87 in $S/roofmap/6.87.md.
