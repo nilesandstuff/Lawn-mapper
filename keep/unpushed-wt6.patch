@@ -1049,10 +1049,10 @@ index 00000000..a5a06947
 +    main(sys.argv[1:])
 diff --git a/scan/tools/eave_missed_yard.py b/scan/tools/eave_missed_yard.py
 new file mode 100644
-index 00000000..2528dbda
+index 00000000..88d02c66
 --- /dev/null
 +++ b/scan/tools/eave_missed_yard.py
-@@ -0,0 +1,265 @@
+@@ -0,0 +1,274 @@
 +#!/usr/bin/env python3
 +"""The made-up yards of eave_missed.py (docs/TWIN-TUNING.md 6.88) and its self-test: yards with the faults real walks have, one walk speaking for itself on them; a deck; 40 photos from one place; carried lines at corners; the whole run on files.
 +    python -I scan/tools/eave_missed.py --selftest [loud]
@@ -1063,6 +1063,7 @@ index 00000000..2528dbda
 +import re
 +import subprocess
 +import sys
++import tempfile
 +import time
 +
 +sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1077,7 +1078,7 @@ index 00000000..2528dbda
 +
 +FT, IN = EC.FT, EC.IN
 +SEEN, OFF = [(.33, .67), (0, .3), (.5, .85), (.33, .67)], [0, 4, 8, 12]      # where along each side a walk's depth speaks; in the walk is laid off
-+FRESH = ("mid:61", "two:62")                  # (seeds nobody had looked at when 6.88's rule was fixed)
++FRESH = ("mid:64", "two:65")                  # (seeds nobody had looked at when 6.88's rule was fixed; the first two of six, asked in order from 61 on, that meet its clause: 6.88 AS BUILT has all six)
 +
 +
 +# ---------------------------------------------------------------- yards with the faults of real walks
@@ -1154,6 +1155,8 @@ index 00000000..2528dbda
 +    say(f"  {kind}, seed {seed}, four walks, {sum(len(x['feet']) for _, x in K)} ft known: one walk by its names {ok / 4:.0f} ft right a walk and {no / 4:.0f} wrong, walls moved {r['moved'] / 4:.1f} (out {r['out']}, in {r['inn']}); with nothing to lean on {r['lean'] / 4:.1f}; {r['new']} ft of {r['held']} have an edge by this alone; off other walks' lines {MS.show(r['vs'])} on {r['vs_ft']} ft, {r['vs_walls']} walls. The corner took {c['taken']} ft, of hidden thirds {c['hid_taken']} of {c['hid']} ({time.time() - t0:.0f} s)")
 +    assert r["put"] == ok + no and ok >= 15 * 4 and no <= (ok + no) / 5 and r["moved"] <= r["put"] / 4 and c["hid_taken"] <= c["hid"] / 20, (ok, no, r, c)
 +    assert all(not set(L[m]["f"][q].tolist()) & set(S["K"][m][1]["feet"]) for m, (q, _) in past.items()), "a foot the depth holds is called past a corner"
++    with tempfile.TemporaryDirectory(prefix="missed-") as d:
++        as_kept(S, D, past, L, N, d)
 +    # the lidar changed, and the twin: the same lines to the last figure (neither is so much as handed to what puts a line down)
 +    if kind == "mid":
 +        MS.beside_lidar(S, WYY.roof_grid(lambda x: 0 * x, 9.), D, past, L, log.append); T = dict(S, others=S["others"], lidar="not looked at", first=True); V = S["Vs"][0]; E0 = Es[0][Es[0][:, EE.UND] <= 1]; mine = [x for w, x in K if w == 0]; again = MS.put_down(MS.asked(V, E0, mine, T["walls"])); assert len(again) == len(D[0]) and all(np.array_equal(a[0]["P"], b[0]["P"]) and np.array_equal(a[1], b[1]) for a, b in zip(again, D[0])), "the same photos gave other lines"
@@ -1165,6 +1168,13 @@ index 00000000..2528dbda
 +            for W0, T_, N_, xs in S["walls"]:
 +                a, b = EC.wall_lines(V, W0, T_, N_, xs), MS.wall_lines(V, W0, T_, N_, xs, EC.WALL, EC.WALL, EC.STEEP); assert len(a) == len(b) and all(p[0] == q[0] and np.array_equal(p[1], q[1]) for p, q in zip(a, b)), "the copy of B's search is not B's"; n += len(a)
 +        say(f"  with B's own numbers its {n} lines, foot for foot; with no depth nothing put down; the lidar and the twin have no part ({time.time() - t0:.0f} s)"); assert n >= 8
++
++
++def as_kept(S, D, past, L, N, d):
++    """What the owner would be shown: the file kept, every foot of one walk's lines in it, at its place, with the photos that bear it; drawn in the stroke of its own"""
++    import eave_look as EL
++    o = f"{d}/eave-missed-y1.json"; MS.keep(o, dict(v=1, tool="missed", of="y1", word="1 BETWEEN, 2 NOT TOLD", walks=S["ids"], void=[]), S, D, past, L); J = json.load(open(o)); one = [(i, e) for i, e in enumerate(J["edges"]) if e["kind"] == "one"]; q = [np.array(e["ends"]).mean(0) for _, e in one]; P = MS.places([v for w in D.values() for v in w]); ft = sum(np.linalg.norm(np.subtract(*np.array(e["ends"])[:, :2])) for _, e in one) / FT; on = {k for p in J["photos"] for k in p["on"]}
++    assert abs(ft - N["one"]["put"]) < .1 and all(np.linalg.norm(P - v, axis=1).min() < .6 * FT for v in q) and all(e["points"] >= MS.ENOUGH and e["why"] and e["photos"] >= 1 for _, e in one) and sum(i in on for i, _ in one) >= .9 * len(one), (ft, N["one"]["put"], len(one), sum(i in on for i, _ in one)); log = []; EL.main(["draw", o, f"{d}/look"], log.append); K = [x for w in os.listdir(f"{d}/look") for p in json.load(open(f"{d}/look/{w}/edgelook-missed.json"))["photos"] for x in p["shapes"]]; assert sum(x["kind"] == "cable" and "no piece" not in x["say"] for x in K) >= len(one) and "placed" in {x["kind"] for x in K} and not any("key-" in v for v in log), log
 +
 +
 +def test_place(say, loud):
@@ -1291,7 +1301,6 @@ index 00000000..2528dbda
 +
 +
 +def part(name, say, loud):
-+    import tempfile
 +    t0 = time.time()
 +    if ":" in name:
 +        test_yard(name, say, loud)
