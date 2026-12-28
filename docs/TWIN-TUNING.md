@@ -2823,3 +2823,200 @@ CHECKED AND MENDED BEFORE ANY RUN (2026-12-28, by another hand; made-up data onl
 - The old measure was tried against this one's copy of it on 40 roofs lying every way with holes in them: the same numbers. The whole of tune-measure.sh was run with the real tools on made-up files in the bucket's place: carry=yes, then why= of it, gives "the same search", the same 74 ft and 1.0 / 1.2 in, 36 ft and 34, and 12 / 12 in; a run cut off, a run not kept, why= without carry=yes, and a VOID one end red. lot=first said wrongly of a run is NOT caught, if the same edges come out: the words are the sender's to get right.
 COST: some 2 to 3 minutes of the free runner for its self-test and 3 for the search and the telling, after the reading. No Modal.
 THE WORDS (task undersides; walks and pack as each run of (13) had them): ecn `carry=yes why=ecn made=nv1 graph=ln1 clean=c2 tie=tln stands=1798409126535`; ec2 `carry=yes why=ec2 made=v12 graph=g9a clean=c2 tie=tg9a`; ec1 `carry=yes why=ec1 made=u11 graph=ly5 lot=first`.
+
+### 6.87 The walks' roof edges into the map (written 2026-12-28 BEFORE IT IS BUILT OR RUN; two designed it, one attacked both, this is the settled text; nothing live reads it)
+
+WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges? That is, after all, part of the point of the app. Because, as I've said, roof edges are the weakest part of aerial lidar and a strong part of the AR." 6.85 (13): it does find them, two to three times what the distance alone gave. By its rule A's feet and 6.84's "may go into a step DESIGNED for the map, behind a switch, each with its class, beside the lidar's edge and never over it". This is that step.
+
+IN SHORT
+- STEP 1, TO BE BUILT NOW, OFF: the lines go with the map as lines and are drawn on the map and in 3D. No other map changes by them. It is turned on when 6.85 (14) is read, as (1) says.
+- STEP 2, THE BENCH ONLY: a roof put together from the lidar's planes and the walks' edges (`roof-make`), beside both and written over neither. The rule was mended on made-up houses; its judging is fixed in (9). It goes nowhere live by this section.
+- NOT BUILT: the lines laid as thin roofs into the shade map's cubes. They mend some 4% of what is wrong there, and every edge perfect would mend 18% ((2)).
+- The twin and the lidar's roof make, move or drop no line. The twin only judges.
+
+#### (1) WHAT WAITS FOR 6.85 (14), AND WHAT HOLDS WHICHEVER WAY IT FALLS
+HOLDS EITHER WAY: the file, its keeping, the drawing, the order in the update, step 2's pairing by height, and all that is left out. All of that can be built today.
+WAITS:
+| (14) says | then |
+|---|---|
+| Q1: every carried part "runs with", "over or under", "beside it from its start", "none by its known part" or "no edge along it" | nothing speaks against the carrying: step 1 may be turned on. "Beside it from its start" is looked at on its photos first, for WHAT it is an edge of; it is drawn either way |
+| Q1: a part "leaves it", little by little or at a step | that line is looked at on its photos (edges.html, ?tool=carry). The eave is where the line is: on. It is not: 6.85's carrying is mended in its own section and run again, and until then step 1 goes on with the MEASURED feet alone (`EDGES_CARRIED = false` in eave_carry.py). Nobody can tell: it goes on as "carried", which is what its dashes say, and is named here |
+| Q2, where the rest of the wall loses its edge | nothing here changes. "Nobody looked up" or "cut off" the most: a line for the app to say. "No line", "a line of 4 ft": the search is mended in 6.85. Either way more lines come into the same file |
+| Q3: walks out of place in height | the laying is mended. Until then two walks' lines of one eave are both drawn, each at its own height. Step 2 is not run on that lot |
+| Q3: scatter | step 1 as it is. Step 2 may run; its (9) sees it |
+THE 59 in AS FAR AS IT IS KNOWN (HARD, from the code): beside_roof looks 5 ft each way and takes the OUTERMOST lidar roof square whatever its height, so 59 is where its looking ends. A made-up eave that is right, with a lower porch roof outside it, reads 59; so does a line on trim 5 ft inside a roof. So it is no proof of a fault and no proof of none. From this section on the loose check that is printed is eave_why.py's `across` (nearest edge in place AND height, 20 ft in and out, with its sign), in place of beside_roof.
+
+#### (2) WHAT MADE-UP HOUSES SHOWED (HARD, of made-up houses only)
+Houses with porches, set-back wings, hips, an upper storey, crowns over them, a wing or a storey added or gone since the flight; 2 pulses a sq m unless said; the repository's own lidar reader and roof planes (roof-cubes.mjs, roofs.mjs); walks' edges 3 to 8 in out; 220 photos a house, a third of them blind.
+THE SHADE MAP'S CUBES (16 houses, sq ft of roof wrong a house): the lidar's own columns 259; the lines laid as a thin roof from the edge in to the held wall 248; the same with every edge perfect 213. At 8 pulses 199, 198, 195. With a line 2 to 5 ft too far out: 279, worse than today at 14 of 16. So it is not built.
+THE COMPOSED ROOF, on 4 in squares, and what the attack found in its first form:
+- It put roof only where the lidar has none: of 709 ft of upper eave the walks told on a storey added since the flight, 4 ft stood in the made roof. A strong look thrown away because the lidar has something else there. MENDED by holding two roofs over one square.
+- Where it took an upper roof back to its edge it left a hole and not the lower roof: 23 sq ft a house. MENDED the same way: 7.
+- An awning or a beam that the names call building, 2 to 5 ft out: worse than the lidar at 6 of 16 plain houses. The names that carried the line were the names asked. MENDED HERE: a CARRIED foot puts out one foot of roof at most, whatever the names say, and where no roof of the lidar's has its height it puts a strip only over a wall the walks hold. The line itself stays in the file whole.
+THE RULE AS IT NOW STANDS (`wc` of settle/pm.mjs; settled on houses 1 to 32, these are 57 to 80, fresh; sq ft wrong a house, more than 2 ft out in height counted as wrong too; in brackets at how many of 24 it is worse than the lidar by over 5):
+| house | the lidar alone | the rule | with a wrong carried line 2 to 5 ft out that stands on a real awning | a wrong line as far out with nothing there, the sky hardly ever readable |
+|---|---|---|---|---|
+| plain gable | 97 | 69 (0) | 71 (1) | 82 (1) |
+| set-back wing | 128 | 95 (0) | 97 (0) | 109 (1) |
+| porch below | 112 | 82 (0) | 83 (0) | 96 (0) |
+| hip | 100 | 79 (0) | 80 (0) | 86 (1) |
+| upper storey | 192 | 132 (0) | | |
+| storey added since | 656 | 600 (0) | | |
+| wing added since | 490 | 406 (0) | | |
+| under crowns | 991 | 791 (0) | | |
+| the lidar has no house | 1152 | 935 (0) | | |
+| wing gone since | 490 | 443 (0) | | |
+- Of the 709 ft of the added storey's eave 457 now stand in the made roof; all 709 stand in the file.
+- THE OWNER'S IDEA, 2026-12-25 ("if an angled roof is seen from the side, the AR (or video model) generally sees the sloped wall and the eave, so we can pretty accurately guess at the way the roof slopes for large sections of the roof"), as an eave and a rake that meet: without it the last rows are 444, 945 and 1106. So it is most of the gain where the lidar has no roof. But it lives on how much edge is told: with some 40% of the sides told, and less of each, 1094 -> 1045 (houses 33 to 56).
+- On 1 ft squares: 95 -> 71, 121 -> 95, 104 -> 81. On half-metre squares 98 -> 81, 123 -> 104, 106 -> 89. So 1 ft.
+STILL BROKEN: a wrong line told as MEASURED, on a real awning: 100 -> 101, worse at 10 of 24. No photo of the walks can tell it from an eave by this rule. And names that end every building 8 in short, or walks 2 ft out all together (first form: 101 -> 114): nothing inside the walks sees either. Hence (9)'s row 4.
+CAUTION: houses, photos and rule are by one hand. The gains say what the arithmetic allows.
+
+#### (3) STEP 1: THE FILE, roof-edges.json
+```
+{ v: 1, zero: "the lidar's own metres", by: "the walks", at: <ISO time>, rule: "6.85 A",
+  lines: [ { id: "<walk>:<number>", walk: "<whose line it is>", laid: true|false, borne: true|false,
+             a: [e, n, z], b: [e, n, z],            // the line's ends, metres of the map's point; z absolute
+             over: [m, m],                          // height of each end over the walks' own ground under it
+             out: [x, y], slope,                    // outward, level, length 1; rise a run along the line
+             ends: ["ends"|"steps aside"|"not told"|"reach", same],   // at a, at b
+             doubt_in: [out, high],                 // 6.84's own word of its line
+             runs: [ { cls: "depth"|"carried"|"between", from, to,    // whole feet along the line, from a
+                       photos, walks,               // for it, the middle over the run
+                       past: "sky"|"plant"|"building"|"deck"|...,     // what most photos name past it
+                       wall_in,                     // in from the edge in to a wall the walks hold, 3.6 ft at most; null: none held
+                       beside: "<line id>"|null,    // another line at the same height, 14 in or more apart: both are kept
+                       wallOver: true|absent } ],
+             earlier: "<ISO time>"|absent } ],
+  corners: [ [e, n, z], .. ] }                      // 6.85 step 8: told, in no rule
+```
+- WHOLE LINES WITH THEIR RUNS, so that a line and its ends stay one thing. Numbers in millimetres, `out` and `slope` in four places. No photo names. Some 0.3 to 0.5 KB a line (a guess).
+- EVERY LINE THE SEARCH FINDS THAT IS A ROOF'S EDGE by 6.84 step 7 is in it: borne or not, laid or not, in disagreement or not. A run where building stands on over the line is `wallOver`. Lines the names call a fence, a limb or a deck stay where they are, on edges.html.
+- "carried" and "between" are never written as measured. B's edges (names alone) are NOT in it: GO on one lot of three, and they cost 59 of the 77 s.
+- `beside` IS ONLY FOR LINES AT ONE HEIGHT: over the same foot, 12 in high or less apart and 14 in out or more (6.85's 80% bars). Two edges farther apart in height are two roofs, a porch and the eave over it, and nothing is in dispute.
+- PRIVATE like the rest of the map: it holds places. The log holds counts and feet.
+
+#### (4) STEP 1: WHO MAKES IT
+scan/tools/eave_carry.py, a new word (after 6.85 (14)'s `tell` is in):
+`eave_carry.py live <out.json> <made folder> --walk <raw> <photos> <mended> [--walk ..] [--jobs 4]`
+- `run`'s own steps as far as `V`, `F, L`, `K`, `others`; no number of 6.84 or 6.85 moved. Then for each line of K `Known(V, a, d, n, feet).carry(w)`, once, without judged_a's kinks, moved lines, draws and hidden thirds. No part B, no rule, no words GO or STOP.
+- Lines of photos not laid: by their own photos (`loose` as run has it), written with `laid: false`.
+- `--roofs`, `--twin`, `--first` and `--stands` are REFUSED with this word, so that no lidar roof and no twin can be an input. The made folder's lidar ground is read for one thing, the common zero of the heights, as in 6.84.
+- `ends` from carry's own `ends` (end, aside, dark, reach). `past` from `past_by` on the measured feet and the carried ones alike (6.85 (3) step 5, which A did not say of its own line until now): a run past which most photos name a deck or a pergola says "deck".
+- `wall_in`: of the held walls (ED.held's F, word building) the nearest within 3.6 ft inward of the foot, facing within 20 degrees of `out`, standing under it; 3.6 ft is 6.85 (3) step 3's.
+- `over`: the walk's own `ground` at each end, else the other walks' on the same zero, else null.
+- `EDGES_CARRIED = True` at its head: false writes the measured feet alone ((1)).
+- LAST LINE OF ITS LOG, and the only one S4 need show: "ROOF EDGES FOR THE MAP: <n> lines, <ft> ft measured, <ft> carried on, <ft> bridged; <n> lines (<ft> ft) of walks not laid; <ft> ft in disagreement; none dropped."
+
+#### (5) STEP 1: WHERE IT IS KEPT
+- ITS HOME: `roof-edges/<map>.json` in the twin bucket (the one before under `roof-edges/backup/`). Two copies, made of it each time: `plants.roofEdges` in both plants files, so that the map's record carries it to any tool; and `roof-edges.json` beside the map's newest walk, for the 3D page, which knows walks and no map.
+- scan/tools/surfaces-keep.mjs: a pure `mergedEdges(old, now, pool)`, exported, and in `main` after the solve is read. Tonight's lines stand as they are. A line in the old file whose walk is in NO pool tonight is carried over whole with `earlier: <the time it was made>`: ten walks are the most a map is made of (afterplan.js POOL_MAX) and the first lot has ten, so its next walk puts one out, and an edge only that walk saw would be lost. A walk in tonight's pool speaks by tonight's lines alone.
+- No file tonight (the step off, or failed): the switch on, the old file serves again, every line with its `earlier`; the switch off, no copy is written and nothing is drawn. The home stays, so turning it on again costs nothing.
+- `withBuiltAndCover(doc, structures, cover, at, max, solved, roofEdges = null)`: a `roofEdges` already in `doc` is taken out by name first (today `...rest` would let it by), and the new one goes in LAST, only if all the rest still fits in RECORD_MAX. It never costs the map a square, its cover or its solve. Left out, the log says so.
+- WHO DOES NOT KNOW IT GOES ON UNCHANGED. plants-keep.mjs makes the plants file anew each night and knows nothing of it. fuse.js takes named sides and is handed no such thing: the fused file is the same byte for byte, FUSE_VERSION stays 13. A lent map's plants go whole (unified.js plantsOfPlace), this key with them, measured from `plants.origin` as the boxes are.
+
+#### (6) STEP 1: THE ORDER IN THE LIVE UPDATE (.github/workflows/scan-after-walk.yml)
+No one moment has everything today: the edges want each walk UNMOVED (photo_ties.read_walk refuses a moved one) and its mended depth, the names come after the move, the walls last. So:
+1. After lay-walks.sh and the solve's first half, BEFORE the loop that moves the walks, when EDGES_ON is yes, a walk is laid ($LAID) and there is lidar (not $NOLID):
+   `for D in $DIRS; do W="${D#m$n-}"; mkdir -p "edge-$n/raw-$W"; find "$D" -maxdepth 1 -type f ! -name 'key-*.jpg' -exec cp -t "edge-$n/raw-$W" {} +; done`
+   REAL copies. twin-onref.mjs writes into the walk's own files, so a hard link would be moved with them; lay-walks.sh's `raw-<walk>` are links to these same folders and will not do. The name does not begin with m$n-, so no study pack takes it.
+2. Before `rm -rf "m$n-lay"`: `mv m$n-lay/mend-* edge-$n/`. The photos stay where they are; ground_labels.py writes the names (.yk) beside them later.
+3. The move, plants, pool, ground_labels.py, surfaces.py, ground-fix.mjs, the solve's second half: as today, untouched.
+4. THEN THE STEP, before surfaces-keep.mjs: `edge-$n/made/` with structures.json of the first walk's folder and m$n-lidar.json as lidar-built.json; yard.json as yard-kinds.json into each raw-<walk>; for each walk `--walk edge-$n/raw-$W m$n-$W <edge-$n/mend-$W, else edge-$n/raw-$W>` (a new app's own grids say so in their keys; an old walk's do not and give no line); `timeout 10m python -I scan/tools/eave_carry.py live "m$n-$FIRST/roof-edges.json" "edge-$n/made" ...`. A failure or the time running out: one line, "ROOF EDGES: not made tonight; the ones the map had stay", no file, and the update goes on.
+5. surfaces-keep.mjs as in (5). After it `twin-r2.mjs put "$FIRST" roof-edges.json`; mapwalks.json gets `edgesWalk` and `edgesAt` as it has cloudWalk and cloudAt.
+6. `rm -rf "edge-$n"`, beside the solve's folder and at the end of the map whatever happened.
+It stands after the solve so that nothing it does can touch it. It reads the walls and never gives anything back to them: no second round.
+THE SWITCH: input `edges` ("yes or no; empty for the setting in the file"), `EDGES_ON: ${{ inputs.edges || 'no' }}`. THE WAY BACK is that word.
+
+#### (7) STEP 1: WHAT IS DRAWN
+- THE MAP (scan/public/app.js drawMap, after the fences; index.html a box `data-layer="roofedge"`, "Roof edges the walks saw"): from `st.plants.roofEdges`, on `st.plants.origin` when it is there, as the plants are. Measured: a full line; carried: dashes; bridged: dots; a walk not laid: grey; `beside`: with a red mark at its middle; `earlier`: half as strong. White with a dark rim, for it lies on the pale violet eaves, which are the LIDAR's outline and stay as they are.
+- IN 3D (scan/public/together-view.js, together.html a box "roof edges the walks saw"): roof-edges.json of mapwalks' edgesWalk, as thin square bars 1.5 in thick (a line of one pixel is lost on a phone), the same strokes. HEIGHT: this page stands its points on the walks' own ground (surfaces.py write_cloud), not on the lidar's metres, so an end stands at `over` plus the middle height of the ground points (used 1) within 6 ft of it, and at the nearest one's where there is none. Under the picture: how many feet of each kind, by how many walks.
+- scan/src/twin.js PART takes `roof-edges` among its .json names; never kept by the browser (no-store).
+- docs/MAPS.md gets `plants.roofEdges` beside `plants.solved`, with "LINES ONLY: no roof is made of them, and what lies behind an edge is not told". Its line "Roofs and low structures are the lidar's alone for now" stays true.
+
+#### (8) STEP 1: ITS RULE, before EDGES_ON says yes
+| | GO | STOP |
+|---|---|---|
+| (14)'s question 1 | cleared as (1) has it | a line on the wrong thing, and the file calls it measured |
+| the same lines | from one lot's files `live` gives the lines `run carry=yes` kept, foot for foot, 95 in 100 within 1 in; both lots and the new walk. (`stands=` was a bench word: the new walk's own lines must come out with laid false) | under 80 |
+| nothing lost | feet in the file = feet the search found, by class | one foot |
+| no other map changed | the plants files with and without it differ in `roofEdges` and `at` alone; the fused file is the same bytes; `npm test` | any other byte |
+| the time | 10 minutes for ten walks on the free runner | |
+Then S4 once by hand on the second lot with edges=yes, its counts read beside the last update's, and then the first lot; then 'yes' in the file and the scan deploy. The owner looks at it as it stands: it needs no judge of inches, for nothing is made of it.
+NOT ASKED: how near the lidar the lines lie. That is printed, by `across`, and has no bar.
+
+#### (9) STEP 2: THE COMPOSED ROOF, ON THE BENCH (scan/tools/roof-make.mjs; bench word `undersides roofmake=<run>`)
+WHAT IT IS: a third thing beside both sources. The lidar's planes keep the slope and the inside; the walks' line says where a roof ends. On 1 ft squares, with up to TWO roofs over a square (upper, lower), each with a byte for why: the lidar's | ended by a line | carried out to a line | a strip | between two seen edges | the lidar's past a line, not looked at. Kept as roof-made-<run>.json, private; nothing reads it.
+INPUT: roof-edges.json's form of a run; roofs.mjs roofsOf (top and planes; tune-roofs.mjs --alone writes the planes too, as z = a east + b north + c); the laid photos through a new word of eave_carry.py, `looks <places.json> <answers.json>`, since only it reads them. compose() is pure and is handed an `ask`. Port settle/pm.mjs `compose` with rule `wc`.
+THE NUMBERS, each with where it is from:
+1. WHICH ROOF A FOOT BELONGS TO, BY HEIGHT AND NEVER BY DISTANCE. The lidar plane which, carried to the foot, has its height within 2 x root(4 in, the line's; slope across the line x 4 in measured or 5 in carried; 2 in, the plane's own; each squared and added). The plane counts where 10 samples or more on three cuts, 10 ft in to 5.5 ft out, 4 in apart, lie on it within 8 in. Of several the nearest in height. NONE: the foot stands by itself and is not dropped. (4 and 5 in are 6.85 (13)'s middles, rounded; the rest set on made-up houses.)
+2. THE LIDAR'S OWN EDGE there: where that plane's squares end on the three cuts, the mean over 5 feet along.
+3. A PHOTO'S WORD ON A PLACE 4 in under the plane, laid photos only, within 60 ft: LOOKS THROUGH when its own raw depth there (sure 0.3 or more, within 26 ft, 6.84 step 1) lies 1.5 ft or more past the place (6.84 step 4), or when the named cell and the four beside it are all sky. A THING THERE when that depth lies within 1 ft of it. All else is SILENT: something nearer, a plant, and the name building, for the names are what carried the line and are no second witness. SEEN THROUGH: 4 photos or more, not all from within 3 ft, at least as many as say a thing is there.
+4. THE LIDAR'S ROOF GOES ON PAST THE LINE: taken in pieces of 1 ft from the line out, only squares within 10 in of that plane's height, only while seen through, stopping at the first piece that is not. Under what is taken the lower lidar plane comes back where one lies there. Not looked at: it STAYS, and says so.
+5. THE LINE LIES OUT PAST IT: the plane carried out in pieces of 1 ft. A measured foot carries it to the line unless seen through. A carried foot carries it 1 ft at most, seen through or not. Where another roof lies under, 18 in or more lower, the new one goes OVER it as the upper of two.
+6. NO ROOF OF THE LIDAR'S AT ITS HEIGHT: a strip from the line in to the held wall (`wall_in`), 3.3 ft at most, 5 in where no wall is held, at the line's height, unless seen through. For a carried foot 1 ft at most, and only over a held wall. It is "a strip, not a roof".
+7. AN EAVE AND A RAKE THAT MEET, each of 3 ft or more with no roof of the lidar's at its height, both ends within 4 ft of the meeting, their heights there within 14 in: the plane they span, over the feet that were seen of both and no farther. A lone eave tells no slope, and two level eaves none.
+8. PAST A LINE'S END the change fades to nothing over 8 ft, each foot asked as any other; it stops where the lidar's own side steps aside by 2 ft or ends.
+9. NOTHING PULLS A LINE TOWARD THE LIDAR'S. Tried: no gain.
+WHAT EACH CLASS MAY DO
+| | in the file, drawn | end a lidar roof where seen through | carry a lidar roof out to it | strip | plane with another edge |
+|---|---|---|---|---|---|
+| measured | yes | yes | yes | yes | yes |
+| carried | yes | yes | 1 ft | 1 ft, over a held wall | yes |
+| bridged; not borne; past it a deck; `wallOver` | yes | no | no | no | no |
+| walk not laid | yes, grey | no | no | no | no |
+| names alone (B) | on edges.html | no | no | no | no |
+| the owner's marked roof corner | as today | no | no | no | no |
+THE OWNER'S CORNER moves nothing here, for it is kept with the LIDAR's corner as its place (app.js 922): to follow it would be to follow the lidar. It is told beside.
+WHERE TWO WALKS' LINES SHOW ONE EDGE (under 14 in out and 12 in high apart) the measured foot is taken before the carried, then the one more photos bear; nothing is averaged. `beside`: neither moves a square.
+WHERE WALKS AND LIDAR DISAGREE, in one place:
+- the walks saw an edge, the lidar has none: the line stands; a strip or a plane by its class.
+- the lidar's roof ends short of the line: carried out to it (5).
+- the lidar's roof goes on past it at that height: looks decide (4). Nobody looked: both stay, marked.
+- the lidar's roof goes on at ANOTHER height: another roof, and nothing is said of it.
+- the lidar has a roof and no walk saw an edge: it stays.
+- a wing gone since the flight: an edge ends a roof, it does not take a building away. That stays the whole-shape verdict's.
+ITS JUDGING, numbers fixed now; both lots, one commit, nothing tuned between:
+| | GO | STOP |
+|---|---|---|
+| 1. every moved piece over 3 ft wide or 50 sq ft in one place, looked at on its photos | none on another thing | one that a MEASURED line made |
+| 2. a walk held out: the roof made of the other walks' lines; EVERY measured foot of the held walk, not only where something moved, off the nearest edge at its height (within 2.5 ft) in 6 ft in and out, over the same for the lidar's roof alone; the mean of each capped at 2 ft | the made roof's mean 0.95 of the lidar's or less, and no more feet over 2 ft off | 1.1 or more, or 5 feet more over 2 ft off |
+| 3. the same with all lines moved 3 ft out | its share worse than the true lines' by 0.05 or more | |
+| 4. FROM OUTSIDE: the twin's gutters (second lot; 3 and 20 ft) or a tape from wall to drip line at three eaves or more | signed middle within 5 in | over 8 in |
+| 5. the twin's walls (second lot): roof taken away over or inside a wall it holds | 5 sq ft | over 15 |
+NOT TOLD: row 2 under 30 held feet, or under 8 of them moved by an inch or more. GO on a lot: rows 1 to 4, and 5 where there is a twin. Row 4 NOT TOLD: BETWEEN, "made, its place not proved". ROW 4 IS NOT TOLD TODAY ON EITHER LOT (one gutter over 3 to 4 ft; no twin), so step 2 cannot say GO without a tape or a better reference, and that is said now and not found out later.
+WHY THESE ROWS (made-up, some 60 lots of three houses, half of the sides told; houses 17 to 32 and 33 to 48, not used to set them): a right step is told on 68 and 90% of the lots, GO on 90 and 96% of those, STOP on none. A wrong measured line on an awning: GO 41, STOP 27. Lines moved 3 ft out: told on a third, GO on 30% of those; hence row 3, which was NOT tried itself. Names 8 in short (GO 85) and all walks 2 ft off together (GO 100) pass row 2; hence row 4. The first design's row, on moved feet alone, would have had 4 to 12 real feet to judge by where it asked 30.
+GO CHANGES ONE THING: `roofMade` may then go with the map behind a switch of its own, for the 3D view. The shade map is another question: its cubes cannot hold inches, and it would read roofs by their height (6.57, parked) after the features session has agreed. The water session is told of roofEdges when step 1 is on: a drip line is what it may want.
+
+#### (10) SELF-TESTS
+STEP 1, `eave_carry.py --selftest`, more: on the made-up yard of seed 6 `live` gives run's own lines foot for foot; refuses --twin, --roofs, --first, --stands; a walk not laid comes out grey and whole; a deck past a line says "deck"; two edges 3 ft apart in height over one wall are not `beside`, two 2 ft apart at one height are; the files end to end, two walks each of another turn, shift, size and height.
+tools/plants-solved.test.js or a test beside it: withBuiltAndCover with roofEdges, too large for the record (all else unchanged), an old one in `doc` taken out; mergedEdges: a walk out of the pool keeps its line, one in it speaks by tonight's alone, no file tonight. tools/shade.test.js: a record with and without the key gives one fused file, byte for byte. scan/test/together.test.js: an end's height from `over` and the ground points; a map without the file.
+A MADE-UP RUN OF (6): a walk copied, then moved by twin-onref.mjs, must leave the copy as it was; the same with a hard link must NOT (so that the test tests something).
+STEP 2, `roof-make.mjs --selftest`, yards from settle/world.mjs into scan/tools/roof-make-yard.mjs, on seeds not used here (101 and up), 24 a kind: all ten kinds of (2); each with a wrong carried line on a real awning; each with the sky hardly read; at 8 pulses; on 1 ft squares. No kind worse than the lidar by 5 sq ft at more than 1 house in 24. A storey added: every told foot in the file, and 6 in 10 in the made roof. No lidar roof taken where no photo looked. The measured awning is run and PRINTED, with no bar: it fails today.
+
+#### (11) WHAT IT COSTS A NEW WALK
+Step 1: 6.85 (13) has a new walk's own part at 77 s of the free runner, 17 of them A with its nulls and 59 B with its; B and the nulls are not run here, so 17 s or less, and the reading. How long ten walks take in the update, most of it reading photos, is NOT MEASURED: the first run by hand says, against the 10 minutes. Under a cent a walk, beside the owner's ballpark of 10. No Modal, nothing new from the phone, some KB in the record. The set-aside copy takes disk while the update runs (not measured; the photos are not copied). The search and carrying could run on a phone (a guess); the names and the laying are the heavy part and are done already.
+Step 2: seconds, once the photos are open.
+
+#### (12) WHAT THE OWNER SEES
+On the map and in the 3D view of all walks, white lines along the roofs where the phone saw them end: full where it was measured, dashed where the photos carried it on, dotted over a gap, grey for a walk that was not laid. Beside them the lidar's outline as it is, so that where the two part can be seen at a glance. By 6.85's numbers without B, 73 of 251 ft of held wall, 45 of 164 and 34 of 162 have an edge over them: a fifth to a third, not whole houses.
+NOT YET: a changed roof anywhere, a changed shade map, whole roofs of new houses, ridges.
+WALK 1798409126535, made for roof edges, has the most of them (62 and 100 ft) and is not laid. In the live update its lines come out grey, for `stands=` was a bench word. That is the laying's work (6.80, 6.75), and they turn white by themselves the night it is laid.
+
+#### (13) LEFT OUT, AND WHY
+Lines as thin roofs in fuse.js, bringing the lidar's cubes in, and air under an eave: (2), and a slab in metre layers is as tall as its layer (6.56). B in the update. The scorecard and tune_gap as judges: they do not tell inches (6.58). A house's inside filled from its edges: 6.72 a is closed. A roof under a crown from a plane hinged on the line and the lidar's own last echoes: promising (842 -> 427, and 990 -> 434 on fresh ones, made-up), near to what 6.58 closed, a section of its own if ever.
+
+#### (14) SPECULATION, AND WHAT IS NOT KNOWN
+- That the 59 in are a lower roof going on past a true eave.
+- That the real labeller ends a building within 5 in of the drip line. If it takes gutters for sky, every photo is short alike, and only a tape or a gutter shows it.
+- That a photo's depth tells enough past an eave to look THROUGH a roof that is not there. On the second lot plants stand past 62 of 64 carried ft: many looks will be silent there, and then nothing is taken and carried feet add 1 ft at most.
+- That lines carried over from an earlier update stay in place: the map's frame is held by the walks that stand, to some inches.
+- That the depth's line lies at the roof's own height. A gutter's rim may stand some inches under the roof's plane; step 2's 4 in allows for that and no more.
+- NOT TRIED: L-shaped and curved eaves, dormers, two true lines on one eave, real names, a real roof.
+
+#### (15) THE LINES FOR docs/LIDAR-GATES.md
+- "eave_carry.py `live`, plants.roofEdges (docs/TWIN-TUNING.md 6.87): reads the lidar's ground for one zero of the heights, and nothing else of it. Its roof edge is told beside, in no rule. Drawn beside the lidar's outline; neither is moved. Were the lidar ten years old and wrong there, this would throw away nothing."
+- "roof-make.mjs (the bench only; 6.87 (9)): lays the walks' edges and the lidar's roof planes together. Pairs them by height; an edge with no roof at its height stands by itself. A lidar roof goes only where four photos look through it past an edge the walks hold; where nobody looked it stays, marked. Were the lidar ten years old and wrong there: it throws away no edge (all are in the file); it may keep a roof that is gone where nobody looked, and carry an old plane out to a new edge that has its height by chance. A carried edge the lidar has no roof for moves less of the made roof than one it has: its only witness is names, and the edge itself stays whole."
+
+#### (16) THE ORDER OF WORK
+1. (14)'s three runs, read. 2. Meanwhile `live`, the keeping, S4's order with edges 'no', the drawing, the tests. 3. (8), then on. 4. The features and the water session told that a new key is in the record and what it is; nothing is asked of them. 5. Step 2 with its yards; run on the lots only when a tape or a gutter can answer row 4, or to be told BETWEEN with that known. The prototypes to port are in scratchpad roofmap/settle/ (pm.mjs, world.mjs, jj.mjs): saved with the scratch before anything else, for the machine may go.
