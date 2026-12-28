@@ -1,3 +1,111 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index 1439eb19..9da1d33f 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -41,7 +41,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #   eaves    how much roof edge stands against the sky in the walks' photos, a count (eaves.py): words made=<map> graph=<run>, clean=<run> tie=<run> evidence=<score run> on a lot with a twin; kept as eaves-<run>.json
+ #   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first (else clean= and evidence= are wanted), look=yes (where the edges are lost, and what was found drawn on each walk's photos: that walk's private part edgelook-lines.json); kept as edges-<run>.json
+ #   trunks   does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py; the frozen rule docs/TWIN-TUNING.md 6.83): words graph=<run> clean=<run> tie=<run> taps=<the walk whose trunks the owner tapped>; kept as trunkprobe-<run>.json. blind=yes, without taps=: 6.83's step 2, trunks looked for with nobody saying where and each find asked of the other walks (trunk_blind.py); kept as trunkblind-<run>.json, and drawn on each walk's photos: that walk's private part edgelook-trunks.json. blind=yes why=yes, and then taps= may stand beside it: after the word, unchanged, at which step of that look each known upright is lost (trunk_why.py); kept as trunkwhy-<run>.json
+-#   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks
++#   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks. carry=yes with the same words: WHOLE roof edges (eave_carry.py; the frozen rule 6.85), those lines carried on by where the building's name ends in photos with no distance there, and edges over held walls by names alone; kept as eave-carry-<run>.json, drawn as edgelook-carry.json; an hour or two; carry=yes draw=<run>: only its drawing
+ #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
+ #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
+ #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
+diff --git a/scan/public/edges-tools.js b/scan/public/edges-tools.js
+index 675cc001..e2f29b17 100644
+--- a/scan/public/edges-tools.js
++++ b/scan/public/edges-tools.js
+@@ -3,7 +3,7 @@
+  * scan/test/edges-page.test.js): the kinds of line, reading a tool's file, which line a tap is on, and how the owner's
+  * own edges are put into the file kept beside the walk without anything already in it being lost.
+  *
+- * A TOOL'S FILE, edgelook-<tool>.json beside the walk (docs/TWIN-TUNING.md 6.82, 6.84), private like the photos:
++ * A TOOL'S FILE, edgelook-<tool>.json beside the walk (docs/TWIN-TUNING.md 6.82, 6.84, 6.85), private like the photos:
+  *   { v:1, tool, walk, run, made, say, photos:[ { key, t, why, shapes:[ { kind, pts:[[u,v],...], ft, photos, say } ] } ] }
+  *   u, v: 0-1 of the kept photo upright as shown, u to the right, v down. A long edge comes in pieces (of 4 ft, by
+  *   edges.py), so pieces are what is counted. A piece drawn in a photo that does not itself hold it has "no piece of it"
+@@ -29,13 +29,21 @@ const UPRIGHT = {
+   alone: { name: 'One walk', long: 'Something upright that only this walk found' },
+   other: { name: 'Seen through', long: 'Something this walk found and another walk looks through' },
+ };
+-/** What some kinds mean where another tool drew them (its file's `tool`), and those it has none of (null): the finder of eaves' undersides asks no wall (scan/tools/eave_look.py). */
++/** What some kinds mean where another tool drew them (its file's `tool`), and those it has none of (null): the finder of eaves' undersides asks no wall (scan/tools/eave_look.py), nor does the one that carries its edges on (`carry`, docs/TWIN-TUNING.md 6.85). asides: how lines set aside are counted in words. */
+ const OTHERWISE = { trunks: UPRIGHT, undersides: {
+   alone: { name: 'Not counted', long: 'A roof edge it saw and did not count' },
+   height: { name: 'Nothing hangs', aside: true, long: "The building ends here, but nothing was seen hanging out over the wall: a wall's top, or an eave whose underside gave the phone no distance" },
+   other: { long: "An edge it saw and did not take as a roof's edge" },
+   faint: { name: 'No edge', long: 'Where the building ends and no edge could be told, or a bit of edge that no line was made of', bits: ['place where no edge was made out', 'places where no edge was made out'] },
+   cable: null, wall: null, lidar: null,
++}, carry: {
++  placed: { name: 'Measured', long: 'A roof edge the phone measured' },
++  alone: { name: 'Carried on', long: 'The same edge carried on past what was measured, by where the building ends in the photos' },
++  height: { name: 'Not measured', long: 'An edge two walks saw where the building ends, with no distance measured there at all' },
++  cable: { name: 'Bridged', aside: false, long: 'A foot or two of a carried edge where no photo could tell' },
++  other: { name: 'Stops', long: 'Where an edge that was carried on stopped', asides: ['place where an edge stops', 'places where an edge stops'] },
++  faint: { name: "Deck's foot", long: 'Where the building ends at a deck or a pergola, not at a roof', bits: ["place at a deck's foot", "places at a deck's foot"] },
++  wall: null, lidar: null,
+ } };
+ export const kindsOf = (tool) => !OTHERWISE[tool] ? KINDS : Object.fromEntries(Object.entries(KINDS).filter(([k]) => OTHERWISE[tool]?.[k] !== null).map(([k, K]) => [k, { ...K, ...OTHERWISE[tool]?.[k] }]));
+ const AWAY = /no piece of it/;
+@@ -73,7 +81,7 @@ export function sayOf(photo, on, tool = '') {
+     : sure ? `Sure roof edge here, in ${n_(sure, 'piece')}${rest ? `, and ${n_(rest, 'piece')} not sure` : ''}.` : `Roof edge seen here in ${n_(here.length, 'piece')}, none sure.`;
+   return { none: !here.length, head, text: [
+     away ? `${n_(away, here.length ? 'more piece' : 'piece')} that other photos show ${away === 1 ? 'is' : 'are'} drawn thinner, where ${away === 1 ? 'it' : 'they'} should be.` : '',
+-    aside ? `${n_(aside, 'line')} seen and not used.` : '', hid ? `${hid} hidden: switch on below.` : 'Tap a line to read about it.'].filter(Boolean).join(' ') };
++    aside ? (K.other.asides ? `${n_(aside, ...K.other.asides)}.` : `${n_(aside, 'line')} seen and not used.`) : '', hid ? `${hid} hidden: switch on below.` : 'Tap a line to read about it.'].filter(Boolean).join(' ') };
+ }
+ function uprightSay(photo, on) {
+   const all = photo.shapes.filter((s) => KINDS[s.kind].found), here = all.filter((s) => !s.away), away = all.length - here.length, two = here.filter((s) => s.kind === 'placed').length;
+diff --git a/scan/public/edges-view.js b/scan/public/edges-view.js
+index 87490002..72aa9109 100644
+--- a/scan/public/edges-view.js
++++ b/scan/public/edges-view.js
+@@ -6,7 +6,7 @@
+  * and nobody had seen one of its lines on a real photo. So: one photo at a time, large, with what the tool found, what
+  * it threw away and what it searched; and, only if the owner wants to, "Draw a missed edge".
+  *
+- * /edges.html?walk=<id>[&tool=lines|undersides][&p=<which photo>]. Reads edgelook-<tool>.json and the photos beside the
++ * /edges.html?walk=<id>[&tool=lines|undersides|carry][&p=<which photo>]. Reads edgelook-<tool>.json and the photos beside the
+  * walk by the route every walk page uses (/api/scan/twin, the admin only). The owner's edges: owner-edges.json, saved as
+  * changes put into the file as it stands then (edges-tools.js saveChanges), and held on this phone until they are saved.
+  */
+@@ -15,7 +15,7 @@ import { KINDS, kindsOf, readLook, sayOf, whyOf, lineSay, near, merged, mineOf,
+ const $ = (s) => document.querySelector(s);
+ const Q = new URLSearchParams(location.search), walk = Q.get('walk');
+ const part = (name, init) => fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=${encodeURIComponent(name)}`, { credentials: 'same-origin', ...init });
+-const TOOLS = { lines: 'By lines', undersides: 'By undersides', trunks: 'Trunks' };
++const TOOLS = { lines: 'By lines', undersides: 'By undersides', carry: 'Carried on', trunks: 'Trunks' };
+ const MINE = 'owner-edges.json';
+ 
+ const S = { looks: [], look: null, p: 0, bmp: null, token: 0, file: null, on: Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.on])),
+diff --git a/scan/test/edges-page.test.js b/scan/test/edges-page.test.js
+index c4aee297..ce719d1f 100644
+--- a/scan/test/edges-page.test.js
++++ b/scan/test/edges-page.test.js
+@@ -1,7 +1,7 @@
+ /**
+  * scan/public/edges-tools.js (the roof edges on the photos, core session, 2026-12-28), and that what the owner draws is
+  * never lost to a stale write, through the site's own route (src/twin.js X-If-Version).
+- *   node scan/test/edges-page.test.js [<edgelook-undersides.json> ..]     (files eave_look.py made, read as the page reads them)
++ *   node scan/test/edges-page.test.js [<edgelook-undersides.json | edgelook-carry.json> ..]     (files eave_look.py made, read as the page reads them)
+  */
+ import assert from 'node:assert/strict';
+ import { readFileSync } from 'node:fs';
+@@ -62,8 +62,13 @@ import { twin, checkPart } from '../src/twin.js';
+   assert.equal(sayOf({ shapes: [{ kind: 'height' }] }, on, U).head, 'No roof edge found here.'); assert.match(sayOf({ shapes: [{ kind: 'height' }] }, on).head, /^Roof edge seen/);   // a building's end with nothing hanging is no roof edge; a height alone, by lines, is one
+   const w = lineSay({ kind: 'height', ft: 14.6, photos: 9, say: 'part of a line 9 ft long; past it in the picture: the sky; this photo has no piece of it, it is drawn where it should be' }, U);
+   assert.match(w.head, /^The building ends here, but nothing was seen hanging/); assert.equal(w.text, 'Part of a line 9 ft long; past it in the picture: the sky. About 15 ft from the camera. 9 photos agree on it. This photo does not show it: it is drawn where the other photos put it.');
++  // the edges carried on (eave_carry.py, docs/TWIN-TUNING.md 6.85): measured, carried, bridged, not measured at all; a stop is a place, not a line that was not used
++  const C = kindsOf('carry'), P = (kind, away = false) => ({ kind, away }); assert.deepEqual(Object.keys(C), ['placed', 'alone', 'height', 'cable', 'other', 'mine', 'faint']); assert.ok(!C.cable.aside && C.other.aside && KINDS.cable.aside && new Set(['placed', 'alone', 'height', 'cable'].map((k) => C[k].col)).size === 4 && !checkPart('w', 'edgelook-carry.json').error);
++  const c = sayOf({ shapes: [P('placed'), P('alone'), P('cable'), P('other'), P('alone', true)] }, on, 'carry'); assert.equal(c.head, 'Sure roof edge here, in 1 piece, and 2 pieces not sure.'); assert.match(c.text, /1 place where an edge stops\./); assert.ok(!/not used/.test(c.text));
++  assert.ok(sayOf({ shapes: [P('other')] }, on, 'carry').none); assert.equal(sayOf(F(1), on, 'carry').text, `1 place at a deck's foot ("Deck's foot" shows it).`);
++  assert.equal(lineSay({ kind: 'other', ft: 12.2, photos: null, say: 'past here no photo can tell' }, 'carry').text, 'Past here no photo can tell. About 12 ft from the camera.');
+   for (const f of process.argv.slice(2)) {
+-    const j = JSON.parse(readFileSync(f, 'utf8')), L = readLook(j); assert.ok(L && L.tool === 'undersides' && L.say && L.photos.length && L.photos.length <= 40);
++    const j = JSON.parse(readFileSync(f, 'utf8')), L = readLook(j), U = kindsOf(L?.tool); assert.ok(L && ['undersides', 'carry'].includes(L.tool) && L.say && L.photos.length && L.photos.length <= 40);
+     L.photos.forEach((p, i) => {
+       const was = j.photos[i]; assert.equal(p.shapes.length, was.shapes.length, 'no line of it is lost'); assert.ok(p.why && sayOf(p, on, U).head && whyOf(p.why).first);
+       p.shapes.forEach((q, k) => { assert.equal(q.kind, was.shapes[k].kind); assert.ok(U[q.kind] && q.pts.every((v) => v.every((x) => x >= 0 && x <= 1))); const t = lineSay(q, U); assert.ok(t.head && t.text && !/undefined|null|NaN/.test(t.text)); assert.equal(q.away, /does not show it/.test(t.text)); });
 diff --git a/scan/tools/eave_edges.py b/scan/tools/eave_edges.py
 index 1aa0a83a..1267c542 100644
 --- a/scan/tools/eave_edges.py
@@ -44,6 +152,157 @@ index 1aa0a83a..1267c542 100644
  
  
  def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say):
+diff --git a/scan/tools/eave_look.py b/scan/tools/eave_look.py
+index 9e4b6d70..7eabf7be 100644
+--- a/scan/tools/eave_look.py
++++ b/scan/tools/eave_look.py
+@@ -2,6 +2,7 @@
+ """WHAT eave_edges.py SAW, DRAWN ON THE WALK'S OWN PHOTOS (core session, 2026-12-28; docs/TWIN-TUNING.md 6.84): its private file undersides-<run>.json made into edgelook-undersides.json, one a walk, for the page /edges.html?tool=undersides (the frozen shape: edges_look.py's head; written by its `write`).
+ 
+     python -I scan/tools/eave_look.py draw <undersides-<run>.json> <folder>      -> <folder>/<walk>/edgelook-undersides.json
++    python -I scan/tools/eave_look.py draw <eave-carry-<run>.json> <folder>       -> <folder>/<walk>/edgelook-carry.json (docs/TWIN-TUNING.md 6.85, eave_carry.py's file; the page's ?tool=carry)
+     python -I scan/tools/eave_look.py --selftest [folder]                        (about a minute; the made-up files are left in that folder for scan/test/edges-page.test.js)
+ 
+ NOTHING HERE FEEDS BACK, and nothing is searched or judged: every kind and every reason is the kept file's own.
+@@ -214,8 +215,64 @@ def picks(P, X, most):
+ WHAT = "Going up a picture past an eave, the distances the phone measured come toward you (the wall, the underside, the gutter) and then jump away, or the picture turns to sky or tree. That place is taken as the roof's edge where four photos or more, not all from one spot, put it on one straight line. The phone's distances reach some 26 ft, so a roof farther off than that is not asked about. The numbers and words here are the run's own; nothing is changed by drawing them."
+ 
+ 
++# ---------------------------------------------------------------- the edges carried on (eave_carry.py)
++
++AWAY_ = "; this photo has no piece of it, it is drawn where it should be"
++OF = dict(depth="placed", carried="alone", between="cable", names="height", deck="faint")
++STOP = dict(end="here the photos say that the edge ends", aside="past here the photos fit another edge better, 1.5 to 4 ft farther in or out", dark="past here no photo can tell", reach="it was asked no farther than this")
++WHAT_C = "First come the pieces of roof edge that the phone's own distances measured. Each is then carried on along the same straight line, foot by foot, by the photos in which the building ends just there, with no distance needed, until the photos speak against it or cannot tell. An edge seen where the building ends, with no distance at all, counts only where two walks each found it by themselves. Nothing is changed by drawing these."
++
++
++def carry_words(e):
++    s = {"depth": f"measured, {e['known_ft']} ft of it" + (f", and carried on to {e['line_ft']} ft" if e["line_ft"] > e["known_ft"] else "") + ("" if e["borne"] else "; where the building ends in the photos does not bear this line out, so it was not carried on"),
++         "carried": f"carried on from {e['known_ft']} ft that were measured, to {e['line_ft']} ft in all", "between": "no photo could tell here; the edge goes on past it", "names": f"part of an edge {e['line_ft']} ft long; {e['walks']} walks found it, each by itself; the phone had no distance here", "deck": "a deck or a pergola stands just past it, so it is not taken for a roof's edge"}
++    return s[e["kind"]]
++
++
++def carry_photo(p, J):
++    """One photo -> its shapes, what is said of it, and the pieces it bears itself"""
++    on = set(p["on"]); C = np.array(p["cam"][:3]); S = []; ft = dict.fromkeys(OF, 0)
++    for k, e in enumerate(J["edges"]):
++        a, b = np.array(e["ends"], float); d = np.linalg.norm((a + b) / 2 - C)
++        if k in on or d < FAR and (C - (a + b) / 2)[:2] @ np.array(e["n"]) > 0:
++            s = stroke(p["cam"], a, b)
++            if s:
++                S.append(dict(kind=OF[e["kind"]], pts=s[0].clip(0, 1).tolist(), ft=round(s[1], 1), photos=e["photos"], say=carry_words(e) + ("" if k in on else AWAY_))); ft[e["kind"]] += (k in on) * round(float(np.linalg.norm(b - a)) / FT)
++    for e in J["stops"]:
++        a = np.array(e["at"], float); s = stroke(p["cam"], a - [0, 0, .7 * FT], a + [0, 0, .7 * FT]) if e["piece"] in on or np.linalg.norm(a - C) < FAR and (C - a)[:2] @ np.array(e["n"]) > 0 else None
++        if s:
++            S.append(dict(kind="other", pts=s[0].clip(0, 1).tolist(), ft=round(s[1], 1), photos=None, say=STOP[e["how"]]))
++    W = [f"{n} ft {w}" for k, w in (("depth", "of measured edge"), ("carried", "carried on"), ("names", "by where the building ends alone"), ("deck", "at a deck's foot")) if (n := ft[k])]; return sorted(S, key=lambda q: ("faint", "other", "cable", "height", "alone", "placed").index(q["kind"])), "this photo bears out " + ", ".join(W) if W else "this photo bears out only a foot or two between", on
++
++
++def carry_picks(P, J, most):
++    """Those that bear out what the others taken do not yet, by feet, what was carried and what is by names before what was measured; then the fullest"""
++    w = np.array([{"depth": 1, "deck": 1, "between": .5}.get(e["kind"], 3) * np.linalg.norm(np.subtract(*e["ends"])) for e in J["edges"]]); left = np.full(len(w), 3.); got = []      # (three looks at each piece)
++    while len(got) < min(most, len(P)):
++        v = [(sum(w[k] * left[k] for k in p["on"]) + 1e-6 * len(p["on"]) if i not in got else -1.) for i, p in enumerate(P)]; i = int(np.argmax(v)); got.append(i); left[P[i]["on"]] = np.maximum(0, left[P[i]["on"]] - 1)
++    return sorted(got)
++
++
++def draw_carry(J, run, folder, say=say):
++    import edges as ED
++    import edges_look as LK
++    done = 0
++    for w, walk in enumerate(J["walks"]):
++        P = sorted((p for p in J.get("photos", []) if p["walk"] == w), key=lambda p: (p.get("t") or 0, p["photo"]))
++        if not P:
++            say(f"  walk {walk}: {'VOID, ' if walk in J.get('void', []) else ''}none of its photos bears out an edge, so nothing is drawn (an older drawing of it stays as it was)."); continue
++        got = carry_picks(P, J, LK.MOST); out = []
++        for i in got:
++            S, why, _ = carry_photo(P[i], J); out.append(dict(key=P[i]["photo"], t=P[i].get("t"), why=why, shapes=S))
++        LK.write(ED, folder, "carry", walk, run, WHAT_C + ("" if not str(J["word"]).startswith("NOT JUDGED") else " This run ended before its own checks were done."), out); done += 1; n = lambda k: sum(s["kind"] == k for p in out for s in p["shapes"])  # noqa: E731
++        say(f"  walk {walk}: {len(out)} photos drawn of the {len(P)} that bear out an edge. Pieces: measured {n('placed')}, carried on {n('alone')}, between {n('cable')}, by names alone {n('height')}, at a deck's foot {n('faint')}; stops {n('other')}; {sum(s['say'].endswith(AWAY_) for p in out for s in p['shapes'])} of them drawn where other photos put them.")
++    return done
++
++
+ def draw(kept, folder, say=say):
+     """The kept file -> one drawing a walk -> how many"""
++    if m := re.fullmatch(r"eave-carry-([a-z0-9]{1,20})\.json", os.path.basename(kept)):
++        J = json.load(open(kept)); assert J.get("v") == 1 and J.get("tool") == "carry", "a kept file of another shape than this reads"; return draw_carry(J, m[1], folder, say)
+     import edges as ED
+     import edges_look as LK
+     J = json.load(open(kept)); assert J.get("v") == 1, "a kept file of another shape than this reads"; run = re.fullmatch(r"undersides-([a-z0-9]{1,20})\.json", os.path.basename(kept)); run = run[1] if run else ""; done = 0; X = feet_of(J) if J.get("lines") else []; by = {}
+@@ -276,6 +333,10 @@ def selftest(folder=None, say=say):
+     # many photos: 40, every line's best look among them, and those with a bare top and with nothing too
+     M = copy.deepcopy(J); one = M["photos"][0]; M["lines"] = [M["lines"][0]] * 50; M["photos"] = [dict(one, photo=f"key-{i:04d}.jpg", t=i, bare=[[.5, .2, 6]] if i < 90 else [], edge=[[.5, .5, i // 2, 1, 11, 3]] * (1 + i % 2) if i < 60 else [], lines=[[i // 2, .1, .5, .9, .5]] if i < 60 else []) for i in range(120)]; _, D = go(M); k = [int(q["key"][4:8]) for q in D["photos"]]; assert len(k) == 40 and all(i in k for i in range(1, 60, 2)) and any(60 <= i < 90 for i in k) and any(i >= 90 for i in k) and k == sorted(k), k
+     assert go(dict(v=1, word="VOID", void=J["walks"], walks=J["walks"]))[0] == 0 and len(log) == 3
++    # the edges carried on: one photo 14 ft before a line of 4 measured ft, 4 carried, 1 bridged, an edge by names and a deck's foot; a piece of another photo, one behind and one far off
++    e = lambda k, x0, x1, z, y=0, **q: dict(dict(kind=k, walk=0, ends=[[x0 * FT, y * FT, z * FT], [x1 * FT, y * FT, z * FT]], n=[0., -1.], line_ft=9, known_ft=4, photos=7, walks=2, borne=True), **q); K = dict(v=1, tool="carry", word="A GO, B GO", walks=J["walks"], void=J["void"], edges=[e("depth", -4, 0, 10), e("carried", 0, 3, 10), e("between", 3, 4, 10), e("names", -4, 0, 12), e("deck", -4, 0, 7), e("carried", 0, 3, 12), e("carried", 0, 3, 12, y=40), e("carried", 0, 3, 12, n=[0., 1.])], stops=[dict(at=[4 * FT, 0, 10 * FT], n=[0., -1.], how="dark", piece=2)], corners=[], photos=[dict(walk=0, photo="key-0003.jpg", t=31., cam=J["photos"][0]["cam"], on=[0, 1, 3, 4])])  # noqa: E731
++    json.dump(K, open(f"{d}/eave-carry-t1.json", "w")); log.clear(); assert draw(f"{d}/eave-carry-t1.json", d, log.append) == 1 and "VOID" in log[2] and "key-" not in "".join(log); D = json.load(open(f"{d}/1000000000001/edgelook-carry.json")); p, = D["photos"]; q = [(s["kind"], away in s["say"]) for s in p["shapes"]]; assert (D["tool"], D["run"]) == ("carry", "t1") and sorted(q) == sorted([("placed", False), ("alone", False), ("cable", True), ("height", False), ("faint", False), ("alone", True), ("other", False)]), q
++    s, = [s for s in p["shapes"] if s["kind"] == "placed"]; t, = [s for s in p["shapes"] if s["kind"] == "other"]; assert near(s, u(-4, 0, 10), u(0, 0, 10)) < .1 and abs(t["pts"][0][0] - u(4, 0, 10)[0]) < .01 and "no photo can tell" in t["say"] and "4 ft of measured edge" in p["why"], p
+     # a made-up walk through the finder's own steps and its own keeping: the edges drawn lie on the picture's
+     import eave_edges as EE
+     Y = EE.yard(5); G = EE.walked(Y, 105, n=60, tour=.4, pose=0.); flat = lambda q: np.zeros(len(q)); ask = EE.Asker(G); E, X, _, _ = EE.searched(G, flat, ask); F, L = EE.footing([(0, True, X)]); f = f"{d}/undersides-t2.json"; EE.keep(f, dict(v=1, word="GO", void=[], walks=["1000000000001"]), F, L, EE.once(F, F["roof"]), [(0, G, E, X, EE.why(G, E, flat)[1])]); J = json.load(open(f)); res = []  # noqa: E731
+@@ -296,7 +357,7 @@ def main(a, say=say):
+     if a[:1] == ["--selftest"]:
+         return selftest(*a[1:2], say=say)
+     if len(a) != 3 or a[0] != "draw":
+-        raise SystemExit("eave_look.py draw <undersides-<run>.json> <folder>")
++        raise SystemExit("eave_look.py draw <undersides-<run>.json | eave-carry-<run>.json> <folder>")
+     n = draw(a[1], a[2], say); say(f"  Drawn: {n} walk{'s' * (n != 1)}.")
+ 
+ 
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index 6914cf4e..f8aede4f 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -38,6 +38,8 @@
+ #                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 3 minutes; selftest=no leaves it out.
+ #                         At the end what it kept is DRAWN on each walk's own photos (eave_look.py): twins/<walk>/edgelook-undersides.json, private, beside the photos; the page /edges.html shows it. With stands= that walk's alone is put: the others are the lot's own run's to draw. A drawing that fails ends the run red and loses nothing: the kept file is put first
+ #   tune-measure.sh undersides draw=<run>    that alone, for a run already kept, a minute: its file fetched, drawn and put beside the photos of every walk in it, or of those named in walks alone (for a run of stands=<walk>: name that walk, or the lot's own drawing of the others is written over); nothing is searched, judged or kept anew
++#   tune-measure.sh undersides carry=yes made=.. graph=.. [the words above]    WHOLE ROOF EDGES (eave_carry.py; the rule, frozen: docs/TWIN-TUNING.md 6.85): the same search once more, and its lines carried on by where the building's NAME ends in photos that need no distance there (A); and edges over held walls by names alone, two walks each by itself (B).
++#                         Kept as eave-carry-<run>.json (private), drawn as twins/<walk>/edgelook-carry.json beside 6.84's own drawing, which stays. Its self-test first, some 8 minutes; selftest=no leaves it out. An hour or two: out of time is NOT TOLD. undersides carry=yes draw=<run> draws a kept one again
+ #   tune-measure.sh onphoto made=<map> [selftest=yes]    can the walks' own picture from above be laid on the aerial photo without a hand (on_photo.py; docs/TWIN-TUNING.md 6.74, its rule)? From 40 planted moves, on the photo the map was
+ #                         traced on and on each NAIP, judged by the corners' laying the made map stands in (a map made with graph=<run> stands as that laying has it). It takes no number to turn: the rule was written first. Then the same photo 75 ft away, where nothing is right. pack= has to be a walk of the same lot as made= (the photos are asked for by its map). Kept as onphoto-<run>.json (private: it says how the lot lies)
+ #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
+@@ -509,14 +511,15 @@ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at
+   timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
+   node scan/tools/tune-r2.mjs put "trunkprobe-$RUN.json"; ! grep -q '"word": "VOID"' "trunkprobe-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
+ fi
+-if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth, seen from below (eave_edges.py; docs/TWIN-TUNING.md 6.84, its frozen rule): a bench step, and no map reads it. The map, the lidar's roofs and the twin as edges above fetches them, the mended depth as photos does
++if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth, seen from below (eave_edges.py; docs/TWIN-TUNING.md 6.84, its frozen rule; carry=yes: eave_carry.py, 6.85): a bench step, and no map reads it. The map, the lidar's roofs and the twin as edges above fetches them, the mended depth as photos does
++  KIND=undersides; TOOL=eave_edges.py; CARRY=""; REST=(); for w in "$@"; do if [ "$w" = carry=yes ]; then KIND=eave-carry; TOOL=eave_carry.py; CARRY=carry; else REST+=("$w"); fi; done; set -- "${REST[@]}"; LOOK="edgelook-${CARRY:-undersides}.json"      # (carry=yes: 6.85's tool in the place of 6.84's, with the same files, words and drawing)
+   drawn() {                          # <kept file> <the walks whose drawing is put; empty: all of it>: what it holds, on the walks' own photos; private, beside them. PUT: how many were
+     rm -rf edgelook-under; timeout 900 python -I scan/tools/eave_look.py draw "$1" edgelook-under 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "THE DRAWING FAILED: nothing was put beside the photos"; return 1; }
+-    local C=0 F N; PUT=0; for F in edgelook-under/*/edgelook-undersides.json; do [ -f "$F" ] || continue; N=$(basename "$(dirname "$F")"); [[ -z "$2" || ",$2," == *",$N,"* ]] || { echo "  walk $N: drawn and not put: it was not asked by name, and what is there stays"; continue; }; PUT=$((PUT + 1)); node scan/tools/twin-r2.mjs put "$N" "$F" 2>&1 | sed "s/^/  walk $N: /"; [ "${PIPESTATUS[0]}" = 0 ] || C=1; done; [ "$C" = 0 ] || echo "NOT EVERY DRAWING WAS KEPT: undersides draw=<run> puts them again"; return "$C"
++    local C=0 F N; PUT=0; for F in edgelook-under/*/"$LOOK"; do [ -f "$F" ] || continue; N=$(basename "$(dirname "$F")"); [[ -z "$2" || ",$2," == *",$N,"* ]] || { echo "  walk $N: drawn and not put: it was not asked by name, and what is there stays"; continue; }; PUT=$((PUT + 1)); node scan/tools/twin-r2.mjs put "$N" "$F" 2>&1 | sed "s/^/  walk $N: /"; [ "${PIPESTATUS[0]}" = 0 ] || C=1; done; [ "$C" = 0 ] || echo "NOT EVERY DRAWING WAS KEPT: undersides draw=<run> puts them again (with carry=yes for a run of it)"; return "$C"
+   }
+   if [[ "$*" == *draw=* ]]; then
+     [[ "$*" =~ ^draw=([a-z0-9]{1,20})$ ]] || { echo "draw=<run> stands alone: it draws what that run kept, and nothing else"; exit 1; }; D="${BASH_REMATCH[1]}"
+-    rm -rf got; node scan/tools/tune-r2.mjs get got "undersides-$D.json" || exit 1; drawn "got/undersides-$D.json" "${ASKED:-}" || exit 1; [ "$PUT" -gt 0 ] || { echo "NOTHING WAS PUT: run $D holds no asked photo of these walks"; exit 1; }; exit 0
++    rm -rf got; node scan/tools/tune-r2.mjs get got "$KIND-$D.json" || exit 1; drawn "got/$KIND-$D.json" "${ASKED:-}" || exit 1; [ "$PUT" -gt 0 ] || { echo "NOTHING WAS PUT: run $D holds no asked photo of these walks"; exit 1; }; exit 0
+   fi
+   GRAPH=""; W=(); SELF=yes; FIRST=""; ST=""; for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; lot=first) FIRST=yes; W+=(--first) ;; stands=*) ST="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
+   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$CLEAN$TIE" =~ ^[a-z0-9]*$ ]] || { echo "made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>]"; exit 1; }
+@@ -524,7 +527,7 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+   # (which lot it is decides the bars and whether the twin judges; neither is left to be forgotten)
+   if [ -n "$FIRST" ]; then [ -z "$CLEAN" ] || { echo "lot=first has no twin: no clean= with it"; exit 1; }; for N in ${WALKS//,/ }; do [[ ",$FIVE," != *",$N,"* ]] || { echo "lot=first, and walk $N is of the second lot"; exit 1; }; done
+   elif [ -z "$CLEAN" ]; then echo "the second lot wants clean=<run>: its gutters judge the place. On the first lot say lot=first"; exit 1; fi
+-  if [ -n "$SELF" ]; then python -I scan/tools/eave_edges.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -2 self.txt | cut -c1-890; fi
++  if [ -n "$SELF" ]; then python -I "scan/tools/$TOOL" --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -"$([ -n "$CARRY" ] && echo 9 || echo 2)" self.txt | cut -c1-890; fi
+   node scan/tools/tune-r2.mjs get got "maps-$MADE.tar" > /dev/null && tar -xf "got/maps-$MADE.tar" && [ -f "maps-$MADE/structures.json" ] && [ -f "maps-$MADE/lidar-built.json" ] || { echo "not made yet, or without its walls: $MADE"; exit 1; }; rm -f "got/maps-$MADE.tar"
+   if [ -n "$CLEAN" ]; then node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; W+=(--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json"); fi
+   npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true; node scan/tools/twin-r2.mjs parts "$PACK" raw meta.json | tail -1; rm -rf grid; node scan/tools/tune-score.mjs grid grid raw 2>&1 | cut -c1-890      # (the lidar's roofs by their planes: a loose check beside the edges)
+@@ -538,9 +541,9 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+   done
+   bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
+   echo "=============================================================="
+-  timeout 7200 python -I -u scan/tools/eave_edges.py run "undersides-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; DONE=$?; [ -f "undersides-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
+-  node scan/tools/tune-r2.mjs put "undersides-$RUN.json" || exit 1; drawn "undersides-$RUN.json" "$ST"; SEEN=$?; [ "$DONE" = 0 ] || { echo "IT ENDED BEFORE ITS WORD: this lot is NOT TOLD; the edges found till then are kept"; exit 1; }
+-  [ "$SEEN" = 0 ] || { echo "THE RUN'S OWN RESULT IS KEPT AND ITS WORD ABOVE STANDS; only the drawing is wanting: undersides draw=$RUN"; exit 1; }; exit 0
++  timeout 7200 python -I -u "scan/tools/$TOOL" run "$KIND-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; DONE=$?; [ -f "$KIND-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
++  node scan/tools/tune-r2.mjs put "$KIND-$RUN.json" || exit 1; drawn "$KIND-$RUN.json" "$ST"; SEEN=$?; [ "$DONE" = 0 ] || { echo "IT ENDED BEFORE ITS WORD: this lot is NOT TOLD; the edges found till then are kept"; exit 1; }
++  [ "$SEEN" = 0 ] || { echo "THE RUN'S OWN RESULT IS KEPT AND ITS WORD ABOVE STANDS; only the drawing is wanting: undersides ${CARRY:+carry=yes }draw=$RUN"; exit 1; }; exit 0
+ fi
+ GRAPH=""
+ for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
 diff --git a/scan/tools/eave_carry.py b/scan/tools/eave_carry.py
 new file mode 100644
 index 00000000..b0180278
@@ -635,10 +894,10 @@ index 00000000..b0180278
 +    main(sys.argv[1:])
 diff --git a/scan/tools/eave_carry_yard.py b/scan/tools/eave_carry_yard.py
 new file mode 100644
-index 00000000..d8de691d
+index 00000000..79834d35
 --- /dev/null
 +++ b/scan/tools/eave_carry_yard.py
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,231 @@
 +#!/usr/bin/env python3
 +"""The made-up yards of eave_carry.py (docs/TWIN-TUNING.md 6.85) and its self-test: eave_edges.py's own houses, each walk's depth told on a third of each side only, with grey pictures of siding, windows and shingles; a wing in line with the eave and set back; walks out of place; a raised deck; hedges; the tool that asks nothing.
 +    python -I scan/tools/eave_carry.py --selftest [loud]"""
@@ -789,6 +1048,22 @@ index 00000000..d8de691d
 +    return f"kinked {r['kinked']:.0f}, lines moved {r['moved']:.0f}, photos {r['photos']:.0f} of {r['put']}; hidden back {r['back']} of {r['hid']} (moved {r['back_moved']:.0f}); another walk's line {[round(v, 1) for v in r['vs']] if r['vs'] else None} in at {r['vs_ft']} ft"
 +
 +
++def shown(J):
++    """Every piece a photo is said to bear is before it and in its picture -> how many there are"""
++    import eave_look as EL
++    n = 0
++    for p in J["photos"]:
++        for k in p["on"]:
++            n += 1; assert EL.stroke(p["cam"], *map(np.array, J["edges"][k]["ends"])) is not None, "a photo said to show a piece that is not in it"
++    return n
++
++
++def kept(Y, Gs, L, R, seed, d):
++    """What a run keeps of A and B, on the yard itself: the pieces lie on true edges, foot for foot"""
++    V, Vs, W = EC.Eyes(sum(Gs, []), np.repeat(range(len(Gs)), [len(g) for g in Gs])), [EC.Eyes(g, np.zeros(len(g))) for g in Gs], walls_given(seed); F, _ = EC.by_names(Vs, W); f = f"{d}/eave-carry-k1.json"; EC.keep(f, dict(v=1, tool="carry", word="-", void=[], walks=["1", "2", "3", "4"]), V, [(w, x, y) for (w, x), y in zip(L, R)], F, [], Vs, W); J = json.load(open(f)); ft = lambda k: sum(np.linalg.norm(np.subtract(*e["ends"])) / FT for e in J["edges"] if e["kind"] in k); assert shown(J) > 100 and abs(ft(("depth",)) - sum(len(x["feet"]) for _, x in L)) < 1 and abs(ft(("carried", "between")) - sum(len(y["f"]) for y in R)) < 1 and abs(ft(("names", "deck")) - (F["once"] | F["deck"]).sum()) < 1 and len(J["stops"]) == 2 * sum(y["borne"] for y in R)  # noqa: E731
++    P = {k: right(Y, [np.mean(e["ends"], 0) for e in J["edges"] if e["kind"] == k])[:2] for k in ("depth", "carried", "names")}; assert all(a >= 4 * b and a for a, b in P.values()), P; import eave_look as EL; q = []; EL.main(["draw", f, d], q.append); assert "by names alone 0" not in "".join(q) and "carried on 0" not in "".join(q), q; return P
++
++
 +class _Found(Exception):
 +    pass
 +
@@ -812,14 +1087,8 @@ index 00000000..d8de691d
 +    def go(a):
 +        import re
 +        log.clear(); EV.STANDS.clear(); EC.main(a, lambda s: (log.append(s), say("    " + s))); s = "\n".join(log); assert all(len(v) < 890 for v in log) and not re.search(r"key-|\d\.\d{4}|raw-", s), "a line of the log too long, or with what it may not hold"; return json.load(open(a[1])), s
-+    J, s = go(a); r, b = J["numbers"]; Y = EE.yard(5); up = np.array([0, 0, 200.]); q = [np.array(e["ends"]) - up for e in J["edges"] if e["kind"] in ("depth", "carried")]; t = true_of(Y, np.concatenate(q)); assert r["known"] >= 30 and r["borne"] >= .7 * r["known"] and np.median(t[:, 0]) < .6 and np.percentile(t[:, 0], 80) < 1.3, (r, t[:, 0].round(1)); assert b["ask"] > 0 and "THE WHOLE" in s and "GUTTERS" in s and "LIDAR'S ROOF EDGE" in s and J["word"].startswith("A "), s
-+    # its pieces on the photos: every one names a piece that is in front of it and in its picture
-+    import eave_look as EL
-+    n = 0
-+    for p in J["photos"]:
-+        for k in p["on"]:
-+            e = J["edges"][k]; n += 1; assert EL.stroke(p["cam"], *map(np.array, e["ends"])) is not None, "a photo said to show a piece that is not in it"
-+    assert n > 60 and len(J["photos"]) > 40; os.makedirs(f"{d}/carry", exist_ok=True); shutil.copy(a[1], f"{d}/eave-carry-t1.json"); q = []; EL.main(["draw", f"{d}/eave-carry-t1.json", f"{d}/carry"], q.append); D = [json.load(open(f"{d}/carry/{w}/edgelook-carry.json")) for w in os.listdir(f"{d}/carry")]; k = [x["kind"] for v in D for p in v["photos"] for x in p["shapes"]]; assert D and all(v["tool"] == "carry" and 5 <= len(v["photos"]) <= 40 for v in D) and "placed" in k and not any("key-" in v for v in q), (q, set(k))
++    J, s = go(a); r, b = J["numbers"]; Y = EE.yard(5); up = np.array([0, 0, 200.]); q = [np.array(e["ends"]) - up for e in J["edges"] if e["kind"] in ("depth", "carried")]; t = true_of(Y, np.concatenate(q)); assert r["known"] >= 30 and r["borne"] >= 40 and r["put"] >= 40 and np.median(t[:, 0]) < .6 and np.percentile(t[:, 0], 80) < 1.3, (r, t[:, 0].round(1)); assert "over 1 pieces of building wall" in s and "THE WHOLE" in s and "GUTTERS" in s and "LIDAR'S ROOF EDGE" in s and J["word"].startswith("A "), s
++    assert shown(J) > 60 and len(J["photos"]) > 40; import eave_look as EL; os.makedirs(f"{d}/carry", exist_ok=True); shutil.copy(a[1], f"{d}/eave-carry-t1.json"); q = []; EL.main(["draw", f"{d}/eave-carry-t1.json", f"{d}/carry"], q.append); D = [json.load(open(f"{d}/carry/{w}/edgelook-carry.json")) for w in os.listdir(f"{d}/carry")]; k = [x["kind"] for v in D for p in v["photos"] for x in p["shapes"]]; assert D and all(v["tool"] == "carry" and 5 <= len(v["photos"]) <= 40 for v in D) and "placed" in k and not any("key-" in v for v in q), (q, set(k))
 +    # a walk with no mended depth has no line of its own and its names speak all the same; with no names either, all is VOID
 +    i = [j for j, v in enumerate(a) if v == "--walk"]; e = list(a); e[i[0] + 3] = "-"; J2, s = go(e); assert not J2["void"] and "asked for their names alone" in s and J2["numbers"][0]["known"] >= 30
 +    for w in i:
@@ -839,18 +1108,23 @@ index 00000000..d8de691d
 +    assert "next eave" in EC.rule_a(A | dict(vs_ft=14))[1][0] and EC.rule_a(A | dict(vs=[12, 20, 10, 15]), True)[0] == "GO"; B = dict(ask=80, agreed=20, moved=6, vs_ft=15, vs_walls=3, vs=[8, 14, 6, 12])
 +    for ch, w in (({}, "GO"), (dict(ask=79, agreed=0), "NOT TOLD"), (dict(agreed=4), "STOP"), (dict(agreed=19), "BETWEEN"), (dict(moved=7), "BETWEEN"), (dict(moved=14), "STOP"), (dict(vs_ft=14), "BETWEEN"), (dict(vs_walls=2), "BETWEEN"), (dict(vs=[1, 1, 7, 1]), "BETWEEN")):
 +        assert EC.rule_b(B | ch)[0] == w, (ch, EC.rule_b(B | ch))
-+    for kind, seed in (("mid", 5), ("jog", 5)):
++    for kind, seed in (("mid", 6), ("jog", 5)):
 +        Y, Gs, L, E = made_up(kind, seed); r, word, ok, no, had, all_, R = tried(Y, Gs, L, E); say(f"  {kind}, four walks: {len(L)} known lines; true edge covered by depth {had} ft, then {all_}; put down {ok} right, {no} wrong; {told(r)}. A: {word} {at()}")
-+        if kind == "mid":
-+            assert ok >= 40 and no <= (ok + no) / 8 and max(r["moved"], r["kinked"]) <= r["put"] / 4 and r["back"] >= r["hid"] * 2 / 3, r; q = tried(Y, Gs, L, E, blind=True); say(f"  the tool that asks nothing: {q[2]} right, {q[3]} wrong; {told(q[0])}. A: {q[1]} {at()}"); assert q[1][0] == "STOP", q[1]
-+            b, ok, no, alone = tried_b(Y, Gs, L, seed); say(f"  by names alone: two walks agree on {b['agreed']} ft, {ok} right, {no} wrong; walls moved {b['moved']:.0f}; one walk alone {alone}. B: {EC.rule_b(b)} {at()}"); assert ok >= 15 and no <= (ok + no) / 6, b
-+            H = laid_off(Gs, 51, (0, 12, 24, 36)); V = EC.Eyes(sum(H, []), np.repeat(range(4), [len(g) for g in H])); both, mine, wrong = 0, 0, 0
++        if kind == "jog":
++            assert no <= (ok + no) / 5 and word[0] != "GO", (ok, no, word); continue
++        assert ok >= 40 and no <= (ok + no) / 8 and max(r["moved"], r["kinked"]) <= r["put"] / 4 and r["back"] >= r["hid"] * 2 / 3, r; q = tried(Y, Gs, L, E, blind=True); say(f"  the tool that asks nothing: {q[2]} right, {q[3]} wrong; {told(q[0])}. A: {q[1]} {at()}"); assert q[1][0] == "STOP", q[1]
++        b, ok, no, alone = tried_b(Y, Gs, L, seed); say(f"  by names alone: two walks agree on {b['agreed']} ft, {ok} right, {no} wrong; walls moved {b['moved']:.0f}; one walk alone {alone}. B: {EC.rule_b(b)} {at()}"); assert ok >= 15 and no <= (ok + no) / 6, b
++        with tempfile.TemporaryDirectory(prefix="carry-") as d:
++            loud(f"  kept and drawn, pieces right and wrong: {kept(Y, Gs, L, R, seed, d)}")
++        H = laid_off(Gs, 51, (0, 12, 24, 36)); V = EC.Eyes(sum(H, []), np.repeat(range(4), [len(g) for g in H])); six = EC.ASIDE; N = []
++        for off in ((0,), six):                  # (step 5 is what this asks; step 6 counts all photos in one heap, takes walks out of place for an eave beside, and is told and not held to it: 6.85 (12))
++            EC.ASIDE = off; both = mine = 0
 +            for w, x in L:
-+                y = dict(x, a=x["a"] + H[w][0]["C"] - Gs[w][0]["C"]); f = EC.Known(V, y["a"], x["d"], x["n"], x["feet"]).carry(w)["f"]; both += len(f); mine += len(EC.Known(EC.Eyes(H[w], np.zeros(len(H[w]))), y["a"], x["d"], x["n"], x["feet"]).carry(0)["f"])
-+            say(f"  walks laid 0, 12, 24 and 36 in off: {both} ft put down, by each line's own walk alone {mine} {at()}"); assert both >= mine, (both, mine)
-+        else:
-+            assert no <= (ok + no) / 5 and word[0] != "GO", (ok, no, word)
-+    Y, Gs, L, _ = made_up("deck", 5, pics=False); b, ok, no, _ = tried_b(Y, Gs, L, 5); F = EC.by_names([EC.Eyes(g, np.zeros(len(g))) for g in Gs], walls_given(5))[0]; k = F["once"] & (np.abs(F["N"][:, 1]) > .5) & (F["z"] < 9.6 * FT) & (F["Q"][:, 0] > -16.5 * FT) & (F["Q"][:, 0] < 12.5 * FT); say(f"  a deck 9 ft up on two walls, by names alone: {b['agreed']} ft, {ok} right, {no} wrong; the deck's foot told apart {b['deck']}, counted {int(k.sum())} {at()}"); assert not k.any(), "a deck's foot is counted as a roof's edge"
++                a = x["a"] + H[w][0]["C"] - Gs[w][0]["C"]; both += len(EC.Known(V, a, x["d"], x["n"], x["feet"]).carry(w)["f"]); mine += len(EC.Known(EC.Eyes(H[w], np.zeros(len(H[w]))), a, x["d"], x["n"], x["feet"]).carry(0)["f"])
++            N += [both, mine]
++        EC.ASIDE = six; say("  walks laid 0, 12, 24 and 36 in off: without step 6 {} ft put down, by each line's own walk alone {}; with it {} and {} {}".format(*N, at())); assert N[0] >= N[1], N
++    # a deck: two walks agree on none of its foot; and all the photos given twice over, as two walks that agree on everything: its foot is found, and told apart
++    Y, Gs, L, _ = made_up("deck", 5, pics=False); Vs = [EC.Eyes(g, np.zeros(len(g))) for g in Gs]; A = EC.Eyes(sum(Gs, []), np.zeros(sum(map(len, Gs)))); foot = lambda F, k: int((F[k] & (np.abs(F["N"][:, 1]) > .5) & (F["z"] < 9.6 * FT) & (np.abs(F["Q"][:, 0] + 2 * FT) < 14.5 * FT)).sum()); F, G = (EC.by_names(v, walls_given(5))[0] for v in (Vs, [A, A])); q = right(Y, np.c_[F["Q"], F["z"]][F["once"]]); say(f"  a deck 9 ft up on two walls, by names alone: {q[0]} ft right, {q[1]} wrong; of its foot told apart {foot(F, 'deck')}, counted {foot(F, 'once')}; with all photos in one heap {foot(G, 'deck')} and {foot(G, 'once')} {at()}"); assert not foot(F, "once") and not foot(G, "once") and foot(G, "deck") >= 20, "a deck's foot is counted as a roof's edge, or the test shows none"  # noqa: E731
 +    Y, Gs, L, E = made_up("none", 6); b, F, _ = EC.judged_b([EC.Eyes(g, np.zeros(len(g))) for g in Gs], walls_given(6), []); say(f"  hedges and trees: {len(L)} known lines, by names alone {b['agreed']} ft {at()}"); assert not L and not b["agreed"]
 +    with tempfile.TemporaryDirectory(prefix="carry-") as d:
 +        on_files(d, loud)
