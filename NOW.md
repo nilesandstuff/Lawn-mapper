@@ -133,3 +133,7 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 6.85 (15) pushed. 6.88 (one walk's looks, doubt per carried foot, low looks) to be designed+built in wt6
 - nd1 READ: N lost on purpose with xfeat+trueother: NOT TOLD by 6.80 D (the control ln1 did not move N itself). Told beside: bent, trail hidden 58% placed, 5.6/9.9/12.6 in from the corners' place, none over 3 ft; trail heard 34% (its own trail is 26 ft and 41 degrees off for one stretch, so the guard refused that stretch). To write with nd2, ts1.
 - nd2 READ: N by SIFT alone + trueother: NOT TOLD by the rule; bent, trail hidden 68% placed, 5.7/10.3/14.9 in, none over 3 ft; trail heard 43%, 6.3/11.2/15.9. So SIFT alone did no worse than XFeat on N. ts1 = 52347468234 running, last.
+- 18:20 UTC: 6.87 step 1 PUSHED (c4bea999, 1f2b7a47), EDGES_ON no; scan deploy running (/tmp/claude-0/s/403355641628/scratchpad/sdep.txt). Runs sm2 sm1 smn = 6.87 (8) row 2 (live = bench lines? time?). If GO: S4 by hand second lot edges=yes (s4.sh has no edges word: dispatch with inputs[edges]=yes), then first lot, then EDGES_ON yes, tell features+water of plants.roofEdges, record in 6.87 (18).
+- scan deploy done (read)
+- 6.87 (8) row 2: sm2 GO 100/100 of 189 ft (43 s), sm1 GO 100/100 of 315 ft (53 s, ten walks), smn: the new walk's own lines laid false, 170 of 186 ft within 1 in (62 s). S4 second lot edges=yes running (s4e2.txt); then first lot (s4e1.txt).
+- 18:28 UTC: workflow stands-by-its-ties in wt3: N's lines grey though its photo ties say it stands 3-5 in off; 6.87 (18)
