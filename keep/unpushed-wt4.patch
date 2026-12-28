@@ -258,7 +258,7 @@ index 6914cf4e..bd389311 100755
    timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
 diff --git a/scan/tools/trunk_stripes.py b/scan/tools/trunk_stripes.py
 new file mode 100644
-index 00000000..aeef3393
+index 00000000..63c9ff3c
 --- /dev/null
 +++ b/scan/tools/trunk_stripes.py
 @@ -0,0 +1,431 @@
@@ -429,7 +429,7 @@ index 00000000..aeef3393
 +    """What was found, told. Counts, shares, inches"""
 +    P = [p for r in R for p in r["P"]]; s = shares(J["V"]); w = shares(J["wide"]); F, free = J["F"], J["free"]
 +    say(f"THE STRIPES: {len(P)} photos asked, {sum(p['span'] is None for p in P)} of them do not hold the band and are left out; {100 * np.mean([p['bare'] for p in P]):.0f}% had too little ground of the walks' own ahead (the level stands in); the band's middle line {cut([100 * p['k'] for p in P])} in 100 (20/50/80%). Edges a photo {cut([p['edges'] for p in P if p['span']])}, stripes {cut([len(p['s']) for p in P if p['span']])}." + " What a spell gives by chance, by how many of its 12 photos hold a place: " + ", ".join(f"{h}: {np.mean([e[h] for e in spells_in('true', range(len(R)))[1]]):+.1f}" for h in (2, 4, 8, 12)) + ".")
-+    say(f"WITH ALL WALKS TOGETHER: the bar {J['bar'] if J['bar'] is not None else 'none: at no score up to 100 are there 4 finds with a tenth of them at most by chance'}; {len(F)} finds, {len(free)} of them counted" + (f", told apart by name: {', '.join(f'{k} {[f['name'] for f in F].count(k)}' for k in sorted({f['name'] for f in F if f['apart']}))}" if len(F) > len(free) else "") + f"; put aside as along the walk {len(J['along'])}. By the bars, finds / turned / dealt / spells turned as one (a third null, in no rule): " + "; ".join(f"{t}: {'/'.join(f'{x:g}' for x in v)}" for t, v in J["nulls"].items()) + "." + (f" THE COUNT OF 400 PLACES WAS REACHED {J['cap']} times: there may be more." if J["cap"] else ""))
++    say(f"WITH ALL WALKS TOGETHER: the bar {J['bar'] if J['bar'] is not None else 'none: at no score up to 100 are there 4 finds with a tenth of them at most by chance'}; {len(F)} finds, {len(free)} of them counted" + (f", told apart by name: {', '.join(f'{k} {[f['name'] for f in F].count(k)}' for k in sorted({f['name'] for f in F if f['apart']}))}" if len(F) > len(free) else "") + f"; put aside as along the walk {len(J['along'])}. By the bars, finds / turned / dealt / spells turned as one (a third null, in no rule): " + "; ".join(f"{t}: {'/'.join(f'{x:g}' for x in v)}" for t, v in J["nulls"].items()) + (f" (turned and dealt: the mean of {TV.DRAWS} draws)" if TV.DRAWS > 1 else "") + "." + (f" THE COUNT OF 400 PLACES WAS REACHED {J['cap']} times: there may be more." if J["cap"] else ""))
 +    if F:
 +        say(f"  THE FINDS: thick {cut([24 * f['r'] for f in F])} in; {cut([f['photos'] for f in F])} photos have its stripe, {cut([100 * f['photos'] / f['held'] for f in F])}% of those that hold the place; {cut([f['spells'] for f in F])} spells of {cut([f['walks'] for f in F])} walks; doubt {cut([f['doubt'] for f in F])} in; score {cut([f['score'] for f in F])} (20/50/80%). Named: " + ", ".join(f"{k or 'no name'} {[f['name'] for f in F].count(k)}" for k in sorted({f["name"] for f in F}, key=str)) + f"; no ground of the walks' own at {sum(f['foot'] is None for f in F)}.")
 +    say("EACH WALK LEFT OUT IN TURN, the bar / finds / nulls there / asked of it: " + "; ".join(f"{r['id']}: {o['bar'] or 'none'} / {o['finds']} / {'+'.join(f'{x:g}' for x in o['nulls']) if o['nulls'] else '-'} / {len(o['asked'])}" for r, o in zip(R, J["left"])) + f". {len(J['V'])} places. SHOWN {pc(s[0])}, moved places {pc(s[2])}; PASSED OVER {pc(s[1])}, moved places {pc(s[3])}. With 24 in of leeway shown {pc(w[0])}, moved {pc(w[2])}.")
@@ -695,10 +695,10 @@ index 00000000..aeef3393
 +    main(sys.argv[1:])
 diff --git a/scan/tools/trunk_vote.py b/scan/tools/trunk_vote.py
 new file mode 100644
-index 00000000..dd5f6fc0
+index 00000000..eeab62a6
 --- /dev/null
 +++ b/scan/tools/trunk_vote.py
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,338 @@
 +"""
 +UPRIGHT STRIPES OF PHOTOS, AND THE PLACES WHERE THEY MEET (core session, 2026-12-28; docs/TWIN-TUNING.md 6.86 (2), steps 2 to 5): the finder of trunk_stripes.py, which has the walks, the names, the rule and the self-test. Nothing here says what is judged.
 +
@@ -731,6 +731,7 @@ index 00000000..dd5f6fc0
 +FAR, TOLD, NEAR = 45., 20., 2.                           # step 5: ft
 +RB = np.exp(np.arange(math.log(1.3 / IN), math.log(14 / IN), .2)); LB = np.log(RB)      # half the thicknesses, ft
 +TB, TI, SLIDE, STEP, FLOOR, LOW, CAP = .3 * D2R, 2 / IN, .75, .3, -2.5, 8., 400
++ROOM = 3e9                                               # bytes of maps held at once
 +AXIS, LEAST, BARS = 5., 4, (15, 20, 25, 30, 35, 40, 50, 60, 80, 100)
 +NULLS, DRAWS = ("turned", "dealt"), 1                    # DRAWS: how many times each null is drawn; its count is their mean (6.86 (8): one, until the core session says otherwise)
 +_G = {}                                                  # what the processes share: ground, kinds, S the spells and what each gives by chance, M their maps, lat the lattice
@@ -1032,8 +1033,10 @@ index 00000000..dd5f6fc0
 +    warm(); every = tuple(range(len(R))); _G.update(S={}, M={}, ground=G); wrong = [(h, d) for h in NULLS for d in range(DRAWS)]
 +    for how in ("true", *wrong, "spell"):
 +        k, d = how if how in wrong else (how, 0); a = ("true", *NULLS, "spell").index(k); S = [grouped(r["P"] if k == "true" else null(r["P"], k, np.random.default_rng((7, a, w, d) if d else (7, a, w))), w) for w, r in enumerate(R)]; E = chance([s for L in S for s in L], n); k = np.cumsum([0] + [len(L) for L in S]); _G["S"].update({(how, w): (S[w], E[k[w]:k[w + 1]]) for w in every})
-+    C = np.concatenate([p["c"][None, :2] for r in R for p in r["P"]]); lo, hi = C.min(0) - FAR, C.max(0) + FAR; _G["lat"] = lo, np.ceil((hi - lo) / STEP).astype(int) + 1; keys = [(h, w) for h in ("true", *wrong, "spell") for w in every]; _G["M"] = dict(zip(keys, many(laid_map, keys, n)))
-+    sets = [(h, every) for h in ("true", *wrong, "spell")] + [(h, tuple(w for w in every if w != o)) for o in every for h in ("true", *wrong)]; return dict(zip(sets, many(seek, sets, n)))
++    C = np.concatenate([p["c"][None, :2] for r in R for p in r["P"]]); lo, hi = C.min(0) - FAR, C.max(0) + FAR; _G["lat"] = lo, np.ceil((hi - lo) / STEP).astype(int) + 1; hows, out = ("true", *wrong, "spell"), {}; some = max(1, int(ROOM // (4. * _G["lat"][1].prod() * len(RB) * len(R))))
++    for i in range(0, len(hows), some):                  # (as many of them at once as there is room for: a wide lot's maps are big)
++        part = hows[i:i + some]; keys = [(h, w) for h in part for w in every]; _G["M"] = {}; _G["M"] = dict(zip(keys, many(laid_map, keys, n))); sets = [(h, every) for h in part] + [(h, tuple(w for w in every if w != o)) for o in every for h in part if h != "spell"]; out.update(zip(sets, many(seek, sets, n)))
++    _G["M"] = {}; return out
 diff --git a/scan/tools/trunk_woods.py b/scan/tools/trunk_woods.py
 new file mode 100644
 index 00000000..a792b9a0
