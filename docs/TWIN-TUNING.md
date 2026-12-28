@@ -2449,3 +2449,80 @@ WHAT IT DOES NOT PROVE, said before anything is built on it:
   - 35% of the tapped walk's raw grids could be put back in their pictures' frame (58 to 68% on the second lot).
 A FAULT OF ONE PRINTED LINE: "the walks' own ground less the twin's foot" says -685 ft: two zeros of height set against one another. The asking uses the walk's own ground alone and is not touched by it; the line's spread, 0.4 ft, is what it can be read for.
 SO STEP 2 OF (4), THE BLIND LOOK, IS NEXT, by the bars written there and none moved: it is the real question (found without being told where, and shown again by the OTHER walks), and it needs neither the taps nor the twin.
+
+### 6.84 A roof's edge from the phone's own depth, seen from below (written 2026-12-28 BEFORE IT IS RUN on a real photo; bench task `undersides`, scan/tools/eave_edges.py; no live step reads it)
+
+WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges?", and of eaves seen from underneath: "That's exactly what we need." Going up a picture past an eave, the distance comes TOWARD the phone (wall, underside, gutter), then jumps away, or stops where the names say sky or tree. The last near cell is the roof's edge, in 3D.
+NO GATE: 6.82 stopped before one real edge was asked for. The first run here looks for edges, says how many feet, and why where there are none. The self-test only shows the program is not broken.
+
+#### (1) THE STEPS ([M] measured here on real walks; the rest set on made-up houses)
+1. DEPTH: each kept photo's raw grid, sure 0.3 or more [M], in its picture's own frame, within 26 ft [M]. A walk with no such grid is VOID. A grid whose every cell is "as sure as can be" is the smoothed depth handed over, which bends the step into a ramp (made-up: the edge 13 in too far in): searched apart, told apart, in no count.
+2. NAMES: the yard labeller's beside the photo, else the phone's, mended. A cell named sky has no distance: near depth bleeds into the sky about it. The share that bled is printed.
+3. Each photo TURNED UPRIGHT: columns of one bearing, so a tipped phone changes nothing.
+4. AN EDGE POINT: a sure cell 6.5 ft or more over the walk's own ground; what is told in the 4 cells under it is no more than 6 in nearer; in the next 8 nothing is as near; within 4 cells the distance is 1.5 ft or more farther, OR within 5 the names turn to another thing. It is put halfway to where that begins. Where the walk saw no ground there, the ground at the camera stands in; counted. With none there either the point, and its column, is left out of everything; counted apart.
+   HANGS: what is told from 6 in to 5 ft under it, named building or nothing, lies in its MIDDLE 5 in or more farther back; two cells at least, else the point has no voice; the line's points settle it. FLUSH: not: a wall's top, or an eave whose underside gave no depth.
+5. LINES, a walk by itself, at any slope: the line most photos agree on, then the next; points named building first, then the rest. A photo speaks for a foot by an edge within 6 in of the line, there or in the next foot. A FOOT STANDS with 4 photos, not all from within 3 ft, that are half or more of those that could tell. Against it: photos that look through the place, see it go on upward, or have their edge elsewhere within 3 ft. Three feet in a row.
+6. EACH LINE: place, doubt (spread between spells 10 s apart, 3 in at least), photos, spells, its name, and what is past it. Porches, bays, decks' undersides, awnings and limbs are told apart by name, never dropped.
+7. ROOF EDGE = named building, hangs, and no wall stands on over it. "Stands on": building or unnamed cells 2 to 7 ft above the line, within 1 ft in or out of it, in 3 photos and over 30% of those that could tell. Such feet (deep window glass, or a roof before a higher wall) are told apart, not dropped.
+8. Each foot once over the walks. Walks not laid on the others, or whose heights could not be set on theirs, are searched and told apart: they count against a STOP, never for a GO.
+NOT FOUND BY ITS NATURE: an edge seen from right UNDER it, looking out (a porch overhead): there the distance jumps nearer going up.
+
+#### (2) MADE-UP HOUSES (HARD, of the code only; a walk of 260 photos, 218 ft of true edge, 153 with two storeys, 172 at 12 in 12; the mean of three)
+| | roof edge, ft | wrong | off, in, 50 / 80%: out; high |
+|---|---|---|---|
+| a third of the cells missing | 146 | 0 | 0.5 / 1.0; 0.8 / 1.6 |
+| the same, 2% more noise | 142 | 0 | 0.7 / 1.3; 1.1 / 1.8 |
+| 8 in 10 missing | 89 | 0 | 0.5 / 1.0; 0.8 / 1.3 |
+| WORST: 6 in 10 missing, smeared, 6 in 10 of the trim with no depth, a fifth misnamed, photos 3 in out | 73; 8 flush | 0 | 1.4 / 3.1; 2.7 / 4.1 |
+| WORST, 8 in 10 missing | 24; 3 flush | 0 | 2.2 / 3.7; 2.6 / 4.6 |
+| WORST, two storeys | 17; 2 flush | 0 | 2.5 / 3.5; 3.2 / 4.3 |
+| two storeys, window glass 5 ft too deep | 73; 4 flush | 0 (36 more told apart) | 0.8 / 1.3; 0.7 / 1.1 |
+| roof of 12 in 12, nothing behind it | 119; 4 flush | 0 | 0.4 / 1.1; 0.9 / 3.0 |
+| near depth bleeding 3 cells into the sky | 143 | 0 | 0.7 / 1.2; 0.9 / 1.6 |
+| trim that never has depth; with 2% more noise | 0; 29 flush. 0; 28 flush | 0 | |
+| walls with a flat top, nothing hangs, 2% more noise | 0; 116 flush | 0 | |
+| the smoothed depth handed over, if it were counted | 77 | 3 | 12.6 / 14.8; 2.4 / 5.0 |
+| no house, hedges and trees, WORST | 0 | 0 | |
+Rakes are 23 to 48 ft of these where the depth is fair. A second walk 5 in off found 86 to 97% again of what it could tell; WORST 44, 65 and 65%; moved lines 0 to 4 ft. So WORST may fail the half.
+NOT KNOWN: whether real depth holds a plain white soffit or gutter at all. If not, this gives flush feet and few that hang, and "no depth at the edge". A wall the phone bulges outward low down, or an eave under 5 in deep, reads flush too.
+
+#### (3) THE NULLS, through the same steps
+- MOVED: each photo by itself up to 6 ft either way, the mean of three draws, for one draw swings (made-up, one walk: 27 ft of 145, single draws 0 to 56; WORST 0; 900 photos, a real walk's size: 9, 16 and 22%).
+- LOW: the same search 2 to 5.5 ft up (made-up 0). No pure null: a deck's rim named building overhangs low down in truth, so it may withhold a GO and never says STOP.
+EACH WALK IS HELD AGAINST ITS OWN: its null ft beside its own roof edge ft, then both added up over the walks. Five walks find one eave, once; their chance lines fall in five places and add up. Five walks of one house (260 photos each): moved 11 and 14%.
+A search ends after 150 lines tried in vain or 80 found, the true one and the nulls alike; where a null was cut short that is printed.
+- For "found again": the other walk's lines moved 4.5 and 6 ft in and out.
+They say "not by chance". They do NOT say "no false edge", and nothing here sees an error all photos share: near depth bleeding 3 cells past every edge puts lines 3.8 in out and 4.8 high, depth 3% short for each 10 ft past 10 (6.14) puts them 4.9 in out (both made-up), and two walks would agree on it. 6.14's own reading of the depth against the twin is harder than these yards: walls right 41% at 6 to 13 ft, 26% at 13 to 30. Only the twin's gutters could show it, and near looks held against far ones on one line, which is printed.
+
+#### (4) PRINTED
+Photos asked, cells told; feet by name, hangs or flush, what is past, height, walk, spells; points by the depth's step, the name's turn, or both; near against far; the nulls. Of the building wall the walks hold, ft with an edge. Off the other walks, the twin's gutters and the lidar's roof edge (a loose check, in no rule).
+WHY NOT, of the columns whose building ends in the picture by name: no depth on the building | too far | low | no depth at the edge | a plant before it | the depth goes on past the name's end | the gap wider than 4 cells | too little told under it | something nearer over it | no ground known there; beside it, building running out of the picture.
+THE FUNNEL, of the edge points: in a line that stands | under 4 photos | all from one place | most look through, see it go on, or have their edge elsewhere.
+PRIVATE, undersides-<run>.json (kept before the judges are asked, and again with the word): the lines, and by photo the edge cells and the lines' ends in 0-1 coordinates, name, hang, and the bare tops with their reason, to be drawn on the owner's photos.
+
+#### (5) THE RULE, each lot by itself, the new walk by itself. No number moves after the run.
+| | GO | STOP |
+|---|---|---|
+| roof edge | 40 ft | under 15, with all flush, unlaid and wall-over ones counted in |
+| moved, of the walks' own feet added up (3) | a third at most | two thirds, with 15 ft of roof edge or more |
+| low, the same way | a third at most | never |
+| found again (18 in out, 8 high; first lot 12), of the feet another laid walk could tell (4 of its photos, not from one place, told a building's edge point within 3 ft) | half, 3 times the moved lines', and 20 ft that could | never |
+| off its nearest line within 3 ft (of up to nine walks, which flatters the first lot), in: out; high | 8 / 14; 6 / 12 (first lot 12 / 20; 10 / 15) | never |
+| the twin's gutters, with 3 and 20 ft | neither middle over 12 | never |
+The 40 and 15 are 6.72 c's, the inches 6.82's; the 300 and 2,000 below are guesses of enough.
+NOT TOLD: under 300 photos asked (100 for one walk alone), or under 2,000 columns that COULD have told: the building's distance told within 26 ft, high enough, its top in the picture. GO: every line. Else BETWEEN; where only the last three lines fail, "the edge is seen, its place not proved".
+GO: worth putting into the map behind a switch, beside the lidar's edge, never over it. A GO with the gutters NOT TOLD says "place not proved against an error all photos share". A STOP closes only what WHY NOT names. BETWEEN: the owner sees the pictures first.
+
+#### (6) THE RUNS
+Three, one commit, one day, nothing tuned between: the second lot's five old walks; the first lot's ten; walk 1798409126535, made for roof edges, on its own feet, the five only bearing it out (`stands=`). NO STOP is written for this depth until all three are read.
+COST FOR A NEW WALK: some 5 to 30 s on two cores (made-up; the nulls, asked four times more, are the bench's), no card, no model; far under 10 cents, and light enough for the phone (a guess).
+
+#### (7) THE FIRST DESIGN'S FAULTS (one attacked it on made-up yards)
+MENDED: 1 it did not count an edge with "building past it", which over a low eave is mostly the eave's own roof: 0 of 157 ft counted at 12 in 12; now step 7. 2 it refused the walk made for this until the old ones were read. 3 its STOP called unknown false. 4 "could tell" let in any photo with depth near: a good tool failed the half on one yard in four (the old share is printed beside). 6 bleeding into the sky lost edges silently: 76 ft fell to 34. 7 WHY NOT was one catch-all; the funnel is new.
+SAID, NOT MENDED: 5 the error all photos share, (3).
+LEFT OUT: ARCore's planes. Their outlines run up to 12 ft past the house (docs/SCAN-PLAN.md 112, 113) and would decide nothing.
+A CHECKER'S, ALL MENDED BEFORE ANY REAL WALK WAS READ (so (1), (3) and (5) are not as first written; no bar of (5) moved, but what is held against what did, and LOW lost its STOP): 8 the moved null added up over the walks while the edge did not: a tool with no fault in it was told to STOP on five made-up walks (70%) and on ten (86%); now (3). 9 HANGS was the farthest single cell of up to 60: a flat wall with 2% more noise gave 67 to 73 ft of roof edge; now the middle, and 0. 10 the null was cut short after 20 vain lines, unsaid: 9 ft where 42 were. 11 a walk with no ground read as STOP; now VOID. 12 LOW could STOP a lot for its deck.
+
+#### (8) AS BUILT (2026-12-28, made-up data only; one built it, one checked it, one mended it; no real walk or photo read yet)
+eave_edges.py, 771 lines with its self-test (asked for: 300 to 450). The self-test, about 3 minutes, holds: a plain house, WORST, trim with no depth, flat walls with 2% more noise, hedges, a walk with no ground, five walks of one house (GO, moved 9%), and the whole run on files with two walks of different turn, shift, size and height, the edges right on the map, against a twin's gutters and in the photos' 0-1 coordinates. No mended grids, no ground, or the smoothed depth alone: VOID, never STOP. A judge that fails, or time running out after the search, leaves what was found in the private file and says NOT TOLD; a fetch of mended depth that fails stops the run, and is not taken for "none kept".
+STILL TRUE: one walk alone may stand near the third by chance (26% on one yard). WORST may miss "found again on half" with two walks (five: 132 ft of 144, 157 ft of roof edge). An error all photos share is seen by nothing but the twin's gutters.
