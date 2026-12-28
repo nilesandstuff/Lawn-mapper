@@ -1,12 +1,12 @@
 diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
-index 9d45d4cc..d7662918 100644
+index 9d45d4cc..cd4ba0f1 100644
 --- a/.github/workflows/scan-tune.yml
 +++ b/.github/workflows/scan-tune.yml
 @@ -38,6 +38,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
  #   gap      how much light the made maps let through their bare trees, against how much sky the twin's own frames show along the same lines (tune_gap.py): words made=<map>+<map>.. sky=<skyframes run>
  #            tie=<run> evidence=<score run>, graph=<run> for the walks' own photos beside it (to fit densities on), lockbox=yes; each map is set beside the first; kept as gap-<run>.json
  #   eaves    how much roof edge stands against the sky in the walks' photos, a count (eaves.py): words made=<map> graph=<run>, clean=<run> tie=<run> evidence=<score run> on a lot with a twin; kept as eaves-<run>.json
-+#   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first; kept as edges-<run>.json
++#   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first (else clean= and evidence= are wanted); kept as edges-<run>.json
  #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
  #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
  #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
@@ -41,29 +41,32 @@ index 25914e58..e4b7d3a9 100644
  - closingOf (a walk that did not come back to itself): the walk against itself.
  - F1 as told ("walls and decks skipped"): true, but inside a lidar roof the column is solid already; the loss is the height over it (row 4).
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index f2b9f2a1..ae15913d 100755
+index f2b9f2a1..51b479dd 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -22,6 +22,10 @@
  #                         with graph= the walks' own photos too, for the densities to be fitted on. The skyframes run must be of 2026-12-24 or later (its sky block by block)
  #   tune-measure.sh eaves made=<map> graph=<run> [clean=<run> tie=<run>] [evidence=<score run>] [lockbox=yes] [selftest=yes] [<knob>=<v> ...]    how much roof edge stands against the sky in the walks' photos, over the walls the walks hold themselves, each foot once and by what the walks' own labels call the wall (only a building's is roof edge), and one level line
  #                         a wall judged by a walk left out, the twin's gutters (clean=, tie=) and the lidar's roof by its planes on the same pixels (eaves.py); reads only, kept as eaves-<run>.json (private: it says where the walls are). The map must be of 2026-12-24 or later (its seen-tops)
-+#   tune-measure.sh edges made=<map> graph=<run> [true-only=yes] [stands=<walk>] [apart=<walk>] [lens=bend|longer] [lot=first] [clean=<run> tie=<run>] [evidence=<score run>] [lockbox=yes] [selftest=yes]    a building's roof edge found from the walls the
++#   tune-measure.sh edges made=<map> graph=<run> [true-only=yes] [stands=<walk>] [apart=<walk>] [lens=bend|longer] [lot=first] [clean=<run> tie=<run>] [evidence=<score run>] [lockbox=yes] [selftest=no]    a building's roof edge found from the walls the
 +#                         walks hold, whatever stands behind it: a line many photos agree on, with something else than that wall past it (edges.py; the rule, frozen: docs/TWIN-TUNING.md 6.82; no number of it is a word). Same inputs as eaves. true-only=yes is step A: do the photos lie truer on a wall
-+#                         once each is trued on it? No edge is looked for, printed or kept, and stands= is refused; it also says which lens= step B is to have. lot=first reads rule 2 by the bars of the lot whose walks lie looser. Told besides, from the same askings: the walk stands= (or apart=) names alone,
-+#                         and the others without it. Kept as edges-<run>.json (private: it says where the edges are). Its own 165 minutes, then NOT TOLD
++#                         once each is trued on it? No edge is looked for, printed or kept, and stands= is refused; it also says which lens= step B is to have. lot=first reads rule 2 by the bars of the lot whose walks lie looser, and says that no twin is there to judge; without it step B wants clean= AND evidence=, for a lot is not to pass by a forgotten word. Told besides, from the same askings: the walk stands= (or apart=) names alone,
++#                         and the others without it. Kept as edges-<run>.json (private: it says where the edges are). Its own 165 minutes, then NOT TOLD. Its self-test runs first, always (about a minute), for nothing else runs it; selftest=no leaves it out
  #   tune-measure.sh onphoto made=<map> [selftest=yes]    can the walks' own picture from above be laid on the aerial photo without a hand (on_photo.py; docs/TWIN-TUNING.md 6.74, its rule)? From 40 planted moves, on the photo the map was
  #                         traced on and on each NAIP, judged by the corners' laying the made map stands in (a map made with graph=<run> stands as that laying has it). It takes no number to turn: the rule was written first. Then the same photo 75 ft away, where nothing is right. pack= has to be a walk of the same lot as made= (the photos are asked for by its map). Kept as onphoto-<run>.json (private: it says how the lot lies)
  #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
-@@ -426,6 +430,25 @@ if [ "$WHAT" = eaves ]; then   # how much roof edge stands against the sky in th
+@@ -426,6 +430,28 @@ if [ "$WHAT" = eaves ]; then   # how much roof edge stands against the sky in th
    timeout 5400 python -I -u scan/tools/eaves.py run "eaves-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" $LOCKBOX "${KN[@]}" 2>&1 | cut -c1-890; [ -f "eaves-$RUN.json" ] || exit 1
    node scan/tools/tune-r2.mjs put "eaves-$RUN.json"; exit 0
  fi
 +if [ "$WHAT" = edges ]; then   # a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py): a bench step, and no map reads it. What it fetches is what eaves above fetches, in the same way
-+  GRAPH=""; EV=""; ONLYA=""; W=(); for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; lockbox=yes) LOCKBOX=--lockbox ;; true-only=yes) ONLYA=yes; W+=(--true-only) ;; lot=first) W+=(--loose) ;; lens=bend|lens=longer) W+=(--lens "${w#*=}") ;; stands=*|apart=*) for N in $(echo "${w#*=}" | tr + ' '); do [[ "$N" =~ ^[0-9]{13}$ ]] || { echo "${w%%=*}=<walk>"; exit 1; }; W+=("--${w%%=*}" "$N"); done ;; selftest=yes) SELF=yes ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
++  GRAPH=""; EV=""; ONLYA=""; FIRST=""; W=(); SELF=yes; for w in "$@"; do case "$w" in made=*) MADE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; lockbox=yes) LOCKBOX=--lockbox ;; true-only=yes) ONLYA=yes; W+=(--true-only) ;; lot=first) FIRST=yes; W+=(--loose) ;; lens=bend|lens=longer) W+=(--lens "${w#*=}") ;; stands=*|apart=*) for N in $(echo "${w#*=}" | tr + ' '); do [[ "$N" =~ ^[0-9]{13}$ ]] || { echo "${w%%=*}=<walk>"; exit 1; }; W+=("--${w%%=*}" "$N"); done ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
 +  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$CLEAN$TIE$EV" =~ ^[a-z0-9]*$ ]] || { echo "made=<map> graph=<run> [true-only=yes] [stands=<walk>] [clean=<run> tie=<run>] [evidence=<score run>]"; exit 1; }
 +  if [ -n "$ONLYA" ]; then [[ " ${W[*]} " != *" --stands "* ]] || { echo "true-only=yes is asked of the old walks alone: no stands= with it"; exit 1; }; CLEAN=""; EV=""; fi      # (step A is judged by the walks' own photos: neither the twin nor the lidar's roofs are fetched)
-+  if [ -n "$SELF" ]; then python -I scan/tools/edges.py --selftest quick > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; fi
++  # (which lot it is decides which bars and which judge; neither is left to be forgotten)
++  if [ -n "$FIRST" ]; then [ -z "$CLEAN$EV" ] || { echo "lot=first has no twin: no clean= or evidence= with it"; exit 1; }; for N in ${WALKS//,/ }; do [[ ",$FIVE," != *",$N,"* ]] || { echo "lot=first, and walk $N is of the second lot"; exit 1; }; done
++  elif [ -z "$ONLYA" ] && [ -z "$CLEAN" -o -z "$EV" ]; then echo "step B on the second lot wants clean=<run> and evidence=<score run>: without them rule 3 is not asked. On the first lot say lot=first"; exit 1; fi
++  if [ -n "$SELF" ]; then python -I scan/tools/edges.py --selftest "$([ -n "$ONLYA" ] && echo faces || echo quick)" > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; fi
 +  node scan/tools/tune-r2.mjs get got "maps-$MADE.tar" > /dev/null && tar -xf "got/maps-$MADE.tar" && [ -f "maps-$MADE/structures.json" ] && [ -f "maps-$MADE/lidar-built.json" ] || { echo "not made yet, or without its walls: $MADE"; exit 1; }; rm -f "got/maps-$MADE.tar"
 +  if [ -n "$CLEAN" ]; then node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; W+=(--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json"); fi
 +  if [ -n "$EV" ]; then mkdir -p told; node scan/tools/tune-r2.mjs get got "evidence-$EV.tar" > /dev/null && tar -xf "got/evidence-$EV.tar" -C told || exit 1; rm -f "got/evidence-$EV.tar"; W+=(--evidence told/grid told/evidence); fi
@@ -83,10 +86,10 @@ index f2b9f2a1..ae15913d 100755
  if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
 diff --git a/scan/tools/edges.py b/scan/tools/edges.py
 new file mode 100644
-index 00000000..e88c9d97
+index 00000000..9e206792
 --- /dev/null
 +++ b/scan/tools/edges.py
-@@ -0,0 +1,1327 @@
+@@ -0,0 +1,1341 @@
 +#!/usr/bin/env python3
 +"""A ROOF'S EDGE FOUND BY ITSELF, WHATEVER STANDS BEHIND IT (core session, 2026-12-28; docs/TWIN-TUNING.md 6.82, whose numbers are frozen: none of them is a word here). The bench only: no map and no live step reads it.
 +
@@ -94,7 +97,7 @@ index 00000000..e88c9d97
 +A wall the walk holds says where to look and trues the cameras; the edge is then one line in space that many photos agree on, with something else than that wall past it.
 +
 +  python -I scan/tools/edges.py run <out.json> <made map's folder> --walk <raw walk dir> <photos dir> [--walk ..] [--stands <walk>] [--apart <walk>] [--true-only] [--lens bend|longer] [--roofs <grid dir> <dir of light-roofs.f32>] [--twin <clean.npz> <twin-map.json>] [--evidence <grid dir> <evidence dir>] [--lockbox] [--jobs <n>] [--minutes <n>]
-+  python -I scan/tools/edges.py --selftest [quick | T1,T2,..]
++  python -I scan/tools/edges.py --selftest [quick | faces | T1,T2,..]
 +      the folders are eaves.py's. --true-only: step A, whether truing works on real walls; it looks at the walls' faces, looks for no edge, and neither its log nor its file holds one. --apart: that walk alone and the others without it are told too, from the same askings (without the word: the walk --stands names, when it is one).
 +      out.json is PRIVATE: it says where each line is. The log holds counts, feet, inches, walk ids and times: no place, no direction, no way anything lies off.
 +
@@ -110,7 +113,7 @@ index 00000000..e88c9d97
 +  - A moved wall held by too few photos to be asked counts as nothing found, and nothing found there says nothing. So the null is also reckoned by the feet of it that were asked: that may take a pass away, and makes no fail.
 +  - Step A: "halved" is asked of all photos together and of the middle asking, both; the 10 askings and 5 walls are of those in which a photo could be judged. Two lines of one wall (eaves.once) are one wall of its five.
 +  - "Between" in rule 2 is no pass. A twin that saw empty air at more than 1 ft in 4 fails also with too few gutters. Where the twin can speak of no foot of the lines' air, rule 3 is not told; where nobody asked it on the lot that has one, not asked, and no pass.
-+  - A walk whose photos are not there: no pass, the rule is read on all of them. A walk with photos of which none is laid is named and not asked, as step 2 says.
++  - A walk whose photos are not there: no pass of the lot, the rule is read on all of them. A walk with photos of which none is laid is named and not asked, as step 2 says.
 +"""
 +import json
 +import math
@@ -119,6 +122,7 @@ index 00000000..e88c9d97
 +import re
 +import sys
 +import time
++import types
 +
 +for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 +    os.environ.setdefault(_v, "1")
@@ -622,8 +626,8 @@ index 00000000..e88c9d97
 +    few = "6 photos trued in under half of the askings"
 +    if n < 10 or walls_ < 5:
 +        word = f"NOT TOLD ({n} askings on {walls_} walls; 10 on 5 are asked): this lot waits for walks"
-+    elif six * 2 >= n and (len(judged) < 10 or sure < 5):      # (photos were trued, and yet hardly one could be judged: a word on so few is none)
-+        word = f"NOT TOLD (a photo could be judged in only {len(judged)} askings on {sure} walls; 10 on 5 are asked): this lot waits for walks"
++    elif six * 2 >= n and (len(judged) < 10 or sure < 5):      # (photos were trued, and yet hardly one be judged: a word on so few is none)
++        word = f"NOT TOLD (a photo was judged in only {len(judged)} askings on {sure} walls; 10 on 5 are asked): this lot waits for walks"
 +    else:
 +        miss = [t for bad, t in ((six * 2 < n, few), (not med(after) <= .5 * med(before), "the middle miss of the unused part is not halved"), (not med(ratio) <= .5, "it is not halved in the middle asking"), (worse > .2 * len(judged), "made worse in more than 1 asking of 5"), (len(wr) == 0, "no trued photo is left to judge the wrong turns by"), (len(wr) and not med(wr[:, 1]) >= med(wr[:, 0]), "the turns dealt to the wrong photos better it too")) if bad]; word = "STOPS: " + "; ".join(miss) if miss else "GOES ON"
 +    say(f"BY THE RULE (docs/TWIN-TUNING.md 6.82, step A) THIS LOT: {word}."); return dict(lens=lens, word=word, left=[float(v) for v in m], askings=n, walls=walls_, judged_walls=sure, six=six, before=pair(before), after=pair(after), middle=med(ratio) if ratio else None, worse=worse, judged=len(judged), wrong=[pair(wr[:, 0]), pair(wr[:, 1])])
@@ -873,7 +877,7 @@ index 00000000..e88c9d97
 +    if F_ - N0 >= 40 and N0 <= F_ / 3 and F_ >= C / 4 and runs >= 50 and marks <= runs / 20:
 +        return "PASSES"
 +    why = [t for bad, t in ((C >= 80 and F_ - N0 < 15, "under 15 ft over the null where 80 ft or more could be told"), (F_ >= 15 and N0 > F_ / 2, "the null is over half of it"), (runs > 0 and marks > runs / 10, "marks on the wall's own face told in more than 1 run of 10")) if bad]
-+    return "FAILS (" + "; ".join(why) + ")" if why else "NOT TOLD (under 80 ft could be told: the walks went along the walls, or too near one-storey eaves; the cure is a walk)" if C < 80 else "THIN, no pass"
++    return "FAILS (" + "; ".join(why) + ")" if why else "NOT TOLD (under 80 ft could be told: the walks went along the walls, or too near one-storey eaves; the cure is a walk)" if C < 80 else "THIN, no pass (" + "; ".join(t for bad, t in ((F_ - N0 < 40, "under 40 ft over the null"), (N0 > F_ / 3, "the null is over a third of it"), (F_ < C / 4, "under a quarter of what could be told"), (runs < 50, f"marks asked of only {runs} runs, 50 are wanted"), (marks > runs / 20, "marks told in more than 1 run of 20")) if bad) + ")"
 +
 +
 +def worse_of(*words):
@@ -1085,12 +1089,12 @@ index 00000000..e88c9d97
 +                g = list(X.map(small, [(f, not true_only) for f in W["files"]], chunksize=16)); wide = [q[0].shape[1] for q in g if q is not None]; big = max(sorted(set(wide)), key=wide.count, default=0); same = np.array([q is not None and q[0].shape[1] == big for q in g]); odd.append((sum(q is None for q in g), int(sum(v != big for v in wide)))); W["unlaid"] = int((~W["laid"]).sum()); W["laid"] = W["laid"] & same; W["im"] = np.array([q[0] if q is not None and q[0].shape[1] == big else np.zeros((TALL, big), np.uint8) for q in g]); blur += [q[3] for q, k in zip(g, W["laid"]) if k]
 +                if not true_only:
 +                    W["S"], W["SW"] = [q[1] if q is not None else np.zeros((0, 4)) for q in g], [q[2] if q is not None else np.zeros(0) for q in g]
-+    odds = "".join(f", {n:,} {t} (not asked)" for n, t in ((sum(v[0] for v in odd), "that could not be read"), (sum(v[1] for v in odd), "of another shape than the most of their walk's")) if n)
++    odds = "".join(f", {n:,} {t} (not asked)" for n, t in ((sum(v[0] for v in odd), "not to be read"), (sum(v[1] for v in odd), "of another shape than the most of their walk's")) if n)
 +    # (THE RULE IS READ ON ALL THE WALKS: one whose photos are not there is a fault of the run and no pass; one that has photos and none of them laid is what step 2 foresees, and named)
 +    pics = lambda i: any(f.lower().endswith(".jpg") for d in walks[i] if os.path.isdir(d) for f in os.listdir(d)); mute = [i for i, W in enumerate(N) if not W["laid"].any()]; gone = [ids[i] for i in mute if not pics(i)]; still = [ids[i] for i in mute if pics(i)]; tail = (f" NO PASS: the photos of {', '.join(gone)} are not there, and the rule is read on all the walks named." if gone else "") + (f" Not asked, no photo of theirs being laid: {', '.join(still)}." if still else "")  # noqa: E731
 +    word = F["word"]; every = EV.once(F, np.ones(len(F["Q"]), bool), K=K); say(f"{clock()} WALLS HELD, 6.5 ft or taller, each foot once, by the walks' own labels: {EV.said(EV.by_word(F, every))}, ft. PHOTOS: {sum(len(W['t']) for W in N):,}, {sum(W.get('unlaid', 0) for W in N):,} of them of stretches that were not laid (not asked){odds}; the asked ones' blur {cuts(blur)} px (50 / 80%), none dropped for it. {sum(len(np.unique(W['stretch'])) for W in N if len(W['t']))} stretches between losses of tracking, {len(N)} walks.{tail}")
 +    ov = F["over"][every & (word == 1) & np.isfinite(F["over"])]
-+    say(f"HOW HIGH THE WALLS ARE KNOWN: on {len(ov)} ft of building wall both ARCore's plane and the map's solid stand; the solid is {cuts(ov, (20, 50, 80))} ft over the plane's top (20 / 50 / 80%), 1 ft or more on {int((ov >= 1).sum())}. A plane often ends too low; but where the solid took in gutter or roof the wall is held over its eave, the edge is looked for too high and falls among the marks: with many such feet a FAIL by marks in step B is not to be taken at its word.")
++    say(f"HOW HIGH THE WALLS ARE KNOWN: on {len(ov)} ft of building wall both ARCore's plane and the map's solid stand; the solid is {cuts(ov, (20, 50, 80))} ft over the plane's top (20 / 50 / 80%), 1 ft or more on {int((ov >= 1).sum())}. A plane often ends too low; but where the solid took in gutter or roof the wall is held over its eave, the edge is looked for too high and falls among the marks: with many such feet a FAIL by marks in step B is to be read with this.")
 +    fr = {w: frame_of(F, w) for w in range(int(F["wall"].max()) + 1)} if len(F["Q"]) else {}; b = {w: (word[f] == 1).mean() > .5 for w, (_, f, _) in fr.items()}; J = [(w, i, int(s), "A" if true_only else "B") for w in fr if fr[w][0].runs and (b[w] or not true_only) for i, W in enumerate(N) if W["laid"].any() for s in np.unique(W["stretch"][W["laid"]])]
 +    _G.clear(); _G.update(frames=fr, walks=N, lens=lens, building=word == 1); warm(true_only)
 +    if time.time() > until:
@@ -1138,7 +1142,7 @@ index 00000000..e88c9d97
 +    """One made-up wall by one walk (edges_yard.py), in the wall's own frame as `carried` leaves it -> its photos, the wall, the house, how the wall is held, where along the house it begins. low8: the walks hold the lowest 8 ft alone; length: 28 ft of the wall's 30, or 8 in its middle"""
 +    import edges_yard as Y
 +    Q, T = Y.house(kind, back, seed, wire=wire, shadow=shadow); ph, (wall, eps) = Y.taken(Q, T, seed, **kw); a = 15 - length / 2; c, s = math.cos(eps), math.sin(eps); Z = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1.]]); mid = np.array([15., 0, 0]); g = [segs(f["im"]) for f in ph]; f_, k = LENS[lens]
-+    P = Seen([Z @ (f["C"] - mid) + mid - [a, wall, 0] for f in ph], [f["R"] @ Z.T for f in ph], np.tile([Y.F * f_, Y.F * f_, Y.W / 2, Y.H / 2, k], (len(ph), 1)), [f["t"] for f in ph], np.array([f["im"] for f in ph]), [q[0] for q in g], [q[1] for q in g], [f["lab"] for f in ph]); x = np.arange(length) + .5; W = Wall(x, 0 * x, (8. if low8 else Y.held_top(T, seed)) + Y.rise(T, x + a)); return P.cut(pool_of(P, W)), W, T, wall, eps, a
++    P = Seen([Z @ (f["C"] - mid) + mid - [a, wall, 0] for f in ph], [f["R"] @ Z.T for f in ph], np.tile([Y.F * f_, Y.F * f_, Y.W / 2, Y.H / 2, k], (len(ph), 1)), [f["t"] for f in ph], np.array([f["im"] for f in ph]), [q[0] for q in g], [q[1] for q in g], [f["lab"] for f in ph], np.arange(len(ph))); x = np.arange(length) + .5; W = Wall(x, 0 * x, (8. if low8 else Y.held_top(T, seed)) + Y.rise(T, x + a)); return P.cut(pool_of(P, W)), W, T, wall, eps, a
 +
 +
 +def asked_yard(kind, back, seed, nulls=NULLS, marks=True, **kw):
@@ -1288,7 +1292,7 @@ index 00000000..e88c9d97
 +
 +
 +def test_files(n, say, small_=False):
-+    """T10, and the whole of `run` on files: a walk as a phone and the map's update leave it. The same twice gives the same file, by one process or two; turned, moved, 4% smaller and raised 1.5 ft on the map it gives the same lines; another walk, put by the reference, is asked by name. small_: once, and step A"""
++    """T10, and the whole of `run` on files: a walk as a phone and the map's update leave it. The same twice gives the same file, by one process or two; turned, moved, 4% smaller and raised 1.5 ft on the map it gives the same lines; another walk, put by the reference, is asked by name. small_: once, and step A ("faces": step A alone)"""
 +    import shutil
 +    import tempfile
 +    import edges_yard as Y
@@ -1298,12 +1302,18 @@ index 00000000..e88c9d97
 +        for w in range(1 if small_ else 2):
 +            ph, (wall, eps) = Y.taken(Q, T, seed, w, big=True); two.append((ph, (wall, eps, top, 1., 29.)))
 +        a, n0 = 0.7, (0., 0., 0., 1., 0.); raw = Y.on_disk(d, "1000000000001", *two[0], n0); extra = Y.judges(d, T); say_ = lambda s: [say("    " + v) for v in s.splitlines()]  # noqa: E731
-+        base = ["run", os.path.join(d, "a.json"), made, "--walk", raw, raw, "--jobs", str(n)]; out = go([*base[:3], *base[3:], *([] if small_ else extra)])
-+        A = json.load(open(os.path.join(d, "a.json"))); assert len(A["lines"]) >= 4, "a made-up wall on files gives no line"; ln = lambda O: {(x["wall"], x["run"], x["walk"], x["stretch"]): x for x in O["lines"]}  # noqa: E731
++        base = ["run", os.path.join(d, "a.json"), made, "--walk", raw, raw, "--jobs", str(n)]; clean = lambda s: all(len(v) < 890 for v in s.splitlines()) and not re.search(r"raw-|key-|\d\.\d{4}", s)  # noqa: E731
++        s = go(["run", os.path.join(d, "t.json"), made, "--walk", raw, raw, "--true-only", "--jobs", str(n)]); J = json.load(open(os.path.join(d, "t.json"))); say_(s if small_ else s[s.index("THE LENS"):]); assert clean(s), "a line of the log too long, or with what it may not hold"; assert J["step"] == "A" and not set(J) & {"lines", "shown", "askings_"} and not re.search(r"PLACED|EDGE|grown|HEIGHT ONLY|could", s) and "grown" not in json.dumps(J), "step A says something of an edge"
++        if small_ == "faces":
++            # one picture on its side and one torn: they alone are not asked; and a walk whose photos are not there: no word of the lot
++            f = sorted(q for q in os.listdir(raw) if q.endswith(".jpg")); im = cv2.imread(os.path.join(raw, f[3])); cv2.imwrite(os.path.join(raw, f[3]), cv2.rotate(im, cv2.ROTATE_90_CLOCKWISE)); b = open(os.path.join(raw, f[5]), "rb").read(); open(os.path.join(raw, f[5]), "wb").write(b"\0" * 2000); lone = os.path.join(d, "raw-1000000000009"); os.makedirs(lone); [shutil.copy(os.path.join(raw, q), lone) for q in os.listdir(raw) if not re.search(r"\.(jpg|sem|yk)$", q)]
++            u = go(["run", os.path.join(d, "u.json"), made, "--walk", raw, raw, "--walk", lone, lone, "--true-only", "--jobs", str(n)]); say_(u); assert ", 1 not to be read (not asked), 1 of another shape" in u and "0 of them of stretches that were not laid" in u and "the photos of 1000000000009 are not there" in u and json.load(open(os.path.join(d, "u.json")))["word"] == "NOT TOLD (photos not there)" and clean(u), "one photo on its side, or a walk with none"
++            return True
++        out = go([*base, *([] if small_ else extra)])
++        A = json.load(open(os.path.join(d, "a.json"))); assert len(A["lines"]) >= 4 and sum(x["placed"] for x in A["lines"]) >= 4 and {x["state"] for x in A["lines"]} <= {"placed", "alone", "height only", "possible cable"}, "a made-up wall on files gives no line"; ln = lambda O: {(x["wall"], x["run"], x["walk"], x["stretch"]): x for x in O["lines"]}  # noqa: E731
 +        if small_:
 +            say_(out)
-+        assert all(len(v) < 890 for v in out.splitlines()) and not re.search(r"raw-|key-|\d\.\d{4}", out), "a line of the log too long, or with what it may not hold"
-+        s = go(["run", os.path.join(d, "t.json"), made, "--walk", raw, raw, "--true-only", "--jobs", str(n)]); J = json.load(open(os.path.join(d, "t.json"))); say_(s if small_ else s[s.index("THE LENS"):]); assert J["step"] == "A" and not set(J) & {"lines", "shown", "askings_"} and not re.search(r"PLACED|EDGE|grown|HEIGHT ONLY|could", s) and "grown" not in json.dumps(J), "step A says something of an edge"
++        assert clean(out), "a line of the log too long, or with what it may not hold"
 +        z = go(["run", os.path.join(d, "z.json"), made, "--walk", raw, raw, "--minutes", "0.01", "--jobs", str(n)]); assert "OUT OF TIME" in z and "NOT TOLD" in z and "PLACED" not in z and set(json.load(open(os.path.join(d, "z.json")))) == {"v", "step", "lot"}, "out of time is judged on a part"
 +        if small_:
 +            return True
@@ -1354,16 +1364,23 @@ index 00000000..e88c9d97
 +    # the rules at their bars
 +    assert rule_1(60, 20, 240, 2, 50) == "PASSES" and rule_1(59, 20, 100, 0, 60)[:4] == rule_1(60, 21, 100, 0, 60)[:4] == rule_1(60, 5, 241, 0, 60)[:4] == rule_1(60, 5, 200, 0, 49)[:4] == rule_1(60, 5, 200, 4, 60)[:4] == "THIN" and rule_1(14, 0, 80, 0, 60)[:5] == rule_1(20, 11, 60, 0, 60)[:5] == rule_1(90, 0, 200, 7, 60)[:5] == "FAILS" and rule_1(30, 2, 79, 0, 60)[:8] == "NOT TOLD" and rule_1(41, 1, 60, 0, 50) == "PASSES"
 +    z = np.zeros(9); assert rule_2(z + 6, z + 8, 8, 3, 3) == "PASSES" and rule_2(z + 7, z + 8, 9, 3, 3)[:7] == "BETWEEN" and rule_2(z + 7, z + 8, 9, 3, 3, True) == "PASSES" and rule_2(z + 7.9, z + 19, 9, 3, 3)[:5] == rule_2(z + 13, z, 9, 3, 3, True)[:5] == "FAILS" and rule_2(z, z, 7, 3, 3)[:8] == rule_2(z, z, 9, 2, 3)[:8] == rule_2(z, z, 9, 3, 2)[:8] == "NOT TOLD"
-+    assert rule_3([8, 12], [6, 10], 3, 20, 100, 10) == "PASSES" and rule_3([8, 12], [6, 11], 3, 20, 0, 0) == rule_3([8, 12], [6, 10], 3, 20, 100, 11) == "NOT TOLD" and rule_3([13, 13], [1, 1], 3, 20, 0, 0)[:5] == rule_3([0, 0], [0, 0], 1, 4, 100, 26)[:5] == "FAILS" and rule_3([13, 13], [1, 1], 2, 40, 0, 0)[:8] == "NOT TOLD"
++    assert rule_3([8, 12], [6, 10], 3, 20, 100, 10) == "PASSES" and rule_3([8, 12], [6, 11], 3, 20, 90, 0) == rule_3([8, 12], [6, 10], 3, 20, 100, 11) == "NOT TOLD" and rule_3([8, 12], [6, 10], 3, 20, 0, 0)[:8] == "NOT TOLD" and rule_3([13, 13], [1, 1], 3, 20, 0, 0)[:5] == rule_3([0, 0], [0, 0], 1, 4, 100, 26)[:5] == "FAILS" and rule_3([13, 13], [1, 1], 2, 40, 0, 0)[:8] == "NOT TOLD"
 +    assert the_lot("PASSES", "PASSES", "NOT TOLD") == "PASSES" and the_lot("PASSES", "NOT TOLD (x)", "PASSES") == "no pass: the edge is seen, its place not proved" and the_lot("PASSES", "PASSES", "FAILS (x)") == the_lot("NOT TOLD", "FAILS (x)", "PASSES") == "FAILS" and the_lot("THIN, no pass", "PASSES", "PASSES")[:7] == "no pass" and the_lot("PASSES", "BETWEEN, no pass (x)", "PASSES")[:9] == "no pass ("
++    assert all(the_lot("PASSES", b, c)[:7] == "no pass" for b in ("PASSES", "NOT TOLD (x)") for c in (NO_TWIN, NO_AIR)) and the_lot("FAILS (x)", "PASSES", NO_AIR) == "FAILS", "a lot passes though nobody asked its twin"
++    ways = [rule_1(100, 10, 200, 12, n) for n in (240, 60)]; assert ways[0] == "PASSES" and worse_of(*ways)[:5] == worse_of(*ways[::-1])[:5] == "FAILS" and worse_of("THIN, no pass", "PASSES")[:4] == "THIN" and null_asked([0, 0, 4, 4], [100, 100, 120, 100], 100) == 2 and null_asked([0, 0, 4, 4], [20, 0, 120, 100], 100) > 3.6 and null_asked([0] * 4, [0] * 4, 90) == math.inf, "the null by the feet asked, or the worse of two words"
++    X = lambda i, o, h: dict(walk=i, o=o, h=h); fr = {w: (None, None, dict(n=np.array(n))) for w, n in enumerate(((1., 0), (0., 1), (-1., 0)))}; v = after_shift([(w, k, [(X(0, 1 + fr[w][2]["n"] @ [.3, -.2], 10.4), X(1, 1., 10.))]) for w in fr for k in (0, 1)], types.SimpleNamespace(fr=fr)); assert v["pairs"] == 6 and max(v["high"] + v["out"]) < 1e-6, "one shift of a walk is not taken out"
++    f = dict(Q=np.array([[0., 0], [1, 0]]), T=np.tile([1., 0], (2, 1)), N=np.tile([0., 1], (2, 1)), src=np.array([3, 3])); pc_ = lambda y, h: dict(p=np.array([[0., y], [1, y]]), top=np.array([h, h]), t=np.array([1., 0])); assert np.allclose(tops_apart(f, [pc_(0, 3.)], [pc_(.1, 3.5)], EV.KNOBS), .5 * FT) and np.isnan(tops_apart(f, [pc_(0, 3.)], [pc_(2., 3.5)], EV.KNOBS)).all(), "how far the solid stands over the plane"
 +    # step A's word
 +    q = lambda b=2., c=.5, w=3., tr=8, n=9: dict(n=12, trued=tr, at=list(range(n)), before=[b] * n, after=[c] * n, wrong=[w] * n); s = lambda S, T=None, walls=5: judge_a(dict(bend=S, longer=T or S), walls, lambda x: None); hush = [q()] * 10  # noqa: E731
-+    assert s(hush)["word"] == "GOES ON" and s(hush)["lens"] == "bend" and s(hush, [q(c=.44)] * 10)["lens"] == "longer" and s(hush, [q(c=.46)] * 10)["lens"] == "bend" and s(hush[:9])["word"][:8] == s(hush, walls=4)["word"][:8] == "NOT TOLD" and all(s(S)["word"][:5] == "STOPS" for S in ([q(tr=5)] * 6 + hush[:4], [q(c=1.1)] * 10, [q(w=1.)] * 10, hush[:7] + [q(b=.4)] * 3)), "step A's word"
++    assert s(hush)["word"] == "GOES ON" and s(hush)["lens"] == "bend" and s(hush, [q(c=.44)] * 10)["lens"] == "longer" and s(hush, [q(c=.46)] * 10)["lens"] == "bend" and s(hush[:9])["word"][:8] == s(hush, walls=4)["word"][:8] == s([q(n=1)] + [q(n=0)] * 9)["word"][:8] == s([dict(v, wall=i % 5) for i, v in enumerate(hush[:8])] + [dict(q(n=0), wall=5)] * 2, walls=set(range(6)))["word"][:8] == "NOT TOLD" and s([dict(v, wall=i % 5) for i, v in enumerate(hush)], walls=set(range(5)))["word"] == "GOES ON" and s([q(tr=0, n=0)] * 10)["word"][:5] == "STOPS" and all(s(S)["word"][:5] == "STOPS" for S in ([q(tr=5)] * 6 + hush[:4], [q(c=1.1)] * 10, [q(w=1.)] * 10, hush[:7] + [q(b=.4)] * 3)), "step A's word"
 +    e = [blur_of(cv2.GaussianBlur((np.tile(np.arange(200) % 50 < 25, (100, 1)) * 200).astype(np.uint8), (0, 0), b)) for b in (1., 2., 3.)]; assert np.allclose(e, (1, 2, 3), atol=.35), e
 +
 +
 +def selftest(which, n=2, keep=None, say=print):
 +    t0 = time.time(); warm()
++    if which == ["faces"]:                      # (what step A stands on, and no line looked for: the lines' own things need not hold for it)
++        exact(say); h = half(*yard_seen("tall", "trees", 31)[:2]); b, c, w = (float(np.median([v for v in h[k] if v is not None])) for k in ("before", "after", "wrong")); assert h["trued"] >= 6 and c <= .5 * b and w > .8 * b, h
++        test_files(n, lambda s: None, "faces"); say(f"edges self-test, faces: the exact things; one made-up wall trued, its unused part {b:.1f} -> {c:.1f} in, turns dealt to the wrong photos {w:.1f}; step A on files, silent of edges ({time.time() - t0:.0f} s)"); return True
 +    if which == ["quick"]:
 +        exact(say); say(f"  the exact things hold ({time.time() - t0:.0f} s)"); R = asked_yard("gable", "trees", 31); t = tally(R); say(f"  one yard, an easy one (whether the thing still works, not how well), {told_of(t)}"); assert t["right"] == t["placed"] >= 4 and not any(r.get("placed") for r in R if r["moved"] or r["marks"]) and swap(), R
 +        test_files(n, say, True); say(f"edges self-test, quick: the exact things, one wall found in a yard and on files, step A silent of edges, out of time not judged ({time.time() - t0:.0f} s). T1 to T10, A for step A and L for the wrong lens are --selftest"); return True
@@ -1385,8 +1402,8 @@ index 00000000..e88c9d97
 +                keep, n = (a[i + 1], n) if a[i] == "--keep" else (keep, int(a[i + 1])); i += 2
 +            else:
 +                w += a[i].split(","); i += 1
-+        if not (w == ["quick"] or all(re.fullmatch(r"T([1-9]|10)|A|L|exact", x) for x in w)):
-+            raise SystemExit("--selftest [quick | T1,T2,..] [--keep <folder>] [--jobs <n>]")
++        if not (w in (["quick"], ["faces"]) or all(re.fullmatch(r"T([1-9]|10)|A|L|exact", x) for x in w)):
++            raise SystemExit("--selftest [quick | faces | T1,T2,..] [--keep <folder>] [--jobs <n>]")
 +        if keep:
 +            os.makedirs(keep, exist_ok=True)
 +        sys.exit(0 if selftest(w, n, keep) else 1)
@@ -1413,7 +1430,7 @@ index 00000000..e88c9d97
 +        if not set(apart) <= set(here):
 +            raise SystemExit("--apart names a walk that is not asked")
 +        run(rest[0], rest[1], walks, apart=[] if kw.get("true_only") else apart, **kw); sys.exit(0 if os.path.exists(rest[0]) else 1)
-+    print("edges: run <out.json> <made map's folder> --walk <raw> <photos> .. [--true-only] [--stands <walk>] [--apart <walk>] [--lens bend|longer] [--loose] [--roofs <grid> <dir>] [--twin <clean.npz> <twin-map.json>] [--evidence <grid> <dir>] [--lockbox] [--jobs <n>] [--minutes <n>] | --selftest [quick | T1,T2,..]"); sys.exit(1)
++    print("edges: run <out.json> <made map's folder> --walk <raw> <photos> .. [--true-only] [--stands <walk>] [--apart <walk>] [--lens bend|longer] [--loose] [--roofs <grid> <dir>] [--twin <clean.npz> <twin-map.json>] [--evidence <grid> <dir>] [--lockbox] [--jobs <n>] [--minutes <n>] | --selftest [quick | faces | T1,T2,..]"); sys.exit(1)
 diff --git a/scan/tools/edges_yard.py b/scan/tools/edges_yard.py
 new file mode 100644
 index 00000000..0b5c69f4
