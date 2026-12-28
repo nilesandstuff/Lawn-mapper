@@ -122,3 +122,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 11:59 UTC: workflow whole-roof-edges (6.85) running in wt3
 12:01 UTC: dunn dun2 dun1 drawn; owner told, link sent for N
 12:02 UTC: tb1 STOP by count (0/0/0/1/1). funnel of the known trunks being built in wt4
+12:38 UTC: trunks tw1 = 52296600163 dispatched (trunk funnel)
