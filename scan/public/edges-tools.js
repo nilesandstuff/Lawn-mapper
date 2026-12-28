@@ -23,11 +23,11 @@ export const KINDS = {
   wall: { name: 'Wall', long: 'The outline of the wall it searched', col: '#7db0ff', w: 1.8, dash: [3, 4], on: false, found: false },
   lidar: { name: 'Lidar', long: "The lidar's roof edge, for comparison only", col: '#ffa726', w: 1.8, dash: null, on: false, found: false },
 };
-/** The same kinds in the words of the tool that finds upright things (trunk_blind.py, docs/TWIN-TUNING.md 6.83): the colours are the same, what they say is not. */
+/** The same kinds in the words of the tools that find upright things (trunk_blind.py, by the phone's depth; trunk_stripes.py, by the photos alone; docs/TWIN-TUNING.md 6.83, 6.86): the colours are the same, what they say is not. */
 const UPRIGHT = {
-  placed: { name: 'Two walks', long: 'Something upright that another walk shows too' },
-  alone: { name: 'One walk', long: 'Something upright that only this walk found' },
-  other: { name: 'Seen through', long: 'Something this walk found and another walk looks through' },
+  placed: { name: 'Found again', long: 'Something upright that another walk shows too' },
+  alone: { name: 'Not proved', long: 'Something upright that no other walk bears out: none came near enough, or they do not show it' },
+  other: { name: 'Not counted', long: "Something upright that is not counted: another walk looks past it, or the photos' labels call it part of a building, a fence or a deck" },
 };
 /** What some kinds mean where another tool drew them (its file's `tool`), and those it has none of (null): the finder of eaves' undersides asks no wall (scan/tools/eave_look.py), nor does the one that carries its edges on (`carry`, docs/TWIN-TUNING.md 6.85). asides: how lines set aside are counted in words. */
 const OTHERWISE = { trunks: UPRIGHT, undersides: {

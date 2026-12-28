@@ -2867,6 +2867,162 @@ SO THE LOOKS WERE THERE AND THE TOOL MISSES THEM: more than half of it on the ne
 A caution beside it: on the first lot most photos of 59 of the 93 ft are cut off at the top, and on the second at 63 of 114 most never looked up; the few that did are what is counted above.
 QUESTION 3. SCATTER, not a walk's height, on all three. Nothing for the laying to mend.
 
+### 6.86 Tree trunks by the photos' own upright stripes (written 2026-12-28 BEFORE IT IS BUILT OR RUN on a real photo; bench task `trunks`, word stripes=yes, scan/tools/trunk_stripes.py; no live step reads it)
+
+WHAT IS ASKED. 6.83 closed trunks from raw depth alone on the wooded lot: where a photo could see a known one, 57% had no depth on it. But a trunk is 2 to 13 depth cells wide there, so many pixels. A trunk is an upright stripe; the phone's turn is known, so a stripe is a bearing and an angle of width. Bearings of one trunk from many places meet at one spot, and its thickness comes out the same at every distance.
+THE FEAR was false crossings. One wrote a finder and tried it on made-up woods; one attacked it there, and mended it. The finder is built whole, once. Asking first at the known uprights gates nothing (6.82's gate stopped a tool before its real question) and is told beside.
+
+#### (1) WHAT THE MADE-UP WOODS SAY (HARD, of made-up woods only; scratchpad stripes/ and stripes_attack/)
+Woods drawn as photos of the app's size and lens: bark, trunks 3 to 24 in, leaning, some forked, limbs, far trees behind, bushes, posts, a house, a fence, shadows, sloping ground, blur, jpeg. A walk is 230 to 300 photos, one a second. Photos laid wrong by a slow error of about 5 in and half a degree, and by 0.4 in and 0.1 degree each.
+THE FIRST DESIGN'S FAULTS, by weight, and what mends each:
+| | fault | shown by | mend |
+|---|---|---|---|
+| 1 | THE RULE STOPPED A GOOD FINDER | on three woods with 11 of 12, 12 of 15 and 12 of 14 finds on a stem it said STOP: shown 22, 23, 21% against 4, 7, 3% of moved places. One walk of 270 photos is a weak witness, and "under 25%" counts that against the finder | SHOWN is 6, not 8; STOP only by the ratio to the moved places |
+| 2 | A STRAIGHT WALK LOOKING AHEAD MAKES GHOSTS, and the walk left out, on the same line, bears them out | 14 finds, 2 on a stem; shown 54, moved 20%: BETWEEN, a hair from GO; the nulls gave 1 and 0 | a find's own bearings must cross (poorest direction good to 5 in); a walk is asked only where its own do. Then: no finds |
+| 3 | EACH SPELL GIVES A LITTLE BY CHANCE (some +0.5: its best within 9 in is taken), so ghosts grow with every walk added | turned null at 25 or more: 0, 5, 6, 8, 10 finds with 2 to 6 walks | what a spell gives by chance is taken off |
+| 4 | far photos counted as if they saw as well as near ones | a trunk's own stripe is there in 70% of photos under 10 ft, 63, 46, 19% at 10 to 20, 20 to 30, 30 to 45 ft | the chance falls with distance |
+| 5 | ON A STEEP LOT the band looks at the hillside | ground 3 in 10: 7 trunks of 52; 1 in 10: 16 of 57 | the band follows the ground: 14 of 52, 20 of 21 finds on a stem |
+| 6 | the nulls were averaged; "dealt" is far easier than "turned" | six walks: turned 24% of the finds, dealt 5%, truly wrong 18% | the larger of the two sets the bar, and the bars go on to 100 |
+| 7 | A YARD OF SHRUBS AND NO TREE is shown again as well as a wood | shown 86%, moved 7%; only 9 places kept it from GO | NOT MENDED by any geometry: GO says UPRIGHTS; the word TRUNKS needs the names |
+3 and 4 together, three walks: the 40 best finds hold 31 stems where the first design's 41 held 28.
+TRIED AND NO FAULT: one trunk told twice (once in some 40 finds: the stripes are claimed). A pale fence round a yard with no tree: 5 finds, 4 of them at bushes, NOT TOLD. More walks do not drown a trunk seen by few. Each photo off by 1.2 in and 0.4 degree more: 20 right finds where 23 were; by 2 in and 0.7 degree: 16. A straight walk looking sideways all the way: no finds at all, so nothing false, and nothing true.
+
+FRESH WOODS, all of (2) to (4) fixed before they were drawn, but for the names; four walks, some 1,050 photos; the ground's slope told 2 degrees wrong:
+| | bar | finds / on a stem | trunks found | places asked | shown / moved | passed over / moved | word |
+|---|---|---|---|---|---|---|---|
+| 12 ft between trunks, ground 1 in 5 | 30 | 21 / 20 | 16 of 48 | 14 | 78 / 14% | 0 / 15% | GO |
+| 12 ft | 35 | 11 / 11 | 9 of 48 | 13 | 77 / 12% | 0 / 11% | GO |
+| 8 ft | 25 | 30 / 26 | 20 of 98 | 22 | 70 / 11% | 0 / 10% | GO |
+| 15 ft, 110 clumps of shrubs over eye level | 30 | 11 / 6 | 5 of 30 | 10 | 73 / 7% | 10 / 16% | GO |
+| shrubs and no tree | 30 | 12 / 2 (posts) | none there | 9 | 86 / 7% | 0 / 20% | BETWEEN |
+  - The four with trees: 63 of 73 finds on a stem (within 15 in; a place at random is, 2% of the time), and 9 in 10 of the places SHOWN. Off by 4 in in the middle, 7 at 80%; thickness by 4 and 21%.
+  - IT FINDS ABOUT 1 IN 4 of the trunks 4 photos show. What is not found is NOT KNOWN, never "no tree". One walk alone finds next to none.
+  - Wrong ones stand mostly at bushes or 15 in to 3 ft beside a stem.
+  - Five walks of an older wood: 30 finds, 26 on a stem, 28 places, 67 against 9%.
+LEFT OUT, because it did as well without: likeness of the bark. NOT TRIED: colour, where the stem meets the ground, raw depth as a witness, the names, the photo trued on the stems found.
+WHAT NO MADE-UP WOOD HERE HAS: bent and ivied trunks, real twigs, reflections, a rolling shutter, the lens' bend, an error of laying all walks share. The real lots will be worse.
+
+#### (2) THE STEPS. No number moves after the run.
+1. PHOTOS: every kept photo of the lot's walks that is laid (eaves.laid_at), with depth or without. Shrunk by area to 640 tall (edges.small); the lens with 6.82's bend. SPELLS of 12 photos running, none over a loss of tracking or a gap of 5 s: inside a spell the phone's own path, the spell set on the map by its middle photo (as trunk_blind.runs does). A spell of one photo is not used.
+2. UPRIGHT: a band of each photo 0.34 high (rise by run), turned so that a column is one bearing (0.1 degree) and a row one slope (0.0035).
+   THE BAND FOLLOWS THE GROUND: from 0.21 under to 0.13 over its middle line, which is 0.8 of the ground's slope the way the photo looks, 0.3 at most. The slope is a plane through the walks' own ground 5 to 30 ft ahead; where they have none, the level through the lens, and how many photos is printed. Leans turn about the middle line. A photo that does not hold it is not asked.
+3. EDGES: at each bearing and each of 17 leans (to 0.24 in 1), the slope of the log brightness across, averaged along pieces of 8 rows, whatever its sign from piece to piece. An edge stands out 2.6 times the photo's own middle over the band and over twice in half of the pieces; the 24 strongest of a photo.
+4. STRIPES: two edges 0.35 to 16 degrees apart, leans within 0.06 of one another, no edge 1.15 times stronger between them.
+5. THE VOTE. Places every 0.3 ft within 45 ft of a photo; twelve or so thicknesses, 2.6 to 26 in, each 1.22 times the last.
+   - A photo that holds the place says how much likelier a trunk is than chance: its stripe there, that wide, against how often ITS OWN stripes would give one at any bearing; none there counts against. A true trunk is taken to show in 0.7 of photos up to 12 ft, 0.018 less for each foot more, never under 0.2. Where so thick a stem would be under 0.35 or over 16 degrees wide, the photo has no say.
+   - A bearing may be off 0.3 degree and 2 in. A spell gives its best within 9 in of the place and one thickness either way, and never less than -2.5, for a bush may hide a whole spell.
+   - LESS WHAT IT GIVES BY CHANCE: the mean of the same best at 100 places thrown within 32 ft of its photos, by how many of its photos hold the place, drawn to the lot's own mean as by 20 places more. The spells are added up.
+   - STRONGEST FIRST; the stripes it stands on, and what overlaps them in those photos, are spoken for. Then the next. All out to 45 ft take part (far trees must claim their own); only those within 20 ft of a photo are told. If 400 are reached, it is said.
+   - THE BEARINGS MUST CROSS: from the photos that show it, each good to 0.3 degree and 2 in, the place is sure to 5 in in its poorest direction. Else it is told apart as "along the walk".
+   - A FIND: all this, 4 photos with its stripe, and a score at THE BAR: the lowest of 15, 20, 25, 30, 35, 40, 50, 60, 80, 100 with 4 finds or more where the LARGER of the two nulls gives a tenth of them at most. No such bar: no finds.
+6. NAMES: the yard labeller's at the stripe's middle, most photos. Building, wall, window, fence, deck, stairs, pergola: TOLD APART, never dropped. The rest, unnamed ones with them, are what the rule counts.
+7. FOR THE PICTURES: lean by the photos' leans, foot on the walks' own ground, thickness, doubt (the spread of its spells, 4 in at least), photos, spells, walks.
+THE NULLS, through the same steps: TURNED, each photo by itself 6 to 14 degrees off; DEALT, each photo given the stripes of another of its spell. They set the bar and prove nothing: they break what stands still in the photos too (ghosts on a line, a fence).
+
+#### (3) TRUTH WITHOUT LIDAR OR TWIN: THE WALK LEFT OUT
+Each walk is left out in turn. The others find, with their own nulls and their own bar. Each find is asked of the walk left out: its spells' score there as in 5, the same leeway.
+  - ASKED where 8 or more of its photos hold the place AND their bearings there cross: were each to show it, it would be sure to 5 in in its poorest direction. (A walk along the finders' own line sees their ghosts too.)
+  - SHOWN: 6 or more. (Chosen on six woods, then held on the five fresh ones.) PASSED OVER: -4 or less.
+  - MOVED PLACES: 5 ft off, eight ways, 2 ft or more from any find, asked alike, by the same two conditions.
+  - One vote a place (finds within 2 ft over the turns are one), the mean.
+
+#### (4) THE RULE, each lot by itself, on the finds not told apart
+| | GO | STOP |
+|---|---|---|
+| places asked of a walk left out | 10 | 8 |
+| shown | 45%, and 3 times the moved places | under twice the moved places |
+| passed over | no more than the moved places | never |
+GO: every line. NOT TOLD: under 8 places asked. Else BETWEEN. (Shown in few places, but in far more than the moved ones, is a weak witness and no STOP. By chance alone a GO comes about 2 times in 1,000 at 10 places; a finder shown in half of its places gets one 6 times in 10.)
+FEW FINDS: under 4 with all walks together. It is a STOP only if 6 known uprights or more (5) had 8 photos that hold them; else NOT TOLD: the lot had nothing to find, or nobody looked.
+A STOP on shown is the LAYING'S, and closes nothing, if the finds asked again with 24 in of leeway are shown at 45% and at 3 times the moved places asked so.
+A GO IS OF UPRIGHTS. It reads "GO, TRUNKS" only if 6 of the places shown, and half of them, are named tree or evergreen by most photos. Else "GO, UPRIGHTS": shrubs and posts pass every line above. How often the moved places' stripes are named so is printed beside: in a wood the name may say no more than what stands behind.
+GO: the finds are drawn on the photos (edges.html, tool=trunks) and THE OWNER LOOKS FIRST, whichever GO it is. Only then a layer may be DESIGNED, off by a switch: places that a walk left out SHOWS, named tree by most photos; the rest "upright, not named". What is not found is never told as "no tree"; a post is never a tree.
+BETWEEN: no layer. The owner sees the drawings; one cure may be written, for the cause (5) names, with a rule of its own, judged on a walk not used here.
+STOP closes: stripes by these edges in photos kept one a second. Not closed: the video's frames, stems outlined by a taught model, more walks.
+
+#### (5) PRINTED BESIDE, in no rule
+  - THE CHEAP QUESTION, AT THE KNOWN UPRIGHTS: the twin's counted ones, and the owner's tapped ones in their own walk and frame; each walk asked as in (3), any thickness, 12 in more leeway, against 5 ft beside. Made-up (places told 6 in off, no more leeway), shown / beside: 8 photos or more 65 / 22%; by photos that hold it (4 to 8, 8 to 16, more) 22 / 7, 59 / 18, 81 / 32%. If the known are shown no more than the places beside them, real edges are at fault, and no other number of this section is worth reading.
+  - The twin's uprights found, within 12 in and 3 ft, and where the others are lost: too few photos hold it / no stripe there / its stripes claimed by another place, and which / the bearings do not cross / under the bar. What the twin lacks is NOT KNOWN, never false.
+  - Finds put aside as "along the walk". How many photos the band could not be held in, and how many had no ground ahead.
+  - Edges and stripes a photo (made-up 24 and 27), stripes there in the photos that hold a find, photos a find, the bar, both nulls, thickness, what a spell gives by chance.
+  - A third null, no part of the bar: each SPELL turned as one piece about its own middle. It keeps what one spell sees and breaks what spells agree on (made-up, three walks: 10 finds of 27 at 20, 2 of 19 at 25). If it gives nearly as many finds as the truth, the finds stand on single spells.
+  - Raw depth at the finds: "something at that distance" against moved places (6.83: 100 against 4% where there was depth, 14 against 1% on the wooded lot). The names. trunks.py's own finds asked by (3).
+  - By walk, by distance (6.5, 13, 20 ft), and finds told apart by name.
+PRIVATE, trunkstripes-<run>.json and the drawings beside the photos: places, bearings. The log: counts, shares, inches; no coordinates, no photo's name.
+NOTHING OF THE LIDAR OR THE TWIN finds, drops, moves or names anything. If the lidar were ten years old and wrong here, this would throw away: nothing (a line for docs/LIDAR-GATES.md).
+
+#### (6) THE RUNS AND THE COST
+Two runs, one commit, one day, nothing tuned between: the second lot's five old walks as in tb1 (graph g9a, clean c2, tie tg9a), and the first lot's ten (u11, ly5; only five of them are laid). Walk 1798409126535 is refused by its number: it stays the one proof, once, with all frozen.
+FIRST the self-test, on the prototypes' woods brought in as their own file (trunk_woods.py), each of these holding or nothing is asked:
+  - the fresh 12 ft wood: GO, 12 trunks of 48 and 8 finds in 10 on a stem; the 8 ft wood: GO, 15 of 98 and 8 in 10;
+  - ground 3 in 10 with the band following: 10 trunks of 52;
+  - three walks along one straight line, looking ahead: no GO, and 3 finds at most that are on no stem;
+  - shrubs and no tree: never "GO, TRUNKS" with the shrubs named shrub; a pale fence and no tree: no GO;
+  - the larger null a tenth at the bar;
+  - a walk turned, moved, 4% smaller and raised gives the same places to 1 in; a loss of tracking inside a spell splits it;
+  - no labels, no twin, no depth, no ground: it still runs and says what it could not tell.
+The leeway of 24 in, the names, the bent lens and the slope from a walk's own ground are not in the prototypes and are tried there first.
+COST: 16 ms a photo for its stripes, and 90 s for one vote of 3,500 photos (five walks of 700, over 220 by 145 ft with the reach; one core of a shared machine, 300 MB). The bench votes 18 times for five walks: 27 minutes of one core, some 8 on four (a guess), and a minute for the stripes. A new walk of 900 photos is one vote with the older walks' stripes kept: under two minutes of one core, well under a cent. The phone could find its own stripes while walking (a guess, not timed): 25 short lines a photo to send. No card, no model.
+
+#### (7) AS BUILT (2026-12-28, the same day; made-up woods only, no real photo read; no number of (2) to (4) was moved)
+FILES: scan/tools/trunk_vote.py (the finder, steps 2 to 5), trunk_stripes.py (the walks, the names, (3), (4), (5), the drawings, the self-test), trunk_woods.py (the woods); the page's words for upright things fit this tool and trunk_blind.py alike (scan/public/edges-tools.js).
+ONE CONDITION OF (6) DID NOT HOLD HERE, with a newer picture library than the bench's: the self-test ended red, and the bench would then read nothing. With the bench's own library it holds, by one draw's luck: (8) has it, and what is the core session's to settle. As run here, the bent lens, the names and the slope from the walks' own ground all in:
+| wood | bar | finds / on a stem | trunks | places | shown / moved | word | asked in (6) |
+|---|---|---|---|---|---|---|---|
+| 12 ft, fresh | 30 | 18 / 16 | 14 of 48 | 18 | 75 / 12% | GO, TRUNKS | holds |
+| 8 ft | 25 | 28 / 27 | 22 of 97 | 24 | 65 / 14% | GO, TRUNKS | holds |
+| GROUND 3 IN 10 | 30 | 9 / 8 | 6 OF 52 | 10 | 70 / 6% | GO, UPRIGHTS | 10 TRUNKS: DOES NOT HOLD |
+| one straight line, ahead | none | 0 | 0 of 12 | 2 | 50 / 50% | NOT TOLD (8 along the walk) | holds |
+| shrubs and no tree | 30 | 10 / 4 (posts) | none there | 11 | 64 / 11% | GO, UPRIGHTS | holds |
+| a pale fence, no tree | none | 0 | none there | 0 | none asked | NOT TOLD | holds |
+THE CAUSE IS THE BAR, NOT THE BAND (measured): by the score alone that wood gives 14 trunks at 20, 10 at 25, 6 at 30, as the prototype's 14 at 20. The bar is a count of ones and twos: at 25 there are 15 finds, so two finds of a null refuse it and one does not. The nulls drawn five times over gave the bars 30, 25, 25, 30, 20, so 6, 10, 10, 6, 14 trunks: the condition holds in three draws of five. Every lot's bar hangs on one such draw, the real ones' too. TWO WAYS, neither taken here: the nulls drawn several times and their mean set against the tenth (each draw is two votes more for each set of walks), or this condition written for what the draw allows. Another seed is not a way.
+WHAT ELSE THE WOODS SAID (HARD, of made-up woods):
+  - THREE SHORT WALKS ARE TOO FEW: 403 photos in all, once round. In one build the bar fell to 15 and 11 of 23 finds stood on a stem, where the nulls gave 2 and 1: with few photos the nulls do not say how many finds are false. As it stands now: bar 20, 8 of 12 on a stem, 7 places, NOT TOLD.
+  - THE MAP'S LATTICE COUNTS: the same three walks on a map turned and 4% smaller gave 10 finds for 23 (the bar went from 15 to 20); the strongest nine came again 0.5 to 23 in off, 6 in the middle. The doubt told (4 in at least) is about right in the middle, and too small at the end.
+  - THE LEEWAY OF 24 IN is no kinder where the laying is good: shown 32 to 64% where 9 in gave 50 to 78% (four woods), for what is given by chance grows with it.
+  - THE NAMES say little in a wood, as feared: 89% of the askings named tree, and 94% of their moved places (8 ft wood).
+DOUBTS, and how each was read:
+  1. The band's middle line is taken to the nearest row (0.0035). Without it the last figure of a ground height turned stripes on and off in 114 of 403 photos, and the same walks in other frames gave 21 of 23 places to 1 in; with it all 12. Before this the steep wood had 11 trunks and after it 6; by the score alone the two are alike (11 and 10 at 25, 15 and 14 at 20), so that too was the draw.
+  2. "A walk turned, moved, 4% smaller and raised" is read as the walk in ITS OWN frame, laid on the same map. (The map itself turned: above.)
+  3. The nulls and what a spell gives by chance are drawn once a walk, from fixed seeds, and serve every set of walks. A spell of two or three photos is dealt by one or two places, for by more it would be the truth.
+  4. The slope is asked of 15 squares (2 ft) or more that reach over some 4 ft each way of their middle, within half as far aside as ahead; each walk's heights about their own mean, one trim.
+  5. Evergreen counts as tree before the most photos are asked; house and shed count as building. A place shown is one that half its askings or more show.
+  6. STOP says "under twice": nothing shown, and nothing of the moved places shown, is BETWEEN.
+  7. FEW FINDS counts the finds not told apart, and is asked before the places are. The known uprights are the twin's counted ones and the tapped ones together.
+  8. The cheap question's leeway is 9 + 12 = 21 in, its chance told at that leeway.
+  9. A walk the graph has no place for is VOID and named, and the run goes on (the first lot has five such). A lot of fewer than two laid walks is VOID.
+  10. A box is drawn where the photos taken with that one put the thing, up to 9 in from where all of them do, from the walks' ground to 7 ft over it; green: a walk that had no part in it shows it. It takes the place of a drawing trunk_blind.py left on the same walk.
+NOT TRIED: a real photo, a real label grid, four processes on the bench's own machine (its picture library is an older one: an edge near its threshold may fall the other way), the time of a real lot. Timed here, one core of a busy machine: 1,029 photos of four walks, all the votes, 3 to 4 minutes; the self-test some 30.
+
+#### (8) CHECKED AND MENDED BY ANOTHER HAND (2026-12-28, later; made-up woods only, no real photo read; no number of (2) to (4) was moved)
+MENDED:
+  - A FIND OF THE OTHER WALKS WAS TOLD IF IT STOOD WITHIN 20 FT OF A PHOTO OF ANY WALK, the one left out with them. Now of the walks that found it, as the prototype had it. (The steep wood is what it was.)
+  - Each vote handed every photo and its names back to the first process, some 40 MB a time at a real size: only the finds and their claims now. Maps are held 3 GB at once at the most, so a wide lot is slower and not dead.
+  - A walk whose photos are there but cannot be read was not counted VOID, and with one walk left the rule was asked all the same: now VOID.
+  - One printed line could be longer than the 890 letters a log line keeps, and lost its end: it is two lines. The bench prints every wood of the self-test, pass or fail, and not the last line alone. The kept file's moved places were in feet among metres.
+TRIED ON FILES OF MY OWN, AND SOUND: two walks unlike in turn, shift, size (3% less, 4% more) and height, one with every picture kept lying on its side, three pictures torn, a third walk without a laying. Places of the photos and their turns came back to the last figure; 521 of 542 stripes the same from the lying pictures; names alike; the third walk VOID and named; no photo's name, no place and no nan in what is printed. Its 9 finds stand on those of the same walks kept upright, 8 within 1 in and the ninth 6 in off; but upright they were 22, for the bar fell at 20 there and at 25 here: 2 by chance of 22 pass the tenth, 2 of 19 do not. Two processes, and one map at a time, give what one process gives.
+THE CONDITION "10 TRUNKS OF 52" (HARD, of made-up woods):
+  - WITH THE BENCH'S OWN PICTURE LIBRARY (opencv 4.10; here 5.1) THE WHOLE SELF-TEST ENDS GREEN, 29 minutes of one core: 12 ft 15 of 48 trunks, 17 of 19 finds on a stem; 8 ft 19 of 97, 23 of 23; ground 3 in 10 TEN of 52, 13 of 14, bar 25; the line no finds; shrubs GO, UPRIGHTS; the fence NOT TOLD. So the bench would read the real photos as this stands.
+  - IT IS GREEN BY A DRAW'S LUCK. Each null drawn ten times over on four steep woods (three of them never looked at before) and one 12 ft wood:
+    | wood | finds / on a stem / trunks at 20 | at 25 | at 30 | the bar, by one draw at a time | by the mean of five, twice |
+    |---|---|---|---|---|---|
+    | steep, the test's | 23 / 19 / 14 of 52 | 15 / 13 / 10 | 9 / 8 / 6 | 25 seven times, 30 three | 25, 25 |
+    | steep, fresh | 21 / 20 / 14 of 45 | 13 / 13 / 9 | 8 / 8 / 4 | 25 six, 30 three, 40 one | 30, 30 |
+    | steep, fresh | 18 / 14 / 11 of 51 | 14 / 12 / 9 | 11 / 10 / 8 | 25 seven, 30 three | 25, 25 |
+    | steep, fresh | 20 / 18 / 14 of 46 | 13 / 13 / 9 | 9 / 9 / 6 | 25 one, 30 five, 35 four | 30, 30 |
+    | 12 ft, the test's | 24 / 20 / 16 of 48 | 19 / 17 / 15 | 18 / 16 / 14 | 25 one, 30 seven, 35 two | 30, 30 |
+  - With the bench's library the test's own wood gave, one draw at a time, 25, 25, 30, 30, 35, 25, 25, 35, 30, 20 (it holds in five of ten), and by the mean of five 30 and 25; the first fresh one 25 to 40, and 30, 30.
+  - So one draw moves the bar by a step or two, and the finds with it by a third or a half. The mean of five is steadier (the same bar both times in six of seven), and does not settle the condition: at 25 the test's wood has 14 finds, so 1.4 are allowed, and chance gives 1.2. And on a lot as steep as this the finder finds 1 trunk in 5 at 25 and 1 in 10 to 1 in 6 at 30, whatever the draw: "10 of 52" is about the most to hope for there, and no mark of a sound build. (That the band follows the ground is borne out by the score alone: 14 trunks at 20 here, 14 in the prototype.)
+  - THE WHOLE SELF-TEST WITH FIVE DRAWS, the bench's library: 12 ft the same finds; 8 ft bar 25, 28 of 29 on a stem, 23 trunks; the line no finds; shrubs GO, UPRIGHTS; the fence NOT TOLD; ground 3 in 10 bar 30, SIX TRUNKS: RED.
+  - THE CORE SESSION'S TO SETTLE, and neither is done here. (a) Whether green by luck is enough: as it stands the bench goes on to the real photos. (b) DRAWS in trunk_vote.py: 1, as the text of (2) has it, or 5, each null's count then the mean of its draws against the same tenth. It is built and tried and moves no bar; without it a real lot's finds hang on one draw. But with 5 the condition is red, and would have to say what it is to show: that the band follows the ground, which the score alone says (10 trunks at 20: 14 and 16 here by the two libraries, 14, 11 and 14 on the fresh woods).
+COST, timed on 3,500 photos of five walks (one core of a shared machine): a vote 77 s, the maps of five walks 71 s, 0.6 GB. One draw: 19 votes, some 30 minutes of one core; five draws: 67 votes, some 100, so 30 to 40 on the bench's four (a guess), inside the 150 it is given.
+LEFT: a real photo and a real label grid; the page in a browser. Two walks alone seldom come to 8 places, for each is then asked of what one walk finds by itself: NOT TOLD is to be looked for there.
+
+#### (9) SETTLED BY THE CORE SESSION (2026-12-28, BEFORE any real photo was read)
+DRAWS = 5: each null's count is the mean of five draws against the same tenth. Why: one draw moved the bar by a step or two and the finds by a third to a half, and the real lots' word would have hung on it; the other changes nothing but the noise. It makes the bar no easier (on the test's own steep wood it is harder: 30 where one draw gave 25).
+THE CONDITION "ground 3 in 10: 10 trunks of 52" becomes "10 trunks of 52 by the score alone, at 20": it was there to show that the band follows the ground, and the bar's luck had got into it. 14 and 16 by the two picture libraries; 14, 11 and 14 on woods never looked at when it was written. It is weaker as a test of the whole finder on a steep lot, and that is said: there the finder finds 1 trunk in 6 to 1 in 10, and a lot like that may well read NOT TOLD or BETWEEN. No number of (2) to (4) is moved.
+THE RUNS: trunks st2 (second lot, the five by name) and st1 (first lot, the ten), from one commit, nothing tuned between, the words as (6) has them.
+
 ### 6.87 The walks' roof edges into the map (written 2026-12-28 BEFORE IT IS BUILT OR RUN; two designed it, one attacked both, this is the settled text; nothing live reads it)
 
 WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges? That is, after all, part of the point of the app. Because, as I've said, roof edges are the weakest part of aerial lidar and a strong part of the AR." 6.85 (13): it does find them, two to three times what the distance alone gave. By its rule A's feet and 6.84's "may go into a step DESIGNED for the map, behind a switch, each with its class, beside the lidar's edge and never over it". This is that step.

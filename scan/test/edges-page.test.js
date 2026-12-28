@@ -52,6 +52,12 @@ import { twin, checkPart } from '../src/twin.js';
   const say = "something upright, about 10 in thick; 7 photos agree, of the 9 that could see it from within 13 ft; of 3 other walks that came near, 1 shows it and 0 look through it; this photo has no piece of it, it is drawn where it should be";
   const l = lineSay({ kind: 'placed', ft: 11.2, photos: 7, say }, 'trunks'); assert.ok(/another walk shows it too|another walk shows too/.test(l.head) && /^Something upright, about 10 in thick; 7 photos agree, .*This photo does not show it/.test(l.text) && l.text.match(/photos agree/g).length === 1 && !/roof/i.test(l.head + l.text));
   assert.equal(kindsOf('lines'), KINDS); assert.ok(!['placed', 'alone', 'other'].some((k) => /roof/i.test(kindsOf('trunks')[k].long)) && !checkPart('w', 'edgelook-trunks.json').error);
+  // the finder by the photos alone (trunk_stripes.py draw) says the same three kinds: no word of them may claim that one walk found it, nor say twice how many photos agree
+  const by = "something upright, about 9 in thick; 41 photos show it, of the 60 that look its way; found again without this one's help by 3 of the 4 walks asked, and 0 look past it; the photos' own labels call it a tree";
+  const L = readLook({ v: 1, tool: 'trunks', photos: [{ key: 'k', shapes: ['placed', 'alone', 'other'].map((kind) => ({ kind, pts: [[0, 0], [1, 1]], ft: 14.2, photos: 41, say: by })) }] }), T = kindsOf(L.tool);
+  assert.equal(sayOf(L.photos[0], on, L.tool).head, '3 upright things found here, 1 by another walk too.');
+  assert.equal(lineSay(L.photos[0].shapes[0], L.tool).text, "Something upright, about 9 in thick; 41 photos show it, of the 60 that look its way; found again without this one's help by 3 of the 4 walks asked, and 0 look past it; the photos' own labels call it a tree. About 14 ft from the camera.");
+  assert.ok(!/only this walk/i.test(T.alone.long) && /not counted/.test(T.other.long) && new Set([T.placed.name, T.alone.name, T.other.name]).size === 3 && T.cable && T.faint);
 }
 // the finder of undersides (eave_look.py): the same kinds, some of them meaning another thing, and none of a wall, a cable or the lidar
 {
