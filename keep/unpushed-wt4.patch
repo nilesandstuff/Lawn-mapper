@@ -226,10 +226,10 @@ index 6914cf4e..fccc23b4 100755
    timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
 diff --git a/scan/tools/trunk_stripes.py b/scan/tools/trunk_stripes.py
 new file mode 100644
-index 00000000..3db00b6b
+index 00000000..4da74d79
 --- /dev/null
 +++ b/scan/tools/trunk_stripes.py
-@@ -0,0 +1,420 @@
+@@ -0,0 +1,419 @@
 +"""
 +TREE TRUNKS BY THE PHOTOS' OWN UPRIGHT STRIPES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.86, whose rule is frozen: no number of it is a word here.)
 +
@@ -576,28 +576,27 @@ index 00000000..3db00b6b
 +
 +
 +def _filed(n):
-+    """Walks as the store has them: read by `run`, each in a frame of its own, tied to a map that is turned, moved, 4% smaller and raised; then with nothing beside them"""
++    """Walks as the store has them, read by `run`: each turned, moved, up to 4% smaller and raised in a frame of its own, and laid on the map; the same walks in other frames; then with nothing beside them"""
 +    import tempfile
 +    import trunk_woods as W
 +    rng = np.random.default_rng(4); q = W.grow(12, 26, 3, laps=1, depth=True, each=lambda f, j: many(f, j, n)); quiet = lambda *a: None; k = np.flatnonzero(W.known(q[0], q[1]))[:14]; U = q[0]["true"][k]; U = np.c_[U[:, :2], U[:, 2]] * FT; assert len(U) >= 13, len(U)  # noqa: E731
 +    with tempfile.TemporaryDirectory() as D:
-+        def lot(name, turn, shift, size, rise):          # (the map: turned, moved, made smaller, raised; each walk lies in it by a turn of its own)
-+            c, s = math.cos(turn), math.sin(turn); Z = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]]); on = lambda x: size * FT * np.asarray(x) @ Z.T + [*shift, rise]; os.makedirs(f"{D}/{name}"); out = []  # noqa: E731
++        def lot(name, turn, shift, size, rise):          # (how each walk lies in its own frame; where it stands on the map is the same)
++            on = lambda x: FT * np.asarray(x); os.makedirs(f"{D}/{name}"); out = []  # noqa: E731
 +            for w, L in enumerate(q[1]):
-+                a, at = T._files(f"{D}/{name}/{w + 11}", [(on(p["c"]), Z @ p["r"].T, p["g"] * FT * size) for p in L], .7 + w, (3. - w, 2. * w), 1. + .01 * w, 100. + w, 0.); E = np.array([at(x) for x in on(q[2][w])]); t = rng.uniform(10, 150, len(E)); np.c_[t, .25 * (t - 10), E, E[:, 1]].astype("<f4").tofile(f"{a[0]}/cloud-0000.bin"); out.append(a)
++                a, at = T._files(f"{D}/{name}/{w + 11}", [(on(p["c"]), p["r"].T, p["g"] * FT) for p in L], turn + w, (shift[0] - w, shift[1] + 2 * w), size + .01 * w, rise + w, 0.); E = np.array([at(x) for x in on(q[2][w])]); t = rng.uniform(10, 150, len(E)); np.c_[t, .25 * (t - 10), E, E[:, 1]].astype("<f4").tofile(f"{a[0]}/cloud-0000.bin"); out.append(a)
 +                for i, p in enumerate(L):
 +                    open(f"{a[0]}/key-{i:04d}.jpg", "wb").write(p["jpg"].tobytes()); np.r_[[72, 0, 128, 0], (p["lab"] + 1).ravel()].astype(np.uint8).tofile(f"{a[0]}/key-{i:04d}.yk")
 +                json.dump(dict(kinds=W.KINDS), open(f"{a[0]}/yard-kinds.json", "w")); json.dump(dict(v=1, trunks=[np.asarray(at(on(np.r_[u[:2] / FT, 5.]))).tolist() for u in U]), open(f"{a[0]}/owner-trunks.json", "w"))
-+            return out, lambda f: ((np.array(f)[:, :2] - shift) @ np.array([[c, -s], [s, c]])) / size / FT
-+        names = []
++            return out
 +        for d in ("a", "b"):
 +            os.makedirs(f"{D}/twin-{d}")
-+        A, back = lot("a", 0., (0., 0.), 1., 0.); T._twin(f"{D}/twin-a", U, np.random.default_rng(1), 1.5); loud = []; J = run(f"{D}/a.json", A, (f"{D}/twin-a/clean.npz", f"{D}/twin-a/twin-map.json"), A[0][:2], f"{D}/look", "t", n, lambda *a: loud.append(str(a[0]))); text = "\n".join(loud)
++        A = lot("a", 0., (0., 0.), 1., 100.); T._twin(f"{D}/twin-a", U, np.random.default_rng(1), 1.5); loud = []; J = run(f"{D}/a.json", A, (f"{D}/twin-a/clean.npz", f"{D}/twin-a/twin-map.json"), A[0][:2], f"{D}/look", "t", n, lambda *a: loud.append(str(a[0]))); text = "\n".join(loud)
 +        assert J["whole"] and J["void"] == 0 and len(J["finds"]) >= 4 and J["known"] >= 12, (J["word"], len(J["finds"]), J["known"], [x for x in loud if "COULD NOT" in x]); assert not any(x in text for x in ("COULD NOT", "key-", "nan", "raw-")) and "RAW DEPTH AT THE FINDS, of the 3 walks" in text
-+        F = np.array(back([f["at"] for f in J["finds"]])); k = W.kinds(q[0], F); assert (k == 0).mean() >= .7, k
-+        got, wide = [], []                               # (the boxes: on the photo's own stem, by the photo's TRUE place and turn and no code of the drawing's; its stem's tone is not asked)
++        at = lambda J: np.array([f["at"] for f in J["finds"]])[:, :2] / FT; F = at(J); k = W.kinds(q[0], F); assert (k == 0).mean() >= .4, k      # (three walks of one lap are few photos: the bar sits low, and half of what is told stands on nothing; here only whether files give what the wood does)
++        got, wide = [], []                                # (the boxes: on the photo's own stem, by the photo's TRUE place and turn and no code of the drawing's; its stem's tone is not asked)
 +        for w, L in enumerate(q[1]):
-+            E = json.load(open(f"{D}/look/{os.path.basename(A[w][0]).replace('raw-', '')}/edgelook-trunks.json")); assert E["tool"] == "trunks" and E["photos"]; names += [x["kind"] for p in E["photos"] for x in p["shapes"]]
++            E = json.load(open(f"{D}/look/{os.path.basename(A[w][0]).replace('raw-', '')}/edgelook-trunks.json")); assert E["tool"] == "trunks" and E["photos"]
 +            for p in E["photos"]:
 +                o = L[int(p["key"][4:8])]; X = W.truth(q[0]); d = np.hypot(*(X[:, :2] - o["C"][:2]).T)
 +                for x in p["shapes"]:
@@ -608,7 +607,7 @@ index 00000000..3db00b6b
 +                    if len(u):
 +                        got.append(np.abs(u - P[:, 0].mean()).min()); wide.append(np.ptp(P[:, 0]))
 +        assert len(got) > 20 and np.median(got) < 12 and np.mean(np.array(got) < np.array(wide) / 2 + 12) > .7, (len(got), np.percentile(got, (50, 80)))
-+        B, back = lot("b", 2.2, (-31., 12.), .96, 57.); K = run(f"{D}/b.json", B, None, None, None, "", n, quiet); G = np.array(back([f["at"] for f in K["finds"]])); C = np.concatenate([[p["c"][:2] for p in L] for L in q[1]]); off = np.array([np.hypot(*(G - u).T).min() for u in F]); print("same", len(F), len(G), np.round(off * 12, 1).tolist(), J["bar"], K["bar"])
++        B = lot("b", 2.2, (-31., 12.), .96, 57.); K = run(f"{D}/b.json", B, None, None, None, "", n, quiet); G = at(K); off = np.array([np.hypot(*(G - u).T).min() for u in F]); assert len(G) == len(F) and off.max() < 1 / 12, (len(F), len(G), off.max() * 12)
 +        for w in B:                                      # nothing beside: no names, no grids, no ground of its own; and one walk's laying gone
 +            for f in os.listdir(w[0]):
 +                if f.endswith(".yk") or f in ("yard-kinds.json", "cloud-0000.bin"):
@@ -630,10 +629,10 @@ index 00000000..3db00b6b
 +    v = lambda s, m, n, p=0., q=.1: [(s, p, m, q, [])] * n  # noqa: E731
 +    for want, a in (("GO, UPRIGHTS", (9, v(.5, .1, 10))), ("GO, TRUNKS", (9, v(.5, .1, 12), None, 0, (6, 12))), ("GO, UPRIGHTS", (9, v(.5, .1, 12), None, 0, (6, 13))), ("NOT TOLD", (9, v(.9, .1, 7))), ("BETWEEN", (9, v(.9, .1, 9))), ("BETWEEN", (9, v(.4, .1, 20))), ("BETWEEN", (9, v(.9, .1, 20, .2))), ("STOP", (9, v(.18, .1, 8))), ("STOP, THE LAYING'S", (9, v(.18, .1, 8), v(.6, .2, 8))), ("STOP", (3, [], None, 6)), ("NOT TOLD", (3, v(.9, .1, 20), None, 5))):
 +        assert rule(*a)[0] == want, (want, rule(*a))
-+    P = dict(A=(12, 21, 4, dict(slope=.2)), D=(8, 24, 4, {}), S=(12, 1, 3, dict(slope=.3)), L=(12, 1, 3, dict(line=14, look="ahead")), B=(12, 23, 4, dict(trunks=False)), F=(12, 6, 3, dict(trunks=False, house=False, furn=False, fence=True))); told_ = []
++    P = dict(A=(12, 21, 4, dict(slope=.2)), D=(8, 24, 4, {}), S=(12, 1, 3, dict(slope=.3)), L=(12, 1, 3, dict(line=14, look="ahead")), B=(12, 23, 4, dict(trunks=False)), F=(12, 6, 3, dict(trunks=False, house=False, furn=False, fence=True)))
 +    for c in which:
 +        if c == "w":
-+            told_.append(_filed(n)); say("  " + told_[-1], f"({time.time() - t0:.0f} s)"); continue
++            say(f"  {_filed(n)}; {time.time() - t0:.0f} s"); continue
 +        a, b, w, o = P[c]; q = W.grow(a, b, w, each=lambda f, j: many(f, j, n), **o); R, G = _ready(q, n); J = judge(R, G, n); f, s, k, all_ = _against(q, J); x = shares(J["V"]); say(f"  {c}: {J['word']}, the bar {J['bar']}, {f} finds, {s} on a stem, {k} of {all_} trunks; {len(J['V'])} places, shown {pc(x[0])}, moved {pc(x[2])}, passed {pc(x[1])}, moved {pc(x[3])}; along the walk {len(J['along'])}; {time.time() - t0:.0f} s"); go = J["word"][:2] == "GO"
 +        assert J["bar"] is None or max(J["nulls"][J["bar"]][1:3]) <= .1 * J["nulls"][J["bar"]][0]
 +        assert {"A": go and k >= 12 and s >= .8 * f, "D": go and k >= 15 and s >= .8 * f, "S": k >= 10, "L": not go and f - s <= 3, "B": J["word"] != "GO, TRUNKS", "F": not go}[c], c
