@@ -95,3 +95,4 @@ read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to 
 02:06 UTC: xf2 READ: STAYS OFF for reach (docs 6.79 RESULT). Cause: trail_start.vote's rival (right ties swing the middle). Mend = word trueother, docs 6.81, built by a workflow in /tmp/claude-0/s/403355641628/scratchpad/wt3 (scratch /tmp/claude-0/s/403355641628/scratchpad/other). xf1 runs on, unread. D for N NOT to be asked until this is judged on both lots. The edge finder becomes 6.82.
 02:15 UTC: edge spec in docs 6.82 (build yes, bench only). Being built in /tmp/claude-0/s/403355641628/scratchpad/wt4 by a workflow. Trueother in wt3.
 02:18 UTC: inn3 READ and written (6.80 C): FAILS, house insides closed. Running: xf1 (first lot), workflows wd1xd5kf2 (trueother, wt3), wwr24lsrj (edges, wt4).
+03:26 UTC: backup loop is now loop3.sh (notes + unpushed work of wt, wt3, wt4); relaunch when it ends. Waiting: bkxixk4xj (xf1), wd1xd5kf2 (trueother), wwr24lsrj (edges).
