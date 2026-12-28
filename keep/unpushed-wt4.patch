@@ -91,10 +91,10 @@ index eefd7618..71b1149b 100755
  if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
 diff --git a/scan/tools/trunk_probe.py b/scan/tools/trunk_probe.py
 new file mode 100644
-index 00000000..ddfcc414
+index 00000000..4d2b7a14
 --- /dev/null
 +++ b/scan/tools/trunk_probe.py
-@@ -0,0 +1,366 @@
+@@ -0,0 +1,368 @@
 +"""
 +DOES THE PHONE'S DEPTH HOLD A TREE TRUNK AT ALL? (core session, 2026-12-28; docs/TWIN-TUNING.md 6.83, whose rule is frozen: no number of it is a word here.)
 +
@@ -181,31 +181,35 @@ index 00000000..ddfcc414
 +    if not rows:
 +        return dict(shown=False, one=False, stem=0., sides=[0., 0.], slide=None, thick=None, why=0)
 +    A = np.array(rows, float); b = A[A[:, 0].argmax()]; top = A[A[:, 1].argmax()]; held = A[A[:, 1] >= .5]; shown = bool(b[0] >= .5)
-+    why = None if shown else 0 if few < max(LEAST, n / 4) else (1 if top[7] >= top[8] else 4) if not len(held) else 2 if held[:, 4].any() else 3
++    why = None if shown else (2 if held[:, 4].any() else 3) if len(held) else 0 if few < n / 4 else 1 if top[7] >= top[8] else 4      # (no cells: somewhere within the slide stands a strip that next to no photo has cells on)
 +    return dict(shown=shown, one=bool((np.minimum(A[:, 1], A[:, 2:4].max(1)) >= .5).any()), stem=b[1], sides=[b[2], b[3]], slide=b[5], thick=b[6], why=why)
 +
 +
++def ring(u, far, others):
++    """The eight places so far off a place -> each, or None where another known upright stands within 2 ft of it"""
++    R = [u + far * np.array([math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)]) for k in range(8)]; return [None if len(others) and np.hypot(*(others - v).T).min() < CLEAR else v for v in R]
++
++
++def put(G, u, ground):
++    """The question at one place, or why it cannot be put there -> that, the photos that count, how many had something in the way, the ground"""
++    g = ground(u); L, hid = near(G, u, g) if g is not None else ([], 0); return "no ground" if g is None else ask(L, u) if enough(L) else "hidden" if len(L) + hid >= PHOTOS else "too few photos", L, hid, g
++
++
 +def asked(G, P, known, ground, which=None):
-+    """Every place asked, and the same place moved 5 ft, eight ways. P (n, 2); known (m, 2): every upright known there, the first n of them P itself. -> a dict a place"""
-+    out = []
++    """Every place asked, and the same place moved 5 ft, eight ways. P (n, 2); known (m, 2): every upright known there, the first n of them P itself. -> a dict a place.
++    aside, in no rule: a place not shown is asked again at eight places 2 ft off. A walk laid 2 ft from the twin is shown there, and is no smeared trunk"""
++    aside = lambda u, others: any(v is not None and isinstance(a := put(G, v, ground)[0], dict) and a["shown"] for v in ring(u, CLEAR, others)); out = []  # noqa: E731
 +    for i in range(len(P)) if which is None else which:
-+        o = dict(thing=int(i), at=[float(x) for x in P[i]], moved=[]); out.append(o); rest = np.delete(known, i, 0)
-+        for k in range(9):
-+            u = P[i] + (AWAY * np.array([math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)]) if k else 0.)
-+            if k and len(rest) and np.hypot(*(rest - u).T).min() < CLEAR:
-+                continue
-+            g = ground(u)
-+            if g is None:
-+                o.update({} if k else dict(why_not="no ground")); continue
-+            L, hid = near(G, u, g)
-+            if not k:
-+                o.update(photos=len(L), hidden=hid, near=float(min((q[3] for q in L), default=np.nan)))
-+            if not enough(L):
-+                o.update({} if k else dict(why_not="hidden" if len(L) + hid >= PHOTOS else "too few photos")); continue
-+            a = ask(L, u)
-+            if k:
-+                o["moved"].append(dict(shown=a["shown"], one=a["one"])); continue
-+            o.update(a, rows=[(q[3], row(q, u, g)) for q in sorted(L, key=lambda q: q[3])[:3]], told=[int(sum((q[2] > 0).sum() for q in L)), int(sum(len(q[2]) for q in L))], runs=np.concatenate([runs(q[0]["F"] > 0, q[4]) for q in L]))
++        a, L, hid, g = put(G, P[i], ground); rest = np.delete(known, i, 0); o = dict(thing=int(i), at=[float(x) for x in P[i]], moved=[], lost=[0, 0, 0], ground=g, photos=len(L), hidden=hid, near=float(min((q[3] for q in L), default=np.nan))); out.append(o)
++        if isinstance(a, str):
++            o["why_not"] = a; continue
++        o.update(a, aside=None if a["shown"] else aside(P[i], rest), rows=[(q[3], row(q, P[i], g)) for q in sorted(L, key=lambda q: q[3])[:3]], told=[int(sum((q[2] > 0).sum() for q in L)), int(sum(len(q[2]) for q in L))], runs=np.concatenate([runs(q[0]["F"] > 0, q[4]) for q in L]))
++        for v in ring(P[i], AWAY, rest):
++            a = "near" if v is None else put(G, v, ground)[0]
++            if isinstance(a, str):
++                o["lost"][{"near": 0, "no ground": 1}.get(a, 2)] += 1
++            else:
++                o["moved"].append(dict(shown=a["shown"], one=a["one"], aside=None if a["shown"] else aside(v, known)))
 +    return out
 +
 +
@@ -245,7 +249,7 @@ index 00000000..ddfcc414
 +def read(raw, photos, grids, tapped):
 +    """A walk's photos whose raw depth lies in the picture's own frame (and, of a walk on the map, that the laying moved). -> dict(G, ground, said), or why it is VOID"""
 +    import tune_lag as TL
-+    W = PT.read_walk(raw, photos, grids, dict(PT.KNOBS, step=0., longer=1., jobs=1)); n = len(W["t"])
++    W = PT.read_walk(raw, photos, grids, dict(PT.KNOBS, step=0., longer=1., jobs=1)); n = len(W["t"]); of = f"{n} of its {len(PT.keys_of(raw)[0])} keys have their photo here"
 +    if not n or not W["grids"]:
 +        return "none of its photos is here" if not n else "no grid of its is in its picture's own frame (tune_lag.py's mended ones, with their keys, are wanted)"
 +    if tapped:
@@ -262,28 +266,28 @@ index 00000000..ddfcc414
 +        got += 1
 +        if not ok[i]:
 +            continue
-+        g = PT.depth_at(stem, left, np.zeros((1, 2)), w, h)[1]; c = np.fromfile(f"{stem}.rdepth", "<u2")[2 + NX * NY:]; full += bool(len(c)) and bool((c[g.ravel() > 0] == 255).all()); long_.append(runs(g > 0))
++        g = PT.depth_at(stem, left, np.zeros((1, 2)), w, h)[1]; c = np.fromfile(f"{stem}.rdepth", "<u2")[2 + NX * NY:]; full += bool((g > 0).any()) and bool(len(c)) and bool((c[g.ravel() > 0] == 255).all()); long_.append(runs(g > 0))
 +        if tapped:
 +            G.append(look(W["C"][i], W["R"][i], W["lens"][i], w, h, g)); continue
 +        f = np.r_[PT.spin(W["R"][i][:2, 2], W["turn"][i]), W["R"][i][2, 2]]; assert np.abs(f - W["way"][i]).max() < 1e-6, "the photos' way on the map is not their own turned by the walk's turn"
 +        G.append(look(W["place"][i], W["R"][i], W["lens"][i], w, h, g, W["size"][i], W["turn"][i]))
 +
-+    def ground(u):
-+        D = [np.hypot(e - u[0], n_ - u[1]) for e, n_, _ in E]; return next((float(np.median(h[d < r])) for d, (_, _, h) in zip(D, E) for r in (3 * FT, 8 * FT) if (d < r).any()), None)
++    def ground(u, how=False):                            # (how: 0 the points it saw within 3 ft, 1 within 8 ft, 2 and 3 only the page's one level)
++        D = [np.hypot(e - u[0], n_ - u[1]) for e, n_, _ in E]; return next((k if how else float(np.median(E[k // 2][2][D[k // 2] < r])) for k in range(2 * len(E)) for r in ((3 * FT, 8 * FT)[k % 2],) if (D[k // 2] < r).any()), None)
 +    if not G:
-+        return f"of its {n} photos {got} have a raw grid in their own frame{'' if tapped else ', and none of those is laid'}"
-+    told = np.mean([(q["F"] > 0).mean() for q in G]); return dict(G=G, ground=ground, said=f"{n} photos, {got} with a raw grid in their own frame, {len(G)} asked{'' if tapped else ' (laid)'}; {100 * told:.0f}% of their cells told, the runs of cells with none {PT.cuts(np.concatenate(long_), d=0)} long (50/80/95%); in {full} every cell is as sure as can be (the smoothed depth handed over for the raw)")
++        return f"{of}, {got} have a raw grid in their own frame{'' if tapped else ', and none of those is laid'}"
++    told = np.mean([(q["F"] > 0).mean() for q in G]); return dict(G=G, ground=ground, said=f"{of}, {got} with a raw grid in their own frame, {len(G)} asked{'' if tapped else ' (laid)'}; {100 * told:.0f}% of their cells told, the runs of cells with none {PT.cuts(np.concatenate(long_), d=0)} long (50/80/95%); in {full} every cell is as sure as can be (the smoothed depth handed over for the raw)")
 +
 +
 +def uprights(clean, on):
-+    """The clean twin's uprights 3.5 ft up, on the map. -> places (n, 2), which are counted, in a clump or the pole, of one pass, may judge a place; thickness in"""
++    """The clean twin's uprights 3.5 ft up, on the map. -> places (n, 2), which are counted, in a clump or the pole, of one pass, may judge a place; thickness in; foot m"""
 +    import tune_clean as TC
 +    j = json.load(open(on)); M = np.array(j["M"], float).reshape(4, 4); s = float(np.cbrt(np.linalg.det(M[:3, :3]))); C = TC.Clean(clean); t = C.T["t"]
 +    if j.get("ok") is False:
 +        raise SystemExit("the placing of the twin on the map says of itself that it is not to be trusted")
 +    assert .5 < s < 2 and M[2, 1] > .9 * s, "twin-map.json mirrors the yard, or its up is not up"
 +    P = (t["foot"] + t["dir"] / t["dir"][:, 1:2] * 1.07) @ M[:3, :3].T + M[:3, 3]; k = np.isin(t["prov"], (1, 2, 3)) & (t["h1"] - t["h0"] > .5) & (t["fold"] != TC.LOCK); apart = t["clump"] | t["pole"]; two = k & (t["passes"] >= 2)
-+    return P[:, :2], two & ~apart, two & apart, k & (t["passes"] == 1) & ~apart, two & ~apart & C.may("trunk", "trunk_place"), 2 * t["r"] * s / IN
++    return P[:, :2], two & ~apart, two & apart, k & (t["passes"] == 1) & ~apart, two & ~apart & C.may("trunk", "trunk_place"), 2 * t["r"] * s / IN, (t["foot"] @ M[:3, :3].T + M[:3, 3])[:, 2]
 +
 +
 +def run(out, walks, twin=None, tapped=None, say=say):
@@ -292,23 +296,23 @@ index 00000000..ddfcc414
 +        raise SystemExit(f"walk {PROOF} is kept for the one proof: refused")
 +    say("DOES THE PHONE'S DEPTH HOLD A TRUNK? Asked where one is known to stand; nothing is searched for, no lidar is read (docs/TWIN-TUNING.md 6.83).")
 +    if walks:
-+        P, two, apart, one, may, thick = uprights(*twin); say(f"THE TWIN'S UPRIGHTS (trunks or posts): {two.sum()} known by two passes and counted, {may.sum()} of them may judge a place; told apart: {apart.sum()} in a clump or the tape pole, {one.sum()} seen by one pass; {len(P) - two.sum() - apart.sum() - one.sum()} left out (lock box, rubbed out, short).")
++        P, two, apart, one, may, thick, foot = uprights(*twin); say(f"THE TWIN'S UPRIGHTS (trunks or posts): {two.sum()} known by two passes and counted, {may.sum()} of them may judge a place; told apart: {apart.sum()} in a clump or the tape pole, {one.sum()} seen by one pass; {len(P) - two.sum() - apart.sum() - one.sum()} left out (lock box, rubbed out, short).")
 +    for w, tap in all_:
 +        name = os.path.basename(os.path.normpath(w[0])).replace("raw-", "")
 +        try:
-+            r = read(*w, tap); own = json.load(open(os.path.join(w[0], "owner-trunks.json")))["trunks"] if tap else None
++            own = json.load(open(os.path.join(w[0], "owner-trunks.json")))["trunks"] if tap else None; r = read(*w, tap)
 +        except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
-+            r = f"could not be read ({type(e).__name__})"
++            r = f"could not be read ({type(e).__name__}{f' of {os.path.basename(e.filename)}' if getattr(e, 'filename', None) else ''})"
 +        if isinstance(r, str):
 +            void += 1; say(f"  walk {name}: VOID, not asked: {r}."); continue
 +        if tap:
 +            Q = np.array([p for p in own if len(p) == 3], float).reshape(-1, 3); Q = np.stack([Q[:, 0], -Q[:, 2]], 1); sets = [("tapped", np.arange(len(Q)))]
 +        else:
 +            Q = P; sets = [(k, np.flatnonzero(m)) for k, m in (("twin", two), ("apart", apart), ("one pass", one))]
-+        say(f"  walk {name}{f', {len(Q)} trunks tapped by the owner' if tap else ''}: {r['said']}.")
++        how = [r["ground"](q, True) for q in Q] if tap else []; say(f"  walk {name}{f', {len(Q)} trunks tapped by the owner' if tap else ''}: {r['said']}." + (f" The ground at {sum(h in (2, 3) for h in how)} of the trunks is only the page's one level at the moment." if tap else ""))
 +        for k, which in sets:
 +            for o in asked(r["G"], Q, Q, r["ground"], which):
-+                A.append(o | dict(lot=k, walk=name, may=bool(not tap and may[o["thing"]]), true_in=None if tap else float(thick[o["thing"]])))
++                A.append(o | dict(lot=k, walk=name, may=bool(not tap and may[o["thing"]]), true_in=None if tap else float(thick[o["thing"]]), rise=None if tap or o["ground"] is None else float(o["ground"] - foot[o["thing"]])))
 +    return tell(out, A, void, len(all_), say, t0)
 +
 +
@@ -322,11 +326,16 @@ index 00000000..ddfcc414
 +        say(f"THE DEPTH ITSELF, at the known places: {100 * told[0] / max(1, told[1]):.0f}% of the cells there told; the runs of cells with none {PT.cuts(r, d=0)} long (50/80/95%).")
 +    no = [o["why_not"] for o in main_ if "why_not" in o]; say(f"A WALK AND A THING: {len(B)} askings, {PT.cuts([o['photos'] for o in B], (5, 50, 95), d=0)} photos each (5/50/95%); not asked: {no.count('too few photos')} too few photos, {no.count('hidden')} hidden behind something nearer, {no.count('no ground')} no ground of its own there.")
 +    if B:
++        h = [o["rise"] / FT for o in B if o["rise"] is not None]; m = [x for o in B for x in o["moved"]]; lost = np.sum([o["lost"] for o in B], 0)
++        if h:
++            say("THE GROUND: the walks' own less the twin's foot at its uprights, {:+.1f} / {:+.1f} / {:+.1f} ft (10/50/90%). Feet out on a slope can put the asking over the stem or under it.".format(*np.percentile(h, (10, 50, 90))))
++        say(f"MOVED PLACES: {len(m)} asked, of {sum(bool(o['moved']) for o in B)} of the {len(B)} askings; left out: {lost[0]} near another upright, {lost[1]} no ground, {lost[2]} too few photos or hidden.")
 +        say("BY LOT, one vote a thing. " + part("The twin's", [o for o in A if o["lot"] == "twin"]) + ". " + part("The owner's taps", [o for o in A if o["lot"] == "tapped"]) + ".")
 +        say("TOLD APART, in no rule. " + part("May judge a place", [o for o in A if o["may"]]) + ". " + part("In a clump, or the pole", [o for o in A if o["lot"] == "apart"]) + ". " + part("The twin saw by one pass", [o for o in A if o["lot"] == "one pass"]) + ".")
 +        say("BY HOW NEAR THE WALK CAME. " + ". ".join(part(f"{a:g} to {b:g} ft" if a else f"under {b:g} ft", [o for o in B if a * FT <= o["near"] < b * FT]) for a, b in ((0, 6.5), (6.5, 13), (13, 20))) + ".")
 +        one, mo = np.mean([o["one"] for o in B]), [m["one"] for o in B for m in o["moved"]]; say(f"WITH ONE SIDE ONLY: {pc(one)} of the askings, moved places {pc(np.mean(mo) if mo else math.nan)}.")
 +        y = [o["why"] for o in B if not o["shown"]]; say(f"NOT SHOWN, {len(y)} askings, and why: " + "; ".join(f"{w} {y.count(i)}" for i, w in enumerate(WHY)) + ".")
++        z = lambda a: f"{sum(o['aside'] for o in a if not o['shown'])} of {sum(not o['shown'] for o in a)}"; say(f"IS IT THE LAYING? Asked again 2 ft off, eight ways, are shown: of the twin's not shown {z([o for o in B if o['lot'] == 'twin'])}, of the taps' {z([o for o in B if o['lot'] == 'tapped'])}; of the moved places not shown {z(m)}. A share far over the moved places' says that the walk lies beside the twin there, and a STOP is then no word on the depth.")  # noqa: E731
 +        s = [o for o in B if o["shown"]]; t = [o["thick"] - o["true_in"] for o in s if o["true_in"]]
 +        if s:
 +            say(f"WHERE SHOWN: slid {PT.cuts([o['slide'] for o in s], d=0)} in (50/80/95%); thickness told " + ", ".join(f"{2 * h / IN:.0f} in {sum(abs(o['thick'] - 2 * h / IN) < .1 for o in s)}" for h in HALF) + (f"; less the twin's {np.percentile(t, 10):+.0f} / {np.median(t):+.0f} / {np.percentile(t, 90):+.0f} in (10/50/90%)" if t else "") + ".")
@@ -334,8 +343,8 @@ index 00000000..ddfcc414
 +        for k in sorted({(o["lot"], o["thing"]) for o in B}):
 +            mine = [o for o in B if (o["lot"], o["thing"]) == k]; q = sorted(x for o in mine for x in o["rows"])[:3]; say(f"  {k[0]} {sorted({o['thing'] for o in B if o['lot'] == k[0]}).index(k[1]) + 1}, shown by {sum(o['shown'] for o in mine)} of {len(mine)}: " + " | ".join(x[1] for x in q))
 +    S, M, n = votes(main_); word, would = ("VOID", "") if void == walks else rule(S, M, n)
-+    say("--------------------------------------------------------------")
-+    say(f"THE RULE: {word}" + (f" ({would} by its shares, of too few things)" if word == "NOT TOLD" and would else "") + f". Shown {pc(S) if n else 'none asked'}, moved places {pc(M)}, {n} things; {walks - void} walks asked, {void} VOID. GO: 50% shown, moved a third of that at most, 6 things. STOP: under 25%, or moved two thirds of it, 8 things." + (" No finder: the owner's taps on a walk of the second lot are wanted." if word in ("BETWEEN", "NOT TOLD") else ""))
++    off = [f"{w} WAS NOT ASKED" for k, w in (("twin", "THE TWIN'S LOT"), ("tapped", "THE TAPPED WALK")) if not any(o["lot"] == k for o in B)]; say("--------------------------------------------------------------")
++    say(f"THE RULE: {word}" + (f" ({would} by its shares, of too few things)" if word == "NOT TOLD" and would else "") + f". Shown {pc(S) if n else 'none asked'}, moved places {pc(M)}, {n} things; {walks - void} walks asked, {void} VOID. GO: 50% shown, moved a third of that at most, 6 things. STOP: under 25%, or moved two thirds of it, 8 things." + (" No finder: the owner's taps on a walk of the second lot are wanted." if word in ("BETWEEN", "NOT TOLD") else "") + (f" {off[0]}: this word is one lot's." if len(off) == 1 else ""))
 +    json.dump(dict(v=1, word=word, shown=S, moved=None if math.isnan(M) else M, things=n, void=void, walks=walks, asked=[{k: v for k, v in o.items() if k not in ("runs", "rows")} for o in A]), open(out, "w"), default=float); say(f"{time.time() - t0:.0f} s."); return word, S, M, n
 +
 +
@@ -401,7 +410,7 @@ index 00000000..ddfcc414
 +    import tempfile
 +    t0 = time.time(); line = lambda A: (lambda v: f"{100 * v[0]:.0f}% shown, moved {100 * v[1]:.0f}%, of {v[2]}: {rule(*v)[0]}")(votes(A)); why = lambda A: np.bincount([o["why"] for o in A if o.get("why") is not None], minlength=len(WHY)).tolist()  # noqa: E731
 +    if table:
-+        for name, k in (("as it is", {}), ("6 cells in 10 missing", dict(holes=.6)), ("depth smeared a little", dict(fat=1.)), ("three times the shrubs", dict(brush=60)), ("both", dict(fat=1., brush=60)), ("smeared a lot", dict(fat=2.)), ("no trunk in the depth", dict(trunks=False)), ("bark gives no depth", dict(bare=14))):
++        for name, k in (("as it is", {}), ("6 cells in 10 missing", dict(holes=.6)), ("depth smeared a little", dict(fat=1.)), ("three times the shrubs", dict(brush=60)), ("smeared a lot", dict(fat=2.)), ("no trunk in the depth", dict(trunks=False)), ("bark gives no depth", dict(bare=14))):
 +            A = _woods(4, **k); say(f"  {name}: {line(A)}; why not {why(A)}; thickness less true {np.percentile([o['thick'] - o['true_in'] for o in A if o.get('shown')] or [0], (10, 50, 90)).round(0).tolist()} in")
 +        return
 +    # 1. THE RULE AT ITS BARS
@@ -412,10 +421,13 @@ index 00000000..ddfcc414
 +    A, B, C = _woods(2), _woods(2, trunks=False), _woods(2, bare=14); assert rule(*votes(A))[0] == "GO" and votes(A)[0] > .8 and rule(*votes(B))[0] == "STOP" and rule(*votes(C))[0] == "STOP", (votes(A), votes(B), votes(C))
 +    assert np.argmax(why(B)) == 1 and np.argmax(why(C)) == 0, (why(B), why(C))
 +    rng = np.random.default_rng(1); OB = np.array([[0, 11, .4, 99]]) * FT; G = [look(c, R, LENS, *PIC, g) for c, R, g in _shots(rng, OB)]; u = OB[0, :2] + [8 * IN, 0]; L, _ = near(G, u, 0.); assert ask(L, u)["shown"] and not ask(L, u, slide=False)["shown"]
++    # A LAYING 2.5 FT OUT is told from a depth with no trunk in it: asked 2 ft off, the one is shown and the other is not
++    T = np.array([[7. * i - 21, 9 + 4 * (i % 2)] for i in range(7)]) * FT; OB = np.c_[T, np.full((7, 2), [.35 * FT, 30])]; F, N = ([o for o in asked([look(c + [2.5 * FT, 0, 0], R, LENS, *PIC, g) for c, R, g in _shots(np.random.default_rng(4), ob)], T, T, lambda u: 0.) if o.get("shown") is False] for ob in (OB, OB[:0]))
++    assert len(F) >= 4 and np.mean([o["aside"] for o in F]) > .7 and len(N) >= 4 and not any(o["aside"] for o in N), [(o["thing"], o["aside"]) for o in F + N]
 +    # 3. A WALL BETWEEN TWO WINDOWS IS NO TRUNK (glass gives no depth); a trunk behind a shrub's whole height is hidden, not unseen
 +    G = [look(c, R, LENS, *PIC, g) for c, R, g in _shots(rng, OB[:0], wall=True)]; P = np.array([[5. * i, 14] for i in range(-4, 5)]) * FT; W = asked(G, P, P, lambda u: 0.); w = [o for o in W if "why_not" not in o]; assert len(w) >= 6 and not any(o["shown"] for o in w), [o.get("shown") for o in W]
 +    G = [look(c, R, LENS, *PIC, g) for c, R, g in _shots(rng, np.array([[0, 16, .4, 99], [0, 9, 5, 99]]) * FT)]; h = asked(G, np.array([[0, 16.]]) * FT, np.zeros((1, 2)), lambda u: 0.)[0]; assert h["hidden"] >= 5 and h["why_not"], h
-+    say(f"  a plain yard {line(A)}; no trunk in the depth {line(B)}; bark with no depth {line(C)}; a wall between windows: none shown of {len(w)} ({time.time() - t0:.0f} s)")
++    say(f"  a plain yard {line(A)}; no trunk in the depth {line(B)}; bark with no depth {line(C)}; a wall between windows: none shown of {len(w)}; laid 2.5 ft out, {sum(o['aside'] for o in F)} of {len(F)} not shown are shown 2 ft off, with no trunk {sum(o['aside'] for o in N)} of {len(N)} ({time.time() - t0:.0f} s)")
 +    # 4. FILES AS THE STORE LEAVES THEM: two walks laid on the map (a turn, a size, a height each), the clean twin and its tie, a tapped walk in its own frame
 +    import tune_clean as TC
 +    with tempfile.TemporaryDirectory() as D:
@@ -440,23 +452,13 @@ index 00000000..ddfcc414
 +
 +
 +def main(a):
++    import argparse
 +    if a[:1] == ["--selftest"]:
 +        return selftest("table" in a)
-+    walks, twin, tapped, i = [], None, None, 2
-+    while a[:1] == ["run"] and i < len(a):
-+        n = {"--walk": 3, "--tapped": 3, "--twin": 2}.get(a[i]); v = a[i + 1:i + 1 + (n or 0)]
-+        if not n or len(v) < n:
-+            raise SystemExit(f"not understood: {a[i]}")
-+        if a[i] == "--walk":
-+            walks.append(v)
-+        elif a[i] == "--twin":
-+            twin = v
-+        else:
-+            tapped = v
-+        i += 1 + n
-+    if not (walks or tapped) or (walks and not twin):
-+        raise SystemExit("trunk_probe.py run <out.json> [--walk <raw> <photos> <grids | ->].. [--twin <clean.npz> <twin-map.json>] [--tapped <raw> <photos> <grids | ->]  |  --selftest [table]")
-+    run(a[1], walks, twin, tapped)
++    p = argparse.ArgumentParser(prog="trunk_probe.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("--walk", nargs=3, action="append", default=[]); p.add_argument("--twin", nargs=2); p.add_argument("--tapped", nargs=3); o = p.parse_args(a)
++    if not (o.walk or o.tapped) or (o.walk and not o.twin):
++        p.error("a --walk with its --twin, or a --tapped, is wanted")
++    run(o.out, o.walk, o.twin, o.tapped)
 +
 +
 +if __name__ == "__main__":
