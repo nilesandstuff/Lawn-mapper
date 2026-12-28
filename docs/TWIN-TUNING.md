@@ -2325,6 +2325,9 @@ Failed by: second lot, marks (more than 1 run in 10); N alone and the first lot,
 WHAT IT SAYS: what little is placed lies in height within 6 in of the lidar's edge at 80%, and on the first lot nothing at all was told on moved walls. So a line it places there is mostly real; it places one in six to one in eight of what the cameras' standing would allow. N, walked for roof edges, gave 3 ft.
 WHAT IT DOES NOT SAY: where the rest are lost. The log has no count of it: no line in the photos, a line in too few of them, "past it" not told, not sure how far out, not borne out, or put aside as another thing's edge. And nobody has seen one of these lines on a real photo. Both are done next, before any other number is tried: the losses counted step by step, and the lines DRAWN ON THE WALKS' OWN PHOTOS on a private page.
 No number of this tool is changed on these lots for a better score; the counting changes nothing it tells.
+THE LOOK, AS BUILT (2026-12-28, BEFORE IT IS RUN on a real photo; word `look=yes`, scan/tools/edges_look.py). Nothing judged changes (made-up walks: same file, same log). Told besides: why held wall is not asked; at which step each foot that could be told is lost, by its best asking and by askings (the fairer for where); and of the lines put aside, how many feet have no edge placed yet, the only ones to gain.
+DRAWN on at most 40 photos a walk, private: /edges.html?walk=<walk>, admin only; the owner may draw a missed edge there (owner-edges.json; no step reads it yet). A line the photo itself does not show is thinner. Made-up, a found eave lies within 1 to 2 px at 80%, of 288 x 640.
+WHAT IT CANNOT SHOW: a good look at a roof over a wall the walks do not hold 6.5 ft tall.
 
 ### 6.83 Tree trunks from the walks: does the phone's depth hold a trunk at all? (written 2026-12-28 BEFORE IT IS BUILT OR RUN; bench task `trunks`, scan/tools/trunk_probe.py; no live step reads it)
 

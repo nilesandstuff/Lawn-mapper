@@ -21,10 +21,10 @@ import { decodeThings, encodeThings } from '../lib/things.js';
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 export const MAX_PART = 16 * 1024 * 1024;      // (8 MB until 2026-12-23: what the owner rubs out of a view of nine million points is one part)
-export const PART = /^(meta|live|end|splat|fixed|inspect|consensus|thermal-notes|thermal-placement|thermal-snap|view|seg|seg-names|mend|trunks|plants|plants-phone|built|start|owner-trunks|onref|mapwalks|planes|tapes)\.json$|^(inspect-points|view-rgb|view-kind|view-dense|view-mended|erased|mapcloud|mapcloud-trial)\.bin$|^(cloud|track|labels|weak|weaklabels)-\d{4}\.bin$|^(keys|feet|pts|near)-\d{4}\.json$|^key-\d{4}\.(jpg|depth|sdepth|rdepth|sem)$|^splat\.splat$|^splat-compare\.jpg$|^mesh\.bin$|^seg-\d{4}\.png$|^segments-[a-z-]{1,40}\.(png|jpg)$|^study-[a-z0-9]{1,24}(\.json|-[a-z0-9-]{1,60}\.(png|jpg))$|^fix\.json$|^fix-\d{4}\.png$|^reference-[a-z0-9]{1,24}(-[a-z0-9]{1,24})?\.(bin|json)$|^erased-reference-[a-z0-9-]{1,49}\.json$/;
+export const PART = /^(meta|live|end|splat|fixed|inspect|consensus|thermal-notes|thermal-placement|thermal-snap|view|seg|seg-names|mend|trunks|plants|plants-phone|built|start|owner-trunks|owner-edges|edgelook-[a-z0-9]{1,24}|onref|mapwalks|planes|tapes)\.json$|^(inspect-points|view-rgb|view-kind|view-dense|view-mended|erased|mapcloud|mapcloud-trial)\.bin$|^(cloud|track|labels|weak|weaklabels)-\d{4}\.bin$|^(keys|feet|pts|near)-\d{4}\.json$|^key-\d{4}\.(jpg|depth|sdepth|rdepth|sem)$|^splat\.splat$|^splat-compare\.jpg$|^mesh\.bin$|^seg-\d{4}\.png$|^segments-[a-z-]{1,40}\.(png|jpg)$|^study-[a-z0-9]{1,24}(\.json|-[a-z0-9-]{1,60}\.(png|jpg))$|^fix\.json$|^fix-\d{4}\.png$|^reference-[a-z0-9]{1,24}(-[a-z0-9]{1,24})?\.(bin|json)$|^erased-reference-[a-z0-9-]{1,49}\.json$/;
 export const WALK = /^[0-9a-zA-Z_-]{1,40}$/;
 const INDEX = 'index/twins.json', INDEX_MS = 30 * 60 * 1000;
-const LISTED = /^(meta|end|view|seg|fix)\.json$|^(study-|segments-|reference-)/;
+const LISTED = /^(meta|end|view|seg|fix)\.json$|^(study-|segments-|reference-|edgelook-)/;
 const TYPES = { json: 'application/json', bin: 'application/octet-stream', jpg: 'image/jpeg', png: 'image/png' };
 export const typeOf = (part) => TYPES[part.split('.').pop()] || 'application/octet-stream';
 export const keyOf = (walk, part) => `twins/${walk}/${part}`;
@@ -66,6 +66,7 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
         if (/\/seg\.json$/.test(o.key)) x.nameable = true;
         if (/\/fix\.json$/.test(o.key)) x.corrected = true;   // the owner has corrected the labeller here (label.html)
         if (/\/view\.json$/.test(o.key)) x.viewable = true; // made ready for the 3D view (cloud.html)
+        if (/\/edgelook-[a-z0-9]+\.json$/.test(o.key)) x.edges = true;   // a tool's roof edges drawn on the photos (edges.html)
         // the walk's video solved together (reference-<made>.bin, scan/tools/video_ref.py): the start page lists them
         const ref = /\/reference-([a-z0-9-]{1,49})\.bin$/.exec(o.key);
         if (ref) (x.references = x.references || []).push({ made: ref[1], bytes: o.size, at: Date.parse(o.uploaded) || 0 });
@@ -84,7 +85,11 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
     if (!part) return json({ error: 'which part?' }, 400);
     const body = await request.arrayBuffer();
     if (body.byteLength > MAX_PART) return json({ error: `a part is at most ${MAX_PART} bytes` }, 413);
-    await env.TWIN.put(keyOf(walk, part), body, { httpMetadata: { contentType: typeOf(part) } });
+    // WRITTEN ONLY OVER WHAT WAS READ, when the page asks (X-If-Version: the X-Version its reading gave, or "none";
+    // edges-view.js): a page left open elsewhere cannot write its old copy over newer work
+    const over = request.headers.get('X-If-Version');
+    const put = await env.TWIN.put(keyOf(walk, part), body, { httpMetadata: { contentType: typeOf(part) }, ...(over ? { onlyIf: over === 'none' ? new Headers({ 'If-None-Match': '*' }) : { etagMatches: over } } : {}) });
+    if (over && !put) return json({ error: 'changed since it was read' }, 412);
     // a part the start page's lists are drawn from: the kept listing is taken away, to be made again when asked
     if (LISTED.test(part)) await env.TWIN.delete(INDEX).catch(() => {});
     // dev only: a thermal walk's placement says which map it is of (thermal.js keeps that, for the water map)
@@ -102,7 +107,7 @@ export async function twin(request, env, url, { isAdmin, noteThermal = null, not
       // EVERY WALK TOGETHER (mapcloud.bin, together.html): asked for with the map's update time in its address, so kept a
       // week; its length said, so the page can show how far it has got
       if (part === 'mapcloud.bin' || part === 'mapcloud-trial.bin') return new Response(o.body, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(o.size), 'Cache-Control': 'private, max-age=604800' } });
-      return new Response(o.body, { headers: { 'Content-Type': typeOf(part), 'Cache-Control': /^(view|erased|seg|study|judged|live|meta|mend|trunks|plants|built|owner-|fix|tapes)/.test(part) ? 'private, no-store' : 'private, max-age=3600' } });
+      return new Response(o.body, { headers: { 'Content-Type': typeOf(part), 'Cache-Control': /^(view|erased|seg|study|judged|live|meta|mend|trunks|plants|built|owner-|edgelook-|fix|tapes)/.test(part) ? 'private, no-store' : 'private, max-age=3600', ...(o.etag ? { 'X-Version': o.etag } : {}) } });
     }
     const parts = [];
     let cursor;

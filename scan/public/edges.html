@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roof edges on the photos</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.35 system-ui, sans-serif; background: #0b1220; color: #e2e8f0; }
+  main { max-width: 900px; margin: 0 auto; padding: 6px 8px 16px; }
+  a { color: #7dd3fc; }
+  [hidden] { display: none !important; }
+  .top { margin: 0 0 5px; min-height: 28px; font-size: .92rem; display: flex; gap: 8px 10px; align-items: center; }
+  .top a { white-space: nowrap; }
+  #tools { display: flex; gap: 6px; }
+  #tools button { padding: 6px 10px; font-size: .88rem; white-space: nowrap; }
+  #stage { position: relative; width: 100%; height: 64vh; height: max(300px, 100svh - 226px); border-radius: 10px; overflow: hidden; background: #05080f; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #stage-say { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 12px; border-radius: 8px; background: #000a; text-align: center; pointer-events: none; }
+  #none { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: #000c; border: 1px solid #94a3b8; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  #hide { position: absolute; right: 8px; top: 8px; padding: 8px 10px; font-size: .88rem; background: #000b; border-color: #64748b; }
+  #more { padding: 2px 8px; font-size: .84rem; border-radius: 999px; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+  button { font: inherit; padding: 9px 11px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; touch-action: manipulation; }
+  button:disabled { opacity: .4; }
+  button.on { background: #0369a1; border-color: #38bdf8; }
+  button.go { background: #14532d; border-color: #22c55e; }
+  #look-row { gap: 5px; }
+  #look-row button { padding: 10px 6px; font-size: .9rem; white-space: nowrap; }
+  #look-row #prev, #look-row #next { min-width: 42px; font-size: 1.1rem; padding: 7px 6px; }
+  #look-row #draw { flex: 1 1 0; min-width: 0; }
+  @media (max-width: 379px) { #look-row #draw { white-space: normal; padding: 3px 4px; line-height: 1.2; } }
+  #which { white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 2.5em; text-align: center; }
+  #say { min-height: 4.05em; font-size: .93rem; margin: 4px 2px; }
+  #say b { color: #fff; }
+  #legend { display: flex; flex-wrap: wrap; gap: 5px; }
+  #legend button { display: inline-flex; align-items: center; gap: 5px; padding: 7px 7px; font-size: .82rem; white-space: nowrap; }
+  #legend button[aria-pressed=false] { background: #0b1220; color: #94a3b8; }
+  #legend button[aria-pressed=false] svg { opacity: .35; }
+  #legend button.zero { border-style: dashed; }
+  .dim { color: #94a3b8; font-size: .86rem; }
+  #saved { margin: 2px 2px 6px; }
+  #saved:empty { display: none; }
+  #saved.bad { color: #fca5a5; }
+  details { margin: 10px 0; } summary { cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <p class="top"><a href="/">&larr; Yard AR</a> <strong id="title">Roof edges on the photos</strong> <span id="tools" hidden></span></p>
+  <div id="stage"><canvas id="pic" aria-label="The photo with the lines drawn over it"></canvas><div id="stage-say">Reading…</div><div id="none" hidden>Nothing found here</div><button type="button" id="hide" aria-pressed="false" hidden>Hide lines</button></div>
+  <!-- the buttons right under the picture: no scrolling between them and it -->
+  <div class="row" id="look-row">
+    <button type="button" id="prev" aria-label="The photo before" disabled>&larr;</button>
+    <span id="which"></span>
+    <button type="button" id="next" aria-label="The next photo" disabled>&rarr;</button>
+    <button type="button" id="fill" aria-pressed="false" disabled>Bigger</button>
+    <button type="button" id="draw" disabled>Draw a missed edge</button>
+  </div>
+  <div class="row" id="draw-row" hidden>
+    <button type="button" id="done" class="go" disabled>Done</button>
+    <button type="button" id="undo-point" disabled>Undo</button>
+    <button type="button" id="stop">Stop, keep nothing</button>
+  </div>
+  <div id="say"></div>
+  <p class="dim" id="saved" role="status"></p>
+  <div class="row" id="mine-row" hidden>
+    <button type="button" id="undo-edge" hidden>Undo the edge you just drew</button>
+    <button type="button" id="take" hidden>Take this edge of yours away</button>
+  </div>
+  <div id="legend"></div>
+  <details>
+    <summary>What this page shows</summary>
+    <p id="tool-say"></p>
+    <p>Each line is something the tool saw. A long edge comes in short pieces, and each is judged by itself. A thinner, half see-through line is one that this photo does not show: other photos do, and it is drawn where it should be. "Hide lines" shows the photo by itself. Nothing here has to be done. If a roof edge is plain to you and has no line on it, "Draw a missed edge" lets you mark it: tap along the edge, then Done. It saves by itself.</p>
+    <p>Pinch to zoom, drag to move, swipe sideways for the next photo, tap a line to read about it (tap again for one under it). The buttons with a coloured line switch each kind on and off:</p>
+    <ul id="key" style="padding-left:1.1rem"></ul>
+    <p class="dim" id="run-say"></p>
+    <p class="dim"><a id="twin-link" href="/twin.html">This walk's twin and studies</a></p>
+  </details>
+</main>
+<script type="module" src="/edges-view.js"></script>
+</body>
+</html>
