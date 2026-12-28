@@ -105,3 +105,7 @@ read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to 
 08:33 UTC 12-28: edges step A STOPPED both lots, cause told (6.82 closed, pushed). N unused by it. Next: tr2/tr1.
 08:45 UTC 12-28: workflow wf_bc26c5a3-ccf (trunks: design + real-photo probe; becomes TWIN-TUNING 6.83) running, scratch /tmp/claude-0/s/403355641628/scratchpad/trunk. After: write 6.83, build the probe small, run it on old walks. N not to be used.
 09:10 UTC: 6.83 pushed; building trunk_probe.py by workflow in /tmp/claude-0/s/403355641628/scratchpad/wt4 (spec /tmp/claude-0/s/403355641628/scratchpad/trunk/spec.md, builder.md)
+09:19 UTC: OWNER SAYS ROOF EDGES NOT EXPLORED RIGHTLY; closing taken back; step B running: eb2 (six with N) edges eb2 = 52264625776, eb1 edges eb1 = 52264694411. Next whatever it says: wall-free edge finding, underside's edge, depth step; and show found edges ON THE PHOTOS to the owner on a private page.
+09:21 UTC: workflow roof-edge-from-undersides building eave_edges.py (6.84) in /tmp/claude-0/s/403355641628/scratchpad/wt3; trunks probe in /tmp/claude-0/s/403355641628/scratchpad/wt4
+09:27 UTC: step B read & recorded (both FAIL, too little found). Next: workflow look (wt5): funnel of losses in edges.py + private page drawing lines on photos
+09:27 UTC: workflow w6ex619tt (wf_ddb9cf31-f8f) building look=yes + scan/public/edges.html in wt5
