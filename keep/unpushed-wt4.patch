@@ -695,7 +695,7 @@ index 00000000..63c9ff3c
 +    main(sys.argv[1:])
 diff --git a/scan/tools/trunk_vote.py b/scan/tools/trunk_vote.py
 new file mode 100644
-index 00000000..eeab62a6
+index 00000000..b6f93d17
 --- /dev/null
 +++ b/scan/tools/trunk_vote.py
 @@ -0,0 +1,338 @@
@@ -944,7 +944,7 @@ index 00000000..eeab62a6
 +
 +
 +def seek(j):
-+    """The places of a set of walks, strongest first, all out to 45 ft -> [dict(at, r, score, photos, held, spells, walks, axis in, hits: (spell, x, y, score), use: (spell, photo, stripe))], and which place each stripe is spoken for by (by spell). No spell goes back with it: each has its photos and their names, and nineteen votes of them are over 1 GB"""
++    """The places of a set of walks, strongest first, all out to 45 ft -> [dict(at, r, score, photos, held, spells, walks, axis in, hits: (spell, x, y, score), use: (spell, photo, stripe))], and which place each stripe is spoken for by (by spell). No spell goes back with it: each has its photos and their names, some 40 MB a vote at a real size"""
 +    how, walks = j; S, E, wh = [], [], []
 +    for w in walks:
 +        a, b = _G["S"][how, w]; S += a; E += b; wh += [w] * len(a)

@@ -1,0 +1,128 @@
+diff --git a/package.json b/package.json
+index 26910bdc..58c6d109 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+   "scripts": {
+     "dev": "wrangler dev",
+     "deploy": "wrangler deploy",
+-    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/keyframe.test.js",
++    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/py311.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/keyframe.test.js",
+     "test:area": "node tools/area.test.js",
+     "test:mask": "node tools/mask.test.js",
+     "test:edges": "node tools/edges.test.js",
+diff --git a/scan/tools/edges.py b/scan/tools/edges.py
+index 8b07cff8..3171c3ea 100644
+--- a/scan/tools/edges.py
++++ b/scan/tools/edges.py
+@@ -584,7 +584,8 @@ def judge_a(A, walls, say=print):
+     both = np.array(both).reshape(-1, 2); m = np.median(both, 0) if len(both) else np.array([np.nan, np.nan]); lens = "longer" if m[1] < .9 * m[0] else "bend"
+     say(f"THE LENS: what is left on the unused part after truing, the same {len(both):,} photos: the phone's length with a bend of +0.050 {m[0]:.2f} in, a straight lens 2% longer {m[1]:.2f} in: {'the bend' if lens == 'bend' else 'the longer lens'} is kept (within a tenth, the bend). FOR STEP B ON THIS LOT: lens={lens}.")
+     S = A[lens]; n = len(S); sets = isinstance(walls, (set, frozenset)); own = lambda Q: len({q["wall"] for q in Q} & walls) if sets else walls; ones = lambda Q: sum(q["wall"] in walls for q in Q) if sets else len(Q); before, after = (np.array([v for s in S for v in s[k]]) for k in ("before", "after")); wr = np.array([(b, w) for s in S for b, w in zip(s["before"], s["wrong"]) if w is not None]).reshape(-1, 2); judged = [s for s in S if s["at"]]; walls_, sure = own(S), own(judged); six = sum(s["trued"] >= 6 for s in S); ratio = [med(s["after"]) / max(med(s["before"]), 1e-9) for s in judged]; worse = sum(med(s["after"]) > med(s["before"]) for s in judged)
+-    say(f"STEP A: {n} askings (a building's wall, 8 photos or more that show 4 sq ft of it) on {walls_} walls{f", {n - ones(S)} of them on a second line of a wall held already" if ones(S) < n else ""}. Photos trued on the lower part: {sum(s['trued'] for s in S):,} of {sum(s['n'] for s in S):,}, 6 or more in {six} askings. THE UPPER PART, WHICH THE TRUING NEVER SAW, {len(before):,} photos judged in {len(judged)} askings on {sure} walls ({med([len(s['at']) for s in judged]):.0f} in the middle one), off the others there by {cuts(before)} in before and {cuts(after)} after (50 / 80%); the middle asking's middle {med(ratio):.2f} of what it was; made worse in {worse} of {len(judged)} askings; the same turns dealt to the wrong photos: {cuts(wr[:, 0])} -> {cuts(wr[:, 1])} in.")
++    again = f", {n - ones(S)} of them on a second line of a wall held already" if ones(S) < n else ""        # (by itself, and not in the line below: S4 runs Python 3.11, which takes no quotes within the same quotes)
++    say(f"STEP A: {n} askings (a building's wall, 8 photos or more that show 4 sq ft of it) on {walls_} walls{again}. Photos trued on the lower part: {sum(s['trued'] for s in S):,} of {sum(s['n'] for s in S):,}, 6 or more in {six} askings. THE UPPER PART, WHICH THE TRUING NEVER SAW, {len(before):,} photos judged in {len(judged)} askings on {sure} walls ({med([len(s['at']) for s in judged]):.0f} in the middle one), off the others there by {cuts(before)} in before and {cuts(after)} after (50 / 80%); the middle asking's middle {med(ratio):.2f} of what it was; made worse in {worse} of {len(judged)} askings; the same turns dealt to the wrong photos: {cuts(wr[:, 0])} -> {cuts(wr[:, 1])} in.")
+     say("   (The judge flatters: half off it was made-up some three tenths off at a roof's edge. The bar is a half.)")
+     few = "6 photos trued in under half of the askings"
+     if ones(S) < 10 or walls_ < 5:
+diff --git a/scan/tools/match_trial.py b/scan/tools/match_trial.py
+index 6a9f88b4..50398f8f 100644
+--- a/scan/tools/match_trial.py
++++ b/scan/tools/match_trial.py
+@@ -338,7 +338,8 @@ def rule(c, say=say):
+ 
+     def bar(n, v, what):
+         out.append((n, v)); say(f"    {n}. {what}: {word(v)}")
+-    x, most = sum(c["x"]), None if c["sift"] is None else max(BAR["fooled"], c["sift"]); bar(1, False if most is not None and x > most else None if most is None or not c["xfull"] or not ok or x + c["lack"][1] > most else True, f"NOT FOOLED: ties in pairs that cannot be of one place: {c['x'][0]} of {c['nx'][0]:,} compared with the other lot, {c['x'][1]} of {c['nx'][1]:,} of this lot 100 ft or more apart{f' ({c['lack'][0]:,} more had a photo without marks, {c['lack'][1]:,} failed)' if sum(c['lack']) else ''}; asked: {'not known, SIFT was not asked them all' if most is None else f'{most} at most in all'}")
++    more = f" ({c['lack'][0]:,} more had a photo without marks, {c['lack'][1]:,} failed)" if sum(c["lack"]) else ""        # (apart: Python 3.11, S4's, takes no quotes within the same quotes)
++    x, most = sum(c["x"]), None if c["sift"] is None else max(BAR["fooled"], c["sift"]); bar(1, False if most is not None and x > most else None if most is None or not c["xfull"] or not ok or x + c["lack"][1] > most else True, f"NOT FOOLED: ties in pairs that cannot be of one place: {c['x'][0]} of {c['nx'][0]:,} compared with the other lot, {c['x'][1]} of {c['nx'][1]:,} of this lot 100 ft or more apart{more}; asked: {'not known, SIFT was not asked them all' if most is None else f'{most} at most in all'}")
+     n, r = c["u"]; bar(2, None if not c["ufull"] or not c["looks"] or not ok or n < BAR["ties"] else r >= BAR["true"] * n, f"TRUE: {r} of its {n} ties of the untied spots within {TS.TOL * FT:.0f} ft of the control's place{f' ({100 * r / n:.0f}%)' if n else ''}; asked: 90%, of {BAR['ties']} ties or more")
+     n, r, off = c["t"]; bar(3, None if not c["tfull"] or not ok else bool(r >= BAR["tied"] * n and off <= BAR["off"]), f"NOT WORSE WHERE SIFT WORKS: {r} of {n} tied{f' ({100 * r / n:.0f}%)' if n else ''}, asked: 80%; the middle one {'none' if not math.isfinite(off) else format(off, '.1f') + ' in'} from SIFT's place, asked: {BAR['off']:.0f} at most")
+     n, r = c["spots"]; bar(4, None if not c["ufull"] or not c["looks"] or not ok or not n else bool(r >= BAR["gained"] * n and c["reach"][1] >= BAR["reach"]), f"WORTH IT: {r} of {n} untied spots that are not ALONE get a tie{f' ({100 * r / n:.0f}%)' if n else ''}, asked: 25%; within {PP.REACH * FT:.0f} ft walked of a tie {c['reach'][0]:.0f}% of the walking before and {c['reach'][1]:.0f}% after, asked: {BAR['reach']:.0f}{'' if not c['own'] else ' (SIFT itself, asked the same pairs: {} spots and {:.0f}%; {} of these it does not gain)'.format(*c['own'])}")
+diff --git a/tools/py311.py b/tools/py311.py
+new file mode 100644
+index 00000000..3b180114
+--- /dev/null
++++ b/tools/py311.py
+@@ -0,0 +1,43 @@
++"""Which Python files of the live update (S4 runs Python 3.11) would only parse on 3.12 or later: a string inside an f-string's braces that uses the f-string's own quotes, a backslash or a comment in there.
++  python3 tools/py311.py <file> ..    names each place and fails when there is one. On 3.11 or older the parser itself says it; on 3.12 and later the tokens are read"""
++import ast
++import io
++import sys
++import tokenize
++
++
++def faults(src):
++    if sys.version_info < (3, 12):
++        try:
++            ast.parse(src); return []
++        except SyntaxError as e:
++            return [(e.lineno, e.msg)]
++    ast.parse(src); out, stack = [], []; quote = lambda s: s.lstrip("rRbBuUfF")  # noqa: E731
++    for t in tokenize.generate_tokens(io.StringIO(src).readline):
++        if t.type == tokenize.FSTRING_START:
++            q = quote(t.string)
++            if stack and q[0] == stack[-1][0] and len(q) >= len(stack[-1]):
++                out.append((t.start[0], "an f-string in an f-string of the same quotes"))
++            if any(len(s) == 1 and q[0] == s for s in stack[:-1]):
++                out.append((t.start[0], "an f-string in an f-string of the same quotes"))
++            stack.append(q)
++        elif t.type == tokenize.FSTRING_END:
++            stack.pop()
++        elif stack and t.type == tokenize.STRING:
++            s = quote(t.string)
++            if any(q[0] in s if len(q) == 1 else q in s for q in stack):
++                out.append((t.start[0], "a string in an f-string's braces with its own quotes"))
++            if "\\" in s:
++                out.append((t.start[0], "a backslash in an f-string's braces"))
++        elif stack and t.type == tokenize.COMMENT:
++            out.append((t.start[0], "a comment in an f-string's braces"))
++        elif len(stack) and t.type in (tokenize.NL, tokenize.NEWLINE) and len(stack[-1]) == 1:
++            out.append((t.start[0], "an f-string's braces over two lines"))
++    return out
++
++
++if __name__ == "__main__":
++    bad = [(f, n, w) for f in sys.argv[1:] for n, w in faults(open(f, encoding="utf-8").read())]
++    for f, n, w in bad:
++        print(f"{f}:{n}: {w}")
++    sys.exit(1 if bad else 0)
+diff --git a/tools/py311.test.js b/tools/py311.test.js
+new file mode 100644
+index 00000000..00cb646c
+--- /dev/null
++++ b/tools/py311.test.js
+@@ -0,0 +1,32 @@
++/**
++ * The live map update (S4) runs Python 3.11 and the bench (S12) 3.12: a file that only the newer one can read passes every bench run and then stops the update's step,
++ * as the roof edges' did on 2026-12-28. So every Python file the update can come to, by name in its workflow or its shell or by import from one of those, is read by
++ * tools/py311.py. With an older python3 here the parser itself says it. node tools/py311.test.js
++ */
++import { readFileSync, existsSync } from 'node:fs';
++import { spawnSync } from 'node:child_process';
++import { fileURLToPath } from 'node:url';
++import { dirname, join } from 'node:path';
++
++const root = join(dirname(fileURLToPath(import.meta.url)), '..'), T = 'scan/tools', text = (f) => readFileSync(join(root, f), 'utf8');
++const yml = text('.github/workflows/scan-after-walk.yml');
++const v = /python-version: '([\d.]+)'/.exec(yml)?.[1];
++if (v !== '3.11') throw new Error(`S4 runs Python ${v} now, and this test holds its files to 3.11: set it to the new one`);
++const named = (s) => [...s.matchAll(/scan\/tools\/([\w-]+\.(?:py|sh))/g)].map((m) => m[1]), seen = new Set(), todo = named(yml);
++while (todo.length) {
++  const f = todo.pop(); if (seen.has(f) || !existsSync(join(root, T, f))) continue; seen.add(f); const s = text(join(T, f));
++  todo.push(...named(s)); if (!f.endsWith('.py')) continue;
++  for (const m of s.matchAll(/^\s*(?:import|from)\s+([\w, ]+)/gm)) for (const n of m[1].split(/,| as \w+| import .*/)) if (/^\w+$/.test(n.trim())) todo.push(`${n.trim()}.py`);
++}
++const files = [...seen].filter((f) => f.endsWith('.py')).map((f) => join(T, f));
++for (const must of ['eave_carry.py', 'edges.py', 'walk_graph.py', 'surfaces.py']) if (!seen.has(must)) throw new Error(`the update's own ${must} was not come to: this test has lost its way`);
++const run = (args, input) => spawnSync('python3', ['-I', ...args], { cwd: root, input, encoding: 'utf8' });
++if (run(['--version']).error) { console.log('py311: no python3 here, not asked'); process.exit(0); }
++// (that it can tell: three faults and what is none)
++const say = run(['-c', `import sys; sys.path.insert(0, 'tools'); import py311 as P
++for bad in ('f"{f"a"}"', 'f"{d["a"]}"', "f'{chr(10).join(x[\\'a\\'])}'"): assert P.faults(bad), bad
++for good in ('f"{f\\'a\\'}"', 'f"{d[\\'a\\']}{{}}"', '"a" + f"{1:>{2}}"', 'f"""{d["a"]}"""'): assert not P.faults(good), good`]);
++if (say.status) throw new Error(`tools/py311.py does not tell them: ${say.stderr}`);
++const r = run(['tools/py311.py', ...files]);
++if (r.status) throw new Error(`Python 3.11 cannot read these, and the live update runs it:\n${r.stdout}${r.stderr}`);
++console.log(`py311: ${files.length} Python files of the live update can be read by 3.11: ok`);
