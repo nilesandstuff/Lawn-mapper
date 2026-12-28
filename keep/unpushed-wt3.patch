@@ -11,7 +11,7 @@ index 9d45d4cc..1ed21f52 100644
  #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. [arms=aliked+xfeat+disk] [minutes=<n>] [selftest=yes]
  #   live     the walks as the LIVE MAP has them, kept as graph-<run>.tar (no laying run): words depth=yes also keeps their mended depth for the bench, of a walk that has none here yet
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index 3b86c918..da3ee6da 100644
+index 3b86c918..b7515c8a 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -26,6 +26,7 @@ THE WORD xfeat (the bench alone; OFF; docs/TWIN-TUNING.md 6.79, its rule written
@@ -149,7 +149,7 @@ index 3b86c918..da3ee6da 100644
      if beside:
          beside = MT.Beside(beside, W, K, lambda: minutes * 60 - (time.time() - t0), say); say(f"BESIDE SIFT, WHERE A PLACE HAS BEEN NAMED AND SIFT MADE NOTHING OF A PAIR (the word xfeat, docs/TWIN-TUNING.md 6.79): {beside.arm.name}. All the pairs of such a place are asked, not {SL.AT_PLACE:,}.")
 +    if other_place:
-+        say("ANOTHER PLACE IS ONE THAT IS STILL ANOTHER WHEN IT HAS BEEN MADE GOOD (the word trueother, docs/TWIN-TUNING.md 6.81): asked in every vote of this run. And of each stretch the vote put down that has no place, in whole or in part, a line says which step took it out.")
++        say("ANOTHER PLACE IS ONE THAT IS STILL ANOTHER WHEN IT HAS BEEN MADE GOOD (the word trueother, docs/TWIN-TUNING.md 6.81), or that is one where its ties themselves are: asked in every vote of this run. And of each stretch the vote put down that has no place, in whole or in part, a line says which step took it out.")
      rows = []; marked = {x: sum(m is not None for m in L[at[x]]) for x in [*ids, *far]}; say("  photos with marks: " + ", ".join(f"{x} {n}" for x, n in marked.items()) + ".")
      say(f"EACH WALK LOOKED FOR AS IF IT WERE LOST, among the others where the control has them: {len(ids)} walks, {len(where)} with a place by the control; {len(far)} walks of another lot asked of this one. {sum(len(x['t']) for x in W):,} photos, {time.time() - t0:.0f} s.")
      for x in [x for x in [*ids, *far] if not only or x in only]:
@@ -197,10 +197,44 @@ index 3b86c918..da3ee6da 100644
      WORD, REACH = in_use; print("photo_place: ok"); return 0
  
 diff --git a/scan/tools/second_look.py b/scan/tools/second_look.py
-index f6eb915a..a887dfcd 100644
+index f6eb915a..ff6e2a52 100644
 --- a/scan/tools/second_look.py
 +++ b/scan/tools/second_look.py
-@@ -588,7 +588,8 @@ def selftest():
+@@ -34,7 +34,7 @@ import trail_start as TS  # noqa: E402  (first: it holds numpy to one thread a p
+ import numpy as np  # noqa: E402
+ import photo_ties as PT  # noqa: E402
+ 
+-spin, wrap, FT = TS.spin, TS.wrap, TS.FT
++spin, wrap, FT, minds = TS.spin, TS.wrap, TS.FT, TS.minds
+ FRESH, FRESH_SPELLS = 3, 2                      # so many bunches of photos asked at the place itself, from so many spells of 10 s of its own
+ STRICT = 6                                      # (it and FRESH are cautious guesses: on 16 made-up yards from 4 to 12 bunches, 0 to 5 fresh, all came out the same.) Bunches in all, where there is no trail that says the same, or it hangs on the second look alone (else trail_start.py's BUNCHES)
+ TWO, WIDE = 9.14, 13.7                          # m, 30 and 45 ft: two places so far apart must each hold two bunches; the wider where STRICT is asked. (One like thing, all its ties wrong alike, 60 made-up ones of a width: 20 ft through 34 passed at the vote's own 15 ft, none at 30; 39 ft through 33 at 30, none at 45; 59 ft through 33 at 45)
+@@ -46,7 +46,6 @@ BACK = 2                                        # so many of those that stand ar
+ # (THE SIX BELOW WERE ADDED THE SAME DAY, after two who tried to break it had: each on made-up yards, the measuring is in docs/TWIN-TUNING.md 6.72 b)
+ OUT_M, OUT_DEG = 2 * TS.HACC, 2 * TS.YAW         # 66 ft, 40 degrees: farther from its own trail than this and neither is taken. (The readings used are those the phone says are sure to 33 ft and 20 degrees or better, two times in three; twice that is
+                                                 # ninety-nine in a hundred of ONE reading, and a trail is ten at the least. A walk of another lot 300 ft away with one like thing 59 ft through had been taken, its trail "outvoted")
+-MIND, APART = .5, .76                           # m: 20 in and 2.5 ft, see minds
+ TURNED_EASY = 4.                                # degrees: the bar on turn where the walk's own trail bears the place out
+ RISE = .61                                      # m, 2 ft: a tie's spot stands so much higher or lower than one placing of the stretch allows
+ LEAN = .25                                      # what all other walks together must bear out of a place, or it hangs on one
+@@ -85,16 +84,6 @@ def trails(P, S, V, q, d):
+     return out
+ 
+ 
+-def minds(e, bunch):
+-    """TWO PLACES INSIDE THE ONE THE VOTE GAVE (2026-12-26). A tie agrees within 4 ft, so what a thing moved 3 to 4.6 ft says and what stood still says are counted as one mind, and the place lies on either or between.
+-    e: how far each tie has its spot from where the place has it (n,2). Each bunch one say, in a circle MIND: the fullest, and the fullest of what lies APART from it. A path that bends strews them, and seldom so -> bunches of the one, of the other, m apart"""
+-    u = np.unique(bunch); r = np.array([np.median(e[bunch == x], 0) for x in u]).reshape(-1, 2)
+-    if len(r) < 2:
+-        return len(r), 0, 0.
+-    D = np.linalg.norm(r[:, None] - r[None], axis=2) < MIND; c = np.median(r[D[D.sum(1).argmax()]], 0); one = np.linalg.norm(r - c, axis=1) < MIND; two = D & ~one & (np.linalg.norm(r - c, axis=1) >= APART)[:, None]; k = int(two.sum(1).argmax()); n = int(two[k].sum())
+-    return int(one.sum()), n, float(np.linalg.norm(np.median(r[two[k]], 0) - c)) if n else 0.
+-
+-
+ def leapt(P, p, M, at):
+     """WHERE THE PHONE WOULD HAVE GONE WHILE IT WAS LOST: from the end of the stretch before (or to the beginning of the one after) that stands -> m beyond what a walker does in that time, or 0"""
+     first, walk, _ = TS.numbered(P); W = P[walk[p]]; far = 0.
+@@ -588,7 +577,8 @@ def selftest():
          print(f"  5. two walks that stand, asked as if they did not, came back where they stand (2); with one put 5 ft wrong it is said; {sec()}", flush=True)
      # 6. THE LAYING FROM THERE (walk_graph.py by_vote). Most of the upright things taken away, as on the real lots, the usual stiff solve: without the word it stands down, with it the walks are laid, nearer the truth; half of what a walk saw 4 ft along: stands down; one walk of the map not there by the vote: as without the word, to the last figure. Then paths that bend as
      # the first lot's do, the usual loose solve: what is not sure is put down with the rest, and says so by its file
@@ -210,7 +244,7 @@ index f6eb915a..a887dfcd 100644
  
      def bare(*a, **k):
          x = real(*a, **k); S = x["S"]; m = ~S["up"] | (np.random.default_rng(4).uniform(size=len(S["t"])) < few); return dict(x, S={n: v[m] for n, v in S.items()})
-@@ -599,7 +600,7 @@ def selftest():
+@@ -599,7 +589,7 @@ def selftest():
              os.makedirs(f"{D}/plan-{name}/{x}"); open(f"{D}/plan-{name}/{x}/onref.json", "w").write(open(f"{g}/graph-{x}.json").read())
          o = {x: TS.load(f"{g}/graph-{x}.json") for x in on}; G = TS.judge(D, "was", ["placed", name], Y.six, say=quiet); return TS.load(f"{g}/graph.json"), o, G["placed"]["off"], G[name]["off"], G[name]["wrong"]
      try:
@@ -219,7 +253,7 @@ index f6eb915a..a887dfcd 100644
          for what, few, knobs, yard in (("down", .12, dict(bend=3., wander=.4, turn=.1), (1., (502, 402, 1201, 1202, 1203, 1206, 1207, 1208))), ("part", 1., dict(bend=0., wander=.65, turn=.14), (2.5,))):
              with tempfile.TemporaryDirectory() as D:
                  Y = TS._yard(D, *yard); [TS.blind(d) for d in Y.raw]; TS.start(f"{D}/plan-trail", f"{D}/frame.json", Y.raw, say=quiet); TS.place(f"{D}/plan-placed", f"{D}/plan-trail", [Y.found("trail", 10, 40, 99, .10)], Y.raw, say=quiet)
-@@ -612,7 +613,7 @@ def selftest():
+@@ -612,7 +602,7 @@ def selftest():
                  q = f"{D}/raw-{on[0]}/onref.json"; o = TS.load(q); json.dump(dict(o, by="corners"), open(q, "w")); (fa, oa, *_), (fb, ob, *_) = (lay(D, Y, on, w, F, n) for w, n in (("", "mixa"), ("secondlook", "mixb"))); [f.pop("seconds", None) for f in (fa, fb)]; assert fa == fb and oa == ob  # noqa: E702
                  print(f"  6. {TS.pct_(p)} in off by the vote; without the word the laying stands down, with it {TS.pct_(a1)}; half of what one walk saw 4 ft along: stands down; one walk not there by the vote: the word changes nothing; {sec()}", flush=True)
      finally:
@@ -229,10 +263,18 @@ index f6eb915a..a887dfcd 100644
  
  
 diff --git a/scan/tools/trail_start.py b/scan/tools/trail_start.py
-index bc5e6dde..7d6c3e87 100644
+index bc5e6dde..7961b24b 100644
 --- a/scan/tools/trail_start.py
 +++ b/scan/tools/trail_start.py
-@@ -245,25 +245,61 @@ def agrees(P, X, q, th, d, more=0., turn=1.):
+@@ -58,6 +58,7 @@ TOL, TURN = 1.2, 7.                             # m, degrees: a tie agrees with
+ BUNCHES, SPELLS, THING = 4, 3, 4.5              # so many bunches (10 s of one walk with 10 s of another) from so many spells of its own, over more than one thing 15 ft wide
+ AGAINST = 2.                                    # m: and it speaks against one from so far off (or twice the turn)
+ OTHER = .5                                      # another place, 6 ft or 12 degrees off, may have less than this share of the winner's bunches
++MIND, APART = .5, .76                           # m: 20 in and 2.5 ft, see minds
+ NEAR_KEPT = 1.                                  # m: a tie so near one of the control's kept-back ones, in one walk's own session, is kept back here too. (On made-up walks: a quarter
+                                                 # of the ties, as its tiles take, and as far from the nearest tie the laying does see, 5 to 6 ft in the middle; 2.75 m, half a tile, took over half)
+ WRONG, ENOUGH = .914, 60                        # m: a walk's middle this far off is a walk laid wrong; so many kept-back ties, or nothing is told by them
+@@ -245,25 +246,69 @@ def agrees(P, X, q, th, d, more=0., turn=1.):
      return (np.linalg.norm(spin(P, th) + d - X, axis=1) < TOL + more) & (np.abs(np.degrees(wrap(q - th))) < TURN * turn)
  
  
@@ -241,12 +283,22 @@ index bc5e6dde..7d6c3e87 100644
 +    return w in re.split(r"[\s,]+", os.environ.get("TUNE_NEW", "")) and w not in re.split(r"[\s,]+", os.environ.get("TUNE_OLD", ""))
 +
 +
++def minds(e, bunch):
++    """TWO PLACES INSIDE THE ONE THE VOTE GAVE (2026-12-26). A tie agrees within 4 ft, so what a thing moved 3 to 4.6 ft says and what stood still says are counted as one mind, and the place lies on either or between.
++    e: how far each tie has its spot from where the place has it (n,2). Each bunch one say, in a circle MIND: the fullest, and the fullest of what lies APART from it. A path that bends strews them, and seldom so -> bunches of the one, of the other, m apart"""
++    u = np.unique(bunch); r = np.array([np.median(e[bunch == x], 0) for x in u]).reshape(-1, 2)
++    if len(r) < 2:
++        return len(r), 0, 0.
++    D = np.linalg.norm(r[:, None] - r[None], axis=2) < MIND; c = np.median(r[D[D.sum(1).argmax()]], 0); one = np.linalg.norm(r - c, axis=1) < MIND; two = D & ~one & (np.linalg.norm(r - c, axis=1) >= APART)[:, None]; k = int(two.sum(1).argmax()); n = int(two[k].sum())
++    return int(one.sum()), n, float(np.linalg.norm(np.median(r[two[k]], 0) - c)) if n else 0.
++
++
  def vote(s):
      """Where a stretch's ties put it as a whole: every one of them is a whole placing, and the one most BUNCHES speak for is taken, made better on all that do,
 -    and asked again. -> dict(M, n bunches for it, why refused or "")"""
 +    and asked again. -> dict(M, n bunches for it, why refused or "")
 +    THE WORD trueother (TUNE_NEW, OFF; 2026-12-28, docs/TWIN-TUNING.md 6.81): another place is one that is STILL another when it has been made better as this one was. A right tie far from the stretch's middle, its own turn 2 degrees out, swings that middle past the 6 ft by itself, and
-+    counted as a rival with nearly every bunch of the place's own: the more right ties, the surer the refusal. The word is asked only of what would be refused so, and only frees: what was taken without it is taken with it, to the last figure"""
++    counted as a rival with nearly every bunch of the place's own: the more right ties, the surer the refusal. The word is asked only of what would be refused so, and only frees: what was taken without it is taken with it, to the last figure. Its three questions are in others()"""
      P, X, q, bunch, spell = s; u, j = np.unique(bunch, return_inverse=True); j = j.ravel(); n = len(u); every = np.arange(len(P)) if len(P) < 800 else np.linspace(0, len(P) - 1, 800).astype(int); D = X[every] - np.stack([spin(P[i], q[i]) for i in every]); got = np.zeros(len(every), int)
      for k, i in enumerate(every):
          # (a tie's own turn is a degree or three out: what lies far from it is allowed what that comes to)
@@ -260,35 +312,34 @@ index bc5e6dde..7d6c3e87 100644
 -        if np.ptp(P[m], axis=0).max() < 1.:                  # (all at one spot: the points do not say how it is turned, the ties themselves do)
 -            th = middle_turn(q[m], w); d = np.median(X[m] - spin(P[m], th), 0)
 -        m = agrees(P, X, q, th, d)
-+    b, been = int(got.argmax()), {}
+-    k = len(np.unique(j[m])); mid = P.mean(0); far = (np.linalg.norm(np.stack([spin(mid, q[i]) for i in every]) + D - spin(mid, th) - d, axis=1) > 1.83) | (np.abs(np.degrees(wrap(q[every] - th))) > 12); two = int(got[far].max()) if far.any() else 0
 +
 +    def better(k):
-+        """One of the ties' placings made better on all that agree with it, and asked again -> turn, shift, who agrees (strictly now). (What one step makes of the same ties is the same, so it is kept: hundreds of right ties end in one place)"""
++        """One of the ties' placings made better on all that agree with it, and asked again -> turn, shift, who agrees (strictly now)"""
 +        i = every[k]; th, d = float(q[i]), D[k]; m = agrees(P, X, q, th, d, .05 * np.linalg.norm(P - P[i], axis=1))
 +        for _ in range(6):
 +            if m.sum() < 2:
 +                break
-+            key = m.tobytes()
-+            if key not in been:
-+                w = 1 / np.bincount(j[m], minlength=n)[j[m]]; th, d, _ = WG.rigid(P[m], X[m], w, soft=.15)
-+                if np.ptp(P[m], axis=0).max() < 1.:          # (all at one spot: the points do not say how it is turned, the ties themselves do)
-+                    th = middle_turn(q[m], w); d = np.median(X[m] - spin(P[m], th), 0)
-+                been[key] = th, d, agrees(P, X, q, th, d)
-+            th, d, m = been[key]
++            w = 1 / np.bincount(j[m], minlength=n)[j[m]]; th, d, _ = WG.rigid(P[m], X[m], w, soft=.15)
++            if np.ptp(P[m], axis=0).max() < 1.:              # (all at one spot: the points do not say how it is turned, the ties themselves do)
++                th = middle_turn(q[m], w); d = np.median(X[m] - spin(P[m], th), 0)
++            m = agrees(P, X, q, th, d)
 +        return th, d, m
-+    th, d, m = better(b)
-     k = len(np.unique(j[m])); mid = P.mean(0); far = (np.linalg.norm(np.stack([spin(mid, q[i]) for i in every]) + D - spin(mid, th) - d, axis=1) > 1.83) | (np.abs(np.degrees(wrap(q[every] - th))) > 12); two = int(got[far].max()) if far.any() else 0
-+    here = k
++    th, d, m = better(int(got.argmax()))
++    k = len(np.unique(j[m])); mid = P.mean(0); far = (np.linalg.norm(np.stack([spin(mid, q[i]) for i in every]) + D - spin(mid, th) - d, axis=1) > 1.83) | (np.abs(np.degrees(wrap(q[every] - th))) > 12); two = int(got[far].max()) if far.any() else 0; here = k
 +
 +    def others():
-+        """THE WORD trueother: of what stood 6 ft or 12 degrees off by its own tie's turn, is any still there? -> bunches for another place, and for this one"""
-+        # (TWO PLACES UP TO 8 ft APART WITH AS MUCH TO SAY EACH: made better they both end between the two, for a tie agrees within 4 ft, and none is left to speak against it, 3.5 ft wrong. So first all the ties are held at the turn found, where none swings anything: do their bunches say two places 6 ft apart?)
-+        z = np.flatnonzero(np.abs(np.degrees(wrap(q - th))) < TURN); e = X[z] - spin(P[z], th) - d; o = np.argsort(j[z], kind="stable"); r = np.array([np.median(e[i], 0) for i in np.split(o, np.flatnonzero(np.diff(j[z][o])) + 1)]).reshape(-1, 2) if len(z) else np.zeros((0, 2))
-+        if len(r) > 1:
-+            L = np.linalg.norm(r[:, None] - r[None], axis=2); c = (L < TOL).sum(1); one = int(c.argmax()); apart = L[one] > 1.83
-+            if apart.any() and c[apart].max() >= OTHER * c[one]:
-+                return int(c[apart].max()), int(c[one])
-+        # (from the most bunches down; many a one ends in the place itself, and the next is asked; one with half as much to say settles it. NOT to be stopped by the count each began with: made better, a placing has been seen to gain over a hundred bunches)
++        """THE WORD trueother: what stood 6 ft or 12 degrees off by its own tie's turn, is it another place? THREE QUESTIONS, and it is another by any of them. The last alone let wrong ones through (made-up ties, 2026-12-28): where the two halves of a path say two places, or a like thing on a part of the lot does,
++        the place found and the one beside it are both made better into one blend of the two, 3 to 6 ft from the truth, and nothing is left to speak against it -> bunches for another place, and for this one"""
++        # (measured WHERE THE TIE ITSELF IS, where its own turn swings nothing: what is 6 ft or 12 degrees off there is no right tie)
++        e = X - spin(P, th) - d; off = (np.linalg.norm(e[every], axis=1) > 1.83) | (np.abs(np.degrees(wrap(q[every] - th))) > 12); a = int(got[off].max()) if off.any() else 0
++        if a >= OTHER * k:
++            return a, k
++        # (two nearer than that, the place on one or between: what second_look.py asks of every place it takes, and the first look asked of none)
++        near = agrees(P, X, q, th, d, AGAINST - TOL, 2.); one, a, _ = minds(e[near], bunch[near])
++        if a >= OTHER * one:
++            return a, one
++        # (and made better by the winner's own steps, from the most bunches down: many a one ends in the place itself, and the next is asked; one with half as much to say settles it. Not to be stopped by the count each began with: made better, a placing has been seen to gain over a hundred bunches)
 +        best = 0
 +        for i in sorted(np.flatnonzero(far & (got >= OTHER * k)), key=lambda i: -got[i]):
 +            t, e, a = better(i); c = len(np.unique(j[a]))
@@ -305,7 +356,7 @@ index bc5e6dde..7d6c3e87 100644
      return dict(M=(th, *d, 1.), n=k, two=two, asked=n, why=why)
  
  
-@@ -368,6 +404,8 @@ def place(plan, starts, files, dirs, say=say):
+@@ -368,6 +413,8 @@ def place(plan, starts, files, dirs, say=say):
          # (the whole set on the trails' own frame, by the one move above: the starts and this may be held side by side)
          M = [(wrap(at[p][0] + q), *(spin(np.array(at[p][1:3]), q) + all_), at[p][3]) if p in at else None for p in ps]; put_down(plan, d, windows(W, M, PHOTOS)); T_ = np.isin(T["pa"], on) | np.isin(T["pb"], on); o = {walk[int(p)] for p in np.r_[T["pa"][T_], T["pb"][T_]] if int(p) in at} - {i}
          say(f"  walk {W['id']}: placed, {sum(secs[p] for p in on) / max(1e-9, W['secs'].sum()) * 100:.0f}% of its walking ({len(on)} of {len(ps)} stretches), by {sum(how[p] for p in on)} bunches of ties with {len(o)} other walks; " + (f"{far[i][0] * FT:.0f} ft and {far[i][1]:.1f} degrees from where its trail had it." if i in far else "it has no trail."))
@@ -314,34 +365,42 @@ index bc5e6dde..7d6c3e87 100644
      n = len({walk[p] for p in at}); say(f"PLACED WITH NO CORNER: {n} of {all_walks} walks, {100 * sum(secs[p] for p in at) / max(1e-9, sum(secs.values())):.0f}% of the walking." + ("" if n else " NOTHING IS LAID.")); return n
  
  
-@@ -587,11 +625,40 @@ def pct_(v):
+@@ -587,11 +634,48 @@ def pct_(v):
      return WG.pct(v, k=1)
  
  
-+def _long(seed, wide=45., turn=2., n=40, share=0., off=0., by=0., wild=.1):
-+    """Made-up ties of one stretch over a lot `wide` m across: n bunches of three, each RIGHT to 4 in, its own turn `turn` degrees out; beside them share of as many more, of a like thing `off` m along (some way) and turned `by` degrees; and wild ones. -> what vote() asks for"""
-+    g = np.random.default_rng(seed); m, w = int(round(share * n)), int(round(wild * n)); b = np.repeat(np.arange(n + m + w), 3); P = g.uniform(-wide / 2, wide / 2, (len(b), 2)); X, q, a = P + g.normal(0, .1, P.shape), np.radians(g.normal(0, turn, len(b))), g.uniform(0, 2 * np.pi); two, no = (b >= n) & (b < n + m), b >= n + m
-+    X[two] = spin(X[two], math.radians(by)) + off * np.array([math.cos(a), math.sin(a)]); q[two] += math.radians(by); X[no], q[no] = g.uniform(-wide / 2, wide / 2, (no.sum(), 2)), g.uniform(-np.pi, np.pi, no.sum()); return P, X, q, b, b
++def _long(seed, wide=45., turn=2., n=40, share=0., off=0., by=0., part=1., half=(0., 0.), wild=.1):
++    """Made-up ties of one stretch over a lot `wide` m across: n bunches of three that lie together, each RIGHT to 4 in, its own turn `turn` degrees out; beside them share of as many more, of a like thing on `part` of the lot, `off` m along (some way) and turned `by` degrees; and wild ones.
++    half: the phone's path turned so many degrees and jumped so many m half way, and did not notice. -> what vote() asks for, bunches 0 to n the right ones, the second half of them the second half of the path"""
++    g = np.random.default_rng(seed); m, w = int(round(share * n)), int(round(wild * n)); b = np.repeat(np.arange(n + m + w), 3); two, no = (b >= n) & (b < n + m), b >= n + m; c = g.uniform(-wide / 2, wide / 2, (n + m + w, 2)); c[n:n + m] = c[n:n + m] * part + g.uniform(-.5, .5, 2) * wide * (1 - part)
++    P = c[b] + g.normal(0, 1.2, (len(b), 2)); X, q, a, h = P + g.normal(0, .1, P.shape), np.radians(g.normal(0, turn, len(b))), g.uniform(0, 2 * np.pi), (b >= n // 2) & (b < n); u = np.array([math.cos(a), math.sin(a)])
++    X[two] = spin(X[two], math.radians(by)) + off * u; q[two] += math.radians(by); P[h] = spin(P[h], -math.radians(half[0])) - half[1] * u; q[h] += math.radians(half[0]); X[no], q[no] = g.uniform(-wide / 2, wide / 2, (no.sum(), 2)), g.uniform(-np.pi, np.pi, no.sum()); return P, X, q, b, b
++
++
++def _off(s, v, n):
++    """How far from the truth a vote has the right ties of _long, ft: the middle one of the half of them that is worse off"""
++    P, X, b = s[0], s[1], s[3]; e = np.linalg.norm(spin(P, v["M"][0]) + v["M"][1:3] - X, axis=1) * FT; return max(float(np.median(e[k])) for k in (b < n // 2, (b >= n // 2) & (b < n)))
 +
 +
 +def _other_selftest():
-+    """THE WORD trueother (docs/TWIN-TUNING.md 6.81): what it frees is right, and a true double is refused as before"""
-+    was = {k: os.environ.pop(k, None) for k in ("TUNE_NEW", "TUNE_OLD")}; elsewhere = lambda v: "somewhere else" in v["why"]; n = 12      # noqa: E731
++    """THE WORD trueother (docs/TWIN-TUNING.md 6.81): what it frees is right, and what was refused with cause is refused as before"""
++    was = {k: os.environ.pop(k, None) for k in ("TUNE_NEW", "TUNE_OLD")}; elsewhere = lambda v: "somewhere else" in v["why"]; n = 24      # noqa: E731
 +
-+    def both(*a, **k):
-+        S = [_long(s, *a, **k) for s in range(n)]; os.environ.update(TUNE_NEW="photoplace, trueother", TUNE_OLD="trueother"); back = [vote(s) for s in S]; os.environ.update(TUNE_NEW="", TUNE_OLD=""); old = [vote(s) for s in S]; os.environ["TUNE_NEW"] = "bends,trueother"; new = [vote(s) for s in S]; os.environ["TUNE_NEW"] = ""
-+        assert repr(back) == repr(old) and all(a["M"] == b["M"] and a["n"] == b["n"] and (elsewhere(a) or repr(a) == repr(b)) for a, b in zip(old, new)), "turned back, or where it was not refused so, it is another"; return old, new
++    def both(*a, seeds=n, **k):
++        """-> of so many askings: refused for another place without the word, and with it; taken 3 ft wrong and more without it, and with it"""
++        S = [_long(s, *a, **k) for s in range(seeds)]; os.environ.update(TUNE_NEW="photoplace, trueother", TUNE_OLD="trueother"); back = [vote(s) for s in S]; os.environ.update(TUNE_NEW="", TUNE_OLD=""); old = [vote(s) for s in S]; os.environ["TUNE_NEW"] = "bends,trueother"; new = [vote(s) for s in S]; os.environ["TUNE_NEW"] = ""
++        assert repr(back) == repr(old) and all(x["M"] == y["M"] and x["n"] == y["n"] and (elsewhere(x) or repr(x) == repr(y)) for x, y in zip(old, new)), "turned back, or where it was not refused so, it is another"
++        return np.array([sum(map(elsewhere, old)), sum(map(elsewhere, new)), *(sum(not v["why"] and _off(s, v, a[2]) > 3 for s, v in zip(S, V)) for V in (old, new)), seeds])
 +    try:
 +        said = []
 +        for wide, turn, k in ((45., 2., 40), (45., 2., 200), (45., 3., 200), (30., 3., 200)):
-+            old, new = both(wide, turn, k); off = max(float(np.hypot(*v["M"][1:3])) for v in new); assert sum(map(elsewhere, old)) > n / 2 - 1 and not any(v["why"] for v in new) and off < .06, (wide, turn, k, [v["why"] for v in new], off); said.append(f"{wide * FT:.0f} ft, {turn:.0f} degrees, {k} bunches: {sum(map(elsewhere, old))} -> 0")
-+        # A TRUE DOUBLE, as strong as this place or half as strong, on a long lot and a short one. From 15 ft along, or turned 15 degrees, not one that was refused is freed. At 7 ft, with an equal say, one in 60 is (measured: the found place is a blend of the two, 3.6 ft from each, and the two look under 6 ft apart)
-+        def doubles(L):
-+            return tuple(map(sum, zip(*[(sum(map(elsewhere, a)), sum(map(elsewhere, b)), len(a)) for wide in (15., 45.) for share in (.5, .75, 1.) for off, by in L for a, b in [both(wide, 2., 40, share, off, by)]])))
-+        a, b, c = doubles(((4.6, 0.), (18.3, 0.), (0., 15.), (0., 90.))); assert b == a >= c - 1, (a, b, c); a7, b7, c7 = doubles(((2.13, 0.),)); assert a7 >= b7 >= a7 - 1 and a7 >= c7 - 1, (a7, b7, c7)
-+        # NEARER THAN 6 ft IT IS WHAT IT WAS on a short lot, taken, half of that way out (second_look.py minds is there for those); on a long one, where everything was refused, it is now what it is on the short one
-+        near = [both(15., 1., 40, 1., f / FT) for f in (3., 4., 5.)]; assert all(repr(a) == repr(b) and not any(map(elsewhere, a)) for a, b in near); far = [both(45., 2., 40, 1., f / FT) for f in (3., 4., 5.)]; out = max(float(np.hypot(*v["M"][1:3])) for _, b in far for v in b); assert out * FT < 2.8, out
-+        return f"  0. right ties over a long lot, refused for another place, of {n} (without the word trueother -> with it): {'; '.join(said)}. A true double, 15 and 60 ft off or turned 15 and 90 degrees, half as strong and more: {a} of {c} refused so, {b} with the word; 7 ft off: {a7} of {c7}, {b7} with it; 3 to 5 ft off: on a short lot the same to the last figure, on a long one {sum(map(elsewhere, sum((a for a, _ in far), [])))} of {3 * n} -> {sum(map(elsewhere, sum((b for _, b in far), [])))}, {out * FT:.1f} ft out at most"
++            a, b, c, d, m = both(wide, turn, k, seeds=n // 2); assert a > m / 3 and b <= 1 and c == d == 0, (wide, turn, k, a, b, c, d); said.append(f"{wide * FT:.0f} ft, {turn:.0f} degrees, {k} bunches: {a} -> {b}")
++        # WHAT WAS REFUSED WITH CAUSE. Two places far apart: not one is freed. Then those that made good alone let through (two who tried to break it, 2026-12-28): a double turned a little, a like thing on a part of the lot, a path whose halves say two places. Taken wrong with the word: what was without it, or the odd one
++        L = [both(w, 2., 40, h, off, by, seeds=n // 2) for w in (15., 45.) for h in (.5, 1.) for off, by in ((4.6, 0.), (18.3, 0.), (0., 15.), (0., 90.))]; far = np.sum(L, 0); assert far[0] == far[1] >= .98 * far[4] and far[3] == far[2], far
++        few = {"a double turned 8 degrees": [both(w, 3., 45, 1., f, 8.) for w, f in ((45., 0.), (30., 1.5))], "a double 6 and 7 ft off": [both(45., 3., 45, 1., f) for f in (1.83, 2.13)], "a like thing on 15 and 30% of the lot, 6 and 8 ft off": [both(w, 2., 40, .8, f, 0., p) for w in (30., 45.) for p in (.15, .3) for f in (1.83, 2.44)],
++               "a path turned 6 or 8 degrees half way": [both(w, 3., 90, 0., 0., 0., 1., (d, 0.)) for w, d in ((45., 6.), (30., 8.))], "a path that jumps 5 ft and turns 4 degrees": [both(30., 3., 90, 0., 0., 0., 1., (4., 5 / FT))]}
++        few = {k: np.sum(v, 0) for k, v in few.items()}; assert all(v[3] <= v[2] + max(1, .05 * v[4]) for v in few.values()), few
++        return f"  0. right ties over a long lot, refused for another place, of {n // 2} (without the word trueother -> with it): {'; '.join(said)}. Another place 15 and 60 ft off or turned 15 and 90 degrees, half as strong and as strong: {far[0]} of {far[4]} refused, {far[1]} with it. TAKEN 3 ft WRONG AND MORE: " + "; ".join(f"{k}: {v[2]} -> {v[3]} of {v[4]}" for k, v in few.items())
 +    finally:
 +        [os.environ.pop(k, None) if v is None else os.environ.update({k: v}) for k, v in was.items()]
 +
@@ -356,7 +415,7 @@ index bc5e6dde..7d6c3e87 100644
          Y_ = _yard(D); raw, six, truth, T, found, r = Y_.raw, Y_.six, Y_.truth, Y_.T, Y_.found, Y_.r; five = six[:5]
  
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index f2b9f2a1..20aaffc2 100755
+index f2b9f2a1..a1a1bdfa 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -41,13 +41,15 @@
@@ -371,7 +430,7 @@ index f2b9f2a1..20aaffc2 100755
  #                         Its pairs are at most 6 a photo and walk from both sides, 89,000 on the second lot and 227,000 on the first (most are had already): at 3,100 a minute, the slowest run so far, 30 and 75 min on top of what the whole bench took (143 and 93 min, both ways and with the other lot): within minutes=270 on either
  #                         new=xfeat, or with the others by + in any order (2026-12-27, docs/TWIN-TUNING.md 6.79; `later new=bends+xfeat` is the run it is judged by): where a place has been named all the pairs about it are asked, not 4,000, and what SIFT makes nothing of is put to a light matcher too (match_trial.py's XFeat, its weights fetched as match has them;
  #                         torch is installed by the workflow for this word). It ends itself by minutes= (290 unless said), in the middle of a walk if it must: what was not asked is not told. Its own part of the self-test is run first
-+#                         new=trueother, or with the others by + in any order (2026-12-28, docs/TWIN-TUNING.md 6.81): in every vote (trail_start.py vote) another place is a rival only if, made good on its own ties by the winner's own steps, it still stands 6 ft or 12 degrees away; and lines PUT DOWN AND NOT KEPT say, of each stretch
++#                         new=trueother, or with the others by + in any order (2026-12-28, docs/TWIN-TUNING.md 6.81): in every vote (trail_start.py vote) another place is a rival only if, made good on its own ties by the winner's own steps, it still stands 6 ft or 12 degrees away. It frees nothing where a tie with half as much to say is that far off AT ITS OWN SPOT, nor where the ties that agree are of two minds (minds): without those two it let wrong places through. And lines PUT DOWN AND NOT KEPT say, of each stretch
 +#                         the vote placed that has no place in whole or in part, how long and which step took it out. Judged by the same run without the word. lay knows it too, where a vote is asked there: beside bytrail (each walk's start, and the second look's) or photoplace; with neither it does nothing. The map's update does not pass it on
  #   tune-measure.sh match graph=<control lay run> other=<another lot's pack>:<walk>[+<walk>..] [arms=<aliked | xfeat | disk>[+..]] [minutes=<n>] [selftest=yes]    ANOTHER MATCHER BETWEEN TWO WALKS' PHOTOS (match_trial.py, 2026-12-27, docs/TWIN-TUNING.md 6.78): the pairs of photos about a lost walk's
  #                         untied spots, pairs SIFT ties, and pairs that cannot be of one place (other= is needed for half of those), put to SIFT and to each arm; the rule's five bars for each. It places nothing. Fetched as later has it. One lot a run; arms= asks some of them: the pairs are the same whatever arms are asked. Kept as match-<run>.tar (private)
