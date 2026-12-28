@@ -141,3 +141,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 20:05 UTC: ts1 read; 6.81 closed in the doc and pushed. No lost-walk runs left.
 - 20:03 UTC: s4e3 = second lot live WITH roof edges (25 lines, 144/222/17 ft, 2 lines 10 ft grey, N's 11 stand by ties 3.0/5.4 in). First lot S4 edges=yes running (s4e1.txt). Then EDGES_ON yes + tell features/water + owner.
 - 20:55 UTC: first lot live with edges (24 lines 153/207/5; 60 ft grey; 42 ft disagree); EDGES_ON yes pushed; 6.87 (19) written; other sessions told. NEXT: 6.88 (wt6), 6.86 (wt4).
+- 21:10 UTC: 6.86 trunks pushed; runs trunks st2, st1 (st.sh; /tmp/claude-0/s/403355641628/scratchpad/st2.txt st1.txt), 5 draws, rule 6.86 (4)
