@@ -2468,6 +2468,19 @@ WHERE THE KNOWN ONES ARE LOST (written 2026-12-28 BEFORE the run; trunk_why.py, 
   - A step that is only too strict shows as known ones found again with that step left out WITHOUT the places in all growing alike. Were one loosened, it would be a new finder with a new rule, judged on walks not used here.
   - Seven things are few: a cause is said only where most of them end alike.
 
+RESULT (2026-12-28, run tw1 52296600163; the look the same in 5 of 5 walks, the probe as in tk1, the word STOP as before). Two groups, two causes:
+| | the twin's uprights, five walks (14 askings of 7 things) | the owner's tapped trunks, their own walk (7 askings of 7) |
+|---|---|---|
+| ended at | too few of their pictures hold it 5, no ground there 3, no depth on it 2, four later steps 1 each | one side stands as near as the trunk 3, each side told by 4 photos 2, 14 in off 1; found 1 |
+| the photos that could see it: no depth on it / there, with a side as near / there, both sides farther | 57 / 10 / 2% | 5 / 45 / 17% |
+| cells on its line with no depth | 87% | 67% |
+| "something stands at that distance", still in: known / the same places moved 5 ft | 14 / 1% | 100 / 4% |
+  - HARD: on the wooded lot the trunks are mostly NOT MEASURED: where a photo could see one, it had no depth on it in 57%, and half the time the walk had under 4 pictures of it at all. The probe's 71% came from taps, and a tap is a point of the phone's own depth.
+  - HARD: where there is depth, something standing at the known distance tells a trunk from the same place moved 5 ft (100 against 4%); what fails is the open air beside it (one side is as near in 45%: brush, ground, or the trunk smeared: not known which).
+  - No single step left out cures it: 0 or 1 more of 14 found, and at most 3 of 7 of the taps. The laying is not to blame (24 in of leeway brings back no more of the twin's).
+  - A trunk is 2 to 13 cells wide in these photos: wide enough to be SEEN. So, as for the roofs (6.84 (9)), the next question is the picture's own: upright stripes, their bearings from many places, the depth only as one witness more.
+CLOSED by it: trunks from raw depth alone, on such a lot. Not closed: trunks.
+
 ### 6.84 A roof's edge from the phone's own depth, seen from below (written 2026-12-28 BEFORE IT IS RUN on a real photo; bench task `undersides`, scan/tools/eave_edges.py; no live step reads it)
 
 WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges?", and of eaves seen from underneath: "That's exactly what we need." Going up a picture past an eave, the distance comes TOWARD the phone (wall, underside, gutter), then jumps away, or stops where the names say sky or tree. The last near cell is the roof's edge, in 3D.
