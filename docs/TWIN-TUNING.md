@@ -2066,6 +2066,26 @@ WALK BY WALK, share of its walking placed stiff, SIFT alone -> with XFeat: 17965
 THE CAUSE IS IN THE VOTE, NOT IN THE MATCHER (trail_start.py vote; HARD, on made-up ties): every tie is a whole placing of the stretch by its own turn, which is a degree to three out; over a long stretch that swings the stretch's middle past the 6 ft at which a placing is called "another place", while the count for it forgives just that swing. So a RIGHT tie far from the middle is counted as a rival
 with nearly every bunch of the winner's own. Made-up lots of 148 ft, 9 ties of 10 right, a tie's turn 2 degrees out: refused in 5 of 12 with 60 ties, 10 with 200, 12 with 700 (232 bunches "elsewhere", 234 here), each of them placed to half an inch; lots of 49 ft: none. The more right ties, the surer the refusal. It has stood in 6.72 b, 6.75 and every run since.
 
+RESULT, FIRST LOT (xf1 52183363942, 226 min, 2026-12-28 UTC; HARD): STAYS OFF, BOTH WAYS, FOR WANT OF REACH ALONE, as on the second lot. No bar about right places is missed. 218 of its 290 minutes used, no asking failed:
+| its trail may speak | SIFT alone (qy1), stiff | with XFeat, stiff | SIFT alone, bent | with XFeat, bent |
+|---|---|---|---|---|
+| over 3 ft wrong (a) | 0 | 0 | 0 | 0 |
+| judged walks half placed, asked 4 of 5 (1) | 0 | 1 | 3 | 3 |
+| of their walking placed, asked 60% | 4% | 18% | 44% | 54% |
+| off the control, in at 50 / 80% (12 / 24) | 8.1 / 8.9 (14 spots) | 7.2 / 10.2 (61) | 3.2 / 5.7 (145) | 3.6 / 8.0 (178) |
+| walks that say too little of themselves, asked 1 at most (4) | not told | not told | 2: MISSED | 0 |
+| walks placed, of the 10 | 2 | 5 | 6 | 8 |
+| the other lot's walks placed (b) | 0 | 0 of 5 (put to none of them) | 0 | the same |
+With the trail hidden, bent: 17% -> 30%, 1 -> 2 judged walks, 2 -> 5 of the 10 placed. So SIFT alone, bent, FAILED here by bar 4 and with XFeat it does not; what is left is reach.
+WALK BY WALK, bent, its trail may speak, SIFT alone -> with XFeat: 1795807963134 100 -> 100%; 1795807198787 56 -> 92; 1795728070119 refused -> 81; 1795742769217 97 -> 100 and 1796420902873 refused -> 39 (the control has no place for these two: not judged); 1795720228639 58 -> 71; 1795557888788 37 -> 76; 1795556910374 refused -> 60;
+1795728472189 75 -> REFUSED, "91 bunches put it somewhere else and 176 here"; 1795898565063 refused (79 and 76) -> REFUSED, only 17% near enough to a tie, its first stretch by the vote, "231 somewhere else and 236 here". The two judged walks without half are 1795728472189 and one more, by elimination 1795898565063 (INFERRED: the log does not name the judged ones).
+SO THE VOTE IS WHAT STOPS IT HERE TOO: one stretch at least of 4 of the 10 walks was refused as "somewhere else" (58 and 94; 231 and 236; 91 and 176, 46 and 78; 65 and 65), and 1795728472189 is a walk SIFT alone had put down with a third of the bunches, by the same vote. Whether those stretches would stand right if they were let through is what 6.81 asks; NOT KNOWN here.
+WHAT ONE LOST WALK COSTS: 42 to 54 min on the free runner's 4 processes, 72 for the longest; about 30 of them XFeat's. Only for a walk the update could not place.
+BY THE RULE: missed by reach alone on both lots, and the lines say by whom. So XFeat is NOT closed, and 6.81 is asked with it.
+
+CORRECTED (2026-12-28), of the second lot: "NOT KNOWN why 1796332044737 lost a stretch". WHERE it was lost is now known: the look put down three stretches, by 197, 62 and 181 bunches, and the end has two of them, by 259 = 197 + 62. So the third went before its spots were weighed one by one, at the check that asks a stretch again without one of its walks (second_look.py borne()), which is the next thing the log
+shows. WHICH of that check's tests is still not known; its own vote refused by the same fault is likely (INFERRED).
+
 ### 6.81 Another place is one that is still another when it has been made good (word `trueother`; written 2026-12-28 BEFORE IT IS BUILT; the first lot's xf1 still running, unread)
 WHAT CHANGES: in vote() alone, what is counted as "somewhere else". A placing is a rival only if, made better by its own ties by the same steps as the winner and counted by the same strict measure, it still stands 6 ft or 12 degrees from the winner. No number is changed: not the 6 ft, the 12 degrees, the half, nor any bar after it. Off without the word; off, every line and file as before.
 WHY IT IS NOT A SECOND TRY WITH OTHER NUMBERS: 6.79 closes the way for a FAIL by a, b, 2, 3 or 4, and leaves it open where reach alone is missed and the lines say by whom. They do. Should xf1 fail by one of those, XFeat is closed all the same, and this is asked with SIFT alone.
