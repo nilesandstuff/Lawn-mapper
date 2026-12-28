@@ -196,7 +196,7 @@ index c4aee297..ed7acaac 100644
  // the finder of undersides (eave_look.py): the same kinds, some of them meaning another thing, and none of a wall, a cable or the lidar
  {
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 6914cf4e..bd389311 100755
+index 6914cf4e..087e68c7 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -33,6 +33,9 @@
@@ -226,7 +226,7 @@ index 6914cf4e..bd389311 100755
 -  if [ -n "$SELF" ]; then for T in "$TOOL" ${WHY:+trunk_why}; do python -I "scan/tools/$T.py" --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; done; fi
 -  node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "could not be fetched: the clean twin $CLEAN or its tie $TIE"; exit 1; }
 -  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1 || { echo "the photos' pack could not be fetched"; exit 1; }; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' || { echo "the photos' pack could not be opened"; exit 1; }; [ -z "$BLIND" ] || cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.yk' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1 || true)      # (the pictures are not looked at: photo_ties.py reads the keys of those that are there)
-+  if [ -n "$SELF" ]; then for T in "$TOOL" ${WHY:+trunk_why}; do python -I "scan/tools/$T.py" --selftest ${STRIPES:+--jobs 4} > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; done; fi
++  if [ -n "$SELF" ]; then for T in "$TOOL" ${WHY:+trunk_why}; do python -I "scan/tools/$T.py" --selftest ${STRIPES:+--jobs 4} > self.txt 2>&1 || { tail -n "${STRIPES:+1}5" self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -n "${STRIPES:+1}1" self.txt | cut -c1-890; done; fi      # (with stripes= every wood is told, pass or fail: how near each stands to what is asked of it)
 +  [ -z "$CLEAN" ] || node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "could not be fetched: the clean twin $CLEAN or its tie $TIE"; exit 1; }
 +  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1 || { echo "the photos' pack could not be fetched"; exit 1; }; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' || { echo "the photos' pack could not be opened"; exit 1; }; [ -z "$BLIND$STRIPES" ] || cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.yk' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1 || true)      # (the pictures are not looked at: photo_ties.py reads the keys of those that are there)
    for W in ${WALKS//,/ }; do
