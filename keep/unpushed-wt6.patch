@@ -1049,7 +1049,7 @@ index 00000000..a5a06947
 +    main(sys.argv[1:])
 diff --git a/scan/tools/eave_missed_yard.py b/scan/tools/eave_missed_yard.py
 new file mode 100644
-index 00000000..88d02c66
+index 00000000..f7ab5fec
 --- /dev/null
 +++ b/scan/tools/eave_missed_yard.py
 @@ -0,0 +1,274 @@
@@ -1151,8 +1151,8 @@ index 00000000..88d02c66
 +    kind, seed = name.split(":"); seed = int(seed); t0 = time.time(); Y = yard(kind, seed); Gs = [walked(Y, seed + 1000 + 37 * w, 1000 * w, SEEN[w], OFF[w]) for w in range(4)]; K, Es = [], []
 +    for w, G in enumerate(Gs):
 +        k, e = lines_of(G, w); K += k; Es.append(e)
-+    S = state(Gs, K, Es, held(kind, seed)); log = []; N, D, past, L, words = MS.judged(S, None, log.append); clean(log); [loud("    " + v) for v in log]; ok, no = by_truth(Y, D); r, c = N["one"], N["corner"]
-+    say(f"  {kind}, seed {seed}, four walks, {sum(len(x['feet']) for _, x in K)} ft known: one walk by its names {ok / 4:.0f} ft right a walk and {no / 4:.0f} wrong, walls moved {r['moved'] / 4:.1f} (out {r['out']}, in {r['inn']}); with nothing to lean on {r['lean'] / 4:.1f}; {r['new']} ft of {r['held']} have an edge by this alone; off other walks' lines {MS.show(r['vs'])} on {r['vs_ft']} ft, {r['vs_walls']} walls. The corner took {c['taken']} ft, of hidden thirds {c['hid_taken']} of {c['hid']} ({time.time() - t0:.0f} s)")
++    S = state(Gs, K, Es, held(kind, seed)); log = []; N, D, past, L, words = MS.judged(S, None, log.append); clean(log); [loud("    " + v) for v in log]; ok, no = by_truth(Y, D); r, c = N["one"], N["corner"]; bare = np.flatnonzero(S["asked"])[~(S["o0"] | S["oA"])]; P = MS.places([v for q in D.values() for v in q]); alone = P[[bool(MS.over(S["W"], bare, p[None]).any()) for p in P]]; fresh = CY.right(Y, alone)[:2] if len(alone) else (0, 0)
++    say(f"  {kind}, seed {seed}, four walks, {sum(len(x['feet']) for _, x in K)} ft known: one walk by its names {ok / 4:.0f} ft right a walk and {no / 4:.0f} wrong, walls moved {r['moved'] / 4:.1f} (out {r['out']}, in {r['inn']}); with nothing to lean on {r['lean'] / 4:.1f}; {r['new']} ft of {r['held']} have an edge by this alone ({r['new_stake']} of {r['stake']} at stake; of the feet put down over them {fresh[0]} right, {fresh[1]} wrong); off other walks' lines {MS.show(r['vs'])} on {r['vs_ft']} ft, {r['vs_walls']} walls. The corner took {c['taken']} ft, of hidden thirds {c['hid_taken']} of {c['hid']} ({time.time() - t0:.0f} s)")
 +    assert r["put"] == ok + no and ok >= 15 * 4 and no <= (ok + no) / 5 and r["moved"] <= r["put"] / 4 and c["hid_taken"] <= c["hid"] / 20, (ok, no, r, c)
 +    assert all(not set(L[m]["f"][q].tolist()) & set(S["K"][m][1]["feet"]) for m, (q, _) in past.items()), "a foot the depth holds is called past a corner"
 +    with tempfile.TemporaryDirectory(prefix="missed-") as d:
