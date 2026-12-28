@@ -461,7 +461,7 @@ def corner_past(W, on, x, P):
     return n, m
 
 
-def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say):
+def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say, tell=None):      # (tell: eave_why.py's ear, 6.85 (14): handed all that this run holds, once it has its words; nothing is read back from it)
     from multiprocessing.pool import ThreadPool
 
     import edges as ED
@@ -537,7 +537,10 @@ def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=
         if k.any():
             c = ED.beside_roof(G, k, np.zeros(len(k)), G["z"], EV.roof_at(*roofs)); cut(f"THE LIDAR'S ROOF EDGE beside {name}, a loose check, its own 4 in and 1 m squares beside it: none within 5 ft at {c['none']} of {int(k.sum())} ft; else the edge lies " + (" / ".join(f"{v:.0f}" for v in c["out"]) if c["out"] else "-") + " in off it out, " + (" / ".join(f"{v:.0f}" for v in c["high"]) if c["high"] else "-") + " high (50 / 80%). In no rule.")
     a_, b_ = rule_a(r, first), rule_b(b, first); say("--------------------------------------------------------------"); lot = "this walk" if stands else "the first lot" if first else "the second lot"; tail = lambda q: f" ({'; '.join(q[1])})" if q[1] else ""; cut(f"THE RULE, {lot}: A, CARRIED: {a_[0]}{tail(a_)}. {r['carried']} ft carried; borne {r['borne']} of {r['known']}; kinked {r['kinked']:.0f}, lines moved {r['moved']:.0f}, photos moved {r['photos']:.0f} of {r['put']} put down; hidden third {r['back']} of {r['hid']}. {len(walks) - len(void)} walks read, {len(void)} VOID" + (f" ({', '.join(void)})" if void else "") + ".")  # noqa: E731
-    cut(f"THE RULE, {lot}: B, BY NAMES ALONE: {b_[0]}{tail(b_)}. {b['agreed']} ft two walks agree on, {b['moved']:.0f} with the walls moved, of {b['ask']} ft they could ask." + (" A STOP closes names on this grid, not the AR; and none is acted on before all three runs are read." if "STOP" in (a_[0], b_[0]) else "")); keep(out, dict(v=1, tool="carry", word=f"A {a_[0]}, B {b_[0]}", why=[a_[1], b_[1]], numbers=[r, b], void=void, walks=ids), V, J, FB, cn, Vs, walls); cut(f"{clock()} done."); return a_[0], b_[0]
+    cut(f"THE RULE, {lot}: B, BY NAMES ALONE: {b_[0]}{tail(b_)}. {b['agreed']} ft two walks agree on, {b['moved']:.0f} with the walls moved, of {b['ask']} ft they could ask." + (" A STOP closes names on this grid, not the AR; and none is acted on before all three runs are read." if "STOP" in (a_[0], b_[0]) else "")); keep(out, dict(v=1, tool="carry", word=f"A {a_[0]}, B {b_[0]}", why=[a_[1], b_[1]], numbers=[r, b], void=void, walks=ids), V, J, FB, cn, Vs, walls); cut(f"{clock()} done.")
+    if tell:
+        tell(locals())
+    return a_[0], b_[0]
 
 
 def keep(out, head, V, J, FB, corners_, Vs=(), walls=()):
