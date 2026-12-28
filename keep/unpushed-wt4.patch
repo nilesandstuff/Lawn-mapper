@@ -86,10 +86,10 @@ index f2b9f2a1..51b479dd 100755
  if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
 diff --git a/scan/tools/edges.py b/scan/tools/edges.py
 new file mode 100644
-index 00000000..9e206792
+index 00000000..295f8756
 --- /dev/null
 +++ b/scan/tools/edges.py
-@@ -0,0 +1,1341 @@
+@@ -0,0 +1,1345 @@
 +#!/usr/bin/env python3
 +"""A ROOF'S EDGE FOUND BY ITSELF, WHATEVER STANDS BEHIND IT (core session, 2026-12-28; docs/TWIN-TUNING.md 6.82, whose numbers are frozen: none of them is a word here). The bench only: no map and no live step reads it.
 +
@@ -109,9 +109,9 @@ index 00000000..9e206792
 +  - A photo is in an asking when the wall's known top, as HELD, stands in it as step 2 says, also where the wall is then grown.
 +  - TOLD: past it is something else, surely told how far out, no cable. PLACED: told and borne out. The feet and the null count what is placed; the marks (rule 1) count what is told, borne out or not.
 +  - A spell ends where 10 s go by with no photo of the line. Another stretch of the same walk is not another walk.
-+  - Marks: the 50 runs and the shares are asked both of the runs asked, walk by walk, and of the runs of wall, each once whoever asked it; the worse word counts. (The feet are counted each once, so marks shared out among six walks would be watered down.)
++  - Marks: the 50 runs and the shares are asked both of the runs asked, walk by walk, and of the runs of wall, each once whoever asked it and by however many lines it is held; the worse word counts. (The feet are counted each once, so marks shared out among six walks would be watered down.)
 +  - A moved wall held by too few photos to be asked counts as nothing found, and nothing found there says nothing. So the null is also reckoned by the feet of it that were asked: that may take a pass away, and makes no fail.
-+  - Step A: "halved" is asked of all photos together and of the middle asking, both; the 10 askings and 5 walls are of those in which a photo could be judged. Two lines of one wall (eaves.once) are one wall of its five.
++  - Step A: "halved" is asked of all photos together and of the middle asking, both; the 10 askings and 5 walls are of those in which a photo could be judged. A second line of a wall held already (eaves.once) is judged with the rest, and is none of its ten askings and five walls.
 +  - "Between" in rule 2 is no pass. A twin that saw empty air at more than 1 ft in 4 fails also with too few gutters. Where the twin can speak of no foot of the lines' air, rule 3 is not told; where nobody asked it on the lot that has one, not asked, and no pass.
 +  - A walk whose photos are not there: no pass of the lot, the rule is read on all of them. A walk with photos of which none is laid is named and not asked, as step 2 says.
 +"""
@@ -620,14 +620,14 @@ index 00000000..9e206792
 +        q = {i: v for i, v in zip(b["at"], b["after"])}; both += [(x, q[i]) for i, x in zip(a["at"], a["after"]) if i in q]
 +    both = np.array(both).reshape(-1, 2); m = np.median(both, 0) if len(both) else np.array([np.nan, np.nan]); lens = "longer" if m[1] < .9 * m[0] else "bend"
 +    say(f"THE LENS: what is left on the unused part after truing, the same {len(both):,} photos: the phone's length with a bend of +0.050 {m[0]:.2f} in, a straight lens 2% longer {m[1]:.2f} in: {'the bend' if lens == 'bend' else 'the longer lens'} is kept (within a tenth, the bend). FOR STEP B ON THIS LOT: lens={lens}.")
-+    S = A[lens]; n = len(S); own = (lambda Q: len({q["wall"] for q in Q} & walls)) if isinstance(walls, (set, frozenset)) else lambda Q: walls; before, after = (np.array([v for s in S for v in s[k]]) for k in ("before", "after")); wr = np.array([(b, w) for s in S for b, w in zip(s["before"], s["wrong"]) if w is not None]).reshape(-1, 2); judged = [s for s in S if s["at"]]; walls_, sure = own(S), own(judged); six = sum(s["trued"] >= 6 for s in S); ratio = [med(s["after"]) / max(med(s["before"]), 1e-9) for s in judged]; worse = sum(med(s["after"]) > med(s["before"]) for s in judged)
-+    say(f"STEP A: {n} askings (a building's wall, 8 photos or more that show 4 sq ft of it) on {walls_} walls. Photos trued on the lower part: {sum(s['trued'] for s in S):,} of {sum(s['n'] for s in S):,}, 6 or more in {six} askings. THE UPPER PART, WHICH THE TRUING NEVER SAW, {len(before):,} photos judged in {len(judged)} askings on {sure} walls ({med([len(s['at']) for s in judged]):.0f} in the middle one), off the others there by {cuts(before)} in before and {cuts(after)} after (50 / 80%); the middle asking's middle {med(ratio):.2f} of what it was; made worse in {worse} of {len(judged)} askings; the same turns dealt to the wrong photos: {cuts(wr[:, 0])} -> {cuts(wr[:, 1])} in.")
++    S = A[lens]; n = len(S); sets = isinstance(walls, (set, frozenset)); own = lambda Q: len({q["wall"] for q in Q} & walls) if sets else walls; ones = lambda Q: sum(q["wall"] in walls for q in Q) if sets else len(Q); before, after = (np.array([v for s in S for v in s[k]]) for k in ("before", "after")); wr = np.array([(b, w) for s in S for b, w in zip(s["before"], s["wrong"]) if w is not None]).reshape(-1, 2); judged = [s for s in S if s["at"]]; walls_, sure = own(S), own(judged); six = sum(s["trued"] >= 6 for s in S); ratio = [med(s["after"]) / max(med(s["before"]), 1e-9) for s in judged]; worse = sum(med(s["after"]) > med(s["before"]) for s in judged)
++    say(f"STEP A: {n} askings (a building's wall, 8 photos or more that show 4 sq ft of it) on {walls_} walls{f", {n - ones(S)} of them on a second line of a wall held already" if ones(S) < n else ""}. Photos trued on the lower part: {sum(s['trued'] for s in S):,} of {sum(s['n'] for s in S):,}, 6 or more in {six} askings. THE UPPER PART, WHICH THE TRUING NEVER SAW, {len(before):,} photos judged in {len(judged)} askings on {sure} walls ({med([len(s['at']) for s in judged]):.0f} in the middle one), off the others there by {cuts(before)} in before and {cuts(after)} after (50 / 80%); the middle asking's middle {med(ratio):.2f} of what it was; made worse in {worse} of {len(judged)} askings; the same turns dealt to the wrong photos: {cuts(wr[:, 0])} -> {cuts(wr[:, 1])} in.")
 +    say("   (The judge flatters: half off it was made-up some three tenths off at a roof's edge. The bar is a half.)")
 +    few = "6 photos trued in under half of the askings"
-+    if n < 10 or walls_ < 5:
-+        word = f"NOT TOLD ({n} askings on {walls_} walls; 10 on 5 are asked): this lot waits for walks"
-+    elif six * 2 >= n and (len(judged) < 10 or sure < 5):      # (photos were trued, and yet hardly one be judged: a word on so few is none)
-+        word = f"NOT TOLD (a photo was judged in only {len(judged)} askings on {sure} walls; 10 on 5 are asked): this lot waits for walks"
++    if ones(S) < 10 or walls_ < 5:
++        word = f"NOT TOLD ({ones(S)} askings on {walls_} walls; 10 on 5 are asked): this lot waits for walks"
++    elif six * 2 >= n and (ones(judged) < 10 or sure < 5):      # (photos were trued, and yet hardly one be judged: a word on so few is none)
++        word = f"NOT TOLD (a photo was judged in only {ones(judged)} askings on {sure} walls; 10 on 5 are asked): this lot waits for walks"
 +    else:
 +        miss = [t for bad, t in ((six * 2 < n, few), (not med(after) <= .5 * med(before), "the middle miss of the unused part is not halved"), (not med(ratio) <= .5, "it is not halved in the middle asking"), (worse > .2 * len(judged), "made worse in more than 1 asking of 5"), (len(wr) == 0, "no trued photo is left to judge the wrong turns by"), (len(wr) and not med(wr[:, 1]) >= med(wr[:, 0]), "the turns dealt to the wrong photos better it too")) if bad]; word = "STOPS: " + "; ".join(miss) if miss else "GOES ON"
 +    say(f"BY THE RULE (docs/TWIN-TUNING.md 6.82, step A) THIS LOT: {word}."); return dict(lens=lens, word=word, left=[float(v) for v in m], askings=n, walls=walls_, judged_walls=sure, six=six, before=pair(before), after=pair(after), middle=med(ratio) if ratio else None, worse=worse, judged=len(judged), wrong=[pair(wr[:, 0]), pair(wr[:, 1])])
@@ -779,16 +779,16 @@ index 00000000..9e206792
 +
 +
 +def tops_apart(F, S, R, K):
-+    """How far (ft) the map's solid stands over ARCore's own plane on each foot that has both; nan: not both. A foot's known top is the higher of its pieces', and a solid square on a rim may be gutter or roof:
++    """How far (ft) the map's solid stands over ARCore's own plane, on each foot held by the solid with a plane of the same wall by it (within eaves.once's 2.5 ft: the two are often held as two lines); nan: no such foot. A foot's known top is the higher of its pieces', and a solid square on a rim may be gutter or roof:
 +    a wall held 1 ft or more over its eave is searched too high, and its true edge falls where the marks are asked. A warning, and in no rule"""
 +    out = np.full(len(F["Q"]), np.nan)
 +    if not S or not R or not len(out):
 +        return out
 +    P = [(np.concatenate([x["p"] for x in A]), np.concatenate([x["top"] for x in A]), np.concatenate([np.repeat(np.asarray(x["t"])[None], len(x["p"]), 0) for x in A])) for A in (S, R)]
-+    for i in np.flatnonzero(F["src"] == 3):
++    for i in np.flatnonzero(F["src"] & 2):
 +        v = []
 +        for p, h, t in P:
-+            q = p - F["Q"][i]; k = (np.abs(q @ F["T"][i]) <= .5 / FT + .02) & (np.abs(q @ F["N"][i]) <= 2 * K["one"]) & (np.abs(t @ F["T"][i]) > math.cos(math.radians(2 * K["bend"]))); v.append(h[k].max() if k.any() else np.nan)
++            q = p - F["Q"][i]; k = (np.abs(q @ F["T"][i]) <= .5 / FT + .02) & (np.abs(q @ F["N"][i]) <= K["alike"]) & (np.abs(t @ F["T"][i]) > math.cos(math.radians(2 * K["bend"]))); v.append(h[k].max() if k.any() else np.nan)
 +        out[i] = (v[1] - v[0]) * FT
 +    return out
 +
@@ -840,6 +840,10 @@ index 00000000..9e206792
 +        for w, k in keys:
 +            v[s.feet(w, k)] = True
 +        return v
++
++    def runs_once(s, keys):
++        """How many runs of wall these are, a wall held as two lines counted once (eaves.once): told marks among themselves, asked runs among themselves"""
++        on = EV.once(s.F, s.mark(keys), K=s.K); return sum(bool(on[s.feet(*q)].mean() >= .5) for q in keys)
 +
 +    def once(s, shown, moved=0.):
 +        """{(wall, run): line} -> the feet they stand over, each once (eaves.once), and by foot how far out and how high, m on the map"""
@@ -948,7 +952,7 @@ index 00000000..9e206792
 +        v = placed(dy); s = {q: middle(x) for q, x in v.items()}; on, _, _ = lot.once(s, dy); null.append(built(F, on))
 +        for q, x in v.items():
 +            k = backdrop(x); ft = int((on & lot.mark([q]) & (F["word"] == 1)).sum()); nb[k] = nb.get(k, 0) + ft; theirs += ft * any(near(dict(o=s[q]["o"] + dy, h=s[q]["h"], m=s[q]["m"]), dict(o=e[0], h=e[1], m=e[2])) for e in far.get(q, ()))
-+    O["null"] = null; O["N0"] = float(np.mean(null)); mk = [(a["wall"], r["run"], r["state"] == "told", a["walk"]) for a in A for r in a["runs"] if r["marks"] and r["n"] >= 4]; O["marks"] = [sum(x[2] for x in mk), len(mk)]; O["marks_once"] = [len({x[:2] for x in mk if x[2]}), len({x[:2] for x in mk})]; O["marks_placed"] = sum(bool(x["how"]) for (_, _, _, m), v in T.items() if m for x in v)
++    O["null"] = null; O["N0"] = float(np.mean(null)); mk = [(a["wall"], r["run"], r["state"] == "told", a["walk"]) for a in A for r in a["runs"] if r["marks"] and r["n"] >= 4]; O["marks"] = [sum(x[2] for x in mk), len(mk)]; O["marks_once"] = [lot.runs_once({x[:2] for x in mk if x[2]}), lot.runs_once({x[:2] for x in mk})]; O["marks_placed"] = sum(bool(x["how"]) for (_, _, _, m), v in T.items() if m for x in v)
 +    O["null_asked"], O["null_of_others"], O["N0_asked"] = wide, theirs, null_asked(null, wide, O["asked"]); moved_ = ", ".join(f"{v} at {abs(q):g} ft farther {'out' if q > 0 else 'back'} (of {w} asked)" for q, v, w in zip(NULLS, null, wide))
 +    say(f"1. THE COUNT, ft of building wall, each once: held {O['wall']:,}, asked by 4 photos or more {O['asked']:,}, that COULD be told by any walk {O['can']:,} (C). EDGE PLACED: {O['placed']:,} (F). The same walls moved: {moved_}: {O['N0']:.1f} in the mean (N0). MARKS on the walls' own faces: told in {O['marks'][0]} of {O['marks'][1]} runs asked ({O['marks_placed']} borne out; by runs of wall, each once: {O['marks_once'][0]} of {O['marks_once'][1]}).")
 +    two = [rule_1(O["placed"], O["N0"], O["can"], *m) for m in (O["marks"], O["marks_once"])]; O["rule1"] = worse_of(*two); O["rule1_ways"] = two; more = O["N0_asked"] if math.isfinite(O["N0_asked"]) else math.inf
@@ -1093,8 +1097,8 @@ index 00000000..9e206792
 +    # (THE RULE IS READ ON ALL THE WALKS: one whose photos are not there is a fault of the run and no pass; one that has photos and none of them laid is what step 2 foresees, and named)
 +    pics = lambda i: any(f.lower().endswith(".jpg") for d in walks[i] if os.path.isdir(d) for f in os.listdir(d)); mute = [i for i, W in enumerate(N) if not W["laid"].any()]; gone = [ids[i] for i in mute if not pics(i)]; still = [ids[i] for i in mute if pics(i)]; tail = (f" NO PASS: the photos of {', '.join(gone)} are not there, and the rule is read on all the walks named." if gone else "") + (f" Not asked, no photo of theirs being laid: {', '.join(still)}." if still else "")  # noqa: E731
 +    word = F["word"]; every = EV.once(F, np.ones(len(F["Q"]), bool), K=K); say(f"{clock()} WALLS HELD, 6.5 ft or taller, each foot once, by the walks' own labels: {EV.said(EV.by_word(F, every))}, ft. PHOTOS: {sum(len(W['t']) for W in N):,}, {sum(W.get('unlaid', 0) for W in N):,} of them of stretches that were not laid (not asked){odds}; the asked ones' blur {cuts(blur)} px (50 / 80%), none dropped for it. {sum(len(np.unique(W['stretch'])) for W in N if len(W['t']))} stretches between losses of tracking, {len(N)} walks.{tail}")
-+    ov = F["over"][every & (word == 1) & np.isfinite(F["over"])]
-+    say(f"HOW HIGH THE WALLS ARE KNOWN: on {len(ov)} ft of building wall both ARCore's plane and the map's solid stand; the solid is {cuts(ov, (20, 50, 80))} ft over the plane's top (20 / 50 / 80%), 1 ft or more on {int((ov >= 1).sum())}. A plane often ends too low; but where the solid took in gutter or roof the wall is held over its eave, the edge is looked for too high and falls among the marks: with many such feet a FAIL by marks in step B is to be read with this.")
++    sq = (word == 1) & (F["src"] & 2 > 0); ov = F["over"][sq & np.isfinite(F["over"])]      # (every wall that is asked: of two lines of one wall both are)
++    say(f"HOW HIGH THE WALLS ARE KNOWN: of the {int((word == 1).sum())} ft of building wall that are asked (one wall held as two lines is asked as both) {int(sq.sum())} are held by the map's solid, {len(ov)} of them with ARCore's own plane by it; the solid stands {cuts(ov, (20, 50, 80))} ft over the plane's top (20 / 50 / 80%), 1 ft or more on {int((ov >= 1).sum())}. A plane often ends too low; but where the solid took in gutter or roof the wall is held over its eave, the edge is looked for too high and falls among the marks: with many such feet a FAIL by marks in step B is to be read with this.")
 +    fr = {w: frame_of(F, w) for w in range(int(F["wall"].max()) + 1)} if len(F["Q"]) else {}; b = {w: (word[f] == 1).mean() > .5 for w, (_, f, _) in fr.items()}; J = [(w, i, int(s), "A" if true_only else "B") for w in fr if fr[w][0].runs and (b[w] or not true_only) for i, W in enumerate(N) if W["laid"].any() for s in np.unique(W["stretch"][W["laid"]])]
 +    _G.clear(); _G.update(frames=fr, walks=N, lens=lens, building=word == 1); warm(true_only)
 +    if time.time() > until:
@@ -1372,7 +1376,7 @@ index 00000000..9e206792
 +    f = dict(Q=np.array([[0., 0], [1, 0]]), T=np.tile([1., 0], (2, 1)), N=np.tile([0., 1], (2, 1)), src=np.array([3, 3])); pc_ = lambda y, h: dict(p=np.array([[0., y], [1, y]]), top=np.array([h, h]), t=np.array([1., 0])); assert np.allclose(tops_apart(f, [pc_(0, 3.)], [pc_(.1, 3.5)], EV.KNOBS), .5 * FT) and np.isnan(tops_apart(f, [pc_(0, 3.)], [pc_(2., 3.5)], EV.KNOBS)).all(), "how far the solid stands over the plane"
 +    # step A's word
 +    q = lambda b=2., c=.5, w=3., tr=8, n=9: dict(n=12, trued=tr, at=list(range(n)), before=[b] * n, after=[c] * n, wrong=[w] * n); s = lambda S, T=None, walls=5: judge_a(dict(bend=S, longer=T or S), walls, lambda x: None); hush = [q()] * 10  # noqa: E731
-+    assert s(hush)["word"] == "GOES ON" and s(hush)["lens"] == "bend" and s(hush, [q(c=.44)] * 10)["lens"] == "longer" and s(hush, [q(c=.46)] * 10)["lens"] == "bend" and s(hush[:9])["word"][:8] == s(hush, walls=4)["word"][:8] == s([q(n=1)] + [q(n=0)] * 9)["word"][:8] == s([dict(v, wall=i % 5) for i, v in enumerate(hush[:8])] + [dict(q(n=0), wall=5)] * 2, walls=set(range(6)))["word"][:8] == "NOT TOLD" and s([dict(v, wall=i % 5) for i, v in enumerate(hush)], walls=set(range(5)))["word"] == "GOES ON" and s([q(tr=0, n=0)] * 10)["word"][:5] == "STOPS" and all(s(S)["word"][:5] == "STOPS" for S in ([q(tr=5)] * 6 + hush[:4], [q(c=1.1)] * 10, [q(w=1.)] * 10, hush[:7] + [q(b=.4)] * 3)), "step A's word"
++    assert s(hush)["word"] == "GOES ON" and s(hush)["lens"] == "bend" and s(hush, [q(c=.44)] * 10)["lens"] == "longer" and s(hush, [q(c=.46)] * 10)["lens"] == "bend" and s(hush[:9])["word"][:8] == s(hush, walls=4)["word"][:8] == s([q(n=1)] + [q(n=0)] * 9)["word"][:8] == s([dict(v, wall=i % 5) for i, v in enumerate(hush[:8])] + [dict(q(n=0), wall=5)] * 2, walls=set(range(6)))["word"][:8] == "NOT TOLD" and s([dict(v, wall=i % 5) for i, v in enumerate(hush)], walls=set(range(5)))["word"] == "GOES ON" and s([dict(v, wall=i % 10) for i, v in enumerate(hush)], walls=set(range(5)))["word"][:8] == "NOT TOLD" and s([q(tr=0, n=0)] * 10)["word"][:5] == "STOPS" and all(s(S)["word"][:5] == "STOPS" for S in ([q(tr=5)] * 6 + hush[:4], [q(c=1.1)] * 10, [q(w=1.)] * 10, hush[:7] + [q(b=.4)] * 3)), "step A's word"
 +    e = [blur_of(cv2.GaussianBlur((np.tile(np.arange(200) % 50 < 25, (100, 1)) * 200).astype(np.uint8), (0, 0), b)) for b in (1., 2., 3.)]; assert np.allclose(e, (1, 2, 3), atol=.35), e
 +
 +
