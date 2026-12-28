@@ -228,10 +228,10 @@ index 6914cf4e..265b506b 100755
    timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
 diff --git a/scan/tools/trunk_stripes.py b/scan/tools/trunk_stripes.py
 new file mode 100644
-index 00000000..bc940466
+index 00000000..32f34833
 --- /dev/null
 +++ b/scan/tools/trunk_stripes.py
-@@ -0,0 +1,422 @@
+@@ -0,0 +1,425 @@
 +"""
 +TREE TRUNKS BY THE PHOTOS' OWN UPRIGHT STRIPES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.86, whose rule is frozen: no number of it is a word here.)
 +
@@ -609,7 +609,7 @@ index 00000000..bc940466
 +                    if len(u):
 +                        got.append(np.abs(u - P[:, 0].mean()).min()); wide.append(np.ptp(P[:, 0]))
 +        assert len(got) > 20 and np.median(got) < 12 and np.mean(np.array(got) < np.array(wide) / 2 + 12) > .7, (len(got), np.percentile(got, (50, 80)))
-+        B = lot("b", 2.2, (-31., 12.), .96, 57.); K = run(f"{D}/b.json", B, None, None, None, "", n, quiet); G = at(K); off = np.array([np.hypot(*(G - u).T).min() for u in F]); assert abs(len(G) - len(F)) <= 1 + .1 * len(F) and (off < 1 / 12).mean() >= .9, (len(F), len(G), np.round(off * 12, 1))      # (one near the bar may come or go: an edge is an edge by a threshold)
++        B = lot("b", 2.2, (-31., 12.), .96, 57.); K = run(f"{D}/b.json", B, None, None, None, "", n, quiet); G = at(K); off = np.array([np.hypot(*(G - u).T).min() for u in F]); assert len(G) == len(F) and off.max() < 1 / 12, (len(F), len(G), np.round(off * 12, 1))
 +        for w in B:                                      # nothing beside: no names, no grids, no ground of its own; and one walk's laying gone
 +            for f in os.listdir(w[0]):
 +                if f.endswith(".yk") or f in ("yard-kinds.json", "cloud-0000.bin"):
@@ -634,13 +634,16 @@ index 00000000..bc940466
 +    v = lambda s, m, n, p=0., q=.1: [(s, p, m, q, [])] * n  # noqa: E731
 +    for want, a in (("GO, UPRIGHTS", (9, v(.5, .1, 10))), ("GO, TRUNKS", (9, v(.5, .1, 12), None, 0, (6, 12))), ("GO, UPRIGHTS", (9, v(.5, .1, 12), None, 0, (6, 13))), ("NOT TOLD", (9, v(.9, .1, 7))), ("BETWEEN", (9, v(.9, .1, 9))), ("BETWEEN", (9, v(.4, .1, 20))), ("BETWEEN", (9, v(.9, .1, 20, .2))), ("STOP", (9, v(.18, .1, 8))), ("STOP, THE LAYING'S", (9, v(.18, .1, 8), v(.6, .2, 8))), ("STOP", (3, [], None, 6)), ("NOT TOLD", (3, v(.9, .1, 20), None, 5))):
 +        assert rule(*a)[0] == want, (want, rule(*a))
-+    P = dict(A=(12, 21, 4, dict(slope=.2)), D=(8, 24, 4, {}), S=(12, 1, 3, dict(slope=.3)), L=(12, 1, 3, dict(line=14, look="ahead")), B=(12, 23, 4, dict(trunks=False)), F=(12, 6, 3, dict(trunks=False, house=False, furn=False, fence=True)))
++    P = dict(A=(12, 21, 4, dict(slope=.2)), D=(8, 24, 4, {}), S=(12, 1, 3, dict(slope=.3)), L=(12, 1, 3, dict(line=14, look="ahead")), B=(12, 23, 4, dict(trunks=False)), F=(12, 6, 3, dict(trunks=False, house=False, furn=False, fence=True)); bad = []
 +    for c in which:
 +        if c == "w":
 +            say(f"  {_filed(n)}; {time.time() - t0:.0f} s"); continue
 +        a, b, w, o = P[c]; q = W.grow(a, b, w, each=lambda f, j: many(f, j, n), **o); R, G = _ready(q, n); J = judge(R, G, n); f, s, k, all_ = _against(q, J); x = shares(J["V"]); say(f"  {c}: {J['word']}, the bar {J['bar']}, {f} finds, {s} on a stem, {k} of {all_} trunks; {len(J['V'])} places, shown {pc(x[0])}, moved {pc(x[2])}, passed {pc(x[1])}, moved {pc(x[3])}; along the walk {len(J['along'])}; {time.time() - t0:.0f} s"); go = J["word"][:2] == "GO"
 +        assert J["bar"] is None or max(J["nulls"][J["bar"]][1:3]) <= .1 * J["nulls"][J["bar"]][0]
-+        assert {"A": go and k >= 12 and s >= .8 * f, "D": go and k >= 15 and s >= .8 * f, "S": k >= 10, "L": not go and f - s <= 3, "B": J["word"] != "GO, TRUNKS", "F": not go}[c], c
++        if not {"A": go and k >= 12 and s >= .8 * f, "D": go and k >= 15 and s >= .8 * f, "S": k >= 10, "L": not go and f - s <= 3, "B": J["word"] != "GO, TRUNKS", "F": not go}[c]:
++            bad.append(c)                                # (all are told before it fails: each is a condition of 6.86 (6), and one that does not hold is the frozen text's to settle, not this file's)
++    if bad:
++        raise SystemExit(f"trunk_stripes: DOES NOT HOLD what 6.86 (6) asks before a real photo is read, on {', '.join(bad)}")
 +    say(f"trunk_stripes: ok ({time.time() - t0:.0f} s)")
 +
 +

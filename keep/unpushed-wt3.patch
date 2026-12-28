@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/scan-after-walk.yml b/.github/workflows/scan-after-walk.yml
-index b9c486f3..998dab2b 100644
+index b9c486f3..79b82a8f 100644
 --- a/.github/workflows/scan-after-walk.yml
 +++ b/.github/workflows/scan-after-walk.yml
 @@ -44,6 +44,9 @@ on:
@@ -21,20 +21,21 @@ index b9c486f3..998dab2b 100644
            # and the reference the phone fixes itself to, made again from them (6.24)
            LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
          run: |
-@@ -208,6 +213,22 @@ jobs:
+@@ -208,6 +213,23 @@ jobs:
                fi
                if [ -s "$SCAN/photos.npz" ]; then SOLVE=yes; else echo "  THE PLANT AS DENSE AS THE PHOTOS SHOW IT: the photos were not read block by block tonight (they are when the open sky is made and the map's lidar model can be had); the map goes without." | tee -a after.txt; fi
              fi
 +            # THE WALKS' ROOF EDGES, first of three places (docs/TWIN-TUNING.md 6.87 (6); EDGES_ON): each walk as it is NOW, not yet moved, set aside for the step that stands after the solve below, for an edge is searched for in
 +            # the walk's own frame. COPIES AND NOT LINKS: the move just below writes into these very files, and a link would be moved along with them. The photos are not copied (they do not change). Not named m$n-*, so that no study pack takes them.
-+            # NOTHING OF THIS MAY COST THE MAP ANYTHING: every command of it is allowed to fail, and it is not begun where the copies would leave the disk under 3 GB for the rest of the update
++            # NOTHING OF THIS MAY COST THE MAP ANYTHING: every command of it is allowed to fail, and it is not begun where the copies would leave the disk under 3 GB for the rest of the update (and as much again as the walks take, when they are to be packed for study below)
 +            EDGE=""; NOEDGE="no walk of it is laid"
 +            if [ "$EDGES_ON" = yes ] && [ -n "$LAID" ]; then
 +              rm -rf "edge-$n" || true; NOEDGE="the map has no lidar"
 +              if [ -z "$NOLID" ]; then
 +                NOEDGE="the walks could not be set aside"
-+                NEED=$(du -cm --exclude='key-*.jpg' $DIRS 2> /dev/null | tail -1 | cut -f1) || NEED=""; FREE=$(df -Pm . | awk 'NR == 2 { print $4 }') || FREE=""
-+                if [[ "$NEED" =~ ^[0-9]+$ && "$FREE" =~ ^[0-9]+$ ]] && [ "$FREE" -gt "$((NEED + 3000))" ]; then
++                NEED=$(du -cm --exclude='key-*.jpg' $DIRS 2> /dev/null | tail -1 | cut -f1) || NEED=""; FREE=$(df -Pm . | awk 'NR == 2 { print $4 }') || FREE=""; PACKED=0
++                if [ "$STUDY" = keep ]; then PACKED=$(du -cm $DIRS 2> /dev/null | tail -1 | cut -f1) || PACKED=""; fi
++                if [[ "$NEED" =~ ^[0-9]+$ && "$FREE" =~ ^[0-9]+$ && "$PACKED" =~ ^[0-9]+$ ]] && [ "$FREE" -gt "$((NEED + PACKED + 3000))" ]; then
 +                  EDGE="edge-$n"
 +                  for D in $DIRS; do W="${D#m$n-}"; { mkdir -p "$EDGE/raw-$W" && find "$D" -maxdepth 1 -type f ! -name 'key-*.jpg' -exec cp -t "$EDGE/raw-$W" {} +; } 2> /dev/null || { EDGE=""; break; }; done
 +                  if [ -z "$EDGE" ]; then rm -rf "edge-$n" || true; fi
@@ -44,7 +45,7 @@ index b9c486f3..998dab2b 100644
              for W in ${LINE//,/ }; do
                D="m$n-$W"
                # moved, by its onref.json as it now stands, and its old depth grids put back into their pictures' own frames
-@@ -239,6 +260,8 @@ jobs:
+@@ -239,6 +261,8 @@ jobs:
                  [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && mv "$D/plants-alone.json" "$D/plants-map.json"
                fi
              done
@@ -53,7 +54,7 @@ index b9c486f3..998dab2b 100644
              rm -rf "m$n-lay"
              # the plants of every walk as one, kept with the map (the one before is a backup)
              FARS=""; if [ -n "$FAR" ] && [ -n "$SKY" ]; then FARS="--far plants-far.json:$AGREE:never"; fi
-@@ -290,7 +313,26 @@ jobs:
+@@ -290,7 +314,26 @@ jobs:
                if [ ! -s "m$n-$FIRST/solved.json" ]; then rm -f "m$n-$FIRST/solved.json"; echo "  THE PLANT AS DENSE AS THE PHOTOS SHOW IT: not solved tonight (the lines above say why); the map goes without." | tee -a after.txt; fi
              fi
              rm -rf "$SCAN"
@@ -81,7 +82,7 @@ index b9c486f3..998dab2b 100644
              # THE PHONE'S REFERENCE, made of the walks where they now stand (lay-walks.sh), sent only now: the phone and its maps
              # change together
              if [ -f "m$n-ref.bin" ]; then node scan/tools/reference-laid.mjs send "m$n-ref.bin" | tee -a after.txt || echo "::warning::THE PHONE'S REFERENCE WAS NOT MADE AGAIN: it stays as it was, and the next update tries again" | tee -a after.txt; fi
-@@ -301,9 +343,14 @@ jobs:
+@@ -301,9 +344,14 @@ jobs:
              CLOUD_AT=""
              if [ -f "m$n-$FIRST/mapcloud.bin" ] && node scan/tools/twin-r2.mjs put "$FIRST" "m$n-$FIRST/mapcloud.bin" | tee -a after.txt | grep -q ": kept"; then CLOUD_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
              node -e "require('fs').writeFileSync('mapwalks.json', JSON.stringify({ v: 1, walks: process.argv[1].split(','), at: new Date().toISOString(), ...(process.argv[3] ? { cloudWalk: process.argv[2], cloudAt: process.argv[3] } : {}) }))" "$LINE" "$FIRST" "$CLOUD_AT"
@@ -109,7 +110,7 @@ index 065415d7..e21e32a4 100644
  - closingOf (a walk that did not come back to itself): the walk against itself.
  - F1 as told ("walls and decks skipped"): true, but inside a lidar roof the column is solid already; the loss is the height over it (row 4).
 diff --git a/docs/MAPS.md b/docs/MAPS.md
-index f00cd004..030cbb2b 100644
+index f00cd004..1df54674 100644
 --- a/docs/MAPS.md
 +++ b/docs/MAPS.md
 @@ -124,6 +124,8 @@ Only what it needs to pick up where the person left off. Derived numbers that ca
@@ -117,7 +118,7 @@ index f00cd004..030cbb2b 100644
    THE COVER'S GROUND, SINCE 2026-12-08 (docs/SCAN-PLAN.md 186; this replaces what the cover's `ground` meant before, which no tool read): `ground` is the walks' ground, two bytes a square, centimetres over `groundFix.zeroM` (metres in the lidar's own datum), 65535 where no walk stood; `groundTrust` is one byte a square (zlib + base64 like the rest): how many separate passes (walks, or stretches of one walk) agreed within 2 in there, 0 = NOT BELIEVED, take the lidar's ground; `groundFix` is `{ v: 2, zeroM, believed, n (believed squares), passed, twice, agreeM, bandM, within50M, within80M, within95M }`. A tool fuses it with public/lib/walk-ground.js and no other way: `fuseGround(walkGroundM(groundBytes, w, h), lidarOnTheCoverSquares, w, h, { ok: true, offsetM: groundFix.zeroM, believed: groundFix.believed }, { trust: groundTrustBytes })` -> the walks' ground on believed squares, eased out over 8 squares, the lidar's everywhere else. A map made before this has `groundFix.v` 1 and `believed: false`: nothing is fused. When the cover is halved to fit its cap the ground is left out.
    And `plants.solved` (since 2026-12-24; made by scan/tools/plants-solved.mjs from scan/tools/tune_thin.py, put in by surfaces-keep.mjs when the update ran with SOLVE_ON; read by fuse.js 11; docs/TWIN-TUNING.md 6.45, 6.46, 6.50): HOW DENSE THE WALKS' PHOTOS SHOW THE BARE PLANT TO BE. Photos that look up through bare trees say how much light comes along each line; where many lines from several places cross a block of plant, how dense it is can be solved for. `{ v: 1, cellM: 2, e0, n0, w, h, zM, layerM: 2, layers, enc: 'zlib+base64', sub: [4, 2], steps, tops: { by, to, put }, at, by, to, putAt, putCells, putMu, on, made, what }`. The block at column c, row r, layer l has its south-west foot `e0 + c * cellM` east and `n0 + r * cellM` north of the point the plants are measured from (`plants.origin` when lent), at `zM + l * layerM` metres IN THE LIDAR'S OWN HEIGHTS, not over the ground. `at`: a bit a block (a byte's lowest first; `(r * w + c) * layers + l`), first for the lidar's plant, then as many for the walks' own. `by`, `to`: a byte a bit set, in that order: how many times as dense as it was (255: gone for good, in leaf too: under a tenth and under .03 a metre left, and three in ten of 40 lines or more from 4 places see clear sky through it), and what the block stops a metre, spread over the whole of it. `putAt`, `putCells`, `putMu`: plant put where nothing stood: a bit a block, 4 bytes for which of its 4 x 4 x 2 cells (`(row from the south * 4 + column) * 2 + layer`), a byte for how dense. A byte c is `tops * 2^((c - 254) / steps)`, 0 nothing. `on`: what it was solved on. What holds is what a block stops IN ALL, however the lidar is laid; the factor is used instead where the lidar was laid by the same rule (`on.laid`, fuse.js `layingOf`: its rule, cell, layer, flight and shift onto the photo), so that a part somebody erased since is not pressed into what is left. The walks' own plant under 6.6 ft over the fused ground has no word and is left standing while solving (tune_thin.py --still 1). Absent: not solved, or no room in the record's copy; the fused model is then exactly what fusing 10 made. Only fuse.js reads it; no tool applies it another way, and a solve never begins from a record that holds it. SHADE_BUILD must be raised whenever the lidar's plant is laid by another rule, and the walked maps' update run again. Way back: SOLVE_ON no, or fuse.js SOLVED_READ 0.
 +  And `plants.roofEdges` (built 2026-12-28, OFF until docs/TWIN-TUNING.md 6.87 (8) says GO: EDGES_ON in the map's update; made by scan/tools/eave_carry.py `live`, put in by surfaces-keep.mjs): THE ROOF EDGES THE WALKS SAW. LINES ONLY: no roof is made of them, and what lies behind an edge is not told. They are drawn beside the lidar's outline, which stays as it is; no other map changes by them (fuse.js is not handed them, and the fused file is the same byte for byte with and without). `{ v: 1, zero, by, at, rule, lines, corners }`. A line: `{ id, walk, laid, borne, a, b, over, out, slope, ends, doubt_in, runs, earlier? }`. `a`, `b`: its two ends, `[e, n, z]`: metres east and north of the point the plants are measured from (`plants.origin` when lent), and `z` IN THE LIDAR'S OWN HEIGHTS, not over the ground. `over`: how far each end stands over the walks' own ground under it, or null. `out`: the level way from the building outward, length 1; `slope`: rise a run along the line. `laid: false`: of a walk that could not be laid with the others, so its place is that walk's own and less sure. `ends`: why it stops at `a` and at `b`: `ends` (the building does), `steps aside`, `not told`, `reach` (the search's own limit). `runs`: the line cut into whole feet from `a` (`from`, `to`), each run of ONE class: `depth` MEASURED by the phone, `carried` carried on by where the building's name ends in the photos, `between` bridged over a gap. Only `depth` may be called measured. Of a run also: how many photos and walks are for it, `past` (what most photos name past it: `sky`, `plant`, `building`, `deck`...), `wall_in` (metres in to a wall the walks hold; null: none held), `beside` (the id of another line at the same height 14 in or more off: the two disagree and both are kept), `wallOver: true` (building stands on over the line). `corners`: where two lines meet, told and read by nothing.
-+  `earlier` (a time): this line is of an earlier update, for its walk is not among the ten the map was made of last, or the step made nothing that night; `beside` in it names a line as they were numbered then. The home of all this is `roof-edges/<map>.json` in the scan site's private bucket (the one before each update under `roof-edges/backup/`); the record's copy, the whole plants file's and `roof-edges.json` beside the map's newest walk (for the 3D page: `edgesWalk` and `edgesAt` in mapwalks.json) are made from it each time. It goes into the record last, and only into room that all the rest leaves (some half a KB a line): absent means not made, no room, or the switch off, never "no roof edge here". Way back: EDGES_ON no; the next update leaves them out, and the home stays.
++  `earlier` (a time): this line is of an earlier update, for its walk is not among the ten the map was made of last, or none of that walk's depth could be read that night, or the step made nothing at all; `beside` in it names a line as they were numbered then. The home of all this is `roof-edges/<map>.json` in the scan site's private bucket (the one before each update under `roof-edges/backup/`); the record's copy, the whole plants file's and `roof-edges.json` beside the map's newest walk (for the 3D page: `edgesWalk` and `edgesAt` in mapwalks.json) are made from it each time. It goes into the record last, and only into room that all the rest leaves (some half a KB a line): absent means not made, no room, or the switch off, never "no roof edge here". Way back: EDGES_ON no; the next update leaves them out, and the home stays.
  
  ## The finished lidar model: built once, in the shade map, read by every tool
  
@@ -350,7 +351,7 @@ index 058f4462..5119709b 100644
      const parts = [];
      let cursor;
 diff --git a/scan/test/together.test.js b/scan/test/together.test.js
-index 266c8894..352e635d 100644
+index 266c8894..0c4c8f39 100644
 --- a/scan/test/together.test.js
 +++ b/scan/test/together.test.js
 @@ -2,7 +2,10 @@
@@ -360,11 +361,11 @@ index 266c8894..352e635d 100644
 +import { readFileSync } from 'node:fs';
  import { parseTogether, readTogether } from '../public/together-file.js';
 +import { edgeLines, along, strokes, inOrder, besides, looks, edgeFeet, edgeSays, edgeHeights, FOOT } from '../public/roof-edges.js';
-+import { PART, twin } from '../src/twin.js';
++import { PART, twin, plants } from '../src/twin.js';
  
  const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
  const hdr = { v: 1, n: 3, middle: [1.5, -2], walks: [{ id: '1795898565063', n: 2, built: true }, { id: '1795807963134', n: 1, built: false }], grid: { i0: -1, j0: 2, w: 3, h: 1, cellM: 0.3048 }, planes: [], at: '2026-11-29T05:00:00Z' };
-@@ -63,4 +66,57 @@ const body = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), len, hb])),
+@@ -63,4 +66,62 @@ const body = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), len, hb])),
    const ab = body.buffer.slice(body.byteOffset, body.byteOffset + body.length);
    assert.deepEqual([...parseTogether(ab).asked], [255, 255, 255]);
  }
@@ -420,10 +421,15 @@ index 266c8894..352e635d 100644
 +  const kept = { body: '{}', size: 2, etag: 'e' }, env = { TWIN: { get: async (k) => (k === 'twins/w1/roof-edges.json' ? kept : null) } }, url = new URL('https://x/api/scan/twin?walk=w1&part=roof-edges.json');
 +  const res = await twin(new Request(url), env, url, { isAdmin: async () => true });
 +  assert.equal(res.status, 200); assert.match(res.headers.get('Cache-Control'), /no-store/);
++  // ...and hands it to nobody who is not signed in as the admin, by the walk or with the map's plants; nor is its home (roof-edges/<map>.json) a part that can be asked for
++  const seen = [], shut = { TWIN: { get: async (k) => { seen.push(k); return kept; } } }, isAdmin = async () => false;
++  const no = await twin(new Request(url), shut, url, { isAdmin }), pu = new URL('https://x/api/scan/plants?map=-90,40'), np = await plants(new Request(pu), shut, pu, { isAdmin });
++  for (const r of [no, np]) { assert.equal(r.status, 404); assert.match(r.headers.get('Cache-Control'), /no-store/); }
++  assert.deepEqual(seen, []); assert.ok(!PART.test('roof-edges/-90,40.json'));
 +}
  console.log('together.test.js: ok');
 diff --git a/scan/tools/eave_carry.py b/scan/tools/eave_carry.py
-index 5af7a6c4..3bab81b2 100644
+index 5af7a6c4..c318f893 100644
 --- a/scan/tools/eave_carry.py
 +++ b/scan/tools/eave_carry.py
 @@ -5,8 +5,10 @@ WHOLE ROOF EDGES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.85, whose rule
@@ -505,7 +511,7 @@ index 5af7a6c4..3bab81b2 100644
      cut(f"{clock()} ASKED: {len(V.C):,} laid photos with names of {len(all_)} walks. KNOWN LINES, by 6.84's search again: {len(K)}, {sum(len(x['feet']) for _, x in K)} ft of them ({int(one.sum())} ft of roof edge, each foot once)." + (" A CAP ON LINES WAS REACHED in that search: there may be more." if cap else ""))
      last = [time.time()]
  
-@@ -573,11 +592,107 @@ def keep(out, head, V, J, FB, corners_, Vs=(), walls=()):
+@@ -573,11 +592,109 @@ def keep(out, head, V, J, FB, corners_, Vs=(), walls=()):
      json.dump(dict(head, edges=M, stops=stops, corners=[np.round(p, 3).tolist() for p in corners_], photos=P), open(out + ".part", "w"), default=lambda v: v.item()); os.replace(out + ".part", out)
  
  
@@ -586,7 +592,7 @@ index 5af7a6c4..3bab81b2 100644
 +            last[0] = time.time(); cut(f"{clock()} {s}")
 +    was = SO.one_photo; SO.one_photo = no_sky     # (edges.py's held reads where each photo's sky lies too, half a second of a core a photo; the walls, their names and the walks' heights, which are what is wanted of it here, use none of that and come out the same)
 +    try:
-+        *_, W, _, _, _, parts, Es, all_, apart, void, cap, soil = found(ids, made, walks, jobs, lambda s: None if "the sky's colour" in s or "EACH PHOTO AGAINST" in s else cut(s), clock, t0)
++        *_, W, _, _, _, parts, Es, all_, apart, _, cap, soil = found(ids, made, walks, jobs, lambda s: None if "the sky's colour" in s or "EACH PHOTO AGAINST" in s else cut(s), clock, t0)
 +    finally:
 +        SO.one_photo = was
 +    if not all_ and not apart:
@@ -595,8 +601,10 @@ index 5af7a6c4..3bab81b2 100644
 +    # NOTHING LOST: every foot of every line with a roof's edge in it, counted again from the search's own list
 +    i = [m for m in range(len(L)) if F["roof"][F["wall"] == m].any()]; had = int(np.isin(F["wall"], i).sum()); depth, carried, bridged = (feet_of(lines, c) for c in ("depth", "carried", "between")); assert len(i) == len(lines) and had == depth, f"the search found {had} ft on {len(i)} lines, and the file has {depth} on {len(lines)}"
 +    under = F["deep"] & ~np.isin(F["wall"], i); loose = [x for x in lines if not x["laid"]]; dispute = sum(r["to"] - r["from"] for x in lines for r in x["runs"] if r["beside"]); ft = lambda q: sum(r["to"] - r["from"] for x in lines for r in x["runs"] if q(x, r))  # noqa: E731
-+    json.dump(dict(v=1, zero="the lidar's own metres", by="the walks", at=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), rule="6.85 A", lines=lines, corners=cn), open(out + ".part", "w"), separators=(",", ":"), allow_nan=False, default=lambda v: v.item()); os.replace(out + ".part", out)
-+    cut(f"{clock()} BY WALK, lines / ft: " + (", ".join(f"{w} {sum(x['walk'] == w for x in lines)} / {feet_of([x for x in lines if x['walk'] == w])}{'' if any(x['laid'] for x in lines if x['walk'] == w) else ' (not laid)'}" for w in dict.fromkeys(x["walk"] for x in lines)) or "none") + (f"; VOID: {', '.join(void)}" if void else "") + f". Not borne by the photos {sum(not x['borne'] for x in lines)} lines, {feet_of([x for x in lines if not x['borne']])} ft; building stands on over {ft(lambda x, r: r.get('wallOver'))} ft; past it a deck or a pergola {ft(lambda x, r: r['past'] == 'deck')}; over a wall the walks hold {ft(lambda x, r: r['wall_in'] is not None)}; corners told {len(cn)}. Left on the owner's photos and not here, a wall standing on over the whole of the line: {int(under.sum())} ft. The file: {os.path.getsize(out) / 1024:.1f} KB." + ("" if EDGES_CARRIED else " THE CARRIED FEET ARE HELD BACK (EDGES_CARRIED)."))
++    # (a walk none of whose depth could be read tonight was not asked: said, so that the lines the map has of it are not taken for lines it no longer sees; surfaces-keep.mjs mergedEdges)
++    asked = {w for w, _ in Es}; unread = [ids[w] for w in range(len(walks)) if w not in asked]
++    json.dump(dict(v=1, zero="the lidar's own metres", by="the walks", at=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), rule="6.85 A", lines=lines, corners=cn, **({"unread": unread} if unread else {})), open(out + ".part", "w"), separators=(",", ":"), allow_nan=False, default=lambda v: v.item()); os.replace(out + ".part", out)
++    cut(f"{clock()} BY WALK, lines / ft: " + (", ".join(f"{w} {sum(x['walk'] == w for x in lines)} / {feet_of([x for x in lines if x['walk'] == w])}{'' if any(x['laid'] for x in lines if x['walk'] == w) else ' (not laid)'}" for w in dict.fromkeys(x["walk"] for x in lines)) or "none") + (f"; no depth of theirs to search: {', '.join(unread)}" if unread else "") + f". Not borne by the photos {sum(not x['borne'] for x in lines)} lines, {feet_of([x for x in lines if not x['borne']])} ft; building stands on over {ft(lambda x, r: r.get('wallOver'))} ft; past it a deck or a pergola {ft(lambda x, r: r['past'] == 'deck')}; over a wall the walks hold {ft(lambda x, r: r['wall_in'] is not None)}; corners told {len(cn)}. Left on the owner's photos and not here, a wall standing on over the whole of the line: {int(under.sum())} ft. The file: {os.path.getsize(out) / 1024:.1f} KB." + ("" if EDGES_CARRIED else " THE CARRIED FEET ARE HELD BACK (EDGES_CARRIED)."))
 +    cut(f"ROOF EDGES FOR THE MAP: {len(lines)} lines, {depth} ft measured, {carried} ft carried on, {bridged} ft bridged; of these {len(loose)} lines ({feet_of(loose)} ft) of walks not laid; {dispute} ft in disagreement; none dropped."); return lines
 +
 +
@@ -614,7 +622,7 @@ index 5af7a6c4..3bab81b2 100644
      run(o.out, o.made, o.walk, o.roofs, o.twin, o.stands, o.first, o.jobs, say)
  
 diff --git a/scan/tools/eave_carry_yard.py b/scan/tools/eave_carry_yard.py
-index 9e7123f4..86afe645 100644
+index 9e7123f4..6b066ac3 100644
 --- a/scan/tools/eave_carry_yard.py
 +++ b/scan/tools/eave_carry_yard.py
 @@ -164,6 +164,83 @@ def kept(Y, Gs, L, R, seed, d):
@@ -630,7 +638,7 @@ index 9e7123f4..86afe645 100644
 +
 +def the_form(J):
 +    """The file as 6.87 (3) has it, and what must be true of every line in it"""
-+    assert set(J) == {"v", "zero", "by", "at", "rule", "lines", "corners"} and J["v"] == 1 and len({l["id"] for l in J["lines"]}) == len(J["lines"]); has = {l["id"] for l in J["lines"]}
++    assert set(J) - {"unread"} == {"v", "zero", "by", "at", "rule", "lines", "corners"} and J["v"] == 1 and len({l["id"] for l in J["lines"]}) == len(J["lines"]); has = {l["id"] for l in J["lines"]}
 +    for l in J["lines"]:
 +        assert set(l) == {"id", "walk", "laid", "borne", "a", "b", "over", "out", "slope", "ends", "doubt_in", "runs"} and l["id"].startswith(l["walk"] + ":") and len(l["runs"]) and set(l["ends"]) <= {"ends", "steps aside", "not told", "reach"}, l
 +        ft = np.linalg.norm(np.subtract(l["b"], l["a"])) / FT; q = [0, *(v for r in l["runs"] for v in (r["from"], r["to"])), round(ft)]; along = np.subtract(l["b"], l["a"])[:2]; assert abs(ft - round(ft)) < .02 and q == sorted(q) and q[1] == 0 and q[-2] == q[-1] and all(r["to"] > r["from"] for r in l["runs"]), (l["id"], ft, q)      # (whole feet from a to b, in order, none told twice)
@@ -701,7 +709,7 @@ index 9e7123f4..86afe645 100644
  class _Found(Exception):
      pass
  
-@@ -187,7 +264,7 @@ def on_files(d, say):
+@@ -187,21 +264,27 @@ def on_files(d, say):
      def go(a):
          import re
          log.clear(); EV.STANDS.clear(); EC.main(a, lambda s: (log.append(s), say("    " + s))); s = "\n".join(log); assert all(len(v) < 890 for v in log) and not re.search(r"key-|\d\.\d{4}|raw-", s), "a line of the log too long, or with what it may not hold"; return json.load(open(a[1])), s
@@ -710,14 +718,17 @@ index 9e7123f4..86afe645 100644
      assert shown(J) > 60 and len(J["photos"]) > 40; import eave_look as EL; os.makedirs(f"{d}/carry", exist_ok=True); shutil.copy(a[1], f"{d}/eave-carry-t1.json"); q = []; EL.main(["draw", f"{d}/eave-carry-t1.json", f"{d}/carry"], q.append); D = [json.load(open(f"{d}/carry/{w}/edgelook-carry.json")) for w in os.listdir(f"{d}/carry")]; k = [x["kind"] for v in D for p in v["photos"] for x in p["shapes"]]; assert D and all(v["tool"] == "carry" and 5 <= len(v["photos"]) <= 40 for v in D) and "placed" in k and not any("key-" in v for v in q), (q, set(k))
      # a walk with no mended depth has no line of its own and its names speak all the same; with no names either, all is VOID
      i = [j for j, v in enumerate(a) if v == "--walk"]; e = list(a); e[i[0] + 3] = "-"; J2, s = go(e); assert not J2["void"] and "asked for their names alone" in s and J2["numbers"][0]["known"] >= 30
-@@ -196,12 +273,16 @@ def on_files(d, say):
++    # (live says which walk was not asked, and that one alone: the map keeps what it had of it)
++    of = lambda e: [v for i, v in enumerate(e) if v == "--walk" or "--walk" in e[max(0, i - 3):i]]; EV.STANDS.clear(); q = []; EC.main(["live", f"{d}/one.json", a[2], *of(e), "--jobs", "2"], q.append); J1 = the_form(json.load(open(f"{d}/one.json"))); lost = os.path.basename(e[i[0] + 1])[4:]; assert J1["unread"] == [lost] and J1["lines"] and all(l["walk"] != lost for l in J1["lines"]) and "unread" not in F, J1.get("unread")  # noqa: E731
+     for w in i:
+         for f in __import__("glob").glob(f"{a[w + 1]}/*.yk"):
              os.remove(f)
      for w in i:
          e[w + 3] = "-"
 -    J, s = go(e); assert J["word"] == "VOID" and "STOP" not in s, s
 +    J, s = go(e); assert J["word"] == "VOID" and "STOP" not in s, s; EV.STANDS.clear(); q = []
 +    try:                                          # (nothing could be read: no file, not an empty one, and the old one is not left to be taken for it)
-+        EC.main(["live", f"{d}/roof-edges.json", a[2], *[v for i, v in enumerate(e) if v == "--walk" or "--walk" in e[max(0, i - 3):i]], "--jobs", "2"], q.append); raise AssertionError("live wrote an answer where nothing could be read")
++        EC.main(["live", f"{d}/roof-edges.json", a[2], *of(e), "--jobs", "2"], q.append); raise AssertionError("live wrote an answer where nothing could be read")
 +    except SystemExit as x:
 +        assert x.code == 1 and "VOID" in q[-1] and not os.path.exists(f"{d}/roof-edges.json"), q[-1]
  
@@ -729,7 +740,7 @@ index 9e7123f4..86afe645 100644
      A = dict(known=20, borne=10, put=30, carried=25, kinked=10, moved=10, photos=10, hid=16, back=8, back_moved=2, place=[4, 8, 4, 8], vs_ft=15, vs=[8, 14, 6, 12], twin=(3, 20, 12, 12))
      for ch, w in (({}, "GO"), (dict(known=19), "NOT TOLD"), (dict(hid=14), "NOT TOLD"), (dict(carried=24), "BETWEEN"), (dict(carried=9), "STOP"), (dict(borne=9), "BETWEEN"), (dict(borne=6), "STOP"), (dict(kinked=10.1), "BETWEEN"), (dict(kinked=20), "STOP"), (dict(moved=20), "STOP"), (dict(photos=19), "BETWEEN"), (dict(photos=20), "STOP"), (dict(back=7), "BETWEEN"), (dict(back=3), "STOP"), (dict(back_moved=3), "BETWEEN"), (dict(place=[4, 8.1, 1, 1]), "BETWEEN"), (dict(vs=[8.1, 9, 1, 1]), "BETWEEN"), (dict(vs_ft=14), "BETWEEN"), (dict(twin=(3, 20, 13, 1)), "BETWEEN"), (dict(twin=(2, 50, 40, 1)), "GO"), (dict(twin=None), "GO")):
          assert EC.rule_a(A | ch)[0] == w, (ch, EC.rule_a(A | ch))
-@@ -213,6 +294,7 @@ def selftest(which="", say=EE.say):
+@@ -213,6 +296,7 @@ def selftest(which="", say=EE.say):
          if kind == "jog":
              assert no <= (ok + no) / 5 and word[0] != "GO", (ok, no, word); continue
          assert ok >= 40 and no <= (ok + no) / 8 and max(r["moved"], r["kinked"]) <= r["put"] / 4 and r["back"] >= r["hid"] * 2 / 3, r; q = tried(Y, Gs, L, E, blind=True); say(f"  the tool that asks nothing: {q[2]} right, {q[3]} wrong; {told(q[0])}. A: {q[1]} {at()}"); assert q[1][0] == "STOP", q[1]
@@ -738,7 +749,7 @@ index 9e7123f4..86afe645 100644
          b, ok, no, alone = tried_b(Y, Gs, L, seed); say(f"  by names alone: two walks agree on {b['agreed']} ft, {ok} right, {no} wrong; walls moved {b['moved']:.0f}; one walk alone {alone}. B: {EC.rule_b(b)} {at()}"); assert ok >= 15 and no <= (ok + no) / 6, b
          with tempfile.TemporaryDirectory(prefix="carry-") as d:
 diff --git a/scan/tools/surfaces-keep.mjs b/scan/tools/surfaces-keep.mjs
-index 9e7ade2f..5dd8a58d 100644
+index 9e7ade2f..32958c39 100644
 --- a/scan/tools/surfaces-keep.mjs
 +++ b/scan/tools/surfaces-keep.mjs
 @@ -5,14 +5,17 @@
@@ -783,7 +794,7 @@ index 9e7ade2f..5dd8a58d 100644
    const { solved: had, ...rest } = doc, r = builtAndCover(rest, structures, cover, at, max), words = solved || had;
    if (!words || !r.doc) return r;
    const full = { ...r.doc, solved: words }, n = Buffer.byteLength(JSON.stringify(full));
-@@ -80,11 +94,60 @@ function builtAndCover(doc, structures, cover, at, max) {
+@@ -80,11 +94,61 @@ function builtAndCover(doc, structures, cover, at, max) {
    return { doc: null, withCover: false, why: `Built things NOT put into the record's copy: it would be ${(size(bare) / 1e3).toFixed(0)} KB, over the ${(max / 1e3).toFixed(0)} KB the plants may take of the record.` };
  }
  
@@ -795,14 +806,15 @@ index 9e7ade2f..5dd8a58d 100644
 + *   Tonight's lines stand as they are. A line whose walk is in NO pool tonight is carried over whole, with `earlier`: when it was made. Ten walks are the most a
 + *   map is made of (afterplan.js POOL_MAX), so an eleventh puts one out, and an edge only that walk saw would be lost. A walk of tonight's pool speaks by tonight's
 + *   lines alone. No file tonight: the old one serves again, every line with its `earlier`.
++ *   A walk of the pool the step could not ask (`unread`: none of its depth could be read tonight) has said nothing: its lines are carried over like those of a walk out of it.
 + *   (The corners name no walk, so they are tonight's alone; no rule reads them. And `beside` of a line carried over names a line as it was numbered THEN.)
 + * -> the file, or null when there is neither. Pure.
 + */
 +export function mergedEdges(old, now, pool) {
 +  const was = edgesOk(old) ? old : null, aged = (l) => ({ ...l, earlier: l.earlier || String(was.at || 'not known') });
 +  if (!edgesOk(now)) return was && { ...was, lines: was.lines.map(aged) };
-+  const here = new Set([...pool].map(String));
-+  return { ...now, lines: [...now.lines, ...(was ? was.lines.filter((l) => !here.has(String(l.walk))).map(aged) : [])] };
++  const { unread, ...tonight } = now, dumb = new Set((Array.isArray(unread) ? unread : []).map(String)), here = new Set([...pool].map(String).filter((w) => !dumb.has(w)));
++  return { ...tonight, lines: [...now.lines, ...(was ? was.lines.filter((l) => !here.has(String(l.walk))).map(aged) : [])] };
 +}
 +/**
 + * The home of a map's roof edges, roof-edges/<map>.json in the twin bucket, made to say what the map now has, and the same beside the walk in <dir>/roof-edges.json for the 3D
@@ -846,7 +858,7 @@ index 9e7ade2f..5dd8a58d 100644
    const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
    if (!meta?.map) throw new Error('the walk was made with no map open');
    const surf = JSON.parse(readFileSync(f, 'utf8'));
-@@ -108,22 +171,29 @@ async function main() {
+@@ -108,22 +172,29 @@ async function main() {
       update solved for it): with the walls and the ground, for it was asked of the plants with these in their place. */
    const vf = join(dir, 'solved.json');
    let solved = null; try { solved = existsSync(vf) ? JSON.parse(readFileSync(vf, 'utf8')) : null; } catch { solved = null; }
@@ -1033,10 +1045,10 @@ index 00000000..25fd8e9d
 +}
 diff --git a/tools/roof-edges.test.js b/tools/roof-edges.test.js
 new file mode 100644
-index 00000000..3321ec2a
+index 00000000..49a39e4c
 --- /dev/null
 +++ b/tools/roof-edges.test.js
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,186 @@
 +// THE WALKS' ROOF EDGES GO WITH THE MAP, AND NEVER COST IT ANYTHING (docs/TWIN-TUNING.md 6.87 (5), (6), (10); docs/MAPS.md plants.roofEdges). Core session, 2026-12-28.
 +//   1. what the map's file and the record's copy take of them (scan/tools/surfaces-keep.mjs);
 +//   2. why the walks are set aside as copies: a walk moved by twin-onref.mjs leaves a copy as it was, and drags a hard link along;
@@ -1147,6 +1159,7 @@ index 00000000..3321ec2a
 +    assert.deepEqual(mergedEdges(old, file('tuesday', []), ['1', '2', '3']).lines, [], 'every walk asked again, and no edge found: none');
 +    const n = mergedEdges(old, null, ['2', '4']); assert.deepEqual(n.lines.map((l) => [l.id, l.earlier]), [['1:0', 'monday'], ['2:0', 'monday'], ['3:0', 'sunday']], 'no file tonight: the old one serves again, every line with its earlier'); assert.equal(n.at, 'monday');
 +    assert.deepEqual(mergedEdges(null, now, ['2', '4']), now); assert.equal(mergedEdges(null, null, []), null); for (const bad of [{}, { v: 2, lines: [] }, { v: 1 }, 'x']) { assert.equal(mergedEdges(bad, null, []), null); assert.deepEqual(mergedEdges(old, bad, ['2']), n); }
++    { const q = mergedEdges(old, { ...file('tuesday', [line('4')]), unread: ['2'] }, ['2', '4']); assert.deepEqual(q.lines.map((l) => [l.id, l.earlier]), [['4:0', undefined], ['1:0', 'monday'], ['2:0', 'monday'], ['3:0', 'sunday']], 'a walk of the pool that could not be asked keeps its lines'); assert.ok(!('unread' in q)); }
 +    assert.deepEqual(mergedEdges(old, now, [2, 4]), m, 'walks named by number'); assert.equal(JSON.stringify([old, now]), was, 'what is handed in is not written');
 +
 +    const doc = { v: 1, boxes: [[0, 0, 10, 20]], walk: '7', at: 'old' }, cover = { cellM: 0.3048, i0: 0, j0: 0, w: 1, h: 1, kinds: 'AAAA' }, st = { kinds: 'S' }, sv = { v: 1, at: 'solved' }, size = (d) => Buffer.byteLength(JSON.stringify(d));
