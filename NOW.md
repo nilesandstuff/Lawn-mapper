@@ -90,3 +90,5 @@ read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to 
 00:37 UTC: eaves.py --stands + what stands over the edge built, pushed. n2-go.sh: live ln1 -> tie tln + make mkn (map nv1). THEN: eaves en6 (six, stands=N), enn (N alone), en5 (five), words made=nv1 graph=ln1 clean=c2 tie=tln evidence=s19; THEN inside makes (C) pack N.
 00:39 UTC: n3-go.sh waits for mkn+tln then runs en6 enn en5 and inn1 inn2 (C).
 00:45 UTC: waiters for xf2 (52183278319) and xf1 (52183363942) started again.
+01:39 UTC: B CLOSED (0 ft of 251; plants 45, sky 33, building 22 over the edge; N sky unread only 18%). C rule 1 FAILS (20->20%). Both in docs 6.80. inn2 still running (rules 2,4, only to be told). Edge workflow at the refuter.
+01:40 UTC: inn3 (ground-by-name + inside-by-walls, lidar=none, pack N) owed by 6.73; dispatched after inn2.
