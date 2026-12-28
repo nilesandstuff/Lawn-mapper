@@ -2457,6 +2457,11 @@ STEP 2 AS BUILT (2026-12-28, scan/tools/trunk_blind.py; made-up woods only; no n
   - A STOP is the laying's, and closes nothing, if finds asked again 2 ft off are shown far oftener than moved places: made-up walks 2 ft apart say STOP with 10 of 20 against 13 of 80; a foot apart they still say GO.
   - Squares where a walk has no ground of its own are not searched; the share is printed.
 
+STEP 2's RESULT (2026-12-28, run tb1 52289828091, the second lot's five walks): STOP BY THE COUNT ALONE. Finds standing free 0 / 0 / 0 / 1 / 1 a walk (GO 8 in the middle walk, STOP under 4) from 2,159 photos and 11,743 sq ft that could have held one; 0 places could be asked of another walk (8 wanted), so both shares are NOT TOLD. trunks.py on the same terms: 10 / 6 / 3 / 0 / 10 finds, 1 place asked, NOT TOLD; without its "standing free" 19 / 14 / 7 / 1 / 25, 7 places asked, shown 0%, looked through 14%: not as well. Neither found any of the twin's 12 uprights. So nothing is built.
+  - HARD: this finder finds next to nothing on a lot full of trees. It is NO word on whether the depth holds a trunk: step 1 showed 71% of the known things where it was told where to look, and the blind look, told nothing, finds none of the twin's.
+  - Of the squares four photos passed within 20 ft of, 7 to 26% were not searched, for the walk has no ground there. 11 to 28% of a photo's cells hold raw depth at all.
+  - NOT KNOWN, and asked next, no number of the rule moved: at which step the known ones are lost.
+
 ### 6.84 A roof's edge from the phone's own depth, seen from below (written 2026-12-28 BEFORE IT IS RUN on a real photo; bench task `undersides`, scan/tools/eave_edges.py; no live step reads it)
 
 WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges?", and of eaves seen from underneath: "That's exactly what we need." Going up a picture past an eave, the distance comes TOWARD the phone (wall, underside, gutter), then jumps away, or stops where the names say sky or tree. The last near cell is the roof's edge, in 3D.
