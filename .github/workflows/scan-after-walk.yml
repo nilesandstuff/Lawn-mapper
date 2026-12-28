@@ -261,8 +261,9 @@ jobs:
                 [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && mv "$D/plants-alone.json" "$D/plants-map.json"
               fi
             done
-            # (the roof edges, second place: the depth grids put right by lay-walks.sh, which the search reads, go beside the copies)
-            if [ -n "$EDGE" ]; then mv "m$n-lay"/mend-* "$EDGE/" 2> /dev/null || true; fi
+            # (the roof edges, second place: the depth grids put right by lay-walks.sh, which the search reads, go beside the copies; and what tonight's solves say of each walk where it stands (graph-stiff, graph-loose: small files of numbers), by which
+            # the third place tells a walk not moved because it stands well from one that nobody can place: docs/TWIN-TUNING.md 6.87 (18). Without them such a walk is grey, as it was)
+            if [ -n "$EDGE" ]; then mv "m$n-lay"/mend-* "$EDGE/" 2> /dev/null || true; for S in stiff loose; do if [ -s "m$n-lay/graph-$S/graph.json" ]; then mv "m$n-lay/graph-$S" "$EDGE/" 2> /dev/null || true; fi; done; fi
             rm -rf "m$n-lay"
             # the plants of every walk as one, kept with the map (the one before is a backup)
             FARS=""; if [ -n "$FAR" ] && [ -n "$SKY" ]; then FARS="--far plants-far.json:$AGREE:never"; fi
@@ -324,9 +325,10 @@ jobs:
                 NOEDGE="the lidar's model or the walls are not there"
                 if mkdir -p "$EDGE/made" && cp "m$n-$FIRST/structures.json" "$EDGE/made/structures.json" 2> /dev/null && cp "m$n-lidar.json" "$EDGE/made/lidar-built.json" 2> /dev/null; then
                   E=(); for W in ${LINE//,/ }; do cp yard.json "$EDGE/raw-$W/yard-kinds.json" 2> /dev/null || true; M="$EDGE/mend-$W"; [ -d "$M" ] || M="$EDGE/raw-$W"; E+=(--walk "$EDGE/raw-$W" "m$n-$W" "$M"); done
+                  for S in stiff loose; do if [ -s "$EDGE/graph-$S/graph.json" ]; then E+=(--graph "$EDGE/graph-$S"); fi; done
                   C=0; timeout -k 30s 10m python -I scan/tools/eave_carry.py live "$OUT" "$EDGE/made" "${E[@]}" --jobs 4 < /dev/null > "$EDGE/said.txt" 2>&1 || C=$?
-                  # (of what it says, its last line; of what stopped it, the kind alone: a message may name a photo)
-                  if [ "$C" = 0 ] && [ -s "$OUT" ]; then { grep "ROOF EDGES FOR THE MAP" "$EDGE/said.txt" | tail -1 | cut -c1-890 | tee -a after.txt; } || true
+                  # (of what it says, its last line, and of a walk not laid whether it stands by its ties, 6.87 (18); of what stopped it, the kind alone: a message may name a photo)
+                  if [ "$C" = 0 ] && [ -s "$OUT" ]; then { { grep "^NOT LAID, AND WHERE IT STANDS" "$EDGE/said.txt" || true; grep "ROOF EDGES FOR THE MAP" "$EDGE/said.txt" | tail -1; } | cut -c1-890 | tee -a after.txt; } || true
                   else rm -f "$OUT" || true; if [ "$C" = 124 ]; then NOEDGE="it ran out of its ten minutes"; elif [ "$C" = 137 ]; then NOEDGE="it was killed: out of memory, or of time"; else NOEDGE="it stopped with $C $(grep -oE '^[A-Za-z_.]+(Error|Exception|Exit)|No photo with names could be read' "$EDGE/said.txt" 2> /dev/null | tail -1 || true)"; fi; fi
                 fi
               fi

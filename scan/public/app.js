@@ -729,7 +729,7 @@ function drawMap() {
  * aerial lidar and a strong part of the AR"): plants.roofEdges, on the plants' own point. White with a dark rim, for they
  * lie on the pale violet eaves, which are the LIDAR's outline and stay as they are, so where the two part can be seen.
  * Full where the phone's distance measured it, dashes where the photos carried it on, dots over a gap; the rim runs
- * under dashes and dots too, or they are lost on a pale roof. Grey: a walk not laid. A red mark: another line stands
+ * under dashes and dots too, or they are lost on a pale roof. Grey: a walk not laid, and not known to stand well as it is. A red mark: another line stands
  * beside at the same height. Half as strong: kept from an earlier update. LINES ONLY: nothing else is made of them.
  */
 function roofEdges(g, u) {

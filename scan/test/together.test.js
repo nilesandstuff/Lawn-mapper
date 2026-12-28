@@ -94,6 +94,9 @@ const line = (more = {}) => ({ id: 'w1:1', walk: 'w1', laid: true, borne: true, 
   assert.deepEqual(besides(line({ runs: [run('depth', 0, 4), run('depth', 4, 10, { beside: 'w2:1' }), run('carried', 10, 14, { beside: 'w2:1' }), run('carried', 14, 20, { beside: 'w3:4' })] })), [9, 17]);
   assert.deepEqual([looks(line()).strong, looks(line({ earlier: '2026-12-26T10:00:00Z' })).strong], [1, 0.5]);
   assert.notDeepEqual(looks(line({ laid: false })).rgb, looks(line()).rgb);
+  // not laid, and it stands well where it is by its photos' ties (6.87 (18)): drawn and ordered as a laid one is, its feet told by themselves; any other word there leaves it grey
+  { const s = line({ id: 's', walk: 'w4', laid: false, stands: 'ties', tie_in: 5.4 }), q = line({ id: 'q', laid: false }); assert.deepEqual(looks(s), looks(line())); assert.deepEqual(inOrder([s, q]).map((l) => l.id), inOrder([line({ id: 's' }), q]).map((l) => l.id));
+    assert.deepEqual([edgeFeet([s, q]).ties, edgeFeet([s, q]).grey, edgeFeet([line()]).ties], [30, 30, 0]); assert.match(edgeSays([line(), s]), /^Roof edges 2 walks saw: .* 30 ft of it by walks not moved .* stand well where they are\.$/); assert.deepEqual(looks(line({ laid: false, stands: null })), looks(q)); }
 }
 {
   const L2 = [line(), line({ id: 'w4:1', walk: 'w4', laid: false }), line({ id: 'w1:2', earlier: 'x', runs: [run('depth', 0, 5, { beside: 'w1:1' })] })], c = edgeFeet(L2);

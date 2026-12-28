@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 import { parseTogether, readTogether } from '/together-file.js';
-import { edgeLines, along, strokes, inOrder, besides, looks, edgeSays, edgeHeights, FOOT } from '/roof-edges.js';
+import { edgeLines, along, strokes, inOrder, besides, looks, grey, edgeSays, edgeHeights, FOOT } from '/roof-edges.js';
 
 const $ = (s) => document.querySelector(s);
 const walk = new URLSearchParams(location.search).get('walk');
@@ -153,7 +153,7 @@ function build(T) {
 /**
  * THE ROOF EDGES THE WALKS SAW, as bars (docs/TWIN-TUNING.md 6.87 (7)): roof-edges.json of the walk the map's update names
  * (mapwalks.json's edgesWalk; none named, nothing is asked for and no box is shown). The strokes are the map's
- * (roof-edges.js): whole where measured, dashes where carried on, dots over a gap, grey for a walk not laid, a red mark
+ * (roof-edges.js): whole where measured, dashes where carried on, dots over a gap, grey for a walk nobody can place for certain, a red mark
  * where another line stands beside, half as strong when kept from an earlier update; and the map's dark rim, under dashes
  * and dots too, or a white bar is lost on a white wall. A bar is 1.5 in thick, and never thinner on the screen than 2.5
  * pixels: from across the yard, where the page opens, 1.5 in is under one pixel of a phone. Drawn half a foot nearer the
@@ -164,7 +164,7 @@ async function roofEdges(T, tp, walk) {
   const lines = res.ok ? edgeLines(await res.json().catch(() => null)) : [];
   if (!lines.length) return;
   const [me, mn] = T.hdr.middle, high = edgeHeights(T, lines), from = [], to = [], tint = [], thick = [], over = [];
-  const bar = (p, q, l, rgb, w) => { from.push(p[0], p[2], -p[1]); to.push(q[0], q[2], -q[1]); tint.push(...rgb.map((v) => v / 255), looks(l).strong); thick.push(w); over.push(l.laid === false ? 0 : l.earlier ? 1 : 2); };
+  const bar = (p, q, l, rgb, w) => { from.push(p[0], p[2], -p[1]); to.push(q[0], q[2], -q[1]); tint.push(...rgb.map((v) => v / 255), looks(l).strong); thick.push(w); over.push(grey(l) ? 0 : l.earlier ? 1 : 2); };
   const drawn = lines.map((l, i) => high[i] && { ...l, at: [[l.a[0] - me, l.a[1] - mn, high[i][0]], [l.b[0] - me, l.b[1] - mn, high[i][1]]] }).filter(Boolean), lost = lines.length - drawn.length;
   // the rims first, then the strokes over them, then the marks (thick 2, 1 and 3: the shader's own sizes)
   for (const l of inOrder(drawn)) for (const r of l.runs) if (r.to > r.from) bar(along(l, r.from, ...l.at), along(l, r.to, ...l.at), l, [12, 16, 24], 2);

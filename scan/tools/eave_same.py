@@ -51,7 +51,7 @@ def judge(kept, live, say=print):
     K, L = bench(kept), ours(live); d_all, same_all, more = [], [], []
     for w in sorted({*K, *L}):
         k, l = K.get(w), L.get(w); d, s = near(k, l) if k else (np.zeros(0), np.zeros(0, bool)); m = near(l, k)[0] if l else np.zeros(0); laid = bool(l[2].any()) if l else None
-        say(f"  walk {w}: the bench {len(d)} ft, within 1 in of the map's {int((d <= 1).sum())}, called the same {int((s & (d <= 1)).sum())}; the map's {len(m)} ft, of them {int((m > 1).sum())} the bench had not" + ("; NOT LAID: its lines are the map's grey ones, set apart from the word" if laid is False else ""))
+        say(f"  walk {w}: the bench {len(d)} ft, within 1 in of the map's {int((d <= 1).sum())}, called the same {int((s & (d <= 1)).sum())}; the map's {len(m)} ft, of them {int((m > 1).sum())} the bench had not" + ("; NOT LAID: its lines are set apart from the word (grey on the map, unless they stand by its ties)" if laid is False else ""))
         if laid is not False:
             d_all.append(d); same_all.append(s & (d <= 1)); more.append(m)
     d, s, m = (np.concatenate(q) if q else np.zeros(0) for q in (d_all, same_all, more))

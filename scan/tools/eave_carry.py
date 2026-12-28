@@ -5,10 +5,11 @@ WHOLE ROOF EDGES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.85, whose rule
   B, BY NAMES ALONE: over a wall the walks hold, one line where the name ends, found by two walks each by itself, with no depth at the edge at all: a weaker class, told beside and never added to A's feet.
 
     python -I scan/tools/eave_carry.py run <out.json> <made map's folder> --walk <raw> <photos> <mended grids | -> [--walk ..] [--roofs <grid> <dir>] [--twin <clean.npz> <twin-map.json>] [--stands <walk>] [--first] [--jobs <n>]      (eave_edges.py's own words)
-    python -I scan/tools/eave_carry.py live <out.json> <made map's folder> --walk <raw> <photos> <mended grids | -> [--walk ..] [--jobs <n>]
+    python -I scan/tools/eave_carry.py live <out.json> <made map's folder> --walk <raw> <photos> <mended grids | -> [--walk ..] [--graph <a solve's folder of tonight> ..] [--jobs <n>]
     python -I scan/tools/eave_carry.py --selftest [loud]
 Neither the lidar nor the twin makes, moves or drops an edge. The log: counts, feet and inches only. The out file of `run` holds places and photo names: private, drawn by eave_look.py.
 LIVE (docs/TWIN-TUNING.md 6.87 (3) and (4)) writes A's lines for the map, each with its runs and their classes: roof-edges.json. The same search and the same carrying, and nothing else: no B, no nulls, no rule, no word. It takes no lidar roof, no twin and no walk by name, and the made map's lidar is read for one thing, the common zero of the heights. That file holds places too: private, but no photo's name.
+  --graph (6.87 (18)): what the laying's proof (walk_graph.py's graph.json) says of a walk it did NOT move: one the reference put, that stands within 8 in of the laid ones by photo ties no placing of it saw, has its lines marked `stands: "ties"`. A word on a line, and nothing else: with it or without, the lines are the same.
 """
 import json
 import math
@@ -30,6 +31,7 @@ ASIDE = (-4, -3, -2, -1.5, 1.5, 2, 3, 4)                        # step 6: ft far
 WALL, HIGH, STEEP, LEAST = 8., (6.5, 22.), .5, 5                # B: px; ft over the ground; the climb of a look; ft of a line that is kept
 EDGES_CARRIED = True                                            # live, 6.87 (1): False writes the measured feet alone, should 6.85 (14) find the carrying at fault; the bench's `run` knows nothing of it
 SAME, HELD = (12 * IN, 14 * IN, 3 * FT), 3.6 * FT              # live, 6.87 (3): two lines are at one height, not one edge, and beside one another at all; how far in a held wall is looked for
+STAND = 8.                                                       # live, 6.87 (18): in, the middle of its ties at most, of a part that stands by them (6.80 B's bar, written there before anything was counted; how many ties it wants is walk_graph.py VOTED)
 PAST = {**EE.NAMES, 0: "not told", 2: "plant", 6: "deck", 7: "other"}      # live: what stands past a run, in one word
 say, pc, two = EE.say, EE.pc, EE.two
 
@@ -467,13 +469,13 @@ def corner_past(W, on, x, P):
 
 
 def found(ids, made, walks, jobs, cut, clock, t0):
-    """The head of `run` and of `live`: the walls the walks hold and the one zero of their heights (edges.py held), every walk's photos, 6.84's search again. -> held's own answer, how much each walk's heights are raised, the walls, the lidar's ground, the walks' own ground (each, and all on one zero); the lines [(walk, laid, lines)], (walk, laid) -> (its edge points, where the photos E counts stand among those with names), the laid photos with names by walk, those not laid with their lines, the walks that are VOID, whether a cap was reached, and walk -> (places) -> its ground"""
+    """The head of `run` and of `live`: the walls the walks hold and the one zero of their heights (edges.py held), every walk's photos, 6.84's search again. -> held's own answer, how much each walk's heights are raised, the walls, the lidar's ground, the walks' own ground (each, and all on one zero); the lines [(walk, laid, lines)], (walk, laid) -> (its edge points, where the photos E counts stand among those with names), the laid photos with names by walk, those not laid with their lines, the walks that are VOID, whether a cap was reached, walk -> (places) -> its ground, and (walk, laid) -> the moment of each photo E counts"""
     from multiprocessing.pool import ThreadPool
 
     import edges as ED
     import sky_open as SO
     got = ED.held(made, [(raw, photos) for raw, photos, _ in walks], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None)
-    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void, cap, soil = [], {}, [], [], [], False, {}
+    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void, cap, soil, when = [], {}, [], [], [], False, {}, {}
     for w, (raw, photos, grids) in enumerate(walks):
         G, s = EE.read(raw, photos, grids, up.get(raw) or 0., True); G = [p for p in G if p["named"] or p["deep"]]
         if not G:
@@ -496,10 +498,10 @@ def found(ids, made, walks, jobs, cut, clock, t0):
             if laid and named:
                 all_.append((w, named))
             if len(D) >= EE.LEAST:
-                E, X, c, _ = EE.searched(D, ground, EE.Asker(D)); cap |= c; parts.append((w, laid, X)); Es[w, laid] = E, np.array([p["at"] for p in D])
+                E, X, c, _ = EE.searched(D, ground, EE.Asker(D)); cap |= c; parts.append((w, laid, X)); Es[w, laid] = E, np.array([p["at"] for p in D]); when[w, laid] = np.array([p["t"] for p in D])
                 if not laid and named:
                     apart.append((w, Eyes(named, np.zeros(len(named))), X))
-    return got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, soil
+    return got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, soil, when
 
 
 def known(parts, must=None):
@@ -514,7 +516,7 @@ def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=
     cut("WHOLE ROOF EDGES (docs/TWIN-TUNING.md 6.85): A, the depth's own lines carried on by where the building's name ends; B, edges over held walls by names alone. No lidar and no twin makes, moves or drops one.")
     if stands:
         assert stands in ids, "the walk asked by name is not among the walks"; EV.STANDS.add(stands); cut("THE WORDS BELOW ARE ONE WALK'S, stands=: its own lines and the walls it saw; the photos of all of them speak.")
-    must = ids.index(stands) if stands else None; got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, _ = found(ids, made, walks, jobs, cut, clock, t0)
+    must = ids.index(stands) if stands else None; got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, *_ = found(ids, made, walks, jobs, cut, clock, t0)
     if not all_:
         json.dump(dict(v=1, tool="carry", word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No laid photo with names could be read; nothing is said of roof edges."); return "VOID", "VOID"
     V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])); F, L, my, roof, one, K, others = known(parts, must)
@@ -626,12 +628,66 @@ def beside(A, B):
     h = x["d"][:2] / np.linalg.norm(x["d"][:2]); t = (A["X"][:, :2] - y["a"][:2]) @ h / (y["d"][:2] @ h); q = y["a"] + t[:, None] * y["d"] - A["X"]; o = np.abs(q @ x["n"]); k = np.isin(np.floor(t / FT + 1e-6), B["f"]) & (np.abs(q[:, 2]) <= SAME[0]) & (o >= SAME[1] - 1e-6) & (o <= SAME[2]); off[k] = o[k]; return off
 
 
-def map_file(ids, V, K, apart, Es, W, soil, on_way=lambda s: None):
-    """-> the file's lines and corners (6.87 (3)). K: the laid lines [(walk, line)]; apart: [(walk, its photos not laid, their lines)]; each is carried once, and none is dropped"""
-    A = [dict(map_line(V, x, w, *Es[w, True], W), walk=w, laid=True) for w, x in K if not on_way("carrying on")] + [dict(map_line(U, x, 0, *Es[w, False], W), walk=w, laid=False) for w, U, X in apart for x in X if x["name"] == 1 and x["hang"] >= EE.HANG and not x["on"].all() and not on_way("carrying on, the walks not laid")]; n = {}; mm = lambda v: [round(float(q), 3) if math.isfinite(q) else None for q in v]; r4 = lambda v: round(float(v), 4) + 0.  # noqa: E731
+def by_ties(raws, ids, up, graphs):
+    """WHICH WALKS NOT LAID STAND WELL ALL THE SAME (6.87 (18)), by the proof of the solves in these folders (walk_graph.py's graph.json, and beside it each walk's file as it was asked): the reference put it, and by ties to laid walks that no placing of it saw it stands as near as 6.80 B asks, where it and they still stand.
+    -> {walk: (moments) -> how far off its part's ties stand, in; nan: not told}, and by walk not laid what is to be said of its parts. Whatever is not there, not whole or not of these places is not told"""
+    import walk_graph as WG
+
+    def read(*f):
+        try:
+            v = json.load(open(os.path.join(*f))); return v if isinstance(v, dict) else None
+        except (OSError, ValueError):
+            return None
+    bare = lambda o: {k: v for k, v in o.items() if k not in ("refused", "out", "believed")}; now = [read(r, "onref.json") or {} for r in raws]; got, said = {}, {}; laid = [o.get("by") == "the walks together" and not o.get("out") and not o.get("refused") and any(x.get("sd") is not None for x in o.get("windows") or []) for o in now]  # noqa: E731
+
+    def stood(g, i):
+        """Is walk i where that solve was asked of it? Its file there is today's own, marked so, when it was not moved (the bench keeps what it was asked of as start-<walk>.json)"""
+        o = read(g, f"start-{ids[i]}.json"); o = o if o is not None else (lambda f: f if f and (f.get("refused") or f.get("out")) else None)(read(g, f"graph-{ids[i]}.json")); return o is not None and bare(o) == bare(now[i])
+
+    def of(g, x):
+        """One part by one solve -> how far its ties to laid stretches of other walks stand apart, in, or why it is not told"""
+        d = x["proof"] and x["proof"]["laid"]     # (its ties whose other end an update has laid: a laid walk has stretches nobody laid too, and those vouch for nothing)
+        if not d:
+            return "no tie to a stretch that is laid"
+        if min(d["bunches"] - WG.VOTED[0], d["spells"] - WG.VOTED[1], d["places"] - WG.VOTED[2]) < 0:
+            return f"too few ties to laid stretches ({d['bunches']} bunches, {d['spells']} spells, {d['places']} places)"
+        if not 0 <= d["today"] <= STAND:
+            return f"its ties stand {d['today']:.1f} in apart"
+        j = [ids.index(w) for w in d["to"] if w in ids]
+        if not j or len(j) < len(d["to"]) or not all(laid[k] for k in j):
+            return "tied to a walk that is not among these" if len(j) < len(d["to"]) else "tied to a walk that is not laid"
+        return float(d["today"]) if all(stood(g, k) for k in j) else "a walk it is tied to was moved since"
+    told = [(g, read(g, "graph.json")) for g in graphs]; told = [(g, G) for g, G in told if G is not None]
+    for i, w in enumerate(ids):
+        if laid[i] or not now[i].get("windows"):
+            continue
+        if now[i].get("by") != "the reference" or up.get(raws[i]) is None or not told:
+            said[i] = "not told: " + ("the reference did not put it" if now[i].get("by") != "the reference" else "its heights could not be set on the others'" if told else "no proof of tonight's laying"); continue
+        by = []                                   # (a solve at a time: part -> its first and last second, and `of`)
+        for g, G in told:
+            try:
+                here = stood(g, i); by.append({x["part"]: (tuple(float(v) for v in x["at"]), of(g, x) if here else "it was moved since") for x in G["parts"] if x["walk"] == w})
+            except (KeyError, TypeError, ValueError, IndexError):
+                by.append({})                     # (a graph.json that lacks what is asked of it, one made before 2026-12-28 for example)
+        parts = {}
+        for p in {p for q in by for p in q}:
+            v = [q[p] for q in by if p in q]; no = [n for _, n in v if isinstance(n, str)]; parts[p] = v[0][0], no[0] if no else "not every solve has numbers of it" if len(v) < len(by) or len({t for t, _ in v}) > 1 else max(n for _, n in v)
+        said[i] = "; ".join(f"part {p} " + (f"stands, its ties {v:.1f} in off in the middle" if isinstance(v, float) else f"not told: {v}") for p, (_, v) in sorted(parts.items())) or "not told: the solves have no numbers of it"
+        if any(isinstance(v, float) for _, v in parts.values()):
+            A = np.array([a for a, _ in parts.values()]); N = np.array([v if isinstance(v, float) else np.nan for _, v in parts.values()])
+
+            def off(t, A=A, N=N, raw=raws[i], win=now[i]["windows"]):
+                t = np.asarray(t, float); far = np.maximum(A[:, 0] - t[:, None], t[:, None] - A[:, 1]); k = far.argmin(1); return np.where((far.min(1) < .5) & EV.stands_at(raw, win, t), N[k], np.nan)      # (within half a second of the part, as the graph hangs a tie on it; and of a stretch that matched the reference itself)
+            got[i] = off
+    return got, said
+
+
+def map_file(ids, V, K, apart, Es, W, soil, on_way=lambda s: None, off=lambda w, x: math.nan):
+    """-> the file's lines and corners (6.87 (3)). K: the laid lines [(walk, line)]; apart: [(walk, its photos not laid, their lines)]; each is carried once, and none is dropped. off: how far off (in) the ties say a line of a walk not laid stands, nan not told (6.87 (18)): a word on the line, read by nothing here"""
+    A = [dict(map_line(V, x, w, *Es[w, True], W), walk=w, laid=True) for w, x in K if not on_way("carrying on")] + [dict(map_line(U, x, 0, *Es[w, False], W), walk=w, laid=False, off=off(w, x)) for w, U, X in apart for x in X if x["name"] == 1 and x["hang"] >= EE.HANG and not x["on"].all() and not on_way("carrying on, the walks not laid")]; n = {}; mm = lambda v: [round(float(q), 3) if math.isfinite(q) else None for q in v]; r4 = lambda v: round(float(v), 4) + 0.  # noqa: E731
     for a in A:
         n[a["walk"]] = n.get(a["walk"], 0) + 1; a["id"] = f"{ids[a['walk']]}:{n[a['walk']]}"
-    for a in A:                                   # (only among the laid: a walk that stands nowhere for certain puts no line of another's in dispute)
+    for a in A:                                   # (only among the laid: a walk that stands nowhere for certain puts no line of another's in dispute; nor does one that stands by its ties, 8 in off in the middle at most where a dispute begins at 14, and at a height the lidar's ground gave it)
         O = [(b["id"], beside(a, b)) for b in A if b is not a and a["laid"] and b["laid"]]; D = np.array([o for _, o in O]).reshape(-1, len(a["f"]))
         for i in np.flatnonzero(np.isfinite(D).any(0)):
             a["beside"][i] = O[int(np.nanargmin(D[:, i]))][0]
@@ -640,7 +696,7 @@ def map_file(ids, V, K, apart, Es, W, soil, on_way=lambda s: None):
         x, f = a["x"], a["f"]; P = x["a"] + np.array([[f[0]], [f[-1] + 1]]) * FT * x["d"]; way = [(a["cls"][i], a["on"][i], a["beside"][i], bool(np.isfinite(a["wall"][i]))) for i in range(len(f))]; cut = np.flatnonzero([i == 0 or way[i] != way[i - 1] or f[i] - f[i - 1] > 1 for i in range(len(f))]); runs = []
         for i, j in zip(cut, [*cut[1:], len(f)]):
             q = slice(i, j); cls, on, by, held = way[i]; mid = lambda v: float(np.median(v[q])); runs.append({"cls": cls, "from": int(f[i] - f[0]), "to": int(f[j - 1] - f[0]) + 1, "photos": int(mid(a["photos"])), "walks": int(mid(a["walks"])), "past": PAST[EE.most_of(np.repeat(np.arange(8), a["past"][q].sum(0)))], "wall_in": round(mid(a["wall"]), 3) if held else None, "beside": by, **({"wallOver": True} if on else {})})  # noqa: E731
-        out.append(dict(id=a["id"], walk=ids[a["walk"]], laid=a["laid"], borne=a["borne"], a=mm(P[0]), b=mm(P[1]), over=mm(P[:, 2] - soil[a["walk"]](P[:, :2])), out=[r4(v) for v in x["n"][:2]], slope=r4(x["d"][2] / math.hypot(*x["d"][:2])), ends=a["ends"], doubt_in=[round(float(v / IN), 1) for v in x["doubt"]], runs=runs))
+        out.append(dict(id=a["id"], walk=ids[a["walk"]], laid=a["laid"], **(dict(stands="ties", tie_in=round(a["off"], 1)) if math.isfinite(a.get("off", math.nan)) else {}), borne=a["borne"], a=mm(P[0]), b=mm(P[1]), over=mm(P[:, 2] - soil[a["walk"]](P[:, :2])), out=[r4(v) for v in x["n"][:2]], slope=r4(x["d"][2] / math.hypot(*x["d"][:2])), ends=a["ends"], doubt_in=[round(float(v / IN), 1) for v in x["doubt"]], runs=runs))
     return out, [mm(p) for p in corners([(a["x"], (int(a["f"][0]), int(a["f"][-1]))) for a in A if a["laid"]])]
 
 
@@ -654,7 +710,7 @@ def no_sky(_):
     return None
 
 
-def live(out, made, walks, jobs=4, say=say):
+def live(out, made, walks, jobs=4, say=say, graphs=()):
     """6.87 (4): `run`'s own steps as far as the known lines, each carried on once, and the lines written for the map; the last line of the log is the one the update shows. No file is left when nothing could be read, or when it fails: the map then keeps what it had"""
     import datetime
 
@@ -669,20 +725,24 @@ def live(out, made, walks, jobs=4, say=say):
             last[0] = time.time(); cut(f"{clock()} {s}")
     was = SO.one_photo; SO.one_photo = no_sky     # (edges.py's held reads where each photo's sky lies too, half a second of a core a photo; the walls, their names and the walks' heights, which are what is wanted of it here, use none of that and come out the same)
     try:
-        *_, W, _, _, _, parts, Es, all_, apart, _, cap, soil = found(ids, made, walks, jobs, lambda s: None if "the sky's colour" in s or "EACH PHOTO AGAINST" in s else cut(s), clock, t0)
+        _, up, W, _, _, _, parts, Es, all_, apart, _, cap, soil, when = found(ids, made, walks, jobs, lambda s: None if "the sky's colour" in s or "EACH PHOTO AGAINST" in s else cut(s), clock, t0)
     finally:
         SO.one_photo = was
     if not all_ and not apart:
         cut("ROOF EDGES FOR THE MAP: VOID. No photo with names could be read; nothing is said of roof edges, and no file is written."); raise SystemExit(1)
-    F, L, _, _, _, K, _ = known(parts); V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])) if all_ else None; cut(f"{clock()} {sum(len(q) for _, q in all_):,} laid photos with names, of {len(all_)} walks; {len(K)} laid lines to carry on." + (" A CAP ON LINES WAS REACHED in the search: there may be more." if cap else "")); lines, cn = map_file(ids, V, K, apart, Es, W, soil, on_way)
+    F, L, _, _, _, K, _ = known(parts); V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])) if all_ else None; cut(f"{clock()} {sum(len(q) for _, q in all_):,} laid photos with names, of {len(all_)} walks; {len(K)} laid lines to carry on." + (" A CAP ON LINES WAS REACHED in the search: there may be more." if cap else ""))
+    ties, told = by_ties([w[0] for w in walks], ids, up, graphs); off = lambda w, x: float(np.max(ties[w](when[w, False][np.asarray(x["photos"], int)]))) if w in ties and len(x["photos"]) else math.nan; lines, cn = map_file(ids, V, K, apart, Es, W, soil, on_way, off)      # (every photo that gave the line its depth: one that is not told, and the line is not)  # noqa: E731
     # NOTHING LOST: every foot of every line with a roof's edge in it, counted again from the search's own list
     i = [m for m in range(len(L)) if F["roof"][F["wall"] == m].any()]; had = int(np.isin(F["wall"], i).sum()); depth, carried, bridged = (feet_of(lines, c) for c in ("depth", "carried", "between")); assert len(i) == len(lines) and had == depth, f"the search found {had} ft on {len(i)} lines, and the file has {depth} on {len(lines)}"
-    under = F["deep"] & ~np.isin(F["wall"], i); loose = [x for x in lines if not x["laid"]]; dispute = sum(r["to"] - r["from"] for x in lines for r in x["runs"] if r["beside"]); ft = lambda q: sum(r["to"] - r["from"] for x in lines for r in x["runs"] if q(x, r))  # noqa: E731
+    under = F["deep"] & ~np.isin(F["wall"], i); stand = [x for x in lines if x.get("stands")]; loose = [x for x in lines if not x["laid"] and x not in stand]; dispute = sum(r["to"] - r["from"] for x in lines for r in x["runs"] if r["beside"]); ft = lambda q: sum(r["to"] - r["from"] for x in lines for r in x["runs"] if q(x, r))  # noqa: E731
     # (a walk none of whose depth could be read tonight was not asked: said, so that the lines the map has of it are not taken for lines it no longer sees; surfaces-keep.mjs mergedEdges)
     asked = {w for w, _ in Es}; unread = [ids[w] for w in range(len(walks)) if w not in asked]
     json.dump(dict(v=1, zero="the lidar's own metres", by="the walks", at=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), rule="6.85 A", lines=lines, corners=cn, **({"unread": unread} if unread else {})), open(out + ".part", "w"), separators=(",", ":"), allow_nan=False, default=lambda v: v.item()); os.replace(out + ".part", out)
-    cut(f"{clock()} BY WALK, lines / ft: " + (", ".join(f"{w} {sum(x['walk'] == w for x in lines)} / {feet_of([x for x in lines if x['walk'] == w])}{'' if any(x['laid'] for x in lines if x['walk'] == w) else ' (not laid)'}" for w in dict.fromkeys(x["walk"] for x in lines)) or "none") + (f"; no depth of theirs to search: {', '.join(unread)}" if unread else "") + f". Not borne by the photos {sum(not x['borne'] for x in lines)} lines, {feet_of([x for x in lines if not x['borne']])} ft; building stands on over {ft(lambda x, r: r.get('wallOver'))} ft; past it a deck or a pergola {ft(lambda x, r: r['past'] == 'deck')}; over a wall the walks hold {ft(lambda x, r: r['wall_in'] is not None)}; corners told {len(cn)}. Left on the owner's photos and not here, a wall standing on over the whole of the line: {int(under.sum())} ft. The file: {os.path.getsize(out) / 1024:.1f} KB." + ("" if EDGES_CARRIED else " THE CARRIED FEET ARE HELD BACK (EDGES_CARRIED)."))
-    cut(f"ROOF EDGES FOR THE MAP: {len(lines)} lines, {depth} ft measured, {carried} ft carried on, {bridged} ft bridged; of these {len(loose)} lines ({feet_of(loose)} ft) of walks not laid; {dispute} ft in disagreement; none dropped."); return lines
+    cut(f"{clock()} BY WALK, lines / ft: " + (", ".join(f"{w} {sum(x['walk'] == w for x in lines)} / {feet_of([x for x in lines if x['walk'] == w])}{'' if any(x['laid'] for x in lines if x['walk'] == w) else ' (stands by its ties)' if all(x.get('stands') for x in lines if x['walk'] == w) else ' (not laid)'}" for w in dict.fromkeys(x["walk"] for x in lines)) or "none") + (f"; no depth of theirs to search: {', '.join(unread)}" if unread else "") + f". Not borne by the photos {sum(not x['borne'] for x in lines)} lines, {feet_of([x for x in lines if not x['borne']])} ft; building stands on over {ft(lambda x, r: r.get('wallOver'))} ft; past it a deck or a pergola {ft(lambda x, r: r['past'] == 'deck')}; over a wall the walks hold {ft(lambda x, r: r['wall_in'] is not None)}; corners told {len(cn)}. Left on the owner's photos and not here, a wall standing on over the whole of the line: {int(under.sum())} ft. The file: {os.path.getsize(out) / 1024:.1f} KB." + ("" if EDGES_CARRIED else " THE CARRIED FEET ARE HELD BACK (EDGES_CARRIED)."))
+    for i, s in told.items():
+        cut(f"NOT LAID, AND WHERE IT STANDS (6.87 (18)): walk {ids[i]}: {s}. Of its lines {sum(x in stand for x in lines if x['walk'] == ids[i])} stand by them, {sum(x in loose for x in lines if x['walk'] == ids[i])} do not.")
+    also = f", and {len(stand)} ({feet_of(stand)} ft) of walks not laid that stand well where they are, by their photo ties to the laid ones ({max(x['tie_in'] for x in stand):.1f} in off in the middle at most)" if stand else ""      # (by itself: a quote within the same quote is no Python 3.11, and the map's update runs on that)
+    cut(f"ROOF EDGES FOR THE MAP: {len(lines)} lines, {depth} ft measured, {carried} ft carried on, {bridged} ft bridged; of these {len(loose)} lines ({feet_of(loose)} ft) of walks not laid{also}; {dispute} ft in disagreement; none dropped."); return lines
 
 
 def main(a, say=say):
@@ -694,7 +754,7 @@ def main(a, say=say):
         bad = [v for v in a if v.split("=")[0] in ("--roofs", "--twin", "--stands", "--first")]
         if bad:                                   # (so that no lidar roof and no twin can be an input of what goes to the map, and no walk is let in by name)
             raise SystemExit(f"live takes no {bad[0].split('=')[0]}: the map's roof edges are the walks' alone (docs/TWIN-TUNING.md 6.87 (4))")
-        p = argparse.ArgumentParser(prog="eave_carry.py live", description="see the head of this file", allow_abbrev=False); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--jobs", type=int, default=4); o = p.parse_args(a[1:]); return live(o.out, o.made, o.walk, o.jobs, say)
+        p = argparse.ArgumentParser(prog="eave_carry.py live", description="see the head of this file", allow_abbrev=False); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--graph", action="append", default=[]); p.add_argument("--jobs", type=int, default=4); o = p.parse_args(a[1:]); return live(o.out, o.made, o.walk, o.jobs, say, o.graph)
     p = argparse.ArgumentParser(prog="eave_carry.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--roofs", nargs=2); p.add_argument("--twin", nargs=2); p.add_argument("--stands"); p.add_argument("--first", action="store_true"); p.add_argument("--jobs", type=int, default=4); o = p.parse_args(a)
     run(o.out, o.made, o.walk, o.roofs, o.twin, o.stands, o.first, o.jobs, say)
 

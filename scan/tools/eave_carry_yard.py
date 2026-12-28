@@ -175,7 +175,8 @@ def the_form(J):
     """The file as 6.87 (3) has it, and what must be true of every line in it"""
     assert set(J) - {"unread"} == {"v", "zero", "by", "at", "rule", "lines", "corners"} and J["v"] == 1 and len({l["id"] for l in J["lines"]}) == len(J["lines"]); has = {l["id"] for l in J["lines"]}
     for l in J["lines"]:
-        assert set(l) == {"id", "walk", "laid", "borne", "a", "b", "over", "out", "slope", "ends", "doubt_in", "runs"} and l["id"].startswith(l["walk"] + ":") and len(l["runs"]) and set(l["ends"]) <= {"ends", "steps aside", "not told", "reach"}, l
+        assert set(l) - {"stands", "tie_in"} == {"id", "walk", "laid", "borne", "a", "b", "over", "out", "slope", "ends", "doubt_in", "runs"} and l["id"].startswith(l["walk"] + ":") and len(l["runs"]) and set(l["ends"]) <= {"ends", "steps aside", "not told", "reach"}, l
+        assert ("stands" in l) == ("tie_in" in l) and (l.get("stands") is None or l["stands"] == "ties" and l["laid"] is False and 0 <= l["tie_in"] <= 8), l
         ft = np.linalg.norm(np.subtract(l["b"], l["a"])) / FT; q = [0, *(v for r in l["runs"] for v in (r["from"], r["to"])), round(ft)]; along = np.subtract(l["b"], l["a"])[:2]; assert abs(ft - round(ft)) < .02 and q == sorted(q) and q[1] == 0 and q[-2] == q[-1] and all(r["to"] > r["from"] for r in l["runs"]), (l["id"], ft, q)      # (whole feet from a to b, in order, none told twice)
         assert abs(np.hypot(*l["out"]) - 1) < 1e-3 and abs(along @ l["out"]) < .01 and abs(l["slope"] - (l["b"][2] - l["a"][2]) / np.hypot(*along)) < .01, l
         for r in l["runs"]:
@@ -205,6 +206,8 @@ def live_lines(Y, Gs, L, E, R, seed):
     mine = [x for w, x in L if w == 3]; U = EC.Eyes(Gs[3], np.zeros(len(Gs[3]))); far = [dict(x, a=x["a"] + x["n"] * 2 * FT)]; Eu = Es | {(3, False): (E[3], np.arange(len(Gs[3])))}; Z = make([(w, x) for w, x in L if w != 3] + [(w, x)] * (w == 3), ap=[(3, U, mine + far)], Es=Eu); g = [l for l in Z if not l["laid"]]; assert len(g) == len(mine) + 1 and not any(sum(says(g), [])) and all(l["walk"] == ids[3] for l in g)
     for x_, l in zip(mine, g):
         y = EC.Known(U, x_["a"], x_["d"], x_["n"], x_["feet"]).carry(0); assert {f + min([*x_["feet"], *y["f"]]) for f in by_foot(l)[0]} == {*x_["feet"], *y["f"]}
+    # ...and one of its lines known to stand by its ties (6.87 (18)): two words more on that line and not one figure different anywhere, in dispute with nobody as before
+    T = as_file(EC.map_file(ids, V, [(w, x) for w, x in L if w != 3] + [(w, x)] * (w == 3), [(3, U, mine + far)], Eu, W, flat, off=lambda w_, x_: 5.42 if x_ is far[0] else math.nan)); assert [l.get("tie_in") for l in T] == [None] * (len(Z) - 1) + [5.4] and [{k: v for k, v in l.items() if k not in ("stands", "tie_in")} for l in T] == Z and not any(sum(says(T), [])), [l.get("tie_in") for l in T]
     was = [l for l in make([(w, x) for w, x in L if w != 3] + [(w, x)] * (w == 3))]; assert was == [l for l in Z if l["laid"]], "a walk not laid changed another's line"
     # the carrying held back: the measured feet alone, every one of them
     EC.EDGES_CARRIED = False
@@ -213,6 +216,61 @@ def live_lines(Y, Gs, L, E, R, seed):
     finally:
         EC.EDGES_CARRIED = True
     assert EC.feet_of(M) == EC.feet_of(M, "depth") == sum(len(x["feet"]) for _, x in L) and all(e == "not told" for (_, x), y, l in zip(L, R, M) for e, k in zip(l["ends"], (y["f"] and min(y["f"]) < min(x["feet"]), y["f"] and max(y["f"]) > max(x["feet"]))) if k); return J
+
+
+def by_ties():
+    """Which walks not laid stand by their ties (6.87 (18)): the rule, a case at a time, on made-up files of one night. Walks 1 and 2 laid, 3 and 4 put by the reference; 3 in two parts, 0-100 s and 110-200, a stretch of it (60-80 s) carried on from its neighbour"""
+    import copy
+    import tempfile
+    W = [str(k) for k in (1, 2, 3, 4)]; win = lambda sd: [dict(c=float(c), t=float(c), M=dict(theta=.1, tx=c / 7, ty=2., s=1.), up=0., **({} if sd(c) is Ellipsis else dict(sd=sd(c)))) for c in range(0, 201, 4)]  # noqa: E731
+    laid = dict(v=1, by="the walks together", windows=win(lambda c: .02), believed=True); ref = dict(v=1, by="the reference", windows=win(lambda c: None if 60 < c < 80 else ...), fallback=dict(theta=0)); now = {"1": laid, "2": dict(laid, fallback=1), "3": ref, "4": ref}
+    good = lambda t: dict(bunches=24, spells=9, places=12, today=99., after=1., laid=dict(bunches=15, spells=5, places=9, today=t, to=["1", "2"])); part = lambda w, k, a, b, p: dict(walk=w, part=k, at=[a, b], proof=p); G = dict(believe=False, parts=[part("1", 1, 0., 200., good(3.)), part("3", 1, 0., 100., good(3.)), part("3", 2, 110., 200., good(5.4)), part("4", 1, 0., 200., None)])  # noqa: E731
+    with tempfile.TemporaryDirectory() as d:
+        raws = [f"{d}/raw-{w}" for w in W]
+        for r in raws:
+            os.makedirs(r); t = np.arange(0, 201.); a = np.zeros((201, 10), "<f4"); a[:, 0] = a[:, 1] = t; a.tofile(f"{r}/track-0000.bin")
+
+        def ask(change=lambda o, g, m: None, solves=2, up=0., one=False, take=lambda d: None):
+            """change(the walks as they now are, a solve's graph.json, its files of the walks), for each solve (one: the second alone) -> what walk 3's ties say at 50, 70, 105, 109.8, 150 and 200.4 s"""
+            q = []
+            for k in range(solves):
+                o, g = copy.deepcopy(now), copy.deepcopy(G); m = {w: dict(copy.deepcopy(o[w]), refused=True) for w in W}
+                if k or not one:
+                    change(o, g, m)
+                f = f"{d}/g{k}"; os.makedirs(f, exist_ok=True); [os.remove(f"{f}/{x}") for x in os.listdir(f)]; q.append(f)
+                for x, v in [(f"{f}/graph.json", g), *((f"{f}/graph-{w}.json", v) for w, v in m.items()), *((f"{r}/onref.json", o[w]) for r, w in zip(raws, W))]:
+                    if v is not None:
+                        json.dump(v, open(x, "w"))
+                take(f)
+            got, said = EC.by_ties(raws, W, {r: up for r in raws}, q); assert set(got) <= {2} and set(said) == {2, 3}, (set(got), said); return [None if math.isnan(v) else round(float(v), 1) for v in got[2]([50, 70, 105, 109.8, 150, 200.4])] if got else None, said[2]
+        both, first, second, none = [3., None, None, 5.4, 5.4, 5.4], [3., None, None, None, None, None], [None, None, None, 5.4, 5.4, 5.4], None      # (70 s is of the stretch carried on, 105 of no part)
+        assert ask() == (both, "part 1 stands, its ties 3.0 in off in the middle; part 2 stands, its ties 5.4 in off in the middle"), ask(); assert ask(solves=1)[0] == both and ask(solves=0) == (none, "not told: no proof of tonight's laying")
+        p = lambda k, **v: lambda o, g, m: g["parts"][k]["proof"]["laid"].update(v); assert ask(p(2, today=7.9))[0][4] == 7.9 and ask(p(2, today=8.))[0][4] == 8. and ask(p(2, today=8.1)) == (first, "part 1 stands, its ties 3.0 in off in the middle; part 2 not told: its ties stand 8.1 in apart")  # noqa: E731
+        for v in (dict(bunches=3), dict(spells=2), dict(places=1)):      # one under the bar, each by itself; at it they pass
+            assert ask(p(1, **v))[0] == second and "too few ties to laid stretches" in ask(p(1, **v))[1] and ask(p(1, **{k: n + 1 for k, n in v.items()}))[0] == both, v
+        # the two solves must both say it, and the worse of the two counts
+        assert ask(p(1, today=9.), one=True)[0] == second and ask(p(1, today=4.6), one=True)[0][0] == 4.6 and ask(lambda o, g, m: g["parts"].pop(2), one=True)[0] == first and ask(lambda o, g, m: g["parts"][2].update(at=[120., 200.]), one=True)[0] == first and ask(lambda o, g, m: g["parts"][1].update(proof=None), one=True)[0] == second
+        # no tie to what is laid, whatever its ties to the rest say; tied to a walk whose file says it is not laid, or that is not here; a number that is none; the ties of the other part alone are the other part's
+        tail = "; part 2 stands, its ties 5.4 in off in the middle"; assert ask(lambda o, g, m: g["parts"][1]["proof"].update(laid=None, today=1.)) == (second, "part 1 not told: no tie to a stretch that is laid" + tail) and ask(p(1, to=["1", "4"])) == (second, "part 1 not told: tied to a walk that is not laid" + tail) and ask(p(1, to=["1", "9"])) == (second, "part 1 not told: tied to a walk that is not among these" + tail)
+        assert ask(p(1, today=math.nan))[0] == second and ask(p(1, today=-1.))[0] == second and ask(p(1, today=None))[0] is none and ask(p(1, to=[]))[0] == second
+        # it was measured where a walk no longer stands: the walk itself, one it is tied to, by one figure; or the solve was taken and its file there is the new place
+        def moved(w, how):
+            def f(o, g, m):
+                (m[w]["windows"][3]["M"].update(tx=9.) if how == "a figure" else m[w].pop("refused") if how == "taken" else m.update({w: dict(m[w], out=True)}) if how == "out" else m.update({w: None}))
+            return f
+        for how in ("a figure", "taken", "no file"):
+            assert ask(moved("3", how)) == (none, "part 1 not told: it was moved since; part 2 not told: it was moved since") and ask(moved("1", how))[0] is none and "a walk it is tied to was moved since" in ask(moved("1", how))[1] and ask(moved("4", how))[0] == both, how
+        assert ask(moved("3", "out"))[0] == both
+        # the walk placed otherwise: by its own corners, by its photos; its heights never set
+        assert ask(lambda o, g, m: [x["3"].update(by="its own corners") for x in (o, m)]) == (none, "not told: the reference did not put it") and "its heights" in ask(up=None)[1]
+        # a file that is not there, is broken, or is of an earlier make: not told, and nothing stops
+        cut_ = lambda n: lambda f: open(f"{f}/{n}", "w").write('{"half'); assert all(ask(take=cut_("graph.json"))[k] == v for k, v in ((0, none), (1, "not told: no proof of tonight's laying"))) and ask(take=cut_("graph-3.json"))[0] is none  # noqa: E731
+        for v in (lambda o, g, m: [x["proof"] and x["proof"].pop("laid") for x in g["parts"]], lambda o, g, m: [x.pop("at") for x in g["parts"]], lambda o, g, m: g.pop("parts"), lambda o, g, m: g.update(parts=None), lambda o, g, m: [x["proof"] and x["proof"]["laid"].pop("spells") for x in g["parts"]], lambda o, g, m: g.update(parts=[])):
+            assert ask(v) == (none, "not told: the solves have no numbers of it"), ask(v)
+        # (the bench's graph: what each walk was asked as is start-<walk>.json, and graph-<walk>.json its own file with no mark)
+        def bench(o, g, m):
+            [m.update({w: dict(o[w]), f"start-{w}": o[w]}) for w in W]
+        ren = lambda f: [os.replace(f"{f}/{x}", f"{f}/{x[6:]}") for x in os.listdir(f) if x.startswith("graph-start-")]; assert ask(bench, solves=1, take=ren)[0] == both  # noqa: E731
 
 
 def refused():
@@ -224,11 +282,21 @@ def refused():
             assert "live takes no " + bad[0].split("=")[0] in str(e), e
 
 
+def said_so(d, a, w, J, log):
+    """The same live with what a night's solves say of the walk the reference put (6.87 (18)): the same lines to the figure, that walk's marked, and only they gone out of the count of the grey"""
+    import re
+    ids = ["1000000000001", "1000000000002"]; g = f"{d}/said"; os.makedirs(g); p = dict(bunches=15, laid=dict(bunches=15, spells=4, places=9, today=5.4, to=ids[:1])); json.dump(dict(believe=False, parts=[dict(walk=ids[1], part=1, at=[-1e6, 1e6], proof=p)]), open(f"{g}/graph.json", "w"))
+    for i, v in zip(ids, [v for k, v in enumerate(w) if w[k - 1] == "--walk"]):
+        json.dump(dict(json.load(open(f"{v}/onref.json")), refused=True), open(f"{g}/graph-{i}.json", "w"))
+    q = []; EV.STANDS.clear(); EC.main(["live", f"{d}/ties.json", a[2], *w, "--graph", g, "--graph", f"{d}/not-there", "--jobs", "2"], q.append); T = the_form(json.load(open(f"{d}/ties.json"))); bare = [{k: v for k, v in l.items() if k not in ("stands", "tie_in")} for l in T["lines"]]; assert bare == J["lines"] and T["corners"] == J["corners"], "a word on a line changed another thing"
+    s = [l for l in T["lines"] if l.get("stands")]; assert s and [l["id"] for l in s] == [l["id"] for l in J["lines"] if not l["laid"]] and all(l["tie_in"] == 5.4 and l["walk"] == ids[1] for l in s) and all(len(v) < 890 for v in q); e = re.search(r"of these 0 lines \(0 ft\) of walks not laid, and (\d+) \((\d+) ft\) of walks not laid that stand well where they are, by their photo ties to the laid ones \(5\.4 in off in the middle at most\); \d+ ft in disagreement; none dropped\.$", q[-1]); assert e and [int(v) for v in e.groups()] == [len(s), EC.feet_of(s)] and any(f"walk {ids[1]}: part 1 stands" in v for v in q) and any("(stands by its ties)" in v for v in q) and any(f"walk {ids[1]}: not told: no proof" in v for v in log) and not any("stand well" in v or "stands by" in v for v in log), q[-3:]
+
+
 def live_files(d, a, say):
     """live on the very files, a walk laid and one the reference put, each of another turn, shift, size and height: what `run` finds and carries there, foot for foot and within an inch -> the file"""
     import re
     w = [v for i, v in enumerate(a) if v == "--walk" or "--walk" in a[max(0, i - 3):i]]; o, log = f"{d}/roof-edges.json", []; open(o, "w").write("an old answer"); EV.STANDS.clear(); EC.main(["live", o, a[2], *w, "--jobs", "2"], lambda s: (log.append(s), say("    " + s))); s = "\n".join(log); J = the_form(json.load(open(o))); assert all(len(v) < 890 for v in log) and not re.search(r"key-|\d\.\d{4}|raw-", s) and not os.path.exists(o + ".part"), "a line of the log too long, or with what it may not hold"
-    q = []; EV.STANDS.clear(); EC.main(["run", f"{d}/plain.json", a[2], *w, "--jobs", "2"], q.append); K = json.load(open(f"{d}/plain.json")); ft = {}
+    said_so(d, a, w, J, log); q = []; EV.STANDS.clear(); EC.main(["run", f"{d}/plain.json", a[2], *w, "--jobs", "2"], q.append); K = json.load(open(f"{d}/plain.json")); ft = {}
     for e in K["edges"]:                          # (the pieces `run` keeps, foot by foot)
         if e["kind"] in ("depth", "carried", "between"):
             p, r = np.array(e["ends"]); m = round(np.linalg.norm(r - p) / FT); [ft.setdefault((K["walks"][e["walk"]], e["kind"]), []).append(p + (r - p) * (i + .5) / m) for i in range(m)]
@@ -284,7 +352,7 @@ def on_files(d, say):
 
 def selftest(which="", say=EE.say):
     import tempfile
-    t0 = time.time(); at = lambda: f"({time.time() - t0:.0f} s)"; loud = say if which == "loud" else lambda s: None; refused()  # noqa: E731
+    t0 = time.time(); at = lambda: f"({time.time() - t0:.0f} s)"; loud = say if which == "loud" else lambda s: None; refused(); by_ties()  # noqa: E731
     A = dict(known=20, borne=10, put=30, carried=25, kinked=10, moved=10, photos=10, hid=16, back=8, back_moved=2, place=[4, 8, 4, 8], vs_ft=15, vs=[8, 14, 6, 12], twin=(3, 20, 12, 12))
     for ch, w in (({}, "GO"), (dict(known=19), "NOT TOLD"), (dict(hid=14), "NOT TOLD"), (dict(carried=24), "BETWEEN"), (dict(carried=9), "STOP"), (dict(borne=9), "BETWEEN"), (dict(borne=6), "STOP"), (dict(kinked=10.1), "BETWEEN"), (dict(kinked=20), "STOP"), (dict(moved=20), "STOP"), (dict(photos=19), "BETWEEN"), (dict(photos=20), "STOP"), (dict(back=7), "BETWEEN"), (dict(back=3), "STOP"), (dict(back_moved=3), "BETWEEN"), (dict(place=[4, 8.1, 1, 1]), "BETWEEN"), (dict(vs=[8.1, 9, 1, 1]), "BETWEEN"), (dict(vs_ft=14), "BETWEEN"), (dict(twin=(3, 20, 13, 1)), "BETWEEN"), (dict(twin=(2, 50, 40, 1)), "GO"), (dict(twin=None), "GO")):
         assert EC.rule_a(A | ch)[0] == w, (ch, EC.rule_a(A | ch))

@@ -548,11 +548,11 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth, 
     G="mend-$N"; if HAVE=$(node scan/tools/tune-r2.mjs get got-mend "mend-$N.tar" 2>&1); then tar -xf "got-mend/mend-$N.tar" || exit 1; elif [[ "$HAVE" != *"not kept yet: mend-$N.tar"* ]]; then echo "  $N: its mended depth could not be fetched, which does not say that it has none: nothing read, run it again"; exit 1; else echo "  $N: no mended depth kept, its own asked"; G="own-$N"; mkdir -p "$G"; find "$P" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "raw-$N"/keys-*.json "$G/"; fi; rm -rf got-mend
     ARGS+=(--walk "raw-$N" "$P" "$G")
   done
-  bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
+  bash scan/tools/tune-graph-in.sh "$GRAPH" . ${LIVE:+solve-said} || exit 1; SAID=(); [ -z "$LIVE" ] || [ ! -s solve-said/graph.json ] || SAID=(--graph solve-said)      # (live=: a graph of `lay start=live` or `graph` says of a walk not laid whether it stands by its ties, 6.87 (18); one of `live` does not, and such a walk is grey)
   [ -z "$WHY" ] || W+=(--kept "got-why/eave-carry-$WHY.json")
   echo "=============================================================="
   if [ -n "$LIVE" ]; then            # (as S4 runs it: the same line, the same four cores; the time told is the row's of (8))
-    T0=$(date +%s); timeout 3600 python -I -u scan/tools/eave_carry.py live roof-edges.json "maps-$MADE" "${ARGS[@]}" --jobs 4 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s roof-edges.json ] || { echo "live MADE NO FILE: not told"; exit 1; }
+    T0=$(date +%s); timeout 3600 python -I -u scan/tools/eave_carry.py live roof-edges.json "maps-$MADE" "${ARGS[@]}" "${SAID[@]}" --jobs 4 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s roof-edges.json ] || { echo "live MADE NO FILE: not told"; exit 1; }
     echo "THE TIME (6.87 (8)): $(( $(date +%s) - T0 )) s for $(tr ',' '\n' <<< "$WALKS" | grep -c .) walks on this runner; 600 is what S4 gives it."; python -I scan/tools/eave_same.py "got-live/eave-carry-$LIVE.json" roof-edges.json; exit $?
   fi
   timeout 7200 python -I -u "scan/tools/$TOOL" run "$KIND-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; DONE=$?; [ -f "$KIND-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }

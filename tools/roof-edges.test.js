@@ -3,6 +3,7 @@
 //   2. why the walks are set aside as copies: a walk moved by twin-onref.mjs leaves a copy as it was, and drags a hard link along;
 //   3. A MADE-UP RUN OF THE LIVE UPDATE: the shell of .github/workflows/scan-after-walk.yml itself, with stand-ins for the tools and a folder for the bucket (surfaces-keep.mjs is the real one). Every
 //      command it calls is listed, so that "with the switch off nothing is different" is a comparison and not a claim.
+//   (That the update's own Python can read every file it runs: py311.test.js.)
 //   node tools/roof-edges.test.js --against <an older scan-after-walk.yml> [its surfaces-keep.mjs]      the update with the switch off beside that one: the same calls, the same bucket
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -29,7 +30,9 @@ case "$me" in
   timeout) while [[ "$1" == -* ]]; do shift 2; done; shift; if [[ "$*" == *eave_carry* ]]; then PATH="$PATH" "$TIMEOUT" -k 1s 1s "$@"; exit $?; fi; exec "$@" ;;
   bash) # lay-walks.sh <work> <walk folder>...
     shift; w="$1"; shift; real mkdir -p "$w"; [ "$MODE" = unlaid ] && exit 0
-    for d in "$@"; do i="${'$'}{d##*-}"; echo "$i" >> "$w/laid.txt"; real mkdir -p "$w/mend-$i"; echo mended > "$w/mend-$i/key-0001.rdepth"; done; exit 0 ;;
+    for d in "$@"; do i="${'$'}{d##*-}"; echo "$i" >> "$w/laid.txt"; real mkdir -p "$w/mend-$i"; echo mended > "$w/mend-$i/key-0001.rdepth"; done
+    # (what the two solves say; nosolve: neither finished, onesolve: one of them, its folder there and no graph.json in it)
+    for s in stiff loose; do real mkdir -p "$w/graph-$s"; [ "$MODE" = nosolve ] || { [ "$MODE" = onesolve ] && [ $s = stiff ]; } || echo '{"walks":[]}' > "$w/graph-$s/graph.json"; done; exit 0 ;;
   python)
     [ "$1" = -I ] && shift; t="${'$'}{1##*/}"; shift
     case "$t" in
@@ -42,6 +45,7 @@ case "$me" in
           # what the real one asks of what it is handed: the walk UNMOVED with no photo in it, its kinds, the photos with their names beside them, and the grids put right
           [ "$(real cat "$raw/cloud-0000.bin")" = "as sent $i" ] && [ ! -e "$raw/ground-own.bin" ] && [ -z "$(ls "$raw"/key-*.jpg 2> /dev/null)" ] && [ -s "$raw/yard-kinds.json" ] && [ -s "$ph/key-0001.jpg" ] && [ -s "$ph/key-0001.yk" ] && [ "$(real cat "$me_/key-0001.rdepth")" = mended ] && [ -f "$ph/ground-own.bin" ] || { echo "ValueError: key-0001 of $i"; exit 1; }
           ls="$ls${'$'}{ls:+,}{\"id\":\"$i:0\",\"walk\":\"$i\",\"laid\":true,\"runs\":[]}"; done
+        gs=""; while [ "$1" = --graph ]; do [ -s "$2/graph.json" ] || exit 7; gs="$gs ${'$'}{2##*/}"; shift 2; done; echo "NOT LAID, AND WHERE IT STANDS (6.87 (18)): by$gs."
         [ "$*" = "--jobs 4" ] || exit 8
         [ "$MODE" = fails ] && { echo '{"half' > "$out"; echo "ValueError: key-0007.jpg"; exit 1; }; [ "$MODE" = slow ] && { echo '{"half' > "$out"; real sleep 20; }
         [ "$MODE" = none ] && ls=""; echo "{\"v\":1,\"at\":\"$NIGHT\",\"lines\":[$ls],\"corners\":[]}" > "$out"; echo "a line nobody need read"; echo "ROOF EDGES FOR THE MAP: made up." ;;
@@ -104,6 +108,7 @@ try {
   {
     const old = file('monday', [line('1'), line('2'), line('3', 0, { earlier: 'sunday' })], [[9, 9, 9]]), now = file('tuesday', [line('2', 4), line('4')], [[1, 1, 1]]), was = JSON.stringify([old, now]), m = mergedEdges(old, now, ['2', '4']);
     assert.deepEqual(m.lines.map((l) => [l.id, l.earlier]), [['2:4', undefined], ['4:0', undefined], ['1:0', 'monday'], ['3:0', 'sunday']], "a walk out of the pool keeps its line, and since when; one in it speaks by tonight's alone");
+    { const l = line('1', 0, { laid: false, stands: 'ties', tie_in: 5.4 }); assert.deepEqual(mergedEdges(file('monday', [l]), now, ['2', '4']).lines.at(-1), { ...l, earlier: 'monday' }, 'a line that stands by its ties keeps the words when it is carried over (6.87 (18))'); }
     assert.deepEqual(m.lines.slice(0, 2), now.lines, "tonight's stand as they are"); assert.deepEqual({ ...m.lines[2], earlier: undefined }, { ...old.lines[0], earlier: undefined }, 'carried over whole'); assert.deepEqual([m.at, m.corners], ['tuesday', [[1, 1, 1]]]);
     assert.deepEqual(mergedEdges(old, file('tuesday', []), ['1', '2', '3']).lines, [], 'every walk asked again, and no edge found: none');
     const n = mergedEdges(old, null, ['2', '4']); assert.deepEqual(n.lines.map((l) => [l.id, l.earlier]), [['1:0', 'monday'], ['2:0', 'monday'], ['3:0', 'sunday']], 'no file tonight: the old one serves again, every line with its earlier'); assert.equal(n.at, 'monday');
@@ -163,6 +168,10 @@ try {
       // ...and on a map that had none: none, and as with the switch off
       if (mode === 'fails') { const m = night({ edges: 'yes', mode }); okay(m, mode); asOff(m, off, mode); assert.ok(!Object.keys(m.bucket).some((k) => /roof-edges/.test(k)) && !rec(m).roofEdges && !walks(m, '11').edgesWalk); }
     }
+    // WHAT THE NIGHT'S SOLVES SAY OF A WALK NOT LAID (6.87 (18)) goes to the step, each that finished; with none the step runs as it did
+    assert.match(on.said, /WHERE IT STANDS \(6\.87 \(18\)\): by graph-stiff graph-loose\.\n.*ROOF EDGES FOR THE MAP/);
+    for (const [mode, by, args] of [['nosolve', 'by.', 'edge-1/mend-12 --jobs 4'], ['onesolve', 'by graph-loose.', 'edge-1/mend-12 --graph edge-1/graph-loose --jobs 4']]) {
+      const n = night({ edges: 'yes', mode }); okay(n, mode); asOff(n, off, mode); assert.ok(n.said.includes(`WHERE IT STANDS (6.87 (18)): ${by}`), n.said); assert.ok(n.calls.some((c) => c.includes('eave_carry.py live') && c.endsWith(args)), mode); assert.deepEqual(ids(home(n)), ['11:0', '12:0']); }
     // EVERY WALK LOOKED AT AGAIN AND NO EDGE FOUND: there is none to show, and no page is sent to look for one
     { const s = mkdtempSync(join(ONCE, 's-')), n = night({ edges: 'yes', mode: 'none', store: s }); okay(n, 'none'); asOff(n, off, 'none'); assert.deepEqual(home(n).lines, []); assert.ok(!rec(n).roofEdges && !walks(n, '11').edgesWalk && !n.bucket['twins/11/roof-edges.json']); }
     // NO LIDAR, NO WALK LAID: the step is not run
@@ -174,7 +183,7 @@ try {
       const k = (...a) => spawnSync(process.execPath, ['--import', pathToFileURL(join(ONCE, 'fake.mjs')).href, KEEPER, '11', d, ...a], { encoding: 'utf8', env: { ...process.env, STORE: s, CLOUDFLARE_API_TOKEN: 'x', CLOUDFLARE_ACCOUNT_ID: 'y', NO_S3: '1' } }), get = () => JSON.parse(readFileSync(join(s, 'plants%2FmapA-record.json'), 'utf8'));
       assert.equal(k().status, 0); assert.equal(get().roofEdges, undefined); const r = k('--edges', '11,12'); assert.equal(r.status, 0, r.stderr); assert.deepEqual(ids(get().roofEdges), ['11:0 of monday', '12:0 of monday']); }
     // TWO MAPS IN ONE RUN: the second's folders and its home are its own
-    { const n = night({ edges: 'yes', plan: ['11,12', '91,92|90'], at: 'monday' }), was = night({ plan: ['11,12', '91,92|90'] }); okay(n, 'two maps'); asOff(n, was, 'two maps'); assert.equal(n.calls.filter((c) => /^python .*eave_carry/.test(c)).length, 2); assert.ok(n.calls.some((c) => c.includes('--walk edge-2/raw-91 m2-91 edge-2/mend-91 --walk edge-2/raw-92 m2-92 edge-2/mend-92 --jobs 4'))); assert.deepEqual([walks(n, '12').edgesWalk, walks(n, '92').edgesWalk], ['11', '91']); assert.deepEqual([ids(home(n)), ids(JSON.parse(n.bucket['roof-edges/mapB.json'])), ids(JSON.parse(n.bucket['plants/mapB-record.json']).roofEdges)], [['11:0', '12:0'], ['91:0', '92:0'], ['91:0', '92:0']]); }
+    { const n = night({ edges: 'yes', plan: ['11,12', '91,92|90'], at: 'monday' }), was = night({ plan: ['11,12', '91,92|90'] }); okay(n, 'two maps'); asOff(n, was, 'two maps'); assert.equal(n.calls.filter((c) => /^python .*eave_carry/.test(c)).length, 2); assert.ok(n.calls.some((c) => c.includes('--walk edge-2/raw-91 m2-91 edge-2/mend-91 --walk edge-2/raw-92 m2-92 edge-2/mend-92 --graph edge-2/graph-stiff --graph edge-2/graph-loose --jobs 4'))); assert.deepEqual([walks(n, '12').edgesWalk, walks(n, '92').edgesWalk], ['11', '91']); assert.deepEqual([ids(home(n)), ids(JSON.parse(n.bucket['roof-edges/mapB.json'])), ids(JSON.parse(n.bucket['plants/mapB-record.json']).roofEdges)], [['11:0', '12:0'], ['91:0', '92:0'], ['91:0', '92:0']]); }
     // TEN WALKS, AND AN ELEVENTH PUTS ONE OUT: its line stays, and says since when; the night after, still
     { const ten = [20, 19, 18, 17, 16, 15, 14, 13, 12, 11], s = mkdtempSync(join(ONCE, 's-')), a = night({ edges: 'yes', store: s, plan: [ten.join(',')], at: 'monday' }); okay(a, 'ten'); assert.equal(ids(home(a)).length, 10);
       const b = night({ edges: 'yes', store: s, plan: [`21,${ten.slice(0, 9).join(',')}|11`], at: 'tuesday' }); okay(b, 'eleven'); const want = [...[21, ...ten.slice(0, 9)].map((w) => `${w}:0`), '11:0 of monday']; for (const d of [home(b), rec(b).roofEdges, JSON.parse(b.bucket['twins/21/roof-edges.json'])]) assert.deepEqual(ids(d), want);

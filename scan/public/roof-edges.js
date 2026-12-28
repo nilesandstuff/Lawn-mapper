@@ -9,6 +9,9 @@ export const FOOT = 0.3048;
 const NEAR_M = 6 * FOOT;        // (6.87 (7): the ground within 6 ft of an end says how high the ground stands there)
 const ok3 = (p) => Array.isArray(p) && p.length >= 3 && p.slice(0, 3).every(Number.isFinite);
 
+/** A line whose walk nobody can place for certain: not laid with the others, and not known to stand well where it is by its photo ties to them either (`stands`, 6.87 (18)). One that does stand so is drawn and counted as the laid ones are. */
+export const grey = (l) => l.laid === false && l.stands !== 'ties';
+
 /** The file's lines that can be drawn: two ends and a run or more. No file, or an empty one: none. */
 export function edgeLines(doc) {
   return (Array.isArray(doc?.lines) ? doc.lines : []).filter((l) => l && ok3(l.a) && ok3(l.b) && Array.isArray(l.runs) && l.runs.some((r) => r.to > r.from));
@@ -43,12 +46,12 @@ export function strokes(l, dash = 3, dot = 1) {
 }
 /**
  * The lines in the order they are drawn, the weakest first, each cut by kind of run: two walks often saw one eave, their
- * lines lie an inch or two apart, and what is drawn last covers the rest. So a walk not laid lies under, then what an
+ * lines lie an inch or two apart, and what is drawn last covers the rest. So a grey one (above) lies under, then what an
  * earlier update left, then a gap, the carried, and the measured on top.
  */
 export function inOrder(lines) {
   const kind = { between: 0, carried: 1, depth: 2 }, out = [];
-  for (const l of lines) for (const cls of new Set(l.runs.map((r) => r.cls))) out.push({ rank: (l.laid === false ? 0 : l.earlier ? 1 : 2) * 3 + (kind[cls] ?? 0), l: { ...l, runs: l.runs.filter((r) => r.cls === cls) } });
+  for (const l of lines) for (const cls of new Set(l.runs.map((r) => r.cls))) out.push({ rank: (grey(l) ? 0 : l.earlier ? 1 : 2) * 3 + (kind[cls] ?? 0), l: { ...l, runs: l.runs.filter((r) => r.cls === cls) } });
   return out.sort((p, q) => p.rank - q.rank).map((x) => x.l);
 }
 /** Where another line stands beside this one at the same height: the middle of each such stretch, in feet from a (runs that touch are one stretch, so a line has one mark for it and not one for every change of stroke). */
@@ -62,16 +65,16 @@ export function besides(l) {
   return out.map((r) => (r.from + r.to) / 2);
 }
 
-/** How a line is coloured: white, grey for a walk that was not laid, half as strong for one kept from an earlier update. */
-export const looks = (l) => ({ rgb: l.laid === false ? [126, 136, 150] : [255, 255, 255], strong: l.earlier ? 0.5 : 1 });
+/** How a line is coloured: white, grey for a walk that was not laid and is not known to stand well as it is, half as strong for one kept from an earlier update. */
+export const looks = (l) => ({ rgb: grey(l) ? [126, 136, 150] : [255, 255, 255], strong: l.earlier ? 0.5 : 1 });
 
-/** The feet of each kind and by how many walks; of them, those of walks not laid, in dispute, and from an earlier update. */
+/** The feet of each kind and by how many walks; of them, those drawn grey, those of walks not laid that stand by their ties, in dispute, and from an earlier update. */
 export function edgeFeet(lines) {
-  const c = { depth: 0, carried: 0, between: 0, lines: lines.length, walks: new Set(lines.map((l) => String(l.walk))).size, grey: 0, beside: 0, earlier: 0 };
+  const c = { depth: 0, carried: 0, between: 0, lines: lines.length, walks: new Set(lines.map((l) => String(l.walk))).size, grey: 0, ties: 0, beside: 0, earlier: 0 };
   for (const l of lines) for (const r of l.runs) {
     const ft = Math.max(0, r.to - r.from);
     if (r.cls in c) c[r.cls] += ft;
-    if (l.laid === false) c.grey += ft;
+    if (grey(l)) c.grey += ft; else if (l.laid === false) c.ties += ft;
     if (r.beside) c.beside += ft;
     if (l.earlier) c.earlier += ft;
   }
@@ -81,6 +84,7 @@ export function edgeFeet(lines) {
 export function edgeSays(lines) {
   const c = edgeFeet(lines), ft = (v) => `${Math.round(v).toLocaleString('en-US')} ft`;
   return `Roof edges ${c.walks === 1 ? 'one walk' : `${c.walks} walks`} saw: ${ft(c.depth)} measured (full lines), ${ft(c.carried)} carried on by the photos (dashes), ${ft(c.between)} over a gap (dots).`
+    + (c.ties ? ` ${ft(c.ties)} of it by walks not moved to fit the others, whose photos show they stand well where they are.` : '')
     + (c.grey ? ` ${ft(c.grey)} of it by walks not laid yet (grey).` : '')
     + (c.beside ? ` Along ${ft(c.beside)} another line stands beside at the same height (red mark): both are kept.` : '')
     + (c.earlier ? ` ${ft(c.earlier)} kept from an earlier update (half as strong).` : '');

@@ -70,7 +70,7 @@ IT WRITES, in <out dir>: graph-<walk>.json, in onref.json's own shape, so whatev
   at each side of a jump. A part left out has today's own windows, its height kept level with the walk's other parts. NOT BELIEVED AS A WHOLE: graph-<walk>.json is today's
   placing, untouched but for "refused": true, and what was solved goes to refused-<walk>.json (--anyway writes it all the same).
   EVERY WALK ASKED OF HAS ITS graph-<walk>.json, one that could not be read too; "refused": true or "out": true in it means it is today's.
-  graph.json: its own numbers (private like every file of a walk: the log holds none of its places).
+  graph.json: its own numbers (private like every file of a walk: the log holds none of its places); a part's at: its first and last second; its proof's laid: its ties to what an update has laid.
 The log: counts, inches, feet, degrees, shares and seconds only.
 """
 import json
@@ -1154,7 +1154,7 @@ def proof(s, trials, sd):
     """WHAT THE TRIALS SAY OF EACH PART BY ITSELF, all of it from solves that had not seen what they are asked. -> {part: dict}: bunches (of held-out ties to
     other walks, a bunch a spell of 10 s of its own with one other walk), spells, places (18 ft tiles), after, today, whole (the middle bunch, in), after80,
     today80, better (the share of the bunches nearer than today), seen (the middle bunch in the whole solve, that saw it),
-    to {other walk (its row): [bunches, after, today, seen]}; walls, ground: [pairs, after, today]; halves, halves80; sure, sure80; moved, moved80"""
+    to {other walk (its row): [bunches, after, today, seen]}, laid (bunches, spells, places, today and the walks, of the ties to parts an update has laid, one this solve has taken out too; None: there are none); walls, ground: [pairs, after, today]; halves, halves80; sure, sure80; moved, moved80"""
     (R, Q, half), T, out, on, many = trials, s.T, {}, s.on[s.p], len(s.W) > 1; r1 = lambda v: round(float(v) * IN, 2) if np.isfinite(v) else None  # noqa: E731
     F = range(int(s.K["folds"])); off = np.full(s.n, np.nan); g = on & np.isfinite(s.now[:, 0]); inn = np.r_[s.on, False]      # (the last: a pair of a walk with itself, part -1)
     if s.fast is not None:
@@ -1162,13 +1162,18 @@ def proof(s, trials, sd):
     elif g.sum() > 2:
         off[g] = rigid(s.C[g, :2], s.now[g, :2], soft=.2)[2]
     if T is not None:
-        g = Q[4].astype(int); X = np.floor(s.end("a")[0][:, :2] / TILE_M).astype(np.int64); X = X[:, 0] * 100003 + X[:, 1]
+        g = Q[4].astype(int); X = np.floor(s.end("a")[0][:, :2] / TILE_M).astype(np.int64); X = X[:, 0] * 100003 + X[:, 1]; put = s.laid()
     for p in np.unique(s.p[s.freed()]):
-        k = s.p == p; d = dict(halves=r1(np.median(half[k])), halves80=r1(np.percentile(half[k], 80)), sure=r1(np.median(sd[k])), sure80=r1(np.percentile(sd[k], 80)), bunches=0, spells=0, places=0)
+        k = s.p == p; d = dict(halves=r1(np.median(half[k])), halves80=r1(np.percentile(half[k], 80)), sure=r1(np.median(sd[k])), sure80=r1(np.percentile(sd[k], 80)), bunches=0, spells=0, places=0, laid=None)
         if np.isfinite(off[k]).any():
             d |= dict(moved=r1(np.nanmedian(off[k])), moved80=r1(np.nanpercentile(off[k], 80)))
         if T is not None:
-            a, b = T["pa"][g] == p, T["pb"][g] == p; m = np.flatnonzero((a | b) & s.on[T["pa"][g]] & s.on[T["pb"][g]] & ((T["wa"][g] != T["wb"][g]) | (not many)) & np.isfinite(Q[2]))
+            a, b = T["pa"][g] == p, T["pb"][g] == p
+            # (ITS TIES TO WHAT AN UPDATE HAS LAID, as today's map has the two ends: whether a walk not laid stands well by them is eave_carry.py's to ask, docs/TWIN-TUNING.md 6.87 (18). In no judgement here; and whether this solve then goes on with the other part is nothing to it, so those already taken out count)
+            m = np.flatnonzero((a | b) & put[np.where(a, T["pb"][g], T["pa"][g])] & (T["wa"][g] != T["wb"][g]) & np.isfinite(Q[2])); mine, other = np.where(a[m], T["sa"][g[m]], T["sb"][g[m]]), np.where(a[m], T["wb"][g[m]], T["wa"][g[m]])
+            if len(m):
+                u = np.unique(np.c_[mine, other], axis=0, return_inverse=True)[1].ravel(); d["laid"] = dict(bunches=int(u.max()) + 1, spells=len(np.unique(mine)), places=len(np.unique(X[g[m]])), today=r1(np.median([np.median(Q[2][m][u == j]) for j in range(u.max() + 1)])), to=[s.W[w]["id"] for w in np.unique(other)])
+            m = np.flatnonzero((a | b) & s.on[T["pa"][g]] & s.on[T["pb"][g]] & ((T["wa"][g] != T["wb"][g]) | (not many)) & np.isfinite(Q[2]))
             if len(m):
                 mine, other = np.where(a[m], T["sa"][g[m]], T["sb"][g[m]]), np.where(a[m], T["wb"][g[m]], T["wa"][g[m]]); _, u = np.unique(np.c_[mine, other], axis=0, return_inverse=True); u = u.ravel()
                 A, Y, W, N = (np.array([np.median(q[m][u == j]) for j in range(u.max() + 1)]) for q in (Q[0], Q[2], Q[1], np.linalg.norm(s.apart()[g, :2], axis=1)))
@@ -1320,7 +1325,7 @@ def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
     s.run(ROUNDS, log=say if K["tell"] else None); V, start = put_right(s, first, say)
     for p, v in V.items():
         x = s.parts[p]
-        F["parts"].append(dict(walk=names[x["w"]], part=x["k"] + 1, seconds=round(x["b"] - x["a"]), kept=bool(s.on[p]), **{k: round(v[k], 3) if isinstance(v[k], float) else v[k] for k in ("landed", "asked", "ties", "good", "lead", "why", "photos")}, joined=bool(v.get("joined"))))
+        F["parts"].append(dict(walk=names[x["w"]], part=x["k"] + 1, seconds=round(x["b"] - x["a"]), at=[round(float(x["a"]), 2), round(float(x["b"]), 2)], kept=bool(s.on[p]), **{k: round(v[k], 3) if isinstance(v[k], float) else v[k] for k in ("landed", "asked", "ties", "good", "lead", "why", "photos")}, joined=bool(v.get("joined"))))
     for q in range(0, len(F["parts"]), 3):
         say(("IS EACH PART IN ITS PLACE? " if not q else "  ") + "; ".join(
             f"{x['walk']} part {x['part']} ({x['seconds'] / 60:.1f} min): {x['landed']:.2f} of what it saw lands on another's, lead {x['lead']:.2f}, {x['ties']:,} upright ties, {100 * x['good']:.0f}% within 2 in" + (f", {x['photos']} by photos" if x['photos'] else "")
@@ -1834,6 +1839,13 @@ def _join_selftest(D):
         # a. THE FAULT: off, nothing moves
         was = mid(began); assert was[:4].max() < 3.5 and was[4:].min() > 12, was
         got, F, _ = night(False, began, Z); assert not F["believe"] and all(x is y for x, y in zip(got, began)) and "stands_in" not in F, (F["believe"], F["why"])
+        # (what the proof says of each part's ties to what is LAID, docs/TWIN-TUNING.md 6.87 (18), counted here again by other means: the walk laid in one part only vouches by that part alone, and one no night laid by none)
+        cut_ = W[1]["bounds"][0]; first = began[1]["windows"][0]["sd"] is not None; lay = lambda w, t: w < 4 and (w != 1 or (t < cut_) == first); n = 0  # noqa: E731
+        for x in F["parts"]:
+            i, a, b = int(x["walk"]) - 1, x["at"][0] - .5, x["at"][1] + .5; q = {(Z["t" + e][k] // 10, int(Z["w" + o][k]) + 1) for e, o in ("ab", "ba") for k in np.flatnonzero((Z["w" + e] == i) & (Z["w" + o] != i) & (Z["t" + e] > a) & (Z["t" + e] < b)) if lay(int(Z["w" + o][k]), Z["t" + o][k])}
+            if x["proof"]:
+                g = x["proof"]["laid"] or dict(bunches=0, spells=0, to=[], today=99.); n += i > 3; assert (g["bunches"], g["spells"], g["to"]) == (len(q), len({v[0] for v in q}), sorted({str(v[1]) for v in q})) and (g["today"] > 8 if i > 3 else 0 < g["today"] < 8), (x["walk"], x["part"], g, q)
+        assert n >= 2
         # b. ON: the two come in, what was laid is left to a hair, its file untouched; of the walk laid in one part only, that part's windows are word for word. One zero, and the heights right over it
         said = []; laid, F, s = night(True, began, Z, said.append); now = mid(laid); up = np.percentile(np.abs(_off(laid, truth, tr)[1]), [50, 95])
         assert F["believe"] and now[4:].max() < 4 and np.abs(now[:4] - was[:4]).max() < .5, (F["why"], was, now)
@@ -1901,6 +1913,7 @@ def selftest():
         load_ = lambda d, f: json.load(open(f"{d}/{f}"))      # noqa: E731
         # 1. THE WHOLE WAY by the command's own road: the start stands about as far off as the real one does, the answer within 3 in
         said = []; run(f"{D}/a", [(d, None) for d in raw], K, say=said.append); F = load_(f"{D}/a", "graph.json"); old = [load_(d, "onref.json") for d in raw]
+        assert all(x["at"][1] - x["at"][0] > 5 and abs(x["at"][1] - x["at"][0] - x["seconds"]) < .52 for x in F["parts"]) and all(x["at"][1] <= y["at"][0] for x, y in zip(F["parts"][:-1], F["parts"][1:]) if x["walk"] == y["walk"]), [x["at"] for x in F["parts"]]
         new = [load_(f"{D}/a", f"graph-{i}.json") for i in (1, 2, 3, 4)]
         a, b = _off(old, truth, tr), _off(new, truth, tr); was, now = np.median(np.concatenate(a[0])), np.median(np.concatenate(b[0]))
         assert 10 < was < 18 and now < 4 and max(np.median(e) for e in b[0]) < 5 and np.percentile(np.concatenate(b[0]), 95) < 9 and np.median(np.abs(b[1])) < 1, (was, now, [np.median(e) for e in b[0]])
