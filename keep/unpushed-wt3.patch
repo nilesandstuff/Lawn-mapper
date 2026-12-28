@@ -175,7 +175,7 @@ index 482ff2cd..ff7c3108 100644
 +SELF-TEST, 9 minutes (550 s on 4 cores): 4 walks 152 ft right, 0 wrong, kinked 1%, lines moved 1%, photos 7%, hidden third 60 of 64; B 26 right, 0 wrong; jog 79 right, 7 wrong, BETWEEN; the deck 0 of its foot counted; hedges 0; the whole run on files; a walk without depth; no names at all: VOID, and no STOP.
 +NOT KNOWN TILL A REAL RUN: how the labeller's edge wanders; what it costs on ten walks (reckoned from the yards: 10 to 40 minutes with the nulls); whether B can ask enough (in 6.84's file test no look at the wall climbs 1 in 2, and B is NOT TOLD there).
 diff --git a/scan/public/edges-tools.js b/scan/public/edges-tools.js
-index 675cc001..e2f29b17 100644
+index 675cc001..80d8fdb9 100644
 --- a/scan/public/edges-tools.js
 +++ b/scan/public/edges-tools.js
 @@ -3,7 +3,7 @@
@@ -202,7 +202,7 @@ index 675cc001..e2f29b17 100644
 +}, carry: {
 +  placed: { name: 'Measured', long: 'A roof edge the phone measured' },
 +  alone: { name: 'Carried on', long: 'The same edge carried on past what was measured, by where the building ends in the photos' },
-+  height: { name: 'Not measured', long: 'An edge two walks saw where the building ends, with no distance measured there at all' },
++  height: { name: 'Not measured', long: 'An edge two walks saw, each by where the building ends in its photos; no distance was used for it' },
 +  cable: { name: 'Bridged', aside: false, long: 'A foot or two of a carried edge where no photo could tell' },
 +  other: { name: 'Stops', long: 'Where an edge that was carried on stopped', asides: ['place where an edge stops', 'places where an edge stops'] },
 +  faint: { name: "Deck's foot", long: 'Where the building ends at a deck or a pergola, not at a roof', bits: ["place at a deck's foot", "places at a deck's foot"] },
@@ -316,7 +316,7 @@ index 1aa0a83a..1267c542 100644
  
  def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say):
 diff --git a/scan/tools/eave_look.py b/scan/tools/eave_look.py
-index 9e4b6d70..74a976ae 100644
+index 9e4b6d70..2d3843ad 100644
 --- a/scan/tools/eave_look.py
 +++ b/scan/tools/eave_look.py
 @@ -2,6 +2,7 @@
@@ -336,12 +336,12 @@ index 9e4b6d70..74a976ae 100644
 +AWAY_ = "; this photo has no piece of it, it is drawn where it should be"
 +OF = dict(depth="placed", carried="alone", between="cable", names="height", deck="faint")
 +STOP = dict(end="here the photos say that the edge ends", aside="past here the photos fit another edge better, 1.5 to 4 ft farther in or out", dark="past here no photo can tell", reach="it was asked no farther than this")
-+WHAT_C = "First come the pieces of roof edge that the phone's own distances measured. Each is then carried on along the same straight line, foot by foot, by the photos in which the building ends just there, with no distance needed, until the photos speak against it or cannot tell. An edge seen where the building ends, with no distance at all, counts only where two walks each found it by themselves. Nothing is changed by drawing these."
++WHAT_C = "First come the pieces of roof edge that the phone's own distances measured. Each is then carried on along the same straight line, foot by foot, by the photos in which the building ends just there, with no distance needed, until the photos speak against it or cannot tell. An edge seen only by where the building ends, no distance asked, counts only where two walks each found it by themselves. Nothing is changed by drawing these."
 +
 +
 +def carry_words(e):
 +    s = {"depth": f"the phone measured {e['known_ft']} ft of this edge" + (f", and it was carried on to {e['line_ft']} ft" if e["line_ft"] > e["known_ft"] else "") + ("" if e["borne"] else "; where the building ends in the photos does not bear this line out, so it was not carried on"),
-+         "carried": f"carried on from {e['known_ft']} ft that were measured, to {e['line_ft']} ft in all", "between": "no photo could tell here; the edge goes on past it", "names": f"part of an edge {e['line_ft']} ft long; {e['walks']} walks found it, each by itself; the phone had no distance here", "deck": "a deck or a pergola stands just past it, so it is not taken for a roof's edge"}
++         "carried": f"carried on from {e['known_ft']} ft that were measured, to {e['line_ft']} ft in all", "between": "no photo could tell here; the edge goes on past it", "names": f"part of an edge {e['line_ft']} ft long; {e['walks']} walks found it, each by itself; no distance was asked for it", "deck": "a deck or a pergola stands just past it, so it is not taken for a roof's edge"}
 +    return s[e["kind"]]
 +
 +
