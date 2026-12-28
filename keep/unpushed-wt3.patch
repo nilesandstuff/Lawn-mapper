@@ -55,7 +55,7 @@ index 3ab654eb..61f02fd2 100644
  matched against them, and the shade map's file and the fused one are what they were. The lidar's ground is read for one
  thing, the common zero of the walks' heights. Switch: EDGES_ON in the map's update (scan-after-walk.yml), 'no'.
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index f7c57e90..23a4a71d 100644
+index f7c57e90..0ccdae72 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -2932,7 +2932,7 @@ scan/tools/eave_carry.py, a new word (after 6.85 (14)'s `tell` is in):
@@ -76,7 +76,7 @@ index f7c57e90..23a4a71d 100644
  
  #### (13) LEFT OUT, AND WHY
  Lines as thin roofs in fuse.js, bringing the lidar's cubes in, and air under an eave: (2), and a slab in metre layers is as tall as its layer (6.56). B in the update. The scorecard and tune_gap as judges: they do not tell inches (6.58). A house's inside filled from its edges: 6.72 a is closed. A roof under a crown from a plane hinged on the line and the lidar's own last echoes: promising (842 -> 427, and 990 -> 434 on fresh ones, made-up), near to what 6.58 closed, a section of its own if ever.
-@@ -3080,3 +3080,50 @@ THE HAND RUN, once (8)'s first two rows are read, and after the scan deploy (the
+@@ -3080,3 +3080,52 @@ THE HAND RUN, once (8)'s first two rows are read, and after the scan deploy (the
  - `edges`: `yes`;
  - everything else as it stands: `adopt`, `study`, `old`, `lay`, `sky`, `far`, `solve`, `new` empty, `big` no.
  Read in its answer: "ROOF EDGES FOR THE MAP: ...", "Roof edges of the map: ...", "The walks' roof edges put with the map's plants (2 of 2 files ...)" (1 of 2: the record had no room), and all the other counts beside the last update's. Then the first lot's the same way, in a run of its own. IT CHANGES THE LIVE MAP, by the lines alone, and only until that map's next update: the file still says 'no', and an hourly update for a new walk takes them out again (the home stays). To keep them: 'yes' in EDGES_ON.
@@ -86,20 +86,20 @@ index f7c57e90..23a4a71d 100644
 +
 +WHAT COUNTS. A line of photos NOT laid stands BY ITS TIES when all of this is so; else it stays as it is, grey. It is a word more on the line: no line is dropped, moved, renamed or searched for otherwise, and no other line changes.
 +1. The walk was put by the map's reference, and every photo that gave the line its depth is of a stretch that matched the reference ITSELF, none carried on from a neighbour (eaves.py stands_at, as `stands=` has it).
-+2. Each of those photos is of a part (a stretch between two losses of tracking) that meets the bar of 6.80 B, each part by itself: ties to other walks that no placing of it saw, of 4 bunches, 3 spells and 2 places at least (walk_graph.py VOTED), the middle bunch 8 in at most AS THE WALK STANDS. That is the proof's `today`.
++2. Each of those photos is of a part (a stretch between two losses of tracking) that meets the bar of 6.80 B, each part by itself: ties to other walks that no placing of it saw, of 4 bunches, 3 spells and 2 places at least (walk_graph.py VOTED), the middle bunch 8 in at most AS THE WALK STANDS. Only ties whose other end is a stretch an update has LAID are counted (the next point but one says why). They are the proof's `laid`.
 +3. That number is of the place the walk has NOW, and of the places the walks it is tied to have now. See the next paragraph.
-+4. The walks it is tied to are walks an update has laid. Two that nobody laid, both put by the same reference, may agree with each other and be wrong together.
++4. What it is tied to has been laid by an update, asked stretch by stretch and not by the walk. Two that nobody laid, both put by the same reference, may agree with each other and be wrong together; and a laid walk has stretches the laying left out, which stand where that same reference had them (four of the second lot's five laid walks have some, S4 52184831626). A tie to such a stretch counts neither for nor against.
 +5. Its heights could be set on the common zero, as is asked of a laid walk.
 +Both solves of the night are asked (stiff and loose), and each that finished must say it; the worse of their two middles is what is written down. The bar is not a word, and no number here is new.
 +
-+WHAT "TODAY" IS MEASURED AGAINST. The proof's `today` is how far the two walks' ties stand apart where the map had both BEFORE tonight's solve. `after` is where the solve would have put both. So:
++WHAT "TODAY" IS MEASURED AGAINST. The `today` of those ties is how far the two walks' ties stand apart where the map had both BEFORE tonight's solve. `after` is where the solve would have put both. So:
 +- Nothing was believed tonight: every walk stays, and `today` is of the map as it is. TOLD. This is the case of 1798409126535.
 +- Something was believed and a walk it is tied to was moved: the number is of a place that walk no longer has. `after` will not do either, for this part did not go where `after` has it. NOT TOLD, grey for this update; the next one measures it against the laid walks where they then stand.
 +- The part itself, or another part of its walk, was moved: the walk is the laying's then, and what it laid says so by itself. A part it left out is grey: the file the laying writes no longer says which stretches matched the reference themselves.
 +- After a laying a walk not laid is placed again by the new reference (lay-walks.sh, TONIGHT): it moved. NOT TOLD.
 +HOW THAT IS SEEN, and not guessed: walk_graph.py leaves a file for every walk it was asked of, and one it does not move is today's own, word for word, marked `refused` or `out`. The walk's onref.json as the edges step has it must BE that file but for the mark; so must that of each walk it is tied to. No mark, or one figure that differs: not told.
 +
-+HOW THE PROOF GETS THERE. graph-stiff/ and graph-loose/ of lay-walks.sh (graph.json and one small file a walk) go with the mend-* folders out of m$n-lay before it is deleted, only when the edges are asked for, and `live` is given them by an argument of their own, `--graph <folder>`, as often as there are. graph.json learns two things it knew and did not say: `walks`, in the order its ties count them, and of each part `at`, its first and last second. (That file lies in the work folder and is deleted with it, so with EDGES_ON 'no' no command, no log line and nothing kept is different.) A photo belongs to the part whose seconds hold it, within the half second the graph itself lets a tie lie outside.
++HOW THE PROOF GETS THERE. graph-stiff/ and graph-loose/ of lay-walks.sh (graph.json and one small file a walk) go with the mend-* folders out of m$n-lay before it is deleted, only when the edges are asked for, and `live` is given them by an argument of their own, `--graph <folder>`, as often as there are. graph.json learns two things it knew and did not say: of each part `at`, its first and last second, and in its proof `laid`: bunches, spells, places, the middle one today, and the walks, of its ties to laid stretches alone. Those are counted whether or not the solve had by then taken the other stretch out: the solve's own count loses such ties as it goes, and what the map says as it is does not hang on that. (That file lies in the work folder and is deleted with it, so with EDGES_ON 'no' no command, no log line and nothing kept is different.) A photo belongs to the part whose seconds hold it, within the half second the graph itself lets a tie lie outside.
 +NO FOLDER, a solve that did not finish, a graph.json of an earlier make, one that cannot be read, a walk or part it has no numbers of: NOT TOLD, grey as now, and the step goes on.
 +
 +IN THE FILE. `laid` stays what it is, false. Beside it `stands: "ties"` and `tie_in: 5.4`, inches across the ground, the worst of the line's parts; both absent on every other line, so a file without such a walk is the same to the byte. A line carried over from an earlier update keeps them, as it keeps `laid`.
@@ -113,20 +113,22 @@ index f7c57e90..23a4a71d 100644
 +- A bend or a shift that all the walks share: no tie between them sees it. The laid ones have the same fault.
 +- A middle is not a worst. Some of the part lies farther from any tie than its two places, and is vouched for by the reference's own match there and by nothing else.
 +- The ties are looked for where the map has the walks near one another, and one that puts them over 8 ft from there is not kept (photo_ties.py `far`). A walk several yards out has lost the ties that say so. What it has left then is look-alikes, spread over those 8 ft, and a middle of 8 in is not to be expected of them; it is not impossible.
-+- The graph tells the ties by walk and not by part of the other walk. A tie to a stretch that walk has not laid cannot be told from one to a stretch it has.
-+- On a map with two new walks not laid that are tied to each other, both stay grey, though each may be right by its ties to the rest. The graph would have to say spells and places without the other one.
++- A stretch laid on some earlier night and laid wrong vouches as any other does. It is white on the map too.
++- The carried feet of such a line are asked of all its walk's photos that are not laid, those of a part or a stretch that does not stand too. The line's own place is not theirs, but how far along it the edge goes on may be.
 +
 +AS BUILT (2026-12-28; EDGES_ON is untouched, and nothing of this has run on the real walks yet)
 +- eave_carry.py: `by_ties` is the rule, one part and one solve at a time; `live --graph <folder>` hands it the solves; `map_file` writes the two words. The bar is `STAND = 8.` there and walk_graph.py's own `VOTED`. `run` is not touched but for what it unpacks. `live` says for each walk not laid, part by part, what its ties say or why they are not told: "NOT LAID, AND WHERE IT STANDS (6.87 (18)): walk ...", and S4's log shows it.
 +- Its last line: "... of these <n> lines (<ft> ft) of walks not laid, and <n> (<ft> ft) of walks not laid that stand well where they are, by their photo ties to the laid ones (<in> in off in the middle at most); ...". The middle piece is there only when there is such a line.
-+- walk_graph.py: `walks` and `at` in graph.json. scan-after-walk.yml: the two folders moved at the second place and handed over at the third, only when EDGES_ON is yes.
++- walk_graph.py: `at` and the proof's `laid` in graph.json, read by no judgement of its own. scan-after-walk.yml: the two folders moved at the second place and handed over at the third, only when EDGES_ON is yes.
 +- Pages: roof-edges.js `grey` is the one place that says which line is grey; app.js and together-view.js draw by it. eave_same.py keeps these lines apart from its word, as before.
 +- Bench: `undersides carry=yes graph=<run> .. live=<run>` hands over what the graph's own solve said, when its tar holds it, and says so when it does not.
 +
-+TESTED, here: eave_carry.py --selftest with a new part on made-up files of a night: each of the four figures of the bar at it and one past it; the two solves saying different things; a part missing in one; a stretch carried on; a walk tied to one nobody laid, or to one not there; a walk, or one it is tied to, moved by one figure, or taken by the solve; by its own corners; no heights; no folder; a file cut in half; graph.json of an earlier make. And on the files end to end: with the folder the same lines to the figure as without, the reference's walk marked and no other. What a true solve of walk_graph.py's own made-up lot writes is read right (once, by hand). tools/roof-edges.test.js: both solves, one, none; `--against` the file before this: with the switch off the same calls, log and bucket on six made-up updates.
++A FAULT FOUND BY THE WAY, AND IT WOULD HAVE STOPPED ALL OF STEP 1 (2026-12-28, HARD): the update runs on Python 3.11 and the bench on 3.12. edges.py, which `live` loads for the held walls, had a quote inside the same quote, which 3.11 cannot read, so with EDGES_ON 'yes' no update could have made one line ("not made tonight (it stopped with 1 SyntaxError)"; the map itself would have lost nothing). (18)'s last line had the same fault. Both are mended, no word of theirs different, and tools/roof-edges.test.js now reads every python file the update starts or loads as Python of the update's own age (but match_trial.py, which has the same fault and is loaded for the bench alone). `--selftest` of eave_carry.py was run on 3.11.
 +
-+WHAT THE REAL WALK WILL SAY. Of 1798409126535 the log of S4 52184831626 has all but one thing the bar asks: 15 bunches and 9 places in each part in both solves, 3.0 and 5.4 in, nothing believed, no stretch of it carried on (23 of 23 its own). The spells the log does not tell; 15 bunches with five other walks are three spells at the fewest. So all of its 11 lines should come out standing by its ties, 5.4 in at most, if every tie of it goes to a laid walk, which the log does not tell either.
-+TO SEE IT ON THE BENCH: the graph `ln1` its runs used holds no solve's numbers (it was made by task `live`, with no laying run), and a graph kept before this lacks `walks` and `at`. So first `lay start=live` on the second lot's six walks, free, on this code; then `undersides carry=yes graph=<that run>` with `live=` as before. That tar holds one solve's graph.json (the loose one's when both stood down) and S4 asks both. Or S4 itself with `edges: yes`, whose log now says it.
++TESTED, here: eave_carry.py --selftest with a new part on made-up files of a night: each of the four figures of the bar at it and one past it; the two solves saying different things; a part missing in one; a stretch carried on; no tie to a laid stretch; tied to a walk that is not laid, or not there; a middle that is no number; a walk, or one it is tied to, moved by one figure, or taken by the solve; by its own corners; no heights; no folder; a file cut in half; graph.json of an earlier make. And on the files end to end: with the folder the same lines to the figure as without, the reference's walk marked and no other. walk_graph.py --selftest, on its made-up map half laid: `laid` of every part, those of a walk laid in one part only among them, against the ties counted again another way. tools/roof-edges.test.js: both solves, one, none; `--against` the file before this: with the switch off the same calls, log and bucket on six made-up updates.
++
++WHAT THE REAL WALK WILL SAY IS NOT KNOWN YET. Of 1798409126535 the log of S4 52184831626 has 15 bunches and 9 places in each part in both solves, 3.0 and 5.4 in, nothing believed, and no stretch of it carried on (23 of 23 its own). But those are its ties to all the other walks. How many go to laid stretches, from how many spells, and how far off those stand, the log does not tell. The next run says of each part whether they meet the bar, and by how much they miss it when they do not.
++TO SEE IT ON THE BENCH: the graph `ln1` its runs used holds no solve's numbers (it was made by task `live`, with no laying run), and a graph kept before this lacks `at` and `laid`. So first `lay start=live` on the second lot's six walks, free, on this code; then `undersides carry=yes graph=<that run>` with `live=` as before. That tar holds one solve's graph.json (the loose one's when both stood down) and S4 asks both. Or S4 itself with `edges: yes`, whose log now says it.
 diff --git a/scan/public/app.js b/scan/public/app.js
 index 99703d0c..2dc241e1 100644
 --- a/scan/public/app.js
@@ -258,7 +260,7 @@ index 0c4c8f39..ada8a1c0 100644
  {
    const L2 = [line(), line({ id: 'w4:1', walk: 'w4', laid: false }), line({ id: 'w1:2', earlier: 'x', runs: [run('depth', 0, 5, { beside: 'w1:1' })] })], c = edgeFeet(L2);
 diff --git a/scan/tools/eave_carry.py b/scan/tools/eave_carry.py
-index c318f893..71ce9d72 100644
+index c318f893..9b0531ac 100644
 --- a/scan/tools/eave_carry.py
 +++ b/scan/tools/eave_carry.py
 @@ -5,10 +5,11 @@ WHOLE ROOF EDGES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.85, whose rule
@@ -320,7 +322,7 @@ index c318f893..71ce9d72 100644
      if not all_:
          json.dump(dict(v=1, tool="carry", word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No laid photo with names could be read; nothing is said of roof edges."); return "VOID", "VOID"
      V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])); F, L, my, roof, one, K, others = known(parts, must)
-@@ -626,12 +628,69 @@ def beside(A, B):
+@@ -626,12 +628,66 @@ def beside(A, B):
      h = x["d"][:2] / np.linalg.norm(x["d"][:2]); t = (A["X"][:, :2] - y["a"][:2]) @ h / (y["d"][:2] @ h); q = y["a"] + t[:, None] * y["d"] - A["X"]; o = np.abs(q @ x["n"]); k = np.isin(np.floor(t / FT + 1e-6), B["f"]) & (np.abs(q[:, 2]) <= SAME[0]) & (o >= SAME[1] - 1e-6) & (o <= SAME[2]); off[k] = o[k]; return off
  
  
@@ -345,10 +347,7 @@ index c318f893..71ce9d72 100644
 +
 +    def of(g, x):
 +        """One part by one solve -> how far its ties to laid stretches of other walks stand apart, in, or why it is not told"""
-+        d = x.get("proof")
-+        if not d or not d["bunches"]:
-+            return "no tie to another walk"
-+        d = d["laid"]                             # (of those ties the ones whose other end an update has laid: a laid walk has stretches nobody laid too)
++        d = x["proof"] and x["proof"]["laid"]     # (its ties whose other end an update has laid: a laid walk has stretches nobody laid too, and those vouch for nothing)
 +        if not d:
 +            return "no tie to a stretch that is laid"
 +        if min(d["bunches"] - WG.VOTED[0], d["spells"] - WG.VOTED[1], d["places"] - WG.VOTED[2]) < 0:
@@ -394,7 +393,7 @@ index c318f893..71ce9d72 100644
          O = [(b["id"], beside(a, b)) for b in A if b is not a and a["laid"] and b["laid"]]; D = np.array([o for _, o in O]).reshape(-1, len(a["f"]))
          for i in np.flatnonzero(np.isfinite(D).any(0)):
              a["beside"][i] = O[int(np.nanargmin(D[:, i]))][0]
-@@ -640,7 +699,7 @@ def map_file(ids, V, K, apart, Es, W, soil, on_way=lambda s: None):
+@@ -640,7 +696,7 @@ def map_file(ids, V, K, apart, Es, W, soil, on_way=lambda s: None):
          x, f = a["x"], a["f"]; P = x["a"] + np.array([[f[0]], [f[-1] + 1]]) * FT * x["d"]; way = [(a["cls"][i], a["on"][i], a["beside"][i], bool(np.isfinite(a["wall"][i]))) for i in range(len(f))]; cut = np.flatnonzero([i == 0 or way[i] != way[i - 1] or f[i] - f[i - 1] > 1 for i in range(len(f))]); runs = []
          for i, j in zip(cut, [*cut[1:], len(f)]):
              q = slice(i, j); cls, on, by, held = way[i]; mid = lambda v: float(np.median(v[q])); runs.append({"cls": cls, "from": int(f[i] - f[0]), "to": int(f[j - 1] - f[0]) + 1, "photos": int(mid(a["photos"])), "walks": int(mid(a["walks"])), "past": PAST[EE.most_of(np.repeat(np.arange(8), a["past"][q].sum(0)))], "wall_in": round(mid(a["wall"]), 3) if held else None, "beside": by, **({"wallOver": True} if on else {})})  # noqa: E731
@@ -403,7 +402,7 @@ index c318f893..71ce9d72 100644
      return out, [mm(p) for p in corners([(a["x"], (int(a["f"][0]), int(a["f"][-1]))) for a in A if a["laid"]])]
  
  
-@@ -654,7 +713,7 @@ def no_sky(_):
+@@ -654,7 +710,7 @@ def no_sky(_):
      return None
  
  
@@ -412,7 +411,7 @@ index c318f893..71ce9d72 100644
      """6.87 (4): `run`'s own steps as far as the known lines, each carried on once, and the lines written for the map; the last line of the log is the one the update shows. No file is left when nothing could be read, or when it fails: the map then keeps what it had"""
      import datetime
  
-@@ -669,20 +728,24 @@ def live(out, made, walks, jobs=4, say=say):
+@@ -669,20 +725,24 @@ def live(out, made, walks, jobs=4, say=say):
              last[0] = time.time(); cut(f"{clock()} {s}")
      was = SO.one_photo; SO.one_photo = no_sky     # (edges.py's held reads where each photo's sky lies too, half a second of a core a photo; the walls, their names and the walks' heights, which are what is wanted of it here, use none of that and come out the same)
      try:
@@ -442,7 +441,7 @@ index c318f893..71ce9d72 100644
  
  
  def main(a, say=say):
-@@ -694,7 +757,7 @@ def main(a, say=say):
+@@ -694,7 +754,7 @@ def main(a, say=say):
          bad = [v for v in a if v.split("=")[0] in ("--roofs", "--twin", "--stands", "--first")]
          if bad:                                   # (so that no lidar roof and no twin can be an input of what goes to the map, and no walk is let in by name)
              raise SystemExit(f"live takes no {bad[0].split('=')[0]}: the map's roof edges are the walks' alone (docs/TWIN-TUNING.md 6.87 (4))")
@@ -452,7 +451,7 @@ index c318f893..71ce9d72 100644
      run(o.out, o.made, o.walk, o.roofs, o.twin, o.stands, o.first, o.jobs, say)
  
 diff --git a/scan/tools/eave_carry_yard.py b/scan/tools/eave_carry_yard.py
-index 6b066ac3..b7cd9661 100644
+index 6b066ac3..9b50a9c7 100644
 --- a/scan/tools/eave_carry_yard.py
 +++ b/scan/tools/eave_carry_yard.py
 @@ -175,7 +175,8 @@ def the_form(J):
@@ -474,7 +473,7 @@ index 6b066ac3..b7cd9661 100644
      was = [l for l in make([(w, x) for w, x in L if w != 3] + [(w, x)] * (w == 3))]; assert was == [l for l in Z if l["laid"]], "a walk not laid changed another's line"
      # the carrying held back: the measured feet alone, every one of them
      EC.EDGES_CARRIED = False
-@@ -215,6 +218,60 @@ def live_lines(Y, Gs, L, E, R, seed):
+@@ -215,6 +218,61 @@ def live_lines(Y, Gs, L, E, R, seed):
      assert EC.feet_of(M) == EC.feet_of(M, "depth") == sum(len(x["feet"]) for _, x in L) and all(e == "not told" for (_, x), y, l in zip(L, R, M) for e, k in zip(l["ends"], (y["f"] and min(y["f"]) < min(x["feet"]), y["f"] and max(y["f"]) > max(x["feet"]))) if k); return J
  
  
@@ -484,7 +483,7 @@ index 6b066ac3..b7cd9661 100644
 +    import tempfile
 +    W = [str(k) for k in (1, 2, 3, 4)]; win = lambda sd: [dict(c=float(c), t=float(c), M=dict(theta=.1, tx=c / 7, ty=2., s=1.), up=0., **({} if sd(c) is Ellipsis else dict(sd=sd(c)))) for c in range(0, 201, 4)]  # noqa: E731
 +    laid = dict(v=1, by="the walks together", windows=win(lambda c: .02), believed=True); ref = dict(v=1, by="the reference", windows=win(lambda c: None if 60 < c < 80 else ...), fallback=dict(theta=0)); now = {"1": laid, "2": dict(laid, fallback=1), "3": ref, "4": ref}
-+    good = dict(bunches=15, spells=5, places=9, today=3., after=1., to={"0": [9, 1., 3., .4], "1": [6, 1., 3., .4]}); part = lambda w, k, a, b, p: dict(walk=w, part=k, at=[a, b], proof=p and dict(p)); G = dict(believe=False, walks=W, parts=[part("1", 1, 0., 200., good), part("3", 1, 0., 100., good), part("3", 2, 110., 200., dict(good, today=5.4)), part("4", 1, 0., 200., None)])  # noqa: E731
++    good = lambda t: dict(bunches=24, spells=9, places=12, today=99., after=1., laid=dict(bunches=15, spells=5, places=9, today=t, to=["1", "2"])); part = lambda w, k, a, b, p: dict(walk=w, part=k, at=[a, b], proof=p); G = dict(believe=False, parts=[part("1", 1, 0., 200., good(3.)), part("3", 1, 0., 100., good(3.)), part("3", 2, 110., 200., good(5.4)), part("4", 1, 0., 200., None)])  # noqa: E731
 +    with tempfile.TemporaryDirectory() as d:
 +        raws = [f"{d}/raw-{w}" for w in W]
 +        for r in raws:
@@ -505,13 +504,14 @@ index 6b066ac3..b7cd9661 100644
 +            got, said = EC.by_ties(raws, W, {r: up for r in raws}, q); assert set(got) <= {2} and set(said) == {2, 3}, (set(got), said); return [None if math.isnan(v) else round(float(v), 1) for v in got[2]([50, 70, 105, 109.8, 150, 200.4])] if got else None, said[2]
 +        both, first, second, none = [3., None, None, 5.4, 5.4, 5.4], [3., None, None, None, None, None], [None, None, None, 5.4, 5.4, 5.4], None      # (70 s is of the stretch carried on, 105 of no part)
 +        assert ask() == (both, "part 1 stands, its ties 3.0 in off in the middle; part 2 stands, its ties 5.4 in off in the middle"), ask(); assert ask(solves=1)[0] == both and ask(solves=0) == (none, "not told: no proof of tonight's laying")
-+        p = lambda k, **v: lambda o, g, m: g["parts"][k]["proof"].update(v); assert ask(p(2, today=7.9))[0][4] == 7.9 and ask(p(2, today=8.))[0][4] == 8. and ask(p(2, today=8.1)) == (first, "part 1 stands, its ties 3.0 in off in the middle; part 2 not told: its ties stand 8.1 in apart")  # noqa: E731
++        p = lambda k, **v: lambda o, g, m: g["parts"][k]["proof"]["laid"].update(v); assert ask(p(2, today=7.9))[0][4] == 7.9 and ask(p(2, today=8.))[0][4] == 8. and ask(p(2, today=8.1)) == (first, "part 1 stands, its ties 3.0 in off in the middle; part 2 not told: its ties stand 8.1 in apart")  # noqa: E731
 +        for v in (dict(bunches=3), dict(spells=2), dict(places=1)):      # one under the bar, each by itself; at it they pass
-+            assert ask(p(1, **v))[0] == second and "too few ties" in ask(p(1, **v))[1] and ask(p(1, **{k: n + 1 for k, n in v.items()}))[0] == both, v
++            assert ask(p(1, **v))[0] == second and "too few ties to laid stretches" in ask(p(1, **v))[1] and ask(p(1, **{k: n + 1 for k, n in v.items()}))[0] == both, v
 +        # the two solves must both say it, and the worse of the two counts
 +        assert ask(p(1, today=9.), one=True)[0] == second and ask(p(1, today=4.6), one=True)[0][0] == 4.6 and ask(lambda o, g, m: g["parts"].pop(2), one=True)[0] == first and ask(lambda o, g, m: g["parts"][2].update(at=[120., 200.]), one=True)[0] == first and ask(lambda o, g, m: g["parts"][1].update(proof=None), one=True)[0] == second
-+        # tied to a walk that nobody laid, or that is not here; the ties of the other part alone are the other part's
-+        assert ask(p(1, to={"0": [9, 1, 3, .4], "3": [6, 1, 3, .4]})) == (second, "part 1 not told: tied to a walk that is not laid; part 2 stands, its ties 5.4 in off in the middle") and "not among these" in ask(lambda o, g, m: g.update(walks=["1", "9", "3", "4"]))[1] and ask(lambda o, g, m: g.update(walks=["9", "2", "3", "4"]))[0] is none
++        # no tie to what is laid, whatever its ties to the rest say; tied to a walk whose file says it is not laid, or that is not here; a number that is none; the ties of the other part alone are the other part's
++        tail = "; part 2 stands, its ties 5.4 in off in the middle"; assert ask(lambda o, g, m: g["parts"][1]["proof"].update(laid=None, today=1.)) == (second, "part 1 not told: no tie to a stretch that is laid" + tail) and ask(p(1, to=["1", "4"])) == (second, "part 1 not told: tied to a walk that is not laid" + tail) and ask(p(1, to=["1", "9"])) == (second, "part 1 not told: tied to a walk that is not among these" + tail)
++        assert ask(p(1, today=math.nan))[0] == second and ask(p(1, today=-1.))[0] == second and ask(p(1, today=None))[0] is none and ask(p(1, to=[]))[0] == second
 +        # it was measured where a walk no longer stands: the walk itself, one it is tied to, by one figure; or the solve was taken and its file there is the new place
 +        def moved(w, how):
 +            def f(o, g, m):
@@ -524,7 +524,7 @@ index 6b066ac3..b7cd9661 100644
 +        assert ask(lambda o, g, m: [x["3"].update(by="its own corners") for x in (o, m)]) == (none, "not told: the reference did not put it") and "its heights" in ask(up=None)[1]
 +        # a file that is not there, is broken, or is of an earlier make: not told, and nothing stops
 +        cut_ = lambda n: lambda f: open(f"{f}/{n}", "w").write('{"half'); assert all(ask(take=cut_("graph.json"))[k] == v for k, v in ((0, none), (1, "not told: no proof of tonight's laying"))) and ask(take=cut_("graph-3.json"))[0] is none  # noqa: E731
-+        for v in (lambda o, g, m: g.pop("walks"), lambda o, g, m: [x.pop("at") for x in g["parts"]], lambda o, g, m: g.pop("parts"), lambda o, g, m: g.update(parts=None), lambda o, g, m: [x["proof"] and x["proof"].pop("spells") for x in g["parts"]], lambda o, g, m: g.update(walks=[]), lambda o, g, m: g.update(parts=[])):
++        for v in (lambda o, g, m: [x["proof"] and x["proof"].pop("laid") for x in g["parts"]], lambda o, g, m: [x.pop("at") for x in g["parts"]], lambda o, g, m: g.pop("parts"), lambda o, g, m: g.update(parts=None), lambda o, g, m: [x["proof"] and x["proof"]["laid"].pop("spells") for x in g["parts"]], lambda o, g, m: g.update(parts=[])):
 +            assert ask(v) == (none, "not told: the solves have no numbers of it"), ask(v)
 +        # (the bench's graph: what each walk was asked as is start-<walk>.json, and graph-<walk>.json its own file with no mark)
 +        def bench(o, g, m):
@@ -535,14 +535,14 @@ index 6b066ac3..b7cd9661 100644
  def refused():
      """live takes nothing of the lidar's roofs or the twin's, and no walk by name"""
      for bad in (["--roofs", "a", "b"], ["--twin", "a", "b"], ["--stands", "1000000000002"], ["--first"], ["--twin=a", "b"]):
-@@ -224,11 +281,21 @@ def refused():
+@@ -224,11 +282,21 @@ def refused():
              assert "live takes no " + bad[0].split("=")[0] in str(e), e
  
  
 +def said_so(d, a, w, J, log):
 +    """The same live with what a night's solves say of the walk the reference put (6.87 (18)): the same lines to the figure, that walk's marked, and only they gone out of the count of the grey"""
 +    import re
-+    ids = ["1000000000001", "1000000000002"]; g = f"{d}/said"; os.makedirs(g); p = dict(bunches=15, spells=4, places=9, today=5.4, to={"0": [15, 1., 5.4, .4]}); json.dump(dict(believe=False, walks=ids, parts=[dict(walk=ids[1], part=1, at=[-1e6, 1e6], proof=p)]), open(f"{g}/graph.json", "w"))
++    ids = ["1000000000001", "1000000000002"]; g = f"{d}/said"; os.makedirs(g); p = dict(bunches=15, laid=dict(bunches=15, spells=4, places=9, today=5.4, to=ids[:1])); json.dump(dict(believe=False, parts=[dict(walk=ids[1], part=1, at=[-1e6, 1e6], proof=p)]), open(f"{g}/graph.json", "w"))
 +    for i, v in zip(ids, [v for k, v in enumerate(w) if w[k - 1] == "--walk"]):
 +        json.dump(dict(json.load(open(f"{v}/onref.json")), refused=True), open(f"{g}/graph-{i}.json", "w"))
 +    q = []; EV.STANDS.clear(); EC.main(["live", f"{d}/ties.json", a[2], *w, "--graph", g, "--graph", f"{d}/not-there", "--jobs", "2"], q.append); T = the_form(json.load(open(f"{d}/ties.json"))); bare = [{k: v for k, v in l.items() if k not in ("stands", "tie_in")} for l in T["lines"]]; assert bare == J["lines"] and T["corners"] == J["corners"], "a word on a line changed another thing"
@@ -558,7 +558,7 @@ index 6b066ac3..b7cd9661 100644
      for e in K["edges"]:                          # (the pieces `run` keeps, foot by foot)
          if e["kind"] in ("depth", "carried", "between"):
              p, r = np.array(e["ends"]); m = round(np.linalg.norm(r - p) / FT); [ft.setdefault((K["walks"][e["walk"]], e["kind"]), []).append(p + (r - p) * (i + .5) / m) for i in range(m)]
-@@ -284,7 +351,7 @@ def on_files(d, say):
+@@ -284,7 +352,7 @@ def on_files(d, say):
  
  def selftest(which="", say=EE.say):
      import tempfile
@@ -629,7 +629,7 @@ index 1efb7411..207fd161 100755
    fi
    timeout 7200 python -I -u "scan/tools/$TOOL" run "$KIND-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; DONE=$?; [ -f "$KIND-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
 diff --git a/scan/tools/walk_graph.py b/scan/tools/walk_graph.py
-index d7c31f4d..f13a59a7 100644
+index d7c31f4d..5b7276c4 100644
 --- a/scan/tools/walk_graph.py
 +++ b/scan/tools/walk_graph.py
 @@ -70,7 +70,7 @@ IT WRITES, in <out dir>: graph-<walk>.json, in onref.json's own shape, so whatev
@@ -646,30 +646,33 @@ index d7c31f4d..f13a59a7 100644
      other walks, a bunch a spell of 10 s of its own with one other walk), spells, places (18 ft tiles), after, today, whole (the middle bunch, in), after80,
      today80, better (the share of the bunches nearer than today), seen (the middle bunch in the whole solve, that saw it),
 -    to {other walk (its row): [bunches, after, today, seen]}; walls, ground: [pairs, after, today]; halves, halves80; sure, sure80; moved, moved80"""
-+    to {other walk (its row): [bunches, after, today, seen]}, laid (bunches, spells, places, today and the walks, of the ties to parts an update has laid; None: there are none); walls, ground: [pairs, after, today]; halves, halves80; sure, sure80; moved, moved80"""
++    to {other walk (its row): [bunches, after, today, seen]}, laid (bunches, spells, places, today and the walks, of the ties to parts an update has laid, one this solve has taken out too; None: there are none); walls, ground: [pairs, after, today]; halves, halves80; sure, sure80; moved, moved80"""
      (R, Q, half), T, out, on, many = trials, s.T, {}, s.on[s.p], len(s.W) > 1; r1 = lambda v: round(float(v) * IN, 2) if np.isfinite(v) else None  # noqa: E731
      F = range(int(s.K["folds"])); off = np.full(s.n, np.nan); g = on & np.isfinite(s.now[:, 0]); inn = np.r_[s.on, False]      # (the last: a pair of a walk with itself, part -1)
      if s.fast is not None:
-@@ -1162,7 +1162,7 @@ def proof(s, trials, sd):
+@@ -1162,13 +1162,18 @@ def proof(s, trials, sd):
      elif g.sum() > 2:
          off[g] = rigid(s.C[g, :2], s.now[g, :2], soft=.2)[2]
      if T is not None:
 -        g = Q[4].astype(int); X = np.floor(s.end("a")[0][:, :2] / TILE_M).astype(np.int64); X = X[:, 0] * 100003 + X[:, 1]
 +        g = Q[4].astype(int); X = np.floor(s.end("a")[0][:, :2] / TILE_M).astype(np.int64); X = X[:, 0] * 100003 + X[:, 1]; put = s.laid()
      for p in np.unique(s.p[s.freed()]):
-         k = s.p == p; d = dict(halves=r1(np.median(half[k])), halves80=r1(np.percentile(half[k], 80)), sure=r1(np.median(sd[k])), sure80=r1(np.percentile(sd[k], 80)), bunches=0, spells=0, places=0)
+-        k = s.p == p; d = dict(halves=r1(np.median(half[k])), halves80=r1(np.percentile(half[k], 80)), sure=r1(np.median(sd[k])), sure80=r1(np.percentile(sd[k], 80)), bunches=0, spells=0, places=0)
++        k = s.p == p; d = dict(halves=r1(np.median(half[k])), halves80=r1(np.percentile(half[k], 80)), sure=r1(np.median(sd[k])), sure80=r1(np.percentile(sd[k], 80)), bunches=0, spells=0, places=0, laid=None)
          if np.isfinite(off[k]).any():
-@@ -1175,6 +1175,9 @@ def proof(s, trials, sd):
-                 q = other[np.unique(u, return_index=True)[1]]
-                 d["to"] = {int(w): [int((q == w).sum()), *(r1(np.median(v[q == w])) for v in (A, Y, N))] for w in np.unique(q)}
-                 d |= dict(seen=r1(np.median(N)), bunches=len(A), spells=len(np.unique(mine)), places=len(np.unique(X[g[m]])), after=r1(np.median(A)), today=r1(np.median(Y)), whole=r1(np.median(W)), after80=r1(np.percentile(A, 80)), today80=r1(np.percentile(Y, 80)), better=round(float((A < Y).mean()), 3))
-+                # (of these the ones whose other end an update has LAID, as the map has them now: whether a walk not laid stands well by them is eave_carry.py's to ask, docs/TWIN-TUNING.md 6.87 (18). In no judgement here)
-+                l = put[np.where(a[m], T["pb"][g[m]], T["pa"][g[m]])]; v = [np.median(Q[2][m][l & (u == j)]) for j in np.unique(u[l])]
-+                d["laid"] = dict(bunches=len(v), spells=len(np.unique(mine[l])), places=len(np.unique(X[g[m]][l])), today=r1(np.median(v)), to=[s.W[w]["id"] for w in np.unique(other[l])]) if len(v) else None
-         for name, up in (("walls", True), ("ground", False)):
-             v = [np.concatenate([e[(u == up) & (((a == p) & inn[b]) | ((b == p) & inn[a]))] for e, u, a, b in (R["held", f][n] for f in F)]) for n in ("after", "maps")]
-             d[name] = [min(len(v[0]), len(v[1])), r1(np.median(v[0])) if len(v[0]) else None, r1(np.median(v[1])) if len(v[1]) else None]
-@@ -1320,7 +1323,7 @@ def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
+             d |= dict(moved=r1(np.nanmedian(off[k])), moved80=r1(np.nanpercentile(off[k], 80)))
+         if T is not None:
+-            a, b = T["pa"][g] == p, T["pb"][g] == p; m = np.flatnonzero((a | b) & s.on[T["pa"][g]] & s.on[T["pb"][g]] & ((T["wa"][g] != T["wb"][g]) | (not many)) & np.isfinite(Q[2]))
++            a, b = T["pa"][g] == p, T["pb"][g] == p
++            # (ITS TIES TO WHAT AN UPDATE HAS LAID, as today's map has the two ends: whether a walk not laid stands well by them is eave_carry.py's to ask, docs/TWIN-TUNING.md 6.87 (18). In no judgement here; and whether this solve then goes on with the other part is nothing to it, so those already taken out count)
++            m = np.flatnonzero((a | b) & put[np.where(a, T["pb"][g], T["pa"][g])] & (T["wa"][g] != T["wb"][g]) & np.isfinite(Q[2])); mine, other = np.where(a[m], T["sa"][g[m]], T["sb"][g[m]]), np.where(a[m], T["wb"][g[m]], T["wa"][g[m]])
++            if len(m):
++                u = np.unique(np.c_[mine, other], axis=0, return_inverse=True)[1].ravel(); d["laid"] = dict(bunches=int(u.max()) + 1, spells=len(np.unique(mine)), places=len(np.unique(X[g[m]])), today=r1(np.median([np.median(Q[2][m][u == j]) for j in range(u.max() + 1)])), to=[s.W[w]["id"] for w in np.unique(other)])
++            m = np.flatnonzero((a | b) & s.on[T["pa"][g]] & s.on[T["pb"][g]] & ((T["wa"][g] != T["wb"][g]) | (not many)) & np.isfinite(Q[2]))
+             if len(m):
+                 mine, other = np.where(a[m], T["sa"][g[m]], T["sb"][g[m]]), np.where(a[m], T["wb"][g[m]], T["wa"][g[m]]); _, u = np.unique(np.c_[mine, other], axis=0, return_inverse=True); u = u.ravel()
+                 A, Y, W, N = (np.array([np.median(q[m][u == j]) for j in range(u.max() + 1)]) for q in (Q[0], Q[2], Q[1], np.linalg.norm(s.apart()[g, :2], axis=1)))
+@@ -1320,7 +1325,7 @@ def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
      s.run(ROUNDS, log=say if K["tell"] else None); V, start = put_right(s, first, say)
      for p, v in V.items():
          x = s.parts[p]
@@ -678,19 +681,41 @@ index d7c31f4d..f13a59a7 100644
      for q in range(0, len(F["parts"]), 3):
          say(("IS EACH PART IN ITS PLACE? " if not q else "  ") + "; ".join(
              f"{x['walk']} part {x['part']} ({x['seconds'] / 60:.1f} min): {x['landed']:.2f} of what it saw lands on another's, lead {x['lead']:.2f}, {x['ties']:,} upright ties, {100 * x['good']:.0f}% within 2 in" + (f", {x['photos']} by photos" if x['photos'] else "")
-@@ -1901,6 +1904,7 @@ def selftest():
+@@ -1834,6 +1839,13 @@ def _join_selftest(D):
+         # a. THE FAULT: off, nothing moves
+         was = mid(began); assert was[:4].max() < 3.5 and was[4:].min() > 12, was
+         got, F, _ = night(False, began, Z); assert not F["believe"] and all(x is y for x, y in zip(got, began)) and "stands_in" not in F, (F["believe"], F["why"])
++        # (what the proof says of each part's ties to what is LAID, docs/TWIN-TUNING.md 6.87 (18), counted here again by other means: the walk laid in one part only vouches by that part alone, and one no night laid by none)
++        cut_ = W[1]["bounds"][0]; first = began[1]["windows"][0]["sd"] is not None; lay = lambda w, t: w < 4 and (w != 1 or (t < cut_) == first); n = 0  # noqa: E731
++        for x in F["parts"]:
++            i, a, b = int(x["walk"]) - 1, x["at"][0] - .5, x["at"][1] + .5; q = {(Z["t" + e][k] // 10, int(Z["w" + o][k]) + 1) for e, o in ("ab", "ba") for k in np.flatnonzero((Z["w" + e] == i) & (Z["w" + o] != i) & (Z["t" + e] > a) & (Z["t" + e] < b)) if lay(int(Z["w" + o][k]), Z["t" + o][k])}
++            if x["proof"]:
++                g = x["proof"]["laid"] or dict(bunches=0, spells=0, to=[], today=99.); n += i > 3; assert (g["bunches"], g["spells"], g["to"]) == (len(q), len({v[0] for v in q}), sorted({str(v[1]) for v in q})) and (g["today"] > 8 if i > 3 else 0 < g["today"] < 8), (x["walk"], x["part"], g, q)
++        assert n >= 2
+         # b. ON: the two come in, what was laid is left to a hair, its file untouched; of the walk laid in one part only, that part's windows are word for word. One zero, and the heights right over it
+         said = []; laid, F, s = night(True, began, Z, said.append); now = mid(laid); up = np.percentile(np.abs(_off(laid, truth, tr)[1]), [50, 95])
+         assert F["believe"] and now[4:].max() < 4 and np.abs(now[:4] - was[:4]).max() < .5, (F["why"], was, now)
+@@ -1901,6 +1913,7 @@ def selftest():
          load_ = lambda d, f: json.load(open(f"{d}/{f}"))      # noqa: E731
          # 1. THE WHOLE WAY by the command's own road: the start stands about as far off as the real one does, the answer within 3 in
          said = []; run(f"{D}/a", [(d, None) for d in raw], K, say=said.append); F = load_(f"{D}/a", "graph.json"); old = [load_(d, "onref.json") for d in raw]
-+        assert F["walks"] == ["1", "2", "3", "4"] and all(x["at"][1] - x["at"][0] > 5 and abs(x["at"][1] - x["at"][0] - x["seconds"]) < .52 for x in F["parts"]) and all(x["at"][1] <= y["at"][0] for x, y in zip(F["parts"][:-1], F["parts"][1:]) if x["walk"] == y["walk"]), (F["walks"], [x["at"] for x in F["parts"]])
++        assert all(x["at"][1] - x["at"][0] > 5 and abs(x["at"][1] - x["at"][0] - x["seconds"]) < .52 for x in F["parts"]) and all(x["at"][1] <= y["at"][0] for x, y in zip(F["parts"][:-1], F["parts"][1:]) if x["walk"] == y["walk"]), [x["at"] for x in F["parts"]]
          new = [load_(f"{D}/a", f"graph-{i}.json") for i in (1, 2, 3, 4)]
          a, b = _off(old, truth, tr), _off(new, truth, tr); was, now = np.median(np.concatenate(a[0])), np.median(np.concatenate(b[0]))
          assert 10 < was < 18 and now < 4 and max(np.median(e) for e in b[0]) < 5 and np.percentile(np.concatenate(b[0]), 95) < 9 and np.median(np.abs(b[1])) < 1, (was, now, [np.median(e) for e in b[0]])
 diff --git a/tools/roof-edges.test.js b/tools/roof-edges.test.js
-index 49a39e4c..d531a691 100644
+index 49a39e4c..806422cf 100644
 --- a/tools/roof-edges.test.js
 +++ b/tools/roof-edges.test.js
-@@ -29,7 +29,9 @@ case "$me" in
+@@ -3,6 +3,7 @@
+ //   2. why the walks are set aside as copies: a walk moved by twin-onref.mjs leaves a copy as it was, and drags a hard link along;
+ //   3. A MADE-UP RUN OF THE LIVE UPDATE: the shell of .github/workflows/scan-after-walk.yml itself, with stand-ins for the tools and a folder for the bucket (surfaces-keep.mjs is the real one). Every
+ //      command it calls is listed, so that "with the switch off nothing is different" is a comparison and not a claim.
++//   4. that Python as old as the update's can read every file it runs.
+ //   node tools/roof-edges.test.js --against <an older scan-after-walk.yml> [its surfaces-keep.mjs]      the update with the switch off beside that one: the same calls, the same bucket
+ import assert from 'node:assert/strict';
+ import { spawnSync } from 'node:child_process';
+@@ -29,7 +30,9 @@ case "$me" in
    timeout) while [[ "$1" == -* ]]; do shift 2; done; shift; if [[ "$*" == *eave_carry* ]]; then PATH="$PATH" "$TIMEOUT" -k 1s 1s "$@"; exit $?; fi; exec "$@" ;;
    bash) # lay-walks.sh <work> <walk folder>...
      shift; w="$1"; shift; real mkdir -p "$w"; [ "$MODE" = unlaid ] && exit 0
@@ -701,7 +726,7 @@ index 49a39e4c..d531a691 100644
    python)
      [ "$1" = -I ] && shift; t="${'$'}{1##*/}"; shift
      case "$t" in
-@@ -42,6 +44,7 @@ case "$me" in
+@@ -42,6 +45,7 @@ case "$me" in
            # what the real one asks of what it is handed: the walk UNMOVED with no photo in it, its kinds, the photos with their names beside them, and the grids put right
            [ "$(real cat "$raw/cloud-0000.bin")" = "as sent $i" ] && [ ! -e "$raw/ground-own.bin" ] && [ -z "$(ls "$raw"/key-*.jpg 2> /dev/null)" ] && [ -s "$raw/yard-kinds.json" ] && [ -s "$ph/key-0001.jpg" ] && [ -s "$ph/key-0001.yk" ] && [ "$(real cat "$me_/key-0001.rdepth")" = mended ] && [ -f "$ph/ground-own.bin" ] || { echo "ValueError: key-0001 of $i"; exit 1; }
            ls="$ls${'$'}{ls:+,}{\"id\":\"$i:0\",\"walk\":\"$i\",\"laid\":true,\"runs\":[]}"; done
@@ -709,7 +734,39 @@ index 49a39e4c..d531a691 100644
          [ "$*" = "--jobs 4" ] || exit 8
          [ "$MODE" = fails ] && { echo '{"half' > "$out"; echo "ValueError: key-0007.jpg"; exit 1; }; [ "$MODE" = slow ] && { echo '{"half' > "$out"; real sleep 20; }
          [ "$MODE" = none ] && ls=""; echo "{\"v\":1,\"at\":\"$NIGHT\",\"lines\":[$ls],\"corners\":[]}" > "$out"; echo "a line nobody need read"; echo "ROOF EDGES FOR THE MAP: made up." ;;
-@@ -104,6 +107,7 @@ try {
+@@ -99,11 +103,39 @@ if (process.argv[2] === '--against') {
+   rmSync(ONCE, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
+ }
+ 
++// ------------------------------------------------------------------------------------------------ 4. every python file the update starts, and each they load, read as the update's own Python
++// (2026-12-28: a quote within the same quote inside an f-string is right from 3.12 on, which the bench has, and stops the whole file on the update's 3.11: edges.py had one and eave_carry.py got one, and no test saw it. match_trial.py is loaded by photo_place.py's word for the bench alone)
++{
++  const py = String.raw`
++import ast, io, os, re, sys, tokenize as T
++D, yml, least = sys.argv[1], sys.argv[2], tuple(map(int, sys.argv[3].split("."))); have = {f[:-3] for f in os.listdir(D) if f.endswith(".py")}; seen = {"match_trial"}; bad = []
++q = [m for f in (yml, D + "/lay-walks.sh") for m in re.findall(r"scan/tools/(\w+)[.]py", open(f).read())]
++def wrong(s):
++    ast.parse(s, feature_version=least); up = []
++    if sys.version_info < (3, 12) or least >= (3, 12): return
++    for t in T.generate_tokens(io.StringIO(s).readline):
++        n = T.tok_name[t.type]
++        if up and n not in ("FSTRING_MIDDLE", "FSTRING_END") and any(o in t.string or "\\" in t.string or n == "COMMENT" or len(o) == 1 and n in ("NL", "NEWLINE") for o in up): return t.start[0]
++        if n == "FSTRING_START": b = t.string.lstrip("rRbBfF"); up.append(b)
++        if n == "FSTRING_END": up.pop()
++while q:
++    m = q.pop()
++    if m in seen or m not in have: continue
++    seen.add(m); s = open(D + "/" + m + ".py").read(); n = wrong(s); q += re.findall(r"^\s*(?:import|from) (\w+)", s, re.M)
++    if n: bad.append(m + ".py line " + str(n))
++if wrong('f"{a[1]}{b["x"]}"') is None and sys.version_info >= (3, 12): bad.append("(the check sees nothing)")
++print(len(seen) - 1, "; ".join(bad))`;
++  const least = /python-version: '([\d.]+)'/.exec(readFileSync(YML, 'utf8'))[1], r = spawnSync('python3', ['-I', '-c', py, join(ROOT, 'scan/tools'), YML, least], { encoding: 'utf8' });
++  if (r.error?.code === 'ENOENT') console.log('roof-edges: no python3 here, so whether its files can be read by the update is not checked');
++  else { assert.equal(r.status, 0, r.stderr); const [n, ...bad] = r.stdout.trim().split(' '); assert.ok(+n > 20, r.stdout); assert.equal(bad.join(' '), '', `not Python ${least}: ${bad.join(' ')}`); }
++}
++
+ try {
+   // ---------------------------------------------------------------------------------------------- 1. into the file and the record
    {
      const old = file('monday', [line('1'), line('2'), line('3', 0, { earlier: 'sunday' })], [[9, 9, 9]]), now = file('tuesday', [line('2', 4), line('4')], [[1, 1, 1]]), was = JSON.stringify([old, now]), m = mergedEdges(old, now, ['2', '4']);
      assert.deepEqual(m.lines.map((l) => [l.id, l.earlier]), [['2:4', undefined], ['4:0', undefined], ['1:0', 'monday'], ['3:0', 'sunday']], "a walk out of the pool keeps its line, and since when; one in it speaks by tonight's alone");
@@ -717,7 +774,7 @@ index 49a39e4c..d531a691 100644
      assert.deepEqual(m.lines.slice(0, 2), now.lines, "tonight's stand as they are"); assert.deepEqual({ ...m.lines[2], earlier: undefined }, { ...old.lines[0], earlier: undefined }, 'carried over whole'); assert.deepEqual([m.at, m.corners], ['tuesday', [[1, 1, 1]]]);
      assert.deepEqual(mergedEdges(old, file('tuesday', []), ['1', '2', '3']).lines, [], 'every walk asked again, and no edge found: none');
      const n = mergedEdges(old, null, ['2', '4']); assert.deepEqual(n.lines.map((l) => [l.id, l.earlier]), [['1:0', 'monday'], ['2:0', 'monday'], ['3:0', 'sunday']], 'no file tonight: the old one serves again, every line with its earlier'); assert.equal(n.at, 'monday');
-@@ -163,6 +167,10 @@ try {
+@@ -163,6 +195,10 @@ try {
        // ...and on a map that had none: none, and as with the switch off
        if (mode === 'fails') { const m = night({ edges: 'yes', mode }); okay(m, mode); asOff(m, off, mode); assert.ok(!Object.keys(m.bucket).some((k) => /roof-edges/.test(k)) && !rec(m).roofEdges && !walks(m, '11').edgesWalk); }
      }
@@ -728,7 +785,7 @@ index 49a39e4c..d531a691 100644
      // EVERY WALK LOOKED AT AGAIN AND NO EDGE FOUND: there is none to show, and no page is sent to look for one
      { const s = mkdtempSync(join(ONCE, 's-')), n = night({ edges: 'yes', mode: 'none', store: s }); okay(n, 'none'); asOff(n, off, 'none'); assert.deepEqual(home(n).lines, []); assert.ok(!rec(n).roofEdges && !walks(n, '11').edgesWalk && !n.bucket['twins/11/roof-edges.json']); }
      // NO LIDAR, NO WALK LAID: the step is not run
-@@ -174,7 +182,7 @@ try {
+@@ -174,7 +210,7 @@ try {
        const k = (...a) => spawnSync(process.execPath, ['--import', pathToFileURL(join(ONCE, 'fake.mjs')).href, KEEPER, '11', d, ...a], { encoding: 'utf8', env: { ...process.env, STORE: s, CLOUDFLARE_API_TOKEN: 'x', CLOUDFLARE_ACCOUNT_ID: 'y', NO_S3: '1' } }), get = () => JSON.parse(readFileSync(join(s, 'plants%2FmapA-record.json'), 'utf8'));
        assert.equal(k().status, 0); assert.equal(get().roofEdges, undefined); const r = k('--edges', '11,12'); assert.equal(r.status, 0, r.stderr); assert.deepEqual(ids(get().roofEdges), ['11:0 of monday', '12:0 of monday']); }
      // TWO MAPS IN ONE RUN: the second's folders and its home are its own
