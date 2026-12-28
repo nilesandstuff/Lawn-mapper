@@ -1,0 +1,94 @@
+diff --git a/scan/tools/trunk_probe.py b/scan/tools/trunk_probe.py
+new file mode 100644
+index 00000000..3e342567
+--- /dev/null
++++ b/scan/tools/trunk_probe.py
+@@ -0,0 +1,88 @@
++"""
++DOES THE PHONE'S DEPTH HOLD A TREE TRUNK AT ALL? (core session, 2026-12-28; docs/TWIN-TUNING.md 6.83, whose rule is frozen: no number of it is a word here.)
++
++A probe, not a finder: nothing is searched for. It goes to places where a trunk or a post is KNOWN to stand and asks what the raw depth of the photos that passed there says, all the
++photos of a walk together: is there something AT THAT DISTANCE on the middle of the stem, and is what is seen past BOTH its edges farther away? A cell with no depth is no side.
++
++    python -I scan/tools/trunk_probe.py run <out.json> [--walk <raw> <photos> <mended grids | ->]... [--twin <clean.npz> <twin-map.json>] [--tapped <raw> <photos> <mended grids | ->]
++    python -I scan/tools/trunk_probe.py --selftest [table]          (table: the made-up woods of 6.83, line by line; a few minutes)
++
++  --walk     a walk of the lot with a twin, its onref.json as a graph has it; asked at the clean twin's uprights known by two passes, lock box left out. The twin only says where.
++  --tapped   the walk whose trunks the owner tapped (its own owner-trunks.json), asked in its own frame: no laying enters
++  grids      the mend-<walk> folder of tune_lag.py, whose keys say which grids are in their picture's own frame. A walk without them is VOID: not asked, and never "not seen"
++Reads no lidar. Makes nothing, moves nothing, and no live step reads it. The log: counts, shares and inches only. The out file holds places: private.
++"""
++import json
++import math
++import os
++import sys
++import time
++
++for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
++    os.environ.setdefault(_v, "1")
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np  # noqa: E402
++import photo_ties as PT  # noqa: E402
++
++FT, IN, NX, NY = .3048, .0254, PT.NX, PT.NY
++PROOF = "1798409126535"                                  # the one walk kept for a proof: never read here
++FAR, LOW, HIGH, HIDDEN = 20 * FT, 1.5 * FT, 6 * FT, 2 * FT
++STEM, PAST, OUT, BEYOND = 8 * IN, 4 * IN, 14 * IN, FT     # on the stem: within 8 in of its distance; a side: 4 to 14 in past the edge, 1 ft or more farther
++HALF = np.array([5, 10, 16, 24]) / 2 * IN                # half the thicknesses tried
++SLIDE = np.array(sorted(((a * IN, b * IN) for a in range(-12, 13, 3) for b in range(-12, 13, 3) if math.hypot(a, b) <= 12), key=lambda s: math.hypot(*s)))
++LEAST, PHOTOS, APART, AWAY, CLEAR = 4, 8, 3 * FT, 5 * FT, 2 * FT
++WHY = ("no cells on the stem", "the depth goes through it", "stem there but a side runs on", "stem there but a side has no cells", "something nearer over it")
++wrap = lambda a: (a + math.pi) % (2 * math.pi) - math.pi  # noqa: E731
++CELLS = np.stack(np.meshgrid((np.arange(NX) + .5) / NX, (np.arange(NY) + .5) / NY), -1)
++say = PT.say
++
++
++# ---------------------------------------------------------------- one photo, one place
++
++def look(C, R, lens, w, h, rng, size=1., turn=0.):
++    """One photo's depth in the frame the places are in. rng (NY, NX): m along each cell's ray, 0 none; C its camera there; R, turn, size: camera -> plan axes -> that frame"""
++    D = PT.rays(CELLS * [w, h], lens) @ R.T; D[..., :2] = PT.spin(D[..., :2], turn); f = np.maximum(np.hypot(D[..., 0], D[..., 1]), 1e-6)
++    return dict(c=C, az=np.arctan2(D[..., 0], D[..., 1]), up=D[..., 2] / f, F=rng * f * size, cell=w / NX / lens[0])
++
++
++def near(G, u, g):
++    """The photos that count for a place u on ground g. -> [(photo, bearings, flat distances of the cells there, how far it stands)], how many had something in the way"""
++    L, hid = [], 0
++    for q in G:
++        v = u - q["c"][:2]; d = math.hypot(*v)
++        if not .6 < d < FAR:
++            continue
++        x = wrap(q["az"] - math.atan2(*v)) * d; y = q["c"][2] - g + d * q["up"]; b = (y > LOW) & (y < HIGH) & (np.abs(x) < 1.1)
++        if b.sum() < 12 or (b & (np.abs(x) < .5 * d * q["cell"] + .005)).sum() < 3:      # (the place's own upright line is not in the picture)
++            continue
++        F = q["F"][b]; t = F[(F > 0) & (np.abs(x[b]) < 12 * IN)]
++        if len(t) and np.mean(t < d - HIDDEN) > .5:
++            hid += 1; continue
++        L.append((q, q["az"][b], F, d))
++    return L, hid
++
++
++def enough(L):
++    """8 photos or more, not all from within 3 ft"""
++    c = np.array([q["c"][:2] for q, *_ in L]); return len(L) >= PHOTOS and max(np.hypot(*(c - x).T).max() for x in c) > APART
++
++
++def ask(L, u, slide=True):
++    """The question at one place, a walk's photos together. -> dict(shown, one: with one side only, stem, sides, slide in, thick in, why)"""
++    C = np.array([q["c"][:2] for q, *_ in L]); cell = np.array([q["cell"] for q, *_ in L]); n = len(L); p = np.repeat(np.arange(n), [len(a) for _, a, _, _ in L]); az = np.concatenate([a for _, a, _, _ in L]); F = np.concatenate([f for _, _, f, _ in L])
++    t = F > 0; p, az, F = p[t], az[t], F[t]; rows, few = [], n; count = lambda m, w=None: np.bincount(p[m], None if w is None else w[m], n)  # noqa: E731
++    for s in SLIDE if slide else SLIDE[:1]:
++        v = u + s - C; d = np.hypot(*v.T); x = wrap(az - np.arctan2(*v.T)[p]) * d[p]; e = F - d[p]; far = e > BEYOND
++        for r in HALF:
++            on = np.abs(x) < np.maximum(.7 * r, .5 * d * cell + .005)[p]; k = count(on); ok = k >= 3; few = min(few, ok.sum()) if r == HALF[0] else few
++            if ok.sum() < LEAST:
++                continue
++            at = np.abs(e + r) < STEM; share = (count(on, at)[ok] / k[ok]); side, some = [], []
++            for m in ((x > -r - OUT) & (x < -r - PAST), (x < r + OUT) & (x > r + PAST)):
++                j = count(m); q = ok & (j >= 3); some.append(q.sum() >= LEAST); side.append((count(m, far)[q] / j[q]).mean() if some[-1] else 0.)
++            rows.append((min(share.mean(), *side), share.mean(), *side, all(some), math.hypot(*s) / IN, 2 * r / IN, (on & (e > BEYOND)).sum() / on.sum(), (on & (e < -HIDDEN)).sum() / on.sum(), (share > .5).sum()))
++    if not rows:
++        return dict(shown=False, one=False, stem=0., sides=[0., 0.], slide=None, thick=None, why=0, best=0.)
++    A = np.array(rows, float); b = A[A[:, 0].argmax()]; top = A[A[:, 1].argmax()]; held = A[A[:, 1] >= .5]; shown = bool(b[0] >= .5)
++    why = None if shown else 0 if few < max(LEAST, n / 4) else (1 if top[7] >= top[8] else 4) if not len(held) else 2 if held[:, 4].any() else 3
++    return dict(shown=shown, one=bool((np.minimum(A[:, 1], A[:, 2:4].max(1)) >= .5).any()), stem=b[1], sides=[b[2], b[3]], slide=b[5], thick=b[6], why=why, best=b[0], ph=b[9])
