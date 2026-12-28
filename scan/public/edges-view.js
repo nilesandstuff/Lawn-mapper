@@ -6,16 +6,16 @@
  * and nobody had seen one of its lines on a real photo. So: one photo at a time, large, with what the tool found, what
  * it threw away and what it searched; and, only if the owner wants to, "Draw a missed edge".
  *
- * /edges.html?walk=<id>[&tool=lines|undersides|carry][&p=<which photo>]. Reads edgelook-<tool>.json and the photos beside the
+ * /edges.html?walk=<id>[&tool=lines|undersides|carry|missed][&p=<which photo>]. Reads edgelook-<tool>.json and the photos beside the
  * walk by the route every walk page uses (/api/scan/twin, the admin only). The owner's edges: owner-edges.json, saved as
  * changes put into the file as it stands then (edges-tools.js saveChanges), and held on this phone until they are saved.
  */
-import { KINDS, kindsOf, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '/edges-tools.js';
+import { KINDS, kindsOf, ownOn, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '/edges-tools.js';
 
 const $ = (s) => document.querySelector(s);
 const Q = new URLSearchParams(location.search), walk = Q.get('walk');
 const part = (name, init) => fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=${encodeURIComponent(name)}`, { credentials: 'same-origin', ...init });
-const TOOLS = { lines: 'By lines', undersides: 'By undersides', carry: 'Carried on', trunks: 'Trunks' };
+const TOOLS = { lines: 'By lines', undersides: 'By undersides', carry: 'Carried on', missed: 'Missed ones', trunks: 'Trunks' };
 const MINE = 'owner-edges.json';
 
 const S = { looks: [], look: null, p: 0, bmp: null, token: 0, file: null, on: Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.on])),
@@ -314,6 +314,8 @@ function wire() {
 }
 function choose(look, p) {
   S.look = look; for (const i of [...held.keys()]) drop(i);
+  // what is switched on goes from tool to tool, but where a tool shows by itself what the others hide
+  S.shared ??= S.on; S.own ??= {}; const own = ownOn(look.tool); S.on = Object.keys(own).length ? (S.own[look.tool] ??= { ...S.shared, ...own }) : S.shared;
   S.key(look.tool); $('#draw').hidden = look.tool === 'trunks';      // (what is drawn by hand here is kept as a roof's edge)
   $('#title').textContent = document.title = look.tool === 'trunks' ? 'Trunks on the photos' : 'Roof edges on the photos';
   $('#tool-say').textContent = look.say; $('#run-say').textContent = [Number.isFinite(Date.parse(look.made)) ? `Made ${new Date(look.made).toLocaleString()}` : '', look.run ? `run ${look.run}` : ''].filter(Boolean).join(', ');

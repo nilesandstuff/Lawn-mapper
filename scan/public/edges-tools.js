@@ -3,7 +3,7 @@
  * scan/test/edges-page.test.js): the kinds of line, reading a tool's file, which line a tap is on, and how the owner's
  * own edges are put into the file kept beside the walk without anything already in it being lost.
  *
- * A TOOL'S FILE, edgelook-<tool>.json beside the walk (docs/TWIN-TUNING.md 6.82, 6.84, 6.85), private like the photos:
+ * A TOOL'S FILE, edgelook-<tool>.json beside the walk (docs/TWIN-TUNING.md 6.82, 6.84, 6.85, 6.88), private like the photos:
  *   { v:1, tool, walk, run, made, say, photos:[ { key, t, why, shapes:[ { kind, pts:[[u,v],...], ft, photos, say } ] } ] }
  *   u, v: 0-1 of the kept photo upright as shown, u to the right, v down. A long edge comes in pieces (of 4 ft, by
  *   edges.py), so pieces are what is counted. A piece drawn in a photo that does not itself hold it has "no piece of it"
@@ -29,7 +29,7 @@ const UPRIGHT = {
   alone: { name: 'Not proved', long: 'Something upright that no other walk bears out: none came near enough, or they do not show it' },
   other: { name: 'Not counted', long: "Something upright that is not counted: another walk looks past it, or the photos' labels call it part of a building, a fence or a deck" },
 };
-/** What some kinds mean where another tool drew them (its file's `tool`), and those it has none of (null): the finder of eaves' undersides asks no wall (scan/tools/eave_look.py), nor does the one that carries its edges on (`carry`, docs/TWIN-TUNING.md 6.85). asides: how lines set aside are counted in words. */
+/** What some kinds mean where another tool drew them (its file's `tool`), and those it has none of (null): the finder of eaves' undersides asks no wall (scan/tools/eave_look.py), nor does the one that carries its edges on (`carry`, docs/TWIN-TUNING.md 6.85), nor the one that looks for the edges it missed (`missed`, 6.88). asides: how lines set aside are counted in words. */
 const OTHERWISE = { trunks: UPRIGHT, undersides: {
   alone: { name: 'Not counted', long: 'A roof edge it saw and did not count' },
   height: { name: 'Nothing hangs', aside: true, long: "The building ends here, but nothing was seen hanging out over the wall: a wall's top, or an eave whose underside gave the phone no distance" },
@@ -44,8 +44,18 @@ const OTHERWISE = { trunks: UPRIGHT, undersides: {
   other: { name: 'Stops', long: 'Where an edge that was carried on stopped', asides: ['place where an edge stops', 'places where an edge stops'] },
   faint: { name: "Deck's foot", long: 'Where the building ends at a deck or a pergola, not at a roof', bits: ["place at a deck's foot", "places at a deck's foot"] },
   wall: null, lidar: null,
+}, missed: {
+  placed: { name: 'Measured', long: 'A roof edge the phone measured' },
+  alone: { name: 'Carried on', long: 'The same edge carried on past what was measured, by where the building ends in the photos' },
+  height: { name: 'Two walks', long: 'An edge two walks saw, each by where the building ends in its photos; no distance was used for it' },
+  cable: { name: 'One walk', aside: false, long: 'An edge only one walk saw, by where the building ends in its photos and by its own distances (on trial, not on the map)' },
+  other: { name: 'Corners', long: 'Where an edge that was carried on meets another at a corner', asides: ['corner where an edge stops', 'corners where an edge stops'] },
+  faint: { name: 'Past a corner', on: true, long: 'What had been carried on past a corner. It is kept, and not counted', bits: ['piece past a corner', 'pieces past a corner'] },
+  wall: null, lidar: null,
 } };
 export const kindsOf = (tool) => !OTHERWISE[tool] ? KINDS : Object.fromEntries(Object.entries(KINDS).filter(([k]) => OTHERWISE[tool]?.[k] !== null).map(([k, K]) => [k, { ...K, ...OTHERWISE[tool]?.[k] }]));
+/** The kinds a tool wants shown or hidden at first where the others do not (its `on` in OTHERWISE); {} for a tool with none. */
+export const ownOn = (tool) => Object.fromEntries(Object.entries(OTHERWISE[tool] || {}).filter(([, K]) => K && 'on' in K).map(([k, K]) => [k, K.on]));
 const AWAY = /no piece of it/;
 
 const okPts = (pts) => (Array.isArray(pts) ? pts.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [p[0], p[1]]) : []);
