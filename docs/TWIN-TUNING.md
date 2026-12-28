@@ -2077,6 +2077,11 @@ ties kept back it stands 3.0 in (its first part) and 5.4 in (its second) from th
 | a roof over open air | 587 sq ft | 612 |
 | solid | 8,268 sq ft | 8,380 |
 SO THE EVENING LIGHT DID NOT SPOIL THE SKY: over half of N's pictures had one that could be used. Whether it is readable at the roof's edge is B's to say. That what was added is RIGHT is not told by this table.
+HOW B ASKS N (written 2026-12-28, before anything was counted). eaves.py asks photos of LAID stretches alone, and N is not laid: as it was, B would have counted the five walks of 2026-12-25 again and said nothing of N. N is not laid because it stands BETTER where the reference put it (kept-back photo ties 3.0 and 5.4 in off, its two parts; 5.4 and 11.5 laid stiff, 6.7 and 6.8 bent), so it is not
+laid by force either. It is asked where it stands, by name (`stands=<walk>`, eaves.py --stands; off without the word). The bar for that, which goes for any walk: photo ties no placing of it saw, of 4 bunches, 3 spells and 2 places at least (walk_graph.py VOTED), a middle of 8 in at most (as far out as eaves.py's made-up walks were tried), each part by itself; only its stretches that matched the reference
+THEMSELVES, none carried on from a neighbour. N: 15 bunches, 9 places, each part. No other number of the rule is touched. The map is made of the six walks as the live map has them (S12 `live`, graph ln1), by v12's words; the twin is tied to them afresh. THREE COUNTS ON THE ONE MAP: all six (the rule is read on this one), N alone, the five without N.
+AND WHAT STANDS OVER THE EDGE is told by the same tool now, of every look it asks at a building's wall: the first name the labels have over the building in that column (made-up yards: sky 93%, plant 2%, no name 3%, building to the picture's end 2%).
+C's six makes: v12's words without its asked-share, as 6.72's ins2 had them, each with and without inside-by-walls: lidar=judged, none, nohouses.
 ONE FAULT OF THE BENCH FOUND WHILE WRITING THIS: `later` took a lot's bars by the FIRST walk named, so N named first would have been judged by the first lot's looser ones (12, 24, 24 in and not 8, 15, 15). Mended: any walk of the lot's tells it. No run so far had it wrong.
 
 ### 6.76 Do the lidar's roof corners stand outside the roof's? (2026-12-26)

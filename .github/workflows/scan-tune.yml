@@ -28,6 +28,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #            new=xfeat, or new=bends+xfeat: a light matcher beside SIFT where a place has been named (docs/TWIN-TUNING.md 6.79)
 #   match    another matcher than SIFT between two walks' photos, tried on pairs whose answer is known (match_trial.py; docs/TWIN-TUNING.md 6.78; places nothing), one lot a run:
 #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. [arms=aliked+xfeat+disk] [minutes=<n>] [selftest=yes]
+#   live     the walks as the LIVE MAP has them, kept as graph-<run>.tar (no laying run): words depth=yes also keeps their mended depth for the bench, of a walk that has none here yet
 #   packs    each walk's parts kept in the bucket as one file, so that a map's update reads it in seconds (twin-r2.mjs)
 #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
 #   skyframes  the sky seen through to in the TWIN'S OWN video frames (tune_sky_modal.py; Modal, no GPU, well under $1; words: step=3 limit=<n>)
@@ -47,7 +48,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | dots | onphoto | packs | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | dots | onphoto | packs | live | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -180,6 +181,24 @@ jobs:
               print(f'walk {w}: {len(L)} photos, {sum(x is not None for x in a)} answered, about {len(g)} good')
           " "locate-$AS.json"
           node scan/tools/tune-r2.mjs put "locate-$AS.json"
+      - name: The walks as the live map has them
+        if: ${{ inputs.task == 'live' }}
+        run: |
+          set -o pipefail
+          mkdir graph; n=0
+          for W in ${WALKS//,/ }; do
+            rm -rf at; mkdir at; node scan/tools/twin-r2.mjs parts "$W" at onref.json lag-1.npz mend-grids-1.tar | tail -1
+            [ ! -f at/refused.txt ] || { echo "$W: the store did not answer for all of it: nothing kept, run it again"; exit 1; }
+            [ -s at/onref.json ] || { echo "$W: the live map kept no place of it"; continue; }
+            cp at/onref.json "graph/graph-$W.json"; n=$((n+1))
+            python3 -I -c 'import json, sys; o = json.load(open(sys.argv[1])); w = o.get("windows") or []; print("  " + sys.argv[2] + ": by " + str(o.get("by")) + f", {len(w)} stretches, {sum(1 for x in w if x.get(chr(115) + chr(100), 0) is None)} of them carried or left")' at/onref.json "$W"
+            [[ " $WORDS " == *" depth=yes "* ]] || continue
+            if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null 2>&1; then echo "  $W: its mended depth is here already, left"; rm -rf got; continue; fi
+            if [ -s at/lag-1.npz ] && [ -s at/mend-grids-1.tar ] && tar -tf at/mend-grids-1.tar | grep -q "^mend-$W/"; then mv at/lag-1.npz "lag-$W.npz"; mv at/mend-grids-1.tar "mend-$W.tar"; node scan/tools/tune-r2.mjs put "lag-$W.npz" "mend-$W.tar"
+            else echo "  $W: the map's update kept no mended depth of it"; fi
+          done
+          [ "$n" -gt 0 ] || exit 1
+          tar -cf "graph-$RUN.tar" graph; node scan/tools/tune-r2.mjs put "graph-$RUN.tar"; echo "KEPT AS THE GRAPH $RUN: $n walks where the live map has them."
       - name: The old pictures given their own moment back
         if: ${{ inputs.task == 'lag' }}
         run: |

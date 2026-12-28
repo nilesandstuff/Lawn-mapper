@@ -4,7 +4,7 @@
 The owner, 2026-12-25: "Basically, ar is good where lidar is weakest, roof edges, and lidar is good where ar is weakest (not near edges)". The depth reaches 16 ft and is a foot out there; a sight line is not. sky_open.py already says which pixels of a photo are sky.
 So before anything is built on roof edges: over how many feet of the walls the walks hold themselves does a photo show sky right above the edge, from places enough to say where that edge is?
 
-  python -I scan/tools/eaves.py run <out.json> <made map's folder> --walk <raw walk dir> <photos dir> [--walk ..] [--roofs <grid dir> <dir of light-roofs.f32>] [--twin <clean.npz> <twin-map.json>] [--evidence <grid dir> <evidence dir>] [--lockbox] [--<knob> <v>]
+  python -I scan/tools/eaves.py run <out.json> <made map's folder> --walk <raw walk dir> <photos dir> [--walk ..] [--roofs <grid dir> <dir of light-roofs.f32>] [--twin <clean.npz> <twin-map.json>] [--evidence <grid dir> <evidence dir>] [--lockbox] [--stands <walk>] [--<knob> <v>]
   python -I scan/tools/eaves.py --selftest [quick]
       <made map's folder>: structures.json (the solid squares and how high the walks themselves saw them) and lidar-built.json (its ground alone, to set the walks' heights by, as sky_open.py does). out.json is PRIVATE: it says where each wall and line is.
       The log holds counts, feet and inches: no place, no direction, no way anything lies off.
@@ -93,6 +93,11 @@ RULE = dict(net=40, thin=15, null=1 / 3, share=.1, columns=200, walls=3, walks=3
 # what a wall is by the walks' own labels: the yard labeller's names (the owner's kinds; "wall" is masonry), and the phone's own (ARCore: 2 building, 3 tree, 7 structure: fences and posts)
 GROUP = {**dict.fromkeys(("building", "house", "shed", "wall", "window", "other solid"), 1), **dict.fromkeys(("plant", "shrub", "tree", "evergreen", "tree or evergreen"), 2), "fence": 3}
 PHONE = {2: 1, 3: 2, 7: 3}
+# what may stand over a building's edge in the picture (the owner, 2026-12-27: not always sky): the same labels, told finer. Told beside the count and in no rule
+OVER = {**dict.fromkeys(("building", "house", "shed", "wall", "window", "other solid"), 1), **dict.fromkeys(("plant", "shrub", "tree", "evergreen", "tree or evergreen"), 2), "fence": 3, "sky": 4, **dict.fromkeys(("grass", "mulch", "bare ground", "gravel", "concrete", "blacktop", "pavers", "paving", "snow", "deck"), 5)}
+OVER_PHONE = {1: 4, 2: 1, 3: 2, 4: 5, 5: 5, 6: 5, 7: 3}
+OVER_SAID = {4: "sky", 2: "a plant or a tree", 5: "the ground", 3: "a fence", 0: "no name", 1: "building to the picture's end"}
+STANDS = set()                                  # walks not laid that are asked all the same (--stands <walk>): the reference put them, and photo ties no placing of theirs ever saw say how near they stand (docs/TWIN-TUNING.md 6.80 B)
 WORDS = {1: "a building", 2: "a plant or a tree", 3: "a fence", 4: "no name, the map's solid by the walks", 0: "no name"}
 NOT, UNREAD, NOSKY, BELOW, AT, ABOVE = range(6)
 WHY = {UNREAD: "the photo's sky not read", NOSKY: "no sky over it", BELOW: "sky well below the edge", AT: "sky at the edge", ABOVE: "something above it"}
@@ -109,10 +114,21 @@ def laid_at(raw, t):
         o = json.load(open(os.path.join(raw, "onref.json")))
     except (OSError, ValueError):
         return np.zeros(len(t), bool)
+    if STANDS and o.get("by") == "the reference" and re.search(r"(\d+)/?$", raw) and re.search(r"(\d+)/?$", raw).group(1) in STANDS:
+        return stands_at(raw, o.get("windows") or [], np.asarray(t, float))
     w = [x for x in o.get("windows") or [] if x.get("t") is not None]
     if o.get("by") != "the walks together" or o.get("out") or o.get("refused") or not w:
         return np.zeros(len(t), bool)
     at, ok = np.array([x["t"] for x in w], float), np.array([x.get("sd") is not None for x in w]); return ok[np.abs(np.asarray(t, float)[:, None] - at).argmin(1)]
+
+
+def stands_at(raw, windows, t):
+    """The same of a walk the REFERENCE put (its windows say how far walked, not when): whether the stretch nearest matched the reference itself. One carried on from a neighbour says sd null, one out of reach none"""
+    import tune_lag as TL
+    w = [x for x in windows if x.get("c") is not None]; tr = [np.fromfile(p, "<f4")[:os.path.getsize(p) // 40 * 10].reshape(-1, 10) for p in TL._parts(raw, "track", "bin")]; tr = np.concatenate(tr).astype(float) if tr else np.zeros((0, 10)); tr = tr[np.isfinite(tr[:, :2]).all(1)]
+    if not w or not len(tr):
+        return np.zeros(len(t), bool)
+    c, ok = np.array([x["c"] for x in w], float), np.array([not x.get("none") and x.get("sd", 0) is not None for x in w]); o = np.argsort(tr[:, 0]); return ok[np.abs(np.interp(t, tr[o, 0], tr[o, 1])[:, None] - c).argmin(1)]
 
 
 def planes_of(raw, up, who, K):
@@ -230,9 +246,9 @@ def grounds(E, N, H):
     return at
 
 
-def names_in(stem, kinds):
-    """The label grid of one photo -> (ny, nx) u8: 1 building, 2 plant or tree, 3 fence, 0 the rest; None: it has none. The yard labeller's before the phone's"""
-    for ext, to in ((".yk", {i: GROUP[k] for i, k in enumerate(kinds) if k in GROUP} if kinds else None), (".sem", PHONE)):
+def names_in(stem, kinds, group=GROUP, phone=PHONE):
+    """The label grid of one photo -> (ny, nx) u8: 1 building, 2 plant or tree, 3 fence, 0 the rest (or as OVER has them); None: it has none. The yard labeller's before the phone's"""
+    for ext, to in ((".yk", {i: group[k] for i, k in enumerate(kinds) if k in group} if kinds else None), (".sem", phone)):
         if to is not None and os.path.exists(stem + ext):
             b = np.fromfile(stem + ext, np.uint8)
             if len(b) >= 4:
@@ -256,7 +272,7 @@ def looks_of(walks, ground, K, say, t0):
         P = SO.gather(walks, ground, S, lambda x: say(re.sub(r"walk \S+:", lambda _: f"walk {len(seen)}:", x)), t0)
     finally:
         SO.cameras, SO.near_points = real, near
-    has = {np.asarray(p[0]).tobytes() + np.asarray(p[1]).tobytes(): p[5] for p in P}; rows, px, off, said = [], [], 0, [0, 0]; labs, loff = [], 0
+    has = {np.asarray(p[0]).tobytes() + np.asarray(p[1]).tobytes(): p[5] for p in P}; rows, px, off, said = [], [], 0, [0, 0]; labs, fine, loff = [], [], 0
     for w, (raw, photos, W) in enumerate(seen):
         if raw not in up:
             continue
@@ -269,10 +285,10 @@ def looks_of(walks, ground, K, say, t0):
         for i in np.flatnonzero(ok):
             h = has.get(W["C"][i].tobytes() + W["R"][i].tobytes()); b = names_in(W["files"][i].rsplit(".", 1)[0], kinds); rows.append((W["C"][i], W["R"][i], W["F"][i], W["WH"][i], w, W["t"][i], off if h is not None else -1, h.shape if h is not None else (0, 0), loff if b is not None else -1, b.shape if b is not None else (0, 0)))
             if b is not None:
-                labs.append(b.ravel()); loff += b.size
+                labs.append(b.ravel()); fine.append(names_in(W["files"][i].rsplit(".", 1)[0], kinds, OVER, OVER_PHONE).ravel()); loff += b.size
             if h is not None:
                 px.append(h.ravel()); off += h.size
-    return pack(rows, px, labs), up, said
+    return dict(pack(rows, px, labs), over=np.concatenate(fine) if fine else np.zeros(1, np.uint8)), up, said
 
 
 def pack(rows, px, labs):
@@ -347,6 +363,36 @@ def kernels():
                     ok, u, v = seen_at(C[k], R[k], F[k], WH[k], -x, -y, low[i] + a * (top[i] - low[i]) - C[k, 2])
                     if ok:
                         h, w = size[k, 0], size[k, 1]; A[i, px[lab[k] + min(int(v * h / WH[k, 1]), h - 1) * w + min(int(u * w / WH[k, 0]), w - 1)]] += 1 / max(D, 2.) ** 2
+
+    @njit(parallel=True, cache=False)
+    def over(Q, N, top, low, C, R, F, WH, lab, size, px, st, first):
+        """What the labels have first over the building, going up each asked look's column from the middle of the wall: first (feet, photos), a name of OVER; 9: that place of the wall is not named a building in that picture, or it has no labels"""
+        for i in prange(len(Q)):
+            for k in range(len(C)):
+                if st[i, k] == 0:
+                    continue
+                first[i, k] = 9
+                x, y = C[k, 0] - Q[i, 0], C[k, 1] - Q[i, 1]; D = math.hypot(x, y)
+                if lab[k] < 0 or D < .5:
+                    continue
+                h, w = size[k, 0], size[k, 1]; step = .5 * WH[k, 1] / h / F[k, 1]; e = math.atan2(low[i] + .55 * (top[i] - low[i]) - C[k, 2], D); was, held, began = -1, 0, False
+                while e < 1.45:
+                    ok, u, v = seen_at(C[k], R[k], F[k], WH[k], -x, -y, D * math.tan(e))
+                    if not ok:
+                        break
+                    q = px[lab[k] + min(int(v * h / WH[k, 1]), h - 1) * w + min(int(u * w / WH[k, 0]), w - 1)]
+                    if not began:
+                        if q != 1:
+                            break
+                        began = True
+                    held = held + 1 if q == was else 1; was = q
+                    if q != 1 and held >= 4:                               # (two cells of the grid the same: one alone is a blur of the edge)
+                        first[i, k] = q; break
+                    e += step
+                else:
+                    pass
+                if began and first[i, k] == 9:
+                    first[i, k] = 1
 
     @njit(cache=False)
     def times(on, walk, t, apart):
@@ -480,7 +526,7 @@ def kernels():
                         best = g
                 s += .1
             out[a] = best
-    _K.update(ask=ask, cross=cross, vote=vote, roofline=roofline, names=names, times=times, share=share, firm=firm); return _K
+    _K.update(ask=ask, cross=cross, vote=vote, roofline=roofline, names=names, over=over, times=times, share=share, firm=firm); return _K
 
 
 def moved(F, out=0., up=0.):
@@ -536,6 +582,20 @@ def by_word(F, on):
 
 
 said = lambda d: ", ".join(f"{k} {v:,}" for k, v in d.items() if v) or "none"  # noqa: E731
+
+
+def stands_over(F, L, st, say):
+    """WHAT STANDS OVER A BUILDING'S EDGE IN THE PICTURES, by the walks' own labels, of every look asked at a foot named a building -> {walk or "all": {name: looks}}. Told beside the count, in no rule (docs/TWIN-TUNING.md 6.80 B)"""
+    first = np.zeros(st.shape, np.uint8)
+    if not st.size or "over" not in L:
+        return {}
+    kernels()["over"](F["Q"], F["N"], F["top"], F["low"], L["C"], L["R"], L["F"], L["WH"], L["lab"], L["lsize"], L["over"], st, first); b = (F["word"] == 1)[:, None]; out = {}
+    for w in [None, *np.unique(L["walk"])]:
+        k = b & (st > 0) & ((L["walk"] == w)[None] if w is not None else True); f = first[k]; n = int((f != 9).sum())
+        if n:
+            out["all" if w is None else str(int(w) + 1)] = {v: int((f == q).sum()) for q, v in OVER_SAID.items()}
+            say(f"   WHAT STANDS OVER THE EDGE, by the labels, {'all walks' if w is None else f'the walk named {int(w) + 1}.'}: of {len(f):,} looks at a building's wall {n:,} begin on it by name: " + ", ".join(f"{v} {pc(int((f == q).sum()), n)}" for q, v in OVER_SAID.items()) + ".")
+    return out
 
 
 # ---------------------------------------------------------------- 1. the count
@@ -763,6 +823,8 @@ def roof_at(grid, d):
 
 
 def run(out, made, walks, K, roofs=None, twin=None, evidence=None, lockbox=False, say=print):
+    if STANDS:
+        say("ASKED THOUGH NOT LAID, where the reference has them (their stretches that matched it themselves): " + ", ".join(sorted(STANDS)) + ".")
     t0 = time.time(); J = json.load(open(os.path.join(made, "lidar-built.json"))); w, h, cm = J["w"], J["h"], J["cellM"]; g = np.frombuffer(zlib.decompress(base64.b64decode(J["ground"])), "<i2").reshape(h, w).astype(float); g[g == -32768] = np.nan; g = g / 100 + J["groundBaseM"]
 
     def lidar(e, n):                            # (only to put each walk's heights on one zero, as sky_open.py layer does; no wall is measured from it)
@@ -789,7 +851,7 @@ def run(out, made, walks, K, roofs=None, twin=None, evidence=None, lockbox=False
     if evidence:
         import tune_evidence as TE
         G = TE.read_grid(evidence[0]); ev = (G, np.fromfile(os.path.join(evidence[1], "ev-verdict.u8"), np.uint8).reshape(G["h"], G["w"], G["nz"]))
-    O, (st, G_, P, sup, case) = count(F, L, K, say); O["photos"], O["left"] = photos, left
+    O, (st, G_, P, sup, case) = count(F, L, K, say); O["photos"], O["left"] = photos, left; O["over_it"] = stands_over(F, L, st, say) if O["feet"] else {}
     if O["feet"] and (roof or tw):
         O["words_beside"] = beside(F, once(F, (case == 1) | (case == 2), P[:, 0], P[:, 1], K), roof, tw); say("   OF THE EDGE FOUND, ft with, by the wall, " + "; ".join(f"{k}: {said(v)}" for k, v in O["words_beside"].items()) + " (a word about the lidar and the twin; nothing is counted out by it).")
     O["beside"] = beside_lidar(F, L, st, G_, K, roof, say) if roof and O["feet"] else None; O["second"] = second(F, L, st, G_, K, roof, tw, ev, say) if O["feet"] else None
@@ -1006,6 +1068,10 @@ def on_disk(d, K, say):
     TC.write_clean(os.path.join(d, "clean.npz"), dict(e=dict(a=at(np.array([x[0] for x in E])), b=at(np.array([x[1] for x in E])), normal=np.array([[*x[2], 0] for x in E]) @ I[:3, :3].T, judges=np.full(len(E), TC.BIT["eave_place"] | TC.BIT["eave_height"], np.uint32), fold=np.r_[f, np.full(len(E) - 1, f - 1)])), dict(v=1)); json.dump(dict(M=M.ravel().tolist(), ok=True), open(os.path.join(d, "twin-map.json"), "w"))
     argv = [sys.executable, "-I", os.path.abspath(__file__), "run", os.path.join(d, "out.json"), made, *[x for w_ in walks for x in ("--walk", *w_)], "--roofs", grid, grid, "--twin", os.path.join(d, "clean.npz"), os.path.join(d, "twin-map.json"), "--evidence", grid, grid, "--jobs", "2"]; import subprocess  # noqa: E702
     q = subprocess.run(argv, capture_output=True, text=True); assert q.returncode == 0, (q.stdout[-1500:], q.stderr[-2500:]); [say("    " + x) for x in q.stdout.splitlines()]; O = json.load(open(os.path.join(d, "out.json"))); assert len(gutters(os.path.join(d, "clean.npz"), os.path.join(d, "twin-map.json"))) == len(E) - 1 and np.allclose(gutters(os.path.join(d, "clean.npz"), os.path.join(d, "twin-map.json"), True)[0]["a"], E[0][0])
+    v = O["over_it"]["all"]; assert sum(v.values()) > 200 and v["sky"] + v["a plant or a tree"] + v["no name"] > .5 * sum(v.values()) and v["the ground"] == 0, v
+    # A WALK THE REFERENCE PUT: the same places, without a word of when or how sure; not asked, and asked by name, but for what it says was carried on
+    f = os.path.join(walks[2][0], "onref.json"); was = open(f).read(); o = json.loads(was); t = np.linspace(o["windows"][0]["t"], o["windows"][-1]["t"], 50); cs = [x["c"] for x in o["windows"]]; cut = cs[len(cs) // 2]
+    json.dump(dict(o, by="the reference", windows=[{**{k: x[k] for k in ("c", "M")}, **({"sd": None} if x["c"] > cut else {})} for x in o["windows"]]), open(f, "w")); assert not laid_at(walks[2][0], t).any(); m = re.search(r"(\d+)$", walks[2][0]).group(1); STANDS.add(m); s = laid_at(walks[2][0], t); STANDS.discard(m); assert s[:20].all() and not s[-20:].any(), s; open(f, "w").write(was)
     out, bare = q.stdout, dict(st); bare.pop("seenTops"); json.dump(bare, open(os.path.join(made, "structures.json"), "w")); q = subprocess.run(argv[:argv.index("--roofs")], capture_output=True, text=True); assert q.returncode == 0 and "not asked" in q.stdout and "0 by the map's solid rims" in q.stdout, (q.stdout[-900:], q.stderr[-900:]); return O, out, Y
 
 
@@ -1089,6 +1155,8 @@ if __name__ == "__main__":
             walks.append((a[i + 1], a[i + 2])); i += 3
         elif a[i] in ("--roofs", "--twin", "--evidence"):
             kw[a[i][2:]] = (a[i + 1], a[i + 2]); i += 3
+        elif a[i] == "--stands":
+            assert re.fullmatch(r"\d{13}", a[i + 1]), "--stands <walk>"; STANDS.add(a[i + 1]); i += 2
         elif a[i] == "--lockbox":
             kw["lockbox"] = True; i += 1
         elif a[i].startswith("--") and a[i][2:] in KNOBS and i + 1 < len(a):
