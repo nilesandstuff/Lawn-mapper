@@ -11,13 +11,13 @@
  * THE OWNER'S, owner-edges.json: { v:1, frame:"photo 0-1", at, photos:{ <key>:[ { id, at, pts:[[u,v],...] } ] } }
  */
 
-/** The kinds, in the order the legend shows them. found: a thing the tool found (not a piece it threw away, nor a guide). */
+/** The kinds, in the order the legend shows them. found: a thing the tool found (not a piece it threw away, nor a guide). aside: found, and not told as a roof's edge. */
 export const KINDS = {
   placed: { name: 'Sure', long: 'A roof edge it is sure of', col: '#2bff3a', w: 4, dash: null, on: true, found: true },
   alone: { name: 'Not proved', long: 'An edge it saw well, but nothing else backs it up', col: '#ffee00', w: 3.5, dash: null, on: true, found: true },
   height: { name: 'Height only', long: 'An edge whose height it knows, but not how far out it is', col: '#00e5ff', w: 3.5, dash: [11, 6], on: true, found: true },
-  cable: { name: 'Cable?', long: 'Perhaps a cable, not a roof', col: '#c79bff', w: 3.5, dash: [4, 6], on: true, found: true },
-  other: { name: 'Not used', long: "A line it saw and did not use as this roof's edge", col: '#ff7a59', w: 3, dash: [5, 5], on: true, found: true },
+  cable: { name: 'Cable?', aside: true, long: 'Perhaps a cable, not a roof', col: '#c79bff', w: 3.5, dash: [4, 6], on: true, found: true },
+  other: { name: 'Not used', aside: true, long: "A line it saw and did not use as this roof's edge", col: '#ff7a59', w: 3, dash: [5, 5], on: true, found: true },
   mine: { name: 'Yours', long: 'An edge you drew', col: '#ff3fb4', w: 4, dash: null, on: true, found: false },
   faint: { name: 'Loose bits', long: 'A bit of line in this photo that nothing was made of', col: '#ffffff', w: 1.8, dash: null, on: false, found: false },
   wall: { name: 'Wall', long: 'The outline of the wall it searched', col: '#7db0ff', w: 1.8, dash: [3, 4], on: false, found: false },
@@ -29,9 +29,15 @@ const UPRIGHT = {
   alone: { name: 'One walk', long: 'Something upright that only this walk found' },
   other: { name: 'Seen through', long: 'Something this walk found and another walk looks through' },
 };
-/** The kinds as a tool means them. */
-export const kindsOf = (tool) => (tool !== 'trunks' ? KINDS : Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, { ...K, ...UPRIGHT[k] }])));
-const ASIDE = ['cable', 'other'];   // found, and not used: a line, but not told as a roof's edge
+/** What some kinds mean where another tool drew them (its file's `tool`), and those it has none of (null): the finder of eaves' undersides asks no wall (scan/tools/eave_look.py). */
+const OTHERWISE = { trunks: UPRIGHT, undersides: {
+  alone: { name: 'Not counted', long: 'A roof edge it saw and did not count' },
+  height: { name: 'Nothing hangs', aside: true, long: "The building ends here, but nothing was seen hanging out over the wall: a wall's top, or an eave whose underside gave the phone no distance" },
+  other: { long: "An edge it saw and did not take as a roof's edge" },
+  faint: { name: 'No edge', long: 'Where the building ends and no edge could be told, or a bit of edge that no line was made of', bits: ['place where no edge was made out', 'places where no edge was made out'] },
+  cable: null, wall: null, lidar: null,
+} };
+export const kindsOf = (tool) => !OTHERWISE[tool] ? KINDS : Object.fromEntries(Object.entries(KINDS).filter(([k]) => OTHERWISE[tool]?.[k] !== null).map(([k, K]) => [k, { ...K, ...OTHERWISE[tool]?.[k] }]));
 const AWAY = /no piece of it/;
 
 const okPts = (pts) => (Array.isArray(pts) ? pts.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [p[0], p[1]]) : []);
@@ -55,12 +61,13 @@ export function readLook(j) {
 }
 
 const n_ = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-/** What the photo's line of words says before anything is tapped. on: the kinds switched on. none: this photo itself gave no roof edge. */
+/** What the photo's line of words says before anything is tapped. on: the kinds switched on. none: this photo itself gave no roof edge. tool: the tool's name, or the kinds as it means them. */
 export function sayOf(photo, on, tool = '') {
   if (tool === 'trunks') return uprightSay(photo, on);
+  const K = typeof tool === 'string' ? kindsOf(tool) : tool;
   const found = photo.shapes.filter((s) => KINDS[s.kind].found), faint = photo.shapes.filter((s) => s.kind === 'faint').length;
-  if (!found.length) return { none: true, head: 'Nothing found here.', text: faint ? `${n_(faint, 'bit')} of line that nothing was made of${on.faint ? '' : ' ("Loose bits" shows them)'}.` : '' };
-  const roof = found.filter((s) => !ASIDE.includes(s.kind)), here = roof.filter((s) => !s.away), away = roof.length - here.length;
+  if (!found.length) return { none: true, head: 'Nothing found here.', text: faint ? `${n_(faint, ...(K.faint.bits || ['bit of line that nothing was made of', 'bits of line that nothing was made of']))}${on.faint ? '' : ` ("${K.faint.name}" shows ${K.faint.bits && faint === 1 ? 'it' : 'them'})`}.` : '' };
+  const roof = found.filter((s) => !(K[s.kind] || KINDS[s.kind]).aside), here = roof.filter((s) => !s.away), away = roof.length - here.length;
   const aside = found.length - roof.length, hid = found.filter((s) => !on[s.kind]).length, sure = here.filter((s) => s.kind === 'placed').length, rest = here.length - sure;
   const head = !roof.length ? 'No roof edge found here.' : !here.length ? 'The tool saw no roof edge in this photo.'
     : sure ? `Sure roof edge here, in ${n_(sure, 'piece')}${rest ? `, and ${n_(rest, 'piece')} not sure` : ''}.` : `Roof edge seen here in ${n_(here.length, 'piece')}, none sure.`;
@@ -83,7 +90,8 @@ export function whyOf(why) {
 
 /** One line in words, for a tap on it. */
 export function lineSay(s, tool = '') {
-  const K = kindsOf(tool)[s.kind], own = (s.say || '').split(/;\s*/).map((v) => v.replace(/\s*\.?\s*$/, '')).filter((v) => v && !AWAY.test(v)).join('; ');
+  const kinds = typeof tool === 'string' ? kindsOf(tool) : tool;
+  const K = kinds[s.kind] || KINDS[s.kind], own = (s.say || '').split(/;\s*/).map((v) => v.replace(/\s*\.?\s*$/, '')).filter((v) => v && !AWAY.test(v)).join('; ');
   const bits = [own && own.toLowerCase() !== K.long.toLowerCase() ? own : '', s.ft != null ? `about ${s.ft < 10 ? Math.round(s.ft * 10) / 10 : Math.round(s.ft)} ft from the camera` : '',
     s.photos != null && !/\bphotos? (agree|show)/.test(own) ? `${n_(s.photos, 'photo shows', 'photos agree on')} it` : '',
     s.away || AWAY.test(s.say) ? 'this photo does not show it: it is drawn where the other photos put it' : ''];

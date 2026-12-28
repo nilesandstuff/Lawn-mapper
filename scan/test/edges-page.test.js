@@ -1,9 +1,10 @@
 /**
  * scan/public/edges-tools.js (the roof edges on the photos, core session, 2026-12-28), and that what the owner draws is
  * never lost to a stale write, through the site's own route (src/twin.js X-If-Version).
- *   node scan/test/edges-page.test.js
+ *   node scan/test/edges-page.test.js [<edgelook-undersides.json> ..]     (files eave_look.py made, read as the page reads them)
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { KINDS, kindsOf, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '../public/edges-tools.js';
 import { twin, checkPart } from '../src/twin.js';
 
@@ -51,6 +52,24 @@ import { twin, checkPart } from '../src/twin.js';
   const say = "something upright, about 10 in thick; 7 photos agree, of the 9 that could see it from within 13 ft; of 3 other walks that came near, 1 shows it and 0 look through it; this photo has no piece of it, it is drawn where it should be";
   const l = lineSay({ kind: 'placed', ft: 11.2, photos: 7, say }, 'trunks'); assert.ok(/another walk shows it too|another walk shows too/.test(l.head) && /^Something upright, about 10 in thick; 7 photos agree, .*This photo does not show it/.test(l.text) && l.text.match(/photos agree/g).length === 1 && !/roof/i.test(l.head + l.text));
   assert.equal(kindsOf('lines'), KINDS); assert.ok(!['placed', 'alone', 'other'].some((k) => /roof/i.test(kindsOf('trunks')[k].long)) && !checkPart('w', 'edgelook-trunks.json').error);
+}
+// the finder of undersides (eave_look.py): the same kinds, some of them meaning another thing, and none of a wall, a cable or the lidar
+{
+  const U = kindsOf('undersides'), on = Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.on])), F = (n) => ({ shapes: Array(n).fill({ kind: 'faint' }) });
+  assert.deepEqual(kindsOf('lines'), KINDS); assert.deepEqual(Object.keys(U), ['placed', 'alone', 'height', 'other', 'mine', 'faint']); assert.equal(U.height.col, KINDS.height.col); assert.equal(KINDS.faint.name, 'Loose bits');
+  assert.equal(sayOf(F(1), on, U).text, '1 place where no edge was made out ("No edge" shows it).'); assert.equal(sayOf(F(3), { ...on, faint: true }, U).text, '3 places where no edge was made out.');
+  assert.equal(sayOf(F(1), on).text, '1 bit of line that nothing was made of ("Loose bits" shows them).');
+  assert.equal(sayOf({ shapes: [{ kind: 'height' }] }, on, U).head, 'No roof edge found here.'); assert.match(sayOf({ shapes: [{ kind: 'height' }] }, on).head, /^Roof edge seen/);   // a building's end with nothing hanging is no roof edge; a height alone, by lines, is one
+  const w = lineSay({ kind: 'height', ft: 14.6, photos: 9, say: 'part of a line 9 ft long; past it in the picture: the sky; this photo has no piece of it, it is drawn where it should be' }, U);
+  assert.match(w.head, /^The building ends here, but nothing was seen hanging/); assert.equal(w.text, 'Part of a line 9 ft long; past it in the picture: the sky. About 15 ft from the camera. 9 photos agree on it. This photo does not show it: it is drawn where the other photos put it.');
+  for (const f of process.argv.slice(2)) {
+    const j = JSON.parse(readFileSync(f, 'utf8')), L = readLook(j); assert.ok(L && L.tool === 'undersides' && L.say && L.photos.length && L.photos.length <= 40);
+    L.photos.forEach((p, i) => {
+      const was = j.photos[i]; assert.equal(p.shapes.length, was.shapes.length, 'no line of it is lost'); assert.ok(p.why && sayOf(p, on, U).head && whyOf(p.why).first);
+      p.shapes.forEach((q, k) => { assert.equal(q.kind, was.shapes[k].kind); assert.ok(U[q.kind] && q.pts.every((v) => v.every((x) => x >= 0 && x <= 1))); const t = lineSay(q, U); assert.ok(t.head && t.text && !/undefined|null|NaN/.test(t.text)); assert.equal(q.away, /does not show it/.test(t.text)); });
+    });
+    console.log(`  a file of ${L.photos.length} photos and ${L.photos.reduce((n, p) => n + p.shapes.length, 0)} pieces reads`);
+  }
 }
 // a tap: the nearest line first, none out of reach, a line's end is its end
 {

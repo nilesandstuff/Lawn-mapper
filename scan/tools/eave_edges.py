@@ -551,7 +551,7 @@ def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=
 
 
 def keep(out, head, F, L, one, O):
-    """PRIVATE: the lines, and by photo what is to be drawn on it, in its 0-1 coordinates: edge points [u, v, line (-1 none), name, hang in (none: not known), by], the lines it told [line, u, v, u, v], the building's tops with no edge [u, v, reason]"""
+    """PRIVATE: the lines, and by photo what is to be drawn on it, in its 0-1 coordinates: edge points [u, v, line (-1 none), name, hang in (none: not known), by], the lines it told [line, u, v, u, v], the building's tops with no edge [u, v, reason]; and its time and camera (place, turn by rows, lens, width and height). Drawn by eave_look.py"""
     def uv(p, X):
         q = (np.asarray(X) - p["C"]) @ p["R"]; z = np.where(q[:, 2] > .05, q[:, 2], np.nan); return np.c_[(q[:, 0] / z * p["lens"][0] + p["lens"][2]) / p["w"], (q[:, 1] / z * p["lens"][1] + p["lens"][3]) / p["h"]]
     num = {id(x): i for i, (*_, x) in enumerate(L)}; J = []; r4 = lambda v: [round(float(a), 4) if math.isfinite(a) else None for a in v]  # noqa: E731
@@ -565,8 +565,8 @@ def keep(out, head, F, L, one, O):
             bare[i].append((c, a, e))
         for i, p in enumerate(H):
             k = E[:, P_] == i; e = [[*r4(q), int(n), int(r[UND]), round(float(r[HNG]) / IN) if r[HNG] >= 0 else None, int(r[BY])] for q, n, r in zip(uv(p, E[k][:, X_]), of[k], E[k])]; ends = [[n, *r4(uv(p, L[n][2]["P"][[0, -1]]).ravel())] for n in told[i]]; d = [(c, p["C"] + [math.sin(a) * math.cos(v), math.cos(a) * math.cos(v), math.sin(v)]) for c, a, v in bare[i]]
-            J.append(dict(walk=w, photo=p["name"], laid=p["laid"], edge=e, lines=ends, bare=[[*r4(uv(p, x[None])[0]), c] for c, x in d if c != 2]))
-    json.dump(dict(head, names=NAMES, reasons=WHY, lines=[dict(walk=int(w), laid=bool(l), name=x["name"], hangs=x["hang"] >= HANG, hang_in=round(x["hang"] / IN, 1), past=x["past"], photos=len(x["photos"]), spells=x["spells"], doubt_in=(x["doubt"] / IN).round(1).tolist(), slope=round(x["slope"], 3), ends=x["P"][[0, -1]].round(3).tolist(), n=x["n"][:2].round(4).tolist(), feet=[dict(roof=bool(F["roof"][i]), counted=bool(one[i]), wall_on=bool(F["on"][i])) for i in np.flatnonzero(F["wall"] == n)]) for n, (w, l, x) in enumerate(L)], photos=J), open(out + ".part", "w"), default=lambda v: v.item()); os.replace(out + ".part", out)
+            J.append(dict(walk=w, photo=p["name"], laid=p["laid"], t=round(float(p["t"]), 1), cam=[round(float(v), 5) for v in (*p["C"], *np.ravel(p["R"]), *p["lens"], p["w"], p["h"])], edge=e, lines=ends, bare=[[*r4(uv(p, x[None])[0]), c] for c, x in d if c != 2]))
+    json.dump(dict(head, names=NAMES, reasons=WHY, lines=[dict(walk=int(w), laid=bool(l), name=x["name"], hangs=x["hang"] >= HANG, hang_in=round(x["hang"] / IN, 1), past=x["past"], photos=len(x["photos"]), spells=x["spells"], doubt_in=(x["doubt"] / IN).round(1).tolist(), slope=round(x["slope"], 3), ends=x["P"][[0, -1]].round(3).tolist(), at=[int(q - x["feet"][0]) for q in x["feet"]], n=x["n"][:2].round(4).tolist(), feet=[dict(roof=bool(F["roof"][i]), counted=bool(one[i]), wall_on=bool(F["on"][i])) for i in np.flatnonzero(F["wall"] == n)]) for n, (w, l, x) in enumerate(L)], photos=J), open(out + ".part", "w"), default=lambda v: v.item()); os.replace(out + ".part", out)
 
 
 # ---------------------------------------------------------------- the self-test: made-up houses (the design's yards)
@@ -720,19 +720,23 @@ def on_files(d, say):
     def go(*a, w=W):
         import eaves as EV
         log.clear(); EV.STANDS.clear(); main(["run", f"{d}/o.json", made, *[x for q in w for x in ("--walk", *q)], *a, "--jobs", "2"], lambda s: (log.append(s), say("    " + s))); return json.load(open(f"{d}/o.json")), "\n".join(log)
+    def drawn(walks):                            # (the file as the run leaves it is what the page's drawing reads: eave_look.py)
+        import eave_look as EL
+        shutil.copy(f"{d}/o.json", f"{d}/undersides-t1.json"); shutil.rmtree(f"{d}/look", ignore_errors=True); q = []; EL.main(["draw", f"{d}/undersides-t1.json", f"{d}/look"], q.append); D = {w: json.load(open(f"{d}/look/{w}/edgelook-undersides.json"))["photos"] for w in os.listdir(f"{d}/look")} if walks else {}; assert set(D) == set(walks) and not any("key-" in v for v in q), q; return D
     J, s = go("--stands", "1000000000002", "--twin", f"{d}/clean.npz", f"{d}/twin-map.json", "--roofs", g, g); r = J["numbers"]; assert r["roof"] >= 30 and r["could"] >= 10 and r["again"] >= .5 * r["could"] and max(r["out"][0], r["high"][0]) < 4, r
     assert r["twin"] and max(r["twin"][2:]) < 4, ("the twin's gutters", r["twin"]); end = [np.array(x["ends"]) - [0, 0, up] for x in J["lines"] if x["name"] == 1 and any(f["roof"] for f in x["feet"])]; far = [min(np.linalg.norm(p - a - np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1) * (b - a)) for a, b, *_ in Y["E"]) / IN for q in end for p in q]; assert np.median(far) < 6 and np.percentile(far, 80) < 15, ("not where the edges truly are on the map", np.round(far))
     p = [q for q in J["photos"] if q["lines"]]; u = np.array([x[:2] for q in p for x in q["edge"]]); assert len(p) > 40 and ((u >= -.02) & (u <= 1.02)).mean() > .99 and all(x[2] > 5 for q in p for x in q["bare"]), "what is to be drawn is not on the photos"      # (an edge point lies on its line's drawn stroke)
     miss = [abs((x[0] - n[1]) * (n[4] - n[2]) - (x[1] - n[2]) * (n[3] - n[1])) / max(1e-6, math.hypot(n[3] - n[1], n[4] - n[2])) for q in p for n in q["lines"] if None not in n for x in q["edge"] if x[2] == n[0] and math.hypot(n[3] - n[1], n[4] - n[2]) > .1]; assert len(miss) > 200 and np.median(miss) < .02, "the lines drawn do not pass the edge points"
     assert all(len(v) < 890 for v in s.splitlines()) and not __import__("re").search(r"key-|\d\.\d{4}|raw-", s), "a line of the log too long, or with what it may not hold"
+    D = drawn([w[0][-13:] for w in W]); k = {w: [x for p in D[w] for x in p["shapes"]] for w in D}; assert all(8 <= len(D[w]) <= 40 for w in D) and any(x["kind"] == "placed" for x in k["1000000000002"]) and not any(x["kind"] == "placed" and "another look" not in x["say"] for x in k["1000000000001"]) and all(os.path.exists(f"{d}/raw-{w}/{p['key']}") for w in D for p in D[w]), "what is drawn is not what is counted, or on photos that are not there"
     # one walk without its mended grids is VOID and the other is asked; none at all is VOID, and no STOP
-    J, s = go(w=[(W[0][0], W[0][1], "-"), W[1]], *("--stands", "1000000000002")); assert J["void"] == ["1000000000001"] and J["word"] != "VOID" and J["numbers"]["roof"] >= 30; J, s = go(w=[(q[0], q[1], "-") for q in W]); assert J["word"] == "VOID" and "STOP" not in s
+    J, s = go(w=[(W[0][0], W[0][1], "-"), W[1]], *("--stands", "1000000000002")); assert J["void"] == ["1000000000001"] and J["word"] != "VOID" and J["numbers"]["roof"] >= 30; drawn(["1000000000002"]); J, s = go(w=[(q[0], q[1], "-") for q in W]); assert J["word"] == "VOID" and "STOP" not in s; drawn([])
     # a twin that says it is not to be trusted ends the run, and what was found is kept; the smoothed depth handed over in every photo is VOID, and what it held is told
     json.dump(dict(M=M.ravel().tolist(), ok=False), open(f"{d}/twin-map.json", "w"))
     try:
         go("--stands", "1000000000002", "--twin", f"{d}/clean.npz", f"{d}/twin-map.json"); raise AssertionError("a twin not to be trusted was read")
     except SystemExit:
-        J = json.load(open(f"{d}/o.json")); assert J["word"].startswith("NOT JUDGED") and len(J["lines"]) > 3 and any(q["edge"] for q in J["photos"]) and not os.path.exists(f"{d}/o.json.part")
+        J = json.load(open(f"{d}/o.json")); assert J["word"].startswith("NOT JUDGED") and len(J["lines"]) > 3 and any(q["edge"] for q in J["photos"]) and not os.path.exists(f"{d}/o.json.part"); drawn([w[0][-13:] for w in W])
     for _, _, mend in W:
         for q in __import__("glob").glob(f"{mend}/*.rdepth"):
             c = np.fromfile(q, "<u2"); c[2 + NX * NY:][c[2 + NX * NY:] >= 200] = 255; c.tofile(q)
