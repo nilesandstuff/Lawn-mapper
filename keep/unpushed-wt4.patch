@@ -258,7 +258,7 @@ index 6914cf4e..087e68c7 100755
    timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
 diff --git a/scan/tools/trunk_stripes.py b/scan/tools/trunk_stripes.py
 new file mode 100644
-index 00000000..63c9ff3c
+index 00000000..d71082c5
 --- /dev/null
 +++ b/scan/tools/trunk_stripes.py
 @@ -0,0 +1,431 @@
@@ -434,7 +434,7 @@ index 00000000..63c9ff3c
 +        say(f"  THE FINDS: thick {cut([24 * f['r'] for f in F])} in; {cut([f['photos'] for f in F])} photos have its stripe, {cut([100 * f['photos'] / f['held'] for f in F])}% of those that hold the place; {cut([f['spells'] for f in F])} spells of {cut([f['walks'] for f in F])} walks; doubt {cut([f['doubt'] for f in F])} in; score {cut([f['score'] for f in F])} (20/50/80%). Named: " + ", ".join(f"{k or 'no name'} {[f['name'] for f in F].count(k)}" for k in sorted({f["name"] for f in F}, key=str)) + f"; no ground of the walks' own at {sum(f['foot'] is None for f in F)}.")
 +    say("EACH WALK LEFT OUT IN TURN, the bar / finds / nulls there / asked of it: " + "; ".join(f"{r['id']}: {o['bar'] or 'none'} / {o['finds']} / {'+'.join(f'{x:g}' for x in o['nulls']) if o['nulls'] else '-'} / {len(o['asked'])}" for r, o in zip(R, J["left"])) + f". {len(J['V'])} places. SHOWN {pc(s[0])}, moved places {pc(s[2])}; PASSED OVER {pc(s[1])}, moved places {pc(s[3])}. With 24 in of leeway shown {pc(w[0])}, moved {pc(w[2])}.")
 +    part = lambda A: (lambda v, n: f"shown {pc(v[0])}, moved {pc(v[2])}, passed over {pc(v[1])}, moved {pc(v[3])} ({n})" if n else "none asked")(shares(votes(A)), len(votes(A)))  # noqa: E731
-+    say("  BY THE WALK LEFT OUT: " + "; ".join(f"{r['id']} {part([a for a in J['A'] if a['walk'] == i])}" for i, r in enumerate(R)) + ". BY HOW NEAR IT CAME: " + "; ".join(f"{a:g} to {b:g} ft {part([q for q in J['A'] if a <= q['near'] < b])}" for a, b in ((0, 6.5), (6.5, 13), (13, 20), (20, 45))) + ". THOSE TOLD APART BY NAME: " + part([q for o in J["left"] for q in o["asked"] if q["find"]["apart"]]) + ".")
++    say("  BY THE WALK LEFT OUT: " + "; ".join(f"{r['id']} {part([a for a in J['A'] if a['walk'] == i])}" for i, r in enumerate(R)) + "."); say("  BY HOW NEAR IT CAME: " + "; ".join(f"{a:g} to {b:g} ft {part([q for q in J['A'] if a <= q['near'] < b])}" for a, b in ((0, 6.5), (6.5, 13), (13, 20), (20, 45))) + ". THOSE TOLD APART BY NAME: " + part([q for o in J["left"] for q in o["asked"] if q["find"]["apart"]]) + ".")
 +    m = [x for a in J["A"] for x in a["moved_names"] if x]; n = [a["find"]["name"] for a in J["A"] if a["find"]["name"]]; say(f"  NAMES: of {J['up']} places shown {J['tree']} are named tree or evergreen by most photos. Of the askings with a name {pc(np.mean([x == 'tree' for x in n]) if n else None)}, and of their MOVED places {pc(np.mean([x == 'tree' for x in m]) if m else None)}: in a wood the name may say no more than what stands behind.")
 +
 +
