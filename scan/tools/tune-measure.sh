@@ -26,6 +26,8 @@
 #                         walks hold, whatever stands behind it: a line many photos agree on, with something else than that wall past it (edges.py; the rule, frozen: docs/TWIN-TUNING.md 6.82; no number of it is a word). Same inputs as eaves. true-only=yes is step A: do the photos lie truer on a wall
 #                         once each is trued on it? No edge is looked for, printed or kept, and stands= is refused; it also says which lens= step B is to have. lot=first reads rule 2 by the bars of the lot whose walks lie looser, and says that no twin is there to judge; without it step B wants clean= AND evidence=, for a lot is not to pass by a forgotten word. Told besides, from the same askings: the walk stands= (or apart=) names alone,
 #                         and the others without it. Kept as edges-<run>.json (private: it says where the edges are). Its own 165 minutes, then NOT TOLD. Its self-test runs first, always (about a minute), for nothing else runs it; selftest=no leaves it out
+#   tune-measure.sh trunks graph=<run> clean=<run> [tie=<run>] [taps=<walk>] [selftest=no]    does the phone's raw depth hold a tree trunk at all? Asked where one is KNOWN to stand (trunk_probe.py; the rule, frozen: docs/TWIN-TUNING.md 6.83; no number of it is a word): the clean twin's uprights,
+#                         on the lot's walks where that graph has them, and the trunks the owner tapped on the walk taps= names, in its own frame (fetched as the phone sent it, its old grids put right by tune_lag.py and kept: lag-<walk>.npz, mend-<walk>.tar). Nothing is searched for, no lidar is read. Kept as trunkprobe-<run>.json (private: places)
 #   tune-measure.sh onphoto made=<map> [selftest=yes]    can the walks' own picture from above be laid on the aerial photo without a hand (on_photo.py; docs/TWIN-TUNING.md 6.74, its rule)? From 40 planted moves, on the photo the map was
 #                         traced on and on each NAIP, judged by the corners' laying the made map stands in (a map made with graph=<run> stands as that laying has it). It takes no number to turn: the rule was written first. Then the same photo 75 ft away, where nothing is right. pack= has to be a walk of the same lot as made= (the photos are asked for by its map). Kept as onphoto-<run>.json (private: it says how the lot lies)
 #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
@@ -453,6 +455,35 @@ if [ "$WHAT" = edges ]; then   # a building's roof edge found from the walls the
   echo "=============================================================="
   timeout 10200 python -I -u scan/tools/edges.py run "edges-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" $LOCKBOX 2>&1 | cut -c1-890; [ -f "edges-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
   node scan/tools/tune-r2.mjs put "edges-$RUN.json"; exit 0
+fi
+if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py): a bench step, and no map reads it
+  GRAPH=""; TAP=""; SELF=yes; for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; taps=*) TAP="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$TAP" =~ ^([0-9]{13})?$ ]] || { echo "graph=<run> clean=<run> [tie=<run>] [taps=<walk>]"; exit 1; }
+  [[ ",$WALKS,$TAP," != *",1798409126535,"* ]] || { echo "walk 1798409126535 is kept for the one proof: refused"; exit 1; }; [[ ",$WALKS," != *",$TAP,"* ]] || { echo "taps= names a walk that is among the lot's own"; exit 1; }
+  if [ -n "$SELF" ]; then python -I scan/tools/trunk_probe.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; fi
+  node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "could not be fetched: the clean twin $CLEAN or its tie $TIE"; exit 1; }
+  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1 || { echo "the photos' pack could not be fetched"; exit 1; }; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' || { echo "the photos' pack could not be opened"; exit 1; }; rm -rf pack; ARGS=()      # (the pictures are not looked at: photo_ties.py reads the keys of those that are there)
+  for W in ${WALKS//,/ }; do
+    node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null && cat got-raw/raw-$W.tar.* | tar -xf - || { echo "walk $W as the phone sent it could not be fetched"; exit 1; }; rm -rf got-raw "raw-$W/onref.json"      # (its laying is to be the graph's, and no older one)
+    G="mend-$W"; if node scan/tools/tune-r2.mjs get got-mend "mend-$W.tar" > /dev/null; then tar -xf "got-mend/mend-$W.tar"; else G="-"; echo "  $W: no mended depth"; fi; rm -rf got-mend
+    P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; ARGS+=(--walk "raw-$W" "$P" "$G")
+  done
+  bash scan/tools/tune-graph-in.sh "$GRAPH" . || { echo "the graph $GRAPH could not be laid in"; exit 1; }; for W in ${WALKS//,/ }; do [ -f "raw-$W/onref.json" ] || { echo "walk $W is not in the graph $GRAPH: refused"; exit 1; }; done
+  # (the walk whose trunks the owner tapped is in no pack: as the phone sent it, and its old grids put into their pictures' own frame here, once)
+  if [ -n "$TAP" ]; then
+    if node scan/tools/twin-r2.mjs parts "$TAP" "raw-$TAP" meta.json live.json start.json view.json onref.json owner-trunks.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'feet-*' 'pts-*' 'key-*.rdepth' 'key-*.sdepth' 'key-*.depth' 'key-*.jpg' 2>&1 | tail -1; then
+      echo "  $TAP: $(find "raw-$TAP" -name 'key-*.rdepth' | wc -l) raw depth grids, $(find "raw-$TAP" -name 'key-*.jpg' | wc -l) photos"
+      if node scan/tools/tune-r2.mjs get got-mend "mend-$TAP.tar" > /dev/null; then tar -xf "got-mend/mend-$TAP.tar"; echo "  $TAP: its mended depth is kept from before"
+      else
+        python -I scan/tools/tune_lag.py "raw-$TAP" "raw-$TAP" "lag-$TAP.npz" --mend "mend-$TAP" 2>&1 | cut -c1-890
+        if [ -f "lag-$TAP.npz" ] && [ -d "mend-$TAP" ]; then if [ -f "raw-$TAP/refused.txt" ]; then echo "  $TAP: the store refused some of its parts: used, and not kept"; else tar -cf "mend-$TAP.tar" "mend-$TAP"; node scan/tools/tune-r2.mjs put "lag-$TAP.npz" "mend-$TAP.tar"; fi; fi
+      fi; rm -rf got-mend
+    fi
+    G="mend-$TAP"; [ -d "$G" ] || { G="-"; echo "  $TAP: no mended depth"; }; ARGS+=(--tapped "raw-$TAP" "raw-$TAP" "$G")
+  fi
+  echo "=============================================================="
+  timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
+  node scan/tools/tune-r2.mjs put "trunkprobe-$RUN.json"; ! grep -q '"word": "VOID"' "trunkprobe-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
 fi
 GRAPH=""
 for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
