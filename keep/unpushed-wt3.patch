@@ -162,7 +162,7 @@ index eefd7618..27823d7f 100755
  if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
 diff --git a/scan/tools/eave_edges.py b/scan/tools/eave_edges.py
 new file mode 100644
-index 00000000..95723091
+index 00000000..85d7844b
 --- /dev/null
 +++ b/scan/tools/eave_edges.py
 @@ -0,0 +1,771 @@
@@ -262,11 +262,11 @@ index 00000000..95723091
 +                continue
 +            if bm <= cnt[1]:
 +                o = 1 if cnt[1] > 0 else 0
-+            m = 0                                                # (the middle of what is told from 6 in to 5 ft under it: one cell's noise makes a flat wall hang)
++            m = 0                                                # (the middle of what is told from 6 in to 5 ft under it: one cell's noise makes a flat wall hang; under two told cells it is not known, and has no voice in its line)
 +            for q in range(max(0, k - 60), k - 1):
 +                if r[q] > 0 and L[c, q] <= 1 and -1.6 < F[c, q] * se[q] - F[c, k] * se[k] < -.15 and r[q] < rho + 1.5:
 +                    under[m] = r[q] - rho; m += 1
-+            hang = max(0., np.sort(under[:m])[m // 2]) if m >= 2 else 0.
++            hang = max(0., np.median(under[:m])) if m >= 2 else -1.
 +            v = out[n]; v[0] = c; v[1] = k; v[2] = rho; v[3] = se[k] / ce[k]; v[4] = hang; v[5] = past + 2 * told; v[6] = un; v[7] = o; v[8] = first if past else fst; n += 1
 +            if n >= len(out):
 +                return n
@@ -437,7 +437,7 @@ index 00000000..95723091
 +def told_of(x, E, cam, t, ask):
 +    """Step 6: a line's name, whether it hangs, what is past it, over which of its feet building stands on, its doubt, its spells"""
 +    r = E[x["rows"]]; d = x["d"]; x["P"] = x["a"] + (np.array(x["feet"])[:, None] + .5) * FT * d; ph = np.unique(r[:, P_]).astype(int); x["photos"] = ph; n = np.array([d[1], -d[0], 0]) / math.hypot(d[0], d[1]); x["n"] = n = n * (np.sign(np.median((cam[ph] - x["a"]) @ n)) or 1)
-+    x["name"], x["past"], x["hang"] = most_of(r[:, UND]), most_of(r[:, PAST]), float(np.median(r[:, HNG])); v = ask(x["P"], cam)[1]; on = (v == 2).sum(1); x["on"] = (on >= 3) & (on > .3 * (v > 0).sum(1)); x["slope"] = abs(d[2]) / math.hypot(d[0], d[1])
++    x["name"], x["past"], x["hang"] = most_of(r[:, UND]), most_of(r[:, PAST]), float(np.median(r[r[:, HNG] >= 0, HNG])) if (r[:, HNG] >= 0).sum() >= LEAST else 0.; v = ask(x["P"], cam)[1]; on = (v == 2).sum(1); x["on"] = (on >= 3) & (on > .3 * (v > 0).sum(1)); x["slope"] = abs(d[2]) / math.hypot(d[0], d[1])
 +    o = np.argsort(t[ph]); s = np.empty(len(ph), int); s[o] = np.r_[0, np.cumsum(np.diff(t[ph][o]) > 10)]; q = r[:, X_] - x["a"]; q = q - (q @ d)[:, None] * d; q = np.c_[q @ n, q[:, 2]]; of = s[np.searchsorted(ph, r[:, P_].astype(int))]; m = np.array([np.median(q[of == k], 0) for k in range(s.max() + 1)])
 +    x["spells"] = len(m); x["doubt"] = np.maximum(3 * IN, m.std(0, ddof=1) if len(m) > 1 else np.percentile(np.abs(q), 68, axis=0)); near = r[:, RHO] < 13 * FT; x["by_far"] = np.median(q[near], 0) - np.median(q[~near], 0) if min(len(np.unique(r[k, P_])) for k in (near, ~near)) >= 3 else None; return x
 +
@@ -719,7 +719,7 @@ index 00000000..95723091
 +
 +
 +def keep(out, head, F, L, one, O):
-+    """PRIVATE: the lines, and by photo what is to be drawn on it, in its 0-1 coordinates: edge points [u, v, line (-1 none), name, hang in, by], the lines it told [line, u, v, u, v], the building's tops with no edge [u, v, reason]"""
++    """PRIVATE: the lines, and by photo what is to be drawn on it, in its 0-1 coordinates: edge points [u, v, line (-1 none), name, hang in (none: not known), by], the lines it told [line, u, v, u, v], the building's tops with no edge [u, v, reason]"""
 +    def uv(p, X):
 +        q = (np.asarray(X) - p["C"]) @ p["R"]; z = np.where(q[:, 2] > .05, q[:, 2], np.nan); return np.c_[(q[:, 0] / z * p["lens"][0] + p["lens"][2]) / p["w"], (q[:, 1] / z * p["lens"][1] + p["lens"][3]) / p["h"]]
 +    num = {id(x): i for i, (*_, x) in enumerate(L)}; J = []; r4 = lambda v: [round(float(a), 4) if math.isfinite(a) else None for a in v]  # noqa: E731
@@ -732,7 +732,7 @@ index 00000000..95723091
 +        for i, c, a, e in tops:
 +            bare[i].append((c, a, e))
 +        for i, p in enumerate(H):
-+            k = E[:, P_] == i; e = [[*r4(q), int(n), int(r[UND]), round(float(r[HNG]) / IN), int(r[BY])] for q, n, r in zip(uv(p, E[k][:, X_]), of[k], E[k])]; ends = [[n, *r4(uv(p, L[n][2]["P"][[0, -1]]).ravel())] for n in told[i]]; d = [(c, p["C"] + [math.sin(a) * math.cos(v), math.cos(a) * math.cos(v), math.sin(v)]) for c, a, v in bare[i]]
++            k = E[:, P_] == i; e = [[*r4(q), int(n), int(r[UND]), round(float(r[HNG]) / IN) if r[HNG] >= 0 else None, int(r[BY])] for q, n, r in zip(uv(p, E[k][:, X_]), of[k], E[k])]; ends = [[n, *r4(uv(p, L[n][2]["P"][[0, -1]]).ravel())] for n in told[i]]; d = [(c, p["C"] + [math.sin(a) * math.cos(v), math.cos(a) * math.cos(v), math.sin(v)]) for c, a, v in bare[i]]
 +            J.append(dict(walk=w, photo=p["name"], laid=p["laid"], edge=e, lines=ends, bare=[[*r4(uv(p, x[None])[0]), c] for c, x in d if c != 2]))
 +    json.dump(dict(head, names=NAMES, reasons=WHY, lines=[dict(walk=int(w), laid=bool(l), name=x["name"], hangs=x["hang"] >= HANG, hang_in=round(x["hang"] / IN, 1), past=x["past"], photos=len(x["photos"]), spells=x["spells"], doubt_in=(x["doubt"] / IN).round(1).tolist(), slope=round(x["slope"], 3), ends=x["P"][[0, -1]].round(3).tolist(), n=x["n"][:2].round(4).tolist(), feet=[dict(roof=bool(F["roof"][i]), counted=bool(one[i]), wall_on=bool(F["on"][i])) for i in np.flatnonzero(F["wall"] == n)]) for n, (w, l, x) in enumerate(L)], photos=J), open(out + ".part", "w"), default=lambda v: v.item()); os.replace(out + ".part", out)
 +
