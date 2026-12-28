@@ -31,6 +31,8 @@
 #                         on the lot's walks where that graph has them, and the trunks the owner tapped on the walk taps= names, in its own frame (fetched as the phone sent it, its old grids put right by tune_lag.py and kept: lag-<walk>.npz, mend-<walk>.tar). Nothing is searched for, no lidar is read. Kept as trunkprobe-<run>.json (private: places)
 #                         blind=yes: 6.83's step 2 (trunk_blind.py): trunks looked for in each walk by itself, nobody saying where, and each find asked of every other walk. No taps= with it; the twin is told beside, in no rule. Kept as trunkblind-<run>.json, and each walk's
 #                         finds drawn on its own photos as twins/<walk>/edgelook-trunks.json (both private; the site's edges.html shows them)
+#                         blind=yes why=yes (2026-12-28), and with it alone taps=<walk> beside blind=: after the word, which stays what it is, at which step of that look each upright KNOWN to stand is lost, the same for all the squares searched, what each step left out would find,
+#                         and what the photos' depth and names hold there (trunk_why.py; in no rule). Kept as trunkwhy-<run>.json (counts only). Its own self-test runs too, about a minute more
 #   tune-measure.sh undersides made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>] [selftest=no]    A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW: where an eave's underside, gutter or fascia ends in the depth picture, joined over a walk's photos into lines (eave_edges.py; the rule, frozen: docs/TWIN-TUNING.md
 #                         6.84; no number of it is a word). It looks for edges first and has no gate. A walk's depth is its mend-<walk>.tar (or a new app's own grids); a walk without is VOID and named. The second lot wants clean=; lot=first has the first lot's bars for the place and no twin. stands=: the word is that walk's alone, where the reference put it, and the
 #                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 3 minutes; selftest=no leaves it out.
@@ -467,10 +469,10 @@ if [ "$WHAT" = edges ]; then   # a building's roof edge found from the walls the
   if [ -n "$LOOK" ]; then for N in ${WALKS//,/ }; do F="edgelook/$N/edgelook-lines.json"; if [ -f "$F" ]; then node scan/tools/twin-r2.mjs put "$N" "$F" | sed "s/^/  walk $N: /" || C=1; else echo "  walk $N: nothing drawn, so nothing kept (the reason is told above)"; fi; done; fi; exit "$C"
 fi
 if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py): a bench step, and no map reads it
-  GRAPH=""; TAP=""; BLIND=""; SELF=yes; for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; taps=*) TAP="${w#*=}" ;; blind=yes) BLIND=yes ;; blind=no) ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
-  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$TAP" =~ ^([0-9]{13})?$ ]] || { echo "graph=<run> clean=<run> [tie=<run>] [taps=<walk> | blind=yes]"; exit 1; }; [ -z "$BLIND" ] || [ -z "$TAP" ] || { echo "blind=yes asks where nobody tapped: no taps= with it"; exit 1; }; TOOL=trunk_probe; [ -z "$BLIND" ] || TOOL=trunk_blind
+  GRAPH=""; TAP=""; BLIND=""; WHY=""; SELF=yes; for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; taps=*) TAP="${w#*=}" ;; blind=yes) BLIND=yes ;; blind=no) ;; why=yes) WHY=yes ;; why=no) ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$TAP" =~ ^([0-9]{13})?$ ]] || { echo "graph=<run> clean=<run> [tie=<run>] [taps=<walk> | blind=yes [why=yes [taps=<walk>]]]"; exit 1; }; [ -z "$WHY" ] || [ -n "$BLIND" ] || { echo "why=yes asks where the blind look loses them: blind=yes with it"; exit 1; }; [ -z "$BLIND" ] || [ -z "$TAP" ] || [ -n "$WHY" ] || { echo "blind=yes asks where nobody tapped: no taps= with it, but beside why=yes"; exit 1; }; TOOL=trunk_probe; [ -z "$BLIND" ] || TOOL=trunk_blind
   [[ ",$WALKS,$TAP," != *",1798409126535,"* ]] || { echo "walk 1798409126535 is kept for the one proof: refused"; exit 1; }; [[ ",$WALKS," != *",$TAP,"* ]] || { echo "taps= names a walk that is among the lot's own"; exit 1; }
-  if [ -n "$SELF" ]; then python -I "scan/tools/$TOOL.py" --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; fi
+  if [ -n "$SELF" ]; then for T in "$TOOL" ${WHY:+trunk_why}; do python -I "scan/tools/$T.py" --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt | cut -c1-890; done; fi
   node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "could not be fetched: the clean twin $CLEAN or its tie $TIE"; exit 1; }
   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1 || { echo "the photos' pack could not be fetched"; exit 1; }; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' || { echo "the photos' pack could not be opened"; exit 1; }; [ -z "$BLIND" ] || cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.yk' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1 || true)      # (the pictures are not looked at: photo_ties.py reads the keys of those that are there)
   for W in ${WALKS//,/ }; do
@@ -480,25 +482,29 @@ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at
   done
   if [ -n "$BLIND" ] && [ -n "$Y" ]; then for W in ${WALKS//,/ }; do P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; [ -f "$P/yard-kinds.json" ] || cp "$Y" "$P/"; done; fi
   bash scan/tools/tune-graph-in.sh "$GRAPH" . || { echo "the graph $GRAPH could not be laid in"; exit 1; }; for W in ${WALKS//,/ }; do [ -f "raw-$W/onref.json" ] || { echo "walk $W is not in the graph $GRAPH: refused"; exit 1; }; done
-  if [ -n "$BLIND" ]; then      # (6.83, step 2: each walk by itself, then each find asked of the others)
+  # (the walk whose trunks the owner tapped is in no pack: as the phone sent it, and its old grids put into their pictures' own frame here, once; with why= its names too, and then its grids once more, for the phone's own names are moved with them: that is not kept)
+  tapped() {
+    if node scan/tools/twin-r2.mjs parts "$TAP" "raw-$TAP" meta.json live.json start.json view.json onref.json owner-trunks.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'feet-*' 'pts-*' 'key-*.rdepth' 'key-*.sdepth' 'key-*.depth' 'key-*.jpg' ${WHY:+'key-*.sem' 'key-*.yk' yard-kinds.json} 2>&1 | tail -1; then
+      echo "  $TAP: $(find "raw-$TAP" -name 'key-*.rdepth' | wc -l) raw depth grids, $(find "raw-$TAP" -name 'key-*.jpg' | wc -l) photos"
+      if [ -z "$(find "raw-$TAP" -name 'key-*.sem' -print -quit)" ] && node scan/tools/tune-r2.mjs get got-mend "mend-$TAP.tar" > /dev/null; then tar -xf "got-mend/mend-$TAP.tar"; echo "  $TAP: its mended depth is kept from before"
+      else
+        python -I scan/tools/tune_lag.py "raw-$TAP" "raw-$TAP" "lag-$TAP.npz" --mend "mend-$TAP" 2>&1 | cut -c1-890
+        if [ -f "lag-$TAP.npz" ] && [ -d "mend-$TAP" ]; then if [ -f "raw-$TAP/refused.txt" ]; then echo "  $TAP: the store refused some of its parts: used, and not kept"; elif [ -n "$WHY" ]; then echo "  $TAP: mended for this run alone, not kept"; else tar -cf "mend-$TAP.tar" "mend-$TAP"; node scan/tools/tune-r2.mjs put "lag-$TAP.npz" "mend-$TAP.tar"; fi; fi
+      fi; rm -rf got-mend
+    fi
+    G="mend-$TAP"; [ -d "$G" ] || { G="-"; echo "  $TAP: no mended depth"; }
+    [ -z "$WHY" ] || [ -f "raw-$TAP/yard-kinds.json" ] || echo "  $TAP: no list of the yard labeller's kinds is beside it, so its names (if any) are not read by another walk's list: the phone's own are used"
+  }
+  if [ -n "$BLIND" ]; then      # (6.83, step 2: each walk by itself, then each find asked of the others; why=yes: and at which step the known ones are lost)
+    MORE=(); if [ -n "$WHY" ]; then MORE=(--why "trunkwhy-$RUN.json"); if [ -n "$TAP" ]; then tapped; MORE+=(--tapped "raw-$TAP" "raw-$TAP" "$G"); fi; fi
     echo "=============================================================="
-    timeout 9000 python -I -u scan/tools/trunk_blind.py run "trunkblind-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" --draw edgelook "$RUN" 2>&1 | cut -c1-890; [ -f "trunkblind-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }; C=0      # (the file is there as soon as the three bars have their word)
+    timeout 9000 python -I -u scan/tools/trunk_blind.py run "trunkblind-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" --draw edgelook "$RUN" ${MORE[@]+"${MORE[@]}"} 2>&1 | cut -c1-890; [ -f "trunkblind-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }; C=0      # (the file is there as soon as the three bars have their word)
     grep -q '"whole": true' "trunkblind-$RUN.json" || { echo "IT DID NOT COME TO ITS END: the word of the three bars above stands; what is told or drawn after it is not whole, and whether trunks.py does as well may not be told"; C=1; }
+    if [ -n "$WHY" ]; then { [ -f "trunkwhy-$RUN.json" ] && node scan/tools/tune-r2.mjs put "trunkwhy-$RUN.json" && grep -q '"whole": true' "trunkwhy-$RUN.json"; } || { echo "WHERE THEY ARE LOST was not told whole: the word above stands"; C=1; }; fi
     node scan/tools/tune-r2.mjs put "trunkblind-$RUN.json" || C=1; for W in ${WALKS//,/ }; do F="edgelook/$W/edgelook-trunks.json"; if [ -f "$F" ]; then node scan/tools/twin-r2.mjs put "$W" "$F" | sed "s/^/  walk $W: /" || C=1; else echo "  walk $W: nothing drawn"; fi; done
     ! grep -q '"word": "VOID"' "trunkblind-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit "$C"
   fi
-  # (the walk whose trunks the owner tapped is in no pack: as the phone sent it, and its old grids put into their pictures' own frame here, once)
-  if [ -n "$TAP" ]; then
-    if node scan/tools/twin-r2.mjs parts "$TAP" "raw-$TAP" meta.json live.json start.json view.json onref.json owner-trunks.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'feet-*' 'pts-*' 'key-*.rdepth' 'key-*.sdepth' 'key-*.depth' 'key-*.jpg' 2>&1 | tail -1; then
-      echo "  $TAP: $(find "raw-$TAP" -name 'key-*.rdepth' | wc -l) raw depth grids, $(find "raw-$TAP" -name 'key-*.jpg' | wc -l) photos"
-      if node scan/tools/tune-r2.mjs get got-mend "mend-$TAP.tar" > /dev/null; then tar -xf "got-mend/mend-$TAP.tar"; echo "  $TAP: its mended depth is kept from before"
-      else
-        python -I scan/tools/tune_lag.py "raw-$TAP" "raw-$TAP" "lag-$TAP.npz" --mend "mend-$TAP" 2>&1 | cut -c1-890
-        if [ -f "lag-$TAP.npz" ] && [ -d "mend-$TAP" ]; then if [ -f "raw-$TAP/refused.txt" ]; then echo "  $TAP: the store refused some of its parts: used, and not kept"; else tar -cf "mend-$TAP.tar" "mend-$TAP"; node scan/tools/tune-r2.mjs put "lag-$TAP.npz" "mend-$TAP.tar"; fi; fi
-      fi; rm -rf got-mend
-    fi
-    G="mend-$TAP"; [ -d "$G" ] || { G="-"; echo "  $TAP: no mended depth"; }; ARGS+=(--tapped "raw-$TAP" "raw-$TAP" "$G")
-  fi
+  if [ -n "$TAP" ]; then tapped; ARGS+=(--tapped "raw-$TAP" "raw-$TAP" "$G"); fi
   echo "=============================================================="
   timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
   node scan/tools/tune-r2.mjs put "trunkprobe-$RUN.json"; ! grep -q '"word": "VOID"' "trunkprobe-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0

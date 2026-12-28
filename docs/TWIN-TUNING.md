@@ -2462,6 +2462,12 @@ STEP 2's RESULT (2026-12-28, run tb1 52289828091, the second lot's five walks): 
   - Of the squares four photos passed within 20 ft of, 7 to 26% were not searched, for the walk has no ground there. 11 to 28% of a photo's cells hold raw depth at all.
   - NOT KNOWN, and asked next, no number of the rule moved: at which step the known ones are lost.
 
+WHERE THE KNOWN ONES ARE LOST (written 2026-12-28 BEFORE the run; trunk_why.py, word why=yes beside blind=yes; a reading, not a rule: it builds nothing and moves no number). The finder's own steps are counted as it takes them, for the twin's counted uprights, the owner's tapped ones in their own walk, and all squares. HOW IT WILL BE READ:
+  - It is read only if the look is the same as tb1's (5 of 5 walks) and the probe shows what it showed in tk1.
+  - Ended with most photos holding NO DEPTH at the place: not measured. Then depth alone finds no trunk here, and the next question is the names and the photos' own upright lines, as for the roofs (6.84 (9)). Ended with depth there but one side as near, or its edge untold: smeared, or too thin for the cells. Ended at the count of photos: too few looks. Known places that come back with 24 in of leeway, and moved ones that do not: the laying.
+  - A step that is only too strict shows as known ones found again with that step left out WITHOUT the places in all growing alike. Were one loosened, it would be a new finder with a new rule, judged on walks not used here.
+  - Seven things are few: a cause is said only where most of them end alike.
+
 ### 6.84 A roof's edge from the phone's own depth, seen from below (written 2026-12-28 BEFORE IT IS RUN on a real photo; bench task `undersides`, scan/tools/eave_edges.py; no live step reads it)
 
 WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges?", and of eaves seen from underneath: "That's exactly what we need." Going up a picture past an eave, the distance comes TOWARD the phone (wall, underside, gutter), then jumps away, or stops where the names say sky or tree. The last near cell is the roof's edge, in 3D.

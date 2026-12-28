@@ -4,12 +4,13 @@ THE BLIND LOOK FOR TREE TRUNKS (core session, 2026-12-28; docs/TWIN-TUNING.md 6.
 trunk_probe.py asked the phone's depth where a trunk is KNOWN to stand. Here nobody says where: in each walk by itself the same question (something AT THAT DISTANCE on the middle of the stem, and
 both its sides seen farther) is asked everywhere, 3 in by 3 in; and each thing so found is then asked of every OTHER walk, by the probe's own question, as if it were a known place.
 
-    python -I scan/tools/trunk_blind.py run <out.json> --walk <raw> <photos> <mended grids | -> [--walk ..].. [--twin <clean.npz> <twin-map.json>] [--draw <folder> <run>]
+    python -I scan/tools/trunk_blind.py run <out.json> --walk <raw> <photos> <mended grids | -> [--walk ..].. [--twin <clean.npz> <twin-map.json>] [--draw <folder> <run>] [--why <counts.json> [--tapped <raw> <photos> <mended grids | ->]]
     python -I scan/tools/trunk_blind.py --selftest [table]          (table: the made-up woods, line by line; some minutes)
 
   --walk   as trunk_probe.py has it. A walk without grids in their pictures' own frame is VOID: not asked, and never "nothing found"
   --twin   the clean twin's uprights, told beside and in no rule. What the twin lacks is NOT KNOWN, never false
   --draw   <folder>/<walk>/edgelook-trunks.json: a walk's finds on its own photos, PRIVATE, in the shape edges.html reads (edges_look.py write)
+  --why    after all that, which it does not touch: at which step of this look each upright KNOWN to stand is lost (trunk_why.py). --tapped, for that alone: the walk whose trunks the owner tapped
 Reads no lidar. Drops nothing: what stands by a wall, a deck or a fence is told apart. No map and no live step reads any of it. The log: counts, shares, inches. The out file holds places: private.
 
 HOW THE RULE WAS READ WHERE IT CAN BE READ IN TWO WAYS (the harder way to pass is taken, but for LOOKED THROUGH):
@@ -108,11 +109,11 @@ def ready(q):
 
 
 def at_places(q, P, Z):
-    """One photo at the places P (n, 2) on ground Z -> (n, 25) as cells_at has it, how far each is, and which it passed within 20 ft with no ground known there"""
-    q["k"] = k = ready(q) if q.get("k") is None else q["k"]; v = P - q["c"][:2]; d = np.hypot(v[:, 0], v[:, 1]); b = T.wrap(np.arctan2(v[:, 0], v[:, 1]) - k["mid"]); out = np.zeros((len(P), 1 + 6 * len(HALF)), np.int32); i = (d > .6) & (d < FAR) & (np.abs(b) < k["wide"] + .02); bare = i & ~np.isfinite(Z); i = np.flatnonzero(i & ~bare)
+    """One photo at the places P (n, 2) on ground Z -> (n, 25) as cells_at has it, how far each is, which it passed within 20 ft with no ground known there, and which it passed at all"""
+    q["k"] = k = ready(q) if q.get("k") is None else q["k"]; v = P - q["c"][:2]; d = np.hypot(v[:, 0], v[:, 1]); b = T.wrap(np.arctan2(v[:, 0], v[:, 1]) - k["mid"]); out = np.zeros((len(P), 1 + 6 * len(HALF)), np.int32); by = i = (d > .6) & (d < FAR) & (np.abs(b) < k["wide"] + .02); bare = i & ~np.isfinite(Z); i = np.flatnonzero(i & ~bare)
     if len(i):
         s = np.zeros((len(i), out.shape[1]), np.int32); u = (Z[i] - q["c"][2]); cells_at(k["a"], k["y"], k["ta"], k["ty"], k["tf"], d[i], b[i], (T.LOW + u) / d[i], (T.HIGH + u) / d[i], q["cell"], HALF, s); out[i] = s
-    return out, d, bare
+    return out, d, bare, by
 
 
 def runs(r):
@@ -132,15 +133,23 @@ def runs(r):
     return out
 
 
-def together(S):
-    """One run's photos together at the places: S (rows, 25), place: which place each row is of -> for each row and thickness: does this photo show it, does it tell the left side, the right"""
-    S, place = S; _, u = np.unique(place, return_inverse=True); n = u.max() + 1; on, shows, sides = np.ones((n, len(HALF)), bool), [], []
+def together(S, skip="", steps=None):
+    """One run's photos together at the places: S (rows, 25), place: which place each row is of -> for each row and thickness: does this photo show it, does it tell the left side, the right.
+    skip: a step of SKIPS left out (trunk_why.py, which only counts; the look itself leaves none out). steps: a list, to be given what each photo still had, thickness by thickness, after each step"""
+    S, place = S; _, u = np.unique(place, return_inverse=True); n = u.max() + 1; on, shows, sides = np.ones((n, len(HALF)), bool), [], []; least = 1 if skip == "depth" else 3; led = [[], [], []]
 
-    def share(part, of, r):
-        k = of >= 3; c = np.bincount(u[k], minlength=n); on[:, r] &= (c > 0) & (np.bincount(u[k], part[k] / of[k], n) >= .5 * np.maximum(c, 1)); return k
+    def share(part, of, r, what):
+        k = of >= least; c = np.bincount(u[k], minlength=n); ok = (c > 0) & (np.bincount(u[k], part[k] / of[k], n) >= .5 * np.maximum(c, 1))
+        if skip != what:
+            on[:, r] &= ok | (c == 0) if skip == "untold" and what == "sides" else ok
+        return k, c > 0, ok
     for r in range(len(HALF)):
-        k, at, l, lf, g, gf = S[:, 1 + 6 * r:7 + 6 * r].T; own = share(at, k, r) & (2 * at >= k); a, b = share(lf, l, r), share(gf, g, r); s = on[u, r]; shows.append(own & s); sides.append((a & s, b & s))
-    return np.stack(shows, 1), np.stack([v[0] for v in sides], 1), np.stack([v[1] for v in sides], 1)
+        k, at, l, lf, g, gf = S[:, 1 + 6 * r:7 + 6 * r].T; own, _, stem = share(at, k, r, "stem"); told = own; own = own & (2 * at >= k) if skip != "stem" else own; (a, a0, _), (b, b0, _) = share(lf, l, r, "sides"), share(gf, g, r, "sides"); s = on[u, r]; shows.append(own & s); sides.append((a & s, b & s))
+        for v, x in zip(led, (told, own, own & (stem & a0 & b0)[u])):
+            v.append(x)
+    if steps is not None:
+        steps += [np.stack(v, 1) for v in led + [shows]]
+    out = [np.stack(shows, 1), np.stack([v[0] for v in sides], 1), np.stack([v[1] for v in sides], 1)]; return tuple(np.repeat(v.any(1)[:, None], len(HALF), 1) for v in out) if skip == "width" else tuple(out)
 
 
 # ---------------------------------------------------------------- a walk by itself
@@ -159,21 +168,48 @@ def ground_of(r, lo, n):
     z = z.reshape(m); i, j = (np.round((np.arange(k) + .5) * STEP / NODE).astype(int) for k in n); return z[np.ix_(i, j)]
 
 
-def seek(r, lo, n):
-    """The stem and its two sides looked for everywhere by one walk -> its finds, best first: [dict(at, thick m, band, show, could, photos)]; could (nx, ny, 2): how many photos could see each square from within 13 ft and from farther"""
-    Z = ground_of(r, lo, n); size = int(n[0] * n[1]); K = len(HALF); show, left, right = (np.zeros((size, K, 2), np.uint16) for _ in "abc"); could, told = np.zeros((size, 2), np.uint16), np.zeros((size, 2), np.uint16); lost = np.zeros(size, np.uint16)
+# the steps that trunk_why.py asks to have left out, one at a time; "" is the look itself, and nothing else here asks for another
+SKIPS = ("", "hidden", "depth", "stem", "untold", "sides", "width", "band")
+
+
+def gather(r, lo, n, Z, skips=("",), steps=False):
+    """Every photo of a walk at every square of ground Z, laid together by runs -> for each of skips dict(show, left, right (squares, thicknesses, 2): the photos that show it and that tell each side, could
+    (squares, 2): that could see each square from within 13 ft and from farther, told: of them with depth there; steps: how many photos were left after each step, by together); and lost (squares): photos that passed it where the walk has no ground"""
+    size = int(n[0] * n[1]); K = len(HALF); u16 = lambda *k: np.zeros((size, *k), np.uint16); A = {k: dict(show=u16(K, 2), left=u16(K, 2), right=u16(K, 2), could=u16(2), told=u16(2)) for k in skips}; lost = u16()  # noqa: E731
+    if steps:
+        A[""].update(steps=u16(4, 2), frame=u16(2), passed=u16(), box=np.tile(np.float32([np.inf, np.inf, -np.inf, -np.inf]), (size, 1)))
     for L, _ in runs(r):
-        rows = []
+        rows = {k: [] for k in skips}
         for q in L:
             q["k"] = ready(q); c = (q["c"][:2] - lo) / STEP - .5; w = FAR / STEP; a, b = (np.arange(max(0, math.ceil(c[k] - w)), min(n[k], math.floor(c[k] + w) + 1)) for k in (0, 1)); X, Y = np.meshgrid(a, b, indexing="ij"); X, Y = X.ravel(), Y.ravel(); p = lo + STEP * (np.stack([X, Y], 1) + .5)
-            S, d, bare = at_places(q, p, Z[X, Y]); lost[(X * n[1] + Y)[bare]] += 1; k = np.flatnonzero(S[:, 0] == 1); rows.append((S[k], X[k] * n[1] + Y[k], (d[k] >= NEAR).astype(int)))
-        S, at, far = (np.concatenate(v) for v in zip(*rows))
-        if not len(at):
-            continue
-        np.add.at(could, (at, far), 1); np.add.at(told, (at, far), S[:, 1 + 6] >= 3); s, a, b = together((S, at))
-        for A, v in ((show, s), (left, a), (right, b)):
-            i, k = np.nonzero(v); np.add.at(A, (at[i], k, far[i]), 1)
-    ok = (show >= T.LEAST) & (left >= T.LEAST) & (right >= T.LEAST); hit = ok & (3 * show >= could[:, None]); r["loose"] = pick(ok & (3 * show >= told[:, None]), show, could, lo, n); r["could"] = could.reshape(*n, 2); r["Z"] = Z; r["held"], r["bare"] = int((could >= T.LEAST).any(1).sum()), int((lost >= T.LEAST).sum()); return pick(hit, show, could, lo, n)
+            S, d, bare, by = at_places(q, p, Z[X, Y]); at = X * n[1] + Y; lost[at[bare]] += 1; far = (d >= NEAR).astype(int)
+            for s in skips:
+                k = np.flatnonzero(S[:, 0] == 1 if s != "hidden" else S[:, 0] > 0); rows[s].append((S[k], at[k], far[k] if s != "band" else 0 * k))
+            if steps:
+                B = A[""]; B["passed"][at[by]] += 1; k = S[:, 0] > 0; np.add.at(B["frame"], (at[k], far[k]), 1); k = at[S[:, 0] == 1]; B["box"][k] = np.c_[np.minimum(B["box"][k, :2], q["c"][:2]), np.maximum(B["box"][k, 2:], q["c"][:2])]
+        for skip, B in A.items():
+            S, at, far = (np.concatenate(v) for v in zip(*rows[skip]))
+            if not len(at):
+                continue
+            np.add.at(B["could"], (at, far), 1); np.add.at(B["told"], (at, far), S[:, 1 + 6] >= 3); led = [] if "steps" in B else None; s, a, b = together((S, at), skip, led)
+            for M, v in ((B["show"], s), (B["left"], a), (B["right"], b)):
+                i, k = np.nonzero(v); np.add.at(M, (at[i], k, far[i]), 1)
+            for j, v in enumerate(led or []):
+                i = np.flatnonzero(v.any(1)); np.add.at(B["steps"], (at[i], j, far[i]), 1)
+    return A, lost
+
+
+def hits(A, skip=""):
+    """Which squares hold a find, by thickness and distance: 4 photos show it, each side is told by 4 of them, and they are a third of those that could see it"""
+    least = T.LEAST if skip != "four" else 1; ok = A["show"] >= least
+    if skip not in ("sides", "untold"):
+        ok &= (A["left"] >= least) & (A["right"] >= least)
+    return ok if skip == "third" else ok & (3 * A["show"] >= A["could"][:, None])
+
+
+def seek(r, lo, n):
+    """The stem and its two sides looked for everywhere by one walk -> its finds, best first: [dict(at, thick m, band, show, could, photos)]; could (nx, ny, 2): how many photos could see each square from within 13 ft and from farther"""
+    Z = ground_of(r, lo, n); A, lost = gather(r, lo, n, Z); A = A[""]; r["loose"] = pick(hits(A, "third") & (3 * A["show"] >= A["told"][:, None]), A["show"], A["could"], lo, n); r["could"] = A["could"].reshape(*n, 2); r["Z"] = Z; r["held"], r["bare"] = int((A["could"] >= T.LEAST).any(1).sum()), int((lost >= T.LEAST).sum()); return pick(hits(A), A["show"], A["could"], lo, n)
 
 
 def pick(hit, show, could, lo, n):
@@ -197,7 +233,7 @@ def by_photo(r, P, Z):
     for L, g in runs(r) if len(P) else []:
         rows = []
         for q, j in zip(L, g):
-            S, d, _ = at_places(q, P, Z); k = np.flatnonzero(S[:, 0] == 1); could[j, k] = True; far[j, k] = d[k]; rows.append((S[k], k, np.full(len(k), j)))
+            S, d, *_ = at_places(q, P, Z); k = np.flatnonzero(S[:, 0] == 1); could[j, k] = True; far[j, k] = d[k]; rows.append((S[k], k, np.full(len(k), j)))
         S, k, j = (np.concatenate(v) for v in zip(*rows))
         if len(k):
             show[j, k] = together((S, k))[0]
@@ -434,8 +470,9 @@ def draw(walks, finds, folder, run_, say=say):
 
 # ---------------------------------------------------------------- the run
 
-def run(out, walks, twin=None, folder=None, run_="", say=say):
-    t0 = time.time(); void, R, raws = 0, [], []
+def run(out, walks, twin=None, folder=None, run_="", say=say, why=None):
+    """why: a file: once all is told and kept, at which step each known upright is lost (trunk_why.py), told besides and in no rule"""
+    t0 = time.time(); void, R, raws, dirs = 0, [], [], []
     if any(T.PROOF in x for w in walks for x in w):
         raise SystemExit(f"walk {T.PROOF} is kept for the one proof: refused")
     say("TREE TRUNKS LOOKED FOR BLIND in each walk's raw depth, and each find asked of every other walk (docs/TWIN-TUNING.md 6.83 (4) step 2). No lidar is read; nothing is dropped.")
@@ -447,8 +484,12 @@ def run(out, walks, twin=None, folder=None, run_="", say=say):
             r = f"could not be read ({type(e).__name__})"
         if isinstance(r, str):
             void += 1; say(f"  walk {name_}: VOID, not asked: {r}."); continue
-        n, some = name(r, *w); say(f"  walk {name_}: {r['said']}. Names: the yard labeller's on {n[0]}, the phone's own on {n[1]}, none on {len(r['G']) - sum(n)}; {100 * some:.0f}% of all their cells have one."); R.append(r); raws.append(w[0])
-    return tell(out, R, raws, void, len(walks), twin, folder, run_, say, t0)
+        n, some = name(r, *w); say(f"  walk {name_}: {r['said']}. Names: the yard labeller's on {n[0]}, the phone's own on {n[1]}, none on {len(r['G']) - sum(n)}; {100 * some:.0f}% of all their cells have one."); R.append(r); raws.append(w[0]); dirs.append(w[:2])
+    done = tell(out, R, raws, void, len(walks), twin, folder, run_, say, t0)
+    if why:
+        import trunk_why
+        trunk_why.run(why["out"], R, dirs, twin, why.get("tapped"), say, done[2])
+    return done
 
 
 def tell(out, R, raws, void, asked_, twin, folder, run_, say, t0):
@@ -561,7 +602,10 @@ def main(a):
     if a[:1] == ["--selftest"]:
         import trunk_blind_test
         return trunk_blind_test.selftest("table" in a)
-    p = argparse.ArgumentParser(prog="trunk_blind.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--twin", nargs=2); p.add_argument("--draw", nargs=2); o = p.parse_args(a); run(o.out, o.walk, o.twin, *(o.draw or (None, "")))
+    p = argparse.ArgumentParser(prog="trunk_blind.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--twin", nargs=2); p.add_argument("--draw", nargs=2); p.add_argument("--why"); p.add_argument("--tapped", nargs=3); o = p.parse_args(a)
+    if o.tapped and not o.why:
+        p.error("nobody tapped where this looks: --tapped only with --why")
+    run(o.out, o.walk, o.twin, *(o.draw or (None, "")), why=dict(out=o.why, tapped=o.tapped) if o.why else None)
 
 
 if __name__ == "__main__":
