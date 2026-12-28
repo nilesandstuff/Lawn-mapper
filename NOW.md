@@ -92,3 +92,6 @@ read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to 
 00:45 UTC: waiters for xf2 (52183278319) and xf1 (52183363942) started again.
 01:39 UTC: B CLOSED (0 ft of 251; plants 45, sky 33, building 22 over the edge; N sky unread only 18%). C rule 1 FAILS (20->20%). Both in docs 6.80. inn2 still running (rules 2,4, only to be told). Edge workflow at the refuter.
 01:40 UTC: inn3 (ground-by-name + inside-by-walls, lidar=none, pack N) owed by 6.73; dispatched after inn2.
+02:06 UTC: xf2 READ: STAYS OFF for reach (docs 6.79 RESULT). Cause: trail_start.vote's rival (right ties swing the middle). Mend = word trueother, docs 6.81, built by a workflow in /tmp/claude-0/s/403355641628/scratchpad/wt3 (scratch /tmp/claude-0/s/403355641628/scratchpad/other). xf1 runs on, unread. D for N NOT to be asked until this is judged on both lots. The edge finder becomes 6.82.
+02:15 UTC: edge spec in docs 6.82 (build yes, bench only). Being built in /tmp/claude-0/s/403355641628/scratchpad/wt4 by a workflow. Trueother in wt3.
+02:18 UTC: inn3 READ and written (6.80 C): FAILS, house insides closed. Running: xf1 (first lot), workflows wd1xd5kf2 (trueother, wt3), wwr24lsrj (edges, wt4).
