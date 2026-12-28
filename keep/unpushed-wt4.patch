@@ -83,7 +83,7 @@ index f2b9f2a1..ae15913d 100755
  if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
 diff --git a/scan/tools/edges.py b/scan/tools/edges.py
 new file mode 100644
-index 00000000..bc706f6d
+index 00000000..db39acc8
 --- /dev/null
 +++ b/scan/tools/edges.py
 @@ -0,0 +1,1250 @@
@@ -620,7 +620,7 @@ index 00000000..bc706f6d
 +    if n < 10 or walls < 5:
 +        word = f"NOT TOLD ({n} askings on {walls} walls; 10 on 5 are asked): this lot waits for walks"; miss = []
 +    else:
-+        miss = [t for bad, t in ((six * 2 < n, "6 photos trued in under half of the askings"), (not med(after) <= .5 * med(before), "the middle miss of the unused part is not halved"), (not med(ratio) <= .5, "it is not halved in the middle asking"), (worse > .2 * len(judged), "made worse in more than 1 asking of 5"), (len(wr) == 0 or not med(wr[:, 1]) >= med(wr[:, 0]), "the turns dealt to the wrong photos better it too")) if bad]; word = "STOPS: " + "; ".join(miss) if miss else "GOES ON"
++        miss = [t for bad, t in ((six * 2 < n, "6 photos trued in under half of the askings"), (not med(after) <= .5 * med(before), "the middle miss of the unused part is not halved"), (not med(ratio) <= .5, "it is not halved in the middle asking"), (worse > .2 * len(judged), "made worse in more than 1 asking of 5"), (len(wr) == 0, "no trued photo is left to judge the wrong turns by"), (len(wr) and not med(wr[:, 1]) >= med(wr[:, 0]), "the turns dealt to the wrong photos better it too")) if bad]; word = "STOPS: " + "; ".join(miss) if miss else "GOES ON"
 +    say(f"BY THE RULE (docs/TWIN-TUNING.md 6.82, step A) THIS LOT: {word}."); return dict(lens=lens, word=word, left=[float(v) for v in m], askings=n, walls=walls, six=six, before=pair(before), after=pair(after), middle=med(ratio) if ratio else None, worse=worse, judged=len(judged), wrong=[pair(wr[:, 0]), pair(wr[:, 1])])
 +
 +
