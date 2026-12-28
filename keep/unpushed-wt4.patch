@@ -1,0 +1,85 @@
+diff --git a/scan/tools/trunk_probe.py b/scan/tools/trunk_probe.py
+index 60cd2b9a..f98c25f4 100644
+--- a/scan/tools/trunk_probe.py
++++ b/scan/tools/trunk_probe.py
+@@ -171,15 +171,15 @@ def read(raw, photos, grids, tapped):
+             continue
+         g = PT.depth_at(stem, left, np.zeros((1, 2)), w, h)[1]; c = np.fromfile(f"{stem}.rdepth", "<u2")[2 + NX * NY:]; full += bool((g > 0).any()) and bool(len(c)) and bool((c[g.ravel() > 0] == 255).all()); long_.append(runs(g > 0))
+         if tapped:
+-            G.append(look(W["C"][i], W["R"][i], W["lens"][i], w, h, g)); continue
++            G.append(look(W["C"][i], W["R"][i], W["lens"][i], w, h, g) | dict(i=i)); continue
+         f = np.r_[PT.spin(W["R"][i][:2, 2], W["turn"][i]), W["R"][i][2, 2]]; assert np.abs(f - W["way"][i]).max() < 1e-6, "the photos' way on the map is not their own turned by the walk's turn"
+-        G.append(look(W["place"][i], W["R"][i], W["lens"][i], w, h, g, W["size"][i], W["turn"][i]))
++        G.append(look(W["place"][i], W["R"][i], W["lens"][i], w, h, g, W["size"][i], W["turn"][i]) | dict(i=i))      # (i: which photo of W it is, for trunk_blind.py)
+ 
+     def ground(u, how=False):                            # (how: 0 the points it saw within 3 ft, 1 within 8 ft, 2 and 3 only the page's one level)
+         D = [np.hypot(e - u[0], n_ - u[1]) for e, n_, _ in E]; return next((k if how else float(np.median(E[k // 2][2][D[k // 2] < r])) for k in range(2 * len(E)) for r in ((3 * FT, 8 * FT)[k % 2],) if (D[k // 2] < r).any()), None)
+     if not G:
+         return f"{of}, {got} have a raw grid in their own frame{'' if tapped else ', and none of those is laid'}"
+-    told = np.mean([(q["F"] > 0).mean() for q in G]); return dict(G=G, ground=ground, said=f"{of}, {got} with a raw grid in their own frame, {len(G)} asked{'' if tapped else ' (laid)'}; {100 * told:.0f}% of their cells told, the runs of cells with none {PT.cuts(np.concatenate(long_), d=0)} long (50/80/95%); in {full} every cell is as sure as can be (the smoothed depth handed over for the raw)")
++    told = np.mean([(q["F"] > 0).mean() for q in G]); return dict(G=G, W=W, ground=ground, said=f"{of}, {got} with a raw grid in their own frame, {len(G)} asked{'' if tapped else ' (laid)'}; {100 * told:.0f}% of their cells told, the runs of cells with none {PT.cuts(np.concatenate(long_), d=0)} long (50/80/95%); in {full} every cell is as sure as can be (the smoothed depth handed over for the raw)")
+ 
+ 
+ def uprights(clean, on):
+@@ -261,21 +261,30 @@ def _yard(rng, stems=14, brush=20):
+     U = rng.uniform; st = [(U(-30, 30), U(6, 24), U(.17, .6), 99) for _ in range(stems)]; return np.array(st + [(U(-30, 30), U(4, 24), U(.5, 1.5), U(1.5, 3.5)) for _ in range(brush)]).reshape(-1, 4) * FT
+ 
+ 
+-def _shots(rng, OB, holes=.35, fat=0., bare=0, wall=False, step=.7):
+-    """A walk past it, 5 ft up. bare: of so many of the first things the depth has nothing; wall: 14 ft off, 9 ft high, windows 4 ft wide every 5. -> [(C, R, ranges m)]"""
++def _turned(a, p):
++    """The phone held to bearing a, p up (radians) -> camera to plan"""
++    f = np.array([math.sin(a) * math.cos(p), math.cos(a) * math.cos(p), math.sin(p)]); r = np.array([math.cos(a), -math.sin(a), 0]); return np.stack([r, np.cross(f, r), f], 1)
++
++
++def _by(rng, step):
++    for i, x in enumerate(np.arange(-32, 32, step)):
++        C = np.array([x, rng.normal(0, .4), 5]) * FT; a = math.radians(25 * math.sin(i * step / 6.3) + rng.normal(0, 4)); yield C, _turned(a, math.radians({0: -35, 2: 35}.get(i % 5, rng.uniform(-22, 8))))
++
++
++def _shots(rng, OB, holes=.35, fat=0., bare=0, wall=False, step=.7, cams=None, off=14, blob=1.5, what=None):
++    """A walk past it, 5 ft up. bare: of so many of the first things the depth has nothing; wall: 14 ft off, 9 ft high, windows 4 ft wide every 5. -> [(C, R, ranges m)]
++    Of another walk (trunk_blind.py): cams (C, R), the wall's distance off, how big the holes' blobs are; what: a list, to be given what each cell is on (-1 the ground, -2 the wall, else which thing)"""
+     from scipy.ndimage import gaussian_filter, minimum_filter
+     out = []
+-    for i, x in enumerate(np.arange(-32, 32, step)):
+-        C = np.array([x, rng.normal(0, .4), 5]) * FT; a = math.radians(25 * math.sin(i * step / 6.3) + rng.normal(0, 4)); p = math.radians({0: -35, 2: 35}.get(i % 5, rng.uniform(-22, 8)))
+-        f = np.array([math.sin(a) * math.cos(p), math.cos(a) * math.cos(p), math.sin(p)]); r = np.array([math.cos(a), -math.sin(a), 0]); R = np.stack([r, np.cross(f, r), f], 1)
+-        D = PT.rays(CELLS * PIC, LENS) @ R.T; Z = np.minimum(np.where(D[..., 2] < -1e-3, C[2] / np.maximum(-D[..., 2], 1e-3), 99), 60 * FT); q = D[..., 0] ** 2 + D[..., 1] ** 2; none = np.zeros(Z.shape, bool)
++    for C, R in cams or _by(rng, step):
++        D = PT.rays(CELLS * PIC, LENS) @ R.T; Z = np.minimum(np.where(D[..., 2] < -1e-3, C[2] / np.maximum(-D[..., 2], 1e-3), 99), 60 * FT); q = D[..., 0] ** 2 + D[..., 1] ** 2; none = np.zeros(Z.shape, bool); on_ = np.full(Z.shape, -1)
+         if wall:
+-            t = np.where(D[..., 1] > .05, (14 * FT - C[1]) / np.maximum(D[..., 1], .05), 99); e, y = (C[0] + t * D[..., 0]) / FT, (C[2] + t * D[..., 2]) / FT; on = (np.abs(e) < 30) & (y < 9) & (t < Z); Z = np.where(on, t, Z); none |= on & (np.mod(e, 5) > .5) & (np.mod(e, 5) < 4.5) & (y > 1) & (y < 7)
++            t = np.where(D[..., 1] > .05, (off * FT - C[1]) / np.maximum(D[..., 1], .05), 99); e, y = (C[0] + t * D[..., 0]) / FT, (C[2] + t * D[..., 2]) / FT; on = (np.abs(e) < 30) & (y < 9) & (t < Z); Z = np.where(on, t, Z); none |= on & (np.mod(e, 5) > .5) & (np.mod(e, 5) < 4.5) & (y > 1) & (y < 7); on_[on] = -2
+         for k, (ex, no, hw, top) in enumerate(OB):
+-            u, v = ex - C[0], no - C[1]; b = D[..., 0] * u + D[..., 1] * v; s = b * b - q * (u * u + v * v - hw * hw); t = np.where(s > 0, (b - np.sqrt(np.maximum(s, 0))) / q, 99); hit = (s > 0) & (t > 0) & (C[2] + t * D[..., 2] < top) & (t < Z); Z = np.where(hit, t, Z); none = np.where(hit, k < bare, none)
++            u, v = ex - C[0], no - C[1]; b = D[..., 0] * u + D[..., 1] * v; s = b * b - q * (u * u + v * v - hw * hw); t = np.where(s > 0, (b - np.sqrt(np.maximum(s, 0))) / q, 99); hit = (s > 0) & (t > 0) & (C[2] + t * D[..., 2] < top) & (t < Z); Z = np.where(hit, t, Z); none = np.where(hit, k < bare, none); on_[hit] = k
+         if fat:
+             Z = gaussian_filter(minimum_filter(Z, 3), fat)
+-        n, m = (gaussian_filter(rng.standard_normal(Z.shape), 1.5) for _ in "ab"); Z = Z * (1 + .012 * n / n.std()); out.append((C, R, np.where((Z < 9) & (m > np.quantile(m, holes)) & ~none, Z, 0)))
++        n, m = (gaussian_filter(rng.standard_normal(Z.shape), b) for b in (1.5, blob)); Z = Z * (1 + .012 * n / n.std()); out.append((C, R, np.where((Z < 9) & (m > np.quantile(m, holes)) & ~none, Z, 0))); what is None or what.append(on_)
+     return out
+ 
+ 
+diff --git a/scan/tools/trunks.py b/scan/tools/trunks.py
+index a3cd82a8..8b22e93f 100644
+--- a/scan/tools/trunks.py
++++ b/scan/tools/trunks.py
+@@ -144,7 +144,7 @@ def read_walk(d):
+     return recs, kind, flags
+ 
+ 
+-def find_in_walk(recs, kind, flags, cut_s=0.0):
++def find_in_walk(recs, kind, flags, cut_s=0.0, free=True):
+     """THE THIRD PASS (2026-11-22, after the owner's eyes on the second: one false match, "a shrub"; "more real trees
+     were marked"; "a handful of real trees that were given a very good look from multiple angles were missed"; and
+     "I've got trees that are as small as 4 inches in diameter, some that are close to 2 foot... Tree trunks can be even
+@@ -276,7 +276,7 @@ def find_in_walk(recs, kind, flags, cut_s=0.0):
+         dd = np.hypot(x - c0[0], z - c0[1])
+         stem = (h >= 0.3) & (h <= 1.2)
+         own, ring = int((stem & (dd < r_own)).sum()), int((stem & ~in_col & (dd >= r_own + 0.15) & (dd < r_own + 0.6)).sum())
+-        if ring > own:
++        if free and ring > own:                              # (free=False: the bench's own question, trunk_blind.py; nothing else asks it)
+             crowded += 1
+             turned.append({"x": float(c0[0]), "z": float(c0[1]), "why": f"not standing free ({ring} points in the ring round it at stem height against its own {own}; {ext[0] * 39.37:.0f} by {ext[1] * 39.37:.0f} in)"})
+             continue

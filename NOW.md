@@ -111,3 +111,6 @@ read by 6.75's pass rule, last line both ways, watch bars a and b; also 'put to 
 09:27 UTC: workflow w6ex619tt (wf_ddb9cf31-f8f) building look=yes + scan/public/edges.html in wt5
 09:54 UTC: trunk probe pushed; tk1 running (trunks tk1 = 52270475022)
 09:59 UTC: tk1 = GO (7 things, mostly taps). Step 2 blind look (6.83 (4)) to be built in wt4
+10:27 UTC: edges.html pushed (8c6931c9); scan deploy 52275756042; el2 edges el2 = 52275759099 el1 edges el1 = 52275810933; tr2 READ: bent 54% (was 26), 4 of 5 walks, 0 wrong; still OFF for reach (60 asked)
+ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then ts1
+10:33 UTC: el2 read; links sent to owner (edges.html?walk=N and 1796674435810). NEXT: judge whole edges with all witnesses (after 6.84 built); owner-edges.json as truth
