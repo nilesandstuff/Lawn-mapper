@@ -2185,6 +2185,22 @@ So the word does what it was written for, twice the walking and nothing wrong, a
 WHERE THE REST IS LOST, bent: walk 1796674435810 is refused as before (233 bunches put it somewhere else, 277 here); and on the others most of what has no place has none because the tool's OWN WORD OF DOUBT is over 3 ft. That word is far too large on this lot: spots it calls 3 to 4 ft out are 0.2 / 0.5 / 0.6 ft out (50 / 80 / 95%), 4 to 6 ft: 0.4 / 1.1 / 1.3; true over said 0.2 to 0.4 on three of four walks.
 A word nearer the truth is a new rule of its own: it may not be set on these walks and then judged on them. Not done here. (Beside it, printed by the run for no bar: were the word three quarters of what it is, 49%, for 44 at it as it is, by that table's own count.)
 
+RESULT, FIRST LOT, WITH THE OTHER MATCHER (tr1 52254727937, 275 min of the clock, 124 of them XFeat's, 2026-12-28; beside xf1, the same words without `trueother`; HARD):
+| the bent way, its trail may speak | xf1 | tr1 | asked |
+|---|---|---|---|
+| walks placed for half or more | 3 of 5 | 4 of 5 | all but one: MET NOW |
+| of that walking placed | 54% | 71% | 60%: MET NOW |
+| spots; off, 50 / 80%, in | 178; 3.6 / 8.0 | 234; 3.8 / 8.0 | 100; 12 / 24: met |
+| the worst walk's own middle, its 95%, in | 5.3, 15.4 | 5.3, 15.5 | 24, 36: met |
+| anything over 3 ft wrong | 0 | 0 | 0: met |
+| walks that say too little of themselves | 0 | 0 | one at most: met |
+| the other lot's walks placed | 0 of 5 | 0 of 5 (put to none of them, so it says nothing of XFeat) | 0: met |
+SO WITH ITS TRAIL THIS LOT MEETS EVERY BAR, the first time any look by photos has. WITH THE TRAIL HIDDEN nothing changed: 2 of 5 judged walks, 30%, and that arm MISSES for reach. The rule asks both, so the lot reads STAYS OFF, for reach alone. Stiff: 1 of 5 and 18%, as before to the point (the word is never taken stiff).
+WHAT THE WORD FREED: walk 1795728472189, refused in xf1 (91 and 176 bunches), is whole: 100%, by 239 bunches with 7 walks. Its 56 spots the control moved are 0.4 / 0.6 ft out (50 / 80%). Of the rest, where the control left it as the corners had it and is no yardstick, it stands up to 5 ft from there and says 2.3 of itself: which is right is NOT KNOWN. Walk 1795556910374 60 -> 66%. The other eight as they were.
+WHY THE HIDDEN ARM CANNOT MOVE: four of the walks the bent way places with a trail are refused without one by a guard, "no trail of its own bears it out" (1795807198787, 1795728472189, 1795720228639, 1795556910374), not by their ties. That guard is there on purpose (6.75) and is not touched.
+BY THE RULE OF 6.81: missed for reach once more on both lots (second: 54 of 60%; first: the hidden arm). NO FURTHER WORD ON THESE TWO LOTS; `trueother` and XFeat stay on the bench. What is left: SIFT alone with the word on both lots (told), and N asked once (6.80 D).
+WHAT IT COSTS A LOST WALK on the free runner: about 62 min asked by itself for another lot's walk, XFeat 83 ms a pair here (55 in xf1: a slower machine). Only a walk the update could not place would need it.
+
 ### 6.82 A roof's edge found by itself, whatever stands behind it (written 2026-12-28, BEFORE IT IS BUILT OR RUN on a real photo; bench task `edges`, scan/tools/edges.py; no live step reads it)
 
 WHY. The sky as the way to the edge is closed (6.80 B: 0 ft on 251 ft of building wall). The owner, 2026-12-27: "sky isn't always the actual backdrop that is visible beyond a roof edge... Sometimes it's another roof/gable, entirely seperate building, trees... or in rare cases... ground."
