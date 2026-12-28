@@ -2201,6 +2201,23 @@ WHY THE HIDDEN ARM CANNOT MOVE: four of the walks the bent way places with a tra
 BY THE RULE OF 6.81: missed for reach once more on both lots (second: 54 of 60%; first: the hidden arm). NO FURTHER WORD ON THESE TWO LOTS; `trueother` and XFeat stay on the bench. What is left: SIFT alone with the word on both lots (told), and N asked once (6.80 D).
 WHAT IT COSTS A LOST WALK on the free runner: about 62 min asked by itself for another lot's walk, XFeat 83 ms a pair here (55 in xf1: a slower machine). Only a walk the update could not place would need it.
 
+THE LAST OF IT: SIFT ALONE WITH THE WORD, BOTH LOTS, AND N ONCE (ts2 52275997951, ts1 52347468234, nd1 52322987242, nd2 52344658623; 2026-12-28; HARD). The bent way; "trail" is the walk's own GPS trail:
+| | second lot, trail / hidden | first lot, trail / hidden | asked |
+|---|---|---|---|
+| walks placed for half or more, SIFT alone | 2 of 5 / 2 of 5 | 3 of 5 / 1 of 5 | all but one: MISSED |
+| of that walking placed, SIFT alone | 38% / 38% | 44% / 17% | 60%: MISSED |
+| the same with XFeat beside it (tr2, tr1) | 54% | 71% / 30% | |
+| off, 50 / 80%, in, SIFT alone, trail | 2.0 / 4.1 (302 spots) | 3.2 / 5.7 (145 spots) | 8 / 15 and 12 / 24: met |
+| over 3 ft wrong; the other lot's walks placed | 0; 0 of 10 | 0; 0 of 5 | 0: met |
+So SIFT alone stays OFF on both lots for reach alone, and XFeat is what gives reach on these ten walks.
+N, LOST ON PURPOSE (1798409126535, 23 of its stretches; control ln1), BY THE RULE: NOT TOLD, both runs, for the control never moved N itself and so is no yardstick of it. Told beside, against where its corners and the reference have it (which its own photo ties bear out to 3.0 and 5.4 in):
+| N, bent | placed | off, 50 / 80 / 95%, in | over 3 ft |
+|---|---|---|---|
+| XFeat and SIFT, trail hidden / heard | 58% / 34% | 5.6 / 9.9 / 12.6; 7.1 / 10.4 / 12.7 | none |
+| SIFT alone, trail hidden / heard | 68% / 43% | 5.7 / 10.3 / 14.9; 6.3 / 11.2 / 15.9 | none |
+THE TRAIL MADE IT WORSE THERE: for one stretch (309 ft, 40 bunches) N's own trail lies 26 ft and 41 degrees from where its photos put it, and the guard that asks a trail to bear a place out refuses the stretch whole. On the first lot the trail helps (44 against 17%), here it hurts. Which guard would be right when the trail itself is the thing out of place is a rule of its own, not written, and not to be made from this one walk. SIFT alone did no worse than XFeat on N: one walk, no finding about the two.
+WHERE IT IS LEFT: `trueother`, XFeat and the look for a lost walk stay on the bench, as 6.81 said they would. Nothing here was ever over 3 ft wrong, on either lot, on N, or by a stranger's walk let in: what is wanting is reach. COST for one walk asked by itself on the free runner: some 25 min SIFT alone (N, 17:26 to 17:51), 36 to 43 with XFeat.
+
 ### 6.82 A roof's edge found by itself, whatever stands behind it (written 2026-12-28, BEFORE IT IS BUILT OR RUN on a real photo; bench task `edges`, scan/tools/edges.py; no live step reads it)
 
 WHY. The sky as the way to the edge is closed (6.80 B: 0 ft on 251 ft of building wall). The owner, 2026-12-27: "sky isn't always the actual backdrop that is visible beyond a roof edge... Sometimes it's another roof/gable, entirely seperate building, trees... or in rare cases... ground."
