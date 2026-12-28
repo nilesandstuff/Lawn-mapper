@@ -108,8 +108,8 @@ jobs:
           FAR_ON: ${{ inputs.far || '25.1.0' }}
           # and the walks' photos as a scanner (6.45, 6.46): how dense each 2 m block of the bare plant is, solved from the photos that look up through it, as words in the map's record (plants.solved) that the fused model reads (fuse.js 11). ON since 2026-12-24, both lots judged nearer the pictures in every doubt and no slide told (6.52, 6.54, 6.55). The way back: 'no' (the next update leaves the words out), or fuse.js SOLVED_READ 0
           SOLVE_ON: ${{ inputs.solve || 'yes' }}
-          # and the walks' roof edges, as lines beside the lidar's outline (6.87): OFF until its (8) says GO. With 'no' not one command of theirs is run below. The way back, once on, is that word: the next update leaves the lines out of the map, and what is kept of them (roof-edges/ in the bucket) stays
-          EDGES_ON: ${{ inputs.edges || 'no' }}
+          # and the walks' roof edges, as lines beside the lidar's outline (6.87): ON since 2026-12-28, its (8) read as GO and both lots made once by hand (6.87 (19)). With 'no' not one command of theirs is run below. The way back is that word: the next update leaves the lines out of the map, and what is kept of them (roof-edges/ in the bucket) stays
+          EDGES_ON: ${{ inputs.edges || 'yes' }}
           # and the reference the phone fixes itself to, made again from them (6.24)
           LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
         run: |

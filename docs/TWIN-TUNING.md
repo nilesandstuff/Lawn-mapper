@@ -3146,3 +3146,26 @@ TESTED, here: eave_carry.py --selftest with a new part on made-up files of a nig
 
 WHAT THE REAL WALK WILL SAY IS NOT KNOWN YET. Of 1798409126535 the log of S4 52184831626 has 15 bunches and 9 places in each part in both solves, 3.0 and 5.4 in, nothing believed, and no stretch of it carried on (23 of 23 its own). But those are its ties to all the other walks. How many go to laid stretches, from how many spells, and how far off those stand, the log does not tell. The next run says of each part whether they meet the bar, and by how much they miss it when they do not.
 TO SEE IT ON THE BENCH: the graph `ln1` its runs used holds no solve's numbers (it was made by task `live`, with no laying run), and a graph kept before this lacks `at` and `laid`. So first `lay start=live` on the second lot's six walks, free, on this code; then `undersides carry=yes graph=<that run>` with `live=` as before. That tar holds one solve's graph.json (the loose one's when both stood down) and S4 asks both. Or S4 itself with `edges: yes`, whose log now says it.
+
+#### (19) STEP 1 READ, AND LIVE (2026-12-28; HARD; both lots; EDGES_ON 'yes')
+(8), ROW BY ROW:
+| | what came | word |
+|---|---|---|
+| (14)'s question 1 | cleared for the new walk and the first lot; the second lot's far parts are named one by one, 6.85 (15) | GO |
+| the same lines (word `live=`, eave_same.py) | second lot (sm2 52355458095) 189 of 189 ft within 1 in, 94 in 100 called the same class as well; first lot (sm1 52355575108) 315 of 315 and 100; the new walk's own lines (smn) come out laid false, 170 of 186 ft within 1 in, apart from the word: `live` does not let it in by name, `run stands=` did | GO |
+| nothing lost | asked at every run of `live`, by class; no foot | GO |
+| no other map changed | the made-up updates byte for byte (17); on the live ones the counts of all else beside the last update's are the same: second lot 11,132 squares of plant, 217 KB, cover 41 KB, built 16, solve 21; first lot 9,395, 181 KB, 37, 17, 17 | GO |
+| the time | 43 s for five walks, 62 for six, 53 for ten, on the free runner, 600 allowed | GO |
+WHAT IS ON THE MAPS NOW:
+| | second lot (S4 52368413036, six walks) | first lot (ten walks) |
+|---|---|---|
+| lines | 25 | 24 |
+| measured / carried on / bridged, ft | 144 / 222 / 17 | 153 / 207 / 5 |
+| of walks whose place is not sure (grey), ft | 10 | 60 |
+| of a walk not laid that stands by its ties (18), ft | 181, the new walk's, both its parts: 3.0 and 5.4 in | 0 |
+| in disagreement at one height, ft | 2 | 42 |
+| in the map's record | 18 KB, both copies | 15 KB, both copies |
+(18) ON THE REAL WALKS: it tells apart. The new walk stands. Of the first lot's three walks with grey lines, the parts read 11.1, 21.8, 12.5 and 18.2 in off, or have no tie to a laid stretch: grey, rightly by the bar; one part of 1795556910374 stands (5.8 in) and has no line.
+THE FIRST HAND RUN MADE NO LINE (S4 52356918488), for the update's older Python: above, before (18)'s end. The map lost nothing by it.
+WHAT A NEW WALK PAYS: about a minute of the free runner for the whole pool, some 10 s of it the walk's own; nothing on the phone. The search is numba and small; it could run there.
+NOT KNOWN: how it looks on the real maps (drawn on made-up data only, (17); the owner has the links); the 42 ft in disagreement on the first lot, more than the bench's 29 from the same walks laid at another time: which of the two lines is right is asked by nothing yet. NOT DONE: the edges the tool misses (6.88); step 2, the composed roof.

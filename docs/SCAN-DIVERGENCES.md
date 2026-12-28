@@ -167,4 +167,4 @@ docs/TWIN-TUNING.md 6.87) are drawn on the map and in the 3D view of all walks a
 phone measured them, dashed where its photos carried them on, dotted over a gap, grey for a walk nobody can place for certain (not laid with the
 others, and not known by its photo ties to stand well as it is). So where the two part can be seen. Neither is moved to the other, no roof is made of the lines, nothing is
 matched against them, and the shade map's file and the fused one are what they were. The lidar's ground is read for one
-thing, the common zero of the walks' heights. Switch: EDGES_ON in the map's update (scan-after-walk.yml), 'no'.
+thing, the common zero of the walks' heights. Switch: EDGES_ON in the map's update (scan-after-walk.yml), 'yes' since 2026-12-28.
