@@ -116,7 +116,7 @@ index 2927d975..f01d1467 100644
 +SAID, NOT MENDED: 5 the error all photos share, (3).
 +LEFT OUT: ARCore's planes. Their outlines run up to 12 ft past the house (docs/SCAN-PLAN.md 112, 113) and would decide nothing.
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index eefd7618..f133f4e9 100755
+index eefd7618..27823d7f 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -26,6 +26,9 @@
@@ -125,7 +125,7 @@ index eefd7618..f133f4e9 100755
  #                         and the others without it. Kept as edges-<run>.json (private: it says where the edges are). Its own 165 minutes, then NOT TOLD. Its self-test runs first, always (about a minute), for nothing else runs it; selftest=no leaves it out
 +#   tune-measure.sh undersides made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>] [selftest=no]    A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW: where an eave's underside, gutter or fascia ends in the depth picture, joined over a walk's photos into lines (eave_edges.py; the rule, frozen: docs/TWIN-TUNING.md
 +#                         6.84; no number of it is a word). It looks for edges first and has no gate. A walk's depth is its mend-<walk>.tar (or a new app's own grids); a walk without is VOID and named. The second lot wants clean=; lot=first has the first lot's bars for the place and no twin. stands=: the word is that walk's alone, where the reference put it, and the
-+#                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 2 minutes; selftest=no leaves it out
++#                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 4 minutes; selftest=no leaves it out
  #   tune-measure.sh onphoto made=<map> [selftest=yes]    can the walks' own picture from above be laid on the aerial photo without a hand (on_photo.py; docs/TWIN-TUNING.md 6.74, its rule)? From 40 planted moves, on the photo the map was
  #                         traced on and on each NAIP, judged by the corners' laying the made map stands in (a map made with graph=<run> stands as that laying has it). It takes no number to turn: the rule was written first. Then the same photo 75 ft away, where nothing is right. pack= has to be a walk of the same lot as made= (the photos are asked for by its map). Kept as onphoto-<run>.json (private: it says how the lot lies)
  #   tune-measure.sh pins  graph=<run>    how far off a thing pinned on each walk was put by the phone's own fix
@@ -149,23 +149,23 @@ index eefd7618..f133f4e9 100755
 +  for N in ${WALKS//,/ }; do
 +    node scan/tools/tune-r2.mjs get got-raw "raw-$N.tar.*" > /dev/null || exit 1; cat got-raw/raw-$N.tar.* | tar -xf -; rm -rf got-raw; P="pics/m1-$N"; [ -d "$P" ] || P="raw-$N"; [ -n "$Y" ] && [ ! -f "$P/yard-kinds.json" ] && cp "$Y" "$P/"
 +    # (no mended depth kept: the grids as the phone sent them, beside its keys. A new app's keys say they are in their picture's frame; an old walk's do not, and it is VOID)
-+    G="mend-$N"; if node scan/tools/tune-r2.mjs get got-mend "mend-$N.tar" > /dev/null; then tar -xf "got-mend/mend-$N.tar"; else echo "  $N: no mended depth kept, its own asked"; G="own-$N"; mkdir -p "$G"; find "$P" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "raw-$N"/keys-*.json "$G/"; fi; rm -rf got-mend
++    G="mend-$N"; if HAVE=$(node scan/tools/tune-r2.mjs get got-mend "mend-$N.tar" 2>&1); then tar -xf "got-mend/mend-$N.tar" || exit 1; elif [[ "$HAVE" != *"not kept yet: mend-$N.tar"* ]]; then echo "  $N: its mended depth could not be fetched, which does not say that it has none: nothing read, run it again"; exit 1; else echo "  $N: no mended depth kept, its own asked"; G="own-$N"; mkdir -p "$G"; find "$P" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "raw-$N"/keys-*.json "$G/"; fi; rm -rf got-mend
 +    ARGS+=(--walk "raw-$N" "$P" "$G")
 +  done
 +  bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
 +  echo "=============================================================="
-+  timeout 7200 python -I -u scan/tools/eave_edges.py run "undersides-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; [ -f "undersides-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
-+  node scan/tools/tune-r2.mjs put "undersides-$RUN.json"; exit 0
++  timeout 7200 python -I -u scan/tools/eave_edges.py run "undersides-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; DONE=$?; [ -f "undersides-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
++  node scan/tools/tune-r2.mjs put "undersides-$RUN.json" || exit 1; [ "$DONE" = 0 ] || { echo "IT ENDED BEFORE ITS WORD: this lot is NOT TOLD; the edges found till then are kept"; exit 1; }; exit 0
 +fi
  GRAPH=""
  for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
  if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
 diff --git a/scan/tools/eave_edges.py b/scan/tools/eave_edges.py
 new file mode 100644
-index 00000000..93f6c575
+index 00000000..95723091
 --- /dev/null
 +++ b/scan/tools/eave_edges.py
-@@ -0,0 +1,722 @@
+@@ -0,0 +1,771 @@
 +#!/usr/bin/env python3
 +"""
 +A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW (core session, 2026-12-28; docs/TWIN-TUNING.md 6.84, whose rule is frozen: no number of it is a word here.)
@@ -194,10 +194,11 @@ index 00000000..93f6c575
 +FT, IN, NX, NY = .3048, .0254, 72, 128
 +FAR, LO, HI = 26 * FT, 6.5 * FT, 40 * FT                       # asked so far along the ray; so high over the walk's own ground at the edge
 +STEP, FLAT, GAP, LOOK, HANG = 1.5 * FT, .5 * FT, 4, 8, 5 * IN  # step 4: the jump; as near as; cells to where it begins; cells looked at past it; what stands under it farther back
++DRAWS = 3                                                      # the moved null: the mean of so many draws
 +RAD, LEAST, APART, RUN, SHARE = 6 * IN, 4, 3 * FT, 3, .5       # step 5: within 6 in of the line; photos; not all from within; feet in a row; half of those that could tell
 +NAMES = {0: "no name", 1: "building", 2: "plant or tree", 3: "fence", 4: "sky", 5: "ground", 6: "deck or pergola", 7: "other things"}
-+WHY = ("", "runs out of the picture", "edge told", "no depth on the building in that column", "too far", "low", "no depth at the edge", "a plant before it", "the depth goes on past the name's end", "the gap is wider than 4 cells", "fewer than 2 told cells under it", "something nearer over it", "what is told under it is nearer", "the names do not turn there")
-+ASKED = [c for c in range(2, len(WHY)) if c not in (3, 4, 5)]     # the columns that could have told an edge
++WHY = ("", "runs out of the picture", "edge told", "no depth on the building in that column", "too far", "low", "no depth at the edge", "a plant before it", "the depth goes on past the name's end", "the gap is wider than 4 cells", "fewer than 2 told cells under it", "something nearer over it", "what is told under it is nearer", "the names do not turn there", "no ground known there")
++ASKED = [c for c in range(2, len(WHY)) if c not in (3, 4, 5, 14)]     # the columns that could have told an edge
 +P_, X_, RHO, HNG, BY, UND, PAST, COL, K_ = 0, slice(1, 4), 4, 5, 6, 7, 8, 9, 10      # an edge point's columns
 +pc = lambda a, b: f"{100 * a / b:.0f}%" if b else "-"  # noqa: E731
 +two = lambda v, k=1.: " / ".join(f"{x * k:.1f}" for x in np.percentile(np.abs(v), (50, 80))) if len(v) else "none"  # noqa: E731
@@ -220,7 +221,7 @@ index 00000000..93f6c575
 +@njit(cache=False)
 +def _steps(F, L, els, out):
 +    """Every column -> rows: column, cell, flat distance, its tangent of height, hang, by (1 depth, 2 name, 3 both), name under it, name past it, cells of the gap"""
-+    n = 0; C, K = F.shape; ce, se = np.cos(els), np.sin(els); r = np.zeros(K); cnt = np.zeros(8); u = np.zeros(8)
++    n = 0; C, K = F.shape; ce, se = np.cos(els), np.sin(els); r = np.zeros(K); cnt = np.zeros(8); u = np.zeros(8); under = np.zeros(64)
 +    for c in range(C):
 +        for k in range(K):
 +            r[k] = F[c, k] * ce[k] if F[c, k] > 0 else F[c, k]
@@ -261,10 +262,11 @@ index 00000000..93f6c575
 +                continue
 +            if bm <= cnt[1]:
 +                o = 1 if cnt[1] > 0 else 0
-+            hang = 0.
++            m = 0                                                # (the middle of what is told from 6 in to 5 ft under it: one cell's noise makes a flat wall hang)
 +            for q in range(max(0, k - 60), k - 1):
-+                if r[q] > 0 and L[c, q] <= 1 and F[c, q] * se[q] > F[c, k] * se[k] - 1.6 and r[q] < rho + 1.5:
-+                    hang = max(hang, r[q] - rho)
++                if r[q] > 0 and L[c, q] <= 1 and -1.6 < F[c, q] * se[q] - F[c, k] * se[k] < -.15 and r[q] < rho + 1.5:
++                    under[m] = r[q] - rho; m += 1
++            hang = max(0., np.sort(under[:m])[m // 2]) if m >= 2 else 0.
 +            v = out[n]; v[0] = c; v[1] = k; v[2] = rho; v[3] = se[k] / ce[k]; v[4] = hang; v[5] = past + 2 * told; v[6] = un; v[7] = o; v[8] = first if past else fst; n += 1
 +            if n >= len(out):
 +                return n
@@ -272,14 +274,14 @@ index 00000000..93f6c575
 +
 +
 +def edges_of(G, ground, lo=LO, hi=HI, cams=None):
-+    """-> an edge point a row (P_, X_ ..), and at how many no ground was known, so that the camera's own stood in"""
-+    O, lost = [], 0; buf = np.zeros((20000, 9))
++    """-> an edge point a row (P_, X_ ..), and at how many no ground was known there: the camera's own stood in | none there either, so they are left out"""
++    O, lost = [], np.zeros(2, int); buf = np.zeros((20000, 9))
 +    for i, p in enumerate(G):
 +        r = buf[:_steps(p["f"], p["l"], p["els"], buf)]; C = p["C"] if cams is None else cams[i]
 +        if not len(r):
 +            continue
 +        c, k = r[:, 0].astype(int), r[:, 1].astype(int); a = p["az"][c]; de = p["els"][1] - p["els"][0]; X = np.c_[C[0] + r[:, 2] * np.sin(a), C[1] + r[:, 2] * np.cos(a), C[2] + r[:, 2] * np.tan(p["els"][k] + .5 * r[:, 8] * de)]      # (halfway to where the farther, or the other name, begins)
-+        g = ground(X[:, :2]); no = ~np.isfinite(g); g[no] = ground(C[None, :2])[0] if no.any() else 0; y = X[:, 2] - g; ok = (y >= lo) & (y <= hi); lost += int((no & (ok | ~np.isfinite(y))).sum()); O.append(np.c_[np.full(len(r), i), X, r[:, 2], r[:, 4:8], c, k][ok])
++        g = ground(X[:, :2]); no = ~np.isfinite(g); g[no] = ground(C[None, :2])[0] if no.any() else 0; y = X[:, 2] - g; ok = (y >= lo) & (y <= hi); lost += [(no & ok).sum(), (~np.isfinite(y)).sum()]; O.append(np.c_[np.full(len(r), i), X, r[:, 2], r[:, 4:8], c, k][ok])
 +    return (np.concatenate(O) if O else np.zeros((0, 11))), lost
 +
 +
@@ -383,7 +385,7 @@ index 00000000..93f6c575
 +    return out
 +
 +
-+def lines(E, cam, ask, both=True, most=80, bad=20, tries=4000):
++def lines(E, cam, ask, both=True, most=80, bad=150, tries=4000):
 +    """The line most photos agree on, then the next: first of those that begin on points named building, then of the rest (limbs would use the tries up before the house is reached). -> [dict(a, d, feet, rows)], and whether a cap was reached"""
 +    if not len(E):
 +        return [], False
@@ -443,6 +445,22 @@ index 00000000..93f6c575
 +def searched(G, ground, ask, lo=LO, hi=HI, cams=None, both=True):
 +    """Steps 4 to 6 on one part of a walk -> edge points, lines, a cap reached, points whose ground was the camera's"""
 +    cam = np.array([p["C"] for p in G]) if cams is None else cams; t = np.array([p["t"] for p in G]); E, lost = edges_of(G, ground, lo, hi, cams); X, cap = lines(E, cam, ask, both); return E, [told_of(x, E, cam, t, ask) for x in X], cap, lost
++
++
++def by_chance(H, ground, ask, w):
++    """One walk's nulls by the same steps -> the lines of each draw of its photos moved by themselves up to 6 ft, the lines 2 to 5.5 ft up, and in how many of the searches a cap was reached"""
++    rng = np.random.default_rng(w + 7); q = [searched(H, ground, ask, cams=ask.cam + np.c_[rng.uniform(-6, 6, (len(H), 2)) * FT, np.zeros(len(H))], both=False) for _ in range(DRAWS)] + [searched(H, ground, ask, 2 * FT, 5.5 * FT, both=False)]
++    return [x[1] for x in q[:-1]], q[-1][1], sum(x[2] for x in q)
++
++
++def alone(X):
++    """Ft of roof edge in one search of one walk, each foot once"""
++    F, _ = footing([(0, True, X)]); return int(once(F, F["roof"]).sum())
++
++
++def beside(X, null):
++    """A walk by itself -> its roof edge, the moved null (the mean of the draws), the low one, ft: held against each other walk by walk and then added up, for chance lines fall in other places in every walk and true ones on one another"""
++    return np.array([alone(X), np.mean([alone(x) for x in null[0]]), alone(null[1])])
 +
 +
 +def footing(parts):
@@ -526,7 +544,7 @@ index 00000000..93f6c575
 +    for i, p in enumerate(G):
 +        k = E[:, P_] == i; m = len(p["az"]); code, top, rho = np.zeros(m, np.int64), np.zeros(m, np.int64), np.zeros(m); _why(p["f"], p["l"], p["els"], E[k, COL].astype(np.int64), E[k, K_].astype(np.int64), code, top, rho); c = np.flatnonzero(rho > 0); X = np.c_[p["C"][0] + rho[c] * np.sin(p["az"][c]), p["C"][1] + rho[c] * np.cos(p["az"][c]), p["C"][2] + rho[c] * np.tan(p["els"][top[c]])]
 +        if len(c):
-+            g = ground(X[:, :2]); g = np.where(np.isfinite(g), g, ground(p["C"][None, :2])[0]); code[c[(X[:, 2] - g < LO) & (code[c] != 2)]] = 5
++            g = ground(X[:, :2]); g = np.where(np.isfinite(g), g, ground(p["C"][None, :2])[0]); code[c[(X[:, 2] - g < LO) & (code[c] != 2)]] = 5; code[c[~np.isfinite(g)]] = 14
 +        n += np.bincount(code, minlength=len(WHY)); q = code > 5; rows += [(i, int(code[a]), p["az"][a], p["els"][top[a]]) for a in np.flatnonzero(q)]
 +    n[0] = 0; return n, rows
 +
@@ -580,15 +598,15 @@ index 00000000..93f6c575
 +
 +
 +def rule(r, first=False, alone=False):
-+    """6.84 (5): no number of it moves. r: photos, columns, roof, all (flush and unlaid ones in), moved, low, could, again, again_moved, out, high (50 / 80%, in, or None), twin (gutters, ft, place, height at 50%, in, or None) -> the word, and why"""
++    """6.84 (5): no number of it moves. r: photos, columns, roof, all (flush, unlaid and wall-over ones in), own, moved, low (each walk by itself, added up), could, again, again_moved, out, high (50 / 80%, in, or None), twin (gutters, ft, place, height at 50%, in, or None) -> the word, and why"""
 +    if r["photos"] < (100 if alone else 300) or r["columns"] < 2000:
 +        return "NOT TOLD", ["too few looks: under " + ("100" if alone else "300") + " photos asked, or 2,000 columns that could have told an edge"]
 +    if r["all"] < 15:
-+        return "STOP", ["under 15 ft of edge, flush ones counted in, where enough was asked"]
-+    if r["roof"] >= 15 and max(r["moved"], r["low"]) >= r["roof"] * 2 / 3:
-+        return "STOP", ["the moved photos, or the search low down, find two thirds of it"]
++        return "STOP", ["under 15 ft of edge, flush ones and those under a wall counted in, where enough was asked"]
++    if r["roof"] >= 15 and r["moved"] >= r["own"] * 2 / 3:
++        return "STOP", ["the moved photos find two thirds of it"]
 +    seen, place = [], []
-+    seen += ["under 40 ft"] * int(r["roof"] < 40) + ["a null over a third of it"] * int(max(r["moved"], r["low"]) > r["roof"] / 3); bars = ((12, 20), (10, 15)) if first else ((8, 14), (6, 12))
++    seen += ["under 40 ft"] * int(r["roof"] < 40) + ["the moved photos find over a third of it"] * int(r["moved"] > r["own"] / 3) + ["low down over a third of it: chance, or real things that overhang there (a deck's rim)"] * int(r["low"] > r["own"] / 3); bars = ((12, 20), (10, 15)) if first else ((8, 14), (6, 12))
 +    if r["could"] < 20:
 +        place.append("another walk could tell under 20 ft of it")
 +    else:
@@ -636,7 +654,7 @@ index 00000000..93f6c575
 +    if stands:
 +        assert stands in ids, "the walk asked by name is not among the walks"; EV.STANDS.add(stands); cut("THE WORD BELOW IS ONE WALK'S, stands=, where the reference has it; the others only bear it out.")
 +    got = ED.held(made, [(raw, photos) for raw, photos, _ in walks], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None); mine = [stands is None or i == stands for i in ids]
-+    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, null, void, O = [], {"moved": [], "low": []}, [], []; E_, asks, cams = {}, {}, {}; N, fun = np.zeros(len(WHY), int), np.zeros(8); asked = lost = 0; smooth = []; cap = False
++    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, nul, void, O = [], {}, [], []; E_, asks, cams = {}, {}, {}; N, fun = np.zeros(len(WHY), int), np.zeros(8); asked = 0; lost = np.zeros(2, int); smooth = []; cap = False; caps = 0
 +    for w, (raw, photos, grids) in enumerate(walks):
 +        G, s = read(raw, photos, grids, up.get(raw) or 0.)
 +        if not G:
@@ -647,6 +665,8 @@ index 00000000..93f6c575
 +
 +        def ground(q, a=a, b=b):                  # (the walk's own ground; where it saw none, the other walks' on the same zero; nan: nobody's)
 +            v = a(q) if a else np.full(len(q), np.nan); return np.where(np.isfinite(v), v, b(q)) if b and not np.isfinite(v).all() else v
++        if a is None and not np.isfinite(ground(np.array([p["C"][:2] for p in G]))).any():
++            void.append(ids[w]); cut(f"  walk {ids[w]}: VOID, not asked: no ground of its own, and no other walk's under it."); continue
 +        cut(f"{clock()} walk {ids[w]}: {s}" + ("" if up.get(raw) is not None else "; its heights could not be set on the others'") + ".")
 +        for smo, laid in ((False, True), (False, False), (True, True), (True, False)):      # (a walk's part that was not laid stands elsewhere: searched by itself)
 +            H = [p for p in G if p["laid"] == laid and p["smooth"] == smo]
@@ -659,27 +679,29 @@ index 00000000..93f6c575
 +            if laid:
 +                E_[w], asks[w], cams[w] = E, ask, cam
 +            if mine[w]:
-+                asked += len(H); N += n; fun += funnel(E, X, cam, ask); rng = np.random.default_rng(w + 7); mv = cam + np.c_[rng.uniform(-6, 6, (len(cam), 2)) * FT, np.zeros(len(cam))]; null["moved"].append((w, laid, searched(H, ground, ask, cams=mv, both=False)[1])); null["low"].append((w, laid, searched(H, ground, ask, 2 * FT, 5.5 * FT, both=False)[1]))
++                asked += len(H); N += n; fun += funnel(E, X, cam, ask)
++                if laid:                          # (of what is counted, and no more)
++                    q = by_chance(H, ground, ask, w); nul[w] = beside(X, q); caps += q[2]
 +            O.append((w, H, E, X, tops))
++    S = footing(smooth)[0]; S = int(once(S, S["word"] == 1).sum())
 +    if not any(mine[w] for w, *_ in parts):
-+        json.dump(dict(v=1, word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No photo of what is asked could be read; nothing is said of the depth."); return "VOID"
-+    F, L = footing(parts); my = np.array([mine[w] for w in F["walk"]], bool); laid = F["laid"] & my; one = once(F, F["roof"] & laid); far = once(F, (F["roof"] | F["flush"]) & my); nl = {}
-+    for k, p in null.items():
-+        f, _ = footing(p); nl[k] = int(once(f, f["roof"] & f["laid"]).sum())      # (as the count it is held against)
-+    words = {v: int(once(F, my & (F["word"] == k)).sum()) for k, v in NAMES.items() if k != 1}; bare = lambda k: int(once(F, F[k] & my).sum()); S = footing(smooth)[0]; S = int(once(S, S["word"] == 1).sum()); by = lambda k, d: ", ".join(f"{v} {n}" for q, v in d.items() if (n := int((one & (k == q)).sum()))) or "none"  # noqa: E731
++        json.dump(dict(v=1, word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No photo of what is asked could be read; nothing is said of the depth." + (f" (Photos that hold the smoothed depth for the raw were: {S} ft of building's edge in them, in no count, for that depth puts an edge a foot too far in.)" if smooth else "")); return "VOID"
++    F, L = footing(parts); my = np.array([mine[w] for w in F["walk"]], bool); laid = F["laid"] & my; one = once(F, F["roof"] & laid); far = once(F, (F["word"] == 1) & my); own_, moved, low = np.sum(list(nul.values()), 0) if nul else (0, 0., 0)
++    keep(out, dict(v=1, word="NOT JUDGED: the run ended before its word", void=void, walks=ids), F, L, one, O)      # (what was found outlives a judge that fails)
++    words = {v: int(once(F, my & (F["word"] == k)).sum()) for k, v in NAMES.items() if k != 1}; bare = lambda k: int(once(F, F[k] & my).sum()); by = lambda k, d: ", ".join(f"{v} {n}" for q, v in d.items() if (n := int((one & (k == q)).sum()))) or "none"  # noqa: E731
 +    cut(f"{clock()} EDGES FOUND, ft, each foot once. ROOF EDGE (named building, hangs, no wall standing on over it): {one.sum()}" + (f", and {int(once(F, F['roof'] & my & ~F['laid']).sum())} by photos not laid on the others, or of a walk with no height" if (my & ~F["laid"]).any() else "") + f". TOLD APART: flush, a wall's top or an eave whose underside gave no depth {bare('flush')}; a wall stands on over it (window glass, or a roof before a higher wall) {bare('deep')}; lines named otherwise: " + (", ".join(f"{k} {v}" for k, v in words.items() if v) or "none") + f". By the photos holding the smoothed depth, in no count: {S}." + (" A CAP ON LINES WAS REACHED: there may be more." if cap else ""))
 +    if one.any():
 +        g = F["z"][one] - (every(F["Q"][one]) if every else np.nan); tall = " / ".join(f"{v / FT:.0f}" for v in np.percentile(g[np.isfinite(g)], (20, 50, 80))) + " ft (20 / 50 / 80%)" if np.isfinite(g).any() else "not known"
-+        Y = [L[i][2] for i in np.unique(F["wall"][one])]; q = np.array([x["by_far"] for x in Y if x["by_far"] is not None]).reshape(-1, 2) / IN; cut(f"OF THE ROOF EDGE, ft: past it {by(F['past'], {**NAMES, 1: 'building (its own roof or one behind)'})}; sloping over 1 in 6 (a rake) {int((one & (np.abs(F['slope']) > 1 / 6)).sum())}; over the walks' ground {tall}; held by two spells or more {int((one & (F['spells'] > 1)).sum())}; by walk " + ", ".join(str(int((one & (F["walk"] == w)).sum())) for w in range(len(walks)) if mine[w]) + f". Its lines' photos {np.percentile([len(x['photos']) for x in Y], (20, 50, 80)).round().astype(int).tolist()} (20 / 50 / 80%); doubt {two([x['doubt'][0] / IN for x in Y])} in out, {two([x['doubt'][1] / IN for x in Y])} high (50 / 80%).")
++        Y = [L[i][2] for i in np.unique(F["wall"][one])]; q = np.array([x["by_far"] for x in Y if x["by_far"] is not None]).reshape(-1, 2) / IN; cut(f"OF THE ROOF EDGE, ft: past it {by(F['past'], {**NAMES, 1: 'building (its own roof or one behind)'})}; sloping over 1 in 6 (a rake) {int((one & (np.abs(F['slope']) > 1 / 6)).sum())}; over the walks' ground {tall}; held by two spells or more {int((one & (F['spells'] > 1)).sum())}. Its lines' photos {np.percentile([len(x['photos']) for x in Y], (20, 50, 80)).round().astype(int).tolist()} (20 / 50 / 80%); doubt {two([x['doubt'][0] / IN for x in Y])} in out, {two([x['doubt'][1] / IN for x in Y])} high (50 / 80%).")
 +        cut("NEAR AND FAR LOOKS AT THE SAME LINE (under 13 ft less 13 to 26 ft): " + (f"out {np.median(q[:, 0]):+.1f} in the middle, {two(q[:, 0])} (50 / 80%); high {np.median(q[:, 1]):+.1f}, {two(q[:, 1])}; {len(q)} lines. An error that grows with distance shows here; one all photos share does not." if len(q) else "no line has both."))
-+    z = np.concatenate([q[2] for q in O]); b = z[z[:, UND] == 1]; cut(f"EDGE POINTS NAMED BUILDING, all walks: {len(b):,}; standing by the depth's jump {pc((b[:, BY] == 1).sum(), len(b))}, by the turn of the name {pc((b[:, BY] == 2).sum(), len(b))}, by both {pc((b[:, BY] == 3).sum(), len(b))}. At {lost:,} edge points nobody saw the ground: the ground at the camera stood in.")
++    z = np.concatenate([q[2] for q in O]); b = z[z[:, UND] == 1]; cut(f"EDGE POINTS NAMED BUILDING, all walks: {len(b):,}; standing by the depth's jump {pc((b[:, BY] == 1).sum(), len(b))}, by the turn of the name {pc((b[:, BY] == 2).sum(), len(b))}, by both {pc((b[:, BY] == 3).sum(), len(b))}. At {lost[0]:,} edge points nobody saw the ground: the ground at the camera stood in; {lost[1]:,} more had none there either and are left out.")
 +    cut(f"THE FUNNEL: of {fun[0]:,.0f} edge points named building, {pc(fun[1], fun[0])} are in a line that stands. The rest: " + ", ".join(f"{k} {pc(v, fun[0])}" for k, v in zip(("under 4 photos", "all from one place", "most look through it", "most see it go on up", "most have their edge elsewhere", "not three feet in a row, or beside a line"), fun[2:])) + ".")
-+    e = N[2:].sum(); cols = int(N[ASKED].sum()); cut(f"WHY NOT. {e:,} columns whose building ends in the picture by name: " + ", ".join(f"{WHY[i]} {pc(N[i], e)}" for i in range(2, len(WHY)) if N[i]) + f". {cols:,} of them could have told an edge (the building told within 26 ft in the column, high enough). Beside them {N[1]:,} where the building runs out of the picture.")
-+    cut(f"THE NULLS, by the same steps and count, laid photos: each photo moved by itself up to 6 ft {nl['moved']} ft; the same search 2 to 5.5 ft up {nl['low']} ft. They say `not by chance`, not `no false edge`.")
-+    n, off = again(F, one, asks, cams, E_, first); r = dict(photos=asked, columns=cols, roof=int(one.sum()), all=int(far.sum()), moved=nl["moved"], low=nl["low"], could=n["could"], again=n["again"], again_moved=n["moved"], out=None, high=None, twin=None)
++    e = N[2:].sum(); cols = int(N[ASKED].sum()); cut(f"WHY NOT. {e:,} columns whose building ends in the picture by name: " + ", ".join(f"{WHY[i]} {pc(N[i], e)}" for i in range(2, len(WHY)) if N[i]) + f". {cols:,} of them could have told an edge (the building told within 26 ft in the column, high enough over a ground that is known). Beside them {N[1]:,} where the building runs out of the picture.")
++    cut(f"THE NULLS, by the same steps, laid photos, each walk by itself: its roof edge / each photo moved by itself up to 6 ft, the mean of {DRAWS} draws / the search 2 to 5.5 ft up, ft: " + (", ".join(" / ".join(f"{v:.0f}" for v in nul[w]) for w in nul) or "none") + f"; added up {own_:.0f} / {moved:.0f} / {low:.0f}: moved {pc(moved, own_)}, low {pc(low, own_)} (chance, or real things that overhang low down, a deck's rim)." + (f" A CAP ON LINES WAS REACHED in {caps} of the {len(nul) * (DRAWS + 1)} searches: the nulls may be larger." if caps else " No cap was reached.") + " They say `not by chance`, not `no false edge`.")
++    n, off = again(F, one, asks, cams, E_, first); r = dict(photos=asked, columns=cols, roof=int(one.sum()), all=int(far.sum()), own=float(own_), moved=float(moved), low=float(low), could=n["could"], again=n["again"], again_moved=n["moved"], out=None, high=None, twin=None)
 +    if len(off):
 +        r["out"], r["high"] = ([float(v) for v in np.percentile(np.abs(off[:, k]) / IN, (50, 80))] for k in (0, 1))
-+    cut(f"ANOTHER LAID WALK could tell {n['could']} ft of it and found {n['again']} again (moved 4.5 and 6 ft: {n['moved']:.1f}); its nearest line within 3 ft, at {len(off)} ft, is {two(off[:, 0], 1 / IN)} in off out, {two(off[:, 1], 1 / IN)} high (50 / 80%). Asked the loose way (any photos with depth near the place): {n['again_old']} of {n['could_old']}.")
++    cut(f"ANOTHER LAID WALK could tell {n['could']} ft of it and found {n['again']} again (moved 4.5 and 6 ft: {n['moved']:.1f}); its nearest line within 3 ft, at {len(off)} ft, is {two(off[:, 0], 1 / IN)} in off out, {two(off[:, 1], 1 / IN)} high (50 / 80%){f', the nearest of up to {len(E_) - 1} walks, which flatters a lot with many' if len(E_) > 2 else ''}. Asked the loose way (any photos with depth near the place): {n['again_old']} of {n['could_old']}.")
 +    zero = np.zeros(len(F["Q"]))
 +    if W is not None:
 +        on = EV.once(W, W["word"] == 1); q = F["Q"][one][None] - W["Q"][on][:, None] if on.any() else np.zeros((0, 0, 2)); a, o = (np.abs((q * W[k][on][:, None]).sum(-1)) if k == "T" else (q * W[k][on][:, None]).sum(-1) for k in "TN"); hit = (a < .75 * FT) & (o > -.5 * FT) & (o < 3.6 * FT); up_ = [float(np.min(np.abs(F["z"][one][h] - t))) * np.sign((F["z"][one][h] - t)[np.argmin(np.abs(F["z"][one][h] - t))]) / FT for h, t in zip(hit, W["top"][on]) if h.any()]
@@ -692,7 +714,7 @@ index 00000000..93f6c575
 +        q = TE.read_grid(roofs[0]); a, b = np.meshgrid(q["east"][::4], q["north"][::4]); o = lidar(a.ravel(), b.ravel()) - q["ground"][::4, ::4].ravel() if lidar else np.zeros(0); c = ED.beside_roof(F, one, zero, F["z"], EV.roof_at(*roofs)); ok = np.isfinite(o).sum() >= 50 and abs(np.nanmedian(o)) < .3
 +        cut(f"THE LIDAR'S ROOF EDGE, a loose check, its own 4 in and 1 m squares beside it: none within 5 ft at {c['none']} of {one.sum()} ft; else the roof edge found lies " + (" / ".join(f"{v:.0f}" for v in c["out"]) if c["out"] else "-") + " in off it out" + (", " + " / ".join(f"{v:.0f}" for v in c["high"]) + " high" if c["high"] and ok else ", heights not from one zero" if not ok else "") + " (50 / 80%). In no rule.")
 +    word, tail = rule(r, first, bool(stands)); say("--------------------------------------------------------------")
-+    cut(f"THE RULE, {'this walk alone' if stands else 'the first lot' if first else 'the second lot'}: {word}" + (f" ({'; '.join(tail)})" if tail else "") + f". Roof edge {r['roof']} ft, moved {r['moved']}, low {r['low']}; found again {r['again']} of {r['could']}; {asked:,} photos asked, {cols:,} columns; {len(walks) - len(void)} walks asked, {len(void)} VOID" + (f" ({', '.join(void)})" if void else "") + "." + (" It closes this depth for what WHY NOT names, not the AR; and nothing is closed before all three runs are read." if word == "STOP" else ""))
++    cut(f"THE RULE, {'this walk alone' if stands else 'the first lot' if first else 'the second lot'}: {word}" + (f" ({'; '.join(tail)})" if tail else "") + f". Roof edge {r['roof']} ft; the walks' own added up {own_:.0f}, moved {moved:.0f}, low {low:.0f}; found again {r['again']} of {r['could']}; {asked:,} photos asked, {cols:,} columns; {len(walks) - len(void)} walks asked, {len(void)} VOID" + (f" ({', '.join(void)})" if void else "") + "." + (" It closes this depth for what WHY NOT names, not the AR; and nothing is closed before all three runs are read." if word == "STOP" else ""))
 +    keep(out, dict(v=1, word=word, why=tail, numbers=r, void=void, walks=ids), F, L, one, O); cut(f"{clock()} done."); return word
 +
 +
@@ -712,7 +734,7 @@ index 00000000..93f6c575
 +        for i, p in enumerate(H):
 +            k = E[:, P_] == i; e = [[*r4(q), int(n), int(r[UND]), round(float(r[HNG]) / IN), int(r[BY])] for q, n, r in zip(uv(p, E[k][:, X_]), of[k], E[k])]; ends = [[n, *r4(uv(p, L[n][2]["P"][[0, -1]]).ravel())] for n in told[i]]; d = [(c, p["C"] + [math.sin(a) * math.cos(v), math.cos(a) * math.cos(v), math.sin(v)]) for c, a, v in bare[i]]
 +            J.append(dict(walk=w, photo=p["name"], laid=p["laid"], edge=e, lines=ends, bare=[[*r4(uv(p, x[None])[0]), c] for c, x in d if c != 2]))
-+    json.dump(dict(head, names=NAMES, reasons=WHY, lines=[dict(walk=int(w), laid=bool(l), name=x["name"], hangs=x["hang"] >= HANG, hang_in=round(x["hang"] / IN, 1), past=x["past"], photos=len(x["photos"]), spells=x["spells"], doubt_in=(x["doubt"] / IN).round(1).tolist(), slope=round(x["slope"], 3), ends=x["P"][[0, -1]].round(3).tolist(), n=x["n"][:2].round(4).tolist(), feet=[dict(roof=bool(F["roof"][i]), counted=bool(one[i]), wall_on=bool(F["on"][i])) for i in np.flatnonzero(F["wall"] == n)]) for n, (w, l, x) in enumerate(L)], photos=J), open(out, "w"), default=lambda v: v.item())
++    json.dump(dict(head, names=NAMES, reasons=WHY, lines=[dict(walk=int(w), laid=bool(l), name=x["name"], hangs=x["hang"] >= HANG, hang_in=round(x["hang"] / IN, 1), past=x["past"], photos=len(x["photos"]), spells=x["spells"], doubt_in=(x["doubt"] / IN).round(1).tolist(), slope=round(x["slope"], 3), ends=x["P"][[0, -1]].round(3).tolist(), n=x["n"][:2].round(4).tolist(), feet=[dict(roof=bool(F["roof"][i]), counted=bool(one[i]), wall_on=bool(F["on"][i])) for i in np.flatnonzero(F["wall"] == n)]) for n, (w, l, x) in enumerate(L)], photos=J), open(out + ".part", "w"), default=lambda v: v.item()); os.replace(out + ".part", out)
 +
 +
 +# ---------------------------------------------------------------- the self-test: made-up houses (the design's yards)
@@ -783,8 +805,8 @@ index 00000000..93f6c575
 +WORST = dict(holes=.6, smear=1, bare=.6, wrong=.2, lab_off=2., pose=3.)
 +
 +
-+def walked(Y, seed, n=260, holes=.35, smear=0, bare=0., wrong=.08, lab_off=1.2, pose=1., bleed=0, handed=False, k0=0, tour=1.6):
-+    """A walk round it, a photo a second, what raw depth and a labeller do to each. holes: share of cells missing; bare: of plain trim; bleed: cells near depth runs into the sky -> [photo]"""
++def walked(Y, seed, n=260, holes=.35, smear=0, bare=0., wrong=.08, lab_off=1.2, pose=1., bleed=0, handed=False, k0=0, tour=1.6, rough=0.):
++    """A walk round it, a photo a second, what raw depth and a labeller do to each. holes: share of cells missing; bare: of plain trim; bleed: cells near depth runs into the sky; rough: more noise beside the 1.2% -> [photo]"""
 +    from scipy.ndimage import gaussian_filter as gf, minimum_filter
 +    g = np.random.default_rng(seed); G = []; dr = np.zeros(3); s = g.uniform(0, 1); blob = lambda k: gf(g.standard_normal((NY, NX)), k)  # noqa: E731
 +    for i in range(n):
@@ -796,6 +818,8 @@ index 00000000..93f6c575
 +        q = blob(2.); m = blob(1.8); z = z * (1 + .012 * q / q.std()); F = np.where((z < 20) & (m > np.quantile(m, holes)), z, 0); m = blob(3.); F = np.where(np.isin(kd, (2, 3)) & (m < np.quantile(m, bare)), 0, F) if bare else F
 +        if handed:                               # the smoothed depth in the raw one's place: no holes, every step a ramp
 +            q = blob(3.); F = np.exp(gf(np.log(np.where(z0 > 60, 18., np.minimum(z0, 25.))), 2.5)) * (1 + .015 * q / q.std())
++        if rough:
++            q = gf(np.random.default_rng([seed, i]).standard_normal((NY, NX)), 2.); F = F * (1 + rough * q / q.std())
 +        a, b = blob(4.), blob(4.); a, b = a * lab_off / a.std(), b * lab_off / b.std(); jj, ii = np.meshgrid(np.arange(NY), np.arange(NX), indexing="ij"); L = l[np.clip(np.round(jj + a), 0, NY - 1).astype(int), np.clip(np.round(ii + b), 0, NX - 1).astype(int)].copy(); m = blob(6.); L[m > np.quantile(m, 1 - wrong)] = g.choice([0, B, P, SKY])
 +        dr = .97 * dr + g.normal(0, pose * .25 * IN, 3); G.append(photo(C + dr, R, LENS, PW, PH, F.astype(np.float32), L, float(i + k0), f"key-{i:04d}.jpg")); G[-1].update(F=F, L=L)
 +    return G
@@ -812,7 +836,7 @@ index 00000000..93f6c575
 +def one_yard(seed, nulls=False, second=False, stor=1, what="house", glass=False, pitch=None, shift=(4., -3., 2.), **kw):
 +    flat = lambda q: np.zeros(len(q)); Y = yard(seed, stor, what, glass, pitch=pitch); G = walked(Y, seed + 100, **kw); ask = Asker(G); E, X, _, _ = searched(G, flat, ask); O, V = judged(Y, X); n, _ = why(G, E, flat); O.update(true=sum(np.linalg.norm(b - a) / FT for a, b, *_ in Y["E"]), why=n, columns=int(n[ASKED].sum()))  # noqa: E731
 +    if nulls:
-+        g = np.random.default_rng(seed + 7); mv = ask.cam + np.c_[g.uniform(-6, 6, (len(G), 2)) * FT, np.zeros(len(G))]; O["moved"], O["low"] = (int(footing([(0, True, q)])[0]["roof"].sum()) for q in (searched(G, flat, ask, cams=mv, both=False)[1], searched(G, flat, ask, 2 * FT, 5.5 * FT, both=False)[1]))
++        q = by_chance(G, flat, ask, seed); O["own"], O["moved"], O["low"] = beside(X, q); O["draws"] = [alone(x) for x in q[0]]; O["caps"] = q[2]
 +    if second:                                   # another walk of it, laid some 5 in and half a degree off
 +        H = walked(Y, seed + 500, **kw); a = math.radians(.5); Z = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.]])
 +        for p in H:
@@ -821,10 +845,22 @@ index 00000000..93f6c575
 +    return O, V
 +
 +
++def several(seed, walks, what="house", **kw):
++    """Walks of one house, each laid some 4 in and a third of a degree off, through the steps, the nulls and the count `run` has -> the numbers the rule reads, and each walk's roof edge / moved / low"""
++    flat = lambda q: np.zeros(len(q)); Y = yard(seed, what=what); g = np.random.default_rng(9); P, N, E, asks, cams, cols, photos, caps = [], [], {}, {}, {}, 0, 0, 0  # noqa: E731
++    for w in range(walks):
++        G = walked(Y, seed + 100 + 37 * w, **kw); a = math.radians(g.normal(0, .35)); Z = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.]]); d = np.r_[g.normal(0, 3.5, 2), g.normal(0, 2)] * IN
++        for p in G:
++            p["C"] = Z @ p["C"] + d; p["R"] = Z @ p["R"]; p["az"] = p["az"] - a
++        ask = Asker(G); e, X, _, _ = searched(G, flat, ask); q = by_chance(G, flat, ask, w); P.append((w, True, X)); N.append(beside(X, q)); caps += q[2]; E[w], asks[w], cams[w] = e, ask, ask.cam; cols += int(why(G, e, flat)[0][ASKED].sum()); photos += len(G)
++    F, _ = footing(P); one = once(F, F["roof"]); n, off = again(F, one, asks, cams, E, False); q = lambda k: [float(v) for v in np.percentile(np.abs(off[:, k]) / IN, (50, 80))] if len(off) else None; s = np.sum(N, 0)  # noqa: E731
++    return dict(photos=photos, columns=cols, roof=int(one.sum()), all=int(once(F, F["word"] == 1).sum()), own=s[0], moved=s[1], low=s[2], could=n["could"], again=int(n["again"]), again_moved=float(n["moved"]), out=q(0), high=q(1), twin=None), N, caps
++
++
 +def table(say=say, a=0, b=99):
-+    for name, kw in (("a third of the cells missing", dict(nulls=True, second=True)), ("8 in 10 missing", dict(holes=.8)), ("WORST: 6 in 10 missing, smeared, 6 in 10 of the trim bare, a fifth misnamed, photos 3 in out", dict(WORST, nulls=True, second=True)), ("WORST, 8 in 10 missing", dict(WORST, holes=.8)), ("WORST, two storeys", dict(WORST, stor=2)), ("two storeys, window glass 5 ft too deep", dict(stor=2, glass=True, nulls=True)), ("a roof of 12 in 12, nothing behind it", dict(pitch=1.)), ("near depth bleeds 3 cells into the sky", dict(bleed=3)), ("trim that never has depth", dict(bare=1.)), ("the smoothed depth handed over", dict(handed=True)), ("no house, WORST", dict(WORST, what="none")))[int(a):int(b)]:
++    for name, kw in (("a third of the cells missing", dict(nulls=True, second=True)), ("8 in 10 missing", dict(holes=.8)), ("WORST: 6 in 10 missing, smeared, 6 in 10 of the trim bare, a fifth misnamed, photos 3 in out", dict(WORST, nulls=True, second=True)), ("WORST, 8 in 10 missing", dict(WORST, holes=.8)), ("WORST, two storeys", dict(WORST, stor=2)), ("two storeys, window glass 5 ft too deep", dict(stor=2, glass=True, nulls=True)), ("a roof of 12 in 12, nothing behind it", dict(pitch=1.)), ("near depth bleeds 3 cells into the sky", dict(bleed=3)), ("trim that never has depth", dict(bare=1.)), ("the same, 2% more noise", dict(bare=1., rough=.02)), ("a third missing, 2% more noise", dict(rough=.02)), ("walls with a flat top, nothing hangs, 2% more noise", dict(what="box", rough=.02)), ("the smoothed depth handed over", dict(handed=True)), ("no house, WORST", dict(WORST, what="none")))[int(a):int(b)]:
 +        t0 = time.time(); R = [one_yard(s, **kw) for s in (5, 6, 7)]; V = np.concatenate([v for _, v in R]); m = lambda k: f"{np.mean([o[k] for o, _ in R]):.0f}"; w = sum(o["why"] for o, _ in R); e = w[2:].sum()  # noqa: E731
-+        say(f"  {name}: true {m('true')} ft; roof edge {m('roof')} right (rakes {m('rake')}), {m('wrong')} wrong; off out {two(V[:, 0])} (middle {np.median(V[:, 0]) if len(V) else 0:+.1f}), high {two(V[:, 1])} ({np.median(V[:, 1]) if len(V) else 0:+.1f}) in; flush {m('flush')}, wall on over it {m('deep')} ({m('deep_wrong')} wrong), other names {m('other')}" + (f"; moved {m('moved')}, low {m('low')}" if "moved" in R[0][0] else "") + "".join(f"; again {o['again']['again']} of {o['again']['could']} (moved {o['again']['moved']:.0f}; the loose way {o['again']['again_old']} of {o['again']['could_old']})" for o, _ in R if "again" in o))
++        say(f"  {name}: true {m('true')} ft; roof edge {m('roof')} right (rakes {m('rake')}), {m('wrong')} wrong; off out {two(V[:, 0])} (middle {np.median(V[:, 0]) if len(V) else 0:+.1f}), high {two(V[:, 1])} ({np.median(V[:, 1]) if len(V) else 0:+.1f}) in; flush {m('flush')}, wall on over it {m('deep')} ({m('deep_wrong')} wrong), other names {m('other')}" + (f"; of {m('own')} moved {m('moved')} (draws {[o['draws'] for o, _ in R]}, capped {sum(o['caps'] for o, _ in R)}), low {m('low')}" if "moved" in R[0][0] else "") + "".join(f"; again {o['again']['again']} of {o['again']['could']} (moved {o['again']['moved']:.0f}; the loose way {o['again']['again_old']} of {o['again']['could_old']})" for o, _ in R if "again" in o))
 +        say(f"     why not: " + ", ".join(f"{WHY[i]} {pc(w[i], e)}" for i in range(2, len(WHY)) if w[i]) + f"; {m('columns')} columns could have told ({time.time() - t0:.0f} s)")
 +
 +
@@ -859,6 +895,16 @@ index 00000000..93f6c575
 +    assert all(len(v) < 890 for v in s.splitlines()) and not __import__("re").search(r"key-|\d\.\d{4}|raw-", s), "a line of the log too long, or with what it may not hold"
 +    # one walk without its mended grids is VOID and the other is asked; none at all is VOID, and no STOP
 +    J, s = go(w=[(W[0][0], W[0][1], "-"), W[1]], *("--stands", "1000000000002")); assert J["void"] == ["1000000000001"] and J["word"] != "VOID" and J["numbers"]["roof"] >= 30; J, s = go(w=[(q[0], q[1], "-") for q in W]); assert J["word"] == "VOID" and "STOP" not in s
++    # a twin that says it is not to be trusted ends the run, and what was found is kept; the smoothed depth handed over in every photo is VOID, and what it held is told
++    json.dump(dict(M=M.ravel().tolist(), ok=False), open(f"{d}/twin-map.json", "w"))
++    try:
++        go("--stands", "1000000000002", "--twin", f"{d}/clean.npz", f"{d}/twin-map.json"); raise AssertionError("a twin not to be trusted was read")
++    except SystemExit:
++        J = json.load(open(f"{d}/o.json")); assert J["word"].startswith("NOT JUDGED") and len(J["lines"]) > 3 and any(q["edge"] for q in J["photos"]) and not os.path.exists(f"{d}/o.json.part")
++    for _, _, mend in W:
++        for q in __import__("glob").glob(f"{mend}/*.rdepth"):
++            c = np.fromfile(q, "<u2"); c[2 + NX * NY:][c[2 + NX * NY:] >= 200] = 255; c.tofile(q)
++    J, s = go("--stands", "1000000000002"); assert J["word"] == "VOID" and __import__("re").search(r"were: [1-9]\d* ft", s), s
 +
 +
 +def selftest(which="", *some, say=say):
@@ -866,13 +912,16 @@ index 00000000..93f6c575
 +    t0 = time.time()
 +    if which == "table":
 +        return table(say, *some)
-+    good = dict(photos=300, columns=2000, roof=40, all=40, moved=13, low=13, could=20, again=10, again_moved=3, out=(8, 14), high=(6, 12), twin=(3, 20, 12, 12))
-+    for ch, w in (({}, "GO"), (dict(photos=299), "NOT TOLD"), (dict(columns=1999), "NOT TOLD"), (dict(roof=39, all=39), "BETWEEN"), (dict(roof=0, all=14, moved=0, low=0), "STOP"), (dict(roof=0, all=15, moved=0, low=0), "BETWEEN"), (dict(moved=14), "BETWEEN"), (dict(low=27), "STOP"), (dict(roof=14, moved=14), "BETWEEN"), (dict(could=19), "BETWEEN"), (dict(again=9), "BETWEEN"), (dict(again_moved=4), "BETWEEN"), (dict(out=(8.1, 14)), "BETWEEN"), (dict(high=(20, 40), again=0), "BETWEEN"), (dict(twin=(3, 20, 13, 1)), "BETWEEN"), (dict(twin=(2, 50, 40, 1)), "GO"), (dict(twin=None), "GO")):
++    good = dict(photos=300, columns=2000, roof=40, all=40, own=60, moved=20, low=20, could=20, again=10, again_moved=3, out=(8, 14), high=(6, 12), twin=(3, 20, 12, 12))
++    for ch, w in (({}, "GO"), (dict(photos=299), "NOT TOLD"), (dict(columns=1999), "NOT TOLD"), (dict(roof=39, all=39), "BETWEEN"), (dict(roof=0, all=14, moved=0, low=0), "STOP"), (dict(roof=0, all=15, moved=0, low=0), "BETWEEN"), (dict(moved=20.1), "BETWEEN"), (dict(moved=39.9), "BETWEEN"), (dict(moved=40), "STOP"), (dict(low=20.1), "BETWEEN"), (dict(low=60), "BETWEEN"), (dict(roof=14, own=14, moved=14), "BETWEEN"), (dict(could=19), "BETWEEN"), (dict(again=9), "BETWEEN"), (dict(again_moved=4), "BETWEEN"), (dict(out=(8.1, 14)), "BETWEEN"), (dict(high=(20, 40), again=0), "BETWEEN"), (dict(twin=(3, 20, 13, 1)), "BETWEEN"), (dict(twin=(2, 50, 40, 1)), "GO"), (dict(twin=None), "GO")):
 +        assert rule(good | ch)[0] == w, (ch, rule(good | ch))
 +    assert rule(good | dict(photos=100), alone=True)[0] == "GO" and rule(good | dict(out=(12, 20), high=(10, 15)), first=True)[0] == "GO" and "place not proved" in rule(good | dict(again=0))[1][0] and rule(good | dict(twin=None))[1]
-+    A, V = one_yard(5, nulls=True); C, U = one_yard(5, **WORST); D, _ = one_yard(5, bare=1.); X, _ = one_yard(5, what="box"); Z, _ = one_yard(6, what="none", **WORST); say(f"  made-up, roof edge ft right / wrong: plain {A['roof']} / {A['wrong']} (rakes {A['rake']}, off {two(V[:, 0])} in out, {two(V[:, 1])} high, moved {A['moved']}, low {A['low']}); WORST {C['roof']} / {C['wrong']}; trim with no depth {D['roof'] + D['wrong']}, flush {D['flush']}; walls with nothing hanging {X['roof'] + X['wrong']}, flush {X['flush']}; hedges {Z['roof'] + Z['wrong']} ({time.time() - t0:.0f} s)")
++    A, V = one_yard(5, nulls=True); C, U = one_yard(5, **WORST); D, _ = one_yard(5, bare=1.); X, _ = one_yard(5, what="box", rough=.02); Z, _ = one_yard(6, what="none", **WORST); say(f"  made-up, roof edge ft right / wrong: plain {A['roof']} / {A['wrong']} (rakes {A['rake']}, off {two(V[:, 0])} in out, {two(V[:, 1])} high, moved {A['moved']:.0f}, low {A['low']:.0f}); WORST {C['roof']} / {C['wrong']}; trim with no depth {D['roof'] + D['wrong']}, flush {D['flush']}; walls with nothing hanging, 2% more noise {X['roof'] + X['wrong']}, flush {X['flush']}; hedges {Z['roof'] + Z['wrong']} ({time.time() - t0:.0f} s)")
 +    assert A["roof"] >= 60 and A["wrong"] <= .05 * A["roof"] and A["rake"] >= 10 and np.percentile(np.abs(V), 80) < 4 and A["low"] <= A["roof"] / 3 and A["moved"] <= A["roof"] / 3, A
 +    assert C["roof"] >= 15 and C["wrong"] <= .1 * C["roof"] and D["roof"] + D["wrong"] <= 5 and X["roof"] + X["wrong"] <= 5 and X["flush"] >= 15 and Z["roof"] + Z["wrong"] <= 5, (C, D, X, Z)
++    G = walked(yard(5), 105, n=60, tour=.4); nobody = lambda q: np.full(len(q), np.nan); e, x, _, l_ = searched(G, nobody, Asker(G)); n = why(G, e, nobody)[0]; assert not len(e) and not x and l_[0] == 0 and l_[1] > 100 and n[ASKED].sum() == 0 and n[14] > 100, ("a walk with no ground at all", l_, n)  # noqa: E731
++    r, N, caps = several(5, 5, n=150, tour=.95); say(f"  five walks of one house: roof edge {r['roof']} ft; by walk, its own / moved / low: " + ", ".join(" / ".join(f"{v:.0f}" for v in q) for q in N) + f"; caps {caps}; the rule: {rule(r)} ({time.time() - t0:.0f} s)")
++    assert r["roof"] > 60 and r["moved"] <= r["own"] / 3 and rule(r)[0] != "STOP", ("five walks of one house", r)
 +    with tempfile.TemporaryDirectory(prefix="under-") as d:
 +        on_files(d, say if which == "loud" else lambda s: None)
 +    say(f"eave_edges: ok ({time.time() - t0:.0f} s)")
