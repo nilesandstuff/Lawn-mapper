@@ -1,3 +1,8 @@
+# NOW (2026-12-28 05:55 UTC)
+xf1 READ, in 6.79 (pushed 144ecee4): stays off for reach alone on both lots; XFeat NOT closed; nothing running on GitHub.
+Two workflows building: wd1xd5kf2 `trueother` in wt3 (attack, then mend), wwr24lsrj `edges` in wt4 (checks, then mend). Do not start again; read when they end, review the diff, AS BUILT into 6.81 / 6.82, push (both touch scan-tune.yml and tune-measure.sh).
+trueother: the first checker's fault 1 (a like thing on PART of a lot gets through the vote, 1 -> 75 of 540) must be mended before a run; no `lay` with bytrail+trueother. Then S12 later new=bends+xfeat+trueother on both lots (lv20, lv11), then N (6.80 D).
+
 # NOW (2026-12-27 16:20 UTC)
 RUNNING: S12 match mt2 = 52135351144 (second lot, graph=lv20), then mt1 = 52135448479 (first lot, graph=lv11), pending behind it. Logs to mt2.txt, mt1.txt; waits die at 2 h: w.sh <id> again.
 Read by docs/TWIN-TUNING.md 6.78 (rule and AS BUILT); last line first, then bar 4's bracket (SIFT's own gain), bar 2's wrong ties, bar 5.
