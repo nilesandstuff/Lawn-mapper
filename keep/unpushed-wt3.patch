@@ -140,6 +140,48 @@ index 11a332bd..3ab654eb 100644
 +others. So where the two part can be seen. Neither is moved to the other, no roof is made of the lines, nothing is
 +matched against them, and the shade map's file and the fused one are what they were. The lidar's ground is read for one
 +thing, the common zero of the walks' heights. Switch: EDGES_ON in the map's update (scan-after-walk.yml), 'no'.
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index 0e1f2f0f..b059cb34 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -3020,3 +3020,37 @@ Lines as thin roofs in fuse.js, bringing the lidar's cubes in, and air under an
+ 
+ #### (16) THE ORDER OF WORK
+ 1. (14)'s three runs, read. 2. Meanwhile `live`, the keeping, S4's order with edges 'no', the drawing, the tests. 3. (8), then on. 4. The features and the water session told that a new key is in the record and what it is; nothing is asked of them. 5. Step 2 with its yards; run on the lots only when a tape or a gutter can answer row 4, or to be told BETWEEN with that known. The prototypes to port are in scratchpad roofmap/settle/ (pm.mjs, world.mjs, jj.mjs): saved with the scratch before anything else, for the machine may go.
++
++#### (17) AS BUILT, STEP 1 (2026-12-28; made-up data only, no real walk read; EDGES_ON 'no', nothing pushed to the live map by it. Three built it, a fourth checked it end to end)
++WHAT IS THERE: (3) to (8) and (10) to (12) for step 1. `eave_carry.py live` (the head of `run` is one function now, `found`, that both call; `run`'s file and log are the same to the byte, and no number of 6.84 or 6.85 moved); surfaces-keep.mjs `mergedEdges`, `--edges <tonight's pool>` and the last argument of `withBuiltAndCover`; three places and one switch in scan-after-walk.yml; scan/public/roof-edges.js (the strokes and the heights, read by the map, by the 3D page and by the tests alike); twin.js takes the part; docs/MAPS.md, SCAN-DIVERGENCES.md 12, LIDAR-GATES.md. Step 2 is not built.
++
++WHERE IT DIFFERS FROM THE TEXT, OR THE TEXT LEFT IT OPEN
++- A WALK THAT COULD NOT BE ASKED KEEPS ITS LINES. (5) has a walk of tonight's pool speak by tonight's lines alone. But one none of whose depth could be read that night (its grids not put right, its photos not there) has said nothing, and its edges would have gone. So the file has one word more, `unread: [walks]`, only when there are any, and `mergedEdges` carries those walks' old lines over with `earlier`, like a walk out of the pool. It is not kept in the home. A walk that was asked and gave no edge still loses its old ones, as (5) says.
++- `from` and `to` are whole feet from a, `to` not included. A run ends where its class, `wallOver`, `beside`, or whether a held wall stands behind it changes. A foot the search left out between two measured ones is in no run, and is drawn blank.
++- `beside` has an upper bound, 3 ft (6.85 (5)'s), and is asked among laid lines only; the lines face alike within 20 degrees.
++- `ends` of a line not borne: 'not told'. A line with a wall standing on over ALL its feet is no roof's edge by 6.84 step 7: not in the file, its feet counted in the log. `over` may be null. A walk whose heights could not be set on the common zero has z in its own heights: only `over` is good there.
++- `live` works out no photo's sky (nothing here reads it; the file is the same without). Nothing readable at all: no file, a failing end, and the edges the map had serve again.
++- The copies are not begun where they would leave under 3 GB on the disk (and as much again as the walks take, on a run that packs them for study): the pack's own step is not allowed to fail, so the edges must not take its room.
++- A home the store will not hand over is not written over: tonight's lines are shown, and the next update puts it right. `corners` name no walk: tonight's alone.
++- A map whose walks are not laid and have no ground still gets its old edges back in.
++- THE LINE "not made tonight" says why in brackets (no lidar, no walk laid, no room, out of time, or the kind of error alone).
++- IN 3D a bar is 1.5 in thick and never under 2.5 pixels, with a dark rim, drawn a little nearer the eye. On both pages the weakest is drawn first (not laid, earlier, gap, carried, measured), or a grey line hides the measured one of the same eave. A line whose height over the ground is known at neither end is not drawn in 3D, and the words under the picture say how many.
++- (1)'s last line, `across` in place of beside_roof in what the BENCH prints, is not done here: `run` still prints beside_roof; eave_why.py prints `across`. `live` prints neither.
++
++PROVED, ON MADE-UP DATA ONLY
++- END TO END: two walks of 150 photos, each of another turn, shift, size and height, one laid and one not, through the workflow's own lines (cut out of the file), the real move (twin-onref.mjs), the real `live`, the real surfaces-keep.mjs on a folder for the bucket, plantsOfPlace lending the plants to a map whose point lies 33 m off, and both pages in a browser. 17 lines, 206 ft measured, 62 carried on, 119 of it not laid. The strokes as drawn, taken back from the pixels by other arithmetic, against the true eaves and rakes: the map 1.7 in out in the middle (white; grey 0.8), 14.0 at the worst (the ends of two carried parts), the same on the map's own point and on the lent one; in 3D, over ground made to slope, 1.7 in out and 1.1 in high in the middle, 14.0 and 16.5 at the worst. Those worst feet are so in the file already: nothing after `live` adds to them.
++- THE SWITCH OFF against the commit before: the same commands in the same order, the same log and the same bucket (times of making aside), for one map (74 commands), two (142), no lidar, no walk laid, no ground, ten walks (202). (`node tools/roof-edges.test.js --against <old yml> <old surfaces-keep.mjs>`.)
++- THE SWITCH ON: `live` failing, out of time, no room, a copy that fails, no edge found, no lidar, no walk laid, two maps in one run, an eleventh walk putting one out, a home that cannot be read: every other command and all else of the map as with it off. Too large for the record: the copy is the one without them, to the byte. An old `roofEdges` is taken out by name; with the switch off again none is left in the map, and the home stays.
++- A record with the key and one without give one fused file, byte for byte; FUSE_VERSION 13.
++- WHO CAN READ IT: the part and the plants file: the admin alone, no-store (asked without being one: 404, and the bucket is not opened). The map's record: the account whose map it is, no-store, as all else in it. The home's key is no part that can be asked for. The run puts nothing in a public artifact, and the log has counts, feet, walk ids and the kind of an error.
++- WHAT ONE BAD WALK DOES: no place on the map, no photos, two broken pictures, no planes, no points: the others' lines are made. With NO TRACK at all the whole step stops ("not made tonight"), and the edges the map had stay. Left so: no such walk is laid by any other step either.
++- MEMORY AND TIME: ten walks of 150 photos: 46 s and 0.45 GB with 2 jobs; two walks 20 s and 0.33 GB. Ten of 500 photos: 88 s. NOT KNOWN: a real pool's.
++
++NOT DONE, OF (8): its first two rows are for real walks. (14)'s question 1, and `live` beside `run carry=yes` on one lot's own files, foot for foot (the self-test has that on made-up ones). The ten minutes on the free runner: the hand run tells.
++KNOWN AND LEFT: the lines of a walk the owner has DELETED stay in the home, faint, for nothing takes them out. The home grows with each walk put out of the pool (some half a KB a line); when the record has no more room its copy goes without, the log says so, and the scan page still has them all.
++
++THE HAND RUN, once (8)'s first two rows are read, and after the scan deploy (the pages before it draw nothing of this). Workflow "S4. After a walk", on the default branch:
++- `walks`: the walks of the second lot's last update, as its log has them after "MAP n: walks", newest first, commas between and no spaces;
++- `edges`: `yes`;
++- everything else as it stands: `adopt`, `study`, `old`, `lay`, `sky`, `far`, `solve`, `new` empty, `big` no.
++Read in its answer: "ROOF EDGES FOR THE MAP: ...", "Roof edges of the map: ...", "The walks' roof edges put with the map's plants (2 of 2 files ...)" (1 of 2: the record had no room), and all the other counts beside the last update's. Then the first lot's the same way, in a run of its own. IT CHANGES THE LIVE MAP, by the lines alone, and only until that map's next update: the file still says 'no', and an hourly update for a new walk takes them out again (the home stays). To keep them: 'yes' in EDGES_ON.
 diff --git a/package.json b/package.json
 index c597ae84..26910bdc 100644
 --- a/package.json

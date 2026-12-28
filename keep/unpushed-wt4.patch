@@ -228,7 +228,7 @@ index 6914cf4e..265b506b 100755
    timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
 diff --git a/scan/tools/trunk_stripes.py b/scan/tools/trunk_stripes.py
 new file mode 100644
-index 00000000..32f34833
+index 00000000..dc6a6b00
 --- /dev/null
 +++ b/scan/tools/trunk_stripes.py
 @@ -0,0 +1,425 @@
@@ -634,7 +634,7 @@ index 00000000..32f34833
 +    v = lambda s, m, n, p=0., q=.1: [(s, p, m, q, [])] * n  # noqa: E731
 +    for want, a in (("GO, UPRIGHTS", (9, v(.5, .1, 10))), ("GO, TRUNKS", (9, v(.5, .1, 12), None, 0, (6, 12))), ("GO, UPRIGHTS", (9, v(.5, .1, 12), None, 0, (6, 13))), ("NOT TOLD", (9, v(.9, .1, 7))), ("BETWEEN", (9, v(.9, .1, 9))), ("BETWEEN", (9, v(.4, .1, 20))), ("BETWEEN", (9, v(.9, .1, 20, .2))), ("STOP", (9, v(.18, .1, 8))), ("STOP, THE LAYING'S", (9, v(.18, .1, 8), v(.6, .2, 8))), ("STOP", (3, [], None, 6)), ("NOT TOLD", (3, v(.9, .1, 20), None, 5))):
 +        assert rule(*a)[0] == want, (want, rule(*a))
-+    P = dict(A=(12, 21, 4, dict(slope=.2)), D=(8, 24, 4, {}), S=(12, 1, 3, dict(slope=.3)), L=(12, 1, 3, dict(line=14, look="ahead")), B=(12, 23, 4, dict(trunks=False)), F=(12, 6, 3, dict(trunks=False, house=False, furn=False, fence=True)); bad = []
++    P = dict(A=(12, 21, 4, dict(slope=.2)), D=(8, 24, 4, {}), S=(12, 1, 3, dict(slope=.3)), L=(12, 1, 3, dict(line=14, look="ahead")), B=(12, 23, 4, dict(trunks=False)), F=(12, 6, 3, dict(trunks=False, house=False, furn=False, fence=True))); bad = []
 +    for c in which:
 +        if c == "w":
 +            say(f"  {_filed(n)}; {time.time() - t0:.0f} s"); continue
