@@ -144,7 +144,7 @@ def read_walk(d):
     return recs, kind, flags
 
 
-def find_in_walk(recs, kind, flags, cut_s=0.0):
+def find_in_walk(recs, kind, flags, cut_s=0.0, free=True):
     """THE THIRD PASS (2026-11-22, after the owner's eyes on the second: one false match, "a shrub"; "more real trees
     were marked"; "a handful of real trees that were given a very good look from multiple angles were missed"; and
     "I've got trees that are as small as 4 inches in diameter, some that are close to 2 foot... Tree trunks can be even
@@ -276,7 +276,7 @@ def find_in_walk(recs, kind, flags, cut_s=0.0):
         dd = np.hypot(x - c0[0], z - c0[1])
         stem = (h >= 0.3) & (h <= 1.2)
         own, ring = int((stem & (dd < r_own)).sum()), int((stem & ~in_col & (dd >= r_own + 0.15) & (dd < r_own + 0.6)).sum())
-        if ring > own:
+        if free and ring > own:                              # (free=False: the bench's own question, trunk_blind.py; nothing else asks it)
             crowded += 1
             turned.append({"x": float(c0[0]), "z": float(c0[1]), "why": f"not standing free ({ring} points in the ring round it at stem height against its own {own}; {ext[0] * 39.37:.0f} by {ext[1] * 39.37:.0f} in)"})
             continue

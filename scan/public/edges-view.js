@@ -10,12 +10,12 @@
  * walk by the route every walk page uses (/api/scan/twin, the admin only). The owner's edges: owner-edges.json, saved as
  * changes put into the file as it stands then (edges-tools.js saveChanges), and held on this phone until they are saved.
  */
-import { KINDS, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '/edges-tools.js';
+import { KINDS, kindsOf, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '/edges-tools.js';
 
 const $ = (s) => document.querySelector(s);
 const Q = new URLSearchParams(location.search), walk = Q.get('walk');
 const part = (name, init) => fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=${encodeURIComponent(name)}`, { credentials: 'same-origin', ...init });
-const TOOLS = { lines: 'By lines', undersides: 'By undersides' };
+const TOOLS = { lines: 'By lines', undersides: 'By undersides', trunks: 'Trunks' };
 const MINE = 'owner-edges.json';
 
 const S = { looks: [], look: null, p: 0, bmp: null, token: 0, file: null, on: Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.on])),
@@ -131,12 +131,12 @@ function words() {
     b.textContent = S.draft.length < 2 ? 'Tap along the edge the tool missed. ' : 'Tap on, or Done. ';
     box.append(b, S.draft.length ? `${S.draft.length} point${S.draft.length === 1 ? '' : 's'}. Two fingers still zoom.` : 'Two taps are enough for a straight edge. Two fingers zoom.');
   } else if (S.pick >= 0) {
-    const s = shapes()[S.pick], L = lineSay(s); own = s.kind === 'mine';
+    const s = shapes()[S.pick], L = lineSay(s, S.look.tool); own = s.kind === 'mine';
     b.textContent = `${L.head}. `; b.style.color = KINDS[s.kind].col;
     box.append(b, L.text, S.picks.length > 1 ? ` (${S.picks.length} lines here: tap again for the next.)` : '');
   } else if (S.bad) box.append('Without the photo its lines are not shown.');
   else {
-    const w = sayOf(P, S.on); $('#none').hidden = !w.none || !S.bmp; $('#none').textContent = w.head.replace('.', '');
+    const w = sayOf(P, S.on, S.look.tool); $('#none').hidden = !w.none || !S.bmp; $('#none').textContent = w.head.replace('.', '');
     b.textContent = w.head; box.append(b, ` ${w.text}${w.text ? ' ' : ''}`);
     if (P.why) {
       const i = document.createElement('span'), y = whyOf(P.why), t = P.t != null ? ` ${Math.floor(P.t / 60)}:${String(Math.floor(P.t % 60)).padStart(2, '0')} into the walk.` : '';
@@ -156,7 +156,7 @@ function legend() {
   if (countOf(S.file)) any.add('mine');
   for (const s of shapes()) here[s.kind] = (here[s.kind] || 0) + 1;
   box.textContent = '';
-  for (const [k, K] of Object.entries(KINDS)) {
+  for (const [k, K] of Object.entries(kindsOf(S.look.tool))) {
     if (!any.has(k)) continue;
     const b = document.createElement('button'); b.type = 'button'; b.dataset.kind = k; b.setAttribute('aria-pressed', String(S.on[k])); b.classList.toggle('zero', !here[k]);
     b.innerHTML = `<svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#000" stroke-width="8"/><line x1="1" y1="5" x2="17" y2="5" stroke="${K.col}" stroke-width="${K.w}"${K.dash ? ` stroke-dasharray="${K.dash.map((d) => Math.max(2, d / 1.6)).join(' ')}"` : ''}/></svg>`;
@@ -297,7 +297,8 @@ function takeAway(key, id) {
 }
 
 function wire() {
-  for (const K of Object.values(KINDS)) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = K.name; b.style.color = K.col; li.append(b, `: ${K.long[0].toLowerCase()}${K.long.slice(1)}.`); $('#key').append(li); }
+  const key = (tool) => { $('#key').textContent = ''; for (const K of Object.values(kindsOf(tool))) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = K.name; b.style.color = K.col; li.append(b, `: ${K.long[0].toLowerCase()}${K.long.slice(1)}.`); $('#key').append(li); } };
+  S.key = key;
   $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
   $('#fill').addEventListener('click', () => { if (!S.bmp) return; if (S.k > 1.02) { S.fill = false; S.k = 1; } else { S.fill = true; start(); if (S.k < 1.3) S.k = 2; } draw(); });
   $('#hide').addEventListener('pointerdown', (e) => e.stopPropagation()); $('#hide').addEventListener('click', () => bare(!S.bare));
@@ -313,6 +314,8 @@ function wire() {
 }
 function choose(look, p) {
   S.look = look; for (const i of [...held.keys()]) drop(i);
+  S.key(look.tool); $('#draw').hidden = look.tool === 'trunks';      // (what is drawn by hand here is kept as a roof's edge)
+  $('#title').textContent = document.title = look.tool === 'trunks' ? 'Trunks on the photos' : 'Roof edges on the photos';
   $('#tool-say').textContent = look.say; $('#run-say').textContent = [Number.isFinite(Date.parse(look.made)) ? `Made ${new Date(look.made).toLocaleString()}` : '', look.run ? `run ${look.run}` : ''].filter(Boolean).join(', ');
   $('#tools').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tool === look.tool));
   if (!look.photos.length) { S.token++; S.bmp = null; $('#stage-say').hidden = false; $('#stage-say').textContent = 'The tool kept no photos of this walk.'; return; }

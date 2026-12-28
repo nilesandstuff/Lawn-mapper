@@ -98,21 +98,26 @@ def put(G, u, ground):
     g = ground(u); L, hid = near(G, u, g) if g is not None else ([], 0); return "no ground" if g is None else ask(L, u) if enough(L) else "hidden" if len(L) + hid >= PHOTOS else "too few photos", L, hid, g
 
 
+def aside(G, u, others, ground):
+    """Is it shown 2 ft off, eight ways, clear of the others? A walk laid 2 ft beside the place is shown there, and is no smeared trunk"""
+    return any(v is not None and isinstance(a := put(G, v, ground)[0], dict) and a["shown"] for v in ring(u, CLEAR, others))
+
+
 def asked(G, P, known, ground, which=None):
     """Every place asked, and the same place moved 5 ft, eight ways. P (n, 2); known (m, 2): every upright known there, the first n of them P itself. -> a dict a place.
-    aside, in no rule: a place not shown is asked again at eight places 2 ft off. A walk laid 2 ft from the twin is shown there, and is no smeared trunk"""
-    aside = lambda u, others: any(v is not None and isinstance(a := put(G, v, ground)[0], dict) and a["shown"] for v in ring(u, CLEAR, others)); out = []  # noqa: E731
+    aside, in no rule: a place not shown is asked again 2 ft off (aside)"""
+    out = []
     for i in range(len(P)) if which is None else which:
         a, L, hid, g = put(G, P[i], ground); rest = np.delete(known, i, 0); o = dict(thing=int(i), at=[float(x) for x in P[i]], moved=[], lost=[0, 0, 0], ground=g, photos=len(L), hidden=hid, near=float(min((q[3] for q in L), default=np.nan))); out.append(o)
         if isinstance(a, str):
             o["why_not"] = a; continue
-        o.update(a, aside=None if a["shown"] else aside(P[i], rest), rows=[(q[3], row(q, P[i], g)) for q in sorted(L, key=lambda q: q[3])[:3]], told=[int(sum((q[2] > 0).sum() for q in L)), int(sum(len(q[2]) for q in L))], runs=np.concatenate([runs(q[0]["F"] > 0, q[4]) for q in L]))
+        o.update(a, aside=None if a["shown"] else aside(G, P[i], rest, ground), rows=[(q[3], row(q, P[i], g)) for q in sorted(L, key=lambda q: q[3])[:3]], told=[int(sum((q[2] > 0).sum() for q in L)), int(sum(len(q[2]) for q in L))], runs=np.concatenate([runs(q[0]["F"] > 0, q[4]) for q in L]))
         for v in ring(P[i], AWAY, rest):
             a = "near" if v is None else put(G, v, ground)[0]
             if isinstance(a, str):
                 o["lost"][{"near": 0, "no ground": 1}.get(a, 2)] += 1
             else:
-                o["moved"].append(dict(shown=a["shown"], one=a["one"], aside=None if a["shown"] else aside(v, known)))
+                o["moved"].append(dict(shown=a["shown"], one=a["one"], aside=None if a["shown"] else aside(G, v, known, ground)))
     return out
 
 
@@ -171,15 +176,15 @@ def read(raw, photos, grids, tapped):
             continue
         g = PT.depth_at(stem, left, np.zeros((1, 2)), w, h)[1]; c = np.fromfile(f"{stem}.rdepth", "<u2")[2 + NX * NY:]; full += bool((g > 0).any()) and bool(len(c)) and bool((c[g.ravel() > 0] == 255).all()); long_.append(runs(g > 0))
         if tapped:
-            G.append(look(W["C"][i], W["R"][i], W["lens"][i], w, h, g)); continue
+            G.append(look(W["C"][i], W["R"][i], W["lens"][i], w, h, g) | dict(i=i)); continue
         f = np.r_[PT.spin(W["R"][i][:2, 2], W["turn"][i]), W["R"][i][2, 2]]; assert np.abs(f - W["way"][i]).max() < 1e-6, "the photos' way on the map is not their own turned by the walk's turn"
-        G.append(look(W["place"][i], W["R"][i], W["lens"][i], w, h, g, W["size"][i], W["turn"][i]))
+        G.append(look(W["place"][i], W["R"][i], W["lens"][i], w, h, g, W["size"][i], W["turn"][i]) | dict(i=i))      # (i: which photo of W it is, for trunk_blind.py)
 
     def ground(u, how=False):                            # (how: 0 the points it saw within 3 ft, 1 within 8 ft, 2 and 3 only the page's one level)
         D = [np.hypot(e - u[0], n_ - u[1]) for e, n_, _ in E]; return next((k if how else float(np.median(E[k // 2][2][D[k // 2] < r])) for k in range(2 * len(E)) for r in ((3 * FT, 8 * FT)[k % 2],) if (D[k // 2] < r).any()), None)
     if not G:
         return f"{of}, {got} have a raw grid in their own frame{'' if tapped else ', and none of those is laid'}"
-    told = np.mean([(q["F"] > 0).mean() for q in G]); return dict(G=G, ground=ground, said=f"{of}, {got} with a raw grid in their own frame, {len(G)} asked{'' if tapped else ' (laid)'}; {100 * told:.0f}% of their cells told, the runs of cells with none {PT.cuts(np.concatenate(long_), d=0)} long (50/80/95%); in {full} every cell is as sure as can be (the smoothed depth handed over for the raw)")
+    told = np.mean([(q["F"] > 0).mean() for q in G]); return dict(G=G, W=W, ground=ground, said=f"{of}, {got} with a raw grid in their own frame, {len(G)} asked{'' if tapped else ' (laid)'}; {100 * told:.0f}% of their cells told, the runs of cells with none {PT.cuts(np.concatenate(long_), d=0)} long (50/80/95%); in {full} every cell is as sure as can be (the smoothed depth handed over for the raw)")
 
 
 def uprights(clean, on):
@@ -261,21 +266,30 @@ def _yard(rng, stems=14, brush=20):
     U = rng.uniform; st = [(U(-30, 30), U(6, 24), U(.17, .6), 99) for _ in range(stems)]; return np.array(st + [(U(-30, 30), U(4, 24), U(.5, 1.5), U(1.5, 3.5)) for _ in range(brush)]).reshape(-1, 4) * FT
 
 
-def _shots(rng, OB, holes=.35, fat=0., bare=0, wall=False, step=.7):
-    """A walk past it, 5 ft up. bare: of so many of the first things the depth has nothing; wall: 14 ft off, 9 ft high, windows 4 ft wide every 5. -> [(C, R, ranges m)]"""
+def _turned(a, p):
+    """The phone held to bearing a, p up (radians) -> camera to plan"""
+    f = np.array([math.sin(a) * math.cos(p), math.cos(a) * math.cos(p), math.sin(p)]); r = np.array([math.cos(a), -math.sin(a), 0]); return np.stack([r, np.cross(f, r), f], 1)
+
+
+def _by(rng, step):
+    for i, x in enumerate(np.arange(-32, 32, step)):
+        C = np.array([x, rng.normal(0, .4), 5]) * FT; a = math.radians(25 * math.sin(i * step / 6.3) + rng.normal(0, 4)); yield C, _turned(a, math.radians({0: -35, 2: 35}.get(i % 5, rng.uniform(-22, 8))))
+
+
+def _shots(rng, OB, holes=.35, fat=0., bare=0, wall=False, step=.7, cams=None, off=14, blob=1.5, glass=0., what=None):
+    """A walk past it, 5 ft up. bare: of so many of the first things the depth has nothing; wall: 14 ft off, 9 ft high, windows 4 ft wide every 5. -> [(C, R, ranges m)]
+    Of another walk (trunk_blind.py): cams (C, R), the wall's distance off, how big the holes' blobs are, glass: ft that its windows are seen into (0: they give no depth); what: a list, to be given what each cell is on (-1 the ground, -2 the wall, else which thing)"""
     from scipy.ndimage import gaussian_filter, minimum_filter
     out = []
-    for i, x in enumerate(np.arange(-32, 32, step)):
-        C = np.array([x, rng.normal(0, .4), 5]) * FT; a = math.radians(25 * math.sin(i * step / 6.3) + rng.normal(0, 4)); p = math.radians({0: -35, 2: 35}.get(i % 5, rng.uniform(-22, 8)))
-        f = np.array([math.sin(a) * math.cos(p), math.cos(a) * math.cos(p), math.sin(p)]); r = np.array([math.cos(a), -math.sin(a), 0]); R = np.stack([r, np.cross(f, r), f], 1)
-        D = PT.rays(CELLS * PIC, LENS) @ R.T; Z = np.minimum(np.where(D[..., 2] < -1e-3, C[2] / np.maximum(-D[..., 2], 1e-3), 99), 60 * FT); q = D[..., 0] ** 2 + D[..., 1] ** 2; none = np.zeros(Z.shape, bool)
+    for C, R in cams or _by(rng, step):
+        D = PT.rays(CELLS * PIC, LENS) @ R.T; Z = np.minimum(np.where(D[..., 2] < -1e-3, C[2] / np.maximum(-D[..., 2], 1e-3), 99), 60 * FT); q = D[..., 0] ** 2 + D[..., 1] ** 2; none = np.zeros(Z.shape, bool); on_ = np.full(Z.shape, -1)
         if wall:
-            t = np.where(D[..., 1] > .05, (14 * FT - C[1]) / np.maximum(D[..., 1], .05), 99); e, y = (C[0] + t * D[..., 0]) / FT, (C[2] + t * D[..., 2]) / FT; on = (np.abs(e) < 30) & (y < 9) & (t < Z); Z = np.where(on, t, Z); none |= on & (np.mod(e, 5) > .5) & (np.mod(e, 5) < 4.5) & (y > 1) & (y < 7)
+            t = np.where(D[..., 1] > .05, (off * FT - C[1]) / np.maximum(D[..., 1], .05), 99); e, y = (C[0] + t * D[..., 0]) / FT, (C[2] + t * D[..., 2]) / FT; on = (np.abs(e) < 30) & (y < 9) & (t < Z); Z = np.where(on, t, Z); pane = on & (np.mod(e, 5) > .5) & (np.mod(e, 5) < 4.5) & (y > 1) & (y < 7); none |= pane & (glass == 0); Z = np.where(pane, Z + glass * FT, Z); on_[on] = -2
         for k, (ex, no, hw, top) in enumerate(OB):
-            u, v = ex - C[0], no - C[1]; b = D[..., 0] * u + D[..., 1] * v; s = b * b - q * (u * u + v * v - hw * hw); t = np.where(s > 0, (b - np.sqrt(np.maximum(s, 0))) / q, 99); hit = (s > 0) & (t > 0) & (C[2] + t * D[..., 2] < top) & (t < Z); Z = np.where(hit, t, Z); none = np.where(hit, k < bare, none)
+            u, v = ex - C[0], no - C[1]; b = D[..., 0] * u + D[..., 1] * v; s = b * b - q * (u * u + v * v - hw * hw); t = np.where(s > 0, (b - np.sqrt(np.maximum(s, 0))) / q, 99); hit = (s > 0) & (t > 0) & (C[2] + t * D[..., 2] < top) & (t < Z); Z = np.where(hit, t, Z); none = np.where(hit, k < bare, none); on_[hit] = k
         if fat:
             Z = gaussian_filter(minimum_filter(Z, 3), fat)
-        n, m = (gaussian_filter(rng.standard_normal(Z.shape), 1.5) for _ in "ab"); Z = Z * (1 + .012 * n / n.std()); out.append((C, R, np.where((Z < 9) & (m > np.quantile(m, holes)) & ~none, Z, 0)))
+        n, m = (gaussian_filter(rng.standard_normal(Z.shape), b) for b in (1.5, blob)); Z = Z * (1 + .012 * n / n.std()); out.append((C, R, np.where((Z < 9) & (m > np.quantile(m, holes)) & ~none, Z, 0))); what is None or what.append(on_)
     return out
 
 
@@ -309,6 +323,15 @@ def _files(d, shots, turn, shift, size, rise, ground, mended=True, laid=True):
     return (raw, raw, mend), at
 
 
+def _twin(D, OB, rng, up):
+    """The clean twin and its tie of twelve made-up uprights, each put 5 in off: the 8th rubbed out, the 9th of one pass, the 10th in a clump, the 11th the pole, the 12th in the lock box; the first two may judge a place. -> where it has them"""
+    import tune_clean as TC
+    M = np.eye(4); c, s = math.cos(.4), math.sin(.4); M[:3, :3] = 1.01 * np.array([[c, 0, s], [s, 0, -c], [0, 1, 0]]); M[:3, 3] = 8, -3, 197; json.dump(dict(ok=True, M=M.ravel().tolist()), open(f"{D}/twin-map.json", "w")); T = _off(rng, OB[:12, :2], 5); m = len(T)
+    lean = np.tile([.05, 1, 0], (m, 1)); lean /= np.linalg.norm(lean, axis=1)[:, None]; foot = (np.c_[T, np.full(m, up + 1.07 * 1.01)] - M[:3, 3]) @ np.linalg.inv(M[:3, :3]).T - lean / lean[:, 1:2] * 1.07; j = np.arange(m)
+    TC.write_clean(f"{D}/clean.npz", dict(t=dict(foot=foot, dir=lean, r=OB[:m, 2] / 1.01, passes=np.where(j == 8, 1, 3), clump=j == 9, pole=j == 10, prov=np.where(j == 7, 7, 3), h0=np.zeros(m), h1=np.full(m, 1.8), fold=np.where(j == 11, 3, 0), judges=np.where(j < 2, TC.BIT["trunk_place"], 0).astype(np.uint32))), {})
+    return T
+
+
 def selftest(table=False):
     import tempfile
     t0 = time.time(); line = lambda A: (lambda v: f"{100 * v[0]:.0f}% shown, moved {100 * v[1]:.0f}%, of {v[2]}: {rule(*v)[0]}")(votes(A)); why = lambda A: np.bincount([o["why"] for o in A if o.get("why") is not None], minlength=len(WHY)).tolist()  # noqa: E731
@@ -332,14 +355,11 @@ def selftest(table=False):
     G = [look(c, R, LENS, *PIC, g) for c, R, g in _shots(rng, np.array([[0, 16, .4, 99], [0, 9, 5, 99]]) * FT)]; h = asked(G, np.array([[0, 16.]]) * FT, np.zeros((1, 2)), lambda u: 0.)[0]; assert h["hidden"] >= 5 and h["why_not"], h
     say(f"  a plain yard {line(A)}; no trunk in the depth {line(B)}; bark with no depth {line(C)}; a wall between windows: none shown of {len(w)}; laid 2.5 ft out, {sum(o['aside'] for o in F)} of {len(F)} not shown are shown 2 ft off, with no trunk {sum(o['aside'] for o in N)} of {len(N)} ({time.time() - t0:.0f} s)")
     # 4. FILES AS THE STORE LEAVES THEM: two walks laid on the map (a turn, a size, a height each), the clean twin and its tie, a tapped walk in its own frame
-    import tune_clean as TC
     with tempfile.TemporaryDirectory() as D:
         rng = np.random.default_rng(10); OB = np.r_[[[4 * i - 26, 9 + 5 * (i % 2), rng.uniform(.2, .55), 99] for i in range(14)], _yard(rng, 0, 6) / FT + [0, 12, 0, 0]] * FT; up = 200.; lift = lambda S: [(c + [0, 0, up], R, g) for c, R, g in S]  # noqa: E731
         (w1, _), (w2, _) = (_files(f"{D}/{n}", lift(_shots(rng, OB, step=.35)), th, sh, si, ri, up) for n, th, sh, si, ri in ((11, 1.1, (3., -7.), 1.02, 201.3), (12, -2.2, (-20., 4.), .97, 198.8))); w3, at = _files(f"{D}/13", lift(_shots(rng, OB, step=.35)), .7, (5., 5.), 1., 201., up, laid=False)
         taps = [at([*(p[:2] - [0, p[2]]), up + 1.2]).tolist() for p in OB[8:14]]; json.dump(dict(v=1, trunks=taps), open(f"{w3[0]}/owner-trunks.json", "w"))
-        M = np.eye(4); c, s = math.cos(.4), math.sin(.4); M[:3, :3] = 1.01 * np.array([[c, 0, s], [s, 0, -c], [0, 1, 0]]); M[:3, 3] = 8, -3, 197; json.dump(dict(ok=True, M=M.ravel().tolist()), open(f"{D}/twin-map.json", "w")); T = _off(rng, OB[:12, :2], 5); m = len(T)
-        lean = np.tile([.05, 1, 0], (m, 1)); lean /= np.linalg.norm(lean, axis=1)[:, None]; foot = (np.c_[T, np.full(m, up + 1.07 * 1.01)] - M[:3, 3]) @ np.linalg.inv(M[:3, :3]).T - lean / lean[:, 1:2] * 1.07; j = np.arange(m)
-        TC.write_clean(f"{D}/clean.npz", dict(t=dict(foot=foot, dir=lean, r=OB[:m, 2] / 1.01, passes=np.where(j == 8, 1, 3), clump=j == 9, pole=j == 10, prov=np.where(j == 7, 7, 3), h0=np.zeros(m), h1=np.full(m, 1.8), fold=np.where(j == 11, 3, 0), judges=np.where(j < 2, TC.BIT["trunk_place"], 0).astype(np.uint32))), {})
+        T = _twin(D, OB, rng, up)
         go = lambda *a: (lambda o: (main(["run", f"{D}/o.json", *a]), json.load(open(f"{D}/o.json")))[1])(0); two = ("--walk", *w1, "--walk", *w2, "--twin", f"{D}/clean.npz", f"{D}/twin-map.json")  # noqa: E731
         J = go(*two, "--tapped", *w3); by = {k: votes([o for o in J["asked"] if o["lot"] == k]) for k in ("twin", "tapped")}; assert J["word"] == "GO" and by["twin"][0] > .7 and by["tapped"][0] > .7 and by["twin"][2] == 7 and by["tapped"][2] >= 5, (J["word"], by)
         g = [o["at"] for o in J["asked"] if o["lot"] == "twin" and o["walk"] == "11"]; assert np.hypot(*(np.array(g) - T[:7]).T).max() < .02, "the twin's uprights are not put where they stand"

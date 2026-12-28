@@ -4,7 +4,7 @@
  *   node scan/test/edges-page.test.js
  */
 import assert from 'node:assert/strict';
-import { KINDS, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '../public/edges-tools.js';
+import { KINDS, kindsOf, readLook, sayOf, whyOf, lineSay, near, merged, mineOf, countOf, idOf, saveChanges } from '../public/edges-tools.js';
 import { twin, checkPart } from '../src/twin.js';
 
 // a tool's file, read with care
@@ -42,6 +42,15 @@ import { twin, checkPart } from '../src/twin.js';
   assert.equal(lineSay({ kind: 'alone', ft: null, photos: 1, say: '' }).text, '1 photo shows it.');
   assert.equal(lineSay({ kind: 'lidar', ft: null, photos: null, say: "The lidar's roof edge, for comparison only." }).text, '');
   assert.deepEqual(whyOf('building wall, 28 ft long; fence wall; and 2 walls more'), { first: 'Building wall, 28 ft long', more: ['Fence wall', 'And 2 walls more'] }); assert.deepEqual(whyOf(''), { first: '', more: [] });
+}
+// the tool that finds trunks has words of its own (trunk_blind.py draw): no roof edge is spoken of
+{
+  const on = Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.on])), away = { kind: 'alone', away: true };
+  const a = sayOf({ shapes: [{ kind: 'placed' }, { kind: 'other' }, away] }, on, 'trunks'); assert.ok(!a.none && a.head === '2 upright things found here, 1 by another walk too.' && /^1 that other photos show is drawn thinner/.test(a.text));
+  assert.ok(sayOf({ shapes: [] }, on, 'trunks').none && sayOf({ shapes: [away] }, on, 'trunks').none);
+  const say = "something upright, about 10 in thick; 7 photos agree, of the 9 that could see it from within 13 ft; of 3 other walks that came near, 1 shows it and 0 look through it; this photo has no piece of it, it is drawn where it should be";
+  const l = lineSay({ kind: 'placed', ft: 11.2, photos: 7, say }, 'trunks'); assert.ok(/another walk shows it too|another walk shows too/.test(l.head) && /^Something upright, about 10 in thick; 7 photos agree, .*This photo does not show it/.test(l.text) && l.text.match(/photos agree/g).length === 1 && !/roof/i.test(l.head + l.text));
+  assert.equal(kindsOf('lines'), KINDS); assert.ok(!['placed', 'alone', 'other'].some((k) => /roof/i.test(kindsOf('trunks')[k].long)) && !checkPart('w', 'edgelook-trunks.json').error);
 }
 // a tap: the nearest line first, none out of reach, a line's end is its end
 {

@@ -2450,6 +2450,13 @@ WHAT IT DOES NOT PROVE, said before anything is built on it:
 A FAULT OF ONE PRINTED LINE: "the walks' own ground less the twin's foot" says -685 ft: two zeros of height set against one another. The asking uses the walk's own ground alone and is not touched by it; the line's spread, 0.4 ft, is what it can be read for.
 SO STEP 2 OF (4), THE BLIND LOOK, IS NEXT, by the bars written there and none moved: it is the real question (found without being told where, and shown again by the OTHER walks), and it needs neither the taps nor the twin.
 
+STEP 2 AS BUILT (2026-12-28, scan/tools/trunk_blind.py; made-up woods only; no number of (4) moved). DECIDED BEFORE THE RUN:
+  - A GO STARTS NO FINDER until the owner has looked at the drawn finds (edges.html). Shrubs with no trunk among them can say GO; over 4 ft tall they pass the second word (stems that go on up) too, in 3 of 5 woods.
+  - TRUNKS.PY "DOES AS WELL" when its own word by the same three bars is GO and, where the blind look says GO, its middle walk has as many finds.
+  - A STOP BY THE COUNT ALONE, under 8 places asked, builds nothing and is no word on the depth.
+  - A STOP is the laying's, and closes nothing, if finds asked again 2 ft off are shown far oftener than moved places: made-up walks 2 ft apart say STOP with 10 of 20 against 13 of 80; a foot apart they still say GO.
+  - Squares where a walk has no ground of its own are not searched; the share is printed.
+
 ### 6.84 A roof's edge from the phone's own depth, seen from below (written 2026-12-28 BEFORE IT IS RUN on a real photo; bench task `undersides`, scan/tools/eave_edges.py; no live step reads it)
 
 WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges?", and of eaves seen from underneath: "That's exactly what we need." Going up a picture past an eave, the distance comes TOWARD the phone (wall, underside, gutter), then jumps away, or stops where the names say sky or tree. The last near cell is the roof's edge, in 3D.

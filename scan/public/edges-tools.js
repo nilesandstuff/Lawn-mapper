@@ -23,6 +23,14 @@ export const KINDS = {
   wall: { name: 'Wall', long: 'The outline of the wall it searched', col: '#7db0ff', w: 1.8, dash: [3, 4], on: false, found: false },
   lidar: { name: 'Lidar', long: "The lidar's roof edge, for comparison only", col: '#ffa726', w: 1.8, dash: null, on: false, found: false },
 };
+/** The same kinds in the words of the tool that finds upright things (trunk_blind.py, docs/TWIN-TUNING.md 6.83): the colours are the same, what they say is not. */
+const UPRIGHT = {
+  placed: { name: 'Two walks', long: 'Something upright that another walk shows too' },
+  alone: { name: 'One walk', long: 'Something upright that only this walk found' },
+  other: { name: 'Seen through', long: 'Something this walk found and another walk looks through' },
+};
+/** The kinds as a tool means them. */
+export const kindsOf = (tool) => (tool !== 'trunks' ? KINDS : Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, { ...K, ...UPRIGHT[k] }])));
 const ASIDE = ['cable', 'other'];   // found, and not used: a line, but not told as a roof's edge
 const AWAY = /no piece of it/;
 
@@ -48,7 +56,8 @@ export function readLook(j) {
 
 const n_ = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** What the photo's line of words says before anything is tapped. on: the kinds switched on. none: this photo itself gave no roof edge. */
-export function sayOf(photo, on) {
+export function sayOf(photo, on, tool = '') {
+  if (tool === 'trunks') return uprightSay(photo, on);
   const found = photo.shapes.filter((s) => KINDS[s.kind].found), faint = photo.shapes.filter((s) => s.kind === 'faint').length;
   if (!found.length) return { none: true, head: 'Nothing found here.', text: faint ? `${n_(faint, 'bit')} of line that nothing was made of${on.faint ? '' : ' ("Loose bits" shows them)'}.` : '' };
   const roof = found.filter((s) => !ASIDE.includes(s.kind)), here = roof.filter((s) => !s.away), away = roof.length - here.length;
@@ -59,6 +68,13 @@ export function sayOf(photo, on) {
     away ? `${n_(away, here.length ? 'more piece' : 'piece')} that other photos show ${away === 1 ? 'is' : 'are'} drawn thinner, where ${away === 1 ? 'it' : 'they'} should be.` : '',
     aside ? `${n_(aside, 'line')} seen and not used.` : '', hid ? `${hid} hidden: switch on below.` : 'Tap a line to read about it.'].filter(Boolean).join(' ') };
 }
+function uprightSay(photo, on) {
+  const all = photo.shapes.filter((s) => KINDS[s.kind].found), here = all.filter((s) => !s.away), away = all.length - here.length, two = here.filter((s) => s.kind === 'placed').length;
+  if (!all.length) return { none: true, head: 'Nothing found here.', text: '' };
+  const hid = all.filter((s) => !on[s.kind]).length;
+  return { none: !here.length, head: here.length ? `${n_(here.length, 'upright thing')} found here${two ? `, ${two} by another walk too` : ''}.` : 'This photo itself shows none.',
+    text: [away ? `${away} that other photos show ${away === 1 ? 'is' : 'are'} drawn thinner.` : '', hid ? `${hid} hidden: switch on below.` : 'Tap a box to read about it.'].filter(Boolean).join(' ') };
+}
 /** Which walls a photo shows, in words: the first, and the others kept back. */
 export function whyOf(why) {
   const [first = '', ...more] = String(why || '').split('; ').filter(Boolean).map((v) => `${v[0].toUpperCase()}${v.slice(1)}`);
@@ -66,8 +82,8 @@ export function whyOf(why) {
 }
 
 /** One line in words, for a tap on it. */
-export function lineSay(s) {
-  const K = KINDS[s.kind], own = (s.say || '').split(/;\s*/).map((v) => v.replace(/\s*\.?\s*$/, '')).filter((v) => v && !AWAY.test(v)).join('; ');
+export function lineSay(s, tool = '') {
+  const K = kindsOf(tool)[s.kind], own = (s.say || '').split(/;\s*/).map((v) => v.replace(/\s*\.?\s*$/, '')).filter((v) => v && !AWAY.test(v)).join('; ');
   const bits = [own && own.toLowerCase() !== K.long.toLowerCase() ? own : '', s.ft != null ? `about ${s.ft < 10 ? Math.round(s.ft * 10) / 10 : Math.round(s.ft)} ft from the camera` : '',
     s.photos != null && !/\bphotos? (agree|show)/.test(own) ? `${n_(s.photos, 'photo shows', 'photos agree on')} it` : '',
     s.away || AWAY.test(s.say) ? 'this photo does not show it: it is drawn where the other photos put it' : ''];
