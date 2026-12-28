@@ -521,6 +521,53 @@ def half(P, wall):
     j = np.flatnonzero(tr & np.isfinite(b).all(1) & np.isfinite(c).all(1)); return dict(n=int(see.sum()), trued=int(tr.sum()), at=[int(P.who[v]) if P.who is not None else int(v) for v in j], before=g(b)[j].tolist(), after=g(c)[j].tolist(), wrong=[None if not np.isfinite(v) else float(v) for v in g(w)[j]])
 
 
+def why_not(P, wall):
+    """WHY A PHOTO IS NOT TRUED (2026-12-28, after step A stopped both lots; told, and nothing is changed by it). The wall's lower part as step A trues on it. For each photo that shows 4 sq ft of it -> its row of WHY.
+    Beside the others' mean, which the truing asks, each is asked of the one photo nearest it in time with a spot of its own 2 ft away or more, on the wall as it stands and with the wall 1 and 2 ft nearer and farther, and of a photo of the same wall set 3 ft along it, where nothing can fit but by chance"""
+    x, z, on = halves(wall)[0]; f = lambda dy: _faces_at(P, x, z, on, dy); A, K = f(0.); see = np.flatnonzero(K.sum((1, 2)) >= SHARED); out = []; mid = np.array([wall.L / 2, 0., float(z[on].mean()) if on.any() else 0.]); far = {dy: f(dy) for dy in (-2., -1., 1., 2.)}
+    if len(see) < 8:
+        return out
+    tot, cnt = (A * K).sum(0), K.sum(0); R0, ok0 = P.R.copy(), P.ok.copy(); true_up(P, x, z, on); trued = P.ok.copy(); P.R, P.ok = R0, ok0; n = 2 * REACH + 1
+
+    def best(a, k, t, u):
+        C = np.full((n, n), -1.); m = _slide(a, k, t, u, REACH, SHARED, C); C = C - _D; ii, jj = np.mgrid[:n, :n]; q = np.unravel_index(C.argmax(), C.shape); return (float(C[q]), float(C[q] - C[np.hypot(ii - q[0], jj - q[1]) >= 3].max())) if m >= SHARED else (np.nan, np.nan)
+    for i in see:
+        left = cnt - K[i]; tk = (left > 1.5).astype(np.float32); t = np.where(left > 1.5, (tot - A[i] * K[i]) / np.maximum(1, left), 0).astype(np.float32); fit, clear = best(A[i], K[i], t, tk); d = P.C[i] - mid; D = float(np.linalg.norm(d)); k = K[i] > 0
+        o = [j for j in see if j != i and np.hypot(*(P.C[j] - P.C[i])[:2]) >= 2 and (K[j] * K[i]).sum() >= SHARED]; two = apart = chance = gap = np.nan; plane = [np.nan] * 5
+        if o:
+            j = min(o, key=lambda j: abs(P.t[j] - P.t[i])); gap = abs(P.t[j] - P.t[i]); two, apart = best(A[i], K[i], A[j], K[j]); plane = [best(far[dy][0][i], far[dy][1][i], far[dy][0][j], far[dy][1][j])[0] if dy else two for dy in (-2., -1., 0., 1., 2.)]
+            if A.shape[2] > 60 + n:                      # (3 ft along: rows of siding still fit there, and that is a thing to know)
+                chance = best(A[i][:, 30:].copy(), K[i][:, 30:].copy(), A[j][:, :-30].copy(), K[j][:, :-30].copy())[0]
+        px = P.L[i][0] / D * abs(d[1]) / D; named = np.nan
+        if P.lab is not None and P.lab[i] is not None:
+            q, dd = P.proj(i, np.stack([np.broadcast_to(x, z.shape)[k], np.zeros(k.sum()), z[k]], 1)); named = float((P.name(i, q[(dd > 1)]) == 1).mean())
+        out.append([float(trued[i]), fit, clear, two, apart, gap, chance, *plane, D, math.degrees(math.acos(min(1., abs(d[1]) / D))), px, float(A[i][k].std()), named, float(k.sum()) / 100])
+    return out
+
+
+WHY = ("trued", "fit", "clear", "two", "apart", "gap", "chance", "back2", "back1", "here", "out1", "out2", "far", "slant", "px", "contrast", "named", "sqft")
+
+
+def _faces_at(P, x, z, on, dy):
+    C = P.C; P.C = C - [0, dy, 0]; A, K = faces(P, x, z); P.C = C; return A * on, K * on.astype(np.float32)
+
+
+def tell_why(V, say=print):
+    """What the photos of step A were like, trued and not (rows of why_not, all askings)"""
+    V = np.array(V, float).reshape(-1, len(WHY)); c = {k: V[:, i] for i, k in enumerate(WHY)}
+    if not len(V):
+        return say("WHY PHOTOS ARE NOT TRUED: none shows 4 sq ft of a wall.")
+    q = lambda v, p=(20, 50, 80), d=2: " / ".join(f"{x:.{d}f}" for x in np.percentile(v[np.isfinite(v)], p)) if np.isfinite(v).any() else "-"; t = c["trued"] > 0; no = ~t; pct = lambda m, of: f"{100 * m[of].mean():.0f}%" if of.any() else "-"  # noqa: E731
+    alone = no & ~np.isfinite(c["fit"]); low = no & (c["fit"] <= FIT); rows = no & (c["fit"] > FIT) & (c["clear"] <= NEXT); late = no & ~alone & ~low & ~rows
+    say(f"WHY PHOTOS ARE NOT TRUED (told, no rule; all askings, the lower part of the wall): {len(V):,} photos that show 4 sq ft, {int(t.sum())} trued. Of the {int(no.sum())} others: too little of it shown by two others besides {int(alone.sum())}; it fits the others' mean under {FIT:g}: {int(low.sum())}; a second place 3 in off or more as good {int(rows.sum())}; lost in the later rounds {int(late.sum())}.")
+    say(f"   THE FIT on the others' mean (20 / 50 / 80%): trued {q(c['fit'][t])}, not {q(c['fit'][no])}. ON THE ONE PHOTO nearest in time from 2 ft away or more ({q(c['gap'], (50, 80), 1)} s off, 50 / 80%): trued {q(c['two'][t])}, not {q(c['two'][no])}; the same photo set 3 ft along the wall, chance and rows of siding: {q(c['chance'])}.")
+    P5 = np.stack([c[k] for k in ("back2", "back1", "here", "out1", "out2")], 1); g = np.isfinite(P5).all(1); w = P5[g].argmax(1) if g.any() else np.zeros(0, int); say(f"   WERE THE WALL ELSEWHERE, that fit in the middle: 2 ft farther back {np.median(P5[g][:, 0]) if g.any() else 0:.2f}, 1 ft back {np.median(P5[g][:, 1]) if g.any() else 0:.2f}, where it is {np.median(P5[g][:, 2]) if g.any() else 0:.2f}, 1 ft out {np.median(P5[g][:, 3]) if g.any() else 0:.2f}, 2 ft out {np.median(P5[g][:, 4]) if g.any() else 0:.2f}; best there in " + " / ".join(f"{100 * (w == k).mean():.0f}" if len(w) else "-" for k in range(5)) + f"% of {int(g.sum())}.")
+    say(f"   WHAT THEY ARE LIKE, trued | not (20 / 50 / 80%): ft away {q(c['far'][t], d=0)} | {q(c['far'][no], d=0)}; degrees from square on {q(c['slant'][t], d=0)} | {q(c['slant'][no], d=0)}; px to a foot of wall, as slanted, {q(c['px'][t], d=0)} | {q(c['px'][no], d=0)}; what stands out on it, grey levels, {q(c['contrast'][t], d=1)} | {q(c['contrast'][no], d=1)}; named a building {q(c['named'][t])} | {q(c['named'][no])}; sq ft {q(c['sqft'][t], d=0)} | {q(c['sqft'][no], d=0)}.")
+    for k, cut, unit in (("px", (0, 10, 15, 20, 30, 45, 1e9), "px a foot"), ("contrast", (0, 2, 3, 5, 8, 1e9), "grey levels"), ("named", (0, .5, .8, .95, 1.01), "of it named a building")):
+        say(f"   TRUED BY {unit}: " + ", ".join(f"{a:g} to {b:g}: {pct(t, m)} of {int(m.sum())}" if b < 1e8 else f"over {a:g}: {pct(t, m)} of {int(m.sum())}" for a, b in zip(cut, cut[1:]) for m in [(c[k] >= a) & (c[k] < b)] if m.any()) + ".")
+    return None
+
+
 def judge_a(A, walls, say=print):
     """Step A's answer for a lot by 6.82 (3). A: {lens: [the askings' halves, each with `wall` its number]}; walls: which of these walls are walls of their own (or how many) -> dict(lens, word)"""
     med = lambda v: float(np.median(v)) if len(v) else np.nan; both = []  # noqa: E731
@@ -632,7 +679,7 @@ def job(j):
             h = half(P, wall)
             if h is None:
                 return None
-            out[lens] = h
+            out[lens] = dict(h, why=why_not(P, wall)) if lens == "bend" else h
         else:
             b = [q for q, (_, _, f) in enumerate(wall.runs) if _G["building"][feet[f]].any()]; out = ask(P, wall, NULLS if b else (), bool(b), set(b))
     return dict(out, wall=w, walk=i, stretch=st, lay=lay)
@@ -1020,6 +1067,7 @@ def run(out, made, walks, roofs=None, twin=None, evidence=None, lockbox=False, t
         S = {l: [dict(a[l], wall=a["wall"]) for a in A] for l in LENS}; O = judge_a(S, {w for w in {a["wall"] for a in A} if every[fr[w][1]].mean() > .5}, say)
         if tail:
             O["word"] = "NOT TOLD (photos not there)" if gone else O["word"]; say(tail.strip())
+        tell_why([v for a in A for v in a["bend"]["why"]], say)
         json.dump(rounded(dict(v=1, step="A", **O)), open(out, "w"), sort_keys=True); say(f"{clock()} done."); return O
     say("THE LENS: " + ("the phone's length and a bend of +0.050." if lens == "bend" else "a straight one 2% longer than the phone says."))
     roof = EV.roof_at(*roofs) if roofs else None; tw = EV.gutters(*twin, lockbox) if twin else None; ev = None

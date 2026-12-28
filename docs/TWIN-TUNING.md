@@ -2271,3 +2271,20 @@ STEP A cannot tell a straight lens 2% longer from the bend on made-up walls (0.5
 DECIDED BEFORE ANY REAL PHOTO WAS ASKED (2026-12-28): (h) the 50 runs of marks are counted as they are asked, each walk by itself, since each once they are nearly the whole of the second lot; the SHARE of them told is still the worse of the two ways of sharing. (i) T4 and T9 stay MISSED and no number is moved for them. Neither touches step A, which looks for no line. Whether step B is run with them missed is decided when A is read, and is written here first; what they say goes with any word of B: a cable
 may be told as an eave about once in twenty lines, and two walks' heights may differ by 6 in where nothing is wrong.
 STEP A's RUNS: the maps the sky's count of 2026-12-25 was read on, so the same walls and no picture of N: second lot, the five, made=v12 graph=g9a; first lot, the ten, made=u11 graph=ly5.
+
+STEP A, RESULT (ea2 52255138383, ea1 52255204225; 2 to 3 minutes each; HARD): BOTH LOTS STOP, AND STEP B IS NOT ASKED ON EITHER. N IS KEPT UNUSED by this rule.
+| | second lot, 5 walks | first lot, 10 walks (5 of them laid) | asked |
+|---|---|---|---|
+| askings, on walls | 34 on 13 | 36 on 16 | 10 on 5 |
+| photos trued | 132 of 417 | 91 of 512 | |
+| askings with 6 trued or more | 12 of 34 | 7 of 36 | half |
+| the unused part, 50 / 80%, in | 2.0 / 4.3 -> 0.7 / 1.5 | 1.4 / 3.2 -> 0.6 / 2.1 | the middle halved: met on both |
+| the middle asking's middle | 0.36 of what it was | 0.88 | half |
+| made worse | 4 of 19 | 4 of 14 | 1 in 5 |
+| turns dealt to the wrong photos | 1.5 -> 2.6 | 1.1 -> 2.1 | must not help: met on both |
+Where a photo could be trued it was trued well; two in three (second lot) and five in six (first) could not be. AND BEFORE ANY TRUING the photos of one wall lie only 2.0 and 1.4 in off one another in the middle, so the phone's own path is good: what is missing is not the path but something on the walls to hold on to, or the way it is held.
+WHICH OF THE TWO IS ASKED ONCE (step A prints it now; it changes nothing and lifts nothing; written before it is run). For each photo that shows 4 sq ft of the wall: its fit on the others' mean, on the one photo nearest in time from 2 ft away, and on that photo set 3 ft along (chance); the same with the wall 1 and 2 ft nearer and farther; how far, how slanted, how many px a foot, how much stands out, how much of it is named a building.
+  THE PHOTOS: untrued ones fit the photo beside them no better than about 0.3, and the trued share climbs with the px a foot or with what stands out. The cure would be larger kept pictures from the app, which is a change of the app and costs room; how much larger is read from that climb.
+  THE TOOL: untrued ones fit the photo beside them at 0.5 or better in the middle, yet not the mean; or fit better by 0.1 with the wall elsewhere. Then the way of truing is at fault, and another way is a new rule of its own, proved on walks nobody has looked at.
+  WHAT STANDS BEFORE THE WALL: most untrued ones have less than half of the wall's face named a building.
+Made-up walls by the same lines: 95% trued; fit on the photo beside 0.76, chance 0.09; dull ones 90%, 0.56 and 0.08.
