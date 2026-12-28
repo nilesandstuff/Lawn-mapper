@@ -46,10 +46,10 @@ index 1aa0a83a..1267c542 100644
  def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say):
 diff --git a/scan/tools/eave_carry.py b/scan/tools/eave_carry.py
 new file mode 100644
-index 00000000..9634d6b4
+index 00000000..b0180278
 --- /dev/null
 +++ b/scan/tools/eave_carry.py
-@@ -0,0 +1,783 @@
+@@ -0,0 +1,583 @@
 +#!/usr/bin/env python3
 +"""
 +WHOLE ROOF EDGES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.85, whose rule is frozen: no number of it is a word here). The owner, 2026-12-28: "There were plenty of good looks at roof edges. Why can't the AR just find roof edges?"
@@ -459,35 +459,36 @@ index 00000000..9634d6b4
 +    b = (12, 20, 10, 15) if first else (8, 14, 6, 12); return [f"off the depth lines {w} by more than {p} / {q} in" for w, i, p, q in (("out", 0, b[0], b[1]), ("high", 2, b[2], b[3])) if v[i] > p or v[i + 1] > q]
 +
 +
++def those(*q):
++    return [w for w, c in q if c]
++
++
 +def rule_a(r, first=False):
 +    """6.85 (7), A: no number of it moves"""
 +    if r["known"] < 20 or r["hid"] < 15:
-+        return "NOT TOLD", ["under 20 ft of known line asked"] * (r["known"] < 20) + ["under 15 ft hidden"] * (r["hid"] < 15)
-+    put = r["put"]; nulls = (("the kinked lines are", "kinked"), ("the moved lines are", "moved"), ("the moved photos carry", "photos"))
-+    stop = ["under 10 ft carried"] * (r["carried"] < 10) + ["under a third of the known feet are borne"] * (r["borne"] < r["known"] / 3) + [f"{w} two thirds of what was carried or more" for w, k in nulls if put >= 10 and r[k] >= put * 2 / 3] + ["under a quarter of the hidden third came back"] * (r["back"] < r["hid"] / 4)
++        return "NOT TOLD", those(("under 20 ft of known line asked", r["known"] < 20), ("under 15 ft hidden", r["hid"] < 15))
++    put, p, t = r["put"], r["place"], r.get("twin"); nulls = (("the kinked lines are", "kinked"), ("the moved lines are", "moved"), ("the moved photos carry", "photos"))
++    stop = those(("under 10 ft carried", r["carried"] < 10), ("under a third of the known feet are borne", r["borne"] < r["known"] / 3), *((f"{w} two thirds of what was carried or more", put >= 10 and r[k] >= put * 2 / 3) for w, k in nulls), ("under a quarter of the hidden third came back", r["back"] < r["hid"] / 4))
 +    if stop:
 +        return "STOP", stop
-+    p = r["place"]; bad = ["under 25 ft carried"] * (r["carried"] < 25) + ["under half the known feet are borne"] * (r["borne"] < r["known"] / 2) + [f"{w} over a third of what was carried" for w, k in nulls if r[k] > put / 3] + ["under half the hidden third came back"] * (r["back"] < r["hid"] / 2) + ["the hidden third came back under 3 times the moved lines'"] * (r["back"] < 3 * r["back_moved"]) + ["there, off the depth's own line by more than 4 / 8 in"] * (p is None or max(p[0], p[2]) > 4 or max(p[1], p[3]) > 8)
++    bad = those(("under 25 ft carried", r["carried"] < 25), ("under half the known feet are borne", r["borne"] < r["known"] / 2), *((f"{w} over a third of what was carried", r[k] > put / 3) for w, k in nulls), ("under half the hidden third came back", r["back"] < r["hid"] / 2), ("the hidden third came back under 3 times the moved lines'", r["back"] < 3 * r["back_moved"]),
++                ("there, off the depth's own line by more than 4 / 8 in", p is None or max(p[0], p[2]) > 4 or max(p[1], p[3]) > 8), ("off the twin's gutters", bool(t) and t[0] >= 3 and t[1] >= 20 and max(t[2:]) > 12))
 +    if r["vs_ft"] >= 15:
 +        bad += off_bars(r["vs"], first)
-+    elif not bad:
-+        return "BETWEEN", ["the edge is carried, its place not proved: it may stand on the next eave"]
 +    else:
-+        bad.append("under 15 ft beside another walk's depth line")
-+    t = r.get("twin"); bad += ["off the twin's gutters"] * bool(t and t[0] >= 3 and t[1] >= 20 and max(t[2:]) > 12); return ("BETWEEN", bad) if bad else ("GO", [])
++        bad.append("under 15 ft beside another walk's depth line" if bad else "the edge is carried, its place not proved: it may stand on the next eave")
++    return "BETWEEN" if bad else "GO", bad
 +
 +
 +def rule_b(r, first=False):
 +    """6.85 (7), B"""
++    n, m, told = r["agreed"], r["moved"], r["vs_ft"] >= 15 and r["vs_walls"] >= 3
 +    if r["ask"] < 80:
 +        return "NOT TOLD", ["under 80 ft of building wall that two walks could ask"]
-+    n = r["agreed"]; stop = ["two walks agree on under 5 ft"] * (n < 5) + ["the walls moved 6 ft give two thirds of it or more"] * (n >= 10 and r["moved"] >= n * 2 / 3)
++    stop = those(("two walks agree on under 5 ft", n < 5), ("the walls moved 6 ft give two thirds of it or more", n >= 10 and m >= n * 2 / 3))
 +    if stop:
 +        return "STOP", stop
-+    bad = ["two walks agree on under 20 ft"] * (n < 20) + ["the walls moved 6 ft give over a third of it"] * (r["moved"] > n / 3); told = r["vs_ft"] >= 15 and r["vs_walls"] >= 3
-+    if told:
-+        bad += off_bars(r["vs"], first)
-+    return ("GO", []) if told and not bad else ("BETWEEN", bad + ["seen, its place not proved: too few depth lines beside it"] * (not told))
++    bad = those(("two walks agree on under 20 ft", n < 20), ("the walls moved 6 ft give over a third of it", m > n / 3), ("seen, its place not proved: too few depth lines beside it", not told)) + (off_bars(r["vs"], first) if told else []); return "BETWEEN" if bad else "GO", bad
 +
 +
 +# ---------------------------------------------------------------- the files
@@ -621,8 +622,41 @@ index 00000000..9634d6b4
 +    json.dump(dict(head, edges=M, stops=stops, corners=[np.round(p, 3).tolist() for p in corners_], photos=P), open(out + ".part", "w"), default=lambda v: v.item()); os.replace(out + ".part", out)
 +
 +
-+# ---------------------------------------------------------------- the self-test: made-up yards, eave_edges.py's own houses, each walk's depth told on a third of each side only, with grey pictures of siding, windows and shingles
++def main(a, say=say):
++    import argparse
++    if a[:1] == ["--selftest"]:
++        import eave_carry_yard
++        return eave_carry_yard.selftest(*a[1:])
++    p = argparse.ArgumentParser(prog="eave_carry.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--roofs", nargs=2); p.add_argument("--twin", nargs=2); p.add_argument("--stands"); p.add_argument("--first", action="store_true"); p.add_argument("--jobs", type=int, default=4); o = p.parse_args(a)
++    run(o.out, o.made, o.walk, o.roofs, o.twin, o.stands, o.first, o.jobs, say)
 +
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
+diff --git a/scan/tools/eave_carry_yard.py b/scan/tools/eave_carry_yard.py
+new file mode 100644
+index 00000000..d8de691d
+--- /dev/null
++++ b/scan/tools/eave_carry_yard.py
+@@ -0,0 +1,216 @@
++#!/usr/bin/env python3
++"""The made-up yards of eave_carry.py (docs/TWIN-TUNING.md 6.85) and its self-test: eave_edges.py's own houses, each walk's depth told on a third of each side only, with grey pictures of siding, windows and shingles; a wing in line with the eave and set back; walks out of place; a raised deck; hedges; the tool that asks nothing.
++    python -I scan/tools/eave_carry.py --selftest [loud]"""
++import json
++import math
++import os
++import sys
++import time
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np  # noqa: E402
++from numba import njit, prange  # noqa: E402
++
++import eave_carry as EC  # noqa: E402
++import eave_edges as EE  # noqa: E402
++import eaves as EV  # noqa: E402
++
++FT, IN, W_, H_ = EC.FT, EC.IN, EC.W_, EC.H_
 +MID = dict(n=200, tour=1.15, holes=.5, smear=.7, bare=.4, wrong=.15, lab_off=2., pose=3., deg=.3)
 +
 +
@@ -722,14 +756,14 @@ index 00000000..9634d6b4
 +    """Four walks of a yard, laid 0, 4, 8 and 12 in off, their depth told on other parts -> the yard, the walks' photos, their lines by eave_edges.py's search, their edge points"""
 +    Y = yard_of(kind, seed); Gs, L, E = [], [], []
 +    for w in range(4):
-+        G = walked(Y, seed + 1000 + 37 * w, 1000 * w, None if kind == "none" else [(.33, .67), (0, .3), (.5, .85), (.33, .67)][w], [0, 4, 8, 12][w], pics=pics, **MID); e, X, _, _ = EE.searched(G, lambda q: np.zeros(len(q)), EE.Asker(G)) if pics else (None, [], 0, 0); Gs.append(G); E.append(e); L += [(w, x) for x in X if x["name"] == 1 and x["hang"] >= EE.HANG and x["on"].mean() < .5]
++        G = walked(Y, seed + 1000 + 37 * w, 1000 * w, None if kind == "none" else [(.33, .67), (0, .3), (.5, .85), (.33, .67)][w], [0, 4, 8, 12][w], pics=pics, **MID); e, X, _, _ = EE.searched(G, lambda q: np.zeros(len(q)), EE.Asker(G)) if pics else (None, [], 0, 0); Gs.append(G); E.append(e); L += [(w, x) for x in X if x["name"] == 1 and x["hang"] >= EE.HANG and not x["on"].all()]
 +    return Y, Gs, L, E
 +
 +
 +def tried(Y, Gs, L, E, blind=False, twin=None):
 +    """A through its own steps -> its numbers, the word, ft right and wrong of what was put down, and the true ft covered by depth and by both"""
-+    V = Eyes(sum(Gs, []), np.repeat(range(len(Gs)), [len(g) for g in Gs])); n = np.r_[0, np.cumsum([len(g) for g in Gs])]; r, R = judged_a(V, L, {w: (E[w], np.arange(n[w], n[w + 1])) for w in range(len(Gs))}, L, blind); P = [points(x, y["f"]) for (_, x), y in zip(L, R)]; C, _ = EE.footing([(w, True, [dict(x, feet=y["f"], P=p, on=np.zeros(len(p), bool))]) for (w, x), y, p in zip(L, R, P) if len(p)]); F, _ = EE.footing([(w, True, [x]) for w, x in L]); r["carried"] = int(EE.once(C, ~same_edge(C, C["roof"], F, F["roof"])).sum()) if len(C["Q"]) else 0
-+    a, b, hit = right(Y, np.concatenate([*P, np.zeros((0, 3))])); had = right(Y, np.concatenate([*(x["P"] for _, x in L), np.zeros((0, 3))]))[2]; return r, rule_a(r), a, b, len(had), len(had | hit), R
++    V = EC.Eyes(sum(Gs, []), np.repeat(range(len(Gs)), [len(g) for g in Gs])); n = np.r_[0, np.cumsum([len(g) for g in Gs])]; r, R = EC.judged_a(V, L, {w: (E[w], np.arange(n[w], n[w + 1])) for w in range(len(Gs))}, L, blind); P = [EC.points(x, y["f"]) for (_, x), y in zip(L, R)]; C, _ = EE.footing([(w, True, [dict(x, feet=y["f"], P=p, on=np.zeros(len(p), bool))]) for (w, x), y, p in zip(L, R, P) if len(p)]); F, _ = EE.footing([(w, True, [x]) for w, x in L]); r["carried"] = int(EE.once(C, ~EC.same_edge(C, C["roof"], F, F["roof"])).sum()) if len(C["Q"]) else 0
++    a, b, hit = right(Y, np.concatenate([*P, np.zeros((0, 3))])); had = right(Y, np.concatenate([*(x["P"] for _, x in L), np.zeros((0, 3))]))[2]; return r, EC.rule_a(r), a, b, len(had), len(had | hit), R
 +
 +
 +def walls_given(seed):
@@ -741,7 +775,7 @@ index 00000000..9634d6b4
 +
 +
 +def tried_b(Y, Gs, L, seed):
-+    r, F, alone = judged_b([Eyes(g, np.zeros(len(g))) for g in Gs], walls_given(seed), [x for _, x in L]); k = F["once"]; r["ask"] = 136; return r, *right(Y, np.c_[F["Q"], F["z"]][k])[:2], alone
++    r, F, alone = EC.judged_b([EC.Eyes(g, np.zeros(len(g))) for g in Gs], walls_given(seed), [x for _, x in L]); k = F["once"]; r["ask"] = 136; return r, *right(Y, np.c_[F["Q"], F["z"]][k])[:2], alone
 +
 +
 +def laid_off(Gs, seed, inches):
@@ -777,7 +811,7 @@ index 00000000..9634d6b4
 +
 +    def go(a):
 +        import re
-+        log.clear(); EV.STANDS.clear(); main(a, lambda s: (log.append(s), say("    " + s))); s = "\n".join(log); assert all(len(v) < 890 for v in log) and not re.search(r"key-|\d\.\d{4}|raw-", s), "a line of the log too long, or with what it may not hold"; return json.load(open(a[1])), s
++        log.clear(); EV.STANDS.clear(); EC.main(a, lambda s: (log.append(s), say("    " + s))); s = "\n".join(log); assert all(len(v) < 890 for v in log) and not re.search(r"key-|\d\.\d{4}|raw-", s), "a line of the log too long, or with what it may not hold"; return json.load(open(a[1])), s
 +    J, s = go(a); r, b = J["numbers"]; Y = EE.yard(5); up = np.array([0, 0, 200.]); q = [np.array(e["ends"]) - up for e in J["edges"] if e["kind"] in ("depth", "carried")]; t = true_of(Y, np.concatenate(q)); assert r["known"] >= 30 and r["borne"] >= .7 * r["known"] and np.median(t[:, 0]) < .6 and np.percentile(t[:, 0], 80) < 1.3, (r, t[:, 0].round(1)); assert b["ask"] > 0 and "THE WHOLE" in s and "GUTTERS" in s and "LIDAR'S ROOF EDGE" in s and J["word"].startswith("A "), s
 +    # its pieces on the photos: every one names a piece that is in front of it and in its picture
 +    import eave_look as EL
@@ -796,40 +830,28 @@ index 00000000..9634d6b4
 +    J, s = go(e); assert J["word"] == "VOID" and "STOP" not in s, s
 +
 +
-+def selftest(which="", say=say):
++def selftest(which="", say=EE.say):
 +    import tempfile
 +    t0 = time.time(); at = lambda: f"({time.time() - t0:.0f} s)"; loud = say if which == "loud" else lambda s: None  # noqa: E731
 +    A = dict(known=20, borne=10, put=30, carried=25, kinked=10, moved=10, photos=10, hid=16, back=8, back_moved=2, place=[4, 8, 4, 8], vs_ft=15, vs=[8, 14, 6, 12], twin=(3, 20, 12, 12))
 +    for ch, w in (({}, "GO"), (dict(known=19), "NOT TOLD"), (dict(hid=14), "NOT TOLD"), (dict(carried=24), "BETWEEN"), (dict(carried=9), "STOP"), (dict(borne=9), "BETWEEN"), (dict(borne=6), "STOP"), (dict(kinked=10.1), "BETWEEN"), (dict(kinked=20), "STOP"), (dict(moved=20), "STOP"), (dict(photos=19), "BETWEEN"), (dict(photos=20), "STOP"), (dict(back=7), "BETWEEN"), (dict(back=3), "STOP"), (dict(back_moved=3), "BETWEEN"), (dict(place=[4, 8.1, 1, 1]), "BETWEEN"), (dict(vs=[8.1, 9, 1, 1]), "BETWEEN"), (dict(vs_ft=14), "BETWEEN"), (dict(twin=(3, 20, 13, 1)), "BETWEEN"), (dict(twin=(2, 50, 40, 1)), "GO"), (dict(twin=None), "GO")):
-+        assert rule_a(A | ch)[0] == w, (ch, rule_a(A | ch))
-+    assert "next eave" in rule_a(A | dict(vs_ft=14))[1][0] and rule_a(A | dict(vs=[12, 20, 10, 15]), True)[0] == "GO"; B = dict(ask=80, agreed=20, moved=6, vs_ft=15, vs_walls=3, vs=[8, 14, 6, 12])
++        assert EC.rule_a(A | ch)[0] == w, (ch, EC.rule_a(A | ch))
++    assert "next eave" in EC.rule_a(A | dict(vs_ft=14))[1][0] and EC.rule_a(A | dict(vs=[12, 20, 10, 15]), True)[0] == "GO"; B = dict(ask=80, agreed=20, moved=6, vs_ft=15, vs_walls=3, vs=[8, 14, 6, 12])
 +    for ch, w in (({}, "GO"), (dict(ask=79, agreed=0), "NOT TOLD"), (dict(agreed=4), "STOP"), (dict(agreed=19), "BETWEEN"), (dict(moved=7), "BETWEEN"), (dict(moved=14), "STOP"), (dict(vs_ft=14), "BETWEEN"), (dict(vs_walls=2), "BETWEEN"), (dict(vs=[1, 1, 7, 1]), "BETWEEN")):
-+        assert rule_b(B | ch)[0] == w, (ch, rule_b(B | ch))
++        assert EC.rule_b(B | ch)[0] == w, (ch, EC.rule_b(B | ch))
 +    for kind, seed in (("mid", 5), ("jog", 5)):
 +        Y, Gs, L, E = made_up(kind, seed); r, word, ok, no, had, all_, R = tried(Y, Gs, L, E); say(f"  {kind}, four walks: {len(L)} known lines; true edge covered by depth {had} ft, then {all_}; put down {ok} right, {no} wrong; {told(r)}. A: {word} {at()}")
 +        if kind == "mid":
 +            assert ok >= 40 and no <= (ok + no) / 8 and max(r["moved"], r["kinked"]) <= r["put"] / 4 and r["back"] >= r["hid"] * 2 / 3, r; q = tried(Y, Gs, L, E, blind=True); say(f"  the tool that asks nothing: {q[2]} right, {q[3]} wrong; {told(q[0])}. A: {q[1]} {at()}"); assert q[1][0] == "STOP", q[1]
-+            b, ok, no, alone = tried_b(Y, Gs, L, seed); say(f"  by names alone: two walks agree on {b['agreed']} ft, {ok} right, {no} wrong; walls moved {b['moved']:.0f}; one walk alone {alone}. B: {rule_b(b)} {at()}"); assert ok >= 15 and no <= (ok + no) / 6, b
-+            H = laid_off(Gs, 51, (0, 12, 24, 36)); V = Eyes(sum(H, []), np.repeat(range(4), [len(g) for g in H])); both, mine, wrong = 0, 0, 0
++            b, ok, no, alone = tried_b(Y, Gs, L, seed); say(f"  by names alone: two walks agree on {b['agreed']} ft, {ok} right, {no} wrong; walls moved {b['moved']:.0f}; one walk alone {alone}. B: {EC.rule_b(b)} {at()}"); assert ok >= 15 and no <= (ok + no) / 6, b
++            H = laid_off(Gs, 51, (0, 12, 24, 36)); V = EC.Eyes(sum(H, []), np.repeat(range(4), [len(g) for g in H])); both, mine, wrong = 0, 0, 0
 +            for w, x in L:
-+                y = dict(x, a=x["a"] + H[w][0]["C"] - Gs[w][0]["C"]); f = Known(V, y["a"], x["d"], x["n"], x["feet"]).carry(w)["f"]; both += len(f); mine += len(Known(Eyes(H[w], np.zeros(len(H[w]))), y["a"], x["d"], x["n"], x["feet"]).carry(0)["f"])
++                y = dict(x, a=x["a"] + H[w][0]["C"] - Gs[w][0]["C"]); f = EC.Known(V, y["a"], x["d"], x["n"], x["feet"]).carry(w)["f"]; both += len(f); mine += len(EC.Known(EC.Eyes(H[w], np.zeros(len(H[w]))), y["a"], x["d"], x["n"], x["feet"]).carry(0)["f"])
 +            say(f"  walks laid 0, 12, 24 and 36 in off: {both} ft put down, by each line's own walk alone {mine} {at()}"); assert both >= mine, (both, mine)
 +        else:
 +            assert no <= (ok + no) / 5 and word[0] != "GO", (ok, no, word)
-+    Y, Gs, L, _ = made_up("deck", 5, pics=False); b, ok, no, _ = tried_b(Y, Gs, L, 5); F = by_names([Eyes(g, np.zeros(len(g))) for g in Gs], walls_given(5))[0]; k = F["once"] & (np.abs(F["N"][:, 1]) > .5) & (F["z"] < 9.6 * FT) & (F["Q"][:, 0] > -16.5 * FT) & (F["Q"][:, 0] < 12.5 * FT); say(f"  a deck 9 ft up on two walls, by names alone: {b['agreed']} ft, {ok} right, {no} wrong; the deck's foot told apart {b['deck']}, counted {int(k.sum())} {at()}"); assert not k.any(), "a deck's foot is counted as a roof's edge"
-+    Y, Gs, L, E = made_up("none", 6); b, F, _ = judged_b([Eyes(g, np.zeros(len(g))) for g in Gs], walls_given(6), []); say(f"  hedges and trees: {len(L)} known lines, by names alone {b['agreed']} ft {at()}"); assert not L and not b["agreed"]
++    Y, Gs, L, _ = made_up("deck", 5, pics=False); b, ok, no, _ = tried_b(Y, Gs, L, 5); F = EC.by_names([EC.Eyes(g, np.zeros(len(g))) for g in Gs], walls_given(5))[0]; k = F["once"] & (np.abs(F["N"][:, 1]) > .5) & (F["z"] < 9.6 * FT) & (F["Q"][:, 0] > -16.5 * FT) & (F["Q"][:, 0] < 12.5 * FT); say(f"  a deck 9 ft up on two walls, by names alone: {b['agreed']} ft, {ok} right, {no} wrong; the deck's foot told apart {b['deck']}, counted {int(k.sum())} {at()}"); assert not k.any(), "a deck's foot is counted as a roof's edge"
++    Y, Gs, L, E = made_up("none", 6); b, F, _ = EC.judged_b([EC.Eyes(g, np.zeros(len(g))) for g in Gs], walls_given(6), []); say(f"  hedges and trees: {len(L)} known lines, by names alone {b['agreed']} ft {at()}"); assert not L and not b["agreed"]
 +    with tempfile.TemporaryDirectory(prefix="carry-") as d:
 +        on_files(d, loud)
 +    say(f"eave_carry: ok {at()}")
-+
-+
-+def main(a, say=say):
-+    import argparse
-+    if a[:1] == ["--selftest"]:
-+        return selftest(*a[1:])
-+    p = argparse.ArgumentParser(prog="eave_carry.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--roofs", nargs=2); p.add_argument("--twin", nargs=2); p.add_argument("--stands"); p.add_argument("--first", action="store_true"); p.add_argument("--jobs", type=int, default=4); o = p.parse_args(a)
-+    run(o.out, o.made, o.walk, o.roofs, o.twin, o.stands, o.first, o.jobs, say)
-+
-+
-+if __name__ == "__main__":
-+    main(sys.argv[1:])
