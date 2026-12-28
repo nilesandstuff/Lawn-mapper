@@ -162,7 +162,7 @@ index eefd7618..f133f4e9 100755
  if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
 diff --git a/scan/tools/eave_edges.py b/scan/tools/eave_edges.py
 new file mode 100644
-index 00000000..0048721d
+index 00000000..93f6c575
 --- /dev/null
 +++ b/scan/tools/eave_edges.py
 @@ -0,0 +1,722 @@
@@ -665,7 +665,7 @@ index 00000000..0048721d
 +        json.dump(dict(v=1, word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No photo of what is asked could be read; nothing is said of the depth."); return "VOID"
 +    F, L = footing(parts); my = np.array([mine[w] for w in F["walk"]], bool); laid = F["laid"] & my; one = once(F, F["roof"] & laid); far = once(F, (F["roof"] | F["flush"]) & my); nl = {}
 +    for k, p in null.items():
-+        f, _ = footing(p); nl[k] = int(once(f, f["roof"]).sum())
++        f, _ = footing(p); nl[k] = int(once(f, f["roof"] & f["laid"]).sum())      # (as the count it is held against)
 +    words = {v: int(once(F, my & (F["word"] == k)).sum()) for k, v in NAMES.items() if k != 1}; bare = lambda k: int(once(F, F[k] & my).sum()); S = footing(smooth)[0]; S = int(once(S, S["word"] == 1).sum()); by = lambda k, d: ", ".join(f"{v} {n}" for q, v in d.items() if (n := int((one & (k == q)).sum()))) or "none"  # noqa: E731
 +    cut(f"{clock()} EDGES FOUND, ft, each foot once. ROOF EDGE (named building, hangs, no wall standing on over it): {one.sum()}" + (f", and {int(once(F, F['roof'] & my & ~F['laid']).sum())} by photos not laid on the others, or of a walk with no height" if (my & ~F["laid"]).any() else "") + f". TOLD APART: flush, a wall's top or an eave whose underside gave no depth {bare('flush')}; a wall stands on over it (window glass, or a roof before a higher wall) {bare('deep')}; lines named otherwise: " + (", ".join(f"{k} {v}" for k, v in words.items() if v) or "none") + f". By the photos holding the smoothed depth, in no count: {S}." + (" A CAP ON LINES WAS REACHED: there may be more." if cap else ""))
 +    if one.any():
@@ -675,7 +675,7 @@ index 00000000..0048721d
 +    z = np.concatenate([q[2] for q in O]); b = z[z[:, UND] == 1]; cut(f"EDGE POINTS NAMED BUILDING, all walks: {len(b):,}; standing by the depth's jump {pc((b[:, BY] == 1).sum(), len(b))}, by the turn of the name {pc((b[:, BY] == 2).sum(), len(b))}, by both {pc((b[:, BY] == 3).sum(), len(b))}. At {lost:,} edge points nobody saw the ground: the ground at the camera stood in.")
 +    cut(f"THE FUNNEL: of {fun[0]:,.0f} edge points named building, {pc(fun[1], fun[0])} are in a line that stands. The rest: " + ", ".join(f"{k} {pc(v, fun[0])}" for k, v in zip(("under 4 photos", "all from one place", "most look through it", "most see it go on up", "most have their edge elsewhere", "not three feet in a row, or beside a line"), fun[2:])) + ".")
 +    e = N[2:].sum(); cols = int(N[ASKED].sum()); cut(f"WHY NOT. {e:,} columns whose building ends in the picture by name: " + ", ".join(f"{WHY[i]} {pc(N[i], e)}" for i in range(2, len(WHY)) if N[i]) + f". {cols:,} of them could have told an edge (the building told within 26 ft in the column, high enough). Beside them {N[1]:,} where the building runs out of the picture.")
-+    cut(f"THE NULLS, by the same steps and count: each photo moved by itself up to 6 ft {nl['moved']} ft; the same search 2 to 5.5 ft up {nl['low']} ft. They say `not by chance`, not `no false edge`.")
++    cut(f"THE NULLS, by the same steps and count, laid photos: each photo moved by itself up to 6 ft {nl['moved']} ft; the same search 2 to 5.5 ft up {nl['low']} ft. They say `not by chance`, not `no false edge`.")
 +    n, off = again(F, one, asks, cams, E_, first); r = dict(photos=asked, columns=cols, roof=int(one.sum()), all=int(far.sum()), moved=nl["moved"], low=nl["low"], could=n["could"], again=n["again"], again_moved=n["moved"], out=None, high=None, twin=None)
 +    if len(off):
 +        r["out"], r["high"] = ([float(v) for v in np.percentile(np.abs(off[:, k]) / IN, (50, 80))] for k in (0, 1))
