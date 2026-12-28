@@ -2742,3 +2742,27 @@ CHECKED AND MENDED BEFORE ANY REAL RUN (2026-12-28, by another hand; made-up dat
 FIVE WALKS ON FILES, each of another turn, shift, size and height; one put by the reference, one half laid, one without names, one without depth; a photo in three without depth: every edge kept lies by a true one, 0.1 to 0.5 ft off in the middle, 2.4 at the worst (0.2 and 1.0 for the measured), none past an end; only the laid part speaks; the unlaid lines are told apart; the walk without depth has photos with edges drawn. B found 9 ft by two walks there, 0.15 ft off, and in another such yard 3 ft, 1.4 off. No line of the log was longer than 474 of its 885 letters.
 TIME, 4,000 photos of 6 walks, 4 cores: A with its nulls and hidden thirds some 2 s a line, B with its null some 8 s for a piece of wall of 10 ft: a real run is some 5 to 15 minutes after the self-test, most of it reading.
 STEP 6 BY VOICES, AS STEP 5, TRIED AND NOT TAKEN. The bar for taking it was set before the jogs of seeds 6 and 7 were tried (5 was known): the clause of (8) met in every try, and wrong feet on jogs of 2.5 ft no more than 3 in 100 above the text's own way. Put down / wrong on the jogs of seeds 5, 6 and 7 together: as the text has it 309 / 31 (10%); each walk one voice 293 / 43 (15%); the own walk first 355 / 57 (16%). Both ways meet the clause in all of ten tries, and both let more lines run on along the next eave, which is what step 6 is for. So it stays as written, and "steps aside" is read as said above.
+
+#### (13) RESULT (ecn 52329441392, ec2 52329561587, ec1 52331689363; 2026-12-28, one commit 70510758, nothing tuned between; about 11 min each, some 9 of them the self-test; HARD)
+| | walk 1798409126535 | second lot's five | first lot's ten (1 VOID) |
+|---|---|---|---|
+| A, CARRIED, THE WORD | **GO** | **BETWEEN** | **GO** |
+| 6.84's own edge, then carried beyond it, ft, each once | 62, +100 | 51, +64 | 49, +82 |
+| known feet in lines borne | 62 of 62 | 69 of 73 | 119 of 119 |
+| of what was put down: kinked, moved 3 ft, photos moved | 10, 20, 15% | 21, 34 (a third at most), 30% | 2, 1, 1% |
+| hidden third back; the moved lines' | 17 of 24 ft; 3 | 29 of 30; 4 | 44 of 54; 0 |
+| there, off the depth's line, 50 / 80%, in: out; high | 0.5 / 2.0; 1.0 / 1.4 | 0.9 / 1.8; 1.0 / 2.2 | 1.2 / 2.4; 0.7 / 1.8 |
+| off another walk's depth line, in: out; high (ft asked) | 5.6 / 10.0; 1.7 / 6.6 (16) | 1.7 / 3.7; 7.8 / 15.6 (27): high MISSED | 6.7 / 10.3; 5.2 / 7.8 (31) |
+| B, BY NAMES ALONE, THE WORD | **BETWEEN** (its place not proved: 10 ft of depth line beside it) | **NOT TOLD** (31 ft two walks could ask) | **GO** |
+| ft two walks agree on; walls moved | 27; 5.5 | 17; 2 | 64; 16 |
+| off 6.84's depth lines, in: out; high (ft) | 1.8 / 4.5; 4.2 / 7.2 (10) | 4.0 / 5.3; 4.3 / 7.7 (5) | 5.0 / 11.0; 9.0 / 14.8 (17) |
+| THE WHOLE: held building wall, ft; with an edge by depth, with A, with B | 251: 28, 73, 82 | 164: 28, 45, 50 | 162: 12, 34, 69 |
+| the lidar's edge beside A, a loose check, in: out; high | 8 / 16; 10 / 17 | 12 / 20; 9 / 54 | **59 / 59; 37 / 114** |
+| beside B | 12 / 16; 4 / 15 | 12 / 20; 5 / 15 | 8 / 14; 10 / 16 |
+SO THE OWNER WAS RIGHT: the AR finds roof edges, and by the photos it finds two to three times what the distance alone gave. "Nobody can tell" stopped not one end on any lot: the lines ended because the photos said so.
+WHAT IT IS NOT YET: a third of the held wall (82 of 251, 50 of 164) or two fifths (69 of 162) has an edge over it. Where the rest is lost is NOT KNOWN: walls nobody looked up at, walls with no roof edge over them, or edges missed.
+WHAT MUST BE EXPLAINED BEFORE ANYTHING GOES TO A MAP: on the first lot half or more of A's carried feet lie about 59 in out from the lidar's edge, where the lines they were carried from lay 8 (6.84 (9)) and B's lie 8. 59 is next to the 5 ft at which that check stops looking, and the 50 and the 80% are one number, so it is most likely ONE long stretch (INFERRED). It may be a line carried on along the wrong thing, a rake, or a roof the lidar has
+otherwise; no lidar number may decide it. Its own nulls and the other walks' lines (6.7 in) say nothing against it, but the nulls do not see an edge that all photos share, and only 31 of 196 ft had another walk's line to be asked of.
+THE SECOND LOT'S MISS IN HEIGHT (7.8 / 15.6 in off another walk's line, where 6 / 12 is asked) is between walks: the hidden thirds are 1.0 / 2.2 high there. The photos' share of moved lines (34%) stands with it: under trees, plants stand past 62 of its 64 ft.
+BY THE RULE: A GO on two of three: its feet may go, with 6.84's, into a step DESIGNED for the map, behind a switch, each with its class, beside the lidar's edge and never over it. B GO on the first lot alone.
+COST: a new walk's own part was 77 s of the free runner's clock (A 17 s with its nulls, B 59 with its), so under a cent. No Modal.
