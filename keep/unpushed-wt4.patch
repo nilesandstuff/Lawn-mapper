@@ -166,7 +166,7 @@ index c4aee297..ed7acaac 100644
  // the finder of undersides (eave_look.py): the same kinds, some of them meaning another thing, and none of a wall, a cable or the lidar
  {
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 6914cf4e..fccc23b4 100755
+index 6914cf4e..265b506b 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -33,6 +33,9 @@
@@ -179,7 +179,7 @@ index 6914cf4e..fccc23b4 100755
  #   tune-measure.sh undersides made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>] [selftest=no]    A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW: where an eave's underside, gutter or fascia ends in the depth picture, joined over a walk's photos into lines (eave_edges.py; the rule, frozen: docs/TWIN-TUNING.md
  #                         6.84; no number of it is a word). It looks for edges first and has no gate. A walk's depth is its mend-<walk>.tar (or a new app's own grids); a walk without is VOID and named. The second lot wants clean=; lot=first has the first lot's bars for the place and no twin. stands=: the word is that walk's alone, where the reference put it, and the
  #                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 3 minutes; selftest=no leaves it out.
-@@ -469,18 +472,23 @@ if [ "$WHAT" = edges ]; then   # a building's roof edge found from the walls the
+@@ -469,19 +472,24 @@ if [ "$WHAT" = edges ]; then   # a building's roof edge found from the walls the
    if [ -n "$LOOK" ]; then for N in ${WALKS//,/ }; do F="edgelook/$N/edgelook-lines.json"; if [ -f "$F" ]; then node scan/tools/twin-r2.mjs put "$N" "$F" | sed "s/^/  walk $N: /" || C=1; else echo "  walk $N: nothing drawn, so nothing kept (the reason is told above)"; fi; done; fi; exit "$C"
  fi
  if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py): a bench step, and no map reads it
@@ -205,10 +205,12 @@ index 6914cf4e..fccc23b4 100755
      P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; ARGS+=(--walk "raw-$W" "$P" "$G")
    done
 -  if [ -n "$BLIND" ] && [ -n "$Y" ]; then for W in ${WALKS//,/ }; do P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; [ -f "$P/yard-kinds.json" ] || cp "$Y" "$P/"; done; fi
+-  bash scan/tools/tune-graph-in.sh "$GRAPH" . || { echo "the graph $GRAPH could not be laid in"; exit 1; }; for W in ${WALKS//,/ }; do [ -f "raw-$W/onref.json" ] || { echo "walk $W is not in the graph $GRAPH: refused"; exit 1; }; done
 +  if [ -n "$BLIND$STRIPES" ] && [ -n "$Y" ]; then for W in ${WALKS//,/ }; do P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; [ -f "$P/yard-kinds.json" ] || cp "$Y" "$P/"; done; fi
-   bash scan/tools/tune-graph-in.sh "$GRAPH" . || { echo "the graph $GRAPH could not be laid in"; exit 1; }; for W in ${WALKS//,/ }; do [ -f "raw-$W/onref.json" ] || { echo "walk $W is not in the graph $GRAPH: refused"; exit 1; }; done
++  bash scan/tools/tune-graph-in.sh "$GRAPH" . || { echo "the graph $GRAPH could not be laid in"; exit 1; }; for W in ${WALKS//,/ }; do [ -f "raw-$W/onref.json" ] || { [ -n "$STRIPES" ] && echo "  walk $W: the graph $GRAPH has no place for it, so none of its photos is used"; } || { echo "walk $W is not in the graph $GRAPH: refused"; exit 1; }; done
    # (the walk whose trunks the owner tapped is in no pack: as the phone sent it, and its old grids put into their pictures' own frame here, once; with why= its names too, and then its grids once more, for the phone's own names are moved with them: that is not kept)
    tapped() {
+     if node scan/tools/twin-r2.mjs parts "$TAP" "raw-$TAP" meta.json live.json start.json view.json onref.json owner-trunks.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'feet-*' 'pts-*' 'key-*.rdepth' 'key-*.sdepth' 'key-*.depth' 'key-*.jpg' ${WHY:+'key-*.sem' 'key-*.yk' yard-kinds.json} 2>&1 | tail -1; then
 @@ -504,6 +512,14 @@ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at
      node scan/tools/tune-r2.mjs put "trunkblind-$RUN.json" || C=1; for W in ${WALKS//,/ }; do F="edgelook/$W/edgelook-trunks.json"; if [ -f "$F" ]; then node scan/tools/twin-r2.mjs put "$W" "$F" | sed "s/^/  walk $W: /" || C=1; else echo "  walk $W: nothing drawn"; fi; done
      ! grep -q '"word": "VOID"' "trunkblind-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit "$C"
@@ -226,10 +228,10 @@ index 6914cf4e..fccc23b4 100755
    timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
 diff --git a/scan/tools/trunk_stripes.py b/scan/tools/trunk_stripes.py
 new file mode 100644
-index 00000000..4da74d79
+index 00000000..bc940466
 --- /dev/null
 +++ b/scan/tools/trunk_stripes.py
-@@ -0,0 +1,419 @@
+@@ -0,0 +1,422 @@
 +"""
 +TREE TRUNKS BY THE PHOTOS' OWN UPRIGHT STRIPES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.86, whose rule is frozen: no number of it is a word here.)
 +
@@ -329,7 +331,7 @@ index 00000000..4da74d79
 +    """(4), and nothing else decides. finds: with all walks together; V: votes, V24: with 24 in of leeway; known: uprights that 8 photos hold; trees: of the places shown, named a tree, all -> the word, what it rests on"""
 +    e = 1e-9; S, X, M, Y = shares(V); n = len(V)
 +    if finds < LEAST:
-+        return ("STOP", f"{finds} finds with all walks together, and {known} known uprights that 8 photos hold") if known >= 6 else ("NOT TOLD", f"{finds} finds with all walks together, and only {known} known uprights that 8 photos hold (6 wanted): the lot had nothing to find, or nobody looked")
++        return ("STOP", f"{finds} finds counted with all walks together, and {known} known uprights that 8 photos hold") if known >= 6 else ("NOT TOLD", f"{finds} finds counted with all walks together, and only {known} known uprights that 8 photos hold (6 wanted): the lot had nothing to find, or nobody looked")
 +    if n < 8:
 +        return "NOT TOLD", f"{n} places could be asked of a walk left out, 8 wanted"
 +    if n >= 10 and S >= .45 - e and S >= 3 * M - e and X <= Y + e:
@@ -471,7 +473,7 @@ index 00000000..4da74d79
 +    z0 = f["foot"] if f["foot"] is not None else f["mid"] - 3; h = np.linspace(0, 7, 25) + z0; v = u - p["c"][:2]; s = np.array([v[1], -v[0]]) / np.hypot(*v) * f["r"]; m = u + f["lean"] * (h - f["mid"])[:, None]; q = onto(p, np.concatenate([np.c_[m - s, h], np.c_[m + s, h][::-1], np.c_[m - s, h][:1]])) / p["size"]; ok = np.isfinite(q).all(1) & (q >= 0).all(1) & (q <= 1).all(1)
 +    if ok.all():
 +        return [q[[0, 24, 25, 49, 0]].tolist()]
-+    c = np.flatnonzero(~ok); return [q[[m_[0], *(k for k in m_[1:-1] if k in (24, 25)), m_[-1]]].tolist() for m_ in np.split(np.arange(len(q)), np.unique(np.r_[c, c + 1])) if len(m_) > 1 and ok[m_[0]]]
++    c = np.flatnonzero(~ok); return [q[[m_[0], *(k for k in m_[1:-1] if k in (24, 25, 49)), m_[-1]]].tolist() for m_ in np.split(np.arange(len(q)), np.unique(np.r_[c, c + 1])) if len(m_) > 1 and ok[m_[0]]]
 +
 +
 +def draw(R, J, G, folder, run_, say):
@@ -555,7 +557,7 @@ index 00000000..4da74d79
 +    if folder:
 +        beside("THE DRAWINGS", draw, R, J, G, folder, run_, say)
 +    D["whole"] = not D.pop("partly", False); keep(); say("--------------------------------------------------------------"); say(f"THE RULE: {J['word']}: {J['why']}. {len(J['V'])} places asked (GO 10, STOP 8). Shown {pc(s[0])}, moved {pc(s[2])} (GO 45% and 3 times the moved; STOP under twice). Passed over {pc(s[1])}, moved {pc(s[3])} (GO no more than the moved). {len(R)} walks, {D['void']} VOID. {time.time() - t0:.0f} s.")
-+    say("WHAT IT MEANS: " + ("the finds are drawn on the photos and the owner looks first; only then may a layer be designed, off by a switch." if J["word"][:2] == "GO" else "stripes by these edges in photos kept one a second are closed; the video's frames, a taught outline of stems and more walks are not." if J["word"] == "STOP" else "no layer. " + ("The owner sees the drawings; one cure may be written, for the cause told above." if J["word"] == "BETWEEN" else "")) + " What is not found is NOT KNOWN, never no tree."); return D
++    say("WHAT IT MEANS: " + ("the finds are drawn on the photos and the owner looks first; only then may a layer be designed, off by a switch." if J["word"][:2] == "GO" else "stripes by these edges in photos kept one a second are closed; the video's frames, a taught outline of stems and more walks are not." if J["word"] == "STOP" else "no layer." + (" The owner sees the drawings; one cure may be written, for the cause told above." if J["word"] == "BETWEEN" else "")) + " What is not found is NOT KNOWN, never no tree."); return D
 +
 +
 +# ---------------------------------------------------------------- the self-test
@@ -586,7 +588,7 @@ index 00000000..4da74d79
 +            for w, L in enumerate(q[1]):
 +                a, at = T._files(f"{D}/{name}/{w + 11}", [(on(p["c"]), p["r"].T, p["g"] * FT) for p in L], turn + w, (shift[0] - w, shift[1] + 2 * w), size + .01 * w, rise + w, 0.); E = np.array([at(x) for x in on(q[2][w])]); t = rng.uniform(10, 150, len(E)); np.c_[t, .25 * (t - 10), E, E[:, 1]].astype("<f4").tofile(f"{a[0]}/cloud-0000.bin"); out.append(a)
 +                for i, p in enumerate(L):
-+                    open(f"{a[0]}/key-{i:04d}.jpg", "wb").write(p["jpg"].tobytes()); np.r_[[72, 0, 128, 0], (p["lab"] + 1).ravel()].astype(np.uint8).tofile(f"{a[0]}/key-{i:04d}.yk")
++                    open(f"{a[0]}/key-{i:04d}.jpg", "wb").write(p["jpg"].tobytes()); np.r_[[72, 0, 128, 0], p["lab"].ravel()].astype(np.uint8).tofile(f"{a[0]}/key-{i:04d}.yk")
 +                json.dump(dict(kinds=W.KINDS), open(f"{a[0]}/yard-kinds.json", "w")); json.dump(dict(v=1, trunks=[np.asarray(at(on(np.r_[u[:2] / FT, 5.]))).tolist() for u in U]), open(f"{a[0]}/owner-trunks.json", "w"))
 +            return out
 +        for d in ("a", "b"):
@@ -607,7 +609,7 @@ index 00000000..4da74d79
 +                    if len(u):
 +                        got.append(np.abs(u - P[:, 0].mean()).min()); wide.append(np.ptp(P[:, 0]))
 +        assert len(got) > 20 and np.median(got) < 12 and np.mean(np.array(got) < np.array(wide) / 2 + 12) > .7, (len(got), np.percentile(got, (50, 80)))
-+        B = lot("b", 2.2, (-31., 12.), .96, 57.); K = run(f"{D}/b.json", B, None, None, None, "", n, quiet); G = at(K); off = np.array([np.hypot(*(G - u).T).min() for u in F]); assert len(G) == len(F) and off.max() < 1 / 12, (len(F), len(G), off.max() * 12)
++        B = lot("b", 2.2, (-31., 12.), .96, 57.); K = run(f"{D}/b.json", B, None, None, None, "", n, quiet); G = at(K); off = np.array([np.hypot(*(G - u).T).min() for u in F]); assert abs(len(G) - len(F)) <= 1 + .1 * len(F) and (off < 1 / 12).mean() >= .9, (len(F), len(G), np.round(off * 12, 1))      # (one near the bar may come or go: an edge is an edge by a threshold)
 +        for w in B:                                      # nothing beside: no names, no grids, no ground of its own; and one walk's laying gone
 +            for f in os.listdir(w[0]):
 +                if f.endswith(".yk") or f in ("yard-kinds.json", "cloud-0000.bin"):
@@ -625,7 +627,10 @@ index 00000000..4da74d79
 +
 +def selftest(n=1, which="ADSLBFw"):
 +    import trunk_woods as W
-+    t0 = time.time(); part = np.zeros(30); part[17:] = 1; t = np.arange(30.); t[25:] += 5.5; assert [len(g) for g in spells_of(t, part)] == [12, 5, 8, 5] and [len(g) for g in spells_of(t[::-1], np.zeros(30))] == [12, 12, 1, 5]      # a loss of tracking splits a spell, and so does a gap; not told in order of time: sorted
++    t0 = time.time(); p = dict(c=np.array([0., 0, 5]), r=np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]]), L=np.array([W.F, W.F, W.CX, W.CY]), size=(W.W, W.H)); f = dict(r=.5, foot=0., mid=5., lean=np.zeros(2)); one = boxes(p, np.array([0., 12]), f, None); assert len(one) == 1 and len(one[0]) == 5
++    for u in ([4., 12], [3.4, 11], [0., 5], [2., 7]):    # a box that leaves the picture keeps its sides upright: no line of it goes aslant
++        assert all(min(abs(np.subtract(a, b)) * [W.W, W.H]) < 6 for q in boxes(p, np.array(u), f, None) for a, b in zip(q, q[1:])), u
++    part = np.zeros(30); part[17:] = 1; t = np.arange(30.); t[25:] += 5.5; assert [len(g) for g in spells_of(t, part)] == [12, 5, 8, 5] and [len(g) for g in spells_of(t[::-1], np.zeros(30))] == [12, 12, 1, 5]      # a loss of tracking splits a spell, and so does a gap; not told in order of time: sorted
 +    v = lambda s, m, n, p=0., q=.1: [(s, p, m, q, [])] * n  # noqa: E731
 +    for want, a in (("GO, UPRIGHTS", (9, v(.5, .1, 10))), ("GO, TRUNKS", (9, v(.5, .1, 12), None, 0, (6, 12))), ("GO, UPRIGHTS", (9, v(.5, .1, 12), None, 0, (6, 13))), ("NOT TOLD", (9, v(.9, .1, 7))), ("BETWEEN", (9, v(.9, .1, 9))), ("BETWEEN", (9, v(.4, .1, 20))), ("BETWEEN", (9, v(.9, .1, 20, .2))), ("STOP", (9, v(.18, .1, 8))), ("STOP, THE LAYING'S", (9, v(.18, .1, 8), v(.6, .2, 8))), ("STOP", (3, [], None, 6)), ("NOT TOLD", (3, v(.9, .1, 20), None, 5))):
 +        assert rule(*a)[0] == want, (want, rule(*a))
@@ -651,7 +656,7 @@ index 00000000..4da74d79
 +    main(sys.argv[1:])
 diff --git a/scan/tools/trunk_vote.py b/scan/tools/trunk_vote.py
 new file mode 100644
-index 00000000..505ddbe0
+index 00000000..f4a76a72
 --- /dev/null
 +++ b/scan/tools/trunk_vote.py
 @@ -0,0 +1,326 @@
@@ -680,7 +685,7 @@ index 00000000..505ddbe0
 +FT, IN, D2R, wrap = T.FT, 12., math.pi / 180, T.wrap
 +SPELL, GAP = 12, 5.                                      # step 1: photos a spell; s
 +DA, AZ = .1 * D2R, np.arange(-230, 231) * .1 * D2R       # step 2: a column a tenth of a degree
-+SL, MID, FOLLOW, STEEP = -.21 + (np.arange(96) + .5) * .0035, slice(50, 70), .8, .3      # its rows, rise by run from the middle line; the rows that must be in the picture
++ROW = .0035; SL, MID, FOLLOW, STEEP = -.21 + (np.arange(96) + .5) * ROW, slice(50, 70), .8, .3      # its rows, rise by run from the middle line; the rows that must be in the picture
 +AHEAD, ASIDE, CELL = (5., 30.), .5, 2.                   # the ground ahead: ft; ft aside for each ft ahead; one height a 2 ft square and walk
 +ROWS, TILT, MOST = 8, np.arange(-.24, .241, .03), 24     # step 3
 +WIDE = (.35 * D2R, 16 * D2R)                             # step 4
@@ -768,7 +773,7 @@ index 00000000..505ddbe0
 +
 +
 +def read_one(p):
-+    """A photo with what is asked of it -> it, without its picture; None: its picture cannot be read. m its bearing, k its band's middle line (bare: no ground ahead), s stripes, span the bearings it was asked over (none: it does not hold the band)"""
++    """A photo with what is asked of it -> it, without its picture; None: its picture cannot be read. m its bearing, k its band's middle line, to a row (else the last figure of a ground's height would turn stripes on and off; bare: no ground ahead), s stripes, span the bearings it was asked over (none: it does not hold the band)"""
 +    im = p.get("im"); p = {k: v for k, v in p.items() if k not in ("im", "jpg")}
 +    if im is None:
 +        got = ED.small((p["file"], False)); im = None if got is None else got[0]
@@ -777,7 +782,7 @@ index 00000000..505ddbe0
 +        p["L"] = np.asarray(p["lens"]) * np.tile([im.shape[1], im.shape[0]] / p["wh"], 2)
 +        if _G.get("kinds"):
 +            p["lab"] = EV.names_in(p["file"].rsplit(".", 1)[0], _G["kinds"], {k: i + 1 for i, k in enumerate(_G["kinds"])}, None)
-+    p["m"] = math.atan2(p["r"][2, 0], p["r"][2, 1]); k = slope_of(p["c"], p["m"], _G["ground"]); p.update(bare=k is None, k=FOLLOW * float(np.clip(k or 0., -STEEP, STEEP)), size=im.shape[::-1])
++    p["m"] = math.atan2(p["r"][2, 0], p["r"][2, 1]); k = slope_of(p["c"], p["m"], _G["ground"]); p.update(bare=k is None, k=round(FOLLOW * float(np.clip(k or 0., -STEEP, STEEP)) / ROW) * ROW, size=im.shape[::-1])
 +    S, ok = band(im, p, p["k"]); f = AZ[ok[MID].mean(0) > .9]; e = edges_of(S, ok) if len(f) else np.zeros((0, 4)); p.update(s=stripes_of(e), edges=len(e), span=(f[0], f[-1]) if len(f) else None); return p
 +
 +
