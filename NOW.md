@@ -116,3 +116,9 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 10:33 UTC: el2 read; links sent to owner (edges.html?walk=N and 1796674435810). NEXT: judge whole edges with all witnesses (after 6.84 built); owner-edges.json as truth
 10:38 UTC: el1 read & recorded; old-lot pages: 1795807963134 best
 11:36 UTC: 6.84 pushed (15186f66); unn undersides unn = 52286633846, un2 undersides un2 = 52286692726; un1 is dispatched by the waiter after unn (made=u11 graph=ly5 lot=first, ten walks, pack 1796420902873)
+11:56 UTC: unn = GO 62 ft (null 0; 23 of 28 again). un2/un1 running. trunk blind look pushed, trunks tb1 = 52289828091
+11:58 UTC: un2 BETWEEN 51 ft (13 of 37 again; null 1). undersides drawing pushed; scan deploy 52290089569 queued 2be0e723; dunn dispatched (walks N only), then dun2 (draw=un2), dun1 (draw=un1), ONE pending at a time
+11:59 UTC: un1 GO 49 ft; 6.84 (9) result pushed. Next: carry known edges on along the photos (6.85) to whole eaves
+11:59 UTC: workflow whole-roof-edges (6.85) running in wt3
+12:01 UTC: dunn dun2 dun1 drawn; owner told, link sent for N
+12:02 UTC: tb1 STOP by count (0/0/0/1/1). funnel of the known trunks being built in wt4
