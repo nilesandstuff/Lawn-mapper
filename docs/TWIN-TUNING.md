@@ -2401,3 +2401,18 @@ COST FOR A NEW WALK: some 10 s of one core for 900 grids (made-up), light enough
 GUESSES THIS STANDS ON: the bars; that bare twigs beside a stem let the depth behind be seen (made-up shrubs were solid); that walk 1795293018927 kept its raw depth and enough of it can be put back.
 
 AS BUILT (2026-12-28; scan/tools/trunk_probe.py; made-up data only, nothing real asked yet). One built it, one tried to break it, one mended it; no number of (1) or (2) moved. Made-up woods, the phone also held 35 degrees up and down (shown / moved): as it is 92 / 8%, smeared a little 83 / 4%, three times the shrubs 70 / 15%, smeared a lot 50 / 3% (GO, exactly at its bar), no trunk 4 / 7% and bark with no depth 4 / 6% (both STOP). No yard without trunks gave a GO. SAID BEFORE THE RUN: (a) a walk laid 2 ft or more beside the twin reads as "the depth goes through it". So each place not shown is asked again 2 ft off, in no rule: laid 2 ft out 10 of 10 are then shown, with no trunk 0 of 19, among shrubs 5 of 15. If the known places' share is far over the moved places', a STOP is the laying's fault and closes nothing. (b) On slopes near 30% the ground told is up to 3 ft out; its error at the uprights is printed. (c) If one lot is not asked, the word says it is one lot's. (d) "No cells" is said only where under a quarter of the photos have cells. (e) NOT TOLD is likely: made-up walks of 150 photos asked 4 to 7 of 12 things.
+
+RESULT (tk1 52270475022, 2026-12-28; HARD, on few things): GO, BY SEVEN THINGS. 71% shown, moved places 0%, and none of 20 moved places shown even when asked again 2 ft off.
+| | shown | moved | things asked |
+|---|---|---|---|
+| the twin's uprights | 1 of 2 | 0% | 2 of the 7 counted |
+| the owner's taps | 4 of 5 | 0% | 5 of the 11 |
+| walk within 6.5 ft / 6.5 to 13 ft / 13 to 20 ft | 2 of 2 / 3 of 5 / none could be asked | 0% | |
+The depth itself: 11 to 28% of a photo's cells told, 18% at the known places. Both things not shown had the stem there and one side running on (brush, or a neighbour as near).
+WHAT IT DOES NOT PROVE, said before anything is built on it:
+  - IT RESTS ON THE TAPS (5 of 7), AND A TAP IS NOT A FREE WITNESS: the owner tapped POINTS, and the points are the phone's own depth. So at a tap the depth is known to hold something. What the taps do add is that it stands apart from what is behind it, and that a place 5 ft away does not. On the twin's lot alone it is 1 of 2: nothing.
+  - Where shown the place had to slide 11 to 12 in, which is as far as it may. A tap is on the bark, so half a trunk of that is right; the rest says a place by this is good to a foot, not to 6 in.
+  - 25 of 46 askings had too few photos and 12 no ground of the walk's own by the trunk: trunks stand in beds and brush where few photos look.
+  - 35% of the tapped walk's raw grids could be put back in their pictures' frame (58 to 68% on the second lot).
+A FAULT OF ONE PRINTED LINE: "the walks' own ground less the twin's foot" says -685 ft: two zeros of height set against one another. The asking uses the walk's own ground alone and is not touched by it; the line's spread, 0.4 ft, is what it can be read for.
+SO STEP 2 OF (4), THE BLIND LOOK, IS NEXT, by the bars written there and none moved: it is the real question (found without being told where, and shown again by the OTHER walks), and it needs neither the taps nor the twin.
