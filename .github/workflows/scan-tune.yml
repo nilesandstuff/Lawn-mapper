@@ -39,6 +39,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   gap      how much light the made maps let through their bare trees, against how much sky the twin's own frames show along the same lines (tune_gap.py): words made=<map>+<map>.. sky=<skyframes run>
 #            tie=<run> evidence=<score run>, graph=<run> for the walks' own photos beside it (to fit densities on), lockbox=yes; each map is set beside the first; kept as gap-<run>.json
 #   eaves    how much roof edge stands against the sky in the walks' photos, a count (eaves.py): words made=<map> graph=<run>, clean=<run> tie=<run> evidence=<score run> on a lot with a twin; kept as eaves-<run>.json
+#   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first (else clean= and evidence= are wanted); kept as edges-<run>.json
 #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
 #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
 #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
@@ -49,7 +50,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | dots | onphoto | packs | live | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | dots | onphoto | packs | live | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -341,7 +342,7 @@ jobs:
           pip install --quiet --no-deps --require-hashes --index-url https://download.pytorch.org/whl/cpu -r match-torch.txt
           pip install --quiet --no-deps --require-hashes -r match-kornia.txt
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","later","match","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","dots","onphoto","packs"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","later","match","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","edges","dots","onphoto","packs"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}
