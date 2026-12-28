@@ -2824,6 +2824,32 @@ CHECKED AND MENDED BEFORE ANY RUN (2026-12-28, by another hand; made-up data onl
 COST: some 2 to 3 minutes of the free runner for its self-test and 3 for the search and the telling, after the reading. No Modal.
 THE WORDS (task undersides; walks and pack as each run of (13) had them): ecn `carry=yes why=ecn made=nv1 graph=ln1 clean=c2 tie=tln stands=1798409126535`; ec2 `carry=yes why=ec2 made=v12 graph=g9a clean=c2 tie=tg9a`; ec1 `carry=yes why=ec1 made=u11 graph=ly5 lot=first`.
 
+#### (15) THE ANSWERS (ywn 52343936093, yw2 52344053994, yw1 52345175229; 2026-12-28; each found its run's own edges again, place for place; HARD)
+QUESTION 1. THE 59 in WAS MADE BY THE MEASURE. At 45 of the first lot's 82 ft the looking ran out on a lower roof that goes on past the line, the line more than a foot over it at every one of them. By place and height together:
+| carried ft, what they are beside the lidar's own edge (a loose check) | new walk, 100 | second lot, 64 | first lot, 82 |
+|---|---|---|---|
+| the part runs with it | 96 | 41 | 82 |
+| over or under it | 0 | 16 | 0 |
+| another edge from its start; no edge there | 3; 1 | 0 | 0 |
+| leaves it at a step | 0 | 7 | 0 |
+| foot by foot: on it; over or under; over 24 in beside; none by it | 81; 7; 10; 2 | 39; 16; 7; 2 | 62; 4; 3; 13 |
+So nothing speaks against the carrying on two of three. (13)'s words of the first lot are withdrawn.
+THE SECOND LOT'S TWO FAULTY PARTS, 13 and 10 ft: 54 in under the lidar's edge, and another walk's carried line of the same edge 46 and 21 in off in height. The first hangs on others' voices alone, with a walk against it at every foot, and ends 2.4 ft over the ground, which no eave does. Height between walks grows with how far a line is carried: 1.0 / 2.9 in at its known feet, 6.3 / 14.0 within 5 ft, 8.5 / 17.3 past 10 ft. So a SHORT LINE'S SLOPE IS CARRIED TOO FAR (INFERRED), and it shows on the walks alone, without the lidar. A carried foot wants its own word of doubt, grown from the known part's.
+THE PART THAT "LEAVES AT A STEP", 9 ft: its known part lay 53 in out by depth before anything was carried, the rest 21 to 33 in; another walk's line lies by 6 ft of it, 8 in out and 7 high. Nobody here can look at its photos; it stands as "carried" and is named here, as 6.87 (1) has it.
+QUESTION 2. OF THE HELD WALL WITH NO EDGE, first step it is lost at, ft:
+| | new walk, 169 | second lot, 114 | first lot, 93 |
+|---|---|---|---|
+| how it was looked at (1 to 4) | 12 | 10 | 3 |
+| what the names say (5 to 7) | 22 | 21 | 7 |
+| the name ends, all looks too low (8) | 36 | 31 | 14 |
+| FOUR GOOD LOOKS AND NO EDGE (9 to 16) | **99** | **52** | **69** |
+| - of them: no one walk has four | 0 | 17 | 17 |
+| - one walk alone has them, or has a line | 62 | 28 or more | 25 |
+| - two walks looked: no line, or 4 ft of 5, or they disagree | 36 | 7 or more | 24 |
+SO THE LOOKS WERE THERE AND THE TOOL MISSES THEM: more than half of it on the new walk and the first lot. The rule of two walks costs the most, then the search, then the bar of 1 in 2 on how steep a look must be. Only 2 to 18 ft stand inside another outline and 2 to 8 are held twice, so nearly all of it is wall that may have an edge to find.
+A caution beside it: on the first lot most photos of 59 of the 93 ft are cut off at the top, and on the second at 63 of 114 most never looked up; the few that did are what is counted above.
+QUESTION 3. SCATTER, not a walk's height, on all three. Nothing for the laying to mend.
+
 ### 6.87 The walks' roof edges into the map (written 2026-12-28 BEFORE IT IS BUILT OR RUN; two designed it, one attacked both, this is the settled text; nothing live reads it)
 
 WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges? That is, after all, part of the point of the app. Because, as I've said, roof edges are the weakest part of aerial lidar and a strong part of the AR." 6.85 (13): it does find them, two to three times what the distance alone gave. By its rule A's feet and 6.84's "may go into a step DESIGNED for the map, behind a switch, each with its class, beside the lidar's edge and never over it". This is that step.
