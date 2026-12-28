@@ -1,0 +1,690 @@
+diff --git a/.github/workflows/scan-after-walk.yml b/.github/workflows/scan-after-walk.yml
+index 79b82a8f..ad86d680 100644
+--- a/.github/workflows/scan-after-walk.yml
++++ b/.github/workflows/scan-after-walk.yml
+@@ -261,8 +261,9 @@ jobs:
+                 [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && mv "$D/plants-alone.json" "$D/plants-map.json"
+               fi
+             done
+-            # (the roof edges, second place: the depth grids put right by lay-walks.sh, which the search reads, go beside the copies)
+-            if [ -n "$EDGE" ]; then mv "m$n-lay"/mend-* "$EDGE/" 2> /dev/null || true; fi
++            # (the roof edges, second place: the depth grids put right by lay-walks.sh, which the search reads, go beside the copies; and what tonight's solves say of each walk where it stands (graph-stiff, graph-loose: small files of numbers), by which
++            # the third place tells a walk not moved because it stands well from one that nobody can place: docs/TWIN-TUNING.md 6.87 (18). Without them such a walk is grey, as it was)
++            if [ -n "$EDGE" ]; then mv "m$n-lay"/mend-* "$EDGE/" 2> /dev/null || true; for S in stiff loose; do if [ -s "m$n-lay/graph-$S/graph.json" ]; then mv "m$n-lay/graph-$S" "$EDGE/" 2> /dev/null || true; fi; done; fi
+             rm -rf "m$n-lay"
+             # the plants of every walk as one, kept with the map (the one before is a backup)
+             FARS=""; if [ -n "$FAR" ] && [ -n "$SKY" ]; then FARS="--far plants-far.json:$AGREE:never"; fi
+@@ -324,9 +325,10 @@ jobs:
+                 NOEDGE="the lidar's model or the walls are not there"
+                 if mkdir -p "$EDGE/made" && cp "m$n-$FIRST/structures.json" "$EDGE/made/structures.json" 2> /dev/null && cp "m$n-lidar.json" "$EDGE/made/lidar-built.json" 2> /dev/null; then
+                   E=(); for W in ${LINE//,/ }; do cp yard.json "$EDGE/raw-$W/yard-kinds.json" 2> /dev/null || true; M="$EDGE/mend-$W"; [ -d "$M" ] || M="$EDGE/raw-$W"; E+=(--walk "$EDGE/raw-$W" "m$n-$W" "$M"); done
++                  for S in stiff loose; do if [ -s "$EDGE/graph-$S/graph.json" ]; then E+=(--graph "$EDGE/graph-$S"); fi; done
+                   C=0; timeout -k 30s 10m python -I scan/tools/eave_carry.py live "$OUT" "$EDGE/made" "${E[@]}" --jobs 4 < /dev/null > "$EDGE/said.txt" 2>&1 || C=$?
+-                  # (of what it says, its last line; of what stopped it, the kind alone: a message may name a photo)
+-                  if [ "$C" = 0 ] && [ -s "$OUT" ]; then { grep "ROOF EDGES FOR THE MAP" "$EDGE/said.txt" | tail -1 | cut -c1-890 | tee -a after.txt; } || true
++                  # (of what it says, its last line, and of a walk not laid whether it stands by its ties, 6.87 (18); of what stopped it, the kind alone: a message may name a photo)
++                  if [ "$C" = 0 ] && [ -s "$OUT" ]; then { { grep "^NOT LAID, AND WHERE IT STANDS" "$EDGE/said.txt" || true; grep "ROOF EDGES FOR THE MAP" "$EDGE/said.txt" | tail -1; } | cut -c1-890 | tee -a after.txt; } || true
+                   else rm -f "$OUT" || true; if [ "$C" = 124 ]; then NOEDGE="it ran out of its ten minutes"; elif [ "$C" = 137 ]; then NOEDGE="it was killed: out of memory, or of time"; else NOEDGE="it stopped with $C $(grep -oE '^[A-Za-z_.]+(Error|Exception|Exit)|No photo with names could be read' "$EDGE/said.txt" 2> /dev/null | tail -1 || true)"; fi; fi
+                 fi
+               fi
+diff --git a/docs/MAPS.md b/docs/MAPS.md
+index 1df54674..3b2be64c 100644
+--- a/docs/MAPS.md
++++ b/docs/MAPS.md
+@@ -124,7 +124,7 @@ Only what it needs to pick up where the person left off. Derived numbers that ca
+   And `plants.cover` (since 2026-12-02; scan/tools/surfaces.py, put in by surfaces-keep.mjs; NOT YET ASKED FOR by a tool, and not yet looked at by the owner: provisional): THE GROUND'S COVER AS THE WALKS SAW IT, for the classes the owner listed as "important for the other maps" (CLAUDE.md, "The label classes the other maps need"). `{ cellM, i0, j0, w, h, enc: 'zlib+base64', kinds, what, detail, detailKinds, detailWhat, standing, standingKinds, standingWhat, ground, groundNotSeen, groundWhat, groundFix }`, the same grid convention as `structures` (rows south to north, one byte a square, each layer base64 of zlib-deflated bytes), with ITS OWN `cellM`, `i0`, `j0`, `w`, `h`: read them from the cover, not from `structures`. `kinds`: 0 not called, 1 grass, 2 paved, 3 porous ground (bare soil, woodchips, gravel), 4 solid structure, 5 open structure (a deck's boards), 6 a pool, 7 a roof over open air, 9 grass and 10 paved GUESSED (a gap filled, not seen); `what` says the same. `detail`: an index into `detailKinds` (today `not known, turf, pavers, concrete, blacktop, gravel, mulch, bare ground, rock`), refining `kinds` only: a paved square is pavers, concrete or blacktop, a porous one gravel, mulch or bare ground, by the yard labeller's own names; 0 means read `kinds`. Read the names from `detailKinds`, not the numbers. `standing`: an index into `standingKinds` (today `not known, tree or shrub, evergreen`): what KIND of plant stands over 2 ft on the square, by the yard labeller's own names; it does not say where plants are (the boxes do), only whether the plant seen there is an evergreen. Low plants under 2 ft are already counted as the ground they stand on. A fence, a trampoline and movable things are not in it. From every walk of the map pooled. The whole plants file (GET /api/scan/plants, what the fusing on the scan page reads) always has it; THE RECORD'S COPY HAS IT A FOOT A SQUARE WHILE THAT FITS in what is left of the scan part's 512 KB after the plants and the built things (it does at the owner's lot: 147 + 12 + 24 KB); only past that on 2 ft squares, then 4 ft (a wide square's kind is the commonest of its four, its finer kind the commonest among those, its standing plant the commonest named over any of them), then not at all, so a reader of the record reads the cover's own `cellM` and takes its absence as "not known". (Under the 192 KB the scan part had until 2026-12-02 a foot a square was 3 KB too many at the owner's lot; the owner chose a larger cap over wider squares.) `detail` or `standing` may be missing (a map none of whose walks carry the yard labeller's kinds). `ground` (since 2026-12-02 evening; the owner: "are 2d map squares fixed to their true elevation? So when the water map and shade map get them, they'll be able to adjust their elevations accordingly?"): THE GROUND'S OWN HEIGHT AS THE WALKS FOUND IT, TWO bytes a square (little-endian, unlike the other layers), centimetres over the lowest square a walk stood on, `groundNotSeen` (65535) where none stood. EVERY OTHER HEIGHT in the plants file (the boxes, `structures.tops`) is over the ground under it, so a reader that stands them on its own ground already has them at the right elevation; `ground` is the walks' own SHAPE of that ground (each walk's ground set on the others' by where they overlap), not an elevation above sea level: set it on your own ground by the middle of the differences over the squares it has. It comes out in levels about 5 in apart and is NOT SCORED against anything (docs/SCAN-PLAN.md 158); it is left out of a copy made coarser. SINCE LATER THE SAME NIGHT (docs/SCAN-PLAN.md 159; the owner: "I do think you should standardize the ground fixing... So I want it to be cohesive"): `groundFix: { v, zeroM, n, within50M, within80M, within95M, lidarAt, by, believed, why }` beside it: the walks' ground set on the lidar's by THE ONE RULE, `public/lib/walk-ground.js` (walkGroundM, fixWalkGround, fuseGround; core session's; tests in tools/walk-ground.test.js). `ground / 100 + zeroM` is metres on the lidar's own datum. NO TOOL FIXES OR FUSES A WALK'S GROUND ANOTHER WAY: it imports that file (or has it copied in unchanged at build time) and calls fuseGround, which keeps the walk's shape where a walk stood and eases it into the lidar's ground at the edges. AND `believed` IS FALSE TODAY, so fuseGround returns the lidar's ground: measured on the owner's lot, eight walks in two halves do not agree on where the lidar is wrong (+0.08 to +0.13), so a walk's ground is not yet a better witness than the lidar's. When it is, that one flag changes at the map's update and every reader follows; until then the lidar's ground (ground.js) is the ground every map stands on, as before. Measured on one lot only (docs/SCAN-PLAN.md 155, 156).
+   THE COVER'S GROUND, SINCE 2026-12-08 (docs/SCAN-PLAN.md 186; this replaces what the cover's `ground` meant before, which no tool read): `ground` is the walks' ground, two bytes a square, centimetres over `groundFix.zeroM` (metres in the lidar's own datum), 65535 where no walk stood; `groundTrust` is one byte a square (zlib + base64 like the rest): how many separate passes (walks, or stretches of one walk) agreed within 2 in there, 0 = NOT BELIEVED, take the lidar's ground; `groundFix` is `{ v: 2, zeroM, believed, n (believed squares), passed, twice, agreeM, bandM, within50M, within80M, within95M }`. A tool fuses it with public/lib/walk-ground.js and no other way: `fuseGround(walkGroundM(groundBytes, w, h), lidarOnTheCoverSquares, w, h, { ok: true, offsetM: groundFix.zeroM, believed: groundFix.believed }, { trust: groundTrustBytes })` -> the walks' ground on believed squares, eased out over 8 squares, the lidar's everywhere else. A map made before this has `groundFix.v` 1 and `believed: false`: nothing is fused. When the cover is halved to fit its cap the ground is left out.
+   And `plants.solved` (since 2026-12-24; made by scan/tools/plants-solved.mjs from scan/tools/tune_thin.py, put in by surfaces-keep.mjs when the update ran with SOLVE_ON; read by fuse.js 11; docs/TWIN-TUNING.md 6.45, 6.46, 6.50): HOW DENSE THE WALKS' PHOTOS SHOW THE BARE PLANT TO BE. Photos that look up through bare trees say how much light comes along each line; where many lines from several places cross a block of plant, how dense it is can be solved for. `{ v: 1, cellM: 2, e0, n0, w, h, zM, layerM: 2, layers, enc: 'zlib+base64', sub: [4, 2], steps, tops: { by, to, put }, at, by, to, putAt, putCells, putMu, on, made, what }`. The block at column c, row r, layer l has its south-west foot `e0 + c * cellM` east and `n0 + r * cellM` north of the point the plants are measured from (`plants.origin` when lent), at `zM + l * layerM` metres IN THE LIDAR'S OWN HEIGHTS, not over the ground. `at`: a bit a block (a byte's lowest first; `(r * w + c) * layers + l`), first for the lidar's plant, then as many for the walks' own. `by`, `to`: a byte a bit set, in that order: how many times as dense as it was (255: gone for good, in leaf too: under a tenth and under .03 a metre left, and three in ten of 40 lines or more from 4 places see clear sky through it), and what the block stops a metre, spread over the whole of it. `putAt`, `putCells`, `putMu`: plant put where nothing stood: a bit a block, 4 bytes for which of its 4 x 4 x 2 cells (`(row from the south * 4 + column) * 2 + layer`), a byte for how dense. A byte c is `tops * 2^((c - 254) / steps)`, 0 nothing. `on`: what it was solved on. What holds is what a block stops IN ALL, however the lidar is laid; the factor is used instead where the lidar was laid by the same rule (`on.laid`, fuse.js `layingOf`: its rule, cell, layer, flight and shift onto the photo), so that a part somebody erased since is not pressed into what is left. The walks' own plant under 6.6 ft over the fused ground has no word and is left standing while solving (tune_thin.py --still 1). Absent: not solved, or no room in the record's copy; the fused model is then exactly what fusing 10 made. Only fuse.js reads it; no tool applies it another way, and a solve never begins from a record that holds it. SHADE_BUILD must be raised whenever the lidar's plant is laid by another rule, and the walked maps' update run again. Way back: SOLVE_ON no, or fuse.js SOLVED_READ 0.
+-  And `plants.roofEdges` (built 2026-12-28, OFF until docs/TWIN-TUNING.md 6.87 (8) says GO: EDGES_ON in the map's update; made by scan/tools/eave_carry.py `live`, put in by surfaces-keep.mjs): THE ROOF EDGES THE WALKS SAW. LINES ONLY: no roof is made of them, and what lies behind an edge is not told. They are drawn beside the lidar's outline, which stays as it is; no other map changes by them (fuse.js is not handed them, and the fused file is the same byte for byte with and without). `{ v: 1, zero, by, at, rule, lines, corners }`. A line: `{ id, walk, laid, borne, a, b, over, out, slope, ends, doubt_in, runs, earlier? }`. `a`, `b`: its two ends, `[e, n, z]`: metres east and north of the point the plants are measured from (`plants.origin` when lent), and `z` IN THE LIDAR'S OWN HEIGHTS, not over the ground. `over`: how far each end stands over the walks' own ground under it, or null. `out`: the level way from the building outward, length 1; `slope`: rise a run along the line. `laid: false`: of a walk that could not be laid with the others, so its place is that walk's own and less sure. `ends`: why it stops at `a` and at `b`: `ends` (the building does), `steps aside`, `not told`, `reach` (the search's own limit). `runs`: the line cut into whole feet from `a` (`from`, `to`), each run of ONE class: `depth` MEASURED by the phone, `carried` carried on by where the building's name ends in the photos, `between` bridged over a gap. Only `depth` may be called measured. Of a run also: how many photos and walks are for it, `past` (what most photos name past it: `sky`, `plant`, `building`, `deck`...), `wall_in` (metres in to a wall the walks hold; null: none held), `beside` (the id of another line at the same height 14 in or more off: the two disagree and both are kept), `wallOver: true` (building stands on over the line). `corners`: where two lines meet, told and read by nothing.
++  And `plants.roofEdges` (built 2026-12-28, OFF until docs/TWIN-TUNING.md 6.87 (8) says GO: EDGES_ON in the map's update; made by scan/tools/eave_carry.py `live`, put in by surfaces-keep.mjs): THE ROOF EDGES THE WALKS SAW. LINES ONLY: no roof is made of them, and what lies behind an edge is not told. They are drawn beside the lidar's outline, which stays as it is; no other map changes by them (fuse.js is not handed them, and the fused file is the same byte for byte with and without). `{ v: 1, zero, by, at, rule, lines, corners }`. A line: `{ id, walk, laid, stands?, tie_in?, borne, a, b, over, out, slope, ends, doubt_in, runs, earlier? }`. `a`, `b`: its two ends, `[e, n, z]`: metres east and north of the point the plants are measured from (`plants.origin` when lent), and `z` IN THE LIDAR'S OWN HEIGHTS, not over the ground. `over`: how far each end stands over the walks' own ground under it, or null. `out`: the level way from the building outward, length 1; `slope`: rise a run along the line. `laid: false`: of a walk that could not be laid with the others, so its place is that walk's own and less sure. `stands: "ties"` (on a line with `laid: false` only; docs/TWIN-TUNING.md 6.87 (18)): that walk was not moved because it stands well where it is: its photos' ties to the laid walks lie `tie_in` inches apart in the middle, across the ground, 8 at most, and no placing of it saw them. It is drawn as a laid line is; its height is still the lidar's ground's alone, and no tie speaks of that. `ends`: why it stops at `a` and at `b`: `ends` (the building does), `steps aside`, `not told`, `reach` (the search's own limit). `runs`: the line cut into whole feet from `a` (`from`, `to`), each run of ONE class: `depth` MEASURED by the phone, `carried` carried on by where the building's name ends in the photos, `between` bridged over a gap. Only `depth` may be called measured. Of a run also: how many photos and walks are for it, `past` (what most photos name past it: `sky`, `plant`, `building`, `deck`...), `wall_in` (metres in to a wall the walks hold; null: none held), `beside` (the id of another line at the same height 14 in or more off: the two disagree and both are kept), `wallOver: true` (building stands on over the line). `corners`: where two lines meet, told and read by nothing.
+   `earlier` (a time): this line is of an earlier update, for its walk is not among the ten the map was made of last, or none of that walk's depth could be read that night, or the step made nothing at all; `beside` in it names a line as they were numbered then. The home of all this is `roof-edges/<map>.json` in the scan site's private bucket (the one before each update under `roof-edges/backup/`); the record's copy, the whole plants file's and `roof-edges.json` beside the map's newest walk (for the 3D page: `edgesWalk` and `edgesAt` in mapwalks.json) are made from it each time. It goes into the record last, and only into room that all the rest leaves (some half a KB a line): absent means not made, no room, or the switch off, never "no roof edge here". Way back: EDGES_ON no; the next update leaves them out, and the home stays.
+ 
+ ## The finished lidar model: built once, in the shade map, read by every tool
+diff --git a/docs/SCAN-DIVERGENCES.md b/docs/SCAN-DIVERGENCES.md
+index 3ab654eb..61f02fd2 100644
+--- a/docs/SCAN-DIVERGENCES.md
++++ b/docs/SCAN-DIVERGENCES.md
+@@ -164,7 +164,7 @@ for such a column (its top may be the crown's, not the roof's); that is the mode
+ The owner, 2026-12-28: "roof edges are the weakest part of aerial lidar and a strong part of the AR." The shade map's
+ model says where a roof ends by its own 1 m columns; the edges the walks saw (docs/MAPS.md `plants.roofEdges`;
+ docs/TWIN-TUNING.md 6.87) are drawn on the map and in the 3D view of all walks as white lines beside it: full where the
+-phone measured them, dashed where its photos carried them on, dotted over a gap, grey for a walk not laid with the
+-others. So where the two part can be seen. Neither is moved to the other, no roof is made of the lines, nothing is
++phone measured them, dashed where its photos carried them on, dotted over a gap, grey for a walk nobody can place for certain (not laid with the
++others, and not known by its photo ties to stand well as it is). So where the two part can be seen. Neither is moved to the other, no roof is made of the lines, nothing is
+ matched against them, and the shade map's file and the fused one are what they were. The lidar's ground is read for one
+ thing, the common zero of the walks' heights. Switch: EDGES_ON in the map's update (scan-after-walk.yml), 'no'.
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index f7c57e90..b2d96031 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -2932,7 +2932,7 @@ scan/tools/eave_carry.py, a new word (after 6.85 (14)'s `tell` is in):
+ - `wall_in`: of the held walls (ED.held's F, word building) the nearest within 3.6 ft inward of the foot, facing within 20 degrees of `out`, standing under it; 3.6 ft is 6.85 (3) step 3's.
+ - `over`: the walk's own `ground` at each end, else the other walks' on the same zero, else null.
+ - `EDGES_CARRIED = True` at its head: false writes the measured feet alone ((1)).
+-- LAST LINE OF ITS LOG, and the only one S4 need show: "ROOF EDGES FOR THE MAP: <n> lines, <ft> ft measured, <ft> carried on, <ft> bridged; <n> lines (<ft> ft) of walks not laid; <ft> ft in disagreement; none dropped."
++- LAST LINE OF ITS LOG, and the only one S4 need show: "ROOF EDGES FOR THE MAP: <n> lines, <ft> ft measured, <ft> carried on, <ft> bridged; <n> lines (<ft> ft) of walks not laid; <ft> ft in disagreement; none dropped." (Since (18): those that stand well by their ties are counted apart, and only when there are any.)
+ 
+ #### (5) STEP 1: WHERE IT IS KEPT
+ - ITS HOME: `roof-edges/<map>.json` in the twin bucket (the one before under `roof-edges/backup/`). Two copies, made of it each time: `plants.roofEdges` in both plants files, so that the map's record carries it to any tool; and `roof-edges.json` beside the map's newest walk, for the 3D page, which knows walks and no map.
+@@ -3027,7 +3027,7 @@ Step 2: seconds, once the photos are open.
+ #### (12) WHAT THE OWNER SEES
+ On the map and in the 3D view of all walks, white lines along the roofs where the phone saw them end: full where it was measured, dashed where the photos carried it on, dotted over a gap, grey for a walk that was not laid. Beside them the lidar's outline as it is, so that where the two part can be seen at a glance. By 6.85's numbers without B, 73 of 251 ft of held wall, 45 of 164 and 34 of 162 have an edge over them: a fifth to a third, not whole houses.
+ NOT YET: a changed roof anywhere, a changed shade map, whole roofs of new houses, ridges.
+-WALK 1798409126535, made for roof edges, has the most of them (62 and 100 ft) and is not laid. In the live update its lines come out grey, for `stands=` was a bench word. That is the laying's work (6.80, 6.75), and they turn white by themselves the night it is laid.
++WALK 1798409126535, made for roof edges, has the most of them (62 and 100 ft) and is not laid. In the live update its lines come out grey, for `stands=` was a bench word. That is the laying's work (6.80, 6.75), and they turn white by themselves the night it is laid. (AFTER IT: S4 52184831626 did not lay it because it already stands well, 3.0 and 5.4 in. That is no lack of the laying's, and (18) takes it up.)
+ 
+ #### (13) LEFT OUT, AND WHY
+ Lines as thin roofs in fuse.js, bringing the lidar's cubes in, and air under an eave: (2), and a slab in metre layers is as tall as its layer (6.56). B in the update. The scorecard and tune_gap as judges: they do not tell inches (6.58). A house's inside filled from its edges: 6.72 a is closed. A roof under a crown from a plane hinged on the line and the lidar's own last echoes: promising (842 -> 427, and 990 -> 434 on fresh ones, made-up), near to what 6.58 closed, a section of its own if ever.
+@@ -3080,3 +3080,38 @@ THE HAND RUN, once (8)'s first two rows are read, and after the scan deploy (the
+ - `edges`: `yes`;
+ - everything else as it stands: `adopt`, `study`, `old`, `lay`, `sky`, `far`, `solve`, `new` empty, `big` no.
+ Read in its answer: "ROOF EDGES FOR THE MAP: ...", "Roof edges of the map: ...", "The walks' roof edges put with the map's plants (2 of 2 files ...)" (1 of 2: the record had no room), and all the other counts beside the last update's. Then the first lot's the same way, in a run of its own. IT CHANGES THE LIVE MAP, by the lines alone, and only until that map's next update: the file still says 'no', and an hourly update for a new walk takes them out again (the home stays). To keep them: 'yes' in EDGES_ON.
++
++#### (18) A WALK THAT STANDS BY ITS TIES (2026-12-28; the rule and the design, WRITTEN BEFORE IT IS BUILT; no new number in it)
++THE FAULT. Walk 1798409126535, walked for its roof edges, gives 11 lines and 181 ft of the second lot's 383, and all of it comes out `laid: false`: grey, as if nobody knew where the walk stands. The laying left it where the reference has it because it needed no moving: both solves say of its first part 15 bunches of ties from 9 places, the middle one 3.0 in off as it stands, of its second 15 and 9, 5.4 in (S4 52184831626). "Not moved, for it stands well" is another thing than "nobody can say where it stands", and the file had one word for both.
++
++WHAT COUNTS. A line of photos NOT laid stands BY ITS TIES when all of this is so; else it stays as it is, grey. It is a word more on the line: no line is dropped, moved, renamed or searched for otherwise, and no other line changes.
++1. The walk was put by the map's reference, and every photo that gave the line its depth is of a stretch that matched the reference ITSELF, none carried on from a neighbour (eaves.py stands_at, as `stands=` has it).
++2. Each of those photos is of a part (a stretch between two losses of tracking) that meets the bar of 6.80 B, each part by itself: ties to other walks that no placing of it saw, of 4 bunches, 3 spells and 2 places at least (walk_graph.py VOTED), the middle bunch 8 in at most AS THE WALK STANDS. That is the proof's `today`.
++3. That number is of the place the walk has NOW, and of the places the walks it is tied to have now. See the next paragraph.
++4. The walks it is tied to are walks an update has laid. Two that nobody laid, both put by the same reference, may agree with each other and be wrong together.
++5. Its heights could be set on the common zero, as is asked of a laid walk.
++Both solves of the night are asked (stiff and loose), and each that finished must say it; the worse of their two middles is what is written down. The bar is not a word, and no number here is new.
++
++WHAT "TODAY" IS MEASURED AGAINST. The proof's `today` is how far the two walks' ties stand apart where the map had both BEFORE tonight's solve. `after` is where the solve would have put both. So:
++- Nothing was believed tonight: every walk stays, and `today` is of the map as it is. TOLD. This is the case of 1798409126535.
++- Something was believed and a walk it is tied to was moved: the number is of a place that walk no longer has. `after` will not do either, for this part did not go where `after` has it. NOT TOLD, grey for this update; the next one measures it against the laid walks where they then stand.
++- The part itself, or another part of its walk, was moved: the walk is the laying's then, and what it laid says so by itself. A part it left out is grey: the file the laying writes no longer says which stretches matched the reference themselves.
++- After a laying a walk not laid is placed again by the new reference (lay-walks.sh, TONIGHT): it moved. NOT TOLD.
++HOW THAT IS SEEN, and not guessed: walk_graph.py leaves a file for every walk it was asked of, and one it does not move is today's own, word for word, marked `refused` or `out`. The walk's onref.json as the edges step has it must BE that file but for the mark; so must that of each walk it is tied to. No mark, or one figure that differs: not told.
++
++HOW THE PROOF GETS THERE. graph-stiff/ and graph-loose/ of lay-walks.sh (graph.json and one small file a walk) go with the mend-* folders out of m$n-lay before it is deleted, only when the edges are asked for, and `live` is given them by an argument of their own, `--graph <folder>`, as often as there are. graph.json learns two things it knew and did not say: `walks`, in the order its ties count them, and of each part `at`, its first and last second. (That file lies in the work folder and is deleted with it, so with EDGES_ON 'no' no command, no log line and nothing kept is different.) A photo belongs to the part whose seconds hold it, within the half second the graph itself lets a tie lie outside.
++NO FOLDER, a solve that did not finish, a graph.json of an earlier make, one that cannot be read, a walk or part it has no numbers of: NOT TOLD, grey as now, and the step goes on.
++
++IN THE FILE. `laid` stays what it is, false. Beside it `stands: "ties"` and `tie_in: 5.4`, inches across the ground, the worst of the line's parts; both absent on every other line, so a file without such a walk is the same to the byte. A line carried over from an earlier update keeps them, as it keeps `laid`.
++ITS HEIGHT IS ANOTHER MATTER. No tie speaks of it: a walk not laid has one height for the whole of it, set by the lidar's ground under what the phone saw of the ground, and its z is as sure as that is. `over`, its height over the walk's own ground, does not hang on it.
++IN DISPUTE, AND CORNERS: such a line takes part in neither, as before. `beside` begins at 14 in out and 12 in high. A walk 8 in off in the middle of its ties, at a height the lidar's ground gave it, uses up most of both by where it stands alone, and a laid walk's line is not to be called in dispute on that. Both lines are drawn, each where it is. `corners` are read by nothing.
++ITS CARRIED FEET are carried by its own photos alone, as before: were they let in among the laid ones' photos they would speak on the other walks' lines, and those would change.
++DRAWN as a laid one is: white, on both pages. The words under the 3D picture tell its feet apart. The step's last line counts the grey ones alone as "walks not laid", and these by a count of their own.
++A WALK PLACED BY ITS OWN CORNERS, or by its photos: grey, whatever its ties say. The bar asks for stretches that matched the reference.
++
++WHAT WOULD MAKE IT WRONG
++- A bend or a shift that all the walks share: no tie between them sees it. The laid ones have the same fault.
++- A middle is not a worst. Some of the part lies farther from any tie than its two places, and is vouched for by the reference's own match there and by nothing else.
++- The ties are looked for where the map has the walks near one another, and one that puts them over 8 ft from there is not kept (photo_ties.py `far`). A walk several yards out has lost the ties that say so. What it has left then is look-alikes, spread over those 8 ft, and a middle of 8 in is not to be expected of them; it is not impossible.
++- The graph tells the ties by walk and not by part of the other walk. A tie to a stretch that walk has not laid cannot be told from one to a stretch it has.
++- On a map with two new walks not laid that are tied to each other, both stay grey, though each may be right by its ties to the rest. The graph would have to say spells and places without the other one.
+diff --git a/scan/public/app.js b/scan/public/app.js
+index 99703d0c..2dc241e1 100644
+--- a/scan/public/app.js
++++ b/scan/public/app.js
+@@ -729,7 +729,7 @@ function drawMap() {
+  * aerial lidar and a strong part of the AR"): plants.roofEdges, on the plants' own point. White with a dark rim, for they
+  * lie on the pale violet eaves, which are the LIDAR's outline and stay as they are, so where the two part can be seen.
+  * Full where the phone's distance measured it, dashes where the photos carried it on, dots over a gap; the rim runs
+- * under dashes and dots too, or they are lost on a pale roof. Grey: a walk not laid. A red mark: another line stands
++ * under dashes and dots too, or they are lost on a pale roof. Grey: a walk not laid, and not known to stand well as it is. A red mark: another line stands
+  * beside at the same height. Half as strong: kept from an earlier update. LINES ONLY: nothing else is made of them.
+  */
+ function roofEdges(g, u) {
+diff --git a/scan/public/index.html b/scan/public/index.html
+index 37165358..e84c75f3 100644
+--- a/scan/public/index.html
++++ b/scan/public/index.html
+@@ -149,7 +149,7 @@
+         <label><input type="checkbox" data-layer="plants" checked> <span style="color:#2e9e4a">&#9632;</span> Plants</label>
+         <label><input type="checkbox" data-layer="evergreen" checked> <span style="color:#fb923c">&#9632;</span> Evergreens (by the labeller's own name)</label>
+         <label><input type="checkbox" data-layer="fence" checked> <span style="color:#ec4899">&#9632;</span> Fences, a trial (pink: by shape and by name; <span style="color:#fff">&#9632;</span> white: shape alone; <span style="color:#a3e635">&#9632;</span> lime: name alone)</label>
+-        <label id="roofedge-box" hidden><input type="checkbox" data-layer="roofedge" checked> Roof edges the walks saw (white, full: measured; dashes: carried on by the photos; dots: a gap; grey: a walk not laid; faint: kept from an earlier update; <span style="color:#ff2d2d">&#9679;</span> another line beside it at the same height)</label>
++        <label id="roofedge-box" hidden><input type="checkbox" data-layer="roofedge" checked> Roof edges the walks saw (white, full: measured; dashes: carried on by the photos; dots: a gap; grey: a walk whose place is not sure; faint: kept from an earlier update; <span style="color:#ff2d2d">&#9679;</span> another line beside it at the same height)</label>
+         <label><input type="checkbox" data-layer="things" checked> Placed things</label>
+         <label style="display:flex;align-items:center;gap:6px">Colours <input type="range" id="layer-alpha" min="10" max="100" step="5" value="55" aria-label="How strong the colours are"></label>
+       </div>
+diff --git a/scan/public/roof-edges.js b/scan/public/roof-edges.js
+index 25fd8e9d..86b18d6f 100644
+--- a/scan/public/roof-edges.js
++++ b/scan/public/roof-edges.js
+@@ -9,6 +9,9 @@ export const FOOT = 0.3048;
+ const NEAR_M = 6 * FOOT;        // (6.87 (7): the ground within 6 ft of an end says how high the ground stands there)
+ const ok3 = (p) => Array.isArray(p) && p.length >= 3 && p.slice(0, 3).every(Number.isFinite);
+ 
++/** A line whose walk nobody can place for certain: not laid with the others, and not known to stand well where it is by its photo ties to them either (`stands`, 6.87 (18)). One that does stand so is drawn and counted as the laid ones are. */
++export const grey = (l) => l.laid === false && l.stands !== 'ties';
++
+ /** The file's lines that can be drawn: two ends and a run or more. No file, or an empty one: none. */
+ export function edgeLines(doc) {
+   return (Array.isArray(doc?.lines) ? doc.lines : []).filter((l) => l && ok3(l.a) && ok3(l.b) && Array.isArray(l.runs) && l.runs.some((r) => r.to > r.from));
+@@ -43,12 +46,12 @@ export function strokes(l, dash = 3, dot = 1) {
+ }
+ /**
+  * The lines in the order they are drawn, the weakest first, each cut by kind of run: two walks often saw one eave, their
+- * lines lie an inch or two apart, and what is drawn last covers the rest. So a walk not laid lies under, then what an
++ * lines lie an inch or two apart, and what is drawn last covers the rest. So a grey one (above) lies under, then what an
+  * earlier update left, then a gap, the carried, and the measured on top.
+  */
+ export function inOrder(lines) {
+   const kind = { between: 0, carried: 1, depth: 2 }, out = [];
+-  for (const l of lines) for (const cls of new Set(l.runs.map((r) => r.cls))) out.push({ rank: (l.laid === false ? 0 : l.earlier ? 1 : 2) * 3 + (kind[cls] ?? 0), l: { ...l, runs: l.runs.filter((r) => r.cls === cls) } });
++  for (const l of lines) for (const cls of new Set(l.runs.map((r) => r.cls))) out.push({ rank: (grey(l) ? 0 : l.earlier ? 1 : 2) * 3 + (kind[cls] ?? 0), l: { ...l, runs: l.runs.filter((r) => r.cls === cls) } });
+   return out.sort((p, q) => p.rank - q.rank).map((x) => x.l);
+ }
+ /** Where another line stands beside this one at the same height: the middle of each such stretch, in feet from a (runs that touch are one stretch, so a line has one mark for it and not one for every change of stroke). */
+@@ -62,16 +65,16 @@ export function besides(l) {
+   return out.map((r) => (r.from + r.to) / 2);
+ }
+ 
+-/** How a line is coloured: white, grey for a walk that was not laid, half as strong for one kept from an earlier update. */
+-export const looks = (l) => ({ rgb: l.laid === false ? [126, 136, 150] : [255, 255, 255], strong: l.earlier ? 0.5 : 1 });
++/** How a line is coloured: white, grey for a walk that was not laid and is not known to stand well as it is, half as strong for one kept from an earlier update. */
++export const looks = (l) => ({ rgb: grey(l) ? [126, 136, 150] : [255, 255, 255], strong: l.earlier ? 0.5 : 1 });
+ 
+-/** The feet of each kind and by how many walks; of them, those of walks not laid, in dispute, and from an earlier update. */
++/** The feet of each kind and by how many walks; of them, those drawn grey, those of walks not laid that stand by their ties, in dispute, and from an earlier update. */
+ export function edgeFeet(lines) {
+-  const c = { depth: 0, carried: 0, between: 0, lines: lines.length, walks: new Set(lines.map((l) => String(l.walk))).size, grey: 0, beside: 0, earlier: 0 };
++  const c = { depth: 0, carried: 0, between: 0, lines: lines.length, walks: new Set(lines.map((l) => String(l.walk))).size, grey: 0, ties: 0, beside: 0, earlier: 0 };
+   for (const l of lines) for (const r of l.runs) {
+     const ft = Math.max(0, r.to - r.from);
+     if (r.cls in c) c[r.cls] += ft;
+-    if (l.laid === false) c.grey += ft;
++    if (grey(l)) c.grey += ft; else if (l.laid === false) c.ties += ft;
+     if (r.beside) c.beside += ft;
+     if (l.earlier) c.earlier += ft;
+   }
+@@ -81,6 +84,7 @@ export function edgeFeet(lines) {
+ export function edgeSays(lines) {
+   const c = edgeFeet(lines), ft = (v) => `${Math.round(v).toLocaleString('en-US')} ft`;
+   return `Roof edges ${c.walks === 1 ? 'one walk' : `${c.walks} walks`} saw: ${ft(c.depth)} measured (full lines), ${ft(c.carried)} carried on by the photos (dashes), ${ft(c.between)} over a gap (dots).`
++    + (c.ties ? ` ${ft(c.ties)} of it by walks not moved to fit the others, whose photos show they stand well where they are.` : '')
+     + (c.grey ? ` ${ft(c.grey)} of it by walks not laid yet (grey).` : '')
+     + (c.beside ? ` Along ${ft(c.beside)} another line stands beside at the same height (red mark): both are kept.` : '')
+     + (c.earlier ? ` ${ft(c.earlier)} kept from an earlier update (half as strong).` : '');
+diff --git a/scan/public/together-view.js b/scan/public/together-view.js
+index f16ad799..d68f7952 100644
+--- a/scan/public/together-view.js
++++ b/scan/public/together-view.js
+@@ -14,7 +14,7 @@
+ import * as THREE from 'three';
+ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+ import { parseTogether, readTogether } from '/together-file.js';
+-import { edgeLines, along, strokes, inOrder, besides, looks, edgeSays, edgeHeights, FOOT } from '/roof-edges.js';
++import { edgeLines, along, strokes, inOrder, besides, looks, grey, edgeSays, edgeHeights, FOOT } from '/roof-edges.js';
+ 
+ const $ = (s) => document.querySelector(s);
+ const walk = new URLSearchParams(location.search).get('walk');
+@@ -153,7 +153,7 @@ function build(T) {
+ /**
+  * THE ROOF EDGES THE WALKS SAW, as bars (docs/TWIN-TUNING.md 6.87 (7)): roof-edges.json of the walk the map's update names
+  * (mapwalks.json's edgesWalk; none named, nothing is asked for and no box is shown). The strokes are the map's
+- * (roof-edges.js): whole where measured, dashes where carried on, dots over a gap, grey for a walk not laid, a red mark
++ * (roof-edges.js): whole where measured, dashes where carried on, dots over a gap, grey for a walk nobody can place for certain, a red mark
+  * where another line stands beside, half as strong when kept from an earlier update; and the map's dark rim, under dashes
+  * and dots too, or a white bar is lost on a white wall. A bar is 1.5 in thick, and never thinner on the screen than 2.5
+  * pixels: from across the yard, where the page opens, 1.5 in is under one pixel of a phone. Drawn half a foot nearer the
+@@ -164,7 +164,7 @@ async function roofEdges(T, tp, walk) {
+   const lines = res.ok ? edgeLines(await res.json().catch(() => null)) : [];
+   if (!lines.length) return;
+   const [me, mn] = T.hdr.middle, high = edgeHeights(T, lines), from = [], to = [], tint = [], thick = [], over = [];
+-  const bar = (p, q, l, rgb, w) => { from.push(p[0], p[2], -p[1]); to.push(q[0], q[2], -q[1]); tint.push(...rgb.map((v) => v / 255), looks(l).strong); thick.push(w); over.push(l.laid === false ? 0 : l.earlier ? 1 : 2); };
++  const bar = (p, q, l, rgb, w) => { from.push(p[0], p[2], -p[1]); to.push(q[0], q[2], -q[1]); tint.push(...rgb.map((v) => v / 255), looks(l).strong); thick.push(w); over.push(grey(l) ? 0 : l.earlier ? 1 : 2); };
+   const drawn = lines.map((l, i) => high[i] && { ...l, at: [[l.a[0] - me, l.a[1] - mn, high[i][0]], [l.b[0] - me, l.b[1] - mn, high[i][1]]] }).filter(Boolean), lost = lines.length - drawn.length;
+   // the rims first, then the strokes over them, then the marks (thick 2, 1 and 3: the shader's own sizes)
+   for (const l of inOrder(drawn)) for (const r of l.runs) if (r.to > r.from) bar(along(l, r.from, ...l.at), along(l, r.to, ...l.at), l, [12, 16, 24], 2);
+diff --git a/scan/test/together.test.js b/scan/test/together.test.js
+index 0c4c8f39..ada8a1c0 100644
+--- a/scan/test/together.test.js
++++ b/scan/test/together.test.js
+@@ -94,6 +94,9 @@ const line = (more = {}) => ({ id: 'w1:1', walk: 'w1', laid: true, borne: true,
+   assert.deepEqual(besides(line({ runs: [run('depth', 0, 4), run('depth', 4, 10, { beside: 'w2:1' }), run('carried', 10, 14, { beside: 'w2:1' }), run('carried', 14, 20, { beside: 'w3:4' })] })), [9, 17]);
+   assert.deepEqual([looks(line()).strong, looks(line({ earlier: '2026-12-26T10:00:00Z' })).strong], [1, 0.5]);
+   assert.notDeepEqual(looks(line({ laid: false })).rgb, looks(line()).rgb);
++  // not laid, and it stands well where it is by its photos' ties (6.87 (18)): drawn and ordered as a laid one is, its feet told by themselves; any other word there leaves it grey
++  { const s = line({ id: 's', walk: 'w4', laid: false, stands: 'ties', tie_in: 5.4 }), q = line({ id: 'q', laid: false }); assert.deepEqual(looks(s), looks(line())); assert.deepEqual(inOrder([s, q]).map((l) => l.id), inOrder([line({ id: 's' }), q]).map((l) => l.id));
++    assert.deepEqual([edgeFeet([s, q]).ties, edgeFeet([s, q]).grey, edgeFeet([line()]).ties], [30, 30, 0]); assert.match(edgeSays([line(), s]), /^Roof edges 2 walks saw: .* 30 ft of it by walks not moved .* stand well where they are\.$/); assert.deepEqual(looks(line({ laid: false, stands: null })), looks(q)); }
+ }
+ {
+   const L2 = [line(), line({ id: 'w4:1', walk: 'w4', laid: false }), line({ id: 'w1:2', earlier: 'x', runs: [run('depth', 0, 5, { beside: 'w1:1' })] })], c = edgeFeet(L2);
+diff --git a/scan/tools/eave_carry.py b/scan/tools/eave_carry.py
+index c318f893..fe8072aa 100644
+--- a/scan/tools/eave_carry.py
++++ b/scan/tools/eave_carry.py
+@@ -5,10 +5,11 @@ WHOLE ROOF EDGES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.85, whose rule
+   B, BY NAMES ALONE: over a wall the walks hold, one line where the name ends, found by two walks each by itself, with no depth at the edge at all: a weaker class, told beside and never added to A's feet.
+ 
+     python -I scan/tools/eave_carry.py run <out.json> <made map's folder> --walk <raw> <photos> <mended grids | -> [--walk ..] [--roofs <grid> <dir>] [--twin <clean.npz> <twin-map.json>] [--stands <walk>] [--first] [--jobs <n>]      (eave_edges.py's own words)
+-    python -I scan/tools/eave_carry.py live <out.json> <made map's folder> --walk <raw> <photos> <mended grids | -> [--walk ..] [--jobs <n>]
++    python -I scan/tools/eave_carry.py live <out.json> <made map's folder> --walk <raw> <photos> <mended grids | -> [--walk ..] [--graph <a solve's folder of tonight> ..] [--jobs <n>]
+     python -I scan/tools/eave_carry.py --selftest [loud]
+ Neither the lidar nor the twin makes, moves or drops an edge. The log: counts, feet and inches only. The out file of `run` holds places and photo names: private, drawn by eave_look.py.
+ LIVE (docs/TWIN-TUNING.md 6.87 (3) and (4)) writes A's lines for the map, each with its runs and their classes: roof-edges.json. The same search and the same carrying, and nothing else: no B, no nulls, no rule, no word. It takes no lidar roof, no twin and no walk by name, and the made map's lidar is read for one thing, the common zero of the heights. That file holds places too: private, but no photo's name.
++  --graph (6.87 (18)): what the laying's proof (walk_graph.py's graph.json) says of a walk it did NOT move: one the reference put, that stands within 8 in of the laid ones by photo ties no placing of it saw, has its lines marked `stands: "ties"`. A word on a line, and nothing else: with it or without, the lines are the same.
+ """
+ import json
+ import math
+@@ -30,6 +31,7 @@ ASIDE = (-4, -3, -2, -1.5, 1.5, 2, 3, 4)                        # step 6: ft far
+ WALL, HIGH, STEEP, LEAST = 8., (6.5, 22.), .5, 5                # B: px; ft over the ground; the climb of a look; ft of a line that is kept
+ EDGES_CARRIED = True                                            # live, 6.87 (1): False writes the measured feet alone, should 6.85 (14) find the carrying at fault; the bench's `run` knows nothing of it
+ SAME, HELD = (12 * IN, 14 * IN, 3 * FT), 3.6 * FT              # live, 6.87 (3): two lines are at one height, not one edge, and beside one another at all; how far in a held wall is looked for
++STAND = 8.                                                       # live, 6.87 (18): in, the middle of its ties at most, of a part that stands by them (6.80 B's bar, written there before anything was counted; how many ties it wants is walk_graph.py VOTED)
+ PAST = {**EE.NAMES, 0: "not told", 2: "plant", 6: "deck", 7: "other"}      # live: what stands past a run, in one word
+ say, pc, two = EE.say, EE.pc, EE.two
+ 
+@@ -467,13 +469,13 @@ def corner_past(W, on, x, P):
+ 
+ 
+ def found(ids, made, walks, jobs, cut, clock, t0):
+-    """The head of `run` and of `live`: the walls the walks hold and the one zero of their heights (edges.py held), every walk's photos, 6.84's search again. -> held's own answer, how much each walk's heights are raised, the walls, the lidar's ground, the walks' own ground (each, and all on one zero); the lines [(walk, laid, lines)], (walk, laid) -> (its edge points, where the photos E counts stand among those with names), the laid photos with names by walk, those not laid with their lines, the walks that are VOID, whether a cap was reached, and walk -> (places) -> its ground"""
++    """The head of `run` and of `live`: the walls the walks hold and the one zero of their heights (edges.py held), every walk's photos, 6.84's search again. -> held's own answer, how much each walk's heights are raised, the walls, the lidar's ground, the walks' own ground (each, and all on one zero); the lines [(walk, laid, lines)], (walk, laid) -> (its edge points, where the photos E counts stand among those with names), the laid photos with names by walk, those not laid with their lines, the walks that are VOID, whether a cap was reached, walk -> (places) -> its ground, and (walk, laid) -> the moment of each photo E counts"""
+     from multiprocessing.pool import ThreadPool
+ 
+     import edges as ED
+     import sky_open as SO
+     got = ED.held(made, [(raw, photos) for raw, photos, _ in walks], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None)
+-    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void, cap, soil = [], {}, [], [], [], False, {}
++    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void, cap, soil, when = [], {}, [], [], [], False, {}, {}
+     for w, (raw, photos, grids) in enumerate(walks):
+         G, s = EE.read(raw, photos, grids, up.get(raw) or 0., True); G = [p for p in G if p["named"] or p["deep"]]
+         if not G:
+@@ -496,10 +498,10 @@ def found(ids, made, walks, jobs, cut, clock, t0):
+             if laid and named:
+                 all_.append((w, named))
+             if len(D) >= EE.LEAST:
+-                E, X, c, _ = EE.searched(D, ground, EE.Asker(D)); cap |= c; parts.append((w, laid, X)); Es[w, laid] = E, np.array([p["at"] for p in D])
++                E, X, c, _ = EE.searched(D, ground, EE.Asker(D)); cap |= c; parts.append((w, laid, X)); Es[w, laid] = E, np.array([p["at"] for p in D]); when[w, laid] = np.array([p["t"] for p in D])
+                 if not laid and named:
+                     apart.append((w, Eyes(named, np.zeros(len(named))), X))
+-    return got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, soil
++    return got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, soil, when
+ 
+ 
+ def known(parts, must=None):
+@@ -514,7 +516,7 @@ def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=
+     cut("WHOLE ROOF EDGES (docs/TWIN-TUNING.md 6.85): A, the depth's own lines carried on by where the building's name ends; B, edges over held walls by names alone. No lidar and no twin makes, moves or drops one.")
+     if stands:
+         assert stands in ids, "the walk asked by name is not among the walks"; EV.STANDS.add(stands); cut("THE WORDS BELOW ARE ONE WALK'S, stands=: its own lines and the walls it saw; the photos of all of them speak.")
+-    must = ids.index(stands) if stands else None; got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, _ = found(ids, made, walks, jobs, cut, clock, t0)
++    must = ids.index(stands) if stands else None; got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, *_ = found(ids, made, walks, jobs, cut, clock, t0)
+     if not all_:
+         json.dump(dict(v=1, tool="carry", word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No laid photo with names could be read; nothing is said of roof edges."); return "VOID", "VOID"
+     V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])); F, L, my, roof, one, K, others = known(parts, must)
+@@ -626,12 +628,66 @@ def beside(A, B):
+     h = x["d"][:2] / np.linalg.norm(x["d"][:2]); t = (A["X"][:, :2] - y["a"][:2]) @ h / (y["d"][:2] @ h); q = y["a"] + t[:, None] * y["d"] - A["X"]; o = np.abs(q @ x["n"]); k = np.isin(np.floor(t / FT + 1e-6), B["f"]) & (np.abs(q[:, 2]) <= SAME[0]) & (o >= SAME[1] - 1e-6) & (o <= SAME[2]); off[k] = o[k]; return off
+ 
+ 
+-def map_file(ids, V, K, apart, Es, W, soil, on_way=lambda s: None):
+-    """-> the file's lines and corners (6.87 (3)). K: the laid lines [(walk, line)]; apart: [(walk, its photos not laid, their lines)]; each is carried once, and none is dropped"""
+-    A = [dict(map_line(V, x, w, *Es[w, True], W), walk=w, laid=True) for w, x in K if not on_way("carrying on")] + [dict(map_line(U, x, 0, *Es[w, False], W), walk=w, laid=False) for w, U, X in apart for x in X if x["name"] == 1 and x["hang"] >= EE.HANG and not x["on"].all() and not on_way("carrying on, the walks not laid")]; n = {}; mm = lambda v: [round(float(q), 3) if math.isfinite(q) else None for q in v]; r4 = lambda v: round(float(v), 4) + 0.  # noqa: E731
++def by_ties(raws, ids, up, graphs):
++    """WHICH WALKS NOT LAID STAND WELL ALL THE SAME (6.87 (18)), by the proof of the solves in these folders (walk_graph.py's graph.json, and beside it each walk's file as it was asked): the reference put it, and by ties to laid walks that no placing of it saw it stands as near as 6.80 B asks, where it and they still stand.
++    -> {walk: (moments) -> how far off its part's ties stand, in; nan: not told}, and by walk not laid what is to be said of its parts. Whatever is not there, not whole or not of these places is not told"""
++    import walk_graph as WG
++
++    def read(*f):
++        try:
++            v = json.load(open(os.path.join(*f))); return v if isinstance(v, dict) else None
++        except (OSError, ValueError):
++            return None
++    bare = lambda o: {k: v for k, v in o.items() if k not in ("refused", "out", "believed")}; now = [read(r, "onref.json") or {} for r in raws]; got, said = {}, {}; laid = [o.get("by") == "the walks together" and not o.get("out") and not o.get("refused") and any(x.get("sd") is not None for x in o.get("windows") or []) for o in now]  # noqa: E731
++
++    def stood(g, i):
++        """Is walk i where that solve was asked of it? Its file there is today's own, marked so, when it was not moved (the bench keeps what it was asked of as start-<walk>.json)"""
++        o = read(g, f"start-{ids[i]}.json"); o = o if o is not None else (lambda f: f if f and (f.get("refused") or f.get("out")) else None)(read(g, f"graph-{ids[i]}.json")); return o is not None and bare(o) == bare(now[i])
++
++    def of(g, G, x):
++        """One part by one solve -> how far its ties stand apart, in, or why it is not told"""
++        d = x.get("proof")
++        if not d or d.get("today") is None:
++            return "no tie to another walk"
++        if min(d["bunches"] - WG.VOTED[0], d["spells"] - WG.VOTED[1], d["places"] - WG.VOTED[2]) < 0:
++            return f"too few ties ({d['bunches']} bunches, {d['spells']} spells, {d['places']} places)"
++        if not d["today"] <= STAND:
++            return f"its ties stand {d['today']:.1f} in apart"
++        to = [G["walks"][int(k)] for k in d["to"]]; j = [ids.index(w) for w in to if w in ids]
++        if len(j) < len(to) or not all(laid[k] for k in j):
++            return "tied to a walk that is not among these" if len(j) < len(to) else "tied to a walk that is not laid"
++        return float(d["today"]) if all(stood(g, k) for k in j) else "a walk it is tied to was moved since"
++    told = [(g, read(g, "graph.json")) for g in graphs]; told = [(g, G) for g, G in told if G is not None]
++    for i, w in enumerate(ids):
++        if laid[i] or not now[i].get("windows"):
++            continue
++        if now[i].get("by") != "the reference" or up.get(raws[i]) is None or not told:
++            said[i] = "not told: " + ("the reference did not put it" if now[i].get("by") != "the reference" else "its heights could not be set on the others'" if told else "no proof of tonight's laying"); continue
++        by = []                                   # (a solve at a time: part -> its first and last second, and `of`)
++        for g, G in told:
++            try:
++                here, _ = stood(g, i), G["walks"]; by.append({x["part"]: (tuple(float(v) for v in x["at"]), of(g, G, x) if here else "it was moved since") for x in G["parts"] if x["walk"] == w})
++            except (KeyError, TypeError, ValueError, IndexError):
++                by.append({})                     # (a graph.json that lacks what is asked of it, one made before 2026-12-28 for example)
++        parts = {}
++        for p in {p for q in by for p in q}:
++            v = [q[p] for q in by if p in q]; no = [n for _, n in v if isinstance(n, str)]; parts[p] = v[0][0], no[0] if no else "not every solve has numbers of it" if len(v) < len(by) or len({t for t, _ in v}) > 1 else max(n for _, n in v)
++        said[i] = "; ".join(f"part {p} " + (f"stands, its ties {v:.1f} in off in the middle" if isinstance(v, float) else f"not told: {v}") for p, (_, v) in sorted(parts.items())) or "not told: the solves have no numbers of it"
++        if any(isinstance(v, float) for _, v in parts.values()):
++            A = np.array([a for a, _ in parts.values()]); N = np.array([v if isinstance(v, float) else np.nan for _, v in parts.values()])
++
++            def off(t, A=A, N=N, raw=raws[i], win=now[i]["windows"]):
++                t = np.asarray(t, float); far = np.maximum(A[:, 0] - t[:, None], t[:, None] - A[:, 1]); k = far.argmin(1); return np.where((far.min(1) < .5) & EV.stands_at(raw, win, t), N[k], np.nan)      # (within half a second of the part, as the graph hangs a tie on it; and of a stretch that matched the reference itself)
++            got[i] = off
++    return got, said
++
++
++def map_file(ids, V, K, apart, Es, W, soil, on_way=lambda s: None, off=lambda w, x: math.nan):
++    """-> the file's lines and corners (6.87 (3)). K: the laid lines [(walk, line)]; apart: [(walk, its photos not laid, their lines)]; each is carried once, and none is dropped. off: how far off (in) the ties say a line of a walk not laid stands, nan not told (6.87 (18)): a word on the line, read by nothing here"""
++    A = [dict(map_line(V, x, w, *Es[w, True], W), walk=w, laid=True) for w, x in K if not on_way("carrying on")] + [dict(map_line(U, x, 0, *Es[w, False], W), walk=w, laid=False, off=off(w, x)) for w, U, X in apart for x in X if x["name"] == 1 and x["hang"] >= EE.HANG and not x["on"].all() and not on_way("carrying on, the walks not laid")]; n = {}; mm = lambda v: [round(float(q), 3) if math.isfinite(q) else None for q in v]; r4 = lambda v: round(float(v), 4) + 0.  # noqa: E731
+     for a in A:
+         n[a["walk"]] = n.get(a["walk"], 0) + 1; a["id"] = f"{ids[a['walk']]}:{n[a['walk']]}"
+-    for a in A:                                   # (only among the laid: a walk that stands nowhere for certain puts no line of another's in dispute)
++    for a in A:                                   # (only among the laid: a walk that stands nowhere for certain puts no line of another's in dispute; nor does one that stands by its ties, 8 in off in the middle at most where a dispute begins at 14, and at a height the lidar's ground gave it)
+         O = [(b["id"], beside(a, b)) for b in A if b is not a and a["laid"] and b["laid"]]; D = np.array([o for _, o in O]).reshape(-1, len(a["f"]))
+         for i in np.flatnonzero(np.isfinite(D).any(0)):
+             a["beside"][i] = O[int(np.nanargmin(D[:, i]))][0]
+@@ -640,7 +696,7 @@ def map_file(ids, V, K, apart, Es, W, soil, on_way=lambda s: None):
+         x, f = a["x"], a["f"]; P = x["a"] + np.array([[f[0]], [f[-1] + 1]]) * FT * x["d"]; way = [(a["cls"][i], a["on"][i], a["beside"][i], bool(np.isfinite(a["wall"][i]))) for i in range(len(f))]; cut = np.flatnonzero([i == 0 or way[i] != way[i - 1] or f[i] - f[i - 1] > 1 for i in range(len(f))]); runs = []
+         for i, j in zip(cut, [*cut[1:], len(f)]):
+             q = slice(i, j); cls, on, by, held = way[i]; mid = lambda v: float(np.median(v[q])); runs.append({"cls": cls, "from": int(f[i] - f[0]), "to": int(f[j - 1] - f[0]) + 1, "photos": int(mid(a["photos"])), "walks": int(mid(a["walks"])), "past": PAST[EE.most_of(np.repeat(np.arange(8), a["past"][q].sum(0)))], "wall_in": round(mid(a["wall"]), 3) if held else None, "beside": by, **({"wallOver": True} if on else {})})  # noqa: E731
+-        out.append(dict(id=a["id"], walk=ids[a["walk"]], laid=a["laid"], borne=a["borne"], a=mm(P[0]), b=mm(P[1]), over=mm(P[:, 2] - soil[a["walk"]](P[:, :2])), out=[r4(v) for v in x["n"][:2]], slope=r4(x["d"][2] / math.hypot(*x["d"][:2])), ends=a["ends"], doubt_in=[round(float(v / IN), 1) for v in x["doubt"]], runs=runs))
++        out.append(dict(id=a["id"], walk=ids[a["walk"]], laid=a["laid"], **(dict(stands="ties", tie_in=round(a["off"], 1)) if math.isfinite(a.get("off", math.nan)) else {}), borne=a["borne"], a=mm(P[0]), b=mm(P[1]), over=mm(P[:, 2] - soil[a["walk"]](P[:, :2])), out=[r4(v) for v in x["n"][:2]], slope=r4(x["d"][2] / math.hypot(*x["d"][:2])), ends=a["ends"], doubt_in=[round(float(v / IN), 1) for v in x["doubt"]], runs=runs))
+     return out, [mm(p) for p in corners([(a["x"], (int(a["f"][0]), int(a["f"][-1]))) for a in A if a["laid"]])]
+ 
+ 
+@@ -654,7 +710,7 @@ def no_sky(_):
+     return None
+ 
+ 
+-def live(out, made, walks, jobs=4, say=say):
++def live(out, made, walks, jobs=4, say=say, graphs=()):
+     """6.87 (4): `run`'s own steps as far as the known lines, each carried on once, and the lines written for the map; the last line of the log is the one the update shows. No file is left when nothing could be read, or when it fails: the map then keeps what it had"""
+     import datetime
+ 
+@@ -669,20 +725,23 @@ def live(out, made, walks, jobs=4, say=say):
+             last[0] = time.time(); cut(f"{clock()} {s}")
+     was = SO.one_photo; SO.one_photo = no_sky     # (edges.py's held reads where each photo's sky lies too, half a second of a core a photo; the walls, their names and the walks' heights, which are what is wanted of it here, use none of that and come out the same)
+     try:
+-        *_, W, _, _, _, parts, Es, all_, apart, _, cap, soil = found(ids, made, walks, jobs, lambda s: None if "the sky's colour" in s or "EACH PHOTO AGAINST" in s else cut(s), clock, t0)
++        _, up, W, _, _, _, parts, Es, all_, apart, _, cap, soil, when = found(ids, made, walks, jobs, lambda s: None if "the sky's colour" in s or "EACH PHOTO AGAINST" in s else cut(s), clock, t0)
+     finally:
+         SO.one_photo = was
+     if not all_ and not apart:
+         cut("ROOF EDGES FOR THE MAP: VOID. No photo with names could be read; nothing is said of roof edges, and no file is written."); raise SystemExit(1)
+-    F, L, _, _, _, K, _ = known(parts); V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])) if all_ else None; cut(f"{clock()} {sum(len(q) for _, q in all_):,} laid photos with names, of {len(all_)} walks; {len(K)} laid lines to carry on." + (" A CAP ON LINES WAS REACHED in the search: there may be more." if cap else "")); lines, cn = map_file(ids, V, K, apart, Es, W, soil, on_way)
++    F, L, _, _, _, K, _ = known(parts); V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])) if all_ else None; cut(f"{clock()} {sum(len(q) for _, q in all_):,} laid photos with names, of {len(all_)} walks; {len(K)} laid lines to carry on." + (" A CAP ON LINES WAS REACHED in the search: there may be more." if cap else ""))
++    ties, told = by_ties([w[0] for w in walks], ids, up, graphs); off = lambda w, x: float(np.max(ties[w](when[w, False][np.asarray(x["photos"], int)]))) if w in ties and len(x["photos"]) else math.nan; lines, cn = map_file(ids, V, K, apart, Es, W, soil, on_way, off)      # (every photo that gave the line its depth: one that is not told, and the line is not)  # noqa: E731
+     # NOTHING LOST: every foot of every line with a roof's edge in it, counted again from the search's own list
+     i = [m for m in range(len(L)) if F["roof"][F["wall"] == m].any()]; had = int(np.isin(F["wall"], i).sum()); depth, carried, bridged = (feet_of(lines, c) for c in ("depth", "carried", "between")); assert len(i) == len(lines) and had == depth, f"the search found {had} ft on {len(i)} lines, and the file has {depth} on {len(lines)}"
+-    under = F["deep"] & ~np.isin(F["wall"], i); loose = [x for x in lines if not x["laid"]]; dispute = sum(r["to"] - r["from"] for x in lines for r in x["runs"] if r["beside"]); ft = lambda q: sum(r["to"] - r["from"] for x in lines for r in x["runs"] if q(x, r))  # noqa: E731
++    under = F["deep"] & ~np.isin(F["wall"], i); stand = [x for x in lines if x.get("stands")]; loose = [x for x in lines if not x["laid"] and x not in stand]; dispute = sum(r["to"] - r["from"] for x in lines for r in x["runs"] if r["beside"]); ft = lambda q: sum(r["to"] - r["from"] for x in lines for r in x["runs"] if q(x, r))  # noqa: E731
+     # (a walk none of whose depth could be read tonight was not asked: said, so that the lines the map has of it are not taken for lines it no longer sees; surfaces-keep.mjs mergedEdges)
+     asked = {w for w, _ in Es}; unread = [ids[w] for w in range(len(walks)) if w not in asked]
+     json.dump(dict(v=1, zero="the lidar's own metres", by="the walks", at=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), rule="6.85 A", lines=lines, corners=cn, **({"unread": unread} if unread else {})), open(out + ".part", "w"), separators=(",", ":"), allow_nan=False, default=lambda v: v.item()); os.replace(out + ".part", out)
+-    cut(f"{clock()} BY WALK, lines / ft: " + (", ".join(f"{w} {sum(x['walk'] == w for x in lines)} / {feet_of([x for x in lines if x['walk'] == w])}{'' if any(x['laid'] for x in lines if x['walk'] == w) else ' (not laid)'}" for w in dict.fromkeys(x["walk"] for x in lines)) or "none") + (f"; no depth of theirs to search: {', '.join(unread)}" if unread else "") + f". Not borne by the photos {sum(not x['borne'] for x in lines)} lines, {feet_of([x for x in lines if not x['borne']])} ft; building stands on over {ft(lambda x, r: r.get('wallOver'))} ft; past it a deck or a pergola {ft(lambda x, r: r['past'] == 'deck')}; over a wall the walks hold {ft(lambda x, r: r['wall_in'] is not None)}; corners told {len(cn)}. Left on the owner's photos and not here, a wall standing on over the whole of the line: {int(under.sum())} ft. The file: {os.path.getsize(out) / 1024:.1f} KB." + ("" if EDGES_CARRIED else " THE CARRIED FEET ARE HELD BACK (EDGES_CARRIED)."))
+-    cut(f"ROOF EDGES FOR THE MAP: {len(lines)} lines, {depth} ft measured, {carried} ft carried on, {bridged} ft bridged; of these {len(loose)} lines ({feet_of(loose)} ft) of walks not laid; {dispute} ft in disagreement; none dropped."); return lines
++    cut(f"{clock()} BY WALK, lines / ft: " + (", ".join(f"{w} {sum(x['walk'] == w for x in lines)} / {feet_of([x for x in lines if x['walk'] == w])}{'' if any(x['laid'] for x in lines if x['walk'] == w) else ' (stands by its ties)' if all(x.get('stands') for x in lines if x['walk'] == w) else ' (not laid)'}" for w in dict.fromkeys(x["walk"] for x in lines)) or "none") + (f"; no depth of theirs to search: {', '.join(unread)}" if unread else "") + f". Not borne by the photos {sum(not x['borne'] for x in lines)} lines, {feet_of([x for x in lines if not x['borne']])} ft; building stands on over {ft(lambda x, r: r.get('wallOver'))} ft; past it a deck or a pergola {ft(lambda x, r: r['past'] == 'deck')}; over a wall the walks hold {ft(lambda x, r: r['wall_in'] is not None)}; corners told {len(cn)}. Left on the owner's photos and not here, a wall standing on over the whole of the line: {int(under.sum())} ft. The file: {os.path.getsize(out) / 1024:.1f} KB." + ("" if EDGES_CARRIED else " THE CARRIED FEET ARE HELD BACK (EDGES_CARRIED)."))
++    for i, s in told.items():
++        cut(f"NOT LAID, AND WHERE IT STANDS (6.87 (18)): walk {ids[i]}: {s}. Of its lines {sum(x in stand for x in lines if x['walk'] == ids[i])} stand by them, {sum(x in loose for x in lines if x['walk'] == ids[i])} do not.")
++    cut(f"ROOF EDGES FOR THE MAP: {len(lines)} lines, {depth} ft measured, {carried} ft carried on, {bridged} ft bridged; of these {len(loose)} lines ({feet_of(loose)} ft) of walks not laid{f", and {len(stand)} ({feet_of(stand)} ft) of walks not laid that stand well where they are, by their photo ties to the laid ones ({max(x['tie_in'] for x in stand):.1f} in off in the middle at most)" if stand else ""}; {dispute} ft in disagreement; none dropped."); return lines
+ 
+ 
+ def main(a, say=say):
+@@ -694,7 +753,7 @@ def main(a, say=say):
+         bad = [v for v in a if v.split("=")[0] in ("--roofs", "--twin", "--stands", "--first")]
+         if bad:                                   # (so that no lidar roof and no twin can be an input of what goes to the map, and no walk is let in by name)
+             raise SystemExit(f"live takes no {bad[0].split('=')[0]}: the map's roof edges are the walks' alone (docs/TWIN-TUNING.md 6.87 (4))")
+-        p = argparse.ArgumentParser(prog="eave_carry.py live", description="see the head of this file", allow_abbrev=False); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--jobs", type=int, default=4); o = p.parse_args(a[1:]); return live(o.out, o.made, o.walk, o.jobs, say)
++        p = argparse.ArgumentParser(prog="eave_carry.py live", description="see the head of this file", allow_abbrev=False); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--graph", action="append", default=[]); p.add_argument("--jobs", type=int, default=4); o = p.parse_args(a[1:]); return live(o.out, o.made, o.walk, o.jobs, say, o.graph)
+     p = argparse.ArgumentParser(prog="eave_carry.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--roofs", nargs=2); p.add_argument("--twin", nargs=2); p.add_argument("--stands"); p.add_argument("--first", action="store_true"); p.add_argument("--jobs", type=int, default=4); o = p.parse_args(a)
+     run(o.out, o.made, o.walk, o.roofs, o.twin, o.stands, o.first, o.jobs, say)
+ 
+diff --git a/scan/tools/eave_carry_yard.py b/scan/tools/eave_carry_yard.py
+index 6b066ac3..b7cd9661 100644
+--- a/scan/tools/eave_carry_yard.py
++++ b/scan/tools/eave_carry_yard.py
+@@ -175,7 +175,8 @@ def the_form(J):
+     """The file as 6.87 (3) has it, and what must be true of every line in it"""
+     assert set(J) - {"unread"} == {"v", "zero", "by", "at", "rule", "lines", "corners"} and J["v"] == 1 and len({l["id"] for l in J["lines"]}) == len(J["lines"]); has = {l["id"] for l in J["lines"]}
+     for l in J["lines"]:
+-        assert set(l) == {"id", "walk", "laid", "borne", "a", "b", "over", "out", "slope", "ends", "doubt_in", "runs"} and l["id"].startswith(l["walk"] + ":") and len(l["runs"]) and set(l["ends"]) <= {"ends", "steps aside", "not told", "reach"}, l
++        assert set(l) - {"stands", "tie_in"} == {"id", "walk", "laid", "borne", "a", "b", "over", "out", "slope", "ends", "doubt_in", "runs"} and l["id"].startswith(l["walk"] + ":") and len(l["runs"]) and set(l["ends"]) <= {"ends", "steps aside", "not told", "reach"}, l
++        assert ("stands" in l) == ("tie_in" in l) and (l.get("stands") is None or l["stands"] == "ties" and l["laid"] is False and 0 <= l["tie_in"] <= 8), l
+         ft = np.linalg.norm(np.subtract(l["b"], l["a"])) / FT; q = [0, *(v for r in l["runs"] for v in (r["from"], r["to"])), round(ft)]; along = np.subtract(l["b"], l["a"])[:2]; assert abs(ft - round(ft)) < .02 and q == sorted(q) and q[1] == 0 and q[-2] == q[-1] and all(r["to"] > r["from"] for r in l["runs"]), (l["id"], ft, q)      # (whole feet from a to b, in order, none told twice)
+         assert abs(np.hypot(*l["out"]) - 1) < 1e-3 and abs(along @ l["out"]) < .01 and abs(l["slope"] - (l["b"][2] - l["a"][2]) / np.hypot(*along)) < .01, l
+         for r in l["runs"]:
+@@ -205,6 +206,8 @@ def live_lines(Y, Gs, L, E, R, seed):
+     mine = [x for w, x in L if w == 3]; U = EC.Eyes(Gs[3], np.zeros(len(Gs[3]))); far = [dict(x, a=x["a"] + x["n"] * 2 * FT)]; Eu = Es | {(3, False): (E[3], np.arange(len(Gs[3])))}; Z = make([(w, x) for w, x in L if w != 3] + [(w, x)] * (w == 3), ap=[(3, U, mine + far)], Es=Eu); g = [l for l in Z if not l["laid"]]; assert len(g) == len(mine) + 1 and not any(sum(says(g), [])) and all(l["walk"] == ids[3] for l in g)
+     for x_, l in zip(mine, g):
+         y = EC.Known(U, x_["a"], x_["d"], x_["n"], x_["feet"]).carry(0); assert {f + min([*x_["feet"], *y["f"]]) for f in by_foot(l)[0]} == {*x_["feet"], *y["f"]}
++    # ...and one of its lines known to stand by its ties (6.87 (18)): two words more on that line and not one figure different anywhere, in dispute with nobody as before
++    T = as_file(EC.map_file(ids, V, [(w, x) for w, x in L if w != 3] + [(w, x)] * (w == 3), [(3, U, mine + far)], Eu, W, flat, off=lambda w_, x_: 5.42 if x_ is far[0] else math.nan)); assert [l.get("tie_in") for l in T] == [None] * (len(Z) - 1) + [5.4] and [{k: v for k, v in l.items() if k not in ("stands", "tie_in")} for l in T] == Z and not any(sum(says(T), [])), [l.get("tie_in") for l in T]
+     was = [l for l in make([(w, x) for w, x in L if w != 3] + [(w, x)] * (w == 3))]; assert was == [l for l in Z if l["laid"]], "a walk not laid changed another's line"
+     # the carrying held back: the measured feet alone, every one of them
+     EC.EDGES_CARRIED = False
+@@ -215,6 +218,60 @@ def live_lines(Y, Gs, L, E, R, seed):
+     assert EC.feet_of(M) == EC.feet_of(M, "depth") == sum(len(x["feet"]) for _, x in L) and all(e == "not told" for (_, x), y, l in zip(L, R, M) for e, k in zip(l["ends"], (y["f"] and min(y["f"]) < min(x["feet"]), y["f"] and max(y["f"]) > max(x["feet"]))) if k); return J
+ 
+ 
++def by_ties():
++    """Which walks not laid stand by their ties (6.87 (18)): the rule, a case at a time, on made-up files of one night. Walks 1 and 2 laid, 3 and 4 put by the reference; 3 in two parts, 0-100 s and 110-200, a stretch of it (60-80 s) carried on from its neighbour"""
++    import copy
++    import tempfile
++    W = [str(k) for k in (1, 2, 3, 4)]; win = lambda sd: [dict(c=float(c), t=float(c), M=dict(theta=.1, tx=c / 7, ty=2., s=1.), up=0., **({} if sd(c) is Ellipsis else dict(sd=sd(c)))) for c in range(0, 201, 4)]  # noqa: E731
++    laid = dict(v=1, by="the walks together", windows=win(lambda c: .02), believed=True); ref = dict(v=1, by="the reference", windows=win(lambda c: None if 60 < c < 80 else ...), fallback=dict(theta=0)); now = {"1": laid, "2": dict(laid, fallback=1), "3": ref, "4": ref}
++    good = dict(bunches=15, spells=5, places=9, today=3., after=1., to={"0": [9, 1., 3., .4], "1": [6, 1., 3., .4]}); part = lambda w, k, a, b, p: dict(walk=w, part=k, at=[a, b], proof=p and dict(p)); G = dict(believe=False, walks=W, parts=[part("1", 1, 0., 200., good), part("3", 1, 0., 100., good), part("3", 2, 110., 200., dict(good, today=5.4)), part("4", 1, 0., 200., None)])  # noqa: E731
++    with tempfile.TemporaryDirectory() as d:
++        raws = [f"{d}/raw-{w}" for w in W]
++        for r in raws:
++            os.makedirs(r); t = np.arange(0, 201.); a = np.zeros((201, 10), "<f4"); a[:, 0] = a[:, 1] = t; a.tofile(f"{r}/track-0000.bin")
++
++        def ask(change=lambda o, g, m: None, solves=2, up=0., one=False, take=lambda d: None):
++            """change(the walks as they now are, a solve's graph.json, its files of the walks), for each solve (one: the second alone) -> what walk 3's ties say at 50, 70, 105, 109.8, 150 and 200.4 s"""
++            q = []
++            for k in range(solves):
++                o, g = copy.deepcopy(now), copy.deepcopy(G); m = {w: dict(copy.deepcopy(o[w]), refused=True) for w in W}
++                if k or not one:
++                    change(o, g, m)
++                f = f"{d}/g{k}"; os.makedirs(f, exist_ok=True); [os.remove(f"{f}/{x}") for x in os.listdir(f)]; q.append(f)
++                for x, v in [(f"{f}/graph.json", g), *((f"{f}/graph-{w}.json", v) for w, v in m.items()), *((f"{r}/onref.json", o[w]) for r, w in zip(raws, W))]:
++                    if v is not None:
++                        json.dump(v, open(x, "w"))
++                take(f)
++            got, said = EC.by_ties(raws, W, {r: up for r in raws}, q); assert set(got) <= {2} and set(said) == {2, 3}, (set(got), said); return [None if math.isnan(v) else round(float(v), 1) for v in got[2]([50, 70, 105, 109.8, 150, 200.4])] if got else None, said[2]
++        both, first, second, none = [3., None, None, 5.4, 5.4, 5.4], [3., None, None, None, None, None], [None, None, None, 5.4, 5.4, 5.4], None      # (70 s is of the stretch carried on, 105 of no part)
++        assert ask() == (both, "part 1 stands, its ties 3.0 in off in the middle; part 2 stands, its ties 5.4 in off in the middle"), ask(); assert ask(solves=1)[0] == both and ask(solves=0) == (none, "not told: no proof of tonight's laying")
++        p = lambda k, **v: lambda o, g, m: g["parts"][k]["proof"].update(v); assert ask(p(2, today=7.9))[0][4] == 7.9 and ask(p(2, today=8.))[0][4] == 8. and ask(p(2, today=8.1)) == (first, "part 1 stands, its ties 3.0 in off in the middle; part 2 not told: its ties stand 8.1 in apart")  # noqa: E731
++        for v in (dict(bunches=3), dict(spells=2), dict(places=1)):      # one under the bar, each by itself; at it they pass
++            assert ask(p(1, **v))[0] == second and "too few ties" in ask(p(1, **v))[1] and ask(p(1, **{k: n + 1 for k, n in v.items()}))[0] == both, v
++        # the two solves must both say it, and the worse of the two counts
++        assert ask(p(1, today=9.), one=True)[0] == second and ask(p(1, today=4.6), one=True)[0][0] == 4.6 and ask(lambda o, g, m: g["parts"].pop(2), one=True)[0] == first and ask(lambda o, g, m: g["parts"][2].update(at=[120., 200.]), one=True)[0] == first and ask(lambda o, g, m: g["parts"][1].update(proof=None), one=True)[0] == second
++        # tied to a walk that nobody laid, or that is not here; the ties of the other part alone are the other part's
++        assert ask(p(1, to={"0": [9, 1, 3, .4], "3": [6, 1, 3, .4]})) == (second, "part 1 not told: tied to a walk that is not laid; part 2 stands, its ties 5.4 in off in the middle") and "not among these" in ask(lambda o, g, m: g.update(walks=["1", "9", "3", "4"]))[1] and ask(lambda o, g, m: g.update(walks=["9", "2", "3", "4"]))[0] is none
++        # it was measured where a walk no longer stands: the walk itself, one it is tied to, by one figure; or the solve was taken and its file there is the new place
++        def moved(w, how):
++            def f(o, g, m):
++                (m[w]["windows"][3]["M"].update(tx=9.) if how == "a figure" else m[w].pop("refused") if how == "taken" else m.update({w: dict(m[w], out=True)}) if how == "out" else m.update({w: None}))
++            return f
++        for how in ("a figure", "taken", "no file"):
++            assert ask(moved("3", how)) == (none, "part 1 not told: it was moved since; part 2 not told: it was moved since") and ask(moved("1", how))[0] is none and "a walk it is tied to was moved since" in ask(moved("1", how))[1] and ask(moved("4", how))[0] == both, how
++        assert ask(moved("3", "out"))[0] == both
++        # the walk placed otherwise: by its own corners, by its photos; its heights never set
++        assert ask(lambda o, g, m: [x["3"].update(by="its own corners") for x in (o, m)]) == (none, "not told: the reference did not put it") and "its heights" in ask(up=None)[1]
++        # a file that is not there, is broken, or is of an earlier make: not told, and nothing stops
++        cut_ = lambda n: lambda f: open(f"{f}/{n}", "w").write('{"half'); assert all(ask(take=cut_("graph.json"))[k] == v for k, v in ((0, none), (1, "not told: no proof of tonight's laying"))) and ask(take=cut_("graph-3.json"))[0] is none  # noqa: E731
++        for v in (lambda o, g, m: g.pop("walks"), lambda o, g, m: [x.pop("at") for x in g["parts"]], lambda o, g, m: g.pop("parts"), lambda o, g, m: g.update(parts=None), lambda o, g, m: [x["proof"] and x["proof"].pop("spells") for x in g["parts"]], lambda o, g, m: g.update(walks=[]), lambda o, g, m: g.update(parts=[])):
++            assert ask(v) == (none, "not told: the solves have no numbers of it"), ask(v)
++        # (the bench's graph: what each walk was asked as is start-<walk>.json, and graph-<walk>.json its own file with no mark)
++        def bench(o, g, m):
++            [m.update({w: dict(o[w]), f"start-{w}": o[w]}) for w in W]
++        ren = lambda f: [os.replace(f"{f}/{x}", f"{f}/{x[6:]}") for x in os.listdir(f) if x.startswith("graph-start-")]; assert ask(bench, solves=1, take=ren)[0] == both  # noqa: E731
++
++
+ def refused():
+     """live takes nothing of the lidar's roofs or the twin's, and no walk by name"""
+     for bad in (["--roofs", "a", "b"], ["--twin", "a", "b"], ["--stands", "1000000000002"], ["--first"], ["--twin=a", "b"]):
+@@ -224,11 +281,21 @@ def refused():
+             assert "live takes no " + bad[0].split("=")[0] in str(e), e
+ 
+ 
++def said_so(d, a, w, J, log):
++    """The same live with what a night's solves say of the walk the reference put (6.87 (18)): the same lines to the figure, that walk's marked, and only they gone out of the count of the grey"""
++    import re
++    ids = ["1000000000001", "1000000000002"]; g = f"{d}/said"; os.makedirs(g); p = dict(bunches=15, spells=4, places=9, today=5.4, to={"0": [15, 1., 5.4, .4]}); json.dump(dict(believe=False, walks=ids, parts=[dict(walk=ids[1], part=1, at=[-1e6, 1e6], proof=p)]), open(f"{g}/graph.json", "w"))
++    for i, v in zip(ids, [v for k, v in enumerate(w) if w[k - 1] == "--walk"]):
++        json.dump(dict(json.load(open(f"{v}/onref.json")), refused=True), open(f"{g}/graph-{i}.json", "w"))
++    q = []; EV.STANDS.clear(); EC.main(["live", f"{d}/ties.json", a[2], *w, "--graph", g, "--graph", f"{d}/not-there", "--jobs", "2"], q.append); T = the_form(json.load(open(f"{d}/ties.json"))); bare = [{k: v for k, v in l.items() if k not in ("stands", "tie_in")} for l in T["lines"]]; assert bare == J["lines"] and T["corners"] == J["corners"], "a word on a line changed another thing"
++    s = [l for l in T["lines"] if l.get("stands")]; assert s and [l["id"] for l in s] == [l["id"] for l in J["lines"] if not l["laid"]] and all(l["tie_in"] == 5.4 and l["walk"] == ids[1] for l in s) and all(len(v) < 890 for v in q); e = re.search(r"of these 0 lines \(0 ft\) of walks not laid, and (\d+) \((\d+) ft\) of walks not laid that stand well where they are, by their photo ties to the laid ones \(5\.4 in off in the middle at most\); \d+ ft in disagreement; none dropped\.$", q[-1]); assert e and [int(v) for v in e.groups()] == [len(s), EC.feet_of(s)] and any(f"walk {ids[1]}: part 1 stands" in v for v in q) and any("(stands by its ties)" in v for v in q) and any(f"walk {ids[1]}: not told: no proof" in v for v in log) and not any("stand well" in v or "stands by" in v for v in log), q[-3:]
++
++
+ def live_files(d, a, say):
+     """live on the very files, a walk laid and one the reference put, each of another turn, shift, size and height: what `run` finds and carries there, foot for foot and within an inch -> the file"""
+     import re
+     w = [v for i, v in enumerate(a) if v == "--walk" or "--walk" in a[max(0, i - 3):i]]; o, log = f"{d}/roof-edges.json", []; open(o, "w").write("an old answer"); EV.STANDS.clear(); EC.main(["live", o, a[2], *w, "--jobs", "2"], lambda s: (log.append(s), say("    " + s))); s = "\n".join(log); J = the_form(json.load(open(o))); assert all(len(v) < 890 for v in log) and not re.search(r"key-|\d\.\d{4}|raw-", s) and not os.path.exists(o + ".part"), "a line of the log too long, or with what it may not hold"
+-    q = []; EV.STANDS.clear(); EC.main(["run", f"{d}/plain.json", a[2], *w, "--jobs", "2"], q.append); K = json.load(open(f"{d}/plain.json")); ft = {}
++    said_so(d, a, w, J, log); q = []; EV.STANDS.clear(); EC.main(["run", f"{d}/plain.json", a[2], *w, "--jobs", "2"], q.append); K = json.load(open(f"{d}/plain.json")); ft = {}
+     for e in K["edges"]:                          # (the pieces `run` keeps, foot by foot)
+         if e["kind"] in ("depth", "carried", "between"):
+             p, r = np.array(e["ends"]); m = round(np.linalg.norm(r - p) / FT); [ft.setdefault((K["walks"][e["walk"]], e["kind"]), []).append(p + (r - p) * (i + .5) / m) for i in range(m)]
+@@ -284,7 +351,7 @@ def on_files(d, say):
+ 
+ def selftest(which="", say=EE.say):
+     import tempfile
+-    t0 = time.time(); at = lambda: f"({time.time() - t0:.0f} s)"; loud = say if which == "loud" else lambda s: None; refused()  # noqa: E731
++    t0 = time.time(); at = lambda: f"({time.time() - t0:.0f} s)"; loud = say if which == "loud" else lambda s: None; refused(); by_ties()  # noqa: E731
+     A = dict(known=20, borne=10, put=30, carried=25, kinked=10, moved=10, photos=10, hid=16, back=8, back_moved=2, place=[4, 8, 4, 8], vs_ft=15, vs=[8, 14, 6, 12], twin=(3, 20, 12, 12))
+     for ch, w in (({}, "GO"), (dict(known=19), "NOT TOLD"), (dict(hid=14), "NOT TOLD"), (dict(carried=24), "BETWEEN"), (dict(carried=9), "STOP"), (dict(borne=9), "BETWEEN"), (dict(borne=6), "STOP"), (dict(kinked=10.1), "BETWEEN"), (dict(kinked=20), "STOP"), (dict(moved=20), "STOP"), (dict(photos=19), "BETWEEN"), (dict(photos=20), "STOP"), (dict(back=7), "BETWEEN"), (dict(back=3), "STOP"), (dict(back_moved=3), "BETWEEN"), (dict(place=[4, 8.1, 1, 1]), "BETWEEN"), (dict(vs=[8.1, 9, 1, 1]), "BETWEEN"), (dict(vs_ft=14), "BETWEEN"), (dict(twin=(3, 20, 13, 1)), "BETWEEN"), (dict(twin=(2, 50, 40, 1)), "GO"), (dict(twin=None), "GO")):
+         assert EC.rule_a(A | ch)[0] == w, (ch, EC.rule_a(A | ch))
+diff --git a/scan/tools/eave_same.py b/scan/tools/eave_same.py
+index 904571d9..6ec8f2ef 100644
+--- a/scan/tools/eave_same.py
++++ b/scan/tools/eave_same.py
+@@ -51,7 +51,7 @@ def judge(kept, live, say=print):
+     K, L = bench(kept), ours(live); d_all, same_all, more = [], [], []
+     for w in sorted({*K, *L}):
+         k, l = K.get(w), L.get(w); d, s = near(k, l) if k else (np.zeros(0), np.zeros(0, bool)); m = near(l, k)[0] if l else np.zeros(0); laid = bool(l[2].any()) if l else None
+-        say(f"  walk {w}: the bench {len(d)} ft, within 1 in of the map's {int((d <= 1).sum())}, called the same {int((s & (d <= 1)).sum())}; the map's {len(m)} ft, of them {int((m > 1).sum())} the bench had not" + ("; NOT LAID: its lines are the map's grey ones, set apart from the word" if laid is False else ""))
++        say(f"  walk {w}: the bench {len(d)} ft, within 1 in of the map's {int((d <= 1).sum())}, called the same {int((s & (d <= 1)).sum())}; the map's {len(m)} ft, of them {int((m > 1).sum())} the bench had not" + ("; NOT LAID: its lines are set apart from the word (grey on the map, unless they stand by its ties)" if laid is False else ""))
+         if laid is not False:
+             d_all.append(d); same_all.append(s & (d <= 1)); more.append(m)
+     d, s, m = (np.concatenate(q) if q else np.zeros(0) for q in (d_all, same_all, more))
+diff --git a/scan/tools/tune-graph-in.sh b/scan/tools/tune-graph-in.sh
+index 97ce745d..deefab17 100755
+--- a/scan/tools/tune-graph-in.sh
++++ b/scan/tools/tune-graph-in.sh
+@@ -1,9 +1,10 @@
+ #!/usr/bin/env bash
+ # The walks placed as walk_graph.py has them, on trial: each raw-<walk>/onref.json in a folder is written over with that run's
+ # (S12's tie, make and ground, word graph=<run>). What it writes over is this machine's copy only.
+-#   tune-graph-in.sh <graph run> <folder holding raw-<walk> folders>
++#   tune-graph-in.sh <graph run> <folder holding raw-<walk> folders> [<folder>: what its solve said (graph.json) and each walk as it was asked are put there, when the run kept them; eave_carry.py live --graph reads it, docs/TWIN-TUNING.md 6.87 (18)]
+ set -euo pipefail
+ [[ "$1" =~ ^[a-z0-9]{1,20}$ ]] || { echo "graph=<run>"; exit 1; }
+ rm -rf graph-got; node scan/tools/tune-r2.mjs get graph-got "graph-$1.tar" > /dev/null; tar -xf "graph-got/graph-$1.tar" -C graph-got
+ n=0; for D in "$2"/raw-*; do [ -d "$D" ] || continue; W="${D##*raw-}"; [ -f "graph-got/graph/graph-$W.json" ] && { cp "graph-got/graph/graph-$W.json" "$D/onref.json"; n=$((n+1)); }; done
++if [ -n "${3:-}" ]; then rm -rf "$3"; if [ -s graph-got/graph/graph.json ]; then mkdir -p "$3"; cp graph-got/graph/*.json "$3/"; else echo "The graph $1 holds no solve's own numbers (graph.json): made with no laying run, or not kept."; fi; fi
+ rm -rf graph-got; echo "THE WALKS PLACED AS THE GRAPH $1 HAS THEM: $n walks."; [ "$n" -gt 0 ]
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index 1efb7411..207fd161 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -548,11 +548,11 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+     G="mend-$N"; if HAVE=$(node scan/tools/tune-r2.mjs get got-mend "mend-$N.tar" 2>&1); then tar -xf "got-mend/mend-$N.tar" || exit 1; elif [[ "$HAVE" != *"not kept yet: mend-$N.tar"* ]]; then echo "  $N: its mended depth could not be fetched, which does not say that it has none: nothing read, run it again"; exit 1; else echo "  $N: no mended depth kept, its own asked"; G="own-$N"; mkdir -p "$G"; find "$P" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "raw-$N"/keys-*.json "$G/"; fi; rm -rf got-mend
+     ARGS+=(--walk "raw-$N" "$P" "$G")
+   done
+-  bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1
++  bash scan/tools/tune-graph-in.sh "$GRAPH" . ${LIVE:+solve-said} || exit 1; SAID=(); [ -z "$LIVE" ] || [ ! -s solve-said/graph.json ] || SAID=(--graph solve-said)      # (live=: a graph of `lay start=live` or `graph` says of a walk not laid whether it stands by its ties, 6.87 (18); one of `live` does not, and such a walk is grey)
+   [ -z "$WHY" ] || W+=(--kept "got-why/eave-carry-$WHY.json")
+   echo "=============================================================="
+   if [ -n "$LIVE" ]; then            # (as S4 runs it: the same line, the same four cores; the time told is the row's of (8))
+-    T0=$(date +%s); timeout 3600 python -I -u scan/tools/eave_carry.py live roof-edges.json "maps-$MADE" "${ARGS[@]}" --jobs 4 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s roof-edges.json ] || { echo "live MADE NO FILE: not told"; exit 1; }
++    T0=$(date +%s); timeout 3600 python -I -u scan/tools/eave_carry.py live roof-edges.json "maps-$MADE" "${ARGS[@]}" "${SAID[@]}" --jobs 4 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s roof-edges.json ] || { echo "live MADE NO FILE: not told"; exit 1; }
+     echo "THE TIME (6.87 (8)): $(( $(date +%s) - T0 )) s for $(tr ',' '\n' <<< "$WALKS" | grep -c .) walks on this runner; 600 is what S4 gives it."; python -I scan/tools/eave_same.py "got-live/eave-carry-$LIVE.json" roof-edges.json; exit $?
+   fi
+   timeout 7200 python -I -u "scan/tools/$TOOL" run "$KIND-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; DONE=$?; [ -f "$KIND-$RUN.json" ] || { echo "NOTHING CAME OF IT: this lot is NOT TOLD"; exit 1; }
+diff --git a/scan/tools/walk_graph.py b/scan/tools/walk_graph.py
+index d7c31f4d..591bb927 100644
+--- a/scan/tools/walk_graph.py
++++ b/scan/tools/walk_graph.py
+@@ -70,7 +70,7 @@ IT WRITES, in <out dir>: graph-<walk>.json, in onref.json's own shape, so whatev
+   at each side of a jump. A part left out has today's own windows, its height kept level with the walk's other parts. NOT BELIEVED AS A WHOLE: graph-<walk>.json is today's
+   placing, untouched but for "refused": true, and what was solved goes to refused-<walk>.json (--anyway writes it all the same).
+   EVERY WALK ASKED OF HAS ITS graph-<walk>.json, one that could not be read too; "refused": true or "out": true in it means it is today's.
+-  graph.json: its own numbers (private like every file of a walk: the log holds none of its places).
++  graph.json: its own numbers (private like every file of a walk: the log holds none of its places); walks: their order in a proof's `to`; a part's at: its first and last second.
+ The log: counts, inches, feet, degrees, shares and seconds only.
+ """
+ import json
+@@ -1320,7 +1320,7 @@ def solved_once(W, K, say, checks, ties, fast=None, laid=None, tall=()):
+     s.run(ROUNDS, log=say if K["tell"] else None); V, start = put_right(s, first, say)
+     for p, v in V.items():
+         x = s.parts[p]
+-        F["parts"].append(dict(walk=names[x["w"]], part=x["k"] + 1, seconds=round(x["b"] - x["a"]), kept=bool(s.on[p]), **{k: round(v[k], 3) if isinstance(v[k], float) else v[k] for k in ("landed", "asked", "ties", "good", "lead", "why", "photos")}, joined=bool(v.get("joined"))))
++        F["parts"].append(dict(walk=names[x["w"]], part=x["k"] + 1, seconds=round(x["b"] - x["a"]), at=[round(float(x["a"]), 2), round(float(x["b"]), 2)], kept=bool(s.on[p]), **{k: round(v[k], 3) if isinstance(v[k], float) else v[k] for k in ("landed", "asked", "ties", "good", "lead", "why", "photos")}, joined=bool(v.get("joined"))))
+     for q in range(0, len(F["parts"]), 3):
+         say(("IS EACH PART IN ITS PLACE? " if not q else "  ") + "; ".join(
+             f"{x['walk']} part {x['part']} ({x['seconds'] / 60:.1f} min): {x['landed']:.2f} of what it saw lands on another's, lead {x['lead']:.2f}, {x['ties']:,} upright ties, {100 * x['good']:.0f}% within 2 in" + (f", {x['photos']} by photos" if x['photos'] else "")
+@@ -1548,7 +1548,7 @@ def run(out, walks, K, lidar=None, anyway=False, say=say, ties=None):
+             say("  " + x + "."); said.append(x); continue
+         W.append(x); S = x["S"]; q = x["said"]; j = len(x["bounds"])
+         say(f"  walk {x['id']}: {(x['t'][-1] - x['t'][0]) / 60:.1f} min, {j + 1} part{'' if not j else 's'} ({q['jumps']} jumps, {q['lost']} times lost), {x['n']:,} live points, by {'their own cameras' if x['lag'] else 'the phone at their moment'}; {'' if not x['pics'][0] else f'''and {x['pics'][1]:,} cells of {x['pics'][0]} pictures; '''}{int(S['up'].sum()):,} upright patches ({int((S['up'] & (S['z'] < 4)).sum()):,} from within 13 ft), {int((~S['up']).sum()):,} of ground.")
+-    F = dict(v=1, believe=False, left_out_walks=said)
++    F = dict(v=1, believe=False, left_out_walks=said, walks=[x["id"] for x in W])      # (in the order a proof's `to` counts them; with it and each part's seconds, `at`, eave_carry.py asks whether a walk not laid stands by its ties: docs/TWIN-TUNING.md 6.87 (18))
+     for raw, *_ in walks:                                  # every walk asked of has its file, one that could not be read too: today's
+         n = os.path.basename(os.path.normpath(raw)).replace("raw-", "")
+         if not any(x["id"] == n for x in W):
+@@ -1901,6 +1901,7 @@ def selftest():
+         load_ = lambda d, f: json.load(open(f"{d}/{f}"))      # noqa: E731
+         # 1. THE WHOLE WAY by the command's own road: the start stands about as far off as the real one does, the answer within 3 in
+         said = []; run(f"{D}/a", [(d, None) for d in raw], K, say=said.append); F = load_(f"{D}/a", "graph.json"); old = [load_(d, "onref.json") for d in raw]
++        assert F["walks"] == ["1", "2", "3", "4"] and all(x["at"][1] - x["at"][0] > 5 and abs(x["at"][1] - x["at"][0] - x["seconds"]) < .52 for x in F["parts"]) and all(x["at"][1] <= y["at"][0] for x, y in zip(F["parts"][:-1], F["parts"][1:]) if x["walk"] == y["walk"]), (F["walks"], [x["at"] for x in F["parts"]])
+         new = [load_(f"{D}/a", f"graph-{i}.json") for i in (1, 2, 3, 4)]
+         a, b = _off(old, truth, tr), _off(new, truth, tr); was, now = np.median(np.concatenate(a[0])), np.median(np.concatenate(b[0]))
+         assert 10 < was < 18 and now < 4 and max(np.median(e) for e in b[0]) < 5 and np.percentile(np.concatenate(b[0]), 95) < 9 and np.median(np.abs(b[1])) < 1, (was, now, [np.median(e) for e in b[0]])
+diff --git a/tools/roof-edges.test.js b/tools/roof-edges.test.js
+index 49a39e4c..d531a691 100644
+--- a/tools/roof-edges.test.js
++++ b/tools/roof-edges.test.js
+@@ -29,7 +29,9 @@ case "$me" in
+   timeout) while [[ "$1" == -* ]]; do shift 2; done; shift; if [[ "$*" == *eave_carry* ]]; then PATH="$PATH" "$TIMEOUT" -k 1s 1s "$@"; exit $?; fi; exec "$@" ;;
+   bash) # lay-walks.sh <work> <walk folder>...
+     shift; w="$1"; shift; real mkdir -p "$w"; [ "$MODE" = unlaid ] && exit 0
+-    for d in "$@"; do i="${'$'}{d##*-}"; echo "$i" >> "$w/laid.txt"; real mkdir -p "$w/mend-$i"; echo mended > "$w/mend-$i/key-0001.rdepth"; done; exit 0 ;;
++    for d in "$@"; do i="${'$'}{d##*-}"; echo "$i" >> "$w/laid.txt"; real mkdir -p "$w/mend-$i"; echo mended > "$w/mend-$i/key-0001.rdepth"; done
++    # (what the two solves say; nosolve: neither finished, onesolve: one of them, its folder there and no graph.json in it)
++    for s in stiff loose; do real mkdir -p "$w/graph-$s"; [ "$MODE" = nosolve ] || { [ "$MODE" = onesolve ] && [ $s = stiff ]; } || echo '{"walks":[]}' > "$w/graph-$s/graph.json"; done; exit 0 ;;
+   python)
+     [ "$1" = -I ] && shift; t="${'$'}{1##*/}"; shift
+     case "$t" in
+@@ -42,6 +44,7 @@ case "$me" in
+           # what the real one asks of what it is handed: the walk UNMOVED with no photo in it, its kinds, the photos with their names beside them, and the grids put right
+           [ "$(real cat "$raw/cloud-0000.bin")" = "as sent $i" ] && [ ! -e "$raw/ground-own.bin" ] && [ -z "$(ls "$raw"/key-*.jpg 2> /dev/null)" ] && [ -s "$raw/yard-kinds.json" ] && [ -s "$ph/key-0001.jpg" ] && [ -s "$ph/key-0001.yk" ] && [ "$(real cat "$me_/key-0001.rdepth")" = mended ] && [ -f "$ph/ground-own.bin" ] || { echo "ValueError: key-0001 of $i"; exit 1; }
+           ls="$ls${'$'}{ls:+,}{\"id\":\"$i:0\",\"walk\":\"$i\",\"laid\":true,\"runs\":[]}"; done
++        gs=""; while [ "$1" = --graph ]; do [ -s "$2/graph.json" ] || exit 7; gs="$gs ${'$'}{2##*/}"; shift 2; done; echo "NOT LAID, AND WHERE IT STANDS (6.87 (18)): by$gs."
+         [ "$*" = "--jobs 4" ] || exit 8
+         [ "$MODE" = fails ] && { echo '{"half' > "$out"; echo "ValueError: key-0007.jpg"; exit 1; }; [ "$MODE" = slow ] && { echo '{"half' > "$out"; real sleep 20; }
+         [ "$MODE" = none ] && ls=""; echo "{\"v\":1,\"at\":\"$NIGHT\",\"lines\":[$ls],\"corners\":[]}" > "$out"; echo "a line nobody need read"; echo "ROOF EDGES FOR THE MAP: made up." ;;
+@@ -104,6 +107,7 @@ try {
+   {
+     const old = file('monday', [line('1'), line('2'), line('3', 0, { earlier: 'sunday' })], [[9, 9, 9]]), now = file('tuesday', [line('2', 4), line('4')], [[1, 1, 1]]), was = JSON.stringify([old, now]), m = mergedEdges(old, now, ['2', '4']);
+     assert.deepEqual(m.lines.map((l) => [l.id, l.earlier]), [['2:4', undefined], ['4:0', undefined], ['1:0', 'monday'], ['3:0', 'sunday']], "a walk out of the pool keeps its line, and since when; one in it speaks by tonight's alone");
++    { const l = line('1', 0, { laid: false, stands: 'ties', tie_in: 5.4 }); assert.deepEqual(mergedEdges(file('monday', [l]), now, ['2', '4']).lines.at(-1), { ...l, earlier: 'monday' }, 'a line that stands by its ties keeps the words when it is carried over (6.87 (18))'); }
+     assert.deepEqual(m.lines.slice(0, 2), now.lines, "tonight's stand as they are"); assert.deepEqual({ ...m.lines[2], earlier: undefined }, { ...old.lines[0], earlier: undefined }, 'carried over whole'); assert.deepEqual([m.at, m.corners], ['tuesday', [[1, 1, 1]]]);
+     assert.deepEqual(mergedEdges(old, file('tuesday', []), ['1', '2', '3']).lines, [], 'every walk asked again, and no edge found: none');
+     const n = mergedEdges(old, null, ['2', '4']); assert.deepEqual(n.lines.map((l) => [l.id, l.earlier]), [['1:0', 'monday'], ['2:0', 'monday'], ['3:0', 'sunday']], 'no file tonight: the old one serves again, every line with its earlier'); assert.equal(n.at, 'monday');
+@@ -163,6 +167,10 @@ try {
+       // ...and on a map that had none: none, and as with the switch off
+       if (mode === 'fails') { const m = night({ edges: 'yes', mode }); okay(m, mode); asOff(m, off, mode); assert.ok(!Object.keys(m.bucket).some((k) => /roof-edges/.test(k)) && !rec(m).roofEdges && !walks(m, '11').edgesWalk); }
+     }
++    // WHAT THE NIGHT'S SOLVES SAY OF A WALK NOT LAID (6.87 (18)) goes to the step, each that finished; with none the step runs as it did
++    assert.match(on.said, /WHERE IT STANDS \(6\.87 \(18\)\): by graph-stiff graph-loose\.\n.*ROOF EDGES FOR THE MAP/);
++    for (const [mode, by, args] of [['nosolve', 'by.', 'edge-1/mend-12 --jobs 4'], ['onesolve', 'by graph-loose.', 'edge-1/mend-12 --graph edge-1/graph-loose --jobs 4']]) {
++      const n = night({ edges: 'yes', mode }); okay(n, mode); asOff(n, off, mode); assert.ok(n.said.includes(`WHERE IT STANDS (6.87 (18)): ${by}`), n.said); assert.ok(n.calls.some((c) => c.includes('eave_carry.py live') && c.endsWith(args)), mode); assert.deepEqual(ids(home(n)), ['11:0', '12:0']); }
+     // EVERY WALK LOOKED AT AGAIN AND NO EDGE FOUND: there is none to show, and no page is sent to look for one
+     { const s = mkdtempSync(join(ONCE, 's-')), n = night({ edges: 'yes', mode: 'none', store: s }); okay(n, 'none'); asOff(n, off, 'none'); assert.deepEqual(home(n).lines, []); assert.ok(!rec(n).roofEdges && !walks(n, '11').edgesWalk && !n.bucket['twins/11/roof-edges.json']); }
+     // NO LIDAR, NO WALK LAID: the step is not run
+@@ -174,7 +182,7 @@ try {
+       const k = (...a) => spawnSync(process.execPath, ['--import', pathToFileURL(join(ONCE, 'fake.mjs')).href, KEEPER, '11', d, ...a], { encoding: 'utf8', env: { ...process.env, STORE: s, CLOUDFLARE_API_TOKEN: 'x', CLOUDFLARE_ACCOUNT_ID: 'y', NO_S3: '1' } }), get = () => JSON.parse(readFileSync(join(s, 'plants%2FmapA-record.json'), 'utf8'));
+       assert.equal(k().status, 0); assert.equal(get().roofEdges, undefined); const r = k('--edges', '11,12'); assert.equal(r.status, 0, r.stderr); assert.deepEqual(ids(get().roofEdges), ['11:0 of monday', '12:0 of monday']); }
+     // TWO MAPS IN ONE RUN: the second's folders and its home are its own
+-    { const n = night({ edges: 'yes', plan: ['11,12', '91,92|90'], at: 'monday' }), was = night({ plan: ['11,12', '91,92|90'] }); okay(n, 'two maps'); asOff(n, was, 'two maps'); assert.equal(n.calls.filter((c) => /^python .*eave_carry/.test(c)).length, 2); assert.ok(n.calls.some((c) => c.includes('--walk edge-2/raw-91 m2-91 edge-2/mend-91 --walk edge-2/raw-92 m2-92 edge-2/mend-92 --jobs 4'))); assert.deepEqual([walks(n, '12').edgesWalk, walks(n, '92').edgesWalk], ['11', '91']); assert.deepEqual([ids(home(n)), ids(JSON.parse(n.bucket['roof-edges/mapB.json'])), ids(JSON.parse(n.bucket['plants/mapB-record.json']).roofEdges)], [['11:0', '12:0'], ['91:0', '92:0'], ['91:0', '92:0']]); }
++    { const n = night({ edges: 'yes', plan: ['11,12', '91,92|90'], at: 'monday' }), was = night({ plan: ['11,12', '91,92|90'] }); okay(n, 'two maps'); asOff(n, was, 'two maps'); assert.equal(n.calls.filter((c) => /^python .*eave_carry/.test(c)).length, 2); assert.ok(n.calls.some((c) => c.includes('--walk edge-2/raw-91 m2-91 edge-2/mend-91 --walk edge-2/raw-92 m2-92 edge-2/mend-92 --graph edge-2/graph-stiff --graph edge-2/graph-loose --jobs 4'))); assert.deepEqual([walks(n, '12').edgesWalk, walks(n, '92').edgesWalk], ['11', '91']); assert.deepEqual([ids(home(n)), ids(JSON.parse(n.bucket['roof-edges/mapB.json'])), ids(JSON.parse(n.bucket['plants/mapB-record.json']).roofEdges)], [['11:0', '12:0'], ['91:0', '92:0'], ['91:0', '92:0']]); }
+     // TEN WALKS, AND AN ELEVENTH PUTS ONE OUT: its line stays, and says since when; the night after, still
+     { const ten = [20, 19, 18, 17, 16, 15, 14, 13, 12, 11], s = mkdtempSync(join(ONCE, 's-')), a = night({ edges: 'yes', store: s, plan: [ten.join(',')], at: 'monday' }); okay(a, 'ten'); assert.equal(ids(home(a)).length, 10);
+       const b = night({ edges: 'yes', store: s, plan: [`21,${ten.slice(0, 9).join(',')}|11`], at: 'tuesday' }); okay(b, 'eleven'); const want = [...[21, ...ten.slice(0, 9)].map((w) => `${w}:0`), '11:0 of monday']; for (const d of [home(b), rec(b).roofEdges, JSON.parse(b.bucket['twins/21/roof-edges.json'])]) assert.deepEqual(ids(d), want);

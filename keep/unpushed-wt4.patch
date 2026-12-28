@@ -24,10 +24,10 @@ index dd07e2f9..fb00a88f 100644
  - closingOf (a walk that did not come back to itself): the walk against itself.
  - F1 as told ("walls and decks skipped"): true, but inside a lidar roof the column is solid already; the loss is the height over it (row 4).
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 482ff2cd..855df8ea 100644
+index 482ff2cd..ed83f852 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
-@@ -2574,3 +2574,100 @@ HARD (three runs, two lots): real depth does hold eaves and rakes from below, an
+@@ -2574,3 +2574,130 @@ HARD (three runs, two lots): real depth does hold eaves and rakes from below, an
  WHAT IT DOES NOT HOLD: most of a roof. 12 to 28 ft of the 162 to 251 ft of building wall the walks hold have an edge over them. WHY NOT, of the columns whose building ends in the picture: no depth on the building 31 to 39%, no depth at the edge 15 to 31%, too far 9 to 11%; and on the old walks as many columns again where the building runs out of the picture. Of the edge points, 31 to 47% stand in lines of under four photos.
  THE EDGE POINTS STAND BY THE NAME'S TURN (83 to 93%), not by the depth's jump: the labeller says where the building ends, the depth says how far off that is. So the names are worth asking where the depth is silent, once a line's place is known.
  STANDS TILL: a doubt of 3 in is the tool's own floor; the place against an error all photos share is told by one gutter of 3 to 4 ft on the second lot and by nothing on the first. No STOP is written for this depth. The owner sees the pictures next (edges.html, tool=undersides).
@@ -128,6 +128,36 @@ index 482ff2cd..855df8ea 100644
 +  - no labels, no twin, no depth, no ground: it still runs and says what it could not tell.
 +The leeway of 24 in, the names, the bent lens and the slope from a walk's own ground are not in the prototypes and are tried there first.
 +COST: 16 ms a photo for its stripes, and 90 s for one vote of 3,500 photos (five walks of 700, over 220 by 145 ft with the reach; one core of a shared machine, 300 MB). The bench votes 18 times for five walks: 27 minutes of one core, some 8 on four (a guess), and a minute for the stripes. A new walk of 900 photos is one vote with the older walks' stripes kept: under two minutes of one core, well under a cent. The phone could find its own stripes while walking (a guess, not timed): 25 short lines a photo to send. No card, no model.
++
++#### (7) AS BUILT (2026-12-28, the same day; made-up woods only, no real photo read; no number of (2) to (4) was moved)
++FILES: scan/tools/trunk_vote.py (the finder, steps 2 to 5), trunk_stripes.py (the walks, the names, (3), (4), (5), the drawings, the self-test), trunk_woods.py (the woods); the page's words for upright things fit this tool and trunk_blind.py alike (scan/public/edges-tools.js).
++ONE CONDITION OF (6) DOES NOT HOLD, AND THE SELF-TEST SAYS SO: IT ENDS RED, AND THE BENCH THEN READS NOTHING. It is left so, for the core session to settle before a real photo is read. As run, the bent lens, the names and the slope from the walks' own ground all in:
++| wood | bar | finds / on a stem | trunks | places | shown / moved | word | asked in (6) |
++|---|---|---|---|---|---|---|---|
++| 12 ft, fresh | 30 | 18 / 16 | 14 of 48 | 18 | 75 / 12% | GO, TRUNKS | holds |
++| 8 ft | 25 | 28 / 27 | 22 of 97 | 24 | 65 / 14% | GO, TRUNKS | holds |
++| GROUND 3 IN 10 | 30 | 9 / 8 | 6 OF 52 | 10 | 70 / 6% | GO, UPRIGHTS | 10 TRUNKS: DOES NOT HOLD |
++| one straight line, ahead | none | 0 | 0 of 12 | 2 | 50 / 50% | NOT TOLD (8 along the walk) | holds |
++| shrubs and no tree | 30 | 10 / 4 (posts) | none there | 11 | 64 / 11% | GO, UPRIGHTS | holds |
++| a pale fence, no tree | none | 0 | none there | 0 | none asked | NOT TOLD | holds |
++THE CAUSE IS THE BAR, NOT THE BAND (measured): by the score alone that wood gives 14 trunks at 20, 10 at 25, 6 at 30, as the prototype's 14 at 20. The bar is a count of ones and twos: at 25 there are 15 finds, so two finds of a null refuse it and one does not. The nulls drawn five times over gave the bars 30, 25, 25, 30, 20, so 6, 10, 10, 6, 14 trunks: the condition holds in three draws of five. Every lot's bar hangs on one such draw, the real ones' too. TWO WAYS, neither taken here: the nulls drawn several times and their mean set against the tenth (each draw is two votes more for each set of walks), or this condition written for what the draw allows. Another seed is not a way.
++WHAT ELSE THE WOODS SAID (HARD, of made-up woods):
++  - THREE SHORT WALKS ARE TOO FEW: 403 photos in all, once round. In one build the bar fell to 15 and 11 of 23 finds stood on a stem, where the nulls gave 2 and 1: with few photos the nulls do not say how many finds are false. As it stands now: bar 20, 8 of 12 on a stem, 7 places, NOT TOLD.
++  - THE MAP'S LATTICE COUNTS: the same three walks on a map turned and 4% smaller gave 10 finds for 23 (the bar went from 15 to 20); the strongest nine came again 0.5 to 23 in off, 6 in the middle. The doubt told (4 in at least) is about right in the middle, and too small at the end.
++  - THE LEEWAY OF 24 IN is no kinder where the laying is good: shown 32 to 64% where 9 in gave 50 to 78% (four woods), for what is given by chance grows with it.
++  - THE NAMES say little in a wood, as feared: 89% of the askings named tree, and 94% of their moved places (8 ft wood).
++DOUBTS, and how each was read:
++  1. The band's middle line is taken to the nearest row (0.0035). Without it the last figure of a ground height turned stripes on and off in 114 of 403 photos, and the same walks in other frames gave 21 of 23 places to 1 in; with it all 12. Before this the steep wood had 11 trunks and after it 6; by the score alone the two are alike (11 and 10 at 25, 15 and 14 at 20), so that too was the draw.
++  2. "A walk turned, moved, 4% smaller and raised" is read as the walk in ITS OWN frame, laid on the same map. (The map itself turned: above.)
++  3. The nulls and what a spell gives by chance are drawn once a walk, from fixed seeds, and serve every set of walks. A spell of two or three photos is dealt by one or two places, for by more it would be the truth.
++  4. The slope is asked of 15 squares (2 ft) or more that reach over some 4 ft each way of their middle, within half as far aside as ahead; each walk's heights about their own mean, one trim.
++  5. Evergreen counts as tree before the most photos are asked; house and shed count as building. A place shown is one that half its askings or more show.
++  6. STOP says "under twice": nothing shown, and nothing of the moved places shown, is BETWEEN.
++  7. FEW FINDS counts the finds not told apart, and is asked before the places are. The known uprights are the twin's counted ones and the tapped ones together.
++  8. The cheap question's leeway is 9 + 12 = 21 in, its chance told at that leeway.
++  9. A walk the graph has no place for is VOID and named, and the run goes on (the first lot has five such). A lot of fewer than two laid walks is VOID.
++  10. A box is drawn where the photos taken with that one put the thing, up to 9 in from where all of them do, from the walks' ground to 7 ft over it; green: a walk that had no part in it shows it. It takes the place of a drawing trunk_blind.py left on the same walk.
++NOT TRIED: a real photo, a real label grid, four processes on the bench's own machine (its picture library is an older one: an edge near its threshold may fall the other way), the time of a real lot. Timed here, one core of a busy machine: 1,029 photos of four walks, all the votes, 3 to 4 minutes; the self-test some 30.
 diff --git a/scan/public/edges-tools.js b/scan/public/edges-tools.js
 index 675cc001..59f4531c 100644
 --- a/scan/public/edges-tools.js
@@ -166,7 +196,7 @@ index c4aee297..ed7acaac 100644
  // the finder of undersides (eave_look.py): the same kinds, some of them meaning another thing, and none of a wall, a cable or the lidar
  {
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 6914cf4e..265b506b 100755
+index 6914cf4e..bd389311 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -33,6 +33,9 @@
@@ -175,7 +205,7 @@ index 6914cf4e..265b506b 100755
  #                         and what the photos' depth and names hold there (trunk_why.py; in no rule). Kept as trunkwhy-<run>.json (counts only). Its own self-test runs too, about a minute more
 +#   tune-measure.sh trunks graph=<run> stripes=yes [clean=<run> [tie=<run>] | lot=first] [taps=<walk>] [selftest=no]    TRUNKS BY THE PHOTOS ALONE (trunk_stripes.py, 2026-12-28; the rule, frozen: docs/TWIN-TUNING.md 6.86; no number of it is a word): a trunk is an upright stripe, its bearings from
 +#                         many photos meet at one spot, and each find is asked of a walk that had no part in finding it. No depth is needed. clean= (or taps=) lets it say whether the KNOWN uprights are shown at all, in no rule; lot=first is for the lot with no twin. Kept as trunkstripes-<run>.json, and the finds drawn on each walk's own photos as
-+#                         twins/<walk>/edgelook-trunks.json (both private; it takes the place of a drawing by blind=yes). Its self-test runs first, on made-up woods, some 10 minutes; selftest=no leaves it out
++#                         twins/<walk>/edgelook-trunks.json (both private; it takes the place of a drawing by blind=yes). Its self-test runs first, on made-up woods, some 30 minutes of one core; selftest=no leaves it out, and is not to be used to get past a condition of 6.86 (6) that does not hold
  #   tune-measure.sh undersides made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>] [selftest=no]    A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW: where an eave's underside, gutter or fascia ends in the depth picture, joined over a walk's photos into lines (eave_edges.py; the rule, frozen: docs/TWIN-TUNING.md
  #                         6.84; no number of it is a word). It looks for edges first and has no gate. A walk's depth is its mend-<walk>.tar (or a new app's own grids); a walk without is VOID and named. The second lot wants clean=; lot=first has the first lot's bars for the place and no twin. stands=: the word is that walk's alone, where the reference put it, and the
  #                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 3 minutes; selftest=no leaves it out.
@@ -228,10 +258,10 @@ index 6914cf4e..265b506b 100755
    timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
 diff --git a/scan/tools/trunk_stripes.py b/scan/tools/trunk_stripes.py
 new file mode 100644
-index 00000000..dc6a6b00
+index 00000000..aeef3393
 --- /dev/null
 +++ b/scan/tools/trunk_stripes.py
-@@ -0,0 +1,425 @@
+@@ -0,0 +1,431 @@
 +"""
 +TREE TRUNKS BY THE PHOTOS' OWN UPRIGHT STRIPES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.86, whose rule is frozen: no number of it is a word here.)
 +
@@ -239,7 +269,7 @@ index 00000000..dc6a6b00
 +known, so a stripe is a bearing and an angle of width. Bearings of one trunk from many places meet at one spot, and its thickness comes out the same at every distance.
 +
 +    python -I scan/tools/trunk_stripes.py run <out.json> --walk <raw> <photos> <mended grids | ->.. [--twin <clean.npz> <twin-map.json>] [--tapped <raw> <photos>] [--draw <folder> <run>] [--jobs <n>]
-+    python -I scan/tools/trunk_stripes.py --selftest [--jobs <n>]      (on trunk_woods.py's made-up woods: 7 minutes on four cores)
++    python -I scan/tools/trunk_stripes.py --selftest [--jobs <n>]      (on trunk_woods.py's made-up woods: some 30 minutes on one core)
 +
 +The finder itself (photos' edges and stripes, the vote, the nulls, the walk asked) is trunk_vote.py. Here: photos_of, a walk's laid photos in SPELLS of 12, inside one the phone's own path, the spell set on the map by its middle photo; judge and rule, (3) and (4),
 +and nothing else decides; then what is told beside, the drawings and the self-test.
@@ -261,7 +291,8 @@ index 00000000..dc6a6b00
 +import edges as ED  # noqa: E402
 +import photo_ties as PT  # noqa: E402
 +import trunk_probe as T  # noqa: E402
-+from trunk_vote import (_G, AXIS, BARS, CAP, FAR, GAP, LEAST, NULLS, RB, SPELL, TB, TI, Asker, bar_of, chance, foot_of, ground_cells, grouped, look, many, onto, read_one, spells_in, told)  # noqa: E402
++import trunk_vote as TV  # noqa: E402
++from trunk_vote import (_G, AXIS, BARS, CAP, FAR, GAP, LEAST, NULLS, RB, SPELL, TB, TI, Asker, bar_of, by_chance, chance, foot_of, ground_cells, grouped, look, many, onto, over, read_one, spells_in, told)  # noqa: E402
 +
 +FT, wrap, say = T.FT, T.wrap, T.say
 +SHOWN, PASSED, ASKED, AWAY, CLEAR = 6., -4., 8, 5., 2.   # (3)
@@ -376,19 +407,19 @@ index 00000000..dc6a6b00
 +
 +def judge(R, G, n=1, known=None, say=say):
 +    """A lot asked: found, each walk left out, the rule. known: how many known uprights 8 photos hold, asked once the spells are there -> all of it"""
-+    every = tuple(range(len(R))); got = look(R, G, n); C = np.concatenate([p["c"][None, :2] for r in R for p in r["P"]])
++    every = tuple(range(len(R))); got = look(R, G, n); at_ = lambda walks: np.concatenate([p["c"][None, :2] for w in walks for p in R[w]["P"]])  # noqa: E731
 +
-+    def finds(walks):
-+        F, along = told(got["true", walks][0], C); N = [told(got[h, walks][0], C)[0] for h in NULLS]; t = bar_of(F, N); up = lambda L: dress([f for f in L if t is not None and f["score"] >= t], spells_in("true", walks)[0], G); return up(F), dress([f for f in along if f["score"] >= (t or BARS[0])], spells_in("true", walks)[0], G), t, F, N  # noqa: E731
++    def finds(walks):                                    # (near enough to be told: to a photo of these walks, never of the one left out)
++        C = at_(walks); F, along = told(got["true", walks][0], C); N = [[told(got[(h, d), walks][0], C)[0] for d in range(TV.DRAWS)] for h in NULLS]; t = bar_of(F, N); up = lambda L: dress([f for f in L if t is not None and f["score"] >= t], spells_in("true", walks)[0], G); return up(F), dress([f for f in along if f["score"] >= (t or BARS[0])], spells_in("true", walks)[0], G), t, F, N  # noqa: E731
 +    F, along, bar, low, N = finds(every); free = [f for f in F if not f["apart"]]; O = []; S, E = spells_in("true", every); E24 = chance(S, n, 2.); wh = np.array([s.walk for s in S])
 +    for o in every:
-+        rest = tuple(w for w in every if w != o); L, al, t, _, _ = finds(rest); k = np.flatnonzero(wh == o); mine = [S[i] for i in k]; at = np.array([f["at"] for f in L]).reshape(-1, 2); A, A24 = Asker(mine, [E[i] for i in k]), Asker(mine, [E24[i] for i in k], 2.); a = left_out(A, L, at)
++        rest = tuple(w for w in every if w != o); L, al, t, _, N0 = finds(rest); k = np.flatnonzero(wh == o); mine = [S[i] for i in k]; at = np.array([f["at"] for f in L]).reshape(-1, 2); A, A24 = Asker(mine, [E[i] for i in k]), Asker(mine, [E24[i] for i in k], 2.); a = left_out(A, L, at)
 +        for q in a:
 +            q["walk"] = o; q["wide"] = A24.ask(q["at"], q["find"]["r"])[0]; q["moved_wide"] = [A24.ask(v, q["find"]["r"])[0] for v, _ in q["moved"]]; q["moved_names"] = [most([name_at(spells_in("true", rest)[0][i].P[p], v) for i, p, _ in q["find"]["use"]]) for v, _ in q["moved"]]
-+        O.append(dict(bar=t, finds=len(L), along=len(al), apart=sum(f["apart"] for f in L), nulls=[sum(f["score"] >= t for f in told(got[h, rest][0], C)[0]) for h in NULLS] if t else None, asked=a))
++        O.append(dict(bar=t, finds=len(L), along=len(al), apart=sum(f["apart"] for f in L), nulls=by_chance(N0, t) if t else None, asked=a))
 +    A = [q for o in O for q in o["asked"] if not q["find"]["apart"]]; V = votes(A); wide = votes([q | dict(score=q["wide"], moved=[(None, x) for x in q["moved_wide"]]) for q in A]); up = [v for v in V if v[0] >= .5]; tree = sum(most([q["find"]["name"] for q in v[4]]) == "tree" for v in up)
-+    k = known() if known else 0; word, why = rule(len(free), V, wide, k, (tree, len(up))); count = lambda L, t: sum(f["score"] >= t for f in L)  # noqa: E731
-+    J = dict(word=word, why=why, bar=bar, F=F, free=free, along=along, low=low, left=O, V=V, A=A, wide=wide, tree=tree, up=len(up), known=k, claim=got["true", every][1], all=got["true", every][0], nulls={t: [count(low, t), *(count(L, t) for L in N), count(told(got["spell", every][0], C)[0], t)] for t in BARS}, cap=[len(g[0]) for g in got.values()].count(CAP))
++    k = known() if known else 0; word, why = rule(len(free), V, wide, k, (tree, len(up)))
++    J = dict(word=word, why=why, bar=bar, F=F, free=free, along=along, low=low, left=O, V=V, A=A, wide=wide, tree=tree, up=len(up), known=k, claim=got["true", every][1], all=got["true", every][0], nulls={t: [over(low, t), *by_chance(N, t), over(told(got["spell", every][0], at_(every))[0], t)] for t in BARS}, cap=[len(g[0]) for g in got.values()].count(CAP))
 +    for f in F:                                          # (for the drawing: does a walk that had no part in it show it, or look past it?)
 +        q = [a["score"] for a in A if np.hypot(*(a["at"] - f["at"])) < CLEAR]; f["again"] = [sum(s >= SHOWN for s in q), sum(s <= PASSED for s in q), len(q)]
 +    return J
@@ -398,10 +429,10 @@ index 00000000..dc6a6b00
 +    """What was found, told. Counts, shares, inches"""
 +    P = [p for r in R for p in r["P"]]; s = shares(J["V"]); w = shares(J["wide"]); F, free = J["F"], J["free"]
 +    say(f"THE STRIPES: {len(P)} photos asked, {sum(p['span'] is None for p in P)} of them do not hold the band and are left out; {100 * np.mean([p['bare'] for p in P]):.0f}% had too little ground of the walks' own ahead (the level stands in); the band's middle line {cut([100 * p['k'] for p in P])} in 100 (20/50/80%). Edges a photo {cut([p['edges'] for p in P if p['span']])}, stripes {cut([len(p['s']) for p in P if p['span']])}." + " What a spell gives by chance, by how many of its 12 photos hold a place: " + ", ".join(f"{h}: {np.mean([e[h] for e in spells_in('true', range(len(R)))[1]]):+.1f}" for h in (2, 4, 8, 12)) + ".")
-+    say(f"WITH ALL WALKS TOGETHER: the bar {J['bar'] if J['bar'] is not None else 'none: at no score up to 100 are there 4 finds with a tenth of them at most by chance'}; {len(F)} finds, {len(free)} of them counted" + (f", told apart by name: {', '.join(f'{k} {[f['name'] for f in F].count(k)}' for k in sorted({f['name'] for f in F if f['apart']}))}" if len(F) > len(free) else "") + f"; put aside as along the walk {len(J['along'])}. By the bars, finds / turned / dealt / spells turned as one (a third null, in no rule): " + "; ".join(f"{t}: {'/'.join(map(str, v))}" for t, v in J["nulls"].items()) + "." + (f" THE COUNT OF 400 PLACES WAS REACHED {J['cap']} times: there may be more." if J["cap"] else ""))
++    say(f"WITH ALL WALKS TOGETHER: the bar {J['bar'] if J['bar'] is not None else 'none: at no score up to 100 are there 4 finds with a tenth of them at most by chance'}; {len(F)} finds, {len(free)} of them counted" + (f", told apart by name: {', '.join(f'{k} {[f['name'] for f in F].count(k)}' for k in sorted({f['name'] for f in F if f['apart']}))}" if len(F) > len(free) else "") + f"; put aside as along the walk {len(J['along'])}. By the bars, finds / turned / dealt / spells turned as one (a third null, in no rule): " + "; ".join(f"{t}: {'/'.join(f'{x:g}' for x in v)}" for t, v in J["nulls"].items()) + "." + (f" THE COUNT OF 400 PLACES WAS REACHED {J['cap']} times: there may be more." if J["cap"] else ""))
 +    if F:
 +        say(f"  THE FINDS: thick {cut([24 * f['r'] for f in F])} in; {cut([f['photos'] for f in F])} photos have its stripe, {cut([100 * f['photos'] / f['held'] for f in F])}% of those that hold the place; {cut([f['spells'] for f in F])} spells of {cut([f['walks'] for f in F])} walks; doubt {cut([f['doubt'] for f in F])} in; score {cut([f['score'] for f in F])} (20/50/80%). Named: " + ", ".join(f"{k or 'no name'} {[f['name'] for f in F].count(k)}" for k in sorted({f["name"] for f in F}, key=str)) + f"; no ground of the walks' own at {sum(f['foot'] is None for f in F)}.")
-+    say("EACH WALK LEFT OUT IN TURN, the bar / finds / nulls there / asked of it: " + "; ".join(f"{r['id']}: {o['bar'] or 'none'} / {o['finds']} / {'+'.join(map(str, o['nulls'])) if o['nulls'] else '-'} / {len(o['asked'])}" for r, o in zip(R, J["left"])) + f". {len(J['V'])} places. SHOWN {pc(s[0])}, moved places {pc(s[2])}; PASSED OVER {pc(s[1])}, moved places {pc(s[3])}. With 24 in of leeway shown {pc(w[0])}, moved {pc(w[2])}.")
++    say("EACH WALK LEFT OUT IN TURN, the bar / finds / nulls there / asked of it: " + "; ".join(f"{r['id']}: {o['bar'] or 'none'} / {o['finds']} / {'+'.join(f'{x:g}' for x in o['nulls']) if o['nulls'] else '-'} / {len(o['asked'])}" for r, o in zip(R, J["left"])) + f". {len(J['V'])} places. SHOWN {pc(s[0])}, moved places {pc(s[2])}; PASSED OVER {pc(s[1])}, moved places {pc(s[3])}. With 24 in of leeway shown {pc(w[0])}, moved {pc(w[2])}.")
 +    part = lambda A: (lambda v, n: f"shown {pc(v[0])}, moved {pc(v[2])}, passed over {pc(v[1])}, moved {pc(v[3])} ({n})" if n else "none asked")(shares(votes(A)), len(votes(A)))  # noqa: E731
 +    say("  BY THE WALK LEFT OUT: " + "; ".join(f"{r['id']} {part([a for a in J['A'] if a['walk'] == i])}" for i, r in enumerate(R)) + ". BY HOW NEAR IT CAME: " + "; ".join(f"{a:g} to {b:g} ft {part([q for q in J['A'] if a <= q['near'] < b])}" for a, b in ((0, 6.5), (6.5, 13), (13, 20), (20, 45))) + ". THOSE TOLD APART BY NAME: " + part([q for o in J["left"] for q in o["asked"] if q["find"]["apart"]]) + ".")
 +    m = [x for a in J["A"] for x in a["moved_names"] if x]; n = [a["find"]["name"] for a in J["A"] if a["find"]["name"]]; say(f"  NAMES: of {J['up']} places shown {J['tree']} are named tree or evergreen by most photos. Of the askings with a name {pc(np.mean([x == 'tree' for x in n]) if n else None)}, and of their MOVED places {pc(np.mean([x == 'tree' for x in m]) if m else None)}: in a wood the name may say no more than what stands behind.")
@@ -532,12 +563,17 @@ index 00000000..dc6a6b00
 +        import sky_open
 +        e = sky_open.own_ground(w[0]); E.append(None if e is None else np.stack(e, 1) / FT); R.append(r | dict(dirs=w))
 +    D["void"] = len(walks) - len(R)
-+    if len(R) < 2:
++
++    def void():
 +        say(f"THE RULE: VOID. {len(R)} laid walks, and each find is to be asked of a walk that had no part in it: nothing is told, and it is no STOP."); keep(); return D
++    if len(R) < 2:
++        return void()
 +    G = _G["ground"] = ground_cells(E)
 +    for r in R:
 +        m = len(r["P"]); r["P"] = [p for p in many(read_one, r["P"], n) if p]; say(f"  walk {r['id']}: {len(r['P'])} photos laid and read, of {r['of']} ({m - len(r['P'])} could not be read); {sum(p.get('lab') is not None for p in r['P'])} with the yard labeller's names.")
-+    R = [r for r in R if r["P"]]; K = []
++    R = [r for r in R if r["P"]]; D["void"] = len(walks) - len(R); K = []
++    if len(R) < 2:
++        return void()
 +
 +    def beside(what, f, *a):
 +        try:
@@ -550,7 +586,7 @@ index 00000000..dc6a6b00
 +        if twin:
 +            P, two, *_ = T.uprights(*twin); K.append(P[two] / FT); S, _ = spells_in("true", range(len(R))); e = chance(S, n, 1.75); w = np.array([s.walk for s in S]); k += cheap("the twin's, by two passes", K[0], [Asker([S[i] for i in np.flatnonzero(w == o)], [e[i] for i in np.flatnonzero(w == o)], 1.75) for o in range(len(R))], say)
 +        return k + (beside("THE TAPPED TRUNKS", tapped, *taps[:2], n, say) if taps else 0)
-+    J = judge(R, G, n, lambda: beside("THE KNOWN UPRIGHTS", known), say); s = shares(J["V"]); lines(R, J, say); S, C = spells_in("true", range(len(R))); D.update(word=J["word"], why=J["why"], bar=J["bar"], places=len(J["V"]), shown=s[0], passed=s[1], moved=s[2], moved_passed=s[3], known=J["known"], ids=[r["id"] for r in R], nulls=J["nulls"], finds=[{k: v for k, v in f.items() if k != "use"} | dict(at=f["at"] * FT, shows=[[int(q), os.path.basename(S[q].P[p]["file"]), *S[q].SS[i]] for q, p, i in f["use"]]) for f in J["F"]], left=[{k: v for k, v in o.items() if k != "asked"} | dict(asked=[dict(at=a["at"] * FT, score=a["score"], moved=a["moved"], near=a["near"]) for a in o["asked"]]) for o in J["left"]]); keep()
++    J = judge(R, G, n, lambda: beside("THE KNOWN UPRIGHTS", known), say); s = shares(J["V"]); lines(R, J, say); S, C = spells_in("true", range(len(R))); D.update(word=J["word"], why=J["why"], bar=J["bar"], places=len(J["V"]), shown=s[0], passed=s[1], moved=s[2], moved_passed=s[3], known=J["known"], ids=[r["id"] for r in R], nulls=J["nulls"], finds=[{k: v for k, v in f.items() if k != "use"} | dict(at=f["at"] * FT, shows=[[int(q), os.path.basename(S[q].P[p]["file"]), *S[q].SS[i]] for q, p, i in f["use"]]) for f in J["F"]], left=[{k: v for k, v in o.items() if k != "asked"} | dict(asked=[dict(at=a["at"] * FT, score=a["score"], moved=[(v * FT, z) for v, z in a["moved"]], near=a["near"]) for a in o["asked"]]) for o in J["left"]]); keep()
 +    if K:
 +        beside("WHERE THE TWIN'S ARE LOST", lost, K[0], J, S, C, say)
 +    beside("THE RAW DEPTH", depth_there, R, J, say); beside("TRUNKS.PY'S FINDS", old_finds, R, J, S, C, say)
@@ -659,10 +695,10 @@ index 00000000..dc6a6b00
 +    main(sys.argv[1:])
 diff --git a/scan/tools/trunk_vote.py b/scan/tools/trunk_vote.py
 new file mode 100644
-index 00000000..f4a76a72
+index 00000000..dd5f6fc0
 --- /dev/null
 +++ b/scan/tools/trunk_vote.py
-@@ -0,0 +1,326 @@
+@@ -0,0 +1,335 @@
 +"""
 +UPRIGHT STRIPES OF PHOTOS, AND THE PLACES WHERE THEY MEET (core session, 2026-12-28; docs/TWIN-TUNING.md 6.86 (2), steps 2 to 5): the finder of trunk_stripes.py, which has the walks, the names, the rule and the self-test. Nothing here says what is judged.
 +
@@ -696,7 +732,7 @@ index 00000000..f4a76a72
 +RB = np.exp(np.arange(math.log(1.3 / IN), math.log(14 / IN), .2)); LB = np.log(RB)      # half the thicknesses, ft
 +TB, TI, SLIDE, STEP, FLOOR, LOW, CAP = .3 * D2R, 2 / IN, .75, .3, -2.5, 8., 400
 +AXIS, LEAST, BARS = 5., 4, (15, 20, 25, 30, 35, 40, 50, 60, 80, 100)
-+NULLS = ("turned", "dealt")
++NULLS, DRAWS = ("turned", "dealt"), 1                    # DRAWS: how many times each null is drawn; its count is their mean (6.86 (8): one, until the core session says otherwise)
 +_G = {}                                                  # what the processes share: ground, kinds, S the spells and what each gives by chance, M their maps, lat the lattice
 +
 +
@@ -907,13 +943,13 @@ index 00000000..f4a76a72
 +
 +
 +def seek(j):
-+    """The places of a set of walks, strongest first, all out to 45 ft -> [dict(at, r, score, photos, held, spells, walks, axis in, hits: (spell, x, y, score), use: (spell, photo, stripe))], and which place each stripe is spoken for by (by spell)"""
++    """The places of a set of walks, strongest first, all out to 45 ft -> [dict(at, r, score, photos, held, spells, walks, axis in, hits: (spell, x, y, score), use: (spell, photo, stripe))], and which place each stripe is spoken for by (by spell). No spell goes back with it: each has its photos and their names, and nineteen votes of them are over 1 GB"""
 +    how, walks = j; S, E, wh = [], [], []
 +    for w in walks:
 +        a, b = _G["S"][how, w]; S += a; E += b; wh += [w] * len(a)
 +    claim = [np.full(len(s.SS), -1) for s in S]; used = [np.zeros(len(s.SS), bool) for s in S]; F = []
 +    if not S:
-+        return F, claim, S, E
++        return F, claim
 +    M = sum(_G["M"][how, w] for w in walks); at = _G["lat"][0]; top = M.max(2); pk = np.argwhere((top == maximum_filter(top, 3)) & (top > LOW - 3)); heap = [(-float(top[a, b]), at[0] + a * STEP, at[1] + b * STEP, int(M[a, b].argmax())) for a, b in pk]; heapq.heapify(heap); res = np.zeros((len(RB), 6))
 +    while heap and len(F) < CAP:
 +        v0, x, y, k = heapq.heappop(heap); tot = 0.; ph = cd = 0; hit = []
@@ -941,7 +977,7 @@ index 00000000..f4a76a72
 +        for q, p, z in use:
 +            s, i = S[q], np.arange(S[q].SP[p], S[q].SP[p + 1]); a, b = s.SS[i, 0], s.SS[i, 1]; o = np.minimum(a + b / 2, a[z - i[0]] + b[z - i[0]] / 2) - np.maximum(a - b / 2, a[z - i[0]] - b[z - i[0]] / 2); g = i[o > .15 * np.minimum(b, b[z - i[0]])]; claim[q][g[~used[q][g]]] = len(F); used[q][g] = True
 +        H = np.array([h[1:4] for h in hit]); F.append(dict(at=np.average(H[:, 1:], axis=0, weights=H[:, 0] + .1), r=float(np.median(wd)) if wd else float(RB[k]), score=float(tot), photos=ph, held=cd, spells=len(hit), walks=len({wh[h[0]] for h in hit}), axis=sure(I), hits=[(h[0], h[2], h[3], h[1]) for h in hit], use=use))
-+    return F, claim, S, E
++    return F, claim
 +
 +
 +def told(F, C):
@@ -949,9 +985,18 @@ index 00000000..f4a76a72
 +    F = [f for f in F if np.hypot(*(C - f["at"]).T).min() < TOLD]; return [f for f in F if f["axis"] <= AXIS], [f for f in F if f["axis"] > AXIS]
 +
 +
++def over(L, t):
++    return sum(f["score"] >= t for f in L)
++
++
++def by_chance(N, t):
++    """How many finds each null gives at a score, the mean of its draws. N: NULLS by DRAWS lists of finds"""
++    return [sum(over(L, t) for L in d) / len(d) for d in N]
++
++
 +def bar_of(F, N):
 +    """The lowest score with 4 finds or more of which the larger of the nulls gives a tenth at most; None: no such"""
-+    n = lambda L, t: sum(f["score"] >= t for f in L); return next((t for t in BARS if n(F, t) >= 4 and max(n(L, t) for L in N) <= .1 * n(F, t)), None)  # noqa: E731
++    return next((t for t in BARS if over(F, t) >= 4 and max(by_chance(N, t)) <= .1 * over(F, t)), None)
 +
 +
 +class Asker:
@@ -984,11 +1029,11 @@ index 00000000..f4a76a72
 +
 +def look(R, G, n):
 +    """All the finding there is: with all walks and with each left out, the nulls the same way. R: walks with P read; G: ground_cells. -> dict((how, walks): what seek has)"""
-+    warm(); every = tuple(range(len(R))); _G.update(S={}, M={}, ground=G)
-+    for a, how in enumerate(("true", *NULLS, "spell")):
-+        S = [grouped(r["P"] if how == "true" else null(r["P"], how, np.random.default_rng((7, a, w))), w) for w, r in enumerate(R)]; E = chance([s for L in S for s in L], n); k = np.cumsum([0] + [len(L) for L in S]); _G["S"].update({(how, w): (S[w], E[k[w]:k[w + 1]]) for w in every})
-+    C = np.concatenate([p["c"][None, :2] for r in R for p in r["P"]]); lo, hi = C.min(0) - FAR, C.max(0) + FAR; _G["lat"] = lo, np.ceil((hi - lo) / STEP).astype(int) + 1; keys = [(h, w) for h in ("true", *NULLS, "spell") for w in every]; _G["M"] = dict(zip(keys, many(laid_map, keys, n)))
-+    sets = [(h, every) for h in ("true", *NULLS, "spell")] + [(h, tuple(w for w in every if w != o)) for o in every for h in ("true", *NULLS)]; return dict(zip(sets, many(seek, sets, n)))
++    warm(); every = tuple(range(len(R))); _G.update(S={}, M={}, ground=G); wrong = [(h, d) for h in NULLS for d in range(DRAWS)]
++    for how in ("true", *wrong, "spell"):
++        k, d = how if how in wrong else (how, 0); a = ("true", *NULLS, "spell").index(k); S = [grouped(r["P"] if k == "true" else null(r["P"], k, np.random.default_rng((7, a, w, d) if d else (7, a, w))), w) for w, r in enumerate(R)]; E = chance([s for L in S for s in L], n); k = np.cumsum([0] + [len(L) for L in S]); _G["S"].update({(how, w): (S[w], E[k[w]:k[w + 1]]) for w in every})
++    C = np.concatenate([p["c"][None, :2] for r in R for p in r["P"]]); lo, hi = C.min(0) - FAR, C.max(0) + FAR; _G["lat"] = lo, np.ceil((hi - lo) / STEP).astype(int) + 1; keys = [(h, w) for h in ("true", *wrong, "spell") for w in every]; _G["M"] = dict(zip(keys, many(laid_map, keys, n)))
++    sets = [(h, every) for h in ("true", *wrong, "spell")] + [(h, tuple(w for w in every if w != o)) for o in every for h in ("true", *wrong)]; return dict(zip(sets, many(seek, sets, n)))
 diff --git a/scan/tools/trunk_woods.py b/scan/tools/trunk_woods.py
 new file mode 100644
 index 00000000..a792b9a0
