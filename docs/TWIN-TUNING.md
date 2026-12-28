@@ -2304,3 +2304,77 @@ WHICH OF THE TWO, RESULT (ew2, ew1 52256761586, 2026-12-28; the step's own numbe
   - AND WHAT STANDS BEFORE THE WALL: a third to a half of the untrued ones show something else than the building on over half of the face (plants, by the labels).
   So nothing here asks for larger pictures from the app for this. What a wall needs is a walker near it, square on, with nothing before it: over a whole house that is a walk made for it, and N was walked for the edges and not for that.
 CLOSED for photos of this kind on both lots, as (3) says. A roof's edge comes from the lidar, or from the underside ARCore sees; where neither has it the map says so.
+
+### 6.83 Tree trunks from the walks: does the phone's depth hold a trunk at all? (written 2026-12-28 BEFORE IT IS BUILT OR RUN; bench task `trunks`, scan/tools/trunk_probe.py; no live step reads it)
+
+WHAT IT IS FOR. The owner, 2026-11-22: later walks "automatically place fences, trees (atleast the trunks, but ideally the branches as well...)"; and trunks as marks by which a later walk finds its place. trunks.py finds 1 in 10 (6.35).
+WHY A PROBE FIRST: 6.82's finder was built whole on made-up yards and stopped on real photos in minutes. So nothing is searched for: we ask where a trunk is KNOWN to stand. If the depth does not show those, no finder is written.
+
+READ ALREADY, no new run (HARD, log of sh7, 51481154471): of the 40 pairs of a walk and a twin upright, 25 were passed within 13 ft and 33 within 20 ft; trunks.py found 17% / 11% / 12% under 6.5 / 13 / 20 ft. So the walks came near (whether the phone looked that way is not told). Only 2 of the 8 uprights may judge a place.
+
+#### (1) THE PROBE
+KNOWN PLACES, two sets:
+  - The twin's uprights known by two passes, lock box left out: 8 in sh7, trunks or posts. The tape pole and stems in clumps are told apart and not counted. Asked of the five old walks (graph g9a, clean c2, tie tg9a). The twin only judges.
+  - The owner's 11 taps, on walk 1795293018927 of the first lot: the only trunks a person has named, in the walk's own frame, so no laying enters. The owner called about 4 "very sparsely visible". The task puts its old grids right first (tune_lag.py).
+PHOTOS: those whose raw depth grid says it is in the picture's frame. On the second lot 58 to 68% could be put back (6.4), on the first lot's nought to 60% (l1lag). The rest are NOT ASKED, never "not seen".
+A PHOTO COUNTS for a place when it stands within 20 ft, has the place inside the picture, and most of the depth there is not 2 ft or more nearer (something in the way).
+THE QUESTION, a walk's counting photos together, 1.5 to 6 ft over its own ground:
+  - STEM: on the middle of the stem, the sure cells (0.3 or more) lie at its distance, 8 in either way;
+  - SIDES: from 4 to 14 in past EACH edge, they lie 1 ft or more farther. A cell with no depth is no side.
+  - SHOWN: stem and both sides each hold for half or more (the mean of the photos' shares), each from 4 photos or more.
+  - The place may slide up to 12 in, in steps of 3 in, one slide for all the photos of a walk; the stem may be 5, 10, 16 or 24 in thick. WHY: a tap is on the bark, and twin and walks lie some inches apart. Made-up: a place 8 in off was shown 94% with the slide, 44% without.
+CONTROL: the same place moved 5 ft, eight ways, slide and thicknesses alike; none within 2 ft of another known upright.
+MADE-UP WOODS (HARD, made-up, 18 to 20 trunks a line; 14 trunks, 20 shrubs, a third of the cells missing in blobs, places 8 in off):
+| | shown | moved |
+|---|---|---|
+| as it is; 6 cells in 10 missing | 94%; 94% | 4%; 4% |
+| depth smeared a little; with three times the shrubs | 89%; 70% | 4%; 15% |
+| smeared a lot (told 4 in too thin each side) | 44% | 4% |
+| no trunk in the depth | 11% | 2% |
+
+#### (2) THE RULE. No number here moves after the run.
+Counted: things with 8 photos or more in a walk, not all from within 3 ft. One vote a thing: the mean over the walks that could ask it. Both lots together.
+| | |
+|---|---|
+| GO | 50% or more shown, moved places at a third of that at most, 6 things or more |
+| STOP | under 25% shown, or moved places at two thirds of it or more; 8 things or more |
+| NOT TOLD | too few things for the word it would have had |
+| BETWEEN | anything else |
+GO asks fewer things: it only buys one more script, and a STOP closes the matter.
+BETWEEN or NOT TOLD: no finder. The owner is asked for one thing, to tap every trunk they are sure of in the 3D view of one second-lot walk (the button is there). The probe is run once more on those, by the same numbers.
+
+PRINTED BESIDE, in no rule:
+  - first the depth itself: the share of cells told, how many in a row are missing;
+  - for each thing not shown, why: no cells on the stem / the depth goes through it / stem there but a side runs on / hidden;
+  - one side only; by distance (6.5, 13, 20 ft); each lot; the 2 uprights that may judge a place; those the twin saw by one pass only;
+  - slide and thickness against the twin's;
+  - for the 3 nearest photos of each thing, one row of depth across it in feet from its own distance, such as `+9 +9 . 0 0 0 . +7`. That shows the real grain and tells no place.
+Counts and inches only. No lidar is read. Walk 1798409126535 is refused by its number.
+A STOP MEANS: "no cells", the phone gives no depth on bark; "goes through", its depth smears trunks away; "a side runs on", brush: the stem is there and cannot be told from what stands beside it. All three CLOSED for this depth. Photo edges alone place a trunk 9 to 30 in off (made-up): another design, not a way round.
+
+#### (3) THE FIRST DESIGN'S FAULTS (one attacked it; its numbers)
+MENDED: 1 its file list read no depth at all (the mended grids' keys lie in mend-<walk>.tar); no grids now says VOID, not STOP. 2 a wall between two windows passed as a trunk: a side must be SEEN farther. 3 photos asked singly died of holes: pooled. 6 one vote a thing, the distance said. 8 a grid holds range along the ray, not depth along the axis; and no lattice, which broke with the phone tipped. 11 photo edges and crops left out.
+MENDED IN (4): 4, 5, 7, 10.
+NOT MENDED: 9 putting a grid into its picture leaves empty strips beside near things. Today's app does the same; they cost sides and never make one.
+OTHERWISE THAN THE ATTACKER'S PROBE: the slide; 6 things for a GO.
+
+#### (4) IF IT GOES ON
+STEP 2, THE BLIND LOOK, one more bench script, its rule fixed now. In each old second-lot walk by itself: photos of about 3 s laid together, the same stem-and-two-sides looked for everywhere. A FIND: 4 photos and a third of those that could see it, within 13 ft or from 13 to 20 ft, either will do. Tried first on made-up woods and a windowed wall. Finds within 2 ft of a building, deck or fence label are told apart, never dropped; the bars are read on the others.
+Each find is then asked of every OTHER walk by the question of (1) and its count of photos, not whether that walk also "found" it. One vote a place.
+| | GO | STOP |
+|---|---|---|
+| finds a walk, the middle walk | 8 | under 4 |
+| shown by the other walks | 45% and 4 times the moved places | under 25%, or under twice |
+| looked through by them (most photos see past it) | a third of the moved places' share at most | two thirds or more |
+All three GO: the finder. Any STOP: closed. Between: told, and the owner's taps asked for. Beside it, in no rule: the twin's uprights found, within 12 in and 3 ft (what the twin lacks is NOT KNOWN, never false); the same between passes of one walk 40 s apart; trunks.py on the same terms, with and without its "standing free". If trunks.py does as well there, it is kept and nothing is built.
+
+THE FINDER, only then: all laid walks together; place and thickness each with its doubt; thickness from the photos' edges, searched only where the depth names a stem; foot on walk-ground.js's ground; lean kept. Its own bars are written after step 2's numbers and before its first run, each walk left out in turn. The aim is the goal's: half of the places within 6 in. The 11 taps are no fresh judge: trunks.py and this probe have used them.
+  - On the map, behind a switch: only what two walks, or one from two sides, show, and most photos name a plant or tree. The rest is "upright, not named". A post is never called a tree.
+  - Nothing is dropped, moved or named by the lidar or the twin. If the lidar were ten years old and wrong here, this would throw away: nothing.
+  - Walk 1798409126535 is the one proof, once, with all frozen.
+
+LANDMARKS: a later step with its own rule. First only a second witness to a place the photo ties propose: three stems agreeing at the place as given held in 63 to 82% of right places and 0 of 150 wrong ones (made-up). It says yes or nothing; missing stems are no "no". Any upright serves, posts too. First to be counted: how many lost stretches pass six stems and are left unsettled by the photos. If next to none, landmarks add nothing.
+
+COST FOR A NEW WALK: some 10 s of one core for 900 grids (made-up), light enough for the phone itself (a guess); photo edges a minute or two (a guess). No graphics card, no model; far under 10 cents.
+
+GUESSES THIS STANDS ON: the bars; that bare twigs beside a stem let the depth behind be seen (made-up shrubs were solid); that walk 1795293018927 kept its raw depth and enough of it can be put back.
