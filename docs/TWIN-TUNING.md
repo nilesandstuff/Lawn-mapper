@@ -3023,6 +3023,26 @@ DRAWS = 5: each null's count is the mean of five draws against the same tenth. W
 THE CONDITION "ground 3 in 10: 10 trunks of 52" becomes "10 trunks of 52 by the score alone, at 20": it was there to show that the band follows the ground, and the bar's luck had got into it. 14 and 16 by the two picture libraries; 14, 11 and 14 on woods never looked at when it was written. It is weaker as a test of the whole finder on a steep lot, and that is said: there the finder finds 1 trunk in 6 to 1 in 10, and a lot like that may well read NOT TOLD or BETWEEN. No number of (2) to (4) is moved.
 THE RUNS: trunks st2 (second lot, the five by name) and st1 (first lot, the ten), from one commit, nothing tuned between, the words as (6) has them.
 
+#### (10) RESULT: NOT TOLD ON BOTH LOTS (st2 52385484110, st1 52385612359; 2026-12-28; one commit, nothing tuned between; HARD)
+| | second lot | first lot | asked |
+|---|---|---|---|
+| walks laid and read, photos | 5; 3,514 (1,412 do not hold the band) | 5 of 10, the others not laid; 1,710 (231) | |
+| the bar; finds / nulls there | 35; 13 / 1 and 0.2 | 40; 5 / 0.2 and 0 | |
+| of them counted (not named building, deck) | 6 | 1 | |
+| places asked of a walk left out | 5 | 2 | 10 for GO, 8 for a STOP: NOT TOLD |
+| shown / moved places | 50 / 8% | 50 / 25% | 45%, 3 times |
+| passed over / moved | 0 / 17% | 50 / 20% | |
+| finds had the bar been 20: true / turned / dealt | 44 / 13.4 / 7.6 | 35 / 17 / 6.6 | |
+SO NO LAYER, and nothing closed: STOP was not read. What is not found is not known.
+WHAT IS TOLD BESIDE, and says where to go:
+  - THE STRIPES THEMSELVES ARE GOOD ON REAL PHOTOS. At the seven uprights the twin has by two passes: shown 69% where 8 photos or more hold them, 25% at 5 ft beside; the made-up woods had 65 and 22. The fear of (1), that real bark, twigs and lenses would spoil the edges, is not borne out.
+  - THE SEARCH IS WHAT LOSES THEM: 6 of the 7 are lost UNDER THE BAR, none for want of photos or of a stripe. In a real wooded lot stripes that belong to nothing cross by chance so often that the bar climbs to 35 and 40, where the made-up woods had 25 to 30.
+  - THE RAW DEPTH AGREES WITH THE FINDS: something stands at that distance at 91% of 22 askings against 21% five feet beside (first lot 100 of 4, 24 of 17). It is a witness this finder never asks.
+  - The finds are named building or deck half of the time: corners and posts, real uprights and no trees.
+  - trunks.py's own finds (by depth and names; landmarks only, no map reads them), asked the same way: shown 24 and 18%, against 5 and 7% at the moved places. SPECULATION: most of them are no trunk, or stand too far off to be shown; 6.83 had them at 0 to 1 blind.
+NEXT, if it is taken up: not a lower bar by itself, but a lower bar with a second witness that is not a stripe (the depth at that distance, the name), judged by the walk left out as here, with a rule written first; the new walk 1798409126535 stays the one proof.
+COST: 588 and 415 s for all the votes with their nulls, on the free runner; the self-test 23 min before them.
+
 ### 6.87 The walks' roof edges into the map (written 2026-12-28 BEFORE IT IS BUILT OR RUN; two designed it, one attacked both, this is the settled text; nothing live reads it)
 
 WHAT IS ASKED. The owner, 2026-12-28: "Why can't the AR just find roof edges? That is, after all, part of the point of the app. Because, as I've said, roof edges are the weakest part of aerial lidar and a strong part of the AR." 6.85 (13): it does find them, two to three times what the distance alone gave. By its rule A's feet and 6.84's "may go into a step DESIGNED for the map, behind a switch, each with its class, beside the lidar's edge and never over it". This is that step.
