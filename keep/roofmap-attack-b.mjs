@@ -1,0 +1,3 @@
+import { scene, lidar, FT } from './world.mjs'; import * as RC from './rc.mjs'; import { truth } from './pm.mjs';
+const NQ=260,at=(i)=>-13+(i+.5)*.1;
+for (const per of [2,8]) for (let s=1;s<=4;s++){const S=scene('plain',s),T=truth(S),L=await lidar(S,per),g=L.grid;const o=[];for(const [dx,dy] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){let m=0,x=0;for(let j=0;j<NQ;j++)for(let i=0;i<NQ;i++){const [gx,gy]=RC.cellAt(g,at(i)+dx,at(j)+dy),q=L.fk[Math.floor(gy)*g.w+Math.floor(gx)],h=q===1||q===4,t=T[j*NQ+i]===T[j*NQ+i];if(t&&!h)m++;if(h&&!t)x++;}o.push((m*.01/FT/FT).toFixed(0)+'/'+(x*.01/FT/FT).toFixed(0));}console.log(per,s,'missing/extra',o.join('  '));}

@@ -1,0 +1,2 @@
+import { scene, told, lidar } from './world.mjs';
+for (const k of ['plain','jog','porch','crown','newwing','gone','nohouse','hip']) { const t = Date.now(), S = scene(k, 1), T = told(S, { wrong: true }), L = await lidar(S, 2); console.log(k, 'edges', S.edges.map((e) => `${e.part[0]}${e.kind[0]}${(Math.hypot(e.b[0]-e.a[0], e.b[1]-e.a[1]) / .3048).toFixed(0)}`).join(' '), 'told', T.map((l) => l.feet.map((f) => f.cls).join('')).join(' '), JSON.stringify(L.R.why).slice(0, 160), Date.now() - t, 'ms'); }
