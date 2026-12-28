@@ -2533,3 +2533,20 @@ A CHECKER'S, ALL MENDED BEFORE ANY REAL WALK WAS READ (so (1), (3) and (5) are n
 #### (8) AS BUILT (2026-12-28, made-up data only; one built it, one checked it, one mended it; no real walk or photo read yet)
 eave_edges.py, 771 lines with its self-test (asked for: 300 to 450). The self-test, about 3 minutes, holds: a plain house, WORST, trim with no depth, flat walls with 2% more noise, hedges, a walk with no ground, five walks of one house (GO, moved 9%), and the whole run on files with two walks of different turn, shift, size and height, the edges right on the map, against a twin's gutters and in the photos' 0-1 coordinates. No mended grids, no ground, or the smoothed depth alone: VOID, never STOP. A judge that fails, or time running out after the search, leaves what was found in the private file and says NOT TOLD; a fetch of mended depth that fails stops the run, and is not taken for "none kept".
 STILL TRUE: one walk alone may stand near the third by chance (26% on one yard). WORST may miss "found again on half" with two walks (five: 132 ft of 144, 157 ft of roof edge). An error all photos share is seen by nothing but the twin's gutters.
+
+#### (9) RESULT (2026-12-28; runs unn 52286633846, un2 52286692726, un1 52287845134; one commit, nothing tuned between)
+| | walk 1798409126535 alone | second lot, five old walks | first lot, ten walks (2 VOID, no mended depth) |
+|---|---|---|---|
+| THE RULE | GO, place not proved | BETWEEN: the edge is seen, its place not proved; found again on under half | GO, place not proved |
+| roof edge, each foot once | 62 ft | 51 ft (and 9 unlaid) | 49 ft (and 30 unlaid) |
+| the walks' own added up / moved / low | 62 / 0 / 0 | 73 / 1 / 0 | 119 / 1 / 0 |
+| found again, of what another walk could tell | 23 of 28 (moved lines 0) | 13 of 37 (0.2) | 35 of 44 (9) |
+| off that walk's line, out; high, in (50 / 80%) | 2.7 / 11.1; 5.0 / 5.9 | 1.4 / 1.8; 1.2 / 3.2 | 1.0 / 5.0; 1.8 / 2.8 |
+| past it: sky / plant or tree / building, ft | 39 / 14 / 9 | 37 / 14 / 0 | 49 / 0 / 0 |
+| a rake (over 1 in 6), ft | 44 | 36 | 20 |
+| the twin's gutters: one line over 3 to 4 ft, out; high, in | 3.6; 1.2 | 2.3; 0.6 | no twin |
+| the lidar's edge, a loose check, out; high, in | 16 / 55; 9 / 137 | 16 / 57; 11 / 53 | 8 / 12; 4 / 10 |
+HARD (three runs, two lots): real depth does hold eaves and rakes from below, and what it finds is not chance: 254 ft over the walks, 2 ft in the moved photos, 0 low down. The lidar sees 1 m squares; on the open first lot the two agree to 8 in out and 4 high in the middle; under the second lot's trees they do not, and which is wrong there is NOT KNOWN.
+WHAT IT DOES NOT HOLD: most of a roof. 12 to 28 ft of the 162 to 251 ft of building wall the walks hold have an edge over them. WHY NOT, of the columns whose building ends in the picture: no depth on the building 31 to 39%, no depth at the edge 15 to 31%, too far 9 to 11%; and on the old walks as many columns again where the building runs out of the picture. Of the edge points, 31 to 47% stand in lines of under four photos.
+THE EDGE POINTS STAND BY THE NAME'S TURN (83 to 93%), not by the depth's jump: the labeller says where the building ends, the depth says how far off that is. So the names are worth asking where the depth is silent, once a line's place is known.
+STANDS TILL: a doubt of 3 in is the tool's own floor; the place against an error all photos share is told by one gutter of 3 to 4 ft on the second lot and by nothing on the first. No STOP is written for this depth. The owner sees the pictures next (edges.html, tool=undersides).
