@@ -143,3 +143,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 20:55 UTC: first lot live with edges (24 lines 153/207/5; 60 ft grey; 42 ft disagree); EDGES_ON yes pushed; 6.87 (19) written; other sessions told. NEXT: 6.88 (wt6), 6.86 (wt4).
 - 21:10 UTC: 6.86 trunks pushed; runs trunks st2, st1 (st.sh; /tmp/claude-0/s/403355641628/scratchpad/st2.txt st1.txt), 5 draws, rule 6.86 (4)
 - 22:20 UTC: 6.86 (10) written and pushed: NOT TOLD on both lots, no layer. Next idea there: a lower bar with depth as second witness, rule first. wt4 free. NEXT: 6.88 (wt6, workflow w5mxhlxg1).
+- 22:35 UTC: 6.88 merged and pushed; runs mcn, mc2 (mc.sh), then mc1 (first lot, words 'carry=yes missed=ec1 made=u11 graph=ly5 lot=first', pack 1796420902873, walks L1), then together=mcn+mc2+mc1. Read by 6.88 (8) and (16). wt6 free.
