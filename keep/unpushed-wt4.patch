@@ -1,0 +1,716 @@
+diff --git a/scan/tools/trunk_stripes.py b/scan/tools/trunk_stripes.py
+new file mode 100644
+index 00000000..376da288
+--- /dev/null
++++ b/scan/tools/trunk_stripes.py
+@@ -0,0 +1,428 @@
++"""
++TREE TRUNKS BY THE PHOTOS' OWN UPRIGHT STRIPES (core session, 2026-12-28; docs/TWIN-TUNING.md 6.86, whose rule is frozen: no number of it is a word here.)
++
++trunk_probe.py, trunk_blind.py and trunk_why.py asked the phone's raw depth, which on the wooded lot has nothing on most trunks. Here no depth is asked: a trunk is an upright stripe in a photo, the phone's turn is
++known, so a stripe is a bearing and an angle of width. Bearings of one trunk from many places meet at one spot, and its thickness comes out the same at every distance.
++
++    python -I scan/tools/trunk_stripes.py run <out.json> --walk <raw> <photos> <mended grids | ->.. [--twin <clean.npz> <twin-map.json>] [--tapped <raw> <photos>] [--draw <folder> <run>] [--jobs <n>]
++    python -I scan/tools/trunk_stripes.py --selftest [--jobs <n>]      (on trunk_woods.py's made-up woods; trunk_stripes_test.py)
++
++  photos_of   a walk's laid photos in SPELLS of 12: inside one the phone's own path, the spell set on the map by its middle photo
++  read_one    one photo: a band about the horizon turned upright, its EDGES, its STRIPES (steps 2 to 4)
++  seek        places where stripes of one thickness meet, strongest first, each stripe spoken for once (step 5)
++  Asker       a walk asked of a place it had no part in finding (3)
++  rule        (4), and nothing else decides
++The grids are asked beside, in no rule. No lidar is read; the twin and the owner's taps only judge, and nothing is dropped: what stands along the walk's own line, or is named part of a building, a fence or a deck, is told apart.
++THE BOX DRAWN (edges.html, tool=trunks) stands where the photos taken with that one put it, up to 9 in from where all of them together do.
++Inside, all is in feet on the map; r rows are the camera's right, down and forward there. The log: counts, shares and inches. The out file holds places: private.
++"""
++import heapq
++import json
++import math
++import os
++import sys
++import time
++
++for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS"):
++    os.environ.setdefault(_v, "1")
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import cv2  # noqa: E402
++import numpy as np  # noqa: E402
++from numba import njit  # noqa: E402
++from scipy.ndimage import gaussian_filter1d, maximum_filter  # noqa: E402
++import eaves as EV  # noqa: E402
++import edges as ED  # noqa: E402
++import photo_ties as PT  # noqa: E402
++import trunk_probe as T  # noqa: E402
++
++FT, IN, D2R, wrap, say = T.FT, 12., math.pi / 180, T.wrap, T.say
++SPELL, GAP = 12, 5.                                      # step 1: photos a spell; s
++DA, AZ = .1 * D2R, np.arange(-230, 231) * .1 * D2R       # step 2: a column a tenth of a degree
++SL, MID, FOLLOW, STEEP = -.21 + (np.arange(96) + .5) * .0035, slice(50, 70), .8, .3      # its rows, rise by run from the middle line; the rows that must be in the picture
++AHEAD, ASIDE, CELL = (5., 30.), .5, 2.                   # the ground ahead: ft; ft aside for each ft ahead; one height a 2 ft square and walk
++ROWS, TILT, MOST = 8, np.arange(-.24, .241, .03), 24     # step 3
++WIDE = (.35 * D2R, 16 * D2R)                             # step 4
++FAR, TOLD, NEAR = 45., 20., 2.                           # step 5: ft
++RB = np.exp(np.arange(math.log(1.3 / IN), math.log(14 / IN), .2)); LB = np.log(RB)      # half the thicknesses, ft
++TB, TI, SLIDE, STEP, FLOOR, LOW, CAP = .3 * D2R, 2 / IN, .75, .3, -2.5, 8., 400
++AXIS, LEAST, BARS = 5., 4, (15, 20, 25, 30, 35, 40, 50, 60, 80, 100)
++SHOWN, PASSED, ASKED, AWAY, CLEAR = 6., -4., 8, 5., 2.   # (3)
++APART = ("building", "wall", "window", "fence", "deck", "stairs", "pergola"); SAME = {"house": "building", "shed": "building", "evergreen": "tree", "tree or evergreen": "tree"}      # step 6; evergreen is a tree to the rule
++NULLS = ("turned", "dealt")
++pc = lambda x: "none asked" if x is None or not np.isfinite(x) else f"{100 * x:.0f}%"  # noqa: E731
++cut = lambda v, d=0, q=(20, 50, 80): " / ".join(f"{x:.{d}f}" for x in np.percentile(np.asarray(v, float), q)) if len(v) else "-"  # noqa: E731
++_G = {}
++
++
++def many(f, jobs, n):
++    """f of each job, in order; by n processes that have what this one has"""
++    if n <= 1 or len(jobs) < 2:
++        return [f(j) for j in jobs]
++    import multiprocessing as mp
++    with mp.get_context("fork").Pool(min(n, len(jobs))) as p:
++        return p.map(f, jobs, chunksize=max(1, len(jobs) // (8 * n)))
++
++
++# ---------------------------------------------------------------- step 1: photos and spells
++
++def spells_of(t, part):
++    """Photos in order of time -> their numbers in runs of 12, none over a loss of tracking or a gap of 5 s"""
++    out = []
++    for i in np.argsort(t, kind="stable"):
++        if out and len(out[-1]) < SPELL and part[out[-1][-1]] == part[i] and t[i] - t[out[-1][-1]] <= GAP:
++            out[-1].append(int(i))
++        else:
++            out.append([int(i)])
++    return out
++
++
++def photos_of(raw, photos, own=False):
++    """A walk's photos as they are laid (own: in the walk's own frame, no laying asked) -> dict(id, P: [dict(c ft, r, t, lens, wh, file, spell)], of: photos there)"""
++    W = PT.read_walk(raw, photos, "-", dict(PT.KNOBS, step=0., longer=ED.LENS["bend"][0])); n = len(W["t"]); P = []
++    if not n:
++        return dict(id=W["id"], P=[], of=0)
++    if own:
++        W |= dict(place=W["C"], turn=np.zeros(n), size=np.ones(n))
++    ok = np.flatnonzero(np.isfinite(W["place"]).all(1) & np.isfinite(W["turn"]) & (own or EV.laid_at(raw, W["t"]))); part = np.searchsorted(np.sort(W["bounds"]), W["t"])
++    for k, g in enumerate(spells_of(W["t"][ok], part[ok])):
++        g = ok[g]; m = g[len(g) // 2]; a, s = W["turn"][m], W["size"][m]; Z = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.]])
++        P += [dict(c=(W["place"][m] + s * Z @ (W["C"][i] - W["C"][m])) / FT, r=(Z @ W["R"][i]).T, t=float(W["t"][i]), lens=W["lens"][i], wh=W["wh"][i], file=W["jobs"][i][0], spell=k) for i in g]
++    return dict(id=W["id"], P=P, of=n)
++
++
++def ground_cells(E):
++    """Each walk's own ground (x, y, z ft; None: it has none) -> one middle height a 2 ft square and walk: (x, y, z, walk)"""
++    out = [np.zeros((0, 4))]
++    for w, e in enumerate(E):
++        if e is not None and len(e):
++            u, j, n = np.unique(np.floor(e[:, :2] / CELL).astype(int), axis=0, return_inverse=True, return_counts=True); j = j.ravel(); o = np.lexsort((e[:, 2], j)); s = np.r_[0, np.cumsum(n)]; q = (n >= 3).nonzero()[0]; out.append(np.c_[(u[q] + .5) * CELL, e[o[s[q] + n[q] // 2], 2], np.full(len(q), w)])
++    return np.concatenate(out)
++
++
++def slope_of(c, m, G):
++    """How the ground rises the way a photo at c looks (bearing m): a plane through what the walks have 5 to 30 ft ahead, each walk's heights by themselves -> rise by run; None: too little of it"""
++    v = G[:, :2] - c[:2]; a = v @ [math.sin(m), math.cos(m)]; b = v @ [math.cos(m), -math.sin(m)]; k = np.flatnonzero((a > AHEAD[0]) & (a < AHEAD[1]) & (np.abs(b) < ASIDE * a)); X = np.c_[a[k], b[k], G[k, 2]]; w = G[k, 3].astype(int); x = None
++    for _ in range(3):
++        if len(X) < 15:
++            return None
++        n = np.maximum(np.bincount(w), 1); Y = X - np.stack([np.bincount(w, X[:, j]) / n for j in range(3)], 1)[w]
++        if Y[:, 0].std() < 4:
++            return None
++        x = np.linalg.solve(Y[:, :2].T @ Y[:, :2] + np.diag([1., 100.]), Y[:, :2].T @ Y[:, 2]); e = np.abs(Y[:, 2] - Y[:, :2] @ x); q = e <= max(.5, 4 * np.median(e)); X, w = X[q], w[q]
++    return float(x[0])
++
++
++def foot_of(u, G):
++    """The walks' own ground at a place, ft; None: none within 8 ft"""
++    d = np.hypot(*(G[:, :2] - u).T); return next((float(np.median(G[d < r, 2])) for r in (3., 8.) if (d < r).any()), None)
++
++
++# ---------------------------------------------------------------- steps 2 to 4: one photo
++
++def onto(p, X):
++    """Places (.., 3) ft on the map -> px of the photo as it is read, by the lens' bend; nan behind it"""
++    q = (X - p["c"]) @ p["r"].T; z = np.where(q[..., 2:] > .1, q[..., 2:], np.nan); u = q[..., :2] / z; return u * (1 + ED.LENS["bend"][1] * np.minimum((u * u).sum(-1, keepdims=True), 4)) * p["L"][:2] + p["L"][2:]
++
++
++def band(im, p, k):
++    """The photo turned upright: rows of one slope about the middle line k, columns of one bearing from its own middle -> that, which of it is in the picture"""
++    a = AZ + p["m"]; n = len(AZ); X = np.stack([np.broadcast_to(np.sin(a), (len(SL), n)), np.broadcast_to(np.cos(a), (len(SL), n)), np.broadcast_to((SL + k)[:, None], (len(SL), n))], -1); q = onto(p, X + p["c"]); h, w = im.shape; ok = (q > 1).all(-1) & (q[..., 0] < w - 1) & (q[..., 1] < h - 1); q = np.where(ok[..., None], q, 0).astype(np.float32) - np.float32(.5)
++    return cv2.remap(im, q[..., 0], q[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32), ok
++
++
++def edges_of(S, ok):
++    """-> [(bearing from the middle, lean, how strongly, share of its height)], the 24 strongest"""
++    g = gaussian_filter1d(np.log(S + 12), 1.3, axis=1, order=1); g[~ok] = 0; g[:, :-1][~ok[:, 1:]] = 0; g[:, 1:][~ok[:, :-1]] = 0; n, nb = len(AZ), len(SL) // ROWS; x = np.arange(n, dtype=np.float32); my = np.repeat(np.arange(len(SL), dtype=np.float32)[:, None], n, 1); o_ = ok.astype(np.float32); B = []
++    for t in TILT:
++        mx = (x[None] + t * SL[:, None] / DA).astype(np.float32); q, o = cv2.remap(g, mx, my, cv2.INTER_LINEAR), cv2.remap(o_, mx, my, cv2.INTER_LINEAR); B.append((np.abs(q.reshape(nb, ROWS, n).sum(1)) / np.maximum(o.reshape(nb, ROWS, n).sum(1), 1), o.reshape(nb, ROWS, n).mean(1) > .7))
++    b, h = (np.stack(v) for v in zip(*B)); mid = (np.median(b[h]) if h.any() else 1.) + 1e-6; c = h.sum(1); E = np.where(c >= 6, (np.minimum(b / mid, 6) * h).sum(1) / np.maximum(c, 1), 0); Q = np.where(c >= 6, ((b > 2 * mid) & h).sum(1) / np.maximum(c, 1), 0)
++    k, i = np.nonzero((E == maximum_filter(E, (5, 5))) & (E > 2.6) & (Q >= .5)); o = np.argsort(-E[k, i])[:MOST]; return np.stack([AZ[i[o]], TILT[k[o]], E[k[o], i[o]], Q[k[o], i[o]]], 1).reshape(-1, 4)
++
++
++def stripes_of(e):
++    """Pairs of edges of one lean with none stronger between them -> [(bearing, width, lean, strength)]"""
++    e = e[np.argsort(e[:, 0])]; out = []
++    for i in range(len(e)):
++        top = 0.
++        for j in range(i + 1, len(e)):
++            w, lo = e[j, 0] - e[i, 0], min(e[i, 2], e[j, 2])
++            if w > WIDE[1]:
++                break
++            if w >= WIDE[0] and abs(e[i, 1] - e[j, 1]) <= .061 and top <= 1.15 * lo:
++                out.append(((e[i, 0] + e[j, 0]) / 2, w, (e[i, 1] + e[j, 1]) / 2, lo))
++            top = max(top, e[j, 2])
++            if top > 1.6 * e[i, 2]:
++                break
++    return np.array(out, float).reshape(-1, 4)
++
++
++def read_one(p):
++    """A photo with what is asked of it -> it, without its picture; None: its picture cannot be read. m its bearing, k its band's middle line (bare: no ground ahead), s stripes, span the bearings it was asked over (none: it does not hold the band)"""
++    im = p.get("im"); p = {k: v for k, v in p.items() if k not in ("im", "jpg")}
++    if im is None:
++        got = ED.small((p["file"], False)); im = None if got is None else got[0]
++        if im is None or abs(math.log(im.shape[1] / im.shape[0] * p["wh"][1] / p["wh"][0])) > .05:
++            return None
++        p["L"] = np.asarray(p["lens"]) * np.tile([im.shape[1], im.shape[0]] / p["wh"], 2)
++        if _G.get("kinds"):
++            p["lab"] = EV.names_in(p["file"].rsplit(".", 1)[0], _G["kinds"], {k: i + 1 for i, k in enumerate(_G["kinds"])}, None)
++    p["m"] = math.atan2(p["r"][2, 0], p["r"][2, 1]); k = slope_of(p["c"], p["m"], _G["ground"]); p.update(bare=k is None, k=FOLLOW * float(np.clip(k or 0., -STEEP, STEEP)), size=im.shape[::-1])
++    S, ok = band(im, p, p["k"]); f = AZ[ok[MID].mean(0) > .9]; e = edges_of(S, ok) if len(f) else np.zeros((0, 4)); p.update(s=stripes_of(e), edges=len(e), span=(f[0], f[-1]) if len(f) else None); return p
++
++
++# ---------------------------------------------------------------- step 5: the vote
++
++@njit(cache=False)
++def score(x, y, cx, cy, m, lo, hi, SS, SP, used, RB, FAR, TB, TI, WLO, WHI, sc, ph):
++    """How much likelier than chance something so thick stands at (x, y), a thickness each: every photo of a spell that holds the place speaks, by whether it has a stripe there, against how often its own stripes would give one at any bearing.
++    used: stripes spoken for. -> how many photos hold it"""
++    K = len(RB); sc[:] = 0; ph[:] = 0; held = 0
++    for p in range(len(cx)):
++        dx, dy = x - cx[p], y - cy[p]; d = math.hypot(dx, dy)
++        if d > FAR or d < 2.:
++            continue
++        b = (math.atan2(dx, dy) - m[p] + math.pi) % (2 * math.pi) - math.pi
++        if b < lo[p] + .02 or b > hi[p] - .02:
++            continue
++        held += 1; tol = TB + TI / d; Pd = min(.7, max(.2, .7 - .018 * (d - 12)))
++        for k in range(K):
++            w = 2 * RB[k] / d
++            if w < WLO or w > WHI:
++                continue
++            g = .16 + .002 * d / RB[k]; a, c = w * math.exp(-g), w * math.exp(g); n = 0; hit = False
++            for s in range(SP[p], SP[p + 1]):
++                if a < SS[s, 1] < c:
++                    n += 1; hit = hit or (not used[s] and abs(SS[s, 0] - b) < tol)
++            p0 = max(min(.75, 1 - math.exp(-n * 2 * tol / (hi[p] - lo[p]))), .02)
++            if hit:
++                sc[k] += math.log((Pd + (1 - Pd) * p0) / p0); ph[k] += 1
++            else:
++                sc[k] += math.log(1 - Pd)
++    return held
++
++
++@njit(cache=False)
++def _maps(x0, y0, step, cx, cy, m, lo, hi, SS, SP, used, RB, FAR, TB, TI, WLO, WHI, out, held):
++    ph = np.zeros(len(RB))
++    for i in range(out.shape[0]):
++        for j in range(out.shape[1]):
++            held[i, j] = score(x0 + i * step, y0 + j * step, cx, cy, m, lo, hi, SS, SP, used, RB, FAR, TB, TI, WLO, WHI, out[i, j], ph)
++
++
++@njit(cache=False)
++def _best(x, y, slide, st, cx, cy, m, lo, hi, SS, SP, used, RB, FAR, TB, TI, WLO, WHI, res):
++    """A spell's best within the slide of a place, for each thickness or one either way -> res (thicknesses, 6): score, x, y, photos with its stripe, photos that hold it, which thickness"""
++    K = len(RB); sc = np.zeros(K); ph = np.zeros(K); res[:, 0] = -99; res[:, 4] = 0; n = int(slide / st + .01)
++    for i in range(-n, n + 1):
++        for j in range(-n, n + 1):
++            if i * i + j * j > (n + .3) ** 2:
++                continue
++            h = score(x + i * st, y + j * st, cx, cy, m, lo, hi, SS, SP, used, RB, FAR, TB, TI, WLO, WHI, sc, ph)
++            if h == 0:
++                continue
++            for q in range(K):
++                v = sc[q] - .02 * (i * i + j * j) ** .5
++                for k in range(max(0, q - 1), min(K, q + 2)):
++                    if v > res[k, 0]:
++                        res[k, 0] = v; res[k, 1] = x + i * st; res[k, 2] = y + j * st; res[k, 3] = ph[q]; res[k, 4] = h; res[k, 5] = q
++
++
++class Spell:
++    """A spell's photos that hold the band, for the arithmetic; walk: which, and of it which photos"""
++    def __init__(s, P, walk):
++        s.P, s.walk = P, walk; C = np.array([p["c"] for p in P]); s.C = C[:, :2]; s.SP = np.r_[0, np.cumsum([len(p["s"]) for p in P])].astype(np.int64); SS = np.concatenate([p["s"] for p in P]).reshape(-1, 4)
++        s.lo, s.hi = s.C.min(0) - FAR, s.C.max(0) + FAR; s.arg = (C[:, 0].copy(), C[:, 1].copy(), np.array([p["m"] for p in P]), np.array([p["span"][0] for p in P]), np.array([p["span"][1] for p in P]), SS, s.SP); s.SS = SS; s.free = np.zeros(len(SS), bool)
++
++    def best(s, x, y, res, slide=SLIDE, st=STEP / 2, used=None):
++        _best(float(x), float(y), float(slide), float(st), *s.arg, s.free if used is None else used, RB, FAR, TB, TI, *WIDE, res); return res
++
++    def near(s, u):
++        return s.lo[0] < u[0] < s.hi[0] and s.lo[1] < u[1] < s.hi[1]
++
++
++def grouped(P, walk):
++    by = {}
++    for p in P:
++        by.setdefault(p["spell"], []).append(p)
++    return [Spell(q, walk) for q in ([p for p in g if p["span"]] for g in by.values()) if len(q) > 1]
++
++
++def null(P, how, g):
++    """A walk's photos with their stripes put wrong: TURNED, each photo by itself; DEALT, each given the stripes of another of its spell; SPELL, each spell as one piece about its own middle (told beside, no part of the bar)"""
++    by, out = {}, []
++    for p in P:
++        by.setdefault(p["spell"], []).append(p)
++    for L in by.values():
++        n = len(L); z = g.uniform(20, 60) * g.choice([-1, 1]) * D2R; c0 = np.mean([p["c"][:2] for p in L], 0); R = np.array([[math.cos(z), math.sin(z)], [-math.sin(z), math.cos(z)]]); j = np.roll(np.arange(n), int(g.integers(2, max(3, n - 2))) if n > 2 else 1)
++        for i, p in enumerate(L):
++            out.append(dict(p, m=p["m"] + g.uniform(6, 14) * g.choice([-1, 1]) * D2R) if how == "turned" else dict(p, s=L[j[i]]["s"], span=L[j[i]]["span"]) if how == "dealt" else dict(p, m=p["m"] + z, c=np.r_[R @ (p["c"][:2] - c0) + c0, p["c"][2]]))
++    return out
++
++
++def thrown(j):
++    """What a spell gives by chance: its best within the slide at 100 places within 32 ft of its photos -> by how many of its photos hold the place, the sum and how many places"""
++    s, seed, slide = j; g = np.random.default_rng(seed); c = np.zeros((SPELL + 1, 2)); res = np.zeros((len(RB), 6))
++    for _ in range(100):
++        k = int(g.integers(len(RB))); u = s.C[g.integers(len(s.C))] + g.uniform(-32, 32, 2); s.best(*u, res, slide); h = int(res[k, 4]); c[h] += (max(res[k, 0], FLOOR), 1) if h else 0
++    return c
++
++
++def chance(S, n=1, slide=SLIDE):
++    """Of each spell of the lot, drawn to the lot's own mean as by 20 places more"""
++    U = np.array(many(thrown, [(s, i, slide) for i, s in enumerate(S)], n)).reshape(-1, SPELL + 1, 2); A = U.sum(0); mean = A[:, 0] / np.maximum(A[:, 1], 1); return [(c[:, 0] + 20 * mean) / (c[:, 1] + 20) for c in U]
++
++
++def laid_map(j):
++    """One walk's spells summed over the lattice, each place's best within the slide less what the spell gives by chance"""
++    S, E = _G["S"][j]; at, shape = _G["lat"]; M = np.zeros((*shape, len(RB)), np.float32); n = int(round(SLIDE / STEP)); f = np.hypot(*np.mgrid[-n:n + 1, -n:n + 1]) <= n + .3
++    for s, e in zip(S, E):
++        i, k = (np.clip(((v - at) / STEP).astype(int) + a, 0, shape) for v, a in ((s.lo, 0), (s.hi, 1))); o = np.zeros((*(k - i), len(RB))); h = np.zeros(o.shape[:2], np.int64); _maps(*(at + i * STEP), STEP, *s.arg, s.free, RB, FAR, TB, TI, *WIDE, o, h); on = h > 0; ee = e[h]
++        for q in range(len(RB)):
++            M[i[0]:k[0], i[1]:k[1], q] += np.where(on, np.maximum(maximum_filter(o[:, :, q], footprint=f), FLOOR) - ee, 0)
++    return M
++
++
++def sure(I):
++    """The bearings' own say -> how well the place is known in its poorest direction, in"""
++    return 12 / math.sqrt(max(np.linalg.eigvalsh(I)[0], 1e-6))
++
++
++def seek(j):
++    """The places of a set of walks, strongest first, all out to 45 ft -> [dict(at, r, score, photos, held, spells, walks, axis in, hits: (spell, x, y, score), use: (spell, photo, stripe))], and which place each stripe is spoken for by (by spell)"""
++    how, walks = j; S, E, wh = [], [], []
++    for w in walks:
++        a, b = _G["S"][how, w]; S += a; E += b; wh += [w] * len(a)
++    claim = [np.full(len(s.SS), -1) for s in S]; used = [np.zeros(len(s.SS), bool) for s in S]; F = []
++    if not S:
++        return F, claim, S, E
++    M = sum(_G["M"][how, w] for w in walks); at = _G["lat"][0]; top = M.max(2); pk = np.argwhere((top == maximum_filter(top, 3)) & (top > LOW - 3)); heap = [(-float(top[a, b]), at[0] + a * STEP, at[1] + b * STEP, int(M[a, b].argmax())) for a, b in pk]; heapq.heapify(heap); res = np.zeros((len(RB), 6))
++    while heap and len(F) < CAP:
++        v0, x, y, k = heapq.heappop(heap); tot = 0.; ph = cd = 0; hit = []
++        for q, s in enumerate(S):
++            if s.near((x, y)):
++                v = s.best(x, y, res, used=used[q])[k]
++                if v[4] > 0:
++                    tot += max(v[0], FLOOR) - E[q][int(v[4])]; ph += int(v[3]); cd += int(v[4])
++                    if v[0] > 0:
++                        hit.append((q, *(float(z) for z in v)))
++        if tot < LOW or ph < LEAST or not hit:
++            continue
++        if tot < -v0 - .3 and heap and tot < -heap[0][0]:
++            heapq.heappush(heap, (-tot, x, y, k)); continue
++        use, wd, I = [], [], np.zeros((2, 2))
++        for q, sc, x1, y1, _, _, k1 in hit:              # whose stripes: each photo its nearest, and what overlaps it
++            s = S[q]
++            for p in range(len(s.P)):
++                dx, dy = x1 - s.C[p, 0], y1 - s.C[p, 1]; d = math.hypot(dx, dy); i = np.arange(s.SP[p], s.SP[p + 1])
++                if d > FAR or not len(i):
++                    continue
++                az = math.atan2(dx, dy); b = wrap(az - s.P[p]["m"]); g = (np.abs(s.SS[i, 0] - b) < TB + TI / d) & (np.abs(np.log(s.SS[i, 1] * d / 2) - LB[int(k1)]) < .3) & ~used[q][i]
++                if g.any():
++                    z = i[g][np.abs(s.SS[i[g], 0] - b).argmin()]; use.append((q, p, int(z))); wd.append(s.SS[z, 1] * d / 2); v = np.array([math.cos(az), -math.sin(az)]) / ((TB + TI / d) * d); I += np.outer(v, v)
++        for q, p, z in use:
++            s, i = S[q], np.arange(S[q].SP[p], S[q].SP[p + 1]); a, b = s.SS[i, 0], s.SS[i, 1]; o = np.minimum(a + b / 2, a[z - i[0]] + b[z - i[0]] / 2) - np.maximum(a - b / 2, a[z - i[0]] - b[z - i[0]] / 2); g = i[o > .15 * np.minimum(b, b[z - i[0]])]; claim[q][g[~used[q][g]]] = len(F); used[q][g] = True
++        H = np.array([h[1:4] for h in hit]); F.append(dict(at=np.average(H[:, 1:], axis=0, weights=H[:, 0] + .1), r=float(np.median(wd)) if wd else float(RB[k]), score=float(tot), photos=ph, held=cd, spells=len(hit), walks=len({wh[h[0]] for h in hit}), axis=sure(I), hits=[(h[0], h[2], h[3], h[1]) for h in hit], use=use))
++    return F, claim, S, E
++
++
++def told(F, C):
++    """Of the places found, those within 20 ft of a photo: that cross, that lie along the walk"""
++    F = [f for f in F if np.hypot(*(C - f["at"]).T).min() < TOLD]; return [f for f in F if f["axis"] <= AXIS], [f for f in F if f["axis"] > AXIS]
++
++
++def bar_of(F, N):
++    """The lowest score with 4 finds or more of which the larger of the nulls gives a tenth at most; None: no such"""
++    n = lambda L, t: sum(f["score"] >= t for f in L); return next((t for t in BARS if n(F, t) >= 4 and max(n(L, t) for L in N) <= .1 * n(F, t)), None)  # noqa: E731
++
++
++# ---------------------------------------------------------------- (3): a walk that had no part in it
++
++class Asker:
++    """Places asked of spells: the best each gives within the leeway, less its own chance at that leeway. used: which stripes are spoken for, by spell"""
++    def __init__(s, S, E, slide=SLIDE):
++        s.S, s.E, s.slide, s.res = S, E, slide, np.zeros((len(RB), 6))
++
++    def ask(s, u, r=None, used=None):
++        """r: half its thickness, none: any -> score, photos that hold it, how sure it would be were each to show it (in), photos with its stripe, half thickness"""
++        A, I = np.zeros((len(RB), 3)), np.zeros((2, 2))
++        for q, (S, e) in enumerate(zip(s.S, s.E)):
++            v = u - S.C; d = np.hypot(*v.T)
++            if d.min() > FAR:
++                continue
++            z = S.best(*u, s.res, s.slide, used=None if used is None else used[q]); h = z[:, 4].astype(int); A += np.c_[np.where(h > 0, np.maximum(z[:, 0], FLOOR) - e[h], 0), h, np.where(h > 0, z[:, 3], 0)]
++            if h.any():
++                a = np.arctan2(v[:, 0], v[:, 1]); b = wrap(a - S.arg[2]); g = (b > S.arg[3] + .02) & (b < S.arg[4] - .02) & (d < FAR) & (d > NEAR); y = np.stack([np.cos(a[g]), -np.sin(a[g])], 1) / ((TB + TI / d[g]) * d[g])[:, None]; I += y.T @ y
++        k = int(A[:, 0].argmax()) if r is None else int(np.abs(LB - math.log(r)).argmin()); return float(A[k, 0]), int(A[k, 1]), sure(I), int(A[k, 2]), float(RB[k])
++
++
++def moved(u, others):
++    """The eight places 5 ft off, but those within 2 ft of something found or known"""
++    return [v for v in T.ring(np.asarray(u, float), AWAY, np.zeros((0, 2))) if not len(others) or np.hypot(*(others - v).T).min() >= CLEAR]
++
++
++def left_out(A, F, others):
++    """Finds asked of a walk that had no part in them, and their moved places by the same two conditions -> [dict(at, score, moved: [(at, score)], near ft)]"""
++    out = []; C = np.concatenate([s.C for s in A.S]) if A.S else np.zeros((0, 2)); may = lambda q: q[1] >= ASKED and q[2] <= AXIS  # noqa: E731
++    for f in F:
++        q = A.ask(f["at"], f["r"])
++        if may(q):
++            m = [(v, A.ask(v, f["r"])) for v in moved(f["at"], others)]; out.append(dict(at=f["at"], score=q[0], held=q[1], moved=[(v, z[0]) for v, z in m if may(z)], near=float(np.hypot(*(C - f["at"]).T).min()), find=f))
++    return out
++
++
++def votes(R):
++    """One vote a place: finds within 2 ft of one another over the turns are one -> [(shown, passed over, moved shown, moved passed over, its askings)], each the share"""
++    out, free = [], np.ones(len(R), bool); P = np.array([o["at"] for o in R]).reshape(-1, 2)
++    for i in range(len(R)):
++        if free[i]:
++            k = np.flatnonzero(free & (np.hypot(*(P - P[i]).T) < CLEAR)); free[k] = False; q = np.array([R[j]["score"] for j in k]); m = np.array([z for j in k for _, z in R[j]["moved"]]); f = lambda v: ((v >= SHOWN).mean(), (v <= PASSED).mean()) if len(v) else (np.nan, np.nan); out.append((*f(q), *f(m), [R[j] for j in k]))  # noqa: E731
++    return out
++
++
++def shares(V):
++    a = np.array([v[:4] for v in V], float).reshape(-1, 4); return [float(np.nanmean(a[:, j])) if np.isfinite(a[:, j]).any() else math.nan for j in range(4)]
++
++
++def rule(finds, V, V24=None, known=0, trees=(0, 0)):
++    """(4), and nothing else decides. finds: with all walks together; V: votes, V24: with 24 in of leeway; known: uprights that 8 photos hold; trees: of the places shown, named a tree, all -> the word, what it rests on"""
++    e = 1e-9; S, X, M, Y = shares(V); n = len(V)
++    if finds < LEAST:
++        return ("STOP", f"{finds} finds with all walks together, and {known} known uprights that 8 photos hold") if known >= 6 else ("NOT TOLD", f"{finds} finds with all walks together, and only {known} known uprights that 8 photos hold (6 wanted): the lot had nothing to find, or nobody looked")
++    if n < 8:
++        return "NOT TOLD", f"{n} places could be asked of a walk left out, 8 wanted"
++    if n >= 10 and S >= .45 - e and S >= 3 * M - e and X <= Y + e:
++        t, a = trees; return ("GO, TRUNKS", "the places shown are named trees") if t >= 6 and 2 * t >= a else ("GO, UPRIGHTS", f"of {a} places shown {t} are named a tree (6, and half of them, wanted): shrubs and posts pass every line above")
++    if S < 2 * M - e:
++        if V24:
++            s, _, m, _ = shares(V24)
++            if s >= .45 - e and s >= 3 * m - e:
++                return "STOP, THE LAYING'S", f"it closes nothing: with 24 in of leeway shown {pc(s)}, moved places {pc(m)}"
++        return "STOP", "shown under twice as often as the moved places"
++    return "BETWEEN", "; ".join(t for t, k in ((f"{n} places, 10 wanted", n < 10), ("shown under 45%", S < .45 - e), ("shown under 3 times the moved places", not S >= 3 * M - e), ("passed over more than the moved places", not X <= Y + e)) if k)
++
++
++# ---------------------------------------------------------------- step 6: names; step 7: for the pictures
++
++def name_at(p, u):
++    """The labeller's word at a place's bearing on the band's middle line; None: no labels, or outside the picture"""
++    if p.get("lab") is None:
++        return None
++    b = math.atan2(*(u - p["c"][:2])); q = onto(p, p["c"] + np.array([math.sin(b), math.cos(b), p["k"]])) / p["size"]; h, w = p["lab"].shape
++    if not (np.isfinite(q).all() and (q >= 0).all() and (q < 1).all()):
++        return None
++    c = int(p["lab"][int(q[1] * h), int(q[0] * w)]); return SAME.get(_G["kinds"][c - 1], _G["kinds"][c - 1]) if c else None
++
++
++def most(L):
++    L = [x for x in L if x]; return max(sorted(set(L)), key=L.count) if L else None
++
++
++def dress(F, S, G):
++    """Each find's name, lean, foot, doubt: of its own stripes"""
++    for f in F:
++        A, b, N, z = [], [], [], []
++        for q, p, i in f["use"]:
++            ph, s = S[q].P[p], S[q].SS[i]; az = ph["m"] + s[0]; d = float(np.hypot(*(f["at"] - ph["c"][:2]))); N.append(name_at(ph, ph["c"][:2] + d * np.array([math.sin(az), math.cos(az)]))); A.append((math.cos(az), -math.sin(az))); b.append(s[2]); z.append(ph["c"][2] + d * ph["k"])
++        A, b = np.array(A), np.array(b); lean = np.linalg.solve(A.T @ A + np.eye(2), A.T @ b); foot = foot_of(f["at"], G); mid = float(np.median(z)); H = np.array([h[1:] for h in f["hits"]]); off = np.hypot(*(H[:, :2] - f["at"]).T)
++        f.update(name=most(N), named=sum(x is not None for x in N), lean=lean, foot=foot, mid=mid, doubt=max(4., 12 * math.sqrt(np.average(off ** 2, weights=H[:, 2] + .1)))); f["apart"] = f["name"] in APART
++    return F
+diff --git a/scan/tools/trunk_woods.py b/scan/tools/trunk_woods.py
+new file mode 100644
+index 00000000..02d3b954
+--- /dev/null
++++ b/scan/tools/trunk_woods.py
+@@ -0,0 +1,276 @@
++"""
++MADE-UP WOODS DRAWN AS THE WALK'S OWN PHOTOS (core session, 2026-12-28): what trunk_stripes.py is tried on before a real photo is read (docs/TWIN-TUNING.md 6.86 (1) and (6)). Nothing here is of a real yard, and nothing here is imported but by its self-test.
++
++Feet. Bark, trunks 3 to 24 in thick, leaning, some forked, limbs, woods far behind, bushes, posts, a house, a fence, shadows, sloping ground, the lens' bend, blur, noise, jpeg. A stem is a sheared cylinder.
++A walk is 230 to 300 photos, one a second; each is laid wrong by a slow error of some 5 in and half a degree, and by 0.4 in and 0.1 degree of its own.
++IT LACKS: bent and ivied trunks, real twigs, reflections, a rolling shutter, an error of laying that all walks share.
++
++  make   the wood      grow   the wood and its walks      truth   its stems at 5 ft up      kinds   what a place told stands on
++Heights in `make` are over the ground right under; `grow` gives photos in level feet, as a map has them.
++"""
++import math
++
++import cv2
++import numpy as np
++from numba import njit
++from scipy.ndimage import gaussian_filter1d as gf
++
++cv2.setNumThreads(1)
++W, H, F, CX, CY = 290, 640, 447., 145., 320.             # the app's picture as it is read, and its lens
++BEND = .05
++YARD = (120, 70)
++KINDS = ["other", "grass", "shrub", "tree", "building", "fence", "sky", "other solid"]       # the labeller's words that the made-up names use
++
++
++@njit(cache=False)
++def _hash(i, j, k):
++    n = (i * 374761393 + j * 668265263 + k * 1274126177) & 0xffffffff; n = ((n ^ (n >> 13)) * 1103515245) & 0xffffffff; return ((n ^ (n >> 16)) & 0xffff) / 65535.
++
++
++@njit(cache=False)
++def _noise(x, y, k):
++    a, b = int(math.floor(x)), int(math.floor(y)); u, v = x - a, y - b; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v)
++    return (_hash(a, b, k) * (1 - u) + _hash(a + 1, b, k) * u) * (1 - v) + (_hash(a, b + 1, k) * (1 - u) + _hash(a + 1, b + 1, k) * u) * v
++
++
++@njit(cache=False)
++def _shadowed(x, y, S, sx, sy, gz):
++    """Is a point of the ground or a wall in the shadow of a stem? The way to the sun is (sx, sy, 1)"""
++    for k in range(S.shape[0]):
++        ax = x - S[k, 0]; ay = y - S[k, 1]; bx = sx - S[k, 2]; by = sy - S[k, 3]; h = -(ax * bx + ay * by) / max(bx * bx + by * by, 1e-6)
++        if S[k, 10] > 6 or h < S[k, 5] - gz or h > S[k, 6] - gz or h <= .05:
++            continue
++        dx = ax + bx * h; dy = ay + by * h
++        if dx * dx + dy * dy < S[k, 4] ** 2:
++            return True
++    return False
++
++
++@njit(cache=False)
++def _draw(C, R, S, B, Q, sx, sy, gx, gy, bend, im, ids, dep, LO, HI, SH):
++    """One photo. S stems (x0, y0, lean x, lean y, half thickness, from, to, tone, ridges, 1 a post, 0 stem / 7 limb / 8 shrub); B brush (x, y, z, half width, half height, tone); Q walls (x0, y0, x1, y1, from, to, 0 siding / 1 pales, tone)"""
++    for v in range(H):
++        b = (v + .5 - CY) / F; dx = b * R[1, 0] + R[2, 0]; dy = b * R[1, 1] + R[2, 1]; dz = b * R[1, 2] + R[2, 2]; w = dz / max(1e-3, math.hypot(dx, dy))
++        if w < -.6 or w > .46:                           # (far over or under the band: not drawn)
++            im[v] = 100; ids[v] = -1; dep[v] = 1e9; continue
++        for uu in range(2 * W):
++            u = uu / 2. - .25; a0 = (u + .5 - CX) / F; b0 = (v + .5 - CY) / F; a, b = a0, b0
++            for _ in range(4 if bend else 0):
++                q = 1 + bend * (a * a + b * b); a, b = a0 / q, b0 / q
++            dx = a * R[0, 0] + b * R[1, 0] + R[2, 0]; dy = a * R[0, 1] + b * R[1, 1] + R[2, 1]; dz = a * R[0, 2] + b * R[1, 2] + R[2, 2] - gx * dx - gy * dy; best = 1e9; who = -1; val = 0.
++            if dz < -1e-4 and -C[2] / dz < 400:
++                best = -C[2] / dz; who = -2
++            for k in range(Q.shape[0]):
++                ex, ey = Q[k, 2] - Q[k, 0], Q[k, 3] - Q[k, 1]; L = math.hypot(ex, ey); nx, ny = -ey / L, ex / L; dn = dx * nx + dy * ny
++                if abs(dn) < 1e-6:
++                    continue
++                t = ((Q[k, 0] - C[0]) * nx + (Q[k, 1] - C[1]) * ny) / dn
++                if t <= .2 or t >= best:
++                    continue
++                s = ((C[0] + t * dx - Q[k, 0]) * ex + (C[1] + t * dy - Q[k, 1]) * ey) / L; z = C[2] + t * dz
++                if s < 0 or s > L or z < Q[k, 4] or z > Q[k, 5] or (Q[k, 6] == 1 and (s % .62) > .29):
++                    continue
++                best = t; who = -100 - k
++            for k in range(S.shape[0]):
++                if u < LO[k] or u > HI[k]:
++                    continue
++                qx = C[0] - S[k, 0] - S[k, 2] * C[2]; qy = C[1] - S[k, 1] - S[k, 3] * C[2]; ex = dx - S[k, 2] * dz; ey = dy - S[k, 3] * dz; r = S[k, 4]; A = ex * ex + ey * ey; BB = qx * ex + qy * ey; D = BB * BB - A * (qx * qx + qy * qy - r * r)
++                if D <= 0:
++                    continue
++                t = (-BB - math.sqrt(D)) / A
++                if t <= .3 or t >= best:
++                    continue
++                z = C[2] + t * dz; rr = r * (1 - .012 * (z - 5)) if S[k, 9] == 0 else r
++                if z < 1 and S[k, 9] == 0:
++                    rr *= 1 + .35 * (1 - z) ** 2
++                D = BB * BB - A * (qx * qx + qy * qy - rr * rr)
++                if D <= 0:
++                    continue
++                t = (-BB - math.sqrt(D)) / A; z = C[2] + t * dz
++                if z < S[k, 5] or z > S[k, 6] or t >= best or t <= .3:
++                    continue
++                best = t; who = k
++            for k in range(B.shape[0]):
++                qx, qy, qz = C[0] - B[k, 0], C[1] - B[k, 1], C[2] - B[k, 2]; w = B[k, 3] / B[k, 4]; A = dx * dx + dy * dy + dz * dz * w * w; BB = qx * dx + qy * dy + qz * dz * w * w; D = BB * BB - A * (qx * qx + qy * qy + qz * qz * w * w - B[k, 3] ** 2)
++                if D <= 0:
++                    continue
++                t = (-BB - math.sqrt(D)) / A
++                if t <= .3 or t >= best:
++                    continue
++                x, y, z = C[0] + t * dx, C[1] + t * dy, C[2] + t * dz
++                if _noise((x + y) * 7, z * 7 + (x - y) * 4, k + 31) < .5:
++                    continue
++                best = t; who = 1000000 + k
++            x, y, z = C[0] + best * dx, C[1] + best * dy, C[2] + best * dz; fog = max(0., 1 - best / 260.); sun = sx != 0
++            if who == -1:                                # woods far behind: streaks and twigs, thinner higher up
++                az = math.atan2(dx, dy) * 57.3; el = dz / math.hypot(dx, dy); val = 215. + 18 * _noise(az * .1, el * 4, 5); q = _noise(az * 1.9, el * 2.2, 6) * .6 + _noise(az * 4.5 + el * 9, el * 5, 8) * .4; m = .72 - el * .55
++                if q < m:
++                    val = val * (1 - min(1., (m - q) * 5) * .5)
++            elif who == -2:
++                val = 88 + 46 * (_noise(x * 2.2, y * 2.2, 1) - .5) + 40 * (_noise(x * 7, y * 7, 2) - .5) * max(0., 1 - best / 60) + 25 * (_noise(x * .25, y * .25, 3) - .5); val = val * .62 if sun and best < 60 and _shadowed(x, y, SH, sx, sy, 0.) else val; val = val * fog + 130 * (1 - fog)
++            elif who >= 1000000:
++                k = who - 1000000; val = B[k, 5] + 60 * (_noise((x + y) * 9, z * 9 + x * 3, k + 77) - .5)
++            elif who <= -100:
++                k = -100 - who; ex, ey = Q[k, 2] - Q[k, 0], Q[k, 3] - Q[k, 1]; L = math.hypot(ex, ey); s = ((x - Q[k, 0]) * ex + (y - Q[k, 1]) * ey) / L; val = Q[k, 7]
++                if Q[k, 6] == 0:
++                    p = s % 9.; val = val * .72 if (z % .42) < .05 else val
++                    if 2 < p < 5 and 2.5 < z < 6.5:
++                        val = 60 if (2.3 < p < 4.7 and 2.8 < z < 6.2) else 225
++                    elif 6.5 < p < 9 and ((s // 9) % 3 == 1) and z < 7:
++                        val = 215 if (p < 6.8 or p > 8.7 or z > 6.7) else 120
++                else:
++                    val += 20 * (_noise(s * 9, z * 1.5, int(s / .62) + 3) - .5)
++                val = val * .6 if sun and _shadowed(x, y, SH, sx, sy, z) else val
++            else:
++                k = who; px = x - S[k, 0] - S[k, 2] * z; py = y - S[k, 1] - S[k, 3] * z; r = S[k, 4]; arc = math.atan2(py, px) * r * 12
++                val = S[k, 7] * (1 + S[k, 8] * ((_noise(arc * .9, z * 1.6, k) - .5) * 1.3 + (_noise(arc * .25, z * .7, k + 9) - .5) * .9)) if S[k, 9] == 0 else S[k, 7] * (1 + .08 * (_noise(arc, z * 3, k) - .5))
++                if sun:
++                    val *= .72 + .42 * max(0., (px * sx + py * sy) / (max(r, .01) * math.hypot(sx, sy)))
++                val = val * fog + 125 * (1 - fog)
++            im[v, uu] = val; ids[v, uu] = who; dep[v, uu] = best
++
++
++def make(seed, space=12., brush=1., house=True, trunks=True, furn=True, slope=.1, busy=False, fence=False):
++    """space: ft between trunks on the average, over the yard and 90 ft about it; busy: 110 clumps of shrubs over eye level; fence: a pale fence round the yard. -> dict"""
++    g = np.random.default_rng(seed); U = g.uniform; X, Y = YARD; pad = 90; n = int((X + 2 * pad) * (Y + 2 * pad) / space ** 2); path = route(g); P, S, true, Q, B = [], [], [], [], []; off = lambda x, y: np.hypot(path[:, 0] - x, path[:, 1] - y).min()  # noqa: E731
++    for x, y in U((-pad, -pad), (X + pad, Y + pad), (n * 2, 2)):
++        if len(P) >= n:
++            break
++        if not (off(x, y) < 2.2 or (P and np.hypot(np.array(P)[:, 0] - x, np.array(P)[:, 1] - y).min() < min(3., space * .3)) or (house and 40 < x < 76 and Y - 22 < y < Y + 6)):
++            P.append((x, y))
++    for x, y in P if trunks else []:
++        r = min(24., 3 + g.exponential(6.)) / 24; ln = min(12., abs(g.normal(0, 4.))) if g.random() < .85 else U(6, 12); a = U(0, 2 * np.pi); lx, ly = math.tan(math.radians(ln)) * np.r_[math.cos(a), math.sin(a)]; tone = U(55, 135); rid = U(.25, .6); fork = g.random() < .15; top = U(35, 60) if not fork else U(2.5, 9)
++        S.append((x, y, lx, ly, r, 0, top, tone, rid, 0, 0)); true.append((x + 5 * lx, y + 5 * ly, r, lx, ly, fork and top < 6))
++        for s in (-1, 1) if fork else ():
++            b = math.radians(U(7, 18)); q = np.r_[lx, ly] + s * math.tan(b) * np.r_[math.cos(a + 1.3), math.sin(a + 1.3)]; f = np.r_[x, y] + top * np.r_[lx, ly] - top * q; S.append((*f, *q, r * .72, top - .3, 45, tone, rid, 0, 0))
++        if (0 < x < X and -15 < y < Y + 15) or g.random() < .3:
++            for _ in range(int(U(1, 5))):
++                b = U(0, 2 * np.pi); m = U(.5, 2.2); z = U(4.5, 16); q = m * np.r_[math.cos(b), math.sin(b)]; f = np.r_[x + lx * z, y + ly * z] - q * z; S.append((*f, *q, U(.03, .09), z, z + U(2, 6) / m, tone, rid, 0, 7))
++    for _ in range(5 if furn else 0):
++        x, y = U((5, 0), (X - 5, Y * .6)); r = U(.12, .2)
++        if off(x, y) >= 2:
++            S.append((x, y, 0, 0, r, 0, U(5.5, 9), U(120, 220), 0, 1, 0))
++    if house:
++        Q += [(40, Y - 20, 76, Y - 20, 0, 18, 0, U(150, 215)), (40, Y + 6, 40, Y - 20, 0, 18, 0, U(140, 205)), (76, Y - 20, 76, Y + 6, 0, 18, 0, U(140, 205))]; S += [(x, Y - 20.25, 0, 0, .13, 0, 17, 225, 0, 1, 0) for x in (40.5, 75.5)]; Q.append((84, Y - 8, 118, Y - 8, 0, 6., 1, U(110, 170)))
++    if fence:
++        Q = [(0, 24, 118, 24, 0, 6., 1, 130.), (0, 24, 0, 70, 0, 6., 1, 130.), (118, 24, 118, 70, 0, 6., 1, 130.)]
++    for x, y in U((-20, -20), (X + 20, Y + 20), (int(brush * (X + 40) * (Y + 40) / 180), 2)):
++        r = U(.8, 2.4)
++        if off(x, y) >= r + 1:
++            B.append((x, y, 0, r, U(1., 3.8), U(50, 125)))
++    for x, y in U((-10, -15), (X + 10, Y + 15), (110, 2)) if busy else []:
++        if off(x, y) < 2.5:
++            continue
++        tn = U(55, 130)
++        for _ in range(int(U(5, 11))):
++            b = U(0, 2 * np.pi); m = math.tan(math.radians(U(2, 25))); S.append((x + g.normal(0, .25), y + g.normal(0, .25), m * math.cos(b), m * math.sin(b), U(.02, .06), 0, U(4, 10), tn, .3, 0, 8))
++        if g.random() < .5:
++            B.append((x, y, U(1.5, 5), U(.8, 2.), U(.8, 2.2), U(50, 125)))
++    sun = g.random() < .5; a = U(0, 2 * np.pi); sl = U(1.2, 2.2); t = lambda L, k: np.array(L, float).reshape(-1, k)  # noqa: E731
++    return dict(S=t(S, 11), B=t(B, 6), Q=t(Q, 8), true=t(true, 6), path=path, slope=np.array([slope * math.cos(a + 2), slope * math.sin(a + 2)]), sun=(sl * math.cos(a), sl * math.sin(a)) if sun else (0., 0.), seed=seed)
++
++
++def route(g, other=0):
++    """Two or three legs up and down the yard, winding, a point every half foot"""
++    X, Y = YARD; k = np.array([(6, 8), (X * .5, 14 + g.uniform(-5, 5)), (X - 8, 9), (X - 6, Y * .45), (X * .5, Y * .45 + g.uniform(-4, 4)), (8, Y * .5), (6, 12)], float)
++    k = k if not other else (k * [.82, 1] + [8, 9 + 3 * other])[::-1] if other == 1 else np.array([(6, 4), (20, 30), (40, 8), (62, 36), (82, 6), (108, 30), (70, 22), (30, 20)], float); s = np.r_[0, np.cumsum(np.hypot(*np.diff(k, axis=0).T))]; t = np.arange(0, s[-1], .5)
++    p = np.stack([gf(np.interp(t, s, k[:, i]), 12, mode="nearest") for i in (0, 1)], 1); w = gf(g.normal(0, 1, (len(t), 2)), 14, axis=0); return p + w / w.std() * 1.2
++
++
++def held(a, p, rl=0.):
++    """The phone held to bearing a, p up, rolled rl (radians) -> its right, down, forward as rows"""
++    f = np.array([math.sin(a) * math.cos(p), math.cos(a) * math.cos(p), math.sin(p)]); r = np.array([math.cos(a), -math.sin(a), 0]); d = np.cross(f, r); c, s = math.cos(rl), math.sin(rl); return np.stack([c * r + s * d, -s * r + c * d, f], 0)
++
++
++def _cull(D, C, R):
++    """The stems a photo can hold, nearest first, and between which columns"""
++    S = D["S"]; z = S[:, 5:6] + (np.minimum(S[:, 6:7], 60) - S[:, 5:6]) * np.linspace(0, 1, 9); X = np.stack([S[:, 0:1] + S[:, 2:3] * z, S[:, 1:2] + S[:, 3:4] * z, z], -1) - C; X[..., 2] += X[..., :2] @ D["slope"]; q = X @ R.T; f = q[..., 2] > .3; k = np.maximum(q[..., 2], .3); u = np.where(f, q[..., 0] / k * F + CX, np.nan); pad = S[:, 4:5] * 1.5 / k * F + 9
++    lo = np.min(np.where(f, u - pad, np.inf), 1); hi = np.max(np.where(f, u + pad, -np.inf), 1); part = f.any(1) & ~f.all(1); d = np.hypot(*(S[:, :2] - C[:2]).T); near = part & (d < 14); lo[near], hi[near] = -1, W + 1
++    k = np.flatnonzero((hi >= 0) & (lo <= W) & (d < 170)); k = k[np.argsort(d[k])]; return k, lo[k], hi[k], S[(d < 75) & (S[:, 10] == 0)]
++
++
++LOOKS = dict(sweep=lambda t, ph, m: m * math.radians(55 * math.sin(t / 5.5 + ph[0]) + 18 * math.sin(t / 2.1 + ph[1])), ahead=lambda t, ph, m: math.radians(8 * math.sin(t / 3 + ph[0])))      # how the phone is swung: to both sides and back, or hardly
++
++
++def walk(D, k, look="sweep", line=None, laps=2, bend=BEND, off_in=5., off_deg=.5, names=True, depth=False):
++    """Walk k of a wood: a photo each 1.7 ft (3 ft/s). line: along one straight line at this y. -> [dict(C, R as it was, c, r as laid, im, t, lab, hold, vis, g)] in level feet"""
++    g = np.random.default_rng(1000 + D["seed"] * 7 + k)
++    if line is not None:
++        t = np.arange(4, 116, .5); p = np.stack([t, line + .4 * np.sin(t / 9 + k) + k * .7], 1)
++    else:                                                # (each later walk goes another way)
++        p = D["path"] if not k else route(np.random.default_rng(77 + k), min(k, 2) if k < 3 else [0, 1, 2][k % 3] or 1)
++    j0 = np.arange(4, len(p) - 4); j = np.concatenate([j0 if l % 2 == 0 else j0[::-1] for l in range(laps)]); sg = np.repeat([1 if l % 2 == 0 else -1 for l in range(laps)], len(j0)); q = np.arange(0, len(j), 3.4).astype(int); j, sg = j[q], sg[q]; n = len(j); t = np.arange(n) * 1.; side = 1 if k % 2 == 0 else -1; slope = D["slope"]
++    al = math.exp(-1 / 30.); e = np.zeros((n, 4)); e[0] = g.normal(0, 1, 4)
++    for i in range(1, n):
++        e[i] = al * e[i - 1] + math.sqrt(1 - al * al) * g.normal(0, 1, 4)
++    e *= np.array([off_in / 12, off_in / 12, off_in / 24, math.radians(off_deg)]) / np.array([1.4, 1.4, 1.4, 1]); out = []; ph = g.uniform(0, 6.28, 3)
++    for i, m in enumerate(j):
++        d = sg[i] * (p[m + 4] - p[m - 4]); a = math.atan2(d[0], d[1]) + LOOKS[look](t[i], ph, side); pt = math.radians(-6 + 10 * math.sin(t[i] / 4 + ph[2]) + g.normal(0, 4)); rl = math.radians(g.normal(0, 2.5)); C = np.r_[p[m] + sg[i] * np.array([d[1], -d[0]]) / np.hypot(*d) * .5, 5 + .35 * math.sin(t[i]) + g.normal(0, .15)]; R = held(a, pt, rl)
++        if len(D["true"]) and np.hypot(*(D["true"][:, :2] - C[:2]).T).min() < 1.6:
++            continue
++        im, dep = np.zeros((H, 2 * W)), np.zeros((H, 2 * W)); ids = np.zeros((H, 2 * W), np.int64); kk, lo, hi, sh = _cull(D, C, R); b = D["B"]; b = b[(np.hypot(*(b[:, :2] - C[:2]).T) < 60) & (((b[:, :2] - C[:2]) @ R[2, :2]) > -3)]
++        _draw(C, R, D["S"][kk], b, D["Q"], *D["sun"], *slope, bend, im, ids, dep, lo, hi, sh); im = im.reshape(H, W, 2).mean(2); ids, dep = ids[:, ::2], dep[:, ::2]; s = (ids >= 0) & (ids < 1000000); ids[s] = kk[ids[s]]
++        im = cv2.GaussianBlur(im, (0, 0), g.uniform(.5, 1.3)); m_ = int(g.choice([1, 1, 1, 3, 5, 7])); im = cv2.blur(im, (m_, 1)) if m_ > 1 else im
++        im = np.clip(im * math.exp(g.normal(0, .22)) + g.normal(0, 8) + g.normal(0, 3.5, im.shape), 0, 255).astype(np.uint8); jpg = cv2.imencode(".jpg", im, [1, 80])[1]
++        c = C + e[i, :3] + g.normal(0, .4 / 12, 3); r = held(a + e[i, 3] + math.radians(g.normal(0, .1)), pt + math.radians(g.normal(0, .1)), rl + math.radians(g.normal(0, .1))); c[2] += slope @ C[:2]; o = dict(C=C + np.r_[0, 0, slope @ C[:2]], R=R, c=c, r=r, im=cv2.imdecode(jpg, 0), jpg=jpg, t=float(t[i]))
++        o["hold"], o["vis"] = _seen(D, C, R, dep); o["lab"] = _named(D, ids) if names else None
++        if depth:                                        # (as the phone's: 72 x 128 cells of range, a third of them holes, none past 26 ft)
++            v, u = (np.arange(128) + .5) * H / 128, (np.arange(72) + .5) * W / 72; f = np.hypot((u - CX) / F, 1)[None] + 0 * v[:, None]; z = dep[v.astype(int)][:, u.astype(int)] * np.hypot(f, ((v - CY) / F)[:, None]); z *= 1 + g.normal(0, .012, z.shape); o["g"] = np.where((z < 26) & (g.random(z.shape) > .33), z, 0)
++        out.append(o)
++    return out
++
++
++def _seen(D, C, R, dep):
++    """Which trunks a photo holds within 25 ft, and how much of each it shows (nothing standing before it)"""
++    T, sl = D["true"], D["slope"]
++    if not len(T):
++        return np.zeros(0, int), np.zeros(0)
++    v = T[:, :2] - C[:2]; d = np.hypot(*v.T); b = (np.arctan2(v[:, 0], v[:, 1]) - math.atan2(R[2, 0], R[2, 1]) + math.pi) % (2 * math.pi) - math.pi; hold = np.flatnonzero((d < 25) & (np.abs(b) < math.radians(17))); vis = []
++    for t in hold:
++        z = C[2] + (np.linspace(-.2, .12, 13) - v[t] @ sl / d[t]) * d[t]; X = np.stack([T[t, 0] + T[t, 3] * (z - 5), T[t, 1] + T[t, 4] * (z - 5), z], 1) - C; X[:, 2] += X[:, :2] @ sl; q = X @ R.T; u, w = q[:, 0] / q[:, 2] * F + CX, q[:, 1] / q[:, 2] * F + CY; o = (u > 0) & (u < W) & (w > 0) & (w < H) & (z > .3)
++        vis.append((np.abs(dep[w[o].astype(int), u[o].astype(int)] - q[o, 2]) < T[t, 2] + .6).mean() if o.sum() >= 5 else 0)
++    return hold, np.array(vis)
++
++
++def _named(D, ids):
++    """The names a labeller that errs nowhere would give, 72 x 128, as codes into KINDS: a limb is its tree's, and the woods far behind are trees"""
++    i = ids[(np.arange(128) * 5 + 2)][:, ((np.arange(72) + .5) * W / 72).astype(int)]; S = D["S"]; o = np.full(i.shape, KINDS.index("tree"), np.uint8); o[i == -2] = KINDS.index("grass"); o[i >= 1000000] = KINDS.index("shrub")
++    for k in range(len(D["Q"])):
++        o[i == -100 - k] = KINDS.index("fence" if D["Q"][k, 6] == 1 else "building")
++    s = (i >= 0) & (i < 1000000)
++    if s.any():
++        k = i[s]; o[s] = np.where(S[k, 9] == 1, KINDS.index("other solid"), np.where(S[k, 10] == 8, KINDS.index("shrub"), KINDS.index("tree")))
++    return o
++
++
++def grow(space, seed, walks=3, look="sweep", line=None, laps=2, bend=BEND, depth=False, **k):
++    """-> the wood, its walks, and the ground each walk saw: points within 14 ft of it, 2 in off, each walk's some inches high or low"""
++    D = make(seed, space, **k); W_ = [walk(D, i, look, line, laps, bend, depth=depth) for i in range(walks)]; g = np.random.default_rng(seed + 5); E = []
++    for L in W_:
++        c = np.array([p["C"][:2] for p in L]); q = c[g.integers(len(c), size=8000)] + g.uniform(-14, 14, (8000, 2)); E.append(np.c_[q, q @ D["slope"] + g.normal(0, 2 / 12, len(q)) + g.normal(0, .15)])
++    return D, W_, E
++
++
++def truth(D):
++    """The stems, both arms of a forked one, 5 ft up -> (x, y, half thickness)"""
++    S = D["S"]; S = S[(S[:, 10] == 0) & (S[:, 6] > 4) & (np.hypot(S[:, 2], S[:, 3]) < .45)] if len(S) else S; return np.c_[S[:, :2] + S[:, 2:4] * 5, S[:, 4]].reshape(-1, 3)
++
++
++def known(D, W_, least=4):
++    """The trunks that 4 photos show, within 20 ft of one"""
++    T = D["true"]; n = np.zeros(len(T)); C = np.array([p["C"][:2] for L in W_ for p in L])
++    for L in W_:
++        for p in L:
++            n[p["hold"][p["vis"] > .7]] += 1
++    return (n >= least) & (np.hypot(T[:, 0, None] - C[None, :, 0], T[:, 1, None] - C[None, :, 1]).min(1) < 20) if len(T) else np.zeros(0, bool)
++
++
++def kinds(D, P):
++    """What each place told stands on: 0 a stem or a post (within 15 in), 1 a bush or a clump of shrubs, 2 a wall or a fence, 3 from 15 in to 3 ft beside a stem, 4 nothing"""
++    X, B, S = truth(D), D["B"], D["S"][D["S"][:, 10] == 8]; o = []; far = lambda A, u: np.hypot(*(A[:, :2] - u).T).min() if len(A) else 99.  # noqa: E731
++    for u in np.asarray(P, float).reshape(-1, 2):
++        d = far(X, u); b = min((np.hypot(*(B[:, :2] - u).T) - B[:, 3]).min() if len(B) else 99., far(S[:, :2] + 4 * S[:, 2:4], u)); w = 99.
++        for q in D["Q"]:
++            e = q[2:4] - q[:2]; w = min(w, float(np.hypot(*(q[:2] + np.clip((u - q[:2]) @ e / (e @ e), 0, 1) * e - u))))
++        o.append(0 if d < 1.25 else 1 if b < .5 else 2 if w < 1.25 else 3 if d < 3 else 4)
++    return np.array(o, int)
