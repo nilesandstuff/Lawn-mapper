@@ -81,7 +81,7 @@ index 11f07001..82c79841 100755
    ! grep -q '"word": "VOID"' "$KIND-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
 diff --git a/scan/tools/eave_pooled.py b/scan/tools/eave_pooled.py
 new file mode 100644
-index 00000000..0f0f19e0
+index 00000000..76bd2960
 --- /dev/null
 +++ b/scan/tools/eave_pooled.py
 @@ -0,0 +1,394 @@
@@ -359,7 +359,7 @@ index 00000000..0f0f19e0
 +    """The whole of it, of a run's own state and eave_missed.py's feet -> the numbers of the rule, and by foot what is kept"""
 +    W, V = S["W"], S["V"]; k = seen["k"]; order = [w for w, _ in S["all_"]]; must = S["must"]; speaks = [w for w in order if must is None or w == must]; G, walk, win = windows_in(V, dirs, jobs); Cs = Cells(G); ids = S["ids"]; edge, stake = seen["edge"], seen["stake"]; low = W["low"][k]; n_ = lambda v: int(np.sum(v))  # noqa: E731
 +    cut(f"{clock()} PHOTOS WITH THE PHONE'S RAW DEPTH AND NAMES, laid: {len(G):,} of {len(V.G):,}; {n_(np.isin(walk, speaks)):,} of them make the word. WINDOWS NAMED in {len(win):,} of them; walks whose names have none: " + (", ".join(ids[w] for w in order if w not in set(win)) or "none of these") + ".")
-+    bare = {w: int((S["Es"][w, True][1] < 0).sum()) if (w, True) in S["Es"] else None for w in range(len(ids))}; cut("   NOT ASKED, though (3) step 2 asks for no names: laid photos with raw depth and NO NAMES: " + "; ".join(f"walk {w + 1} " + (f"{v:,}" if v is not None else "has under 4 with depth" + (", no names at all" if w not in order else "")) for w, v in bare.items()) + (f". {n_([v or 0 for w, v in bare.items() if must is None or w == must]):,} of them would have made the word") + ". Walks none of whose photos has a place, and depth or names: " + (", ".join(S["void"]) or "none") + ".")
++    bare = {w: int((S["Es"][w, True][1] < 0).sum()) if (w, True) in S["Es"] else None for w in range(len(ids))}; cut("   NOT ASKED, though (3) step 2 asks for no names: laid photos with raw depth and NO NAMES: " + "; ".join(f"walk {w + 1} " + (f"{v:,}" if v is not None else "has under 4 laid with depth" + (", none laid with names" if w not in order else "")) for w, v in bare.items()) + (f". {n_([v or 0 for w, v in bare.items() if must is None or w == must]):,} of them would have made the word") + ". Walks none of whose photos has a place, and depth or names: " + (", ".join(S["void"]) or "none") + ".")
 +    K = places_known(S); on = above(W, k, K["P"]); z = (K["P"][:, 2][None] - low[:, None]) / FT; at = np.where(on, z, np.nan); has = on.any(1) & edge; lowest = np.where(has, np.nanmin(np.where(on.any(1)[:, None], at, 0.), 1) if on.shape[1] else np.nan, np.nan); outs = sorted({int(w) for w in np.unique(K["walk"][K["kind"] == 0]) if w in speaks and on[:, (K["kind"] == 0) & (K["walk"] == w)].any()})
 +    A = asked(W, k, Cs, walk, speaks, Cs.given(handed_on(G, walk)), lowest, outs); H, told, could, hold, R = A["H"], A["told"], A["could"], A["hold"], A["R"]; t = told["told"]; B = R["told"]; cut(f"{clock()} asked, at {len(HS)} heights, {len(k)} ft of building wall of {len(np.unique(W['wall'][k]))} walls.")
 +    # each foot once, and each place once
