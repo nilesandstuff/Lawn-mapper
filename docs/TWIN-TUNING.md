@@ -3766,3 +3766,21 @@ BY ITS NATURE IT DOES NOT FIND: an edge under 6 in out from its wall; a rake; an
 The place is some 5 to 12 in off high (made-up), and no better than the depth out: not a tape measure.
 NOT KNOWN: how many of the 93 ft are level; how real depth errs across an eave; walks laid 2 ft off one another.
 ODDS, a guess: one in three that rows 1 and 2 both pass.
+
+#### (11) HOW THE TEXT IS READ WHERE IT LEAVES ROOM (written 2026-12-29 after the build and its check, BEFORE any real walk was read; no number moved)
+THE BUILD: scan/tools/eave_pooled.py (with eave_pooled_yard.py), eave_count.py (with eave_count_yard.py), held_twin.py. (7)'s self-test met: eaves 57 ft told, none 1.5 ft off; names running on 38; flat top 0; the tall wall's bare face 0; another photo's distances 0. The check had found one fault that would have given a false STOP (a walk asked by name with no raw depth; now VOID) and one that bent row 3; both mended before any run.
+THE EYE'S HEIGHTS ((4)) ARE FIXED: two read the 30 stretches apart, within 1 ft of one another at 27; a third settled three. 10 good, 12 fair, 8 poor, one of these "none". The photos are deleted. Row 7 counts every level stretch with a height, as (5) has it; without the poor ones it is told beside, in no rule.
+6.89 PROPER:
+  - A cell with depth and no name counts as building, as in the draft that gave (2). A photo with no names at all is not asked; how many there are is printed.
+  - Row 3 is ft told AMONG the ft that could be told, as row 5 is. Ft told besides are printed.
+  - Row 2 counts the feet of LINE THERE ALREADY as new, for row 1's 186 ft do; how many they are is printed in the row.
+  - Row 5: a level foot told at ANY height counts; how many lie within 1.5 ft is printed. Read them together.
+  - Row 6 takes of each source the edge nearest to the height told. Where a foot had a choice is printed.
+(8):
+  - "A line" is one the count of that run listens to: in the new walk's run not another walk's, and not one told once already. What all lines would give is printed beside, in no rule. A foot by which only an uncounted line runs is not among the gate's 20 of 30.
+  - "1 in 10 at most" is asked of out and of in, each by itself, of the feet with a line by it.
+(9) STEP 1:
+  - "Held lines" are all that the walks hold, rails and fences too, so a rail before a wall reads as a wall held out. Said beside the word.
+  - The word goes by the sign: a wall held too far IN is NO FAULT by the text, and that it is held in is said.
+  - The twin's faces the tool counts are to be laid beside 6.16's 214 ft of 20 faces before the word is read.
+  - Its word is of the map with all six walks (made=nv1 graph=ln1), the one nearest to what is live; the five walks' (made=v12 graph=g9a) is told beside it.
