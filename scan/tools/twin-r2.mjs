@@ -181,6 +181,8 @@ export async function packWalk(base, token, walk, dir) {
 
 async function main() {
   let [cmd, walk, ...rest] = process.argv.slice(2);
+  // (docs/TWIN-TUNING.md 6.92 (4) 5: where the video's own solve put a walk is a bench print, and is never kept with the walk)
+  if (cmd === 'put' && rest.some((f) => /onref[^/]*\.json$/.test(f) && existsSync(f) && readFileSync(f, 'utf8').includes('"video-placed"'))) throw new Error('placed by its own video, a bench print: REFUSED, never kept with a walk');
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!token) throw new Error('no CLOUDFLARE_API_TOKEN');
   const base = `${API}/accounts/${await account(token)}/r2/buckets/${BUCKET}`;

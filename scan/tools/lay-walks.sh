@@ -18,6 +18,9 @@
 # The log: the tools' own lines (counts, inches, shares).
 set -uo pipefail
 export WORK="$1"; shift; mkdir -p "$WORK"; rm -f "$WORK/laid.txt" "$WORK/ref.bin"; ALL=("$@")
+# (docs/TWIN-TUNING.md 6.92 (4) 5: a walk the video's own solve placed is a bench print. Where one is found, as handed here or as an earlier night's file, nothing is laid)
+no_print() { local F; for F in "$@"; do if grep -q '"video-placed"' "$F" 2> /dev/null; then echo "$(basename "$(dirname "$F")"): placed by its own video, a bench print: REFUSED. NOTHING IS LAID."; rm -f "$WORK/laid.txt"; exit 1; fi; done; }
+for D in "$@"; do no_print "$D/onref.json" "$D/onref-laid.json" "$WORK/was-${D##*-}/onref-laid.json"; done
 # the way tune_lag.py finds a walk's depth frames: count it up when that changes, and every walk is done again
 export LAG=lag-1.npz MENDED=mend-grids-1.tar
 SEE="THE PHOTOS|UPRIGHT|, GROUND|HALVES|THE GROUND, one|LEFT OUT|KEEPS TODAY|EARLIER NIGHT LAID|LAID ON THEM|LAID BESIDE THEM|BELIEVE|STARTED BY THE PHOTOS|Error|Traceback|OUT \\("
@@ -69,6 +72,7 @@ trap 'unlaid; reference' EXIT
 # good then stays where it is, and only what is new moves (walk_graph.py knows its own files)
 for D in "$@"; do W="${D##*-}"; mkdir -p "$WORK/was-$W"
   [ -n "${LAY_DRY:-}${LAY_FRESH:-}" ] || node scan/tools/twin-r2.mjs parts "$W" "$WORK/was-$W" onref-laid.json > /dev/null 2>&1
+  no_print "$WORK/was-$W/onref-laid.json"
   [ -f "$WORK/was-$W/refused.txt" ] && echo "::warning::$W: where an earlier update laid it COULD NOT BE READ: tonight it starts from the map's reference"
   if grep -q '"by":"the walks together"' "$WORK/was-$W/onref-laid.json" 2>/dev/null; then [ -f "$D/onref.json" ] && cp "$D/onref.json" "$D/onref-map.json"; cp "$WORK/was-$W/onref-laid.json" "$D/onref.json"; echo "$W" >> "$WORK/laid.txt"; echo "  $W: starts where an earlier update laid it"; fi
 done

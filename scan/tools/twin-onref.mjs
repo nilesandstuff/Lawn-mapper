@@ -541,11 +541,14 @@ function weakly(dir, live) {
   console.log(`On the reference: NOT done (the map has no reference). LAID LOOSELY BY ITS ${n} CORNERS, within ${(Math.max(0.6, worst) * FT).toFixed(1)} ft: a start only, and no built thing is placed by it.`);
 }
 
+export const VIDEO_PLACED = 'video-placed';      // tune_common.py's VP
 /** THE MOVE ITSELF, by the walk's onref.json as it stands (2026-12-23: apart from the matching, so that the walks can be laid
  *  on one another between the two, lay-walks.sh). mend: a folder of the walk's old depth and label grids put back into their
  *  pictures' own frames (tune_lag.py --mend; the lag of before 2026-12-13), laid over the walk's. Once a walk only. */
 export function moveOnto(dir, mend = null) {
   const o = readJson(dir, 'onref.json'), was = readJson(dir, 'fit.json');
+  // (docs/TWIN-TUNING.md 6.92 (4) 5: a walk placed by the video's own solve is a bench print, never for a map)
+  if ([o, was].some((x) => Object.values(x || {}).includes(VIDEO_PLACED))) throw new Error('placed by its own video, a bench print: REFUSED, never moved onto a map');
   if (o?.windows?.length) {
     if (was?.moved) throw new Error('the walk has been moved already');
     const mv = moveTwin(dir, nearestOf(o.windows, o.fallback || null)), ss = o.windows.map((w) => w.M.s ?? 1).sort((a, b) => a - b), by = o.by || 'the reference';

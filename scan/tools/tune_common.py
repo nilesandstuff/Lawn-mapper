@@ -10,7 +10,9 @@ one walk's five stretches in two zones the answer is wide, as it should be.
 
     python -I scan/tools/tune_common.py --selftest
 """
+import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -21,6 +23,33 @@ FT, IN = 3.28084, 39.3701
 STRETCH_S = 10.0
 LOCK_BOX = 3
 REPLAY_OF = {"1797457489763": "1796674435810"}   # a replay is the same walk again: never counted as another
+# (REPLAYS=<replay>:<its walk>,..: more of them for one run, from what each replay's own meta.json says (replayOf). How the two video captures' replays come in, docs/TWIN-TUNING.md 6.92)
+REPLAY_OF.update(q.split(":") for q in os.environ.get("REPLAYS", "").split(",") if re.fullmatch(r"\d{13}:\d{13}", q))
+CAPTURES = ("1797627607573", "1797887116146")     # the two video captures the twin was made of: two walks nobody placed but the video itself (6.92)
+VP = "video-placed"                               # the name in an onref.json of the laying's kind where the video's own solve put the walk: a bench print, refused by all that lays, moves or makes a map (6.92 (4) 5)
+
+
+def own_walk(walk):
+    """The walk it is, or the walk it replays"""
+    return REPLAY_OF.get(str(walk), str(walk))
+
+
+def walks_in(walks):
+    """How many walks these are: a replay beside its own walk, or two replays of one, are one"""
+    return len({own_walk(w) for w in walks})
+
+
+def by_the_replays_alone(walks):
+    """Whether two walks or more agree here and all of them are replays of the two video captures: they share one frame's error, so that a thing is there and not where (6.92 (1), (5) 4). Such a foot is counted apart"""
+    own = {own_walk(w) for w in walks}; return len(own) > 1 and own <= set(CAPTURES)
+
+
+def video_placed(folder, name="onref.json"):
+    """Whether the walk in this folder stands where the video's solve put it"""
+    try:
+        return VP in json.load(open(os.path.join(folder, name))).values()
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def fold(x, z):
@@ -119,6 +148,11 @@ def selftest():
     t, f = fold(x[:50], z[:50]); assert all(int(f[i]) == zlib.crc32(f"tt1:{int(np.floor(x[i] / 8))}:{int(np.floor(z[i] / 8))}".encode()) % 4 for i in range(50))
     a, b = units("1797457489763", [5., 15.], [0., 20.], [0., 20.]); c, _ = units("1796674435810", [5., 15.], [0., 20.], [0., 20.]); assert (a == c).all() and b[0] != b[1]
     assert sure(lambda w: 1., [1, 1], [1, 1])["thin"]
+    # a replay is no second walk; two of the captures' are two, and agreeing alone they are counted apart
+    was = dict(REPLAY_OF); REPLAY_OF.update({"1798000000001": CAPTURES[0], "1798000000002": CAPTURES[1], "1798000000003": CAPTURES[0]}); A, B, C, S = "1798000000001", "1798000000002", "1798000000003", "1796674435810"
+    assert walks_in([S, "1797457489763"]) == 1 and walks_in([A, C]) == 1 and walks_in([A, B]) == 2 and walks_in([A, S]) == 2
+    assert by_the_replays_alone([A, B]) and not any(map(by_the_replays_alone, ([A, B, S], [A, S], [A, C], [A], [S, "1796846156385"], [])))
+    REPLAY_OF.clear(); REPLAY_OF.update(was)
     print(f"tune_common: ok (bounds missed the truth {miss} times in {T}; cells taken one by one would have, {near})")
 
 

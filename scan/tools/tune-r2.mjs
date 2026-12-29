@@ -18,12 +18,16 @@ import { API, BUCKET, account, deleteObject, list, readObject, writeObject } fro
 
 const PRE = 'study/twin-tune/', PIECE = 90e6, piece = (n) => n.replace(/\.p\d\d$/, '');
 const [cmd, ...rest] = process.argv.slice(2);
+// (a graph named vp.. holds walks their own video placed, docs/TWIN-TUNING.md 6.92 (4) 5: for a run named vp.. of the roof edges and for nothing else; tune-measure.sh says VP_BENCH=yes there alone)
+if (cmd === 'get' && process.env.VP_BENCH !== 'yes' && rest.slice(1).some((n) => n.startsWith('graph-vp'))) { console.log('that graph holds walks their own video placed, a bench print: REFUSED here'); process.exit(1); }
 if (cmd === 'put') {
   let bytes = 0;
   const was = await list(`${API}/accounts/${await account(process.env.CLOUDFLARE_API_TOKEN)}/r2/buckets/${BUCKET}`, process.env.CLOUDFLARE_API_TOKEN, PRE);
   for (const f of rest) {
     if (!/^[a-z0-9][a-z0-9._-]{0,80}$/.test(basename(f))) throw new Error('a name of small letters, figures, . _ -');
-    const b = readFileSync(f);
+    let b = readFileSync(f);
+    // (6.92 (4) 5: what a run named vp.. of the roof edges keeps says inside what it is. Put in as text: Python's files may hold NaN)
+    if (process.env.VP_BENCH === 'yes' && /\.json$/.test(f) && /^\s*\{\s*"/.test(b.subarray(0, 40).toString())) b = Buffer.concat([Buffer.from(`{"placed_by":"video-placed","bench":"A BENCH PRINT (docs/TWIN-TUNING.md 6.92 (4) 5): never for a map, a home, a record or the reference",`), b.subarray(b.indexOf('{') + 1)]);
     if (b.length <= PIECE) await writeObject(BUCKET, PRE + basename(f), b);
     else for (let i = 0; i * PIECE < b.length; i++) await writeObject(BUCKET, `${PRE}${basename(f)}.p${String(i).padStart(2, '0')}`, b.subarray(i * PIECE, (i + 1) * PIECE));
     if (b.length > PIECE) console.log(`  kept in ${Math.ceil(b.length / PIECE)} pieces.`);

@@ -1956,6 +1956,12 @@ def load_walk(d):
         fit = json.load(open(os.path.join(d, "fit.json")))
     except Exception:
         fit = None
+    try:                                   # (docs/TWIN-TUNING.md 6.92 (4) 5: a walk its own video placed is a bench print, whatever else lies beside it)
+        put_by = [*(fit or {}).values(), *json.load(open(os.path.join(d, "onref.json"))).values()]
+    except Exception:
+        put_by = [*(fit or {}).values()]
+    if "video-placed" in put_by:
+        raise SystemExit(f"{name}: placed by its own video, a bench print: REFUSED, no map is made with it")
     if not (fit and fit.get("ok") and fit.get("T")):
         print(f"  {name}: NOT put on the map ({(fit or {}).get('why') or 'no fit kept beside the walk'}).")
         return None

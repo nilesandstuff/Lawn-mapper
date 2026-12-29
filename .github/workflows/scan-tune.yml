@@ -28,6 +28,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #            new=notie: why a spot has no photo tie (lines NO TIE; a short run by itself), or new=bends+notie
 #            new=xfeat, or new=bends+xfeat: a light matcher beside SIFT where a place has been named (docs/TWIN-TUNING.md 6.79)
 #            new=bends+trueother, with the others by +: a right tie far out on a long lot no longer counts as another place (the bent way alone takes what that frees), and why a stretch put down is not kept (docs/TWIN-TUNING.md 6.81; lay takes it beside bytrail or photoplace)
+#               (small=<replay>[+<replay>]: walks in no pack, their pictures as `names` made them small and their own depth, 6.92 (2) 5)
 #   match    another matcher than SIFT between two walks' photos, tried on pairs whose answer is known (match_trial.py; docs/TWIN-TUNING.md 6.78; places nothing), one lot a run:
 #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. [arms=aliked+xfeat+disk] [minutes=<n>] [selftest=yes]
 #   live     the walks as the LIVE MAP has them, kept as graph-<run>.tar (no laying run): words depth=yes also keeps their mended depth for the bench, of a walk that has none here yet
@@ -43,17 +44,21 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first (else clean= and evidence= are wanted), look=yes (where the edges are lost, and what was found drawn on each walk's photos: that walk's private part edgelook-lines.json); kept as edges-<run>.json
 #   trunks   does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py; the frozen rule docs/TWIN-TUNING.md 6.83): words graph=<run> clean=<run> tie=<run> taps=<the walk whose trunks the owner tapped>; kept as trunkprobe-<run>.json. blind=yes, without taps=: 6.83's step 2, trunks looked for with nobody saying where and each find asked of the other walks (trunk_blind.py); kept as trunkblind-<run>.json, and drawn on each walk's photos: that walk's private part edgelook-trunks.json. blind=yes why=yes, and then taps= may stand beside it: after the word, unchanged, at which step of that look each known upright is lost (trunk_why.py); kept as trunkwhy-<run>.json. stripes=yes, a look of its own (trunk_stripes.py; the frozen rule docs/TWIN-TUNING.md 6.86): trunks by the photos' own upright stripes, no depth wanted, each find asked of a walk left out: words graph=<run> clean=<run> tie=<run>, or lot=first on the lot with no twin, taps=<walk> beside; kept as trunkstripes-<run>.json, and drawn as blind=yes draws
 #   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks. carry=yes with the same words: WHOLE roof edges (eave_carry.py; the frozen rule 6.85), those lines carried on by where the building's name ends in photos with no distance there, and edges over held walls by names alone; kept as eave-carry-<run>.json, drawn as edgelook-carry.json; an hour or two; carry=yes draw=<run>: only its drawing. carry=yes why=<run> with that run's own words: two questions of it (eave_why.py; 6.85 (14)): what the carried feet far from the lidar's edge are, where the edge of the rest of the held wall is lost, and the height between walks; judges nothing; kept as eave-why-<run>.json. carry=yes missed=<run> with that run's own words: the edges it missed (eave_missed.py; the frozen rule 6.88): an edge that one walk shows by the building's name and its own depth bears out, a carried edge stopped at a corner, how far off a carried foot may lie; no word when that run does not come out again; kept as eave-missed-<run>.json, drawn as edgelook-missed.json; carry=yes missed=yes draw=<run>: only its drawing; carry=yes together=<run>+<run>+<run>: the one word of three such runs. carry=yes missed=<run> show=<1 to 40> with that run's own words: the photos of the feet still missed, drawn to be looked at (eave_show.py), kept as eave-show-<run>.tar, private, and nothing else; carry=yes locked=<run>+<run>+<run>: three of those, 40 photos at most, in one file locked with scan/tools/look-cert.pem, handed on as the artifact `batch` for a day (the owner's yes to one batch, 2026-12-28)
+#               (carry=yes with replays=<replay>:<capture>[+..] with=<the six walks' kept run> placed=<the run that put the replays on the map> and that run's own words: what two more walks add (eave_replays.py, docs/TWIN-TUNING.md 6.92 (5)); wrong=<none | 11+14>: which of the eye's stretches 11, 12, 14 and 15 are WRONG WALL; kept as eave-replays-<run>.json, nothing drawn)
 #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
 #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
 #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 #   refs     the map's reference made from the walks where they lie, each left out in turn (scan/tools/reference-laid.mjs)
+#   names    a replay's pictures shrunk by area to the width the walks' own have, and named by the update's yard labeller, on this runner (replay-names.sh; docs/TWIN-TUNING.md 6.92 (2)): walks=<replay>[,<replay>], pack=<the lot's>; kept as small-<replay>.tar
+#   replays  the two video captures replayed through the app, read by their own video (replay_read.py; the frozen text docs/TWIN-TUNING.md 6.92): walks=<replay>, words step=cameras (once; reads the kept solves from Modal's volume, runs nothing there) | step=a clean=<run> [beside=<depth run>] (one replay: does it hold, its table and word) |
+#            step=judge later=<run> tie=<run> [arm=shape] (both: where the photos put them, against the video) | step=vp graph=<run> tie=<run>, run named vp.. (a bench print: only undersides, edges and eaves of a run so named may read that graph)
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
 #   list     what is kept
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -118,7 +123,9 @@ jobs:
           for W in ${WALKS//,/ }; do
             D="raw-$W"
             # as the phone sent them, in the session's own frame (the study pack holds them moved onto the map)
-            MORE=""; [ "$W" = "$REPLAY" ] && MORE="key-*.jpg key-*.sem key-*.rdepth key-*.sdepth key-*.depth"
+            MORE=""; node scan/tools/twin-r2.mjs parts "$W" "$D" meta.json > /dev/null || true; rm -f "$D/refused.txt"; [ -f "$D/meta.json" ] || echo "$W: its meta.json could not be read: were it a replay, it is packed WITHOUT its pictures"
+            # (a replay is in no study pack: its pictures and depth with it. Which is one, its own meta.json says)
+            { [ "$W" = "$REPLAY" ] || grep -qE '"replayOf": *"[0-9]' "$D/meta.json" 2> /dev/null; } && MORE="key-*.jpg key-*.sem key-*.rdepth key-*.sdepth key-*.depth"
             set -f
             node scan/tools/twin-r2.mjs parts "$W" "$D" meta.json live.json start.json view.json onref.json planes.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'feet-*' 'pts-*' $MORE | tail -1
             set +f
@@ -331,6 +338,14 @@ jobs:
             done
             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
           done
+      - name: A replay's pictures made small, and named
+        if: ${{ inputs.task == 'names' }}
+        env:
+          ASKED: ${{ inputs.walks }}
+        run: |
+          set -o pipefail
+          pip install --quiet numpy scipy numba pillow onnxruntime "opencv-python-headless==4.10.0.84"
+          bash scan/tools/replay-names.sh "$ASKED" $WORDS
       - name: The matchers' weights, if they were had before
         if: ${{ inputs.task == 'match' || (inputs.task == 'later' && contains(inputs.words, 'xfeat')) }}
         uses: actions/cache@v4
@@ -347,8 +362,16 @@ jobs:
           printf '%s\n' "kornia==0.9.2 --hash=sha256:3b0340c196106fbdd4cbcd2186abe02e4f16c76c2b5e1a3c5e219c849fdd18db" "kornia-rs==0.2.1 --hash=sha256:d33ec0d7866260e3caa703b43e11f290884e57e0c3793acc52715e4f0acfb839" > match-kornia.txt
           pip install --quiet --no-deps --require-hashes --index-url https://download.pytorch.org/whl/cpu -r match-torch.txt
           pip install --quiet --no-deps --require-hashes -r match-kornia.txt
+      - name: Where the video's own solve put the captures' frames
+        if: ${{ inputs.task == 'replays' && contains(inputs.words, 'step=cameras') }}
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          pip install --quiet modal
+          bash scan/tools/replay-cams-get.sh
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","later","match","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","edges","trunks","undersides","dots","onphoto","packs"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","later","match","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","edges","trunks","undersides","dots","onphoto","packs","replays"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}

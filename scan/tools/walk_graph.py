@@ -348,6 +348,8 @@ def startcut(raw):
 def read_walk(raw, lag, K, grids=None):
     """-> what the graph needs of one walk, or why not (str)"""
     name = os.path.basename(os.path.normpath(raw)).replace("raw-", "")
+    if "video-placed" in onref(raw).values():            # (a bench print, docs/TWIN-TUNING.md 6.92 (4) 5: no laying starts from it)
+        return f"walk {name}: placed by its own video, a bench print: REFUSED, never laid"
     tr, broken, soft, said = TP.read_path(raw)
     if len(tr.t) < 50:
         return f"walk {name}: only {len(tr.t)} places of the phone: left out"

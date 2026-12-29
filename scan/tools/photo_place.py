@@ -697,6 +697,9 @@ def later(plan, work, walks, others=(), K=None, say=say, seen=None, minutes=1e9,
             say(f"VOID IN PART: not asked, for want of time or of walks that stand: {', '.join(void)}.")
         say(f"FAILS AT ONCE: {', '.join(bad)}." if bad else f"No walk and no stretch that can be judged is over 3 ft wrong in its middle, and none of it for {10 * IN_A_ROW} ft walked in a row (the longest: {row} ft); " + ("no walk of another lot was asked: NOT TOLD whether one would be placed." if not other else f"none of the {len(other)} of another lot was placed."))
         out = {**arms, "another lot": other}; out["rule"] = rule(arms, can, other, bars, [x for x in void if x in ids] or ["some"] * bool(only or once or beside and beside.ill()), say, *([x for x in void if x in far], put_to) if beside else ()); return out
+    # (what came of each, beside the plans and in no line: a walk the control has no place for is judged by another reader, replay_read.py; docs/TWIN-TUNING.md 6.92 (4) 3)
+    state = lambda r: {a: {x: "refused" if j is None else "not told" if j is False else "placed" for x, j in v.items()} for a, v in r.items()}      # noqa: E731
+    json.dump(dict(v=1, new=[w for w in re.split(r"[\s,]+", os.environ.get("TUNE_NEW", "")) if w and word(w)], stands=sorted(x for x in ids if at[x] in where), stiff=state(out), bent=state(out2), void=void), open(os.path.join(work, "said.json"), "w"))
     out = ending(out, rows)
     if both:
         say("THE SAME WALKS BY THE SAME TIES, EACH STRETCH BENT BY THEM (the word bends):"); out["bent"] = ending(out2, rows2, BENT_TERMS)

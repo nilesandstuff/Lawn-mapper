@@ -468,14 +468,14 @@ def corner_past(W, on, x, P):
     return n, m
 
 
-def found(ids, made, walks, jobs, cut, clock, t0):
-    """The head of `run` and of `live`: the walls the walks hold and the one zero of their heights (edges.py held), every walk's photos, 6.84's search again. -> held's own answer, how much each walk's heights are raised, the walls, the lidar's ground, the walks' own ground (each, and all on one zero); the lines [(walk, laid, lines)], (walk, laid) -> (its edge points, where the photos E counts stand among those with names), the laid photos with names by walk, those not laid with their lines, the walks that are VOID, whether a cap was reached, walk -> (places) -> its ground, and (walk, laid) -> the moment of each photo E counts"""
+def found(ids, made, walks, jobs, cut, clock, t0, lend=()):
+    """The head of `run` and of `live`: the walls the walks hold and the one zero of their heights (edges.py held), every walk's photos, 6.84's search again. -> held's own answer, how much each walk's heights are raised, the walls, the lidar's ground, the walks' own ground (each, and all on one zero); the lines [(walk, laid, lines)], (walk, laid) -> (its edge points, where the photos E counts stand among those with names), the laid photos with names by walk, those not laid with their lines, the walks that are VOID, whether a cap was reached, walk -> (places) -> its ground, and (walk, laid) -> the moment of each photo E counts. lend (6.92 (5) 2; folders of walks): these make no wall and lend no ground to another"""
     from multiprocessing.pool import ThreadPool
 
     import edges as ED
     import sky_open as SO
-    got = ED.held(made, [(raw, photos) for raw, photos, _ in walks], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None)
-    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void, cap, soil, when = [], {}, [], [], [], False, {}, {}
+    got = EE.lent(ED.held(made, [(raw, photos) for raw, photos, _ in walks if raw not in lend], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0), lend); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None)
+    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None and r not in lend]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void, cap, soil, when = [], {}, [], [], [], False, {}, {}
     for w, (raw, photos, grids) in enumerate(walks):
         G, s = EE.read(raw, photos, grids, up.get(raw) or 0., True); G = [p for p in G if p["named"] or p["deep"]]
         if not G:
@@ -510,13 +510,13 @@ def known(parts, must=None):
     return F, L, my, roof, one, [(w, x) for i, (w, laid, x) in enumerate(lines_) if (roof & my)[F["wall"] == i].any()], [(w, x) for i, (w, laid, x) in enumerate(lines_) if roof[F["wall"] == i].any()]
 
 
-def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say, tell=None):      # (tell: eave_why.py's ear, 6.85 (14): handed all that this run holds, once it has its words; nothing is read back from it)
+def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say, tell=None, lend=()):      # (lend: found has it; tell: eave_why.py's ear, 6.85 (14): handed all that this run holds, once it has its words; nothing is read back from it)
     import edges as ED
     t0 = time.time(); clock = lambda: f"[{time.time() - t0:4.0f} s]"; ids = [os.path.basename(os.path.normpath(w[0])).replace("raw-", "") for w in walks]; cut = lambda s: say(s if len(s) < 890 else s[:885] + " ...")  # noqa: E731
     cut("WHOLE ROOF EDGES (docs/TWIN-TUNING.md 6.85): A, the depth's own lines carried on by where the building's name ends; B, edges over held walls by names alone. No lidar and no twin makes, moves or drops one.")
     if stands:
         assert stands in ids, "the walk asked by name is not among the walks"; EV.STANDS.add(stands); cut("THE WORDS BELOW ARE ONE WALK'S, stands=: its own lines and the walls it saw; the photos of all of them speak.")
-    must = ids.index(stands) if stands else None; got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, *_ = found(ids, made, walks, jobs, cut, clock, t0)
+    must = ids.index(stands) if stands else None; got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, *_ = found(ids, made, walks, jobs, cut, clock, t0, lend)
     if not all_:
         json.dump(dict(v=1, tool="carry", word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No laid photo with names could be read; nothing is said of roof edges."); return "VOID", "VOID"
     V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])); F, L, my, roof, one, K, others = known(parts, must)

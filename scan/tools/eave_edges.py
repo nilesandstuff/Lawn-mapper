@@ -482,7 +482,17 @@ def read(raw, photos, grids, up, every=False):
     D = [p for p in G if p.get("deep", True)]; b = np.sum([p["bled"] for p in G], 0) if G else (0, 0); return G, f"{n} photos, {got} with a raw grid in their own frame, {off} of those with no place on the map; asked {len(D) - full}, {sum(p['laid'] and not p['smooth'] for p in D)} of them laid; {100 * np.mean(said or [0]):.0f}% of their cells told; names by the yard labeller in {own}, none in {bare}; of cells named sky {pc(*b)} hold depth within 26 ft (bleeding), left out; {full} hold the smoothed depth for the raw, told apart" + (f"; {len(G) - len(D)} more with no depth, asked for their names alone" if every else "")
 
 
-def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say):
+def lent(got, lend):
+    """held's own answer (edges.py), made without the walks `lend` (docs/TWIN-TUNING.md 6.92 (5) 2: the replays make no wall and no ground), with how much each of these is to be raised added to it, as sky_open.gather has it of every walk: by its own ground, on the one zero"""
+    import sky_open as SO
+    for raw in lend if got else ():
+        o = SO.ground_offset(raw, got[3])
+        if o is not None:
+            got[1][raw] = o[0]
+    return got
+
+
+def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say, lend=()):
     import eaves as EV
     import edges as ED
     import sky_open as SO
@@ -490,8 +500,8 @@ def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=
     cut("A ROOF'S EDGE BY THE PHONE'S DEPTH, SEEN FROM BELOW (docs/TWIN-TUNING.md 6.84). Edges first, the word last; no lidar and no twin makes, moves or drops one.")
     if stands:
         assert stands in ids, "the walk asked by name is not among the walks"; EV.STANDS.add(stands); cut("THE WORD BELOW IS ONE WALK'S, stands=, where the reference has it; the others only bear it out.")
-    got = ED.held(made, [(raw, photos) for raw, photos, _ in walks], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None); mine = [stands is None or i == stands for i in ids]
-    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, nul, void, O = [], {}, [], []; E_, asks, cams = {}, {}, {}; N, fun = np.zeros(len(WHY), int), np.zeros(8); asked = 0; lost = np.zeros(2, int); smooth = []; cap = False; caps = 0
+    got = lent(ED.held(made, [(raw, photos) for raw, photos, _ in walks if raw not in lend], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0), lend); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None); mine = [stands is None or i == stands for i in ids]
+    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None and r not in lend]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, nul, void, O = [], {}, [], []; E_, asks, cams = {}, {}, {}; N, fun = np.zeros(len(WHY), int), np.zeros(8); asked = 0; lost = np.zeros(2, int); smooth = []; cap = False; caps = 0
     for w, (raw, photos, grids) in enumerate(walks):
         G, s = read(raw, photos, grids, up.get(raw) or 0.)
         if not G:

@@ -5,6 +5,8 @@
 set -euo pipefail
 [[ "$1" =~ ^[a-z0-9]{1,20}$ ]] || { echo "graph=<run>"; exit 1; }
 rm -rf graph-got; node scan/tools/tune-r2.mjs get graph-got "graph-$1.tar" > /dev/null; tar -xf "graph-got/graph-$1.tar" -C graph-got
+# (a graph with a walk its own video placed, docs/TWIN-TUNING.md 6.92 (4) 5: for a run named vp.. of undersides, edges or eaves and for nothing else; tune-measure.sh says VP_BENCH=yes there alone)
+if grep -l '"video-placed"' graph-got/graph/*.json > /dev/null 2>&1 || [ -f graph-got/graph/vp.json ]; then [ "${VP_BENCH:-}" = yes ] && echo "A BENCH PRINT: the graph $1 holds walks their own video placed. Its lines go to no map, home, record or reference." || { echo "the graph $1 holds a walk its own video placed, a bench print: REFUSED here"; rm -rf graph-got; exit 1; }; fi
 n=0; for D in "$2"/raw-*; do [ -d "$D" ] || continue; W="${D##*raw-}"; [ -f "graph-got/graph/graph-$W.json" ] && { cp "graph-got/graph/graph-$W.json" "$D/onref.json"; n=$((n+1)); }; done
 if [ -n "${3:-}" ]; then if [ -s graph-got/graph/graph.json ]; then mkdir "$3"; cp graph-got/graph/*.json "$3/"; else echo "The graph $1 holds no solve's own numbers (graph.json): made with no laying run, or not kept."; fi; fi
 rm -rf graph-got; echo "THE WALKS PLACED AS THE GRAPH $1 HAS THEM: $n walks."; [ "$n" -gt 0 ]
