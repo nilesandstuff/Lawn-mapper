@@ -103,7 +103,7 @@
 #                         a piece is asked, 160 squares). Each asked walk also moved 10, 20 and 30 ft and turned 10 and 20 degrees, 28 ways, and the same with its right place
 #                         hidden from the other places; of a walk placed in two stretches or more, each stretch moved alone, 24 ways; strangers= at their best place here, whole and in pieces of 300 ft. told=yes: neither of these, and in no word (ask= may be left out: all of walks that run placed). A placing that is not there, or
 #                         a walk that graph did not lay, ends it red. Kept as shape-witness-<run>.json (counts, shares, feet). Its self-test's quick part runs first, under a minute; selftest=long: all of it, some ten minutes more
-#   tune-measure.sh bears why=yes graph=<lay run> [placed=<run of later> way=<with-bent | none-bent> ask=<walk>[+<walk>..]: those walks where their photos put them against where the graph has them]    where the walks lie, do they see the same things: every stretch against every other walk (stretch-why.mjs; causes only, in no rule)
+#   tune-measure.sh bears why=yes graph=<lay run | live> [placed=<run of later> way=<with-bent | none-bent> ask=<walk>[+<walk>..]: those walks where their photos put them against where the graph has them]    where the walks lie, do they see the same things: every stretch against every other walk (stretch-why.mjs; causes only, in no rule)
 #   tune-measure.sh bears why=height graph=<lay run> strangers=<walks of another lot> | why=height together=<second lot's run>+<first lot's>    the height a place is tried at, as it was and by the ground there (near-height.mjs; docs/TWIN-TUNING.md 6.93)
 #   tune-measure.sh bears together=<run>+<run>    the one word of the rule from the first lot's run and the second's
 #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
@@ -286,7 +286,9 @@ if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos plac
     [ -z "$PL" ] || { node scan/tools/tune-r2.mjs get got "later-$PL.tar" > /dev/null || { echo "VOID: later $PL kept nothing: nothing run."; exit 1; }; tar -xf "got/later-$PL.tar" --wildcards "later-work/plan-$WAY/*" || exit 1; rm -rf got; }
     node scan/tools/stretch-why.mjs --selftest || exit 1
     DS=(); for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null && ls got-raw/raw-$W.tar.* > /dev/null 2>&1 || { echo "VOID: walk $W could not be had: nothing run."; exit 1; }; cat got-raw/raw-$W.tar.* | tar -xf - || exit 1; rm -rf got-raw "raw-$W/onref.json"; DS+=("raw-$W"); done
-    bash scan/tools/tune-graph-in.sh "$GR" . || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }
+    # (graph=live: where the LIVE maps have each walk, the onref.json its last update kept with it)
+    if [ "$GR" = live ]; then for W in ${WALKS//,/ }; do mkdir -p live-on; node scan/tools/twin-r2.mjs parts "$W" live-on onref.json > /dev/null 2>&1; [ ! -s live-on/onref.json ] || cp live-on/onref.json "raw-$W/"; rm -rf live-on; done
+    else bash scan/tools/tune-graph-in.sh "$GR" . || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }; fi
     IN=(); for D in "${DS[@]}"; do if [ -s "$D/onref.json" ]; then IN+=("$D"); else echo "  ${D#raw-}: the graph $GR did not lay it: passed over."; fi; done
     if [ -n "$PL" ]; then C=0; for W in ${ASK//,/ }; do [ -s "raw-$W/onref.json" ] && [ -s "later-work/plan-$WAY/$W/onref.json" ] || { echo "  $W: not laid by the graph, or no placing of it kept: passed over."; continue; }; node --max-old-space-size=6000 scan/tools/stretch-why.mjs --placed "later-work/plan-$WAY" "$W" "${IN[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || C=1; done; exit $C; fi
     node --max-old-space-size=6000 scan/tools/stretch-why.mjs "${IN[@]}" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
