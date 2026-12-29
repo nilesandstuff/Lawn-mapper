@@ -3954,7 +3954,7 @@ HARD:
 |---|---|---|---|---|---|---|
 | 24%, 25% | 31%, 34% | 0%, 1% | 9%, 5% | 3%, 5% | 16%, 17% | 17%, 14% |
 - (1)'s guess, "the filling is the least likely", was wrong as said: it is a sixth of it. Its other guess holds: the lidar's shape is the largest single way, and no way is most of it.
-- The sixth walk ADDED false solid at these walls: 0.89 to 1.06 sq ft a foot, some of each of four ways.
+- The sixth walk ADDED false solid at these walls: 0.89 to 1.06 sq ft a foot, in five of the seven ways (most in "both" and "anything else").
 WHAT IT SAYS: where the depth tells a face it is good (3 in, but on two faces), and it tells one almost nowhere. No mend is written. The walls stay as they are.
 WHAT IT DOES NOT SAY: that a wall's own word beats one number for all. Rows 4 and 5 were never told.
 BY (5): the next walk is asked for it: each wall passed at 6 to 12 ft, twice, some minutes apart. The two capture replays may tell some of it; walls_why.py stays, unchanged, to be asked again when they or a new walk are in.
