@@ -79,7 +79,7 @@ index 11f07001..4f09304f 100755
    ! grep -q '"word": "VOID"' "$KIND-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
 diff --git a/scan/tools/eave_pooled.py b/scan/tools/eave_pooled.py
 new file mode 100644
-index 00000000..1e441e64
+index 00000000..b3a0dae4
 --- /dev/null
 +++ b/scan/tools/eave_pooled.py
 @@ -0,0 +1,391 @@
@@ -452,7 +452,7 @@ index 00000000..1e441e64
 +
 +def three(files, say=say):
 +    """The one word of 6.89 (5) for the kept runs together, but for row 7"""
-+    J = [json.load(open(f)) for f in files]; assert len(J) == 3 and all(j.get("v") == 1 and j.get("tool") == "pooled" for j in J), "three kept files of undersides missed= pooled=yes are asked for"; assert len({j["of"] for j in J}) == 3, "the three are not of three runs"; void = [j for j in J if "numbers" not in j]
++    J = [json.load(open(f)) for f in files]; assert len(J) == 3 and all(j.get("v") == 1 and j.get("tool") == "pooled" for j in J), "three kept files of undersides missed= pooled=yes are asked for"; assert len({j["of"] for j in J}) == 3 and {j["lot"] for j in J} == set(LOTS), "the three are not the new walk's, the second lot's and the first's"; void = [j for j in J if "numbers" not in j]
 +    for j in J:
 +        say(f"  {j['of']}, {LOTS[j['lot']]}: {j['word']}" + ("." if "numbers" not in j else "; " + "; ".join(f"row {i} {w} ({s})" for i, (w, s) in enumerate(j["rows"], 1)) + "."))
 +    if void:
@@ -476,10 +476,10 @@ index 00000000..1e441e64
 +    main(sys.argv[1:])
 diff --git a/scan/tools/eave_pooled_yard.py b/scan/tools/eave_pooled_yard.py
 new file mode 100644
-index 00000000..b61e68aa
+index 00000000..c70ba2d5
 --- /dev/null
 +++ b/scan/tools/eave_pooled_yard.py
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,189 @@
 +#!/usr/bin/env python3
 +"""The self-test of eave_pooled.py (docs/TWIN-TUNING.md 6.89 (7)): the made-up yards of 6.89 (2), seeds 71 and 72, where the true edge is known; the rule's numbers; and the whole run on files.
 +    python -I scan/tools/eave_pooled.py --selftest          (one yard, the rule and the small parts: under a minute)
@@ -627,7 +627,13 @@ index 00000000..b61e68aa
 +        # the places told lie on the house's true eaves, though the folder's walks each have a turn, a shift, a size and a height of their own
 +        E = [(p, q) for p, q, what, _ in EE.yard(5)["E"]]; up = [0, 0, 200.]; far = [min(np.linalg.norm(v - p - np.clip((v - p) @ (q - p) / ((q - p) @ (q - p)), 0, 1) * (q - p)) for p, q in E) / FT for v in (np.array(x["place"]) - up for x in f)]; say(f"  on files: {len(f)} ft told by the two walks, {np.median(far) * 12:.0f} / {np.percentile(far, 80) * 12:.0f} in off the true edges (50 / 80%)"); assert np.median(far) < 1. and np.percentile(far, 80) < 1.6, np.round(far, 1)
 +        q = dict(json.load(open(f"{d}/eave-carry-k1.json")), edges=[]); json.dump(q, open(f"{d}/eave-carry-other.json", "w")); X, s = go(f"{d}/other.json", a, f"{d}/eave-carry-other.json"); assert X["word"] == "NO WORD" and "row 1" not in s
-+        json.dump(dict(J["k2"], of="k3", lot="first"), open(f"{d}/eave-pooled-k3.json", "w")); F = [f"{d}/eave-pooled-{v}.json" for v in ("k1", "k2", "k3")]; log = []; w = PL.three(F, log.append); assert w and "the three together" in "".join(log) and PL.three([*F[:2], f"{d}/other.json"], log.append) is None and "NO WORD" in log[-1] and not re.search(SAY_NOT, "".join(log)), log; [say("    " + v) for v in log[:11]]
++        json.dump(dict(J["k2"], of="k3", lot="first"), open(f"{d}/eave-pooled-k3.json", "w")); json.dump(dict(X, lot="first"), open(f"{d}/first.json", "w")); F = [f"{d}/eave-pooled-{v}.json" for v in ("k1", "k2", "k3")]; log = []; w = PL.three(F, log.append); assert w and "the three together" in "".join(log) and PL.three([*F[:2], f"{d}/first.json"], log.append) is None and "NO WORD" in log[-1] and not re.search(SAY_NOT, "".join(log)), log; [say("    " + v) for v in log[:11]]
++        try:
++            PL.three([*F[:2], f"{d}/other.json"], log.append)
++        except AssertionError as e:
++            assert "the three are not" in str(e)
++        else:
++            raise AssertionError("two runs of a new walk are taken for the three")
 +        # a window is read apart where the labeller names one, and only there
 +        class V:
 +            pass
