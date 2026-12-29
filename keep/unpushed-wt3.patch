@@ -166,7 +166,7 @@ index 147d0904..9613036f 100755
    [ "$SEEN" = 0 ] || { echo "THE RUN'S OWN RESULT IS KEPT AND ITS WORD ABOVE STANDS; only the drawing is wanting: undersides ${CARRY:+carry=yes }${MISS:+missed=yes }draw=$RUN"; exit 1; }
 diff --git a/scan/tools/eave_show.py b/scan/tools/eave_show.py
 new file mode 100644
-index 00000000..86fdabb4
+index 00000000..9732c306
 --- /dev/null
 +++ b/scan/tools/eave_show.py
 @@ -0,0 +1,387 @@
@@ -413,8 +413,8 @@ index 00000000..86fdabb4
 +    s.faint(lambda: [s.stroke(foot(i, 0), foot(i, TALL), ink("wall"), 2) for i in m], .45)
 +    s.faint(lambda: [s.stroke(foot(i, h) - half, foot(i, h) + half, ink("wall")) for i in (*m, *rest) for h in range(0, TALL, 5)], .6)
 +    [s.stroke(foot(i, 0) - half, foot(i, 0) + half, ink("wall"), 3, 1) for i in m]
-+    for h in range(5, TALL, 5):                    # (each height's number at whichever end of the stretch is in the picture)
-+        for i, way in ((m[-1], 1), (m[0], -1)):
++    for h in range(5, TALL, 5):                    # (each height's number at an end of the stretch, or at its outermost foot that is in the picture)
++        for i, way in ((m[-1], 1), (m[0], -1), *((j, 1) for j in m[-2::-1])):
 +            (q,), (ok,) = s.at(foot(i, h) + way * half)
 +            if ok:
 +                s.stroke(foot(i, h) + way * half, foot(i, h) + way * 2 * half, ink("wall"), 2, 1); write(s.im, str(h), (np.clip(q[0] + 4, 0, s.w - 26), np.clip(q[1] - 5, 14, s.h - 4)), .55); break
