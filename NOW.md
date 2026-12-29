@@ -159,3 +159,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 05:55 ET Dec 29: page for capture replays LIVE (33cd38b2, deploy 52502747972); both captures name the six walks' map. Owner asked to replay the FIRST (Dec 18, 20 min) only. 6.92 committed. Workflow w0ozud6om: shape witness stricter rule (wt4), replay reader (wt6+wt7). When the replay lands: look at COUNTS only (task walks) until the reader is committed.
 - 09:20 ET Dec 29: 6.91 + 6.92 committed with builds (e60c1a61). run691.sh running (br1, br2, brw). cams1 launched. Then read 6.91 word; owner's first replay awaited.
 - 6.91 GO, written. Next: build new=shape (8) 6 in wt4; br3 told-only runs going (run691b.sh)
+- br3 all borne out, written. OPEN: why 1796846156385 stretch 2 (295 ft) reads 11% at its right place
