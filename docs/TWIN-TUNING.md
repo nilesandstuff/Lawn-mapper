@@ -4378,3 +4378,15 @@ SPECULATION: on the second lot, steep and wooded, this may be a part of why the 
 A walk added to the phone's reference WHOLE (its corners do not agree and its shape alone was matched, or too few of its stretches matched) went in with its heights as walked: over where its phone began. So it lay as far over or under the first walk as its phone had begun higher or
 lower: the yard twice, and nothing of the first confirmed (made-up yard, the phone begun 4.3 ft higher: 1.30 m apart; now one ground, over nine points in ten confirmed). Now it is set by the ground both saw (the middle; under 30 points in common, as before). The stretch-by-stretch
 way had its height already. WHERE IT COUNTED: a map's second and third walks, until S4 lays the walks together and makes the phone's reference anew. On the owner's two lots the reference comes of the laid walks, so nothing there is known to have come of it (not looked up).
+#### (6) THE SECOND LOT READ: DOES NOT PASS AS WRITTEN, BY ONE FIX (nh2 52562981720, 2026-12-29; HARD)
+| second lot, as it was -> by the ground there | right | in place, height wrong | over 3 ft off | no fix | silent |
+|---|---|---|---|---|---|
+| A. a stretch at a time, 185 | 122 -> 147 | 11 -> 0 | 10 -> 10 | 18 -> 4 | 24 |
+| B. the whole so far, a corner, 50 | 37 -> 36 | 0 | 4 -> 4 | 1 -> 2 | 8 |
+| C. the same, no corner, 50 | 38 -> 38 | 0 | 4 -> 4 | 0 | 8 |
+Off on the level where both are in place: A 9.2 / 17.7 -> 8.8 / 16.0 in, B 8.2 / 12.2 -> 8.2 / 11.8, C 8.7 / 12.2 -> 7.8 / 11.8. D: 0 of 12 either way. Time the same. E: with every corner 20 ft off, 151 -> 175 of 185 stretches are taken: those gates never refused a wrong corner to speak of.
+ROW 1 FAILS IN B: one fix of 1796846156385 is no longer given. So THE WORD AS WRITTEN IN (3) DOES NOT GO LIVE, whatever the first lot says. And (4)'s SPECULATION IS REFUTED: the phone's whole-walk fix was never wrong in height here; the fault was the stretches' alone.
+#### (7) A NARROWER ONE, WRITTEN BEFORE THE FIRST LOT IS READ (nh1 52563121401 is under way and unseen)
+THE MEND IN THE STRETCH MATCH ALONE (refkeep.js placeOnShape and what it calls; the phone's whole-walk fix, the search for a place and every other caller as before). By reading, that is where the fault can be: a whole walk's ground has about the yard's own middle, a stretch's has not.
+It was thought of with the second lot's numbers in hand, so THE SECOND LOT PROVES NOTHING MORE FOR IT; the first lot, unseen, judges it: IT GOES LIVE WHEN on the first lot row A holds as (3) has it (1: no fewer right, no more wrong; 2: no farther off on the level by over 0.5 in / 1 in; 4: time), and with
+the switch so narrowed B, C and D are the same to the byte as today. Then (4) as written: 6.91's two runs again with it, by their own bars, before any replay is opened. If the first lot's row A fails, nothing goes live.
