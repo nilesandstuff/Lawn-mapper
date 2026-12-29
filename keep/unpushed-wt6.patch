@@ -1,5 +1,5 @@
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 7f58eb1c..8c03ae35 100644
+index 7f58eb1c..b3776572 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -4166,7 +4166,7 @@ WHAT IS TO BE SAID BESIDE IT:
@@ -11,7 +11,7 @@ index 7f58eb1c..8c03ae35 100644
  SO, BY (5): the arm SHAPE is asked of the two replays, and nowhere else. Built next as (8) 6 has it. Nothing goes into the live update on this.
  COST AS MEASURED: 13 to 62 s for the asking of one walk on the free runner's four cores; the rest of the two runs' 39 minutes went to the nulls. Under a cent a new walk.
  
-@@ -4334,3 +4334,30 @@ The edges:
+@@ -4334,3 +4334,39 @@ The edges:
  14. wrong= IS LEFT UNNAMED: which word the eye gave each of the four stretches is not on record by stretch, and it is not made up now. All 12 ft stand apart, never new. That can only take from a GO.
  15. If the replays stand in a laying of their own and the six in ln1, whatever that laying moved the six by is in the "out" line, and is said beside it.
  THE RUNS, workflow S12, free: cameras once; then for each replay `pack`, step A, `names`; the look only after 6.91's print is read; the judge; a dry laying if found, else the vp print; the edges.
@@ -38,6 +38,15 @@ index 7f58eb1c..8c03ae35 100644
 +IT GOES LIVE WHEN, on EACH lot: 1. in A, B and C no fewer are right and no more are wrong (in place or in height); 2. of those both have in place, no farther off on the level by over 0.5 in at 50 in 100 or 1 in at 80; 3. no more fixes given in D;
 +4. no more than a tenth more time. AND on the second lot 5. in A at least one in twenty more of all the stretches asked are right. Anything else: it stays off, and is said so.
 +MIND: the graph's own places were started from matches like these (then moved by photos), so it is no stranger to either way; its heights come of the photos' ties and the ground both saw.
++HOW IT IS ASKED, MADE PLAIN BEFORE ANY RUN (the judge gone over 2026-12-29; no bar moved):
++  - "All the stretches asked" in 5 is all of them, those the graph is silent on too. Silent is silent whether a fix came or not. Mind that 1796846156385's second stretch, where this began, was left where it was on ln1: it judges nothing here.
++  - A walk with no corners that agree is not asked in A, for S4 leaves such a walk. In B the corner is the last one marked, good or bad, as on the phone. A walk the graph did not lay with the others is neither asked nor in the shape.
++  - The time is each process's own work, and which way goes first takes turns, so that neither pays for the other's start. It is of A, B and C together. Making the reference is in neither.
++  - A walk is a process, four at a time: a whole fix on a lot of 130 by 90 m took some 17 s here and a walk asks 40 of them, some two hours or more on one core of the job's 5 h 40 min.
++  - Unlike the phone: its reference is filled out from the one before and lies by its own P; it uses a fix only when two in a row are alike; it asks nothing with no corner under 200 ft walked, and holds that by GPS where it has it. All the same for both
++    ways; so C's first tenths and its wrong fixes are harder on both than what a walker meets.
++  - S4 takes only the turn, shift and size of a stretch into the maps, not its height. The height counts there by what it does to the match, and in the reference a walk's end adds to.
++  - `together=` reads the second lot's run first; the other order, two runs of different code, or a walk twice is VOID.
 +#### (4) WHAT FOLLOWS WHEN IT GOES LIVE
 +The witness of 6.91 uses the same function, so its word is of the old one. ITS TWO RUNS ARE MADE AGAIN WITH THE MEND, WHOLE, NULLS TOO, BY ITS OWN BARS (6.91 (5), none moved), before any replay is opened: a wrong place gets a right height as well now, and may read better for it.
 +If a row fails there, the arm SHAPE is asked with the height as it was (TUNE_OLD=nearheight) and this is said beside it. The laid maps do not move: a walk laid before starts where it was laid.
@@ -79,6 +88,27 @@ index 8f66b040..f7a49091 100644
      for (const d of [1.5, 1.5, 0.8, 0.8, 0.5, 0.5, 0.4, 0.3, 0.3]) {
        const a = [], b = [], dz = [], h = H(d);
        for (const p of src) {
+diff --git a/scan/test/walkref.test.js b/scan/test/walkref.test.js
+index ac94ac1a..6405e956 100644
+--- a/scan/test/walkref.test.js
++++ b/scan/test/walkref.test.js
+@@ -141,3 +141,16 @@ console.log('walkref: ok');
+   assert.ok(!one.ok, 'held to the wrong corner: no fix'); assert.ok(two.ok && two.without === 'the corner' && err(two.T, TB, at) < 0.15, `the second look: ${two.why || `${err(two.T, TB, at).toFixed(2)} m off`}`);
+   assert.ok(!shapeFix(ref, other, { prior, secondLook: true }).ok, 'a walk of nowhere is still nowhere');
+   console.log(`walkref (a corner 20 ft off, a second look without it): ok (${(err(two.T, TB, at) * 39.37).toFixed(1)} in out, spoken for in ${Math.round(100 * two.spoken)}% of the squares, ${two.ms} ms)`); }
++// THE HEIGHT A PLACE IS TRIED AT (word nearheight, 2026-12-29; docs/TWIN-TUNING.md 6.93): a hillside falling 1 in 5, 60 m long; a walk along its foot stands 5 m under the
++// yard's middle. Held near its place, it was put there at the wrong height or not at all; from the ground there it is right. A flat yard is as it was, either way.
++{ let s9 = 11; const r9 = () => ((s9 = (s9 * 48271) % 2147483647) / 2147483647), hill = (x) => -0.2 * x, st = [], gr = [];
++  for (let i = 0; i < 60; i++) { const x = r9() * 60, y = r9() * 20, h = 0.5 + r9() * 2; for (let k = 0; k < 90; k++) { const a = x + r9() * 1.5, b = y + r9() * 0.4; st.push([a, b, hill(a) + 0.3 + r9() * h]); } }
++  for (let i = 0; i < 9000; i++) { const x = r9() * 60, y = r9() * 20; gr.push([x, y, hill(x)]); }
++  const I = { theta: 0, tx: 0, ty: 0, s: 1 }, T = { theta: 0.6, tx: 4, ty: -3, s: 1 }, c = Math.cos(T.theta), s = Math.sin(T.theta), own = ([e, n, h]) => [c * (e - T.tx) + s * (n - T.ty), -s * (e - T.tx) + c * (n - T.ty), h - 2 + (r9() - 0.5) * 0.05];
++  const yard = buildRef({ stand: st, ground: gr }, I), foot = (l) => l.filter((p) => p[0] > 38).map(own), W = { stand: foot(st), ground: foot(gr) }, held = { prior: { T, searchM: 1, searchDeg: 2 }, step: 1, lead: 0, gate: 0.12, standGate: 0.05, margin: 5 }, was = [process.env.TUNE_NEW, process.env.TUNE_OLD];
++  const as = (now, old, f) => { process.env.TUNE_NEW = now; process.env.TUNE_OLD = old; try { return f(); } finally { ['TUNE_NEW', 'TUNE_OLD'].forEach((k, i) => { if (was[i] == null) delete process.env[k]; else process.env[k] = was[i]; }); } }, right = (f) => f.ok && Math.abs(f.tz - 2) < 0.1 && err(f.T, T, own([50, 10, 0])) < 0.15;
++  const a = as('nearheight', '', () => shapeFix(yard, W, held)), b = as('', 'nearheight', () => shapeFix(yard, W, held)), both = as('nearheight', 'nearheight', () => shapeFix(yard, W, held)), un = ({ ms: _, ...f }) => f;
++  assert.ok(right(a), `on the hillside, from the ground there: ${a.why || a.tz}`); assert.ok(!right(b), 'and as it was it is not (else this test says nothing)'); assert.deepEqual(un(both), un(b), 'the word to turn it back is the stronger');
++  const few = as('nearheight', '', () => shapeFix(yard, { stand: W.stand, ground: W.ground.slice(0, 20) }, held)), few0 = as('', 'nearheight', () => shapeFix(yard, { stand: W.stand, ground: W.ground.slice(0, 20) }, held)); assert.deepEqual(un(few), un(few0), 'with too little ground to go by it is as it was');
++  const at = { prior: { T: TB, searchM: 1, searchDeg: 2 }, step: 1, margin: 5 }, f0 = as('', 'nearheight', () => shapeFix(ref, B, at)), f1 = as('nearheight', '', () => shapeFix(ref, B, at)); assert.ok(f0.ok && f1.ok && err(f1.T, f0.T, probe[0]) < 0.02 && Math.abs(f1.tz - f0.tz) < 0.02, 'a flat yard is as it was');
++  console.log(`walkref (the height a place is tried at): ok (a hillside's foot: ${a.tz.toFixed(2)} m of 2.00 from the ground there; as it was ${b.ok ? `${b.tz.toFixed(2)} m` : `no fix, ${b.why}`})`); }
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
 index a789f308..7c4c874f 100755
 --- a/scan/tools/tune-measure.sh
@@ -110,10 +140,10 @@ index a789f308..7c4c874f 100755
      [[ -n "${ASKED:-}" && "$GR" =~ ^[a-z0-9]{1,20}$ && "$PL" =~ ^[a-z0-9]{0,20}$ && "$ASK" =~ ^[0-9,]*$ && ( ( -z "$PL" && -z "$WAY$ASK" ) || ( -n "$PL" && -n "$WAY" && -n "$ASK" ) ) ]] || { echo "walks: the lot's; why=yes graph=<lay run> [placed=<run of later> way=<with-bent | none-bent> ask=<walks>]"; exit 1; }
 diff --git a/scan/tools/near-height.mjs b/scan/tools/near-height.mjs
 new file mode 100644
-index 00000000..2a2dadc1
+index 00000000..98b2f97f
 --- /dev/null
 +++ b/scan/tools/near-height.mjs
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,139 @@
 +/**
 + * THE HEIGHT A PLACE IS TRIED AT, AS IT WAS AND BY THE GROUND THERE: which finds the walks where they lie? (core session, 2026-12-29; the rule, written before any run:
 + * docs/TWIN-TUNING.md 6.93; the switch: scan/lib/walkref.js NEAR_HEIGHT, word nearheight.) READ ONLY: nothing is placed or kept.
@@ -236,10 +266,11 @@ index 00000000..2a2dadc1
 +  writeFileSync(out, JSON.stringify(R)); for (const l of table(R).lines) console.log(l);
 +}
 +const idOf = (d) => d.replace(/\/+$/, '').replace(/^.*-/, ''), codeSum = () => { const h = createHash('sha1'); for (const f of ['./near-height.mjs', './reference-laid.mjs', '../lib/refkeep.js', '../lib/walkref.js']) h.update(readFileSync(new URL(f, import.meta.url))); return h.digest('hex').slice(0, 12); };
++const marksIn = (d) => { try { return JSON.parse(readFileSync(`${d}/live.json`, 'utf8')).marks || []; } catch { return []; } };
 +/** One walk's answer, in a process that has all of them read: { id, others, o } or { id, why } */
 +let Z = null;
 +function one({ dirs }, j) {
-+  Z ||= dirs.map((d) => { const w = laidWalk(d); return { ...w, dir: d, id: idOf(d), windows: JSON.parse(readFileSync(`${d}/onref.json`, 'utf8')).windows, all: JSON.parse(readFileSync(`${d}/live.json`, 'utf8')).marks || [] }; });
++  Z ||= dirs.map((d) => { const w = laidWalk(d); return { ...w, dir: d, id: idOf(d), windows: JSON.parse(readFileSync(`${d}/onref.json`, 'utf8')).windows, all: marksIn(d) }; });
 +  const id = idOf(j.d), W = Z.filter((w) => /together/.test(w.by || '') && !w.held); if (j.far) return W.length < 2 ? { id, why: 'too few walks laid together to ask it of' } : { id, o: askFar(pointsOf(j.d), refOfLaid(W)) };
 +  const k = Z.findIndex((w) => w.dir === j.d), w = Z[k], others = W.filter((x) => x !== w); if (!/together/.test(w.by || '')) return { id, why: 'not laid with the others by the graph: passed over' }; if (others.length < 2) return { id, why: 'under two others to ask it of: passed over' };
 +  return { id, others: others.length, o: ask(w, refOfLaid(others), { turn: k }) };
