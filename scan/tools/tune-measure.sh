@@ -103,7 +103,7 @@
 #                         a piece is asked, 160 squares). Each asked walk also moved 10, 20 and 30 ft and turned 10 and 20 degrees, 28 ways, and the same with its right place
 #                         hidden from the other places; of a walk placed in two stretches or more, each stretch moved alone, 24 ways; strangers= at their best place here, whole and in pieces of 300 ft. told=yes: neither of these, and in no word (ask= may be left out: all of walks that run placed). A placing that is not there, or
 #                         a walk that graph did not lay, ends it red. Kept as shape-witness-<run>.json (counts, shares, feet). Its self-test's quick part runs first, under a minute; selftest=long: all of it, some ten minutes more
-#   tune-measure.sh bears why=yes graph=<lay run>    where the walks lie, do they see the same things: every stretch against every other walk (stretch-why.mjs; causes only, in no rule)
+#   tune-measure.sh bears why=yes graph=<lay run> [placed=<run of later> way=<with-bent | none-bent> ask=<walk>[+<walk>..]: those walks where their photos put them against where the graph has them]    where the walks lie, do they see the same things: every stretch against every other walk (stretch-why.mjs; causes only, in no rule)
 #   tune-measure.sh bears together=<run>+<run>    the one word of the rule from the first lot's run and the second's
 #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
 #   tune-measure.sh replays step=cameras | step=a clean=<run> [finished=yes|no] [second=yes] [beside=<depth run>] | step=judge later=<run> tie=<run> [arm=shape] | step=vp graph=<run> tie=<run>    THE TWO VIDEO CAPTURES REPLAYED THROUGH THE APP, READ BY
@@ -268,11 +268,16 @@ if [ "$WHAT" = later ] || [ "$WHAT" = match ]; then
   rm -rf later-work/trails; tar -cf "later-$RUN.tar" later-work; node scan/tools/tune-r2.mjs put "later-$RUN.tar"; exit "$C"
 fi
 if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos placed (shape-witness.mjs; docs/TWIN-TUNING.md 6.91)? A print: nothing is placed
+  PL=""; GR=""; WAY=""; ASK=""
   if [ "${1:-}" = why=yes ]; then      # every stretch of every laid walk against every other walk (stretch-why.mjs): a reading for causes, in no rule
-    GR="${2#graph=}"; [[ -n "${ASKED:-}" && $# = 2 && "$2" = graph=* && "$GR" =~ ^[a-z0-9]{1,20}$ ]] || { echo "walks: the lot's; why=yes graph=<lay run>"; exit 1; }; node scan/tools/stretch-why.mjs --selftest || exit 1
+    shift; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; placed=*) PL="${w#*=}" ;; way=with-bent|way=none-bent) WAY="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; *) echo "bears why=yes: not a word it knows: $w"; exit 1 ;; esac; done
+    [[ -n "${ASKED:-}" && "$GR" =~ ^[a-z0-9]{1,20}$ && "$PL" =~ ^[a-z0-9]{0,20}$ && "$ASK" =~ ^[0-9,]*$ && ( ( -z "$PL" && -z "$WAY$ASK" ) || ( -n "$PL" && -n "$WAY" && -n "$ASK" ) ) ]] || { echo "walks: the lot's; why=yes graph=<lay run> [placed=<run of later> way=<with-bent | none-bent> ask=<walks>]"; exit 1; }
+    [ -z "$PL" ] || { node scan/tools/tune-r2.mjs get got "later-$PL.tar" > /dev/null || { echo "VOID: later $PL kept nothing: nothing run."; exit 1; }; tar -xf "got/later-$PL.tar" --wildcards "later-work/plan-$WAY/*" || exit 1; rm -rf got; }
+    node scan/tools/stretch-why.mjs --selftest || exit 1
     DS=(); for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null && ls got-raw/raw-$W.tar.* > /dev/null 2>&1 || { echo "VOID: walk $W could not be had: nothing run."; exit 1; }; cat got-raw/raw-$W.tar.* | tar -xf - || exit 1; rm -rf got-raw "raw-$W/onref.json"; DS+=("raw-$W"); done
     bash scan/tools/tune-graph-in.sh "$GR" . || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }
     IN=(); for D in "${DS[@]}"; do if [ -s "$D/onref.json" ]; then IN+=("$D"); else echo "  ${D#raw-}: the graph $GR did not lay it: passed over."; fi; done
+    if [ -n "$PL" ]; then C=0; for W in ${ASK//,/ }; do [ -s "raw-$W/onref.json" ] && [ -s "later-work/plan-$WAY/$W/onref.json" ] || { echo "  $W: not laid by the graph, or no placing of it kept: passed over."; continue; }; node --max-old-space-size=6000 scan/tools/stretch-why.mjs --placed "later-work/plan-$WAY" "$W" "${IN[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || C=1; done; exit $C; fi
     node --max-old-space-size=6000 scan/tools/stretch-why.mjs "${IN[@]}" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
   fi
   PL=""; GR=""; WAY=""; IN=""; ASK=""; FAR=""; TOLD=""; MIN=300; SELF=yes; TOG=""; T0=$(date +%s)

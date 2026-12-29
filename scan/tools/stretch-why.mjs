@@ -5,6 +5,8 @@
  * no's go (it saw a thing where the other saw only ground, or the other way round). READ ONLY: nothing is placed, moved, dropped or kept.
  *
  *   node scan/tools/stretch-why.mjs <raw-<walk> folder, each with the graph's onref.json>...      | --selftest
+ *   node scan/tools/stretch-why.mjs --placed <folder of <walk>/onref.json by their photos> <walk> <raw folders>...    ONE walk: where its photos put each stretch against where the graph has it: how far
+ *                                      apart, how much agrees at each, with whose HEIGHT (a placing by photos has none; the witness takes one from the ground it lands on, a window at a time)
  *
  * Walk ids, counts, shares, feet up or down; a shift sideways only by how far, never which way.
  */
@@ -13,7 +15,9 @@ import { pathToFileURL } from 'node:url';
 import { place, spokenFor, voxel } from '../lib/walkref.js';
 import { trackBreaks } from '../lib/hold.js';
 import { nearestOf, trackRecs } from './twin-onref.mjs';
-import { pointsOf } from './shape-witness.mjs';
+import { pointsOf, putBy, WRONG_M } from './shape-witness.mjs';
+import { laidWalk, refOfLaid } from './reference-laid.mjs';
+import { AS_IS, placeOnShape } from '../lib/refkeep.js';
 
 const FT = 3.28084, SQ = 0.5, TOLD = 60, pct = (v) => `${Math.round(100 * v)}%`;
 const key = (p) => `${Math.floor(p[0] / SQ)},${Math.floor(p[1] / SQ)}`;
@@ -63,10 +67,34 @@ export function say(W, out = console.log) {
     out(`    THE OTHERS AMONG THEMSELVES in the same squares: ${am.join('; ') || 'too little to tell'}.`);
   }
 }
+/** One walk's stretches where its photos put them (P) against where the graph has them (G): the place and the height told apart */
+export function twoPlaces({ pts, P, G, breaks, ref, out = console.log, id = '' }) {
+  const J = [...breaks].sort((a, b) => a - b), part = (m) => { let k = 0; while (k < J.length && J[k] <= m) k++; return k; }, md = (v) => (v.length ? [...v].sort((x, y) => x - y)[v.length >> 1] : null), had = { stand: [], ground: [] };
+  for (const n of ['stand', 'ground']) for (let i = 0; i + 2 < ref[n].length; i += 3) had[n].push([ref[n][i], ref[n][i + 1], ref[n][i + 2]]);
+  const at = nearestOf(P.windows, null), as = nearestOf(G.windows, null), put = putBy(pts, P), R = { ...ref, P: AS_IS, phone: null }, res = placeOnShape(R, put, [], breaks, { T0: AS_IS }), byK = new Map(), said = [];
+  const lay = (p, T, up) => { const [e, n] = place(T, p[0], p[1]); return [e, n, p[2] * (T.s ?? 1) + up]; };
+  for (const n of ['stand', 'ground']) for (const p of pts[n]) { const o = p[3] || 0, a = at(o), g = as(o); if (!a || !g) continue; const k = part(o); let w = byK.get(k); if (!w) byK.set(k, (w = { g: { stand: [], ground: [] }, p: { stand: [], ground: [] }, raw: { stand: [], ground: [] }, d: [], t: [] }));
+    const x = lay(p, g, g.up ?? 0), y = lay(p, a, g.up ?? 0); w.g[n].push(x); w.p[n].push(y); w.raw[n].push(lay(p, a, 0)); if (n === 'stand') { w.d.push(Math.hypot(x[0] - y[0], x[1] - y[1]) * FT); w.t.push(Math.abs((((a.theta - g.theta) * 180) / Math.PI + 540) % 360 - 180)); } }
+  for (const [k, w] of [...byK.entries()].sort((a, b) => a[0] - b[0])) {
+    const v = (a) => ({ stand: voxel(a.stand), ground: voxel(a.ground) }), g = spokenFor(v(w.g), had), p = v(w.p), b = best(p, had), go = groundOff(p, had), wins = res.windows.filter((x) => x.k === k && x.part.stand.length);
+    // the height each window was given by the ground it landed on, against the graph's own there
+    const h = wins.map((x) => { const T = as(x.c); return x.T && T ? ((x.f.tz || 0) - (T.up ?? 0)) * FT : null; }).filter((x) => x != null), mv = wins.filter((x) => x.T).map((x) => { const m = [md(x.part.stand.map((q) => q[0])), md(x.part.stand.map((q) => q[1]))], q = place(x.T, ...m); return Math.hypot(q[0] - m[0], q[1] - m[1]) * FT; }), d = md(w.d) ?? 0;
+    said.push({ k, ft: d, graph: g.share, photos: b.s0.share, h }); out(`  ${id} STRETCH ${k + 1}: its photos put it ${d.toFixed(1)} ft (${(Math.max(...[0.1, 0.9].map((q) => [...w.d].sort((x, y) => x - y)[Math.floor(q * w.d.length)] ?? 0))).toFixed(1)} on 90%) and ${(md(w.t) ?? 0).toFixed(1)} degrees from where the graph has it${d > WRONG_M * FT ? ': TWO PLACES' : ''}. With the graph's heights at both: ${pct(g.share)} of ${told(g)} squares agree where the graph has it, ${pct(b.s0.share)} of ${told(b.s0)} where its photos do (its best there up or down ${b.up ? `${pct(b.up.r.share)} at ${b.up.z} ft` : '-'}, then sideways ${b.side ? `${pct(b.side.r.share)} at ${b.side.d} ft` : '-'}); its ground there over theirs ${go ? `${go.mid.toFixed(1)} ft (${go.lo.toFixed(1)} to ${go.hi.toFixed(1)}, ${go.n} squares)` : 'too little'}.`);
+    out(`      As the witness makes it good: ${mv.length} of ${wins.length} windows matched, moved ${mv.length ? md(mv).toFixed(1) : '-'} ft; the height the ground gave them over the graph's: ${h.map((x) => x.toFixed(1)).join(', ') || '-'} ft.`);
+  }
+  return said;
+}
 function selftest() {
   let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647), yard = (n) => { const st = [], g = []; for (let i = 0; i < 60; i++) { const x = (i % 10) * 3.1, y = Math.floor(i / 10) * 3.1; for (let k = 0; k < n; k++) st.push([x + rnd() * 0.4, y + rnd() * 0.4, rnd() * 0.7]); } for (let i = 0; i < 9000; i++) g.push([rnd() * 32, rnd() * 20, rnd() * 0.05]); return { stand: voxel(st), ground: voxel(g) }; };
   const A = yard(40); s = 99; const B = yard(40), b = best(shift(A, 0, 0, 2 / FT), B), g = groundOff(shift(A, 0, 0, 2 / FT), B), off = best(shift(A, 3 / FT, 0, 0), B), v = ways(A, { stand: [], ground: B.ground });
   const t = (c, m) => { if (!c) { console.log(`FAILED: ${m}`); process.exit(1); } }; t(spokenFor(A, B).share > 0.8, 'the same yard agrees'); t(Math.abs(b.up.z + 2) <= 1 && b.up.r.share > 0.8 && b.s0.share < b.up.r.share - 0.1, `2 ft up is found: ${b.up.z}`); t(Math.abs(g.mid - 2) < 0.2, 'the ground says 2 ft'); t(Math.abs(off.side.d - 3) <= 1 && off.side.r.share > off.s0.share + 0.3, `3 ft sideways is found: ${off.side.d}, ${off.side.r.share} from ${off.s0.share}`); t(v.a.bare > 50 && v.a.both === 0 && v.b.bare === 0, 'which way the no goes');
-  const L = []; say([{ id: 'one', parts: [{ k: 0, ...A, loose: 0 }], ...A }, { id: 'two', parts: [{ k: 0, ...B, loose: 0 }], ...B }], (l) => L.push(l)); t(L.length === 6 && /on two: /.test(L[1]), 'the lines'); console.log('stretch-why: ok');
+  const L = []; say([{ id: 'one', parts: [{ k: 0, ...A, loose: 0 }], ...A }, { id: 'two', parts: [{ k: 0, ...B, loose: 0 }], ...B }], (l) => L.push(l)); t(L.length === 6 && /on two: /.test(L[1]), 'the lines'); 
+  // (one walk of two stretches, the second put 12 ft off by its photos: told so, and the graph's place is the one that agrees)
+  const on = (a) => ({ stand: a.stand.map((p) => [...p, p[1] < 9 ? 10 : 80]), ground: a.ground.map((p) => [...p, p[1] < 9 ? 10 : 80]) }), I = { theta: 0, tx: 0, ty: 0, s: 1 }, flat3 = (l) => Float32Array.from(l.flat()), Q = []; const two = twoPlaces({ pts: on(A), breaks: [45], ref: { stand: flat3(B.stand), ground: flat3(B.ground) }, G: { windows: [{ c: 10, M: I, up: 0 }, { c: 80, M: I, up: 0 }] }, P: { windows: [{ c: 10, M: I }, { c: 80, M: { ...I, tx: 5 / FT, ty: 4 / FT } }] }, out: (l) => Q.push(l) });
+  t(two.length === 2 && two[0].ft < 0.1 && two[0].photos > 0.7 && Math.abs(two[1].ft - Math.hypot(5, 4)) < 0.1 && two[1].photos < two[1].graph - 0.3 && /TWO PLACES/.test(Q[2]), `two places: ${JSON.stringify(two)}`);
+  console.log('stretch-why: ok');
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) { const d = process.argv.slice(2); if (d[0] === '--selftest') selftest(); else if (d.length < 3 || !d.every((x) => existsSync(`${x}/onref.json`))) { console.log('stretch-why: three walks or more, each with its onref.json'); process.exit(1); } else { const W = d.map(read); for (const w of W) console.log(`${w.id}: ${w.parts.length} stretches, ${w.stand.length} standing points, ${w.ground.length} of ground.`); say(W); } }
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) { const d = process.argv.slice(2); if (d[0] === '--selftest') selftest(); else if (d[0] === '--placed' && d.length > 5) {
+    const [, from, id, ...dirs] = d, own = dirs.find((x) => x.endsWith(`raw-${id}`)), W = dirs.filter((x) => x !== own).map(laidWalk).filter((w) => !w.held), P = JSON.parse(readFileSync(`${from}/${id}/onref.json`, 'utf8')), G = JSON.parse(readFileSync(`${own}/onref.json`, 'utf8'));
+    console.log(`WALK ${id}, on the shape of ${W.length} others:`); twoPlaces({ pts: pointsOf(own), P, G, breaks: trackBreaks(trackRecs(own)), ref: refOfLaid(W), id });
+  } else if (d.length < 3 || !d.every((x) => existsSync(`${x}/onref.json`))) { console.log('stretch-why: three walks or more, each with its onref.json'); process.exit(1); } else { const W = d.map(read); for (const w of W) console.log(`${w.id}: ${w.parts.length} stretches, ${w.stand.length} standing points, ${w.ground.length} of ground.`); say(W); } }
