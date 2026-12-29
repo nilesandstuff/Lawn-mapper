@@ -4166,7 +4166,7 @@ WHAT IS TO BE SAID BESIDE IT:
   - One piece of another lot's walk reached 46%, and was refused for the rest.
 TOLD BESIDE, in no word (br3a 52527795600, br3b 52529309067, br3c 52530571310, the same day): THE OTHER EIGHT PLACINGS, ALL BORNE OUT, no nulls asked: second lot 55, 49, 63 and 48% (best other place 45, 40, 51, 32), first lot 55, 54, 66% (43, 33, 48), N whole as nd2 has it 50% (42). 7,144 ft asked, 6,747 kept. Every corner in what was asked, 19 of them, lies 0.3 to 4.1 ft off. Moved 3 ft 26 of 64 pass, 6 ft 0 of 64.
   - WHAT THE STRETCH RULE THROWS AWAY WAS RIGHT, as far as anything here can tell: three stretches in the thirteen placings, 675 ft: 37%, 42% (just under) and 11%. The control has none of the last two walks' spots over 3 ft off where it moved them. So the rule costs reach and has not yet been seen to catch a wrong stretch the photos themselves made.
-  - THE 11% IS NOT UNDERSTOOD: 1796846156385's second stretch, 295 ft, 380 squares, crept 0.9 ft, by its photos in the right place, and nine squares in ten where one saw a thing the other saw none. That is under what a walk 20 ft out reads. Two walks that see the same place so differently is a question for the MAP (which of the two put those points there?) and is to be looked into for its own sake.
+  - (ANSWERED THE SAME DAY, 6.93: ITS HEIGHT, NOT ITS PLACE AND NOT THE MAP. With the graph's height it agrees in 49%.) THE 11% IS NOT UNDERSTOOD: 1796846156385's second stretch, 295 ft, 380 squares, crept 0.9 ft, by its photos in the right place, and nine squares in ten where one saw a thing the other saw none. That is under what a walk 20 ft out reads. Two walks that see the same place so differently is a question for the MAP (which of the two put those points there?) and is to be looked into for its own sake.
 SO, BY (5): the arm SHAPE is asked of the two replays, and nowhere else. Built next as (8) 6 has it. Nothing goes into the live update on this.
 COST AS MEASURED: 13 to 62 s for the asking of one walk on the free runner's four cores; the rest of the two runs' 39 minutes went to the nulls. Under a cent a new walk.
 
@@ -4334,3 +4334,43 @@ The edges:
 14. wrong= IS LEFT UNNAMED: which word the eye gave each of the four stretches is not on record by stretch, and it is not made up now. All 12 ft stand apart, never new. That can only take from a GO.
 15. If the replays stand in a laying of their own and the six in ln1, whatever that laying moved the six by is in the "out" line, and is said beside it.
 THE RUNS, workflow S12, free: cameras once; then for each replay `pack`, step A, `names`; the look only after 6.91's print is read; the judge; a dry laying if found, else the vp print; the edges.
+
+### 6.93 THE HEIGHT A PLACE IS TRIED AT: a live fault of the shape matching on a lot that slopes (found and written 2026-12-29, the rule BEFORE any run of the mend on a real walk)
+HOW IT WAS FOUND. 6.91 (13) left a question: 1796846156385's second stretch, 295 ft, in the right place by its photos, agreed with the others' shape in 11% of 380 squares. Read by scan/tools/stretch-why.mjs (S12 bears why=yes: every stretch
+against every other walk; and why=yes placed=: the place and the height told apart). Runs wy2 52546843734, wz2 52548387961 (second lot), wy1 52547725448, wz1 52549360893 (first).
+#### (1) WHAT IT IS (HARD)
+  - NOT THE MAP. Where the graph has that stretch 49 to 52% of the squares agree, and 49% where its photos have it, 1.7 ft from there, WHEN IT IS GIVEN THE GRAPH'S HEIGHT (the graph left that stretch where it was, so it is no strong witness of the place; the photos are); its ground then lies 0.0 ft over the others' in the middle (-0.6 to 0.5, 323 squares).
+  - THE MATCHER PUT IT 6.2 AND 6.3 FT TOO HIGH (its two windows of seven that matched). In the first stretch of the same walk two windows of 16 lie 8.1 and 2.7 ft too low; of 1796247961444's third six of 24 lie 3.3 to 6.4 too low. In all 10 of the 100 windows
+    matched on the second lot (four walks) are over 2 ft from the graph in height, all in stretches whose photos put them within 2 ft of the graph on the level. On the first lot, which slopes less, some lie 1.6 to 2.6 ft off.
+  - THE CAUSE, BY READING: walkref.js shapeFix looks for a place on the level, then makes it good in 3D from ONE first height, `tz0`: the middle of ALL the reference's ground less the middle of this walk's. Where the lot slopes that is wrong by as much as
+    the ground here lies over or under the yard's middle. The refining looks 1.5 m (5 ft) at most, so past that it takes hold of whatever is there.
+  - IT IS LIVE: the phone's fix on the earlier walks (ref-worker.js), the end of a walk, S4's placing of a new walk by the reference (twin-onref.mjs), reference-build.mjs. And the witness of 6.91.
+  - WHAT IT COST THE WITNESS: 6.91 (13)'s "11%" and at least part of its refusals were of the height, not of the place. The stretch rule refused a right stretch.
+FOUND BESIDE IT (HARD): on lv11 the first lot's 1795898565063, part 2, agrees with the others in 15% of 1,177 squares, its ground 5 to 6 ft over theirs, while those agree with each other in 60 to 75% there. It is the part of 6.30, 6.64: known to be out of place,
+left where it was. The laid ground sets it apart. THE PHONE'S REFERENCE DOES NOT: reference-laid.mjs leaves such parts out only with the word `join`, which is off. To be looked into next.
+#### (2) THE MEND (word nearheight; walkref.js NEAR_HEIGHT, off)
+Each place tried gets its own first height: the reference's ground, square metre by square metre, where THAT place puts this walk's ground, less the walk's own; the middle of it. Fewer than 30 such points: as before. Nothing else changes: the same places tried, the same
+refining, the same gates. No lidar in it, and no number tuned.
+#### (3) THE RULE, WRITTEN BEFORE ANY RUN (scan/tools/near-height.mjs, S12 bears why=height; both lots; the graph's laying judges: ln1 on the second, lv11 on the first)
+Each laid walk is taken out and matched to the others' shape as it was and with the mend: A. a stretch at a time held by its corners, as S4 does; B. the walk so far at every tenth of it, held by its last corner, as the phone does; C. the same with no corner;
+D. walks of the other lot, no corner, at each quarter. RIGHT: within 3 ft on the level and 1.5 ft in height of where the graph has it; what the graph left where it was judges nothing.
+IT GOES LIVE WHEN, on EACH lot: 1. in A, B and C no fewer are right and no more are wrong (in place or in height); 2. of those both have in place, no farther off on the level by over 0.5 in at 50 in 100 or 1 in at 80; 3. no more fixes given in D;
+4. no more than a tenth more time. AND on the second lot 5. in A at least one in twenty more of all the stretches asked are right. Anything else: it stays off, and is said so.
+MIND: the graph's own places were started from matches like these (then moved by photos), so it is no stranger to either way; its heights come of the photos' ties and the ground both saw.
+HOW IT IS ASKED, MADE PLAIN BEFORE ANY RUN (the judge gone over 2026-12-29; no bar moved):
+  - "All the stretches asked" in 5 is all of them, those the graph is silent on too. Silent is silent whether a fix came or not. Mind that 1796846156385's second stretch, where this began, was left where it was on ln1: it judges nothing here.
+  - A walk with no corners that agree is not asked in A, for S4 leaves such a walk. In B the corner is the last one marked, good or bad, as on the phone. A walk the graph did not lay with the others is neither asked nor in the shape.
+  - The time is each process's own work, and which way goes first takes turns, so that neither pays for the other's start. It is of A, B and C together. Making the reference is in neither.
+  - A walk is a process, four at a time: a whole fix on a lot of 130 by 90 m took some 17 s here and a walk asks 40 of them, some two hours or more on one core of the job's 5 h 40 min.
+  - Unlike the phone: its reference is filled out from the one before and lies by its own P; it uses a fix only when two in a row are alike; it asks nothing with no corner under 200 ft walked, and holds that by GPS where it has it. All the same for both
+    ways; so C's first tenths and its wrong fixes are harder on both than what a walker meets.
+  - S4 takes only the turn, shift and size of a stretch into the maps, not its height. The height counts there by what it does to the match, and in the reference a walk's end adds to.
+  - TOLD BESIDE, IN NO WORD (E): the same stretches held by corners marked 20 ft off. The gates of a HELD stretch (12% and 5%) never told a wrong place from a right one on flat ground; on made-up slopes the wrong height had been refusing some by accident
+    (19 of 53 taken as it was, 32 with the mend; on level yards 27 of 29 either way). What stands against a wrong corner is the corners agreeing (goodPart), not these gates. If E shows it on real walks, the cure is to ask a held stretch what both looked at (spokenFor), a step of its own.
+  - `together=` reads the second lot's run first; the other order, two runs of different code, or a walk twice is VOID.
+THE MEND ATTACKED ON MADE-UP YARDS BEFORE ANY RUN (six kinds, some 80 of them): off, the same to the byte in 72 asks; on, not one right placing lost, on the sloped ones right 21 -> 49, 19 -> 48 and 18 -> 46 of 49 (held, by a corner, none); another yard with no corner taken 9 -> 11 of 53,
+one of them (stairs, all sharing one long wall) 1 -> 5 of 12; placeByShape's own bar let none through. Keeping the better of the two heights did no better. A reference changed in place after a first match would be read with its old ground: nothing does that today.
+#### (4) WHAT FOLLOWS WHEN IT GOES LIVE
+The witness of 6.91 uses the same function, so its word is of the old one. ITS TWO RUNS ARE MADE AGAIN WITH THE MEND, WHOLE, NULLS TOO, BY ITS OWN BARS (6.91 (5), none moved), before any replay is opened: a wrong place gets a right height as well now, and may read better for it.
+If a row fails there, the arm SHAPE is asked with the height as it was (TUNE_OLD=nearheight) and this is said beside it. The laid maps do not move: a walk laid before starts where it was laid.
+SPECULATION: on the second lot, steep and wooded, this may be a part of why the phone's fix on the earlier walks came late or not at all, and of the owner's "shape matching between walks... is weaker than it could be" (2026-12-25). B and C will say.

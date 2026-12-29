@@ -104,6 +104,7 @@
 #                         hidden from the other places; of a walk placed in two stretches or more, each stretch moved alone, 24 ways; strangers= at their best place here, whole and in pieces of 300 ft. told=yes: neither of these, and in no word (ask= may be left out: all of walks that run placed). A placing that is not there, or
 #                         a walk that graph did not lay, ends it red. Kept as shape-witness-<run>.json (counts, shares, feet). Its self-test's quick part runs first, under a minute; selftest=long: all of it, some ten minutes more
 #   tune-measure.sh bears why=yes graph=<lay run> [placed=<run of later> way=<with-bent | none-bent> ask=<walk>[+<walk>..]: those walks where their photos put them against where the graph has them]    where the walks lie, do they see the same things: every stretch against every other walk (stretch-why.mjs; causes only, in no rule)
+#   tune-measure.sh bears why=height graph=<lay run> strangers=<walks of another lot> | why=height together=<second lot's run>+<first lot's>    the height a place is tried at, as it was and by the ground there (near-height.mjs; docs/TWIN-TUNING.md 6.93)
 #   tune-measure.sh bears together=<run>+<run>    the one word of the rule from the first lot's run and the second's
 #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
 #   tune-measure.sh replays step=cameras | step=a clean=<run> [finished=yes|no] [second=yes] [beside=<depth run>] | step=judge later=<run> tie=<run> [arm=shape] | step=vp graph=<run> tie=<run>    THE TWO VIDEO CAPTURES REPLAYED THROUGH THE APP, READ BY
@@ -269,6 +270,16 @@ if [ "$WHAT" = later ] || [ "$WHAT" = match ]; then
 fi
 if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos placed (shape-witness.mjs; docs/TWIN-TUNING.md 6.91)? A print: nothing is placed
   PL=""; GR=""; WAY=""; ASK=""
+  if [ "${1:-}" = why=height ]; then      # the height a place is tried at, as it was and by the ground there (near-height.mjs; the rule: docs/TWIN-TUNING.md 6.93)
+    shift; FAR=""; TOG=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; strangers=*) FAR="${w#*=}"; FAR="${FAR//+/,}" ;; together=*) TOG="${w#*=}" ;; *) echo "bears why=height: not a word it knows: $w"; exit 1 ;; esac; done
+    if [ -n "$TOG" ]; then [[ "$TOG" =~ ^[a-z0-9]{1,20}\+[a-z0-9]{1,20}$ ]] || { echo "together=<second lot's run>+<first lot's>"; exit 1; }; KS=(); for k in ${TOG//+/ }; do node scan/tools/tune-r2.mjs get got "near-height-$k.json" > /dev/null || { echo "VOID: nothing kept of $k"; exit 1; }; KS+=("got/near-height-$k.json"); done; node scan/tools/near-height.mjs --read "${KS[@]}"; exit; fi
+    [[ -n "${ASKED:-}" && "$GR" =~ ^[a-z0-9]{1,20}$ && "$FAR" =~ ^[0-9]+[0-9,]*$ ]] || { echo "walks: the lot's; why=height graph=<lay run> strangers=<walks of another lot>"; exit 1; }
+    for W in ${FAR//,/ }; do [[ ",$WALKS," != *",$W,"* ]] || { echo "VOID: $W, named as another lot's, is among the lot's own: nothing run."; exit 1; }; done; node scan/tools/near-height.mjs --selftest || exit 1; mkdir far
+    for W in ${WALKS//,/ } ${FAR//,/ }; do IN=.; [[ ",$FAR," != *",$W,"* ]] || IN=far; node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null && ls got-raw/raw-$W.tar.* > /dev/null 2>&1 || { echo "VOID: walk $W could not be had: nothing run."; exit 1; }; cat got-raw/raw-$W.tar.* | tar -xf - -C "$IN" || exit 1; rm -rf got-raw "$IN/raw-$W/onref.json"; done
+    bash scan/tools/tune-graph-in.sh "$GR" . || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }
+    IN=(); for W in ${WALKS//,/ }; do if [ -s "raw-$W/onref.json" ]; then IN+=("raw-$W"); else echo "  $W: the graph $GR did not lay it: passed over."; fi; done; echo "=============================================================="
+    node --max-old-space-size=6000 scan/tools/near-height.mjs "near-height-$RUN.json" "${IN[@]}" --far far/raw-* --on "$GR" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; node scan/tools/tune-r2.mjs put "near-height-$RUN.json"; exit
+  fi
   if [ "${1:-}" = why=yes ]; then      # every stretch of every laid walk against every other walk (stretch-why.mjs): a reading for causes, in no rule
     shift; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; placed=*) PL="${w#*=}" ;; way=with-bent|way=none-bent) WAY="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; *) echo "bears why=yes: not a word it knows: $w"; exit 1 ;; esac; done
     [[ -n "${ASKED:-}" && "$GR" =~ ^[a-z0-9]{1,20}$ && "$PL" =~ ^[a-z0-9]{0,20}$ && "$ASK" =~ ^[0-9,]*$ && ( ( -z "$PL" && -z "$WAY$ASK" ) || ( -n "$PL" && -n "$WAY" && -n "$ASK" ) ) ]] || { echo "walks: the lot's; why=yes graph=<lay run> [placed=<run of later> way=<with-bent | none-bent> ask=<walks>]"; exit 1; }

@@ -315,6 +315,19 @@ function lookups(points3) {
 }
 
 /* ------------------------------------------------------------- the fix */
+/* THE HEIGHT A PLACE IS TRIED AT (word nearheight, 2026-12-29; docs/TWIN-TUNING.md 6.93). A match is looked for on the level and then made good in 3D from a
+   first height: the middle of ALL the reference's ground less the middle of the walk's. On a lot that slopes that is wrong by as much as the ground under this
+   stretch lies over or under the yard's middle, and the refining sees 5 ft at most: real stretches stood in the right place 3 to 8 ft too high or too low.
+   true: the first height is the reference's own ground where this place puts the walk's, square metre by square metre (NEAR_LEAST of the walk's ground points
+   on ground the reference has; fewer, and it is as before). The way back: false, and a scan deploy. */
+export const NEAR_HEIGHT = false, NEAR_LEAST = 30;
+const nearHeight = () => { const e = globalThis.process?.env, has = (k) => (e?.[k] || '').split(/[, ]+/).includes('nearheight'); return !has('TUNE_OLD') && (NEAR_HEIGHT || has('TUNE_NEW')); };
+const floors = new WeakMap();      // (of a reference's ground, once: a walk is matched to one reference many times)
+function floorOf(g) {
+  let F = floors.get(g); if (F) return F; const by = new Map();
+  for (let i = 0; i + 2 < g.length; i += 3) { const k = `${Math.floor(g[i])},${Math.floor(g[i + 1])}`; let l = by.get(k); if (!l) by.set(k, (l = [])); l.push(g[i + 2]); }
+  F = new Map(); for (const [k, l] of by) F.set(k, median(l)); floors.set(g, F); return F;
+}
 /* A CORNER THAT IS WRONG MUST NOT HIDE THE YARD (2026-12-25; docs/LIDAR-GATES.md row 19). With a marked corner as the pin the search is only a circle round
    the lidar's place for it: a corner marked 20 ft off, or one the lidar has wrong, and the walk was "nowhere on the earlier walk" for good. true: when the
    circle gives no fix, one more look without the corner, by the whole yard, at the gates of a walk with no corner AND spoken for where both looked
@@ -470,9 +483,11 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
     });
     return { all: n / all.length, stand: ns ? nst / ns : 0 };
   };
+  // (nearheight: where this place puts the walk's ground, how far the reference's lies over it)
+  const some = nearHeight() ? thinTo(ground, 2500) : null, startOf = (T) => { if (!some) return tz0; const F = floorOf(ref.ground), d = []; for (const p of some) { const [e, nn] = place(T, p[0], p[1]), z = F.get(`${Math.floor(e)},${Math.floor(nn)}`); if (z != null) d.push(z - p[2]); } return d.length < NEAR_LEAST ? tz0 : median(d); };
   const results = [];
   for (const k of picked) {
-    let T = { theta: k.th, tx: k.tx, ty: k.ty, s: 1 }, tz = tz0;
+    let T = { theta: k.th, tx: k.tx, ty: k.ty, s: 1 }, tz = startOf(T);
     for (const d of [1.5, 1.5, 0.8, 0.8, 0.5, 0.5, 0.4, 0.3, 0.3]) {
       const a = [], b = [], dz = [], h = H(d);
       for (const p of src) {
