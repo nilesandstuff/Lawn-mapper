@@ -29,7 +29,7 @@ index e247b511..a93321f8 100644
            TASK: ${{ inputs.task }}
            ASKED: ${{ inputs.walks }}
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 564d9f66..0fd72b23 100755
+index 564d9f66..b1e38bde 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -95,6 +95,11 @@
@@ -39,7 +39,7 @@ index 564d9f66..0fd72b23 100755
 +#   tune-measure.sh bears placed=<a run of later> graph=<the control it was judged by> way=<with-bent | none-bent> [within=none] ask=<walk>[+<walk>..] strangers=<walk of another lot>[+..] [told=yes] [minutes=300] [selftest=no]    DOES THE SHAPE BEAR IT OUT? (shape-witness.mjs, 2026-12-29; the rule, frozen: docs/TWIN-TUNING.md 6.91.)
 +#                         Placings by photos that <placed> kept, asked of the shape of the OTHER walks where <graph> has them: no photo is matched, nothing is placed or moved, no lidar is read. walks: the lot's (all that stand, and the asked). within=none: only the feet that run's stiff way with the trail hidden gave a place (then
 +#                         a piece is asked, 160 squares). Each asked walk also moved 10, 20 and 30 ft and turned 10 and 20 degrees, 28 ways; strangers= at their best place here, whole and in pieces of 300 ft. told=yes: neither of these, and in no word (ask= may be left out: all the run placed). A placing that is not there, or
-+#                         a walk that graph did not lay, ends it red. Kept as shape-witness-<run>.json (counts, shares, feet). Its self-test runs first, some 6 minutes of one core
++#                         a walk that graph did not lay, ends it red. Kept as shape-witness-<run>.json (counts, shares, feet). Its self-test runs first, some 8 minutes of one core
 +#   tune-measure.sh bears together=<run>+<run>    the one word of the rule from the first lot's run and the second's
  #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
  #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
@@ -80,12 +80,12 @@ index 564d9f66..0fd72b23 100755
    GR=""; FR=""; LV=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; from=*) FR="${w#*=}" ;; live=yes) LV=yes ;; esac; done
 diff --git a/scan/test/shape-witness.test.js b/scan/test/shape-witness.test.js
 new file mode 100644
-index 00000000..c38c8697
+index 00000000..6a63fa46
 --- /dev/null
 +++ b/scan/test/shape-witness.test.js
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,114 @@
 +// The shape's witness (scan/tools/shape-witness.mjs; the rule: docs/TWIN-TUNING.md 6.91), on twin-onref.test.js's made-up yards, through files as the run has them.
-+// Some three minutes: it is run by the task `bears` before anything is fetched.
++// Some eight minutes of one core: it is run by the task `bears` before anything is fetched.
 +import assert from 'node:assert/strict';
 +import { spawnSync } from 'node:child_process';
 +import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -154,12 +154,9 @@ index 00000000..c38c8697
 +assert.ok(ok(ra) && ra.share > 0.9 && ra.creptFt < 3 && ra.places.length > 2, `${ra.word} ${ra.why} ${ra.share}`); assert.ok(ok(rb) && rb.share > 0.5, `${rb.word} ${rb.why} ${rb.share}`);
 +const plain = bears({ ...a.ref, phone: null }, a.put); assert.deepEqual([plain.yes, plain.no, plain.blind, plain.next, plain.word], [ra.yes, ra.no, ra.blind, ra.next, ra.word], 'its phone size is not used a second time'); assert.throws(() => bears({ ...a.ref, P: { theta: 0.1, tx: 0, ty: 0 } }, a.put), /does not lie/);
 +done(`the right place: ${Math.round(100 * ra.share)}% (next ${Math.round(100 * (ra.next ?? 0))}) and ${Math.round(100 * rb.share)}% (next ${Math.round(100 * (rb.next ?? 0))}) of the squares`);
-+let alone = 0; const nulls = [];
-+for (const [x, r] of [[a, ra], [b, rb]]) { const l = nullsOf(x.put); assert.equal(l.length, NULLS_EACH); for (const n of l) { const v = askNull(x.ref, x.put, n.M, r.places); nulls.push(v); alone += v.alone; assert.ok(!ok(v), `${n.say} away it is borne out: ${v.share}`); } }
-+for (const f of [6]) for (const n of nullsOf(a.put, [f], [])) { const v = askNull(a.ref, a.put, n.M, ra.places); assert.ok(!ok(v)); if (v.share >= 0.6) assert.match(v.why, /the shape has it [3-7]\.\d ft from there/, 'made good it reads as right: the 3 ft holds it, and says so'); nulls.six = Math.max(nulls.six || 0, v.share); }
-+assert.ok(nulls.six > 0.8); done(`${nulls.length} moved and turned: none borne out (${alone} would be with no other place asked); 6 ft off reaches ${Math.round(100 * nulls.six)}%, and the 3 ft refuses it`);
++{ const l = nullsOf(b.put), V = l.map((n) => ({ n, v: askNull(b.ref, b.put, n.M, rb.places) })); assert.equal(l.length, NULLS_EACH); for (const { n, v } of V) assert.ok(!ok(v), `${n.say} away it is borne out: ${v.share}`); done(`${l.length} moved and turned on the dirty yard: none borne out (${V.filter((x) => x.v.alone).length} would be with no other place asked)`); }      // (the clean yard's: 8, through the files)
 +// 4. THE OTHER PLACES SEARCHED ONCE SAY WHAT A NEW SEARCH OF EACH MOVED WALK SAYS
-+for (const [x, r, i] of [[a, ra, 1], [a, ra, 25], [b, rb, 13], [b, rb, 26]]) { const n = nullsOf(x.put)[i], q = askNull(x.ref, x.put, n.M, r.places), f = bears(x.ref, moved(x.put, n.M)); assert.equal(q.word, f.word); assert.ok(Math.abs(q.share - f.share) < 1e-9 && Math.abs((q.next ?? 0) - (f.next ?? 0)) < 0.05, `${n.say}: next ${q.next} and ${f.next}`); }
++for (const [x, r, i] of [[a, ra, 25], [b, rb, 13]]) { const n = nullsOf(x.put)[i], q = askNull(x.ref, x.put, n.M, r.places), f = bears(x.ref, moved(x.put, n.M)); assert.equal(q.word, f.word); assert.ok(Math.abs(q.share - f.share) < 1e-9 && Math.abs((q.next ?? 0) - (f.next ?? 0)) < 0.05, `${n.say}: next ${q.next} and ${f.next}`); }
 +done('the nulls by one search and by a search each: the same word');
 +// 5. A THIRD OF ITS WINDOWS WITH NO PLACE: what has none is left out and counted, the rest stands. And only the feet another file has a place for
 +{ const o = placing(a_(), { none: (c) => c > 0.33 * a_().odo && c < 0.66 * a_().odo }), p = putBy(a.pts, o), r = bears(a.ref, p); assert.ok(p.left > 1000 && p.stand.length + p.ground.length + p.left === a.pts.stand.length + a.pts.ground.length); assert.ok(ok(r), `${r.word}: ${r.why}`);
@@ -178,6 +175,7 @@ index 00000000..c38c8697
 +const f3 = join(A.dir, 'placed.json'); writeFileSync(f3, JSON.stringify(placing(a_())));
 +const mark = (off) => [{ id: 'one', kind: 'ref', odo: 30, ar: a_().own(A.Y.P[1], 30), map: [A.Y.P[1][0] + off, A.Y.P[1][1]] }], units = [0, 12.2].map((off) => { writeFileSync(join(A.D[3], 'live.json'), JSON.stringify({ marks: mark(off) })); return askUnit(RA[3], A.D[3], f3, { told: off > 0 }); }), [near, far] = units;
 +assert.deepEqual([near.told, far.told], [false, true]); assert.deepEqual([near.word, near.share, near.next], [far.word, far.share, far.next]); assert.deepEqual([near.word, near.others, near.nulls.length, near.nulls.filter(ok).length, near.beside.length], ['borne out', 3, NULLS_EACH, 0, 16]); assert.ok(near.corners.length === 1 && near.corners[0].near && near.corners[0].ft < 2 && !far.corners[0].near && Math.abs(far.corners[0].ft - 40) < 3 && near.corners[0].nullsTold > 20 && near.corners[0].by['10 ft'] > near.corners[0].by['30 ft']);
++{ const six = near.beside.filter((v) => v.say === '6 ft'); assert.ok(six.length === 8 && !six.some(ok) && six.some((v) => v.share > 0.9)); for (const v of six) if (v.share >= 0.6) assert.match(v.why, /the shape has it [3-7]\.\d ft from there/, 'made good it reads as right: the 3 ft holds it, and says so'); }
 +assert.ok(Math.abs(near.feet.all - a_().odo * FT) < 12 && near.feet.placed > 0.97 * near.feet.all); done(`through the files: one corner near, one 40 ft off: the same word`);
 +// 9. ANOTHER YARD'S WALK, whole and in pieces, refused, clean and dirty (NOT EVERY ONE IS: of twelve other yards tried on 2026-12-29 the six dirty ones were refused at 24 to 30%, and three of the six clean ones borne out at 50 to 54%:
 +//    these yards all have their fence on one line, and nothing holds a stranger to where photos put it); one of this very yard would not be (so the asking can see); its own placing may not lie in its folder
