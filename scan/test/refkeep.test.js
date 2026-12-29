@@ -293,3 +293,16 @@ console.log('refkeep (every walk counted): ok');
   const off = yard(1.3), far = { stand: off.stand.map((p) => [p[0] + 200, p[1], p[2]]), ground: off.ground.map((p) => [p[0] + 200, p[1], p[2]]) }, u = updateRef(one, far, { F: I, at: 3 }); let top = -9; for (let i = 0; i < u.ref.ground.length; i += 3) if (u.ref.ground[i] > 100) top = Math.max(top, u.ref.ground[i + 2] + 0.1 * (u.ref.ground[i] - 200));
   assert.ok(Math.abs(top - 1.3) < 0.01, 'no ground in common: as it was walked');
   console.log('refkeep: a walk added whole takes the shape\'s height ok'); }
+/* The height a stretch is tried at (word nearstretch; docs/TWIN-TUNING.md 6.93 (7)): a hillside falling 1 in 5, walked along: every stretch at its true height; and the whole-walk fix does not know the word */
+{ const { placeOnShape } = await import('../lib/refkeep.js'), { shapeFix } = await import('../lib/walkref.js'); let s = 11; const r = () => ((s = (s * 48271) % 2147483647) / 2147483647), st = [], gr = [];
+  for (let i = 0; i < 60; i++) { const x = r() * 60, y = r() * 20, h = 0.5 + r() * 2; for (let k = 0; k < 90; k++) { const a = x + r() * 1.5; st.push([a, y + r() * 0.4, -0.2 * a + 0.3 + r() * h]); } }
+  for (let i = 0; i < 9000; i++) { const x = r() * 60; gr.push([x, r() * 20, -0.2 * x]); }
+  const ref = { stand: Float32Array.from(st.flat()), ground: Float32Array.from(gr.flat()), P: { theta: 0, tx: 0, ty: 0 } }, own = (l) => l.map((p) => [p[0], p[1], p[2] - 2, p[0]]), W = { stand: own(st), ground: own(gr) }, was = { ...process.env };
+  const as = (now, old, f) => { process.env.TUNE_NEW = now; process.env.TUNE_OLD = old; try { return f(); } finally { for (const k of ['TUNE_NEW', 'TUNE_OLD']) if (was[k] == null) delete process.env[k]; else process.env[k] = was[k]; } };
+  const lay = () => placeOnShape(ref, W, [], [], { T0: { theta: 0, tx: 0, ty: 0, s: 1 } }).windows, off = (l) => l.filter((w) => !w.T || Math.abs(w.f.tz - 2) > 0.15).length;
+  const now = as('nearstretch', '', lay), old = as('', 'nearstretch', lay), all = as('nearheight', '', lay);
+  assert.equal(off(now), 0, 'every stretch at its height'); assert.ok(off(old) > 0, 'and as it was not (else this test says nothing)'); assert.equal(off(as('nearstretch', 'nearheight', lay)), off(old), 'the old word turns both back');
+  const bare = (l) => l.map((w) => [w.T, w.f.tz, w.f.landed]); assert.deepEqual(bare(now), bare(all), 'a stretch is matched the same by either word');
+  const foot = { stand: W.stand.filter((p) => p[0] > 38), ground: W.ground.filter((p) => p[0] > 38) }, one = () => { const { ms: _, ...f } = shapeFix(ref, foot, { prior: { T: { theta: 0, tx: 0, ty: 0, s: 1 }, searchM: 1, searchDeg: 2 }, step: 1, lead: 0, gate: 0.12, standGate: 0.05, margin: 5 }); return f; };
+  assert.deepEqual(as('nearstretch', '', one), as('', 'nearheight', one), 'any other match is as before');
+  console.log(`refkeep: the height a stretch is tried at ok (${now.length} stretches right, ${off(old)} of them not as it was)`); }

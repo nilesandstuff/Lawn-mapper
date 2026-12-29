@@ -321,7 +321,10 @@ function lookups(points3) {
    true: the first height is the reference's own ground where this place puts the walk's, square metre by square metre (NEAR_LEAST of the walk's ground points
    on ground the reference has; fewer, and it is as before). The way back: false, and a scan deploy. */
 export const NEAR_HEIGHT = false, NEAR_LEAST = 30;
-const nearHeight = () => { const e = globalThis.process?.env, has = (k) => (e?.[k] || '').split(/[, ]+/).includes('nearheight'); return !has('TUNE_OLD') && (NEAR_HEIGHT || has('TUNE_NEW')); };
+/* THE SAME FOR A STRETCH ALONE (word nearstretch; 6.93 (7)): only where refkeep.js placeOnShape puts a walk on the shape a stretch at a time. A whole walk's ground has about
+   the yard's own middle and was never wrong in height; a stretch's has not. The way back: false, and a scan deploy. */
+export const NEAR_STRETCH = false;
+const nearHeight = (stretch) => { const e = globalThis.process?.env, has = (k, w) => (e?.[k] || '').split(/[, ]+/).includes(w); return !has('TUNE_OLD', 'nearheight') && (NEAR_HEIGHT || has('TUNE_NEW', 'nearheight') || (stretch && !has('TUNE_OLD', 'nearstretch') && (NEAR_STRETCH || has('TUNE_NEW', 'nearstretch')))); };
 const floors = new WeakMap();      // (of a reference's ground, once: a walk is matched to one reference many times)
 /** How far these ground points ([x, y, z] flat, in the reference's frame) must rise to lie on the reference's ground: the middle over the square metres both have; null: fewer than NEAR_LEAST */
 export function riseOnto(refGround, ground) { const F = floorOf(refGround), d = []; for (let i = 0; i + 2 < ground.length; i += 3) { const z = F.get(`${Math.floor(ground[i])},${Math.floor(ground[i + 1])}`); if (z != null) d.push(z - ground[i + 2]); } return d.length < NEAR_LEAST ? null : median(d); }
@@ -357,7 +360,7 @@ function byShapeAlone(ref, walk, opts) {
    `prior` { T, searchM, searchDeg } (walkfix.js walkPrior: where GPS or Street View has the phone's trail) keeps the
    search to turns within searchDeg of it and to placements that put the walk's middle within searchM of where the
    prior does. Without it the search is the whole reference, as before. */
-export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, margin = MARGIN, gate = GATE, standGate = STAND_GATE, minStand = MIN_STAND, prior = null, lead = LEAD, scale = null, rivals = false, secondLook = PIN_SECOND_LOOK } = {}) {
+export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, margin = MARGIN, gate = GATE, standGate = STAND_GATE, minStand = MIN_STAND, prior = null, lead = LEAD, scale = null, rivals = false, secondLook = PIN_SECOND_LOOK, stretch = false } = {}) {
   const t0 = Date.now();
   /* THE WALK IN THE REFERENCE'S METRES (2026-11-22, run 491). The reference lies in the map's metres; the phone's
      are shorter (5-7% at the owner's lot, steady: docs/SCAN-PLAN.md 50). Matched as walked, a whole walk landed
@@ -486,7 +489,7 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
     return { all: n / all.length, stand: ns ? nst / ns : 0 };
   };
   // (nearheight: where this place puts the walk's ground, how far the reference's lies over it)
-  const some = nearHeight() ? thinTo(ground, 2500) : null, startOf = (T) => { if (!some) return tz0; const F = floorOf(ref.ground), d = []; for (const p of some) { const [e, nn] = place(T, p[0], p[1]), z = F.get(`${Math.floor(e)},${Math.floor(nn)}`); if (z != null) d.push(z - p[2]); } return d.length < NEAR_LEAST ? tz0 : median(d); };
+  const some = nearHeight(stretch) ? thinTo(ground, 2500) : null, startOf = (T) => { if (!some) return tz0; const F = floorOf(ref.ground), d = []; for (const p of some) { const [e, nn] = place(T, p[0], p[1]), z = F.get(`${Math.floor(e)},${Math.floor(nn)}`); if (z != null) d.push(z - p[2]); } return d.length < NEAR_LEAST ? tz0 : median(d); };
   const results = [];
   for (const k of picked) {
     let T = { theta: k.th, tx: k.tx, ty: k.ty, s: 1 }, tz = startOf(T);

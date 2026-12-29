@@ -519,7 +519,7 @@ export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null
        never saw, so less of it lands; and inside a 1 m, 2 degree bound the rival places the lead rule guards against
        are not there. So held: turns a degree apart, within 2 degrees; a lower landed share; no lead asked. */
     const held = prior ? { prior: { ...prior, searchDeg: 2 }, step: 1, lead: 0, gate: HELD_GATE, standGate: HELD_STAND_GATE } : {};
-    const f = shapeFix(ref, w.part, held);
+    const f = shapeFix(ref, w.part, { ...held, stretch: true });
     w.how = how; w.f = f;
     if (f.ok) { w.T = f.T; last = w; }
     // a corner marked in this stretch, under its fit: how far from its place (judged in the map's frame)
