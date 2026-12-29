@@ -3784,3 +3784,32 @@ THE EYE'S HEIGHTS ((4)) ARE FIXED: two read the 30 stretches apart, within 1 ft 
   - The word goes by the sign: a wall held too far IN is NO FAULT by the text, and that it is held in is said.
   - The twin's faces the tool counts are to be laid beside 6.16's 214 ft of 20 faces before the word is read.
   - Its word is of the map with all six walks (made=nv1 graph=ln1), the one nearest to what is live; the five walks' (made=v12 graph=g9a) is told beside it.
+
+#### (12) THE RESULT (2026-12-29; S12 undersides pcn 52465761218, pc2, pc1, pc3; ccn, cc2, cc1, cc3; edges ht6, ht5; all by commit 0c8e85c7, nothing tuned between)
+**THE WORD OF 6.89: BETWEEN. IT GOES NOWHERE.** Six rows of the three together GO, the seventh is BETWEEN, and (5) lets nothing between go on. No bar was moved. Each kept run came out again place for place.
+| row | new walk | second lot, five | first lot | together |
+|---|---|---|---|---|
+| 1. at stake that could be told | 31 of 99 | 14 of 35 | 26 of 52 | 71 of 186 GO |
+| 2. new ft told (with a known line close by) | 16 (3) | 5 (2) | 14 (2) | 35 (7) GO |
+| 3. bare face told, of those that could be | 0 of 52 | 0 of 12 | 0 of 44 | 0 of 108 GO |
+| 4. another photo's distances | 3 of 28 | 0 of 31 | 4 of 37 | 7 of 96 GO |
+| 5. known level edges told | 12 of 30 | 12 of 18 | 16 of 29 | 40 of 77 GO |
+| 6. off edges no depth of these photos made, high, in | 3 / 6 | 4 / 5 | 10 / 13 | 5 / 11 GO |
+| 7. new ft within 1 ft of the height by eye | 0 of 11 STOP | 5 of 5 | 6 of 7 | 11 of 23 BETWEEN |
+HARD:
+  - THE DEPTH IS THERE AT MORE OF THESE FEET THAN WAS FEARED (71 of 186), and it does not make edges up: none on 108 ft of bare face.
+  - IT IS NO CURE FOR "BUILDING" RUNNING ON OVER THE EDGE: of the 56 ft so named (19) it told 20, and only 8 of these within 1 ft of the eye's height.
+  - ROW 7, WHERE IT FAILED: a1 3 ft (1.1 ft low), a2 1 ft (1.8 low), a10 4 ft (1.2 to 1.5 low), a5 3 ft: there it told an edge 24 ft up, the higher gable's and not the low roof's, 8 ft off. So one stretch is another roof's edge and three are a foot and a bit low. Without the stretches the eye called poor: 8 of 20.
+  - THE FIRST LOT'S NULL gives 4 ft beside the 14 new ones: weaker there than the row for the three says.
+  - What stops it at stake: too few photos with a wall under the edge (51 ft) and with a band (28), and 9 ft with no photo with depth.
+NOT KNOWN: which is right at a1, a2, a10, the eye on the rungs or the depth. The rungs stand on a wall held 0 to 1.7 ft off, the band's middle is told and not its top ((2): 4 to 7 in low by itself), and known edges say 3 to 6 in on the same walk. The photos are gone; it is not looked into further.
+WHAT BECOMES OF IT: the tool stays, unchanged. It MAY be asked, by the same commit's numbers, of the next walk nobody has looked at, for it costs nothing; its word then is that walk's alone, and a GO there would still be shown to the owner first.
+
+**THE COUNT ((8)): DOES NOT PASS** (19 of the 30 ft, 24 asked; 0 of the 93 others; moved lines 0). The count stays. What STEP 1 told is the better half (HARD): ALL 30 FT of LINE THERE ALREADY fail for one reason, the held wall stands BEFORE the line; 24 of them within 4 ft. And of the 201 ft that have an edge today 18 have it from a line that does not face that wall and 7 from one over a foot under its top.
+
+**THE HELD WALLS ((9)): TOO FAR OUT on the second lot**, six walks: +11.4 in in the middle (+2.7 / +14.6; 65 ft, 11 faces; each face once +6.6). The check moved by 11.9 in; the twin's faces are 6.16's 214 ft of 20. Five walks: +7.8 in, BETWEEN.
+  - By what holds them: the map's squares +11.6 in (42 ft), both +14.1 (14 ft), ARCore's planes alone +2.3 (9 ft, 2 faces: too few to say a thing by).
+  - BY THE WALKS' OWN DEPTH, no twin in it: the wall's cells lie behind the held line by 7 in in the middle on the second lot and 11 on the first; at the feet at stake 16 to 17.
+  - So two measures that share nothing say the same of the second lot, and the second says it of the first, where there is no twin.
+AGAINST: only 65 of 288 ft of held line have a twin's wall by them; rails and fences are in it; glass reads too deep.
+WHAT FOLLOWS: 6.33 knew the drawing ends a foot out, by the lidar's shapes and what is filled between, and tried to thin ALL walls: that cost true wall. Not tried: the wall set where the walks' own depth has seen its FACE, wall by wall, and left alone where they have not. That is asked next (6.90). It would mend the map itself, and with it the ground under 30 ft of edges that are found and not counted.
