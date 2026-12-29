@@ -8,10 +8,12 @@
  *           with a walk its marker (auto/<map>.json in the twin bucket) does not name is due. Its line in the plan:
  *           the new walks and the ones the marker names, newest first, six at the most.
  *   done    the marker written, after the workflow pooled those walks' plants and ground and kept them with the map.
+ *   hand    the walks somebody named, written as a plan of one map; a replay among them is left out, and said.
  *   adopt   a walk that names no map takes another walk's (the walk of 2026-11-24 22:04 began before the page had
  *           its map); its meta.json as it was is kept beside it as meta-before.json.
  *
  *   node scan/tools/after-walk.mjs plan [out file]
+ *   node scan/tools/after-walk.mjs hand <walk,walk,...> [out file]
  *   node scan/tools/after-walk.mjs done <walk,walk,...|left,left,...> <the first walk's twin dir> [placed.txt]
  *   node scan/tools/after-walk.mjs adopt <walk> <walk whose map it takes>
  *
@@ -21,7 +23,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUCKET, API, account, list, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
-import { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf, settledOf, PLACE_RULE } from '../lib/afterplan.js';
+import { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf, settledOf, byHand, PLACE_RULE } from '../lib/afterplan.js';
 export { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf };
 
 const json = async (key) => { const b = await readObject(BUCKET, key).catch(() => null); if (!b) return null; try { return JSON.parse(Buffer.from(b).toString('utf8')); } catch { return null; } };
@@ -46,6 +48,15 @@ async function plan(outFile = 'after-plan.txt') {
   // a line a map: the pool, then | and the walks left out of it (the marker names them so they do not make it due again)
   writeFileSync(outFile, due.map(([pool, left]) => `${pool.join(',')}|${left.join(',')}`).join('\n') + (due.length ? '\n' : ''));
   console.log(`AFTER A WALK: ${walks.length} walk${walks.length === 1 ? '' : 's'} begun in the last ${RECENT_MS / 86400000} days; ${walks.filter((w) => !w.settled).length} still being sent, ${walks.filter((w) => !w.map).length} name no map; ${due.length} map${due.length === 1 ? '' : 's'} due${due.length ? `: ${due.map(([pool, left]) => `walks ${pool.join(', ')}${left.length ? ` (${left.length} older or placed worse left out)` : ''}`).join('; ')}` : ''}.`);
+}
+
+/** The walks named by hand: a replay is no more a walk of its map there than by itself (2026-12-29). One whose record cannot be read stops the run. */
+async function hand(lineArg, outFile = 'after-plan.txt') {
+  const asked = String(lineArg || '').split(',').filter(walkOk), metas = new Map();
+  for (const w of asked) metas.set(w, await jsonOrStop(`twins/${w}/meta.json`));
+  const { ids, replays } = byHand(asked, metas);
+  writeFileSync(outFile, ids.length ? `${ids.join(',')}\n` : '');
+  console.log(`AFTER A WALK: asked by hand for walks ${ids.join(', ') || 'none'}.${replays.length ? ` LEFT OUT, a replay of another walk: ${replays.join(', ')}.` : ''}`);
 }
 
 /** The marker: the walks pooled, the walks left out, and how each walk was placed (a file of "<walk> ref|own|none"
@@ -90,5 +101,5 @@ async function editsOf(dir, out) {
 
 if (process.argv[1] && process.argv[1].endsWith('after-walk.mjs')) {
   const [cmd, a, b, c] = process.argv.slice(2);
-  (cmd === 'plan' ? plan(a) : cmd === 'done' ? done(a, b, c) : cmd === 'edits' ? editsOf(a, b) : cmd === 'adopt' ? adopt(a, b) : Promise.reject(new Error('plan, done or adopt'))).catch((e) => { console.log(`After a walk: ${e.message}`); process.exit(1); });
+  (cmd === 'plan' ? plan(a) : cmd === 'hand' ? hand(a, b) : cmd === 'done' ? done(a, b, c) : cmd === 'edits' ? editsOf(a, b) : cmd === 'adopt' ? adopt(a, b) : Promise.reject(new Error('plan, done or adopt'))).catch((e) => { console.log(`After a walk: ${e.message}`); process.exit(1); });
 }

@@ -20,6 +20,12 @@ export function settledOf(now, lastKept, live) {
   return quiet > SETTLED_MS && (live?.ended === true || quiet > STALE_MS);
 }
 
+/** The walks named by hand to S4, less the replays (as planOf below leaves them out). metas: Map(walk -> its meta.json or null). -> { ids, replays } */
+export function byHand(ids, metas) {
+  const replays = ids.filter((id) => metas.get(id)?.replayOf);
+  return { ids: ids.filter((id) => !replays.includes(id)), replays };
+}
+
 /** The id prefixes (twins/<first digits>) that cover walk ids from lo to hi (ms). */
 export function prefixesOf(lo, hi, digits = 5) {
   const unit = 10 ** (13 - digits), out = [];

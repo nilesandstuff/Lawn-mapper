@@ -43,4 +43,10 @@ const r5 = await afterWalks({ TWIN: bucket, GH_DISPATCH_TOKEN: 't', GH_REPO: 'o/
 assert.equal(r5.due, 0); assert.equal(calls.length, 1);
 const r6 = await afterWalks({ TWIN: bucket, GH_DISPATCH_TOKEN: 't', GH_REPO: 'o/r' }, now + 6 * 3600e3, fetcher);
 assert.equal(r6.dispatched, true);
+// a replay is not a walk of its map (afterplan.js): settled and in no marker, it starts nothing, now or an hour on
+objs.set('twins/1795651200000/meta.json', { body: JSON.stringify({ map: 'M', replayOf: '1795500000000', kind: 'replay of a capture' }), uploaded: new Date(now - 3600e3) });
+objs.set('twins/1795651200000/live.json', { body: JSON.stringify({ ended: true }), uploaded: new Date(now - 3600e3) });
+objs.delete('twins/1795658400000/meta.json'); objs.delete('auto/_dispatch.json');
+const n7 = calls.length;
+for (const t of [now, now + 3600e3]) { const r7 = await afterWalks({ TWIN: bucket, GH_DISPATCH_TOKEN: 't', GH_REPO: 'o/r' }, t, fetcher); assert.equal(r7.walks, 1); assert.equal(r7.due, 0); assert.equal(calls.length, n7); }
 console.log('after (the site starts S3): ok');

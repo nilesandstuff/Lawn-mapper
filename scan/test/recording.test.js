@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { isAdmin } from '../src/index.js';
 import { recording, PIECE, keyOf } from '../src/recording.js';
+import { OF_CAPTURE, captureRow, notReady, runningLine, endLine } from '../lib/replay.js';
+import { newTwin, metaOf, KEY_EVERY, KEY_MAX_REPLAY } from '../lib/twin.js';
 
 const objs = new Map(), uploads = new Map();
 const R2 = {
@@ -70,5 +72,32 @@ assert.equal((await (await call(env('admin'), 'GET', '/api/scan/recording?walk=w
   assert.equal((await (await call(env('admin'), 'GET', '/api/scan/recording?walk=w1&file=thermal')).arrayBuffer()).byteLength, 1000, 'the other file beside it is not the recording');
   const s4 = await call(env('admin'), 'POST', '/api/scan/recording/start?walk=w4');
   assert.equal(s4.status, 200, 'another walk records as before');
+}
+// THE REPLAY OF A CAPTURE (lib/replay.js): what the list says, when it may start, what is said while it runs and after
+{
+  const cap = { captureOnly: true, seconds: 1201, app: { image: '1920x1080' } }, rec = { walk: '1', bytes: 5.405e9 };
+  const walks = [{ id: '1', summary: cap }];
+  assert.equal(captureRow(rec, cap, walks, true), 'video capture, 20 min, 5.4 GB, on this phone, not replayed yet');
+  assert.match(captureRow(rec, cap, walks, false), /NOT on this phone: 5\.4 GB are fetched first, over wifi/);
+  assert.ok(!/replayed/.test(captureRow(rec, cap, [], true)), 'nothing claimed when the list does not reach back to it');
+  const rep = (errors, leftFront = 0) => [...walks, { id: '2', summary: { replayOf: '1', errors, leftFront } }];
+  assert.match(captureRow(rec, cap, rep(['replay ended: FINISHED']), true), /replayed already, to its end$/);
+  assert.match(captureRow(rec, cap, rep(['replay ended: FINISHED'], 1), true), /cut short or left$/);
+  assert.match(captureRow(rec, cap, rep(['replay ended: IO_ERROR']), true), /cut short or left$/);
+  assert.equal(notReady({ summary: cap, map: 'M', openMap: 'M' }), null);
+  assert.match(notReady({ summary: null, map: 'M', openMap: 'M' }), /could not say how/);
+  assert.equal(notReady({ summary: null, none: true }), null, 'the site has no results of it: replayed as before');
+  assert.match(notReady({ summary: cap, map: null, openMap: 'N' }), /could not be read/);
+  assert.match(notReady({ summary: cap, map: 'M', openMap: 'N' }), /could not be opened/);
+  assert.equal(notReady({ summary: { app: null }, map: null }), null, 'an ordinary walk starts as before');
+  assert.match(runningLine(3.5 * 60e3, 1201), /: 3 of about 20 min\. Leave the phone plugged in/);
+  assert.deepEqual([endLine({ status: 'FINISHED' }, 0, true).warn, endLine({ status: null }, 0, true).warn, endLine({ status: 'FINISHED', left: 2 }, 0, true).warn], [false, true, true]);
+  assert.match(endLine({ status: 'FINISHED' }, 0, true).text, /Nothing more to do/);
+  assert.match(endLine({ status: 'FINISHED', lost: 3 }, 0, true).text, /3 of its parts could not be kept/);
+  assert.match(endLine({ status: 'FINISHED' }, 5500, true).text, /Keep this app open and in front: 5,500 parts still to hand over/);
+  // a capture of 24 minutes fits the pictures a replay keeps, at the most one a second; and the twin says what it is
+  assert.ok((24.5 * 60e3) / KEY_EVERY < KEY_MAX_REPLAY);
+  assert.equal(metaOf(newTwin({ walk: '2', replayOf: '1', kind: OF_CAPTURE })).kind, 'replay of a capture');
+  assert.ok(!('kind' in metaOf(newTwin({ walk: '2', replayOf: '1' }))) && !('kind' in metaOf(newTwin({ walk: '2' }))));
 }
 console.log('recording: ok');

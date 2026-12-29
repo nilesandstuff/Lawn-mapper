@@ -3959,3 +3959,130 @@ WHAT IT SAYS: where the depth tells a face it is good (3 in, but on two faces), 
 WHAT IT DOES NOT SAY: that a wall's own word beats one number for all. Rows 4 and 5 were never told.
 BY (5): the next walk is asked for it: each wall passed at 6 to 12 ft, twice, some minutes apart. The two capture replays may tell some of it; walls_why.py stays, unchanged, to be asked again when they or a new walk are in.
 NOT KNOWN: what "anything else" is; why the shape's line stands out where wall cells are near.
+
+### 6.92 The two December captures replayed as walks: does the replay hold, and what do two more walks add to the roof edges (written 2026-12-29 BEFORE EITHER IS REPLAYED; no tool of it is built, nothing live reads it)
+
+WHY. The missed roof edges have been asked of the same walks four times (6.80, 6.82, 6.85, 6.88) and 6.89 was the fifth. No more edge finders on the old walks. What is wanting is a walk nobody has read. Two lie ready: the full-resolution captures made for the twin, 1797627607573 (2026-12-18, 20.0 min; "capture 1") and 1797887116146 (2026-12-21, 24.1 min; "capture 2"). HARD: both recordings are in the private bucket (5,405 and 6,505 MB); both walks hold 0 photos and no points; nobody has replayed them. Played back on the phone, the app makes of each what it makes of any walk: pictures, raw depth, names, points, a path. Nobody walks. Neither had corners marked, so they are the owner's wish of 2026-12-25 too ("I've marked a lot of corners more often than I believe will be normal").
+AND THEIR REAL CAMERAS ARE KNOWN from the video's own solve (SCAN-PLAN 203-206, 212). No other AR walk has that.
+UNTIL A GO nothing live changes: afterplan.js goes past every replay ("w.replayOf"), and that line stays. Their ground stays out at any word (snow).
+
+#### (1) WHAT IS INDEPENDENT OF WHAT. This decides how every line below may be read
+| two things that agree | are they two witnesses? |
+|---|---|
+| a replay and one of the six walks (five of 2-9 December, and 1798409126535, "N", of 27 December) | YES. Another day, another path. "Two walks agree" may count them |
+| replay 1 and replay 2 | YES of a thing being there and of its shape by depth (three days apart, snow on both). NOT of its PLACE when both were placed by the video's cameras: capture 2 was solved INTO capture 1, so they share one frame's error |
+| a replay and the twin | NO: THE SAME FOOTAGE. It can judge the replay's DEPTH and PATH, for the video's solve made those another way. It can not say the walk covered a thing well, that a thing is there on another day, or how much snow lay. SAID EACH TIME a number of the twin's stands beside a replay's |
+| replay 2 and a part of the twin made of capture 1 alone | other footage, same solver, one frame: a witness of the thing, half a witness of its place |
+| two replays of one capture | NO: ONE WALK. The first is the one read. A second is made only if the first FAILS (3), and then takes its place, whatever it gives; which of two is read is never chosen after a look, an edge or a trunk was seen |
+| N and the five | as before (6.84) |
+SIZE IS NEVER PROVED: the video's unit came from the app's own path (P 203-205). The live path and the replay are both ARCore on one phone and one recording: that they agree is no second word either.
+THE REFERENCE CHECKS THE AR, NEVER THE OTHER WAY ROUND: nothing of a replay goes into the twin, its cameras or locked2.
+
+#### (2) WHAT THE OWNER DOES, AND WHAT MUST BE BUILT FIRST
+THE OWNER, on the phone, once each: "Replay a recorded walk", pick the capture of 18 December, then that of 21 December. The box for pictures 480 wide stays UNTICKED. The second lot's own map (the one the six walks are on) must be the one open; the page opens the recording's own map if it knows one. It plays in real time, 20 and 24 min, phone on the charger, screen left on. If the phone no longer has the recording it fetches 5.4 and 6.5 GB first (Wi-Fi). Nothing is marked. (Read in the code: scan/public/app.js pickReplay, startAR.)
+WHAT TO EXPECT (HARD, from the two replays there have been):
+  - A capture with nothing in it gave pictures and depth on replay: 1797555016434 -> 1797555252886, about a minute, 64 pictures, 4,829 points (P 202).
+  - An 11 min replay gave 557 pictures; 537 of 556 depth grids lay in their picture's own frame (P 196). At that rate about 1,000 and 1,200 pictures. The cap is 1,800 (twin.js KEY_MAX_REPLAY).
+  - A replay's path is NOT the capture's to the letter: the same two jumps at the same moments, 19 cm became 17 and 45 became 35 (P 202).
+TO BE BUILT, bench only (none of it is there today; found by reading):
+  1. scan-tune.yml `pack` fetches pictures and depth for one replay alone ($REPLAY, 1797457489763). It must do so for these two.
+  2. The yard labeller's names (.yk) are made by the map's update, which skips replays. They must be made on the bench, by the same model as the pack's. Without them 6.85 is silent on every picture of theirs.
+  3. tune_common.py REPLAY_OF: each new id -> its capture.
+  4. A small reader: the replay's keys -> the video's cameras by (3) 1 -> the map by the tie; and an onref.json for the bench of the kind the laying writes ("the walks together", windows with a doubt), for eaves.laid_at takes no other. Its name says what it is: `video-placed`. The laying, `lay start=live`, surfaces and the update must refuse a file of that name (a test).
+  5. PICTURES ARE SHRUNK, by area, to the width the six walks' pictures have, for the marks, the names and the picture lines. The full ones are kept beside. WHY: SIFT keeps the best 2,500 marks a photo (photo_ties.py) and a picture over twice as wide spends them on finer grain; the labeller was judged on the small ones. The full ones may be asked later by a rule of their own.
+THE ORDER: this text is committed; the owner may replay from then on; the tools are built on made-up files and committed BEFORE anything of a replay but its counts is read; then (3); then (4), and not before 6.91's print on the old walks has been read or given up; then (5). One commit for (3) to (5), nothing tuned between. The core session may see COUNTS of the replays (pictures, grids, minutes) before that and nothing else.
+
+#### (3) STEP A: DOES THE REPLAY HOLD?
+1. TIME. A key holds `ft`, ARCore's own time of its frame. WHETHER A REPLAY'S ft IS THE RECORDING'S CLOCK IS NOT KNOWN; the code does not say. So: one offset for the whole replay, found by laying path on path as video_ref.py does (to 0.04 s on made-up walks), on the first half and on the second half apart. They must agree to 0.1 s. If they do not, the replay's clock runs or halts: VOID until that is known. (The old replay of 1796674435810 stood 41.27 s off by a page's clock, P 199.)
+2. ITS CAMERA. A picture's true camera is the video's, taken between its two nearest frames when they are 0.5 s apart at most (the solve has 4 frames a second). In a hole of the solve: no yardstick, not asked.
+3. WHERE THE VIDEO IS A YARDSTICK. Capture 1: all but its 8 holes (4,658 of 4,803 frames have a camera, one piece). Capture 2: NOT from 6:00 to 15:00. HARD (P 212): half a minute at a time the app and the video part by up to 47 in at 6:30, 209 at 14:00 and 58 at 14:30 (9 to 33 between 9:30 and 12:30); from 7:30 no frame is tied to another pass; frames that agree with the locked twin fall to 0 to 26% of the told from 8 to 14 min. There the SOLVER is the likelier at fault, and its two holes (93 s from 8:15, 13 s from 14:36) were filled with the app's own motion, which would judge itself. So 9.0 of 24.1 min of capture 2 are NOT TOLD in every line below. FROM 15:00 TO 18:00 IT IS A WEAK ONE: the two part by 28 to 42 in, as much as the 3 ft it is to judge by, and which is off is not known. In (4) 3 those spots are printed apart: a GO must hold with them and without; a STOP that rests on them alone is BETWEEN. Most likely (INFERRED, for nothing there ties to another pass) that is also where the owner walked ground no other walk has: the newest looks are the ones that can least be judged.
+4. PATH, two numbers. (a) 15 s at a time, a turn and a shift each: the steadiness an edge needs. The live path of capture 1 read 1.8 / 3.7 / 6.4 in (50 / 80 / 95%); the old replay 3.6 / 7.9 at 50 / 80. (b) The whole path laid once: 8.0 / 13.3 / 24.3 in live, 22.5 / 47.3 / 121.8 in the old replay. (b) is printed and judges nothing, for a walk is laid in windows. Jumps over 6 in between two frames: counted.
+5. DEPTH, by tune_depth.py's way (6.14) with the video's cameras: raw cells, sure 0.3 or more. Its readings to hold it to, of the six walks: ground within 6 ft right on 77.5%, 3.4% grossly wrong; walls right on 41% at 6-13 ft, 26% at 13-30. SAME FOOTAGE: this speaks of depth, not of coverage. It is snow on both sides here, so it is fair for the depth of snow, and tells nothing of the ground under it.
+| each replay by itself | HOLDS | BETWEEN | FAILS |
+|---|---|---|---|
+| log says FINISHED; share of the recording's time with a path | 90% | 60 to 90% | under 60% |
+| pictures with raw depth in their own frame | 600 | 300 to 600 | under 300 (6.84's bar) |
+| of its grids, in their picture's frame (97% before) | 90% | 70 to 90% | under 70% |
+| path, 15 s at a time, in, 50 / 80% | 4 / 8 | to 8 / 16 | over either |
+| ground within 6 ft, right; grossly wrong | 65%; 8% at most | between the two | under 50%, or over 15% |
+| walls at 6-13 ft, right (NOT TOLD under 2,000 cells) | 30% | 20 to 30% | under 20% |
+THE WORD: the worst of its lines; NOT TOLD in the wall line alone does not lower it. HOLDS or BETWEEN: it is read on. FAILS: replayed ONCE more by the owner, before the look, the edges or anything else of the first is read; that one counts instead, and that it was the second go is said beside its word. Fails again: that capture is left, said so, and the other goes on alone.
+The numbers of this table are CHOSEN HERE, by the readings named; nothing was tried on a replay.
+
+#### (4) STEP B, FIRST: WHERE IT STANDS ON THE MAP
+THE PROOF THAT IS RESERVED. Each replay is a lost walk whose true place is known: the only two there are. photo_place.py's look is asked of each ONCE.
+1. THE LOOK: `later graph=ln1 new=bends`, SIFT alone, asked of the replay, the six standing where ln1 has them, neither replay standing for the other. ITS STREET VIEW TRAIL IS HIDDEN (the look's own arm "its trail hidden"). No number of 6.75 to 6.81 moves. ln1 has no place for it, so the tool says "asked, and not judged"; the new reader judges.
+2. TWO ARMS, both printed. PLAIN: the look as it is. SHAPE: with "the shape bears it out" as second witness for the guard that asks for a trail. With its trail hidden that guard meets it by design, as it met the four first-lot walks it refused (6.81). DOES A REPLAY HAVE A TRAIL OF ITS OWN? NOT KNOWN. The page takes no live GPS in a replay; but the look reads the Street View readings (live.json geoTrail), and the code keeps those in a replay too, if ARCore gives any from a recording. How many there are is counted, and if there are any the arm with the trail heard is told beside, in no word. The SHAPE arm is asked only if its own print on the old walks came out GO BEFORE these two were opened; and then it is the arm that counts. Else PLAIN counts, and SHAPE waits for another walk: a proof opened is a proof spent. SO THAT PRINT IS READ BEFORE THE REPLAYS ARE PUT TO THE LOOK, or given up for them.
+3. JUDGED by the video's cameras, brought to the map by the twin's tie (its doubt 1.5 in, 6.19; the twin's own bend under 5 in rms, 6.10), at spots 10 ft apart, where the video is a yardstick ((3) 3). NOTHING TAKEN OUT; the same with one turn and shift taken out is printed beside.
+| | GO | STOP | else |
+|---|---|---|---|
+| of its walking that could be judged, placed | half | | BETWEEN |
+| off, middle | 15 in | over 3 ft | BETWEEN |
+| within 3 ft | 95 in 100 | any 50 ft in a row over 3 ft, or 20 ft over 8 ft | BETWEEN |
+| what it says of its own doubt | holds its true 95 in 100 | | BETWEEN |
+| its size (against the app's own only: no proof) | within 2% | | BETWEEN |
+| the same look asked of the FIRST lot's walks | refused | placed, any of it | |
+   REFUSED WHOLE is no STOP: it is "not found", and reach is what is wanting, as on both lots. NOT TOLD: under 300 ft of walking judged. Half of ITS WALKING THAT COULD BE JUDGED is the bar; the share of all its walking is printed beside, for some of capture 2 can not be judged. For the look as a whole: GO wants both. One GO and the other not found: "GO, ON ONE OF TWO", which opens 4 and nothing more. ONE STOP IS A STOP. (The bars are 6.75's and 6.80 D's.)
+4. A GO here says the look may be put before the update's own road, `lay start=live new=join+photoplace` (LAY_DRY=1), which must then lay the replay with no walk of the six moved over 6 in. It does not switch it on.
+SPECULATION: snow against no snow is the hard part. 1,092 of 3,904 photos of the five no-snow walks (28%) found a camera among the captures' frames (6.11; its 1,219 of 4,461 has a replay of one of the five in it, the same footage twice), so the marks do carry over in part. Pair by pair by SIFT it was never tried (6.78). If SIFT finds nothing the same is asked with XFeat, printed beside, in no word: its licence is open.
+5. IF IT IS NOT FOUND, OR ONLY IN PART: THE PRINT PLACED BY THE VIDEO. Windows as the laying has them, each turned, shifted and raised as one by the video's cameras through the tie. What is borrowed is that and no more: the steadiness inside a window, the pointing, the depth, the names and the size stay the app's. A window the video is no yardstick for is NOT LAID.
+   ITS LINES ARE A BENCH PRINT. They never go to a map, a home, a record or the reference; they never bear out a line that goes there; the run's name begins with `vp`, and its file says so inside. The reason is the rule of 2026-12-17 read backwards: the live app will never have a video solve, so a line that needs one shows what a WELL PLACED walk could give, and not what the app gives.
+6. So Step B is read by whichever stands: BY PHOTOS (the walk's lines are the app's own) or VP (a print). Never mixed in one count. If one replay is BY PHOTOS and the other VP, three runs: the first, the second, and both as VP.
+
+#### (5) STEP B, SECOND: THE ROOF EDGES
+1. FIRST the six walks alone, with ecn's own words (`undersides carry=yes made=nv1 graph=ln1 clean=c2 tie=tln stands=1798409126535`), by the commit to be used: it must give ecn's edges again, place for place. If not, STOP AND MEND, nothing is read.
+2. THEN the same with the replays in the pool. 6.84 and 6.85 as they stand: no reach, bar, height or word moved. The walls asked are the SAME held walls, made of the six (nv1): the replays make no wall here and no ground. The tool sets each walk's heights on one zero by its own ground (eaves.py), and theirs is snow: under an inch on most of the lot (this file's table of what the twin can judge), so their lines would come out that much LOW, and more if they stood by the pile. Not corrected (nothing is changed); told by 7.
+3. EACH REPLAY'S OWN WORD, by 6.84's and 6.85's tables (`stands=` its id): GO, STOP, BETWEEN, NOT TOLD, letter for letter. Of the twin's gutter line: SAME FOOTAGE, and under VP the same cameras too, so it is printed and can neither lift nor sink a word. A replay whose own word is STOP gives no foot to 4; the table there is then read of the other alone, and any GO is said to be one walk's, with one thrown out before it.
+4. WHAT IT ADDS, the number this section is for. The feet asked: the second lot's held wall that has no edge by 6.84, A or B today: 169 of 251 ft in N's run; of them 99 with four good looks (6.85 (15), 6.88). NEW is a foot of these where a roof edge now stands in which a replay has a share, by 6.84, A or B, each foot once. Feet that 6.88 (19) calls LINE THERE ALREADY or WRONG WALL are counted apart, never as new. SO ARE FEET THAT STAND ONLY BECAUSE TWO WALKS AGREE, WHERE THE TWO ARE THE TWO REPLAYS: placed by the video they share one frame's error ((1)), so their agreeing says the edge is there and not where. Feet of wall that only a replay saw (no held wall of the six) are told beside, in no word.
+| both replays in the pool | GO | STOP | else |
+|---|---|---|---|
+| new ft (6.88's and 6.89's bar) | 15 | under 6, where 40 ft or more of the 169 were asked by the replays | BETWEEN |
+| with the replays' windows moved 6 ft as one, new ft (four ways, aslant of the walls so that none slides along its own; the mean) | a third of it at most | two thirds or more | BETWEEN |
+| replay lines against the six walks' own lines at the same feet: out; high, in (50 / 80%), on 15 ft or more | 8 / 14; 6 / 12 | middle over 18, either | BETWEEN; NOT TOLD under 15 ft |
+| ft the six had, lost with the replays in | a tenth at most | a quarter or more | BETWEEN |
+| 6.84's and 6.85's own nulls (photos moved, walls moved, kinked) | as there | as there | as there |
+   NOT TOLD: neither replay passed Step A, or the feet of the 169 that have four looks or more from the replays are under 40. THE WORD: STOP if any line stops; GO if all go; else BETWEEN. If one replay gives them alone, it is named. The first row counts more photos than the six walks had, and more photos give more chances to be wrong: that is what the second row is for, and a GO of the first without the second is none.
+5. IS IT THESE WALKS, OR ANY WALK MORE? Each of the six is left out in turn and put back: how many ft with no edge before it came does it bring? Printed beside the new ft, for each replay in the same way. In no word: it says what the next walk is worth.
+6. SPLIT BY WHAT THE PHOTOS SHOWED (6.88 (19)): new ft at PLAIN EAVE, at RUNS ON OVER IT, at feet lost for low looks (36 ft) or for how they were looked at (12 ft). If RUNS ON OVER IT feet come in number, look twice: more looks should not mend them ((19): "no number of looks and no bar mends it").
+7. SNOW. The middle of (replay less the six) in height and in out is printed with its sign. A snow cap or a full gutter would raise the edge or push it out; the snow underfoot would lower it; the tie could do either. Which, this can not tell. It is not taken out of anything.
+8. After this the two are no longer unread FOR ROOF EDGES. 6.89 (12) lets its own rule be asked "of the next walk nobody has looked at", and 6.90's row by row too: they may use these, by commits made BEFORE (5) 2 is run, each its own word, none tuned by another's.
+
+#### (6) STEP C: TRUNKS, A RULE TO BE WRITTEN LATER
+Nothing of trunks is read, counted or printed of the replays till then: they stay unread for it. The rule is written and committed before. What it must hold:
+  - 6.86 (10)'s next idea: a lower bar with a second witness that is no stripe (the depth at that distance: something there at 91% of 22 askings against 21% beside).
+  - Its judges are the six walks, by the walk left out. The twin's uprights only for PLACE and thickness: same footage, so "the twin has it too" is no proof it was found by the AR, and "the twin has none" no fault.
+  - N stays the one proof of the stripes on a no-snow day; a replay is a second, on snow. White ground behind a stem is another picture than leaf litter, for better or worse: NOT KNOWN.
+  - Bare trees on all eight walks: one season, fair to one another.
+  - Under VP a trunk is a bench print too, as (4) 5.
+
+#### (7) WHAT THE LIVE MAP WOULD NEED, EVEN AFTER A GO ON EVERY LINE. None of it is part of this
+1. The lines must have been made BY PHOTOS. A GO by VP moves nothing live: it says "place such walks and it is worth 15 ft", and sends the work to the placing.
+2. afterplan.js planOf: let in, behind a switch that is off, a replay whose capture has no points of its own; ONE for each capture; never a replay of a walk that is itself in the pool. PLACE_RULE counted up. The pool holds 10; six and two fit.
+3. The placing by photos and `join` are both off today. They would have to be on, by their own words.
+4. ITS GROUND STAYS OUT of walk-ground.js, the lidar check, the reference and the cover, by a mark on the walk ("snow"), set by a person. No live step tells snow from ground today, and the names have no use of it yet (CLAUDE.md, 2026-12-04). Points low down at walls and stems stand on snow too, under an inch on most of the lot and 3-4 in at a pile.
+5. The feet shown to the owner before it is live.
+6. COST FOR A NEW WALK: roof edges 77 s of the free runner with the nulls, under a cent (6.85). The look by photos some 25 min with SIFT alone, only for a walk the update could not place (6.81), beside the ballpark of 10 cents. A capture and its replay is a way of developing, not of the app: 5 to 6.5 GB a walk is nothing a user would send.
+Were the lidar ten years old and wrong here: nothing would be thrown away. No line of this asks it; 6.84 takes from it one zero for the heights.
+
+#### (8) WHAT IT CANNOT TELL
+- Anything of the first lot (52 of the 186 ft at stake there).
+- Whether a true walk with the phone held as a user holds it does as well: these two were walked for a video, the second one to look high on purpose.
+- Capture 2 from 6:00 to 15:00, unless its photos place it; then its place there is unproved.
+- Size; the coverage of the twin; an error of ARCore's depth that all walks share (6.84 (5)).
+- What the 1080 wide pictures are worth.
+
+#### (9) THE RUNS AND THE COST
+Two replays on the phone; `pack` for two; the names on the free runner; `later` twice, and twice more against the first lot (some 25 min each, N took that); `lay` dry if found; `undersides` for the six again, then with the replays (some minutes). All GitHub, free. NO MODAL: the video's cameras are kept, nothing is solved again.
+Public log: counts, feet, inches, minutes, walk ids. The cameras, the onref files and the pictures stay in the private bucket.
+SELF-TESTS FIRST, made-up: a clock 0.3 s out and one that slips midway are told; a replay placed 4 ft wrong over 60 ft is a STOP; a replay that is a copy of one of the six counts as no second walk; a foot that stands by the two replays alone is counted apart; a replay with a Street View trail gives the same word as one without; a `vp` file is refused by the laying, by surfaces and by the update; the six alone come out as before to the byte.
+
+#### (10) WHAT IS LIKELY (SPECULATION, by reasoning; the cameras' paths are private and were not looked at)
+- STEP A: the replays hold, three in four each. One did with pictures and depth, at full resolution, for a minute only; 20 min has not been tried.
+- THE LOOK BY PHOTOS finds one or both for half their walking: one in four. Its trail hidden, no corners, snow, and it was short of reach on walks without snow (38% of the second lot's walking with SIFT alone). Wrong by over 3 ft: unlikely; it never was yet. So (5) will most likely be read as VP.
+- HOW MANY NEW LOOKS. About 2,000 to 2,200 pictures beside the six walks' about 4,350: half as many again. In use they are fewer: 9 of capture 2's 24 min fall out under VP, and what is left is some 1,750. An edge needs the wall within 26 ft and the phone looking up at it.
+  Capture 1 was walked for the whole lot; its cloud holds almost nothing 20 ft and more over the camera, so its looks at eaves are mostly level or low. Capture 2: "I angled the camera much higher on average, to get better looks at trees and buildings", and "walk past, then look backwards again at it. Which I did quite a few times" (the owner, 2026-12-22 and 21). That is just what a missed foot lacks, two spells and steep looks. But some of its roof looks were "somewhat distant" and the place "woodsy" (2026-12-22): likely past 26 ft.
+- SO, OF THE 99 FT: by the shares of 6.88 (19) (both lots together, so only a hint: 56 of 155 RUNS ON OVER IT, 37 PLAIN EAVE, 30 LINE THERE, 19 WRONG WALL) about 24 ft are of the kind more looks may mend, 36 are not, 31 are the count's or no wall of that place. Of the 48 ft lost for low or poor looks a high-held walk could mend some. If four or more good new looks fall on half of those and half of them give a line: 6 + 12, some 10 to 20 ft new.
+- THE WORD: BETWEEN the likeliest (one in two), GO one in four, STOP or NOT TOLD one in four.
+WHY IT IS WORTH IT ALL THE SAME: it costs the owner some 45 min of the phone lying on its charger, and no walking; it gives the placing the only proof it can have; and a STOP on 40 ft or more asked says that LOOKS are not what is wanting, which closes the question no finder on the old walks could close.
+
+(6.91, THE SHAPE BEARS IT OUT, is written and goes in before this section with its build; it is read before either replay is put to the look.)

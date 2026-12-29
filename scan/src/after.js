@@ -35,7 +35,8 @@ export async function afterWalks(env, now = Date.now(), fetcher = fetch) {
     } while (cursor);
   }
   const walks = [];
-  for (const [id, t] of newest) walks.push({ id, map: (await readJson(B, `twins/${id}/meta.json`))?.map || null, settled: settledOf(now, t, await readJson(B, `twins/${id}/live.json`)) });
+  // (replayOf: a replay is not a walk of its map, planOf; left out here until 2026-12-29, one would have started S4 every hour for four days, for nothing)
+  for (const [id, t] of newest) { const meta = await readJson(B, `twins/${id}/meta.json`); walks.push({ id, map: meta?.map || null, replayOf: meta?.replayOf || null, settled: settledOf(now, t, await readJson(B, `twins/${id}/live.json`)) }); }
   const markers = new Map();
   for (const map of new Set(walks.map((w) => w.map).filter(Boolean))) markers.set(map, await readJson(B, `auto/${map}.json`));
   const due = planOf(walks, markers);

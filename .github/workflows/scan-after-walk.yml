@@ -79,7 +79,7 @@ jobs:
           WALKS: ${{ inputs.walks }}
         run: |
           # "repool": every map's pool chosen again (ten walks, the well placed first; 2026-11-27)
-          if [[ "$WALKS" =~ ^[0-9,]+$ ]]; then echo "$WALKS" > after-plan.txt; echo "AFTER A WALK: asked by hand for walks ${WALKS//,/, }."; elif [ "$WALKS" = repool ]; then REPOOL=1 node scan/tools/after-walk.mjs plan after-plan.txt; else node scan/tools/after-walk.mjs plan after-plan.txt; fi
+          if [[ "$WALKS" =~ ^[0-9,]+$ ]]; then node scan/tools/after-walk.mjs hand "$WALKS" after-plan.txt; elif [ "$WALKS" = repool ]; then REPOOL=1 node scan/tools/after-walk.mjs plan after-plan.txt; else node scan/tools/after-walk.mjs plan after-plan.txt; fi
           echo "DUE=$(grep -c . after-plan.txt || true)" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         if: ${{ env.DUE != '0' }}

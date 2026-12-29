@@ -34,6 +34,7 @@ import { spikesIn } from '/lib/spikes.js';
 import { walkPrior } from '/lib/walkfix.js';
 import { KINDS, kindOf, addSightings, standing, decodeThings, encodeThings, pairGutters, forRecord, takeAway, putBack } from '/lib/things.js';
 import { keepPoint, viewFromSem, newSemCount, noteSem, semSummary, newCrumbs, crumbDue, addCrumb, crumbMoves, DRIFT_LOG } from '/lib/semantics.js';
+import { OF_CAPTURE, isCapture, captureRow, notReady, runningLine, endLine } from '/lib/replay.js';
 import { newOutbox, idbStore, memoryStore, statusText } from '/lib/outbox.js';
 import { newPerf, resources as perfResources, perfLines } from '/lib/perf.js';
 import { byDistance, nearestMap, mapLabel } from '/lib/maps-pick.js';
@@ -308,7 +309,7 @@ async function loadMap(id) {
   if (!res.ok) throw new Error(j?.error || `${res.status}`);
   const m = j?.map || j; // docs/MAPS.md: the answer is { map }
   if (!m || !Number.isFinite(m.lng) || !Number.isFinite(m.lat)) throw new Error('no point');
-  st.site = m; st.origin = [m.lng, m.lat];
+  st.site = m; st.siteOf = id; st.origin = [m.lng, m.lat];
   st.lawn = ringsOf(m.shapes || []).map((r) => r.map((p) => toLocal(st.origin, p)));
   st.parcel = ringsOf(m.parcel ? [m.parcel] : []).map((r) => r.map((p) => toLocal(st.origin, p)));
   const pts = [...st.lawn.flat(), ...st.parcel.flat()];
@@ -1120,7 +1121,7 @@ async function startAR(engine, { anyway = false } = {}) {
   const overlay = $('#overlay');
   pagePerf.stage('AR asked'); st.wperf = newPerf(); st.wperfAsked = performance.now(); st.wperfShapes = false;
   st.walk = newWalk({ engine, phone: navigator.userAgent });
-  st.walk.refHold = !!st.refHold;   // the box at the start: kept out of the reference (keepReference)
+  st.walk.refHold = !!st.refHold || !!st.replayCap;   // the box at the start: kept out of the reference (keepReference); a capture's replay always (live.json says heldOut: reference-laid.mjs leaves it out)
   /* SENT AFTER THE WALK, NOT DURING IT, when asked (2026-11-24; the owner: "I'm wonder if the continuous upload during
      the walks is part of the problem with stuttering and jumps"): parts are still kept on the phone as they come, and
      go when the walk ends. The walk's summary says which way it was made and how its frames went while parts were
@@ -1142,7 +1143,7 @@ async function startAR(engine, { anyway = false } = {}) {
   st.surfCount = { grass: 0, pave: 0 };
   st.chosen = null; st.undoMarks = [];
   // the walk's twin (scan/lib/twin.js): its points, track and pictures go up to the site as it goes (src/twin.js)
-  st.twin = newTwin({ walk: `${st.walk.startedAt}`, map: st.map || null, engine, started: st.walk.startedAt, replayOf: st.replayOf || null });   // a replay says so in its meta.json: the map's update leaves it out (afterplan.js)
+  st.twin = newTwin({ walk: `${st.walk.startedAt}`, map: st.map || null, engine, started: st.walk.startedAt, replayOf: st.replayOf || null, kind: st.replayCap ? OF_CAPTURE : null });   // a replay says so in its meta.json: the map's update leaves it out (afterplan.js)
   st.twinUp = { queue: [], busy: false, off: null, sent: 0, failed: 0 };
   // for what only a dev build adds (the thermal camera, public/thermal.js): a walk began
   document.dispatchEvent(new CustomEvent('yard-walk', { detail: { phase: 'start', walk: `${st.walk.startedAt}`, replay: !!st.replayOf, placement: placementNow, send: (name, body) => sendTwin([{ name, type: 'application/json', body }]) } }));
@@ -1174,6 +1175,7 @@ async function startAR(engine, { anyway = false } = {}) {
             if (!last || Math.hypot(g.phone[0] - last.phone[0], g.phone[1] - last.phone[1]) >= 2) { tr.push({ at: g.at, phone: g.phone, acc: g.acc, odo: st.walk?.odo ?? 0 }); if (tr.length > 3000) tr.shift(); } }, () => {}, { enableHighAccuracy: true, maximumAge: 2000 }); } catch { /* no GPS */ }
     }
   } catch (e) {
+    if (!st.walk) { st.tracker = null; return; }   // the walk was ended (Exit) before ARCore had started
     log(`start failed: ${e.message}`);
     st.walk.endedAt = Date.now(); st.walk.failed = String(e.message || e);
     finish();
@@ -1234,13 +1236,29 @@ async function abandonRecording(walk) {
   return r.json();
 }
 
-/** The recorded walks, newest first; picking one opens its map and runs it through ARCore again (bridge 3). */
+/** Before a replay: its map opened (an ordinary walk's as before: failing that, the map open now), and for a capture nothing guessed (lib/replay.js notReady). */
+async function readyToReplay(summary, walk, no, none) {
+  let map = null;
+  if (isCapture(summary)) for (let i = 0; i < 60 && st.mapBusy; i++) await new Promise((r) => setTimeout(r, 250));   // the page's own map would open over it
+  try { const meta = await (await fetch(`/api/scan/twin?walk=${encodeURIComponent(walk)}&part=meta.json`, { credentials: 'same-origin' })).json(); map = meta?.map || null; if (map && (map !== st.map || (isCapture(summary) && map !== st.siteOf))) await openMap(map, 'from the recorded walk'); } catch { /* the map open now, if any */ }
+  const why = notReady({ summary, none, map, openMap: st.map === st.siteOf ? st.siteOf : null });
+  no.textContent = why || ''; no.hidden = !why;
+  return !why;
+}
+
+/** The recorded walks, the video captures first, then newest first; picking one opens its map and runs it through ARCore again (bridge 3). */
 async function pickReplay() {
   const [{ recordings }, w] = await Promise.all([fetch('/api/scan/recordings', { credentials: 'same-origin' }).then((r) => r.json()), fetch('/api/scan/walks', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => ({ walks: [] }))]);
   const when = new Map((w.walks || []).map((x) => [x.id, x]));
+  // a walk past the list's newest 100, asked for by itself: without its summary a capture would pass for a small ordinary recording
+  const none = new Set();   // the site answered that it has no results of these: replayed as they always were
+  const ask = async (id) => { try { const r = await fetch(`/api/scan/walks?id=${encodeURIComponent(id)}`, { credentials: 'same-origin', signal: AbortSignal.timeout(8000) }); if (r.status === 404) none.add(id); const s = r.ok ? await r.json() : null; if (s?.id) when.set(id, { id, at: Date.parse(s.when) || +id, summary: s }); } catch { /* asked again when tapped */ } };
   // with the recordings kept on the phone (bridge 4), those too, and marked: a replay of one fetches nothing
   const onPhone = new Set(typeof window.LawnARNative?.localRecordings === 'function' ? phoneList().map((r) => r.walk) : []);
   for (const wk of onPhone) if (!recordings.some((r) => r.walk === wk)) recordings.push({ walk: wk, bytes: phoneList().find((r) => r.walk === wk)?.bytes || 0, phoneOnly: true });
+  await Promise.all(recordings.filter((r) => !when.has(r.walk)).map((r) => ask(r.walk)));
+  const capture = (r) => isCapture(when.get(r.walk)?.summary);
+  recordings.sort((a, b) => capture(b) - capture(a));   // the captures first, each kind in the order it came
   const list = document.createElement('div'); list.className = 'card';
   list.innerHTML = recordings.length ? '<strong>Replay a walk</strong><p class="dim">ARCore runs on the walk\'s recording as if walking it again, in real time; the page does again what was done then (marks, pins, checks). The replay is kept as a walk of its own.</p>' : '<p class="dim">No recorded walks yet: the next walk in the app records itself.</p>';
   if (recordings.length) {
@@ -1250,17 +1268,23 @@ async function pickReplay() {
     sm.querySelector('input').addEventListener('change', (e) => { st.replaySmall = e.target.checked; });
     st.replaySmall = false;
   }
+  if (recordings.some(capture)) { const p = document.createElement('p'); p.innerHTML = '<strong>Video captures.</strong> Tap one, then leave the phone plugged in with this screen open; it runs by itself and stops at the end.'; list.append(p); }
   for (const r of recordings) {
-    const x = when.get(r.walk), b = document.createElement('button'); b.type = 'button'; b.className = 'plain'; b.style.display = 'block'; b.style.margin = '6px 0';
+    let x = when.get(r.walk); const cap = capture(r), b = document.createElement('button'); b.type = 'button'; b.className = 'plain'; b.style.display = 'block'; b.style.margin = '6px 0';
     b.textContent = `${x ? new Date(x.at).toLocaleString() : new Date(+r.walk).toLocaleString()}: ${x?.summary?.stats ? `${Math.round(x.summary.stats.walkedM * 3.281)} ft, ` : ''}${Math.round(r.bytes / 1e6)} MB${onPhone.has(r.walk) ? ' (on this phone)' : ''}`;
+    if (cap) b.textContent = `${new Date(x.at).toLocaleString()}: ${captureRow(r, x.summary, w.walks, onPhone.has(r.walk))}`;
+    const no = document.createElement('p'); no.className = 'warn'; no.hidden = true;
     b.addEventListener('click', async () => {
-      st.replayOf = r.walk;
-      st.replayImage = x?.summary?.app?.image || (x?.summary?.app?.app && /^1\.9$/.test(x.summary.app.app) ? '1920x1080' : null); // replayed in the mode it was recorded in
-      try { const meta = await (await fetch(`/api/scan/twin?walk=${encodeURIComponent(r.walk)}&part=meta.json`, { credentials: 'same-origin' })).json(); if (meta?.map && meta.map !== st.map) await openMap(meta.map, 'from the recorded walk'); } catch { /* the map open now, if any */ }
+      if (b.disabled || st.walk) return;
+      if (st.fetching?.walk === String(r.walk)) { no.textContent = `Its recording is still being fetched${st.fetching.pct != null ? ` (${st.fetching.pct}%)` : ''}. Keep the app open, and tap it again when it is here.`; no.hidden = false; return; }   // a second fetch would write into the same file
+      b.disabled = true; no.hidden = true;
+      try { if (!x) { await ask(r.walk); x = when.get(r.walk); } if (!(await readyToReplay(x?.summary, r.walk, no, none.has(r.walk)))) return; } finally { b.disabled = false; }
+      st.replayOf = r.walk; st.replayCap = isCapture(x?.summary) ? { seconds: x.summary.seconds || 0, status: null, left: 0, lost: 0 } : null;
+      st.replayImage = st.replayCap ? '1920x1080' : x?.summary?.app?.image || (x?.summary?.app?.app && /^1\.9$/.test(x.summary.app.app) ? '1920x1080' : null); // replayed in the mode it was recorded in
       flash(onPhone.has(r.walk) ? 'Replaying it from the phone' : 'Fetching the recording, then replaying it');
       startAR('native');
     });
-    list.append(b);
+    list.append(b, no);
     // and a way to be rid of one (the same day): off the site, and off this phone if it is here too
     const del = document.createElement('button'); del.type = 'button'; del.className = 'plain'; del.textContent = 'Delete this recording'; del.style.cssText = 'display:block;margin:-2px 0 10px 12px;font-size:.85rem';
     del.addEventListener('click', async () => {
@@ -1277,7 +1301,11 @@ async function pickReplay() {
 const recUpText = () => { const u = st.recUp; if (!u) return ''; return u.done ? 'Recording: on the site, ready to replay.' : u.error ? `Recording: not sent yet (${u.error}); tried again when the app next opens.` : `Recording: sending, ${Math.round((u.sent || 0) / 1e6)} of ${Math.round((u.total || 0) / 1e6)} MB.`; };
 
 function onEvent(ev) {
+  if (ev.type === 'native' && ev.what === 'fetching') st.fetching = { walk: String(ev.walk || ''), pct: null };   // kept past an Exit: the app goes on fetching (pickReplay)
+  else if (ev.type === 'native' && st.fetching && (ev.what === 'error' || (ev.what === 'download' && ev.done))) st.fetching = null;
+  else if (ev.type === 'native' && st.fetching && ev.what === 'download' && ev.total) st.fetching.pct = Math.round((ev.got / ev.total) * 100);
   // the recording's upload carries on after the walk ends: its progress goes on the results
+  if (!st.walk && ev.type === 'native' && ev.what === 'started') { window.LawnARNative?.stop?.(); return; }   // Exit was tapped while a recording was still being fetched: the app starts ARCore when it lands, with no walk on
   if (!st.walk) { if (ev.type === 'native' && ev.what === 'upload') { st.recUp = ev; for (const id of ['#rec-up', '#rec-pending']) { const el = $(id); if (el) el.textContent = recUpText(); } } return; }
   if (ev.type === 'error') { log(`engine: ${ev.message}`); flash(`Engine: ${ev.message}`.slice(0, 80)); }
   if (ev.type === 'camera') log(`camera ${ev.status}`);
@@ -1292,7 +1320,7 @@ function onEvent(ev) {
     if (ev.what === 'fetching') flash('Fetching the recorded walk');
     if (ev.what === 'download' && !ev.done && ev.total) flash(`Fetching the recording: ${Math.round((ev.got / ev.total) * 100)}%`);
     if (ev.what === 'upload') { st.recUp = ev; if (ev.done) flash('The recording is on the site'); else if (ev.error) flash(`The recording is not sent yet (${ev.error}); it will be tried again`.slice(0, 80)); }
-    if (ev.what === 'playbackEnd') { flash('The recording has ended'); log(`replay ended: ${ev.status}`); st.tracker?.stop(); }
+    if (ev.what === 'playbackEnd') { flash('The recording has ended'); log(`replay ended: ${ev.status}`); if (st.replayCap) st.replayCap.status = ev.status; st.tracker?.stop(); }
     if (ev.what === 'recorded') log(`recording finished: ${Math.round(ev.bytes / 1e6)} MB, being sent`);
   }
   if (ev.type === 'end') finish();
@@ -1820,7 +1848,7 @@ function hud(f) {
      and info that isn't doing much"): tracking, how far walked, how the map is lined up, and trouble when there is
      any. The backup mode keeps the long one. */
   const roofsAll = st.points.filter((p) => p.roof), roofsDone = roofsAll.filter((p) => L.marks.some((m) => m.id === p.id)).length;
-  if (!st.tapMode) $('#hud').innerHTML = `${tr} · walked ${Math.round(w.stats.walked * FT)} ft${roofsAll.length ? ` · roof corners ${roofsDone} of ${roofsAll.length}` : st.points.length ? ' · <span class="warn">no roof corners chosen (pick diamonds on the lidar view, or use the backup mode)</span>' : ''}${st.origin && (st.lid.error || !st.lid.ready) ? `<br><span class="dim">${esc(st.lid.error ? `No lidar (${st.lid.error})` : `Lidar: ${st.lid.progress || 'reading…'}`)}</span>` : ''}${st.nudge ? `<br><span class="warn">${esc(st.nudge.text)}</span>` : ''}${st.upStatus && (st.upStatus.off || (st.upStatus.pending && !st.upStatus.sending)) ? `<br><span class="dim">${esc(statusText(st.upStatus))}</span>` : ''}${last}`;
+  if (!st.tapMode) $('#hud').innerHTML = `${st.replayCap ? `<strong>${runningLine(Date.now() - (st.replayCap.from ||= Date.now()), st.replayCap.seconds)}</strong><br>` : ''}${tr} · walked ${Math.round(w.stats.walked * FT)} ft${roofsAll.length ? ` · roof corners ${roofsDone} of ${roofsAll.length}` : st.points.length ? ' · <span class="warn">no roof corners chosen (pick diamonds on the lidar view, or use the backup mode)</span>' : ''}${st.origin && (st.lid.error || !st.lid.ready) ? `<br><span class="dim">${esc(st.lid.error ? `No lidar (${st.lid.error})` : `Lidar: ${st.lid.progress || 'reading…'}`)}</span>` : ''}${st.nudge ? `<br><span class="warn">${esc(st.nudge.text)}</span>` : ''}${st.upStatus && (st.upStatus.off || (st.upStatus.pending && !st.upStatus.sending)) ? `<br><span class="dim">${esc(statusText(st.upStatus))}</span>` : ''}${last}`;
   else $('#hud').innerHTML = `${NAME[w.engine]} · ${tr} · walked ${Math.round(w.stats.walked * FT)} ft${pts} · ${aim} · ${w.pins.length} pin${w.pins.length === 1 ? '' : 's'}${w.pendingMeasure ? ' · <span class="warn">now aim at the second mark</span>' : ''}${fixLine}${prevLine}${st.nudge ? `<br><span class="warn">${esc(st.nudge.text)}</span>` : ''}${st.upStatus && (st.upStatus.pending > 3 || st.upStatus.off || (st.upStatus.pending && !st.upStatus.sending)) ? `<br><span class="dim">${esc(statusText(st.upStatus))}</span>` : ''}${last}`;
   const can = !!f.hit && f.tracking !== 'lost';
   $('#pin').disabled = !can; $('#measure').disabled = !can; $('#check').disabled = !can || !w.pins.length; $('#mark').disabled = !target || (target.roof ? f.tracking === 'lost' : !can);
@@ -2072,6 +2100,7 @@ function startSight(f, target) {
 }
 /** The next unmarked roof corner's sighting, started by itself once the walk is tracking. */
 function autoSight(f) {
+  if (st.replayCap) { st.nextHint = null; return; }   // a capture was not walked to mark corners: none is marked by itself on its replay
   if (st.sight || st.sightPaused || !st.walk || !st.L || !f.pose || f.tracking !== 'normal') return;
   if (Date.now() - (st.sightEndedAt || 0) < 2500) return; // a breath between corners, and after a refusal
   // after the phone's tracking jumped (L.stale), only the corners sighted since count as marked: the nearest is asked first
@@ -2279,7 +2308,7 @@ function finish() {
   const crumbs = st.crumbs?.list.length && st.tracker?.anchorAt ? crumbMoves(st.crumbs, (h) => st.tracker.anchorAt(h)) : null;
   const refs = st.points.filter((p) => p.kind === 'ref').map((p) => ({ name: p.name, marks: L ? L.marks.filter((m) => m.id === p.id).length : 0, leftOutM: L ? r3(leftOut(L.marks.filter((m) => m.kind === 'ref'), p.id)) : null }));
   const s = summary(w, {
-    page: 'yard AR test v2', pointKinds: st.points.map((p) => `${p.name}:${p.roof ? 'roof' : p.kind}`).join(' '), roofSights: w.roofSights || null, recordOnly: !!st.recordOnly, captureOnly: capturing(), heldOut: !!w.refHold, features: w.features || null, depthType: w.depthType || null, anchors: st.anchors ? anchorsKept(st.anchors) : null, depthFill: st.depthFill ? { frames: st.depthFill.frames, holes: +(st.depthFill.zero / Math.max(1, st.depthFill.cells)).toFixed(3), past8m: +(st.depthFill.far / Math.max(1, st.depthFill.cells)).toFixed(3), weak: +(st.depthFill.weak / Math.max(1, st.depthFill.cells)).toFixed(3), minConf: st.depthFill.minConf } : null, rawAsked: !!st.rawDepth, geo: geoSummary(), depthSpikes: st.spikes ? { ...st.spikes, share: +(st.spikes.flagged / Math.max(1, st.spikes.cells)).toFixed(4), recordOnly: true } : null, walkFix: st.walkStats ? { ...st.walkStats, share: L?.walk?.ok ? +L.walk.share.toFixed(3) : null, margin: L?.walk?.ok ? +L.walk.margin.toFixed(3) : null, walkedM: L?.walk?.ok ? Math.round(L.walk.walkedM) : null } : null, semantics: st.caps?.native ? { on: !!st.tracker?.semantics, dims: st.semDims || null, ...(semSummary(st.sem) || {}) } : null, crumbs: crumbs ? { n: crumbs.n, held: crumbs.held, lost: crumbs.lost, refused: crumbs.refused, medianM: crumbs.medianM, maxM: crumbs.maxM, maxLevelM: crumbs.maxLevelM, worstOdo: crumbs.worstOdo } : null, app: st.caps?.native ? { app: st.caps.native.app, bridge: st.caps.native.bridge, device: st.caps.native.device, camera: st.started?.camera ?? null, image: st.started?.image ?? null, modes: st.started?.modes ?? null, streetscape: st.started?.streetscape ?? null, streetError: st.started?.streetError ?? null, recording: st.started?.recording ?? null, recordError: st.started?.recordError ?? null, geoDepthPoints: st.geoDepthN || 0, grabW: st.grabW || null } : null, replayOf: st.replayOf || null, failed: w.failed || null, errors: st.errors.map((e) => e.what).slice(-30),
+    page: 'yard AR test v2', pointKinds: st.points.map((p) => `${p.name}:${p.roof ? 'roof' : p.kind}`).join(' '), roofSights: w.roofSights || null, recordOnly: !!st.recordOnly, captureOnly: capturing(), heldOut: !!w.refHold, features: w.features || null, depthType: w.depthType || null, anchors: st.anchors ? anchorsKept(st.anchors) : null, depthFill: st.depthFill ? { frames: st.depthFill.frames, holes: +(st.depthFill.zero / Math.max(1, st.depthFill.cells)).toFixed(3), past8m: +(st.depthFill.far / Math.max(1, st.depthFill.cells)).toFixed(3), weak: +(st.depthFill.weak / Math.max(1, st.depthFill.cells)).toFixed(3), minConf: st.depthFill.minConf } : null, rawAsked: !!st.rawDepth, geo: geoSummary(), depthSpikes: st.spikes ? { ...st.spikes, share: +(st.spikes.flagged / Math.max(1, st.spikes.cells)).toFixed(4), recordOnly: true } : null, walkFix: st.walkStats ? { ...st.walkStats, share: L?.walk?.ok ? +L.walk.share.toFixed(3) : null, margin: L?.walk?.ok ? +L.walk.margin.toFixed(3) : null, walkedM: L?.walk?.ok ? Math.round(L.walk.walkedM) : null } : null, semantics: st.caps?.native ? { on: !!st.tracker?.semantics, dims: st.semDims || null, ...(semSummary(st.sem) || {}) } : null, crumbs: crumbs ? { n: crumbs.n, held: crumbs.held, lost: crumbs.lost, refused: crumbs.refused, medianM: crumbs.medianM, maxM: crumbs.maxM, maxLevelM: crumbs.maxLevelM, worstOdo: crumbs.worstOdo } : null, app: st.caps?.native ? { app: st.caps.native.app, bridge: st.caps.native.bridge, device: st.caps.native.device, camera: st.started?.camera ?? null, image: st.started?.image ?? null, modes: st.started?.modes ?? null, streetscape: st.started?.streetscape ?? null, streetError: st.started?.streetError ?? null, recording: st.started?.recording ?? null, recordError: st.started?.recordError ?? null, geoDepthPoints: st.geoDepthN || 0, grabW: st.grabW || null } : null, replayOf: st.replayOf || null, ...(st.replayCap ? { kind: OF_CAPTURE, leftFront: st.replayCap.left } : {}), failed: w.failed || null, errors: st.errors.map((e) => e.what).slice(-30),
     references: refs, checks: (w.checks || []).map((c) => ({ ...c, errorM: r3(c.errorM), errorFixM: r3(c.errorFixM), errorRefsM: r3(c.errorRefsM), walkedSinceFixM: r2(c.walkedSinceFixM), aimM: r2(c.aimM), walkedM: r2(c.walkedM) })),
     pinsNear: w.pins.map((p) => ({ name: p.name, nearest: p.nearest ? { name: p.nearest.name, m: r2(p.nearest.m), byRefsM: r2(p.nearest.byRefsM) } : null })),
     fix: L ? summaryOf(L) : null, surfaceSeen: st.surfCount || null, lidar: st.lid.ready ? { points: st.lid.ready.points, solid: st.lid.ready.solid, shift: st.lid.ready.shift, rule: st.lid.ready.rule || null, structures: st.lid.ready.structures || null, tallCells: st.lid.overlay ? st.lid.overlay.tall.length / 5 : null } : st.lid.error ? { error: st.lid.error } : null,
@@ -2302,7 +2331,8 @@ function finish() {
   st.tracker = null; st.walk = null; st.L = null; st.ar = null; st.drawer = null;
   if (st.holdUploads) { st.holdUploads = false; st.outbox?.hold?.(false); }
   setTimeout(() => tellApp(st.outbox?.status?.() || st.upStatus || { pending: 0 }), 0);   // the walk over: the service runs until the outbox is empty
-  st.replayOf = null; st.replayImage = null; st.replaySmall = false; // a replay is one walk; the next starts from the camera again
+  st.replayEnd = st.replayCap && !s.failed ? st.replayCap : null;   // said over the uploads (renderUploads)
+  st.replayOf = null; st.replayImage = null; st.replaySmall = false; st.replayCap = null; // a replay is one walk; the next starts from the camera again
   if (st.capPrev) { Object.assign(st, st.capPrev); st.capPrev = null; }   // a capture-only walk: the other boxes as they were
   $('#overlay').hidden = true; document.body.classList.remove('in-ar');
   const list = kept(); list.push(s); keep(list);
@@ -2314,7 +2344,7 @@ function finish() {
      things are the recorded walk's own sightings again. Neither is kept; the replay's twin is, to be studied. */
   if (L && !s.failed && s.replayOf) {
     const all = kept(), mine = all.find((x) => x.id === s.id);
-    if (mine) { mine.reference = 'A replay: not added to the map\'s reference (it would count the recorded walk twice), nor its things.'; keep(all); renderResults(s.id); post(mine); }
+    if (mine) { mine.reference = mine.kind === OF_CAPTURE ? 'A replay of a capture: in nothing that other walks or the map read.' : 'A replay: not added to the map\'s reference (it would count the recorded walk twice), nor its things.'; keep(all); renderResults(s.id); post(mine); }
   } else if (L && !s.failed) {
     const say = (text) => { const all = kept(), mine = all.find((x) => x.id === s.id); if (mine) { mine.reference = text; keep(all); renderResults(s.id); if (text && !/^Saving/.test(text)) post(mine); } };   // posted again with the verdict, so the walks log says why (the owner, 2026-11-15)
     say('Saving this walk as the map\'s reference…');
@@ -3132,7 +3162,8 @@ function sendTwin(parts) {
   if (st.twinUp) st.twinUp.walk = walk;
   if (!st.outbox) { setTimeout(() => sendTwin(parts), 500); return; }
   (st.wperf || st.upPerf?.perf)?.uploadOpen();
-  for (const p of parts) st.outbox.add(walk, p.name, p.type, p.body).catch(() => {});
+  const cap = st.replayCap;
+  for (const p of parts) st.outbox.add(walk, p.name, p.type, p.body).catch((e) => { if (cap && !cap.lost++) log(`a part could not be kept on the phone (${e?.name || e})`); });   // a full phone: a capture's replay says so at its end (lib/replay.js)
 }
 
 /** EVERYTHING STILL ON ITS WAY TO THE SITE, IN ONE PLACE (the owner, 2026-11-15: "The upload stuff is very unclear
@@ -3181,13 +3212,18 @@ function renderUploads() {
     }
   }
   if (!rows.length) { el.textContent = ''; el.className = 'dim'; return; }
+  const end = st.replayEnd ? endLine(st.replayEnd, st.upStatus?.pending || 0, !!nativeParts()) : null;
   el.className = left ? 'uploads busy' : 'uploads';
   const away = u?.byApp ? 'It carries on with the app in the background or the screen off (a notification shows it)' : 'Keep the app open';
   const head = left ? `Uploading: ${mb(left)} still to send. ${away}${trouble ? ' (something is waiting to try again)' : ''}.` : 'Uploads: everything is on the site.';
-  el.innerHTML = `<strong>${esc(head)}</strong>${rows.map(([k, v]) => `<br><span>${esc(k)}:</span> ${esc(v)}`).join('')}`;
+  el.innerHTML = `${end ? `<span class="${end.warn ? 'warn' : 'ok'}">${esc(end.text)}</span><br>` : ''}<strong>${esc(head)}</strong>${rows.map(([k, v]) => `<br><span>${esc(k)}:</span> ${esc(v)}`).join('')}`;
   // while walking, the HUD's own line (app.js hud) says the walk data only; this box is the page's
 }
 setInterval(() => { try { renderUploads(); } catch { /* next time */ } }, 2000);
+// a capture's replay with the app left: what the playback does then is not known, so it is counted and said
+document.addEventListener('visibilitychange', () => { if (document.hidden && st.walk && st.replayCap) { st.replayCap.left++; log('the app was left while the capture replayed'); } });
+// ...and should the phone not tell the page that it was left: the page's own clock standing still for 15 s
+setInterval(() => { const c = st.walk && st.replayCap; if (!c || !c.from) return; const t = Date.now(); if (c.tick && t - c.tick > 15000 && !c.left) { c.left = 1; log(`the page stood still for ${Math.round((t - c.tick) / 1000)} s while the capture replayed`); } c.tick = t; }, 2000);
 
 /** A walk to the site's own database (scan/src/walks.js); failing that it stays on this phone. */
 async function post(s) {
@@ -3238,7 +3274,7 @@ function walkCard(s, open) {
     <p>Walked ${Math.round(x.walkedM * FT)} ft; lost its place ${x.losses} time${x.losses === 1 ? '' : 's'}; ${x.resets} jump${x.resets === 1 ? '' : 's'}; ${x.fastTurns} fast turn${x.fastTurns === 1 ? '' : 's'}; tracked ${x.trackedShare != null ? Math.round(x.trackedShare * 100) : '?'}% of frames${s.points?.maxAtOnce ? `; up to ${s.points.maxAtOnce} points seen at once` : ''}.</p>
     ${fx ? `<p><strong>Where you were:</strong> ${fx.fixes} lidar fix${fx.fixes === 1 ? '' : 'es'} from ${fx.asks} tries${fx.fixes ? ` (${Math.round(100 * fx.fixHits.reduce((a, b) => a + b, 0) / fx.fixHits.length)}% of points landed on average)` : ''}; ${fx.references} reference${fx.references === 1 ? '' : 's'}, ${fx.marks} marks. ${Object.keys(fx.refused || {}).length ? `Refused: ${esc(Object.entries(fx.refused).map(([k, v]) => `${k} (${v})`).join('; '))}.` : ''}${s.lidar?.error ? ` <span class="warn">Lidar: ${esc(s.lidar.error)}</span>` : s.lidar ? ` Lidar: ${s.lidar.points.toLocaleString()} points, ${s.lidar.solid.toLocaleString()} solid cells.` : ''}</p>` : ''}
     ${s.twin ? `<p>Twin: ${s.twin.points.toLocaleString()} points, ${s.twin.keys} picture${s.twin.keys === 1 ? '' : 's'}${s.twin.off ? ` <span class="warn">not kept: ${esc(s.twin.off)}</span>` : s.twin.failed ? ` <span class="warn">(${s.twin.failed} part${s.twin.failed === 1 ? '' : 's'} did not upload)</span>` : ''}. <a href="/twin.html?walk=${encodeURIComponent(s.id)}">See how it lines up</a> &middot; <a href="/inspect.html?walk=${encodeURIComponent(s.id)}">Inspect it</a></p>` : ''}
-    ${s.app?.recording || st.recUp ? `<p class="dim" id="rec-up">${esc(recUpText() || 'Recording: being finished, then sent.')}</p>` : ''}${s.replayOf ? `<p class="dim">A replay of the walk of ${esc(new Date(+s.replayOf).toLocaleString())}.</p>` : ''}
+    ${s.app?.recording || st.recUp ? `<p class="dim" id="rec-up">${esc(recUpText() || 'Recording: being finished, then sent.')}</p>` : ''}${s.replayOf ? `<p class="dim">A ${s.kind === OF_CAPTURE ? 'replay of the capture' : 'replay of the walk'} of ${esc(new Date(+s.replayOf).toLocaleString())}.</p>` : ''}
     ${refs ? `<p class="dim">References: ${refs}.</p>` : ''}
     ${s.perf ? `<details><summary class="dim">Speed (what the phone measured)</summary>${perfLines(s.perf).map((l) => `<p class="dim">${esc(l.replace(/^speed, /, ''))}</p>`).join('')}</details>` : ''}
     ${s.reference ? `<p class="${/^NOT/.test(s.reference) ? 'warn' : 'ok'}">${esc(s.reference)}</p>` : ''}
