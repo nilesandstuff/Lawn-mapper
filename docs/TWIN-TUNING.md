@@ -4402,6 +4402,10 @@ Off on the level where both are in place, A: 7.2 / 13.6 -> 6.6 / 12.4 in. D: 0 o
 WHAT IT CHANGES: stretches put on the earlier walks' shape at their true height, on both lots together 176 -> 208 of 283 right and 18 -> 0 wrong in height. It counts where a new walk is first placed in the nightly update, and in what the phone adds to its reference at a walk's end. It does NOT change the phone's fix while walking.
 COST A WALK: none to speak of (a few ms on the phone).
 OPEN: a stretch held by WRONG corners is let in more often on the sloped lot (E: 151 -> 175 of 185). Only the corners agreeing with each other stand against that. A step of its own if it is ever seen.
+#### (9) THE WITNESS OF 6.91 ASKED AGAIN WITH THE MEND: STILL GO, EVERY ROW (br4 52572962555, br5 52578391813, brx 52580489252, 2026-12-29; same words, same bars; HARD)
+The four: 3 borne out (4 before), GO asks three; N's 309 ft borne out; moved and turned 0 of 140, with the right place hidden 0 of 140; one stretch moved 0 of 120; another lot's walks 0 of 14 whole, 0 of 62 pieces. The shares moved by 0 to 2 points (51, 53, 52, 63, N 57%). So the arm SHAPE is asked of the replays with the height mended.
+THE ONE LOST: 1795556910374, still 51%, now refused for another place at 46% (41 before; six points are asked, it had ten). THAT OTHER PLACE IS ITS OWN, within 6 ft and 12 degrees: any place farther off than both gets 36%. So the lead refused a right place for its own neighbour. And the lead has held back nothing yet: with no other place asked, 42% and the 3 ft alone
+let 0 of the 140 by, in both runs. NO BAR IS MOVED FOR IT. Written here BEFORE a replay is opened: when a replay is refused so, "for a place within 6 ft and 12 degrees of its own" is said beside the refusal, and the refusal stands.
 
 ### 6.94 A STRETCH THE PHOTOS NEVER TIED AND THE OTHER WALKS SAY NO TO (2026-12-29; the rule is written before it is built)
 #### (1) WHAT IS WRONG (wl1, bears why=yes graph=live, the first lot; HARD)
