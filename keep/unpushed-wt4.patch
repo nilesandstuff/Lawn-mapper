@@ -82,7 +82,7 @@ index 564d9f66..24dce91e 100755
    GR=""; FR=""; LV=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; from=*) FR="${w#*=}" ;; live=yes) LV=yes ;; esac; done
 diff --git a/scan/test/shape-witness.test.js b/scan/test/shape-witness.test.js
 new file mode 100644
-index 00000000..275bbc4c
+index 00000000..20601972
 --- /dev/null
 +++ b/scan/test/shape-witness.test.js
 @@ -0,0 +1,116 @@
@@ -180,7 +180,7 @@ index 00000000..275bbc4c
 +{ const six = near.beside.filter((v) => v.say === '6 ft'); assert.ok(six.length === 8 && !six.some(ok) && six.some((v) => v.share > 0.9)); for (const v of six) if (v.share >= 0.6) assert.match(v.why, /the shape has it [3-7]\.\d ft from there/, 'made good it reads as right: the 3 ft holds it, and says so'); }
 +assert.ok(Math.abs(near.feet.all - a_().odo * FT) < 12 && near.feet.placed > 0.97 * near.feet.all); done(`through the files: one corner near, one 40 ft off: the same word`);
 +// 9. ANOTHER YARD'S WALK, whole and in pieces, refused, clean and dirty (NOT EVERY ONE IS: of twelve other yards tried on 2026-12-29 the six dirty ones were refused at 24 to 30%, and three of the six clean ones borne out at 50 to 54%:
-+//    these yards all have their fence on one line, and nothing holds a stranger to where photos put it); one of this very yard would not be (so the asking can see); its own placing may not lie in its folder
++//    clean yards of a few straight walls are alike, with the fence on one line or anywhere (six more of each: 32 to 54% and 37 to 60%, one borne out, of the second kind), and nothing holds a stranger to where photos put it); one of this very yard would not be (so the asking can see); its own placing may not lie in its folder
 +{ const s = strangerUnitOf(X.D[0]); assert.equal(s.pieces.length, Math.ceil(X.Z[0].odo * FT / PIECE_FT)); assert.ok(s.whole.heard && !ok(s.whole) && !s.pieces.some(ok), JSON.stringify(s.whole)); assert.ok(ok(askStranger(decodeRef(new Uint8Array(readFileSync(whole))), pointsOf(A.D[1])))); assert.throws(() => strangerUnit(whole, X.D[1]), /its own placing is still/);
 +  const e = askStranger(b.ref, walked(yard(200), { theta: 200, tx: 1, ty: 2, s: 1 }, 200, { slide: 0.2, share: 0.35, dirty: true })); assert.ok(e.heard && e.word === 'no', JSON.stringify(e));
 +  units.push(s); done(`another yard's walk at its best: ${Math.round(100 * s.whole.share)}%, and ${Math.round(100 * e.share)}% on the dirty yard: refused`); }
@@ -196,18 +196,18 @@ index 00000000..275bbc4c
 +// 12. THE LOG: counts, shares, feet, ids; never a place. What is lacking makes the run red
 +{ const d = join(root, 'units'), out = join(root, 'kept.json'); mkdirSync(d); units.filter((u) => u !== far).forEach((u, i) => writeFileSync(join(d, `${i}.json`), JSON.stringify(u)));
 +  const q = node(tool('shape-witness.mjs'), 'read', out, d, A.ids[3], X.ids[0], '--of', 'aa on bb, with-bent'); assert.equal(q.status, 0, q.all); assert.match(q.stdout, /BORNE OUT/); assert.match(q.stdout, /TO BE READ TWICE/); assert.match(q.stdout, /EXACTLY ONE/); assert.match(q.stdout, /0 of 28 borne out/); assert.ok(!/undefined|NaN|-?\d+\.\d{3,}/.test(q.stdout), q.stdout); assert.ok(q.stdout.split('\n').every((l) => l.length <= 880)); console.log(q.stdout.trimEnd());
-+  const r = node(tool('shape-witness.mjs'), 'read', out, d, `${A.ids[3]},1700000000099`, '-'); assert.equal(r.status, 1); assert.match(r.stdout, /VOID: no answer for 1700000000099/); const t = node(tool('shape-witness.mjs'), 'together', out, out); assert.equal(t.status, 1); assert.match(t.all, /VOID/);
 +  assert.equal(JSON.parse(readFileSync(out, 'utf8')).of, 'aa on bb, with-bent');
++  const r = node(tool('shape-witness.mjs'), 'read', out, d, `${A.ids[3]},1700000000099`, '-'); assert.equal(r.status, 1); assert.match(r.stdout, /VOID: no answer for 1700000000099/); const t = node(tool('shape-witness.mjs'), 'together', out, out); assert.equal(t.status, 1); assert.match(t.all, /VOID/);
 +  const fake = (ids, f, whole = false) => writeFileSync(f, JSON.stringify({ rule: '6.91', of: `${f.slice(-2)} on gr`, lack: [], R: [...ids.map((id) => ({ ...near, id, piece: id === N && !whole })), { ...units[2], id: `${ids[0]}9`, pieces: [{ ...units[2].whole }] }] })); fake(FOUR, join(root, 'k1')); fake([N], join(root, 'k2')); const g = node(tool('shape-witness.mjs'), 'together', join(root, 'k1'), join(root, 'k2')); assert.match(g.stdout, /TOGETHER: GO/, g.all); assert.match(g.stdout, /READ OF: k1 on gr; and k2 on gr/);
 +  fake([N], join(root, 'k3'), true); const h = node(tool('shape-witness.mjs'), 'together', join(root, 'k1'), join(root, 'k3')); assert.equal(h.status, 1); assert.match(h.all, /VOID: not asked as the rule has it: 1798409126535/); }
 +void encodeRef; void compose; void lines; rmSync(root, { recursive: true, force: true });
 +console.log(`shape-witness: ok (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 diff --git a/scan/tools/shape-witness.mjs b/scan/tools/shape-witness.mjs
 new file mode 100644
-index 00000000..92d2fed2
+index 00000000..36ea2930
 --- /dev/null
 +++ b/scan/tools/shape-witness.mjs
-@@ -0,0 +1,227 @@
+@@ -0,0 +1,228 @@
 +/**
 + * THE SHAPE BEARS IT OUT: MAY A WALK'S OWN SHAPE STAND WHERE ITS TRAIL IS MISSING? (core session, 2026-12-29; the rule, frozen: docs/TWIN-TUNING.md 6.91.)
 + * READ ONLY: it places nothing, moves nothing, and no map, home or reference gets anything of it.
@@ -406,7 +406,7 @@ index 00000000..92d2fed2
 +    const no = x.stretches.filter((s) => s.no); say(`    each part between two jumps (${x.stretches.length}): ${x.stretches.map((s) => `${pct(s.share)} of ${s.n} squares, ${s.ft.toFixed(0)} ft`).join('; ')}. ${no.length ? `${no.length} SAY NO (${no.reduce((a, s) => a + s.ft, 0).toFixed(0)} ft): they would keep no place.` : 'None says no.'} OF ITS FEET WITH A PLACE ${(x.feet.mute || 0).toFixed(0)} MATCHED NOTHING HERE: the word says nothing of them, right or wrong; ${x.stretches.filter((s) => !s.no && s.n < SAID_OF).reduce((a, s) => a + s.ft, 0).toFixed(0)} ft lie in parts too little told of to say no.`);
 +    if (x.nulls.length) { const g = [...new Set(x.nulls.map((v) => v.say))]; say(`    MOVED AND TURNED, ${x.nulls.length}: ${ok(x.nulls)} BORNE OUT. The least / middle / most share, how many reach ${pct(SPOKEN_WITH)}: ${g.map((s) => { const l = x.nulls.filter((v) => v.say === s); return `${s}: ${range(l)}, ${l.filter((v) => v.share >= SPOKEN_WITH).length} of ${l.length}`; }).join('; ')}.`); say(`    TO BE READ TWICE: WITH NO OTHER PLACE ASKED (the squares, ${pct(SPOKEN_WITH)} and the 3 ft alone) ${x.nulls.filter((v) => v.alone).length} of the ${x.nulls.length} would pass: ${g.map((s) => `${s} ${x.nulls.filter((v) => v.say === s && v.alone).length}`).join(', ')}.`); }
 +    if (x.beside.length) say(`    what it can not see (told): ${[...new Set(x.beside.map((v) => v.say))].map((s) => { const l = x.beside.filter((v) => v.say === s); return `moved ${s}: ${range(l)}, ${ok(l)} of ${l.length} borne out`; }).join('; ')}.`);
-+    say(`    its corners (they change no word): ${x.corners.length ? `${x.corners.length} in what is asked${x.corners.length === 1 ? ', EXACTLY ONE' : ''}. ${x.corners.map((c, i) => `${i + 1}: ${c.ft.toFixed(1)} ft off, ${c.near ? 'within' : 'NOT within'} 13 ft${c.nullsTold ? `; as the only one it would lie within 13 ft in ${c.nullsNear} of ${c.nullsTold} moved and turned (${Object.entries(c.by).map(([s, n]) => `${s} ${n}`).join(', ')})` : ''}`).join('. ')}` : 'none in what is asked'}.`);
++    say(`    its corners (they change no word): ${x.corners.length ? `${x.corners.length} in what is asked${x.corners.length === 1 ? ', EXACTLY ONE' : ''}. ${x.corners.map((c, i) => `${i + 1}: ${c.ft.toFixed(1)} ft off, ${c.near ? 'within' : 'NOT within'} 13 ft${c.nullsTold ? `; as the only one it would lie within 13 ft in ${c.nullsNear} of ${c.nullsTold} moved and turned (${Object.entries(c.by).map(([s, n]) => `${s} ${n}`).join(', ')})` : ''}`).join('. ')}` : x.short ? 'not come to' : 'none in what is asked'}.`);
 +    say(`    ${x.seconds.toFixed(0)} s in all, ${x.ownS?.toFixed(0) ?? '-'} for the walk itself with the ${x.places ?? 0} places its shape finds, ${x.nullS ? `${x.nullS.toFixed(1)} each moved one` : 'nothing moved'}.${x.short ? ' OUT OF TIME: not all of it was asked.' : ''}`);
 +  }
 +  for (const x of S) { const p = x.pieces.filter((v) => v.heard), w = x.whole; say(`WALK ${x.id} OF ANOTHER LOT, AT ITS BEST PLACE HERE: whole ${w ? `${w.word.toUpperCase()}${w.share == null ? ` (${w.why})` : ` (${pct(w.share)} of ${w.yes + w.no} squares, next ${pct(w.next)})`}` : 'not asked'}; in pieces of ${PIECE_FT} ft: ${ok(x.pieces)} BORNE OUT of ${p.length} told, ${x.pieces.length - p.length} not told${p.length ? `, ${range(p)}, ${p.filter((v) => v.share >= SPOKEN_WITH).length} reach ${pct(SPOKEN_WITH)}` : ''}. ${x.seconds.toFixed(0)} s.${x.short ? ' OUT OF TIME: not all of it was asked.' : ''}`); }
@@ -431,6 +431,7 @@ index 00000000..92d2fed2
 +  if (cmd === 'together' && a.length === 2) { const K = a.map(readJson); if (K.some((k) => k?.rule !== '6.91' || k.lack.length)) throw new Error('VOID: one of the two is not a whole run of this rule'); const R = K.flatMap((k) => k.R), ids = R.map((r) => `${r.kind} ${r.id}`); if (new Set(ids).size < ids.length) throw new Error('VOID: a walk is asked twice in the two runs');
 +    // (N is asked by the feet its stiff way gave a place, a piece; the four whole. Any other asking of them is not the rule's)
 +    const odd = R.filter((r) => r.kind === 'unit' && !r.told && (r.piece !== (r.id === N) || ![...FOUR, N].includes(r.id))); if (odd.length) throw new Error(`VOID: not asked as the rule has it: ${odd.map((r) => r.id).join(', ')}`);
++    const miss = [...FOUR, N].filter((x) => !R.some((r) => r.kind === 'unit' && !r.told && r.id === x)); if (miss.length) throw new Error(`VOID: not asked in either run: ${miss.join(', ')}`);
 +    say(`READ OF: ${K.map((k) => k.of || 'not said').join('; and ')}.`); together(R); return; }
 +  console.log('shape-witness: whole | ask | stranger | read | together (its head says how)'); process.exit(1);
 +}
