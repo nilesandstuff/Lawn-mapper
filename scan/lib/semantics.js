@@ -65,6 +65,9 @@ export function semSummary(c) {
 }
 
 /** The drift log: an anchor every CRUMB_M walked, at most CRUMB_MAX. */
+/* OFF SINCE 2026-12-29 (docs/SCAN-PLAN.md 213): making an anchor held ARCore's own loop, and so the camera, for up to
+   1.06 s at a time, and nothing the map is made of reads the log. true here brings it back for a study. */
+export const DRIFT_LOG = false;
 export const CRUMB_M = 10;
 export const CRUMB_MAX = 48;
 export const newCrumbs = () => ({ list: [], lastOdo: -Infinity, asked: 0, refused: 0 });

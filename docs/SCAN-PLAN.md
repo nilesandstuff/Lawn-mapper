@@ -10774,3 +10774,30 @@ copies' seams (each 4.21 ft) show.
 NOT BUILT: a later filling against locked2. The fill reads the locked drawing from the fusing kept on the Modal volume
 (tsdf7) less a rubbed-out file; locked2 is a page (whole centimetres) with another walk's layers and a made-up piece
 in it, and a filling against it has to read the page and must leave the made-up layer out of what it is gated on.
+
+## 213. What froze the app on a walk: the drift log's anchors (2026-12-29)
+
+The question of section 184 ("a decent amount of the jumps and drift are due to stutters", the owner, 2026-12-07), asked
+of the stopwatch inside the app's own loop (bridge 15). Task `walks`, run 52483306856. The first ordinary walk with the
+stopwatch is 1798409126535 (27 Dec, 8 min, 1,127 ft); the two captures of the second lot have it too.
+
+HARD:
+  - THE FREEZES. On that walk 15 stalls of the page over 250 ms; 10 of them were the app's (the page idle, the frame
+    late), the eight longest among them. The app's loop had 9 turns over 250 ms, the longest 1,092 ms.
+  - WHICH PART. The step "anchors" took 1,056 ms at its longest. No other step ever took over 101 ms. Its time in all is
+    0.4 ms x 14,472 = about 5.8 s (5.1 to 6.5, as rounded); those eight add up to 5.3 s. So the
+    freezes and the anchors' time are the same seconds.
+  - WHAT MAKES ANCHORS: the drift log, one every 33 ft walked (34 on that walk), since 2026-11-07. No pin was set.
+  - WITHOUT THEM: the two captures (20 and 24 min, no anchors) had no turn of the loop over 100 ms and no stall.
+  - ACROSS WALKS, the page's stalls over 250 ms: 38, 85, 18, 15 and 9 on five walks with the log; an 11 min capture
+    without it had 14, of which the app's loop had one: so there are other causes, seen by the page only.
+  - THE LOG IS READ BY NOTHING THE MAP IS MADE OF: a line in the walks list, and one study run by hand (mend_study.py),
+    which found ARCore's moves of its anchors did not follow the walk's drift.
+  - THE TRACKING'S JUMPS DO NOT FOLLOW THE FREEZES, on these three walks: 16, 28 and 14 jumps (15 cm or more between two
+    camera frames), NONE within 2 s after a gap of the loop; the two captures jumped with no freeze at all. With the
+    December capture test (section 202) that is four recordings saying the same.
+DONE: the log is off (DRIFT_LOG in scan/lib/semantics.js). The page only: no app release.
+NOT KNOWN: whether each anchor stalls or only some do (nine long turns, 34 anchors), and why making one costs so much;
+  whether a pin or a mark that makes an anchor freezes the app the same way. What the freezes did to the points around
+  them. The next walk's list says whether they are gone: no turn of the loop over 250 ms is what to look for.
+WHAT IS LEFT OF SLOW: the page still misses 22 of 100 camera frames (its own work, mostly drawing the AR shapes).

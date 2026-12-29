@@ -33,7 +33,7 @@ import { geoReading } from '/lib/geo.js';
 import { spikesIn } from '/lib/spikes.js';
 import { walkPrior } from '/lib/walkfix.js';
 import { KINDS, kindOf, addSightings, standing, decodeThings, encodeThings, pairGutters, forRecord, takeAway, putBack } from '/lib/things.js';
-import { keepPoint, viewFromSem, newSemCount, noteSem, semSummary, newCrumbs, crumbDue, addCrumb, crumbMoves } from '/lib/semantics.js';
+import { keepPoint, viewFromSem, newSemCount, noteSem, semSummary, newCrumbs, crumbDue, addCrumb, crumbMoves, DRIFT_LOG } from '/lib/semantics.js';
 import { newOutbox, idbStore, memoryStore, statusText } from '/lib/outbox.js';
 import { newPerf, resources as perfResources, perfLines } from '/lib/perf.js';
 import { byDistance, nearestMap, mapLabel } from '/lib/maps-pick.js';
@@ -1484,8 +1484,8 @@ function frameWork(f) {
   if (f.pts && st.twin) { for (const part of (st.pts ||= pointsBuffer()).add(f.t, f.pts)) sendTwin([part]); }   // bridge 12 (lib/mappoints.js)
   if (f.sem) st.lastSem = { t: f.t, sem: f.sem };
   // THE DRIFT LOG (bridge 2, semantics.js): an ARCore anchor every 10 m at the camera; how far ARCore has moved each
-  // by the walk's end is the drift it corrected
-  if (st.tracker?.anchors && st.tracker.engine === 'native' && st.crumbs && f.pose && f.tracking === 'normal' && crumbDue(st.crumbs, odo)) {
+  // by the walk's end is the drift it corrected. Off (DRIFT_LOG): each one made froze the app for up to a second
+  if (DRIFT_LOG && st.tracker?.anchors && st.tracker.engine === 'native' && st.crumbs && f.pose && f.tracking === 'normal' && crumbDue(st.crumbs, odo)) {
     const at = { ...f.pose.position }, c = st.crumbs;
     c.lastOdo = odo; // no second ask while this one is answered
     st.tracker.anchor(at).then((h) => addCrumb(c, h, at, odo), () => addCrumb(c, null, at, odo));
