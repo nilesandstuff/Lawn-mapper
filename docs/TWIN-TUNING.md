@@ -3813,3 +3813,115 @@ WHAT BECOMES OF IT: the tool stays, unchanged. It MAY be asked, by the same comm
   - So two measures that share nothing say the same of the second lot, and the second says it of the first, where there is no twin.
 AGAINST: only 65 of 288 ft of held line have a twin's wall by them; rails and fences are in it; glass reads too deep.
 WHAT FOLLOWS: 6.33 knew the drawing ends a foot out, by the lidar's shapes and what is filled between, and tried to thin ALL walls: that cost true wall. Not tried: the wall set where the walks' own depth has seen its FACE, wall by wall, and left alone where they have not. That is asked next (6.90). It would mend the map itself, and with it the ground under 30 ft of edges that are found and not counted.
+
+### 6.90 Where a held wall comes from, and whether the walks' own depth knows its face better: A PRINT, NO MEND (written 2026-12-29 BEFORE IT IS BUILT OR RUN on a real walk; one traced the code, one listed what can see a face, two designed a mend, one attacked both, this is the settled text; a new bench tool, scan/tools/walls_why.py; no live step reads it, no map is changed)
+
+WHAT IS ASKED. 6.89 (12): the second lot's held walls stand too far out, and the walks' own depth lies behind them. Could a wall be set where that depth has seen its FACE, wall by wall, and be left alone where it has not? And would the map's solid be the better for it?
+
+IN SHORT
+- NO MEND IS BUILT NOW. Two were drawn up, and both do well on made-up yards. But the yards do not have the real fault: in them most of the false solid is the walks' own smear, on the real lot most of it is not, and nobody has printed what it is.
+- FIRST A PRINT, free, on maps we have: (A) by which way each false foot of solid came to stand there; (B) the depth's own face against the twin's, foot by foot. No tool prints either today.
+- IT CAN STOP ON ITS FIRST ROW: how much of the false solid lies at feet where the depth tells a face at all.
+- WHAT A FACE HAS TO BEAT is not the held line as it stands but the same line moved in by ONE NUMBER FOR ALL WALLS. That alone takes the second lot's faces from 8 in off to 5, and it was tried on the map in 6.33 and cost true wall.
+
+#### (1) WHAT THE TRACING FOUND
+HARD, read in the code (scan/tools/surfaces.py unless said; line numbers of commit d017f90c):
+- A square is solid when it has ENOUGH cells, not when it is the middle of them. Smear on the house's side vanishes in the house; smear on the yard's side stays.
+- The held line is drawn through the OUTERMOST solid squares whose tops were seen (eaves.py 174-212), so any scatter makes it stand out.
+- TWO WAYS KEEP THE OUTER EDGE. The lidar's shape is drawn again to the line its walls make (3304); then the walks' own dense squares are put back wherever they stand (3441 on). 6.33's two trials touched one way each: `wallin` the first, `thinwall` the second. No trial of both at once is on record.
+- ONE-SIDED: an edge square that two walks put over a foot OUT keeps its own place (`keep_own`, 3240 on); one they put far IN takes its face's middle. How much that adds is not known.
+- "WALLS 2 FT IN where no wall was seen" draws 1 ft in, on a wall square to the grid: distances fall on half feet and the test is "or equal". NOT TO BE MENDED: the other rounding is the same as `wallin` 0.5, which 6.33 has at 4 points of true inside lost. Only the comment (1577) and the log's words (3579) are to be put right.
+- THE "ADDITIONS" (82 edge squares of the second lot that two walks put past the 1 ft cap) ARE MOSTLY A FALSE TRAIL: 1.5 ft out and the cap of 1 ft draw the very same squares on such a wall, and nearly all are 1.5 to 1.7.
+HARD, of the numbers in hand:
+- THE HELD LINES, SAID MORE CAREFULLY. 65 ft are 11 faces, and three of them hold 30 ft. With the faces drawn again by chance the six walks' middle stays 9 in or more in 62 of 100 draws, the five walks' in 3. "They lean out, by some 5 to 7 in" is safe to say. "11 in too far out" is not.
+- Each face once, the held lines are off by 8 in on the average (six walks 8.2, five 7.6). Moved in by their own middle, all alike: 4.8 and 5.1.
+- THE DEPTH DOES NOT SAY "TOO FAR OUT" EVERYWHERE. By all six walks' photos it lies 9 in or more behind the held line at 63 of 214 ft, and 9 in or more BEFORE it at 52.
+- 6.33 has the walks' own walls, drawn alone, at 0.26 ft of false solid a foot of wall, and the map at 0.87. What makes the rest is not known. The filling is the least likely (6.62: 545 built, 0 empty), so the lidar shape's line is the first suspect (SPECULATION).
+NOT THE CAUSE, by what is on record: a lean of the depth (6.16: -0.06 ft); an eave over a low thing (6.62: 0%).
+
+#### (2) THE TWO MENDS, AND WHY NEITHER IS BUILT (scratchpad d690)
+- A, THE FACE BY POOLED DEPTH: foot by foot the middle of the raw depth's cells, over photos, spells and walks; a square that lies wholly outside it is let go. Made-up yards: false solid 0.83 -> 0.58 sq ft a foot; the face -1 / +1 / +4 in off (20 / 50 / 80%).
+- B, THE MIDDLE OF ITS OWN CELLS: one of the walks' own squares wholly before that middle is smear. Made-up: held lines +11 to +13 in -> +5 to +7.
+WHAT BROKE THEM (HARD, of made-up yards beside 6.33):
+| | false solid, map | the walks' own walls alone | wall found by these alone |
+|---|---|---|---|
+| THE REAL LOT | 0.87 | 0.26 | 65% |
+| A's yard, as it was judged | 0.81 | 0.67 | 100% |
+| the same, a quarter of its photos | 0.82 | 0.60 | 94% |
+| the same, a tenth | 0.53 | 0.21 | 49% |
+- So A's 0.83 beside the real 0.87 is no support: the same number by another fault. With a quarter of the photos A gives 0.82 -> 0.67, told at 35 of 96 ft; with a tenth 0.53 -> 0.53, told at 5 of 78. The real lot looks like something between.
+- WHERE ALL WALLS ARE EQUALLY WIDE one shift for all does nearly as well as A (0.66 beside 0.58). Only uneven walls can show that a wall's own word is worth having. The real ones are uneven (-5 to +18 in).
+- An error all looks share passes through A whole: depth 10 in too deep, and 13 or 14 of the 19 squares it takes touch true wall. Glass reads deep and is named in no photo.
+- B cuts only the walks' own squares; where the lidar's shape has the square too, it stays and still holds the line. Behind deep-reading glass it draws 19% of the feet a foot too far in.
+WHAT IS KEPT: of A its way of telling a face, with "silent, and why"; its test inside ONE photo for a thing that stands before the wall; never moving a wall out. Of B the question of the ways, and that a RIGHT drawing's held line reads some 2 in out by itself (made-up; 0 to 4 by how the wall lies to the squares), to be printed beside held_twin.py's word.
+
+#### (3) THE PRINT, STEP BY STEP. No number is a word of the run; none moves after the first real run
+1. THE FEET: 6.16's own, 214 ft of 20 faces, 3 ft tall or more (tune_shapes.py Walls), fold 3 left out as there. For each the false solid past the wall in air the twin saw empty, and how far out the drawing ends, less where a right drawing on the same squares would.
+2. (A) THE WAYS. Each false square foot is given to one: the walks' own cells alone; the lidar's shape alone; both; an ARCore plane; filled; anything else. "The shape alone" is told twice: with wall cells of the walks within 4 ft along it, and with none. Told in sq ft, as a share, and how much lies past the lidar's roof. For it tune_tops.py's dump (study word `tops`, bench only) hands out which of these had the square. surfaces.py makes the same map to the letter.
+3. (B) THE DEPTH'S FACE at each of these feet, by A's rule as it stood:
+   - raw depth only, sure 0.3 or more, no smoothed fill; cells named building or unnamed, 1 to 6.5 ft up, 1.5 ft to either side along;
+   - photos within 13 ft where these give 4 photos and 3 spells, else to 16.4 ft; met at under 60 degrees;
+   - a photo's word is the middle of 8 cells or more; a spell's (10 s of one walk) the middle of its photos; a walk's the middle of its spells; the face the middle of the walks' words, each counted once to three times by its spells;
+   - at least 4 photos and 3 spells; doubt (1.25 x the spells' spread / root of their number) 6 in at most;
+   - A THING BEFORE THE WALL: each photo's own middle taken off its cells. Over 12% of them 10 in or more nearer, in any of three heights (1 to 2.5, to 4.5, to 6.5 ft): silent;
+   - told in runs of 3 ft or more with no step over 6 in between two feet; a run 9 in or more deeper than the runs on both its sides is silent (a door, glass).
+4. A foot not told says why. A face over 2.5 ft behind the drawing's end, or 9 in or more before it, is counted apart and stands in no row; the rows are printed beside with them in.
+5. THE LOT'S OWN SHIFT. One sideways shift of the whole map would look like walls out on one side and in on the other. It is fitted over the faces as tune_shapes.py has it (shift_or_bulge) and taken out. Rows 3 and 4 are read as the map lies AND with it out: the worse word counts.
+6. THE TWIN SAYS WHERE TO ASK AND JUDGES. It gives no number of the face; the check in (4) is there for that.
+WHERE THE NUMBERS COME FROM: 4 photos, 8 cells, 0.3: 6.84 and 6.89. 13 ft: 6.14 (walls right 41% at 6 to 13 ft, 26% past). Raw and near: 6.71. 10 s: asked.py. 60 degrees: 6.14. 3 ft in a row: eaves.py. 12%, 10 in, 2.5 ft, 9 in, 1.25, 6 in: the made-up yards, where 4 and 9 in of doubt gave the same.
+
+#### (4) THE RULE
+Read on the second lot's map with all six walks, the one nearest to live; the five walks' is asked the same. GO needs every row GO on the six and no row STOP on the five. A STOP on the six in any row closes it. Anything else is BETWEEN and goes nowhere.
+| | GO | STOP |
+|---|---|---|
+| 1. THE CEILING: of all the false solid, the share at feet where a face is told | 25% | under 15% |
+| 2. feet told; faces; the largest face's share of the feet | 60; 6; a third at most | under 30 ft |
+| 3. the face off the twin's, feet: middle; 80% within | 4 in; 9 in | over 6; over 12 |
+| 4. AGAINST ONE NUMBER FOR ALL, each face once: mean distance off the twin; faces where it is nearer | three quarters of the one number's at most; 3 in 5 | no smaller |
+| 5. each walk left out in turn, both lots: the left-out walk's own word lies nearer to the others' face than to the one number's line | 3 ft in 5, of 40 ft or more on each lot | under half |
+- ROW 4's ONE NUMBER: every wall's drawing end moved in by the middle of the OTHER told walls'. The same is done with the held lines where 6 faces have both, and the better of the two is the one to beat (the drawing ends on whole squares, which is a handicap).
+- ROW 5 is asked on the first lot at its held lines: it has no twin. Under 40 ft on a lot: NOT TOLD, and then no GO.
+- NULL: each wall given another wall's word (how far its depth lies off its own drawing), 200 deals. The own word's mean distance must be under that of 19 in 20, or row 4 is no GO.
+- CHECK: the depth asked again from lines moved 1 ft out gives the same faces within 2 in in the middle, or the run is VOID. (A) must add up to the map's false solid within 1%, or VOID.
+- All runs by one commit, nothing tuned between; all are read before any STOP is acted on. No bar is moved to save it.
+WHERE THE BARS COME FROM. Row 1: on made-up yards A took a little over half of what a true face at the same feet would (0.25 of 0.44 ft); a quarter of 0.87 is then some 0.12 ft a foot gained, 15% some 0.07, next to `thinwall`'s 0.05, which was not worth a switch. Row 2: 6.89 (9)'s 60 ft and 6 faces; the third is the attack's. Row 3: what A gave with walks 9 in apart, and a little. Row 4: by the 11 and 8 real faces, 8 at a time, a word that is right to 3 in a face passes 90 to 98 times in 100, to 4 in 75 to 86, to 6 in 40 to 44; another wall's word 4 to 13. Row 5: mine.
+
+#### (5) WHAT FOLLOWS
+- ROW 1 OR 2 STOPS: the walks do not look at these walls well enough to mend them. (A) then says what made the false solid. If it is the lidar's shape with no wall cells near, no tuning helps, and the next walk is asked for it: pass each wall at 6 to 12 ft, twice, some minutes apart.
+- ROW 3 STOPS: the depth's own middle is off. The walls stay as they are.
+- ROW 4 OR 5 STOPS: a wall's own word is no better than one shift for all. 6.33 has refused that. Closed.
+- GO: a mend is written up as a section of its own, on the bench, by the words of (6). A GO here is worth no more than that: these 20 faces have been asked by 6.16, 6.17, 6.33 and 6.89 before.
+
+#### (6) IF IT GOES: THE MEND'S PASS WORDS, FIXED NOW so that they cannot be bent later
+WHAT IT IS: one study word of surfaces.py, off, with a way back by TUNE_OLD. After the filling, a solid square lying WHOLLY outside a told face by more than its doubt (1 in at least) becomes "no claim", whether the walks or the lidar's shape put it there. A square the face runs through stays, and is made solid if it is not. Nothing is moved out. Feet not told: untouched. No line is fitted, no angle asked.
+WHAT IT MUST HAVE, from the attack: the rule that names built points by the solid squares (built-on-map-apply) reads the squares BEFORE the cut, or the wall's points turn plant; structures.json and surfaces-map.json say the same; a square that stands out only above 6.5 ft (a bay, a chimney, an upper floor) is not cut by a face read under it; a walk that by itself saw it well there (3 spells, half of them stopping on it) keeps it; under a roof seen from below nothing goes; `roof-by-look` must not put the squares back unseen.
+| on the second lot, the same feet before and after | wanted |
+|---|---|
+| false solid at told feet | down by 0.15 ft a foot and by a quarter |
+| wall found; inside solid, over all 214 ft | each down by 1 point at most (94%, 89%) |
+| changed cells the twin can judge (tune-score) | 3 right to 1 wrong, on 20 or more |
+| squares let go that stand in a thing the twin has | 1 in 20 at most |
+| the same with another wall's faces; with one number for all | each does worse on the first line or loses more wall |
+| the word run on its own result | takes under a tenth as much |
+On the first lot: each walk left out in turn, its own photos see past 3 in 4 of the squares the others let go. Then the next walk nobody has looked at, by the same commit, shown to the owner before it is live. "Wall found" is blind to a move under a foot, so "inside" is the guard.
+
+#### (7) THE BUILD, THE RUNS, THE COST
+BUILD: walls_why.py, on tune_shapes.py's walls and eave_count.py's way of reading the depth; some five more layers in tune_tops.py's dump. surfaces.py changed in two comments' words and nothing else. To port: d690/faceA/face.py (`told`), not its `mend`.
+SELF-TEST FIRST: the yard of d690/faceA with walls of UNEVEN fault (half right, half a foot out): GO; all walls equally out: row 4 not GO; a tenth of the photos: row 1 or 2 not GO; depth 10 in too deep: row 3 STOP; another wall's word: not GO; a shrub and a unit before the wall: silent there.
+THE RUNS, all free (GitHub): two makes of the second lot with `tops` beside their own words (nv1's, v12's), each to come out square for square as the one kept; a score run for the evidence by the six walks' own tie (tln), since s19 is by tg9a's; then the print on the second lot's six (nv1, ln1, c2, tln), its five (v12, g9a, c2, tg9a, s19) and the first lot (u11, ly5: row 5 alone). No Modal.
+PRINTED: (A) by way; rows 1 to 5; why feet are silent; the face by range, by photos, by walks; what stands where the depth lies BEFORE the drawing; the lot's shift; held lines beside, as 6.89 (12) has them; the lidar's edge beside, in no rule. Public log: counts, feet, inches. The faces themselves are private.
+PER NEW WALK, if a mend ever goes live: sums on cells the update has in memory; no card, no model, no picture read. Under a minute of one core (a guess, not timed), far under a cent beside the owner's 10. The phone could do it.
+Were the lidar ten years old and wrong here, the print would throw away nothing: it moves and drops nothing (a line for docs/LIDAR-GATES.md). Of a mend: "a face over 2.5 ft behind the drawing is not believed" can let an old outline silence good depth; it drops nothing, and is to be written there too.
+
+#### (8) WHAT THE OTHER MAPS WOULD NOTICE, even of a mend that passes: LITTLE
+- SHADE MAP: only what stands past the lidar's roof; under a roof's cell nothing changes at or below the lid (fuse.js). Some 20 to 50 sq ft a lot (a guess from made-up yards) of over 8,000 solid. Taking ALL the walks' walls away moves the lawn's light a point at most, and 5 points or more at 5 to 24% of the spots within 20 ft of a house (6.60). And a freed cell shows again whatever plant lies in it: to be counted before any light is quoted.
+- WATER MAP: its roofs are its own reading, and of the walks it takes the ground; only its shade part follows.
+- ROOF EDGES: no live edge takes its place from a held wall, none moves and none is new. About half of the 30 ft of LINE THERE ALREADY could come into the count (SPECULATION).
+
+#### (9) WHAT IT CANNOT TELL
+- The FIRST LOT's walls: no twin. Row 5 says the walks agree, not that they are right; an error all looks share passes it.
+- Walls the twin does not have, and whatever is over 6.5 ft up.
+- WHY the lidar's line stands where it does at a foot (set by walls, carried on from a neighbour, or the default): (A) tells only whether wall cells are near.
+- How much of a wall at the lidar's edge is a real overhang; glass, which no photo names; a wall bowed out in all looks alike (6.16: 5.7 in, ends against middle).
+WHAT WOULD MAKE IT FAIL, in the order feared: too few feet told; the false solid lies where nobody looked; one shift for all does as well; the depth bows.
+ODDS, a guess: one in four that the print goes; then one in three for a mend on both lots. So about one in twelve that the map changes. It is worth its run because it is free and closes the question either way; it goes behind roof edges, the matching of walks with few marks, and trunks, which the owner would see.
