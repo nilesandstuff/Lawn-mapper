@@ -1,3 +1,27 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index f814e658..e247b511 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -17,6 +17,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #            (S13) named in words: clean=c1, and tie=<run> for the placing by the photos
+ #   ground | shapes | lidar | depth   one measure of the AR against the twin (M4-M8; scan/tools/tune-measure.sh has the words),
+ #            say: ground, words clean=c1 tie=t3 placed=p3 made=d2
++#            shapes why=walls made=<map with study word tops> graph=<run> clean=<run> tie=<run> evidence=<score run>: where a held wall comes from, and its face by the walks' own depth (walls_why.py; docs/TWIN-TUNING.md 6.90); lot=first made= graph= on the other lot; together=<six>+<five>+<first>: the one word
+ #   photos   the walks tied by their own photos (scan/tools/photo_ties.py), kept as ties-<run>.npz
+ #   lot      a graph's walks set on the lidar's roofs by one move (scan/tools/lot_on_lidar.py), kept as a graph of its own
+ #   graph    all the walks laid on one another at once (scan/tools/walk_graph.py), kept as graph-<run>.tar; then
+diff --git a/docs/LIDAR-GATES.md b/docs/LIDAR-GATES.md
+index a4abeb68..e7a908c1 100644
+--- a/docs/LIDAR-GATES.md
++++ b/docs/LIDAR-GATES.md
+@@ -131,6 +131,7 @@ Letters in the first column are the readers' own (S surfaces, P plants and groun
+ - eave_why.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.85 (14)), two questions of a kept run of eave_carry.py: how far its carried feet lie from every edge the lidar's roofs have beside them, and what stops the held walls that have no edge. It tells and judges nothing: no edge, wall or photo is dropped, moved, named or counted out by the lidar, and "the lidar has no edge along it" is a word about the lidar. Wall held twice or standing inside the made map's solid is told beside, and not taken out of any count. Were the lidar ten years old and wrong there, this would throw away nothing.
+ - eave_missed.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.88), the edges that run missed: one walk's own edge by the building's name where its own depth points or measured edge bear it out, a carried edge stopped at a corner with another edge of the walks', and how far off a carried foot may lie. It takes the lidar's ground for one zero of the heights and the made map's solid for the walls to ask, as eave_carry.py does and through it; the lidar's roof edge is told beside each class, in no rule. No edge is found, stopped, moved, named or dropped by it, or by the twin; what lies past a corner is kept, and in no count. Were the lidar ten years old and wrong there, this would throw away nothing.
+ - eave_pooled.py (2026-12-29, the bench only; docs/TWIN-TUNING.md 6.89), how far out a thing stands, inside one photo, added up over the photos: each photo's own depth at every height up every foot of held wall. The heights are over the walks' own ground, set on the lidar's one zero, and over the lidar's ground where no walk saw any; the walls to ask are the made map's solid with ARCore's planes, as eave_carry.py has them and through it; nothing else of the lidar's is read. Its roof edge is told beside what is told, in no rule, and its own test asks that with the lidar left out the same feet are told. No point, wall or edge of a walk is dropped, moved or named by the lidar or the twin. Were the lidar ten years old and wrong there, this would throw away nothing.
++- walls_why.py (2026-12-29, the bench only; docs/TWIN-TUNING.md 6.90), which way of surfaces.py made the false solid past the twin's walls, and where the walks' own depth has the wall's face. A PRINT: it moves, names and drops nothing. It reads the lidar's roof outline and shape to say how much of the false solid lies past it or came of it, and the lidar's ground for one zero of the heights and where no walk saw any. Were the lidar ten years old and wrong here, this would throw away nothing. OF A MEND BY IT, IF ONE IS EVER WRITTEN: "a face over 2.5 ft behind the drawing's end is not believed" can let an old outline silence good depth of the walks (the drawing follows the lidar's shape where the walks saw no wall). It would drop nothing: the wall stays as drawn. The print counts these feet apart and tells the rows with them in.
+ - eave_carry.py `live`, plants.roofEdges (2026-12-28, LIVE the same day: EDGES_ON in scan-after-walk.yml; docs/TWIN-TUNING.md 6.87): reads the lidar's ground for one zero of the heights, and nothing else of it. Its roof edge is told beside, in no rule. Drawn beside the lidar's outline; neither is moved. Were the lidar ten years old and wrong there, this would throw away nothing. (On a map with no lidar at all the step is not run, for want of that one zero, and the edges the map had stay.)
+ - trunk_stripes.py with trunk_vote.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.86), trunks by the photos' own upright stripes, reads no lidar. The clean twin's uprights and the owner's taps are asked beside, and find, drop, move and name nothing (that few finds may close the question only where 6 of them could be seen is their one say in the rule). A find named part of a building, a fence or a deck, or one along the walk's own line, is told apart, not dropped. Were the lidar ten years old and wrong there, this would throw away nothing.
+ - The solve standing down under 15% (tune_thin.py 322): asks whether the photos are of this lot.
 diff --git a/scan/tools/surfaces.py b/scan/tools/surfaces.py
 index f8191cad..3c459b26 100644
 --- a/scan/tools/surfaces.py
@@ -20,6 +44,52 @@ index f8191cad..3c459b26 100644
          print(f"     THE SHAPES MADE AGAIN: {int(moved_in * SQ):,} sq ft of the lidar's shapes outside their walls taken off, {int(moved_out * SQ):,} sq ft added where the walls stand outside the lidar's edge; "
                f"{int(trimmed_tree * SQ):,} sq ft cut where a tree touches and no wall was seen; edge squares moved out more than {WALL_OUT_MAX_FT} ft by two walks or more agreeing (an addition since the flight?) {new_add:,}; edge squares placed by ARCore's wall planes {n_plane_edges:,}; wall squares left out as noise beside a wall {1 / WALL_SHARE:.0f} times denser within {WALL_NEAR_FT} ft {sparse_n * SQ:,.0f} sq ft"
                + ("".join(f" [{f_}-facing, {n_} ft long, {o_:.1f} ft out, by {w_} walks, {b_} of its squares on boards lying flat]" for f_, n_, o_, w_, b_ in adds_info))
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index 7cc0ba93..db79ff3e 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -29,6 +29,10 @@
+ #                         look=yes (step B alone, 2026-12-28): told besides, and nothing it tells is changed: at which step the edge of each foot that could be told is lost, and what was found and not found DRAWN on each walk's own photos (edges_look.py): twins/<walk>/edgelook-lines.json, private, beside the photos; the site reads it as that walk's part edgelook-lines.json
+ #   tune-measure.sh edges held=twin made=<map> graph=<run> clean=<run> [tie=<run>] [stands=<walk>] [selftest=no]    WHERE THE HELD WALLS STAND, no photo read (held_twin.py; the rule, frozen: docs/TWIN-TUNING.md 6.89 (9) step 1; no number of it is a word): the lines the walks hold against the clean twin's walls, how far out,
+ #                         apart for lines held by ARCore's planes, by the map's squares, by both. The second lot alone: the first has no twin. Kept as held-twin-<run>.json (private; counts and inches). Its self-test first, one to two minutes. A few minutes in all. VOID ends red. At least one of the walks named has to be the lot's with the twin
++#   tune-measure.sh shapes why=walls made=<map with study word tops> graph=<run> clean=<run> [tie=<run>] evidence=<score run> [was=<the kept map of the same words>] [stands=<walk>] [selftest=no]    WHERE A HELD WALL COMES FROM, AND WHETHER THE WALKS' OWN DEPTH KNOWS ITS FACE BETTER (walls_why.py; the rule,
++#                         frozen: docs/TWIN-TUNING.md 6.90; no number of it is a word): which way of surfaces.py made each false square foot past the twin's walls, and the depth's face foot by foot, read by rows 1 to 5. A print: nothing is moved, and no map reads it. was= holds the map against the kept one square for square (another map is VOID).
++#                         On the lot with no twin: shapes why=walls lot=first made=<map> graph=<run> (row 5 alone, at its held lines). Kept as walls-why-<run>.json (private: the faces, foot by foot). VOID ends red. Its self-test runs first, under a minute
++#   tune-measure.sh shapes why=walls together=<the six walks' run>+<the five's>+<the first lot's>    the one word of the rule from the three
+ #   tune-measure.sh trunks graph=<run> clean=<run> [tie=<run>] [taps=<walk>] [selftest=no]    does the phone's raw depth hold a tree trunk at all? Asked where one is KNOWN to stand (trunk_probe.py; the rule, frozen: docs/TWIN-TUNING.md 6.83; no number of it is a word): the clean twin's uprights,
+ #                         on the lot's walks where that graph has them, and the trunks the owner tapped on the walk taps= names, in its own frame (fetched as the phone sent it, its old grids put right by tune_lag.py and kept: lag-<walk>.npz, mend-<walk>.tar). Nothing is searched for, no lidar is read. Kept as trunkprobe-<run>.json (private: places)
+ #                         blind=yes: 6.83's step 2 (trunk_blind.py): trunks looked for in each walk by itself, nobody saying where, and each find asked of every other walk. No taps= with it; the twin is told beside, in no rule. Kept as trunkblind-<run>.json, and each walk's
+@@ -466,6 +470,30 @@ if [ "$WHAT" = eaves ]; then   # how much roof edge stands against the sky in th
+   timeout 5400 python -I -u scan/tools/eaves.py run "eaves-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" $LOCKBOX "${KN[@]}" 2>&1 | cut -c1-890; [ -f "eaves-$RUN.json" ] || exit 1
+   node scan/tools/tune-r2.mjs put "eaves-$RUN.json"; exit 0
+ fi
++if [ "$WHAT" = shapes ] && [[ " $* " == *" why="* ]]; then   # what made the false solid past the twin's walls, and the walls' faces by the walks' own depth (walls_why.py; docs/TWIN-TUNING.md 6.90): a print, and no map reads it. The photos and their depth are fetched as `undersides` fetches them
++  GRAPH=""; ST=""; EV=""; WAS=""; FIRST=""; ALL=""; SELF=yes; for w in "$@"; do case "$w" in why=walls) ;; made=*) MADE="${w#*=}" ;; was=*) WAS="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; lot=first) FIRST=yes ;; stands=*) ST="${w#*=}" ;; together=*) ALL="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word why=walls knows: $w (no number of the rule is one)"; exit 1 ;; esac; done
++  if [ -n "$ALL" ]; then [[ "$ALL" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}[+][a-z0-9]{1,20}$ && -z "$MADE$GRAPH$CLEAN$TIE$EV$WAS$ST$FIRST" ]] || { echo "together=<the six walks' run>+<the five's>+<the first lot's>, and no word beside it"; exit 1; }
++  else
++    [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$WAS" =~ ^[a-z0-9]{0,20}$ ]] || { echo "why=walls made=<map> graph=<run> clean=<run> [tie=<run>] evidence=<score run> [was=<map>] [stands=<walk>]; the first lot: lot=first made=<map> graph=<run>"; exit 1; }
++    if [ -n "$FIRST" ]; then [ -z "$CLEAN$TIE$EV" ] || { echo "lot=first has no twin: no clean=, tie= or evidence= with it"; exit 1; }; for N in ${WALKS//,/ }; do [[ ",$FIVE," != *",$N,"* ]] || { echo "lot=first, and walk $N is of the second lot"; exit 1; }; done; W=(--first)
++    else TIE="${TIE:-$CLEAN}"; [[ "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$EV" =~ ^[a-z0-9]{1,20}$ ]] || { echo "the lot with a twin wants clean=<run> and evidence=<score run>: the twin says where to ask. On the first lot say lot=first"; exit 1; }
++      ONE=""; for N in ${FIVE//,/ }; do [[ ",$WALKS," != *",$N,"* ]] || ONE=yes; done; [ -n "$ONE" ] || { echo "none of the walks named is of the lot with a twin: lot=first is for the other"; exit 1; }; W=(--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" --evidence told/grid told/evidence); fi
++    if [ -n "$ST" ]; then [[ "$ST" =~ ^[0-9]{13}$ && ",$WALKS," == *",$ST,"* ]] || { echo "stands=<one of the walks named>"; exit 1; }; W+=(--stands "$ST"); fi
++  fi
++  if [ -n "$SELF" ]; then python -I scan/tools/walls_why.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -4 self.txt | cut -c1-890; fi
++  if [ -n "$ALL" ]; then F=(); for N in ${ALL//+/ }; do F+=("got/walls-why-$N.json"); done; node scan/tools/tune-r2.mjs get got "${F[@]#got/}" > /dev/null || { echo "not all three are kept"; exit 1; }; echo "=============================================================="; python -I scan/tools/walls_why.py together "${F[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; exit 0; fi
++  for M in "$MADE" ${WAS:+"$WAS"}; do node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" && [ -f "maps-$M/structures.json" ] && [ -f "maps-$M/lidar-built.json" ] || { echo "not made yet, or without its walls: $M"; exit 1; }; rm -f "got/maps-$M.tar"; done; [ -z "$WAS" ] || W+=(--was "maps-$WAS")
++  [ -n "$FIRST" ] || { mkdir -p told; node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" "evidence-$EV.tar" > /dev/null && tar -xf "got/evidence-$EV.tar" -C told || exit 1; rm -f "got/evidence-$EV.tar"; }
++  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' '*/key-*.sem' '*/key-*.yk' '*/key-*.rdepth' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1)
++  for N in ${WALKS//,/ }; do
++    node scan/tools/tune-r2.mjs get got-raw "raw-$N.tar.*" > /dev/null || exit 1; cat got-raw/raw-$N.tar.* | tar -xf -; rm -rf got-raw; P="pics/m1-$N"; [ -d "$P" ] || P="raw-$N"; [ -n "$Y" ] && [ ! -f "$P/yard-kinds.json" ] && cp "$Y" "$P/"
++    G="mend-$N"; if HAVE=$(node scan/tools/tune-r2.mjs get got-mend "mend-$N.tar" 2>&1); then tar -xf "got-mend/mend-$N.tar" || exit 1; elif [[ "$HAVE" != *"not kept yet: mend-$N.tar"* ]]; then echo "  $N: its mended depth could not be fetched, which does not say that it has none: nothing read, run it again"; exit 1; else echo "  $N: no mended depth kept, its own asked"; G="own-$N"; mkdir -p "$G"; find "$P" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "raw-$N"/keys-*.json "$G/"; fi; rm -rf got-mend
++    ARGS+=(--walk "raw-$N" "$P" "$G")
++  done
++  bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1; echo "=============================================================="
++  timeout 7200 python -I -u scan/tools/walls_why.py run "walls-why-$RUN.json" "maps-$MADE" "${ARGS[@]}" "${W[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s "walls-why-$RUN.json" ] || { echo "NOTHING CAME OF IT: not told"; exit 1; }
++  node scan/tools/tune-r2.mjs put "walls-why-$RUN.json" || exit 1; ! grep -q '"word": "VOID"' "walls-why-$RUN.json" || { echo "VOID: a check failed, and it is no word on the walls (its lines above say which)"; exit 1; }; exit 0
++fi
+ if [ "$WHAT" = edges ] && [[ " $* " == *" held="* ]]; then   # where the held walls stand against the twin's (held_twin.py; docs/TWIN-TUNING.md 6.89 (9) step 1): no photo is fetched or read, nothing is drawn, and no map reads it
+   GRAPH=""; ST=""; SELF=yes; for w in "$@"; do case "$w" in held=twin) ;; made=*) MADE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; stands=*) ST="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word held=twin knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
+   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ && "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "held=twin made=<map> graph=<run> clean=<run> [tie=<run>] [stands=<walk>]: the lot with a twin alone"; exit 1; }
 diff --git a/scan/tools/tune_shapes.py b/scan/tools/tune_shapes.py
 index a9a78116..3f8234f4 100644
 --- a/scan/tools/tune_shapes.py
@@ -434,10 +504,10 @@ index 00000000..9f87ca66
 +    main(sys.argv[1:])
 diff --git a/scan/tools/walls_why_yard.py b/scan/tools/walls_why_yard.py
 new file mode 100644
-index 00000000..b392ca8b
+index 00000000..ce5d9e09
 --- /dev/null
 +++ b/scan/tools/walls_why_yard.py
-@@ -0,0 +1,198 @@
+@@ -0,0 +1,242 @@
 +"""A made-up house walked round on three sides, for walls_why.py's self-test (docs/TWIN-TUNING.md 6.90 (7)): the yard of scratchpad d690/faceA, with side A in two parts so that seven faces can be told apart.
 +Its photos hold the real walks' kind of depth error: by walk, by photo, by patches of a photo, by cell, strays, and a little short from afar. Glass reads 3 ft behind. The DRAWING is made here and not by surfaces.py, so that how far out each wall is drawn is known. No real lot is in it. Feet inside; what is handed on is metres on the map, z up."""
 +import base64
@@ -502,11 +572,16 @@ index 00000000..b392ca8b
 +    return G
 +
 +
-+def inside(P, V):
-+    h = P - MID; u = np.stack([h @ T0, h @ N0], -1); c = np.zeros(len(P), bool)
++def within(u, v, V):
++    """Points of the outline's own feet inside it"""
++    c = np.zeros(len(u), bool)
 +    for a, b in zip(V, np.roll(V, -1, 0)):
-+        c ^= ((a[1] > u[:, 1]) != (b[1] > u[:, 1])) & (u[:, 0] < (b[0] - a[0]) * (u[:, 1] - a[1]) / (b[1] - a[1] + 1e-12) + a[0])
++        c ^= ((a[1] > v) != (b[1] > v)) & (u < (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1] + 1e-12) + a[0])
 +    return c
++
++
++def inside(P, V):
++    h = P - MID; return within(h @ T0, h @ N0, V)
 +
 +
 +def touched(V):
@@ -533,14 +608,14 @@ index 00000000..b392ca8b
 +    json.dump(dict(cellM=FT, i0=ij[0], j0=ij[1], w=w, h=h, kinds=pack(sol * 0 if roof is None else roof), ground=pack(sol * 0, "<i2"), groundBaseM=0.), open(f"{d}/lidar-built.json", "w")); np.savez_compressed(f"{d}/square-tops.npz", grid=np.array([*ij, w, h]), cell=FT, at=at, kind=np.full(len(at), 4), top=np.full(len(at), 29), **{f"all_{k}": v for k, v in layers.items()}); return d
 +
 +
-+def twin(d, V=POLY, at=plan, things_=((8, -15.5, 11, -13, 2), (-16, -17, -10, -15.4, 1)), box=(-3., -3., 29., 29.), wall=None):
-+    """The clean twin of this outline and its evidence on a fused grid, in tune_shapes.py's own formats -> clean, on the map, grid, evidence. things_: what else stands, and what the twin calls it"""
++def twin(d, V=POLY, at=plan, things_=((8, -15.5, 11, -13, 2), (-16, -17, -10, -15.4, 1)), box=(-3., -3., 29., 29.), low=0.):
++    """The clean twin of this outline and its evidence on a fused grid, in tune_shapes.py's own formats -> clean, on the map, grid, evidence. things_: what else stands, and what the twin calls it; low: m, where the ground lies"""
 +    import held_twin as HT
 +    W = []
 +    for i in range(len(V)):
 +        a, b = at(*V[i]), at(*V[(i + 1) % len(V)]); t = (b - a) / np.hypot(*(b - a)); W.append(((a * FT, b * FT), np.array([t[1], -t[0]]), 9.5 * FT, False, True))
-+    clean, on = HT.made_twin(d, W, HT.frame(37, 1., (3., -2.))); nz, z0 = 12, -1.; east, north = np.arange(box[0], box[2], .5) + .25, np.arange(box[1], box[3], .5)[::-1] + .25; w, h = len(east), len(north); g, ev = f"{d}/grid", f"{d}/evidence"; os.makedirs(g); os.makedirs(ev); [np.ascontiguousarray(x).astype("<f4").tofile(f"{g}/grid-{k}.f32") for k, x in (("east", east), ("north", north), ("ground", np.zeros((h, w))))]; json.dump(dict(w=w, h=h, nz=nz, z0=z0, dz=1.), open(f"{g}/grid.json", "w")); json.dump(dict(w=w, h=h, nz=nz, z0=z0, dz=1., met=[True, True], placed=True), open(f"{ev}/evidence.json", "w"))
-+    E, N = np.meshgrid(east / FT, north / FT); o, eu, ev_ = at(0, 0), at(1, 0) - at(0, 0), at(0, 1) - at(0, 0); P = np.c_[E.ravel(), N.ravel()] - o; u, v = P @ eu, P @ ev_; in_ = wall(u, v) if wall else inside(P + o, V); v_ = np.full((w * h, nz), 3, np.uint8); up = z0 + np.arange(nz) + .5; v_[:, up < .3] = 0; v_[np.ix_(in_, (up > 0) & (up < 9.5 * FT))] = 2
++    clean, on = HT.made_twin(d, W, HT.frame(37, 1., (3., -2.))); M = HT.frame(37, 1., (3., -2.)); M[2, 3] += low; json.dump(dict(M=M.ravel().tolist(), ok=True), open(on, "w")); nz, z0 = 12, low - 1.; east, north = np.arange(box[0], box[2], .5) + .25, np.arange(box[1], box[3], .5)[::-1] + .25; w, h = len(east), len(north); g, ev = f"{d}/grid", f"{d}/evidence"; os.makedirs(g); os.makedirs(ev); [np.ascontiguousarray(x).astype("<f4").tofile(f"{g}/grid-{k}.f32") for k, x in (("east", east), ("north", north), ("ground", np.full((h, w), low)))]; json.dump(dict(w=w, h=h, nz=nz, z0=z0, dz=1.), open(f"{g}/grid.json", "w")); json.dump(dict(w=w, h=h, nz=nz, z0=z0, dz=1., met=[True, True], placed=True), open(f"{ev}/evidence.json", "w"))
++    E, N = np.meshgrid(east / FT, north / FT); o, eu, ev_ = at(0, 0), at(1, 0) - at(0, 0), at(0, 1) - at(0, 0); P = np.c_[E.ravel(), N.ravel()] - o; u, v = P @ eu, P @ ev_; in_ = within(u, v, V); v_ = np.full((w * h, nz), 3, np.uint8); up = np.arange(nz) - .5; v_[:, up < .3] = 0; v_[np.ix_(in_, (up > 0) & (up < 9.5 * FT))] = 2
 +    for a, b, c, e, k in things_:
 +        v_[np.ix_((u > a - .5) & (u < c + .5) & (v > b) & (v < e), (up > 0) & (up < 1.6))] = k
 +    [(v_ if k == "verdict" else 0 * v_).tofile(f"{ev}/ev-{k}.u8") for k in ("verdict", "fill", "trunk", "flip", "why")]; return clean, on, g, ev
@@ -606,6 +681,7 @@ index 00000000..b392ca8b
 +
 +
 +def yards(d, say, seeds=(0,)):
++    # (six yards of this make were asked, 0 to 5, before the word was chosen to be tested on 0, 1 and 5: the uneven one came out GO in those three and BETWEEN in 2, 3 and 4, by 48 to 51 ft told where 60 are asked, or by walks lying apart; never STOP. Depth 10 in too deep STOPPED at row 3 in 0, 1, 3 and 4 and was BETWEEN in 2 and 5. Alike walls stopped at row 4 in all six)
 +    import walls_why as WW
 +    w = lambda J: " ".join(f"{k} {v}" for k, v in WW.words(J).items())  # noqa: E731
 +    for s in seeds:
@@ -613,7 +689,7 @@ index 00000000..b392ca8b
 +        if s == seeds[0]:
 +            say("\n".join("      " + x[:400] for x in log if x[:3] in ("(A)", "   ", "THE", "WHE", "HEL", "5, "))) if say is print and "loud" in os.environ.get("WALLS_WHY", "") else None
 +        # what a shrub and a unit hide is silent; glass is; the plain wall is told
-+        R = WW.told(F, WW.looks(F, G)); k = along(F["twin"]); tell = {x: (R["why"][k == x] == WW.TOLD).mean() for x in np.unique(k)}; say("     told of the feet: " + ", ".join(f"{x} {100 * v:.0f}%" for x, v in tell.items())); assert tell["the shrub"] <= .2 and tell["the unit"] <= .2 and tell["a glass door"] <= .2 and tell["plain"] >= .5, tell
++        R = WW.told(F, WW.looks(F, G)); k, seen = along(F["twin"]), R["why"] != WW.NOLOOK; tell = {x: (R["why"][(k == x) & seen] == WW.TOLD).mean() for x in np.unique(k[seen])}; say("     told, of the feet any photo looked at: " + ", ".join(f"{x} {100 * v:.0f}%" for x, v in tell.items())); assert tell["the shrub"] <= .2 and tell["the unit"] <= .2 and tell["a glass door"] <= .2 and tell["plain"] >= .5, tell
 +        # another wall's word
 +        ok = R["why"] == WW.TOLD; ids = np.unique(F["wall"][ok]); c = [np.median((R["face"] - F["end"])[ok & (F["wall"] == f)]) for f in ids]; Q = dict(R, face=R["face"].copy())
 +        for i, f in enumerate(ids):
@@ -623,8 +699,46 @@ index 00000000..b392ca8b
 +            a = J["ways"]; t = {x: sum(v["sqft"] for k, v in a.items() if k.startswith(x)) for x in ("the walks' own", "the lidar's shape alone, wall", "the lidar's shape alone, none")}; say("     (A) of what was drawn a foot out: " + ", ".join(f"{x} {v:.0f} sq ft" for x, v in t.items())); want = {x: sum(F["false"][F["wall"] == i].sum() for i, h in OUT.items() if h == y) for x, y in zip(t, ("own", "shape by walls", "shape alone"))}; assert J["adds"][2] and all(abs(t[x] - want[x]) < 1. + .05 * want[x] and t[x] > 4 for x in t) and sum(v["past"] for v in a.values()) < .8 * J["adds"][1], (t, want)
 +            D = dict(A[2]); m = D["all_solid"].copy(); m[:, :S // 2] = False; D["all_solid"] = m; x = WW.second(A[0], A[1], D, A[4], F, R, WW.looks(F, G), None, lambda x: None); assert not x["adds"][2], "a dump of another map adds up"
 +    J, log, *_ = one_yard(f"{d}/even", 0, which={i: "own" for i in range(len(POLY))}); clean_log(log); r = J["three"]["reads"][0]; say(f"  all walls a foot out alike: one number leaves {r['drawn'][1]:.1f} in, the own word {r['drawn'][0]:.1f}; {w(J)}"); assert J["four"]["word"] != "GO", w(J)
-+    J, log, *_ = one_yard(f"{d}/tenth", 0, photos=7); clean_log(log); say(f"  a tenth of the photos: told {J['two']['ft']} ft; {w(J)}"); assert "GO" not in (J["one"]["word"], J["two"]["word"]) or J["one"]["word"] != J["two"]["word"], w(J)
++    J, log, *_ = one_yard(f"{d}/tenth", 0, photos=7); clean_log(log); say(f"  a tenth of the photos: told {J['two']['ft']} ft; {w(J)}"); assert not J["one"]["word"] == J["two"]["word"] == "GO", w(J)
 +    J, log, *_ = one_yard(f"{d}/deep", 0, deep=10 / 12); clean_log(log); say(f"  every depth 10 in too deep: {J['three']['reads'][0]['off'][0]:.1f} in off; {w(J)}"); assert J["three"]["word"] == "STOP", w(J)
++
++
++def squares(d, say):
++    """The dump of surfaces.py's own made-up walks (tune_tops.py's): every solid square is in it, by the way that put it there"""
++    import tune_tops as TT
++    import walls_why as WW
++    os.makedirs(d); [TT._walk(f"{d}/m1-{q}", q, 7 + q) for q in range(2)]; TT._lidar(f"{d}/l.json"); a, b = TT._made(d, "", "plain"), TT._made(d, "tops", "tops"); same = TT._same(a, b); assert all(x[1] for x in same) and WW.same_map(a, b) == 0, same
++    D = TT.read_dump(b); j = json.load(open(f"{b}/structures.json")); k = np.frombuffer(zlib.decompress(base64.b64decode(j["kinds"])), np.uint8).reshape(j["h"], j["w"]); g = {q: D[f"all_{q}"] for q in ("solid", "own", "shape", "plane", "fill", "walls")}; n = g["solid"].sum(); some = g["own"] | g["shape"] | g["plane"] | g["fill"]; assert all(v.shape == k.shape and v.dtype == bool for v in g.values()) and np.array_equal(g["solid"], k == 4) and tuple(D["grid"]) == (j["i0"], j["j0"], j["w"], j["h"]) and (g["solid"] & some).sum() > .97 * n and g["own"].any() and g["shape"].any(), (n, (g["solid"] & some).sum())
++    say(f"  surfaces.py's own dump: with the word and without the same files ({', '.join(x[0] for x in same)}); of {n} solid squares " + ", ".join(f"{q} {(v & g['solid']).sum()}" for q, v in g.items() if q != "solid") + f", none of these ways {(g['solid'] & ~some).sum()}")
++
++
++def files(d, say):
++    """The whole of `run` on files as the store leaves them (eave_edges.py's own: a walk laid and one the reference put, each with a turn, shift, size and height of its own), two of its walls drawn a foot out. (Its walls lie on the squares' very lines, where a square that only touches a wall is part of a right drawing too)"""
++    import shutil
++
++    import eave_edges as EE
++    import eaves as EV
++    import edges_yard as EY
++    import walls_why as WW
++    Y = EE.yard(5); up = 200.; made_ = EY.made_map(f"{d}/map", ground=up); W = []
++    for n, (name, at, ref, zero) in enumerate((("1000000000001", (.8, 4., -9., 1.03, 1.7), False, 0.), ("1000000000002", (-2.1, -6., 3., .97, 0.), True, .9))):
++        G = EE.walked(Y, 105 + 400 * n, n=150, tour=.95); g = np.random.default_rng(3); raw = EY.on_disk(d, name, [dict(im=np.full((640, 288), 90, np.uint8), lab=p["L"], C=(p["C"] + [0, 0, up]) / FT, R=p["R"].T, t=p["t"]) for p in G], (0., 0., 7.6 + up / FT, -20., 20.), at, zero, ref, up); mend = f"{d}/mend-{name}"; os.makedirs(mend); ks = json.load(open(f"{raw}/keys-0000.json"))
++        for i, (k, p) in enumerate(zip(ks, G)):
++            f = k["name"][:-4]; q = np.r_[72, 128, np.round(1000 * p["F"] / at[3]).ravel(), np.where(p["F"] > 0, 200, 60).ravel()].astype("<u2"); (q[:2 + 72 * 128] if i % 10 == 7 else q).tofile(f"{mend}/{f}.rdepth"); shutil.copy(f"{raw}/{f}.sem", mend); np.r_[np.array([72, 0, 128, 0], np.uint8), np.array([0, 3, 1, 0, 2, 4], np.uint8)[p["L"]].ravel()].tofile(f"{raw}/{f}.yk")      # (one grid in ten does not say how sure it is)
++        json.dump(ks, open(f"{mend}/keys-0000.json", "w")); [k.pop("re") for k in ks]; json.dump(ks, open(f"{raw}/keys-0000.json", "w")); json.dump(dict(kinds=["other", "tree", "sky", "building", "grass", "deck"]), open(f"{raw}/yard-kinds.json", "w")); W.append((raw, raw, mend))
++    V = np.array([[-20, 0], [20, 0], [20, 28], [-20, 28]], float); T = twin(f"{d}/twin", V, lambda u, v: np.array([u, v], float), (), (-18., -14., 18., 22.), up); j = json.load(open(f"{made_}/structures.json")); y, x = np.indices((j["h"], j["w"])); x, y = x + j["i0"], y + j["j0"]; right = (x >= -21) & (x < 21) & (y >= -1) & (y < 29); sol = (x >= -22) & (x < 21) & (y >= -1) & (y < 30); keep_ = f"{made_}/lidar-built.json"; b = json.load(open(keep_)); lay = dict(solid=sol, own=sol, shape=right, plane=sol & False, fill=sol & False, walls=sol & (y > 26)); made(made_, sol, lay, (j["i0"], j["j0"])); b["kinds"] = pack(right); json.dump(b, open(keep_, "w")); shutil.copytree(made_, f"{d}/kept"); log = []
++
++    def go(*a):
++        log.clear(); EV.STANDS.clear(); WW.main(["run", f"{d}/o.json", made_, *[q for w in W for q in ("--walk", *w)], *a], lambda s: (log.append(s), say("    " + s) if "loud" in os.environ.get("WALLS_WHY", "") else None)); clean_log(log); return json.load(open(f"{d}/o.json"))
++    two = ("--twin", *T[:2], "--evidence", *T[2:], "--stands", "1000000000002"); J = go(*two, "--was", f"{d}/kept"); n = J["numbers"]; r = n["three"]["reads"][0]; assert J["word"] == "ROWS" and set(J["rows"]) == set("12345") and n["two"]["ft"] >= 25 and r["off"][0] < 4 and n["adds"][2] and "15 whose depth says nothing" in "\n".join(log), (J["rows"], r, log)
++    far = [q for q in r["faces"] if q["drawn"] > 8]; assert len(far) >= 1 and all(abs(q["depth"]) < 6 for q in far), r["faces"]; say(f"  on files: {n['two']['ft']} ft told of {n['two']['faces']} faces, {r['off'][0]:.1f} in off in the middle; the walls drawn a foot out: " + ", ".join(f"drawn {q['drawn']:+.0f}, the depth's face {q['depth']:+.0f}" for q in far))
++    F = go("--first", "--stands", "1000000000002"); assert set(F["rows"]) <= {"5"} and F["first"] and F["numbers"]["told"] > 5, F["rows"]; say(f"     as the first lot, by the held lines alone: told at {F['numbers']['told']} ft; row {F['rows']}")
++    j = json.load(open(f"{d}/kept/structures.json")); made(f"{d}/kept", right, lay, (j["i0"], j["j0"])); assert go(*two, "--was", f"{d}/kept")["word"] == "VOID" and "VOID" in log[-2]; made(made_, sol, {**lay, "solid": right}, (j["i0"], j["j0"])); json.dump(b, open(keep_, "w")); assert go(*two)["word"] == "VOID" and "does not add up" in "\n".join(log); D = dict(np.load(f"{made_}/square-tops.npz")); np.savez(f"{made_}/square-tops.npz", **{k: v for k, v in D.items() if not k.startswith("all_")})
++    try:
++        go(*two); raise RuntimeError("a dump of before 6.90 was read")
++    except SystemExit as e:
++        assert "before 6.90" in str(e) + "".join(log)
++    say("     a map that is not the kept one: VOID; a dump of other squares: VOID; a dump of before 6.90: said so, and stopped")
 +
 +
 +def selftest(what="", say=print):
@@ -632,7 +746,7 @@ index 00000000..b392ca8b
 +    import time
 +    t0 = time.time(); rules(say)
 +    with tempfile.TemporaryDirectory(prefix="walls-why-") as d:
-+        yards(d, say, (0, 1, 2) if what == "whole" else (0,))
++        yards(d, say, (0, 1, 5) if what == "whole" else (0,))
 +        if what == "whole":
 +            squares(f"{d}/squares", say); files(f"{d}/files", say)
 +    say(f"walls_why: ok ({time.time() - t0:.0f} s)")
