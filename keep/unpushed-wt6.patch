@@ -48,6 +48,19 @@ index e247b511..1ec9b137 100644
          env:
            TASK: ${{ inputs.task }}
            ASKED: ${{ inputs.walks }}
+diff --git a/package.json b/package.json
+index 58c6d109..c62508fc 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+   "scripts": {
+     "dev": "wrangler dev",
+     "deploy": "wrangler deploy",
+-    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/py311.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/keyframe.test.js",
++    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/py311.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/replay-read.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/keyframe.test.js",
+     "test:area": "node tools/area.test.js",
+     "test:mask": "node tools/mask.test.js",
+     "test:edges": "node tools/edges.test.js",
 diff --git a/scan/tools/lay-walks.sh b/scan/tools/lay-walks.sh
 index 144f0ce9..477caa96 100755
 --- a/scan/tools/lay-walks.sh
@@ -115,7 +128,7 @@ index cee7d815..30b2c728 100755
  if [ -n "${3:-}" ]; then if [ -s graph-got/graph/graph.json ]; then mkdir "$3"; cp graph-got/graph/*.json "$3/"; else echo "The graph $1 holds no solve's own numbers (graph.json): made with no laying run, or not kept."; fi; fi
  rm -rf graph-got; echo "THE WALKS PLACED AS THE GRAPH $1 HAS THEM: $n walks."; [ "$n" -gt 0 ]
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 564d9f66..84035498 100755
+index 564d9f66..798e76b1 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -96,6 +96,10 @@
@@ -136,8 +149,8 @@ index 564d9f66..84035498 100755
 +# (docs/TWIN-TUNING.md 6.92 (4) 5: a run named vp.. of the roof edges may read a graph whose replays their own video placed. Every other task, and every other name, is refused it: tune-graph-in.sh, tune-r2.mjs)
 +unset VP_BENCH REPLAYS; case "$WHAT:${RUN:-}" in undersides:vp*|edges:vp*|eaves:vp*) export VP_BENCH=yes; [[ " $* " != *" look=yes "* ]] || { echo "a run named vp.. draws nothing beside a walk's photos: no look=yes"; exit 1; } ;; esac
 +if [ "$WHAT" = replays ]; then   # the two video captures replayed through the app, read by their own video (replay_read.py; docs/TWIN-TUNING.md 6.92 (3), (4)); no number of the text is a word here
-+  STEP=""; END=""; SEC=""; BES=""; READ=""; GR=""; LATER=""; ARM=plain; for w in "$@"; do case "$w" in step=*) STEP="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; read=*) READ="${w#*=}" ;; graph=*) GR="${w#*=}" ;; later=*) LATER="${w#*=}" ;; beside=*) BES="${w#*=}" ;; finished=yes|finished=no) END="${w#*=}" ;; second=yes) SEC=--second ;; arm=plain|arm=shape) ARM="${w#*=}" ;; *) echo "replays: not a word it knows: $w"; exit 1 ;; esac; done
-+  [[ "$STEP" =~ ^(cameras|a|judge|vp)$ ]] || { echo "replays step=<cameras | a | judge | vp>"; exit 1; }; for v in "$CLEAN" "$TIE" "$READ" "$GR" "$LATER" "$BES"; do [[ "$v" =~ ^[a-z0-9]{0,20}$ ]] || { echo "a run's name: small letters and figures"; exit 1; }; done; TIE="${TIE:-$CLEAN}"
++  STEP=""; END=""; SEC=""; BES=""; GR=""; LATER=""; ARM=plain; for w in "$@"; do case "$w" in step=*) STEP="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; graph=*) GR="${w#*=}" ;; later=*) LATER="${w#*=}" ;; beside=*) BES="${w#*=}" ;; finished=yes|finished=no) END="${w#*=}" ;; second=yes) SEC=--second ;; arm=plain|arm=shape) ARM="${w#*=}" ;; *) echo "replays: not a word it knows: $w"; exit 1 ;; esac; done
++  [[ "$STEP" =~ ^(cameras|a|judge|vp)$ ]] || { echo "replays step=<cameras | a | judge | vp>"; exit 1; }; for v in "$CLEAN" "$TIE" "$GR" "$LATER" "$BES"; do [[ "$v" =~ ^[a-z0-9]{0,20}$ ]] || { echo "a run's name: small letters and figures"; exit 1; }; done; TIE="${TIE:-$CLEAN}"
 +  python -I scan/tools/replay_read.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; cut -c1-890 self.txt
 +  if [ "$STEP" = cameras ]; then     # (cam-1 and cam-2 were read by the workflow's own step, replay-cams-get.sh)
 +    python -I scan/tools/replay_read.py cams video-cams.npz cam-1 cam-2 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s video-cams.npz ] || exit 1; node scan/tools/tune-r2.mjs put video-cams.npz; exit $?; fi
@@ -293,18 +306,18 @@ index ef6a810e..c9ec7567 100644
      if (was?.moved) throw new Error('the walk has been moved already');
      const mv = moveTwin(dir, nearestOf(o.windows, o.fallback || null)), ss = o.windows.map((w) => w.M.s ?? 1).sort((a, b) => a - b), by = o.by || 'the reference';
 diff --git a/scan/tools/twin-r2.mjs b/scan/tools/twin-r2.mjs
-index ecb754b3..55fe5fb5 100644
+index ecb754b3..32d6076f 100644
 --- a/scan/tools/twin-r2.mjs
 +++ b/scan/tools/twin-r2.mjs
-@@ -378,6 +378,8 @@ async function main() {
-     // walk with parts missing
-     if (process.env.STRICT && failed) { console.log(`STRICT: ${failed} parts could not be read: nothing is made from a walk with parts missing. Run it again.`); process.exit(1); }
-   } else if (cmd === 'put') {
-+    const vp = rest.filter((f) => /onref[^/]*\.json$/.test(f) && existsSync(f) && /"video-placed"/.test(readFileSync(f, 'utf8')));      // (docs/TWIN-TUNING.md 6.92 (4) 5)
-+    if (vp.length) throw new Error('placed by its own video, a bench print: REFUSED, never kept with a walk');
-     for (const f of rest) {
-       if (!existsSync(f)) continue; // a pattern that matched nothing (twin/study-*)
-       const name = basename(f), body = readFileSync(f);
+@@ -181,6 +181,8 @@ export async function packWalk(base, token, walk, dir) {
+ 
+ async function main() {
+   let [cmd, walk, ...rest] = process.argv.slice(2);
++  // (docs/TWIN-TUNING.md 6.92 (4) 5: where the video's own solve put a walk is a bench print, and is never kept with the walk)
++  if (cmd === 'put' && rest.some((f) => /onref[^/]*\.json$/.test(f) && existsSync(f) && readFileSync(f, 'utf8').includes('"video-placed"'))) throw new Error('placed by its own video, a bench print: REFUSED, never kept with a walk');
+   const token = process.env.CLOUDFLARE_API_TOKEN;
+   if (!token) throw new Error('no CLOUDFLARE_API_TOKEN');
+   const base = `${API}/accounts/${await account(token)}/r2/buckets/${BUCKET}`;
 diff --git a/scan/tools/walk_graph.py b/scan/tools/walk_graph.py
 index 5b7276c4..8f8e8e25 100644
 --- a/scan/tools/walk_graph.py
@@ -318,6 +331,68 @@ index 5b7276c4..8f8e8e25 100644
      tr, broken, soft, said = TP.read_path(raw)
      if len(tr.t) < 50:
          return f"walk {name}: only {len(tr.t)} places of the phone: left out"
+diff --git a/scan/test/replay-read.test.js b/scan/test/replay-read.test.js
+new file mode 100644
+index 00000000..934ea1e2
+--- /dev/null
++++ b/scan/test/replay-read.test.js
+@@ -0,0 +1,56 @@
++// A WALK ITS OWN VIDEO PLACED (docs/TWIN-TUNING.md 6.92 (4) 5) IS A BENCH PRINT: refused by the laying (as handed to it, and as an earlier night's file: `lay start=live`), by the update's mover, by the store, and by every bench task but a roof-edge
++// run named vp.. . The laying's own reader and surfaces.py refuse it in scan/tools/replay_read_yard.py. And a replay is packed with its pictures by what its own record says.
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { delimiter, join } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { moveOnto, VIDEO_PLACED } from '../tools/twin-onref.mjs';
++
++const root = fileURLToPath(new URL('../..', import.meta.url)), top = mkdtempSync(join(tmpdir(), 'vp-')), W = '1799000000001';
++const laid = { v: 1, by: 'the walks together', windows: [{ c: 2, M: { theta: 0.1, tx: 1, ty: 2, s: 1 }, up: 0.2, sd: 0.05 }] }, vp = { ...laid, name: VIDEO_PLACED, bench: 'A BENCH PRINT' };
++const OFF = `--import=data:text/javascript,${encodeURIComponent("globalThis.fetch=async()=>{console.log('THE STORE IS ASKED');process.exit(7)}")}`;      // (nothing here goes out: what would have ends there, and says so)
++const put = (f, o) => { mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, typeof o === 'string' ? o : JSON.stringify(o)); return f; };
++const sh = (args, env = {}, cwd = root) => { const r = spawnSync(args[0], args.slice(1), { cwd, encoding: 'utf8', timeout: 60000, env: { ...process.env, CLOUDFLARE_API_TOKEN: '', VP_BENCH: '', TUNE_NEW: '', TUNE_OLD: '', NODE_OPTIONS: OFF, ...env } }); return [r.status, `${r.stdout}${r.stderr}`]; };
++
++// the name is one and the same in the tools that write it and those that refuse it
++assert.match(readFileSync(join(root, 'scan/tools/tune_common.py'), 'utf8'), new RegExp(`^VP = "${VIDEO_PLACED}"`, 'm'));
++
++// THE LAYING, for the update and for the bench: with python's spaces or without; as the walk's own file, or as an earlier night's
++for (const [where, text] of [['m1-W/onref.json', JSON.stringify(vp)], ['m1-W/onref.json', JSON.stringify(vp, null, 1)], ['work/was-W/onref-laid.json', JSON.stringify(vp)], ['m1-W/onref-laid.json', JSON.stringify(vp)]]) {
++  const d = mkdtempSync(join(top, 'lay-')), a = join(d, `m1-${W}`), b = join(d, 'm1-1799000000009'); put(join(b, 'onref.json'), laid); put(join(a, 'onref.json'), laid); put(join(d, where.replace(/W/, W)), text); put(join(d, 'work/laid.txt'), `${W}\n`);
++  const [code, out] = sh(['bash', 'scan/tools/lay-walks.sh', join(d, 'work'), b, a], { LAY_DRY: '1' }); assert.equal(code, 1, where); assert.match(out, /placed by its own video, a bench print: REFUSED\. NOTHING IS LAID/); assert.ok(!existsSync(join(d, 'work/laid.txt')));
++}
++// one that an earlier night's keeping would hand it from the store
++{ const d = mkdtempSync(join(top, 'store-')), a = join(d, `m1-${W}`), bin = join(d, 'bin'); put(join(a, 'onref.json'), laid); const f = put(join(bin, 'node'), `#!/bin/bash\nfor x in "$@"; do case "$x" in *was-*) mkdir -p "$x"; echo '${JSON.stringify(vp)}' > "$x/onref-laid.json" ;; esac; done\n`); chmodSync(f, 0o755);
++  const [code, out] = sh(['bash', 'scan/tools/lay-walks.sh', join(d, 'work'), a], { LAY_DRY: '', PATH: bin + delimiter + process.env.PATH }); assert.equal(code, 1); assert.match(out, /NOTHING IS LAID/); }
++
++// THE UPDATE'S MOVER: refused before anything of the walk is touched; the same without the name is not stopped for that
++{ const d = join(top, 'move'); put(join(d, 'onref.json'), vp); put(join(d, 'fit.json'), { ok: true }); assert.throws(() => moveOnto(d), /bench print: REFUSED/); assert.equal(readFileSync(join(d, 'fit.json'), 'utf8'), '{"ok":true}');
++  put(join(d, 'onref.json'), {}); put(join(d, 'fit.json'), { ok: true, by: VIDEO_PLACED }); assert.throws(() => moveOnto(d), /bench print: REFUSED/);
++  put(join(d, 'onref.json'), laid); put(join(d, 'fit.json'), { ok: true, moved: true }); assert.throws(() => moveOnto(d), /moved already/); }
++
++// THE STORE: never kept with a walk under any of its names (told before anything is asked of the store)
++for (const n of ['onref.json', 'onref-laid.json', 'onref-map.json']) { const [code, out] = sh(['node', 'scan/tools/twin-r2.mjs', 'put', W, put(join(top, 'put', n), vp)]); assert.equal(code, 1); assert.match(out, /REFUSED, never kept with a walk/); }
++assert.match(sh(['node', 'scan/tools/twin-r2.mjs', 'put', W, put(join(top, 'put', 'onref.json'), laid)])[1], /no CLOUDFLARE_API_TOKEN/);
++
++// THE BENCH'S OWN GRAPHS: given to a run that says VP_BENCH=yes alone, by name and by what is inside
++assert.match(sh(['node', 'scan/tools/tune-r2.mjs', 'get', join(top, 'g'), 'graph-vp1.tar'])[1], /bench print: REFUSED/); assert.match(sh(['node', 'scan/tools/tune-r2.mjs', 'get', join(top, 'g'), 'graph-vp1.tar'], { VP_BENCH: 'yes' })[1], /^THE STORE IS ASKED/);
++assert.match(sh(['node', 'scan/tools/tune-r2.mjs', 'get', join(top, 'g'), 'graph-ln1.tar'])[1], /^THE STORE IS ASKED/);
++{ const d = join(top, 'in'), g = join(d, 'tar/graph'), bin = join(d, 'bin'); mkdirSync(join(d, 'scan/tools'), { recursive: true }); cpSync(join(root, 'scan/tools/tune-graph-in.sh'), join(d, 'scan/tools/tune-graph-in.sh')); const at = join(d, `raw-${W}`, 'onref.json');
++  const node = put(join(bin, 'node'), '#!/bin/bash\nmkdir -p "$3"; cp x.tar "$3/$4"\n'); chmodSync(node, 0o755); const go = (o, env) => { put(at, 'as it was'); put(join(g, `graph-${W}.json`), o); assert.equal(spawnSync('tar', ['-cf', 'x.tar', '-C', 'tar', 'graph'], { cwd: d }).status, 0); return [...sh(['bash', 'scan/tools/tune-graph-in.sh', 'x', '.'], { PATH: bin + delimiter + process.env.PATH, ...env }, d), readFileSync(at, 'utf8')]; };
++  const no = go(vp, {}); assert.equal(no[0], 1); assert.match(no[1], /bench print: REFUSED here/); assert.equal(no[2], 'as it was'); const yes = go(vp, { VP_BENCH: 'yes' }); assert.equal(yes[0], 0, yes[1]); assert.match(yes[1], /A BENCH PRINT/); assert.equal(JSON.parse(yes[2]).name, VIDEO_PLACED);
++  const was = go(laid, {}); assert.equal(was[0], 0, was[1]); assert.doesNotMatch(was[1], /BENCH/); assert.equal(was[2], JSON.stringify(laid)); }
++
++// WHO MAY SAY SO: tune-measure.sh alone, for a run named vp.. of three tasks; nothing handed down from outside counts
++{ const text = readFileSync(join(root, 'scan/tools/tune-measure.sh'), 'utf8'), line = text.split('\n').find((l) => l.startsWith('unset VP_BENCH')); assert.ok(line);
++  const said = (what, run, more = '') => sh(['bash', '-c', `WHAT=${what}; RUN=${run}; set -- ${more}; ${line}\necho "=\${VP_BENCH:-no}"`], { VP_BENCH: 'yes' })[1].trim();
++  for (const t of ['undersides', 'edges', 'eaves']) { assert.equal(said(t, 'vp1'), '=yes'); assert.equal(said(t, 'ecn'), '=no'); } for (const t of ['trunks', 'lay', 'make', 'later', 'refs', 'graph', 'replays', 'pins']) assert.equal(said(t, 'vp1'), '=no', t); assert.match(said('edges', 'vp1', 'look=yes'), /draws nothing/); }
++
++// THE PACK: a replay's pictures and depth come with it by its own meta.json, old walks as before
++{ const y = readFileSync(join(root, '.github/workflows/scan-tune.yml'), 'utf8'), line = y.split('\n').find((l) => l.includes('"replayOf"') && l.includes('&& MORE=')); assert.ok(line); const d = join(top, 'pack');
++  const more = (meta) => { put(join(d, 'meta.json'), meta); return sh(['bash', '-e', '-c', `set -o pipefail; W=1; REPLAY=2; D=${d}; MORE=""\n${line}\necho "=$MORE"`])[1].trim(); };
++  assert.match(more({ walk: W, replayOf: '1797627607573' }), /^=key-\*\.jpg .*key-\*\.rdepth/); assert.match(more(JSON.stringify({ replayOf: '1797627607573' }, null, 1)), /key-/); assert.equal(more({ walk: W }), '='); assert.equal(more({ walk: W, replayOf: null }), '='); }
++rmSync(top, { recursive: true, force: true });
++console.log('replay-read: ok');
 diff --git a/scan/tools/replay-cams-get.sh b/scan/tools/replay-cams-get.sh
 new file mode 100644
 index 00000000..3527f7a0
@@ -336,10 +411,10 @@ index 00000000..3527f7a0
 +done
 diff --git a/scan/tools/replay_read.py b/scan/tools/replay_read.py
 new file mode 100644
-index 00000000..5e253748
+index 00000000..27bb85d9
 --- /dev/null
 +++ b/scan/tools/replay_read.py
-@@ -0,0 +1,494 @@
+@@ -0,0 +1,495 @@
 +#!/usr/bin/env python3
 +"""THE TWO VIDEO CAPTURES REPLAYED THROUGH THE APP, READ BY THEIR OWN VIDEO (core session, 2026-12-29; docs/TWIN-TUNING.md 6.92, whose numbers are frozen there: none of them is a word here). The bench alone: no map and no live step reads any of it.
 +
@@ -575,7 +650,7 @@ index 00000000..5e253748
 +    if len(keys) < 80:
 +        o["word"] = "NOT TOLD"; say(f"  NOT TOLD: {len(keys)} pictures hold ARCore's own time: no clock can be found."); return o
 +    # the clock, on the whole and on each half
-+    F = clock(ft, C, V); half = [clock(ft[k], C[k], V, (F["at"] - 5, F["at"] + 5)) for k in (ft + F["at"] < V.lasts / 2, ft + F["at"] >= V.lasts / 2)] if F else [None, None]
++    F = clock(ft, C, V); half = [clock(ft[k], C[k], V, (F["at"] - 5, F["at"] + 5)) for k in (ft < ft[-1] / 2, ft >= ft[-1] / 2)] if F else [None, None]
 +    if F is None or None in half:
 +        o["word"] = "NOT TOLD"; say("  THE CLOCK COULD NOT BE FOUND on both halves: too few pictures where the video is a yardstick. NOT TOLD."); return o
 +    d = half[1]["at"] - half[0]["at"]; o["clock"] = dict(at=F["at"], halves=[h["at"] for h in half], keys=[int(h["on"].sum()) for h in half])
@@ -643,8 +718,9 @@ index 00000000..5e253748
 +
 +
 +def word(o, D, beside=None, second=False, say=say):
-+    if o.get("word") in ("VOID", "NOT TOLD"):
-+        say(f"STEP A, {o['walk']}: {o['word']}, by its clock or its pictures (its own lines say why)."); return o["word"]
++    if o.get("word") == "VOID":
++        say(f"STEP A, {o['walk']}: VOID, by its clock (its own lines say why)."); return "VOID"
++    # (one of which no clock was found is told by the rest of its lines: cut short, it FAILS)
 +    d = depth_of(D, [o["walk"]]) if D is not None else None; L = lines(o, d); w = word_of(L); say(f"STEP A, DOES THE REPLAY HOLD (6.92 (3)): {o['walk']}, of {o['of']}.")
 +    for what, v, r in L:
 +        say(f"  {what}: {v}: {r}")
@@ -782,7 +858,7 @@ index 00000000..5e253748
 +        raise SystemExit(f"VOID: that look was asked with the words {', '.join(L['new'])}, which is not the arm {arm.upper()}")
 +    if still & set(walks) or {TC.own_walk(w) for w in still} & own:
 +        raise SystemExit("VOID: a replay, or its capture, stood for the look")
-+    say(f"THE LOOK'S PLACING OF THE REPLAYS, BY THE VIDEO'S CAMERAS (6.92 (4) 3), ARM {arm.upper()}, bent by its ties, its Street View trail HIDDEN: {len(still)} walks stood. The tie's own doubt {IN * sd:.1f} in. SAME FOOTAGE made the twin; no walk that stood saw any of it."); words = []
++    say(f"THE LOOK'S PLACING OF THE REPLAYS, BY THE VIDEO'S CAMERAS (6.92 (4) 3), ARM {arm.upper()}, bent by its ties, its Street View trail HIDDEN: {TC.walks_in(still)} walks stood. The tie's own doubt {IN * sd:.1f} in. SAME FOOTAGE made the twin; no walk that stood saw any of it."); words = []
 +    if arm == "shape":
 +        say("  (The SHAPE arm counts only if 6.91's own print came out GO before these two were opened; else PLAIN counts.)")
 +    for w in walks:
@@ -836,10 +912,10 @@ index 00000000..5e253748
 +    sys.exit(main())
 diff --git a/scan/tools/replay_read_yard.py b/scan/tools/replay_read_yard.py
 new file mode 100644
-index 00000000..07f1735e
+index 00000000..eaf889b0
 --- /dev/null
 +++ b/scan/tools/replay_read_yard.py
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,211 @@
 +#!/usr/bin/env python3
 +"""MADE-UP CAPTURES AND THEIR REPLAYS, for replay_read.py --selftest (docs/TWIN-TUNING.md 6.92 (9)). A phone carried about a lot (tune_place.py's), the video's cameras 4 a second in the twin, the app's own path of the same minutes with its wander, its keys with ARCore's time. Nothing real is read.
 +What is proved: the clock, one 0.3 s out and one that slips midway; the one turn between the axes; the path's numbers; holes, and what is no yardstick, never asked; the table and its word, line by line; the placing by the video, and who refuses it; the judge: 4 ft wrong over 60 ft is a STOP, a weak spot alone is none, a Street View trail changes no word; the look as a whole; one walk is one walk; the kept solves' files read and laid on one another."""
@@ -912,6 +988,7 @@ index 00000000..07f1735e
 +                       ("BETWEEN", o(), d(w=(2000, .29))), ("FAILS", o(), d(w=(2000, .19))), ("HOLDS", o(), d(w=(1999, .05))), ("HOLDS", o(), d(w=(0, None))), ("NOT TOLD", o(), None), ("NOT TOLD", o(), d((9, None, None)))):
 +        assert w(a, b) == want, (want, w(a, b), R.lines(a, b))
 +    said = []; q = o(walk="1", of=ONE); assert R.word(q, None, say=said.append) == "NOT TOLD"; q = o(walk="1", of=ONE, word="VOID"); assert R.word(q, None, say=said.append) == "VOID"
++    q = o(walk="1", of=ONE, word="NOT TOLD", time=.1); q.pop("path"); assert R.word(q, None, say=said.append) == "FAILS"      # (cut short before a clock could be found: replayed once more)
 +
 +
 +def ways():
