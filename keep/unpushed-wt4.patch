@@ -1,9 +1,200 @@
+diff --git a/scan/test/_probe.mjs b/scan/test/_probe.mjs
+new file mode 100644
+index 00000000..84b64183
+--- /dev/null
++++ b/scan/test/_probe.mjs
+@@ -0,0 +1,67 @@
++// The shape's witness (scan/tools/shape-witness.mjs; the rule: docs/TWIN-TUNING.md 6.91), on twin-onref.test.js's made-up yards, through files as the run has them.
++// Some three minutes: it is run by the task `bears` before anything is fetched.
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { askNull, askStranger, askUnit, bears, FOUR, lines, moved, N, NULLS_EACH, nullsOf, PIECE_FT, pieceOf, pointsOf, putBy, strangerUnit, wordOf, WRONG_M } from '../tools/shape-witness.mjs';
++import { laidWalk } from '../tools/reference-laid.mjs';
++import { compose, invert } from '../lib/refkeep.js';
++import { decodeRef, encodeRef, place } from '../lib/walkref.js';
++
++const t0 = Date.now(), done = (s) => console.log(`  ${((Date.now() - t0) / 1000).toFixed(0)} s: ${s}`), tool = (f) => new URL(`../tools/${f}`, import.meta.url).pathname, root = mkdtempSync(join(tmpdir(), 'witness-')), FT = 3.28084;
++const rngOf = (seed) => { let q = seed * 7919 + 13; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; r(); r(); return r; };
++/** A house, a fence, plants, sloping ground, 40 m across; another number, another yard */
++const yard = (seed) => {
++  const r = rngOf(seed), g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.283 * r()), S = [], G = [], sx = (r() - 0.5) * 0.08, sy = (r() - 0.5) * 0.08, H = (x, y) => sx * x + sy * y;
++  const wall = (a, b, h) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let i = 0; i < L * 30; i++) { const f = r(), x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; S.push([x, y, H(x, y) + 0.3 + r() * (h - 0.3)]); } };
++  const w = 9 + r() * 7, d = 7 + r() * 5, x = 10 + r() * 6, y = 13 + r() * 6, ew = 3 + r() * 3, ed = 2 + r() * 3, P = [[x, y], [x + w, y], [x + w, y + d], [x + ew, y + d], [x + ew, y + d + ed], [x, y + d + ed]];
++  P.forEach((p, i) => wall(p, P[(i + 1) % 6], 2.6)); wall([1, 39], [39, 39], 1.6); if (r() < 0.7) wall([1, 39], [1, 16], 1.6); if (r() < 0.7) wall([39, 39], [39, 20], 1.6);
++  const inside = (a, b) => a > x && a < x + w && b > y && b < y + d;
++  for (let k = 0; k < 14; k++) { let a, b; do { a = r() * 40; b = r() * 40; } while (inside(a, b)); const tree = r() < 0.4, s = tree ? 0.15 : 0.4 + r() * 0.5, t = tree ? 4 : 0.6 + r() * 1.2; for (let i = 0; i < 250; i++) { const u = a + g() * s, v = b + g() * s; S.push([u, v, H(u, v) + 0.3 + r() * Math.max(0.1, t - 0.3)]); } }
++  while (G.length < 20000) { const a = r() * 40, b = r() * 40; if (!inside(a, b)) G.push([a, b, H(a, b) + g() * 0.02]); }
++  return { S, G, P, x, y, w, d, H };
++};
++/** Walked once round and half round again, what lies within 7 m of the path, in the phone's own frame (T takes it to the map); it wanders by `slide` metres; dirty: a third of what stands is phantoms */
++const walked = (Y, T, seed, { slide = 0, share = 0.5, dirty = false } = {}) => {
++  const r = rngOf(seed + 500), g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.283 * r()), q = [[Y.x - 5, Y.y - 4], [Y.x + Y.w + 5, Y.y - 4], [Y.x + Y.w + 5, Y.y + Y.d + 7], [Y.x - 5, Y.y + Y.d + 7], [Y.x - 5, Y.y - 4], [Y.x + Y.w + 5, Y.y - 4]], path = []; let odo = 0;
++  for (let i = 0; i < 5; i++) { const L = Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]); for (let s = 0; s < L; s += 0.5) path.push([q[i][0] + (q[i + 1][0] - q[i][0]) * s / L, q[i][1] + (q[i + 1][1] - q[i][1]) * s / L, odo + s]); odo += L; }
++  const I = invert(T), slid = (o) => [slide * Math.sin(3 * o / odo), slide * (Math.cos(4 * o / odo) - 1)], own = (p, o) => { const s = slid(o); return place(I, p[0] + s[0], p[1] + s[1]); };
++  const see = (l, st) => { const out = []; for (const p of l) { const at = Math.floor(r() * path.length); for (let k = 0; k < path.length; k++) { const c = path[(at + k) % path.length]; if (Math.hypot(c[0] - p[0], c[1] - p[1]) >= 7) continue; if (r() < share) { const n = dirty ? (st && r() < 0.35 ? 1.2 : 0.15) : 0.05, u = own([p[0] + g() * n, p[1] + g() * n], c[2]); out.push([u[0], u[1], (p[2] - 1.4 + g() * 0.05) / T.s, c[2], (Y.H(p[0], p[1]) - 1.4) / T.s]); } break; } } return out; };
++  return { stand: see(Y.S, true), ground: see(Y.G, false), path, own, slid, odo, T };
++};
++/** Its folder, as the phone sent it. jumpAt: metres walked where the phone lost its place (the page adds 10 m to its count) */
++const folder = (id, w, { marks = [], jumpAt = null, under = root } = {}) => {
++  const d = join(under, `raw-${id}`), rec = [], tr = [], o = (x) => (jumpAt != null && x >= jumpAt ? x + 10 : x); mkdirSync(d, { recursive: true });
++  for (const p of w.stand) rec.push(p[3], o(p[3]), p[0], p[2], -p[1], p[4]); for (const p of w.ground) rec.push(p[3], o(p[3]), p[0], p[2], -p[1], p[2]);
++  w.path.forEach((c, i) => { const u = w.own(c, c[2]); tr.push(i * 0.5, o(c[2]), u[0], 0, -u[1], 0, 0, 0, 1, 0); });
++  writeFileSync(join(d, 'cloud-0000.bin'), Buffer.from(Float32Array.from(rec).buffer)); writeFileSync(join(d, 'track-0000.bin'), Buffer.from(Float32Array.from(tr).buffer));
++  writeFileSync(join(d, 'meta.json'), JSON.stringify({ map: 'made up', walk: id })); writeFileSync(join(d, 'live.json'), JSON.stringify({ marks, pins: [] })); return d;
++};
++/** The placing a look by photos would keep: turn, shift and size every 5 m, bent as the walk slid. none(c): no place there; off(c): so many metres east of the truth */
++const placing = (w, { none = () => false, off = () => 0, by = 'its photos, on the walks that stand', jumpAt = null } = {}) => ({ v: 1, by, reachM: 30, photos: { bunches: 9, bends: true }, fallback: null,
++  windows: Array.from({ length: Math.ceil(w.odo / 5) + 1 }, (_, i) => { const c = Math.min(5 * i, w.odo), s = w.slid(c); return { c: jumpAt != null && c >= jumpAt ? c + 10 : c, ...(none(c) ? { M: { theta: 0, tx: 0, ty: 0, s: 1 }, none: true } : { M: { ...w.T, tx: w.T.tx - s[0] + off(c), ty: w.T.ty - s[1] }, sd: 0.1 }) }; }) });
++const put = (d, o) => { const f = join(d, 'onref.json'); writeFileSync(f, JSON.stringify(o)); return f; };
++
++// 0. No number of its own: the 3 ft is trail_start.py's; its points are those laidWalk reads, the cut start and all
++assert.equal(WRONG_M, Number(readFileSync(tool('trail_start.py'), 'utf8').match(/^WRONG, ENOUGH = (\.\d+), 60\b/m)[1]));
++// THE LOT: two yards (clean; a third phantoms and 6 in of scatter), three walks that stand, whose phone is 3% short, and one looked for, 2% short, that slid
++const lot = (seed, dirty, first) => {
++  const Y = yard(seed), dir = join(root, `lot${seed}`), ids = [0, 1, 2, 3].map((k) => String(first + k)), Z = ids.map((id, k) => walked(Y, { theta: [0.4, -1.1, 2.6, 1.1][k], tx: 3 * k, ty: 5 - 4 * k, s: k < 3 ? 1.03 : 1.02 }, seed + k + 1, { slide: k < 3 ? 0 : dirty ? 0.3 : 0.2, share: dirty ? 0.35 : 0.5, dirty }));
++  const D = ids.map((id, k) => folder(id, Z[k], { under: dir, marks: [0, 2, 4].map((i, n) => ({ id: `R${n}`, kind: 'ref', odo: 8 + 18 * n, ar: Z[k].own(Y.P[i], 8 + 18 * n), map: Y.P[i] })) })); D.forEach((d, k) => put(d, placing(Z[k], { by: 'the walks together' })));
++  return { Y, dir, ids, Z, D };
++};
++const node = (...a) => { const q = spawnSync('node', a, { encoding: 'utf8', env: { ...process.env, TUNE_OLD: '', TUNE_NEW: '' } }); return { ...q, all: q.stdout + q.stderr }; };
++const A = lot(3, false, 1700000000001), B = lot(6, true, 1700000000011), X = lot(103, false, 1700000000021);
++{ const d = A.D[0]; writeFileSync(join(d, 'start.json'), '{"startCutS":20}'); const p = pointsOf(d), l = laidWalk(d).pts; assert.ok(p.stand.length > 1000 && p.stand.length < A.Z[0].stand.length); assert.deepEqual([p.stand, p.ground], [l.stand, l.ground]); rmSync(join(d, 'start.json')); }
++// 1. THE ASKED WALK IS NOT IN ITS OWN REFERENCE: made with its folder beside the others, and without: the same to the byte; and `whole` has it
++const refs = (L) => { const out = join(L.dir, 'left'), q = node(tool('reference-laid.mjs'), 'refs', out, ...L.D); assert.equal(q.status, 0, q.all); return L.ids.map((id) => join(out, `ref-${id}.bin`)); }, RA = refs(A), RB = refs(B);
++{ const q = node(tool('reference-laid.mjs'), 'refs', join(A.dir, 'less'), ...A.D.slice(0, 3), join(root, 'raw-none')); void q; const o = put(A.D[3], placing(A.Z[3])); node(tool('reference-laid.mjs'), 'refs', join(A.dir, 'less'), ...A.D); void o; const a = readFileSync(join(A.dir, 'less', `ref-${A.ids[3]}.bin`)); assert.ok(a.equals(readFileSync(RA[3])), 'the walk itself vouches for nothing'); assert.equal(decodeRef(new Uint8Array(a)).walks, 3); assert.ok(Math.abs(decodeRef(new Uint8Array(a)).phone - 1.03) < 1e-6); }
++const whole = join(root, 'whole.bin'); put(A.D[3], placing(A.Z[3], { by: 'the walks together' })); { const q = node(tool('shape-witness.mjs'), 'whole', whole, ...A.D); assert.equal(q.status, 0, q.all); assert.equal(decodeRef(new Uint8Array(readFileSync(whole))).walks, 4); }
++done('the reference has not the walk itself');
++
++const { bears: BE } = await import('../tools/shape-witness.mjs');
++for (const q of [.38, .42, .45]) { const L = A, R = RA, w = L.Z[3], j = w.odo * q, d = folder('1700000000031', w, { jumpAt: j });
++for (const k of [1, 7]) { const o = placing(w, { jumpAt: j }); o.windows.forEach((x) => { if (x.c >= j) { x.M.tx += 20 / FT * Math.cos(k * 0.7854); x.M.ty += 20 / FT * Math.sin(k * 0.7854); } });
++ const ref = decodeRef(new Uint8Array(readFileSync(R[3]))); const u = BE(ref, putBy(pointsOf(d), o), { breaks: [j + 5] }); console.log(q, 45 * k, u.word, u.why, u.matched, u.windows, u.stretches.map((s) => `${(100 * s.share).toFixed(0)}% of ${s.n}`).join(', ')); } }
+diff --git a/scan/test/shape-witness.test.js b/scan/test/shape-witness.test.js
+new file mode 100644
+index 00000000..012e9829
+--- /dev/null
++++ b/scan/test/shape-witness.test.js
+@@ -0,0 +1,112 @@
++// The shape's witness (scan/tools/shape-witness.mjs; the rule: docs/TWIN-TUNING.md 6.91), on twin-onref.test.js's made-up yards, through files as the run has them.
++// Some three minutes: it is run by the task `bears` before anything is fetched.
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { askNull, askStranger, askUnit, bears, FOUR, lines, moved, N, NULLS_EACH, nullsOf, PIECE_FT, pieceOf, pointsOf, putBy, strangerUnit, wordOf, WRONG_M } from '../tools/shape-witness.mjs';
++import { laidWalk } from '../tools/reference-laid.mjs';
++import { compose, invert } from '../lib/refkeep.js';
++import { decodeRef, encodeRef, place } from '../lib/walkref.js';
++
++const t0 = Date.now(), done = (s) => console.log(`  ${((Date.now() - t0) / 1000).toFixed(0)} s: ${s}`), tool = (f) => new URL(`../tools/${f}`, import.meta.url).pathname, root = mkdtempSync(join(tmpdir(), 'witness-')), FT = 3.28084;
++const rngOf = (seed) => { let q = seed * 7919 + 13; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; r(); r(); return r; };
++/** A house, a fence, plants, sloping ground, 40 m across; another number, another yard */
++const yard = (seed) => {
++  const r = rngOf(seed), g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.283 * r()), S = [], G = [], sx = (r() - 0.5) * 0.08, sy = (r() - 0.5) * 0.08, H = (x, y) => sx * x + sy * y;
++  const wall = (a, b, h) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let i = 0; i < L * 30; i++) { const f = r(), x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; S.push([x, y, H(x, y) + 0.3 + r() * (h - 0.3)]); } };
++  const w = 9 + r() * 7, d = 7 + r() * 5, x = 10 + r() * 6, y = 13 + r() * 6, ew = 3 + r() * 3, ed = 2 + r() * 3, P = [[x, y], [x + w, y], [x + w, y + d], [x + ew, y + d], [x + ew, y + d + ed], [x, y + d + ed]];
++  P.forEach((p, i) => wall(p, P[(i + 1) % 6], 2.6)); wall([1, 39], [39, 39], 1.6); if (r() < 0.7) wall([1, 39], [1, 16], 1.6); if (r() < 0.7) wall([39, 39], [39, 20], 1.6);
++  const inside = (a, b) => a > x && a < x + w && b > y && b < y + d;
++  for (let k = 0; k < 14; k++) { let a, b; do { a = r() * 40; b = r() * 40; } while (inside(a, b)); const tree = r() < 0.4, s = tree ? 0.15 : 0.4 + r() * 0.5, t = tree ? 4 : 0.6 + r() * 1.2; for (let i = 0; i < 250; i++) { const u = a + g() * s, v = b + g() * s; S.push([u, v, H(u, v) + 0.3 + r() * Math.max(0.1, t - 0.3)]); } }
++  while (G.length < 20000) { const a = r() * 40, b = r() * 40; if (!inside(a, b)) G.push([a, b, H(a, b) + g() * 0.02]); }
++  return { S, G, P, x, y, w, d, H };
++};
++/** Walked once round and half round again, what lies within 7 m of the path, in the phone's own frame (T takes it to the map); it wanders by `slide` metres; dirty: a third of what stands is phantoms */
++const walked = (Y, T, seed, { slide = 0, share = 0.5, dirty = false } = {}) => {
++  const r = rngOf(seed + 500), g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.283 * r()), q = [[Y.x - 5, Y.y - 4], [Y.x + Y.w + 5, Y.y - 4], [Y.x + Y.w + 5, Y.y + Y.d + 7], [Y.x - 5, Y.y + Y.d + 7], [Y.x - 5, Y.y - 4], [Y.x + Y.w + 5, Y.y - 4]], path = []; let odo = 0;
++  for (let i = 0; i < 5; i++) { const L = Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]); for (let s = 0; s < L; s += 0.5) path.push([q[i][0] + (q[i + 1][0] - q[i][0]) * s / L, q[i][1] + (q[i + 1][1] - q[i][1]) * s / L, odo + s]); odo += L; }
++  const I = invert(T), slid = (o) => [slide * Math.sin(3 * o / odo), slide * (Math.cos(4 * o / odo) - 1)], own = (p, o) => { const s = slid(o); return place(I, p[0] + s[0], p[1] + s[1]); };
++  const see = (l, st) => { const out = []; for (const p of l) { const at = Math.floor(r() * path.length); for (let k = 0; k < path.length; k++) { const c = path[(at + k) % path.length]; if (Math.hypot(c[0] - p[0], c[1] - p[1]) >= 7) continue; if (r() < share) { const n = dirty ? (st && r() < 0.35 ? 1.2 : 0.15) : 0.05, u = own([p[0] + g() * n, p[1] + g() * n], c[2]); out.push([u[0], u[1], (p[2] - 1.4 + g() * 0.05) / T.s, c[2], (Y.H(p[0], p[1]) - 1.4) / T.s]); } break; } } return out; };
++  return { stand: see(Y.S, true), ground: see(Y.G, false), path, own, slid, odo, T };
++};
++/** Its folder, as the phone sent it. jumpAt: metres walked where the phone lost its place (the page adds 10 m to its count) */
++const folder = (id, w, { marks = [], jumpAt = null, under = root } = {}) => {
++  const d = join(under, `raw-${id}`), rec = [], tr = [], o = (x) => (jumpAt != null && x >= jumpAt ? x + 10 : x); mkdirSync(d, { recursive: true });
++  for (const p of w.stand) rec.push(p[3], o(p[3]), p[0], p[2], -p[1], p[4]); for (const p of w.ground) rec.push(p[3], o(p[3]), p[0], p[2], -p[1], p[2]);
++  w.path.forEach((c, i) => { const u = w.own(c, c[2]); tr.push(i * 0.5, o(c[2]), u[0], 0, -u[1], 0, 0, 0, 1, 0); });
++  writeFileSync(join(d, 'cloud-0000.bin'), Buffer.from(Float32Array.from(rec).buffer)); writeFileSync(join(d, 'track-0000.bin'), Buffer.from(Float32Array.from(tr).buffer));
++  writeFileSync(join(d, 'meta.json'), JSON.stringify({ map: 'made up', walk: id })); writeFileSync(join(d, 'live.json'), JSON.stringify({ marks, pins: [] })); return d;
++};
++/** The placing a look by photos would keep: turn, shift and size every 5 m, bent as the walk slid. none(c): no place there; off(c): so many metres east of the truth */
++const placing = (w, { none = () => false, off = () => 0, by = 'its photos, on the walks that stand', jumpAt = null } = {}) => ({ v: 1, by, reachM: 30, photos: { bunches: 9, bends: true }, fallback: null,
++  windows: Array.from({ length: Math.ceil(w.odo / 5) + 1 }, (_, i) => { const c = Math.min(5 * i, w.odo), s = w.slid(c); return { c: jumpAt != null && c >= jumpAt ? c + 10 : c, ...(none(c) ? { M: { theta: 0, tx: 0, ty: 0, s: 1 }, none: true } : { M: { ...w.T, tx: w.T.tx - s[0] + off(c), ty: w.T.ty - s[1] }, sd: 0.1 }) }; }) });
++const put = (d, o) => { const f = join(d, 'onref.json'); writeFileSync(f, JSON.stringify(o)); return f; };
++
++// 0. No number of its own: the 3 ft is trail_start.py's; its points are those laidWalk reads, the cut start and all
++assert.equal(WRONG_M, Number(readFileSync(tool('trail_start.py'), 'utf8').match(/^WRONG, ENOUGH = (\.\d+), 60\b/m)[1]));
++// THE LOT: two yards (clean; a third phantoms and 6 in of scatter), three walks that stand, whose phone is 3% short, and one looked for, 2% short, that slid
++const lot = (seed, dirty, first) => {
++  const Y = yard(seed), dir = join(root, `lot${seed}`), ids = [0, 1, 2, 3].map((k) => String(first + k)), Z = ids.map((id, k) => walked(Y, { theta: [0.4, -1.1, 2.6, 1.1][k], tx: 3 * k, ty: 5 - 4 * k, s: k < 3 ? 1.03 : 1.02 }, seed + k + 1, { slide: k < 3 ? 0 : dirty ? 0.3 : 0.2, share: dirty ? 0.35 : 0.5, dirty }));
++  const D = ids.map((id, k) => folder(id, Z[k], { under: dir, marks: [0, 2, 4].map((i, n) => ({ id: `R${n}`, kind: 'ref', odo: 8 + 18 * n, ar: Z[k].own(Y.P[i], 8 + 18 * n), map: Y.P[i] })) })); D.forEach((d, k) => put(d, placing(Z[k], { by: 'the walks together' })));
++  return { Y, dir, ids, Z, D };
++};
++const node = (...a) => { const q = spawnSync('node', a, { encoding: 'utf8', env: { ...process.env, TUNE_OLD: '', TUNE_NEW: '' } }); return { ...q, all: q.stdout + q.stderr }; };
++const A = lot(3, false, 1700000000001), B = lot(6, true, 1700000000011), X = lot(103, false, 1700000000021);
++{ const d = A.D[0]; writeFileSync(join(d, 'start.json'), '{"startCutS":20}'); const p = pointsOf(d), l = laidWalk(d).pts; assert.ok(p.stand.length > 1000 && p.stand.length < A.Z[0].stand.length); assert.deepEqual([p.stand, p.ground], [l.stand, l.ground]); rmSync(join(d, 'start.json')); }
++// 1. THE ASKED WALK IS NOT IN ITS OWN REFERENCE: made with its folder beside the others, and without: the same to the byte; and `whole` has it
++const refs = (L) => { const out = join(L.dir, 'left'), q = node(tool('reference-laid.mjs'), 'refs', out, ...L.D); assert.equal(q.status, 0, q.all); return L.ids.map((id) => join(out, `ref-${id}.bin`)); }, RA = refs(A), RB = refs(B);
++{ const q = node(tool('reference-laid.mjs'), 'refs', join(A.dir, 'less'), ...A.D.slice(0, 3), join(root, 'raw-none')); void q; const o = put(A.D[3], placing(A.Z[3])); node(tool('reference-laid.mjs'), 'refs', join(A.dir, 'less'), ...A.D); void o; const a = readFileSync(join(A.dir, 'less', `ref-${A.ids[3]}.bin`)); assert.ok(a.equals(readFileSync(RA[3])), 'the walk itself vouches for nothing'); assert.equal(decodeRef(new Uint8Array(a)).walks, 3); assert.ok(Math.abs(decodeRef(new Uint8Array(a)).phone - 1.03) < 1e-6); }
++const whole = join(root, 'whole.bin'); put(A.D[3], placing(A.Z[3], { by: 'the walks together' })); { const q = node(tool('shape-witness.mjs'), 'whole', whole, ...A.D); assert.equal(q.status, 0, q.all); assert.equal(decodeRef(new Uint8Array(readFileSync(whole))).walks, 4); }
++done('the reference has not the walk itself');
++// 2. A PLACING WITH A SIZE OF 1.02 AND A BEND comes out as the points made without them
++const of = (L, f, o = {}) => { const w = L.Z[3], pts = pointsOf(L.D[3]), ref = decodeRef(new Uint8Array(readFileSync(f))); return { ref, pts, put: putBy(pts, placing(w, o)) }; }, a = of(A, RA[3]), b = of(B, RB[3]);
++{ const s = walked(A.Y, { theta: 0, tx: 0, ty: 0, s: 1 }, 3 + 4, { slide: 0, share: 0.5 }), q = putBy(a_(), placing(a_())), e = q.stand.map((p, i) => Math.hypot(p[0] - s.stand[i][0], p[1] - s.stand[i][1])).sort((x, y) => x - y); assert.equal(q.left, 0); assert.equal(q.stand.length, s.stand.length); assert.ok(e[Math.floor(e.length * 0.99)] < 0.03 && Math.max(...q.stand.map((p, i) => Math.abs(p[2] - s.stand[i][2]))) < 1e-3, `${e[e.length - 1]} m`); }
++// 3. THE RIGHT PLACE IS BORNE OUT, clean and dirty, each moved and turned one is not; a reference that says its phone's size says the same as one that says nothing
++const ra = bears(a.ref, a.put), rb = bears(b.ref, b.put), ok = (r) => r.word === 'borne out';
++assert.ok(ok(ra) && ra.share > 0.9 && ra.creptFt < 3 && ra.places.length > 2, `${ra.word} ${ra.why} ${ra.share}`); assert.ok(ok(rb) && rb.share > 0.5, `${rb.word} ${rb.why} ${rb.share}`);
++const plain = bears({ ...a.ref, phone: null }, a.put); assert.deepEqual([plain.yes, plain.no, plain.blind, plain.next, plain.word], [ra.yes, ra.no, ra.blind, ra.next, ra.word], 'its phone size is not used a second time'); assert.throws(() => bears({ ...a.ref, P: { theta: 0.1, tx: 0, ty: 0 } }, a.put), /does not lie/);
++done(`the right place: ${Math.round(100 * ra.share)}% (next ${Math.round(100 * (ra.next ?? 0))}) and ${Math.round(100 * rb.share)}% (next ${Math.round(100 * (rb.next ?? 0))}) of the squares`);
++let alone = 0; const nulls = [];
++for (const [x, r] of [[a, ra], [b, rb]]) { const l = nullsOf(x.put); assert.equal(l.length, NULLS_EACH); for (const n of l) { const v = askNull(x.ref, x.put, n.M, r.places); nulls.push(v); alone += v.alone; assert.ok(!ok(v), `${n.say} away it is borne out: ${v.share}`); } }
++for (const f of [6]) for (const n of nullsOf(a.put, [f], [])) { const v = askNull(a.ref, a.put, n.M, ra.places); assert.ok(!ok(v)); if (v.share >= 0.6) assert.match(v.why, /the shape has it [3-7]\.\d ft from there/, 'made good it reads as right: the 3 ft holds it, and says so'); nulls.six = Math.max(nulls.six || 0, v.share); }
++assert.ok(nulls.six > 0.8); done(`${nulls.length} moved and turned: none borne out (${alone} would be with no other place asked); 6 ft off reaches ${Math.round(100 * nulls.six)}%, and the 3 ft refuses it`);
++// 4. THE OTHER PLACES SEARCHED ONCE SAY WHAT A NEW SEARCH OF EACH MOVED WALK SAYS
++for (const [x, r, i] of [[a, ra, 1], [a, ra, 25], [b, rb, 13], [b, rb, 26]]) { const n = nullsOf(x.put)[i], q = askNull(x.ref, x.put, n.M, r.places), f = bears(x.ref, moved(x.put, n.M)); assert.equal(q.word, f.word); assert.ok(Math.abs(q.share - f.share) < 1e-9 && Math.abs((q.next ?? 0) - (f.next ?? 0)) < 0.05, `${n.say}: next ${q.next} and ${f.next}`); }
++done('the nulls by one search and by a search each: the same word');
++// 5. A THIRD OF ITS WINDOWS WITH NO PLACE: what has none is left out and counted, the rest stands. And only the feet another file has a place for
++{ const o = placing(a_(), { none: (c) => c > 0.33 * a_().odo && c < 0.66 * a_().odo }), p = putBy(a.pts, o), r = bears(a.ref, p); assert.ok(p.left > 1000 && p.stand.length + p.ground.length + p.left === a.pts.stand.length + a.pts.ground.length); assert.ok(ok(r), `${r.word}: ${r.why}`);
++  const half = putBy(a.pts, placing(a_()), { within: placing(a_(), { none: (c) => c > 50 }) }); assert.ok(half.stand.length > 1000 && Math.max(...half.stand.map((x) => x[3])) <= 53); }
++function a_() { return A.Z[3]; }
++// 6. TOO FEW SQUARES IS NOT A NO: a shape that hardly meets the walk; and hardly any points
++{ const cut = (l) => { const o = []; for (let i = 0; i < l.length; i += 3) if (l[i] < 11) o.push(l[i], l[i + 1], l[i + 2]); return Float32Array.from(o); }, r = bears({ ...a.ref, stand: cut(a.ref.stand), ground: cut(a.ref.ground).slice(0, 300) }, pieceOf(a.put, 0, 40), { piece: true }); assert.equal(r.word, 'not told', `${r.why}`); assert.match(r.why, /squares told, 160 asked|standing points/);
++  const s = bears(a.ref, { stand: a.put.stand.slice(0, 200), ground: a.put.ground }); assert.equal(s.word, 'not told'); assert.match(s.why, /standing points, 600 asked/); }
++// 7. ONE STRETCH OF TWO LAID 20 ft OFF, a jump between them: that one says no, the other stands
++{ const w = A.Z[3], j = w.odo / 2, d = folder('1700000000031', w, { jumpAt: j }), f = join(root, 'two.json'); writeFileSync(f, JSON.stringify(placing(w, { off: (c) => (c >= j ? 20 / FT : 0), jumpAt: j }))); const u = askUnit(RA[3], d, f, { told: true });
++  assert.equal(u.jumps, 1); assert.equal(u.stretches.length, 2); assert.deepEqual(u.stretches.map((s) => s.no), [false, true], JSON.stringify(u.stretches)); assert.ok(u.stretches[0].share > 0.8 && u.stretches[1].ft > 0.8 * j * FT / 1.02 && u.nulls.length === 0 && u.told); }
++done('a stretch laid 20 ft off says no by itself');
++// 8. THROUGH THE FILES, AND ONE CORNER CHANGES NO WORD, near or 40 ft away
++const f3 = join(A.dir, 'placed.json'); writeFileSync(f3, JSON.stringify(placing(a_())));
++const mark = (off) => [{ id: 'one', kind: 'ref', odo: 30, ar: a_().own(A.Y.P[1], 30), map: [A.Y.P[1][0] + off, A.Y.P[1][1]] }], units = [0, 12.2].map((off) => { writeFileSync(join(A.D[3], 'live.json'), JSON.stringify({ marks: mark(off) })); return askUnit(RA[3], A.D[3], f3, { told: off > 0 }); }), [near, far] = units;
++assert.deepEqual([near.word, near.share, near.next], [far.word, far.share, far.next]); assert.deepEqual([near.word, near.others, near.nulls.length, near.nulls.filter(ok).length, near.beside.length], ['borne out', 3, NULLS_EACH, 0, 16]); assert.ok(near.corners.length === 1 && near.corners[0].near && near.corners[0].ft < 2 && !far.corners[0].near && Math.abs(far.corners[0].ft - 40) < 3 && near.corners[0].nullsTold > 20 && near.corners[0].by['10 ft'] > near.corners[0].by['30 ft']);
++assert.ok(Math.abs(near.feet.all - a_().odo * FT) < 12 && near.feet.placed > 0.97 * near.feet.all); done(`through the files: one corner near, one 40 ft off: the same word`);
++// 9. ANOTHER YARD'S WALK, whole and in pieces, refused; one of this very yard would not be (so the asking can see); its own placing may not lie in its folder
++{ const s = strangerUnitOf(X.D[0]); assert.equal(s.pieces.length, Math.ceil(X.Z[0].odo * FT / PIECE_FT)); assert.ok(s.whole.told && !ok(s.whole) && !s.pieces.some(ok), JSON.stringify(s.whole)); assert.ok(ok(askStranger(decodeRef(new Uint8Array(readFileSync(whole))), pointsOf(A.D[1])))); assert.throws(() => strangerUnit(whole, X.D[1]), /its own placing is still/);
++  units.push(s); done(`another yard's walk at its best: ${Math.round(100 * s.whole.share)}%, refused`); }
++function strangerUnitOf(d) { rmSync(join(d, 'onref.json')); return strangerUnit(whole, d); }
++// 10. A FILE THAT IS NOT WHAT THE RULE SAYS IS NO ANSWER: red. Out of time: said so
++assert.throws(() => askUnit(RA[3], A.D[3], join(root, 'nowhere.json')), /not a placing/); assert.throws(() => askUnit(RA[3], A.D[3], join(A.D[3], 'onref.json')), /not a placing by its photos/);
++{ const s = askUnit(RA[3], A.D[3], f3, { until: Date.now() / 1000 - 1 }); assert.deepEqual([s.word, s.short], ['not told', true]); }
++// 11. THE TABLE OF (5)
++{ const W = (four, n, more = {}) => wordOf({ units: { ...Object.fromEntries(FOUR.map((x, i) => [x, { y: 'borne out', n: 'no', '-': 'not told' }[four[i]]])), [N]: { y: 'borne out', n: 'no', '-': 'not told' }[n] }, nulls: { asked: 140, out: 0 }, whole: { told: 6, out: 0 }, pieces: { told: 9, out: 0 }, ...more })[0];
++  assert.equal(NULLS_EACH, 28); assert.deepEqual([W('yyyy', 'y'), W('yyyn', 'y'), W('yyy-', 'y'), W('yyyy', 'n'), W('yyyy', '-'), W('yyn-', 'y')], ['GO', 'GO', 'GO', 'BETWEEN', 'BETWEEN', 'BETWEEN']);
++  assert.deepEqual([W('yynn', 'y'), W('yyyy', 'y', { nulls: { asked: 140, out: 1 } }), W('yyyy', 'y', { whole: { told: 6, out: 1 } }), W('yyyy', 'y', { pieces: { told: 9, out: 1 } }), W('----', '-', { nulls: { asked: 28, out: 1 } })], Array(5).fill('STOP'));
++  assert.deepEqual([W('yy--', 'y'), W('yyyy', 'y', { nulls: { asked: 139, out: 0 } }), W('yyyy', 'y', { short: true }), W('yyyy', 'y', { whole: { told: 0, out: 0 } })], Array(4).fill('NOT TOLD')); }
++// 12. THE LOG: counts, shares, feet, ids; never a place. What is lacking makes the run red
++{ const d = join(root, 'units'), out = join(root, 'kept.json'); mkdirSync(d); units.filter((u) => u !== far).forEach((u, i) => writeFileSync(join(d, `${i}.json`), JSON.stringify(u)));
++  const q = node(tool('shape-witness.mjs'), 'read', out, d, A.ids[3], X.ids[0]); assert.equal(q.status, 0, q.all); assert.match(q.stdout, /BORNE OUT/); assert.match(q.stdout, /TO BE READ TWICE/); assert.match(q.stdout, /EXACTLY ONE/); assert.match(q.stdout, /0 of 28 borne out/); assert.ok(!/undefined|NaN|-?\d+\.\d{3,}/.test(q.stdout), q.stdout); assert.ok(q.stdout.split('\n').every((l) => l.length <= 880)); console.log(q.stdout.trimEnd());
++  const r = node(tool('shape-witness.mjs'), 'read', out, d, `${A.ids[3]},1700000000099`, '-'); assert.equal(r.status, 1); assert.match(r.stdout, /VOID: no answer for 1700000000099/); const t = node(tool('shape-witness.mjs'), 'together', out, out); assert.equal(t.status, 1); assert.match(t.all, /VOID/);
++  const fake = (ids, f) => writeFileSync(f, JSON.stringify({ rule: '6.91', lack: [], R: [...ids.map((id) => ({ ...near, id })), { ...units[2], id: `${ids[0]}9`, pieces: [{ ...units[2].whole }] }] })); fake(FOUR, join(root, 'k1')); fake([N], join(root, 'k2')); const g = node(tool('shape-witness.mjs'), 'together', join(root, 'k1'), join(root, 'k2')); assert.match(g.stdout, /TOGETHER: GO/, g.all); }
++void encodeRef; void compose; void lines; rmSync(root, { recursive: true, force: true });
++console.log(`shape-witness: ok (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 diff --git a/scan/tools/shape-witness.mjs b/scan/tools/shape-witness.mjs
 new file mode 100644
-index 00000000..0ba9fb44
+index 00000000..1e18327c
 --- /dev/null
 +++ b/scan/tools/shape-witness.mjs
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,224 @@
 +/**
 + * THE SHAPE BEARS IT OUT: MAY A WALK'S OWN SHAPE STAND WHERE ITS TRAIL IS MISSING? (core session, 2026-12-29; the rule, frozen: docs/TWIN-TUNING.md 6.91.)
 + * READ ONLY: it places nothing, moves nothing, and no map, home or reference gets anything of it.
@@ -146,10 +337,11 @@ index 00000000..0ba9fb44
 +  const off = (m, x, M) => { const T = at(m.odo); if (!T) return null; let b = null, d = WIN_M; for (const w of x) if (Math.abs(w.c - m.odo) <= d) { d = Math.abs(w.c - m.odo); b = w; } if (!b) return null; let q = place(T, ...m.ar); if (M) q = place(M, ...q); return apart(place(b.T, ...q), m.map); };
 +  return [...by.values()].map((m) => ({ off: off(m, own), near: nulls.map((n) => { const v = off(m, n.own, n.M); return { say: n.say, near: v != null && v <= CORNERS_NEAR_M, told: v != null }; }) })).filter((c) => c.off != null).map((c) => ({ ft: c.off * FT, near: c.off <= CORNERS_NEAR_M, nullsNear: c.near.filter((v) => v.near).length, nullsTold: c.near.filter((v) => v.told).length, by: Object.fromEntries([...new Set(c.near.map((v) => v.say))].map((s) => [s, c.near.filter((v) => v.say === s && v.near).length])) }));
 +}
-+/** Feet walked in all, and of them those with a place; and by the walk's stretches between two jumps (the metres the page adds when the phone loses its place are not walked). */
-+function feetOf(dir, at, breaks) {
-+  const R = trackRecs(dir).sort((a, b) => a[0] - b[0]), J = [...breaks].sort((a, b) => a - b), out = { all: 0, placed: 0, by: [] };
-+  for (let i = 1; i < R.length; i++) { const d = R[i][1] - R[i - 1][1]; if (!(d > 0 && d < 5)) continue; const o = (R[i][1] + R[i - 1][1]) / 2; let k = 0; while (k < J.length && J[k] <= o) k++; out.all += d * FT; if (at(o)) { out.placed += d * FT; out.by[k] = (out.by[k] || 0) + d * FT; } }
++/** Feet walked in all, and of them those with a place; and by the walk's stretches between two jumps (the metres the page adds when the phone loses its place are not walked).
++ *  x: the matched stretches; mute: feet with a place where none of them reaches, so that nothing is said of them either way */
++function feetOf(dir, at, breaks, x = null) {
++  const R = trackRecs(dir).sort((a, b) => a[0] - b[0]), J = [...breaks].sort((a, b) => a - b), out = { all: 0, placed: 0, mute: 0, by: [], muteBy: [] };
++  for (let i = 1; i < R.length; i++) { const d = R[i][1] - R[i - 1][1]; if (!(d > 0 && d < 5)) continue; const o = (R[i][1] + R[i - 1][1]) / 2; let k = 0; while (k < J.length && J[k] <= o) k++; out.all += d * FT; if (at(o)) { out.placed += d * FT; out.by[k] = (out.by[k] || 0) + d * FT; if (x && !x.some((w) => w.k === k && Math.abs(w.c - o) <= WIN_M)) { out.mute += d * FT; out.muteBy[k] = (out.muteBy[k] || 0) + d * FT; } } }
 +  return out;
 +}
 +
@@ -160,10 +352,10 @@ index 00000000..0ba9fb44
 +  if (!ref) throw new Error(`${id}: the others' reference cannot be read`);
 +  // (a file that is not what the rule says is no answer: the run is red)
 +  for (const [f, x] of [[onrefFile, o], ...(within ? [[within, w]] : [])]) if (!x?.windows?.length || !x.photos) throw new Error(`${id}: ${f} is not a placing by its photos`);
-+  const breaks = trackBreaks(trackRecs(dir)), pts = pointsOf(dir), put = putBy(pts, o, { within: w }), feet = feetOf(dir, put.at, breaks);
++  const breaks = trackBreaks(trackRecs(dir)), pts = pointsOf(dir), put = putBy(pts, o, { within: w }); let feet = feetOf(dir, put.at, breaks);
 +  const out = { kind: 'unit', id, piece, told, others: ref.walks, feet: { all: feet.all, placed: feet.placed }, left: put.left, jumps: breaks.length, nulls: [], beside: [], corners: [] };
 +  try {
-+    const r = bears(ref, put, { breaks, piece, until }); Object.assign(out, slim(r)); out.stretches = (r.stretches || []).map((s) => ({ ...s, ft: feet.by[s.k] || 0 })); out.ownS = (Date.now() - t0) / 1000;
++    const r = bears(ref, put, { breaks, piece, until }); Object.assign(out, slim(r)); if (r.own) { feet = feetOf(dir, put.at, breaks, r.own.at); out.feet.mute = feet.mute; } out.stretches = (r.stretches || []).map((s) => ({ ...s, ft: feet.by[s.k] || 0, muteFt: feet.muteBy[s.k] || 0 })); out.ownS = (Date.now() - t0) / 1000;
 +    if (r.places) {
 +      out.places = r.places.length; const kept = [], t = Date.now();
 +      for (const n of told ? [] : nullsOf(put)) { const a = askNull(ref, put, n.M, r.places, { breaks, piece, until }); kept.push({ ...n, own: a.own.at }); out.nulls.push({ say: n.say, ...slim(a) }); }
@@ -198,7 +390,7 @@ index 00000000..0ba9fb44
 +    say(`WALK ${x.id}${x.piece ? ', A PIECE OF IT' : ''}, WHERE ITS PHOTOS PUT IT, ON THE SHAPE OF ${x.others} OTHERS: ${x.word.toUpperCase()}${x.why ? ` (${x.why})` : ''}${x.told ? '; told, in no word' : ''}. ${x.feet.placed.toFixed(0)} of its ${x.feet.all.toFixed(0)} ft walked are asked, ${x.left.toLocaleString('en-US')} points with no place left out.`);
 +    if (x.share == null) continue;
 +    say(`    the same thing in ${x.yes} squares and not in ${x.no}: ${pct(x.share)} (as put, before anything is made good: ${pct(x.asPut)}); ${x.blind} only one looked at. ${x.rivals ? `The best of ${x.rivals} other place${x.rivals === 1 ? '' : 's'}: ${pct(x.next)} (another by 6 ft or 12 degrees: ${pct(x.next6)}; without those that hardly land: ${pct(x.nextLanded)}).` : 'NO OTHER PLACE was found: the lead is met.'} Moved ${two(x.creptFt)} ft in the middle when made good, over 3 ft for ${x.overFt.toFixed(0)} ft in a row at most. ${x.matched} of ${x.windows} stretches matched.`);
-+    const no = x.stretches.filter((s) => s.no); say(`    each part between two jumps (${x.stretches.length}): ${x.stretches.map((s) => `${pct(s.share)} of ${s.n} squares, ${s.ft.toFixed(0)} ft`).join('; ')}. ${no.length ? `${no.length} SAY NO (${no.reduce((a, s) => a + s.ft, 0).toFixed(0)} ft): they would keep no place.` : 'None says no.'}`);
++    const no = x.stretches.filter((s) => s.no); say(`    each part between two jumps (${x.stretches.length}): ${x.stretches.map((s) => `${pct(s.share)} of ${s.n} squares, ${s.ft.toFixed(0)} ft`).join('; ')}. ${no.length ? `${no.length} SAY NO (${no.reduce((a, s) => a + s.ft, 0).toFixed(0)} ft): they would keep no place.` : 'None says no.'} OF ITS FEET WITH A PLACE ${(x.feet.mute || 0).toFixed(0)} MATCHED NOTHING HERE: the word says nothing of them, right or wrong; ${x.stretches.filter((s) => !s.no && s.n < SAID_OF).reduce((a, s) => a + s.ft, 0).toFixed(0)} ft lie in parts too little told of to say no.`);
 +    if (x.nulls.length) { const g = [...new Set(x.nulls.map((v) => v.say))]; say(`    MOVED AND TURNED, ${x.nulls.length}: ${ok(x.nulls)} BORNE OUT. The least / middle / most share, how many reach ${pct(SPOKEN_WITH)}: ${g.map((s) => { const l = x.nulls.filter((v) => v.say === s); return `${s}: ${range(l)}, ${l.filter((v) => v.share >= SPOKEN_WITH).length} of ${l.length}`; }).join('; ')}.`); say(`    TO BE READ TWICE: WITH NO OTHER PLACE ASKED (the squares, ${pct(SPOKEN_WITH)} and the 3 ft alone) ${x.nulls.filter((v) => v.alone).length} of the ${x.nulls.length} would pass: ${g.map((s) => `${s} ${x.nulls.filter((v) => v.say === s && v.alone).length}`).join(', ')}.`); }
 +    if (x.beside.length) say(`    what it can not see (told): ${[...new Set(x.beside.map((v) => v.say))].map((s) => { const l = x.beside.filter((v) => v.say === s); return `moved ${s}: ${range(l)}, ${ok(l)} of ${l.length} borne out`; }).join('; ')}.`);
 +    say(`    its corners (they change no word): ${x.corners.length ? `${x.corners.length} in what is asked${x.corners.length === 1 ? ', EXACTLY ONE' : ''}. ${x.corners.map((c, i) => `${i + 1}: ${c.ft.toFixed(1)} ft off, ${c.near ? 'within' : 'NOT within'} 13 ft${c.nullsTold ? `; as the only one it would lie within 13 ft in ${c.nullsNear} of ${c.nullsTold} moved and turned (${Object.entries(c.by).map(([s, n]) => `${s} ${n}`).join(', ')})` : ''}`).join('. ')}` : 'none in what is asked'}.`);
