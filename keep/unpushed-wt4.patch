@@ -1,5 +1,5 @@
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index 9776cfcd..441aafec 100644
+index 9776cfcd..6b3f5fd5 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -6,11 +6,12 @@ same matcher (photo_ties.py), the same bars, the same check by walks that stand,
@@ -303,7 +303,109 @@ index 9776cfcd..441aafec 100644
      if both:
          say("THE SAME WALKS BY THE SAME TIES, EACH STRETCH BENT BY THEM (the word bends):"); out["bent"] = ending(out2, rows2, BENT_TERMS)
          q = np.array(no2); say("SPOTS GIVEN NONE BECAUSE THEIR TIES ALL SAY ANOTHER PLACE, bent: " + (f"{len(q)}, truly {' / '.join(f'{v * FT:.1f}' for v in np.percentile(q, (50, 80, 95)))} ft off (50 / 80 / 95%); {(q <= TS.WRONG).sum()} of them were within {TS.WRONG * FT:.0f} ft." if len(q) else "none."))
-@@ -974,10 +1128,14 @@ def main():
+@@ -968,16 +1122,116 @@ def _xfeat_selftest():
+         globals()["ask"], MT.Beside.ask, SL.Photos.blind, SL.AT_PLACE, MT.Beside.__init__ = real; [os.environ.pop(k, None) if v is None else os.environ.update({k: v}) for k, v in words.items()]
+ 
+ 
++def _shape_selftest():
++    """THE WORD shape (docs/TWIN-TUNING.md 6.91 (8) 6): four walks of a made-up lot that stand and one, photographed there, that is taken for another lot's. What the phone says of itself is made so great (WORD) that no stiff piece has a place: every walk then meets the first guard by the guard's own code. ONCE THROUGH NODE as it runs: a walk whose
++    second stretch has too few points is let through and only its first keeps a place; the other lot's, whose photos lie here and whose points were seen elsewhere, is refused by the shape. Then with a stand-in for the tool, by the same looks: each answer it can give, and each way it can give none"""
++    import hashlib
++    import tempfile
++    global WORD, time, hold, ask, SHAPE_S
++    t0 = time.time(); sec = lambda: f"{real[0].time() - t0:.0f} s"; words = {k: os.environ.pop(k, None) for k in ("TUNE_NEW", "TUNE_OLD")}; real = time, hold, ask, WORD, SHAPE_S; WORD = 9.; looks, held = {}, []  # noqa: E731
++
++    def hold(P, W, L, S, where, lost, K, known, say=say):      # noqa: E306  (one look a walk, and every run below has that one: the word's whole work comes after it)
++        held.append((P[lost]["id"], sorted(P[i]["id"] for i in where))); k = P[lost]["id"]; looks[k] = looks.get(k) or dict(H=real[1](P, W, L, S, where, lost, K, known, say)); return looks[k]["H"]
++
++    def ask(H, trail=True, say=say):
++        v = looks[H["P"][H["lost"]]["id"]]
++        if "got" not in v:
++            v["log"] = []; v["got"] = real[2](H, trail, v["log"].append); v["ties"] = hashlib.sha256(b"".join(np.ascontiguousarray(v["got"][2][k]).tobytes() for k in sorted(v["got"][2]))).hexdigest()
++        [say(s) for s in v["log"]]; return v["got"]
++    try:
++        with tempfile.TemporaryDirectory() as D:
++            Y = TS._yard(D); six, ids, far, two = Y.six[:5], Y.six[:4], Y.six[4], Y.six[1]; top, r = f"{D}/top", np.random.default_rng(3); w = lambda l: [(f"{D}/raw-{x}", f"{D}/raw-{x}", "-") for x in l]  # noqa: E731
++            at = lambda i, t: (np.stack([np.interp(t, Y.truth[i][0], Y.truth[i][1][:, c]) for c in range(3)], 1), np.interp(t, Y.truth[i][0], np.broadcast_to(Y.truth[i][2], len(Y.truth[i][0]))))      # noqa: E731
++
++            def points(i, a, cs, y, th, keep):              # noqa: E306  (what was seen at these moments from this path, put into walk i's own frame; and the ground's height at each, which _walk does not say)
++                t = a[:, 0]; X, h = at(i, t); me = Y.T[i]; f = lambda v: np.interp(t, me["t"], v); P = X[:, :2] + spin(np.c_[a[:, 2], -a[:, 4]] - np.stack([np.interp(t, *v) for v in cs], 1), th); q = np.stack([f(me["cs"][:, 0]), f(me["cs"][:, 1])], 1) + spin(P - X[:, :2], -h); z = f(me["C"][:, 1])  # noqa: E731
++                b = np.c_[t, f(me["odo"]), q[:, 0], a[:, 3] - np.interp(t, *y) + z, -q[:, 1], TS.WG._ground(*spin(P - [12., -7.], -.7).T) - X[:, 2] + z][keep(t)].astype("<f4"); b.tofile(f"{D}/raw-{six[i]}/cloud-0000.bin"); np.tile(np.array([3, 200, 200, 0], "u1"), (len(b), 1)).tofile(f"{D}/raw-{six[i]}/labels-0000.bin")
++            read_ = lambda d, p: (np.fromfile(f"{d}/cloud-0000.bin", "<f4").reshape(-1, 6).astype(float), [(p["t"], p["cs"][:, c]) for c in (0, 1)], (p["t"], p["C"][:, 1]))      # noqa: E731
++            for i, x in enumerate(six):                     # (the lot as its graph lays it, heights and all)
++                a, cs, y = read_(f"{D}/raw-{x}", Y.T[i]); o = TS.load(f"{D}/plan-was/{x}/onref.json"); up = float(np.median(at(i, Y.T[i]["t"])[0][:, 2] - Y.T[i]["C"][:, 1])); [v.update(up=round(up, 3)) for v in o["windows"]]; os.makedirs(f"{D}/map/{x}"); json.dump(o, open(f"{D}/map/{x}/onref.json", "w"))
++                points(i, a, cs, y, at(i, a[:, 0])[1], (lambda t: (t < 150) | (r.uniform(size=len(t)) < .08)) if x == two else (lambda t: r.uniform(size=len(t)) < 1.1))
++            lot = TS.WG._lot(np.random.default_rng(77)); turn = lambda v: spin(v, 1.1) + [6., -5.]; lot[0][:, :2], lot[0][:, 2:4], lot[1][:, :2], lot[2][:, :2] = turn(lot[0][:, :2]), turn(lot[0][:, 2:4]), turn(lot[1][:, :2]), turn(lot[2][:, :2]); d = f"{D}/raw-other"; true = TS.WG._walk(d, lot, 54, lambda p: 0 * p, mins=5.); a, cs, y = read_(d, TS.path(d))      # noqa: E731
++            assert np.array_equal(true[1], Y.truth[4][1]), "the same way walked, on another lot"; points(4, a, cs, y, np.interp(a[:, 0], true[0], np.broadcast_to(true[2], len(true[0]))), lambda t: r.uniform(size=len(t)) < .3)
++            # 1. SET ASIDE before the corners are hidden: the others' shape is, to the byte, what the task bears makes of the folders as they came; made of the blinded ones it is another (when the walk's start ends is gone); and nothing of a corner or a placing is there
++            node = lambda *a: subprocess.run(["node", *a], check=True, capture_output=True); refs = lambda n, L: (node(os.path.join(HERE, "reference-laid.mjs"), "refs", f"{D}/{n}", *L), [hashlib.sha256(open(f"{D}/{n}/ref-{x}.bin", "rb").read()).hexdigest() for x in ids])[1]      # noqa: E731
++            [shutil.copy(f"{D}/map/{x}/onref.json", f"{D}/raw-{x}/onref.json") for x in ids]; came = refs("came", [f"{D}/raw-{x}" for x in ids]); [set_aside(f"{D}/raw-{x}", top) for x in six]
++            assert {f for x in six for f in os.listdir(f"{top}/raw-{x}")} == {"track-0000.bin", "cloud-0000.bin", "labels-0000.bin", "meta.json", "live.json", "start.json"} and TS.load(f"{top}/raw-1/live.json") == {} and TS.load(f"{top}/raw-1/start.json") == dict(startCutS=60.)
++            [TS.blind(f"{D}/raw-{x}") for x in six]; [shutil.copy(f"{D}/map/{x}/onref.json", f"{D}/raw-{x}/onref.json") for x in ids]; assert not set(refs("blind", [f"{D}/raw-{x}" for x in ids])) & set(came); [os.remove(f"{D}/raw-{x}/onref.json") for x in ids]
++            try:
++                set_aside(f"{D}/raw-1", f"{D}/late"); raise AssertionError("set aside after its corners were hidden")
++            except SystemExit:
++                pass
++            sh = SL._shots(Y, 1)
++
++            def run(name, new, old="", asks=None, only=(two, far), **k):      # noqa: E306
++                os.environ.update(TUNE_NEW=new, TUNE_OLD=old); said = []; d = f"{D}/go-{name}"; g = later(f"{D}/map", d, w(ids), w([far]), say=said.append, seen=(Y.T, sh.W, sh.L), trail_too=False, only=only, shapes=top, asks=asks, **k); assert all(len(s) <= 880 for s in said) and not any(k_ in "\n".join(said) for k_ in ("theta", "tx", "lng", D)), said
++                return g, said, {os.path.relpath(os.path.join(q, f), d): hashlib.sha256(open(os.path.join(q, f), "rb").read()).hexdigest() for q, _, F in os.walk(d) for f in F if "trails" not in q}, TS.load(f"{d}/said.json"), d
++            way, clean = "its trail hidden", lambda s: [re.sub(r"[\d,]+(\.\d+)? (s|min|pairs)\b", "", x) for x in s]  # noqa: E731  (but the seconds, and the pairs compared: the looks are had once here)
++            # 2. PLAIN, and the word turned back: line for line and file for file the same; the first guard refuses both walks, and says so
++            off, back = run("off", "bends"), run("back", "bends,shape", "shape"); assert clean(off[1]) == clean(back[1]) and off[2] == back[2] and off[3]["new"] == ["bends"] and "shape" not in off[3] and not any("SHAPE" in s for s in off[1]), "without the word something is another"
++            assert off[3]["bent"] == {way: {two: "refused"}, "another lot": {far: "refused"}} and sum("BENT: REFUSED: no trail of its own bears it out" in s for s in off[1]) == 2, off[1]
++            print(f"  1. set aside before the corners are hidden: the others' shape to the byte as the task bears has it; without the word, or turned back, not a line or a file is another; {sec()}", flush=True)
++            # 3. SHAPE, through node
++            ties = {x: v["ties"] for x, v in looks.items()}; on = run("on", "bends,shape"); text = "\n".join(on[1]); o = TS.load(f"{on[4]}/plan-none-bent/{two}/onref.json"); be = TS.load(f"{on[4]}/shape/{two}-none/onref.json"); W = Y.T[1]; b = float(W["odo"][W["part"] == 0][-1]); on_ = lambda o: [v["c"] for v in o["windows"] if not v.get("none")]      # noqa: E731
++            assert on[3]["new"] == ["bends", "shape"] and on[3]["stiff"] == off[3]["stiff"] and on[3]["bent"] == {way: {two: "placed"}, "another lot": {far: "refused"}} and [v["word"] for v in on[3]["shape"]] == ["borne out", "no"], text
++            assert max(on_(be)) > b + 20 and max(on_(o)) <= b and on_(o) == [c for c in on_(be) if c < b] and [v for v in o["windows"] if not v.get("none")] == [v for v in be["windows"] if not v.get("none") and v["c"] < b] and all(set(v) <= {"c", "M", "none", "t"} for v in o["windows"] if v.get("none")), text
++            assert o["photos"]["shape"]["kept"] < o["photos"]["shape"]["feet"] and o["photos"]["stretches"] == 1 and TS.load(f"{on[4]}/shape/{two}-none/said.json")["others"] == 3 and TS.load(f"{on[4]}/shape/{far}-far/said.json")["others"] == 4 and "TOO THIN" in text, (o["photos"], text)
++            j = on[0]["bent"][way][two]; assert j and not j["wrong"] and j["said"] and off[0]["bent"][way][two] is None and "FAILS AT ONCE: a walk of another lot" not in text and not os.path.exists(f"{D}/raw-{two}/onref.json"), text
++            assert {x: v["ties"] for x, v in looks.items()} == ties and held[:2] * 3 == held and [s for s in on[1] if "placed by" in s or "round " in s] == [s for s in off[1] if "placed by" in s or "round " in s], "the look is another"
++            print("  2. through node: " + " ".join(s.strip() for s in on[1] if s.startswith("    SHAPE, "))[:700] + f".. ; {sec()}", flush=True)
++            # 4. EACH ANSWER, by a stand-in
++            J = [b]; one = lambda word, *k, id=None, **m: (lambda x, f: (dict(id=id or x, word=word, why=None if word == "borne out" else "so", others=3, jumps=1 if x == two else 0, yes=90, no=10, share=.9, next=.2, rivals=2, creptFt=.5, stretches=[dict(k=i, ft=100. + i, n=200, share=.9, creptFt=.4, word=v) for i, v in enumerate(k)], **m), J if x == two else []))      # noqa: E731
++            state = lambda g: (g[3]["bent"][way][two], g[3]["bent"]["another lot"][far]); g = run("whole", "bends,shape", asks=one("borne out", "kept", "kept")); assert state(g) == ("placed", "placed") and TS.load(f"{g[4]}/plan-none-bent/{two}/onref.json")["windows"] == be["windows"] and any("FAILS AT ONCE: a walk of another lot was given a place" in s for s in g[1]), g[1]
++            for bad in ("says no", "elsewhere", "too thin"):
++                g = run(f"part-{bad[:3]}", "bends,shape", asks=one("borne out", bad, "kept")); c = on_(TS.load(f"{g[4]}/plan-none-bent/{two}/onref.json")); assert state(g)[0] == "placed" and c and min(c) > b and c == [v for v in on_(be) if v > b] and state(g)[1] == "refused", (c, g[1])      # (the other's one stretch is refused too: nothing of it is left)
++            for n, (asks, said, how) in enumerate(((one("no"), "refused", "nor does the others' shape (so)"), (one("not told"), "refused", "nor does the others' shape (so)"), (one("not told", short=True), "not told", "it ran out of time"), (one("borne out"), "not told", "no answer"), (one("borne out", "kept", "kept", id="9"), "not told", "no answer"),
++                                                   (lambda x, f: ({}, []), "not told", "no answer"), (lambda x, f: 1 / 0, "not told", "no answer"), (lambda x, f: (one("borne out", "kept", "kept")(x, f)[0], [1., 2., 3.]), "not told", "no answer"))):
++                g = run(f"no-{n}", "bends,shape", asks=asks); assert state(g) == (said, said) and any("BENT: REFUSED: no trail" in s and how in s for s in g[1]) and any("VOID WHERE THERE WAS NO ANSWER" in s for s in g[1]) == (said == "not told") and not os.path.exists(f"{g[4]}/plan-none-bent"), (n, g[1])
++            # 5. NO ANSWER, by the tool itself: no node, no time, nothing set aside, its own capture among those that vouch. A replay vouches for nobody, and one kept out of the reference neither
++            os.environ.update(TUNE_NEW="bends,shape", TUNE_OLD=""); say_ = []; S = Shape(top, f"{D}/map", ids, [far], f"{D}/w", say_.append); H, got = looks[two]["H"], looks[two]["got"]; go = lambda x=two: (S.start(x, "none", way), S.had.clear(), put(H, *got, bends=True, shape=S), S.word, S.why)[2:]      # noqa: E731
++            S.node = f"{D}/no-node"; assert go()[0][0] is None and "node is not here" in S.why and S.word == "no answer"; S.node = "node"; SHAPE_S = .1; go(); SHAPE_S = real[4]; assert "ran out of time" in S.why, S.why
++            os.rename(f"{top}/raw-{two}", f"{top}/gone"); go(); os.rename(f"{top}/gone", f"{top}/raw-{two}"); assert "nothing of it was set aside" in S.why; m = f"{top}/raw-{two}/meta.json"; M = TS.load(m); json.dump(dict(M, replayOf=ids[0]), open(m, "w")); go(); assert "the capture it is a replay of" in S.why, S.why
++            Q = Shape(top, f"{D}/map", ids, [], f"{D}/w", say_.append); assert Q.none == [two] and len(Q.laid) == 3 and "or a replay" in say_[-1]; json.dump(M, open(m, "w")); m = f"{top}/raw-{ids[0]}/live.json"; json.dump(dict(heldOut=True), open(m, "w")); Q = Shape(top, f"{D}/map", ids, [], f"{D}/w", say_.append); f = Q.reference(two, real[0].time() + 60)
++            assert Q.refs and subprocess.run(["node", "--input-type=module", "-e", "const { decodeRef } = await import(process.argv[1]), { readFileSync } = await import('node:fs'); console.log(decodeRef(new Uint8Array(readFileSync(process.argv[2]))).walks)", "file://" + os.path.join(os.path.dirname(HERE), "lib", "walkref.js"), f], capture_output=True, text=True).stdout.strip() == "2"; json.dump({}, open(m, "w"))
++            tmp = S.tmp, Q.tmp; S.end(); Q.end(); assert not any(map(os.path.exists, tmp))
++            # (a trail that bears it out: the guard is not met, and the shape is not asked)
++            S = Shape(top, f"{D}/map", ids, [far], f"{D}/w", quiet_ := (lambda s: None), lambda x, f: 1 / 0); V = {p: dict(v, off=(1., 1.)) for p, v in got[1].items()}; S.start(two, "none", way); o = put(H, got[0], V, *got[2:], bends=True, shape=S)[0]; assert o and S.word == "not asked" and "shape" not in o["photos"] and json.dumps(o) == json.dumps(put(H, got[0], V, *got[2:], bends=True)[0]); S.end()
++            # (and what is said of each window agrees with the file: not_kept, the word trueother)
++            S = Shape(top, f"{D}/map", ids, [far], f"{D}/w", quiet_, one("borne out", "kept", "says no")); S.start(two, "none", way); told = []; o = put(H, *got, bends=True, told=told, shape=S)[0]; assert o and sum(bool(v[2]) for v in told) == sum(bool(v.get("none")) for v in o["windows"]) and any("does not keep this stretch" in v[2] for v in told); S.end()
++            # 6. ITS TIME IS NOT THE LOOK'S: an hour of the shape's leaves minutes= as it was, and has used up its own
++            class Clock:
++                now = 0.
++                time = staticmethod(lambda: real[0].time() + Clock.now)
++            def slow(x, f):                                 # noqa: E306
++                Clock.now += 3600; return one("borne out", "kept", "kept")(x, f)
++            time = Clock; g = run("slow", "bends,shape", asks=slow, minutes=30.); time = real[0]; assert not g[3]["void"] and state(g) == ("placed", "not told") and any("it ran out of time" in s and far in s for s in g[1]), g[1]
++            # 7. WHO DOES NOT KNOW IT: the map's update; and later without what it wants
++            os.environ.update(TUNE_NEW="photoplace,bends,shape", TUNE_OLD=""); s = []; place(f"{D}/no", [], [], say=s.append); assert "THE WORD shape IS NOT KNOWN HERE" in s[1], s
++            for new, k in (("shape", {}), ("bends,shape,xfeat", dict(other_matcher=1)), ("bends,shape", dict(shapes=None))):
++                os.environ.update(TUNE_NEW=new)
++                try:
++                    later(f"{D}/map", f"{D}/no", w(ids), **{**dict(say=s.append, seen=(Y.T, sh.W, sh.L), shapes=top), **k}); raise AssertionError(new)
++                except SystemExit as e:
++                    assert "the word shape wants" in str(e)
++        print(f"  3. a stand-in for the tool: each stretch it refuses, or finds elsewhere or too thin, has no place and the other keeps its own; no, not told, failed, no node, no time: refused; {sec()}", flush=True)
++    finally:
++        time, hold, ask, WORD, SHAPE_S = real; [os.environ.pop(k, None) if v is None else os.environ.update({k: v}) for k, v in words.items()]
++
++
+ def main():
+     a = sys.argv[1:]; three = lambda n: [tuple(a[i + 1:i + 4]) for i in range(len(a)) if a[i] == n and i + 3 < len(a)]  # noqa: E731
+     if a == ["--selftest"]:
          return selftest()
      if a == ["--selftest", "xfeat"]:
          _xfeat_selftest(); print("photo_place, the word xfeat: ok"); return 0
@@ -320,7 +422,7 @@ index 9776cfcd..441aafec 100644
          beside(a[1], a[2], a[3:]); return 0
      print(__doc__); return 1
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 941c87c8..c4ef28bb 100755
+index 941c87c8..af269f55 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -83,7 +83,7 @@
@@ -337,7 +439,7 @@ index 941c87c8..c4ef28bb 100755
  #                         new=trueother, or with the others by + in any order (2026-12-28, docs/TWIN-TUNING.md 6.81): in every vote (trail_start.py vote) another place is a rival only if, made good on its own ties by the winner's own steps, it still stands 6 ft or 12 degrees away. It frees nothing where a tie with half as much to say is that far off AT ITS OWN SPOT, nor where the ties that agree are of two minds (minds): without those two it let wrong places through. What only the word let through is put down BENT, never stiff (photo_place.py put), so it wants bends beside it: `later new=bends+trueother`. And lines PUT DOWN AND NOT KEPT say, of each stretch
  #                         the vote placed that has no place in whole or in part, how long and which step took it out. Judged by the same run without the word. lay knows it too, where a vote is asked there: beside bytrail (each walk's start, and the second look's) or photoplace; with neither it does nothing. The map's update does not pass it on
 +#                         new=bends+shape, or with the others but xfeat (2026-12-29, docs/TWIN-TUNING.md 6.91 (8) 6; the arm SHAPE of 6.92 (4) 2, `new=bends` being the arm PLAIN): a walk put()'s first guard refuses (no trail of its own bears it out) is asked of the others' shape where graph= lays them (shape-witness.mjs ask, told only), and let through where that bears it out, for the stretches it keeps;
-+#                         a walk of another lot too, on this lot's whole shape. Lines SHAPE. Each walk's points are set aside before its corners are hidden (photo_place.py aside: when its start ends goes with the corners). Its own part of the self-test is run first, node and all, two minutes. Some minutes beside minutes=, half an hour at the most
++#                         a walk of another lot too, on this lot's whole shape. Lines SHAPE. Each walk's points are set aside before its corners are hidden (photo_place.py aside: when its start ends goes with the corners). Its own part of the self-test is run first, node and all, two and a half minutes. Some minutes beside minutes=, half an hour at the most
  #   tune-measure.sh match graph=<control lay run> other=<another lot's pack>:<walk>[+<walk>..] [arms=<aliked | xfeat | disk>[+..]] [minutes=<n>] [selftest=yes]    ANOTHER MATCHER BETWEEN TWO WALKS' PHOTOS (match_trial.py, 2026-12-27, docs/TWIN-TUNING.md 6.78): the pairs of photos about a lost walk's
  #                         untied spots, pairs SIFT ties, and pairs that cannot be of one place (other= is needed for half of those), put to SIFT and to each arm; the rule's five bars for each. It places nothing. Fetched as later has it. One lot a run; arms= asks some of them: the pairs are the same whatever arms are asked. Kept as match-<run>.tar (private)
  #   tune-measure.sh lay start=live lose=<walk> was=<the same laying without it> new=join+photoplace[+bends]   (6.75's bar 5) that walk's place, laid file and corners taken away on this machine: is it found by its photos and laid, and how far does every walk then stand from where <was> has it
