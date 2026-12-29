@@ -108,7 +108,9 @@ def _dump(S, path):
             a += np.bincount(code[np.isin(w["kind"][g], kinds)], minlength=n * NB).reshape(n, NB)
     thr, end, byw, pics = sights(C, lut.reshape(H, W), i0, j0, cell, n); far = np.full(n, np.nan); m = np.flatnonzero(np.isfinite(BR[k])); o = np.lexsort((BR[k][m], row[m])); u, first, c = np.unique(row[m][o], return_index=True, return_counts=True); far[u] = BR[k][m][o][first + c // 2]
     np.savez_compressed(path, v=1, grid=np.array([i0, j0, W, H]), cell=cell, at=at, kind=f(sk), top=f(tp), way=f(way), moved=f(on("l_solid") & out), tops=f(tops), lk=f(LK), lt=f(LT), out=np.where(LK == 0, d - .5, .5 - inn).ravel()[at] * cell * FT, roof=LT[tuple(near)].ravel()[at] * FT, roof_kind=LK[tuple(near)].ravel()[at], ground=f(S["ground_all"]), pictures=f(src), cells=cells, seen=built, plant=plant, walks=walks,
-                        named_floor=count(BK[k] == 9), phone_built=count(BL[k] == 2), phone_other=count(BL[k] == 7), kept=count(~np.isfinite(BR[k])), far=far, thr=thr, end=end, thr_walks=byw, thr_pics=pics)
+                        named_floor=count(BK[k] == 9), phone_built=count(BL[k] == 2), phone_other=count(BL[k] == 7), kept=count(~np.isfinite(BR[k])), far=far, thr=thr, end=end, thr_walks=byw, thr_pics=pics,
+                        **{f"all_{k}": v for k, v in dict(solid=sk == 4, own=own & stands, shape=on("l_solid"), plane=S["plane_top"] > 0, fill=fill | on("inside_sq"), walls=on("wall_w") if lidar else stands).items()})
+    # (all_*: docs/TWIN-TUNING.md 6.90, for walls_why.py: of EVERY square of the map, one byte each: it is solid; the walks' own cells put it there; the lidar's shape as drawn again has it; an ARCore wall plane; filled between walls; wall cells of the walks stand on it. More than one may hold)
 
 
 # ---------------------------------------------------------------- read beside the judges

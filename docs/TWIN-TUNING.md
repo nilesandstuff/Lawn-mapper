@@ -3925,3 +3925,14 @@ Were the lidar ten years old and wrong here, the print would throw away nothing:
 - How much of a wall at the lidar's edge is a real overhang; glass, which no photo names; a wall bowed out in all looks alike (6.16: 5.7 in, ends against middle).
 WHAT WOULD MAKE IT FAIL, in the order feared: too few feet told; the false solid lies where nobody looked; one shift for all does as well; the depth bows.
 ODDS, a guess: one in four that the print goes; then one in three for a mend on both lots. So about one in twelve that the map changes. It is worth its run because it is free and closes the question either way; it goes behind roof edges, the matching of walks with few marks, and trunks, which the owner would see.
+
+#### (10) HOW THE TEXT IS READ WHERE IT LEAVES ROOM (written 2026-12-29 after the build and its check, BEFORE any real run; no number moved)
+- THE BUILD: scan/tools/walls_why.py (with walls_why_yard.py); the dump of `tops` hands out the ways; surfaces.py changed in two texts only, and makes the same four files with the word and without. The check found no number wrong, and mended the order of the runs (one after another), the asking for one commit (the three must share the same tool code, or VOID), and a foot's size.
+- ITS SELF-TEST SAYS HOW STRONG IT IS: walls of uneven fault came out GO in 3 of the 6 yards looked at and BETWEEN in 3; depth 10 in too deep STOPPED row 3 in 4 of 6. A TRUE GO CAN READ BETWEEN on a lot of this size.
+- "A thing before the wall" is asked only of a height with 10 cells or more; it misses some (a porch's rail pulled a face 9 in out).
+- Feet with no drawn wall are silent. Photos with no names are unnamed cells; grids that do not say how sure they are are left out and counted. The camera stands 2 ft or more before the line, cells over 8 ft off it are left out.
+- Row 4's one number is the drawing's end less a right drawing's: that makes the rival better. The null's deals never give a wall its own word.
+- The lot's shift is fitted on the told faces, each once; the worse of the two readings counts. So a map laid a foot sideways can STOP rows 3 and 4 with its walls uneven and the depth right: that is a word on the lot's place. Read the line with the shift out before saying what stopped it.
+- Row 5: one photo of 8 cells is enough for the left-out walk's word; each foot counts once; its rival is the asked line moved by the middle of the OTHER walls; its word is the worse of both lots. On the first lot held lines may be fences and decks.
+- A row NOT TOLD on the five does not stop a GO; on the six or the first lot it does.
+- A foot's false solid is given to the walks or the shape before a plane or the filling. "Wall cells within 4 ft" is 4 ft along and 4 ft across.

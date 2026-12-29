@@ -1270,6 +1270,7 @@ class Walls:
             return
         a = np.array(feet); self.face, self.cu = a[:, 0].astype(int), a[:, 1].astype(int); self.zone = TU.units("0", 0.0, *F["centre"][self.face][:, [0, 2]].T)[1]; self.fold = F["fold"][self.face].astype(int)
         nl = a[:, 5:7]; q = self.face; P = np.stack([F["centre"][q] + F["along"][q] * ((self.cu + u) * FT - F["half_l"][q])[:, None] + F["normal"][q] * a[:, 2:3] for u in (0.25, 0.75)], 1)          # (n, 2, 3): the wall as seen, its own relief in
+        self.P, self.nl = P, nl                                              # (kept for walls_why.py: where each foot stands in the twin, as seen, and which way it looks; nothing here reads them)
         s = self.S[None, None, :] * FT; X, Z = P[..., 0, None] + nl[:, None, None, 0] * s, P[..., 2, None] + nl[:, None, None, 1] * s
         near = cKDTree(np.array(foot3)).query(np.stack([X, Z], -1).reshape(-1, 2), workers=-1)[0].reshape(X.shape)
         ins, _ = TE.footprint(tw.T["face"], tw.T["cu"], tw.T["cv"], tw.T["of"], lambda q: ground(q, np.full(len(q), np.nan)), np.stack([X, Z], -1).reshape(-1, 2))

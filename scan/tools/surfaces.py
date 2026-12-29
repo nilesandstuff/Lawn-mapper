@@ -1574,7 +1574,7 @@ def wmedian(v, w):
     o = np.argsort(v); c = np.cumsum(w[o])
     return float(v[o][min(len(v) - 1, int(np.searchsorted(c, c[-1] / 2)))])
 WALL_SPREAD_FT = 8     # an edge square with no walls near takes the offset of the edge within this that has one
-WALL_INSET_FT = 2      # walls stand 2 ft in from a roof's edge where the walks did not see them (structures.js WALL_INSET_M)
+WALL_INSET_FT = 2      # asked of a roof's edge where the walks saw no wall (structures.js WALL_INSET_M). It DRAWS the wall 1 ft in, not 2, where it lies square to the grid: distances fall on half feet and the test is "or equal". Not mended: docs/TWIN-TUNING.md 6.90 (1)
 CONFIRM_SHARE = 0.25   # walls found along this share of the edge the walks looked at: the shape is confirmed
 SEEN_SHARE = 0.5       # the walks looked at this share of a shape's edge: they could judge it
 DECK_SHARE = 0.3       # a low shape with its boards lying flat over this share of what was looked at is a deck
@@ -3576,7 +3576,7 @@ def main():
             print("  THE WALKS' WALLS AGAINST EACH OTHER (each walk's walls on a confirmed shape's faces against the other walks' walls on the same faces; the shift that best explains the gaps): " + "; ".join(parts_) + ".")
         print(f"  THE LIDAR'S SHAPES, CHECKED BY THE WALKS: {len(cf) + verdict['deck'] + verdict['tree'] + verdict['nothing'] + verdict['unseen']} shapes (buildings and low structures); "
               f"confirmed with their walls placed {len(cf)}" + (f" (the walls, by stretches, in the middle {np.median(offs_all):+.1f} ft from the lidar's edge, inward +, from {np.percentile(offs_all, 10):+.1f} to {np.percentile(offs_all, 90):+.1f})" if offs_all else "")
-              + f"; a deck, not a building {verdict['deck']} (and decks inside a shape {int(deck_part * SQ):,} sq ft); a tree, not a structure {verdict['tree']}; looked round but no wall found {verdict['nothing']} (kept, walls {WALL_INSET_FT} ft in); not looked at enough to judge {verdict['unseen']} (kept so).")
+              + f"; a deck, not a building {verdict['deck']} (and decks inside a shape {int(deck_part * SQ):,} sq ft); a tree, not a structure {verdict['tree']}; looked round but no wall found {verdict['nothing']} (kept, walls asked {WALL_INSET_FT} ft in, drawn 1 ft in where they lie square to the grid); not looked at enough to judge {verdict['unseen']} (kept so).")
         print(f"     THE SHAPES MADE AGAIN: {int(moved_in * SQ):,} sq ft of the lidar's shapes outside their walls taken off, {int(moved_out * SQ):,} sq ft added where the walls stand outside the lidar's edge; "
               f"{int(trimmed_tree * SQ):,} sq ft cut where a tree touches and no wall was seen; edge squares moved out more than {WALL_OUT_MAX_FT} ft by two walks or more agreeing (an addition since the flight?) {new_add:,}; edge squares placed by ARCore's wall planes {n_plane_edges:,}; wall squares left out as noise beside a wall {1 / WALL_SHARE:.0f} times denser within {WALL_NEAR_FT} ft {sparse_n * SQ:,.0f} sq ft"
               + ("".join(f" [{f_}-facing, {n_} ft long, {o_:.1f} ft out, by {w_} walks, {b_} of its squares on boards lying flat]" for f_, n_, o_, w_, b_ in adds_info))
