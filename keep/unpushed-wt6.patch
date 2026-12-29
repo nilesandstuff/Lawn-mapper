@@ -1,5 +1,5 @@
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 7f58eb1c..b3776572 100644
+index 7f58eb1c..cd899158 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -4166,7 +4166,7 @@ WHAT IS TO BE SAID BESIDE IT:
@@ -11,7 +11,7 @@ index 7f58eb1c..b3776572 100644
  SO, BY (5): the arm SHAPE is asked of the two replays, and nowhere else. Built next as (8) 6 has it. Nothing goes into the live update on this.
  COST AS MEASURED: 13 to 62 s for the asking of one walk on the free runner's four cores; the rest of the two runs' 39 minutes went to the nulls. Under a cent a new walk.
  
-@@ -4334,3 +4334,39 @@ The edges:
+@@ -4334,3 +4334,43 @@ The edges:
  14. wrong= IS LEFT UNNAMED: which word the eye gave each of the four stretches is not on record by stretch, and it is not made up now. All 12 ft stand apart, never new. That can only take from a GO.
  15. If the replays stand in a laying of their own and the six in ln1, whatever that laying moved the six by is in the "out" line, and is said beside it.
  THE RUNS, workflow S12, free: cameras once; then for each replay `pack`, step A, `names`; the look only after 6.91's print is read; the judge; a dry laying if found, else the vp print; the edges.
@@ -20,7 +20,7 @@ index 7f58eb1c..b3776572 100644
 +HOW IT WAS FOUND. 6.91 (13) left a question: 1796846156385's second stretch, 295 ft, in the right place by its photos, agreed with the others' shape in 11% of 380 squares. Read by scan/tools/stretch-why.mjs (S12 bears why=yes: every stretch
 +against every other walk; and why=yes placed=: the place and the height told apart). Runs wy2 52546843734, wz2 52548387961 (second lot), wy1 52547725448, wz1 52549360893 (first).
 +#### (1) WHAT IT IS (HARD)
-+  - NOT THE MAP. Where the graph has that stretch 49 to 52% of the squares agree, and 49% where its photos have it, WHEN IT IS GIVEN THE GRAPH'S HEIGHT; its ground then lies 0.0 ft over the others' in the middle (-0.6 to 0.5, 323 squares).
++  - NOT THE MAP. Where the graph has that stretch 49 to 52% of the squares agree, and 49% where its photos have it, 1.7 ft from there, WHEN IT IS GIVEN THE GRAPH'S HEIGHT (the graph left that stretch where it was, so it is no strong witness of the place; the photos are); its ground then lies 0.0 ft over the others' in the middle (-0.6 to 0.5, 323 squares).
 +  - THE MATCHER PUT IT 6.2 AND 6.3 FT TOO HIGH (its two windows of seven that matched). In the first stretch of the same walk two windows of 16 lie 8.1 and 2.7 ft too low; of 1796247961444's third six of 24 lie 3.3 to 6.4 too low. In all 10 of the 100 windows
 +    matched on the second lot (four walks) are over 2 ft from the graph in height, all in stretches whose photos put them within 2 ft of the graph on the level. On the first lot, which slopes less, some lie 1.6 to 2.6 ft off.
 +  - THE CAUSE, BY READING: walkref.js shapeFix looks for a place on the level, then makes it good in 3D from ONE first height, `tz0`: the middle of ALL the reference's ground less the middle of this walk's. Where the lot slopes that is wrong by as much as
@@ -46,7 +46,11 @@ index 7f58eb1c..b3776572 100644
 +  - Unlike the phone: its reference is filled out from the one before and lies by its own P; it uses a fix only when two in a row are alike; it asks nothing with no corner under 200 ft walked, and holds that by GPS where it has it. All the same for both
 +    ways; so C's first tenths and its wrong fixes are harder on both than what a walker meets.
 +  - S4 takes only the turn, shift and size of a stretch into the maps, not its height. The height counts there by what it does to the match, and in the reference a walk's end adds to.
++  - TOLD BESIDE, IN NO WORD (E): the same stretches held by corners marked 20 ft off. The gates of a HELD stretch (12% and 5%) never told a wrong place from a right one on flat ground; on made-up slopes the wrong height had been refusing some by accident
++    (19 of 53 taken as it was, 32 with the mend; on level yards 27 of 29 either way). What stands against a wrong corner is the corners agreeing (goodPart), not these gates. If E shows it on real walks, the cure is to ask a held stretch what both looked at (spokenFor), a step of its own.
 +  - `together=` reads the second lot's run first; the other order, two runs of different code, or a walk twice is VOID.
++THE MEND ATTACKED ON MADE-UP YARDS BEFORE ANY RUN (six kinds, some 80 of them): off, the same to the byte in 72 asks; on, not one right placing lost, on the sloped ones right 21 -> 49, 19 -> 48 and 18 -> 46 of 49 (held, by a corner, none); another yard with no corner taken 9 -> 11 of 53,
++one of them (stairs, all sharing one long wall) 1 -> 5 of 12; placeByShape's own bar let none through. Keeping the better of the two heights did no better. A reference changed in place after a first match would be read with its old ground: nothing does that today.
 +#### (4) WHAT FOLLOWS WHEN IT GOES LIVE
 +The witness of 6.91 uses the same function, so its word is of the old one. ITS TWO RUNS ARE MADE AGAIN WITH THE MEND, WHOLE, NULLS TOO, BY ITS OWN BARS (6.91 (5), none moved), before any replay is opened: a wrong place gets a right height as well now, and may read better for it.
 +If a row fails there, the arm SHAPE is asked with the height as it was (TUNE_OLD=nearheight) and this is said beside it. The laid maps do not move: a walk laid before starts where it was laid.
@@ -140,10 +144,10 @@ index a789f308..7c4c874f 100755
      [[ -n "${ASKED:-}" && "$GR" =~ ^[a-z0-9]{1,20}$ && "$PL" =~ ^[a-z0-9]{0,20}$ && "$ASK" =~ ^[0-9,]*$ && ( ( -z "$PL" && -z "$WAY$ASK" ) || ( -n "$PL" && -n "$WAY" && -n "$ASK" ) ) ]] || { echo "walks: the lot's; why=yes graph=<lay run> [placed=<run of later> way=<with-bent | none-bent> ask=<walks>]"; exit 1; }
 diff --git a/scan/tools/near-height.mjs b/scan/tools/near-height.mjs
 new file mode 100644
-index 00000000..98b2f97f
+index 00000000..4e58f2e0
 --- /dev/null
 +++ b/scan/tools/near-height.mjs
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,143 @@
 +/**
 + * THE HEIGHT A PLACE IS TRIED AT, AS IT WAS AND BY THE GROUND THERE: which finds the walks where they lie? (core session, 2026-12-29; the rule, written before any run:
 + * docs/TWIN-TUNING.md 6.93; the switch: scan/lib/walkref.js NEAR_HEIGHT, word nearheight.) READ ONLY: nothing is placed or kept.
@@ -154,6 +158,7 @@ index 00000000..98b2f97f
 + * Each laid walk is taken out and matched to the shape of the OTHERS, both ways:
 + *   A. a stretch at a time, held by its corners (refkeep.js placeOnShape as the map's update calls it);      B. the whole walk so far, at every tenth of it, held by its last corner
 + *      as the phone does;      C. the same with no corner at all;      D. walks of ANOTHER lot, whole and at each quarter, no corner: any fix given is a wrong one.
++ *   E. (told, in no word) A again with every corner 20 ft off.
 + * RIGHT: within 3 ft on the level AND 1.5 ft in height of where the graph has it. Judged only where the graph says how sure it is (a part it left where it was judges nothing).
 + * HOW IT DIFFERS FROM WHAT IS LIVE, the same for both ways: the reference is of the laid walks alone, at the graph's places (the phone's is filled out from the one before it, and lies by its own P); a fix is judged by
 + * itself (the phone waits for two alike in a row, asks every 15 s and not at tenths, and with no corner not under 200 ft and held loosely by GPS where it has it); S4 weighs its stretches against each other afterwards
@@ -194,6 +199,8 @@ index 00000000..98b2f97f
 +export function ask(w, ref, { tenths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], turn = 0 } = {}) {
 +  const G = nearestOf(w.windows, null), out = { A: [[], []], B: [[], []], C: [[], []], ms: [0, 0] }, end = most(w.pts.stand), put = (k, r) => r.forEach((x, way) => out[k][way].push(x)); let n = turn; const next = () => n++ % 2;
 +  if (w.marks.length) both(next(), () => placeOnShape(ref, w.pts, w.marks, []).windows, out.ms).forEach((l, way) => { out.A[way] = l.map((x) => say(x.part, x.T, x.f.tz, G)); });
++  // (E, told in no word: the same stretches held by corners WRONGLY marked, 20 ft off: a stretch taken there is a wrong one; its time is not counted)
++  if (w.marks.length) out.E = both(next(), () => placeOnShape(ref, w.pts, w.marks.map((m) => ({ ...m, map: [m.map[0] + 4.31, m.map[1] + 4.31] })), []).windows, [0, 0]).map((l) => ({ of: l.length, n: l.filter((x) => x.T).length }));
 +  for (const i of tenths) {
 +    const to = (i / 10) * end, upto = (l) => { const v = l.filter((p) => (p[3] || 0) <= to), k = Math.max(1, Math.ceil(v.length / 40000)); return v.filter((_, j) => j % k === 0); }, S = upto(w.pts.stand), Q = upto(w.pts.ground), late = (p) => (p[3] || 0) > to - 30, last = { stand: S.filter(late), ground: Q.filter(late) };
 +    const m = (w.all || w.marks).filter((x) => x.kind === 'ref' && x.ar && x.map && x.odo <= to).at(-1), fix = (o) => both(next(), () => { try { return shapeFix(ref, { stand: S, ground: Q }, o); } catch { return null; } }, out.ms).map((f) => say(last, f?.ok ? f.T : null, f?.tz, G));
@@ -216,7 +223,8 @@ index 00000000..98b2f97f
 +    L.push(`${NAMES[k]} (${T[0].of} asked):`); for (const w of [0, 1]) L.push(`    ${WAYS[w]}: ${T[w].right} RIGHT; ${T[w].height} in place and wrong in HEIGHT; ${T[w].elsewhere} over 3 ft off; ${T[w].none} no fix; ${T[w].unsaid} where the graph does not say.${pairs.length ? ` Of the ${pairs.length} both have in place, ${f[w].map((v) => v.toFixed(1)).join(' / ')} in off on the level (50 / 80%).` : ''}`);
 +  }
 +  const F = Object.values(R.far || {}), far = [0, 1].map((w) => F.reduce((a, x) => a + x.n[w], 0)), of = F.reduce((a, x) => a + x.of, 0), ms = [0, 1].map((w) => all.reduce((a, x) => a + x.ms[w], 0)); sum.far = { of, n: far }; sum.ms = ms;
-+  L.push(`D. WALKS OF ANOTHER LOT, no corner: a fix given ${far[0]} of ${of} times as it was, ${far[1]} by the ground there.`, `TIME: ${(ms[0] / 1000).toFixed(0)} s as it was, ${(ms[1] / 1000).toFixed(0)} s by the ground there.`); return { lines: L, sum };
++  const E = [0, 1].map((w) => all.filter((o) => o.E).reduce((a, o) => ({ of: a.of + o.E[w].of, n: a.n + o.E[w].n }), { of: 0, n: 0 }));
++  L.push(`D. WALKS OF ANOTHER LOT, no corner: a fix given ${far[0]} of ${of} times as it was, ${far[1]} by the ground there.`, `E. (told, in no word) A STRETCH AT A TIME, HELD BY CORNERS 20 FT OFF: taken ${E[0].n} of ${E[0].of} as it was, ${E[1].n} by the ground there.`, `TIME: ${(ms[0] / 1000).toFixed(0)} s as it was, ${(ms[1] / 1000).toFixed(0)} s by the ground there.`); return { lines: L, sum };
 +}
 +/** THE RULE of 6.93, of the two lots' sums (sloped: the second lot's) */
 +export function ruled(sloped, other) {
