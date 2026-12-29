@@ -160,3 +160,8 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 09:20 ET Dec 29: 6.91 + 6.92 committed with builds (e60c1a61). run691.sh running (br1, br2, brw). cams1 launched. Then read 6.91 word; owner's first replay awaited.
 - 6.91 GO, written. Next: build new=shape (8) 6 in wt4; br3 told-only runs going (run691b.sh)
 - br3 all borne out, written. OPEN: why 1796846156385 stretch 2 (295 ft) reads 11% at its right place
+
+## 2026-12-29 ~15:00 UTC
+- f365ee74 pushed: new=bends+shape in `later` (6.91 (14)), scan/tools/stretch-why.mjs (bears why=yes graph=..). npm test, photo_place, walk_graph 3.11 self-tests ok.
+- Running: S12 bears wy2 (second lot, ln1), then wy1 (first lot, lv11): why 1796846156385's 2nd stretch reads 11%.
+- Waiting for the owner: the replay of the capture of 18 December (first only).
