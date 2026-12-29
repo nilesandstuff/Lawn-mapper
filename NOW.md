@@ -165,3 +165,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - f365ee74 pushed: new=bends+shape in `later` (6.91 (14)), scan/tools/stretch-why.mjs (bears why=yes graph=..). npm test, photo_place, walk_graph 3.11 self-tests ok.
 - Running: S12 bears wy2 (second lot, ln1), then wy1 (first lot, lv11): why 1796846156385's 2nd stretch reads 11%.
 - Waiting for the owner: the replay of the capture of 18 December (first only).
+- 2026-12-29 ~16:30 UTC: FOUND: shapeFix starts every place at ONE height (tz0) -> 3-8 ft wrong on the sloped lot. Mend `nearheight` (walkref.js NEAR_HEIGHT, off), tool near-height.mjs, rule 6.93, all in $S/wt6 UNCOMMITTED until two checkers are done. Then runs: S12 bears why=height (nh2 on ln1, nh1 on lv11), together, then br1/br2 again.
