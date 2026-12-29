@@ -4143,6 +4143,30 @@ FOR docs/LIDAR-GATES.md, row 1, a line 1d: "a walk the photos place and no trail
     One of the 80 far askings that keeps a place is still a STOP, and may come of chance.
 14. WHAT THE BUILT TOOL SAYS ON MADE-UP YARDS (2026-12-29). Two yards 130 ft across, clean and dirty, walked in two stretches: the right place borne out at 98 and 80%, both stretches kept; a: 0 of 56; a2: 2 of 56, both on the dirty one, turned 10 degrees; c: 0 of 96, of which 36 had squares enough to be told. On yards of 85 ft a2 let 10 of 140 through, every one a turn of 10 degrees (INFERRED: such a turn moves the edge of so small a yard by few feet): over the bar of 7, so BETWEEN there; c: 1 of 192, at 20 ft, a STOP by the table; and one of five strangers was borne out whole (47 against 41%), a STOP too. All of this was counted with the stretch at 30%; at 42% c can only come out lower, and the quick part was run again: ok.
 
+#### (13) THE PRINT: GO, EVERY ROW (br1 52520804007, br2 52525668646, read together by brw 52527537926; 2026-12-29; HARD as far as five placings go)
+| unit | share | best other place | crept | feet kept | word |
+|---|---|---|---|---|---|
+| 1795807198787 | 61% of 2,102 squares | 38% | 0.8 ft | 786 of 786 | borne out |
+| 1795728472189 | 52% of 2,077 | 37% | 1.4 | 563 of 841 | borne out |
+| 1795720228639 | 52% of 1,059 | 29% | 0.6 | 416 of 416 | borne out |
+| 1795556910374 | 51% of 1,346 | 41% | 1.0 | 746 of 746 | borne out |
+| 1798409126535, its 309 ft (246 as the walk's own feet are counted) | 58% of 808 | 45% | 0.2 | 246 of 246 | borne out |
+| what must not pass | |
+|---|---|
+| a. moved and turned | 0 of 140 |
+| a2. the same, the right place hidden | 0 of 140 (7 allowed) |
+| c. one stretch alone moved | 0 of 120, 117 told (6 allowed) |
+| another lot's walk at its best place | 0 of 14 whole, 0 of 62 pieces |
+WHAT IS TO BE SAID BESIDE IT:
+  - THE HARDER STRETCH RULE COST 278 FT AND WAS NOT WHAT HELD ROW c. 1795728472189's second stretch reads 37% where its photos have it, on a walk whose three corners lie 0.8 to 2.6 ft off: a right place refused. Of the 120 stretches moved the 42% alone would have let 6 by (all of 1795556910374, 4 at 10 ft and 2 at 20); the 3 ft refused those. How many 30% would have let by was not counted.
+  - 42% ALONE DOES NOT HOLD, as was known: 6 of the 40 walks moved 10 ft reach it and 4 of the 10 turned 10 degrees (3 of them at 49 to 51%). The 3 ft holds them: with no other place asked, 0 of the 140 pass. So the lead over other places was never needed here.
+  - THE LEAD IS THIN ON TWO: 10 points on 1795556910374, 13 on N's piece, where 6 are asked.
+  - WHAT IT CAN NOT SEE: moved 3 ft, 11 of 40 are borne out; moved 6 ft, 0 of 40. It tells a wrong place, not a placing 3 ft out.
+  - The fear of row c ((12) 13) did not come true: the third stretch of 1795556910374, which read 30% where its corners have it, reads 49% where its photos do, its second 56%. The two placings are not the same place to the foot, and the bent one is the better fit to the others' shape.
+  - One piece of another lot's walk reached 46%, and was refused for the rest.
+SO, BY (5): the arm SHAPE is asked of the two replays, and nowhere else. Built next as (8) 6 has it. Nothing goes into the live update on this.
+COST AS MEASURED: 13 to 62 s for the asking of one walk on the free runner's four cores; the rest of the two runs' 39 minutes went to the nulls. Under a cent a new walk.
+
 ### 6.92 The two December captures replayed as walks: does the replay hold, and what do two more walks add to the roof edges (written 2026-12-29 BEFORE EITHER IS REPLAYED; no tool of it is built, nothing live reads it)
 
 WHY. The missed roof edges have been asked of the same walks four times (6.80, 6.82, 6.85, 6.88) and 6.89 was the fifth. No more edge finders on the old walks. What is wanting is a walk nobody has read. Two lie ready: the full-resolution captures made for the twin, 1797627607573 (2026-12-18, 20.0 min; "capture 1") and 1797887116146 (2026-12-21, 24.1 min; "capture 2"). HARD: both recordings are in the private bucket (5,405 and 6,505 MB); both walks hold 0 photos and no points; nobody has replayed them. Played back on the phone, the app makes of each what it makes of any walk: pictures, raw depth, names, points, a path. Nobody walks. Neither had corners marked, so they are the owner's wish of 2026-12-25 too ("I've marked a lot of corners more often than I believe will be normal").
