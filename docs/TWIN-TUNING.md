@@ -3960,6 +3960,189 @@ WHAT IT DOES NOT SAY: that a wall's own word beats one number for all. Rows 4 an
 BY (5): the next walk is asked for it: each wall passed at 6 to 12 ft, twice, some minutes apart. The two capture replays may tell some of it; walls_why.py stays, unchanged, to be asked again when they or a new walk are in.
 NOT KNOWN: what "anything else" is; why the shape's line stands out where wall cells are near.
 
+### 6.91 THE SHAPE BEARS IT OUT: may a walk's own shape stand where its trail is missing? (written 2026-12-29 BEFORE IT IS BUILT OR RUN on a real walk; bench only, nothing live reads it)
+
+SAID FIRST. 6.81 closed these two lots: "If the bent way is missed for reach alone once more, the look is not given a further word on these two lots." It was missed for reach, and the look got no further word. This is not one: no photo is matched, no bar of 6.75 to 6.81 moves, and `later` is not run again on these lots with it, whatever comes out. It is a new WITNESS, asked of placings already kept. The proof is two walks nobody has read ((7); 6.92). 6.81 also said of 1798409126535 ("N") that a rule for a wrong trail was "not to be made from this one walk". N is therefore an asking here and no proof, and nothing below was set by it.
+
+WHY. The look by photos has a guard: a walk that only the BENT way can place is refused unless its GPS trail lies within 30 ft and 20 degrees of the place ("no trail of its own bears it out", photo_place.py put). It refused four first-lot walks when their trails were hidden. A second guard (second_look.py judged) refuses a stretch whose trail says another place, over 66 ft or 40 degrees away: N lost 309 ft to its own wrong trail (26 ft and 41 degrees). The replays of 6.92 are asked with their trail hidden, so they meet the first by design. (Whether a replay has a Street View trail of its own is NOT KNOWN: 6.92 (4) 2.) What a walk always has is its shape: does what it saw stand where the OTHER walks saw it?
+NOT TRIED BEFORE IN THIS FORM. 6.69 let the shape FIND the place, and it put a walk 44 ft off; that stays closed. Here the photos find the place, and the shape is asked yes or no.
+
+#### (1) WHAT IS KEPT, AND CAN IT BE ASKED WITHOUT MATCHING AGAIN? YES
+All in the bucket's study/twin-tune/. Names read from the code and the runs' logs ("Tuning files kept: 1"); the files were not opened (no network). If one is not as said here, the run says so and stops: NOT TOLD. `later` is not run again to replace it.
+| run | file | what is in it that is asked | where the others stand |
+|---|---|---|---|
+| tr1 (first lot, SIFT + XFeat) | later-tr1.tar | later-work/plan-with-bent/(walk)/onref.json | graph-lv11.tar |
+| tr2 (second lot, the same) | later-tr2.tar | the same folder; TOLD only | graph-lv20.tar |
+| nd1 (N, SIFT + XFeat) | later-nd1.tar | plan-none-bent/1798409126535/onref.json, for the feet that plan-none/ (stiff) gives a place | graph-ln1.tar |
+| nd2 (N, SIFT alone) | later-nd2.tar | the same; TOLD only | graph-ln1.tar |
+The points are in raw-(walk).tar.* : ten walks of the first lot, five of the second, and N.
+A REFUSED WALK LEAVES NO FILE. The four were refused with their trails hidden, so what is asked is the file made with the trails heard. INFERRED that it is the same placing: in tr1's log both arms have the same bunches, the same feet without a place and the same doubts. The trail only let it through. N's 309 ft is the other way round: refused with the trail heard, placed with it hidden.
+WHAT A PLACING FILE HOLDS: for each window of the walk a turn, a shift and a size, or "none". NO HEIGHT.
+
+THE FIVE ASKED, and whether we know their place is RIGHT (tr1's and nd1's logs):
+| walk | placed by the photos | off the control, in, 50 / 80 / 95% | is the control a yardstick? |
+|---|---|---|---|
+| 1795807198787 | 92%, 1 stretch | 3.3 / 5.6 / 11.2 | yes |
+| 1795728472189 | 100%, 2 stretches | 6.9 / 20.7 / 59.5 | for part 1; elsewhere the two are up to 5 ft apart and which is right is NOT KNOWN |
+| 1795720228639 | 71%, 1 of 2 stretches | 8.1 / 15.1 / 33.3 | no: the control left it where its corners had it |
+| 1795556910374 | 66%, 3 stretches | 13.7 / 19.7 / 30.4 | no, the same |
+| N, 309 ft | 247 ft of it bent (290 stiff) | stiff: 4.9 / 8.0 / 11.0, 29 spots | weak: the control did not move it there |
+So a "no" on the third or fourth can be the shape's fault or the photos', and this can not say which. Nor does a "yes" there prove the place right.
+THESE ARE THE PLACINGS WITH SIFT AND XFEAT, whose licence is open. The proof (7) is asked with SIFT alone, which finds fewer ties (N: 29 bunches where the two found 99). A GO here is of the witness, not of that look; nd2 and what it gives is told beside.
+
+#### (2) HALF OF THE ANSWER IS KNOWN ALREADY
+On 2026-12-25 (6.66, 6.69; log qd1) the same four were asked of the others' shape, started by the shape's own search: 61 (next place 45), 51 (40), 49 (32) and 50% (43). The whole walks of both lots passed 42% and 6 points, 13 of 13; of the pieces they were cut into, 22 of 30 (160 squares asked of a piece). So a "yes" for the four is LIKELY, and is little news. So is most of null b: the other lot's whole walks read 22 to 32% there and a piece 36, with a lead of 0 to 7 points. New are: the PHOTOS' place as the start, N's 309 ft, nulls a and c, the other lot's 300 ft pieces and N as a stranger, and rules (3) 5 and 7. This print can fail the idea. It can not prove it.
+AND IT IS EASIER THAN A LOST WALK'S, for two reasons that can not be taken out here: lv11 and lv20 laid the others TOGETHER WITH the walk now asked, so they lean a little towards it (N less so: ln1 did not lay it); and the photos' places were found against those same others. Only the replays are free of the first, and nothing is free of the second. And where lv11 moved nothing (52% of the walking) the others stand by corners marked on the lidar or the photo.
+
+#### (3) THE RULE. Every number is an old one; where it stands is named
+1. THE POINTS: the asked walk's standing and ground points (reference-build.mjs twinPoints, the start cut as laidWalk cuts it), each put on the map by the window nearest it in its walk (nearestOf): turn, shift and size to the place, size times its height. A point whose nearest window has "none" is left out and counted. N: only the windows of the 309 ft. The bend stays as the photos made it. From here the walk is in map feet and is one thing.
+2. THE OTHERS: the reference of all other walks where the graph run lays them, the asked walk left out (`reference-laid.mjs refs`, as plans leftout= does). 1795720228639 vouches for nobody (HELD_OUT), nor does a walk that run did not lay: four others stand for the first two of the four, five for the last two and for N.
+   ITS `phone` SIZE IS SET TO NULL, in memory. The points already have their size; with it left in shapeFix would stretch them by it a second time.
+3. ASKED AT THE PHOTOS' PLACE: placeOnShape(ref, points, no corners, the walk's own jumps, T0 = no turn and no shift), then spokenOn. So T0 IS the photos' place. placeOnShape makes good each 200 ft stretch against the others within its old bounds, and takes the HEIGHT from the ground it lands on. The witness therefore says nothing of height.
+4. ASKED AT EVERY OTHER PLACE, ON THE SAME FOOTING: shapeFix's rivals for the whole, the best three that are another place, each by the same two calls with T0 = that rival. "Another place" as the code has it: over 1 m (3.3 ft) or 4 degrees away after both were made good, the middle over the stretches both have. If there is none, the lead is met, and it is counted.
+5. THE PLACE IT BEARS OUT MUST BE THE PHOTOS'. Making good may creep up to 7.4 ft and 7 degrees. If in the middle over the stretches it went more than 3 ft (TS.WRONG), the shape speaks for ANOTHER place: not borne out. The longest run of feet over 3 ft is printed, and judges nothing (a stretch matched to the shape is 12 / 25 / 40 in off by itself, 6.27).
+6. BORNE OUT = the same thing in 80 squares or more (ENOUGH; 160 when only a piece of a walk is asked, so for N) AND 42% or more of the squares both looked at (SPOKEN_WITH) AND 6 points or more over the best other place (CLEAR_WITH) AND 5.
+   NOT TOLD: yes and no together under 80 (160 for a piece), or under 600 standing points (MIN_STAND).
+7. STRETCH BY STRETCH, SO THAT A GOOD ONE DOES NOT CARRY A WRONG ONE IN. A stretch between two jumps keeps its place only if it has 150 squares told or more (SAID_OF of twin-onref.mjs), 42% or more of them agree (SPOKEN_WITH, as of a whole walk; first written as 30%, TOLD_NO, and made harder before any run: (12) 13), and it did not creep over 3 ft (5, asked of it by itself). A stretch too thin to be told is NOT borne out by the rest: it gets no place. If the stretches kept hold under half of the feet the photos placed, the walk is not borne out. Feet kept, refused and too thin are printed. (The half, and asking 5 of each stretch, are chosen here and only make it harder.)
+
+WHERE THIS IS NOT WHAT WAS FIRST SAID OF IT, on purpose:
+- "80 squares told" is in the code 80 squares that AGREE, and 160 for a piece. The code's is the harder, and is kept.
+- 42% and 6 points were set FOR A WALK WITH TWO CORNERS NEAR; without a second witness the code asks 80% and 10, which no real walk has reached. Here the photos are that second witness, in the corners' stead. This is the one new thought, and what is on trial. The two are not quite apart: photos and points come of one path of the phone, and both are held to the same standing walks. If those stand wrong, both say yes.
+- "6 ft or more away" for the next place is not the number 42 and 6 were measured with; that was 3.3 ft or 4 degrees. With 6 ft and 12 degrees (the vote's) a walk turned by 10 would have its right place counted as "the same place", and the lead could not save it. Judged by 3.3 ft and 4; the lead by 6 ft and 12 is printed beside.
+
+#### (4) CORNERS: FOUR ROWS, AND THE ONE FOR EXACTLY ONE
+| corners marked, in the stretches asked | bar | what the corner does |
+|---|---|---|
+| none | 42% and 6, with the photos' place | nothing |
+| EXACTLY ONE | the same 42% and 6, with the photos' place | NOTHING, either way: how far it lies is printed, "within 13 ft" or not |
+| two or more, two near (13 ft, CORNERS_NEAR_M) | as above; they are the code's own second witness already | printed |
+| any number, no photos | the code's own: two near 42% and 6, else 80% and 10 | as live today: `byshape` is off |
+WHY ONE CORNER DOES NOTHING. It can not turn a walk. And "within 13 ft" can not see a 10 ft move at all, by its own size; it sees 20 and 30 ft. Nor may it refuse: a corner is a place on the lidar's or the photo's roof line, it can be marked on the wrong corner, and a good look is not lost for that. There is no old number for one corner and none is made up here.
+MEASURED BESIDE (told): the four have three corners each, N five, of which three agree. Each is taken in turn as the only one: is it near at the right place, and how many of the nulls of (5) lie within 13 ft of it? If one corner is near at the right place always and at a wrong place seldom, that is a reason to write a rule of its own, later, for another walk.
+
+#### (5) THE TRIAL
+UNITS THAT ARE JUDGED: the four walks and N's 309 ft.
+NULLS, each asked by the same rule with the same bars:
+- a. THE SAME PLACED POINTS MOVED by 10, 20 and 30 ft, eight ways each (22.5 degrees and on by 45), and TURNED by 10 and 20 degrees both ways about their middle: 28 a unit, 140 in all. Its other places are those the search gave the walk in (3) 4, seen from the null; the photos' own place is among them only if the search found it by itself.
+- a2. THE SAME 140 WITH THE RIGHT PLACE HIDDEN: every other place within 6 ft and 12 degrees of the photos' own is taken out of the rivals first. Null a is an easy one while the right place is among them, for a wrong place must then beat it by 6 points; a walk whose right place the search did not find has no such help. This one asks that.
+- c. ONE STRETCH ALONE MOVED, by 10, 20 and 30 ft, eight ways, the others left right, on the two walks the photos placed in two stretches or more (1795728472189, 1795556910374): 24 a stretch, 120 in all. Counted: the moved stretch keeps a place by (3) 7.
+  The askings of a, a2 and c are few walks moved many ways, not that many trials: none of 140 says nothing of one in 140.
+- b. THE OTHER LOT'S WALKS AT THEIR BEST PLACE: the five second-lot walks and N on the first lot's shape, the eight first-lot walks that have points on the second lot's. Their own onref.json is taken out of the folder first. Asked at each of the search's best three places, the best share counts. (3) 5 and 7 can not be asked of them, for no photo put them anywhere: so this null is harder on the rule than life is. Whole (80 squares), AND in pieces of 300 ft (160 squares), since N's is a piece.
+| | GO | STOP |
+|---|---|---|
+| the four, borne out | three or four | two or more NOT borne out |
+| N's 309 ft | borne out | (no STOP by itself) |
+| a. moved and turned, borne out | 0 of 140 | 1 |
+| a2. the same with the right place hidden | 7 of 140 at most (1 in 20) | (more: BETWEEN) |
+| c. one stretch moved, keeps a place | 6 of 120 at most, none at 20 or 30 ft | one at 20 or 30 ft (more at 10 ft: BETWEEN) |
+| another lot's walk, whole or a piece, borne out | 0 | 1 |
+Neither: BETWEEN. NOT TOLD: two or more of the four NOT TOLD, or a file missing. A unit NOT TOLD is neither borne out nor not; if it is N, the word can be no better than BETWEEN. STOP on a null goes before all else. Rows a2 and c are more than was first asked for, and can only take a GO away; their 1 in 20 is chosen here, before any run, and is of the askings that were told if a unit is NOT TOLD.
+AFTER GO: the arm SHAPE is asked of the two replays (7), and nowhere else. AFTER BETWEEN OR STOP: not asked there; written down, and the guards stay as they are. No bar is moved and the print is not repeated with another.
+
+TOLD BESIDE, in no word:
+- moved by 3 and by 6 ft, eight ways: what it can not see;
+- the share AS PUT, nothing made good but the height, which a placing by photos has not (without it the share would read 0);
+- the nulls with NO other place asked, so 42% and the 3 ft alone (a2 is the one with a word);
+- the walks that need no witness (tr1's other placed ones with points, tr2's four, nd2's N): how many are borne out;
+- 1796420902873 and 1795742769217 have 105 and 0 standing points: NOT TOLD for ever, by anybody's shape.
+
+#### (6) WHAT A MADE-UP YARD SAYS (2026-12-29, the live functions, a sketch of this rule; scratch files, not in the repository; the checker read the table back from their kept output and ran the 56 nulls again: the same)
+Four yards 130 ft across, two walks standing, one asked; two clean, two with a third of the points phantoms and 6 in of scatter.
+| | share, % | best other place, % | crept, ft | borne out |
+|---|---|---|---|---|
+| right place, clean / dirty | 99, 99 / 66, 76 | 35, 29 / 48, 59 | 1.0 to 1.5 | 4 of 4 |
+| moved 3 ft | 99, 99 / 66, 77 | | 2.8 to 3.2 | 1 of 4 |
+| moved 6 ft | 97, 97 / 61, 67 | | 5.0 to 5.8 | 0 of 4 |
+| moved 10 ft (12 asked) | 28 to 71 | the right place | 4.4 to 6.1 | 0 |
+| moved 20, 30 ft; turned 10, 20 (40 asked) | 5 to 56 | the right place | | 0 |
+- The sketch has not asked a2 or c, nor (3) 7 as it now stands. What comes nearest to a2 is "with the 3 ft too", below: 1 of 56.
+- RULE 5 IS WHAT HOLDS 6 FT, not the share: made good, a walk 6 ft off reaches 61 to 97%.
+- 42% ALONE DOES NOT HOLD: of 56 nulls on two yards 15 reached it; with the 3 ft too, 1 (turned 10 degrees, 45%); with the lead, none.
+- THE PHONE'S SIZE LEFT IN by mistake: 99 to 91 and 99 to 85% on clean yards. It does not shout, so it needs a test.
+- Another yard's walk at its best: 55 (next 50), 32, 22 and 31%. One of them passes 42% and is held by the lead alone. (The made-up yards share a fence line.) On real walks 22 to 32%, a piece 36 (6.66).
+
+#### (7) THE PROOF: THE TWO REPLAYS OF THE CAPTURES (1797627607573, 1797887116146). Bars written now
+They have no corners, their trail is hidden, and a video knows where the camera was. The order: this print is read BEFORE either replay is put to the look; a proof opened is spent.
+ONCE EACH: the look as 6.81 left it, SIFT alone, the six second-lot walks standing where ln1 has them; the arm PLAIN, and the arm SHAPE in which the first guard ("no trail of its own bears it out") lets a walk through if (3) bears it out. The others are the six (for the shape the five that ln1 laid: N was not laid, (3) 2); neither replay vouches for the other. The second guard never comes up (the trail hidden), so N's kind of refusal is NOT proved by this, and its guard stays as it is even after a GO.
+| each replay, arm SHAPE, against the video's cameras where they are a yardstick, spots 10 ft apart, nothing taken out | GO | STOP |
+|---|---|---|
+| of its walking that could be judged, placed | half or more | |
+| off, middle | 15 in or less | over 3 ft |
+| within 3 ft | 95 in 100 | 50 ft in a row over 3 ft, or 20 ft over 8 ft |
+| what it says of its own doubt | holds its true 95 in 100 | |
+| the walk placed, then moved and turned as in (5) a; as in a2 | 0 borne out; 1 of 28 at most | 1; (more: between) |
+| the same asked of the first lot's walks | refused | placed, any of it |
+Between: BETWEEN. Under 300 ft judged: NOT TOLD. Refused whole: "not found", no STOP. (6.75's and 6.80 D's bars; 6.92 (4) 3 has the same table with a line for size, and without the line of moves and turns, which stands here alone; (3) 3 there has the parts of the video that are no yardstick or a weak one. Where both texts have a line and part, 6.92's is read.)
+THE WITNESS HAS PROVED ITSELF only if it let something through: at least one replay refused in PLAIN, let in by SHAPE, and GO by the table. If PLAIN places both, or neither arm finds a place, the witness is NOT TOLD, and waits. If it is one replay only, it is proved by one walk, and that is said each time.
+ONE STOP ON EITHER IS A STOP.
+SNOW. Their ground stays out of every map, home and reference. In THIS asking it is used, in memory: as "looked at here" (without it bare squares would count as blind and the share come out too good) and for the height a stretch starts from. Under an inch of snow on most of the lot against 12 in of landing distance. Nothing of it is kept.
+THE REFERENCE CHECKS THE AR, NEVER THE OTHER WAY ROUND: the video judges the place afterwards. Neither the look nor the witness reads it.
+
+#### (8) THE BUILD
+1. scan/tools/shape-witness.mjs, new. Exports `putBy(points, onref, {within})`, `feetOf(folder, at, breaks)`, `bears(ref, put, {breaks, feet, piece})` -> {yes, no, blind, share, asPut, next, next6, creptFt, overFt, stretches, word, why}, `nullsOf(put)`, `askNull` (null a, and a2 with `unseen`), `askOne` (null c), `askStranger`, `askUnit`, `strangerUnit`, `tableOf` (the table of (5), a word for each row). It imports placeOnShape, spokenOn, compose, invert, AS_IS (refkeep.js); shapeFix, sameFix, decodeRef, place, ENOUGH, MIN_STAND (walkref.js); SPOKEN_WITH, CLEAR_WITH, CORNERS_NEAR_M (refkeep.js); nearestOf, TOLD_NO, SAID_OF (twin-onref.mjs); twinPoints; the jumps from trackBreaks (hold.js). NO NUMBER OF ITS OWN but the nulls', the table's and the 3 ft, which a test holds to trail_start.py's WRONG. No line of refkeep.js or walkref.js changes. The askings go over the cores (`--cores`), the other places searched once; the answer is the same as by one core, and a test holds it.
+2. tune-measure.sh, a task `bears`, words: placed=(later run) graph=(graph run) way=with-bent|none-bent [within=none] ask=(walks, by +) strangers=(walks of the other lot, by +) [told=yes] [minutes=300] [selftest=long|no]; and `together=(run)+(run)`, the one word. It fetches later-(run).tar and the raw parts, runs tune-graph-in.sh, then `reference-laid.mjs refs`, then the tool. The asked walk's placing is read from later-work and never written into its raw folder. The strangers' own onref.json is deleted before the tool sees them. S12: `bears` in the two lists of tasks.
+3. THE RUNS, one commit, nothing tuned between; `walks` is the lot's own walks each time (br1, br3b: the ten; br2, br3c: the five and N; br3a: the five):
+   br1: placed=tr1 graph=lv11 way=with-bent ask=1795807198787+1795728472189+1795720228639+1795556910374 strangers=1796674435810+1796846156385+1796506957481+1796332044737+1796247961444+1798409126535
+   br2: placed=nd1 graph=ln1 way=none-bent within=none ask=1798409126535 strangers=1795898565063+1795807963134+1795807198787+1795728472189+1795728070119+1795720228639+1795557888788+1795556910374
+   brw: together=br1+br2
+   told, in no word: br3a: placed=tr2 graph=lv20 way=none-bent told=yes (1796506957481 kept no trail, so its placing stands in none-bent alone; the other three have the same shares and bunches either way by tr2's log) ; br3b: placed=tr1 graph=lv11 way=with-bent told=yes ask=1795807963134+1795728070119+1795557888788 (tr1 REFUSED 1795898565063) ; br3c: placed=nd2 graph=ln1 way=none-bent told=yes ask=1798409126535.
+   The word is read from br1 and br2 together, by brw, with a state for each row of (5). Of these two alone: other placings, another graph, other strangers, or two runs made by different code are VOID.
+4. THE LOG: for each unit yes, no, blind, share, as put, next (both readings), feet crept, points left out, each stretch's squares, share, creep and whether it keeps its place, feet kept, refused and too thin, seconds; for each null distance the shares, the count over 42%, the count borne out, the same with the right place hidden, and the moved stretches that keep a place. Walk ids, counts, percents, feet. Never a place.
+5. SELF-TESTS FIRST (scan/test/shape-witness.test.js, on twin-onref.test.js's made-up yard, through the files as the run has them; the quick part, under a minute, in `npm test` and before every run; all of it by the word selftest=long):
+   - the right place is borne out, whole, and with a third of its windows "none";
+   - each null of (5) a refused, and of a2 and c told; a move of 6 ft refused BY RULE 5 and by its name;
+   - another yard's walk refused, whole and in pieces;
+   - a reference that says phone 1.03 gives the same answer as one that says nothing;
+   - a placing with a size of 1.02 and a bend comes out as the points made without them;
+   - the quick nulls (other places searched once) give the same word as each null searched anew;
+   - one stretch of two laid 20 ft off: that stretch gets no place, the other stands; the same with a stretch of too few squares;
+   - the asked walk is not in its own reference (its points taken twice would read near 100%);
+   - too few squares: NOT TOLD, not "refused";
+   - one corner, near or far, changes no word;
+   - a missing file, or a graph that did not lay it: the run is red, not empty.
+6. ONLY AFTER GO, before the replays, a second commit: `new=shape` in `later`: photo_place.py put, at the first guard alone, writes the would-be placing out, asks shape-witness.mjs, and lets it through if borne out. A tool that fails or says NOT TOLD refuses, as today. Off without the word; without it `later`'s made-up outputs are the same to the byte. second_look.py is not touched. The live update has none of it (scan/lib/afterplan.js goes past replays as before).
+
+#### (9) COST
+No photo matched, no card, no Modal. On a made-up walk of some 3,000 points the search took 12 to 15 s and each null 2 s, one core. Real walks have several times the points: MEASURED on a made-up lot as large as the first (1,108 ft walked, 13,000 standing cells, 24 stretches of 200 ft): the walk with its search and 8 other places 70 s on two cores, each moved walk or stretch 9 s of one core, another lot's walk about a minute of one core. INFERRED from that, on the free runner's four cores: br1 30 to 60 min (some 350 askings; a2 costs nothing more: it is read from the walks laid for a), br2 15 to 40; the seconds are printed. FOR A NEW WALK: one asking, some minutes at most on the free runner, only for a walk the photos place and no trail bears out; under a cent, beside the ballpark of 10. The phone has these functions already and could do it.
+
+#### (10) WHAT IT CANNOT TELL
+- A place wrong by 3 ft or less, and it is weak up to 6: made good, such a walk looks as right as a right one. It says "this is the place", never "to the inch". The photos' own doubt says that.
+- Which is right where the photos and the shape part by 3 to 7 ft: it only refuses.
+- Height; size (a walk 2% long is made good stretch by stretch).
+- A walk over ground nobody else has walked: its squares are blind. NOT TOLD, and it stays refused. The first walk of a lot has no others.
+- Whether the walks that stand, stand right: if they are off together, photos and shape are off with them.
+- Rows of like things (two equal houses side by side): only the lead speaks there, and neither lot has such a pair.
+- A lot in leaf, or changed much since. All these walks are of one month, leaf off.
+- Anything of N's kind of refusal as a rule, from N alone.
+Were the lidar ten years old and wrong here, nothing would be thrown away: this step reads no lidar itself (the walks that stand were first put down by corners marked on it, or on the photo). It can only let a walk IN that is refused today; it takes no point, wall or tree from anyone.
+FOR docs/LIDAR-GATES.md, row 1, a line 1d: "a walk the photos place and no trail bears out may be borne out by the other walks' shape (6.91; bench, off). Reads no lidar itself; a corner neither lets in nor refuses."
+
+#### (11) WHAT IS LIKELY (SPECULATION)
+- Three or four of the four: about six in ten. The thinnest is 1795556910374 (50 against 43%, and two of its pieces read 27 and 30% where its corners had put them). 1795807198787 is the safest.
+- N's 309 ft: a coin's toss. Pieces with squares enough passed often (22 of 30 of all pieces), but it needs 160 agreeing squares from 247 ft, in a wood.
+- A null borne out: one in ten to twenty; a stranger's piece the likeliest.
+- Rows a2 and c: nothing on real walks to guess by; the 10 ft moves are the likeliest to miss them.
+- So GO one in four, BETWEEN over one in two, STOP or NOT TOLD one in five. (Written before (12) 13. With the harder stretch rule a STOP of row c is less likely, and a walk refused for want of stretches more.)
+- And then the replays: the look finds half of one or both, one in four by 6.92 (10). This witness can only help where the photos already have a place.
+
+#### (12) HOW THE TEXT IS READ WHERE IT LEAVES ROOM (written with the build, before any real walk was asked; no bar is moved)
+1. A STOP IS A STOP, a stranger's too. Its share and its next place are printed and do not take the word back. Made-up yards do give false ones (of six clean ones first tried three were borne out, of twelve more one, of six dirty ones none), and that is said beforehand.
+2. OTHER PLACES: all that the search finds count, also those that hardly land; the live reading, without those, is printed beside. This is harder on the walk. "The best three that are another place" is asked afresh for each null, of the places found once.
+3. STRANGERS keep the reference's own phone size, as live. The size is set to null only for walks a placing has sized. Their shape is that of all the walks laid, none left out. All 14 have to be asked, or the row is NOT TOLD.
+4. Parts of a laid walk that the graph left as today STAY in the others' shape (1795898565063 part 2, 1795728472189 part 2 on the first lot), as in 6.66's runs. The word `join` is off.
+5. The first two of the four had a say in where the others stand: lv11 was solved with them in it. Their "yes" is a little easier than a new walk's ((2) says so). This does not touch the replays.
+6. NULLS OF A WALK UNDER 600 STANDING POINTS do not exist and are not missed in the 140. A missing placing, or a walk the graph did not lay, ends the run red. An asking not reached for want of time makes the word NOT TOLD, unless a null has already said STOP.
+7. A WALK HALF OF WHICH IS WRONG is settled by (3) 7: a stretch that says no, one the shape has elsewhere, and one that matches nothing (0 squares: too thin) keep NO place, and what is kept must hold half of the feet placed. What stays open: feet INSIDE a kept stretch that no matched 200 ft of it reaches go with their stretch; they are counted and printed, and judge nothing. "Half" is met at exactly half. (3) 7 is asked of every placing the rule is asked of: the walk, the nulls a and a2, the walks told beside; not of strangers ((5) b).
+8. ONE CORNER IS A WEAK SIGN: on made-up yards the only one stays within 13 ft in 10 to 13 of the 23 to 27 nulls told, all eight 10 ft moves among them. It changes no word.
+9. NULL a2: "the photos' own" is their place made good, and so is the other place, as (3) 4 compares any two: within 6 ft in the middle over the stretches both have, and 12 degrees. How many were taken out is printed; none taken out, and a2 is a again.
+10. NULL c: a stretch is what lies between two losses of the phone's place (hold.js), of those the ones with a window of their own that the photos gave a place; 5 on the two walks by the photos' own log. (A few feet just past a loss that go by the window before it are no stretch, and make no third walk of the two.) Counted is (3) 7 of the moved stretch alone, whether or not the whole walk would then be borne out: that is the harder count. If the count of askings comes out other than 120, 1 in 20 of it is allowed and never more than 6; the same for a2 and 7.
+11. "OF THE ASKINGS THAT WERE TOLD IF A UNIT IS NOT TOLD": if any of the five is NOT TOLD, 1 in 20 (rounded down) is of the a2 askings that had their squares, and of the c askings whose stretch had its 150.
+12. THE WORD FROM THE ROWS: a STOP in a, c or b before all else; then the four's STOP (two not borne out, also where the other two are NOT TOLD); then the four's NOT TOLD; then anything not answered; then GO if every row is GO; else BETWEEN. N not borne out or NOT TOLD: BETWEEN.
+13. THE STRETCH'S SHARE WAS 30% AS FIRST WRITTEN AND WAS RAISED TO 42% BEFORE ANY REAL RUN (2026-12-29). Both who built and who checked showed from old numbers that 30% holds little: qd1 (6.66) asked eight whole first-lot walks where corners moved 10 ft put them, made good: 29, 30, 31, 36, 38, 38, 39, 40% agreed; the pieces of the two walks of row c had at their best WRONG place 37 and 30%, and 39, 25 and 26%. None of these reaches 42. On made-up yards (HARD there), of 128 walks and stretches moved 20 or 30 ft 9 crept 3 ft or less when made good, and what refused those was the share alone (21 to 27%). There were two ways out: a softer bar for row c, or a harder rule. The bar stands as it was written; the RULE is the harder one. 42% is the code's own number for a whole walk (SPOKEN_WITH), and no new one.
+    WHAT IT COSTS, known beforehand: a right stretch that reads under 42% gets no place. By qd1 22 of 30 right pieces pass. Of 1795556910374 two of three stretches read 27 and 30% where its corners have them; they hold about a third of its placed feet by tr1's log (155 and 99 ft beside the first's 484), so the half is met only if the first is kept. A real walk that is right but thinly seen is refused, as today: that is the side to be wrong on.
+    One of the 80 far askings that keeps a place is still a STOP, and may come of chance.
+14. WHAT THE BUILT TOOL SAYS ON MADE-UP YARDS (2026-12-29). Two yards 130 ft across, clean and dirty, walked in two stretches: the right place borne out at 98 and 80%, both stretches kept; a: 0 of 56; a2: 2 of 56, both on the dirty one, turned 10 degrees; c: 0 of 96, of which 36 had squares enough to be told. On yards of 85 ft a2 let 10 of 140 through, every one a turn of 10 degrees (INFERRED: such a turn moves the edge of so small a yard by few feet): over the bar of 7, so BETWEEN there; c: 1 of 192, at 20 ft, a STOP by the table; and one of five strangers was borne out whole (47 against 41%), a STOP too. All of this was counted with the stretch at 30%; at 42% c can only come out lower, and the quick part was run again: ok.
+
 ### 6.92 The two December captures replayed as walks: does the replay hold, and what do two more walks add to the roof edges (written 2026-12-29 BEFORE EITHER IS REPLAYED; no tool of it is built, nothing live reads it)
 
 WHY. The missed roof edges have been asked of the same walks four times (6.80, 6.82, 6.85, 6.88) and 6.89 was the fifth. No more edge finders on the old walks. What is wanting is a walk nobody has read. Two lie ready: the full-resolution captures made for the twin, 1797627607573 (2026-12-18, 20.0 min; "capture 1") and 1797887116146 (2026-12-21, 24.1 min; "capture 2"). HARD: both recordings are in the private bucket (5,405 and 6,505 MB); both walks hold 0 photos and no points; nobody has replayed them. Played back on the phone, the app makes of each what it makes of any walk: pictures, raw depth, names, points, a path. Nobody walks. Neither had corners marked, so they are the owner's wish of 2026-12-25 too ("I've marked a lot of corners more often than I believe will be normal").
@@ -4030,10 +4213,10 @@ SPECULATION: snow against no snow is the hard part. 1,092 of 3,904 photos of the
 6. So Step B is read by whichever stands: BY PHOTOS (the walk's lines are the app's own) or VP (a print). Never mixed in one count. If one replay is BY PHOTOS and the other VP, three runs: the first, the second, and both as VP.
 
 #### (5) STEP B, SECOND: THE ROOF EDGES
-1. FIRST the six walks alone, with ecn's own words (`undersides carry=yes made=nv1 graph=ln1 clean=c2 tie=tln stands=1798409126535`), by the commit to be used: it must give ecn's edges again, place for place. If not, STOP AND MEND, nothing is read.
+1. FIRST the six walks alone, with ecn's own words (`undersides carry=yes made=nv1 graph=ln1 clean=c2 tie=tln stands=1798409126535`), by the commit to be used: it must give ecn's edges again, place for place (to an inch). If not, STOP AND MEND, nothing is read.
 2. THEN the same with the replays in the pool. 6.84 and 6.85 as they stand: no reach, bar, height or word moved. The walls asked are the SAME held walls, made of the six (nv1): the replays make no wall here and no ground. The tool sets each walk's heights on one zero by its own ground (eaves.py), and theirs is snow: under an inch on most of the lot (this file's table of what the twin can judge), so their lines would come out that much LOW, and more if they stood by the pile. Not corrected (nothing is changed); told by 7.
 3. EACH REPLAY'S OWN WORD, by 6.84's and 6.85's tables (`stands=` its id): GO, STOP, BETWEEN, NOT TOLD, letter for letter. Of the twin's gutter line: SAME FOOTAGE, and under VP the same cameras too, so it is printed and can neither lift nor sink a word. A replay whose own word is STOP gives no foot to 4; the table there is then read of the other alone, and any GO is said to be one walk's, with one thrown out before it.
-4. WHAT IT ADDS, the number this section is for. The feet asked: the second lot's held wall that has no edge by 6.84, A or B today: 169 of 251 ft in N's run; of them 99 with four good looks (6.85 (15), 6.88). NEW is a foot of these where a roof edge now stands in which a replay has a share, by 6.84, A or B, each foot once. Feet that 6.88 (19) calls LINE THERE ALREADY or WRONG WALL are counted apart, never as new. SO ARE FEET THAT STAND ONLY BECAUSE TWO WALKS AGREE, WHERE THE TWO ARE THE TWO REPLAYS: placed by the video they share one frame's error ((1)), so their agreeing says the edge is there and not where. Feet of wall that only a replay saw (no held wall of the six) are told beside, in no word.
+4. WHAT IT ADDS, the number this section is for. The feet asked: the second lot's held wall that has no edge by 6.84, A or B today: 169 of 251 ft in N's run; of them 99 with four good looks (6.85 (15), 6.88). NEW is a foot of these where a roof edge now stands in which a replay has a share, by 6.84, A or B, each foot once. Feet that 6.88 (19) calls LINE THERE ALREADY or WRONG WALL are counted apart, never as new (WRONG WALL as the launch word wrong= names them; unnamed, the 12 ft of stretches 11, 12, 14 and 15 stand apart). SO ARE FEET THAT STAND ONLY BECAUSE TWO WALKS AGREE, WHERE THE TWO ARE THE TWO REPLAYS: placed by the video they share one frame's error ((1)), so their agreeing says the edge is there and not where. A replay's own feet of roof edge that stand over no held wall of the six are told beside, in no word.
 | both replays in the pool | GO | STOP | else |
 |---|---|---|---|
 | new ft (6.88's and 6.89's bar) | 15 | under 6, where 40 ft or more of the 169 were asked by the replays | BETWEEN |
@@ -4085,4 +4268,23 @@ SELF-TESTS FIRST, made-up: a clock 0.3 s out and one that slips midway are told;
 - THE WORD: BETWEEN the likeliest (one in two), GO one in four, STOP or NOT TOLD one in four.
 WHY IT IS WORTH IT ALL THE SAME: it costs the owner some 45 min of the phone lying on its charger, and no walking; it gives the placing the only proof it can have; and a STOP on 40 ft or more asked says that LOOKS are not what is wanting, which closes the question no finder on the old walks could close.
 
-(6.91, THE SHAPE BEARS IT OUT, is written and goes in before this section with its build; it is read before either replay is put to the look.)
+#### (11) HOW THE TEXT IS READ WHERE IT LEAVES ROOM (written 2026-12-29 with the build, before any replay was made; no bar moved)
+THE BUILD: scan/tools/replay_read.py (cameras, step A, the placing, the vp print), replay_names.py and replay-names.sh (names, small pictures), eave_replays.py (the edges), tasks `replays` and `names`, all with made-up yards. A "video-placed" file is refused by the laying, walk_graph.py, surfaces.py, the mover and the store. Three wordings above were set right by the build: they are marked by what stands there now (a replay's feet over no held wall; WRONG WALL by the launch word; "to an inch").
+Step A and the placing:
+1. The clock is fitted 15 s at a time, a turn and a shift each, by the keys' ft. The video's cameras are fetched once from where the solve keeps them (a download from Modal's store: no machine is run there, nothing is solved again).
+2. FINISHED is read from the walk's own summary (and the app not left), or said by finished=yes|no; else that line is NOT TOLD.
+3. The path is by the pictures' ft; the same by the page's clock is printed beside.
+4. Ground = cells the phone names ground, by the phone's own distance; walls = what the ray meets in the twin, by true distance; raw depth, sure 0.3 or more.
+5. The BENT placing is judged, its trail hidden. Under 300 ft it is NOT TOLD even where a STOP would stand. "Its own doubt" = the doubt it gives its windows against its true 95%.
+6. A pair of words for the two replays that (4) does not name reads BETWEEN; the first lot not asked is NOT TOLD.
+7. A replay whose step A is FAILS, VOID or NOT TOLD is neither judged nor placed, nor two replays of one capture. eave_replays.py does not read step A's word: one that failed is not to be named to it.
+8. The arm SHAPE can not be asked yet: it is a second commit, only after 6.91's GO.
+The edges:
+9. "Asked by the replays" = 6.85's own could-ask rule (four climbing looks).
+10. One replay BY PHOTOS and one VP: NEW is read in each of the three runs, never added up.
+11. A replay with a STOP of its own is thrown out whole. A carried foot stands "by the two replays alone" when both its ends rest on them alone.
+12. "Lost" is of the feet in N's own run. The nulls are the worst of the thirds. Leaving a walk out changes the base it is counted against, and is printed so.
+13. With 0 new ft the second row is NOT TOLD. Any new foot at RUNS ON OVER IT prints "look twice".
+14. wrong= IS LEFT UNNAMED: which word the eye gave each of the four stretches is not on record by stretch, and it is not made up now. All 12 ft stand apart, never new. That can only take from a GO.
+15. If the replays stand in a laying of their own and the six in ln1, whatever that laying moved the six by is in the "out" line, and is said beside it.
+THE RUNS, workflow S12, free: cameras once; then for each replay `pack`, step A, `names`; the look only after 6.91's print is read; the judge; a dry laying if found, else the vp print; the edges.

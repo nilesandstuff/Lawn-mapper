@@ -31,6 +31,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #               (small=<replay>[+<replay>]: walks in no pack, their pictures as `names` made them small and their own depth, 6.92 (2) 5)
 #   match    another matcher than SIFT between two walks' photos, tried on pairs whose answer is known (match_trial.py; docs/TWIN-TUNING.md 6.78; places nothing), one lot a run:
 #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. [arms=aliked+xfeat+disk] [minutes=<n>] [selftest=yes]
+#   bears    does a walk's own shape bear out the place its photos gave it (shape-witness.mjs; the frozen rule docs/TWIN-TUNING.md 6.91)? A print, nothing is placed: words placed=<run of later> graph=<its control> way=with-bent (or none-bent within=none) ask=<walks> strangers=<another lot's walks>, walks the lot's; told=yes: in no word; together=<run>+<run>: the one word
 #   live     the walks as the LIVE MAP has them, kept as graph-<run>.tar (no laying run): words depth=yes also keeps their mended depth for the bench, of a walk that has none here yet
 #   packs    each walk's parts kept in the bucket as one file, so that a map's update reads it in seconds (twin-r2.mjs)
 #   sky      where the walks' photos see straight through to the sky, so nothing stands there (sky_open.py; the owner's idea)
@@ -58,7 +59,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | bears | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -371,7 +372,7 @@ jobs:
           pip install --quiet modal
           bash scan/tools/replay-cams-get.sh
       - name: One measure of the AR against the twin, or the walks laid on one another
-        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","later","match","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","edges","trunks","undersides","dots","onphoto","packs","replays"]'), inputs.task) }}
+        if: ${{ contains(fromJSON('["ground","shapes","lidar","depth","graph","photos","lot","lay","later","match","bears","refs","saves","plans","pins","sky","skycells","hull","gap","eaves","edges","trunks","undersides","dots","onphoto","packs","replays"]'), inputs.task) }}
         env:
           TASK: ${{ inputs.task }}
           ASKED: ${{ inputs.walks }}

@@ -19,6 +19,7 @@ BUILT means: written, attacked by a second reader, and behind a switch that is O
 | 1a a walk placed by its shape | `new=byshape` in task plans; live BY_SHAPE in twin-onref.mjs and PLACE_RULE 2 in afterplan.js together | BUILT. 18 of 18 right walks placed and 26 of 26 wrong yards refused, made-up; the margin over a house of the same shape is thin. MEASURED since (docs/TWIN-TUNING.md 6.69, 6.70): with the corners as they are it changes nothing; `shapefirst` gained nothing once the walks were laid by their photos; `eachsaid` was worse on the second lot and the same on the first. All stay off |
 | 1b two corners as a weak start | `new=twocorners` | BUILT, not to go live until something reads `weak` |
 | 1c a refused walk tried again on a repool | none | IN, no switch: harmless where no walk was refused |
+| 1d a walk the photos place and no trail bears out may be borne out by the other walks' shape (docs/TWIN-TUNING.md 6.91) | task `bears` of S12 (shape-witness.mjs); nothing live reads it | BUILT, bench, off. Reads no lidar itself (the walks that stand were first put down by corners marked on it); a corner neither lets in nor refuses |
 | 2 a building gone since the flight | study word solid-seen | LIVE since 2026-12-25 (TWIN-TUNING 6.68) |
 | 2, square by square | study word solid-seen-squares | BUILT; costs a standing house squares at its edge: NOT to go live |
 | 3 "not built here" lends no plant | fuse.js UNBUILT_BY_LOOK | LIVE since 2026-12-25 (TWIN-TUNING 6.68) |
