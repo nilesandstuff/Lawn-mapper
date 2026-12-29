@@ -1,11 +1,25 @@
 diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
-index e247b511..1ec9b137 100644
+index e247b511..68cba42b 100644
 --- a/.github/workflows/scan-tune.yml
 +++ b/.github/workflows/scan-tune.yml
-@@ -47,13 +47,15 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+@@ -28,6 +28,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #            new=notie: why a spot has no photo tie (lines NO TIE; a short run by itself), or new=bends+notie
+ #            new=xfeat, or new=bends+xfeat: a light matcher beside SIFT where a place has been named (docs/TWIN-TUNING.md 6.79)
+ #            new=bends+trueother, with the others by +: a right tie far out on a long lot no longer counts as another place (the bent way alone takes what that frees), and why a stretch put down is not kept (docs/TWIN-TUNING.md 6.81; lay takes it beside bytrail or photoplace)
++#               (small=<replay>[+<replay>]: walks in no pack, their pictures as `names` made them small and their own depth, 6.92 (2) 5)
+ #   match    another matcher than SIFT between two walks' photos, tried on pairs whose answer is known (match_trial.py; docs/TWIN-TUNING.md 6.78; places nothing), one lot a run:
+ #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. [arms=aliked+xfeat+disk] [minutes=<n>] [selftest=yes]
+ #   live     the walks as the LIVE MAP has them, kept as graph-<run>.tar (no laying run): words depth=yes also keeps their mended depth for the bench, of a walk that has none here yet
+@@ -43,17 +44,21 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first (else clean= and evidence= are wanted), look=yes (where the edges are lost, and what was found drawn on each walk's photos: that walk's private part edgelook-lines.json); kept as edges-<run>.json
+ #   trunks   does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py; the frozen rule docs/TWIN-TUNING.md 6.83): words graph=<run> clean=<run> tie=<run> taps=<the walk whose trunks the owner tapped>; kept as trunkprobe-<run>.json. blind=yes, without taps=: 6.83's step 2, trunks looked for with nobody saying where and each find asked of the other walks (trunk_blind.py); kept as trunkblind-<run>.json, and drawn on each walk's photos: that walk's private part edgelook-trunks.json. blind=yes why=yes, and then taps= may stand beside it: after the word, unchanged, at which step of that look each known upright is lost (trunk_why.py); kept as trunkwhy-<run>.json. stripes=yes, a look of its own (trunk_stripes.py; the frozen rule docs/TWIN-TUNING.md 6.86): trunks by the photos' own upright stripes, no depth wanted, each find asked of a walk left out: words graph=<run> clean=<run> tie=<run>, or lot=first on the lot with no twin, taps=<walk> beside; kept as trunkstripes-<run>.json, and drawn as blind=yes draws
+ #   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks. carry=yes with the same words: WHOLE roof edges (eave_carry.py; the frozen rule 6.85), those lines carried on by where the building's name ends in photos with no distance there, and edges over held walls by names alone; kept as eave-carry-<run>.json, drawn as edgelook-carry.json; an hour or two; carry=yes draw=<run>: only its drawing. carry=yes why=<run> with that run's own words: two questions of it (eave_why.py; 6.85 (14)): what the carried feet far from the lidar's edge are, where the edge of the rest of the held wall is lost, and the height between walks; judges nothing; kept as eave-why-<run>.json. carry=yes missed=<run> with that run's own words: the edges it missed (eave_missed.py; the frozen rule 6.88): an edge that one walk shows by the building's name and its own depth bears out, a carried edge stopped at a corner, how far off a carried foot may lie; no word when that run does not come out again; kept as eave-missed-<run>.json, drawn as edgelook-missed.json; carry=yes missed=yes draw=<run>: only its drawing; carry=yes together=<run>+<run>+<run>: the one word of three such runs. carry=yes missed=<run> show=<1 to 40> with that run's own words: the photos of the feet still missed, drawn to be looked at (eave_show.py), kept as eave-show-<run>.tar, private, and nothing else; carry=yes locked=<run>+<run>+<run>: three of those, 40 photos at most, in one file locked with scan/tools/look-cert.pem, handed on as the artifact `batch` for a day (the owner's yes to one batch, 2026-12-28)
++#               (carry=yes with replays=<replay>:<capture>[+..] with=<the six walks' kept run> placed=<the run that put the replays on the map> and that run's own words: what two more walks add (eave_replays.py, docs/TWIN-TUNING.md 6.92 (5)); wrong=<none | 11+14>: which of the eye's stretches 11, 12, 14 and 15 are WRONG WALL; kept as eave-replays-<run>.json, nothing drawn)
+ #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
  #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
  #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
  #   refs     the map's reference made from the walks where they lie, each left out in turn (scan/tools/reference-laid.mjs)
++#   names    a replay's pictures shrunk by area to the width the walks' own have, and named by the update's yard labeller, on this runner (replay-names.sh; docs/TWIN-TUNING.md 6.92 (2)): walks=<replay>[,<replay>], pack=<the lot's>; kept as small-<replay>.tar
 +#   replays  the two video captures replayed through the app, read by their own video (replay_read.py; the frozen text docs/TWIN-TUNING.md 6.92): walks=<replay>, words step=cameras (once; reads the kept solves from Modal's volume, runs nothing there) | step=a clean=<run> [beside=<depth run>] (one replay: does it hold, its table and word) |
 +#            step=judge later=<run> tie=<run> [arm=shape] (both: where the photos put them, against the video) | step=vp graph=<run> tie=<run>, run named vp.. (a bench print: only undersides, edges and eaves of a run so named may read that graph)
  #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
@@ -15,11 +29,11 @@ index e247b511..1ec9b137 100644
      inputs:
        task:
 -        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | safe | list'
-+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | replays | safe | list'
++        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | safe | list'
          default: 'list'
        walks:
          description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
-@@ -118,7 +120,9 @@ jobs:
+@@ -118,7 +123,9 @@ jobs:
            for W in ${WALKS//,/ }; do
              D="raw-$W"
              # as the phone sent them, in the session's own frame (the study pack holds them moved onto the map)
@@ -30,7 +44,22 @@ index e247b511..1ec9b137 100644
              set -f
              node scan/tools/twin-r2.mjs parts "$W" "$D" meta.json live.json start.json view.json onref.json planes.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'feet-*' 'pts-*' $MORE | tail -1
              set +f
-@@ -347,8 +351,16 @@ jobs:
+@@ -331,6 +338,14 @@ jobs:
+             done
+             node scan/tools/tune-r2.mjs put "score-$RUN-$N.json"
+           done
++      - name: A replay's pictures made small, and named
++        if: ${{ inputs.task == 'names' }}
++        env:
++          ASKED: ${{ inputs.walks }}
++        run: |
++          set -o pipefail
++          pip install --quiet numpy scipy numba pillow onnxruntime "opencv-python-headless==4.10.0.84"
++          bash scan/tools/replay-names.sh "$ASKED" $WORDS
+       - name: The matchers' weights, if they were had before
+         if: ${{ inputs.task == 'match' || (inputs.task == 'later' && contains(inputs.words, 'xfeat')) }}
+         uses: actions/cache@v4
+@@ -347,8 +362,16 @@ jobs:
            printf '%s\n' "kornia==0.9.2 --hash=sha256:3b0340c196106fbdd4cbcd2186abe02e4f16c76c2b5e1a3c5e219c849fdd18db" "kornia-rs==0.2.1 --hash=sha256:d33ec0d7866260e3caa703b43e11f290884e57e0c3793acc52715e4f0acfb839" > match-kornia.txt
            pip install --quiet --no-deps --require-hashes --index-url https://download.pytorch.org/whl/cpu -r match-torch.txt
            pip install --quiet --no-deps --require-hashes -r match-kornia.txt
@@ -61,6 +90,79 @@ index 58c6d109..c62508fc 100644
      "test:area": "node tools/area.test.js",
      "test:mask": "node tools/mask.test.js",
      "test:edges": "node tools/edges.test.js",
+diff --git a/scan/tools/eave_carry.py b/scan/tools/eave_carry.py
+index 9b0531ac..6d14d080 100644
+--- a/scan/tools/eave_carry.py
++++ b/scan/tools/eave_carry.py
+@@ -468,14 +468,14 @@ def corner_past(W, on, x, P):
+     return n, m
+ 
+ 
+-def found(ids, made, walks, jobs, cut, clock, t0):
+-    """The head of `run` and of `live`: the walls the walks hold and the one zero of their heights (edges.py held), every walk's photos, 6.84's search again. -> held's own answer, how much each walk's heights are raised, the walls, the lidar's ground, the walks' own ground (each, and all on one zero); the lines [(walk, laid, lines)], (walk, laid) -> (its edge points, where the photos E counts stand among those with names), the laid photos with names by walk, those not laid with their lines, the walks that are VOID, whether a cap was reached, walk -> (places) -> its ground, and (walk, laid) -> the moment of each photo E counts"""
++def found(ids, made, walks, jobs, cut, clock, t0, lend=()):
++    """The head of `run` and of `live`: the walls the walks hold and the one zero of their heights (edges.py held), every walk's photos, 6.84's search again. -> held's own answer, how much each walk's heights are raised, the walls, the lidar's ground, the walks' own ground (each, and all on one zero); the lines [(walk, laid, lines)], (walk, laid) -> (its edge points, where the photos E counts stand among those with names), the laid photos with names by walk, those not laid with their lines, the walks that are VOID, whether a cap was reached, walk -> (places) -> its ground, and (walk, laid) -> the moment of each photo E counts. lend (6.92 (5) 2; folders of walks): these make no wall and lend no ground to another"""
+     from multiprocessing.pool import ThreadPool
+ 
+     import edges as ED
+     import sky_open as SO
+-    got = ED.held(made, [(raw, photos) for raw, photos, _ in walks], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None)
+-    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void, cap, soil, when = [], {}, [], [], [], False, {}, {}
++    got = EE.lent(ED.held(made, [(raw, photos) for raw, photos, _ in walks if raw not in lend], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0), lend); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None)
++    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None and r not in lend]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, Es, all_, apart, void, cap, soil, when = [], {}, [], [], [], False, {}, {}
+     for w, (raw, photos, grids) in enumerate(walks):
+         G, s = EE.read(raw, photos, grids, up.get(raw) or 0., True); G = [p for p in G if p["named"] or p["deep"]]
+         if not G:
+@@ -510,13 +510,13 @@ def known(parts, must=None):
+     return F, L, my, roof, one, [(w, x) for i, (w, laid, x) in enumerate(lines_) if (roof & my)[F["wall"] == i].any()], [(w, x) for i, (w, laid, x) in enumerate(lines_) if roof[F["wall"] == i].any()]
+ 
+ 
+-def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say, tell=None):      # (tell: eave_why.py's ear, 6.85 (14): handed all that this run holds, once it has its words; nothing is read back from it)
++def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say, tell=None, lend=()):      # (lend: found has it; tell: eave_why.py's ear, 6.85 (14): handed all that this run holds, once it has its words; nothing is read back from it)
+     import edges as ED
+     t0 = time.time(); clock = lambda: f"[{time.time() - t0:4.0f} s]"; ids = [os.path.basename(os.path.normpath(w[0])).replace("raw-", "") for w in walks]; cut = lambda s: say(s if len(s) < 890 else s[:885] + " ...")  # noqa: E731
+     cut("WHOLE ROOF EDGES (docs/TWIN-TUNING.md 6.85): A, the depth's own lines carried on by where the building's name ends; B, edges over held walls by names alone. No lidar and no twin makes, moves or drops one.")
+     if stands:
+         assert stands in ids, "the walk asked by name is not among the walks"; EV.STANDS.add(stands); cut("THE WORDS BELOW ARE ONE WALK'S, stands=: its own lines and the walls it saw; the photos of all of them speak.")
+-    must = ids.index(stands) if stands else None; got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, *_ = found(ids, made, walks, jobs, cut, clock, t0)
++    must = ids.index(stands) if stands else None; got, up, W, lidar, own, every, parts, Es, all_, apart, void, cap, *_ = found(ids, made, walks, jobs, cut, clock, t0, lend)
+     if not all_:
+         json.dump(dict(v=1, tool="carry", word="VOID", void=void, walks=ids), open(out, "w")); cut("THE RULE: VOID. No laid photo with names could be read; nothing is said of roof edges."); return "VOID", "VOID"
+     V = Eyes([p for _, q in all_ for p in q], np.concatenate([[w] * len(q) for w, q in all_])); F, L, my, roof, one, K, others = known(parts, must)
+diff --git a/scan/tools/eave_edges.py b/scan/tools/eave_edges.py
+index 1267c542..f0eca44d 100644
+--- a/scan/tools/eave_edges.py
++++ b/scan/tools/eave_edges.py
+@@ -482,7 +482,17 @@ def read(raw, photos, grids, up, every=False):
+     D = [p for p in G if p.get("deep", True)]; b = np.sum([p["bled"] for p in G], 0) if G else (0, 0); return G, f"{n} photos, {got} with a raw grid in their own frame, {off} of those with no place on the map; asked {len(D) - full}, {sum(p['laid'] and not p['smooth'] for p in D)} of them laid; {100 * np.mean(said or [0]):.0f}% of their cells told; names by the yard labeller in {own}, none in {bare}; of cells named sky {pc(*b)} hold depth within 26 ft (bleeding), left out; {full} hold the smoothed depth for the raw, told apart" + (f"; {len(G) - len(D)} more with no depth, asked for their names alone" if every else "")
+ 
+ 
+-def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say):
++def lent(got, lend):
++    """held's own answer (edges.py), made without the walks `lend` (docs/TWIN-TUNING.md 6.92 (5) 2: the replays make no wall and no ground), with how much each of these is to be raised added to it, as sky_open.gather has it of every walk: by its own ground, on the one zero"""
++    import sky_open as SO
++    for raw in lend if got else ():
++        o = SO.ground_offset(raw, got[3])
++        if o is not None:
++            got[1][raw] = o[0]
++    return got
++
++
++def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, say=say, lend=()):
+     import eaves as EV
+     import edges as ED
+     import sky_open as SO
+@@ -490,8 +500,8 @@ def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=
+     cut("A ROOF'S EDGE BY THE PHONE'S DEPTH, SEEN FROM BELOW (docs/TWIN-TUNING.md 6.84). Edges first, the word last; no lidar and no twin makes, moves or drops one.")
+     if stands:
+         assert stands in ids, "the walk asked by name is not among the walks"; EV.STANDS.add(stands); cut("THE WORD BELOW IS ONE WALK'S, stands=, where the reference has it; the others only bear it out.")
+-    got = ED.held(made, [(raw, photos) for raw, photos, _ in walks], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None); mine = [stands is None or i == stands for i in ids]
+-    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, nul, void, O = [], {}, [], []; E_, asks, cams = {}, {}, {}; N, fun = np.zeros(len(WHY), int), np.zeros(8); asked = 0; lost = np.zeros(2, int); smooth = []; cap = False; caps = 0
++    got = lent(ED.held(made, [(raw, photos) for raw, photos, _ in walks if raw not in lend], dict(EV.KNOBS, jobs=jobs), lambda s: cut("   " + s), t0), lend); up, W, lidar = (got[1], got[2], got[3]) if got else ({}, None, None); mine = [stands is None or i == stands for i in ids]
++    own = {raw: SO.own_ground(raw) for raw, *_ in walks}; own = {r: np.stack([g[0], g[1], g[2] + (up.get(r) or 0.)]) for r, g in own.items() if g is not None}; every = [g for r, g in own.items() if up.get(r) is not None and r not in lend]; every = EV.grounds(*np.concatenate(every, 1)) if every else None; parts, nul, void, O = [], {}, [], []; E_, asks, cams = {}, {}, {}; N, fun = np.zeros(len(WHY), int), np.zeros(8); asked = 0; lost = np.zeros(2, int); smooth = []; cap = False; caps = 0
+     for w, (raw, photos, grids) in enumerate(walks):
+         G, s = read(raw, photos, grids, up.get(raw) or 0.)
+         if not G:
 diff --git a/scan/tools/lay-walks.sh b/scan/tools/lay-walks.sh
 index 144f0ce9..477caa96 100755
 --- a/scan/tools/lay-walks.sh
@@ -128,12 +230,14 @@ index cee7d815..30b2c728 100755
  if [ -n "${3:-}" ]; then if [ -s graph-got/graph/graph.json ]; then mkdir "$3"; cp graph-got/graph/*.json "$3/"; else echo "The graph $1 holds no solve's own numbers (graph.json): made with no laying run, or not kept."; fi; fi
  rm -rf graph-got; echo "THE WALKS PLACED AS THE GRAPH $1 HAS THEM: $n walks."; [ "$n" -gt 0 ]
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 564d9f66..798e76b1 100755
+index 564d9f66..9c8991a3 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
-@@ -96,6 +96,10 @@
+@@ -95,7 +95,12 @@
+ #   tune-measure.sh match graph=<control lay run> other=<another lot's pack>:<walk>[+<walk>..] [arms=<aliked | xfeat | disk>[+..]] [minutes=<n>] [selftest=yes]    ANOTHER MATCHER BETWEEN TWO WALKS' PHOTOS (match_trial.py, 2026-12-27, docs/TWIN-TUNING.md 6.78): the pairs of photos about a lost walk's
  #                         untied spots, pairs SIFT ties, and pairs that cannot be of one place (other= is needed for half of those), put to SIFT and to each arm; the rule's five bars for each. It places nothing. Fetched as later has it. One lot a run; arms= asks some of them: the pairs are the same whatever arms are asked. Kept as match-<run>.tar (private)
  #   tune-measure.sh lay start=live lose=<walk> was=<the same laying without it> new=join+photoplace[+bends]   (6.75's bar 5) that walk's place, laid file and corners taken away on this machine: is it found by its photos and laid, and how far does every walk then stand from where <was> has it
++#   tune-measure.sh lay start=live new=join+photoplace small=<replay>[+<replay>]   (6.92 (4) 4) a replay the photos found, laid by the update's own road, its pictures those `names` made small; walks= names the six and it
  #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
 +#   tune-measure.sh replays step=cameras | step=a clean=<run> [finished=yes|no] [second=yes] [beside=<depth run>] | step=judge later=<run> tie=<run> [arm=shape] | step=vp graph=<run> tie=<run>    THE TWO VIDEO CAPTURES REPLAYED THROUGH THE APP, READ BY
 +#                         THEIR OWN VIDEO (replay_read.py; the text, frozen: docs/TWIN-TUNING.md 6.92; no number of it is a word). cameras: where the kept solves put the captures' frames, once, kept as video-cams.npz. a: (3)'s table and word of ONE replay; kept as replay-<walk>.json,
@@ -142,7 +246,7 @@ index 564d9f66..798e76b1 100755
  #   tune-measure.sh depth  clean=<run> placed=<run> [bent=yes] [lockbox=yes]
  # Any of them: selftest=yes, the tool proved on its made-up yards first.
  # learn: the walks the ground rule is read from: as the pack has them, or moved again by the bench's own mover with the
-@@ -103,6 +107,41 @@
+@@ -103,6 +108,41 @@
  set -uo pipefail
  WHAT="$1"; shift
  CLEAN=""; TIE=""; PLACED=""; MADE=""; LEARN=drop; LEVEL=""; SURE=""; RULE=""; EVID=""; ONLY=""; AIRR=""; PHOTO=""; LOCKBOX=""; BENT=""; SELF=""; ASIDE=()
@@ -184,26 +288,93 @@ index 564d9f66..798e76b1 100755
  if [ "$WHAT" = graph ]; then
    GRIDS=yes; KN=(); TRY=(); for w in "$@"; do case "$w" in try=*) TRY+=("${w#try=}") ;; ties=*) node scan/tools/tune-r2.mjs get got "ties-${w#*=}.npz" > /dev/null || exit 1; KN+=(--ties "got/ties-${w#*=}.npz") ;; grids=no) GRIDS="" ;; anyway=yes) KN+=(--anyway) ;; selftest=yes) python -I scan/tools/walk_graph.py --selftest 2>&1 | tail -3 | cut -c1-890 ;; *=*) KN+=("--${w%%=*}" "${w#*=}") ;; esac; done
    ARGS=(); [ -n "${ASKED:-}" ] || WALKS="$FIVE"
-@@ -187,7 +226,9 @@ if [ "$WHAT" = later ] || [ "$WHAT" = match ]; then
+@@ -164,7 +204,7 @@ if [ "$WHAT" = match ]; then     # (its own words; the rest of them, and all tha
+   if [ -n "$MSELF" ]; then python -I scan/tools/match_trial.py --selftest --weights match-weights > self.txt 2>&1 || { tail -3 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing run"; exit 1; }; cut -c1-890 self.txt; fi
+ fi
+ if [ "$WHAT" = later ] || [ "$WHAT" = match ]; then
+-  GR=""; OT=""; ASK=""; MIN=270; MSAID=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; other=*) OT="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; minutes=*) MIN="${w#*=}"; MSAID=yes ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/,}"; N=",$TUNE_NEW,"; for k in bends notie xfeat trueother; do N="${N/,$k,/,}"; done; [ "$N" = , ] || { echo "later: not a word it knows: $w"; exit 1; } ;; selftest=yes) SELF=yes ;; *) echo "later: not a word it knows: $w"; exit 1 ;; esac; done
++  SMALL=""; GR=""; OT=""; ASK=""; MIN=270; MSAID=""; for w in "$@"; do case "$w" in small=*) SMALL="${w#*=}"; [[ "$WHAT" = later && "$SMALL" =~ ^[0-9]{13}([+][0-9]{13})*$ ]] || { echo "small=<replay>[+<replay>]: later alone"; exit 1; } ;; graph=*) GR="${w#*=}" ;; other=*) OT="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; minutes=*) MIN="${w#*=}"; MSAID=yes ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/,}"; N=",$TUNE_NEW,"; for k in bends notie xfeat trueother; do N="${N/,$k,/,}"; done; [ "$N" = , ] || { echo "later: not a word it knows: $w"; exit 1; } ;; selftest=yes) SELF=yes ;; *) echo "later: not a word it knows: $w"; exit 1 ;; esac; done
+   XF=""; [[ ",${TUNE_NEW:-}," == *,xfeat,* ]] && [ "$WHAT" = later ] && XF=yes; [ -z "$XF" ] || [ -n "$MSAID" ] || MIN=290
+   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GR" =~ ^[a-z0-9]{1,20}$ && "$MIN" =~ ^[0-9]{1,3}$ && "$ASK" =~ ^[0-9,]*$ && "$OT" =~ ^([0-9]+:[0-9]+(\+[0-9]+)*)?$ ]] || { echo "graph=<control lay run> [other=<pack>:<walk>+<walk>..] [minutes=<n>] [new=<bends | notie | xfeat | trueother>[+..]]"; exit 1; }
+   node scan/tools/tune-r2.mjs get got-was "graph-$GR.tar" > /dev/null || { echo "VOID: the control $GR kept no graph: nothing to judge by, nothing run."; exit 1; }; tar -xf "got-was/graph-$GR.tar" -C got-was
+@@ -187,6 +227,10 @@ if [ "$WHAT" = later ] || [ "$WHAT" = match ]; then
      for W in $L; do
        C=0; node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null || C=1; if [ "$WHAT" = match ] && ! ls got/raw-$W.tar.* > /dev/null 2>&1; then echo "VOID: walk $W could not be had from the bucket: nothing run."; exit 1; fi; [ "$C" = 0 ] || exit 1; cat got/raw-$W.tar.* | tar -xf -; rm -rf got; python -I scan/tools/trail_start.py blind "raw-$W" || exit 1
        G="mend-$W"; if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null; then tar -xf "got/mend-$W.tar"; rm -rf got; else G="-"; echo "  $W: no mended depth"; fi
--      I=$(ls -d "pics-$WAY"/m*-"$W" 2> /dev/null | head -1); [ -n "$I" ] && ls "$I"/key-*.jpg > /dev/null 2>&1 || { echo "VOID: $W has no pictures in that pack: nothing run."; exit 1; }; ARGS+=("--$WAY" "raw-$W" "$I" "$G")
-+      I=$(ls -d "pics-$WAY"/m*-"$W" 2> /dev/null | head -1)
-+      # (a replay is in no pack. Its pictures shrunk to the walks' own width, docs/TWIN-TUNING.md 6.92 (2) 5; never the full ones, on which SIFT would spend its marks on finer grain)
-+      if [ -z "$I" ] && [ "$WHAT" = later ] && node scan/tools/tune-r2.mjs get got-small "small-$W.tar" > /dev/null 2>&1; then tar -xf "got-small/small-$W.tar"; rm -rf got-small; I="small-$W"; echo "  $W: in no pack; its pictures as task names shrank them"; fi; [ -n "$I" ] && ls "$I"/key-*.jpg > /dev/null 2>&1 || { echo "VOID: $W has no pictures in that pack: nothing run."; exit 1; }; ARGS+=("--$WAY" "raw-$W" "$I" "$G")
++      if [ $WAY = walk ] && [[ "+$SMALL+" == *"+$W+"* ]]; then      # (small=: a replay, in no pack: its pictures as `names` made them small, 6.92 (2) 5, and its own depth, which needs no mending)
++        node scan/tools/tune-r2.mjs get got "small-$W.tar" > /dev/null && [ -s "got/small-$W.tar" ] || { echo "VOID: $W has no small pictures yet (task names): nothing run."; exit 1; }; mkdir -p pics-small; tar -xf "got/small-$W.tar" -C pics-small; rm -rf got "pics-$WAY/m1-$W"; mv "pics-small/small-$W" "pics-$WAY/m1-$W"
++        [ "$G" != "-" ] || { G="own-$W"; mkdir -p "$G"; find "raw-$W" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "raw-$W"/keys-*.json "$G/"; echo "  $W: a replay, its small pictures and its own depth"; }
++      fi
+       I=$(ls -d "pics-$WAY"/m*-"$W" 2> /dev/null | head -1); [ -n "$I" ] && ls "$I"/key-*.jpg > /dev/null 2>&1 || { echo "VOID: $W has no pictures in that pack: nothing run."; exit 1; }; ARGS+=("--$WAY" "raw-$W" "$I" "$G")
        if [ $WAY = walk ]; then if [ -f "got-was/graph/graph-$W.json" ]; then mkdir -p "plan-was/$W"; cp "got-was/graph/graph-$W.json" "plan-was/$W/onref.json"; else echo "  $W: the control $GR has no place for it: asked, and not judged"; fi; fi
      done
-   done; mkdir -p plan-was
-@@ -620,7 +661,7 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+@@ -246,8 +290,8 @@ if [ "$WHAT" = plans ]; then
+   tar -cf "plans-$RUN.tar" plan-now "plan-$TWO"; node scan/tools/tune-r2.mjs put "plans-$RUN.tar"; exit 0
+ fi
+ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh) on the packed walks, nothing kept with them; its placing kept as graph-<run>.tar
+-  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=(); FROM=""; BEGIN=""; WAS=""; WIDE=""; TRAIL=""; for w in "$@"; do [[ "$w" == new=* && "+${w#new=}+" == *+bytrail+* ]] && TRAIL=yes; done; TA=(); IDS=(); SECOND=""; for w in "$@"; do [[ "$w" == new=* && "+${w#new=}+" == *+secondlook+* ]] && SECOND=yes; done
+-  for w in "$@"; do case "$w" in keepback=[0-3]) export KEEP_BACK="${w#*=}" ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; was=*) WAS="${w#*=}" ;; lose=*) LOSE="${w#*=}" ;; wide=*) WIDE="${w#*=}" ;; start=live) BEGIN=live ;; start=*) echo "start=live"; exit 1 ;; esac; done      # (each walk starting where that run's plan-sized has it)
++  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; DS=(); FROM=""; TINY=""; BEGIN=""; WAS=""; WIDE=""; TRAIL=""; for w in "$@"; do [[ "$w" == new=* && "+${w#new=}+" == *+bytrail+* ]] && TRAIL=yes; done; TA=(); IDS=(); SECOND=""; for w in "$@"; do [[ "$w" == new=* && "+${w#new=}+" == *+secondlook+* ]] && SECOND=yes; done
++  for w in "$@"; do case "$w" in keepback=[0-3]) export KEEP_BACK="${w#*=}" ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; was=*) WAS="${w#*=}" ;; lose=*) LOSE="${w#*=}" ;; wide=*) WIDE="${w#*=}" ;; start=live) BEGIN=live ;; start=*) echo "start=live"; exit 1 ;; small=*) TINY="${w#*=}"; [[ "$TINY" =~ ^[0-9]{13}([+][0-9]{13})*$ ]] || { echo "small=<replay>[+<replay>]"; exit 1; } ;; esac; done      # (each walk starting where that run's plan-sized has it)
+   # (xfeat is the bench's alone, task later, until it is judged: a laying under its name would be SIFT's, and be read as the matcher's)
+   if [[ " ${TUNE_NEW:-} " =~ [,\ ]xfeat[,\ ] ]]; then echo "lay: the laying does not know the word xfeat yet (task later alone does): it would run with SIFT alone under that name: nothing run"; exit 1; fi
+   if [ -n "${LOSE:-}" ]; then [[ ",$WALKS," == *",$LOSE,"* && "$BEGIN" = live && "$WAS" =~ ^[a-z0-9]{1,20}$ ]] || { echo "lose=<one of the walks> goes with start=live and was=<the same laying without it>"; exit 1; }
+@@ -273,6 +317,8 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
+       if [ -f "live-$W/refused.txt" ] || { [ ! -s "live-$W/onref.json" ] && [[ "$SAID" != *"none of the parts asked for is there"* ]]; }; then echo "$W: where the live map has it could not be read: nothing run"; exit 1; fi
+       if [ -s "live-$W/onref.json" ]; then cp "live-$W/onref.json" "raw-$W/onref.json"; if grep -q '"by":"the walks together"' "live-$W/onref.json"; then cp "live-$W/onref.json" "m1-lay/was-$W/onref-laid.json"; fi; else echo "  $W: the live map kept no place of it: left out"; fi; fi
+     if [ -n "$TRAIL" ]; then python -I scan/tools/trail_start.py blind "raw-$W" || exit 1; if node scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null; then tar -xf "got/mend-$W.tar"; rm -rf got; fi; fi
++    if [[ "+$TINY+" == *"+$W+"* ]]; then       # (small=: a replay, in no pack: its pictures as `names` made them small, and none of its full ones; docs/TWIN-TUNING.md 6.92 (2) 5)
++      node scan/tools/tune-r2.mjs get got-small "small-$W.tar" > /dev/null && [ -s "got-small/small-$W.tar" ] || { echo "VOID: $W has no small pictures yet (task names): nothing run."; exit 1; }; tar -xf "got-small/small-$W.tar" -C pics; rm -rf got-small "raw-$W"/key-*.jpg; mv "pics/small-$W"/* "raw-$W/"; echo "  $W: a replay, its small pictures"; fi
+     [ -d "pics/m1-$W" ] && mv "pics/m1-$W"/* "raw-$W/"; rm -f "raw-$W"/weak-* "raw-$W"/weaklabels-*; mv "raw-$W" "m1-$W"; DS+=("m1-$W")
+   done; rm -rf pics
+   # (lose=: THE UPDATE'S OWN CASE, 6.75 bar 5: on this machine that walk has no place, no laid file and no corner, as one walked past the corners has. Its pictures and its trail stay)
+@@ -586,7 +632,7 @@ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at
+   node scan/tools/tune-r2.mjs put "trunkprobe-$RUN.json"; ! grep -q '"word": "VOID"' "trunkprobe-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
+ fi
+ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth, seen from below (eave_edges.py; docs/TWIN-TUNING.md 6.84, its frozen rule; carry=yes: eave_carry.py, 6.85): a bench step, and no map reads it. The map, the lidar's roofs and the twin as edges above fetches them, the mended depth as photos does
+-  KIND=undersides; TOOL=eave_edges.py; CARRY=""; WHY=""; LIVE=""; MISS=""; ALL=""; SHOW=""; LOCK=""; COUNT=""; POOL=""; POOLALL=""; REST=(); for w in "$@"; do if [ "$w" = carry=yes ]; then KIND=eave-carry; TOOL=eave_carry.py; CARRY=carry; elif [[ "$w" == why=* ]]; then WHY="${w#*=}"; [[ "$WHY" =~ ^[a-z0-9]{1,20}$ ]] || { echo "why=<a kept run of carry=yes>"; exit 1; }; elif [[ "$w" == live=* ]]; then LIVE="${w#*=}"; [[ "$LIVE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "live=<a kept run of carry=yes>"; exit 1; }; elif [[ "$w" == missed=* ]]; then MISS="${w#*=}"; [[ "$MISS" =~ ^[a-z0-9]{1,20}$ ]] || { echo "missed=<a kept run of carry=yes>"; exit 1; }; elif [[ "$w" == together=* ]]; then ALL="${w#*=}"; [[ "$ALL" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}[+][a-z0-9]{1,20}$ ]] || { echo "together=<run>+<run>+<run>, kept runs of missed="; exit 1; }; elif [ "$w" = count=yes ]; then COUNT=yes; elif [ "$w" = pooled=yes ]; then POOL=yes; elif [[ "$w" == pooledtogether=* ]]; then POOLALL="${w#*=}"; [[ "$POOLALL" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}[+][a-z0-9]{1,20}$ ]] || { echo "pooledtogether=<run>+<run>+<run>, kept runs of missed= pooled=yes"; exit 1; }; elif [[ "$w" == show=* ]]; then SHOW="${w#*=}"; [[ "$SHOW" =~ ^([1-9]|[1-3][0-9]|40)$ ]] || { echo "show=<1 to 40>: photos, and the whole batch has no more than 40"; exit 1; }; elif [[ "$w" == locked=* ]]; then LOCK="${w#*=}"; [ "$LOCK" = try ] || [[ "$LOCK" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}[+][a-z0-9]{1,20}$ ]] || { echo "locked=<run>+<run>+<run>, kept runs of show="; exit 1; }; else REST+=("$w"); fi; done; set -- "${REST[@]}"; LOOK="edgelook-${CARRY:-undersides}.json"      # (carry=yes: 6.85's tool in the place of 6.84's, with the same files, words and drawing)
++  KIND=undersides; TOOL=eave_edges.py; CARRY=""; WHY=""; LIVE=""; MISS=""; ALL=""; SHOW=""; LOCK=""; COUNT=""; POOL=""; POOLALL=""; REP=""; WITH=""; PUTBY=""; WRONG=""; REST=(); for w in "$@"; do if [ "$w" = carry=yes ]; then KIND=eave-carry; TOOL=eave_carry.py; CARRY=carry; elif [[ "$w" == why=* ]]; then WHY="${w#*=}"; [[ "$WHY" =~ ^[a-z0-9]{1,20}$ ]] || { echo "why=<a kept run of carry=yes>"; exit 1; }; elif [[ "$w" == live=* ]]; then LIVE="${w#*=}"; [[ "$LIVE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "live=<a kept run of carry=yes>"; exit 1; }; elif [[ "$w" == missed=* ]]; then MISS="${w#*=}"; [[ "$MISS" =~ ^[a-z0-9]{1,20}$ ]] || { echo "missed=<a kept run of carry=yes>"; exit 1; }; elif [[ "$w" == together=* ]]; then ALL="${w#*=}"; [[ "$ALL" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}[+][a-z0-9]{1,20}$ ]] || { echo "together=<run>+<run>+<run>, kept runs of missed="; exit 1; }; elif [ "$w" = count=yes ]; then COUNT=yes; elif [ "$w" = pooled=yes ]; then POOL=yes; elif [[ "$w" == pooledtogether=* ]]; then POOLALL="${w#*=}"; [[ "$POOLALL" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}[+][a-z0-9]{1,20}$ ]] || { echo "pooledtogether=<run>+<run>+<run>, kept runs of missed= pooled=yes"; exit 1; }; elif [[ "$w" == show=* ]]; then SHOW="${w#*=}"; [[ "$SHOW" =~ ^([1-9]|[1-3][0-9]|40)$ ]] || { echo "show=<1 to 40>: photos, and the whole batch has no more than 40"; exit 1; }; elif [[ "$w" == locked=* ]]; then LOCK="${w#*=}"; [ "$LOCK" = try ] || [[ "$LOCK" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}[+][a-z0-9]{1,20}$ ]] || { echo "locked=<run>+<run>+<run>, kept runs of show="; exit 1; }; elif [[ "$w" == replays=* ]]; then REP="${w#*=}"; [[ "$REP" =~ ^[0-9]{13}(:[0-9]{13})?([+][0-9]{13}(:[0-9]{13})?)?$ ]] || { echo "replays=<replay>:<its capture>[+<replay>:<its capture>]"; exit 1; }; elif [[ "$w" == with=* ]]; then WITH="${w#*=}"; [[ "$WITH" =~ ^[a-z0-9]{1,20}$ ]] || { echo "with=<a kept run of carry=yes>"; exit 1; }; elif [[ "$w" == placed=* ]]; then PUTBY="${w#*=}"; [[ "$PUTBY" =~ ^[a-z0-9]{1,20}$ ]] || { echo "placed=<the run that put the replays on the map, kept as graph-<run>.tar>"; exit 1; }; elif [[ "$w" == wrong=* ]]; then WRONG="${w#*=}"; [[ "$WRONG" =~ ^(none|[0-9]{1,2}([+][0-9]{1,2}){0,3})$ ]] || { echo "wrong=<none | the new walk's stretches called WRONG WALL, as 11+14>"; exit 1; }; else REST+=("$w"); fi; done; set -- "${REST[@]}"; LOOK="edgelook-${CARRY:-undersides}.json"      # (carry=yes: 6.85's tool in the place of 6.84's, with the same files, words and drawing)
+   if [ -n "$WHY" ]; then             # (why=<run>: 6.85 (14)'s questions of that run, with its own words; its file is what the search is held against, and is not written)
+     { [ -n "$CARRY" ] && [[ "$*" != *draw=* ]]; } || { echo "why=<run> goes with carry=yes and that run's own words, and not with draw="; exit 1; }; node scan/tools/tune-r2.mjs get got-why "eave-carry-$WHY.json" || { echo "no such run is kept: eave-carry-$WHY.json"; exit 1; }; KIND=eave-why; TOOL=eave_why.py
+   fi
+@@ -620,7 +666,11 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
      [[ "$*" == *draw=* ]] || node scan/tools/tune-r2.mjs get got-why "eave-carry-$MISS.json" || { echo "no such run is kept: eave-carry-$MISS.json"; exit 1; }
      [ -z "$COUNT" ] || { KIND=eave-count; TOOL=eave_count.py; }
    fi
 -  drawn() {                          # <kept file> <the walks whose drawing is put; empty: all of it>: what it holds, on the walks' own photos; private, beside them. PUT: how many were
++  if [ -n "$REP" ]; then             # (replays=: 6.92 (5), what two more walks add. with=<run>: the six walks' own run, whose words these are and whose edges must come out again first; placed=<run>: who put the replays on the map. Nothing is drawn)
++    [ -n "$CARRY" ] && [ -n "$WITH" ] && [ -n "$PUTBY" ] && [ -z "$WHY$LIVE$MISS$ALL$SHOW$COUNT$POOL$POOLALL" ] && [[ "$*" != *draw=* && "$*" == *stands=* && "$*" != *lot=first* ]] || { echo "replays=<replay>:<capture>[+..] goes with carry=yes, with=<run>, that run's own words (stands= among them) and placed=<run>, and with none of why=, live=, missed=, together=, count=, pooled=, show=, draw="; exit 1; }
++    node scan/tools/tune-r2.mjs get got-why "eave-carry-$WITH.json" || { echo "no such run is kept: eave-carry-$WITH.json"; exit 1; }; KIND=eave-replays; TOOL=eave_replays.py
++  elif [ -n "$WITH$PUTBY$WRONG" ]; then echo "with=, placed= and wrong= go with replays="; exit 1; fi
 +  drawn() { [ -z "${VP_BENCH:-}" ] || { echo "A BENCH PRINT (vp..): nothing is drawn beside a walk's photos."; PUT=0; return 0; }      # <kept file> <the walks whose drawing is put; empty: all of it>: what it holds, on the walks' own photos; private, beside them. PUT: how many were
      rm -rf edgelook-under; timeout 900 python -I scan/tools/eave_look.py draw "$1" edgelook-under 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "THE DRAWING FAILED: nothing was put beside the photos"; return 1; }
      local C=0 F N; PUT=0; for F in edgelook-under/*/"$LOOK"; do [ -f "$F" ] || continue; N=$(basename "$(dirname "$F")"); [[ -z "$2" || ",$2," == *",$N,"* ]] || { echo "  walk $N: drawn and not put: it was not asked by name, and what is there stays"; continue; }; PUT=$((PUT + 1)); node scan/tools/twin-r2.mjs put "$N" "$F" 2>&1 | sed "s/^/  walk $N: /"; [ "${PIPESTATUS[0]}" = 0 ] || C=1; done; [ "$C" = 0 ] || echo "NOT EVERY DRAWING WAS KEPT: undersides draw=<run> puts them again (with carry=yes for a run of it, and missed=yes for one of that)"; return "$C"
    }
+@@ -648,6 +698,14 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+   done
+   bash scan/tools/tune-graph-in.sh "$GRAPH" . ${LIVE:+solve-said} || exit 1; SAID=(); [ -z "$LIVE" ] || [ ! -s solve-said/graph.json ] || SAID=(--graph solve-said)      # (live=: a graph of `lay start=live` or `graph` says of a walk not laid whether it stands by its ties, 6.87 (18); one of `live` does not, and such a walk is grey)
+   [ -z "$WHY$MISS" ] || W+=(--kept "got-why/eave-carry-$WHY$MISS.json"); [ -z "$SHOW" ] || { rm -rf show; W+=(--show show --most "$SHOW"); }
++  if [ -n "$REP" ]; then             # (each replay in a folder of its own, so that no graph of the six's can move it nor its own move them: the pictures and names of `names`, its raw depth as the phone sent it)
++    for Q in ${REP//+/ }; do N="${Q%%:*}"; C="-"; [[ "$Q" == *:* ]] && C="${Q#*:}"; [[ ",$WALKS," != *",$N,"* ]] || { echo "$N is named as a walk and as a replay"; exit 1; }; mkdir -p replays; node scan/tools/tune-r2.mjs get got-raw "raw-$N.tar.*" > /dev/null; ls got-raw/raw-"$N".tar.* > /dev/null 2>&1 || { echo "$N: not packed yet (task pack)"; exit 1; }; cat got-raw/raw-"$N".tar.* | tar -xf - -C replays; rm -rf got-raw
++      node scan/tools/tune-r2.mjs get got-small "small-$N.tar" || { echo "$N: its pictures are not made small and named yet (task names)"; exit 1; }; tar -xf "got-small/small-$N.tar" -C replays; rm -rf got-small
++      # (names by another labeller than the six's would make every name of theirs another word)
++      [ -z "$Y" ] || python -I -c 'import json, sys; k = [json.load(open(f)) for f in sys.argv[1:]]; k = [v["kinds"] if isinstance(v, dict) else v for v in k]; sys.exit(0 if k[0] == k[1] else 1)' "$Y" "replays/small-$N/yard-kinds.json" || { echo "$N: named by another labeller than the pack's: nothing read"; exit 1; }
++      G="replays/own-$N"; mkdir -p "$G"; find "replays/raw-$N" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "replays/raw-$N"/keys-*.json "$G/"; rm -f "replays/raw-$N/onref.json" "replays/raw-$N"/key-*.jpg; W+=(--replay "replays/raw-$N" "replays/small-$N" "$G" "$C"); done
++    bash scan/tools/tune-graph-in.sh "$PUTBY" replays || exit 1; W+=(--kept "got-why/eave-carry-$WITH.json" --name "$RUN"); [ -z "$WRONG" ] || W+=(--wrong "$WRONG")
++  fi
+   echo "=============================================================="
+   if [ -n "$LIVE" ]; then            # (as S4 runs it: the same line, the same four cores; the time told is the row's of (8))
+     T0=$(date +%s); timeout 3600 python -I -u scan/tools/eave_carry.py live roof-edges.json "maps-$MADE" "${ARGS[@]}" "${SAID[@]}" --jobs 4 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s roof-edges.json ] || { echo "live MADE NO FILE: not told"; exit 1; }
+@@ -657,6 +715,9 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+   if [ -n "$SHOW" ]; then            # (the tar alone is kept: no result is written over, and the page's drawings stay)
+     [ "$DONE" = 0 ] && [ -s show/index.json ] || { rm -rf show; echo "NO PHOTO IS KEPT: it failed, or run $MISS did not come out again"; exit 1; }; tar -cf "eave-show-$RUN.tar" -C show . && node scan/tools/tune-r2.mjs put "eave-show-$RUN.tar"; C=$?; rm -rf show "eave-show-$RUN.tar"; exit "$C"
+   fi
++  if [ -n "$REP" ]; then             # (nothing is drawn, and the six's own kept file is not written)
++    node scan/tools/tune-r2.mjs put "$KIND-$RUN.json" || exit 1; [ "$DONE" = 0 ] || { echo "NO WORD: it ended before it had told all, or the six walks did not come out again (its own lines say)"; exit 1; }; exit 0
++  fi
+   if [ -n "$COUNT" ]; then           # (counts alone: nothing is drawn, and missed='s own kept file is not written)
+     node scan/tools/tune-r2.mjs put "$KIND-$RUN.json" || exit 1; [ "$DONE" = 0 ] || { echo "IT ENDED BEFORE IT HAD TOLD ALL"; exit 1; }; ! grep -qE '"word": "(NO WORD|VOID)"' "$KIND-$RUN.json" || { echo "NO WORD of the count from this run (its own lines say why)"; exit 1; }; exit 0
+   fi
 diff --git a/scan/tools/tune-r2.mjs b/scan/tools/tune-r2.mjs
 index 76d884b6..35629abd 100644
 --- a/scan/tools/tune-r2.mjs
@@ -393,6 +564,600 @@ index 00000000..934ea1e2
 +  assert.match(more({ walk: W, replayOf: '1797627607573' }), /^=key-\*\.jpg .*key-\*\.rdepth/); assert.match(more(JSON.stringify({ replayOf: '1797627607573' }, null, 1)), /key-/); assert.equal(more({ walk: W }), '='); assert.equal(more({ walk: W, replayOf: null }), '='); }
 +rmSync(top, { recursive: true, force: true });
 +console.log('replay-read: ok');
+diff --git a/scan/tools/eave_replays.py b/scan/tools/eave_replays.py
+new file mode 100644
+index 00000000..0cea84fe
+--- /dev/null
++++ b/scan/tools/eave_replays.py
+@@ -0,0 +1,397 @@
++#!/usr/bin/env python3
++"""
++WHAT TWO MORE WALKS ADD TO THE ROOF EDGES (core session, 2026-12-29; docs/TWIN-TUNING.md 6.92 (5), whose text and table are frozen: no number of it is a word here). A bench reading: no live step reads it, and no edge finder, reach, bar, height or word of 6.84 or 6.85 is moved.
++  1. The six walks alone, with a kept run's own words: its edges must come out again, place for place, or nothing more is read.
++  2. The same with the replays in the pool. The held walls are the same, made of the six: a replay makes no wall and lends no ground (eave_carry.py, eave_edges.py: lend).
++  3. Each replay's own word, by 6.84's and 6.85's tables, the twin's gutters left out of it (SAME FOOTAGE). One that says STOP gives no foot, and the table is read of the other alone.
++  4. What they add at the feet that have no edge today, the table and its word. 5. Any walk more: each walk left out and put back. 6. The new feet by what the photos showed. 7. Snow's sign.
++
++    python -I scan/tools/eave_replays.py run <out.json> <made map's folder> <eave_carry.py's own words, the six walks> --kept <eave-carry-<run>.json> --replay <raw> <photos> <grids> <capture | -> [--replay ..] --name <run> [--wrong none | 11+14] [--no-eye]
++    python -I scan/tools/eave_replays.py --selftest [loud | whole]
++A replay stands on the map by its onref.json: by the walks' photos, or by the video's cameras (`video-placed`). The two are never in one run, and a run of the second kind has a name that begins with vp.
++Neither the lidar nor the twin makes, moves or drops an edge. The log: counts, feet, inches, walks by id. The out file: the same, and what each foot of wall was, by number, no place; private all the same.
++"""
++import json
++import os
++import sys
++import time
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np  # noqa: E402
++
++import eave_carry as EC  # noqa: E402
++import eave_edges as EE  # noqa: E402
++import eaves as EV  # noqa: E402
++
++FT, IN = EC.FT, EC.IN
++# the table of 6.92 (5) 4, written before any run
++NEW, ASKED, MOVED, LEAST = (15, 6), 40, (1 / 3, 2 / 3), 15      # new ft: GO, STOP under; ft that the replays must have asked; the windows moved: a share of the new ft; ft beside the six's own lines
++OUT, HIGH, FAR, LOST = (8, 14), (6, 12), 18, (.1, .25)          # in, 50 / 80%; the middle over it: STOP; ft the six had and lost
++STEP = 6 * FT
++RESERVED = "video-placed"
++APART = "WRONG WALL"; UNNAMED = {11: 3, 12: 3, 14: 3, 15: 3}    # the new walk's stretches that eave_count.py's TABLE has no word for (6.88 (19): WRONG WALL, PEAK OR STEP, OUT OF PICTURE or PORCH, which is which is in no tool), ft of each
++say, pc = EE.say, EE.pc
++show = lambda v: f"{v[0]:.1f} / {v[1]:.1f} in out, {v[2]:.1f} / {v[3]:.1f} high (50 / 80%)" if v else "none"  # noqa: E731
++worst = lambda w: next((q for q in ("STOP", "NOT TOLD", "BETWEEN") if q in w), "GO")  # noqa: E731
++
++
++# ---------------------------------------------------------------- who is a second walk ((1) of the text)
++
++def capture_of(raw, said):
++    """The capture a replay was played from: as the words say, as tune_common.py has it, and as its own record does; all that say must agree -> its id, or why not"""
++    import tune_common as TC
++    i = name(raw); f = os.path.join(raw, "meta.json"); own = str((json.load(open(f)) if os.path.exists(f) else {}).get("replayOf") or "") or None; has = {v for v in (None if said in (None, "-", "") else said, TC.REPLAY_OF.get(i), own) if v}
++    if len(has) > 1:
++        raise SystemExit(f"{i}: it is said to be a replay of more than one capture ({', '.join(sorted(has))})")
++    if not has:
++        raise SystemExit(f"{i}: whose replay it is nobody says (the words, tune_common.py REPLAY_OF, its own meta.json): it may be one of these walks over again, so nothing is read")
++    return has.pop()
++
++
++def second_walks(six, reps):
++    """six: ids; reps: [(id, its capture)] -> which of reps count as another walk, [(id, why not)]"""
++    import tune_common as TC
++    base = {TC.REPLAY_OF.get(i, i) for i in six} | set(six); ok, no = [], []
++    for i, c in reps:
++        c = TC.REPLAY_OF.get(c, c)
++        if i in base or c in base:
++            no.append((i, f"a replay of {c}, which is one of the walks here already: ONE WALK, not a second"))
++        elif c in {b for _, b in ok}:
++            no.append((i, f"a second replay of {c}: ONE WALK, and the first is the one read"))
++        else:
++            ok.append((i, c))
++    return [i for i, _ in ok], no
++
++
++def name(raw):
++    return os.path.basename(os.path.normpath(raw)).replace("raw-", "")
++
++
++def placed_by(raw):
++    """How a replay was put on the map -> 'vp' (the video's cameras) or 'photos'; what eaves.laid_at would not take is refused here, by name"""
++    f = os.path.join(raw, "onref.json"); o = json.load(open(f)) if os.path.exists(f) else {}
++    if o.get("by") != "the walks together" or not o.get("windows"):
++        raise SystemExit(f"{name(raw)}: it has no place on the map that this can read (an onref.json by the walks together, with windows)")
++    return "vp" if RESERVED in [v for v in o.values() if isinstance(v, str)] else "photos"
++
++
++# ---------------------------------------------------------------- the edges over the held walls, whole and in parts
++
++class Pool:
++    """Some walks' lines and photos over one set of held walls, asked again and again with walks left out or moved. By 6.84's and 6.85's own functions, none of their nulls (eave_carry.py run is asked for those)"""
++
++    def __init__(s, W, ids, parts, all_):
++        s.W, s.ids, s.parts, s.named = W, ids, list(parts), dict(all_); s.walls, on = EC.walls_asked(W); s.on = on; s.k = np.flatnonzero(on); s.eyes = {}; s.had = {}
++
++    def moved(s, new, photos):
++        """The same with these walks' lines and photos in the place of their own"""
++        q = Pool.__new__(Pool); q.__dict__ = dict(s.__dict__, parts=[(w, laid, new[w]) if laid and w in new else (w, laid, X) for w, laid, X in s.parts], named={**s.named, **photos}, eyes={w: e for w, e in s.eyes.items() if w not in photos}); return q
++
++    def eye(s, w):
++        if w not in s.eyes:
++            s.eyes[w] = EC.Eyes(s.named[w], np.zeros(len(s.named[w])))
++        return s.eyes[w]
++
++    def lines(s, V, W0, T, N, xs):
++        """eave_carry.py wall_lines, each walk before each wall once"""
++        k = (id(V), *np.round(np.r_[W0, T, N, xs[[0, -1]], len(xs)], 6))
++        if k not in s.had:
++            s.had[k] = V, s.real(V, W0, T, N, xs)      # (V is held on to, so that its number stays its own)
++        return s.had[k][1]
++
++    def over(s, G, k):
++        """Which feet k of G stand over which asked feet of wall: eave_carry.py's own count of `a wall with an edge` -> (feet asked, len(k))"""
++        W = s.W; q = G["Q"][k][None] - W["Q"][s.k][:, None]; return (np.abs((q * W["T"][s.k][:, None]).sum(-1)) < .75 * FT) & (np.abs((q * W["N"][s.k][:, None]).sum(-1) - 1.55 * FT) < 2.05 * FT) if len(k) else np.zeros((len(s.k), 0), bool)
++
++    def edges(s, ws, must=None):
++        """-> dict: o0, oA, oB by foot of wall asked (6.84's own, the carried, by names alone); ways: by that foot [(which, the walks it stands by, whether their agreeing is all it stands by)]; and the feet of edge themselves, told and carried"""
++        ws = [w for w in s.named if w in set(ws)]; parts = [p for p in s.parts if p[0] in ws or p[0] not in s.named]      # (a walk with lines and no photo that has names stays, as the run itself has it)
++        V = EC.Eyes([p for w in ws for p in s.named[w]], np.concatenate([np.full(len(s.named[w]), w) for w in ws])); F, L, my, roof, one, K, others = EC.known(parts, must); ways = [[] for _ in s.k]; X = []; at = lambda O, f: [ways[i].append(f(j)) for i, j in zip(*np.nonzero(O))]  # noqa: E731
++        for w, x in K:
++            z = EC.Known(V, x["a"], x["d"], x["n"], x["feet"]); X.append((w, x, z, z.carry(w)))
++        q = [(w, x, z, y) for w, x, z, y in X if y["f"]]; C, _ = EE.footing([(w, True, [dict(x, feet=list(y["f"]), P=EC.points(x, y["f"]), on=np.zeros(len(y["f"]), bool))]) for w, x, z, y in q]); c1 = EE.once(C, ~EC.same_edge(C, C["roof"], F, roof & my)) if q else np.zeros(0, bool); tag = [(m, f) for m, (*_, y) in enumerate(q) for f in y["f"]]
++        j0, jA = np.flatnonzero(one), np.flatnonzero(c1); O0, OA = s.over(F, j0), s.over(C, jA); at(O0, lambda j: ("depth", {int(F["walk"][j0[j]])}, False)); told = {}
++
++        def voices(j):                            # whose names carry this foot: each walk with a word of its own for it, and of the undecided, when they speak together, all that speak
++            if j not in told:
++                m, f = tag[jA[j]]; w, x, z, y = q[m]; i = f - z.fs[0]; sup, ag, _ = z.heard(); mine = {}
++                for v in np.unique(V.walk):
++                    k = V.walk == v; mine[int(v)] = int(EC._voices(sup[k][:, [i]], ag[k][:, [i]], np.zeros(k.sum(), np.int64), V.C[k], 0)[4][0])
++                for_ = {v for v, b in mine.items() if b == 1}; heap = {v for v, b in mine.items() if b == 0 and sup[V.walk == v, i].any()} if y["F"][i] > len(for_) else set(); told[j] = "carried", {w} | for_ | heap, bool(for_ | heap) and w not in for_
++            return told[j]
++        at(OA, voices); order = list(ws); walls = s.walls if must is None or must in order else []
++        s.real, EC.wall_lines = EC.wall_lines, s.lines
++        try:
++            B, _ = EC.by_names([s.eye(w) for w in order], walls, False, None if must is None else order.index(must) if must in order else None)
++        finally:
++            EC.wall_lines = s.real
++        jB = np.flatnonzero(B["once"]); OB = s.over(B, jB); at(OB, lambda j: ("names", {order[v] for v in B["who"][jB[j]]}, True)); return dict(o0=O0.any(1), oA=OA.any(1), oB=OB.any(1), ways=ways, F=F, one=one, C=C, c1=c1, others=others)
++
++
++def any_edge(e):
++    return e["o0"] | e["oA"] | e["oB"]
++
++
++def by_replays(ways, reps):
++    """What an edge over a foot of wall owes the replays, from all its ways -> 'new' (a replay has a share), 'two replays' (it stands only because these two agree), 'none' (an edge, no replay in it), '' (no edge)"""
++    share = [w for w in ways if w[1] & reps]; return ("two replays" if all(sole(w, reps) for w in share) else "new") if share else "none" if ways else ""
++
++
++def sole(way, reps):
++    """This edge stands because walks agree, and these walks are the replays and no other"""
++    _, who, agree = way; return agree and len(who) > 1 and who <= reps
++
++
++def aslant(W, k):
++    """Four ways, square to one another, each as far as can be from the way every asked wall runs -> unit steps (4, 2), the smallest angle between a step and a wall, degrees"""
++    a = np.degrees(np.arctan2(W["T"][k][:, 1], W["T"][k][:, 0])) % 90; g = np.arange(0, 90, 1.); d = np.abs((g[:, None] - a[None] + 45) % 90 - 45); i = int(np.lexsort((d.mean(1), d.min(1)))[-1]); b = np.radians(g[i] + np.arange(4) * 90); return np.c_[np.cos(b), np.sin(b)], float(d[i].min())
++
++
++# ---------------------------------------------------------------- the table
++
++def nulls(r84, rA, rB):
++    """6.84's and 6.85's own nulls, as their tables have them, and no other row of these -> word, what"""
++    O = []
++    for what, n, at, of in (("6.84, photos moved", r84 and r84["moved"], 15, r84 and r84["own"]), ("6.84, low down", r84 and r84["low"], 1e9, r84 and r84["own"]), ("kinked", rA and rA["kinked"], 10, rA and rA["put"]), ("lines moved", rA and rA["moved"], 10, rA and rA["put"]), ("photos moved", rA and rA["photos"], 10, rA and rA["put"]), ("walls moved", rB and rB["moved"], 10, rB and rB["agreed"])):
++        if of:
++            O.append(("STOP" if (r84["roof"] if at == 15 else of) >= at and n >= of * 2 / 3 else "BETWEEN" if n > of / 3 else "GO", f"{what} {pc(n, of)}"))
++    return worst([w for w, _ in O]) if O else "NOT TOLD", "; ".join(q for _, q in O) or "nothing to ask them of"
++
++
++def table(q):
++    """(5) 4 -> [(row, word, what it read)], THE WORD. q: replays (how many give feet), asked, new, moved (the mean of the four ways), vs_ft, vs, had, lost, nulls (word, what)"""
++    n, m, v = q["new"], q["moved"], q["vs"]; R = [("new ft", "GO" if n >= NEW[0] else "STOP" if n < NEW[1] and q["asked"] >= ASKED else "BETWEEN", f"{n}")]
++    R.append(("the replays' windows moved 6 ft", "NOT TOLD", "no new ft to hold it to") if not n else ("the replays' windows moved 6 ft", "GO" if m <= n * MOVED[0] else "STOP" if m >= n * MOVED[1] else "BETWEEN", f"{m:.1f} ft new, the mean of four ways: {pc(m, n)}"))
++    R.append(("replay lines against the six walks' own", "NOT TOLD", f"{q['vs_ft']} ft, under {LEAST}") if q["vs_ft"] < LEAST or not v else ("replay lines against the six walks' own", "STOP" if max(v[0], v[2]) > FAR else "GO" if v[0] <= OUT[0] and v[1] <= OUT[1] and v[2] <= HIGH[0] and v[3] <= HIGH[1] else "BETWEEN", f"{q['vs_ft']} ft: {show(v)}"))
++    R.append(("ft the six had, lost with the replays in", "GO" if q["lost"] <= LOST[0] * q["had"] else "STOP" if q["lost"] >= LOST[1] * q["had"] else "BETWEEN", f"{q['lost']} of {q['had']}")); R.append(("6.84's and 6.85's own nulls", *q["nulls"])); w = [a for _, a, _ in R]
++    if not q["replays"] or q["asked"] < ASKED:
++        return R, "NOT TOLD"
++    return R, "STOP" if "STOP" in w else "GO" if set(w) == {"GO"} else "BETWEEN"
++
++
++# ---------------------------------------------------------------- the feet, by what the photos showed
++
++def kinds_of(S, table_, wrong, cut):
++    """Of the feet the six have no edge over: what the eye called them (6.88 (19)), else what lost them (6.85 (14)) -> by foot asked a word, and how many stand apart for the eye's sake; None: the stretches are not those the eye saw"""
++    import eave_missed as MS
++    import eave_show as SH
++    import eave_why as WY
++    W, k = S["W"], np.flatnonzero(S["asked"]); hush = lambda s: None; r, _, seen = MS.part_1(S, hush); word = np.full(len(k), "", object); why = np.array(WY.question_2(S, None, hush)["by_foot"]["why"])  # noqa: E731
++    for c, v in ((range(4), "HOW THEY WERE LOOKED AT"), (range(4, 7), "WHAT THE NAMES SAY THERE"), ((7,), "LOW LOOKS"), (range(8, 16), "OTHERS, FOUR GOOD LOOKS AND NO EYE'S WORD")):
++        word[np.isin(why, list(c))] = v
++    if table_ is not None:
++        miss = np.flatnonzero(seen["stake"] & ~seen["hits"]) if seen else []; M = SH.stretches(W["Q"][k[miss]], W["T"][k[miss]], W["N"][k[miss]]) if len(miss) else []; T = {**{n: (w, f) for n, (w, f) in table_.items()}, **({n: ((APART if n in wrong else "PEAK, PORCH OR OUT OF PICTURE") if wrong is not None else "NOT NAMED IN ANY TOOL", f) for n, f in UNNAMED.items()} if table_ else {})}; off = [n for n, (_, f) in T.items() if n > len(M) or len(M[n - 1]) != f]
++        if off:
++            cut(f"THE STRETCHES ARE NOT THOSE THE EYE SAW (6.88 (19)): number {', '.join(map(str, sorted(off)))} has another length, or is not there."); return None, r
++        for n, (w, _) in T.items():
++            word[miss[M[n - 1]]] = w
++    return word, r
++
++
++AWAY = ("LINE THERE ALREADY", APART, "NOT NAMED IN ANY TOOL")      # (feet that are never new)
++
++
++# ---------------------------------------------------------------- a run
++
++def beside(P_, reps, six, runs):
++    """Each replay's own feet of roof edge, 6.84's and those carried, against the six walks' own depth lines within 3 ft of them, as 6.85 holds a carried foot to another walk's line -> by replay ([ft with one, ft it has], [(replay less the six, out and high, m)])"""
++    O = {}
++    for r in reps:
++        e = runs[r]; L = [x for w, x in e["others"] if w in six]; P, D, ft = [], [], 0
++        for G, on in ((e["F"], e["one"]), (e["C"], e["c1"])):
++            for i in np.flatnonzero(on):
++                q = EC.off_lines(np.r_[G["Q"][i], G["z"][i]][None], np.r_[G["N"][i], 0.], L); P += [(-a, -b) for _, a, b in q]; D.append(bool(q)); ft += 1
++        O[r] = ([sum(D), ft], P)
++    return O
++
++
++def nowhere(W, e):
++    """A replay's own ft of roof edge that stand over no held wall of any kind"""
++    n = 0
++    for G, on in ((e["F"], e["one"]), (e["C"], e["c1"])):
++        for i in np.flatnonzero(on):
++            q = G["Q"][i] - W["Q"]; n += not ((np.abs((q * W["T"]).sum(1)) < .75 * FT) & (np.abs((q * W["N"]).sum(1) - 1.55 * FT) < 2.05 * FT)).any()
++    return n
++
++
++def own_words(S, J84):
++    """(5) 3: 6.84's word, A's and B's of one replay, letter for letter, the twin's gutters out of them -> three words with why, the numbers"""
++    n = J84.get("numbers"); a = EE.rule(dict(n, twin=None), False, True) if n else ("NOT TOLD", ["VOID: none of its photos could be asked"])
++    if a[0] == "GO" and a[1]:
++        a = "GO", []                              # (its one remark there is of the twin)
++    return [a, EC.rule_a(dict(S["r"], twin=None)), EC.rule_b(S["b"])], n
++
++
++def run(out, made, walks, reps, kept, name_, roofs=None, twin=None, stands=None, jobs=4, wrong=None, eye=True, say=say, table_=None, probe=None):
++    import eave_count as CT
++    import eave_why as WY
++    t0 = time.time(); clock = lambda: f"[{time.time() - t0:4.0f} s]"; cut = lambda s: say(s if len(s) < 890 else s[:885] + " ..."); six = [name(w[0]) for w in walks]; ids = [name(r[0]) for r in reps]; tmp = out + ".part"; quiet = lambda s: None; keep = dict(v=1, tool="replays", name=name_, six=six)  # noqa: E731
++
++    def leave(word, **more):
++        json.dump(dict(keep, word=word, **more), open(tmp, "w"), default=lambda v: v.item() if hasattr(v, "item") else sorted(v)); os.replace(tmp, out); return word
++    cut("WHAT THE REPLAYS ADD TO THE ROOF EDGES (docs/TWIN-TUNING.md 6.92 (5)): the six walks' run against the run with the replays in the pool. The feet first, the word last; no finder, reach, bar or height is changed.")
++    assert stands in six, "the walk asked by name is not among the walks"; assert len(set(six + ids)) == len(six + ids), "one walk is named twice"
++    how = {i: placed_by(r[0]) for i, r in zip(ids, reps)}
++    if len(set(how.values())) > 1:
++        raise SystemExit("one replay is placed by its photos and another by the video: never in one count ((4) 6). Three runs: the first, the second, and both as vp")
++    vp = "vp" in how.values()
++    if vp != name_.startswith("vp"):
++        raise SystemExit("replays placed by the video want a run whose name begins with vp" if vp else "a run named vp.. is of replays placed by the video, and these are not")
++    keep.update(placed="BY THE VIDEO: a bench print. It goes to no map, no home, no record and no reference, and bears out no line that does" if vp else "BY PHOTOS"); cut("THE REPLAYS ARE PLACED " + ("BY THE VIDEO'S CAMERAS (vp): A BENCH PRINT. It shows what a well placed walk could give, not what the app gives; it goes to no map and bears out no line that does." if vp else "BY THEIR PHOTOS: the lines are the app's own."))
++    caps = {i: capture_of(r[0], r[3]) for i, r in zip(ids, reps)}; good, no = second_walks(six, [(i, caps[i]) for i in ids])
++    for i, s in no:
++        cut(f"  {i}: {s}. It is not put in the pool.")
++    reps = [r for i, r in zip(ids, reps) if i in good]; keep.update(replays={i: caps[i] for i in good}, not_second=dict(no))
++
++    # 1. the six alone
++    EV.STANDS.clear(); held = []; log = []; w = EC.run(out + ".six", made, walks, roofs, twin, stands, False, jobs, log.append, tell=held.append)
++    try:
++        same = WY.same_as(kept, out + ".six", cut)
++    finally:
++        os.path.exists(out + ".six") and os.remove(out + ".six")
++    cut(f"{clock()} 1. THE SIX WALKS ALONE, by that run's own words: A {w[0]}, B {w[1]}.")
++    if not same or not held:
++        cut("STOP AND MEND: the six walks alone do not give that run's edges again. Nothing is read of the replays."); leave("STOP AND MEND"); return None
++    S0 = held[0]; k = np.flatnonzero(S0["asked"]); had = np.asarray(S0["o0"] | S0["oA"] | S0["oB"], bool); miss = ~had; kind, r88 = kinds_of(S0, (CT.TABLE["a"] if table_ is None else table_) if eye else None, wrong, cut)
++    if kind is None:
++        cut("STOP AND MEND: what the eye called the missed feet cannot be laid on these. Nothing is read of the replays."); leave("STOP AND MEND"); return None
++    cut(f"{clock()} THE FEET ASKED: of {len(k)} ft of held wall {int(had.sum())} have an edge today by 6.84, A or B in this walk's run, {int(miss.sum())} HAVE NONE; {r88['good']} of these with four good looks of its own. By what the photos showed, else by what lost them: " + ", ".join(f"{v} {int((miss & (kind == v)).sum())}" for v in dict.fromkeys(kind[miss])) + ".")
++    if not reps:
++        cut("NO REPLAY COUNTS AS ANOTHER WALK: the six alone, as before."); leave("NOT TOLD", why="no replay counts as another walk"); return "NOT TOLD"
++
++    # 2, 3. the replays in the pool; each one's own word
++    read, real = {}, EE.read; found = {}; real_found = EC.found
++
++    def hear(raw, *a):
++        read[raw] = real(raw, *a); return read[raw]
++
++    def once(ids_, made_, walks_, jobs_, cut_, clock_, t_, lend_=()):      # (the same search, three times over: done once)
++        q = tuple(w[0] for w in walks_), tuple(lend_)
++        if q not in found:
++            found[q] = real_found(ids_, made_, walks_, jobs_, cut_, clock_, t_, lend_)
++        return found[q]
++
++    def pool(rs):
++        """The six and these replays -> the runs (by whom they stand for) and the Pool"""
++        W8 = [*walks, *[tuple(r[:3]) for r in rs]]; lend = tuple(r[0] for r in rs); R = {}; EC.found, EE.read = once, hear
++        try:
++            for who in (stands, *[name(r[0]) for r in rs]):
++                ear = []; cut(f"{clock()} WITH THE REPLAYS IN THE POOL, the words of {who}" + (" (the twin's gutter line in it is of the SAME FOOTAGE" + (", and of the same cameras" if vp else "") + ": printed, and in no word below)" if who != stands else "") + ":"); EV.STANDS.clear(); EV.STANDS.add(stands); EC.run(out + ".pool", made, W8, roofs, twin, who, False, jobs, lambda s: cut("   " + s), tell=ear.append, lend=lend); R[who] = ear[0] if ear else None
++        finally:
++            EC.found, EE.read = real_found, real; os.path.exists(out + ".pool") and os.remove(out + ".pool")
++        got = found[tuple(w[0] for w in W8), lend]; assert all(np.array_equal(got[2][q], S0["W"][q], equal_nan=got[2][q].dtype.kind == "f") for q in S0["W"]), "the held walls are not the six walks' own"
++        P = Pool(got[2], [name(w[0]) for w in W8], got[6], got[8]); P.own, P.every, P.up = got[4], got[5], got[1]; return R, P
++
++    def words_of(rs, R):
++        O = {}
++        for r in rs:
++            i = name(r[0]); cut(f"{clock()} 6.84 OF {i} ALONE (stands=), the others only bearing it out:"); EV.STANDS.clear(); EV.STANDS.add(stands); f = out + ".one"
++            try:
++                EE.run(f, made, [*walks, *[tuple(q[:3]) for q in rs]], roofs, twin, i, False, jobs, lambda s: cut("   " + s), lend=tuple(q[0] for q in rs)); J = json.load(open(f))
++            finally:
++                os.path.exists(f) and os.remove(f)
++            w, n = own_words(R[i], J) if R[i] else ([("NOT TOLD", ["VOID"])] * 3, None); O[i] = dict(words=[a for a, _ in w], word=worst([a for a, _ in w]), n84=n, why=[b for _, b in w]); cut(f"3. THE OWN WORD OF {i}, a replay of {caps[i]}, the twin left out of it: 6.84 {w[0][0]}, A {w[1][0]}, B {w[2][0]}" + "".join(f"; {a}: {', '.join(b)}" for a, (_, b) in zip(("6.84", "A", "B"), w) if b) + ("." if O[i]["word"] != "STOP" else ". ONE OF THEM IS STOP: IT GIVES NO FOOT BELOW."))
++        return O
++
++    def count(P, R, rs):
++        """What the edges of this pool are to the feet with none: all of (5) 4 but the nulls"""
++        at = {i: P.ids.index(i) for i in [stands, *[name(r[0]) for r in rs]]}; mine = [at[name(r[0])] for r in rs if at[name(r[0])] in P.named]; ws = list(P.named); six_ = [w for w in ws if w not in mine]; E = {i: P.edges(ws, w) for i, w in at.items()}
++        for i in at:                              # (the short way and the whole run must say the same of every foot)
++            if R is not None and R[i] is not None:
++                assert all(np.array_equal(E[i][q], R[i][q]) for q in ("o0", "oA", "oB")), "the pool's own count is not the run's"
++        ways = [sum((E[i]["ways"][f] for i in at), []) for f in range(len(P.k))]; what = np.array([by_replays(v, set(mine)) for v in ways], object); return E, ways, what, at, mine, six_
++
++    def tally(what):
++        new = miss & (what == "new"); away = np.isin(kind, AWAY); return new & ~away, new & away, miss & (what == "two replays"), miss & (what == "none")
++
++    R, P = pool(reps); own = words_of(reps, R); out_ = [i for i in own if own[i]["word"] == "STOP"]; use = [r for r in reps if name(r[0]) not in out_]; keep["own"] = {i: dict(words=own[i]["words"], why=own[i]["why"]) for i in own}; whole = count(P, R, reps); full = tally(whole[2])
++    if out_ and use:
++        cut(f"{clock()} {', '.join(out_)} SAID STOP: the pool is made again without it, and all below is of {name(use[0][0])} alone. Any GO is ONE WALK'S, with one thrown out before it. (With it left in, in no word: {int(full[0].sum())} ft new.)"); R, P = pool(use); E, ways, what, at, mine, six_ = count(P, R, use)
++    else:
++        E, ways, what, at, mine, six_ = whole
++    if not use:
++        cut(f"{clock()} EVERY REPLAY SAID STOP: none gives a foot. (With them left in, in no word: {int(full[0].sum())} ft new.)")
++    fresh, away, two, none = tally(what) if use else [miss & False] * 4; rid = {w: i for i, w in at.items() if i != stands}
++
++    # 4. what it adds
++    Vr = EC.Eyes([p for w in mine for p in P.named[w]], np.zeros(sum(len(P.named[w]) for w in mine))) if mine else None; can = EC.could_ask([Vr, Vr], P.W, P.on)[P.k] if mine and len(Vr.C) else miss & False; asked = int((can & miss).sum()); lost = had & ~any_edge(E[stands]) if use else had & False
++    first = lambda f: next(q for q in ("depth", "carried", "names") for w in ways[f] if w[0] == q and w[1] & set(mine) and not sole(w, set(mine)))  # noqa: E731
++    by = [first(f) for f in np.flatnonzero(fresh)]; whose = [frozenset(set().union(*[who for _, who, _ in ways[f]]) & set(mine)) for f in np.flatnonzero(fresh)]; cut("==============================================================")
++    cut(f"{clock()} 4. WHAT IT ADDS. Of the {int(miss.sum())} ft with no edge today {asked} were asked by the replays (four looks that climb 1 in 2 at the wall's held top, not all from within 3 ft; the replays' photos together). NEW: {int(fresh.sum())} FT, each once, by the first that holds: 6.84's depth {by.count('depth')}, carried {by.count('carried')}, by two walks' names {by.count('names')}." + "".join(f" With {i} in it {sum(w in q for q in whose)} ft, it alone {sum(q == {w} for q in whose)}." for w, i in rid.items()))
++    cut(f"   COUNTED APART, never as new: {int(two.sum())} ft that stand only because two walks agree and the two are the two replays (one frame's error: that the edge is there, not where); " + ", ".join(f"{int((away & (kind == v)).sum())} at {v}" for v in AWAY) + f". And {int(none.sum())} ft have an edge with the replays in the pool in which none of them speaks: not new, told." + ("" if wrong is not None or not eye else f" (The {sum(UNNAMED.values())} ft of {len(UNNAMED)} stretches the eye named are held in no tool: all of them stand apart until wrong= says which are {APART}.)"))
++    if use:
++        print_off = {i: nowhere(P.W, E[i]) for i in rid.values()}; cut("   BESIDE, in no word: a replay's own ft of roof edge that stand over no held wall of the six: " + ", ".join(f"{i} {n}" for i, n in print_off.items()) + ". (The replays make no wall here, so how much wall only they saw cannot be told; what can is this.)"); keep["no_wall"] = print_off
++
++    # the replays' windows moved
++    steps, least = aslant(P.W, P.k); went = []
++    if use:
++        for s in steps:
++            Q = shifted(P, mine, {w: next(r for r in use if name(r[0]) == rid[w]) for w in mine}, np.r_[s * STEP, 0.], read, stands); e = {i: Q.edges(list(Q.named), w) for i, w in at.items()}; q = np.array([by_replays(sum((e[i]["ways"][f] for i in at), []), set(mine)) for f in range(len(P.k))], object); went.append([int(v.sum()) for v in tally(q)]); probe and probe(("moved", s, e))
++        cut(f"{clock()} THE REPLAYS' WINDOWS MOVED 6 FT AS ONE, four ways, none within {least:.0f} degrees of the way an asked wall runs: new ft " + " / ".join(str(v[0]) for v in went) + f", the mean {np.mean([v[0] for v in went]):.1f}; standing by the two replays alone " + " / ".join(str(v[2]) for v in went) + ".")
++    off = beside(P, [rid[w] for w in mine], six_, E) if use else {}; pairs = [p for _, q in off.values() for p in q]; ft = sum(v[0][0] for v in off.values()); v = EC.four(pairs); mid = lambda q, j: float(np.median(np.array(q)[:, j])) / IN  # noqa: E731
++    r = dict(replays=len(use), asked=asked, new=int(fresh.sum()), moved=float(np.mean([v_[0] for v_ in went])) if went else 0., ways=went, slant=least, vs_ft=ft, vs=v, had=int(had.sum()), lost=int(lost.sum()), two=int(two.sum()), apart=int(away.sum()), none=int(none.sum()), feet=len(k), missed=int(miss.sum()), nulls=nulls_all(R, own, stands, rid) if use else ("NOT TOLD", "no replay gives a foot"), left_in=int(full[0].sum()))
++    if use:
++        cut("   A REPLAY'S OWN LINES, measured and carried, against the six walks' own measured lines within 3 ft: " + "; ".join(f"{i} {a[0]} of its {a[1]} ft: {show(EC.four(q))}" for i, (a, q) in off.items()) + "."); again = int((lost & np.any([any_edge(E[i]) for i in rid.values()], 0)).sum()); cut(f"   LOST with the replays in, in the same walk's run: {r['lost']} of its {r['had']} ft ({again} of them have an edge in a replay's own run).")
++
++    # 5. any walk more
++    base = P.edges(six_); eb = any_edge(base); more = {}
++    for w in six_:
++        e = any_edge(P.edges([v_ for v_ in six_ if v_ != w])); more[P.ids[w]] = [int((eb & ~e).sum()), int((~eb & e).sum())]
++    if use:
++        for q in ([[w] for w in mine] + ([mine] if len(mine) > 1 else [])):
++            e = any_edge(P.edges(six_ + q)); more["+".join(P.ids[w] for w in q)] = [int((e & ~eb).sum()), int((eb & ~e).sum())]
++    keep["any_walk"] = more; cut(f"{clock()} 5. IS IT THESE WALKS, OR ANY WALK MORE? In no word. With no one walk standing for the lot, of the {len(k)} ft the six have an edge over {int(eb.sum())}" + (f" ({int((eb & fresh).sum())} of the {r['new']} new ft among them: one of the five had it)" if use else "") + ". Each walk left out and put back, ft with no edge before it came that it brings (and ft that go): " + "; ".join(f"{i} {a} ({b})" for i, (a, b) in more.items()) + ". The held walls are the six walks' whole time.")
++
++    # 6. by what the photos showed; 7. snow
++    if use:
++        A = {q: int((fresh & (kind == q)).sum()) for q in dict.fromkeys(kind[miss]) if q not in AWAY}; M = {q: int((miss & (kind == q)).sum()) for q in A}; cut("6. THE NEW FEET BY WHAT THE PHOTOS SHOWED: " + (", ".join(f"{q} {a} of {M[q]}" for q, a in A.items()) or "none") + "." + (f" {A['RUNS ON OVER IT']} FT RUNS ON OVER IT: LOOK TWICE, for more looks should not mend them (6.88 (19)); is it the gutter, or the roof behind?" if A.get("RUNS ON OVER IT") else "")); keep["kinds"] = {q: [a, M[q]] for q, a in A.items()}
++        cut("7. SNOW, and whatever else moves a whole walk: the middle of (replay less the six), + is higher and farther out: " + "; ".join([f"{i} {mid(q, 1):+.1f} in high, {mid(q, 0):+.1f} out" for i, (_, q) in off.items() if q] + ([f"together {mid(pairs, 1):+.1f} high, {mid(pairs, 0):+.1f} out"] if len(off) > 1 and pairs else []) or ["no line beside"]) + ". A cap of snow or a full gutter would raise it or push it out, snow underfoot lower it, the placing either; which, this cannot tell. Taken out of nothing."); keep["snow"] = {i: [mid(q, 1), mid(q, 0)] for i, (_, q) in off.items() if q}
++    T, word = table(r); cut("--------------------------------------------------------------")
++    for a, b, c in T:
++        cut(f"   {a}: {b} ({c})")
++    alone = [i for w, i in rid.items() if r["new"] and all(q == {w} for q in whose)]; head = f"{r['new']} ft new of {r['missed']}, {asked} of them asked by the replays"
++    cut(f"THE WORD (docs/TWIN-TUNING.md 6.92 (5) 4){', A BENCH PRINT BY THE VIDEO' if vp else ''}: {word}. {head}." + (" NOT TOLD: " + ("no replay gives a foot." if not use else f"under {ASKED} ft asked by them.") if word == "NOT TOLD" else "") + (f" ALL OF IT IS OF ONE REPLAY, {alone[0]}." if alone and len(rid) > 1 else "") + (f" ONE WALK'S, with {', '.join(out_)} thrown out before it." if out_ and use else "") + (" New ft without the moved windows' word are none." if T[0][1] == "GO" and T[1][1] != "GO" else ""))
++    leave(word, numbers=r, table=T, thrown_out=out_, feet=[dict(kind=str(a), had=bool(b), is_=str(c), can=bool(d)) for a, b, c, d in zip(kind, had, what if use else np.full(len(k), ""), can)]); cut(f"{clock()} done.")
++    if probe:
++        probe(locals())
++    return word
++
++
++def nulls_all(R, own, stands, rid):
++    """The nulls of every run whose feet may count: the walk's own with the replays in, and each replay's"""
++    O = []
++    for i in (stands, *rid.values()):
++        if R.get(i) is not None:
++            w, s = nulls(own[i]["n84"] if i in own else None, R[i]["r"], R[i]["b"]); O.append((w, f"{i}: {s}"))
++    told = [w for w, _ in O if w != "NOT TOLD"]; return (worst(told) if told else "NOT TOLD"), ". ".join(s for _, s in O)
++
++
++def shifted(P, mine, folder, by, read, stands):
++    """The pool with these walks' windows moved as one: their photos, their own ground and so their lines, searched again as eave_carry.py found has it; the six stand where they did"""
++    new, photos = {}, {}
++    for w in mine:
++        raw = folder[w][0]; own = P.own.get(raw); a = EV.grounds(*own) if own is not None else None; b = P.every if P.up.get(raw) is not None else None
++
++        def ground(q, a=a, b=b):
++            v = a(q - by[:2]) if a else np.full(len(q), np.nan); return np.where(np.isfinite(v), v, b(q)) if b and not np.isfinite(v).all() else v
++        G = [p for p in read[raw][0] if (p["named"] or p["deep"]) and p["laid"] and P.up.get(raw) is not None]; go = lambda p: dict(p, C=p["C"] + by); D = [go(p) for p in G if p["deep"] and not p["smooth"]]; photos[w] = [go(p) for p in G if p["named"]]; new[w] = EE.searched(D, ground, EE.Asker(D))[1] if len(D) >= EE.LEAST else []  # noqa: E731
++    return P.moved(new, photos)
++
++
++def main(a, say=say):
++    import argparse
++    if a[:1] == ["--selftest"]:
++        import eave_replays_yard
++        return eave_replays_yard.selftest(*a[1:], say=say)
++    p = argparse.ArgumentParser(prog="eave_replays.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--replay", nargs=4, action="append", required=True); p.add_argument("--kept", required=True); p.add_argument("--name", required=True); p.add_argument("--roofs", nargs=2); p.add_argument("--twin", nargs=2); p.add_argument("--stands", required=True); p.add_argument("--wrong"); p.add_argument("--no-eye", action="store_true"); p.add_argument("--jobs", type=int, default=4); o = p.parse_args(a)
++    wrong = None if not o.wrong else [] if o.wrong == "none" else [int(v) for v in o.wrong.split("+")]
++    if wrong and not set(wrong) <= set(UNNAMED):
++        raise SystemExit(f"--wrong: some of {', '.join(map(str, UNNAMED))}, or none")
++    import eave_show
++    w = eave_show.quietly(lambda: run(o.out, o.made, [tuple(q) for q in o.walk], [tuple(q) for q in o.replay], o.kept, o.name, o.roofs, o.twin, o.stands, o.jobs, wrong, not o.no_eye, say), say)
++    if w is None:
++        raise SystemExit(1)
++
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
+diff --git a/scan/tools/eave_replays_yard.py b/scan/tools/eave_replays_yard.py
+new file mode 100644
+index 00000000..019b0701
+--- /dev/null
++++ b/scan/tools/eave_replays_yard.py
+@@ -0,0 +1,185 @@
++#!/usr/bin/env python3
++"""The made-up yards of eave_replays.py (docs/TWIN-TUNING.md 6.92 (5) and (9)) and its self-test: the table; who is a second walk; two replays that alone agree; a replay moved; the whole run on files.
++    python -I scan/tools/eave_replays.py --selftest [loud]
++"""
++import json
++import math
++import os
++import re
++import shutil
++import sys
++import tempfile
++import time
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np  # noqa: E402
++
++import eave_carry as EC  # noqa: E402
++import eave_carry_yard as CY  # noqa: E402
++import eave_edges as EE  # noqa: E402
++import eave_replays as RP  # noqa: E402
++import eave_why_yard as WYY  # noqa: E402
++import eaves as EV  # noqa: E402
++
++FT, IN = EC.FT, EC.IN
++quiet = lambda s: None  # noqa: E731
++RP.KINDS = getattr(RP, "kinds_of", None)      # (itself, whatever Once puts in its place)
++A, B, R1, R2 = "1000000000001", "1000000000002", "1000000000008", "1000000000009"
++
++
++def refused(what, *words):
++    try:
++        what()
++    except SystemExit as x:
++        assert all(w in str(x) for w in words), str(x); return
++    raise AssertionError(f"not refused: {words}")
++
++
++def tables():
++    good = dict(replays=2, asked=99, new=15, moved=5., vs_ft=15, vs=[8, 14, 6, 12], had=82, lost=8, nulls=("GO", ""))
++    for ch, w in (({}, "GO"), (dict(new=14, moved=4.), "BETWEEN"), (dict(new=5, moved=1.), "STOP"), (dict(new=5, moved=1., asked=39), "NOT TOLD"), (dict(new=6, moved=1.), "BETWEEN"), (dict(moved=5.1), "BETWEEN"), (dict(moved=9.9), "BETWEEN"), (dict(moved=10.), "STOP"), (dict(new=0, moved=0.), "STOP"), (dict(vs=[8.1, 14, 6, 12]), "BETWEEN"), (dict(vs=[1, 1, 1, 12.1]), "BETWEEN"), (dict(vs=[18, 30, 18, 30]), "BETWEEN"), (dict(vs=[1, 1, 18.1, 19]), "STOP"), (dict(vs=[18.1, 19, 1, 1]), "STOP"), (dict(vs_ft=14), "BETWEEN"), (dict(vs_ft=14, vs=[30, 30, 30, 30]), "BETWEEN"),
++                  (dict(lost=9), "BETWEEN"), (dict(lost=20), "BETWEEN"), (dict(lost=21), "STOP"), (dict(nulls=("STOP", "")), "STOP"), (dict(nulls=("BETWEEN", "")), "BETWEEN"), (dict(asked=39), "NOT TOLD"), (dict(asked=40), "GO"), (dict(replays=0), "NOT TOLD"), (dict(replays=0, nulls=("STOP", "")), "NOT TOLD")):
++        assert RP.table(good | ch)[1] == w, (ch, RP.table(good | ch))
++    n = dict(own=30, moved=10, low=10, roof=30); a = dict(put=30, kinked=10, moved=10, photos=10); b = dict(agreed=30, moved=10); f = lambda x, y, z: RP.nulls(n | x, a | y, b | z)[0]  # noqa: E731
++    assert (f({}, {}, {}), f(dict(moved=20), {}, {}), f(dict(moved=20, roof=14), {}, {}), f(dict(low=30), {}, {}), f({}, dict(kinked=20), {}), f({}, dict(photos=11), {}), f({}, {}, dict(moved=20)), f({}, {}, dict(moved=6, agreed=9)), f({}, dict(put=9, kinked=9), {})) == ("GO", "STOP", "BETWEEN", "BETWEEN", "STOP", "BETWEEN", "STOP", "BETWEEN", "BETWEEN")
++    assert RP.nulls(None, dict(put=0, kinked=0, moved=0, photos=0), dict(agreed=0, moved=0))[0] == "NOT TOLD"
++
++
++def second():
++    """(1): what is one walk, and what is two"""
++    assert RP.second_walks([A, B], [(R1, "1000000000003"), (R2, "1000000000004")]) == ([R1, R2], []); g, n = RP.second_walks([A, B], [(R1, A), (R2, "1000000000004")]); assert g == [R2] and n[0][0] == R1 and "ONE WALK" in n[0][1]      # (a replay that is a copy of one of the six)
++    g, n = RP.second_walks([A, B], [(R1, "1000000000003"), (R2, "1000000000003")]); assert g == [R1] and "first" in n[0][1]; assert RP.second_walks([A, B], [(R1, R1), (A, "1000000000004")])[0] == [R1]
++    assert RP.second_walks(["1797457489763"], [(R1, "1796674435810")])[0] == [], "a walk that is itself a replay stands for its capture"
++    N, T = frozenset({0}), {6, 7}; w = lambda *v: RP.by_replays(list(v), T)  # noqa: E731
++    assert [w(), w(("depth", {0}, False)), w(("depth", {6}, False)), w(("names", {6, 7}, True)), w(("names", {6, 1}, True)), w(("names", {6, 7}, True), ("names", {1, 7}, True)), w(("names", {6, 7}, True), ("depth", set(N), False)), w(("carried", {6, 7}, True)), w(("carried", {6}, False)), w(("carried", {6, 7}, False)), w(("carried", {0, 6, 7}, True)), w(("names", {0, 1}, True))] == ["", "none", "new", "two replays", "new", "new", "two replays", "two replays", "new", "new", "new", "none"]
++    assert RP.by_replays([("names", {6, 1}, True)], {6}) == "new"
++
++
++def files(d, name, raw=None, **meta):
++    raw = raw or f"{d}/raw-{name}"; os.makedirs(raw, exist_ok=True); json.dump(meta, open(f"{raw}/meta.json", "w")); return raw
++
++
++def placed(d):
++    """How it stands on the map, and whose it is"""
++    r = files(d, R1); o = dict(v=1, by="the walks together", windows=[dict(c=0, t=0, sd=.1)]); put = lambda **k: json.dump(dict(o, **k), open(f"{r}/onref.json", "w"))  # noqa: E731
++    refused(lambda: RP.placed_by(r), "no place"); put(); assert RP.placed_by(r) == "photos"; put(name="video-placed"); assert RP.placed_by(r) == "vp"; put(by="the reference"); refused(lambda: RP.placed_by(r), R1); put(windows=[]); refused(lambda: RP.placed_by(r), "windows")
++    refused(lambda: RP.capture_of(r, "-"), "nobody says"); assert RP.capture_of(r, A) == A; files(d, R1, replayOf=B); assert RP.capture_of(r, "-") == B; refused(lambda: RP.capture_of(r, A), "more than one")
++
++
++def names_alone(say):
++    """Four walks by names alone (no depth line in any): the first two saw half the house, the other two all of it. A foot by the last two alone is apart; one that a first walk bears out too is new"""
++    Y = CY.yard_of("mid", 5); W = []
++    for (c, T, N, xs) in CY.walls_given(5):
++        W.append(WYY.wall_at(T, N, c[:2] / FT, xs[1:-1] / FT, 8.))
++    W = WYY.both(*W); G = [CY.walked(Y, 1005 + 37 * w, 1000 * w, off=[0, 4, 8, 6][w], **CY.MID) for w in range(4)]; half = [[p for p in g if p["C"][0] < 0] for g in G[:2]]
++
++    def asked(first):
++        P = RP.Pool(W, [A, B, R1, R2], [(w, True, []) for w in range(4)], list(enumerate(first + G[2:]))); E = [P.edges(range(4), w) for w in (0, 2, 3)]; return P, E, RP.any_edge(P.edges([0, 1], 0)), np.array([RP.by_replays(sum((e["ways"][f] for e in E), []), {2, 3}) for f in range(len(P.k))], object)
++    P, E, had, what = asked(half); east = P.W["Q"][P.k][:, 0] > 4 * FT; two = what == "two replays"; _, E2, had2, what2 = asked(G[:2]); new = (what2 == "new") & ~had2; say(f"  by names alone, {len(P.k)} ft of wall. The first two walks saw half of it: {two.sum()} ft by the two replays alone, {(two & east).sum()} of them on the half only these saw, {((what == 'new') & east).sum()} new there. They saw all of it: {had2.sum()} ft their own, {new.sum()} new with a replay, {(what2 == 'two replays').sum()} by the two alone")
++    assert (two & east).sum() >= 8 and not ((what == "new") & east).any() and new.sum() >= 5 and all(any(w[1] & {2, 3} and w[1] - {2, 3} for e in E2 for w in e["ways"][f]) for f in np.flatnonzero(new)); one = P.edges([0, 1, 2], 2); assert not any(w[1] == {2, 3} for v in one["ways"] for w in v)
++    near = lambda g, w: [q for q in g if q["C"][0] * w > 0]; V = lambda g: EC.Eyes(g, np.zeros(len(g))); two_ = lambda g: EC.could_ask([V(g), V(g)], P.W, P.on)[P.k]  # noqa: E731
++    a, b, c = two_(G[2] + G[3]), two_(near(G[2] + G[3], 1)), two_(G[2]); say(f"  asked by two replays together {a.sum()} ft of it, by one {c.sum()}, by their looks from the east half {b.sum()}"); assert a.sum() >= c.sum() and not (c & ~a).any() and not (b & ~a).any() and a.any() and (b & east).sum() > (b & ~east).sum() and a.sum() > b.sum()
++    # the same asked again gives the same; and no walk's lines are asked twice of one wall
++    n = len(P.had); again = P.edges(range(4), 2); assert np.array_equal(again["oB"], E[1]["oB"]) and len(P.had) == n and EC.wall_lines.__name__ == "wall_lines"
++    s, a = RP.aslant(P.W, P.k); assert a == 45 and np.allclose(s.sum(0), 0) and np.allclose(np.abs(s), math.sqrt(.5)); t = math.radians(20); W2 = dict(P.W, T=P.W["T"] @ np.array([[math.cos(t), math.sin(t)], [-math.sin(t), math.cos(t)]])); s2, a2 = RP.aslant(W2, P.k); assert a2 >= 44 and abs(np.degrees(np.arctan2(*s2[0][::-1])) - 65) <= 1
++
++
++# ---------------------------------------------------------------- the whole run, on files
++
++def on_disk(d, who, copies=False):
++    """The yard of eave_edges.py's own whole run, its walks here all laid by the walks together. who: (id, seed, laid at, which photos are kept, ground raised m, more of its onref.json, its record)"""
++    import edges_yard as EY
++    Y = EE.yard(5); up = 200.; made = EY.made_map(os.path.join(d, "map"), ground=up); W = {}
++    for name, seed, at, keep, snow, ref, meta in who:
++        G = [p for p in EE.walked(Y, seed, n=150, tour=.95) if keep(p["C"] / FT)]; g = np.random.default_rng(3); im = [np.clip(np.select([p["L"] == 4, p["L"] == 1], [225, 150], 70).repeat(5, 0).repeat(4, 1) + g.normal(0, 6, (640, 288)), 0, 255).astype(np.uint8) for p in G]
++        raw = EY.on_disk(d, name, [dict(im=i, lab=p["L"], C=(p["C"] + [0, 0, up]) / FT, R=p["R"].T, t=p["t"]) for i, p in zip(im, G)], (0., 0., 7.6 + up / FT, -20., 20.), at, 0., False, up + snow); mend = os.path.join(d, f"mend-{name}"); os.makedirs(mend); ks = json.load(open(f"{raw}/keys-0000.json"))
++        for k, p in zip(ks, G):
++            s = k["name"][:-4]; mm = np.where(p["F"] > 0, p["F"] / at[3], 1.); np.r_[EE.NX, EE.NY, np.round(1000 * mm).ravel(), np.where(p["F"] > 0, 200, 60).ravel()].astype("<u2").tofile(f"{mend}/{s}.rdepth"); shutil.copy(f"{raw}/{s}.sem", mend); np.r_[np.array([72, 0, 128, 0], np.uint8), np.array([0, 3, 1, 0, 2, 4], np.uint8)[p["L"]].ravel()].tofile(f"{raw}/{s}.yk")
++        json.dump(ks, open(f"{mend}/keys-0000.json", "w")); [k.pop("re", None) for k in ks]; json.dump(ks, open(f"{raw}/keys-0000.json", "w")); json.dump(dict(kinds=["other", "tree", "sky", "building", "grass", "deck"]), open(f"{raw}/yard-kinds.json", "w")); o = json.load(open(f"{raw}/onref.json")); json.dump(dict(o, **ref), open(f"{raw}/onref.json", "w")); json.dump(meta, open(f"{raw}/meta.json", "w")); W[name] = (raw, raw, mend)
++    return Y, made, W
++
++
++class Once:
++    """The searches of the whole run done once and handed out again (the first time each is real), for the runs that differ in who counts and not in what is read"""
++
++    def __enter__(s):
++        s.real = EC.found, EE.read, EE.run, RP.kinds_of; F, O, K, serve = {}, {}, [], {}; found, read, run, kinds = s.real; key = lambda W, lend: (tuple(w[0] for w in W), tuple(lend))  # noqa: E731
++
++        def read_(raw, *a):
++            return serve[raw] if raw in serve else read(raw, *a)
++
++        def found_(ids, made, W, jobs, cut, clock, t0, lend=()):
++            k = key(W, lend)
++            if k not in F:
++                heard = {}; was = EE.read; EE.read = lambda raw, *a: heard.setdefault(raw, was(raw, *a)); v = found(ids, made, W, jobs, cut, clock, t0, lend); EE.read = was; F[k] = v, heard
++            else:
++                serve.update(F[k][1]); [EE.read(raw) for raw in F[k][1]]; serve.clear()
++            return F[k][0]
++
++        def run_(out, made, W, roofs, twin, stands, *a, lend=()):
++            k = (*key(W, lend), stands)
++            if k not in O:
++                run(out, made, W, roofs, twin, stands, *a, lend=lend); O[k] = open(out, "rb").read()
++            open(out, "wb").write(O[k])
++
++        def kinds_(*a):
++            K or K.append(kinds(*a)); return K[0]
++        EC.found, EE.read, EE.run, RP.kinds_of = found_, read_, run_, kinds_
++
++    def __exit__(s, *a):
++        EC.found, EE.read, EE.run, RP.kinds_of = s.real
++
++
++def whole(d, say):
++    west = lambda c: c[1] > 0 or c[0] < -9  # noqa: E731
++    all_ = lambda c: True  # noqa: E731
++    vp = dict(name="video-placed"); Y, made, W = on_disk(d, ((A, 105, (.8, 4., -9., 1.03, 1.7), west, 0., {}, {}), (B, 505, (-2.1, -6., 3., .97, 2.1), west, 0., {}, {}), (R1, 905, (.3, 2., 2., 1., .4), all_, .03, vp, dict(replayOf="1000000000003")), (R2, 1305, (1.4, -3., 5., 1.01, -.6), all_, .03, vp, dict(replayOf="1000000000004"))))
++    six = [W[A], W[B]]; log = []; tell = lambda s: (log.append(s), say("    " + s)); EV.STANDS.clear(); kept = f"{d}/eave-carry-k.json"; EC.run(kept, made, six, stands=A, jobs=2, say=quiet); was = open(kept, "rb").read(); held = []  # noqa: E731
++
++    def go(reps, name_="vpt", more=(), **k):
++        log.clear(); held.clear(); w = RP.run(f"{d}/o.json", made, six, [(*W[i], c) for i, c in reps], kept, name_, stands=A, jobs=2, say=tell, table_={}, probe=held.append, **k); s = "\n".join(log); assert all(len(v) < 890 for v in log) and not re.search(r"key-|raw-|\d\.\d{4}", s), "a line of the log too long, or with what it may not hold"; assert not [f for f in os.listdir(d) if f.startswith("o.json.")]; return w, json.load(open(f"{d}/o.json")), s
++    w, J, s = go([(R1, "1000000000003"), (R2, "-")]); n = J["numbers"]; L = held[-1]; say(f"  the whole run on files: {n['missed']} ft with none, {n['new']} new, {n['two']} by the two alone, moved {n['ways']}, lost {n['lost']} of {n['had']}, beside {n['vs']} at {n['vs_ft']} ft: {w}")
++    assert "THE SAME SEARCH" in s and J["placed"].startswith("BY THE VIDEO") and "A BENCH PRINT BY THE VIDEO" in s and J["replays"] == {R1: "1000000000003", R2: "1000000000004"}; assert n["missed"] >= 12 and n["had"] >= 5 and n["new"] >= 10 and n["moved"] <= n["new"] / 3 and n["lost"] == 0 and n["vs_ft"] >= 15 and max(n["vs"][0], n["vs"][2]) < 6, n; assert w == ("GO" if n["asked"] >= 40 and n["new"] >= 15 and J["table"][4][1] == "GO" else w) and open(kept, "rb").read() == was
++    assert set(J["any_walk"]) == {A, B, R1, R2, f"{R1}+{R2}"} and J["any_walk"][R1][0] >= 5 and all(k in s for k in ("THE OWN WORD OF " + R1, "THE OWN WORD OF " + R2, "7. SNOW", "SAME FOOTAGE", "(replay less the six)")); assert sum(f["is_"] == "new" and not f["had"] for f in J["feet"]) == n["new"] + n["apart"]
++    # what the eye called a stretch is laid on it by its number, in N's own order; another length, and nothing is read
++    S0, un = L["S0"], RP.UNNAMED
++    try:
++        _, r8 = RP.KINDS(S0, {}, None, quiet); n1 = r8["good"]; assert n1 >= 1; k = np.flatnonzero(S0["asked"]); import eave_missed as MS; import eave_show as SH; q = MS.part_1(S0, quiet)[2]; m = np.flatnonzero(q["stake"] & ~q["hits"]); M = SH.stretches(S0["W"]["Q"][k[m]], S0["W"]["T"][k[m]], S0["W"]["N"][k[m]]); f = len(M[0])
++        for u, t, wrong, w in (({}, {1: ("PLAIN EAVE", f)}, None, "PLAIN EAVE"), ({1: f}, {1: ("x", f)}, None, "NOT NAMED IN ANY TOOL"), ({1: f}, {1: ("x", f)}, [1], "WRONG WALL"), ({1: f}, {1: ("x", f)}, [], "PEAK, PORCH OR OUT OF PICTURE")):
++            RP.UNNAMED = u; g = RP.KINDS(S0, t, wrong, quiet)[0]; assert (g == w).sum() == f and set(m[M[0]]) == set(np.flatnonzero(g == w)), (g, w)
++        RP.UNNAMED = {}; assert RP.KINDS(S0, {1: ("PLAIN EAVE", f + 1)}, None, quiet)[0] is None and RP.KINDS(S0, {len(M) + 1: ("PLAIN EAVE", 1)}, None, quiet)[0] is None
++    finally:
++        RP.UNNAMED = un
++    # the way the replays are moved is the finder's own: moved by nothing, the same edges
++    P, at = L["P"], L["at"]; Q = RP.shifted(P, L["mine"], {q: next(r for r in L["use"] if RP.name(r[0]) == L["rid"][q]) for q in L["mine"]}, np.zeros(3), L["read"], A)
++    for i, q in at.items():
++        a, b = L["E"][i], Q.edges(list(Q.named), q); assert all(np.array_equal(a[v], b[v]) for v in ("o0", "oA", "oB")), "moved by nothing, another answer"
++    # a replay that says STOP gives no foot, and the other alone is read; both, and none is
++    real = RP.own_words
++
++    def stop(ids):
++        return lambda S, J_: (lambda w_, n_: ([("STOP", ["made up"]), *w_[1:]], n_) if S["ids"][S["must"]] in ids else (w_, n_))(*real(S, J_))
++    try:
++        RP.own_words = stop([R1]); w1, J1, s1 = go([(R1, "-"), (R2, "-")]); assert J1["thrown_out"] == [R1] and J1["numbers"]["replays"] == 1 and J1["numbers"]["two"] == 0 and R1 not in J1["any_walk"] and "ONE WALK'S, with" in s1; RP.own_words = stop([R1, R2]); w2, J2, s2 = go([(R1, "-"), (R2, "-")]); assert w2 == "NOT TOLD" and J2["numbers"]["new"] == 0 and "no replay gives a foot" in s2
++    finally:
++        RP.own_words = real
++    # a replay that is a copy of one of the six is no second walk, by whoever says so: the six as they were, and no word
++    w3, J3, s3 = go([(R1, "1000000000003")]); assert J3["numbers"]["replays"] == 1
++    json.dump(dict(replayOf=A), open(f"{W[R2][0]}/meta.json", "w")); w4, J4, s4 = go([(R2, "-")]); assert w4 == "NOT TOLD" and "ONE WALK, not a second" in s4 and "numbers" not in J4 and "NEW" not in s4; w5, J5, s5 = go([(R1, "-"), (R2, "-")]); assert J5["numbers"] == J3["numbers"] and J5["not_second"].keys() == {R2}, "a copy in the pool changed what the other gave"; json.dump(dict(replayOf="1000000000004"), open(f"{W[R2][0]}/meta.json", "w"))
++    # a Street View trail in its record is not heard here
++    json.dump(dict(geoTrail=[[1, 2, 3]] * 50), open(f"{W[R1][0]}/live.json", "w")); assert go([(R1, "-")])[1]["numbers"] == J3["numbers"]
++    # the name of the run, and the two ways of placing
++    refused(lambda: go([(R1, "-")], "t1"), "begins with vp"); o = json.load(open(f"{W[R2][0]}/onref.json")); o.pop("name"); json.dump(o, open(f"{W[R2][0]}/onref.json", "w")); refused(lambda: go([(R1, "-"), (R2, "-")]), "never in one count"); refused(lambda: go([(R2, "-")]), "these are not"); J6 = go([(R2, "-")], "t1")[1]; assert J6["placed"] == "BY PHOTOS"
++    # the six do not come out again: nothing is read of the replays
++    K = json.loads(was); K["edges"] = K["edges"][1:]; json.dump(K, open(kept, "w")); w7, J7, s7 = go([(R1, "-")]); assert w7 is None and J7["word"] == "STOP AND MEND" and "NEW" not in s7 and "THE OWN WORD" not in s7
++
++
++def selftest(which="", say=EE.say):
++    t0 = time.time(); loud = say if which == "loud" else quiet; tables(); second()
++    with tempfile.TemporaryDirectory(prefix="rep-") as d:
++        placed(d)
++    say(f"  the table, who is a second walk, how it is placed: ok ({time.time() - t0:.0f} s)"); names_alone(say); say(f"  ({time.time() - t0:.0f} s)")
++    with tempfile.TemporaryDirectory(prefix="rep-") as d:
++        with Once():
++            whole(d, say if which == "loud" else lambda s: say(s) if s.startswith("  the whole") else loud(s))
++    say(f"eave_replays: ok ({time.time() - t0:.0f} s)")
 diff --git a/scan/tools/replay-cams-get.sh b/scan/tools/replay-cams-get.sh
 new file mode 100644
 index 00000000..3527f7a0
@@ -409,12 +1174,250 @@ index 00000000..3527f7a0
 +  rm -rf "cam-$N"; mkdir "cam-$N"; grab "$T/best.txt" "cam-$N/best"; M=$(tr -d '\n\r ' < "cam-$N/best" | sed 's#^/v/##'); grab "$M/images.bin" "cam-$N/images.bin"; grab "$T/$F" "cam-$N/fps" || { rm -f "cam-$N/fps"; echo "  (its frame rate is not kept: 4 a second)"; }
 +  [ "$N" = 2 ] || grab "$T/out/store/c2w.npy" "cam-$N/c2w.npy"; echo "capture $N: $(du -sm "cam-$N" | cut -f1) MB of its solve."
 +done
+diff --git a/scan/tools/replay-names.sh b/scan/tools/replay-names.sh
+new file mode 100644
+index 00000000..45993a0b
+--- /dev/null
++++ b/scan/tools/replay-names.sh
+@@ -0,0 +1,24 @@
++#!/usr/bin/env bash
++# S12's task `names` (docs/TWIN-TUNING.md 6.92 (2) 2 and 5): each replay's pictures shrunk by area to the width the walks' own have, and named by the yard labeller the map's update uses, on this free runner; kept as
++# study/twin-tune/small-<replay>.tar (its own folder: pictures, .yk, yard-kinds.json). The full pictures stay in raw-<replay>.tar.*, not touched. Reads only private files; the live update has no part in it, and no walk's own names are written over.
++#   replay-names.sh <replay>[,<replay>] [width=<px>]      PACK: the lot's study pack, whose names say whether the labeller here is the one that made them
++# Log: counts and shares, walks by id.
++set -euo pipefail
++WALKS="${1:-}"; WIDE=""; shift || true; for w in "$@"; do case "$w" in width=*) WIDE="${w#*=}" ;; *) echo "names: not a word it knows: $w"; exit 1 ;; esac; done
++[[ "$WALKS" =~ ^[0-9]{13}(,[0-9]{13})*$ && "$WIDE" =~ ^([1-9][0-9]{2,3})?$ && "${PACK:-}" =~ ^[0-9]{13}$ ]] || { echo "names wants the replays by name (walks), and at most width=<px>"; exit 1; }
++# (the update's own word for which labeller: read where the update has it, so that the two cannot part)
++L=$(sed -nE 's/^ *YARD_LABELLER: *([a-z0-9.-]{1,60}) *$/\1/p' .github/workflows/scan-after-walk.yml | sort -u); [ -n "$L" ] && [ "$(wc -l <<< "$L")" = 1 ] || { echo "which labeller the update uses could not be read"; exit 1; }
++python scan/tools/replay_names.py --selftest > self.txt 2>&1 || { tail -3 self.txt | cut -c1-300; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; cut -c1-300 self.txt
++node scan/tools/model-get.mjs "$L.onnx" yard.onnx && node scan/tools/model-get.mjs "$L.json" yard.json || { echo "the labeller could not be had"; exit 1; }
++rm -rf pack pics; node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' '*/key-*.yk' '*/key-*.rdepth' '*/keys-*' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack
++Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1); N=0
++for D in pics/m*-*; do [ -d "$D" ] || continue; [ -z "$Y" ] || [ -f "$D/yard-kinds.json" ] || cp "$Y" "$D/"; ls "$D"/key-*.yk > /dev/null 2>&1 || continue
++  python scan/tools/replay_names.py like "$D" yard.onnx yard.json 8 2>&1 | cut -c1-300; [ "${PIPESTATUS[0]}" = 0 ] || { echo "THE PACK'S NAMES ARE NOT THIS LABELLER'S ($L): nothing is named"; exit 1; }; N=$((N + 1)); done
++[ "$N" -gt 0 ] || { echo "the pack holds no walk with names: nothing to hold the labeller to, nothing is named"; exit 1; }
++if [ -z "$WIDE" ]; then python scan/tools/replay_names.py width pics/m*-* > wide.txt 2>&1 || { cut -c1-300 wide.txt; echo "say width=<px>"; exit 1; }; head -1 wide.txt | cut -c1-300; WIDE=$(tail -1 wide.txt); fi
++rm -rf pics
++for W in ${WALKS//,/ }; do
++  rm -rf got "raw-$W" "small-$W"; node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null; ls got/raw-"$W".tar.* > /dev/null 2>&1 || { echo "$W: not packed yet (task pack)"; exit 1; }; cat got/raw-"$W".tar.* | tar -xf -; rm -rf got
++  python scan/tools/replay_names.py make "raw-$W" "small-$W" yard.onnx yard.json "$WIDE" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && ls "small-$W"/key-*.yk > /dev/null 2>&1 || { echo "$W: NOTHING NAMED, nothing kept"; exit 1; }
++  tar -cf "small-$W.tar" "small-$W"; node scan/tools/tune-r2.mjs put "small-$W.tar"; rm -rf "raw-$W" "small-$W" "small-$W.tar"
++done
+diff --git a/scan/tools/replay_names.py b/scan/tools/replay_names.py
+new file mode 100644
+index 00000000..30215899
+--- /dev/null
++++ b/scan/tools/replay_names.py
+@@ -0,0 +1,202 @@
++#!/usr/bin/env python3
++"""
++A REPLAY'S PICTURES MADE AS SMALL AS THE WALKS' OWN, AND NAMED BY THE YARD LABELLER (core session, 2026-12-29; docs/TWIN-TUNING.md 6.92 (2) 2 and 5). Bench only: S12 task `names`.
++A replay of a full-resolution capture keeps pictures 1080 wide; a walk's are 480. SIFT keeps the best 2,500 marks a photo and a picture over twice as wide spends them on finer grain, and the labeller was judged on the small ones.
++So each picture is shrunk BY AREA to the width the walks' pictures have, kept as the app keeps its own (JPEG, 80), and named from that small file. The full one is not touched and stays beside, in raw-<walk>.
++The names are what the map's update makes (ground_labels.py's yard part, the same steps; its large labellers are not wanted here and not loaded): key-NNNN.yk for each picture that has raw depth. The self-test runs the update's own code on the same pictures: the same bytes.
++
++    python scan/tools/replay_names.py width <folder with keys-*.json> [more]             the one width of these walks' pictures, on the last line (exit 1: they are not alike)
++    python scan/tools/replay_names.py like <a walk's folder out of the study pack> <labeller.onnx> <labeller.json> [n]      n of its pictures named here and held to the names it came with: is this the pack's labeller? (exit 1: no)
++    python scan/tools/replay_names.py make <raw-<walk>> <small-<walk>> <labeller.onnx> <labeller.json> <width>
++    python scan/tools/replay_names.py --selftest
++No key is changed: every reader takes a picture's place in shares of it, or by the key's width over the picture's own (photo_ties.py look, edges.py small), so a small picture under a full key is read rightly as long as its shape is the key's.
++Log: counts and shares only.
++"""
++import glob
++import json
++import os
++import shutil
++import sys
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np  # noqa: E402
++
++import ground_labels as GL  # noqa: E402
++
++QUALITY = 80                # the app's own (android ArEngine.kt jpegQ)
++SHAPE = .02                 # a picture may be this far from its key's shape (photo_ties.py refuses over .05)
++ALIKE = .995                # of the cells of the pack's pictures, named the same here: another machine's last figures may turn a cell in a thousand; another labeller turns one in ten
++LIKE = 24
++
++
++def say(s):
++    print(s, flush=True)
++
++
++def keys(d):
++    ks = []
++    for p in sorted(glob.glob(os.path.join(d, "keys-*.json"))):
++        ks += json.load(open(p))
++    return sorted(ks, key=lambda k: k["name"])
++
++
++def session(model):
++    import onnxruntime as ort
++    return ort.InferenceSession(model, providers=["CPUExecutionProvider"])
++
++
++def names_of(net, picture, rdepth):
++    """ground_labels.py's yard part for one picture: the kind at the middle of each cell of its raw depth's grid -> nx, ny, kinds"""
++    from PIL import Image
++    r = np.fromfile(rdepth, dtype="<u2", count=2); nx, ny = int(r[0]), int(r[1]); jj, ii = np.mgrid[0:ny, 0:nx]
++    img = np.asarray(Image.open(picture).convert("RGB").resize((GL.YARD_W, GL.YARD_H), Image.BILINEAR), np.float32) / 255.0
++    x = ((img - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None].astype(np.float32)
++    lab = net.run(None, {"pixels": x})[0][0].argmax(0); h, w = lab.shape
++    return nx, ny, lab[np.clip(((jj + 0.5) / ny * h).astype(int), 0, h - 1), np.clip(((ii + 0.5) / nx * w).astype(int), 0, w - 1)]
++
++
++def write_names(to, nx, ny, yk):
++    np.concatenate([np.array([nx & 255, nx >> 8, ny & 255, ny >> 8], np.uint8), yk.ravel().astype(np.uint8)]).tofile(to)
++
++
++def width(dirs, say=say):
++    """The walks' pictures' one width -> it, or None"""
++    n = {}
++    for d in dirs:
++        for k in keys(d):
++            n[int(k["w"])] = n.get(int(k["w"]), 0) + 1
++    say("THE WALKS' PICTURES, px wide: " + (", ".join(f"{w}: {c:,}" for w, c in sorted(n.items())) or "none") + ".")
++    if len(n) != 1:
++        say("NOT ONE WIDTH: which of them is a replay's to be made like?"); return None
++    say(str(next(iter(n)))); return next(iter(n))
++
++
++def like(d, net, kinds, n=LIKE, say=say):
++    """Are the names in the pack this labeller's? n of its named pictures, evenly through the walk, named here again -> bool"""
++    f = os.path.join(d, "yard-kinds.json"); was = json.load(open(f)) if os.path.exists(f) else None; was = was.get("kinds") if isinstance(was, dict) else was
++    F = [p for p in sorted(glob.glob(os.path.join(d, "key-*.yk"))) if os.path.exists(p[:-3] + ".jpg") and os.path.exists(p[:-3] + ".rdepth")]
++    if not F:
++        say("HELD TO THE PACK: none of its pictures has names, depth and a picture: NOT TOLD whether this is its labeller."); return False
++    if was is not None and list(was) != list(kinds):
++        say(f"NOT THE PACK'S LABELLER: its list of kinds is another ({len(was)} kinds there, {len(kinds)} here)."); return False
++    F = [F[i] for i in np.unique(np.linspace(0, len(F) - 1, min(n, len(F))).astype(int))]; same = of = whole = 0
++    for p in F:
++        nx, ny, yk = names_of(net, p[:-3] + ".jpg", p[:-3] + ".rdepth"); b = np.fromfile(p, np.uint8); g = np.concatenate([np.array([nx & 255, nx >> 8, ny & 255, ny >> 8], np.uint8), yk.ravel().astype(np.uint8)])
++        if len(b) == len(g):
++            same += int((b[4:] == g[4:]).sum()); whole += bool(np.array_equal(b, g))
++        of += nx * ny
++    ok = same >= ALIKE * of; say(f"HELD TO THE PACK: {len(F)} of its pictures named again: {100 * same / max(1, of):.2f}% of the cells the same, {whole} pictures to the byte{'' if was is not None else ' (no list of kinds beside them)'}. " + ("THE SAME LABELLER." if ok else f"UNDER {100 * ALIKE:.1f}%: NOT THE LABELLER THE PACK WAS NAMED BY.")); return ok
++
++
++def make(raw, out, net, model_kinds, wide, say=say):
++    """-> what was made (counts), written to <out>/small.json too"""
++    import cv2
++    cv2.setNumThreads(1); meta = json.load(open(os.path.join(raw, "meta.json"))) if os.path.exists(os.path.join(raw, "meta.json")) else {}; ident = os.path.basename(os.path.normpath(raw)).replace("raw-", "")
++    if not meta.get("replayOf"):
++        raise SystemExit(f"{ident}: its own record does not say that it is a replay. Only a replay is named on the bench: any other walk has the update's names")
++    os.makedirs(out, exist_ok=False); N = dict(keys=0, pictures=0, shrunk=0, as_was=0, named=0, no_depth=0, missing=0, unread=0, shape=0); tally = np.zeros(len(model_kinds) + 1, np.int64); sizes = {}
++    for k in keys(raw):
++        N["keys"] += 1; f = os.path.join(raw, k["name"]); to = os.path.join(out, k["name"])
++        if not os.path.exists(f):
++            N["missing"] += 1; continue
++        g = cv2.imread(f, cv2.IMREAD_COLOR)
++        if g is None:
++            N["unread"] += 1; continue
++        h, w = g.shape[:2]; tall = round(h * wide / w)
++        if abs(w / h * k["h"] / k["w"] - 1) > SHAPE:
++            N["shape"] += 1; continue               # (turned or cut: its key speaks of another picture)
++        if w > wide:
++            cv2.imwrite(to, cv2.resize(g, (wide, tall), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, QUALITY]); N["shrunk"] += 1; sizes[wide, tall] = sizes.get((wide, tall), 0) + 1
++        else:
++            shutil.copy(f, to); N["as_was"] += 1; sizes[w, h] = sizes.get((w, h), 0) + 1
++        N["pictures"] += 1; r = f[:-4] + ".rdepth"
++        if not os.path.exists(r):
++            N["no_depth"] += 1; continue            # (the update names none of these either)
++        nx, ny, yk = names_of(net, to, r); write_names(to[:-4] + ".yk", nx, ny, yk); N["named"] += 1; tally += np.bincount(np.minimum(yk.ravel(), len(model_kinds)), minlength=len(tally))
++    s = max(1, int(tally.sum())); say(f"  {ident}, a replay of {meta['replayOf']}: {N['keys']:,} keys, {N['pictures']:,} pictures read; {N['shrunk']:,} shrunk by area to " + (", ".join(f"{a} x {b}" for a, b in sorted(sizes)) or "-") + f", {N['as_was']:,} no wider and kept as they were; NAMED {N['named']:,}" + "".join(f"; {N[a]:,} {b}" for a, b in (("no_depth", "with no raw depth, not named (nor does the update)"), ("missing", "keys with no picture"), ("unread", "that are no picture"), ("shape", "not of their key's shape, left out")) if N[a]) + ".")
++    say("  Their cells: " + ", ".join(f"{model_kinds[i] if i < len(model_kinds) else 'no kind'} {100 * tally[i] / s:.0f}%" for i in np.argsort(-tally) if 200 * tally[i] >= s) + ".")
++    json.dump(dict(v=1, walk=ident, replayOf=meta["replayOf"], width=wide, **N), open(os.path.join(out, "small.json"), "w")); return N
++
++
++# ---------------------------------------------------------------- self-test
++
++class _Net:
++    """A stand-in for the labeller: a kind by the colour of the middle of each 4 px square"""
++
++    def __init__(s, *a, **k):
++        s.n = 7
++
++    def run(s, _, q):
++        x = q["pixels"]; assert x.shape == (1, 3, GL.YARD_H, GL.YARD_W) and x.dtype == np.float32; v = x[0, :, 2::4, 2::4]; return [np.stack([np.cos(3 * v[0] + i) + np.sin(2 * v[1] * i) + .3 * v[2] * i for i in range(s.n)])[None]]
++
++
++def _update(d, model, kinds):
++    """The update's own code (ground_labels.py main, whole) on a folder, with the labeller's stand-in and none of its large ones"""
++    import types
++    P = types.SimpleNamespace(from_pretrained=lambda *_a, **_k: types.SimpleNamespace(eval=lambda: types.SimpleNamespace(config=types.SimpleNamespace(id2label={0: "wall"})))); had = {n: sys.modules.get(n) for n in ("torch", "transformers", "onnxruntime")}; was, env = sys.argv, dict(os.environ)
++    sys.modules.update(torch=types.SimpleNamespace(set_num_threads=lambda n: None), transformers=types.SimpleNamespace(SegformerForSemanticSegmentation=P, SegformerImageProcessor=P), onnxruntime=types.SimpleNamespace(InferenceSession=_Net)); os.environ.update(YARD_MODEL=model, YARD_KINDS=kinds); sys.argv = ["ground_labels.py", d]
++    try:
++        import contextlib
++        import io
++        with contextlib.redirect_stdout(io.StringIO()):
++            assert GL.main() == 0
++    finally:
++        sys.argv = was; os.environ.clear(); os.environ.update(env)
++        for n, m in had.items():
++            if m is None:
++                sys.modules.pop(n, None)
++            else:
++                sys.modules[n] = m
++
++
++def selftest(say=say):
++    import tempfile
++
++    import cv2
++    g = np.random.default_rng(3); quiet = []; kinds = ["other", "tree", "sky", "building", "grass", "deck", "fence"]
++    with tempfile.TemporaryDirectory(prefix="names-") as d:
++        raw, small = f"{d}/raw-1000000000009", f"{d}/small-1000000000009"; os.makedirs(raw); json.dump(dict(kinds=kinds), open(f"{d}/yard.json", "w")); open(f"{d}/yard.onnx", "w").write("x"); K = []
++        for i in range(6):
++            w, h = (1080, 2400) if i != 4 else (480, 1067); n = f"key-{i:04d}"; a = cv2.resize(g.integers(0, 255, (30, 14, 3), np.uint8), (w, h), interpolation=cv2.INTER_CUBIC); K.append(dict(name=f"{n}.jpg", w=1080, h=2400))
++            if i == 3:
++                a = a[: h // 2]
++            if i != 5:
++                cv2.imwrite(f"{raw}/{n}.jpg", a, [cv2.IMWRITE_JPEG_QUALITY, 95])
++            if i != 2:
++                np.r_[np.array([72, 128], "<u2"), np.zeros(72 * 128, "<u2")].astype("<u2").tofile(f"{raw}/{n}.rdepth")
++        json.dump(K[:3], open(f"{raw}/keys-0000.json", "w")); json.dump(K[3:], open(f"{raw}/keys-0001.json", "w")); before = {f: open(f"{raw}/{f}", "rb").read() for f in os.listdir(raw)}
++        try:
++            make(raw, small, _Net(), kinds, 480, quiet.append); raise AssertionError("a walk that says it is no replay was named")
++        except SystemExit as x:
++            assert "replay" in str(x) and not os.path.exists(small)
++        json.dump(dict(replayOf="1000000000001"), open(f"{raw}/meta.json", "w")); N = make(raw, small, _Net(), kinds, 480, quiet.append)
++        assert (N["pictures"], N["shrunk"], N["as_was"], N["named"], N["no_depth"], N["missing"], N["shape"]) == (4, 3, 1, 3, 1, 1, 1), N; assert before == {f: open(f"{raw}/{f}", "rb").read() for f in before}, "a full picture was touched"
++        s, b = cv2.imread(f"{small}/key-0000.jpg"), cv2.imread(f"{raw}/key-0000.jpg"); assert s.shape == (1067, 480, 3) and np.abs(s[10:-10, 10:-10].astype(float) - cv2.resize(b, (480, 1067), interpolation=cv2.INTER_AREA)[10:-10, 10:-10]).mean() < 4; assert open(f"{small}/key-0004.jpg", "rb").read() == before["key-0004.jpg"]
++        # the update's own code on the same small pictures: the same bytes, picture for picture
++        up = f"{d}/update"; shutil.copytree(small, up); [os.remove(f) for f in glob.glob(f"{up}/*.yk")]; [shutil.copy(f, up) for f in glob.glob(f"{raw}/*.rdepth") + glob.glob(f"{raw}/keys-*.json")]; _update(up, f"{d}/yard.onnx", f"{d}/yard.json"); A, B = ({os.path.basename(f): open(f, "rb").read() for f in glob.glob(f"{q}/*.yk")} for q in (small, up)); assert len(A) == 3 and A == B and len({bytes(v) for v in A.values()}) == 3 and len(np.unique(np.frombuffer(A["key-0000.yk"], np.uint8)[4:])) > 2, "the names are not the update's"
++        # is this the pack's labeller?
++        json.dump(dict(kinds=kinds), open(f"{up}/yard-kinds.json", "w")); assert like(up, _Net(), kinds, say=quiet.append); assert not like(up, _Net(), kinds[::-1], say=quiet.append) and "list of kinds" in quiet[-1]; other = _Net(); other.n = 3; assert not like(up, other, kinds, say=quiet.append) and not like(raw, _Net(), kinds, say=quiet.append) and "NOT TOLD" in quiet[-1]
++        assert width([raw], quiet.append) == 1080 and quiet[-1] == "1080"; json.dump([dict(name="key-0009.jpg", w=480, h=1067)], open(f"{raw}/keys-0002.json", "w")); assert width([raw], quiet.append) is None and width([d], quiet.append) is None
++        # the readers of the pictures take a small one under a full key: the same marks' places, by photo_ties.py's own look
++        import photo_ties as PT
++        big, lil = (PT.look((f"{q}/key-0000.jpg", None, (), 1080, 2400, PT.KNOBS)) for q in (raw, small))
++        if big is not None and lil is not None:
++            assert lil[0][:, 0].max() > 600 and lil[0][:, 1].max() > 1300, "a small picture's marks are not in its key's px"
++        assert not any("key-" in q or "raw-" in q for q in quiet)
++    say(f"replay_names: ok{'' if big is not None and lil is not None else ' (no marks on the made-up pictures: their px not asked)'}")
++
++
++def main(a):
++    if a[:1] == ["--selftest"]:
++        return selftest()
++    if a[:1] == ["width"] and len(a) > 1:
++        raise SystemExit(0 if width(a[1:]) else 1)
++    if a[:1] == ["like"] and len(a) in (4, 5):
++        raise SystemExit(0 if like(a[1], session(a[2]), json.load(open(a[3]))["kinds"], int(a[4]) if len(a) > 4 else LIKE) else 1)
++    if a[:1] == ["make"] and len(a) == 6:
++        kinds = json.load(open(a[4]))["kinds"]; make(a[1], a[2], session(a[3]), kinds, int(a[5])); shutil.copy(a[4], os.path.join(a[2], "yard-kinds.json")); return None
++    raise SystemExit(__doc__)
++
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
 diff --git a/scan/tools/replay_read.py b/scan/tools/replay_read.py
 new file mode 100644
-index 00000000..27bb85d9
+index 00000000..e1e04371
 --- /dev/null
 +++ b/scan/tools/replay_read.py
-@@ -0,0 +1,495 @@
+@@ -0,0 +1,499 @@
 +#!/usr/bin/env python3
 +"""THE TWO VIDEO CAPTURES REPLAYED THROUGH THE APP, READ BY THEIR OWN VIDEO (core session, 2026-12-29; docs/TWIN-TUNING.md 6.92, whose numbers are frozen there: none of them is a word here). The bench alone: no map and no live step reads any of it.
 +
@@ -767,6 +1770,8 @@ index 00000000..27bb85d9
 +def vp(work, run, graph, out, tie, V_, walks, say=say):
 +    if not run.startswith("vp"):
 +        raise SystemExit("a run of the video-placed print is named vp..")
++    if TC.walks_in(walks) != len(walks):
++        raise SystemExit("two replays of one capture are one walk: name the one that counts")
 +    os.makedirs(out, exist_ok=True); M, sd = tie_of(tie); n = 0; own = [f for f in sorted(os.listdir(graph)) if re.fullmatch(r"graph-\d+\.json", f)]
 +    if any(TC.video_placed(graph, f) for f in own):
 +        raise SystemExit("that graph holds a video-placed walk already: name the one the six stand in")
@@ -856,6 +1861,8 @@ index 00000000..27bb85d9
 +        raise SystemExit("VOID: the look was asked without the word bends")
 +    if set(L["new"]) != {"bends", *(["shape"] if arm == "shape" else [])}:      # (shape: 6.91's own word in later)
 +        raise SystemExit(f"VOID: that look was asked with the words {', '.join(L['new'])}, which is not the arm {arm.upper()}")
++    if len(own) != len(walks):
++        raise SystemExit("VOID: two replays of one capture are one walk: name the one that counts")
 +    if still & set(walks) or {TC.own_walk(w) for w in still} & own:
 +        raise SystemExit("VOID: a replay, or its capture, stood for the look")
 +    say(f"THE LOOK'S PLACING OF THE REPLAYS, BY THE VIDEO'S CAMERAS (6.92 (4) 3), ARM {arm.upper()}, bent by its ties, its Street View trail HIDDEN: {TC.walks_in(still)} walks stood. The tie's own doubt {IN * sd:.1f} in. SAME FOOTAGE made the twin; no walk that stood saw any of it."); words = []
@@ -912,10 +1919,10 @@ index 00000000..27bb85d9
 +    sys.exit(main())
 diff --git a/scan/tools/replay_read_yard.py b/scan/tools/replay_read_yard.py
 new file mode 100644
-index 00000000..eaf889b0
+index 00000000..89f845e2
 --- /dev/null
 +++ b/scan/tools/replay_read_yard.py
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,220 @@
 +#!/usr/bin/env python3
 +"""MADE-UP CAPTURES AND THEIR REPLAYS, for replay_read.py --selftest (docs/TWIN-TUNING.md 6.92 (9)). A phone carried about a lot (tune_place.py's), the video's cameras 4 a second in the twin, the app's own path of the same minutes with its wander, its keys with ARCore's time. Nothing real is read.
 +What is proved: the clock, one 0.3 s out and one that slips midway; the one turn between the axes; the path's numbers; holes, and what is no yardstick, never asked; the table and its word, line by line; the placing by the video, and who refuses it; the judge: 4 ft wrong over 60 ft is a STOP, a weak spot alone is none, a Street View trail changes no word; the look as a whole; one walk is one walk; the kept solves' files read and laid on one another."""
@@ -1032,6 +2039,10 @@ index 00000000..eaf889b0
 +            R.vp(work, "t1", g, f"{t}/no", tie, z, [a], lambda s: None); raise AssertionError("a run not named vp was taken")
 +        except SystemExit:
 +            pass
++        try:
++            R.vp(work, "vp1", g, f"{t}/no", tie, z, [a, c], lambda s: None); raise AssertionError("two replays of one capture were taken for two walks")
++        except SystemExit as e:
++            assert "one walk" in str(e)
 +        said = []; R.vp(work, "vp1", g, f"{t}/vp", tie, z, [a, b], said.append); assert open(f"{t}/vp/graph-1796674435810.json", "rb").read() == open(f"{g}/graph-1796674435810.json", "rb").read() and not os.path.exists(f"{t}/vp/graph.json") and TC.video_placed(f"{t}/vp", f"graph-{a}.json") and not TC.video_placed(g, "graph-1796674435810.json")
 +        P = {w: json.load(open(f"{t}/vp/graph-{w}.json")) for w in (a, b)}; assert all(p["by"] == "the walks together" and p["name"] == "video-placed" and "BENCH" in p["bench"] and all(x["M"]["s"] == 1 for x in p["windows"]) for p in P.values()); assert all((x["sd"] is None) == bool(x.get("none")) for p in P.values() for x in p["windows"])
 +        assert .035 < np.median([x["sd"] for x in P[a]["windows"] if x["sd"] is not None]) < .1
@@ -1122,6 +2133,11 @@ index 00000000..eaf889b0
 +            ask(arm); raise AssertionError(bad)
 +        except SystemExit:
 +            pass
++    kept()
++    try:
++        R.judged(work, L, z, tie, [a, a], "plain", lambda s: None); raise AssertionError("one walk was judged as two")
++    except SystemExit as e:
++        assert "one walk" in str(e)
 +    say("the look's placing judged: right is GO, 4 ft wrong over 60 ft and 9 ft over 20 are STOP, 23 in off, too sure of itself or half of it unplaced BETWEEN, wrong at the weak spots alone no STOP; refused is not found; the first lot placed is a STOP; a Street View trail heard changes no word; a replay that stood, or another word, VOID")
 +
 +

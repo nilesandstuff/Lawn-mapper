@@ -109,10 +109,10 @@ index 564d9f66..94b360f9 100755
    GR=""; FR=""; LV=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; from=*) FR="${w#*=}" ;; live=yes) LV=yes ;; esac; done
 diff --git a/scan/test/shape-witness.test.js b/scan/test/shape-witness.test.js
 new file mode 100644
-index 00000000..fe6d894f
+index 00000000..e1a4d8cb
 --- /dev/null
 +++ b/scan/test/shape-witness.test.js
-@@ -0,0 +1,146 @@
+@@ -0,0 +1,153 @@
 +// The shape's witness (scan/tools/shape-witness.mjs; the rule: docs/TWIN-TUNING.md 6.91), on twin-onref.test.js's made-up yards, through files as the run has them.
 +//   node scan/test/shape-witness.test.js          the quick part, half a minute to a minute: npm test and the task `bears` run it. One yard 26 m across, a few of the nulls
 +//   node scan/test/shape-witness.test.js long     and then the whole of it, yards 40 m across, clean and dirty, every null of a, a2 and c: some ten minutes of four cores (bears selftest=long)
@@ -121,7 +121,7 @@ index 00000000..fe6d894f
 +import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 +import { cpus, tmpdir } from 'node:os';
 +import { join } from 'node:path';
-+import { askNull, askOne, askStranger, askUnit, bears, FAR, feetOf, FOUR, hidden, HIDDEN_MOST, lines, moved, N, NULLS_EACH, nullsOf, ONE_MOST, PIECE_FT, pieceOf, placesOf, pointsOf, putBy, sized, stretchesOf, strangerUnit, tableOf, WRONG_M } from '../tools/shape-witness.mjs';
++import { askNull, askOne, askStranger, askUnit, bears, FAR, feetOf, FOUR, hidden, HIDDEN_MOST, lines, moved, N, NULLS_EACH, nullsOf, ONE_MOST, PIECE_FT, pieceOf, placesOf, pointsOf, putBy, RUNS, sized, stretchesOf, strangerUnit, tableOf, WRONG_M } from '../tools/shape-witness.mjs';
 +import { laidWalk } from '../tools/reference-laid.mjs';
 +import { SAID_OF, TOLD_NO } from '../tools/twin-onref.mjs';
 +import { AS_IS, invert } from '../lib/refkeep.js';
@@ -195,7 +195,10 @@ index 00000000..fe6d894f
 +{ const v = await askUnit(RS[3], S.D[3], S.f, { cores: 1, ways: { feet: [], turned: [10], told: [] } }); assert.deepEqual([v.nulls, v.unseen], [u.nulls.slice(8), u.unseen.slice(8)]); const { nulls, unseen, ones, onesWant, corners, ...a } = plainOf(u), { nulls: n2, unseen: u2, ones: o2, onesWant: w2, corners: c2, ...b } = plainOf(v); void [nulls, unseen, ones, onesWant, corners, n2, u2, o2, w2, c2]; assert.deepEqual(a, b); done('one core says the same'); }
 +// 5. NULL c ASKS THE MOVED STRETCH ALONE: the same answer as the whole walk laid with that one moved
 +const oneOf = (x, k, M) => { const J = x.opt.breaks[0], f = (l) => l.map((p) => ((p[3] >= J ? 1 : 0) === k ? [...place(M, p[0], p[1]), p[2], p[3]] : p)); return { stand: f(x.put.stand), ground: f(x.put.ground) }; }, sameOne = (x, k, M) => { const a = askOne(x.ref, x.put, k, M, x.opt), w = askNull(x.ref, oneOf(x, k, M), AS_IS, [], x.opt).stretches[k]; assert.deepEqual([a.n, a.share, a.creptFt, a.word], [w.n, w.share, w.creptFt, w.word]); return a; };
-+sameOne(s, 0, nullsOf(s.put)[9].M); done('one stretch asked alone, and in its walk: the same');
++sameOne(s, 0, nullsOf(s.put)[9].M);
++// ... and only where the photos placed two stretches: the few feet past the jump that go by the window before it are none
++{ const f = join(S.dir, 'half.json'), o = placing(S.Z[3], { none: (c) => c >= S.jumpAt, jumpAt: S.jumpAt }), at = o.windows.filter((w) => !w.none).at(-1); o.windows.push({ ...at, c: S.jumpAt - 0.05 }); o.windows = o.windows.filter((w) => !w.none || w.c > S.jumpAt + 24); writeFileSync(f, JSON.stringify(o));
++  const h = await askUnit(RS[3], S.D[3], f, { cores: 2, ways: { feet: [20], turned: [], told: [] } }); assert.ok(h.stretches.length === 2 && h.stretches[1].ft < 60 && h.stretches[0].word === 'kept', JSON.stringify(h.stretches)); assert.deepEqual([h.ones.length, h.onesWant, h.nulls.length], [0, 0, 8]); } done('one stretch asked alone, and in its walk: the same');
 +// 6. THE TABLE OF (5), row by row
 +{ const W = { y: 'borne out', n: 'no', '-': 'not told' }, T = (four, n, m = {}) => tableOf({ units: { ...Object.fromEntries(FOUR.map((x, i) => [x, W[four[i]]])), [N]: W[n] }, a: { asked: 140, want: 140, out: 0 }, a2: { asked: 140, want: 140, of: 140, out: 7 }, c: { asked: 120, want: 120, of: 120, out: 6, far: 0 }, whole: { told: 12, out: 0 }, pieces: { told: 20, out: 0 }, far: 14, ...m }), at = (i, ...a) => { const t = T(...a); return `${t.rows[i][2]} / ${t.word}`; };
 +  assert.deepEqual(['yyyy', 'yyyn', 'yyy-', 'yyn-', 'yynn', 'yy--', 'nn--', '----'].map((f) => at(0, f, 'y')), ['GO / GO', 'GO / GO', 'GO / GO', 'BETWEEN / BETWEEN', 'STOP / STOP', 'NOT TOLD / NOT TOLD', 'STOP / STOP', 'NOT TOLD / NOT TOLD']);
@@ -211,16 +214,18 @@ index 00000000..fe6d894f
 +for (const cores of [1, 2]) { const x = await askUnit(RS[3], S.D[3], S.f, { until: Date.now() / 1000 - 1, cores }); assert.deepEqual([x.word, x.short, x.why], ['not told', true, 'out of time']); }
 +// 8. THE LOG: counts, shares, feet, ids; never a place. What is lacking makes the run red. And the one word of two runs, with its table
 +const all = (v, n) => Array.from({ length: n }, () => ({ ...v })), like = (id, m = {}) => { const v = { ...u.nulls[0], word: 'no' }, o = u.ones[0]; return { ...u, id, piece: id === N, nulls: all(v, 28), unseen: all(v, 28), ones: id === FOUR[1] ? all(o, 48) : id === FOUR[3] ? all(o, 72) : [], onesWant: { [FOUR[1]]: 48, [FOUR[3]]: 72 }[id] || 0, ...m }; };
-+const far = (id) => ({ kind: 'stranger', id, whole: { ...u.nulls[0], word: 'no', stretches: null }, pieces: [{ ...u.nulls[0], word: 'no', stretches: null }], seconds: 1 }), kept = (n, R, m = {}) => { const f = join(root, n); writeFileSync(f, JSON.stringify({ v: 2, rule: '6.91', of: `${n} on gr`, lack: [], R, ...m })); return f; }, word = (a, b) => node(tool('shape-witness.mjs'), 'together', a, b);
++const far = (id) => ({ kind: 'stranger', id, whole: { ...u.nulls[0], word: 'no', stretches: null }, pieces: [{ ...u.nulls[0], word: 'no', stretches: null }], seconds: 1 }), OF = Object.keys(RUNS), kept = (n, R, m = {}) => { const f = join(root, n); writeFileSync(f, JSON.stringify({ v: 2, rule: '6.91', of: OF[R.some((x) => x.id === N && x.kind === 'unit') ? 1 : 0], code: 'one', lack: [], R, ...m })); return f; }, word = (a, b) => node(tool('shape-witness.mjs'), 'together', a, b);
 +{ const d = join(root, 'units'), out = join(root, 'kept.json'); mkdirSync(d); [u, far('1700000000021')].forEach((x, i) => writeFileSync(join(d, `${i}.json`), JSON.stringify(x)));
-+  const q = node(tool('shape-witness.mjs'), 'read', out, d, S.ids[3], '1700000000021', '--of', 'aa on bb, with-bent'); assert.equal(q.status, 0, q.all); for (const re of [/BORNE OUT/, /TO BE READ TWICE/, /WITH THE RIGHT PLACE HIDDEN \(\d of its \d other places/, /ONE STRETCH ALONE MOVED, THE OTHERS LEFT RIGHT, 16: IT KEEPS A PLACE IN 0/, /STRETCH BY STRETCH \(between two jumps; 2\).*KEPT; 2:.*KEPT/, /0 of 9 borne out/]) assert.match(q.stdout, re); assert.ok(!/undefined|NaN|-?\d+\.\d{3,}/.test(q.stdout), q.stdout); assert.ok(q.stdout.split('\n').every((l) => l.length <= 880)); if (!LONG) console.log(q.stdout.trimEnd());
++  const q = node(tool('shape-witness.mjs'), 'read', out, d, S.ids[3], '1700000000021', '--of', 'aa on bb, with-bent'); assert.equal(q.status, 0, q.all); for (const re of [/BORNE OUT/, /TO BE READ TWICE/, /WITH THE RIGHT PLACE HIDDEN \(\d of its \d other places/, /ONE STRETCH ALONE MOVED, THE OTHERS LEFT RIGHT, 16: IT KEEPS A PLACE IN 0/, /as put, nothing made good but its height: \d{2,3}%/, /STRETCH BY STRETCH \(between two jumps; 2\).*KEPT; 2:.*KEPT/, /0 of 9 borne out/]) assert.match(q.stdout, re); assert.ok(!/undefined|NaN|-?\d+\.\d{3,}/.test(q.stdout), q.stdout); assert.ok(q.stdout.split('\n').every((l) => l.length <= 880)); if (!LONG) console.log(q.stdout.trimEnd());
 +  assert.equal(JSON.parse(readFileSync(out, 'utf8')).of, 'aa on bb, with-bent'); const r = node(tool('shape-witness.mjs'), 'read', out, d, `${S.ids[3]},1700000000099`, '-'); assert.equal(r.status, 1); assert.match(r.stdout, /VOID: no answer for 1700000000099/); assert.equal(word(out, out).status, 1); }
-+{ const six = Array.from({ length: 6 }, (_, i) => far(`90${i}`)), eight = Array.from({ length: 8 }, (_, i) => far(`91${i}`)), k1 = kept('k1', [...FOUR.map((x) => like(x)), ...six]), k2 = kept('k2', [like(N), ...eight]), g = word(k1, k2); assert.match(g.stdout, /TOGETHER: GO/, g.all); assert.match(g.stdout, /READ OF: k1 on gr; and k2 on gr/); assert.match(g.stdout, /a2\. .*0 of 140, 7 allowed, 140 told: GO/); assert.match(g.stdout, /c\. .*0 of 120, 6 allowed(, \d+ told)?; 0 of them at 20 or 30 ft: GO/);
++{ assert.deepEqual([OF, ...Object.values(RUNS).map((l) => new Set(l).size), new Set(Object.values(RUNS).flat()).size], [['tr1 on lv11, with-bent', 'nd1 on ln1, none-bent within none'], 6, 8, FAR]); const [six, eight] = Object.values(RUNS).map((l) => l.map(far)), k1 = kept('k1', [...FOUR.map((x) => like(x)), ...six]), k2 = kept('k2', [like(N), ...eight]), g = word(k1, k2); assert.match(g.stdout, /TOGETHER: GO/, g.all); assert.match(g.stdout, /READ OF: tr1 on lv11, with-bent; and nd1 on ln1, none-bent within none/); assert.match(g.stdout, /a2\. .*0 of 140, 7 allowed, 140 told: GO/); assert.match(g.stdout, /c\. .*0 of 120, 6 allowed(, \d+ told)?; 0 of them at 20 or 30 ft: GO/);
 +  const over = (l, n, m) => l.map((x, i) => (i < n ? { ...x, ...m } : x)), one = like(FOUR[1]), w = (m, id = FOUR[1]) => word(kept('k3', [...FOUR.map((x) => like(x, x === id ? m : {})), ...six]), k2).stdout;
 +  assert.match(w({ ones: over(one.ones, 7, { kept: true, say: '10 ft' }) }), /c\. .*BETWEEN\n[^]*TOGETHER: BETWEEN/); assert.match(w({ ones: over(one.ones, 1, { kept: true, say: '20 ft' }) }), /TOGETHER: STOP/); assert.match(w({ unseen: over(one.unseen, 8, { word: 'borne out' }) }), /a2\. .*8 of 140, 7 allowed, 140 told: BETWEEN\n[^]*TOGETHER: BETWEEN/);
 +  // (one of the four not told: 1 in 20 of the askings that were told, here 112 of 140)
 +  assert.match(w({ word: 'not told', unseen: over(over(one.unseen, 28, { heard: false }), 6, { word: 'borne out', heard: true }), nulls: one.nulls }, FOUR[0]), /a2\. .*6 of 140, 5 allowed, 118 told: BETWEEN/); assert.match(w({ short: true }), /TOGETHER: NOT TOLD/);
-+  const no = (R, re) => { const h = word(kept('k4', R), k2); assert.equal(h.status, 1); assert.match(h.all, re); }; no([...FOUR.map((x) => like(x, { piece: x === FOUR[0] })), ...six], /VOID: not asked as the rule has it: 1795807198787/); no([...FOUR.slice(1).map((x) => like(x)), ...six], /VOID: not asked in either run: 1795807198787/); assert.match(word(kept('k5', [...FOUR.map((x) => like(x)), ...six], { v: 1 }), k2).all, /VOID: one of the two is not a whole run/); }
++  const no = (R, re) => { const h = word(kept('k4', R), k2); assert.equal(h.status, 1); assert.match(h.all, re); }; no([...FOUR.map((x) => like(x, { piece: x === FOUR[0] })), ...six], /VOID: not asked as the rule has it: 1795807198787/); no([...FOUR.slice(1).map((x) => like(x)), ...six], /VOID: not asked in either run: 1795807198787/); const k5 = (m, R = six) => word(kept('k5', [...FOUR.map((x) => like(x)), ...R], m), k2).all; assert.match(k5({ v: 1 }), /VOID: one of the two is not a whole run/);
++  // (another look's placings, another graph, other walks for strangers, other code: no word, whatever the numbers)
++  assert.match(k5({ of: 'ts1 on lv11, with-bent' }), /VOID: the word is of tr1 on lv11, with-bent and nd1 on ln1/); assert.match(k5({ code: 'two' }), /VOID: the two runs were not made by the same code/); assert.match(k5({}, [...six.slice(1), far('900')]), /VOID: tr1 on lv11, with-bent: not the walks of another lot/); assert.match(k5({}, six.slice(1)), /VOID: tr1/); }
 +if (!LONG) { rmSync(root, { recursive: true, force: true }); console.log(`shape-witness: ok (the quick part, ${((Date.now() - t0) / 1000).toFixed(0)} s)`); process.exit(0); }
 +
 +// ================================================================ THE LONG PART: yards 40 m across, clean (A) and with a third phantoms and 6 in of scatter (B); X another yard
@@ -229,6 +234,8 @@ index 00000000..fe6d894f
 +const ra = bears(a.ref, a.put, a.opt), rb = bears(b.ref, b.put, b.opt);
 +assert.ok(ok(ra) && ra.share > 0.9 && ra.creptFt < 3 && ra.places.length > 2, `${ra.word} ${ra.why} ${ra.share}`); assert.ok(ok(rb) && rb.share > 0.5, `${rb.word} ${rb.why} ${rb.share}`);
 +{ const plain = bears({ ...a.ref, phone: null }, a.put, a.opt); assert.deepEqual([plain.yes, plain.no, plain.blind, plain.next, plain.word], [ra.yes, ra.no, ra.blind, ra.next, ra.word], 'its phone size is not used a second time'); }
++// 9b. THE WALKS THAT STAND HAVE THEIR HEIGHTS ON THE MAP, A PLACING BY PHOTOS HAS NONE: 20 ft up the same is said, and the share as put is not 0
++{ const up = (l) => Float32Array.from(l, (v, i) => (i % 3 === 2 ? v + 6 : v)), q = bears({ ...a.ref, stand: up(a.ref.stand), ground: up(a.ref.ground) }, a.put, a.opt); assert.ok(q.word === ra.word && Math.abs(q.share - ra.share) < 0.03 && Math.abs((q.next ?? 0) - (ra.next ?? 0)) < 0.08 && q.asPut > 0.9 && ra.asPut > 0.9, JSON.stringify([q.word, q.share, q.next, q.asPut, ra.asPut])); }
 +done(`the right place: ${Math.round(100 * ra.share)}% (next ${Math.round(100 * (ra.next ?? 0))}) and ${Math.round(100 * rb.share)}% (next ${Math.round(100 * (rb.next ?? 0))}) of the squares`);
 +// 10. THE OTHER PLACES SEARCHED ONCE SAY WHAT A NEW SEARCH OF EACH MOVED WALK SAYS; and with the right place hidden: hidden from the new search's by its distance from where the walk truly stands
 +//     (a search anew may come on another of the poor places: 33 and 25% on the dirty yard)
@@ -261,10 +268,10 @@ index 00000000..fe6d894f
 +process.exit(0);
 diff --git a/scan/tools/shape-witness.mjs b/scan/tools/shape-witness.mjs
 new file mode 100644
-index 00000000..d3999a16
+index 00000000..ad6ecf81
 --- /dev/null
 +++ b/scan/tools/shape-witness.mjs
-@@ -0,0 +1,309 @@
+@@ -0,0 +1,322 @@
 +/**
 + * THE SHAPE BEARS IT OUT: MAY A WALK'S OWN SHAPE STAND WHERE ITS TRAIL IS MISSING? (core session, 2026-12-29; the rule, frozen: docs/TWIN-TUNING.md 6.91.)
 + * READ ONLY: it places nothing, moves nothing, and no map, home or reference gets anything of it.
@@ -288,6 +295,7 @@ index 00000000..d3999a16
 + * Walk ids, counts, shares, feet and seconds only. Never a place.
 + */
 +import { fork } from 'node:child_process';
++import { createHash } from 'node:crypto';
 +import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 +import { join } from 'node:path';
 +import { fileURLToPath } from 'node:url';
@@ -309,6 +317,10 @@ index 00000000..d3999a16
 +export const MOVED_FT = [10, 20, 30], TURNED = [-20, -10, 10, 20], TOLD_FT = [3, 6], PIECE_FT = 300;
 +/** Who is judged, by the rule's (5): the first lot's four that the guard refused, and the second lot's one whose own trail refused 309 ft of it */
 +export const FOUR = ['1795807198787', '1795728472189', '1795720228639', '1795556910374'], N = '1798409126535', NULLS_EACH = MOVED_FT.length * 8 + TURNED.length;
++/** The two runs the word is read of ((8) 3): which placings on which graph, and the walks of another lot each asks */
++export const RUNS = { 'tr1 on lv11, with-bent': '1796674435810+1796846156385+1796506957481+1796332044737+1796247961444+1798409126535'.split('+'), 'nd1 on ln1, none-bent within none': '1795898565063+1795807963134+1795807198787+1795728472189+1795728070119+1795720228639+1795557888788+1795556910374'.split('+') };
++/** What the answer is made by: the two runs have to have the same (nothing is tuned between them) */
++export const codeSum = () => { const h = createHash('sha1'); for (const f of ['./shape-witness.mjs', './reference-laid.mjs', '../lib/refkeep.js', '../lib/walkref.js', '../lib/hold.js']) h.update(readFileSync(new URL(f, import.meta.url))); return h.digest('hex').slice(0, 12); };
 +/** How many the table lets through: of the moved and turned with the right place hidden, and of one stretch moved alone; 1 in 20 of what was asked, never more than these. FAR: the walks of another lot the rule asks */
 +export const HIDDEN_MOST = 7, ONE_MOST = 6, IN_20 = 20, FAR = 14;
 +
@@ -349,13 +361,16 @@ index 00000000..d3999a16
 +  return { T: T0, S, at, all: res.windows.length, parts: said ? byPart(ref, put, breaks, at) : null };
 +}
 +const atOf = (res) => res.windows.filter((w) => w.T && w.part.stand.length).map((w) => ({ c: w.c, k: w.k, T: w.T, tz: w.f.tz || 0, m: middle(w.part.stand) })), farOf = (x) => apart(place(x.T, ...x.m), x.m);
-+/** What each stretch between two jumps says by itself, its points where `at` puts them (placeOnShape's own way): squares told, how many agree, how far it went when made good (m). */
++/** The matched stretch a point goes by (placeOnShape's own way): the nearest in its own part, or none within its reach */
++const byOf = (breaks, at) => { const part = partAt(breaks); return (p) => { const k = part(p[3] || 0); let b = null, d = WIN_M; for (const w of at) if (w.k === k && Math.abs(w.c - (p[3] || 0)) <= d && (!b || Math.abs(w.c - (p[3] || 0)) < d)) { d = Math.abs(w.c - (p[3] || 0)); b = w; } return b; }; };
++/** The share AS PUT, nothing turned or shifted: its height alone is the made-good one's, for a placing by photos has none, and without it a true place reads 0 against walks that have theirs */
++const asPutOf = (R, put, breaks, at) => { const by = byOf(breaks, at), f = (l) => l.flatMap((p) => { const w = by(p); return w ? [[p[0], p[1], p[2] + w.tz]] : []; }); return spokenOn(R, { stand: f(put.stand), ground: f(put.ground) }).share; };
++/** What each stretch between two jumps says by itself, its points where `at` puts them: squares told, how many agree, how far it went when made good (m). */
 +function byPart(ref, put, breaks, at) {
-+  const part = partAt(breaks), had = { stand: [], ground: [] }, by = new Map();
++  const part = partAt(breaks), of = byOf(breaks, at), had = { stand: [], ground: [] }, by = new Map();
 +  for (const n of ['stand', 'ground']) for (let i = 0; i + 2 < ref[n].length; i += 3) had[n].push([ref[n][i], ref[n][i + 1], ref[n][i + 2]]);
 +  for (const n of ['stand', 'ground']) for (const p of put[n]) {
-+    const k = part(p[3] || 0); let b = null, d = Infinity; for (const w of at) if (w.k === k && Math.abs(w.c - (p[3] || 0)) < d) { d = Math.abs(w.c - (p[3] || 0)); b = w; }
-+    if (!by.has(k)) by.set(k, { k, stand: [], ground: [] }); if (!b || d > WIN_M) continue; const q = place(b.T, p[0], p[1]); by.get(k)[n].push([q[0], q[1], p[2] + b.tz]);
++    const k = part(p[3] || 0), b = of(p); if (!by.has(k)) by.set(k, { k, stand: [], ground: [] }); if (!b) continue; const q = place(b.T, p[0], p[1]); by.get(k)[n].push([q[0], q[1], p[2] + b.tz]);
 +  }
 +  return [...by.values()].sort((a, b) => a.k - b.k).map((w) => { const S = spokenFor({ stand: voxel(w.stand), ground: voxel(w.ground) }, had), g = at.filter((x) => x.k === w.k).map(farOf); return { k: w.k, n: S.yes + S.no, share: S.share, crept: g.length ? med(g) : null }; });
 +}
@@ -406,12 +421,12 @@ index 00000000..d3999a16
 + */
 +export function bears(ref, put, { breaks = [], feet, piece = false, until = Infinity } = {}) {
 +  const R = sized(ref), stand = voxel(put.stand).length; if (stand < MIN_STAND) return thin(stand);
-+  return saidOf(R, put, { own: laid(R, put, breaks, AS_IS, until, true), ...placesOf(R, put, breaks, { until }) }, { feet, piece, stand });
++  return saidOf(R, put, { own: laid(R, put, breaks, AS_IS, until, true), ...placesOf(R, put, breaks, { until }) }, { breaks, feet, piece, stand });
 +}
 +const thin = (stand) => ({ word: 'not told', why: `${stand} standing points, ${MIN_STAND} asked`, stand });
-+function saidOf(R, put, { own, places, why }, { feet, piece, stand }) {
++function saidOf(R, put, { own, places, why }, { breaks, feet, piece, stand }) {
 +  if (!feet) throw new Error('the feet its photos placed are not said'); if (!places) return { word: 'not told', why: `the search for other places could not be made: ${why}`, stand };
-+  return { ...judged(own, places, { piece, feet }), stand, asPut: spokenOn(R, put).share, matched: own.at.length, windows: own.all, own, places };
++  return { ...judged(own, places, { piece, feet }), stand, asPut: asPutOf(R, put, breaks, own.at), matched: own.at.length, windows: own.all, own, places };
 +}
 +/** The same walk asked where it does not stand. The other places are those its search found (once; seen from the null): the photos' own is among them only if the search had it. unseen: the same without that one (null a2) */
 +export function askNull(ref, put, M, places, { breaks = [], feet, piece = false, until = Infinity, unseen = null } = {}) {
@@ -454,7 +469,9 @@ index 00000000..d3999a16
 +  if (!ref) throw new Error(`${id}: the others' reference cannot be read`);
 +  // (a file that is not what the rule says is no answer: the run is red)
 +  for (const [f, x] of [[onrefFile, o], ...(within ? [[within, w]] : [])]) if (!x?.windows?.length || !x.photos || !/^its photos/.test(x.by || '')) throw new Error(`${id}: ${f} is not a placing by its photos`);
-+  const breaks = trackBreaks(trackRecs(dir)), put = putBy(pointsOf(dir), o, { within: w }), feet = feetOf(dir, put.at, breaks); return { id, ref, R: sized(ref), breaks, put, feet, opt: { breaks, feet: feet.by, piece } };
++  const breaks = trackBreaks(trackRecs(dir)), put = putBy(pointsOf(dir), o, { within: w }), feet = feetOf(dir, put.at, breaks), part = partAt(breaks);
++  // (own: the parts with a window of their own that has a place: a few feet past a jump, that go by the window before it, are no stretch the photos placed)
++  return { id, ref, R: sized(ref), breaks, put, feet, own: [...new Set(o.windows.filter((x) => !x.none && put.at(x.c)).map((x) => part(x.c)))], opt: { breaks, feet: feet.by, piece } };
 +}
 +/** One piece of the work: X: setOf's; k: what the first askings gave ({ places, unseen }), told to every process */
 +function work(X, k, j) {
@@ -489,11 +506,11 @@ index 00000000..d3999a16
 +  try {
 +    const [own, f] = await run([{ do: 'own' }, { do: 'find' }]), places = f?.found ? await run(f.found.map((r) => ({ do: 'place', ...r }))) : null;
 +    if (crew.short()) return Object.assign(out, { word: 'not told', why: 'out of time', short: true, seconds: since(t0) });
-+    const r = saidOf(X.R, put, { own, places, why: f.why }, { feet: feet.by, piece, stand }); Object.assign(out, slim(r)); out.ownS = since(t0);
++    const r = saidOf(X.R, put, { own, places, why: f.why }, { breaks, feet: feet.by, piece, stand }); Object.assign(out, slim(r)); out.ownS = since(t0);
 +    if (r.places) {
 +      const mute = feetOf(dir, put.at, breaks, own.at), unseen = hidden(own, places), t = Date.now(), N1 = told ? [] : nullsOf(put, far, turned), N2 = nullsOf(put, near, []); out.feet.mute = mute.mute; out.stretches = out.stretches.map((s) => ({ ...s, muteFt: mute.muteBy[s.k] || 0 })); out.places = places.length; out.hid = places.length - unseen.length; crew.tell({ places, unseen });
 +      // (null c: of a walk the photos placed in two stretches or more, asked whole)
-+      const K = told || piece || out.stretches.length < 2 ? [] : out.stretches.map((s) => s.k), ones = K.flatMap((k) => nullsOf(put, far, []).map((n) => ({ do: 'one', k, ...n }))); out.onesWant = ones.length;
++      const mine = out.stretches.filter((s) => X.own.includes(s.k)), K = told || piece || mine.length < 2 ? [] : mine.map((s) => s.k), ones = K.flatMap((k) => nullsOf(put, far, []).map((n) => ({ do: 'one', k, ...n }))); out.onesWant = ones.length;
 +      const A = await run([...N1, ...N2].map((n) => ({ do: 'null', ...n }))), C = await run(ones), kept = A.slice(0, N1.length), had = (l) => l.filter(Boolean);
 +      out.nulls = had(kept).map((v) => v.a); out.unseen = had(kept).map((v) => v.b); out.beside = had(A.slice(N1.length)).map((v) => v.a); out.ones = had(C); out.cores = cores; out.nullS = A.length ? since(t) * cores / (A.length + C.length) : 0; out.short = crew.short() || undefined;
 +      out.corners = cornersOf(readJson(join(dir, 'live.json')), put.at, own.at, N1.map((n, i) => ({ ...n, own: kept[i]?.at })).filter((n) => n.own));
@@ -536,11 +553,11 @@ index 00000000..d3999a16
 +  for (const x of U) {
 +    say(`WALK ${x.id}${x.piece ? ', A PIECE OF IT' : ''}, WHERE ITS PHOTOS PUT IT, ON THE SHAPE OF ${x.others} OTHERS: ${x.word.toUpperCase()}${x.why ? ` (${x.why})` : ''}${x.told ? '; told, in no word' : ''}. ${x.feet.placed.toFixed(0)} of its ${x.feet.all.toFixed(0)} ft walked are asked, ${x.left.toLocaleString('en-US')} points with no place left out.`);
 +    if (x.share == null) continue;
-+    say(`    the same thing in ${x.yes} squares and not in ${x.no}: ${pct(x.share)} (as put, before anything is made good: ${pct(x.asPut)}); ${x.blind} only one looked at. ${x.rivals ? `The best of ${x.rivals} other place${x.rivals === 1 ? '' : 's'}: ${pct(x.next)} (another by 6 ft or 12 degrees: ${pct(x.next6)}; without those that hardly land: ${pct(x.nextLanded)}).` : 'NO OTHER PLACE was found: the lead is met.'} Moved ${two(x.creptFt)} ft in the middle when made good, over 3 ft for ${x.overFt.toFixed(0)} ft in a row at most. ${x.matched} of ${x.windows} stretches matched.`);
++    say(`    the same thing in ${x.yes} squares and not in ${x.no}: ${pct(x.share)} (as put, nothing made good but its height: ${pct(x.asPut)}); ${x.blind} only one looked at. ${x.rivals ? `The best of ${x.rivals} other place${x.rivals === 1 ? '' : 's'}: ${pct(x.next)} (another by 6 ft or 12 degrees: ${pct(x.next6)}; without those that hardly land: ${pct(x.nextLanded)}).` : 'NO OTHER PLACE was found: the lead is met.'} Moved ${two(x.creptFt)} ft in the middle when made good, over 3 ft for ${x.overFt.toFixed(0)} ft in a row at most. ${x.matched} of ${x.windows} stretches matched.`);
 +    const l = x.stretches, thinFt = feetIn(l, 'too thin'), keptFt = feetIn(l, 'kept'); say(`    STRETCH BY STRETCH (between two jumps; ${l.length}): ${l.map((s, i) => `${i + 1}: ${s.ft.toFixed(0)} ft, ${pct(s.share)} of ${s.n} squares, moved ${two(s.creptFt)} ft: ${s.word.toUpperCase()}`).join('; ')}. OF ITS FEET WITH A PLACE ${keptFt.toFixed(0)} KEEP IT${x.word === 'borne out' ? '' : ' (were it borne out)'}, ${(feetIn(l) - keptFt - thinFt).toFixed(0)} are refused, ${thinFt.toFixed(0)} too thin to be told and get none. ${l.reduce((a, s) => a + (s.word === 'kept' ? s.muteFt || 0 : 0), 0).toFixed(0)} ft of the kept matched nothing here themselves: they go with their stretch.`);
 +    if (x.nulls.length) { const g = [...new Set(x.nulls.map((v) => v.say))]; say(`    MOVED AND TURNED, ${x.nulls.length}: ${ok(x.nulls)} BORNE OUT. The least / middle / most share, how many reach ${pct(SPOKEN_WITH)}: ${g.map((s) => { const l = x.nulls.filter((v) => v.say === s); return `${s}: ${range(l)}, ${l.filter((v) => v.share >= SPOKEN_WITH).length} of ${l.length}`; }).join('; ')}.`); say(`    TO BE READ TWICE: WITH NO OTHER PLACE ASKED (the squares, ${pct(SPOKEN_WITH)} and the 3 ft alone) ${x.nulls.filter((v) => v.alone).length} of the ${x.nulls.length} would pass: ${g.map((s) => `${s} ${x.nulls.filter((v) => v.say === s && v.alone).length}`).join(', ')}.`); }
 +    if (x.unseen?.length) say(`    THE SAME WITH THE RIGHT PLACE HIDDEN (${x.hid} of its ${x.places} other places lay within 6 ft and 12 degrees of it): ${ok(x.unseen)} of ${x.unseen.length} BORNE OUT: ${[...new Set(x.unseen.map((v) => v.say))].map((s) => `${s} ${x.unseen.filter((v) => v.say === s && v.word === 'borne out').length}`).join(', ')}.`);
-+    if (x.onesWant) say(`    ONE STRETCH ALONE MOVED, THE OTHERS LEFT RIGHT, ${x.ones.length}: IT KEEPS A PLACE IN ${x.ones.filter((v) => v.kept).length} (${x.ones.filter((v) => v.told).length} told): ${l.map((s, i) => `stretch ${i + 1}: ${MOVED_FT.map((f) => { const o = x.ones.filter((v) => v.k === s.k && v.say === `${f} ft`); return `${f} ft ${o.filter((v) => v.kept).length} of ${o.length} (${o.filter((v) => v.told && v.share >= TOLD_NO).length})`; }).join(', ')}`).join('; ')}. In brackets: how many the ${pct(TOLD_NO)} alone would let by.`);
++    if (x.onesWant) say(`    ONE STRETCH ALONE MOVED, THE OTHERS LEFT RIGHT, ${x.ones.length}: IT KEEPS A PLACE IN ${x.ones.filter((v) => v.kept).length} (${x.ones.filter((v) => v.told).length} told): ${l.map((s, i) => [s, i]).filter(([s]) => x.ones.some((v) => v.k === s.k)).map(([s, i]) => `stretch ${i + 1}: ${MOVED_FT.map((f) => { const o = x.ones.filter((v) => v.k === s.k && v.say === `${f} ft`); return `${f} ft ${o.filter((v) => v.kept).length} of ${o.length} (${o.filter((v) => v.told && v.share >= TOLD_NO).length})`; }).join(', ')}`).join('; ')}. In brackets: how many the ${pct(TOLD_NO)} alone would let by.`);
 +    if (x.beside.length) say(`    what it can not see (told): ${[...new Set(x.beside.map((v) => v.say))].map((s) => { const l = x.beside.filter((v) => v.say === s); return `moved ${s}: ${range(l)}, ${ok(l)} of ${l.length} borne out`; }).join('; ')}.`);
 +    say(`    its corners (they change no word): ${x.corners.length ? `${x.corners.length} in what is asked${x.corners.length === 1 ? ', EXACTLY ONE' : ''}. ${x.corners.map((c, i) => `${i + 1}: ${c.ft.toFixed(1)} ft off, ${c.near ? 'within' : 'NOT within'} 13 ft${c.nullsTold ? `; as the only one it would lie within 13 ft in ${c.nullsNear} of ${c.nullsTold} moved and turned (${Object.entries(c.by).map(([s, n]) => `${s} ${n}`).join(', ')})` : ''}`).join('. ')}` : x.short ? 'not come to' : 'none in what is asked'}.`);
 +    say(`    ${x.seconds.toFixed(0)} s in all, ${x.ownS?.toFixed(0) ?? '-'} for the walk itself with the ${x.places ?? 0} places its shape finds, ${x.nullS ? `${x.nullS.toFixed(1)} each moved one${x.cores > 1 ? `, ${x.cores} at a time` : ''}` : 'nothing moved'}.${x.short ? ' OUT OF TIME: not all of it was asked.' : ''}`);
@@ -562,11 +579,14 @@ index 00000000..d3999a16
 +  if (cmd === 'stranger' && a.length === 3) { const r = strangerUnit(a[1], a[2], { until }); writeFileSync(a[0], JSON.stringify(r)); console.log(`  ${r.id}, of another lot: asked, ${r.seconds.toFixed(0)} s`); return; }
 +  if (cmd === 'read' && a.length >= 4) {
 +    const [out, dir, ids, far] = a, R = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => readJson(join(dir, f))).filter(Boolean), want = [...ids.split(','), ...(far === '-' ? [] : far.split(','))].filter(Boolean), lack = want.filter((x) => !R.some((r) => r.id === x));
-+    writeFileSync(out, JSON.stringify({ v: 2, rule: '6.91', of, R, lack })); lines(R); const f = few(R), J = Object.values(f.units);
++    writeFileSync(out, JSON.stringify({ v: 2, rule: '6.91', of, code: codeSum(), R, lack })); lines(R); const f = few(R), J = Object.values(f.units);
 +    if (lack.length) { say(`VOID: no answer for ${lack.join(', ')}: this run tells no word.`); process.exit(1); }
 +    say(J.length ? `THIS RUN: ${J.filter((w) => w === 'borne out').length} borne out, ${J.filter((w) => w === 'no').length} not, ${J.filter((w) => w === 'not told').length} not told, of ${J.length} asked. MOVED AND TURNED: ${f.a.out} of ${f.a.asked} borne out, with the right place hidden ${f.a2.out} of ${f.a2.asked}. ONE STRETCH MOVED keeps a place in ${f.c.out} of ${f.c.asked} (${f.c.far} at 20 or 30 ft). ANOTHER LOT'S AT THEIR BEST: ${f.whole.out} of ${f.whole.told} walks, ${f.pieces.out} of ${f.pieces.told} pieces.${f.short ? ' OUT OF TIME IN PART.' : ''} The word is read from the first lot's run and the second's together (bears together=<run>+<run>).` : `TOLD ONLY, IN NO WORD: ${R.filter((x) => x.kind === 'unit' && x.word === 'borne out').length} of ${R.filter((x) => x.kind === 'unit').length} borne out.`); return;
 +  }
-+  if (cmd === 'together' && a.length === 2) { const K = a.map(readJson); if (K.some((k) => k?.rule !== '6.91' || k.v !== 2 || k.lack.length)) throw new Error('VOID: one of the two is not a whole run of this rule'); const R = K.flatMap((k) => k.R), ids = R.map((r) => `${r.kind} ${r.id}`); if (new Set(ids).size < ids.length) throw new Error('VOID: a walk is asked twice in the two runs');
++  if (cmd === 'together' && a.length === 2) { const K = a.map(readJson); if (K.some((k) => k?.rule !== '6.91' || k.v !== 2 || k.lack.length)) throw new Error('VOID: one of the two is not a whole run of this rule');
++    if (Object.keys(RUNS).some((o) => !K.some((k) => k.of === o))) throw new Error(`VOID: the word is of ${Object.keys(RUNS).join(' and ')}, not of ${K.map((k) => k.of || 'not said').join(' and ')}`); if (K[0].code !== K[1].code) throw new Error('VOID: the two runs were not made by the same code');
++    for (const k of K) { const far = k.R.filter((r) => r.kind === 'stranger').map((r) => r.id), w = RUNS[k.of]; if (far.length !== w.length || w.some((x) => !far.includes(x))) throw new Error(`VOID: ${k.of}: not the walks of another lot the rule names`); }
++    const R = K.flatMap((k) => k.R), ids = R.map((r) => `${r.kind} ${r.id}`); if (new Set(ids).size < ids.length) throw new Error('VOID: a walk is asked twice in the two runs');
 +    // (N is asked by the feet its stiff way gave a place, a piece; the four whole. Any other asking of them is not the rule's)
 +    const odd = R.filter((r) => r.kind === 'unit' && !r.told && (r.piece !== (r.id === N) || ![...FOUR, N].includes(r.id))); if (odd.length) throw new Error(`VOID: not asked as the rule has it: ${odd.map((r) => r.id).join(', ')}`);
 +    const miss = [...FOUR, N].filter((x) => !R.some((r) => r.kind === 'unit' && !r.told && r.id === x)); if (miss.length) throw new Error(`VOID: not asked in either run: ${miss.join(', ')}`);
