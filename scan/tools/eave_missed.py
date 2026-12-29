@@ -6,6 +6,7 @@ THE ROOF EDGES THE WALKS LOOKED AT AND THE TOOL MISSED (core session, 2026-12-28
   3, THE DOUBT of a carried foot, in inches. Printed; it changes no class.
 
     python -I scan/tools/eave_missed.py run <out.json> <made map's folder> <eave_carry.py's own words> --kept <eave-carry-<run>.json>
+        --show <folder> --most <1 to 40>: besides, the photos of the feet at stake that still have no edge, drawn there to be looked at (eave_show.py: PRIVATE); nothing else is changed by it
     python -I scan/tools/eave_missed.py three <eave-missed-<run>.json> <..> <..>      (6.88 (8)'s one word for the three together)
     python -I scan/tools/eave_missed.py --selftest [loud]
 It runs eave_carry.py's search again with the kept run's own words, through its ear, and gives no word when that run's edges do not come out again. eave_carry.py and eave_edges.py are as they were.
@@ -483,7 +484,7 @@ def part_1(S, cut):
             if W["N"][j] @ x["n"][:2] > .5 and ((np.abs(q @ W["T"][j]) < .75 * FT) & (np.abs(q @ W["N"][j] - 1.55 * FT) < 2.05 * FT) & (h > EC.HIGH[0] * FT) & (h < EC.HIGH[1] * FT)).any():
                 under[i].add(abs(x["d"][2]) / np.hypot(*x["d"][:2]) > RAKE)
     a, b = sum(True in v for v in under.values()), sum(v == {False} for v in under.values()); r["low"] = [len(under), a, b]; cut(f"THE LOOKS TOO LOW (all under 1 in 2), {len(under)} ft: under a known rake's line, drawn on {EC.REACH} ft either way, {a}; under a level one alone {b}; under neither {len(under) - a - b}. Nothing is done with them (6.88 (12)); 15 ft or more under known rakes on roofs of 9 in 12 and less would open the question again.")
-    return r, {w: D[w, 0] for w in order}, dict(edge=edge, stake=stake, hits=hits)
+    return r, {w: D[w, 0] for w in order}, dict(edge=edge, stake=stake, hits=hits, k=k, own=own, best=best, code=code, name=name, climb=climb, ends=ends)      # (by foot of k, and by photo: eave_show.py draws the feet still missed)
 
 
 def feet_table(X):
@@ -696,15 +697,15 @@ def keep(out, head, S, D, past, L):
     O["photos"] = [dict(p, on=sorted(set(p["on"]))) for p in by.values()]; json.dump(O, open(out + ".part", "w"), default=lambda v: v.item()); os.replace(out + ".part", out)
 
 
-def judged(S, roof, cut):
-    """The three parts of a run's own state -> numbers, what each walk put down, the feet past a corner, the laid lines, the words by foot"""
-    one, D, _ = part_1(S, cut); corner, past, L = part_2(S, cut); dim, words = part_3(S, L, cut)
+def judged(S, roof, cut, tell=lambda seen: None):
+    """The three parts of a run's own state -> numbers, what each walk put down, the feet past a corner, the laid lines, the words by foot. tell: handed part 1's own tables by foot"""
+    one, D, seen = part_1(S, cut); tell(seen); corner, past, L = part_2(S, cut); dim, words = part_3(S, L, cut)
     if roof is not None:
         beside_lidar(S, roof, D, past, L, cut)
     return dict(one=one, corner=corner, doubt=dim), D, past, L, words
 
 
-def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, kept=None, say=say):
+def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=4, kept=None, say=say, folder=None, most=0):
     t0 = time.time(); cut = lambda s: say(s if len(s) < 890 else s[:885] + " ..."); held, log, tmp = [], [], out + ".carry"; of = os.path.basename(kept or "").replace("eave-carry-", "").replace(".json", ""); head = dict(v=1, tool="missed", of=of, first=bool(first), walks=[os.path.basename(os.path.normpath(w[0])).replace("raw-", "") for w in walks])  # noqa: E731
     cut("THE ROOF EDGES THE TOOL MISSED (docs/TWIN-TUNING.md 6.88): eave_carry.py's search once more, the same words; then one walk by itself over the walls, a stop at the corners, the doubt. No number of 6.85 is changed.")
     try:
@@ -717,12 +718,17 @@ def run(out, made, walks, roofs=None, twin=None, stands=None, first=False, jobs=
             os.remove(tmp)
     if stands:
         cut(f"THE WORDS BELOW ARE WALK {S['must'] + 1}'S: its own lines by its own names, and its own carried lines.")
-    numbers, D, past, L, words = judged(S, EV.roof_at(*roofs) if roofs else None, cut); a, b = rule_one(numbers["one"], first), rule_corner(numbers["corner"]); word = f"1 {a[0]}, 2 {b[0]}" if same else "NO WORD"; keep(out, dict(head, word=word, why=[a[1], b[1]], numbers=numbers, void=S["void"], words=[dict(line=int(m), feet=L[m]["f"].tolist(), known=L[m]["kn"].tolist(), doubt=np.round(s, 1).tolist(), under=u.tolist(), ground=g.tolist()) for m, (s, u, g) in words.items()]), S, D, past, L)
+    seen = []; numbers, D, past, L, words = judged(S, EV.roof_at(*roofs) if roofs else None, cut, seen.append); a, b = rule_one(numbers["one"], first), rule_corner(numbers["corner"]); word = f"1 {a[0]}, 2 {b[0]}" if same else "NO WORD"; keep(out, dict(head, word=word, why=[a[1], b[1]], numbers=numbers, void=S["void"], words=[dict(line=int(m), feet=L[m]["f"].tolist(), known=L[m]["kn"].tolist(), doubt=np.round(s, 1).tolist(), under=u.tolist(), ground=g.tolist()) for m, (s, u, g) in words.items()]), S, D, past, L)
     say("--------------------------------------------------------------"); lot = "this walk" if stands else "the first lot" if first else "the second lot"; one, c = numbers["one"], numbers["corner"]
     if not same:
         cut(f"THAT RUN'S EDGES DID NOT COME OUT AGAIN{'' if kept else ' (NO KEPT FILE WAS GIVEN)'}: NO WORD IS GIVEN, and what is told above is of another search than the one kept.")
     else:
         cut(f"THE RULE, {lot}: 1, ONE WALK MAY SPEAK: {a[0]}{tail(a)}. {one['new']} ft where 6.84, A and B have no edge, of {one['put']} put down; walls moved {one['moved']:.1f} (out {one['out']}, in {one['inn']}); {one['can']} of {one['stake']} ft at stake could be asked; off other walks' measured lines {show(one['vs'])} on {one['vs_ft']} ft, {one['vs_walls']} walls."); cut(f"THE RULE, {lot}: 2, A CARRIED LINE STOPS AT A CORNER: {b[0]}{tail(b)}. {c['taken']} ft taken, another walk's line by {c['by']} of the {c['put']} past a corner; hidden thirds {c['hid_taken']} of {c['hid']}. The word that counts is the three runs' together (together=); no STOP is acted on before all three are read.")
+    if folder and same:                               # (the photos of the feet still missed: read and drawn, and nothing above is changed by it)
+        import eave_show
+        eave_show.shown(S, D, seen[0], folder, most, cut)
+    elif folder:
+        cut("NO PHOTO IS DRAWN: these are not that run's feet.")
     cut(f"[{time.time() - t0:4.0f} s] done."); return (a[0], b[0]) if same else None
 
 
@@ -735,8 +741,12 @@ def main(a, say=say):
         if three(a[1:], say) is None:
             raise SystemExit(1)
         return None
-    p = argparse.ArgumentParser(prog="eave_missed.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--roofs", nargs=2); p.add_argument("--twin", nargs=2); p.add_argument("--stands"); p.add_argument("--first", action="store_true"); p.add_argument("--jobs", type=int, default=4); p.add_argument("--kept"); o = p.parse_args(a)
-    run(o.out, o.made, o.walk, o.roofs, o.twin, o.stands, o.first, o.jobs, o.kept, say)
+    p = argparse.ArgumentParser(prog="eave_missed.py", description="see the head of this file"); p.add_argument("run", choices=["run"]); p.add_argument("out"); p.add_argument("made"); p.add_argument("--walk", nargs=3, action="append", required=True); p.add_argument("--roofs", nargs=2); p.add_argument("--twin", nargs=2); p.add_argument("--stands"); p.add_argument("--first", action="store_true"); p.add_argument("--jobs", type=int, default=4); p.add_argument("--kept"); p.add_argument("--show"); p.add_argument("--most", type=int, default=0); o = p.parse_args(a); go = lambda *q: run(o.out, o.made, o.walk, o.roofs, o.twin, o.stands, o.first, o.jobs, o.kept, say, *q)  # noqa: E731
+    if o.show:                                       # (a failure then says its class and its lines alone: its words could hold a photo's name)
+        import eave_show
+        1 <= o.most <= eave_show.MOST or p.error(f"--most is 1 to {eave_show.MOST}"); eave_show.quietly(lambda: go(o.show, o.most), say)
+    else:
+        go()
 
 
 if __name__ == "__main__":
