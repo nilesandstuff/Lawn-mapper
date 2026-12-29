@@ -604,7 +604,9 @@ we have to make tweaks to the AR side, that might effect that... So I want it to
 public/lib/walk-ground.js (the core session's): how a walk's ground is set on the lidar's and fused with it. No tool
 fixes or fuses a walk's ground another way. Whether the walks' ground is believed over the lidar's is ONE switch
 (scan/tools/ground-fix.mjs BELIEVED), off as of 2026-12-02 because the walks did not agree with each other on where
-the lidar is wrong (docs/SCAN-PLAN.md 159). Do not tell the owner the lidar's ground is good enough: the goal is the
+the lidar is wrong (docs/SCAN-PLAN.md 159). SINCE 2026-12-08 that switch governs only maps with no passes kept: the
+walks' ground is believed, and live, SQUARE BY SQUARE, where separate passes agree (docs/SCAN-PLAN.md 186; 3,113 of
+8,115 squares on the second lot, 1,036 of 4,747 on the first, 2026-12-28). Do not tell the owner the lidar's ground is good enough: the goal is the
 walks' own.
 
 THE LIDAR IS A LOOSE CHECK ON THE WALK, NEVER A RULE (the owner, 2026-12-02 late, after the core session judged the
