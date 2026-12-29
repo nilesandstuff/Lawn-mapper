@@ -4392,3 +4392,13 @@ It was thought of with the second lot's numbers in hand, so THE SECOND LOT PROVE
 the switch so narrowed B, C and D are the same to the byte as today. Then (4) as written: 6.91's two runs again with it, by their own bars, before any replay is opened. If the first lot's row A fails, nothing goes live.
 AS BUILT (before the first lot was read): walkref.js NEAR_STRETCH, word nearstretch, off; placeOnShape alone says `stretch: true` to shapeFix. Shown on a made-up hillside: a stretch is matched the same by nearheight and nearstretch, any other match is the same as today; TUNE_OLD=nearheight turns both back.
 So row A of nh1 is this mend's own row. Whoever puts a stretch on a shape gets it: the map's update (twin-onref.mjs), the phone at a walk's end (ref-worker.js), and the witness of 6.91.
+#### (8) THE FIRST LOT READ: (7) PASSES, AND THE MEND OF A STRETCH IS LIVE (nh1 52563121401, 2026-12-29; NEAR_STRETCH = true; HARD)
+| first lot, five walks, as it was -> by the ground there | right | in place, height wrong | over 3 ft off | no fix | silent |
+|---|---|---|---|---|---|
+| A. a stretch at a time, 98 | 54 -> 61 | 7 -> 0 | 5 -> 5 | 2 -> 2 | 30 |
+| B. the whole so far, a corner, 50 | 30 -> 31 | 1 -> 0 | 5 -> 5 | 4 -> 4 | 10 |
+| C. the same, no corner, 50 | 31 -> 32 | 0 | 5 -> 5 | 4 -> 3 | 10 |
+Off on the level where both are in place, A: 7.2 / 13.6 -> 6.6 / 12.4 in. D: 0 of 12. Time one part in a hundred more. E: 55 of 98 either way. ROW A HOLDS, so (7) is met. (The mend for the whole walk would have passed here too; it fell on the second lot by one fix and STAYS OFF.)
+WHAT IT CHANGES: stretches put on the earlier walks' shape at their true height, on both lots together 176 -> 208 of 283 right and 18 -> 0 wrong in height. It counts where a new walk is first placed in the nightly update, and in what the phone adds to its reference at a walk's end. It does NOT change the phone's fix while walking.
+COST A WALK: none to speak of (a few ms on the phone).
+OPEN: a stretch held by WRONG corners is let in more often on the sloped lot (E: 151 -> 175 of 185). Only the corners agreeing with each other stand against that. A step of its own if it is ever seen.

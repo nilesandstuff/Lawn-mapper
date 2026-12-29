@@ -323,7 +323,7 @@ function lookups(points3) {
 export const NEAR_HEIGHT = false, NEAR_LEAST = 30;
 /* THE SAME FOR A STRETCH ALONE (word nearstretch; 6.93 (7)): only where refkeep.js placeOnShape puts a walk on the shape a stretch at a time. A whole walk's ground has about
    the yard's own middle and was never wrong in height; a stretch's has not. The way back: false, and a scan deploy. */
-export const NEAR_STRETCH = false;
+export const NEAR_STRETCH = true;
 const nearHeight = (stretch) => { const e = globalThis.process?.env, has = (k, w) => (e?.[k] || '').split(/[, ]+/).includes(w); return !has('TUNE_OLD', 'nearheight') && (NEAR_HEIGHT || has('TUNE_NEW', 'nearheight') || (stretch && !has('TUNE_OLD', 'nearstretch') && (NEAR_STRETCH || has('TUNE_NEW', 'nearstretch')))); };
 const floors = new WeakMap();      // (of a reference's ground, once: a walk is matched to one reference many times)
 /** How far these ground points ([x, y, z] flat, in the reference's frame) must rise to lie on the reference's ground: the middle over the square metres both have; null: fewer than NEAR_LEAST */
