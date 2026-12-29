@@ -3798,7 +3798,7 @@ THE EYE'S HEIGHTS ((4)) ARE FIXED: two read the 30 stretches apart, within 1 ft 
 | 7. new ft within 1 ft of the height by eye | 0 of 11 STOP | 5 of 5 | 6 of 7 | 11 of 23 BETWEEN |
 HARD:
   - THE DEPTH IS THERE AT MORE OF THESE FEET THAN WAS FEARED (71 of 186), and it does not make edges up: none on 108 ft of bare face.
-  - IT IS NO CURE FOR "BUILDING" RUNNING ON OVER THE EDGE: of the 56 ft so named (19) it told 20, and only 8 of these within 1 ft of the eye's height.
+  - IT IS NO CURE FOR "BUILDING" RUNNING ON OVER THE EDGE: of the 56 ft so named (19) it told 16, and only 8 of these within 1 ft of the eye's height.
   - ROW 7, WHERE IT FAILED: a1 3 ft (1.1 ft low), a2 1 ft (1.8 low), a10 4 ft (1.2 to 1.5 low), a5 3 ft: there it told an edge 24 ft up, the higher gable's and not the low roof's, 8 ft off. So one stretch is another roof's edge and three are a foot and a bit low. Without the stretches the eye called poor: 8 of 20.
   - THE FIRST LOT'S NULL gives 4 ft beside the 14 new ones: weaker there than the row for the three says.
   - What stops it at stake: too few photos with a wall under the edge (51 ft) and with a band (28), and 9 ft with no photo with depth.
