@@ -57,4 +57,7 @@ if (cmd === 'put') {
     }
     console.log(`Tuning files read: ${want.length}, ${(bytes / 1e6).toFixed(1)} MB.`);
   }
-} else { console.log('tune-r2: put|get|list'); process.exit(1); }
+} else if (cmd === 'drop') {   // (only the drawn photos of eave_show.py, once they were looked at: nothing else can be taken away here)
+  for (const n of rest) { if (!/^eave-show-[a-z0-9]{1,20}\.tar$/.test(n)) throw new Error('only eave-show-<run>.tar'); await deleteObject(BUCKET, PRE + n); }
+  console.log(`Drawn photos taken away: ${rest.length}.`);
+} else { console.log('tune-r2: put|get|list|drop'); process.exit(1); }

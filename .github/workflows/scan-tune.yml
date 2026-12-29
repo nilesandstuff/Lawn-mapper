@@ -106,7 +106,10 @@ jobs:
           [ -n "$WALKS" ] || echo "WALKS=$FIVE,$REPLAY" >> "$GITHUB_ENV"
       - name: What is kept
         if: ${{ inputs.task == 'list' }}
-        run: node scan/tools/tune-r2.mjs list
+        run: |
+          # (words drop=<run>+<run>: the drawn photos of show= taken out of the bucket once they were looked at)
+          for w in $WORDS; do case "$w" in drop=*) D=(); for n in $(tr '+' ' ' <<< "${w#drop=}"); do D+=("eave-show-$n.tar"); done; node scan/tools/tune-r2.mjs drop "${D[@]}" ;; esac; done
+          node scan/tools/tune-r2.mjs list
       - name: The walks' raw parts, packed
         if: ${{ inputs.task == 'pack' }}
         run: |
