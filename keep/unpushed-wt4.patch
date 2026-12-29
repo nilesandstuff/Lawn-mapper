@@ -11,7 +11,7 @@ index b66e2ff2..a4fdf6e7 100644
  #   match    another matcher than SIFT between two walks' photos, tried on pairs whose answer is known (match_trial.py; docs/TWIN-TUNING.md 6.78; places nothing), one lot a run:
  #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. [arms=aliked+xfeat+disk] [minutes=<n>] [selftest=yes]
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index 9776cfcd..67447911 100644
+index 9776cfcd..22fa3ca0 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -6,11 +6,12 @@ same matcher (photo_ties.py), the same bars, the same check by walks that stand,
@@ -121,7 +121,7 @@ index 9776cfcd..67447911 100644
  
 +# ---------------------------------------------------------------- the word shape: borne out by the shape of the others (the bench alone)
 +
-+SHAPE_S, SHAPE_ALL = 600., 1800.                # s: one walk asked of the shape may take so long, and all of a run so long (beside minutes=: the look's clock does not run then). On real walks 13 to 62 s each, four cores (docs/TWIN-TUNING.md 6.91 (13))
++SHAPE_S, SHAPE_ALL = 600., 1800.                # s: one walk asked of the shape may take so long, and all of a run so long (beside minutes=: the look's clock does not run then); the tool asks nothing new in the last minute, so that what it has is not lost with it. On real walks 13 to 62 s each, four cores (docs/TWIN-TUNING.md 6.91 (13))
 +HERE = os.path.dirname(os.path.abspath(__file__))
 +BREAKS = """const at = (f) => import(new URL(f, process.argv[1])), { trackBreaks } = await at('../lib/hold.js'), { trackRecs } = await at('./twin-onref.mjs'), { codeSum } = await at('./shape-witness.mjs');
 +console.log(JSON.stringify({ breaks: trackBreaks(trackRecs(process.argv[2])), code: codeSum() }));"""
