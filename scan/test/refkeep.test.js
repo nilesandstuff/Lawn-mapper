@@ -282,3 +282,14 @@ console.log('refkeep (every walk counted): ok');
   assert.equal(misMarks([mk('r1', [0, 0], 4), mk('r1', [1.2, 0.9], 300), mk('r1', [2.2, 1.5], 600)]).length, 0, 'a corner sliding as the walk goes is not a mistake');
   console.log('refkeep: the wrong corner tapped ok');
 }
+/* A walk added whole lies at the shape's height, not at its phone's own (docs/TWIN-TUNING.md 6.93 (5)) */
+{ const { updateRef } = await import('../lib/refkeep.js'); let s = 5; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const yard = (up) => { const stand = [], ground = []; for (let i = 0; i < 40; i++) for (let k = 0; k < 30; k++) stand.push([(i % 8) * 3 + 0.01 * k, Math.floor(i / 8) * 3, 0.4 + 0.05 * k - 0.1 * (i % 8) * 3 + up]); for (let i = 0; i < 4000; i++) { const x = rnd() * 24, y = rnd() * 15; ground.push([x, y, -0.1 * x + up]); } return { stand, ground }; };
+  const I = { theta: 0, tx: 0, ty: 0, s: 1 }, one = updateRef(null, yard(0), { C: I, at: 1 }).ref, n = one.stand.length / 3;
+  for (const how of [{ F: I }, { C: I }]) {      // matched to the shape; or by its corners alone
+    const u = updateRef(one, yard(1.3), { ...how, at: 2 }), z = []; for (let i = 2; i < u.ref.ground.length; i += 3) z.push(u.ref.ground[i] + 0.1 * u.ref.ground[i - 2]);
+    assert.ok(Math.max(...z.map(Math.abs)) < 0.15, `one ground, not two 1.3 m apart (${Math.max(...z).toFixed(2)})`); assert.ok(u.ref.stand.length / 3 < 1.1 * n && u.confirmed > 0.9 * n, `its standing things confirm the first walk's (${u.confirmed} of ${n}, ${u.added} added)`);
+  }
+  const off = yard(1.3), far = { stand: off.stand.map((p) => [p[0] + 200, p[1], p[2]]), ground: off.ground.map((p) => [p[0] + 200, p[1], p[2]]) }, u = updateRef(one, far, { F: I, at: 3 }); let top = -9; for (let i = 0; i < u.ref.ground.length; i += 3) if (u.ref.ground[i] > 100) top = Math.max(top, u.ref.ground[i + 2] + 0.1 * (u.ref.ground[i] - 200));
+  assert.ok(Math.abs(top - 1.3) < 0.01, 'no ground in common: as it was walked');
+  console.log('refkeep: a walk added whole takes the shape\'s height ok'); }

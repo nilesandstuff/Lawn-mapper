@@ -323,6 +323,8 @@ function lookups(points3) {
 export const NEAR_HEIGHT = false, NEAR_LEAST = 30;
 const nearHeight = () => { const e = globalThis.process?.env, has = (k) => (e?.[k] || '').split(/[, ]+/).includes('nearheight'); return !has('TUNE_OLD') && (NEAR_HEIGHT || has('TUNE_NEW')); };
 const floors = new WeakMap();      // (of a reference's ground, once: a walk is matched to one reference many times)
+/** How far these ground points ([x, y, z] flat, in the reference's frame) must rise to lie on the reference's ground: the middle over the square metres both have; null: fewer than NEAR_LEAST */
+export function riseOnto(refGround, ground) { const F = floorOf(refGround), d = []; for (let i = 0; i + 2 < ground.length; i += 3) { const z = F.get(`${Math.floor(ground[i])},${Math.floor(ground[i + 1])}`); if (z != null) d.push(z - ground[i + 2]); } return d.length < NEAR_LEAST ? null : median(d); }
 function floorOf(g) {
   let F = floors.get(g); if (F) return F; const by = new Map();
   for (let i = 0; i + 2 < g.length; i += 3) { const k = `${Math.floor(g[i])},${Math.floor(g[i + 1])}`; let l = by.get(k); if (!l) by.set(k, (l = [])); l.push(g[i + 2]); }

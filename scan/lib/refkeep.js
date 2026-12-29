@@ -21,7 +21,7 @@
  *
  * Pure; marks are locate.js L.marks ({ id, ar: [u, v], map: [e, n], odo, by }).
  */
-import { fitRigid, fitSimilar, place, VOX, MAX_SCALE, shapeFix, sameFix, voxel, GATE, STAND_GATE, spokenFor, SPOKEN, ENOUGH, CLEAR } from './walkref.js';
+import { fitRigid, fitSimilar, place, VOX, MAX_SCALE, shapeFix, sameFix, voxel, riseOnto, GATE, STAND_GATE, spokenFor, SPOKEN, ENOUGH, CLEAR } from './walkref.js';
 import { fitAt } from './align.js';
 
 export const AGREE_M = 0.45;       // 1.5 ft: how well the marks of a kept part agree with the map, at the least
@@ -452,6 +452,9 @@ export function updateRef(old, part, { C = null, F = null, w = 1, at = Date.now(
   const toShape = F || (C ? compose(invert(old.P), C) : null);
   if (!toShape) return { ref: null, why: 'this walk has neither a match to the saved shape nor two roof corners that agree' };
   const add = { stand: flat(moved(part.stand, toShape), Infinity), ground: flat(moved(part.ground, toShape), Infinity), at };
+  /* AT THE SHAPE'S HEIGHT (2026-12-29; docs/TWIN-TUNING.md 6.93 (5)). A walk's heights are over where the phone began, so a walk added whole came in as much too high or too low as its phone
+     began higher or lower than the first one's: the whole yard a second time, feet over or under itself. Set by the ground both saw; too little of that, and it is as it was. */
+  const rise = riseOnto(old.ground, add.ground); if (rise) for (const l of [add.stand, add.ground]) for (let i = 2; i < l.length; i += 3) l[i] += rise;
   /* COUNTED (2026-11-25): a walk on the shape confirms, adds, and marks what it looked at and did not see; a walk that
      reached the shape only through P (its corners) confirms and adds, and is no witness of absence. */
   // (run 608) a witness of absence only when its corners agree with the shape's match too: a walk on the shape by its
