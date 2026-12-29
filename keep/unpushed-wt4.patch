@@ -11,7 +11,7 @@ index b66e2ff2..a4fdf6e7 100644
  #   match    another matcher than SIFT between two walks' photos, tried on pairs whose answer is known (match_trial.py; docs/TWIN-TUNING.md 6.78; places nothing), one lot a run:
  #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. [arms=aliked+xfeat+disk] [minutes=<n>] [selftest=yes]
 diff --git a/scan/tools/photo_place.py b/scan/tools/photo_place.py
-index 9776cfcd..6b3f5fd5 100644
+index 9776cfcd..67447911 100644
 --- a/scan/tools/photo_place.py
 +++ b/scan/tools/photo_place.py
 @@ -6,11 +6,12 @@ same matcher (photo_ties.py), the same bars, the same check by walks that stand,
@@ -202,7 +202,7 @@ index 9776cfcd..6b3f5fd5 100644
 +            raise RuntimeError("nothing of it was set aside")
 +        if s.replays(x) and s.replays(x) in s.laid:
 +            raise RuntimeError("the capture it is a replay of is among the walks that vouch")
-+        ref = s.reference(x, until); to = os.path.join(os.path.dirname(f), "said.json"); s.run(until, "--max-old-space-size=4000", os.path.join(HERE, "shape-witness.mjs"), "ask", to, ref, s.raw(x), f, "--told", "--until", f"{until - 10:.0f}", "--cores", str(os.cpu_count() or 1))
++        ref = s.reference(x, until); to = os.path.join(os.path.dirname(f), "said.json"); s.run(until, "--max-old-space-size=4000", os.path.join(HERE, "shape-witness.mjs"), "ask", to, ref, s.raw(x), f, "--told", "--until", f"{until - 60:.0f}", "--cores", str(os.cpu_count() or 1))
 +        from pathlib import Path
 +        J = json.loads(s.run(until, "--input-type=module", "-e", BREAKS, Path(HERE, "photo_place.py").as_uri(), s.raw(x))); r = json.load(open(to)); r["code"] = J["code"]; return r, J["breaks"]
 +
@@ -234,7 +234,7 @@ index 9776cfcd..6b3f5fd5 100644
 +            k = [part(j) for j in at if at[j] == p]; main[p] = max(set(k), key=k.count)
 +        stay = {j for j, p in at.items() if part(j) in good and main[p] in good}; feet = {w: sum(q["ft"] for q in L if q["word"] == w) for w in ("kept", "too thin")}; all_ = sum(q["ft"] for q in L)
 +        s.kept = dict(share=round(r["share"], 3), next=None if r.get("next") is None else round(r["next"], 3), creptFt=round(r["creptFt"], 1), feet=round(all_), kept=round(feet["kept"])); s.why = "the others' shape bears it out"
-+        s.say(f"    SHAPE, {x}, {arm}: LET THROUGH. STRETCH BY STRETCH: " + "; ".join(f"{i + 1}: {q['ft']:.0f} ft, {num(q['share'])} of {q['n']} squares, moved {num(q['creptFt'], '{:.1f}', 1.)} ft: {q['word'].upper()}" for i, q in enumerate(L)) + f". OF {all_:.0f} FT WITH A PLACE {feet['kept']:.0f} KEEP IT, {max(0., all_ - feet['kept'] - feet['too thin']):.0f} are refused and {feet['too thin']:.0f} too thin to be told: those have none.")
++        s.say(f"    SHAPE, {x}, {arm}: LET THROUGH. OF {all_:.0f} FT WITH A PLACE {feet['kept']:.0f} KEEP IT, {max(0., all_ - feet['kept'] - feet['too thin']):.0f} are refused and {feet['too thin']:.0f} too thin to be told: those have none. STRETCH BY STRETCH: " + "; ".join(f"{i + 1}: {q['ft']:.0f} ft, {num(q['share'])} of {q['n']} squares, moved {num(q['creptFt'], '{:.1f}', 1.)} ft: {q['word'].upper()}" for i, q in enumerate(L)) + ".")
 +        return stay
 +
 +    def end(s):
@@ -434,7 +434,7 @@ index 9776cfcd..6b3f5fd5 100644
          beside(a[1], a[2], a[3:]); return 0
      print(__doc__); return 1
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 941c87c8..af269f55 100755
+index 941c87c8..d42430ab 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -83,7 +83,7 @@
@@ -496,16 +496,19 @@ index 941c87c8..af269f55 100755
    "${RUNNER[@]}" python -I scan/tools/photo_place.py later plan-was later-work "${ARGS[@]}" ${ASK:+--ask "$ASK"} --minutes "$MIN" --bars "$BARS" 2>&1 | "${OUT[@]}"; C="${PIPESTATUS[0]}"; [ "$C" = 0 ] || echo "VOID: THE BENCH DID NOT FINISH (what is above stands for the walks it names)."
    rm -rf later-work/trails; tar -cf "later-$RUN.tar" later-work; node scan/tools/tune-r2.mjs put "later-$RUN.tar"; exit "$C"
  fi
-@@ -274,7 +283,7 @@ if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos plac
+@@ -274,7 +283,10 @@ if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos plac
    # the lot as the graph lays it: what a pack says of a walk's place is taken away first, so that a walk the graph did not lay vouches for nothing
    DS=(); for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null && ls got-raw/raw-$W.tar.* > /dev/null 2>&1 || { echo "VOID: walk $W could not be had: nothing run."; exit 1; }; cat got-raw/raw-$W.tar.* | tar -xf - || exit 1; rm -rf got-raw "raw-$W/onref.json"; DS+=("raw-$W"); done
    bash scan/tools/tune-graph-in.sh "$GR" . || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }
 -  K=""; for W in ${ASK//,/ }; do if [ -s "raw-$W/onref.json" ]; then K="$K,$W"; elif [ -n "$ALL" ]; then echo "  $W: the graph $GR did not lay it: not asked."; else echo "VOID: the graph $GR did not lay $W: nothing run."; exit 1; fi; done; ASK="${K#,}"; [ -n "$ASK" ] || { echo "VOID: none to ask."; exit 1; }
-+  K=""; for W in ${ASK//,/ }; do if [ -s "raw-$W/onref.json" ]; then K="$K,$W"; elif [ -n "$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("replayOf") or "")' "raw-$W/meta.json" 2> /dev/null)" ]; then K="$K,$W"; echo "  $W: a replay, which the graph $GR did not lay: asked of the shape of all it did lay."; elif [ -n "$ALL" ]; then echo "  $W: the graph $GR did not lay it: not asked."; else echo "VOID: the graph $GR did not lay $W: nothing run."; exit 1; fi; done; ASK="${K#,}"; [ -n "$ASK" ] || { echo "VOID: none to ask."; exit 1; }
++  # (a replay the graph did not lay is asked of the shape of all it did lay; but not where its own capture, or another replay of that, is among those: the same walk would vouch for itself)
++  of_() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("replayOf") or "")' "raw-$1/meta.json" 2> /dev/null; }
++  K=""; for W in ${ASK//,/ }; do R=""; SAME=""; [ -s "raw-$W/onref.json" ] || R=$(of_ "$W"); [ -z "$R" ] || for V in ${WALKS//,/ }; do if [ -s "raw-$V/onref.json" ] && { [ "$V" = "$R" ] || [ "$(of_ "$V")" = "$R" ]; }; then SAME="$V"; fi; done
++    if [ -s "raw-$W/onref.json" ]; then K="$K,$W"; elif [ -n "$R" ] && [ -z "$SAME" ]; then K="$K,$W"; echo "  $W: a replay, which the graph $GR did not lay: asked of the shape of all it did lay."; elif [ -n "$ALL" ]; then echo "  $W: ${SAME:+the same walk as $SAME, a replay of it or of what it replays, and }the graph $GR did not lay it: not asked."; elif [ -n "$SAME" ]; then echo "VOID: $W is a replay, and the graph $GR laid $SAME, the same walk: it would vouch for itself: nothing run."; exit 1; else echo "VOID: the graph $GR did not lay $W: nothing run."; exit 1; fi; done; ASK="${K#,}"; [ -n "$ASK" ] || { echo "VOID: none to ask."; exit 1; }
    node --max-old-space-size=6000 scan/tools/reference-laid.mjs refs left-refs "${DS[@]}" 2>&1 | cut -c1-300; [ "${PIPESTATUS[0]}" = 0 ] || exit 1
    for W in ${ASK//,/ }; do [ -s "left-refs/ref-$W.bin" ] || { echo "VOID: no shape of the others for $W: nothing run."; exit 1; }; done
    if [ -n "$FAR" ]; then node --max-old-space-size=6000 scan/tools/shape-witness.mjs whole whole.bin "${DS[@]}" || exit 1; mkdir far
-@@ -330,6 +339,7 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
+@@ -330,6 +342,7 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
    for w in "$@"; do case "$w" in keepback=[0-3]) export KEEP_BACK="${w#*=}" ;; new=*) export TUNE_NEW="${w#*=}"; TUNE_NEW="${TUNE_NEW//+/ }" ;; plans=*) FROM="${w#*=}"; node scan/tools/tune-r2.mjs get got "plans-$FROM.tar" > /dev/null || exit 1; tar -xf "got/plans-$FROM.tar" ;; was=*) WAS="${w#*=}" ;; lose=*) LOSE="${w#*=}" ;; wide=*) WIDE="${w#*=}" ;; start=live) BEGIN=live ;; start=*) echo "start=live"; exit 1 ;; small=*) TINY="${w#*=}"; [[ "$TINY" =~ ^[0-9]{13}([+][0-9]{13})*$ ]] || { echo "small=<replay>[+<replay>]"; exit 1; } ;; esac; done      # (each walk starting where that run's plan-sized has it)
    # (xfeat is the bench's alone, task later, until it is judged: a laying under its name would be SIFT's, and be read as the matcher's)
    if [[ " ${TUNE_NEW:-} " =~ [,\ ]xfeat[,\ ] ]]; then echo "lay: the laying does not know the word xfeat yet (task later alone does): it would run with SIFT alone under that name: nothing run"; exit 1; fi
