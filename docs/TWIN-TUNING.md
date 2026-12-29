@@ -4170,6 +4170,25 @@ TOLD BESIDE, in no word (br3a 52527795600, br3b 52529309067, br3c 52530571310, t
 SO, BY (5): the arm SHAPE is asked of the two replays, and nowhere else. Built next as (8) 6 has it. Nothing goes into the live update on this.
 COST AS MEASURED: 13 to 62 s for the asking of one walk on the free runner's four cores; the rest of the two runs' 39 minutes went to the nulls. Under a cent a new walk.
 
+#### (14) THE ARM SHAPE, BUILT (2026-12-29, before a replay is opened; bench only)
+`new=bends+shape` in `later` (photo_place.py class Shape; tune-measure.sh). Without the word the made-up outputs are the same to the byte. The live update does not know it, and `lay` refuses it. No number of (3) moved, and no code br1 and br2 ran on changed. It is asked at the first guard alone, after the ties are found, so both arms look the same way. Readings the text left open, chosen before any real run:
+1. What the shape is asked by (points, track, when the start ends, held out) is set aside BEFORE the corners are hidden. Made after that, the others' shape is not the one `bears` makes.
+2. The walks the graph laid vouch: no replay, none held out, never the walk asked. A walk of another lot is asked of the whole shape. Nothing let through stands for a later walk.
+3. NO ANSWER (the tool failed, no node, no time) refuses the walk and is NOT TOLD for the judge. The witness's own NOT TOLD is a refusal.
+4. Only the stretches the witness keeps have a place. If they hold under the look's own 20% of the walking, the walk has none.
+5. bends beside it, SIFT alone.
+6. A trail 30 to 66 ft or 20 to 40 degrees off meets the first guard too, and so is asked; the log says how far off.
+7. 600 s a walk; none begun once a run has spent 1,800 s. Not counted in minutes=.
+8. A walk the look gives no place is not asked, for there is nothing to ask of. So "refused" of another lot's walk may be the look's word and not the witness's: the line SHAPE, IN ALL tells them apart.
+
+`bears` now takes a replay the graph did not lay, so that the line of moves and turns in (7) can be had. It refuses one whose capture, or another replay of it, the graph laid: that walk would vouch for itself (found by the check, mended before any run).
+
+MADE-UP YARDS. The word and `bears` gave the same squares (312 of 460, 68%). The walk 10 ft off, one stretch 20, 10 or 6 ft off, and another lot's walk: all refused. NOT TESTED: snow against bare ground, a walk of 20 minutes.
+
+TESTED BEFORE IT WAS KEPT (2026-12-29): photo_place.py --selftest whole, on 3.12, after the check's mends; `--selftest shape` on 3.11 and 3.12; npm test. And walk_graph.py --selftest on 3.11, the live update's Python, owed since the replay reader.
+
+STILL OPEN, FOR WHOEVER READS A RUN OF IT: a walk that got NO ANSWER reads in the judge as "it was not looked for" (the true reason is in the log of `later`); "LET THROUGH" can be followed by REFUSED where the stretches kept are under 20% of the walking (the next line says so); compare the two arms' void lists before their placings; and minutes=270 with the word can come near the job's 340 minutes: if it is lowered, it is lowered in both arms.
+
 ### 6.92 The two December captures replayed as walks: does the replay hold, and what do two more walks add to the roof edges (written 2026-12-29 BEFORE EITHER IS REPLAYED; no tool of it is built, nothing live reads it)
 
 WHY. The missed roof edges have been asked of the same walks four times (6.80, 6.82, 6.85, 6.88) and 6.89 was the fifth. No more edge finders on the old walks. What is wanting is a walk nobody has read. Two lie ready: the full-resolution captures made for the twin, 1797627607573 (2026-12-18, 20.0 min; "capture 1") and 1797887116146 (2026-12-21, 24.1 min; "capture 2"). HARD: both recordings are in the private bucket (5,405 and 6,505 MB); both walks hold 0 photos and no points; nobody has replayed them. Played back on the phone, the app makes of each what it makes of any walk: pictures, raw depth, names, points, a path. Nobody walks. Neither had corners marked, so they are the owner's wish of 2026-12-25 too ("I've marked a lot of corners more often than I believe will be normal").

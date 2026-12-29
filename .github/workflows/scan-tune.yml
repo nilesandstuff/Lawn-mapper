@@ -28,6 +28,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #            new=notie: why a spot has no photo tie (lines NO TIE; a short run by itself), or new=bends+notie
 #            new=xfeat, or new=bends+xfeat: a light matcher beside SIFT where a place has been named (docs/TWIN-TUNING.md 6.79)
 #            new=bends+trueother, with the others by +: a right tie far out on a long lot no longer counts as another place (the bent way alone takes what that frees), and why a stretch put down is not kept (docs/TWIN-TUNING.md 6.81; lay takes it beside bytrail or photoplace)
+#            new=bends+shape: a walk refused because no trail bears it out is asked of the others' shape, and let through where that bears it out (docs/TWIN-TUNING.md 6.91 (8) 6; the arm SHAPE of 6.92 (4) 2; new=bends is the arm PLAIN)
 #               (small=<replay>[+<replay>]: walks in no pack, their pictures as `names` made them small and their own depth, 6.92 (2) 5)
 #   match    another matcher than SIFT between two walks' photos, tried on pairs whose answer is known (match_trial.py; docs/TWIN-TUNING.md 6.78; places nothing), one lot a run:
 #            words graph=<control lay run> other=<another lot's pack>:<walk>+<walk>.. [arms=aliked+xfeat+disk] [minutes=<n>] [selftest=yes]
