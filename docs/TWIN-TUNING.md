@@ -3936,3 +3936,26 @@ ODDS, a guess: one in four that the print goes; then one in three for a mend on 
 - Row 5: one photo of 8 cells is enough for the left-out walk's word; each foot counts once; its rival is the asked line moved by the middle of the OTHER walls; its word is the worse of both lots. On the first lot held lines may be fences and decks.
 - A row NOT TOLD on the five does not stop a GO; on the six or the first lot it does.
 - A foot's false solid is given to the walks or the shape before a plane or the filling. "Wall cells within 4 ft" is 4 ft along and 4 ft across.
+
+#### (11) THE RUNS: STOP, BY ROWS 1 AND 2. CLOSED (2026-12-29; makes 52483278639 and 52485016915, score 52483278503, prints 52486917780, 52487255351, 52487532040, the word 52487879208)
+HARD:
+| | six walks | five walks | first lot |
+|---|---|---|---|
+| 1. false solid at feet where a face is told (25% asked, under 15 stops) | 4% of 226 sq ft: STOP | 3% of 190: STOP | - |
+| 2. feet told; faces (60 and 6; under 30 ft stops) | 9 ft, 2: STOP | 11 ft, 2: STOP | - |
+| 3. the face off the twin's, in: middle; 80% (4; 9) | 2.6; 4.3: GO | 3.4; 4.1: GO | - |
+| 4. against one number for all | NOT TOLD | NOT TOLD | - |
+| 5. each walk left out | NOT TOLD (0 ft) | NOT TOLD (3 ft) | NOT TOLD (12 ft, 65%) |
+- THE MAPS CAME OUT AS THE KEPT ONES, square for square; the ways add up to the whole; the check from lines 1 ft out holds (0.3, 0.5 and 0.8 in), on 4, 8 and 10 ft only.
+- WHY SO FEW FEET. Of 214 ft (six walks): no raw look at it 59; under 4 photos or 3 spells 98; over 6 in of doubt 21; the rest 27. So at 157 ft, 73%, the walks did not look near enough or often enough.
+- With what was counted apart let in: 12% and 8%. Still STOP.
+- WHAT MADE THE FALSE SOLID, six walks and five, share of it:
+| the walks' own cells alone | the lidar's shape alone, wall cells within 4 ft | the same, none within 4 ft | both | a plane | filled | anything else |
+|---|---|---|---|---|---|---|
+| 24%, 25% | 31%, 34% | 0%, 1% | 9%, 5% | 3%, 5% | 16%, 17% | 17%, 14% |
+- (1)'s guess, "the filling is the least likely", was wrong as said: it is a sixth of it. Its other guess holds: the lidar's shape is the largest single way, and no way is most of it.
+- The sixth walk ADDED false solid at these walls: 0.89 to 1.06 sq ft a foot, some of each of four ways.
+WHAT IT SAYS: where the depth tells a face it is good (3 in, but on two faces), and it tells one almost nowhere. No mend is written. The walls stay as they are.
+WHAT IT DOES NOT SAY: that a wall's own word beats one number for all. Rows 4 and 5 were never told.
+BY (5): the next walk is asked for it: each wall passed at 6 to 12 ft, twice, some minutes apart. The two capture replays may tell some of it; walls_why.py stays, unchanged, to be asked again when they or a new walk are in.
+NOT KNOWN: what "anything else" is; why the shape's line stands out where wall cells are near.
