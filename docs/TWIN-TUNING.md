@@ -4158,8 +4158,8 @@ FOR docs/LIDAR-GATES.md, row 1, a line 1d: "a walk the photos place and no trail
 | c. one stretch alone moved | 0 of 120, 117 told (6 allowed) |
 | another lot's walk at its best place | 0 of 14 whole, 0 of 62 pieces |
 WHAT IS TO BE SAID BESIDE IT:
-  - THE HARDER STRETCH RULE COST 278 FT AND WAS NOT WHAT HELD ROW c. 1795728472189's second stretch reads 37% where its photos have it, on a walk whose three corners lie 0.8 to 2.6 ft off: a right place refused. Of the 120 stretches moved the 42% alone would have let 6 by (all of 1795556910374, 4 at 10 ft and 2 at 20); the 3 ft refused those. How many 30% would have let by was not counted.
-  - 42% ALONE DOES NOT HOLD, as was known: 6 of the 40 walks moved 10 ft reach it and 4 of the 10 turned 10 degrees (3 of them at 49 to 51%). The 3 ft holds them: with no other place asked, 0 of the 140 pass. So the lead over other places was never needed here.
+  - THE HARDER STRETCH RULE COST 278 FT AND WAS NOT WHAT HELD ROW c. 1795728472189's second stretch reads 37% where its photos have it, on a walk whose three corners lie 0.8 to 2.6 ft off (which stretch they lie in is not printed): most likely a right place refused. Of the 120 stretches moved the 42% alone would have let 6 by (all of 1795556910374, 4 at 10 ft and 2 at 20); the 3 ft refused those. How many 30% would have let by was not counted.
+  - 42% ALONE DOES NOT HOLD, as was known: 5 of the 40 walks moved 10 ft reach it and 4 of the 10 turned 10 degrees (3 of them at 49 to 51%). The 3 ft holds them: with no other place asked, 0 of the 140 pass. So the lead over other places was never needed here.
   - THE LEAD IS THIN ON TWO: 10 points on 1795556910374, 13 on N's piece, where 6 are asked.
   - WHAT IT CAN NOT SEE: moved 3 ft, 11 of 40 are borne out; moved 6 ft, 0 of 40. It tells a wrong place, not a placing 3 ft out.
   - The fear of row c ((12) 13) did not come true: the third stretch of 1795556910374, which read 30% where its corners have it, reads 49% where its photos do, its second 56%. The two placings are not the same place to the foot, and the bent one is the better fit to the others' shape.
