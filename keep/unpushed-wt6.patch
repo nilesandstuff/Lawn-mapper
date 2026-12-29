@@ -1,0 +1,136 @@
+diff --git a/scan/lib/walkref.js b/scan/lib/walkref.js
+index 8f66b040..f7a49091 100644
+--- a/scan/lib/walkref.js
++++ b/scan/lib/walkref.js
+@@ -315,6 +315,19 @@ function lookups(points3) {
+ }
+ 
+ /* ------------------------------------------------------------- the fix */
++/* THE HEIGHT A PLACE IS TRIED AT (word nearheight, 2026-12-29; docs/TWIN-TUNING.md 6.93). A match is looked for on the level and then made good in 3D from a
++   first height: the middle of ALL the reference's ground less the middle of the walk's. On a lot that slopes that is wrong by as much as the ground under this
++   stretch lies over or under the yard's middle, and the refining sees 5 ft at most: real stretches stood in the right place 3 to 8 ft too high or too low.
++   true: the first height is the reference's own ground where this place puts the walk's, square metre by square metre (NEAR_LEAST of the walk's ground points
++   on ground the reference has; fewer, and it is as before). The way back: false, and a scan deploy. */
++export const NEAR_HEIGHT = false, NEAR_LEAST = 30;
++const nearHeight = () => { const e = globalThis.process?.env, has = (k) => (e?.[k] || '').split(/[, ]+/).includes('nearheight'); return !has('TUNE_OLD') && (NEAR_HEIGHT || has('TUNE_NEW')); };
++const floors = new WeakMap();      // (of a reference's ground, once: a walk is matched to one reference many times)
++function floorOf(g) {
++  let F = floors.get(g); if (F) return F; const by = new Map();
++  for (let i = 0; i + 2 < g.length; i += 3) { const k = `${Math.floor(g[i])},${Math.floor(g[i + 1])}`; let l = by.get(k); if (!l) by.set(k, (l = [])); l.push(g[i + 2]); }
++  F = new Map(); for (const [k, l] of by) F.set(k, median(l)); floors.set(g, F); return F;
++}
+ /* A CORNER THAT IS WRONG MUST NOT HIDE THE YARD (2026-12-25; docs/LIDAR-GATES.md row 19). With a marked corner as the pin the search is only a circle round
+    the lidar's place for it: a corner marked 20 ft off, or one the lidar has wrong, and the walk was "nowhere on the earlier walk" for good. true: when the
+    circle gives no fix, one more look without the corner, by the whole yard, at the gates of a walk with no corner AND spoken for where both looked
+@@ -470,9 +483,11 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
+     });
+     return { all: n / all.length, stand: ns ? nst / ns : 0 };
+   };
++  // (nearheight: where this place puts the walk's ground, how far the reference's lies over it)
++  const some = nearHeight() ? thinTo(ground, 2500) : null, startOf = (T) => { if (!some) return tz0; const F = floorOf(ref.ground), d = []; for (const p of some) { const [e, nn] = place(T, p[0], p[1]), z = F.get(`${Math.floor(e)},${Math.floor(nn)}`); if (z != null) d.push(z - p[2]); } return d.length < NEAR_LEAST ? tz0 : median(d); };
+   const results = [];
+   for (const k of picked) {
+-    let T = { theta: k.th, tx: k.tx, ty: k.ty, s: 1 }, tz = tz0;
++    let T = { theta: k.th, tx: k.tx, ty: k.ty, s: 1 }, tz = startOf(T);
+     for (const d of [1.5, 1.5, 0.8, 0.8, 0.5, 0.5, 0.4, 0.3, 0.3]) {
+       const a = [], b = [], dz = [], h = H(d);
+       for (const p of src) {
+diff --git a/scan/tools/near-height.mjs b/scan/tools/near-height.mjs
+new file mode 100644
+index 00000000..19845c24
+--- /dev/null
++++ b/scan/tools/near-height.mjs
+@@ -0,0 +1,93 @@
++/**
++ * THE HEIGHT A PLACE IS TRIED AT, AS IT WAS AND BY THE GROUND THERE: which finds the walks where they lie? (core session, 2026-12-29; the rule, written before any run:
++ * docs/TWIN-TUNING.md 6.93; the switch: scan/lib/walkref.js NEAR_HEIGHT, word nearheight.) READ ONLY: nothing is placed or kept.
++ *
++ *   node scan/tools/near-height.mjs <out.json> <raw-<walk> folder, each with the graph's onref.json>... [--far <raw folder of another lot's walk>...]      | --selftest | --read <out.json> <out.json>
++ *
++ * Each laid walk is taken out and matched to the shape of the OTHERS, both ways:
++ *   A. a stretch at a time, held by its corners (refkeep.js placeOnShape as the map's update calls it);      B. the whole walk so far, at every tenth of it, held by its last corner
++ *      as the phone does;      C. the same with no corner at all;      D. walks of ANOTHER lot, whole and at each quarter, no corner: any fix given is a wrong one.
++ * RIGHT: within 3 ft on the level AND 1.5 ft in height of where the graph has it. Judged only where the graph says how sure it is (a part it left where it was judges nothing).
++ * Walk ids, counts, feet, inches and seconds only.
++ */
++import { readFileSync, writeFileSync } from 'node:fs';
++import { pathToFileURL } from 'node:url';
++import { place, shapeFix } from '../lib/walkref.js';
++import { placeOnShape } from '../lib/refkeep.js';
++import { nearestOf } from './twin-onref.mjs';
++import { laidWalk, refOfLaid } from './reference-laid.mjs';
++import { pointsOf } from './shape-witness.mjs';
++
++const IN = 39.37, FLAT_M = 0.914, HIGH_M = 0.457, WAYS = ['as it was', 'by the ground there'], md = (v) => (v.length ? [...v].sort((a, b) => a - b)[v.length >> 1] : null), cutAt = (v, q) => (v.length ? [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(q * v.length))] : null);
++const by = (way, f) => { const was = process.env.TUNE_NEW; process.env.TUNE_NEW = way ? 'nearheight' : ''; try { return f(); } finally { if (was == null) delete process.env.TUNE_NEW; else process.env.TUNE_NEW = was; } };
++/** How far a fit has the middle of these points from where the graph has it: { flat, high } in m, or null where the graph does not say */
++export function offOf(part, T, tz, G) {
++  const l = part.stand.length ? part.stand : part.ground; if (!l.length || !T) return null; const m = [md(l.map((p) => p[0])), md(l.map((p) => p[1])), md(l.map((p) => p[2]))], g = G(md(l.map((p) => p[3] || 0))); if (!g || g.loose) return null;
++  const a = place(T, m[0], m[1]), b = place(g, m[0], m[1]); return { flat: Math.hypot(a[0] - b[0], a[1] - b[1]), high: m[2] + tz - (m[2] * (g.s ?? 1) + (g.up ?? 0)) };
++}
++const word = (o) => (!o ? 'unsaid' : o.flat > FLAT_M ? 'elsewhere' : Math.abs(o.high) > HIGH_M ? 'height' : 'right');
++/** One walk against the others' shape, both ways -> { A, B, C: [[{ word, flat, high } or null: no fix], the other way] , ms } */
++export function ask(w, ref) {
++  const G = nearestOf(w.windows, null), out = { A: [[], []], B: [[], []], C: [[], []], ms: [0, 0] }, end = Math.max(...w.pts.stand.map((p) => p[3] || 0), 0);
++  const say = (part, f) => { const o = f?.ok ? offOf(part, f.T, f.tz || 0, G) : null; return { word: f?.ok ? word(o) : 'none', ...(o ? { flat: o.flat, high: o.high } : {}) }; };
++  for (const way of [0, 1]) by(way, () => {
++    const t0 = Date.now(), res = placeOnShape(ref, w.pts, w.marks, []); for (const x of res.windows) out.A[way].push(say(x.part, x.T ? { ok: true, T: x.T, tz: x.f.tz } : null));
++    for (let i = 1; i <= 10; i++) {
++      const upto = (l) => { const v = l.filter((p) => (p[3] || 0) <= (i / 10) * end), k = Math.max(1, Math.ceil(v.length / 40000)); return v.filter((_, j) => j % k === 0); }, S = upto(w.pts.stand), Q = upto(w.pts.ground), last = { stand: S.filter((p) => p[3] > (i / 10) * end - 30), ground: Q.filter((p) => p[3] > (i / 10) * end - 30) };
++      const m = w.marks.filter((x) => x.kind === 'ref' && x.ar && x.map && x.odo <= (i / 10) * end).at(-1), fix = (o) => { try { return shapeFix(ref, { stand: S, ground: Q }, o); } catch { return null; } };
++      if (m) out.B[way].push(say(last, fix({ prior: { pin: { ar: m.ar, map: m.map }, searchM: 1.5 } }))); out.C[way].push(say(last, fix({})));
++    }
++    out.ms[way] = Date.now() - t0;
++  });
++  return out;
++}
++export function askFar(pts, ref) {
++  const end = Math.max(...pts.stand.map((p) => p[3] || 0), 0), n = [0, 0]; let of = 0;
++  for (const i of [1, 2, 3, 4]) { const f = (l) => l.filter((p) => (p[3] || 0) <= (i / 4) * end), P = { stand: f(pts.stand), ground: f(pts.ground) }; of++; for (const way of [0, 1]) if (by(way, () => shapeFix(ref, P, {})).ok) n[way]++; } return { of, n };
++}
++const tally = (l) => { const n = { right: 0, height: 0, elsewhere: 0, unsaid: 0, none: 0 }; for (const x of l) n[x.word]++; return n; };
++const NAMES = { A: 'A. A STRETCH AT A TIME, held by its corners', B: 'B. THE WHOLE WALK SO FAR, held by its last corner', C: 'C. THE WHOLE WALK SO FAR, no corner' };
++/** Of a lot: { walks: { id: ask's }, far: { id: askFar's } } -> the lines and what the rule reads */
++export function table(R) {
++  const L = [], sum = {}, all = Object.values(R.walks);
++  for (const k of ['A', 'B', 'C']) {
++    const T = [0, 1].map((w) => tally(all.flatMap((o) => o[k][w]))), both = all.flatMap((o) => o[k][0].map((x, i) => [x, o[k][1][i]]).filter(([x, y]) => x.flat != null && y.flat != null && x.word !== 'elsewhere' && y.word !== 'elsewhere')), f = [0, 1].map((w) => [0.5, 0.8].map((q) => cutAt(both.map((x) => x[w].flat * IN), q)));
++    sum[k] = { ...Object.fromEntries(['right', 'height', 'elsewhere', 'unsaid', 'none'].map((n) => [n, T.map((t) => t[n])])), wrong: T.map((t) => t.height + t.elsewhere), flatIn: f, both: both.length };
++    L.push(`${NAMES[k]} (${T[0].right + T[0].height + T[0].elsewhere + T[0].unsaid + T[0].none} asked):`); for (const w of [0, 1]) L.push(`    ${WAYS[w]}: ${T[w].right} RIGHT; ${T[w].height} in place and wrong in HEIGHT; ${T[w].elsewhere} over 3 ft off; ${T[w].none} no fix; ${T[w].unsaid} where the graph does not say.${both.length ? ` Of the ${both.length} both have in place, ${f[w].map((v) => v.toFixed(1)).join(' / ')} in off on the level (50 / 80%).` : ''}`);
++  }
++  const F = Object.values(R.far || {}), far = [0, 1].map((w) => F.reduce((a, x) => a + x.n[w], 0)), of = F.reduce((a, x) => a + x.of, 0), ms = [0, 1].map((w) => all.reduce((a, x) => a + x.ms[w], 0)); sum.far = { of, n: far }; sum.ms = ms;
++  L.push(`D. WALKS OF ANOTHER LOT, no corner: a fix given ${far[0]} of ${of} times as it was, ${far[1]} by the ground there.`, `TIME: ${(ms[0] / 1000).toFixed(0)} s as it was, ${(ms[1] / 1000).toFixed(0)} s by the ground there.`); return { lines: L, sum };
++}
++/** THE RULE of 6.93, of the two lots' sums (sloped: the second lot's) */
++export function ruled(sloped, other) {
++  const why = [], no = (c, s) => { if (c) why.push(s); }, name = [[sloped, 'second lot'], [other, 'first lot']];
++  for (const [s, n] of name) {
++    for (const k of ['A', 'B', 'C']) { no(s[k].right[1] < s[k].right[0], `${n}, ${k}: fewer right (${s[k].right.join(' -> ')})`); no(s[k].wrong[1] > s[k].wrong[0], `${n}, ${k}: more wrong (${s[k].wrong.join(' -> ')})`); if (s[k].both) { const [a, b] = s[k].flatIn; no(b[0] > a[0] + 0.5 || b[1] > a[1] + 1, `${n}, ${k}: farther off on the level (${a.map((v) => v.toFixed(1)).join(' / ')} -> ${b.map((v) => v.toFixed(1)).join(' / ')} in)`); } }
++    no(!s.far.of, `${n}: no walk of another lot was asked`); no(s.far.n[1] > s.far.n[0], `${n}: more fixes given to another lot's walks (${s.far.n.join(' -> ')})`); no(s.ms[1] > 1.1 * s.ms[0], `${n}: over a tenth more time`);
++  }
++  const A = sloped.A, asked = ['right', 'height', 'elsewhere', 'none'].reduce((a, k) => a + A[k][0], 0); no(A.right[1] - A.right[0] < 0.05 * asked, `second lot, A: ${A.right.join(' -> ')} right of ${asked}: under one in twenty more`);
++  return { go: !why.length, why };
++}
++function selftest() {
++  let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647), T = (c, m) => { if (!c) { console.log(`FAILED: ${m}`); process.exit(1); } };
++  // a hillside 80 m long falling 12 m, posts and hedges on it; the walk goes from its top to its foot. Its own heights are 3 m less, and it lies turned and shifted
++  const hill = (x) => -0.15 * x, things = []; for (let i = 0; i < 70; i++) things.push([rnd() * 80, rnd() * 24, 0.4 + rnd() * 2.2, 0.3 + rnd() * 1.4]);
++  const yard = (n) => { const st = [], g = []; for (const [x, y, h, w] of things) for (let k = 0; k < n; k++) { const a = x + rnd() * w, b = y + rnd() * 0.5; st.push([a, b, hill(a) + 0.3 + rnd() * h]); } for (let i = 0; i < 26000; i++) { const x = rnd() * 82, y = rnd() * 26; g.push([x, y, hill(x) + rnd() * 0.05]); } return { st, g }; };
++  const A = yard(120), c = Math.cos(0.4), z = Math.sin(0.4), own = (p) => { const [e, n] = [p[0] - 7, p[1] + 4]; return [c * e + z * n, -z * e + c * n, p[2] - 3, Math.max(0, p[0])]; }, B = yard(110), w = { pts: { stand: B.st.map(own), ground: B.g.map(own) }, marks: [], windows: [] };
++  for (let o = 5; o < 90; o += 5) w.windows.push({ c: o, sd: 0.02, up: 3, M: { theta: 0.4, tx: 7, ty: -4, s: 1 } });
++  const flat = (l) => Float32Array.from(l.flat()), ref = { stand: flat(A.st), ground: flat(A.g), at: 1, P: { theta: 0, tx: 0, ty: 0 }, phone: null }; w.marks = [[6, 3], [70, 20]].map(([x, y], i) => ({ id: i, kind: 'ref', ar: own([x, y, 0]).slice(0, 2), map: [x, y], odo: x }));
++  const r = ask(w, ref), t = table({ walks: { one: r }, far: { x: { of: 4, n: [0, 0] } } }).sum;
++  T(t.A.right[1] > t.A.right[0] && t.A.right[1] >= 0.8 * r.A[1].length, `on a hillside more stretches are right: ${JSON.stringify(t.A)}`); T(t.C.right[1] >= t.C.right[0] && t.B.right[1] >= t.B.right[0], `and the whole walk no fewer: ${JSON.stringify([t.B, t.C])}`);
++  const good = JSON.parse(JSON.stringify(t)); good.ms = [100, 105]; good.A = { ...good.A, right: [10, 20], height: [9, 0], wrong: [9, 0], elsewhere: [0, 0], none: [2, 1], both: 0 }; for (const k of ['B', 'C']) good[k] = { ...good[k], right: [5, 5], wrong: [1, 1], both: 0 };
++  T(ruled(good, good).go, `the rule says go: ${ruled(good, good).why}`); for (const [k, v] of [['A', { right: [10, 9] }], ['B', { wrong: [1, 2] }], ['far', { of: 4, n: [0, 1] }], ['far', { of: 0, n: [0, 0] }]]) T(!ruled({ ...good, [k]: { ...good[k], ...v } }, good).go, `the rule says no: ${k}`); T(!ruled({ ...good, ms: [100, 130] }, good).go, 'time'); T(!ruled({ ...good, A: { ...good.A, right: [10, 10] } }, good).go, 'no gain is no go');
++  console.log(`near-height: ok (a made-up hillside, a stretch at a time: ${t.A.right.join(' -> ')} of ${r.A[0].length} right; the whole walk so far, no corner: ${t.C.right.join(' -> ')} of 10)`);
++}
++async function main(a) {
++  if (a[0] === '--selftest') return selftest();
++  if (a[0] === '--read') { const [x, y] = a.slice(1).map((f) => table(JSON.parse(readFileSync(f, 'utf8'))).sum), r = ruled(x, y); console.log(`6.93 (THE SECOND LOT, THEN THE FIRST): ${r.go ? 'PASSES EVERY ROW' : `DOES NOT PASS: ${r.why.join('; ')}`}.`); return; }
++  const f = a.indexOf('--far'), [out, ...dirs] = f < 0 ? a : a.slice(0, f), far = f < 0 ? [] : a.slice(f + 1), W = dirs.map((d) => ({ ...laidWalk(d), windows: JSON.parse(readFileSync(`${d}/onref.json`, 'utf8')).windows })), R = { walks: {}, far: {} }; if (W.length < 3) throw new Error('three laid walks or more');
++  for (const w of W) { const others = W.filter((x) => x !== w && !x.held); if (others.length < 2) continue; R.walks[w.id] = ask(w, refOfLaid(others)); const t = table({ walks: { x: R.walks[w.id] } }).sum; console.log(`  ${w.id} on the shape of ${others.length} others: right a stretch at a time ${t.A.right.join(' -> ')} (height wrong ${t.A.height.join(' -> ')}, elsewhere ${t.A.elsewhere.join(' -> ')}, none ${t.A.none.join(' -> ')}); so far with a corner ${t.B.right.join(' -> ')} (wrong ${t.B.wrong.join(' -> ')}); with none ${t.C.right.join(' -> ')} (wrong ${t.C.wrong.join(' -> ')}).`); }
++  const whole = refOfLaid(W.filter((w) => !w.held)); for (const d of far) { const id = d.replace(/^.*-/, ''); R.far[id] = askFar(pointsOf(d), whole); }
++  writeFileSync(out, JSON.stringify(R)); for (const l of table(R).lines) console.log(l);
++}
++if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).catch((e) => { console.log(`near-height: ${e.message}`); process.exit(1); });
