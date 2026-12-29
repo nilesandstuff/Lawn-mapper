@@ -4402,3 +4402,16 @@ Off on the level where both are in place, A: 7.2 / 13.6 -> 6.6 / 12.4 in. D: 0 o
 WHAT IT CHANGES: stretches put on the earlier walks' shape at their true height, on both lots together 176 -> 208 of 283 right and 18 -> 0 wrong in height. It counts where a new walk is first placed in the nightly update, and in what the phone adds to its reference at a walk's end. It does NOT change the phone's fix while walking.
 COST A WALK: none to speak of (a few ms on the phone).
 OPEN: a stretch held by WRONG corners is let in more often on the sloped lot (E: 151 -> 175 of 185). Only the corners agreeing with each other stand against that. A step of its own if it is ever seen.
+
+### 6.94 A STRETCH THE PHOTOS NEVER TIED AND THE OTHER WALKS SAY NO TO (2026-12-29; the rule is written before it is built)
+#### (1) WHAT IS WRONG (wl1, bears why=yes graph=live, the first lot; HARD)
+In the LIVE maps the first lot's 1795898565063, second stretch (nine minutes), agrees with the other walks in 16% of 1,120 squares; every other stretch told on 200 squares or more in 41 to 63%. No other walk bears it out (11 to 21%), and those agree with each other in 39 to 74% in the same squares. Its ground
+is 5 to 6 ft over theirs. The laying found no photo ties for it and left it where its corners put it (6.30). Its GROUND has been held by itself since 6.30; its walls, plants, upright things and its share of THE PHONE'S REFERENCE have not: they go in as if it stood right.
+#### (2) THE STEP (word `apart`, off)
+After the walks are laid and before anything is moved, each part of a laid walk (from one break of the phone's tracking to the next) that THE LAYING LEFT LOOSE (no photo tied it: sd null) is asked by the shape of all the other walks where they lie. It says no: under TOLD_NO (30%) agree, of SAID_OF (150) squares or more that both
+looked at. (Both numbers are twin-onref.mjs's own since 6.69, not chosen for this.) More than one says no: the worst goes first and the rest are asked again without it. A part that says no HAS NO PLACE in this update (`none`, as a stretch nothing placed has had since 6.69): no layer and no reference takes it. Nothing is deleted: the walk keeps it, its corners' place is
+kept beside it, and the next update asks again, from that place, with whatever new walks there are. A part the photos tied is never asked, whatever the shape says; nor one the others hardly looked at. THE LIDAR IS NOT READ.
+AGAINST THE OWNER'S RULE (2026-12-25) IT READS SO: nothing a walk saw WELL is dropped for the lidar's sake; what is left out is a part whose PLACE nothing vouches for and every other walk speaks against.
+#### (3) WHEN IT GOES LIVE (both lots, the walks where the live maps have them)
+1. No part tied by photos, and no part with 40% or more, is ever taken. 2. The phone's fix for the lot's other walks on the reference without it (near-height.mjs's B and C, the walk itself left out): no fewer right, no more wrong, no farther off on the level by over 0.5 in at 50 in 100 or 1 in at 80, on each lot. 3. A lot with no such part: the maps the same to the byte.
+4. Told, in no word: of what goes out of each layer (walls, plants, upright things), how much another walk also saw, how much it alone had. 5. An update a night later finds the walk's own place for it again (made-up yard), and lays it when a new walk ties it.
