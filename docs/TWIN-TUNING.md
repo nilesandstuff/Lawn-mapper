@@ -3631,7 +3631,138 @@ WHAT WAS WRONG IN WHAT WE BELIEVED (HARD):
   - "Another KIND of place" ((17)) IS TRUE, AND NONE OF ITS FOUR GUESSES IS THE CHIEF ONE. No stretch is lost to a bough. The looks were good, as the owner had said ("There were plenty of good looks at roof edges"); and what loses the most is what the owner had said too (2026-12-27: what is beyond an edge is "Sometimes... another roof/gable, entirely seperate building").
   - EVERY TOOL SO FAR (6.80 to 6.88) LOOKS FOR THE EDGE WHERE THE NAME ENDS OR THE DEPTH JUMPS. Over a lower eave with roof or house behind, the name does not end there at all: no number of looks and no bar mends it. In (17) those ends did not lie on one line because they lie on a farther roof, seen from here and there.
   - 30 FT WERE NEVER MISSED, and 22 more (wrong wall, out of picture) are no edge of that wall. So of 155 ft some 100 are true edges with no line, not all 155.
-  - THE HELD WALL STANDS 1.5 TO 3 FT BEFORE THE SEEN ONE in more than half of the stretches, by all walks' depth: often at the overhang and not at the siding. That is what the count's window (6 in behind to 3.6 ft before) trips over. Whether the walls of the MAP are so too, or only these, is NOT KNOWN: a question of its own, for a building held 2 ft too wide is a fault of the map.
+  - (WRONG AS FIRST WRITTEN, counted again 2026-12-29, 6.89 (9): 1.5 to 3 ft too far out is 7 of the 30 stretches, 45 of 155 ft; 1 to 4 ft is 13, 75 ft; NOT "more than half".) THE HELD WALL STANDS OFF THE SEEN ONE in many of the stretches, more often outward, by all walks' depth: often at the overhang and not at the siding. That is what the count's window (6 in behind to 3.6 ft before) trips over. Whether the walls of the MAP are so too, or only these, is NOT KNOWN: a question of its own, for a building held 2 ft too wide is a fault of the map.
 WHAT FOLLOWS BY (18)'S OWN RULE (30 ft and more): the first three words. LINE THERE ALREADY is the count's fault and wants the count mended, no finder. PLAIN EAVE and RUNS ON OVER IT want the same thing looked at: THE PLAIN PICTURE'S OWN LINES over the held wall, name or no name, and WHERE THEY STAND by looks from places apart: next, 6.89.
 SPECULATION, for 6.89 to try: siding, window heads and trim are lines too, but they lie IN the wall; a gutter stands 1 to 2 ft OUT from it, and the roof or gable behind stands feet farther BACK. So how far out a line stands, by looks from apart, may tell the eave from all its rivals.
 AGAINST IT, from the same photos: the wall's own place is off by as much as the overhang; there are two or three lines to an edge, half a foot to a foot apart; six of the nine stretches rest on one useful photo here; and how often it would put a false edge on a bare wall no photo of missed feet can tell.
+
+### 6.89 How far out a thing stands, measured inside ONE photo and added up over the photos, height by height up the wall (written 2026-12-29 BEFORE IT IS BUILT OR RUN on a real walk; two designed a finder by picture lines, one looked into the held walls, one attacked, one checked, this is the settled text; bench task `undersides carry=yes missed=<run> pooled=yes`, scan/tools/eave_pooled.py; no live step reads it)
+
+WHAT IS ASKED. 6.88 (19): over 56 of the 155 missed feet the edge is plain and the name "building" runs on over it; over 37 more the name ends on it and still there is no line. Is there anything in the walks that could tell the eave there from siding, window heads and the roof behind?
+
+IN SHORT
+- NO FINDER BY PICTURE LINES IS BUILT NOW. A band can be found in a photo; that it is an EDGE cannot be told by it. What could tell is the depth beside it, and whether these feet have any is not known. That is measured first.
+- THE MEASUREMENT IS A SMALL FINDER BY ITSELF. In each photo: is what stands at this height nearer than the wall under it, and does the wall stop there? Added up over the photos, asked at every height. It reads no picture, no line piece and no end of a building's name. On made-up yards it finds low level eaves where 6.84 finds none, also where the name runs on over them.
+- IT CAN STOP ON ITS FIRST ROW: at how many of the missed feet the depth can say anything.
+- TWO SMALL THINGS APART: the count of "a wall with an edge" ((8)), and where the held walls stand ((9)).
+- Bench only, a class of its own, beside every standing line, never over or instead of one. Neither the lidar nor the twin makes, moves or drops anything.
+
+#### (1) WHAT WAS TRIED FOR IT (scratchpad d689; the photos are the 40 of 6.88 (18))
+HARD, of real photos (single photos, by eye and by colour steps; no cameras were at hand):
+- THE LOWEST STRONG STEP that runs three quarters of a wall's length lands on the eave in 9 of 13 photos kept apart from its making, and too low in 3 (two windows, one row of siding). On bare walls it puts a line on 0 of 6 plain ones and 8 of 10 with a window, a trim board or a unit in them. SIDING IS NOT THE DANGER; OPENINGS AND TRIM ARE.
+- Real photos hold some 196 line pieces, 28 across an upright; the yard of edges.py 50 and 8. What was proved on that yard was proved on too few lines.
+- At least 7 of the 40 have an edge board close on the wall. Whatever asks "is it out from the wall?" loses those.
+- There is no larger still to be had: the app asks ARCore for its smallest picture, and the kept 480 x 1067 is that one enlarged.
+HARD, of sums and made-up yards:
+- HOW FAR OUT A LINE STANDS BY LOOKS FROM APART, 6.88 (19)'s speculation: trusting the cameras it is 8 to 20 in off (one sd) for a low eave from 8 and 11 ft. Against a line in the wall of the SAME photo 2 to 4 in: the camera's error moves both alike (under 0.4 in is left with a camera 5 in and half a degree out). But both lines must be there and be known for what they are, in 8 photos or more, not all from one distance. As a finder, by its author's own code, it told 8 of 20 eaves, 1 to 3 of 20 with the wall held 2 ft off, 2 of 16 with 12 photos.
+- "It comes into focus at its own distance" says yes to 34 of 40 eaves and to 27 of 39 trim boards that lie in the wall: no witness.
+- Depth of the band and depth of the wall, each pooled over the photos and then compared, calls a board in the wall "6 in out" in 27% (4 photos); one less the other inside each photo, 6%; with 8 photos 2%.
+SO WHAT IS LEFT: one photo is its own ruler, and the depth is the better thing to lay along it.
+WHY THIS IS NOT 6.80, 6.82 OR 6.84 AGAIN. 6.80 and 6.82 looked for picture lines and had to trust or true each camera. 6.84 wants the step inside ONE photo within 4 cells, or the name's end within 5, and then a line of such points. Here no photo need hold the step: it needs 5 cells somewhere in the band, 8 somewhere on the wall under it, and the places are pooled.
+
+#### (2) MADE-UP YARDS (HARD, of made-up yards only; 6.84's houses, 28 by 40 ft, one walk of 260 photos)
+Made worse than 6.84's WORST in its depth: 93% of the cells missing, 4% noise in small blobs and 4% in wide ones, 60% of the trim with no depth, the names 2 cells off, the wall held 0 to 2.5 ft out of place. The rule was settled on seeds 5 to 7, then frozen; what follows is seeds 71 to 76. Feet of the two level sides:
+| | ft | could be told | TOLD | of them within 9 in high; 1.5 ft off or more | 6.84 finds | high, in (50 / 80%) |
+|---|---|---|---|---|---|---|
+| eaves 9 ft up | 272 | 155 | 102 | 77; 0 | 0 | 5 / 10 |
+| the same, "building" running on over all of it | 272 | 87 | 52 | 32; 0 | 0 | 7 / 11 |
+| 130 photos | 272 | 55 | 43 | 35; 0 | 0 | 4 / 8 |
+| wide noise 8% | 136 | 76 | 27 | 27; 0 | 0 | |
+| 97% of the cells missing | 136 | 27 | 13 | 13; 0 | 0 | |
+| the second half of the walk 9 in off and 4 in high | 272 | 162 | 115 | 92; 0 | 0 | |
+| TRIM THAT NEVER HAS DEPTH | 136 | 66 | **4** | 1; 0 | 0 | |
+| eaves 18 ft up | 272 | 8 | 7 | 5; 0 | 0 | |
+AND WHERE THERE IS NO EDGE:
+| | ft that could be told | an edge told |
+|---|---|---|
+| the bare face of a tall wall (glass 5 ft too deep in some) | 455 | 0 |
+| a wall with a flat top, nothing hangs | 311 | 6 |
+- EACH PHOTO GIVEN THE DISTANCES OF ANOTHER of the walk (the 37th on): 0 ft beside the 102, 0 beside the 52 with the name running on, 8 beside the 7 of the eaves 18 ft up; the 101st on: 6 beside the 102.
+- "Could be told" was here: 4 of the heights within 1.5 ft of the true edge. On real feet the true edge is not known, so (3) asks it otherwise.
+- The height is told low, 4 to 7 in in the middle: the band's middle and not its top. Not corrected.
+- WALLS MOVED 6 FT ARE NO NULL HERE: moved out 19, moved in 53 of the 102 ft are still told, and rightly: the ruler lies in the photo, not in the held wall. Printed, in no rule.
+- SLOPES WERE ASKED (3 to 12 in 12, seeds 5 and 6) AND LEFT OUT: not one rake was told within 9 in of its place, in 32 askings, and false edges on flat tops came three times as often (21 against 7 of 48). Why was not looked into. So a rake is not found by this.
+- SPECULATION: that real depth errs like this. A trim that gives no depth at all ends it (last row but one). The 40 photos, drawn, showed 8 cells or more on the edge's band in 25 of 34, but chosen photos and counted by colour.
+
+#### (3) THE STEPS. No number is a word of the run; none moves after the first real run
+1. WHERE. Every foot of building wall the walks hold (eave_carry.py walls_asked, W, as 6.88). Each foot has its own asking: 3 ft of wall to either side of it, level.
+2. PHOTOS. Those with the phone's raw depth in its picture's own frame (6.84 step 1: sure 0.3 or more, within 26 ft; the smoothed depth is not asked), 2 to 45 ft before the wall, seen no flatter along it than some 9 degrees, turned upright. Laid walks only, on the common zero. In the new walk's run (`stands=`) only its own photos make a word; the rest are printed.
+3. CELLS. Each cell is put on the held wall's plane, which gives its height for the asking. How far out it lies is taken from its own distance. A cell the yard labeller named WINDOW says nothing (the tools fold window into building; here it is read apart, and a walk whose names have no window is said to have none). A cell named anything but building, or nothing, is no wall and no band.
+4. AT EVERY HEIGHT h from 5.5 to 22 ft in steps of 3 in, each photo by itself:
+   - THE WALL: the middle of 8 cells or more from 4 to 1.5 ft under h. Fewer: the photo is silent. (From 1.5 ft: under a gutter a foot and a third out, the soffit fills the first foot or so.)
+   - OUT: the middle of 5 cells or more from 1 ft under h to 3 in over it, less the wall's.
+   - OVER, from 6 in to 3 ft above h: ENDS when over half of 8 or more named cells are sky, plant or tree. Else by depth, 5 cells or more: GOES ON when half of them lie within 9 in of the wall as this photo has it; ENDS when half lie 1 ft or more behind the band (behind the wall, where the photo has no band). (1 ft, not 2.5: a flat look over a low eave meets its own roof 1.5 to 3 ft behind the edge.) Else silent.
+5. A HEIGHT SAYS "EDGE" when both have 4 photos not all from within 3 ft, the middle of OUT is 6 in to 3.6 ft, three in four of its photos have 3 in or more, and ENDS is said by at least half. Two heights in a row at least.
+6. If more than one stretch of heights says so, the one with the most photos for less against; the others are told beside it.
+7. THE PLACE: out, the middle of OUT; height, by the band's own cells (each photo's 80th in a hundred, then the middle), not by the held plane.
+8. A FOOT IS TOLD when it and its neighbours make 3 ft in a row, each within 9 in of the next.
+9. WORDS, nothing dropped by them: "a part set back" (the wall under the band lies 1.5 ft or more behind the same photos' wall at 2 to 6.5 ft up); "by names of sky and plant alone" (no depth over it).
+WHERE THE NUMBERS COME FROM: 4 photos, 3 ft, 26 ft, 3 ft in a row, 3.6 ft: 6.84 and eaves.py. 6 in out: the attack's sum of a wall 14 in thick (6.71). 5 and 8 cells: a sum, 6 ft of wall from 15 to 25 ft at 7% of the cells. Three in four: seeds 5 and 6, where it took half the false edges off flat tops. The rest set here.
+CLASS: "BY POOLED DEPTH". Weaker than measured, carried and two walks' names; in no other's count.
+COULD BE TOLD (counted before anything is told): 4 heights in a row, between 1 ft under the wall's held top and 5 ft over it, at which step 5 has its 4 photos for both words.
+
+#### (4) BEFORE THE RUN: THE EYE'S HEIGHTS
+The 40 photos carry the held wall's rungs, 5 ft apart. For each stretch called RUNS ON OVER IT or PLAIN EAVE the plain edge is read off the rungs, to half a foot, with whether it is level or rises; the table is fixed BEFORE the run's log is opened. Numbers by stretch only, kept off the repository; the photos go when that is done, as (18) has it. The run says at what rung its own line stands in that same photo. This is the one truth at the missed feet that shares nothing with the tool but the camera.
+
+#### (5) THE RULE. A word for each run (new walk; second lot, five walks; first lot), then one for the three
+Read from the top; a STOP in the first row ends the reading.
+| | GO | STOP |
+|---|---|---|
+| 1. feet at stake (186) that COULD BE TOLD | 40 | under 25 |
+| 2. new ft told, no edge by 6.84, A or B, each once | 15, with 5 on two runs | under 6 |
+| 3. BARE FACE: heights only to 3.5 ft under the lowest known edge over that foot; ft told, of those that could be | 1 in 20 at most | over 1 in 10 |
+| 4. distances of another photo (the 37th on in the walk), of what is told | 1 in 10 at most | a third |
+| 5. known LEVEL edges (under 2 in 12; 6.84, A and B) that could be told, told | a third | under 15% |
+| 6. there, off the ones no depth of these photos made (A's carried, B's, another walk's 6.84), high, in, 50 / 80% | 9 / 15 | middle over 15 |
+| 7. new ft on stretches with a height by eye, level ones: within 1 ft of it | two in three | under one in three |
+On one run rows 1 and 2 ask 10 and 5 (STOP: under 5 and under 2); the others the same.
+NOT TOLD: row 3 under 40 ft that could be told; row 5 under 30; row 6 under 20 ft or 3 walls; row 7 under 10 ft. Rows 3 and 7 must be told for a GO. Anything else is BETWEEN and goes nowhere.
+No STOP is acted on before all three are read. One commit, one day, nothing tuned between.
+WHERE THE BARS COME FROM: 40 and 25 the attack's; 15 and 6 are 6.88's; the rest under what (2) gave (row 5: 60 to 78%; row 3: 0 of 455; row 4: 0 to 6% but on the high eaves; row 6: 5 to 7 and 8 to 12 in off the TRUE edge, and names err besides).
+WHAT ROW 5 AND 6 DO NOT PROVE: 6.84's own lines come from the same depth. They are printed apart and stand in no share of row 6 for their own walk.
+
+#### (6) WHAT FOLLOWS
+- ROW 1 STOPS IT: the walks do not hold the depth to say what a line over these walls is. Then no finder by picture lines is built either, for nothing could judge it; what could still be had is a height with no word on what it is. And the next walk is asked for differently: at each wall walk IN from some 25 ft to 8 with the edge kept in the picture. More looks along the wall add little.
+- ROW 1 GOES, ROW 2 OR 5 STOPS: the depth is there but not on the trim ((2)'s row of 4 ft). Then the picture may give the height and step 4's OVER the word that the wall ends: a text of its own, no part of this one.
+- ROW 3 OR 4 STOPS: it is closed. No bar is moved to save it.
+- GO: the feet are drawn on the walk's photos in a stroke of their own (edges.html) and the owner sees them. Asked once more by the same commit's rule of the next walk nobody has looked at. Only after that may they go into 6.87's file as a class of their own behind a switch that is off. These lots have been looked at: GO here says "worth asking of a new walk", no more.
+
+#### (7) PRINTED, THE BUILD, THE COST
+PRINTED: by lot: feet asked, could be told, told; why silent (no photo with depth; under 4 photos with a wall; with a band; with something over); photos and share of cells at the edge's band, at feet at stake against known feet; told feet by out, by height, by photos; the second stretch of heights; the set-back word; rows 1 to 7; the feet at stake by stretch in eave_show.py's own numbers, to be laid beside (19)'s words here (a foot told on a WRONG WALL is told so); how much another walk by itself tells of the same feet; all six walks together in the new walk's run; the lidar's edge beside, in no rule. PRIVATE: eave-pooled-<run>.json. Public log: counts, feet, inches.
+BUILD: a new file, some 250 lines, hanging on eave_missed.py's ear for the feet as eave_show.py does; eave_edges.py, eave_carry.py and eave_missed.py not changed by a letter; without the new word the same log and file. To port: d689/settle/v2.py (gather, _voices), sc.py (pick), fin3.py (three in a row, the nulls).
+SELF-TEST FIRST: (2) again on seeds 71 and 72: eaves 9 ft up, 40 ft told or more and none 1.5 ft off; names running on, 25 or more; the flat top 6 at most; the tall wall's bare face 0; distances of another photo 1 in 10 at most of the two yards together; no depth, or windows alone: nothing; the lidar left out: the same.
+THE RUNS: pcn, pc2, pc1: missed=ecn, ec2, ec1 with each one's own words. Each some 5 minutes for the search it stands on (244 to 324 s) and 1 to 3 for this with its nulls (made-up: 5 s for 68 ft and 260 photos on one core, plain code). Free runner, under 20 minutes, no Modal.
+PER NEW WALK, if it ever goes live: under a minute of one core, no card, no model, no picture read; far under a cent beside the owner's 10. Light enough for the phone, which holds the same depth (a guess, not timed there).
+Were the lidar ten years old and wrong here, this would throw away nothing (a line for docs/LIDAR-GATES.md).
+
+#### (8) APART: THE COUNT OF "A WALL WITH AN EDGE" (no finder; may be built and run at once)
+Today a foot of held wall has an edge when a line passes within 9 in along it and from 6 in behind it to 3.6 ft before it. Facing and height are not asked.
+STEP 1, PRINTED: for the 30 ft of LINE THERE ALREADY, each line against the held wall: in or out, along, facing, height. If under 20 of the 30 fail by lying more than 6 in BEHIND the held line, the held wall is not why, and step 2 is not built.
+STEP 2, a third answer beside "edge" and "missed": A LINE BY IT, THE WALL'S PLACE NOT KNOWN: a line that faces within 20 degrees of the wall, within 9 in along, 6 in to 4 ft behind the held line, no lower than 1 ft under the wall's held top. It is no edge and no missed foot; it comes off "at stake" and is told apart. The window of "edge" is not widened (made-up: at 4 ft behind it would give a wall 80% of the eaves of a part set back 3 ft).
+And of the 201 ft that have an edge today: how many of those lines do not face the wall (20 degrees) or lie under its held top by over a foot. Told with the reason; whoever fails so was never that wall's edge.
+IT PASSES IF of the 30 ft 24 or more come out "a line by it", of the 93 ft of RUNS ON OVER IT and PLAIN EAVE 10 at most, and the same lines moved 6 ft out or in give 1 in 10 at most. If not, the count stays and the 30 ft are said beside it. It gives no new edge. It is judged on the feet it was made from: no proof for the next walk.
+Row 1's 186 ft are counted without it, so that 6.89 and 6.88 are held against the same feet.
+
+#### (9) APART: WHERE THE HELD WALLS STAND
+6.88 (19) CORRECTED (HARD, counted again from the same file): of the 30 stretches (155 ft) the held wall stands 1 to 4 ft before the seen one at 13 (75 ft), 1.5 to 3 ft at 7 (45 ft), NOT "more than half"; within 9 in at 9 (43 ft), 9 in or more BEHIND it at 6 (31 ft), over 4 ft before at 2 (6 ft). A spread both ways that leans outward, on feet chosen for failing, by a measure that takes in what stands over and behind.
+WHAT IS KNOWN (HARD): the second lot's map was drawn about a foot too wide in the middle (6.33), mostly by the lidar's shapes and what was filled between; the walks' own cells end some half a foot out. A held line runs through the middle of the outermost solid squares. The live roof edges are NOT moved by it: a held wall gives them a note and no place.
+STEP 1, NO PHOTO: the second lot's held lines against the twin's clean walls (clean=c2; the 20 faces), middle and 20 / 80%, out +; apart for lines held by ARCore's planes, by the map's squares, by both. A line is held against a face within 20 degrees and 4 ft.
+| word, on 60 ft and 6 faces | |
+|---|---|
+| TOO FAR OUT | 9 in or more in the middle |
+| NO FAULT | under 6 in |
+| BETWEEN | else; NOT TOLD under 60 ft or 6 faces |
+Held lines moved 1 ft out must change it by a foot within 2 in, or it is VOID.
+IF TOO FAR OUT, and the planes stand under 6 in off on 20 ft or more: on the bench a plane gives the place where a plane and a longer row of squares stand side by side (today the longer is kept). Asked again on the same faces. The map is not touched: drawing walls thinner was tried and cost true wall (6.33).
+STEP 2, free with 6.89's run: the middle of the wall's cells off the held line, foot by foot, by lot. Printed, no word: it cannot tell a wall held wrong from an overhang, nor a deck's rail from siding. The first lot has no twin: NOT KNOWN there.
+
+#### (10) WHAT 6.89 CANNOT TELL, AND WHAT WOULD MAKE IT FAIL
+In the order feared:
+1. NO DEPTH AT THESE FEET. The photos that show them best hold depth on 0 to 42% of their cells, 7% in the middle; 5 of 40 none at all. Row 1 says it.
+2. THE TRIM GIVES NO DEPTH: white boards, thin gutters. Rows 2 and 5.
+3. A THING THAT STANDS OUT AND ENDS and is no eave: a porch's rim, an awning, a unit in a window under glass that reads too deep. Told as an edge, rightly out, wrongly named. Windows are silent only where the labeller named them.
+4. A wall whose depth leans or bulges by 6 in within 3 ft of height, the same way in all photos: false edges on bare faces. Row 3 is there for it.
+BY ITS NATURE IT DOES NOT FIND: an edge under 6 in out from its wall; a rake; an edge past 26 ft or that the photos hold no 5 cells of. SILENT IS NEVER "NO EDGE".
+The place is some 5 to 12 in off high (made-up), and no better than the depth out: not a tape measure.
+NOT KNOWN: how many of the 93 ft are level; how real depth errs across an eave; walks laid 2 ft off one another.
+ODDS, a guess: one in three that rows 1 and 2 both pass.
