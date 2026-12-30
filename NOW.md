@@ -173,3 +173,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 6.95 rule pushed (laststretch): to be built in wt6 by a workflow, OFF; then S12 bears why=last
 - 6.94 judged: NOT PASSED (row 2, first lot, median 8.0->10.4 in); cause run apw (causes=yes) -> /tmp/claude-0/s/403355641628/scratchpad/apw.txt
 - apw read (size not the cause); apw2 running (without each other stretch) -> /tmp/claude-0/s/403355641628/scratchpad/apw2.txt
+- 6.95 pushed OFF (46dcaf40); run695.sh = ls2 (ln1), ls1 (lv11), lsx; judge by 6.95 (4). near-height/refkeep changed: do not pair with older 6.91/6.93 runs
+- 6.94 CLOSED (6), off. Waiting on run695 (ls2, ls1, lsx)
