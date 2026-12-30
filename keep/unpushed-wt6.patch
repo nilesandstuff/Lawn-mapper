@@ -1,3 +1,129 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index a4fdf6e7..be81ac5b 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -45,6 +45,8 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #   eaves    how much roof edge stands against the sky in the walks' photos, a count (eaves.py): words made=<map> graph=<run>, clean=<run> tie=<run> evidence=<score run> on a lot with a twin; kept as eaves-<run>.json
+ #   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first (else clean= and evidence= are wanted), look=yes (where the edges are lost, and what was found drawn on each walk's photos: that walk's private part edgelook-lines.json); kept as edges-<run>.json
+ #   trunks   does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py; the frozen rule docs/TWIN-TUNING.md 6.83): words graph=<run> clean=<run> tie=<run> taps=<the walk whose trunks the owner tapped>; kept as trunkprobe-<run>.json. blind=yes, without taps=: 6.83's step 2, trunks looked for with nobody saying where and each find asked of the other walks (trunk_blind.py); kept as trunkblind-<run>.json, and drawn on each walk's photos: that walk's private part edgelook-trunks.json. blind=yes why=yes, and then taps= may stand beside it: after the word, unchanged, at which step of that look each known upright is lost (trunk_why.py); kept as trunkwhy-<run>.json. stripes=yes, a look of its own (trunk_stripes.py; the frozen rule docs/TWIN-TUNING.md 6.86): trunks by the photos' own upright stripes, no depth wanted, each find asked of a walk left out: words graph=<run> clean=<run> tie=<run>, or lot=first on the lot with no twin, taps=<walk> beside; kept as trunkstripes-<run>.json, and drawn as blind=yes draws
++#            outline=yes, another look of its own (trunk_find.py; the frozen rule docs/TWIN-TUNING.md 6.98): uprights by what a taught net outlines in the photos, one lot a run: words graph=<run> clean=<run> tie=<run>, or lot=first [gate=<the other lot's kept run>], taps=<walk> beside; upto=gate: painted and gate two asked, no finder; kept, private, as trunkoutline-<run>.json
++#               and paint-<walk>.npz, drawn as blind=yes draws. The net is had by trunk_weights.py, from the private bucket once it was had: RESEARCH ONLY by its makers' terms, BENCH ONLY, handed on to no artifact and no site. outline=both runs=<a>,<b>: the one word of both lots' kept runs (seconds); kept as trunkoutline-both-<run>.json
+ #   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks. carry=yes with the same words: WHOLE roof edges (eave_carry.py; the frozen rule 6.85), those lines carried on by where the building's name ends in photos with no distance there, and edges over held walls by names alone; kept as eave-carry-<run>.json, drawn as edgelook-carry.json; an hour or two; carry=yes draw=<run>: only its drawing. carry=yes why=<run> with that run's own words: two questions of it (eave_why.py; 6.85 (14)): what the carried feet far from the lidar's edge are, where the edge of the rest of the held wall is lost, and the height between walks; judges nothing; kept as eave-why-<run>.json. carry=yes missed=<run> with that run's own words: the edges it missed (eave_missed.py; the frozen rule 6.88): an edge that one walk shows by the building's name and its own depth bears out, a carried edge stopped at a corner, how far off a carried foot may lie; no word when that run does not come out again; kept as eave-missed-<run>.json, drawn as edgelook-missed.json; carry=yes missed=yes draw=<run>: only its drawing; carry=yes together=<run>+<run>+<run>: the one word of three such runs. carry=yes missed=<run> show=<1 to 40> with that run's own words: the photos of the feet still missed, drawn to be looked at (eave_show.py), kept as eave-show-<run>.tar, private, and nothing else; carry=yes locked=<run>+<run>+<run>: three of those, 40 photos at most, in one file locked with scan/tools/look-cert.pem, handed on as the artifact `batch` for a day (the owner's yes to one batch, 2026-12-28)
+ #               (carry=yes with replays=<replay>:<capture>[+..] with=<the six walks' kept run> placed=<the run that put the replays on the map> and that run's own words: what two more walks add (eave_replays.py, docs/TWIN-TUNING.md 6.92 (5)); wrong=<none | 11+14>: which of the eye's stretches 11, 12, 14 and 15 are WRONG WALL; kept as eave-replays-<run>.json, nothing drawn)
+ #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
+@@ -355,14 +357,18 @@ jobs:
+           path: match-weights
+           key: match-weights-${{ hashFiles('scan/tools/match_trial.py') }}
+           restore-keys: match-weights-
++      # (trunks outline=yes: torch alone of these, for the taught net's painting; its weights are read by hand, trunk_paint.py, and no other package is wanted)
+       - name: What the matchers run on
+-        if: ${{ inputs.task == 'match' || (inputs.task == 'later' && contains(inputs.words, 'xfeat')) }}
++        if: ${{ inputs.task == 'match' || (inputs.task == 'later' && contains(inputs.words, 'xfeat')) || (inputs.task == 'trunks' && contains(inputs.words, 'outline=yes')) }}
++        env:
++          TASK: ${{ inputs.task }}
+         run: |
+           # (each at a fixed version and nothing else drawn in; the three that matter held to their sums)
+           pip install --quiet --no-deps "sympy==1.14.0" "mpmath==1.3.0" "networkx==3.7" "Jinja2==3.1.6" "MarkupSafe==3.0.3" "fsspec==2026.9.0" "filelock==4.6.1" "typing-extensions==4.16.0" "packaging==26.4" "setuptools==78.1.0"
+           printf '%s\n' "torch==2.7.1+cpu --hash=sha256:8f8b3cfc53010a4b4a3c7ecb88c212e9decc4f5eeb6af75c3c803937d2d60947" > match-torch.txt
+           printf '%s\n' "kornia==0.9.2 --hash=sha256:3b0340c196106fbdd4cbcd2186abe02e4f16c76c2b5e1a3c5e219c849fdd18db" "kornia-rs==0.2.1 --hash=sha256:d33ec0d7866260e3caa703b43e11f290884e57e0c3793acc52715e4f0acfb839" > match-kornia.txt
+           pip install --quiet --no-deps --require-hashes --index-url https://download.pytorch.org/whl/cpu -r match-torch.txt
++          [ "$TASK" != trunks ] || exit 0
+           pip install --quiet --no-deps --require-hashes -r match-kornia.txt
+       - name: Where the video's own solve put the captures' frames
+         if: ${{ inputs.task == 'replays' && contains(inputs.words, 'step=cameras') }}
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index 0bb30494..b290c146 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -42,6 +42,11 @@
+ #   tune-measure.sh trunks graph=<run> stripes=yes [clean=<run> [tie=<run>] | lot=first] [taps=<walk>] [selftest=no]    TRUNKS BY THE PHOTOS ALONE (trunk_stripes.py, 2026-12-28; the rule, frozen: docs/TWIN-TUNING.md 6.86; no number of it is a word): a trunk is an upright stripe, its bearings from
+ #                         many photos meet at one spot, and each find is asked of a walk that had no part in finding it. No depth is needed. clean= (or taps=) lets it say whether the KNOWN uprights are shown at all, in no rule; lot=first is for the lot with no twin. Kept as trunkstripes-<run>.json, and the finds drawn on each walk's own photos as
+ #                         twins/<walk>/edgelook-trunks.json (both private; it takes the place of a drawing by blind=yes). Its self-test runs first, on made-up woods, some 30 minutes of one core; selftest=no leaves it out, and is not to be used to get past a condition of 6.86 (6) that does not hold
++#   tune-measure.sh trunks graph=<run> outline=yes [clean=<run> [tie=<run>] | lot=first [gate=<the other lot's kept run>]] [taps=<walk>] [upto=gate] [selftest=no]    UPRIGHTS BY A TAUGHT OUTLINE (trunk_find.py, 2026-12-30; the rule, frozen: docs/TWIN-TUNING.md 6.98; no number of it is a word). ONE LOT a run: what
++#                         a taught net paints as a stem in each photo gives a few outlines, their bearings from many photos meet at one spot, and each find is asked of a walk that had no part in finding it. Gate two comes first (are the KNOWN uprights shown: the owner's taps, the twin's), and its STOP ends the run; upto=gate: paint and gate alone, no
++#                         finder; gate=: the lot with no known uprights is told what that run's gate said (a run of other code: VOID). Kept, all private: trunkoutline-<run>.json, each walk's paint-<walk>.npz (painted once: the next run takes it from there), the finds drawn as twins/<walk>/edgelook-trunks.json (in the place of a drawing by blind= or stripes=).
++#                         THE NET (trunk_weights.py) is NVIDIA's to the root, research only: BENCH ONLY, it never leaves this machine but for the private bucket. Its self-test runs first, made-up woods, some 30 minutes of one core (four here); selftest=no leaves it out, and is not to be used to get past a condition of 6.98 (6) that does not hold
++#   tune-measure.sh trunks outline=both runs=<a>,<b>    the one word of 6.98 (5), of both lots' kept runs together (seconds; the two of one code, or VOID). Kept as trunkoutline-both-<run>.json. It never says what a find IS: that is for the eye, and the owner is asked first
+ #   tune-measure.sh undersides made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>] [selftest=no]    A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW: where an eave's underside, gutter or fascia ends in the depth picture, joined over a walk's photos into lines (eave_edges.py; the rule, frozen: docs/TWIN-TUNING.md
+ #                         6.84; no number of it is a word). It looks for edges first and has no gate. A walk's depth is its mend-<walk>.tar (or a new app's own grids); a walk without is VOID and named. The second lot wants clean=; lot=first has the first lot's bars for the place and no twin. stands=: the word is that walk's alone, where the reference put it, and the
+ #                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 3 minutes; selftest=no leaves it out.
+@@ -682,28 +687,45 @@ if [ "$WHAT" = edges ]; then   # a building's roof edge found from the walls the
+   if [ -n "$LOOK" ]; then for N in ${WALKS//,/ }; do F="edgelook/$N/edgelook-lines.json"; if [ -f "$F" ]; then node scan/tools/twin-r2.mjs put "$N" "$F" | sed "s/^/  walk $N: /" || C=1; else echo "  walk $N: nothing drawn, so nothing kept (the reason is told above)"; fi; done; fi; exit "$C"
+ fi
+ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py): a bench step, and no map reads it
+-  GRAPH=""; TAP=""; BLIND=""; WHY=""; STRIPES=""; LOT=""; SELF=yes; for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; taps=*) TAP="${w#*=}" ;; blind=yes) BLIND=yes ;; blind=no) ;; why=yes) WHY=yes ;; why=no) ;; stripes=yes) STRIPES=yes ;; stripes=no) ;; lot=first) LOT=first ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
+-  if [ -n "$STRIPES" ]; then      # (6.86: by the photos alone; the twin is wanted where there is one, and only told beside)
+-    [ -z "$BLIND$WHY" ] || { echo "stripes=yes is a look of its own: no blind= and no why= with it"; exit 1; }
++  GRAPH=""; TAP=""; BLIND=""; WHY=""; STRIPES=""; OUTLINE=""; RUNS=""; GATE=""; UPTO=""; LOT=""; SELF=yes; for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; taps=*) TAP="${w#*=}" ;; blind=yes) BLIND=yes ;; blind=no) ;; why=yes) WHY=yes ;; why=no) ;; stripes=yes) STRIPES=yes ;; stripes=no) ;; outline=yes|outline=both) OUTLINE="${w#*=}" ;; outline=no) ;; runs=*) RUNS="${w#*=}" ;; gate=*) GATE="${w#*=}" ;; upto=gate) UPTO=gate ;; lot=first) LOT=first ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
++  if [ "$OUTLINE" = both ]; then  # (6.98 (5): the one word, of two lots' kept runs; no walk is read)
++    [[ $# = 2 && "$RUNS" =~ ^[a-z0-9]{1,20},[a-z0-9]{1,20}$ && "${RUNS%,*}" != "${RUNS#*,}" ]] || { echo "outline=both runs=<one lot's kept run>,<the other's>, and no word more"; exit 1; }
++    A="trunkoutline-${RUNS%,*}.json"; B="trunkoutline-${RUNS#*,}.json"; F="trunkoutline-both-$RUN.json"; node scan/tools/tune-r2.mjs get got "$A" "$B" > /dev/null || { echo "could not be fetched: the kept runs $RUNS"; exit 1; }
++    python -I scan/tools/trunk_find.py both "$F" "got/$A" "got/$B" 2>&1 | cut -c1-890; [ -f "$F" ] || { echo "NOTHING CAME OF IT: no word"; exit 1; }
++    node scan/tools/tune-r2.mjs put "$F" || exit 1; ! grep -q '"word": "VOID"' "$F" || { echo "ALL OF IT IS VOID: nothing is told, and it is no STOP"; exit 1; }; exit 0
++  fi
++  [ -z "$RUNS" ] || { echo "runs= is a word of outline=both"; exit 1; }; [ -z "$GATE$UPTO" ] || [ -n "$OUTLINE" ] || { echo "gate= and upto= are words of outline=yes"; exit 1; }; [ -z "$STRIPES" ] || [ -z "$OUTLINE" ] || { echo "stripes=yes and outline=yes are two looks: one a run"; exit 1; }
++  PIC="$STRIPES$OUTLINE"; LOOK="${STRIPES:+stripes=yes}${OUTLINE:+outline=yes}"      # (the two looks by the photos alone: both want the same files)
++  if [ -n "$PIC" ]; then          # (6.86, 6.98: by the photos alone; the twin is wanted where there is one. It is only told beside, or asks gate two's question)
++    [ -z "$BLIND$WHY" ] || { echo "$LOOK is a look of its own: no blind= and no why= with it"; exit 1; }
+     if [ "$LOT" = first ]; then [ -z "$CLEAN" ] || { echo "lot=first has no twin: no clean= with it"; exit 1; }; [ -n "${ASKED:-}" ] || { echo "lot=first wants its walks named in walks"; exit 1; }; for W in ${FIVE//,/ }; do [[ ",$WALKS," != *",$W,"* ]] || { echo "lot=first and a walk of the second lot: refused"; exit 1; }; done
+-    else [ -n "$CLEAN" ] || { echo "stripes=yes wants clean=<run> [tie=<run>], or lot=first"; exit 1; }; fi
+-  else [ -z "$LOT" ] || { echo "lot=first is a word of stripes=yes"; exit 1; }; fi
+-  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "${CLEAN:-$LOT}" =~ ^[a-z0-9]{1,20}$ && "${TIE:-$LOT}" =~ ^[a-z0-9]{1,20}$ && "$TAP" =~ ^([0-9]{13})?$ ]] || { echo "graph=<run> clean=<run> [tie=<run>] [taps=<walk> | blind=yes [why=yes [taps=<walk>]] | stripes=yes [taps=<walk>] [lot=first, without clean=]]"; exit 1; }; [ -z "$WHY" ] || [ -n "$BLIND" ] || { echo "why=yes asks where the blind look loses them: blind=yes with it"; exit 1; }; [ -z "$BLIND" ] || [ -z "$TAP" ] || [ -n "$WHY" ] || { echo "blind=yes asks where nobody tapped: no taps= with it, but beside why=yes"; exit 1; }; TOOL=trunk_probe; [ -z "$BLIND" ] || TOOL=trunk_blind; [ -z "$STRIPES" ] || TOOL=trunk_stripes
++    else [ -n "$CLEAN" ] || { echo "$LOOK wants clean=<run> [tie=<run>], or lot=first"; exit 1; }; fi
++  else [ -z "$LOT" ] || { echo "lot=first is a word of stripes=yes and of outline=yes"; exit 1; }; fi
++  if [ -n "$OUTLINE" ]; then      # (gate= is read only where nothing of the lot's own can ask gate two's question)
++    [[ "$GATE" =~ ^[a-z0-9]{0,20}$ && "$GATE" != "$RUN" ]] || { echo "gate=<the other lot's kept run>, and this one named otherwise"; exit 1; }; [ -z "$GATE" ] || [[ "$LOT" = first && -z "$TAP" ]] || { echo "gate= is for the lot with no known uprights: lot=first, and no taps= with it"; exit 1; }
++    [ "$GRAPH" != ln1 ] || { echo "the graph ln1 holds the walk kept for the one proof (6.98 (7) 6): refused"; exit 1; }
++  fi
++  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "${CLEAN:-$LOT}" =~ ^[a-z0-9]{1,20}$ && "${TIE:-$LOT}" =~ ^[a-z0-9]{1,20}$ && "$TAP" =~ ^([0-9]{13})?$ ]] || { echo "graph=<run> clean=<run> [tie=<run>] [taps=<walk> | blind=yes [why=yes [taps=<walk>]] | stripes=yes or outline=yes [taps=<walk>] [lot=first, without clean=]]; or outline=both runs=<a>,<b>"; exit 1; }; [ -z "$WHY" ] || [ -n "$BLIND" ] || { echo "why=yes asks where the blind look loses them: blind=yes with it"; exit 1; }; [ -z "$BLIND" ] || [ -z "$TAP" ] || [ -n "$WHY" ] || { echo "blind=yes asks where nobody tapped: no taps= with it, but beside why=yes"; exit 1; }; TOOL=trunk_probe; [ -z "$BLIND" ] || TOOL=trunk_blind; [ -z "$STRIPES" ] || TOOL=trunk_stripes; [ -z "$OUTLINE" ] || TOOL=trunk_find
+   [[ ",$WALKS,$TAP," != *",1798409126535,"* ]] || { echo "walk 1798409126535 is kept for the one proof: refused"; exit 1; }; [[ ",$WALKS," != *",$TAP,"* ]] || { echo "taps= names a walk that is among the lot's own"; exit 1; }
+-  if [ -n "$SELF" ]; then for T in "$TOOL" ${WHY:+trunk_why}; do python -I "scan/tools/$T.py" --selftest ${STRIPES:+--jobs 4} > self.txt 2>&1 || { tail -n "${STRIPES:+1}5" self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -n "${STRIPES:+1}1" self.txt | cut -c1-890; done; fi      # (with stripes= every wood is told, pass or fail: how near each stands to what is asked of it)
++  LONG=0; if [ -n "$OUTLINE" ]; then LONG=5400      # (what may fail in a minute, before the half hour of made-up woods: the other lot's run, and the net's numbers)
++    [ -z "$GATE" ] || node scan/tools/tune-r2.mjs get got "trunkoutline-$GATE.json" > /dev/null || { echo "could not be fetched: the kept run $GATE, whose gate two was to be read"; exit 1; }
++    timeout 1200 python -I scan/tools/trunk_weights.py trunknet/seg.safetensors 2>&1 | tail -3 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "VOID: the net's weights could not be had: no photo is read"; exit 1; }
++  fi
++  if [ -n "$SELF" ]; then for T in "$TOOL" ${WHY:+trunk_why}; do timeout "$LONG" python -I "scan/tools/$T.py" --selftest ${PIC:+--jobs 4} > self.txt 2>&1 || { tail -n "${OUTLINE:+8}${STRIPES:+1}5" self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -n "${OUTLINE:+8}${STRIPES:+1}1" self.txt | cut -c1-890; done; fi      # (with stripes= and outline= every wood is told, pass or fail: how near each stands to what is asked of it; a time of 0 is none)
+   [ -z "$CLEAN" ] || node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "could not be fetched: the clean twin $CLEAN or its tie $TIE"; exit 1; }
+-  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1 || { echo "the photos' pack could not be fetched"; exit 1; }; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' || { echo "the photos' pack could not be opened"; exit 1; }; [ -z "$BLIND$STRIPES" ] || cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.yk' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1 || true)      # (the pictures are not looked at: photo_ties.py reads the keys of those that are there)
++  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1 || { echo "the photos' pack could not be fetched"; exit 1; }; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.jpg' || { echo "the photos' pack could not be opened"; exit 1; }; [ -z "$BLIND$PIC" ] || cat pack/study-pack-* | tar -xf - -C pics --wildcards '*/key-*.yk' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; ARGS=(); Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1 || true)      # (the pictures are not looked at: photo_ties.py reads the keys of those that are there)
+   for W in ${WALKS//,/ }; do
+     node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null && cat got-raw/raw-$W.tar.* | tar -xf - || { echo "walk $W as the phone sent it could not be fetched"; exit 1; }; rm -rf got-raw "raw-$W/onref.json"      # (its laying is to be the graph's, and no older one)
+-    G="mend-$W"; if node scan/tools/tune-r2.mjs get got-mend "mend-$W.tar" > /dev/null; then tar -xf "got-mend/mend-$W.tar"; else G="-"; echo "  $W: no mended depth"; fi; rm -rf got-mend
++    G="mend-$W"; if [ -n "$OUTLINE" ]; then G="-"; elif node scan/tools/tune-r2.mjs get got-mend "mend-$W.tar" > /dev/null; then tar -xf "got-mend/mend-$W.tar"; else G="-"; echo "  $W: no mended depth"; fi; rm -rf got-mend
+     P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; ARGS+=(--walk "raw-$W" "$P" "$G")
+   done
+-  if [ -n "$BLIND$STRIPES" ] && [ -n "$Y" ]; then for W in ${WALKS//,/ }; do P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; [ -f "$P/yard-kinds.json" ] || cp "$Y" "$P/"; done; fi
+-  bash scan/tools/tune-graph-in.sh "$GRAPH" . || { echo "the graph $GRAPH could not be laid in"; exit 1; }; for W in ${WALKS//,/ }; do [ -f "raw-$W/onref.json" ] || { [ -n "$STRIPES" ] && echo "  walk $W: the graph $GRAPH has no place for it, so none of its photos is used"; } || { echo "walk $W is not in the graph $GRAPH: refused"; exit 1; }; done
++  if [ -n "$BLIND$PIC" ] && [ -n "$Y" ]; then for W in ${WALKS//,/ }; do P="pics/m1-$W"; [ -d "$P" ] || P="raw-$W"; [ -f "$P/yard-kinds.json" ] || cp "$Y" "$P/"; done; fi
++  bash scan/tools/tune-graph-in.sh "$GRAPH" . || { echo "the graph $GRAPH could not be laid in"; exit 1; }; for W in ${WALKS//,/ }; do [ -f "raw-$W/onref.json" ] || { [ -n "$PIC" ] && echo "  walk $W: the graph $GRAPH has no place for it, so none of its photos is used"; } || { echo "walk $W is not in the graph $GRAPH: refused"; exit 1; }; done
+   # (the walk whose trunks the owner tapped is in no pack: as the phone sent it, and its old grids put into their pictures' own frame here, once; with why= its names too, and then its grids once more, for the phone's own names are moved with them: that is not kept)
+   tapped() {
+     if node scan/tools/twin-r2.mjs parts "$TAP" "raw-$TAP" meta.json live.json start.json view.json onref.json owner-trunks.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'feet-*' 'pts-*' 'key-*.rdepth' 'key-*.sdepth' 'key-*.depth' 'key-*.jpg' ${WHY:+'key-*.sem' 'key-*.yk' yard-kinds.json} 2>&1 | tail -1; then
+       echo "  $TAP: $(find "raw-$TAP" -name 'key-*.rdepth' | wc -l) raw depth grids, $(find "raw-$TAP" -name 'key-*.jpg' | wc -l) photos"
++      [ -z "$OUTLINE" ] || return 0      # (6.98 reads no depth: nothing is mended for it, nothing of it kept)
+       if [ -z "$(find "raw-$TAP" -name 'key-*.sem' -print -quit)" ] && node scan/tools/tune-r2.mjs get got-mend "mend-$TAP.tar" > /dev/null; then tar -xf "got-mend/mend-$TAP.tar"; echo "  $TAP: its mended depth is kept from before"
+       else
+         python -I scan/tools/tune_lag.py "raw-$TAP" "raw-$TAP" "lag-$TAP.npz" --mend "mend-$TAP" 2>&1 | cut -c1-890
+@@ -730,6 +752,19 @@ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at
+     node scan/tools/tune-r2.mjs put "$F" || C=1; for W in ${WALKS//,/ }; do D="edgelook/$W/edgelook-trunks.json"; if [ -f "$D" ]; then node scan/tools/twin-r2.mjs put "$W" "$D" | sed "s/^/  walk $W: /" || C=1; else echo "  walk $W: nothing drawn"; fi; done
+     ! grep -q '"word": "VOID"' "$F" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit "$C"
+   fi
++  if [ -n "$OUTLINE" ]; then      # (6.98, one lot: painted, gate two, the finder, each walk left out; its word is told of both lots together, by outline=both)
++    [ -z "$CLEAN" ] || ARGS+=(--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json"); [ -z "$GATE" ] || ARGS+=(--gate "got/trunkoutline-$GATE.json"); [ -z "$UPTO" ] || ARGS+=(--upto gate); F="trunkoutline-$RUN.json"; mkdir -p paint
++    if [ -n "$TAP" ]; then tapped; [ -s "raw-$TAP/owner-trunks.json" ] && [ ! -f "raw-$TAP/refused.txt" ] || { echo "walk $TAP, whose trunks the owner tapped, could not be fetched whole: nothing asked, run it again"; exit 1; }; ARGS+=(--tapped "raw-$TAP" "raw-$TAP"); fi
++    for W in ${WALKS//,/ } $TAP; do node scan/tools/tune-r2.mjs get paint "paint-$W.npz" > /dev/null || echo "  walk $W: no paint kept, so its photos are painted now"; done
++    echo "=============================================================="
++    timeout 9000 python -I -u scan/tools/trunk_find.py run "$F" "${ARGS[@]}" --graph "$GRAPH" --weights trunknet/seg.safetensors --paint paint --draw edgelook "$RUN" --jobs 4 2>&1 | cut -c1-890; C=0
++    for P in paint/paint-*.npz; do [ ! -f "$P" ] || node scan/tools/tune-r2.mjs put "$P" > /dev/null || { echo "  $(basename "$P" .npz | sed 's/paint-/walk /'): its paint was NOT kept, the next run paints it again"; C=1; }; done      # (first of all, and whatever came of the run: the paint of the walks done is there for the next)
++    [ -f "$F" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }; node scan/tools/tune-r2.mjs put "$F" || C=1
++    read -r WORD WHOLE < <(python -I -c 'import json, sys; d = json.load(open(sys.argv[1])); print("CUT" if d["word"] == "VOID" and not d.get("why") else d["word"].split()[0], d["whole"])' "$F") || true      # (the file says VOID from its first writing until the lot is judged: with no reason beside it, the run was cut off)
++    case "${WORD:-CUT}" in CUT) echo "IT DID NOT COME TO ITS END: this lot is not judged. Nothing is told, and it is no STOP"; exit 1 ;; VOID) echo "ALL OF IT IS VOID: nothing is told, and it is no STOP"; exit 1 ;; esac
++    [ "${WHOLE:-}" = True ] || { echo "IT DID NOT COME TO ITS END: this lot is judged as it stands above, and what is drawn is not whole"; C=1; }
++    if [ "$WORD" = JUDGED ]; then for W in ${WALKS//,/ }; do D="edgelook/$W/edgelook-trunks.json"; if [ -f "$D" ]; then node scan/tools/twin-r2.mjs put "$W" "$D" | sed "s/^/  walk $W: /" || C=1; else echo "  walk $W: nothing drawn"; fi; done; fi; exit "$C"
++  fi
+   if [ -n "$TAP" ]; then tapped; ARGS+=(--tapped "raw-$TAP" "raw-$TAP" "$G"); fi
+   echo "=============================================================="
+   timeout 5400 python -I -u scan/tools/trunk_probe.py run "trunkprobe-$RUN.json" "${ARGS[@]}" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" 2>&1 | cut -c1-890; [ -f "trunkprobe-$RUN.json" ] || { echo "NOTHING CAME OF IT: VOID, and no STOP"; exit 1; }
 diff --git a/scan/tools/trunk_cross.py b/scan/tools/trunk_cross.py
 new file mode 100644
 index 00000000..d5157ac4
@@ -1128,3 +1254,182 @@ index 00000000..9276a74b
 +        elif len(O) and np.hypot(*(O - f["at"]).T).min() < 1.25: thing += 1
 +        else: none += 1
 +    return dict(n=len(F), six=int(six), twelve=twelve, thing=thing, none=none, got=sum(bool(t["can"][i]) for i in got), can=int(t["can"].sum()))
+diff --git a/scan/tools/trunk_weights.py b/scan/tools/trunk_weights.py
+new file mode 100644
+index 00000000..5ed3769b
+--- /dev/null
++++ b/scan/tools/trunk_weights.py
+@@ -0,0 +1,173 @@
++"""
++THE NET'S NUMBERS FOR THE TAUGHT OUTLINE (core session, 2026-12-30; docs/TWIN-TUNING.md 6.98 (2) 1): got once, held to their sums, kept in the private bucket. BENCH ONLY.
++
++    python -I scan/tools/trunk_weights.py <where to put them, a .safetensors>        run from a checkout's root (it asks scan/tools/tune-r2.mjs)
++
++WHOSE THEY ARE. SegFormer-B2 taught on GOOSE's pictures, as roboticslaburjc-org put it on Hugging Face (repository cross-dataset-visual-offroad-segmentation, "goose-original-light_aug"). Its page says Apache-2.0, but the net began from
++NVIDIA's SegFormer weights, whose terms are research and evaluation only. So: RESEARCH ONLY, BENCH ONLY. It is never copied to a site, a Worker, the app or a public place, nor handed on from a workflow, and no layer of the live map may come from it (6.98 (8)).
++
++WHERE THEY COME FROM, in this order:
++  1. the file asked for, if it is there already
++  2. the private bucket, study/twin-tune/trunknet-<first 8 of its sum>.safetensors, by the bench's own tune-r2.mjs
++  3. the original, at ONE revision of that repository, held to its size and its sum BEFORE anything opens it; then opened, written out as plain numbers and put into the bucket, so the next run stops at 2
++Whichever way it came, the file counts only if its sha256 is the one trunk_paint.py is frozen to. A bucket that does not answer stops nothing: it is said, and 3 is gone to.
++
++THE ORIGINAL IS A WHOLE MODEL IN A PICKLE, and a pickle can run code when it is opened. So it is opened by torch's own guarded reader (weights_only), and every class it names outside torch's safe list is met with an INERT STAND-IN, made here: it takes what
++it is handed and does nothing. No code of the file's makers runs, none of their packages is wanted, and a name from any other package than the five known ones ends it.
++
++THE FILE'S BYTES HANG ON NO PACKAGE'S VERSION. The frozen sum was taken of a file the package safetensors wrote: whole numbers first, then the others, each by name. That order is written out below by hand, so the package is not wanted here, and a newer one cannot change
++the sum. Tried 2026-12-30 with the torch the bench pins (2.7.1, CPU): byte for byte the frozen file.
++"""
++import hashlib
++import json
++import os
++import subprocess
++import sys
++import tempfile
++import time
++import urllib.parse
++import urllib.request
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++
++REPO, AT = "roboticslaburjc-org/cross-dataset-visual-offroad-segmentation", "3d6b190bbf2445deec9731d8bcc8e56494843410"
++FILE = "goose-original-light_aug/segformer_mit-b2_8xb1-160k_cityscapes-1024x1024-epoch=epoch=55-step=step=64736-val_miou=val_miou=0.36.pt"
++SIZE, SHA = 99229462, "d206da27ab8b5e32f444c7c4f5826da0e8d4efa79b21bb20691aa26743264638"
++FROM = ("torch", "mmseg", "mmcv", "mmdet", "mmengine")     # the only packages whose names may stand in the original
++KINDS = {"int64": "I64", "float32": "F32"}                 # the only kinds of number in it, in the order they are written
++
++
++def say(s):
++    print(s[:880], flush=True)
++
++
++def wanted():
++    """The sum trunk_paint.py is frozen to: said there, and nowhere else"""
++    import trunk_paint
++    return trunk_paint.NUM["sha256"]
++
++
++def sha(f):
++    h = hashlib.sha256()
++    with open(f, "rb") as r:
++        for b in iter(lambda: r.read(1 << 20), b""):
++            h.update(b)
++    return h.hexdigest()
++
++
++def right(f, want):
++    return os.path.isfile(f) and sha(f) == want
++
++
++# ---------------------------------------------------------------- the private bucket
++
++def bucket(do, *a):
++    """tune-r2.mjs asked -> did it do it. Without the bucket's key it is not asked at all"""
++    if not os.environ.get("CLOUDFLARE_API_TOKEN"):
++        return False
++    try:
++        return subprocess.run(["node", "scan/tools/tune-r2.mjs", do, *a], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900).returncode == 0
++    except (OSError, subprocess.TimeoutExpired):
++        return False
++
++
++# ---------------------------------------------------------------- the original
++
++def fetch(f):
++    """The original, at its one revision -> f. An error if five askings do not bring the very file"""
++    url, why = f"https://huggingface.co/{REPO}/resolve/{AT}/{urllib.parse.quote(FILE)}", ""
++    for go in range(5):
++        try:
++            time.sleep(15 * go)
++            with urllib.request.urlopen(url, timeout=120) as r, open(f, "wb") as o:
++                n = 0
++                while n <= SIZE and (b := r.read(1 << 20)):
++                    o.write(b); n += len(b)
++            if n == SIZE and sha(f) == SHA:
++                return
++            why = f"it is not the file that was meant ({n} bytes)"
++        except (OSError, ValueError) as e:
++            why = type(e).__name__
++    raise SystemExit(f"the net's original could not be had: {why}. Nothing is painted")
++
++
++def _stand_in(name):
++    """A class of that name that takes everything and does nothing"""
++    class S(dict):
++        def __init__(s, *a, **k):
++            pass
++
++        def __hash__(s):
++            return id(s)
++
++        def __setstate__(s, x):
++            s.__dict__.update(x if isinstance(x, dict) else {"_x": x})
++
++        def __setitem__(s, k, v):
++            pass
++
++        def __call__(s, *a, **k):
++            return None
++    S.__module__, _, S.__name__ = name.rpartition("."); S.__qualname__ = S.__name__; return S
++
++
++def opened(f):
++    """The original, held to its sum first -> its outermost stand-in, with torch's own tensors in it"""
++    import torch
++    if not right(f, SHA):
++        raise SystemExit("the net's original is not the file that was meant: not opened")
++    names = torch.serialization.get_unsafe_globals_in_checkpoint(f); odd = [n for n in names if n.split(".")[0] not in FROM]
++    if odd:
++        raise SystemExit(f"the net's original names {odd[0][:80]}, of a package that has no business in it: not opened")
++    with torch.serialization.safe_globals([(_stand_in(n), n) for n in names]):
++        return torch.load(f, map_location="cpu", weights_only=True)
++
++
++def numbers(m, at=""):
++    """A stand-in for a module -> {name: tensor}, as torch's state_dict would name them (what a module says it does not keep is left out)"""
++    out, d = {}, m.__dict__
++    for k in ("_parameters", "_buffers"):
++        out.update({at + n: t.detach() for n, t in (d.get(k) or {}).items() if t is not None and n not in (d.get("_non_persistent_buffers_set") or ())})
++    for n, c in (d.get("_modules") or {}).items():
++        if c is not None:
++            out.update(numbers(c, at + n + "."))
++    return out
++
++
++def plain(T, f):
++    """{name: tensor} -> a safetensors file: eight bytes with the head's length, the head (what each is, how large, where), then the numbers. The order and the spaces at the head's end are the package safetensors' own, so the same numbers always give the same bytes"""
++    kinds = list(KINDS); kind = lambda t: str(t.dtype).replace("torch.", "")  # noqa: E731
++    names = sorted(T, key=lambda n: (kinds.index(kind(T[n])), n)); H, n = {}, 0
++    for k in names:
++        b = T[k].numel() * T[k].element_size(); H[k] = dict(dtype=KINDS[kind(T[k])], shape=list(T[k].shape), data_offsets=[n, n + b]); n += b
++    h = json.dumps(H, separators=(",", ":"), ensure_ascii=False).encode(); h += b" " * (-len(h) % 8)
++    with open(f, "wb") as o:
++        o.write(len(h).to_bytes(8, "little")); o.write(h)
++        for k in names:
++            o.write(T[k].contiguous().numpy().tobytes())
++
++
++# ---------------------------------------------------------------- all of it
++
++def main(a):
++    if len(a) != 1 or not a[0].endswith(".safetensors"):
++        raise SystemExit("trunk_weights.py <where to put them, a .safetensors>")
++    out, want = a[0], wanted(); kept = f"trunknet-{want[:8]}.safetensors"
++    if right(out, want):
++        say("the net's weights: here already, and the very file 6.98 names."); return
++    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
++    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(out))) as d:
++        f = os.path.join(d, kept)
++        if bucket("get", d, kept):
++            if right(f, want):
++                os.replace(f, out); say("the net's weights: from the private bucket, the very file 6.98 names."); return
++            say("the net's weights: what the bucket holds is NOT the file 6.98 names; made afresh.")
++        o = os.path.join(d, "original.pt"); fetch(o); plain(numbers(opened(o)), f)
++        if not right(f, want):
++            raise SystemExit(f"the net's weights, written out as plain numbers, are not the file 6.98 names (sha256 {sha(f)[:12]}, wanted {want[:12]}): nothing is painted")
++        put = bucket("put", f); os.replace(f, out)
++    say(f"the net's weights: from their makers' page at revision {AT[:8]}, held to their sum, opened with none of their code run, written out as plain numbers: the very file 6.98 names. " + ("Kept in the private bucket for the next run." if put else "NOT kept in the bucket (no key here, or it did not answer): the next run fetches them again."))
++
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
