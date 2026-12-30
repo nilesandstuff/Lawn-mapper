@@ -10836,3 +10836,21 @@ RESULT, as it went live: 22 and 23 of 100 frames missed before (three runs of 20
 NOT KNOWN: what it does on the phone: the next walk's list says (213's line "the page still missed": frames handed over
   against not handed). The app's own time in writing a grid as text is still there; sending it as bytes would need an app release.
 COST PER WALK: less of the phone, nothing on the servers.
+
+## 215. A licence to settle before any public release: SegFormer (2026-12-30)
+
+HARD (read of the licence itself, 2026-12-30; found while choosing a model for tree trunks):
+  - The small labeller is SegFormer-B0 from NVIDIA (`nvidia/segformer-b0-finetuned-ade-512-512`). The yard labeller taught on the
+    owner's names (distill_modal.py) starts from its weights, and so do ground_labels.py's own and the studies' (skyline, pavement).
+  - Its licence, 3.3: "The Work and any derivative works thereof only may be used or intended for use non-commercially", and
+    "'non-commercially' means for research or evaluation purposes only". A labeller taught from those weights is taken here as a
+    derivative work (3.2 hands the same limit on); a lawyer has not been asked.
+  - The lawn mapper's tree model (`restor/tcd-segformer-mit-b5`, tools/modal_serve.py) is of the same family, and its own
+    licence is already down as non-commercial (docs/DETECTOR-FINDINGS.md E6).
+WHAT IT TOUCHES: nothing today: this is development, for the owner alone. It matters on a public release, above all if anything
+is paid for (the owner, 2026-12-27: "we could make different tiers that could be funded by in-app purchases"). E6's decision of
+2026-09-21, "free to use and non-commercial", was made for the lawn tool, before that.
+THE WAY OUT, not started: teach the same yard names to a small model whose weights and code allow it (Apache or MIT), and compare
+it with the present one on the owner's names before it is swapped. The names, the corrections and the photos are the owner's own,
+so nothing of the labelling work is lost. To be done with the labeller's next teaching, and before a release at the latest.
+From now on a new model's licence is written down where it is chosen.
