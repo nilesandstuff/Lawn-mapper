@@ -12,10 +12,10 @@ index 3fe12ad3..5a87ee4e 100644
              tail -8 scan-deploy.log
              d=$(sed -n 's/^pattern = "\(.*\)"$/\1/p' scan/wrangler.toml)
 diff --git a/docs/SCAN-PLAN.md b/docs/SCAN-PLAN.md
-index 8aca6a06..74873490 100644
+index 8aca6a06..a8a130fb 100644
 --- a/docs/SCAN-PLAN.md
 +++ b/docs/SCAN-PLAN.md
-@@ -10801,3 +10801,33 @@ NOT KNOWN: whether each anchor stalls or only some do (nine long turns, 34 ancho
+@@ -10801,3 +10801,38 @@ NOT KNOWN: whether each anchor stalls or only some do (nine long turns, 34 ancho
    whether a pin or a mark that makes an anchor freezes the app the same way. What the freezes did to the points around
    them. The next walk's list says whether they are gone: no turn of the loop over 250 ms is what to look for.
  WHAT IS LEFT OF SLOW: the page still misses 22 of 100 camera frames (its own work, mostly drawing the AR shapes).
@@ -35,17 +35,22 @@ index 8aca6a06..74873490 100644
 +FOUND AND MENDED (HARD here, by that measure and in the code; NOT YET SEEN ON A PHONE):
 +  - DRAWING ASKED THE GRAPHICS PROCESS A QUESTION EVERY FRAME AND WAITED. draw.js read eleven settings to put them back;
 +    ten the browser knows by itself, for the eleventh (DEPTH_WRITEMASK) it waits until all drawing handed over is done: 0.7 ms with
-+    next to nothing to draw, against 0.05 or less for each of the others. It is no longer asked. Drawing: 2,978 and 3,030 ms of
-+    a 20 s walk, now 1,234 and 1,196.
++    next to nothing to draw, against 0.05 or less for each of the others. It is no longer asked. Drawing: 2,978 to 3,030 ms of
++    a 20 s walk, now 1,077 to 1,247.
 +  - SIGHTING A ROOF CORNER READ AND PARSED THE WHOLE DEPTH GRID EVERY FRAME, though the app has a new picture five times
 +    a second. The page keeps the last grid and asks with a one-cell read whether there is a newer one (track.js gridKeeper).
 +    The colour's and the points' reads in one frame, and the twin's wider look once a second, are served by one read too.
-+  - EACH KEPT PICTURE'S DEPTH: three reads, now two (.depth is .rdepth with the unsure cells left out), and five
-+    small jobs a camera frame apart instead of two or three at once (app.js soon). The re-framing (keyframe.js) makes no
++  - EACH KEPT PICTURE'S DEPTH: three reads, now two (.depth is .rdepth with the unsure cells left out). The raw read stays
++    in the picture's own frame; the rest is four small jobs a camera frame apart (app.js soon). The re-framing (keyframe.js) makes no
 +    small lists any more: a third quicker.
 +WHAT IS KEPT WITH A WALK IS THE SAME: the re-framing gives the same numbers to the last bit (60 made-up pictures against the
 +  old code; a fingerprint in keyframe.test.js), and the cut made here is the app's own cut (track.test.js).
-+RESULT: 23 and 22 of 100 frames missed before, 10 and 5 after; the longest gap 405 and 345 ms before, 95 and 113 after.
++TWO FAULTS OF THE FIRST FORM, found by an independent reading before anything went live: the raw read put off past the frame
++  could meet a depth whose camera frame the page was never given (it cannot then be put into the picture's), and 1 of 88
++  pictures' keys was sent before the note of its depth's frame was on it (a study then takes it for an old page's). Both
++  mended (keyFrame), and page-walk.mjs fails on a key without the note.
++RESULT, as it went live: 22 and 23 of 100 frames missed before (three runs of 20 s), 4, 7 and 7 after (20, 20 and 100 s); the longest gap
++  345 to 405 ms before, 93 to 120 after; the page's work 95 in 100 under 34 to 41 ms before, 20 to 24 after.
 +NOT KNOWN: what it does on the phone: the next walk's list says (213's line "the page still missed": frames handed over
 +  against not handed). The app's own time in writing a grid as text is still there; sending it as bytes would need an app release.
 +COST PER WALK: less of the phone, nothing on the servers.
@@ -247,9 +252,18 @@ index 72a74382..27081e4c 100644
          // bridge 5: what hides the drawing, ARCore's smoothed depth picture at its own size, one byte a cell
          occ: bridge >= 5 ? (rangeM) => occFromBridge(N.occGrid(0, 0, rangeM), rangeM) : null,
 diff --git a/scan/public/app.js b/scan/public/app.js
-index 91da772c..beb1408e 100644
+index 91da772c..ea5eb6e0 100644
 --- a/scan/public/app.js
 +++ b/scan/public/app.js
+@@ -14,7 +14,7 @@ import { makeDrawer, lidarMeshes, OCC_RANGE, OCC_RANGE_FULL } from '/lib/draw.js
+ import { lookMeshes } from '/lib/look.js';
+ import { snapTo } from '/lib/lidar-marks.js';
+ import { feetRecord, feetBuffer } from '/lib/feet.js';
+-import { intoPicture, frameRing, turnBetween } from '/lib/keyframe.js';
++import { intoPicture, invert, frameRing, turnBetween } from '/lib/keyframe.js';
+ import { pointsBuffer } from '/lib/mappoints.js';
+ import { nearRecord, nearBuffer } from '/lib/near.js';
+ import { newHealth, noteHealth, healthSummary } from '/lib/health.js';
 @@ -1426,6 +1426,19 @@ function nextTarget() {
    return me ? refs.slice().sort((a, b) => Math.hypot(a.map[0] - me[0], a.map[1] - me[1]) - Math.hypot(b.map[0] - me[0], b.map[1] - me[1]))[0] || null : refs[0] || null;
  }
@@ -279,7 +293,7 @@ index 91da772c..beb1408e 100644
    const shot = depthDue && f.depth.shot ? f.depth.shot() : null; // read only when due: each read is a bridge call
    if (depthDue && (shot == null || shot !== st.depthShot)) {
      st.depthAt = f.t; st.depthShot = shot;
-@@ -1699,13 +1714,20 @@ function frameWork(f) {
+@@ -1699,13 +1714,22 @@ function frameWork(f) {
          const name = addKey(st.twin, now, odo, f.pose.position, f.pose.quaternion, g);
          g.blob.then((b) => b && sendTwin([{ name, type: 'image/jpeg', body: b }]), () => {});
          lap('twin: track, a picture');
@@ -295,10 +309,12 @@ index 91da772c..beb1408e 100644
 +           browser's own depth, which has no such read, is kept here as before. */
 +        if (!f.depth?.rawAll) { const dep = keyDepth(f, name, g); if (dep) sendTwin([dep]); }
 +        /* THE GRIDS IN TURNS OF THEIR OWN (2026-11-25: the three together held the page 124 ms a picture, worst 376, on
-+           the walk of 2026-11-24 21:48; 2026-12-30: one turn between two camera frames each, `soon` below). Both reads
-+           come first, so that the depth kept is no later than it was; what is made of them can wait. */
-+        const pic = {};
-+        soon('after a picture: its raw depth read', () => { pic.raw = f.depth?.rawAll ? f.depth.rawAll(KEY_DEPTH.nx, KEY_DEPTH.ny) : null; });
++           the walk of 2026-11-24 21:48; 2026-12-30: one turn between two camera frames each, `soon` above). THE RAW READ
++           STAYS IN THE PICTURE'S FRAME, and so does the note of which frame it came from (keyFrame): read later, the
++           app may hold a depth of a camera frame the page was never given, which cannot be put into the picture's; and
++           noted later, the picture's key may already have been sent without it. */
++        const pic = { raw: f.depth?.rawAll ? f.depth.rawAll(KEY_DEPTH.nx, KEY_DEPTH.ny) : null };
++        if (pic.raw) keyFrame(pic.raw, g, name);
 +        soon('after a picture: its smoothed depth read', () => { pic.smooth = f.depth?.smooth ? f.depth.smooth(KEY_DEPTH.nx, KEY_DEPTH.ny) : null; });
 +        soon('after a picture: .depth made', () => { const dep = pic.raw ? keyDepth(f, name, g, pic.raw.cut()) : null; if (dep) sendTwin([dep]); });
 +        soon('after a picture: .rdepth and .sem made', () => { const rdep = pic.raw ? keyRaw(f, name, g, pic.raw) : null; if (rdep) sendTwin(rdep.sem ? [rdep, rdep.sem] : [rdep]); });
@@ -307,7 +323,7 @@ index 91da772c..beb1408e 100644
        }
      }
      if (flushDue(st.twin, now)) sendTwin(flush(st.twin, now, liveOf(L, w, { recordOnly: !!st.recordOnly, heldOut: !!st.walk?.refHold, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: st.anchors ? anchorsKept(st.anchors) : null, prev: prevKept() })));
-@@ -2289,6 +2311,7 @@ const keep = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.sli
+@@ -2289,6 +2313,7 @@ const keep = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.sli
  function finish() {
    // inside the Android app: make sure ARCore is stopped and the page is opaque again, however the walk ended (an exit
    // tapped while the app was still starting left the camera running under the summary: owner, 2026-11-07)
@@ -315,7 +331,7 @@ index 91da772c..beb1408e 100644
    if (window.LawnARNative) { try { window.LawnARNative.stop(); } catch { /* gone */ } document.documentElement.classList.remove('native-ar'); }
    if (!st.walk) return;
    const w = st.walk, L = st.L;
-@@ -3045,9 +3068,9 @@ function prevKept() {
+@@ -3045,9 +3070,9 @@ function prevKept() {
  }
  
  /** The depth grid of a picture just taken: key-NNNN.depth (see KEY_DEPTH), or null when there is no depth. */
@@ -327,7 +343,7 @@ index 91da772c..beb1408e 100644
      if (!D?.at || !f.pose) return null;
      const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + nx * ny);
      a[0] = nx; a[1] = ny;
-@@ -3070,9 +3093,9 @@ function keyDepth(f, name, g) {
+@@ -3070,9 +3095,9 @@ function keyDepth(f, name, g) {
   *  not be matched from photo to photo or placed in 3D. ARCore also keeps a SMOOTHED depth with no holes (what hides
   *  the drawing behind real things). It is less sure, so it is kept apart and never read as measurement: a study may
   *  use it to say which shape of one photo is which shape of the next. The app only (bridge 5). */
@@ -339,7 +355,35 @@ index 91da772c..beb1408e 100644
      if (!D?.at || !f.pose) return null;
      const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + nx * ny);
      a[0] = nx; a[1] = ny;
-@@ -3112,9 +3135,9 @@ function inPicture(D, g, name, nx, ny, far) {
+@@ -3098,12 +3123,21 @@ const FRAMES = frameRing(120);
+ function inPicture(D, g, name, nx, ny, far) {
+   try {
+     if (!D?.at || !D.kind || D.t == null || !g?.view || !g?.proj) return null;   // the app's depth only (it says its frame's time)
+-    const fr = FRAMES.at(D.t, 1);
+-    const key = st.twin?.keys?.find((k) => k.name === name);
+-    if (!fr) { if (key && key.re == null) key.re = 0; return null; }
+-    const out = intoPicture(D, fr, { view: g.view, proj: g.proj }, nx, ny, { far });
+-    if (out && key && key.re == null) { key.re = 1; if (g.t != null) key.dms = Math.round(fr.t - g.t); key.dturn = +turnBetween(fr.view, g.view).toFixed(2); }
+-    return out;
++    const fr = keyFrame(D, g, name);
++    return fr ? intoPicture(D, fr, { view: g.view, proj: g.proj }, nx, ny, { far }) : null;
++  } catch { return null; }
++}
++/** The camera frame a depth came from, or null; and the picture's key told (re, dms, dturn), the first time only. */
++function keyFrame(D, g, name) {
++  try {
++    if (!D?.kind || D.t == null || !g?.view || !g?.proj) return null;
++    const fr = FRAMES.at(D.t, 1), key = st.twin?.keys?.find((k) => k.name === name);
++    const ok = fr && invert(g.view) && invert(g.proj);   // what intoPicture needs
++    if (key && key.re == null) {
++      key.re = ok ? 1 : 0;
++      if (ok) { if (g.t != null) key.dms = Math.round(fr.t - g.t); key.dturn = +turnBetween(fr.view, g.view).toFixed(2); }
++    }
++    return ok ? fr : null;
+   } catch { return null; }
+ }
+ 
+@@ -3112,9 +3146,9 @@ function inPicture(D, g, name, nx, ny, far) {
   *  at the live confidence cut and to 30 m, and that left a distance under a fifth of its cells. This keeps every
   *  cell the camera gave, to 65 m, with how sure it was: Uint16 [nx, ny, nx*ny distances in mm (0 none), nx*ny
   *  confidences x 255]. A study chooses its cut afterwards. */
@@ -410,10 +454,10 @@ index 685113a6..4552b2b7 100644
 +}
 diff --git a/scan/tools/page-walk.mjs b/scan/tools/page-walk.mjs
 new file mode 100644
-index 00000000..d9368efb
+index 00000000..0b2e3863
 --- /dev/null
 +++ b/scan/tools/page-walk.mjs
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,122 @@
 +/**
 + * A MADE-UP WALK THROUGH THE BUILT PAGE, TIMED (core session, 2026-12-30; docs/SCAN-PLAN.md 214). The page's speed was
 + * only ever known from the owner's own walks: a change to its frame work was a guess until the next one. This stands in
@@ -494,15 +538,15 @@ index 00000000..d9368efb
 +const srv = http.createServer((q, s) => {
 +  const u = new URL(q.url, 'http://x');
 +  if (u.pathname.startsWith('/api/')) {
-+    const m = u.searchParams.get('part') || u.searchParams.get('name'); let n = 0;
-+    q.on('data', (c) => { n += c.length; }); q.on('end', () => { if (q.method !== 'GET' && m) SENT.push([m, n]); s.setHeader('Content-Type', 'application/json'); s.statusCode = q.method === 'GET' ? 404 : 200; s.end('{"ok":true}'); });
++    const m = u.searchParams.get('part') || u.searchParams.get('name'); let n = 0; const got = [];
++    q.on('data', (c) => { n += c.length; got.push(c); }); q.on('end', () => { if (q.method !== 'GET' && m) SENT.push([m, n]); if (m && /^keys-/.test(m)) KEYS.push(...JSON.parse(Buffer.concat(got).toString())); s.setHeader('Content-Type', 'application/json'); s.statusCode = q.method === 'GET' ? 404 : 200; s.end('{"ok":true}'); });
 +    return;
 +  }
 +  const f = join(B, u.pathname === '/' ? 'index.html' : u.pathname);
 +  if (!f.startsWith(B) || !existsSync(f)) { s.statusCode = 404; return s.end(); }
 +  s.setHeader('Content-Type', T[extname(f)] || 'application/octet-stream'); s.end(readFileSync(f));
 +});
-+const SENT = [];
++const SENT = [], KEYS = [];
 +
 +const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)('playwright'));
 +await new Promise((ok) => srv.listen(0, ok));
@@ -527,6 +571,10 @@ index 00000000..d9368efb
 +  console.log(`kept with the walk: pictures ${of('.jpg')}, .depth ${of('.depth')}, .rdepth ${of('.rdepth')}, .sdepth ${of('.sdepth')}, .sem ${of('.sem')}`);
 +  console.log('the stopwatch:', JSON.stringify(out.copy));
 +  const n = of('.jpg');
++  // each picture's key says how its depth was put into the picture's own frame (app.js keyFrame): sent before that is noted, a study reads it wrong
++  const mute = KEYS.filter((k) => k.re == null).length, un = KEYS.filter((k) => k.re === 0).length;
++  console.log(`keys ${KEYS.length}: ${mute} without the note of their depth's frame, ${un} whose depth's frame was not known`);
++  if (KEYS.length < n - 1 || mute) faults.push(`${KEYS.length} keys for ${n} pictures, ${mute} without the note of their depth's frame`);
 +  if (n < 5) faults.push(`only ${n} pictures were kept`);
 +  for (const e of ['.depth', '.rdepth', '.sdepth', '.sem']) if (Math.abs(of(e) - n) > 1) faults.push(`${of(e)} ${e} for ${n} pictures`);
 +} finally { await br.close(); srv.close(); }
