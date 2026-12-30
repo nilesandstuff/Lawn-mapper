@@ -80,7 +80,7 @@ index e0566c6f..c5fb755d 100644
 +Chance of a GO from the next walk: 1 in 4 if made as asked, next to none if not (a guess: the old walks gave 0 to 5 places at 8 photos).
 +FOR SMALL-GAINS T21: "with 24 in of leeway" becomes "where 16 photos of the walk hold the place".
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 846517fd..c6e1356a 100755
+index 846517fd..7ce5f6ae 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -47,6 +47,8 @@
@@ -99,12 +99,12 @@ index 846517fd..c6e1356a 100755
 +if [ "$WHAT" = trunks ] && [[ " $* " == *" told="* ]]; then  # (6.98 (13): what the finds of a kept run of outline=yes are, by the twin. A print; no net, no photo, no lidar)
 +  TOLD=""; GRAPH=""; SEEDS=""; SELF=yes; for w in "$@"; do case "$w" in told=*) TOLD="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; seeds=*) SEEDS="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word told= knows: $w (no number of the rule is one)"; exit 1 ;; esac; done
 +  for v in "$TOLD" "$GRAPH" "$CLEAN" "$SEEDS" "$TIE" "$PLACED"; do [[ "$v" =~ ^[a-z0-9]{1,20}$ ]] || { echo "told=<the kept run> graph=<run> clean=<run> seeds=<the run that kept the trunks> tie=<run> placed=<run>, all six"; exit 1; }; done
-+  [ "$GRAPH" != ln1 ] || { echo "the graph ln1 holds the walk kept for the one proof (6.98 (7) 6): refused"; exit 1; }; [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ ",$WALKS," != *",1798409126535,"* ]] || { echo "that walk is kept for the one proof: refused"; exit 1; }
++  [ "$GRAPH" != ln1 ] || { echo "the graph ln1 holds the walk kept for the one proof (6.98 (7) 7): refused"; exit 1; }; [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ ",$WALKS," != *",1798409126535,"* ]] || { echo "that walk is kept for the one proof: refused"; exit 1; }
 +  if [ -n "$SELF" ]; then python -I scan/tools/trunk_twin.py --selftest --jobs 4 > self.txt 2>&1 || { cut -c1-890 self.txt | tail -12; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; grep -E "^  (ok|BAD)|^trunk_twin" self.txt | cut -c1-890; fi
 +  A=("trunkoutline-$TOLD.json" "$SEEDS-cloud.npz" "$SEEDS-trunks.npz" "$CLEAN-clean.npz" "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz" "$TIE-twin-map.json" "$CLEAN-clean.json"); P=(); for W in ${WALKS//,/ }; do A+=("walk-$W-$PLACED.npz"); done
 +  for N in "${A[@]}"; do node scan/tools/tune-r2.mjs get got "$N" > /dev/null || { echo "ALL OF IT IS VOID: could not be fetched: $N, and no other file is read in its place"; exit 1; }; done
 +  for W in ${WALKS//,/ }; do rm -rf got-raw; node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null; ls got-raw/raw-"$W".tar.* > /dev/null 2>&1 || { echo "ALL OF IT IS VOID: walk $W is not packed"; exit 1; }; cat got-raw/raw-"$W".tar.* | tar -xf -; rm -rf got-raw "raw-$W/onref.json"; P+=(--walk "raw-$W" "got/walk-$W-$PLACED.npz"); done
-+  bash scan/tools/tune-graph-in.sh "$GRAPH" . || exit 1; for W in ${WALKS//,/ }; do [ -f "raw-$W/onref.json" ] || { echo "ALL OF IT IS VOID: the graph $GRAPH does not place the walk $W"; exit 1; }; done
++  bash scan/tools/tune-graph-in.sh "$GRAPH" . || { echo "ALL OF IT IS VOID: the graph $GRAPH could not be had, and no other is read in its place"; exit 1; }; for W in ${WALKS//,/ }; do [ -f "raw-$W/onref.json" ] || { echo "ALL OF IT IS VOID: the graph $GRAPH does not place the walk $W"; exit 1; }; done
 +  F="trunktold-$RUN.json"; python -I scan/tools/trunk_twin.py run "$F" --told "got/${A[0]}" --graph "$GRAPH" --cloud "got/${A[1]}" --seeds "got/${A[2]}" --clean "got/${A[3]}" --air "got/${A[4]}" "got/${A[5]}" --tie "got/${A[6]}" "${P[@]}" --jobs 4 2>&1 | cut -c1-890; C="${PIPESTATUS[0]}"
 +  [ -f "$F" ] || { echo "NOTHING CAME OF IT: no word"; exit 1; }; [ "$C" = 0 ] || { echo "IT FELL ON THE WAY: no word"; exit 1; }; node scan/tools/tune-r2.mjs put "$F" || exit 1
 +  ! grep -q '"word": "VOID"' "$F" || { echo "ALL OF IT IS VOID: nothing is told of the finds, and it is no CLOSE IT"; exit 1; }; exit 0
