@@ -4436,6 +4436,18 @@ WHAT IT DOES NOT CATCH: TWO WRONG PARTS THAT LIE ALIKE bear each other out (65 t
 NOT DONE: a pin in such a part stays where the map has it (things-laid.mjs finds no place for it and leaves it be). The two labellers were not run on such a walk (they need their models).
 COST A WALK: work on our side alone, nothing on the phone: under a second on the made-up lot; 109 s here for eight made-up walks of 370,000 points on a lot of 130 by 90 m, three of seven loose parts going; not yet timed on a real one (the update gives it 20 minutes at the most, and goes on without it).
 
+#### (5) THE RUNS: IT DOES NOT PASS, BY ROW 2 ON THE FIRST LOT. IT STAYS OFF (2026-12-30; ap1 52695251011, ap2 52697363949, together apx 52697518283; graph=live, commit ab05a3c0; HARD)
+| | second lot | first lot |
+|---|---|---|
+| laid; stretches nothing tied | 5; 5 | 5; 2 |
+| say no | 0 (the lowest told on enough squares: 45%) | 1795898565063's second, 15% of 902 (14% of 875 with what is tied) |
+| 1. none tied, none of 40% and more | MET | MET |
+| 2. the phone's fix for the others: with a corner | - | 27 right and 27, 4 wrong and 4: MET; off on the level 8.0 / 17.1 in today, 10.4 / 15.1 without: NOT MET (0.5 in at 50 allowed) |
+| 2. with none | - | 29 right and 30, 3 wrong and 3: MET; the same 8.0 / 17.1 and 10.4 / 15.1: NOT MET |
+| 3. a lot with none | the same to the byte | - |
+4. WHAT WOULD GO of that stretch: buildings 2,874 points, 31% with another walk's within a foot; plants and trees 2,152, 16%; other upright things 716, 18%; not named 2,904, 7%.
+No bar is moved. NOT KNOWN, and asked next by `bears why=apart graph=live causes=yes` (scan/tools/apart-why.mjs, a reading, in no rule): why the middle is 2.4 in farther off and the 80 in 100 2 in nearer. It may be the size kept with the reference (the middle of its walks' sizes, that stretch's among them until now), the search's own noise (three nulls: today's reference with the search's squares elsewhere), or a thing that stretch did hold.
+
 ### 6.95 WHILE WALKING, THE PHONE'S PLACE BY ITS LAST STRETCH, HELD BY THE WHOLE WALK (2026-12-30; the rule is written before it is built or run)
 #### (1) WHY
 The live fix (app.js, ref-worker.js, walkref.js shapeFix) lays ALL the walk so far on the earlier walks' shape as ONE stiff thing, and gives the phone that placing. A walk drifts and jumps as it goes, so one placing can suit most of what was seen and not the spot where the phone is now.
