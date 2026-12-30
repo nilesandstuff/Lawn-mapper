@@ -1,5 +1,5 @@
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 5fa3a81a..0654ca49 100644
+index 5fa3a81a..bfe19f88 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -4457,3 +4457,33 @@ The arm is chosen on the SECOND lot: more right of B and C together, then fewer
@@ -32,7 +32,7 @@ index 5fa3a81a..0654ca49 100644
 +| jumps 4 ft at 130 m | 12 | 8 -> 10, 10 | 2 -> 0, 0 | 35.2 -> 29.0, 29.0 |
 +| on a slope of 15 in 100, neither | 6 | 6 -> 6, 6 | 0 | 1.3 -> 1.4, 1.4 |
 +| on that slope, drifts 9 ft | 8 | 6 -> 8, 8 | 2 -> 0, 0 | 31.4 -> 5.3, 5.3 |
-+  - Its time: 10 to 13 in 100 of the whole match's. A and b came out alike: nothing here asks for more than a gives.
++  - Its time: 9 to 13 in 100 of the whole match's. A and b came out alike: nothing here asks for more than a gives.
 +  - AFTER A JUMP, for the 60 m that hold both sides of it, it gains little and THE FACING GETS WORSE (1.1 -> 2.7 degrees at 80 in 100), and a spot moves more between two asks (1.8 -> 8.7 in; over all ten asks a kind 34.8 -> 31.1). That may cost rows 3 and 4 on real walks.
 +  - Where the whole walk is refused there is nothing to hold it, and it helps nothing: a drift half as large again as the one above was refused at every ask. So "no fix" stays as it is.
 +  - Along 62 m of bare fence, walked true, it slides a little: 0 to 2 in off by the whole walk, 4 to 8 by its last stretch (three yards, either arm).
@@ -50,10 +50,18 @@ index d90d9866..658314f9 100644
      "test:mask": "node tools/mask.test.js",
      "test:edges": "node tools/edges.test.js",
 diff --git a/scan/lib/locate.js b/scan/lib/locate.js
-index 7ed392a1..be35ff08 100644
+index 7ed392a1..b4c1bff6 100644
 --- a/scan/lib/locate.js
 +++ b/scan/lib/locate.js
-@@ -294,8 +294,14 @@ const walkFirst = (L) => !!L.walk?.ok && new Set(refMarks(L).map((m) => m.id)).s
+@@ -11,6 +11,7 @@
+  * Node tests it. Positions here are session {x, y, z} or level [u, v]; map points are [e, n].
+  */
+ import { level, levelDist } from './frames.js';
++import { pinNow } from './walk.js';
+ import { apply, unapply, fitAt, fitRigid, walkWeight } from './align.js';
+ import { goodPart, allowedOf, agreement as pairAgreement } from './refkeep.js';
+ import { geoPrior, geoFit } from './geo.js';
+@@ -294,8 +295,17 @@ const walkFirst = (L) => !!L.walk?.ok && new Set(refMarks(L).map((m) => m.id)).s
     safeguards"): references, the whole-walk placement, a lidar fix and Street View place the walk only until the
     earlier walk does, or when the map has none. */
  const prevFirst = (L) => !!L.prev?.ok;
@@ -63,6 +71,9 @@ index 7ed392a1..be35ff08 100644
 +const nearAt = (P, odo) => { let T = P.T; for (const n of P.near || []) if (n.odo <= odo) T = n.T; return T; };
 +/** What a confirmed match adds to L.prev for that: { near } or nothing. was: L.prev before it; odo: how far walked when the answer came */
 +export const nearOf = (was, fix, odo) => (fix.last ? { near: [...(was?.near || []), { odo, T: fix.last.ok ? fix.last.T : fix.T }] } : {});
++/** Where a pin is, in the frame of the placing it goes by. An anchor has it where the phone's frame has that spot NOW; the placing of the moment it was dropped is of the frame as it was THEN, so with that one it goes as it
++ *  was dropped: a frame that put itself right by 3 ft afterwards would else be counted twice. By any other placing, as always (walk.js pinNow) */
++export const pinAt = (L, pin) => (prevFirst(L) && L.prev.near?.some((n) => n.odo <= pin.odo) ? pin.at : pinNow(pin));
  export function fitFor(L, odo, now = Date.now()) {
 -  if (prevFirst(L)) return L.prev.T;
 +  if (prevFirst(L)) return nearAt(L.prev, odo);
@@ -118,7 +129,7 @@ index 7e707f7e..f6cd733b 100644
     thrown out because the lidar says there's nothing there, or vice versa." A walk whose corners could not be made to agree with the
     lidar's was lost whole, points and photos, and never matched to what the earlier walks saw at all. Here it is, with nothing to
 diff --git a/scan/public/app.js b/scan/public/app.js
-index 4c762fbe..457f9218 100644
+index 4c762fbe..330eeb9a 100644
 --- a/scan/public/app.js
 +++ b/scan/public/app.js
 @@ -22,7 +22,7 @@ import { mergePlanes } from '/lib/planes.js';
@@ -126,10 +137,32 @@ index 4c762fbe..457f9218 100644
  import { frameFor, bboxOf, toPx, fromPx, ringsOf, toMerc } from '/lib/photo.js';
  import { edgeLines, along, strokes, inOrder, besides, looks } from '/roof-edges.js';
 -import { newLocate, mark, noteGround, addDepth, nextAsk, answer, fitFor, fitSource, leftOutOf, mapOf, sessionOf, checkError, nearestNamed, agreement, groundOffset, groundUnder, status as fixStatus, summaryOf } from '/lib/locate.js';
-+import { newLocate, mark, noteGround, addDepth, nextAsk, answer, fitFor, fitSource, leftOutOf, mapOf, sessionOf, checkError, nearestNamed, nearOf, agreement, groundOffset, groundUnder, status as fixStatus, summaryOf } from '/lib/locate.js';
++import { newLocate, mark, noteGround, addDepth, nextAsk, answer, fitFor, fitSource, leftOutOf, mapOf, sessionOf, checkError, nearestNamed, nearOf, pinAt, agreement, groundOffset, groundUnder, status as fixStatus, summaryOf } from '/lib/locate.js';
  import { STAND as REF_STAND, MIN_STAND as REF_MIN_STAND, VOX as REF_VOX, referenceFit, buildRef, encodeRef, decodeRef, sameFix } from '/lib/walkref.js';
  import { keepPlan, placeWalk, matchUsable, updateRef, cornersShort, AS_IS as REF_AS_IS , closingOf, CLOSE_M, addPlaced, countsOf } from '/lib/refkeep.js';
  import { leftOut, mapToSession } from '/lib/align.js';
+@@ -2298,10 +2298,10 @@ function finish() {
+   // the pins' map positions, by the fit at the moment each was dropped: kept on this phone, drawn on the photo (phase 3 writes them to the map)
+   if (L && st.origin) {
+     for (const p of w.pins) {
+-      const m = mapOf(L, pinNow(p), p.odo);
++      const m = mapOf(L, pinAt(L, p), p.odo);
+       if (m) st.pins.push({ name: `${p.name}`, map: m, at: w.startedAt });
+       // how far the pin is from the nearest reference or check point (the owner says which it was dropped on): distances only
+-      p.nearest = nearestNamed(L, pinNow(p), p.odo, st.points);
++      p.nearest = nearestNamed(L, pinAt(L, p), p.odo, st.points);
+     }
+     savePins();
+   }
+@@ -2762,7 +2762,7 @@ async function keepThings(L, w) {
+   const add = [];
+   const closing = closingOf(L.marks || [], w?.pins || []);
+   for (const p of pins) {
+-    const at = mapOf(L, pinNow(p), p.odo);
++    const at = mapOf(L, pinAt(L, p), p.odo);
+     if (!at) continue;
+     const g = groundUnder(L, p.at);
+     /* A corner vouches for what was placed NEAR it in the walk, not 900 ft later: placed by corners more than 60 m of
 @@ -2834,7 +2834,7 @@ async function loadReference() {
        if (data.error) { st.ref.error = data.error; log(`earlier walk: ${data.error}`); }
        if (data.fix && st.prevAsk && data.id === st.prevAsk.id) {
@@ -149,8 +182,8 @@ index 4c762fbe..457f9218 100644
            /* every confirmed fix, kept with the walk (2026-11-22: the walk in the rain drifted 6-7 ft and its live state
               said nothing of what the earlier walk's fit did meanwhile): how far walked, how well it landed, the fit */
 -          { const T = data.fix.T, r4 = (v) => +(+v).toFixed(4); (st.prevStats.fixes ||= []).push({ walkedM: +a.odo.toFixed(1), landed: data.fix.landed, T: { theta: r4(T.theta), tx: r4(T.tx), ty: r4(T.ty), s: r4(T.s ?? 1) } }); if (st.prevStats.fixes.length > 60) st.prevStats.fixes.splice(1, 1); }
-+          // (with a last stretch, laststretch: T where the phone was drawn from `from` on, and the whole walk's own beside it)
-+          { const N = st.L.prev.near?.at(-1), r4 = (v) => +(+v).toFixed(4), of = (T) => ({ theta: r4(T.theta), tx: r4(T.tx), ty: r4(T.ty), s: r4(T.s ?? 1) }); (st.prevStats.fixes ||= []).push({ walkedM: +a.odo.toFixed(1), landed: data.fix.landed, T: of(N ? N.T : data.fix.T), ...(N ? { from: +N.odo.toFixed(1), whole: of(data.fix.T), last: data.fix.last.ok ? data.fix.last.landed : null } : {}) }); if (st.prevStats.fixes.length > 60) st.prevStats.fixes.splice(1, 1); }
++          // (with a last stretch, laststretch: T where the phone was drawn from `from` on, and the whole walk's own beside it; `from` to the pins' own four places and an hour of them kept, for the map's update finds a pin again within 4 cm by the one of its moment, things-laid.mjs)
++          { const N = st.L.prev.near?.at(-1), r4 = (v) => +(+v).toFixed(4), of = (T) => ({ theta: r4(T.theta), tx: r4(T.tx), ty: r4(T.ty), s: r4(T.s ?? 1) }); (st.prevStats.fixes ||= []).push({ walkedM: +a.odo.toFixed(1), landed: data.fix.landed, T: of(N ? N.T : data.fix.T), ...(N ? { from: r4(N.odo), whole: of(data.fix.T), last: data.fix.last.ok ? data.fix.last.landed : null } : {}) }); if (st.prevStats.fixes.length > (N ? 240 : 60)) st.prevStats.fixes.splice(1, 1); }
            if (st.prevStats.firstOkM == null) st.prevStats.firstOkM = Math.round(a.odo);
            if (first) flash('Placed by your earlier walk');
          } else if (!data.fix.ok) st.prevStats.lastWhy = data.fix.why;
@@ -240,8 +273,50 @@ index c76f9544..416e7de3 100644
  const NAMES = { A: 'A. A STRETCH AT A TIME, held by its corners', B: 'B. THE WHOLE WALK SO FAR, held by its last corner', C: 'C. THE WHOLE WALK SO FAR, no corner' };
  /** Of a lot: { walks: { id: ask's }, far: { id: askFar's } } -> the lines and what the rule reads */
  export function table(R) {
+diff --git a/scan/tools/placed.mjs b/scan/tools/placed.mjs
+index e5cd1723..b720162f 100644
+--- a/scan/tools/placed.mjs
++++ b/scan/tools/placed.mjs
+@@ -114,11 +114,11 @@ async function main() {
+         const stand = (P.fix.T.s ?? 1) === 1 && g.ok && g.T?.s;
+         const F = { ...P.fix.T, s: stand ? g.T.s : (P.fix.T.s ?? 1) };
+         const off = [...first.values()].map((m) => { const q = place(F, m.ar[0], m.ar[1]); return Math.hypot(q[0] - m.map[0], q[1] - m.map[1]); });
+-        if (off.length) console.log(`    BY THAT FIT (what the page drew by once it was confirmed${stand ? '; its scale was not kept, the corners\' own stands in' : ''}), this walk's ${off.length} corner marks sit ${off.map(ftIn).join(', ')} from their places on the map.`);
++        if (off.length) console.log(`    BY THAT FIT (${(P.fixes || []).some((f) => f?.whole) ? 'the whole walk\'s; the page drew by its last stretch\'s' : 'what the page drew by once it was confirmed'}${stand ? '; its scale was not kept, the corners\' own stands in' : ''}), this walk's ${off.length} corner marks sit ${off.map(ftIn).join(', ')} from their places on the map.`);
+       }
+       // every confirmed fix as the walk went (kept since 2026-11-22): where each put the walk's FIRST corner mark,
+       // against where the first one put it. A fit that follows a drifting walk moves; one that holds does not.
+-      const fx = (P.fixes || []).filter((f) => f?.T);
++      const fx = (P.fixes || []).filter((f) => f?.T).map((f) => ({ ...f, T: f.whole || f.T }));      // (laststretch: the whole walk's own, not its last stretch's)
+       const m0 = [...first.values()][0];
+       if (fx.length >= 2 && m0) {
+         const at0 = place(fx[0].T, m0.ar[0], m0.ar[1]);
+diff --git a/scan/tools/things-laid.mjs b/scan/tools/things-laid.mjs
+index 5447513b..31e9b59e 100644
+--- a/scan/tools/things-laid.mjs
++++ b/scan/tools/things-laid.mjs
+@@ -12,9 +12,8 @@
+  */
+ import { readFileSync } from 'node:fs';
+ import { join } from 'node:path';
+-import { mapOf } from '../lib/locate.js';
++import { mapOf, pinAt } from '../lib/locate.js';
+ import { decodeThings, encodeThings, joinSame, kindOf, pairGutters, resight, unlaid } from '../lib/things.js';
+-import { pinNow } from '../lib/walk.js';
+ import { place } from '../lib/walkref.js';
+ import { fixOf, said } from './live-fix.mjs';
+ import { nearestOf } from './twin-onref.mjs';
+@@ -28,7 +27,7 @@ export function pinsOf(dir) {
+   const L = fixOf(live), at = nearestOf(o.windows, null), out = [];
+   for (const p of live.pins || []) {
+     if (!p.kind || !kindOf(p.kind) || !p.at) continue;
+-    const q = pinNow(p), was = mapOf(L, q, p.odo), M = at(p.odo); if (!was || !M) continue;
++    const q = pinAt(L, p), was = mapOf(L, q, p.odo), M = at(p.odo); if (!was || !M) continue;
+     out.push({ kind: p.kind, was, at: place(M, q.x, -q.z) });
+   }
+   return out;
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index a423cb2a..18be8e75 100755
+index a423cb2a..70ebb318 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -106,6 +106,7 @@
@@ -252,7 +327,7 @@ index a423cb2a..18be8e75 100755
  #   tune-measure.sh bears together=<run>+<run>    the one word of the rule from the first lot's run and the second's
  #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
  #   tune-measure.sh replays step=cameras | step=a clean=<run> [finished=yes|no] [second=yes] [beside=<depth run>] | step=judge later=<run> tie=<run> [arm=shape] | step=vp graph=<run> tie=<run>    THE TWO VIDEO CAPTURES REPLAYED THROUGH THE APP, READ BY
-@@ -293,6 +294,18 @@ if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos plac
+@@ -293,6 +294,19 @@ if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos plac
      IN=(); for D in "${DS[@]}"; do if [ -s "$D/onref.json" ]; then IN+=("$D"); else echo "  ${D#raw-}: the graph $GR did not lay it: passed over."; fi; done; echo "=============================================================="
      node --max-old-space-size=6000 scan/tools/apart.mjs "apart-$RUN.json" "${IN[@]}" --on "$GR" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; node scan/tools/tune-r2.mjs put "apart-$RUN.json"; exit
    fi
@@ -262,9 +337,10 @@ index a423cb2a..18be8e75 100755
 +    [[ -n "${ASKED:-}" && "$GR" =~ ^[a-z0-9]{1,20}$ ]] || { echo "walks: the lot's; why=last graph=<ln1 on the second lot, lv11 on the first>"; exit 1; }
 +    node scan/tools/last-stretch.mjs --selftest || exit 1
 +    for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null && ls got-raw/raw-$W.tar.* > /dev/null 2>&1 || { echo "VOID: walk $W could not be had: nothing run."; exit 1; }; cat got-raw/raw-$W.tar.* | tar -xf - || { echo "VOID: walk $W could not be had: nothing run."; exit 1; }; rm -rf got-raw "raw-$W/onref.json"; done
-+    bash scan/tools/tune-graph-in.sh "$GR" . graph-own || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }
-+    # (a walk the graph has and the words did not name would be missing from the others' shape, and from the count)
-+    if [ -d graph-own ]; then for F in graph-own/graph-*.json; do W="${F##*graph-}"; W="${W%.json}"; [[ ! -f "$F" || ! "$W" =~ ^[0-9]+$ || ",$WALKS," == *",$W,"* ]] || { echo "VOID: the graph $GR has walk $W, which was not named: nothing run."; exit 1; }; done; else echo "NOT KNOWN: whether the graph $GR has walks that were not named."; fi
++    bash scan/tools/tune-graph-in.sh "$GR" . || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }
++    # (a walk the graph has and the words did not name would be missing from the others' shape, and from the count. Read off the graph's own store, whether it kept its solve's numbers or not)
++    rm -rf graph-got; HAS="$(node scan/tools/tune-r2.mjs get graph-got "graph-$GR.tar" > /dev/null && tar -tf "graph-got/graph-$GR.tar" | sed -nE 's#^.*graph-([0-9]+)\.json$#\1#p')" || true; rm -rf graph-got; [ -n "$HAS" ] || { echo "VOID: which walks the graph $GR has could not be read: nothing run."; exit 1; }
++    for W in $HAS; do [[ ",$WALKS," == *",$W,"* ]] || { echo "VOID: the graph $GR has walk $W, which was not named: nothing run."; exit 1; }; done
 +    IN=(); for W in ${WALKS//,/ }; do if [ -s "raw-$W/onref.json" ]; then IN+=("raw-$W"); else echo "  $W: the graph $GR did not lay it: passed over."; fi; done; echo "=============================================================="
 +    node --max-old-space-size=6000 scan/tools/last-stretch.mjs "last-stretch-$RUN.json" "${IN[@]}" --on "$GR" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; node scan/tools/tune-r2.mjs put "last-stretch-$RUN.json"; exit
 +  fi
@@ -341,10 +417,10 @@ index 00000000..fa084a55
 +console.log(`last-stretch: ok (a walk that drifts: ${offM(whole.T).toFixed(2)} m off by the whole walk, ${offM(on.last.T).toFixed(2)} by its last stretch)`); process.exit(0);
 diff --git a/scan/tools/last-stretch.mjs b/scan/tools/last-stretch.mjs
 new file mode 100644
-index 00000000..11465faa
+index 00000000..f08356c7
 --- /dev/null
 +++ b/scan/tools/last-stretch.mjs
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,170 @@
 +/**
 + * WHILE WALKING, IS THE PHONE'S PLACE BETTER BY ITS LAST STRETCH, HELD BY THE WHOLE WALK? (core session, 2026-12-30; the rule, frozen before this was built: docs/TWIN-TUNING.md 6.95; the step: scan/lib/refkeep.js
 + * fixNow, word laststretch, off.) READ ONLY: nothing is placed or kept, no point of a walk is moved, and THE LIDAR IS NOT READ.
@@ -361,7 +437,7 @@ index 00000000..11465faa
 +import { readFileSync, writeFileSync } from 'node:fs';
 +import { fileURLToPath, pathToFileURL } from 'node:url';
 +import { fixNow, invert, LAST_ARMS, LAST_M } from '../lib/refkeep.js';
-+import { place, sameFix, shapeFix } from '../lib/walkref.js';
++import { place, sameFix, shapeFix, VOX } from '../lib/walkref.js';
 +import { trackBreaks } from '../lib/hold.js';
 +import { nearestOf, trackRecs } from './twin-onref.mjs';
 +import { laidWalk, refOfLaid } from './reference-laid.mjs';
@@ -373,13 +449,17 @@ index 00000000..11465faa
 +/* THE BARS OF 6.95 (4) */
 +const GAIN = 10, NEARER_IN = 2, TURN_DEG = 0.5, SHAKE_IN = 2, TIME = 0.25;
 +const turnOff = (a, b) => Math.abs((((a - b) * 180) / Math.PI + 540) % 360 - 180), plain = (why) => String(why || 'not said').replace(/\(.*?\)/g, '').replace(/\d+%?/g, 'n').replace(/\s+/g, ' ').trim();
++/** THE WALK SO FAR AS THE PAGE HOLDS IT (app.js keepForPrev): one point to a 20 cm cube, a cube seen again keeps the LATER sight, and once it holds 40,000 of a kind it takes no new cube in. (near-height.mjs hands over every
++ *  look, the first of a cube before the later ones, thinned evenly: so today's match would go by where things were seen at the walk's start, and the last 60 m would hold what the phone had no room for) */
++export const KEPT = 40000;
++export function heldBy(l, to) { const h = new Map(); for (const p of l) { if ((p[3] || 0) > to) continue; const k = `${Math.floor(p[0] / VOX)},${Math.floor(p[1] / VOX)},${Math.floor(p[2] / VOX)}`; if (h.has(k) || h.size < KEPT) h.set(k, p); } return [...h.values()]; }
 +/** One walk against the others' shape. w: { pts, windows, all: every corner it marked, breaks: metres walked, at: metres walked -> [u, v] of the phone }
 + *  -> { B, C: an entry a twentieth, or null where it was not asked, page: what the page would show, ms } */
 +export function ask(w, ref, { asks = Array.from({ length: PARTS }, (_, i) => i + 1), told = true, turn = 0 } = {}) {
 +  const G = nearestOf(w.windows, null), end = most(w.pts.stand), out = { B: [], C: [], page: { B: [], C: [] }, ms: { whole: 0, ...Object.fromEntries(ARMS.map((a) => [a, 0])) } }, was = {}, shown = { B: null, C: null }, cand = { B: null, C: null };
 +  const timed = (f) => { const t = process.cpuUsage(), r = f(), u = process.cpuUsage(t); return [r, (u.user + u.system) / 1000]; }; let n = turn;
 +  for (const i of asks) {
-+    const to = (i / PARTS) * end, { S, Q, last, m } = soFar(w, to), walk = { stand: S, ground: Q }, here = middleOf(last, G), brk = (w.breaks || []).filter((b) => b <= to).at(-1) ?? null, ans = {};
++    const to = (i / PARTS) * end, { last, m } = soFar(w, to), walk = { stand: heldBy(w.pts.stand, to), ground: heldBy(w.pts.ground, to) }, here = middleOf(last, G), brk = (w.breaks || []).filter((b) => b <= to).at(-1) ?? null, ans = {};
 +    const judge = (f) => { const r = say(last, f?.T || null, f?.tz, G); return here && f?.T ? { ...r, turn: turnOff(f.T.theta, here.g.theta) } : r; };
 +    for (const k of KINDS) {
 +      if (k === 'B' && !m) { out.B.push(null); was.B = null; continue; }
@@ -389,7 +469,7 @@ index 00000000..11465faa
 +      const by = (arm, lengthM) => { if (!ok) return [null, 0]; const [r, t] = timed(() => fixNow(ref, walk, opts, { on: true, arm, lengthM, whole })); return [r.last.ok ? r.last : r, t, r.last.ok ? null : plain(r.last.why)]; };
 +      for (const arm of n++ % 2 ? [...ARMS].reverse() : ARMS) { const [f, t, why] = by(arm, LAST_M); T[arm] = f; out.ms[arm] += t; if (why) no[arm] = why; if (told) for (const M of TOLD_M) extra[`${arm}${M}`] = judge(by(arm, M)[0]); }
 +      if (ok) out.ms.whole += ms;
-+      const e = { i, brk: brk == null ? null : to - brk, no, ...Object.fromEntries(WAYS.map((x) => [x, judge(T[x])])), ...extra };
++      const e = { i, full: walk.stand.length >= KEPT, brk: brk == null ? null : to - brk, no, ...Object.fromEntries(WAYS.map((x) => [x, judge(T[x])])), ...extra };
 +      // DOES IT SHAKE: one spot of the map, the middle of what the phone saw last where the graph has it, and where in the walk's own frame each placing puts it, now and a twentieth ago; less what the graph has it move
 +      const h = was[k]; if (h && h.i === i - 1 && here && h.here && e.today.word === 'right' && h.word === 'right') { const spot = place(here.g, here.m[0], here.m[1]), at = (F) => place(invert(F), spot[0], spot[1]), g = at(here.g), g0 = at(h.here.g); e.shake = Object.fromEntries(WAYS.map((x) => { const p = at(T[x].T), q = at(h.T[x].T); return [x, Math.hypot(p[0] - q[0] - g[0] + g0[0], p[1] - q[1] - g[1] + g0[1])]; })); }
 +      was[k] = { i, here, word: e.today.word, T }; ans[k] = T; out[k].push(e);
@@ -419,6 +499,7 @@ index 00000000..11465faa
 +  // ------------------------------------------------ told, in no word
 +  const T = []; for (const a of ARMS) { const no = both.map((e) => e.no[a]).filter(Boolean), why = {}; for (const x of no) why[x] = (why[x] || 0) + 1; T.push(`  ${a}: the last stretch was refused ${no.length} times${no.length ? ` (${Object.entries(why).sort((x, y) => y[1] - x[1]).map(([x, c]) => `${c}: ${x}`).join('; ')})` : ''}.`); }
 +  if (both.some((e) => e.a30)) for (const M of TOLD_M) T.push(`  the last ${M} m instead (B and C together, right / wrong): ${ARMS.map((a) => { const t = words(both.map((e) => e[`${a}${M}`]).filter(Boolean)); return `${a} ${t.right} / ${t.wrong}`; }).join(', ')}; 60 m: ${ARMS.map((a) => `${a} ${sum.B[a].right + sum.C[a].right} / ${sum.B[a].wrong + sum.C[a].wrong}`).join(', ')}; today ${sum.B.today.right + sum.C.today.right} / ${sum.B.today.wrong + sum.C.today.wrong}.`);
++  { const n = both.filter((e) => e.full).length; if (n) T.push(`  the page's store was full (40,000 standing points, no new place taken in) at ${n} of the ${both.length}.`); }
 +  for (const k of KINDS) { const g = all.flatMap(([, o]) => o.page[k]); T.push(`  what the page would show, two alike in a row, ${k === 'B' ? 'with its corners' : 'with no corner'} (${g.length} moments): ${WAYS.map((w, j) => { const t = words(g.map((x) => ({ word: x[j] }))); return `${w} ${t.right} right, ${t.wrong} wrong, ${t.none} nothing`; }).join('; ')}.`); }
 +  const bad = all.flatMap(([id, o]) => KINDS.flatMap((k) => o[k].filter((e) => e && /height|elsewhere/.test(e.today.word)).map((e) => ({ id, k, e })))), ft = (x) => (x.flat == null ? 'none' : `${(x.flat * FT).toFixed(1)} ft off and ${Math.abs(x.high * FT).toFixed(1)} ${x.high < 0 ? 'under' : 'over'}`);
 +  T.push(`  today's wrong ones, ${bad.length}:${bad.length ? '' : ' none.'}`); for (const { id, k, e } of bad) T.push(`    ${id} ${k} at ${e.i} of ${PARTS}: ${ft(e.today)}; a ${ft(e.a)}; b ${ft(e.b)}; ${e.brk == null ? 'no break of the tracking before it' : `the last break of the tracking ${(e.brk * FT).toFixed(0)} ft before`}.`);
@@ -483,7 +564,7 @@ index 00000000..11465faa
 +  const [S, F] = Object.values(RUNS), k = (ids, on, o = {}) => ({ rule: '6.95', code: 'x', on, of: ids.length, walks: Object.fromEntries(ids.map((i) => [i, {}])), ...o }), s = k(S.slice(0, 3), ON[0]), f = k(F.slice(0, 3), ON[1]); T(voided([s, f]) === null, `not void: ${voided([s, f])}`);
 +  for (const [m, l] of [['another rule', [{ ...s, rule: '6.93' }, f]], ['other code', [s, { ...f, code: 'y' }]], ['no code', [{ ...s, code: null }, { ...f, code: null }]], ['the other order', [f, s]], ['the same twice', [s, s]], ['another graph', [{ ...s, on: 'lv9' }, f]], ['a walk missing', [s, { ...f, of: 4 }]], ['one alone', [s]], ['no walks', [{ ...s, walks: {}, of: 0 }, f]]]) T(voided(l), `VOID: ${m}`);
 +}
-+const codeSum = () => { const h = createHash('sha1'); for (const f of ['./last-stretch.mjs', './near-height.mjs', './reference-laid.mjs', './twin-onref.mjs', '../lib/hold.js', '../lib/refkeep.js', '../lib/walkref.js']) h.update(readFileSync(new URL(f, import.meta.url))); return h.digest('hex').slice(0, 12); };
++const codeSum = () => { const h = createHash('sha1'); for (const f of ['./last-stretch.mjs', './near-height.mjs', './reference-laid.mjs', './twin-onref.mjs', './reference-build.mjs', '../lib/align.js', '../lib/hold.js', '../lib/refkeep.js', '../lib/walkref.js']) h.update(readFileSync(new URL(f, import.meta.url))); return h.digest('hex').slice(0, 12); };
 +async function main(a) {
 +  if (a[0] === '--selftest') return selftest();
 +  if (a[0] === '--read') {
@@ -498,7 +579,7 @@ index 00000000..11465faa
 +    console.log(`  ${v.id} on the shape of ${v.others} others: ${KINDS.map((k) => `${k === 'B' ? 'with a corner' : 'with none'} right ${WAYS.map((w) => t[k][w].right).join(', ')} of ${t[k].today.of} (today, a, b), wrong ${WAYS.map((w) => t[k][w].wrong).join(', ')}`).join('; ')}. ${s}`);
 +  }, fileURLToPath(import.meta.url));
 +  // (in the order they were named, whoever was done first)
-+  for (const i of dirs.map(idOf)) if (got[i]) R.walks[i] = got[i]; R.of = Object.keys(R.walks).length; if (!R.of) throw new Error('VOID: no walk could be asked');
++  for (const i of dirs.map(idOf)) if (got[i]) R.walks[i] = got[i]; R.of = dirs.length - Object.keys(R.passed).length; if (!Object.keys(R.walks).length) throw new Error('VOID: no walk could be asked');
 +  writeFileSync(out, JSON.stringify(R)); for (const l of table(R).lines) console.log(l);
 +}
 +/** One walk's answer, in a process that has all of them read: { id, others, o } or { id, why } */
