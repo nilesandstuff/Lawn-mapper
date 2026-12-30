@@ -4785,3 +4785,20 @@ No lidar and no twin finds, drops, moves or names anything; what they lack is NO
 TAKEN: the proof kept for the live net; photos as the phone's, the small size alone; the eye's control; 12 finds to open the proof; lessons apart from exam; the finder mended, tried anew.
 OTHERWISE: gate two reads no crops. Naming the twin's uprights by eye first spends the owner's yes to save half an hour of a free runner; so they may only save the net.
 Public log: counts, shares, inches. Private: trunkoutline-<run>.json, the paint, the crops.
+
+#### (11) GATE ONE, READ 2026-12-30: PASSED (public photos only; no walk of ours was read)
+69 photos never used before (25 with snow), 127 rows, 121 trunks of 14 px and more, 70 posts. Two marked by eye before the net ran, a third settled; the code, weights and marks were frozen first; one run.
+| must hold | bar | still | bar, shaken | shaken |
+|---|---|---|---|---|
+| trunks found | 35% | 55% (66 of 121; 46 to 64) | 25% | 39% (47; 28 to 49) |
+| false a row | 0.15 | 0.01 (1 in 127) | 0.2 | 0 |
+| posts called trunk | 1 in 10 | 0 of 70 | 1 in 10 | 0 of 70 |
+| an edge off, in the middle | 4 px | 2.5 px | | 2.2 px |
+CHECKED BY ANOTHER, with a scorer of its own: the same counts. By either marker alone every line holds.
+SAID A LITTLE TOO KINDLY, and turning nothing:
+  - One pair of gate posts was outlined and had been marked "not sure": told hard, 2 of 72 posts and 3 false in 127.
+  - "Not sure" is 22% of the rows. Every outline on it told false gives 0.23 a row still; by eye 15 at the most are, 0.12.
+  - 71 of the 121 trunks stand in bare woods, not yards. Yards and houses alone: 70 and 52% found, on 50 trunks.
+  - Trunks of 14 to 20 px: 37% still, 19% shaken. In a walk's photos things look smaller, so this is the weakest spot.
+  - A quarter of the outlines on a trunk do not FIT one trunk (two in one, or a part): their bearings will be off.
+FROZEN: scan/tools/trunk_paint.py and trunk_outline.py (the outline of (2) 1 to 3). Next by (7): the self-test, then gate two.
