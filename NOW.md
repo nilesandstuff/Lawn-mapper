@@ -169,3 +169,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 17:05 UTC: nh2 read: whole mend fails by one fix; narrower NEAR_STRETCH built (off), pushed; nh1 (52563121401) row A judges it by 6.93 (7). If pass: NEAR_STRETCH=true, br1+br2+brw again (6.91 (12) 3), scan deploy.
 - 17:25 UTC: NEAR_STRETCH live (2b16454c), scan deploy 52572897947. run693.sh = br4,br5,brx (witness again). FOUND: live first-lot walk 1795898565063 stretch 2 is out of place (16%), in the phone's reference; next: rule to keep such out / place it again.
 - 18:10 UTC: br4/br5/brx: GO (6.93 (9)). Workflow w6t3nbrld builds 6.94 (apart) in wt8. wl2 = second lot live reading.
+- 2026-12-30: 6.94 pushed (off). run694.sh = ap1 (first lot), ap2 (second), apx (together); judge by 6.94 (3)
+- 6.95 rule pushed (laststretch): to be built in wt6 by a workflow, OFF; then S12 bears why=last
