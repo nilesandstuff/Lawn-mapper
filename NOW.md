@@ -184,3 +184,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - page speed LIVE (52744386887 success, ~7 am ET Dec 30)
 - 13:30 UTC Dec 30: 6.97 (depth 2nd witness) settled in d697/section.md; its own guess <1 in 10 to find trunks -> WRITTEN DOWN, NOT BUILT. Workflow trunks-taught-outline running -> d698/section.md (6.98)
 - SCAN-PLAN 215 pushed (SegFormer licence). Waiting: wp2oo9wot (trunk outline workflow)
+
+## 2026-12-30 ~17:20 UTC: 6.98 frozen and pushed (fc2e877e). Gate one (public photos) running: workflow wkfu9oqqg, run wf_07e3b01d-952, script trunks-exam-wf_07e3b01d-952.js; results in d698/exam/exam.md, check.md. PASS -> commit trunk_paint/trunk_outline from wt6, build steps 4-6 and the self-test; CLOSED -> write why under 6.98.
