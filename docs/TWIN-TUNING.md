@@ -4453,6 +4453,21 @@ Its three "nulls" SAID NOTHING, a fault of mine: the search lays its squares fro
 ASKED NEXT (apw2, the same words): the same without each OTHER stretch of the other walks, one at a time. HOW IT WILL BE READ, written before it: let d be how much farther off the middle (50 in 100) gets without a stretch. Without the bad one d is 2.4 in. If two or more of the stretches that stand right give d of 2.4 in or more, then row 2's half an inch asked for less than leaving out ANY stretch does, and says nothing of this one: a new rule may be written, for walks not yet seen. If none does, that stretch did hold something, and what is looked for.
 EITHER WAY row 2 stands as it was judged, and `apart` stays off for the phone's reference.
 
+#### (6) THE CAUSE LOOKED FOR, AND CLOSED (apw2 52701545054, first lot, no corner; 2026-12-30)
+| left out of the reference | standing points | right, today and without | off in the middle / at 80 in 100, in, today and without | ask by ask, in the middle |
+|---|---|---|---|---|
+| 1795898565063, stretch 2 (the bad one) | 6,967 | 29, 30 of 40 | 8.0 / 17.1, 10.4 / 15.1 | 2.0 |
+| 1795898565063, stretch 1 | 5,139 | 29, 27 of 40 | 9.5 / 17.1, 9.9 / 15.4 | 1.3 |
+| 1795728472189, stretch 1 | 3,077 | 23, 24 of 30 | 8.0 / 17.6, 10.3 / 16.5 | 0.9 |
+| 1795728472189, stretch 2 | 2,463 | 23, 23 of 30 | 8.0 / 17.6, 7.5 / 15.9 | 0.5 |
+| 1795807198787 | 2,388 | 23, 24 of 30 | 7.8 / 16.0, 8.3 / 15.3 | 0.7 |
+| 1795728070119 | 1,657 | 21, 21 of 30 | 10.5 / 16.0, 9.5 / 15.2 | 0.7 |
+| 1795807963134 | 131 | 20, 20 of 30 | 9.5 / 17.1, 8.6 / 16.1 | 0.7 |
+BY WHAT WAS WRITTEN BEFORE IT: none of the good ones gives 2.4 in or more (the most 2.3, the others 0.5 and less), so THE BAD STRETCH DID HOLD SOMETHING. A near thing: 2.3 against 2.4, and it is also the largest piece by far.
+WHAT IT MAY HOLD (HARD, from wl1 and wy1, read again): it is not a stiff piece put wrong but a BENT one. Its ground lies from 2.6 ft under the others' to 6.7 over, by the place; no one lift and shift brings more than 20 to 29% of the squares to agree with any walk; and 31% of its building points stand within a foot of another walk's as it is. SPECULATION: parts of it are right, and those are what the phone's fix loses.
+WHY IT IS NOT PLACED ANEW INSTEAD: that was asked on 2026-12-25 (6.69): over most of its way the others hardly looked, and no place anywhere gets over 35%. The height mend of 6.93 does not change that.
+WHERE IT IS LEFT: `apart` stays, OFF, as built. That stretch stays in the first lot's map and in the phone's reference there as it has been, its ground held by itself (6.30). What would mend it is a walk of that lot that crosses where it went. The second lot has none such.
+
 ### 6.95 WHILE WALKING, THE PHONE'S PLACE BY ITS LAST STRETCH, HELD BY THE WHOLE WALK (2026-12-30; the rule is written before it is built or run)
 #### (1) WHY
 The live fix (app.js, ref-worker.js, walkref.js shapeFix) lays ALL the walk so far on the earlier walks' shape as ONE stiff thing, and gives the phone that placing. A walk drifts and jumps as it goes, so one placing can suit most of what was seen and not the spot where the phone is now.
