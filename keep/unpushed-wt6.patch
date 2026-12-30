@@ -730,10 +730,10 @@ index 00000000..d7a0aaad
 +    main(sys.argv[1:])
 diff --git a/scan/tools/trunk_find_test.py b/scan/tools/trunk_find_test.py
 new file mode 100644
-index 00000000..cf19e213
+index 00000000..05f2a03a
 --- /dev/null
 +++ b/scan/tools/trunk_find_test.py
-@@ -0,0 +1,212 @@
+@@ -0,0 +1,214 @@
 +"""
 +WHAT MUST HOLD BEFORE A REAL PHOTO IS READ (core session, 2026-12-30; docs/TWIN-TUNING.md 6.98 (6), every line of it, and each word of (4) and (5) on numbers made for it). Asked by trunk_find.py --selftest; no net is wanted, and nothing here is of a real yard.
 +
@@ -798,8 +798,8 @@ index 00000000..cf19e213
 +            except SystemExit as e:
 +                return "refused: " + str(e)
 +        loud = []; nan = [[1., 0., None, None]] * 6
-+        L = [("GO", run(1, on), run(2)), ("GO", run(1), run(2, on)), ("NOT TOLD", run(1, on), run(2, votes=[[1., 0., .1, .1]])), ("BETWEEN", run(1, on, votes=nan), run(2, votes=nan)), ("VOID", run(1, on), run(2, code="d")), ("VOID", run(1, on), run(2, word="VOID", why="1 laid walks")), ("STOP AT GATE TWO", run(1, st, word="STOP AT GATE TWO"), run(2)), ("STOP", run(1, on, votes=[[.1, 0., .1, .1]] * 6), run(2, votes=[[.1, 0., .1, .1]] * 6, votes24=[[.1, 0., .1, .1]] * 6)), ("refused", run(1), run(2)), ("refused", run(1, on), run(1)), ("refused", run(1, on), run(2, word="GATE ONLY")), ("refused", run(1, on), run(2, graph="ln1")), ("refused", run(1, on), run(2, ids=[T.PROOF, "3"]))]
-+        got = [ask(a, b, loud) for _, a, b in L]; hold("both lots together: GO, NOT TOLD, BETWEEN, VOID (another code; a lot VOID), STOP at the gate and at the judge; no gate, one lot twice, a run cut short, the proof walk or its graph: refused", all(g.startswith(w) for g, (w, _, _) in zip(got, L)), [g[:16] for g in got]); hold("no line of it calls a find a tree or a trunk", not calls_it("\n".join(loud)), calls_it("\n".join(loud)) or "")
++        L = [("GO", run(1, on), run(2)), ("GO", run(1), run(2, on)), ("NOT TOLD", run(1, on), run(2, votes=[[1., 0., .1, .1]])), ("BETWEEN", run(1, on, votes=nan), run(2, votes=nan)), ("VOID", run(1, on), run(2, code="d")), ("VOID", run(1, on), run(2, word="VOID", why="1 laid walks")), ("STOP AT GATE TWO", run(1, st, word="STOP AT GATE TWO"), run(2)), ("STOP", run(1, on, votes=[[.1, 0., .1, .1]] * 6, votes24=[[.1, 0., .1, .1]] * 6), run(2, votes=[[.1, 0., .1, .1]] * 6, votes24=[[.1, 0., .1, .1]] * 6)), ("refused", run(1), run(2)), ("refused", run(1, on), run(1)), ("refused", run(1, on), run(2, word="GATE ONLY")), ("refused", run(1, on), run(2, graph="ln1")), ("refused", run(1, on), run(2, ids=[T.PROOF, "3"]))]
++        got = [ask(a, b, loud) for _, a, b in L]; hold("both lots together: GO, NOT TOLD, BETWEEN, VOID (another code; a lot VOID), STOP at the gate and at the judge; no gate, one lot twice, a run cut short, the proof walk or its graph: refused", all(g == w or g.startswith(w + ":") for g, (w, _, _) in zip(got, L)), [g[:16] for g in got]); hold("no line of it calls a find a tree or a trunk", not calls_it("\n".join(loud)), calls_it("\n".join(loud)) or "")
 +        R = []
 +        for a in (([(f"{D}/raw-{T.PROOF}", D, "-")] * 2, "g"), ([(f"{D}/raw-1", D, "-")] * 2, "ln1"), ([(f"{D}/raw-1", D, "-")] * 2, "g", None, (f"{D}/raw-{T.PROOF}", D))):
 +            try:
@@ -843,23 +843,23 @@ index 00000000..cf19e213
 +
 +
 +def edges_off(q, R):
-+    """Every outline carried back into its photo by the lens and set against the stem it stands on, at the row it was measured at -> how far off its two edges are and how many stand on no stem (px of a picture 1280 tall), and of the stems 14 px and more that run through the band, clear of the sides, how many have one"""
-+    E, none, n, got = [], 0, 0, 0
++    """Every outline carried back into its photo by the lens and set against the stem it stands on, at the row it was measured at -> how far off its two edges are (px of a picture 1280 tall) and is that stem alone there (nothing within 8 px of this picture), how many have no stem between their edges, and of the stems 14 px and more that run through the band, clear of the sides, how many have one"""
++    E, none, two, n, got = [], 0, 0, 0, 0
 +    for L, P in zip(q[1], R):
 +        for p in P:
 +            who = cv2.imdecode(L[p["i"]]["who"], cv2.IMREAD_UNCHANGED); h, w = who.shape; at = lambda az, r=0.: TV.onto(p, p["c"] + np.array([math.sin(p["m"] + az), math.cos(p["m"] + az), p["k"] + r])); hit = set()  # noqa: E731,B023
 +            for b, wd, lean, _ in p["s"]:
 +                (x0, _), (x, y), (x1, _) = at(b - wd / 2), at(b), at(b + wd / 2); row = who[int(np.clip(y, 0, h - 1))]; k = row[int(np.clip(x, 0, w - 1))]
-+                if not k:
-+                    none += 1; continue
-+                hit.add(int(k)); i = int(np.clip(x, 0, w - 1)); a = i - np.argmax(np.r_[row[i::-1] != k, True]) + 1; z = i + np.argmax(np.r_[row[i:] != k, True]); E.append((2 * abs(x0 - a), 2 * abs(x1 - z)))
++                if not k:                                # (its middle in the gap of two that came out as one, or no stem at all)
++                    none += not (row[int(max(0, x0)):int(x1) + 1] > 0).any(); two += (row[int(max(0, x0)):int(x1) + 1] > 0).any(); continue
++                hit.add(int(k)); i = int(np.clip(x, 0, w - 1)); a = i - np.argmax(np.r_[row[i::-1] != k, True]) + 1; z = i + np.argmax(np.r_[row[i:] != k, True]); E.append((2 * abs(x0 - a), 2 * abs(x1 - z), not (np.r_[row[max(0, a - 8):a], row[z:z + 8]] > 0).any()))
 +            rows = [at(0., r) for r in (-.19, -.1, 0., .06, .12)]; seen = [who[int(y)] for _, y in rows if 0 <= y < h]
 +            if len(seen) == 5:                           # (a stem that all five heights of the band show, alone at least 7 px of this picture wide)
 +                for k in set(np.unique(seen[2]).tolist()) - {0}:
 +                    c = [np.flatnonzero(s == k) for s in seen]
 +                    if all(len(v) >= 7 for v in c) and all(v[0] > 12 and v[-1] < w - 13 for v in c) and all(np.ptp(v) == len(v) - 1 for v in c):
 +                        n += 1; got += k in hit
-+    return np.array(E).reshape(-1, 2), none, n, got
++    return np.array(E, float).reshape(-1, 3), none, two, n, got
 +
 +
 +def on_a_stem(q, F, key="fine"):
@@ -867,8 +867,9 @@ index 00000000..cf19e213
 +
 +
 +def drawn(q, n):
-+    t0 = time.time(); R, G = ready(q, n); E, none, k, got = edges_off(q, R); e = E.ravel(); m = sum(map(len, R)); TF.say(f"  {sum(map(len, q[1]))} drawn photos, {m} hold the band; {len(E) + none} outlines, {none} of them on no stem at their middle; {got} of {k} plainly seen stems outlined; an edge off {TS.cut(e, 1, (50, 80, 90))} px (50/80/90%, of a picture 1280 tall)")
-+    hold("THE JOIN: outlines within 3 px of what stands there, in the middle", np.median(e) <= 3 and np.median(E, 0).max() <= 3, f"{np.median(e):.1f}; left {np.median(E[:, 0]):.1f}, right {np.median(E[:, 1]):.1f}; {100 * np.mean(e <= 3):.0f}% of the edges are"); hold("and they stand on stems", none <= .05 * len(E) and got >= .8 * k, f"{none} of {len(E) + none} do not; {100 * got / k:.0f}% of the plain stems have one")
++    t0 = time.time(); R, G = ready(q, n); E, none, two, k, got = edges_off(q, R); e = E[:, :2].ravel(); one = E[E[:, 2] > 0, :2].ravel(); m = sum(map(len, R)); of = len(E) + two + none
++    TF.say(f"  {sum(map(len, q[1]))} drawn photos, {m} hold the band; {of} outlines, {two} of them over the gap of two stems, {none} on no stem at all; {got} of {k} plainly seen stems outlined; an edge off {TS.cut(e, 1, (50, 80, 90))} px (50/80/90%, of a picture 1280 tall), of the {len(one) // 2} stems that stand alone {TS.cut(one, 1, (50, 80, 90))}")
++    hold("THE JOIN: outlines within 3 px of what stands there, in the middle", np.median(e) <= 3 and np.median(E[:, :2], 0).max() <= 3 and np.median(one) <= 3, f"{np.median(e):.1f}; left {np.median(E[:, 0]):.1f}, right {np.median(E[:, 1]):.1f}; {100 * np.mean(e <= 3):.0f}% of all edges are, {100 * np.mean(one <= 3):.0f}% of those of stems that stand alone"); hold("and they stand on stems", none <= .02 * of and got >= .8 * k, f"{none} of {of} do not; {100 * got / k:.0f}% of the plain stems have one")
 +    F = TF.search(R, n, turns=False)[1][-1]; TF.say(f"  the paint as it is: bars {F['first']}, {F['bar']}; {len(F['up'])} finds, {on_a_stem(q, F['up'])} within 12 in of a stem ({time.time() - t0:.0f} s)"); hold("the paint as it is: finds, 8 in 10 on a stem", len(F["up"]) >= 4 and on_a_stem(q, F["up"]) >= .8 * len(F["up"]))
 +    zero = dict(grid=np.zeros((160, 72), np.float32), win=np.zeros((160, 72), np.uint8)); B, _ = ready(q, n, lambda p: zero); F = TF.search(B, n, turns=False)[1][-1]; hold("blank paint: no outline, no find", sum(len(p["s"]) for P in B for p in P) == 0 and not F["up"] and not F["F"], len(F["up"]))
 +    all_ = [p for L in q[1] for p in L]; g = np.random.default_rng(698); at = g.permutation(len(all_)); at = {id(all_[a]): all_[b]["paint"] for a, b in zip(at, np.roll(at, 1))}; B, _ = ready(q, n, lambda p: at[id(p)]); F = TF.search(B, n, turns=False)[1][-1]; hold("each photo given another's paint: 1 find at most", len(F["up"]) <= 1, f"{len(F['up'])}, with {sum(len(p['s']) for P in B for p in P)} outlines; the first bar {F['first']}"); TF.say(f"  {time.time() - t0:.0f} s")
@@ -878,7 +879,7 @@ index 00000000..cf19e213
 +
 +def filed(q, n):
 +    """Walks as the store has them, read by `run`: each turned, moved, up to 4% smaller and raised in a frame of its own, laid on the map; their paint kept before"""
-+    t0 = time.time(); g = np.random.default_rng(4); X_ = W.truth(q[0]); true = np.flatnonzero(W.known(q[0], q[1]))[:14]; U = q[0]["true"][true][:, :3] * FT; blank = np.zeros((T.NY, T.NX))
++    t0 = time.time(); g = np.random.default_rng(4); X_ = W.truth(q[0]); by = np.bincount(np.concatenate([p["hold"][p["vis"] > .7] for p in q[1][0]]), minlength=len(q[0]["true"])); true = np.flatnonzero(W.known(q[0], q[1])); true = true[np.argsort(-by[true], kind="stable")][:14]; U = q[0]["true"][true][:, :3] * FT; blank = np.zeros((T.NY, T.NX))
 +    with tempfile.TemporaryDirectory() as D:
 +        def lot(name, first, turn, shift, size, rise):
 +            on = lambda x: FT * np.asarray(x); os.makedirs(f"{D}/{name}"); out = []  # noqa: E731
@@ -905,8 +906,9 @@ index 00000000..cf19e213
 +                    if "it is drawn where it should be" not in x["say"] and len(B) == 5 and x["ft"] < 30:
 +                        z = (np.c_[X_[:, :2], np.full(len(X_), o["C"][2])] - o["C"]) @ o["R"].T; z = z[(z[:, 2] > 1) & (np.abs(d - x["ft"]) < 4)]; z = z[:, :2] / z[:, 2:]; u = z[:, 0] * (1 + W.BEND * (z ** 2).sum(1)) * W.F + W.CX; off += [np.abs(u - B[:, 0].mean()).min()] if len(u) else []
 +        hold("the boxes drawn stand on the photos' own stems", len(off) > 20 and np.median(off) < 12, f"{len(off)} boxes, {TS.cut(off)} px beside (20/50/80%)")
-+        B = lot("b", 21, 2.2, (-31., 12.), .96, 57.); f = f"{B[0][0]}/key-0010.jpg"; b = open(f, "rb").read(); open(f, "ab").write(b"\0"); loud = []; K = TF.run(f"{D}/b.json", B, "gb1", paint=f"{D}/paint", gate=f"{D}/a.json", n=n, say=lambda *a: loud.append(str(a[0]))); H = at(K); far = np.array([np.hypot(*(H - u).T).min() for u in F]) if len(H) else np.array([99.])
-+        hold("a photo whose bytes changed has no paint any more, the others keep theirs", K["photos"]["unpainted"] in (0, 1) and K["word"] == "JUDGED", K["photos"]); hold("the walks in other frames of their own give the same places to 1 in", len(H) == len(F) and np.median(far) < 1 / 12 and far.max() < 3 / 12, f"{len(F)} and {len(H)}, off {TS.cut(12 * far, 2, (50, 100))} in")
++        B = lot("b", 21, 2.2, (-31., 12.), .96, 57.); loud = []; K = TF.run(f"{D}/b.json", B, "gb1", paint=f"{D}/paint", gate=f"{D}/a.json", n=n, say=lambda *a: loud.append(str(a[0]))); H = at(K); far = np.array([np.hypot(*(H - u).T).min() for u in F]) if len(H) else np.array([99.])
++        f = f"{B[0][0]}/key-0010.jpg"; b = open(f, "rb").read(); open(f, "ab").write(b"\0"); C = TF.run(f"{D}/e.json", B, "gb1", paint=f"{D}/paint", upto="gate", n=n, say=lambda *a: None); hold("a second run paints nothing again; a photo whose bytes changed has no paint any more, the others keep theirs", K["photos"]["unpainted"] == 0 and C["photos"]["unpainted"] == 1, (K["photos"], C["photos"]))
++        hold("the walks in other frames of their own give the same places to 1 in", len(H) == len(F) and np.median(far) < 1 / 12 and far.max() < 3 / 12, f"{len(F)} and {len(H)}, off {TS.cut(12 * far, 2, (50, 100))} in")
 +        W_ = TF.both(f"{D}/o.json", f"{D}/a.json", f"{D}/b.json", say=lambda *a: loud.append(str(a[0]))); TF.say(f"  both files together: {W_['word']}, {W_['places']} places, shown {TS.pc(W_['shown'])}, moved {TS.pc(W_['moved'])}"); hold("both lots' files together have a word", W_["word"] in ("GO", "BETWEEN", "NOT TOLD") and W_["places"] == len(J["votes"]) + len(K["votes"]))
 +        open(f, "wb").write(b); g_ = dict(json.load(open(f"{D}/a.json")), gate=dict(word="STOP", why="made so")); json.dump(g_, open(f"{D}/s.json", "w")); json.dump(dict(g_, code="other"), open(f"{D}/c.json", "w")); ask = lambda *a, **k: TF.run(f"{D}/e.json", *a, paint=f"{D}/paint", n=n, say=lambda *a: None, **k)["word"]  # noqa: E731
 +        os.makedirs(f"{D}/bare"); z = np.load(f"{D}/paint/paint-21.npz"); names = z["names"]; hold("the paint kept holds the chance, the names and today's outlines", z["grid"].shape == (len(names), 160, 72) and z["win"].shape == z["grid"].shape and len(z["outlines"]) == z["first"][-1] > 100)
