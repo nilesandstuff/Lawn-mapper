@@ -175,3 +175,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - apw read (size not the cause); apw2 running (without each other stretch) -> /tmp/claude-0/s/403355641628/scratchpad/apw2.txt
 - 6.95 pushed OFF (46dcaf40); run695.sh = ls2 (ln1), ls1 (lv11), lsx; judge by 6.95 (4). near-height/refkeep changed: do not pair with older 6.91/6.93 runs
 - 6.94 CLOSED (6), off. Waiting on run695 (ls2, ls1, lsx)
+- 6.95 judged: NO (row 4). 6.96 rule pushed; building in wt6: refkeep.js fixNow sure, walkref asIs, scan/tools/last-sure.mjs
