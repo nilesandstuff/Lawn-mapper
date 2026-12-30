@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { planOf, prefixesOf } from '../tools/after-walk.mjs';
-import { byHand } from '../lib/afterplan.js';
+import { byHand, leftByHand } from '../lib/afterplan.js';
+import { heldIn, snowWaits, SAID, UNSAID } from '../lib/snow.js';
+import { mergedEdges } from '../tools/surfaces-keep.mjs';
 assert.deepEqual(prefixesOf(1795556910374, 1795657888788), ['17955', '17956']);
 const W = (id, map, settled = true) => ({ id, map, settled });
 // a map with a new walk is due, with the marker's walks behind it, newest first; a map all marked is not; a walk still
@@ -43,5 +45,28 @@ assert.deepEqual(P(planOf([W('30', 'a')], new Map([['a', { walks: ['9'], left: [
   assert.deepEqual(planOf(old, mk(), { rule: 2 }), [], 'and no map is due for it alone');
   const full = new Map([['a', { walks: many, left: ['7'], placed: { 7: 'none' } }]]);
   assert.deepEqual(P(planOf([W('7', 'a')], full, { repool: true })), [[many.join(','), '7']], 'a full pool of placed walks comes first');
+}
+// A WALK ON SNOW WAITS (docs/SCAN-PLAN.md 217): in no pool and no left-out list; the map it is in is made once more, without it; the word taken back, it is new
+{
+  const M = (walks, left = []) => new Map([['a', { walks, left, placed: {} }]]), w = (...x) => ({ waits: (i) => x.includes(i) });
+  assert.deepEqual(P(planOf([W('4', 'a')], M(['3', '2'], ['1']), w('4'))), [], 'it makes no map due');
+  assert.deepEqual(P(planOf([W('5', 'a'), W('4', 'a')], M(['3', '2'], ['1']), w('4'))), [['5,3,2,1', '']], 'the next walk goes without it');
+  assert.deepEqual(P(planOf([W('4', 'a')], M(['3', '2'], ['1']))), [['4,3,2,1', '']], 'the word taken back');
+  assert.deepEqual(P(planOf([W('3', 'a')], M(['3', '2'], ['1']), w('3'))), [['2,1', '']], 'told of it afterwards: made again without it');
+  assert.deepEqual(P(planOf([W('3', 'a')], M(['2', '1']), w('3'))), [], 'and not every hour');
+  assert.deepEqual(P(planOf([W('3', 'a')], M(['3']), w('3'))), [], 'the only walk: nothing is made');
+  assert.deepEqual(byHand(['4', '3'], new Map(), (i) => i === '4'), { ids: ['3'], replays: [], snow: ['4'] });
+  assert.deepEqual(leftByHand({ walks: ['3', '2'], left: ['1', '4'] }, ['3'], (i) => i === '4'), ['1', '2'], 'not among the left out, or "no" would be deaf');
+  assert.deepEqual(leftByHand({ walks: ['3', '2'], left: ['1'] }, ['3'], () => false), ['1', '2']);
+  const e = { v: 1, at: 'x', lines: [{ walk: '3', z: 1 }, { walk: '2', z: 2 }] };
+  assert.deepEqual(mergedEdges(e, null, ['2'], (i) => i === '3')?.lines.map((l) => l.walk), ['2'], 'its low eaves are not carried over');
+  assert.deepEqual(mergedEdges(e, null, ['2'], () => false)?.lines.map((l) => l.walk), ['3', '2']);
+  const o = { unsaid: [1000, 2e12], said: {} };
+  assert(snowWaits('1500', o) && !snowWaits('999', o) && !snowWaits('1500', { ...o, said: { 1500: 'no' } }) && !snowWaits('1500', { ...o, on: false }) && !snowWaits('1500', { ...o, unsaid: null }) && snowWaits('5', { ...o, said: { 5: 'snow' } }));
+  // a reference holds it by the walks it was laid from, or by a time the phone wrote in it at that walk's end; another walk of the day already laid is not it
+  const T = 1.7e12, H = 3.6e6, q = { unsaid: null, said: { [T]: 'snow' } };
+  assert(heldIn([T], [], q) && heldIn(['1'], [T + H], q) && !heldIn(['1'], [T - H], q) && !heldIn(['1', String(T + H)], [T + H], q) && !heldIn(undefined, [T + 9 * H], q));
+  // as it stands: nothing waits that the owner has not spoken of, and each word is one of the two
+  assert(UNSAID === null && Object.entries(SAID).every(([k, v]) => /^\d{13}$/.test(k) && ['snow', 'no'].includes(v)) && !snowWaits('1899999999999'));
 }
 console.log('after-walk: ok');

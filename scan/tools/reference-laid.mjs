@@ -21,6 +21,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { heldIn } from '../lib/snow.js';
 import { decodeRef, encodeRef, hitsOf, place, shapeFix } from '../lib/walkref.js';
 import { AS_IS, compose, countsOf, FOOT_M, invert, keepPlan, MAX_GROUND, MAX_STAND, mergeCounted, placeOnShape } from '../lib/refkeep.js';
 import { twinPoints } from './reference-build.mjs';
@@ -131,9 +132,11 @@ async function main() {
     const { map, walks, sum, apart } = JSON.parse(readFileSync(`${rest[0]}.json`, 'utf8')), key = `refs/${map}.bin`, sign = `laid/${map}.json`;
     // (null is "not there"; a read the store refuses throws, and nothing is written over what could not be read)
     const had = JSON.parse(String(await readObject(BUCKET, sign) || 'null'));
-    if (had?.sum === sum) { console.log('  The phone\'s reference stands: it is made from these very walks where they stand.'); return; }
+    const was = await readObject(BUCKET, key), oldRef = was ? decodeRef(new Uint8Array(was)) : null, snowy = !!oldRef && heldIn(had?.walks, [oldRef.at, ...(oldRef.seen || []).map((o) => o.at)]);
+    if (had?.sum === sum && !snowy) { console.log('  The phone\'s reference stands: it is made from these very walks where they stand.'); return; }
+    if (snowy) console.log('  The reference before it holds a walk made on snow (scan/lib/snow.js): nothing of it is taken over. It is kept as the earlier one.');
     let ref = decodeRef(new Uint8Array(readFileSync(rest[0])));
-    const was = await readObject(BUCKET, key), f = filledFrom(ref, was ? decodeRef(new Uint8Array(was)) : null, apart ? new Set(apart) : null); ref = f.ref;
+    const f = filledFrom(ref, snowy ? null : oldRef, apart ? new Set(apart) : null); ref = f.ref;
     if (f.why) console.log(`  The reference before it could not be laid on it (${f.why}): nothing of it kept.`);
     if (f.filled) console.log(`  What only the reference before it saw is kept: ${num(f.filled)} points in ${num(f.squares)} squares of a metre.`);
     const bytes = encodeRef(ref); if (!decodeRef(bytes)) throw new Error('what was made cannot be read back: nothing kept');

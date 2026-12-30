@@ -361,3 +361,4 @@ jobs:
           echo "--------------------------------------------------------------"
           if [ -s adopt.txt ]; then cat adopt.txt; fi
           if [ -s after.txt ]; then cut -c1-600 after.txt; else echo "No walk is new: nothing was made again."; fi
+          if [ -s snow-wait.txt ]; then cat snow-wait.txt; fi

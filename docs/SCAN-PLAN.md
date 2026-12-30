@@ -10889,3 +10889,95 @@ screen off (plugged in is safest); whether the wifi keeps its speed then. A whol
 the real site byte for byte: its length must be right, and each piece must name the same recording.
 WHAT IT COSTS: about 340 small requests and twice as many reads of the store for a capture, nothing to speak of; no new
 storage. A development step, not one each walk takes.
+
+## 217. A walk on snow waits: its ground is not known (2026-12-30, built the same day)
+
+WHY. The hourly update (S4) takes any new walk by itself, and the walks' ground is believed square by square where
+separate passes agree (186). Passes over snow agree with one another, so snow could become the map's ground, the zero
+under plants, walls and eaves, and the reference a later walk is held to. The owner, 2026-12-04, of the label "snow":
+"as a way to measure 'unknown ground, and we don't know where the actual ground is'".
+
+HARD (read in the code, or run on MADE-UP yards; no walk on snow has been read)
+  - No live step knows snow. The label only makes a square's KIND "other"; its height is used like any ground's.
+  - An even cover hides itself. The laying sets a walk's height by its ground, so the snowy walk is pushed DOWN by the
+    snow's depth (3 in: 2.7 in; 6 in: 5.9 in). Its snow then lies on the others' bare ground and looks like perfect
+    agreement, while its walls, trunks, eaves and cameras stand that much too low. Believed in 14 of 15 trials.
+  - So keeping only its GROUND out of the pool is not enough: the walk's height, the heights over ground, the zero
+    of sky and eaves, and the reference's new squares all start from the same ground.
+  - Patches of 6 in where only that walk went: believed 3 in too high in the middle, and the bare spots 3 in too low.
+    Piles of 12 in there: believed 10 to 12 in high.
+  - An inch is 0.7 to 0.9 in, inside the 2 in that passes may differ by.
+SPECULATION: that the phone's depth reads snow well enough for passes to agree (the owner expects it poor); that a photo
+labeller or colour could tell snow (colour: 95% of snow cells are "not green or brown", and so are 19% of bare ground).
+
+THE RULE. The WALK is chosen, not its squares. A walk made where an inch or more of snow lay ANYWHERE it went, piles too,
+WAITS: all of it is kept, and it goes into no map and no reference made by the update. Its good walls and trunks wait
+with it (what is given up, for now; see LATER). Frost or a dusting under an inch: as ever. The word is the owner's. No
+lidar, colour, label, weather or carrying height is read. A WALK NOBODY HAS SPOKEN OF GOES IN AS EVER (the core session's
+choice against the settled design, which had every new walk wait for a word: that would hold back ordinary walks, and the
+owner was not asked). What that leaves open: a snowy walk of which nothing is said gets in, and is taken out when it is.
+
+WHAT IS CHANGED, AND WHERE (S4 runs from the repository, so a push is enough: no app release, no scan
+deploy; 6 only has to be there before the next scan deploy, whenever that is)
+  1. scan/lib/snow.js, new, pure. SNOW_WAITS (THE SWITCH); SAID = { walk: 'snow' | 'no' }; UNSAID = null
+     (or a stretch of time in which a walk not spoken of waits too); snowWaits(walk); heldIn(laid, times): does a
+     reference hold such a walk, by the walks it was laid from or by a time the phone wrote in it at such a walk's end.
+  2. scan/lib/afterplan.js. planOf: a waiting walk makes no map due and is in no pool and no left-out list; one already
+     pooled makes its map due once, without it; a map with nobody left is not made. byHand leaves it out and says so.
+  3. scan/tools/after-walk.mjs. "SNOW: <walk> WAITS, as the owner said there was snow", also written to snow-wait.txt.
+     done: a waiting walk is not put among the left out (afterplan.js leftByHand), or "no" said later would be deaf.
+  4. scan/tools/surfaces-keep.mjs, mergedEdges: the kept roof edges of a waiting walk are not carried over. Without this a
+     snowy walk taken out leaves its low eaves in the map every night after.
+  5. scan/tools/reference-laid.mjs, send: a reference that holds a waiting walk fills nothing into the new one, and is
+     replaced even when the walks laid are the same. The replaced one stays a backup. What only walks outside the
+     pool had seen is lost from the phone's reference until it is walked again; the log says when this was done.
+  6. scan/src/after.js: the site's clock asks planOf with no walk waiting, as the live site does today. It only starts S4;
+     S4 decides. (With its own older copy of SAID it would sleep through a "no".)
+  7. .github/workflows/scan-after-walk.yml, the last step: prints snow-wait.txt, so that it is at the end of the log.
+  8. scan/test/after-walk.test.js: the tests below. No step from the laying on is touched.
+
+THE SWITCH. SNOW_WAITS = false: everything as before, from the push. It lets the waiting walks of the last four days
+in, snow and all.
+
+THE WORD. The owner says "snow" or "no snow" in the chat; the session writes the walk's id in SAID and pushes. "No" within
+four days of the walk: S4 takes it by itself. Later, or for a walk already pooled: S4 started by hand with the map's
+walks named. The phone adds a walk to its reference at the walk's end, before any list can act, so on snow the owner
+ticks "Keep this walk out of the map's reference" (that box ticks the recording too; it may be unticked). If it is
+forgotten, change 5 cleans it when the map is next made. Tick it ONLY on snow: the box holds for good.
+
+TESTS, AND WHAT MUST HOLD (written before the building; all pass. Not run: the store, and
+`send` as a whole)
+  - With no walk waiting: 20,000 made-up plans and 20,000 made-up edge files the same as the code of today, 0 differences.
+  - With some waiting: no plan names one in its pool or its left-out list, and no edge of one is kept.
+  - A waiting walk: no map due. The next walk goes without it. Word taken back: due. Told afterwards of a pooled walk: made
+    again without it, once and not every hour. The only walk: nothing made. By hand: left out, and said.
+  - Not said, inside and outside a set UNSAID; "no"; the switch off. A reference that holds one by its laid walks, or by the
+    phone's own time; one that does not; the same day's bare walk already laid is not taken for it.
+  - The scan site's existing tests stay green, unchanged; npm test green before the push.
+NO BENCH RUN. The rule chooses walks and touches no measuring step: the same choice gives the same files, so a run would
+show nothing. THE LIVE CHECK: the first hourly look after the push says the same number of maps due as the one before
+it; if a map is made from the same walks, its believed squares stay (3,113 of 8,115 on the second lot, 1,036 of 4,747 on
+the first, 2026-12-28).
+
+THE WALK OF 2026-12-27 IS ALREADY IN the second lot's ground. Whether it had snow, nobody has said. Weak signs against: its
+ground lies 1.4 in LOWER than the other walks', and its labels look bare. The owner is asked. If there was an inch or more:
+its id in SAID, then S4 by hand with the map's other walks. How far the others' places lean on it is not known.
+
+NEXT, ONLY WITH THE OWNER'S YES: one question on the start page, "Is there snow on the ground where you will walk? An
+inch or more anywhere counts, piles too", No / Yes. Asked in the Start button's own handler, BEFORE startAR (inside it, a
+capture's boxes would spoil the next walk, and "Start anyway" would go round without end); November to April; not for
+a replay or a capture. The word goes with the walk (live.json), keepReference obeys it, after-walk.mjs reads it so that
+"could not be read" stops the run and is not "no snow". Needs a scan deploy, no app release.
+
+LATER, when a snowy walk waits and is wanted: its walls and trunks without its ground. Its flat patches left out of the
+laying, no near looks or picture ground from it, its heights taken over the map's believed bare ground, the common
+zero for sky and eaves, no ground to the reference. All of these or none. First step tried on the made-up yard: a 6 in
+cover left the walk 0.2 in off, not 5.9; 6 in on half the yard is still refused, and why is not known. Its test needs no
+snow: real walks with 3 and 6 in added to one walk's ground.
+
+NOT KNOWN: how the phone's depth reads snow; how many photo ties snow leaves; whether a walk in snow is placed while
+walking; laden branches (the rule does not cover them). The first walk of a lot, if on snow, has no bare ground to
+be set right by. Pins of a waiting walk stay where the phone put them.
+
+COST PER NEW WALK: nothing to measure: a look in a list; no net, no storage, nothing on the phone. While a walk waits, the
+site's clock starts an empty S4 about once an hour for up to four days: free, and it makes nothing.

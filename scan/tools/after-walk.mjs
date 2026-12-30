@@ -21,9 +21,10 @@
  */
 import { writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SAID, snowWaits } from '../lib/snow.js';
 import { BUCKET, API, account, list, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
-import { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf, settledOf, byHand, PLACE_RULE } from '../lib/afterplan.js';
+import { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf, settledOf, byHand, leftByHand, PLACE_RULE } from '../lib/afterplan.js';
 export { SETTLED_MS, RECENT_MS, POOL_MAX, FROM_MS, prefixesOf, planOf, markerOf };
 
 const json = async (key) => { const b = await readObject(BUCKET, key).catch(() => null); if (!b) return null; try { return JSON.parse(Buffer.from(b).toString('utf8')); } catch { return null; } };
@@ -48,15 +49,24 @@ async function plan(outFile = 'after-plan.txt') {
   // a line a map: the pool, then | and the walks left out of it (the marker names them so they do not make it due again)
   writeFileSync(outFile, due.map(([pool, left]) => `${pool.join(',')}|${left.join(',')}`).join('\n') + (due.length ? '\n' : ''));
   console.log(`AFTER A WALK: ${walks.length} walk${walks.length === 1 ? '' : 's'} begun in the last ${RECENT_MS / 86400000} days; ${walks.filter((w) => !w.settled).length} still being sent, ${walks.filter((w) => !w.map).length} name no map; ${due.length} map${due.length === 1 ? '' : 's'} due${due.length ? `: ${due.map(([pool, left]) => `walks ${pool.join(', ')}${left.length ? ` (${left.length} older or placed worse left out)` : ''}`).join('; ')}` : ''}.`);
+  sayWaiting(walks.map((w) => w.id).filter((w) => snowWaits(w)));
+}
+
+/** The walks kept out for snow (docs/SCAN-PLAN.md 217), said here and in snow-wait.txt, which the workflow prints last. */
+function sayWaiting(ids) {
+  const said = ids.filter((w) => SAID[w] === 'snow'), not = ids.filter((w) => SAID[w] !== 'snow');
+  const L = [said.length && `SNOW: ${said.join(', ')} WAIT${said.length === 1 ? 'S' : ''}, as the owner said there was snow: kept, and in no map.`, not.length && `SNOW: not said whether there was any, so ${not.join(', ')} WAIT${not.length === 1 ? 'S' : ''}.`].filter(Boolean);
+  if (L.length) { writeFileSync('snow-wait.txt', `${L.join('\n')}\n`); console.log(L.join('\n')); }
 }
 
 /** The walks named by hand: a replay is no more a walk of its map there than by itself (2026-12-29). One whose record cannot be read stops the run. */
 async function hand(lineArg, outFile = 'after-plan.txt') {
   const asked = String(lineArg || '').split(',').filter(walkOk), metas = new Map();
   for (const w of asked) metas.set(w, await jsonOrStop(`twins/${w}/meta.json`));
-  const { ids, replays } = byHand(asked, metas);
+  const { ids, replays, snow = [] } = byHand(asked, metas);
   writeFileSync(outFile, ids.length ? `${ids.join(',')}\n` : '');
   console.log(`AFTER A WALK: asked by hand for walks ${ids.join(', ') || 'none'}.${replays.length ? ` LEFT OUT, a replay of another walk: ${replays.join(', ')}.` : ''}`);
+  sayWaiting(snow);
 }
 
 /** The marker: the walks pooled, the walks left out, and how each walk was placed (a file of "<walk> ref|own|none"
@@ -68,10 +78,7 @@ async function done(lineArg, dir, placedFile) {
   if (!meta?.map || !ids.length) throw new Error('which walks, and which map?');
   const before = markerOf(await jsonOrStop(`auto/${meta.map}.json`));
   const placed = { ...before.placed }, refused = { ...before.refused };
-  // walks asked for by hand carry no left-out list: the earlier one is kept (less the walks now pooled), else the walks
-  // it named would count as new at the next hourly look and make the map again (2026-11-28)
-  if (!String(lineArg || '').includes('|')) for (const w of before.left || []) if (!ids.includes(w) && !left.includes(w)) left.push(w);
-  for (const w of before.walks || []) if (!String(lineArg || '').includes('|') && !ids.includes(w) && !left.includes(w)) left.push(w);
+  if (!String(lineArg || '').includes('|')) for (const w of leftByHand(before, ids)) if (!left.includes(w)) left.push(w);
   if (placedFile) {
     try { for (const l of readFileSync(placedFile, 'utf8').split('\n')) { const [w, how] = l.trim().split(/\s+/); if (walkOk(w) && ['ref', 'own', 'none'].includes(how)) { placed[w] = how; if (how === 'none') refused[w] = PLACE_RULE; else delete refused[w]; } } } catch { /* none */ }
   }

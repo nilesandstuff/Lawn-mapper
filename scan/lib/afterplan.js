@@ -2,6 +2,7 @@
  * WHICH MAPS HAVE A WALK NOT YET TAKEN UP (core session, 2026-11-26): shared by workflow S4's planner
  * (scan/tools/after-walk.mjs) and the scan site's own clock (src/after.js), which starts S4 when one is due. Pure.
  */
+import { snowWaits } from './snow.js';
 export const SETTLED_MS = 30 * 60 * 1000, RECENT_MS = 4 * 86400 * 1000, POOL_MAX = 10;   // 6 until 2026-11-27 (the owner: "raise it to 10 and pick the well-aligned ones")
 export const FROM_MS = Date.UTC(2026, 10, 24);   // walks before the app sent whole walks (1.25) are not taken up by themselves
 
@@ -21,10 +22,15 @@ export function settledOf(now, lastKept, live) {
 }
 
 /** The walks named by hand to S4, less the replays (as planOf below leaves them out). metas: Map(walk -> its meta.json or null). -> { ids, replays } */
-export function byHand(ids, metas) {
+export function byHand(ids, metas, waits = snowWaits) {
   const replays = ids.filter((id) => metas.get(id)?.replayOf);
-  return { ids: ids.filter((id) => !replays.includes(id)), replays };
+  const snow = ids.filter((id) => waits(id) && !replays.includes(id));
+  return { ids: ids.filter((id) => !replays.includes(id) && !snow.includes(id)), replays, ...(snow.length ? { snow } : {}) };
 }
+
+/** Walks asked for by hand carry no left-out list: the earlier one is kept, less the walks now pooled, else the walks it named would count as new at the next
+ *  hourly look and make the map again (2026-11-28); and less those that wait for snow, else "it was not snow" said later would find them known. before: a marker. */
+export const leftByHand = (before, ids, waits = snowWaits) => [...new Set([...(before.left || []), ...(before.walks || [])])].filter((w) => !ids.includes(w) && !waits(w));
 
 /** The id prefixes (twins/<first digits>) that cover walk ids from lo to hi (ms). */
 export function prefixesOf(lo, hi, digits = 5) {
@@ -58,7 +64,7 @@ export const PLACE_RULE = 1;
  * oldest is new (as section 101 fixed it); asked to repool (S4 run by hand with walks "repool"), every walk it does not
  * name is, and the map pools anew.
  */
-export function planOf(walks, markers, { repool = false, rule = PLACE_RULE } = {}) {
+export function planOf(walks, markers, { repool = false, rule = PLACE_RULE, waits = snowWaits } = {}) {
   const byMap = new Map();
   // A REPLAY IS NOT A WALK OF ITS MAP (2026-12-14): it is an earlier walk run through ARCore again, a test; pooled
   // with the walk it replays it would vouch for that walk's points a second time
@@ -67,14 +73,15 @@ export function planOf(walks, markers, { repool = false, rule = PLACE_RULE } = {
   for (const [map, ids] of byMap) {
     const mk = markerOf(markers.get(map)), known = new Set([...mk.walks, ...mk.left]);
     const floor = !repool && mk.old && mk.walks.length ? Math.min(...mk.walks.map(Number)) : -Infinity;
-    const fresh = ids.filter((id) => !known.has(id) && Number(id) > floor);
-    if (!fresh.length && !repool) continue;      // (repool: made again though nothing is new, as its word says; 2026-12-23)
+    const fresh = ids.filter((id) => !known.has(id) && Number(id) > floor && !waits(id)), out1 = mk.walks.some((id) => waits(id));
+    if (!fresh.length && !repool && !out1) continue;      // (repool: made again though nothing is new, as its word says; 2026-12-23)
     const rank = (id) => (fresh.includes(id) ? 0 : RANK[mk.placed[id]] ?? 2);
     const again = (id) => repool || (mk.refused[id] ?? 1) < rule;
-    const all = [...new Set([...fresh, ...mk.walks, ...mk.left, ...ids])].filter((id) => rank(id) < 4 || again(id))
+    const all = [...new Set([...fresh, ...mk.walks, ...mk.left, ...ids])].filter((id) => !waits(id) && (rank(id) < 4 || again(id)))
       .sort((a, b) => rank(a) - rank(b) || Number(b) - Number(a));
     const pool = all.slice(0, POOL_MAX).sort((a, b) => Number(b) - Number(a));
-    const left = [...new Set([...mk.walks, ...mk.left, ...ids])].filter((id) => !pool.includes(id)).sort((a, b) => Number(b) - Number(a));
+    if (!pool.length) continue;
+    const left = [...new Set([...mk.walks, ...mk.left, ...ids])].filter((id) => !pool.includes(id) && !waits(id)).sort((a, b) => Number(b) - Number(a));
     out.push([pool, left]);
   }
   return out;

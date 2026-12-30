@@ -39,7 +39,7 @@ export async function afterWalks(env, now = Date.now(), fetcher = fetch) {
   for (const [id, t] of newest) { const meta = await readJson(B, `twins/${id}/meta.json`); walks.push({ id, map: meta?.map || null, replayOf: meta?.replayOf || null, settled: settledOf(now, t, await readJson(B, `twins/${id}/live.json`)) }); }
   const markers = new Map();
   for (const map of new Set(walks.map((w) => w.map).filter(Boolean))) markers.set(map, await readJson(B, `auto/${map}.json`));
-  const due = planOf(walks, markers);
+  const due = planOf(walks, markers, { waits: () => false });
   if (!due.length) return { due: 0, walks: walks.length, dispatched: false, why: 'nothing new' };
   const last = await readJson(B, 'auto/_dispatch.json');
   if (last?.at && now - Date.parse(last.at) < AGAIN_MS) return { due: due.length, walks: walks.length, dispatched: false, why: 'started not long ago' };

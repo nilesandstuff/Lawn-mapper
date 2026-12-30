@@ -12,6 +12,7 @@
  */
 import { readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { snowWaits } from '../lib/snow.js';
 import { inflateSync, deflateSync } from 'node:zlib';
 import { BUCKET, readObject, writeObject, walkOk } from './twin-r2.mjs';
 
@@ -106,8 +107,8 @@ const edgesOk = (d) => d?.v === 1 && Array.isArray(d.lines);
  *   (The corners name no walk, so they are tonight's alone; no rule reads them. And `beside` of a line carried over names a line as it was numbered THEN.)
  * -> the file, or null when there is neither. Pure.
  */
-export function mergedEdges(old, now, pool) {
-  const was = edgesOk(old) ? old : null, aged = (l) => ({ ...l, earlier: l.earlier || String(was.at || 'not known') });
+export function mergedEdges(old, now, pool, waits = snowWaits) {
+  const was = edgesOk(old) ? { ...old, lines: old.lines.filter((l) => !waits(String(l.walk))) } : null, aged = (l) => ({ ...l, earlier: l.earlier || String(was.at || 'not known') });
   if (!edgesOk(now)) return was && { ...was, lines: was.lines.map(aged) };
   const { unread, ...tonight } = now, dumb = new Set((Array.isArray(unread) ? unread : []).map(String)), here = new Set([...pool].map(String).filter((w) => !dumb.has(w)));
   return { ...tonight, lines: [...now.lines, ...(was ? was.lines.filter((l) => !here.has(String(l.walk))).map(aged) : [])] };
