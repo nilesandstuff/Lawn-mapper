@@ -553,17 +553,22 @@ export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null
    THE WHOLE WALK'S IS THE ANSWER ITSELF, untouched, and the last stretch's stands BESIDE it as `last`: whoever does not know of it reads what he always read, and at the walk's end the whole's is what counts.
    How far it may move from the whole's: arm a is placeOnShape's own for T0, b twice that; which of them is chosen by the rule. The way back: false, and a scan deploy. */
 export const LAST_STRETCH = false, LAST_M = 2 * WIN_M, LAST_ARMS = { a: { searchM: 1.5, searchDeg: 2 }, b: { searchM: 3, searchDeg: 4 } }, LAST_ARM = 'a';
+/* AND ONLY WHERE IT CLEARLY FITS BETTER (2026-12-30; docs/TWIN-TUNING.md 6.96): laid by its own place the stretch must land this much more of its points on the shape (a share, 0.05 = 5 in 100) than laid by the whole walk's place, or the
+   whole walk's stands. null: not asked, 6.95's way */
+export const LAST_SURE = null;
+export const surer = (last, sure) => last.landed - last.asIs >= sure - 1e-9;
 const lastOn = () => { const e = globalThis.process?.env, has = (k) => (e?.[k] || '').split(/[, ]+/).includes('laststretch'); return !has('TUNE_OLD') && (LAST_STRETCH || has('TUNE_NEW')); };
 /**
  * Where a walk is NOW: walkref.js shapeFix's answer for all of it, and with the step on, when that is ok, `last`: shapeFix's answer for its last stretch, { ok, T, tz, landed, why, ms.. } in the same frames.
  * walk's points carry how far was walked when they were seen, [u, v, y, odo]; the farthest of them is how far the walk has come. opts: shapeFix's. The phone's worker and the bench (scan/tools/last-stretch.mjs) both ask this.
- * For the bench: on, arm, lengthM (its told 30 and 90 m), and whole, the whole walk's answer when it has been worked out already.
+ * For the bench: on, arm, lengthM (its told 30 and 90 m), sure, and whole, the whole walk's answer when it has been worked out already.
  */
-export function fixNow(ref, walk, opts = {}, { on = lastOn(), arm = LAST_ARM, lengthM = LAST_M, whole = null } = {}) {
+export function fixNow(ref, walk, opts = {}, { on = lastOn(), arm = LAST_ARM, lengthM = LAST_M, whole = null, sure = LAST_SURE } = {}) {
   const f = whole || shapeFix(ref, walk, opts); if (!on || !f.ok) return f;
   let to = 0; for (const l of [walk.stand, walk.ground]) for (const p of l || []) if ((p[3] || 0) > to) to = p[3];
   const late = (l) => (l || []).filter((p) => (p[3] || 0) >= to - lengthM), T = { theta: f.T.theta, tx: f.T.tx, ty: f.T.ty, s: f.T.s ?? 1 };      // (its size kept in, as `sized` above)
-  let last; try { last = shapeFix(ref, { stand: late(walk.stand), ground: late(walk.ground) }, { scale: opts.scale ?? null, prior: { T, ...LAST_ARMS[arm] }, ...HELD, stretch: true }); } catch (err) { last = { ok: false, why: `the match failed: ${err.message}` }; }
+  let last; try { last = shapeFix(ref, { stand: late(walk.stand), ground: late(walk.ground) }, { scale: opts.scale ?? null, prior: { T, ...LAST_ARMS[arm] }, ...HELD, stretch: true, asIs: sure == null ? null : { T, tz: f.tz } }); } catch (err) { last = { ok: false, why: `the match failed: ${err.message}` }; }
+  if (sure != null && last.ok && !surer(last, sure)) last = { ...last, ok: false, why: `the whole walk's place suits the last stretch as well (${Math.round(100 * last.landed)}% of its points land by its own, ${Math.round(100 * last.asIs)}% by the whole's)` };
   return { ...f, last };
 }
 

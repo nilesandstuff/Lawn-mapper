@@ -107,6 +107,7 @@
 #   tune-measure.sh bears why=height graph=<lay run> strangers=<walks of another lot> | why=height together=<second lot's run>+<first lot's>    the height a place is tried at, as it was and by the ground there (near-height.mjs; docs/TWIN-TUNING.md 6.93)
 #   tune-measure.sh bears why=apart graph=<lay run | live> [causes=yes] | why=apart together=<second lot's run>+<first lot's>    a stretch no photo tied that the other walks say no to: which go, does the phone find the lot's other walks as well without them, what goes with them (apart.mjs; docs/TWIN-TUNING.md 6.94)
 #   tune-measure.sh bears why=last graph=<ln1 | lv11> | why=last together=<second lot's run>+<first lot's>    while walking, the phone's place by its last 60 m held by the whole walk, against today's (last-stretch.mjs; docs/TWIN-TUNING.md 6.95)
+#   ... why=last sure=yes graph=<..> | why=last sure=yes together=<..>+<..>    the same, the last stretch taken only where it clearly fits better than the whole walk's place (last-sure.mjs; 6.96)
 #   tune-measure.sh bears together=<run>+<run>    the one word of the rule from the first lot's run and the second's
 #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
 #   tune-measure.sh replays step=cameras | step=a clean=<run> [finished=yes|no] [second=yes] [beside=<depth run>] | step=judge later=<run> tie=<run> [arm=shape] | step=vp graph=<run> tie=<run>    THE TWO VIDEO CAPTURES REPLAYED THROUGH THE APP, READ BY
@@ -296,17 +297,17 @@ if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos plac
     node --max-old-space-size=6000 scan/tools/apart.mjs "apart-$RUN.json" "${IN[@]}" --on "$GR" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; node scan/tools/tune-r2.mjs put "apart-$RUN.json"; exit
   fi
   if [ "${1:-}" = why=last ]; then      # while walking, the phone's place by its last stretch, held by the whole walk (last-stretch.mjs; the rule: docs/TWIN-TUNING.md 6.95). All with today's switches: no word on trial reaches it
-    shift; TOG=""; unset TUNE_NEW TUNE_OLD; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; together=*) TOG="${w#*=}" ;; *) echo "bears why=last: not a word it knows: $w"; exit 1 ;; esac; done
-    if [ -n "$TOG" ]; then [[ "$TOG" =~ ^[a-z0-9]{1,20}\+[a-z0-9]{1,20}$ ]] || { echo "together=<second lot's run>+<first lot's>"; exit 1; }; KS=(); for k in ${TOG//+/ }; do node scan/tools/tune-r2.mjs get got "last-stretch-$k.json" > /dev/null || { echo "VOID: nothing kept of $k"; exit 1; }; KS+=("got/last-stretch-$k.json"); done; node scan/tools/last-stretch.mjs --read "${KS[@]}"; exit; fi
+    shift; TOG=""; KEEP=last-stretch; unset TUNE_NEW TUNE_OLD; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; together=*) TOG="${w#*=}" ;; sure=yes) KEEP=last-sure ;; *) echo "bears why=last: not a word it knows: $w"; exit 1 ;; esac; done
+    if [ -n "$TOG" ]; then [[ "$TOG" =~ ^[a-z0-9]{1,20}\+[a-z0-9]{1,20}$ ]] || { echo "together=<second lot's run>+<first lot's>"; exit 1; }; KS=(); for k in ${TOG//+/ }; do node scan/tools/tune-r2.mjs get got "$KEEP-$k.json" > /dev/null || { echo "VOID: nothing kept of $k"; exit 1; }; KS+=("got/$KEEP-$k.json"); done; node scan/tools/$KEEP.mjs --read "${KS[@]}"; exit; fi
     [[ -n "${ASKED:-}" && "$GR" =~ ^[a-z0-9]{1,20}$ ]] || { echo "walks: the lot's; why=last graph=<ln1 on the second lot, lv11 on the first>"; exit 1; }
-    node scan/tools/last-stretch.mjs --selftest || exit 1
+    node scan/tools/$KEEP.mjs --selftest || exit 1
     for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null && ls got-raw/raw-$W.tar.* > /dev/null 2>&1 || { echo "VOID: walk $W could not be had: nothing run."; exit 1; }; cat got-raw/raw-$W.tar.* | tar -xf - || { echo "VOID: walk $W could not be had: nothing run."; exit 1; }; rm -rf got-raw "raw-$W/onref.json"; done
     bash scan/tools/tune-graph-in.sh "$GR" . || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }
     # (a walk the graph has and the words did not name would be missing from the others' shape, and from the count. Read off the graph's own store, whether it kept its solve's numbers or not)
     rm -rf graph-got; HAS="$(node scan/tools/tune-r2.mjs get graph-got "graph-$GR.tar" > /dev/null && tar -tf "graph-got/graph-$GR.tar" | sed -nE 's#^.*graph-([0-9]+)\.json$#\1#p')" || true; rm -rf graph-got; [ -n "$HAS" ] || { echo "VOID: which walks the graph $GR has could not be read: nothing run."; exit 1; }
     for W in $HAS; do [[ ",$WALKS," == *",$W,"* ]] || { echo "VOID: the graph $GR has walk $W, which was not named: nothing run."; exit 1; }; done
     IN=(); for W in ${WALKS//,/ }; do if [ -s "raw-$W/onref.json" ]; then IN+=("raw-$W"); else echo "  $W: the graph $GR did not lay it: passed over."; fi; done; echo "=============================================================="
-    node --max-old-space-size=6000 scan/tools/last-stretch.mjs "last-stretch-$RUN.json" "${IN[@]}" --on "$GR" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; node scan/tools/tune-r2.mjs put "last-stretch-$RUN.json"; exit
+    node --max-old-space-size=6000 scan/tools/$KEEP.mjs "$KEEP-$RUN.json" "${IN[@]}" --on "$GR" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; node scan/tools/tune-r2.mjs put "$KEEP-$RUN.json"; exit
   fi
   if [ "${1:-}" = why=yes ]; then      # every stretch of every laid walk against every other walk (stretch-why.mjs): a reading for causes, in no rule
     shift; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; placed=*) PL="${w#*=}" ;; way=with-bent|way=none-bent) WAY="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; *) echo "bears why=yes: not a word it knows: $w"; exit 1 ;; esac; done

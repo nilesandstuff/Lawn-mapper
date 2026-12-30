@@ -4548,6 +4548,7 @@ Arm a, as the second lot chose. B and C together, today and with it:
 | its time | 4% of the whole match's | 5% | 5: yes |
 SO: it finds the place more often on both lots, and where today's place is already right on the second lot it makes it worse and it wanders. The bar was written first and is not moved.
 OF (1)'s SPECULATION: in part. Of today's 39 wrong, 16 fewer are wrong by the last 60 m, with no break of the tracking before any of them, so those lay within the walk's own drift; the other 23 are not explained by it.
+CORRECTED THE SAME DAY (a second reader, before 6.96 ran): the bench judges a taken stretch by its own HEIGHT, and the page uses a fix's height for nothing: it draws by the ground it tracks. So of the first lot's 8 more right, up to 4 (today's in place and wrong in height: 4, with it 0) are no gain on the phone. On the level alone: over 3 ft off 18 to 10 on the second lot, 17 to 13 on the first; in place 149 to 157 and 129 to 133.
 MIND: the 16 more right rest on few walks (of the second lot's all 8 are 1796674435810's; of the first lot's, 1795807198787's and 1795898565063's), and the graph that judges is near kin to a match by shape.
 TOLD, IN NO WORD: by the last 90 m instead of 60, arm a: 163 right and 4 wrong on the second lot, 134 and 12 on the first. How that shakes was not asked.
 
@@ -4568,3 +4569,7 @@ THE ARM IS CHOSEN ON THE SECOND LOT, of those that pass rows 1, 3, 4, 5 and 6 th
 Told, in no word: each arm on each lot; how often each took the stretch's place; the shaking walk by walk.
 WHAT THIS CANNOT SAY: both lots' walks were read once already by 6.95 (the totals of 60 and 90 m were known when this was written, their shaking for 90 m was not), and the graph is near kin to a match by shape. A pass is worth less than one on walks not yet seen, and it is
 asked again of the next walks laid.
+#### (5) AS BUILT, AND ONE THING MADE STRICTER BEFORE ANY RUN (2026-12-30; scan/tools/last-sure.mjs, `bears why=last sure=yes`)
+refkeep.js fixNow has `sure` (LAST_SURE null: not asked), shapeFix tells the share landed under a place already given (`asIs`). The word `laststretch` alone is still 6.95's step: 6.96's goes live by LAST_STRETCH, LAST_SURE and LAST_M together.
+STRICTER: ROWS 1 AND 2 ARE TO HOLD ON THE LEVEL ALONE AS WELL, each lot, B and C: no fewer in place, no more over 3 ft off; 10 more in place over both. Why: the page puts nothing by a fix's height (6.95 (6), corrected), so a stretch right in height only is no gain on the phone. No bar is loosened; the arm is chosen as (4) says.
+MADE-UP YARDS: a walk that lies right is left alone at 5 and 10; one that drifts is mended (4 right of 10 to 8). Read by a second reader: the shares counted again by hand to the third decimal, the rows and the choice written again from the text and the same on 600 made-up pairs of lots.

@@ -360,7 +360,7 @@ function byShapeAlone(ref, walk, opts) {
    `prior` { T, searchM, searchDeg } (walkfix.js walkPrior: where GPS or Street View has the phone's trail) keeps the
    search to turns within searchDeg of it and to placements that put the walk's middle within searchM of where the
    prior does. Without it the search is the whole reference, as before. */
-export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, margin = MARGIN, gate = GATE, standGate = STAND_GATE, minStand = MIN_STAND, prior = null, lead = LEAD, scale = null, rivals = false, secondLook = PIN_SECOND_LOOK, stretch = false } = {}) {
+export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, margin = MARGIN, gate = GATE, standGate = STAND_GATE, minStand = MIN_STAND, prior = null, lead = LEAD, scale = null, rivals = false, secondLook = PIN_SECOND_LOOK, stretch = false, asIs = null } = {}) {
   const t0 = Date.now();
   /* THE WALK IN THE REFERENCE'S METRES (2026-11-22, run 491). The reference lies in the map's metres; the phone's
      are shorter (5-7% at the owner's lot, steady: docs/SCAN-PLAN.md 50). Matched as walked, a whole walk landed
@@ -519,6 +519,7 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
   const other = results.find((r) => Math.hypot(r.T.tx - best.T.tx, r.T.ty - best.T.ty) > 2
     || Math.abs((((r.T.theta - best.T.theta) * 180) / Math.PI + 540) % 360 - 180) > 5);
   const out = { T: K === 1 ? best.T : { theta: best.T.theta, tx: best.T.tx, ty: best.T.ty, s: K }, tz: best.tz, landed: +best.landed.toFixed(3), standLanded: +best.standLanded.toFixed(3), second: other ? +other.landed.toFixed(3) : null, stand: stand.length, ms: Date.now() - t0, ...(rivals ? { rivals: results.map((r) => ({ ...r, T: K === 1 ? r.T : { ...r.T, s: K } })) } : {}) };
+  if (asIs?.T) { out.asIs = +landedOf({ ...asIs.T, s: 1 }, asIs.tz || 0).all.toFixed(3); out.ms = Date.now() - t0; }      // (asked by fixNow, refkeep.js: the share that lands under a place already given, height and all; its size is the walk's stretching above)
   if (best.landed < gate) return again({ ...out, ok: false, why: `only ${Math.round(best.landed * 100)}% of the walk's points land on the earlier walk's (${Math.round(gate * 100)}% wanted)` });
   if (best.standLanded < standGate) return again({ ...out, ok: false, why: `the ground lines up but only ${Math.round(best.standLanded * 100)}% of the walls, fences and shrubs do (${Math.round(standGate * 100)}% wanted)` });
   /* WITH A CORNER AS THE PIN THE LEAD ASKED IS 15% OF THE BEST, NOT TEN POINTS FLAT (2026-11-25, runs 593 and 595, one
