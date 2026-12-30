@@ -27,7 +27,8 @@ import { nearestOf } from './twin-onref.mjs';
 import { laidWalk, refOfLaid } from './reference-laid.mjs';
 import { pointsOf, RUNS } from './shape-witness.mjs';
 
-const IN = 39.37, FLAT_M = 0.914, HIGH_M = 0.457, WAYS = ['as it was', 'by the ground there'], md = (v) => (v.length ? [...v].sort((a, b) => a - b)[v.length >> 1] : null), cutAt = (v, q) => (v.length ? [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(q * v.length))] : null);
+const IN = 39.37, FLAT_M = 0.914, HIGH_M = 0.457, WAYS = ['as it was', 'by the ground there'], md = (v) => (v.length ? [...v].sort((a, b) => a - b)[v.length >> 1] : null);
+export const cutAt = (v, q) => (v.length ? [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(q * v.length))] : null);
 export const most = (l) => { let m = 0; for (const p of l) if ((p[3] || 0) > m) m = p[3]; return m; };      // (not a spread: a walk of 144,550 standing points ran out of stack)
 /** One question both ways, `first` the way that goes first; the way as it was stays so when NEAR_HEIGHT is on. -> [as it was, by the ground there]; ms: each way's own time is added to it */
 const both = (first, f, ms = null) => {
@@ -36,7 +37,7 @@ const both = (first, f, ms = null) => {
   return out;
 };
 /** Where the graph has the middle of these points: { m: the middle in the walk's own frame, g: its placing }, or null where it does not say (nothing there, left where it was, or no height given) */
-function middleOf(part, G) { const l = part.stand.length ? part.stand : part.ground; if (!l.length) return null; const g = G(md(l.map((p) => p[3] || 0))); return !g || g.loose || g.up == null ? null : { m: [0, 1, 2].map((k) => md(l.map((p) => p[k]))), g }; }
+export function middleOf(part, G) { const l = part.stand.length ? part.stand : part.ground; if (!l.length) return null; const g = G(md(l.map((p) => p[3] || 0))); return !g || g.loose || g.up == null ? null : { m: [0, 1, 2].map((k) => md(l.map((p) => p[k]))), g }; }
 /** How far a fit has the middle of these points from where the graph has it: { flat, high } in m (high: over it), or null where the graph does not say */
 export function offOf(part, T, tz, G) {
   const w = middleOf(part, G); if (!w || !T) return null; const { m, g } = w, a = place(T, m[0], m[1]), b = place(g, m[0], m[1]);      // (a fit's tz is on the walk's own heights; the graph's on them stretched, as laidWalk puts them)
@@ -66,7 +67,7 @@ export function askFar(pts, ref) {
   const end = most(pts.stand), n = [0, 0]; let of = 0;
   for (const i of [1, 2, 3, 4]) { const f = (l) => l.filter((p) => (p[3] || 0) <= (i / 4) * end), P = { stand: f(pts.stand), ground: f(pts.ground) }; of++; both(i % 2, () => { try { return shapeFix(ref, P, {}).ok; } catch { return false; } }).forEach((ok, way) => { if (ok) n[way]++; }); } return { of, n };
 }
-const tally = (l) => { const n = { right: 0, height: 0, elsewhere: 0, unsaid: 0, none: 0, of: l.length }; for (const x of l) n[x.word]++; return n; };
+export const tally = (l) => { const n = { right: 0, height: 0, elsewhere: 0, unsaid: 0, none: 0, of: l.length }; for (const x of l) n[x.word]++; return n; };
 const NAMES = { A: 'A. A STRETCH AT A TIME, held by its corners', B: 'B. THE WHOLE WALK SO FAR, held by its last corner', C: 'C. THE WHOLE WALK SO FAR, no corner' };
 /** Of a lot: { walks: { id: ask's }, far: { id: askFar's } } -> the lines and what the rule reads */
 export function table(R) {

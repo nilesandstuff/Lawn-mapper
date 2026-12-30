@@ -114,11 +114,11 @@ async function main() {
         const stand = (P.fix.T.s ?? 1) === 1 && g.ok && g.T?.s;
         const F = { ...P.fix.T, s: stand ? g.T.s : (P.fix.T.s ?? 1) };
         const off = [...first.values()].map((m) => { const q = place(F, m.ar[0], m.ar[1]); return Math.hypot(q[0] - m.map[0], q[1] - m.map[1]); });
-        if (off.length) console.log(`    BY THAT FIT (what the page drew by once it was confirmed${stand ? '; its scale was not kept, the corners\' own stands in' : ''}), this walk's ${off.length} corner marks sit ${off.map(ftIn).join(', ')} from their places on the map.`);
+        if (off.length) console.log(`    BY THAT FIT (${(P.fixes || []).some((f) => f?.whole) ? 'the whole walk\'s; the page drew by its last stretch\'s' : 'what the page drew by once it was confirmed'}${stand ? '; its scale was not kept, the corners\' own stands in' : ''}), this walk's ${off.length} corner marks sit ${off.map(ftIn).join(', ')} from their places on the map.`);
       }
       // every confirmed fix as the walk went (kept since 2026-11-22): where each put the walk's FIRST corner mark,
       // against where the first one put it. A fit that follows a drifting walk moves; one that holds does not.
-      const fx = (P.fixes || []).filter((f) => f?.T);
+      const fx = (P.fixes || []).filter((f) => f?.T).map((f) => ({ ...f, T: f.whole || f.T }));      // (laststretch: the whole walk's own, not its last stretch's)
       const m0 = [...first.values()][0];
       if (fx.length >= 2 && m0) {
         const at0 = place(fx[0].T, m0.ar[0], m0.ar[1]);

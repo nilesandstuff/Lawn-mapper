@@ -11,6 +11,7 @@
  * Node tests it. Positions here are session {x, y, z} or level [u, v]; map points are [e, n].
  */
 import { level, levelDist } from './frames.js';
+import { pinNow } from './walk.js';
 import { apply, unapply, fitAt, fitRigid, walkWeight } from './align.js';
 import { goodPart, allowedOf, agreement as pairAgreement } from './refkeep.js';
 import { geoPrior, geoFit } from './geo.js';
@@ -294,8 +295,17 @@ const walkFirst = (L) => !!L.walk?.ok && new Set(refMarks(L).map((m) => m.id)).s
    safeguards"): references, the whole-walk placement, a lidar fix and Street View place the walk only until the
    earlier walk does, or when the map has none. */
 const prevFirst = (L) => !!L.prev?.ok;
+/* WHERE THE PHONE IS BY ITS LAST STRETCH, AND WHERE A THING PINNED THEN GOES (word laststretch, off, 2026-12-30; docs/TWIN-TUNING.md 6.95; refkeep.js fixNow). L.prev stays THE WHOLE WALK'S placing in every
+   field, as it always was: at the walk's end that is what counts. Beside it, and only when the matches carry a last stretch, `near`: each placing the phone was given, and from how far walked. A moment goes by
+   the one that stood then: a pin dropped 300 ft ago is not moved by what the last 200 ft say. Before the first of them, the whole walk's. */
+const nearAt = (P, odo) => { let T = P.T; for (const n of P.near || []) if (n.odo <= odo) T = n.T; return T; };
+/** What a confirmed match adds to L.prev for that: { near } or nothing. was: L.prev before it; odo: how far walked when the answer came */
+export const nearOf = (was, fix, odo) => (fix.last ? { near: [...(was?.near || []), { odo, T: fix.last.ok ? fix.last.T : fix.T }] } : {});
+/** Where a pin is, in the frame of the placing it goes by. An anchor has it where the phone's frame has that spot NOW; the placing of the moment it was dropped is of the frame as it was THEN, so with that one it goes as it
+ *  was dropped: a frame that put itself right by 3 ft afterwards would else be counted twice. By any other placing, as always (walk.js pinNow) */
+export const pinAt = (L, pin) => (prevFirst(L) && L.prev.near?.some((n) => n.odo <= pin.odo) ? pin.at : pinNow(pin));
 export function fitFor(L, odo, now = Date.now()) {
-  if (prevFirst(L)) return L.prev.T;
+  if (prevFirst(L)) return nearAt(L.prev, odo);
   if (walkFirst(L)) return L.walk.T;
   const h = holdAt(L, odo);
   return h ? h.T : refFit(L, odo) || (L.walk?.ok ? L.walk.T : null) || geoFit(L.geo, now);

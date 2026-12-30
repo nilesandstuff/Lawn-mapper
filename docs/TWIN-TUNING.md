@@ -4474,3 +4474,49 @@ The arm is chosen on the SECOND lot: more right of B and C together, then fewer 
 5. Its time is a quarter of the whole match's or less (the same machine).
 Told, in no word: of the wrong ones, how far off the whole's placing was and whether a break of the tracking lies before them; how often the last stretch was refused; the same for the last 30 and 90 m; the two alike in a row, so what the page would show.
 If row 1 fails on either lot it stays off, whatever the rest says.
+#### (5) AS BUILT (2026-12-30; word `laststretch`, OFF by refkeep.js LAST_STRETCH; judged on no real walk yet)
+ONE FUNCTION, refkeep.js `fixNow`, asked by the phone's worker (ref-worker.js) and by the bench (scan/tools/last-stretch.mjs). Its answer is the whole walk's own, untouched, and the last stretch's stands beside it as `last`. Off, it hands back the whole match's very object. The page asks and
+waits as it did. When it goes live: LAST_STRETCH = true and LAST_ARM the arm chosen, and a scan deploy; the way back is false. No lidar in it.
+THE RUNS: `bears why=last graph=ln1` with the second lot's walks, `bears why=last graph=lv11` with the first's, then `bears why=last together=<second's>+<first's>`.
+HOW THE TEXT IS READ WHERE IT LEAVES ROOM (before any real walk was asked; no bar moved):
+  - HOW FAR IT MAY MOVE: the two numbers bound where it is LOOKED for, as placeOnShape's do. The refining may then go half as far again and 5 degrees more, as at a walk's end (shapeFix's own check): 2.25 m and 7 degrees at the most for a, 4.5 m and 9 for b.
+  - THE LAST 60 M: back from the farthest-walked of the points handed over, so the page sends nothing new. A walk shorter than that is matched again all the same. It is NOT cut at a break of the tracking, for (2) does not say so; at the walk's end placeOnShape does cut there.
+  - TWO ALIKE IN A ROW is asked of the WHOLE walk's placing, as today: the step changes where the phone is put, never when.
+  - "WHERE A THING PINNED AT THAT MOMENT GOES": a pin gets its place on the map at the walk's END, by the last fix there was. Left so, a pin dropped 600 ft back would have gone by what the last 200 ft say. So each placing the phone was given is kept with how far had been walked (locate.js,
+    L.prev.near) and a pin goes by the one that stood when it was dropped; one dropped before the first goes by the whole walk's, as today.
+  - THE RECORD: every field of L.prev, and the fix kept with the walk, is the whole walk's, so what reads them (the walk's end, updateRef's F, the share said on the screen) reads what it did. Beside each confirmed fix: what the phone was given, and from where on.
+  - ROW 1: right and wrong are 6.93's own functions; wrong is over 3 ft off or wrong in height. ROWS 2, 3, 4: B and C of a lot taken together, by lot; "in place" is within 3 ft on the level, as in 6.93's table; "at 80 in 100" is each way's own number over the same asks.
+  - ROW 3 is the turn of the placing against the graph's at the middle of the last 30 m walked. ROW 4: the spot is where the graph has the middle of what was seen in the last 30 m at the second of the two asks; how far its place in the walk's own frame moves from one ask to the next, less what the
+    graph has it move, on the level, in the phone's metres. ROW 5: each process's own work, by lot, of the asks where the whole match was ok (the only ones the step is asked in).
+  - A row with nothing to judge does not pass. VOID: a walk that cannot be had, a walk of the graph that was not named, another graph than ln1 and lv11, the other order, two runs of different code, a walk whose answer is missing. A walk the graph did not lay with the others is passed over, and said.
+  - WHAT THE PAGE WOULD SHOW (told): the same twentieths, two alike by walkref.js sameFix at 5 m walked or more, no ask without a corner before 60 m; before the first corner B asks as C does. No GPS in it.
+UNLIKE THE PHONE, beside 6.93's list: with no corner but with GPS the page's whole match looks at a sixth of the turns, so there the step costs more beside it than row 5 will say. The points are the twin's, which took more looks than the page's own store did, so the bench's store may be full sooner
+than the phone's was (told: at how many asks). C is asked before 200 ft walked too, as in 6.93, which the phone never does; the rows count those, and what they were is told apart.
+MADE-UP YARDS (28 by 17 m, 230 m walked, asked B and C; HARD for the yards, nothing for a real walk). Right as today -> a, b; how far off at 80 in 100 of those in place:
+| walk | asked | right | wrong | in |
+|---|---|---|---|---|
+| neither drifts nor jumps | 6 | 6 -> 6, 6 | 0 | 1.0 -> 1.5, 1.5 |
+| drifts, 12 ft over the walk | 10 | 4 -> 8, 8 | 4 -> 0, 0 | 29.8 -> 7.2, 7.2 |
+| jumps 4 ft at 130 m | 12 | 8 -> 10, 10 | 2 -> 0, 0 | 35.2 -> 29.0, 29.0 |
+| on a slope of 15 in 100, neither | 6 | 6 -> 6, 6 | 0 | 1.3 -> 1.4, 1.4 |
+| on that slope, drifts 9 ft | 8 | 6 -> 8, 8 | 2 -> 0, 0 | 31.6 -> 5.1, 5.1 |
+  - Its time: 9 to 12 in 100 of the whole match's. A and b came out alike here; after a bigger jump they do not (below).
+  - AFTER A JUMP, for the 60 m that hold both sides of it, it gains little and THE FACING GETS WORSE (1.1 -> 2.7 degrees at 80 in 100), and a spot moves more between two asks (1.9 -> 8.7 in; over all ten asks a kind 34.8 -> 31.1). That may cost rows 3 and 4 on real walks.
+  - Where the whole walk is refused there is nothing to hold it, and it helps nothing: a drift half as large again as the one above was refused at every ask. So "no fix" stays as it is.
+  - Along 62 m of bare fence, walked true, it slides a little: 0 to 2 in off by the whole walk, 4 to 8 by its last stretch (three yards, either arm).
+ATTACKED BEFORE ANY REAL WALK (2026-12-30, by another than its builder; no bar, row or number moved). MENDED, each with a test that failed before (placed.mjs's words, last in the third, have none):
+  - THE WALK SO FAR WAS NOT THE PHONE'S. The bench gave the matcher every look of the walk, and of a 20 cm cube the FIRST look counts; the page keeps the LATEST of each, and takes no new cube in after 40,000. Now it is held as the page holds it (last-stretch.mjs heldBy, the same to the point as app.js keepForPrev).
+    The judge's last 30 m are as in 6.93. On the made-up yards it changed little (the table above by 0.2 in at the most).
+  - A PIN'S ANCHOR AND THE PLACING OF ITS MOMENT DO NOT GO TOGETHER. At the walk's end a pin was put on the map from where its anchor has it NOW by the placing of THEN: a frame that had put itself right by 3 ft in between counted twice. With the step on it goes as it was dropped (locate.js pinAt); off, as always.
+  - THE MAP'S UPDATE WOULD HAVE LOST PINS. things-laid.mjs finds a pin again within 4 cm by working out where the page had put it. From where on a placing stood was kept to 10 cm (a pin dropped where the phone stood when the answer came went by the one before), and only the last 59 placings were kept. Now to the
+    pin's own four places, and 240, an hour. And placed.mjs, which tells a walk's slide by its fixes, reads the whole walk's own.
+  - "A walk whose answer is missing is VOID" could not be seen: how many there should be was counted off the answers. Now off the walks asked. The reader of the points is in the code's sum too.
+  - THE GRAPH'S WALKS that were not named were looked for only when the graph kept its solve's own numbers; else the run said "not known" and went on. Now they are read off the graph's own store, and one not named, or a store that cannot be read, is VOID.
+TRIED, AND IT HELD: off is the match's very object, and the answer, the record and L.prev are as they were; the frames and the size (a phone 5% short, a reference with a place of its own); a and b that are today's own answer do not pass, by row 2; a phone that stands still a long while (48 -> 14, 52 -> 12 in).
+WHAT IT IS LIKE (made-up yards, HARD for them; how far off AT THE PHONE, today -> a, b):
+  - Under 60 m walked, true: 1 to 4 in -> 3 in. With a big drift (7 ft by then), at 55 m: 34 -> 39 in, the facing 0.4 -> 1.3 degrees: no gain so early, and a little worse.
+  - After a jump, in the first 66 ft, little or nothing is gained, and by a not at 98 ft either: 1.8 ft: 9 to 17 -> 6 to 12 in; 3.9 ft: 33 to 42 -> 31 to 41; 7.1 and 10.6 ft: as today, 6 to 10 ft off (b at 98 ft: 2 and 4 in). Then, 148 ft after it: 3.9 ft 41 -> 3, 3 in; 7.1 ft 80 -> 10, 4; 10.6 ft 123 -> 100, 2. THERE b GIVES WHAT a CANNOT: a jump of 7 ft or more within reach of the phone.
+OPEN:
+  - THE JUDGE IS NEAR KIN. The graph's places were started from matches of 60 m stretches to the same shape, held as this one is, and then moved by photos. So the last stretch may agree with it better for being asked the same question. Row 2's "2 in nearer" is the weakest there; a wrong one made right (over 3 ft) is not
+    so easily explained. Read which of the two a pass rests on.
+  - A run of 6.91 or 6.93 made with this commit has another code sum than one made before it: the two lots' runs of either must both be before it or both after.

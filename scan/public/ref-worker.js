@@ -3,12 +3,13 @@
  * A module worker, so a match (a second or two, more on a phone) never stalls the camera.
  *
  * In:  { ref: ArrayBuffer }                         the map's reference (GET /api/scan/reference?map=)
- *      { fix: { id, stand: [[u, v, y]], ground, prior? } }  this walk's points so far, in its session; prior: where
+ *      { fix: { id, stand: [[u, v, y, odo]], ground, prior? } }  this walk's points so far, in its session; prior: where
  *                                                   GPS has it ({ T, searchM, searchDeg }), a bound on the search
- * Out: { ready: { stand, ground, at } } or { error }; { fix, id } (walkref.js shapeFix's answer)
+ * Out: { ready: { stand, ground, at } } or { error }; { fix, id } (walkref.js shapeFix's answer; with the word laststretch
+ *      its `last` beside it: where the walk's last 60 m put the phone. refkeep.js fixNow)
  */
-import { decodeRef, shapeFix, place } from '/lib/walkref.js';
-import { compose, invert, placeOnShape } from '/lib/refkeep.js';
+import { decodeRef, place } from '/lib/walkref.js';
+import { compose, fixNow, invert, placeOnShape } from '/lib/refkeep.js';
 
 let REF = null;
 
@@ -24,10 +25,12 @@ self.onmessage = ({ data }) => {
     // back through the reference's own place first
     const prior = data.fix.prior || null;
     if (prior?.pin?.map && REF?.P) prior.pin = { ar: prior.pin.ar, map: place(invert({ ...REF.P, s: 1 }), prior.pin.map[0], prior.pin.map[1]) };
-    try { fix = shapeFix(REF, data.fix, prior ? { prior } : {}); } catch (err) { fix = { ok: false, why: `the match failed: ${err.message}` }; }
+    try { fix = fixNow(REF, data.fix, prior ? { prior } : {}); } catch (err) { fix = { ok: false, why: `the match failed: ${err.message}` }; }
     // the match is to the yard's SHAPE; where that shape is on the map is the reference's own P (walkref.js, version 2).
     // T stays what the page has always been given, the walk on the MAP; Ts is the walk on the shape.
     if (fix?.T) { fix.Ts = fix.T; fix.T = compose(REF.P, fix.T); }
+    // (the last stretch's the same way: the whole walk's stays the answer's own)
+    if (fix?.last?.T) { fix.last.Ts = fix.last.T; fix.last.T = compose(REF.P, fix.last.T); }
     self.postMessage({ fix, id: data.fix.id });
   }
   /* THE WALK'S END (2026-11-25): the whole walk put on the shape a stretch at a time (refkeep.js placeOnShape), off the

@@ -12,9 +12,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { mapOf } from '../lib/locate.js';
+import { mapOf, pinAt } from '../lib/locate.js';
 import { decodeThings, encodeThings, joinSame, kindOf, pairGutters, resight, unlaid } from '../lib/things.js';
-import { pinNow } from '../lib/walk.js';
 import { place } from '../lib/walkref.js';
 import { fixOf, said } from './live-fix.mjs';
 import { nearestOf } from './twin-onref.mjs';
@@ -28,7 +27,7 @@ export function pinsOf(dir) {
   const L = fixOf(live), at = nearestOf(o.windows, null), out = [];
   for (const p of live.pins || []) {
     if (!p.kind || !kindOf(p.kind) || !p.at) continue;
-    const q = pinNow(p), was = mapOf(L, q, p.odo), M = at(p.odo); if (!was || !M) continue;
+    const q = pinAt(L, p), was = mapOf(L, q, p.odo), M = at(p.odo); if (!was || !M) continue;
     out.push({ kind: p.kind, was, at: place(M, q.x, -q.z) });
   }
   return out;

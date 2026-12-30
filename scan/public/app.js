@@ -22,7 +22,7 @@ import { mergePlanes } from '/lib/planes.js';
 import { levelDist, toLocal, fromLocal } from '/lib/frames.js';
 import { frameFor, bboxOf, toPx, fromPx, ringsOf, toMerc } from '/lib/photo.js';
 import { edgeLines, along, strokes, inOrder, besides, looks } from '/roof-edges.js';
-import { newLocate, mark, noteGround, addDepth, nextAsk, answer, fitFor, fitSource, leftOutOf, mapOf, sessionOf, checkError, nearestNamed, agreement, groundOffset, groundUnder, status as fixStatus, summaryOf } from '/lib/locate.js';
+import { newLocate, mark, noteGround, addDepth, nextAsk, answer, fitFor, fitSource, leftOutOf, mapOf, sessionOf, checkError, nearestNamed, nearOf, pinAt, agreement, groundOffset, groundUnder, status as fixStatus, summaryOf } from '/lib/locate.js';
 import { STAND as REF_STAND, MIN_STAND as REF_MIN_STAND, VOX as REF_VOX, referenceFit, buildRef, encodeRef, decodeRef, sameFix } from '/lib/walkref.js';
 import { keepPlan, placeWalk, matchUsable, updateRef, cornersShort, AS_IS as REF_AS_IS , closingOf, CLOSE_M, addPlaced, countsOf } from '/lib/refkeep.js';
 import { leftOut, mapToSession } from '/lib/align.js';
@@ -2298,10 +2298,10 @@ function finish() {
   // the pins' map positions, by the fit at the moment each was dropped: kept on this phone, drawn on the photo (phase 3 writes them to the map)
   if (L && st.origin) {
     for (const p of w.pins) {
-      const m = mapOf(L, pinNow(p), p.odo);
+      const m = mapOf(L, pinAt(L, p), p.odo);
       if (m) st.pins.push({ name: `${p.name}`, map: m, at: w.startedAt });
       // how far the pin is from the nearest reference or check point (the owner says which it was dropped on): distances only
-      p.nearest = nearestNamed(L, pinNow(p), p.odo, st.points);
+      p.nearest = nearestNamed(L, pinAt(L, p), p.odo, st.points);
     }
     savePins();
   }
@@ -2762,7 +2762,7 @@ async function keepThings(L, w) {
   const add = [];
   const closing = closingOf(L.marks || [], w?.pins || []);
   for (const p of pins) {
-    const at = mapOf(L, pinNow(p), p.odo);
+    const at = mapOf(L, pinAt(L, p), p.odo);
     if (!at) continue;
     const g = groundUnder(L, p.at);
     /* A corner vouches for what was placed NEAR it in the walk, not 900 ft later: placed by corners more than 60 m of
@@ -2834,7 +2834,7 @@ async function loadReference() {
       if (data.error) { st.ref.error = data.error; log(`earlier walk: ${data.error}`); }
       if (data.fix && st.prevAsk && data.id === st.prevAsk.id) {
         const a = st.prevAsk; st.prevAsk = null;
-        st.prevStats.lastMs = data.fix.ms ?? null;
+        st.prevStats.lastMs = data.fix.last?.ms ? data.fix.ms + data.fix.last.ms : data.fix.ms ?? null;
         /* TWO IN A ROW (walkref.js sameFix): a fix is used only when the one before it, made with less of the walk,
            put the phone in the same place; a first answer, or one that has moved, waits for the next to confirm it. */
         const here = st.lastTracked ? [st.lastTracked.x, -st.lastTracked.z] : [0, 0];
@@ -2844,11 +2844,12 @@ async function loadReference() {
         st.prevCand = cand;
         if (data.fix.ok && confirmed && st.L) {
           const first = !st.L.prev?.ok;
-          st.L.prev = { ok: true, T: data.fix.T, Ts: data.fix.Ts || null, tz: data.fix.tz, landed: data.fix.landed, second: data.fix.second, walkedM: a.odo, at: Date.now() };
+          st.L.prev = { ok: true, T: data.fix.T, Ts: data.fix.Ts || null, tz: data.fix.tz, landed: data.fix.landed, second: data.fix.second, walkedM: a.odo, at: Date.now(), ...nearOf(st.L.prev, data.fix, st.walk?.odo ?? a.odo) };
           st.prevStats.ok++; st.prevStats.lastWhy = null;
           /* every confirmed fix, kept with the walk (2026-11-22: the walk in the rain drifted 6-7 ft and its live state
              said nothing of what the earlier walk's fit did meanwhile): how far walked, how well it landed, the fit */
-          { const T = data.fix.T, r4 = (v) => +(+v).toFixed(4); (st.prevStats.fixes ||= []).push({ walkedM: +a.odo.toFixed(1), landed: data.fix.landed, T: { theta: r4(T.theta), tx: r4(T.tx), ty: r4(T.ty), s: r4(T.s ?? 1) } }); if (st.prevStats.fixes.length > 60) st.prevStats.fixes.splice(1, 1); }
+          // (with a last stretch, laststretch: T where the phone was drawn from `from` on, and the whole walk's own beside it; `from` to the pins' own four places and an hour of them kept, for the map's update finds a pin again within 4 cm by the one of its moment, things-laid.mjs)
+          { const N = st.L.prev.near?.at(-1), r4 = (v) => +(+v).toFixed(4), of = (T) => ({ theta: r4(T.theta), tx: r4(T.tx), ty: r4(T.ty), s: r4(T.s ?? 1) }); (st.prevStats.fixes ||= []).push({ walkedM: +a.odo.toFixed(1), landed: data.fix.landed, T: of(N ? N.T : data.fix.T), ...(N ? { from: r4(N.odo), whole: of(data.fix.T), last: data.fix.last.ok ? data.fix.last.landed : null } : {}) }); if (st.prevStats.fixes.length > (N ? 240 : 60)) st.prevStats.fixes.splice(1, 1); }
           if (st.prevStats.firstOkM == null) st.prevStats.firstOkM = Math.round(a.odo);
           if (first) flash('Placed by your earlier walk');
         } else if (!data.fix.ok) st.prevStats.lastWhy = data.fix.why;

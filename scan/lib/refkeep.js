@@ -484,6 +484,7 @@ export function updateRef(old, part, { C = null, F = null, w = 1, at = Date.now(
    own is matched with nothing to hold it but the lead rule.
    -> { stand, ground: [[x, y, z]] in the shape's frame, windows: [...], readings: P readings, left } */
 export const WIN_M = 30, STEP_M = 15, HELD_GATE = 0.12, HELD_STAND_GATE = 0.05;
+const HELD = { step: 1, lead: 0, gate: HELD_GATE, standGate: HELD_STAND_GATE };      // (how a held stretch is asked: placeOnShape, and fixNow below)
 /* `T0` (2026-11-25, run 605): a walk whose corners cannot be trusted (two pairs agree, which is wrong cannot be told) is
    held by its whole-walk match to the shape instead, every stretch within 1.5 m and 2 degrees of it, and its corners
    give no readings of where the shape is. */
@@ -518,7 +519,7 @@ export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null
        the whole-walk gates, "only 18% land", "another place fits nearly as well"). A stretch sees much the reference
        never saw, so less of it lands; and inside a 1 m, 2 degree bound the rival places the lead rule guards against
        are not there. So held: turns a degree apart, within 2 degrees; a lower landed share; no lead asked. */
-    const held = prior ? { prior: { ...prior, searchDeg: 2 }, step: 1, lead: 0, gate: HELD_GATE, standGate: HELD_STAND_GATE } : {};
+    const held = prior ? { prior: { ...prior, searchDeg: 2 }, ...HELD } : {};
     const f = shapeFix(ref, w.part, { ...held, stretch: true });
     w.how = how; w.f = f;
     if (f.ok) { w.T = f.T; last = w; }
@@ -544,6 +545,26 @@ export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null
   if (errs.length) log(`    the walk's corners under the stretch they were marked in: ${errs.map((e) => `${e.toFixed(0)} in`).join(', ')}.`);
   log(`    points placed: ${S.out.length} standing, ${G.out.length} ground; left out ${S.left + G.left} (no matched stretch in their part of the walk).`);
   return { stand: S.out, ground: G.out, windows: wins, readings: ok.map((w) => w.reading).filter(Boolean), left: S.left + G.left };
+}
+
+/* WHILE WALKING, THE PHONE'S PLACE BY ITS LAST STRETCH, HELD BY THE WHOLE WALK (word laststretch, 2026-12-30; docs/TWIN-TUNING.md 6.95). The page's match lays all the walk so far on the shape as one stiff thing. A walk drifts
+   and jumps as it goes, so that one placing can suit most of what was seen and not the spot where the phone is now. Here, once the whole walk's match is ok, the points of the last LAST_M walked are matched again as
+   placeOnShape matches a stretch held by the whole walk's (T0), and that is where the phone is; refused, the whole walk's stands.
+   THE WHOLE WALK'S IS THE ANSWER ITSELF, untouched, and the last stretch's stands BESIDE it as `last`: whoever does not know of it reads what he always read, and at the walk's end the whole's is what counts.
+   How far it may move from the whole's: arm a is placeOnShape's own for T0, b twice that; which of them is chosen by the rule. The way back: false, and a scan deploy. */
+export const LAST_STRETCH = false, LAST_M = 2 * WIN_M, LAST_ARMS = { a: { searchM: 1.5, searchDeg: 2 }, b: { searchM: 3, searchDeg: 4 } }, LAST_ARM = 'a';
+const lastOn = () => { const e = globalThis.process?.env, has = (k) => (e?.[k] || '').split(/[, ]+/).includes('laststretch'); return !has('TUNE_OLD') && (LAST_STRETCH || has('TUNE_NEW')); };
+/**
+ * Where a walk is NOW: walkref.js shapeFix's answer for all of it, and with the step on, when that is ok, `last`: shapeFix's answer for its last stretch, { ok, T, tz, landed, why, ms.. } in the same frames.
+ * walk's points carry how far was walked when they were seen, [u, v, y, odo]; the farthest of them is how far the walk has come. opts: shapeFix's. The phone's worker and the bench (scan/tools/last-stretch.mjs) both ask this.
+ * For the bench: on, arm, lengthM (its told 30 and 90 m), and whole, the whole walk's answer when it has been worked out already.
+ */
+export function fixNow(ref, walk, opts = {}, { on = lastOn(), arm = LAST_ARM, lengthM = LAST_M, whole = null } = {}) {
+  const f = whole || shapeFix(ref, walk, opts); if (!on || !f.ok) return f;
+  let to = 0; for (const l of [walk.stand, walk.ground]) for (const p of l || []) if ((p[3] || 0) > to) to = p[3];
+  const late = (l) => (l || []).filter((p) => (p[3] || 0) >= to - lengthM), T = { theta: f.T.theta, tx: f.T.tx, ty: f.T.ty, s: f.T.s ?? 1 };      // (its size kept in, as `sized` above)
+  let last; try { last = shapeFix(ref, { stand: late(walk.stand), ground: late(walk.ground) }, { scale: opts.scale ?? null, prior: { T, ...LAST_ARMS[arm] }, ...HELD, stretch: true }); } catch (err) { last = { ok: false, why: `the match failed: ${err.message}` }; }
+  return { ...f, last };
 }
 
 /* A WALK PLACED BY WHAT IT SAW, ITS CORNERS NOT ASKED (2026-12-25; docs/LIDAR-GATES.md row 1). The owner: "I never want anything

@@ -21,10 +21,12 @@ const read = (d, n) => { try { return JSON.parse(readFileSync(join(d, n), 'utf8'
 const IN = 39.3701, q = (s, p) => s[Math.min(s.length - 1, Math.floor(s.length * p))];
 export const said = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? `${[0.5, 0.8, 0.95].map((p) => (q(s, p) * IN).toFixed(1)).join(' / ')} in` : 'none'; };
 
+/** (a walk whose phone went by its last stretch, laststretch, docs/TWIN-TUNING.md 6.95: each placing it was given, from where on; locate.js) */
+const nears = (l) => { const near = (l || []).filter((f) => f?.T && Number.isFinite(f.from)).map((f) => ({ odo: f.from, T: f.T })); return near.length ? { near } : {}; };
 /** The page's own fix as the walk's end had it, from what the walk kept. */
 export function fixOf(live) {
   const ok = (x) => (x?.T ? { ...x, ok: true } : null);
-  return { marks: live.marks || [], holds: live.holds || [], fixes: live.fixes || [], walk: ok(live.walk), prev: live.prev?.fix?.T ? { ok: true, T: live.prev.fix.T } : null, geo: null };
+  return { marks: live.marks || [], holds: live.holds || [], fixes: live.fixes || [], walk: ok(live.walk), prev: live.prev?.fix?.T ? { ok: true, T: live.prev.fix.T, ...nears(live.prev.fixes) } : null, geo: null };
 }
 /** -> { n, by: { source: [metres off] }, pins: [metres off] } or null where the walk is not laid */
 export function offOf(dir, also = null) {
