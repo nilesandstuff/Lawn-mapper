@@ -4802,3 +4802,24 @@ SAID A LITTLE TOO KINDLY, and turning nothing:
   - Trunks of 14 to 20 px: 37% still, 19% shaken. In a walk's photos things look smaller, so this is the weakest spot.
   - A quarter of the outlines on a trunk do not FIT one trunk (two in one, or a part): their bearings will be off.
 FROZEN: scan/tools/trunk_paint.py and trunk_outline.py (the outline of (2) 1 to 3). Next by (7): the self-test, then gate two.
+
+#### (12) GATE TWO AND THE JUDGE, READ 2026-12-30: BETWEEN. No layer goes on (runs ol2a, ol1a, ol2, ol1, olb; one code, ce3ebfbb77aa; the self-test held on the runner)
+GATE TWO: GO ON. The owner's taps in their own walk: 7 of 11 could be asked, known 100%, 5 ft beside 71% (1.4 times; the bar is 1.3: a thin pass). The twin's uprights: 6 of 7, 58% against 20%.
+| | second lot | first lot | bar for GO |
+|---|---|---|---|
+| walks laid | 5 of 5 | 5 of 10 | |
+| photos outlined on | 2,102, 790 outlines, 22% of photos have one | 1,479, 472, 12% | |
+| bars | 20, then 15 | none: never 4 finds with a tenth by chance | |
+| finds | 14 | 0 | |
+| places a left-out walk could be asked | 11 | 0 | 10 |
+| shown, a left-out walk | 55% | none asked | 45% |
+| moved 5 ft | 19% | none asked | shown 3 times it: 2.9. MISSED |
+| passed over, places / moved | 0 / 0% | | no more than the moved |
+THE WORD: BETWEEN, "shown under 3 times the moved places". It stands. By (7): no layer; one cure, with a rule of its own, for a walk not used here.
+BESIDE, in no word:
+  - The finds rest on 10 / 14 / 22 photos each (20/50/80%), 5 / 6 / 8 spells of 2 or 3 walks, 34 / 40 / 61% of the photos that hold the place. In 13 of 14 the net says trunk in most of the photos where it says anything at the place; one is mostly building beside trunk.
+  - With 24 in of leeway, not 21: shown 82%, moved 26% (3.1 times). Seen AFTER the word: it can only be a guess for the cure, not a pass.
+  - Of the five walks two were near no find of the others and were asked nothing.
+  - Two walks had 45 to 55 in 100 of their photos pitched too far to hold the band (the phone aimed up at crowns and roofs).
+  - The first lot is open lawn: 6 finds at the lowest bar where chance gives 2.
+NOT TOLD: what the 14 are. Nobody has looked, and no crop is asked for: (5) asks the owner only after a GO.
