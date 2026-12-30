@@ -251,7 +251,7 @@ jobs:
               # the pictures' own tree cells (their depth to 12 m, the smoothed depth in the raw one's holes) beside the walk's
               # points for plants.py, then taken away again before the ground is read (cast_plants.py)
               python scan/tools/cast_plants.py "$D" | tee -a after.txt || true
-              TUNE_NEW="$([ -n "$SKY" ] && echo "$NEAR")${TRIAL:+ $TRIAL}" python scan/tools/plants.py "$D" "$D/plants.json" $LIDAR 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|Error" | cut -c1-890 | tee -a after.txt || true
+              TUNE_NEW="$([ -n "$SKY" ] && echo "$NEAR")${TRIAL:+ $TRIAL}" python scan/tools/plants.py "$D" "$D/plants.json" $LIDAR 2>&1 | grep -E "ON THE MAP|Nothing kept|neither|THE GROUND UNDER|after the start cut of|Error" | cut -c1-890 | tee -a after.txt || true
               python scan/tools/cast_plants.py "$D" --undo || true
               # THE FAR TREES (FAR_ON; docs/TWIN-TUNING.md 6.40), as tune-make.sh's far= makes them: the walk's plants read once more with the photos' own depth taken farther, for the pool to sift by the sky. With no sky made there is nothing to sift them by, and none are read
               rm -f "$D/plants-far.json"
