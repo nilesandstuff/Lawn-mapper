@@ -8,7 +8,7 @@
  *   POST /api/scan/recording/start?walk=           -> { upload }          (an R2 multipart upload)
  *   PUT  /api/scan/recording/part?walk=&upload=&n=  one piece (PIECE bytes, the last one fewer) -> { n, etag }
  *   POST /api/scan/recording/done?walk=&upload=     body { parts: [{ n, etag }] } -> { ok, bytes }
- *   GET  /api/scan/recording?walk=                  the MP4
+ *   GET  /api/scan/recording?walk=                  the MP4; with "Range: bytes=a-b" or "bytes=a-", that piece of it
  *   GET  /api/scan/recordings                       the walks that have one, newest first: [{ walk, bytes, at }]
  *
  *   POST /api/scan/recording/abandon?walk=          a recording NOT WANTED (the owner, 2026-12-18: "A recording is
@@ -23,6 +23,12 @@
  * done take &file=thermal and write twins/<walk>/thermal.bin the same way (GET /api/scan/recording?walk=&file=thermal
  * reads it back). Nothing else may be named.
  *
+ * A PIECE OF IT (2026-12-30; the owner, of the long captures, 5.4 GB each: "I don't have any of the long video walks
+ * saved on my phone"): the app fetches a recording in pieces (Fetch.kt), so a break of the wifi costs a piece and not
+ * the whole. One range, "bytes=a-b" or "bytes=a-": 206 with Content-Range, and the ETag by which the app knows that the
+ * piece it holds and the next are of the same recording. Any other range, or one that begins past the end: 416, with
+ * the size. Asked without Range the answer is what it always was.
+ *
  * The admin only, every method (the app sends the page's own sign-in cookie). Never printed by any workflow: the
  * recording is the yard on video, with its Geospatial position.
  */
@@ -34,6 +40,15 @@ export const NAME = 'recording.mp4';
 export const FILES = { recording: { name: NAME, type: 'video/mp4' }, thermal: { name: 'thermal.bin', type: 'application/octet-stream' } };
 export const keyOf = (walk, file = 'recording') => `twins/${walk}/${FILES[file].name}`;
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+/** The piece a Range header asks of a file of `size` bytes: { from, to } (to: the last byte, cut to the file's end), or
+ *  null for one that is not answered (two ranges, "the last n bytes", nonsense, or a start past the end). */
+export function pieceOf(header, size) {
+  const m = /^\s*bytes\s*=\s*(\d{1,15})\s*-\s*(\d{1,15})?\s*$/i.exec(header || '');
+  if (!m) return null;
+  const from = Number(m[1]), to = Math.min(m[2] == null ? Infinity : Number(m[2]), size - 1);
+  return from < size && to >= from ? { from, to } : null;
+}
 
 export async function recording(request, env, url, { isAdmin }) {
   const p = url.pathname;
@@ -65,6 +80,16 @@ export async function recording(request, env, url, { isAdmin }) {
   }
   if (p === '/api/scan/recording') {
     if (request.method !== 'GET') return json({ error: 'method' }, 405);
+    const range = request.headers.get('Range');
+    if (range != null) {
+      const size = (await env.TWIN.head(key))?.size;
+      if (size == null) return json({ error: 'Not found' }, 404);
+      const p2 = pieceOf(range, size);
+      if (!p2) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}`, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store' } });
+      const length = p2.to - p2.from + 1, part = await env.TWIN.get(key, { range: { offset: p2.from, length } });
+      if (!part) return json({ error: 'Not found' }, 404);
+      return new Response(part.body, { status: 206, headers: { 'Content-Type': FILES[file].type, 'Content-Length': String(length), 'Content-Range': `bytes ${p2.from}-${p2.to}/${part.size}`, 'Accept-Ranges': 'bytes', ETag: part.httpEtag, 'Cache-Control': 'private, no-store' } });
+    }
     const o = await env.TWIN.get(key);
     if (!o) return json({ error: 'Not found' }, 404);
     return new Response(o.body, { headers: { 'Content-Type': FILES[file].type, 'Content-Length': String(o.size ?? ''), 'Cache-Control': 'private, no-store' } });

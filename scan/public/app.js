@@ -34,7 +34,7 @@ import { spikesIn } from '/lib/spikes.js';
 import { walkPrior } from '/lib/walkfix.js';
 import { KINDS, kindOf, addSightings, standing, decodeThings, encodeThings, pairGutters, forRecord, takeAway, putBack } from '/lib/things.js';
 import { keepPoint, viewFromSem, newSemCount, noteSem, semSummary, newCrumbs, crumbDue, addCrumb, crumbMoves, DRIFT_LOG } from '/lib/semantics.js';
-import { OF_CAPTURE, isCapture, captureRow, notReady, runningLine, endLine } from '/lib/replay.js';
+import { OF_CAPTURE, BY_ITSELF, isCapture, captureRow, downloadRow, notReady, runningLine, endLine } from '/lib/replay.js';
 import { newOutbox, idbStore, memoryStore, statusText } from '/lib/outbox.js';
 import { newPerf, resources as perfResources, perfLines } from '/lib/perf.js';
 import { byDistance, nearestMap, mapLabel } from '/lib/maps-pick.js';
@@ -1187,6 +1187,9 @@ async function startAR(engine, { anyway = false } = {}) {
    my phone or not? I don't want to have to download every time to replay it"): keep them once sent (the default) or
    not, and remove any by hand; a replay uses the phone's copy when there is one. */
 const phoneList = () => { try { return JSON.parse(window.LawnARNative.localRecordings()); } catch { return []; } };
+const phoneKeeps = () => { try { return window.LawnARNative.keepRecordings(); } catch { return true; } };
+/** What the app is bringing to the phone, or has begun to: a Map by walk; null with an app that cannot (before bridge 16). */
+const onTheWay = () => { const N = window.LawnARNative; if ((st.caps?.native?.bridge ?? 0) < 16 || typeof N?.downloads !== 'function') return null; try { return new Map(JSON.parse(N.downloads()).map((d) => [String(d.walk), d])); } catch { return new Map(); } };
 function phoneRecordings(box) {
   const N = window.LawnARNative, wrap = document.createElement('div');
   wrap.style.margin = '8px 0';
@@ -1195,7 +1198,7 @@ function phoneRecordings(box) {
   wrap.append(keep);
   const list = document.createElement('div'); wrap.append(list);
   box.append(wrap);
-  $('#keep-rec').checked = (() => { try { return N.keepRecordings(); } catch { return true; } })();
+  $('#keep-rec').checked = phoneKeeps();
   $('#keep-rec').addEventListener('change', (e) => { try { N.setKeepRecordings(e.target.checked); } catch { /* old app */ } });
   const draw = () => {
     const recs = phoneList();
@@ -1227,7 +1230,7 @@ function phoneRecordings(box) {
       row.append(d); list.append(row);
     }
   };
-  draw();
+  draw(); st.phoneListDraw = draw;
 }
 /** A recording not wanted: the site deletes its copy and refuses any more of it (src/recording.js abandon). */
 async function abandonRecording(walk) {
@@ -1268,15 +1271,19 @@ async function pickReplay() {
     sm.querySelector('input').addEventListener('change', (e) => { st.replaySmall = e.target.checked; });
     st.replaySmall = false;
   }
-  if (recordings.some(capture)) { const p = document.createElement('p'); p.innerHTML = '<strong>Video captures.</strong> Tap one, then leave the phone plugged in with this screen open; it runs by itself and stops at the end.'; list.append(p); }
+  const apart = !!onTheWay(), rows = [];   // the app brings a long one by itself (bridge 16); each such row draws itself again as it comes
+  const drawRows = () => { const coming = onTheWay(), here = new Set(phoneList().map((x) => x.walk)); for (const row of rows) row(coming, here); };
+  if (recordings.some(capture)) { const p = document.createElement('p'); p.innerHTML = `<strong>Video captures.</strong> ${apart ? 'One that is not on this phone is downloaded first, and nothing starts by itself when it is here. ' : ''}Tap one, then leave the phone plugged in with this screen open; it runs by itself and stops at the end.`; list.append(p); }
   for (const r of recordings) {
     let x = when.get(r.walk); const cap = capture(r), b = document.createElement('button'); b.type = 'button'; b.className = 'plain'; b.style.display = 'block'; b.style.margin = '6px 0';
     b.textContent = `${x ? new Date(x.at).toLocaleString() : new Date(+r.walk).toLocaleString()}: ${x?.summary?.stats ? `${Math.round(x.summary.stats.walkedM * 3.281)} ft, ` : ''}${Math.round(r.bytes / 1e6)} MB${onPhone.has(r.walk) ? ' (on this phone)' : ''}`;
-    if (cap) b.textContent = `${new Date(x.at).toLocaleString()}: ${captureRow(r, x.summary, w.walks, onPhone.has(r.walk))}`;
+    if (cap) b.textContent = `${new Date(x.at).toLocaleString()}: ${captureRow(r, x.summary, w.walks, onPhone.has(r.walk), apart)}`;
     const no = document.createElement('p'); no.className = 'warn'; no.hidden = true;
     b.addEventListener('click', async () => {
       if (b.disabled || st.walk) return;
       if (st.fetching?.walk === String(r.walk)) { no.textContent = `Its recording is still being fetched${st.fetching.pct != null ? ` (${st.fetching.pct}%)` : ''}. Keep the app open, and tap it again when it is here.`; no.hidden = false; return; }   // a second fetch would write into the same file
+      // one at a time comes to the phone: a small one tapped behind a long download would wait an hour on a black screen
+      if (apart && !onPhone.has(r.walk) && [...onTheWay().values()].some((d) => d.state !== 'stopped' && String(d.walk) !== String(r.walk))) { no.textContent = 'Another recording is being downloaded, and one comes at a time. Pause that one or wait until it is here, then tap this again.'; no.hidden = false; return; }
       b.disabled = true; no.hidden = true;
       try { if (!x) { await ask(r.walk); x = when.get(r.walk); } if (!(await readyToReplay(x?.summary, r.walk, no, none.has(r.walk)))) return; } finally { b.disabled = false; }
       st.replayOf = r.walk; st.replayCap = isCapture(x?.summary) ? { seconds: x.summary.seconds || 0, status: null, left: 0, lost: 0 } : null;
@@ -1285,16 +1292,43 @@ async function pickReplay() {
       startAR('native');
     });
     list.append(b, no);
+    /* BROUGHT TO THE PHONE BY ITSELF (bridge 16; lib/replay.js downloadRow): a long one that is not here shows what it is, a button that only downloads it
+       (how far, once it is coming) and Pause; when it is here the button above takes their place. Asked of the app every second, not taken from its events:
+       those are lost while the page sleeps behind another app. */
+    let dl = null;
+    if (apart && (cap || r.bytes >= BY_ITSELF)) {
+      const what = b.textContent.replace(' (on this phone)', '');
+      dl = document.createElement('div'); dl.style.margin = '14px 0 6px';
+      dl.innerHTML = '<p style="margin:0 0 6px"></p><button type="button"></button> <button type="button" class="plain"></button><p style="margin:6px 0;font-size:.9rem"></p>';
+      const [say, get, stop, note] = dl.children;
+      say.textContent = what; b.textContent = `${what}. On this phone: tap to replay`; b.className = ''; b.before(dl);
+      let row = null;
+      rows.push((coming, here) => {
+        const is = here.has(r.walk);
+        if (is !== onPhone.has(r.walk)) { onPhone[is ? 'add' : 'delete'](r.walk); st.phoneListDraw?.(); }
+        b.style.display = is ? 'block' : 'none'; dl.hidden = is;
+        row = downloadRow(r.bytes, coming.get(r.walk), phoneKeeps());
+        get.textContent = row.text; get.disabled = !row.can; get.className = row.can ? '' : 'plain'; get.style.opacity = 1; note.textContent = row.note; note.className = row.warn ? 'warn' : 'dim';
+        stop.textContent = row.pause ? 'Pause' : 'Remove what has come'; stop.hidden = !row.pause && !row.drop;
+      });
+      get.addEventListener('click', () => { window.LawnARNative.downloadRecording(r.walk); drawRows(); });
+      stop.addEventListener('click', () => {
+        if (row.pause) window.LawnARNative.pauseDownload(r.walk);
+        else if (confirm('Remove what has come of this recording from this phone? The site keeps the whole of it.')) window.LawnARNative.removeRecording(r.walk);
+        drawRows();
+      });
+    }
     // and a way to be rid of one (the same day): off the site, and off this phone if it is here too
     const del = document.createElement('button'); del.type = 'button'; del.className = 'plain'; del.textContent = 'Delete this recording'; del.style.cssText = 'display:block;margin:-2px 0 10px 12px;font-size:.85rem';
     del.addEventListener('click', async () => {
-      if (!confirm(`Delete the recording of ${new Date(+r.walk).toLocaleString()} for good${onPhone.has(r.walk) ? ', here and on the site' : ''}? It cannot be replayed or solved afterwards.`)) return;
+      if (!confirm(`Delete the recording of ${new Date(+r.walk).toLocaleString()} for good${onPhone.has(r.walk) ? ', here and on the site' : ' from the site, the only copy there is'}? It cannot be replayed or solved afterwards.`)) return;
       try { await abandonRecording(r.walk); } catch (e) { flash(`The site could not be told (${e.message}); nothing removed`); return; }
       try { window.LawnARNative?.removeRecording?.(r.walk); } catch { /* old app, or not in the app */ }
-      b.remove(); del.remove(); flash('Deleted');
+      b.remove(); dl?.remove(); del.remove(); flash('Deleted');
     });
     list.append(del);
   }
+  if (rows.length) { drawRows(); const every = setInterval(() => { if (!list.isConnected) clearInterval(every); else if (!st.walk) drawRows(); }, 1000); }
   $('#start').append(list);
 }
 
@@ -1302,8 +1336,8 @@ const recUpText = () => { const u = st.recUp; if (!u) return ''; return u.done ?
 
 function onEvent(ev) {
   if (ev.type === 'native' && ev.what === 'fetching') st.fetching = { walk: String(ev.walk || ''), pct: null };   // kept past an Exit: the app goes on fetching (pickReplay)
-  else if (ev.type === 'native' && st.fetching && (ev.what === 'error' || (ev.what === 'download' && ev.done))) st.fetching = null;
-  else if (ev.type === 'native' && st.fetching && ev.what === 'download' && ev.total) st.fetching.pct = Math.round((ev.got / ev.total) * 100);
+  else if (ev.type === 'native' && st.fetching && (ev.what === 'error' || (ev.what === 'download' && String(ev.walk) === st.fetching.walk && (ev.done || ev.error || ev.paused)))) st.fetching = null;
+  else if (ev.type === 'native' && st.fetching && ev.what === 'download' && String(ev.walk) === st.fetching.walk && ev.total) st.fetching.pct = Math.round((ev.got / ev.total) * 100);
   // the recording's upload carries on after the walk ends: its progress goes on the results
   if (!st.walk && ev.type === 'native' && ev.what === 'started') { window.LawnARNative?.stop?.(); return; }   // Exit was tapped while a recording was still being fetched: the app starts ARCore when it lands, with no walk on
   if (!st.walk) { if (ev.type === 'native' && ev.what === 'upload') { st.recUp = ev; for (const id of ['#rec-up', '#rec-pending']) { const el = $(id); if (el) el.textContent = recUpText(); } } return; }
@@ -1318,7 +1352,7 @@ function onEvent(ev) {
     if (ev.modes) { st.started = { camera: ev.camera, image: ev.image, modes: ev.modes, streetscape: !!ev.streetscape, streetError: ev.streetError || null, recording: !!ev.recording, recordError: ev.recordError || null, replay: ev.replay || null }; log(`app: camera ${ev.camera} of ${ev.modes.length} modes; streetscape ${ev.streetscape}; recording ${ev.recording}${ev.recordError ? ` (${ev.recordError})` : ''}`); }
     if (ev.recordError) flash(`This walk is not being recorded (${ev.recordError})`.slice(0, 80));
     if (ev.what === 'fetching') flash('Fetching the recorded walk');
-    if (ev.what === 'download' && !ev.done && ev.total) flash(`Fetching the recording: ${Math.round((ev.got / ev.total) * 100)}%`);
+    if (ev.what === 'download' && !ev.done && ev.total && String(ev.walk) === String(st.replayOf)) flash(`Fetching the recording: ${Math.round((ev.got / ev.total) * 100)}%`);
     if (ev.what === 'upload') { st.recUp = ev; if (ev.done) flash('The recording is on the site'); else if (ev.error) flash(`The recording is not sent yet (${ev.error}); it will be tried again`.slice(0, 80)); }
     if (ev.what === 'playbackEnd') { flash('The recording has ended'); log(`replay ended: ${ev.status}`); if (st.replayCap) st.replayCap.status = ev.status; st.tracker?.stop(); }
     if (ev.what === 'recorded') log(`recording finished: ${Math.round(ev.bytes / 1e6)} MB, being sent`);

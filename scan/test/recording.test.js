@@ -2,14 +2,20 @@
 // the admin only.
 import assert from 'node:assert/strict';
 import { isAdmin } from '../src/index.js';
-import { recording, PIECE, keyOf } from '../src/recording.js';
-import { OF_CAPTURE, captureRow, notReady, runningLine, endLine } from '../lib/replay.js';
+import { recording, pieceOf, PIECE, keyOf } from '../src/recording.js';
+import { OF_CAPTURE, captureRow, downloadRow, notReady, runningLine, endLine } from '../lib/replay.js';
 import { newTwin, metaOf, KEY_EVERY, KEY_MAX_REPLAY } from '../lib/twin.js';
 
 const objs = new Map(), uploads = new Map();
 const R2 = {
   list: async ({ prefix }) => ({ objects: [...objs.entries()].filter(([k]) => k.startsWith(prefix)).map(([key, o]) => ({ key, size: o.byteLength, uploaded: '2026-11-08T00:00:00Z' })), truncated: false }),
-  get: async (k) => (objs.has(k) ? { body: objs.get(k), size: objs.get(k).byteLength } : null),
+  // as R2 answers: size is the whole object's, whatever piece of it was asked for; a range past the end throws
+  get: async (k, { range } = {}) => {
+    if (!objs.has(k)) return null;
+    const all = objs.get(k);
+    if (range && range.offset >= all.byteLength) throw new Error('get: The requested range is not satisfiable (10039)');
+    return { body: range ? all.slice(range.offset, range.offset + range.length) : all, size: all.byteLength, httpEtag: `"tag-${all.byteLength}"` };
+  },
   head: async (k) => (objs.has(k) ? { size: objs.get(k).byteLength } : null),
   put: async (k, body) => { objs.set(k, new TextEncoder().encode(String(body))); },
   delete: async (k) => { objs.delete(k); },
@@ -22,7 +28,7 @@ const R2 = {
 };
 const lawnmap = (who) => ({ fetch: async () => new Response(JSON.stringify({ user: { admin: who === 'admin' } }), { headers: { 'Content-Type': 'application/json' } }) });
 const env = (who) => ({ LAWNMAP_HOST: 'lawnmap.example.com', LAWNMAP: lawnmap(who), TWIN: R2 });
-const call = (e, method, path, body) => recording(new Request(`https://scan.example.com${path}`, { method, headers: { Cookie: 'lm_session=x' }, body }), e, new URL(`https://scan.example.com${path}`), { isAdmin });
+const call = (e, method, path, body, headers = {}) => recording(new Request(`https://scan.example.com${path}`, { method, headers: { Cookie: 'lm_session=x', ...headers }, body }), e, new URL(`https://scan.example.com${path}`), { isAdmin });
 
 assert.equal(await call(env('admin'), 'GET', '/api/scan/twins'), null, 'not its route');
 assert.equal((await call(env('user'), 'GET', '/api/scan/recordings')).status, 404, 'not the admin: nothing');
@@ -41,6 +47,32 @@ assert.equal(got.headers.get('Content-Type'), 'video/mp4');
 assert.equal((await got.arrayBuffer()).byteLength, PIECE + 1000);
 assert.deepEqual((await (await call(env('admin'), 'GET', '/api/scan/recordings')).json()).recordings.map((r) => r.walk), ['w1']);
 assert.equal((await call(env('admin'), 'GET', '/api/scan/recording?walk=w2')).status, 404);
+// A PIECE OF IT (2026-12-30): the app fetches a long recording in pieces and carries on after a break
+{
+  const ask = (range, who = 'admin', walk = 'w1') => call(env(who), 'GET', `/api/scan/recording?walk=${walk}`, undefined, { Range: range });
+  const total = PIECE + 1000, bytes = async (r) => new Uint8Array(await r.arrayBuffer());
+  const first = await ask('bytes=0-4095'), f = await bytes(first);
+  assert.deepEqual([first.status, first.headers.get('Content-Range'), first.headers.get('Content-Length'), first.headers.get('Accept-Ranges'), first.headers.get('Content-Type')], [206, `bytes 0-4095/${total}`, '4096', 'bytes', 'video/mp4']);
+  assert.equal(first.headers.get('ETag'), `"tag-${total}"`, 'which recording it is a piece of');
+  assert.ok(f.length === 4096 && f.every((v) => v === 1));
+  const mid = await ask(`bytes=${PIECE - 10}-${PIECE + 9}`);
+  assert.equal(mid.headers.get('Content-Range'), `bytes ${PIECE - 10}-${PIECE + 9}/${total}`);
+  assert.deepEqual([...await bytes(mid)], [...Array(10).fill(1), ...Array(10).fill(2)], 'the very bytes asked for');
+  const last = await ask(`bytes=${PIECE}-${2 * PIECE - 1}`);
+  assert.deepEqual([last.status, last.headers.get('Content-Range'), last.headers.get('Content-Length')], [206, `bytes ${PIECE}-${total - 1}/${total}`, '1000'], 'the last piece, shorter than asked');
+  assert.equal((await bytes(last)).length, 1000);
+  const rest = await ask('bytes=100-');
+  assert.deepEqual([rest.status, rest.headers.get('Content-Range'), (await bytes(rest)).length], [206, `bytes 100-${total - 1}/${total}`, total - 100], 'open-ended');
+  for (const bad of [`bytes=${total}-`, 'bytes=9-2', 'bytes=-500', 'bytes=0-1,5-6', 'rows=0-1', '']) {
+    const r = await ask(bad);
+    assert.deepEqual([r.status, r.headers.get('Content-Range')], [416, `bytes */${total}`], `"${bad}" is not answered`);
+  }
+  assert.equal((await ask('bytes=0-9', 'user')).status, 404, 'not the admin: nothing');
+  assert.equal((await ask('bytes=0-9', 'admin', 'w2')).status, 404, 'no such recording');
+  const whole = await call(env('admin'), 'GET', '/api/scan/recording?walk=w1');
+  assert.deepEqual([whole.status, whole.headers.get('Content-Length'), whole.headers.get('Content-Range')], [200, String(total), null], 'without Range: as it was');
+  assert.deepEqual([pieceOf('bytes=0-', 5.4e9), pieceOf('bytes=5399999999-', 5.4e9), pieceOf('bytes=0-0', 0)], [{ from: 0, to: 5.4e9 - 1 }, { from: 5.4e9 - 1, to: 5.4e9 - 1 }, null], 'past four gigabytes; an empty file');
+}
 
 // the thermal camera's file (dev only) goes the same way, under its own name; nothing else may be named
 assert.equal((await call(env('admin'), 'POST', '/api/scan/recording/start?walk=w1&file=../meta.json')).status, 400, 'only the files it knows');
@@ -80,6 +112,26 @@ assert.equal((await (await call(env('admin'), 'GET', '/api/scan/recording?walk=w
   assert.equal(captureRow(rec, cap, walks, true), 'video capture, 20 min, 5.4 GB, on this phone, not replayed yet');
   assert.match(captureRow(rec, cap, walks, false), /NOT on this phone: 5\.4 GB are fetched first, over wifi/);
   assert.ok(!/replayed/.test(captureRow(rec, cap, [], true)), 'nothing claimed when the list does not reach back to it');
+  // an app that brings a recording by itself (bridge 16): the row says what it is, the button where it is
+  assert.equal(captureRow(rec, cap, walks, false, true), 'video capture, 20 min, 5.4 GB, not replayed yet');
+  const row = (d, keep) => downloadRow(rec.bytes, d, keep), half = { got: 2.3e9, total: 5.405e9, error: null };
+  assert.equal(row(null).text, 'Download to this phone (5.4 GB)');
+  assert.match(row(null).note, /Wifi is best.*screen off or this app left.*one tap carries on\.$/);
+  assert.match(row(null, false).note, /leaves the phone again after its replay/);
+  assert.deepEqual([row(null).can, row(null).pause, row(null).drop], [true, false, false]);
+  assert.equal(row({ ...half, state: 'going' }).text, '42%, 2.3 of 5.4 GB');
+  assert.deepEqual([row({ ...half, state: 'going' }).can, row({ ...half, state: 'going' }).pause], [false, true], 'not begun twice; may be paused');
+  assert.equal(row({ got: 0, total: 0, state: 'going', error: null }).text, 'Starting…');
+  assert.equal(row({ got: 5.404999e9, total: 5.405e9, state: 'going' }).text, '99%, 5.4 of 5.4 GB', 'never 100% before it is here');
+  assert.equal(row({ got: 0, total: 0, state: 'waiting' }).text, 'Waiting its turn');
+  const cut = row({ ...half, state: 'stopped', error: 'the connection was lost' });
+  assert.equal(cut.text, 'Stopped at 42%, 2.3 of 5.4 GB: tap to carry on');
+  assert.match(cut.note, /^It stopped because the connection was lost\. What has come is kept on this phone/);
+  assert.ok(cut.can && cut.drop && cut.warn && !cut.pause);
+  assert.ok(!row({ ...half, state: 'stopped' }).warn, 'paused by hand: no warning');
+  assert.equal(row({ got: 0, total: 0, state: 'stopped', error: 'there is not enough room on this phone' }).text, 'Not begun: tap to try again');
+  assert.match(row({ got: 0, total: 0, state: 'stopped', error: 'there is not enough room on this phone' }).note, /^There is not enough room/);
+  assert.equal(row({ got: 0, total: 0, state: 'stopped', error: null }).text, row(null).text, 'an older app\'s leavings: as if never begun');
   const rep = (errors, leftFront = 0) => [...walks, { id: '2', summary: { replayOf: '1', errors, leftFront } }];
   assert.match(captureRow(rec, cap, rep(['replay ended: FINISHED']), true), /replayed already, to its end$/);
   assert.match(captureRow(rec, cap, rep(['replay ended: FINISHED'], 1), true), /cut short or left$/);

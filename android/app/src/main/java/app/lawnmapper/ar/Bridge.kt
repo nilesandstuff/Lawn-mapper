@@ -135,6 +135,20 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface
     fun removeRecording(walk: String): Boolean = a.recorder.remove(walk)
 
+    /** Bridge 16: bring a walk's recording to the phone and nothing more (no replay is begun), or carry on one that
+     *  stopped part way (Recorder.download). It goes on with the screen off or the app left. How it goes: downloads(). */
+    @JavascriptInterface
+    fun downloadRecording(walk: String) { a.recorder.download(walk) }
+
+    /** Bridge 16: stop one on its way; what has come is kept (removeRecording takes that away too). */
+    @JavascriptInterface
+    fun pauseDownload(walk: String) { a.recorder.pause(walk) }
+
+    /** Bridge 16: what is on its way or stopped part way, [{ walk, got, total, state: "going" | "waiting" | "stopped",
+     *  error }]; one that is whole is in localRecordings() instead. */
+    @JavascriptInterface
+    fun downloads(): String = a.recorder.downloads()
+
     /** Bridge 4: keep recordings on the phone once sent (and those fetched for replays), or not. */
     @JavascriptInterface
     fun keepRecordings(): Boolean = a.recorder.keep

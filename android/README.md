@@ -15,7 +15,7 @@ The page talks to ARCore through one bridge, `window.LawnARNative` (`Bridge.kt`)
 - What the app does with the camera is tuned from the page (`NATIVE_OPTIONS`, `NATIVE_DEPTH` in track.js): picture
   size and rate, depth kind and confidence, Geospatial rate.
 
-## The bridge (version 5)
+## The bridge (version 16)
 
 Since version 5 (2026-11-10): `occGrid(nx, ny, rangeM)`, ARCore's smoothed depth picture as "w,h,t,<base64>", one
 byte a cell (the distance over rangeM in 255 steps, 0 = none; nx or ny 0 = its own size), for hiding the drawing
@@ -71,3 +71,11 @@ Local build (the session's own check): Android SDK 35, Gradle 8.14, JDK 17+:
 Bridge 8 (2026-11-25): the app keeps and sends a walk's parts itself (Parts.kt, PartsService.kt): `keepPart(path,
 type, base64)` and `partsStatus()`. Before it the page sent them and the app only kept the page awake (bridge 6),
 which did not keep it sending with the app in the background.
+
+Bridge 16 (2026-12-30): a recording brought back to the phone by itself. `downloadRecording(walk)` begins it, or carries
+on one that stopped, and begins no replay; `pauseDownload(walk)` stops it with what has come kept (`removeRecording(walk)`
+takes that away too); `downloads()` is what is on its way or stopped part way, [{ walk, got, total, state: "going" |
+"waiting" | "stopped", error }]. It comes in 16 MB pieces (Fetch.kt; the site answers Range, scan/src/recording.js), in
+a foreground service with a notice (DownloadService.kt), one recording at a time. `start` with `playback` fetches the
+same way; a recording that lands while the app is not in front starts nothing and is said to be here (an `error`
+event: tap it again). The `download` event has `error` or `paused` when it stops.

@@ -10854,3 +10854,38 @@ THE WAY OUT, not started: teach the same yard names to a small model whose weigh
 it with the present one on the owner's names before it is swapped. The names, the corrections and the photos are the owner's own,
 so nothing of the labelling work is lost. To be done with the labeller's next teaching, and before a release at the latest.
 From now on a new model's licence is written down where it is chosen.
+
+## 216. A long recording brought back to the phone, in pieces that a break does not lose (2026-12-30)
+
+THE OWNER, 2026-12-30, of the captures to be replayed (200): "yes I do need to do that. I don't have any of the long
+video walks saved on my phone". One is 5.4 GB. The app fetched a recording as one plain stream: any break of the wifi,
+or the app closed, lost all of it, and it began again from nothing.
+
+BUILT (an app release, bridge 16, and a scan site deploy; either may go out first):
+  - the site answers a Range on GET /api/scan/recording, one piece at a time, with the recording's ETag (scan/src/recording.js);
+  - the app asks for 16 MB at a time (Fetch.kt). A piece that fails is asked for again from the last byte that came,
+    nine times with growing waits (about four minutes with nothing coming); a connection quiet for 30 s is cut. What has
+    come stays on the phone, with its size and ETag beside it, and the next tap carries on. A recording that has changed is
+    begun afresh; a site that does not know Range still works, in one go;
+  - before anything is written: room for what is still to come and for the replay's own parts (1.5 GB for a capture), or
+    the page says how much to free;
+  - a service of its own with a notice (DownloadService.kt), as the uploads have, with the processor kept awake (from Android 14 on the
+    wifi's full speed can be held only with the app in front and the screen on);
+    two asked for come one after the other;
+  - in the replay list each capture, and any recording of 500 MB or more, has "Download to this phone (5.4 GB)", then "42%,
+    2.3 of 5.4 GB" with Pause, then "On this phone: tap to replay"; stopped, "tap to carry on" and why. Smaller ones are
+    fetched by the tap that replays them, as before. An older app sees the page as it was;
+  - ARCore is never started from behind another app: a recording that lands then is said to be here, and waits for a tap;
+  - one comes at a time: a small walk tapped for a replay while a long one is coming is told to wait, and begins nothing.
+
+TRIED HERE, not on a phone: the piece code on a desktop Java against the site's own route over real HTTP, with answers cut
+off, gone quiet, refused, a wifi's sign-in page, a recording changed, a full phone, a site without Range, and the last 40 MB
+of a 5.4 GB one: every byte compared. And by a second hand, over a site that at random cut off, refused, dropped or misnamed
+its answers, with the program killed in the middle again and again: twelve of 250 MB and one of 5.0 GB, all the same as
+the original by their sha256; and a full disk, carried on once there was room. The app's queue, pause, remove and notice on a simulated Android 14. The page at
+phone size with a stand-in for the app. The app compiles, both builds.
+NOT KNOWN until it runs on the phone: how long 5.4 GB takes; whether Samsung lets it go on for that long with the
+screen off (plugged in is safest); whether the wifi keeps its speed then. A whole one has not been checked against
+the real site byte for byte: its length must be right, and each piece must name the same recording.
+WHAT IT COSTS: about 340 small requests and twice as many reads of the store for a capture, nothing to speak of; no new
+storage. A development step, not one each walk takes.

@@ -9,12 +9,29 @@ export const isCapture = (s) => !!s?.captureOnly;
 
 const gb = (bytes) => `${(bytes / 1e9).toFixed(1)} GB`;
 
-/** What the replay list says of a capture. walks: the site's list ({ id, summary }), for the replays already made of it. */
-export function captureRow(rec, s, walks, onPhone) {
+/** What the replay list says of a capture. walks: the site's list ({ id, summary }), for the replays already made of it.
+ *  apart: this app brings recordings by themselves (bridge 16), so whether it is here is said by a button of its own. */
+export function captureRow(rec, s, walks, onPhone, apart = false) {
   const ended = (x) => (x.summary.errors || []).some((e) => /^replay ended: FINISHED/.test(e)) && !x.summary.leftFront;
   const again = (walks || []).filter((x) => String(x.summary?.replayOf || '') === String(rec.walk));
   const been = again.some(ended) ? 'replayed already, to its end' : again.length ? 'a replay was begun but cut short or left' : (walks || []).some((x) => x.id === rec.walk) ? 'not replayed yet' : null;
-  return ['video capture', s.seconds ? `${Math.max(1, Math.round(s.seconds / 60))} min` : null, onPhone ? `${gb(rec.bytes)}, on this phone` : `NOT on this phone: ${gb(rec.bytes)} are fetched first, over wifi`, been].filter(Boolean).join(', ');
+  return ['video capture', s.seconds ? `${Math.max(1, Math.round(s.seconds / 60))} min` : null, apart ? gb(rec.bytes) : onPhone ? `${gb(rec.bytes)}, on this phone` : `NOT on this phone: ${gb(rec.bytes)} are fetched first, over wifi`, been].filter(Boolean).join(', ');
+}
+
+/* BROUGHT TO THE PHONE BY ITSELF (bridge 16, 2026-12-30; docs/SCAN-PLAN.md 216; the owner, of downloading one from the site: "yes I do need to do that. I don't
+   have any of the long video walks saved on my phone"). A long recording gets a button that only downloads it, and says how far it is; the phone may be left
+   meanwhile, and what has come is never lost. A small one is fetched as it is tapped, as before. */
+export const BY_ITSELF = 500e6;   // bytes: every capture, and an ordinary recording from here up, is downloaded first and replayed after
+
+/** The download button of one that is not on this phone. d: what the app says of it ({ got, total, state, error }), or null when it knows nothing of it; keep: recordings are kept on the phone.
+ *  -> { text, note, can (it may be tapped), pause, drop (what has come may be thrown away) } */
+export function downloadRow(bytes, d, keep = true) {
+  const total = d?.total || bytes, got = d?.got || 0, pct = Math.min(99, Math.floor((got / total) * 100)), far = `${pct}%, ${(got / 1e9).toFixed(1)} of ${gb(total)}`;
+  const goes = 'It goes on with the screen off or this app left, and a notice shows how far it is.';
+  if (d?.state === 'going') return { text: got ? far : 'Starting…', note: `Downloading to this phone. ${goes} Away from wifi it goes on over your mobile data: Pause stops it.`, can: false, pause: true, drop: false };
+  if (d?.state === 'waiting') return { text: got ? `Waiting its turn at ${far}` : 'Waiting its turn', note: 'It begins by itself when the one before it is here.', can: false, pause: true, drop: false };
+  if (got || d?.error) return { text: got ? `Stopped at ${far}: tap to carry on` : 'Not begun: tap to try again', note: `${d.error ? `${got ? `It stopped because ${d.error}` : d.error[0].toUpperCase() + d.error.slice(1)}. ` : ''}${got ? 'What has come is kept on this phone, and it carries on from there. Wifi is best.' : 'Wifi is best.'}`, warn: !!d.error, can: true, pause: false, drop: got > 0 };
+  return { text: `Download to this phone (${gb(bytes)})`, note: `Not on this phone yet. Wifi is best: it is big. ${goes} If it is cut off, what has come is kept and one tap carries on.${keep ? '' : ' "Keep recordings on this phone" is off above, so it leaves the phone again after its replay.'}`, can: true, pause: false, drop: false };
 }
 
 /** Why a recording may not be replayed yet, or null. A capture never falls to whatever map is open. none: the site answered that it has no results of the walk (replayed as it always was), rather than not answering. */

@@ -17,8 +17,9 @@ import java.net.URL
  * doing the same walks over and over"). ARCore writes the walk's camera, motion and Geospatial input to an MP4 in
  * recordings/<walk>.mp4; once the walk ends it goes to the scan site in 8 MB pieces (scan/src/recording.js) with the
  * page's own sign-in cookie, and is deleted from the phone once the site has it whole. A recording not yet sent is
- * sent again when the app next opens. For a replay the MP4 is fetched back into the cache. How each goes is told to the
- * page as events: { type: "upload" | "download", walk, sent | got, total, done, error }.
+ * sent again when the app next opens. For a replay the MP4 is fetched back, in pieces that a break does not lose
+ * (Fetch.kt, DownloadService.kt; bridge 16). How each goes is told to the page as events: { type: "upload" |
+ * "download", walk, sent | got, total, done, error, paused }.
  */
 class Recorder private constructor(ctx: Context, val base: String) {
     /* IN THE BACKGROUND (1.12; the owner, 2026-11-08: "Is there any way to upload in the background?"): the sending is
@@ -32,6 +33,8 @@ class Recorder private constructor(ctx: Context, val base: String) {
     private val main = Handler(Looper.getMainLooper())
     /** Where the events go: the page, while the activity is alive. */
     @Volatile var sink: ((String) -> Unit)? = null
+    /** The app is on the screen (MainActivity): ARCore may start, and the page itself says what has landed. */
+    @Volatile var front = false
     private fun event(json: String) { sink?.invoke(json) }
     val dir: File get() = File(app.filesDir, "recordings").apply { mkdirs() }
     fun fileFor(walk: String) = File(dir, "${safe(walk)}.mp4")
@@ -59,8 +62,14 @@ class Recorder private constructor(ctx: Context, val base: String) {
     /** Off the phone (the site keeps its copy); a recording not yet sent is lost with it. */
     fun remove(walk: String): Boolean {
         val f = fileFor(walk)
+        // one on its way is stopped first; the thread fetching it takes away what has come (fetchOne)
+        synchronized(lock) {
+            val w = safe(walk)
+            queue.remove(w); troubles.remove(w)
+            if (active == w) { halt = true; drop = true } else Pieces.drop(partOf(f))
+        }
         val ok = !f.exists() || f.delete()
-        sentMark(f).delete(); sideOf(f).delete(); File(f.path + ".part").delete()
+        sentMark(f).delete(); sideOf(f).delete()
         return ok
     }
 
@@ -177,33 +186,117 @@ class Recorder private constructor(ctx: Context, val base: String) {
         }
     }
 
-    /** Fetch a walk's recording for a replay; then(file) on the UI thread, or an error event. */
-    fun fetch(walk: String, then: (File) -> Unit) {
-        val f = replayFile(walk)
-        if (f.exists() && f.length() > 0) { main.post { then(f) }; return }
-        Thread {
-            try {
-                val c = open("/api/scan/recording?walk=${safe(walk)}", "GET")
-                if (c.responseCode != 200) throw RuntimeException("the site answered ${c.responseCode}")
-                val total = c.contentLengthLong
-                val tmp = File(f.path + ".part")
-                var got = 0L
-                var last = 0L
-                c.inputStream.use { ins -> tmp.outputStream().use { out ->
-                    val buf = ByteArray(1 shl 16)
-                    while (true) {
-                        val k = ins.read(buf); if (k < 0) break
-                        out.write(buf, 0, k); got += k
-                        if (got - last > 4L * 1024 * 1024) { last = got; event(JSONObject().put("type", "download").put("walk", walk).put("got", got).put("total", total).toString()) }
-                    }
-                } }
-                tmp.renameTo(f)
-                sentMark(f).writeText("sent")   // the site's copy: never sent back (with keep off, removed when the replay ends)
-                event(JSONObject().put("type", "download").put("walk", walk).put("got", got).put("total", total).put("done", true).toString())
-                main.post { then(f) }
-            } catch (e: Exception) {
-                event(JSONObject().put("type", "error").put("message", "the recording could not be fetched: ${e.message ?: e.javaClass.simpleName}").toString())
+    /* A RECORDING BROUGHT BACK TO THE PHONE (bridge 16; the owner, 2026-12-30: "yes I do need to do that. I don't have
+       any of the long video walks saved on my phone"). Asked for by the page's download button or by a replay of one
+       that is not here; one at a time, in the order asked, by one thread of DownloadService, so two never write one
+       file. What has come of each is on the phone as <walk>.mp4.part (Fetch.kt) and is carried on from when it is
+       asked for again. Everything below is changed under `lock`, and never while waiting on the network. */
+    private val lock = Any()
+    private val queue = LinkedHashSet<String>()                       // asked for, not begun
+    private var active: String? = null                                // the one coming now
+    private var fetching = false                                      // a thread is on the queue
+    @Volatile private var halt = false                                // the one coming is to stop...
+    private var drop = false                                          // ...and what has come of it to go
+    @Volatile private var hereNow = 0L
+    @Volatile private var allNow = 0L
+    private val troubles = HashMap<String, String>()                  // why each last stopped by itself
+    private val waiters = HashMap<String, (File?, String?) -> Unit>()  // a replay waiting for its recording
+    private fun partOf(f: File) = File(f.path + ".part")
+
+    /** Bring a recording to the phone and nothing more, or carry on one that stopped. Tapped twice does nothing twice. */
+    fun download(walk: String) {
+        val w = safe(walk)
+        if (w.isEmpty() || fileFor(w).length() > 0) return
+        synchronized(lock) { troubles.remove(w); if (active != w || halt) queue.add(w); if (fetching) return }
+        try { app.startForegroundService(Intent(app, DownloadService::class.java).putExtra("base", base)) }
+        catch (e: Exception) { Thread { fetchQueued { _, _ -> } }.start() }   // not allowed one now: on a plain thread, while the app is open
+    }
+
+    /** Stop it where it is; what has come is kept. */
+    fun pause(walk: String) = synchronized(lock) { val w = safe(walk); queue.remove(w); if (active == w) halt = true }
+
+    /** Stop whatever is coming, and say why (Android's own limit: DownloadService.onTimeout). */
+    fun pauseAll(why: String) = synchronized(lock) {
+        for (w in queue) troubles[w] = why
+        queue.clear()
+        active?.let { troubles[it] = why; halt = true }
+        Unit
+    }
+
+    /** Something asked for that no thread is on. */
+    fun fetchWaiting() = synchronized(lock) { queue.isNotEmpty() && !fetching }
+
+    /** What is on its way, or stopped part way: [{ walk, got, total, state: "going" | "waiting" | "stopped", error }]. */
+    fun downloads(): String {
+        val out = JSONArray()
+        synchronized(lock) {
+            val parts = dir.listFiles { f -> f.name.endsWith(".mp4.part") }?.map { it.name.removeSuffix(".mp4.part") } ?: emptyList()
+            for (w in LinkedHashSet<String>().apply { active?.let { add(it) }; addAll(queue); addAll(parts); addAll(troubles.keys) }) {
+                val going = active == w && !halt
+                val note = if (active == w) null else Pieces.read(partOf(fileFor(w)))
+                out.put(JSONObject().put("walk", w).put("got", if (active == w) hereNow else note?.got ?: 0L).put("total", if (active == w) allNow else note?.total ?: 0L)
+                    .put("state", if (going) "going" else if (w in queue) "waiting" else "stopped").put("error", troubles[w] ?: JSONObject.NULL))
             }
-        }.start()
+        }
+        return out.toString()
+    }
+
+    /** Everything asked for, one after another, on the caller's thread; progress(here, in all). -> how the last one
+     *  ended: null when it is on the phone, else why not ("" when it was stopped by hand). */
+    fun fetchQueued(progress: (Long, Long) -> Unit): String? {
+        synchronized(lock) { if (fetching) return ""; fetching = true }
+        var last: String? = null
+        while (true) {
+            val w = synchronized(lock) {
+                val n = queue.firstOrNull()
+                if (n == null) fetching = false
+                else { queue.remove(n); halt = false; drop = false; hereNow = 0; allNow = 0; active = n }
+                n
+            } ?: return last
+            last = fetchOne(w, progress)
+        }
+    }
+
+    private fun fetchOne(w: String, progress: (Long, Long) -> Unit): String? {
+        val f = fileFor(w)
+        val part = partOf(f)
+        fun tell() = JSONObject().put("type", "download").put("walk", w).put("got", hereNow).put("total", allNow)
+        var why: String? = null
+        try {
+            if (f.length() == 0L) {
+                Pieces.read(part)?.let { hereNow = it.got; allNow = it.total }
+                var told = 0L
+                PieceFetch(part, { open("/api/scan/recording?walk=$w", "GET").apply { readTimeout = Pieces.QUIET_MS } }, { dir.usableSpace }, { halt }, { got, total ->
+                    hereNow = got; allNow = total
+                    val now = System.currentTimeMillis()
+                    if (now - told >= 1000) { told = now; progress(got, total); event(tell().toString()) }
+                }).run()
+                synchronized(lock) {
+                    if (halt) throw FetchPaused()
+                    sentMark(f).writeText("sent")   // the site's copy, never sent back: said before it has its name, or a send starting now would take it for a new one
+                    if (!part.renameTo(f)) { sentMark(f).delete(); throw FetchFailed("this phone could not put it in its place") }
+                    Pieces.drop(part)
+                }
+            }
+        } catch (e: FetchPaused) { why = "" } catch (e: Exception) { why = e.message ?: e.javaClass.simpleName }
+        val then = synchronized(lock) {
+            active = null
+            val e = why
+            if (drop) { Pieces.drop(part); hereNow = 0; why = "" }        // removed by hand while it came (remove)
+            else if (e == null) troubles.remove(w)
+            else if (e.isEmpty()) why = troubles[w] ?: ""                 // stopped by hand, or by pauseAll, which has said why
+            else troubles[w] = e
+            if (w in queue) null else waiters.remove(w)   // asked for again meanwhile: it is still waited for
+        }
+        event(tell().apply { if (why == null) put("done", true) else if (why == "") put("paused", true) else put("error", why) }.toString())
+        if (then != null) main.post { then(if (why == null) f else null, why) }
+        return why
+    }
+
+    /** A recording for a replay: then(file, null) on the UI thread once it is on the phone, or then(null, why). */
+    fun fetch(walk: String, then: (File?, String?) -> Unit) {
+        val f = replayFile(walk)
+        val here = synchronized(lock) { (f.length() > 0).also { if (!it) waiters[safe(walk)] = then } }   // one landing just now either has its name or will find this waiter
+        if (here) main.post { then(f, null) } else download(walk)
     }
 }

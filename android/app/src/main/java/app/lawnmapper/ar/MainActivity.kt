@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     val parts: Parts by lazy { Parts.of(this, BuildConfig.SCAN_URL.trimEnd('/')) }
     private var recordingWalk: String? = null
     private var replayingWalk: String? = null
+    /** The options of a replay waiting for its recording to come (startAr); null once Exit is tapped. */
+    private var replayWanted: String? = null
     private lateinit var gl: GLSurfaceView
     private lateinit var web: WebView
     private var session: Session? = null
@@ -165,7 +167,17 @@ class MainActivity : Activity() {
             val replayFile = replayWalk?.let { recorder.replayFile(it) }
             if (replayWalk != null && (replayFile == null || !replayFile.exists())) {
                 event("{\"type\":\"fetching\",\"walk\":${quote(replayWalk)}}")
-                recorder.fetch(replayWalk) { startAr(json) }
+                /* NEVER STARTED FROM BEHIND (bridge 16, 2026-12-30): the fetch now goes on with the app left or the
+                   screen off, and ARCore cannot have the camera's place there. A recording that lands then is said to
+                   be here, and the replay starts when it is tapped again; one whose replay was given up (Exit) starts nothing. */
+                replayWanted = json
+                recorder.fetch(replayWalk) { file, why ->
+                    if (replayWanted != json || isDestroyed) return@fetch
+                    replayWanted = null
+                    if (file == null) event("{\"type\":\"error\",\"message\":${quote("the recording is not here yet: ${why?.ifEmpty { null } ?: "it was stopped"}")}}")
+                    else if (!recorder.front) event("{\"type\":\"error\",\"message\":\"the recording came while the app was not in front. It is on this phone now: tap it again to replay it\"}")
+                    else startAr(json)
+                }
                 return
             }
             engine.options = ArEngine.Options(
@@ -263,6 +275,7 @@ class MainActivity : Activity() {
     }
 
     fun stopAr() {
+        replayWanted = null
         val s = session ?: run { event("{\"type\":\"end\"}"); return }
         session = null
         engine.session = null
@@ -343,6 +356,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        recorder.front = true
         try { session?.resume() } catch (_: Exception) { }
         gl.onResume()
         web.onResume()
@@ -352,6 +366,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        recorder.front = false
         gl.onPause()
         session?.pause()
         // bridge 6: a page with a walk's parts still to send is left running (PartsService keeps the process awake);
