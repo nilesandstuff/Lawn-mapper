@@ -4588,3 +4588,105 @@ HARD: `sure` DID LITTLE, THE LENGTH DID MOST. At 5 or 10 it is taken 8 to 38 tim
 MIND: walk by walk the gain is of THREE of the ten: 1796674435810 (21 to 35 right), 1795807198787 (23 to 29), 1795898565063 (9 to 11); the other seven have the same count both ways. In single walks a spot still moves more than before (1796846156385 7 to 17 in, 1796332044737 8 to 16), in others less. The walks had been read once by 6.95, and the graph is near kin to a match by shape: IT IS TO BE ASKED AGAIN OF THE NEXT WALKS LAID.
 LIVE: refkeep.js LAST_STRETCH true, LAST_M 90, LAST_SURE 0. The way back: LAST_STRETCH false, and a scan deploy. What it is for: where the earlier walks' shapes are drawn on the phone, and where a thing pinned at that moment goes. The walk's end and the maps go by the whole walk's place as before.
 COST PER NEW WALK: about 6% more of the matching the phone does in the background; nothing on the servers.
+
+### 6.97 TREE TRUNKS BY TWO WITNESSES: the photos' upright stripes and the phone's depth (written 2026-12-30 BEFORE IT IS BUILT OR RUN; one designed it, one attacked it, this is the settled text; bench task `trunks`, no live step reads it)
+
+NOT BUILT (the core session, 2026-12-30, the same day). Its own reckoning: WORD A NOT TOLD 5 to 6 in 10 and GO 1 in 5; WORD B, that it finds trunks, under 1 in 10; and most of the known trunks have no raw depth on them (57% of the photos that could see one, 6.83). It would cost a new tool and give, at best, that the depth sorts places. The text stands frozen for when more walks are laid; what is looked into first is another witness, a picture model taught to outline trunks (6.98). All numbers here are of made-up yards or reckoned; none is of a real walk.
+
+CAN IT BE TOLD ON THESE WALKS? HARDLY. Whether the depth sorts the stripes' places (WORD A): about even. Whether it finds trunks (WORD B): most likely not. The proof walk will probably be too small. What would make it tellable: some two more laid walks a lot (a guess), close to trees, raw depth in their pictures' frame.
+AGAINST THE HOPE: 6.86 (10)'s 91 against 21% was at finds OVER the bar, half of them building or deck. At the twin's known uprights something stood in 14% of 14 askings (6.83). So the depth may add; it is never WANTED.
+
+#### (1) THE QUESTION PUT TO THE DEPTH
+Asked at every crossing place of 6.86 scoring 15 or more, by the walks that found it:
+1. Photos 2 to 20 ft off, placed by 6.86's spells; only grids in their own picture's frame (tune_lag.py's mended ones); cells sure to 0.3.
+2. A ray a cell (photo_ties.rays, that photo's lens, the bend left out), turned as the photo is. Range times the ray's flat part times the walk's size there = flat distance.
+3. Cells in the stripes' own band (-0.21 to +0.13 about the photo's middle line). The strip leans as the find does (one lean fitted to its stripes' leans). Half its width: 0.7 of half the thickness, or half a cell and 0.2 in, whichever is more.
+4. The place is the one the spell's stripes chose (up to 9 in off). The depth has no slide of its own.
+5. A PHOTO, from 3 told cells: STANDS, half or more within 8 in of the front (the distance less half the thickness, 0.8 ft at most). THROUGH, half or more over 1 ft farther. Else nothing.
+6. THE PLACE: NO DEPTH, under 3 photos with a word. YES, 3 or more STAND and half again as many as see THROUGH. Else NO.
+
+#### (2) THE NULLS
+  - TURNED and DEALT: 6.86's, five draws each, the depth left true: chance crossings beside things that really stand.
+  - MOVED: the larger of those two by stripes alone, times how often the same candidates' places 5 ft off are told YES.
+  - SHUFFLED (for A): YES and NO dealt anew, 4,000 times, fixed seed, among the places of one lot and one score step (15 to 20; 20 and over).
+KNOWN WEAK: wrong finds stand ON things, chance crossings mostly do not (four yards: 1.8 foretold, 4 came). So the nulls set a bar; the walk left out judges.
+
+#### (3) THE JUDGE
+6.86 (3), untouched, BY STRIPES ALONE: each walk left out in turn, the others find with their own chance and bar; each place is asked of the walk left out (8 photos, crossing); SHOWN 6, PASSED OVER -4; moved places 5 ft off. Its depth is never read. Places within 2 ft are one vote; its word is the commonest of its askings, an even split is told apart. 6.86's names told apart (building, deck and the like) are not counted. BOTH LOTS TOGETHER.
+
+WORD A, DOES THE DEPTH SORT THEM? All counted places from 15 up to the turn's own bar (no bar: all); no print has told of them yet:
+| | GO: every line | STOP: either line of shown |
+|---|---|---|
+| places YES / NO | 6 / 12 | 8 / 12 |
+| YES shown | 45%, and 3 times its moved places | under twice its moved places |
+| YES against NO | 1.5 times as often | no more often |
+| a gap as large among the SHUFFLED | 1 in 20 at most | |
+NOT TOLD: too few places. Else BETWEEN. NO DEPTH is printed, in no rule.
+
+WORD B, THE FINDER, read only if A is GO. A find: 6.86's own; OR a crossing place told YES from the lot's SECOND BAR up: the lowest of 15, 20, 25, 30 where, with all walks together, 4 or more under 6.86's bar are told YES and the largest of TURNED, DEALT and MOVED gives a tenth of them at most. None: shut. BROUGHT: YES, from the second bar to the lot's 6.86 bar with all walks (35 and 40). The turns use the lot's second bar: that one number leaks into them.
+| | GO: every line | STOP |
+|---|---|---|
+| places, all / brought | 10 / 6 | 8 brought |
+| shown, all and brought, each | 45%, and 3 times the moved | brought under twice |
+| passed over, all | no more than the moved | |
+NOT TOLD: too few, or both shut. Else BETWEEN. Up to 7 of these places were read in 6.86: printed apart.
+VOID: under two laid walks; 6.86's finds not given again (7); grids for under 3 walks of a lot.
+NO NUMBER ABOVE MOVES AFTER THIS.
+
+#### (4) WHAT MADE-UP YARDS SAY (HARD, of made-up yards; the bench's picture library; no name read)
+Eight yards, four walks each, some 1,080 photos; 4 grids in 10 taken away, near things smeared. Four were drawn after A's marks were chosen, but for one: 6 places, first 8, was set after the fresh woods gave 7.
+| word A, two yards together | YES shown, places | NO shown, places | YES moved | shuffled | |
+|---|---|---|---|---|---|
+| woods, looked at | 63%, 9 | 11%, 37 | 13% | under 1 in 1,000 | GO |
+| WOODS, FRESH | 57%, 7 | 11%, 28 | 5% | 4% | GO |
+| shrubs, posts, house, no tree; looked at | 50%, 8 | 23%, 28 | 10% | 19% | BETWEEN |
+| THE SAME, FRESH | 46%, 7 | 22%, 32 | 10% | 28% | BETWEEN |
+  - In the woods 12 of 16 places told YES stand on a stem or post, 9 of 65 told NO, 19 of 60 with NO DEPTH: that is no "no".
+  - Word B: the second bar opened in one wood of each two; brought 13 places, 12 on a stem or post, shown 62%; fresh 9, 6 on one, 67%. Of four treeless yards it opened in one: 6 places, none on a stem or post, SHOWN 50%.
+  - Each photo handed another's grid: YES at 0 finds, where true grids gave 33 (three yards).
+TOO KIND: places 5 ft off are told YES in 1%, where the real lots gave 21 and 24% to an easier question.
+
+#### (5) NAMES
+No single find is called a trunk: "UPRIGHT, NAMED TREE by n of m photos"; "UPRIGHT, NOT NAMED"; "CORNER OR POST" for those told apart. A labeller that loses thin things names what stands behind: up to 3 of 4 made-up posts in a wood were called tree. NOT CONFIRMED: 15 or more and through neither door, kept with its reason (no depth, looked through), counted in the log.
+
+#### (6) WHAT MUST HOLD BEFORE A REAL RUN
+6.86's self-test as it is, then trunk_two.py's own (some 45 min in all, a guess), its yards asked as in (4):
+  - the two fresh woods (seed 41: 12 ft, slope .15, brush 3; 42: 15 ft, slope .1, busy): A is GO; B brings 6 places or more, half on a stem or post;
+  - the two fresh treeless yards (43: 12 ft, slope .1, busy; 44: 12 ft, slope .15, brush 3): A is not GO, nothing is brought;
+  - no grids: 6.86's finds and no more, A NOT TOLD; another photo's grids: YES at 1 find in 40 at most;
+  - the left-out walk's grids changed: no word changes in its turn; no line calls a find a trunk;
+  - each mark comes back on numbers made for it.
+One fails: nothing real is read.
+
+#### (7) THE RUNS, IN ORDER
+1. The second lot (g9a, clean c2, tie tg9a, the five), then the first (ly5, its ten, five laid); one commit, nothing tuned between. FIRST each must give 6.86's finds again (st2, st1), place for place to 1 in. Else VOID.
+2. The two together from their kept files: A, then B.
+| A | B | leads to |
+|---|---|---|
+| STOP | not read | closed: this raw depth as second witness to stripes. Not closed: a replay's fuller depth, a taught outline of stems |
+| BETWEEN | not read | no layer, no cure tuned on these walks |
+| NOT TOLD | not read | waits, frozen, for more walks |
+| GO | NOT TOLD, BETWEEN | "the depth sorts them, trunks not told": waits the same |
+| GO | STOP | no layer: the depth sorts, the bar does not |
+| GO | GO | the proof |
+3. MORE WALKS: a new laid walk joins its lot, same numbers. A December capture joins only if its replay is placed BY PHOTOS (6.92 (4)). Placed by the video's cameras it touches no word: the twin would be helping to find. It is a SECOND READING, on snow.
+4. THE PROOF, ONCE, walk 1798409126535. It stands in graph ln1, not g9a: so the five are found afresh in ln1, no number moved, and the finds KEPT before anything of it is opened. `stands=` is the phone's own reference, not the twin. Its path first, no picture opened: how many counted finds do 8 of its photos hold, crossing? Under 8: it stays shut. Else by stripes alone: 8 places, shown 45% and 3 times the moved, passed over no more than the moved. A walk can be asked of about half the finds: some 17 wanted, about 10 likely (a guess).
+5. After a pass the owner looks at the drawings; then a layer may be designed, off by a switch, its own rule first.
+A PASS ON THE OLD WALKS PROVES that the depth sorts places on these two lots, no more: the idea came from their counts. A STOP says more.
+BY RECKONING: some 35 counted places under the bars, half with depth, 5 or 6 YES. If the depth sorts as in the woods, A is GO 4 times in 10 once told; if it says nothing, 1 in 50.
+
+#### (8) WHAT STILL FOOLS IT
+  - Posts, shrub stems, woodpiles, corners, hedges, walls: something stands there; both say yes, and the walk left out too. A GO is of UPRIGHTS. Only the name parts them, and in a wood it says little.
+  - One long look (how many YES rest on one spell is printed); an error of laying that all walks share.
+  - Thin trunks smeared by what is behind them read THROUGH, and stay NOT CONFIRMED.
+No lidar and no twin finds, drops, moves or names anything; what the twin lacks is NOT KNOWN. Were the lidar ten years old and wrong here, nothing would be thrown away (a line for docs/LIDAR-GATES.md).
+
+#### (9) CHOSEN AGAINST THE ATTACKER, AND WHY
+Taken: YES, NO and NO DEPTH apart; 1.5 times; 45%; 4 finds to open; no "trunk"; replays by photos only; the frame named; the "brush" test dropped (it caught no hedge or shrub).
+Otherwise:
+  - 1.5 times rests on few places: SHUFFLED stands beside it.
+  - The 4 finds are asked of the lot, not of each turn: only 9 of 32 turns had them.
+
+#### (10) COST
+Bench: 6.86's 588 and 415 s, and some 25 s of one core for the depth in all turns and nulls (1,080 made-up photos). A NEW WALK of 900 photos: 15 s for its stripes, a few seconds for its depth, one vote under two minutes; bars drawn anew, some 14 min. No card, no model; about a cent (a guess). The phone could do its own stripes and words (not timed); the vote is the nightly update's.
+Public: counts, shares, inches. Private: trunktwo-<run>.json.
