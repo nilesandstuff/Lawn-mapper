@@ -1,15 +1,15 @@
-// THE LAST STRETCH ONLY WHERE IT CLEARLY FITS BETTER THAN THE WHOLE WALK'S PLACE (docs/TWIN-TUNING.md 6.96): the step's own number (scan/lib/refkeep.js fixNow, `sure`), off, and the rule's rows (scan/tools/last-sure.mjs).
+// THE LAST STRETCH ONLY WHERE IT CLEARLY FITS BETTER THAN THE WHOLE WALK'S PLACE (docs/TWIN-TUNING.md 6.96): the step's own number (scan/lib/refkeep.js fixNow, `sure`), live, and the rule's rows (scan/tools/last-sure.mjs).
 import assert from 'node:assert/strict';
-import { fixNow, LAST_STRETCH, LAST_SURE, surer } from '../lib/refkeep.js';
+import { fixNow, LAST_ARM, LAST_M, LAST_STRETCH, LAST_SURE, surer } from '../lib/refkeep.js';
 import { place, shapeFix } from '../lib/walkref.js';
 import { MADE, madeUp } from '../tools/last-stretch.mjs';
 import { ARMS, ask, rules, table } from '../tools/last-sure.mjs';
 
-assert.equal(LAST_STRETCH, false, 'off'); assert.equal(LAST_SURE, null, 'and with it on, the number is not asked until the rule says so');
+assert.deepEqual([LAST_STRETCH, LAST_ARM, LAST_M, LAST_SURE], [true, 'a', 90, 0], 'live: the arm the rule chose (6.96 (6))');
 assert.deepEqual(ARMS.map((a) => [a.M, a.g]), [[60, 0], [60, 5], [60, 10], [90, 0], [90, 5], [90, 10]], 'the rule\'s six arms, and no other');
 rules((c, m) => assert.ok(c, m));
 const at = (name, k = 1) => { const [y, how, o] = MADE[name], Y = madeUp(y), w = Y.walk(230, how, o), opts = { prior: { pin: { ar: w.all[0].ar, map: w.all[0].map }, searchM: 1.5 } }, ref = k === 1 ? Y.ref : { ...Y.ref, phone: k }, W = k === 1 ? w.pts : Object.fromEntries(['stand', 'ground'].map((n) => [n, w.pts[n].map((p) => [p[0] / k, p[1] / k, p[2], p[3]])])); if (k !== 1) opts.prior.pin.ar = w.all[0].ar.map((v) => v / k); return { ref, W, opts, whole: shapeFix(ref, W, opts) }; };
-const now = (x, sure) => fixNow(x.ref, x.W, x.opts, { on: true, whole: x.whole, sure }).last;
+const now = (x, sure) => fixNow(x.ref, x.W, x.opts, { on: true, lengthM: 60, whole: x.whole, sure }).last;
 // one that drifts: far more of its last 60 m lands by its own place, and it is taken; asked for more than that, the whole walk's stands and it says why
 const d = at('drifts'), f = now(d, 0.05), plain = now(d, null); assert.ok(f.ok && f.landed - f.asIs > 0.05, `${f.landed} against ${f.asIs}`); assert.equal(plain.asIs, undefined, 'not asked: 6.95\'s way');
 assert.deepEqual([f.T, f.tz, f.landed, f.standLanded], [plain.T, plain.tz, plain.landed, plain.standLanded], 'where the stretch lies does not change by asking');

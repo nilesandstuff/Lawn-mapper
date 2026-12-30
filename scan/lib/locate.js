@@ -295,7 +295,7 @@ const walkFirst = (L) => !!L.walk?.ok && new Set(refMarks(L).map((m) => m.id)).s
    safeguards"): references, the whole-walk placement, a lidar fix and Street View place the walk only until the
    earlier walk does, or when the map has none. */
 const prevFirst = (L) => !!L.prev?.ok;
-/* WHERE THE PHONE IS BY ITS LAST STRETCH, AND WHERE A THING PINNED THEN GOES (word laststretch, off, 2026-12-30; docs/TWIN-TUNING.md 6.95; refkeep.js fixNow). L.prev stays THE WHOLE WALK'S placing in every
+/* WHERE THE PHONE IS BY ITS LAST STRETCH, AND WHERE A THING PINNED THEN GOES (refkeep.js LAST_STRETCH, live 2026-12-30; docs/TWIN-TUNING.md 6.95, 6.96; refkeep.js fixNow). L.prev stays THE WHOLE WALK'S placing in every
    field, as it always was: at the walk's end that is what counts. Beside it, and only when the matches carry a last stretch, `near`: each placing the phone was given, and from how far walked. A moment goes by
    the one that stood then: a pin dropped 300 ft ago is not moved by what the last 200 ft say. Before the first of them, the whole walk's. */
 const nearAt = (P, odo) => { let T = P.T; for (const n of P.near || []) if (n.odo <= odo) T = n.T; return T; };

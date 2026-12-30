@@ -2848,7 +2848,7 @@ async function loadReference() {
           st.prevStats.ok++; st.prevStats.lastWhy = null;
           /* every confirmed fix, kept with the walk (2026-11-22: the walk in the rain drifted 6-7 ft and its live state
              said nothing of what the earlier walk's fit did meanwhile): how far walked, how well it landed, the fit */
-          // (with a last stretch, laststretch: T where the phone was drawn from `from` on, and the whole walk's own beside it; `from` to the pins' own four places and an hour of them kept, for the map's update finds a pin again within 4 cm by the one of its moment, things-laid.mjs)
+          // (with a last stretch, refkeep.js LAST_STRETCH: T where the phone was drawn from `from` on, and the whole walk's own beside it; `from` to the pins' own four places and an hour of them kept, for the map's update finds a pin again within 4 cm by the one of its moment, things-laid.mjs)
           { const N = st.L.prev.near?.at(-1), r4 = (v) => +(+v).toFixed(4), of = (T) => ({ theta: r4(T.theta), tx: r4(T.tx), ty: r4(T.ty), s: r4(T.s ?? 1) }); (st.prevStats.fixes ||= []).push({ walkedM: +a.odo.toFixed(1), landed: data.fix.landed, T: of(N ? N.T : data.fix.T), ...(N ? { from: r4(N.odo), whole: of(data.fix.T), last: data.fix.last.ok ? data.fix.last.landed : null } : {}) }); if (st.prevStats.fixes.length > (N ? 240 : 60)) st.prevStats.fixes.splice(1, 1); }
           if (st.prevStats.firstOkM == null) st.prevStats.firstOkM = Math.round(a.odo);
           if (first) flash('Placed by your earlier walk');

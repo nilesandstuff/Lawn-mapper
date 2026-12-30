@@ -4573,3 +4573,18 @@ asked again of the next walks laid.
 refkeep.js fixNow has `sure` (LAST_SURE null: not asked), shapeFix tells the share landed under a place already given (`asIs`). The word `laststretch` alone is still 6.95's step: 6.96's goes live by LAST_STRETCH, LAST_SURE and LAST_M together.
 STRICTER: ROWS 1 AND 2 ARE TO HOLD ON THE LEVEL ALONE AS WELL, each lot, B and C: no fewer in place, no more over 3 ft off; 10 more in place over both. Why: the page puts nothing by a fix's height (6.95 (6), corrected), so a stretch right in height only is no gain on the phone. No bar is loosened; the arm is chosen as (4) says.
 MADE-UP YARDS: a walk that lies right is left alone at 5 and 10; one that drifts is mended (4 right of 10 to 8). Read by a second reader: the shares counted again by hand to the third decimal, the rows and the choice written again from the text and the same on 600 made-up pairs of lots.
+#### (6) THE RUNS: IT PASSES EVERY ROW. LIVE (2026-12-30; su2 52714947354, su1 52717533197, together sux 52721149131; one commit, 9458c1f4; HARD)
+The second lot chose THE LAST 90 m, SURE 0: matched again, and taken when at least as much of it lands by its own place as by the whole walk's. B and C together, today and with it:
+| | second lot (ln1, 5 walks) | first lot (lv11, 5 walks) | the row |
+|---|---|---|---|
+| right | 149, 163 of 200 | 125, 133 of 200 | 1, 2: yes, 22 more |
+| wrong | 18, 4 | 21, 13 | 1: yes |
+| on the level alone, in place / over 3 ft off | 149 / 18, 163 / 4 | 129 / 17, 133 / 13 | 1, 2: yes, 18 more |
+| off on the level, 50 / 80 in 100, of those in place both ways | 8.2 / 13.4, 8.8 / 12.4 in | 10.4 / 15.0, 8.9 / 13.3 in | 6: yes |
+| the facing, at 80 in 100 | 0.9, 0.9 degrees | 1.6, 1.3 | 3: yes |
+| one spot between two asks, 80 in 100 | 11.0, 12.2 in | 12.1, 10.5 in | 4: yes |
+| its time | 6% of the whole match's | 6% | 5: yes |
+HARD: `sure` DID LITTLE, THE LENGTH DID MOST. At 5 or 10 it is taken 8 to 38 times of the 200 and finds fewer (4 to 10 more right on the second lot, against 12 and 14 at 0). (1)'s SPECULATION IS NOT BORNE OUT: how much better the stretch fits is about the same where its place is 6 in nearer the truth (60 m, second lot: 3.0 points in the middle) as where it is 6 in farther (3.3).
+MIND: walk by walk the gain is of THREE of the ten: 1796674435810 (21 to 35 right), 1795807198787 (23 to 29), 1795898565063 (9 to 11); the other seven have the same count both ways. In single walks a spot still moves more than before (1796846156385 7 to 17 in, 1796332044737 8 to 16), in others less. The walks had been read once by 6.95, and the graph is near kin to a match by shape: IT IS TO BE ASKED AGAIN OF THE NEXT WALKS LAID.
+LIVE: refkeep.js LAST_STRETCH true, LAST_M 90, LAST_SURE 0. The way back: LAST_STRETCH false, and a scan deploy. What it is for: where the earlier walks' shapes are drawn on the phone, and where a thing pinned at that moment goes. The walk's end and the maps go by the whole walk's place as before.
+COST PER NEW WALK: about 6% more of the matching the phone does in the background; nothing on the servers.

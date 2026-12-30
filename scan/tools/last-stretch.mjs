@@ -1,6 +1,6 @@
 /**
  * WHILE WALKING, IS THE PHONE'S PLACE BETTER BY ITS LAST STRETCH, HELD BY THE WHOLE WALK? (core session, 2026-12-30; the rule, frozen before this was built: docs/TWIN-TUNING.md 6.95; the step: scan/lib/refkeep.js
- * fixNow, word laststretch, off.) READ ONLY: nothing is placed or kept, no point of a walk is moved, and THE LIDAR IS NOT READ.
+ * fixNow with `sure` not asked. It did not pass and never went live; what is live is 6.96's, last-sure.mjs.) READ ONLY: nothing is placed or kept, no point of a walk is moved, and THE LIDAR IS NOT READ.
  *
  *   node scan/tools/last-stretch.mjs <out.json> <raw-<walk> folder, each with the graph's onref.json>... --on <the graph's name>
  *   node scan/tools/last-stretch.mjs --read <the second lot's out.json> <the first lot's>  |  --selftest
@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fixNow, invert, LAST_ARMS, LAST_M } from '../lib/refkeep.js';
+import { fixNow, invert, LAST_ARMS } from '../lib/refkeep.js';
 import { place, sameFix, shapeFix, VOX } from '../lib/walkref.js';
 import { trackBreaks } from '../lib/hold.js';
 import { nearestOf, trackRecs } from './twin-onref.mjs';
@@ -21,7 +21,8 @@ import { laidWalk, refOfLaid } from './reference-laid.mjs';
 import { RUNS } from './shape-witness.mjs';
 import { crew, cutAt, idOf, marksIn, middleOf, most, say, soFar, tally, worker } from './near-height.mjs';
 
-const IN = 39.37, FT = 3.28084, ARMS = Object.keys(LAST_ARMS), WAYS = ['today', ...ARMS], KINDS = ['B', 'C'], TOLD_M = [30, 90], ON = ['ln1', 'lv11'], PARTS = 20;
+const LAST_M = 60, IN = 39.37,      // (6.95's own, whatever the live step has)
+  FT = 3.28084, ARMS = Object.keys(LAST_ARMS), WAYS = ['today', ...ARMS], KINDS = ['B', 'C'], TOLD_M = [30, 90], ON = ['ln1', 'lv11'], PARTS = 20;
 const PREV_MIN_M = 60, SOON_M = 5;      // (app.js: no ask without a corner before so much walked; two alike, so far apart at the least)
 /* THE BARS OF 6.95 (4) */
 const GAIN = 10, NEARER_IN = 2, TURN_DEG = 0.5, SHAKE_IN = 2, TIME = 0.25;
@@ -43,7 +44,7 @@ export function ask(w, ref, { asks = Array.from({ length: PARTS }, (_, i) => i +
       const opts = k === 'B' ? { prior: { pin: { ar: m.ar, map: m.map }, searchM: 1.5 } } : {}, [whole, ms] = timed(() => { try { return shapeFix(ref, walk, opts); } catch { return null; } }), ok = !!whole?.ok;
       const T = { today: ok ? whole : null }, no = {}, extra = {};
       // (which arm goes first takes turns, so that neither pays for the other's start)
-      const by = (arm, lengthM) => { if (!ok) return [null, 0]; const [r, t] = timed(() => fixNow(ref, walk, opts, { on: true, arm, lengthM, whole })); return [r.last.ok ? r.last : r, t, r.last.ok ? null : plain(r.last.why)]; };
+      const by = (arm, lengthM) => { if (!ok) return [null, 0]; const [r, t] = timed(() => fixNow(ref, walk, opts, { on: true, arm, lengthM, whole, sure: null })); return [r.last.ok ? r.last : r, t, r.last.ok ? null : plain(r.last.why)]; };
       for (const arm of n++ % 2 ? [...ARMS].reverse() : ARMS) { const [f, t, why] = by(arm, LAST_M); T[arm] = f; out.ms[arm] += t; if (why) no[arm] = why; if (told) for (const M of TOLD_M) extra[`${arm}${M}`] = judge(by(arm, M)[0]); }
       if (ok) out.ms.whole += ms;
       const e = { i, full: walk.stand.length >= KEPT, early: k === 'C' && to < PREV_MIN_M, brk: brk == null ? null : to - brk, no, ...Object.fromEntries(WAYS.map((x) => [x, judge(T[x])])), ...extra };

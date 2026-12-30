@@ -1,6 +1,6 @@
 /**
  * THE LAST STRETCH ONLY WHERE IT CLEARLY FITS BETTER THAN THE WHOLE WALK'S PLACE (core session, 2026-12-30; the rule, frozen before this was built: docs/TWIN-TUNING.md 6.96; the step: scan/lib/refkeep.js fixNow,
- * word laststretch with `sure`, off.) READ ONLY: nothing is placed or kept, no point of a walk is moved, and THE LIDAR IS NOT READ.
+ * LIVE since 2026-12-30 by the last 90 m and `sure` 0.) READ ONLY: nothing is placed or kept, no point of a walk is moved, and THE LIDAR IS NOT READ.
  *
  *   node scan/tools/last-sure.mjs <out.json> <raw-<walk> folder, each with the graph's onref.json>... --on <the graph's name>
  *   node scan/tools/last-sure.mjs --read <the second lot's out.json> <the first lot's>  |  --selftest

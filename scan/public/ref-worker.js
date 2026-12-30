@@ -5,7 +5,7 @@
  * In:  { ref: ArrayBuffer }                         the map's reference (GET /api/scan/reference?map=)
  *      { fix: { id, stand: [[u, v, y, odo]], ground, prior? } }  this walk's points so far, in its session; prior: where
  *                                                   GPS has it ({ T, searchM, searchDeg }), a bound on the search
- * Out: { ready: { stand, ground, at } } or { error }; { fix, id } (walkref.js shapeFix's answer; with the word laststretch
+ * Out: { ready: { stand, ground, at } } or { error }; { fix, id } (walkref.js shapeFix's answer; with refkeep.js LAST_STRETCH
  *      its `last` beside it: where the walk's last 60 m put the phone. refkeep.js fixNow)
  */
 import { decodeRef, place } from '/lib/walkref.js';

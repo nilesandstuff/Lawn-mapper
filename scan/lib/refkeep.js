@@ -551,11 +551,12 @@ export function placeOnShape(ref, pts, marks, jumps, { log = () => {}, T0 = null
    and jumps as it goes, so that one placing can suit most of what was seen and not the spot where the phone is now. Here, once the whole walk's match is ok, the points of the last LAST_M walked are matched again as
    placeOnShape matches a stretch held by the whole walk's (T0), and that is where the phone is; refused, the whole walk's stands.
    THE WHOLE WALK'S IS THE ANSWER ITSELF, untouched, and the last stretch's stands BESIDE it as `last`: whoever does not know of it reads what he always read, and at the walk's end the whole's is what counts.
-   How far it may move from the whole's: arm a is placeOnShape's own for T0, b twice that; which of them is chosen by the rule. The way back: false, and a scan deploy. */
-export const LAST_STRETCH = false, LAST_M = 2 * WIN_M, LAST_ARMS = { a: { searchM: 1.5, searchDeg: 2 }, b: { searchM: 3, searchDeg: 4 } }, LAST_ARM = 'a';
+   How far it may move from the whole's: arm a is placeOnShape's own for T0; b, twice that, was measured and is not used.
+   LIVE SINCE 2026-12-30, by the last 90 m and with LAST_SURE below (6.96 (6)); 6.95's own 60 m, taken always, shook and never went live. The way back: LAST_STRETCH false, and a scan deploy. */
+export const LAST_STRETCH = true, LAST_M = 3 * WIN_M, LAST_ARMS = { a: { searchM: 1.5, searchDeg: 2 }, b: { searchM: 3, searchDeg: 4 } }, LAST_ARM = 'a';
 /* AND ONLY WHERE IT CLEARLY FITS BETTER (2026-12-30; docs/TWIN-TUNING.md 6.96): laid by its own place the stretch must land this much more of its points on the shape (a share, 0.05 = 5 in 100) than laid by the whole walk's place, or the
-   whole walk's stands. null: not asked, 6.95's way */
-export const LAST_SURE = null;
+   whole walk's stands. 0: at least as much, as the rule chose of 0, 0.05 and 0.1. null: not asked, 6.95's way */
+export const LAST_SURE = 0;
 export const surer = (last, sure) => last.landed - last.asIs >= sure - 1e-9;
 const lastOn = () => { const e = globalThis.process?.env, has = (k) => (e?.[k] || '').split(/[, ]+/).includes('laststretch'); return !has('TUNE_OLD') && (LAST_STRETCH || has('TUNE_NEW')); };
 /**

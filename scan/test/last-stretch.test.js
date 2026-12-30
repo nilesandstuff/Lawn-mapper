@@ -1,4 +1,4 @@
-// WHILE WALKING, THE PHONE'S PLACE BY ITS LAST STRETCH, HELD BY THE WHOLE WALK (word laststretch, off; docs/TWIN-TUNING.md 6.95): the step (scan/lib/refkeep.js fixNow), the phone's worker, what the page keeps, and the
+// WHILE WALKING, THE PHONE'S PLACE BY ITS LAST STRETCH, HELD BY THE WHOLE WALK (refkeep.js LAST_STRETCH, live by 6.96's numbers; docs/TWIN-TUNING.md 6.95, 6.96): the step (scan/lib/refkeep.js fixNow), the phone's worker, what the page keeps, and the
 // bench's own words (scan/tools/last-stretch.mjs; its yards by themselves: --selftest, on the runner)
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -6,7 +6,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compose, fixNow, LAST_ARMS, LAST_M, LAST_STRETCH } from '../lib/refkeep.js';
+import { compose, fixNow, LAST_ARMS } from '../lib/refkeep.js';
 import { encodeRef, place, shapeFix, STAND, VOX } from '../lib/walkref.js';
 import { fitFor, mapOf, nearOf, pinAt } from '../lib/locate.js';
 import { heldBy, KEPT, MADE, madeUp, rules, voided } from '../tools/last-stretch.mjs';
@@ -16,13 +16,14 @@ import { liveOf } from '../lib/twin.js';
 
 const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8'), bare = (f) => { const { ms: _, last, ...o } = f; if (last) { const { ms: __, ...l } = last; o.last = l; } return o; };
 const words = (now, old, f) => { const was = [process.env.TUNE_NEW, process.env.TUNE_OLD]; process.env.TUNE_NEW = now; process.env.TUNE_OLD = old; try { return f(); } finally { ['TUNE_NEW', 'TUNE_OLD'].forEach((k, i) => { if (was[i] === undefined) delete process.env[k]; else process.env[k] = was[i]; }); } };
-assert.equal(LAST_STRETCH, false, 'off'); assert.deepEqual([LAST_M, LAST_ARMS], [60, { a: { searchM: 1.5, searchDeg: 2 }, b: { searchM: 3, searchDeg: 4 } }], 'the rule\'s own numbers, and no other');
+const M60 = { lengthM: 60, sure: null };      // 6.95's own step; the live one's numbers: last-sure.test.js
+assert.deepEqual([LAST_ARMS], [{ a: { searchM: 1.5, searchDeg: 2 }, b: { searchM: 3, searchDeg: 4 } }], 'the rule\'s own numbers, and no other');
 
 // THE STEP, on a made-up walk that drifts 6 ft over 750. How far the phone's last spot is put from where it is
 const Y = madeUp(MADE.drifts[0]), w = Y.walk(230, MADE.drifts[1]), W = w.pts, G = w.windows.reduce((a, x) => (Math.abs(x.c - 230) < Math.abs(a.c - 230) ? x : a)).M, here = w.at(230), corner = { prior: { pin: { ar: w.all[0].ar, map: w.all[0].map }, searchM: 1.5 } };
 const offM = (T) => { const a = place(T, ...here), b = place(G, ...here); return Math.hypot(a[0] - b[0], a[1] - b[1]); }, was = JSON.stringify([W.stand[0], W.stand.at(-1), W.stand.length]);
 const whole = shapeFix(Y.ref, W, corner); assert.ok(whole.ok && offM(whole.T) > 0.914, `the whole walk's placing is over 3 ft off where the phone is: ${offM(whole.T)}`);
-const off = words('', '', () => fixNow(Y.ref, W, corner, { whole })), on = words('laststretch', '', () => fixNow(Y.ref, W, corner, { whole }));
+const off = words('', 'laststretch', () => fixNow(Y.ref, W, corner, { whole })), on = words('', '', () => fixNow(Y.ref, W, corner, { whole, ...M60 }));
 assert.equal(off, whole, 'off: the match itself, the very object'); assert.equal(words('laststretch', 'laststretch', () => fixNow(Y.ref, W, corner, { whole })), whole, 'the old word turns it back');
 assert.ok(on.last.ok && offM(on.last.T) < 0.5, `on: the last stretch puts the phone ${offM(on.last.T).toFixed(2)} m off`); { const { last, ...rest } = on; assert.deepEqual(rest, whole, 'and the whole walk\'s placing stands beside it untouched'); } assert.equal(JSON.stringify([W.stand[0], W.stand.at(-1), W.stand.length]), was, 'no point moved or dropped');
 { const cut = (l) => l.filter((p) => p[3] >= 170), late = { stand: cut(W.stand), ground: cut(W.ground) }, by = shapeFix(Y.ref, late, { prior: { T: whole.T, searchM: 1.5, searchDeg: 2 }, step: 1, lead: 0, gate: 0.12, standGate: 0.05, stretch: true }); assert.deepEqual(bare(on.last), bare(by), 'the last 60 m, asked as placeOnShape asks a stretch the whole walk holds'); }
@@ -34,9 +35,9 @@ assert.equal(fixNow(Y.ref, { stand: [], ground: [] }, {}, { on: true }).last, un
 const P = { theta: 0.3, tx: 40, ty: -25 }, K = 1.05, short = (l) => l.map((p) => [p[0] / K, p[1] / K, p[2], p[3]]), ask = { id: 'p1', stand: short(W.stand), ground: short(W.ground) }, pinned = { pin: { ar: w.all[0].ar.map((v) => v / K), map: place({ ...P, s: 1 }, ...w.all[0].map) }, searchM: 1.5 };
 const lib = (n) => new URL(`../lib/${n}`, import.meta.url).href, src = read('../public/ref-worker.js').replace(/'\/lib\/(\w+\.js)'/g, (_, n) => `'${lib(n)}'`), said = []; globalThis.self = { postMessage: (m) => said.push(m) }; await import(`data:text/javascript,${encodeURIComponent(src)}`);
 const bytes = encodeRef({ ...Y.ref, P, phone: K }); globalThis.self.onmessage({ data: { ref: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) } }); assert.ok(said.pop().ready);
-const reply = (now) => { words(now, '', () => globalThis.self.onmessage({ data: { fix: { ...ask, prior: structuredClone(pinned) } } })); return said.pop(); }, r0 = reply(''), r1 = reply('laststretch');
+const reply = (old) => { words('', old, () => globalThis.self.onmessage({ data: { fix: { ...ask, prior: structuredClone(pinned) } } })); return said.pop(); }, r0 = reply('laststretch'), r1 = reply('');
 assert.deepEqual(Object.keys(r0), ['fix', 'id']); assert.ok(r0.fix.ok && !('last' in r0.fix), 'off: the answer as it was'); assert.deepEqual(bare(r0.fix).T, compose(P, r0.fix.Ts)); { const { last, ...rest } = r1.fix; assert.deepEqual(bare(rest), bare(r0.fix), 'on: the same answer, the last stretch\'s beside it'); assert.ok(last.ok); assert.deepEqual(last.T, compose(P, last.Ts), 'on the map by the reference\'s own place'); assert.ok(Math.abs(last.T.s - K) < 1e-9, 'its size with it'); }
-{ const at = here.map((v) => v / K), a = place(r1.fix.last.T, ...at), b = place({ ...P, s: 1 }, ...place(G, ...here)); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5, 'where the phone is, on the map'); }
+{ const at = here.map((v) => v / K), b = place({ ...P, s: 1 }, ...place(G, ...here)), offOf = (T) => { const a = place(T, ...at); return Math.hypot(a[0] - b[0], a[1] - b[1]); }, [l, w2] = [offOf(r1.fix.last.T), offOf(r1.fix.T)]; assert.ok(l < 0.914 && l < w2 / 2, `where the phone is, on the map: ${l} m off by the live step, ${w2} by the whole walk`); }
 
 // WHAT THE PAGE KEEPS, by its own lines: the whole walk's placing is the record; the phone, and a pin dropped at that moment, go by the last stretch's of that moment; at the walk's end the whole's is what counts
 const app = read('../public/app.js'), line = (re) => { const m = re.exec(app); assert.ok(m, `app.js has no ${re}`); return m[0]; }, set = new Function('st', 'data', 'a', 'nearOf', `${line(/st\.L\.prev = \{ ok: true, T: data\.fix\.T[^\n]*;/)} return st.L.prev;`), keep = new Function('st', 'data', 'a', line(/\{ const N = st\.L\.prev\.near[^\n]*\}/)), kept = new Function('st', `${line(/function prevKept\(\) \{[^]*?\n\}/)} return prevKept();`), end = new Function('st', 'L', 'plan', 'jumps', 'matchUsable', `${line(/const F = st\.refUse && L\?\.prev\?\.ok[^\n]*;/)} return F;`);
