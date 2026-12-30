@@ -178,3 +178,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 6.95 judged: NO (row 4). 6.96 rule pushed; building in wt6: refkeep.js fixNow sure, walkref asIs, scan/tools/last-sure.mjs
 - 6.96 pushed OFF; run696.sh = su2, su1, sux. Judge by 6.96 (4)+(5). If GO: LAST_STRETCH, LAST_SURE, LAST_M together
 - 6.96 PASSED and LIVE in code; scan deploy next
+- 6.96 LIVE: scan deploy 52722677817 success (96b76fc8), 2026-12-30 ~5 am ET. Ask it again on the next walks laid. NEXT: the wrong ones left (first lot 13: 1795807198787, 1795898565063), or the owner's list (lots with no lidar; page's stutters)
