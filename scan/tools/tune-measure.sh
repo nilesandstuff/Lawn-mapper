@@ -105,6 +105,7 @@
 #                         a walk that graph did not lay, ends it red. Kept as shape-witness-<run>.json (counts, shares, feet). Its self-test's quick part runs first, under a minute; selftest=long: all of it, some ten minutes more
 #   tune-measure.sh bears why=yes graph=<lay run | live> [placed=<run of later> way=<with-bent | none-bent> ask=<walk>[+<walk>..]: those walks where their photos put them against where the graph has them]    where the walks lie, do they see the same things: every stretch against every other walk (stretch-why.mjs; causes only, in no rule)
 #   tune-measure.sh bears why=height graph=<lay run> strangers=<walks of another lot> | why=height together=<second lot's run>+<first lot's>    the height a place is tried at, as it was and by the ground there (near-height.mjs; docs/TWIN-TUNING.md 6.93)
+#   tune-measure.sh bears why=apart graph=<lay run | live> | why=apart together=<second lot's run>+<first lot's>    a stretch no photo tied that the other walks say no to: which go, does the phone find the lot's other walks as well without them, what goes with them (apart.mjs; docs/TWIN-TUNING.md 6.94)
 #   tune-measure.sh bears together=<run>+<run>    the one word of the rule from the first lot's run and the second's
 #   (graph=<run> beside ground's words: the walks as that has them; beside=yes beside ground's or lidar's, 2026-12-25: what is left out for want of the lidar, counted beside the answer)
 #   tune-measure.sh replays step=cameras | step=a clean=<run> [finished=yes|no] [second=yes] [beside=<depth run>] | step=judge later=<run> tie=<run> [arm=shape] | step=vp graph=<run> tie=<run>    THE TWO VIDEO CAPTURES REPLAYED THROUGH THE APP, READ BY
@@ -279,6 +280,18 @@ if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos plac
     bash scan/tools/tune-graph-in.sh "$GR" . || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }
     IN=(); for W in ${WALKS//,/ }; do if [ -s "raw-$W/onref.json" ]; then IN+=("raw-$W"); else echo "  $W: the graph $GR did not lay it: passed over."; fi; done; echo "=============================================================="
     node --max-old-space-size=6000 scan/tools/near-height.mjs "near-height-$RUN.json" "${IN[@]}" --far far/raw-* --on "$GR" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; node scan/tools/tune-r2.mjs put "near-height-$RUN.json"; exit
+  fi
+  if [ "${1:-}" = why=apart ]; then      # a stretch no photo tied that the other walks say no to (apart.mjs; the rule: docs/TWIN-TUNING.md 6.94)
+    shift; TOG=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; together=*) TOG="${w#*=}" ;; *) echo "bears why=apart: not a word it knows: $w"; exit 1 ;; esac; done
+    if [ -n "$TOG" ]; then [[ "$TOG" =~ ^[a-z0-9]{1,20}\+[a-z0-9]{1,20}$ ]] || { echo "together=<second lot's run>+<first lot's>"; exit 1; }; KS=(); for k in ${TOG//+/ }; do node scan/tools/tune-r2.mjs get got "apart-$k.json" > /dev/null || { echo "VOID: nothing kept of $k"; exit 1; }; KS+=("got/apart-$k.json"); done; node scan/tools/apart.mjs --read "${KS[@]}"; exit; fi
+    [[ -n "${ASKED:-}" && "$GR" =~ ^[a-z0-9]{1,20}$ ]] || { echo "walks: the lot's; why=apart graph=<lay run | live>"; exit 1; }
+    node scan/tools/apart.mjs --selftest || exit 1; DS=()
+    for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null && ls got-raw/raw-$W.tar.* > /dev/null 2>&1 || { echo "VOID: walk $W could not be had: nothing run."; exit 1; }; cat got-raw/raw-$W.tar.* | tar -xf - || exit 1; rm -rf got-raw "raw-$W/onref.json"; DS+=("raw-$W"); done
+    # (graph=live, as why=yes below: the onref.json its last update kept with each walk; one marked by the step is asked as if it were not)
+    if [ "$GR" = live ]; then for W in ${WALKS//,/ }; do mkdir -p live-on; node scan/tools/twin-r2.mjs parts "$W" live-on onref.json > /dev/null 2>&1; [ ! -s live-on/onref.json ] || cp live-on/onref.json "raw-$W/"; rm -rf live-on; done
+    else bash scan/tools/tune-graph-in.sh "$GR" . || { echo "VOID: the graph $GR could not be had: nothing run."; exit 1; }; fi
+    IN=(); for D in "${DS[@]}"; do if [ -s "$D/onref.json" ]; then IN+=("$D"); else echo "  ${D#raw-}: the graph $GR did not lay it: passed over."; fi; done; echo "=============================================================="
+    node --max-old-space-size=6000 scan/tools/apart.mjs "apart-$RUN.json" "${IN[@]}" --on "$GR" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; node scan/tools/tune-r2.mjs put "apart-$RUN.json"; exit
   fi
   if [ "${1:-}" = why=yes ]; then      # every stretch of every laid walk against every other walk (stretch-why.mjs): a reading for causes, in no rule
     shift; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; placed=*) PL="${w#*=}" ;; way=with-bent|way=none-bent) WAY="${w#*=}" ;; ask=*) ASK="${w#*=}"; ASK="${ASK//+/,}" ;; *) echo "bears why=yes: not a word it knows: $w"; exit 1 ;; esac; done

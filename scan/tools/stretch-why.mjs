@@ -20,9 +20,9 @@ import { laidWalk, refOfLaid } from './reference-laid.mjs';
 import { AS_IS, placeOnShape } from '../lib/refkeep.js';
 
 const FT = 3.28084, SQ = 0.5, TOLD = 60, pct = (v) => `${Math.round(100 * v)}%`;
-const key = (p) => `${Math.floor(p[0] / SQ)},${Math.floor(p[1] / SQ)}`;
-const near = (set) => { const o = new Set(); for (const k of set) { const [x, y] = k.split(',').map(Number); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) o.add(`${x + i},${y + j}`); } return o; };
-const cut = (a, set) => ({ stand: a.stand.filter((p) => set.has(key(p))), ground: a.ground.filter((p) => set.has(key(p))) });
+export const key = (p) => `${Math.floor(p[0] / SQ)},${Math.floor(p[1] / SQ)}`;
+export const near = (set) => { const o = new Set(); for (const k of set) { const [x, y] = k.split(',').map(Number); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) o.add(`${x + i},${y + j}`); } return o; };
+export const cut = (a, set) => ({ stand: a.stand.filter((p) => set.has(key(p))), ground: a.ground.filter((p) => set.has(key(p))) });
 const shift = (a, x, y, z) => { const f = (l) => l.map((p) => [p[0] + x, p[1] + y, p[2] + z]); return { stand: f(a.stand), ground: f(a.ground) }; };
 const told = (r) => r.yes + r.no;
 /** Which way the no's go: a's things where b saw only ground (or other things), and b's where a did */
@@ -48,8 +48,9 @@ export function heights(a) {
   const c = (p) => `${Math.floor(p[0] / 2)},${Math.floor(p[1] / 2)}`, g = new Map(); for (const p of a.ground) { const k = c(p); let v = g.get(k); if (!v) g.set(k, (v = [])); v.push(p[2]); }
   const n = [0, 0, 0, 0, 0]; for (const p of a.stand) { const v = g.get(c(p)); if (!v) { n[4]++; continue; } const h = (p[2] - [...v].sort((x, y) => x - y)[v.length >> 1]) * FT; n[h < 1 ? 0 : h < 3 ? 1 : h < 8 ? 2 : 3]++; } return n.map((v) => v / Math.max(1, a.stand.length));
 }
-export function read(dir) {
-  const o = JSON.parse(readFileSync(`${dir}/onref.json`, 'utf8')), at = nearestOf(o.windows, null), P = pointsOf(dir), J = [...trackBreaks(trackRecs(dir))].sort((a, b) => a - b), part = (m) => { let k = 0; while (k < J.length && J[k] <= m) k++; return k; }, by = new Map();
+/** A walk's stretches where its onref.json (or `other`, one of the same shape) puts them */
+export function read(dir, other = null) {
+  const o = other?.windows ? other : JSON.parse(readFileSync(`${dir}/onref.json`, 'utf8')), at = nearestOf(o.windows, null), P = pointsOf(dir), J = [...trackBreaks(trackRecs(dir))].sort((a, b) => a - b), part = (m) => { let k = 0; while (k < J.length && J[k] <= m) k++; return k; }, by = new Map();
   for (const n of ['stand', 'ground']) for (const p of P[n]) { const T = at(p[3] || 0); if (!T) continue; const k = part(p[3] || 0), [e, q] = place(T, p[0], p[1]); if (!by.has(k)) by.set(k, { stand: [], ground: [], loose: 0 }); const w = by.get(k); w[n].push([e, q, p[2] * (T.s ?? 1) + (T.up ?? 0)]); if (T.loose) w.loose++; }
   const parts = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([k, w]) => ({ k, stand: voxel(w.stand), ground: voxel(w.ground), loose: w.loose / Math.max(1, w.stand.length + w.ground.length) }));
   return { id: dir.replace(/\/+$/, '').replace(/^.*-/, ''), parts, stand: voxel(parts.flatMap((p) => p.stand)), ground: voxel(parts.flatMap((p) => p.ground)) };

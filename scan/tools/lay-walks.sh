@@ -11,6 +11,7 @@
 #   3. BELIEVED: the onref.json of each walk the graph places is written over by the graph's (the reference's own beside it, onref-map.json) and
 #      kept with the walk under a name nothing else writes, onref-laid.json; every later night starts from it.
 #      NOT BELIEVED, or anything here failing: each walk goes where an earlier night laid it, else where the map's reference has it, as before.
+#      (With the word apart: a stretch nothing tied that the other walks say no to is marked in onref.json as one with no place, apart.mjs; never in onref-laid.json.)
 #   4. <work>/laid.txt names the walks that stand by this step's placing, tonight's or an earlier night's, over ONE height (ground-fix.mjs --laid),
 #      and <work>/ref.bin is the phone's reference made from them (reference-laid.mjs), sent by S4 once the maps are kept.
 #
@@ -66,13 +67,22 @@ reference() {
 # wrong, and the sky and the light, the ground and the page would read it where the photos alone had it. The name is photo_place.py's BY; kept beside the walk as onref-photos.json, on this machine only
 unlaid() { local D; for D in "${ALL[@]}"; do grep -q '"by":"its photos, on the walks that stand"' "$D/onref.json" 2> /dev/null || continue
   mv "$D/onref.json" "$D/onref-photos.json"; echo "  ${D##*-}: found by its photos and NOT LAID, for $([ -n "$TONIGHT" ] && echo "the laying does not bear that place out" || echo "the laying took nothing tonight"): no place, as before."; done; }
-trap 'unlaid; reference' EXIT
+# (word apart, 2026-12-29, docs/TWIN-TUNING.md 6.94) A STRETCH NO PHOTO TIED AND THE OTHER WALKS SAY NO TO HAS NO PLACE TONIGHT: asked of the walks as they stand when this ends, laid tonight or on an earlier night, before the reference is made of them
+# and before S4 moves them. The mark is on the onref.json the move reads and never on the one kept for the next night (onref-laid.json), which therefore starts from the place it had. Not asked for want of anything: every stretch stands as it was.
+# Off: TUNE_NEW=apart asks for it, TUNE_OLD=apart turns it back; to make it live, APART=yes in the next line
+APART=""; [[ " ${TUNE_NEW:-} " =~ [,\ ]apart[,\ ] ]] && APART=yes; [[ " ${TUNE_OLD:-} " =~ [,\ ]apart[,\ ] ]] && APART=""
+apart() { [ -n "$APART" ] && [ -s "$WORK/laid.txt" ] || return 0
+  local LD=() D; for D in "${ALL[@]}"; do grep -qx "${D##*-}" "$WORK/laid.txt" && LD+=("$D"); done; [ ${#LD[@]} -ge 2 ] || return 0
+  timeout 20m node --max-old-space-size=6000 scan/tools/apart.mjs --write "${LD[@]}" 2>&1 | cut -c1-400; [ "${PIPESTATUS[0]}" = 0 ] || echo "  THE STRETCHES NO PHOTO TIED COULD NOT BE ASKED: each stands as the laying left it."; }
+trap 'unlaid; apart; reference' EXIT
 
 # WHERE EACH WALK STARTS: an earlier night's own placing by this very step, when the walk has one, before the map's reference: a map already
 # good then stays where it is, and only what is new moves (walk_graph.py knows its own files)
 for D in "$@"; do W="${D##*-}"; mkdir -p "$WORK/was-$W"
   [ -n "${LAY_DRY:-}${LAY_FRESH:-}" ] || node scan/tools/twin-r2.mjs parts "$W" "$WORK/was-$W" onref-laid.json > /dev/null 2>&1
   no_print "$WORK/was-$W/onref-laid.json"
+  # (the bench's start=live puts the live maps' own file there, and that one may be marked: apart.mjs. It starts from the place it had)
+  if grep -q '"apart":' "$WORK/was-$W/onref-laid.json" 2> /dev/null; then node scan/tools/apart.mjs --lift "$WORK/was-$W/onref-laid.json" || echo "  $W: the marks of an earlier night could not be taken off: a stretch the other walks said no to starts with no place"; fi
   [ -f "$WORK/was-$W/refused.txt" ] && echo "::warning::$W: where an earlier update laid it COULD NOT BE READ: tonight it starts from the map's reference"
   if grep -q '"by":"the walks together"' "$WORK/was-$W/onref-laid.json" 2>/dev/null; then [ -f "$D/onref.json" ] && cp "$D/onref.json" "$D/onref-map.json"; cp "$WORK/was-$W/onref-laid.json" "$D/onref.json"; echo "$W" >> "$WORK/laid.txt"; echo "  $W: starts where an earlier update laid it"; fi
 done

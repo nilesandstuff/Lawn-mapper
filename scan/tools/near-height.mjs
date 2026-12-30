@@ -28,7 +28,7 @@ import { laidWalk, refOfLaid } from './reference-laid.mjs';
 import { pointsOf, RUNS } from './shape-witness.mjs';
 
 const IN = 39.37, FLAT_M = 0.914, HIGH_M = 0.457, WAYS = ['as it was', 'by the ground there'], md = (v) => (v.length ? [...v].sort((a, b) => a - b)[v.length >> 1] : null), cutAt = (v, q) => (v.length ? [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(q * v.length))] : null);
-const most = (l) => { let m = 0; for (const p of l) if ((p[3] || 0) > m) m = p[3]; return m; };      // (not a spread: a walk of 144,550 standing points ran out of stack)
+export const most = (l) => { let m = 0; for (const p of l) if ((p[3] || 0) > m) m = p[3]; return m; };      // (not a spread: a walk of 144,550 standing points ran out of stack)
 /** One question both ways, `first` the way that goes first; the way as it was stays so when NEAR_HEIGHT is on. -> [as it was, by the ground there]; ms: each way's own time is added to it */
 const both = (first, f, ms = null) => {
   const out = [], { TUNE_NEW: n, TUNE_OLD: o } = process.env, set = (k, v) => { if (v == null) delete process.env[k]; else process.env[k] = v; };
@@ -44,7 +44,12 @@ export function offOf(part, T, tz, G) {
 }
 const word = (o) => (o.flat > FLAT_M ? 'elsewhere' : Math.abs(o.high) > HIGH_M ? 'height' : 'right');
 /** Where the graph does not say, that is the word whether a fix came or not */
-const say = (part, T, tz, G) => { const o = offOf(part, T, tz || 0, G); return o ? { word: word(o), ...o } : { word: middleOf(part, G) ? 'none' : 'unsaid' }; };
+export const say = (part, T, tz, G) => { const o = offOf(part, T, tz || 0, G); return o ? { word: word(o), ...o } : { word: middleOf(part, G) ? 'none' : 'unsaid' }; };
+/** The walk up to `to` metres as the phone would match it: its points (40,000 of a kind at the most), the last 30 m of them, and the last corner marked by then */
+export function soFar(w, to) {
+  const upto = (l) => { const v = l.filter((p) => (p[3] || 0) <= to), k = Math.max(1, Math.ceil(v.length / 40000)); return v.filter((_, j) => j % k === 0); }, S = upto(w.pts.stand), Q = upto(w.pts.ground), late = (p) => (p[3] || 0) > to - 30;
+  return { S, Q, last: { stand: S.filter(late), ground: Q.filter(late) }, m: (w.all || w.marks).filter((x) => x.kind === 'ref' && x.ar && x.map && x.odo <= to).at(-1) };
+}
 /** One walk against the others' shape, both ways -> { A, B, C: [each asked, as it was; the same by the ground there], ms }. w.marks: its corners that agree (S4's); w.all: all it marked (the phone's) */
 export function ask(w, ref, { tenths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], turn = 0 } = {}) {
   const G = nearestOf(w.windows, null), out = { A: [[], []], B: [[], []], C: [[], []], ms: [0, 0] }, end = most(w.pts.stand), put = (k, r) => r.forEach((x, way) => out[k][way].push(x)); let n = turn; const next = () => n++ % 2;
@@ -52,8 +57,7 @@ export function ask(w, ref, { tenths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], turn = 0
   // (E, told in no word: the same stretches held by corners WRONGLY marked, 20 ft off: a stretch taken there is a wrong one; its time is not counted)
   if (w.marks.length) out.E = both(next(), () => placeOnShape(ref, w.pts, w.marks.map((m) => ({ ...m, map: [m.map[0] + 4.31, m.map[1] + 4.31] })), []).windows, [0, 0]).map((l) => ({ of: l.length, n: l.filter((x) => x.T).length }));
   for (const i of tenths) {
-    const to = (i / 10) * end, upto = (l) => { const v = l.filter((p) => (p[3] || 0) <= to), k = Math.max(1, Math.ceil(v.length / 40000)); return v.filter((_, j) => j % k === 0); }, S = upto(w.pts.stand), Q = upto(w.pts.ground), late = (p) => (p[3] || 0) > to - 30, last = { stand: S.filter(late), ground: Q.filter(late) };
-    const m = (w.all || w.marks).filter((x) => x.kind === 'ref' && x.ar && x.map && x.odo <= to).at(-1), fix = (o) => both(next(), () => { try { return shapeFix(ref, { stand: S, ground: Q }, o); } catch { return null; } }, out.ms).map((f) => say(last, f?.ok ? f.T : null, f?.tz, G));
+    const { S, Q, last, m } = soFar(w, (i / 10) * end), fix = (o) => both(next(), () => { try { return shapeFix(ref, { stand: S, ground: Q }, o); } catch { return null; } }, out.ms).map((f) => say(last, f?.ok ? f.T : null, f?.tz, G));
     if (m) put('B', fix({ prior: { pin: { ar: m.ar, map: m.map }, searchM: 1.5 } })); put('C', fix({}));
   }
   return out;
@@ -123,8 +127,8 @@ async function main(a) {
   const order = (o, l) => Object.fromEntries(l.map(idOf).filter((i) => o[i]).map((i) => [i, o[i]])); R.walks = order(R.walks, J.dirs); R.far = order(R.far, J.far); if (!Object.keys(R.walks).length) throw new Error('VOID: no walk could be asked');
   writeFileSync(out, JSON.stringify(R)); for (const l of table(R).lines) console.log(l);
 }
-const idOf = (d) => d.replace(/\/+$/, '').replace(/^.*-/, ''), codeSum = () => { const h = createHash('sha1'); for (const f of ['./near-height.mjs', './reference-laid.mjs', '../lib/refkeep.js', '../lib/walkref.js']) h.update(readFileSync(new URL(f, import.meta.url))); return h.digest('hex').slice(0, 12); };
-const marksIn = (d) => { try { return JSON.parse(readFileSync(`${d}/live.json`, 'utf8')).marks || []; } catch { return []; } };
+export const idOf = (d) => d.replace(/\/+$/, '').replace(/^.*-/, ''); const codeSum = () => { const h = createHash('sha1'); for (const f of ['./near-height.mjs', './reference-laid.mjs', '../lib/refkeep.js', '../lib/walkref.js']) h.update(readFileSync(new URL(f, import.meta.url))); return h.digest('hex').slice(0, 12); };
+export const marksIn = (d) => { try { return JSON.parse(readFileSync(`${d}/live.json`, 'utf8')).marks || []; } catch { return []; } };
 /** One walk's answer, in a process that has all of them read: { id, others, o } or { id, why } */
 let Z = null;
 function one({ dirs }, j) {
@@ -133,11 +137,11 @@ function one({ dirs }, j) {
   const k = Z.findIndex((w) => w.dir === j.d), w = Z[k], others = W.filter((x) => x !== w); if (!/together/.test(w.by || '')) return { id, why: 'not laid with the others by the graph: passed over' }; if (others.length < 2) return { id, why: 'under two others to ask it of: passed over' };
   return { id, others: others.length, o: ask(w, refOfLaid(others), { turn: k }) };
 }
-/** The jobs, a walk each, done by as many processes as there are cores (four at the most); a process that ends or fails ends the run */
-function crew(J, jobs, done) {
-  const kids = Array.from({ length: Math.min(4, availableParallelism(), jobs.length) }, () => fork(fileURLToPath(import.meta.url), ['--crew'], { serialization: 'advanced', execArgv: ['--max-old-space-size=3000'] })), end = () => { for (const c of kids) { c.removeAllListeners('exit'); c.kill(); } };
+/** The jobs, a walk each, done by as many processes as there are cores (four at the most); a process that ends or fails ends the run. file: the tool they run (apart.mjs has its own) */
+export function crew(J, jobs, done, file = fileURLToPath(import.meta.url)) {
+  const kids = Array.from({ length: Math.min(4, availableParallelism(), jobs.length) }, () => fork(file, ['--crew'], { serialization: 'advanced', execArgv: ['--max-old-space-size=3000'] })), end = () => { for (const c of kids) { c.removeAllListeners('exit'); c.kill(); } };
   return new Promise((yes, no) => { let next = 0, left = jobs.length; for (const c of kids) { const give = () => { if (next < jobs.length) c.send({ J, i: next, j: jobs[next++] }); };
     c.on('exit', (n) => no(new Error(`a process of the crew ended (${n})`))); c.on('message', (m) => { if (m.error) { no(new Error(m.error)); return; } done(jobs[m.i], m.v); if (--left) give(); else yes(); }); give(); } }).finally(end);
 }
-function worker() { process.on('message', (m) => { try { process.send({ i: m.i, v: one(m.J, m.j) }); } catch (e) { process.send({ error: `${idOf(m.j.d)}: ${e.message}` }); } }); process.on('disconnect', () => process.exit(0)); }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) if (process.argv[2] === '--crew') worker(); else main(process.argv.slice(2)).catch((e) => { console.log(`near-height: ${e.message}`); process.exit(1); });
+export function worker(one) { process.on('message', (m) => { try { process.send({ i: m.i, v: one(m.J, m.j) }); } catch (e) { process.send({ error: `${idOf(m.j.d)}: ${e.message}` }); } }); process.on('disconnect', () => process.exit(0)); }
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) if (process.argv[2] === '--crew') worker(one); else main(process.argv.slice(2)).catch((e) => { console.log(`near-height: ${e.message}`); process.exit(1); });

@@ -32,18 +32,22 @@ const readJson = (d, n) => { try { return JSON.parse(readFileSync(join(d, n), 'u
 const HELD_OUT = ['1795720228639'];
 /** The word join, on or off, as walk_graph.py's joining() has it. The switch is that file's own line, read here, so that turning it there turns both */
 export const joining = (env = process.env) => { const has = (k) => (env[k] || '').split(/[, ]+/).includes('join'); return !has('TUNE_OLD') && (has('TUNE_NEW') || /^JOIN\b[^=\n]*= True\b/m.test(readFileSync(new URL('./walk_graph.py', import.meta.url), 'utf8'))); };
+const footOf = (e, n, y) => [e, n, y].map((v) => Math.floor(v / 0.3048));
 const num = (v) => v.toLocaleString('en-US'), med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
 
-/** A walk read for this: its points and corners in its own frame, and the same points where its onref.json puts them (a height a point too). */
-export function laidWalk(dir) {
-  const meta = readJson(dir, 'meta.json') || {}, live = readJson(dir, 'live.json') || {}, o = readJson(dir, 'onref.json');
+/** A walk read for this: its points and corners in its own frame, and the same points where its onref.json (or `other`, one of the same shape) puts them (a height a point too). */
+export function laidWalk(dir, other = null) {
+  const meta = readJson(dir, 'meta.json') || {}, live = readJson(dir, 'live.json') || {}, o = other?.windows ? other : readJson(dir, 'onref.json');      // (dirs.map(laidWalk) hands a number there)
   if (!o?.windows?.length) throw new Error(`${dir}: no onref.json`);
   // (the walk's start left out where a cut is kept beside it, as plants.py, surfaces.py and reference-build.mjs do)
   const cutS = Math.max(0, ...['start.json', 'view.json'].map((f) => Number(readJson(dir, f)?.startCutS) || 0)), cut = cutS ? trackRecs(dir).reduce((m, r) => (r[0] <= cutS && r[1] > m ? r[1] : m), 0) : 0;
   const raw = twinPoints(dir), after = (p) => (p[3] || 0) >= cut, pts = { stand: raw.stand.filter(after), ground: raw.ground.filter(after) }, at = nearestOf(o.windows, null), g = keepPlan(live.marks || [], []).g, left = new Set(g?.left || []);
   const apart = o.by === 'the walks together' && (joining() || (process.env.TUNE_NEW || '').split(/[, ]+/).includes('secondlook')); let left0 = 0;      // (secondlook writes such stretches too, walk_graph.py by_vote)
   const put = (list) => { const out = []; for (const p of list) { const T = at(p[3] || 0); if (!T) continue; if (apart && T.loose) { left0++; continue; } const [e, n] = place(T, p[0], p[1]); out.push(e, n, p[2] * (T.s ?? 1) + (T.up ?? 0)); } return Float32Array.from(out); };
-  return { dir, id: String(meta.walk || dir.replace(/^.*-/, '')), map: meta.map || null, at: Number(meta.walk) || 0, by: o.by, held: !!(live.heldOut || live.recordOnly) || HELD_OUT.includes(String(meta.walk)), size: med(o.windows.map((w) => w.M.s ?? 1)),
+  // (A STRETCH THE OTHER WALKS SAY NO TO, apart.mjs, 2026-12-29, docs/TWIN-TUNING.md 6.94: it has no place above, and gives nothing. Where it stood, a foot at a time: the reference before this one may have it, `send`)
+  const gone = o.windows.some((w) => w.apart === true) ? nearestOf(o.windows.map(({ none, ...w }) => (w.apart ? w : { ...w, none })), null) : null, stood = new Set(); let n = 0;
+  if (gone) for (const l of [pts.stand, pts.ground]) for (const p of l) { const T = at(p[3] || 0) ? null : gone(p[3] || 0); if (T) { n++; stood.add(footOf(...place(T, p[0], p[1]), p[2] * (T.s ?? 1) + (T.up ?? 0)).join()); } }
+  return { ...(gone ? { apart: { n, stood } } : {}), dir, id: String(meta.walk || dir.replace(/^.*-/, '')), map: meta.map || null, at: Number(meta.walk) || 0, by: o.by, held: !!(live.heldOut || live.recordOnly) || HELD_OUT.includes(String(meta.walk)), size: med(o.windows.filter((w) => !w.apart).map((w) => w.M.s ?? 1)),
     pts, marks: g?.ok ? (live.marks || []).filter((m) => !left.has(m.id)) : [], laid: { stand: put(pts.stand), ground: put(pts.ground) }, unlaid: left0 };
 }
 
@@ -57,8 +61,9 @@ export function refOfLaid(walks) {
   return { ...ref, at, P: { theta: 0, tx: 0, ty: 0 }, seen: [{ theta: 0, tx: 0, ty: 0, w: 8 * walks.length, at }], pivot: [x / n, y / n], walks: walks.length, phone: size > 0.9 && size < 1.1 ? size : null };
 }
 /** What only the old reference saw, kept: the metre squares the new one has nothing in take the old one's points, where it had them on the
- *  map, its heights set on the new one's by the ground both have (none in common: nothing is taken). -> { ref, filled: points, squares, upM } */
-export function filledFrom(ref, old) {
+ *  map, its heights set on the new one's by the ground both have (none in common: nothing is taken). -> { ref, filled: points, squares, upM }
+ *  stood: where a stretch lay that has no place now (laidWalk's apart), a foot at a time: the old one's points within a foot of it are not taken, for they are that stretch's own (6.94) */
+export function filledFrom(ref, old, stood = null) {
   const none = { ref, filled: 0, squares: 0, upM: null }; if (!old?.stand?.length) return none;
   const P0 = { ...(old.P || AS_IS), s: 1 }, key = (e, n) => `${Math.floor(e / FOOT_M)},${Math.floor(n / FOOT_M)}`, have = new Set(), floor = new Map();
   for (const a of [ref.stand, ref.ground]) for (let i = 0; i + 2 < a.length; i += 3) have.add(key(a[i], a[i + 1]));
@@ -73,7 +78,8 @@ export function filledFrom(ref, old) {
   const S = put(old.stand), G = put(old.ground), d = []; for (let i = 0; i + 2 < G.length; i += 3) { const l = floor.get(key(G[i], G[i + 1])); if (l) d.push(med(l) - G[i + 2]); }
   if (d.length < 200) return { ...none, why: 'too little ground in common' };
   const upM = med(d), H = hitsOf(old), squares = new Set();
-  const more = (a, h, room) => { const out = [], hit = []; for (let i = 0; i + 2 < a.length && hit.length < room; i += 3) { const k = key(a[i], a[i + 1]); if ([-1, 0, 1].some((x) => [-1, 0, 1].some((y) => have.has(key(a[i] + x * FOOT_M, a[i + 1] + y * FOOT_M))))) continue; squares.add(k); out.push(a[i], a[i + 1], a[i + 2] + upM); hit.push(h[i / 3] || 1); } return [out, hit]; };
+  const by = (e, n, y) => { const f = footOf(e, n, y); for (let i = 0; i < 27; i++) if (stood.has([f[0] + (i % 3) - 1, f[1] + (Math.floor(i / 3) % 3) - 1, f[2] + Math.floor(i / 9) - 1].join())) return true; return false; };
+  const more = (a, h, room) => { const out = [], hit = []; for (let i = 0; i + 2 < a.length && hit.length < room; i += 3) { const k = key(a[i], a[i + 1]); if ([-1, 0, 1].some((x) => [-1, 0, 1].some((y) => have.has(key(a[i] + x * FOOT_M, a[i + 1] + y * FOOT_M))))) continue; if (stood?.size && by(a[i], a[i + 1], a[i + 2] + upM)) continue; squares.add(k); out.push(a[i], a[i + 1], a[i + 2] + upM); hit.push(h[i / 3] || 1); } return [out, hit]; };
   const join = (a, b) => { const o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; }, bytes = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
   const [ps, hs] = more(S, H.stand, MAX_STAND - ref.stand.length / 3), [pg, hg] = more(G, H.ground, MAX_GROUND - ref.ground.length / 3);
   return { filled: hs.length + hg.length, squares: squares.size, upM, ref: { ...ref, stand: join(ref.stand, ps), ground: join(ref.ground, pg), standHits: bytes(ref.standHits, hs), groundHits: bytes(ref.groundHits, hg), standMiss: bytes(ref.standMiss, hs.map(() => 0)), groundMiss: bytes(ref.groundMiss, hg.map(() => 0)) } };
@@ -112,21 +118,22 @@ async function main() {
     const [out, ...dirs] = rest, all = dirs.map(laidWalk), W = all.filter((w) => !w.held);
     if (W.length < all.length) console.log(`  ${all.length - W.length} of the walks laid kept out of the reference, as asked when they were walked.`);
     const loose = W.filter((w) => w.unlaid); if (loose.length) console.log(`  Left out of it, for the laying left them where they were: ${loose.map((w) => `${num(w.unlaid)} points of ${w.id} (of ${num(w.unlaid + (w.laid.stand.length + w.laid.ground.length) / 3)})`).join(', ')}.`);
+    const apart = W.filter((w) => w.apart?.n); if (apart.length) console.log(`  Left out of it, for the other walks say no to where they stood: ${apart.map((w) => `${num(w.apart.n)} points of ${w.id}`).join(', ')}.`);
     if (W.length < 2) { console.log('::warning::Too few walks for a reference: the phone\'s is left as it is.'); return; }
     if (!W[0].map || W.some((w) => w.map !== W[0].map)) throw new Error('the walks are not all of one map');
     const ref = refOfLaid(W), bytes = encodeRef(ref); if (!decodeRef(bytes)) throw new Error('what was made cannot be read back');
     const sum = createHash('sha1').update(JSON.stringify(W.map((w) => [w.id, readJson(w.dir, 'onref.json').windows]).sort((a, b) => (a[0] < b[0] ? -1 : 1))) + (loose.length ? 'loose left out' : '')).digest('hex');
-    writeFileSync(out, bytes); writeFileSync(`${out}.json`, JSON.stringify({ map: W[0].map, walks: W.map((w) => w.id), sum }));
+    writeFileSync(out, bytes); writeFileSync(`${out}.json`, JSON.stringify({ map: W[0].map, walks: W.map((w) => w.id), sum, ...(apart.length ? { apart: [...new Set(apart.flatMap((w) => [...w.apart.stood]))] } : {}) }));
     console.log(`THE PHONE'S REFERENCE FROM ${W.length} WALKS WHERE THEY LIE ON ONE ANOTHER: ${said(ref)}. Made; sent when the maps are kept.`); return;
   }
   if (cmd === 'send' && rest.length === 1) {
     if (!existsSync(rest[0])) { console.log('  The phone\'s reference: none was made.'); return; }
-    const { map, walks, sum } = JSON.parse(readFileSync(`${rest[0]}.json`, 'utf8')), key = `refs/${map}.bin`, sign = `laid/${map}.json`;
+    const { map, walks, sum, apart } = JSON.parse(readFileSync(`${rest[0]}.json`, 'utf8')), key = `refs/${map}.bin`, sign = `laid/${map}.json`;
     // (null is "not there"; a read the store refuses throws, and nothing is written over what could not be read)
     const had = JSON.parse(String(await readObject(BUCKET, sign) || 'null'));
     if (had?.sum === sum) { console.log('  The phone\'s reference stands: it is made from these very walks where they stand.'); return; }
     let ref = decodeRef(new Uint8Array(readFileSync(rest[0])));
-    const was = await readObject(BUCKET, key), f = filledFrom(ref, was ? decodeRef(new Uint8Array(was)) : null); ref = f.ref;
+    const was = await readObject(BUCKET, key), f = filledFrom(ref, was ? decodeRef(new Uint8Array(was)) : null, apart ? new Set(apart) : null); ref = f.ref;
     if (f.why) console.log(`  The reference before it could not be laid on it (${f.why}): nothing of it kept.`);
     if (f.filled) console.log(`  What only the reference before it saw is kept: ${num(f.filled)} points in ${num(f.squares)} squares of a metre.`);
     const bytes = encodeRef(ref); if (!decodeRef(bytes)) throw new Error('what was made cannot be read back: nothing kept');

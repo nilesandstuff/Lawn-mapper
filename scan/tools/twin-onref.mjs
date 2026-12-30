@@ -98,7 +98,7 @@ export function placerOf(wins, P, fallback = null) {
  *  sd: null, which only the graph writes: a part of a laid walk nothing tied to the others, left where it was. What stands there is marked `loose`
  *  (moveTwin writes it beside the pictures and the near looks): its ground is not held by one number with the rest (walk-ground.js; docs/TWIN-TUNING.md 6.30) */
 export function nearestOf(wins, fallback = null) {
-  const ok = wins.map((w) => (w.up == null && w.sd !== null ? w : { c: w.c, M: { ...w.M, ...(w.up == null ? {} : { up: w.up }), ...(w.sd === null ? { loose: true } : {}) } }));
+  const ok = wins.map((w) => (w.none || (w.up == null && w.sd !== null) ? w : { c: w.c, M: { ...w.M, ...(w.up == null ? {} : { up: w.up }), ...(w.sd === null ? { loose: true } : {}) } }));
   return (odo) => {
     let best = null, bd = Infinity;
     for (const w of ok) { const d = Math.abs(w.c - odo); if (d < bd) { bd = d; best = w; } }
@@ -551,7 +551,8 @@ export function moveOnto(dir, mend = null) {
   if ([o, was].some((x) => Object.values(x || {}).includes(VIDEO_PLACED))) throw new Error('placed by its own video, a bench print: REFUSED, never moved onto a map');
   if (o?.windows?.length) {
     if (was?.moved) throw new Error('the walk has been moved already');
-    const mv = moveTwin(dir, nearestOf(o.windows, o.fallback || null)), ss = o.windows.map((w) => w.M.s ?? 1).sort((a, b) => a - b), by = o.by || 'the reference';
+    // (its size is that of what goes onto the map: not of a stretch the other walks say no to, apart.mjs, which can be the longer part of the walk)
+    const mv = moveTwin(dir, nearestOf(o.windows, o.fallback || null)), ss = o.windows.filter((w) => !w.apart).map((w) => w.M.s ?? 1).sort((a, b) => a - b), by = o.by || 'the reference';
     writeFileSync(join(dir, 'fit.json'), JSON.stringify({ ok: true, T: { theta: 0, tx: 0, ty: 0, s: 1 }, n: o.n, worstM: o.worstM, by, castScale: ss[ss.length >> 1] || 1, closing: o.closing || null, moved: true }));
     console.log(`Moved onto the map (by ${by}, ${o.windows.length} stretches): ${mv.pts.toLocaleString()} points${mv.dropped ? `, ${mv.dropped.toLocaleString()} in no stretch and with no fit of its own dropped` : ''}; ${mv.keys} pictures' poses (${mv.appWay ? 'session to camera' : 'camera to session'}).`);
   }

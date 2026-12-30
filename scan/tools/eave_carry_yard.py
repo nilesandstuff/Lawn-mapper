@@ -261,6 +261,11 @@ def by_ties():
         for how in ("a figure", "taken", "no file"):
             assert ask(moved("3", how)) == (none, "part 1 not told: it was moved since; part 2 not told: it was moved since") and ask(moved("1", how))[0] is none and "a walk it is tied to was moved since" in ask(moved("1", how))[1] and ask(moved("4", how))[0] == both, how
         assert ask(moved("3", "out"))[0] == both
+        # (a stretch of a laid one marked as having no place tonight, apart.mjs, 6.94: the laid walk stands where it stood, and what is tied to it with it)
+        def told_no(o, g, m):
+            for w in ("1", "2"):
+                ws = o[w]["windows"]; o[w]["windows"] = [*ws[:30], dict(ws[29], c=117., apart="edge"), *[dict(v, none=True, apart=True) for v in ws[30:]]]; o[w].update(fallback=None, fallbackWas=1) if "fallback" in o[w] else None
+        assert ask(told_no)[0] == both, ask(told_no)
         # the walk placed otherwise: by its own corners, by its photos; its heights never set
         assert ask(lambda o, g, m: [x["3"].update(by="its own corners") for x in (o, m)]) == (none, "not told: the reference did not put it") and "its heights" in ask(up=None)[1]
         # a file that is not there, is broken, or is of an earlier make: not told, and nothing stops

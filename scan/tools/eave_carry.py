@@ -638,7 +638,13 @@ def by_ties(raws, ids, up, graphs):
             v = json.load(open(os.path.join(*f))); return v if isinstance(v, dict) else None
         except (OSError, ValueError):
             return None
-    bare = lambda o: {k: v for k, v in o.items() if k not in ("refused", "out", "believed")}; now = [read(r, "onref.json") or {} for r in raws]; got, said = {}, {}; laid = [o.get("by") == "the walks together" and not o.get("out") and not o.get("refused") and any(x.get("sd") is not None for x in o.get("windows") or []) for o in now]  # noqa: E731
+    def bare(o):
+        """A walk's file as its solve was asked of it: without the words that say what came of that, and without tonight's marks of a stretch the other walks say no to (apart.mjs `lifted`, 6.94), which move nothing"""
+        o = {k: v for k, v in o.items() if k not in ("refused", "out", "believed")}
+        if any(w.get("apart") for w in o.get("windows") or []):
+            o["windows"] = [{k: v for k, v in w.items() if k not in ("none", "apart")} if w.get("apart") else w for w in o["windows"] if w.get("apart") != "edge"]; o.update(fallback=o.pop("fallbackWas")) if "fallbackWas" in o else None
+        return o
+    now = [read(r, "onref.json") or {} for r in raws]; got, said = {}, {}; laid = [o.get("by") == "the walks together" and not o.get("out") and not o.get("refused") and any(x.get("sd") is not None for x in o.get("windows") or []) for o in now]  # noqa: E731
 
     def stood(g, i):
         """Is walk i where that solve was asked of it? Its file there is today's own, marked so, when it was not moved (the bench keeps what it was asked of as start-<walk>.json)"""
