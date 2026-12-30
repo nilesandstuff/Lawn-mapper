@@ -177,3 +177,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 6.94 CLOSED (6), off. Waiting on run695 (ls2, ls1, lsx)
 - 6.95 judged: NO (row 4). 6.96 rule pushed; building in wt6: refkeep.js fixNow sure, walkref asIs, scan/tools/last-sure.mjs
 - 6.96 pushed OFF; run696.sh = su2, su1, sux. Judge by 6.96 (4)+(5). If GO: LAST_STRETCH, LAST_SURE, LAST_M together
+- 6.96 PASSED and LIVE in code; scan deploy next
