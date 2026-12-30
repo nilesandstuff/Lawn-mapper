@@ -186,3 +186,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - SCAN-PLAN 215 pushed (SegFormer licence). Waiting: wp2oo9wot (trunk outline workflow)
 
 ## 2026-12-30 ~17:20 UTC: 6.98 frozen and pushed (fc2e877e). Gate one (public photos) running: workflow wkfu9oqqg, run wf_07e3b01d-952, script trunks-exam-wf_07e3b01d-952.js; results in d698/exam/exam.md, check.md. PASS -> commit trunk_paint/trunk_outline from wt6, build steps 4-6 and the self-test; CLOSED -> write why under 6.98.
+- 2026-12-30 ~18 UTC: owner: small gains into their own list -> workflow small-gains-ledger -> docs/SMALL-GAINS.md (work in scratchpad gains/). Owner has NO long recordings on phone -> workflow recording-download (wt9): Range + resumable fetch, needs app release (android.yml) + scan deploy.
