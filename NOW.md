@@ -172,3 +172,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 2026-12-30: 6.94 pushed (off). run694.sh = ap1 (first lot), ap2 (second), apx (together); judge by 6.94 (3)
 - 6.95 rule pushed (laststretch): to be built in wt6 by a workflow, OFF; then S12 bears why=last
 - 6.94 judged: NOT PASSED (row 2, first lot, median 8.0->10.4 in); cause run apw (causes=yes) -> /tmp/claude-0/s/403355641628/scratchpad/apw.txt
+- apw read (size not the cause); apw2 running (without each other stretch) -> /tmp/claude-0/s/403355641628/scratchpad/apw2.txt
