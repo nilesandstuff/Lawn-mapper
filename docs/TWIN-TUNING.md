@@ -4448,6 +4448,11 @@ COST A WALK: work on our side alone, nothing on the phone: under a second on the
 4. WHAT WOULD GO of that stretch: buildings 2,874 points, 31% with another walk's within a foot; plants and trees 2,152, 16%; other upright things 716, 18%; not named 2,904, 7%.
 No bar is moved. NOT KNOWN, and asked next by `bears why=apart graph=live causes=yes` (scan/tools/apart-why.mjs, a reading, in no rule): why the middle is 2.4 in farther off and the 80 in 100 2 in nearer. It may be the size kept with the reference (the middle of its walks' sizes, that stretch's among them until now), the search's own noise (three nulls: today's reference with the search's squares elsewhere), or a thing that stretch did hold.
 
+THE FIRST READING FOR WHY (apw, first lot, no corner, 40 asks; HARD unless said): the SIZE kept with the reference is the same with that stretch and without (1.0326 or 1.0319, by who is asked): not the cause. Ask by ask the fix stands 2.0 in otherwise in the middle, nearer in 11, farther in 14, on all four walks.
+Its three "nulls" SAID NOTHING, a fault of mine: the search lays its squares from the reference's own edge, so a reference moved aside is the same question to the last digit. So the noise is still NOT KNOWN.
+ASKED NEXT (apw2, the same words): the same without each OTHER stretch of the other walks, one at a time. HOW IT WILL BE READ, written before it: let d be how much farther off the middle (50 in 100) gets without a stretch. Without the bad one d is 2.4 in. If two or more of the stretches that stand right give d of 2.4 in or more, then row 2's half an inch asked for less than leaving out ANY stretch does, and says nothing of this one: a new rule may be written, for walks not yet seen. If none does, that stretch did hold something, and what is looked for.
+EITHER WAY row 2 stands as it was judged, and `apart` stays off for the phone's reference.
+
 ### 6.95 WHILE WALKING, THE PHONE'S PLACE BY ITS LAST STRETCH, HELD BY THE WHOLE WALK (2026-12-30; the rule is written before it is built or run)
 #### (1) WHY
 The live fix (app.js, ref-worker.js, walkref.js shapeFix) lays ALL the walk so far on the earlier walks' shape as ONE stiff thing, and gives the phone that placing. A walk drifts and jumps as it goes, so one placing can suit most of what was seen and not the spot where the phone is now.
