@@ -4535,3 +4535,36 @@ OPEN:
   - THE JUDGE IS NEAR KIN. The graph's places were started from matches of 60 m stretches to the same shape, held as this one is, and then moved by photos. So the last stretch may agree with it better for being asked the same question. Row 2's "2 in nearer" is the weakest there; a wrong one made right (over 3 ft) is not
     so easily explained. Read which of the two a pass rests on.
   - A run of 6.91 or 6.93 made with this commit has another code sum than one made before it: the two lots' runs of either must both be before it or both after.
+
+#### (6) THE RUNS: IT DOES NOT PASS, BY ROW 4 ON THE SECOND LOT. IT STAYS OFF (2026-12-30; ls2 52703735254, ls1 52706985536, together lsx 52711608001; one commit; HARD)
+Arm a, as the second lot chose. B and C together, today and with it:
+| | second lot (ln1, 5 walks) | first lot (lv11, 5 walks) | the row |
+|---|---|---|---|
+| right | 149, 157 of 200 | 125, 133 of 200 | 1 and 2: yes (16 more right) |
+| wrong | 18, 10 | 21, 13 | 1: yes |
+| off on the level, 50 / 80 in 100, of those both have in place | 7.9 / 12.3, 9.3 / 15.8 in | 10.4 / 15.0, 6.9 / 12.3 in | (nearer on the first, FARTHER on the second) |
+| the facing, at 80 in 100 | 0.9, 1.3 degrees | 1.6, 1.3 | 3: yes |
+| one spot between two asks, 80 in 100 | 11.0, 18.5 in | 12.1, 10.3 in | 4: NO on the second lot (2 in allowed, 7.5 more) |
+| its time | 4% of the whole match's | 5% | 5: yes |
+SO: it finds the place more often on both lots, and where today's place is already right on the second lot it makes it worse and it wanders. The bar was written first and is not moved.
+OF (1)'s SPECULATION: in part. Of today's 39 wrong, 16 fewer are wrong by the last 60 m, with no break of the tracking before any of them, so those lay within the walk's own drift; the other 23 are not explained by it.
+MIND: the 16 more right rest on few walks (of the second lot's all 8 are 1796674435810's; of the first lot's, 1795807198787's and 1795898565063's), and the graph that judges is near kin to a match by shape.
+TOLD, IN NO WORD: by the last 90 m instead of 60, arm a: 163 right and 4 wrong on the second lot, 134 and 12 on the first. How that shakes was not asked.
+
+### 6.96 THE LAST STRETCH ONLY WHERE IT CLEARLY FITS BETTER THAN THE WHOLE WALK'S PLACE (2026-12-30; the rule is written before it is built or run)
+#### (1) WHY
+6.95 found the place more often on both lots and shook on the second, where the whole walk's place was right already: a short stretch says less, so where nothing is wrong it only adds its own noise. SPECULATION, for the run to say: that how much better the
+stretch's own points lie on the shape under its own place than under the whole walk's tells the two apart.
+#### (2) THE STEP (word `laststretch`, off, with a number `sure`)
+As 6.95's arm a (within 1.5 m and 2 degrees). The stretch's points are also laid by the whole walk's placing as it is, height and all, and the share that lands (shapeFix's own share) is told for both. The stretch gives the phone's place only when its share is higher by
+`sure` or more; else the whole walk's stands. SIX ARMS and no other number: the last 60 m or 90 m; sure 0, 5 or 10 points in 100. Nothing else of 6.95 is changed. No lidar in it, and no point of a walk is dropped or moved.
+#### (3) THE RUN
+As 6.95 (3): the same walks, graphs, twentieths, B and C, words.
+#### (4) WHEN IT GOES LIVE
+THE ARM IS CHOSEN ON THE SECOND LOT, of those that pass rows 1, 3, 4, 5 and 6 there: more right of B and C together, then fewer wrong, then the larger `sure`, then 60 m. If none passes there it is over. Then it is judged on both:
+1, 3, 4, 5. As 6.95 (4), each number as it was.
+2. Over both lots, B and C together, 10 more right than today. (6.95's other way in, nearer by 2 in, is left out: it is not asked of a step that mostly leaves today's place alone.)
+6. NEW, for 6.95 passed row 2 while it got farther off on the second lot: of the asks both have in place, no farther off on the level than today by over 1 in, at 50 and at 80 in 100, on each lot.
+Told, in no word: each arm on each lot; how often each took the stretch's place; the shaking walk by walk.
+WHAT THIS CANNOT SAY: both lots' walks were read once already by 6.95 (the totals of 60 and 90 m were known when this was written, their shaking for 90 m was not), and the graph is near kin to a match by shape. A pass is worth less than one on walks not yet seen, and it is
+asked again of the next walks laid.
