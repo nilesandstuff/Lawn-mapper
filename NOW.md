@@ -183,3 +183,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 12:10 UTC Dec 30: page speed LIVE pending deploy run 52744386887 (7e2768e3). Workflow trunks-two-witnesses-design running -> d697/section.md; then freeze+push as 6.97, build in wt6, runs st-like
 - page speed LIVE (52744386887 success, ~7 am ET Dec 30)
 - 13:30 UTC Dec 30: 6.97 (depth 2nd witness) settled in d697/section.md; its own guess <1 in 10 to find trunks -> WRITTEN DOWN, NOT BUILT. Workflow trunks-taught-outline running -> d698/section.md (6.98)
+- SCAN-PLAN 215 pushed (SegFormer licence). Waiting: wp2oo9wot (trunk outline workflow)
