@@ -1,5 +1,6 @@
 // A picture's depth put into the picture's own frame (scan/lib/keyframe.js).
 import assert from 'node:assert';
+import { createHash } from 'node:crypto';
 import { intoPicture, invert, centreOf, turnBetween, frameRing } from '../lib/keyframe.js';
 
 const persp = (fovy, aspect, n, f) => { const t = 1 / Math.tan(fovy / 2); return [t / aspect, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]; };
@@ -65,5 +66,15 @@ function gridOf(view) {
   assert.strictEqual(r.at(10), null);            // pushed out
   assert.strictEqual(r.at(76.4).t, 76);
   assert.strictEqual(r.at(90), null);
+}
+// 7. MADE FASTER, NOT DIFFERENT (2026-12-30): a turned and moved picture of a scene of numbers, to the last bit what it was
+//    before the small lists were taken out of it
+{
+  const proj=[1.9,0,0,0, 0,1.07,0,0, 0.01,-0.02,-1.002,-1, 0,0,-0.2,0];
+  const cell=(x,y)=>[Math.floor(x*nx),Math.floor(y*ny)], q=(i,j,m)=>(i*31+j*17)%m;
+  const src={ at:(x,y)=>{const [i,j]=cell(x,y),z=1+q(i,j,9)*0.75;return q(i,j,5)===0?null:{x:((2*(i+0.5))/nx-1)/1.9*z,y:(1-(2*(j+0.5))/ny)/1.07*z,z:-z};}, conf:(x,y)=>q(...cell(x,y),256)/255, label:(x,y)=>['sky','tree','building'][q(...cell(x,y),3)], labelConf:(x,y)=>q(...cell(x,y),200)/255 };
+  const out=intoPicture(src,{view:[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],proj},{view:[0.96,0,0.28,0, 0,1,0,0, -0.28,0,0.96,0, 0.25,-0.125,0.5,1],proj},nx,ny,{far:65});
+  const h=createHash('sha256');for(const a of [out.dist,out.conf,out.labelConf])h.update(Buffer.from(a.buffer));h.update(out.label.map(l=>l??'-').join());
+  assert.deepEqual([out.n, out.lost, h.digest('hex').slice(0, 16)], [698, 981, 'da2831e47fd63a1f']);
 }
 console.log('keyframe: ok');

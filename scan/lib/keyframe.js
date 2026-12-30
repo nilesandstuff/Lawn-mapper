@@ -14,7 +14,6 @@
  * takes the session's frame to the camera's.
  */
 
-const mul = (m, x, y, z, w) => [m[0] * x + m[4] * y + m[8] * z + m[12] * w, m[1] * x + m[5] * y + m[9] * z + m[13] * w, m[2] * x + m[6] * y + m[10] * z + m[14] * w, m[3] * x + m[7] * y + m[11] * z + m[15] * w];
 
 /** The inverse of a 4 x 4 (column-major), or null. */
 export function invert(m) {
@@ -58,17 +57,34 @@ export function intoPicture(src, from, to, nx, ny, { far = 65, near = 0 } = {}) 
   const label = src.label ? new Array(N).fill(null) : null, labelConf = src.labelConf ? new Float32Array(N) : null;
   const iPt = invert(to.proj), iVt = invert(to.view), C = centreOf(to.view);
   if (!iPt || !iVt) return null;
-  const VP = (p) => { const c = mul(to.view, p.x, p.y, p.z, 1), q = mul(to.proj, c[0], c[1], c[2], c[3]); return q[3] > 1e-6 ? [(q[0] / q[3] + 1) / 2, (1 - q[1] / q[3]) / 2] : null; };
+  /* No small lists are made for each cell (2026-12-30; docs/SCAN-PLAN.md 214): four a cell, 9,216 cells and three grids a
+     picture were a large part of what this cost the phone. The sums and their order are what they were, so the
+     answers are the same to the last bit (scan/test/keyframe.test.js). A place is left in pu, pv. */
+  const V = Array.from(to.view), P = Array.from(to.proj), FV = Array.from(from.view), FP = Array.from(from.proj);
+  let pu = 0, pv = 0;
+  const VP = (p) => {
+    const { x, y, z } = p;
+    const c0 = V[0] * x + V[4] * y + V[8] * z + V[12] * 1, c1 = V[1] * x + V[5] * y + V[9] * z + V[13] * 1, c2 = V[2] * x + V[6] * y + V[10] * z + V[14] * 1, c3 = V[3] * x + V[7] * y + V[11] * z + V[15] * 1;
+    const q3 = P[3] * c0 + P[7] * c1 + P[11] * c2 + P[15] * c3;
+    if (!(q3 > 1e-6)) return false;
+    pu = ((P[0] * c0 + P[4] * c1 + P[8] * c2 + P[12] * c3) / q3 + 1) / 2;
+    pv = (1 - (P[1] * c0 + P[5] * c1 + P[9] * c2 + P[13] * c3) / q3) / 2;
+    return true;
+  };
   // 1. THE DIRECTIONS (labels, and where to look for a point when none lands in a cell): each cell of the picture,
   //    as a direction in the world, seen in the depth frame as though both cameras stood in one place
   const back = new Int32Array(N).fill(-1), sx = new Float32Array(N), sy = new Float32Array(N);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const u = (2 * (i + 0.5)) / nx - 1, v = 1 - (2 * (j + 0.5)) / ny;
-    const a = mul(iPt, u, v, -1, 1), b = mul(iPt, u, v, 1, 1);
-    const dc = [b[0] / b[3] - a[0] / a[3], b[1] / b[3] - a[1] / a[3], b[2] / b[3] - a[2] / a[3]];
-    const dw = mul(iVt, dc[0], dc[1], dc[2], 0), cd = mul(from.view, dw[0], dw[1], dw[2], 0), q = mul(from.proj, cd[0], cd[1], cd[2], 0);
-    if (!(q[3] > 1e-6)) continue;
-    const x = (q[0] / q[3] + 1) / 2, y = (1 - q[1] / q[3]) / 2;
+    const a3 = iPt[3] * u + iPt[7] * v + iPt[11] * -1 + iPt[15] * 1, b3 = iPt[3] * u + iPt[7] * v + iPt[11] * 1 + iPt[15] * 1;
+    const d0 = (iPt[0] * u + iPt[4] * v + iPt[8] * 1 + iPt[12] * 1) / b3 - (iPt[0] * u + iPt[4] * v + iPt[8] * -1 + iPt[12] * 1) / a3;
+    const d1 = (iPt[1] * u + iPt[5] * v + iPt[9] * 1 + iPt[13] * 1) / b3 - (iPt[1] * u + iPt[5] * v + iPt[9] * -1 + iPt[13] * 1) / a3;
+    const d2 = (iPt[2] * u + iPt[6] * v + iPt[10] * 1 + iPt[14] * 1) / b3 - (iPt[2] * u + iPt[6] * v + iPt[10] * -1 + iPt[14] * 1) / a3;
+    const w0 = iVt[0] * d0 + iVt[4] * d1 + iVt[8] * d2 + iVt[12] * 0, w1 = iVt[1] * d0 + iVt[5] * d1 + iVt[9] * d2 + iVt[13] * 0, w2 = iVt[2] * d0 + iVt[6] * d1 + iVt[10] * d2 + iVt[14] * 0;
+    const e0 = FV[0] * w0 + FV[4] * w1 + FV[8] * w2 + FV[12] * 0, e1 = FV[1] * w0 + FV[5] * w1 + FV[9] * w2 + FV[13] * 0, e2 = FV[2] * w0 + FV[6] * w1 + FV[10] * w2 + FV[14] * 0;
+    const q3 = FP[3] * e0 + FP[7] * e1 + FP[11] * e2 + FP[15] * 0;
+    if (!(q3 > 1e-6)) continue;
+    const x = ((FP[0] * e0 + FP[4] * e1 + FP[8] * e2 + FP[12] * 0) / q3 + 1) / 2, y = (1 - (FP[1] * e0 + FP[5] * e1 + FP[9] * e2 + FP[13] * 0) / q3) / 2;
     if (x < 0 || y < 0 || x >= 1 || y >= 1) continue;
     const k = j * nx + i;
     back[k] = 1; sx[k] = x; sy[k] = y;
@@ -88,10 +104,10 @@ export function intoPicture(src, from, to, nx, ny, { far = 65, near = 0 } = {}) 
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = (i + 0.5) / nx, y = (j + 0.5) / ny, p = src.at(x, y);
     if (!p) continue;
-    const uv = VP(p), d = dOf(p);
-    if (!uv || uv[0] < 0 || uv[1] < 0 || uv[0] >= 1 || uv[1] >= 1) { lost++; continue; }
+    const d = dOf(p);
+    if (!VP(p) || pu < 0 || pv < 0 || pu >= 1 || pv >= 1) { lost++; continue; }
     if (!(d > near && d < far)) continue;
-    put(Math.floor(uv[1] * ny) * nx + Math.floor(uv[0] * nx), d, x, y);
+    put(Math.floor(pv * ny) * nx + Math.floor(pu * nx), d, x, y);
   }
   // 3. THE GAPS a turn leaves between the cells points landed in: the point the cell's own direction looks at, kept
   //    only if it is seen within a cell of there from the picture's camera (a near thing moves with the step too)
@@ -99,10 +115,10 @@ export function intoPicture(src, from, to, nx, ny, { far = 65, near = 0 } = {}) 
     if (dist[k] || back[k] < 0) continue;
     const p = src.at(sx[k], sy[k]);
     if (!p) continue;
-    const uv = VP(p), d = dOf(p);
-    if (!uv || !(d > near && d < far)) continue;
+    const d = dOf(p);
+    if (!VP(p) || !(d > near && d < far)) continue;
     const i = k % nx, j = (k - i) / nx;
-    if (Math.abs(uv[0] * nx - (i + 0.5)) <= 1 && Math.abs(uv[1] * ny - (j + 0.5)) <= 1) put(k, d, sx[k], sy[k]);
+    if (Math.abs(pu * nx - (i + 0.5)) <= 1 && Math.abs(pv * ny - (j + 0.5)) <= 1) put(k, d, sx[k], sy[k]);
   }
   let n = 0;
   for (let k = 0; k < N; k++) if (dist[k]) n++;

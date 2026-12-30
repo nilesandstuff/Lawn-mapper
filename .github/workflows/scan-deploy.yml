@@ -163,6 +163,8 @@ jobs:
             || { echo "the browser's system packages did not install in three minutes: trying the browser alone"; tail -5 pw.log; timeout 180 npx playwright install chromium > pw.log 2>&1; } \
             || { tail -15 pw.log; echo "no browser to check the page in"; exit 1; }
           node scan/tools/page-check.mjs
+          # and a made-up walk through it (page-walk.mjs, 2026-12-30): what a walk alone runs throws nothing and keeps its pictures' depth
+          timeout 120 node scan/tools/page-walk.mjs --seconds 10
           if npx wrangler deploy --config scan/wrangler.toml > scan-deploy.log 2>&1; then
             tail -8 scan-deploy.log
             d=$(sed -n 's/^pattern = "\(.*\)"$/\1/p' scan/wrangler.toml)

@@ -10801,3 +10801,38 @@ NOT KNOWN: whether each anchor stalls or only some do (nine long turns, 34 ancho
   whether a pin or a mark that makes an anchor freezes the app the same way. What the freezes did to the points around
   them. The next walk's list says whether they are gone: no turn of the loop over 250 ms is what to look for.
 WHAT IS LEFT OF SLOW: the page still misses 22 of 100 camera frames (its own work, mostly drawing the AR shapes).
+
+## 214. The page's own frame work cut (2026-12-30)
+
+After 213 the page still missed 22 of 100 camera frames on walk 1798409126535 (its own work, not the app's). The owner,
+2026-12-07: "Don't forget the stutters and performance stuff".
+
+THE MEASURE: scan/tools/page-walk.mjs, a made-up walk through the built page in a browser, the app stood in for, the
+browser slowed down. Slowed ten times, the page as it was gives nearly what the phone gave: 23 and 22 of 100 frames missed
+(phone 22), 23 frames a second (22.8), the page's work 8 ms a frame in the middle and 36 to 41 at 95 in 100 (9 and 42).
+It has no lidar to draw, no roof corner, and not the app's own time in making a depth grid; so it compares one page with
+another and gives no phone's milliseconds. It also runs before every scan deploy now (10 s): a page that throws on a walk,
+or a picture without its depth, is not deployed.
+
+FOUND AND MENDED (HARD here, by that measure and in the code; NOT YET SEEN ON A PHONE):
+  - DRAWING ASKED THE GRAPHICS PROCESS A QUESTION EVERY FRAME AND WAITED. draw.js read eleven settings to put them back;
+    ten the browser knows by itself, for the eleventh (DEPTH_WRITEMASK) it waits until all drawing handed over is done: 0.7 ms with
+    next to nothing to draw, against 0.05 or less for each of the others. It is no longer asked. Drawing: 2,978 to 3,030 ms of
+    a 20 s walk, now 1,077 to 1,247.
+  - SIGHTING A ROOF CORNER READ AND PARSED THE WHOLE DEPTH GRID EVERY FRAME, though the app has a new picture five times
+    a second. The page keeps the last grid and asks with a one-cell read whether there is a newer one (track.js gridKeeper).
+    The colour's and the points' reads in one frame, and the twin's wider look once a second, are served by one read too.
+  - EACH KEPT PICTURE'S DEPTH: three reads, now two (.depth is .rdepth with the unsure cells left out). The raw read stays
+    in the picture's own frame; the rest is four small jobs a camera frame apart (app.js soon). The re-framing (keyframe.js) makes no
+    small lists any more: a third quicker.
+WHAT IS KEPT WITH A WALK IS THE SAME: the re-framing gives the same numbers to the last bit (60 made-up pictures against the
+  old code; a fingerprint in keyframe.test.js), and the cut made here is the app's own cut (track.test.js).
+TWO FAULTS OF THE FIRST FORM, found by an independent reading before anything went live: the raw read put off past the frame
+  could meet a depth whose camera frame the page was never given (it cannot then be put into the picture's), and 1 of 88
+  pictures' keys was sent before the note of its depth's frame was on it (a study then takes it for an old page's). Both
+  mended (keyFrame), and page-walk.mjs fails on a key without the note.
+RESULT, as it went live: 22 and 23 of 100 frames missed before (three runs of 20 s), 4, 7 and 7 after (20, 20 and 100 s); the longest gap
+  345 to 405 ms before, 93 to 120 after; the page's work 95 in 100 under 34 to 41 ms before, 20 to 24 after.
+NOT KNOWN: what it does on the phone: the next walk's list says (213's line "the page still missed": frames handed over
+  against not handed). The app's own time in writing a grid as text is still there; sending it as bytes would need an app release.
+COST PER WALK: less of the phone, nothing on the servers.

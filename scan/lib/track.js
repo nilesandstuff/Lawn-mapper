@@ -474,19 +474,43 @@ export function occFromBridge(s, rangeM) {
   } catch { return null; }
 }
 
-export function depthFromGrid(g, near = 0.4, far = 30) {
+/* cut (0..255): cells the camera was less sure of give no point, as the app itself leaves them out when it is asked with
+   that confidence; so one read with nothing left out serves for both (2026-12-30; docs/SCAN-PLAN.md 214). */
+export function depthFromGrid(g, near = 0.4, far = 30, cut = 0) {
   if (!g) return null;
   const cell = (x, y) => Math.min(g.ny - 1, Math.max(0, Math.floor(y * g.ny))) * g.nx + Math.min(g.nx - 1, Math.max(0, Math.floor(x * g.nx)));
   return {
     kind: g.kind,
     t: g.t ?? null, // the snapshot's time: the same picture read twice is one sighting, not two
-    at: (x, y) => { const k = cell(x, y), d = g.d[k], px = g.p[k * 3]; return px != null && d >= near && d <= far ? { x: px, y: g.p[k * 3 + 1], z: g.p[k * 3 + 2] } : null; },
+    at: (x, y) => { const k = cell(x, y), d = g.d[k], px = g.p[k * 3]; return px != null && d >= near && d <= far && !(cut && g.c && g.c[k] < cut) ? { x: px, y: g.p[k * 3 + 1], z: g.p[k * 3 + 2] } : null; },
     m: (x, y) => g.d[cell(x, y)],
     conf: (x, y) => (g.c ? g.c[cell(x, y)] / 255 : null),
     // bridge 2: ARCore's semantic label at the cell (SEM_LABELS) and its confidence 0..1; null without semantics
     label: g.l ? (x, y) => SEM_LABELS[g.l[cell(x, y)]] ?? 'unlabeled' : null,
     labelConf: g.lc ? (x, y) => g.lc[cell(x, y)] / 255 : null,
     semDims: g.sw ? { w: g.sw, h: g.sh, depthW: g.w, depthH: g.h, byScreen: !!g.sscreen } : null, // how the labels were read
+  };
+}
+
+/** The app's grid at one confidence cut, read again only when the app has a new depth picture. `read(cut)` -> the parsed
+ *  grid; `stamp()` -> what tells one depth picture from the next (its time and kind), from a one-cell read. While a roof
+ *  corner is being sighted the page looks at the crosshair's depth on EVERY frame, and each look read and parsed the
+ *  whole grid though the app has a new picture only five times a second (2026-12-30; docs/SCAN-PLAN.md 214). The page
+ *  keeps the last grid with its stamp; `get(true)` reads with nothing left out, so that the twin's wider look
+ *  (`all()`) needs no read of its own. */
+export function gridKeeper({ read, stamp, cut, far = 30 }) {
+  let kept = null; // { key, grid, whole, raw }
+  return {
+    get(whole = false) {
+      const key = stamp();
+      if (key != null && kept && kept.key === key && (kept.whole || !whole)) return kept.grid;
+      const raw = read(whole ? 0 : cut);
+      const grid = depthFromGrid(raw, 0.4, far, whole ? cut : 0);
+      kept = raw ? { key: `${raw.kind} ${raw.t}`, grid, whole, raw } : null;
+      return grid;
+    },
+    /** Every cell of the grid last read whole, the weak ones too; null when it was not read whole. */
+    all: () => (kept?.whole ? depthFromGrid(kept.raw, 0.4, far) : null),
   };
 }
 
@@ -501,6 +525,12 @@ async function startNative({ canvas, onFrame, onEvent, nativeOptions = {}, nativ
   document.documentElement.classList.add('native-ar'); // the page goes see-through over the app's camera
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
   let live = true, label = null, started = false, semantics = false;
+  const cutOf = Math.round(dep.minConf * 255);
+  const keeper = gridKeeper({
+    cut: cutOf,
+    read: (cut) => { try { return JSON.parse(N.depthGrid(dep.nx, dep.ny, dep.kind, cut)); } catch { return null; } },
+    stamp: () => { try { const g = JSON.parse(N.depthGrid(1, 1, dep.kind, 255)); return g ? `${g.kind} ${g.t}` : null; } catch { return null; } },
+  });
   // bridge 2: anchors by id, and where ARCore last put each (the frames carry them about once a second)
   const anchorsOn = (nativeInfo()?.bridge ?? 0) >= 2 && typeof N.anchor === 'function';
   const anchorPos = new Map();
@@ -532,16 +562,19 @@ async function startNative({ canvas, onFrame, onEvent, nativeOptions = {}, nativ
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     let grid;
     const depth = fr.depth ? (() => {
-      const get = () => (grid === undefined ? (grid = (() => { try { return depthFromGrid(JSON.parse(N.depthGrid(dep.nx, dep.ny, dep.kind, Math.round(dep.minConf * 255)))); } catch { return null; } })()) : grid);
+      const get = () => (grid === undefined ? (grid = keeper.get(false)) : grid);
       return { at: (x, y) => get()?.at(x, y) ?? null, m: (x, y) => get()?.m(x, y) ?? NaN, conf: (x, y) => get()?.conf(x, y) ?? null, minConf: dep.minConf, shot: () => get()?.t ?? null,
+        // the next look at this frame's grid is to be with nothing left out, for all() as well (app.js, once a second)
+        whole: () => { if (grid === undefined) grid = keeper.get(true); },
         // a finer grid than the page's own, asked for once (the depth kept with each picture: app.js keyDepth)
         dense: (nx, ny) => { try { return depthFromGrid(JSON.parse(N.depthGrid(nx, ny, dep.kind, Math.round(dep.minConf * 255)))); } catch { return null; } },
         // the RAW depth with nothing thrown away: every cell the camera gave, any confidence, to 65 m (app.js keyRaw)
-        rawAll: (nx, ny) => { try { return depthFromGrid(JSON.parse(N.depthGrid(nx, ny, dep.kind, 0)), 0.4, 65); } catch { return null; } },
+        // cut(): the same read as dense() would give it, the unsure cells left out, to 30 m (one read serves both)
+        rawAll: (nx, ny) => { try { const g = JSON.parse(N.depthGrid(nx, ny, dep.kind, 0)), D = depthFromGrid(g, 0.4, 65); return D ? Object.assign(D, { cut: () => depthFromGrid(g, 0.4, 30, cutOf) }) : null; } catch { return null; } },
         // ARCore's SMOOTHED depth (filled in everywhere, to 65 m), for the grid kept with each picture (app.js keySmooth)
         smooth: bridge >= 5 ? (nx, ny) => { try { return depthFromGrid(JSON.parse(N.depthGrid(nx, ny, 'smooth', 0)), 0.4, 65); } catch { return null; } } : null,
         // every cell the camera gave a depth for, the weak ones too, on the app's own grid (the twin's wider look: app.js)
-        all: () => { try { const g = depthFromGrid(JSON.parse(N.depthGrid(dep.nx, dep.ny, dep.kind, 0))); return g ? { ...g, nx: dep.nx, ny: dep.ny } : null; } catch { return null; } },
+        all: () => { try { const g = (grid && keeper.all()) || depthFromGrid(JSON.parse(N.depthGrid(dep.nx, dep.ny, dep.kind, 0))); return g ? { ...g, nx: dep.nx, ny: dep.ny } : null; } catch { return null; } },
         label: (x, y) => get()?.label?.(x, y) ?? null, labelConf: (x, y) => get()?.labelConf?.(x, y) ?? null, semDims: () => get()?.semDims ?? null,
         // bridge 5: what hides the drawing, ARCore's smoothed depth picture at its own size, one byte a cell
         occ: bridge >= 5 ? (rangeM) => occFromBridge(N.occGrid(0, 0, rangeM), rangeM) : null,

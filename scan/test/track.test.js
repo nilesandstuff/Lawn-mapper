@@ -83,3 +83,26 @@ console.log('track (the app\'s picture, a pixel at a time): ok');
   assert.deepEqual(g.rgb(0), [10, 11, 12]); assert.deepEqual(g.rgb(7), [20, 21, 22]); assert.deepEqual(g.rgb(7 * 8), [30, 31, 32]); assert.deepEqual(g.rgb(63), [40, 41, 42]);
   assert.equal(g.pw, 2); assert.equal(g.w, 8); }
 console.log('track (a small picture under a full one): ok');
+
+// THE DEPTH READ ONCE FOR EACH PICTURE THE APP HAS (2026-12-30; docs/SCAN-PLAN.md 214)
+{ const { depthFromGrid, gridKeeper } = await import('../lib/track.js');
+  const nx = 4, ny = 3, d = [1, 2, 0, 40, 5, 6, 7, 8, 9, 10, 11, 12], c = [10, 60, 200, 200, 51, 50, 255, 0, 90, 90, 90, 90];
+  let t = 1, reads = [];
+  // as Snapshots.kt gridJson: no point where there is no depth or the confidence is under the cut; depth and confidence always
+  const app = (cut) => { reads.push(cut); return { kind: 'raw', nx, ny, w: 9, h: 9, t, d, c, p: d.flatMap((z, k) => (z <= 0 || c[k] < cut ? [null, null, null] : [k, -k, -z])), l: d.map((_, k) => k), lc: c }; };
+  const same = (a, b, what) => { for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (const f of ['at', 'm', 'conf', 'label', 'labelConf']) assert.deepEqual(a[f]((i + 0.5) / nx, (j + 0.5) / ny), b[f]((i + 0.5) / nx, (j + 0.5) / ny), `${what}: ${f} ${i},${j}`); };
+  same(depthFromGrid(app(0), 0.4, 30, 51), depthFromGrid(app(51), 0.4, 30), 'a whole read cut here is the app\'s own cut');
+  const K = gridKeeper({ cut: 51, read: app, stamp: () => `raw ${t}` });
+  reads = [];
+  const a = K.get(); assert.equal(K.get(), a); assert.deepEqual(reads, [51], 'one read while the app has the same picture');
+  assert.equal(K.all(), null, 'the weak cells were left out: not to be had from it');
+  t = 2; const b = K.get(true); assert.deepEqual(reads, [51, 0]); same(b, depthFromGrid(app(51), 0.4, 30), 'read whole, the live grid is the same');
+  same(K.all(), depthFromGrid(app(0), 0.4, 30), 'and the whole of it is there too'); reads = [];
+  assert.equal(K.get(), b); assert.deepEqual(reads, []);
+  t = 3; K.get(); K.get(true); assert.deepEqual(reads, [51, 0], 'asked for whole after a cut read: read again');
+  // no picture yet, then one; and an app that cannot say which picture it has is read every time
+  let has = false; const L = gridKeeper({ cut: 51, read: (x) => (has ? app(x) : null), stamp: () => (has ? 'raw 3' : null) });
+  assert.equal(L.get(), null); has = true; assert.ok(L.get());
+  const M = gridKeeper({ cut: 51, read: app, stamp: () => null }); reads = []; M.get(); M.get(); assert.equal(reads.length, 2);
+  console.log('track (one read a depth picture): ok');
+}

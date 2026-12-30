@@ -14,7 +14,7 @@ import { makeDrawer, lidarMeshes, OCC_RANGE, OCC_RANGE_FULL } from '/lib/draw.js
 import { lookMeshes } from '/lib/look.js';
 import { snapTo } from '/lib/lidar-marks.js';
 import { feetRecord, feetBuffer } from '/lib/feet.js';
-import { intoPicture, frameRing, turnBetween } from '/lib/keyframe.js';
+import { intoPicture, invert, frameRing, turnBetween } from '/lib/keyframe.js';
 import { pointsBuffer } from '/lib/mappoints.js';
 import { nearRecord, nearBuffer } from '/lib/near.js';
 import { newHealth, noteHealth, healthSummary } from '/lib/health.js';
@@ -1426,6 +1426,19 @@ function nextTarget() {
   return me ? refs.slice().sort((a, b) => Math.hypot(a.map[0] - me[0], a.map[1] - me[1]) - Math.hypot(b.map[0] - me[0], b.map[1] - me[1]))[0] || null : refs[0] || null;
 }
 
+/* WORK THAT NEED NOT BE DONE IN A FRAME (2026-12-30; docs/SCAN-PLAN.md 214): one piece at a time, the first at once
+   (after the frame is drawn), each next one a camera frame later, so that the frames between are not missed. Each is
+   timed under its name; the walk's end does what is left (finish). */
+const SOON = { list: [], timer: null }, SOON_MS = 34;
+function soonOne() {
+  const j = SOON.list.shift(); if (!j) return;
+  const a = performance.now();
+  try { j.fn(); } catch (e) { log(`${j.name}: ${e.message}`); }
+  st.wperf?.time(j.name, performance.now() - a);
+}
+function soonTurn() { SOON.timer = null; soonOne(); if (SOON.list.length) SOON.timer = setTimeout(soonTurn, SOON_MS); }
+function soon(name, fn) { SOON.list.push({ name, fn }); SOON.timer ??= setTimeout(soonTurn, 0); }
+function soonAll() { clearTimeout(SOON.timer); SOON.timer = null; while (SOON.list.length) soonOne(); }
 /** Is this walk a capture only (the box at the start)? A replay never is: it is the whole app run on a recording. */
 const capturing = () => !!st.captureOnly && !st.replayOf;
 function onFrame(f) {
@@ -1522,6 +1535,8 @@ function frameWork(f) {
   // (2026-11-07) the app keeps its last depth picture until a new one is taken; read twice, its points would count as
   // seen twice (the standing rule) when they were seen once: a picture already used is skipped
   const depthDue = f.depth && f.pose && f.tracking === 'normal' && f.t - st.depthAt > DEPTH_EVERY;
+  // when the twin's wider look is due as well (below), this frame's one read of the depth serves both (track.js gridKeeper)
+  if (depthDue && f.depth.whole && st.twin && Date.now() - (st.twinWideAt || 0) >= TWIN_WIDE_EVERY) f.depth.whole();
   const shot = depthDue && f.depth.shot ? f.depth.shot() : null; // read only when due: each read is a bridge call
   if (depthDue && (shot == null || shot !== st.depthShot)) {
     st.depthAt = f.t; st.depthShot = shot;
@@ -1699,13 +1714,22 @@ function frameWork(f) {
         const name = addKey(st.twin, now, odo, f.pose.position, f.pose.quaternion, g);
         g.blob.then((b) => b && sendTwin([{ name, type: 'image/jpeg', body: b }]), () => {});
         lap('twin: track, a picture');
-        const dep = keyDepth(f, name, g);
-        if (dep) sendTwin([dep]);
-        /* THE OTHER TWO GRIDS IN TURNS OF THEIR OWN (2026-11-25): the three together held the page 124 ms a picture
-           (worst 376) on the walk of 2026-11-24 21:48; each now waits for the frame to be drawn first. */
-        setTimeout(() => { try { const rdep = keyRaw(f, name, g); if (rdep) sendTwin(rdep.sem ? [rdep, rdep.sem] : [rdep]); } catch (e) { log(`twin raw depth: ${e.message}`); } }, 0);
-        setTimeout(() => { try { const sdep = keySmooth(f, name, g); if (sdep) sendTwin([sdep]); } catch (e) { log(`twin smooth depth: ${e.message}`); } }, 30);
-        lap('twin: a picture\'s three depth grids');
+        /* ONE READ FOR TWO OF THEM (2026-12-30; docs/SCAN-PLAN.md 214): .depth is .rdepth with the unsure cells left out,
+           and both were read across from the app by themselves. From the app both are made of the one read, below; a
+           browser's own depth, which has no such read, is kept here as before. */
+        if (!f.depth?.rawAll) { const dep = keyDepth(f, name, g); if (dep) sendTwin([dep]); }
+        /* THE GRIDS IN TURNS OF THEIR OWN (2026-11-25: the three together held the page 124 ms a picture, worst 376, on
+           the walk of 2026-11-24 21:48; 2026-12-30: one turn between two camera frames each, `soon` above). THE RAW READ
+           STAYS IN THE PICTURE'S FRAME, and so does the note of which frame it came from (keyFrame): read later, the
+           app may hold a depth of a camera frame the page was never given, which cannot be put into the picture's; and
+           noted later, the picture's key may already have been sent without it. */
+        const pic = { raw: f.depth?.rawAll ? f.depth.rawAll(KEY_DEPTH.nx, KEY_DEPTH.ny) : null };
+        if (pic.raw) keyFrame(pic.raw, g, name);
+        soon('after a picture: its smoothed depth read', () => { pic.smooth = f.depth?.smooth ? f.depth.smooth(KEY_DEPTH.nx, KEY_DEPTH.ny) : null; });
+        soon('after a picture: .depth made', () => { const dep = pic.raw ? keyDepth(f, name, g, pic.raw.cut()) : null; if (dep) sendTwin([dep]); });
+        soon('after a picture: .rdepth and .sem made', () => { const rdep = pic.raw ? keyRaw(f, name, g, pic.raw) : null; if (rdep) sendTwin(rdep.sem ? [rdep, rdep.sem] : [rdep]); });
+        soon('after a picture: .sdepth made', () => { const sdep = pic.smooth ? keySmooth(f, name, g, pic.smooth) : null; if (sdep) sendTwin([sdep]); });
+        lap('twin: a picture\'s depth grids, in its own frame');
       }
     }
     if (flushDue(st.twin, now)) sendTwin(flush(st.twin, now, liveOf(L, w, { recordOnly: !!st.recordOnly, heldOut: !!st.walk?.refHold, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: st.anchors ? anchorsKept(st.anchors) : null, prev: prevKept() })));
@@ -2289,6 +2313,7 @@ const keep = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.sli
 function finish() {
   // inside the Android app: make sure ARCore is stopped and the page is opaque again, however the walk ended (an exit
   // tapped while the app was still starting left the camera running under the summary: owner, 2026-11-07)
+  if (st.walk) soonAll();   // the last picture's grids, while the app still has them
   if (window.LawnARNative) { try { window.LawnARNative.stop(); } catch { /* gone */ } document.documentElement.classList.remove('native-ar'); }
   if (!st.walk) return;
   const w = st.walk, L = st.L;
@@ -3045,9 +3070,9 @@ function prevKept() {
 }
 
 /** The depth grid of a picture just taken: key-NNNN.depth (see KEY_DEPTH), or null when there is no depth. */
-function keyDepth(f, name, g) {
+function keyDepth(f, name, g, from = null) {
   try {
-    const D = f.depth?.dense ? f.depth.dense(KEY_DEPTH.nx, KEY_DEPTH.ny) : f.depth;
+    const D = from || (f.depth?.dense ? f.depth.dense(KEY_DEPTH.nx, KEY_DEPTH.ny) : f.depth);
     if (!D?.at || !f.pose) return null;
     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + nx * ny);
     a[0] = nx; a[1] = ny;
@@ -3070,9 +3095,9 @@ function keyDepth(f, name, g) {
  *  not be matched from photo to photo or placed in 3D. ARCore also keeps a SMOOTHED depth with no holes (what hides
  *  the drawing behind real things). It is less sure, so it is kept apart and never read as measurement: a study may
  *  use it to say which shape of one photo is which shape of the next. The app only (bridge 5). */
-function keySmooth(f, name, g) {
+function keySmooth(f, name, g, from = null) {
   try {
-    const D = f.depth?.smooth ? f.depth.smooth(KEY_DEPTH.nx, KEY_DEPTH.ny) : null;
+    const D = from || (f.depth?.smooth ? f.depth.smooth(KEY_DEPTH.nx, KEY_DEPTH.ny) : null);
     if (!D?.at || !f.pose) return null;
     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + nx * ny);
     a[0] = nx; a[1] = ny;
@@ -3098,12 +3123,21 @@ const FRAMES = frameRing(120);
 function inPicture(D, g, name, nx, ny, far) {
   try {
     if (!D?.at || !D.kind || D.t == null || !g?.view || !g?.proj) return null;   // the app's depth only (it says its frame's time)
-    const fr = FRAMES.at(D.t, 1);
-    const key = st.twin?.keys?.find((k) => k.name === name);
-    if (!fr) { if (key && key.re == null) key.re = 0; return null; }
-    const out = intoPicture(D, fr, { view: g.view, proj: g.proj }, nx, ny, { far });
-    if (out && key && key.re == null) { key.re = 1; if (g.t != null) key.dms = Math.round(fr.t - g.t); key.dturn = +turnBetween(fr.view, g.view).toFixed(2); }
-    return out;
+    const fr = keyFrame(D, g, name);
+    return fr ? intoPicture(D, fr, { view: g.view, proj: g.proj }, nx, ny, { far }) : null;
+  } catch { return null; }
+}
+/** The camera frame a depth came from, or null; and the picture's key told (re, dms, dturn), the first time only. */
+function keyFrame(D, g, name) {
+  try {
+    if (!D?.kind || D.t == null || !g?.view || !g?.proj) return null;
+    const fr = FRAMES.at(D.t, 1), key = st.twin?.keys?.find((k) => k.name === name);
+    const ok = fr && invert(g.view) && invert(g.proj);   // what intoPicture needs
+    if (key && key.re == null) {
+      key.re = ok ? 1 : 0;
+      if (ok) { if (g.t != null) key.dms = Math.round(fr.t - g.t); key.dturn = +turnBetween(fr.view, g.view).toFixed(2); }
+    }
+    return ok ? fr : null;
   } catch { return null; }
 }
 
@@ -3112,9 +3146,9 @@ function inPicture(D, g, name, nx, ny, far) {
  *  at the live confidence cut and to 30 m, and that left a distance under a fifth of its cells. This keeps every
  *  cell the camera gave, to 65 m, with how sure it was: Uint16 [nx, ny, nx*ny distances in mm (0 none), nx*ny
  *  confidences x 255]. A study chooses its cut afterwards. */
-function keyRaw(f, name, g) {
+function keyRaw(f, name, g, from = null) {
   try {
-    const D = f.depth?.rawAll ? f.depth.rawAll(KEY_DEPTH.nx, KEY_DEPTH.ny) : null;
+    const D = from || (f.depth?.rawAll ? f.depth.rawAll(KEY_DEPTH.nx, KEY_DEPTH.ny) : null);
     if (!D?.at || !f.pose) return null;
     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + 2 * nx * ny);
     a[0] = nx; a[1] = ny;

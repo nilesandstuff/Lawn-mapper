@@ -123,11 +123,14 @@ export function makeDrawer(gl) {
   /** Draw with this frame's matrices. Leaves the GL state as found. */
   /** occlusion: { w, h, data: Uint8Array w*h, rows from the screen's top, range (default OCC_RANGE) m per 255 } or null */
   const dotBufs = new WeakMap(), dotLive = [];
+  /* THE DEPTH MASK IS NOT ASKED FOR (2026-12-30; docs/SCAN-PLAN.md 214). Of the eleven settings read here so they can be
+     put back, the browser knows ten by itself; for DEPTH_WRITEMASK it asks the graphics process and WAITS until that has
+     done everything handed to it, on every frame. Nobody else changes it: it is put back to what it always is, true. */
   function draw({ view, proj, viewport, framebuffer = null, items = [], dots = [], statics = [], occlusion = null }) {
     if (!view || !proj || (!items.length && !dots.length && !statics.length)) return;
     const was = {
       prog: gl.getParameter(gl.CURRENT_PROGRAM), buf: gl.getParameter(gl.ARRAY_BUFFER_BINDING), fb: gl.getParameter(gl.FRAMEBUFFER_BINDING),
-      depth: gl.isEnabled(gl.DEPTH_TEST), blend: gl.isEnabled(gl.BLEND), cull: gl.isEnabled(gl.CULL_FACE), vp: gl.getParameter(gl.VIEWPORT), mask: gl.getParameter(gl.DEPTH_WRITEMASK),
+      depth: gl.isEnabled(gl.DEPTH_TEST), blend: gl.isEnabled(gl.BLEND), cull: gl.isEnabled(gl.CULL_FACE), vp: gl.getParameter(gl.VIEWPORT),
       unit: gl.getParameter(gl.ACTIVE_TEXTURE),
     };
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
@@ -222,7 +225,7 @@ export function makeDrawer(gl) {
     gl.activeTexture(was.unit);
     gl.useProgram(was.prog);
     gl.bindFramebuffer(gl.FRAMEBUFFER, was.fb);
-    gl.depthMask(was.mask);
+    gl.depthMask(true);
     if (!was.depth) gl.disable(gl.DEPTH_TEST);
     if (!was.blend) gl.disable(gl.BLEND);
     if (was.cull) gl.enable(gl.CULL_FACE);
