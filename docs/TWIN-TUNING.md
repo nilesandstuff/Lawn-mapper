@@ -4435,3 +4435,25 @@ A right part whose yard had changed (every bush elsewhere, all gone, 6 to 24 in 
 WHAT IT DOES NOT CATCH: TWO WRONG PARTS THAT LIE ALIKE bear each other out (65 to 77%, with one or two right walks beside them) and both stay, as today. And with the word secondlook (off) a part the photos tied and are not sure of is sd null as well, and would be asked: not to be put on together before that is settled.
 NOT DONE: a pin in such a part stays where the map has it (things-laid.mjs finds no place for it and leaves it be). The two labellers were not run on such a walk (they need their models).
 COST A WALK: work on our side alone, nothing on the phone: under a second on the made-up lot; 109 s here for eight made-up walks of 370,000 points on a lot of 130 by 90 m, three of seven loose parts going; not yet timed on a real one (the update gives it 20 minutes at the most, and goes on without it).
+
+### 6.95 WHILE WALKING, THE PHONE'S PLACE BY ITS LAST STRETCH, HELD BY THE WHOLE WALK (2026-12-30; the rule is written before it is built or run)
+#### (1) WHY
+The live fix (app.js, ref-worker.js, walkref.js shapeFix) lays ALL the walk so far on the earlier walks' shape as ONE stiff thing, and gives the phone that placing. A walk drifts and jumps as it goes, so one placing can suit most of what was seen and not the spot where the phone is now.
+HARD (nh2, nh1; 6.93): asked at each tenth of ten walks, over the last 30 m, today's way (the first of each pair of lines): with a corner 67 right, 10 in the wrong place or height, 5 no fix, 18 where the graph does not say; with none 69, 9, 4, 18. The wrong ones are those of four walks, the same with a corner as without. In place it stands 8 to 11 in off in the middle, 12 to 13 at 80 in 100.
+SPECULATION, for the run to say: that the wrong ones are drift within the walk. Not known: they may be the graph's own faults, or one yard's shape fitting twice.
+TRIED BEFORE, AND ANOTHER THING: only the last 197 or 98 ft matched with nothing to hold it was worse (SCAN-PLAN, November). Here the whole walk is matched first, as today, and holds it. The walk's end has done so since 2026-11-25 (refkeep.js placeOnShape, T0); the page has never.
+#### (2) THE STEP (word `laststretch`, off)
+After the whole walk's match is ok, the points seen in the last 60 m walked (twice WIN_M, placeOnShape's own stretch) are matched again, held to the whole walk's placing with placeOnShape's own numbers (turns a degree apart, no lead asked, its lower gates HELD_GATE and HELD_STAND_GATE, `stretch`). If that is ok it gives the phone's place; if not, today's stands. Two arms of how far it may move: a, 1.5 m and 2 degrees (placeOnShape's for T0); b, 3 m and 4 degrees. No other number is chosen.
+THE WHOLE WALK'S PLACING IS KEPT BESIDE IT: at the walk's end it is what holds every stretch (app.js, T0), and there the last stretch's must not take its place. The points already carry how far was walked when they were seen. The corner, the prior, the 200 ft, two alike in a row: as today.
+THE LIDAR IS NOT READ. No point of any walk is dropped or moved by this; it is where the phone is drawn and where a thing pinned at that moment goes.
+#### (3) THE RUN
+Each lot's walks as the graph has them (ln1; lv11), one at a time left out of the shape, at each TWENTIETH of the walk, B (held by the last corner) and C (no corner); the word at the last 30 m as in 6.93: right (within 3 ft and 18 in), wrong, no fix, not said. All with today's switches. Only the whole walk's own answer is worked out once and both arms start from it.
+#### (4) WHEN IT GOES LIVE
+The arm is chosen on the SECOND lot: more right of B and C together, then fewer wrong, then a. It is judged on both, and the first lot has not chosen it:
+1. On each lot, B and C each: no fewer right, no more wrong.
+2. A gain worth a change: over both lots, B and C together, 10 more right than today; OR on each lot, of the asks both have in place, 2 in or more nearer at 80 in 100 and no farther in the middle.
+3. The turn: of the asks both have in place, the phone's facing is no farther off than today by over half a degree at 80 in 100, on each lot (a short stretch says less of the turn than a long walk, and what is drawn 30 ft away goes by it).
+4. It does not shake: between two asks one after another (a twentieth apart) that are both right today, the place it gives one spot of the map moves no more, against what the graph has it move, than today by over 2 in at 80 in 100.
+5. Its time is a quarter of the whole match's or less (the same machine).
+Told, in no word: of the wrong ones, how far off the whole's placing was and whether a break of the tracking lies before them; how often the last stretch was refused; the same for the last 30 and 90 m; the two alike in a row, so what the page would show.
+If row 1 fails on either lot it stays off, whatever the rest says.
