@@ -1,0 +1,534 @@
+diff --git a/.github/workflows/scan-deploy.yml b/.github/workflows/scan-deploy.yml
+index 3fe12ad3..5a87ee4e 100644
+--- a/.github/workflows/scan-deploy.yml
++++ b/.github/workflows/scan-deploy.yml
+@@ -163,6 +163,8 @@ jobs:
+             || { echo "the browser's system packages did not install in three minutes: trying the browser alone"; tail -5 pw.log; timeout 180 npx playwright install chromium > pw.log 2>&1; } \
+             || { tail -15 pw.log; echo "no browser to check the page in"; exit 1; }
+           node scan/tools/page-check.mjs
++          # and a made-up walk through it (page-walk.mjs, 2026-12-30): what a walk alone runs throws nothing and keeps its pictures' depth
++          timeout 120 node scan/tools/page-walk.mjs --seconds 10
+           if npx wrangler deploy --config scan/wrangler.toml > scan-deploy.log 2>&1; then
+             tail -8 scan-deploy.log
+             d=$(sed -n 's/^pattern = "\(.*\)"$/\1/p' scan/wrangler.toml)
+diff --git a/docs/SCAN-PLAN.md b/docs/SCAN-PLAN.md
+index 8aca6a06..74873490 100644
+--- a/docs/SCAN-PLAN.md
++++ b/docs/SCAN-PLAN.md
+@@ -10801,3 +10801,33 @@ NOT KNOWN: whether each anchor stalls or only some do (nine long turns, 34 ancho
+   whether a pin or a mark that makes an anchor freezes the app the same way. What the freezes did to the points around
+   them. The next walk's list says whether they are gone: no turn of the loop over 250 ms is what to look for.
+ WHAT IS LEFT OF SLOW: the page still misses 22 of 100 camera frames (its own work, mostly drawing the AR shapes).
++
++## 214. The page's own frame work cut (2026-12-30)
++
++After 213 the page still missed 22 of 100 camera frames on walk 1798409126535 (its own work, not the app's). The owner,
++2026-12-07: "Don't forget the stutters and performance stuff".
++
++THE MEASURE: scan/tools/page-walk.mjs, a made-up walk through the built page in a browser, the app stood in for, the
++browser slowed down. Slowed ten times, the page as it was gives nearly what the phone gave: 23 and 22 of 100 frames missed
++(phone 22), 23 frames a second (22.8), the page's work 8 ms a frame in the middle and 36 to 41 at 95 in 100 (9 and 42).
++It has no lidar to draw, no roof corner, and not the app's own time in making a depth grid; so it compares one page with
++another and gives no phone's milliseconds. It also runs before every scan deploy now (10 s): a page that throws on a walk,
++or a picture without its depth, is not deployed.
++
++FOUND AND MENDED (HARD here, by that measure and in the code; NOT YET SEEN ON A PHONE):
++  - DRAWING ASKED THE GRAPHICS PROCESS A QUESTION EVERY FRAME AND WAITED. draw.js read eleven settings to put them back;
++    ten the browser knows by itself, for the eleventh (DEPTH_WRITEMASK) it waits until all drawing handed over is done: 0.7 ms with
++    next to nothing to draw, against 0.05 or less for each of the others. It is no longer asked. Drawing: 2,978 and 3,030 ms of
++    a 20 s walk, now 1,234 and 1,196.
++  - SIGHTING A ROOF CORNER READ AND PARSED THE WHOLE DEPTH GRID EVERY FRAME, though the app has a new picture five times
++    a second. The page keeps the last grid and asks with a one-cell read whether there is a newer one (track.js gridKeeper).
++    The colour's and the points' reads in one frame, and the twin's wider look once a second, are served by one read too.
++  - EACH KEPT PICTURE'S DEPTH: three reads, now two (.depth is .rdepth with the unsure cells left out), and five
++    small jobs a camera frame apart instead of two or three at once (app.js soon). The re-framing (keyframe.js) makes no
++    small lists any more: a third quicker.
++WHAT IS KEPT WITH A WALK IS THE SAME: the re-framing gives the same numbers to the last bit (60 made-up pictures against the
++  old code; a fingerprint in keyframe.test.js), and the cut made here is the app's own cut (track.test.js).
++RESULT: 23 and 22 of 100 frames missed before, 10 and 5 after; the longest gap 405 and 345 ms before, 95 and 113 after.
++NOT KNOWN: what it does on the phone: the next walk's list says (213's line "the page still missed": frames handed over
++  against not handed). The app's own time in writing a grid as text is still there; sending it as bytes would need an app release.
++COST PER WALK: less of the phone, nothing on the servers.
+diff --git a/scan/lib/draw.js b/scan/lib/draw.js
+index 9563422c..202af4b2 100644
+--- a/scan/lib/draw.js
++++ b/scan/lib/draw.js
+@@ -123,11 +123,14 @@ export function makeDrawer(gl) {
+   /** Draw with this frame's matrices. Leaves the GL state as found. */
+   /** occlusion: { w, h, data: Uint8Array w*h, rows from the screen's top, range (default OCC_RANGE) m per 255 } or null */
+   const dotBufs = new WeakMap(), dotLive = [];
++  /* THE DEPTH MASK IS NOT ASKED FOR (2026-12-30; docs/SCAN-PLAN.md 214). Of the eleven settings read here so they can be
++     put back, the browser knows ten by itself; for DEPTH_WRITEMASK it asks the graphics process and WAITS until that has
++     done everything handed to it, on every frame. Nobody else changes it: it is put back to what it always is, true. */
+   function draw({ view, proj, viewport, framebuffer = null, items = [], dots = [], statics = [], occlusion = null }) {
+     if (!view || !proj || (!items.length && !dots.length && !statics.length)) return;
+     const was = {
+       prog: gl.getParameter(gl.CURRENT_PROGRAM), buf: gl.getParameter(gl.ARRAY_BUFFER_BINDING), fb: gl.getParameter(gl.FRAMEBUFFER_BINDING),
+-      depth: gl.isEnabled(gl.DEPTH_TEST), blend: gl.isEnabled(gl.BLEND), cull: gl.isEnabled(gl.CULL_FACE), vp: gl.getParameter(gl.VIEWPORT), mask: gl.getParameter(gl.DEPTH_WRITEMASK),
++      depth: gl.isEnabled(gl.DEPTH_TEST), blend: gl.isEnabled(gl.BLEND), cull: gl.isEnabled(gl.CULL_FACE), vp: gl.getParameter(gl.VIEWPORT),
+       unit: gl.getParameter(gl.ACTIVE_TEXTURE),
+     };
+     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+@@ -222,7 +225,7 @@ export function makeDrawer(gl) {
+     gl.activeTexture(was.unit);
+     gl.useProgram(was.prog);
+     gl.bindFramebuffer(gl.FRAMEBUFFER, was.fb);
+-    gl.depthMask(was.mask);
++    gl.depthMask(true);
+     if (!was.depth) gl.disable(gl.DEPTH_TEST);
+     if (!was.blend) gl.disable(gl.BLEND);
+     if (was.cull) gl.enable(gl.CULL_FACE);
+diff --git a/scan/lib/keyframe.js b/scan/lib/keyframe.js
+index ec87a1bb..d08e1618 100644
+--- a/scan/lib/keyframe.js
++++ b/scan/lib/keyframe.js
+@@ -14,7 +14,6 @@
+  * takes the session's frame to the camera's.
+  */
+ 
+-const mul = (m, x, y, z, w) => [m[0] * x + m[4] * y + m[8] * z + m[12] * w, m[1] * x + m[5] * y + m[9] * z + m[13] * w, m[2] * x + m[6] * y + m[10] * z + m[14] * w, m[3] * x + m[7] * y + m[11] * z + m[15] * w];
+ 
+ /** The inverse of a 4 x 4 (column-major), or null. */
+ export function invert(m) {
+@@ -58,17 +57,34 @@ export function intoPicture(src, from, to, nx, ny, { far = 65, near = 0 } = {})
+   const label = src.label ? new Array(N).fill(null) : null, labelConf = src.labelConf ? new Float32Array(N) : null;
+   const iPt = invert(to.proj), iVt = invert(to.view), C = centreOf(to.view);
+   if (!iPt || !iVt) return null;
+-  const VP = (p) => { const c = mul(to.view, p.x, p.y, p.z, 1), q = mul(to.proj, c[0], c[1], c[2], c[3]); return q[3] > 1e-6 ? [(q[0] / q[3] + 1) / 2, (1 - q[1] / q[3]) / 2] : null; };
++  /* No small lists are made for each cell (2026-12-30; docs/SCAN-PLAN.md 214): four a cell, 9,216 cells and three grids a
++     picture were a large part of what this cost the phone. The sums and their order are what they were, so the
++     answers are the same to the last bit (scan/test/keyframe.test.js). A place is left in pu, pv. */
++  const V = Array.from(to.view), P = Array.from(to.proj), FV = Array.from(from.view), FP = Array.from(from.proj);
++  let pu = 0, pv = 0;
++  const VP = (p) => {
++    const { x, y, z } = p;
++    const c0 = V[0] * x + V[4] * y + V[8] * z + V[12] * 1, c1 = V[1] * x + V[5] * y + V[9] * z + V[13] * 1, c2 = V[2] * x + V[6] * y + V[10] * z + V[14] * 1, c3 = V[3] * x + V[7] * y + V[11] * z + V[15] * 1;
++    const q3 = P[3] * c0 + P[7] * c1 + P[11] * c2 + P[15] * c3;
++    if (!(q3 > 1e-6)) return false;
++    pu = ((P[0] * c0 + P[4] * c1 + P[8] * c2 + P[12] * c3) / q3 + 1) / 2;
++    pv = (1 - (P[1] * c0 + P[5] * c1 + P[9] * c2 + P[13] * c3) / q3) / 2;
++    return true;
++  };
+   // 1. THE DIRECTIONS (labels, and where to look for a point when none lands in a cell): each cell of the picture,
+   //    as a direction in the world, seen in the depth frame as though both cameras stood in one place
+   const back = new Int32Array(N).fill(-1), sx = new Float32Array(N), sy = new Float32Array(N);
+   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+     const u = (2 * (i + 0.5)) / nx - 1, v = 1 - (2 * (j + 0.5)) / ny;
+-    const a = mul(iPt, u, v, -1, 1), b = mul(iPt, u, v, 1, 1);
+-    const dc = [b[0] / b[3] - a[0] / a[3], b[1] / b[3] - a[1] / a[3], b[2] / b[3] - a[2] / a[3]];
+-    const dw = mul(iVt, dc[0], dc[1], dc[2], 0), cd = mul(from.view, dw[0], dw[1], dw[2], 0), q = mul(from.proj, cd[0], cd[1], cd[2], 0);
+-    if (!(q[3] > 1e-6)) continue;
+-    const x = (q[0] / q[3] + 1) / 2, y = (1 - q[1] / q[3]) / 2;
++    const a3 = iPt[3] * u + iPt[7] * v + iPt[11] * -1 + iPt[15] * 1, b3 = iPt[3] * u + iPt[7] * v + iPt[11] * 1 + iPt[15] * 1;
++    const d0 = (iPt[0] * u + iPt[4] * v + iPt[8] * 1 + iPt[12] * 1) / b3 - (iPt[0] * u + iPt[4] * v + iPt[8] * -1 + iPt[12] * 1) / a3;
++    const d1 = (iPt[1] * u + iPt[5] * v + iPt[9] * 1 + iPt[13] * 1) / b3 - (iPt[1] * u + iPt[5] * v + iPt[9] * -1 + iPt[13] * 1) / a3;
++    const d2 = (iPt[2] * u + iPt[6] * v + iPt[10] * 1 + iPt[14] * 1) / b3 - (iPt[2] * u + iPt[6] * v + iPt[10] * -1 + iPt[14] * 1) / a3;
++    const w0 = iVt[0] * d0 + iVt[4] * d1 + iVt[8] * d2 + iVt[12] * 0, w1 = iVt[1] * d0 + iVt[5] * d1 + iVt[9] * d2 + iVt[13] * 0, w2 = iVt[2] * d0 + iVt[6] * d1 + iVt[10] * d2 + iVt[14] * 0;
++    const e0 = FV[0] * w0 + FV[4] * w1 + FV[8] * w2 + FV[12] * 0, e1 = FV[1] * w0 + FV[5] * w1 + FV[9] * w2 + FV[13] * 0, e2 = FV[2] * w0 + FV[6] * w1 + FV[10] * w2 + FV[14] * 0;
++    const q3 = FP[3] * e0 + FP[7] * e1 + FP[11] * e2 + FP[15] * 0;
++    if (!(q3 > 1e-6)) continue;
++    const x = ((FP[0] * e0 + FP[4] * e1 + FP[8] * e2 + FP[12] * 0) / q3 + 1) / 2, y = (1 - (FP[1] * e0 + FP[5] * e1 + FP[9] * e2 + FP[13] * 0) / q3) / 2;
+     if (x < 0 || y < 0 || x >= 1 || y >= 1) continue;
+     const k = j * nx + i;
+     back[k] = 1; sx[k] = x; sy[k] = y;
+@@ -88,10 +104,10 @@ export function intoPicture(src, from, to, nx, ny, { far = 65, near = 0 } = {})
+   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+     const x = (i + 0.5) / nx, y = (j + 0.5) / ny, p = src.at(x, y);
+     if (!p) continue;
+-    const uv = VP(p), d = dOf(p);
+-    if (!uv || uv[0] < 0 || uv[1] < 0 || uv[0] >= 1 || uv[1] >= 1) { lost++; continue; }
++    const d = dOf(p);
++    if (!VP(p) || pu < 0 || pv < 0 || pu >= 1 || pv >= 1) { lost++; continue; }
+     if (!(d > near && d < far)) continue;
+-    put(Math.floor(uv[1] * ny) * nx + Math.floor(uv[0] * nx), d, x, y);
++    put(Math.floor(pv * ny) * nx + Math.floor(pu * nx), d, x, y);
+   }
+   // 3. THE GAPS a turn leaves between the cells points landed in: the point the cell's own direction looks at, kept
+   //    only if it is seen within a cell of there from the picture's camera (a near thing moves with the step too)
+@@ -99,10 +115,10 @@ export function intoPicture(src, from, to, nx, ny, { far = 65, near = 0 } = {})
+     if (dist[k] || back[k] < 0) continue;
+     const p = src.at(sx[k], sy[k]);
+     if (!p) continue;
+-    const uv = VP(p), d = dOf(p);
+-    if (!uv || !(d > near && d < far)) continue;
++    const d = dOf(p);
++    if (!VP(p) || !(d > near && d < far)) continue;
+     const i = k % nx, j = (k - i) / nx;
+-    if (Math.abs(uv[0] * nx - (i + 0.5)) <= 1 && Math.abs(uv[1] * ny - (j + 0.5)) <= 1) put(k, d, sx[k], sy[k]);
++    if (Math.abs(pu * nx - (i + 0.5)) <= 1 && Math.abs(pv * ny - (j + 0.5)) <= 1) put(k, d, sx[k], sy[k]);
+   }
+   let n = 0;
+   for (let k = 0; k < N; k++) if (dist[k]) n++;
+diff --git a/scan/lib/track.js b/scan/lib/track.js
+index 72a74382..27081e4c 100644
+--- a/scan/lib/track.js
++++ b/scan/lib/track.js
+@@ -474,13 +474,15 @@ export function occFromBridge(s, rangeM) {
+   } catch { return null; }
+ }
+ 
+-export function depthFromGrid(g, near = 0.4, far = 30) {
++/* cut (0..255): cells the camera was less sure of give no point, as the app itself leaves them out when it is asked with
++   that confidence; so one read with nothing left out serves for both (2026-12-30; docs/SCAN-PLAN.md 214). */
++export function depthFromGrid(g, near = 0.4, far = 30, cut = 0) {
+   if (!g) return null;
+   const cell = (x, y) => Math.min(g.ny - 1, Math.max(0, Math.floor(y * g.ny))) * g.nx + Math.min(g.nx - 1, Math.max(0, Math.floor(x * g.nx)));
+   return {
+     kind: g.kind,
+     t: g.t ?? null, // the snapshot's time: the same picture read twice is one sighting, not two
+-    at: (x, y) => { const k = cell(x, y), d = g.d[k], px = g.p[k * 3]; return px != null && d >= near && d <= far ? { x: px, y: g.p[k * 3 + 1], z: g.p[k * 3 + 2] } : null; },
++    at: (x, y) => { const k = cell(x, y), d = g.d[k], px = g.p[k * 3]; return px != null && d >= near && d <= far && !(cut && g.c && g.c[k] < cut) ? { x: px, y: g.p[k * 3 + 1], z: g.p[k * 3 + 2] } : null; },
+     m: (x, y) => g.d[cell(x, y)],
+     conf: (x, y) => (g.c ? g.c[cell(x, y)] / 255 : null),
+     // bridge 2: ARCore's semantic label at the cell (SEM_LABELS) and its confidence 0..1; null without semantics
+@@ -490,6 +492,28 @@ export function depthFromGrid(g, near = 0.4, far = 30) {
+   };
+ }
+ 
++/** The app's grid at one confidence cut, read again only when the app has a new depth picture. `read(cut)` -> the parsed
++ *  grid; `stamp()` -> what tells one depth picture from the next (its time and kind), from a one-cell read. While a roof
++ *  corner is being sighted the page looks at the crosshair's depth on EVERY frame, and each look read and parsed the
++ *  whole grid though the app has a new picture only five times a second (2026-12-30; docs/SCAN-PLAN.md 214). The page
++ *  keeps the last grid with its stamp; `get(true)` reads with nothing left out, so that the twin's wider look
++ *  (`all()`) needs no read of its own. */
++export function gridKeeper({ read, stamp, cut, far = 30 }) {
++  let kept = null; // { key, grid, whole, raw }
++  return {
++    get(whole = false) {
++      const key = stamp();
++      if (key != null && kept && kept.key === key && (kept.whole || !whole)) return kept.grid;
++      const raw = read(whole ? 0 : cut);
++      const grid = depthFromGrid(raw, 0.4, far, whole ? cut : 0);
++      kept = raw ? { key: `${raw.kind} ${raw.t}`, grid, whole, raw } : null;
++      return grid;
++    },
++    /** Every cell of the grid last read whole, the weak ones too; null when it was not read whole. */
++    all: () => (kept?.whole ? depthFromGrid(kept.raw, 0.4, far) : null),
++  };
++}
++
+ async function startNative({ canvas, onFrame, onEvent, nativeOptions = {}, nativeDepth = {}, record = null, playback = null }) {
+   const N = window.LawnARNative;
+   if (!N) throw new Error('not inside the app');
+@@ -501,6 +525,12 @@ async function startNative({ canvas, onFrame, onEvent, nativeOptions = {}, nativ
+   document.documentElement.classList.add('native-ar'); // the page goes see-through over the app's camera
+   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+   let live = true, label = null, started = false, semantics = false;
++  const cutOf = Math.round(dep.minConf * 255);
++  const keeper = gridKeeper({
++    cut: cutOf,
++    read: (cut) => { try { return JSON.parse(N.depthGrid(dep.nx, dep.ny, dep.kind, cut)); } catch { return null; } },
++    stamp: () => { try { const g = JSON.parse(N.depthGrid(1, 1, dep.kind, 255)); return g ? `${g.kind} ${g.t}` : null; } catch { return null; } },
++  });
+   // bridge 2: anchors by id, and where ARCore last put each (the frames carry them about once a second)
+   const anchorsOn = (nativeInfo()?.bridge ?? 0) >= 2 && typeof N.anchor === 'function';
+   const anchorPos = new Map();
+@@ -532,16 +562,19 @@ async function startNative({ canvas, onFrame, onEvent, nativeOptions = {}, nativ
+     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+     let grid;
+     const depth = fr.depth ? (() => {
+-      const get = () => (grid === undefined ? (grid = (() => { try { return depthFromGrid(JSON.parse(N.depthGrid(dep.nx, dep.ny, dep.kind, Math.round(dep.minConf * 255)))); } catch { return null; } })()) : grid);
++      const get = () => (grid === undefined ? (grid = keeper.get(false)) : grid);
+       return { at: (x, y) => get()?.at(x, y) ?? null, m: (x, y) => get()?.m(x, y) ?? NaN, conf: (x, y) => get()?.conf(x, y) ?? null, minConf: dep.minConf, shot: () => get()?.t ?? null,
++        // the next look at this frame's grid is to be with nothing left out, for all() as well (app.js, once a second)
++        whole: () => { if (grid === undefined) grid = keeper.get(true); },
+         // a finer grid than the page's own, asked for once (the depth kept with each picture: app.js keyDepth)
+         dense: (nx, ny) => { try { return depthFromGrid(JSON.parse(N.depthGrid(nx, ny, dep.kind, Math.round(dep.minConf * 255)))); } catch { return null; } },
+         // the RAW depth with nothing thrown away: every cell the camera gave, any confidence, to 65 m (app.js keyRaw)
+-        rawAll: (nx, ny) => { try { return depthFromGrid(JSON.parse(N.depthGrid(nx, ny, dep.kind, 0)), 0.4, 65); } catch { return null; } },
++        // cut(): the same read as dense() would give it, the unsure cells left out, to 30 m (one read serves both)
++        rawAll: (nx, ny) => { try { const g = JSON.parse(N.depthGrid(nx, ny, dep.kind, 0)), D = depthFromGrid(g, 0.4, 65); return D ? Object.assign(D, { cut: () => depthFromGrid(g, 0.4, 30, cutOf) }) : null; } catch { return null; } },
+         // ARCore's SMOOTHED depth (filled in everywhere, to 65 m), for the grid kept with each picture (app.js keySmooth)
+         smooth: bridge >= 5 ? (nx, ny) => { try { return depthFromGrid(JSON.parse(N.depthGrid(nx, ny, 'smooth', 0)), 0.4, 65); } catch { return null; } } : null,
+         // every cell the camera gave a depth for, the weak ones too, on the app's own grid (the twin's wider look: app.js)
+-        all: () => { try { const g = depthFromGrid(JSON.parse(N.depthGrid(dep.nx, dep.ny, dep.kind, 0))); return g ? { ...g, nx: dep.nx, ny: dep.ny } : null; } catch { return null; } },
++        all: () => { try { const g = (grid && keeper.all()) || depthFromGrid(JSON.parse(N.depthGrid(dep.nx, dep.ny, dep.kind, 0))); return g ? { ...g, nx: dep.nx, ny: dep.ny } : null; } catch { return null; } },
+         label: (x, y) => get()?.label?.(x, y) ?? null, labelConf: (x, y) => get()?.labelConf?.(x, y) ?? null, semDims: () => get()?.semDims ?? null,
+         // bridge 5: what hides the drawing, ARCore's smoothed depth picture at its own size, one byte a cell
+         occ: bridge >= 5 ? (rangeM) => occFromBridge(N.occGrid(0, 0, rangeM), rangeM) : null,
+diff --git a/scan/public/app.js b/scan/public/app.js
+index 91da772c..beb1408e 100644
+--- a/scan/public/app.js
++++ b/scan/public/app.js
+@@ -1426,6 +1426,19 @@ function nextTarget() {
+   return me ? refs.slice().sort((a, b) => Math.hypot(a.map[0] - me[0], a.map[1] - me[1]) - Math.hypot(b.map[0] - me[0], b.map[1] - me[1]))[0] || null : refs[0] || null;
+ }
+ 
++/* WORK THAT NEED NOT BE DONE IN A FRAME (2026-12-30; docs/SCAN-PLAN.md 214): one piece at a time, the first at once
++   (after the frame is drawn), each next one a camera frame later, so that the frames between are not missed. Each is
++   timed under its name; the walk's end does what is left (finish). */
++const SOON = { list: [], timer: null }, SOON_MS = 34;
++function soonOne() {
++  const j = SOON.list.shift(); if (!j) return;
++  const a = performance.now();
++  try { j.fn(); } catch (e) { log(`${j.name}: ${e.message}`); }
++  st.wperf?.time(j.name, performance.now() - a);
++}
++function soonTurn() { SOON.timer = null; soonOne(); if (SOON.list.length) SOON.timer = setTimeout(soonTurn, SOON_MS); }
++function soon(name, fn) { SOON.list.push({ name, fn }); SOON.timer ??= setTimeout(soonTurn, 0); }
++function soonAll() { clearTimeout(SOON.timer); SOON.timer = null; while (SOON.list.length) soonOne(); }
+ /** Is this walk a capture only (the box at the start)? A replay never is: it is the whole app run on a recording. */
+ const capturing = () => !!st.captureOnly && !st.replayOf;
+ function onFrame(f) {
+@@ -1522,6 +1535,8 @@ function frameWork(f) {
+   // (2026-11-07) the app keeps its last depth picture until a new one is taken; read twice, its points would count as
+   // seen twice (the standing rule) when they were seen once: a picture already used is skipped
+   const depthDue = f.depth && f.pose && f.tracking === 'normal' && f.t - st.depthAt > DEPTH_EVERY;
++  // when the twin's wider look is due as well (below), this frame's one read of the depth serves both (track.js gridKeeper)
++  if (depthDue && f.depth.whole && st.twin && Date.now() - (st.twinWideAt || 0) >= TWIN_WIDE_EVERY) f.depth.whole();
+   const shot = depthDue && f.depth.shot ? f.depth.shot() : null; // read only when due: each read is a bridge call
+   if (depthDue && (shot == null || shot !== st.depthShot)) {
+     st.depthAt = f.t; st.depthShot = shot;
+@@ -1699,13 +1714,20 @@ function frameWork(f) {
+         const name = addKey(st.twin, now, odo, f.pose.position, f.pose.quaternion, g);
+         g.blob.then((b) => b && sendTwin([{ name, type: 'image/jpeg', body: b }]), () => {});
+         lap('twin: track, a picture');
+-        const dep = keyDepth(f, name, g);
+-        if (dep) sendTwin([dep]);
+-        /* THE OTHER TWO GRIDS IN TURNS OF THEIR OWN (2026-11-25): the three together held the page 124 ms a picture
+-           (worst 376) on the walk of 2026-11-24 21:48; each now waits for the frame to be drawn first. */
+-        setTimeout(() => { try { const rdep = keyRaw(f, name, g); if (rdep) sendTwin(rdep.sem ? [rdep, rdep.sem] : [rdep]); } catch (e) { log(`twin raw depth: ${e.message}`); } }, 0);
+-        setTimeout(() => { try { const sdep = keySmooth(f, name, g); if (sdep) sendTwin([sdep]); } catch (e) { log(`twin smooth depth: ${e.message}`); } }, 30);
+-        lap('twin: a picture\'s three depth grids');
++        /* ONE READ FOR TWO OF THEM (2026-12-30; docs/SCAN-PLAN.md 214): .depth is .rdepth with the unsure cells left out,
++           and both were read across from the app by themselves. From the app both are made of the one read, below; a
++           browser's own depth, which has no such read, is kept here as before. */
++        if (!f.depth?.rawAll) { const dep = keyDepth(f, name, g); if (dep) sendTwin([dep]); }
++        /* THE GRIDS IN TURNS OF THEIR OWN (2026-11-25: the three together held the page 124 ms a picture, worst 376, on
++           the walk of 2026-11-24 21:48; 2026-12-30: one turn between two camera frames each, `soon` below). Both reads
++           come first, so that the depth kept is no later than it was; what is made of them can wait. */
++        const pic = {};
++        soon('after a picture: its raw depth read', () => { pic.raw = f.depth?.rawAll ? f.depth.rawAll(KEY_DEPTH.nx, KEY_DEPTH.ny) : null; });
++        soon('after a picture: its smoothed depth read', () => { pic.smooth = f.depth?.smooth ? f.depth.smooth(KEY_DEPTH.nx, KEY_DEPTH.ny) : null; });
++        soon('after a picture: .depth made', () => { const dep = pic.raw ? keyDepth(f, name, g, pic.raw.cut()) : null; if (dep) sendTwin([dep]); });
++        soon('after a picture: .rdepth and .sem made', () => { const rdep = pic.raw ? keyRaw(f, name, g, pic.raw) : null; if (rdep) sendTwin(rdep.sem ? [rdep, rdep.sem] : [rdep]); });
++        soon('after a picture: .sdepth made', () => { const sdep = pic.smooth ? keySmooth(f, name, g, pic.smooth) : null; if (sdep) sendTwin([sdep]); });
++        lap('twin: a picture\'s depth grids, in its own frame');
+       }
+     }
+     if (flushDue(st.twin, now)) sendTwin(flush(st.twin, now, liveOf(L, w, { recordOnly: !!st.recordOnly, heldOut: !!st.walk?.refHold, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: st.anchors ? anchorsKept(st.anchors) : null, prev: prevKept() })));
+@@ -2289,6 +2311,7 @@ const keep = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.sli
+ function finish() {
+   // inside the Android app: make sure ARCore is stopped and the page is opaque again, however the walk ended (an exit
+   // tapped while the app was still starting left the camera running under the summary: owner, 2026-11-07)
++  if (st.walk) soonAll();   // the last picture's grids, while the app still has them
+   if (window.LawnARNative) { try { window.LawnARNative.stop(); } catch { /* gone */ } document.documentElement.classList.remove('native-ar'); }
+   if (!st.walk) return;
+   const w = st.walk, L = st.L;
+@@ -3045,9 +3068,9 @@ function prevKept() {
+ }
+ 
+ /** The depth grid of a picture just taken: key-NNNN.depth (see KEY_DEPTH), or null when there is no depth. */
+-function keyDepth(f, name, g) {
++function keyDepth(f, name, g, from = null) {
+   try {
+-    const D = f.depth?.dense ? f.depth.dense(KEY_DEPTH.nx, KEY_DEPTH.ny) : f.depth;
++    const D = from || (f.depth?.dense ? f.depth.dense(KEY_DEPTH.nx, KEY_DEPTH.ny) : f.depth);
+     if (!D?.at || !f.pose) return null;
+     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + nx * ny);
+     a[0] = nx; a[1] = ny;
+@@ -3070,9 +3093,9 @@ function keyDepth(f, name, g) {
+  *  not be matched from photo to photo or placed in 3D. ARCore also keeps a SMOOTHED depth with no holes (what hides
+  *  the drawing behind real things). It is less sure, so it is kept apart and never read as measurement: a study may
+  *  use it to say which shape of one photo is which shape of the next. The app only (bridge 5). */
+-function keySmooth(f, name, g) {
++function keySmooth(f, name, g, from = null) {
+   try {
+-    const D = f.depth?.smooth ? f.depth.smooth(KEY_DEPTH.nx, KEY_DEPTH.ny) : null;
++    const D = from || (f.depth?.smooth ? f.depth.smooth(KEY_DEPTH.nx, KEY_DEPTH.ny) : null);
+     if (!D?.at || !f.pose) return null;
+     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + nx * ny);
+     a[0] = nx; a[1] = ny;
+@@ -3112,9 +3135,9 @@ function inPicture(D, g, name, nx, ny, far) {
+  *  at the live confidence cut and to 30 m, and that left a distance under a fifth of its cells. This keeps every
+  *  cell the camera gave, to 65 m, with how sure it was: Uint16 [nx, ny, nx*ny distances in mm (0 none), nx*ny
+  *  confidences x 255]. A study chooses its cut afterwards. */
+-function keyRaw(f, name, g) {
++function keyRaw(f, name, g, from = null) {
+   try {
+-    const D = f.depth?.rawAll ? f.depth.rawAll(KEY_DEPTH.nx, KEY_DEPTH.ny) : null;
++    const D = from || (f.depth?.rawAll ? f.depth.rawAll(KEY_DEPTH.nx, KEY_DEPTH.ny) : null);
+     if (!D?.at || !f.pose) return null;
+     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + 2 * nx * ny);
+     a[0] = nx; a[1] = ny;
+diff --git a/scan/test/keyframe.test.js b/scan/test/keyframe.test.js
+index 2613335e..ccf71433 100644
+--- a/scan/test/keyframe.test.js
++++ b/scan/test/keyframe.test.js
+@@ -1,5 +1,6 @@
+ // A picture's depth put into the picture's own frame (scan/lib/keyframe.js).
+ import assert from 'node:assert';
++import { createHash } from 'node:crypto';
+ import { intoPicture, invert, centreOf, turnBetween, frameRing } from '../lib/keyframe.js';
+ 
+ const persp = (fovy, aspect, n, f) => { const t = 1 / Math.tan(fovy / 2); return [t / aspect, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]; };
+@@ -66,4 +67,14 @@ function gridOf(view) {
+   assert.strictEqual(r.at(76.4).t, 76);
+   assert.strictEqual(r.at(90), null);
+ }
++// 7. MADE FASTER, NOT DIFFERENT (2026-12-30): a turned and moved picture of a scene of numbers, to the last bit what it was
++//    before the small lists were taken out of it
++{
++  const proj=[1.9,0,0,0, 0,1.07,0,0, 0.01,-0.02,-1.002,-1, 0,0,-0.2,0];
++  const cell=(x,y)=>[Math.floor(x*nx),Math.floor(y*ny)], q=(i,j,m)=>(i*31+j*17)%m;
++  const src={ at:(x,y)=>{const [i,j]=cell(x,y),z=1+q(i,j,9)*0.75;return q(i,j,5)===0?null:{x:((2*(i+0.5))/nx-1)/1.9*z,y:(1-(2*(j+0.5))/ny)/1.07*z,z:-z};}, conf:(x,y)=>q(...cell(x,y),256)/255, label:(x,y)=>['sky','tree','building'][q(...cell(x,y),3)], labelConf:(x,y)=>q(...cell(x,y),200)/255 };
++  const out=intoPicture(src,{view:[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],proj},{view:[0.96,0,0.28,0, 0,1,0,0, -0.28,0,0.96,0, 0.25,-0.125,0.5,1],proj},nx,ny,{far:65});
++  const h=createHash('sha256');for(const a of [out.dist,out.conf,out.labelConf])h.update(Buffer.from(a.buffer));h.update(out.label.map(l=>l??'-').join());
++  assert.deepEqual([out.n, out.lost, h.digest('hex').slice(0, 16)], [698, 981, 'da2831e47fd63a1f']);
++}
+ console.log('keyframe: ok');
+diff --git a/scan/test/track.test.js b/scan/test/track.test.js
+index 685113a6..4552b2b7 100644
+--- a/scan/test/track.test.js
++++ b/scan/test/track.test.js
+@@ -83,3 +83,26 @@ console.log('track (the app\'s picture, a pixel at a time): ok');
+   assert.deepEqual(g.rgb(0), [10, 11, 12]); assert.deepEqual(g.rgb(7), [20, 21, 22]); assert.deepEqual(g.rgb(7 * 8), [30, 31, 32]); assert.deepEqual(g.rgb(63), [40, 41, 42]);
+   assert.equal(g.pw, 2); assert.equal(g.w, 8); }
+ console.log('track (a small picture under a full one): ok');
++
++// THE DEPTH READ ONCE FOR EACH PICTURE THE APP HAS (2026-12-30; docs/SCAN-PLAN.md 214)
++{ const { depthFromGrid, gridKeeper } = await import('../lib/track.js');
++  const nx = 4, ny = 3, d = [1, 2, 0, 40, 5, 6, 7, 8, 9, 10, 11, 12], c = [10, 60, 200, 200, 51, 50, 255, 0, 90, 90, 90, 90];
++  let t = 1, reads = [];
++  // as Snapshots.kt gridJson: no point where there is no depth or the confidence is under the cut; depth and confidence always
++  const app = (cut) => { reads.push(cut); return { kind: 'raw', nx, ny, w: 9, h: 9, t, d, c, p: d.flatMap((z, k) => (z <= 0 || c[k] < cut ? [null, null, null] : [k, -k, -z])), l: d.map((_, k) => k), lc: c }; };
++  const same = (a, b, what) => { for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (const f of ['at', 'm', 'conf', 'label', 'labelConf']) assert.deepEqual(a[f]((i + 0.5) / nx, (j + 0.5) / ny), b[f]((i + 0.5) / nx, (j + 0.5) / ny), `${what}: ${f} ${i},${j}`); };
++  same(depthFromGrid(app(0), 0.4, 30, 51), depthFromGrid(app(51), 0.4, 30), 'a whole read cut here is the app\'s own cut');
++  const K = gridKeeper({ cut: 51, read: app, stamp: () => `raw ${t}` });
++  reads = [];
++  const a = K.get(); assert.equal(K.get(), a); assert.deepEqual(reads, [51], 'one read while the app has the same picture');
++  assert.equal(K.all(), null, 'the weak cells were left out: not to be had from it');
++  t = 2; const b = K.get(true); assert.deepEqual(reads, [51, 0]); same(b, depthFromGrid(app(51), 0.4, 30), 'read whole, the live grid is the same');
++  same(K.all(), depthFromGrid(app(0), 0.4, 30), 'and the whole of it is there too'); reads = [];
++  assert.equal(K.get(), b); assert.deepEqual(reads, []);
++  t = 3; K.get(); K.get(true); assert.deepEqual(reads, [51, 0], 'asked for whole after a cut read: read again');
++  // no picture yet, then one; and an app that cannot say which picture it has is read every time
++  let has = false; const L = gridKeeper({ cut: 51, read: (x) => (has ? app(x) : null), stamp: () => (has ? 'raw 3' : null) });
++  assert.equal(L.get(), null); has = true; assert.ok(L.get());
++  const M = gridKeeper({ cut: 51, read: app, stamp: () => null }); reads = []; M.get(); M.get(); assert.equal(reads.length, 2);
++  console.log('track (one read a depth picture): ok');
++}
+diff --git a/scan/tools/page-walk.mjs b/scan/tools/page-walk.mjs
+new file mode 100644
+index 00000000..d9368efb
+--- /dev/null
++++ b/scan/tools/page-walk.mjs
+@@ -0,0 +1,118 @@
++/**
++ * A MADE-UP WALK THROUGH THE BUILT PAGE, TIMED (core session, 2026-12-30; docs/SCAN-PLAN.md 214). The page's speed was
++ * only ever known from the owner's own walks: a change to its frame work was a guess until the next one. This stands in
++ * for the app (window.LawnARNative: frames thirty a second, depth pictures five a second, a camera picture every 0.7 s,
++ * as Bridge.kt and Snapshots.kt give them), walks for a while and ends the walk, with the browser slowed down. It says
++ * what the page's own stopwatch said (lib/perf.js), how many camera frames it missed, what it asked of the app, and
++ * that every kept picture has all its grids.
++ *
++ *   node scan/tools/page-walk.mjs [--seconds 20] [--slow 4]      (needs scan/build, made by scan/tools/prepare.mjs)
++ *
++ * WHAT IT CANNOT SAY: the app's own time in making a grid (the stand-in's strings are made beforehand; the calls and
++ * their size are counted), a phone's graphics, and what a real yard's lidar costs to draw (there is no map here).
++ * So: one build of the page against another, never a phone's milliseconds.
++ */
++import http from 'node:http';
++import { createRequire } from 'node:module';
++import { readFileSync, existsSync } from 'node:fs';
++import { join, extname, dirname } from 'node:path';
++import { fileURLToPath } from 'node:url';
++
++const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
++const B = arg('build', join(dirname(fileURLToPath(import.meta.url)), '..', 'build')), SECONDS = +arg('seconds', 20), SLOW = +arg('slow', 4);
++const T = { '.js': 'text/javascript', '.html': 'text/html', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
++
++/* the app, inside the page */
++function fakeApp() {
++  const calls = (window.__calls = {}), parts = (window.__parts = []);
++  const count = (n, s = '') => { const c = (calls[n] ||= { n: 0, kb: 0 }); c.n++; c.kb += s.length / 1000; return s; };
++  const r3 = (x) => Math.round(x * 1000) / 1000;
++  // one yard for every picture: ground 1.5 m under the camera, a wall 6 m ahead, holes and unsure cells here and there
++  const grid = (nx, ny, kind, min) => {
++    const p = [], d = [], c = [], l = [], lc = [];
++    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
++      const u = 2 * (i + 0.5) / nx - 1, v = 1 - 2 * (j + 0.5) / ny, vy = v / 1.07;
++      const z = vy < -0.25 ? 1.5 / -vy : 6, X = Math.floor(((i + 0.5) / nx) * 90), Y = Math.floor(((j + 0.5) / ny) * 160);
++      const hole = kind === 'raw' && (X * 7 + Y * 13) % 10 < 5, cf = kind === 'raw' ? (X * 31 + Y * 17) % 256 : 255;
++      d.push(hole ? 0 : r3(z)); c.push(cf); l.push(v > 0.4 ? 1 : vy < -0.25 ? 6 : 2); lc.push(220);
++      if (hole || cf < min) p.push(null, null, null); else p.push(r3((u / 1.9) * z), r3(vy * z), r3(-z));
++    }
++    return `{"kind":"${kind}","nx":${nx},"ny":${ny},"w":160,"h":90,"t":@T@,"holes":0,"p":${JSON.stringify(p)},"d":[${d}],"c":[${c}],"l":[${l}],"lc":[${lc}],"sw":256,"sh":455,"sscreen":true}`;
++  };
++  const made = new Map(), occ = `90,160,@T@,${btoa(String.fromCharCode(...new Uint8Array(90 * 160).fill(40)))}`;
++  const cv = document.createElement('canvas'); cv.width = 480; cv.height = 853; const jpeg = () => cv.toDataURL('image/jpeg', 0.8).split(',')[1];
++  const rgba = btoa(String.fromCharCode(...new Uint8Array(60 * 107 * 4).map((_, i) => (i % 4 === 1 ? 140 : 90))));
++  const view = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], proj = [1.9, 0, 0, 0, 0, 1.07, 0, 0, 0, 0, -1.002, -1, 0, 0, -0.2, 0];
++  let t0 = 0, depthT = 0, picT = 0, run = false, jp = null, picP = [0, 0, 0];
++  const at = (t) => [Math.sin(t / 1100), 0, 0];   // to and fro before the wall, 0.9 m a second at the most: the yard stays in view
++  window.__miss = { camera: 0, handed: 0 };
++  const answer = {
++    info: () => JSON.stringify({ app: 'stand-in', code: 0, bridge: 15, geoKey: false, arcore: 'SUPPORTED_INSTALLED', device: 'none', android: 36 }),
++    start: () => { jp ||= jpeg(); run = true; t0 = performance.now(); setTimeout(() => window.LawnARNative_onEvent({ type: 'started', depth: true, semantics: true, image: '640x480', camera: '0', modes: [] }), 50); return 'ok'; },
++    stop: () => { if (run) { run = false; setTimeout(() => window.LawnARNative_onEvent({ type: 'end' }), 0); } return 'ok'; },
++    setCross: () => {},
++    depthGrid: (nx, ny, kind, min) => { const k = `${nx},${ny},${kind},${min}`; if (!made.has(k)) { const a = performance.now(); made.set(k, grid(nx, ny, kind, min)); window.__made = (window.__made || 0) + performance.now() - a; } return count(`depthGrid ${nx}x${ny} ${kind}`, made.get(k).replace('@T@', depthT)); },
++    occGrid: () => count('occGrid', occ.replace('@T@', depthT)),
++    grab: () => count('grab', `{"w":480,"h":853,"t":${picT},"rw":60,"rh":107,"view":${JSON.stringify([...view.slice(0, 12), -picP[0], 0, 0, 1])},"proj":${JSON.stringify(proj)},"rgba":"${rgba}","jpeg":"${jp}"}`),
++    // the parts of the walk, as the app would take them to send (bridge 8)
++    part: (...a) => { parts.push(String(a[1] ?? a[0])); return 'ok'; },
++    anchor: () => -1, dropAnchor: () => {}, restartDepth: () => -1, record: () => {}, pendingRecordings: () => '[]', localRecordings: () => '[]', keepRecordings: () => true, partsPending: () => {},
++  };
++  window.LawnARNative = new Proxy(answer, { get: (o, k) => (k in o ? o[k] : undefined) });
++  // the camera's clock, in a thread of its own: a frame that comes while the page is still busy with one is missed
++  const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(Date.now()), 1000 / 30)'])));
++  let doneAt = 0;
++  w.onmessage = (e) => {
++    if (!run || !window.LawnARNative_onFrame) return;
++    window.__miss.camera++;
++    if (e.data < doneAt) return;   // it came while the page was busy
++    const t = Math.round(performance.now() - t0), p = at(t);
++    if (t - depthT >= 200) depthT = t;
++    if (t - picT >= 700) { picT = t; picP = p; }
++    window.__miss.handed++;
++    window.LawnARNative_onFrame({ t, tracking: 'normal', pose: { p, q: [0, 0, 0, 1] }, view: [...view.slice(0, 12), -p[0], 0, 0, 1], proj, depth: true, hit: { p: [p[0], -1.5, -3], type: 'DEPTH', d: 3.3 } });
++    doneAt = Date.now();
++  };
++}
++
++const srv = http.createServer((q, s) => {
++  const u = new URL(q.url, 'http://x');
++  if (u.pathname.startsWith('/api/')) {
++    const m = u.searchParams.get('part') || u.searchParams.get('name'); let n = 0;
++    q.on('data', (c) => { n += c.length; }); q.on('end', () => { if (q.method !== 'GET' && m) SENT.push([m, n]); s.setHeader('Content-Type', 'application/json'); s.statusCode = q.method === 'GET' ? 404 : 200; s.end('{"ok":true}'); });
++    return;
++  }
++  const f = join(B, u.pathname === '/' ? 'index.html' : u.pathname);
++  if (!f.startsWith(B) || !existsSync(f)) { s.statusCode = 404; return s.end(); }
++  s.setHeader('Content-Type', T[extname(f)] || 'application/octet-stream'); s.end(readFileSync(f));
++});
++const SENT = [];
++
++const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)('playwright'));
++await new Promise((ok) => srv.listen(0, ok));
++const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
++const faults = [];
++try {
++  const pg = await br.newPage({ viewport: { width: 412, height: 780 } });
++  pg.on('pageerror', (e) => faults.push(e.message));
++  await pg.addInitScript(fakeApp);
++  await pg.goto(`http://localhost:${srv.address().port}/`); await pg.waitForTimeout(1500);
++  await pg.evaluate(() => { const b = [...document.querySelectorAll('#start button')].find((x) => /^Start AR/.test(x.textContent)); if (!b) throw new Error('no Start button'); b.click(); });
++  await pg.waitForTimeout(1500);
++  const cdp = await pg.context().newCDPSession(pg);
++  await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
++  await pg.waitForTimeout(SECONDS * 1000);
++  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
++  await pg.evaluate(() => window.LawnARNative.stop()); await pg.waitForTimeout(2500);
++  const out = await pg.evaluate(() => ({ calls: window.__calls, miss: window.__miss, parts: window.__parts, copy: (() => { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); try { const v = JSON.parse(localStorage.getItem(k)); const w = Array.isArray(v) ? v.find((x) => x?.perf) : v?.perf ? v : null; if (w) return w.perf; } catch { /* another kind */ } } return null; })() }));
++  const names = [...SENT.map(([n]) => n), ...out.parts].filter((n) => /key-/.test(n)), of = (e) => names.filter((n) => n.includes(e)).length;
++  console.log(`camera frames ${out.miss.camera}, handed to the page ${out.miss.handed}: missed ${(100 * (1 - out.miss.handed / out.miss.camera)).toFixed(0)} in 100`);
++  console.log('asked of the app:', Object.entries(out.calls).map(([k, c]) => `${k} x${c.n} ${Math.round(c.kb)} KB`).join('; '));
++  console.log(`kept with the walk: pictures ${of('.jpg')}, .depth ${of('.depth')}, .rdepth ${of('.rdepth')}, .sdepth ${of('.sdepth')}, .sem ${of('.sem')}`);
++  console.log('the stopwatch:', JSON.stringify(out.copy));
++  const n = of('.jpg');
++  if (n < 5) faults.push(`only ${n} pictures were kept`);
++  for (const e of ['.depth', '.rdepth', '.sdepth', '.sem']) if (Math.abs(of(e) - n) > 1) faults.push(`${of(e)} ${e} for ${n} pictures`);
++} finally { await br.close(); srv.close(); }
++if (faults.length) { console.log('FAULTS:', faults.join(' | ')); process.exit(1); }
++console.log('page walk: ok');

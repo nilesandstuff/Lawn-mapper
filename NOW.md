@@ -179,3 +179,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 6.96 pushed OFF; run696.sh = su2, su1, sux. Judge by 6.96 (4)+(5). If GO: LAST_STRETCH, LAST_SURE, LAST_M together
 - 6.96 PASSED and LIVE in code; scan deploy next
 - 6.96 LIVE: scan deploy 52722677817 success (96b76fc8), 2026-12-30 ~5 am ET. Ask it again on the next walks laid. NEXT: the wrong ones left (first lot 13: 1795807198787, 1795898565063), or the owner's list (lots with no lidar; page's stutters)
+- 2026-12-30 ~12:30 UTC: page speed (SCAN-PLAN 214) built in wt6, UNCOMMITTED until npm test (perf/npm.txt) and one reviewer are done; then push + scan deploy + tell owner. Bench: scan/tools/page-walk.mjs (needs CUSTOM_DOMAIN=lawn.example.com node scan/tools/prepare.mjs)
