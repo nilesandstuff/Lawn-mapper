@@ -543,6 +543,18 @@ lump into the twelve map kinds (scan/tools/ground_labels.py YARD_TO): gravel goe
 ground; concrete, blacktop and pavers into one paved; evergreen into tree; shrub into low plants (the owner puts it
 with trees); fence into other. docs/SCAN-PLAN.md 151 has the table. A change to a map's kinds starts from this list.
 
+## Small gains are kept in a list, not thrown away: docs/SMALL-GAINS.md (owner, 2026-12-30)
+
+"I've noticed a lot of things that you mentioned made some type of gain, but you switched off or discarded completely
+because it didn't meet a certain bar. I'd suggest writing those things down specifically in their own section somewhere
+so you can pick them back up if needed... Small gains could be useful, never know, and maybe those small gains could
+cover edge cases that are yet undiscovered."
+
+So: whatever is put away and gained anything gets a row in docs/SMALL-GAINS.md THE SAME DAY (what it gained and on
+what, why it was put away, where its switch and code are, when to try it again); its switch and code are kept when that
+costs nothing; the list is read BEFORE a new idea in the same field is designed, and again when a new walk, lot or
+season arrives. A row that goes live, or is shown to be nothing, is moved, not left standing.
+
 ## One way to read lidar (owner, 2026-11-03)
 
 "I want as much cohesiveness between the different ways to read lidar as
