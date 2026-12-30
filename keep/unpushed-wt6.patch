@@ -241,10 +241,10 @@ index 00000000..d5157ac4
 +    s = np.array([[-.05, .05, 0., 1.], [.1, .04, 0., 1.]]); b = B([TV.Spell([dict(c=np.array([x, 0., 5.]), m=.02 * x, span=(-.3, .3), s=s, t=float(x), spell=0) for x in range(4)], 0)]); b.ask(np.array([0., 12.]), .4, [0]); b.seek()
 diff --git a/scan/tools/trunk_find.py b/scan/tools/trunk_find.py
 new file mode 100644
-index 00000000..d7a0aaad
+index 00000000..ebf48601
 --- /dev/null
 +++ b/scan/tools/trunk_find.py
-@@ -0,0 +1,483 @@
+@@ -0,0 +1,484 @@
 +"""
 +UPRIGHTS BY A TAUGHT OUTLINE (core session, 2026-12-30; docs/TWIN-TUNING.md 6.98, whose rule is frozen: no number of it is a word here). BENCH ONLY: the net grew from NVIDIA's weights, whose terms are research only, and no live step reads anything of this.
 +
@@ -273,6 +273,7 @@ index 00000000..d7a0aaad
 +import os
 +import sys
 +import time
++import zipfile
 +
 +for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS"):
 +    os.environ.setdefault(_v, "1")
@@ -343,7 +344,7 @@ index 00000000..d7a0aaad
 +    if os.path.exists(path):
 +        try:
 +            z = np.load(path); have = {nm: (s, g, w) for nm, s, g, w in zip(z["names"].tolist(), z["shas"].tolist(), z["grid"], z["win"])} if str(z["key"]) == paint_key() else {}
-+        except (OSError, ValueError, KeyError):
++        except (OSError, ValueError, KeyError, zipfile.BadZipFile):
 +            have = {}
 +    todo = [f for f in files if shas[f] and have.get(os.path.basename(f), ("",))[0] != shas[f]]; new = 0
 +    if todo and weights:
