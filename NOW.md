@@ -193,3 +193,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 21:35 UTC: gate two GO ON (ol2a). run698.sh = ol1a (first lot paint), ol2 (finder second lot); then ol1 (first lot, words graph=ly5 lot=first outline=yes gate=ol2), then outline=both runs=ol2,ol1. Snow rule (SCAN-PLAN 217) built in wt10, UNSAID=null, npm test running -> $S/snow/npm.txt, then push (no scan deploy needed)
 - snow rule pushed (217).
 - ~22:35 UTC: ol2 judged: 14 finds, 11 places, shown 55%, moved 19%, passed over 0 (alone BETWEEN: 2.9x, needs 3x). run698b.sh = ol1 then olb (both). Then: GO -> ask owner for photo-crop batch yes (up to 50 places x2 crops, 6.98 (5)); else write up + SMALL-GAINS rows (T section)
+- 22:20 UTC: 6.98 word BETWEEN (olb), written (12). Next: workflow trunk-finds-against-twin (what stands at the 14 finds by the twin; one cure for an unread walk)
