@@ -1,12 +1,12 @@
 diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
-index a4fdf6e7..be81ac5b 100644
+index a4fdf6e7..1bdcd2ed 100644
 --- a/.github/workflows/scan-tune.yml
 +++ b/.github/workflows/scan-tune.yml
 @@ -45,6 +45,8 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
  #   eaves    how much roof edge stands against the sky in the walks' photos, a count (eaves.py): words made=<map> graph=<run>, clean=<run> tie=<run> evidence=<score run> on a lot with a twin; kept as eaves-<run>.json
  #   edges    a building's roof edge found from the walls the walks hold, whatever stands behind it (edges.py; the frozen rule docs/TWIN-TUNING.md 6.82): the words of eaves, true-only=yes (step A: no edge is looked for), stands=<walk>, lens=, lot=first (else clean= and evidence= are wanted), look=yes (where the edges are lost, and what was found drawn on each walk's photos: that walk's private part edgelook-lines.json); kept as edges-<run>.json
  #   trunks   does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py; the frozen rule docs/TWIN-TUNING.md 6.83): words graph=<run> clean=<run> tie=<run> taps=<the walk whose trunks the owner tapped>; kept as trunkprobe-<run>.json. blind=yes, without taps=: 6.83's step 2, trunks looked for with nobody saying where and each find asked of the other walks (trunk_blind.py); kept as trunkblind-<run>.json, and drawn on each walk's photos: that walk's private part edgelook-trunks.json. blind=yes why=yes, and then taps= may stand beside it: after the word, unchanged, at which step of that look each known upright is lost (trunk_why.py); kept as trunkwhy-<run>.json. stripes=yes, a look of its own (trunk_stripes.py; the frozen rule docs/TWIN-TUNING.md 6.86): trunks by the photos' own upright stripes, no depth wanted, each find asked of a walk left out: words graph=<run> clean=<run> tie=<run>, or lot=first on the lot with no twin, taps=<walk> beside; kept as trunkstripes-<run>.json, and drawn as blind=yes draws
-+#            outline=yes, another look of its own (trunk_find.py; the frozen rule docs/TWIN-TUNING.md 6.98): uprights by what a taught net outlines in the photos, one lot a run: words graph=<run> clean=<run> tie=<run>, or lot=first [gate=<the other lot's kept run>], taps=<walk> beside; upto=gate: painted and gate two asked, no finder; kept, private, as trunkoutline-<run>.json
++#            outline=yes, another look of its own (trunk_find.py; the frozen rule docs/TWIN-TUNING.md 6.98): uprights by what a taught net outlines in the photos, one lot a run: words graph=<run> clean=<run> tie=<run> taps=<walk>, or lot=first gate=<the other lot's kept run> (with that lot's walks and pack); upto=gate: painted and gate two asked, no finder; kept, private, as trunkoutline-<run>.json
 +#               and paint-<walk>.npz, drawn as blind=yes draws. The net is had by trunk_weights.py, from the private bucket once it was had: RESEARCH ONLY by its makers' terms, BENCH ONLY, handed on to no artifact and no site. outline=both runs=<a>,<b>: the one word of both lots' kept runs (seconds); kept as trunkoutline-both-<run>.json
  #   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks. carry=yes with the same words: WHOLE roof edges (eave_carry.py; the frozen rule 6.85), those lines carried on by where the building's name ends in photos with no distance there, and edges over held walls by names alone; kept as eave-carry-<run>.json, drawn as edgelook-carry.json; an hour or two; carry=yes draw=<run>: only its drawing. carry=yes why=<run> with that run's own words: two questions of it (eave_why.py; 6.85 (14)): what the carried feet far from the lidar's edge are, where the edge of the rest of the held wall is lost, and the height between walks; judges nothing; kept as eave-why-<run>.json. carry=yes missed=<run> with that run's own words: the edges it missed (eave_missed.py; the frozen rule 6.88): an edge that one walk shows by the building's name and its own depth bears out, a carried edge stopped at a corner, how far off a carried foot may lie; no word when that run does not come out again; kept as eave-missed-<run>.json, drawn as edgelook-missed.json; carry=yes missed=yes draw=<run>: only its drawing; carry=yes together=<run>+<run>+<run>: the one word of three such runs. carry=yes missed=<run> show=<1 to 40> with that run's own words: the photos of the feet still missed, drawn to be looked at (eave_show.py), kept as eave-show-<run>.tar, private, and nothing else; carry=yes locked=<run>+<run>+<run>: three of those, 40 photos at most, in one file locked with scan/tools/look-cert.pem, handed on as the artifact `batch` for a day (the owner's yes to one batch, 2026-12-28)
  #               (carry=yes with replays=<replay>:<capture>[+..] with=<the six walks' kept run> placed=<the run that put the replays on the map> and that run's own words: what two more walks add (eave_replays.py, docs/TWIN-TUNING.md 6.92 (5)); wrong=<none | 11+14>: which of the eye's stretches 11, 12, 14 and 15 are WRONG WALL; kept as eave-replays-<run>.json, nothing drawn)
@@ -31,23 +31,35 @@ index a4fdf6e7..be81ac5b 100644
            pip install --quiet --no-deps --require-hashes -r match-kornia.txt
        - name: Where the video's own solve put the captures' frames
          if: ${{ inputs.task == 'replays' && contains(inputs.words, 'step=cameras') }}
+diff --git a/docs/LIDAR-GATES.md b/docs/LIDAR-GATES.md
+index e4cf4ccb..eeeac711 100644
+--- a/docs/LIDAR-GATES.md
++++ b/docs/LIDAR-GATES.md
+@@ -135,6 +135,7 @@ Letters in the first column are the readers' own (S surfaces, P plants and groun
+ - walls_why.py (2026-12-29, the bench only; docs/TWIN-TUNING.md 6.90), which way of surfaces.py made the false solid past the twin's walls, and where the walks' own depth has the wall's face. A PRINT: it moves, names and drops nothing. It reads the lidar's roof outline and shape to say how much of the false solid lies past it or came of it, and the lidar's ground for one zero of the heights and where no walk saw any. Were the lidar ten years old and wrong here, this would throw away nothing. OF A MEND BY IT, IF ONE IS EVER WRITTEN: "a face over 2.5 ft behind the drawing's end is not believed" can let an old outline silence good depth of the walks (the drawing follows the lidar's shape where the walks saw no wall). It would drop nothing: the wall stays as drawn. The print counts these feet apart and tells the rows with them in.
+ - eave_carry.py `live`, plants.roofEdges (2026-12-28, LIVE the same day: EDGES_ON in scan-after-walk.yml; docs/TWIN-TUNING.md 6.87): reads the lidar's ground for one zero of the heights, and nothing else of it. Its roof edge is told beside, in no rule. Drawn beside the lidar's outline; neither is moved. Were the lidar ten years old and wrong there, this would throw away nothing. (On a map with no lidar at all the step is not run, for want of that one zero, and the edges the map had stay.)
+ - trunk_stripes.py with trunk_vote.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.86), trunks by the photos' own upright stripes, reads no lidar. The clean twin's uprights and the owner's taps are asked beside, and find, drop, move and name nothing (that few finds may close the question only where 6 of them could be seen is their one say in the rule). A find named part of a building, a fence or a deck, or one along the walk's own line, is told apart, not dropped. Were the lidar ten years old and wrong there, this would throw away nothing.
++- trunk_find.py with trunk_cross.py (2026-12-30, the bench only; docs/TWIN-TUNING.md 6.98), uprights by what a taught net outlines in the photos, reads no lidar. The clean twin's uprights and the owner's taps only ask whether the net sees what is known to stand (gate two: both sets failing closes the question for this net), and find, drop, move and name nothing. A find named part of a building, a fence or a deck is told apart, never dropped. Were the lidar ten years old and wrong there, this would throw away nothing.
+ - The solve standing down under 15% (tune_thin.py 322): asks whether the photos are of this lot.
+ - closingOf (a walk that did not come back to itself): the walk against itself.
+ - F1 as told ("walls and decks skipped"): true, but inside a lidar roof the column is solid already; the loss is the height over it (row 4).
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index 0bb30494..b290c146 100755
+index 0bb30494..846517fd 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -42,6 +42,11 @@
  #   tune-measure.sh trunks graph=<run> stripes=yes [clean=<run> [tie=<run>] | lot=first] [taps=<walk>] [selftest=no]    TRUNKS BY THE PHOTOS ALONE (trunk_stripes.py, 2026-12-28; the rule, frozen: docs/TWIN-TUNING.md 6.86; no number of it is a word): a trunk is an upright stripe, its bearings from
  #                         many photos meet at one spot, and each find is asked of a walk that had no part in finding it. No depth is needed. clean= (or taps=) lets it say whether the KNOWN uprights are shown at all, in no rule; lot=first is for the lot with no twin. Kept as trunkstripes-<run>.json, and the finds drawn on each walk's own photos as
  #                         twins/<walk>/edgelook-trunks.json (both private; it takes the place of a drawing by blind=yes). Its self-test runs first, on made-up woods, some 30 minutes of one core; selftest=no leaves it out, and is not to be used to get past a condition of 6.86 (6) that does not hold
-+#   tune-measure.sh trunks graph=<run> outline=yes [clean=<run> [tie=<run>] | lot=first [gate=<the other lot's kept run>]] [taps=<walk>] [upto=gate] [selftest=no]    UPRIGHTS BY A TAUGHT OUTLINE (trunk_find.py, 2026-12-30; the rule, frozen: docs/TWIN-TUNING.md 6.98; no number of it is a word). ONE LOT a run: what
++#   tune-measure.sh trunks graph=<run> outline=yes [clean=<run> [tie=<run>] taps=<walk> | lot=first gate=<the other lot's kept run>] [upto=gate] [selftest=no]    UPRIGHTS BY A TAUGHT OUTLINE (trunk_find.py, 2026-12-30; the rule, frozen: docs/TWIN-TUNING.md 6.98; no number of it is a word). ONE LOT a run: what
 +#                         a taught net paints as a stem in each photo gives a few outlines, their bearings from many photos meet at one spot, and each find is asked of a walk that had no part in finding it. Gate two comes first (are the KNOWN uprights shown: the owner's taps, the twin's), and its STOP ends the run; upto=gate: paint and gate alone, no
-+#                         finder; gate=: the lot with no known uprights is told what that run's gate said (a run of other code: VOID). Kept, all private: trunkoutline-<run>.json, each walk's paint-<walk>.npz (painted once: the next run takes it from there), the finds drawn as twins/<walk>/edgelook-trunks.json (in the place of a drawing by blind= or stripes=).
++#                         finder; clean= and taps= go together, for the gate can only stop when both fail; gate=: the lot with no known uprights is told what that run's gate said (a run of other code: VOID), and without it upto=gate is wanted. Kept, all private: trunkoutline-<run>.json, each walk's paint-<walk>.npz (painted once: the next run takes it from there), the finds drawn as twins/<walk>/edgelook-trunks.json (in the place of a drawing by blind= or stripes=).
 +#                         THE NET (trunk_weights.py) is NVIDIA's to the root, research only: BENCH ONLY, it never leaves this machine but for the private bucket. Its self-test runs first, made-up woods, some 30 minutes of one core (four here); selftest=no leaves it out, and is not to be used to get past a condition of 6.98 (6) that does not hold
 +#   tune-measure.sh trunks outline=both runs=<a>,<b>    the one word of 6.98 (5), of both lots' kept runs together (seconds; the two of one code, or VOID). Kept as trunkoutline-both-<run>.json. It never says what a find IS: that is for the eye, and the owner is asked first
  #   tune-measure.sh undersides made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>] [selftest=no]    A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW: where an eave's underside, gutter or fascia ends in the depth picture, joined over a walk's photos into lines (eave_edges.py; the rule, frozen: docs/TWIN-TUNING.md
  #                         6.84; no number of it is a word). It looks for edges first and has no gate. A walk's depth is its mend-<walk>.tar (or a new app's own grids); a walk without is VOID and named. The second lot wants clean=; lot=first has the first lot's bars for the place and no twin. stands=: the word is that walk's alone, where the reference put it, and the
  #                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 3 minutes; selftest=no leaves it out.
-@@ -682,28 +687,45 @@ if [ "$WHAT" = edges ]; then   # a building's roof edge found from the walls the
+@@ -682,28 +687,50 @@ if [ "$WHAT" = edges ]; then   # a building's roof edge found from the walls the
    if [ -n "$LOOK" ]; then for N in ${WALKS//,/ }; do F="edgelook/$N/edgelook-lines.json"; if [ -f "$F" ]; then node scan/tools/twin-r2.mjs put "$N" "$F" | sed "s/^/  walk $N: /" || C=1; else echo "  walk $N: nothing drawn, so nothing kept (the reason is told above)"; fi; done; fi; exit "$C"
  fi
  if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py): a bench step, and no map reads it
@@ -72,14 +84,19 @@ index 0bb30494..b290c146 100755
 +    else [ -n "$CLEAN" ] || { echo "$LOOK wants clean=<run> [tie=<run>], or lot=first"; exit 1; }; fi
 +  else [ -z "$LOT" ] || { echo "lot=first is a word of stripes=yes and of outline=yes"; exit 1; }; fi
 +  if [ -n "$OUTLINE" ]; then      # (gate= is read only where nothing of the lot's own can ask gate two's question)
-+    [[ "$GATE" =~ ^[a-z0-9]{0,20}$ && "$GATE" != "$RUN" ]] || { echo "gate=<the other lot's kept run>, and this one named otherwise"; exit 1; }; [ -z "$GATE" ] || [[ "$LOT" = first && -z "$TAP" ]] || { echo "gate= is for the lot with no known uprights: lot=first, and no taps= with it"; exit 1; }
++    [[ "$GATE" =~ ^[a-z0-9]{0,20}$ && "$GATE" != "$RUN" ]] || { echo "gate=<the other lot's kept run>, and this one named otherwise"; exit 1; }; [ -z "$GATE" ] || [ "$LOT" = first ] || { echo "gate= is for the lot with no known uprights: lot=first"; exit 1; }
 +    [ "$GRAPH" != ln1 ] || { echo "the graph ln1 holds the walk kept for the one proof (6.98 (7) 6): refused"; exit 1; }
++    if [ "$LOT" = first ]; then      # (gate two is ONE question of two sets, the owner's taps and the twin's: it stops only if both fail, so both are asked in one run, the twin's lot's; and no finder runs before it is read)
++      [ -z "$TAP" ] || { echo "taps= goes with the run that has the twin (clean=): gate two stops only when both fail, so both are asked in one run"; exit 1; }; [ -n "$GATE$UPTO" ] || { echo "lot=first outline=yes wants gate=<the other lot's kept run>, or upto=gate: no finder runs before gate two is read"; exit 1; }
++      [[ ",$FIVE," != *",$PACK,"* ]] || { echo "lot=first, and pack names the second lot's photos: refused"; exit 1; }
++    else [ -n "$TAP" ] || { echo "outline=yes with clean= wants taps=<the walk whose trunks the owner tapped>: gate two stops only when the taps and the twin's both fail"; exit 1; }; fi
 +  fi
-+  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "${CLEAN:-$LOT}" =~ ^[a-z0-9]{1,20}$ && "${TIE:-$LOT}" =~ ^[a-z0-9]{1,20}$ && "$TAP" =~ ^([0-9]{13})?$ ]] || { echo "graph=<run> clean=<run> [tie=<run>] [taps=<walk> | blind=yes [why=yes [taps=<walk>]] | stripes=yes or outline=yes [taps=<walk>] [lot=first, without clean=]]; or outline=both runs=<a>,<b>"; exit 1; }; [ -z "$WHY" ] || [ -n "$BLIND" ] || { echo "why=yes asks where the blind look loses them: blind=yes with it"; exit 1; }; [ -z "$BLIND" ] || [ -z "$TAP" ] || [ -n "$WHY" ] || { echo "blind=yes asks where nobody tapped: no taps= with it, but beside why=yes"; exit 1; }; TOOL=trunk_probe; [ -z "$BLIND" ] || TOOL=trunk_blind; [ -z "$STRIPES" ] || TOOL=trunk_stripes; [ -z "$OUTLINE" ] || TOOL=trunk_find
++  [ -n "${ASKED:-}" ] || WALKS="$FIVE"; [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "${CLEAN:-$LOT}" =~ ^[a-z0-9]{1,20}$ && "${TIE:-$LOT}" =~ ^[a-z0-9]{1,20}$ && "$TAP" =~ ^([0-9]{13})?$ ]] || { echo "graph=<run> clean=<run> [tie=<run>] [taps=<walk> | blind=yes [why=yes [taps=<walk>]] | stripes=yes [taps=<walk>] [lot=first, without clean=] | outline=yes taps=<walk> (or lot=first gate=<run>, without clean=)]; or outline=both runs=<a>,<b>"; exit 1; }; [ -z "$WHY" ] || [ -n "$BLIND" ] || { echo "why=yes asks where the blind look loses them: blind=yes with it"; exit 1; }; [ -z "$BLIND" ] || [ -z "$TAP" ] || [ -n "$WHY" ] || { echo "blind=yes asks where nobody tapped: no taps= with it, but beside why=yes"; exit 1; }; TOOL=trunk_probe; [ -z "$BLIND" ] || TOOL=trunk_blind; [ -z "$STRIPES" ] || TOOL=trunk_stripes; [ -z "$OUTLINE" ] || TOOL=trunk_find
    [[ ",$WALKS,$TAP," != *",1798409126535,"* ]] || { echo "walk 1798409126535 is kept for the one proof: refused"; exit 1; }; [[ ",$WALKS," != *",$TAP,"* ]] || { echo "taps= names a walk that is among the lot's own"; exit 1; }
 -  if [ -n "$SELF" ]; then for T in "$TOOL" ${WHY:+trunk_why}; do python -I "scan/tools/$T.py" --selftest ${STRIPES:+--jobs 4} > self.txt 2>&1 || { tail -n "${STRIPES:+1}5" self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -n "${STRIPES:+1}1" self.txt | cut -c1-890; done; fi      # (with stripes= every wood is told, pass or fail: how near each stands to what is asked of it)
-+  LONG=0; if [ -n "$OUTLINE" ]; then LONG=5400      # (what may fail in a minute, before the half hour of made-up woods: the other lot's run, and the net's numbers)
++  LONG=0; if [ -n "$OUTLINE" ]; then LONG=5400      # (what may fail in a minute, before the half hour of made-up woods: the other lot's run, the twin, the graph, and the net's numbers)
 +    [ -z "$GATE" ] || node scan/tools/tune-r2.mjs get got "trunkoutline-$GATE.json" > /dev/null || { echo "could not be fetched: the kept run $GATE, whose gate two was to be read"; exit 1; }
++    [ -z "$CLEAN" ] || node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "could not be fetched: the clean twin $CLEAN or its tie $TIE"; exit 1; }; node scan/tools/tune-r2.mjs get got "graph-$GRAPH.tar" > /dev/null || { echo "could not be fetched: the graph $GRAPH"; exit 1; }
 +    timeout 1200 python -I scan/tools/trunk_weights.py trunknet/seg.safetensors 2>&1 | tail -3 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "VOID: the net's weights could not be had: no photo is read"; exit 1; }
 +  fi
 +  if [ -n "$SELF" ]; then for T in "$TOOL" ${WHY:+trunk_why}; do timeout "$LONG" python -I "scan/tools/$T.py" --selftest ${PIC:+--jobs 4} > self.txt 2>&1 || { tail -n "${OUTLINE:+8}${STRIPES:+1}5" self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -n "${OUTLINE:+8}${STRIPES:+1}1" self.txt | cut -c1-890; done; fi      # (with stripes= and outline= every wood is told, pass or fail: how near each stands to what is asked of it; a time of 0 is none)
@@ -104,13 +121,13 @@ index 0bb30494..b290c146 100755
        if [ -z "$(find "raw-$TAP" -name 'key-*.sem' -print -quit)" ] && node scan/tools/tune-r2.mjs get got-mend "mend-$TAP.tar" > /dev/null; then tar -xf "got-mend/mend-$TAP.tar"; echo "  $TAP: its mended depth is kept from before"
        else
          python -I scan/tools/tune_lag.py "raw-$TAP" "raw-$TAP" "lag-$TAP.npz" --mend "mend-$TAP" 2>&1 | cut -c1-890
-@@ -730,6 +752,19 @@ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at
+@@ -730,6 +757,19 @@ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at
      node scan/tools/tune-r2.mjs put "$F" || C=1; for W in ${WALKS//,/ }; do D="edgelook/$W/edgelook-trunks.json"; if [ -f "$D" ]; then node scan/tools/twin-r2.mjs put "$W" "$D" | sed "s/^/  walk $W: /" || C=1; else echo "  walk $W: nothing drawn"; fi; done
      ! grep -q '"word": "VOID"' "$F" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit "$C"
    fi
 +  if [ -n "$OUTLINE" ]; then      # (6.98, one lot: painted, gate two, the finder, each walk left out; its word is told of both lots together, by outline=both)
 +    [ -z "$CLEAN" ] || ARGS+=(--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json"); [ -z "$GATE" ] || ARGS+=(--gate "got/trunkoutline-$GATE.json"); [ -z "$UPTO" ] || ARGS+=(--upto gate); F="trunkoutline-$RUN.json"; mkdir -p paint
-+    if [ -n "$TAP" ]; then tapped; [ -s "raw-$TAP/owner-trunks.json" ] && [ ! -f "raw-$TAP/refused.txt" ] || { echo "walk $TAP, whose trunks the owner tapped, could not be fetched whole: nothing asked, run it again"; exit 1; }; ARGS+=(--tapped "raw-$TAP" "raw-$TAP"); fi
++    if [ -n "$TAP" ]; then tapped; [ -s "raw-$TAP/owner-trunks.json" ] && [ ! -f "raw-$TAP/refused.txt" ] || { echo "walk $TAP, whose trunks the owner tapped, could not be fetched whole: nothing asked, run it again"; exit 1; }; [ -n "$(find "raw-$TAP" -name 'key-*.jpg' -size +1k -print -quit)" ] || { echo "walk $TAP has its taps here and none of its photos: gate two cannot be asked, and nothing is read"; exit 1; }; ARGS+=(--tapped "raw-$TAP" "raw-$TAP"); fi
 +    for W in ${WALKS//,/ } $TAP; do node scan/tools/tune-r2.mjs get paint "paint-$W.npz" > /dev/null || echo "  walk $W: no paint kept, so its photos are painted now"; done
 +    echo "=============================================================="
 +    timeout 9000 python -I -u scan/tools/trunk_find.py run "$F" "${ARGS[@]}" --graph "$GRAPH" --weights trunknet/seg.safetensors --paint paint --draw edgelook "$RUN" --jobs 4 2>&1 | cut -c1-890; C=0
@@ -367,10 +384,10 @@ index 00000000..d5157ac4
 +    s = np.array([[-.05, .05, 0., 1.], [.1, .04, 0., 1.]]); b = B([TV.Spell([dict(c=np.array([x, 0., 5.]), m=.02 * x, span=(-.3, .3), s=s, t=float(x), spell=0) for x in range(4)], 0)]); b.ask(np.array([0., 12.]), .4, [0]); b.seek()
 diff --git a/scan/tools/trunk_find.py b/scan/tools/trunk_find.py
 new file mode 100644
-index 00000000..ebf48601
+index 00000000..003d3903
 --- /dev/null
 +++ b/scan/tools/trunk_find.py
-@@ -0,0 +1,484 @@
+@@ -0,0 +1,501 @@
 +"""
 +UPRIGHTS BY A TAUGHT OUTLINE (core session, 2026-12-30; docs/TWIN-TUNING.md 6.98, whose rule is frozen: no number of it is a word here). BENCH ONLY: the net grew from NVIDIA's weights, whose terms are research only, and no live step reads anything of this.
 +
@@ -384,9 +401,9 @@ index 00000000..ebf48601
 +ONE RUN READS ONE LOT, in this order:
 +  1. its laid photos, as trunk_stripes.py has them (photos_of: spells of 12, inside one the phone's own path; trunk_vote.read_one: the band, 6.86's stripes, the yard labeller's names); from there on only those that hold the band
 +  2. each painted once (trunk_paint.py) and outlined (trunk_outline.py; both frozen). Kept in <paint>/paint-<walk>.npz, PRIVATE: the chance small, the winning names, the outlines; a photo is painted again only if its bytes, the net or trunk_paint.py changed
-+  3. GATE TWO (4): are the KNOWN uprights shown? The owner's taps in their own walk, and the twin's. A STOP ends the run there. The lot that has neither is told by --gate what the other lot's run said
++  3. GATE TWO (4): are the KNOWN uprights shown? The owner's taps in their own walk, and the twin's. A STOP ends the run there. Both sets go into ONE run, for only both together can fail. The lot that has neither is told by --gate what the other lot's run said; without that it is painted, and no finder runs
 +  4. the finder (trunk_cross.py), its two bars, the names; then each walk left out in turn: THE JUDGE'S PLACES of this lot, kept
-+THE WORD IS TOLD BY `both` ALONE: (5) puts both lots together. It is VOID if the two runs are of different code.
++THE WORD IS TOLD BY `both` ALONE: (5) puts both lots together. It asks gate two once more, of what either file holds of it. It is VOID if the two runs are of different code.
 +
 +NOTHING HERE SAYS WHAT A FIND IS. Posts outlined from every side pass all of it; the eye of (5) and the proof of (7) 6 are not built, and walk 1798409126535 and the graph ln1 are refused.
 +No lidar is read. The twin and the owner's taps only ask the net its question; they find, drop, move and name nothing. What is named part of a building, a fence or a deck is told apart, never dropped. What is not found is NOT KNOWN.
@@ -406,6 +423,7 @@ index 00000000..ebf48601
 +sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 +import cv2  # noqa: E402
 +import numpy as np  # noqa: E402
++import photo_ties as PT  # noqa: E402
 +import trunk_cross as X  # noqa: E402
 +import trunk_outline as TO  # noqa: E402
 +import trunk_paint as TP  # noqa: E402
@@ -498,6 +516,11 @@ index 00000000..ebf48601
 +    return dict(p, s=np.array([((a + b) / 2, b - a, t, v) for a, b, v, t in L], float).reshape(-1, 4), win=g["win"], stripes=len(p["s"]))
 +
 +
++def named_in(raw):
++    """How many photos a walk's own keys name (those that are not beside them were never kept, or did not come: 6.86 leaves them out before any count, and so does this; it is only told)"""
++    return len({k["name"] for k in PT.keys_of(raw)[0]})
++
++
 +def photos_in(walk, P, folder, weights, n):
 +    """A walk's laid photos (photos_of) -> those that hold the band and are painted, each with its outlines; and the counts: laid, not read, without the band, not painted, painted now, a clock"""
 +    t0 = time.time(); R = TV.many(TV.read_one, P, n); held = [p for p in R if p and p["span"] is not None]; G, new = paint_of(walk, [p["file"] for p in held], folder, weights, n)
@@ -546,7 +569,15 @@ index 00000000..ebf48601
 +        return "STOP", "the owner's taps are not shown, nor the twin's uprights: closed, this net; no finder is run"
 +    if not taps or taps["asked"] < THINGS:
 +        return "GO ON", f"under {THINGS} of the owner's taps could be asked ({taps['asked'] if taps else 0}): it goes on, and the net was hardly asked"
-+    return "GO ON", "the owner's taps are shown" if not fails(taps) else "the owner's taps are NOT shown, but the twin's uprights do not fail" + (f" (only {twin['asked'] if twin else 0} of them could be asked)" if not twin or twin["asked"] < THINGS else "") + ": they save the net"
++    if not fails(taps):
++        return "GO ON", "the owner's taps are shown"
++    return "GO ON", "the owner's taps are NOT shown, but the twin's uprights do not fail: they save the net" if twin and twin["asked"] >= THINGS else f"the owner's taps are NOT shown; of the twin's uprights only {twin['asked'] if twin else 0} could be asked, and under {THINGS} asked cannot fail: a STOP wants both to fail, so it goes on, and nothing here bears the net out"
++
++
++def gate_again(L):
++    """Gate two asked once more, of what lots' files hold of it, together: a set each lot's run asked by itself would else never meet the other, and their STOP be lost -> the word, or None: no file has asked it"""
++    G = [d["gate"] for d in L if d.get("gate")]; one = lambda k: next(({a: math.nan if b is None else b for a, b in g[k].items()} for g in G if g.get(k)), None)  # noqa: E731
++    return None if not G else "STOP" if any(g["word"] == "STOP" for g in G) else gate_two(one("taps"), one("twin"))[0]
 +
 +
 +def tell_gate(what, q, say):
@@ -557,10 +588,10 @@ index 00000000..ebf48601
 +def tapped(raw, photos, folder, weights, n):
 +    """The owner's tapped trunks, in their own walk and its own frame, as trunk_stripes.tapped has them -> what gate two asks, the counts of its photos"""
 +    import tune_lag as TL
-+    r = TS.photos_of(raw, photos, True); a = [np.fromfile(p, "<f4")[:os.path.getsize(p) // 24 * 6].reshape(-1, 6) for p in TL._parts(raw, "cloud", "bin")]; a = np.concatenate(a).astype(float) if a else np.zeros((0, 6)); a = a[np.isfinite(a).all(1)]; a = a[np.abs(a[:, 3] - a[:, 5]) < .12]; was = {k: TV._G.get(k) for k in ("ground", "kinds")}
++    r = TS.photos_of(raw, photos, True); there = f"{r['of']} there, of {named_in(raw)} that its keys name"; a = [np.fromfile(p, "<f4")[:os.path.getsize(p) // 24 * 6].reshape(-1, 6) for p in TL._parts(raw, "cloud", "bin")]; a = np.concatenate(a).astype(float) if a else np.zeros((0, 6)); a = a[np.isfinite(a).all(1)]; a = a[np.abs(a[:, 3] - a[:, 5]) < .12]; was = {k: TV._G.get(k) for k in ("ground", "kinds")}
 +    TV._G.update(ground=TV.ground_cells([np.c_[a[:, 2], -a[:, 4], a[:, 3]] / FT]), kinds=None); P, c = photos_in(r["id"], r["P"], folder, weights, n); TV._G.update(was); S = spells([P])
 +    Q = np.array([p for p in json.load(open(os.path.join(raw, "owner-trunks.json")))["trunks"] if len(p) == 3], float).reshape(-1, 3); K = np.c_[Q[:, 0], -Q[:, 2]] / FT
-+    return known_asked(K, X.B(S, slide=LEEWAY)) if S else dict(things=len(K), asked=0, known=math.nan, beside=math.nan, askings=0), c
++    return known_asked(K, X.B(S, slide=LEEWAY)) if S else dict(things=len(K), asked=0, known=math.nan, beside=math.nan, askings=0), dict(c, there=there)
 +
 +
 +# ---------------------------------------------------------------- (2) 4 and 5: the finder and its two bars
@@ -734,7 +765,10 @@ index 00000000..ebf48601
 +
 +
 +def run(out, walks, graph, twin=None, taps=None, paint="paint", weights=None, gate=None, upto="", folder=None, run_="", n=1, say=say):
-+    refuse([x for w in (*walks, taps or ()) for x in w], graph); TO.held(); t0 = time.time(); D = dict(v=1, tool="trunk_find", whole=False, word="VOID", graph=graph, code=code_of(), net=TP.NUM["sha256"], walks=len(walks)); R, E = [], []
++    refuse([x for w in (*walks, taps or ()) for x in w], graph)
++    if bool(taps) != bool(twin):
++        raise SystemExit("gate two is one question of two sets, the owner's taps and the twin's uprights, and only both together can fail it: --tapped and --twin in one run, or neither. Nothing read")
++    TO.held(); t0 = time.time(); D = dict(v=1, tool="trunk_find", whole=False, word="VOID", graph=graph, code=code_of(), net=TP.NUM["sha256"], walks=len(walks)); R, E = [], []
 +    keep = lambda: json.dump(_clean(D), open(out, "w"))  # noqa: E731
 +    say(f"UPRIGHTS BY A TAUGHT OUTLINE (docs/TWIN-TUNING.md 6.98), one lot, the code {D['code'][:12]}. No lidar and no twin finds, drops, moves or names anything, and nothing below says what a find IS."); TV._G["kinds"] = None
 +
@@ -752,14 +786,14 @@ index 00000000..ebf48601
 +        if not r["P"]:
 +            say(f"  walk {r['id']}: VOID, none of its {r['of']} photos is laid."); continue
 +        import sky_open
-+        e = sky_open.own_ground(w[0]); E.append(None if e is None else np.stack(e, 1) / FT); R.append(r)
++        e = sky_open.own_ground(w[0]); E.append(None if e is None else np.stack(e, 1) / FT); R.append(dict(r, named=named_in(w[0])))
 +    D["void"] = len(walks) - len(R)
 +    if len(R) < 2:
 +        return void(f"{len(R)} laid walks, and each find is to be asked of a walk that had no part in it")
 +    G = TV._G["ground"] = TV.ground_cells(E); all_ = dict(laid=0, unread=0, no_band=0, unpainted=0)
 +    for r in R:
 +        laid = r["P"]; r["P"], c = photos_in(r["id"], laid, paint, weights, n); all_ = {k: all_[k] + c[k] for k in all_}
-+        say(f"  walk {r['id']}: {c['laid']} photos laid, of {r['of']}; {c['unread']} could not be read, {c['no_band']} do not hold the band, {c['bare']} of the rest had too little ground of the walks' own ahead; {len(r['P'])} painted and outlined ({c['new']} of them now, the others kept from before), {c['unpainted']} NOT painted; {sum(p.get('lab') is not None for p in r['P'])} with the yard labeller's names. {c['s']} s.")
++        say(f"  walk {r['id']}: {c['laid']} photos laid, of {r['of']} there ({r['named']} that its keys name); {c['unread']} could not be read, {c['no_band']} do not hold the band, {c['bare']} of the rest had too little ground of the walks' own ahead; {len(r['P'])} painted and outlined ({c['new']} of them now, the others kept from before), {c['unpainted']} NOT painted; {sum(p.get('lab') is not None for p in r['P'])} with the yard labeller's names. {c['s']} s.")
 +    D["photos"] = all_
 +    if too_few(all_):
 +        return void(f"{all_['unread'] + all_['unpainted']} of {all_['laid'] - all_['no_band']} photos have no paint, over 1 in {UNPAINTED}")
@@ -773,7 +807,7 @@ index 00000000..ebf48601
 +    # (4), before any finder
 +    tw = tp = None; say("GATE TWO: are the KNOWN uprights shown, by outlines? 8 photos of a walk that cross, any thickness, 21 in of leeway, against 5 ft beside; one vote a thing. (Made-up, known / beside: 62 / 28% with 4 in 10 outlined, 47 / 22 with 2 in 10, 8 / 11 with next to none.)")
 +    if taps:
-+        tp, c = tapped(*taps[:2], paint, weights, n); D["photos_tapped"] = c; say(f"  the tapped walk: {c['laid']} photos, {c['unread']} could not be read, {c['no_band']} do not hold the band, {c['unpainted']} NOT painted ({c['new']} painted now).")
++        tp, c = tapped(*taps[:2], paint, weights, n); D["photos_tapped"] = c; say(f"  the tapped walk: {c['laid']} photos ({c['there']}), {c['unread']} could not be read, {c['no_band']} do not hold the band, {c['unpainted']} NOT painted ({c['new']} painted now).")
 +        if too_few(c):
 +            return void(f"{c['unread'] + c['unpainted']} of the tapped walk's {c['laid'] - c['no_band']} photos have no paint, over 1 in {UNPAINTED}")
 +    if twin:
@@ -788,7 +822,7 @@ index 00000000..ebf48601
 +            return void("the run named for gate two never asked it")
 +        w, why = g["gate"]["word"], g["gate"]["why"]; D["gate_of"] = dict(word=w, ids=g.get("ids")); say("  this lot has no known uprights: the word is the other lot's.")
 +    else:
-+        w, why = "GO ON", "NOT ASKED HERE: this lot has no known uprights and no --gate was named. (7) wants gate two read first, on the lot that has them"; say("  this lot has no known uprights.")
++        w, why, upto = "NOT ASKED", "this lot has no known uprights and no --gate was named. (4) comes before any finder: the photos are painted, and it ends here", "gate"
 +    say(f"GATE TWO: {w}: {why}."); keep()
 +    if w == "STOP":
 +        D.update(word="STOP AT GATE TWO", why=why, whole=True); keep(); say("WHAT IT MEANS: closed: this net on these photos. Not closed: SAM 3 (Meta's terms are the owner's to accept), a net taught on our photos too."); return D
@@ -821,14 +855,14 @@ index 00000000..ebf48601
 +        raise SystemExit("both wants two files that `run` wrote")
 +    if set(L[0].get("ids") or ["-"]) & set(L[1].get("ids") or ["+"]):
 +        raise SystemExit("the two files hold the same walk: one lot twice is not both lots")
-+    g = [d["gate"]["word"] for d in L if d.get("gate")]
++    g = gate_again(L)
 +    if L[0].get("code") != L[1].get("code") or L[0].get("net") != L[1].get("net"):
 +        word, why = "VOID", "the two runs are of different code"
-+    elif "STOP" in g:
++    elif g == "STOP":
 +        word, why = "STOP AT GATE TWO", "no finder's word is read"
 +    elif any(d["word"] == "VOID" for d in L):
 +        word, why = "VOID", "; ".join(f"the {n} run is VOID: {d.get('why', '')}" for n, d in zip(("first", "second"), L) if d["word"] == "VOID")
-+    elif not g:
++    elif g is None:
 +        raise SystemExit("gate two was asked in neither run: (7) wants it read before any finder. Nothing is told")
 +    elif any(d["word"] != "JUDGED" for d in L):
 +        raise SystemExit("a run stopped before the finder (--upto gate, or it broke off): nothing is told")
@@ -857,10 +891,10 @@ index 00000000..ebf48601
 +    main(sys.argv[1:])
 diff --git a/scan/tools/trunk_find_test.py b/scan/tools/trunk_find_test.py
 new file mode 100644
-index 00000000..05f2a03a
+index 00000000..38d4304c
 --- /dev/null
 +++ b/scan/tools/trunk_find_test.py
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,220 @@
 +"""
 +WHAT MUST HOLD BEFORE A REAL PHOTO IS READ (core session, 2026-12-30; docs/TWIN-TUNING.md 6.98 (6), every line of it, and each word of (4) and (5) on numbers made for it). Asked by trunk_find.py --selftest; no net is wanted, and nothing here is of a real yard.
 +
@@ -910,7 +944,7 @@ index 00000000..05f2a03a
 +    q = lambda n, a, b: dict(things=n + 1, asked=n, known=a, beside=b, askings=n)  # noqa: E731
 +    F = [(q(6, .24, .0), True), (q(6, .25, .0), False), (q(6, .25, .2), True), (q(6, .26, .2), False), (q(5, .0, .5), False), (q(9, .6, .5), True), (q(9, .65, .5), False), (q(6, .3, math.nan), False), (None, False)]
 +    hold("gate two, when a set fails: under 25%, under 1.3 times beside, 6 things or more", all(TF.fails(a) == w for a, w in F), [TF.fails(a) for a, _ in F])
-+    bad, good, few = q(8, .1, .1), q(8, .6, .3), q(4, .0, .0); G = [((bad, bad), "STOP", "closed"), ((bad, good), "GO ON", "save"), ((good, bad), "GO ON", "are shown"), ((good, None), "GO ON", "are shown"), ((bad, few), "GO ON", "save"), ((bad, None), "GO ON", "save"), ((few, bad), "GO ON", "under 6"), ((None, bad), "GO ON", "under 6")]
++    bad, good, few = q(8, .1, .1), q(8, .6, .3), q(4, .0, .0); G = [((bad, bad), "STOP", "closed"), ((bad, good), "GO ON", "save"), ((good, bad), "GO ON", "are shown"), ((good, None), "GO ON", "are shown"), ((bad, few), "GO ON", "cannot fail"), ((bad, None), "GO ON", "cannot fail"), ((few, bad), "GO ON", "under 6"), ((None, bad), "GO ON", "under 6")]
 +    hold("gate two's words: STOP only if both fail; the twin's never stop it alone; under 6 taps it goes on and says so", all((lambda g: g[0] == w and t in g[1])(TF.gate_two(*a)) for a, w, t in G))
 +    v = lambda s, m, n, p=0., z=.1: [(s, p, m, z, [])] * n  # noqa: E731
 +    for want, a in (("GO", (v(.45, .15, 10),)), ("BETWEEN", (v(.45, .15, 9),)), ("BETWEEN", (v(.44, .1, 10),)), ("BETWEEN", (v(.45, .16, 10),)), ("BETWEEN", (v(.9, .1, 20, .2),)), ("NOT TOLD", (v(.9, .1, 7),)), ("STOP", (v(.19, .1, 8), v(.3, .2, 8))), ("BETWEEN", (v(.2, .1, 8),)), ("STOP, THE LAYING'S", (v(.18, .1, 8), v(.6, .2, 8))), ("STOP", (v(.18, .1, 8), v(.44, .1, 8))), ("NOT TOLD", ([],))):
@@ -924,16 +958,22 @@ index 00000000..05f2a03a
 +                return TF.both(f"{D}/o.json", f"{D}/a.json", f"{D}/b.json", say=lambda *x: loud.append(str(x[0])) if loud is not None else None)["word"]
 +            except SystemExit as e:
 +                return "refused: " + str(e)
-+        loud = []; nan = [[1., 0., None, None]] * 6
-+        L = [("GO", run(1, on), run(2)), ("GO", run(1), run(2, on)), ("NOT TOLD", run(1, on), run(2, votes=[[1., 0., .1, .1]])), ("BETWEEN", run(1, on, votes=nan), run(2, votes=nan)), ("VOID", run(1, on), run(2, code="d")), ("VOID", run(1, on), run(2, word="VOID", why="1 laid walks")), ("STOP AT GATE TWO", run(1, st, word="STOP AT GATE TWO"), run(2)), ("STOP", run(1, on, votes=[[.1, 0., .1, .1]] * 6, votes24=[[.1, 0., .1, .1]] * 6), run(2, votes=[[.1, 0., .1, .1]] * 6, votes24=[[.1, 0., .1, .1]] * 6)), ("refused", run(1), run(2)), ("refused", run(1, on), run(1)), ("refused", run(1, on), run(2, word="GATE ONLY")), ("refused", run(1, on), run(2, graph="ln1")), ("refused", run(1, on), run(2, ids=[T.PROOF, "3"]))]
-+        got = [ask(a, b, loud) for _, a, b in L]; hold("both lots together: GO, NOT TOLD, BETWEEN, VOID (another code; a lot VOID), STOP at the gate and at the judge; no gate, one lot twice, a run cut short, the proof walk or its graph: refused", all(g == w or g.startswith(w + ":") for g, (w, _, _) in zip(got, L)), [g[:16] for g in got]); hold("no line of it calls a find a tree or a trunk", not calls_it("\n".join(loud)), calls_it("\n".join(loud)) or "")
++        alone = lambda a, b: dict(word="GO ON", why="", taps=a and dict(a, beside=None if a["beside"] != a["beside"] else a["beside"]), twin=b); loud = []; nan = [[1., 0., None, None]] * 6
++        L = [("GO", run(1, on), run(2)), ("GO", run(1), run(2, on)), ("NOT TOLD", run(1, on), run(2, votes=[[1., 0., .1, .1]])), ("BETWEEN", run(1, on, votes=nan), run(2, votes=nan)), ("VOID", run(1, on), run(2, code="d")), ("VOID", run(1, on), run(2, word="VOID", why="1 laid walks")), ("STOP AT GATE TWO", run(1, st, word="STOP AT GATE TWO"), run(2)), ("STOP AT GATE TWO", run(1, alone(None, bad)), run(2, alone(q(8, .1, math.nan), None))), ("GO", run(1, alone(None, good)), run(2, alone(bad, None))), ("STOP", run(1, on, votes=[[.1, 0., .1, .1]] * 6, votes24=[[.1, 0., .1, .1]] * 6), run(2, votes=[[.1, 0., .1, .1]] * 6, votes24=[[.1, 0., .1, .1]] * 6)), ("refused", run(1), run(2)), ("refused", run(1, on), run(1)), ("refused", run(1, on), run(2, word="GATE ONLY")), ("refused", run(1, on), run(2, graph="ln1")), ("refused", run(1, on), run(2, ids=[T.PROOF, "3"]))]
++        got = [ask(a, b, loud) for _, a, b in L]; hold("both lots together: GO, NOT TOLD, BETWEEN, VOID (another code; a lot VOID), STOP at the gate, also when each lot's run asked one set alone and both fail; STOP at the judge; no gate, one lot twice, a run cut short, the proof walk or its graph: refused", all(g == w or g.startswith(w + ":") for g, (w, _, _) in zip(got, L)), [g[:16] for g in got]); hold("no line of it calls a find a tree or a trunk", not calls_it("\n".join(loud)), calls_it("\n".join(loud)) or "")
 +        R = []
 +        for a in (([(f"{D}/raw-{T.PROOF}", D, "-")] * 2, "g"), ([(f"{D}/raw-1", D, "-")] * 2, "ln1"), ([(f"{D}/raw-1", D, "-")] * 2, "g", None, (f"{D}/raw-{T.PROOF}", D))):
 +            try:
 +                TF.run(f"{D}/x.json", *a, say=lambda *x: None); R.append(False)
 +            except SystemExit as e:
 +                R.append("refused" in str(e))
-+        hold(f"walk {T.PROOF} among the walks or as the tapped one, or the graph ln1: refused", all(R), R)
++        hold(f"walk {T.PROOF} among the walks or as the tapped one, or the graph ln1: refused", all(R), R); R = []
++        for a in ((("c", "m"), None), (None, (f"{D}/raw-2", D))):
++            try:
++                TF.run(f"{D}/x.json", [(f"{D}/raw-1", D, "-")] * 2, "g", *a, say=lambda *x: None); R.append(False)
++            except SystemExit as e:
++                R.append("both together" in str(e))
++        hold("the taps without the twin, or the twin without the taps: refused, for so no STOP could come", all(R), R)
 +    c = dict(laid=100, unread=1, no_band=40, unpainted=2); hold("VOID over 1 photo in 20 unpainted, of those that hold the band", not TF.too_few(c) and TF.too_few(dict(c, unpainted=3)) and not TF.too_few(dict(c, unread=0, unpainted=0)))
 +
 +
@@ -1039,10 +1079,10 @@ index 00000000..05f2a03a
 +        W_ = TF.both(f"{D}/o.json", f"{D}/a.json", f"{D}/b.json", say=lambda *a: loud.append(str(a[0]))); TF.say(f"  both files together: {W_['word']}, {W_['places']} places, shown {TS.pc(W_['shown'])}, moved {TS.pc(W_['moved'])}"); hold("both lots' files together have a word", W_["word"] in ("GO", "BETWEEN", "NOT TOLD") and W_["places"] == len(J["votes"]) + len(K["votes"]))
 +        open(f, "wb").write(b); g_ = dict(json.load(open(f"{D}/a.json")), gate=dict(word="STOP", why="made so")); json.dump(g_, open(f"{D}/s.json", "w")); json.dump(dict(g_, code="other"), open(f"{D}/c.json", "w")); ask = lambda *a, **k: TF.run(f"{D}/e.json", *a, paint=f"{D}/paint", n=n, say=lambda *a: None, **k)["word"]  # noqa: E731
 +        os.makedirs(f"{D}/bare"); z = np.load(f"{D}/paint/paint-21.npz"); names = z["names"]; hold("the paint kept holds the chance, the names and today's outlines", z["grid"].shape == (len(names), 160, 72) and z["win"].shape == z["grid"].shape and len(z["outlines"]) == z["first"][-1] > 100)
-+        got = [ask(B, "gb1", gate=f"{D}/s.json"), ask(B, "gb1", gate=f"{D}/c.json"), ask(B, "gb1", upto="gate"), TF.run(f"{D}/e.json", B, "gb1", paint=f"{D}/bare", n=n, say=lambda *a: None)["word"]]
++        got = [ask(B, "gb1", gate=f"{D}/s.json"), ask(B, "gb1", gate=f"{D}/c.json"), ask(B, "gb1"), TF.run(f"{D}/e.json", B, "gb1", paint=f"{D}/bare", n=n, say=lambda *a: None)["word"]]
 +        for w in B[1:]:
 +            os.remove(f"{w[0]}/onref.json")
-+        got.append(ask(B, "gb1")); hold("a STOP of gate two ends the other lot's run; another code, no paint at all, one laid walk: VOID", got == ["STOP AT GATE TWO", "VOID", "GATE ONLY", "VOID", "VOID"], got)
++        got.append(ask(B, "gb1")); hold("a STOP of gate two ends the other lot's run; gate two unread: painted, and no finder; another code, no paint at all, one laid walk: VOID", got == ["STOP AT GATE TWO", "VOID", "GATE ONLY", "VOID", "VOID"], got)
 +    TF.say(f"  {time.time() - t0:.0f} s")
 +
 +
