@@ -1,0 +1,167 @@
+"""Made-up yards for walls_split.py's self-test (docs/TWIN-TUNING.md 6.100 (6)): the house of walls_why_yard.py, its twin and its photos, with things planted before its walls by hand, each by a step of the drawing that is known, so that what the print says of each can be held against what was put there. No real lot is in it. Feet inside; what is handed on is metres on the map."""
+import json
+import os
+
+import numpy as np
+from scipy import ndimage
+
+import walls_split as WS
+import walls_why_yard as WY
+
+FT = .3048
+IDS = ("1796247961444", "1796674435810", "1798666624082")      # two of early December, one of its end (made-up walks; the numbers are only days)
+# name: side of the house, u0, v0, u1, v1, the step, whose cells (or planes), in the old map, in the new, top ft
+PLANTED = dict(
+    eave=(-24, -12, -22, -2, "ceil", (0, 2), False, True, 0), phantom=(9, 14, 19, 18, "ceil", (1, 2), False, True, 9), block=(10, 19, 18, 21, "own", (0, 1), True, True, 6), smear=(-6, -16, 2, -14, "own", (0, 1), True, True, 7),
+    bin=(-9, 14, -3, 16.5, "own", (2,), False, True, 4), drawn=(22, -11, 24, -2, "fill", (), False, True, 9), moved=(-22.1, -16, -17, -14, "shape", (), True, True, 9), turned=(-24, 2, -22, 10, "turn", (0, 2), True, True, 8), unit=(8, -15.5, 11, -13, "own", (0, 1), True, True, 3))
+
+
+def mask(u0, v0, u1, v1):
+    """The squares whose middle lies in this patch of the house's own feet"""
+    y, x = np.indices((WY.S, WY.S)) + .5; h = np.stack([x, y], -1) - WY.MID; u, v = h @ WY.T0, h @ WY.N0; return (u > min(u0, u1)) & (u < max(u0, u1)) & (v > min(v0, v1)) & (v < max(v0, v1))
+
+
+def made(d, new, dump="new", planted=PLANTED, walks=None):
+    """A made map's folder. new: the later map, all three walks in; dump: new | old (from before the dump told of ceilings) | none"""
+    os.makedirs(d); right = WY.touched(WY.POLY); own, shape, fill, ceil, under = right.copy(), *(np.zeros_like(right) for _ in range(4)); top = np.where(right, 9., 0.); walks = walks or (IDS if new else IDS[:2]); who = {i: right.copy() for i in range(3)}; planes = {i: np.zeros(right.shape) for i in range(3)}; who[2] &= new
+    for *p, how, by, a, b, t in planted.values():
+        if not (b if new else a):
+            continue
+        m = mask(*p) & ~right; under |= m & (how == "turn" and new); how = how if how != "turn" else "ceil" if new else "own"; top[m] = t; own |= m & (how == "own"); shape |= m & (how == "shape"); fill |= m & (how == "fill"); ceil |= m & (how == "ceil")
+        for w in by:
+            if how == "ceil":
+                planes[w][m] = 2.6
+            elif w < len(walks):
+                who[w] |= m
+    sol = own | shape | fill | ceil; h, w = sol.shape; g = dict(cellM=FT, i0=0, j0=0, w=w, h=h); T = np.round(top * FT * 10); json.dump(dict(g, kinds=WY.pack(np.where(sol, 4, 0)), tops=WY.pack(T)), open(f"{d}/structures.json", "w")); json.dump(dict(g, kinds=WY.pack(np.where(ceil, 7, np.where(sol, 4, 1)))), open(f"{d}/surfaces-map.json", "w")); json.dump(dict(g, kinds=WY.pack(right), ground=WY.pack(sol * 0, "<i2"), groundBaseM=0.), open(f"{d}/lidar-built.json", "w")); open(f"{d}/walks.txt", "w").write("\n".join(walks))
+    if dump != "none":
+        at = np.flatnonzero(sol & (T > 0)); ca = np.flatnonzero(ceil); low = np.stack([planes[i].ravel()[ca] for i in range(len(walks))], 1); D = dict(grid=np.array([0, 0, w, h]), cell=FT, at=at, kind=np.full(len(at), 4), top=T.ravel()[at], way=np.where(ceil, 8, 3).ravel()[at], walks=np.stack([20 * who[i].ravel()[at] for i in range(len(walks))], 1), all_solid=sol, all_own=own, all_shape=shape, all_plane=sol & False, all_fill=fill, all_walls=own | under)
+        if dump == "new":
+            D.update(ceil_at=ca, ceil_low=low, ceil_high=low, ceil_far=np.where(low > 0, .5, 99.), ceil_lidar=ndimage.binary_dilation(right, np.ones((3, 3))).ravel()[ca], all_hot=sol & False, all_taken=sol & False)
+        np.savez_compressed(f"{d}/square-tops.npz", **D)
+    return d
+
+
+def twin(d, moved=0.):
+    """The house's twin, with the real eave put into its evidence and nothing at the other. moved: ft it is laid off to the side"""
+    at = (lambda u, v: WY.plan(u, v) + [moved, 0]); c, on, g, ev = WY.twin(d, at=at); G = json.load(open(f"{g}/grid.json")); V = np.fromfile(f"{ev}/ev-verdict.u8", np.uint8).reshape(-1, G["nz"]); e, n = (np.fromfile(f"{g}/grid-{k}.f32", "<f4") / FT for k in ("east", "north")); E, N = np.meshgrid(e, n); h = np.c_[E.ravel(), N.ravel()] - WY.MID - [moved, 0]; u, v = h @ WY.T0, h @ WY.N0; k = (u > -24.3) & (u < -22) & (v > -12.3) & (v < 10.3); up = np.arange(G["nz"]) - .5; V[np.ix_(k, (up > 2) & (up < 3))] = 2; V.tofile(f"{ev}/ev-verdict.u8"); j = json.load(open(on)); j["M"][3] += moved * FT; json.dump(j, open(on, "w")); return c, on, g, ev
+
+
+def photos(seed=0):
+    """The three walks' photos; the last one's have the bin standing there"""
+    was = WY.things
+
+    def more():
+        R = was(); u0, v0, u1, v1 = PLANTED["bin"][:4]; return R + [(*a, *b, 0, 4., 1., "unit", -1) for a, b in (((u0, v0), (u1, v0)), ((u1, v0), (u1, v1)), ((u1, v1), (u0, v1)), ((u0, v1), (u0, v0)))]
+    G = WY.shoot(seed, walks=2, apart=2.)
+    try:
+        WY.things = more; G += [dict(p, walk=2) for p in WY.shoot(seed + 1, walks=1, photos=110, apart=2.)]
+    finally:
+        WY.things = was
+    return G
+
+
+def clean_log(log):
+    out = [y for x in log for y in WS.folded(x)]; WY.clean_log(out); return "\n".join(out)
+
+
+def rules(say):
+    """The words of 6.100 (4), by hand, on both sides of every number"""
+    m = lambda **k: dict(dict(dump=True, map=dict(else_=dict(all=100., ceilings=90.), rest=[60, 0, 40, 5, 0, 0]), pair=dict(old=190., new_=285., without={"the ceilings": [163., 186.]}), ceilings=dict(elsewhere=dict(built=60, empty=20), under=dict(built=0, empty=9)), looks=dict(tell=(.5, .05, 100), tell_on=(.1, .5, 100))), **k); w = lambda **k: WS.words(m(**k)); e = lambda a, c: dict(else_=dict(all=a, ceilings=c), rest=[1, 0, 0, 0, 0, 0])  # noqa: E731
+    assert w() == {"1": "YES", "2": "CEILINGS", "3": "REAL", "3 under": "NOT TOLD", "4": "THE MEASURE STANDS", "5": "CAN"}
+    assert [w(map=e(100., c))["1"] for c in (80, 79, 50, 49)] == ["YES", "PARTLY", "PARTLY", "NO"] and w(dump=False)["1"] == "NOT TOLD" == w(map=e(0., 0.))["1"]
+    assert [w(pair=dict(old=100., new_=200., without={"the ceilings": [80., x]}))["2"] for x in (119, 121, 149, 151)] == ["CEILINGS", "BOTH", "BOTH", "WALLS"] and w(pair=dict(old=100., new_=119., without={"the ceilings": [1., 1.]}))["2"] == "NO GROWTH" and "2" not in WS.words({k: v for k, v in m().items() if k not in ("pair", "looks")})
+    assert [w(ceilings=dict(elsewhere=dict(built=b, empty=x), under=dict(built=99, empty=0)))["3"] for b, x in ((60, 40), (59, 41), (30, 70), (15, 4))] == ["REAL", "MIXED", "PHANTOM", "NOT TOLD"] and [w(map=dict(else_=dict(all=1., ceilings=1.), rest=r))["4"] for r in ([70, 5, 5, 0, 20, 0], [60, 0, 0, 20, 0, 20], [0] * 6)] == ["MEND THE MEASURE FIRST", "THE MEASURE STANDS", "NOT TOLD"]
+    assert [w(looks=dict(tell=a, tell_on=b))["5"] for a, b in (((.4, .2, 20), (0, 0, 20)), ((.3, .1, 99), (.1, .1, 99)), ((.1, .1, 99), (.9, .31, 99)), ((.9, .05, 19), (.9, .05, 19)))] == ["CAN", "BETWEEN", "CANNOT", "NOT TOLD"]
+    assert [n for n, _ in WS.days_of(IDS)] == ["Dec 2 to Dec 7", "Dec 30"] and max(map(len, WS.folded("a word; " * 700))) < 890 and "".join(WS.folded("abc; " * 700)).replace(" ", "") == "abc;" * 700
+    say("  the words on both sides of each of their numbers; the days; long lines cut: as written")
+
+
+def eyes(say):
+    """One photo by hand: a square 10 ft off, what stops in it, what goes through it, what ends too close behind it to say; and a ceiling over it"""
+    els = np.radians(np.arange(-30, 60, 1.)); az = np.radians(np.arange(-20, 20, 1.)); E = np.array([[0., 10.]]) * FT; low = np.zeros(1); N = np.array([[0., -1.]]); p = lambda far, w=0, t=0., l=0: dict(C=np.array([0, 0, 4.5 * FT]), az=az, els=els, f=np.broadcast_to(far * FT / np.cos(els), (len(az), len(els))).astype(np.float32), l=np.full((len(az), len(els)), l, np.uint8), walk=w, t=t); one = lambda G, **k: [v[0].tolist() for v in WS.looks(G, E, low, N, 2, **k)]  # noqa: E731
+    assert one([p(10.)]) == [[0, 0], [1, 0]] and one([p(14.)]) == [[1, 0], [0, 0]] and one([p(11.5)]) == [[0, 0], [0, 0]] == one([p(8.)]) and one([p(14.), p(14., t=5.), p(14., t=11.), p(10., 1)]) == [[2, 0], [0, 1]] and one([p(14.)], square_on=True) == [[1, 0], [0, 0]] and [v[0].tolist() for v in WS.looks([p(14.)], E, low, np.array([[1., 0.]]), 2, True)] == [[0, 0], [0, 0]]
+    q = p(1.); s = (8.5 - 4.5) * FT / np.maximum(np.sin(els), 1e-3); up = lambda k, l=0: [v[0].tolist() for v in WS.over([dict(q, f=np.broadcast_to((s * k).astype(np.float32), q["f"].shape), l=np.full(q["l"].shape, l, np.uint8))], E, low, np.array([8.5 * FT]), 2)]; assert up(1.) == [[0, 0], [1, 0]] and up(1.5) == [[1, 0], [0, 0]] == up(0., 4) and up(.5) == [[0, 0], [0, 0]] == up(0.)  # noqa: E731
+    say("  a look that stops, goes through, ends too close behind or before; ten seconds one word; a ceiling stopped at, gone through, sky: as they are")
+
+
+def yard(d, say):
+    """The pair, planted"""
+    a, b = made(f"{d}/maps-old", False), made(f"{d}/maps-new", True); T = twin(f"{d}/twin"); X = twin(f"{d}/off", .8); G = photos(); log = []; flat = lambda p: np.zeros(len(p)); O = WS.told(b, a, T[:2], T[2:], (X[1], *X[2:]), G, flat, list(IDS), log.append); s = clean_log(log); S = O["map"]["steps"]; P = O["pair"]; get = lambda k, x="sqft": S.get(WS.STEPS[k], {}).get(x, 0.)  # noqa: E731
+    if "loud" in os.environ.get("WALLS_SPLIT", ""):
+        say(s)
+    size = {k: (v[2] - v[0]) * (v[3] - v[1]) for k, v in PLANTED.items()}; near = lambda x, y, k=.4: abs(x - y) <= k * y + 2  # noqa: E731
+    ceil, own = get(WS.CEIL_OUT) + get(WS.CEIL_IN), get(WS.OWNC); assert get(WS.CEIL_IN) > 5 and get(WS.CEIL_OUT) > 5; assert near(ceil, size["eave"] + size["phantom"] + size["turned"]) and near(get(WS.FILL), size["drawn"]) and near(get(WS.PASTR), size["moved"]) and near(own, size["block"] + size["smear"] + size["bin"] + size["unit"]), S
+    say(f"  what was planted and what is told, sq ft: ceilings {size['eave'] + size['phantom'] + size['turned']:.0f} and {ceil:.0f}, filled {size['drawn']:.0f} and {get(WS.FILL):.0f}, the shape past its roof {size['moved']:.0f} and {get(WS.PASTR):.0f}, own cells {size['block'] + size['smear'] + size['bin'] + size['unit']:.0f} and {own:.0f}")
+    w = dict(zip(WS.WORDS, np.add(*(S[WS.STEPS[x]]["words"] for x in WS.CEILS)))); assert near(w[WS.WORDS[WS.AIR]] + w[WS.WORDS[WS.RULE]], size["phantom"], .4) and w[WS.WORDS[WS.EAVE]] + w[WS.WORDS[WS.EAVE_IN]] > .5 * (size["eave"] + size["turned"]) and S[WS.STEPS[WS.OWNC]]["words"][WS.THING] > .4, w
+    # what is joined through the phantom ceiling: the block stood before and was not joined to the wall
+    hang = O["map"]["total"] - O["map"]["bare"] - ceil + O["map"]["stood"]; assert near(O["map"]["stood"], size["turned"], .5) and P["without"]["the ceilings"][1] > P["old"] + 5; j = P["steps"][WS.STEPS[WS.OWNC]]; assert near(hang, size["block"], .4) and near(j["joined"], size["block"], .4), (hang, j); say(f"     a block of {size['block']:.0f} sq ft that stood off the wall in both maps and is joined to it by a ceiling: {hang:.0f} hang on the ceilings, {j['joined']:.0f} stood before")
+    assert near(P["gone"] + sum(v["gone"] for v in P["steps"].values()), 2 * P["gone"], .01) and "from [the walks' own cells alone] to [A CEILING" in s and abs(P["new_"] - O["map"]["total"]) < .1 and P["without"]["the ceilings"][1] - P["without"]["the ceilings"][0] < .5 * (P["new_"] - P["old"])
+    c, r = P["brought"]["ceilings"], P["brought"]["the rest"]; assert c[1] > .9 * sum(c) and r[0] > .6 * size["bin"] and r[3] > .6 * size["drawn"] and r[2] > .5 * size["block"], (c, r); say(f"     who brought the new: ceilings over another walk's {c[1]:.0f} of {sum(c):.0f}; the added walk's own cells alone {r[0]:.0f} (a bin of {size['bin']:.0f}), nobody's {r[3]:.0f} (filled {size['drawn']:.0f}), others' alone {r[2]:.0f} (the block)")
+    L = O["looks"]; sq = {tuple(q["at"]): q for q in L["squares"]}; pick = lambda n: [sq[k] for k in ((int(x), int(y)) for y, x in zip(*np.nonzero(mask(*PLANTED[n][:4])))) if k in sq]; by = lambda n: [sum(sum(q[x][:2]) for q in pick(n)) for x in ("through", "stopped")] + [sum(q[x][2] for q in pick(n)) for x in ("through", "stopped")]; B, M = by("bin"), by("smear"); assert B[0] > 3 * B[1] and B[3] > B[2] and M[0] > M[1] and L["later"] > .15 * size["bin"], (B, M, L["later"])      # noqa: E731
+    say(f"     the looks: at the bin the early walks {B[0]} through and {B[1]} stopped, the late one {B[2]} and {B[3]}, and {L['later']:.0f} sq ft told as come between; at the smear {M[0] + M[2]} through, {M[1] + M[3]} stopped; more through than stopped on {100 * L['tell'][0]:.0f}% of the false and {100 * L['tell'][1]:.0f}% of the right squares")
+    o = O["other"]; assert abs(o["maps-new".replace("maps-", "")][0] - o["new"][1]) > .03 and abs(o["lidar"][0] - o["lidar"][1]) > .1, o; say(f"     the same map by a twin laid 10 in off: {o['new'][0]:.2f} and {o['new'][1]:.2f} a foot, the lidar alone {o['lidar'][0]:.2f} and {o['lidar'][1]:.2f}: told"); W = O["words"]; assert W["1"] == "YES" and W["2"] in ("BOTH", "CEILINGS") and W["4"] == "THE MEASURE STANDS" and O["ceilings"]["under"]["built"] > 15 and O["ceilings"]["elsewhere"]["empty"] > 20 and W["3"] == "PHANTOM" and W["3 under"] in ("REAL", "MIXED"), (W, O["ceilings"])
+    c = O["ceilings"]; assert c["all"] == sum(sum(c[x].values()) for x in ("under", "elsewhere")); say(f"     the ceilings of the lot, built / empty: under the lidar's roof {c['under']['built']} / {c['under']['empty']}, elsewhere {c['elsewhere']['built']} / {c['elsewhere']['empty']}; every square of {c['all']} told once; the words {W}")
+    # the walls the walks have no drawing fault at: nothing but the unit; and that is the measure's own
+    u = {k: v for k, v in PLANTED.items() if k == "unit"}; e = made(f"{d}/maps-unit", True, planted=u); log = []; O = WS.told(e, None, T[:2], T[2:], None, None, None, list(IDS), log.append); clean_log(log); assert O["words"]["4"] == "MEND THE MEASURE FIRST" and O["words"]["1"] == "NOT TOLD", O["words"]; say(f"  a right map with an outdoor unit where one stands: {O['map']['total']:.0f} sq ft called false; {O['words']['4']}")
+    # a pair of the same map; made without the word; made before the dump told of ceilings; of another making
+    log = []; O = WS.told(b, b, T[:2], T[2:], None, None, None, list(IDS), log.append); assert O["pair"]["new"] == O["pair"]["gone"] == 0 and O["words"]["2"] == "NO GROWTH"; log = []; O = WS.told(made(f"{d}/maps-bare", True, "none"), made(f"{d}/maps-bareold", False, "none"), T[:2], T[2:], None, None, None, list(IDS), log.append); s = clean_log(log); S = O["map"]["steps"]; assert abs(sum(S[WS.STEPS[x]]["sqft"] for x in WS.CEILS) - ceil) < .1 and WS.STEPS[WS.UNTOLD] in S and O["words"]["1"] == "NOT TOLD" and O["words"]["2"] == W["2"] and "BY WHOSE CELLS: not told" in s, (S, ceil, O["words"], W)
+    log = []; O = WS.told(made(f"{d}/maps-before", True, "old"), None, T[:2], T[2:], None, None, None, list(IDS), log.append); s = clean_log(log); assert O["words"]["1"] == "YES" and "WHOSE CEILINGS: not told" in s and abs(O["map"]["else_"]["ceilings"] - ceil) < .1; q = dict(np.load(f"{b}/square-tops.npz")); q["all_solid"] = np.roll(q["all_solid"], 1); os.makedirs(f"{d}/maps-wrong"); [open(f"{d}/maps-wrong/{f}", "w").write(open(f"{b}/{f}").read()) for f in ("structures.json", "surfaces-map.json", "lidar-built.json", "walks.txt")]; np.savez(f"{d}/maps-wrong/square-tops.npz", **q); log = []; O = WS.told(f"{d}/maps-wrong", None, T[:2], T[2:], None, None, None, list(IDS), log.append); assert "is not of this map" in clean_log(log) and O["words"]["1"] == "NOT TOLD"
+    say("  a map against itself: nothing new; one made without the word: its ceilings told all the same, its other steps not; one of before the ceilings were kept: told, but not whose; a dump of another map: not read")
+
+
+def squares(d, say):
+    """surfaces.py's own dump, three walks each with a soffit at the house and a ceiling of its own out over the lawn"""
+    import tune_tops as TT
+    os.makedirs(d); at = (-14., -9., 8.)      # (where the ceiling over the lawn begins: the first two lie over each other, the third alone)
+    for q in range(3):
+        TT._walk(f"{d}/m1-{q}", q % 2, 30 + q); P = [[1, 2, 0, [3, 0, -8.8, 16, 0, -8.8, 16, 4.9, -8.8, 3, 4.9, -8.8]]]
+        for a, b, lo, hi, h in ((-20, 20, 9., 10.6, 2.6), (at[q], at[q] + 10, 5.2, 7., 2.6 + .5 * (q == 1))):
+            P.append([2, 1, 0, [a, h, -lo, b, h, -lo, b, h, -hi, a, h, -hi]])
+        json.dump(dict(v=1, planes=P), open(f"{d}/m1-{q}/planes.json", "w"))
+    TT._lidar(f"{d}/l.json"); a, b = TT._made(d, "default", "plain", walks=3), TT._made(d, "default tops", "tops", walks=3); same = TT._same(a, b); assert len(same) >= 4 and all(x[1] for x in same), same
+    for m in (a, b):
+        open(f"{m}/walks.txt", "w").write("\n".join(IDS)); json.dump(json.load(open(f"{d}/l.json")), open(f"{m}/lidar-built.json", "w"))
+    M, N = (WS.Made(x, WS.frame_of([a, b])) for x in (b, a)); c = np.flatnonzero(M.ceil); e = (c % M.W + M.frame[0] + .5) * FT; n = (c // M.W + M.frame[1] + .5) * FT; lawn = n < 7.3; k = M.planes["low"][M.crow.ravel()[c]]; assert (M.ceil == N.ceil).all() and M.dump and not N.dump and lawn.sum() > 20 and ((k[lawn] > 0).sum(1) >= 2).all() and (e[lawn] > -9.4).all() and (e[lawn] < -3.6).all(), (lawn.sum(), e[lawn].min(), e[lawn].max()); two = k[lawn & (e > -8.5) & (e < -4.5)]; assert (two[:, 0] > 2).all() and (two[:, 1] > two[:, 0] + .4).all() and (two[:, 2] == 0).all() and (M.step.ravel()[c[lawn]] == WS.CEIL_OUT).all() and (M.step.ravel()[c[~lawn]] == WS.CEIL_IN).any(), two[:3]; f = np.where(k > 0, M.planes["far"][M.crow.ravel()[c]], np.inf).min(1); assert np.median(f[lawn]) > 4, np.median(f[lawn])
+    say(f"  surfaces.py's own: with the word and without the same files ({', '.join(x[0] for x in same)}); {len(c)} squares of ceiling, {lawn.sum()} out over the lawn where two walks' lie, told as such, 1.6 ft apart in height, {np.median(f[lawn]):.0f} ft from anything built that was seen at that height")
+
+
+def hidden(d, say):
+    """What a map would have with no ceiling in it, against what the print takes for it: surfaces.py on the same three walks, with a ceiling 3 ft wide all along the house and with none"""
+    import tune_tops as TT
+    M = []
+    for nm, more in (("with", [[2, 1, 0, [-32, 2.6, -7.5, 33, 2.6, -7.5, 33, 2.6, -10.6, -32, 2.6, -10.6]]]), ("without", [])):
+        e = f"{d}/{nm}"; os.makedirs(e); [TT._walk(f"{e}/m1-{q}", q % 2, 30 + q) for q in range(3)]; [json.dump(dict(v=1, planes=[[1, 2, 0, [3, 0, -8.8, 16, 0, -8.8, 16, 4.9, -8.8, 3, 4.9, -8.8]], *more]), open(f"{e}/m1-{q}/planes.json", "w")) for q in range(3)]; TT._lidar(f"{e}/l.json"); m = TT._made(e, "default tops", "tops", walks=3); open(f"{m}/walks.txt", "w").write("\n".join(IDS)); json.dump(json.load(open(f"{e}/l.json")), open(f"{m}/lidar-built.json", "w")); M.append(m)
+    A, B = (WS.Made(m, WS.frame_of(M)) for m in M); lost = lambda x: int((B.solid & ~x).sum()); a, b, c = lost(A.solid & ~A.ceil), lost(A.open()), lost(A.open(B)); assert not B.ceil.any() and a > 100 and b < a and c == 0 and (A.open(B) & ~B.solid).sum() < 20, (a, b, c)
+    say(f"  the walls a ceiling hides: of {B.solid.sum()} squares solid with no ceiling, {a} are lost when the ceilings are simply taken out, {b} when what the walks' own wall cells stand on is left, {c} when what the other map has is left too")
+
+
+def files(d, say):
+    """The whole of `run` on files as the store leaves them (as walls_why_yard.py files: a walk laid, one the reference put)"""
+    import shutil
+
+    import eave_edges as EE
+    import eaves as EV
+    import edges_yard as EY
+    os.makedirs(d); Y = EE.yard(5); up = 200.; made_ = EY.made_map(f"{d}/map", ground=up); W = []
+    for k, (name, at, ref, zero) in enumerate((("1000000000001", (.8, 4., -9., 1.03, 1.7), False, 0.), ("1000000000002", (-2.1, -6., 3., .97, 0.), True, .9))):
+        G = EE.walked(Y, 105 + 400 * k, n=150, tour=.95); raw = EY.on_disk(d, name, [dict(im=np.full((640, 288), 90, np.uint8), lab=p["L"], C=(p["C"] + [0, 0, up]) / FT, R=p["R"].T, t=p["t"]) for p in G], (0., 0., 7.6 + up / FT, -20., 20.), at, zero, ref, up); mend = f"{d}/mend-{name}"; os.makedirs(mend); ks = json.load(open(f"{raw}/keys-0000.json"))
+        for q, p in zip(ks, G):
+            f = q["name"][:-4]; np.r_[72, 128, np.round(1000 * p["F"] / at[3]).ravel(), np.where(p["F"] > 0, 200, 60).ravel()].astype("<u2").tofile(f"{mend}/{f}.rdepth"); shutil.copy(f"{raw}/{f}.sem", mend); np.r_[np.array([72, 0, 128, 0], np.uint8), np.array([0, 3, 1, 0, 2, 4], np.uint8)[p["L"]].ravel()].tofile(f"{raw}/{f}.yk")
+        json.dump(ks, open(f"{mend}/keys-0000.json", "w")); [q.pop("re") for q in ks]; json.dump(ks, open(f"{raw}/keys-0000.json", "w")); json.dump(dict(kinds=["other", "tree", "sky", "building", "grass", "deck"]), open(f"{raw}/yard-kinds.json", "w")); W.append((raw, raw, mend))
+    V = np.array([[-20, 0], [20, 0], [20, 28], [-20, 28]], float); T = WY.twin(f"{d}/twin", V, lambda u, v: np.array([u, v], float), (), (-18., -14., 18., 22.), up); j = json.load(open(f"{made_}/structures.json")); y, x = np.indices((j["h"], j["w"])); x, y = x + j["i0"], y + j["j0"]; right = (x >= -20) & (x < 20) & (y >= 0) & (y < 28); sol = (x >= -20) & (x < 20) & (y >= -3) & (y < 28); g = dict(cellM=FT, i0=j["i0"], j0=j["j0"], w=j["w"], h=j["h"]); b = json.load(open(f"{made_}/lidar-built.json")); b["kinds"] = WY.pack(right); log = []
+    for nm, s in (("maps-one", right), ("maps-two", sol)):
+        m = f"{d}/{nm}"; os.makedirs(m); json.dump(dict(g, kinds=WY.pack(s * 4), tops=WY.pack(s * 29)), open(f"{m}/structures.json", "w")); json.dump(dict(g, kinds=WY.pack(s * 4)), open(f"{m}/surfaces-map.json", "w")); json.dump(b, open(f"{m}/lidar-built.json", "w")); open(f"{m}/walks.txt", "w").write("1000000000001 1000000000002")
+    EV.STANDS.clear(); w = WS.main(["run", f"{d}/o.json", f"{d}/maps-two", "--beside", f"{d}/maps-one", "--twin", *T[:2], "--evidence", *T[2:], *[q for x_ in W for q in ("--walk", *x_)], "--stands", "1000000000002"], log.append); s = clean_log(log); O = json.load(open(f"{d}/o.json")); L = O["looks"]; q = [z for z in L["squares"] if z["step"] == WS.UNTOLD and not z["right"]]; T_, S_ = (sum(sum(z[k]) for z in q) for k in ("through", "stopped")); assert O["words"] == w and w["2"] == "WALLS" and 60 < O["map"]["total"] < 125 and T_ > 2 * S_ and L["tell"][1] < .2, (w, O["map"]["total"], T_, S_, L["tell"])
+    say(f"  on files, a wall of 40 ft drawn 3 ft out: {O['map']['total']:.0f} sq ft; {T_} looks of ten seconds went through it and {S_} stopped; more through than stopped on {100 * L['tell'][0]:.0f}% of it and {100 * L['tell'][1]:.0f}% of the right squares")
+
+
+def selftest(what="", say=print):
+    import tempfile
+    import time
+    t0 = time.time(); rules(say); eyes(say)
+    with tempfile.TemporaryDirectory(prefix="walls-split-") as d:
+        yard(d, say)
+        if what == "whole":
+            squares(f"{d}/squares", say); hidden(f"{d}/hidden", say); files(f"{d}/files", say)
+    say(f"walls_split: ok ({time.time() - t0:.0f} s)")

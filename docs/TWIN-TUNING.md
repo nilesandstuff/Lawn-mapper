@@ -5014,3 +5014,92 @@ The seven walks tied to the twin: 5.1 in in the middle (8 at most asked).
 (7): cu1 was no laying at all: 0 of 58,649 pairs, for the pack's grids were put right already and the tool rightly would not do them twice. A machine's reason, mended (the update's own depth frames serve; b5aed039), made again as cu1m: believed, held-out ties 14.1 -> 4.2 in, 151 of 686 kept back. (7) allows a second laying only where one stood down or kept back too few: so 8.2 in is the end of it here.
 TOLD, NO WORD: nm1 against nm1o, what the new walk put of walls and decks, 1,511 cells: 42% FALSE (18 to 83) of the 43% the twin can tell; of all the walks put, 20% (0 to 55) where it was 15% (0 to 46). The light on the lawn did not change (1.0 off, both seasons).
 THE THING TO CHASE, HARD: THE FALSE SOLID AT THE WALLS GROWS WITH THE WALKS. 190 sq ft along 214 ft of wall with five walks, 285 with seven (0.89 to 1.33 a foot; 1.06 with six). Of the 95 more, 72 stand under the print's "anything else" (26.7 to 98.8) and 19 under "filled" (31.6 to 50.4); the walks' own cells alone fell (47.9 to 33.5). What "anything else" is nobody has split yet: next.
+THE COUNT OF WALLS WITH AN EDGE (ccm 52893585718): NO WORD. The tool knows only the stretches of December's photos and says so. Told: the held walls stand 9 in or more too far out by the depth at 104 of 304 ft.
+
+### 6.100 THE FALSE SOLID AT THE WALLS GREW WITH EACH WALK: A PRINT THAT SAYS WHAT MADE IT (written 2026-12-31, BEFORE ANY RUN of it on a real map; scan/tools/walls_split.py, task `shapes`, word why=split; it mends nothing, and no live step reads it)
+
+#### (1) WHAT WAS FOUND
+HARD, second lot, 214 ft of the twin's walls on 20 faces, by walls_why.py (6.90), each map by its own tie and its own evidence, sq ft of solid drawn past a wall, joined to it, in air by the twin:
+| by the way that made it | five walks (v12t, ww5b) | seven walks (nm1t, ww7) | |
+|---|---|---|---|
+| the walks' own cells alone | 47.9 | 33.5 | -14.4 |
+| the lidar's shape alone | 64.8 | 69.3 | +4.5 |
+| both | 10.1 | 16.6 | +6.5 |
+| an ARCore wall plane | 9.1 | 16.2 | +7.1 |
+| filled | 31.6 | 50.4 | +18.8 |
+| "anything else" | 26.7 | 98.8 | **+72.1** |
+| all | 190 (0.89 a foot) | 285 (1.33 a foot) | +95 |
+
+HARD, by reading surfaces.py: "anything else" is not one thing we do not know. It is A CEILING (ARCore's planes that face down; a cell named roof could make one too, these maps have none) or the hot tub by its name; or, if the dump's own test of a wall is stricter than the map's anywhere, a wall of the walks' own (told as "none of these"). A ceiling makes the square A ROOF OVER OPEN AIR (7) on the page's map and SOLID (4) in structures.json, the file the fused model and the twin's judges read. Under the lidar's roof or a foot off it, one walk's ceiling is enough; anywhere else, within 12 ft of something solid, two walks' ceilings lying over each other are, HOWEVER MANY OTHER WALKS LOOKED UP THERE AND SAW NOTHING. So the more walks, the more such pairs, and nothing takes one away again.
+HARD, by reading and in a made-up yard: A CEILING ALSO TAKES AWAY. Where one lies over a wall of the walks' own, that wall is no longer theirs: the square becomes the ceiling, or the lidar's shape has it, and nothing is filled from it. So the own cells' fall (47.9 to 33.5) may be only that, and a ceiling's square may be one that was solid before.
+HARD, the makings' own logs (at most: the logs count a few under the lidar's own eaves too): ceilings handed on as solid, the whole lot: 102 sq ft (v12, five walks), 160 (nm1o, six), 371 (nm1, seven).
+HARD, the measure: what lies within 2.5 ft before a wall that the twin saw is counted false whatever the twin's own cell there says, but for plants, even where it has something BUILT. And solid farther off is counted when no more than a foot of gap lies between. So part of the 285 may be a thing that stands there, or an eave.
+NOT KNOWN, and what the print is for: how much of the 98.8 is ceilings, whether those ceilings are real roofs drawn in a wrong form or no roofs at all, which walk brought them, what else grew when they are out, and how much of it is the measure's own or the tie's.
+
+#### (2) WHAT THE PRINT ASKS
+One made map, or two on one frame of squares UNDER ONE TIE AND ONE EVIDENCE, on 6.16's lines (tune_shapes.py Walls, unchanged; every number of walls_why.py's stays as it is).
+1. BY STEP: the walks' own cells; the lidar's shape past its own roof, and on it; both; a wall plane; filled; a ceiling under the lidar's roof; a ceiling elsewhere; the hot tub; none. Of each, how much more hangs on it (solid farther off that reaches the wall only through it), and how much has wall cells of the walks' own on it all the same. The ceilings are named first, so a square with a wall plane too is told as one that walls_why.py had under planes. All of it adds up to walls_why.py's total for the same map, tie and evidence: 285 for nm1t; if it does not, nothing below is read.
+2. WHAT THE TWIN HAS THERE: an empty cell; built overhead (6 to 12 ft) and none below, an eave; built low, in reach of the wall's own cell, or farther off, a thing that stands; neither, so the 2.5 ft rule alone. Of the ceilings of the whole lot, under the lidar's roof and elsewhere apart: built, empty, plant, nothing said, not asked (the lock box); every square in one of them.
+3. WHOSE: the walks with 3 cells or more in the square; of a ceiling, the walks whose planes lie over it, how far apart in height, how far from anything built that they saw at that height.
+4. THE LOOKS, by the walks' own depth: how many ten-second spells of a walk went through the square and 1.5 ft on, how many stopped in it, 2 to 6 ft up and no higher than it is drawn. Beside it the same of the RIGHT squares, those the twin's wall runs through. Up at the ceilings, the same with the sky's name counted as through.
+5. BY THE DAYS: the walks in groups over a week apart, and what has cells of the later days alone where the earlier days looked through.
+6. FOR A PAIR: new, gone, changed hands, by step; new solid against solid that stood before and is only joined now; which walks brought it; the growth with the ceilings, the filling, or the walks' own cells out of both (a ceiling's square stays in where the other map has it solid without one, or the walks' own wall cells stand under it); the walls dealt again for how sure it is.
+7. THE MEASURE'S OWN: the same maps by the other tie and its evidence, and the lidar's own buildings by both, which no walk moves.
+
+#### (3) WHAT HAD TO BE ADDED
+tune_tops.py's dump (study word `tops`) keeps seven things more: the ceilings' squares, whose planes, their lowest and highest, their distance from anything built at that height, whether under the lidar's roof, the hot tub, and the wall planes the map took itself. surfaces.py is not touched. In a made-up yard the made maps are the same byte for byte with the word and without, and with this dump and the one before; what the dump held before is the same too. tune_tops.py is among the files walls_why.py signs its runs with: a walls_why.py run made from now on cannot be put `together` with ww7, ww5b and ww1b (they are read already).
+A map made before it (v12t, nv1t, nm1t) is read all the same, but not WHOSE CEILINGS. One made without `tops` (nm1o) gives its ceilings and its totals: a ceiling is a square that is 4 in structures.json and 7 in surfaces-map.json.
+
+#### (4) THE WORDS, their numbers fixed here before any run
+They are read in the order 4, 1, 3, 2, 5. None of them passes a cure.
+WHICH RUN'S WORD COUNTS: 1, 4 and 5 by run 1 of (7). 2 and 3 by run 4, and by run 1 only while run 4 is not made. What the other runs print under these names is told, and is no word. If the words of 1 and 4 part between run 1 and run 4, that is said, and run 1's stand.
+1. IS "ANYTHING ELSE" THE CEILINGS: 80% of it or more YES, under 50% NO, between PARTLY.
+2. WHAT GREW, asked of a pair that parts by 20 sq ft or more: the ceilings carry 60% of the growth or more when they are taken out of both before anything is joined: CEILINGS; 30% or less: WALLS; between: BOTH; under 20 sq ft: NO GROWTH. (Their share is AT MOST what is told: a new wall a ceiling hides is not known.)
+3. ARE THE CEILINGS REAL THAT LIE ELSEWHERE THAN THE LIDAR'S ROOF (where two walks are enough, and where the cure of belief would work), over the whole lot but the lock box, of those the twin finds built or empty up there (20 sq ft at least, or NOT TOLD): something built overhead and none below on 60% or more: REAL; 30% or less: PHANTOM; between: MIXED. Those under the lidar's roof have the same word by themselves ("under it"), which leads to the form alone. Plant up there and nothing built is counted in neither and told beside.
+4. THE MEASURE ON WHAT IS NO CEILING: the twin itself has a thing there, or over it, out of reach of the wall's own cell, on 25% or more: MEND THE MEASURE FIRST; else it STANDS. What only the 2.5 ft rule counts is told beside, in no word.
+5. CAN THE LOOKS TELL what is no ceiling: more went through than stopped on 40% of it or more, and on 20% or less of the right squares, by all looks or by those under 60 degrees off the wall: CAN. Under 20%, or over 30% of the right ones: CANNOT. Between: BETWEEN. (Why 20 and not 0: the depth reads deep through a pane. In a made-up yard drawn right, 15 to 20 in 100 right squares fail this. That is said, and is no proof of the number.)
+
+#### (5) WHAT EACH OUTCOME LEADS TO (which cure is then DESIGNED; each still wants a rule of its own, written before its runs, and judged on the pieces of (8))
+| words | what is designed |
+|---|---|
+| 4 = MEND THE MEASURE FIRST | the measure: a thing or an eave the twin itself has is no false solid; 6.16, 6.90 and the growth are told again by both measures. No cure of the map until then |
+| 1 YES, 3 PHANTOM | A CEILING OUTSIDE THE LIDAR'S ROOF IS ASKED OF ALL WALKS THAT LOOKED: a share of the looks up at that place and height that stopped against those that went on or met the sky, in place of "two walks, however many looked". By the walks' own looks, never by the lidar. Not `roof-by-look` as it was (14 right, 78 wrong). Hoped for, no more: most of the 98.8, so 1.33 a foot back towards 0.9; a wall a ceiling hid comes back. BUT FIRST run 4's looks up: this twin's roofs are poor (the owner's word), so where it has empty air elsewhere than the lidar's roof and as many looks or more STOPPED at the ceiling on over half of the squares anybody looked up at, PHANTOM is not believed and is read as NOT TOLD |
+| 1 YES, 3 REAL; or "under it" REAL, whatever 3 says, for those alone | THE FORM, not the belief: a roof seen from under is handed on with its height and thickness and open below, not as a block from the ground. It touches docs/MAPS.md and public/shade/fuse.js: the features session is asked first. No walk's look is dropped |
+| 1 YES, 3 MIXED | both, the belief first |
+| 1 YES, 3 NOT TOLD | runs 3 and 4, then the looks up at the ceilings are told; no cure by these walls |
+| 1 PARTLY | the ceilings' part by 3's rows, the rest by the row of 1 NO |
+| 2 NO GROWTH | by run 4: the growth was the laying's or the tie's, and no walk is chased for it; the ceilings are still asked by 1 and 3 |
+| 4 or 5 NOT TOLD | nothing follows from that row |
+| 2 CEILINGS | nothing else of the growth is chased. The 186 or so beneath it is as old as five walks and is 6.90's question |
+| 2 WALLS or BOTH | the step with the most new solid when the ceilings are out is taken first. Filled: the filling asks that the walks did not look through what it fills. Own cells brought by an added walk alone: where that walk lies (its shift against the others at those faces), not the rule of the drawing. Own cells of several: 5's cure. The lidar's shape past its roof: where the walks moved it. A plane: what stands behind it |
+| 5 CAN | counting looks through by square, against the neighbours (docs/SMALL-GAINS.md W35 and W36 are what it is to be compared with), first on the solid no lidar shape lies under |
+| 5 CANNOT or BETWEEN | no such rule is written from these looks. That row waits for better depth or more looks |
+| 1 NO | the hot tub or a way nobody has read: the squares are looked at by step before anything is designed |
+
+#### (6) WHAT WAS CHECKED (a made-up yard proves the tool reads right, no number of the lot)
+walls_split_yard.py plants each kind at the house of walls_why_yard.py and asks that the print tell it: a real eave and a phantom ceiling; a block that stood off the wall and is joined to it only by the ceiling; a wall drawn too thick; a bin that came with the last walk (the earlier ones looked through its place); a filled strip; a lidar shape moved out; a square that changed from own cells to ceiling; an outdoor unit the twin has, on a map that is right (word 4 says so); the same map by a twin laid 10 in off; a map against itself (nothing new); a map with no dump, an old dump, a dump of another map (not read). Every word on both sides of its number. A quick part of seconds before each run. selftest=whole, 2 to 3 minutes: surfaces.py's own dump of three made-up walks with ceilings in planes.json, the same walks with a long ceiling and with none, and the whole of it on files. The bench's words were run against a made-up store.
+READ AGAIN BY ANOTHER, before any run (2026-12-31), and mended: the whole self-test wants pillow, which this task did not bring (run 1 would have ended there); the ceilings taken out took with them the walls they had hidden, so word 2 leaned to CEILINGS (made-up yard: 83% told, 71% now; and by surfaces.py itself, a yard with ceilings all along its front, made with and without them: of 4,034 squares solid without, 418 were lost, now none); word 3 mixed the ceilings under the lidar's roof, which are likely real, into the word that decides the cure of the others; plant overhead and the lock box were not told; no run was named whose word counts; and run 4 set seven walks against six where the question is seven against five. Held to walls_why.py on the same made-up maps, on grids that do not begin at one place: the same total and the same steps. The made maps byte for byte the same with the dump's word and without, with this code and the last, with the lidar and with none.
+
+#### (7) THE RUNS (task shapes, free runner, one after another; SEVEN, FIVE, N, M and MW as in 6.99 (10))
+| # | task | run | words | walks | pack | needs |
+|---|---|---|---|---|---|---|
+| 1 | shapes | sp75 | why=split made=nm1t beside=v12t graph=lm1 clean=c2 tie=tlm evidence=s7a othertie=tg9a otherevidence=s19 stands=M selftest=whole | SEVEN | M | the commit; nothing new made |
+| 2 | shapes | sp76 | why=split made=nm1t beside=nm1o clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | the same |
+| 3 | make | mks | graph=lm1 nm1u:MW+tops nm1ou:MW+tops,only=N+1796846156385+1796674435810+1796506957481+1796332044737+1796247961444 nm1fu:MW+tops,only=1796846156385+1796674435810+1796506957481+1796332044737+1796247961444 | SEVEN | M | 1; not if its word 4 is MEND THE MEASURE FIRST, nor if 1 is NO and 2 NO GROWTH |
+| 4 | shapes | spu | why=split made=nm1u beside=nm1fu graph=lm1 clean=c2 tie=tlm evidence=s7a stands=M | SEVEN | M | 3 |
+| 5 | shapes | spf | why=split made=nm1u beside=nm1ou clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | 3 |
+4 is the question itself: five walks against seven, one laying. 5 is the newest walk's part; 1798409126535's is 4 less 5. 2 is a first look at the newest walk's part, before 3.
+Times: 1 some 6 minutes, 2 and 5 a minute or two, 4 some 3 (ww7, which fetched and read the same, took 2 in all); 3 some 30 (mkm made three in 28). No Modal.
+Checks before 1 and 4 are read: the total is walls_why.py's for that map (285 for nm1t by tlm and s7a; 190 for v12t by tg9a and s19, 0.89 a foot, among the lines of the other tie). nm1u is nm1 with a word that changes nothing: its total is nm1t's to the tenth, or 3 was made of something else. (By step nm1u may part a little from nm1t: its dump tells the planes the map took from those it did not, and the older dump does not.)
+What 1 cannot say: v12t and nm1t part by two walks AND by the laying (g9a, lm1). 3's nm1fu, the five on lm1, is what tells the walks from the laying.
+
+#### (8) LIMITS
+These 20 faces have been asked by 6.16, 6.60, 6.61, 6.85, 6.89, 6.90 and 6.99. This is a diagnosis on them and may be; a rule made from it may not be passed by them alone. What is left to judge one: the ceilings of the whole lot away from these walls, the lock box, a wall dealt out beforehand, the first lot (no twin: its looks only), a new walk.
+The twin has few of this lot's roofs, and those poorly: "empty air" overhead may be a roof its video never made. So 3 alone passes nothing.
+The growth rests on few walls: the print deals them again, and says how much the first three hold.
+A square is a foot, the twin's cell half a metre. "In reach of the wall's own" is not told apart from the wall.
+"A thing that came between" and "a later walk that lies wrong" look alike here, and the print says so.
+What a look goes through is asked of the depth, which reads deep through glass and short of nothing.
+
+#### (9) SPECULATION, SO IT CAN BE CHECKED AFTER
+Word 1 will be YES (the hot tub does not grow with the walks). Word 2 CEILINGS, with some 20 sq ft of filling left beside. Word 3: a covered deck's roof the lidar has is real; of those elsewhere fewer than half. If ceilings are most of it, the walls themselves did not get worse with two walks more, and the own cells got a little better (47.9 to 33.5), though part of that may only be squares that changed hands.
