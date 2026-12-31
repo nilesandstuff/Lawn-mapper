@@ -10,6 +10,7 @@
 # study: surfaces.py's words. The live rules (default) unless said, and words beside them; study=none for none of them.
 # (study=default+tops: the same maps, and beside them how each solid square was made, square-tops.npz, for tune_tops.py)
 # (study=default+asked-share+tops+ceil-agree, +ceil-asked, or both: ARCore's ceilings asked of the walks themselves, square_looks.py; docs/TWIN-TUNING.md 6.101. ceil-asked wants asked-share's grids; tops keeps which word let go of what)
+# (study=default+asked-share+tops+roof-open: the same map, and in structures.json one layer more, which solid squares are a roof over open air and how high its underside is; the score's set=roof_over_air=1,itself=1 has fuse.js read it. docs/TWIN-TUNING.md 6.102)
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # lidar=none: the maps made as if the lot had no lidar at all (neverasked is put with the new words, or no plant and no sky could be made). lidar=nohouses: as if the flight were from before the houses

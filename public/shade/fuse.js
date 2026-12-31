@@ -74,6 +74,13 @@
  *   passes) where no crown stands over it; under a crown the crown keeps the kind, and arrays.walk (4 a structure
  *   added, 5 a deck added) says what the walk put there either way.
  *
+ *   A ROOF OVER OPEN AIR (structures.roofUnder, the core session's, 2026-12-31; docs/TWIN-TUNING.md 6.102; ROOF_OVER_AIR,
+ *   OFF): an eave or a porch's roof the walks saw from below comes as a SOLID square like a wall, so it stood here from the
+ *   ground up. The layer says how high its underside is. Switched on, a cell's share of such squares is open below the
+ *   metre layer the underside is in and stands in that layer whole (blockShare: a slab a layer thick, so it may hang up to
+ *   a layer lower than it is, never higher); the walls in the same cell stand from the ground as they did. Not over a
+ *   lidar roof or structure, whose column is the lidar's. The kind stays 4: built, no rain comes through.
+ *
  *   THE WALKS' VERDICT ON THE LIDAR'S BUILT SHAPES (the owner, 2026-11-27: "'lidar says there's a building here. Yup
  *   there is, but the shape is a bit off' or 'it's a deck, not a building'... lidar doesn't actually know how far in
  *   the walls sit, and it can get confused when trees touch the building"; the core session judges each lidar shape
@@ -165,12 +172,15 @@ export const BUILT_OVER_LIDAR = 2;    // 1: a wall or a deck the walks saw highe
 export const AIR_UNDER_ROOF = 0;      // 1: a cube of a lidar roof's column the walks saw open over OPEN_TAKES of its height is air (under eaves, a porch, past the roof's true edge), the rest of the column kept; 0: solid to the ground
 export const SKY_OPENS_ROOFS = 0;     // 1: the sky two walks or more saw through a lidar roof (plants.skyOpen.openRoof, a layer of its own) opens it; 2: any sky the record has, for a trial (sky_open.py keeps that layer only where the lidar has a CROWN: no effect over a roof in the open is no answer); 0: never
 export const DECK_KEEPS_ROOF = 0;     // 1: the verdict "a deck" clears the lidar's cubes up to a person's height over the boards, and on as far as air was seen; a roof over the deck stays; 0: it clears the whole column
+/* A ROOF OVER OPEN AIR HANDED ON AS ONE (core session, 2026-12-31; docs/TWIN-TUNING.md 6.102; above). OFF: nothing here reads the layer, and the file comes out as before to the last bit, with the layer in the record or without. ITS WAY BACK IS 0 */
+export const ROOF_OVER_AIR = 0;       // 1: open air under a roof the walks saw from below, and the roof stands as a layer at its underside; 2: open below, and nothing stands where nothing stood before (the roof only where the square's own block reached it); 0: a block from the ground up
 export const DECK_HEADROOM_M = 1.8;   // ...what stands lower than this over the boards is the lidar's own metre of the deck (a rail, a bench), no roof over it
 export const SHIFT_LEAVES_OLD = 0;    // 1: a moved crown is taken from its old place only where air was seen there; 0: everywhere
 export const COUNT_LOST = 0;          // 1: counts what the walks saw that has no place in this file (meta.fused.lost); changes nothing in it
 /** The fusing's own build, written into meta.fused.version: bump it whenever what fuseModel makes changes. */
 // (10, and 1 for the solve, and 2 for either of the two above that ask who looked: so each way back has a number of its own, and every kept file is made again with it)
-export const FUSE_VERSION = 10 + (SOLVED_READ ? 1 : 0) + (UNBUILT_BY_LOOK || BUILT_OVER_LIDAR ? 2 : 0); // 13: a lidar building the walks saw through goes without leaving a thicket (UNBUILT_BY_LOOK), and the walks' walls stand over a low lidar roof as high as they were seen (BUILT_OVER_LIDAR 2). 12: those without the solve. 11: the plant as dense as the walks' photos show it, where the record says so (plants.solved); a record without it comes out as by 10 to the last bit. 10: the density of a lidar cube's open part is gone, not pressed into the rest, and a cube over half open is emptied (OPEN_KEEPS, OPEN_TAKES). 9: plant only the walks have, high up, no longer as dense as a hedge (PLANT_BARE_MU, PLANT_LEAF_MU). 8: a tree is moved only when the walk saw a tenth of it (SHIFT_SHARE). 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
+export const FUSE_VERSION = 10 + (SOLVED_READ ? 1 : 0) + (UNBUILT_BY_LOOK || BUILT_OVER_LIDAR ? 2 : 0) + (ROOF_OVER_AIR ? 4 : 0); // (and 4 for a roof over open air: 17 with it.) 13: a lidar building the walks saw through goes without leaving a thicket (UNBUILT_BY_LOOK), and the walks' walls stand over a low lidar roof as high as they were seen (BUILT_OVER_LIDAR 2). 12: those without the solve. 11: the plant as dense as the walks' photos show it, where the record says so (plants.solved); a record without it comes out as by 10 to the last bit. 10: the density of a lidar cube's open part is gone, not pressed into the rest, and a cube over half open is emptied (OPEN_KEEPS, OPEN_TAKES). 9: plant only the walks have, high up, no longer as dense as a hedge (PLANT_BARE_MU, PLANT_LEAF_MU). 8: a tree is moved only when the walk saw a tenth of it (SHIFT_SHARE). 7: the walks' believed ground (plants.cover ground, walk-ground.js fuseGround).2: no height cap; a deciduous crown's density kept even after a leaf-off walk. 3: open air above 8 ft (seenHigh). 4: air seen empty in any season (clearHigh), and a tree gone. 5: the walks' walls and decks (plants.structures). 6: the walks' verdicts on the lidar's built shapes (not built here; a deck)
+const ROOF_UNDER_LEAST = 15, ROOF_UNDER_NOT_KNOWN = 255; // structures.roofUnder: under the first it is no height of a roof's underside (0: not a roof over open air), and at the last nobody knows it
 const R_EARTH = 6378137;              // scan/lib/frames.js: the walk's local frame is a sphere of this radius
 
 /** A walk's local metres east/north of `origin` [lng, lat] -> [lng, lat] (scan/lib/frames.js fromLocal). */
@@ -303,6 +313,8 @@ export async function skyFromPlants(sky, origin, grid, { inflate = null } = {}) 
  * walks' verdict on a lidar shape). A solid or open square with no top (0) is left out: there is no height to stand it to.
  * `seen`, only where the record has the layer (structures.seenTops, 2026-12-25; surfaces.py's study word seen-tops): how high the WALKS themselves saw each square stand, by cell the
  * squares in it one by one, { solid, open } each a Map cell -> [metres over the ground, share of the cell, the next square's..] (BUILT_OVER_LIDAR 2).
+ * `roofs`, only where the record has such a square (structures.roofUnder, 2026-12-31; surfaces.py's study word roof-open): the solid squares that are a roof over open air, by cell a Map
+ * cell -> [its underside in metres over the ground, share of the cell, the next square's..]. They are in `solid` and `solidTop` too, as ever; only blockShare and builtTopAt read them so.
  * Async: the bytes are deflated (zlib).
  */
 export async function structuresFromWalk(structures, origin, grid, { inflate = null } = {}) {
@@ -318,6 +330,7 @@ export async function structuresFromWalk(structures, origin, grid, { inflate = n
   if (kinds.length < st.w * st.h || tops.length < st.w * st.h) return out;
   const seen = st.seenTops ? await unpack(st.seenTops).catch(() => null) : null;
   if (seen?.length >= st.w * st.h) out.seen = { solid: new Map(), open: new Map() };
+  const underB = st.roofUnder ? await unpack(st.roofUnder).catch(() => null) : null, under = underB?.length >= st.w * st.h ? underB : null, roofs = new Map(); // (one that cannot be read: none, as ever)
   const cm = st.cellM || 0.3048, unit = (st.unitDm ?? 1) / 10, cy = grid.cellY || grid.cell, cellArea = grid.cell * cy;
   for (let r = 0; r < st.h; r++) for (let c = 0; c < st.w; c++) {
     const q = r * st.w + c, k = kinds[q], t = tops[q] * unit;
@@ -329,6 +342,7 @@ export async function structuresFromWalk(structures, origin, grid, { inflate = n
     const r0 = Math.floor((grid.y1 - y1) / cy), r1 = Math.floor((grid.y1 - y0) / cy);
     const share = k === 4 ? out.solid : k === 5 ? out.open : out.notBuilt, top = k === 4 ? out.solidTop : k === 5 ? out.openTop : null;
     const own = out.seen && k !== 6 && seen[q] > 0 ? (k === 4 ? out.seen.solid : out.seen.open) : null;
+    const air = under && k === 4 && under[q] >= ROOF_UNDER_LEAST && under[q] < ROOF_UNDER_NOT_KNOWN;
     for (let rr = Math.max(0, r0); rr <= Math.min(grid.h - 1, r1); rr++) for (let cc = Math.max(0, c0); cc <= Math.min(grid.w - 1, c1); cc++) {
       const ox = Math.min(x1, grid.x0 + (cc + 1) * grid.cell) - Math.max(x0, grid.x0 + cc * grid.cell);
       const oy = Math.min(y1, grid.y1 - rr * cy) - Math.max(y0, grid.y1 - (rr + 1) * cy);
@@ -337,9 +351,38 @@ export async function structuresFromWalk(structures, origin, grid, { inflate = n
       share[f] = Math.min(1, share[f] + (ox * oy) / cellArea);
       if (top && t > top[f]) top[f] = t;
       if (own) { if (!own.has(f)) own.set(f, []); own.get(f).push(seen[q] * unit, (ox * oy) / cellArea); }
+      if (air) { if (!roofs.has(f)) roofs.set(f, []); roofs.get(f).push(under[q] * unit, (ox * oy) / cellArea); }
     }
   }
+  if (roofs.size) out.roofs = roofs;
   return out;
+}
+
+/** The layer (from 0) the slab of a roof with this underside stands in, or -1: no place for it in the file, and its square stays the block it was. */
+const slabLayer = (up, { g, z0, dz, nz }) => { const k = Math.floor((g + up + 0.01 - z0) / dz); return k >= 0 && k < nz && z0 + (k + 1) * dz > g ? k : -1; };
+
+/**
+ * How much of layer `l` of cell `f` the walks' solid squares fill, 0..1. `how` 0 (or a cell with no roof over open air in it): every solid square stands from the ground to the cell's tallest top.
+ * 1 and 2 (ROOF_OVER_AIR): the share of the squares that are a roof over open air is out of the layers under the one its underside is in, and fills that one whole (2: only where the block
+ * reached into it); over it, and for the rest of the squares, as with 0. `at`: { g the ground there, z0, dz, nz }. The caller asks no lidar roof or structure this.
+ */
+export function blockShare(built, f, l, at, how = ROOF_OVER_AIR) {
+  const { g, z0, dz } = at, s = built.solid[f], t = built.solidTop[f], fz = Math.max(0, (Math.min(z0 + (l + 1) * dz, g + t) - Math.max(z0 + l * dz, g)) / dz), list = how && t > 0 ? built.roofs?.get(f) : null;
+  if (!list) return t > 0 ? s * fz : 0;
+  let roof = 0, a = 0;
+  for (let q = 0; q < list.length; q += 2) {
+    const k = slabLayer(list[q], at); if (k < 0) continue;
+    roof += list[q + 1]; if (l > k) a += list[q + 1] * fz; else if (l === k && (how !== 2 || fz > 0)) a += list[q + 1];
+  }
+  const rest = s - roof; // (the shares are kept to seven figures: what is left of a sum under a hundred-thousandth is no wall)
+  return Math.min(1, a + (rest > 1e-5 ? rest * fz : 0));
+}
+
+/** The top of what blockShare stands in cell `f`, metres over the ground: the tallest solid square's, or the top of a roof's layer over it. */
+export function builtTopAt(built, f, at, how = ROOF_OVER_AIR) {
+  const t = built.solidTop[f], list = how && t > 0 ? built.roofs?.get(f) : null; let top = t;
+  if (list) for (let q = 0; q < list.length; q += 2) { const k = slabLayer(list[q], at); if (k >= 0 && (how !== 2 || at.z0 + k * at.dz < at.g + t)) top = Math.max(top, at.z0 + (k + 1) * at.dz - at.g); }
+  return top;
 }
 
 /**
@@ -436,7 +479,7 @@ function asSolved(s, { mu, muOn, muL, ground, hard, built, builtKind, w, h, nz, 
     for (let f = 0; f < w * h; f++) {
       const q = s.col[f];
       if (q < 0) continue;
-      const g = ground[f], roof = hard(f), wall = built && builtKind[f] % 100 === 4 ? built.solidTop[f] : 0, deck = built && builtKind[f] && built.open[f] > 0 && built.openTop[f] > 0 ? Math.floor((g + built.openTop[f] - 0.01 - z0) / dz) : -1;
+      const g = ground[f], roof = hard(f), wall = built && builtKind[f] % 100 === 4 ? (ROOF_OVER_AIR && !roof ? builtTopAt(built, f, { g, z0, dz, nz }) : built.solidTop[f]) : 0, deck = built && builtKind[f] && built.open[f] > 0 && built.openTop[f] > 0 ? Math.floor((g + built.openTop[f] - 0.01 - z0) / dz) : -1;
       for (let l = 0; l < nz; l++) {
         const L = layer[l];
         if (L < 0 || z0 + (l + 1) * dz <= g || (wall > 0 && z0 + l * dz < g + wall) || l === deck) continue; // under the ground, a wall the walks saw, a deck's boards
@@ -835,6 +878,7 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
   /* 5. BUILT THINGS THE WALKS SAW: walls and decks added where the lidar has no roof or structure (only added). */
   const builtKind = new Uint8Array(w * h);
   let structuresAdded = 0, decksAdded = 0, builtOver = 0;
+  const overAir = { cells: 0, opened: 0, stood: 0 }; // (ROOF_OVER_AIR) cells a roof over open air changes, those that hold less than the block did, those where a roof stands higher than the block did
   if (built) {
     const deckMu = -Math.log(1 - DECK_STOP) / dz; // a layer's mean density that lets 1 - DECK_STOP through it straight down
     const crownOver = (f, zm) => { for (let l = 0; l < nz; l++) if (z0 + l * dz >= ground[f] + zm - 1e-6 && mu[f * nz + l] > 0) return true; return false; };
@@ -847,7 +891,18 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
       let put = 0;
       const g = ground[f];
       const s = built.solid[f], t = built.solidTop[f];
-      if (s > 0 && t > 0) {
+      if (ROOF_OVER_AIR && !roofed && s > 0 && t > 0 && built.roofs?.has(f)) {
+        const at = { g, z0, dz, nz }, over = crownOver(f, builtTopAt(built, f, at)); let less = false, more = false;
+        for (let l = 0; l < nz; l++) {
+          const a = blockShare(built, f, l, at), was = blockShare(built, f, l, at, 0);
+          if (a < was - 1e-6) less = true; else if (a > was + 1e-6) more = true;
+          if (!(a > 0)) continue;
+          put++;
+          for (const arr of [mu, muOn]) if (arr) arr[f * nz + l] = Math.min(SOLID_MU, a * SOLID_MU + (1 - a) * arr[f * nz + l]);
+        }
+        if (less || more) overAir.cells++; if (less) overAir.opened++; if (more) overAir.stood++;
+        if (put) { structuresAdded++; builtKind[f] = over ? 104 : 4; }
+      } else if (s > 0 && t > 0) {
         const over = crownOver(f, t), sq = own?.solid.get(f);
         for (let l = 0; l < nz; l++) {
           let a = 0;
@@ -925,11 +980,11 @@ export function fuseModel(lidar, plants, origin, { now = new Date(), open = null
       if (builtKind[f] > 100 && !hard(f)) lost.underCrown++; // it stands in the file, but the cell is called tree
     }
   }
-  const switches = Object.entries({ UNBUILT_BY_LOOK, PLANT_BY_ROOF, BUILT_OVER_LIDAR, AIR_UNDER_ROOF, SKY_OPENS_ROOFS, DECK_KEEPS_ROOF, SHIFT_LEAVES_OLD }).filter(([, v]) => v);
+  const switches = Object.entries({ UNBUILT_BY_LOOK, PLANT_BY_ROOF, BUILT_OVER_LIDAR, AIR_UNDER_ROOF, SKY_OPENS_ROOFS, DECK_KEEPS_ROOF, SHIFT_LEAVES_OLD, ROOF_OVER_AIR }).filter(([, v]) => v);
   const out = {
     meta: {
       v: meta.v, tool: 'shade', build: meta.build, at: now.toISOString(), basedOn: meta.basedOn || null,
-      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, shaved, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck, ground: groundFused, ...(dense ? { solved: dense.did } : {}), ...(switches.length ? { switches: Object.fromEntries(switches), unbuiltLent, unbuiltLeft, deckKept, airUnder, roofShaved, builtOver, leftBehind } : {}), ...(lost ? { lost } : {}) },
+      fused: { version: FUSE_VERSION, from: 'the shade map\'s lidar model and one yard walk\'s plants (fuse.js)', lidarAt: meta.at, walk: plants.walk ?? null, walkAt: plants.at ?? null, walkFit: plants.fit || null, sub: S, walkInLeaf, refined, added, trimmed, trimmedBare, shaved, seenOpen: !!open, seenOpenHigh: !!openHigh, seenOpenBare: !!openBare, moved, removed, built: !!built, structuresAdded, decksAdded, notBuilt, toDeck, ground: groundFused, ...(dense ? { solved: dense.did } : {}), ...(switches.length ? { switches: Object.fromEntries(switches), unbuiltLent, unbuiltLeft, deckKept, airUnder, roofShaved, builtOver, leftBehind } : {}), ...(ROOF_OVER_AIR ? { roofsOverAir: overAir } : {}), ...(lost ? { lost } : {}) },
       fences: meta.fences || [], grid, layers: { z0, dz, nz }, lidar: meta.lidar || null, photo: meta.photo || null, rule: meta.rule, leaves: meta.leaves,
     },
     arrays: { ground, kind: kindF, top, mu, walk },

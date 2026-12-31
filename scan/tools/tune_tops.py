@@ -117,8 +117,21 @@ def _dump(S, path):
                 c = np.bincount(key[S["bok"] & (BW == q) & np.isin(BK, (8, 9, 10)) & (np.abs(BH - h) < .45) & S["bin_"]], minlength=H * W).reshape(H, W) > 0; away = ndimage.distance_transform_edt(~c).ravel()[ca] * cell * FT if c.any() else np.full(nc, 99.); cfar[u, q] = np.minimum(cfar[u, q], away[u]); clo[u, q] = np.where(clo[u, q] > 0, np.minimum(clo[u, q], h), h); chi[u, q] = np.maximum(chi[u, q], h)
     np.savez_compressed(path, ceil_at=ca, ceil_low=clo, ceil_high=chi, ceil_far=cfar, ceil_lidar=on("roof_fp").ravel()[ca], all_hot=on("hot_sq") & (sk == 4), all_taken=S["own_up"] > 0 if "own_up" in S else no, v=1, grid=np.array([i0, j0, W, H]), cell=cell, at=at, kind=f(sk), top=f(tp), way=f(way), moved=f(on("l_solid") & out), tops=f(tops), lk=f(LK), lt=f(LT), out=np.where(LK == 0, d - .5, .5 - inn).ravel()[at] * cell * FT, roof=LT[tuple(near)].ravel()[at] * FT, roof_kind=LK[tuple(near)].ravel()[at], ground=f(S["ground_all"]), pictures=f(src), cells=cells, seen=built, plant=plant, walks=walks,
                         named_floor=count(BK[k] == 9), phone_built=count(BL[k] == 2), phone_other=count(BL[k] == 7), kept=count(~np.isfinite(BR[k])), far=far, thr=thr, end=end, thr_walks=byw, thr_pics=pics,
-                        **{f"asked_{k}": v for k, v in (S.get("looks_said") or {}).items()}, **{f"all_{k}": v for k, v in dict(solid=sk == 4, own=own & stands, shape=on("l_solid"), plane=S["plane_top"] > 0, fill=fill | on("inside_sq"), walls=on("wall_w") if lidar else stands).items()})
+                        **({"roof_under": S["roof_under"]} if S.get("roof_under") is not None else {}), **{f"asked_{k}": v for k, v in (S.get("looks_said") or {}).items()}, **{f"all_{k}": v for k, v in dict(solid=sk == 4, own=own & stands, shape=on("l_solid"), plane=S["plane_top"] > 0, fill=fill | on("inside_sq"), walls=on("wall_w") if lidar else stands).items()})
+    if S.get("roof_under") is not None:      # (roof-open, 6.102: R4 of its pass rules, on the lot the rule was not made on)
+        ru = f(S["roof_under"]); k = np.flatnonzero((ru >= 15) & (ru < 255) & (f(sk) == 4)); m, x, t, e, w = looks_under(ru[k] / 10, thr[k], end[k])
+        print(f"     THE LOOKS UNDER THEM (roof-open; built things for the fused model): of {len(k)} squares with an underside and a top, {m} have {UNDER_LINES} lines of sight or more between 1 ft up and a foot under the roof; more go through than end there on {x} ({100 * x / max(1, m):.0f}%; {100 * UNDER_THRU:.0f}% of {UNDER_LEAST} or more asked); lines through {t:,}, ended {e:,}. {w}.")
     # (all_*: docs/TWIN-TUNING.md 6.90, for walls_why.py: of EVERY square of the map, one byte each: it is solid; the walks' own cells put it there; the lidar's shape as drawn again has it; an ARCore wall plane; filled between walls; wall cells of the walks stand on it. More than one may hold. all_hot: a hot tub by name. all_taken: a wall plane the map itself took: all_plane is read after the walk-by-walk pass, which adds planes the map did not)
+
+
+UNDER_LINES, UNDER_LEAST, UNDER_THRU = 5, 40, .75                # (docs/TWIN-TUNING.md 6.102, R4; written before any run) lines a square must have, squares there must be, and of them the share with more lines through than ended
+
+
+def looks_under(under, thr, end):
+    """Do the looks go through under a roof over open air? under: each square's underside, m; thr, end (n, NB): sights(). Between 1 ft and the underside less 1 ft. A line that goes through is counted once for every foot of height it crosses in the square, one that ends there once: so the lines through are taken as
+    the most in any one foot, which never makes them more than they were -> squares told, squares with more through, the lines of them (through, ended), the word"""
+    b = np.arange(NB)[None]; k = (b >= 1) & (b + 1 <= np.asarray(under)[:, None] * FT - 1 + 1e-9); t, e = np.where(k, thr, 0).max(1, initial=0), np.where(k, end, 0).sum(1); told = t + e >= UNDER_LINES; n, x = int(told.sum()), int((told & (t > e)).sum())
+    return n, x, int(t[told].sum()), int(e[told].sum()), "NOT TOLD" if n < UNDER_LEAST else "HOLDS" if x >= UNDER_THRU * n else "FAILS"
 
 
 # ---------------------------------------------------------------- read beside the judges

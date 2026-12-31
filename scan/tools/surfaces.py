@@ -340,6 +340,8 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #   inside-by-walls  a place nobody saw into, closed in or nearly by the walks' OWN walls, is a building's inside at any width (inside_walls.py; docs/TWIN-TUNING.md 6.72), marked built, not seen
 #   ceil-agree    outside the lidar's roof two walks' ceilings count together only where their own levels at that square lie within a foot (square_looks.py; docs/TWIN-TUNING.md 6.101)
 #   ceil-asked    a ceiling of ARCore's is let go of where more spells of looking went through it than stopped at it, whoever drew it (the same; it needs asked-share's grids)
+#   roof-open     which squares handed on as solid are a ROOF OVER OPEN AIR (an eave, a porch's roof seen from below, nothing seen to stand or lie under it) and how high its underside is, a layer of its own in structures.json; for fuse.js
+#                 ROOF_OVER_AIR (docs/TWIN-TUNING.md 6.102). It changes no square, no top and no other file
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
 LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look", "tops-by-look", "inside-by-walls"}      # the ones that need the sight lines (sight_lines)
 WITNESS_M = 1.0        # (loose-built) a walk that may be farther out of place than this (m) is no witness either: near what it saw there is always something
@@ -2508,7 +2510,7 @@ def load_walk(d):
                 CLOUD_MAP[-1]["ask"] = ak_; CLOUD_MAP[-1]["spell"] = {a_[0]: int(a_[1] / un_ // ASK.SPELL_S) for a_ in ASK_PICS}
                 if CEIL_WORDS & STUDY:
                     CLOUD_MAP[-1]["names"] = [a_[7] for a_ in ASK_PICS]
-            if CEIL_WORDS & STUDY:
+            if (CEIL_WORDS | {"roof-open"}) & STUDY:
                 CLOUD_MAP[-1]["asc"] = float(np.hypot(cth, sth))      # (the walk's own size: its heights are m of its own until this)
             if LOOK_WORDS & STUDY and left_:
                 CLOUD_MAP[-1]["out"] = worst         # (m: how far out of place it may be; sight_lines hears it only so far inside what is asked)
@@ -4139,11 +4141,30 @@ def main():
                 se_ = np.clip(np.round(own_ * 10), 0, 254).astype(np.uint8); seen_doc = {"seenTops": enc_(se_)}
                 print(f"     HOW HIGH THE WALKS THEMSELVES SAW IT (seen-tops): known on {int(((sk_ == 4) & (se_ > 0)).sum() * SQ):,} of {int((sk_ == 4).sum() * SQ):,} sq ft solid, a foot or more under the top it is given on {int(((sk_ == 4) & (se_ > 0) & (tp_ >= se_ + 3.0)).sum() * SQ):,}; "
                       f"on {int(((sk_ == 5) & (se_ > 0)).sum() * SQ):,} of {int((sk_ == 5).sum() * SQ):,} sq ft open; {len(seen_doc['seenTops']) / 1e3:.1f} KB more in structures.json.")
+            # A ROOF OVER OPEN AIR HANDED ON AS ONE (roof-open, OFF; docs/TWIN-TUNING.md 6.102): the squares that are a 4 for a ceiling seen from below alone, where two pictures or more saw nothing stand or lie under it, with the height of its underside over the
+            # ground: the ceiling's own level less that walk's ground at the square (square_looks.py rows_of), the LOWEST of them where several lie over each other, so that no more air is told than there is. kinds, tops and seenTops stay as they are
+            roof_under = None
+            if "roof-open" in STUDY:
+                ro_ = (sk_ == 4) & (g8 == 7) & roof_seen; no_w = ro_ & bstat["_walls"]; no_b = ro_ & bstat["_boards"] & ~no_w; no_s = ro_ & bstat["_stands"] & ~no_w & ~no_b; up_m = np.full((H, W), np.inf)
+                for q in range(len(PM)):      # (each walk's by the middle height of its outline over the ground, the square's own ground in place of that where the walk's cells are kept)
+                    for m_, h_ in PM[q][2]:
+                        up_m[m_] = np.minimum(up_m[m_], h_)
+                if len(CLOUD_MAP) == len(Ps) and ro_.any():
+                    ru_ = __import__("square_looks").rows_of(CLOUD_MAP, CEIL_OF, ro_, i0, j0, W, H, CELL); fin_ = np.isfinite(ru_["up"]); lo_ = np.full(H * W, np.inf); np.minimum.at(lo_, ru_["at"][fin_], ru_["up"][fin_] / FT); lo_ = lo_.reshape(H, W); up_m = np.where(np.isfinite(lo_), lo_, up_m)
+                # (told, in no rule: "stands" is asked of a square's whole column, and a roof's own edge, blurred by the depth over 16 in of height, stands by it. So of the squares left as blocks for it, those where the cells over a foot under the roof make nothing that stands)
+                nu_, u10_, _u50, u90_, us_ = sq_stats(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= up_m.ravel()[bkey] - 0.3048)); low_ = (nu_ >= MIN_PTS) & (2 * nu_ >= ground_all) & (u90_ - u10_ >= STAND_M) & (u90_ >= STAND_TOP_M) & (us_ >= 2); own_edge = (no_w | no_s) & np.isfinite(up_m) & ~low_; ro_ = ro_ & ~no_w & ~no_b & ~no_s
+                ok_ = ro_ & np.isfinite(up_m) & (up_m >= 1.5); roof_under = np.where(ok_, np.clip(np.round(np.where(ok_, up_m, 0) * 10), 15, 254), np.where(ro_, 255, 0)).astype(np.uint8); n_ = lambda m_: f"{int(m_.sum() * SQ):,}"
+                print(f"     A ROOF OVER OPEN AIR, HANDED ON AS ONE (roof-open; built things for the fused model): {n_(ok_)} sq ft with its underside" + (" (at 20, 50 and 80% of them " + ", ".join(f"{v_:.1f}" for v_ in np.percentile(roof_under[ok_] / 10 * FT, (20, 50, 80))) + " ft up)" if ok_.any() else "")
+                      + f", {n_(ro_ & ~ok_)} whose underside is not known or under 5 ft, a block as ever; a block as ever for walls seen under it {n_(no_w)}, boards {n_(no_b)}, other things standing {n_(no_s)} (of the walls and the other things {n_(own_edge)} with nothing standing over a foot under the roof: the roof's own edge). Of those with an underside {n_(ok_ & (tp_ == 0))} have no top and stand nowhere, "
+                      + f"{n_(ok_ & (tp_ > 0) & (tp_ < roof_under))} a top under their underside; {len(enc_(roof_under)) / 1e3:.1f} KB more in structures.json.")
             sdoc = {"cellM": CELL, "i0": i0, "j0": j0, "w": int(W), "h": int(H), "enc": "zlib+base64", "notSeen": 255,
                     "kinds": enc_(sk_), "tops": enc_(tp_), "unitDm": 1,
                     "what": "kinds: one byte a square, rows south to north: 0 no claim, 4 solid structure, 5 open structure (a deck's boards), 6 the lidar's built thing is not here, 255 never looked; tops: decimetres over the ground (a solid's top, a deck's walking surface; 0 not known)"}
             if seen_doc:
                 sdoc.update(seen_doc); sdoc["what"] += "; seenTops: the same, only as high as the walks' own cells or an ARCore plane stand on that square (0 where they saw none there; no height of the lidar's, none filled in)"
+            if roof_under is not None:
+                sdoc["roofUnder"] = enc_(roof_under)
+                sdoc["what"] += "; roofUnder: 0 not a roof over open air (read kinds as ever), 15 to 254 a solid square that is a roof seen from below with open air under it, its underside in decimetres over the ground, 255 such a roof whose underside is not known (a solid block, as ever)"
             if "inside-by-walls" in STUDY and lidar_b is not None:      # BUILT, NOT SEEN: which solid squares nobody saw, so that no reader takes them for a look
                 bn_ = np.where(sk_ == 4, np.where(inside_sq, 1, np.where(inside8, 2, 0)), 0).astype(np.uint8); sdoc["builtNotSeen"] = enc_(bn_)
                 sdoc["what"] += f"; builtNotSeen: 1 a solid square nobody saw, filled because the walks' own walls shut it in (its top is theirs), 2 one filled because it lies within {WALLS_FILL_FT} ft of walls all round, 0 any other"

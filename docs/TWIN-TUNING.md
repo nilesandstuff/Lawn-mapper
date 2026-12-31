@@ -5239,3 +5239,84 @@ NEITHER GOES LIVE, by the rules as written. No number was moved. Both are kept, 
 - 63 sq ft came NEW in each of the three maps: the walks' own walls that a ceiling had hidden (`walks' own walls added` 288 to 504 sq ft), let out by the mend of (2)'s last lines. At the 20 walls 8.9 of it, 8.2 where the twin has empty air. So that mend ADDS, some of it false, and it is why ceil-asked gains nothing at the walls. The mend is not to be taken for free.
 - Of the lawn's light, 0.5% moves nearer the twin's, 0.0% farther (ceil-agree).
 THE BETTER QUESTION. Whether the ceiling is there was asked; not what is made of it. The map's own code already tells them apart: SOLID 9,551 sq ft, A ROOF OVER OPEN AIR 751 (371 of it ceilings). Then structures.json hands both on as ONE kind, solid to the ground. A real eave 7 ft up handed on as a wall is wrong as well, and the phantom does its harm by the block under it. With the ceilings out of the solid the false solid is 0.90 a foot (spt), better than either word. That is 6.102.
+
+### 6.102 The roof over open air handed on as one (2026-12-31: designed, attacked and built, everything OFF; no run made yet)
+
+#### (1) THE QUESTION, AND WHAT IS KNOWN
+surfaces.py tells a roof over open air (kind 7 of its own map) from a wall. structures.json does not: a ceiling the walks saw from below goes out as kind 4, and fuse.js stands kind 4 from the ground up. So a roof's edge 7 ft up is a wall, and a ceiling that is not there does its harm by the block under it.
+HARD, before the build: only CEILINGS go out so, 371 sq ft on the second lot. 122 of them have no top and stand nowhere already, so 249 stand as blocks. The other 380 sq ft of roof over open air are the lidar's own eaves and go out as no claim: not touched here. `kinds` stays as it is, so the false solid at the walls (1.33 a foot) CANNOT move by this; the 0.90 of 6.101 (11) is another way of counting and no gain. MIND: away from the lidar's roof most ceilings are not real (built on 5 of 68 by the twin). Opening the air under them is right either way; the roof left standing there is probably false. So there are two arms.
+
+#### (2) THE LAYER (surfaces.py, study word `roof-open`, OFF; not in the default)
+`structures.json` gets `roofUnder`, one byte a square on the same squares: 0 not a roof over open air; 15 to 254 its underside in decimetres over the ground; 255 such a roof whose underside is not known or under 5 ft. `kinds`, `tops`, `seenTops` and every other file stay as they are to the byte.
+- Which squares: a 4 for a ceiling alone, where two pictures or more saw NOTHING stand or lie: not where the map's own walls, boards or standing cells are.
+- How high: the ceiling's own level less that walk's ground at the square (square_looks.py `rows_of`), the LOWEST where several lie over each other. No middle height over sloping ground.
+- The log says how many sq ft have an underside, how many not, how many stay blocks and for what, the undersides at 20, 50 and 80%, how many have no top and how many a top under their underside. With `tops`, also THE LOOKS UNDER THEM: on how many squares more lines of sight go through than end between 1 ft up and a foot under the roof.
+
+#### (3) THE FUSING (fuse.js `ROOF_OVER_AIR`, 0 as it ships)
+1: a cell's share of such squares is open below the metre layer its underside lies in, and stands in that layer whole. 2: open below, and no layer put where the block did not reach (a layer it reached into, even by a little, is filled whole). The walls that share the cell stand as they did (`blockShare`). A cell on the lidar's own roof or structure is left alone. The kind stays 4: no rain comes through. The fusing's version is 13 off and 17 on. What takes "a wall's top" (the solve of 6.45, the cells as light) asks `builtTopAt`, so the roof's own layer is not thinned as plant.
+A slab is a whole layer, so it may hang up to 3 ft lower than the roof does, never higher: on purpose, the file has no finer layers.
+
+#### (4) WHERE THE DESIGN WAS WRONG AGAINST THE CODE, AND WHAT WAS DONE
+- "The lawn under it counts as lawn again" is true only from 6.6 ft (2 m) up. The shade map asks a metre over the grass (`solidAtGrass`), and a roof at 5 to 6.6 ft stands in that very layer: that lawn stays dropped, as today.
+- A roof with no place in the file (over its top layer) would have been opened and then lost. Such a square stays the block it was.
+- A walk's own size (`asc`) was known only to the words of 6.101; without it a level is off by the walk's scale. Now this word asks for it too.
+- "More lines go through than end": a line that goes through is counted once in every foot of height it crosses, one that ends only once. So the lines through are taken as the most in any ONE foot: never more than they were.
+- What is left of a cell when the roofs' shares are taken from the whole was 0.0000001 by rounding, and the scorecard calls any such cell full. Under a hundred-thousandth is nothing now.
+- NOT CHANGED, TOLD: "stands" is asked of a square's whole column, and a roof's own front edge, blurred by the depth over 16 in, stands by it. In the made-up yard a REAL eave 2 ft deep keeps 14 of its 16 sq ft as blocks, a porch 19 of 64, a ceiling that is not there none of 42. So the guard errs to the safe side and leaves real eaves mostly as they were. The log tells how many squares are left as blocks with nothing standing over a foot under the roof; whether the guard is to ask that instead is a question for after the runs.
+- The scorecard's self-test failed at the tip before this work: it still expected the thicket that UNBUILT_BY_LOOK took away on 2026-12-25. Three expectations mended; nothing it measures was touched.
+
+#### (5) THE PASS RULES (written before any run; no number moves after)
+The scorecard's line "makes thinner" calls a cell false whenever something still stands in it, so it cannot judge this. A new print, only with the switch on: BY SHARE. For every cell whose part of wall or roof changes by 5% or more: is the new part nearer the twin's? Where the twin saw air or a plant, all that stands is too much. Where it saw something built, only TOO LITTLE is a fault, for it says how much of the cell a thing 8 in thick fills (a wall 40% of a half-metre cell at most, a level roof 20% of a metre's layer), and the map draws both by whole square feet. Not counted: what the twin did not see, what it calls built only for lying inside walls, the lidar's roofs.
+| | asked of | passes at |
+|---|---|---|
+| R0 | the map with the word beside the same without | 0 squares new, 0 gone, 284.8 sq ft in all. Else stop |
+| R1 | the score's line "empties" | 30 told at least; right 4 times false or more |
+| R2 | BY SHARE, all changed cells | 60 nearer or farther at least, in 3 places (8 m wide) at least; nearer 3 times farther or more, and the same without the place that came nearer most; and under the roofs, the cells with something built that went farther at most a quarter of the empty ones that came nearer |
+| R3 | the light, June and April | the lawn "farther" no more than "nearer"; a cell's error not up by 0.1 |
+| R4 | FRESH: the first lot, THE LOOKS UNDER THEM | 40 squares; more through than ended on 75% |
+| R5 | FRESH: the lock box, once, the passing arm alone | R1 with 10 told, and by share nearer 3 times farther |
+Fewer than asked is NOT TOLD: no pass and no fail. The score prints the words of R1 to R3 (R5 with lockbox=only); the first lot's make prints R4's.
+READ AGAIN BY ANOTHER before any run (2026-12-31), and mended: (a) BY SHARE held the map to the twin's number itself. So a true wall taken away whole (all of the cell to nothing, for the twin's 40%) read as NEARER, and a true roof stood up (all of the layer, for its 20%) as FARTHER: the question asked after lost walls could not have found one. (b) Told cells that came neither nearer nor farther counted toward the 60. (c) One ceiling could have passed R2 alone: in a made-up yard 63 cells of one place did for the count. Hence the 3 places, and the best one left out.
+NOT FRESH: s7c's 51 to 8, the looks at these walls (6.100), the 0.90. A pass of R1 to R3 confirms and does not discover. The first lot can say that looks pass under ceilings, not that a roof is real.
+Told, in no rule: the false solid a foot, both ways of counting; "makes thinner", with its fault; walls in air the twin saw empty; how much stands higher than the block did.
+
+#### (6) THE RUNS (free runner, one after another within a task; SEVEN and M as in 6.99 (10))
+| # | task | run | words | walks | pack | needs |
+|---|---|---|---|---|---|---|
+| 1 | make | mkr | graph=lm1 nm1r:mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops+roof-open | SEVEN | M | the commit |
+| 2 | make | mkq | graph=ly5 u11r:mend=yes,sky=2:15:30,study=default+asked-share+tops+roof-open | (empty) | 1796420902873 | 1 (same task) |
+| 3 | shapes | spr | why=split made=nm1r beside=nm1u clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | 1 |
+| 4 | score | s7e | clean=c2 tie=tlm placed=p3 made=nm1r now=no set=roof_over_air=1,itself=1 | (empty) | 1796674435810 | 1 |
+| 5 | score | s7f | the same with set=roof_over_air=2,itself=1 | (empty) | 1796674435810 | 1, 4 (same task) |
+| 6 | score | s7g | the passing arm's words and lockbox=only | (empty) | 1796674435810 | 2 to 5 READ; ONCE |
+`itself=1` sets the map beside itself as fuse.js ships. A newer run of a task pushes out one that waits: one at a time. No Modal.
+
+#### (7) WHAT EACH OUTCOME LEADS TO
+| outcome | then |
+|---|---|
+| R1 to R3 hold for arm 1, and R4 or R5 | arm 1 live, by (8) |
+| arm 1 fails only by the roofs' own layer, arm 2 holds all | arm 2 |
+| R1 to R3 hold, R4 and R5 NOT TOLD | off; a SMALL-GAINS row; the next walk is that piece |
+| "built that went farther" fails in both | those squares are looked at; the GUARD is designed again, not the number |
+| R1 or R2 NOT TOLD | off; nothing is said of it |
+| R3 alone fails | off; where the lawn went darker is looked at |
+| R4 or R5 FAILS | off, whatever the twin said |
+
+#### (8) BEFORE IT GOES LIVE, IN THIS ORDER
+1. The features session is told, and answers: `roofUnder` is new and `kinds` is not changed; the version goes from 13 to 17, so every kept fused file is made again; a cell of kind 4 may have air under it, so from 6.6 ft up its lawn is lawn again and a lawn's area and sums move a little; a record's `solved` that was asked under 13 is read "anew since" until that map's next update.
+2. The water session is told: the kind stays 4, still a building to its wind though there may be air under it; no rain reaches the ground there; the layer is there if it is wanted.
+3. `roof-open` goes into the study default (its way back: `old=roofopen`), both maps are updated, and only then the switch in fuse.js, which redeploys the scan site by itself.
+
+#### (9) WHAT WAS CHECKED (made-up yards: they prove the code, no number of a lot)
+- OFF: surfaces.py's four files and its log are the last commit's to the byte (but the time of making, written in one of them), with a lidar and without, Python 3.11 and 3.12. fuse.js: 12 made-up yards of random squares, and 25 others by the second reader, the model the last commit's to the byte, on a record with the layer and on one without; the last commit's fuse.js reads the new record as the old. The scorecard with no switch set: its print and its file the last commit's.
+- ON, surfaces.py: kinds, tops, seen tops and the map the same; undersides 7.9 ft for roofs drawn at 8 and 8.5; no wall, post or low wall under a roof told open.
+- ON, fuse.js (scan/test/roof-over-air.test.js, in `npm test`): an eave 8 ft up alone and in one cell with its wall; a porch and its posts; a ceiling over the lawn whose block ended under it (arm 1 stands it up there, arm 2 leaves nothing); a wall under the eave; an unknown underside; an eave under the lidar's roof (nothing changes); an old record, one that cannot be read, one too short; a plant under it, a crown over it, a slope, two undersides in one cell; the noon sun stopped and one 20 degrees up let in; the solve; the words of (5) on both sides of every number; the score whole.
+Self-test of the word: `python -I scan/tools/roof_open_yard.py`, a minute.
+
+#### (10) LIMITS
+(a) A true wall that no two pictures saw, under a ceiling, loses its foot: R2 asks. (b) Arm 1 stands a roof 7 ft up where there was a block 3 ft high, and most ceilings are not real: R2 counts it, arm 2 answers it. (c) The slab may hang 3 ft low: a roof at 7 ft can leave 4 ft open. (d) Lawn under eaves joins the lawn's sums. The score does not see the columns under the lidar's roofs, about half of all cells, or whether a roof up there is real (the twin has few roofs). (e) R4 is weak and may not be told: the first lot has 92 sq ft of ceilings in all (6.101), some with no top; all lie under the lidar's roof or a foot off it, where the fusing changes nothing; and squares where two pictures saw something stand are out before the looks are asked. It checks the layer, not the fusing. R5 is the piece that counts.
+Size: 249 sq ft at the most; the lawn's light moves by some 0.5% or less. Were the lidar ten years old and wrong there: docs/LIDAR-GATES.md.
+COST PER NEW WALK: next to nothing (no picture is read, no model, no card; some hundreds of bytes more in the record). A part of a second on a made-up yard; on a real map the log tells it.
+
+#### (11) SPECULATION, SO IT CAN BE CHECKED AFTER
+R1 near 40 told, if the guard leaves enough of the 249 sq ft; by the made-up eave it may well leave too little, and then R1 or R2 is NOT TOLD. A ceiling that is not there gives arm 1 one false layer up there for each two or three it empties, so arm 1 passes R2 only if a good part of the ceilings is real; arm 2 passes where the blocks end under the roofs, and does as badly as arm 1 where they reach into the roof's layer. The lawn hardly moves.

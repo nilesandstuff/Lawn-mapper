@@ -1,0 +1,92 @@
+// A roof over open air handed on as one (docs/TWIN-TUNING.md 6.102; structures.roofUnder, public/shade/fuse.js ROOF_OVER_AIR): off as it ships, and switched on in a copy of fuse.js
+// with the one number changed, on made-up yards. node scan/test/roof-over-air.test.js
+import assert from 'node:assert/strict';
+import { deflateSync } from 'node:zlib';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import * as SHIPPED from '../../public/shade/fuse.js';
+import { SOLID_MU, solidAtGrass } from '../../public/shade/canopy.js';
+import { transmittance } from '../../public/shade/rays.js';
+import { toMerc, fromMerc, mercScale } from '../../public/shade/ept.js';
+import { gridOver } from '../../public/shade/grid.js';
+import { BUILT, EMPTY, HOLDS, NOT_SEEN, PLANT, byShare, patchedFuse, readGrid, roofWords, score, setOf, writeGrid, writeLight } from '../tools/tune-score.mjs';
+
+const lat = 43, k = mercScale(lat), [bx, by] = toMerc([-85, lat]), g = gridOver([bx, by, bx + 30 / k, by + 30 / k], 1, lat), W = g.w, H = g.h, nz = 8, z0 = 98, dz = 1, w = 2 * W, h = 2 * H;
+const origin = fromMerc([g.x0, g.y1 - H * (g.cellY || g.cell)]), fAt = (e, n) => Math.floor(2 * (H - n)) * w + Math.floor(2 * e), pack = (a) => deflateSync(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).toString('base64');
+const meta = { v: 1, at: 'L', grid: { w: W, h: H, x0: g.x0, y1: g.y1, cell: g.cell, cellY: g.cellY || g.cell, lat }, layers: { z0, dz, nz }, fences: [] };
+/** The lidar's file: open lawn, and what `fill(kind, mu, e, n, column)` puts there. */
+const lidarOf = (fill = () => {}, groundAt = () => 100) => { const ground = new Float32Array(W * H), kind = new Uint8Array(W * H), mu = new Float32Array(W * H * nz); for (let q = 0; q < W * H; q++) { const e = (q % W) + 0.5, n = H - ((q / W) | 0) - 0.5; ground[q] = groundAt(e, n); fill(kind, mu, e, n, q); } return { meta, arrays: { ground, kind, mu, muOn: Float32Array.from(mu) } }; };
+/** The walks' built things in quarter-metre squares, four to a fused cell: `at(e, n)` -> [kind, top dm, underside dm] */
+const cm = 0.25, sw = 120, sh = 120, structures = (at, more = {}) => { const K = new Uint8Array(sw * sh), T = new Uint8Array(sw * sh), U = new Uint8Array(sw * sh); for (let q = 0; q < sw * sh; q++) { const v = at(((q % sw) + 0.5) * cm, (((q / sw) | 0) + 0.5) * cm); if (v) [K[q], T[q], U[q]] = v; } return { cellM: cm, i0: 0, j0: 0, w: sw, h: sh, unitDm: 1, notSeen: 255, enc: 'zlib+base64', kinds: pack(K), tops: pack(T), roofUnder: pack(U), ...more }; };
+const less = ({ roofUnder, ...st }) => st, box = (e, n, a, b, c, d) => e > a && e < b && n > c && n < d;
+const ON = [SHIPPED, await patchedFuse({ ROOF_OVER_AIR: 1 }), await patchedFuse({ ROOF_OVER_AIR: 2 })];
+const fuse = async (how, st, { lidar = lidarOf(), boxes = [], side = {} } = {}) => { const F = ON[how], built = st ? await F.structuresFromWalk(st, origin, F.fusedGrid(meta)) : null, o = F.fuseModel(lidar, { cellM: 0.3048, boxes, walk: Date.UTC(2025, 10, 20) }, origin, { ...side, built, now: new Date(0) }); return { ...o, built, F }; };
+const col = (o, e, n) => Array.from({ length: nz }, (_, l) => +(o.arrays.mu[fAt(e, n) * nz + l] / SOLID_MU).toFixed(2)), bytes = (o) => JSON.stringify(o.meta) + Object.entries(o.arrays).map(([q, a]) => q + Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64')).join();
+/* layers: 98-99, 99-100 under the ground, then 0-1, 1-2, 2-3 m over it .. */
+const near = (a, b, why) => assert.ok(a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 0.02), `${why}: ${a} for ${b}`);
+
+/* the yard: a wall 2.7 m high along n = 10 whose cells it shares with a roof's edge 2.44 m up (8 ft), the edge going on over a cell of its own; a porch on two posts; a ceiling over the lawn whose block ends at 1 m; a low wall under the edge; a square whose underside nobody knows */
+const yard = (e, n) => (box(e, n, 5, 15, 10.25, 11) ? [4, 27, 0] : box(e, n, 9, 10, 9.5, 10) ? [4, 27, 0] : box(e, n, 13, 14, 9.5, 10.25) ? [4, 27, 255] : box(e, n, 5, 15, 9.5, 10.25) ? [4, 27, 24]
+  : box(e, n, 18, 18.5, 5, 5.5) || box(e, n, 22.5, 23, 5, 5.5) ? [4, 28, 0] : box(e, n, 18, 23, 5, 8) ? [4, 28, 26] : box(e, n, 18, 21, 20, 23) ? [4, 10, 24] : box(e, n, 24, 25, 20, 21) ? [4, 0, 24] : null);
+const st = structures(yard), off = await fuse(0, st), one = await fuse(1, st), two = await fuse(2, st);
+
+/* OFF, as it ships: the layer in the record or not, the file is the same to the byte; and every cell a block from the ground up */
+assert.equal(SHIPPED.ROOF_OVER_AIR, 0, 'switched off as it ships'); assert.equal(SHIPPED.FUSE_VERSION, 13); assert.deepEqual([ON[1].FUSE_VERSION, ON[2].FUSE_VERSION], [17, 17], 'a number of its own, so that every kept file is made again');
+assert.ok(bytes(off) === bytes(await fuse(0, less(st))), 'off, a record with the layer fuses as one without'); near(col(off, 6.25, 9.75), [0, 0, 1, 1, 0.7, 0, 0, 0], 'off, the eave stands from the ground');
+assert.ok(off.built.roofs.size > 0 && !('roofs' in (await fuse(0, less(st))).built), 'the reader says which squares they are, and adds no name where the record has none');
+
+/* ON: the eave beside the wall */
+near(col(one, 6.25, 9.75), [0, 0, 0, 0, 1, 0, 0, 0], 'an eave 8 ft up in a cell of its own: open under it, a layer at its underside'); near(col(one, 6.25, 10.25), [0, 0, 0.5, 0.5, 0.85, 0, 0, 0], 'in the wall\'s own cell the wall stands as it did, and the eave\'s half is open'); near(col(two, 6.25, 10.25), col(one, 6.25, 10.25), 'arm 2 the same where the block reached it');
+near(col(one, 9.25, 9.75), col(off, 9.25, 9.75), 'a wall the walks saw under the edge: a block as ever'); near(col(one, 13.25, 9.75), col(off, 13.25, 9.75), 'an underside nobody knows: a block as ever');
+/* the porch, and its posts */
+near(col(one, 20.25, 6.25), [0, 0, 0, 0, 1, 0, 0, 0], 'a porch 8.5 ft up'); near(col(one, 18.25, 5.25), [0, 0, 1, 1, 0.8, 0, 0, 0], 'its post stands from the ground'); assert.equal(one.arrays.kind[fAt(20.25, 6.25)], 4); assert.equal(one.arrays.walk[fAt(20.25, 6.25)], 4);
+/* the ceiling over the lawn whose block ended at 1 m: arm 1 stands it up there, arm 2 puts nothing where nothing stood */
+near(col(one, 19.25, 21.25), [0, 0, 0, 0, 1, 0, 0, 0], 'arm 1, a top under the underside'); near(col(two, 19.25, 21.25), [0, 0, 0, 0, 0, 0, 0, 0], 'arm 2, the same'); assert.deepEqual([two.arrays.kind[fAt(19.25, 21.25)], two.arrays.walk[fAt(19.25, 21.25)]], [0, 0], 'and the cell is not called built');
+near(col(one, 24.25, 20.25), [0, 0, 0, 0, 0, 0, 0, 0], 'one with no top stands nowhere, as ever');
+{ const r = one.meta.fused.roofsOverAir, q = two.meta.fused.roofsOverAir; assert.ok(r.cells === q.cells && r.opened === r.cells && q.opened === q.cells && r.stood > q.stood && one.meta.fused.switches.ROOF_OVER_AIR === 1 && !('roofsOverAir' in off.meta.fused), JSON.stringify([r, q])); }
+
+/* the light at the grass: noon stopped as before, a sun 20 degrees up comes in under the porch; and the lawn under it is lawn again from 2 m up */
+{ const see = (o, dir) => transmittance({ ground: o.arrays.ground, mu: o.arrays.mu, z0, dz, nz, w, h, grid: { cell: g.cell / 2, lat } }, 2 * 20.5, 2 * (H - 5.5), 100.1, dir), up = [0, 0, 1], south = [0, 1, 0].map((v, i) => (i === 1 ? Math.cos(0.35) : 0)); south[2] = Math.sin(0.35);
+  assert.ok(see(off, up) < 0.02 && see(one, up) < 0.02 && see(off, south) < 0.02 && see(one, south) > 0.9, `noon ${see(off, up)} ${see(one, up)}, low ${see(off, south)} ${see(one, south)}`);
+  const m = (o) => ({ ground: o.arrays.ground, mu: o.arrays.mu, z0, dz, nz }), f = fAt(20.25, 6.25); assert.ok(solidAtGrass(m(off), f) && !solidAtGrass(m(one), f), 'solidAtGrass');
+  /* a porch whose underside is under 2 m (6.6 ft): its layer is the very one asked a metre over the grass, so the lawn under it stays dropped, as today */
+  const low = await fuse(1, structures((e, n) => (box(e, n, 18, 23, 5, 8) ? [4, 28, 19] : null))); near(col(low, 20.25, 6.25), [0, 0, 0, 1, 0.8, 0, 0, 0], 'a low one: its layer, and what stood over it'); assert.ok(solidAtGrass(m(low), f)); }
+
+/* a plant under the roof stays, a crown over it keeps the kind, and on a slope the slab goes by the ground of its own cell */
+{ const boxes = []; for (let i = 0; i < 98; i++) for (let j = 0; j < 98; j++) if (box((i + 0.5) * 0.3048, (j + 0.5) * 0.3048, 19, 22, 5.5, 7.5)) boxes.push([i, j, 0, 10]); const o = await fuse(1, st, { boxes }), wo = await fuse(1, null, { boxes }); assert.ok(o.arrays.mu[fAt(20.25, 6.25) * nz + 2] > 0.5 && o.arrays.mu[fAt(20.25, 6.25) * nz + 2] === wo.arrays.mu[fAt(20.25, 6.25) * nz + 2], 'a plant under the porch');
+  const crown = lidarOf((kind, mu, e, n, q) => { if (box(e, n, 18, 23, 5, 8)) { kind[q] = 2; mu[q * nz + 6] = 1; } }), c = await fuse(1, st, { lidar: crown }), f = fAt(20.25, 6.25); assert.ok(c.arrays.kind[f] === 2 && c.arrays.walk[f] === 4 && c.arrays.mu[f * nz + 6] === 1 && c.arrays.mu[f * nz + 4] > 4.5 && c.arrays.mu[f * nz + 2] === 0, `a crown over the porch: ${[c.arrays.kind[f], c.arrays.walk[f], col(c, 20.25, 6.25)]}`);
+  const hill = lidarOf(undefined, (e) => 99.05 + 0.2 * e / 3), s = await fuse(1, st, { lidar: hill }); for (const e of [18.75, 20.25, 22.25]) { const f_ = fAt(e, 6.25), l = Math.floor(s.arrays.ground[f_] + 2.6 + 0.01 - z0); assert.ok(s.arrays.mu[f_ * nz + l] / SOLID_MU > 0.99 && s.arrays.mu[f_ * nz + l - 1] === 0, `slope at ${e}`); } }
+
+/* under the lidar's own roof nothing changes; nor does anything on a record that has no such layer, or one that cannot be read; a roof with no place in the file stays the block it was */
+{ const house = lidarOf((kind, mu, e, n, q) => { if (box(e, n, 4, 24, 4, 12)) { kind[q] = 1; for (let l = 1; l < 5; l++) mu[q * nz + l] = SOLID_MU; } }), a = await fuse(0, st, { lidar: house }), b = await fuse(1, st, { lidar: house }); let d = 0; for (let f = 0; f < w * h; f++) if (house.arrays.kind[((f / w / 2) | 0) * W + (((f % w) / 2) | 0)] === 1) for (let l = 0; l < nz; l++) if (a.arrays.mu[f * nz + l] !== b.arrays.mu[f * nz + l]) d++; assert.equal(d, 0, 'an eave under the lidar\'s roof');
+  const plain = ({ meta: { fused: { version, switches, roofsOverAir, ...f }, ...m }, arrays }) => bytes({ meta: { ...m, fused: f }, arrays }); for (const [bad, why] of [[less(st), 'an old record'], [{ ...st, roofUnder: 'bm90IHppcHBlZA==' }, 'one that cannot be read'], [{ ...st, roofUnder: pack(new Uint8Array(9)) }, 'one too short'], [structures((e, n) => { const v = yard(e, n); return v && [v[0], v[1], v[2] === 24 || v[2] === 26 ? 14 : v[2]]; }), 'a height that is none']]) for (const how of [1, 2]) { const x = await fuse(how, bad); assert.ok(!x.built.roofs && plain(x) === plain(off), why); }
+  const tall = structures((e, n) => (box(e, n, 18, 23, 5, 8) ? [4, 70, 65] : null)), t0 = await fuse(0, tall), t1 = await fuse(1, tall); near(col(t1, 20.25, 6.25), col(t0, 20.25, 6.25), 'over the file\'s top'); }
+
+/* two undersides in one cell, and the shares never over one */
+{ const o = await fuse(1, structures((e, n) => (box(e, n, 18, 23, 5, 8) ? [4, 40, (Math.floor(e / cm) & 1) ? 24 : 31] : null))); near(col(o, 20.25, 6.25), [0, 0, 0, 0, 0.5, 1, 0, 0], 'one at 2.4 m and one at 3.1'); }
+
+/* as dense as the photos show it (plants.solved): the roof's own layer is a wall's and is not scaled, also where the block ended under it */
+{ const layers = 8, solved = { n: 1, layers, layerM: 1, cellM: 40, zM: z0, deep: 2, maskBytes: 4, col: new Int32Array(w * h), at: new Uint8Array(w * h), slot: new Int32Array(2 * layers).fill(1), put: new Int32Array(0), blocks: 1, puts: 0, putCells: new Uint8Array(0), gone: new Uint8Array(1), by: Float32Array.of(0.5), to: Float32Array.of(0.1), putMu: new Float32Array(0), laid: SHIPPED.layingOf(meta), fuse: 17, on: null };
+  const o = await fuse(1, st, { side: { solved } }); assert.equal(o.meta.fused.solved.laid, 'as it was asked'); near(col(o, 19.25, 21.25), [0, 0, 0, 0, 1, 0, 0, 0], 'the slab beside a solve'); const at = { g: 100, z0, dz, nz }; assert.deepEqual([0, 1, 2].map((how) => ON[1].builtTopAt(o.built, fAt(19.25, 21.25), at, how)), [1, 3, 1], 'its top'); }
+
+/* BY SHARE and the words (tune-score.mjs) */
+{ const n = w * h, G = { w, h, nz, z0, dz }, ev = { verdict: new Uint8Array(n * nz).fill(NOT_SEEN), built: new Uint8Array(n * nz), zone: new Uint16Array(n) }, use = new Uint8Array(n).fill(1), roof = new Uint8Array(n), built = one.built, ground = new Float32Array(n).fill(100), ask = (how = 1) => byShare({ F: ON[1], how, built, ground, roof, G, ev, use });
+  const put = (e, nn, l, v, b = 0) => { ev.verdict[fAt(e, nn) * nz + l] = v; ev.built[fAt(e, nn) * nz + l] = b; }; put(6.25, 10.25, 2, BUILT, 50); put(6.75, 10.25, 2, BUILT, 100); put(20.25, 6.25, 2, EMPTY); put(20.25, 6.25, 3, PLANT); put(20.75, 6.25, 2, BUILT, 5); put(20.25, 6.25, 4, BUILT, 100); put(19.25, 21.25, 4, EMPTY); put(20.75, 6.25, 3, BUILT, 40); put(20.75, 21.25, 4, BUILT, 20);
+  /* where it saw something built only too little is a fault: a true wall 8 in thick (40% of a half-metre cell) taken away whole is farther, a true roof 8 in thick (20% of a metre's layer) stood up is nearer, and half a wall left where the twin has half is neither */
+  const o = ask(), z = ask(2); assert.deepEqual([o.told, o.nearer, o.farther, o.below.nearer, o.below.farther, o.slab.nearer, o.slab.farther, o.empty, o.built], [8, 4, 3, 2, 2, 2, 1, [2, 0], [0, 2]], JSON.stringify(o)); assert.deepEqual([z.told, z.nearer, z.farther], [6, 3, 2], 'arm 2 has no slab over the lawn'); assert.ok(Math.abs(o.by[0] - 2.4) < 0.02 && Math.abs(o.by[1] - 1.9) < 0.02, `${o.by}`);
+  assert.deepEqual([o.zones, o.without], [[1, 0], [0, 0]]); for (let f = 0; f < n; f++) ev.zone[f] = f % w >= 2 * 20 ? 1 : 0; { const q = ask(); assert.deepEqual([q.zones, q.without], [[1, 1], [0, 2]], `with the best place left out: ${JSON.stringify([q.zones, q.without])}`); }
+  assert.equal(byShare({ F: ON[1], how: 1, built, ground, roof, G, ev: { ...ev, built: null }, use }), null); assert.equal(byShare({ F: ON[1], how: 1, built: { ...built, roofs: undefined }, ground, roof, G, ev, use }).told, 0); roof.fill(1); assert.equal(ask().cells, 0, 'the lidar\'s roofs are not asked');
+  const p = (nearer, farther, empty, bad, zones = [2, 1], without = [30, 10]) => ({ told: 999, nearer, farther, empty: [empty, 0], built: [0, bad], zones, without }), c = (right, wrong) => ({ taken: { right, wrong } }), li = (farther, up) => [{ nearer: 0.01, farther, off: 0.05 + up, before: 0.05 }], R = (...a) => Object.values(roofWords(...a)).join(), two_ = (...a) => roofWords(p(...a), c(24, 6), []).R2;
+  assert.equal(R(p(45, 15, 40, 10), c(24, 6), li(0.01, 0.0009)), 'HOLDS,HOLDS,HOLDS'); assert.equal(R(p(59, 0, 40, 0), c(29, 0), []), 'NOT TOLD,NOT TOLD,NOT TOLD', 'cells that came neither nearer nor farther tell nothing'); assert.equal(R(p(46, 16, 40, 10), c(23, 7), li(0.011, 0)), 'FAILS,FAILS,FAILS'); assert.equal(R(p(45, 15, 40, 11), c(24, 6), li(0, 0.0011)), 'HOLDS,FAILS,FAILS');
+  assert.deepEqual([two_(45, 15, 40, 10, [2, 0]), two_(45, 15, 40, 10, [2, 1], [29, 10]), two_(60, 0, 60, 0, [3, 0], [0, 0]), two_(60, 0, 60, 0, [3, 0], [9, 3])], ['NOT TOLD', 'FAILS', 'FAILS', 'HOLDS'], 'two places are not told, and one place alone does not carry it');
+  assert.equal(R(p(3, 1, 3, 1), c(8, 2), [], true), 'HOLDS'); assert.equal(R(p(2, 1, 3, 1), c(8, 2), [], true), 'FAILS'); assert.equal(R(p(3, 1, 3, 1), c(9, 0), [], true), 'NOT TOLD'); assert.equal(R(p(0, 0, 0, 0), c(10, 0), [], true), 'NOT TOLD'); assert.deepEqual(setOf('roof_over_air=1,itself=1'), { set: { ROOF_OVER_AIR: '1' }, roofs: false, itself: true }); }
+
+/* the scorecard whole, as runs 4 to 6 call it: the record beside itself, the switch on in the one; and the cells as light */
+{ const dir = mkdtempSync(join(tmpdir(), 'roofs-')), lidar = lidarOf(), plants = { v: 1, cellM: 0.3048, boxes: [[3, 3, 0, 9]], walk: '1796083200000', structures: st }; await writeGrid(dir, { ...lidar, arrays: { ...lidar.arrays, top: new Float32Array(W * H).fill(NaN) } }, origin, new Uint8Array(w * h).fill(1), plants); const G = await readGrid(dir), n = G.w * G.h, ev = { meta: { footSqft: 1 }, verdict: new Uint8Array(n * nz), flip: new Uint8Array(n * nz), why: new Uint8Array(n * nz), fill: new Uint8Array(n * nz), built: new Uint8Array(n * nz), zone: new Uint16Array(n), fold: new Uint8Array(n), foot: new Uint8Array(n), ground: new Float32Array(n).fill(100), near: null };
+  for (let f = 0; f < n; f++) { const e = ((f % w) + 0.5) / 2, nn = H - (((f / w) | 0) + 0.5) / 2; ev.zone[f] = Math.floor(e / 4) * 10 + Math.floor(nn / 4); for (let l = 2; l < nz; l++) { const t = box(e, nn, 5, 15, 10.5, 11) && l < 5 ? 100 : box(e, nn, 5, 15, 10, 10.5) && l < 5 ? (l === 4 ? 90 : 50) : (box(e, nn, 5, 15, 9.5, 10) || box(e, nn, 18, 23, 5, 8)) && l === 4 ? 90 : 0; ev.verdict[f * nz + l] = t ? BUILT : EMPTY; ev.built[f * nz + l] = t; } }
+  const log = console.log, said = [[], [], []], out = []; try { for (const [i, set, lockbox] of [[0, { ROOF_OVER_AIR: 1 }, false], [1, null, false], [2, { ROOF_OVER_AIR: 2 }, 'only']]) { console.log = (s) => said[i].push(s); out.push(await score({ G, ev, plants, against: plants, only: ['structures'], draws: 0, set, lockbox })); } } finally { console.log = log; }
+  if (process.argv.includes('--show')) said[0].filter((s) => /ROOFS OVER|BY SHARE|6\.102|empties|SWITCHED/.test(s)).forEach((s) => log(s));
+  assert.ok(out[0].roofsOverAir.told >= 60 && out[0].words102.R1 === 'HOLDS' && out[0].words102.R2 === 'HOLDS' && said[0].every((s) => s.length < 890) && said[0].some((s) => /BY SHARE, each cell/.test(s)), JSON.stringify([out[0].roofsOverAir, out[0].words102, out[0].sources.change?.taken])); assert.ok(!said[1].some((s) => /6\.102|BY SHARE/.test(s)) && !('roofsOverAir' in out[1]) && !('words102' in out[1]), 'no word of it without the switch'); assert.equal(out[2].words102.R5, 'NOT TOLD');
+  const cells = async (set) => { console.log = () => {}; try { await writeLight(join(dir, 'l'), { G, plants, set }); } finally { console.log = log; } return new Uint8Array(readFileSync(join(dir, 'l', 'light-fused-kind.u8'))); }, a = await cells({ ROOF_OVER_AIR: 1 }), b = await cells({}), i = (l) => fAt(19.25, 21.25) * nz + l; assert.deepEqual([b[i(2)], b[i(4)], a[i(2)], a[i(4)]], [HOLDS.built, HOLDS.nothing, HOLDS.nothing, HOLDS.built], 'the cells as light: the roof\'s own layer is built'); rmSync(dir, { recursive: true }); }
+console.log('roof-over-air: ok');
