@@ -6505,3 +6505,5 @@ BOTH GROUND FIXES TOGETHER (nj3: the bundle and own-heights; bdl3, dkb2, dkb3; s
 | a square foot's dots thick | 13.25 | 13.08 | 10.35 |
 | thin things with a bold dot | 2,911 | 2,972 | 2,886 |
 The two mend different halves, as was guessed. 6.108's M1 holds for the first time (0.77 of today at 80), and 6.109's B5, which own-heights failed alone, HOLDS in the bundle (396 lost, 371 won, 0.9% less). Walls stay where they were.
+
+THE EXACT SET THAT WOULD GO LIVE (nj4: as nj3 without deck-level; bdl5, sgb3 with ROOF_OVER_AIR 2; HARD): fused right 5,038 to 5,033, false 744 to 623; lawn light off by 3 or more June 8.3 to 8.6%, April 6.3 to 5.3%. 11 to 14 min to make, as today. It waits for the owner's look (sw3 the second lot, sw4 the first; the links were sent on 2026-12-31).
