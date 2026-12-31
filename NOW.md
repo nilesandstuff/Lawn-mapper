@@ -217,3 +217,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 04:30 UTC sp75 READ: words 1 YES(100%), 2 CEILINGS(74%), 3 PHANTOM(5/76), under PHANTOM(6/24), 4 STANDS(5%), 5 CAN(78 v 16). mks runs, then spu/spf. Next: design cure A (ceilings asked of all looks up) + cure B (solid square looked through, vs W35/W36), section 6.101, wt10
 - 05:00 UTC spu/spf READ: word 2 CEILINGS 74%, 3 PHANTOM believed (looks up 60 through/0 stopped); planes >1ft apart 61/75; write into 6.100 (10). Workflow wmzzm660r wants RUN4 text (script edited): resume wf_f7c59bf7-d85 once both designs are in the journal
 - 6.100 (10) written+pushed; workflow resumed in wt10 (ceil-agree, ceil-asked, wall print). wt10 base dac5298b: TWIN-TUNING will need the section moved after 6.100 (10)
+
+- 2026-12-31 07:0x UTC: replay crash = out of memory in ARCore playback (5.4 GB file). S13 scan-recording.yml slim copies running for 1797627607573 and 1797887116146 (ids in rl/ids), scan deploy (rl/dep). SCAN-PLAN 219 written in wt9, not yet pushed.
