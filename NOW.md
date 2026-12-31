@@ -250,3 +250,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - AFTER: score nj1+nj2 against nj0 (+ set=roof_over_air=2,itself=1), eyes pair + questions nj0/nj1, both lots.
 - 21:17 UTC: 6.109 read and written ((18)). dkk3 = why thin things lost. NEXT after bdl2+bdl1: make bdl3 nj3 (= nj1 words + own-heights) & uj3 first lot, then dots nk-less nj0+nj1+nj2+nj3, score, eyes pairs/questions
 - 21:53 UTC: BUNDLE second lot nj1: fused false 744->631, right 5038->5037; false solid past walls 285->212; true wall 123->119; small-seen +1 sq ft (nothing), deck-level nothing (D2 fails) -> drop both. as5 = 6 new places asked nj0/nj1. NEXT: bdl3 nj3, bdl1/bdl4 first lot, eyes show
+- 22:26 UTC: nj3 (bundle+own-heights) best, shown on second lot (sw3). NEXT: bdl4 -> sw4 show=uj3 was=uj0 lot=first say=bundle; then on owner's yes go live: STUDY_DEFAULT words, FAR_ON 25.0.33, ROOF_OVER_AIR 2 (tell features session)
+- 22:35 UTC: sw4 up too; links to send; owner has answered nothing yet
