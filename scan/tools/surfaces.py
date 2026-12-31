@@ -2729,6 +2729,9 @@ def main():
     i0, j0 = int(np.floor(E.min() / CELL)), int(np.floor(N.min() / CELL))
     ci, cj = np.floor(E / CELL).astype(int) - i0, np.floor(N / CELL).astype(int) - j0
     W, H = ci.max() + 1, cj.max() + 1
+    if "box-shapes" in STUDY and lidar_b is not None:      # THE MAP'S EDGES HOLD THE LIDAR'S SHAPES THEY TOUCH (map_box.py; docs/TWIN-TUNING.md 6.112): off
+        w_, h_ = int(W), int(H); i1, j1, W, H, nb_ = __import__("map_box").grown(i0, j0, w_, h_, int(lidar_b["i0"]), int(lidar_b["j0"]), np.frombuffer(zlib.decompress(base64.b64decode(lidar_b["kinds"])), np.uint8).reshape(lidar_b["h"], lidar_b["w"]))
+        ci, cj, i0, j0 = ci + i0 - i1, cj + j0 - j1, i1, j1; STUDY_SAID.append(f"STUDY THE MAP'S EDGES (box-shapes; 6.112; built things for the fused model): grown from {w_} by {h_} ft to {W} by {H} so that they cut through none of the lidar's shapes they touch ({nb_} of them did).")
     key = cj * W + ci
 
     def grid(m):

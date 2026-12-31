@@ -6437,3 +6437,11 @@ Spent: the 371, 288, 114, 96 and 8 squares of 6.106, read before this was writte
 - small_level_yard.py: the deck's height off the true one, in, at 50 / 80 / 95: today 4.0 / 6.4 / 8.8, deck-level 1.0 / 2.3 / 2.5, in seenTops the same; =one 4.0 / 6.4 / 8.8; =against 8.0 / 14.3 / 16.7. Kinds all the same. With no lidar the same words hold.
 - The design's yard a: 4.7 / 7.1 / 9.5 to 1.6 / 3.2 / 4.8. Yard c: 5.6 / 10.4 / 12.8 before and after (7, 5).
 - NOT PROVED: anything of a lot; that a deck the walks call one is there (106 of 114 were not).
+
+### 6.112 The map's edges hold the lidar's shapes they touch (`box-shapes`; OFF until the bundle is seen)
+
+2026-12-31. THE FAULT (HARD, from the code): the map's edges are drawn round the farthest cells called ground, so a few far cells say where the map ends and a lidar building across that edge is cut or left out. With the truer ground (6.108) those cells moved, the edges drew in, and the lidar's shapes on the map fell from 7,030 to 5,371 sq ft, nearly all of it building nobody had looked at (what was looked at: 1,590 to 1,572). That is most of the "solid lost" of 6.108's step B.
+WHAT IS BUILT: scan/tools/map_box.py. The edges move OUT until they cut no lidar shape they touch, 60 ft a side at most (a joined row is not followed down the street). Never in: no square a walk saw can go. No lidar, or no shape cut: nothing changes, to the byte.
+ON A MADE-UP YARD (map_box_yard.py; two minutes): of a 220 sq ft house across the edge today's map holds 44, with the word 220; every square the map had before is as it was. Off is the same to the byte as the commit before.
+IT IS JUDGED IN THE BUNDLE (docs/SCAN-PLAN.md 220) and by one count: the lidar's sq ft on the walks' squares, which must not be fewer than today's. It has no gain of its own to show the twin: nobody looked there.
+Cost: nothing to speak of; the map's file grows by the squares added.

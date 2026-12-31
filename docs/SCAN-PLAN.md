@@ -11214,13 +11214,16 @@ whether the phone holds both maps at once (if not, the page says so and shows th
 dots leaves 0.7 MB in the page once it is on the graphics card, where it takes about 52).
 COST PER NEW WALK: nothing; it runs only when it is asked to, on the free runner, and a pair takes about 60 MB a lot while it stands.
 
-THE FIRST BUNDLE OF SMALL GAINS (2026-12-31; not made yet: the map's box is to hold the lidar's shapes first, docs/TWIN-TUNING.md 6.108 (14), and all its words together are to be tried on
-a made-up yard). Eight switches that each helped a little, in one map beside today's, to be shown in 3D and as questions on the photos.
+THE FIRST BUNDLE OF SMALL GAINS (2026-12-31). Switches that each helped a little, in one map beside today's, to be shown in 3D and as questions on the
+photos. TO THE EIGHT BELOW THREE ARE ADDED the same day: box-shapes (TT 6.112, without which the truer ground cuts buildings off the map's edge), small-seen (6.110: a wall, post or shed under
+16 sq ft stays when two walks saw it) and deck-level (6.111: a deck on a slope at its own level). Those two go in on made-up yards alone and are asked of the owner's eyes; the bench's long tables
+planned for them (smk6, smk7) are made only if the owner's answers leave a doubt. All of them together ran whole on a made-up yard (map_box_yard.py). How it is judged: the owner's look and
+answers first; then the twin's right and false beside 6.109's chance; a word that the owner's answers speak against is taken out alone and the rest goes on. The runs made: bdl1 and bdl2.
 
     SECOND LOT, walks 1798666624082,1798409126535,1796846156385,1796674435810,1796506957481,1796332044737,1796247961444, pack 1798666624082 (2 x 17 min):
-    graph=lm1 nj0:mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops nj1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green
+    graph=lm1 nj0:mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops nj1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+deck-level
     FIRST LOT, walks empty, pack 1796420902873 (2 x 10 min, more with far=):
-    graph=ly5 uj0:mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops uj1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green
+    graph=ly5 uj0:mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops uj1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+deck-level
     SCORE, pack 1796674435810, walks empty:
     clean=c2 tie=tlm placed=p3 made=nj1 against=nj0 now=no
     and once more with set=roof_over_air=2,itself=1 (roof-open is read by nothing without it)
