@@ -6,7 +6,7 @@ refinements that we should consider. Just a really thorough examination of how w
 Three kinds of statement, kept apart: MEASURED HERE (docs/SCAN-PLAN.md 30-34), FROM SOURCES (web research of
 2026-11-20, four threads; a source's own claim is not our measurement), and JUDGEMENT (the core session's, untested).
 
-## 0. The goal, and where the work stands against it (kept current; last 2026-12-02, the rows on trees, fences, and the trace and slope; the others 2026-11-22; the row on roof edges 2026-12-28)
+## 0. The goal, and where the work stands against it (kept current; last 2026-12-02, the rows on trees, fences, and the trace and slope; the others 2026-11-22; the row on roof edges 2026-12-28; what moved since is under the table)
 
 The goal is the owner's, word for word in CLAUDE.md ("THE GOAL OF THE YARD AR TOOL"). Each line of it, and what is
 actually so (MEASURED unless marked; section numbers are docs/SCAN-PLAN.md's):
@@ -23,6 +23,15 @@ actually so (MEASURED unless marked; section numbers are docs/SCAN-PLAN.md's):
 | Each walk adds to the reference; overwrites only when surely better | The merge exists (refkeep.js mergeRef, updateRef). Two refusals so far, each learnt from a walk that got in wrongly: corners that do not vouch (53), and a walk that did not come back to itself (59: a plain pin on the first corner at the walk's end is the reading; over 1 m out, not kept). "Surely better" for a walk that passes both is not yet a measured rule. |
 | (added 2026-11-22) THE FUSED MODEL (the owner, 2026-11-23: "built from both parts, but is seperate from either... an entirely new 3D environment, so the original data is not modified... our best possible representation of reality"; the shade and water maps work off it; the core session is in charge of it) | BEGUN 2026-11-23. The walk's side: its plants as it saw them, and where it saw open air, gridded on the map, in the map's record (56). The fusing: the features session's first (public/shade/fuse.js: the walk says where, the lidar says how dense; saved as `file=fused` beside the lidar model, which is not written), live on the shade map since 2026-11-23; RUN on a real walk 2026-11-24 (the owner's lot: 700 cells refined, 2,379 added, 395 trimmed, 8 trees moved; SCAN-PLAN 61), not yet LOOKED at: the owner opened another record of the same lot and saw none, so a walk now follows the place (the plants lent to the account's other maps of the lot, read from the walk's own point: SCAN-PLAN 61; on the map the owner opened the lent walk lands exactly, 0.0 m). Not yet: the water map reading it, buildings and ground from a walk, more than one walk joined, the division of the work with the features session agreed. |
 | (added 2026-11-22) As much processing and storage on the phone as possible | A first measure (56, 2026-11-23): the plants drawn from the phone's own labels alone are 67% the same square feet as from the kinds voted on a server from the pictures. Otherwise not started, and today's flow is the opposite: a big walk uploads about 240 MB (900 photos and their depth) and is worked on a free CI runner (classes 2.5 s a photo). What makes it possible: the shape model is tens of kilobytes and can be built on the phone as it walks; the phone already names what it sees (ARCore's own labels), which is what the server's picture model is used for. |
+
+MOVED SINCE THOSE DATES (2026-12-31; docs/TWIN-TUNING.md by section; "live" is live on both lots unless said):
+  - WALKS FIXED BY EARLIER ONES: every walk is laid with the others by its photos' matches, live (docs/TWIN-TUNING.md, its head says where); each stretch may then be moved by the shape near it, live (6.93, 6.94); while walking, the
+    phone's place comes from its last 90 m where that fits at least as well, live (6.96). A walk with no usable corner found by its photos is right wherever it answers and answers too seldom: bench (6.81).
+  - THE GROUND: the walks' own is believed square by square where separate passes agree (3,113 of 8,115 squares on the second lot, 1,036 of 4,747 on the first, 2026-12-28). Told as it slopes and not a
+    metre at a time it lies 7.9 in off the video's at 95 of 100 squares in place of 12.8 (6.108): off, before the owner's eyes in the first bundle (docs/SCAN-PLAN.md 220).
+  - FAR TREES: open sky in the photos sifts them, live (6.32, 6.35). TRUNKS: no rule yet (6.98).
+  - LOTS WITH OLD OR NO LIDAR: made and judged on the bench only (6.72, 6.74, 6.75).
+  - WHO JUDGES: since 2026-12-31 the owner's answers on their own photos stand over the bench where two maps part about what a thing is (docs/SCAN-PLAN.md 220).
 
 JUDGEMENT, the order that follows from it: (1) one walk agreeing with itself, start cut and all, as a kept SHAPE
 (the first row's mesh), because every later row stands on it; (2) a reference judged before it is trusted, then
