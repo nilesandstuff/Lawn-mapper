@@ -6238,6 +6238,28 @@ own-heights: 2.4 s on made-up walks of the lot's own size (7 walks, 3,554,346 do
 - B5 on a lot. By 6.108's older count, lost alone, the null lost 9% of the thin things there; lost less won has never been counted, and dkk2 is the first to.
 - The rule for the lock box: its word cannot pass yet ((12)).
 
+#### (18) WHAT CAME OF IT (runs mkk1 53018699231, sgk1 53037234221, dkk1 53037234162, dkk2, spk1 to spk7; 2026-12-31)
+READ IN THE ORDER WRITTEN. The two known answers: nk0 5,038 right and 744 false, as nm1v; nk4 5,058 and 748, as half. So A stands.
+A (HARD): THE FALSE SHARE of the eight is 12.71 to 13.09%, mean 12.88, C 0.24 points; today is 12.87, the 4th best of 8. TODAY'S MAP IS ORDINARY. No luck in it to keep or to fear. (6.109 (1) and 6.108 say "about 738 false" for today: it is 744, scored.)
+C, FOR EVERY LATER RULE ON THIS LOT (the metre grid's chance alone, a floor):
+| number | mean of the eight | C |
+|---|---|---|
+| fused false / right | 746 / 5,044 | 14 / 20 |
+| false solid past walls, sq ft | 287 | 9 |
+| solid on true wall, squares | 122 | 1.5 |
+| open deck true / false, sq ft | 7.8 / 110 | 7.4 / 25 |
+| solid, sq ft | 9,943 | 75 |
+| ground dots at 50 / 80 / 95, in | 4.26 / 8.38 / 13.76 | 0.07 / 0.12 / 0.19 |
+| the middle a square foot at 50 / 80 / 95, in | 2.04 / 5.06 / 12.86 | 0.11 / 0.28 / 1.01 |
+| tiles at 50 / 80, in | 2.59 / 6.25 | 0.27 / 0.83 |
+| wall dots at 50 / 80 / 95, in | 10.89 / 21.86 / 31.96 | 0.15 / 0.19 / 0.20 |
+| thin things with a bold dot | 2,932 | 116 |
+| squares of wall / ground with a bold dot | 1,959 / 6,297 | 19 / 46 |
+| lawn light off by 3 or more, June / April, % | 8.30 / 6.34 | 0.24 / 0.30 |
+B, own-heights: B0 HOLDS, B1 HOLDS (ground dots at 80 8.38 to 6.95 in, 0.83 of it; 0.81 to 0.85 with any walk left out), B2 HOLDS (the middle a square foot 4.97 to 4.07 at 80, 12.75 to 9.95 at 95), B3 HOLDS, B4 HOLDS, B6 HOLDS (the null 10.40), B7 HOLDS (=one 8.05). B5 FAILS: of 2,911 thin things 339 lost and 220 won, 4.1% less where 3 was let pass; the null and the rival 2.2% each. So by the rules as written IT DOES NOT GO ON BY ITSELF.
+WHAT THAT MISS IS WORTH: against the mean of the eight 140 fewer, C 116; one plain draw (nk1) is 124 fewer. It is a side count, a little past chance. The owner's word of the same day (CLAUDE.md: "The owner's eyes, more often"): a change clearly better at what it was made for is not closed because a side count moved; the side count is looked into, and a trial view is put before them. So: (i) dkk3 asks why the thin things went (a new print, no word: are they lost because the file stands high or low as a whole, or place by place); (ii) it goes into the bundle's 3D view as a map of its own.
+BESIDE 6.108's SHEET: the sheet does more for the middle a square foot (3.74 / 7.92 at 80 / 95) and the tiles (3.84), own-heights more for each dot (6.95 against 7.92). They mend different halves of the same fault (the metre's step; the walks' slow differences), so they are now tried TOGETHER. WRITTEN BEFORE THAT RUN: nj3 = the bundle and own-heights, beside nj1, the bundle. It is the one shown in 3D if ground dots at 80 are 0.95 of nj1's or less and the middle a square foot at 80 no farther than nj1's by over 0.28 in; if not, nj1 is shown. The thin things lost and won are told to the owner in plain words either way.
+
 ### 6.110 SMALL SOLIDS THE WALKS ALONE HOLD (`small-why`, a print; `small-seen`; both OFF)
 
 2026-12-31: designed, attacked and built; nothing of a lot has been run. Every rule below was written before any run and is not moved after. HARD = read in a log, the code or a check made here; MADE-UP = drawn yards alone; GUESS is said so. A RULE NOT IN (6) IS A PRINT AND CARRIES NO WORD.

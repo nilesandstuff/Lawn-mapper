@@ -163,6 +163,23 @@ def by_the_twin(maps, T, M, say=print):
     return O
 
 
+def thin_by_height(maps, TD, M, P, had, say):
+    """NO WORD (added 2026-12-31 after B5 was read): are the thin things lost because a map stands a little high or low as a whole, or place by place? Each map's bold dots put up or down by some inches, and how many of the thin things then have one within 6 in; of those the first map had and
+    this one has not, how far off its nearest bold dot is, up and sideways"""
+    from scipy.spatial import cKDTree
+    if not len(P):
+        return
+    X0 = {}
+    for i, (nm, D, H, _) in enumerate(maps):
+        X = TD.laid(D, M, H["at"])[bold_of(D)]
+        if not len(X):
+            continue
+        t = cKDTree(X); up = {q: int(np.isfinite(t.query(P - np.array([0, q / IN, 0]), distance_upper_bound=6 / IN, workers=-1)[0]).sum()) for q in (-4, -2, 0, 2, 4)}; lost = had[0] & ~had[i]; more = ""
+        if lost.any():
+            d, k = t.query(P[lost], workers=-1); v = X[k] - P[lost]; q = lambda z: " / ".join(f"{np.percentile(z * IN, p_):.1f}" for p_ in (20, 50, 80)); more = f"; the {int(lost.sum())} lost: its nearest bold dot now {q(d)} in off at 20 / 50 / 80 of 100, over it (+) or under (-) {q(v[:, 1])}, sideways {q(np.hypot(v[:, 0], v[:, 2]))}"
+        X0[nm] = up; say(f"  6.109, no word, {nm}: thin things with a bold dot within 6 in were this map put lower or higher as a whole, -4 / -2 / 0 / +2 / +4 in: " + " / ".join(f"{up[z]:,}" for z in (-4, -2, 0, 2, 4)) + more + ".")
+
+
 def thin_both(maps, T, M, stands, say=print):
     """The twin's thin things with a bold dot within 6 in, lost and won, each map in its own frame; B5 for a map made with own-heights"""
     import tune_dots as TD
@@ -171,6 +188,7 @@ def thin_both(maps, T, M, stands, say=print):
     for _, D, H, _ in maps:
         X, b = TD.laid(D, M, H["at"]), bold_of(D); had.append(np.isfinite(cKDTree(X[b]).query(P, distance_upper_bound=6 / IN, workers=-1)[0]) if len(P) and b.any() else np.zeros(len(P), bool))
     both_ways(names, had, "the twin's thin things (4 in boxes) with a bold dot within 6 in", say, set_of(maps) or [])
+    thin_by_height(maps, TD, M, P, had, say)
     for i, m in enumerate(maps):
         if i and m[1].get("heights"):
             n, lost, won = int(had[0].sum()), int((had[0] & ~had[i]).sum()), int((had[i] & ~had[0]).sum()); O[m[0]] = dict(B5=word(lost - won <= B5_LOST * n, int((had[0] | had[i]).sum()) >= B5_LEAST)); say(f"  B5 of 6.109, {m[0]} ({m[1]['heights']}) beside {names[0]}: {n:,} thin things there, {lost:,} lost, {won:,} won, {100 * (lost - won) / max(1, n):+.1f}% less ({100 * B5_LOST:.0f} at most, of {B5_LEAST}): {O[m[0]]['B5']}.")
