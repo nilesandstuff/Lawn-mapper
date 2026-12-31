@@ -197,3 +197,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 00:10 UTC Dec 31: NEW WALK 1798666624082 (15 min, 3 corners x2, wall walk, second lot) + a 90 s one 1798666528496 (no corners). S4 by hand 52866907560. ASK owner: snow? (13)/(14) pushed; tt1 = trunks told= run. New walk UNREAD for trunks till (14) step 1-3.
 - 00:20 UTC Dec 31: tt1 VOID (6.98 (15) pushed). New walk 1798666624082 upload stopped partway (2794 files, ~23:35 UTC), owner told to open app; settles after end word + 30 min; check S4 log line 'not taken yet'.
 - 00:50 UTC: owner: snow negligible; upload done; S4 by hand started with 7 walks (new + N + five). Then: bench plan (workflow wli017eyn) 
+- 01:10 UTC: 6.99 pushed (d0ae170d), page mend 7c58b1e2; scan deploy + android publish=no dispatched; run699a.sh = ww5b, ww1b; S4 52873069924 running (no keep), then S4 again with study=keep, then 6.99 (10) run list. ASK owner yes for up to 40 photos (roof edges).
