@@ -3,6 +3,7 @@ THE 3D VIEW'S DOTS AGAINST THE CLEAN TWIN (core session, 2026-12-25; docs/TWIN-T
 
     python -I scan/tools/tune_dots.py clean.npz twin-map.json <name>=<mapcloud.bin> [<name>=<mapcloud.bin> ...]
     python -I scan/tools/tune_dots.py --hang clean.npz twin-map.json <the locked capture's air.npz> <the second's> <name>=<mapcloud.bin> [..]      THE STRAYS AWAY FROM WALLS (6.103; at the end of this file)
+    python -I scan/tools/tune_dots.py --surface clean.npz twin-map.json <the locked capture's air.npz> <the second's> mapcloud.bin surface.npz      ONE SURFACE OF THE WALKS (6.105; the rules T0 to T6, at the end of this file)
     python -I scan/tools/tune_dots.py --selftest
 
 A dot the map took for ground is held to the nearest level of its own square foot of the twin; a dot it took for built to the wall of the twin it stands before, behind or in
@@ -13,6 +14,7 @@ middles stand off is said beside it. Files are told apart dot by dot by the shar
 import gzip
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -45,13 +47,13 @@ def held(T, M, D):
         g = T.ground_at(y); ok = g["ok"]; far = float(np.median(g["err"][ok])) if ok.any() else 0.; y = y - [0, far, 0]
     zero = float(np.median((X[r] - y)[:, 1])) if len(r) else 0.
     g = T.ground_at(y); ok = np.flatnonzero(g["ok"] & (np.abs(g["err"]) < 1.)); t = np.floor(y[ok][:, [0, 2]] / TILE).astype(int); e = g["err"][ok]
-    m, i, n = middles(t[:, 0] * 100003 + t[:, 1], e) if len(ok) else (e, np.zeros(0, int), np.zeros(0, int)); out["ground"] = (r[ok], np.abs(e - m) / IN); at = dict(zero=zero, tile=i, tile_n=n, tile_key=np.unique(t[:, 0] * 100003 + t[:, 1]), tile_mid=np.array([m[j] for j in np.unique(i, return_index=True)[1]]) if len(ok) else e)
-    F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - [0, zero, 0]; best, who = np.full(len(r), NEAR), np.full(len(r), -1)
+    m, i, n = middles(t[:, 0] * 100003 + t[:, 1], e) if len(ok) else (e, np.zeros(0, int), np.zeros(0, int)); out["ground"] = (r[ok], np.abs(e - m) / IN); at = dict(zero=zero, tile=i, tile_n=n, tile_key=np.unique(t[:, 0] * 100003 + t[:, 1]), tile_mid=np.array([m[j] for j in np.unique(i, return_index=True)[1]]) if len(ok) else e, tile_sq=np.floor(y[ok][:, 0] / SQ).astype(np.int64) * 1000003 + np.floor(y[ok][:, 2] / SQ).astype(np.int64))
+    F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - [0, zero, 0]; best, who, foot = np.full(len(r), NEAR), np.full(len(r), -1), np.zeros(len(r), np.int64)
     for f in np.flatnonzero(may & (F["mark"] != PHANTOM)):
         k = np.flatnonzero(np.linalg.norm(Y - F["centre"][f], axis=1) < np.hypot(F["half_l"][f], F["half_h"][f]) + NEAR); u, v, d = on_face(F, f, Y[k]); a, b = np.floor(u / SQ).astype(int), np.floor(v / SQ).astype(int)
         q = (a >= 0) & (a < F["nu"][f]) & (b >= 0) & (b < F["nv"][f]); c = T._cells[f] + a * F["nv"][f] + b; q[q] = C["state"][c[q]] == FACE; d = np.where(q, d - np.clip(d, C["lo"][np.where(q, c, 0)], C["hi"][np.where(q, c, 0)]), np.inf)
-        w = np.abs(d) < np.abs(best[k]); best[k[w]] = d[w]; who[k[w]] = f
-    ok = np.flatnonzero(who >= 0); m, i, n = middles(who[ok], best[ok]) if len(ok) else (best[ok], np.zeros(0, int), np.zeros(0)); at |= dict(wall=who[ok], wall_mid=m); mm = np.array([abs(m[i == j][0]) / IN for j in np.flatnonzero(n >= 50)])
+        w = np.abs(d) < np.abs(best[k]); best[k[w]] = d[w]; who[k[w]] = f; foot[k[w]] = c[w]
+    ok = np.flatnonzero(who >= 0); m, i, n = middles(who[ok], best[ok]) if len(ok) else (best[ok], np.zeros(0, int), np.zeros(0)); at |= dict(wall=who[ok], wall_mid=m, wall_sq=foot[ok]); mm = np.array([abs(m[i == j][0]) / IN for j in np.flatnonzero(n >= 50)])
     out["walls"] = (r[ok], np.abs(best[ok] - m) / IN, mm); out["at"] = at; return out
 
 
@@ -276,13 +278,18 @@ def hang(name, D, T, M, A, say=print):
 
 def gone_bare(T, X, sort, bold, new, at, FACE, PHANTOM, SQ, place_of):
     """Q2: the twin's own square feet of wall and of ground: which have a bold dot within a foot today, and which still have one with the quiet ones turned down. A wall is asked where the walks have it (their middle for it)"""
+    words, bits = bare_words(T, X, sort, bold, new, at, FACE, PHANTOM, SQ, place_of); return ("FAILS" if "FAILS" in words else "NOT TOLD" if "NOT TOLD" in words else "HOLDS"), bits
+
+
+def bare_words(T, X, sort, bold, new, at, FACE, PHANTOM, SQ, place_of):
+    """gone_bare's two words by themselves, the walls' first"""
     from scipy.spatial import cKDTree
     F, C, G = T.T["f"], T.T["c"], T.T["g"]; w = np.flatnonzero(C["state"] == FACE); f = np.asarray(C["face"])[w].astype(int); c = w - T._cells[f]; ok = T.may("wall", "wall_place")[f] & (F["mark"][f] != PHANTOM); f, c = f[ok], c[ok]; shift = np.zeros(len(F["nu"])); shift[at["wall"]] = at["wall_mid"]
     P = np.concatenate([place_of(F, i, (c[f == i] // F["nv"][i] + .5) * SQ, (c[f == i] % F["nv"][i] + .5) * SQ, shift[i]) for i in np.unique(f)]) if len(f) else np.zeros((0, 3)); g = T.may("ground", "ground_height"); Q = np.c_[(G["ix"][g] + .5) * SQ, G["y"][g], (G["iz"][g] + .5) * SQ]; words, bits = [], []
     for nm, z, S in (("wall", 1, P), ("ground", 0, Q)):
-        S = S[np.isfinite(S).all(1)]; n = [np.isfinite(cKDTree(X[(sort == z) & b]).query(S, distance_upper_bound=FT, workers=-1)[0]) if len(S) and ((sort == z) & b).any() else np.zeros(len(S), bool) for b in (bold, new)]; a, b = int(n[0].sum()), int(n[1].sum())
+        S = S[np.isfinite(S).all(1)]; n = [np.isfinite(cKDTree(X[(sort == z) & b]).query(S, distance_upper_bound=FT, workers=-1)[0]) if len(S) and ((sort == z) & b).any() else np.zeros(len(S), bool) for b in (bold, new)]; a, b = int(n[0].sum()), int((n[0] & n[1]).sum())      # (those of today's that still have one: a square won elsewhere makes up for none lost)
         words.append(word(b >= .97 * a, a >= 200)); bits.append(f"{nm} {100 * b / max(1, a):.1f}% of {a:,}")
-    return ("FAILS" if "FAILS" in words else "NOT TOLD" if "NOT TOLD" in words else "HOLDS"), bits
+    return words, bits
 
 
 def main_hang(a):
@@ -293,6 +300,102 @@ def main_hang(a):
         if np.isnan(D["share"]).all():
             print(f"  {nm}: its dots were never asked of the other looks (made without asked-share): no word."); continue
         hang(nm, D, T, M, A)
+
+
+# ---- ONE SURFACE OF THE WALKS (--surface; docs/TWIN-TUNING.md 6.105 (3): every number here is fixed there, before any run) ----
+# TODAY: the bold dots as they are drawn. HALF: those that half or more of the other looks bear out. PATCHES: one_surface.py's strong patches and the dots it leaves as they are. SEEDS: the same from where each patch began (the null): does PLACING gain, or only CHOOSING?
+
+KINDS = (("walls", 1, 12., .75, 3000, 10, 200), ("ground", 0, 8., .80, 3000, 30, 200))      # name, sort, "far off" in, the most of TODAY at 80, the least things, pieces and squares
+WHAT = dict(patches=("P", "dots"), seeds=("seed", "dots_null"))
+
+
+def stands_of(paths):
+    """The middles of the 4 in boxes in which either capture has a sure matched point"""
+    X = []
+    for p in paths:
+        with np.load(p) as z:
+            if "stands" in z.files:
+                n = z["stands"]; X.append((np.argwhere(n > 0) + .5) * float(z["cell"]) + z["origin"].astype(float)); del n
+    X = np.concatenate(X) if X else np.zeros((0, 3)); return X[np.unique(np.floor(X / (4 * IN)).astype(np.int64), axis=0, return_index=True)[1]] if len(X) else X
+
+
+def surface(name, D, S, T, M, A, stands, say=print):
+    """T0 to T6 of one map, for the patches and for the null -> {arm: {word: what it says}}"""
+    from scipy.spatial import cKDTree
+    from tune_clean import FACE, PHANTOM, SQ, place_of
+    n = len(D["P"]); said = json.loads(str(S["said"])); assert said["n"] == n == len(S["dots"]) == len(S["dots_null"]) == len(S["up"]), "surface.npz is not this mapcloud.bin's"; m = len(S["P"]); sh = D["share"]; half = np.nan_to_num(sh) >= .5; bold = half | np.isnan(sh); who = np.repeat(np.arange(len(D["walks"])), [k for _, k in D["walks"]]); newest = max(range(len(D["walks"])), key=lambda j: D["walks"][j][0], default=-1)
+    all_ = dict(P=np.r_[D["P"], S["P"].astype(float), S["seed"].astype(float)], used=np.r_[D["used"], S["used"], S["used"]]); sort = np.where(all_["used"] == 1, 0, np.where((all_["used"] == 2) | (all_["used"] == 3), 1, 9)); near = np.r_[np.full(n, np.nan), S["near"], S["near"]]; mine = np.r_[who == newest, np.tile((S["who"] >> max(newest, 0)) & 1 > 0, 2)]
+    sets = dict(today=np.r_[bold, np.zeros(2 * m, bool)], half=np.r_[half, np.zeros(2 * m, bool)], patches=np.r_[bold & (S["dots"] == 0), np.ones(m, bool), np.zeros(m, bool)], seeds=np.r_[bold & (S["dots_null"] == 0), np.zeros(m, bool), np.ones(m, bool)]); H = {}
+    for a, k in sets.items():        # (each set by its own middles: T3 asks how far off those stand)
+        i = np.flatnonzero(k); h = held(T, M, dict(P=all_["P"][i], used=all_["used"][i])); H[a] = dict(ground=(i[h["ground"][0]], h["ground"][1], h["at"]["tile_sq"], h["at"]["tile_key"][h["at"]["tile"]] if len(h["ground"][0]) else h["at"]["tile"]), walls=(i[h["walls"][0]], h["walls"][1], h["at"]["wall_sq"], h["at"]["wall"]), at=h["at"])
+    i = np.flatnonzero(bold & (D["used"] == 1)); h = held(T, M, dict(P=D["P"][i] + np.c_[np.zeros((len(i), 2)), S["up"][i] / 1000.], used=D["used"][i])); H["level"] = dict(ground=(i[h["ground"][0]], h["ground"][1], h["at"]["tile_sq"], h["at"]["tile_key"][h["at"]["tile"]] if len(h["ground"][0]) else h["at"]["tile"]))      # (today's bold ground with its heights made as the patches' are, nothing fused and nothing chosen)
+    at = H["today"]["at"]; X = laid(all_, M, at); O = {a: {} for a in WHAT}; p3 = lambda v: " / ".join(f"{x:.1f}" for x in v)  # noqa: E731
+    say(f"  {name}: {n:,} dots, {int(bold.sum()):,} bold; {m:,} strong patches (ground {int((S['used'] == 1).sum()):,}, built {int((S['used'] > 1).sum()):,}); bold dots of ground and built merged {int((S['dots'] == 1).sum()):,}, turned down {int((S['dots'] == 2).sum()):,}; for the null {int((S['dots_null'] == 1).sum()):,} and {int((S['dots_null'] == 2).sum()):,}." + (f" Walks out of their place, by number: {', '.join(str(i + 1) for i, v in enumerate(said['aside']) if v)}." if any(said["aside"]) else ""))
+    spoke = {}
+    for a in WHAT:                   # where it SPEAKS: a square foot of the twin's own with four strong patches or more
+        for z, *_ in KINDS:
+            r, _, sq, _ = H[a][z]; u, c = np.unique(sq[r >= n], return_counts=True); spoke[a, z] = u[c >= 4]
+
+    def against(z, a, b, k):         # b's things against a's on the squares k (None: all of them) -> nearer()'s answer, how many of each lie far off, how many things of b
+        far = next(q[2] for q in KINDS if q[0] == z); two = [H[v][z] for v in (a, b)]; on = [np.ones(len(v[0]), bool) if k is None else np.isin(v[2], k) for v in two]; e, g = np.concatenate([v[1] for v in two]), np.unique(np.concatenate([v[3] for v in two]), return_inverse=True)[1].ravel(); x, y = (np.r_[on[0], np.zeros(len(on[1]), bool)], np.r_[np.zeros(len(on[0]), bool), on[1]])
+        return (*nearer(e, g, x, y), int((e[x] > far).sum()), int((e[y] > far).sum()), int(x.sum()), int(y.sum())) if x.sum() >= 50 and y.sum() >= 50 else None
+    for a, (_, by) in WHAT.items():
+        for z, so, far, most, least, pieces, squares in KINDS:
+            has = np.unique(H["today"][z][2]); s = np.intersect1d(spoke[a, z], has); O[a]["T0 " + z] = word(len(s) >= .4 * len(has), len(has) >= squares); say(f"  {name}, {a.upper()}: T0, {z}: it speaks on {len(s):,} of the twin's {len(has):,} square feet that have a bold dot today, {100 * len(s) / max(1, len(has)):.0f}% (40% of {squares}): {O[a]['T0 ' + z]}.")
+            t, h = against(z, "today", a, spoke[a, z]), against(z, "half", a, spoke[a, z]); nm = "T1 " if so else "T2 "
+            if t is None or h is None:
+                O[a][nm + z] = "NOT TOLD"; say(f"  {name}, {a.upper()}: {nm}{z}: too few.")
+            else:
+                (u, v, end, got, fu, fv, nu, nv), (q, _, end2, *_) = t, h; O[a][nm + z] = word(v[1] <= most * u[1] and v[1] <= .9 * q[1] and v[0] <= min(u[0], q[0]) and 2 * fv <= fu and end < 1 and end2 < 1, nv >= least and got >= pieces)
+                say(f"  {name}, {a.upper()}: {nm}{z}, WHERE IT SPEAKS, off the twin's at 50 / 80 / 95 in 100, in: today's bold {p3(u)} ({nu:,}), half or more {p3(q)}, {a} {p3(v)} ({nv:,}, {got} {'walls' if so else 'tiles'} with 50 or more); at 80 {v[1] / max(u[1], 1e-9):.2f} of today's (asked {most:.2f}) and {v[1] / max(q[1], 1e-9):.2f} of half's (0.90), at the bad end of 400 drawings {end:.2f} and {end2:.2f} (under 1); over {far:.0f} in off {fu:,} to {fv:,} (half at most): {O[a][nm + z]}.")
+            t, h = (against(z, "today", "level", spoke[a, z]), against(z, "level", a, spoke[a, z])) if not so else (None, None)
+            if t and h:
+                O[a]["heights"] = (t[1][1] / max(t[0][1], 1e-9), h[1][1] / max(h[0][1], 1e-9)); say(f"  {name}, {a.upper()}, in no rule: ground, WHAT THE HEIGHTS ALONE GAIN where it speaks: today's bold dots with their heights made as the patches' are, nothing fused or chosen, {p3(t[1])}; at 80 {O[a]['heights'][0]:.2f} of today's, and {a} {O[a]['heights'][1]:.2f} of that.")
+            t = against(z, "today", a, None)
+            if t:
+                say(f"  {name}, {a.upper()}, in no rule: {z}, over ALL squares: today's bold {p3(t[0])} ({t[6]:,}), {a} {p3(t[1])} ({t[7]:,}); over {far:.0f} in off {t[4]:,} to {t[5]:,}.")
+        # T3: the middles that were taken out
+        A0, A1 = at, H[a]["at"]; mids = {}
+        for z in ("walls", "ground"):
+            q = []
+            for w in (A0, A1):
+                key, mid, num = (w["tile_key"], w["tile_mid"], w["tile_n"]) if z == "ground" else (lambda u, i, c: (u, w["wall_mid"][i], c))(*np.unique(w["wall"], return_index=True, return_counts=True)); q.append({int(k_): abs(float(m_)) / IN for k_, m_, c_ in zip(key, mid, num) if c_ >= 50})
+            k = sorted(q[0].keys() & q[1].keys()); mids[z] = (len(k), *[np.percentile([v[i] for i in k], (50, 80)) if k else np.zeros(2) for v in q])
+        zero = abs(A1["zero"] - A0["zero"]) / IN
+        for z, more, few in (("walls", .5, 10), ("ground", .2, 30)):
+            c, u, v = mids[z]; O[a]["T3 " + z] = word((v <= u + more).all() and zero <= .3, c >= few)
+        say(f"  {name}, {a.upper()}: T3, the middles taken out, how far off the twin at 50 / 80, today and {a}, in: " + "; ".join(f"{'walls' if z == 'walls' else '12 ft tiles of ground'} {p3(mids[z][1])} and {p3(mids[z][2])} ({mids[z][0]})" for z in mids) + f"; the file's zero moves {zero:.2f} in (0.5 in farther at most on 10 walls, 0.2 on 30 tiles, the zero 0.3): walls {O[a]['T3 walls']}, ground {O[a]['T3 ground']}.")
+        # T5: cover; T6: thin things
+        words, bits = bare_words(T, X, sort, sets["today"], sets[a], at, FACE, PHANTOM, SQ, place_of); O[a]["T5 walls"], O[a]["T5 ground"] = words; say(f"  {name}, {a.upper()}: T5, the twin's square feet with a bold thing of their own sort within 1 ft, and how many of those still have one: " + "; ".join(bits) + f" (97% of 200, each): walls {words[0]}, ground {words[1]}.")
+        if a == "patches":
+            thin = stands[~closed(stands) & ~T.silent(stands)] if len(stands) else stands; G = T.T["g"]; g = np.c_[(G["ix"] + .5) * SQ, (G["iz"] + .5) * SQ]
+            if len(thin):
+                up = thin[:, 1] - G["y"][cKDTree(g).query(thin[:, [0, 2]], workers=-1)[1]]; thin = thin[up >= 1.25 * FT]
+            thin = thin[off_things(thin, T, FT)] if len(thin) else thin; was = np.isfinite(cKDTree(X[sets["today"]]).query(thin, distance_upper_bound=6 * IN, workers=-1)[0]) if len(thin) else np.zeros(0, bool)
+        now = np.isfinite(cKDTree(X[sets[a]]).query(thin[was], distance_upper_bound=6 * IN, workers=-1)[0]) if was.any() else np.zeros(0, bool); O[a]["T6"] = word(now.sum() >= .97 * len(now), len(now) >= 300); say(f"  {name}, {a.upper()}: T6, thin things: 4 in boxes with a sure matched point of the twin, 1.25 ft up or more, over 1 ft from clean walls, decks and ground and 3 ft from clean trunks: {len(thin):,}, a bold dot within 6 in of {len(now):,} today, {100 * now.mean() if len(now) else 0:.1f}% of those still (97% of 300): {O[a]['T6']}.")
+    for z, so, far, _, least, pieces, _ in KINDS:
+        t = against(z, "seeds", "patches", np.intersect1d(spoke["patches", z], spoke["seeds", z])); O["patches"]["T4 " + z] = "NOT TOLD" if t is None else word(t[1][1] <= .9 * t[0][1] and t[2] < 1, t[7] >= least and t[3] >= pieces)
+        say(f"  {name}: T4, {z}, PLACING, where both speak: " + ("too few" if t is None else f"the null {p3(t[0])}, the patches {p3(t[1])} ({t[7]:,}, {t[3]} {'walls' if so else 'tiles'}); at 80 {t[1][1] / max(t[0][1], 1e-9):.2f} of the null's (0.90), at the bad end {t[2]:.2f} (under 1)") + f": {O['patches']['T4 ' + z]}.")
+        r, e, sq, _ = H["patches"][z]; k = np.isin(sq, spoke["patches", z]); p = lambda q: p3(np.percentile(e[q], (50, 80, 95))) + f" ({int(q.sum()):,})" if q.sum() >= 50 else "too few"  # noqa: E731
+        r0, e0, s0, _ = H["today"][z]; q0 = np.isin(s0, spoke["patches", z]) & mine[r0]; say(f"  {name}, in no rule: {z}, where it speaks: patches with a nearest look under 13 ft {p(k & (near[r] < 13 * FT))}, over {p(k & (near[r] >= 13 * FT))}; dots left as they are {p(k & (r < n))}; the NEWEST walk alone: its bold dots today {p3(np.percentile(e0[q0], (50, 80, 95))) if q0.sum() >= 50 else 'too few'} ({int(q0.sum()):,}), the patches it had a voice in and its dots left {p(k & mine[r])}.")
+    air = []
+    for a in ("today", "patches", "seeds"):
+        i = np.flatnonzero(sets[a] & (sort < 9)); i = i[~closed(X[i], 4 * IN)]; s = stand(X[i], A, 4 * IN + .001); air.append(f"{a} {int((s == 2).sum()):,} of {int((s > 0).sum()):,} it can judge")
+    say(f"  {name}, in no rule: bold ground and built with nothing but air the twin saw empty within 4 in (it is nearly silent there): " + "; ".join(air) + "."); lo = said.get("left_out", {}); O["patches"]["T8 walls"], O["patches"]["T8 ground"] = lo.get("built", "NOT TOLD"), lo.get("ground", "NOT TOLD")
+    O["heights"] = {a: O[a].pop("heights", None) for a in WHAT}; both = lambda a, t: [O[a][v] for v in O[a] if v[:2] in t]  # noqa: E731
+    for a in WHAT:
+        say(f"  {name}, {a.upper()}: THE WORDS: " + ", ".join(f"{k} {v}" for k, v in sorted(O[a].items())) + "." + ("" if a == "patches" else " (T4 and T8 ask the patches alone.)"))
+    held_ = lambda a, t: all(v == "HOLDS" for v in both(a, t)); base = ("T0", "T1", "T2", "T3", "T5", "T6"); alone = [z for z, *_ in KINDS if all(O["patches"][k] == "HOLDS" for k in O["patches"] if k == "T6" or k.endswith(z))]      # (every rule by kind, T0 too: a kind seldom spoken for is not drawn, and does not stop the other)
+    O["next"] = "PATCHES" if held_("patches", base + ("T4", "T8")) else "NULL" if (not held_("patches", ("T4",)) or not held_("patches", ("T8",))) and held_("seeds", base) else f"{alone[0].upper()} ALONE" if len(alone) == 1 else "NOTHING"
+    say(f"  {name}: WHAT FOLLOWS ON THIS LOT (6.105 (5)): " + {"PATCHES": "every rule holds: the page is built with the patches", "NULL": "choosing gains and placing does not: the page is built with the seeds, and the next work is the depth", "NOTHING": "no page is built"}.get(O["next"], f"every rule holds for {O['next'].split()[0].lower()} alone: only that kind may go on") + "."); return O
+
+
+def main_surface(a):
+    from tune_clean import Clean
+    print("ONE SURFACE OF THE WALKS AGAINST THE CLEAN TWIN (docs/TWIN-TUNING.md 6.105; the twin judges, no lidar is read):"); T, J = Clean(a[0]), json.load(open(a[1])); M = np.array(J["M"], float).reshape(4, 4); D = read(a[4]); S = dict(np.load(a[5]))
+    if np.isnan(D["share"]).all():
+        raise SystemExit("its dots were never asked of the other looks: no word")
+    surface(os.path.basename(os.path.dirname(os.path.abspath(a[4]))).removeprefix("maps-"), D, S, T, M, airs(a[2:4], print), stands_of(a[2:4]))
 
 
 def main():
@@ -317,7 +420,7 @@ def selftest():
         for z in ("ground", "walls"):
             assert R[z]["every dot"][0] > .95 * n and .5 < R[z]["half or more agree"][1][0] < .9 and 3 < R[z]["under a quarter"][1][0] < 5, (z, R[z])
         assert abs(H["walls"][2][0] - 5) < .5, H["walls"][2]
-    selftest_hang(); print("tune_dots selftest: ok")
+    selftest_hang(); selftest_surface(); print("tune_dots selftest: ok")
 
 
 def _write_dots(path, P, kind, used, share, over, seen, walks):
@@ -358,6 +461,42 @@ def _hang_yard(d, strays=.06, aside=(0, 0, 0, 0, 1, 4), many=9000, seed=1, thick
     return what, w, M
 
 
+def _surface_yard(M, seed=2, off=(.1, .06), patch=(.03, .02), seeded=(.08, .05), shift=0., old=False, bare=0., thin=True, many=1., alike=False, left=("HOLDS", "HOLDS"), saw=0.):
+    """_hang_yard's lawn, walls, posts and wire, with today's dots and the patches put on them. off, patch, seeded: how thick the dots, the patches and the seeds lie on the walls and on the lawn; shift: the patches of the walls moved bodily; old: only the good dots taken out; bare: that share of the walls left with nothing; thin: the posts' and the wire's dots are kept; saw: so far the ground's dots stand off for their heights alone"""
+    r = np.random.default_rng(seed); FT_ = FT; cx, cz = np.tile(np.linspace(-15, 15, 7), 2), np.repeat([-9., 9.], 7); u = r.uniform; nw = int(14 * 120 * 5 * many); ng = int(120 * 120 * 4 * many)
+
+    def lay(n, m, wall, lawn, by=0., less=0.):
+        j = r.integers(0, 14, n); a = np.c_[cx[j] + u(-6 + 12 * less, 6, n) * FT_, u(.2, 9.8 * FT_, n), cz[j] + r.normal(by, wall, n)]; return np.r_[a, np.c_[u(-18, 18, m), r.normal(0, lawn, m), u(-18, 18, m)]], np.r_[np.full(n, 2), np.ones(m, int)]
+    X, used = lay(nw, ng, *off); q, su = lay(int(1.5 * nw), int(1.5 * ng), *patch, shift, bare); z = q.copy(); w = su == 2; z[w, 2] += r.normal(0, seeded[0], w.sum()) - shift; z[~w, 1] += r.normal(0, seeded[1], (~w).sum())
+    if alike:
+        z = q.copy()
+    post = np.c_[np.tile(np.arange(-18, 18, .1), 3), np.full(1080, 1.8), np.full(1080, -15.)] + r.normal(0, .02, (1080, 3)); X, used = np.r_[X, post], np.r_[used, np.zeros(1080, int)]; n = len(X); share = np.full(n, .9); share[::9] = np.nan; good = np.where(used == 2, np.abs(X[:, 2] - np.where(X[:, 2] > 0, 9, -9)), np.abs(X[:, 1])) < .06
+    up = np.where(used == 1, r.uniform(-saw, saw, n) if saw else 0., 0.); X[:, 1] -= up
+    dots = np.where(used > 0, 1, 0 if thin else 1).astype(np.uint8); dots[(used > 0) & ~good] = 0 if old else 2; W = lambda a: a @ M[:3, :3].T + M[:3, 3]  # noqa: E731
+    D = dict(P=W(X), kind=np.where(used == 1, 1, 8), used=used, share=share, over=np.zeros(n), seen=np.full(n, 12), walks=[("2", n // 2), ("1", n - n // 2)]); m = len(q)
+    return D, dict(P=W(q).astype(np.float32), seed=W(z).astype(np.float32), used=su, near=u(1, 7, m), who=r.integers(1, 4, m).astype(np.uint32), dots=dots, dots_null=dots, up=np.round(up * 1000).astype(np.int16), said=np.array(json.dumps(dict(n=n, aside=[False, False], left_out=dict(built=left[0], ground=left[1])))))
+
+
+def selftest_surface(say=print):
+    """The rules of 6.105 on made-up dots and patches: each can hold, each can fail, and too little says nothing"""
+    import tempfile
+    from tune_clean import Clean
+    with tempfile.TemporaryDirectory() as d:
+        M = _hang_yard(d, many=300)[2]; T = Clean(f"{d}/clean.npz"); A = airs([f"{d}/locked.npz", f"{d}/second.npz"], lambda *_: None); B = stands_of([f"{d}/locked.npz", f"{d}/second.npz"]); log, kept = [], []
+
+        def go(nm, **k):
+            log.clear(); O = surface(nm, *_surface_yard(M, **k), T, M, A, B, log.append); assert all(len(v) < 890 for v in log), max(map(len, log)); assert all(float(x) <= 100 for v in log if ": T5, " in v for x in re.findall(r"(?:wall|ground) ([0-9.]+)% of", v)), "a square won makes up for none lost"; kept[:] = [O["heights"]["patches"]]; return O["patches"], O["seeds"], O["next"]
+        P, N, w = go("made up"); [say(v) for v in log]; assert set(P.values()) == {"HOLDS"} and w == "PATCHES" and N["T1 walls"] == "FAILS", (P, N, w)
+        P, N, w = go("the seeds as good", alike=True); assert P["T4 walls"] == P["T4 ground"] == "FAILS" and set(N.values()) == {"HOLDS"} and w == "NULL", (P, N, w)
+        P, N, w = go("the good dots alone taken out", old=True); assert P["T1 walls"] == P["T2 ground"] == "FAILS" and w == "NOTHING", (P, w)
+        P, N, w = go("the walls no better", patch=(.1, .02), left=("FAILS", "HOLDS")); assert P["T1 walls"] == "FAILS" and P["T2 ground"] == "HOLDS" and w == "GROUND ALONE", (P, w)
+        P, N, w = go("the walls moved", shift=.05); assert P["T3 walls"] == "FAILS" and P["T1 walls"] == "HOLDS" and w != "PATCHES", (P, w)
+        P, N, w = go("a third of the walls bare, and the wire gone", bare=.4, thin=False); assert P["T5 walls"] == "FAILS" and P["T5 ground"] == "HOLDS" and P["T6"] == "FAILS" and w == "NOTHING", (P, w)
+        P, N, w = go("the walls seldom spoken for", bare=.7); assert P["T0 walls"] == "FAILS" and all(v == "HOLDS" for k, v in P.items() if k == "T6" or k.endswith("ground")) and w == "GROUND ALONE", (P, w)
+        P, N, w = go("the ground off by its heights alone", off=(.1, .02), patch=(.03, .02), saw=.12); assert P["T2 ground"] == "HOLDS" and kept[0][0] < .4 and kept[0][1] > .9, ("the heights' own part of a gain is told", P, kept)
+        P, N, w = go("too little", many=.02); assert P["T0 walls"] == P["T1 walls"] == P["T3 ground"] == P["T4 ground"] == "NOT TOLD" and w == "NOTHING", (P, w)
+
+
 def selftest_hang(say=print):
     """The count of 6.103 on a made-up yard"""
     import tempfile
@@ -382,4 +521,4 @@ def selftest_hang(say=print):
 
 
 if __name__ == "__main__":
-    selftest() if "--selftest" in sys.argv else main_hang(sys.argv[2:]) if sys.argv[1:2] == ["--hang"] else main()
+    selftest() if "--selftest" in sys.argv else main_hang(sys.argv[2:]) if sys.argv[1:2] == ["--hang"] else main_surface(sys.argv[2:]) if sys.argv[1:2] == ["--surface"] else main()

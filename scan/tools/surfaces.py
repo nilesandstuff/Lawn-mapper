@@ -253,6 +253,7 @@ CLOUD_VOX_M = 0.0762   # 3 in
 # size"): None keeps every walk at CLOUD_VOX_M; a number thins the tiers to it (section 122's way)
 CLOUD_CAP = None
 CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality; its ground's height, session; its camera x, y, z session; its picture; filled; the raw depth's confidence 0-255), thinned as it goes
+ASK_GOOD = []          # (the word surface) beside each of ASK_PICS its raw cells the map itself would take: named by the phone, sure, not the labeller's sky
 ASK_PICS = []          # the words asked, asked-apply (asked.py): each picture's camera and raw depth, in the walk's own frame: (picture, seconds, camera to session, lens, across, down, range)
 CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb, q, gy}
 # THE WEAKER DEPTH UNTIL BETTER IS SEEN (the owner, 2026-11-29: "I just want to leave things open for still being able
@@ -347,6 +348,8 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #   deck-why      who made each open deck square, and what the walks' own cells and ground say of it: a print, no file of the map changes (deck_own.py; docs/TWIN-TUNING.md 6.106)
 #   deck-own      a square that is a deck by an ARCore floor plane ALONE stays one only where the walks' own cells bear that plane within 3 ft and it lies 1 ft or more over its own walk's ground (the same; way back in TUNE_OLD: deckown)
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
+#   surface       ONE SURFACE OF THE WALKS (one_surface.py; docs/TWIN-TUNING.md 6.105): where three spells or more saw the same ground or wall, their raw depth fused into one patch a 3 in cube, in a file of its own, surface.npz, for tune_dots.py. Bench only; it
+#                 changes no file and needs asked-share
 LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look", "tops-by-look", "inside-by-walls"}      # the ones that need the sight lines (sight_lines)
 WITNESS_M = 1.0        # (loose-built) a walk that may be farther out of place than this (m) is no witness either: near what it saw there is always something
 WHOLE_LOOK = 0.25      # (solid-seen, 2026-12-25) a whole lidar building is seen through only where this share of it was looked at: a glance under a standing house's eaves is no word on the house
@@ -1277,6 +1280,12 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             nw_ = len(w["e"]); take(w, np.flatnonzero(keep_[st_:st_ + nw_])); st_ += nw_
         STUDY_SAID.append(f"STUDY ONE POINT A {CLOUD_VOX_M * 39.37:.0f} IN CUBE ACROSS THE WALKS: {n0_:,} points to {int(keep_.sum()):,} ({100 * keep_.mean():.0f}%).")
         del U_, Q_, v_, ky_, o_, keep_
+    if "surface" in STUDY:             # ONE SURFACE OF THE WALKS (one_surface.py): one file more beside this one, and lines of the log; nothing here is changed, and if it fails nothing is lost
+        try:
+            import one_surface as ONES
+            ONES.of_walks(path, walks, E_, N_, H_, SHARE_, STUDY_SAID.append)
+        except Exception as e_:
+            STUDY_SAID.append(f"ONE SURFACE, not made ({type(e_).__name__}: {str(e_)[:160]}).")
     sh_ = lambda sel: "; ".join(f"{nm_} {100 * ((seen >= a_) & (seen <= b_) & sel).sum() / max(1, sel.sum()):.0f}%" for nm_, a_, b_ in (("1", 1, 1), ("2", 2, 2), ("3-4", 3, 4), ("5-9", 5, 9), ("10 or more", 10, 255)))  # noqa: E731
     # BUILT CELLS DEEP INSIDE A LIDAR BUILDING (the owner's "solid straight lines of dots ... well into the center of my
     # house"): how many, and of what depth (seen near, the raw depth), to tell a window's view from the depth's fill
@@ -1644,7 +1653,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         ylab = {}
     YX, YZ, YI = [], [], []
     KX, KZ, KH, KI = [], [], [], []
-    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear(); LOOSE_PICS.clear(); ASK_PICS.clear()
+    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear(); LOOSE_PICS.clear(); ASK_PICS.clear(); ASK_GOOD.clear()
     # THE POINTS ARCORE ITSELF TRACKS (bridge 12), seen twice or more, for holding each picture's fitted ground against
     PT_CHECK.clear(); mpts_ = None
     try:
@@ -1803,6 +1812,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         if CLOUD_ON and q_ is not None and ASK_WORDS & STUDY and not (k.get("loose") or "rdepth" in (k.get("left") or [])):      # (asked.py: a depth put back at the wrong moment, or a part of the walk nothing tied, is no witness)
             rr_ = np.where((dist0_ > 0.4) & (dist0_ <= reach) & (conf >= CAST_CONF), dist0_, 0.0).astype(np.float32)
             ASK_PICS.append((pic_no, float(k.get("t", 0)), V.copy(), np.linalg.inv(Pi), nx, ny, rr_))
+            if "surface" in STUDY:             # (one_surface.py: beside each picture, in the same order)
+                ASK_GOOD.append((m & ~hole).reshape(ny, nx))
             if CEIL_WORDS & STUDY:             # (square_looks.py: what the picture calls clear sky, and a tree)
                 import square_looks as SQLK
                 fy_ = os.path.join(d, k["name"].replace(".jpg", ".yk")); yb_ = np.fromfile(fy_, dtype=np.uint8) if os.path.exists(fy_) else np.zeros(0, np.uint8)
@@ -2526,6 +2537,8 @@ def load_walk(d):
                 for a_ in ASK_PICS:
                     V_ = B_ @ a_[2]; V_[:3, :3] /= sc_a; ak_.append(ASK.look(a_[1] / un_, V_, a_[3], a_[4], a_[5], a_[6] * sc_a))
                 CLOUD_MAP[-1]["ask"] = ak_; CLOUD_MAP[-1]["spell"] = {a_[0]: int(a_[1] / un_ // ASK.SPELL_S) for a_ in ASK_PICS}
+                if "surface" in STUDY:
+                    CLOUD_MAP[-1]["surf"] = (list(ASK_GOOD), sc_a)
                 if CEIL_WORDS & STUDY:
                     CLOUD_MAP[-1]["names"] = [a_[7] for a_ in ASK_PICS]
             if (CEIL_WORDS | {"roof-open", "asked-far"} | DECK_WORDS | DECK_OWN_WORDS) & STUDY:

@@ -14,6 +14,7 @@
 # (study=default+asked-share+tops+roof-open+deck-under: and two layers more, which solid squares have a deck's boards under a ceiling, how high those lie and how high the ceiling is; deck-under-cells: only boards the walks' own cells show, not an ARCore floor plane alone. The score's set=deck_under_roof=1,itself=1 has fuse.js read them. docs/TWIN-TUNING.md 6.104)
 # (study=default+asked-share+tops+asked-far: the same map to the byte, and in the log, lines ASKED-FAR, what each walk left out says of every point of the others: something there, clear for 2 ft round, or neither. A print; docs/TWIN-TUNING.md 6.103)
 # (study=default+asked-share+tops+deck-why: the same map to the byte, and in the log who made each open deck square and what the walks' own cells say of it; +deck-own beside or in its place: the squares that only an ARCore floor plane made, and no cells bear, are no deck. deck_own.py; docs/TWIN-TUNING.md 6.106)
+# (study=default+asked-share+tops+surface: the same map to the byte, beside it one file more, surface.npz (where three spells of walking or more saw the same ground or wall, one surface of their raw depth), and in the log lines ONE SURFACE with rule T8. Judged by tune-measure.sh dots surface=yes; docs/TWIN-TUNING.md 6.105)
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # lidar=none: the maps made as if the lot had no lidar at all (neverasked is put with the new words, or no plant and no sky could be made). lidar=nohouses: as if the flight were from before the houses
@@ -55,7 +56,7 @@ one() {
   [ -n "$FAR" ] || return 0; rm -f "$D/plants-far.json"; { export TUNE_NEW="castreach=${FAR%%:*} plantfar=9999 $TUNE_NEW"; python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants-farther.json" --lidar "$LF"; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1
   [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$D/plants-map.json"; return 0
 }
-rm -f m1-inside.npz; [ -n "$LID" ] && export INSIDE_DUMP=m1-inside.npz
+rm -f m1-inside.npz "$F/surface.npz"; [ -n "$LID" ] && export INSIDE_DUMP=m1-inside.npz
 export FAR; export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'
 for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
 # sky=<places>:<cm bare>:<cm in leaf>: the walks' plants and the lidar's crowns shaved by what the photos see straight through to the sky (sky_open.py layer), as S4 does
@@ -64,13 +65,13 @@ SK=(); if [ -n "$SKY" ]; then A=(); for D in $DIRS; do [ -d "raw-${D#m1-}" ] && 
 FR=(); [ -n "$FAR" ] && FR=(--far "plants-far.json:${FAR#*:}")
 node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json "${SK[@]}" "${FR[@]}" | cut -c1-890
 ADE="--ade"; [ -f "$F/yard-kinds.json" ] && ADE="--ade --deck-label"
-python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar "$BUILTF" --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|WALKS' WALLS FIRST|SHAPES MADE AGAIN|SHAPES, CHECKED BY|AGAINST EACH OTHER|SAW THROUGH|WALKS OUT OF PLACE|BY WHAT WAS SEEN OF IT|OWN SMALL SOLIDS|HIGH AS IT WAS SEEN|INSIDE OF A HOUSE BY ITS WALLS|GROUND BY ITS NAME|CALLS NOTHING BUILT|THE FENCES|POINTS ASKED OF|left-out walk|ASKED-FAR|POINT BY POINT|Error|Traceback" | cut -c1-890
+python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar "$BUILTF" --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|WALKS' WALLS FIRST|SHAPES MADE AGAIN|SHAPES, CHECKED BY|AGAINST EACH OTHER|SAW THROUGH|WALKS OUT OF PLACE|BY WHAT WAS SEEN OF IT|OWN SMALL SOLIDS|HIGH AS IT WAS SEEN|INSIDE OF A HOUSE BY ITS WALLS|GROUND BY ITS NAME|CALLS NOTHING BUILT|THE FENCES|POINTS ASKED OF|left-out walk|ASKED-FAR|ONE SURFACE|POINT BY POINT|Error|Traceback" | cut -c1-890
 # (the walks the graph laid, as lay-walks.sh names them for the map's update: those share one height on the lidar)
 rm -f m1-laid.txt; for D in $DIRS; do grep -qE '"by": ?"the walks together"' "raw-${D#m1-}/onref.json" 2>/dev/null && ! grep -qE '"(refused|out)": ?true' "raw-${D#m1-}/onref.json" && echo "${D#m1-}" >> m1-laid.txt; done
 node scan/tools/ground-fix.mjs "$F/surfaces-map.json" "$BUILTF" --laid m1-laid.txt | cut -c1-890
 [ -z "$LID" ] || node scan/tools/inside-judge.mjs "$F/structures.json" m1-lidar.json "$LID" | cut -c1-890
 [ -n "$LID" ] && [ -s m1-inside.npz ] && { python scan/tools/inside_why.py m1-inside.npz m1-lidar.json 2>&1 | cut -c1-890; cp m1-inside.npz "$OUT/"; }      # (why a house stays open)
-for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin square-tops.npz; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
+for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin square-tops.npz surface.npz; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
 cp m1-lidar.json "$OUT/lidar-built.json" || true; for D in $DIRS; do [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$OUT/plants-${D#m1-}.json"; done
 echo "$DIRS" | tr ' ' '\n' | sed 's/^m1-//' > "$OUT/walks.txt"
 ls "$OUT" | wc -l | sed 's/$/ files made./'
