@@ -226,3 +226,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 10:4x UTC: 6.103 pushed; run dh1 (task dots) going; mkh, mkg only if its last line says GOES
 - 6.103 read+pushed: NOT TOLD / quiet fails. Deck-under-ceiling workflow wcz8aafk0 in wt10 still going (6.104)
 - 6.104 pushed (off). /tmp/claude-0/s/403355641628/scratchpad/run6104.sh: mkt then spv; read split FIRST; under 20 sq ft left = stop. mkv (first lot) and scores s7h/s7i after.
+- 12:0x UTC: surface-of-the-walks design done: /tmp/claude-0/s/403355641628/scratchpad/srf/final.txt; building stage A in wt9 (workflow), 6.105; names msf/nm1p, msh/u11p, dots ds1
