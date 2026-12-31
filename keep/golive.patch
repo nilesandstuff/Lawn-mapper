@@ -1,0 +1,39 @@
+diff --git a/.github/workflows/scan-after-walk.yml b/.github/workflows/scan-after-walk.yml
+index 6af67b31..604f37cd 100644
+--- a/.github/workflows/scan-after-walk.yml
++++ b/.github/workflows/scan-after-walk.yml
+@@ -105,7 +105,7 @@ jobs:
+           # and the open sky (6.29): on since 2026-12-23, its rule chosen by the twin's own frames
+           SKY_ON: ${{ inputs.sky || 'yes' }}
+           # and the far trees: plant the photos' own depth sees past 13 ft (to 82), where two walks agree within a foot, kept only 15 ft up and more and where no photo ever sees clear sky (6.32, 6.40, 6.42): on since 2026-12-24, after fusing 10 went live
+-          FAR_ON: ${{ inputs.far || '25.1.0' }}
++          FAR_ON: ${{ inputs.far || '25.0.33' }}
+           # and the walks' photos as a scanner (6.45, 6.46): how dense each 2 m block of the bare plant is, solved from the photos that look up through it, as words in the map's record (plants.solved) that the fused model reads (fuse.js 11). ON since 2026-12-24, both lots judged nearer the pictures in every doubt and no slide told (6.52, 6.54, 6.55). The way back: 'no' (the next update leaves the words out), or fuse.js SOLVED_READ 0
+           SOLVE_ON: ${{ inputs.solve || 'yes' }}
+           # and the walks' roof edges, as lines beside the lidar's outline (6.87): ON since 2026-12-28, its (8) read as GO and both lots made once by hand (6.87 (19)). With 'no' not one command of theirs is run below. The way back is that word: the next update leaves the lines out of the map, and what is kept of them (roof-edges/ in the bucket) stays
+diff --git a/scan/tools/map_box_yard.py b/scan/tools/map_box_yard.py
+index aa3ec54b..6ca92ac3 100644
+--- a/scan/tools/map_box_yard.py
++++ b/scan/tools/map_box_yard.py
+@@ -26,7 +26,7 @@ def main(other=None, say=print):
+         SL.yard(d); SL.lidar(f"{d}/l0.json")
+ 
+         def make(nm, word, lid, py=f"{here}/surfaces.py"):
+-            out = f"{d}/{nm}"; os.makedirs(out); env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "SURF_STUDY": "default asked-share tops" + word}
++            out = f"{d}/{nm}"; os.makedirs(out); env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "SURF_STUDY": "default asked-share tops" + word, "TUNE_OLD": "" if len(word) > 20 else "groundunder ownheights steptilt ceilagree ceilasked roofopen builtonmapplants treegreen smallseen" + ("" if word else " boxshapes")}
+             if lid:
+                 shutil.copy(lid, f"{out}/lidar-built.json")
+             open(f"{out}/walks.txt", "w").write("\n".join(f"w{q}" for q in range(SL.WALKS)))
+diff --git a/scan/tools/surfaces.py b/scan/tools/surfaces.py
+index 1a8aa23a..e56d018b 100644
+--- a/scan/tools/surfaces.py
++++ b/scan/tools/surfaces.py
+@@ -306,7 +306,7 @@ SHAPE_SAID = []        # each walk: (the lidar's built squares, those its own de
+ RIM_SAID = []          # each walk: (tree cells, left out as a nearer built thing's depth on a tree label)
+ DECK_THRU = [0]        # squares the labeller's deck was not taken on: the ground seen under floor cells hanging over 3 ft of height
+ SKYL_SAID = []         # each walk: (cells on a pixel the yard labeller calls sky, left out; every cell with a depth)
+-STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tree-agree=4 built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe solid-seen tree-by-look small-by-look tops-by-look seen-tops asked-share"   # docs/SCAN-PLAN.md 143, 144, 147, 154
++STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tree-agree=4 built-on-map-apply trust-apply trust-tree=0.25 trust-built dedupe solid-seen tree-by-look small-by-look tops-by-look seen-tops asked-share ground-under=sheet own-heights step-tilt ceil-agree ceil-asked roof-open built-on-map-plants tree-green box-shapes small-seen"   # docs/SCAN-PLAN.md 143, 144, 147, 154
+ # THE LAST FIVE SINCE 2026-12-25 (docs/TWIN-TUNING.md 6.68, docs/LIDAR-GATES.md): what a walk saw well is not lost to the lidar, and a building the walks saw through whole goes. Each is
+ # turned back by its word in TUNE_OLD without the hyphens (solidseen, treebylook, smallbylook, topsbylook, seentops)
+ # NO TREE IS PLACED ALONG A PICTURE'S LINE (2026-12-02, docs/SCAN-PLAN.md 151): wtrees-apply is out of the default. The
