@@ -34,7 +34,7 @@ import { spikesIn } from '/lib/spikes.js';
 import { walkPrior } from '/lib/walkfix.js';
 import { KINDS, kindOf, addSightings, standing, decodeThings, encodeThings, pairGutters, forRecord, takeAway, putBack } from '/lib/things.js';
 import { keepPoint, viewFromSem, newSemCount, noteSem, semSummary, newCrumbs, crumbDue, addCrumb, crumbMoves, DRIFT_LOG } from '/lib/semantics.js';
-import { OF_CAPTURE, BY_ITSELF, isCapture, captureRow, downloadRow, notReady, runningLine, endLine } from '/lib/replay.js';
+import { OF_CAPTURE, BY_ITSELF, isCapture, captureRow, downloadRow, notReady, runningLine, endLine, isOld, slimLine } from '/lib/replay.js';
 import { WITHOUT, cleanClosings, closingLine, noteDied, noteEnded, isLight, lightLine } from '/lib/closings.js';
 import { newOutbox, idbStore, memoryStore, statusText } from '/lib/outbox.js';
 import { newPerf, resources as perfResources, perfLines, paceSum, PACE_EVERY } from '/lib/perf.js';
@@ -1282,7 +1282,9 @@ async function pickReplay() {
     }
   }
   const apart = !!onTheWay(), rows = [];   // the app brings a long one by itself (bridge 16); each such row draws itself again as it comes
-  const drawRows = () => { const coming = onTheWay(), here = new Set(phoneList().map((x) => x.walk)); for (const row of rows) row(coming, here); };
+  const old = (r, l = phoneList()) => isOld(r, l.find((x) => x.walk === r.walk));   // the big copy, when a lighter one is on the site (SCAN-PLAN 219)
+  for (const r of recordings) if (apart && old(r)) onPhone.delete(r.walk);
+  const drawRows = () => { const coming = onTheWay(), l = phoneList(), here = new Set(l.filter((x) => !recordings.some((r) => r.walk === x.walk && old(r, l))).map((x) => x.walk)); for (const row of rows) row(coming, here); };
   if (recordings.some(capture)) { const p = document.createElement('p'); p.innerHTML = `<strong>Video captures.</strong> ${apart ? 'One that is not on this phone is downloaded first, and nothing starts by itself when it is here. ' : ''}Tap one, then leave the phone plugged in with this screen open; it runs by itself and stops at the end.`; list.append(p); }
   for (const r of recordings) {
     let x = when.get(r.walk); const cap = capture(r), b = document.createElement('button'); b.type = 'button'; b.className = 'plain'; b.style.display = 'block'; b.style.margin = '6px 0';
@@ -1302,7 +1304,7 @@ async function pickReplay() {
       startAR('native');
     });
     list.append(b, no);
-    if (isLight(diedMemo(), r.walk)) { const p = document.createElement('p'); p.className = 'warn'; p.style.margin = '0 0 6px'; p.textContent = lightLine(diedMemo(), r.walk); list.append(p); }
+    if (isLight(diedMemo(), r.walk) && !old(r)) { const p = document.createElement('p'); p.className = 'warn'; p.style.margin = '0 0 6px'; p.textContent = lightLine(diedMemo(), r.walk); list.append(p); }
     /* BROUGHT TO THE PHONE BY ITSELF (bridge 16; lib/replay.js downloadRow): a long one that is not here shows what it is, a button that only downloads it
        (how far, once it is coming) and Pause; when it is here the button above takes their place. Asked of the app every second, not taken from its events:
        those are lost while the page sleeps behind another app. */
@@ -1319,10 +1321,15 @@ async function pickReplay() {
         if (is !== onPhone.has(r.walk)) { onPhone[is ? 'add' : 'delete'](r.walk); st.phoneListDraw?.(); }
         b.style.display = is ? 'block' : 'none'; dl.hidden = is;
         row = downloadRow(r.bytes, coming.get(r.walk), phoneKeeps());
-        get.textContent = row.text; get.disabled = !row.can; get.className = row.can ? '' : 'plain'; get.style.opacity = 1; note.textContent = row.note; note.className = row.warn ? 'warn' : 'dim';
+        get.textContent = row.text; get.disabled = !row.can; get.className = row.can ? '' : 'plain'; get.style.opacity = 1; note.textContent = `${r.slim ? slimLine(r, phoneList().find((y) => y.walk === r.walk)) : ''}${row.note}`; note.className = row.warn ? 'warn' : 'dim';
         stop.textContent = row.pause ? 'Pause' : 'Remove what has come'; stop.hidden = !row.pause && !row.drop;
       });
-      get.addEventListener('click', () => { window.LawnARNative.downloadRecording(r.walk); drawRows(); });
+      get.addEventListener('click', () => {
+        // the phone's big copy makes way for the lighter one (the site keeps the big one); what the big one's replays did says nothing of it
+        if (old(r)) { try { window.LawnARNative.removeRecording(r.walk); } catch { return; } }
+        if (r.slim) keepMemo(noteEnded(diedMemo(), r.walk, false));
+        window.LawnARNative.downloadRecording(r.walk); drawRows();
+      });
       stop.addEventListener('click', () => {
         if (row.pause) window.LawnARNative.pauseDownload(r.walk);
         else if (confirm('Remove what has come of this recording from this phone? The site keeps the whole of it.')) window.LawnARNative.removeRecording(r.walk);

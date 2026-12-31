@@ -310,6 +310,15 @@ async function main() {
     }
     throw new Error('the part could not be read whole');
   }
+  // "putbig <walk> <file>": one file too large for the API's own write (300 MB), sent in pieces by the bucket's S3 door with the runner's aws; its size asked again after
+  if (cmd === 'putbig') {
+    const s = await s3Is(token), f = rest[0], n = basename(f), size = statSync(f).size; if (!s) throw new Error('the bucket\'s own door did not open');
+    if (!/^recording-slim\.mp4$/.test(n)) throw new Error('only a recording\'s lighter copy is written this way');
+    const env = { ...process.env, AWS_ACCESS_KEY_ID: s.id, AWS_SECRET_ACCESS_KEY: s.secret, AWS_DEFAULT_REGION: 'auto', AWS_REQUEST_CHECKSUM_CALCULATION: 'when_required', AWS_RESPONSE_CHECKSUM_VALIDATION: 'when_required' };
+    try { execFileSync('aws', ['s3', 'cp', f, `s3://${BUCKET}/twins/${walk}/${n}`, '--endpoint-url', `https://${s.host}`, '--only-show-errors', '--content-type', 'video/mp4'], { env, stdio: 'pipe' }); } catch (e) { throw new Error(`not sent: ${String(e.stderr || '').replace(/https?:\/\/\S+/g, '<link>').replaceAll(s.id, '#').slice(0, 300)}`); }
+    const o = (await list(base, token, `twins/${walk}/${n}`))[0]; if (o?.size !== size) throw new Error(`the bucket holds ${o?.size ?? 'nothing'} of ${size} bytes`);
+    console.log(`${n}: kept (${(size / 1e6).toFixed(0)} MB)`); return;
+  }
   // "parts <walk> <dir> <name>...": only the named parts of a twin (a study that needs two files does not read 4,000)
   if (cmd === 'pack') {
     const r = await packWalk(base, token, walk, rest[0]); console.log(r ? `Walk ${walk} packed: ${r.files.toLocaleString('en-US')} of its ${r.of.toLocaleString('en-US')} parts in one file, ${(r.bytes / 1e6).toFixed(0)} MB.` : `Walk ${walk}: its pack stands (or too few of its parts are here to make one).`); return;
@@ -348,7 +357,7 @@ async function main() {
   if (cmd === 'get') {
     const dir = rest[0] || 'twin';
     mkdirSync(dir, { recursive: true });
-    const objs = (await list(base, token, `twins/${walk}/`)).filter((o) => !/\/splat[.-]/.test(o.key) && !(!process.env.WITH_SEGMENTS && /\/segments-/.test(o.key)) && !/\/study-/.test(o.key) && !/\/seg-\d+\.png$/.test(o.key) && !/\/segments-[a-z-]+\.(png|jpg)$/.test(o.key) && !/\/recording\.mp4$/.test(o.key) && !(process.env.NO_PICTURES && /\/key-\d+\.jpg$/.test(o.key)));
+    const objs = (await list(base, token, `twins/${walk}/`)).filter((o) => !/\/splat[.-]/.test(o.key) && !(!process.env.WITH_SEGMENTS && /\/segments-/.test(o.key)) && !/\/study-/.test(o.key) && !/\/seg-\d+\.png$/.test(o.key) && !/\/segments-[a-z-]+\.(png|jpg)$/.test(o.key) && !/\/recording(-slim)?\.mp4$/.test(o.key) && !(process.env.NO_PICTURES && /\/key-\d+\.jpg$/.test(o.key)));
     let bytes = 0, failed = 0;
     const why = {};
     // backs off on a refusal: four place runs at once (8 requests each, retried at once) lost 218 of 566 parts to

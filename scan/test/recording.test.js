@@ -153,3 +153,20 @@ assert.equal((await (await call(env('admin'), 'GET', '/api/scan/recording?walk=w
   assert.ok(!('kind' in metaOf(newTwin({ walk: '2', replayOf: '1' }))) && !('kind' in metaOf(newTwin({ walk: '2' }))));
 }
 console.log('recording: ok');
+
+// A LIGHTER COPY for replays (2026-12-31, SCAN-PLAN 219): served and sized in the place of the big one, which stays and can be asked for
+{
+  const { slimOf } = await import('../src/recording.js'); const { isOld, slimLine } = await import('../lib/replay.js');
+  const A = env('admin'); objs.set(keyOf('w9'), new Uint8Array(900).fill(9)); objs.set(slimOf('w9'), new Uint8Array(300).fill(3));
+  const row = (await (await call(A, 'GET', '/api/scan/recordings')).json()).recordings.filter((r) => r.walk === 'w9');
+  assert.deepEqual(row.map(({ bytes, whole, slim }) => ({ bytes, whole, slim })), [{ bytes: 300, whole: 900, slim: true }], 'one row, the lighter size');
+  const g = await call(A, 'GET', '/api/scan/recording?walk=w9', undefined, { Range: 'bytes=0-9' });
+  assert.equal(g.headers.get('Content-Range'), 'bytes 0-9/300'); assert.equal(new Uint8Array(await g.arrayBuffer())[0], 3);
+  assert.equal((await (await call(A, 'GET', '/api/scan/recording?walk=w9&whole=1')).arrayBuffer()).byteLength, 900);
+  assert.equal((await call(env('user'), 'GET', '/api/scan/recording?walk=w9')).status, 404);
+  const r = row[0];
+  assert.ok(isOld(r, { bytes: 900, sent: true })); assert.ok(!isOld(r, { bytes: 300, sent: true })); assert.ok(!isOld(r, { bytes: 900, sent: false }), 'one the site does not have is never to be changed');
+  assert.ok(!isOld({ ...r, slim: undefined }, { bytes: 900, sent: true })); assert.ok(!isOld(r, undefined));
+  assert.match(slimLine({ slim: true, bytes: 1.7e9, whole: 5.4e9 }, { bytes: 5.4e9, sent: true }), /too big for a replay.*1\.7 GB/);
+  await call(A, 'POST', '/api/scan/recording/abandon?walk=w9'); assert.ok(!objs.has(keyOf('w9')) && !objs.has(slimOf('w9')));
+}

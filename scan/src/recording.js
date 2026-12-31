@@ -29,6 +29,11 @@
  * piece it holds and the next are of the same recording. Any other range, or one that begins past the end: 416, with
  * the size. Asked without Range the answer is what it always was.
  *
+ * A LIGHTER COPY (2026-12-31, docs/SCAN-PLAN.md 219; the owner: "Crashed on the lighter version"): ARCore's playback of a 5.4 GB capture took all
+ * the phone's memory. Workflow S13 leaves a copy beside it, twins/<walk>/recording-slim.mp4, its 1920x1080 stream pressed smaller and all else the same
+ * bytes. Where there is one, the GET above answers with IT and the list gives its size, with { slim: true, whole: <the original's bytes> }; "&whole=1"
+ * asks for the original, which is never changed (the video solve reads it from the bucket).
+ *
  * The admin only, every method (the app sends the page's own sign-in cookie). Never printed by any workflow: the
  * recording is the yard on video, with its Geospatial position.
  */
@@ -36,6 +41,8 @@ import { WALK } from './twin.js';
 
 export const PIECE = 8 * 1024 * 1024;   // R2: every piece but the last the same size, 5 MiB at least
 export const NAME = 'recording.mp4';
+export const SLIM = 'recording-slim.mp4';
+export const slimOf = (walk) => `twins/${walk}/${SLIM}`;
 /** The files this route may write beside a walk: the recording, and (dev only) the thermal camera's frames. */
 export const FILES = { recording: { name: NAME, type: 'video/mp4' }, thermal: { name: 'thermal.bin', type: 'application/octet-stream' } };
 export const keyOf = (walk, file = 'recording') => `twins/${walk}/${FILES[file].name}`;
@@ -56,30 +63,33 @@ export async function recording(request, env, url, { isAdmin }) {
   if (!(await isAdmin(request, env))) return json({ error: 'Not found' }, 404);
   if (!env.TWIN) return json({ error: 'no-bucket' }, 503);
   if (p === '/api/scan/recordings') {
-    const out = [];
+    const out = [], slim = new Map();
     let cursor;
     do {
       const page = await env.TWIN.list({ prefix: 'twins/', cursor, limit: 1000 });
-      for (const o of page.objects) if (o.key.endsWith(`/${NAME}`)) out.push({ walk: o.key.split('/')[1], bytes: o.size, at: o.uploaded });
+      for (const o of page.objects) if (o.key.endsWith(`/${SLIM}`)) slim.set(o.key.split('/')[1], o.size); else if (o.key.endsWith(`/${NAME}`)) out.push({ walk: o.key.split('/')[1], bytes: o.size, at: o.uploaded });
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
+    for (const x of out) if (slim.has(x.walk)) { x.whole = x.bytes; x.bytes = slim.get(x.walk); x.slim = true; }
     return json({ recordings: out.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)) });
   }
   const walk = url.searchParams.get('walk');
   if (!WALK.test(walk || '')) return json({ error: 'which walk?' }, 400);
   const file = url.searchParams.get('file') || 'recording';
   if (!Object.hasOwn(FILES, file)) return json({ error: 'which file?' }, 400);
-  const key = keyOf(walk, file);
+  let key = keyOf(walk, file);
   const goneKey = `gone/${walk}`;
   if (p === '/api/scan/recording/abandon') {
     if (request.method !== 'POST') return json({ error: 'method' }, 405);
     await env.TWIN.put(goneKey, new Date().toISOString(), { httpMetadata: { contentType: 'text/plain' } });
     const had = await env.TWIN.head(key).catch(() => null);
     if (had) await env.TWIN.delete(key);
+    await env.TWIN.delete(slimOf(walk));   // and its lighter copy, if it has one
     return json({ ok: true, walk, deleted: had?.size ?? 0 });
   }
   if (p === '/api/scan/recording') {
     if (request.method !== 'GET') return json({ error: 'method' }, 405);
+    if (file === 'recording' && url.searchParams.get('whole') !== '1' && (await env.TWIN.head(slimOf(walk)))) key = slimOf(walk);
     const range = request.headers.get('Range');
     if (range != null) {
       const size = (await env.TWIN.head(key))?.size;

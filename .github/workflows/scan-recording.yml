@@ -1,10 +1,20 @@
 name: S13. A walk's recording, inside (why a replay ran the phone out of memory)
 
 # docs/SCAN-PLAN.md 219. `look` reads the index of the recordings named and prints, track by track, kinds, counts, sizes and
-# seconds. No picture is opened. Free runner; nothing is written anywhere.
+# seconds. No picture is opened. `slim` makes the lighter copy a phone can replay (scan/tools/recording_slim.py): the large picture stream
+# pressed smaller, all else the same bytes; checked, then put beside the walk as recording-slim.mp4, which the site then serves for
+# replays. The original is only read. Free runner.
 on:
   workflow_dispatch:
     inputs:
+      task:
+        type: choice
+        options: [look, slim]
+        default: look
+        description: 'look: print how it is laid out. slim: make the lighter copy too'
+      kbit:
+        default: '2500'
+        description: 'slim: the large pictures, kbit a second (recorded at about 27000)'
       walks:
         description: 'Walk ids, a comma between'
         required: true
@@ -23,13 +33,23 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WALKS: ${{ inputs.walks }}
+          TASK: ${{ inputs.task }}
+          KBIT: ${{ inputs.kbit }}
         run: |
           set -o pipefail
           [[ "$WALKS" =~ ^[0-9]{13}(,[0-9]{13})*$ ]] || { echo "not walk ids"; exit 1; }
+          [[ "$KBIT" =~ ^[0-9]{3,5}$ ]] || { echo "kbit?"; exit 1; }
+          [ "$TASK" != slim ] || command -v ffmpeg > /dev/null || { sudo apt-get update -qq > /dev/null; sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          bad=0
           npm ci --no-audit --no-fund > /dev/null
           for w in ${WALKS//,/ }; do
             node scan/tools/twin-r2.mjs big "$w" "rec/$w" recording.mp4 | tail -1 || { echo "walk $w: no recording"; continue; }
             python3 -I scan/tools/recording_layout.py look "rec/$w/recording.mp4" 2>&1 | tee -a look.txt || true
+            if [ "$TASK" = slim ]; then
+              python3 -I scan/tools/recording_slim.py make "rec/$w/recording.mp4" "rec/$w/recording-slim.mp4" "$KBIT" 2>&1 | tee -a look.txt \
+                && node scan/tools/twin-r2.mjs putbig "$w" "rec/$w/recording-slim.mp4" 2>&1 | tee -a look.txt || { echo "walk $w: NO lighter copy kept" | tee -a look.txt; bad=1; }
+            fi
             rm -rf "rec/$w"
           done
           echo "=============================================================="; cat look.txt
+          exit $bad

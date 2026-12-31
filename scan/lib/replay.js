@@ -34,6 +34,13 @@ export function downloadRow(bytes, d, keep = true) {
   return { text: `Download to this phone (${gb(bytes)})`, note: `Not on this phone yet. Wifi is best: it is big. ${goes} If it is cut off, what has come is kept and one tap carries on.${keep ? '' : ' "Keep recordings on this phone" is off above, so it leaves the phone again after its replay.'}`, can: true, pause: false, drop: false };
 }
 
+/* A LIGHTER COPY (2026-12-31, docs/SCAN-PLAN.md 219): a capture whose replay ran the phone out of memory has one on the site ({ slim, bytes, whole }: src/recording.js).
+   The big one on the phone is then no longer offered for a replay, but to be changed for it. */
+/** Is the phone's copy of this recording the big one, with a lighter one waiting on the site? here: what the app says of its copy ({ bytes, sent }) */
+export const isOld = (rec, here) => !!(rec?.slim && here && here.sent && here.bytes !== rec.bytes);
+/** What to say of one with a lighter copy, before it is here. */
+export const slimLine = (rec, here) => (isOld(rec, here) ? `This phone's copy (${gb(here.bytes)}) is too big for a replay: it runs the phone out of memory. A lighter one is ready (${gb(rec.bytes)}). The full one stays on the site. ` : `This is a lighter copy, made for replays; the full one (${gb(rec.whole)}) stays on the site. `);
+
 /** Why a recording may not be replayed yet, or null. A capture never falls to whatever map is open. none: the site answered that it has no results of the walk (replayed as it always was), rather than not answering. */
 export function notReady({ summary, none = false, map = null, openMap = null }) {
   if (!summary) return none ? null : 'The site could not say how this walk was recorded, so it was not started. Check the signal and tap it again.';
