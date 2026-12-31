@@ -555,6 +555,25 @@ what, why it was put away, where its switch and code are, when to try it again);
 costs nothing; the list is read BEFORE a new idea in the same field is designed, and again when a new walk, lot or
 season arrives. A row that goes live, or is shown to be nothing, is moved, not left standing.
 
+## The owner's eyes, more often; and good things finished, not shelved (owner, 2026-12-31)
+
+Of the truer ground staying switched off because, among other rules, "55 sq ft of [open deck] disappeared and 55 showed
+up in other spots": "Things like that should get my eyes, you can't tell if the deck your comparing with should count as
+deck in the first place. In general, use my eyes more. There are definitely valid interpretations of yards that can have
+different specific details... Yards are chaotic places with ambiguous details. / The better ground sounded good, i don't
+think you should walk away from it. More generally, the small gains list is growing too quickly".
+
+So:
+  - WHERE TWO MAPS DIFFER ABOUT WHAT A THING IS, the owner is shown the place (the walks' own photos with the patch drawn
+    on them) and asked, in one tap, what it is; "either is fine" and "can't tell" are answers. Today's map is not the
+    truth to judge a change by, and a place the owner calls ambiguous counts neither for nor against. Short batches, each
+    question about one shown place. (This does not undo 2026-12-22's word that the owner is not to be sent to hunt for
+    faults: the place is found here, the owner only says what it is.)
+  - A CHANGE THAT IS CLEARLY BETTER AT WHAT IT WAS MADE FOR IS NOT CLOSED because a side count moved: the side count is
+    looked into (is it real, is it chance, does the owner mind it), and a trial view is put before the owner.
+  - docs/SMALL-GAINS.md IS A QUEUE, NOT A SHELF: what helps a little is tried TOGETHER with the others in one map and
+    shown, and rows leave the list (live, or shown to be nothing) at least as fast as they come.
+
 ## One way to read lidar (owner, 2026-11-03)
 
 "I want as much cohesiveness between the different ways to read lidar as
