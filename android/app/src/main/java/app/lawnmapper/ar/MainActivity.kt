@@ -10,9 +10,11 @@ import android.net.Uri
 import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.ConsoleMessage
 import android.webkit.GeolocationPermissions
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -42,7 +44,7 @@ class MainActivity : Activity() {
     /** The options of a replay waiting for its recording to come (startAr); null once Exit is tapped. */
     private var replayWanted: String? = null
     private lateinit var gl: GLSurfaceView
-    private lateinit var web: WebView
+    @Volatile private lateinit var web: WebView   // made again if its process ends; the drawing thread reads it
     private var session: Session? = null
     private var installRequested = false
     /** Bridge 6: the page's count of parts waiting to be sent (Bridge.partsPending). */
@@ -75,32 +77,7 @@ class MainActivity : Activity() {
             setRenderer(engine)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         }
-        web = WebView(this).apply {
-            setBackgroundColor(Color.TRANSPARENT)
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = false
-            settings.setGeolocationEnabled(true)
-            settings.userAgentString = "${settings.userAgentString} LawnAR/${BuildConfig.VERSION_NAME}"
-            addJavascriptInterface(Bridge(this@MainActivity), "LawnARNative")
-            // the page's renderer keeps its priority when the app is not on screen, so an upload is not starved (bridge 6)
-            if (android.os.Build.VERSION.SDK_INT >= 26) setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
-            webChromeClient = object : WebChromeClient() {
-                override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
-                    callback?.invoke(origin, Uri.parse(origin ?: "").host == host, false)
-                }
-                override fun onConsoleMessage(m: ConsoleMessage?): Boolean { android.util.Log.i("LawnAR.page", m?.message() ?: ""); return true }
-            }
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val u = request?.url ?: return false
-                    if (u.scheme == "https" && u.host == host) return false
-                    openExternal(u.toString())
-                    return true
-                }
-            }
-            setDownloadListener { url, _, _, _, _ -> openExternal(url) }
-        }
+        web = makeWeb()
         WebView.setWebContentsDebuggingEnabled(true)
         root = FrameLayout(this).apply {
             addView(gl, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -111,6 +88,8 @@ class MainActivity : Activity() {
         open(intent)
         recorder = Recorder.of(this, base)
         recorder.sink = { event(it) }   // the background send's progress, to the page while it is open
+        engine.onTrouble = { why -> event("{\"type\":\"trouble\",\"message\":${quote("The app met a fault and went on ($why)")}}") }
+        engine.onPicture = { size, w -> event("{\"type\":\"picture\",\"image\":${quote(size)},\"w\":$w}") }
         engine.onPlaybackEnd = { status -> event("{\"type\":\"playbackEnd\",\"status\":${quote(status)}}") }
         // a recording an earlier walk could not send (no signal, the app closed): sent now
         web.postDelayed({ recorder.sendAll() }, 5000)
@@ -118,6 +97,71 @@ class MainActivity : Activity() {
         web.postDelayed({ parts.kick() }, 3000)
         // what only the dev build has (the USB thermal camera; src/dev/README.md); nothing in the store build
         try { Extras.install(this, web, base); Extras.intent(this, intent) } catch (e: Exception) { android.util.Log.w("LawnAR", "extras: ${e.message}") }
+    }
+
+    /** The page over the camera. Made at the start, and again if its own process ends (pageGone). */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun makeWeb() = WebView(this).apply {
+        setBackgroundColor(Color.TRANSPARENT)
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.setGeolocationEnabled(true)
+        settings.userAgentString = "${settings.userAgentString} LawnAR/${BuildConfig.VERSION_NAME}"
+        addJavascriptInterface(Bridge(this@MainActivity), "LawnARNative")
+        // the page's renderer keeps its priority when the app is not on screen, so an upload is not starved (bridge 6)
+        if (android.os.Build.VERSION.SDK_INT >= 26) setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        webChromeClient = object : WebChromeClient() {
+            override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
+                callback?.invoke(origin, Uri.parse(origin ?: "").host == host, false)
+            }
+            override fun onConsoleMessage(m: ConsoleMessage?): Boolean { android.util.Log.i("LawnAR.page", m?.message() ?: ""); return true }
+        }
+        webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?) = pageGone(view, detail)
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val u = request?.url ?: return false
+                if (u.scheme == "https" && u.host == host) return false
+                openExternal(u.toString())
+                return true
+            }
+        }
+        setDownloadListener { url, _, _, _, _ -> openExternal(url) }
+    }
+
+    /* THE PAGE'S OWN PROCESS ENDED (2026-12-31; docs/SCAN-PLAN.md 218). A WebView's page runs in a process beside the app's.
+       When that one crashes, or Android takes its memory back, Android ends the whole app too unless the app answers
+       here that it can go on, and it never did. The walk is lost with its page (what it had handed over is kept), but its
+       recording is finished properly and sent, the page comes back, and why is kept (Closings.page). Three times in two
+       minutes and it is not loaded again by itself. */
+    private val goneAt = ArrayList<Long>()
+    private fun pageGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+        if (view == null) return true
+        val main = view === web
+        Closings.page(detail?.didCrash() == true, detail?.rendererPriorityAtExit(), if (main) "the walk's page" else "the readings page")
+        try {
+            (view.parent as? ViewGroup)?.removeView(view)
+            if (!main) {
+                if (view === readings) { readingsBox?.let { root.removeView(it) }; readings = null; readingsBox = null }
+                view.destroy()
+                return true
+            }
+            partsLeft = 0
+            replayWanted = null
+            web = makeWeb()   // before the walk is stopped: what that says has somewhere to go
+            root.addView(web, 1, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            view.destroy()
+            if (session != null) stopAr()
+            try { Extras.destroy(); Extras.install(this, web, base) } catch (e: Exception) { android.util.Log.w("LawnAR", "extras: ${e.message}") }
+            val now = System.currentTimeMillis()
+            goneAt.removeAll { now - it > 120_000 }; goneAt.add(now)
+            if (goneAt.size < 3) web.loadUrl("$base/?app=1") else {
+                val again = android.widget.Button(this).apply { text = "The page stopped three times. Tap to load it again."; isAllCaps = false }
+                again.setOnClickListener { goneAt.clear(); root.removeView(again); web.loadUrl("$base/?app=1") }
+                root.addView(again, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER))
+            }
+        } catch (e: Throwable) { android.util.Log.w("LawnAR", "the page could not be made again", e); finish() }
+        return true
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -156,6 +200,8 @@ class MainActivity : Activity() {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             askPermissions(); event("{\"type\":\"error\",\"message\":\"the camera permission is needed: allow it, then start again\"}"); return
         }
+        var made: Session? = null
+        var run: Closings.Run? = null
         try {
             if (ArCoreApk.getInstance().requestInstall(this, !installRequested) == ArCoreApk.InstallStatus.INSTALL_REQUESTED) {
                 installRequested = true
@@ -187,7 +233,19 @@ class MainActivity : Activity() {
                 depthEveryMs = o.optLong("depthEveryMs", 200), pictureEveryMs = o.optLong("pictureEveryMs", 700), geoEveryMs = o.optLong("geoEveryMs", 1000),
                 semEveryMs = o.optLong("semEveryMs", 500), anchorsEveryMs = o.optLong("anchorsEveryMs", 1000), planesEveryMs = o.optLong("planesEveryMs", 0), feetEveryMs = o.optLong("feetEveryMs", 0), pointsEveryMs = o.optLong("pointsEveryMs", 0), nearEveryMs = o.optLong("nearEveryMs", 0), loopEveryMs = o.optLong("loopEveryMs", 0),
             )
+            /* WRITTEN DOWN BEFORE EACH STEP (bridge 17, Closings.kt): these run in ARCore's own code, where a crash cannot be
+               caught, and the file left behind says which one never came back, and how long the ones before it took. */
+            run = Closings.begin(JSONObject().put("what", if (replayFile != null) "replay" else "walk").put("walk", replayWalk ?: o.optString("record", ""))
+                .put("light", o.optBoolean("light", false)).put("depth", o.optBoolean("depth", true)).put("labels", o.optBoolean("semantics", true)).put("street", o.optBoolean("geospatial", true)).put("grabW", engine.options.grabW))
+            if (replayFile != null) {
+                val (parts, whole) = Traces.parts(replayFile)
+                run.note("file", "${replayFile.length() / 1_000_000} MB: $parts${if (whole) "" else ", NOT WHOLE"}")
+                if (!whole) event("{\"type\":\"trouble\",\"message\":\"The copy on this phone looks cut short: if it stops, download it again\"}")
+            }
+            run.step("ARCore made")
             val s = Session(this)
+            made = s
+            run.step("its settings")
             // THE CAMERA MODE (1.10, 2026-11-08): the smallest picture ARCore offers unless the page asks for the largest.
             // The largest (1920x1080 on the S21) went into the walk's recording whole: 2.2 GB for an 8-minute walk, while
             // the page shrinks every picture to grabW (480) wide anyway. All the S21's modes share one camera and the
@@ -248,6 +306,7 @@ class MainActivity : Activity() {
             recordingWalk = null
             replayingWalk = null
             if (replayFile != null) {
+                run.step("the recording opened")
                 s.setPlaybackDatasetUri(Uri.fromFile(replayFile))
                 replayingWalk = replayWalk
             } else o.optString("record", "").ifEmpty { null }?.let { walk ->
@@ -258,9 +317,12 @@ class MainActivity : Activity() {
                     recordingWalk = walk
                 } catch (e: Exception) { recWhy = e.javaClass.simpleName + ": " + (e.message ?: "") }
             }
+            run.step("ARCore started")
             s.resume()
+            run.step("the walk begun")
             session = s
             engine.reset()
+            engine.run = run
             engine.geoOn = geo
             engine.semOn = sem
             engine.bothDepths = street
@@ -269,8 +331,13 @@ class MainActivity : Activity() {
             engine.session = s
             val img = s.cameraConfig.imageSize
             event("{\"type\":\"started\",\"depth\":$depth,\"geospatial\":$geo${if (geoWhy != null) ",\"geoError\":${quote(geoWhy)}" else ""},\"semantics\":$sem${if (semWhy != null) ",\"semError\":${quote(semWhy)}" else ""},\"image\":\"${img.width}x${img.height}\",\"camera\":${quote(s.cameraConfig.cameraId)},\"modes\":$modes,\"streetscape\":$street${if (streetWhy != null) ",\"streetError\":${quote(streetWhy)}" else ""},\"recording\":${recordingWalk != null}${if (recWhy != null) ",\"recordError\":${quote(recWhy)}" else ""},\"replay\":${quote(replayWalk)}}")
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             session = null
+            engine.session = null; engine.run = null   // the drawing thread must not go on asking one that is being closed
+            /* A SESSION HALF MADE IS CLOSED (2026-12-31): left open it held its memory and whatever of the recording it had,
+               and the next tap made another beside it. Off this thread: closing takes seconds. */
+            val half = made; val left = run
+            if (half != null) Thread { try { half.close() } catch (_: Throwable) { }; left?.end() }.start() else left?.end()
             event("{\"type\":\"error\",\"message\":${quote(e.javaClass.simpleName + ": " + (e.message ?: ""))}}")
         }
     }
@@ -286,13 +353,25 @@ class MainActivity : Activity() {
         recordingWalk = null
         val replayed = replayingWalk
         replayingWalk = null
+        val played = engine.playback
         engine.recording = false
         engine.playback = false
+        val run = engine.run
+        engine.run = null
+        run?.step("being closed")
         // past the GL thread's current frame (it reads engine.session afresh each frame), then off it: closing ARCore
         // takes a second or more, and on the GL thread that froze the last camera picture on screen (owner, 2026-11-07)
         gl.queueEvent { Thread {
             try { if (rec != null) s.stopRecording() } catch (_: Exception) { }
-            try { s.pause(); s.close() } catch (_: Exception) { }
+            try {
+                s.pause()
+                /* A REPLAY'S SESSION IS LET COOL A LITTLE BEFORE IT IS CLOSED (2026-12-31): ARCore says it may go on working for
+                   some seconds after a pause. Not proved to matter here (SCAN-PLAN 218), so 2 s and no more: a second replay
+                   begun meanwhile would have this one's decoders beside its own. A walk is closed at once as it always was. */
+                if (played) Thread.sleep(2_000)
+                s.close()
+            } catch (_: Exception) { }
+            run?.end()
             // a replay's download, with keep off: off the phone once it has been replayed
             if (replayed != null && !recorder.keep && recorder.isSent(replayed)) recorder.remove(replayed)   // never one not yet on the site
             if (rec != null) {
@@ -322,6 +401,7 @@ class MainActivity : Activity() {
                     }
                 }
                 webViewClient = object : WebViewClient() {
+                    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?) = pageGone(view, detail)
                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                         val u = request?.url ?: return false
                         if (u.scheme == "https" && u.host == readingsHost) return false
@@ -381,6 +461,7 @@ class MainActivity : Activity() {
         Extras.destroy()
         session?.close()
         session = null
+        engine.run?.end(); engine.run = null
         web.destroy()
         readings?.destroy()
         super.onDestroy()

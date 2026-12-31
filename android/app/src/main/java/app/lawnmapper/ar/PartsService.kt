@@ -20,14 +20,18 @@ import android.os.PowerManager
  */
 class PartsService : Service() {
     private var worker: Thread? = null
+    @Volatile private var lastStart = 0   // stopped by this number: not if another start is on its way, which would close the app
     private val nm get() = getSystemService(NotificationManager::class.java)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStart = startId
         nm.createNotificationChannel(NotificationChannel(UploadService.CHANNEL, "Sending recordings", NotificationManager.IMPORTANCE_LOW))
         val first = note("Sending a walk's points and pictures", "Starting…")
-        if (Build.VERSION.SDK_INT >= 29) startForeground(ID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, first)
+        // refused when Android 15's hours are used up: not caught, the refusal would close the app (as DownloadService has it)
+        try { if (Build.VERSION.SDK_INT >= 29) startForeground(ID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, first) }
+        catch (e: IllegalStateException) { android.util.Log.w("LawnAR", "parts notice: ${e.message}") }
         val base = intent?.getStringExtra("base")
         val parts = if (base != null) Parts.of(this, base) else Parts.existing()
         if (parts == null) { finish(); return START_NOT_STICKY }
@@ -53,7 +57,7 @@ class PartsService : Service() {
     /** Android 15's limit for a data-sync service: stop; the parts wait on the phone for the next open. */
     override fun onTimeout(startId: Int, fgsType: Int) { finish() }
 
-    private fun finish() { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+    private fun finish() { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(lastStart) }
 
     private fun note(title: String, text: String): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)

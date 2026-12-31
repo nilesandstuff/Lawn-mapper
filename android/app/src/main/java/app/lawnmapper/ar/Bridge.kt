@@ -22,14 +22,15 @@ class Bridge(private val a: MainActivity) {
         val dev = "${Build.MANUFACTURER} ${Build.MODEL}".replace("\"", "")
         return "{\"app\":\"${BuildConfig.VERSION_NAME}\",\"code\":${BuildConfig.VERSION_CODE},\"bridge\":${BuildConfig.BRIDGE}," +
             "\"geoKey\":${BuildConfig.GEO_KEY},\"arcore\":\"$avail\",\"device\":\"$dev\"," +
-            "\"android\":${Build.VERSION.SDK_INT}}"
+            "\"android\":${Build.VERSION.SDK_INT},\"arcoreV\":\"${Closings.arcore.filter { it.isLetterOrDigit() || it == '.' }}\"}"
     }
 
     /**
      * Start ARCore with the page's options (JSON, all optional): { grabW, jpegQ, near, far, depthEveryMs,
      * pictureEveryMs, geoEveryMs, semEveryMs, anchorsEveryMs, depth: true, geospatial: true, semantics: true,
      * planes: true, streetscape: true, record: <walk id> (bridge 3: an ARCore recording of the walk),
-     * playback: <walk id> (bridge 3: run ARCore on that walk's recording instead of the camera) }. Answers at once;
+     * playback: <walk id> (bridge 3: run ARCore on that walk's recording instead of the camera), light: true (bridge 17:
+     * the page says this replay is run lighter, kept with what the app was doing) }. Answers at once;
      * how it went comes
      * as an event.
      */
@@ -155,6 +156,15 @@ class Bridge(private val a: MainActivity) {
 
     @JavascriptInterface
     fun setKeepRecordings(on: Boolean) { a.recorder.keep = on }
+
+    /** Bridge 17: why the app, or its page, closed by itself, what has not been told yet (Closings.json: { app, android,
+     *  arcore, list: [{ id, at, whose, reason, run, native, java, main }] }); "" while Android's record is still being read. */
+    @JavascriptInterface
+    fun closings(): String = try { Closings.json() } catch (e: Throwable) { "{\"list\":[]}" }
+
+    /** Bridge 17: these (a JSON list of their ids) are on the site and are not to be told again. */
+    @JavascriptInterface
+    fun closingsTold(ids: String) { try { val a = org.json.JSONArray(ids); Closings.told((0 until a.length()).map { a.getString(it) }) } catch (_: Throwable) { } }
 
     @JavascriptInterface
     fun log(msg: String) { Log.i("LawnAR", msg.take(500)) }

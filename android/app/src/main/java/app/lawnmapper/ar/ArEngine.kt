@@ -66,6 +66,15 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
     private var playbackEnded = false
     fun record(json: String) { if (recording) toRecord.add(json) }
 
+    /* WHAT IT IS AT (bridge 17, Closings.kt): each thing asked of ARCore for the first time is written down before it is
+       asked, so that a crash inside ARCore, which nothing here can catch, leaves the name of the step it was in. And a
+       fault of our own on this thread, which used to close the app, is caught, counted and gone on after: said once. */
+    @Volatile var run: Closings.Run? = null
+    @Volatile var onTrouble: ((String) -> Unit)? = null
+    /** The size of the camera picture a replay really hands over, and how wide its pictures are kept: said once. */
+    @Volatile var onPicture: ((String, Int) -> Unit)? = null
+    private fun trouble(where: String, e: Throwable) { if (run?.caught(where, e) == true) onTrouble?.invoke("$where: ${e.javaClass.simpleName}") }
+
     /* ANCHORS (bridge 2): the page asks for one at a session point and gets its id at once; it is made on this thread
        with the next frame, and every anchorsEveryMs the frame carries where ARCore now puts each one. ARCore moves an
        anchor when it corrects its own map, so the moves are its drift, admitted. */
@@ -123,11 +132,12 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         }
     }
     /** A new session: the old one's anchors died with it. */
-    fun reset() { loop.reset(); loopJson = null; planeIds.clear(); anchors.clear(); anchorAsks.clear(); anchorDrops.clear(); lastRawImageTs = 0L; depthRaw = null; depthSmooth = null; toRecord.clear(); replayed.setLength(0); playbackEnded = false }
+    fun reset() { inFlight = false; loop.reset(); loopJson = null; planeIds.clear(); anchors.clear(); anchorAsks.clear(); anchorDrops.clear(); lastRawImageTs = 0L; depthRaw = null; depthSmooth = null; toRecord.clear(); replayed.setLength(0); playbackEnded = false; pictureSaid = false }
 
     private val bg = BackgroundRenderer()
     private val worker = Executors.newSingleThreadExecutor()
     @Volatile private var pictureBusy = false
+    private var pictureSaid = false
     private var textureFor: Session? = null
     private var geometryFor: Session? = null
     private var viewW = 1
@@ -161,14 +171,25 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
     }
 
     override fun onDrawFrame(gl: GL10?) {
+        try { turn() } catch (e: Throwable) {
+            trouble("the drawing", e)
+            if (handing) { handing = false; inFlight = false }   // the frame begun was never handed over: the next one is
+        }
+    }
+    private var handing = false
+
+    private fun turn() {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val s = session ?: return
+        val r = run
+        r?.first("the first camera frame asked for")
         if (textureFor !== s) { s.setCameraTextureName(bg.textureId); textureFor = s }
         if (geometryFor !== s) { s.setDisplayGeometry(Surface.ROTATION_0, viewW, viewH); geometryFor = s }
         // the loop's own stopwatch (bridge 15, LoopWatch.kt): a turn begins; each thing below is a lap under its name
         val lw = loop
         lw.turn(System.nanoTime())
-        val frame = try { s.update() } catch (e: Exception) { return }
+        val frame = try { s.update() } catch (e: Exception) { r?.caught("update", e); return }
+        r?.first("the first camera frame came")
         lw.lap(LoopWatch.UPDATE, System.nanoTime())
         depthRestartStep(s)
         bg.draw(frame)
@@ -178,11 +199,13 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
             try {
                 for (d in frame.getUpdatedTrackData(TRACK)) {
                     val b = d.data; val bytes = ByteArray(b.remaining()); b.get(bytes)
+                    d.close()   // let go here, not by a finalizer after the session is gone (SCAN-PLAN 218)
                     if (replayed.isNotEmpty()) replayed.append(',')
                     replayed.append(String(bytes))
                 }
             } catch (_: Exception) { }
             val ps = try { s.playbackStatus } catch (_: Exception) { PlaybackStatus.OK }
+            r?.status = ps.name
             if (!playbackEnded && ps != PlaybackStatus.OK && ps != PlaybackStatus.NONE) { playbackEnded = true; onPlaybackEnd?.invoke(ps.name) }
         }
         val ts = frame.timestamp
@@ -191,14 +214,15 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         lw.camera(ts, true)
         val cam = frame.camera
         val tracking = cam.trackingState == TrackingState.TRACKING
+        if (r != null) { r.frames++; if (tracking) { r.tracked++; r.first("the phone's place found") } }
         run { val p = cam.pose; lw.pose(ts, p.tx(), p.ty(), p.tz(), tracking, System.nanoTime()) }
         Extras.arFrame(ts, cam.pose, tracking)   // the dev build's thermal camera keeps ARCore's raw pose and clock (nothing in the store build)
         val now = System.currentTimeMillis()
         lw.skip(System.nanoTime())
-        if (tracking && now - lastDepth >= options.depthEveryMs) { lastDepth = now; snapDepth(frame); lw.lap(LoopWatch.DEPTH, System.nanoTime()) }
-        if (tracking && !pictureBusy && now - lastPicture >= options.pictureEveryMs) { lastPicture = now; snapPicture(frame); lw.lap(LoopWatch.PICTURE, System.nanoTime()) }
-        if (geoOn && now - lastGeo >= options.geoEveryMs) { lastGeo = now; geoJson = geo(s); lw.lap(LoopWatch.GEO, System.nanoTime()) }
-        if (semOn && now - lastSem >= options.semEveryMs) { lastSem = now; semJson = semShares(frame); lw.lap(LoopWatch.LABELS, System.nanoTime()) }
+        if (tracking && now - lastDepth >= options.depthEveryMs) { lastDepth = now; r?.first("the first depth asked for"); snapDepth(frame); r?.first("and answered"); lw.lap(LoopWatch.DEPTH, System.nanoTime()) }
+        if (tracking && !pictureBusy && now - lastPicture >= options.pictureEveryMs) { lastPicture = now; r?.first("the first picture asked for"); snapPicture(frame); r?.first("and copied"); lw.lap(LoopWatch.PICTURE, System.nanoTime()) }
+        if (geoOn && now - lastGeo >= options.geoEveryMs) { lastGeo = now; r?.first("the first Street View place asked for"); geoJson = geo(s); lw.lap(LoopWatch.GEO, System.nanoTime()) }
+        if (semOn && now - lastSem >= options.semEveryMs) { lastSem = now; r?.first("the first labels asked for"); semJson = semShares(frame); lw.lap(LoopWatch.LABELS, System.nanoTime()) }
         if (tracking) anchorWork(s)
         if ((anchors.isNotEmpty()) && now - lastAnchors >= options.anchorsEveryMs) { lastAnchors = now; anchorsJson = anchorPoses() }
         lw.lap(LoopWatch.ANCHORS, System.nanoTime())
@@ -206,13 +230,13 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         if (tracking && options.feetEveryMs > 0 && now - lastFeet >= options.feetEveryMs) { lastFeet = now; feetJson = try { feet(frame) } catch (_: Exception) { null }; lw.lap(LoopWatch.FEET, System.nanoTime()) }
         if (tracking && options.pointsEveryMs > 0 && now - lastPoints >= options.pointsEveryMs) { lastPoints = now; pointsJson = try { mapPoints(frame) } catch (_: Exception) { null }; lw.lap(LoopWatch.POINTS, System.nanoTime()) }
         if (inFlight) { lw.sent(false); return }
-        inFlight = true
+        inFlight = true; handing = true
         lw.sent(true)
         if (options.loopEveryMs > 0) lw.report(System.nanoTime(), options.loopEveryMs * 1_000_000L)?.let { loopJson = it.dropLast(1) + (heat?.said() ?: "") + "}" }
         lw.skip(System.nanoTime())
         val json = frameJson(frame, tracking)
         lw.lap(LoopWatch.FRAME, System.nanoTime())
-        send(json)
+        send(json); handing = false
         lw.lap(LoopWatch.SEND, System.nanoTime())
     }
 
@@ -312,13 +336,13 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
                     }
                 }
             }
-        } catch (_: Exception) { }
+        } catch (_: Exception) { } catch (e: OutOfMemoryError) { trouble("a depth picture", e) }
         // the smoothed depth every frame (bridge 5): the page's points still come from raw when there is raw, and the
         // smoothed picture is what hides the drawing behind real things (Bridge.occGrid). Before bridge 5 it was taken
         // only where there was no raw, or when Geospatial Depth was on (bridge 3).
         try {
             frame.acquireDepthImage16Bits().use { img -> depthSmooth = make("smooth", img, null) }
-        } catch (_: Exception) { }
+        } catch (_: Exception) { } catch (e: OutOfMemoryError) { trouble("a depth picture", e) }
     }
 
     /** The frame's semantic labels and their confidence, copied off (256 wide; ARCore's own label numbers 0..11). */
@@ -491,15 +515,19 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
                 val cam = frame.camera
                 val v = FloatArray(16).also { cam.getViewMatrix(it, 0) }
                 val p = FloatArray(16).also { cam.getProjectionMatrix(it, 0, o.near, o.far) }
-                val outW = o.grabW
+                /* NO WIDER THAN THERE IS (2026-12-31): a replay of a 1920x1080 recording handed over 640x480 all the same
+                   (the one there has been: SCAN-PLAN 218), and a picture 1080 wide made of that is the same
+                   pixels repeated, at five times the memory. By the picture's own size, so one that does come whole is kept whole. */
+                val outW = if (playback && minOf(img.width, img.height) <= 480) minOf(o.grabW, 480) else o.grabW
+                if (playback && !pictureSaid) { pictureSaid = true; run?.note("picture", "${img.width}x${img.height}, kept $outW wide"); onPicture?.invoke("${img.width}x${img.height}", outW) }
                 val outH = (outW.toFloat() * viewH / viewW).roundToInt()
                 RawPicture(bytes(yp.buffer), bytes(up.buffer), bytes(vp.buffer), yp.rowStride, up.rowStride, up.pixelStride,
                     img.width, img.height, screenTo(frame, Coordinates2d.IMAGE_NORMALIZED), outW, outH, v, p, frame.timestamp / 1e6)
             }
-        } catch (_: Exception) { return }
+        } catch (_: Exception) { return } catch (e: OutOfMemoryError) { trouble("a camera picture", e); return }
         pictureBusy = true
         worker.execute {
-            try { picture = Picture.from(raw, o.jpegQ, o.rgbaStep) } catch (_: Exception) { } finally { pictureBusy = false }
+            try { picture = Picture.from(raw, o.jpegQ, o.rgbaStep) } catch (_: Exception) { } catch (e: OutOfMemoryError) { trouble("a camera picture", e) } finally { pictureBusy = false }
         }
     }
 

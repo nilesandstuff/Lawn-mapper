@@ -79,3 +79,12 @@ takes that away too); `downloads()` is what is on its way or stopped part way, [
 a foreground service with a notice (DownloadService.kt), one recording at a time. `start` with `playback` fetches the
 same way; a recording that lands while the app is not in front starts nothing and is said to be here (an `error`
 event: tap it again). The `download` event has `error` or `paused` when it stops.
+
+Bridge 17 (2026-12-31): why the app closed by itself. `closings()` is what has not been told yet, "" while Android's record
+is still being read: { app, code, android, device, arcore, list: [{ id, at, whose: "app" | "page", reason, status, said,
+importance, pssMb, rssMb, native: { signal, abort, cause, thread, frames }, java, main, run }] }; `closingsTold(ids)` (a JSON
+list) and they are not told again. Closings.kt keeps it: Android's own exit records (Android 11 on), a small file of what a
+walk or a replay was at (`run`: each step before it is asked of ARCore, and memory every 5 s), and an uncaught error's
+stack. Traces.kt reads the traces. The page's process ending no longer ends the app (`pageGone`). `start` takes `light` (kept with
+`run`, changes nothing by itself). Two events: `trouble` ({ message }: a fault met and gone on after) and `picture`
+({ image, w }: a replay's own picture size and the width kept). docs/SCAN-PLAN.md 218.

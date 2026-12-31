@@ -117,6 +117,7 @@ jobs:
           node scan/test/walkfix.test.js
           node scan/test/fuse-walk.test.js
           node scan/test/clear-measure.test.js
+          node scan/test/closings.test.js
           node tools/lidar-model.test.js
 
       - name: The 8th Wall engine binary (pinned)
@@ -211,6 +212,8 @@ jobs:
           BRIEF=1 N=$N node scan/tools/walks.mjs | tee walks.txt
           node scan/tools/twin-r2.mjs refs | tee -a walks.txt
           node scan/tools/twin-r2.mjs sizes | tee -a walks.txt
+          # why the app closed by itself, as the phone told the site (SCAN-PLAN 218): reasons, steps and function names
+          node scan/tools/closings.mjs | tee -a walks.txt
 
       - name: A walk's twin against the lidar
         if: ${{ inputs.task == 'twin' }}

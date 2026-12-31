@@ -20,16 +20,20 @@ import android.os.PowerManager
  */
 class UploadService : Service() {
     private var worker: Thread? = null
+    @Volatile private var lastStart = 0   // stopped by this number: not if another start is on its way, which would close the app
     private val nm get() = getSystemService(NotificationManager::class.java)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStart = startId
         val base = intent?.getStringExtra("base")
         if (base == null) { stopSelf(); return START_NOT_STICKY }
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Sending recordings", NotificationManager.IMPORTANCE_LOW))
         val first = note("Sending a walk's recording", "Starting…", -1, true)
-        if (Build.VERSION.SDK_INT >= 29) startForeground(ID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, first)
+        // refused when Android 15's hours are used up: not caught, the refusal would close the app (as DownloadService has it)
+        try { if (Build.VERSION.SDK_INT >= 29) startForeground(ID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, first) }
+        catch (e: IllegalStateException) { android.util.Log.w("LawnAR", "upload notice: ${e.message}") }
         if (worker?.isAlive == true) return START_NOT_STICKY
         val rec = Recorder.of(this, base)
         worker = Thread {
@@ -60,7 +64,7 @@ class UploadService : Service() {
         // what happened, left in the notification shade (dismissable)
         nm.notify(DONE, note(if (ok) "Recording sent" else "Recording not sent yet",
             if (ok) "On the scan site, ready to replay." else "It carries on from where it stopped when the app next opens.", -2, false))
-        stopSelf()
+        stopSelf(lastStart)
     }
 
     /** pct: 0-100 a bar, -1 a bar with no end yet, -2 none. */

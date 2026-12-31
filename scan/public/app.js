@@ -35,6 +35,7 @@ import { walkPrior } from '/lib/walkfix.js';
 import { KINDS, kindOf, addSightings, standing, decodeThings, encodeThings, pairGutters, forRecord, takeAway, putBack } from '/lib/things.js';
 import { keepPoint, viewFromSem, newSemCount, noteSem, semSummary, newCrumbs, crumbDue, addCrumb, crumbMoves, DRIFT_LOG } from '/lib/semantics.js';
 import { OF_CAPTURE, BY_ITSELF, isCapture, captureRow, downloadRow, notReady, runningLine, endLine } from '/lib/replay.js';
+import { WITHOUT, cleanClosings, closingLine, noteDied, noteEnded, isLight, lightLine } from '/lib/closings.js';
 import { newOutbox, idbStore, memoryStore, statusText } from '/lib/outbox.js';
 import { newPerf, resources as perfResources, perfLines, paceSum, PACE_EVERY } from '/lib/perf.js';
 import { byDistance, nearestMap, mapLabel } from '/lib/maps-pick.js';
@@ -125,6 +126,7 @@ async function main() {
   }
   $('#status').textContent = bits.join(' ');
   appBox().catch(() => {});
+  whyClosed().catch((e) => log(`why the app closed: ${e.message}`));
   const box = $('#start');
   box.innerHTML = '';
   for (const e of pick.offered) {
@@ -1143,7 +1145,7 @@ async function startAR(engine, { anyway = false } = {}) {
   st.surfCount = { grass: 0, pave: 0 };
   st.chosen = null; st.undoMarks = [];
   // the walk's twin (scan/lib/twin.js): its points, track and pictures go up to the site as it goes (src/twin.js)
-  st.twin = newTwin({ walk: `${st.walk.startedAt}`, map: st.map || null, engine, started: st.walk.startedAt, replayOf: st.replayOf || null, kind: st.replayCap ? OF_CAPTURE : null });   // a replay says so in its meta.json: the map's update leaves it out (afterplan.js)
+  st.twin = newTwin({ walk: `${st.walk.startedAt}`, map: st.map || null, engine, started: st.walk.startedAt, replayOf: st.replayOf || null, kind: st.replayCap ? OF_CAPTURE : null, without: st.replayLight ? WITHOUT : null });   // a replay says so in its meta.json: the map's update leaves it out (afterplan.js)
   st.twinUp = { queue: [], busy: false, off: null, sent: 0, failed: 0 };
   // for what only a dev build adds (the thermal camera, public/thermal.js): a walk began
   document.dispatchEvent(new CustomEvent('yard-walk', { detail: { phase: 'start', walk: `${st.walk.startedAt}`, replay: !!st.replayOf, placement: placementNow, send: (name, body) => sendTwin([{ name, type: 'application/json', body }]) } }));
@@ -1154,6 +1156,7 @@ async function startAR(engine, { anyway = false } = {}) {
   try {
     // bridge 3: this walk recorded by ARCore for replay (on unless turned off), or an earlier walk replayed
     st.recUp = null; st.started = null; st.geoDepthN = 0;
+    st.grabW = (st.replayOf ? st.replayImage === '1920x1080' : st.fullRes) && !(st.replayOf && st.replaySmall) ? 1080 : 480;
     st.tracker = await start({ engine, overlay, canvas, eightWallUrl: ENGINE_URL, onFrame, onEvent, rawDepth: !!st.rawDepth, record: st.replayOf || st.recordOff ? null : st.walk.startedAt, playback: st.replayOf || null,
       // the camera's picture: full resolution (1920x1080, pictures kept 1080 wide) when asked, or for the replay of a
       // walk recorded that way; else the smallest mode (640x480, pictures 480 wide; 1.10). Tracking, depth and labels
@@ -1162,9 +1165,10 @@ async function startAR(engine, { anyway = false } = {}) {
       // (the owner, 2026-11-08: "Do we know that 480 is actually good enough?"); ARCore still plays the 1920x1080 mode.
       nativeOptions: { ...((st.replayOf ? st.replayImage === '1920x1080' : st.fullRes) ? { cameraImage: 'largest', grabW: st.replayOf && st.replaySmall ? 480 : 1080 } : {}),
         ...(new URLSearchParams(location.search).get('street') === '1' ? { streetscape: true } : {}),
+        // a replay of a walk whose replay closed the app: without ARCore's labels and Street View (lib/closings.js)
+        ...(st.replayLight ? { semantics: false, geospatial: false, light: true } : {}),
         // capture only: the app makes nothing for the page but the pose (an hour between each thing is never)
         ...(capturing() ? { depthEveryMs: 3600e3, pictureEveryMs: 3600e3, semEveryMs: 3600e3, geoEveryMs: 3600e3, anchorsEveryMs: 3600e3, planesEveryMs: 0, feetEveryMs: 0, pointsEveryMs: 0, nearEveryMs: 0 } : {}) } });
-    st.grabW = (st.replayOf ? st.replayImage === '1920x1080' : st.fullRes) && !(st.replayOf && st.replaySmall) ? 1080 : 480;
     st.walk.features = st.tracker.features;
     // GPS, only as a place to start the lidar search from; kept in memory, never in the copy
     if (st.origin && navigator.geolocation && !st.replayOf) { // a replay's place is the recording's, not the phone's now
@@ -1269,7 +1273,13 @@ async function pickReplay() {
     sm.innerHTML = '<input type="checkbox" id="replay-small"> Replay a full-resolution walk with its pictures 480 wide (to compare with the same walk at 1080)';
     list.append(sm);
     sm.querySelector('input').addEventListener('change', (e) => { st.replaySmall = e.target.checked; });
-    st.replaySmall = false;
+    st.replaySmall = false; st.replayWhole = false;
+    if (recordings.some((r) => isLight(diedMemo(), r.walk))) {
+      const wh = document.createElement('label'); wh.className = 'dim'; wh.style.display = 'block'; wh.style.margin = '6px 0';
+      wh.innerHTML = '<input type="checkbox" id="replay-whole"> Run it with everything on all the same (a walk whose replay closed the app runs lighter otherwise)';
+      list.append(wh);
+      wh.querySelector('input').addEventListener('change', (e) => { st.replayWhole = e.target.checked; });
+    }
   }
   const apart = !!onTheWay(), rows = [];   // the app brings a long one by itself (bridge 16); each such row draws itself again as it comes
   const drawRows = () => { const coming = onTheWay(), here = new Set(phoneList().map((x) => x.walk)); for (const row of rows) row(coming, here); };
@@ -1286,12 +1296,13 @@ async function pickReplay() {
       if (apart && !onPhone.has(r.walk) && [...onTheWay().values()].some((d) => d.state !== 'stopped' && String(d.walk) !== String(r.walk))) { no.textContent = 'Another recording is being downloaded, and one comes at a time. Pause that one or wait until it is here, then tap this again.'; no.hidden = false; return; }
       b.disabled = true; no.hidden = true;
       try { if (!x) { await ask(r.walk); x = when.get(r.walk); } if (!(await readyToReplay(x?.summary, r.walk, no, none.has(r.walk)))) return; } finally { b.disabled = false; }
-      st.replayOf = r.walk; st.replayCap = isCapture(x?.summary) ? { seconds: x.summary.seconds || 0, status: null, left: 0, lost: 0 } : null;
+      st.replayOf = r.walk; st.replayLight = isLight(diedMemo(), r.walk) && !st.replayWhole; st.replayCap = isCapture(x?.summary) ? { seconds: x.summary.seconds || 0, status: null, left: 0, lost: 0 } : null;
       st.replayImage = st.replayCap ? '1920x1080' : x?.summary?.app?.image || (x?.summary?.app?.app && /^1\.9$/.test(x.summary.app.app) ? '1920x1080' : null); // replayed in the mode it was recorded in
       flash(onPhone.has(r.walk) ? 'Replaying it from the phone' : 'Fetching the recording, then replaying it');
       startAR('native');
     });
     list.append(b, no);
+    if (isLight(diedMemo(), r.walk)) { const p = document.createElement('p'); p.className = 'warn'; p.style.margin = '0 0 6px'; p.textContent = lightLine(diedMemo(), r.walk); list.append(p); }
     /* BROUGHT TO THE PHONE BY ITSELF (bridge 16; lib/replay.js downloadRow): a long one that is not here shows what it is, a button that only downloads it
        (how far, once it is coming) and Pause; when it is here the button above takes their place. Asked of the app every second, not taken from its events:
        those are lost while the page sleeps behind another app. */
@@ -1354,7 +1365,8 @@ function onEvent(ev) {
     if (ev.what === 'fetching') flash('Fetching the recorded walk');
     if (ev.what === 'download' && !ev.done && ev.total && String(ev.walk) === String(st.replayOf)) flash(`Fetching the recording: ${Math.round((ev.got / ev.total) * 100)}%`);
     if (ev.what === 'upload') { st.recUp = ev; if (ev.done) flash('The recording is on the site'); else if (ev.error) flash(`The recording is not sent yet (${ev.error}); it will be tried again`.slice(0, 80)); }
-    if (ev.what === 'playbackEnd') { flash('The recording has ended'); log(`replay ended: ${ev.status}`); if (st.replayCap) st.replayCap.status = ev.status; st.tracker?.stop(); }
+    if (ev.what === 'picture' && ev.w) st.grabW = ev.w;   // bridge 17: a replay's pictures are kept no wider than what it hands over (640x480 so far, whatever was asked)
+    if (ev.what === 'playbackEnd') { flash('The recording has ended'); log(`replay ended: ${ev.status}`); if (ev.status === 'FINISHED' && st.replayOf) keepMemo(noteEnded(diedMemo(), st.replayOf, st.replayLight)); if (st.replayCap) st.replayCap.status = ev.status; st.tracker?.stop(); }
     if (ev.what === 'recorded') log(`recording finished: ${Math.round(ev.bytes / 1e6)} MB, being sent`);
   }
   if (ev.type === 'end') finish();
@@ -1418,6 +1430,29 @@ function noteGeo(f, odo) {
      the owner, 2026-11-07), with the East-Up-South turn, and beside them the map's metres and turn when a map is open */
   tr.push({ tms: f.t, lat: g.lat, lng: g.lng, alt: g.alt, hacc: g.hacc, vacc: g.vacc, yawAcc: g.yawAcc, eus: g.eus, at: r ? r.at.map((v) => +v.toFixed(2)) : null, theta: r ? +r.theta.toFixed(5) : null, phone: [+p.x.toFixed(3), +(-p.z).toFixed(3)], y: +p.y.toFixed(3), odo: +odo.toFixed(1) });
   if (tr.length > 5000) tr.shift();
+}
+
+/* WHY THE APP CLOSED BY ITSELF (bridge 17, 2026-12-31; docs/SCAN-PLAN.md 218; lib/closings.js). Asked of the app once, as the page opens: what it has not told
+   yet is said in one line, sent to the site for the session to read, and only then not told again. No signal: the line all the same, and sent at the next opening. */
+const diedMemo = () => { try { return JSON.parse(localStorage.getItem('yard-ar-replay-died')); } catch { return null; } };
+const keepMemo = (m) => { try { localStorage.setItem('yard-ar-replay-died', JSON.stringify(m)); } catch { /* this visit only */ } };
+async function whyClosed() {
+  const N = window.LawnARNative;
+  if ((st.caps.native?.bridge ?? 0) < 17 || typeof N?.closings !== 'function') return;
+  let raw = '';
+  for (let i = 0; i < 20 && !(raw = N.closings()); i++) await new Promise((r) => setTimeout(r, 1500));   // the app reads Android's record as it starts
+  const c = raw ? cleanClosings(JSON.parse(raw)) : null;
+  if (!c) return;
+  keepMemo(noteDied(diedMemo(), c.list));
+  const el = $('#closed'), more = c.list.length - 1;
+  const line = `${closingLine(c.list[0])}${more ? ` And ${more} time${more === 1 ? '' : 's'} before that.` : ''}`;
+  el.textContent = `${line} Sending the report to the site…`; el.hidden = false;
+  try {
+    const r = await fetch('/api/scan/closings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) });
+    if (!r.ok) throw new Error(`the site answered ${r.status}`);
+    N.closingsTold(JSON.stringify((await r.json()).kept || []));
+    el.textContent = `${line} The report is on the site.`;
+  } catch (e) { el.textContent = `${line} The report could not be sent (${e.message}); it is tried again when the app next opens.`; }
 }
 
 /** The Android app's box: in Chrome on Android, get it or open it; inside it, an update when one is ready. */
@@ -1909,7 +1944,7 @@ function hud(f) {
      and info that isn't doing much"): tracking, how far walked, how the map is lined up, and trouble when there is
      any. The backup mode keeps the long one. */
   const roofsAll = st.points.filter((p) => p.roof), roofsDone = roofsAll.filter((p) => L.marks.some((m) => m.id === p.id)).length;
-  if (!st.tapMode) $('#hud').innerHTML = `${st.replayCap ? `<strong>${runningLine(Date.now() - (st.replayCap.from ||= Date.now()), st.replayCap.seconds)}</strong><br>` : ''}${tr} · walked ${Math.round(w.stats.walked * FT)} ft${roofsAll.length ? ` · roof corners ${roofsDone} of ${roofsAll.length}` : st.points.length ? ' · <span class="warn">no roof corners chosen (pick diamonds on the lidar view, or use the backup mode)</span>' : ''}${st.origin && (st.lid.error || !st.lid.ready) ? `<br><span class="dim">${esc(st.lid.error ? `No lidar (${st.lid.error})` : `Lidar: ${st.lid.progress || 'reading…'}`)}</span>` : ''}${st.nudge ? `<br><span class="warn">${esc(st.nudge.text)}</span>` : ''}${st.upStatus && (st.upStatus.off || (st.upStatus.pending && !st.upStatus.sending)) ? `<br><span class="dim">${esc(statusText(st.upStatus))}</span>` : ''}${last}`;
+  if (!st.tapMode) $('#hud').innerHTML = `${st.replayCap ? `<strong>${runningLine(Date.now() - (st.replayCap.from ||= Date.now()), st.replayCap.seconds)}${st.replayLight ? ' (The lighter run.)' : ''}</strong><br>` : ''}${tr} · walked ${Math.round(w.stats.walked * FT)} ft${roofsAll.length ? ` · roof corners ${roofsDone} of ${roofsAll.length}` : st.points.length ? ' · <span class="warn">no roof corners chosen (pick diamonds on the lidar view, or use the backup mode)</span>' : ''}${st.origin && (st.lid.error || !st.lid.ready) ? `<br><span class="dim">${esc(st.lid.error ? `No lidar (${st.lid.error})` : `Lidar: ${st.lid.progress || 'reading…'}`)}</span>` : ''}${st.nudge ? `<br><span class="warn">${esc(st.nudge.text)}</span>` : ''}${st.upStatus && (st.upStatus.off || (st.upStatus.pending && !st.upStatus.sending)) ? `<br><span class="dim">${esc(statusText(st.upStatus))}</span>` : ''}${last}`;
   else $('#hud').innerHTML = `${NAME[w.engine]} · ${tr} · walked ${Math.round(w.stats.walked * FT)} ft${pts} · ${aim} · ${w.pins.length} pin${w.pins.length === 1 ? '' : 's'}${w.pendingMeasure ? ' · <span class="warn">now aim at the second mark</span>' : ''}${fixLine}${prevLine}${st.nudge ? `<br><span class="warn">${esc(st.nudge.text)}</span>` : ''}${st.upStatus && (st.upStatus.pending > 3 || st.upStatus.off || (st.upStatus.pending && !st.upStatus.sending)) ? `<br><span class="dim">${esc(statusText(st.upStatus))}</span>` : ''}${last}`;
   const can = !!f.hit && f.tracking !== 'lost';
   $('#pin').disabled = !can; $('#measure').disabled = !can; $('#check').disabled = !can || !w.pins.length; $('#mark').disabled = !target || (target.roof ? f.tracking === 'lost' : !can);
@@ -2370,7 +2405,7 @@ function finish() {
   const crumbs = st.crumbs?.list.length && st.tracker?.anchorAt ? crumbMoves(st.crumbs, (h) => st.tracker.anchorAt(h)) : null;
   const refs = st.points.filter((p) => p.kind === 'ref').map((p) => ({ name: p.name, marks: L ? L.marks.filter((m) => m.id === p.id).length : 0, leftOutM: L ? r3(leftOut(L.marks.filter((m) => m.kind === 'ref'), p.id)) : null }));
   const s = summary(w, {
-    page: 'yard AR test v2', pointKinds: st.points.map((p) => `${p.name}:${p.roof ? 'roof' : p.kind}`).join(' '), roofSights: w.roofSights || null, recordOnly: !!st.recordOnly, captureOnly: capturing(), heldOut: !!w.refHold, features: w.features || null, depthType: w.depthType || null, anchors: st.anchors ? anchorsKept(st.anchors) : null, depthFill: st.depthFill ? { frames: st.depthFill.frames, holes: +(st.depthFill.zero / Math.max(1, st.depthFill.cells)).toFixed(3), past8m: +(st.depthFill.far / Math.max(1, st.depthFill.cells)).toFixed(3), weak: +(st.depthFill.weak / Math.max(1, st.depthFill.cells)).toFixed(3), minConf: st.depthFill.minConf } : null, rawAsked: !!st.rawDepth, geo: geoSummary(), depthSpikes: st.spikes ? { ...st.spikes, share: +(st.spikes.flagged / Math.max(1, st.spikes.cells)).toFixed(4), recordOnly: true } : null, walkFix: st.walkStats ? { ...st.walkStats, share: L?.walk?.ok ? +L.walk.share.toFixed(3) : null, margin: L?.walk?.ok ? +L.walk.margin.toFixed(3) : null, walkedM: L?.walk?.ok ? Math.round(L.walk.walkedM) : null } : null, semantics: st.caps?.native ? { on: !!st.tracker?.semantics, dims: st.semDims || null, ...(semSummary(st.sem) || {}) } : null, crumbs: crumbs ? { n: crumbs.n, held: crumbs.held, lost: crumbs.lost, refused: crumbs.refused, medianM: crumbs.medianM, maxM: crumbs.maxM, maxLevelM: crumbs.maxLevelM, worstOdo: crumbs.worstOdo } : null, app: st.caps?.native ? { app: st.caps.native.app, bridge: st.caps.native.bridge, device: st.caps.native.device, camera: st.started?.camera ?? null, image: st.started?.image ?? null, modes: st.started?.modes ?? null, streetscape: st.started?.streetscape ?? null, streetError: st.started?.streetError ?? null, recording: st.started?.recording ?? null, recordError: st.started?.recordError ?? null, geoDepthPoints: st.geoDepthN || 0, grabW: st.grabW || null } : null, replayOf: st.replayOf || null, ...(st.replayCap ? { kind: OF_CAPTURE, leftFront: st.replayCap.left } : {}), failed: w.failed || null, errors: st.errors.map((e) => e.what).slice(-30),
+    page: 'yard AR test v2', pointKinds: st.points.map((p) => `${p.name}:${p.roof ? 'roof' : p.kind}`).join(' '), roofSights: w.roofSights || null, recordOnly: !!st.recordOnly, captureOnly: capturing(), heldOut: !!w.refHold, features: w.features || null, depthType: w.depthType || null, anchors: st.anchors ? anchorsKept(st.anchors) : null, depthFill: st.depthFill ? { frames: st.depthFill.frames, holes: +(st.depthFill.zero / Math.max(1, st.depthFill.cells)).toFixed(3), past8m: +(st.depthFill.far / Math.max(1, st.depthFill.cells)).toFixed(3), weak: +(st.depthFill.weak / Math.max(1, st.depthFill.cells)).toFixed(3), minConf: st.depthFill.minConf } : null, rawAsked: !!st.rawDepth, geo: geoSummary(), depthSpikes: st.spikes ? { ...st.spikes, share: +(st.spikes.flagged / Math.max(1, st.spikes.cells)).toFixed(4), recordOnly: true } : null, walkFix: st.walkStats ? { ...st.walkStats, share: L?.walk?.ok ? +L.walk.share.toFixed(3) : null, margin: L?.walk?.ok ? +L.walk.margin.toFixed(3) : null, walkedM: L?.walk?.ok ? Math.round(L.walk.walkedM) : null } : null, semantics: st.caps?.native ? { on: !!st.tracker?.semantics, dims: st.semDims || null, ...(semSummary(st.sem) || {}) } : null, crumbs: crumbs ? { n: crumbs.n, held: crumbs.held, lost: crumbs.lost, refused: crumbs.refused, medianM: crumbs.medianM, maxM: crumbs.maxM, maxLevelM: crumbs.maxLevelM, worstOdo: crumbs.worstOdo } : null, app: st.caps?.native ? { app: st.caps.native.app, bridge: st.caps.native.bridge, device: st.caps.native.device, camera: st.started?.camera ?? null, image: st.started?.image ?? null, modes: st.started?.modes ?? null, streetscape: st.started?.streetscape ?? null, streetError: st.started?.streetError ?? null, recording: st.started?.recording ?? null, recordError: st.started?.recordError ?? null, geoDepthPoints: st.geoDepthN || 0, grabW: st.grabW || null } : null, replayOf: st.replayOf || null, ...(st.replayCap ? { kind: OF_CAPTURE, leftFront: st.replayCap.left } : {}), ...(st.replayLight ? { without: WITHOUT } : {}), failed: w.failed || null, errors: st.errors.map((e) => e.what).slice(-30),
     references: refs, checks: (w.checks || []).map((c) => ({ ...c, errorM: r3(c.errorM), errorFixM: r3(c.errorFixM), errorRefsM: r3(c.errorRefsM), walkedSinceFixM: r2(c.walkedSinceFixM), aimM: r2(c.aimM), walkedM: r2(c.walkedM) })),
     pinsNear: w.pins.map((p) => ({ name: p.name, nearest: p.nearest ? { name: p.nearest.name, m: r2(p.nearest.m), byRefsM: r2(p.nearest.byRefsM) } : null })),
     fix: L ? summaryOf(L) : null, surfaceSeen: st.surfCount || null, lidar: st.lid.ready ? { points: st.lid.ready.points, solid: st.lid.ready.solid, shift: st.lid.ready.shift, rule: st.lid.ready.rule || null, structures: st.lid.ready.structures || null, tallCells: st.lid.overlay ? st.lid.overlay.tall.length / 5 : null } : st.lid.error ? { error: st.lid.error } : null,
@@ -2394,7 +2429,7 @@ function finish() {
   if (st.holdUploads) { st.holdUploads = false; st.outbox?.hold?.(false); }
   setTimeout(() => tellApp(st.outbox?.status?.() || st.upStatus || { pending: 0 }), 0);   // the walk over: the service runs until the outbox is empty
   st.replayEnd = st.replayCap && !s.failed ? st.replayCap : null;   // said over the uploads (renderUploads)
-  st.replayOf = null; st.replayImage = null; st.replaySmall = false; st.replayCap = null; // a replay is one walk; the next starts from the camera again
+  st.replayOf = null; st.replayImage = null; st.replaySmall = false; st.replayCap = null; st.replayLight = false; // a replay is one walk; the next starts from the camera again
   if (st.capPrev) { Object.assign(st, st.capPrev); st.capPrev = null; }   // a capture-only walk: the other boxes as they were
   $('#overlay').hidden = true; document.body.classList.remove('in-ar');
   const list = kept(); list.push(s); keep(list);

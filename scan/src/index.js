@@ -19,6 +19,7 @@ import { walks } from './walks.js';
 import { lessons } from './lessons.js';
 import { twin, reference, warp, things, plants, marks, surfaces, edits, model } from './twin.js';
 import { recording } from './recording.js';
+import { closings } from './closings.js';
 import { thermal, noteWalk } from './thermal.js';
 import { noteSnap } from './thermal-snap.js';
 import { app, appCookieUpgrade } from './app.js';
@@ -134,6 +135,9 @@ export default {
     // a walk's ARCore recording, for replay (src/recording.js): the admin only, the same way
     const recorded = await recording(request, env, url, { isAdmin });
     if (recorded) return recorded;
+    // why the app closed by itself (src/closings.js): the admin only
+    const closed = await closings(request, env, url, { isAdmin });
+    if (closed) return closed;
     const up = upstreamFor(url, env.LAWNMAP_HOST, request.method);
     if (!up) return notFound();
     if (env.LAWNMAP) return env.LAWNMAP.fetch(new Request(up, request));

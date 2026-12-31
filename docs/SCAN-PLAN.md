@@ -11058,3 +11058,72 @@ site's clock starts an empty S4 about once an hour for up to four days: free, an
 SAID SO FAR: the owner, 2026-12-30 evening, asked of that day's walk and of the one of 12-27: "There were a few patches of
 snow that added negligible depth". Read as the walk of 12-30 (1798666624082: 'no'); nothing is said of 12-27 by itself, and
 its ground reads lower than the others', not higher, so it stays in as it was.
+
+## 218. The replay that closes the app: why is kept from now on, and what could be mended blind (2026-12-31, built, not yet on a phone)
+
+THE OWNER, 2026-12-30: "Fyi, the replay of the 12-18 walk keeps crashing the app when I attempt to play it".
+
+KNOWN (HARD):
+- That walk is a capture of 20 min, 5.4 GB, recorded at 1920x1080 beside the 640x480 picture ARCore tracks with.
+- The app kept nothing of any end of its own, so why it closed is NOT KNOWN. Nothing below says it is found.
+- Downloading in pieces does not spoil a file (tested, 216); the page's memory does not grow with a walk (214); no camera picture is
+  left unclosed in the app's code (read).
+- The app never answered when its page's own process ended. Android then ends the whole app.
+- Errors that are not exceptions (memory running out above all) were caught nowhere on the drawing thread or in the picture maker, and
+  a session of ARCore that failed half way to starting was never closed.
+- The one replay of a 1920x1080 capture there has been (202's; its log, run 50198024110: "640x480, pictures 1080 wide") ran on ARCore's 640x480
+  picture though the largest was asked, and its pictures were blown up to 1080 wide: the same pixels, five times the memory. The app now writes the
+  size it is really handed beside the walk (`picture`), so the next one says whether this holds.
+
+GUESSED (SPECULATION), the likeliest first:
+ (a) ARCore's own playback fails on this file or under its load. There are public reports of crashes inside ARCore's playback
+     (google-ar/arcore-android-sdk 1512, 1254) and in ARCore 1.54 to 1.57 with scene labels on (1769). None is of a file over 4 GB.
+     No part of a crashed try was found on the site, which fits a crash in its first seconds, and no more than fits.
+ (b) opening a file of that size takes so long, on the thread that answers the screen, that the phone calls it frozen.
+ (c) this phone's copy is damaged (only its length and mark are checked against the site's).
+ (d) the page's process ends. (e) memory runs out in the app's own code. (f) a notice service refused by Android.
+
+BUILT, app bridge 17 (Closings.kt, Traces.kt; MainActivity, ArEngine, Bridge, PartsService, UploadService) and the page and site:
+ 1. WHY IT CLOSED. At its next start the app reads Android's record of its last ends (Android 11 on; the last 16, kept through an update,
+    so the closings BEFORE this version may be told too, without the step). For a crash in native code: the signal, the abort's
+    words, the thread, 16 libraries and functions. For a freeze: what the main thread was at. For an error of the app's own: its stack,
+    written as it happens. Beside them a small file of what a walk or a replay was at, written BEFORE each step asked of
+    ARCore and every 5 s after (frames, memory), and gone when it ends well. The page says it in one line at its top, sends it to
+    the site (scan/src/closings.js, the private bucket, closings/) and only then tells the app not to say it again.
+ 2. THE PAGE'S PROCESS ENDING no longer ends the app, for either page: a walk's recording is finished and sent, the page comes back, and why
+    is kept. The walk itself is over (what it had handed over is safe). Three times in two minutes and it waits for a tap.
+ 3. FAULTS CAUGHT: the drawing thread, the depth and picture makers and the start go on after an error, say it once and count it.
+    A half-made session is closed. The two notice services no longer end the app when Android refuses them.
+ 4. REPLAYS ONLY: pictures no wider than what the replay hands over (480, where TWIN-TUNING 6.92 expected 1080: its names step takes either, and no real pixel is lost); each recorded note is let go as it is read; 2 s between a replay's
+    pause and its close; the file's own outer parts looked at before it is opened, and said if it looks cut short (never refused).
+ 5. A LIGHTER REPLAY. When a replay closed the app by a native crash, a freeze, memory or a signal, with the app in front, the next replay of THAT
+    walk asks for no ARCore labels and no Street View place. It says so in the list and while it runs, and in what is kept:
+    `without: ["semantics", "geospatial"]` in the walk's summary and its twin's meta.json. Depth, pictures, points, planes, the ground by the feet and the
+    path are asked for as before, which is what the replays of TWIN-TUNING 6.92 stand on. What is lost: key-NNNN.sem is absent or
+    blank, and a bench tool that skips a picture without one (surfaces.py, cast_plants.py) needs a blank one made first; the labeller's names (.yk) are
+    made from the pictures and are not touched. A replay that then ends with everything on clears it; a box in the list runs everything all the
+    same. That lightness helps is a GUESS from (a); the first try on this version is a whole one, so that the report is of the real thing.
+Ordinary walks change in this only: the small file (a few hundred bytes every 5 s), and errors caught instead of closing the app.
+An app before bridge 17 works with the new page (it gets the lighter replay only if a newer app reported), and this app with an old page.
+
+HOW TO READ THE REPORT: workflow "S. Yard AR tool", task `walks`: its last lines, WHY THE APP CLOSED BY ITSELF (the last 12).
+  - `native crash` with com.google.ar.core on top, last step "the recording opened" or "ARCore started": (a). Next: the same with a
+    small recording; if the small one runs, the file's size is the suspect and the 1920x1080 picture can be taken out of a copy.
+  - the same later on, at "the first labels asked for" or minutes in: load; the lighter replay is the test.
+  - top in a codec or media library: the phone's video player could not open the streams.
+  - `freeze`, last step "the recording opened" or "ARCore started", the steps' times in ms beside it: (b). Next: opening off that thread.
+  - `NOT WHOLE` in `file`: (c). Next: remove it from the phone and download it again.
+  - `page crash` or `page taken back`: (d), and the app should have stayed up. `java crash`, `low memory`: (e), with the memory held.
+  - "no trace: Android kept none": the phone has let the trace go; the reason and the step still stand.
+The log is public: it holds reasons, steps, seconds, memory, library and function names, a recording's size and the walk's number. No place, no
+address, no phone name (lib/closings.js keeps named fields only, on the page, on the site and in the print).
+
+TESTED: scan/test/closings.test.js; the page driven in a browser with a stand-in app (an old one, one without signal, a new one, twice); both
+builds of the app compiled with the real SDK; Traces.kt on a desktop Java with made-up traces (whole, cut, 20,000 garbled) and recordings.
+CHECKED AGAIN by a second reader, with a stand-in for Android 10, 11 and 14 (Robolectric; the test is not kept): records with no words, no trace, a trace that
+fails to be read, 30 MB of crash trace and 7 MB of freeze, a broken file, a folder that can not be made, 6 threads writing at once; what the app's own code
+handed over then went through the page, the site's cleaning and the log's print: no place, path or key was left in it.
+ONLY A PHONE CAN PROVE: that Android hands the records and traces over on it, that ARCore's crash leaves the step in the file, the page
+coming back after its process ends, a freeze's trace, and whether the replay runs.
+
+COST PER NEW WALK: nothing on the site unless the app closed (then a few KB and one write); on the phone, a tiny file every 5 s.
