@@ -10996,3 +10996,7 @@ be set right by. Pins of a waiting walk stay where the phone put them.
 
 COST PER NEW WALK: nothing to measure: a look in a list; no net, no storage, nothing on the phone. While a walk waits, the
 site's clock starts an empty S4 about once an hour for up to four days: free, and it makes nothing.
+
+SAID SO FAR: the owner, 2026-12-30 evening, asked of that day's walk and of the one of 12-27: "There were a few patches of
+snow that added negligible depth". Read as the walk of 12-30 (1798666624082: 'no'); nothing is said of 12-27 by itself, and
+its ground reads lower than the others', not higher, so it stays in as it was.
