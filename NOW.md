@@ -215,3 +215,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - ccm = NO WORD (tool knows only the old stretches; told only; add to 6.99 (12))
 - 04:30 UTC: 6.100 pushed; run6100.sh = sp75, sp76 (shapes) | mks (make) -> spu, spf. Read order 4,1,3,2,5
 - 04:30 UTC sp75 READ: words 1 YES(100%), 2 CEILINGS(74%), 3 PHANTOM(5/76), under PHANTOM(6/24), 4 STANDS(5%), 5 CAN(78 v 16). mks runs, then spu/spf. Next: design cure A (ceilings asked of all looks up) + cure B (solid square looked through, vs W35/W36), section 6.101, wt10
+- 05:00 UTC spu/spf READ: word 2 CEILINGS 74%, 3 PHANTOM believed (looks up 60 through/0 stopped); planes >1ft apart 61/75; write into 6.100 (10). Workflow wmzzm660r wants RUN4 text (script edited): resume wf_f7c59bf7-d85 once both designs are in the journal
+- 6.100 (10) written+pushed; workflow resumed in wt10 (ceil-agree, ceil-asked, wall print). wt10 base dac5298b: TWIN-TUNING will need the section moved after 6.100 (10)
