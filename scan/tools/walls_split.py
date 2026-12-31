@@ -10,8 +10,10 @@ walls_why.py (6.90) says by seven ways what made that solid, and called 98.8 of 
 5. BY THE DAYS of the walks, by how high it is drawn, and by how few walls hold it.
 6. FOR A PAIR: what is new, what is gone, what changed hands; of the new, which of the walks added has cells in it; how much is drawn new and how much stood there before and is only joined to the wall now; and the growth with the ceilings out of both, less the walls they had hidden.
 7. THE MEASURE'S OWN PART: the same maps by another tie and its evidence (--other), and the lidar alone.
+8. --why (6.101): WHOSE CEILINGS ARE SEEN THROUGH, each asked at its own height: by the walk that drew it and by the others, and by how far apart two walks' are; and WALLS DRAWN TOO THICK, a print on the first half of the walls: the solid squares the looks go through to something solid just behind.
+9. A MAP MADE WITH ceil-agree OR ceil-asked (square_looks.py), set beside the same map without: THE PASS RULES OF 6.101, their numbers fixed there before any run. The walls are dealt in two halves; the lock box is opened by --lockbox alone, once, after the rest has passed.
 
-    python -I scan/tools/walls_split.py run <out.json> <made map's folder> [--beside <the folder it is set against>] --twin <clean.npz> <twin-map.json> --evidence <grid dir> <evidence dir> [--other <twin-map.json> <grid dir> <evidence dir>] [--walk <raw> <photos> <grids> ..] [--stands <walk>]
+    python -I scan/tools/walls_split.py run <out.json> <made map's folder> [--beside <the folder it is set against>] --twin <clean.npz> <twin-map.json> --evidence <grid dir> <evidence dir> [--other <twin-map.json> <grid dir> <evidence dir>] [--walk <raw> <photos> <grids> ..] [--stands <walk>] [--why] [--lockbox]
     python -I scan/tools/walls_split.py --selftest [whole]      (whole: besides, surfaces.py's own dump, and all of it on files)
 
 The log: counts, feet, square feet, walk ids and days. The file is private: it says where each square is.
@@ -39,6 +41,13 @@ GROWTH, BY_CEIL = 20., (.6, .3)                                    # sq ft a pai
 REAL, OVER_LEAST = (.6, .3), 20.                                   # of the ceilings the twin can speak over, built there: REAL from, PHANTOM to; sq ft it must speak of
 OWN = .25                                                          # of the false solid that is no ceiling, on a thing the twin has: MEND THE MEASURE FIRST from
 TELL, HARM = (.4, .2), (.2, .3)                                    # of it, more looks through than stopping: CAN from, CANNOT under; of the right squares the same: CAN to, CANNOT over (a pane reads deep: a right house in a made-up yard has 15 to 20)
+# 6.101: the pass rules
+DEAL = 6101                                                        # the 20 walls dealt in two halves
+CEIL_CURE = dict(least=20, empty=.8, near=6., box=10, lost=1., real=3, fill=5., fall=5.)   # R2: sq ft the twin must speak of, the share of them empty up there, ft from the walls asked; R3: the same share, of so many in the lock box; R4: right wall squares, squares with a thing built overhead; R5: sq ft more of filling, and sq ft of false solid fewer in each half
+UP = 1.5                                                           # ft a look must end over a ceiling to have gone through it (square_looks.py RISE): the wall under a real eave stops a look past its height too
+WALL_PRINT = dict(go=10., stop=5., ratio=(4., 2.), harm=.2, least=10, out=.3)          # sq ft of false solid that would go; right to wrong; right squares looked through, in all and in each step of so many asked; a step over this is left out for good
+NEAR, FAR, BANDS, UNDER_TOP = 1., 4., ((1., 2.5), (2.5, 6.5)), .5   # a look ends within NEAR ft past a square: it stopped in it; up to FAR, on what is solid: behind it. Two bands of height, ft, and no nearer its top than this
+BEHIND, WALKS, LOW_VOTES, PIECE, LAYERS, PANE = 3, 2, 2, 3, 3, 8.   # votes that ended behind, of so many walks; of the low band alone; squares in a piece; feet taken at most; ft between two that stopped the looks: a pane or a door
 STEPS = ("the walks' own cells alone", "the lidar's shape alone, past the lidar's own roof", "the lidar's shape alone, on its own roof's squares", "both", "an ARCore wall plane", "filled", "A CEILING under the lidar's roof or a foot off it", "A CEILING elsewhere, where two walks' lie", "a hot tub by name", "none of these", "not told: made without the word tops")
 OWNC, PASTR, ONR, BOTH, PLANE, FILL, CEIL_IN, CEIL_OUT, HOT, NONE_, UNTOLD = range(11)
 CEILS, WALLISH = (CEIL_IN, CEIL_OUT), (OWNC, PASTR, ONR, BOTH, PLANE, FILL, HOT, NONE_, UNTOLD)
@@ -93,7 +102,7 @@ class Made:
         self.step[self.solid] = UNTOLD; f = os.path.join(d, "square-tops.npz"); D = dict(np.load(f)) if os.path.exists(f) else None
         if D is not None and ("all_solid" not in D or [int(x) for x in D["grid"]] != [i0, j0, w, h] or (D["all_solid"] != k4).any()):
             self.why = "its dump of how each square was made is not of this map, or is from before 6.90: not read"; D = None
-        self.dump = D is not None
+        self.dump = D is not None; self.asked = {k[6:]: put(v) if v.shape == (h, w) else v.item() for k, v in D.items() if k.startswith("asked_")} if D is not None else {}      # (what square_looks.py was asked, and answered: 6.101)
         if D is not None:
             g = {k: put(D[f"all_{k}"]) for k in ("own", "shape", "plane", "fill")}; hot = put(D["all_hot"]) if "all_hot" in D else np.zeros((self.H, self.W), bool); way = np.zeros(h * w, int); way[D["at"]] = D["way"] if "way" in D else 0; hot |= put(way.reshape(h, w) == 9)
             self.step = np.where(self.solid, np.select([g["own"] & ~g["shape"], g["shape"] & ~g["own"] & ~L, g["shape"] & ~g["own"], g["own"], g["plane"] if "all_taken" not in D else put(D["all_taken"]), g["fill"], hot, g["plane"]], (OWNC, PASTR, ONR, BOTH, PLANE, FILL, HOT, PLANE), NONE_), -1)
@@ -166,11 +175,13 @@ class Lines:
         t = self.wl(solid); t["false"] = t["join"] & (self.wl.cls == 1); return t
 
 
-def overhead(tw, m, at):
-    """THE CEILINGS OF THE WHOLE LOT, the lock box out: what the twin has over each square, at its height where the dump says it, else 6 to 12 ft up -> built with none below; empty; plant up there and nothing built; nothing said, or not to be told from a wall; not asked"""
+def overhead(tw, m, at, each=False):
+    """(each, 6.101: at every walk's own ceiling there, not at the middle of them, where two that part by 3 ft have none) THE CEILINGS OF THE WHOLE LOT, the lock box out: what the twin has over each square, at its height where the dump says it, else 6 to 12 ft up -> built with none below; empty; plant up there and nothing built; nothing said, or not to be told from a wall; not asked"""
     import tune_shapes as TS
     c, r = at % m.W, at // m.W; e, n = (c + m.frame[0] + .5) * FT, (r + m.frame[1] + .5) * FT; ask = lambda h: tw.verdict(tw.cell(e, n, h)[0]); low = np.stack([ask(np.full(len(at), h)) for h in (.75, 1.25)])  # noqa: E731
-    if m.planes is not None:
+    if m.planes is not None and each:
+        q = m.planes["low"][m.crow.ravel()[at]]; up = np.stack([np.where(q[:, i] > 0, ask(np.where(q[:, i] > 0, q[:, i], 2.5) + d), 0) for i in range(q.shape[1]) for d in (-.3, 0, .3)])
+    elif m.planes is not None:
         q = m.planes["low"][m.crow.ravel()[at]]; h = np.array([np.median(v[v > 0]) if (v > 0).any() else 2.5 for v in q]); up = np.stack([ask(h + d) for d in (-.3, 0, .3)])
     else:
         up = np.stack([ask(np.full(len(at), h)) for h in (1.75, 2.25, 2.75, 3.25, 3.75)])
@@ -210,8 +221,8 @@ def looks(G, E, low, N, walks, square_on=False, tall=None):
     return voted(rows, len(E), G, walks)
 
 
-def over(G, E, low, h, walks):
-    """THE LOOKS UP AT A CEILING, h m over the ground: those that stopped within a foot of it, those that went 1.5 ft on, and those whose cell is named sky (it has no depth) -> spells through or to the sky, spells stopped"""
+def over(G, E, low, h, walks, up_=0.):
+    """THE LOOKS UP AT A CEILING, h m over the ground: those that stopped within a foot of it, those that went 1.5 ft on (up_, 6.101: and ended so many ft over it), and those whose cell is named sky (it has no depth) -> spells through or to the sky, spells stopped"""
     rows = []
     for g, p in enumerate(G):
         D = E - p["C"][:2]; near = np.flatnonzero(np.hypot(*D.T) < REACH * FT)
@@ -220,7 +231,7 @@ def over(G, E, low, h, walks):
         k, j, i, o = crossing(p, D[near]); t = np.tan(p["els"])[None]; up = (low + h)[near[k]][:, None] - p["C"][2]
         with np.errstate(all="ignore"):
             x = np.where((t > .03) & (up > 0), up / t, np.inf)
-        on = (x >= i[:, None]) & (x <= o[:, None]); F = p["f"][j]; x = np.where(on, x, 0) / np.cos(p["els"])[None]; thr = (on & ((F >= x + PAST * FT) | ((p["l"][j] == 4) & (F <= 0)))).sum(1); end = (on & (F > 0) & (np.abs(F - x) <= FT)).sum(1); a, b = np.bincount(k, thr, len(near)), np.bincount(k, end, len(near)); q = np.flatnonzero(a + b >= CELLS)
+        on = (x >= i[:, None]) & (x <= o[:, None]); F = p["f"][j]; x = np.where(on, x, 0) / np.cos(p["els"])[None]; thr = (on & ((F >= x + PAST * FT) & ((F - x) * np.sin(p["els"])[None] >= up_ * FT) | ((p["l"][j] == 4) & (F <= 0)))).sum(1); end = (on & (F > 0) & (np.abs(F - x) <= FT)).sum(1); a, b = np.bincount(k, thr, len(near)), np.bincount(k, end, len(near)); q = np.flatnonzero(a + b >= CELLS)
         if len(q):
             rows.append((near[q], np.full(len(q), g), a[q], b[q]))
     return voted(rows, len(E), G, walks)
@@ -323,6 +334,132 @@ def seen(m, L, t, G, ground, ids, say, new=None):
     return dict(tell=O[False], tell_on=O[True], later=later, squares=[dict(at=[int(x % m.W + m.frame[0]), int(x // m.W + m.frame[1])], through=T[i].tolist(), stopped=S[i].tolist(), step=int(m.step.ravel()[x]), right=bool(np.isin(x, right))) for i, x in enumerate(u)])
 
 
+# ---------------------------------------------------------------- 6.101: whose ceilings are seen through
+
+def whose(m, L, G, ground, ids, say):
+    """Every walk's ceiling asked at ITS OWN height, a look through only where it ended over it: does the walk that drew it see through it itself, do the others; and where two walks' lie, does their being of one height say which are real"""
+    if m.planes is None or not m.ceil.any():
+        say("WHOSE CEILINGS ARE SEEN THROUGH: not told, " + ("there is none." if not m.ceil.any() else "the map does not say whose they are (made without the word tops, or before 6.100).")); return {}
+    at = np.flatnonzero(m.ceil); P = m.planes["low"][m.crow.ravel()[at]]; hi = m.planes["high"][m.crow.ravel()[at]]; r, w = np.nonzero(P > 0); E = np.c_[at % m.W + m.frame[0] + .5, at // m.W + m.frame[1] + .5] * FT; g = ground(E); g = np.where(np.isfinite(g), g, 1e6); T, S = over(G, E[r], g[r], P[r, w], len(ids), UP); mine = np.array([ids.index(x) if x in ids else -1 for x in m.walks])[w]; k = np.arange(len(r)); own = np.stack([np.where(mine >= 0, X[k, mine], 0) for X in (T, S)]); rest = np.stack([X.sum(1) for X in (T, S)]) - own; B, X = overhead(L.tw, m, at, True)[:2]; O = {}
+    say3 = lambda t, z: f"through {(t > z).sum()}, stopped {((z >= t) & (z > 0)).sum()}, nobody {(t + z == 0).sum()}"  # noqa: E731
+    say(f"WHOSE CEILINGS ARE SEEN THROUGH (6.101; each asked at its own height, and gone through only where the look ended {UP} ft over it), squares: " + "; ".join(f"walk {i + 1} ({x}) drew {(w == i).sum()}: its own looks {say3(*own[:, w == i])}; the others' {say3(*rest[:, w == i])}" for i, x in enumerate(m.walks) if (w == i).any()) + ".")
+    n = len(at); a, b = T.sum(1), S.sum(1); thru, stop, none = np.ones(n, bool), np.zeros(n, bool), np.ones(n, bool); np.logical_and.at(thru, r, (a > b) | (a + b == 0)); np.logical_or.at(stop, r, (b >= a) & (b > 0)); np.logical_and.at(none, r, a + b == 0); thru &= ~none; d = np.full(n, np.inf)
+    for i in range(P.shape[1]):
+        for j in range(i):
+            q = (P[:, i] > 0) & (P[:, j] > 0); d = np.where(q, np.minimum(d, np.maximum(0, np.maximum(P[:, i] - hi[:, j], P[:, j] - hi[:, i])) / FT), d)
+    out = m.step.ravel()[at] == CEIL_OUT
+    for nm, q in (("under the lidar's roof or a foot off it", ~out), ("elsewhere, two walks' within a foot of each other", out & (d <= 1)), ("elsewhere, 1 to 2 ft apart", out & (d > 1) & (d <= 2)), ("elsewhere, over 2 ft apart", out & (d > 2) & np.isfinite(d))):
+        O[nm] = dict(n=int(q.sum()), through=int((q & thru).sum()), stopped=int((q & stop).sum()), nobody=int((q & none).sum()), built=int((q & B).sum()), empty=int((q & X).sum())); v = O[nm]; say(f"   {nm}: {v['n']} sq ft; the looks went through every ceiling there on {v['through']}, stopped at one on {v['stopped']}, nobody looked on {v['nobody']}; the twin has something built within a foot of one of them on {v['built']}, empty air on {v['empty']}" + (f"; built and gone through {(q & B & thru).sum()}, built and stopped at {(q & B & stop).sum()}" if (q & B).any() else "") + ".")
+    say("   (Apart by the middle height of each outline over its own walk's ground, as this map kept them: on a slope two outlines of one level roof part by it too. ceil-agree asks by their levels.)"); return O
+
+
+# ---------------------------------------------------------------- 6.101: walls drawn too thick, a print
+
+def ask_walls(G, solid, at, top, low, frame, nw):
+    """The solid squares `at` (low: the ground there, m; top: ft as drawn, 0 not known), each asked of the looks that came to it before anything else solid -> by band: spells by (ended behind it on what is solid, stopped in it, else), square and walk"""
+    import square_looks as SQ
+    H, W = solid.shape; E = np.c_[at % W + frame[0] + .5, at // W + frame[1] + .5] * FT; rows = tuple([] for _ in BANDS); step = np.arange(.25, REACH + 3, .25) * FT; tp = np.where(top > 0, top, 99.) - UNDER_TOP; sol = np.pad(solid, 1)
+    inside = lambda x, y: sol[np.clip(np.floor(y / FT).astype(int) - frame[1] + 1, 0, H + 1), np.clip(np.floor(x / FT).astype(int) - frame[0] + 1, 0, W + 1)]  # noqa: E731
+    for p in G:
+        C = p["C"]; D = E - C[:2]; near = np.flatnonzero(np.hypot(*D.T) < REACH * FT)
+        if not len(near):
+            continue
+        k, j, i, o = crossing(p, D[near]); U = np.c_[np.sin(p["az"]), np.cos(p["az"])]; hit = inside(C[0] + U[:, :1] * step, C[1] + U[:, 1:] * step); first = np.where(hit.any(1), step[hit.argmax(1)], 1e9); q = i <= first[j] + .25 * FT; k, j, i, o = k[q], j[q], i[q], o[q]      # (the first solid thing it meets, or it is no look at this one: what is seen through a window judges nothing indoors)
+        if not len(k):
+            continue
+        z = (C[2] + ((i + o) / 2)[:, None] * np.tan(p["els"])[None] - low[near[k]][:, None]) / FT; F = p["f"][j]; R = F * np.cos(p["els"])[None]; past = (R - o[:, None]) / FT; ok = (F > 0) & (R >= i[:, None]); stop = ok & (past <= NEAR); deep = ok & (past > NEAR); beh = deep & (past <= FAR) & inside(C[0] + U[j][:, :1] * R, C[1] + U[j][:, 1:] * R)
+        for n, (a, b) in enumerate(BANDS):
+            on = (z >= a) & (z < np.minimum(b, tp[near[k]])[:, None]); v = np.stack([np.bincount(k, (on & x).sum(1), len(near)) for x in (beh, stop, deep & ~beh)], 1); y = np.flatnonzero(v.sum(1) >= CELLS)
+            if len(y):
+                rows[n].append((near[y], np.full(len(y), p["walk"]), np.full(len(y), int(p["t"] // SPELL_S)), v[y]))
+    return [SQ.spells(x, len(at), nw, 3) for x in rows]
+
+
+def thick(V, walks=slice(None)):
+    """By square, of these walks: is it drawn before the wall (3 votes behind it from 2 walks, over half of all; of the low band alone 2, over half), and is it held: looked at, and half or more did not end behind it"""
+    lo, hi = (v[:, :, walks] for v in V); b = lo[0] + hi[0]; n = (lo.sum(0) + hi.sum(0)).sum(1); t = b.sum(1); l, ln = lo[0].sum(1), lo.sum((0, 2)); return (t >= BEHIND) & ((b > 0).sum(1) >= WALKS) & (2 * t > n) & (l >= LOW_VOTES) & (2 * l > ln), (n >= 2) & (2 * t <= n)
+
+
+def settle(cand, held):
+    """No pane or door (a square on the straight line between two that stopped the looks, no more than PANE ft between them, stays), no piece under three squares"""
+    from scipy import ndimage
+    r = PANE + 1; h = np.argwhere(held).astype(float); shut = np.zeros_like(cand); S8 = np.ones((3, 3))
+    for y, x in np.argwhere(cand):
+        d = h - (y, x); d = d[(d * d).sum(1) <= r * r]
+        if len(d) > 1:
+            t = d[None] - d[:, None]; n = np.hypot(t[..., 0], t[..., 1]); between = (n > 0) & (n <= r) & ((d[:, None] * d[None]).sum(-1) < 0); shut[y, x] = (between & (np.abs(np.outer(d[:, 0], d[:, 1]) - np.outer(d[:, 1], d[:, 0])) <= .75 * n)).any()
+    g = cand & ~shut; lab, _ = ndimage.label(g, S8); z = np.bincount(lab.ravel()); ok = z >= PIECE; ok[0] = False; return ok[lab], shut
+
+
+def before_the_wall(G, solid, spare, top, ground, frame, nw):
+    """The outer squares of what is solid, a foot at a time, three at most -> those that would go, by square the votes behind and all votes, those left as a pane or a door, the squares asked, by foot how many; and of the first foot, a walk left out: (askings it bears out, askings, squares)"""
+    from scipy import ndimage
+    s = solid.copy(); gone, held, seen_, shut = (np.zeros_like(s) for _ in range(4)); beh, votes = np.zeros(s.size, int), np.zeros(s.size, int); layers = []; J = [0, 0, set()]
+    for turn in range(LAYERS):
+        at = np.flatnonzero(s & ~spare & ~seen_ & ndimage.binary_dilation(~np.pad(s, 1, constant_values=True), np.ones((3, 3)))[1:-1, 1:-1])
+        if not len(at):
+            break
+        low = ground(np.c_[at % s.shape[1] + frame[0] + .5, at // s.shape[1] + frame[1] + .5] * FT); V = ask_walls(G, s, at, top.ravel()[at], np.where(np.isfinite(low), low, 1e6), frame, nw); a, h = thick(V); c = np.zeros(s.size, bool); c[at[a]] = True; held.ravel()[at[h]] = True; seen_.ravel()[at] = True; beh[at] = (V[0][0] + V[1][0]).sum(1); votes[at] = (V[0].sum(0) + V[1].sum(0)).sum(1); g, x = settle(c.reshape(s.shape), held); shut |= x; layers.append(int(g.sum()))
+        for y in range(nw) if turn == 0 else ():
+            a, h = thick(V, np.arange(nw) != y); c, e = np.zeros(s.size, bool), np.zeros(s.size, bool); c[at[a]] = True; e[at[h]] = True; k = settle(c.reshape(s.shape), e.reshape(s.shape))[0].ravel()[at]; b, n = (V[0][0] + V[1][0])[:, y], (V[0].sum(0) + V[1].sum(0))[:, y]; k = k & (n > 0); J[0] += int((2 * b[k] > n[k]).sum()); J[1] += int(k.sum()); J[2] |= set(at[k].tolist())
+        if not g.any():
+            break
+        s &= ~g; gone |= g
+    return dict(gone=gone, beh=beh.reshape(s.shape), votes=votes.reshape(s.shape), shut=shut, asked=seen_, layers=layers, out=(J[0], J[1], len(J[2])))
+
+
+def halves(L):
+    """The walls dealt -> by foot: is its wall one of the first half"""
+    f = np.unique(L.face); g = np.random.default_rng(DEAL).permutation(len(f)); return np.isin(L.face, f[g[:(len(f) + 1) // 2]])
+
+
+def true_squares(m, L):
+    """The squares the twin's walls run through with their middle behind the face, by the half of the walls they belong to; and how far each square's middle lies from the walls asked, ft"""
+    from scipy.spatial import cKDTree
+    wl = L.wl; h = halves(L); near = np.abs(wl.S)[None, None, :] <= .51; k = np.nonzero(near & (wl.at >= 0) & wl.runs[np.maximum(wl.at, 0)]); a = wl.at[k]; c = np.c_[a % m.W + m.frame[0] + .5, a // m.W + m.frame[1] + .5] * FT; back = wl.S[k[2]] * FT + ((c - L.E[k][:, :2]) * L.N[k[0]]).sum(1) <= 0; out = []
+    for on in (h, ~h):
+        q = np.zeros(m.n, bool); q[a[back & on[k[0]]]] = True; out.append(q)
+    y, x = np.indices((m.H, m.W)); d = cKDTree(L.E[:, :, wl.i0, :2].reshape(-1, 2)).query(np.c_[(x.ravel() + m.frame[0] + .5) * FT, (y.ravel() + m.frame[1] + .5) * FT])[0] / FT; return out, d
+
+
+def thick_word(sq, ratio, right, out, left):
+    """right: {step: (looked through, asked)}. sq: sq ft of false solid that would go; left: the same without the steps left out -> the print's word"""
+    C = WALL_PRINT; x, n = (sum(v[i] for v in right.values()) for i in (0, 1)); bad = x > C["harm"] * n or any(v[0] > C["harm"] * v[1] for v in right.values() if v[1] >= C["least"])
+    return "STOP" if sq < C["stop"] or ratio < C["ratio"][1] else "CLOSED" if out and left < C["go"] else "GO" if sq >= C["go"] and ratio >= C["ratio"][0] and n >= C["least"] and not bad else "BETWEEN"
+
+
+def thick_print(b, L, G, ground, ids, say):
+    """WHAT WOULD GO of the walls drawn too thick, told of the first half of the walls alone, the ceilings out before anything is joined (they are asked by square_looks.py)"""
+    from scipy import ndimage
+    C = WALL_PRINT; h = halves(L); base_ = b.open(); own = np.isin(b.step, (OWNC, BOTH)) & (b.wall if b.wall is not None else True) | (b.stood if b.stood is not None else False); K = before_the_wall(G, base_, own & base_, b.top, ground, b.frame, len(ids)); gone = K["gone"]; (right, _), _ = true_squares(b, L); at = np.flatnonzero(right & base_.ravel()); v, w = K["votes"].ravel()[at], K["beh"].ravel()[at]; st = b.step.ravel()[at]; look = v > 0; T = {}; out = []
+    for nm, s in (("the lidar's shape alone", (PASTR, ONR)), ("a wall plane", (PLANE,)), ("filled", (FILL,))):
+        q = look & np.isin(st, s); x = int((2 * w[q] > v[q]).sum()); T[nm] = (x, int(q.sum())); out += list(s) if q.sum() >= C["least"] and x > C["out"] * q.sum() else []
+
+    def of(g):
+        t0, t1 = (AREA * (L.wl(x)["join"] & (L.wl.cls == 1))[h].sum() for x in (base_, base_ & ~g)); f = np.zeros(b.n, bool); k = L.wl(base_)["join"] & (L.wl.cls == 1); f[L.wl.at[h][k[h]]] = True; f &= ~right; return float(t0 - t1), int((f & g.ravel()).sum()), int((right & g.ravel()).sum())
+    t = L.wl(base_)["join"] & (L.wl.cls == 1) & h.reshape(-1, *[1] * (L.wl.at.ndim - 1)); reach_, all_ = float(AREA * (t & ~own.ravel()[np.maximum(L.wl.at, 0)]).sum()), float(AREA * t.sum())
+    sq, yes, no = of(gone); left = of(gone & ~np.isin(b.step, out)) if out else None; ratio = yes / max(no, 1); W = thick_word(sq, ratio, T, out, left[0] if left else 0.); f = lambda m: int(m.sum()); hole = f(ndimage.binary_fill_holes(base_ & ~gone) & gone)  # noqa: E731
+    say(f"WALLS DRAWN TOO THICK (6.101), A PRINT: no map is made by it. The whole lot: of {f(base_)} sq ft solid with the ceilings out, {f(own & base_)} of it the walks' own walls and not asked, {f(K['asked'])} at an edge asked, {f(K['asked'] & (K['votes'] == 0))} of that looked at by nobody; {f(gone)} would go ({', '.join(map(str, K['layers']))} a foot at a time), {f(K['shut'])} left as a pane or a door between two that stopped the looks; {hole} would be a hole in what stays. A walk left out bears out {pc(*K['out'][:2])} of {K['out'][1]} askings on {K['out'][2]} squares.")
+    say(f"   THE FIRST HALF OF THE WALLS ({f(h)} of {L.n} ft; the other half is not told: it would be the judge of a cure): of {all_:.1f} sq ft of false solid, {reach_:.1f} are no wall of the walks' own; {sq:.1f} would go ({C['go']:.0f} asked, under {C['stop']:.0f} stops), {yes} false squares to {no} right ones (4 to 1 asked, under 2 to 1 stops). THE RIGHT SQUARES looked through to something just behind, of those a look crossed: " + "; ".join(f"{k} {x} of {n}" for k, (x, n) in T.items()) + f" ({100 * C['harm']:.0f}% at most of them all, {C['least']} asked at least, and of each step that has {C['least']}; over {100 * C['out']:.0f}% such a step is left out for good" + (f"; without it {left[0]:.1f} sq ft go" if left else "") + f"). THE PRINT SAYS: {W}.")
+    return dict(word=W, sqft=sq, false=yes, right=no, by=T, layers=K["layers"], hole=hole, left_out=K["out"], squares=[[int(x % b.W + b.frame[0]), int(x // b.W + b.frame[1])] for x in np.flatnonzero(gone)])
+
+
+# ---------------------------------------------------------------- 6.101: the pass rules of ceil-agree and ceil-asked
+
+def cure_ceilings(a, b, L, ta, tb, box, say):
+    """A map made with the words, b, against a, the same without"""
+    C = CEIL_CURE; acts = str(b.asked.get("ceil_acts", "ceil-asked")).split("+"); go = (b.asked["ceil_gone"] & a.solid & ~b.solid).ravel(); at = np.flatnonzero(go); (r0, r1), d = true_squares(a, L); far = d[at] > C["near"]; B, E, P, U, no = overhead(L.tw, a, at, True); n, e = int((B & far).sum()), int((E & far).sum()); W = {}; h = halves(L); f = lambda t, q: float(AREA * t["false"][q].sum())  # noqa: E731
+    judged = {w: str(b.asked.get(k, "NOT TOLD")) for w, k in (("ceil-agree", "ceil_word_agree"), ("ceil-asked", "ceil_word")) if w in acts}; W["R1"] = "FAILS" if "FAILS" in judged.values() else "NOT TOLD" if "NOT TOLD" in judged.values() else "HOLDS"; W["R2"] = "NOT TOLD" if n + e < C["least"] else "HOLDS" if e >= C["empty"] * (n + e) else "FAILS"; lost = int(((r0 | r1) & a.solid.ravel() & ~b.solid.ravel()).sum()); real = int(B.sum()); W["R4"] = "HOLDS" if lost <= C["lost"] and real <= C["real"] else "FAILS"
+    fill = float(AREA * ((tb["false"] & (b.step.ravel()[np.maximum(L.wl.at, 0)] == FILL)).sum() - (ta["false"] & (a.step.ravel()[np.maximum(L.wl.at, 0)] == FILL)).sum())); W["R5"] = "HOLDS" if all(f(ta, q) - f(tb, q) >= C["fall"] for q in (h, ~h)) and fill <= C["fill"] else "FAILS"; new = int((b.solid & ~a.solid).sum()); allb = int(overhead(L.tw, a, np.flatnonzero(a.ceil), True)[0].sum()); by = [int((b.asked[k].ravel()[at] & ~b.asked[o].ravel()[at]).sum()) for k, o in (("ceil_part", "ceil_saw"), ("ceil_saw", "ceil_part"))]
+    say(f"6.101, CEILINGS LET GO OF BY {' AND '.join(acts)} ({b.name} against {a.name}): {len(at)} sq ft no longer solid ({by[0]} named by their heights alone, {by[1]} by the looks alone, {len(at) - sum(by)} by both), {new} new. R1, said at the making: " + ", ".join(f"{w} {v}" for w, v in judged.items()) + f". R2, what the twin has at those heights over {C['near']:.0f} ft from the walls asked: empty {e}, built {n}, plant {int((P & far).sum())}, nothing said {int((U & far).sum())}, the lock box or off its squares {int((no & far).sum())} ({100 * C['empty']:.0f}% of {C['least']} or more empty asked): {W['R2']}. The whole lot but the lock box, told only: empty {int(E.sum())}, built {int(B.sum())}.")
+    say(f"   R4, nothing true lost: squares the twin's wall runs through {lost} ({C['lost']:.0f} at most), squares with something built up there {real} of the {allb} there were ({C['real']} at most): {W['R4']} (what the fused model lost is told by the score, against=). R5, the walls in two halves: false solid {f(ta, h):.1f} to {f(tb, h):.1f} and {f(ta, ~h):.1f} to {f(tb, ~h):.1f} sq ft, {C['fall']:.0f} fewer in each asked; filled {fill:+.1f} ({C['fill']:.0f} at most): {W['R5']}. In all {f(ta, h | True) / L.n:.2f} to {f(tb, h | True) / L.n:.2f} a foot, which passes nothing.")
+    if box is not None:
+        B, E = overhead(box, a, at, True)[:2]; n, e = int(B.sum()), int(E.sum()); W["R3"] = "NOT TOLD" if n + e < C["box"] else "HOLDS" if e >= C["empty"] * (n + e) else "FAILS"; say(f"   R3, THE LOCK BOX, opened: empty {e}, built {n} ({100 * C['empty']:.0f}% of {C['box']} or more empty asked): {W['R3']}.")
+    else:
+        say("   R3, the lock box: shut (lockbox=yes opens it, once, when R1 and R4 hold and nothing fails).")
+    say(f"   THE WORDS OF 6.101: {W}. What each leads to is written there; none is moved by what it says."); return W
+
+
 # ---------------------------------------------------------------- the words of 6.100 (4)
 
 def words(O):
@@ -350,7 +487,7 @@ def say_words(O, W, say):
 
 # ---------------------------------------------------------------- the whole
 
-def told(made, beside, twin, evidence, other, G, ground, ids, say):
+def told(made, beside, twin, evidence, other, G, ground, ids, say, lockbox=False, why=False):
     """All of it -> what is kept"""
     dirs = [made] + ([beside] if beside else []); fr = frame_of(dirs); b = Made(made, fr); a = Made(beside, fr) if beside else None; L = Lines(fr, twin, evidence, b.roof, say)
     if not L.n:
@@ -359,6 +496,11 @@ def told(made, beside, twin, evidence, other, G, ground, ids, say):
     tb = L(b.solid); O["map"] = table(b, L, tb, say, b.name.upper()); O["who"] = who(b, L, tb, say); O["ceilings"] = ceilings(b, L, say)
     if a is not None:
         ta = L(a.solid); O["was"] = table(a, L, ta, say, a.name.upper()); O["was_who"] = who(a, L, ta, say); O["was_ceilings"] = ceilings(a, L, say); O["pair"] = pair(a, b, L, ta, tb, say)
+    if "ceil_gone" in b.asked and a is not None and "ceil_gone" not in a.asked:
+        import tune_shapes as TS
+        O["cure"] = cure_ceilings(a, b, L, ta, tb, TS.Twin(*evidence, *twin, box="lock box") if lockbox else None, say)
+    elif "ceil_gone" in b.asked:
+        say("6.101: this map was made with a word of square_looks.py, and none made without it stands beside it: not judged.")
     lid = AREA * float(L(b.roof)["false"].sum()); O["lidar"] = lid
     if other:
         X = Lines(fr, (twin[0], other[0]), other[1:], b.roof, say); O["other"] = {}; r = []
@@ -369,12 +511,14 @@ def told(made, beside, twin, evidence, other, G, ground, ids, say):
         say(f"THE LIDAR'S OWN BUILDINGS by the same lines, that no walk moves: {lid / L.n:.2f} sq ft a foot of wall, {lid:.0f} in all.")
     if G:
         new = tb["false"] & ~ta["false"] if a is not None else None; O["looks"] = seen(b, L, tb, G, ground, ids, say, new)
+        if why:
+            O["whose"] = whose(b, L, G, ground, ids, say); O["thick"] = thick_print(b, L, G, ground, ids, say) if b.dump else say("WALLS DRAWN TOO THICK: not told, the map does not say how its squares were made (the word tops).")
     else:
         say("THE LOOKS were not asked: " + ("none of the walks has a photo here that can be read." if ids else "no walk was given."))
     W = O["words"] = words(O); say_words(O, W, say); return O
 
 
-def run(out, made, beside, twin, evidence, other, walks, stands, say=say):
+def run(out, made, beside, twin, evidence, other, walks, stands, say=say, lockbox=False, why=False):
     t0 = time.time(); clock = lambda: f"[{time.time() - t0:4.0f} s]"; cut = lambda s: say(s if len(s) < 890 else s[:885] + " ..."); long = lambda s: [cut(x) for x in folded(s)]; ids = [re.sub("^raw-", "", base(w[0])) for w in walks]  # noqa: E731
     long(f"WHAT MADE THE FALSE SOLID PAST THE TWIN'S WALLS (docs/TWIN-TUNING.md 6.100; a print: nothing is moved, and no map reads it): {base(made).replace('maps-', '')}" + (f", set against {base(beside).replace('maps-', '')}" if beside else "") + (f"; the looks of {len(walks)} walks" if walks else "") + "."); G, ground = [], None
     if walks:
@@ -390,7 +534,7 @@ def run(out, made, beside, twin, evidence, other, walks, stands, say=say):
         raws = [x[0] for x in walks]; up = {r: o[0] for r, o in ((r, SO.ground_offset(r, lidar)) for r in raws) if o}; own = [(r, SO.own_ground(r)) for r in raws if r in up]; own = [np.stack([a[0], a[1], a[2] + up[r]]) for r, a in own if a is not None]; at = EV.grounds(*np.concatenate(own, 1)) if own else None      # (each walk's heights on one zero, as walls_why.py run)
         ground = lambda p: (lambda v: np.where(np.isfinite(v), v, lidar(*np.asarray(p, float).T)))(at(p) if at else np.full(len(p), np.nan))  # noqa: E731
         G = WW.photos_of(walks, up, cut); cut(f"{clock()} read.")
-    O = told(made, beside, twin, evidence, other, G, ground, ids, long)
+    O = told(made, beside, twin, evidence, other, G, ground, ids, long, lockbox, why)
     if O is None:
         O = dict(words={})
     json.dump(dict(v=1, tool="walls-split", made=base(made), beside=base(beside) if beside else None, looked=ids, **O), open(out + ".part", "w"), default=float); os.replace(out + ".part", out); cut(f"{clock()} done."); return O["words"]
@@ -409,9 +553,9 @@ def main(a, say=say):
     if a[:1] == ["--selftest"]:
         import walls_split_yard as WY
         return WY.selftest(*a[1:], say=say)
-    p = argparse.ArgumentParser(prog="walls_split.py", description="see the head of this file"); s = p.add_subparsers(dest="do", required=True); r = s.add_parser("run"); r.add_argument("out"); r.add_argument("made"); r.add_argument("--beside"); r.add_argument("--twin", nargs=2, required=True); r.add_argument("--evidence", nargs=2, required=True); r.add_argument("--other", nargs=3); r.add_argument("--walk", nargs=3, action="append", default=[]); r.add_argument("--stands"); o = p.parse_args(a)
+    p = argparse.ArgumentParser(prog="walls_split.py", description="see the head of this file"); s = p.add_subparsers(dest="do", required=True); r = s.add_parser("run"); r.add_argument("out"); r.add_argument("made"); r.add_argument("--beside"); r.add_argument("--twin", nargs=2, required=True); r.add_argument("--evidence", nargs=2, required=True); r.add_argument("--other", nargs=3); r.add_argument("--walk", nargs=3, action="append", default=[]); r.add_argument("--stands"); r.add_argument("--lockbox", action="store_true"); r.add_argument("--why", action="store_true"); o = p.parse_args(a)
     import eave_show
-    return eave_show.quietly(lambda: run(o.out, o.made, o.beside, o.twin, o.evidence, o.other, [tuple(w) for w in o.walk], o.stands, say), say)      # (a failure says its class and its lines)
+    return eave_show.quietly(lambda: run(o.out, o.made, o.beside, o.twin, o.evidence, o.other, [tuple(w) for w in o.walk], o.stands, say, o.lockbox, o.why), say)      # (a failure says its class and its lines)
 
 
 if __name__ == "__main__":

@@ -5118,3 +5118,105 @@ THE GROWTH IS THE WALKS, NOT THE LAYING: 197 on lm1, 196 as v12t. The newest wal
 A SIGN NOBODY ASKED FOR: where two walks' ceilings lie over each other the planes part by OVER A FOOT IN HEIGHT on 61 of 75 sq ft (8 of 12 with five walks). The rule that wants two walks never compared their heights. The newest walk's planes lie in 60 of the 68 new.
 WORD 5 IS LESS THAN IT SOUNDS (the core session's reading of the same table): of the 184 sq ft that is no ceiling some 100 lie in reach of the wall's own cell, a square and the walks' own place error, where no look can settle it.
 NEXT, 6.101: ceilings of two walks that agree in height, and ceilings asked of all looks; for the walls a print only.
+
+### 6.101 A CEILING IS ASKED OF THE WALKS THEMSELVES, AND A PRINT OF WALLS DRAWN TOO THICK (written 2026-12-31, BEFORE ANY RUN; study words `ceil-agree` and `ceil-asked`, both OFF; scan/tools/square_looks.py, walls_split.py `thick=yes`)
+It follows from 6.100: its word 1 was YES, word 2 CEILINGS (74%, runs spu and spf), word 3 PHANTOM, and BELIEVED by the row of 6.100 (5): run 4's looks up are in, and elsewhere than the lidar's roof, where the twin has empty air, they went through on 60 sq ft, stopped on 0, nobody looked on 3.
+TWO CURES WERE DESIGNED. A, the ceilings, is built whole, as two words. B, the walls drawn too thick, is built ONLY AS A PRINT: 100 of its 184 sq ft lie within 1.7 ft of the twin's wall, which is how far out a walk stands and a square, and no look can settle those; the rule can reach 70 at most.
+
+#### (1) THE CAUSE, AS FAR AS IT IS KNOWN
+HARD, by reading the app and surfaces.py, and from the logs:
+- ARCore's plane is handed on as ONE last outline: not when it was seen, nor from where. The whole outline is painted. A floor is held to within 3 ft of boards seen; a ceiling has no such guard.
+- Ceilings are far bigger than any underside: 73 of them over 4,805 sq ft on the live map (six walks: 30 over 2,494). The newest walk brings 60 of the 68 sq ft that were new.
+- "Two walks" never asks whether their heights agree. Of 75 sq ft where two walks' lie over each other 61 part by more than a foot. BUT that is by ONE MIDDLE HEIGHT of each outline over the ground, and on a slope two outlines of one level soffit part by that too (made-up yard: a foot, with nothing wrong). So how much of the 61 is real is NOT KNOWN; run 1 and the makes tell it.
+- The looks up do NOT guard a real eave as 6.100 counted them: where the twin HAS something built up there they went through on 5, stopped on 2, nobody on 4 (11 sq ft, few). Three faults of that count: it asks at the middle height; it does not ask the look to end HIGHER than the ceiling, so the wall under a real eave, a foot and a half farther on, counts as "gone through"; and what stops at a wall just behind counts as a stop of the ceiling. 6.100's words are not changed by it.
+- MOST OF WHAT THE PLANES COVER NEVER STANDS IN THE MAP: 371 of 4,805 sq ft on the second lot. A judge asked of all of it would be passed by what no word changes, so it is asked of the 371 alone.
+- THE FIRST LOT HAS NOTHING FOR ceil-agree: its logs say 0 sq ft where two walks' ceilings lie outside the lidar's roofs (one walk's alone, not taken, 727); 92 are taken in all, under the lidar's roof or a foot off it.
+SPECULATION: gutters, window heads, siding and limbs above the phone are called "facing down"; an outline has no dent, so at a house's inside corner it spans open air.
+NOT BUILT: a fresh reading of the raw planes (narrowness, place along the track): it would do again what twin-onref.mjs does, and no rule here would read it.
+
+#### (2) THE TWO WORDS
+Both only take away, and only what a ceiling claims: the walls it had hidden come back, the lidar's roof stays, a point named built keeps its name.
+LEVELS: a plane is level, so its own height holds at every square of it. It is set in another walk's frame by the middle difference of the two walks' OWN ground, square by square within 15 ft round it (10 squares both saw; else of the whole map). Middle heights are not read.
+1. `ceil-agree`: OUTSIDE THE LIDAR'S ROOF and the foot round it, two walks' ceilings count together at a square only where their levels there lie within **1 ft**. If no two do, each is one walk's ceiling, which is not taken there today either. Two that share no ground cannot be set against each other and count, as today. Under the lidar's roof, and where no lidar was read, one walk's ceiling is enough today, so the word asks nothing. It reads no look.
+2. `ceil-asked`: ANYWHERE. Nine points of the square at the ceiling's level are put into every laid picture's raw depth within 16.4 ft. STOPPED: the depth ends within 1 ft of it, and not on a tree. THROUGH: it ends 1.5 ft or more past it AND 1.5 ft or more above it, or the cell is named clear sky and has no depth. Four of nine must speak; ten seconds of a walk are one word. A ceiling goes where 2 words or more went through and more than stopped, unless one walk alone has 3 or more there, half or more stopping. Several ceilings over a square: all must fail. NOBODY LOOKED, or once: it stays, and is counted.
+WHERE ONE GOES the map is as if no ceiling had been drawn there, and no more: a look over a low shed at a ceiling's height says nothing of the shed, so the filling is not barred there (barred, a made-up lean-to of 100 sq ft whose inside nobody saw lost 39 of them; now 0). And where a ceiling goes in part, the walls of the walks' own under ALL of it come back, or what is left of it can cut a true wall into bits too small to keep.
+| number | why |
+|---|---|
+| 1 ft, levels | one walk's depth wanders 6 to 10 in and two walks' grounds part by 2 to 4; it is the look's own foot. It was picked AFTER the 61 of 75 was seen; no other value was tried |
+| 1 ft, 1.5 ft on, 4 cells, 16.4 ft, 10 s | walls_split.py's own (6.100) |
+| 1.5 ft up | drawn eaves 2 and 3 ft deep, the plane 10 in too low: with no rise asked the wall under a real eave takes its outer foot. The design had 1 ft; 1.5 left at most 8 in 100 of any foot |
+| 2, more than stopped, 3 and half | one word is one place error; a share does not loosen as walks are added; 6.90's guard for what one walk saw well |
+
+#### (3) THE PRINT OF WALLS DRAWN TOO THICK (why=split thick=yes)
+With the ceilings out, an outer solid square that is no wall of the walks' own is asked of the looks for which it is the FIRST solid thing. A look STOPPED in it (to 1 ft past), or ended BEHIND it (1 to 4 ft past, on what is solid), or neither, which counts against going. A word for each ten seconds, in two bands of height (1 to 2.5 ft; to 6.5 ft or 6 in under the top). It would go by 3 words behind, of 2 walks, over half of all, and 2 over half in the low band alone. A square on the straight line between two that stopped looks no more than 8 ft apart is a pane or a door and stays; so does a piece under 3 squares. A foot at a time, three at most. So a wall can step in and cannot vanish.
+MENDED IN THE DESIGN: a pane was to be told by closing with a disc of 8 ft; the straight line between two stops does it without shutting a true step in the wall.
+
+#### (4) HOW THE PIECES ARE DEALT
+- Each walk is left out in turn: the others decide, it judges.
+- The 20 walls in two halves of 10 by default_rng(6101). The print tells the FIRST half alone; the other is kept for a cure of the walls, should there ever be one.
+- The ceilings over 6 ft from those walls; the twin's lock box, opened once by `lockbox=yes`; the first lot, which has no twin.
+NOT FRESH: spu told the looks and the twin of these same ceilings before the rules were written. R2 and the halves can stop a rule; they prove little. The first lot's left-out walk, the lock box and the next new walk are what is fresh.
+
+#### (5) THE PASS RULES (fixed now; no number is a word of a run, and none moves after)
+Each word, and both together, against nm1u. R1 is asked only of the squares that stand in the map by a ceiling and by nothing else, over 2 ft from a wall of the walks' own (nearer, the wall stops the look with a ceiling or without).
+| | asked of | passes at |
+|---|---|---|
+| R1 `ceil-asked` | a walk left out, each lot | of what the others let go of, 40 squares at least, it went through more than it stopped on 75% of its askings; the same on 20 squares or more with all that the greatest plane covers left out; and, where there are 40 squares they keep because looks stopped, it stopped as much or more on 60% |
+| R1 `ceil-agree` | the looks of all walks, which the word does not read, each lot | more went through than stopped, at every ceiling there, on 75% of the squares it lets go of that anybody looked up at, 40 at least; the same on 20 or more without the greatest plane |
+| R2 | the twin, over 6 ft from the 20 walls | of 20 sq ft or more that it finds built or empty up there, 80% empty |
+| R3 | the lock box, once, when R1 and R4 hold and nothing fails | of 10 sq ft or more built or empty, 80% empty |
+| R4 | nothing true lost | right wall squares lost 1 at most; squares with something built up there lost 3 at most; and of the fused model's cells emptied (score s7c, THE CHANGE, its line "empties") 4 right to 1 wrong, where the twin tells 20 |
+| R5 | the walls | false solid falls by 5 sq ft or more in EACH half, and filling grows 5 sq ft at most |
+Fewer than asked is NOT TOLD, never a pass and never a fail. THE WORD GOES LIVE ONLY IF R1 holds on the second lot, R4 holds, nothing fails, AND ONE PIECE THAT NOBODY HAD SEEN HOLDS: R1 on the first lot, or R3, or R1 of the next new walk left out. For ceil-agree the first lot cannot be that piece. The false solid a foot of wall is told and passes nothing. A map made with both words has R1 only if both have it.
+TOLD BESIDE, IN NO RULE, so that a pass by luck can be seen: how often the looks went through where two walks' heights AGREE (as often there, and the height is no sign by itself: ceil-asked is then the word to prefer), and how often a left-out walk goes through all it looked at, let go of or not (89% or so by spu's count, so 75% alone is not hard to reach; what holds the word honest is what is kept, R4, and the unseen piece).
+THE PRINT'S WORD, first half: GO at 10 sq ft of false solid or more, 4 false squares to 1 right or better, and of the RIGHT squares a look crossed 20% or fewer looked through, in all and in each step (the lidar's shape, a wall plane, filled) with 10 asked. A step over 30% is left out for good; if that leaves under 10 sq ft, CLOSED. STOP under 5 sq ft or under 2 to 1. Else BETWEEN.
+
+#### (6) WHAT WAS CHECKED (made-up yards: they prove the code, no number of the lot)
+- The words off: surfaces.py's files, its log and the dump the same as the last commit's byte for byte (but the time of making, written in one of them), two yards, with a lidar and with none, `default`, `default asked-share`, `default asked-share tops`, on Python 3.11 and 3.12: 24 of 24.
+- Real eaves 1, 2, 3 ft deep, the plane 10 in low, right, 10 in high: at most 8 in 100 of any foot goes, none of the first. A ceiling where there is none, by the foot from its wall: 0, 22, 97, 100 in 100 go. Nobody looking 0 of 48; one look 0 of 48; a porch roof seen from under by one walk and from outside by another 0 of 72; a soffit over ground that climbs 3 ft 0 of 24; a plane grown past its eave: of the eave 0 of 12, of the rest 35 of 41.
+- `ceil-agree`: two walks 8 in apart stay; 2 ft apart 48 of 48 go; where one walk's lies alone, under the lidar's roof, with no lidar, with no ground in common: nothing.
+- READ AGAIN BY ANOTHER before any run (2026-12-31), and mended: R1 was asked of all the planes cover, not of what stands in the map; the filling was barred under what went, and a wall half hidden was cut to bits (above); R3 passed with nothing told, R5 with a tenth of a foot, R1 with one plane; and what a NOT TOLD leads to was not written. The made-up walks' files said a wrong height of their ground, so surfaces.py had never been asked with walks whose zeros part: mended, and two walks whose zeros part by 1.5 ft have one plane at one level.
+- A great ceiling of one walk's alone, seen through on 180 sq ft, judges neither word. A lot turned, moved and 6% larger gives the same. 73 planes over 7,100 sq ft and 3,780 pictures: 15 s, 0.15 GB.
+- Through surfaces.py, solid squares as made / ceil-agree / ceil-asked / both: a phantom at two heights 28 / 1 / 8 / 1, at one height 20 / 20 / 0 / 0, a garden wall under it 4 / 4 / 4 / 4, the house 469 each time. With no lidar ceil-agree changes nothing.
+- The print: a right wall with windows and a glass door loses nothing, walks 5 or 8 in apart, or every depth 10 in too far; drawn 1 ft too thick 0 of 51 found, 2 ft 8 to 50 of 104, 3 ft 51 to 69 of 159; a bin, a thing with nothing behind it, an inside nobody saw: 0.
+- The pass rules on maps with a phantom and with a real eave let go of; the bench's words refused where they are wrong; the update's Python 3.11 (all of it) and 3.12 (the quick tests: no pillow here).
+WHAT THE YARDS SAY THE WORDS CANNOT DO: `ceil-agree` takes a REAL eave whole where one of two planes is 1.5 ft too low (24 of 24): its judge counts it (looks stopped there), and it is why it is judged by the looks. A bare limb is not a stop, so what is under one may go by the looks (5 of 24). The print finds next to nothing within a foot of its wall.
+
+#### (7) THE RUNS (free runner, one after another within a task; SEVEN, M and MW as in 6.99 (10))
+| # | task | run | words | walks | pack | needs |
+|---|---|---|---|---|---|---|
+| 1 | shapes | spt | why=split made=nm1u graph=lm1 clean=c2 tie=tlm evidence=s7a stands=M thick=yes selftest=whole | SEVEN | M | the commit; nothing made |
+| 2 | make | mkc | graph=lm1 nm1a:MW+tops+ceil-agree nm1s:MW+tops+ceil-asked nm1b:MW+tops+ceil-agree+ceil-asked | SEVEN | M | the commit |
+| 3 | shapes | spa | why=split made=nm1a beside=nm1u clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | 2 |
+| 4 | shapes | sps | why=split made=nm1s beside=nm1u clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | 2 |
+| 5 | shapes | spb | why=split made=nm1b beside=nm1u clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | 2 |
+| 6 | score | s7c | clean=c2 tie=tlm placed=p3 made=nm1a+nm1s+nm1b against=nm1u now=no | (empty) | 1796674435810 | 2 |
+| 7 | make | mkf | graph=ly5 u11b:mend=yes,sky=2:15:30,study=default+asked-share+tops+ceil-agree+ceil-asked | (empty) | 1796420902873 | 2; R1 of ceil-asked on the first lot (ceil-agree has nothing there) |
+| 8 | shapes | spl | the words of 3, 4 or 5, whichever is to go live, and lockbox=yes | SEVEN | M | 3 to 7 read: R1 and R4 HOLD, nothing fails; ONCE |
+R1 stands in the log of 2 and 7 (lines with 6.101 R1), whichever words act: nm1b's tells both. 2 takes some 30 minutes, 1 some 6, 7 not timed; the others a few. No Modal.
+Before 3 to 6 are read: each map's log names 371 sq ft or so of ceiling, and walls_split says 0 new squares or how many. nm1u stands as the map without only while nothing else that surfaces.py reads has changed since it was made (these words off give the same bytes); else it is made again with 2.
+
+#### (8) WHAT EACH OUTCOME LEADS TO
+| outcome | then |
+|---|---|
+| a word passes as (5) has it | live by the study default, with its word to turn it back (`old=ceilagree`, `old=ceilasked`) and its row in LIDAR-GATES. Both only if each passes alone and the map of both passes; if one does, that one |
+| all that, but not R5 | may still go live, for the ceilings; the walls are another question |
+| R1 and R4 HOLD on the second lot, nothing fails, and no unseen piece is told (the first lot and R3 both NOT TOLD) | not live; a SMALL-GAINS row; the next walk is that piece |
+| R1 NOT TOLD on the second lot | nothing is said of the word; as the row above |
+| R2 NOT TOLD (likely: the ceilings lie along the walls) | it neither passes nor stops; the whole lot's count is told beside, and was known before the rules |
+| ceil-agree passes, but where heights agree the looks went through as often | ceil-asked by itself is preferred, if it passes; else ceil-agree is live for what it takes, and said to be no sign |
+| R1 FAILS for ceil-asked | the looks do not tell them apart: closed |
+| R1 FAILS for ceil-agree | two heights are no sign of a phantom: closed, and ceil-asked is judged by itself |
+| R2 or R3 FAILS | not live; the twin's few roofs there are looked at by eye first |
+| R4 FAILS | which feet were lost is looked at; no number is moved |
+| over half of the ceilings elsewhere looked at by nobody | the floors' guard for ceilings (within 3 ft of something seen at that height), as a rule of its own |
+| THE PRINT: GO | a word for the map is DESIGNED, and judged on the half not told here and the first lot; the core session's word first |
+| STOP, CLOSED | closed; what is left at the walls is where the walks stand |
+| BETWEEN | goes nowhere until there are more looks |
+
+#### (9) LIMITS
+The twin has few of this lot's roofs, so "empty" may be a roof its video never made: R2 alone passes nothing. An error of depth all walks share is seen by no left-out walk. The foot by a wall is never settled by a look. A ceiling the map REFUSES still hides the walls under it (LIDAR-GATES 5 (c)): that mend ADDS solid and wants a word and a run of its own. A real roof the lidar lacks is still handed on as a block from the ground: a matter of the form, for the features session to be asked. The first lot's outcome is told by counts alone. A pale soffit without depth that the labeller calls sky counts as gone through, for every walk alike: the log says what share of the pictures went through by that name alone.
+
+#### (10) SPECULATION, SO IT CAN BE CHECKED AFTER
+ceil-agree lets go of less than the 61 in 75 makes one think, for part of it is the slope. ceil-asked takes most of the 60 sq ft the looks went through and a third of what lies under the lidar's roof. The false solid falls from 1.33 a foot to about 1.0. The print: one chance in three that it says GO; BETWEEN or STOP is likelier, for too few squares.
+Cost per new walk: some 15 s of one core for seven walks' worth of pictures (made up); on a real map not timed (the log tells it). No picture, no model, no card; the phone could do it.

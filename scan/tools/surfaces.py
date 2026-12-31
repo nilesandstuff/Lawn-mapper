@@ -338,11 +338,16 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #   loose-built   a walk out of place still speaks for what another walk saw there (12)
 #   seen-tops     how high the walks' own cells or an ARCore plane stand on each built square, a layer of its own in structures.json; for fuse.js BUILT_OVER_LIDAR 2 (4b)
 #   inside-by-walls  a place nobody saw into, closed in or nearly by the walks' OWN walls, is a building's inside at any width (inside_walls.py; docs/TWIN-TUNING.md 6.72), marked built, not seen
+#   ceil-agree    outside the lidar's roof two walks' ceilings count together only where their own levels at that square lie within a foot (square_looks.py; docs/TWIN-TUNING.md 6.101)
+#   ceil-asked    a ceiling of ARCore's is let go of where more spells of looking went through it than stopped at it, whoever drew it (the same; it needs asked-share's grids)
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
 LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look", "tops-by-look", "inside-by-walls"}      # the ones that need the sight lines (sight_lines)
 WITNESS_M = 1.0        # (loose-built) a walk that may be farther out of place than this (m) is no witness either: near what it saw there is always something
 WHOLE_LOOK = 0.25      # (solid-seen, 2026-12-25) a whole lidar building is seen through only where this share of it was looked at: a glance under a standing house's eaves is no word on the house
 LOOSE_OF = []          # (loose-built) by walk on the map: how far out of place it may be, m; 0 a walk in place
+CEIL_WORDS = {"ceil-agree", "ceil-asked"}      # what a ceiling is asked of the walks themselves (square_looks.py; docs/TWIN-TUNING.md 6.101): off
+PLANE_Y = []           # (those words) the walk being read: each of its planes' own level, m in its own frame
+LET_GO = [None]        # (those words) the squares they let go of: a point named built keeps its name there
 OWN_STAND = [None]     # (built-on-map-plants) the squares where something of the walks' own stands or lies, however small
 TREE_AGREE = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree=")), 0)   # a tree's depth past TREE_NEAR_M kept where this many pictures put a tree in its 2 ft block (0: none kept; docs/SCAN-PLAN.md 153)
 TREE_GREEN_MIN = 0.04  # (2G - R - B) / (R + G + B) of a cell's colour in its picture: over this it is green (a pine in December)
@@ -1066,6 +1071,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         bm_ = np.isin(g8, (4, 5, 6, 7))
         if soft_ and OWN_STAND[0] is not None:
             bm_ = bm_ | OWN_STAND[0]
+        if LET_GO[0] is not None:
+            bm_ = bm_ | LET_GO[0]
         bm_ = _ndb.binary_dilation(bm_, structure=np.ones((3, 3)), iterations=2) if bm_.any() else bm_
         parts_ = []
         for w in walks:
@@ -1777,6 +1784,10 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         if CLOUD_ON and q_ is not None and ASK_WORDS & STUDY and not (k.get("loose") or "rdepth" in (k.get("left") or [])):      # (asked.py: a depth put back at the wrong moment, or a part of the walk nothing tied, is no witness)
             rr_ = np.where((dist0_ > 0.4) & (dist0_ <= reach) & (conf >= CAST_CONF), dist0_, 0.0).astype(np.float32)
             ASK_PICS.append((pic_no, float(k.get("t", 0)), V.copy(), np.linalg.inv(Pi), nx, ny, rr_))
+            if CEIL_WORDS & STUDY:             # (square_looks.py: what the picture calls clear sky, and a tree)
+                import square_looks as SQLK
+                fy_ = os.path.join(d, k["name"].replace(".jpg", ".yk")); yb_ = np.fromfile(fy_, dtype=np.uint8) if os.path.exists(fy_) else np.zeros(0, np.uint8)
+                ASK_PICS[-1] += (SQLK.names(yb_[4:4 + nx * ny].reshape(ny, nx), SKY_IDX, YK_TREE) if len(yb_) >= 4 + nx * ny and (int(yb_[0]) | (int(yb_[1]) << 8)) == nx else None,)
         if CLOUD_ON and q_ is not None and SKY_IDX is not None and ({"sky", "sky-apply", "far", "far-apply"} & STUDY):
             fy_ = os.path.join(d, k["name"].replace(".jpg", ".yk"))
             if os.path.exists(fy_):
@@ -2044,7 +2055,7 @@ def load_walk(d):
     N = sth * X + cth * (-Z) + T["ty"]
     # THE SURFACES ARCORE FOUND (planes.json, bridge 10, 2026-11-27): each plane's outline with its height over the
     # walk's ground under it (the 1 m cells' median, as for the pictures' cells)
-    planes = []
+    planes = []; PLANE_Y.clear()
     try:
         pj = json.load(open(os.path.join(d, "planes.json")))
     except Exception:
@@ -2055,7 +2066,7 @@ def load_walk(d):
             if xyz is None or not np.isfinite(xyz).all():
                 continue
             _, nn = cKDTree(gs[brk].astype(np.float64)).query(np.floor(xyz[:, [0, 2]]))
-            planes.append((int(pl[1]), xyz[:, 0], xyz[:, 2], xyz[:, 1] - gmed[nn]))
+            planes.append((int(pl[1]), xyz[:, 0], xyz[:, 2], xyz[:, 1] - gmed[nn])); PLANE_Y.append(float(np.median(xyz[:, 1])))
     # THE GROUND UNDER THE FEET, AS ARCORE HELD IT AT EACH MOMENT (bridge 11, 2026-12-03; feet-NNNN.json beside the walk;
     # cloud_study.feet_said): the phone's measured height over the plane under it, and the depth against that plane on
     # the same line. A walk from before bridge 11 has none and says nothing.
@@ -2495,6 +2506,10 @@ def load_walk(d):
                 for a_ in ASK_PICS:
                     V_ = B_ @ a_[2]; V_[:3, :3] /= sc_a; ak_.append(ASK.look(a_[1] / un_, V_, a_[3], a_[4], a_[5], a_[6] * sc_a))
                 CLOUD_MAP[-1]["ask"] = ak_; CLOUD_MAP[-1]["spell"] = {a_[0]: int(a_[1] / un_ // ASK.SPELL_S) for a_ in ASK_PICS}
+                if CEIL_WORDS & STUDY:
+                    CLOUD_MAP[-1]["names"] = [a_[7] for a_ in ASK_PICS]
+            if CEIL_WORDS & STUDY:
+                CLOUD_MAP[-1]["asc"] = float(np.hypot(cth, sth))      # (the walk's own size: its heights are m of its own until this)
             if LOOK_WORDS & STUDY and left_:
                 CLOUD_MAP[-1]["out"] = worst         # (m: how far out of place it may be; sight_lines hears it only so far inside what is asked)
             if LOOK_WORDS & STUDY and SKY_RAYS:      # its sky lines too, on the map (sight_lines)
@@ -2602,13 +2617,13 @@ def main():
     # SEVERAL WALKS TOGETHER (the owner, 2026-11-25: "that's how this will be intended to function, the walks are
     # cumulative"): each walk's ground put on the map by its OWN corners' fit, then pooled square by square.
     Es, Ns, Ls, Ks, Cs, As, said, have_vote = [], [], [], [], [], [], [], True
-    Ss, Rs, Bs, Ps = [], [], [], []
+    Ss, Rs, Bs, Ps, Py = [], [], [], [], []
     for d in a:
         got = load_walk(d)
         if got is None:
             continue
         e_, n_, l_, k_, c_, a_, src_, rg_, b_, pl_, note = got
-        Ps.append(pl_)
+        Ps.append(pl_); Py.append(list(PLANE_Y))
         Es.append(e_); Ns.append(n_); Ls.append(l_); Cs.append(c_); As.append(a_); said.append(note)
         # one id for each source of a ground point: a walk's picture, or that walk's kept points as one
         Ss.append(len(Ss) * 100000 + np.where(src_ >= 0, src_, 99999)); Rs.append(rg_); Bs.append(b_)
@@ -2841,7 +2856,7 @@ def main():
 
     def plane_masks(q):
         wl, fl_, ce = [], [], []
-        for kind_, pe, pn, ph in Ps[q]:
+        for of_, (kind_, pe, pn, ph) in enumerate(Ps[q]):
             if kind_ == 2:
                 # a wall: the line along its outline's long axis on the ground, if it stands half a metre or more
                 if ph.max() < 0.5 or ph.max() - ph.min() < 0.5:
@@ -2876,8 +2891,11 @@ def main():
                     continue     # a table, a car's hood: a deck or a porch's floor is bigger
                 m_ = np.zeros((H, W), bool); m_[r0:r1, c0:c1] = ins
                 (fl_ if kind_ == 0 else ce).append((m_, hm))
+                if kind_ == 1:
+                    CEIL_OF[q].append((m_, Py[q][of_]))      # (ceil-agree, ceil-asked: the plane's own level)
         return wl, fl_, ce
     WALL_UP = {}                               # (seen-tops) by wall plane: its squares and how high its outline goes over each
+    CEIL_OF = [[] for _ in Ps]
     PM = [plane_masks(q) for q in range(len(Ps))]
     plane_top, plane_floor = np.zeros((H, W)), np.zeros((H, W))   # m over the ground: a wall plane's top, a floor plane's height
     plane_up = np.zeros((H, W))                # (seen-tops) as plane_top, by the outline's edge over the square
@@ -2988,11 +3006,32 @@ def main():
                 pstat["ceilings"] += 1; ceil |= m_
         roofed = ((rf >= MIN_PTS) | ceil) & near_solid
         if say is not None:
-            say.update({"_walls": solid, "_boards": deck, "_stands": stands | flat | add_w})
+            say.update({"_walls": solid, "_boards": deck, "_stands": stands | flat | add_w, "_named": rf >= MIN_PTS})
             say.update({"roofed by ceilings": int((ceil & near_solid & ~(rf >= MIN_PTS)).sum()), "roofed by labels": int(((rf >= MIN_PTS) & near_solid).sum())})
         return solid | roofed | (deck & roofed), deck & ~roofed, roofed
     solid_sq, deck_sq, roofed_sq = built_of(np.ones(len(BE), bool), range(len(Ps)), bstat)
+    # A CEILING ASKED OF THE WALKS THEMSELVES (ceil-agree, ceil-asked, both off; square_looks.py; docs/TWIN-TUNING.md 6.101). ARCore's outline of a ceiling is believed whole: under the lidar's roof on one walk's word, elsewhere where two walks' lie over
+    # each other, whatever their heights and however many others saw through the place. ceil-agree: two count together only where their own levels lie within a foot. ceil-asked: one goes where more ten-second spells went through it than stopped at it. The
+    # walls a ceiling hid come back, the lidar's roof stays, and the map is as if no ceiling had been drawn there, no more
+    looks_said, ceil_j = {}, None; LET_GO[0] = None
+    if CEIL_WORDS & STUDY and (len(CLOUD_MAP) != len(Ps) or not any(len(w_["e"]) for w_ in CLOUD_MAP)):
+        print(f"  WHAT THE WALKS SAW THROUGH ({', '.join(sorted(CEIL_WORDS & STUDY))}): not asked, no cells are kept (no --cloud): the map as it was.")
+    elif CEIL_WORDS & STUDY:
+        import square_looks as SQLK
+        import time
+        t_l = time.time(); lr_ = None
+        if lidar_b is not None:      # (the squares under the lidar's roof or a foot off it, as roof_fp has them below: there one walk's ceiling is enough today, and ceil-agree asks nothing)
+            lk_ = np.frombuffer(zlib.decompress(base64.b64decode(lidar_b["kinds"])), np.uint8).reshape(lidar_b["h"], lidar_b["w"]); y_, x_ = np.nonzero(lk_); y_, x_ = y_ + int(lidar_b["j0"]) - j0, x_ + int(lidar_b["i0"]) - i0
+            in_l = (y_ >= 0) & (x_ >= 0) & (y_ < H) & (x_ < W); lr_ = np.zeros((H, W), bool); lr_[y_[in_l], x_[in_l]] = True; lr_ = ndimage.binary_dilation(lr_, structure=np.ones((3, 3)))
+        if not any(w_.get("ask") for w_ in CLOUD_MAP):
+            print("  WHAT THE WALKS SAW THROUGH: no picture's depth is kept (the word asked-share), so nobody looked: ceil-asked lets go of nothing.")
+        gone_, ceil_j, looks_said = SQLK.ceilings(CLOUD_MAP, CEIL_OF, roofed_sq & ~bstat["_named"], bstat["_walls"], lr_, i0, j0, W, H, CELL, CEIL_WORDS & STUDY); print(f"     {time.time() - t_l:.1f} s for what the walks SAW THROUGH ({', '.join(sorted(CEIL_WORDS & STUDY))}).")
+        ceil_was = roofed_sq; roofed_sq = roofed_sq & ~gone_; solid_sq = bstat["_walls"] | roofed_sq; deck_sq = bstat["_boards"] & ~roofed_sq; LET_GO[0] = gone_
+        if lidar_b is None:
+            looks_said.update(SQLK.judged(ceil_j, looks_said["ceil_asked"] & ~bstat["_walls"]))
     own_solid_sq = solid_sq & ~roofed_sq      # the walks' own walls, no lidar in them (kept for WALLS FIRST, below)
+    if ceil_j is not None and LET_GO[0].any():      # (a ceiling let go of in part hid the whole wall under it: what is left of it would cut that wall into bits too small to keep, and open the house. So under a ceiling any of which goes the wall comes back whole; the squares left to the ceiling keep it)
+        lab_g, _ = ndimage.label(looks_said["ceil_asked"], structure=np.ones((3, 3))); own_solid_sq = own_solid_sq | (bstat["_walls"] & np.isin(lab_g, np.unique(lab_g[LET_GO[0]])) & (lab_g > 0))
     own_up, own_floor = plane_up.copy(), plane_floor.copy()      # (seen-tops; built_of is asked again below a walk at a time, and adds planes this map did not take)
     OWN_STAND[0] = bstat["_stands"]
     # A ROOF SEEN FROM UNDER STANDS ON WHAT WAS SEEN OF IT (roof-by-look, 2026-12-25, docs/LIDAR-GATES.md row 5). It had to lie within 12 ft of a big solid, and
@@ -3438,6 +3477,9 @@ def main():
         outside = roofed_l & ~roof_fp & ~l_solid
         roof_out_n = int((outside & (ceil_n < 2)).sum()); roof_new_n = int((outside & (ceil_n >= 2)).sum())
         roofed_l = roofed_l & (roof_fp | (ceil_n >= 2)) if "roof-by-look" not in STUDY else roofed_l
+        if ceil_j is not None:                 # (the judge of ceil-agree and ceil-asked is asked of what today's rule takes and nothing else has solid)
+            any_ = l_solid | w_solid; near_ = ndimage.binary_dilation(any_, structure=np.ones((3, 3)), iterations=max(1, int(round(12 / ft_sq)))) if any_.any() else any_
+            looks_said.update(SQLK.judged(ceil_j, ceil_was & near_ & (roof_fp | (ceil_n >= 2)) & ~any_ & ~own_solid_sq))
         top_solid = np.where(l_solid, l_top, top_solid)
         top_deck = np.where(l_deck, l_top, top_deck)
         # WALLS AND EAVES BOTH (2026-11-29, the owner: "we do want to map where the eaves are, and the walls"): SOLID is

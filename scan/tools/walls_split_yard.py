@@ -110,6 +110,45 @@ def yard(d, say):
     say("  a map against itself: nothing new; one made without the word: its ceilings told all the same, its other steps not; one of before the ceilings were kept: told, but not whose; a dump of another map: not read")
 
 
+def fronts(say):
+    """The print of 6.101 on walls drawn right and drawn too thick, asked of the drawn photos: windows, a glass door, a bin, an inside nobody saw into, walks that lie apart"""
+    right = WY.touched(WY.POLY); S8 = np.ones((3, 3)); first = ndimage.binary_dilation(right, S8); flat = lambda p: np.zeros(len(p)); fr = (0, 0, WY.S, WY.S); go = lambda G, sol, n=5, spare=None: WS.before_the_wall(G, sol, sol & False if spare is None else spare, np.where(sol, 9.5, 0.), flat, fr, n); out = []  # noqa: E731
+    for nm, kw in (("walks 5 in apart", {}), ("8 in apart", dict(apart=8.)), ("every built cell read 10 in too far", dict(deep=10 / 12))):
+        G = WY.shoot(0, **kw); K = go(G, right); assert not K["gone"].any() and K["shut"].any(), nm; r = []
+        for ft in (1., 2., 3.):
+            sol = WY.drawing(ft)[0]; g = go(G, sol)["gone"]; far = sol & ~first; r.append(f"{ft:.0f} ft too thick {int((g & ~right).sum())} of {int((sol & ~right).sum())}" + (f" ({int(far.sum())} of them over a foot before the wall)" if far.any() else "")); assert not (g & right & ~first).any() and (g & right).sum() <= 2 and (ft < 3 or (g & ~right).sum() > .4 * far.sum()), (nm, ft, int((g & right).sum()))
+        out.append(f"{nm}: " + ", ".join(r))
+    say("  walls drawn right, with windows and a glass door: nothing goes; drawn too thick, sq ft that would go: " + "; ".join(out) + ". What is within a foot of its wall no look can tell")
+    # a bin that stands there, one walk's day; a thing with nothing behind it; no walk's looks; and the walks' own walls, never asked
+    G = photos(); bin_ = mask(*PLANTED["bin"][:4]) & ~right; b = go(G, right | bin_, 3); alone = [p for p in G if p["walk"] == 2]; a = go([dict(p, walk=0) for p in alone], right | bin_, 1); post = right & False; post[2:6, 2:6] = True; c = go(G, right | post, 3); n = go([], right | bin_, 3); sol = WY.drawing(3.)[0]; e = go(WY.shoot(0), sol, spare=sol & ~right); assert not a["gone"].any() and not (c["gone"] & post).any() and not n["gone"].any() and not (e["gone"] & ~right).any() and not (b["gone"] & right).any()
+    say(f"     a bin before a wall: seen by the walk of its day alone 0 of {int(bin_.sum())} go, by the two of before it was put there as well {int(b['gone'].sum())} (the stops of its own day hold it); a thing on the lawn with nothing behind it, nobody looking, the walks' own walls: 0")
+    # its number and its word, by hand
+    V = np.zeros((2, 3, 1, 3), int); one = lambda lo, hi: [bool(x[0]) for x in WS.thick([np.array([[q] for q in lo]), np.array([[q] for q in hi])])]; assert one([[2, 1, 0], [0] * 3, [0] * 3], [[0] * 3] * 3) == [True, False] and one([[2, 0, 0], [0] * 3, [0] * 3], [[0] * 3] * 3)[0] is False and one([[3, 0, 0], [0] * 3, [0] * 3], [[0] * 3] * 3)[0] is False and one([[1, 1, 0], [1, 1, 0], [0] * 3], [[1, 0, 0], [0] * 3, [0] * 3]) == [False, False] and one([[1, 1, 0], [1, 2, 0], [0] * 3], [[1, 0, 0], [0] * 3, [0] * 3])[1] and V.sum() == 0
+    T = {"a": (1, 20), "b": (0, 9)}; w = lambda sq, ratio, t=T, out=(), left=0.: WS.thick_word(sq, ratio, t, out, left); assert [w(10, 4), w(9.9, 9), w(5, 2), w(4.9, 9), w(99, 1.9), w(99, 3.9)] == ["GO", "BETWEEN", "BETWEEN", "STOP", "STOP", "BETWEEN"] and w(99, 9, {"a": (3, 10), "b": (0, 90)}) == "BETWEEN" == w(99, 9, {"a": (0, 9)}) and w(99, 9, T, [3], 9.) == "CLOSED"  # noqa: E731
+
+
+def cured(d, say):
+    """The rules of 6.101 on maps by hand: what is let go of is planted, right and wrong; and whose ceilings are seen through"""
+    lawn = dict({k: v for k, v in PLANTED.items() if k != "drawn"}, lawn=(-16, -30, -6, -24, "ceil", (0, 1), False, True, 0)); T = twin(f"{d}/ctwin"); a = made(f"{d}/maps-plain", True, planted=lawn); right = WY.touched(WY.POLY); flat = lambda p: np.zeros(len(p)); no = right & False  # noqa: E731
+
+    def asked(name, gone, **k):
+        """gone: whose squares the words let go of, by their heights and by the looks"""
+        m = made(f"{d}/maps-{name}", True, planted={k: v for k, v in lawn.items() if k not in sum(gone.values(), ())}); f = f"{m}/square-tops.npz"; q = dict(np.load(f)); A = {x: np.any([no] + [mask(*lawn[n][:4]) for n in v], 0) & ~right for x, v in gone.items()}; k.update(ceil_part=A.get("agree", no), ceil_saw=A.get("asked", no), ceil_gone=np.any(list(A.values()), 0), ceil_acts=np.array("+".join(f"ceil-{x}" for x in sorted(gone)))); q.update({f"asked_{x}": v for x, v in k.items()}); np.savez_compressed(f, **q); return m
+
+    def words(m, a=a, **k):
+        log = []; O = WS.told(m, a, T[:2], T[2:], None, None, None, list(IDS), log.append, **k); return O.get("cure"), clean_log(log)
+    H, F = np.array("HOLDS"), np.array("FAILS"); one, s = words(asked("ceil", dict(asked=("phantom", "lawn")), ceil_word=H, ceil_word_agree=F)); assert one["R1"] == one["R2"] == one["R4"] == "HOLDS" and "R3" not in one and "shut (lockbox=yes" in s, (one, s)
+    w, s = words(asked("ceil2", dict(agree=("eave",)), ceil_word=H, ceil_word_agree=np.array("NOT TOLD")), lockbox=True); assert w["R4"] == "FAILS" and w["R2"] == "NOT TOLD" == w["R1"] and "R3" in w, (w, s)
+    two, s = words(asked("ceil3", dict(agree=("lawn",), asked=("phantom", "lawn")), ceil_word=H, ceil_word_agree=F)); assert two["R1"] == "FAILS" and two["R2"] == "HOLDS" and "named by their heights alone" in s, (two, s); x, s = words(f"{d}/maps-ceil3", None); assert x is None and "not judged" in s
+    say(f"  the rules of 6.101 on two phantom ceilings let go of: {one}; on a real eave: {w}; by both words, one of which its judge does not bear out: {two}")
+    # whose ceilings are seen through: three walks' photos, a real eave drawn by two, a phantom drawn by two of them a part of a foot and 2 ft apart
+    m = asked("whose", {}); f = f"{m}/square-tops.npz"; q = dict(np.load(f)); r = q["ceil_low"]; r[:, 2] = np.where((r[:, 1] > 0) & (r[:, 2] > 0), r[:, 2] - .7, r[:, 2]); q["ceil_low"] = q["ceil_high"] = r; np.savez_compressed(f, **q); log = []; O = WS.told(m, None, T[:2], T[2:], None, photos(), flat, list(IDS), log.append, why=True); s = clean_log(log); w, p = O["whose"], O["thick"]; far = w["elsewhere, over 2 ft apart"]
+    assert far["n"] > 5 and far["empty"] > far["built"] and sum(v["n"] for v in w.values()) <= O["ceilings"]["all"] and p["word"] in ("STOP", "BETWEEN") and "THE PRINT SAYS" in s and len([x for x in s.splitlines() if "WHOSE CEILINGS ARE SEEN THROUGH" in x]) == 1, (w, p); m0 = made(f"{d}/maps-why0", True, "none", planted=lawn); log = []; WS.told(m0, None, T[:2], T[2:], None, photos()[:20], flat, list(IDS), log.append, why=True); s0 = clean_log(log); assert "WHOSE CEILINGS ARE SEEN THROUGH: not told" in s0 and "WALLS DRAWN TOO THICK: not told" in s0
+    say(f"     whose are seen through, by how far two walks' are apart: {({k: (v['n'], v['built'], v['empty']) for k, v in w.items()})} (sq ft, built, empty in the twin); the print of thick walls there: {p['word']}, {p['sqft']:.1f} sq ft, {p['false']} false to {p['right']} right")
+    if "loud" in os.environ.get("WALLS_SPLIT", ""):
+        say(s)
+
+
 def squares(d, say):
     """surfaces.py's own dump, three walks each with a soffit at the house and a ceiling of its own out over the lawn"""
     import tune_tops as TT
@@ -159,9 +198,9 @@ def files(d, say):
 def selftest(what="", say=print):
     import tempfile
     import time
-    t0 = time.time(); rules(say); eyes(say)
+    t0 = time.time(); rules(say); eyes(say); fronts(say)
     with tempfile.TemporaryDirectory(prefix="walls-split-") as d:
-        yard(d, say)
+        yard(d, say); cured(d, say)
         if what == "whole":
             squares(f"{d}/squares", say); hidden(f"{d}/hidden", say); files(f"{d}/files", say)
     say(f"walls_split: ok ({time.time() - t0:.0f} s)")

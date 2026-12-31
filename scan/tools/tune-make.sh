@@ -9,6 +9,7 @@
 #   fuse.js SKY_OPENS_ROOFS to be read), terrace (raised ground is asked whether it is a deck), groundalone (the walks' ground where the lidar has none), bytime (the walks held by their own crossings; wants surfaces.py's `ss`). As new=neverasked+terrace
 # study: surfaces.py's words. The live rules (default) unless said, and words beside them; study=none for none of them.
 # (study=default+tops: the same maps, and beside them how each solid square was made, square-tops.npz, for tune_tops.py)
+# (study=default+asked-share+tops+ceil-agree, +ceil-asked, or both: ARCore's ceilings asked of the walks themselves, square_looks.py; docs/TWIN-TUNING.md 6.101. ceil-asked wants asked-share's grids; tops keeps which word let go of what)
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # lidar=none: the maps made as if the lot had no lidar at all (neverasked is put with the new words, or no plant and no sky could be made). lidar=nohouses: as if the flight were from before the houses
