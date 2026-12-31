@@ -5430,3 +5430,10 @@ COST PER NEW WALK: nothing live. `asked-far` on the bench asks every point once 
 
 #### (11) SPECULATION, SO IT CAN BE CHECKED AFTER
 FEW, or MANY with H2 failing: most of what hangs is likely what nobody else looked at. H3 may well fail on a lot this full of twigs and wires. Q1 passes on walls and is close on ground; Q2 passes. If every Q fails, the points themselves are near their limit, and "a clear shape" asks for another picture: surfaces drawn from the borne-out dots, with the dots as an extra.
+
+#### (12) WHAT CAME OF IT (run 1, dh1, S12 task dots, read 2026-12-31; runs 2 and 3 not made: DOES NOT GO)
+HARD, second lot, nm1u, 3,564,461 dots:
+- H0 NOT TOLD: a well-seen dot put 5 ft aside or up is called hanging 1% of the time (30 asked). The twin has seen 9% of the boxes empty, one by one, and hardly ever a whole ball of 2 ft. It cannot be the judge of open air. With it H1, H2, H3 and M are NOT TOLD: NOTHING IS SAID OF HOW MANY STRAYS THERE ARE.
+- Told beside, in no rule: over 2.5 ft up 1.8% of the dots it can judge hang; dots one picture made 9.1%, two 6.9%, ten or more 0.4%; dots the others look through 4.7%, those borne out 0.7%. So the order is as one would think, and the size is not known.
+- QUIET (65% of the ground's dots nobody else saw, 63% of the built's): Q1 HOLDS for walls (off the twin 9.0 / 20.1 / 30.9 in to 6.8 / 15.6 / 28.8; the newest walk alone 8.3 / 19.1 / 29.9 to 6.3 / 13.5 / 25.5). It FAILS for the ground (7.7 to 7.1 at 80 in 100, 7% of 10 asked). Q2 FAILS for walls (93.8% of the twin's wall squares keep a bold dot, 97 asked), holds for ground (97.7). Q3 FAILS: quiet dots stand 3 points in 100 less often than borne-out ones, not 15: they are no strays, only less exact.
+So `quiet-near` is NOT built (SMALL-GAINS G2, G26). The haze of the 3D view, where it can be told, is dots a foot or so off their own surface, not dots in empty air (SPECULATION: that is what is left when the twin is silent of the air).
