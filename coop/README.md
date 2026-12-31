@@ -1,6 +1,6 @@
 # Co-op maintenance site
 
-Notices, purchases, chores, polls and problem reports for two houses. Its own Worker, D1 database and R2 bucket, at coop.<home domain>. It shares nothing with Lawn Mapper but the repository.
+Notices, purchases, chores, polls, problem reports and a ranked vote on future projects for two houses. Its own Worker, D1 database and R2 bucket, at coop.<home domain>. It shares nothing with Lawn Mapper but the repository.
 
 - `src/` the Worker. Pages are built on the server; `public/site.js` only confirms deletes, copies links and shrinks photos.
 - `schema.sql` and then `migrations.sql` run on every deploy. A new column on an old table goes in both.

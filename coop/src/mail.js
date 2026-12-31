@@ -1,7 +1,7 @@
 // Email, through Resend: the high priority ones and the daily summary.
 // Plain text, one message a person, so nobody sees anyone else's address.
 
-import { day, money, today } from './html.js';
+import { about, day, money, today } from './html.js';
 
 const NAME = 'House Maintenance';
 
@@ -70,6 +70,11 @@ export async function summary(env, user, since, until, origin) {
     AND NOT EXISTS (SELECT 1 FROM chores p WHERE p.next_id = t.id) ORDER BY t.id`, user.house_id, user.id, since, until);
   const done = await get(`SELECT t.* FROM chores t WHERE ${mine} AND t.done > ? AND t.done <= ? ORDER BY t.done`, user.house_id, since, until);
 
+  const projects = await fresh('projects');
+  const decided = await get(`SELECT t.* FROM projects t WHERE ${mine} AND t.decided > ? AND t.decided <= ? ORDER BY t.decided`, user.house_id, since, until);
+  const again = user.officer ? await get('SELECT t.title, u.name FROM reconsiders r JOIN projects t ON t.id = r.project_id JOIN users u ON u.id = r.user_id WHERE r.created > ? AND r.created <= ? ORDER BY r.created', since, until) : [];
+  const projectCount = new Set([...projects, ...decided].map((p) => p.id)).size;
+
   const part = (title, lines) => (lines.length ? `${title}\n${lines.map((l) => `- ${oneLine(l)}`).join('\n')}` : null);
   const body = [
     part('Notices', notices.map((n) => n.title)),
@@ -77,6 +82,11 @@ export async function summary(env, user, since, until, origin) {
     part('Chores', [
       ...chores.map((c) => `${c.title} (${[c.assignee === user.id ? 'you' : c.who || 'anyone', c.due && `due ${day(c.due)}`].filter(Boolean).join(', ')})`),
       ...done.map((c) => `Done: ${c.title}`),
+    ]),
+    part('Projects', [
+      ...projects.filter((p) => p.status === 'open').map((p) => `${p.title}, ${about(p.cents)}`),
+      ...decided.map((p) => `${p.status === 'approved' ? 'Approved' : 'Rejected'}: ${p.title}`),
+      ...again.map((r) => `${r.name} wants this reconsidered: ${r.title}`),
     ]),
     part('Problems', [...problems.map((p) => p.title), ...fixed.map((p) => `Fixed: ${p.title}`)]),
     part('Purchases', purchases.length > 5
@@ -87,6 +97,7 @@ export async function summary(env, user, since, until, origin) {
   const subject = [
     notices.length && count(notices.length, 'notice'), polls.length && count(polls.length, 'poll'),
     chores.length + done.length && count(chores.length + done.length, 'chore'),
+    projectCount && count(projectCount, 'project'), !projectCount && again.length && count(again.length, 'project') + ' to reconsider',
     problems.length + fixed.length && count(problems.length + fixed.length, 'problem'), purchases.length && count(purchases.length, 'purchase'),
   ].filter(Boolean).join(', ');
   return { to: user.email, subject, text: body.join('\n\n') + footer(origin) };
@@ -100,7 +111,7 @@ export async function summary(env, user, since, until, origin) {
 export async function daily(env, now = Date.now()) {
   const hour = hourThere(now);
   if (hour < 7 || hour > 11 || !mailOn(env)) return 0;
-  const { results } = await env.DB.prepare('SELECT id, email, house_id, digest_at, created FROM users WHERE active = 1 AND mail_daily = 1').all();
+  const { results } = await env.DB.prepare('SELECT id, email, house_id, officer, digest_at, created FROM users WHERE active = 1 AND mail_daily = 1').all();
   const due = results.filter((u) => today(Math.max(u.digest_at, u.created)) < today(now));
   let sent = 0;
   for (let i = 0; i < due.length; i += 100) {

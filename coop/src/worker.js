@@ -1,15 +1,16 @@
 // The co-op maintenance site. Every page but signing in and an invite link
 // needs an account; only officers can add, change or delete, except that anyone can
-// report a problem.
+// report a problem or add a project.
 
 import { layout, html } from './html.js';
 import * as auth from './auth.js';
 import * as people from './people.js';
 import * as posts from './posts.js';
+import * as projects from './projects.js';
 import { daily } from './mail.js';
 
 const HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   // not no-referrer: that makes browsers send "Origin: null" with a form
   'Referrer-Policy': 'same-origin',
@@ -30,6 +31,7 @@ const KINDS = {
   chores: { list: posts.choresPage, form: posts.choreForm, save: posts.saveChore },
   polls: { list: posts.pollsPage, form: posts.pollForm, save: posts.savePoll },
   problems: { list: posts.problemsPage, form: posts.problemForm, save: posts.saveProblem },
+  projects: { list: projects.projectsPage, form: projects.projectForm, save: projects.saveProject },
 };
 
 async function handle(request, env) {
@@ -100,14 +102,22 @@ async function handle(request, env) {
     return go(form.get('back') === '/' ? `/polls#poll${row.id}` : `${back(request, url, '/polls')}#poll${row.id}`);
   }
 
-  const own = top === 'problems' && (row ? posts.mayEditProblem(user, row) && !['fix', 'unfix'].includes(b) : !a || a === 'new');
+  if (row && top === 'projects' && b) {
+    const r = await projects.projectAction(ctx, row, b, post, form);
+    if (r?.page) return show(r.page, r.status);
+    // site.js votes without leaving the page, and wants only the list back.
+    if (r?.live && request.headers.get('X-Live')) return show(await projects.projectList(ctx));
+    if (r) return go(r.to + (r.at ? `#project${r.at}` : ''));
+  }
+
+  const own = (top === 'projects' && !row && (!a || a === 'new')) || (top === 'problems' && (row ? posts.mayEditProblem(user, row) && !['fix', 'unfix'].includes(b) : !a || a === 'new'));
   if (!user.officer && !own) return missing(user);
   const saved = async (old) => {
     const done = await kind.save(ctx, form, old);
     if (!done.saved) return show(done, 400); // the form again, saying what was wrong
     return go(done.mail ? `/${top}?mail=${done.mail}` : `/${top}`);
   };
-  if (!post && a === 'new' && !b) return show(await kind.form(ctx, { house_id: user.house_id }));
+  if (!post && a === 'new' && !b) return show(await kind.form(ctx, top === 'projects' ? {} : { house_id: user.house_id }));
   if (post && !a) return saved(null);
   if (!row) return missing(user);
   if (!post && b === 'edit') return show(await kind.form(ctx, row, row.id));

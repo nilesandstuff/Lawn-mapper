@@ -7,8 +7,8 @@ body { margin: 0; font-family: Verdana, "DejaVu Sans", Arial, sans-serif; font-s
 #nav { padding-top: 8px; }
 #nav a { display: inline-block; padding: 6px 8px; margin-right: 1px; text-decoration: none; background: #468; }
 @media (max-width: 480px) {
-  #nav { font-size: 12px; }
-  #nav a { padding: 7px 5px; }
+  #nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; font-size: 13px; }
+  #nav a { padding: 7px 0; margin: 0; text-align: center; }
 }
 #nav a.here { background: #fff; color: #222; }
 #main { padding-top: 10px; padding-bottom: 40px; }
@@ -50,3 +50,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea { width:
 input.short { max-width: 170px; }
 button { font: inherit; padding: 5px 12px; }
 .more { margin-top: 24px; }
+.item .more { margin-top: 10px; }
+
+.filter { margin-bottom: 12px; }
+.filter select { margin-bottom: 4px; }
+.vote form { margin: 6px 0; }
+.place { margin: 10px 0 6px; }
+.vote form.inline { margin: 0 0 0 6px; }
+input.rank { max-width: 56px; text-align: center; }

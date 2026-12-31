@@ -118,6 +118,37 @@ CREATE TABLE IF NOT EXISTS problems (
   user_id INTEGER NOT NULL REFERENCES users(id),
   created INTEGER NOT NULL
 );
+-- status: open, approved or rejected. reset: why its votes were last cleared
+-- ('price' or 'revised'). low_cents: the lowest cost since its votes began.
+CREATE TABLE IF NOT EXISTS projects (
+  id INTEGER PRIMARY KEY,
+  house_id INTEGER REFERENCES houses(id),
+  title TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  cents INTEGER NOT NULL,
+  low_cents INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  reason TEXT NOT NULL DEFAULT '',
+  reset TEXT NOT NULL DEFAULT '',
+  decided INTEGER,
+  decided_by INTEGER REFERENCES users(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created INTEGER NOT NULL
+);
+-- One row for each project on each person's ranked list, lowest pos first.
+CREATE TABLE IF NOT EXISTS project_votes (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  project_id INTEGER NOT NULL REFERENCES projects(id),
+  pos INTEGER NOT NULL,
+  PRIMARY KEY (user_id, project_id)
+);
+CREATE TABLE IF NOT EXISTS reconsiders (
+  project_id INTEGER NOT NULL REFERENCES projects(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  note TEXT NOT NULL DEFAULT '',
+  created INTEGER NOT NULL,
+  PRIMARY KEY (project_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS poll_options (
   id INTEGER PRIMARY KEY,
   poll_id INTEGER NOT NULL REFERENCES polls(id),

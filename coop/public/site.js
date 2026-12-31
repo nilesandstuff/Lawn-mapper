@@ -1,5 +1,11 @@
 // "Are you sure" on delete buttons, the copy button, and shrinking photos.
 document.addEventListener('submit', function (e) {
+  if (e.target.closest('#live .vote') && window.fetch) {
+    e.preventDefault();
+    var b = e.submitter;
+    vote(e.target, b && b.name === 'place' ? b.value : null);
+    return;
+  }
   var ask = e.target.getAttribute('data-ask');
   if (ask && !confirm(ask)) { e.preventDefault(); return; }
   // no double posts from tapping twice
@@ -8,6 +14,40 @@ document.addEventListener('submit', function (e) {
 });
 window.addEventListener('pageshow', function () {
   Array.prototype.forEach.call(document.forms, function (f) { f.sent = false; });
+});
+
+// The projects page: votes go through without reloading, and the list comes
+// back in its new order with the project you touched kept where it was.
+var asked = 0, timer, line = Promise.resolve();
+function vote(form, place) {
+  clearTimeout(timer);
+  var mine = ++asked;
+  var data = new FormData(form);
+  if (place) data.set('place', place);
+  var id = form.closest('.item').id, to = form.action;
+  // one at a time, so two quick votes don't write over each other
+  line = line.then(function () {
+    return fetch(to, { method: 'POST', body: data, headers: { 'X-Live': '1' } });
+  }).then(function (res) {
+    if (res.redirected || !res.ok) throw new Error('signed out, or something broke');
+    return res.text();
+  }).then(function (html) {
+    if (mine !== asked) return; // something newer is on its way
+    var old = document.getElementById(id);
+    var top = old ? old.getBoundingClientRect().top : 0;
+    document.getElementById('live').innerHTML = html;
+    var now = document.getElementById(id);
+    if (now) window.scrollBy(0, now.getBoundingClientRect().top - top);
+  }).catch(function () { location.reload(); });
+}
+document.addEventListener('input', function (e) {
+  if (!e.target.classList.contains('rank')) return;
+  clearTimeout(timer);
+  asked++; // still typing, so don't redraw under them
+  if (/^\s*[1-9]\d*\s*$/.test(e.target.value)) timer = setTimeout(function () { vote(e.target.form); }, 800);
+});
+document.addEventListener('change', function (e) {
+  if (e.target.hasAttribute('data-go')) e.target.form.submit();
 });
 
 document.addEventListener('click', function (e) {

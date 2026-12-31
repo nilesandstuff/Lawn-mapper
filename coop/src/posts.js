@@ -1,16 +1,17 @@
 // Notices, purchases, chores and polls: what they look like and how they are saved.
 
 import { html, layout, field, area, select, check, button, errorLine, text, day, when, month, money, toCents, today, isDay } from './html.js';
+import { toReconsider } from './projects.js';
 import { mailOn, sendUrgent } from './mail.js';
 
-const str = (form, k, max = 200) => String(form.get(k) || '').replace(/\r\n/g, '\n').trim().slice(0, max);
+export const str = (form, k, max = 200) => String(form.get(k) || '').replace(/\r\n/g, '\n').trim().slice(0, max);
 
 /* ---- which house ---- */
 
 /** Your house and anything for both, or everything. */
 export const scope = (user, all, col = 'house_id') => (all ? { sql: '1', args: [] } : { sql: `(${col} = ? OR ${col} IS NULL)`, args: [user.house_id] });
 
-const houseName = (houses, id) => houses.find((h) => h.id === id)?.name || 'Both houses';
+export const houseName = (houses, id, both = 'Both houses') => houses.find((h) => h.id === id)?.name || both;
 
 const houseSelect = (houses, value) => select('House', 'house', [...houses.map((h) => [h.id, h.name]), ['', 'Both']], value);
 
@@ -44,9 +45,9 @@ const photoField = (ctx, v, label) => ctx.env.PHOTOS && html`<p><label for="phot
 <input type="file" id="photo" name="photo" accept="image/*"></p>
 ${v.photo && check(`Take off the current ${label.toLowerCase()}`, 'nophoto', false)}`;
 
-const page = (ctx, title, path, body) => layout({ user: ctx.user, title, path, body });
+export const page = (ctx, title, path, body) => layout({ user: ctx.user, title, path, body });
 
-const formPage = (ctx, { title, path, id, error, body, extra }) => page(ctx, title, path, html`<h1>${title}</h1>
+export const formPage = (ctx, { title, path, id, error, body, extra }) => page(ctx, title, path, html`<h1>${title}</h1>
 ${errorLine(error)}
 <form method="post" action="${id ? `${path}/${id}` : path}" enctype="multipart/form-data">
 ${body}
@@ -116,6 +117,9 @@ export async function removeRow(ctx, table, row) {
   const db = ctx.env.DB;
   if (table === 'polls') {
     await db.batch(['votes', 'poll_options'].map((t) => db.prepare(`DELETE FROM ${t} WHERE poll_id = ?`).bind(row.id)));
+  }
+  if (table === 'projects') {
+    await db.batch(['project_votes', 'reconsiders'].map((t) => db.prepare(`DELETE FROM ${t} WHERE project_id = ?`).bind(row.id)));
   }
   await db.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(row.id).run();
   await dropPhoto(ctx, row.photo);
@@ -458,10 +462,12 @@ export async function homePage(ctx) {
   const list = await notices(ctx, 5);
   const { results: bought } = await db.prepare(`SELECT p.*, u.name AS author FROM purchases p JOIN users u ON u.id = p.user_id WHERE ${scope(ctx.user, false, 'p.house_id').sql} ORDER BY p.bought DESC, p.id DESC LIMIT 5`).bind(...s.args).all();
   // Only the officers have these on their front page.
+  const again = ctx.user.officer ? await toReconsider(ctx) : 0;
   const { results: broken } = ctx.user.officer ? await db.prepare(`SELECT p.id, p.title, p.urgent, p.house_id, p.created FROM problems p WHERE ${scope(ctx.user, false, 'p.house_id').sql} AND p.fixed IS NULL ORDER BY p.urgent DESC, p.id DESC LIMIT 10`).bind(...s.args).all() : { results: [] };
   return page(ctx, 'Home', '/', html`<h1>${houseName(ctx.houses, ctx.user.house_id)}</h1>
-${ctx.user.officer && html`<p class="tools">Add: <a href="/notices/new">notice</a> | <a href="/purchases/new">purchase</a> | <a href="/chores/new">chore</a> | <a href="/polls/new">poll</a></p>`}
-${!ctx.user.officer && html`<p class="tools"><a href="/problems/new">Report a problem</a></p>`}
+${ctx.user.officer && html`<p class="tools">Add: <a href="/notices/new">notice</a> | <a href="/purchases/new">purchase</a> | <a href="/chores/new">chore</a> | <a href="/polls/new">poll</a> | <a href="/projects/new">project</a></p>`}
+${!ctx.user.officer && html`<p class="tools"><a href="/problems/new">Report a problem</a> | <a href="/projects/new">Add a project</a></p>`}
+${again > 0 && html`<p><a href="/projects?house=all&show=rejected">${again} rejected ${again === 1 ? 'project' : 'projects'} to reconsider</a></p>`}
 ${chores.length > 0 && html`<h2>Your chores</h2>${choreTable(ctx, chores, false)}`}
 ${broken.length > 0 && html`<h2>Open problems</h2><table class="full">${broken.map((p) => html`<tr><td><a href="/problems">${p.title}</a>${p.urgent ? html` <span class="late">High priority</span>` : ''}</td><td class="date">${when(p.created)}</td></tr>`)}</table>`}
 ${polls.length > 0 && html`<h2>Vote</h2>${polls.map((p) => pollItem(ctx, p, '/', false))}`}
