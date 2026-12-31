@@ -72,6 +72,11 @@ def track(b, a, z):
             for _ in range(per):
                 if s >= len(sizes): break
                 where.append(o); o += sizes[s]; s += 1
+    # how far each picture is shown after it is read (ticks; a negative one is written as such by some recorders whatever the box's version)
+    shown = None
+    if b"ctts" in S:
+        x = S[b"ctts"][0]; m, = struct.unpack(">I", b[x + 4:x + 8]); shown = []
+        for i in range(m): c, d = struct.unpack(">Ii", b[x + 8 + 8 * i:x + 16 + 8 * i]); shown += [d] * c
     edits = []
     if b"edts" in T:
         x = kids(b, *T[b"edts"]).get(b"elst")
@@ -79,7 +84,13 @@ def track(b, a, z):
             x = x[0]; n, = struct.unpack(">I", b[x + 4:x + 8]); f, w = (">Qq", 20) if b[x] else (">Ii", 12)
             for i in range(n): edits.append(struct.unpack(f, b[x + 8 + w * i:x + 8 + w * i + struct.calcsize(f)]))
     return {"id": tid, "kind": kind.decode("latin1"), "entry": entry.decode("latin1"), "wide": wide, "mime": mime.decode("latin1"), "scale": scale, "times": times, "waits": waits,
-            "sizes": sizes, "where": where, "chunks": len(at), "co64": b"co64" in S, "edits": edits, "others": sorted(k.decode("latin1") for k in T if k not in (b"tkhd", b"mdia", b"edts"))}
+            "sizes": sizes, "where": where, "chunks": len(at), "co64": b"co64" in S, "edits": edits, "shown": shown, "others": sorted(k.decode("latin1") for k in T if k not in (b"tkhd", b"mdia", b"edts"))}
+
+
+def disorder(T):
+    """How many pictures are shown before the one read before them (0: read in the order they are shown)."""
+    if not T["shown"]: return 0
+    at = [round(t * T["scale"]) + d for t, d in zip(T["times"], T["shown"])]; return sum(q <= p for p, q in zip(at, at[1:]))
 
 
 def look(path, name):
@@ -91,7 +102,7 @@ def look(path, name):
         n, tot = len(T["sizes"]), sum(T["sizes"]); W = T["waits"][:-1] or [0]
         safe = "".join(c if c.isalnum() or c in "/.+-_" else "?" for c in T["mime"])[:60]
         print(f"  track {T['id']} {T['kind']}/{T['entry']}{' %dx%d' % T['wide'] if T['wide'] else ''}{' ' + safe if safe else ''}: {n:,} samples in {T['chunks']:,} pieces, {tot / 1e6:,.1f} MB, {T['times'][0] if n else 0:.3f} to {T['times'][-1] if n else 0:.3f} s,"
-              f" longest wait {max(W):.3f} s, edits {T['edits'][:3]}, places {'64' if T['co64'] else '32'} bit, last {max(T['where'], default=0) / 1e6:,.1f} MB{', past the end' if n and max(o + s for o, s in zip(T['where'], T['sizes'])) > size else ''}{', also ' + ' '.join(T['others']) if T['others'] else ''}")
+              f" longest wait {max(W):.3f} s, edits {T['edits'][:3]}, places {'64' if T['co64'] else '32'} bit, last {max(T['where'], default=0) / 1e6:,.1f} MB{', shown later by %.4f to %.4f s, %d of them before the one read before' % (min(T['shown']) / T['scale'], max(T['shown']) / T['scale'], disorder(T)) if T['shown'] else ''}{', past the end' if n and max(o + s for o, s in zip(T['where'], T['sizes'])) > size else ''}{', also ' + ' '.join(T['others']) if T['others'] else ''}")
     # HOW FAR ONE MUST READ to have every track up to a moment, and how much of it is each picture stream's
     end = max((T["times"][-1] for T in Ts if T["times"]), default=0)
     for s in [0, 0.1, 1, 5, 30, 60, end / 4, end / 2, end]:

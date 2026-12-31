@@ -12,7 +12,7 @@ THE ORIGINAL IS NEVER CHANGED: the video solve reads that one. Prints counts and
 """
 import hashlib, os, struct, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from recording_layout import boxes, index, kids, look, track   # noqa: E402
+from recording_layout import boxes, disorder, index, kids, look, track   # noqa: E402
 
 FULL = 8  # the bytes before a table's rows in a full box with a count
 
@@ -56,7 +56,7 @@ def make(src, out, kbit=2500, wide=False, quick=False):
     big = max(vids, key=lambda i: Ts[i]["wide"][0] * Ts[i]["wide"][1]); B = Ts[big]; n = len(B["sizes"])
     keys = [i for i in range(1, len(vids) + 1) if vids[i - 1] == big][0] - 1
     SB = kids(b, *kids(b, *kids(b, *kids(b, *spans[big])[b"mdia"])[b"minf"])[b"stbl"])
-    if b"ctts" in SB: raise SystemExit("the large stream's pictures do not lie in their own order: not made")
+    if disorder(B): raise SystemExit(f"{disorder(B)} of the large stream's {n} pictures are shown before the one read before them: not made")   # (a table of delays that shuffles nothing is kept as it is)
     x = SB[b"stss"][0] if b"stss" in SB else None; every = 30
     if x is not None:
         m, = struct.unpack(">I", b[x + 4:x + 8]); at = struct.unpack(f">{m}I", b[x + 8:x + 8 + 4 * m]); d = sorted(q - p for p, q in zip(at, at[1:])); every = d[len(d) // 2] if d else 30
@@ -66,7 +66,7 @@ def make(src, out, kbit=2500, wide=False, quick=False):
                     "-maxrate", f"{kbit * 3 // 2}k", "-bufsize", f"{kbit * 3}k", "-enc_time_base", "-1", tmp], check=True)
     nb = index(tmp); ns = [(x, y) for k, x, y in boxes(nb, 0, len(nb)) if k == b"trak"][0]; N = track(nb, *ns); NS = kids(nb, *kids(nb, *kids(nb, *kids(nb, *ns)[b"mdia"])[b"minf"])[b"stbl"])
     if len(N["sizes"]) != n: raise SystemExit(f"{len(N['sizes'])} pictures pressed of {n}: not made")
-    if b"ctts" in NS: raise SystemExit("the pressed pictures are out of order: not made")
+    if disorder(N): raise SystemExit("the pressed pictures are out of order: not made")
     x, y = NS[b"stsd"]; e = nb[x + 8:y]; avcc = next(e[p:q] for k, p, q in boxes(e, 86, struct.unpack(">I", e[:4])[0]) if k == b"avcC")
     # the pieces in the order they lay in the file, each written again
     P = [pieces(T, b, s) for T, s in zip(Ts, spans)]; order = sorted((p[0], i, c) for i, Q in enumerate(P) for c, p in enumerate(Q))
@@ -102,7 +102,7 @@ def make(src, out, kbit=2500, wide=False, quick=False):
     if len(T2) != len(Ts): raise SystemExit("a track is missing")
     with open(out, "rb") as f:
         for i, (T, U) in enumerate(zip(Ts, T2)):
-            if any(T[k] != U[k] for k in ("id", "kind", "entry", "wide", "mime", "scale", "times", "edits", "chunks", "others")): raise SystemExit(f"track {T['id']} is not described as it was")
+            if any(T[k] != U[k] for k in ("id", "kind", "entry", "wide", "mime", "scale", "times", "edits", "chunks", "others", "shown")): raise SystemExit(f"track {T['id']} is not described as it was")
             if i == big: continue
             h = hashlib.sha256()
             for o_, s, m in sorted(pieces(U, b2, spans2[i])):
