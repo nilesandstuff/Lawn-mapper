@@ -5103,3 +5103,18 @@ What a look goes through is asked of the depth, which reads deep through glass a
 
 #### (9) SPECULATION, SO IT CAN BE CHECKED AFTER
 Word 1 will be YES (the hot tub does not grow with the walks). Word 2 CEILINGS, with some 20 sq ft of filling left beside. Word 3: a covered deck's roof the lidar has is real; of those elsewhere fewer than half. If ceilings are most of it, the walls themselves did not get worse with two walks more, and the own cells got a little better (47.9 to 33.5), though part of that may only be squares that changed hands.
+
+#### (10) WHAT CAME OF IT (2026-12-31; sp75 52900657777, sp76 52901187122, mks 52900658158, spu, spf; HARD but where marked)
+The checks held: nm1t 284.8 sq ft and nm1u the same to the tenth; v12t 0.89 a foot by the other tie.
+| | the word | by |
+|---|---|---|
+| 1 | YES: "anything else" is ceilings, 100% of 98.8 sq ft; no hot tub, nothing else | sp75 |
+| 2 | CEILINGS: 197 to 285 sq ft with five and seven walks on ONE laying; with the ceilings out of both 174 to 196, so they carry at most 74% | spu |
+| 3 | PHANTOM elsewhere than the lidar's roof: built overhead on 5 of 68 sq ft. Under it NOT TOLD (6 of 19) | spu |
+| 4 | THE MEASURE STANDS: 5% on a thing the twin has | sp75 |
+| 5 | CAN: more looks through than stopped on 78% of what is no ceiling and on 16% of the right squares (66 and 14 under 60 degrees) | sp75 |
+PHANTOM IS BELIEVED by (5)'s own test: elsewhere than the lidar's roof, where the twin has empty air, the looks up went on over 60 sq ft, stopped on 0, nobody looked on 3. MIND: where the twin does have something overhead they also went on, on 5 sq ft, and stopped on 2: the looks up do not by themselves keep a real eave. Nobody looked up at 185 of the lot's 371.
+THE GROWTH IS THE WALKS, NOT THE LAYING: 197 on lm1, 196 as v12t. The newest walk alone: 219 to 285, and with the ceilings out +6 (-14 to +25). So a walk more does not make the WALLS worse to speak of; the +22 of the two is within the deal (-1 to +43).
+A SIGN NOBODY ASKED FOR: where two walks' ceilings lie over each other the planes part by OVER A FOOT IN HEIGHT on 61 of 75 sq ft (8 of 12 with five walks). The rule that wants two walks never compared their heights. The newest walk's planes lie in 60 of the 68 new.
+WORD 5 IS LESS THAN IT SOUNDS (the core session's reading of the same table): of the 184 sq ft that is no ceiling some 100 lie in reach of the wall's own cell, a square and the walks' own place error, where no look can settle it.
+NEXT, 6.101: ceilings of two walks that agree in height, and ceilings asked of all looks; for the walls a print only.
