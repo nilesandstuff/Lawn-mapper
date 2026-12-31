@@ -11155,3 +11155,6 @@ WHAT IS LOST: detail in the large pictures. A replay of such a capture handed th
 whether ARCore's labels read the large one is not known.
 COST PER NEW WALK: none; only captures need it (some minutes of a free runner each, once, and 1 to 2 GB kept).
 ONLY A PHONE CAN PROVE that it plays.
+MADE (S13 runs 52918165771, 52918182895): the capture of 2026-12-18 5,405 to 1,730 MB, that of 2026-12-21 6,505 to 2,077; every picture of the large stream kept
+(35,870 and 43,022), each at its own moment (0.88 to 0.98 like the original's own picture, 0.33 to 0.52 like the one five later). The list on the page was driven with a
+stand-in phone holding the big copy: it offers the change, takes the old file off, downloads, and then offers the replay with everything on.

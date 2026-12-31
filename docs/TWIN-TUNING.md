@@ -5220,3 +5220,22 @@ The twin has few of this lot's roofs, so "empty" may be a roof its video never m
 #### (10) SPECULATION, SO IT CAN BE CHECKED AFTER
 ceil-agree lets go of less than the 61 in 75 makes one think, for part of it is the slope. ceil-asked takes most of the 60 sq ft the looks went through and a third of what lies under the lidar's roof. The false solid falls from 1.33 a foot to about 1.0. The print: one chance in three that it says GO; BETWEEN or STOP is likelier, for too few squares.
 Cost per new walk: some 15 s of one core for seven walks' worth of pictures (made up); on a real map not timed (the log tells it). No picture, no model, no card; the phone could do it.
+
+#### (11) WHAT CAME OF IT (all seven runs read, 2026-12-31; run 8 not made: nothing earned the lock box)
+HARD (spt 52918256418, mkc 52918256184, spa 52925684109, sps 52925894720, spb 52926036059, s7c 52925684270, mkf 52925683799):
+| | ceil-agree | ceil-asked | both |
+|---|---|---|---|
+| R1, second lot | NOT TOLD: 4 squares told of 40 (4 of 4 gone through) | NOT TOLD: 15 squares of 40 (75 of 75 askings gone through) | NOT TOLD |
+| R1, first lot | nothing to ask | NOT TOLD: 1 square | |
+| R2 | NOT TOLD (empty 11, built 0) | NOT TOLD (7, 0) | NOT TOLD (18, 0) |
+| R4, squares | **FAILS**: 4 of the 11 with something built up there lost, 3 at most | holds: 0 lost | **FAILS**: 4 |
+| R4, the fused model's cells emptied | holds: 51 right, 8 false | **FAILS**: 15 right, 7 false (4 to 1 asked) | holds: 63, 8 |
+| R5 | holds: 28 and 16 sq ft less | FAILS: 6 less, 4 more | holds: 34 and 21 |
+| false solid a foot of wall, 1.33 before | 1.12 | 1.32 | 1.07 |
+NEITHER GOES LIVE, by the rules as written. No number was moved. Both are kept, off (SMALL-GAINS W43, W44).
+- The print of walls drawn too thick says STOP: nothing at all would go. Closed.
+- MOST CEILINGS WERE LOOKED UP AT BY NOBODY near enough: 4,164 of the 4,805 sq ft the planes cover. So the looks can neither take nor keep them; more walks of the same kind will not change that, a walk that looks UP at the eaves from within 16 ft would.
+- THE HEIGHTS DO PART, by the planes' own levels, slope taken out: 101 of 379 sq ft within a foot; 107 part by 1 to 2, 112 by 2 to 3, 59 by over 3. So (10)'s guess, that much of the 61 of 75 was slope, was WRONG.
+- 63 sq ft came NEW in each of the three maps: the walks' own walls that a ceiling had hidden (`walks' own walls added` 288 to 504 sq ft), let out by the mend of (2)'s last lines. At the 20 walls 8.9 of it, 8.2 where the twin has empty air. So that mend ADDS, some of it false, and it is why ceil-asked gains nothing at the walls. The mend is not to be taken for free.
+- Of the lawn's light, 0.5% moves nearer the twin's, 0.0% farther (ceil-agree).
+THE BETTER QUESTION. Whether the ceiling is there was asked; not what is made of it. The map's own code already tells them apart: SOLID 9,551 sq ft, A ROOF OVER OPEN AIR 751 (371 of it ceilings). Then structures.json hands both on as ONE kind, solid to the ground. A real eave 7 ft up handed on as a wall is wrong as well, and the phantom does its harm by the block under it. With the ceilings out of the solid the false solid is 0.90 a foot (spt), better than either word. That is 6.102.
