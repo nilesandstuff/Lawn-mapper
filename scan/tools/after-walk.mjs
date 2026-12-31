@@ -35,14 +35,19 @@ const jsonOrStop = async (key) => { const b = await readObject(BUCKET, key); ret
 async function plan(outFile = 'after-plan.txt') {
   const token = process.env.CLOUDFLARE_API_TOKEN, base = `${API}/accounts/${await account(token)}/r2/buckets/${BUCKET}`;
   const now = Date.now(), lo = Math.max(FROM_MS, now - RECENT_MS);
-  const newest = new Map();
+  const newest = new Map(), kept = new Map();
   for (const p of prefixesOf(lo, now)) for (const o of await list(base, token, `twins/${p}`)) {
     const m = /^twins\/(\d{13})\//.exec(o.key); if (!m || Number(m[1]) < lo) continue;
     const t = new Date(o.last_modified || o.uploaded || 0).getTime();
-    newest.set(m[1], Math.max(newest.get(m[1]) || 0, t));
+    newest.set(m[1], Math.max(newest.get(m[1]) || 0, t)); kept.set(m[1], (kept.get(m[1]) || 0) + 1);
   }
   const walks = [];
-  for (const [id, t] of newest) { const meta = await json(`twins/${id}/meta.json`); walks.push({ id, map: meta?.map || null, replayOf: meta?.replayOf || null, settled: settledOf(now, t, await json(`twins/${id}/live.json`)) }); }
+  for (const [id, t] of newest) {
+    const meta = await json(`twins/${id}/meta.json`), live = await json(`twins/${id}/live.json`), settled = settledOf(now, t, live);
+    walks.push({ id, map: meta?.map || null, replayOf: meta?.replayOf || null, settled });
+    // why a walk is not taken yet, so a phone that stopped sending can be told from one still at it
+    if (!settled) console.log(`  walk ${id} is not taken yet: ${kept.get(id)} files kept, the last ${Math.round((now - t) / 60000)} minutes ago; it has ${live?.ended === true ? '' : 'NOT '}said it ended.`);
+  }
   const markers = new Map();
   for (const map of new Set(walks.map((w) => w.map).filter(Boolean))) markers.set(map, await jsonOrStop(`auto/${map}.json`));
   const due = planOf(walks, markers, { repool: process.env.REPOOL === '1' });
