@@ -5240,7 +5240,7 @@ NEITHER GOES LIVE, by the rules as written. No number was moved. Both are kept, 
 - Of the lawn's light, 0.5% moves nearer the twin's, 0.0% farther (ceil-agree).
 THE BETTER QUESTION. Whether the ceiling is there was asked; not what is made of it. The map's own code already tells them apart: SOLID 9,551 sq ft, A ROOF OVER OPEN AIR 751 (371 of it ceilings). Then structures.json hands both on as ONE kind, solid to the ground. A real eave 7 ft up handed on as a wall is wrong as well, and the phantom does its harm by the block under it. With the ceilings out of the solid the false solid is 0.90 a foot (spt), better than either word. That is 6.102.
 
-### 6.102 The roof over open air handed on as one (2026-12-31: designed, attacked and built, everything OFF; no run made yet)
+### 6.102 The roof over open air handed on as one (2026-12-31: designed, attacked and built, everything OFF; read the same day: too few to say, (12))
 
 #### (1) THE QUESTION, AND WHAT IS KNOWN
 surfaces.py tells a roof over open air (kind 7 of its own map) from a wall. structures.json does not: a ceiling the walks saw from below goes out as kind 4, and fuse.js stands kind 4 from the ground up. So a roof's edge 7 ft up is a wall, and a ceiling that is not there does its harm by the block under it.
@@ -5334,3 +5334,99 @@ So it stays OFF, by the table of (7): too few, and nothing is said of it. What w
 WHY SO FEW: of the 371 sq ft of ceilings 166 pass the guard with a height, and 103 of those stand nowhere today for want of a top, so only 63 change anything.
 THE GUARD'S GREATEST PART IS DECKS, WHICH NOBODY HAD COUNTED: **117 of the 371 sq ft have a deck's BOARDS under the ceiling**, seen by the walks. The map drops the deck there (`deck & ~roofed`) and hands on a solid block from the ground to over the ceiling. Whether the ceiling is real or not, that is wrong: a deck was seen. (38 sq ft have walls under them, rightly a block; 18 other things.) That is 6.104.
 (11)'s guess was right in its main part: too little left, NOT TOLD.
+
+### 6.103 The strays away from walls: a count, and what nobody else saw drawn quietly (written 2026-12-31, BEFORE ANY RUN; two prints built, everything OFF, no map and no page changed; scan/tools/tune_dots.py --hang, scan/tools/asked.py judge_far)
+
+#### (1) THE QUESTION, AND WHAT IS KNOWN
+The owner, 2026-12-25, of the 3D view: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points." docs/SMALL-GAINS.md had one thing about it never counted: how many points hang in open air where nothing stands, and whether the share of the other looks that agree (6.71) finds them.
+HARD, before the build, by the code and the logs:
+- A dot the others do not bear out (a share under half) is already drawn at a third of the size and 28% of its colour (together-view.js). Taking such dots out would change almost nothing the eye sees.
+- A dot NOBODY else looked at is drawn at 1.9 of 3 in size and 62% of its colour. They are 38 in 100 of the ground, 40 of built, 54 of low plants, 89 of trees (the bench's map nm1u). No asking can call them strays.
+So this is a COUNT first. No weight for the map is designed here, and nothing is taken out by any outcome.
+
+#### (2) THE COUNT (bench task `dots`, word hang=yes; second lot only, for the twin judges)
+A dot HANGS where every 4 in box within the ball about it was seen EMPTY by the twin's air, and no sure matched photo point of either capture stands in that ball. (Matched points, not depth: they show the thin things the twin's depth misses.) Heights are set by the middle of the ground in the dot's 12 ft tile, or by the file's own zero where that has under 50 dots.
+- HIGH: 2.5 ft up or more, a ball of 2 ft. LOW: 1.25 to 2.5 ft, a ball of 1 ft. The file keeps heights in tenths of a metre, so these lines lie within 2 in.
+- Left out: the lock box (fold 3), with every dot whose ball reaches into it; dots laid along a photo's line (`used` 4), which have no depth of their own.
+- FALSE CALLS: of the dots that 90% or more of the others bear out and 10 pictures or more saw, how many are called hanging, of those the twin can judge. A walk over 2% by itself (300 such dots or more) is left out of the rest and named by its number in the file; the walks left out may hold a third of such dots at most.
+- TOLD: the same dots put 5 ft up and 5 ft to four sides: how many are called hanging then.
+- THE READER: every box of the ball seen empty. Only if TOLD is under 30% so (HIGH), nine boxes in ten seen empty and nothing standing in any; false calls, walks left out and TOLD are then all taken again by it. Which one is used hangs on TOLD alone, never on what is found.
+- ONE PLACE: H1, H2, M, Q3 and L are asked twice, the second time without the one 26 ft square that holds most of what speaks for them. A car moved, a hedge cut or one pane of glass is no word.
+- LOOKED THROUGH THOUGH REAL: a share under 10%, over 2 ft from every clean wall, deck and square of ground, over 3 ft from every clean trunk (nothing is asked of trunks), yet within 4 in of something the twin saw stand.
+- THE MAP'S PART, 1.25 to 8 ft up, divided by TOLD: 1 ft squares with 3 or more built dots, and 1 ft cubes with 3 or more plant dots, every one of them hanging, AND half of them or more with a share under 10%: a weight made of the share can change no other. (Told beside it: how many hang whole.)
+
+| | rule, fixed now | asked of at least |
+|---|---|---|
+| H0 valid | HIGH: FALSE CALLS 2% at most and a third of such dots at most in walks left out, else VOID; TOLD 30% or more, else NOT TOLD | 5,000 judged dots |
+| H1 MANY / FEW | built, low plants and the rest, HIGH: 3 in 100 or more hang, less the false calls and divided by TOLD, and twice what the false calls alone would give. MANY only with its fullest 26 ft square: ONE PLACE | 20,000 judged |
+| H2 the asking finds them | of the hanging ones that were asked, half or more have a share under 10%, with and without the fullest square | 2,000; 1,000 without |
+| H3 thin things | LOOKED THROUGH THOUGH REAL is 10% at most of itself and the hanging ones under 10% together | 1,000 |
+| M the map | 100 squares, or 300 cubes, without the fullest 26 ft square | H0 holds |
+LOW enters no rule but M, and M only where LOW passes H0's own numbers.
+
+#### (3) THE SAME WITH NO TWIN, ON BOTH LOTS (study word `asked-far`, OFF; it prints, lines ASKED-FAR, and changes no file)
+Each walk is left out in turn and its looks from under 13 ft are asked of EVERY point of the others: is something THERE, is it CLEAR (nothing stands within 2 ft of it), or NEITHER. By kind and by the share the rest gave it; what the rest's votes under 10% were (seen past, or stopped short of); each walk's size on the map, for a point's height is asked about in the walk's own metres and the cameras are in the map's: a walk over 1% off is named.
+RULE L, each lot: of built, low-plant and other points with a share under 10% that are there or clear, 80% or more are clear, with and without the fullest 26 ft square; 1,000 a lot at least, 500 without; and in two thirds of the judging walks with 200 or more, of which there must be two. Glass, wires and moved things pass for strays here, so L can only allow a design, never a taking out.
+
+#### (4) THE ONE THING THAT MIGHT CHANGE THE VIEW: QUIET (NOT BUILT; both prints work it out)
+A QUIET dot: the map's own ground or built, nobody else looked at it, and 3 or more dots of its own sort that half or more bear out stand within 2 ft. It would be drawn as a weak dot is today: small and faint, never gone. A dot with none borne out near it stays as it is, so a lot with one walk changes little. Trees, low plants and the rest are not touched.
+"Bold" is a share of half or more, or nobody else looked and not quiet; today's bold is a share of half or more, or nobody.
+| | rule, fixed now | asked of at least |
+|---|---|---|
+| Q1 | off the twin (6.71's way): walls at 80 in 100 15% nearer than today's bold, ground 10%; neither farther at 50 or 95; the walls, and the 12 ft tiles, drawn anew 400 times: the bad end of the 90% range still nearer | 5,000 dots, 10 walls, 30 tiles |
+| Q2 | of the twin's square feet with a bold dot of their own sort within 1 ft today, 97% still have one: walls and ground each | 200 each |
+| Q3 | quiet dots within 4 in of anything the twin saw stand: 15 points in 100 fewer than dots with a share of half or more: ground and built each, with and without the 26 ft square with most quiet ones in empty air | 5,000 each |
+| Q4 | the FIRST lot, by the walk left out: quiet points there 10 points in 100 fewer than those with half or more: ground and built each; and in two thirds of the judging walks with 300, two at least | 2,000 each |
+Under the least is NOT TOLD, which is not a pass. A dot nobody else looked at may still have been seen well, by one pass from near. So Q3 tells, in no rule, how the quiet ones that 10 pictures or more saw fare; if they stand less than 15 points in 100 behind the borne-out ones, those are left bold in what is built. Only when Q1 to Q4 HOLD is the word `quiet-near` built: write_cloud, after one dot a cube is kept, writes 254 in place of 255 for such dots (today's page reads it as 255), and the page gets one line.
+
+#### (5) WHERE THE DESIGN WAS WRONG AGAINST THE CODE, AND WHAT WAS DONE
+- CLEAR as designed asked every cell about the point's pixel to lie 2 ft BEYOND it. In a drawn yard that called 30% of strays 2.6 to 5 ft over a lawn clear: the lawn under them, seen at a slant, is less than 2 ft farther on. Now each of 150 lines through the 2 ft ball is asked by itself: none may END in the ball, and half or more must go right through; a line that stops before the ball did not see it. 96%, and still none of a fence, a railing, a wall or what stands 6 in before one. That is the count's own meaning of hanging. THE PRICE: a twig the depth never caught is called clear too (81%, against none before). L was never to take anything out; this is one reason more.
+- `aside(whole=False)` does not give the full answer's "something stands near": it stops at the first box nobody could tell. Its "hangs" is right. The count has a reader of its own, whose "hangs" is the same (tried); "stands" is said wherever something does.
+- The map's own built dots are `used` 2; 3 is what the map LEFT OUT (a loosely placed walk's). M asks 2 alone; 2 and 3 together are told beside it.
+- tune-make.sh lets through only the lines it knows; ASKED-FAR was added.
+- Not said by the design, set now: H1 to H3 are asked of built, low plants and the rest together (a tree's twigs are missed by the twin's own depth); FALSE CALLS are shares of what the twin can judge, not of all.
+- (3) works from every point, not from 240,000 drawn by lot: QUIET needs the neighbours, and a sample has too few.
+MENDED AT THE SECOND READING (the same day, still before any run):
+- H0's false calls could not fail: every walk over 2% was taken out first, and what was left was then asked to be under 2%. So the walks taken out may hold a third at most.
+- TOLD under 30% was called VOID. It is the twin's air that is silent there, not the count that is wrong: NOT TOLD. It may well come to that: with the first clean twin's air, tree points put 15 ft wrong on purpose were called wrong 0 to 3% of the time by this very reader (6.14). Hence the second reader.
+- H1 was not made up for TOLD, so a twin that finds one stray in three would have said FEW; and with 2 in 100 called falsely, 3 in 100 found would have been MANY.
+- M counted squares that hang but that nobody else had looked at: no weight made of the share could change one.
+- No word was safe from one thing in one place; L and Q4 could pass on the word of one walk.
+
+#### (6) WHAT IS FRESH
+Spent: fold 3 for plants and light; its one opening is 6.102's and is not touched. Q1 on walls is half foretold: 6.71 had what nobody else looked at 12.1 / 23.1 / 34.3 in off, against 6.6 / 14.2 / 23.7. So it is also told on the newest walk's dots alone, in no rule. Fresh: H0 to H3, M, L, Q2, Q3, Q4. After these runs, only the next new walk.
+
+#### (7) THE RUNS (free runner, one after another within a task; SEVEN and M as in 6.99 (10))
+| # | task | run | words | walks | pack | needs |
+|---|---|---|---|---|---|---|
+| 1 | dots | dh1 | made=nm1u clean=c2 tie=tlm hang=yes | SEVEN | M | the commit |
+| 2 | make | mkh | graph=lm1 nm1h:mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops+asked-far | SEVEN | M | 1 READ, and its last line says GOES |
+| 3 | make | mkg | graph=ly5 u11h:mend=yes,sky=2:15:30,study=default+asked-share+tops+asked-far | (empty) | 1796420902873 | 2 (same task) |
+GOES (the print's last line): H1 MANY and H2 HOLDS with H0 held; or Q1 to Q3 HOLD with H0 not VOID. No Modal. Before 2 is read: its map is nm1u's but for the time of making, IF nothing surfaces.py reads has changed since nm1u was made.
+
+#### (8) WHAT EACH OUTCOME LEADS TO
+| outcome | then |
+|---|---|
+| H0 VOID or NOT TOLD | nothing is said of strays; the SMALL-GAINS row says why |
+| any other word NOT TOLD | it is neither yes nor no: what hangs on it is not done, and the SMALL-GAINS row says which and what was too little |
+| FEW, or ONE PLACE | "strays away from walls: counted, few" (or "one place"); G2 leaves "Worth trying first" |
+| MANY, H2 fails | the strays are what nobody else saw: no weight finds them; the remedy is another walk past them |
+| M REACHED, and H2, H3 and L on both lots HOLD | a weight for the map is DESIGNED, in a section of its own: a cell looked through counts less; one walk's dots that 10 pictures or more saw count whole. Not before |
+| M NOT REACHED | no weight for the map, until a walk brings a new count |
+| H3 fails | a share under 10% may never take anything out: it holds real thin things |
+| Q1 to Q4 hold | `quiet-near` is built, `dots` on a map made with it must say the same, then the owner looks |
+| any Q fails or is NOT TOLD | not built; a SMALL-GAINS row the same day |
+
+#### (9) WHAT WAS CHECKED (drawn yards: they prove the code, no number of a lot)
+- OFF: surfaces.py's four files and its log are the last commit's to the byte (but the time of making, written in one of them), with a lidar, without, and with two walks and no lidar, on Python 3.11 and 3.12. ON: the same files, only ASKED-FAR lines more. The usual print of `dots`: the same bytes from the old tool and the new.
+- `asked-far`: strays 2.6 to 5 ft over a lawn clear 95 to 97%; a fence, a railing of 1.5 in bars, a house front, what stands 6 in before it and the lawn: none; the same with a walk 8 in aside and with two walks alone. What one walk alone saw is not judged. The quarter-inch twig: clear, as said in (5).
+- hang=yes: strays hang; 6 in before a wall, a post and a wire known by matched points alone never do; a wire the others looked through makes H3 FAIL, and without it H3 holds; a walk 1 ft aside keeps to 2% HIGH and not LOW, and LOW is then not counted; a walk 4 ft aside is named; all of them 4 ft aside, VOID; too few dots, NOT TOLD; every stray in one 26 ft square, ONE PLACE and M not reached; strays nobody else looked at, M not reached; one box in 30 that nobody could tell, the first reader finds nothing and the second does, and calls no post, wire or wall; one lone dot at a wall's unseen end is not quiet. 3.4 million dots take a quarter of a minute (on a small grid of air).
+Self-tests: `tune_dots.py --selftest`, `asked_far_yard.py rules` (ten seconds), `asked_far_yard.py` (all of it; BESIDE=<another commit's scan/tools> sets it beside that one).
+
+#### (10) LIMITS
+(a) QUIET may take at most about a fifth off what the built dots cover on the screen (a sum on paper, not measured), and leaves trees and low plants as they are. A wall of the best dots is still 14 in off at 80 in 100: walks out of step, which no drawing mends. (b) A dot nobody else saw that lies over 2 ft from any borne out stays bold, so the far tail may stand out MORE: Q1's "not farther at 95" asks it, and a drawn yard with such a tail failed it. (c) The twin cannot tell a box behind a wall's face or under the ground, so Q3 sees the faults on one side alone. (d) L sees nothing of points that no walk but one looked at. (e) The count covers three quarters of the lot (the lock box is closed) and is not scaled up for it. (f) M is of the 3D view's dots, one a 3 in cube, not of the map's own solid squares: it says a weight is worth designing, not how many false squares it would free. (g) A thing that was moved between the video walks and the AR walks (a car, a bin) hangs here though it stood there.
+No lidar is read by any of it. Never asked: whether the owner has looked at the 3D view since `asked-share` went live on 2026-12-25; the words above are from before it.
+COST PER NEW WALK: nothing live. `asked-far` on the bench asks every point once more, in about four times the time of `asked-share`'s own asking, itself 2 to 4 minutes (the four is a made-up yard's, where many near pictures ask a point): 10 to 20 minutes a map (guess). `quiet-near`, if ever: one search for neighbours a map update, perhaps half a minute (guess), no paid part; the phone could do it.
+
+#### (11) SPECULATION, SO IT CAN BE CHECKED AFTER
+FEW, or MANY with H2 failing: most of what hangs is likely what nobody else looked at. H3 may well fail on a lot this full of twigs and wires. Q1 passes on walls and is close on ground; Q2 passes. If every Q fails, the points themselves are near their limit, and "a clear shape" asks for another picture: surfaces drawn from the borne-out dots, with the dots as an extra.

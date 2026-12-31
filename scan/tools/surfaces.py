@@ -317,7 +317,7 @@ STUDY_DEFAULT = "hreg-apply sky-label sky-apply rim-apply far-apply tree-near tr
 # 2026-12-02: "The blue tree points look decent. There's some stray points out of place, but far fewer than the yellow
 # dots were"; 153, 154).
 STUDY = set(os.environ.get("SURF_STUDY", STUDY_DEFAULT).replace(",", " ").split())
-ASK_WORDS = {"asked", "asked-share", "asked-apply"}      # (asked.py)
+ASK_WORDS = {"asked", "asked-share", "asked-apply", "asked-far"}      # (asked.py; asked-far: off, prints only: docs/TWIN-TUNING.md 6.103)
 if "default" in STUDY:      # the word default: the default's words, and whatever is written beside it (S6 with no words means none,
     STUDY = (STUDY - {"default"}) | set(STUDY_DEFAULT.split())   # which once published an unfiltered file, 2026-12-02 1:50 pm)
 # ANY OF THEM TURNED BACK (2026-12-25, docs/LIDAR-GATES.md): TUNE_OLD holds the word without its hyphens and its number ("solidseen" for solid-seen, "treeagree"
@@ -1234,6 +1234,13 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             real_ = np.flatnonzero(U_ != 4); looks_ = [w.get("ask") or [] for w in walks]; gk_ = np.where(K_ == 6, 2, np.where(K_ == 2, 3, np.where(U_ == 1, 0, np.where(U_ >= 2, 1, 4))))      # (4: put on the lidar along a photo's line, no depth of its own)
             if "asked" in STUDY:
                 ASK.judge(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], STUDY_SAID.append)
+            if "asked-far" in STUDY:      # each walk left out in turn: is something there, or is it clear for 2 ft round? (6.103: a print; the heights asked about are the walk's own metres, the cameras' are its size's)
+                t_far = time.time(); say_far = lambda v_: STUDY_SAID.append("ASKED-FAR " + v_.strip())  # noqa: E731      (tune-make.sh lets through the lines that say so)
+                try:
+                    ASK.judge_far(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], say_far)
+                except Exception as e_:      # (a print that fails takes nothing of the map with it)
+                    say_far(f"not done ({type(e_).__name__}: {str(e_)[:160]}).")
+                say_far("EACH WALK'S SIZE on the map: " + ", ".join(f"{q + 1}: {w.get('asc', 1.0):.3f}{' OVER 1% OFF' if abs(w.get('asc', 1.0) - 1) > .01 else ''}" for q, w in enumerate(walks)) + f". {time.time() - t_far:.0f} s.")
             if {"asked-share", "asked-apply"} & STUDY:      # (asked-share: how well each is borne out, and nothing moved)
                 R_ = ASK.ask(P_[real_], C_[real_], Q_[real_], S_[real_], looks_); sh_a = ASK.share(R_); mv_ = np.where((np.nan_to_num(sh_a) >= .5)[:, None], ASK.settled(R_), 0.) if "asked-apply" in STUDY else np.zeros((len(real_), 3))
                 SHARE_ = np.full(len(E_), np.nan); SHARE_[real_] = sh_a; E_[real_] += mv_[:, 0]; N_[real_] += mv_[:, 1]; H_[real_] += mv_[:, 2]; fr_ = np.linalg.norm(mv_, axis=1)[np.linalg.norm(mv_, axis=1) > 0]
@@ -2510,7 +2517,7 @@ def load_walk(d):
                 CLOUD_MAP[-1]["ask"] = ak_; CLOUD_MAP[-1]["spell"] = {a_[0]: int(a_[1] / un_ // ASK.SPELL_S) for a_ in ASK_PICS}
                 if CEIL_WORDS & STUDY:
                     CLOUD_MAP[-1]["names"] = [a_[7] for a_ in ASK_PICS]
-            if (CEIL_WORDS | {"roof-open"}) & STUDY:
+            if (CEIL_WORDS | {"roof-open", "asked-far"}) & STUDY:
                 CLOUD_MAP[-1]["asc"] = float(np.hypot(cth, sth))      # (the walk's own size: its heights are m of its own until this)
             if LOOK_WORDS & STUDY and left_:
                 CLOUD_MAP[-1]["out"] = worst         # (m: how far out of place it may be; sight_lines hears it only so far inside what is asked)

@@ -15,6 +15,7 @@ together. No average of a cube, no plane fitted, no lidar, no twin. A point nobo
 
   ask(P, C, walk, spell, looks)     P points on the map (east, north, up; m), C each one's own camera, looks a list a walk of its pictures (look())
   judge(...)                        the same with a walk left out as the judge: is a point with a high share there for a walk that was never asked?
+  judge_far(...)                    of every point, by a walk left out: is something there, or is it CLEAR for 2 ft round? (word asked-far, off; docs/TWIN-TUNING.md 6.103; tried in asked_far_yard.py)
   python -I scan/tools/asked.py --selftest
 """
 import sys
@@ -27,6 +28,9 @@ SIDE = .87                      # "short" counts only from within 30 degrees of 
 WIDE = .30                      # m: a surface this near, along its facing, may move the point
 NEAR = 4.0                      # m: the judge is asked no farther than this
 TILE, SPELL_S = 2.0, 10.0
+RING = .6096                    # m, 2 ft: CLEAR is said of a point with nothing this near on any side
+_k = np.arange(150) + .5; DISC = np.stack([np.sqrt(_k / 150) * np.cos(_k * 2.399963), np.sqrt(_k / 150) * np.sin(_k * 2.399963)], 1)      # 150 places spread evenly over a disc: 3.5 in apart on one 2 ft in radius
+CUBE = .0762                    # m, 3 in: the 3D view keeps one dot of such a cube (surfaces.py CLOUD_VOX_M)
 IN = 39.37
 
 
@@ -58,13 +62,28 @@ def _tiles(P):
     return o, a, np.r_[a[1:], len(s)], (k[o[a]] + .5) * TILE
 
 
-def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None):
-    """-> dict(yes, through, short, spells, move (n,3), sure): votes on each point, its own spell's left out. by: a row a walk of each, and the judge's own (near)."""
+def _clear(k, p, d):
+    """Which points a picture sees CLEAR all round: of the lines through the 2 ft ball about the point, none ends inside it, and half or more go right through. (One that ends before the ball, leaves the picture or is not known did not see that side.)
+    p the points from the camera on the map, d their distances. A thing before the ball or behind it speaks neither way; one inside it speaks against, however thin, where one line in 150 ends on it"""
+    out, V, M, r = np.zeros(len(d), bool), k["V"][:3, :3], k["M"], k["r"]; q = np.flatnonzero((d <= NEAR) & (d > 1.2 * RING))
+    for i in np.array_split(q, max(1, len(q) // 4000)):
+        if not len(i):
+            continue
+        u = p[i] / d[i, None]; a = np.cross(u, np.where(np.abs(u[:, 2:]) < .9, [[0, 0, 1.]], [[1., 0, 0]])); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(u, a)
+        s = p[i][:, None] + RING * (DISC[None, :, :1] * a[:, None] + DISC[None, :, 1:] * b[:, None]); z = s @ V; w = z @ M[:3, :3].T + M[:3, 3]; w3 = z @ M[3, :3] + M[3, 3]; ok = w3 > 1e-6; f = np.where(ok, w3, 1.); x, y = w[..., 0] / f, w[..., 1] / f; ok &= (np.abs(x) < 1) & (np.abs(y) < 1)
+        m = np.where(ok, r[np.clip(((1 - y) / 2 * k["ny"]).astype(np.int64), 0, k["ny"] - 1), np.clip(((x + 1) / 2 * k["nx"]).astype(np.int64), 0, k["nx"] - 1)], 0.)
+        l = np.sqrt(d[i, None] ** 2 + (RING ** 2 * (DISC ** 2).sum(1))[None]); mid = d[i, None] ** 2 / l; h = np.sqrt(np.maximum(RING ** 2 - d[i, None] ** 2 + mid ** 2, 0))      # (how far along each line the ball's middle is, and half of what of the line lies in it)
+        out[i] = ~((m >= mid - h) & (m <= mid + h) & (m > 0)).any(1) & ((m > mid + h).mean(1) >= .5)
+    return out
+
+
+def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None, clear=False):
+    """-> dict(yes, through, short, spells, move (n,3), sure): votes on each point, its own spell's left out. by: a row a walk of each, and the judge's own (near). clear, with by: the judge's own that see clear past (nclear), of the other walks' points alone."""
     P, C = np.asarray(P, np.float64), np.asarray(C, np.float64); n, W = len(P), len(looks) if by else 1
     own = P - C; own /= np.maximum(np.linalg.norm(own, axis=1, keepdims=True), 1e-6)
     R = {k: np.zeros((W, n), np.float32) for k in ("yes", "through", "short", "spells", "sure")}; R["move"] = np.zeros((W, n, 3), np.float32)
     if by:
-        R |= {k: np.zeros((W, n), np.float32) for k in ("nyes", "nno", "nw")} | {"nmove": np.zeros((W, n, 3), np.float32)}
+        R |= {k: np.zeros((W, n), np.float32) for k in ("nyes", "nno", "nw") + ("nclear",) * bool(clear)} | {"nmove": np.zeros((W, n, 3), np.float32)}
     o, a, b, mid = _tiles(P); at = np.zeros(n, np.int64)
     for q, pics in enumerate(looks):
         row = q if by else 0; of = {}
@@ -95,9 +114,11 @@ def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None):
                         m = rp[cy + dy, cx + dx]; has = m > 0; known += has; e = m - d; yes |= has & (np.abs(e) <= tol); over += has & (e > tol); under += has & (e < -tol)
                 has = (known >= 5) & (r[cy, cx] > 0) | yes; same = (p * own[i]).sum(1) > SIDE * d
                 thr, sho = has & ~yes & (over == known), has & ~yes & (under == known) & same
+                if clear:
+                    clr = np.zeros(len(i)); t = np.flatnonzero(thr & (walk[i] != q)); clr[t] = _clear(k, p[t], d[t])      # (a walk is no judge of its own points)
                 F, S = _faces(k); f = F[cy, cx]; e = S[cy, cx] - d; u = p / d[:, None]; off = e * (u * f).sum(1); ok = np.isfinite(off) & (np.abs(off) <= WIDE) & (np.abs(e) < 2 * WIDE)
                 wt = np.minimum(1., (.08 / (.02 + .02 * d)) ** 2); wm = np.where(ok, wt * np.abs((u * np.nan_to_num(f)).sum(1)), 0)
-                idx.append(i); val.append(np.c_[wt * yes, wt * thr, wt * sho, wm, np.where(ok[:, None], np.nan_to_num(f) * np.nan_to_num(off)[:, None], 0) * wm[:, None], d <= NEAR].astype(np.float32))
+                idx.append(i); val.append(np.c_[wt * yes, wt * thr, wt * sho, wm, np.where(ok[:, None], np.nan_to_num(f) * np.nan_to_num(off)[:, None], 0) * wm[:, None], d <= NEAR, *((wt * clr,) if clear else ())].astype(np.float32))
             if not idx:
                 continue
             i, v = np.concatenate(idx), np.concatenate(val); u = np.unique(i); at[u] = np.arange(len(u)); j = at[i]; add = lambda x: np.bincount(j, x, len(u))      # noqa: E731
@@ -107,6 +128,8 @@ def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None):
             if by:
                 nr = v[:, 7] > 0; y, t = (np.bincount(j, v[:, z] * nr, len(u)) for z in (0, 1)); wn = np.bincount(j, v[:, 3] * nr, len(u)); R["nyes"][row, u] += y; R["nno"][row, u] += t; R["nw"][row, u] += wn
                 R["nmove"][row, u] += np.stack([np.bincount(j, v[:, 4 + z] * nr, len(u)) for z in range(3)], 1)
+                if clear:
+                    R["nclear"][row, u] += np.bincount(j, v[:, 8] * nr, len(u))
         if say:
             say(f"  asked walk {q + 1} of {len(looks)}: {len(pics):,} pictures")
     return R if by else {k: v[0] for k, v in R.items()}
@@ -149,6 +172,65 @@ def judge(P, C, walk, spell, looks, kind, names, say, most=240000):
         a, b = (np.percentile(x[m], (50, 80, 95)) * IN for x in (D0, D1)); out[nm + " moved"] = (a, b)
         say(f"  {nm}, how far from the left-out walk's own surface (half or more agree; {m.sum():,}), 50 / 80 / 95% in: as it is {a[0]:.1f} / {a[1]:.1f} / {a[2]:.1f}, moved {b[0]:.1f} / {b[1]:.1f} / {b[2]:.1f}.")
     return out
+
+
+# ---- EVERY POINT, BY A WALK LEFT OUT: THERE, CLEAR, OR NEITHER (word asked-far, off; docs/TWIN-TUNING.md 6.103; every number of its rules is fixed there) ----
+LOOSE_KINDS = (1, 3, 4)          # built, low plants, the rest: what rule L asks (a tree's twigs are looked through)
+
+
+def tell_far(P, walk, kind, W, SH, CO, votes, names, say):
+    """What judge_far says of its two tables: SH[q] each point's share by the walks other than q (0 to 200, 255 nobody), CO[q] what q made of it (1 there, 2 clear, 3 neither, 0 it did not look). -> the words and their numbers"""
+    from scipy.spatial import cKDTree
+    out = {}; pc = lambda a, b: f"{100 * a / b:.0f}%" if b else "none"  # noqa: E731
+    bins = [("under 10%", 0, 20), ("10-25%", 20, 50), ("25-50%", 50, 100), ("50-75%", 100, 150), ("over 75%", 150, 201), ("nobody else looked", 255, 256)]
+    T = np.zeros((W, len(names), len(bins), 4), np.int64)
+    for q in range(W):
+        for b, (_, lo, hi) in enumerate(bins):
+            k = (SH[q] >= lo) & (SH[q] < hi); T[q, :, b] = np.bincount(kind[k] * 4 + CO[q][k], minlength=4 * len(names)).reshape(-1, 4)
+    A = T.sum(0); out["table"] = A
+    say(f"EVERY POINT ASKED OF A WALK LEFT OUT ({len(P):,} points, {int(A[:, :, 1:].sum()):,} times a left-out walk looked at one from under 13 ft): is something there / is it CLEAR, nothing standing within 2 ft of it / neither")
+    for z, nm in enumerate(names):
+        if A[z, :, 1:].sum() >= 200:
+            say(f"  {nm}, by the share of the others that agree: " + "; ".join(f"{b} " + " / ".join(pc(A[z, i, c], A[z, i, 1:].sum()) for c in (1, 2, 3)) + f" of {int(A[z, i, 1:].sum()):,}" for i, (b, _, _) in enumerate(bins) if A[z, i, 1:].any()) + ".")
+    say("  WHAT THE OTHERS SAID of points with a share under 10%, of all their votes (there / seen past / stops short of it from the same side): " + "; ".join(f"{nm} " + " / ".join(pc(v, votes[z].sum()) for v in votes[z]) for z, nm in enumerate(names) if votes[z].sum() > 0) + ".")
+    # rule L
+    L = T[:, list(LOOSE_KINDS), 0].sum(1); n = L[:, 1] + L[:, 2]; far = L[:, 2] / np.maximum(n, 1); asked = n >= 200; N = int(n.sum()); share_ = L[:, 2].sum() / max(1, N)
+    place = np.unique(np.floor(P[:, :2] / 8) @ [1e5, 1.], return_inverse=True)[1].ravel(); by_place = np.zeros((int(place.max(initial=0)) + 1, 2), np.int64)      # (26 ft squares: no word may hang on one thing, a car moved or a pane of glass)
+    for q in range(W):
+        k = (SH[q] < 20) & np.isin(kind, LOOSE_KINDS)
+        for z in (1, 2):
+            by_place[:, z - 1] += np.bincount(place[k & (CO[q] == z)], minlength=len(by_place))
+    rest_ = by_place.sum(0) - by_place[by_place[:, 1].argmax()]; share1 = float(rest_[1] / max(1, rest_.sum())); ok = share_ >= .8 and share1 >= .8 and 3 * int((far[asked] >= .8).sum()) >= 2 * int(asked.sum()); out["L"] = "NOT TOLD" if N < 1000 or rest_.sum() < 500 or asked.sum() < 2 else "HOLDS" if ok else "FAILS"; out["L_share"] = float(share_)
+    say(f"  RULE L: of built, low-plant and other points with a share under 10% that are there or clear for the left-out walk, {100 * share_:.0f}% are clear ({N:,}), {100 * share1:.0f}% of {int(rest_.sum()):,} without the one 26 ft square with the most (it asks 80% of 1,000 or more, of 500 without, and in two thirds of the judging walks with 200, two at least); by judging walk: "
+        + ", ".join(f"{q + 1}: {100 * far[q]:.0f}% of {int(n[q]):,}{'' if asked[q] else ' (too few)'}" for q in range(W)) + f". {out['L']}")
+    # rule Q4: quiet as the 3D view would have it (6.103 (4)): one dot a 3 in cube, one borne out kept before any other
+    c = np.floor(P / CUBE).astype(np.int64) + (1 << 20); _, c = np.unique((c[:, 0] << 42) | (c[:, 1] << 21) | c[:, 2], return_inverse=True); c = c.ravel(); m = int(c.max(initial=-1)) + 1; Q = np.zeros((W, 2, 2, 2), np.int64)      # (walk, ground or built, quiet or borne out, there or all)
+    for q in range(W):
+        rest = walk != q; good = rest & (kind < 2) & (SH[q] >= 100) & (SH[q] <= 200); taken = np.zeros(m, bool); taken[c[good]] = True
+        for z in (0, 1):
+            g = np.flatnonzero(good & (kind == z)); g = g[np.unique(c[g], return_index=True)[1]]; look_ = rest & (kind == z) & (CO[q] > 0); i = np.flatnonzero(look_ & (SH[q] == 255) & ~taken[c]); Q[q, z, 1] = (CO[q][look_ & good] == 1).sum(), (look_ & good).sum()
+            if len(g) >= 3 and len(i):
+                i = i[np.isfinite(cKDTree(P[g]).query(P[i], k=3, distance_upper_bound=RING, workers=-1)[0][:, 2])]; Q[q, z, 0] = (CO[q][i] == 1).sum(), len(i)
+    word = []
+    for z in (0, 1):
+        a = Q[:, z].sum(0); s = a[:, 0] / np.maximum(a[:, 1], 1); w = Q[:, z, :, 0] / np.maximum(Q[:, z, :, 1], 1); on = (Q[:, z, 0, 1] >= 300) & (Q[:, z, 1, 1] > 0); less = w[:, 1] - w[:, 0]
+        word.append("NOT TOLD" if a[0, 1] < 2000 or on.sum() < 2 else "HOLDS" if s[1] - s[0] >= .1 and 3 * int((less[on] >= .1).sum()) >= 2 * int(on.sum()) else "FAILS"); out[f"Q4 {names[z]}"] = (float(s[0]), float(s[1]), int(a[0, 1]))
+        say(f"  RULE Q4, {names[z]}: a QUIET point (nobody else looked, 3 borne out of its own sort within 2 ft) is there for the left-out walk {100 * s[0]:.0f}% of {int(a[0, 1]):,}, one with half or more agreeing {100 * s[1]:.0f}% of {int(a[1, 1]):,} (it asks 10 points in 100 fewer of 2,000 or more, and in two thirds of the judging walks with 300, two at least); by judging walk: "
+            + ", ".join(f"{q + 1}: {100 * w[q, 0]:.0f}% to {100 * w[q, 1]:.0f}% ({int(Q[q, z, 0, 1]):,}){'' if on[q] else ' too few'}" for q in range(W)) + f". {word[-1]}")
+    out["Q4"] = "FAILS" if "FAILS" in word else "NOT TOLD" if "NOT TOLD" in word else "HOLDS"; say(f"  WORDS OF THIS LOT: L {out['L']}; Q4 {out['Q4']} (Q4 is a rule on the first lot, told on the other). Glass, wires and moved things pass for strays here: L may allow a design, never a taking out."); return out
+
+
+def judge_far(P, C, walk, spell, looks, kind, names, say, chunk=1000000):
+    """Each walk left out in turn, its looks from under 13 ft asked of EVERY point of the others. kind: 0 ground, 1 built, then names' own. Prints; nothing is moved, dropped or kept"""
+    P, C, walk, spell, kind = np.asarray(P, np.float64), np.asarray(C, np.float64), np.asarray(walk), np.asarray(spell), np.asarray(kind).astype(np.int64); n, W = len(P), len(looks); SH, CO = np.full((W, n), 255, np.uint8), np.zeros((W, n), np.uint8); votes = np.zeros((len(names), 3))
+    for a in range(0, n, chunk):
+        i = slice(a, min(n, a + chunk)); R = ask(P[i], C[i], walk[i], spell[i], looks, by=True, clear=True); tot = {k: R[k].sum(0) for k in ("yes", "through", "short")}
+        for q in range(W):
+            rest = {k: tot[k] - R[k][q] for k in tot}; s = share(rest); y, no = R["nyes"][q], R["nno"][q]; m = (walk[i] != q) & (y + no >= .5)
+            CO[q, i] = np.where(~m, 0, np.where(y > no, 1, np.where(2 * R["nclear"][q] >= y + no, 2, 3))); SH[q, i] = np.where(np.isnan(s), 255, np.round(np.nan_to_num(s) * 200)); k = m & (SH[q, i] < 20)
+            for v, w in enumerate(("yes", "through", "short")):
+                votes[:, v] += np.bincount(kind[i][k], np.maximum(rest[w][k], 0), len(names))
+    return tell_far(P, walk, kind, W, SH, CO, votes, names, say)
 
 
 # ---- made-up yard ----------------------------------------------------------------------------------------------------------------------------------

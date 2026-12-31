@@ -39,6 +39,8 @@
 #                         thick=yes (6.101, with the looks): told besides, whose ceilings are seen through, each asked at its own height, and the print of walls drawn too thick, on the first half of the walls: its word is GO, BETWEEN, STOP or CLOSED. Of a map made with ceil-agree or ceil-asked, beside= the same map without, the pass rules of 6.101 are told by themselves
 #                         (looks=no does for that); lockbox=yes opens the lock box for them, ONCE, after the rest has passed
 #                         Of a map made with roof-open (6.102): beside the total as it was always counted, what is left with the roofs over open air not counted as wall, and whether they all lie on ceilings
+#   tune-measure.sh dots  made=<map>[+<map>..] clean=<run> tie=<run> [hang=yes]    the 3D view's dots against the clean twin (tune_dots.py; docs/TWIN-TUNING.md 6.71). hang=yes instead: how many of them hang in air both captures saw empty, how many of those the other looks speak against, what of the map they make, and whether
+#                         turning down what nobody else saw would show clearer shapes (the rule, frozen: docs/TWIN-TUNING.md 6.103; no number of it is a word)
 #   tune-measure.sh trunks graph=<run> clean=<run> [tie=<run>] [taps=<walk>] [selftest=no]    does the phone's raw depth hold a tree trunk at all? Asked where one is KNOWN to stand (trunk_probe.py; the rule, frozen: docs/TWIN-TUNING.md 6.83; no number of it is a word): the clean twin's uprights,
 #                         on the lot's walks where that graph has them, and the trunks the owner tapped on the walk taps= names, in its own frame (fetched as the phone sent it, its old grids put right by tune_lag.py and kept: lag-<walk>.npz, mend-<walk>.tar). Nothing is searched for, no lidar is read. Kept as trunkprobe-<run>.json (private: places)
 #                         blind=yes: 6.83's step 2 (trunk_blind.py): trunks looked for in each walk by itself, nobody saying where, and each find asked of every other walk. No taps= with it; the twin is told beside, in no rule. Kept as trunkblind-<run>.json, and each walk's
@@ -959,11 +961,15 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth, 
   ! grep -q '"word": "VOID"' "$KIND-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
 fi
 GRAPH=""
-for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
-if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run>
+for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; hang=yes) HANG=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run> [hang=yes]
   [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "made=<map>+<map>.. clean=<run> tie=<run>"; exit 1; }
   python -I scan/tools/tune_dots.py --selftest | tail -1; node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; F=()
   for M in ${MADE//+/ }; do node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" && F+=("$M=maps-$M/mapcloud.bin"); rm -f "got/maps-$M.tar"; done
+  if [ -n "${HANG:-}" ]; then      # hang=yes: THE STRAYS AWAY FROM WALLS, a count and the words of docs/TWIN-TUNING.md 6.103 (every number fixed there), with both captures' air; the usual print is left to a run without it
+    node scan/tools/tune-r2.mjs get got "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz" > /dev/null || { echo "not kept: the air of $CLEAN"; exit 1; }; [ "${#F[@]}" -gt 0 ] || { echo "none of these maps is kept: $MADE"; exit 1; }
+    python -I scan/tools/tune_dots.py --hang "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" "${F[@]}" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
+  fi
   python -I scan/tools/tune_dots.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]}" 2>&1 | cut -c1-890; exit 0
 fi
 if [ "$WHAT" = onphoto ]; then # the walks' picture from above laid on the aerial photo without a hand (on_photo.py): made=<map>

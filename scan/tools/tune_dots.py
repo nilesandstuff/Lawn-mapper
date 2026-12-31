@@ -2,6 +2,7 @@
 THE 3D VIEW'S DOTS AGAINST THE CLEAN TWIN (core session, 2026-12-25; docs/TWIN-TUNING.md 6.71, its rule 3). The second lot only: there is no twin of the first.
 
     python -I scan/tools/tune_dots.py clean.npz twin-map.json <name>=<mapcloud.bin> [<name>=<mapcloud.bin> ...]
+    python -I scan/tools/tune_dots.py --hang clean.npz twin-map.json <the locked capture's air.npz> <the second's> <name>=<mapcloud.bin> [..]      THE STRAYS AWAY FROM WALLS (6.103; at the end of this file)
     python -I scan/tools/tune_dots.py --selftest
 
 A dot the map took for ground is held to the nearest level of its own square foot of the twin; a dot it took for built to the wall of the twin it stands before, behind or in
@@ -25,9 +26,9 @@ def read(path):
 
     def part(count, kind="u1"):
         a = np.frombuffer(b, kind, count, at[0]); at[0] += a.nbytes + -a.nbytes % 4; return a
-    N, g = h["n"], h["grid"]; pos = part(3 * N, "<i2").reshape(-1, 3) / 100.; col = part(4 * N).reshape(-1, 4); used = part(N); part(g["w"] * g["h"]); part(g["w"] * g["h"]); part(N); part(N)
+    N, g = h["n"], h["grid"]; pos = part(3 * N, "<i2").reshape(-1, 3) / 100.; col = part(4 * N).reshape(-1, 4); used = part(N); part(g["w"] * g["h"]); part(g["w"] * g["h"]); over, seen = part(N), part(N)
     sh = part(N).astype(float) if h.get("asked") else np.full(N, 255.)
-    return dict(P=pos + [*h["middle"], 0.], kind=col[:, 3], used=used, share=np.where(sh > 200, np.nan, sh / 200))
+    return dict(P=pos + [*h["middle"], 0.], kind=col[:, 3], used=used, share=np.where(sh > 200, np.nan, sh / 200), over=over, seen=seen, walks=[(str(w.get("id", "")), int(w["n"])) for w in h.get("walks", [])])
 
 
 def middles(k, x):
@@ -36,7 +37,7 @@ def middles(k, x):
 
 
 def held(T, M, D):
-    """-> {"ground": (rows, inches off), "walls": (rows, inches off its wall's middle, inches the walls' middles stand off)}"""
+    """-> {"ground": (rows, inches off), "walls": (rows, inches off its wall's middle, inches the walls' middles stand off), "at": what was taken out to say so}"""
     from tune_clean import FACE, PHANTOM, SQ, on_face
     B = np.linalg.inv(M); X = D["P"] @ B[:3, :3].T + B[:3, 3]; out = {}
     r = np.flatnonzero(D["used"] == 1); y = X[r]; far = np.inf
@@ -44,14 +45,14 @@ def held(T, M, D):
         g = T.ground_at(y); ok = g["ok"]; far = float(np.median(g["err"][ok])) if ok.any() else 0.; y = y - [0, far, 0]
     zero = float(np.median((X[r] - y)[:, 1])) if len(r) else 0.
     g = T.ground_at(y); ok = np.flatnonzero(g["ok"] & (np.abs(g["err"]) < 1.)); t = np.floor(y[ok][:, [0, 2]] / TILE).astype(int); e = g["err"][ok]
-    m, _, n = middles(t[:, 0] * 100003 + t[:, 1], e) if len(ok) else (e, 0, 0); out["ground"] = (r[ok], np.abs(e - m) / IN)
+    m, i, n = middles(t[:, 0] * 100003 + t[:, 1], e) if len(ok) else (e, np.zeros(0, int), np.zeros(0, int)); out["ground"] = (r[ok], np.abs(e - m) / IN); at = dict(zero=zero, tile=i, tile_n=n, tile_key=np.unique(t[:, 0] * 100003 + t[:, 1]), tile_mid=np.array([m[j] for j in np.unique(i, return_index=True)[1]]) if len(ok) else e)
     F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - [0, zero, 0]; best, who = np.full(len(r), NEAR), np.full(len(r), -1)
     for f in np.flatnonzero(may & (F["mark"] != PHANTOM)):
         k = np.flatnonzero(np.linalg.norm(Y - F["centre"][f], axis=1) < np.hypot(F["half_l"][f], F["half_h"][f]) + NEAR); u, v, d = on_face(F, f, Y[k]); a, b = np.floor(u / SQ).astype(int), np.floor(v / SQ).astype(int)
         q = (a >= 0) & (a < F["nu"][f]) & (b >= 0) & (b < F["nv"][f]); c = T._cells[f] + a * F["nv"][f] + b; q[q] = C["state"][c[q]] == FACE; d = np.where(q, d - np.clip(d, C["lo"][np.where(q, c, 0)], C["hi"][np.where(q, c, 0)]), np.inf)
         w = np.abs(d) < np.abs(best[k]); best[k[w]] = d[w]; who[k[w]] = f
-    ok = np.flatnonzero(who >= 0); m, i, n = middles(who[ok], best[ok]) if len(ok) else (best[ok], np.zeros(0, int), np.zeros(0)); mm = np.array([abs(m[i == j][0]) / IN for j in np.flatnonzero(n >= 50)])
-    out["walls"] = (r[ok], np.abs(best[ok] - m) / IN, mm); return out
+    ok = np.flatnonzero(who >= 0); m, i, n = middles(who[ok], best[ok]) if len(ok) else (best[ok], np.zeros(0, int), np.zeros(0)); at |= dict(wall=who[ok], wall_mid=m); mm = np.array([abs(m[i == j][0]) / IN for j in np.flatnonzero(n >= 50)])
+    out["walls"] = (r[ok], np.abs(best[ok] - m) / IN, mm); out["at"] = at; return out
 
 
 def told(name, D, H, say=print):
@@ -63,6 +64,235 @@ def told(name, D, H, say=print):
         res[z] = {nm: (int(k.sum()), np.percentile(e[k], (50, 80, 95)).tolist() if k.sum() >= 50 else None) for nm, k in sets}
         say(f"  {name}: {z}, off the twin's, 50 / 80 / 95 of 100, in: " + "; ".join(f"{nm} {p(e[k])} ({k.sum():,})" for nm, k in sets) + (f"; the walls' own middles off it {p(H[z][2]) if len(H[z][2]) >= 50 else ' / '.join(f'{x:.1f}' for x in np.percentile(H[z][2], (50, 80)))} ({len(H[z][2])} walls)." if z == "walls" and len(H[z][2]) else "."))
     return res
+
+
+# ---- THE STRAYS AWAY FROM WALLS, A COUNT (--hang; docs/TWIN-TUNING.md 6.103: every number here is fixed there, and none is a word) ----
+# A dot HANGS where both captures' air is seen empty in every 4 in box within the ball about it, and no sure matched photo point of either stands there. The twin judges; nothing is taken out, and no lidar is read.
+
+SORTS = ("ground", "built", "trees", "low plants", "the rest")
+LOOSE = (1, 3, 4)                            # what H1, H2 and H3 ask: built, low plants, the rest (a twig may be missed by the twin's own depth)
+HIGH_OVER, LOW_OVER, TOP_OVER = 8, 4, 24     # tenths of a metre over the ground, as the file has it: 2.5 ft, 1.25 ft, 8 ft
+BALLS = dict(HIGH=2 * FT, LOW=1 * FT)
+READERS = (0., .1)                           # how much of a ball may be boxes nobody can tell: none; and only if that finds under 30% of what is put in the air (H0), one in ten
+SHARES = (("under 10%", 0, .1), ("10-25%", .1, .25), ("25-50%", .25, .5), ("50-75%", .5, .75), ("over 75%", .75, 9))
+
+
+def sort_of(D):
+    """0 ground, 1 built, 2 trees, 3 low plants, 4 the rest: as asked.py's print has them"""
+    k, u = D["kind"], D["used"]; return np.where((k == 6) | (k == 12), 2, np.where(k == 2, 3, np.where(u == 1, 0, np.where((u == 2) | (u == 3), 1, 4))))
+
+
+def airs(paths, say):
+    """Both captures' air as tune_depth.py reads it, and in it, as a thing that stands, every box with a sure matched point"""
+    import tune_depth as TD
+    A = []
+    for p in paths:
+        a = TD.air_of(p, say)
+        if a is None:
+            continue
+        with np.load(p) as z:
+            if "stands" in z.files:
+                n = z["stands"]
+                for i in range(len(n)):
+                    a[0][i] |= np.where(n[i] > 0, 2, 0).astype(np.uint8)
+                del n
+            else:
+                say("  it holds no matched points: a thin thing its depth missed counts as air.")
+        A.append(a)
+    if not A:
+        raise SystemExit("no air of the twin may be read: nothing can be said of a stray")
+    A += [(np.zeros((1, 1, 1), np.uint8), np.full(3, 1e9), A[0][2])] * (2 - len(A)); return TD.Grids(A[0][0], A[0][1], A[1][0], A[1][1], A[0][2])
+
+
+def stand(X, A, r, miss=0.):
+    """Each place: 1 something stands within r, 2 every box that near is seen empty (it hangs), 0 cannot say. (tune_depth.aside says the same 2; its 1 is not to be had where the dot's own box is not known: here a thing beside it is enough.)
+    miss: that share of the boxes may be ones nobody can tell, and it hangs all the same if nothing stands in the rest (READERS)"""
+    import tune_depth as TD
+    global _STAND
+    if _STAND is None:
+        import numba as nb
+        ask = TD._ask
+
+        @nb.njit(nogil=True, cache=False)
+        def _STAND(i0, i1, X, A, off, may, out):
+            for i in range(i0, i1):
+                say_, none = 2, 0
+                for j in range(len(off)):
+                    q = ask(A, X[i, 0] + off[j, 0], X[i, 1] + off[j, 1], X[i, 2] + off[j, 2])
+                    if q == 2:
+                        say_ = 1; break
+                    if q == 0:
+                        none += 1
+                out[i] = 0 if say_ == 2 and none > may else say_
+    off = np.r_[np.zeros((1, 3)), TD.BALL[TD.BALL_R <= r + 1e-9]]; out = np.zeros(len(X), np.uint8); X = np.ascontiguousarray(X, np.float64)
+    if len(X):
+        TD.shared(_STAND, len(X), X, A, off, int(miss * len(off) + 1e-9), out)
+    return out
+
+
+_STAND = None
+
+
+def closed(X, r=0.):
+    """Whether a place, or its ball of r, reaches into the lock box (fold 3)"""
+    from tune_clean import fold_of
+    out = np.zeros(len(X), bool)
+    if not len(X):
+        return out
+    a = np.floor((X[:, [0, 2]].min(0) - r) / 8).astype(int) - 1; b = np.floor((X[:, [0, 2]].max(0) + r) / 8).astype(int) + 2; g = np.stack(np.meshgrid(*(np.arange(*v) for v in zip(a, b)), indexing="ij"), -1); F = (fold_of(g[..., 0].ravel() * 8 + 4., g[..., 1].ravel() * 8 + 4.)[1] == 3).reshape(g.shape[:2])
+    for dx, dz in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r), (.7 * r, .7 * r), (-.7 * r, .7 * r), (.7 * r, -.7 * r), (-.7 * r, -.7 * r)) if r else ((0, 0),):
+        t = np.floor((X[:, [0, 2]] + [dx, dz]) / 8).astype(int) - a; out |= F[t[:, 0], t[:, 1]]
+    return out
+
+
+def laid(D, M, at):
+    """Every dot in the twin's own frame: its height by the middle of its 12 ft tile's ground, or by the file's zero where that has under 50 dots"""
+    B = np.linalg.inv(M); X = D["P"] @ B[:3, :3].T + B[:3, 3] - [0, at["zero"], 0]; t = np.floor(X[:, [0, 2]] / TILE).astype(int); k = t[:, 0] * 100003 + t[:, 1]
+    if len(at["tile_key"]):
+        j = np.minimum(np.searchsorted(at["tile_key"], k), len(at["tile_key"]) - 1); X[:, 1] -= np.where((at["tile_key"][j] == k) & (at["tile_n"][j] >= 50), at["tile_mid"][j], 0.)
+    return X
+
+
+def off_things(X, T, r):
+    """Whether a place is over r from every clean wall, deck and square of ground, and over 3 ft from every clean trunk (which are not asked of at all)"""
+    from scipy.spatial import cKDTree
+    from tune_clean import PHANTOM, SQ, place_of
+    F, G, S = T.T["f"], T.T["g"], []; h = np.array([1, 3, 5]) / 6
+    for f in np.flatnonzero(F["mark"] != PHANTOM):
+        u, v = ((np.arange(n)[:, None] + h).ravel() * SQ for n in (F["nu"][f], F["nv"][f])); u, v = (a.ravel() for a in np.meshgrid(u, v)); S.append(place_of(F, f, u, v))
+    for dx in (.25, .75):
+        S.extend(np.c_[(G["ix"] + dx) * SQ, G["y"], (G["iz"] + dz) * SQ] for dz in (.25, .75))
+    S = np.concatenate(S); S = S[np.isfinite(S).all(1)]; far = ~np.isfinite(cKDTree(S).query(X, distance_upper_bound=r, workers=-1)[0]); t = T.T.get("t")
+    for i in range(len(t["r"]) if t else 0):
+        up = (X[:, 1] - t["foot"][i][1]) / max(.2, t["dir"][i][1]); ax = t["foot"][i][None, [0, 2]] + up[:, None] * t["dir"][i][None, [0, 2]]; far &= np.hypot(*(X[:, [0, 2]] - ax).T) > 3 * FT + t["r"][i]
+    return far
+
+
+def quiet(P, sort, used, share):
+    """THE QUIET DOTS of 6.103 (4): the map's own ground and built ones that nobody else looked at, with 3 or more dots of their own sort within 2 ft that half or more of the other looks bear out. Only which they are: nothing is dropped"""
+    from scipy.spatial import cKDTree
+    out = np.zeros(len(P), bool)
+    for z in (0, 1):
+        k = (sort == z) & (used >= 1) & (used <= 3); g = np.flatnonzero(k & (np.nan_to_num(share) >= .5)); i = np.flatnonzero(k & np.isnan(share))
+        if len(g) >= 3 and len(i):
+            out[i] = np.isfinite(cKDTree(P[g]).query(P[i], k=3, distance_upper_bound=2 * FT, workers=-1)[0][:, 2])
+    return out
+
+
+def nearer(e, g, a, b, times=400, seed=1):
+    """How far off the dots of b are against those of a, at 50, 80 and 95 in 100, and how the ratio at 80 falls when the pieces g (walls, tiles) are drawn anew `times` times -> (a's three, b's three, the bad end of that ratio's 90% range, pieces with 50 of b's dots)"""
+    n = int(g.max(initial=-1)) + 1; W = 1500; x = np.minimum((e * 20).astype(int), W - 1); pick = np.random.default_rng(seed).multinomial(n, np.full(n, 1 / n), times); R = []      # (a twentieth of an inch a bin)
+    for k in (a, b):
+        c = np.cumsum(pick @ np.bincount(g[k] * W + x[k], minlength=n * W).reshape(n, W), 1); R.append((c < .8 * c[:, -1:]).sum(1) + .5)
+    return np.percentile(e[a], (50, 80, 95)), np.percentile(e[b], (50, 80, 95)), float(np.percentile(R[1] / R[0], 95)), int((np.bincount(g[b], minlength=n) >= 50).sum())
+
+
+def word(ok, enough):
+    return "NOT TOLD" if not enough else "HOLDS" if ok else "FAILS"
+
+
+def but_one(k, place):
+    """All rows but those in the one 26 ft square that holds most of k: no word may hang on one thing (a car moved, a hedge cut)"""
+    n = np.bincount(place[k]); return place != int(n.argmax()) if n.any() else np.ones(len(place), bool)
+
+
+def hang(name, D, T, M, A, say=print):
+    """The count and the words of 6.103 (2) and (4) on one map -> {word: what it says}, and the numbers"""
+    from tune_clean import FACE, PHANTOM, SQ, place_of
+    rng = np.random.default_rng(1); H = held(T, M, D); at = H["at"]; X = laid(D, M, at); sort, sh, seen, over = sort_of(D), D["share"], D["seen"], D["over"]; who = np.repeat(np.arange(len(D["walks"])), [n for _, n in D["walks"]]); W = len(D["walks"]); O = {}
+    assert len(who) == len(X), "the file's walks do not add up to its dots"; pc = lambda a, b: f"{100 * a / b:.1f}%" if b else "none"  # noqa: E731
+    use = D["used"] != 4; sure = (np.nan_to_num(sh) >= .9) & (seen >= 10); place = np.unique(np.floor(X[:, [0, 2]] / 8) @ [1e5, 1.], return_inverse=True)[1].ravel(); draw = rng.random(len(X)); told_off = ""
+    for miss in READERS:      # (which reader is used hangs on what was put in the air by hand, never on what hangs)
+        shut = {}; band = {"HIGH": use & (over >= HIGH_OVER), "LOW": use & (over >= LOW_OVER) & (over < HIGH_OVER)}; st = np.full(len(X), 9, np.uint8)      # 9: not asked
+        for b, r in BALLS.items():
+            i = np.flatnonzero(band[b]); c = closed(X[i], r); shut[b] = int(c.sum()); band[b][i[c]] = False; i = i[~c]; st[i] = stand(X[i], A, r, miss)
+        # H0: the dots every other look bears out: how often are they called hanging, and how often once put where nothing is
+        out_ = np.zeros(W, bool); false, told, kept_out, H0_said = {}, {}, 0., []
+        for b, r in BALLS.items():
+            k = band[b] & sure & ((st == 1) | (st == 2)); n = np.bincount(who[k], minlength=W); h = np.bincount(who[k & (st == 2)], minlength=W); f = h / np.maximum(n, 1)
+            if b == "HIGH":
+                out_ = (n >= 300) & (f > .02); sure_n = int(n.sum()); kept_out = float(n[out_].sum() / max(1, sure_n))
+            q = k & ~out_[who]; false[b] = (int((st[q] == 2).sum()), int(q.sum())); i = np.flatnonzero(band[b] & sure & ~out_[who]); i = np.sort(i[np.argsort(draw[i])[:60000]]); got = []
+            for v in ((0, 5, 0), (5, 0, 0), (-5, 0, 0), (0, 0, 5), (0, 0, -5)):
+                Y = X[i] + np.array(v) * FT; Y = Y[~closed(Y, r)]; s = stand(Y, A, r, miss); got.append((int((s == 2).sum()), len(Y)))
+            told[b] = sum(a for a, _ in got) / max(1, sum(n_ for _, n_ in got))
+            H0_said.append(f"  {name}, {b}, FALSE CALLS: dots that 90% or more of the others bear out and 10 pictures or more saw, called hanging: {pc(*false[b])} of {false[b][1]:,} judged; by walk " + ", ".join(f"{j + 1}: {100 * f[j]:.1f}% of {n[j]:,}" for j in range(W) if n[j]) + f"; by kind " + ", ".join(f"{nm} {pc(int((q & (sort == z) & (st == 2)).sum()), int((q & (sort == z)).sum()))}" for z, nm in enumerate(SORTS) if (q & (sort == z)).any()) + f". TOLD: the same dots put 5 ft up {pc(*got[0])} called hanging, 5 ft to four sides {', '.join(pc(*v) for v in got[1:])}: {100 * told[b]:.0f}% in all.")
+        if told["HIGH"] >= .3:
+            break
+        told_off += f"with {'every box' if not miss else 'nine boxes in ten'} asked to be seen empty TOLD is {100 * told['HIGH']:.0f}% HIGH; "
+    say(f"  {name}: {len(X):,} dots of {W} walks; {int((~use).sum()):,} laid along a photo's line, no depth of their own, left out; " + "; ".join(f"{b} ({'2.5 ft up or more, a ball of 2 ft' if b == 'HIGH' else '1.25 to 2.5 ft up, a ball of 1 ft'}) {int(band[b].sum()):,} asked, {shut[b]:,} more in or at the lock box's tiles not asked" for b in BALLS) + f". THE READER: {told_off}{'every box' if not miss else 'nine boxes in ten'} of the ball seen empty, and nothing standing in it.")
+    row = lambda k: (lambda n: f"{pc(n[2], n[1] + n[2])} of {n[1] + n[2]:,} (cannot say {n[0]:,})")(np.bincount(st[k], minlength=3)[:3])  # noqa: E731
+    for b in BALLS:
+        B = band[b]; L = B & np.isin(sort, LOOSE); many = [("1", 1, 1), ("2", 2, 2), ("3-4", 3, 4), ("5-9", 5, 9), ("10+", 10, 255)]
+        say(f"  {name}, {b}, HANGING, of those the twin can judge: by kind: " + "; ".join(f"{nm} {row(B & (sort == z))}" for z, nm in enumerate(SORTS)) + f"; BUILT, LOW PLANTS AND THE REST TOGETHER {row(L)}.")
+        say(f"  {name}, {b}, those three by the share of the other looks that agree: " + "; ".join(f"{nm} {row(L & (sh >= lo) & (sh < hi))}" for nm, lo, hi in SHARES) + f"; nobody else looked {row(L & np.isnan(sh))}.")
+        say(f"  {name}, {b}, those three by the pictures that saw their foot: " + "; ".join(f"{nm} {row(L & (seen >= lo) & (seen <= hi))}" for nm, lo, hi in many) + ".")
+        say(f"  {name}, {b}, those three by walk (its number in the file): " + "; ".join(f"{q + 1}: {row(L & (who == q))}" for q in range(W)) + ".")
+    [say(v) for v in H0_said]; O["H0"] = "VOID" if sure_n >= 5000 and (kept_out > 1 / 3 or false["HIGH"][0] > .02 * false["HIGH"][1]) else "NOT TOLD" if false["HIGH"][1] < 5000 or told["HIGH"] < .3 else "HOLDS"; low_ok = false["LOW"][1] >= 5000 and false["LOW"][0] <= .02 * false["LOW"][1] and told["LOW"] >= .3
+    say(f"  {name}: walks left out of what follows, over 2% called falsely by themselves: {', '.join(str(j + 1) for j in np.flatnonzero(out_)) or 'none'}, {100 * kept_out:.0f}% of such dots (a third at most). RULE H0 (false calls 2% at most of 5,000, else VOID; told 30% or more, HIGH, else NOT TOLD): {O['H0']}. LOW by the same numbers: {'fit to count' if low_ok else 'NOT fit to count, so M is asked of HIGH alone'}.")
+    L = band["HIGH"] & np.isin(sort, LOOSE) & ~out_[who]; hung = L & (st == 2); f_ = false["HIGH"][0] / max(1, false["HIGH"][1]); fine = O["H0"] == "HOLDS"
+
+    def strays(k):      # (how many hang, of how many judged; and the share made up for both faults of the count: less what is called falsely, divided by TOLD)
+        a, b = int((k & (st == 2)).sum()), int((k & (st == 1)).sum()); h = max(0., a - f_ * (a + b)) / max(told["HIGH"], .01); return a, a + b, h / max(1., h + b), h / max(1., h + b) >= .03 and a >= 2 * f_ * (a + b)
+    nh, judged, part, many_ = strays(L); rest = strays(L & but_one(hung, place)); O["H1"] = "NOT TOLD" if not fine or judged < 20000 else "FEW" if not many_ else "MANY" if rest[3] else "ONE PLACE"
+    looked = hung & np.isfinite(sh); half_ = lambda k: (int((k & (sh < .1)).sum()), int(k.sum())); (low, asked_), (l1, a1) = half_(looked), half_(looked & but_one(looked, place)); O["H2"] = word(low >= .5 * asked_ and l1 >= .5 * a1, fine and asked_ >= 2000 and a1 >= 1000)
+    say(f"  {name}: H1 (built, low plants and the rest, HIGH): {nh:,} hanging of {judged:,} judged, {pc(nh, judged)}; less the false calls and divided by TOLD {100 * part:.1f}%, and {100 * rest[2]:.1f}% without the one 26 ft square that holds most (3 in 100 of 20,000, both, and twice the false calls): {O['H1']}. H2 (half of the hanging ones that were asked, 2,000 or more, have a share under 10%, and without their one square too, 1,000 or more): {low:,} of {asked_:,}, {pc(low, asked_)}, {pc(l1, a1)} without: {O['H2']}; {nh - asked_:,} hanging ones nobody else looked at.")
+    # H3: a real thing the others looked through: off everything the clean twin names, yet something the twin saw stands within 4 in
+    i = np.flatnonzero(band["HIGH"] & ~out_[who] & (sh < .1) & (sort != 0)); real = i[(stand(X[i], A, 4 * IN + .001) == 1) & off_things(X[i], T, 2 * FT)]; a3, t3 = int(np.isin(sort[real], LOOSE).sum()), int((sort[real] == 2).sum()); O["H3"] = word(a3 <= .1 * (a3 + low), fine and a3 + low >= 1000)
+    say(f"  {name}: H3, LOOKED THROUGH THOUGH REAL (share under 10%, over 2 ft from every clean wall, deck and ground, 3 ft from the trunks, and within 4 in of what the twin saw stand): {a3:,} of built, low plants and the rest, against {low:,} hanging: {pc(a3, a3 + low)} (10% at most of 1,000 or more): {O['H3']}. Trees beside it, in no rule: {t3:,}.")
+    # M: what of the map's own squares and cubes hangs whole
+    N = {}; e, n = np.floor(D["P"][:, 0] / FT).astype(np.int64) + (1 << 20), np.floor(D["P"][:, 1] / FT).astype(np.int64) + (1 << 20); up = np.floor(over * .1 / FT).astype(np.int64); there = use & (over >= LOW_OVER) & (over <= TOP_OVER) & ~out_[who]; v_low = told["LOW"] if low_ok else told["HIGH"]
+    for nm, k, key in (("squares", there & (D["used"] == 2), (e << 21) | n), ("squares of what the map left out too", there & ((D["used"] == 2) | (D["used"] == 3)), (e << 21) | n), ("cubes", there & ((sort == 2) | (sort == 3)), (e << 26) | (n << 5) | up)):
+        _, c1, c = np.unique(key[k], return_index=True, return_inverse=True); c = c.ravel(); m = len(c1); s = st[k]; cnt, bad, hi, past = np.bincount(c, minlength=m), np.bincount(c, s != 2, m), np.bincount(c, over[k] >= HIGH_OVER, m) > 0, np.bincount(c, sh[k] < .1, m); w = (cnt >= 3) & (bad == 0)
+        w &= hi | low_ok; u = w & (2 * past >= cnt); v = 1 / np.maximum(np.where(hi, told["HIGH"], v_low), .01); far_ = but_one(np.flatnonzero(u), place[k][c1]) if u.any() else u; N[nm] = (int(w.sum()), int(u.sum()), float(v[u].sum()), float(v[u & far_].sum()), int((cnt >= 3).sum()))
+    O["M"] = word(N["squares"][3] >= 100 or N["cubes"][3] >= 300, fine); O["M"] = {"HOLDS": "REACHED", "FAILS": "NOT REACHED"}.get(O["M"], O["M"])
+    say(f"  {name}: M, THE MAP'S PART, 1.25 to 8 ft up, 3 dots or more and every one hanging; of them, half their dots or more with a share under 10% (a weight can change no other); those divided by TOLD; and without the one 26 ft square that holds most: " + "; ".join(f"{'its own built ' if nm == 'squares' else '1 ft '}{nm} {a:,} of {tot:,}, {u:,}, {c:,.0f}, {d:,.0f}" for nm, (a, u, c, d, tot) in N.items()) + f" (the last number: 100 of its own built squares or 300 cubes of plant): {O['M']}. (The lock box's tiles are not in it.)")
+    # Q1 to Q3: the quiet dots, not yet built
+    q = quiet(D["P"], sort, D["used"], sh); none = np.isnan(sh); half = np.nan_to_num(sh) >= .5; bold, new = half | none, half | (none & ~q); word_ = {}; newest = who == max(range(W), key=lambda j: D["walks"][j][0], default=-1)
+    say(f"  {name}: QUIET (nobody else looked, 3 borne out of its own sort within 2 ft): {pc(int((q & (sort == 0)).sum()), int((none & (sort == 0)).sum()))} of the ground's {int((none & (sort == 0)).sum()):,} dots nobody else looked at, {pc(int((q & (sort == 1)).sum()), int((none & (sort == 1)).sum()))} of the built's {int((none & (sort == 1)).sum()):,}.")
+    p = lambda v: " / ".join(f"{x:.1f}" for x in v)  # noqa: E731
+    for z, g, least, by in (("walls", at["wall"], 10, .85), ("ground", at["tile"], 30, .90)):
+        rows, e_ = H[z][:2]; g = np.unique(g, return_inverse=True)[1].ravel() if len(g) else np.zeros(0, int); a, b = bold[rows], new[rows]
+        for nm, k in ((z, np.ones(len(rows), bool)), (f"{z}, the newest walk's dots alone, in no rule", newest[rows])):
+            if (b & k).sum() < 50:
+                word_[z] = word_.get(z, "NOT TOLD"); say(f"  {name}: Q1, {nm}: too few."); continue
+            u, v, bad_end, pieces = nearer(e_, g, a & k, b & k); w = word(v[1] <= by * u[1] and v[0] <= u[0] and v[2] <= u[2] and bad_end < 1, (b & k).sum() >= 5000 and pieces >= least)
+            if nm == z:
+                word_[z] = w
+            say(f"  {name}: Q1, {nm}: off the twin's at 50 / 80 / 95 in 100, today's bold dots {p(u)} in ({int((a & k).sum()):,}), with the quiet ones turned down {p(v)} ({int((b & k).sum()):,} on {pieces} {'walls' if z == 'walls' else 'tiles'} with 50 or more); at 80 {100 * (1 - v[1] / max(u[1], 1e-9)):.0f}% nearer (asked {100 - 100 * by:.0f}), and at the bad end of 400 drawings {100 * (1 - bad_end):.0f}%." + (f" {w}" if nm == z else ""))
+    both = lambda v: "FAILS" if "FAILS" in v else "NOT TOLD" if "NOT TOLD" in v else "HOLDS"  # noqa: E731
+    O["Q1"] = both(list(word_.values())); O["Q2"], bits = gone_bare(T, X, sort, bold, new, at, FACE, PHANTOM, SQ, place_of); say(f"  {name}: Q2, the twin's square feet with a bold dot of their own sort within 1 ft that keep one: " + "; ".join(bits) + f" (97% of 200 or more, each): {O['Q2']}.")
+    w3, t3 = [], []; less = lambda s, i, g: (int(((s == 1) & g[i]).sum()), int(((s > 0) & g[i]).sum()))  # noqa: E731
+    for z, nm in ((0, "ground"), (1, "built")):
+        k = (sort == z) & (D["used"] >= 1) & (D["used"] <= 3); f = []
+        for m in (k & q, k & half):
+            i = np.flatnonzero(m); i = i[~closed(X[i], 4 * IN)]; f.append((stand(X[i], A, 4 * IN + .001), i))
+        every = np.ones(len(X), bool); empty_ = np.zeros(len(X), bool); empty_[f[0][1][f[0][0] == 2]] = True; away = but_one(empty_, place); (a, b), (c, d), (a1, b1), (c1, d1) = (less(*v, g) for g in (every, away) for v in f); a2, b2 = less(*f[0], seen >= 10)
+        w3.append(word(c / max(1, d) - a / max(1, b) >= .15 and c1 / max(1, d1) - a1 / max(1, b1) >= .15, b >= 5000 and d >= 5000)); t3.append(f"{nm}: quiet {pc(a, b)} of {b:,} judged, half or more agree {pc(c, d)} of {d:,} (without the one 26 ft square with most quiet ones in empty air {pc(a1, b1)} and {pc(c1, d1)}; the quiet ones 10 pictures or more saw, in no rule, {pc(a2, b2)} of {b2:,})")
+    O["Q3"] = both(w3); say(f"  {name}: Q3, within 4 in of what the twin saw stand: " + "; ".join(t3) + f" (15 points in 100 fewer, 5,000 judged, each): {O['Q3']}.")
+    go = O["H0"] in ("HOLDS",) and (O["H1"] == "MANY" and O["H2"] == "HOLDS") or O["H0"] != "VOID" and all(O[v] == "HOLDS" for v in ("Q1", "Q2", "Q3"))
+    say(f"  {name}: THE WORDS: " + ", ".join(f"{k} {v}" for k, v in O.items()) + f". The next run (6.103 (6) 2) {'GOES' if go else 'DOES NOT GO'}."); return O, dict(false=false, told=told, left_out=np.flatnonzero(out_).tolist(), hung=nh, judged=judged, real=a3, cells=N, state=st, quiet=q, go=go, miss=miss)
+
+
+def gone_bare(T, X, sort, bold, new, at, FACE, PHANTOM, SQ, place_of):
+    """Q2: the twin's own square feet of wall and of ground: which have a bold dot within a foot today, and which still have one with the quiet ones turned down. A wall is asked where the walks have it (their middle for it)"""
+    from scipy.spatial import cKDTree
+    F, C, G = T.T["f"], T.T["c"], T.T["g"]; w = np.flatnonzero(C["state"] == FACE); f = np.asarray(C["face"])[w].astype(int); c = w - T._cells[f]; ok = T.may("wall", "wall_place")[f] & (F["mark"][f] != PHANTOM); f, c = f[ok], c[ok]; shift = np.zeros(len(F["nu"])); shift[at["wall"]] = at["wall_mid"]
+    P = np.concatenate([place_of(F, i, (c[f == i] // F["nv"][i] + .5) * SQ, (c[f == i] % F["nv"][i] + .5) * SQ, shift[i]) for i in np.unique(f)]) if len(f) else np.zeros((0, 3)); g = T.may("ground", "ground_height"); Q = np.c_[(G["ix"][g] + .5) * SQ, G["y"][g], (G["iz"][g] + .5) * SQ]; words, bits = [], []
+    for nm, z, S in (("wall", 1, P), ("ground", 0, Q)):
+        S = S[np.isfinite(S).all(1)]; n = [np.isfinite(cKDTree(X[(sort == z) & b]).query(S, distance_upper_bound=FT, workers=-1)[0]) if len(S) and ((sort == z) & b).any() else np.zeros(len(S), bool) for b in (bold, new)]; a, b = int(n[0].sum()), int(n[1].sum())
+        words.append(word(b >= .97 * a, a >= 200)); bits.append(f"{nm} {100 * b / max(1, a):.1f}% of {a:,}")
+    return ("FAILS" if "FAILS" in words else "NOT TOLD" if "NOT TOLD" in words else "HOLDS"), bits
+
+
+def main_hang(a):
+    from tune_clean import Clean
+    print("THE STRAYS AWAY FROM WALLS, A COUNT (docs/TWIN-TUNING.md 6.103; the twin judges, nothing is taken out):"); T, J = Clean(a[0]), json.load(open(a[1])); A = airs(a[2:4], print); M = np.array(J["M"], float).reshape(4, 4)
+    for v in a[4:]:
+        nm, f = v.split("=", 1); D = read(f)
+        if np.isnan(D["share"]).all():
+            print(f"  {nm}: its dots were never asked of the other looks (made without asked-share): no word."); continue
+        hang(nm, D, T, M, A)
 
 
 def main():
@@ -87,8 +317,69 @@ def selftest():
         for z in ("ground", "walls"):
             assert R[z]["every dot"][0] > .95 * n and .5 < R[z]["half or more agree"][1][0] < .9 and 3 < R[z]["under a quarter"][1][0] < 5, (z, R[z])
         assert abs(H["walls"][2][0] - 5) < .5, H["walls"][2]
-    print("tune_dots selftest: ok")
+    selftest_hang(); print("tune_dots selftest: ok")
+
+
+def _write_dots(path, P, kind, used, share, over, seen, walks):
+    """A mapcloud.bin as surfaces.py writes it, of made-up dots"""
+    mid = np.median(P, 0)[:2]; h = json.dumps(dict(v=3, n=len(P), middle=mid.tolist(), grid=dict(w=1, h=1), asked=True, walks=walks)).encode(); pad = lambda b: b + b"\0" * (-len(b) % 4)  # noqa: E731
+    body = pad(b"MCL1" + np.uint32(len(h)).tobytes() + h) + pad(np.round((P - [*mid, 0]) * 100).astype("<i2").tobytes()) + pad(np.c_[np.zeros((len(P), 3)), kind].astype("u1").tobytes()) + pad(used.astype("u1").tobytes()) + pad(b"\0") + pad(b"\0") + pad(over.astype("u1").tobytes()) + pad(seen.astype("u1").tobytes()) + pad(np.where(np.isnan(share), 255, np.round(np.nan_to_num(share) * 200)).astype("u1").tobytes())
+    with gzip.open(path, "wb", 1) as f:
+        f.write(body)
+
+
+def _hang_yard(d, strays=.06, aside=(0, 0, 0, 0, 1, 4), many=9000, seed=1, thick=.18, wire=2250, specks=0., one=False, alone=False):
+    """Lawn 130 ft each way, 14 walls, posts of 4 in, a rail and a wire that only matched points show, a room nobody saw; dots of six walks, one laid 1 ft aside and one 4 ft. specks: so many of the boxes nobody could tell; one: every stray in one 26 ft square; alone: no stray was looked at by anybody else. -> what each dot is, and the files"""
+    import tune_clean as TC
+    r = np.random.default_rng(seed); SQ = TC.SQ; g = np.arange(-65, 65); J = dict(ix=np.repeat(g, 130), iz=np.tile(g, 130)); k = len(J["ix"]); z = np.zeros(k); nw = 14; cx, cz = np.tile(np.linspace(-15, 15, 7), 2), np.repeat([-9., 9.], 7); o = np.ones(nw)
+    fold = TC.fold_of((J["ix"] + .5) * SQ, (J["iz"] + .5) * SQ)[1]; F = dict(centre=np.c_[cx, 5 * SQ * o, cz], along=np.c_[o, 0 * o, 0 * o], up=np.c_[0 * o, o, 0 * o], normal=np.c_[0 * o, 0 * o, -o], half_l=6 * SQ * o, half_h=5 * SQ * o, nu=np.full(nw, 12), nv=np.full(nw, 10), mark=np.zeros(nw, "u1"), judges=np.full(nw, TC.BIT["wall_place"], np.uint32), fold=TC.fold_of(cx, cz)[1])
+    C = dict(face=np.repeat(np.arange(nw), 120), state=np.full(nw * 120, TC.FACE, "u1"), lo=np.zeros(nw * 120), hi=np.zeros(nw * 120))
+    TC.write_clean(f"{d}/clean.npz", dict(g=dict(J, y=z, gx=z, gz=z, lo=z, hi=z, step=np.zeros(k, bool), kind=np.zeros(k, "u1"), e_rand=z, e_shared=z, judges=np.full(k, TC.BIT["ground_height"], np.uint32), fold=fold), f=F, c=C), dict(v=1))
+    org, dims = np.array([-20., -.5, -20.]), (400, 45, 400); box = lambda a: np.floor((np.asarray(a) - org) / .1).astype(int)  # noqa: E731
+    th, hit, uns, sta = np.full(dims, 4, "u1"), np.zeros(dims, "u1"), np.zeros(dims, "u1"), np.zeros(dims, "u1"); hit[:, :6] = 4; th[:, :6] = 0
+    for x, zz in zip(cx, cz):
+        a, b = box((x - 6 * SQ, 0, zz)), box((x + 6 * SQ, 10 * SQ, zz + .1)); s = np.s_[a[0]:b[0] + 1, :b[1] + 1, a[2]:b[2] + 1]; hit[s] = 4; th[s] = 0
+    room = np.s_[box((-3, 0, -2))[0]:box((3, 0, 2))[0], :, box((0, 0, -2))[2]:box((0, 0, 2))[2]]; th[room] = hit[room] = 0
+    if specks:
+        k_ = r.random(dims) < specks; th[k_] = hit[k_] = 0
+    post = r.uniform((-18, 0), (18, 0), (10, 2)) + [0, 4.]; u = r.uniform; m = many; put = {}; at = post[r.integers(0, 10, m)]; j = r.integers(0, nw, 4 * m)
+    for q in range(300):
+        i = box((*post[q % 10][:1], .1 + 1.4 * q / 300, post[q % 10][1])); sta[tuple(i)] = 1
+    for q in np.arange(-18, 18, .1):
+        sta[tuple(box((q, 1.8, -15.)))] = 1      # the wire
+    put["lawn"] = np.c_[u(-19, 19, 4 * m), r.normal(0, .03, 4 * m), u(-19, 19, 4 * m)]; put["wall"] = np.c_[cx[j] + u(-6, 6, 4 * m) * SQ, u(.2, 9.8 * SQ, 4 * m), cz[j] + r.normal(0, .02, 4 * m)]; k_ = r.integers(0, nw, 3 * m); put["thick"] = np.c_[cx[k_] + u(-6, 6, 3 * m) * SQ, u(.2, 9.8 * SQ, 3 * m), cz[k_] + r.normal(0, thick, 3 * m)]
+    put["thick lawn"] = np.c_[u(-19, 19, 3 * m), r.normal(0, thick, 3 * m), u(-19, 19, 3 * m)]; put["post"] = np.c_[at[:, 0] + r.normal(0, .03, m), u(.8, 1.5, m), at[:, 1] + r.normal(0, .03, m)]; put["wire"] = np.c_[u(-18, 18, wire), np.full(wire, 1.8), r.normal(-15, .03, wire)]
+    b = r.integers(0, nw, m // 4); put["before a wall"] = np.c_[cx[b] + u(-5, 5, m // 4) * SQ, u(1, 2.6, m // 4), cz[b] - .15]; n = int(strays * 60000); a_ = next(8 * i for i in (-1, 0, 1, -2) if TC.fold_of([8 * i + 4], [-12])[1][0] != 3); put["stray"] = np.c_[u(a_, a_ + 8, n) if one else u(-19, 19, n), u(1, 2.2, n), u(-13, -11, n)]; put["stray alone"] = put["stray"][: n // 3] + [0, 0, 1e-3]; put["low stray"] = np.c_[u(-19, 19, n), u(.42, .7, n), u(11, 14, n)]; put["lone"] = np.array([[-2.5, 2., 0.]])
+    what = np.repeat(list(put), [len(v) for v in put.values()]); X = np.concatenate(list(put.values())); N = len(X); o = r.permutation(N); what, X = what[o], X[o]; w = np.sort(r.integers(0, len(aside), N)); real = np.isin(what, ["wall", "post", "thick"]); over = np.clip(np.round(X[:, 1] * 10), 0, 255); X = X + np.c_[0 * X[:, 0], 0 * X[:, 0], -np.array(aside, float)[w] * FT * real]
+    share = np.select([np.isin(what, ["lawn", "wall"]), np.isin(what, ["thick", "thick lawn", "stray alone", "lone"] + ["stray"] * alone), what == "post"], [np.full(N, .95), np.full(N, np.nan), r.choice([.05, .95], N, p=[.05, .95])], .03); used = np.where(np.isin(what, ["lawn", "thick lawn"]), 1, np.where(np.isin(what, ["post", "wire", "low stray"]), 0, 2)); kind = np.where(used == 1, 1, np.where(what == "low stray", 2, 8))
+    a = .5; M = np.eye(4); M[:3, :3] = [[np.cos(a), 0, np.sin(a)], [np.sin(a), 0, -np.cos(a)], [0, 1, 0]]; M[:3, 3] = 4, 7, 50; json.dump(dict(M=M.ravel().tolist()), open(f"{d}/map.json", "w")); _write_dots(f"{d}/made.bin", X @ M[:3, :3].T + M[:3, 3] + [0, 0, .4], kind, used, share, over, np.full(N, 12), [dict(id=str(5 - i), n=int((w == i).sum())) for i in range(len(aside))])
+    for c in ("locked", "second"):
+        np.savez(f"{d}/{c}.npz", through=th, hit=hit, unsaid=uns, stands=sta if c == "second" else 0 * sta, origin=org, cell=np.float64(.1), said=np.array(json.dumps(dict(need=2, met=True, false_empty_flat_pct=.1, frames_told=9))))
+    return what, w, M
+
+
+def selftest_hang(say=print):
+    """The count of 6.103 on a made-up yard"""
+    import tempfile
+    from tune_clean import Clean
+    import tune_depth as TD
+    with tempfile.TemporaryDirectory() as d:
+        what, w, M = _hang_yard(d); T = Clean(f"{d}/clean.npz"); A = airs([f"{d}/locked.npz", f"{d}/second.npz"], lambda *_: None); D = read(f"{d}/made.bin"); log = []; O, N = hang("made up", D, T, M, A, log.append); [say(v) for v in log]
+        assert all(len(v) < 890 for v in log) and N["left_out"] == [5], ("the walk 4 ft aside, and it alone, is named", N["left_out"]); st, part = N["state"], lambda *k: np.isin(what, k) & (N["state"] < 3); h = lambda k: float((st[k] == 2).mean())  # noqa: E731
+        assert h(part("stray", "stray alone")) > .95 and h(part("low stray")) > .8, (h(part("stray", "stray alone")), h(part("low stray"))); assert h(part("before a wall")) == 0 and h(part("post") & (w < 4)) == h(part("wire")) == 0, "a post and a wire that matched points show never hang"; assert h(part("wall", "post", "thick") & (w == 4) & (D["over"] >= HIGH_OVER)) <= .02 < h(part("wall") & (w == 4) & (D["over"] < HIGH_OVER)), "a walk 1 ft aside: the ball of 2 ft bears it, the low one of 1 ft does not"
+        assert not N["quiet"][what == "lone"].any() and N["quiet"][what == "thick"].mean() > .9 and not N["quiet"][~np.isin(what, ["thick", "thick lawn"])].any(); assert O["H0"] == "HOLDS" and O["H1"] == "MANY" and O["H2"] == "HOLDS" and O["H3"] == "FAILS" and O["M"] == "REACHED" and "NOT fit to count" in " ".join(log), ("a wire that is there and looked through is what H3 finds", O)
+        X = laid(D, M, held(T, M, D)["at"]); i = np.flatnonzero((st < 3) & (D["over"] >= HIGH_OVER))[::5]; g = TD.aside(X[i], np.zeros((len(i), 4)), A, whole=False)[0]; assert np.array_equal(g == 2, st[i] == 2), "hanging is what tune_depth.py calls wrong"
+        c = closed(X, 0.); import tune_clean as TC; assert np.array_equal(c, TC.fold_of(X[:, 0], X[:, 2])[1] == 3)
+        go = lambda nm, **k: (_hang_yard(d, **k), hang(nm, read(f"{d}/made.bin"), Clean(f"{d}/clean.npz"), M, A, lambda *_: None))[1]  # noqa: E731
+        O, N = go("no wire, six walks in place, what nobody else saw drawn thick", aside=(0,) * 6, wire=0, thick=.24); assert O == dict(H0="HOLDS", H1="MANY", H2="HOLDS", H3="HOLDS", M="REACHED", Q1="HOLDS", Q2="HOLDS", Q3="HOLDS") and N["go"], O
+        O, N = go("two walks, few strays, what nobody else saw as good as the rest", strays=.004, aside=(0, 0), thick=.02); assert O["H1"] == "FEW" and O["H2"] == "NOT TOLD" and O["Q1"] == O["Q3"] == "FAILS" and O["Q2"] == "HOLDS" and not N["go"], O
+        what, w, _ = _hang_yard(d, aside=(0,) * 6, wire=0, thick=.24, specks=.03); log = []; O, N = hang("specks", read(f"{d}/made.bin"), Clean(f"{d}/clean.npz"), M, airs([f"{d}/locked.npz", f"{d}/second.npz"], lambda *_: None), log.append); st = N["state"]; k = lambda *v: np.isin(what, v) & (st < 3)  # noqa: E731
+        assert N["miss"] == .1 and "TOLD is 0% HIGH" in log[0] and O["H0"] == "HOLDS" and O["H1"] == "MANY" and (st[k("stray", "stray alone")] == 2).mean() > .9 and not (st[k("post", "wire", "wall", "before a wall")] == 2).any(), ("a box in 30 that nobody could tell: the second reader finds the strays, and calls no post", O, N["miss"], log[0])
+        O, N = go("every stray in one place", aside=(0,) * 6, wire=0, one=True); assert O["H1"] == "ONE PLACE" and O["H2"] == "NOT TOLD" and O["M"] == "NOT REACHED" and N["cells"]["squares"][2] >= 100, (O, N["cells"])
+        O, N = go("strays that nobody else looked at", aside=(0,) * 6, wire=0, alone=True); assert O["H1"] == "MANY" and O["H2"] == "NOT TOLD" and O["M"] == "NOT REACHED" and N["cells"]["squares"][0] >= 100, ("squares hang whole, and no weight could change one", O, N["cells"])
+        O, N = go("too little of it", many=1500); assert O["H0"] == O["H1"] == O["M"] == O["Q3"] == "NOT TOLD" and not N["go"], O
+        O, N = go("all of it 4 ft aside", aside=(4, 4, 4)); assert O["H0"] == "VOID" and len(N["left_out"]) == 3 and O["H1"] == O["H2"] == O["M"] == "NOT TOLD", O
 
 
 if __name__ == "__main__":
-    selftest() if "--selftest" in sys.argv else main()
+    selftest() if "--selftest" in sys.argv else main_hang(sys.argv[2:]) if sys.argv[1:2] == ["--hang"] else main()

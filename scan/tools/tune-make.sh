@@ -11,6 +11,7 @@
 # (study=default+tops: the same maps, and beside them how each solid square was made, square-tops.npz, for tune_tops.py)
 # (study=default+asked-share+tops+ceil-agree, +ceil-asked, or both: ARCore's ceilings asked of the walks themselves, square_looks.py; docs/TWIN-TUNING.md 6.101. ceil-asked wants asked-share's grids; tops keeps which word let go of what)
 # (study=default+asked-share+tops+roof-open: the same map, and in structures.json one layer more, which solid squares are a roof over open air and how high its underside is; the score's set=roof_over_air=1,itself=1 has fuse.js read it. docs/TWIN-TUNING.md 6.102)
+# (study=default+asked-share+tops+asked-far: the same map to the byte, and in the log, lines ASKED-FAR, what each walk left out says of every point of the others: something there, clear for 2 ft round, or neither. A print; docs/TWIN-TUNING.md 6.103)
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # lidar=none: the maps made as if the lot had no lidar at all (neverasked is put with the new words, or no plant and no sky could be made). lidar=nohouses: as if the flight were from before the houses
@@ -61,7 +62,7 @@ SK=(); if [ -n "$SKY" ]; then A=(); for D in $DIRS; do [ -d "raw-${D#m1-}" ] && 
 FR=(); [ -n "$FAR" ] && FR=(--far "plants-far.json:${FAR#*:}")
 node scan/tools/plants-pool.mjs "$F" $DIRS --edits m1-edits.json "${SK[@]}" "${FR[@]}" | cut -c1-890
 ADE="--ade"; [ -f "$F/yard-kinds.json" ] && ADE="--ade --deck-label"
-python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar "$BUILTF" --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|WALKS' WALLS FIRST|SHAPES MADE AGAIN|SHAPES, CHECKED BY|AGAINST EACH OTHER|SAW THROUGH|WALKS OUT OF PLACE|BY WHAT WAS SEEN OF IT|OWN SMALL SOLIDS|HIGH AS IT WAS SEEN|INSIDE OF A HOUSE BY ITS WALLS|GROUND BY ITS NAME|CALLS NOTHING BUILT|THE FENCES|POINTS ASKED OF|left-out walk|POINT BY POINT|Error|Traceback" | cut -c1-890
+python scan/tools/surfaces.py $DIRS --colour --reach 12 --smooth $ADE --lidar "$BUILTF" --plants "$F/plants-map.json" --edits m1-edits.json --keep "$F/surfaces-map.json" --cloud "$F/mapcloud.bin" 2>&1 | grep -E "EVERY WALK TOGETHER|BUILT THINGS:|built things for the fused model|GROUND'S OWN HEIGHT|WALKS' WALLS FIRST|SHAPES MADE AGAIN|SHAPES, CHECKED BY|AGAINST EACH OTHER|SAW THROUGH|WALKS OUT OF PLACE|BY WHAT WAS SEEN OF IT|OWN SMALL SOLIDS|HIGH AS IT WAS SEEN|INSIDE OF A HOUSE BY ITS WALLS|GROUND BY ITS NAME|CALLS NOTHING BUILT|THE FENCES|POINTS ASKED OF|left-out walk|ASKED-FAR|POINT BY POINT|Error|Traceback" | cut -c1-890
 # (the walks the graph laid, as lay-walks.sh names them for the map's update: those share one height on the lidar)
 rm -f m1-laid.txt; for D in $DIRS; do grep -qE '"by": ?"the walks together"' "raw-${D#m1-}/onref.json" 2>/dev/null && ! grep -qE '"(refused|out)": ?true' "raw-${D#m1-}/onref.json" && echo "${D#m1-}" >> m1-laid.txt; done
 node scan/tools/ground-fix.mjs "$F/surfaces-map.json" "$BUILTF" --laid m1-laid.txt | cut -c1-890
