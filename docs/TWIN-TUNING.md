@@ -4886,3 +4886,17 @@ Chance of a GO from the next walk: 1 in 4 if made as asked, next to none if not 
 FOR SMALL-GAINS T21: "with 24 in of leeway" becomes "where 16 photos of the walk hold the place".
 WHEN (14) WAS WRITTEN, SAID EXACTLY: the text was settled before anybody here knew of a new walk, but one had just been made (1798666624082, 15 minutes, begun 2026-12-30 21:37 UTC, asked of the owner for the buildings' WALLS, not for trees). Nothing of it had been read when this was pushed. It comes under "a walk that comes anyway may serve"; step 3 (the count alone) says whether it does.
 READ BESIDE (13)'s WORD (the check's own made-up things, no number moved for them): "TRUNK" means an upright that goes on past about 6.5 ft. A post 7 to 8 ft high reads TRUNK (100%), a narrow shrub 7 ft high 63%, an evergreen 12 ft high 14 to 34%.
+
+#### (15) THE TWIN COULD NOT BE ASKED: VOID (run tt1, 52867024485, 2026-12-31; HARD as a count, the reason is not settled)
+The teller failed its own check, so no find was read. Nothing is told of the 14, and it is no CLOSE IT.
+| tried on | TRUNK | bar | |
+|---|---|---|---|
+| made-up whole stems | 100% | 85% | held |
+| made-up shrubs, twigs, posts, corners | 0% | 10% at most | held |
+| 200 places by lot by the walks' path | 0 of 196 | 15% at most | held |
+| 100 ends of the twin's walls | 1 of 59 | 10% at most | held |
+| c1's own seeds, drawn from under 2 ft to over 8 | **5 of 12 (42%, 95% bars 19 to 68)** | 60% | **missed** |
+So it hardly ever says trunk where there is none, and it misses more than half of what c1 had taken for trunks. Of the 17 such seeds 10 stand on or by a WALL mark of the twin.
+TWO READINGS, not told apart (SPECULATION): the teller is too strict for a real fused stem; or many of c1's seeds are no trunks (pillars, wall ends, corners), and c1's seeds were never looked at by an eye.
+SAID TOO: 106 low columns stand on 29,130 sq ft of ground near the photos.
+NO BAR IS MOVED AND THE TELLER IS NOT RUN AGAIN on these finds: its numbers have now been seen. What this means for (14) is its own table's last row (NOT TOLD): no walk is asked of the owner for it; it may still run on one that comes; no net is taught on it alone. What the 14 finds are is left to the eye of (5), which the owner is asked for only after a GO.

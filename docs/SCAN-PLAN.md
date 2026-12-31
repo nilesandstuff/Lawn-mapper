@@ -10837,6 +10837,21 @@ NOT KNOWN: what it does on the phone: the next walk's list says (213's line "the
   against not handed). The app's own time in writing a grid as text is still there; sending it as bytes would need an app release.
 COST PER WALK: less of the phone, nothing on the servers.
 
+SEEN ON THE PHONE (walk 1798666624082, 2026-12-30, 15 minutes, the first since 213 and 214; HARD as counts of one walk
+against one walk, on another day and another path, so not a clean trial):
+| | walk 1798409126535 (before) | this walk |
+|---|---|---|
+| the longest gap between camera frames | 1,099 ms | **199 ms** |
+| the app's loop, turns over 100 ms apart | 13 in 8 minutes | 34 in 15, 23 of them after minute 8 |
+| ARCore's own jumps | 16 in 8 minutes | **9 in 15** |
+| the anchors' longest | 1,056 ms | 15 ms |
+| the page's frames a second, minutes 1 to 5 | 23.8 | **25.9** |
+| the page's frames a second, minutes 6 to 8 | 21.4 | 19.7 |
+| the same, minutes 13 to 15 | - | **16.2** |
+So 213's freezes are gone. 214's gain is there for the first five minutes and is then lost: from minute 6 each part of the
+page takes about twice as long, ARCore's own step too (3.9 ms a turn, then 6 to 7), and it goes on to the end. NOT KNOWN why:
+the phone slowing itself down (heat), or something that grows with the walk. The list has no part-by-part count a minute.
+
 ## 215. A licence to settle before any public release: SegFormer (2026-12-30)
 
 HARD (read of the licence itself, 2026-12-30; found while choosing a model for tree trunks):
