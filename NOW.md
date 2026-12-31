@@ -237,3 +237,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 15:07 UTC: 6.108 pushed; run6108.sh running (mkg1, spg1, mkg2). READ W1-W7, which arm; then mkg3 etc by 6.108's run table
 - 15:46 UTC: 6.108 STEP A ALL HOLDS (sheet: near .44, afar .34, twin .30 of today's); run6108b.sh running (mkg3, dg1, dg2, spg2, spg3, sg1, mkg4). Then read M0-M8, lock box once if all hold
 - 16:37 UTC: 6.108 step B NOT PASSED, written (14) in wt9 uncommitted, waits for mkg4 (byfeshd6h). NEXT 6.109: why better ground does not reach the map; the map's own chance by grid shifts
+- 16:43 UTC: mkg4 read, M8 FAILS (55 lost, 55 new), pushed. Waiting on workflow w0n5raz4t (6.109; run wf_7dcd3a6d-8a9; builds in wt9)
