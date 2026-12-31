@@ -4981,3 +4981,20 @@ MW = mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share    B = made=n
 | 22 | ground | gn7 | clean=c2 tie=tlm placed=p3 graph=lm1 made=nm1 | FIVE | 1796674435810 | 4, 5; told only |
 | 23 | shapes | sha7 | clean=c2 tie=tlm placed=p3 graph=lm1 made=nm1 evidence=s7a | FIVE | 1796674435810 | 4, 5, 6; told only |
 | later | make | mkw | graph=lm1 nm1w:MW,new=thinwall=0.55 | SEVEN | M | only if ww7's rows 1 and 2 do not stop |
+
+#### (11) THE LIVE MAP WITH THE NEW WALK IN IT (map update 52873069924, 2026-12-31; told, no word on it, as (3) says)
+| | the update before (52851967767) | with the new walk |
+|---|---|---|
+| walks laid on one another | 5 of 6 | **7 of 7** (walk 1798409126535 too) |
+| photo ties, of them between walks | 1,154, 607 | 1,494, 850 |
+| the lidar's buildings and sheds with their walls placed by the walks | 3 of 9 | 4 of 9 |
+| roof edges: measured, carried on, bridged | 153, 181, 13 ft | 165, 238, 11 ft |
+| of them in disagreement | 2 ft | 7 ft |
+| ground squares stood on, by two passes, believed | 8,115, 4,372, 3,108 | 8,375, 4,507, 3,143 |
+| ground, the walks' two halves apart (50 / 80 / 95%) | 0.8 / 1.5 / 2.6 in | 0.7 / 1.4 / 2.5 in |
+| solid; a roof over open air; a deck's boards | 8,393; 601; 252 sq ft | 9,551; 751; 370 sq ft |
+| walls' points, all walks together; under 10 ft off | 36.2; 11.6 in | 34.4; 11.9 in |
+GATE: passed. Every walk stands where the graph has it, so (4) to (7) may all run.
+The new walk's ground against the others': +0.3 in in the middle, 80% within 3.2 (its parts nothing tied: -0.8, 2.2). That fits the owner's word that the snow was negligible.
+TO MIND: the laying moved 34% of the walking (the parts whose own held-out ties came nearer: the new walk's part 2, 6.9 to 4.5 in; 1798409126535's part 2, 11.3 to 6.7). Over ALL held-out ties the loose solve read 4.6 in where today's map read 2.4: the live places had been fitted with many of those very ties, the solve had not seen them, so the two are not alike. The parts it left are left for that.
+1,158 sq ft more of solid is not known to be right: nm1 against nm1o, by the twin, is where it is asked.
