@@ -5883,7 +5883,7 @@ SO THE MATTER IS HOW HIGH, NOT WHICH WAY IT LEANS. A plane 0.1 ft over its own w
 
 ### 6.108 The ground under A WALK'S OWN POINTS: ONE SMOOTH SHEET A WALK IN PLACE OF ONE NUMBER A METRE (`ground-why` a print, `ground-under=` the change; OFF)
 
-2026-12-31: designed, attacked and built, everything OFF; no map of a lot was made for it yet. Every rule below was written before any run and is not moved after; the attack on the built code changed two things of the first lot's before any run, said in (11). Line numbers in (1) and (3) are those of surfaces.py at 71ec11ca.
+2026-12-31: designed, attacked and built, everything OFF. READ THE SAME DAY, (14): the walks' own ground is far nearer the truth, and the MAP made on it is NOT better: not live. Every rule below was written before any run and is not moved after; the attack on the built code changed two things of the first lot's before any run, said in (11). Line numbers in (1) and (3) are those of surfaces.py at 71ec11ca.
 
 #### (1) THE MATTER (HARD unless said)
 - surfaces.py tells every depth cell's height from ONE number a 1 m square of the walk's own frame, gmed (2057-2062), the middle of ALL the kept points' written ground there. Two faults lie in it.
@@ -6054,3 +6054,33 @@ COST PER NEW WALK: about 1 s and 400 MB for 1.5 million points (the sheet, made-
 - SPECULATION: `own` may do as well as the sheet on a lot (in the yard it does, but the yard's floors are truer than a phone's). If so the simpler one goes on by (6).
 
 CONFIRMED BY THE CORE SESSION before any run (2026-12-31): the first lot's W2 and W3 ask only "not farther than today by over 0.3 in", because its walks have no kept near looks. They are a guard there, not a proof; the gain is asked of the second lot alone.
+
+#### (14) WHAT CAME OF IT (mkg1 52987561440, mkg2 52989725568, spg1b 52993139746; then mkg3 52993413661, dg1 52998589193, dg2 52998832881, spg2 52998589803, spg3 52998833757, sg1 52998589787; read 2026-12-31. spg1 stopped on a fault of the judge's, the clean twin's places being two numbers and not one; mended, and its made-up twin now has them so)
+STEP A, THE GROUND UNDER THE WALKS' POINTS: EVERY RULE HOLDS FOR THE SHEET (HARD; in, at 50 / 80 / 95 in 100):
+| | today | half (null) | own floors | sheet |
+|---|---|---|---|---|
+| W2 own near looks, 10,652 sq ft, 5 walks | 1.5 / 3.8 / 12.8 | 1.5 / 3.7 / 12.3 | 1.5 / 3.5 / 11.6 FAILS | 0.6 / 1.7 / 9.0 HOLDS (0.44) |
+| W3 other walks' near looks, 7,687, 7 walks | 32 / 67 / 103 | 29 / 65 / 107 | 9.5 / 28 / 70 | 7.4 / 23 / 51 HOLDS (0.34) |
+| W5 the twin's ground, 6,211 | 4.6 / 24.3 / 59.7 | 4.6 / 24.2 / 59.5 | 3.3 / 9.6 / 28.5 | 2.5 / 7.2 / 22.5 HOLDS (0.30) |
+| W4 real steps, off by over half of it | 56% | 53% | 51% | 39% HOLDS |
+| W6 over 4 in too high under things | 23.3% | 23.7% | 22.1% | 16.7% HOLDS |
+W1 yes on both lots; W7 holds on both. The first lot (asked for harm alone): sheet nearer on both, 4.6 to 3.1 near and 34 to 15 afar at 80; `own` FAILS there.
+STEP B, THE MAP MADE ON THE SHEET (second lot): NOT PASSED.
+| rule | the sheet | the null, today's grid moved half a metre |
+|---|---|---|
+| M0 believed ground the same | HOLDS | HOLDS |
+| M1 3D ground at 80 | 8.4 to 7.9, 0.94 (0.90 asked): FAILS | 8.4 to 8.4 |
+| M2 walls; thin things kept | nearer by 0.1 in; 2,555 of 2,911 (2,824 asked): FAILS | farther by 0.1; 2,650: FAILS |
+| M3 put right : false; fused false (691) | 42 : 30; 737, right 5,040 to 5,035: FAILS | 50 : 34; 748, right 5,058 |
+| M4 false solid at the walls 285; true 123 | 277; 119 (121 asked): FAILS | 294; 122 |
+| M5 decks: 8 yes, 106 false | 7 of 8 lost, 7 yes now; 106 | 2 lost, 14 yes now; 128 |
+| M6 lawn's light nearer / farther | June 0.3 / 0.5, April 0.4 / 0.5: FAILS | not better either |
+| M7 the walks' grounds on each other | nearer on 10 of the 11 told, one farther (8.9 to 13.1) | as today |
+So it stays OFF; SMALL-GAINS G27. No rule is moved. The lock box was not opened.
+THE NULL TEACHES MORE THAN THE CURE (HARD): moving the metre grid by half a metre, which is neither better nor worse as ground, changes 1,876 fused cells, makes 57 more of them false and 18 more right, loses 9% of the thin things, and takes away 136 of the 371 sq ft of open deck while drawing 126 others. So
+  (a) THE MAP'S OWN CHANCE IS LARGE. A change that moves heights is not told from chance by M2, M3, M4 or M5 at these sizes. A later rule on such a change is to be written against what a shift of the grid does, and more than one shift.
+  (b) OPEN DECKS BY A FLOOR PLANE ARE MOSTLY CHANCE: a third of them come and go with the grid. That is another matter than their being false (6.106), and speaks for asking more of them altogether.
+  (c) SPECULATION: today's map may be a lucky draw of its grid, for every rule since December was chosen on it. Then ANY redrawing looks worse at first by about 50 false cells. Several shifts of today's grid would tell.
+THE SOLID THAT WENT, 9,922 to 8,174 sq ft, is mostly no wall lost: the lidar's shapes on the walks' squares went from 7,030 to 5,371 sq ft. The likely reason, NOT MEASURED: the map's box is drawn round the walks' cells, far cells moved, and a lidar building at the box's edge is no longer inside it.
+WHY THE BETTER GROUND DOES NOT REACH THE MAP: not known. Candidates, in the order to be asked: the pool (the 3D file and the map stand on the walks' grounds pooled a square at a time, which was foreseen in (10) 15); the numbers after it, chosen on stepped heights; the wall squares' own feet. It is 6.109.
+
