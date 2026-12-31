@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What is it?</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.35 system-ui, sans-serif; background: #0b1220; color: #e2e8f0; }
+  main { max-width: 900px; margin: 0 auto; padding: 6px 8px 14px; }
+  a { color: #7dd3fc; }
+  [hidden] { display: none !important; }
+  .top { margin: 0 0 5px; display: flex; gap: 10px; align-items: baseline; font-size: .92rem; }
+  .top a { white-space: nowrap; } #which { font-weight: 600; } #yard { color: #94a3b8; margin-left: auto; white-space: nowrap; }
+  #stage { position: relative; width: 100%; height: max(240px, 100svh - 300px); border-radius: 10px; overflow: hidden; background: #05080f; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #stage-say { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); max-width: 86%; padding: 9px 13px; border-radius: 8px; background: #000c; text-align: center; }
+  #after { position: absolute; inset: auto 8px 8px; padding: 12px; border-radius: 10px; background: #052e16f2; border: 1px solid #22c55e; font-size: 1rem; text-align: left; }
+  button { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; touch-action: manipulation; }
+  button:disabled { opacity: .45; }
+  #hide { position: absolute; right: 8px; top: 8px; min-height: 40px; background: #000b; border-color: #64748b; font-size: .88rem; }
+  #skip { position: absolute; right: 8px; bottom: 8px; min-height: 40px; background: #000b; border-color: #64748b; font-size: .88rem; }
+  #photos { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; }
+  #photos button { min-height: 40px; min-width: 40px; background: #000b; border-color: #64748b; font-size: .88rem; }
+  #photos button.on { background: #0369a1; border-color: #38bdf8; }
+  #ask { margin: 7px 2px 5px; font-weight: 600; }
+  #answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  #answers button { min-height: 48px; padding: 3px 4px; font-size: .9rem; line-height: 1.15; }
+  #answers button.on { background: #e2e8f0; color: #0b1220; border-color: #fff; opacity: 1; }
+  #foot { display: flex; gap: 5px; margin: 6px 0 0; } #foot button { min-height: 40px; font-size: .84rem; white-space: nowrap; } #foot #wrong { flex: 1; min-width: 0; white-space: normal; line-height: 1.15; padding: 3px 6px; }
+  #kept { min-height: 1.3em; margin: 4px 2px 0; font-size: .84rem; color: #94a3b8; } #kept.bad { color: #fca5a5; }
+  #note-box textarea { box-sizing: border-box; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #111a2c; color: #e2e8f0; }
+  #note-keep { min-height: 44px; padding: 8px 16px; }
+  #end { padding: 22px 6px; font-size: 1.05rem; } #end-undo, #end-skipped { min-height: 44px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="top"><a href="/">&larr; Yard AR</a> <span id="which" role="status"></span> <span id="yard"></span></p>
+  <div id="work" hidden>
+    <div id="stage"><canvas aria-label="A photo of your yard with a place outlined"></canvas>
+      <div id="stage-say">Reading…</div>
+      <button type="button" id="hide" aria-pressed="false">Hide the outline</button>
+      <div id="photos"></div>
+      <button type="button" id="skip">Skip</button>
+      <button type="button" id="after" hidden></button>
+    </div>
+    <div id="ask">What is the ground or floor in the outline?</div>
+    <div id="answers"></div>
+    <div id="foot"><button type="button" id="undo" disabled>Undo</button><button type="button" id="note-open">Add a note</button><button type="button" id="wrong">The outline is on the wrong spot</button></div>
+    <div id="note-box" hidden><textarea id="note" rows="3" maxlength="2000" placeholder="Anything you want to say about this place"></textarea><button type="button" id="note-keep">Keep the note</button></div>
+  </div>
+  <div id="end">Reading…</div>
+  <button type="button" id="end-undo" hidden>Go back to the last one</button>
+  <button type="button" id="end-skipped" hidden>Show the skipped ones</button>
+  <p id="kept" role="status"></p>
+</main>
+<script type="module" src="/ask-view.js"></script>
+</body>
+</html>

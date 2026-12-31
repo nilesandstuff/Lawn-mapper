@@ -158,11 +158,12 @@ export const countOf = (file) => Object.values(file?.photos || {}).reduce((n, l)
 /**
  * Save the changes: read, merge, write, and again from the reading when another write came between. read() -> { file, version }
  * (file null when there is none); write(body, version) -> 'ok' or 'changed', and throws on anything else. -> the file as saved.
+ * merge: how the changes are put into the file (the owner's edges here; eyes-tools.js has its own).
  */
-export async function saveChanges({ read, write, changes, now = () => new Date().toISOString(), tries = 6 }) {
+export async function saveChanges({ read, write, changes, now = () => new Date().toISOString(), tries = 6, merge = merged }) {
   for (let t = 0; t < tries; t++) {
     const { file, version } = await read();
-    const body = merged(file, changes, now());
+    const body = merge(file, changes, now());
     if (await write(body, version) === 'ok') return body;
   }
   throw new Error('another page keeps writing');

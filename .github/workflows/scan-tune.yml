@@ -61,13 +61,15 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   names    a replay's pictures shrunk by area to the width the walks' own have, and named by the update's yard labeller, on this runner (replay-names.sh; docs/TWIN-TUNING.md 6.92 (2)): walks=<replay>[,<replay>], pack=<the lot's>; kept as small-<replay>.tar
 #   replays  the two video captures replayed through the app, read by their own video (replay_read.py; the frozen text docs/TWIN-TUNING.md 6.92): walks=<replay>, words step=cameras (once; reads the kept solves from Modal's volume, runs nothing there) | step=a clean=<run> [beside=<depth run>] (one replay: does it hold, its table and word) |
 #            step=judge later=<run> tie=<run> [arm=shape] (both: where the photos put them, against the video) | step=vp graph=<run> tie=<run>, run named vp.. (a bench print: only undersides, edges and eaves of a run so named may read that graph)
+#   eyes     what is put before the owner's own eyes (scan/tools/eyes.sh; docs/SCAN-PLAN.md, the last section), walks empty: words show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> (two maps one over the other in the 3D view); take=yes lot= (taken away again); ask=floor lot= maps=<today's>+<another>.. graph=<their laying> [most=12] (places asked about on the walks' photos);
+#            judge=<map>+<map>.. lot= graph= (the maps beside what the owner answered). No photo is opened, and what the owner said is read and never written
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
 #   list     what is kept
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | bears | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | bears | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | eyes | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -392,6 +394,12 @@ jobs:
           set -o pipefail
           pip install --quiet numpy scipy numba "opencv-python-headless==4.10.0.84"
           bash scan/tools/tune-measure.sh "$TASK" $WORDS
+      - name: What is put before the owner's eyes
+        if: ${{ inputs.task == 'eyes' }}
+        run: |
+          set -o pipefail
+          pip install --quiet numpy scipy numba "opencv-python-headless==4.10.0.84"
+          bash scan/tools/eyes.sh $WORDS
       # (locked= alone makes this file, and only when it is locked and whole; a step that failed hands on nothing, and a missing file is red)
       - name: The locked batch, handed on
         if: ${{ success() && inputs.task == 'undersides' && contains(inputs.words, 'locked=') }}

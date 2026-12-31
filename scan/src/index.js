@@ -23,6 +23,7 @@ import { closings } from './closings.js';
 import { thermal, noteWalk } from './thermal.js';
 import { noteSnap } from './thermal-snap.js';
 import { app, appCookieUpgrade } from './app.js';
+import { eyes } from './eyes.js';
 
 /** GETs passed on to Lawn Mapper for the page's own use (the photo and the lidar come in phase 2). */
 export const PROXIED = ['/api/imagery', '/api/parcel', '/api/shade/lidar', '/api/lidar/tiles'];
@@ -126,6 +127,9 @@ export default {
     // the public pictures the owner goes through for the labeller (src/lessons.js): the admin only
     const taught = await lessons(request, env, url, { isAdmin });
     if (taught) return taught;
+    // what is put before the owner's eyes, and what they said of it (src/eyes.js): the admin only
+    const looked = await eyes(request, env, url, { isAdmin });
+    if (looked) return looked;
     // the walks' twins (src/twin.js): the admin only, the same way
     // DEV ONLY: a map's thermal walks, for the water map (src/thermal.js): the admin only
     const heat = await thermal(request, env, url, { isAdmin });

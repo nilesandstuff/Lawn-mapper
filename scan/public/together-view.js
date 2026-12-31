@@ -10,6 +10,9 @@
  * graphics card as they are (positions stay whole centimetres; the shader turns them to metres). Each walk is a run of
  * the same arrays drawn by its own object, so ticking a walk off costs nothing. The file is fetched with the map's
  * update time in its address, so the browser keeps it until the map changes.
+ *
+ * TWO MAPS TO SWITCH BETWEEN (2026-12-31; ?lot=<lot>&trial=1; together-trial.js): the stage is made once, each map is a
+ * layer of its own on it, and the switch shows one and hides the other. Nothing else moves, the camera least of all.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
@@ -17,7 +20,7 @@ import { parseTogether, readTogether } from '/together-file.js';
 import { edgeLines, along, strokes, inOrder, besides, looks, grey, edgeSays, edgeHeights, FOOT } from '/roof-edges.js';
 
 const $ = (s) => document.querySelector(s);
-const walk = new URLSearchParams(location.search).get('walk');
+const walk = new URLSearchParams(location.search).get('walk'), lot = new URLSearchParams(location.search).get('lot');
 const FT = 3.281;
 const WALK_COL = ['#f87171', '#60a5fa', '#facc15', '#4ade80', '#c084fc', '#fb923c', '#22d3ee', '#f472b6', '#a3e635', '#e2e8f0', '#94a3b8', '#fde68a'];
 // the second labeller's kinds (ground_labels.py KIND_NAMES)
@@ -31,20 +34,20 @@ const hex = (h) => new THREE.Color(h);
 const east = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 let renderer, scene, camera, controls;
-const objs = [];        // each walk: { pts, planes, mat }
-const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, smin: { value: 0 }, doubt: { value: 0 }, heard: { value: 0 }, kindCol: { value: KIND_COL.map(hex) } };
+const layers = [];      // each map: { group, walks: [{ id, pts, planes }], floor, lidar }; one, but for the switch
+const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, smin: { value: 0 }, doubt: { value: 0 }, kindCol: { value: KIND_COL.map(hex) }, cutOn: { value: 0 }, cutAt: { value: new THREE.Vector3() }, cutDir: { value: new THREE.Vector3(1, 0, 0) } };
 
 async function main() {
+  if (lot) { await (await import('/together-trial.js')).trial({ lot, THREE, stageUp, layer, walkList, controlsUi, legend, readTogether, parseTogether, uni, layers, view: () => ({ scene, camera, controls, renderer }) }); return; }
   if (!walk) { $('#status').textContent = 'Which walk? Open this from a walk\'s twin page or the map.'; return; }
   $('#walk-link').href = `/cloud.html?walk=${encodeURIComponent(walk)}`;
   const tp = (wk, name, init) => fetch(`/api/scan/twin?walk=${encodeURIComponent(wk)}&part=${encodeURIComponent(name)}`, { credentials: 'same-origin', ...init });
   const mw = await (await tp(walk, 'mapwalks.json', { cache: 'no-store' })).json().catch(() => null);
   if (!mw?.walks?.length) { $('#status').textContent = 'This walk names no map\'s walks yet: that comes with the map\'s next update.'; return; }
   const src = mw.cloudWalk || mw.walks[0];
-  const trial = new URLSearchParams(location.search).get('trial');      // (a view on trial, beside the live one: mapcloud-trial.bin)
   const t0 = performance.now();
   // the map's update time in the address: the browser keeps the file until the map is made again
-  const res = await fetch(`/api/scan/twin?walk=${encodeURIComponent(src)}&part=${trial ? 'mapcloud-trial.bin' : 'mapcloud.bin'}&v=${encodeURIComponent(trial || mw.cloudAt || mw.at || '')}`, { credentials: 'same-origin' });
+  const res = await fetch(`/api/scan/twin?walk=${encodeURIComponent(src)}&part=mapcloud.bin&v=${encodeURIComponent(mw.cloudAt || mw.at || '')}`, { credentials: 'same-origin' });
   if (!res.ok) { $('#status').textContent = 'The points of every walk together are not made yet: they come with the map\'s next update.'; return; }
   const buf = await readTogether(res, (got, total) => {
     $('#status').textContent = `Reading ${(got / 1e6).toFixed(1)}${total ? ` of ${(total / 1e6).toFixed(1)}` : ''} MB…`;
@@ -52,7 +55,8 @@ async function main() {
   });
   $('#bar').style.width = '0';
   const T = parseTogether(buf);
-  build(T);
+  stageUp();
+  layer(T);
   walkList(T);
   controlsUi(T);
   legend();
@@ -61,7 +65,8 @@ async function main() {
   $('#status').textContent = `${T.hdr.n.toLocaleString()} points from ${T.walks.filter((w) => w.n).length} walks, made with the map's update of ${east(Date.parse(T.hdr.at))}${zipped ? `; ${(zipped / 1e6).toFixed(1)} MB` : ''}, read in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
 }
 
-function build(T) {
+/** The stage: the canvas, the camera and the fingers. Once. */
+function stageUp() {
   const stage = $('#stage');
   renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -72,12 +77,26 @@ function build(T) {
   camera.position.set(0, 28, 26);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0, 0); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.maxDistance = 600; controls.minDistance = 0.3;
+  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  new ResizeObserver(fit).observe(stage); fit();
+  const loop = () => { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
+  loop();
+}
+
+// (up here and not within `layer`: a function made there would keep that map's whole file, 50 MB, for as long as its dots stand)
+function gone() { this.array = null; }
+
+/** One map on the stage. free: its arrays are let go of once they are on the graphics card (two maps at once on a phone). -> its layer, put into `layers` */
+function layer(T, { free = false } = {}) {
+  const group = new THREE.Group(), L = { group, walks: [], floor: null, lidar: null };
+  scene.add(group); layers.push(L);
   // ONE SET OF ARRAYS, every walk a run of it: uploaded to the card once, drawn by each walk's own object
   const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true), used = new THREE.BufferAttribute(T.used, 1), over = new THREE.BufferAttribute(T.over, 1), seen = new THREE.BufferAttribute(T.seen, 1), asked = new THREE.BufferAttribute(T.asked, 1);
+  if (free) { for (const a of [pos, col, used, over, seen, asked]) a.onUpload(gone); T.pos = T.col = T.used = T.over = T.seen = T.asked = null; }
   const shader = {
     vertexShader: `
       attribute vec4 col; attribute float used; attribute float over; attribute float seen; attribute float asked;
-      uniform float size, px, mode, usedOnly, hmax, smin, doubt, heard; uniform vec3 wcol; uniform vec3 kindCol[13];
+      uniform float size, px, mode, usedOnly, hmax, smin, doubt, heard, cutOn; uniform vec3 wcol, cutAt, cutDir; uniform vec3 kindCol[13];
       varying vec3 vC;
       void main() {
         vec3 p = vec3(position.x, position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
@@ -102,19 +121,21 @@ function build(T) {
         bool weak = asked < 99.5; if (weak && doubt < 0.5) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.28);
         bool once = asked > 200.5 && heard > 0.5 && doubt < 0.5; if (once) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.62);
         gone = gone || (weak && doubt > 1.5);
+        // A SLICE (the switch's places alone): only what stands within 1.5 ft of an upright plane, 12 ft to either side
+        if (cutOn > 0.5) { vec3 q = (modelMatrix * vec4(p, 1.0)).xyz - cutAt; gone = gone || abs(q.x * cutDir.z - q.z * cutDir.x) > 0.4572 || abs(dot(q, cutDir)) > 3.6576; }
         gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
         gl_PointSize = clamp(size * px * (weak && doubt < 0.5 ? 1.0 : once ? 1.9 : 3.0) / max(d, 0.4), 1.0 * px, 14.0 * px);
       }`,
     fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }',
   };
   T.walks.forEach((w, q) => {
-    const mat = new THREE.ShaderMaterial({ ...shader, uniforms: { ...uni, wcol: { value: hex(WALK_COL[q % WALK_COL.length]) } } });
+    const mat = new THREE.ShaderMaterial({ ...shader, uniforms: { ...uni, heard: { value: T.hdr.asked ? 1 : 0 }, wcol: { value: hex(WALK_COL[q % WALK_COL.length]) } } });
     let pts = null;
     if (w.n) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', pos); geo.setAttribute('col', col); geo.setAttribute('used', used); geo.setAttribute('over', over); geo.setAttribute('seen', seen); geo.setAttribute('asked', asked);
-      geo.setDrawRange(w.start, w.n);
-      pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+      geo.setDrawRange(w.start, w.n); geo.boundingSphere = new THREE.Sphere();   // (never asked for: no walk is culled, and working it out reads every dot once a walk)
+      pts = new THREE.Points(geo, mat); pts.frustumCulled = false; group.add(pts);
     }
     const planes = new THREE.Group(); planes.visible = false;
     for (const [pq, kind, xs] of T.hdr.planes) {
@@ -123,8 +144,8 @@ function build(T) {
       const ln = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color: WALK_COL[q % WALK_COL.length], transparent: kind !== 2, opacity: kind === 2 ? 1 : 0.6 }));
       planes.add(ln);
     }
-    scene.add(planes);
-    objs.push({ pts, planes, mat });
+    group.add(planes);
+    L.walks.push({ id: w.id, pts, planes });
   });
   // THE MAP'S SQUARES, flat on the ground, and the lidar's building outline over them
   const G = T.hdr.grid, [me, mn] = T.hdr.middle, cw = G.cellM;
@@ -133,21 +154,18 @@ function build(T) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(G.w * cw, G.h * cw), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
     m.rotation.x = -Math.PI / 2;
     m.position.set((G.i0 + G.w / 2) * cw - me, y, -((G.j0 + G.h / 2) * cw - mn));
-    scene.add(m); return m;
+    group.add(m); return m;
   };
   const sq = new Uint8Array(G.w * G.h * 4);
   for (let i = 0; i < G.w * G.h; i++) { const c = SQUARE[T.grid[i]]; if (c) { sq[i * 4] = c[0]; sq[i * 4 + 1] = c[1]; sq[i * 4 + 2] = c[2]; sq[i * 4 + 3] = Math.round(c[3] * 150); } }
   const ol = new Uint8Array(G.w * G.h * 4);
-  const L = T.lidar, inL = (c, r) => c >= 0 && r >= 0 && c < G.w && r < G.h && L[r * G.w + c] > 0;
+  const lid = T.lidar, inL = (c, r) => c >= 0 && r >= 0 && c < G.w && r < G.h && lid[r * G.w + c] > 0;
   for (let r = 0; r < G.h; r++) for (let c = 0; c < G.w; c++) {
     if (!inL(c, r) || (inL(c - 1, r) && inL(c + 1, r) && inL(c, r - 1) && inL(c, r + 1))) continue;
     const i = (r * G.w + c) * 4; ol[i] = ol[i + 1] = ol[i + 2] = 255; ol[i + 3] = 230;
   }
-  objs.floor = plane(sq, -0.03); objs.lidar = plane(ol, -0.01);
-  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
-  new ResizeObserver(fit).observe(stage); fit();
-  const loop = () => { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
-  loop();
+  L.floor = plane(sq, -0.03); L.lidar = plane(ol, -0.01);
+  return L;
 }
 
 /**
@@ -209,23 +227,23 @@ function walkList(T) {
     const lab = document.createElement('label');
     const ms = Number(w.id);
     lab.innerHTML = `<input type="checkbox" ${w.n ? 'checked' : 'disabled'}> <i style="background:${WALK_COL[q % WALK_COL.length]}"></i> Walk ${q + 1} <span class="dim">${Number.isFinite(ms) && ms > 1e12 ? east(ms) : w.id} · ${w.n.toLocaleString()} points${w.built ? '' : ' · its built things left out of the map'}</span>`;
-    lab.querySelector('input').addEventListener('change', (e) => show(q, e.target.checked));
-    box.append(lab);
+    lab.querySelector('input').addEventListener('change', (e) => show(w.id, e.target.checked));
+    lab.querySelector('input').dataset.walk = w.id; box.append(lab);
   });
 }
 const planesOn = () => $('#planes').checked;
-function show(q, on) { const o = objs[q]; if (o.pts) o.pts.visible = on; o.planes.visible = on && planesOn(); }
+function show(id, on) { for (const L of layers) for (const o of L.walks) if (o.id === id) { if (o.pts) o.pts.visible = on; o.planes.visible = on && planesOn(); } }
 
 function controlsUi(T) {
-  const each = (f) => objs.forEach((o) => f(o.mat.uniforms));
+  const each = (f) => f(uni);      // (one set for every walk of every map)
   const boxes = () => [...document.querySelectorAll('#walks input')];
-  $('#all').addEventListener('click', () => boxes().forEach((b, q) => { if (!b.disabled) { b.checked = true; show(q, true); } }));
-  $('#none').addEventListener('click', () => boxes().forEach((b, q) => { b.checked = false; show(q, false); }));
+  $('#all').addEventListener('click', () => boxes().forEach((b) => { if (!b.disabled) { b.checked = true; show(b.dataset.walk, true); } }));
+  $('#none').addEventListener('click', () => boxes().forEach((b) => { b.checked = false; show(b.dataset.walk, false); }));
   $('#colour').addEventListener('change', (e) => { each((u) => { u.mode.value = Number(e.target.value); }); legend(); });
   $('#used').addEventListener('change', (e) => each((u) => { u.usedOnly.value = e.target.checked ? 1 : 0; }));
-  $('#floor').addEventListener('change', (e) => { objs.floor.visible = e.target.checked; });
-  $('#lidar').addEventListener('change', (e) => { objs.lidar.visible = e.target.checked; });
-  $('#planes').addEventListener('change', () => boxes().forEach((b, q) => show(q, b.checked)));
+  $('#floor').addEventListener('change', (e) => { for (const L of layers) L.floor.visible = e.target.checked; });
+  $('#lidar').addEventListener('change', (e) => { for (const L of layers) L.lidar.visible = e.target.checked; });
+  $('#planes').addEventListener('change', () => boxes().forEach((b) => show(b.dataset.walk, b.checked)));
   $('#size').addEventListener('input', (e) => each((u) => { u.size.value = Number(e.target.value); }));
   const hm = () => { const v = Number($('#hmax').value); const top = v >= 61; each((u) => { u.hmax.value = top ? 1e6 : v / FT; }); $('#hmax-say').textContent = top ? 'nothing hidden' : `${v} ft up`; };
   $('#hmax').addEventListener('input', hm);
@@ -235,9 +253,9 @@ function controlsUi(T) {
   if (!T.hdr.seen) { $('#smin').disabled = true; $('#smin-say').textContent = 'not in this file yet'; } else $('#smin').addEventListener('input', sm);
   // what the other looks at a dot's place do not bear out (v4 of the file): only offered where the file says it
   if (T.hdr.asked) {
-    each((u) => { u.heard.value = 1; }); $('#doubt-row').hidden = false; $('#doubt').addEventListener('change', (e) => each((u) => { u.doubt.value = Number(e.target.value); }));
-    let k = 0; for (let i = 0; i < T.asked.length; i++) if (T.asked[i] < 100) k++;
-    $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots; the ones only one look ever saw are drawn half way`;
+    $('#doubt-row').hidden = false; $('#doubt').addEventListener('change', (e) => each((u) => { u.doubt.value = Number(e.target.value); }));
+    let k = 0; for (let i = 0; i < (T.asked?.length || 0); i++) if (T.asked[i] < 100) k++;
+    if (T.asked) $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots; the ones only one look ever saw are drawn half way`;
   }
 }
 

@@ -22,6 +22,32 @@
   #walks i, #legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid #0008; }
   #legend span { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
   details { margin: 8px 0; } summary { cursor: pointer; }
+  /* two maps to switch between (?lot=): one thumb, nothing to scroll for */
+  .two main { padding: 6px 8px 24px; }
+  .two main > p { margin: 0 0 4px; font-size: .9rem; }
+  .two #stage { height: max(230px, 100svh - 372px); }
+  #two-say { position: absolute; left: 8px; top: 8px; padding: 5px 10px; border-radius: 8px; background: #000b; border: 1px solid #64748b; font-size: .9rem; pointer-events: none; }
+  #two-say b { color: #fff; }
+  #slice { position: absolute; right: 8px; bottom: 8px; padding: 10px 11px; font-size: .88rem; background: #000b; border-color: #64748b; }
+  #again { position: absolute; inset: 0; margin: auto; width: 240px; height: 74px; }
+  #two button { touch-action: manipulation; }
+  #flip { width: 100%; min-height: 58px; margin: 6px 0 4px; font-size: 1.05rem; font-weight: 600; background: #14532d; border-color: #22c55e; }
+  #flip.b { background: #7c2d12; border-color: #fb923c; }
+  #flip small { display: block; font-weight: 400; opacity: .9; }
+  #two-what { margin: 2px; min-height: 2.6em; font-size: .9rem; }
+  #chips { display: flex; gap: 5px; margin: 4px 0; }
+  #chips button { flex: 1 1 0; min-height: 44px; padding: 6px 2px; white-space: nowrap; }
+  #chips button:first-child { flex: 2.4 1 0; }
+  #chips button.on { background: #0369a1; border-color: #38bdf8; }
+  #two-ask { margin: 6px 2px 4px; font-weight: 600; }
+  #said { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  #said button { min-height: 50px; padding: 4px 2px; font-size: .92rem; }
+  #said button:disabled, #two-foot button:disabled { opacity: .45; }
+  #said button.on { background: #e2e8f0; color: #0b1220; border-color: #fff; }
+  #two-foot { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+  #two-foot button { padding: 8px 10px; font-size: .88rem; white-space: nowrap; }
+  #two-kept { flex: 1; font-size: .84rem; color: #94a3b8; } #two-kept.bad { color: #fca5a5; }
+  #note-box textarea { box-sizing: border-box; width: 100%; font: inherit; font-size: 16px; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #111a2c; color: #e2e8f0; }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
 </head>
@@ -29,7 +55,17 @@
 <main>
   <p><a href="/">&larr; Yard AR</a> &middot; <a id="walk-link" href="/cloud.html">One walk's own points</a></p>
   <strong>Every walk of this map, together</strong> <span class="dim" id="status">Reading…</span>
-  <div id="stage"><div id="bar"></div></div>
+  <div id="stage"><div id="bar"></div><div id="two-say" hidden></div><button type="button" id="slice" hidden></button><button type="button" id="again" hidden>Tap to read it again</button></div>
+  <div id="two" hidden>
+    <button type="button" id="flip" disabled></button>
+    <div id="two-what" class="dim"></div>
+    <div id="chips"></div>
+    <div id="two-ask"></div>
+    <div id="said"></div>
+    <div id="two-foot"><button type="button" id="two-undo" disabled>Undo</button><button type="button" id="two-note">Add a note</button><span id="two-kept" role="status"></span></div>
+    <div id="note-box" hidden><textarea id="note" rows="3" maxlength="2000" placeholder="Anything you want to say about it"></textarea><button type="button" id="note-keep">Keep the note</button></div>
+    <details id="two-more"><summary>More ways to look</summary></details>
+  </div>
   <div id="edges-say" class="dim" hidden></div>
   <div class="row" id="walks"></div>
   <div class="row">

@@ -11158,3 +11158,54 @@ ONLY A PHONE CAN PROVE that it plays.
 MADE (S13 runs 52918165771, 52918182895): the capture of 2026-12-18 5,405 to 1,730 MB, that of 2026-12-21 6,505 to 2,077; every picture of the large stream kept
 (35,870 and 43,022), each at its own moment (0.88 to 0.98 like the original's own picture, 0.33 to 0.52 like the one five later). The list on the page was driven with a
 stand-in phone holding the big copy: it offers the change, takes the old file off, downloads, and then offers the replay with everything on.
+
+## 220. The owner's eyes: two maps to switch between in 3D, and places to name on the photos (2026-12-31, built, not yet run on the real lots)
+
+THE OWNER, 2026-12-31: "Things like that should get my eyes, you can't tell if the deck your comparing with should count as deck in the
+first place. In general, use my eyes more... Yards are chaotic places with ambiguous details."
+
+TWO PAGES, both for one thumb, both admin only, and one line on the first page when something waits:
+- /together.html?lot=<first|second>&trial=1: TWO MAPS OF ONE YARD, one button between them. The camera is never touched by the switch, so what jumps
+  is what the two have different. Up to five numbered places, where the two differ most, chosen without asking which is the better; there a
+  slice of the yard, 3 ft thick, is seen from the side, because a ground a few inches off cannot be seen from above. "Which looks more
+  like your yard here?" Today | On trial | The same | Can't tell, a note, undo.
+- /ask.html (?lot= for one lot): PLACES OUTLINED ON THE WALKS' PHOTOS. "What is inside the outline?", nine buttons, one tap goes on. What the maps
+  have there is told after the answer, never before.
+
+HOW A PAIR IS PUT THERE. Workflow S12, task `eyes`, walks empty, pack= the lot's: words show=<map on trial> was=<today's map> lot= say=<a line of
+scan/tools/eyes-words.json>. scan/tools/eyes_pair.py lays the second on the first (each file has a zero of its own), finds the places, and says
+TO BE SEEN BY EYE or HARD TO SEE BY EYE; the link is sent only for the first. take=yes lot= takes the pair away again.
+
+HOW A BATCH OF QUESTIONS IS MADE. The same task: ask=floor lot= maps=<today's>+<another>.. graph=<their laying> most=12 (scan/tools/eyes_ask.py).
+- Every square foot that ANY of the maps calls open deck is asked about, whatever the video twin says; where maps part comes first. The edge of
+  a deck that most have, 2 ft or less, is not asked, and is counted: "N of these are only the edge of a deck that both have". Under 6 sq
+  ft is not asked; over 20 ft long is cut. What was answered is not asked again ("part one, part another" is, in smaller parts).
+- The outline's height is never the map's: it is where the walks' own depth lies on those squares, moved a foot at most by that photo's own
+  depth, or the photo is not used. No lidar. Up to three photos: the best, one from another side, one from farther back.
+- No photo is opened by a tool: which is sharp is told by the phone's turning and the file's size. A place no photo sees well is not
+  asked, and is counted.
+A new batch takes the place of the last one; what was not answered of it comes again if it is still in question.
+
+HOW WHAT THE OWNER SAYS IS KEPT. Private, in the walks' bucket: eyes/<lot>/looks.json and answers.json, beside no walk, so deleting a walk takes
+nothing. Only ever added to: taking back is an entry too. The server (scan/src/eyes.js) refuses a file that lacks or alters an entry, wants the
+version that was read, and copies the old file to eyes-backup/ first; nothing there can be deleted from a page, and the bench cannot write
+those two at all (scan/tools/eyes-r2.mjs). Without a signal an answer waits on the phone and is sent later. Each answer carries its own
+squares, photos and cameras, so it can be read whatever batch comes after.
+
+HOW IT IS READ: judge=<map>+<map>.. lot= graph= (scan/tools/owner_truth.py): what each map has right and wrong by the owner's word, won and lost both
+ways. Out of the count: steps, mixed, either, can't tell, an outline on the wrong spot, and the outermost foot of a place over 20 sq ft. Never
+mixed into a rule written on the twin. The places were chosen where maps part, so no share of it is a share of the yard. Answers belong to the
+laying they were asked on; those of another are left out and counted. "The same" on the switch says no harm was seen, not that the two are equal.
+
+NO ANSWER THAT IS NOT ONE: the nine buttons wait until a photo of the place was on the screen, and the switch's until both maps were seen at that
+place; a place whose photo does not come is skipped, and asked again. A note is kept letter by letter. A question's name holds its squares, so a batch
+made twice under one name does not take an old answer for a new place. Where the first map is not the live one (under 98 in 100 of its dots) the page says so.
+Not asked: a floor over about 3 ft up that nobody walked on (from the ground it is seen too flat).
+
+CHECKED ON MADE-UP YARDS ONLY. The outline against the true border, photos placed 2.5 in wrong each way, 10 to 18 ft off: 2 to 5 in at the middle, 4 to 7 at
+80 in 100, on level ground, a 20% slope and boards 2 ft up (drawn at the ground's height instead: 26 in off). Both pages driven in a browser at 360 x
+640 and 412 x 780: ten switches leave the picture the same to the pixel; signal lost, two pages at once, undo, signed out.
+NOT KNOWN: how true the outlines are on the real lots, how many places will be left to ask, whether a few inches of ground show in the slice, and
+whether the phone holds both maps at once (if not, the page says so and shows them one after the other); on the bench a map of 3.7 million
+dots leaves 0.7 MB in the page once it is on the graphics card, where it takes about 52).
+COST PER NEW WALK: nothing; it runs only when it is asked to, on the free runner, and a pair takes about 60 MB a lot while it stands.
