@@ -6468,3 +6468,23 @@ WHAT IS BUILT: scan/tools/map_box.py. The edges move OUT until they cut no lidar
 ON A MADE-UP YARD (map_box_yard.py; two minutes): of a 220 sq ft house across the edge today's map holds 44, with the word 220; every square the map had before is as it was. Off is the same to the byte as the commit before.
 IT IS JUDGED IN THE BUNDLE (docs/SCAN-PLAN.md 220) and by one count: the lidar's sq ft on the walks' squares, which must not be fewer than today's. It has no gain of its own to show the twin: nobody looked there.
 Cost: nothing to speak of; the map's file grows by the squares added.
+
+### 6.113 THE FIRST BUNDLE OF SMALL GAINS, with the truer ground (nothing live until the owner has looked)
+
+2026-12-31. What is in it and how it was to be judged: docs/SCAN-PLAN.md 220, its last part, written before the runs. nj0 is today, nj1 the bundle, nj2 the truer ground and box-shapes alone. All HARD (logs bdl2 53037233807, dkb1, spb1, sgb1, sgb2, as5) unless said. C is 6.109's chance, a floor.
+
+THE SECOND LOT
+| | today | the bundle | ground alone | C |
+|---|---|---|---|---|
+| fused right | 5,038 | 5,037 | 5,034 | 20 |
+| fused false | 744 | 631 (622 with roofs over air opened) | 737 | 14 |
+| false solid past the walls, sq ft | 285 | 212 | not asked | 9 |
+| squares of true wall solid | 123 | 119 | not asked | 1.5 |
+| the middle a square foot of ground at 50 / 80 / 95, in | 2.03 / 4.97 / 12.75 | 1.69 / 3.70 / 7.91 | 1.70 / 3.74 / 7.92 | 0.11 / 0.28 / 1.01 |
+| lawn light off by 3 or more, June / April, % | 8.3 / 6.3 | 8.6 / 5.3 | 8.5 / 6.7 | 0.24 / 0.30 |
+| open deck, sq ft | 371 | 303 | 324 | 25 (the false part) |
+| the lidar's buildings on the map, sq ft | 7,030 | 10,913 | 10,913 | - |
+- THE GAIN IS THE TOGETHER: each word alone moved the false count by 0 to 53; together 113, eight times what chance does, and nothing right is lost.
+- WHAT IT COSTS: 4 squares of true wall (of 123) and 5 of the 11 squares of ceiling with something built overhead. April's light is better and June's a hair worse, the first past chance by far, the second at its edge.
+- box-shapes DOES MORE THAN IT WAS MADE FOR: today's own map cuts 3,900 sq ft of the lidar's buildings at its edge. The fused model does not lose them (off the walks' squares the lidar stands); the walk's own map and its page do.
+- small-seen (6.110) ADDS ONE SQUARE FOOT here: of the 20 it could have kept, 18 were seen by one walk alone. deck-level (6.111) writes 8 of 11 planes anew, over half of it at the least height there is; where the twin can judge it no plane came nearer, and at the twin's own boards it fails D2 (21.0 to 24.8 in at 80). NEITHER GOES ON; both leave with the words of their own sections, and no row is kept for them. (First lot below, before that is final.)
