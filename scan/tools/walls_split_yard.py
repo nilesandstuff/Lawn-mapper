@@ -1,6 +1,8 @@
 """Made-up yards for walls_split.py's self-test (docs/TWIN-TUNING.md 6.100 (6)): the house of walls_why_yard.py, its twin and its photos, with things planted before its walls by hand, each by a step of the drawing that is known, so that what the print says of each can be held against what was put there. No real lot is in it. Feet inside; what is handed on is metres on the map."""
+import base64
 import json
 import os
+import zlib
 
 import numpy as np
 from scipy import ndimage
@@ -115,6 +117,34 @@ def yard(d, say):
     say("  a map against itself: nothing new; one made without the word: its ceilings told all the same, its other steps not; one of before the ceilings were kept: told, but not whose; a dump of another map: not read")
 
 
+def decks(d, say):
+    """A deck's boards under ceilings (6.104): the words on both sides of every number; then a ceiling of 104 sq ft with boards 2 ft up in the layer, by the cells on one half and by a plane alone on the other, against a twin whose levels and cells say it, and say it not"""
+    import tune_clean as TC
+    import tune_common as TU
+    w = WS.deck_words; assert [w(*x, (0, 0), 0, 0, 20)[0] for x in ((12, 8), (11, 8), (11, 9))] == ["HOLDS", "NOT TOLD", "FAILS"] and [w(14, 6, t, 0, 0, 20)[0] for t in ((17, 3), (18, 2), (17, 2))] == ["HOLDS", "FAILS", "HOLDS"] and [w(0, 0, (0, 0), b, e, 20)[1] for b, e in ((4, 16), (5, 16), (4, 15), (0, 20))] == ["HOLDS", "FAILS", "NOT TOLD", "HOLDS"] and w(6, 4, (0, 0), 2, 8, 10) == ("HOLDS", "HOLDS")
+    n0 = 104; kw = dict(planted=dict(porch=(9, 14, 22, 22, "ceil", (0, 1), True, True, 9))); b = made(f"{d}/deck-was", True, **kw); J, K = (json.load(open(f"{b}/{f}.json")) for f in ("structures", "surfaces-map")); on = WS.un(K, "kinds") == 7; free = mask(-22, 14, -10, 22) & (WS.un(J, "kinds") == 0); J["kinds"] = WY.pack(np.where(free, 5, WS.un(J, "kinds"))); J["tops"] = WY.pack(np.where(free, 6, WS.un(J, "tops"))); json.dump(J, open(f"{b}/structures.json", "w")); D = dict(np.load(f"{b}/square-tops.npz")); half = mask(9, 14, 22, 18); assert abs(on.sum() - n0) < 9
+
+    def deck(nm, where=on, up=6, **k):
+        os.makedirs(f"{d}/{nm}"); [open(f"{d}/{nm}/{f}", "wb").write(open(f"{b}/{f}", "rb").read()) for f in ("surfaces-map.json", "lidar-built.json", "walks.txt")]; json.dump(dict(J, deckUnder=WY.pack(np.where(where, up, 0)), deckRoof=WY.pack(np.where(where, 26, 0)), **k), open(f"{d}/{nm}/structures.json", "w")); np.savez_compressed(f"{d}/{nm}/square-tops.npz", **D, deck_by=np.where(where, np.where(half, 1, 2), 0).astype(np.uint8)); return f"{d}/{nm}"
+
+    def reference(nm, kind, stands=None):
+        """kind(u, v) of the house's own feet: 0 only ground, else how many ft up a deck's boards lie; stands(u, v, up m): the evidence built there"""
+        c, on_, g, ev = WY.twin(f"{d}/{nm}"); M = np.array(json.load(open(on_))["M"]).reshape(4, 4); I = np.linalg.inv(M); q = np.stack(np.meshgrid(np.arange(-5, WY.S + 5, .5), np.arange(-5, WY.S + 5, .5)), -1).reshape(-1, 2) * FT; t = np.c_[q, 0 * q[:, 0], np.ones(len(q))] @ I.T; ix, iz = np.unique(np.floor(t[:, [0, 2]] / TC.SQ).astype(int), axis=0).T; m = np.c_[(ix + .5) * TC.SQ, 0 * ix, (iz + .5) * TC.SQ, np.ones(len(ix))] @ M.T; h = m[:, :2] / FT - WY.MID; up = kind(h @ WY.T0, h @ WY.N0); y = np.where(up > 0, up, 0.) * FT; T = np.c_[m[:, :2], y, np.ones(len(ix))] @ I.T
+        z = dict(np.load(c)); f = TC.fold_of(T[:, 0], T[:, 2])[1]; z.update(g_ix=ix, g_iz=iz, g_y=T[:, 1], g_kind=np.where(up > 0, stands.kind if hasattr(stands, "kind") else 1, 0).astype(np.uint8), g_fold=f, g_judges=np.full(len(ix), TC.BIT["level_height"], np.uint32), g_prov=np.full(len(ix), 3)); np.savez_compressed(c, **z)
+        if stands is not None:
+            G = json.load(open(f"{g}/grid.json")); V = np.fromfile(f"{ev}/ev-verdict.u8", np.uint8).reshape(-1, G["nz"]); e, n = (np.fromfile(f"{g}/grid-{k}.f32", "<f4") / FT for k in ("east", "north")); E, N = np.meshgrid(e, n); h = np.c_[E.ravel(), N.ravel()] - WY.MID; V[stands(h @ WY.T0, h @ WY.N0)[:, None] & (np.arange(G["nz"])[None] == stands.layer)] = 2; V.tofile(f"{ev}/ev-verdict.u8")
+        return c, on_, g, ev
+
+    def ask(a, m, T, lockbox=False):
+        log = []; O = WS.told(m, a, T[:2], T[2:], None, None, None, list(IDS), log.append, lockbox); s = clean_log(log); return O.get("decks"), s
+    new = deck("deck-new"); yes = lambda u, v: np.full(len(u), 2.); T = reference("t-yes", yes); W, s = ask(b, new, T, True); assert W["D0"] == W["D1"] == W["D2"] == W["D1 cells"] == W["D1 plane"] == "HOLDS" and "all on ceilings" in s, (W, s[-3000:]); six = {k: v for k, v in W.items() if k.startswith("D6")}; assert len(six) == 6 and set(six.values()) <= {"HOLDS", "NOT TOLD"}, six; W, s2 = ask(None, b, T); assert W is None and "6.104" not in s2; fr = WS.frame_of([b, new]); m = WS.Made(new, fr); tw = WS.Lines(fr, T[:2], T[2:], m.roof, lambda *_: None).tw; W = WS.decks(WS.Made(b, fr), m, tw, tw, lambda *_: None); assert W["D6 D1"] == W["D6 D2"] == "HOLDS", W
+    say(f"  a deck under a ceiling, {int(on.sum())} sq ft of boards, half by the cells: the twin's boards there, D0, D1, D2 hold, the lock box opened {sorted(set(six.values()))}; a map without the layer: not a word of it"); W, s2 = ask(None, new, T); assert W["D0"] == "NOT TOLD" and W["D1"] == "HOLDS"
+    W, _ = ask(b, new, reference("t-half", lambda u, v: np.where(v < 18, 2., 0.))); assert (W["D1 cells"], W["D1 plane"]) == ("HOLDS", "FAILS"), W; W, s = ask(b, new, reference("t-off", lambda u, v: np.full(len(u), 3.5))); assert W["D1"] == "FAILS" and "a deck at another height on 0 " not in s.split("ALL OF THEM")[1][:600]; W, _ = ask(b, deck("deck-few", mask(9, 14, 13, 18) & on), T); assert W["D1"] == W["D2"] == "NOT TOLD" and W["D0"] == "HOLDS", W
+    f = lambda u, v: (u > 8) & (u < 23) & (v > 14) & (v < 23); f.layer = 2; f.kind = 2; W, s = ask(b, new, reference("t-block", yes, f)); assert W["D2"] == "FAILS" and W["D1"] == "HOLDS" and "of the built only where" in s and "(a raised one and no deck on 0 of" not in s.split("ALL OF THEM")[1][:400], W; assert "(a raised one and no deck on 0 of" in s2.split("ALL OF THEM")[1][:400]; f.layer = 3; W, s = ask(b, new, reference("t-roof", yes, f)); x = s.split("ALL OF THEM")[1].split("BY THE CELLS")[0]; q = [int(x.split(k)[1].split()[0].strip(";,:.")) for k in ("up to the old top built ",)]; assert f"{q[0]} of the built only where the ceiling itself stays" in x, x      # noqa: E731
+    W, s = ask(b, deck("deck-roofs", roofUnder=WY.pack(on * 24)), T); assert W["D0"] == "FAILS" and "NOT THE SAME: roofUnder" in s, W; x = {**J, "tops": base64.b64encode(zlib.compress(zlib.decompress(base64.b64decode(J["tops"])), 1)).decode()}; assert x["tops"] != J["tops"] and WS.differ(x, J, "tops") == [] and WS.differ({"k": WY.pack(on)}, {"k": WY.pack(~on)}, "k") == [f"k ({on.size} bytes)"] and WS.differ({}, J, "kinds") == ["kinds"] and WS.differ({"w": 1}, {"w": 2}, "w") == ["w"]; W, s = ask(b, deck("deck-astray", ndimage.binary_dilation(on)), T); assert W["D0"] == "FAILS" and "on NO ceiling" in s
+    say("     half of them over ground alone: the plane's half fails by itself; boards at another height count against them; too few: not told; built over them fails, and what is so only in the ceiling's own layer is told; another layer moved, or one laid off the ceilings: D0 fails")
+
+
 def fronts(say):
     """The print of 6.101 on walls drawn right and drawn too thick, asked of the drawn photos: windows, a glass door, a bin, an inside nobody saw into, walks that lie apart"""
     right = WY.touched(WY.POLY); S8 = np.ones((3, 3)); first = ndimage.binary_dilation(right, S8); flat = lambda p: np.zeros(len(p)); fr = (0, 0, WY.S, WY.S); go = lambda G, sol, n=5, spare=None: WS.before_the_wall(G, sol, sol & False if spare is None else spare, np.where(sol, 9.5, 0.), flat, fr, n); out = []  # noqa: E731
@@ -205,7 +235,7 @@ def selftest(what="", say=print):
     import time
     t0 = time.time(); rules(say); eyes(say); fronts(say)
     with tempfile.TemporaryDirectory(prefix="walls-split-") as d:
-        yard(d, say); cured(d, say)
+        yard(d, say); cured(d, say); decks(d, say)
         if what == "whole":
             squares(f"{d}/squares", say); hidden(f"{d}/hidden", say); files(f"{d}/files", say)
     say(f"walls_split: ok ({time.time() - t0:.0f} s)")

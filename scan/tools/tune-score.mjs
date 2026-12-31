@@ -929,10 +929,10 @@ export async function writeLight(dir, { G, plants, sky = null, set = {} }) {
   for (const [name, m, built] of [['fused', all, sides.built], ['lidar', base, null]]) {
     const { mu, muOn = mu, kind, walk, ground } = m.arrays, has = lidarHas(lidar, m, clumps, built), out = new Uint8Array(w * h * nz), n = new Array(6).fill(0);
     for (let f = 0; f < w * h; f++) {
-      const q = (((f / w) | 0) / S | 0) * (w / S) + (((f % w) / S) | 0), roof = (kind[f] === 1 || kind[f] === 4) && (walk?.[f] !== 4 || (m.meta.fused.switches && (kind[f] === 1 || roofed(f)))), wall = built && walk[f] === 4 ? (F.ROOF_OVER_AIR ? F.builtTopAt(built, f, { g: ground[f], z0, dz, nz }) : built.solidTop[f]) : 0, deck = built && built.open[f] > 0 && built.openTop[f] > 0 && (walk[f] === 4 || walk[f] === 5) ? Math.floor((ground[f] + built.openTop[f] - 0.01 - z0) / dz) : -1;
+      const q = (((f / w) | 0) / S | 0) * (w / S) + (((f % w) / S) | 0), roof = (kind[f] === 1 || kind[f] === 4) && (walk?.[f] !== 4 || (m.meta.fused.switches && (kind[f] === 1 || roofed(f)))), wall = built && walk[f] === 4 ? (F.ROOF_OVER_AIR || F.DECK_UNDER_ROOF ? F.builtTopAt(built, f, { g: ground[f], z0, dz, nz }) : built.solidTop[f]) : 0, boards = F.DECK_UNDER_ROOF && built && walk[f] && !roofed(f) ? F.boardsAt(built, f, { g: ground[f], z0, dz, nz }).map((b) => b[0]) : [], deck = built && built.open[f] > 0 && built.openTop[f] > 0 && (walk[f] === 4 || walk[f] === 5) ? Math.floor((ground[f] + built.openTop[f] - 0.01 - z0) / dz) : -1;
       for (let l = 0; l < nz; l++) {
         const i = f * nz + l, v = mu[i], w_ = wall > 0 && z0 + l * dz < ground[f] + wall;
-        out[i] = z0 + (l + 1) * dz <= ground[f] ? H.underGround : !(v > 0) ? H.nothing : (roof || w_) && v >= SOLID_MU * 0.5 ? H.built : w_ || l === deck ? H.builtPart : has[q * nz + l] ? H.lidarPlant : H.walkPlant;
+        out[i] = z0 + (l + 1) * dz <= ground[f] ? H.underGround : !(v > 0) ? H.nothing : (roof || w_) && v >= SOLID_MU * 0.5 && !boards.includes(l) ? H.built : w_ || l === deck || boards.includes(l) ? H.builtPart : has[q * nz + l] ? H.lidarPlant : H.walkPlant;
         n[out[i]]++;
       }
     }
@@ -953,6 +953,8 @@ export async function writeLight(dir, { G, plants, sky = null, set = {} }) {
   return j;
 }
 
+/* A DECK UNDER A CEILING (fuse.js DECK_UNDER_ROOF; docs/TWIN-TUNING.md 6.104): D4's own numbers, written before any run and not moved by one; the rest are AIR_ASKS */
+const DECK_ASKS = { told: 20, places: 2 };
 /* ROOFS OVER OPEN AIR (fuse.js ROOF_OVER_AIR; docs/TWIN-TUNING.md 6.102): what is asked of them, written before any run and not moved by one */
 const AIR_ASKS = { moved: 0.05, told: 60, times: 3, built: 0.25, places: 3, empties: [30, 4], box: 10, light: 0.1 };
 
@@ -962,16 +964,20 @@ const AIR_ASKS = { moved: 0.05, told: 60, times: 3, built: 0.25, places: 3, empt
  * of the cell a thing 8 in thick fills (tune_evidence.py paint_faces, paint_flat: a wall at most 40% of a half-metre cell, a level roof 20% of a metre's layer), and the map draws both by whole square feet. Held to that number itself a true wall taken away whole
  * (all of the cell to nothing, for the twin's 40%) would read as nearer, and a true roof stood up as farther.
  * Not counted: what the twin did not see, what it has as built only because it lies inside a building's walls (BUILT_SEEN), and the lidar's own roofs and structures, which nothing here changes.
+ * `under` 1 (6.104): the cells of the decks under a ceiling too, DECK_UNDER_ROOF on, set against the block; 'alone': those cells alone, set against the same model without DECK_UNDER_ROOF. The boards' own layer is in no count then: boards put where the twin has a thing would else read as
+ * nearer whether they are true or not. It is told apart (`boards`: what the twin has there; 6.104's D1 asks the boards, by the twin's levels).
  * -> { cells, told (the twin saw it), nearer, farther (the rest of the told are neither), by: [nearer, farther] in shares, below, slab: the same of the cells under the roofs and of the roofs' own layer, empty, built: [nearer, farther] under the roofs where it saw
  * air or a plant and where something built, zones: [better, worse], without: [nearer, farther] with the zone (8 m) that came nearer most left out }
  */
-export function byShare({ F, how, built, ground, roof, G, ev, use }) {
-  const { z0, dz, nz } = G, part = () => ({ cells: 0, told: 0, nearer: 0, farther: 0, by: [0, 0] }), o = { ...part(), below: part(), slab: part(), empty: [0, 0], built: [0, 0], zones: [0, 0], without: [0, 0] }, zones = new Map(); if (!built?.roofs || !ev.built) return built?.roofs ? null : o;
-  for (const [f, list] of built.roofs) {
+export function byShare({ F, how, built, ground, roof, G, ev, use, under = 0 }) {
+  const { z0, dz, nz } = G, part = () => ({ cells: 0, told: 0, nearer: 0, farther: 0, by: [0, 0] }), o = { ...part(), below: part(), slab: part(), empty: [0, 0], built: [0, 0], zones: [0, 0], without: [0, 0] }, zones = new Map(), of = [under === 'alone' ? null : built?.roofs, under ? built?.decks : null], some = of[0] || of[1]; if (under) o.boards = { cells: 0, told: 0, built: 0, empty: 0 }; if (!some || !ev.built) return some ? null : o;
+  for (const f of new Set([...(of[0]?.keys() || []), ...(of[1]?.keys() || [])])) {
+    const list = of[0]?.get(f) || [], decks = of[1]?.get(f) || [];
     if (!use[f] || roof[f] || !(built.solid[f] > 0 && built.solidTop[f] > 0)) continue;
-    const at = { g: ground[f], z0, dz, nz }, slabs = new Set(); for (let q = 0; q < list.length; q += 2) slabs.add(Math.floor((at.g + list[q] + 0.01 - z0) / dz));
+    const at = { g: ground[f], z0, dz, nz }, slabs = new Set(); for (let q = 0; q < list.length; q += 2) slabs.add(Math.floor((at.g + list[q] + 0.01 - z0) / dz)); for (let q = 0; q < decks.length; q += 4) if (decks[q + 2] > 0) slabs.add(Math.floor((at.g + decks[q + 2] + 0.01 - z0) / dz));
+    const own = new Set(under ? F.boardsAt(built, f, at, 1).map((b) => b[0]) : []); for (const l of own) { const v = ev.verdict[f * nz + l]; o.boards.cells++; if (v !== NOT_SEEN) { o.boards.told++; if (v === BUILT) o.boards.built++; else o.boards.empty++; } }
     for (let l = 0; l < nz; l++) {
-      const a = F.blockShare(built, f, l, at, how), was = F.blockShare(built, f, l, at, 0); if (Math.abs(a - was) < AIR_ASKS.moved) continue;
+      if (own.has(l)) continue; const a = F.blockShare(built, f, l, at, how, under ? 1 : 0), was = F.blockShare(built, f, l, at, under === 'alone' ? how : 0, 0); if (Math.abs(a - was) < AIR_ASKS.moved) continue;
       const i = f * nz + l, v = ev.verdict[i], p = slabs.has(l) ? o.slab : o.below; o.cells++; p.cells++;
       if (v === NOT_SEEN || (v === BUILT && ev.built[i] < BUILT_SEEN)) continue;
       const b = Math.min(1, ev.built[i] / 100), off = (x) => (v === BUILT ? Math.max(0, b - x) : x), d = off(was) - off(a); o.told++; p.told++; if (Math.abs(d) < 0.01) continue; // (its evidence is in whole percents)
@@ -989,6 +995,14 @@ export function roofWords(o, c, light, box = false) {
   const R2 = moved < A.told || o.zones[0] + o.zones[1] < A.places ? 'NOT TOLD' : many(o.nearer, o.farther, A.times) && many(...o.without, A.times) && o.built[1] <= A.built * o.empty[0] ? 'HOLDS' : 'FAILS';
   return { R1, R2, R3: !light?.length ? 'NOT TOLD' : light.every((d) => d.farther <= d.nearer && 100 * (d.off - d.before) < A.light) ? 'HOLDS' : 'FAILS' };
 }
+
+/** The words of 6.104 the score can give: D4 (by share, the decks' cells alone) and D5 (the light, as R3). o: byShare's with `under` 'alone' */
+export function deckWords(o, light) {
+  const A = AIR_ASKS, many = (x, y, k) => x > 0 && x >= k * y, moved = o ? o.nearer + o.farther : 0;
+  return { D4: moved < DECK_ASKS.told || o.zones[0] + o.zones[1] < DECK_ASKS.places ? 'NOT TOLD' : many(o.nearer, o.farther, A.times) && o.built[1] <= A.built * o.empty[0] ? 'HOLDS' : 'FAILS', D5: !light?.length ? 'NOT TOLD' : light.every((d) => d.farther <= d.nearer && 100 * (d.off - d.before) < A.light) ? 'HOLDS' : 'FAILS' };
+}
+/** 6.102's words asked of both switches together (6.104): the same numbers; where the decks' own cells FAIL (D4), nothing carries them, and R1 and R2 of the pair do not hold */
+export const pairWords = (W, D) => (D.D4 !== 'FAILS' ? W : Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v === 'HOLDS' && k !== 'R3' ? 'FAILS' : v])));
 
 // ---------------------------------------------------------------------------------------------- the score, in words
 
@@ -1245,13 +1259,23 @@ export async function score({ G, ev: seen, plants, against = null, only = null, 
     say(`  IN SHORT, as the twin saw it (bent by what it can see; the card below is not): ${out.sources.boxes ? `of the plant the walks put where the lidar has none, the twin could see ${pct(out.sources.boxes.put.judged, out.sources.boxes.put.n)}, and ${pct(out.sources.boxes.put.wrong, out.sources.boxes.put.judged)} of that is false (20% or less is the mark), by how much it stops ${pct(out.sources.boxes.put.wrongBy, out.sources.boxes.put.wrongBy + out.sources.boxes.put.rightBy)}${out.sources.boxes.put.thin ? ' [THIN: cannot say]' : ''}; ` : ''}the fused model's light on a lawn cell is off by ${a.map((o) => `${p100(o.off)} (${o.day})`).join(' and ')}, the lidar alone's by ${b.map((o) => p100(o.off)).join(' and ')} (20% better is the mark). ${secs()}.`);
   }
   /* ROOFS OVER OPEN AIR by share, only where a trial reads them as such: every other print is as it was */
+  const both = F.ROOF_OVER_AIR && F.DECK_UNDER_ROOF ? 1 : 0, D = F.DECK_UNDER_ROOF ? byShare({ F, how: F.ROOF_OVER_AIR, built: sides.built, ground: all.arrays.ground, roof, G, ev, use, under: 'alone' }) : null; let deckSaid = null;
+  if (F.DECK_UNDER_ROOF) { const light = out.worth.change?.map((d, i) => ({ farther: d.farther, nearer: d.nearer, off: out.light.all[i].off, before: out.light.change[i].off })); out.decksUnder = D; deckSaid = out.words104 = deckWords(D, light); }
   if (F.ROOF_OVER_AIR) {
-    const o = (out.roofsOverAir = byShare({ F, how: F.ROOF_OVER_AIR, built: sides.built, ground: all.arrays.ground, roof, G, ev, use })), m = fz.roofsOverAir || { cells: 0, opened: 0, stood: 0 }, two = (p) => `${num(p.nearer)} nearer, ${num(p.farther)} farther (summed ${p.by[0].toFixed(1)} and ${p.by[1].toFixed(1)} cells)`;
+    const o = (out.roofsOverAir = byShare({ F, how: F.ROOF_OVER_AIR, built: sides.built, ground: all.arrays.ground, roof, G, ev, use, under: both })), m = fz.roofsOverAir || { cells: 0, opened: 0, stood: 0 }, two = (p) => `${num(p.nearer)} nearer, ${num(p.farther)} farther (summed ${p.by[0].toFixed(1)} and ${p.by[1].toFixed(1)} cells)`;
     say(`  ROOFS OVER OPEN AIR (ROOF_OVER_AIR=${F.ROOF_OVER_AIR}; docs/TWIN-TUNING.md 6.102): ${num(m.cells)} half-metre squares have such a roof in them off the lidar's own; ${num(m.opened)} hold less than the block did, on ${num(m.stood)} the roof stands higher than the block did.${sides.built?.roofs ? '' : ' THIS RECORD HAS NO LAYER THAT SAYS WHICH THEY ARE.'}`);
     if (!o) say('    BY SHARE: not told, the evidence does not say how much of a cell is built.');
     else say(`    BY SHARE, each cell's part of a wall or roof against the twin's: ${num(o.cells)} cells change by ${100 * AIR_ASKS.moved}% or more, the twin tells ${num(o.told)}: ${two(o)}. Under the roofs ${two(o.below)}: where it saw air or a plant ${num(o.empty[0])} nearer and ${num(o.empty[1])} farther, where something built ${num(o.built[0])} and ${num(o.built[1])} (there only too little is a fault). The roofs' own layer ${two(o.slab)}. Better in ${o.zones[0]} places 8 m wide, worse in ${o.zones[1]}; without the one that came nearer most ${num(o.without[0])} and ${num(o.without[1])}.`);
-    const c = did.change, light = out.worth.change?.map((d, i) => ({ farther: d.farther, nearer: d.nearer, off: out.light.all[i].off, before: out.light.change[i].off })), W = (out.words102 = roofWords(o, c, light, lockbox === 'only')), k = AIR_ASKS;
-    say(`    THE WORDS OF 6.102: ${Object.entries(W).map(([a, b]) => `${a} ${b}`).join(', ')}. ${lockbox === 'only' ? `R5: the emptied, ${k.box} told or more and right ${k.empties[1]} times false (${num(c?.taken.right ?? 0)} right, ${num(c?.taken.wrong ?? 0)} false), and by share nearer ${k.times} times farther.` : `R1: the emptied, ${k.empties[0]} told or more and right ${k.empties[1]} times false (${num(c?.taken.right ?? 0)} right, ${num(c?.taken.wrong ?? 0)} false). R2: by share, ${k.told} nearer or farther at least and in ${k.places} places, nearer ${k.times} times farther, also without the place that came nearer most, and under the roofs the built that went farther a quarter at most of the empty that came nearer. R3: the light, the lawn farther no more than nearer and a cell's error not up by ${k.light}.`}${against ? '' : ' (Nothing was set beside it: the words want itself=1.)'}`);
+    const c = did.change, light = out.worth.change?.map((d, i) => ({ farther: d.farther, nearer: d.nearer, off: out.light.all[i].off, before: out.light.change[i].off })), W = (out.words102 = both ? pairWords(roofWords(o, c, light, lockbox === 'only'), deckSaid) : roofWords(o, c, light, lockbox === 'only')), k = AIR_ASKS;
+    say(`    THE WORDS OF 6.102${both ? ' ASKED OF BOTH SWITCHES TOGETHER (a pass is of the PAIR only, and none where the decks\' own cells fail)' : ''}: ${Object.entries(W).map(([a, b]) => `${a} ${b}`).join(', ')}. ${lockbox === 'only' ? `R5: the emptied, ${k.box} told or more and right ${k.empties[1]} times false (${num(c?.taken.right ?? 0)} right, ${num(c?.taken.wrong ?? 0)} false), and by share nearer ${k.times} times farther.` : `R1: the emptied, ${k.empties[0]} told or more and right ${k.empties[1]} times false (${num(c?.taken.right ?? 0)} right, ${num(c?.taken.wrong ?? 0)} false). R2: by share, ${k.told} nearer or farther at least and in ${k.places} places, nearer ${k.times} times farther, also without the place that came nearer most, and under the roofs the built that went farther a quarter at most of the empty that came nearer. R3: the light, the lawn farther no more than nearer and a cell's error not up by ${k.light}.`}${against ? '' : ' (Nothing was set beside it: the words want itself=1.)'}`);
+  }
+  /* A DECK UNDER A CEILING by share, only where a trial reads it */
+  if (F.DECK_UNDER_ROOF) {
+    const m = fz.decksUnderCeilings || { cells: 0, laid: 0, opened: 0, roof: 0, noRoof: 0, lidars: 0 }, two = (p) => `${num(p.nearer)} nearer, ${num(p.farther)} farther (summed ${p.by[0].toFixed(1)} and ${p.by[1].toFixed(1)} cells)`;
+    say(`  A DECK UNDER A CEILING (DECK_UNDER_ROOF=${F.DECK_UNDER_ROOF}; docs/TWIN-TUNING.md 6.104): ${num(m.cells)} half-metre squares have such boards in them off the lidar's own roofs; laid in ${num(m.laid)}; ${num(m.opened)} hold less than the block did; the ceiling stands over ${num(m.roof)}, let go on ${num(m.noRoof)} where nobody knows its height; ${num(m.lidars)} on a lidar roof, left as they are.${sides.built?.decks ? '' : ' THIS RECORD HAS NO LAYER THAT SAYS WHICH THEY ARE.'}`);
+    if (!D) say('    BY SHARE: not told, the evidence does not say how much of a cell is built.');
+    else say(`    BY SHARE, those cells alone, the boards' own layer left out${both ? ', against the roofs over open air by themselves' : ''}: ${num(D.cells)} cells change by ${100 * AIR_ASKS.moved}% or more, the twin tells ${num(D.told)}: ${two(D)}. Under the ceilings ${two(D.below)}: where it saw air or a plant ${num(D.empty[0])} nearer and ${num(D.empty[1])} farther, where something built ${num(D.built[0])} and ${num(D.built[1])}. The ceilings' own layer ${two(D.slab)}. Better in ${D.zones[0]} places 8 m wide, worse in ${D.zones[1]}. The boards' own layer, in no count: of ${num(D.boards.cells)} the twin tells ${num(D.boards.told)}, built ${num(D.boards.built)}, air or a plant ${num(D.boards.empty)}.`);
+    say(`    THE WORDS OF 6.104: ${Object.entries(deckSaid).map(([a, b]) => `${a} ${b}`).join(', ')}.${lockbox === 'only' ? ' (The lock box alone: 6.104 asks D1 and D2 of it, walls_split.py; these are told only.)' : ''} D4: ${DECK_ASKS.told} nearer or farther at least and in ${DECK_ASKS.places} places, nearer ${AIR_ASKS.times} times farther, and the built that went farther a quarter at most of the empty that came nearer. D5: the light${both ? ' of both switches' : ''}, the lawn farther no more than nearer and a cell's error not up by ${AIR_ASKS.light}.${against ? '' : ' (Nothing was set beside it: the words want itself=1.)'}`);
   }
   out.astray = astray(H);
   const rfSeen = rf[1] + rf[2] + rf[3], mind = [out.astray > 0.6 ? `it calls air what every model holds nearly as often as open air (${p0(out.astray)} as often), so it may be misplaced, or blind` : null, ev.meta.placed === false ? 'the twin\'s place on the map is not to be trusted by its own word' : null, rfSeen >= 100 && rf[EMPTY] > 0.05 * rfSeen ? `${pct(rf[EMPTY], rfSeen)} of the inside of the lidar's roofs reads as empty air, so the twin may be misplaced` : null,

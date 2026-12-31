@@ -11,6 +11,7 @@
 # (study=default+tops: the same maps, and beside them how each solid square was made, square-tops.npz, for tune_tops.py)
 # (study=default+asked-share+tops+ceil-agree, +ceil-asked, or both: ARCore's ceilings asked of the walks themselves, square_looks.py; docs/TWIN-TUNING.md 6.101. ceil-asked wants asked-share's grids; tops keeps which word let go of what)
 # (study=default+asked-share+tops+roof-open: the same map, and in structures.json one layer more, which solid squares are a roof over open air and how high its underside is; the score's set=roof_over_air=1,itself=1 has fuse.js read it. docs/TWIN-TUNING.md 6.102)
+# (study=default+asked-share+tops+roof-open+deck-under: and two layers more, which solid squares have a deck's boards under a ceiling, how high those lie and how high the ceiling is; deck-under-cells: only boards the walks' own cells show, not an ARCore floor plane alone. The score's set=deck_under_roof=1,itself=1 has fuse.js read them. docs/TWIN-TUNING.md 6.104)
 # (study=default+asked-share+tops+asked-far: the same map to the byte, and in the log, lines ASKED-FAR, what each walk left out says of every point of the others: something there, clear for 2 ft round, or neither. A print; docs/TWIN-TUNING.md 6.103)
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)

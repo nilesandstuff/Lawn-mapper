@@ -2494,7 +2494,7 @@ check('mercator units: the origin is the middle of the world', mercUnits(0, 0).e
      fuse.js with the one number changed. The lot's garage: 20-26 m east, 3-9 north, five layers solid. */
   {
     const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { join } = await import('node:path'), { tmpdir } = await import('node:os'), { pathToFileURL } = await import('node:url');
-    const names = ['UNBUILT_BY_LOOK', 'PLANT_BY_ROOF', 'BUILT_OVER_LIDAR', 'AIR_UNDER_ROOF', 'SKY_OPENS_ROOFS', 'DECK_KEEPS_ROOF', 'SHIFT_LEAVES_OLD', 'COUNT_LOST', 'ROOF_OVER_AIR'], home = new URL('../public/shade/fuse.js', import.meta.url), src = readFileSync(home, 'utf8'), tmp = mkdtempSync(join(tmpdir(), 'fuse-'));
+    const names = ['UNBUILT_BY_LOOK', 'PLANT_BY_ROOF', 'BUILT_OVER_LIDAR', 'AIR_UNDER_ROOF', 'SKY_OPENS_ROOFS', 'DECK_KEEPS_ROOF', 'SHIFT_LEAVES_OLD', 'COUNT_LOST', 'ROOF_OVER_AIR', 'DECK_UNDER_ROOF'], home = new URL('../public/shade/fuse.js', import.meta.url), src = readFileSync(home, 'utf8'), tmp = mkdtempSync(join(tmpdir(), 'fuse-'));
     let copies = 0;
     const copyOf = async (set = {}) => {
       let t = src;

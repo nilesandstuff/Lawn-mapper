@@ -44,6 +44,8 @@ TELL, HARM = (.4, .2), (.2, .3)                                    # of it, more
 # 6.101: the pass rules
 DEAL = 6101                                                        # the 20 walls dealt in two halves
 CEIL_CURE = dict(least=20, empty=.8, near=6., box=10, lost=1., real=3, fill=5., fall=5.)   # R2: sq ft the twin must speak of, the share of them empty up there, ft from the walls asked; R3: the same share, of so many in the lock box; R4: right wall squares, squares with a thing built overhead; R5: sq ft more of filling, and sq ft of false solid fewer in each half
+TS_BUILT, TS_EMPTY = 2, 3                                              # the evidence's verdicts (tune_shapes.py BUILT, EMPTY)
+DECK = dict(most=117, least=20, box=10, yes=.6, behind=.15, built=.25)      # 6.104, written before any run. D0: sq ft at most; D1: squares the twin must speak of (box: in the lock box, D6), the share of them with boards, and how far behind today's open decks; D2: built to empty at most
 UP = 1.5                                                           # ft a look must end over a ceiling to have gone through it (square_looks.py RISE): the wall under a real eave stops a look past its height too
 WALL_PRINT = dict(go=10., stop=5., ratio=(4., 2.), harm=.2, least=10, out=.3)          # sq ft of false solid that would go; right to wrong; right squares looked through, in all and in each step of so many asked; a step over this is left out for good
 NEAR, FAR, BANDS, UNDER_TOP = 1., 4., ((1., 2.5), (2.5, 6.5)), .5   # a look ends within NEAR ft past a square: it stopped in it; up to FAR, on what is solid: behind it. Two bands of height, ft, and no nearer its top than this
@@ -97,11 +99,12 @@ class Made:
         J, K = (json.load(open(os.path.join(d, f))) for f in ("structures.json", "surfaces-map.json")); self.name = base(d).replace("maps-", ""); i0, j0, w, h = (int(J[k]) for k in ("i0", "j0", "w", "h")); self.frame = frame; self.H, self.W = frame[3] - frame[1], frame[2] - frame[0]
         if [K[k] for k in ("i0", "j0", "w", "h")] != [i0, j0, w, h]:
             raise SystemExit("structures.json and surfaces-map.json are not of one making")
-        self.r, self.c = j0 - frame[1], i0 - frame[0]; self.shape = (h, w); put = self.put; k4 = un(J, "kinds") == 4; b = json.load(open(os.path.join(d, "lidar-built.json"))); self.solid, self.top = put(k4), put(un(J, "tops") * .1 / FT); self.ceil = put(k4 & (un(K, "kinds") == 7)); self.air = put(un(J, "roofUnder")) if J.get("roofUnder") else None; f = os.path.join(d, "walks.txt"); self.walks = open(f).read().split() if os.path.exists(f) else []; self.step = np.full((self.H, self.W), -1); n = self.H * self.W; self.cells = None; self.planes = None; self.why = ""; self.stood = self.wall = None
+        self.r, self.c = j0 - frame[1], i0 - frame[0]; self.shape = (h, w); put = self.put; k4 = un(J, "kinds") == 4; b = json.load(open(os.path.join(d, "lidar-built.json"))); self.solid, self.top = put(k4), put(un(J, "tops") * .1 / FT); self.ceil = put(k4 & (un(K, "kinds") == 7)); self.air = put(un(J, "roofUnder")) if J.get("roofUnder") else None; self.raw = J, K; self.deck, self.lid, self.by_ = (put(un(J, "deckUnder") * .1), put(un(J, "deckRoof") * .1), None) if J.get("deckUnder") and J.get("deckRoof") else (None, None, None); self.today = put(np.where(un(J, "kinds") == 5, un(J, "tops") * .1, 0.)); f = os.path.join(d, "walks.txt"); self.walks = open(f).read().split() if os.path.exists(f) else []; self.step = np.full((self.H, self.W), -1); n = self.H * self.W; self.cells = None; self.planes = None; self.why = ""; self.stood = self.wall = None
         L = np.zeros((self.H, self.W), bool); lk = un(b, "kinds"); r, c = np.nonzero(lk > 0); r, c = r + int(b["j0"]) - frame[1], c + int(b["i0"]) - frame[0]; q = (r >= 0) & (c >= 0) & (r < self.H) & (c < self.W); L[r[q], c[q]] = True; from_ = np.pad(L, 1); L = L.copy(); L[r[q], c[q]] = np.isin(lk[lk > 0][q], (1, 4)); self.roof = L; near = np.any([np.roll(np.roll(from_, a, 0), b_, 1) for a in (-1, 0, 1) for b_ in (-1, 0, 1)], 0)[1:-1, 1:-1]      # (a foot of slack about it, as surfaces.py roof_fp)
         self.step[self.solid] = UNTOLD; f = os.path.join(d, "square-tops.npz"); D = dict(np.load(f)) if os.path.exists(f) else None
         if D is not None and ("all_solid" not in D or [int(x) for x in D["grid"]] != [i0, j0, w, h] or (D["all_solid"] != k4).any()):
             self.why = "its dump of how each square was made is not of this map, or is from before 6.90: not read"; D = None
+        self.by_ = put(D["deck_by"]) if D is not None and "deck_by" in D else None
         self.dump = D is not None; self.asked = {k[6:]: put(v) if v.shape == (h, w) else v.item() for k, v in D.items() if k.startswith("asked_")} if D is not None else {}      # (what square_looks.py was asked, and answered: 6.101)
         if D is not None:
             g = {k: put(D[f"all_{k}"]) for k in ("own", "shape", "plane", "fill")}; hot = put(D["all_hot"]) if "all_hot" in D else np.zeros((self.H, self.W), bool); way = np.zeros(h * w, int); way[D["at"]] = D["way"] if "way" in D else 0; hot |= put(way.reshape(h, w) == 9)
@@ -464,6 +467,68 @@ def cure_ceilings(a, b, L, ta, tb, box, say):
     say(f"   THE WORDS OF 6.101: {W}. What each leads to is written there; none is moved by what it says."); return W
 
 
+# ---------------------------------------------------------------- 6.104: a deck under a ceiling (surfaces.py's words deck-under, deck-under-cells)
+
+def on_level(tw, m, at, up):
+    """THE BOARDS OF THESE SQUARES (up: m over the ground) BY THE TWIN'S LEVELS: one of a deck, or raised, within a foot of their height: 1 (3 where only a raised one is, and no deck: a terrace or a patio of stone reads so too); there are levels and none is such a one: 0, or 2 where a deck or a raised one lies at another height (counted against them as well, told apart); none known within 9 in of the square's middle: -1. A half-metre cell of the evidence cannot tell boards 1.3 ft up from the ground under them"""
+    from scipy.spatial import cKDTree
+    out = np.full(len(at), -1)
+    if "g" not in tw.C.T or not len(at):
+        return out
+    d = tw.of("ground", "level_height")
+    if not len(d["y"]):
+        return out
+    P = tw.to_map(np.c_[(d["ix"] + .5) * FT, d["y"], (d["iz"] + .5) * FT]); E = np.c_[at % m.W + m.frame[0] + .5, at // m.W + m.frame[1] + .5] * FT; g = tw.g[np.maximum(tw.square(*E.T), 0)]
+    for i, k in enumerate(cKDTree(P[:, :2]).query_ball_point(E, .75 * FT)):
+        if len(k) and np.isfinite(g[i]):
+            b = d["kind"][k] != 0; at_ = b & (np.abs(P[k, 2] - g[i] - up[i]) <= FT); out[i] = (1 if (d["kind"][k][at_] == 1).any() else 3) if at_.any() else 2 if b.any() else 0
+    return out
+
+
+def over_boards(tw, m, at):
+    """THE TWIN'S CELLS OVER THE BOARDS' OWN LAYER, up to the old block's top -> built (any is), empty (none is, and one is empty), and of the built those that are so only in the layer where the ceiling's underside lies (which the fused model keeps)"""
+    E = np.c_[at % m.W + m.frame[0] + .5, at // m.W + m.frame[1] + .5] * FT; q = tw.square(*E.T); G = tw.G; g = tw.g[np.maximum(q, 0)]; ok = (q >= 0) & tw.mine[np.maximum(q, 0)] & np.isfinite(g) & (m.top.ravel()[at] > 0); g = np.where(np.isfinite(g), g, 0.); up, lid, top = m.deck.ravel()[at], m.lid.ravel()[at], m.top.ravel()[at] * FT; l = np.arange(G["nz"]); z = G["z0"] + l * G["dz"]
+    k = np.floor((g + up - .01 - G["z0"]) / G["dz"]); c = np.where(lid > 0, np.floor((g + lid + .01 - G["z0"]) / G["dz"]), -1); on = ok[:, None] & (l > k[:, None]) & (z < (g + top)[:, None]); v = tw.v.reshape(-1, G["nz"])[np.maximum(q, 0)]; b = on & (v == TS_BUILT); own = b & (l != c[:, None]); return b.any(1), ~b.any(1) & (on & (v == TS_EMPTY)).any(1), b.any(1) & ~own.any(1)
+
+
+def deck_words(yes, no, today, built, empty, least):
+    """D1 and D2 of 6.104 (or, with the lock box's fewer, D6) -> their words. today: (yes, no) of today's open decks"""
+    n, t = yes + no, sum(today); a, b = yes / n if n else 0., today[0] / t if t else 0.; return "NOT TOLD" if n < least else "HOLDS" if a >= DECK["yes"] - 1e-9 and (t < DECK["least"] or a >= b - DECK["behind"] - 1e-9) else "FAILS", "NOT TOLD" if built + empty < least else "HOLDS" if built <= DECK["built"] * empty else "FAILS"
+
+
+def differ(x, y, k, nm=""):
+    """[] where two files hold the same under this key, else [its name and, of a layer packed by the square, on how many bytes]. Unpacked first: the packing may be another machine's"""
+    p, q = x.get(k), y.get(k)
+    if p == q:
+        return []
+    try:
+        p, q = (np.frombuffer(zlib.decompress(base64.b64decode(v)), np.uint8) for v in (p, q)); n = int((p != q).sum()) if len(p) == len(q) else -1; return [] if n == 0 else [f"{nm}{k} ({n} bytes)" if n > 0 else f"{nm}{k} (another size)"]
+    except Exception:
+        return [nm + k]
+
+
+def decks(a, b, tw, box, say):
+    """D0 (against the map made without the word), D1, D2, and of the lock box, when it is opened, D6"""
+    from scipy import ndimage
+    W = {}; at = np.flatnonzero(b.deck > 0); up = b.deck.ravel()[at]; by = b.by_.ravel()[at] if b.by_ is not None else np.zeros(len(at), int); off = int((~b.ceil.ravel()[at]).sum()); lid = int((b.lid.ravel()[at] > 0).sum())
+    say(f"6.104, A DECK UNDER A CEILING ({b.name}): {len(at)} sq ft in the layer, {int((by == 1).sum())} by the walks' own cells and {int((by == 2).sum())} by an ARCore floor plane alone; the ceiling's height known on {lid}; " + ("all on ceilings handed on as solid." if not off else f"MIND: {off} on NO ceiling handed on as solid."))
+    if a is None or a.deck is not None:
+        W["D0"] = "NOT TOLD"; say("   D0, NOTHING ELSE MOVED: NOT TOLD, no map made without the word stands beside it.")
+    else:
+        d = [q for i, nm in ((0, ""), (1, "surfaces-map ")) for k in (("i0", "j0", "w", "h", "kinds", "tops", "seenTops", "roofUnder") if not i else sorted(set(a.raw[1]) | set(b.raw[1]))) for q in differ(a.raw[i], b.raw[i], k, nm)]; W["D0"] = "HOLDS" if not d and not off and len(at) <= DECK["most"] else "FAILS"; say(f"   D0, NOTHING ELSE MOVED, against {a.name}: " + ("the squares, their tops, the walks' own tops, the roofs' undersides and the ground map are the same" if not d else "NOT THE SAME: " + ", ".join(d)) + f"; {len(at)} sq ft ({DECK['most']} at most): {W['D0']}" + ("." if W["D0"] == "HOLDS" else ". STOP: the runs are not to be read further."))
+    k = np.flatnonzero(b.today > 0)
+    for nm, T, least in (("", tw, DECK["least"]), ("D6, THE LOCK BOX, opened: ", box, DECK["box"])):
+        if T is None:
+            continue
+        o = on_level(T, b, k, b.today.ravel()[k]); now = (int(np.isin(o, (1, 3)).sum()), int(np.isin(o, (0, 2)).sum())); zone = np.asarray(T.zone)[np.maximum(T.square(*(np.c_[at % b.W + b.frame[0] + .5, at // b.W + b.frame[1] + .5] * FT).T), 0)]; keeps = b.solid & ~b.ceil; near_w = (ndimage.binary_dilation(keeps, np.ones((3, 3)), iterations=2) if keeps.any() else keeps).ravel()[at]; L = on_level(T, b, at, up); x, e, c = over_boards(T, b, at)
+        for w, s in (("", by >= 0), (" cells", by == 1), (" plane", by == 2)):
+            y, n = int((s & np.isin(L, (1, 3))).sum()), int((s & np.isin(L, (0, 2))).sum()); q, z = int((s & x).sum()), int((s & e).sum()); d1, d2 = deck_words(y, n, now, q, z, least); W.update({("D6 " if nm else "") + "D1" + w: d1, ("D6 " if nm else "") + "D2" + w: d2})
+            say(f"   {nm}{dict(zip(('', ' cells', ' plane'), ('ALL OF THEM', 'BY THE CELLS', 'BY A PLANE ALONE')))[w]}, {int(s.sum())} sq ft. D1, the boards are there: the twin has a deck or a raised level within a foot of their height on {y} (a raised one and no deck on {int((s & (L == 3)).sum())} of them), in {len(np.unique(zone[s & np.isin(L, (1, 3))]))} places 8 m wide, only ground on {int((s & (L == 0)).sum())}, a deck at another height on {int((s & (L == 2)).sum())} (against them as well), no level on {int((s & (L < 0)).sum())}" + (f" ({100 * y / max(1, y + n):.0f}%, {100 * DECK['yes']:.0f} asked of {least}; today's open decks {now[0]} of {sum(now)}, {100 * now[0] / max(1, sum(now)):.0f}%, {100 * DECK['behind']:.0f} points under at most): {d1}." if not w or y + n else f": {d1}.") + f" D2, nothing true lost: over the boards up to the old top built {q}, empty {z} (a quarter at most): {d2}" + (f"; {int((s & c).sum())} of the built only where the ceiling itself stays, {int((s & x & near_w).sum())} within 2 ft of a wall the map keeps" if q else "") + ".")
+    if box is None:
+        say("   D6, the lock box: shut (lockbox=yes opens it, once, after the other runs are read, when earned).")
+    say(f"   THE WORDS OF 6.104 HERE: {W}. What each leads to is written there; none is moved by what it says."); return W
+
+
 # ---------------------------------------------------------------- the words of 6.100 (4)
 
 def words(O):
@@ -505,6 +570,9 @@ def told(made, beside, twin, evidence, other, G, ground, ids, say, lockbox=False
         O["cure"] = cure_ceilings(a, b, L, ta, tb, TS.Twin(*evidence, *twin, box="lock box") if lockbox else None, say)
     elif "ceil_gone" in b.asked:
         say("6.101: this map was made with a word of square_looks.py, and none made without it stands beside it: not judged.")
+    if b.deck is not None:
+        import tune_shapes as TS
+        assert (TS.BUILT, TS.EMPTY) == (TS_BUILT, TS_EMPTY); O["decks"] = decks(a, b, L.tw, TS.Twin(*evidence, *twin, box="lock box") if lockbox else None, say)
     lid = AREA * float(L(b.roof)["false"].sum()); O["lidar"] = lid
     if other:
         X = Lines(fr, (twin[0], other[0]), other[1:], b.roof, say); O["other"] = {}; r = []

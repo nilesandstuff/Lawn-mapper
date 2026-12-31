@@ -5332,7 +5332,7 @@ HARD (mkr 52933847158, mkq 52936188659, spr 52936188702, s7e 52936188157, s7f 52
 | R4, first lot | NOT TOLD: 31 of 32 squares gone through (40 asked) | |
 So it stays OFF, by the table of (7): too few, and nothing is said of it. What was told is all one way for arm 2, so it is kept (SMALL-GAINS W45). On the second lot the looks went under 54 of the 54 squares with lines enough, 25,652 lines through and 2,199 ended. The false solid with roofs not counted as wall: 1.21 a foot for 1.33.
 WHY SO FEW: of the 371 sq ft of ceilings 166 pass the guard with a height, and 103 of those stand nowhere today for want of a top, so only 63 change anything.
-THE GUARD'S GREATEST PART IS DECKS, WHICH NOBODY HAD COUNTED: **117 of the 371 sq ft have a deck's BOARDS under the ceiling**, seen by the walks. The map drops the deck there (`deck & ~roofed`) and hands on a solid block from the ground to over the ceiling. Whether the ceiling is real or not, that is wrong: a deck was seen. (38 sq ft have walls under them, rightly a block; 18 other things.) That is 6.104.
+THE GUARD'S GREATEST PART IS DECKS, WHICH NOBODY HAD COUNTED: **117 of the 371 sq ft have a deck's BOARDS under the ceiling**, seen by the walks. The map drops the deck there (`deck & ~roofed`) and hands on a solid block from the ground to over the ceiling. Whether the ceiling is real or not, that is wrong: a deck was seen. (CORRECTED the same day, 6.104: how these boards were seen was not known when this was written. Of the lot's boards 92% are an ARCore floor plane's outline alone, the same sort of witness as the ceiling. So "a deck was seen" is to be shown, not given.) (38 sq ft have walls under them, rightly a block; 18 other things.) That is 6.104.
 (11)'s guess was right in its main part: too little left, NOT TOLD.
 
 ### 6.103 The strays away from walls: a count, and what nobody else saw drawn quietly (written 2026-12-31, BEFORE ANY RUN; two prints built, everything OFF, no map and no page changed; scan/tools/tune_dots.py --hang, scan/tools/asked.py judge_far)
@@ -5437,3 +5437,84 @@ HARD, second lot, nm1u, 3,564,461 dots:
 - Told beside, in no rule: over 2.5 ft up 1.8% of the dots it can judge hang; dots one picture made 9.1%, two 6.9%, ten or more 0.4%; dots the others look through 4.7%, those borne out 0.7%. So the order is as one would think, and the size is not known.
 - QUIET (65% of the ground's dots nobody else saw, 63% of the built's): Q1 HOLDS for walls (off the twin 9.0 / 20.1 / 30.9 in to 6.8 / 15.6 / 28.8; the newest walk alone 8.3 / 19.1 / 29.9 to 6.3 / 13.5 / 25.5). It FAILS for the ground (7.7 to 7.1 at 80 in 100, 7% of 10 asked). Q2 FAILS for walls (93.8% of the twin's wall squares keep a bold dot, 97 asked), holds for ground (97.7). Q3 FAILS: quiet dots stand 3 points in 100 less often than borne-out ones, not 15: they are no strays, only less exact.
 So `quiet-near` is NOT built (SMALL-GAINS G2, G26). The haze of the 3D view, where it can be told, is dots a foot or so off their own surface, not dots in empty air (SPECULATION: that is what is left when the twin is silent of the air).
+
+### 6.104 A deck under a ceiling (2026-12-31: designed, attacked and built, everything OFF; no run made yet)
+
+#### (1) THE MATTER
+371 sq ft of the second lot's map are ceilings: planes ARCore found facing down, most of them not real (6.100). 117 of them have a DECK'S BOARDS under them (6.102 (12)). The map drops the deck there and hands on a solid block from the ground to over the ceiling. The owner: "There's 2 types of structures really. Solid structures, and structures like decks, that water can pass through". Whether the ceiling is real or not, a block to the ground is wrong where a deck was seen.
+HARD, from the code and the logs:
+- Boards come three ways: by the walks' own cells by their SHAPE (flat, 1 to 6 ft up, two pictures), by their NAME (half named floor), and by an ARCore FLOOR PLANE ALONE, which one floor cell or one picture is evidence enough for. On the live update of the same seven walks: 34, 143 and 1,928 sq ft. So nearly all open decks are a plane's outline. How the 117 split is in no log: the first run says it, and "seen by the depth" is NOT established before that.
+- Nothing in the code tells a stair, a raised patio, a sill, a plane laid level over a slope or a floor behind glass from a deck.
+- The test today's open decks are put to (the ground seen through the boards' height) was never asked of the 117.
+- None of them lie on a deck of the lidar's. Where else they lie is told by the first run.
+- Of the 166 sq ft opened by 6.102, 103 have no top and stand nowhere; of the 117, 19 at most, so 98 or more stand as blocks today.
+- `kinds` must not change: a 5 there would clear the lidar's whole column under a lidar roof, move the live roof edges (which read the rims of the 4s), and let rain through on the maps. Hence two layers of their own.
+
+#### (2) WHAT IS BUILT, surfaces.py (off)
+`deck-under`, after 6.102's step. The squares: solid only for a ceiling, boards under it, no wall of the walks' own under it, and not let go by the ground-seen-through test (asked apart, so the open decks and their log line stay as they were). Two layers in structures.json: `deckUnder`, the boards' height in decimetres, 0 none; `deckRoof`, the ceiling's underside, 0 where it is not known or under 5 ft over the boards. `deck-under-cells`: the same, only boards by the walks' own cells. THE CEILING IS NOT ITS OWN DECK: "boards" by their name that lie over 6 ft up and within 5 ft under the ceiling are the ceiling's own face, named a floor; there the cells under that height are asked by the same rule, and make boards at their own middle or the square stays a block. `kinds`, `tops`, `seenTops`, `roofUnder` and the ground map stay to the byte. square-tops.npz gets `deck_by` (1 cells, 2 plane alone) and `deck_walks`.
+The log tells, in four lines: the split; how many walks; what the ground test let go; how many were the ceiling itself; under the lidar's roof or not; beside a wall; low things standing on the boards; heights; the ceiling's height known or not; boards lost under ceilings the map then REFUSED (a count only); and D3.
+
+#### (3) WHAT IS BUILT, fuse.js `DECK_UNDER_ROOF` (0 as it ships)
+With 1, off the lidar's roofs and structures: the square's share is out of the block; its boards lie at their own height as any deck's; the ceiling stands as a layer at its underside where the block reached it (6.102's arm 2 always), else not at all. It works with ROOF_OVER_AIR at any number. The squares are in a list of their own (`built.decks`), never among the open decks, whose half a cell takes a lidar roof away. The fused cell is 4 where a roof or a wall stands in it, else 6. Version 21, or 25 with 6.102's.
+
+#### (4) WHERE THE DESIGN WAS WRONG AGAINST THE CODE, AND WAS MENDED
+(a) A square whose ceiling has no top is in no list of the fusing, so its boards would have been lost again: they are laid, and nothing is taken from a block that never stood. (b) surfaces.py writes the lidar's height into the boards' height where the lidar has a deck: here the walks' own is kept. (c) Boards or a ceiling over the file's top layer: that square stays the block. (d) The two layers are read both or neither. (e) D1: a deck of the twin's at ANOTHER height counts against the boards, and is told apart. (f) A low thing standing on the boards (under 4 ft and alone, or seen by one picture) is told by the boards alone, as on today's open decks; the log counts it. (g) Where `deck-under-cells` is the one that goes on, D0 wants a run of its own beside it: row 3b.
+READ AGAIN BY ANOTHER before any run (2026-12-31), and mended: (h) an eave the labeller calls a FLOOR gave boards 7.5 ft up, on the eave itself (on 6 of the 12 squares of such an eave over bare lawn in the made-up yard). The log of run mkr has 0 cells named a roof seen from under, so on the second lot every eave's face is named something else. Hence the rule of (2). (i) D0 compared the packed text of the layers, which another machine may pack otherwise, and a FAIL there stops everything: it now compares what is in them and says on how many squares they part. (j) D1 did not say that one deck alone could carry it, nor how much of its "yes" is a RAISED level, which a stone patio or a terrace gives as well: both are told now, and going live asks two places. (k) D2 says how many of its built squares lie within 2 ft of a wall the map keeps: a half-metre cell there holds the wall too, which goes against the boards wrongly.
+
+#### (5) THE PASS RULES, WRITTEN BEFORE ANY RUN; NONE IS MOVED AFTER
+| | asked of | passes at |
+|---|---|---|
+| D0 | nm1d and nm1e beside nm1r | kinds, tops, seenTops, roofUnder and the ground map the same; 117 sq ft at most. Else stop |
+| D1 the boards are there | the twin's levels, lock box out: a DECK or RAISED level within 1 ft of the boards' height is yes; only GROUND, or a deck at another height, is no; no level, not told | 20 sq ft told, 60% yes, and at most 15 points under today's open decks (where 20 of those are told). Cells and plane alone each by itself |
+| D2 nothing true lost | the twin's cells over the boards' layer, up to the old block's top | 20 sq ft told; built a quarter of the empty at most |
+| D3 the looks | from 1 ft over the boards to 1 ft under the ceiling (6 ft over the boards where unknown) | 40 squares with 5 lines; more through than ended on 75% |
+| D4 | BY SHARE, the decks' cells alone, the boards' own layer out | 20 nearer or farther, in 2 places; nearer 3 times farther; built that went farther a quarter of the empty at most |
+| D5 | the light, June and April | 6.102's R3 |
+| D6 FRESH | the lock box, once | D1 and D2 with 10 told each |
+| D7 FRESH | the next walk, not used in the map | of 20 squares it looked down on, 75% show its own flat or floor cells within 8 in of the boards, and not lines ending on ground through them |
+
+Fewer than asked is NOT TOLD: no pass, no fail. LIVE only if D0, D1 and D3 hold, D2, D4 and D5 do not FAIL, and D6 or D7 holds; and the squares that say yes in D1 and in D6 or D7 lie in two places (8 m wide) at least, so that one deck does not speak for all. Boards by a plane alone go on only if D1 holds for them by themselves; else `deck-under-cells`. MIND: D3 asks 40 squares and D1 only 20, so if the cells alone are left with fewer than 40, D3 is NOT TOLD and it stays off until more walks: likely, by the guess in (11). No number is made easier for it.
+NOT FRESH: the 117, the 5 built of 68, the 54 of 54 looks beside them. The first lot has 9 sq ft of boards under ceilings and can only be NOT TOLD.
+6.102's OWN RULES ASKED OF BOTH SWITCHES TOGETHER: yes, with no number moved and two conditions fixed now. The new cells by themselves (D4) must not FAIL, so that the 20 to 0 already seen cannot carry them; and a pass is of the PAIR, never of roof-open alone. Already seen: 7 of R1's 30, 20 of R2's 60, 2 of 3 places. So decks must bring 23, 40 and a place. R4 on the first lot stands at 41 squares at most, 32 of them read already: told, but not the fresh piece.
+The judges print by themselves when the layers are there: D0, D1, D2 and D6 in walls_split.py; D3 at the making; D4, D5 and the pair in the score. D7 has no print yet: it is written when a walk is there.
+
+#### (6) THE RUNS (free runner, one after another within a task)
+W is `mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops+roof-open`; SEVEN and M as in 6.99 (10); X is nm1d if D1 holds for the boards by a plane alone, else nm1e.
+| # | task | run | words | walks | pack | needs |
+|---|---|---|---|---|---|---|
+| 1 | make | mkt | graph=lm1 nm1d:W+deck-under nm1e:W+deck-under-cells | SEVEN | M | the commit |
+| 2 | make | mkv | graph=ly5 u11d:mend=yes,sky=2:15:30,study=default+asked-share+tops+roof-open+deck-under | (empty) | 1796420902873 | 1 (same task) |
+| 3 | shapes | spv | why=split made=nm1d beside=nm1r clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | 1 READ |
+| 3b | shapes | spx | the same with made=nm1e; only if X is nm1e | SEVEN | M | 3 READ |
+| 4 | score | s7h | clean=c2 tie=tlm placed=p3 made=X now=no set=deck_under_roof=1,itself=1 | (empty) | 1796674435810 | 3 READ |
+| 5 | score | s7i | the same with set=roof_over_air=2,deck_under_roof=1,itself=1 | (empty) | 1796674435810 | 4 (same task) |
+| 6 | shapes, score | spw, s7k | 3 (or 3b) with lockbox=yes; 5 (or 4) with lockbox=only | as 3, 5 | as 3, 5 | 1 to 5 READ, and earned; ONCE, one commit |
+
+Run 1's split is read before anything else: under 20 sq ft left after the ground test, stop, a SMALL-GAINS row and no scores. The lock box then gives 6.102's R5 too; that reading stands, and the box is spent for both.
+
+#### (7) WHAT EACH OUTCOME LEADS TO
+| outcome | then |
+|---|---|
+| the live rule is met | live, its way back `old=deckunder` (`old=deckundercells` if that is the word that went on) and the switch at 0 |
+| all but a fresh piece | off; the next walk is that piece |
+| D1 FAILS for a plane alone | those stay blocks; and the rule behind the open decks' 1,928 sq ft is asked next, which is a finding about the LIVE map |
+| D1 FAILS for the cells | closed |
+| D2 or D4 FAILS | the squares are looked at and the guard designed again; no number is moved |
+| D3 FAILS | off: something stands over the boards |
+| the pair holds 6.102's R1 to R3 and R5 | both switches together |
+| 16 sq ft or more under refused ceilings | a section of its own: there the square would be a plain 5, and `kinds` changes |
+
+#### (8) BEFORE IT GOES LIVE, IN THIS ORDER
+1. The features session, and its answer is waited for: two new layers, `kinds` unchanged; 21 or 25 makes every kept fused file again; some cells of kind 4 become 6; a record's `solved` reads "anew since" until its next update. 2. The water session: nothing it reads changes; the wording on rain (docs/MAPS.md). 3. The word into the study default, both maps updated, then the switch, which redeploys the scan site by itself.
+
+#### (9) WHAT WAS CHECKED (made-up yards: they prove the code, no number of a lot)
+- OFF, surfaces.py: its four files and its log the last commit's to the byte, with a lidar and without, Python 3.11 and 3.12, on this yard and on 6.102's. OFF, fuse.js: 60 made-up yards of random squares, 540 models (with the layers and without, ROOF_OVER_AIR 0, 1 and 2; the last commit's fuse.js on the new record too), all the same to the byte; by the second reader against a fresh copy of the commit again, 60 other yards, and surfaces.py with six sets of words and with each new word turned back. The scorecard, its file and the cells as light: the same on 9 cases.
+- ON, surfaces.py (scan/tools/deck_under_yard.py, under two minutes): an open deck 2 ft up under a ceiling that is not there, 18 of 24 squares; a covered porch with a real roof and posts, 16 of 24, no post told; a true eave 2 ft deep, 3 of the 6 squares whose soffit is named a roof; a wall under the ceiling beside the boards, none; the lawn the same planes ran out over, none; a floor behind glass with a lidar, none of 36; an eave named a floor over bare lawn, none of 12. Heights right to a decimetre.
+- ON, fuse.js (scan/test/roof-over-air.test.js, in `npm test`): the same cases, and a wall and boards in one half-metre cell; a ceiling of no known height, one with no top, a block that ended under it; a lidar roof (nothing changes); an old record, one layer alone, one unreadable, one too short; a crown, a slope, a plant on the deck; two decks in one cell; a sun 20 degrees up let in and noon stopped; the solve; the words on both sides of their numbers; the score whole. walls_split.py's self-test: D0, D1, D2 and D6 holding and failing.
+
+#### (10) LIMITS
+(a) `top_deck` takes a plane's MIDDLE height over the ground, which can be feet off on this slope, and where planes overlap the last one wins; kept, to match today's open decks. The log tells cells against plane where both are there. (b) A real roof with no height is lost over the deck: counted. (c) A deck under a true eave whose soffit the labeller calls a WALL stays a block: the cells of that square reach from the boards to the soffit and read as a wall (0 of 6 in the yard). (d) With NO LIDAR a floor seen through a glass door under its own ceiling is told as a deck (16 of 36 in the yard): nothing there says it is inside. (e) A deck under a roof the lidar has is not carried in. (f) surfaces.py was not tried on a slope, fuse.js was. (g) The score's lock box prints D4 and D5 too; they are in no rule there.
+COST PER NEW WALK: next to nothing (no picture, no model, no card; some hundred bytes more in the record).
+
+#### (11) SPECULATION, SO IT CAN BE CHECKED AFTER
+Most of the 117 lie by the lidar's largest building and are boards by a plane alone; the cells carry perhaps 20 to 50 sq ft. D3 holds. D1 is told, but thinly. The pair still misses R1's 30 and R2's 60, for low blocks lie mostly in the boards' own metre. The lawn's light does not move.

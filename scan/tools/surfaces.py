@@ -342,12 +342,15 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #   ceil-asked    a ceiling of ARCore's is let go of where more spells of looking went through it than stopped at it, whoever drew it (the same; it needs asked-share's grids)
 #   roof-open     which squares handed on as solid are a ROOF OVER OPEN AIR (an eave, a porch's roof seen from below, nothing seen to stand or lie under it) and how high its underside is, a layer of its own in structures.json; for fuse.js
 #                 ROOF_OVER_AIR (docs/TWIN-TUNING.md 6.102). It changes no square, no top and no other file
+#   deck-under    which squares handed on as solid for a CEILING seen from under have a DECK'S BOARDS under it, how high those lie and how high the ceiling is, two layers of their own in structures.json; for fuse.js DECK_UNDER_ROOF
+#                 (docs/TWIN-TUNING.md 6.104; ways back in TUNE_OLD deckunder and deckundercells). It changes no square, no top and no other file. deck-under-cells: only boards the walks' own cells show, by their shape or their name, not those of an ARCore floor plane alone
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
 LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look", "tops-by-look", "inside-by-walls"}      # the ones that need the sight lines (sight_lines)
 WITNESS_M = 1.0        # (loose-built) a walk that may be farther out of place than this (m) is no witness either: near what it saw there is always something
 WHOLE_LOOK = 0.25      # (solid-seen, 2026-12-25) a whole lidar building is seen through only where this share of it was looked at: a glance under a standing house's eaves is no word on the house
 LOOSE_OF = []          # (loose-built) by walk on the map: how far out of place it may be, m; 0 a walk in place
 CEIL_WORDS = {"ceil-agree", "ceil-asked"}      # what a ceiling is asked of the walks themselves (square_looks.py; docs/TWIN-TUNING.md 6.101): off
+DECK_WORDS = {"deck-under", "deck-under-cells"}      # the boards under a ceiling told as well (docs/TWIN-TUNING.md 6.104): off
 PLANE_Y = []           # (those words) the walk being read: each of its planes' own level, m in its own frame
 LET_GO = [None]        # (those words) the squares they let go of: a point named built keeps its name there
 OWN_STAND = [None]     # (built-on-map-plants) the squares where something of the walks' own stands or lies, however small
@@ -2517,7 +2520,7 @@ def load_walk(d):
                 CLOUD_MAP[-1]["ask"] = ak_; CLOUD_MAP[-1]["spell"] = {a_[0]: int(a_[1] / un_ // ASK.SPELL_S) for a_ in ASK_PICS}
                 if CEIL_WORDS & STUDY:
                     CLOUD_MAP[-1]["names"] = [a_[7] for a_ in ASK_PICS]
-            if (CEIL_WORDS | {"roof-open", "asked-far"}) & STUDY:
+            if (CEIL_WORDS | {"roof-open", "asked-far"} | DECK_WORDS) & STUDY:
                 CLOUD_MAP[-1]["asc"] = float(np.hypot(cth, sth))      # (the walk's own size: its heights are m of its own until this)
             if LOOK_WORDS & STUDY and left_:
                 CLOUD_MAP[-1]["out"] = worst         # (m: how far out of place it may be; sight_lines hears it only so far inside what is asked)
@@ -3004,6 +3007,7 @@ def main():
                     add_f |= m_ & near_ev; pstat["floors kept"] += 1
                     plane_floor[m_ & near_ev] = top_
         if say is not None:
+            say["_lay"] = deck      # (deck-under: the boards by the walks' own cells alone, before any plane)
             say.update({"deck by floor planes": int((add_f & ~deck & ~solid).sum()), "deck by label": int((deck & ld).sum()), "deck by shape": int((deck & ~ld).sum())})
         deck = (deck | add_f) & ~solid
         near_solid = ndimage.binary_dilation(solid, structure=np.ones((3, 3)), iterations=max(1, int(round(12 / (CELL * FT))))) if solid.any() else solid
@@ -3015,6 +3019,8 @@ def main():
                 pstat["ceilings"] += 1; ceil |= m_
         roofed = ((rf >= MIN_PTS) | ceil) & near_solid
         if say is not None:
+            say["_roofed"] = roofed      # (deck-under: the ceilings as they lie, before any is refused)
+            say["_up"] = stands0 | add_w      # (deck-under, told only: something stands there, a smear, one source or a low lone thing among it)
             say.update({"_walls": solid, "_boards": deck, "_stands": stands | flat | add_w, "_named": rf >= MIN_PTS})
             say.update({"roofed by ceilings": int((ceil & near_solid & ~(rf >= MIN_PTS)).sum()), "roofed by labels": int(((rf >= MIN_PTS) & near_solid).sum())})
         return solid | roofed | (deck & roofed), deck & ~roofed, roofed
@@ -4150,20 +4156,56 @@ def main():
                       f"on {int(((sk_ == 5) & (se_ > 0)).sum() * SQ):,} of {int((sk_ == 5).sum() * SQ):,} sq ft open; {len(seen_doc['seenTops']) / 1e3:.1f} KB more in structures.json.")
             # A ROOF OVER OPEN AIR HANDED ON AS ONE (roof-open, OFF; docs/TWIN-TUNING.md 6.102): the squares that are a 4 for a ceiling seen from below alone, where two pictures or more saw nothing stand or lie under it, with the height of its underside over the
             # ground: the ceiling's own level less that walk's ground at the square (square_looks.py rows_of), the LOWEST of them where several lie over each other, so that no more air is told than there is. kinds, tops and seenTops stay as they are
+            def ceil_up(ask_):      # how high the lowest ceiling over each of these squares is, m over the ground (inf: no height known). Each walk's by the middle height of its outline over the ground, the square's own ground in place of that where the walk's cells are kept
+                u_ = np.full((H, W), np.inf)
+                for q in range(len(PM)):
+                    for m_, h_ in PM[q][2]:
+                        u_[m_] = np.minimum(u_[m_], h_)
+                if len(CLOUD_MAP) == len(Ps) and ask_.any():
+                    ru_ = __import__("square_looks").rows_of(CLOUD_MAP, CEIL_OF, ask_, i0, j0, W, H, CELL); fin_ = np.isfinite(ru_["up"]); lo_ = np.full(H * W, np.inf); np.minimum.at(lo_, ru_["at"][fin_], ru_["up"][fin_] / FT); lo_ = lo_.reshape(H, W); u_ = np.where(np.isfinite(lo_), lo_, u_)
+                return u_
             roof_under = None
             if "roof-open" in STUDY:
-                ro_ = (sk_ == 4) & (g8 == 7) & roof_seen; no_w = ro_ & bstat["_walls"]; no_b = ro_ & bstat["_boards"] & ~no_w; no_s = ro_ & bstat["_stands"] & ~no_w & ~no_b; up_m = np.full((H, W), np.inf)
-                for q in range(len(PM)):      # (each walk's by the middle height of its outline over the ground, the square's own ground in place of that where the walk's cells are kept)
-                    for m_, h_ in PM[q][2]:
-                        up_m[m_] = np.minimum(up_m[m_], h_)
-                if len(CLOUD_MAP) == len(Ps) and ro_.any():
-                    ru_ = __import__("square_looks").rows_of(CLOUD_MAP, CEIL_OF, ro_, i0, j0, W, H, CELL); fin_ = np.isfinite(ru_["up"]); lo_ = np.full(H * W, np.inf); np.minimum.at(lo_, ru_["at"][fin_], ru_["up"][fin_] / FT); lo_ = lo_.reshape(H, W); up_m = np.where(np.isfinite(lo_), lo_, up_m)
+                ro_ = (sk_ == 4) & (g8 == 7) & roof_seen; no_w = ro_ & bstat["_walls"]; no_b = ro_ & bstat["_boards"] & ~no_w; no_s = ro_ & bstat["_stands"] & ~no_w & ~no_b
+                up_m = ceil_up(ro_)
                 # (told, in no rule: "stands" is asked of a square's whole column, and a roof's own edge, blurred by the depth over 16 in of height, stands by it. So of the squares left as blocks for it, those where the cells over a foot under the roof make nothing that stands)
                 nu_, u10_, _u50, u90_, us_ = sq_stats(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= up_m.ravel()[bkey] - 0.3048)); low_ = (nu_ >= MIN_PTS) & (2 * nu_ >= ground_all) & (u90_ - u10_ >= STAND_M) & (u90_ >= STAND_TOP_M) & (us_ >= 2); own_edge = (no_w | no_s) & np.isfinite(up_m) & ~low_; ro_ = ro_ & ~no_w & ~no_b & ~no_s
                 ok_ = ro_ & np.isfinite(up_m) & (up_m >= 1.5); roof_under = np.where(ok_, np.clip(np.round(np.where(ok_, up_m, 0) * 10), 15, 254), np.where(ro_, 255, 0)).astype(np.uint8); n_ = lambda m_: f"{int(m_.sum() * SQ):,}"
                 print(f"     A ROOF OVER OPEN AIR, HANDED ON AS ONE (roof-open; built things for the fused model): {n_(ok_)} sq ft with its underside" + (" (at 20, 50 and 80% of them " + ", ".join(f"{v_:.1f}" for v_ in np.percentile(roof_under[ok_] / 10 * FT, (20, 50, 80))) + " ft up)" if ok_.any() else "")
                       + f", {n_(ro_ & ~ok_)} whose underside is not known or under 5 ft, a block as ever; a block as ever for walls seen under it {n_(no_w)}, boards {n_(no_b)}, other things standing {n_(no_s)} (of the walls and the other things {n_(own_edge)} with nothing standing over a foot under the roof: the roof's own edge). Of those with an underside {n_(ok_ & (tp_ == 0))} have no top and stand nowhere, "
                       + f"{n_(ok_ & (tp_ > 0) & (tp_ < roof_under))} a top under their underside; {len(enc_(roof_under)) / 1e3:.1f} KB more in structures.json.")
+            # A DECK UNDER A CEILING (deck-under, deck-under-cells; OFF; docs/TWIN-TUNING.md 6.104): the map takes a square with a ceiling over it for solid whatever lies under it, so the boards the walks saw there were lost. Here those squares, handed on as the map would have them with no
+            # ceiling, and the ceiling beside them. The boards' height is the walks' own (their floor plane, else the middle of their cells), as today's open decks have it; one the ground was seen through at that height, two pictures or more, is no deck's, by the very test the open decks are put to (asked
+            # apart: deck_sq is not touched). A wall under the ceiling keeps its block. kinds, tops, seenTops and roofUnder stay as they are
+            deck_under = deck_roof = deck_by = deck_walks = None
+            if DECK_WORDS & STUDY:
+                n_ = lambda m_: f"{int(m_.sum() * SQ):,}"; ceil_ = (sk_ == 4) & (g8 == 7) & roof_seen; du_ = ceil_ & bstat["_boards"] & ~bstat["_walls"]; all_ = int(du_.sum()); up_b = np.where(own_floor > 0, own_floor, p50_all); cells_ = bstat["_lay"]; cut_u = np.zeros((H, W), bool); up_c = ceil_up(ceil_ & bstat["_boards"])
+                # (the ceiling's own face, or the eave's, named a floor: "boards" over 6 ft up and within 5 ft under the ceiling are no deck's. There the cells under that height are asked by the label's own rule: they make boards at THEIR middle, or the square stays the block it is)
+                lim_ = np.maximum(DECK_M[1], up_c - 5 / FT); lid_ = du_ & (own_floor <= 0) & (up_b > lim_); lid_n = [int(lid_.sum()), 0]
+                if lid_.any():
+                    c_ = bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= np.minimum(STRUCT_TOP_M, lim_).ravel()[bkey]); nf_u, _q1, p50u, _q9, nsu = sq_stats(c_ & (BK == 9)); low_b = lid_ & (nf_u >= MIN_PTS) & (nf_u >= DECK_LABEL_SHARE * sq_stats(c_)[0]) & (p50u >= DECK_M[0]) & (nsu >= 2)
+                    up_b = np.where(low_b, p50u, up_b); du_ = du_ & (~lid_ | low_b); lid_n[1] = int(low_b.sum())
+                if CLOUD_MAP and du_.any() and "deck-thru-asis" not in STUDY and any("ce" in w_ for w_ in CLOUD_MAP):
+                    import cloud_study as CS
+                    gl_, gp_ = CS.ground_through(CLOUD_MAP, i0, j0, W, H, CELL); lv_ = np.clip(np.round((up_b - 0.3) / 0.15), 0, gl_.shape[0] - 1).astype(int); yy_, xx_ = np.mgrid[0:H, 0:W]; thr_ = (gl_[lv_, yy_, xx_] >= DECK_SEEN) & (gp_[lv_, yy_, xx_] >= 2)
+                    nb_, p10b, p50b, p90b, _s = sq_stats(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M)); st_ = CS.ground_step(CLOUD_MAP, i0, j0, W, H, CELL, deck_sq | solid_sq | du_)
+                    cut_u = du_ & thr_ & ~((nb_ >= MIN_PTS) & (2 * nb_ >= ground_all) & (p90b - p10b < FLAT_M) & (p50b >= DECK_M[0]) & (p50b <= DECK_M[1])) & ~(np.isfinite(st_) & (st_ >= np.maximum(0.2, 0.5 * up_b)))
+                du_ = du_ & ~cut_u & (up_b > 0); alone_ = du_ & ~cells_; du_ = du_ if "deck-under" in STUDY else du_ & cells_
+                far_ = np.isfinite(up_c) & (up_c - up_b >= 5 / FT); deck_under = np.where(du_, np.clip(np.round(up_b * 10), 1, 254), 0).astype(np.uint8); deck_roof = np.where(du_ & far_, np.clip(np.round(np.where(far_, up_c, 0) * 10), 1, 254), 0).astype(np.uint8)
+                deck_by = np.where(du_, np.where(cells_, 1, 2), 0).astype(np.uint8); deck_walks = np.zeros((H, W), np.uint8)      # which said it (1 cells, 2 a floor plane alone); how many walks have there a floor plane, or MIN_PTS cells named built, within a foot of the boards
+                for q in range(len(PM)):
+                    s_ = np.zeros((H, W), bool)
+                    for m_, h_ in PM[q][1]:
+                        s_ |= m_ & (np.abs(h_ - up_b) <= 1 / FT)
+                    deck_walks += (s_ | (bgrid(bok & (BW == q) & np.isin(BK, (8, 9)) & (BH > 0.15) & (np.abs(BH - up_b.ravel()[bkey]) <= 1 / FT)) >= MIN_PTS)) & du_
+                w2_ = bstat["_walls"] | (g8 == 4); near_w = ndimage.binary_dilation(w2_, structure=np.ones((3, 3)), iterations=max(1, int(round(2 / (CELL * FT))))) if w2_.any() else w2_; by_l = roof_fp if lidar_b is not None else np.zeros((H, W), bool); at_ = lambda m_, u_: ", ".join(f"{v_:.1f}" for v_ in np.percentile(u_[m_] * FT, (20, 50, 80))) if m_.any() else "-"
+                both_ = du_ & cells_ & (own_floor > 0); gap_ = np.abs(own_floor - p50_all)[both_] * FT; ref_ = bstat["_boards"] & bstat["_roofed"] & ~ceil_ & ~np.isin(sk_, (4, 5)); in_fp = claimed_fp if lidar_b is not None else np.zeros((H, W), bool); two_ = ndimage.label(du_, structure=np.ones((3, 3)))[1]
+                print(f"     A DECK UNDER A CEILING, 1 (deck-under; built things for the fused model): {all_ * SQ:,.0f} sq ft of the ceilings handed on as solid have boards under them; {n_(cut_u)} let go, the ground seen through the boards' height; {(lid_n[0] - lid_n[1]) * SQ:,.0f} let go, the ceiling's own face named a floor and no boards under it ({lid_n[1] * SQ:,.0f} more had them, and theirs is the height); {n_(du_)} handed on in {two_} pieces: {n_(du_ & cells_)} by the walks' own cells, "
+                      + (f"{n_(du_ & ~cells_)} by an ARCore floor plane alone" if "deck-under" in STUDY else f"those by an ARCore floor plane alone, {n_(alone_)}, left out (deck-under-cells)") + "; seen by " + ", ".join(f"{nm_} {n_(du_ & k_)}" for nm_, k_ in (("no walk within a foot of their height", deck_walks == 0), ("one walk", deck_walks == 1), ("two", deck_walks == 2), ("three or more", deck_walks > 2))) + ".")
+                print(f"     A DECK UNDER A CEILING, 2 (built things for the fused model): under the lidar's roof or a foot off it {n_(du_ & by_l)} (there the fused model keeps the lidar's column, and they are not carried in), elsewhere {n_(du_ & ~by_l)}; {n_(du_ & near_w)} within 2 ft of a wall; {n_(du_ & bstat['_up'])} with a low thing standing on them, told by the boards alone as on today's open decks. The boards lie {at_(du_, up_b)} ft up at 20, 50 and 80%"
+                      + (f" (by cells {at_(du_ & cells_, up_b)}, by a plane alone {at_(du_ & ~cells_, up_b)})" if (du_ & cells_).any() and (du_ & ~cells_).any() else "") + (f"; where a plane and cells both say it, {n_(both_)} sq ft, they part by {np.median(gap_):.1f} ft in the middle, by over a foot on {int((gap_ > 1).sum() * SQ):,}" if both_.any() else "")
+                      + f". The ceiling's underside known on {n_(deck_roof > 0)} ({at_(deck_roof > 0, deck_roof / 10)} ft up), on {n_(du_ & (deck_roof == 0))} not, or under 5 ft over the boards: there no roof is told. With no top, so standing nowhere today: {n_(du_ & (tp_ == 0))}. {(len(enc_(deck_under)) + len(enc_(deck_roof))) / 1e3:.1f} KB more in structures.json.")
+                print(f"     A DECK UNDER A CEILING, 3 (built things for the fused model; a count, in no layer): boards lost under ceilings the map then refused, {n_(ref_ & ~in_fp)} sq ft outside the lidar's shapes and {n_(ref_ & in_fp)} on them (by the walks' own cells {n_(ref_ & ~in_fp & cells_)} and {n_(ref_ & in_fp & cells_)}).")
             sdoc = {"cellM": CELL, "i0": i0, "j0": j0, "w": int(W), "h": int(H), "enc": "zlib+base64", "notSeen": 255,
                     "kinds": enc_(sk_), "tops": enc_(tp_), "unitDm": 1,
                     "what": "kinds: one byte a square, rows south to north: 0 no claim, 4 solid structure, 5 open structure (a deck's boards), 6 the lidar's built thing is not here, 255 never looked; tops: decimetres over the ground (a solid's top, a deck's walking surface; 0 not known)"}
@@ -4172,6 +4214,9 @@ def main():
             if roof_under is not None:
                 sdoc["roofUnder"] = enc_(roof_under)
                 sdoc["what"] += "; roofUnder: 0 not a roof over open air (read kinds as ever), 15 to 254 a solid square that is a roof seen from below with open air under it, its underside in decimetres over the ground, 255 such a roof whose underside is not known (a solid block, as ever)"
+            if deck_under is not None:
+                sdoc["deckUnder"], sdoc["deckRoof"] = enc_(deck_under), enc_(deck_roof)
+                sdoc["what"] += "; deckUnder: 0 none, else a solid square that is one only for a ceiling the walks saw from below, with a deck's boards under it: their walking surface in decimetres over the ground; deckRoof: on those squares the ceiling's underside in decimetres over the ground (0 not known, or under 5 ft over the boards). Whether the ceiling is real is not known"
             if "inside-by-walls" in STUDY and lidar_b is not None:      # BUILT, NOT SEEN: which solid squares nobody saw, so that no reader takes them for a look
                 bn_ = np.where(sk_ == 4, np.where(inside_sq, 1, np.where(inside8, 2, 0)), 0).astype(np.uint8); sdoc["builtNotSeen"] = enc_(bn_)
                 sdoc["what"] += f"; builtNotSeen: 1 a solid square nobody saw, filled because the walks' own walls shut it in (its top is theirs), 2 one filled because it lies within {WALLS_FILL_FT} ft of walls all round, 0 any other"
