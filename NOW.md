@@ -233,3 +233,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 13:04 UTC 12-31: 6.105 pushed; run6105.sh running (msf then ds1); wt9 free; slope step (6.107) workflow wf_45d18f5d-77f in wt10
 - 13:36 UTC: 6.107 pushed; run6107.sh running (mkl2, sptb, mktb); msf, ds1 done, to be read into 6.105
 - 13:37 UTC: 6.105 read and pushed (W46). NEXT 6.108: dots' heights over ground told a metre at a time (groundUnder) on a slope; workflow in wt9
+- 14:13 UTC: 6.107 read, NOT PASSED (W47), pushed. Running: workflow 6.108 in wt9 (wf_7a1df7d7-ddc). Next: true boards missing (34 sq ft), after 6.108
