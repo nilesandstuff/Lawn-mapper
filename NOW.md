@@ -246,3 +246,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 20:37 UTC: eyes pages pushed c9d822b8; runeyes.sh = scan deploy + sw1 sw2 as1 as2 (logs sw1.log...). Send link only if TO BE SEEN BY EYE / ASKED N places. Then: small gains list cut down by eyes/gains.txt (A 12, B 73, C 81 leave, D 58), bundle nj0/nj1 after mkk1; hook owner's word in walls_split on_level after wt10. Box fix first.
 - 20:40 UTC: scan deploy ok; sw1, sw2 TO BE SEEN; links sent to owner; mkk1 wait relaunched (writes mkk1.log)
 - 20:46 UTC: SMALL-GAINS cut (5f3d4141); as3/as4 = gentler photo batches; NEXT: box must hold lidar shapes (surfaces.py 2699-2701, after wt10 is committed), then bundle nj0/nj1 (SCAN-PLAN 220 end)
+- 20:58 UTC: tip ba7c4020 (6.110, 6.111, 6.112 built off). Owner was sent /ask.html (6 places). RUNNING: runbdl.sh (bdl2 second lot nj0/nj1 bundle/nj2 sheet+box only; bdl1 first lot uj0..uj2; words in bdl1.txt bdl2.txt), runk.sh (sgk1, dkk1, dkk2, spk1-7 -> own_heights_judge.py table). mkk1 done: B0 holds for own-heights, against, one.
+- AFTER: score nj1+nj2 against nj0 (+ set=roof_over_air=2,itself=1), eyes pair + questions nj0/nj1, both lots.
