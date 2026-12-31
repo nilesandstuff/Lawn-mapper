@@ -220,3 +220,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 
 - 2026-12-31 07:0x UTC: replay crash = out of memory in ARCore playback (5.4 GB file). S13 scan-recording.yml slim copies running for 1797627607573 and 1797887116146 (ids in rl/ids), scan deploy (rl/dep). SCAN-PLAN 219 written in wt9, not yet pushed.
 - S13 slim copies KEPT (1730, 2077 MB), page tested with a stand-in, owner told to swap and replay; add sizes to SCAN-PLAN 219 with next push. run6101.sh = btvt1mxgp (spt mkc mkf s7c spa sps spb), rules TWIN-TUNING 6.101
+- 08:1x UTC: 6.101 read+pushed (917b511e): neither word live. Next: workflow roof-over-air in wt10 (6.102: structures.json hands eaves/ceilings on as solid to the ground; make a layer for the underside, fuse.js slab), all OFF
