@@ -6495,3 +6495,13 @@ THE FIRST LOT (bdl1 53037322581; no twin, so no word on right or false; uj0 toda
 - small-seen puts in 10 sq ft in 3 pieces that two walks saw, 12 of the 14 today drops being under 3 ft tall: what it was made for, though little. IT STAYS IN THE BUNDLE.
 - Photo questions as6: one place, 263 sq ft where the maps agree; 3 places of 532 sq ft not seen well enough to ask.
 SO THE BUNDLE THAT WOULD GO LIVE: ground-under=sheet, step-tilt, ceil-agree, ceil-asked, roof-open with ROOF_OVER_AIR 2, built-on-map-plants, tree-green, box-shapes, small-seen, the far plants on one walk's word (25.0.33), and own-heights if 6.109 (18)'s rule for nj3 holds.
+
+BOTH GROUND FIXES TOGETHER (nj3: the bundle and own-heights; bdl3, dkb2, dkb3; second lot; HARD). The rule of 6.109 (18), written before: HOLDS (ground dots at 80 0.82 of nj1's, 0.95 asked; the middle a square foot nearer, not farther). nj3 is the one shown.
+| in, at 50 / 80 / 95 | today | the bundle | the bundle and own-heights |
+|---|---|---|---|
+| every ground dot | 4.25 / 8.38 / 13.80 | 4.09 / 7.92 / 12.52 | 3.00 / 6.46 / 11.14 |
+| the middle a square foot | 2.03 / 4.97 / 12.75 | 1.69 / 3.70 / 7.91 | 1.40 / 3.04 / 5.87 |
+| tiles, 50 / 80 | 2.48 / 6.33 | 1.61 / 3.86 | 1.80 / 3.33 |
+| a square foot's dots thick | 13.25 | 13.08 | 10.35 |
+| thin things with a bold dot | 2,911 | 2,972 | 2,886 |
+The two mend different halves, as was guessed. 6.108's M1 holds for the first time (0.77 of today at 80), and 6.109's B5, which own-heights failed alone, HOLDS in the bundle (396 lost, 371 won, 0.9% less). Walls stay where they were.

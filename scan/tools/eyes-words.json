@@ -3,5 +3,6 @@
   "dots": "The one on trial puts each walk's dots at the height that walk itself measured.",
   "decks": "The one on trial has another way of telling what is a deck.",
   "walls": "The one on trial has another way of telling where the walls stand.",
-  "all": "The one on trial has several changes together."
+  "all": "The one on trial has several changes together.",
+  "bundle": "The one on trial has truer ground, and several small changes that each helped a little: fewer false decks, roofs and walls, and fewer far branches drawn in clear sky."
 }
