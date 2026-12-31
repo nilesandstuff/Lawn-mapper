@@ -5748,7 +5748,7 @@ THE WORD `deck-own` WOULD FAIL, AND THE PRINT ITSELF SAYS SO, square by square, 
 WHY SO FEW GO: 130 of the 288 are spared because "the walks' ground itself stands a deck's height over the yard" (cloud_study.ground_step). That step is a square's ground less the MEAN of the yard's within 10 ft. On a slope the yard lies to one side of a house, so plain ground uphill stands feet over that mean. THE SAME SPARING IS IN THE LIVE MAP'S OWN TEST: where the walks saw the ground through the boards' height the deck is taken off, but not where ground_step says so; and 155 of the 288 have 3 lines or more seen through to the ground and are decks all the same. That is 6.107.
 
 
-### 6.107 A slope taken for a step (2026-12-31: designed, built and attacked, OFF; no run made yet. Study word `step-tilt`; scan/tools/step_tilt.py, step_tilt_judge.py, step_tilt_yard.py)
+### 6.107 A slope taken for a step (2026-12-31: designed, built and attacked, OFF; read the same day: NOT PASSED, (10). Study word `step-tilt`; scan/tools/step_tilt.py, step_tilt_judge.py, step_tilt_yard.py)
 
 #### (1) THE MATTER
 HARD, from 6.106 (11) and the code:
@@ -5869,3 +5869,14 @@ The features session is told: fewer 5s, no new layer. The water session is asked
 #### (10) SPECULATION
 - Most of the 155 are plain ground on a slope (106 of the 114 open squares told outside the lock box are false, 6.106); the word would then take 30 to 100 sq ft. A guess.
 - If "cannot tell" is large, the reason is the doubt of a yard seen 8 ft and more away, and the walks' lean under the deck is the better question ((6)).
+
+#### (10) WHAT CAME OF IT (mkl2 52974260327, sptb 52976222964, mktb 52976223610 read, 2026-12-31; 4 and 5 not made)
+HARD:
+- O0 HOLDS on both lots: 32 sq ft let go of on the second, none on the first, nothing solid, nothing else moved. M HOLDS on both: made-up boards 1 and 2 ft up are never let go of; with a ramp 11 and 6% (second lot), 16 and 10% (first, at its limit).
+- O1 FAILS: 18 of the 74 false squares it can reach go, 24% (50 asked), on one plane in one place.
+- O2 FAILS: of 19 told that go the twin has a deck's boards, at some height, on 2 (one more than allowed); 1 of the 8 yes was at stake, and it went.
+- O3 NOT TOLD: on the first lot today's test spares nothing.
+- False told 106 to 88, yes 8 to 7: still 7% of what the twin tells.
+So it stays OFF; SMALL-GAINS W47. The rules are not moved.
+WHAT THE PRINT SAYS OF WHY: of the 135 sq ft today's test spares, 98 it cannot tell. There the yard is 5 to 9 ft off and leans 4 to 10%, and the ground stands 4 to 6 in over the yard AS IT SLOPES with a doubt of 4 to 8 in. So it is not the lean of 20 to 30% I had put it down to in 6.106 (11): that was read off the LARGEST planes as a whole, not off the squares left in the map. Most of these squares lie a few inches up over a gently leaning yard, which is a patio, a path, a tread, a bed, or the walks' own steps in the ground.
+SO THE MATTER IS HOW HIGH, NOT WHICH WAY IT LEANS. A plane 0.1 ft over its own walk's ground (6.106 (11)) stands in the map 1.2 ft up as a deck. The ground told a metre at a time (6.108) is under every one of these heights. The boards are asked again after it, not before: a third word on top of heights that are wrong by the same few inches would be tuned to the error.
