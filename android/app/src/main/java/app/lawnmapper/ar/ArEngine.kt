@@ -145,6 +145,8 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
     // the drawing loop's own stopwatch (bridge 15); its counts ride to the page every loopEveryMs
     private val loop = LoopWatch()
     private var loopJson: String? = null
+    /** How hot the phone says it is, said with those counts (Heat.kt). */
+    var heat: Heat? = null
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0f, 0f, 0f, 1f)
@@ -206,7 +208,7 @@ class ArEngine(private val send: (String) -> Unit) : GLSurfaceView.Renderer {
         if (inFlight) { lw.sent(false); return }
         inFlight = true
         lw.sent(true)
-        if (options.loopEveryMs > 0) lw.report(System.nanoTime(), options.loopEveryMs * 1_000_000L)?.let { loopJson = it }
+        if (options.loopEveryMs > 0) lw.report(System.nanoTime(), options.loopEveryMs * 1_000_000L)?.let { loopJson = it.dropLast(1) + (heat?.said() ?: "") + "}" }
         lw.skip(System.nanoTime())
         val json = frameJson(frame, tracking)
         lw.lap(LoopWatch.FRAME, System.nanoTime())

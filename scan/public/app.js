@@ -36,7 +36,7 @@ import { KINDS, kindOf, addSightings, standing, decodeThings, encodeThings, pair
 import { keepPoint, viewFromSem, newSemCount, noteSem, semSummary, newCrumbs, crumbDue, addCrumb, crumbMoves, DRIFT_LOG } from '/lib/semantics.js';
 import { OF_CAPTURE, BY_ITSELF, isCapture, captureRow, downloadRow, notReady, runningLine, endLine } from '/lib/replay.js';
 import { newOutbox, idbStore, memoryStore, statusText } from '/lib/outbox.js';
-import { newPerf, resources as perfResources, perfLines } from '/lib/perf.js';
+import { newPerf, resources as perfResources, perfLines, paceSum, PACE_EVERY } from '/lib/perf.js';
 import { byDistance, nearestMap, mapLabel } from '/lib/maps-pick.js';
 import { enhance } from '/lib/enhance.js';
 import { newSight, sight, lookOf, LOW_EAVE_M } from '/lib/roof-corner.js';
@@ -1480,7 +1480,8 @@ function onFrame(f) {
   const t0 = performance.now();
   if (st.wperf && st.wperfAsked != null) { st.wperf.time('AR asked to first frame', t0 - st.wperfAsked); st.wperfAsked = null; pagePerf.stage('first frame'); }
   try { frameWork(f); } finally {
-    if (st.wperf && st.walk) { st.wperf.frame(t0, performance.now(), !!(st.upStatus?.sending && !st.holdUploads)); if (f.pose?.position && f.tracking !== false) st.wperf.pose(f.pose.position, t0 / 1000); st.wperf.cameraPose(f.pose?.position && f.tracking === 'normal' ? f.pose.position : null, f.t, t0); if (f.loop) st.wperf.loop(f.loop, t0); }
+    if (st.wperf && st.walk) { st.wperf.frame(t0, performance.now(), !!(st.upStatus?.sending && !st.holdUploads)); if (f.pose?.position && f.tracking !== false) st.wperf.pose(f.pose.position, t0 / 1000); st.wperf.cameraPose(f.pose?.position && f.tracking === 'normal' ? f.pose.position : null, f.t, t0); if (f.loop) st.wperf.loop(f.loop, t0);
+      if (t0 - (st.paceAt || 0) > PACE_EVERY) { st.paceAt = t0; const a = performance.now(); st.paceGot = paceSum(); st.wperf.pace(performance.now() - a); } }   // the one fixed sum (lib/perf.js: grown or slowed?), its answer kept so that no browser leaves the sum out
   }
 }
 /* A CAPTURE-ONLY WALK'S FRAME (see the box at the start): the walk's count of feet and losses, the phone's track kept
@@ -1778,14 +1779,16 @@ function frameWork(f) {
   const cornerMark = (() => { for (let i = L.marks.length - 1; i >= 0; i--) { const m = L.marks[i]; if (m.kind === 'ref' && m.ar && m.map) return m; } return null; })();
   if (st.ref?.ready && !st.ref.stale && !st.prevAsk && (odo >= PREV_MIN_M || cornerMark) && f.tracking === 'normal' && Date.now() - st.prevAt > PREV_EVERY && st.prevStand.size >= REF_MIN_STAND) {
     const id = `p${Date.now()}`;
-    st.prevAt = Date.now(); st.prevAsk = { id, odo }; st.prevStats.asks++;
+    st.prevAt = Date.now(); st.prevAsk = { id, odo, at: performance.now() }; st.prevStats.asks++;
     // where GPS or Street View has the walk, as a LOOSE bound (at least 15 m and 25 degrees): tight, it shut the
     // right answer out (run 491); loose, it only forbids the far side of the yard
     const pr = walkPrior(st.gpsTrail, st.geoTrail);
     // (the phone's own heading was tried with the corner, run 503: no fix came earlier for it, so it is not used)
     const prior = cornerMark ? { pin: { ar: cornerMark.ar, map: cornerMark.map }, searchM: 1.5 }
       : pr ? { T: { theta: pr.T.theta, tx: pr.T.tx, ty: pr.T.ty }, searchM: Math.max(15, 2 * pr.searchM), searchDeg: Math.max(25, 2 * pr.searchDeg) } : null;
-    st.ref.worker.postMessage({ fix: { id, stand: [...st.prevStand.values()], ground: [...st.prevGround.values()], prior } });
+    // the points go over as one block each, four numbers a point (2026-12-31): as lists of lists the copying held the frame longer the more there were
+    const stand = blockOf(st.prevStand), ground = blockOf(st.prevGround);
+    st.ref.worker.postMessage({ fix: { id, stand, ground, prior } }, [stand.buffer, ground.buffer]);
   }
   if (LIDAR_LIVE && !st.recordOnly && st.lid.ready && st.lid.worker && f.tracking === 'normal') {
     const ask = nextAsk(L, odo, Date.now(), f.pose?.position || null);
@@ -2892,7 +2895,7 @@ async function loadReference() {
       }
       if (data.error) { st.ref.error = data.error; log(`earlier walk: ${data.error}`); }
       if (data.fix && st.prevAsk && data.id === st.prevAsk.id) {
-        const a = st.prevAsk; st.prevAsk = null;
+        const a = st.prevAsk; st.prevAsk = null; st.wperf?.match(performance.now() - a.at);
         st.prevStats.lastMs = data.fix.last?.ms ? data.fix.ms + data.fix.last.ms : data.fix.ms ?? null;
         /* TWO IN A ROW (walkref.js sameFix): a fix is used only when the one before it, made with less of the walk,
            put the phone in the same place; a first answer, or one that has moved, waits for the next to confirm it. */
@@ -3094,6 +3097,9 @@ function keepForPrev(L, pts) {
     if (which.has(k) || which.size < PREV_MAX) which.set(k, [u, v, p.y, st.walk?.odo ?? 0]);
   }
 }
+
+/** Those points for the worker: [u, v, y, odo] after each other in one block (ref-worker.js points makes the lists of them again). */
+function blockOf(which) { const b = new Float64Array(4 * which.size); let i = 0; for (const p of which.values()) { b[i] = p[0]; b[i + 1] = p[1]; b[i + 2] = p[2]; b[i + 3] = p[3]; i += 4; } return b; }
 
 /** What the earlier walk's match did, for the walk's twin (live.json). */
 function prevKept() {

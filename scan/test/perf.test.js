@@ -1,6 +1,6 @@
 // node scan/test/perf.test.js
 import assert from 'node:assert/strict';
-import { newPerf, hist, groupOf, resources, perfLines } from '../lib/perf.js';
+import { newPerf, hist, groupOf, resources, perfLines, paceSum } from '../lib/perf.js';
 
 let failures = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : `\n      ${detail}`}`); if (!ok) failures++; };
@@ -67,6 +67,33 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} 
   const f = P.summary().frames, m = f.byMinute;
   check('minute by minute: two minutes, the second all stalls', m.length === 2 && m[0].stalls === 0 && m[0].workMs === 10 && m[1].stalls > 100 && m[1].workMs === 30, JSON.stringify(m));
   check('and a line for it', perfLines(P.summary()).some((l) => l.startsWith('speed, minute by minute') && l.includes('2: ')), '');
+}
+// grown or slowed (2026-12-31): the four largest parts, the same four every minute, beside one fixed sum, the match's own thread, the app's parts and its heat
+{
+  const walk = (slowed, grown, heat) => {
+    const P = newPerf({ now: () => 0 }); let t = 0;
+    for (let m = 1; m <= 2; m++) {
+      const k = m === 2 ? slowed : 1, g = m === 2 ? grown : 1;
+      for (; t < m * 60000; t += 40) {
+        for (const [part, ms] of [['a', 4 * k * g], ['b', 3 * k], ['c', 2 * k], ['d', 1 * k], ['e', 0.1 * k]]) P.time(`frame: ${part}`, ms);
+        P.frame(t, t + 10 * k);
+        if (t % 1000 === 0) P.pace(t % 7000 === 0 ? 90 : 1.2 * k);
+        if (t % 5000 === 0) P.loop({ s: 5, n: 300, ms: { update: [300, 9000 * k, 9], depth: [20, 800 * k, 9], feet: [5, 100, 9], points: [5, 90, 9], geo: [5, 1, 0] }, ...(heat ? { heat: m, warm: 0.6 + 0.2 * m } : {}) }, t);
+      }
+      P.match(m === 2 ? 20000 : 4000);
+    }
+    return P.summary();
+  };
+  const one = (s, re) => perfLines(s).filter((l) => re.test(l)), slowed = walk(2, 1, true), grown = walk(1, 3, false), F = slowed.frames;
+  check('the same four parts every minute, the largest of the whole walk first', F.partNames.join() === 'a,b,c,d' && F.byMinute[0].parts.join() === '4,3,2,1' && F.byMinute[1].parts.join() === '8,6,4,2', JSON.stringify(F.byMinute));
+  check('a phone that slows: the fixed sum goes up with the parts, and one odd time does not show', F.byMinute[0].pace === 1.2 && F.byMinute[1].pace === 2.4 && F.byMinute[1].loop.each.join() === '6,8,2,1.8' && F.byMinute[1].matchS === 20 && F.byMinute[1].loop.heat === 2 && F.byMinute[1].loop.warm === 1, JSON.stringify(F.byMinute[1]));
+  check('a part that grows: the sum stands', grown.frames.byMinute[1].parts.join() === '12,3,2,1' && grown.frames.byMinute[1].pace === 1.2);
+  check('the lines for both', one(slowed, /four largest parts by the minute \(ms a frame: a \/ b \/ c \/ d\): 1: 4\/3\/2\/1; 2: 8\/6\/4\/2$/).length === 1 && one(slowed, /grown or slowed.*update \/ depth \/ feet \/ points; HEAT.*: 1: 1\.2; 4; 3\/4\/2\/1\.8; 1, 0\.8 \| 2: 2\.4; 20; 6\/8\/2\/1\.8; 2, 1$/).length === 1 && one(slowed, /two largest parts of a frame/).length === 0, one(slowed, /by the minute/).join('\n'));
+  check('no heat said by an app that does not', one(grown, /grown or slowed/).length === 1 && !one(grown, /HEAT/).length);
+  // a walk kept before this: its two largest parts, as they were printed
+  const old = structuredClone(grown); delete old.frames.partNames; delete old.frames.loopNames; for (const b of old.frames.byMinute) { delete b.parts; delete b.pace; delete b.matchS; delete b.loop.each; }
+  check('an older walk reads as it did', one(old, /two largest parts of a frame by the minute \(ms a frame\): 1: a 4 \+ b 3; 2: a 12 \+ b 3$/).length === 1 && !one(old, /grown or slowed/).length, one(old, /by the minute/).join('\n'));
+  check('the sum is always the same sum', paceSum(1000) === paceSum(1000) && paceSum(1000) !== paceSum(1001));
 }
 // the stalls one by one, the tracking's jumps by the camera's clock, and the app's own loop (2026-12-07)
 {

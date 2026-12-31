@@ -134,6 +134,14 @@ console.log('walkref: ok');
   const atW = wrong.T ? pl(wrong.T, corner[0], corner[1]) : null;
   if (atW && Math.hypot(atW[0] - 30, atW[1]) < 3) throw new Error('a corner pinned to the wrong place still gave the truth');
   console.log(`walkref (one roof corner as a pin): ok (its corner ${(Math.hypot(at[0] - 30, at[1]) * 39.37).toFixed(0)} in out)`); }
+// ONLY THE PLACES ASKED ABOUT (2026-12-31; docs/SCAN-PLAN.md 214): with a corner, or a place to look near, each placement summed by itself gives what the two FFTs gave,
+// every place tried and all; and with a corner it is several times quicker
+{ const bare = ({ ms: _, ...f }) => f, c = Math.cos(-TB.theta), s = Math.sin(-TB.theta), own = ([e, n]) => [c * (e - TB.tx) - s * (n - TB.ty), s * (e - TB.tx) + c * (n - TB.ty)], took = [0, 0];
+  for (const prior of [{ pin: { ar: own([12, 0]), map: [12, 0] }, searchM: 1.5 }, { pin: { ar: own([0, 9]), map: [0.6, 9.4] }, searchM: 1.5 }, { T: TB, searchM: 15, searchDeg: 25 }, { T: { ...TB, tx: TB.tx + 1 }, searchM: 1.5, searchDeg: 2 }]) {
+    const go = (atMost) => { const t = performance.now(), f = shapeFix(ref, B, { prior, atMost, rivals: true }); return [f, performance.now() - t]; }, [was, a] = go(0), [now, b] = go(undefined); took[0] += prior.pin ? a : 0; took[1] += prior.pin ? b : 0;
+    assert.ok(was.ok, was.why); assert.deepEqual(bare(now), bare(was), 'the same answer, each placement by itself');
+  }
+  console.log(`walkref (only the places asked about): ok (the same answers; with a corner ${Math.round(took[0] / 2)} ms by the FFTs, ${Math.round(took[1] / 2)} now)`); }
 // A CORNER THAT IS WRONG MUST NOT HIDE THE YARD (2026-12-25, PIN_SECOND_LOOK): the house's corner marked 20 ft off, a second look without it finds the yard
 // where it is; a walk of another yard finds nothing either time
 { const c = Math.cos(-TB.theta), s = Math.sin(-TB.theta), own = ([e, n]) => [c * (e - TB.tx) - s * (n - TB.ty), s * (e - TB.tx) + c * (n - TB.ty)], at = own([12, 0]);

@@ -67,6 +67,7 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         engine = ArEngine { json -> web.post { web.evaluateJavascript("window.LawnARNative_onFrame&&window.LawnARNative_onFrame($json)") { engine.delivered() } } }
+        engine.heat = Heat(this)
         gl = GLSurfaceView(this).apply {
             preserveEGLContextOnPause = true
             setEGLContextClientVersion(2)

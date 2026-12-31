@@ -10852,6 +10852,64 @@ So 213's freezes are gone. 214's gain is there for the first five minutes and is
 page takes about twice as long, ARCore's own step too (3.9 ms a turn, then 6 to 7), and it goes on to the end. NOT KNOWN why:
 the phone slowing itself down (heat), or something that grows with the walk. The list has no part-by-part count a minute.
 
+WHY IT SLOWED FROM MINUTE 6: LOOKED FOR (2026-12-31; no phone has run it yet).
+HARD, from the two walks' own counts:
+  - It is more than the count itself. Work done so many times a second costs more A FRAME when there are fewer frames (1,617 in
+    minute 3, 1,007 in minute 13: 1.6 times). Told by the minute instead, the page's making of points from the depth pictures took
+    2.1 s of minute 3 (1,617 frames at 1.3 ms) and 5.4 s of minute 13 (1,007 at 5.4), and pictures do not come faster in a slow minute.
+    How much was in view in each is not counted.
+  - Jobs that should not change much in size took longer too, over the whole walk against the 8-minute one: the app's reading of the
+    depth 6.2 ms and 4.1, its feet 4.5 and 2.7, the frame's making 1.2 and 0.8. So the phone did much the same work slower; that
+    is not one part growing. The page's drawing was still less than before 214 (3.3 ms a frame and 5.8).
+  - ARCore's own step goes up by itself also on three walks where the page only recorded (from 1.8, 2.3 and 2.1 ms in minute 1 to
+    3.9, 5.4 and 6.7 at the most), and came down again on two of them (2.1 in minute 20 of 25). So part of its rise is not the page's
+    doing, and is not the walk's length alone.
+HARD, on the computer here, NOT on a phone:
+  - THE PAGE'S OWN WORK DOES NOT GROW WITH THE WALK. page-walk.mjs can now walk long (--seconds 900 --hurry 3 --slow 3 --yard yes:
+    15 minutes over new ground, 869 pictures, one marked corner, an earlier walk of 89,000 points). Work a frame: 6.2 ms in
+    minute 1, 5.9 to 7.0 in minutes 6 to 13. It was 7 to 10 in minutes 2 to 5 and 14 and 15 (the computer was shared with other work, by
+    all signs that): every part went up in step and came down again, while one fixed sum (below) stood still. What does grow (the twin's cells, the points handed to the match, up to 40,000 each)
+    is not in a frame's cost there.
+  - ONE THING BEGINS, AND THEN NEVER RESTS: the match to the earlier walk (ref-worker.js, asked for every 15 s, in a thread of
+    its own). It scored every placement in the yard at 90 turns and then, with a marked corner, looked at 29 of the million.
+    When the walk has spread so far that its grid doubles (512 to 1,024 cells) one match goes in one step from about 5 s to
+    16 to 19 s of a full core. Longer than the 15 s, so the next begins as soon as one ends, to the end of the walk. The second
+    match of the last 90 m (docs/TWIN-TUNING.md 6.96, live since that morning) was on this walk and not on the 8-minute one, and added 0.5 to 1.8 s.
+    (Made-up yard of 120 by 80 m, the longer times on this computer. The first match itself was on the 8-minute walk too, and that one slowed far less.)
+SPECULATION: that this is what slowed the phone (a core kept busy for ten minutes heats it and takes from the others). It fits: it
+begins some way into a walk, it slows everything and grows nothing. NOT KNOWN: at what minute the grid doubled on that walk, or
+whether it was the large one from the start (by the sums, an earlier walk's yard wider than about 175 m makes it so),
+how long a match took on the phone (its last one's time is in the walk's live.json), and how hot the phone was. In the made-up
+walk the quiet minutes were as quick with the old match as with the new (6 ms a frame). Over the whole walk the page missed 27 of 100 frames with
+the old and 16 with the new: one run of each on a computer shared with other work, so nothing is claimed from it.
+
+MENDED: with a marked corner, or a place to look near, only the placements asked about are scored (walkref.js placesNear).
+| the walk's spread round its middle | one match before | now |
+|---|---|---|
+| 20 m | 5.1 s | 1.1 s |
+| 30 m | 18.5 s | 2.2 s |
+| 50 m | 19.2 s | 2.0 s |
+| 75 m | 18.0 s | 2.3 s |
+In the 15-minute made-up walk the match's thread hardly rested before (51 to 71 s counted in each of minutes 3 to 14, a match counted in
+the minute it ended), and is busy 15 to 21 s a minute now. Those seconds are by the page's clock, run three times fast: as on a phone whose match takes three
+times as long as here (4 to 7 s here with the old, 1 to 2 with the new). The answer is the same: of 96 made-up matches against the old code 91
+were the same to the last digit, every place tried included; in the other 5 (3 of them a walk put off the yard on purpose) placements that
+score alike but for the rounding were taken in another order. 40 more by a second reader: 39, and one of the same kind. The points go to that thread as one
+block of numbers, not 80,000 small lists. NOT MENDED: a walk with no corner marked and nothing to say where it is still
+goes the old way, and may still match without a rest. The way back: AT_MOST 0 in walkref.js, and a scan deploy.
+
+SO THE NEXT WALK TELLS THE TWO APART, two new lines in the walks' list (task `walks`):
+  - "the page's four largest parts by the minute": the same four every minute, ms a frame;
+  - "grown or slowed, by the minute": the time of ONE FIXED SUM done once a second (about 1 ms on a phone, a guess), the seconds of
+    matching, the app's own four largest, and the heat where the app says it. The sum up: the phone runs slower. Not up, but
+    every part up in step: something else has the processor. One part alone up: that part has grown.
+  - and the app's loop by the minute names its TWO largest parts, for the walks already kept too.
+THE PHONE'S HEAT: a web page cannot ask for it. The app can: Heat.kt puts Android's own word (0 none to 6 shut down, Android
+10 on) and how near the phone is to slowing itself (1 = there, Android 11 on) into the loop's report. The page reads it if it is
+there. Built, compiled against stand-ins for Android's classes, not by the app's own build; it needs an app release, and nothing
+waits for it.
+COST PER WALK: less of the phone, nothing on the servers.
+
 ## 215. A licence to settle before any public release: SegFormer (2026-12-30)
 
 HARD (read of the licence itself, 2026-12-30; found while choosing a model for tree trunks):

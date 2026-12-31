@@ -282,6 +282,26 @@ function fft2(re, im, N, inverse = false) {
   }
 }
 
+/** The same score as the two FFTs give, for one placement at a time. A: the reference's plan less its mean, nxA by nyA in rows of N, nothing outside it.
+ *  -> (W, nW, meanW) => (row, column) => the sum over the walk's nW by nW plan of (W - meanW) x A, the walk's corner at that row and column. */
+export const AT_MOST = 60;      // times N x N: where a score at a time costs as much as the FFTs (about 130 by the clock here)
+function placesNear(A, N, nxA, nyA) {
+  // the sum of A over any box, from its corners
+  const n1 = nxA + 1, S = new Float64Array(n1 * (nyA + 1));
+  for (let r = 0; r < nyA; r++) { let row = 0; for (let c = 0; c < nxA; c++) { row += A[r * N + c]; S[(r + 1) * n1 + c + 1] = S[r * n1 + c + 1] + row; } }
+  const X = (c) => Math.max(0, Math.min(nxA, c)), Y = (r) => Math.max(0, Math.min(nyA, r)) * n1;
+  return (W, nW, meanW) => {
+    const rs = [], cs = [], vs = [];
+    for (let r = 0; r < nW; r++) for (let c = 0; c < nW; c++) if (W[r * nW + c]) { rs.push(r); cs.push(c); vs.push(W[r * nW + c]); }
+    return (r0, c0) => {
+      let v = 0;
+      for (let i = 0; i < vs.length; i++) { const r = rs[i] + r0, c = cs[i] + c0; if (r >= 0 && c >= 0 && r < nyA && c < nxA) v += vs[i] * A[r * N + c]; }
+      const a = X(c0), b = X(c0 + nW), p = Y(r0), q = Y(r0 + nW);
+      return v - meanW * (S[q + b] - S[p + b] - S[q + a] + S[p + a]);
+    };
+  };
+}
+
 /* ------------------------------------------------------------- a 3D nearest-point lookup */
 /* Cells as wide as the search distance, so a lookup reads only the 27 round the point; numeric keys (a string key
    per lookup cost two thirds of the fix's time). */
@@ -360,7 +380,7 @@ function byShapeAlone(ref, walk, opts) {
    `prior` { T, searchM, searchDeg } (walkfix.js walkPrior: where GPS or Street View has the phone's trail) keeps the
    search to turns within searchDeg of it and to placements that put the walk's middle within searchM of where the
    prior does. Without it the search is the whole reference, as before. */
-export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, margin = MARGIN, gate = GATE, standGate = STAND_GATE, minStand = MIN_STAND, prior = null, lead = LEAD, scale = null, rivals = false, secondLook = PIN_SECOND_LOOK, stretch = false, asIs = null } = {}) {
+export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, margin = MARGIN, gate = GATE, standGate = STAND_GATE, minStand = MIN_STAND, prior = null, lead = LEAD, scale = null, rivals = false, secondLook = PIN_SECOND_LOOK, stretch = false, asIs = null, atMost = AT_MOST } = {}) {
   const t0 = Date.now();
   /* THE WALK IN THE REFERENCE'S METRES (2026-11-22, run 491). The reference lies in the map's metres; the phone's
      are shorter (5-7% at the owner's lot, steady: docs/SCAN-PLAN.md 50). Matched as walked, a whole walk landed
@@ -385,8 +405,8 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
   const nW = Math.ceil((2 * rad) / cell) + 2;
   let N = 1; while (N < Math.max(nxA, nyA) + nW) N <<= 1;
   if (N > 1024) return { ok: false, why: 'the reference is too large to search at once' };
-  // the reference's plan in the frequency domain, once
-  const Are = new Float64Array(N * N), Aim = new Float64Array(N * N);
+  // the reference's plan (in the frequency domain further down, once, when it is wanted)
+  const Are = new Float64Array(N * N);
   for (let i = 0; i < A.length; i += 3) {
     const c = Math.floor((A[i] - x0) / cell), r = Math.floor((A[i + 1] - y0) / cell);
     Are[r * N + c] += 1;
@@ -395,9 +415,7 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
   for (let r = 0; r < nyA; r++) for (let c = 0; c < nxA; c++) { const k = r * N + c; Are[k] = Math.log1p(Are[k]); meanA += Are[k]; }
   meanA /= nxA * nyA;
   for (let r = 0; r < nyA; r++) for (let c = 0; c < nxA; c++) Are[r * N + c] -= meanA;
-  fft2(Are, Aim, N);
   const cands = [];
-  const Wre = new Float64Array(N * N), Wim = new Float64Array(N * N);
   const turnOff = (a, b) => Math.abs((((a - b) * 180) / Math.PI + 540) % 360 - 180);
   /* ONE ROOF CORNER (2026-11-22; the owner: "Asks for no fix before 200 ft walked. That's actually a bit of a problem.
      Would 1 corner reference fix that?"). `prior.pin` { ar: [u, v], map: [e, n] }: a corner the walker has marked, in
@@ -412,19 +430,33 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
   // because it says nothing of the turn); else every turn
   const pTheta = pin ? (Number.isFinite(prior.theta) ? prior.theta : null) : prior?.T ? prior.T.theta : null;
   const pR = prior ? Math.max(cell, prior.searchM || (pin ? 1.5 : 8)) : Infinity, pDeg = pTheta != null ? Math.max(step, prior.searchDeg || 15) : Infinity;
+  /* ONLY THE PLACES ASKED ABOUT (2026-12-31; docs/SCAN-PLAN.md 214). Every turn went through the frequency domain, which scores EVERY placement in the yard,
+     and with a marked corner 29 of its million were looked at. Its cost goes up four times in one step when the walk has spread so far that the grid doubles
+     (512 to 1,024 cells): 4 to 6 s a match becomes 16 to 19 (on the computer here), asked for every 15 s, so from then on the phone matched without a rest. With
+     few placements asked about (AT_MOST), each is now summed by itself over the walk's own cells. The same sums, so the same answer (walkref.test.js, both ways), but between placements
+     that score the same to a million-millionth (a walk mostly outside the reference), where the FFTs' rounding used to choose.
+     The way back: AT_MOST 0, and a scan deploy. */
+  const reach = pc ? Math.ceil(pR / cell) : 0, few = !!pc && Math.PI * (reach + 1) ** 2 * (ws.length + 8) < atMost * N * N;
+  let Aim = null, Wre = null, Wim = null, near = null;
+  if (few) near = placesNear(Are, N, nxA, nyA);
+  else { Aim = new Float64Array(N * N); fft2(Are, Aim, N); Wre = new Float64Array(N * N); Wim = new Float64Array(N * N); }
+  const Wn = few ? new Float64Array(nW * nW) : null;
   for (let deg = 0; deg < 360; deg += step) {
     const th = (deg * Math.PI) / 180, c = Math.cos(th), s = Math.sin(th);
     if (pc && pTheta != null && turnOff(th, pTheta) > pDeg + step) continue;
-    Wre.fill(0); Wim.fill(0);
     let qx0 = Infinity, qy0 = Infinity;
     const Q = ws.map((p) => { const q = [c * p[0] - s * p[1], s * p[0] + c * p[1]]; qx0 = Math.min(qx0, q[0]); qy0 = Math.min(qy0, q[1]); return q; });
+    const W = few ? Wn : Wre, wN = few ? nW : N;      // the walk's own plan at this turn
+    W.fill(0); if (!few) Wim.fill(0);
     for (const q of Q) {
       const cc = Math.floor((q[0] - qx0) / cell), rr = Math.floor((q[1] - qy0) / cell);
-      if (cc < nW && rr < nW) Wre[rr * N + cc] += 1;
+      if (cc < nW && rr < nW) W[rr * wN + cc] += 1;
     }
     let meanW = 0;
-    for (let r = 0; r < nW; r++) for (let cc = 0; cc < nW; cc++) { const k = r * N + cc; Wre[k] = Math.log1p(Wre[k]); meanW += Wre[k]; }
+    for (let r = 0; r < nW; r++) for (let cc = 0; cc < nW; cc++) { const k = r * wN + cc; if (W[k]) { W[k] = Math.log1p(W[k]); meanW += W[k]; } }
     meanW /= nW * nW;
+    const at = few ? near(W, nW, meanW) : null;      // (row, column) -> the score of the walk's corner put there
+    if (!few) {
     for (let r = 0; r < nW; r++) for (let cc = 0; cc < nW; cc++) Wre[r * N + cc] -= meanW;
     fft2(Wre, Wim, N);
     // A times the conjugate of W, back: the score of each offset of W's corner in A's grid
@@ -433,6 +465,7 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
       Wre[k] = ar * br - ai * bi; Wim[k] = ar * bi + ai * br;
     }
     fft2(Wre, Wim, N, true);
+    }
     let best = -Infinity, bk = 0;
     if (!pc) { for (let k = 0; k < N * N; k++) if (Wre[k] > best) { best = Wre[k]; bk = k; } }
     else {
@@ -443,8 +476,8 @@ export function shapeFix(ref, walk, { cell = SEARCH_CELL, step = TURN_STEP, marg
         if (dr * dr + dc * dc > R * R) continue;
         const rr = r0 + dr, cc2 = cc0 + dc;
         if (rr <= -nW || cc2 <= -nW || rr > N - nW || cc2 > N - nW) continue;
-        const k = ((rr + N) % N) * N + ((cc2 + N) % N);
-        if (Wre[k] > best) { best = Wre[k]; bk = k; }
+        const k = ((rr + N) % N) * N + ((cc2 + N) % N), v = few ? at(rr, cc2) : Wre[k];
+        if (v > best) { best = v; bk = k; }
       }
       if (best === -Infinity) continue;
     }

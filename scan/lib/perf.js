@@ -16,6 +16,8 @@
  *             HELD STILL (a still phone whose place moves is a shape that sways), and the jumps (ARCore
  *             correcting itself in one frame).
  *   WAITS     time(name, ms): one-off waits worth a line (building the lidar's shapes, a fix's answer).
+ *   GROWTH    pace(ms), match(ms), and the four largest parts by the minute (2026-12-31): whether a walk that slows down
+ *             does more work as it goes, or the phone does the same work slower.
  *   UPLOAD    part(ms, bytes, outcome): each part's own send; uploadOpen()/uploadDone(): first part kept to the
  *             last one gone.
  *
@@ -49,6 +51,17 @@ export function hist(top) {
 }
 
 const r1 = (v) => (v == null ? null : +Number(v).toFixed(1));
+const r2 = (v) => (v == null ? null : +Number(v).toFixed(2));
+
+/* GROWN OR SLOWED (2026-12-31; docs/SCAN-PLAN.md 214). On the walk of 2026-12-30 every part of the page took twice as long
+   from minute 6 on, and nothing kept could say whether there was more to do or the phone did it slower. So once a second
+   the page does this one sum, always the same, and times it. If its middle time goes up as the walk goes on, the phone runs
+   slower (heat, a power rule); if it does not and one part of a frame does, that part has grown. If it does not and every
+   part goes up in step, something else has the processor: the sum is too short to be interrupted often, and stood still in
+   the made-up walk (tools/page-walk.mjs) while every part took 1.6 times as long, on a computer shared with other work. About 1 ms a second. */
+export const PACE_EVERY = 1000, PACE_TURNS = 200000;
+export function paceSum(turns = PACE_TURNS) { let x = 88172645; for (let i = 0; i < turns; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; } return x; }
+const PARTS_KEPT = 4;
 
 /** A request's group: a name, never the URL. */
 export function groupOf(name) {
@@ -107,7 +120,8 @@ export function newPerf({ now = () => performance.now() } = {}) {
   /* THE APP'S OWN LOOP (bridge 15, android LoopWatch.kt): its counts every 5 s, kept by the minute and in all. */
   const loopAll = { s: 0, n: 0, gapMax: 0, over: [0, 0, 0], cam: 0, camGapMax: 0, camOver50: 0, camSame: 0, sent: 0, busy: 0, ms: {}, jumps: [], jumpsAll: 0 };
   const tj = { n: 0, worst: 0, afterStall: 0, lastStallAt: null, lastT: null, lastP: null, list: [] };
-  const minOf = (t) => { const m = Math.min(MIN_TOP - 1, Math.max(0, Math.floor((t - (firstFrameAt ?? t)) / 60000))); return byMin[m] || (byMin[m] = { n: 0, stalls: 0, workMs: 0, parts: {}, loop: null, tjumps: 0 }); };
+  const minOf = (t) => { const m = Math.min(MIN_TOP - 1, Math.max(0, Math.floor((t - (firstFrameAt ?? t)) / 60000))); return byMin[m] || (byMin[m] = { n: 0, stalls: 0, workMs: 0, parts: {}, loop: null, tjumps: 0, pace: [], matchMs: 0 }); };
+  const largest = (o, of) => Object.entries(o).sort((x, y) => of(y[1]) - of(x[1])).slice(0, PARTS_KEPT).map(([k]) => k);
   return {
     /** Seconds since the page began, kept under `name` the first time it is said. */
     stage(name) { if (stages[name] == null) stages[name] = r1((now() - t0) / 1000); },
@@ -165,12 +179,17 @@ export function newPerf({ now = () => performance.now() } = {}) {
         for (let i = 0; i < 3; i++) o.over[i] += r.over?.[i] || 0;
         o.cam += r.cam?.[0] || 0; o.camGapMax = Math.max(o.camGapMax, r.cam?.[1] || 0); o.camOver50 += r.cam?.[2] || 0; o.camSame += r.cam?.[3] || 0;
         o.sent += r.sent || 0; o.busy += r.busy || 0; o.jumpsAll += r.jumpsAll || 0;
+        if (Number.isFinite(r.heat)) o.heat = Math.max(o.heat ?? 0, r.heat); if (Number.isFinite(r.warm)) o.warm = Math.max(o.warm ?? 0, r.warm);      // (bridge 15 of a later app: how hot the phone says it is)
         for (const [k, v] of Object.entries(r.ms || {})) { const m = o.ms[k] || (o.ms[k] = [0, 0, 0]); m[0] += v[0]; m[1] += v[1] / 10; m[2] = Math.max(m[2], v[2]); }
       };
       add(loopAll);
       for (const j of r.jumps || []) if (loopAll.jumps.length < 40) loopAll.jumps.push({ tMs: j[0], cm: j[1], dtMs: j[2], loopGapBeforeMs: j[3] });
       if (firstFrameAt != null) { const mb = minOf(nowMs); add(mb.loop || (mb.loop = { s: 0, n: 0, gapMax: 0, over: [0, 0, 0], cam: 0, camGapMax: 0, camOver50: 0, camSame: 0, sent: 0, busy: 0, ms: {}, jumpsAll: 0 })); }
     },
+    /** How long the one fixed sum (paceSum) took just now, ms. */
+    pace(ms) { if (Number.isFinite(ms) && firstFrameAt != null) minOf(lastStart).pace.push(ms); },
+    /** The match to the earlier walk came back from its own thread after `ms`: a wait like the others, and by the minute it ended in. */
+    match(ms) { if (!Number.isFinite(ms)) return; this.time('the match to the earlier walk, in a thread of its own', ms); if (firstFrameAt != null) minOf(lastStart).matchMs += ms; },
     /** The camera's place this frame ([x, y, z] metres, seconds). */
     pose(pos, t) {
       if (!pos || !Number.isFinite(t)) return;
@@ -202,6 +221,9 @@ export function newPerf({ now = () => performance.now() } = {}) {
     summary(extra = {}) {
       const walkS = firstFrameAt != null && lastFrameAt != null ? (lastFrameAt - firstFrameAt) / 1000 : 0;
       const wall = up.openedAt != null ? ((up.doneAt ?? now()) - up.openedAt) / 1000 : null;
+      // the four parts that took the most in the whole walk, the same four every minute: the page's own, and the app's loop's
+      const mine = {}; for (const [k, o] of Object.entries(times)) if (k.startsWith('frame: ')) mine[k.slice(7)] = o.ms;
+      const partNames = largest(mine, (v) => v), loopNames = largest(loopAll.ms, (v) => v[1]), mid = (a) => (a.length ? r2(a.slice().sort((x, y) => x - y)[a.length >> 1]) : null);
       return {
         stagesS: { ...stages },
         frames: frames ? {
@@ -209,11 +231,14 @@ export function newPerf({ now = () => performance.now() } = {}) {
           gapMs: { median: gap.q(0.5), p95: gap.q(0.95), p99: gap.q(0.99), worst: Math.round(gap.max()) },
           longShare: gap.n() ? +(long / gap.n()).toFixed(3) : null, stalls,
           workMs: { median: work.q(0.5), p95: work.q(0.95), worst: Math.round(work.max()) },
+          partNames, loopNames,
           byMinute: Array.from(byMin, (b) => (b ? { n: b.n, stalls: b.stalls, workMs: r1(b.workMs / Math.max(1, b.n)), tjumps: b.tjumps || 0,
             // the two largest parts of the page's frame work this minute, ms a frame
             top: Object.entries(b.parts || {}).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k, v]) => [k, r1(v / Math.max(1, b.n))]),
+            parts: partNames.map((k) => r1((b.parts[k] || 0) / Math.max(1, b.n))), pace: mid(b.pace), ...(b.matchMs ? { matchS: r1(b.matchMs / 1000) } : {}),
             loop: b.loop ? { n: b.loop.n, perS: b.loop.s > 0 ? r1(b.loop.n / b.loop.s) : null, gapMax: b.loop.gapMax, over100: b.loop.over[1], cam: b.loop.cam, camOver50: b.loop.camOver50, camGapMax: b.loop.camGapMax, busy: b.loop.busy, jumps: b.loop.jumpsAll,
-              top: Object.entries(b.loop.ms).sort((x, y) => y[1][1] - x[1][1]).slice(0, 2).map(([k, v]) => [k, r1(v[1] / Math.max(1, b.loop.n)), v[2]]) } : null,
+              top: Object.entries(b.loop.ms).sort((x, y) => y[1][1] - x[1][1]).slice(0, 2).map(([k, v]) => [k, r1(v[1] / Math.max(1, b.loop.n)), v[2]]),
+              each: loopNames.map((k) => (b.loop.ms[k]?.[0] ? r1(b.loop.ms[k][1] / b.loop.ms[k][0]) : null)), ...(b.loop.heat != null ? { heat: b.loop.heat } : {}), ...(b.loop.warm != null ? { warm: r2(b.loop.warm) } : {}) } : null,
           } : { n: 0, stalls: 0, workMs: null })),
           stallsBy: stalls ? { ...stallBy } : null,
           stallLog: stallLog.slice().sort((x, y) => x.atS - y.atS),
@@ -255,7 +280,11 @@ export function stallLines(p) {
     const log = (f.stallLog || []).slice().sort((x, y) => y.ms - x.ms).slice(0, 12);
     if (log.length) out.push(`speed, the longest stalls (at min:s, ms; the frame before ms and its largest part; other work ms; idle ms): ${log.map((r) => `${Math.floor(r.atS / 60)}:${String(r.atS % 60).padStart(2, '0')} ${r.ms} (${r.workMs}${r.top ? ` ${r.top}` : ''}; ${r.otherMs}; ${r.idleMs})`).join(', ')}`);
   }
-  if (f?.byMinute?.some((b) => b.top?.length)) out.push(`speed, the page's two largest parts of a frame by the minute (ms a frame): ${f.byMinute.map((b, i) => `${i + 1}: ${(b.top || []).map(([k, v]) => `${k} ${v}`).join(' + ') || '-'}`).join('; ')}`);
+  if (f?.partNames?.length) {
+    out.push(`speed, the page's four largest parts by the minute (ms a frame: ${f.partNames.join(' / ')}): ${f.byMinute.map((b, i) => `${i + 1}: ${b.parts ? b.parts.map((v) => v ?? '-').join('/') : '-'}`).join('; ')}`);
+    const M = f.byMinute, hot = M.some((b) => b.loop?.heat != null || b.loop?.warm != null), matched = M.some((b) => b.matchS), app = f.loopNames?.length > 0;
+    out.push(`speed, grown or slowed, by the minute (ms for ONE FIXED SUM: up, the phone runs slower; not up but every part above is, something else has the processor; one part alone is, that part has grown${matched ? '; s of matching to the earlier walk in its own thread' : ''}${app ? `; the app's own four largest, ms a time: ${f.loopNames.join(' / ')}` : ''}${hot ? '; HEAT, 0 none to 6, and the phone\'s own share of where it slows itself, 1 = there' : ''}): ${M.map((b, i) => `${i + 1}: ${b.pace ?? '-'}${matched ? `; ${b.matchS ?? 0}` : ''}${app ? `; ${b.loop?.each ? b.loop.each.map((v) => v ?? '-').join('/') : '-'}` : ''}${hot ? `; ${b.loop?.heat ?? '-'}, ${b.loop?.warm ?? '-'}` : ''}`).join(' | ')}`);
+  } else if (f?.byMinute?.some((b) => b.top?.length)) out.push(`speed, the page's two largest parts of a frame by the minute (ms a frame): ${f.byMinute.map((b, i) => `${i + 1}: ${(b.top || []).map(([k, v]) => `${k} ${v}`).join(' + ') || '-'}`).join('; ')}`);
   const t = p?.jitter?.tracking;
   if (t) out.push(`speed, the tracking's jumps (over 15 cm between two camera frames at over 3 m/s by the camera's own clock): ${t.jumps}${t.jumps ? `, the largest ${t.worstCm} cm; ${t.afterStall} within 2 s after a stall of the page${t.list?.length ? `; (min:s cm): ${t.list.slice(0, 20).map((j) => `${Math.floor(j.atS / 60)}:${String(j.atS % 60).padStart(2, '0')} ${j.cm}${j.afterStall ? '*' : ''}`).join(', ')}` : ''}` : ''}`);
   const L = p?.loop;
@@ -263,7 +292,7 @@ export function stallLines(p) {
     const parts = Object.entries(L.ms || {}).sort((a, b) => b[1].ms - a[1].ms);
     out.push(`speed, THE APP'S OWN LOOP (bridge 15): ${L.n} turns in ${L.s} s, ${L.perS ?? '?'} a second; turns over 50 ms apart ${L.over50}, over 100 ms ${L.over100}, over 250 ms ${L.over250}, the longest ${L.gapMax} ms; the camera's own frames ${L.cam} (${L.camPerS ?? '?'} a second), over 50 ms apart ${L.camOver50}, the longest ${L.camGapMax} ms; a turn with no new camera frame ${L.camSame}; frames handed to the page ${L.sent}, not handed because the page still had the last ${L.busy}`);
     out.push(`speed, where the app's loop goes (ms a time x times, longest): ${parts.map(([k, o]) => `${k} ${(o.ms / Math.max(1, o.n)).toFixed(1)} x${o.n}, ${o.longestMs}`).join('; ')}`);
-    if (f?.byMinute?.some((b) => b.loop)) out.push(`speed, the app's loop by the minute (turns a second / turns over 100 ms apart / the camera's frames over 50 ms apart / the longest camera gap ms / jumps; its largest part ms a turn): ${f.byMinute.map((b, i) => (b.loop ? `${i + 1}: ${b.loop.perS ?? '?'}/${b.loop.over100}/${b.loop.camOver50}/${b.loop.camGapMax}/${b.loop.jumps}${b.loop.top?.[0] ? ` ${b.loop.top[0][0]} ${b.loop.top[0][1]}` : ''}` : `${i + 1}: -`)).join('; ')}`);
+    if (f?.byMinute?.some((b) => b.loop)) out.push(`speed, the app's loop by the minute (turns a second / turns over 100 ms apart / the camera's frames over 50 ms apart / the longest camera gap ms / jumps; its two largest parts ms a turn): ${f.byMinute.map((b, i) => (b.loop ? `${i + 1}: ${b.loop.perS ?? '?'}/${b.loop.over100}/${b.loop.camOver50}/${b.loop.camGapMax}/${b.loop.jumps}${(b.loop.top || []).slice(0, 2).map(([k, v]) => ` ${k} ${v}`).join(' +')}` : `${i + 1}: -`)).join('; ')}`);
     out.push(`speed, the app's own count of jumps (every camera frame): ${L.jumpsAll}${L.jumps?.length ? `; cm over ms, and the loop's longest gap in the 2 s before (ms, 0 none over 100): ${L.jumps.slice(0, 20).map((j) => `${j.cm}/${j.dtMs} after ${j.loopGapBeforeMs}`).join(', ')}` : ''}`);
   }
   return out;
