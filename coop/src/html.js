@@ -51,10 +51,9 @@ export function toCents(s) {
   return /^\d{1,7}(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : null;
 }
 
-const NAV = [['/', 'Home'], ['/notices', 'Notices'], ['/purchases', 'Purchases'], ['/chores', 'Chores'], ['/polls', 'Polls']];
+const NAV = [['/', 'Home'], ['/notices', 'Notices'], ['/purchases', 'Purchases'], ['/chores', 'Chores'], ['/polls', 'Polls'], ['/problems', 'Problems']];
 
 export function layout({ user, title, path = '', body }) {
-  const nav = user?.officer ? [...NAV, ['/people', 'People']] : NAV;
   const here = (href) => (href === '/' ? path === '/' : path.startsWith(href));
   return html`<!DOCTYPE html>
 <html lang="en">
@@ -69,8 +68,8 @@ export function layout({ user, title, path = '', body }) {
 </head>
 <body>
 ${user && html`<div id="top">
-<div class="wrap"><b>House Maintenance</b> <a id="me" href="/account">${user.name}</a></div>
-<div class="wrap" id="nav">${nav.map(([href, label]) => html`<a href="${href}"${here(href) ? html` class="here"` : ''}>${label}</a>`)}</div>
+<div class="wrap"><b>House Maintenance</b> <span id="me">${user.officer && html`<a href="/people">People</a> | `}<a href="/account">${user.name}</a></span></div>
+<div class="wrap" id="nav">${NAV.map(([href, label]) => html`<a href="${href}"${here(href) ? html` class="here"` : ''}>${label}</a>`)}</div>
 </div>`}
 <div class="wrap" id="main">
 ${body}

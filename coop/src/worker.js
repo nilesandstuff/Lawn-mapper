@@ -1,10 +1,12 @@
 // The co-op maintenance site. Every page but signing in and an invite link
-// needs an account; only officers can add, change or delete.
+// needs an account; only officers can add, change or delete, except that anyone can
+// report a problem.
 
 import { layout, html } from './html.js';
 import * as auth from './auth.js';
 import * as people from './people.js';
 import * as posts from './posts.js';
+import { daily } from './mail.js';
 
 const HEADERS = {
   'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
@@ -27,6 +29,7 @@ const KINDS = {
   purchases: { list: posts.purchasesPage, form: posts.purchaseForm, save: posts.savePurchase },
   chores: { list: posts.choresPage, form: posts.choreForm, save: posts.saveChore },
   polls: { list: posts.pollsPage, form: posts.pollForm, save: posts.savePoll },
+  problems: { list: posts.problemsPage, form: posts.problemForm, save: posts.saveProblem },
 };
 
 async function handle(request, env) {
@@ -97,10 +100,12 @@ async function handle(request, env) {
     return go(form.get('back') === '/' ? `/polls#poll${row.id}` : `${back(request, url, '/polls')}#poll${row.id}`);
   }
 
-  if (!user.officer) return missing(user);
+  const own = top === 'problems' && (row ? posts.mayEditProblem(user, row) && !['fix', 'unfix'].includes(b) : !a || a === 'new');
+  if (!user.officer && !own) return missing(user);
   const saved = async (old) => {
-    const again = await kind.save(ctx, form, old);
-    return again ? show(again, 400) : go(`/${top}`);
+    const done = await kind.save(ctx, form, old);
+    if (!done.saved) return show(done, 400); // the form again, saying what was wrong
+    return go(done.mail ? `/${top}?mail=${done.mail}` : `/${top}`);
   };
   if (!post && a === 'new' && !b) return show(await kind.form(ctx, { house_id: user.house_id }));
   if (post && !a) return saved(null);
@@ -109,6 +114,7 @@ async function handle(request, env) {
   if (post && !b) return saved(row);
   if (post && b === 'delete') { await posts.removeRow(ctx, top, row); return go(`/${top}`); }
   if (post && top === 'polls' && (b === 'close' || b === 'reopen')) { await posts.closePoll(ctx, row, b === 'close' ? 1 : 0); return go('/polls'); }
+  if (post && top === 'problems' && (b === 'fix' || b === 'unfix')) { await posts.fixProblem(ctx, row, b === 'fix'); return go(back(request, url, '/problems')); }
   return missing(user);
 }
 
@@ -118,6 +124,7 @@ function back(request, url, otherwise) {
     const from = new URL(request.headers.get('Referer'));
     if (from.origin !== url.origin) return otherwise;
     from.searchParams.delete('change');
+    from.searchParams.delete('mail');
     return from.pathname + from.search;
   } catch { return otherwise; }
 }
@@ -140,6 +147,11 @@ async function handlePeople(ctx, a, b, post, form) {
 }
 
 export default {
+  async scheduled(event, env) {
+    const n = await daily(env, event.scheduledTime);
+    if (n) console.log(`daily summary: ${n} sent`);
+  },
+
   async fetch(request, env) {
     let res;
     try {

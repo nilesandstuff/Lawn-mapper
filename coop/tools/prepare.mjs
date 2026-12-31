@@ -21,12 +21,25 @@ export function domainFor(custom) {
   return parts.length >= 3 ? `coop.${parts.slice(1).join('.')}` : null;
 }
 
-export const wranglerFor = (domain, dbId, photos) => `# Written by coop/tools/prepare.mjs at deploy time. Not checked in.
+/** "Lawn Mapper <hello@example.com>" -> hello@example.com */
+export const addressIn = (from) => String(from || '').match(/[^\s<>"@]+@[^\s<>"@]+\.[^\s<>"@]+/)?.[0] || '';
+
+/** The statements in a file, comments off first: one may hold a semicolon. */
+export const statements = (sql) => sql.replace(/--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean);
+
+export const wranglerFor = (domain, dbId, photos, address = '') => `# Written by coop/tools/prepare.mjs at deploy time. Not checked in.
 name = "${NAME}"
 main = "src/worker.js"
 compatibility_date = "2025-09-01"
 workers_dev = false
 preview_urls = false
+
+[triggers]
+crons = ["5 * * * *"]
+
+[vars]
+ORIGIN = "https://${domain}"
+MAIL_ADDRESS = "${address}"
 
 [assets]
 directory = "./public"
@@ -73,9 +86,14 @@ function main() {
   if (!domain) throw new Error('CUSTOM_DOMAIN is not a subdomain, so there is no domain to use');
   const id = database();
   const photos = bucket();
-  writeFileSync(join(coop, 'wrangler.toml'), wranglerFor(domain, id, photos));
+  writeFileSync(join(coop, 'wrangler.toml'), wranglerFor(domain, id, photos, addressIn(process.env.MAIL_FROM)));
   const conf = ['--config', join(coop, 'wrangler.toml'), '--remote', '--yes'];
   wrangler('d1', 'execute', NAME, ...conf, `--file=${join(coop, 'schema.sql')}`);
+  for (const s of statements(readFileSync(join(coop, 'migrations.sql'), 'utf8'))) {
+    try { wrangler('d1', 'execute', NAME, ...conf, `--command=${s}`); } catch (err) {
+      if (!/duplicate column/i.test(`${err.stderr}${err.stdout}`)) throw err;
+    }
+  }
   const hash = readFileSync(join(coop, 'first-officer.sha256'), 'utf8').trim();
   if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error('first-officer.sha256 is not a hash');
   wrangler('d1', 'execute', NAME, ...conf, `--command=${firstInvite(hash)}`);

@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS users (
   house_id INTEGER NOT NULL REFERENCES houses(id),
   officer INTEGER NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1,
+  mail_daily INTEGER NOT NULL DEFAULT 1,
+  mail_urgent INTEGER NOT NULL DEFAULT 1,
+  digest_at INTEGER NOT NULL DEFAULT 0,
   created INTEGER NOT NULL
 );
 
@@ -56,6 +59,7 @@ CREATE TABLE IF NOT EXISTS notices (
   body TEXT NOT NULL DEFAULT '',
   photo TEXT,
   pinned INTEGER NOT NULL DEFAULT 0,
+  urgent INTEGER NOT NULL DEFAULT 0,
   user_id INTEGER NOT NULL REFERENCES users(id),
   created INTEGER NOT NULL
 );
@@ -84,6 +88,7 @@ CREATE TABLE IF NOT EXISTS chores (
   done INTEGER,
   done_by INTEGER REFERENCES users(id),
   next_id INTEGER,
+  urgent INTEGER NOT NULL DEFAULT 0,
   user_id INTEGER NOT NULL REFERENCES users(id),
   created INTEGER NOT NULL
 );
@@ -96,6 +101,20 @@ CREATE TABLE IF NOT EXISTS polls (
   show_names INTEGER NOT NULL DEFAULT 0,
   closes TEXT,
   closed INTEGER NOT NULL DEFAULT 0,
+  urgent INTEGER NOT NULL DEFAULT 0,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS problems (
+  id INTEGER PRIMARY KEY,
+  house_id INTEGER REFERENCES houses(id),
+  title TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  photo TEXT,
+  urgent INTEGER NOT NULL DEFAULT 0,
+  note TEXT NOT NULL DEFAULT '',
+  fixed INTEGER,
+  fixed_by INTEGER REFERENCES users(id),
   user_id INTEGER NOT NULL REFERENCES users(id),
   created INTEGER NOT NULL
 );

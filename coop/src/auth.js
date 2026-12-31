@@ -1,6 +1,6 @@
 // Accounts: passwords, the sign in cookie, and invite links.
 
-import { html, layout, field, errorLine } from './html.js';
+import { html, layout, field, check, errorLine } from './html.js';
 
 const COOKIE = '__Host-coop';
 // 400 days is the longest a browser will keep a cookie. It is set again on
@@ -47,7 +47,7 @@ export const cookie = (value, age = COOKIE_AGE) => `${COOKIE}=${value}; Path=/; 
 export async function currentUser(request, env) {
   const t = token(request);
   if (!t) return null;
-  const user = await env.DB.prepare(`SELECT u.id, u.name, u.email, u.house_id, u.officer FROM sessions s JOIN users u ON u.id = s.user_id
+  const user = await env.DB.prepare(`SELECT u.id, u.name, u.email, u.house_id, u.officer, u.mail_daily, u.mail_urgent FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.hash = ? AND u.active = 1`).bind(await sha(t)).first();
   return user && { ...user, officer: Boolean(user.officer) };
 }
@@ -184,6 +184,8 @@ ${errorLine(error)}${saved && html`<p class="saved">Saved.</p>`}
 <form method="post" action="/account">
 ${field('Name', 'name', v.name, 'maxlength="60" required')}
 ${field('Email', 'email', v.email, 'type="email" maxlength="200" required')}
+${check('Email me a daily summary', 'mail_daily', v.mail_daily)}
+${check('Email me high priority posts', 'mail_urgent', v.mail_urgent)}
 ${field('New password (leave blank to keep the old one)', 'password', '', 'type="password" autocomplete="new-password"')}
 ${field('Current password (only needed to change your email or password)', 'current', '', 'type="password" autocomplete="current-password"')}
 <p><button>Save</button></p>
@@ -191,7 +193,7 @@ ${field('Current password (only needed to change your email or password)', 'curr
 <form method="post" action="/signout"><p><button>Sign out</button></p></form>` });
 
 export async function saveAccount(request, env, user, form) {
-  const v = { name: (form.get('name') || '').trim(), email: (form.get('email') || '').trim().toLowerCase() };
+  const v = { name: (form.get('name') || '').trim(), email: (form.get('email') || '').trim().toLowerCase(), mail_daily: form.get('mail_daily') ? 1 : 0, mail_urgent: form.get('mail_urgent') ? 1 : 0 };
   const password = form.get('password') || '';
   const again = (error) => ({ status: 400, page: accountPage(user, { error, v }) });
   if (!v.name) return again('Name is missing.');
@@ -202,7 +204,7 @@ export async function saveAccount(request, env, user, form) {
     if (!await checkPassword(form.get('current') || '', pass)) return again('Current password is wrong.');
     if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ? AND id != ?').bind(v.email, user.id).first()) return again('There is already an account with that email.');
   }
-  await env.DB.prepare('UPDATE users SET name = ?, email = ? WHERE id = ?').bind(v.name.slice(0, 60), v.email, user.id).run();
+  await env.DB.prepare('UPDATE users SET name = ?, email = ?, mail_daily = ?, mail_urgent = ? WHERE id = ?').bind(v.name.slice(0, 60), v.email, v.mail_daily, v.mail_urgent, user.id).run();
   if (password) {
     await env.DB.batch([
       env.DB.prepare('UPDATE users SET pass = ? WHERE id = ?').bind(await hashPassword(password), user.id),

@@ -1,6 +1,7 @@
 // Notices, purchases, chores and polls: what they look like and how they are saved.
 
 import { html, layout, field, area, select, check, button, errorLine, text, day, when, month, money, toCents, today, isDay } from './html.js';
+import { mailOn, sendUrgent } from './mail.js';
 
 const str = (form, k, max = 200) => String(form.get(k) || '').replace(/\r\n/g, '\n').trim().slice(0, max);
 
@@ -20,10 +21,21 @@ function houseFrom(houses, form) {
   return houses.find((h) => h.id === Number(v))?.id;
 }
 
+/** What became of the email, after a save. */
+function flash(ctx) {
+  const m = ctx.url.searchParams.get('mail');
+  if (m === 'failed') return html`<p class="error">Saved, but the email didn't go out. To try again, edit it and tick high priority.</p>`;
+  return /^\d{1,4}$/.test(m || '') && html`<p class="saved">Saved. Emailed ${m} ${m === '1' ? 'person' : 'people'}.</p>`;
+}
+
+const urgentBox = (ctx, v, who) => mailOn(ctx.env) && check(`High priority (emails ${who} right away)`, 'urgent', v.urgent);
+const urgentMark = (r) => Boolean(r.urgent) && html`<span class="late">High priority</span>, `;
+
 const heading = (ctx, title, path, add) => {
   const q = ctx.all ? '' : '?all=1';
   return html`<h1>${title}</h1>
-<p class="tools">${ctx.user.officer ? html`<a href="${path}/new">${add}</a> | ` : ''}${ctx.all ? html`<a href="${path}">Only ${houseName(ctx.houses, ctx.user.house_id)}</a>` : html`<a href="${path}${q}">Show both houses</a>`}</p>`;
+${flash(ctx)}
+<p class="tools">${ctx.user.officer || path === '/problems' ? html`<a href="${path}/new">${add}</a> | ` : ''}${ctx.all ? html`<a href="${path}">Only ${houseName(ctx.houses, ctx.user.house_id)}</a>` : html`<a href="${path}${q}">Show both houses</a>`}</p>`;
 };
 
 const editLink = (ctx, path, id) => ctx.user.officer && html`<a href="${path}/${id}/edit">Edit</a>`;
@@ -69,17 +81,34 @@ export async function photo(ctx, key) {
   return new Response(o.body, { headers: { 'Content-Type': o.httpMetadata?.contentType || 'application/octet-stream', 'Cache-Control': 'private, max-age=31536000' } });
 }
 
-/** Save a row and tidy up the photo it had before. */
+/**
+ * Save a row, tidy up the photo it had before, and send the email when it has
+ * just been marked high priority. Returns what to put after ?mail=, if anything.
+ */
 async function store(ctx, table, id, row, old) {
+  const db = ctx.env.DB;
   const cols = Object.keys(row);
   const vals = Object.values(row);
-  if (id) await ctx.env.DB.prepare(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).bind(...vals, id).run();
+  if (id) await db.prepare(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).bind(...vals, id).run();
   else {
-    await ctx.env.DB.prepare(`INSERT INTO ${table} (${[...cols, 'user_id', 'created'].join(', ')}) VALUES (${[...cols, 1, 1].map(() => '?').join(', ')})`)
-      .bind(...vals, ctx.user.id, Date.now()).run();
+    id = (await db.prepare(`INSERT INTO ${table} (${[...cols, 'user_id', 'created'].join(', ')}) VALUES (${[...cols, 1, 1].map(() => '?').join(', ')}) RETURNING id`)
+      .bind(...vals, ctx.user.id, Date.now()).first()).id;
   }
   if (old?.photo && old.photo !== row.photo) await dropPhoto(ctx, old.photo);
+  return row.urgent && !old?.urgent ? tell(ctx, table, id, row) : null;
 }
+
+async function tell(ctx, table, id, row) {
+  try {
+    return String(await sendUrgent(ctx.env, ctx.url.origin, table, row, ctx.user.name));
+  } catch (err) {
+    console.error(`high priority email: ${err.message}`);
+    // Unmarked, so ticking it again sends it again.
+    await ctx.env.DB.prepare(`UPDATE ${table} SET urgent = 0 WHERE id = ?`).bind(id).run();
+    return 'failed';
+  }
+}
+const urgentFrom = (form) => (form.get('urgent') ? 1 : 0);
 
 export const getRow = (ctx, table, id) => ctx.env.DB.prepare(`SELECT * FROM ${table} WHERE id = ?`).bind(id).first();
 
@@ -102,7 +131,7 @@ async function notices(ctx, limit, offset = 0) {
 
 const noticeItem = (ctx, n, edit) => html`<div class="item">
 <h3>${n.title}</h3>
-<p class="small">${when(n.created)}, ${n.author}, ${houseName(ctx.houses, n.house_id)}${n.pinned ? ', pinned' : ''} ${edit && editLink(ctx, '/notices', n.id)}</p>
+<p class="small">${urgentMark(n)}${when(n.created)}, ${n.author}, ${houseName(ctx.houses, n.house_id)}${n.pinned ? ', pinned' : ''} ${edit && editLink(ctx, '/notices', n.id)}</p>
 ${n.body && html`<div class="text">${text(n.body)}</div>`}
 ${n.photo && html`<p><a href="/photo/${n.photo}"><img src="/photo/${n.photo}" alt="" loading="lazy"></a></p>`}
 </div>`;
@@ -122,17 +151,17 @@ ${field('Title', 'title', v.title, 'maxlength="150" required')}
 ${area('Details', 'body', v.body, 7)}
 ${houseSelect(ctx.houses, v.house_id)}
 ${photoField(ctx, v, 'Photo')}
-${check('Keep at the top', 'pinned', v.pinned)}` });
+${check('Keep at the top', 'pinned', v.pinned)}
+${urgentBox(ctx, v, 'the house')}` });
 
 export async function saveNotice(ctx, form, old) {
-  const row = { house_id: houseFrom(ctx.houses, form), title: str(form, 'title', 150), body: str(form, 'body', 10000), pinned: form.get('pinned') ? 1 : 0 };
+  const row = { house_id: houseFrom(ctx.houses, form), title: str(form, 'title', 150), body: str(form, 'body', 10000), pinned: form.get('pinned') ? 1 : 0, urgent: urgentFrom(form) };
   const again = (e) => noticeForm(ctx, { ...row, photo: old?.photo }, old?.id, e);
   if (!row.title) return again('Title is missing.');
   if (row.house_id === undefined) return again('Pick a house.');
   const p = await savePhoto(ctx, form, old?.photo);
   if (p.error) return again(p.error);
-  await store(ctx, 'notices', old?.id, { ...row, photo: p.key }, old);
-  return null;
+  return { saved: true, mail: await store(ctx, 'notices', old?.id, { ...row, photo: p.key }, old) };
 }
 
 /* ---- purchases ---- */
@@ -182,7 +211,7 @@ export async function savePurchase(ctx, form, old) {
   const p = await savePhoto(ctx, form, old?.photo);
   if (p.error) return again(p.error);
   await store(ctx, 'purchases', old?.id, { ...row, photo: p.key }, old);
-  return null;
+  return { saved: true };
 }
 
 /* ---- chores ---- */
@@ -207,7 +236,7 @@ const CHORES = `SELECT c.*, a.name AS who, d.name AS finisher FROM chores c LEFT
 const choreItem = (ctx, c, edit) => html`<tr>
 <td>${c.title}
 ${c.details && html`<div class="small text">${text(c.details)}</div>`}
-<div class="small">${c.who || 'Anyone'}, ${houseName(ctx.houses, c.house_id)}${c.repeats && `, ${REPEATS.find(([k]) => k === c.repeats)?.[1].toLowerCase()}`} ${edit && editLink(ctx, '/chores', c.id)}</div></td>
+<div class="small">${urgentMark(c)}${c.who || 'Anyone'}, ${houseName(ctx.houses, c.house_id)}${c.repeats && `, ${REPEATS.find(([k]) => k === c.repeats)?.[1].toLowerCase()}`} ${edit && editLink(ctx, '/chores', c.id)}</div></td>
 <td class="date">${c.due ? (c.due < today() ? html`<span class="late">${day(c.due)}</span>` : day(c.due)) : ''}</td>
 <td class="act">${mayFinish(ctx.user, c) && button(`/chores/${c.id}/done`, 'Done')}</td>
 </tr>`;
@@ -241,20 +270,20 @@ ${houseSelect(ctx.houses, v.house_id)}
 ${ctx.houses.map((h) => html`<optgroup label="${h.name}">${people.filter((p) => p.house_id === h.id).map((p) => html`<option value="${p.id}"${p.id === v.assignee ? html` selected` : ''}>${p.name}</option>`)}</optgroup>`)}
 </select></p>
 ${field('Due (optional)', 'due', v.due, 'type="date" class="short"')}
-${select('Repeat', 'repeats', REPEATS, v.repeats)}` });
+${select('Repeat', 'repeats', REPEATS, v.repeats)}
+${urgentBox(ctx, v, 'that person, or the house if it is for anyone,')}` });
 }
 
 export async function saveChore(ctx, form, old) {
   const who = form.get('assignee') ? Number(form.get('assignee')) : null;
-  const row = { house_id: houseFrom(ctx.houses, form), title: str(form, 'title', 150), details: str(form, 'details', 5000), assignee: who, due: str(form, 'due', 10) || null, repeats: str(form, 'repeats', 10) };
+  const row = { house_id: houseFrom(ctx.houses, form), title: str(form, 'title', 150), details: str(form, 'details', 5000), assignee: who, due: str(form, 'due', 10) || null, repeats: str(form, 'repeats', 10), urgent: urgentFrom(form) };
   const again = (e) => choreForm(ctx, row, old?.id, e);
   if (!row.title) return again('What is the chore?');
   if (row.house_id === undefined) return again('Pick a house.');
   if (row.due && !isDay(row.due)) return again("That due date doesn't look right.");
   if (!REPEATS.some(([k]) => k === row.repeats)) return again('Pick how often it repeats.');
   if (who !== null && !await ctx.env.DB.prepare('SELECT 1 FROM users WHERE id = ? AND active = 1').bind(who).first()) return again('Pick a person.');
-  await store(ctx, 'chores', old?.id, row, old);
-  return null;
+  return { saved: true, mail: await store(ctx, 'chores', old?.id, row, old) };
 }
 
 export async function finishChore(ctx, c) {
@@ -305,7 +334,7 @@ function pollItem(ctx, p, back, change) {
   const facts = [houseName(ctx.houses, p.house_id), !pollOpen(p) ? 'closed' : p.closes ? `closes ${day(p.closes)}` : null, `${p.voters} voted`, p.show_names ? 'names are shown' : null].filter(Boolean).join(', ');
   return html`<div class="item" id="poll${p.id}">
 <h3>${p.question}</h3>
-<p class="small">${facts} ${back === '/polls' && editLink(ctx, '/polls', p.id)}</p>
+<p class="small">${pollOpen(p) && urgentMark(p)}${facts} ${back === '/polls' && editLink(ctx, '/polls', p.id)}</p>
 ${vote ? html`<form method="post" action="/polls/${p.id}/vote">
 <input type="hidden" name="back" value="${back}">
 ${p.options.map((o) => html`<p class="option"><label><input type="${p.multi ? 'checkbox' : 'radio'}" name="option" value="${o.id}"${p.mine.includes(o.id) ? html` checked` : ''}${p.multi ? '' : html` required`}> ${o.label}</label></p>`)}
@@ -332,11 +361,12 @@ ${!id && area('Choices, one per line', 'options', v.options, 5)}
 ${houseSelect(ctx.houses, v.house_id)}
 ${field('Last day to vote (optional)', 'closes', v.closes, 'type="date" class="short"')}
 ${!id && html`${check('People can pick more than one', 'multi', v.multi)}
-${check('Show who voted for what', 'show_names', v.show_names)}`}` });
+${check('Show who voted for what', 'show_names', v.show_names)}`}
+${urgentBox(ctx, v, 'the house')}` });
 
 export async function savePoll(ctx, form, old) {
   const db = ctx.env.DB;
-  const row = { house_id: houseFrom(ctx.houses, form), question: str(form, 'question', 200), closes: str(form, 'closes', 10) || null };
+  const row = { house_id: houseFrom(ctx.houses, form), question: str(form, 'question', 200), closes: str(form, 'closes', 10) || null, urgent: urgentFrom(form) };
   const typed = str(form, 'options', 5000);
   const options = [...new Set(typed.split('\n').map((o) => o.trim().slice(0, 150)).filter(Boolean))];
   // Set once: changing these after people have voted would change what they voted for.
@@ -345,13 +375,13 @@ export async function savePoll(ctx, form, old) {
   if (!row.question) return again('Question is missing.');
   if (row.house_id === undefined) return again('Pick a house.');
   if (row.closes && !isDay(row.closes)) return again("That date doesn't look right.");
-  if (old) { await store(ctx, 'polls', old.id, row, old); return null; }
+  if (old) return { saved: true, mail: await store(ctx, 'polls', old.id, row, old) };
   if (options.length < 2) return again('A poll needs at least 2 choices.');
   if (options.length > 20) return again('20 choices at most.');
-  const { id } = await db.prepare('INSERT INTO polls (house_id, question, closes, multi, show_names, user_id, created) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id')
-    .bind(row.house_id, row.question, row.closes, fixed.multi, fixed.show_names, ctx.user.id, Date.now()).first();
+  const { id } = await db.prepare('INSERT INTO polls (house_id, question, closes, urgent, multi, show_names, user_id, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+    .bind(row.house_id, row.question, row.closes, row.urgent, fixed.multi, fixed.show_names, ctx.user.id, Date.now()).first();
   await db.batch(options.map((o) => db.prepare('INSERT INTO poll_options (poll_id, label) VALUES (?, ?)').bind(id, o)));
-  return null;
+  return { saved: true, mail: row.urgent ? await tell(ctx, 'polls', id, row) : null };
 }
 
 export async function vote(ctx, p, form) {
@@ -369,6 +399,53 @@ export async function vote(ctx, p, form) {
 
 export const closePoll = (ctx, p, closed) => ctx.env.DB.prepare('UPDATE polls SET closed = ?, closes = CASE WHEN ? = 0 AND closes < ? THEN NULL ELSE closes END WHERE id = ?').bind(closed, closed, today(), p.id).run();
 
+/* ---- problems ---- */
+
+/** Officers any time; whoever reported it until it is fixed. */
+export const mayEditProblem = (user, p) => user.officer || (p.user_id === user.id && !p.fixed);
+
+const PROBLEMS = 'SELECT p.*, u.name AS author, f.name AS fixer FROM problems p JOIN users u ON u.id = p.user_id LEFT JOIN users f ON f.id = p.fixed_by';
+
+const problemItem = (ctx, p) => html`<div class="item">
+<h3>${p.title}</h3>
+<p class="small">${!p.fixed && urgentMark(p)}${when(p.created)}, ${p.author}, ${houseName(ctx.houses, p.house_id)}${p.fixed && `, fixed ${when(p.fixed)} by ${p.fixer}`} ${mayEditProblem(ctx.user, p) && html`<a href="/problems/${p.id}/edit">Edit</a>`}</p>
+${p.details && html`<div class="text">${text(p.details)}</div>`}
+${p.photo && html`<p><a href="/photo/${p.photo}"><img src="/photo/${p.photo}" alt="" loading="lazy"></a></p>`}
+${p.note && html`<div class="text"><b>Officer:</b> ${text(p.note)}</div>`}
+${ctx.user.officer && html`<div class="act">${p.fixed ? button(`/problems/${p.id}/unfix`, 'Reopen') : button(`/problems/${p.id}/fix`, 'Mark fixed')}</div>`}
+</div>`;
+
+export async function problemsPage(ctx) {
+  const db = ctx.env.DB;
+  const s = scope(ctx.user, ctx.all, 'p.house_id');
+  const { results: open } = await db.prepare(`${PROBLEMS} WHERE (${s.sql} OR p.user_id = ?) AND p.fixed IS NULL ORDER BY p.urgent DESC, p.id DESC`).bind(...s.args, ctx.user.id).all();
+  const { results: fixed } = await db.prepare(`${PROBLEMS} WHERE (${s.sql} OR p.user_id = ?) AND p.fixed IS NOT NULL ORDER BY p.fixed DESC LIMIT 20`).bind(...s.args, ctx.user.id).all();
+  return page(ctx, 'Problems', '/problems', html`${heading(ctx, 'Problems', '/problems', 'Report a problem')}
+${open.length ? open.map((p) => problemItem(ctx, p)) : html`<p>No open problems.</p>`}
+${fixed.length > 0 && html`<h2>Fixed</h2>${fixed.map((p) => problemItem(ctx, p))}`}`);
+}
+
+export const problemForm = (ctx, v, id, error) => formPage(ctx, { title: id ? 'Edit problem' : 'Report a problem', path: '/problems', id, error, body: html`
+${field("What's wrong", 'title', v.title, 'maxlength="150" required')}
+${area('Details', 'details', v.details, 4)}
+${houseSelect(ctx.houses, v.house_id)}
+${photoField(ctx, v, 'Photo')}
+${id && ctx.user.officer && area('Note from the officers', 'note', v.note, 3)}
+${urgentBox(ctx, v, 'the officers')}` });
+
+export async function saveProblem(ctx, form, old) {
+  const row = { house_id: houseFrom(ctx.houses, form), title: str(form, 'title', 150), details: str(form, 'details', 5000), urgent: urgentFrom(form), note: ctx.user.officer && old ? str(form, 'note', 2000) : old?.note || '' };
+  const again = (e) => problemForm(ctx, { ...row, photo: old?.photo }, old?.id, e);
+  if (!row.title) return again("What's wrong?");
+  if (row.house_id === undefined) return again('Pick a house.');
+  const p = await savePhoto(ctx, form, old?.photo);
+  if (p.error) return again(p.error);
+  return { saved: true, mail: await store(ctx, 'problems', old?.id, { ...row, photo: p.key }, old) };
+}
+
+export const fixProblem = (ctx, p, fixed) => ctx.env.DB.prepare(`UPDATE problems SET fixed = ?, fixed_by = ? WHERE id = ? AND fixed IS ${fixed ? '' : 'NOT '}NULL`)
+  .bind(fixed ? Date.now() : null, fixed ? ctx.user.id : null, p.id).run();
+
 /* ---- home ---- */
 
 export async function homePage(ctx) {
@@ -380,9 +457,13 @@ export async function homePage(ctx) {
   const polls = await loadPolls(ctx, rows);
   const list = await notices(ctx, 5);
   const { results: bought } = await db.prepare(`SELECT p.*, u.name AS author FROM purchases p JOIN users u ON u.id = p.user_id WHERE ${scope(ctx.user, false, 'p.house_id').sql} ORDER BY p.bought DESC, p.id DESC LIMIT 5`).bind(...s.args).all();
+  // Only the officers have these on their front page.
+  const { results: broken } = ctx.user.officer ? await db.prepare(`SELECT p.id, p.title, p.urgent, p.house_id, p.created FROM problems p WHERE ${scope(ctx.user, false, 'p.house_id').sql} AND p.fixed IS NULL ORDER BY p.urgent DESC, p.id DESC LIMIT 10`).bind(...s.args).all() : { results: [] };
   return page(ctx, 'Home', '/', html`<h1>${houseName(ctx.houses, ctx.user.house_id)}</h1>
 ${ctx.user.officer && html`<p class="tools">Add: <a href="/notices/new">notice</a> | <a href="/purchases/new">purchase</a> | <a href="/chores/new">chore</a> | <a href="/polls/new">poll</a></p>`}
+${!ctx.user.officer && html`<p class="tools"><a href="/problems/new">Report a problem</a></p>`}
 ${chores.length > 0 && html`<h2>Your chores</h2>${choreTable(ctx, chores, false)}`}
+${broken.length > 0 && html`<h2>Open problems</h2><table class="full">${broken.map((p) => html`<tr><td><a href="/problems">${p.title}</a>${p.urgent ? html` <span class="late">High priority</span>` : ''}</td><td class="date">${when(p.created)}</td></tr>`)}</table>`}
 ${polls.length > 0 && html`<h2>Vote</h2>${polls.map((p) => pollItem(ctx, p, '/', false))}`}
 <h2>Notices</h2>
 ${list.length ? list.map((n) => noticeItem(ctx, n, false)) : html`<p>No notices.</p>`}

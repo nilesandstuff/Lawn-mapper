@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto';
 import worker from '../src/worker.js';
 import { nextDue } from '../src/posts.js';
 import { toCents, money, text, html, today, isDay } from '../src/html.js';
-import { domainFor, firstInvite, wranglerFor } from '../tools/prepare.mjs';
+import { daily } from '../src/mail.js';
+import { addressIn, domainFor, firstInvite, statements, wranglerFor } from '../tools/prepare.mjs';
 
 const O = 'https://coop.example.com';
 const sql = new DatabaseSync(':memory:');
@@ -19,8 +20,34 @@ const st = (q, args = []) => ({
   run: async () => ({ meta: { changes: Number(sql.prepare(q).run(...args).changes) } }),
   go: () => (/^\s*select/i.test(q) ? { results: sql.prepare(q).all(...args) } : { meta: sql.prepare(q).run(...args) }),
 });
+// The ALTERs make the same columns the schema does.
+{
+  const cols = (db) => Object.fromEntries(['users', 'notices', 'chores', 'polls'].map((n) => [n, db.prepare(`SELECT name, type, "notnull", dflt_value FROM pragma_table_info('${n}') ORDER BY name`).all().map((r) => Object.values(r).join(' '))]));
+  const old = new DatabaseSync(':memory:');
+  const alters = statements(readFileSync(new URL('../migrations.sql', import.meta.url), 'utf8'));
+  let schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
+  for (const a of alters) {
+    const [, tbl, col] = a.match(/^ALTER TABLE (\w+) ADD COLUMN (\w+)/);
+    const at = schema.indexOf(`EXISTS ${tbl} (`);
+    schema = schema.slice(0, at) + schema.slice(at).replace(new RegExp(`\\n  ${col} .*`), '');
+  }
+  old.exec(schema);
+  assert.notDeepEqual(cols(old), cols(sql));
+  for (const a of alters) old.exec(a);
+  assert.deepEqual(cols(old), cols(sql));
+}
+
+const mails = []; // what Resend was asked to send
+let mailUp = true;
+globalThis.fetch = async (url, init) => {
+  assert.equal(url, 'https://api.resend.com/emails/batch');
+  if (!mailUp) return new Response('{"message":"down"}', { status: 500 });
+  mails.push(...JSON.parse(init.body));
+  return new Response('{}');
+};
 const files = new Map();
 const env = {
+  ORIGIN: O, RESEND_API_KEY: 'k', MAIL_ADDRESS: 'house@example.com',
   DB: { prepare: (q) => st(q), batch: async (list) => list.map((s) => s.go()) },
   PHOTOS: {
     put: async (k, body, o) => { files.set(k, { body, ...o }); },
@@ -171,7 +198,7 @@ await test('chores: whose, done once, repeated, undone', async () => {
   assert.equal(one('SELECT done FROM chores WHERE id = ?', id).done, null, 'the other house');
   await res.post(`/chores/${id}/done`);
   assert.ok(one('SELECT done FROM chores WHERE id = ?', id).done);
-  for (const p of ['/', '/notices', '/purchases', '/chores', '/polls']) {
+  for (const p of ['/', '/notices', '/purchases', '/chores', '/polls', '/problems']) {
     assert.doesNotMatch((await res.get(p)).body, />0<\/|>\s*0\s*<(?!\/td)|undefined|\[object|Edit|\bnull\b/, `a stray value or an officer's link on ${p}`);
   }
   assert.equal((await boss.get('/chores/1/edit')).status, 200);
@@ -204,6 +231,69 @@ await test('polls: one vote each, changed not doubled, own house only, closed is
   assert.match((await other.get('/polls?change=2')).body, /checked/);
   await boss.post('/polls/2/delete');
   assert.equal(one('SELECT COUNT(*) AS n FROM polls').n, 1);
+});
+
+await test('problems: anyone reports, only officers fix, your own until it is fixed', async () => {
+  assert.equal((await res.get('/problems/new')).status, 200);
+  await res.post('/problems', { title: 'Leaky faucet', details: 'Upstairs bath', house: 1, note: 'sneaky' });
+  assert.equal(one('SELECT note FROM problems').note, '');
+  assert.match((await boss.get('/')).body, /Open problems[^]*Leaky faucet/);
+  assert.equal((await other.get('/problems/1/edit')).status, 404);
+  await other.post('/problems/1', { title: 'x', house: 1 }); await other.post('/problems/1/delete'); await res.post('/problems/1/fix');
+  assert.equal(one('SELECT title || ifnull(fixed, 0) AS t FROM problems').t, 'Leaky faucet0');
+  await boss.post('/problems/1', { title: 'Leaky faucet', house: 1, note: 'Part ordered' });
+  await res.post('/problems/1', { title: 'Leaky faucet, upstairs', house: 1 });
+  assert.match((await res.get('/problems')).body, /upstairs[^]*Part ordered/, 'the note stays through their edit');
+  await boss.post('/problems/1/fix');
+  assert.match((await res.get('/problems')).body, /fixed .* by Ann/);
+  assert.equal((await res.get('/problems/1/edit')).status, 404);
+  assert.equal(mails.length, 0);
+});
+
+await test('high priority: emailed once, to the right people, one address each', async () => {
+  const to = () => mails.splice(0).map((m) => { assert.equal(m.to.length, 1); return m.to[0]; }).sort();
+  assert.equal((await boss.post('/notices', { title: 'Gas\nsmell', body: 'Stay out', house: 1, urgent: 1 })).to, '/notices?mail=2');
+  assert.match(mails[0].text, /Stay out[^]*coop\.example\.com\/notices/); assert.equal(mails[0].subject, 'Gas smell');
+  assert.deepEqual(to(), ['ann@example.com', 'bob@example.com']);
+  const id = one('SELECT MAX(id) AS id FROM notices').id;
+  await boss.post(`/notices/${id}`, { title: 'Gas smell', body: 'Fixed', house: 1, urgent: 1 });
+  assert.deepEqual(to(), [], 'an edit does not send it again');
+  await boss.post('/polls', { question: 'Plumber?', options: 'Yes\nNo', house: '', urgent: 1 });
+  assert.deepEqual(to(), ['ann@example.com', 'bob@example.com', 'cat@example.com']);
+  await boss.post('/chores', { title: 'Shut the valve', house: 1, assignee: 2, repeats: '', due: '', urgent: 1 });
+  assert.deepEqual(to(), ['bob@example.com']);
+  await other.post('/problems', { title: 'Flood', house: 2, urgent: 1 });
+  assert.deepEqual(to(), ['ann@example.com']);
+  mailUp = false;
+  assert.equal((await boss.post('/notices', { title: 'No heat', house: '', urgent: 1 })).to, '/notices?mail=failed');
+  assert.match((await boss.get('/notices?mail=failed')).body, /didn&#39;t go out|didn't go out/);
+  mailUp = true;
+  const n2 = one('SELECT MAX(id) AS id FROM notices').id;
+  await boss.post(`/notices/${n2}`, { title: 'No heat', house: '', urgent: 1 });
+  assert.equal(to().length, 3, 'ticked again, sent again');
+  await other.post('/account', { name: 'Cat', email: 'cat@example.com', mail_daily: 1 });
+  await boss.post('/notices', { title: 'Hi', house: 2, urgent: 1 });
+  assert.deepEqual(to(), [], 'turned off');
+  await other.post('/account', { name: 'Cat', email: 'cat@example.com', mail_daily: 1, mail_urgent: 1 });
+});
+
+await test('the daily summary: 7 am, once, only what is new, only your house', async () => {
+  // Everything so far happened "now"; the summary is tomorrow's.
+  const at = (h, plus = 1) => { const d = today(Date.now() + plus * 86400000); for (let t = Date.parse(d); ; t += 3600000) if (today(t) === d && new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(t) === String(h).padStart(2, '0')) return t; };
+  sql.exec("DELETE FROM purchases"); await boss.post('/purchases', { item: 'Valve', cost: '12', bought: today(), house: 1 });
+  assert.equal(await daily(env, at(6)), 0); assert.equal(await daily(env, at(13)), 0);
+  assert.equal(await daily(env, Date.now()), 0, 'not the day they joined');
+  mailUp = false; await assert.rejects(daily(env, at(7))); mailUp = true;
+  assert.equal(await daily(env, at(8)), 3, 'the next hour makes up for a failure');
+  assert.equal(await daily(env, at(9)), 0);
+  const bob = mails.find((m) => m.to[0] === 'bob@example.com'), cat = mails.find((m) => m.to[0] === 'cat@example.com');
+  assert.match(bob.text, /^Notices\n- Gas smell\n- No heat\n\nPolls\n- Plumber\?\n\nChores\n[^]*- Shut the valve \(you\)[^]*- Done: Take out bins\n\nProblems\n- Leaky faucet, upstairs\n- Fixed: Leaky faucet, upstairs\n\nPurchases\n- Valve, \$12\.00\n\nhttps/);
+  assert.doesNotMatch(cat.text, /Gas smell|Valve|Purchases/); assert.match(cat.text, /Flood/);
+  assert.equal(mails.length, 3); mails.length = 0;
+  assert.equal(await daily(env, at(7, 2)), 0, 'nothing new, no email');
+  sql.exec('UPDATE users SET digest_at = 0, mail_daily = 0');
+  assert.equal(await daily(env, at(8, 2)), 0, 'turned off');
+  sql.exec('UPDATE users SET mail_daily = 1');
 });
 
 await test('signing in: remembered, wrong tries stop, next stays here', async () => {
@@ -251,6 +341,7 @@ await test('small pieces', async () => {
   assert.equal(String(html`${text('<i> (http://a.b/c)')}`), '&lt;i&gt; (<a href="http://a.b/c" target="_blank" rel="noopener noreferrer">http://a.b/c</a>)');
   assert.equal(domainFor('lawnmap.example.com'), 'coop.example.com'); assert.equal(domainFor('example.com'), null);
   assert.doesNotMatch(wranglerFor('a', 'b', false), /r2_buckets/);
+  assert.equal(addressIn('Lawn Mapper <hi@mail.example.com>'), 'hi@mail.example.com'); assert.equal(addressIn(undefined), '');
 });
 
 console.log(`coop: ${n} tests ok`);
