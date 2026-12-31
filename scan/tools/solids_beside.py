@@ -76,3 +76,5 @@ if __name__ == "__main__":
         a, b = sys.argv[1:3]; J = lambda d, f: json.load(open(os.path.join(d, f)))  # noqa: E731
         lid = next((x for x in (J(d, "lidar-built.json") for d in (a, b) if os.path.exists(os.path.join(d, "lidar-built.json"))) if x.get("kinds")), None)
         print(said(beside(J(a, "structures.json"), J(b, "structures.json"), lid, ways_of(b)), os.path.basename(b.rstrip("/")).replace("maps-", "")))
+        if (r := __import__("deck_own").against(a, b)):      # (the second made with deck-own, 6.106: O0 and O3 last, which is the line the bench prints)
+            print("  " + r[2])

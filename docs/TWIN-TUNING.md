@@ -5530,3 +5530,109 @@ HARD (mkt 52947267174, spv): of the 117 sq ft 78 are let go because the walks sa
 So there is hardly a deck there to be lost: a plane that is no floor lies under a plane that is no ceiling. `deck-under` stays off and is closed. It gained nothing, so it has no row in SMALL-GAINS. 6.102 (12)'s "a deck was seen" was WRONG.
 THE FINDING, OF THE LIVE MAP: beside it the same question was asked of TODAY'S OPEN DECKS, those the map shows and hands on as decks. **The twin has a deck or a raised level within a foot of them on 8 of the 114 sq ft it tells, 7%** (371 sq ft in all). How much of that is a true deck told at a wrong height, a patio, a stair or nothing is not in this print. That is asked next, by (8)'s own row: 6.106.
 
+
+### 6.106 Open decks that only an outline of ARCore's made (2026-12-31: designed, attacked and built, everything OFF; no run made yet. Study words `deck-why`, a print, and `deck-own`; scan/tools/deck_own.py, deck_own_judge.py)
+
+(6.105 is another matter, written beside this one.)
+
+#### (1) THE MATTER
+6.104 (12): the twin has a deck or a raised level within a foot of today's open decks on 8 of the 114 sq ft it tells, 7%.
+HARD, from the code and the logs:
+- Who may make an open deck: the walks' own cells by their SHAPE, by their NAME, an ARCore FLOOR PLANE ALONE, or a shape of the lidar's. Second lot, today's seven walks: shape 34, name 143, planes 1,928 sq ft before ceilings and walls are taken off, lidar 0; 41 of 680 floor planes kept; 371 sq ft are left open in the map. Before the seventh walk 304, and planes 733. First lot: 972 from the lidar's shapes, 6 from the walks alone.
+- A plane is kept when a fifth of it has evidence, and painted 3 ft round ANY evidence. One cell named a floor, at any height, is evidence. THE PLANE'S HEIGHT IS NEVER HELD AGAINST IT.
+- What a false one does: the fused model gets a slab that stops 95% of the light; over half a cell of a lidar roof it clears the column; the ground map says deck over turf or paving, and nothing is filled across it.
+- Worked out, not measured: a level plane at the RIGHT height over a lawn falling 5 to 20% does not pass today's rules. One 3 to 8 in wrong passes on 2 to 24% of its places, and reads 0.6 to 0.8 ft up.
+THE JUDGE IS PARTLY HARSH: boards under 1 ft that the video did not see hollow are GROUND in the twin; a patio, a terrace or a stair reads RAISED and counts as yes. And 93% of what it tells is false already, so ANY taking away looks right: hence O2, O3 and the lock box.
+
+#### (2) WHAT IS BUILT
+RISE: the plane's own level less ITS OWN walk's ground at the square; known only where that walk saw ground within 3 ft. BORNE: 3 cells or more within 6 in of that rise, from 2 pictures or more of any walk, half as many as the ground cells there; cells named a floor, or any built ones where the square lies flat by its shape. A wall's cells cross every height and bear nothing. GROUND UP: the walks' ground itself stands 8 in and half the boards' height over the yard (they took the boards for ground).
+`deck-own`: a square that is boards by a plane ALONE stays only if one plane painted there lies 1 ft or more up (0.3 m, the cells' own least), or its rise is not known, AND a borne square of that plane lies within 3 ft; or if GROUND UP holds. Else no deck. Squares by shape, by name or by the lidar are never asked. Nothing turns solid. Heights stay as they are.
+`deck-why`: the same asked and only told, up to seven log lines: who made what, the eight planes that make most, all planes at 20/50/80%, and the squares by plane and by cells. With `tops` each square's answers go into square-tops.npz (`why_*`).
+No lidar is read by either word, so docs/LIDAR-GATES.md has no row. No twin is read. What goes is a weak look by the walks' own numbers.
+THE BENCH: `shapes why=split` prints 6.106 by itself for a map made with either word and `tops`; the last line of `make` tells O0 and O3 where both maps are made in one run, and a line of each map made with a word tells O3b.
+
+#### (3) WHERE THE DESIGN WAS WRONG AGAINST THE CODE, AND WAS MENDED
+(a) square_looks.py `grounds` has a height under EVERY cell, a wall's too, so "its own ground within 3 ft" would always have been known: the ground a walk SAW is asked instead. A cell's distance to the plane still goes by `grounds`, for a cell's height is counted from it. (b) A freed square would have turned SOLID: the gap filling between the walls does not fill decks, and does fill nothing. In a made-up yard 19 squares did. They are kept out of it, and out of the hot tub, the trial fences, the names of the points and the other boards' ground test. (c) O0 said "ground kinds within 3 ft": the turf's fill reaches 6 ft, the paving's 4, and crosses gaps to 400 sq ft. It now lets ground kinds change within 10 ft or in a gap that a freed square lies in, and tells how many beyond 3 ft. (d) A freed square may read 6 (the lidar's thing is not here) where that was so already: allowed, counted. (e) Boards by cells in a piece under 16 sq ft that a plane joins are the cells', and stay. (f) The first lot's print-only map has no twin and no tool to compare it with today's: the check that `deck-why` moves nothing is the second lot's, and the yards'. The finer cover layer (`detail`) is not compared.
+
+READ AGAIN BY ANOTHER before any run (2026-12-31), and mended: (g) O2 could hold with nothing true at stake: the word asks only boards by a plane alone, and if today's yes squares are there by their cells none can be lost. It is NOT TOLD then. (h) O3 could hardly fail, for the first lot has 6 sq ft of the walks' alone: O3b asks its real deck. (i) A square where the twin has a deck, but not at the map's height, counted as FALSE, so taking it away looked like a gain; now it counts against, in O2 and O5. (j) C2 took "borne" from one plane and "how high" from the last one painted; now one plane must have both. (k) The lock box could be passed by one plane.
+
+#### (4) THE PASS RULES, WRITTEN BEFORE ANY RUN; NONE IS MOVED AFTER
+| | asked of | holds at |
+|---|---|---|
+| SAME | nm1v beside nm1u | every layer the same. Else stop |
+| C1 | of the false squares told (40 asked) | 80% by a plane ALONE |
+| C2 | of those | 60% where no ONE plane is borne within 3 ft and also 1 ft up (or over ground not seen) |
+| C3 | of those | on 3 planes and in 3 places of 8 m, or more |
+| O0 | the map beside the one without | solid +0, -0; no new deck; only freed squares lose theirs, to nothing, or to 6 as in (3)(d); no other top; ground kinds as in (3)(c); none by cells or the lidar lost. Else stop |
+| O1 | second lot, lock box out | false told 53 or fewer (106 today); what goes on 3 planes in 3 places; without the plane that gives most still a quarter down |
+| O2 | the same | 1 of today's 8 yes squares lost at most; of the kept and told (20 asked) 15% yes; of what goes and is told, a deck's BOARDS in the twin at ANY height on 10% at most. If fewer than 4 of the 8 are by a plane alone, nothing true was at stake: NOT TOLD |
+| O3 | first lot | 6 sq ft lost at most, none by cells (a check of the code: the walks alone have 6 there) |
+| O3b A TRUE DECK | first lot, where the lidar's shape is the deck's and the walks bore it out | of the squares a plane ALONE tells there (40 asked) the rule lets go of 25% at most. They stay decks in the map all the same |
+| O4 | the light, June and April | lawn "farther" no more than "nearer"; a cell's error not up by 0.1 |
+| O5 FRESH | the lock box, once, when earned | 10 let go of and told, on 2 planes; no deck or raised level within a foot, and no deck's boards at another height, on 80%; 2 yes lost at most |
+
+EARNED, and LIVE: O0, O1, O3 and O4 hold; O2 and O3b do not fail, and ONE of the two HOLDS; live asks O5 as well. Fewer than asked is NOT TOLD: no pass, no fail. O2 is the harder of the two on what may stay: with 8 yes kept 45 false at most, with 7, 39. NOT FRESH: the 371, 114 and 8 squares, and the first lot's.
+TOLD, IN NO RULE: O1 and O2 for boards 1 ft up or more; lines seen through to the ground where squares go and stay; each maker against the twin; and WHAT THE MAP HAS WHERE THE TWIN HAS A DECK (open, solid by walls, by a lidar shape or a fill, a ceiling, ground, never looked at).
+
+#### (5) THE RUNS (free runner, one after another within a task)
+W is `mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops`; F the same without `far=`. SEVEN is 1798666624082,1798409126535,1796846156385,1796674435810,1796506957481,1796332044737,1796247961444; M is 1798666624082.
+| # | task | run | words | walks | pack | needs |
+|---|---|---|---|---|---|---|
+| 1 | make | mky | graph=lm1 nm1v:W+deck-why | SEVEN | M | the commit |
+| 2 | shapes | spy | why=split made=nm1v beside=nm1u clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | 1 |
+| 3 | make | mkz | graph=lm1 nm1y:W+deck-own | SEVEN | M | 2 READ: SAME, C1 to C3 hold |
+| 4 | make | mka | graph=ly5 u11v:F+deck-why u11y:F+deck-own | (empty) | 1796420902873 | 3 (same task) |
+| 5 | shapes | spz | why=split made=nm1y beside=nm1v clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | 3 |
+| 6 | score | s7m | clean=c2 tie=tlm placed=p3 made=nm1y now=no | (empty) | 1796674435810 | 5 READ: O0 and O1 hold, O2 does not fail. Beside s7a |
+| 7 | shapes | spq | 5 with lockbox=yes | SEVEN | M | 3 to 6 READ, and earned; ONCE |
+
+The design's nm1w is taken in these notes: nm1y stands for it, and u11y for u11w.
+
+#### (6) WHAT EACH OUTCOME LEADS TO
+| outcome | then |
+|---|---|
+| live by (4) | live in the study default, way back `old=deckown`; both maps updated |
+| earned, O5 NOT TOLD | off; a SMALL-GAINS row; the next walk is the fresh piece |
+| O1 NOT TOLD, or O2 and O3b both | off, nothing said of true decks: the next walk over one is asked |
+| O5 FAILS | closed as built |
+| C1 FAILS | the word is not run; the boards by NAME and the heights are asked next |
+| C2 FAILS | not run; first the judge on boards under 1 ft, and the walks' own heights |
+| O2, O3 or O3b FAILS | closed as built; the squares lost are looked at |
+| O4 alone FAILS | off; where the lawn moved is looked at |
+| 50 sq ft or more of the twin's decks are solid in the map | a section of its own, on what is said solid over boards |
+
+#### (7) BEFORE IT GOES LIVE
+The features session is told: fewer 5s, no new layer, fuse.js as it is, and every kept fused file is made again. The water session is asked how it reads a 5. docs/MAPS.md: no change of format. COST PER NEW WALK: no picture and no depth more; the seconds are in the first log line. Whether the phone can do it was not tried.
+
+#### (8) WHAT WAS CHECKED (made-up yards: they prove the code, no number of a lot; scan/tools/deck_own_yard.py, 70 s, Python 3.11 and 3.12 alike)
+OFF, against the commit's own files: surfaces-map.json, structures.json, mapcloud.bin (its time of day apart), square-tops.npz and every log line the same to the byte, flat with a house and its lidar, and falling 12% with none; and with no study word given, as the live update runs. `deck-why`: the first three the same; the fourth has only its new arrays more. `deck-own` with no cells kept says "not asked".
+| yard, open squares | as today | with deck-own |
+|---|---|---|
+| a deck 3 ft up, flat ground | 40 | 40 |
+| the same seen by ONE walk | 40 | 40 |
+| a deck 1.2 ft up | 35 | 35 |
+| a deck told mostly by its plane | 40 | 30 |
+| a deck level over ground falling 12%, 2 to 3 ft up | 60 | 60 |
+| slats, the ground seen between | 40 | 40 |
+| a stair; a raised bed | 17; 25 | 17; 25 |
+| a patio 4 in up, its plane 9 in | 0 (one walk: 4) | 0 (0) |
+| a heap 10 in high between two walls, a plane 2 ft over it | 21 | 0, and none solid |
+| a lawn falling 12% with a plane 8 in over it | 15 | 9: the 6 by the plane go, the 9 by their name are not asked |
+The house's yard gives the same numbers with no lidar. Every solid square is the same in all of them. By hand, square by square: a plane 2 ft off its cells goes; a wall through it does not bear it; one picture bears nothing; boards both walks took for ground stay; a walk whose size is 3% off changes nothing. The judge: each word on both sides of its number, the lock box shut until O0 and O1 hold and O2 does not fail. By the second reader against a fresh copy of the commit: the same to the byte again, both yards, with no study word given and with `default asked-share tops`; and with a low structure of the lidar's laid on one of the decks, which the map then takes for a deck: O3b is told (0 of 10 go), and O0 holds.
+Also run: npm test; surfaces_selftest.py, walls_split.py, solids_beside.py, square_looks, roof-open and deck-under self-tests: pass. tune_tops.py --selftest FAILS here at one assertion of its own judge's, with the same numbers at the commit without this work.
+
+#### (9) LIMITS
+- A TRUE deck loses its unseen part more than 3 ft from any cell that bears it: 10 of 40 in the yard.
+- One borne square speaks for 3 ft round it. With a wall 1 ft from the heap, one square of blurred wall cells kept 20 false squares of 25. A wall whose cells are all named a floor bears a plane.
+- What cells make by a false NAME or shape is not asked (143 and 34 sq ft): with one walk the heap stays by its name, 30 of 30.
+- A LOW DECK, under 1 ft up, that only a plane tells goes, and the twin cannot say it was one: it has such boards as ground unless it saw them hollow.
+- A true deck whose plane lies over 6 in from what the depth says goes whole where no plane is borne. How often that is on a true deck is what O3b tells.
+- The file of the 3D view is not compared by O0: with the word on it holds the new ground kinds, and of 83,029 points 88 were another point of the same crowd.
+- O0 may say FAILS for a speck of turf over 10 ft off that joins a bigger piece through a freed square: it stops all the same, and is looked at.
+- A slope's plane wrong by a foot at its low end, with a scrap as high there, stays.
+- With 8 yes squares on the twin, O2 is a thin guard; one deck may be all of them (the print says in how many places they lie). O3b's deck is one deck too.
+
+#### (10) SPECULATION
+- That most of the 1,928 sq ft are false is not established: it is C1 to C3's to say, and only for what the twin tells.
+- The larger fault may be the other way: true decks shown solid. The judge's second table says how much.
+- Planes seem to have grown with the seventh walk because each outline's evidence is any walk's. Not measured.

@@ -117,6 +117,38 @@ def yard(d, say):
     say("  a map against itself: nothing new; one made without the word: its ceilings told all the same, its other steps not; one of before the ceilings were kept: told, but not whose; a dump of another map: not read")
 
 
+def levels(d, nm, kind, stands=None):
+    """kind(u, v) of the house's own feet: 0 only ground, else how many ft up a deck's boards lie; stands(u, v, up m): the evidence built there"""
+    import tune_clean as TC
+    c, on_, g, ev = WY.twin(f"{d}/{nm}"); M = np.array(json.load(open(on_))["M"]).reshape(4, 4); I = np.linalg.inv(M); q = np.stack(np.meshgrid(np.arange(-5, WY.S + 5, .5), np.arange(-5, WY.S + 5, .5)), -1).reshape(-1, 2) * FT; t = np.c_[q, 0 * q[:, 0], np.ones(len(q))] @ I.T; ix, iz = np.unique(np.floor(t[:, [0, 2]] / TC.SQ).astype(int), axis=0).T; m = np.c_[(ix + .5) * TC.SQ, 0 * ix, (iz + .5) * TC.SQ, np.ones(len(ix))] @ M.T; h = m[:, :2] / FT - WY.MID; up = kind(h @ WY.T0, h @ WY.N0); y = np.where(up > 0, up, 0.) * FT; T = np.c_[m[:, :2], y, np.ones(len(ix))] @ I.T
+    z = dict(np.load(c)); f = TC.fold_of(T[:, 0], T[:, 2])[1]; z.update(g_ix=ix, g_iz=iz, g_y=T[:, 1], g_kind=np.where(up > 0, stands.kind if hasattr(stands, "kind") else 1, 0).astype(np.uint8), g_fold=f, g_judges=np.full(len(ix), TC.BIT["level_height"], np.uint32), g_prov=np.full(len(ix), 3)); np.savez_compressed(c, **z)
+    if stands is not None:
+        G = json.load(open(f"{g}/grid.json")); V = np.fromfile(f"{ev}/ev-verdict.u8", np.uint8).reshape(-1, G["nz"]); e, n = (np.fromfile(f"{g}/grid-{k}.f32", "<f4") / FT for k in ("east", "north")); E, N = np.meshgrid(e, n); h = np.c_[E.ravel(), N.ravel()] - WY.MID; V[stands(h @ WY.T0, h @ WY.N0)[:, None] & (np.arange(G["nz"])[None] == stands.layer)] = 2; V.tofile(f"{ev}/ev-verdict.u8")
+    return c, on_, g, ev
+
+
+def own_decks(d, say):
+    """The open decks by who made them (6.106): 5 planes over 100 sq ft of ground alone, two boards of a true deck, and the words on both sides of their numbers"""
+    import deck_own as DO
+    os.makedirs(d); b = made(f"{d}/was", True); J, K = (json.load(open(f"{b}/{f}.json")) for f in ("structures", "surfaces-map")); s0, g0 = WS.un(J, "kinds"), WS.un(K, "kinds"); strips = [mask(-24 + 10 * i, 16, -18 + 10 * i, 21) & (s0 == 0) for i in range(5)]; true = mask(-24, 23.5, -18, 27) & (s0 == 0); low = mask(-14, 23.5, -8, 27) & (s0 == 0); D = dict(np.load(f"{b}/square-tops.npz")); lie = sum(strips) > 0; n = int(lie.sum()); assert n > 100, n
+
+    def lay(nm, deck, let=lie & False, acts=False, why=True, by=lie & False, sure=DO.PLANE, **k):
+        os.makedirs(f"{d}/{nm}"); [open(f"{d}/{nm}/{f}", "wb").write(open(f"{b}/{f}", "rb").read()) for f in ("lidar-built.json", "walks.txt")]; json.dump(dict(J, kinds=WY.pack(np.where(deck, 5, s0)), tops=WY.pack(np.where(deck, 6, WS.un(J, "tops"))), **k), open(f"{d}/{nm}/structures.json", "w")); json.dump(dict(K, kinds=WY.pack(np.where(deck, 5, g0))), open(f"{d}/{nm}/surfaces-map.json", "w")); plane = np.full(s0.shape, -1, np.int16)
+        for i, m in enumerate(strips):
+            plane[m] = i
+        plane[true] = 0; every = lie | true | low; W_ = {} if not why else dict(why_acts=np.array("deck-own" if acts else "deck-why"), why_made=np.where(low, DO.NAME, np.where(true, sure, np.where(every, DO.PLANE, 0))).astype(np.uint8), why_state=np.where(deck, DO.IN_MAP, np.where(let, DO.LET, 0)).astype(np.uint8), why_let=lie, why_plane=plane, why_rise=np.where(every, .6, np.nan).astype(np.float32), why_flags=np.where(true | low | by, 7 | DO.HOLDS, np.where(lie, 1, 0)).astype(np.uint8), why_cells=np.where(true | low, 9, 0).astype(np.uint16), why_high=np.where(every, .6, 0).astype(np.float32)); np.savez_compressed(f"{d}/{nm}/square-tops.npz", **D, **W_); return f"{d}/{nm}"
+
+    def ask(a, m, T, lockbox=False):
+        log = []; O = WS.told(m, a, T[:2], T[2:], None, None, None, list(IDS), log.append, lockbox); return O.get("own_decks"), clean_log(log)
+    T = levels(d, "t-own", lambda u, v: np.where(v > 22.5, 2., 0.)); every = lie | true | low; plain, why, own = lay("plain", every, why=False), lay("why", every), lay("own", every & ~lie, let=lie, acts=True)
+    W, s = ask(plain, why, T); assert (W["SAME"], W["C1"], W["C2"], W["C3"]) == ("YES", *["HOLDS"] * 3) and "O1" not in W and "THEIR NAME, in the map" in s and "WHERE THE TWIN HAS A DECK" in s, (W, s[-2500:]); assert ask(None, plain, T)[0] is None
+    W, s = ask(why, own, T); assert (W["O0"], W["O1"], W["O2"]) == ("HOLDS",) * 3 and "shut" in s and W["C1"] == "HOLDS", (W, s[-2500:]); W, s = ask(why, own, T, True); assert W["O5"] in ("HOLDS", "NOT TOLD") and "opened, FRESH" in s, (W, s[-900:]); n0 = int(s.split("told false ")[1].split()[0])
+    W, _ = ask(why, lay("few", every & ~strips[0], let=strips[0], acts=True), T, True); assert W["O1"] == "FAILS" and W["O5"] == "NOT OPENED", W; W, _ = ask(why, lay("lost", every & ~lie & ~true, let=lie | true, acts=True), T); assert W["O2"] == "FAILS" and W["O1"] == "HOLDS", W; W, s = ask(why, lay("astray", every & ~lie & ~low, let=lie, acts=True), T); assert W["O0"] == "FAILS" and "not let go of" in s, W
+    W, _ = ask(plain, lay("borne", every, by=lie), T); assert W["C2"] == "FAILS", "squares that one plane holds for are not those the cells do not bear"; W, s = ask(plain, lay("moved", every & ~low), T); assert W["SAME"] == "NO" and "STOP" in s; W, _ = ask(why, own, levels(d, "t-deck", lambda u, v: np.full(len(u), 2.))); assert W["O2"] == "FAILS" and W["O1"] == W["C1"] == "NOT TOLD", W
+    W, s = ask(why, own, levels(d, "t-high", lambda u, v: np.where(v > 22.5, 2., 5.))); assert W["O1"] == "HOLDS" and W["O2"] == "FAILS", ("a deck's boards at another height go", W, s[-1500:]); W, s = ask(why, lay("named", every & ~lie, let=lie, acts=True, sure=DO.SHAPE), T, True); assert W["O1"] == "HOLDS" and W["O2"] == "NOT TOLD" and "opened, FRESH" in s, ("no true board that a plane alone made: nothing of them was at stake", W)
+    say(f"  the open decks by who made them: {n0} false boards on five planes and true ones beside them; the causes, O0, O1 and O2 hold; one plane alone let go of, true boards lost, a square gone that was not let go of, a layer moved, a deck of the twin's let go of that the map had at another height: each fails by its own word; no true board that the word could have taken, or too few told: not told; the lock box stays shut till the others hold")
+
+
 def decks(d, say):
     """A deck's boards under ceilings (6.104): the words on both sides of every number; then a ceiling of 104 sq ft with boards 2 ft up in the layer, by the cells on one half and by a plane alone on the other, against a twin whose levels and cells say it, and say it not"""
     import tune_clean as TC
@@ -127,13 +159,7 @@ def decks(d, say):
     def deck(nm, where=on, up=6, **k):
         os.makedirs(f"{d}/{nm}"); [open(f"{d}/{nm}/{f}", "wb").write(open(f"{b}/{f}", "rb").read()) for f in ("surfaces-map.json", "lidar-built.json", "walks.txt")]; json.dump(dict(J, deckUnder=WY.pack(np.where(where, up, 0)), deckRoof=WY.pack(np.where(where, 26, 0)), **k), open(f"{d}/{nm}/structures.json", "w")); np.savez_compressed(f"{d}/{nm}/square-tops.npz", **D, deck_by=np.where(where, np.where(half, 1, 2), 0).astype(np.uint8)); return f"{d}/{nm}"
 
-    def reference(nm, kind, stands=None):
-        """kind(u, v) of the house's own feet: 0 only ground, else how many ft up a deck's boards lie; stands(u, v, up m): the evidence built there"""
-        c, on_, g, ev = WY.twin(f"{d}/{nm}"); M = np.array(json.load(open(on_))["M"]).reshape(4, 4); I = np.linalg.inv(M); q = np.stack(np.meshgrid(np.arange(-5, WY.S + 5, .5), np.arange(-5, WY.S + 5, .5)), -1).reshape(-1, 2) * FT; t = np.c_[q, 0 * q[:, 0], np.ones(len(q))] @ I.T; ix, iz = np.unique(np.floor(t[:, [0, 2]] / TC.SQ).astype(int), axis=0).T; m = np.c_[(ix + .5) * TC.SQ, 0 * ix, (iz + .5) * TC.SQ, np.ones(len(ix))] @ M.T; h = m[:, :2] / FT - WY.MID; up = kind(h @ WY.T0, h @ WY.N0); y = np.where(up > 0, up, 0.) * FT; T = np.c_[m[:, :2], y, np.ones(len(ix))] @ I.T
-        z = dict(np.load(c)); f = TC.fold_of(T[:, 0], T[:, 2])[1]; z.update(g_ix=ix, g_iz=iz, g_y=T[:, 1], g_kind=np.where(up > 0, stands.kind if hasattr(stands, "kind") else 1, 0).astype(np.uint8), g_fold=f, g_judges=np.full(len(ix), TC.BIT["level_height"], np.uint32), g_prov=np.full(len(ix), 3)); np.savez_compressed(c, **z)
-        if stands is not None:
-            G = json.load(open(f"{g}/grid.json")); V = np.fromfile(f"{ev}/ev-verdict.u8", np.uint8).reshape(-1, G["nz"]); e, n = (np.fromfile(f"{g}/grid-{k}.f32", "<f4") / FT for k in ("east", "north")); E, N = np.meshgrid(e, n); h = np.c_[E.ravel(), N.ravel()] - WY.MID; V[stands(h @ WY.T0, h @ WY.N0)[:, None] & (np.arange(G["nz"])[None] == stands.layer)] = 2; V.tofile(f"{ev}/ev-verdict.u8")
-        return c, on_, g, ev
+    reference = lambda nm, kind, stands=None: levels(d, nm, kind, stands)  # noqa: E731
 
     def ask(a, m, T, lockbox=False):
         log = []; O = WS.told(m, a, T[:2], T[2:], None, None, None, list(IDS), log.append, lockbox); s = clean_log(log); return O.get("decks"), s
@@ -235,7 +261,7 @@ def selftest(what="", say=print):
     import time
     t0 = time.time(); rules(say); eyes(say); fronts(say)
     with tempfile.TemporaryDirectory(prefix="walls-split-") as d:
-        yard(d, say); cured(d, say); decks(d, say)
+        yard(d, say); cured(d, say); decks(d, say); own_decks(f"{d}/own-decks", say)
         if what == "whole":
             squares(f"{d}/squares", say); hidden(f"{d}/hidden", say); files(f"{d}/files", say)
     say(f"walls_split: ok ({time.time() - t0:.0f} s)")

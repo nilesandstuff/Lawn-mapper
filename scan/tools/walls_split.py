@@ -573,6 +573,10 @@ def told(made, beside, twin, evidence, other, G, ground, ids, say, lockbox=False
     if b.deck is not None:
         import tune_shapes as TS
         assert (TS.BUILT, TS.EMPTY) == (TS_BUILT, TS_EMPTY); O["decks"] = decks(a, b, L.tw, TS.Twin(*evidence, *twin, box="lock box") if lockbox else None, say)
+    if b.dump and "why_made" in np.load(os.path.join(made, "square-tops.npz")):      # (surfaces.py's words deck-why, deck-own: 6.106)
+        import deck_own_judge as DJ
+        import tune_shapes as TS
+        O["own_decks"] = DJ.judge(a, b, L.tw, (lambda: TS.Twin(*evidence, *twin, box="lock box")) if lockbox else None, (beside, made), say)
     lid = AREA * float(L(b.roof)["false"].sum()); O["lidar"] = lid
     if other:
         X = Lines(fr, (twin[0], other[0]), other[1:], b.roof, say); O["other"] = {}; r = []

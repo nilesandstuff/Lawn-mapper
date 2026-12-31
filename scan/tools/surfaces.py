@@ -344,6 +344,8 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #                 ROOF_OVER_AIR (docs/TWIN-TUNING.md 6.102). It changes no square, no top and no other file
 #   deck-under    which squares handed on as solid for a CEILING seen from under have a DECK'S BOARDS under it, how high those lie and how high the ceiling is, two layers of their own in structures.json; for fuse.js DECK_UNDER_ROOF
 #                 (docs/TWIN-TUNING.md 6.104; ways back in TUNE_OLD deckunder and deckundercells). It changes no square, no top and no other file. deck-under-cells: only boards the walks' own cells show, by their shape or their name, not those of an ARCore floor plane alone
+#   deck-why      who made each open deck square, and what the walks' own cells and ground say of it: a print, no file of the map changes (deck_own.py; docs/TWIN-TUNING.md 6.106)
+#   deck-own      a square that is a deck by an ARCore floor plane ALONE stays one only where the walks' own cells bear that plane within 3 ft and it lies 1 ft or more over its own walk's ground (the same; way back in TUNE_OLD: deckown)
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
 LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look", "tops-by-look", "inside-by-walls"}      # the ones that need the sight lines (sight_lines)
 WITNESS_M = 1.0        # (loose-built) a walk that may be farther out of place than this (m) is no witness either: near what it saw there is always something
@@ -351,7 +353,10 @@ WHOLE_LOOK = 0.25      # (solid-seen, 2026-12-25) a whole lidar building is seen
 LOOSE_OF = []          # (loose-built) by walk on the map: how far out of place it may be, m; 0 a walk in place
 CEIL_WORDS = {"ceil-agree", "ceil-asked"}      # what a ceiling is asked of the walks themselves (square_looks.py; docs/TWIN-TUNING.md 6.101): off
 DECK_WORDS = {"deck-under", "deck-under-cells"}      # the boards under a ceiling told as well (docs/TWIN-TUNING.md 6.104): off
+DECK_OWN_WORDS = {"deck-why", "deck-own"}      # an open deck that only an ARCore floor plane made, asked of the walks' own cells (deck_own.py; docs/TWIN-TUNING.md 6.106): off
 PLANE_Y = []           # (those words) the walk being read: each of its planes' own level, m in its own frame
+PLANE_LEAN = []        # (deck-why, deck-own) and how far its outline is from lying level, % (told, in no rule)
+DECK_LET = [None]      # (deck-own) the squares it lets go of: no deck, and nothing solid put there in its place
 LET_GO = [None]        # (those words) the squares they let go of: a point named built keeps its name there
 OWN_STAND = [None]     # (built-on-map-plants) the squares where something of the walks' own stands or lies, however small
 TREE_AGREE = next((int(w_.split("=")[1]) for w_ in STUDY if w_.startswith("tree-agree=")), 0)   # a tree's depth past TREE_NEAR_M kept where this many pictures put a tree in its 2 ft block (0: none kept; docs/SCAN-PLAN.md 153)
@@ -1078,6 +1083,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             bm_ = bm_ | OWN_STAND[0]
         if LET_GO[0] is not None:
             bm_ = bm_ | LET_GO[0]
+        if DECK_LET[0] is not None:
+            bm_ = bm_ | DECK_LET[0]
         bm_ = _ndb.binary_dilation(bm_, structure=np.ones((3, 3)), iterations=2) if bm_.any() else bm_
         parts_ = []
         for w in walks:
@@ -2067,7 +2074,7 @@ def load_walk(d):
     N = sth * X + cth * (-Z) + T["ty"]
     # THE SURFACES ARCORE FOUND (planes.json, bridge 10, 2026-11-27): each plane's outline with its height over the
     # walk's ground under it (the 1 m cells' median, as for the pictures' cells)
-    planes = []; PLANE_Y.clear()
+    planes = []; PLANE_Y.clear(); PLANE_LEAN.clear()
     try:
         pj = json.load(open(os.path.join(d, "planes.json")))
     except Exception:
@@ -2079,6 +2086,7 @@ def load_walk(d):
                 continue
             _, nn = cKDTree(gs[brk].astype(np.float64)).query(np.floor(xyz[:, [0, 2]]))
             planes.append((int(pl[1]), xyz[:, 0], xyz[:, 2], xyz[:, 1] - gmed[nn])); PLANE_Y.append(float(np.median(xyz[:, 1])))
+            PLANE_LEAN.append(100 * float(np.ptp(xyz[:, 1])) / max(0.1, float(np.ptp(xyz[:, [0, 2]], 0).max())))
     # THE GROUND UNDER THE FEET, AS ARCORE HELD IT AT EACH MOMENT (bridge 11, 2026-12-03; feet-NNNN.json beside the walk;
     # cloud_study.feet_said): the phone's measured height over the plane under it, and the depth against that plane on
     # the same line. A walk from before bridge 11 has none and says nothing.
@@ -2520,7 +2528,7 @@ def load_walk(d):
                 CLOUD_MAP[-1]["ask"] = ak_; CLOUD_MAP[-1]["spell"] = {a_[0]: int(a_[1] / un_ // ASK.SPELL_S) for a_ in ASK_PICS}
                 if CEIL_WORDS & STUDY:
                     CLOUD_MAP[-1]["names"] = [a_[7] for a_ in ASK_PICS]
-            if (CEIL_WORDS | {"roof-open", "asked-far"} | DECK_WORDS) & STUDY:
+            if (CEIL_WORDS | {"roof-open", "asked-far"} | DECK_WORDS | DECK_OWN_WORDS) & STUDY:
                 CLOUD_MAP[-1]["asc"] = float(np.hypot(cth, sth))      # (the walk's own size: its heights are m of its own until this)
             if LOOK_WORDS & STUDY and left_:
                 CLOUD_MAP[-1]["out"] = worst         # (m: how far out of place it may be; sight_lines hears it only so far inside what is asked)
@@ -2629,13 +2637,13 @@ def main():
     # SEVERAL WALKS TOGETHER (the owner, 2026-11-25: "that's how this will be intended to function, the walks are
     # cumulative"): each walk's ground put on the map by its OWN corners' fit, then pooled square by square.
     Es, Ns, Ls, Ks, Cs, As, said, have_vote = [], [], [], [], [], [], [], True
-    Ss, Rs, Bs, Ps, Py = [], [], [], [], []
+    Ss, Rs, Bs, Ps, Py, Pn = [], [], [], [], [], []
     for d in a:
         got = load_walk(d)
         if got is None:
             continue
         e_, n_, l_, k_, c_, a_, src_, rg_, b_, pl_, note = got
-        Ps.append(pl_); Py.append(list(PLANE_Y))
+        Ps.append(pl_); Py.append(list(PLANE_Y)); Pn.append(list(PLANE_LEAN))
         Es.append(e_); Ns.append(n_); Ls.append(l_); Cs.append(c_); As.append(a_); said.append(note)
         # one id for each source of a ground point: a walk's picture, or that walk's kept points as one
         Ss.append(len(Ss) * 100000 + np.where(src_ >= 0, src_, 99999)); Rs.append(rg_); Bs.append(b_)
@@ -2903,11 +2911,13 @@ def main():
                     continue     # a table, a car's hood: a deck or a porch's floor is bigger
                 m_ = np.zeros((H, W), bool); m_[r0:r1, c0:c1] = ins
                 (fl_ if kind_ == 0 else ce).append((m_, hm))
+                if kind_ == 0:
+                    FLOOR_OF[q].append((Py[q][of_], Pn[q][of_]))      # (deck-why, deck-own: the plane's own level, and how level)
                 if kind_ == 1:
                     CEIL_OF[q].append((m_, Py[q][of_]))      # (ceil-agree, ceil-asked: the plane's own level)
         return wl, fl_, ce
     WALL_UP = {}                               # (seen-tops) by wall plane: its squares and how high its outline goes over each
-    CEIL_OF = [[] for _ in Ps]
+    CEIL_OF, FLOOR_OF = [[] for _ in Ps], [[] for _ in Ps]
     PM = [plane_masks(q) for q in range(len(Ps))]
     plane_top, plane_floor = np.zeros((H, W)), np.zeros((H, W))   # m over the ground: a wall plane's top, a floor plane's height
     plane_up = np.zeros((H, W))                # (seen-tops) as plane_top, by the outline's edge over the square
@@ -2999,17 +3009,20 @@ def main():
         # they really are"): ARCore grows a plane past what it saw, and a plane placed by a drifting walk lies off
         ev_f = (fl > 0) | flat0
         near_ev = ndimage.binary_dilation(ev_f, structure=np.ones((3, 3)), iterations=max(1, int(round(FLOOR_FILL_FT / (CELL * FT))))) if ev_f.any() else ev_f
-        add_f = np.zeros_like(solid)
+        add_f = np.zeros_like(solid); laid_ = []
         for q in walks:
-            for m_, top_ in PM[q][1]:
+            for of_, (m_, top_) in enumerate(PM[q][1]):
                 pstat["floors"] += 1
                 if ((ev_f & m_).sum() >= 0.2 * m_.sum()):
                     add_f |= m_ & near_ev; pstat["floors kept"] += 1
-                    plane_floor[m_ & near_ev] = top_
+                    plane_floor[m_ & near_ev] = top_; laid_.append((q, of_, m_ & near_ev))
         if say is not None:
+            say.update({"_floors": laid_, "_flat": flat, "_flat0": flat0, "_flat0s": flat0 & ~ld, "_ld": ld, "_ev": ev_f})      # (deck-why, deck-own)
             say["_lay"] = deck      # (deck-under: the boards by the walks' own cells alone, before any plane)
             say.update({"deck by floor planes": int((add_f & ~deck & ~solid).sum()), "deck by label": int((deck & ld).sum()), "deck by shape": int((deck & ~ld).sum())})
         deck = (deck | add_f) & ~solid
+        if DECK_LET[0] is not None:      # (deck-own: a walk asked by itself, below, has no deck there either but where its own cells lie flat)
+            deck = deck & (~DECK_LET[0] | flat)
         near_solid = ndimage.binary_dilation(solid, structure=np.ones((3, 3)), iterations=max(1, int(round(12 / (CELL * FT))))) if solid.any() else solid
         if "roof-by-look" in STUDY:
             near_solid = np.ones_like(solid)            # (a gazebo stands by itself: what a roof seen from under must show is asked below, roofs_seen)
@@ -3048,6 +3061,13 @@ def main():
     if ceil_j is not None and LET_GO[0].any():      # (a ceiling let go of in part hid the whole wall under it: what is left of it would cut that wall into bits too small to keep, and open the house. So under a ceiling any of which goes the wall comes back whole; the squares left to the ceiling keep it)
         lab_g, _ = ndimage.label(looks_said["ceil_asked"], structure=np.ones((3, 3))); own_solid_sq = own_solid_sq | (bstat["_walls"] & np.isin(lab_g, np.unique(lab_g[LET_GO[0]])) & (lab_g > 0))
     own_up, own_floor = plane_up.copy(), plane_floor.copy()      # (seen-tops; built_of is asked again below a walk at a time, and adds planes this map did not take)
+    # AN OPEN DECK BY A PLANE ALONE, ASKED OF THE WALKS' OWN CELLS (deck-why, deck-own; both off; deck_own.py; docs/TWIN-TUNING.md 6.106). One floor-named cell at any height is evidence enough for an outline of ARCore's, and the outline's height is never held against it. deck-own lets go of the
+    # squares no cells bear. Nothing may turn solid for that: a square let go of is no deck and is still not filled, not a yard's to measure by, and beside a fence and a hot tub what it was (let_sq)
+    deck_j, let_sq = None, np.zeros((H, W), bool)
+    if DECK_OWN_WORDS & STUDY:
+        deck_j = __import__("deck_own").ask({**globals(), **locals()}, "deck-own" in STUDY)
+        if deck_j is not None and "deck-own" in STUDY:
+            DECK_LET[0] = deck_j["let"]; let_sq = DECK_LET[0] & (bstat["_boards"] if "roof-by-look" in STUDY else deck_sq); bstat["_boards"] = bstat["_boards"] & ~DECK_LET[0]; deck_sq = deck_sq & ~DECK_LET[0]
     OWN_STAND[0] = bstat["_stands"]
     # A ROOF SEEN FROM UNDER STANDS ON WHAT WAS SEEN OF IT (roof-by-look, 2026-12-25, docs/LIDAR-GATES.md row 5). It had to lie within 12 ft of a big solid, and
     # outside the lidar's roofs two walks had to agree; one refused took the walls and boards under it along. Now: under the lidar's roof, or where the
@@ -3066,7 +3086,7 @@ def main():
         named_ = (nr_ >= MIN_PTS) & (sr_ >= 2)
         named_ = ndimage.binary_dilation(named_, structure=np.ones((3, 3)), iterations=max(1, int(round(FLOOR_FILL_FT / (CELL * FT))))) if named_.any() else named_
         lab_, k_ = ndimage.label(out_, structure=np.ones((3, 3)))
-        under_ = np.zeros(k_ + 1, bool); under_[np.unique(lab_[bstat["_walls"] | bstat["_boards"]])] = True; under_[0] = False
+        under_ = np.zeros(k_ + 1, bool); under_[np.unique(lab_[bstat["_walls"] | bstat["_boards"] | (DECK_LET[0] if DECK_LET[0] is not None else False)])] = True; under_[0] = False
         thru_ = np.zeros((H, W), bool)
         if CLOUD_MAP and out_.any():
             lr_ = sight_lines(CLOUD_MAP, i0, j0, W, H, np.where(out_, ch_, 0.0), np.where(bstat["_walls"], p90_all, 0.0))["roof"]
@@ -3473,7 +3493,7 @@ def main():
             szw = np.bincount(lab_w.ravel()); bigw = szw * SQ >= WALK_ONLY_SQFT; bigw[0] = False
             small_kept = small_ok(w_solid & ~bigw[lab_w])
             w_solid = bigw[lab_w] | small_kept
-        w_deck = deck_sq & ~claimed_fp
+        w_deck = deck_sq & ~claimed_fp; let_sq = let_sq & ~claimed_fp      # (let_sq: deck-own, none without it)
         roofed_l = roofed_sq if "roof-by-look" in STUDY else roofed_sq & ndimage.binary_dilation(l_solid | w_solid, structure=np.ones((3, 3)), iterations=max(1, int(round(12 / ft_sq)))) if (l_solid | w_solid).any() else np.zeros_like(roofed_sq)
         # UNDER A ROOF: WHERE THE LIDAR SAW ONE, OR WHERE TWO WALKS AGREE (2026-11-28: with the planes fix the owner's big
         # walk found 13 ceilings, and 1,564 sq ft became "under a roof", strips of solid up to 12 ft out from the house
@@ -3547,7 +3567,7 @@ def main():
             disc_ = (yy_f * yy_f + xx_f * xx_f) <= r_fill * r_fill
             pad_ = np.pad(base_, r_fill)
             closed_ = ndimage.binary_closing(pad_, structure=disc_)[r_fill:-r_fill, r_fill:-r_fill]
-            fill_ = closed_ & ~base_ & ~seen_ground & ~l_deck & ~w_deck & ~plant_ground & ~opened
+            fill_ = closed_ & ~base_ & ~seen_ground & ~l_deck & ~w_deck & ~plant_ground & ~opened & ~let_sq
             # A HOLE IN A BUILDING NOBODY SAW INTO IS BUILDING, the walks' walls beside it or not (2026-12-08: the first
             # run kept a fill only where it touched a wall the walks saw, 199 sq ft, and the lidar's scattered boxes
             # stayed scattered boxes: the owner saw no change). Still never where the ground was seen, a plant stands
@@ -3556,7 +3576,7 @@ def main():
             own_top, top_solid = top_solid, fill_top(base_, top_solid, fill_, r_fill)
             if small_.any():                   # (small-by-look; the comment at base_)
                 top_solid = np.where(small_, np.maximum(top_solid, own_top), top_solid)
-                lone_ = ndimage.binary_closing(np.pad(small_, r_fill), structure=disc_)[r_fill:-r_fill, r_fill:-r_fill] & ~small_ & ~fill_ & ~seen_ground & ~l_deck & ~w_deck & ~plant_ground & ~opened & ~roofed_sq      # (nor under a roof seen from under: a gazebo on its posts is open)
+                lone_ = ndimage.binary_closing(np.pad(small_, r_fill), structure=disc_)[r_fill:-r_fill, r_fill:-r_fill] & ~small_ & ~fill_ & ~seen_ground & ~l_deck & ~w_deck & ~plant_ground & ~opened & ~let_sq & ~roofed_sq      # (nor under a roof seen from under: a gazebo on its posts is open)
                 lone_ = lone_ & ~ndimage.binary_dilation(base_, structure=disc_) if base_.any() else lone_
                 top_solid = fill_top(small_, top_solid, lone_, r_fill)
                 print(f"     Of the squares small-by-look adds ({int(small_.sum() * SQ):,} sq ft) {int((small_ & fill_).sum() * SQ):,} stand in the never-seen inside of a building, which keeps its height; {int(lone_.sum() * SQ):,} sq ft filled between small pieces with nothing else within {WALLS_FILL_FT} ft.")
@@ -3594,7 +3614,7 @@ def main():
                 k_ = (w_["kind"] == 8) & (w_["q"] >= 1) & (w_["used"] != 4) & (w_["h"] > 0.5) & (a_ >= 0) & (b_ >= 0) & (a_ < H) & (b_ < W); k_ = np.flatnonzero(k_)
                 k_ = k_[face_[a_[k_], b_[k_]]]; cams_.append((a_[k_], b_[k_], cr_[k_], cc_[k_]))
             if face_.any():
-                seen_ |= walked | (ground_all >= MIN_PTS) | plant_ground | l_deck | w_deck | flat_w | roofed_sq | opened
+                seen_ |= walked | (ground_all >= MIN_PTS) | plant_ground | l_deck | w_deck | flat_w | roofed_sq | opened | let_sq
                 if os.environ.get("INSIDE_DUMP"):          # (the bench: what this step was given, a layer at a time, for inside_why.py to say why a house stays open; nothing is changed by it)
                     part_ = {k_: IW.looked(CLOUD_MAP, i0, j0, W, H, ask_, up_, lambda *x_, g_=g_, **y_: sight_lines(*x_, **dict(y_, **g_)), CELL)[0] if high_.any() else np.zeros((H, W), bool)
                              for k_, g_ in (("to_ground", dict(sky_reach=0.0, things=0.0)), ("to_sky", dict(reach=0.0, things=0.0)), ("to_things", dict(reach=IW.THING_M, sky_reach=0.0)))}
@@ -3654,7 +3674,8 @@ def main():
     # says there are none there (cloud_study.ground_through; DECK_SEEN lines from 2 pictures or more). Boards lying
     # flat by their SHAPE in the square are believed over it (a line through a railing's foot, a walk set a foot off).
     # It needs the 3D cells' cameras, so it speaks only when the together file is being made (--cloud).
-    if CLOUD_MAP and deck_sq.any() and "deck-thru-asis" not in STUDY and any("ce" in w_ for w_ in CLOUD_MAP):
+    let_sq = let_sq & ~solid_sq & ~deck_sq      # (deck-own: what would be open in the map without it)
+    if CLOUD_MAP and (deck_sq | let_sq).any() and "deck-thru-asis" not in STUDY and any("ce" in w_ for w_ in CLOUD_MAP):
         import cloud_study as CS
         gl_, gp_ = CS.ground_through(CLOUD_MAP, i0, j0, W, H, CELL)
         lv_ = np.clip(np.round((top_deck - 0.3) / 0.15), 0, gl_.shape[0] - 1).astype(int)
@@ -3666,7 +3687,7 @@ def main():
         # at ground height, and lines to them cross the lidar's deck height over the deck). There the walk's ground
         # stands a deck's height over the yard beside it; a patio's does not (cloud_study.ground_step). A square whose
         # ground stands half the deck's top or more (and 8 in or more) over the yard within 10 ft is kept as boards.
-        st_ = CS.ground_step(CLOUD_MAP, i0, j0, W, H, CELL, deck_sq | solid_sq)
+        st_ = CS.ground_step(CLOUD_MAP, i0, j0, W, H, CELL, deck_sq | solid_sq | let_sq)
         raised_ = np.isfinite(st_) & (st_ >= np.maximum(0.2, 0.5 * top_deck))
         boards_ = boards_ | raised_
         cut_ = deck_sq & thr_ & ~boards_
@@ -3680,7 +3701,8 @@ def main():
                           f"in the middle {(np.median(st_[kn_]) * 39.37 if kn_.any() else 0):+.0f} in (10th-90th {(np.percentile(st_[kn_], 10) * 39.37 if kn_.any() else 0):+.0f} to {(np.percentile(st_[kn_], 90) * 39.37 if kn_.any() else 0):+.0f}), the decks' tops there in the middle {(np.median(top_deck[kn_]) * 39.37 if kn_.any() else 0):.0f} in; "
                           f"taken off {int(cut_.sum() * SQ):,} (one line or more, not enough to take off, on {int((deck_sq & ~thr_ & (gl_[lv_, yy_, xx_] >= 1)).sum() * SQ):,} more); open structure then {int((deck_sq & ~cut_).sum() * SQ):,} sq ft. "
                           f"THE SOLID SQUARES, the same test counted and not applied: {int(sol_.sum() * SQ):,} of {int(solid_sq.sum() * SQ):,} sq ft.")
-        deck_sq = deck_sq & ~cut_
+        deck_sq = deck_sq & ~cut_; let_sq = let_sq & ~(thr_ & ~boards_); bstat["_cut"] = cut_
+    bstat["_let"] = let_sq
     # A HOT TUB IS SOLID (2026-12-01, the owner: "the hot tub is marked as deck. It should be solid or build"): squares
     # where the cells the yard labeller names a hot tub (HOT_LABEL) are 3 or more, half or more of the built cells off
     # the ground there, from two sources; closed over, in pieces of 9 sq ft or more. Solid, and no deck's.
@@ -3722,7 +3744,7 @@ def main():
             # a second piece of 23 sq ft that nine walks do not; the real one stood on 88-93% deck by shape): a piece is
             # kept where half or more of its squares already hold something built by shape (a deck, solid, a roof).
             # Study word hot-anywhere keeps every piece, as before.
-            bs_ = np.r_[0.0, ndimage.mean((deck_sq | solid_sq | roof_sq).astype(np.float64), gl_h, index=np.arange(1, gn_h + 1))] if gn_h else np.zeros(1)
+            bs_ = np.r_[0.0, ndimage.mean((deck_sq | solid_sq | roof_sq | let_sq).astype(np.float64), gl_h, index=np.arange(1, gn_h + 1))] if gn_h else np.zeros(1)
             nob_ = okp_ & (bs_ < 0.5)
             hot_said.append(f"the by-name labeller: {int((yi_ == hi_).sum()):,} cells named so; pieces it starts {int(strong_.sum() * SQ):,} sq ft, grown to (sq ft each; of it built by shape already) "
                             + (", ".join(f"{int(v_ * SQ)} ({100 * b_:.0f}%)" for v_, b_ in zip(gs_h[1:], bs_[1:])) or "none")
@@ -3755,9 +3777,9 @@ def main():
         fb_ = bok & (BK == 8)
         nlo_, _f10, _f50, f90_, _fns = sq_stats(fb_ & (BH > 0.3) & (BH <= 2.5))
         tall_ = ndimage.binary_dilation(bgrid(fb_ & (BH > 2.6)) >= MIN_PTS, structure=np.ones((3, 3)))
-        built_sq_ = solid_sq | deck_sq | roof_sq
+        built_sq_ = solid_sq | deck_sq | roof_sq | let_sq
         if "fence-anywhere" in STUDY:           # (row 21) off what the walks themselves saw built, whatever the lidar has beside it
-            built_sq_ = built_sq_ & (own_solid_sq | bstat["_boards"] | roofed_sq) & ~small_kept     # (a small piece kept by small-by-look may be the fence itself)
+            built_sq_ = built_sq_ & (own_solid_sq | bstat["_boards"] | let_sq | roofed_sq) & ~small_kept     # (a small piece kept by small-by-look may be the fence itself)
         off_ = ~ndimage.binary_dilation(built_sq_, structure=np.ones((3, 3)), iterations=two_) if built_sq_.any() else np.ones((H, W), bool)
         yf_ = np.zeros((H, W), np.int64); ya_ = np.zeros((H, W), np.int64)
         if YARD_MAP:
