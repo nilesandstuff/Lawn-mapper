@@ -26,6 +26,7 @@ FT, IN = .3048, .0254
 RIM, SMALL, LONG, PARTS, FLOORS = 2, 6, 20, 3, 1.5     # ft an edge may part by; sq ft not worth asking; ft a place may be long; parts of one place in a batch; ft two floors of one place may part by
 LAYER, REACH, OFF_GROUND, PICTURES = 4 * IN, 20 * FT, 4 * FT, 2   # the surface: layers so thick; depth from no farther; so far from the ground at most; so many photos on it
 NEAR = dict(ft=(5, 20), down=15, inside=.8, inside_long=.5, wide=.08, told=.4, on=.6, before=.25)       # a photo good enough to tell by
+FAIR = dict(ft=(5, 32), down=8, inside=.45, inside_long=.3, wide=.05, told=.25, on=.6, before=.25)       # one asked by only where no photo is that good: the owner can still say "can't tell" (2026-12-31: 12 of 16 places, nearly all the deck of the first lot, were kept from the owner by the first alone)
 BACK = dict(ft=(15, 35), down=4, inside=.5, wide=.03, before=.25)                                      # one from farther back
 TOL, TOL_R, MOVE, TURN, THIN = 8 * IN, .08, 1 * FT, 30., .55       # depth within so much of the surface; how far a photo's own depth may move it; degrees a second; a file so much smaller than its neighbours' is blurred
 KIND = {1: "lawn", 9: "lawn", 2: "paving", 10: "paving", 3: "bare ground", 4: "a wall or something solid", 5: "deck", 6: "a pool", 7: "a roof"}
@@ -160,9 +161,9 @@ def loops(p, sq, z, move):
     return out
 
 
-def look(p, sq, z, back=False):
+def look(p, sq, z, back=False, fair=False):
     """One photo's look at a place -> (how good, 0-1; feet off; how far its own depth moves the outline, m) or the place in NOT of why it is no good. back: the photo from farther back"""
-    B = BACK if back else NEAR; X = np.c_[(sq + .5) * FT, z]; m = X.mean(0) - p["C"]; r = np.linalg.norm(m) / FT
+    B = BACK if back else FAIR if fair else NEAR; X = np.c_[(sq + .5) * FT, z]; m = X.mean(0) - p["C"]; r = np.linalg.norm(m) / FT
     if not B["ft"][0] <= r <= B["ft"][1] or m @ p["R"][:, 2] < 0:
         return 0
     down = math.asin(-m[2] / np.linalg.norm(m)); u, a = on_photo(p, X); inn = (a > .3) & (u > 0).all(1) & (u < 1).all(1)
@@ -195,6 +196,8 @@ def photos_of(G, sq, z):
     """The three photos to show a place on -> [(photo, look)], or why there is none"""
     from collections import Counter
     c = np.r_[(sq.mean(0) + .5) * FT, z.mean()]; P = np.array([p["C"] for p in G]); d = np.linalg.norm(P - c, axis=1) / FT; L = [(G[i], look(G[i], sq, z)) for i in np.flatnonzero(d < NEAR["ft"][1])]; good = [(p, v) for p, v in L if isinstance(v, tuple)]
+    if not good:
+        L = [(G[i], look(G[i], sq, z, fair=True)) for i in np.flatnonzero(d < FAIR["ft"][1])]; good = [(p, v) for p, v in L if isinstance(v, tuple)]
     if not good:
         n = Counter(v for _, v in L if v); return [], NOT[n.most_common(1)[0][0] if n else 0]
     one = max(good, key=lambda q: q[1][0]); a = one[0]["C"] - c; out = [one]
@@ -245,9 +248,9 @@ def ask(M, G, ground, run, most, answers=None, say=say):
     for n, parts in enumerate(P):
         for k in parts:
             t = np.isfinite(z[k])
-            if t.mean() < .6:
+            if t.mean() < .3 or t.sum() < 4:
                 none(k, "the walks' depth does not say how high it lies"); continue
-            h = np.where(t, z[k], np.nanmedian(z[k])); s, no = photos_of(G, at[k], h)
+            h = z[k].copy(); h[~t] = [plane_at(at[k][t] - q, z[k][t]) for q in at[k][~t]] if t.sum() >= 12 and t.mean() < .95 else np.nanmedian(z[k]); h = np.clip(h, np.nanmin(z[k]) - .5 * FT, np.nanmax(z[k]) + .5 * FT); s, no = photos_of(G, at[k], h)
             if not s:
                 none(k, no); continue
             good.append((len(k) * (1 if D[k].mean() > .5 else .25) * (.3 + .7 * s[0][1][0]), n, k, h, s))
@@ -340,7 +343,7 @@ def selftest(which="", say=say):
             q = A[0]["photos"][0]; p = next(p for p in G if p["walk"] == q["walk"] and p["name"] == q["key"]); w = np.percentile(off_border(p, loops(p, np.array(A[0]["sq"]), np.full(len(A[0]["sq"]), 12 * FT), 0.), P, top, slope), 50); assert w > 12, ("the outline at the map's height should be far off", w); res.append(f"(at the ground's height instead {w:.0f})")
     # a hedge before it on three sides: only the photos from the open side are shown, and none when nobody walked there
     Y, top = made_yard(post=True); g = lambda q: np.full(len(q), 12 * FT); G = made_walk(Y, 5); A, _ = ask(one, G, g, "t", 9, say=quiet); near = [q for a in A for q in a["photos"] if not q["far"]]; assert near and all(q["cam"][0] < 1 * FT for q in near), [q["cam"][:2] for q in near]  # noqa: E731
-    A, u = ask(one, [p for p in G if p["C"][0] > 2 * FT], g, "t", 9, say=quiet); assert not A and len(u) == 1 and u[0]["why"], (len(A), u)
+    A, u = ask(one, [p for p in G if p["C"][0] > 13.2 * FT], g, "t", 9, say=quiet); assert not A and len(u) == 1 and u[0]["why"], (len(A), u)
     # a deck a foot or two wider in one map is no question; one that only one map has is, apart from the one both have, and first
     Y, _ = made_yard(); G = made_walk(Y, 6) + made_walk(Y, 7); L = []; A, _ = ask(wide, G, g, "t", 9, say=L.append); assert len(A) == 1 and not A[0]["part"] and len(A[0]["sq"]) == 80 and any("0 sq ft of deck gone and 24 new; of these 0 and 24 are only the edge" in s for s in L), (len(A), L)
     A, u = ask(extra, G + made_walk(Y, 8, mid=(22, 4)), g, "t", 9, say=quiet); assert A and any(a["part"] and "The one on trial has a deck here" in a["after"] and "Today's map has lawn here" in a["after"] for a in A), ([(a["part"], len(a["sq"]), a["after"]) for a in A], u)

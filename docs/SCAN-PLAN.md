@@ -11200,7 +11200,11 @@ laying they were asked on; those of another are left out and counted. "The same"
 NO ANSWER THAT IS NOT ONE: the nine buttons wait until a photo of the place was on the screen, and the switch's until both maps were seen at that
 place; a place whose photo does not come is skipped, and asked again. A note is kept letter by letter. A question's name holds its squares, so a batch
 made twice under one name does not take an old answer for a new place. Where the first map is not the live one (under 98 in 100 of its dots) the page says so.
-Not asked: a floor over about 3 ft up that nobody walked on (from the ground it is seen too flat).
+Not asked: a floor over about 3 ft up that nobody walked on (from the ground it is seen too flat). THE FIRST BATCHES (as1 53034906746, as2; 2026-12-31): on the
+second lot 12 places, 4 asked, 8 (255 sq ft) kept back as not seen well enough; on the first 4 places and none asked. That was too strict for a page with a "can't tell"
+button: where no photo is good, one seen from farther, flatter or in part is now shown (FAIR in eyes_ask.py), and a floor whose height the walks' depth tells on a third
+of it is asked too. AND THE FIRST LOT'S "55 sq ft lost and 55 new" (6.108's M8) IS NO DECK LOST: 54 and 48 of them are the edge of a deck both maps have, 2 ft wide at
+most. On the second lot 57 of 180 lost and 109 of 133 new are the same. A count of deck lost or won is to leave such edges out from now on.
 
 CHECKED ON MADE-UP YARDS ONLY. The outline against the true border, photos placed 2.5 in wrong each way, 10 to 18 ft off: 2 to 5 in at the middle, 4 to 7 at
 80 in 100, on level ground, a 20% slope and boards 2 ft up (drawn at the ground's height instead: 26 in off). Both pages driven in a browser at 360 x
