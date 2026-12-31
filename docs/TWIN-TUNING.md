@@ -4823,3 +4823,66 @@ BESIDE, in no word:
   - Two walks had 45 to 55 in 100 of their photos pitched too far to hold the band (the phone aimed up at crowns and roofs).
   - The first lot is open lawn: 6 finds at the lowest bar where chance gives 2.
 NOT TOLD: what the 14 are. Nobody has looked, and no crop is asked for: (5) asks the owner only after a GO.
+#### (13) WHAT THE 14 FINDS ARE, BY THE TWIN (written 2026-12-30 BEFORE IT IS BUILT; bench task `trunks`, word told=ol2; a print, in no rule of the finder)
+(12)'s BETWEEN stands whatever comes out. The twin JUDGES: it finds, moves and drops nothing. What it did not see is NOT KNOWN, never false. No lidar.
+CORRECTED IN (12): the leeway judged by was the finder's own 9 in, not 21. The shares are right.
+WHAT IS READ, all private: trunkoutline-ol2.json; c1-cloud.npz (the locked view's points, c2 stands on them); c1-trunks.npz; c2-clean.npz (ground); c2-air-locked and -second; tg9a-twin-map.json; walk-<walk>-p3.npz (where the twin has each photo). One of them gone: VOID, and no other file in its place. Walk 1798409126535 and graph ln1 are refused.
+**ONE PLACE A FIND, fixed before a point of the cloud is opened.** Each photo that showed it lays it in the twin by that photo's own placing there, turn and all (tune_tie.moments, within 3 s). Where 5 photos and half of them can, and half of those agree to 8 in: their middle. Else as found, by tg9a. How many went which way is told. Its MOVED PLACES: 5 and 8 ft off, eight ways each, less those within 2 ft of another find; asked alike.
+**THE TELLER.** Slices of 10 in over the twin's ground: five low (1.5 to 5.7 ft), five high (5.7 to 9.8). Points marked ground or wall are left out. Asked of all layers together and of each alone; the best counts.
+A COLUMN within 12 in: 5 to 19 in thick, lean to 14 degrees. A slice holds when a third of the half round is drawn within 2 in of the ring, no more than half as many points lie inside it, at most 0.6 as many in the 2 to 10 in outside it, and 5 of 8 sides are open. Low: 3 slices of 5.
+| in this order | the word |
+|---|---|
+| a column, and a wall mark (2 ft of it) within 3 ft | BY A WALL: told apart, in no share |
+| a column, and 2 high slices on the same line | TRUNK (or pole): yes |
+| a column, the 2 ft over its top seen empty | LOW (post, shrub): no |
+| a column, else | its top NOT SEEN: not told |
+| a wall mark, 2 ft of it, within 12 in | WALL: no |
+| 40 points over 3 low slices, and no column even in 2 | MASS: no |
+| nine tenths of the disc: no 8 in square column could hide a stem (3 low slices of 5 empty by Air.empty) | EMPTY: no |
+| all else; or rubbed out by the owner within 12 in, in 2 slices | NOT SEEN: not told |
+**IT IS TRIED BEFORE THE FINDS ARE READ, in the same run; one miss and it ends, VOID, no find read:**
+  - made-up: whole stems TRUNK 85%; shrubs as lumpy shells, dense twigs, 6 ft posts, house corners TRUNK 10% at most;
+  - c1's own seeds up to 19 in thick that go from under 2 ft to over 8 (8 or more, else only told): TRUNK 60%;
+  - 200 places by lot within 20 ft of the walks' photos: TRUNK 15% at most; 100 places at the ends of the twin's walls: 10% at most;
+  - EMPTY by the air alone at over 1 in 20 of the places where the points have a column: EMPTY is struck for the run (it is proved only on things over 12 in thick; the finds are 6 / 11 / 20).
+**THE WORDS** (told = TRUNK, LOW, WALL, MASS, EMPTY):
+| | WORTH IT | CLOSE IT |
+|---|---|---|
+| told | 8 finds | 8, and 6 without the masses |
+| TRUNK | 6 finds, and 60% of the told | 40% at most, masses left out |
+| over ALL finds, seen or not, beside ALL moved places | 2.5 times | no more than 20 points over |
+Under 8 told: NOT TOLD. Else BETWEEN. If half of the told or more are LOW: "POSTS OR SHRUBS" is added. Each share is printed with its 95% bars (6 of 8 is 41 to 93%) and with the lot's own rate.
+Chances (drawn), worth / close / not told: all on a trunk and the twin sees half, 70 / 0 / 18; 8 in 10 so, 47 / 1 / 23; half so, 12 / 8 / 31; 2 in 10 so, 1 / 26 / 39; the twin sees little, 15 / 0 / 74 at best. The guess: NOT TOLD or BETWEEN, 6 in 10.
+BESIDE, in no word: reach within 8 and 24 in; the finds as found; thickness, twin's against find's; fold 3's finds counted (6.42 spent it); ol2's `held` of each asking; how many moved places that a walk SHOWED stand on a TRUNK. REACH: the teller over the ground within 20 ft of the photos, steps of 6 in: of the TRUNKS, how many 8 photos of a walk held, crossing, and how many have a find within 12 in, by thickness (under 8, 8 to 14, over).
+WHAT FOOLS IT: an evergreen column 9 ft high (100%), a tall shrub of many stems (54%), a flat scrap of wall as wide as a trunk (100%). "TRUNK" is never "tree": that is the eye's.
+BUILD: scan/tools/trunk_twin.py, its self-test inside; words `trunks told=ol2 graph=g9a clean=c2 seeds=c1 tie=tg9a placed=p3`. Kept private as trunktold-<run>.json. The log: counts, shares, inches. No file of trunk_find.CODE is touched (their print would change, and ol1 and ol2 be VOID beside a later run). Free, minutes. No number above moves after the first real run.
+
+#### (14) THE ONE CURE AFTER BETWEEN (written 2026-12-30, before the walk it is for exists)
+THE NUMBER: a place is asked of the new walk where 16 or more of its photos hold it (was 8), crossing as before. All else as frozen: leeway 9 in, SHOWN 6, PASSED OVER -4, moved 5 ft, net, outline, finder, bars.
+NOT 24 IN: made-up, it shows more and lets the moved places in as fast (on whole walks GO of 8 places 72% at 9 in, 40% at 24). (12)'s 82 against 26% is likely luck.
+SAID AGAINST IT: ol2 missed by its MOVED places (19%; made-up 4 to 9 at 8 to 30 photos, 19 on whole walks), and more looks raise those too. Fresh made-up woods, 16 photos and more: shown 48, moved 10, GO 53%, STOP 5% (8 and more: 37, 9, 34%, 10%); chance places never GO. If ol2's real 55 / 19 is the truth, a GO is a coin's toss.
+THE WALK: a new one on the second lot, used for nothing else here. ONLY IF (13) SAYS WORTH IT is it asked of the owner, so: "8 minutes or more among the trees, slowly, round each group from two sides, the phone upright and level, the horizon in the middle. The rest as you like." No place is named. Else a walk that comes anyway may serve.
+IN THIS ORDER:
+1. The five and the new walk laid together on the bench, WITHOUT 1798409126535. VOID if under half of the new walk's photos are laid, or its kept-back photo ties stand over 8 in off in the middle.
+2. The five alone find afresh in that graph; the finds are KEPT before a photo of the new walk is painted. Under 10 counted: NOT TOLD.
+3. The count alone: how many finds 16 of its photos hold, crossing. Under 8: NOT TOLD, no share is printed, and it waits to be put together with the next new walk, one vote a place.
+4. The word, on the new walk alone:
+| | GO | STOP |
+|---|---|---|
+| places | 8 | 8 |
+| shown | 45%, and 3 times the moved | under twice the moved |
+| passed over | no more than the moved | never |
+Else BETWEEN, and that is the end for this net: no second cure.
+BESIDE, in no word: places held by 8 to 16; 15 and 24 in of leeway; places that beat all eight of their own moved ones; (13)'s teller on each find.
+WHAT A GO PROVES: uprights found again by a walk made for it. Not trees, and not a walk as people make them.
+| (13) says | then |
+|---|---|
+| CLOSE IT | this is not run; closed: this net's finds on these photos |
+| WORTH IT | the walk is asked for; a net of our own is DESIGNED only after a GO here, its licence put to the owner first |
+| BETWEEN, NOT TOLD | no walk is asked for; this may still run on one that comes; no net is taught on it alone |
+(13) turns no word of this and drops no find from it.
+THE PROOF IS UNTOUCHED: 1798409126535 and ln1 stay shut to trunks till a GO here, then the eye of (5) (the owner asked first), then a net that may go live. Then once, by (7) 7, with 16 photos for its 8. The new walk is spent here and proves nothing later. A STOP closes the way and leaves the proof walk free for another.
+Chance of a GO from the next walk: 1 in 4 if made as asked, next to none if not (a guess: the old walks gave 0 to 5 places at 8 photos).
+FOR SMALL-GAINS T21: "with 24 in of leeway" becomes "where 16 photos of the walk hold the place".
+WHEN (14) WAS WRITTEN, SAID EXACTLY: the text was settled before anybody here knew of a new walk, but one had just been made (1798666624082, 15 minutes, begun 2026-12-30 21:37 UTC, asked of the owner for the buildings' WALLS, not for trees). Nothing of it had been read when this was pushed. It comes under "a walk that comes anyway may serve"; step 3 (the count alone) says whether it does.
+READ BESIDE (13)'s WORD (the check's own made-up things, no number moved for them): "TRUNK" means an upright that goes on past about 6.5 ft. A post 7 to 8 ft high reads TRUNK (100%), a narrow shrub 7 ft high 63%, an evergreen 12 ft high 14 to 34%.
