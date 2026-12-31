@@ -1,6 +1,103 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index f8258183..42ffcad5 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -48,6 +48,8 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #            outline=yes, another look of its own (trunk_find.py; the frozen rule docs/TWIN-TUNING.md 6.98): uprights by what a taught net outlines in the photos, one lot a run: words graph=<run> clean=<run> tie=<run> taps=<walk>, or lot=first gate=<the other lot's kept run> (with that lot's walks and pack); upto=gate: painted and gate two asked, no finder; kept, private, as trunkoutline-<run>.json
+ #               and paint-<walk>.npz, drawn as blind=yes draws. The net is had by trunk_weights.py, from the private bucket once it was had: RESEARCH ONLY by its makers' terms, BENCH ONLY, handed on to no artifact and no site. outline=both runs=<a>,<b>: the one word of both lots' kept runs (seconds); kept as trunkoutline-both-<run>.json
+ #            told=<a kept run of it>: what its finds are, by the twin (trunk_twin.py; docs/TWIN-TUNING.md 6.98 (13)): no net and no photo; words graph= clean= seeds= tie= placed= beside; kept, private, as trunktold-<run>.json
++#            cure=count graph=<the laying's run> new=<the new walk>: the one cure after BETWEEN (trunk_cure.py; docs/TWIN-TUNING.md 6.98 (14)), steps 1 to 3: the five find afresh, their finds are kept, and the count alone says whether the new walk may be asked; cure=ask, the same words: step 4, the word, refused unless that count says 8 or more.
++#               walks empty; pack: the walk that the pack with all six walks' photos is kept under. Kept, private, as trunkcure-<new>-finds, -count and -word.json
+ #   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks. carry=yes with the same words: WHOLE roof edges (eave_carry.py; the frozen rule 6.85), those lines carried on by where the building's name ends in photos with no distance there, and edges over held walls by names alone; kept as eave-carry-<run>.json, drawn as edgelook-carry.json; an hour or two; carry=yes draw=<run>: only its drawing. carry=yes why=<run> with that run's own words: two questions of it (eave_why.py; 6.85 (14)): what the carried feet far from the lidar's edge are, where the edge of the rest of the held wall is lost, and the height between walks; judges nothing; kept as eave-why-<run>.json. carry=yes missed=<run> with that run's own words: the edges it missed (eave_missed.py; the frozen rule 6.88): an edge that one walk shows by the building's name and its own depth bears out, a carried edge stopped at a corner, how far off a carried foot may lie; no word when that run does not come out again; kept as eave-missed-<run>.json, drawn as edgelook-missed.json; carry=yes missed=yes draw=<run>: only its drawing; carry=yes together=<run>+<run>+<run>: the one word of three such runs. carry=yes missed=<run> show=<1 to 40> with that run's own words: the photos of the feet still missed, drawn to be looked at (eave_show.py), kept as eave-show-<run>.tar, private, and nothing else; carry=yes locked=<run>+<run>+<run>: three of those, 40 photos at most, in one file locked with scan/tools/look-cert.pem, handed on as the artifact `batch` for a day (the owner's yes to one batch, 2026-12-28)
+ #               (carry=yes with replays=<replay>:<capture>[+..] with=<the six walks' kept run> placed=<the run that put the replays on the map> and that run's own words: what two more walks add (eave_replays.py, docs/TWIN-TUNING.md 6.92 (5)); wrong=<none | 11+14>: which of the eye's stretches 11, 12, 14 and 15 are WRONG WALL; kept as eave-replays-<run>.json, nothing drawn)
+ #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
+@@ -358,9 +360,9 @@ jobs:
+           path: match-weights
+           key: match-weights-${{ hashFiles('scan/tools/match_trial.py') }}
+           restore-keys: match-weights-
+-      # (trunks outline=yes: torch alone of these, for the taught net's painting; its weights are read by hand, trunk_paint.py, and no other package is wanted)
++      # (trunks outline=yes and cure=: torch alone of these, for the taught net's painting; its weights are read by hand, trunk_paint.py, and no other package is wanted)
+       - name: What the matchers run on
+-        if: ${{ inputs.task == 'match' || (inputs.task == 'later' && contains(inputs.words, 'xfeat')) || (inputs.task == 'trunks' && contains(inputs.words, 'outline=yes')) }}
++        if: ${{ inputs.task == 'match' || (inputs.task == 'later' && contains(inputs.words, 'xfeat')) || (inputs.task == 'trunks' && (contains(inputs.words, 'outline=yes') || contains(inputs.words, 'cure='))) }}
+         env:
+           TASK: ${{ inputs.task }}
+         run: |
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index d1aa5ed2..f8d223ff 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -4874,6 +4874,7 @@ IN THIS ORDER:
+ | passed over | no more than the moved | never |
+ Else BETWEEN, and that is the end for this net: no second cure.
+ BESIDE, in no word: places held by 8 to 16; 15 and 24 in of leeway; places that beat all eight of their own moved ones; (13)'s teller on each find.
++BUILT 2026-12-31, no picture and no depth of the walk read: scan/tools/trunk_cure.py, its self-test inside; `lay` with the walks and keepback=2, without start=live; then `trunks cure=count graph=<that run> new=<walk>` (1 to 3) and, only where the kept count says 8 or more, `trunks cure=ask` (4). Its stricter readings stand in its head and code; the teller is left out, by (15).
+ WHAT A GO PROVES: uprights found again by a walk made for it. Not trees, and not a walk as people make them.
+ | (13) says | then |
+ |---|---|
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index 7ce5f6ae..e4a7fb42 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -49,6 +49,10 @@
+ #   tune-measure.sh trunks outline=both runs=<a>,<b>    the one word of 6.98 (5), of both lots' kept runs together (seconds; the two of one code, or VOID). Kept as trunkoutline-both-<run>.json. It never says what a find IS: that is for the eye, and the owner is asked first
+ #   tune-measure.sh trunks told=<a kept run of outline=yes> graph=<its graph> clean=<run> seeds=<the run that kept the cloud and the trunks> tie=<run> placed=<run> [selftest=no]    WHAT THAT RUN'S FINDS ARE, BY THE TWIN (trunk_twin.py; the rule, frozen: docs/TWIN-TUNING.md 6.98 (13); no number of it is a word): does the
+ #                         cloud made of the videos have a trunk at each? The second lot only. A print: it changes no word of that run. No net, no photo, no lidar. Minutes. Kept, private, as trunktold-<run>.json. Its self-test runs first, about a minute
++#   tune-measure.sh trunks cure=count graph=<the laying's run> new=<the new walk> [selftest=no]    THE ONE CURE AFTER BETWEEN, steps 1 to 3 (trunk_cure.py; the rule, frozen: docs/TWIN-TUNING.md 6.98 (14); no number of it is a word): was the laying of the five and the new walk good enough (VOID), the five alone find afresh and their finds are KEPT, then the COUNT
++#                         alone: how many of them 16 of the new walk's photos hold, crossing, by where the photos were taken; of that walk names and no picture leave the pack. Under 8: NOT TOLD, no share. walks stays empty; pack= is the walk the pack with ALL SIX walks' photos is kept under. One count a walk. Kept, private: trunkcure-<new>-finds.json, trunkcure-<new>-count.json. Its self-test runs first, two minutes
++#                         BEFORE IT, the laying: task lay, walks <the five>,<new>, words keepback=2 (3 where a VOID says that too few of the new walk's ties were kept back), and NOT start=live: the live maps are laid with the walk kept for the proof
++#   tune-measure.sh trunks cure=ask graph=<the same> new=<the same> [selftest=no]    step 4: the new walk painted, and the word GO, STOP or BETWEEN on it alone. Refused unless the count kept says 8 places or more, of these very finds. Kept as trunkcure-<new>-word.json and its paint-<walk>.npz. A VOID of either is kept as trunkcure-<new>-void-<run>.json and holds up nothing
+ #   tune-measure.sh undersides made=<map> graph=<run> [clean=<run> tie=<run>] [lot=first] [stands=<walk>] [selftest=no]    A ROOF'S EDGE FROM THE PHONE'S OWN DEPTH, SEEN FROM BELOW: where an eave's underside, gutter or fascia ends in the depth picture, joined over a walk's photos into lines (eave_edges.py; the rule, frozen: docs/TWIN-TUNING.md
+ #                         6.84; no number of it is a word). It looks for edges first and has no gate. A walk's depth is its mend-<walk>.tar (or a new app's own grids); a walk without is VOID and named. The second lot wants clean=; lot=first has the first lot's bars for the place and no twin. stands=: the word is that walk's alone, where the reference put it, and the
+ #                         others only bear it out. Kept as undersides-<run>.json (private: the lines, and by photo what is to be drawn on it). Its self-test runs first, some 3 minutes; selftest=no leaves it out.
+@@ -701,6 +705,44 @@ if [ "$WHAT" = trunks ] && [[ " $* " == *" told="* ]]; then  # (6.98 (13): what
+   [ -f "$F" ] || { echo "NOTHING CAME OF IT: no word"; exit 1; }; [ "$C" = 0 ] || { echo "IT FELL ON THE WAY: no word"; exit 1; }; node scan/tools/tune-r2.mjs put "$F" || exit 1
+   ! grep -q '"word": "VOID"' "$F" || { echo "ALL OF IT IS VOID: nothing is told of the finds, and it is no CLOSE IT"; exit 1; }; exit 0
+ fi
++if [ "$WHAT" = trunks ] && [[ " $* " == *" cure="* ]]; then  # (6.98 (14), the one cure after BETWEEN: trunk_cure.py. count: the laying, the five alone find, their finds KEPT, then the count by place alone. ask: the new walk painted, and the word; only where the count kept says 8 or more)
++  CURE=""; GRAPH=""; NEW=""; SELF=yes; for w in "$@"; do case "$w" in cure=count|cure=ask) CURE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; new=*) NEW="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word cure= knows: $w (cure=count or cure=ask, graph=<the laying's run> new=<the new walk>; no number of the rule is one)"; exit 1 ;; esac; done
++  [[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$NEW" =~ ^[0-9]{13}$ && -n "$CURE" ]] || { echo "cure=count or cure=ask, with graph=<the laying's run> new=<the new walk>"; exit 1; }
++  [ "$GRAPH" != ln1 ] || { echo "the graph ln1 holds the walk kept for the one proof (6.98 (7) 7): refused"; exit 1; }; [[ ",$NEW,${ASKED:-},${PACK:-}," != *",1798409126535,"* ]] || { echo "that walk is kept for the one proof: refused"; exit 1; }
++  [[ ",$FIVE," != *",$NEW,"* ]] || { echo "new= is one of the five that find: refused"; exit 1; }; [ -z "${ASKED:-}" ] || [ "$ASKED" = "$FIVE" ] || { echo "the walks of cure= are the five and new=, and no other: leave walks empty"; exit 1; }
++  N="trunkcure-$NEW"; F="$N-finds.json"; K="$N-count.json"; O="$N-word.json"
++  # (is it kept? Only a store that says it is not there is a no: one that does not answer ends the run)
++  kept() { local S; if S="$(node scan/tools/tune-r2.mjs get "$1" "$2" 2>&1)"; then return 0; fi; [[ "$S" == *"not kept yet"* ]] || { echo "the store did not answer for a kept file: nothing is asked, run it again"; exit 1; }; return 1; }
++  if [ "$CURE" = count ]; then      # (one count a new walk: another laying, or another try, after its count was seen would be choosing among counts)
++    if kept got "$K"; then echo "THIS WALK WAS COUNTED BEFORE ($(python3 -I -c 'import json, sys; d = json.load(open(sys.argv[1])); print(d["word"], d.get("places"), "places, graph", d["graph"])' "got/$K")): one count a walk, refused"; exit 1; fi
++    if kept got-paint "paint-$NEW.npz"; then echo "VOID: the new walk was painted before it was counted: refused"; exit 1; fi
++    HAVE=""; if kept . "$F"; then HAVE=yes; echo "THE FIVE'S FINDS FOR THIS WALK ARE KEPT FROM BEFORE: they serve, and nothing finds again."; fi
++  else kept . "$K" && kept . "$F" || { echo "no count is kept of this walk: cure=count first; refused, and nothing is painted"; exit 1; }
++    python3 -I -c 'import json, sys; d = json.load(open(sys.argv[1])); sys.exit(not (d.get("word") == "COUNTED" and d.get("places", 0) >= 8))' "$K" || { echo "the count kept of this walk does not say 8 places or more: refused, and nothing is painted"; exit 1; }
++    if kept got "$O"; then echo "THIS WALK HAS HAD ITS WORD: one word a walk, refused"; exit 1; fi; fi
++  kept got "graph-$GRAPH.tar" || { echo "ALL OF IT IS VOID: the laying $GRAPH kept no graph (it stood down, or was never made)"; exit 1; }; mkdir gx; tar -xf "got/graph-$GRAPH.tar" -C gx
++  timeout 1200 python -I scan/tools/trunk_weights.py trunknet/seg.safetensors 2>&1 | tail -3 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || { echo "VOID: the net's weights could not be had: no photo is read"; exit 1; }
++  if [ -n "$SELF" ]; then timeout 1800 python -I scan/tools/trunk_cure.py --selftest --jobs 4 > self.txt 2>&1 || { tail -8 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; cut -c1-300 self.txt; fi
++  # (cure=count: of the new walk's photos the names alone leave the pack, by its list; not one of them is opened)
++  node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; ls pack/study-pack-* > /dev/null 2>&1 || { echo "the photos' pack could not be fetched"; exit 1; }; mkdir pics; P=(); for W in ${FIVE//,/ }; do P+=("m1-$W/key-*.jpg"); done; [ "$CURE" = count ] || P+=("m1-$NEW/key-*.jpg")
++  cat pack/study-pack-* | tar -xf - -C pics --wildcards "${P[@]}" 2> /dev/null || { echo "the photos' pack does not hold the photos of every walk this asks for: it is to be kept anew (S4, study: keep), and pack= is the first of that run's walks"; exit 1; }
++  if [ "$CURE" = count ]; then mkdir "pics/m1-$NEW"; cat pack/study-pack-* | tar -tvf - | awk -v d="m1-$NEW/" '{ i = index($0, d); if (i && $3 > 1000) { f = substr($0, i + length(d)); if (f ~ /^key-[0-9A-Za-z_-]+\.jpg$/) print f } }' > names.txt; while read -r f; do truncate -s 1200 "pics/m1-$NEW/$f"; done < names.txt; echo "  of the new walk: $(wc -l < names.txt) photos in the pack, by name alone"; [ -s names.txt ] || { echo "ALL OF IT IS VOID: the photos' pack holds none of the new walk: S4 with study: keep first, and pack= the first of that run's walks"; exit 1; }; fi
++  P=(); for W in ${FIVE//,/ }; do P+=("m1-$W/key-*.yk"); done; cat pack/study-pack-* | tar -xf - -C pics --wildcards "${P[@]}" '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1 || true); [ -n "$Y" ] || { echo "ALL OF IT IS VOID: the pack holds no list of the labeller's kinds, by which finds are told apart by name"; exit 1; }
++  mkdir -p first paint; A=(--graph "$GRAPH" --graphdir gx/graph --first first); for W in ${FIVE//,/ } "$NEW"; do
++    rm -rf got-raw; node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null; ls got-raw/raw-"$W".tar.* > /dev/null 2>&1 || { echo "ALL OF IT IS VOID: walk $W is not packed (task pack)"; exit 1; }; cat got-raw/raw-"$W".tar.* | tar -xf -; rm -rf got-raw; rm -f "raw-$W"/key-*.jpg; [ ! -f "raw-$W/onref.json" ] || mv "raw-$W/onref.json" "first/$W.json"      # (where it stood before the laying: trunk_cure.py left_alone)
++    if [ "$W" = "$NEW" ]; then A+=(--new "raw-$W" "pics/m1-$W"); [ "$CURE" = count ] || kept paint "paint-$W.npz" || true; else A+=(--walk "raw-$W" "pics/m1-$W"); [ -f "pics/m1-$W/yard-kinds.json" ] || cp "$Y" "pics/m1-$W/"; kept paint "paint-$W.npz" || echo "  walk $W: no paint kept, so its photos are painted now"; fi; done
++  bash scan/tools/tune-graph-in.sh "$GRAPH" . || { echo "ALL OF IT IS VOID: the graph $GRAPH could not be laid in"; exit 1; }; for W in ${FIVE//,/ } "$NEW"; do [ -f "raw-$W/onref.json" ] || { echo "ALL OF IT IS VOID: the graph $GRAPH does not place walk $W"; exit 1; }; done
++  # (what came of a step: the tool's own end, its file, and its word. A VOID is kept under this run's name beside, and holds up nothing: the step may be run again)
++  came() { [ "$2" = 0 ] && [ -f "$1" ] || { echo "IT DID NOT COME TO ITS END: no word, and nothing of it is kept"; exit 1; }; ! grep -q '"word": "VOID"' "$1" || { cp "$1" "$N-void-$RUN.json"; node scan/tools/tune-r2.mjs put "$N-void-$RUN.json"; echo "ALL OF IT IS VOID: nothing is told, and it is no STOP"; exit 1; }; node scan/tools/tune-r2.mjs put "$1" || exit 1; rm -rf got-back; node scan/tools/tune-r2.mjs get got-back "$1" > /dev/null && cmp -s "$1" "got-back/$1" || { echo "$1 did not come back from the store as it was put: the next step is not begun"; exit 1; }; }
++  painted() { local W; for W in "$@"; do [ ! -f "paint/paint-$W.npz" ] || node scan/tools/tune-r2.mjs put "paint/paint-$W.npz" > /dev/null || echo "  walk $W: its paint was NOT kept, the next run paints it again"; done; }
++  echo "=============================================================="
++  if [ "$CURE" = count ]; then
++    if [ -z "$HAVE" ]; then C=0; timeout 7200 python -I -u scan/tools/trunk_cure.py finds "$F" "${A[@]}" --paint paint --weights trunknet/seg.safetensors --jobs 4 2>&1 | cut -c1-890 | tee said.txt; C="${PIPESTATUS[0]}"; ! grep -q '([1-9][0-9]* of them now)' said.txt || painted ${FIVE//,/ }; came "$F" "$C"; echo "THE FINDS ARE KEPT, and no photo of the new walk was opened."; fi
++    ! grep -q '"word": "NOT TOLD"' "$F" || { echo "NOT TOLD: too few finds, and the new walk is not counted"; exit 0; }
++    timeout 1800 python -I -u scan/tools/trunk_cure.py count "$K" "${A[@]}" --finds "$F" --jobs 4 2>&1 | cut -c1-890; came "$K" "${PIPESTATUS[0]}"; exit 0
++  fi
++  timeout 7200 python -I -u scan/tools/trunk_cure.py ask "$O" "${A[@]}" --finds "$F" --count "$K" --paint paint --weights trunknet/seg.safetensors --jobs 4 2>&1 | cut -c1-890; C="${PIPESTATUS[0]}"; painted "$NEW"; came "$O" "$C"; exit 0
++fi
+ if [ "$WHAT" = trunks ]; then  # does the phone's raw depth hold a tree trunk at all, asked where one is known to stand (trunk_probe.py): a bench step, and no map reads it
+   GRAPH=""; TAP=""; BLIND=""; WHY=""; STRIPES=""; OUTLINE=""; RUNS=""; GATE=""; UPTO=""; LOT=""; SELF=yes; for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; taps=*) TAP="${w#*=}" ;; blind=yes) BLIND=yes ;; blind=no) ;; why=yes) WHY=yes ;; why=no) ;; stripes=yes) STRIPES=yes ;; stripes=no) ;; outline=yes|outline=both) OUTLINE="${w#*=}" ;; outline=no) ;; runs=*) RUNS="${w#*=}" ;; gate=*) GATE="${w#*=}" ;; upto=gate) UPTO=gate ;; lot=first) LOT=first ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word this knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
+   if [ "$OUTLINE" = both ]; then  # (6.98 (5): the one word, of two lots' kept runs; no walk is read)
 diff --git a/scan/tools/trunk_cure.py b/scan/tools/trunk_cure.py
 new file mode 100644
-index 00000000..6b1a91c1
+index 00000000..f0332668
 --- /dev/null
 +++ b/scan/tools/trunk_cure.py
 @@ -0,0 +1,422 @@
@@ -396,7 +493,7 @@ index 00000000..6b1a91c1
 +            x["M"]["ty"] += 75 * FT
 +        for x in (f6, f"{D}/g/graph-16.json"):
 +            json.dump(a, open(x, "w"))
-+        np.savez(f"{D}/g/back.npz", **dict(B, Pa=B["Pa"] - np.r_[np.linalg.solve(z * np.array([[c_, -s_], [s_, c_]]), [0, 75 * FT]), 0])); mark = len(loud); h = print_of(f"{D}/g", ["11", "12", "13", "14", "15", "16"])[0]; c = counted(_words(D, [*R[:5], (R[5][0], f"{D}/bare")], "few.json", finds=twist("f5.json", "finds.json", graph_print=h), jobs=n), say); text = "\n".join(loud[mark:]); hold("not enough held: NOT TOLD, and no share is told", c["word"] == "NOT TOLD" and c["places"] < 8 and "SHOWN" not in text and "%" not in text.split("3. THE COUNT")[1], f"{c.get('places')} places ({time.time() - t0:.0f} s)"); hold("and step 4 is refused there", "refused" in refused(asked, _words(D, R, "x.json", finds=f"{D}/f5.json", count=f"{D}/few.json"), say) and not os.path.exists(f"{D}/x.json"))
++        np.savez(f"{D}/g/back.npz", **dict(B, Pa=B["Pa"] - np.r_[np.linalg.solve(z * np.array([[c_, -s_], [s_, c_]]), [0, 75 * FT]), 0])); mark = len(loud); h = print_of(f"{D}/g", ["11", "12", "13", "14", "15", "16"])[0]; c = counted(_words(D, [*R[:5], (R[5][0], f"{D}/bare")], "few.json", finds=twist("f5.json", "finds.json", graph_print=h), jobs=n), say); text = "\n".join(loud[mark:]); hold("not enough held: NOT TOLD, and no share is told", c["word"] == "NOT TOLD" and c["places"] < 8 and "SHOWN" not in text and "%" not in text.split("3. THE COUNT")[1], f"{c.get('places')} places ({time.time() - t0:.0f} s)"); hold("and step 4 is refused there", "refused" in refused(asked, _words(D, R, "x3.json", finds=f"{D}/f5.json", count=f"{D}/few.json"), say) and not os.path.exists(f"{D}/x3.json"))
 +        # a lot with next to nothing in it
 +        D = f"{top}/c"; os.makedirs(D); q, _ = _yard(D, 7, 5, 40, (40, 0.)); f = finds(_words(D, q, "finds.json", jobs=n), say); hold("under 10 finds: NOT TOLD, and the count is refused", f["word"] == "NOT TOLD" and "refused" in refused(counted, _words(D, q, "count.json"), say), f.get("why")); D = D0
 +        import trunk_find_test as TT
