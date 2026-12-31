@@ -5530,7 +5530,7 @@ HARD (mkt 52947267174, spv): of the 117 sq ft 78 are let go because the walks sa
 So there is hardly a deck there to be lost: a plane that is no floor lies under a plane that is no ceiling. `deck-under` stays off and is closed. It gained nothing, so it has no row in SMALL-GAINS. 6.102 (12)'s "a deck was seen" was WRONG.
 THE FINDING, OF THE LIVE MAP: beside it the same question was asked of TODAY'S OPEN DECKS, those the map shows and hands on as decks. **The twin has a deck or a raised level within a foot of them on 8 of the 114 sq ft it tells, 7%** (371 sq ft in all). How much of that is a true deck told at a wrong height, a patio, a stair or nothing is not in this print. That is asked next, by (8)'s own row: 6.106.
 
-### 6.105 One surface of the walks (2026-12-31: designed, attacked and built, Stage A, everything OFF; no run made yet; scan/tools/one_surface.py, tune_dots.py --surface)
+### 6.105 One surface of the walks (2026-12-31: designed, attacked and built, Stage A, everything OFF; read the same day: NOT PASSED, (10); scan/tools/one_surface.py, tune_dots.py --surface)
 
 #### (1) THE MATTER
 The owner, 2026-12-25, of all the walks' points in 3D: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape". The 3D view keeps one EXISTING dot a 3 in cube and averages nothing: a wall looked at a thousand times keeps the spread of a thousand looks.
@@ -5613,6 +5613,26 @@ COST PER NEW WALK, were it live: about 4 min and under 3 GB of the free runner a
 
 #### (9) SPECULATION, SO IT CAN BE CHECKED AFTER
 Odds that every rule holds: one in four; that choosing alone does: one in four more. T0 fails or is close for walls (too few near looks). T1 holds where it speaks if T0 does; T2 is the likeliest to fail, for the reason in (7). The looks' errors are shared (the depth, the glass), so T3 is where a thin wall is found to be a wrong wall. What no drawing gives is near looks: a walk that passes each wall twice at 6 to 12 ft.
+
+#### (10) WHAT CAME OF IT (msf 52969740725 and ds1 52973638593 read, 2026-12-31; msh not made: nothing went on)
+HARD (second lot, seven walks; inches off the clean twin at 50 / 80 / 95 in 100, each wall and 12 ft tile after its own middle is taken out):
+| rule | walls | ground |
+|---|---|---|
+| T0 reach | 25% of 1,982 sq ft (asked 40): FAILS | 29% of 6,282: FAILS |
+| T1, T2 where it speaks | today 6.9 / 16.0 / 28.8, trial 6.0 / 24.4 / 32.6: FAILS | 3.5 / 6.6 / 10.4 to 2.2 / 5.8 / 10.6, 0.87 at 80 (asked 0.80): FAILS |
+| T3 middles | HOLDS | HOLDS |
+| T4 the placing against the seeds alone | FAILS | HOLDS |
+| T5 cover, T6 thin things | HOLDS, 97.7% of thin things kept | HOLDS |
+| T8 a walk left out | HOLDS, 7 of 7 walks (10.1 to 6.6 at 80) | HOLDS, 7 of 7 (7.8 to 5.6) |
+| the seeds alone (null) | T0, T1, T3 FAIL | T0, T2, T3 FAIL |
+
+So by (5): no page is built. A SMALL-GAINS row (W46). The rules are not moved. This lot's walks and the clean twin are spent for this question; the next new walk is fresh.
+IN NO RULE, and worth keeping:
+- THE PATCHES THEMSELVES are the best shape of this lot any step here has made: ground 1.5 / 3.3 / 6.0 in, walls 2.6 / 7.3 / 20.6 (nearest look under 13 ft). Said with care: a patch stands once where many dots did, and only where the walks looked near and often.
+- WHAT SPOILS THE MIXTURE is the dots left as they are beside them: walls 19.5 / 30.1 / 34.4, ground 6.0 / 9.5 / 13.4. They lie farther from a patch than the merge and the turning down reach. As in (7) of the made-up yards, said there before the run.
+- THE FILE'S HEIGHTS ARE PART OF THE FAULT ON THIS SLOPED LOT: a dot is set on its walk's ground told A METRE AT A TIME. Bold ground dots stand 1.6 / 5.6 / 15.6 in off where the same dots lie with the ground told smoothly, and doing only that, nothing fused and nothing chosen, takes the ground from 3.5 / 6.6 / 10.4 to 2.9 / 5.8 / 9.6 where it speaks. That is as much at 80 as the whole trial gained. It is 6.108.
+- 60% of the raw cells within 26 ft have no facing (their neighbours are not one surface) and were not used.
+SPECULATION: reach is what a walk gives, not code: near looks (under 13 ft) from three spells of ten seconds. A walk along the walls and over the open ground at that distance would raise it.
 
 ### 6.106 Open decks that only an outline of ARCore's made (2026-12-31: designed, attacked and built, everything OFF; runs 1 and 2 read the same day, (11). Study words `deck-why`, a print, and `deck-own`; scan/tools/deck_own.py, deck_own_judge.py)
 
