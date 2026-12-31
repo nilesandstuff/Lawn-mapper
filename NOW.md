@@ -222,3 +222,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - S13 slim copies KEPT (1730, 2077 MB), page tested with a stand-in, owner told to swap and replay; add sizes to SCAN-PLAN 219 with next push. run6101.sh = btvt1mxgp (spt mkc mkf s7c spa sps spb), rules TWIN-TUNING 6.101
 - 08:1x UTC: 6.101 read+pushed (917b511e): neither word live. Next: workflow roof-over-air in wt10 (6.102: structures.json hands eaves/ceilings on as solid to the ground; make a layer for the underside, fuse.js slab), all OFF
 - 09:1x UTC: 6.102 pushed (off); /tmp/claude-0/s/403355641628/scratchpad/run6102.sh runs mkr mkq spr s7e s7f; read R0-R4 per TWIN-TUNING 6.102 (5); then s7g lockbox=only once if an arm passes
+- 09:3x UTC: 6.102 read, off (W45). Running: strays workflow w84hxgt0p (wt9, 6.103); next deck-under-ceiling (wt10, 6.104)
