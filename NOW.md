@@ -208,3 +208,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 03:15 UTC: cc1 VOID (8.2 in kept-back, 8 at most; not rerun). Photos opened in look2/batch, deleted on GitHub, cert off. NEXT: eye.json key n in look2, THEN pcm, row7, drop=shm, delete photos
 - 03:15 UTC: replay-crash release committed; scan deploy + android publish=no dispatched; then publish=yes
 - 03:18 UTC: app 1.38 published (bridge 17). eye.json (look2, key n) CLOSED sha efa4660d4f400b57 BEFORE pcm; photos deleted here. pcm running; then row7.py --eye look2/eye.json --index look2/index.json; then list drm drop=shm
+- 03:22 UTC: su1b, su2b = same as 6.96's own runs to the count (code mend harmless); so on lm1 the extra shaking (13.0->17.7) is the graph/the two new walks. DECISION: stays live (first lot holds), told to owner.
+- FALSE SOLID grew 190 (5 walks) -> 285 sq ft (7): "anything else" 26.7 -> 98.8, filled 31.6 -> 50.4. Workflow false-wall-growth in wt10 (diagnosis print only; section after 6.99). Push only after ccm ended (no change to frozen tools while 6.99's runs go).
