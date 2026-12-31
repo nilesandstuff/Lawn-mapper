@@ -11127,3 +11127,31 @@ ONLY A PHONE CAN PROVE: that Android hands the records and traces over on it, th
 coming back after its process ends, a freeze's trace, and whether the replay runs.
 
 COST PER NEW WALK: nothing on the site unless the app closed (then a few KB and one write); on the phone, a tiny file every 5 s.
+
+## 219. Why the capture's replay closed the app, and a lighter copy it can run (2026-12-31)
+
+THE OWNER, 2026-12-31, after trying app 1.38: "Crashed on the lighter version".
+
+HARD (the app's own reports, task `walks` run 52915253598; the files' own indexes, S13 run 52915751737):
+- IT RAN OUT OF MEMORY, inside ARCore's playback. At 40 s the app held 4,964 MB of native memory (its own page and code 13), 971 MB
+  were free on the phone, and NOT ONE camera frame had been handed over. The abort's words: "Out of memory", in a thread of
+  ARCore's. Two earlier
+  crashes of the same evening (before 1.38, told by Android's own record) have the same ARCore functions, one the same words.
+- The report read is of a replay with everything on. The lighter one's own had not been sent yet when this was read (the app sends it at its next
+  start). The labels and Street View it leaves out are not where the memory went, so it could not have helped.
+- The file is whole and well made: 15 tracks, the same as the one-minute capture that DID replay (202), pieces of all tracks side by side
+  (none more than 1.1 s behind another).
+- What differs from the recordings that have replayed: 5,405 MB (the largest that replayed: 1,390), of which 4,051 MB are the 1920x1080
+  stream (27 Mbit/s) and 1,296 the 640x480 one; and being over 4 GB its places are written in 64 bits, theirs in 32.
+SPECULATION: that ARCore holds what it has read and not yet played (the memory is about the file's size); that no frame came
+because of the 64-bit places, or because reading outran playing. Not told apart. The copy below removes both.
+
+BUILT: scan/tools/recording_slim.py (workflow S13, task slim): the 1920x1080 stream pressed to about 2.5 Mbit/s, each picture kept at its own
+moment; every other track the same bytes (compared after); the pieces in their order; 32-bit places. The one picture stream was not simply taken out: the file's
+other parts name it, and what ARCore does without it is not known. Kept beside the walk as recording-slim.mp4. THE ORIGINAL IS NOT TOUCHED and
+the video solve reads that one. The site hands a replay the lighter copy and says so; a phone holding the big one is offered the
+change (the site's list says `slim`, `whole`). No new app needed.
+WHAT IS LOST: detail in the large pictures. A replay of such a capture handed the app 640x480 pictures (202), and that stream is untouched;
+whether ARCore's labels read the large one is not known.
+COST PER NEW WALK: none; only captures need it (some minutes of a free runner each, once, and 1 to 2 GB kept).
+ONLY A PHONE CAN PROVE that it plays.
