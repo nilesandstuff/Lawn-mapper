@@ -5320,3 +5320,17 @@ COST PER NEW WALK: next to nothing (no picture is read, no model, no card; some 
 
 #### (11) SPECULATION, SO IT CAN BE CHECKED AFTER
 R1 near 40 told, if the guard leaves enough of the 249 sq ft; by the made-up eave it may well leave too little, and then R1 or R2 is NOT TOLD. A ceiling that is not there gives arm 1 one false layer up there for each two or three it empties, so arm 1 passes R2 only if a good part of the ceilings is real; arm 2 passes where the blocks end under the roofs, and does as badly as arm 1 where they reach into the roof's layer. The lawn hardly moves.
+
+#### (12) WHAT CAME OF IT (five runs read, 2026-12-31; run 6 not made, so the lock box is still shut)
+HARD (mkr 52933847158, mkq 52936188659, spr 52936188702, s7e 52936188157, s7f 52936565293):
+| | arm 1 | arm 2 |
+|---|---|---|
+| R0 | holds: 0 new, 0 gone, 285 sq ft | the same map |
+| R1, cells emptied | NOT TOLD: 7 right, 0 false (30 asked) | NOT TOLD: 7, 0 |
+| R2, by share | NOT TOLD: 20 nearer, 4 farther, 2 places (60 and 3 asked) | NOT TOLD: 20 nearer, **0** farther, 2 places |
+| R3, light | holds: nothing on the lawn moves | the same |
+| R4, first lot | NOT TOLD: 31 of 32 squares gone through (40 asked) | |
+So it stays OFF, by the table of (7): too few, and nothing is said of it. What was told is all one way for arm 2, so it is kept (SMALL-GAINS W45). On the second lot the looks went under 54 of the 54 squares with lines enough, 25,652 lines through and 2,199 ended. The false solid with roofs not counted as wall: 1.21 a foot for 1.33.
+WHY SO FEW: of the 371 sq ft of ceilings 166 pass the guard with a height, and 103 of those stand nowhere today for want of a top, so only 63 change anything.
+THE GUARD'S GREATEST PART IS DECKS, WHICH NOBODY HAD COUNTED: **117 of the 371 sq ft have a deck's BOARDS under the ceiling**, seen by the walks. The map drops the deck there (`deck & ~roofed`) and hands on a solid block from the ground to over the ceiling. Whether the ceiling is real or not, that is wrong: a deck was seen. (38 sq ft have walls under them, rightly a block; 18 other things.) That is 6.104.
+(11)'s guess was right in its main part: too little left, NOT TOLD.
