@@ -351,6 +351,9 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #   ground-why    a print: four ways of telling the ground under a walk's own points, held against its near looks and the other walks', and their grids in square-tops.npz; the map is the same (own_ground.py; docs/TWIN-TUNING.md 6.108; way back in TUNE_OLD: groundwhy)
 #   ground-under=sheet  every height of a walk is told over ONE SMOOTH SHEET of that walk's own near ground, in place of one number a 1 m square (the same; way back in TUNE_OLD: groundunder). =own: that number from points with a floor of their own only; =half: today's with its grid shifted, the null.
 #                 The walks' BELIEVED ground (ground-passes.json, public/lib/walk-ground.js) is not made of these heights and does not change
+#                 =at13 (two figures 0 to 7): A DRAW of today's map, its metre grid moved by 1/8 and 3/8 of a metre and nothing else (docs/TWIN-TUNING.md 6.109 A); =at00 is today
+#   own-heights   the 3D file's dots and ARCore's outlines at the heights their own walk measured, its slow difference from the other walks taken off (own_heights.py; docs/TWIN-TUNING.md 6.109 B; way back in TUNE_OLD: ownheights). =one: one number a walk
+#                 alone; =against: that difference put on, the null. It changes heights in mapcloud.bin and nothing else in any file
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
 #   surface       ONE SURFACE OF THE WALKS (one_surface.py; docs/TWIN-TUNING.md 6.105): where three spells or more saw the same ground or wall, their raw depth fused into one patch a 3 in cube, in a file of its own, surface.npz, for tune_dots.py. Bench only; it
 #                 changes no file and needs asked-share
@@ -363,6 +366,10 @@ DECK_WORDS = {"deck-under", "deck-under-cells"}      # the boards under a ceilin
 DECK_OWN_WORDS = {"deck-why", "deck-own"}      # an open deck that only an ARCore floor plane made, asked of the walks' own cells (deck_own.py; docs/TWIN-TUNING.md 6.106): off
 UNDER_WORDS = {w_ for w_ in STUDY if w_ == "ground-why" or w_.startswith("ground-under=")}      # the ground under a walk's own points told another way (own_ground.py; docs/TWIN-TUNING.md 6.108): off
 UNDER_AT = []          # (ground-under) by walk on the map: (its ground, asked at a place of its own frame, and where that frame lies on the map); None a walk read as today
+HEIGHT_WORDS = {w_ for w_ in STUDY if w_.split("=")[0] == "own-heights"}      # the 3D file's dots at the heights their own walk measured (own_heights.py; docs/TWIN-TUNING.md 6.109): off
+if HEIGHT_WORDS:
+    __import__("own_heights").arm_of(HEIGHT_WORDS)      # (a word it does not know stops here)
+PLANE_OWN = []         # (own-heights) by walk on the map: its outlines' corners as high as ARCore had them, m in its own frame
 PLANE_Y = []           # (those words) the walk being read: each of its planes' own level, m in its own frame
 PLANE_LEAN = []        # (deck-why, deck-own) and how far its outline is from lying level, % (told, in no rule)
 DECK_LET = [None]      # (deck-own) the squares it lets go of: no deck, and nothing solid put there in its place
@@ -1312,6 +1319,15 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         bm = U_ >= 2
         deep = (int(bm.sum()), [int(((dd > a) & (dd <= b) & bm).sum()) for a, b in ((1.8288, 3.6576), (3.6576, 1e9))], [int(((dd > 1.8288) & bm & (Q_ == L)).sum()) for L in range(3)])
     cm = lambda a_: np.clip(np.round(a_ * 100), -32767, 32767).astype("<i2")
+    own_ = None                            # (own-heights, 6.109: here and nowhere before, so that no step that keeps or drops a dot reads it)
+    if HEIGHT_WORDS:
+        try:
+            if tr is None or "asked-apply" in STUDY:
+                raise ValueError("no ground was told of the walks" if tr is None else "asked-apply moved the dots already")
+            import own_heights as OWNH
+            new_, laid_, said_ = OWNH.lay(walks, H_, i0, j0, W, H, CELL, OWNH.arm_of(STUDY)); own_ = [[OWNH.planes(laid_, q, pe, pn, PLANE_OWN[q][of_]) for of_, (_, pe, pn, _) in enumerate(ps_)] for q, ps_ in enumerate(Ps)]; H_ = new_; STUDY_SAID.append(said_)
+        except Exception as e_:
+            STUDY_SAID.append(f"     THE DOTS AT THEIR OWN HEIGHTS (built things for the fused model): NOT DONE, the 3D file is as without the word ({type(e_).__name__}: {str(e_)[:160]}).")
     pos = np.stack([cm(E_ - ce), cm(N_ - cn), cm(H_)], 1).ravel()
     # AN EVERGREEN, IN THE FILE ONLY (2026-12-02; the owner's classes: "evergreen. This does need a different class from
     # trees and shrubs"; the map's twelve kinds lump it with tree, and every rule here reads 6): a tree point is 12
@@ -1357,7 +1373,11 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
         used = np.where(far_, 5, used).astype(np.uint8)
     pl = []
     for q, ps_ in enumerate(Ps):
-        for k_, pe, pn, ph in ps_:
+        for of_, (k_, pe, pn, ph) in enumerate(ps_):
+            ow_ = own_[q][of_] if own_ is not None else None
+            if ow_ is not None:                # (own-heights: an outline as its walk's dots)
+                pl.append([q, int(k_), [int(v) for v in np.stack([cm(pe - ce), cm(pn - cn), cm(ow_)], 1).ravel()]])
+                continue
             if lean_ is not None and UNDER_AT[q] is not None:      # (its outline stood over that walk's own ground there)
                 ph = ph + lean_(q, pe, pn, UNDER_AT[q][0](*__import__("own_ground").off_map(UNDER_AT[q][1], pe, pn)))
             pl.append([q, int(k_), [int(v) for v in np.stack([cm(pe - ce), cm(pn - cn), cm(ph + lift(np.asarray(pe), np.asarray(pn)))], 1).ravel()]])
@@ -1368,6 +1388,10 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
            "planes": pl}
     if SHARE_ is not None:
         hdr["asked"] = True          # (v4: a byte a point more, the share of the other looks that agree, 0 to 200; 255 nobody else looked)
+    if own_ is not None:
+        hdr["heights"] = sorted(HEIGHT_WORDS)[0]
+    if (u_ := sorted(w_[13:] for w_ in UNDER_WORDS if w_.startswith("ground-under="))) and u_[0] != "at00":
+        hdr["under"] = u_[0]           # (so that the judge of the dots knows a draw when it is given one, 6.109; at00 is today and says nothing)
     hb = json.dumps(hdr).encode()
     pad = lambda b_: b_ + b"\0" * (-len(b_) % 4)
     body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes()) + pad(over.tobytes()) + pad(seen.tobytes()) + (b"" if SHARE_ is None else pad(np.where(np.isnan(SHARE_), 255, np.round(np.nan_to_num(SHARE_) * 200)).astype(np.uint8).tobytes()))
@@ -2103,10 +2127,10 @@ def load_walk(d):
     cth, sth = np.cos(th) * s_, np.sin(th) * s_
     E = cth * X - sth * (-Z) + T["tx"]
     N = sth * X + cth * (-Z) + T["ty"]
-    UNDER_AT.append(None if under_ is None else (under_[0], (cth, sth, T["tx"], T["ty"])))
+    UNDER_AT.append(None if under_ is None or not __import__("own_ground").leans(STUDY) else (under_[0], (cth, sth, T["tx"], T["ty"])))
     # THE SURFACES ARCORE FOUND (planes.json, bridge 10, 2026-11-27): each plane's outline with its height over the
     # walk's ground under it (the 1 m cells' median, as for the pictures' cells)
-    planes = []; PLANE_Y.clear(); PLANE_LEAN.clear()
+    planes = []; PLANE_Y.clear(); PLANE_LEAN.clear(); PLANE_OWN.append([])
     try:
         pj = json.load(open(os.path.join(d, "planes.json")))
     except Exception:
@@ -2117,7 +2141,7 @@ def load_walk(d):
             if xyz is None or not np.isfinite(xyz).all():
                 continue
             _, nn = cKDTree(gs[brk].astype(np.float64)).query(np.floor(xyz[:, [0, 2]]))
-            planes.append((int(pl[1]), xyz[:, 0], xyz[:, 2], xyz[:, 1] - (gmed[nn] if under_ is None else under_[0](xyz[:, 0], xyz[:, 2])))); PLANE_Y.append(float(np.median(xyz[:, 1])))
+            planes.append((int(pl[1]), xyz[:, 0], xyz[:, 2], xyz[:, 1] - (gmed[nn] if under_ is None else under_[0](xyz[:, 0], xyz[:, 2])))); PLANE_Y.append(float(np.median(xyz[:, 1]))); PLANE_OWN[-1].append(xyz[:, 1])
             PLANE_LEAN.append(100 * float(np.ptp(xyz[:, 1])) / max(0.1, float(np.ptp(xyz[:, [0, 2]], 0).max())))
     # THE GROUND UNDER THE FEET, AS ARCORE HELD IT AT EACH MOMENT (bridge 11, 2026-12-03; feet-NNNN.json beside the walk;
     # cloud_study.feet_said): the phone's measured height over the plane under it, and the depth against that plane on

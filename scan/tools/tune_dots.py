@@ -30,7 +30,7 @@ def read(path):
         a = np.frombuffer(b, kind, count, at[0]); at[0] += a.nbytes + -a.nbytes % 4; return a
     N, g = h["n"], h["grid"]; pos = part(3 * N, "<i2").reshape(-1, 3) / 100.; col = part(4 * N).reshape(-1, 4); used = part(N); part(g["w"] * g["h"]); part(g["w"] * g["h"]); over, seen = part(N), part(N)
     sh = part(N).astype(float) if h.get("asked") else np.full(N, 255.)
-    return dict(P=pos + [*h["middle"], 0.], kind=col[:, 3], used=used, share=np.where(sh > 200, np.nan, sh / 200), over=over, seen=seen, walks=[(str(w.get("id", "")), int(w["n"])) for w in h.get("walks", [])])
+    return dict(P=pos + [*h["middle"], 0.], kind=col[:, 3], used=used, share=np.where(sh > 200, np.nan, sh / 200), over=over, seen=seen, walks=[(str(w.get("id", "")), int(w["n"])) for w in h.get("walks", [])], under=h.get("under", ""), heights=h.get("heights", ""))
 
 
 def middles(k, x):
@@ -47,7 +47,7 @@ def held(T, M, D):
         g = T.ground_at(y); ok = g["ok"]; far = float(np.median(g["err"][ok])) if ok.any() else 0.; y = y - [0, far, 0]
     zero = float(np.median((X[r] - y)[:, 1])) if len(r) else 0.
     g = T.ground_at(y); ok = np.flatnonzero(g["ok"] & (np.abs(g["err"]) < 1.)); t = np.floor(y[ok][:, [0, 2]] / TILE).astype(int); e = g["err"][ok]
-    m, i, n = middles(t[:, 0] * 100003 + t[:, 1], e) if len(ok) else (e, np.zeros(0, int), np.zeros(0, int)); out["ground"] = (r[ok], np.abs(e - m) / IN); at = dict(zero=zero, tile=i, tile_n=n, tile_key=np.unique(t[:, 0] * 100003 + t[:, 1]), tile_mid=np.array([m[j] for j in np.unique(i, return_index=True)[1]]) if len(ok) else e, tile_sq=np.floor(y[ok][:, 0] / SQ).astype(np.int64) * 1000003 + np.floor(y[ok][:, 2] / SQ).astype(np.int64))
+    m, i, n = middles(t[:, 0] * 100003 + t[:, 1], e) if len(ok) else (e, np.zeros(0, int), np.zeros(0, int)); out["ground"] = (r[ok], np.abs(e - m) / IN); at = dict(zero=zero, ground_off=(e - m) / IN, tile=i, tile_n=n, tile_key=np.unique(t[:, 0] * 100003 + t[:, 1]), tile_mid=np.array([m[j] for j in np.unique(i, return_index=True)[1]]) if len(ok) else e, tile_sq=np.floor(y[ok][:, 0] / SQ).astype(np.int64) * 1000003 + np.floor(y[ok][:, 2] / SQ).astype(np.int64))
     F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - [0, zero, 0]; best, who, foot = np.full(len(r), NEAR), np.full(len(r), -1), np.zeros(len(r), np.int64)
     for f in np.flatnonzero(may & (F["mark"] != PHANTOM)):
         k = np.flatnonzero(np.linalg.norm(Y - F["centre"][f], axis=1) < np.hypot(F["half_l"][f], F["half_h"][f]) + NEAR); u, v, d = on_face(F, f, Y[k]); a, b = np.floor(u / SQ).astype(int), np.floor(v / SQ).astype(int)
@@ -302,7 +302,7 @@ def main_hang(a):
             print(f"  {nm}: its dots were never asked of the other looks (made without asked-share): no word."); continue
         hang(nm, D, T, M, A)
     if len(maps) > 1:
-        beside(maps, T, M, stands_of(a[2:4]))
+        beside(maps, T, M, st := stands_of(a[2:4])); __import__("own_heights_judge").thin_both(maps, T, M, st)      # (6.109: the thin things lost AND won, and B5)
 
 
 # ---- ONE SURFACE OF THE WALKS (--surface; docs/TWIN-TUNING.md 6.105 (3): every number here is fixed there, before any run) ----
@@ -437,6 +437,7 @@ def main():
         nm, f = a.split("=", 1); D = read(f); H = held(T, M, D); maps.append((nm, D, H, told(nm, D, H)))
     if len(maps) > 1:
         beside(maps, T, M)
+    __import__("own_heights_judge").by_the_twin(maps, T, M)      # (6.109: the ground a square foot at a time, what is lost AND won, and the words of B where the eight draws stand beside it)
 
 
 def selftest():
@@ -458,7 +459,7 @@ def selftest():
         def other(near, keep=np.ones(2 * n, bool)):
             m = np.r_[np.c_[G[:, 0], e * near, G[:, 2]], W] @ M[:3, :3].T + M[:3, 3] + [0, 0, .7]; E = dict(P=m[keep], used=D["used"][keep], share=D["share"][keep], kind=D["kind"][keep]); h = held(T, M, E); return E, h, told("another", E, h, lambda *_: None)
         log = []; O = beside([("first", D, H, R), ("nearer", *other(.5)), ("bare", *other(.5, np.r_[G[:, 0] < 2, np.ones(n, bool)])), ("same", *other(1.))], T, M, say=log.append); assert [O[q]["M1"] for q in ("nearer", "bare", "same")] == ["HOLDS", "FAILS", "FAILS"] and {v["M2 at 80"] for v in O.values()} == {"HOLDS"} and max(map(len, log)) < 890, (O, log); print(log[0])
-    selftest_hang(); selftest_surface(); print("tune_dots selftest: ok")
+    selftest_hang(); selftest_surface(); __import__("own_heights_judge").selftest(lambda *_: None); print("tune_dots selftest: ok")
 
 
 def _write_dots(path, P, kind, used, share, over, seen, walks):

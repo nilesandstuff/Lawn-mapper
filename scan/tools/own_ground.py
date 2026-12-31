@@ -5,6 +5,7 @@ that walk's own near points alone: no other walk, no lidar, no twin, and the gro
 
   ground-why           a print: the four grounds of every walk and what its near looks and the other walks say of each, and their grids in square-tops.npz (gwhy_*). The map is the same.
   ground-under=sheet   the change. ground-under=own: today's square metre, from points with a floor of their own only. ground-under=half: the null, today's with the grid shifted half a metre both ways.
+  ground-under=at13    A DRAW (6.109): today's rule whole, its metre grid moved by 1/8 and 3/8 of a metre (two figures, 0 to 7). at00 is today's map to the byte. The 3D file's heights are made as today's too, without the lift() that the three words above have.
 Turned back by TUNE_OLD `groundunder` and `groundwhy`, as every study word.
 
   sheet_of(P, thing)   P (n, 3): a walk's near points, x, y up, z, m in its own frame; thing: which of them the phone names a thing -> Sheet: .at(x, z), .grid() (x0, z0, cell, G[z, x])
@@ -13,6 +14,7 @@ Turned back by TUNE_OLD `groundunder` and `groundwhy`, as every study word.
 IT IS NO SECOND WAY OF FIXING OR FUSING A WALK'S GROUND (public/lib/walk-ground.js is that home): it says how high a walk's own cell stands over that same walk's ground, in that walk's frame, and hands no ground on.
 """
 import os
+import re
 import sys
 import time
 
@@ -112,13 +114,13 @@ class Sheet:
 class Metre:
     """Today's: one number a square metre, the middle of what the points in it carry; a square with none, the nearest that has one"""
     def __init__(self, x, z, g, by=0.):
-        q = np.floor(np.stack([x - by, z - by], 1)).astype(np.int64); o = np.lexsort((q[:, 1], q[:, 0])); q, g = q[o], g[o]; s = np.flatnonzero(np.r_[True, (np.diff(q, axis=0) != 0).any(1)]); self.by, self.q, self.v = by, q[s], np.array([np.median(g[a:b]) for a, b in zip(s, np.r_[s[1:], len(g)])]); self.tree = cKDTree(self.q.astype(float))
+        by = np.broadcast_to(np.asarray(by, float), 2); q = np.floor(np.stack([x - by[0], z - by[1]], 1)).astype(np.int64); o = np.lexsort((q[:, 1], q[:, 0])); q, g = q[o], g[o]; s = np.flatnonzero(np.r_[True, (np.diff(q, axis=0) != 0).any(1)]); self.by, self.q, self.v = by, q[s], np.array([np.median(g[a:b]) for a, b in zip(s, np.r_[s[1:], len(g)])]); self.tree = cKDTree(self.q.astype(float))
 
     def at(self, x, z):
         P = np.stack([np.asarray(x, float), np.asarray(z, float)], -1); return self.v[self.tree.query(np.floor(P - self.by))[1]]
 
     def grid(self):
-        lo = self.q.min(0); n = self.q.max(0) - lo + 1; i, j = np.meshgrid(np.arange(n[0]), np.arange(n[1])); return float(lo[0] + self.by), float(lo[1] + self.by), 1., self.v[self.tree.query(np.stack([i, j], -1) + lo)[1]]
+        lo = self.q.min(0); n = self.q.max(0) - lo + 1; i, j = np.meshgrid(np.arange(n[0]), np.arange(n[1])); return float(lo[0] + self.by[0]), float(lo[1] + self.by[1]), 1., self.v[self.tree.query(np.stack([i, j], -1) + lo)[1]]
 
 
 def sheet_of(P, thing=None):
@@ -138,9 +140,19 @@ def sheet_of(P, thing=None):
 def arm_of(study):
     """The arm of `ground-under=`, or None. A word it does not know stops the making: a map made as today under the name of a trial would be read as one"""
     a = next((w.split("=")[1] for w in sorted(study) if w.startswith("ground-under=")), None)
-    if a is not None and a not in UNDER:
-        raise SystemExit(f"Error: ground-under={a} is not known ({', '.join(UNDER)})")
+    if a is not None and a not in UNDER and not re.fullmatch("at[0-7][0-7]", a):
+        raise SystemExit(f"Error: ground-under={a} is not known ({', '.join(UNDER)}, at00 to at77)")
     return a
+
+
+def shift_of(arm):
+    """How far an arm's metre grid is moved, m: (its x, its z)"""
+    return (.5, .5) if arm == "half" else (int(arm[2]) / 8, int(arm[3]) / 8) if arm.startswith("at") else (0., 0.)
+
+
+def leans(study):
+    """Whether the 3D file gets lift() with this word: not a draw, which is today's rule and nothing beside it"""
+    return arm_of(study) in UNDER
 
 
 def grounds(d, recs, lab, fin, which=ARMS):
@@ -156,7 +168,7 @@ def grounds(d, recs, lab, fin, which=ARMS):
         elif a == "own":
             G = Metre(x[own], z[own], g[own]) if own.any() else None
         else:
-            G = Metre(x[fin], z[fin], g[fin], .5 if a == "half" else 0.)
+            G = Metre(x[fin], z[fin], g[fin], shift_of(a))
         if G is not None:
             out[a] = G
     return out, near, own
@@ -274,10 +286,12 @@ def selftest(say=print):
     # the 3D file's lift: nought where a walk has one number a square, else the lean inside it; a walk with no cells there, nought
     one = dict(e=np.array([.1, .2, .9, 1.4]), n=np.full(4, .5), gy=np.array([2., 2., 2., 3.]), used=np.ones(4)); two = dict(e=np.array([.1, .5, .9, .4]), n=np.full(4, .5), gy=np.array([1., 1.1, 1.2, 9.]), used=np.array([1, 1, 1, 2])); off = lift([one, two], 0, 0, 3, 2, 1.); assert (off(0, one["e"], one["n"], one["gy"]) == 0).all() and np.allclose(off(1, two["e"], two["n"], two["gy"]), [-.1, 0, .1, 7.9]) and (off(0, [2.5, -4.], [.5, .5], [7., 7.]) == 0).all()
     T = (.8 * 1.02, .6 * 1.02, 30., -7.); e, n = on_map(T, x, z); assert np.allclose(off_map(T, e, n), (x, z)); assert arm_of({"tops"}) is None and arm_of({"ground-under=own"}) == "own"
-    try:
-        arm_of({"ground-under=sheat"}); raise AssertionError("a word it does not know was taken")
-    except SystemExit:
-        pass
+    for w in ("sheat", "at8", "at18", "at1", "at131"):
+        try:
+            arm_of({f"ground-under={w}"}); raise AssertionError(f"a word it does not know was taken: {w}")
+        except SystemExit:
+            pass
+    assert arm_of({"ground-under=at13"}) == "at13" and shift_of("at13") == (.125, .375) and shift_of("at44") == shift_of("half") and not leans({"ground-under=at44"}) and leans({"ground-under=half"}); D = Metre(x, z, g, shift_of("at13")); assert (D.at(a, b) == Metre(x - .125, z - .375, g).at(a - .125, b - .375)).mean() > .999      # (a draw: the same number a metre on another grid; a place on the very edge of a square may fall either way)
     say(f"own_ground selftest OK ({time.time() - t0:.0f} s)")
 
 

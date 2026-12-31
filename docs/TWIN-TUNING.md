@@ -6082,6 +6082,157 @@ THE NULL TEACHES MORE THAN THE CURE (HARD): moving the metre grid by half a metr
   (a) THE MAP'S OWN CHANCE IS LARGE. A change that moves heights is not told from chance by M2, M3, M4 or M5 at these sizes. A later rule on such a change is to be written against what a shift of the grid does, and more than one shift.
   (b) OPEN DECKS BY A FLOOR PLANE ARE MOSTLY CHANCE: a third of them come and go with the grid. That is another matter than their being false (6.106), and speaks for asking more of them altogether.
   (c) SPECULATION: today's map may be a lucky draw of its grid, for every rule since December was chosen on it. Then ANY redrawing looks worse at first by about 50 false cells. Several shifts of today's grid would tell.
+CORRECTED THE SAME DAY (6.109 (1)): the 691 above and in M3's row is a trial map's score (nm1a), not today's, which holds about 738 false. So the grid moved made about 10 more false and not 57, the sheet's 737 is level with today's, and (c) has no number behind it. M3 fails still, by 42 : 30 and by what it empties: 50 things the twin has, 31 it saw as air.
 THE SOLID THAT WENT, 9,922 to 8,174 sq ft, is mostly no wall lost: the lidar's shapes on the walks' squares went from 7,030 to 5,371 sq ft. The likely reason, NOT MEASURED: the map's box is drawn round the walks' cells, far cells moved, and a lidar building at the box's edge is no longer inside it.
 WHY THE BETTER GROUND DOES NOT REACH THE MAP: not known. Candidates, in the order to be asked: the pool (the 3D file and the map stand on the walks' grounds pooled a square at a time, which was foreseen in (10) 15); the numbers after it, chosen on stepped heights; the wall squares' own feet. It is 6.109.
 
+
+### 6.109 HOW MUCH OF A MAP IS CHANCE, AND THE TRUER HEIGHTS BROUGHT TO THE 3D VIEW'S DOTS (`ground-under=at<x><z>`, `own-heights`; OFF)
+
+2026-12-31: designed, attacked and built; nothing of a lot has been run. Every rule below was written before any run and is not moved after the chance is known. HARD = read in a log, the code or a check made here; GUESS and SPECULATION are said so. "Yard" = made-up yards; the change was thought out on them, so they are not fresh. A RULE NOT LISTED IN (4) OR (8) IS A PRINT AND CARRIES NO WORD.
+
+#### (1) THE MATTER
+- HARD. 6.108: the sheet tells the ground three times nearer the twin's, and the map made on it is no better. One other draw of today's map (`half`, the metre grid moved half a metre) moved as many squares as many past "gains": fused, all but roofs, half 5,058 right and 748 false, the sheet 5,035 and 737.
+- HARD, AND A CORRECTION OF 6.108: TODAY'S OWN COUNT IS ABOUT 5,038 RIGHT AND 738 FALSE, NOT 5,040 AND 691. That pair is the score of nm1a, a TRIAL (`ceil-agree`, 6.101; score s7c), and was carried into 6.108 M3 as today's. Read back from what each map puts and empties beside today's: by the sheet's score 738 false, by half's 738, by nm1a's 737; right 5,033 to 5,043. So half made about 10 more false, not 57, and the sheet none; 6.108's sign that today is a lucky draw falls. What stands: 1,876 fused cells, a third of the open decks and 9% of the thin things (lost alone, wins not counted) moved with the grid.
+- HARD. The map's rules were chosen on today's grid. So today may still be a lucky draw (SPECULATION now, with no number behind it), and "worse than today" may only mean "an ordinary draw".
+- HARD (yards a, b, c). Giving the map PERFECT ground hardly changes solids or decks. What the truer ground does change is the 3D file's dots, and there it is held back because each walk is set on the others by ONE number (surfaces.py terrain_of).
+
+#### (2) TWO QUESTIONS, IN ORDER
+A. Is today's map a lucky draw, and how wide is chance on each number we judge by?
+B. Do the dots stand nearer the twin's ground when each walk's slow difference from the other walks is taken off?
+
+#### (3) A: THE DRAWS
+The metre grid (in each walk's own frame) is moved by a part of a metre, the same for every walk: eight shifts, in eighths of a metre, x and z: 0 (0,0) today; 1 (1,3); 2 (2,6); 3 (3,1); 4 (4,4); 5 (5,7); 6 (6,2); 7 (7,5). They are the steps (k, 3k) of eight, a closed ring: moving all by any one of them gives the same eight back. So if today is no special draw its rank among the eight is any of 1 to 8 alike, exactly, whatever the spread. All else is today's; only the grid moves.
+The word: `ground-under=at13` and so on, two figures 0 to 7. at00 is today's map to the byte.
+
+#### (4) A: THE FORMULA (fixed for this and every later rule)
+m the mean of the eight, s their spread (divide by 7). C = 2.01 x s: one more map against the mean of eight goes past it 1 time in 20 by chance (t 1.895 x root of 1 + 1/8). Drawn 200,000 times: 5.0% false alarms where the spread is bell-shaped, 5.5% with heavy tails, 6.9% where a number jumps between two values. s itself is known only to between 0.66 and 2.04 of itself. With fewer draws 2.01 is wrong: 6 draws 2.18, 4 draws 2.63.
+THE ONE NUMBER FOR "LUCKY": the fused model's false share, all but roofs, false / (right + false), of `score ... now=no` (half 12.88%, the sheet 12.77%, today about 12.8%, read back and not yet scored).
+  LUCKY, a leaning     today is the best of the eight (1 in 8 by chance alone; 1 in 4 if half is the worse, as it seems by a tenth of a point)
+  ORDINARY             today is 2nd to 7th (or level with another)
+  UNLUCKY, a leaning   today is the worst
+VOID if any of the eight is wanting or its making does not say its own shift. A draw is not replaced by another shift. TWO KNOWN ANSWERS ARE ASKED FIRST: today made again (nk0) must score what nm1v does in sgk0 (13), and shift 4 (nk4) 5,058 and 748, as `half` did, for they are the same map files. If either does not, something besides the grid moved, and A is VOID until it is known what. "Proved lucky" cannot be had from eight; it takes twenty, 12 maps and about 3 h 20 min more. Not asked for: nothing we would do changes with it.
+Printed for each draw with m, s, C and today's rank, no word: fused right, false, false share; false solid and true wall at the walls; open deck true and false; solid; lawn light off by 3 or more, June and April; ground and wall dots at 50 / 80 / 95; the middle a square foot; tiles; believed squares; thin things and bold squares. LOST AND WON BOTH WAYS for thin things and bold squares, all 28 pairs: until now `beside` counted only what the FIRST map had, so any second map could only lose.
+
+#### (5) HOW LATER RULES USE IT
+a. A new map is held against m, the mean of the draws, not against today's; today's number is printed beside it.
+b. GAIN: better than m by more than C AND by the rule's own written least gain.
+c. HARM, with a written allowance H, asked in this order: HOLDS if (new - m) + C <= H. FAILS if (new - m) > H, or (new - m) - C > 0. Else NOT TOLD. Where C alone is over H the bench cannot tell that harm: said BEFORE the run, or made in pairs.
+d. A change that keeps the metre grid can be made in PAIRS at shifts 0, 2, 4, 6: d = new less old at the same shift; a gain if mean(d) is past 2.35 x s(d) / 2 (four pairs, 1 in 20). Four maps, not one, and far finer where d is steady. For when C is over the least gain asked. A change that keeps the very same dots and only writes them elsewhere (B below) is such a pair by itself: it is held to today's map of the same run, not to m, C is the least its gain must pass, and its allowances (B3, B4, B5) are asked as they stand, with no C put on them.
+e. A past verdict is NOT reopened by hand. A row of docs/SMALL-GAINS.md put away for a loss under C gets the words "within chance (6.109)" and may be asked again under rules of its own.
+f. THE LIMIT, beside every C: this is the chance of the METRE GRID only. On yards, moving the FOOT squares moved the map about six times as much. So C is a floor: the right null for a change of heights; for a change that moves which foot square a thing falls on it is too small, and beating it proves nothing. A shift of the foot squares is not offered: every layer, the lidar's and the twin's lie on that grid.
+g. The numbers are this lot's, these seven walks' and these words'. Elsewhere: not known.
+NOT TO BE DONE: a map by majority over the shifts. On the yards nine maps only steadied; they came no nearer the truth, and it costs the making that many times over (2 h for eight, of the 330 min that hold the whole hourly update).
+
+#### (6) B: THE CHANGE, `own-heights`
+WHERE. At the writing of the 3D file ONLY (surfaces.py write_cloud, just before `pos = np.stack`), after every step that keeps or drops a dot; and ARCore's outlines in the same file.
+WHAT. A dot is written today at (its height over its metre's floor) + (one pooled floor). The floor taken off is its own walk's metre step, the one put back a pool of steps. Instead:
+  1. its own true height h + gy (what the walk measured; the metre grid cancels out);
+  2. less one number for its walk (the walks set on one another as today, most shared squares first, 30 shared at least);
+  3. less its walk's SLOW difference from the middle of the walks: on 1 ft squares, the middle of its ground dots less the middle over the walks, only where two or more stand (a part of a walk that nothing tied to the others counts as a walk of its own here); smoothed over 4 ft (gaussian), four rounds; a square far off that smooth field weighs little (1 / (1 + (d / 0.15 m)^2)^2);
+  4. all dots by one number, so that the ground's middle height is today's.
+A part of a walk that nothing tied to the others is set by itself, as now. No lidar in it; the twin is not in it; no dot is dropped.
+`own-heights=one`: steps 1, 2, 4 alone, the simpler rival. `own-heights=against`: step 3 put on, not taken off, the null.
+IS IT A SECOND HOME FOR THE GROUND? Read here as no: terrain_of already pools for this view alone, and this stands in its place in the one file; it hands no ground to the shade map, the water map, the fused model or the phone. The core session's reading, and its own to change: then B stops.
+WHAT IT DID ON THE YARDS (the design's trial copy; ground dots off the truth, in, 50 / 80 / 95):
+| | today | own-heights | =one | =against | 6.108's sheet map |
+|---|---|---|---|---|---|
+| yard a | 3.4 / 6.0 / 9.0 | 2.1 / 4.0 / 6.2 | 3.1 / 6.2 / 9.6 | 4.8 / 9.8 / 16.9 | 3.0 / 5.2 / 7.3 |
+| yard b | 3.6 / 6.5 / 9.6 | 2.1 / 4.1 / 6.5 | not run | not run | 3.2 / 5.7 / 8.2 |
+| yard c | 3.7 / 6.8 / 10.1 | 2.1 / 4.1 / 6.5 | 3.3 / 6.5 / 10.4 | 5.2 / 10.6 / 17.3 | 3.2 / 5.7 / 8.3 |
+Step 3 is the whole gain in the dots. Beside a step in the land (within 2 to 3 ft) the middle a square foot at 95 was 0.1 to 0.6 in worse where every walk covers the whole yard, 5 in better where they only overlap in strips.
+The odds as guessed before the run (GUESS): the ground gains past chance 85 in 100; passes B1 as written about 55.
+
+#### (7) THE JUDGE FOR B
+The clean twin, as in tune_dots.py: ground dots off the twin's, the middle of each 12 ft tile taken out. New prints: (i) THE MIDDLE A SQUARE FOOT, each twin square foot with 5 ground dots or more, 50 / 80 / 95; (ii) lost and won both ways; (iii) TILES, how far each tile's own middle lies from the lot's, 50 / 80, the part the first number takes away; (iv) THICK, 10th to 90th of a square foot's dots, in the middle. Both files hold the same dots, so each is also told by 400 drawings of whole tiles, the same tiles for both.
+
+#### (8) B: THE PASS RULES (today = the plain map of the same run; C from (4) for the same number)
+| rule | what holds |
+|---|---|
+| B0 SAME | every file and field but the dots' and outlines' heights in the 3D file is the same to the byte. Else VOID |
+| B1 GROUND | every ground dot at 80 is 0.90 of today's or less (6.108's own number, not softened), the gain over C, 95 in 100 of the 400 drawings on the same side; at 50 and at 95 no farther than today + 0.1 in; and at the most 1 in 100 fewer dots in the twin's reach than today (it is asked only of a dot within a metre of its ground: a map must not come nearer by pushing its worst dots out) |
+| B2 SHAPE | the middle a square foot at 80 is 0.85 of today's or less, over C, 95 in 100 drawings. Asked of 3,000 squares: under that NOT TOLD, the 3,000 is not lowered, and B does not go on |
+| B3 LEVEL | tiles at 80 no farther than today + 0.3 in |
+| B4 WALLS | walls at 80 no farther than today + 0.3 in |
+| B5 THIN | of the twin's thin things with a bold dot within 6 in in either file, lost less won is 3 in 100 of today's or less. Under 300: NOT TOLD |
+| B6 NULL | =against must be FARTHER at 80 than today by more than C, and in 95 of 100 drawings. If not, the judge cannot see this change: B is VOID, not failed |
+| B7 WHY | own-heights must beat =one at 80 by more than C, and in 95 of 100 drawings. If not, the simpler arm is the one judged on, by B1 to B5 as they stand |
+GOES ON = B0 to B6 all HOLD. NOT TOLD in B5 alone: a trial file, not live.
+
+#### (9) FRESH AND SPENT
+Spent: the yards; the seven walks against the open part of the twin. nm1v, nm3h, nm3g and 6.105's "heights alone" (3.5 / 6.6 / 10.4 to 2.9 / 5.8 / 9.6) were read before this was written, and C on the dots is known from one pair to be about 0.01 to 0.1 in. So B1 is held on known ground; the numbers never seen there are B2 and B3. Less spent: the six new draws. Fresh: the lock box, opened ONCE and last, on the frozen file, only if B goes on (there: ground at 80 nearer than today, no size asked); and the next new walk, held alone against the rest. The first lot has no twin: B0, and the walks' ground dots against one another at 80, no farther; step 3 makes that partly true by itself, so it can only show harm.
+
+#### (10) WHAT EACH OUTCOME LEADS TO
+- A ORDINARY or UNLUCKY: a truer way that is level with m is no loss. 6.108's sheet gets its numbers again beside m and C, printed only: its rules were 6.108's.
+- A LUCKY: the same, and the note that a new lot's map should be expected at m. Today's grid is NOT kept because it is lucky.
+- C over 1.2 points of the false share (not likely now: the one pair lies about 0.1 apart, not 0.8; one pair says little): written at the top of this file: no single map can prove a gain under that; pairs, (5) d.
+- B goes on: a trial file of the 3D view and ONE look by the owner beside today's; live by one word in the default, one word back. Then the lock box.
+- B1 fails but gains past C: a row in docs/SMALL-GAINS.md with the two numbers. Not past C: closed, nothing.
+- B's gain does not touch the fused map, and is not to be told as if it did.
+- Next for the fused map, each its own section: pieces under 16 sq ft the walks alone hold; a deck floor told at one height for its whole run; the box round the ground that cuts lidar shapes.
+
+#### (11) WHAT THE BUILDING FOUND (where the design was wrong against the code, and how it was mended)
+1. at44 CANNOT BE `half` TO THE BYTE while at00 is today: 6.108's three words also lift each dot by its own ground's lean (own_ground.lift), today does not. A draw is today's rule with only its grid moved, so it has NO lift. at44 is `half` in every file but the 3D file's heights and what is chosen by them (its thinning reads heights). So nm3h is no clean draw for the dots: shift 4 is made again.
+2. B0 CANNOT BE HELD TO nm1v by the bench: it sets a run's maps beside the FIRST map of that run. So today's map is made again first in the same run, at the same commit (nk0). Eleven maps, not nine.
+3. `shapes why=split` takes one map a run, and tune-measure.sh is not to be changed now: seven short runs, not one.
+4. C is made in the dots run itself: the 3D file of a draw now carries which one it is (`under` in its header, never for at00), so the judge says B's words only where all eight stand there once each, today's first, and never by a map's name.
+5. OPEN DECK BOTH WAYS is had for the seven pairs with today (each making's own last line), not for all 28: the dots have no decks in them.
+6. AN OUTLINE OF ARCORE'S keeps only its height over the metre floor. Its corners' own heights are kept beside it, and only written with the word on, so an outline goes with its walk's dots.
+7. `asked-apply` moves dots before the writing; with it, or where no ground was told, own-heights is NOT DONE, and the log says so and the file is as without the word. If it fails in any other way the same: it never stops a making.
+8. A WIDE PATCH IS BENT. A patch one walk has 18 in wrong is left alone when 6 ft wide (17 in of it stay). 14 ft wide it is drawn to the others, to 6 in, and 25 ft wide to 2; within 3 ft of its rim that walk's dots then stand 3 to 4 in off. It spoils no other walk's dots at any size. The design said such a patch is "left alone" without its size.
+9. (The second reader, before any run.) C has no part in the change itself ((15), second line) and may be 0.01 in, so B6 and B7 by C alone would have held on next to nothing: they are asked by the drawings of tiles too, as B1 is. And a dot over a metre off the twin's ground is not judged at all, so B1 could have gained by dots pushed out of reach: at most 1 in 100. Both only make it harder.
+10. WHO IS ASKED OF A WALL CHANGES WITH THE HEIGHTS, though no dot moves east or north: a wall dot is held to the part of the wall at its own height. On made-up dots strewn at random round one wall (2,500 of them) B4 failed by that alone. So a print beside it, no word: walls at 80 by the dots asked in both.
+11. TODAY'S SCORE WAS ANOTHER MAP'S ((1), the second line). Found by the second reader in s7c.log and sg1.log. So nm1v is scored by itself before the long making: sgk0.
+12. The lines 6.108 prints under a map made with a draw (M0, M4, M5 and their words) are 6.108's. For a draw they are numbers to be read, not verdicts.
+
+#### (12) WHAT IS BUILT, AND HOW IT IS TURNED ON
+- own_ground.py: `ground-under=at<x><z>`. own_heights.py (new): `own-heights`, `own-heights=one`, `own-heights=against`; B0. A word not known stops the making. Way back in TUNE_OLD: groundunder, ownheights.
+- own_heights_judge.py (new): the formula; the prints and B1 to B4, B6, B7, called by tune_dots.py; B5 by `dots hang=yes`; and THE TABLE of (4), read out of the bench's own logs: `python -I scan/tools/own_heights_judge.py table <log> ...`, given the logs of THIS section's runs only (one of 6.108 with a making in it brings a second map with no shift, and all is VOID). A number that is not in the logs is said to be wanting, never filled in; other maps in the logs stand beside m as "within chance" or past it, with no word.
+- own_heights_yard.py (new): the made-up yard. solids_beside.py: B0 as the last line under a map. tune-make.sh: its words, in the notes at the top; no line of it that runs is changed.
+- tune-measure.sh and scan-tune.yml are NOT changed and no word needs them, but for one: THE LOCK BOX of the dots (`lockbox=yes`) must be let through by tune-measure.sh. It waits.
+
+#### (13) THE RUNS (scan-tune.yml, the free runner; second lot). W = `mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops`
+| run | task | words | time |
+|---|---|---|---|
+| dkk0 | dots | `made=nm1v+nm3h+nm3g clean=c2 tie=tlm` | 2 min. If a map has under 3,000 squares, B2 is NOT TOLD, said before the next |
+| sgk0 | score | `clean=c2 tie=tlm placed=p3 made=nm1v+nm3h against=nm1v now=no` | 5 min. Today's own right and false, never scored before; half again must give 5,058 and 748 |
+| mkk1 | make | `graph=lm1`, 11 maps: `nk0:W nk1:W+ground-under=at13 nk2:W+ground-under=at26 nk3:W+ground-under=at31 nk4:W+ground-under=at44 nk5:W+ground-under=at57 nk6:W+ground-under=at62 nk7:W+ground-under=at75 nk8:W+own-heights nk9:W+own-heights=against nka:W+own-heights=one` | 11 x 16.6 = 183 min and the set-up, of 340 |
+| dkk1 | dots | `made=nk0+nk1+nk2+nk3+nk4+nk5+nk6+nk7+nk8+nk9+nka clean=c2 tie=tlm` | 3 min (45 s for the judge on made-up files of the lot's size) |
+| dkk2 | dots | the same and `hang=yes` | 6 min (GUESS) |
+| spk1 to spk7 | shapes | `why=split made=nk1 beside=nk0 graph=lm1 clean=c2 tie=tlm evidence=s7a looks=no`, then nk2 to nk7 | 3 min each |
+| sgk1 | score | `clean=c2 tie=tlm placed=p3 made=nk1+nk2+nk3+nk4+nk5+nk6+nk7+nk0 against=nk0 now=no` | 16 min |
+Walks 1798666624082,1798409126535,1796846156385,1796674435810,1796506957481,1796332044737,1796247961444, pack 1798666624082; for the scores no walks and pack 1796674435810. ONE AT A TIME: a task keeps one run waiting and drops the one before it, so spk2 is started when spk1 is done, and dkk2 after dkk1. READING ORDER: mkk1's lines for B0 and the shifts; sgk1 for the two known answers of (4); then A's table from all the logs, printed and written here; only then B's words. Only if B goes on: the first lot, today and own-heights (graph=ly5, pack 1796420902873, no far=), about 35 min (GUESS); the lock box, once. About 4 h of free machine, $0. If the making dies, only the wanting names are made again, at the SAME commit, with nk0 first.
+
+#### (14) COST PER NEW WALK
+own-heights: 2.4 s on made-up walks of the lot's own size (7 walks, 3,554,346 dots, 1.1 million of them ground), some MB; $0; plain arithmetic the phone could do. Beside the 10 cents: nothing. The chance: nothing in the live update; made again only for a new lot or a changed rule. The hourly update's limit is 330 min (scan-after-walk.yml 61), the longest lately 65.
+
+#### (15) THE DESIGN ATTACKED, AND WHAT IS NOT SETTLED
+- Half was seen before, a little worse than today, so today's chance of coming out best is 1 in 4, not 1 in 8: the word is a leaning, both are printed, and nothing turns on it.
+- C is a floor and will be used as if it were all: (5) f stands beside every C.
+- B gains past a chance it has no part in, for h + gy has no metre in it. What can fool B1 is a few tiles or one walk: hence the drawings by tiles, and a print with each walk left out in turn.
+- THE STRONGEST: step 3 bends the walks to one another; SMALL-GAINS G1 did that and came no nearer the twin. G1 moved each point; this may only move a whole walk's ground slowly, up and down. If the walks share an error step 3 keeps it. Not settled by argument: it is what the dots run is for, and B7 asks whether step 3 is what gains.
+- A walk whose ground truly differs (snow, deep leaves) is bent onto the rest, in the view alone. Said, not settled.
+- The dots of walls and shrubs move by a field told from the ground; far from any ground dot the nearest square's value is carried, as today's pool does. The log line says how far such dots move.
+- `over`, the page's "over the ground", does not move, and is wanted so: the same dots are shown. The page's flat squares and roof bars stand on the map's own ground, off the dots by up to the move.
+- The task asked for the truer ground to reach the MAP. It reaches the view. On the yards perfect ground gave the fused model nothing, so no change of the ground alone can be promised to help it.
+
+#### (16) WHAT WAS CHECKED (2026-12-31, made-up yards and old logs alone; no run on a lot)
+- OFF, with a lidar and without, with the bench's words and with no study word given, on Python 3.11 and 3.12: surfaces.py beside the commit's own (5b230733), every file and the whole log the same to the byte. Turned back by TUNE_OLD: the same.
+- at00: today's map to the byte in every file but the keys in square-tops.npz that name the word. at44 beside `half`: the maps' files the same to the byte, the 3D file not ((11) 1).
+- own-heights, =one and =against: B0 HOLDS on the yards, 5 of 5 files; dots, their number, order, east and north, colour, kind, use and the rest the same; =against moves by the same size as own-heights, the other way; one walk alone, a walk with no dot, one with no ground, a part nothing tied, no height written: each does what (6) says. A map set beside the wrong one is told VOID.
+- THE BUILT CODE GIVES THE DESIGN'S OWN TABLE AGAIN on the two of its three yards that were made anew: a in all four columns, c today and own-heights.
+- A REHEARSAL of tasks dots and dots hang=yes, whole, on eleven real files of yard a (eight draws and the three arms) and a made-up twin whose places are two numbers a row, as the clean twin's are: 14 s for both. Ground dots at 80 in the eight 5.9 to 6.4 in, C 0.32; own-heights 6.1 to 4.2, the null 9.6, the rival 6.2; B1, B3, B4, B6, B7 HOLD, B2 NOT TOLD for want of squares. Its thin things were put where today's own dots stood, so its B5 says nothing but that the line is printed.
+- Each word on both sides of its number; by chance alone a map passes C 5.1 times in 100, four pairs 4.9 (40,000 drawings each).
+- The table's reader on the logs of 6.108: it takes from them the numbers 6.108 (14) has (5,058 and 748; 285 and 123; 106 and 8), and says VOID, for no making there says a shift.
+- THE SECOND READER'S: off, against a fresh copy of the commit's own files, by a comparison of its own on another yard (level, with ARCore outlines): with the bench's words, with none, with ground-why, and with two walks and a rule turned back, every file and the log the same to the byte; ground-under=sheet and =half the same but for the 3D file's header, which now names the word.
+- Eleven 3D files of the lot's own size (3,554,346 dots each, made up) through task dots' judge: 45 s, 3.5 GB of the runner's 16; no line over 553 letters.
+- The table on the REAL lines of 6.108's logs, renamed as the eight would be and with the time of day before each: every number of (4) found, for the draws and for a map beside them.
+- `npm test`; the self-tests of own_ground, own_ground_judge, own_heights, own_heights_judge, solids_beside, tune_dots and walls_split on 3.11 and 3.12.
+
+#### (17) NOT PROVED
+- Nothing of a lot. Whether the dots gain there is dkk1's to say, whether today's map is lucky mkk1's and sgk1's.
+- That 3,000 of the twin's squares have five ground dots in every map: dkk0 says it before the making.
+- The time of eleven makings in one run, and of dots hang=yes on eleven maps (GUESS).
+- That a 12 ft tile is wide enough a piece to draw by: a walk's wander may be longer, so the drawings, like C, are the least of the chance and not all of it.
+- B5 on a lot. By 6.108's older count, lost alone, the null lost 9% of the thin things there; lost less won has never been counted, and dkk2 is the first to.
+- The rule for the lock box: its word cannot pass yet ((12)).
