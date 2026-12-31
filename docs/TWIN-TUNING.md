@@ -5748,7 +5748,7 @@ THE WORD `deck-own` WOULD FAIL, AND THE PRINT ITSELF SAYS SO, square by square, 
 WHY SO FEW GO: 130 of the 288 are spared because "the walks' ground itself stands a deck's height over the yard" (cloud_study.ground_step). That step is a square's ground less the MEAN of the yard's within 10 ft. On a slope the yard lies to one side of a house, so plain ground uphill stands feet over that mean. THE SAME SPARING IS IN THE LIVE MAP'S OWN TEST: where the walks saw the ground through the boards' height the deck is taken off, but not where ground_step says so; and 155 of the 288 have 3 lines or more seen through to the ground and are decks all the same. That is 6.107.
 
 
-### 6.107 A slope taken for a step (2026-12-31: designed, built and attacked, OFF; read the same day: NOT PASSED, (10). Study word `step-tilt`; scan/tools/step_tilt.py, step_tilt_judge.py, step_tilt_yard.py)
+### 6.107 A slope taken for a step (2026-12-31: designed, built and attacked, OFF; read the same day: NOT PASSED, (11). Study word `step-tilt`; scan/tools/step_tilt.py, step_tilt_judge.py, step_tilt_yard.py)
 
 #### (1) THE MATTER
 HARD, from 6.106 (11) and the code:
@@ -5870,7 +5870,7 @@ The features session is told: fewer 5s, no new layer. The water session is asked
 - Most of the 155 are plain ground on a slope (106 of the 114 open squares told outside the lock box are false, 6.106); the word would then take 30 to 100 sq ft. A guess.
 - If "cannot tell" is large, the reason is the doubt of a yard seen 8 ft and more away, and the walks' lean under the deck is the better question ((6)).
 
-#### (10) WHAT CAME OF IT (mkl2 52974260327, sptb 52976222964, mktb 52976223610 read, 2026-12-31; 4 and 5 not made)
+#### (11) WHAT CAME OF IT (mkl2 52974260327, sptb 52976222964, mktb 52976223610 read, 2026-12-31; 4 and 5 not made)
 HARD:
 - O0 HOLDS on both lots: 32 sq ft let go of on the second, none on the first, nothing solid, nothing else moved. M HOLDS on both: made-up boards 1 and 2 ft up are never let go of; with a ramp 11 and 6% (second lot), 16 and 10% (first, at its limit).
 - O1 FAILS: 18 of the 74 false squares it can reach go, 24% (50 asked), on one plane in one place.
