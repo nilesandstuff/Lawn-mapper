@@ -201,3 +201,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 01:06 UTC: ww5b, ww1b done (kept). S4 with study=keep queued behind 52873069924. App 1.36 published (heat). Then 6.99 (10) from row 2 (pkm).
 - 01:50 UTC: live map with new walk done & written (6.99 (11)); S4 keep 52875565500 running, run699b.sh waits on it. Still need owner's yes to 40 photos.
 - 02:00 UTC: OWNER SAID YES to up to 40 photos of walk 1798666624082 (one batch: shm/lkm). OWNER: replay of 12-18 crashes the app -> workflow replay-crash in wt10: exit report (ApplicationExitInfo) + cause
+- 02:45 UTC: pkm, lm1, tlm (5.1 in ok), mkm ok; run699c.sh = s7a ww7 ww7t sha7 | ecm shm lkm | ht7 su7 gn7. cu1 stood down: 0 pairs agree, grids 'put right already' in study pack (machine reason) -> mend the lay task
+- 02:55 UTC: lay mended (pack's mended grids -> the update's lag/mend tar); rerun as cu1m (cu1 = no depth, machine reason). then trunks cc1 cure=count graph=cu1m new=M (walks empty, pack M)
