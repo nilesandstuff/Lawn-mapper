@@ -219,3 +219,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 6.100 (10) written+pushed; workflow resumed in wt10 (ceil-agree, ceil-asked, wall print). wt10 base dac5298b: TWIN-TUNING will need the section moved after 6.100 (10)
 
 - 2026-12-31 07:0x UTC: replay crash = out of memory in ARCore playback (5.4 GB file). S13 scan-recording.yml slim copies running for 1797627607573 and 1797887116146 (ids in rl/ids), scan deploy (rl/dep). SCAN-PLAN 219 written in wt9, not yet pushed.
+- S13 slim copies KEPT (1730, 2077 MB), page tested with a stand-in, owner told to swap and replay; add sizes to SCAN-PLAN 219 with next push. run6101.sh = btvt1mxgp (spt mkc mkf s7c spa sps spb), rules TWIN-TUNING 6.101
