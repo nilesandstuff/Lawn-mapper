@@ -84,3 +84,5 @@ if __name__ == "__main__":
             print("  " + r[2])
         if (r := __import__("own_ground_judge").against(a, b)):      # (made with ground-why or ground-under, 6.108: W1 or M0 last)
             print("  " + r[2])
+        if (r := __import__("small_seen").against(a, b)):      # (made with a word of 6.110 or 6.111, beside a map on the same grid: S0 and D0 last)
+            print("  " + r[1])

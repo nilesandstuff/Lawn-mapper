@@ -6237,3 +6237,203 @@ own-heights: 2.4 s on made-up walks of the lot's own size (7 walks, 3,554,346 do
 - That a 12 ft tile is wide enough a piece to draw by: a walk's wander may be longer, so the drawings, like C, are the least of the chance and not all of it.
 - B5 on a lot. By 6.108's older count, lost alone, the null lost 9% of the thin things there; lost less won has never been counted, and dkk2 is the first to.
 - The rule for the lock box: its word cannot pass yet ((12)).
+
+### 6.110 SMALL SOLIDS THE WALKS ALONE HOLD (`small-why`, a print; `small-seen`; both OFF)
+
+2026-12-31: designed, attacked and built; nothing of a lot has been run. Every rule below was written before any run and is not moved after. HARD = read in a log, the code or a check made here; MADE-UP = drawn yards alone; GUESS is said so. A RULE NOT IN (6) IS A PRINT AND CARRIES NO WORD.
+
+#### (1) THE CAUSES, IN THE CODE (surfaces.py)
+Three cuts by size, not one. A square is solid only with cells spread 0.4 m or more and reaching 0.6 m (STAND_M, STAND_TOP_M).
+- a. built_of, `lone_low`: a piece of 6 sq ft or less whose top is under 1.2 m is gone before any look is asked. NOT changed here; counted by the print.
+- b. `w_solid`: the walks' solid away from the lidar's shapes, under 16 sq ft (WALK_ONLY_SQFT), stays only by seen_well.
+- c. `own_w` and `own_s`: the walks' dense walls WHEREVER they stand, beside a lidar shape or on it too, the same bar.
+seen_well asks two sources, looks worth 1, and 0.9 m between the 5th and 95th of its cells' heights. That last is what a low wall can not meet: MADE-UP, a 2.5 ft wall spans 1.7 to 1.9 ft, one of 2.7 ft 1.8 to 2.1, one of 3 ft 2.1 to 2.4. It asks a height a second time and is no look.
+HARD, second lot today: 243 sq ft in pieces under 16, 169 kept, so 74 dropped (half grid 225 / 152, sheet 239 / 187, five walks 117 / 88, six 163 / 114). First lot 90 / 65 or 100 / 71. That line counts cut c. alone. NOT KNOWN: how much of the 74 is solid anyway (a piece lying on the lidar's own wall, or in a filled inside, counts there), so the stake may be less; and what cut b. drops beside it, which no log has, so it may be more. small-why says both. Of cut a. nothing is known on a lot.
+
+#### (2) WHICH FALSE THINGS THE SIZE KEEPS OUT, AND WHETHER THE LOOKS CAN (MADE-UP: 8 yards, 5 walks each, 8 small things that stand for good and 7 that must not, 80 maps)
+- THINGS THAT MOVE: where walks looked before or after, the ground seen there already stops them: 1 of 32 stood with all 5 walks in, 9 of 128 with two or three. Where ONE walk alone looked, 11 of 160 stood and nothing tells them from a wall. Two walks can.
+- A BUSH NAMED A BUILDING in a third of the pictures: 22 to 37 in 100 of the cells over its squares are called plant; true things 1 in 100 at most. So a fifth tells it (TOO STRONG, see (7) 1). Named so in two thirds: 3 to 12 in 100: IT CAN NOT BE TOLD, by any look.
+- A WALL DRAWN TWICE by a walk 2 ft out of place: one walk's word; two walks drop about half of what a smaller size lets in.
+- A bin that stands in the same place every day is a fixed thing to every rule here.
+
+| rule (sq ft a map, true / false) | 5 walks | 2 or 3 walks | 1 walk | one walk out of place: true / ghosts more than today |
+|---|---|---|---|---|
+| today | 25.8 / 0 | 20.3 / 0 | 16.6 / 0.5 | 0 / 0 |
+| size 8 (`new=walkonly=8`) | 56.2 / 0 | 45.7 / 1.1 | 36.5 / 0.9 | 6.9 / 9.0 |
+| size 4 | 60.2 / 10.1 | 52.6 / 7.3 | 43.2 / 4.3 | 9.6 / 17.2 |
+| seen_well, 0.45 m | 60.2 / 10.1 | 52.5 / 7.3 | 42.9 / 4.0 | 9.8 / 16.1 |
+| 0.45 m, two walks | 60.2 / 10.1 | 52.5 / 7.0 | 16.6 / 0.5 | 9.8 / 6.1 |
+| TWO WALKS, NOT A PLANT (no height) | 60.2 / 5.6 | 52.5 / 5.3 | 16.6 / 0.5 | 9.8 / 6.1 |
+| that, or one walk from 45 degrees round | 60.2 / 5.6 | 52.5 / 5.7 | 42.4 / 3.5 | 9.8 / 16.1 |
+
+SIZE 8 IS NOT JUST A SMALLER BAR: a piece over the bar goes into `base_`, and the 8 ft fill then joins it to its neighbours: 7 to 20 sq ft of OPEN GROUND a map became solid, in 6 maps of 6. By looks: none in 6 of 6.
+
+#### (3) THE RULE
+`small-seen`: a piece under 16 sq ft stands also when TWO WALKS OR MORE have three built cells each on it, and at most a fifth of what the walks call the things standing on its squares (0.3 to 4 m up) is a plant. seen_well's own yes stays a yes. No height, no size, no lidar, no angle; one place in the code (small_ok), so both cuts b. and c. WHAT IT ADDS IS THE PIECE AND NOTHING BESIDE IT: it is no wall by which a ceiling within 12 ft becomes a roof, nothing is filled between it and the next, and where something was solid anyhow the height stays ((7) 8).
+WHAT IT STILL DROPS, and the log says how much: what one walk alone saw; a wall by ARCore's plane alone (no cells); cut a.; anything under 2 ft tall.
+`small-why`: the map to the byte as without it; one log line, and arrays small_* in square-tops.npz: every piece under the bar, its looks, which cut it fell by, and the word of each arm of the table, square by square. So every arm is judged from ONE making; only the rule and the rival are made as maps.
+RIVAL: `new=walkonly=8`. NULL: of the pieces today drops, as many sq ft taken at random, 400 drawings.
+
+#### (4) THE JUDGE (small_judge.py; `shapes why=split` calls it)
+A PIECE is the unit. The twin's cells (built, plant, empty) in the layers from 0.6 m over the twin's ground up to the piece's top, on its squares: RIGHT = built within 1 ft of a third or more of its told squares; else FALSE = empty or plant on half of its squares or more (plant told apart: a bush); else NOT TOLD. The twin's cells are half a metre wide, so beside a true wall it says "built" of anything: squares within 3 ft of what the map has solid besides do not speak, and a piece with over half of its squares so is "beside something solid": built there counts for nothing, not built counts against. Told by height (under 3 ft, 3 to 5, over) and size (to 4, 8, 16 sq ft), kept today / added / still dropped, both ways. The lock box is counted, never told.
+KNOWN ANSWERS FIRST, both ways: today's own kept pieces (those clear of what else is solid) must read right on 6 in 10 or more of those told (5 told at least, or NOT TOLD), AND the same pieces laid 8 ft aside, eight ways, must read right at most half as often. Else the judge can not see small things, or calls anything right, and S1, S2, S4 and S5 are VOID. The band under 3 ft may well be NOT TOLD: that is said by band, never hidden in the sum.
+A print and no word: how many of the pieces stand by three walks or more, that is, with any one walk left out.
+
+#### (5) OUTCOMES
+- Goes on: the word into STUDY_DEFAULT, way back TUNE_OLD smallseen; row 7 of docs/LIDAR-GATES.md changed; next, cut a. by the same two walks.
+- S1 NOT TOLD: not live, not failed. The rule waits for the next walk of the second lot; the counts go in docs/SMALL-GAINS.md. The owner's rule is then still broken by a number of sq ft we know.
+- S4 fails: the looks add nothing here; walkonly=8 is tried AGAIN with its pieces kept out of the fill, as a section of its own. It is not put live as it is.
+- S1 false over a quarter: read by kind. Bushes: the matter is the names. Ghosts beside a wall: the walks' places. Closed either way, a row in SMALL-GAINS.
+- Under 15 sq ft added: the drops are one walk's or cut a.; the print says which, and that is the next cause.
+
+#### (6) THE PASS RULES (6.109 (5); C and m from 6.109's table, sgk1)
+| rule | what holds |
+|---|---|
+| S0 SAME | small-why: every layer of both files the same to the byte. small-seen: no square solid today is not, no top of one is moved; ground squares that change kind counted. Else VOID |
+| S1 THERE | of the ADDED pieces clear of what else is solid: 5 or more told in 3 or more places 8 m wide, at one of the four grids at least; and at most 1 in 4 false, the four grids together. Of those beside something solid, where 5 or more are told: at most 1 in 4 false too |
+| S2 GAIN | right (clear of what else is solid) less false (all) sq ft added, d at the four grids: mean(d) > 2.35 x s(d) / 2 |
+| S3 HARM | the fused map: FALSE cells, new less today's map AT THE SAME GRID, at most +22 (3 in 100 of today's 744), asked of ss2, and of ss7 to ssa (both words together) at grid 0 and in their mean. No C is put on it (6.109 (5) d: the word keeps the grid and every dot); C is printed beside |
+| S4 RIVAL | against walkonly=8, on the squares only one of them has, clear of what both have solid, 10 told in all: right less false of small-seen's more than the rival's |
+| S5 NULL | its share right over the 95th of the 400. Asked only where the dropped hold 10 sq ft told false; else "nothing to tell apart here", no word |
+| S6 FRESH | the lock box, once, last: more right than false, 3 pieces told; fewer: NOT TOLD |
+GOES ON = S0, S1, S2, S3, S4 hold, S6 does not fail, and the known answers do not fail.
+(S1 to S4 and D3, D4 of 6.111 were mended by a second reader before any run: (7) 8 to 11, and 6.111 (7) 7, 8. They are not moved after.)
+WHAT WILL LIKELY BE SEEN (GUESS): 25 to 60 of the 74 sq ft added, 6 to 20 of them told, so S1 is as likely NOT TOLD as not. The fused map can hardly feel it (about 10 cells).
+
+#### (7) WHAT THE BUILDING FOUND: WHERE THE DESIGN WAS WRONG AGAINST THE CODE, AND HOW IT WAS MENDED (nothing of a lot was read for it)
+1. "A FIFTH TELLS A BUSH" IS TOO STRONG. MADE-UP: of the design's own 21 pieces of a bush named a building in 35 of 100 pictures, 13 are called a plant over a fifth (middle 24). On three fresh yards (seeds 32 to 34, all five walks and two): 0 of the 4 that stood (2 to 16 in 100), so the clause left out nothing there. True things: 3 in 100 at most, on both. The clause works in the built code: on the design's yards 3 and 7 it left out 4 of 4 such bushes (21 to 32 in 100) beside walls it let in. THE BAR IS NOT MOVED: a true wall behind bare shrubs was never seen, and a number fitted to drawn bushes is worth little. Instead the judge prints right and false BY how much is called a plant (to 2, 5, 10, 20, over), so the lot says from the same making whether a lower bar is better: a section of its own, if so. EXPECT BUSHES AMONG THE ADDED: 47 of the 215 sq ft that the word adds on those three yards, all five walks and two together, are bushes.
+2. NO LIDAR FILE, NO BAR: a piece of the walks alone is asked for a size only where a lidar is read. So there both words do nothing, and the log says so; also without small-by-look, or with no cells kept (--cloud).
+3. S1's "a place counted once" over four grids can not be asked of four separate logs without printing where things stand. It is asked of ONE grid (5 told in 3 places at one of them at least); the false share is over all four.
+4. S4 is judged by the square, not the piece: the rival's fill joins its pieces and open ground into one. The rival is made with small-why, so that its own dump says its bar (8).
+5. S5 can not be passed where the rule takes nearly all that today drops, for then chance does as well. It is not in GOES ON.
+6. A replay counts as its own walk: two makings of one walk are not two walks.
+7. S0 of this section and D0 of 6.111 are ONE line, the last under each map in the make's log. "Going through" and "graded", two arms the design tried, are left out of the print.
+
+THE SECOND READER'S, before any run:
+8. THE WORD LET IN A ROOF. HARD, made-up yard: a ceiling two walks' ARCore found, with no wall within 12 ft, is no roof today; one low wall kept 3 ft from it made it one: 138 sq ft newly solid, 18 of them the piece's own, and S0 as first built would have said HOLDS. Two mends: the added piece speaks for no ceiling and no fill (18 new, 18 its own); and S0 is VOID where one new square is no piece's own.
+9. THE JUDGE LEANED ONE WAY. Beside a true wall everything read right; a piece with one built square in ten was NOT TOLD and not false; and nothing asked whether pieces laid anywhere read right too. Mended in (4).
+10. S3 AND D3 COULD NOT BE MET, OR NOT FAILED, BY THE WIDTH OF C ALONE, which is not known yet: with C over 22, HOLDS needs a map better than today's. The design meant a pair ("held to today's map of the same run") and wrote C into it. Now a pair. The scores of ss8, ss9 and ssa are added to scr7 for it.
+11. THE RIVAL READ AS VOID: S0 was asked of ss3 (a bar of 8) and of ss2 beside it. Not asked now, and the line says why.
+
+#### (8) WHAT IS BUILT, AND HOW IT IS TURNED ON
+- small_seen.py (new): the looks, the print, the dump, S0 and D0. small_judge.py (new): S1 to S6; `table <logs>` reads the four grids and the fused map. small_level_yard.py (new): the made-up yard of both sections.
+- surfaces.py: small_ok, one line; what is added kept out of the ceilings' 12 ft and of the fill, three lines; what stands anyhow and the print, once the walls are put together. tune_tops.py: the dump. solids_beside.py: the last line. walls_split.py: the judges called where the dump has their keys. tune-make.sh: notes alone, no line that runs. THE WORKFLOW FILE IS NOT TOUCHED: every word passes as it is.
+- ON: study=...+small-why, or +small-seen; both together are small-seen with the print. BACK: old=smallwhy, old=smallseen.
+- docs/LIDAR-GATES.md: row 7 says what is left of it, and a line under D for each file. It adds, and takes nothing.
+
+#### (9) THE RUNS, FOR 6.110 AND 6.111 TOGETHER (scan-tune.yml, the free runner; second lot; at ONE commit; after sgk1 and 6.109's table). W = `mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops`
+FIRST THE PRINTS, for one map holds every arm's answer at grid 0; the long run only for what is still open after them.
+| run | task | words | time |
+|---|---|---|---|
+| smk6 | make | `graph=lm1`, 2 maps: `ss0:W ss1:W+small-why+deck-level=why` | 34 min and the set-up |
+| spw1 | shapes | `why=split made=ss1 beside=ss0 graph=lm1 clean=c2 tie=tlm evidence=s7a looks=no` | 3 min (GUESS) |
+| READ | | the known answers; S1, S5 and D1, D2, D4, D5 at grid 0. CLOSED THERE, as (5) says, and its maps left out below: 6.110 where the known answers FAIL or under 15 sq ft would be added; 6.111 where D1 at grid 0 is not HOLDS (its rule asks that by itself) or D5 is VOID. S1 at one grid closes nothing: its rule is of the four | |
+| smk7 | make | `graph=lm1`, 10 maps: `ss0:W ss2:W+small-seen ss3:W+small-why,new=walkonly=8 ss4:W+deck-level ss5:W+deck-level=one ss6:W+deck-level=against ss7:W+small-seen+deck-level ss8:W+small-seen+deck-level+ground-under=at26 ss9:W+small-seen+deck-level+ground-under=at44 ssa:W+small-seen+deck-level+ground-under=at62` | 166 min and the set-up, of 340 |
+| spw2 to spw8 | shapes | the same words with made/beside = ss2/ss0, ss2/ss3, ss4/ss0, ss7/ss0, ss8/nk2, ss9/nk4, ssa/nk6 | 3 min each (GUESS) |
+| scr7 | score | `clean=c2 tie=tlm placed=p3 made=ss2+ss3+ss4+ss5+ss6+ss7+ss8+ss9+ssa+ss0 against=ss0 now=no` | 22 min (GUESS) |
+
+If one section is closed by the prints: only small-seen left, ss0 ss2 ss3 and ss8 to ssa without deck-level, with ss7 left out (ss2 is grid 0); only deck-level left, ss0 ss4 ss5 ss6 and ss8 to ssa without small-seen.
+Walks 1798666624082,1798409126535,1796846156385,1796674435810,1796506957481,1796332044737,1796247961444, pack 1798666624082; for the scores no walks and pack 1796674435810. ONE AT A TIME. Then `python -I scan/tools/small_judge.py table <smk7, spw5 to spw8, scr7, and 6.109's mkk1 and sgk1>`: the grids 0, 2, 4, 6 are ss7, ss8, ss9, ssa (spw2, where ss7 is left out); today's own at 2, 4, 6 are nk2, nk4, nk6.
+READING ORDER: ss0 against nk0 (their scores the same, or nk2, nk4, nk6 are not used, and the table says VOID by itself); S0 and D0; the known answers; what fell and why; planes with ground on four sides; S1 to S5; D5, D1, D4, D2; the fused map.
+Only if one goes on: the first lot (graph=ly5, pack 1796420902873, no far=), today and the word, 35 min (GUESS): S0, D0 and the counts, it has no twin. Then the lock box, once for both. About 5 h of free machine for all, 40 min if both close on the prints; $0. If the making dies: the wanting names again at the SAME commit, ss0 first.
+
+#### (10) FRESH AND SPENT; COST
+Spent: 243 / 169 and the like, sgk0, the yards. Seen by nobody: which small pieces fell, and what the twin says of them; these words at the grids 2, 4, 6. Fresh: the lock box, and the next new walk.
+PER NEW WALK: under 0.1 s on the yards, 1 to 3 s on a lot (GUESS). $0; beside the 10 cents nothing. The phone could do it.
+
+#### (11) THE DESIGN ATTACKED: WHAT IS NOT SETTLED
+- ONE WALK: this gains nothing there, and one walk is the first thing a new user has. The strong look of one walk was tried: it lets in the bin and the doubled wall as fast as the walls. Counted as an arm, not used.
+- The judge may not see things under 3 ft, which is the very matter. The known answers and the bands say it; passing on taller things does not prove the low ones.
+- The four grids are not four samples: the same pieces at the same places. The pairs show only that the grid does not decide it.
+- "Two walks" is one more hard rule. It is ADDED: seen_well's own sum still says yes by itself.
+
+#### (12) WHAT WAS CHECKED (2026-12-31, made-up yards alone; no run on a lot)
+- OFF IS THE SAME, HARD: against the commit's own surfaces.py, with a lidar and without, with the bench's words and with NO study word given as the hourly update runs, Python 3.11 and 3.12: every file kept and every line of the log the same to the byte (but the seconds), 8 of 8. TUNE_OLD smallseen, smallwhy, decklevel: the same as if the words had not been given. (`BESIDE=<that surfaces.py> python small_level_yard.py full`, 4 minutes.)
+- ON, the yard (4 walks, a house, a level deck on land rising 20 in 100, four low walls, a bush): small-why and deck-level=why together, 5 of 5 files the same to the byte. Both words: solid 1,316 to 1,345 sq ft, none lost, all 29 the pieces' own, 0 on what was a deck, nothing filled between two small walls beside the house. One walk alone: nothing added. A bar of 8 in place of the word: 57 sq ft more, the word 29. The bush never comes to be asked there, so that yard does not try the fifth; small_seen.py --selftest does, on both sides of it.
+- The design's yards 32 to 34, all walks and two, on the built code: 215 sq ft added, none lost; 3 and 7: 145 and none, a bag that two walks both saw among it (12).
+- THE SECOND READER'S: off, against a fresh copy of the commit's own files by a comparison of its own, five ways, after the mends of (7) 8, Python 3.11 and 3.12 (the bench's words; no word; no lidar; no cells kept; deck-why, ceil-agree and a draw with walkonly=8): every file and the log the same to the byte. A ceiling beside a low wall ((7) 8), whole through surfaces.py, now part of small_level_yard.py full. The table on the real lines of sgk0's and mkg3's logs: 5,038 / 744 and 5,058 / 748 read.
+- THE JUDGES through walls_split.py and the bench's own reader of the clean twin, its places two numbers a row as the real file has them: right told right, the rival's fill told false, a level floor told level, each word on both sides of its number.
+- npm test; walls_split and solids_beside self-tests on 3.11 and 3.12; own_ground_judge, deck_own, own_ground, own_heights, step_tilt, roof_open and square_looks yards on 3.11: pass. The frozen .py files are as they were. tune_tops.py --selftest fails as it did before this work (6.106, 6.109).
+- NOT PROVED: anything of a lot. How the real names call a bare shrub; whether the twin can tell a wall 2 ft tall; how many of the 74 sq ft two walks saw.
+
+### 6.111 A DECK'S FLOOR AT ONE HEIGHT OVER SLOPING GROUND (`deck-level`, `=one`, `=against`, `=why`; OFF)
+
+2026-12-31, with 6.110: designed, attacked and built; nothing of a lot has been run. The same marks.
+
+#### (1) THE CAUSE
+plane_masks: hm is the middle of the plane's corners' heights over the ground; built_of lays it over all its squares; it wins over the cells (top_deck), and is written in tops and seenTops. ARCore's own level of the plane is kept (FLOOR_OF) and not used. A level floor over ground leaning 28 in 100, 8 ft deep, is a foot wrong at both ends.
+HARD, second lot: 371 sq ft of open deck, 288 by a plane alone; of the eight biggest planes the ground under five, all of one walk, leans 28 to 32 in 100 and under three 4 to 8 (all 41: 7 / 17 / 32 at 20 / 50 / 80), the planes do not lean; those 288 sq ft lie -0.3 / 0.1 / 0.8 ft over their own walk's SEEN ground (20 / 50 / 80; known on 223), though each has hm over 0.5 ft. SO HALF OF THEM OR MORE LIE UNDER THE LEAST THAT IS WRITTEN, 4 in, or under the ground itself: there the written height will be 4 in, which follows the ground and is level nowhere. EXPECT D1 TO FAIL BY THAT ALONE (GUESS), and read the print beside D5 (level's own squares apart): the matter is then the plane's place, not its one number. First lot: 855 to 972 sq ft, all but about 6 the lidar's shapes, which take the lidar's top: hardly touched.
+
+#### (2) WHICH GROUND (MADE-UP: the height's error, in, 50 / 80 / 95; three yards rising 20 in 100, a level deck 14 x 8 ft, 7 walks; s = with ground-under=sheet)
+| the level less.. | yard a | b | c | a, s | b, s | c, s |
+|---|---|---|---|---|---|---|
+| today, one number | 4.8/7.7/9.1 | 4.8/10.2/12.7 | 4.8/11.3/13.7 | 4.8/8.3/8.5 | 6.0/12.4/15.6 | 6.9/14.1/16.5 |
+| the nearest ground its walk saw | 2.3/4.3/6.7 | 2.5/5.4/8.3 | 4.8/11.1/13.6 | 2.4/4.2/5.1 | 3.3/6.7/9.2 | 3.0/6.1/9.5 |
+| one middle of those | 4.8/8.1/8.7 | 4.8/7.3/9.5 | 4.8/11.2/13.6 | 4.8/7.3/9.5 | 4.8/10.8/13.2 | 4.8/10.1/12.5 |
+| A TILTED SHEET THROUGH IT, 6 ft round | 1.3/2.9/3.9 | 1.9/4.1/5.4 | 5.8/10.8/13.4 | 1.5/2.9/3.9 | 4.4/6.5/7.9 | 5.4/7.3/9.0 |
+| nearest, nothing seen under the boards | 4.1/7.2/9.6 | 4.8/8.2/9.9 | 4.8/11.1/13.9 | 4.3/7.2/11.5 | 5.2/10.0/11.2 | 7.3/10.0/11.0 |
+| tilted sheet, the same | 1.7/3.5/4.8 | 2.2/4.5/5.7 | 6.5/9.6/11.4 | 1.3/3.1/4.0 | 4.5/7.0/8.4 | 7.4/9.4/11.0 |
+
+The nearest seen ground is little better than today where the boards hide the ground, which real boards do. So a tilted sheet. Where that walk's ground itself lies in one flat step (c) it gains nothing. GROUND SEEN ON ONE SIDE ONLY, carried on under the deck, was right on two yards and 19.5 in out at 80 on c: so it must be seen on all four sides, or the plane keeps today's height.
+
+#### (3) THE RULE
+`deck-level`: a square whose open deck is a floor plane's (not the lidar's deck) is written the plane's own level less the ground under it. The ground: a tilted plane laid through the heights of the ground THAT WALK SAW (deck_own.seen_ground: its own cells named ground, 3 a square) within 6 ft of the outline and inside it, 8 rounds, a square's say 1 over how far it lies off it; asked 12 squares each on the north, south, east and west half; else today's height. Never under 1 dm: 0 is "not known", and public/shade/fuse.js then puts no boards at all.
+ONLY WHAT IS WRITTEN CHANGES: tops and seenTops of structures.json. Every test that reads the height keeps hm. So no square changes kind, and this can not make or remove a deck.
+CEILINGS share hm and are NOT changed: hm only sorts them (1.8 m), and where a ceiling's height is written (roof-open) it is already its own level less its ground.
+RIVAL `=one`: the middle of those heights over the whole plane, one number. NULL `=against`: hm less the correction. `=why`: the map to the byte as without it, and the heights of every arm in square-tops.npz (lvl_*).
+
+#### (4) THE JUDGE (deck_level_judge.py; `shapes why=split` calls it)
+D1 IS THE CAUSE ITSELF: a level floor's height over the ground PLUS the ground is one number. So for each plane: written height + THE TWIN'S OWN ground at that square, less the plane's own middle; how far off, in, 50 / 80 / 95. It needs no boards in the twin, and the twin's ground is not the walks'. It can not say that the whole plane is too high or low: D2 does.
+D2: the written height against the twin's nearest level of a deck or raised thing within 2 ft, signed and not.
+Told both ways: squares brought nearer / farther. And where the twin has only ground: the height today and new, CREDITED TO NOTHING: lowering anything looks right where 9 in 10 are false.
+A walk left out, a print: another walk's own floor cells there (3 or more), their height over ITS ground against the written one.
+
+#### (5) OUTCOMES
+- Goes on: into the default, way back TUNE_OLD decklevel.
+- D1 holds, D2 fails: the shape is right and the plane lies too low over its walk's ground: the matter is the ground near decks. A row in docs/SMALL-GAINS.md.
+- D1 NOT TOLD (few planes, or few with ground on four sides): the log gives how many kept today's height; waits for a map with more decks of the walks' own.
+- D4 fails (=one nearer the twin's boards): then the slope is not the matter but the corners' ground; =one is asked again by D2, a section of its own.
+- Boards mostly false (106 of 114, 6.106) is NOT mended by this. A false deck at 0.3 ft is still a false deck.
+
+#### (6) THE PASS RULES
+The squares are the same, only heights are written: a pair by itself (6.109 (5) e), held to today's map of the same run; pairs at shifts 0, 2, 4, 6 for the grid.
+| rule | what holds |
+|---|---|
+| D0 SAME | kinds of both files, all else but tops and seenTops, and those off the plane squares, the same to the byte. Else VOID |
+| D1 LEVEL | at 80 it is 0.75 of today's or less on 60 squares of 4 planes or more; better in 95 of 100 of 400 drawings of whole planes; and the four pairs: mean(d) > 2.35 x s(d) / 2. Fewer squares or planes: NOT TOLD |
+| D2 HEIGHT | where the twin has boards: the error at 50 and at 80 no more than today + 1.2 in, 10 squares told. Fewer: NOT TOLD |
+| D3 HARM | the fused map, new less today's AT THE SAME GRID: FALSE cells at most +22, right cells at most -25 (0.5 in 100 of 5,038), asked of ss4, and of ss7 to ssa as S3; no C put on it |
+| D4 RIVAL | by the twin's boards (D2's squares): off by, at 50 and at 80, no more than =one + 1.2 in. Fewer than 10: NOT TOLD |
+| D5 NULL | =against farther than today at D1, 95 of 100 drawings. Else VOID, not failed |
+| D6 FRESH | the lock box, once, last (90 plane squares lie there): D1 nearer than today, 30 squares; no size asked |
+GOES ON = D0, D1, D3, D5 hold, D2, D4 and D6 do not fail.
+SAID BEFORE: D2 has about 10 squares to go by, and the 8 yes of 114 may well be ones it LOWERS (their twin level is 0.0 to 0.8 ft over the map's today). If D2 fails, the rule fails, whatever D1 says.
+
+#### (7) WHAT THE BUILDING FOUND, AND HOW IT WAS MENDED
+1. `=why` is a word of this section's own: the design had deck-why print more, and a word that is there must not change.
+2. The planes are those of the map of all the walks (own_floor): the pass that asks a walk at a time adds planes this map did not take.
+3. The walk's own size is needed for its planes' level and was kept only for other words: kept for this one too.
+4. The heights in the file are whole decimetres (4 in), so the judge reads them as written. On the yards about a quarter of the squares keep their number.
+5. A FLAT STEP IS NOT MENDED, HARD on yard c: all 86 of its deck squares were written anew and 7 moved, for that walk saw level ground there. `=against` is then today as well: D5 can not hold on such planes, and D1 is told by the others. Reading the walk's ground within 6 in of its own height, where boards' ground is seen, made c 7 in at 80 and left a alone: MADE-UP, not taken up, a next step if D1 fails for this.
+6. D1's planes need 5 told squares each; a height today of exactly level is told as 99 times, never a division by nothing.
+7. (The second reader, before any run.) D4 WAS NO RULE. It asked D1 of =one, but D1 takes each plane's own middle out, so =one reads as today whatever number it writes (4.0 / 6.4 / 8.8 both, (11)): D4 followed from D1, and "=one goes on by D1" could never be. The rival is now asked by the twin's boards, where one number differs from another.
+8. (The same.) D3 is a pair, not held to m and C: 6.110 (7) 10.
+
+#### (8) WHAT IS BUILT, AND HOW IT IS TURNED ON
+- deck_level.py (new): the sheet, the arms, the print. deck_level_judge.py (new): D1, D2, D4, D5, D6. surfaces.py: two heights as they are written (tops, seenTops), one line for the walk's size. The rest as 6.110 (8), its run table (9), its checks (12).
+- ON: study=...+deck-level, =one, =against or =why; one at a time, any other stops the making. BACK: old=decklevel.
+- Without a lidar it works as well: it reads the lidar only to leave the lidar's own decks alone.
+
+#### (9) FRESH AND SPENT; COST
+Spent: the 371, 288, 114, 96 and 8 squares of 6.106, read before this was written; the yards. Seen by nobody: D1's number; how many planes have ground on four sides. PER NEW WALK: under 0.1 s on the yards. $0.
+
+#### (10) THE DESIGN ATTACKED: WHAT IS NOT SETTLED
+- D1 rewards a floor level against the twin's ground even where no floor is. It claims the cause and no more.
+- Most planes lie near their own walk's ground, so many squares will be written 4 in, the least that is written. For a deck that is there that would be a loss: D2, with about 10 squares, can fail the rule.
+- Four sides: a deck against a house has no ground on the house's side; the half on that side is told by the ground at its two ends. How many planes of the lot pass is not known; the log says it first.
+- A terrace: a tilted sheet over a step puts half the step on each side, as today's one number does. Told by plane, no rule.
+
+#### (11) WHAT WAS CHECKED (made-up yards)
+- small_level_yard.py: the deck's height off the true one, in, at 50 / 80 / 95: today 4.0 / 6.4 / 8.8, deck-level 1.0 / 2.3 / 2.5, in seenTops the same; =one 4.0 / 6.4 / 8.8; =against 8.0 / 14.3 / 16.7. Kinds all the same. With no lidar the same words hold.
+- The design's yard a: 4.7 / 7.1 / 9.5 to 1.6 / 3.2 / 4.8. Yard c: 5.6 / 10.4 / 12.8 before and after (7, 5).
+- NOT PROVED: anything of a lot; that a deck the walks call one is there (106 of 114 were not).

@@ -354,6 +354,10 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #                 =at13 (two figures 0 to 7): A DRAW of today's map, its metre grid moved by 1/8 and 3/8 of a metre and nothing else (docs/TWIN-TUNING.md 6.109 A); =at00 is today
 #   own-heights   the 3D file's dots and ARCore's outlines at the heights their own walk measured, its slow difference from the other walks taken off (own_heights.py; docs/TWIN-TUNING.md 6.109 B; way back in TUNE_OLD: ownheights). =one: one number a walk
 #                 alone; =against: that difference put on, the null. It changes heights in mapcloud.bin and nothing else in any file
+#   small-why     a print: every piece under 16 sq ft the walks alone hold, how well it was seen and why it stands or falls; the map is the same (small_seen.py; docs/TWIN-TUNING.md 6.110; way back in TUNE_OLD: smallwhy)
+#   small-seen    such a piece stands also when two walks or more have three built cells each on it and at most a fifth of what the walks call the things standing there is a plant (the same; way back in TUNE_OLD: smallseen). It adds and takes nothing away
+#   deck-level    an open deck that an ARCore floor plane holds is written the plane's own level less the ground under it, not one height for the whole of it, where its walk saw that ground on all four sides (deck_level.py; docs/TWIN-TUNING.md 6.111; way back in
+#                 TUNE_OLD: decklevel). =one: one middle height; =against: the null; =why: a print. It changes tops and seenTops in structures.json and nothing else
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
 #   surface       ONE SURFACE OF THE WALKS (one_surface.py; docs/TWIN-TUNING.md 6.105): where three spells or more saw the same ground or wall, their raw depth fused into one patch a 3 in cube, in a file of its own, surface.npz, for tune_dots.py. Bench only; it
 #                 changes no file and needs asked-share
@@ -369,6 +373,8 @@ UNDER_AT = []          # (ground-under) by walk on the map: (its ground, asked a
 HEIGHT_WORDS = {w_ for w_ in STUDY if w_.split("=")[0] == "own-heights"}      # the 3D file's dots at the heights their own walk measured (own_heights.py; docs/TWIN-TUNING.md 6.109): off
 if HEIGHT_WORDS:
     __import__("own_heights").arm_of(HEIGHT_WORDS)      # (a word it does not know stops here)
+SMALL_WORDS = {"small-why", "small-seen"} & STUDY      # the walks' own solids under 16 sq ft, by two walks' looks (small_seen.py; docs/TWIN-TUNING.md 6.110): off
+LEVEL_ARM = __import__("deck_level").arm_of(STUDY) if any(w_.startswith("deck-level") for w_ in STUDY) else None      # an open deck's floor at its own level (deck_level.py; docs/TWIN-TUNING.md 6.111): off (a word it does not know stops here)
 PLANE_OWN = []         # (own-heights) by walk on the map: its outlines' corners as high as ARCore had them, m in its own frame
 PLANE_Y = []           # (those words) the walk being read: each of its planes' own level, m in its own frame
 PLANE_LEAN = []        # (deck-why, deck-own) and how far its outline is from lying level, % (told, in no rule)
@@ -2588,7 +2594,7 @@ def load_walk(d):
                     CLOUD_MAP[-1]["surf"] = (list(ASK_GOOD), sc_a)
                 if CEIL_WORDS & STUDY:
                     CLOUD_MAP[-1]["names"] = [a_[7] for a_ in ASK_PICS]
-            if (CEIL_WORDS | {"roof-open", "asked-far"} | DECK_WORDS | DECK_OWN_WORDS) & STUDY:
+            if (CEIL_WORDS | {"roof-open", "asked-far"} | DECK_WORDS | DECK_OWN_WORDS) & STUDY or LEVEL_ARM:
                 CLOUD_MAP[-1]["asc"] = float(np.hypot(cth, sth))      # (the walk's own size: its heights are m of its own until this)
             if LOOK_WORDS & STUDY and left_:
                 CLOUD_MAP[-1]["out"] = worst         # (m: how far out of place it may be; sight_lines hears it only so far inside what is asked)
@@ -3077,7 +3083,7 @@ def main():
                     add_f |= m_ & near_ev; pstat["floors kept"] += 1
                     plane_floor[m_ & near_ev] = top_; laid_.append((q, of_, m_ & near_ev))
         if say is not None:
-            say.update({"_floors": laid_, "_flat": flat, "_flat0": flat0, "_flat0s": flat0 & ~ld, "_ld": ld, "_ev": ev_f})      # (deck-why, deck-own)
+            say.update({"_floors": laid_, "_flat": flat, "_flat0": flat0, "_flat0s": flat0 & ~ld, "_ld": ld, "_ev": ev_f, "_lone_low": lone_low})      # (deck-why, deck-own; small-why, small-seen)
             say["_lay"] = deck      # (deck-under: the boards by the walks' own cells alone, before any plane)
             say.update({"deck by floor planes": int((add_f & ~deck & ~solid).sum()), "deck by label": int((deck & ld).sum()), "deck by shape": int((deck & ~ld).sum())})
         deck = (deck | add_f) & ~solid
@@ -3123,6 +3129,9 @@ def main():
     own_up, own_floor = plane_up.copy(), plane_floor.copy()      # (seen-tops; built_of is asked again below a walk at a time, and adds planes this map did not take)
     # AN OPEN DECK BY A PLANE ALONE, ASKED OF THE WALKS' OWN CELLS (deck-why, deck-own; both off; deck_own.py; docs/TWIN-TUNING.md 6.106). One floor-named cell at any height is evidence enough for an outline of ARCore's, and the outline's height is never held against it. deck-own lets go of the
     # squares no cells bear. Nothing may turn solid for that: a square let go of is no deck and is still not filled, not a yard's to measure by, and beside a fence and a hot tub what it was (let_sq)
+    small_j = None      # (small-why, small-seen: docs/TWIN-TUNING.md 6.110)
+    if SMALL_WORDS and (lidar_b is None or "small-by-look" not in STUDY or "solid-as-lidar" in STUDY):
+        print(f"  THE WALKS' OWN SMALL SOLIDS BY THEIR LOOKS (built things for the fused model; 6.110): NOT DONE, {'no lidar file is read, and without one no piece of the walks is asked for a size' if lidar_b is None else 'it wants small-by-look and not solid-as-lidar'}: the map is as without the word.")
     deck_j, let_sq = None, np.zeros((H, W), bool)
     if DECK_OWN_WORDS & STUDY:
         deck_j = __import__("deck_own").ask({**globals(), **locals()}, "deck-own" in STUDY)
@@ -3547,6 +3556,8 @@ def main():
                     cams_.update({int(q * 100000 + p_): (w_["ce"][i_] / CELL - i0 - 0.5, w_["cn"][i_] / CELL - j0 - 0.5) for p_, i_ in zip(pc_, k_)})
             mc_ = cw_ & bin_
             small_ok = lambda m_: seen_well(m_, bkey[mc_], BS[mc_], BH[mc_], cams_)  # noqa: E731
+            if SMALL_WORDS:      # (small-why, small-seen; docs/TWIN-TUNING.md 6.110: the same yes, or two walks' as well)
+                small_j = __import__("small_seen").Small(CLOUD_MAP, len(Ps), bkey[mc_], BS[mc_], BH[mc_], cams_, seen_well, (i0, j0, W, H, CELL), SQ, "small-seen" in SMALL_WORDS); small_ok = small_j.ok
         w_solid = solid_sq & ~roofed_sq & ~claimed
         lab_w, nw_ = ndimage.label(w_solid, structure=np.ones((3, 3)))
         if nw_:
@@ -3554,7 +3565,8 @@ def main():
             small_kept = small_ok(w_solid & ~bigw[lab_w])
             w_solid = bigw[lab_w] | small_kept
         w_deck = deck_sq & ~claimed_fp; let_sq = let_sq & ~claimed_fp      # (let_sq: deck-own, none without it)
-        roofed_l = roofed_sq if "roof-by-look" in STUDY else roofed_sq & ndimage.binary_dilation(l_solid | w_solid, structure=np.ones((3, 3)), iterations=max(1, int(round(12 / ft_sq)))) if (l_solid | w_solid).any() else np.zeros_like(roofed_sq)
+        near_w = l_solid | w_solid if small_j is None else l_solid | w_solid & ~small_j.added()      # (small-seen: a low wall it adds is no reason to believe a ceiling within 12 ft of it)
+        roofed_l = roofed_sq if "roof-by-look" in STUDY else roofed_sq & ndimage.binary_dilation(near_w, structure=np.ones((3, 3)), iterations=max(1, int(round(12 / ft_sq)))) if near_w.any() else np.zeros_like(roofed_sq)
         # UNDER A ROOF: WHERE THE LIDAR SAW ONE, OR WHERE TWO WALKS AGREE (2026-11-28: with the planes fix the owner's big
         # walk found 13 ceilings, and 1,564 sq ft became "under a roof", strips of solid up to 12 ft out from the house
         # where there is none; the owner: the roof over their covered deck is "only like 15'x15' at most"; and then:
@@ -3634,16 +3646,21 @@ def main():
             # or a deck lies.
             add_own = own_w & ~solid_sq
             own_top, top_solid = top_solid, fill_top(base_, top_solid, fill_, r_fill)
+            was_ = small_                      # (small-seen, 6.110: what it adds is itself and no more: nothing is filled beside it, and what was filled there anyhow keeps its height)
+            if small_j is not None:
+                was_ = small_ & ~small_j.added(); small_ = small_ & ~(small_j.added() & fill_)
             if small_.any():                   # (small-by-look; the comment at base_)
                 top_solid = np.where(small_, np.maximum(top_solid, own_top), top_solid)
-                lone_ = ndimage.binary_closing(np.pad(small_, r_fill), structure=disc_)[r_fill:-r_fill, r_fill:-r_fill] & ~small_ & ~fill_ & ~seen_ground & ~l_deck & ~w_deck & ~plant_ground & ~opened & ~let_sq & ~roofed_sq      # (nor under a roof seen from under: a gazebo on its posts is open)
+                lone_ = ndimage.binary_closing(np.pad(was_, r_fill), structure=disc_)[r_fill:-r_fill, r_fill:-r_fill] & ~was_ & ~fill_ & ~seen_ground & ~l_deck & ~w_deck & ~plant_ground & ~opened & ~let_sq & ~roofed_sq      # (nor under a roof seen from under: a gazebo on its posts is open)
                 lone_ = lone_ & ~ndimage.binary_dilation(base_, structure=disc_) if base_.any() else lone_
-                top_solid = fill_top(small_, top_solid, lone_, r_fill)
+                top_solid = fill_top(was_, top_solid, lone_, r_fill)
                 print(f"     Of the squares small-by-look adds ({int(small_.sum() * SQ):,} sq ft) {int((small_ & fill_).sum() * SQ):,} stand in the never-seen inside of a building, which keeps its height; {int(lone_.sum() * SQ):,} sq ft filled between small pieces with nothing else within {WALLS_FILL_FT} ft.")
                 fill_ = fill_ | lone_
             solid_sq = (solid_sq | own_w | fill_) & ~l_deck if "small-by-look" not in STUDY else ((solid_sq | fill_) & ~l_deck) | own_w
             STUDY_SAID.append(f"STUDY THE WALKS' WALLS FIRST: solid from the lidar's shapes and the walks' lone pieces {int(base_.sum() * SQ - add_own.sum() * SQ):,} sq ft; the walks' own walls added where the lidar's shapes kept them out {int(add_own.sum() * SQ):,} sq ft "
                               f"({int((add_own & claimed).sum() * SQ):,} of it within {LIDAR_BAND_FT} ft of a lidar shape); never-seen squares between those walls and the lidar's pieces filled as the building's inside {int(fill_.sum() * SQ):,} sq ft (within {WALLS_FILL_FT} ft); SOLID now {int(solid_sq.sum() * SQ):,} sq ft.")
+        if small_j is not None:
+            small_j.end({**globals(), **locals()})
         # THE INSIDE OF A HOUSE BY ITS WALLS, WHATEVER ITS WIDTH (inside-by-walls; inside_walls.py has the rule and what it cannot tell). Nothing here is the lidar's: the outline is the walks' own walls,
         # and what they looked into stays open
         inside_sq, inside8 = np.zeros((H, W), bool), fill_ & solid_sq if "solid-as-lidar" not in STUDY else np.zeros((H, W), bool)
@@ -4228,7 +4245,9 @@ def main():
             sk_[not_built & ~np.isin(g8, (4, 5, 7))] = 6
             tp_ = np.zeros((H, W), np.uint8)
             tp_[sk_ == 4] = np.clip(np.round(top_solid[sk_ == 4] * 10), 0, 254).astype(np.uint8)
-            tp_[sk_ == 5] = np.clip(np.round(top_deck[sk_ == 5] * 10), 0, 254).astype(np.uint8)
+            lvl_j = __import__("deck_level").lay({**globals(), **locals()}, LEVEL_ARM) if LEVEL_ARM else None      # (deck-level, OFF; docs/TWIN-TUNING.md 6.111: written here and in seenTops below, read by nothing else)
+            lvl_of = lambda a_: a_ if lvl_j is None else __import__("deck_level").written(lvl_j, a_)  # noqa: E731
+            tp_[sk_ == 5] = np.clip(np.round(lvl_of(top_deck)[sk_ == 5] * 10), 0, 254).astype(np.uint8)
             enc_ = lambda a_: base64.b64encode(zlib.compress(a_.tobytes(), 9)).decode()
             # HOW HIGH THE WALKS THEMSELVES SAW IT STAND (seen-tops; 2026-12-25, docs/LIDAR-GATES.md row 4b): a top above is the taller of the lidar's and the walks',
             # or the neighbours' where it was filled in, and a wall put over a lidar's roof by it stands into open sky. Here the walks alone, as each kind's top is
@@ -4239,7 +4258,7 @@ def main():
             seen_doc = {}
             if "seen-tops" in STUDY:
                 n_o, _o10, o50, o90, _os = sq_stats(bok & np.isin(BK, (8, 9)) & (BH > 0.15) & (BH <= STRUCT_TOP_M))
-                own_ = np.where(sk_ == 4, np.maximum(np.where(n_o >= MIN_PTS, np.where(bstat["_walls"], o90, np.minimum(o90, top_solid)), 0), own_up), np.where(sk_ == 5, np.where(own_floor > 0, own_floor, np.where(n_o >= MIN_PTS, o50, 0)), 0))
+                own_ = np.where(sk_ == 4, np.maximum(np.where(n_o >= MIN_PTS, np.where(bstat["_walls"], o90, np.minimum(o90, top_solid)), 0), own_up), np.where(sk_ == 5, np.where(own_floor > 0, lvl_of(own_floor), np.where(n_o >= MIN_PTS, o50, 0)), 0))
                 se_ = np.clip(np.round(own_ * 10), 0, 254).astype(np.uint8); seen_doc = {"seenTops": enc_(se_)}
                 print(f"     HOW HIGH THE WALKS THEMSELVES SAW IT (seen-tops): known on {int(((sk_ == 4) & (se_ > 0)).sum() * SQ):,} of {int((sk_ == 4).sum() * SQ):,} sq ft solid, a foot or more under the top it is given on {int(((sk_ == 4) & (se_ > 0) & (tp_ >= se_ + 3.0)).sum() * SQ):,}; "
                       f"on {int(((sk_ == 5) & (se_ > 0)).sum() * SQ):,} of {int((sk_ == 5).sum() * SQ):,} sq ft open; {len(seen_doc['seenTops']) / 1e3:.1f} KB more in structures.json.")

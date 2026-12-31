@@ -21,6 +21,9 @@
 # (study=default+asked-share+tops+ground-under=at13: A DRAW of today's map, its metre grid moved by 1/8 and 3/8 of a metre and nothing else; the eight of 6.109, at00 13 26 31 44 57 62 75, tell how much of a map is chance: own_heights_judge.py table <the runs' logs>.
 #   +own-heights: the same map to the byte but for how high the 3D file's dots and ARCore's outlines stand: at what their own walk measured, its slow difference from the other walks taken off; =one and =against are its rival and its null.
 #   Put it beside a map without it in one run: the last line is 6.109's B0. Judged by tune-measure.sh dots with the eight draws in the same run. own_heights.py; docs/TWIN-TUNING.md 6.109)
+# (study=default+asked-share+tops+small-why+deck-level=why: the same map to the byte, and in the log and in square-tops.npz every solid piece under 16 sq ft that the walks alone hold, how well it was seen and why it stands or falls, and for every open deck an ARCore floor plane holds the heights each
+#   arm would write. +small-seen in place of small-why: such a piece stands also on two walks' word; +deck-level in place of deck-level=why: that deck is written at its own level over the ground its walk saw, not at one height; =one is its rival, =against its null; new=walkonly=8 is small-seen's rival.
+#   Put it beside a map without it in one run: the last line is S0 of 6.110 and D0 of 6.111. Judged by tune-measure.sh shapes why=split; small_judge.py table <the runs' logs>. small_seen.py, deck_level.py; docs/TWIN-TUNING.md 6.110, 6.111)
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # lidar=none: the maps made as if the lot had no lidar at all (neverasked is put with the new words, or no plant and no sky could be made). lidar=nohouses: as if the flight were from before the houses

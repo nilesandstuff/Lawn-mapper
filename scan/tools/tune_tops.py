@@ -120,6 +120,10 @@ def _dump(S, path):
         why = {**why, **__import__("step_tilt").dump(S["tilt_j"])}
     if S.get("UNDER_WORDS"):      # (ground-why, ground-under: docs/TWIN-TUNING.md 6.108)
         why = {**why, **__import__("own_ground").dump(S["STUDY"], S.get("gwhy_"))}
+    if S.get("small_j") is not None:      # (small-why, small-seen: docs/TWIN-TUNING.md 6.110)
+        why = {**why, **S["small_j"].dump(sk, S["WALK_ONLY_SQFT"])}
+    if S.get("lvl_j") is not None:      # (deck-level: docs/TWIN-TUNING.md 6.111)
+        why = {**why, **__import__("deck_level").dump(S["lvl_j"])}
     np.savez_compressed(path, **why, ceil_at=ca, ceil_low=clo, ceil_high=chi, ceil_far=cfar, ceil_lidar=on("roof_fp").ravel()[ca], all_hot=on("hot_sq") & (sk == 4), all_taken=S["own_up"] > 0 if "own_up" in S else no, v=1, grid=np.array([i0, j0, W, H]), cell=cell, at=at, kind=f(sk), top=f(tp), way=f(way), moved=f(on("l_solid") & out), tops=f(tops), lk=f(LK), lt=f(LT), out=np.where(LK == 0, d - .5, .5 - inn).ravel()[at] * cell * FT, roof=LT[tuple(near)].ravel()[at] * FT, roof_kind=LK[tuple(near)].ravel()[at], ground=f(S["ground_all"]), pictures=f(src), cells=cells, seen=built, plant=plant, walks=walks,
                         named_floor=count(BK[k] == 9), phone_built=count(BL[k] == 2), phone_other=count(BL[k] == 7), kept=count(~np.isfinite(BR[k])), far=far, thr=thr, end=end, thr_walks=byw, thr_pics=pics,
                         **({"roof_under": S["roof_under"]} if S.get("roof_under") is not None else {}), **({k: S[k] for k in ("deck_under", "deck_roof", "deck_by", "deck_walks")} if S.get("deck_under") is not None else {}), **{f"asked_{k}": v for k, v in (S.get("looks_said") or {}).items()}, **{f"all_{k}": v for k, v in dict(solid=sk == 4, own=own & stands, shape=on("l_solid"), plane=S["plane_top"] > 0, fill=fill | on("inside_sq"), walls=on("wall_w") if lidar else stands).items()})

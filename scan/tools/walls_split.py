@@ -585,6 +585,10 @@ def told(made, beside, twin, evidence, other, G, ground, ids, say, lockbox=False
         import own_ground_judge as GJ
         import tune_shapes as TS
         O["own_ground"] = GJ.judge(a, b, L, (lambda: TS.Twin(*evidence, *twin, box="lock box")) if lockbox else None, (beside, made), say, O.get("pair"))
+    for key, word, file in (("small_solids", "small_acts", "small_judge"), ("deck_level", "lvl_arm", "deck_level_judge")):      # (surfaces.py's words small-why, small-seen and deck-level: 6.110, 6.111)
+        if b.dump and word in np.load(os.path.join(made, "square-tops.npz")).files:
+            import tune_shapes as TS
+            O[key] = __import__(file).judge(a, b, L.tw, (lambda: TS.Twin(*evidence, *twin, box="lock box")) if lockbox else None, (beside, made), say)
     lid = AREA * float(L(b.roof)["false"].sum()); O["lidar"] = lid
     if other:
         X = Lines(fr, (twin[0], other[0]), other[1:], b.roof, say); O["other"] = {}; r = []
