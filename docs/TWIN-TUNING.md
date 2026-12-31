@@ -5880,3 +5880,177 @@ HARD:
 So it stays OFF; SMALL-GAINS W47. The rules are not moved.
 WHAT THE PRINT SAYS OF WHY: of the 135 sq ft today's test spares, 98 it cannot tell. There the yard is 5 to 9 ft off and leans 4 to 10%, and the ground stands 4 to 6 in over the yard AS IT SLOPES with a doubt of 4 to 8 in. So it is not the lean of 20 to 30% I had put it down to in 6.106 (11): that was read off the LARGEST planes as a whole, not off the squares left in the map. Most of these squares lie a few inches up over a gently leaning yard, which is a patio, a path, a tread, a bed, or the walks' own steps in the ground.
 SO THE MATTER IS HOW HIGH, NOT WHICH WAY IT LEANS. A plane 0.1 ft over its own walk's ground (6.106 (11)) stands in the map 1.2 ft up as a deck. The ground told a metre at a time (6.108) is under every one of these heights. The boards are asked again after it, not before: a third word on top of heights that are wrong by the same few inches would be tuned to the error.
+
+### 6.108 The ground under A WALK'S OWN POINTS: ONE SMOOTH SHEET A WALK IN PLACE OF ONE NUMBER A METRE (`ground-why` a print, `ground-under=` the change; OFF)
+
+2026-12-31: designed, attacked and built, everything OFF; no map of a lot was made for it yet. Every rule below was written before any run and is not moved after; the attack on the built code changed two things of the first lot's before any run, said in (11). Line numbers in (1) and (3) are those of surfaces.py at 71ec11ca.
+
+#### (1) THE MATTER (HARD unless said)
+- surfaces.py tells every depth cell's height from ONE number a 1 m square of the walk's own frame, gmed (2057-2062), the middle of ALL the kept points' written ground there. Two faults lie in it.
+  (a) A STAIRCASE. On a lawn falling 20% a metre holds 8 in of fall.
+  (b) THE CROSSHAIR'S NUMBER. A point past 6 m, or of the wide look, has no floor of its own and carries the running average of what the phone last aimed at. Of the second lot's kept points 27 to 53% have their own floor (a walk each); the rest carry the average or a cast plant's ground. Over ground the walk saw near, the average is off 15 to 45 in for 20% of such points, by walk (68 to 120 in for 5%).
+- plants.py had (b) mended on 2026-12-23 (ground_under 385, called 821) and has only (a) left (578-583, 704-708). surfaces.py was never mended for either.
+- What reads gmed in surfaces.py: a picture's cell's height and so ground / thing (1738-1740), the camera's height over the ground (1808), CLOUD_CELLS' (h, gy) (1886), the walk's grid WALK_GROUND (2068), ARCore's planes (2100), its tracked points (2141). The kept points' own height is y - g as written (2029, 2041).
+- What does NOT: the near looks and the fitted planes (1744 on; they start from the phone's labels). They alone feed ground-passes.json, so ground-fix.mjs and public/lib/walk-ground.js.
+- Checked again here on made-up walks (2 walks each; inches off the true ground at 50/80/95 of a picture's ground cells; "called ground" = within 8 in; "over 1 ft" = true ground told as a thing over 1 ft up):
+    yard           today              own floors only     the sheet, with names   called ground     over 1 ft
+    level          0.7/1.1/1.7        0.9/1.3/1.7         0.5/1.1/1.8             89 -> 89%         0.5 -> 0.4%
+    20% fall       2.5/4.9/24.1       2.1/4.1/7.7         0.4/0.7/1.2             81 -> 91%         3.0 -> 0.1%
+    30% fall       3.9/7.7/32.4       3.3/6.5/13.9        0.6/0.9/1.4             71 -> 91%         6.1 -> 0.1%
+    a ridge, 30% down both sides
+                   4.0/8.2/16.9       3.0/5.8/10.1        0.6/1.0/1.7             71 -> 92%         6.5 -> 0.1%
+    a 2.5 ft wall  1.3/3.1/29.2       1.2/2.6/16.1        0.5/1.4/2.5             79 -> 89%         7.2 -> 1.4%
+  Made-up walks share the made-up camera's faults and prove no real gain.
+
+#### (2) WHAT IS BUILT
+A new file, scan/tools/own_ground.py: sheet_of(points, how) -> (x0, z0, cell, G) and at(x, z) on it. Pure, numpy and scipy, Python 3.11, self-test in it.
+THE SHEET, from one walk's kept points alone (session frame; no other walk, no lidar, no twin; the written ground is not read):
+  1. the points surfaces.py keeps already (`fin`, 2025), within 6.5 m of the camera and 0.4 m or more under it;
+  2. 0.25 m squares; in each the LOWEST height at which its points lie 70% as thick as at their thickest, then the middle of those within 4 in;
+  3. a square whose points at that height are by half or more NAMED by the phone a thing (building, structure, object, tree, vehicle, person; the phone has no name for a shrub) says nothing;
+  4. what stands over 8 in above the ground on every side within 9 ft says nothing (an opening: any lean, any long step stays);
+  5. each square's height: of the 49 tilted planes 1.75 m wide that hold it, those that fit about as well as the best, averaged (a step's two sides never share a plane that fits);
+  6. where nothing was told: the nearest told square, leaning on as the yard does there, for 10 ft; past that its height carried flat. Counted in the log, never dropped.
+SMOOTHING NEVER CROSSES A STEP BY A RULE OF ANGLE OR HEIGHT: a plane across a step simply fits badly.
+THE WORDS (surfaces.py STUDY):
+  ground-why           a PRINT. All four grounds made for every walk, their numbers printed, their grids added to square-tops.npz (keys gwhy_*). No other byte of the map differs.
+  ground-under=sheet   the change.
+  ground-under=own     the rival, the simplest cure: gmed as today, from points with a floor of their own only (plants.own_floor's test). Cures (b), not (a).
+  ground-under=half    THE NULL: today's rule, the metre grid shifted half a metre both ways. As good and as bad as today; what it moves is the luck of the grid.
+  -ground-under        turned back by TUNE_OLD's own way (320-327), as every word.
+
+#### (3) THE ONE PLACE
+load_walk, 2057-2062: after gmed, `under = own_ground.at` where the word is on. The readers named in (1) ask `under(x, z)`; the kept points' g_ (2024) is replaced BEFORE 2026, so 2029 and 2041-2052 follow; WALK_GROUND gets the sheet's own grid, whose cell is the tuple's third number (cloud_study.march reads it so, 447, 458). So each cell keeps h + gy = its true height, to a float's rounding.
+Two consequences, both in surfaces.py:
+  - THE 3D FILE'S LIFT (1151-1154, 1165, 1350) steps by the pooled ground of a 1 ft square. Under the word a cell is lifted by that square's pooled ground PLUS (its own gy less its own walk's middle gy in that square). A dot then stands at its true height, moved only by what the walk differs from the pool. With gy constant in a square it is today's to the bit.
+  - register_heights (2331) fits each picture to its walk's agreed ground: it reads the cells, so it reads the new heights. Its rule is not touched.
+FIRST STEP = surfaces.py WHOLE (built things, ground kinds, decks, sight lines, 3D file), NOT plants. Why not the 3D file alone: the dots are what is looked at, the map is what the shade and water maps read, and the fault makes true ground into things there. Why not plants yet: their worse fault is mended already, they carry most of the light on the lawn, and two changes at once could not be told apart. Plants are 6.108's second word, if this one goes live.
+
+#### (4) HOW IT LIVES WITH THE REST
+- walk-ground.js, the ONE home: it is not another way of fixing or fusing the ground. It says how high a walk's own cell stands over that same walk's own ground, in that walk's frame; nothing is laid on the lidar, nothing pooled, no ground is handed on. The home's input is untouched, so THE BELIEVED GROUND (3,143 squares) MUST BE THE SAME TO THE BYTE: a code check; if not, stop. On a lot with no lidar the map's plain ground is terrain_of's "cell" pooling and would change (for the better on made-up walks); neither lot has none, so that is NOT TOLD here.
+- The home's near looks are held out of the sheet, so they may judge it (W2, W3). They share the phone's depth: a depth that is wrong everywhere is not found this way.
+- step_tilt.py and deck_own.py stay OFF. ground_step (cloud_study 1110) stays: a deck wider than 9 ft still passes for the walk's ground, as today, and ground_step takes its height off. A deck under 9 ft that stands free now stands over the ground. One against a house, or against anything whose other side was not seen, does so only where the phone NAMES it: square feet nobody saw raise no objection to a height, so unnamed boards there become the ground (12). By shape it cannot be told from a narrow terrace, which must stay; so no rule was added, and W6 and M5 judge it.
+- one_surface.py reads h + gy (450): unmoved but through register_heights.
+- No lidar rule, no cut by distance from the lidar: nothing here reads it.
+
+#### (5) FRESH AND SPENT
+Spent: the seven walks and the clean twin's open folds; 6.105 already says heights alone take the dots' ground from 3.5/6.6/10.4 to 2.9/5.8/9.6, so M1 is half foretold; 114 told open-deck squares (8 yes, 106 false); the false solid at the 20 walls (285 sq ft). Fresh: every walk's ground against its near looks and against the other walks' (W2, W3), the steps (W4), under things (W6), the first lot whole, the lock box (fold 3), and the next walk. The sheet's own numbers (70%, 9 ft, 8 in, 1.75 m) were chosen on made-up yards and are frozen here.
+
+#### (6) THE JUDGES AND THE RULES
+A new file, scan/tools/own_ground_judge.py, called from walls_split.py as 6.106's and 6.107's are (576-581: a key in square-tops.npz calls it), so `why=split` prints it and neither tune-measure.sh nor scan-tune.yml changes. A line with fewer than its least is NOT TOLD, never a pass. Errors are inches, "off" at 80 of 100 unless said; one number a walk (the middle difference) is taken off first.
+
+STEP A, the PRINT (`ground-why`; no map changes). Today, half, own, sheet, side by side:
+  W1  OFF IS OFF. The map with ground-why = the kept map without it (nm1v; first lot u11), every file to the byte but square-tops.npz's new keys. Else make the map without the word at this commit and ask again before calling the code wrong.
+  W2  NEAR. Each walk's ground against its OWN near looks. Pass: sheet <= 0.75 of today's; no farther at 95; not farther in more than 1 walk. Least 1,000 squares, 5 walks (just five of the second lot's seven have near looks: one walk short and it is NOT TOLD). The first lot has none: (11).
+  W3  AFAR, A WALK LEFT OUT. Squares where this walk has no point within 6.5 m, against the OTHER walks' near looks. Pass: sheet <= 0.85 of today's. Told apart: within 10 ft of what it saw, and past it (past it: not farther than today's). Least 300 squares, 3 walks.
+  W4  REAL STEPS. Twin squares within 2 ft of a step (6 in or more within 2 ft beyond the slope). Pass: share off by over half the step not up, and off at 80 not up. Least 100 squares, 3 places.
+  W5  THE TWIN'S GROUND, all squares a walk's ground covers. Pass: sheet <= 0.80 of today's, not farther at 95.
+  W6  UNDER THINGS. Twin squares with a plant or a built thing 1 ft or more over a told ground: share where the walk's ground stands over 4 in too HIGH not up by over 2 points (own floors alone failed so on made-up shrubs). Least 100.
+  W7  NO LEAN ONE WAY. The middle height over the sheet of the cells called ground lies within 1 in of nought, and no farther from it than today's by over half an inch.
+  THE NULL: `half` must NOT pass W2 or W5; if it does, that judge says nothing, and the word is not made.
+  WHICH ARM: the sheet goes on if W2, W3, W4, W5, W6, W7 hold (W4, W6 may be NOT TOLD, said so). `own` goes on in its place if it holds them too and has 0.9 or more of the sheet's gain on W2, W3 and W5: the simpler one is preferred.
+
+STEP B, the MAP (the arm that went on, and `half`; against nm1v = today). THE GAIN must be over twice what `half` moves the same number.
+  M0  the believed ground the same to the byte (code check).
+  M1  3D ground, every dot, against the twin (today 3.9/7.6/13.2): at 80 <= 0.90 of today's (6.8 or less), not farther at 50 and 95; twin squares that have a bold ground dot today and keep one >= 97%.
+  M2  3D walls (8.5/19.7/31.2): at 80 up by 0.3 in at most; thin things with a bold dot 2,911 -> 2,824 or more (97%).
+  M3  THE CHANGE in walls and decks (score): what it puts, right to false 2 to 1 or better; what it empties, not more right things than false ones. Each side with 40 told, else NOT TOLD. And the whole fused model (5,040 right, 691 false): false not up by over 10 unless right is up three times as much.
+  M4  false solid at the 20 walls (285 sq ft) not up by over 5; right wall there down 2% at most.
+  M5  open decks: of the 8 yes at most 2 lost; the 106 false not up.
+  M6  light on the open lawn: cells farther from the twin's not more than nearer; the usual cell's error (1.0 June, 1.0 April) not up by 0.1; lawn off by 3 or more not up by 0.3 points.
+  M7  the walks against each other ("THE GROUND'S RISE AND FALL", 80%: 10.3 to 20.4 in, by walk): lower in 5 of the 6 walks told, and none up by over 1 in.
+  M8  THE FIRST LOT, no twin: W1, W7 and M0, M7 hold there, and W2, W3 as (11) asks them there; its 978 sq ft of lidar's decks lose 20 at most.
+  Then THE LOCK BOX, once: M1, M3 and W5 on fold 3, same direction as outside it (not farther at 80; put right over false).
+
+#### (7) RUNS (free runner; a map of the second lot takes about 13 minutes)
+W = `mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops`; F = the same with no `far=`. No name here was used before. The arm written `<arm>` is `sheet` or `own`, as run 3 says.
+
+| # | task | run | words | walks, pack | told |
+|---|---|---|---|---|---|
+| 1 | make | mkg1 | `graph=lm1 nm1g:W+deck-why+ground-why` | seven, 1798666624082 | W2, W3, W7 in its log |
+| 2 | make | mkg2 | `graph=ly5 u13n:F u13g:F+ground-why` | first lot's, 1796420902873 | W1 (its last line), W2, W3, W7 |
+| 3 | shapes | spg1 | `why=split made=nm1g beside=nm1v graph=lm1 clean=c2 tie=tlm evidence=s7a looks=no` | seven, as 1 | W1, W4, W5, W6 and WHICH ARM GOES ON |
+| - | STOP AND READ | | on only with an arm that goes on, and the first lot's W1, W7 held and its W2, W3 not farther ((11)) | | |
+| 4 | make | mkg3 | `graph=lm1 nm3h:W+ground-under=half nm3g:W+ground-under=<arm>` | as 1 | M7 (its last line sets nm3g beside nm3h) |
+| 5 | dots | dg1, dg2 | `made=nm1v+nm3h+nm3g clean=c2 tie=tlm`, then the same with `hang=yes` | as 1 | M1 and M2 at 80; M2's thin things |
+| 6 | shapes | spg2, spg3 | as 3 with `made=nm3g beside=nm1v`, then `made=nm3h beside=nm1v` | as 1 | M0, M4, M5 |
+| 7 | score | sg1 | `clean=c2 tie=tlm placed=p3 made=nm3g+nm3h against=nm1v now=no` | walks empty, 1796674435810 | M3, M6 |
+| 8 | make | mkg4 | `graph=ly5 u14n:F u14g:F+ground-under=<arm>` | as 2 | M8 (M0 is its last line) |
+| 9 | the lock box | spg4 | 3 again with `lockbox=yes`, once, only if all of B held; M3 there by run 7 with `lockbox=only`; M1 cannot be asked there (`dots` has no word that opens it) | as 1 | |
+
+u13n and u14n are the first lot's map without the word, made in the same run: the kept u11 cannot be set beside another run's map there (that lot has no twin, and `why=split` wants one).
+Log lines under 890 characters, each holding "built things for the fused model"; counts, inches and square feet only.
+
+#### (8) WHAT EACH OUTCOME LEADS TO
+  A fails W2, W3 or W5     no map is made; a row in docs/SMALL-GAINS.md (G) with the numbers and the words' switch.
+  A fails W4 or W6 alone   the sheet swallows real steps or bushes: not made; `own` is asked the same rules and may go on alone.
+  B: M1 fails, rest hold   not live. Row in SMALL-GAINS.
+  B: M1 holds, M3, M4, M5 or M6 fails   the map is NOT remade on it. The 3D file alone (the lift of (3)) may be proposed as its own word, with rules of its own, not taken as passed.
+  B: a rule NOT TOLD       says so in the log; it goes live only if M1, M3 or M4, M6 and M8 are told and hold.
+  All hold                 `ground-under` into STUDY_DEFAULT, turned off by -ground-under; then the same sheet for plants.py (578-583, 704-708) as a second word judged first on the light.
+COST PER NEW WALK: about 1 s and 400 MB for 1.5 million points (the sheet, made-up walks, measured by its maker), so a few seconds a walk on the free update; $0. It reads only what the phone has: the phone could do it.
+
+#### (9) WHAT IT DOES NOT DO, AND SPECULATION
+- It does not mend a walk's height wandering (6.105), a wrong depth, or a deck over 9 ft wide taken for ground.
+- Weak on a level lawn with a bad depth: 1.3/2.8/5.0 -> 1.7/3.1/6.3 in (made up). The first lot is the flatter one and will gain least.
+- SPECULATION: most of the gain in the maps will be fewer false built squares and decks on the slopes, and steadier ground kinds; the light on the open lawn will hardly move, since plants carry it. The larger light gain, if any, is the second word's.
+
+#### (10) THE DESIGN ATTACKED, AND WHAT WAS SETTLED
+ 1 "The opening cuts a ridge's crest." Tried: a ridge with 30% down both sides, middle 6 ft: 9.1/12.2/15.5 today, 0.5/1.0/1.8 the sheet. A 2 ft mound 10 ft across: 2.3/8.4/13.2 -> 1.1/2.4/5.2. Settled.
+ 2 "The lowest heights lean the ground down, so all things grow." Tried on seven yards: the sheet stands 0.2 to 0.6 in OVER the truth in the middle, and true ground's middle height is -0.4 to -0.1 in (today -0.2 to +1.0). So things shrink by a hair, not grow. My first W7 (the middle moves 1 in at most) would have failed the cure on a ridge for mending today's +1.0; it asks nearness to nought now. The 1.4 in a kept point is off (50 of 100) is depth noise: no ground takes that away.
+ 3 "Real walks have fewer points." Thinned to 7%, about 30 points a square metre: at 80 it goes from 0.7 to 0.9 in on a 20% fall and 1.4 to 1.8 at a 2.5 ft wall (95: 2.5 -> 5.9; today 29.3). Settled; the wall's 95 is the weak place.
+ 4 "Judged by itself." The sheet and the near looks share the depth. So W3 uses other walks, W5 the twin. If only W2 held it would not go on.
+ 5 "gy changes, so the walks' believed ground does." It does not: 1744 on does not read gmed. M0 would find it if this reading is wrong. On a lot with no lidar it does change: open.
+ 6 "Every threshold after it (STAND, FLAT, DECK, halo, solid-seen, trust-table) was tuned on the stepped ground." True, and the largest risk. Nothing is retuned here; M3 to M6 are the answer, and a failure there means the 3D file alone or nothing.
+ 7 "Plants and walls stand on two grounds." They do today as well (surfaces.py has (b), plants.py not); the word brings them nearer. A wall and a plant of one height may differ by up to the staircase's few inches until the second word.
+ 8 "A drifting walk makes two layers, and the lowest is a layer, not the ground." Two laps 2 to 4 in apart: 2.7/5.4/17.1 -> 1.1/2.3/4.3. A walk apart by a foot was not tried: SPECULATION that it takes the lower lap; W3 would show it.
+ 9 "The names are the phone's and unknown on real walks." In the check they were right 80% of the time with 5% of ground wrongly named. Without names the sheet is still far ahead of today, and shrubs are what it loses: W6 asks just that, the more so as the phone has no name for a low shrub of its own (it says tree, or nothing).
+10 "More cells called ground: turf put where a bed's rim stood." Possible: a rim under 8 in is ground today too. M3 counts it.
+11 "The null is too weak." `half` moves the staircase but keeps the crosshair's average. That is why `own` is there: it tells the gain of (b) from that of (a). A made-up ground that is smooth and wrong is not a null worth a map.
+12 "Two more maps only to prove bytes." Dropped: nm1v (deck-why) and u11 are kept and are what W1 sets beside. surfaces.py has changed since nm1v only by step-tilt, which is off (418d3184).
+13 "A step narrower than what is told." A kerb's share off by over half its height goes 43 -> 14% and a stair's 63 -> 21%, not to none: at the edge itself (4 in either way) no rule can say. The wall's foot is kept by the lowest-dense rule; W4 judges it on real steps.
+14 "h + gy the same to the byte." Not so: h is rounded to a 32-bit float, so to about a thousandth of an inch or less. No rule asks bytes of it with the word ON.
+15 "The pooled lift hides a gain." If the pool (terrain_of "cell") stays rough, M1 falls short while W2, W3 and W5 hold. Then the pool, not the sheet, is next; it is not to be patched inside this word.
+
+#### (11) WHAT THE BUILDING FOUND, SETTLED BEFORE ANY RUN (no rule of (6) moved)
+- The design hooks load_walk before `ok` alone. Each kept point has a written ground of its own as well, so the arms had to be told apart there: `sheet` replaces every one; `own` keeps it where the point has a floor of its own and gives the rest the arm's number; `half` keeps them all and shifts only the metre grid, or the null would carry a second change.
+- The planes ARCore found stood over their own walk's ground too, so they get the same lift as the cells in the 3D file (3).
+- (3) says the lift is today's to the bit where gy is constant in a square. So it is; but under the word every cell of a square is lifted by its own gy less its walk's MIDDLE gy there, so a square with one walk's cells of two grounds shows both.
+- A walk with too little near ground (200 points), or one that fails in the reading, is read as today, said in the log and kept in the map (`gund_done`). A map where any walk was not told is not to be judged, and every line says so.
+- W1's first lot could not be set beside u11 (see (7)). M0 is NOT TOLD, not FAILS, where no ground is believed a square at a time at all.
+- M7's numbers stood only inside a line that is cut at 890 characters; the maker now prints them in one of their own (THE WALKS' GROUNDS ON ONE ANOTHER), with ground-why as well, so today's stand beside.
+- How each rule is counted where (6) left it open. W2: each near look against the ground at its own place, the middle a 1 ft square of the walk. W3: "no near point" is none in the square or beside it; one offset a pair of walks, over 30 shared squares or more; past 10 ft asked only of 100 squares or more. W5: 1,000 squares at least. W4, W5, W6: a square counts once for each walk that covers it, the leasts count squares. A walk with under 30 squares is left out. W6 is also printed, in no rule, for things that begin 1 to 6 ft up: there the sheet can stand on a bush's foot.
+- THE ATTACK ON THE BUILT CODE, before any run (2026-12-31):
+  THE FIRST LOT'S W2 AND W3 COULD NEVER BE TOLD: all its walks are from before the near looks, yet going on asked them to hold. Asked in their place there: each picture's own fitted ground instead of the near looks (what the home reads on such walks), and only that the arm is NOT FARTHER than today by over 0.3 in at 50 and at 80 (300 squares, 2 walks; W3 300 squares, 3 walks). No gain is asked, for that lot is flat and (9) says it gains least. On a lot with near looks the line is in no rule. This is a rule CHANGED, before any number of a lot was seen.
+  M1's and M2's second halves (squares and thin things that keep a bold dot) were printed by nothing: tune_dots.py now sets every map after the first beside the first, M2's thin things under `hang=yes`. One map alone prints what it did.
+  M8's decks were printed by nothing: M0's line now says how many square feet of open deck were lost, and the solid before and after.
+  `deck-why` is out of run 4: with it 6.106's judge finds the map changed and says STOP. Run 1 keeps it, for nm1v was made with it.
+  W1 says how many of the five files it could hold.
+  "The gain must be over twice what `half` moves" is worked out by hand from the two maps' lines; no code says it.
+- A real step in the twin (W4): higher or lower by 6 in or more than its own slope would have it, within 2 ft.
+
+#### (12) WHAT WAS CHECKED (made-up yards; no lot)
+- OFF, byte for byte: surfaces.py of 71ec11ca against this one, three yards (20% fall with a wall, no lidar; the same with one; level with one), with the bench words and with no study word at all: every file (4 or 5) and the log the same, on Python 3.11 and on 3.12.
+- `ground-why`: every file the same but square-tops.npz's new keys (W1 on all three yards), its five log lines the only new ones (six where a walk has no near looks). TUNE_OLD="groundunder groundwhy" gives back the plain map and log.
+- ON, 20% fall with a wall 2.5 ft across it: the 3D file's ground off the true one at 50/80/95, a square foot's middle: today 0.7/1.8/3.6 in, `half` 0.8/1.9/5.0, `own` 0.3/0.6/1.5, the sheet 0.4/0.7/1.5. The wall stays 2.5 ft high. Level: 0.8/1.2/2.0 to 0.4/0.8/1.5. The believed ground (ground-fix.mjs) the same to the byte with a lidar, and the passes the same in all four arms.
+- The sheet alone on nine yards (level, 20%, 30%, a ridge, a wall, a kerb, a stair, a terrace, shrubs): 0.2 to 0.3 in at 80, the stair's 1.5 at 95; a number a metre 0.0 to 4.7 at 80.
+- The judges on both sides of each number, and through walls_split.py on a made-up twin: a step smoothed away fails W4, a null as good stops it, ground held up by shrubs fails W6, a moved file is told by name, the lock box stays shut until the rest has held.
+- THE ATTACK'S YARDS, made up, two seeds: the ground over 4 in too HIGH under the thing, today / `own` / the sheet:
+    a free-standing deck, unnamed                      77/70/1%
+    a deck 6 ft deep and 20 in up against a house      named 40/61/24%, UNNAMED 40/61/74% (the middle 22 in up: the boards are the ground)
+    a hedge 3 ft deep against a house                  named 6/9/8%, unnamed 6/9/22%
+    ferns                                              named 88/88/12%, unnamed 39%
+  A narrow raised terrace beside a house is kept as a real step (-0.8/0.6/2.2 in at 10/50/90, today -30/-0.2/10); so is a 2.5 ft bank at 45 degrees (-1.2/1.0/3.5, today -25/0.7/31).
+- OFF again by another's own yard and words (reach 12 and 14, `default` and eleven words more): the files and the log the same to the byte.
+- One walk made to fail in the reading: read as today beside the two that are told, and the map marked not to be judged.
+- `npm test`; walls_split, solids_beside, step_tilt_yard, deck_own_yard and roof_open_yard on 3.11, walls_split on 3.12 as well. NOT passed: `tune_tops.py --selftest` stops at a count of its own (the twin's cells with a walk's cell and without) in 71ec11ca just the same, and on 3.11 at tune_walls.py's f-strings; its dump, the one place touched, is read by the yards here.
+- COST, measured: 1.5 million points spread over 120 by 60 m, the sheet 2.6 s and 180 MB, on one core of this machine beside other work ((8) said about 1 s and 400 MB).
+
+#### (13) NOT PROVED
+- A deck or shrubs against a house that the phone does not name: the sheet is WORSE than today there (12). How often a real walk has it is not known; W6 and M5 are to be read for it before the other numbers.
+- Nothing of a lot. Whether the walks gain is runs 1 to 3's to say, and the map's change is run 4 to 8's.
+- Where a walk saw no near ground beside a wall, the sheet carries the ground it did see, and it can be the wrong side's: in the made-up yard W3 at 95 is 30 in there (today 19). W3's rule asks 80 alone, so it can pass with it; the print shows the 95, and it is to be read.
+- The near looks (and on the first lot the fitted ground) and the sheet share the phone's depth (W2). A depth wrong everywhere is found by neither.
+- SPECULATION: `own` may do as well as the sheet on a lot (in the yard it does, but the yard's floors are truer than a phone's). If so the simpler one goes on by (6).
+
+CONFIRMED BY THE CORE SESSION before any run (2026-12-31): the first lot's W2 and W3 ask only "not farther than today by over 0.3 in", because its walks have no kept near looks. They are a guard there, not a proof; the gain is asked of the second lot alone.

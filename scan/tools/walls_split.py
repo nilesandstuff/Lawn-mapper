@@ -581,6 +581,10 @@ def told(made, beside, twin, evidence, other, G, ground, ids, say, lockbox=False
         import step_tilt_judge as SJ
         import tune_shapes as TS
         O["tilt"] = SJ.judge(a, b, L.tw, (lambda: TS.Twin(*evidence, *twin, box="lock box")) if lockbox else None, (beside, made), say)
+    if b.dump and {"gwhy_g", "gund_arm"} & set(np.load(os.path.join(made, "square-tops.npz")).files):      # (surfaces.py's words ground-why, ground-under: 6.108)
+        import own_ground_judge as GJ
+        import tune_shapes as TS
+        O["own_ground"] = GJ.judge(a, b, L, (lambda: TS.Twin(*evidence, *twin, box="lock box")) if lockbox else None, (beside, made), say, O.get("pair"))
     lid = AREA * float(L(b.roof)["false"].sum()); O["lidar"] = lid
     if other:
         X = Lines(fr, (twin[0], other[0]), other[1:], b.roof, say); O["other"] = {}; r = []

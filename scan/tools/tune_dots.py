@@ -295,11 +295,14 @@ def bare_words(T, X, sort, bold, new, at, FACE, PHANTOM, SQ, place_of):
 def main_hang(a):
     from tune_clean import Clean
     print("THE STRAYS AWAY FROM WALLS, A COUNT (docs/TWIN-TUNING.md 6.103; the twin judges, nothing is taken out):"); T, J = Clean(a[0]), json.load(open(a[1])); A = airs(a[2:4], print); M = np.array(J["M"], float).reshape(4, 4)
+    maps = []
     for v in a[4:]:
-        nm, f = v.split("=", 1); D = read(f)
+        nm, f = v.split("=", 1); D = read(f); maps.append((nm, D, held(T, M, D), None))
         if np.isnan(D["share"]).all():
             print(f"  {nm}: its dots were never asked of the other looks (made without asked-share): no word."); continue
         hang(nm, D, T, M, A)
+    if len(maps) > 1:
+        beside(maps, T, M, stands_of(a[2:4]))
 
 
 # ---- ONE SURFACE OF THE WALKS (--surface; docs/TWIN-TUNING.md 6.105 (3): every number here is fixed there, before any run) ----
@@ -317,6 +320,37 @@ def stands_of(paths):
             if "stands" in z.files:
                 n = z["stands"]; X.append((np.argwhere(n > 0) + .5) * float(z["cell"]) + z["origin"].astype(float)); del n
     X = np.concatenate(X) if X else np.zeros((0, 3)); return X[np.unique(np.floor(X / (4 * IN)).astype(np.int64), axis=0, return_index=True)[1]] if len(X) else X
+
+
+def thin_things(T, stands):
+    """Of the boxes of stands_of those that are a thin thing: outside the lock box, 1.25 ft up or more, off what the clean twin names"""
+    from scipy.spatial import cKDTree
+    from tune_clean import SQ
+    thin = stands[~closed(stands) & ~T.silent(stands)] if len(stands) else stands; G = T.T["g"]; g = np.c_[(G["ix"] + .5) * SQ, (G["iz"] + .5) * SQ]
+    if len(thin):
+        up = thin[:, 1] - G["y"][cKDTree(g).query(thin[:, [0, 2]], workers=-1)[1]]; thin = thin[up >= 1.25 * FT]
+    return thin[off_things(thin, T, FT)] if len(thin) else thin
+
+
+def beside(maps, T, M, stands=None, say=print, least=300):
+    """TWO MAPS OR MORE OF ONE LOT, each beside the first (M1 and M2 of docs/TWIN-TUNING.md 6.108): what of the twin has a bold dot in the first map and still has one. maps: [(name, D, held's H, told's numbers or None)]; stands: stands_of (hang=yes), for the thin things alone -> {name: {word: what it says}}"""
+    from scipy.spatial import cKDTree
+    from tune_clean import FACE, PHANTOM, SQ, place_of
+    bold = lambda D: np.isnan(D["share"]) | (np.nan_to_num(D["share"]) >= .5); L = [(nm, laid(D, M, H["at"]), sort_of(D), bold(D), H["at"], R) for nm, D, H, R in maps]; n0, X0, s0, b0, at0, R0 = L[0]; O = {}; thin = None  # noqa: E741
+    if stands is not None:
+        thin = thin_things(T, stands); near_ = lambda X, b, P: np.isfinite(cKDTree(X[b]).query(P, distance_upper_bound=6 * IN, workers=-1)[0]) if len(P) and b.any() else np.zeros(len(P), bool); thin = thin[near_(X0, b0, thin)]  # noqa: E731
+    for nm, X, s, b, _, R in L[1:]:
+        W = O[nm] = {}
+        if thin is not None:
+            k = near_(X, b, thin); W["M2 thin"] = word(k.sum() >= .97 * len(k), len(k) >= least); say(f"  {nm} beside {n0}: thin things of the twin (4 in boxes with a sure matched point, 1.25 ft up or more, off its walls, decks, ground and trunks) with a bold dot within 6 in there, {len(k):,}, and still here {int(k.sum()):,} (97% of {least}): M2's second half {W['M2 thin']}."); continue
+        (w, g), bits = bare_words(T, np.concatenate([X0, X]), np.r_[s0, s], np.r_[b0, b & False], np.r_[b0 & False, b], at0, FACE, PHANTOM, SQ, place_of); a, c = ([r[z]["every dot"][1] for z in ("ground", "walls")] for r in (R0, R))
+        if a[0] and c[0]:
+            v = word(c[0][1] <= .9 * a[0][1] and c[0][0] <= a[0][0] and c[0][2] <= a[0][2], True); W["M1"] = v if g == "HOLDS" else "FAILS" if "FAILS" in (v, g) else "NOT TOLD"
+        else:
+            W["M1"] = "NOT TOLD"
+        W["M2 at 80"] = word(c[1][1] <= a[1][1] + .3, True) if a[1] and c[1] else "NOT TOLD"
+        say(f"  {nm} beside {n0}: every dot at 80 in 100, in: ground {a[0][1] - c[0][1] if a[0] and c[0] else np.nan:+.2f} nearer, walls {a[1][1] - c[1][1] if a[1] and c[1] else np.nan:+.2f} nearer; the twin's square feet with a bold dot of their own sort within 1 ft there, that keep one here: " + "; ".join(bits) + f". 6.108: M1 (ground at 80 0.90 of it or less, no farther at 50 and 95, 97% of 200 squares kept) {W['M1']}; M2's first half (walls at 80 0.3 in farther at most) {W['M2 at 80']}. The gain must be over twice the null's, which is a line of its own here.")
+    return O
 
 
 def surface(name, D, S, T, M, A, stands, say=print):
@@ -368,10 +402,7 @@ def surface(name, D, S, T, M, A, stands, say=print):
         # T5: cover; T6: thin things
         words, bits = bare_words(T, X, sort, sets["today"], sets[a], at, FACE, PHANTOM, SQ, place_of); O[a]["T5 walls"], O[a]["T5 ground"] = words; say(f"  {name}, {a.upper()}: T5, the twin's square feet with a bold thing of their own sort within 1 ft, and how many of those still have one: " + "; ".join(bits) + f" (97% of 200, each): walls {words[0]}, ground {words[1]}.")
         if a == "patches":
-            thin = stands[~closed(stands) & ~T.silent(stands)] if len(stands) else stands; G = T.T["g"]; g = np.c_[(G["ix"] + .5) * SQ, (G["iz"] + .5) * SQ]
-            if len(thin):
-                up = thin[:, 1] - G["y"][cKDTree(g).query(thin[:, [0, 2]], workers=-1)[1]]; thin = thin[up >= 1.25 * FT]
-            thin = thin[off_things(thin, T, FT)] if len(thin) else thin; was = np.isfinite(cKDTree(X[sets["today"]]).query(thin, distance_upper_bound=6 * IN, workers=-1)[0]) if len(thin) else np.zeros(0, bool)
+            thin = thin_things(T, stands); was = np.isfinite(cKDTree(X[sets["today"]]).query(thin, distance_upper_bound=6 * IN, workers=-1)[0]) if len(thin) else np.zeros(0, bool)
         now = np.isfinite(cKDTree(X[sets[a]]).query(thin[was], distance_upper_bound=6 * IN, workers=-1)[0]) if was.any() else np.zeros(0, bool); O[a]["T6"] = word(now.sum() >= .97 * len(now), len(now) >= 300); say(f"  {name}, {a.upper()}: T6, thin things: 4 in boxes with a sure matched point of the twin, 1.25 ft up or more, over 1 ft from clean walls, decks and ground and 3 ft from clean trunks: {len(thin):,}, a bold dot within 6 in of {len(now):,} today, {100 * now.mean() if len(now) else 0:.1f}% of those still (97% of 300): {O[a]['T6']}.")
     for z, so, far, _, least, pieces, _ in KINDS:
         t = against(z, "seeds", "patches", np.intersect1d(spoke["patches", z], spoke["seeds", z])); O["patches"]["T4 " + z] = "NOT TOLD" if t is None else word(t[1][1] <= .9 * t[0][1] and t[2] < 1, t[7] >= least and t[3] >= pieces)
@@ -401,8 +432,11 @@ def main_surface(a):
 def main():
     from tune_clean import Clean
     T, J = Clean(sys.argv[1]), json.load(open(sys.argv[2])); M = np.array(J["M"], float).reshape(4, 4); print("THE 3D VIEW'S DOTS AGAINST THE CLEAN TWIN (one middle taken out a 12 ft tile of ground and a wall):")
+    maps = []
     for a in sys.argv[3:]:
-        nm, f = a.split("=", 1); D = read(f); told(nm, D, held(T, M, D))
+        nm, f = a.split("=", 1); D = read(f); H = held(T, M, D); maps.append((nm, D, H, told(nm, D, H)))
+    if len(maps) > 1:
+        beside(maps, T, M)
 
 
 def selftest():
@@ -420,6 +454,10 @@ def selftest():
         for z in ("ground", "walls"):
             assert R[z]["every dot"][0] > .95 * n and .5 < R[z]["half or more agree"][1][0] < .9 and 3 < R[z]["under a quarter"][1][0] < 5, (z, R[z])
         assert abs(H["walls"][2][0] - 5) < .5, H["walls"][2]
+        # two maps, each beside the first: one with its ground twice as near and its walls as they were; one that lost a fifth of the lawn; one no better
+        def other(near, keep=np.ones(2 * n, bool)):
+            m = np.r_[np.c_[G[:, 0], e * near, G[:, 2]], W] @ M[:3, :3].T + M[:3, 3] + [0, 0, .7]; E = dict(P=m[keep], used=D["used"][keep], share=D["share"][keep], kind=D["kind"][keep]); h = held(T, M, E); return E, h, told("another", E, h, lambda *_: None)
+        log = []; O = beside([("first", D, H, R), ("nearer", *other(.5)), ("bare", *other(.5, np.r_[G[:, 0] < 2, np.ones(n, bool)])), ("same", *other(1.))], T, M, say=log.append); assert [O[q]["M1"] for q in ("nearer", "bare", "same")] == ["HOLDS", "FAILS", "FAILS"] and {v["M2 at 80"] for v in O.values()} == {"HOLDS"} and max(map(len, log)) < 890, (O, log); print(log[0])
     selftest_hang(); selftest_surface(); print("tune_dots selftest: ok")
 
 
@@ -482,7 +520,8 @@ def selftest_surface(say=print):
     import tempfile
     from tune_clean import Clean
     with tempfile.TemporaryDirectory() as d:
-        M = _hang_yard(d, many=300)[2]; T = Clean(f"{d}/clean.npz"); A = airs([f"{d}/locked.npz", f"{d}/second.npz"], lambda *_: None); B = stands_of([f"{d}/locked.npz", f"{d}/second.npz"]); log, kept = [], []
+        what, _, M = _hang_yard(d, many=300); D = read(f"{d}/made.bin"); T = Clean(f"{d}/clean.npz"); A = airs([f"{d}/locked.npz", f"{d}/second.npz"], lambda *_: None); B = stands_of([f"{d}/locked.npz", f"{d}/second.npz"]); log, kept = [], []
+        ks = ~np.isin(what, ["post", "wire"]); E = {**D, **{q: D[q][ks] for q in ("P", "kind", "used", "share", "over", "seen")}}; O = beside([(nm, v, held(T, M, v), None) for nm, v in (("first", D), ("the same", D), ("no wire and no posts", E))], T, M, B, say, 50); assert [O[q]["M2 thin"] for q in ("the same", "no wire and no posts")] == ["HOLDS", "FAILS"], O
 
         def go(nm, **k):
             log.clear(); O = surface(nm, *_surface_yard(M, **k), T, M, A, B, log.append); assert all(len(v) < 890 for v in log), max(map(len, log)); assert all(float(x) <= 100 for v in log if ": T5, " in v for x in re.findall(r"(?:wall|ground) ([0-9.]+)% of", v)), "a square won makes up for none lost"; kept[:] = [O["heights"]["patches"]]; return O["patches"], O["seeds"], O["next"]

@@ -80,3 +80,5 @@ if __name__ == "__main__":
             print("  " + r[2])
         if (r := __import__("step_tilt").against(a, b)):      # (the same of a map made with step-tilt, 6.107)
             print("  " + r[2])
+        if (r := __import__("own_ground_judge").against(a, b)):      # (made with ground-why or ground-under, 6.108: W1 or M0 last)
+            print("  " + r[2])

@@ -348,6 +348,9 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #   deck-why      who made each open deck square, and what the walks' own cells and ground say of it: a print, no file of the map changes (deck_own.py; docs/TWIN-TUNING.md 6.106)
 #   deck-own      a square that is a deck by an ARCore floor plane ALONE stays one only where the walks' own cells bear that plane within 3 ft and it lies 1 ft or more over its own walk's ground (the same; way back in TUNE_OLD: deckown)
 #   step-tilt     an open deck the ground was seen through stays no more for "the walks' ground stands a deck's height over the yard" where that is a slope: held against the yard as it slopes, not its middle (step_tilt.py; docs/TWIN-TUNING.md 6.107; way back in TUNE_OLD: steptilt)
+#   ground-why    a print: four ways of telling the ground under a walk's own points, held against its near looks and the other walks', and their grids in square-tops.npz; the map is the same (own_ground.py; docs/TWIN-TUNING.md 6.108; way back in TUNE_OLD: groundwhy)
+#   ground-under=sheet  every height of a walk is told over ONE SMOOTH SHEET of that walk's own near ground, in place of one number a 1 m square (the same; way back in TUNE_OLD: groundunder). =own: that number from points with a floor of their own only; =half: today's with its grid shifted, the null.
+#                 The walks' BELIEVED ground (ground-passes.json, public/lib/walk-ground.js) is not made of these heights and does not change
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
 #   surface       ONE SURFACE OF THE WALKS (one_surface.py; docs/TWIN-TUNING.md 6.105): where three spells or more saw the same ground or wall, their raw depth fused into one patch a 3 in cube, in a file of its own, surface.npz, for tune_dots.py. Bench only; it
 #                 changes no file and needs asked-share
@@ -358,6 +361,8 @@ LOOSE_OF = []          # (loose-built) by walk on the map: how far out of place 
 CEIL_WORDS = {"ceil-agree", "ceil-asked"}      # what a ceiling is asked of the walks themselves (square_looks.py; docs/TWIN-TUNING.md 6.101): off
 DECK_WORDS = {"deck-under", "deck-under-cells"}      # the boards under a ceiling told as well (docs/TWIN-TUNING.md 6.104): off
 DECK_OWN_WORDS = {"deck-why", "deck-own"}      # an open deck that only an ARCore floor plane made, asked of the walks' own cells (deck_own.py; docs/TWIN-TUNING.md 6.106): off
+UNDER_WORDS = {w_ for w_ in STUDY if w_ == "ground-why" or w_.startswith("ground-under=")}      # the ground under a walk's own points told another way (own_ground.py; docs/TWIN-TUNING.md 6.108): off
+UNDER_AT = []          # (ground-under) by walk on the map: (its ground, asked at a place of its own frame, and where that frame lies on the map); None a walk read as today
 PLANE_Y = []           # (those words) the walk being read: each of its planes' own level, m in its own frame
 PLANE_LEAN = []        # (deck-why, deck-own) and how far its outline is from lying level, % (told, in no rule)
 DECK_LET = [None]      # (deck-own) the squares it lets go of: no deck, and nothing solid put there in its place
@@ -1150,7 +1155,13 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     tr = terrain_of(walks, i0, j0, W, H)
     lift = lambda e_, n_: (0.0 if tr is None else tr[0][np.clip(np.floor(n_ / CELL).astype(np.int64) - j0, 0, H - 1), np.clip(np.floor(e_ / CELL).astype(np.int64) - i0, 0, W - 1)])  # noqa: E731
     over = np.clip(np.round(H_ * 10), 0, 255).astype(np.uint8)
+    # (ground-under, 6.108 (3): and by how far that walk's own ground at the point stands from its middle in that square, so that no square foot is a stair's tread)
+    lean_ = __import__("own_ground").lift(walks, i0, j0, W, H, CELL) if any(UNDER_AT) and tr is not None else None
     H_ = H_ + lift(E_, N_)
+    if tr is not None and UNDER_WORDS:      # (6.108, M7)
+        STUDY_SAID.append(__import__("own_ground").rise(tr[4]))
+    if lean_ is not None:
+        H_ = H_ + np.concatenate([lean_(q, w["e"], w["n"], w["gy"]) for q, w in enumerate(walks)])
     # SEEN BY: the pictures, of every walk, with a point in each point's block (see SEEN_BLOCK_M)
     PC_ = np.concatenate([w["pic"].astype(np.int64) + (q << 20) for q, w in enumerate(walks)])
     bv_ = np.floor(np.c_[E_, N_, H_] / SEEN_BLOCK_M).astype(np.int64) + (1 << 14)
@@ -1162,7 +1173,7 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     if {"reliab", "trust", "trust-apply", "signals"} & STUDY:   # WHICH CELLS ANOTHER WALK CONFIRMS (cloud_study.reliability, trust)
         import cloud_study as CS
         for w in walks:
-            w["z"] = w["h"] + (lift(w["e"], w["n"]) if len(w["e"]) else 0.0)
+            w["z"] = w["h"] + (lift(w["e"], w["n"]) if len(w["e"]) else 0.0) + (0.0 if lean_ is None else lean_(next(q_ for q_, v_ in enumerate(walks) if v_ is w), w["e"], w["n"], w["gy"]))
             w["seen"] = np.zeros(len(w["e"]), np.int64)
             if len(w["e"]):
                 b_ = np.floor(np.c_[w["e"], w["n"], w["z"]] / SEEN_BLOCK_M).astype(np.int64) + (1 << 14)
@@ -1347,6 +1358,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     pl = []
     for q, ps_ in enumerate(Ps):
         for k_, pe, pn, ph in ps_:
+            if lean_ is not None and UNDER_AT[q] is not None:      # (its outline stood over that walk's own ground there)
+                ph = ph + lean_(q, pe, pn, UNDER_AT[q][0](*__import__("own_ground").off_map(UNDER_AT[q][1], pe, pn)))
             pl.append([q, int(k_), [int(v) for v in np.stack([cm(pe - ce), cm(pn - cn), cm(ph + lift(np.asarray(pe), np.asarray(pn)))], 1).ravel()]])
     import ground_labels as GL
     hdr = {"v": 3, "over": True, "seen": True, "terrain": tr is not None, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "middle": [ce, cn], "vox": f_, "voxGround": fg, "voxUnused": fu, "n": int(len(used)),
@@ -1623,7 +1636,7 @@ def _slid(V, x, y, z):
     V = V.copy(); V[:3, 3] += (x, y, z); return V
 
 
-def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colour=False):
+def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colour=False, under=None):
     """THE PICTURES' OWN GROUND (2026-11-25; the owner: "look into how we can make better use of it, because I gave
     pretty clear views of the ground"). The walk's kept points are thinned to one a small cube, so a clear view of a
     drive leaves a few points a square foot. Every picture also keeps, on one 72 x 128 grid, the camera's raw depth
@@ -1735,8 +1748,11 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         dw = dc @ V[:3, :3].T
         dw /= np.linalg.norm(dw, axis=1, keepdims=True)
         P = V[:3, 3][None, :] + dw * dist[m][:, None]
-        _, near = gtree.query(np.floor(P[:, [0, 2]]))
-        hgt = P[:, 1] - gmed[near]
+        if under is None:
+            _, near = gtree.query(np.floor(P[:, [0, 2]])); gat_ = gmed[near]
+        else:
+            gat_ = under(P[:, 0], P[:, 2])      # (ground-under: own_ground.py)
+        hgt = P[:, 1] - gat_
         g = np.abs(hgt) <= GROUND_M
         # A SMALL TILTED PLANE THROUGH THIS PICTURE'S OWN SURE GROUND CELLS NEAR THE FEET (2026-12-03, docs/SCAN-PLAN.md
         # 163; cloud_study.local_ground_fit): the cells the phone itself calls road, sidewalk or terrain, by the RAW
@@ -1805,7 +1821,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     pass
             q_ = ((dist[m] < BETTER_NEAR_M).astype(np.uint8) + (~hole[m]).astype(np.uint8))
             _, cnr_ = gtree.query(np.floor(V[[0, 2], 3])[None, :])
-            camh_ = float(V[1, 3] - gmed[np.atleast_1d(cnr_)[0]])
+            camh_ = float(V[1, 3] - (gmed[np.atleast_1d(cnr_)[0]] if under is None else under(V[0, 3], V[2, 3])))
             CAM_OFF[0] += 1
             if not (CAM_LOW_M <= camh_ <= CAM_HIGH_M):
                 CAM_OFF[1] += 1
@@ -1884,7 +1900,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                                    turn=mv_[0], speed=mv_[1]).reshape(-1, SIG_N)[np.flatnonzero(m)]
         if CLOUD_ON and q_ is not None:
             CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_,
-                                gmed[near].astype(np.float32), np.repeat(V[:3, 3][None, :], len(P), 0).astype(np.float32), np.full(len(P), pic_no, np.uint32),
+                                gat_.astype(np.float32), np.repeat(V[:3, 3][None, :], len(P), 0).astype(np.float32), np.full(len(P), pic_no, np.uint32),
                                 hole[m].astype(np.uint8), np.round(conf[m] * 255).astype(np.uint8), sig_))
             if len(CLOUD_CELLS) >= 40:
                 t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear(); CLOUD_CELLS.append(t_)
@@ -2026,6 +2042,9 @@ def load_walk(d):
             pass
     t_, x_, y_, z_, g_ = (recs[:, i].astype(np.float64) for i in (0, 2, 3, 4, 5))
     fin = np.isfinite(x_) & np.isfinite(y_) & np.isfinite(z_) & np.isfinite(g_) & (t_ >= cut) & ((flags & 3) == 0)
+    under_ = __import__("own_ground").walk(d, name, recs, lab, fin, STUDY, STUDY_SAID) if UNDER_WORDS else None      # (ground-why, ground-under=: docs/TWIN-TUNING.md 6.108)
+    if under_ is not None:
+        g_ = under_[2]
     ok = fin & (np.abs(y_ - g_) <= GROUND_M)
     X, Z, L = x_[ok], z_[ok], lab[ok]
     K = kind[ok] if kind is not None else None
@@ -2065,8 +2084,8 @@ def load_walk(d):
             sq_ = gs[brk]; x0_, z0_ = sq_.min(0); ext_ = sq_.max(0) - sq_.min(0) + 1
             Gm_ = np.full((int(ext_[1]), int(ext_[0])), np.nan); Gm_[sq_[:, 1] - z0_, sq_[:, 0] - x0_] = gmed
             _, ix_ = _nd.distance_transform_edt(np.isnan(Gm_), return_indices=True)
-            WALK_GROUND.append((float(x0_), float(z0_), 1.0, Gm_[ix_[0], ix_[1]]))
-        cast = cast_pictures(d, cut, cKDTree(gs[brk].astype(np.float64)), gmed, float(fit.get("castScale") or 1.0), REACH, SMOOTH, COLOUR)
+            WALK_GROUND.append((float(x0_), float(z0_), 1.0, Gm_[ix_[0], ix_[1]]) if under_ is None else under_[1])
+        cast = cast_pictures(d, cut, cKDTree(gs[brk].astype(np.float64)), gmed, float(fit.get("castScale") or 1.0), REACH, SMOOTH, COLOUR, None if under_ is None else under_[0])
         if cast is not None:
             cx, cz, cl, used, ccol, crange, cade, cpic, cbuilt = cast
             if cbuilt is not None:
@@ -2084,6 +2103,7 @@ def load_walk(d):
     cth, sth = np.cos(th) * s_, np.sin(th) * s_
     E = cth * X - sth * (-Z) + T["tx"]
     N = sth * X + cth * (-Z) + T["ty"]
+    UNDER_AT.append(None if under_ is None else (under_[0], (cth, sth, T["tx"], T["ty"])))
     # THE SURFACES ARCORE FOUND (planes.json, bridge 10, 2026-11-27): each plane's outline with its height over the
     # walk's ground under it (the 1 m cells' median, as for the pictures' cells)
     planes = []; PLANE_Y.clear(); PLANE_LEAN.clear()
@@ -2097,7 +2117,7 @@ def load_walk(d):
             if xyz is None or not np.isfinite(xyz).all():
                 continue
             _, nn = cKDTree(gs[brk].astype(np.float64)).query(np.floor(xyz[:, [0, 2]]))
-            planes.append((int(pl[1]), xyz[:, 0], xyz[:, 2], xyz[:, 1] - gmed[nn])); PLANE_Y.append(float(np.median(xyz[:, 1])))
+            planes.append((int(pl[1]), xyz[:, 0], xyz[:, 2], xyz[:, 1] - (gmed[nn] if under_ is None else under_[0](xyz[:, 0], xyz[:, 2])))); PLANE_Y.append(float(np.median(xyz[:, 1])))
             PLANE_LEAN.append(100 * float(np.ptp(xyz[:, 1])) / max(0.1, float(np.ptp(xyz[:, [0, 2]], 0).max())))
     # THE GROUND UNDER THE FEET, AS ARCORE HELD IT AT EACH MOMENT (bridge 11, 2026-12-03; feet-NNNN.json beside the walk;
     # cloud_study.feet_said): the phone's measured height over the plane under it, and the depth against that plane on
@@ -2138,7 +2158,7 @@ def load_walk(d):
         if mp_ and fin.sum() > 100:
             mp_ = np.asarray([r_[:6] for r_ in mp_ if len(r_) >= 6], np.float64)
             _, mnn_ = cKDTree(gs[brk].astype(np.float64)).query(np.floor(mp_[:, [1, 3]]))
-            mh_ = mp_[:, 2] - gmed[mnn_]
+            mh_ = mp_[:, 2] - (gmed[mnn_] if under_ is None else under_[0](mp_[:, 1], mp_[:, 3]))
             lowm_ = np.abs(mh_) <= 0.3
             STUDY_SAID.append(f"STUDY THE POINTS ARCORE ITSELF TRACKS, walk {name[-13:]}: {len(mp_):,} points kept ({int((mp_[:, 5] >= 2).sum()):,} seen twice or more, {int((mp_[:, 5] >= 5).sum()):,} five times or more); "
                               f"{int(lowm_.sum()):,} within 12 in of the depth's 1 m ground"
@@ -2307,6 +2327,8 @@ def load_walk(d):
         if worst > BUILT_FIT_M and fit.get("by") not in BY_OTHERS:
             wc_ = wc_[:0]                  # a walk whose built things are left out is left out here too
         t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear()
+        if "ground-why" in UNDER_WORDS and t_ is not None:
+            __import__("own_ground").keep(name, (cth, sth, T["tx"], T["ty"]), np.c_[t_[0][:, 0], t_[0][:, 1].astype(np.float64) + t_[5], t_[0][:, 2]], NEAR_CELLS[0], fit_w_)
         left_ = worst > BUILT_FIT_M and fit.get("by") not in BY_OTHERS
         # THE PICTURES SET ONTO THEIR WALK'S AGREED WALL (study reg; cloud_study.register_pictures)
         if t_ is not None and ({"reg", "reg-apply"} & STUDY):
@@ -4264,6 +4286,7 @@ def main():
                 bn_ = np.where(sk_ == 4, np.where(inside_sq, 1, np.where(inside8, 2, 0)), 0).astype(np.uint8); sdoc["builtNotSeen"] = enc_(bn_)
                 sdoc["what"] += f"; builtNotSeen: 1 a solid square nobody saw, filled because the walks' own walls shut it in (its top is theirs), 2 one filled because it lies within {WALLS_FILL_FT} ft of walls all round, 0 any other"
             json.dump(sdoc, open(os.path.join(os.path.dirname(keep) or ".", "structures.json"), "w"))
+            gwhy_ = __import__("own_ground").end(i0, j0, W, H, CELL) if "ground-why" in UNDER_WORDS else None      # (docs/TWIN-TUNING.md 6.108)
             if "tops" in STUDY:      # the bench alone (tune_tops.py; docs/TWIN-TUNING.md 6.60), off by default: how each solid square was made and where its top came from, in a file beside; the map's own files are not touched
                 __import__("tune_tops").dump({**globals(), **locals()}, os.path.join(os.path.dirname(keep) or ".", "square-tops.npz"))
             print(f"     The built things for the fused model: {int((sk_ == 6).sum() * SQ):,} sq ft where the lidar's built thing is not; {int((sk_ == 4).sum() * SQ):,} sq ft solid (tops in the middle {np.median(tp_[sk_ == 4]) / 10 * FT if (sk_ == 4).any() else 0:.0f} ft), {int((sk_ == 5).sum() * SQ):,} sq ft open (boards in the middle {np.median(tp_[sk_ == 5]) / 10 * FT if (sk_ == 5).any() else 0:.1f} ft up); kept as structures.json ({os.path.getsize(os.path.join(os.path.dirname(keep) or '.', 'structures.json')) / 1e3:.0f} KB).")

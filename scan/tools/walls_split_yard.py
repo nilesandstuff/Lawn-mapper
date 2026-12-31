@@ -168,6 +168,25 @@ def tilted(d, say):
     say(f"  the open decks that step-tilt lets go of: {n0} false squares and a true deck beside them; O0, O1, O2 and M hold; one plane's squares alone let go of, true boards lost, a square gone that was not let go of, squares said to be let go of and open all the same, boards at another height, the made-up boards' own word: each fails by its own; the lock box stays shut till the others hold")
 
 
+def grounds(d, say):
+    """The four grounds of ground-why by the twin (6.108): a lot that falls 20% with a step of 2 ft across it, under a map whose walks have a number a metre there, that grid shifted, and two that follow the ground"""
+    import own_ground_judge as GJ
+    import tune_clean as TC
+    os.makedirs(d); land = lambda e, n: .2 * e + 2. * (n > 7) * FT; over = lambda u, v: v > 20; over.layer = 6; T = levels(d, "t-ground", lambda u, v: 0 * u, over); M = np.array(json.load(open(T[1]))["M"]).reshape(4, 4); I = np.linalg.inv(M); z = dict(np.load(T[0])); ix, iz = z["g_ix"], z["g_iz"]; at = lambda y, a=.5, b=.5: np.c_[(ix + a) * TC.SQ, y, (iz + b) * TC.SQ, np.ones(len(ix))] @ M.T; m = at(0 * ix); tall = lambda h: (np.c_[m[:, :2], h, np.ones(len(ix))] @ I.T)[:, 1]; edge = np.abs(m[:, 1] - 7) < .2; h = land(*m[:, :2].T)  # noqa: E731
+    z.update(g_y=tall(h), g_gx=np.full(len(ix), .2 * M[0, 0] / M[2, 1]), g_gz=np.full(len(ix), .2 * M[0, 2] / M[2, 1]), g_e_rand=0. * h, g_e_shared=0. * h, g_zone=(ix // 26) * 100 + iz // 26, g_step=edge, g_lo=tall(land(m[:, 0], m[:, 1] * 0)), g_hi=tall(land(m[:, 0], m[:, 1] * 0 + 9)), g_judges=np.full(len(ix), TC.BIT["ground_height"] | TC.BIT["level_height"], np.uint32)); np.savez_compressed(T[0], **z)
+    b = made(f"{d}/was", True); D = dict(np.load(f"{b}/square-tops.npz")); i0, j0, w, h = D["grid"]; E, N = np.meshgrid((np.arange(w) + i0 + .5) * FT, (np.arange(h) + j0 + .5) * FT); r = np.random.default_rng(5); step = lambda by: land(np.floor(E - by) + .5 + by, np.where(np.abs(N - 7) < 1, N, np.floor(N - by) + .5 + by)); G = [step(0), step(.5), land(E, N) + r.normal(0, .02, E.shape), land(E, N) + r.normal(0, .006, E.shape)]; far = np.hypot(E - E.mean(), N - N.mean()) > 99
+
+    def lay(nm, G, arm=None, told=("HOLDS", "HOLDS", "HOLDS")):
+        os.makedirs(f"{d}/{nm}"); [open(f"{d}/{nm}/{f}", "wb").write(open(f"{b}/{f}", "rb").read()) for f in ("lidar-built.json", "walks.txt", "structures.json", "surfaces-map.json")]; w3 = {r_: dict(half="FAILS", own="FAILS", sheet=x) for r_, x in zip(("W2", "W3"), told)}; W = dict(gund_arm=np.array(arm), gund_done=np.ones(3, bool)) if arm else dict(gwhy_g=np.stack([np.stack([np.where(far, np.nan, g) + q * .3 for g in G]) for q in range(3)]).astype(np.float32), gwhy_told=np.array(json.dumps(dict(w3, W7=dict(half="HOLDS", own="HOLDS", sheet=told[2]), S2=dict(half=1., own=.7, sheet=.3), S3=dict(half=1., own=.7, sheet=.3))))); np.savez_compressed(f"{d}/{nm}/square-tops.npz", **D, **W); return f"{d}/{nm}"
+
+    def ask(a, m, lockbox=False):
+        log = []; O = WS.told(m, a, T[:2], T[2:], None, None, None, list(IDS), log.append, lockbox); return O.get("own_ground"), clean_log(log)
+    a = lay("why", G); W, s = ask(b, a); assert W["W1"] == "YES" and [W[r_]["sheet"] for r_ in ("W4", "W5", "W6")] == ["HOLDS"] * 3 and W["W5"]["half"] == "FAILS" and W["GOES ON"] == "sheet" and "shut" in s, (W, s[-3000:]); W, s2 = ask(b, a, True); assert W["LOCK"] in ("HOLDS", "NOT TOLD") and "opened, FRESH" in s2, W; W, _ = ask(None, a, True); assert W["W1"] == "NOT TOLD" and W["GOES ON"] == "NONE" and W["LOCK"] == "NOT OPENED", W
+    W, _ = ask(b, lay("smooth", [G[0], G[1], G[2], np.where(np.abs(N - 7) < 1.5, land(E, N * 0) + FT * np.clip((N - 5.5) / 1.5, 0, 2), G[3])])); assert W["W4"]["sheet"] == "FAILS" and W["GOES ON"] != "sheet", W; W, _ = ask(b, lay("null-as-good", [G[0], G[3], G[2], G[3]])); assert W["GOES ON"] == "NONE", W; W, _ = ask(b, lay("afar", G, told=("HOLDS", "FAILS", "HOLDS"))); assert W["GOES ON"] == "NONE", W
+    x = lay("moved", G); J = json.load(open(f"{x}/structures.json")); J["tops"] = J["kinds"]; json.dump(J, open(f"{x}/structures.json", "w")); W, t = ask(b, x); assert W["W1"] == "NO" and W["GOES ON"] == "NONE" and "NOT THE SAME: structures tops" in t, (W, t[-900:]); W, t = ask(b, lay("on-it", G, "sheet")); assert (W["M0"], W["M4"]) == ("NOT TOLD", "HOLDS") and "ground-under=sheet" in t, (W, t[-1500:]); assert ask(b, b)[0] is None; [say("    | " + y.strip()) for y in s.splitlines() if " W4," in y or " W5," in y or " W6," in y]; W, _ = ask(b, lay("shrubs", [*G[:3], G[3] + .15 * (mask(-99, 20, 99, 99) & (N > 20))])); assert W["W6"]["sheet"] == "FAILS", W; assert max(map(len, s.splitlines())) < 890
+    say("  the ground under a walk's own points: a step smoothed away fails W4, a null as good stops it, ground held up by shrubs fails W6, a walk's own word is heard, a file that moved is told, the lock box opens after the rest alone")
+
+
 def decks(d, say):
     """A deck's boards under ceilings (6.104): the words on both sides of every number; then a ceiling of 104 sq ft with boards 2 ft up in the layer, by the cells on one half and by a plane alone on the other, against a twin whose levels and cells say it, and say it not"""
     import tune_clean as TC
@@ -280,7 +299,7 @@ def selftest(what="", say=print):
     import time
     t0 = time.time(); rules(say); eyes(say); fronts(say)
     with tempfile.TemporaryDirectory(prefix="walls-split-") as d:
-        yard(d, say); cured(d, say); decks(d, say); own_decks(f"{d}/own-decks", say); tilted(f"{d}/tilted", say)
+        yard(d, say); cured(d, say); decks(d, say); own_decks(f"{d}/own-decks", say); tilted(f"{d}/tilted", say); grounds(f"{d}/grounds", say)
         if what == "whole":
             squares(f"{d}/squares", say); hidden(f"{d}/hidden", say); files(f"{d}/files", say)
     say(f"walls_split: ok ({time.time() - t0:.0f} s)")
