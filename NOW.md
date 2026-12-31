@@ -213,3 +213,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 03:40 UTC: 6.99 (12) + SMALL-GAINS written. Waiting: ccm, workflow wnvw18d2w, owner's replay report (scan-deploy walks, last lines)
 - ccm ended: all 6.99 runs done; tools may change again
 - ccm = NO WORD (tool knows only the old stretches; told only; add to 6.99 (12))
+- 04:30 UTC: 6.100 pushed; run6100.sh = sp75, sp76 (shapes) | mks (make) -> spu, spf. Read order 4,1,3,2,5
