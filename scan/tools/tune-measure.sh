@@ -435,6 +435,10 @@ if [ "$WHAT" = lay ]; then     # the very step of the map's update (lay-walks.sh
     if [[ "+$TINY+" == *"+$W+"* ]]; then       # (small=: a replay, in no pack: its pictures as `names` made them small, and none of its full ones; docs/TWIN-TUNING.md 6.92 (2) 5)
       node scan/tools/tune-r2.mjs get got-small "small-$W.tar" > /dev/null && [ -s "got-small/small-$W.tar" ] || { echo "VOID: $W has no small pictures yet (task names): nothing run."; exit 1; }; tar -xf "got-small/small-$W.tar" -C pics; rm -rf got-small "raw-$W"/key-*.jpg; mv "pics/small-$W"/* "raw-$W/"; echo "  $W: a replay, its small pictures"; fi
     [ -d "pics/m1-$W" ] && mv "pics/m1-$W"/* "raw-$W/"; rm -f "raw-$W"/weak-* "raw-$W"/weaklabels-*; mv "raw-$W" "m1-$W"; DS+=("m1-$W")
+    # (A PACK KEPT SINCE THE WALKS ARE LAID TOGETHER holds the grids put right already, and tune_lag.py rightly will not do them twice: cu1, 2026-12-31, had no depth at all, 0 of 58,649 pairs. What the update itself found from the
+    # page's own, kept with the walk under the names lay-walks.sh looks for, serves. Not there: said, and nothing run, for a laying without depth would be read as one that stood down)
+    if [ -f "m1-$W/grids-mended.json" ]; then LG="$(sed -n 's/^export LAG=\([^ ]*\) MENDED=\(.*\)$/\1 \2/p' scan/tools/lay-walks.sh)"; mkdir -p "m1-lay/k-$W"; node scan/tools/twin-r2.mjs parts "$W" "m1-lay/k-$W" $LG > /dev/null 2>&1
+      for F in $LG; do [ -s "m1-lay/k-$W/$F" ] || { echo "VOID: $W: the pack's grids are put right already and the update kept no $F with it: nothing run."; exit 1; }; done; rm -f "m1-$W/grids-mended.json"; echo "  $W: its depth's own frames as the update found them"; fi
   done; rm -rf pics
   # (lose=: THE UPDATE'S OWN CASE, 6.75 bar 5: on this machine that walk has no place, no laid file and no corner, as one walked past the corners has. Its pictures and its trail stay)
   if [ -n "${LOSE:-}" ]; then python -I scan/tools/trail_start.py blind "m1-$LOSE" || exit 1; rm -f "m1-lay/was-$LOSE/onref-laid.json"; echo "$LOSE: its place and its corners taken away."; fi
