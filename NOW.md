@@ -210,3 +210,6 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 03:18 UTC: app 1.38 published (bridge 17). eye.json (look2, key n) CLOSED sha efa4660d4f400b57 BEFORE pcm; photos deleted here. pcm running; then row7.py --eye look2/eye.json --index look2/index.json; then list drm drop=shm
 - 03:22 UTC: su1b, su2b = same as 6.96's own runs to the count (code mend harmless); so on lm1 the extra shaking (13.0->17.7) is the graph/the two new walks. DECISION: stays live (first lot holds), told to owner.
 - FALSE SOLID grew 190 (5 walks) -> 285 sq ft (7): "anything else" 26.7 -> 98.8, filled 31.6 -> 50.4. Workflow false-wall-growth in wt10 (diagnosis print only; section after 6.99). Push only after ccm ended (no change to frozen tools while 6.99's runs go).
+- 03:40 UTC: 6.99 (12) + SMALL-GAINS written. Waiting: ccm, workflow wnvw18d2w, owner's replay report (scan-deploy walks, last lines)
+- ccm ended: all 6.99 runs done; tools may change again
+- ccm = NO WORD (tool knows only the old stretches; told only; add to 6.99 (12))
