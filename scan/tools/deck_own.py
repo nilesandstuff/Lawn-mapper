@@ -145,16 +145,13 @@ def told(S, J, say=print):
 O3_MOST = 6                                                        # (O3, written before any run) sq ft of open deck the first lot may lose. By the logs the walks alone have 6 there: it can hardly fail, and O3b is the one that asks
 
 
-def against(a, b):
-    """O0: is the map made with deck-own (its folder, b) the one made without it (a) but for the squares let go of? And O3, what was lost of it -> (O0's word, O3's word, the line), or None where b was not made with the word"""
-    f = os.path.join(b, "square-tops.npz"); D = np.load(f) if os.path.exists(f) else {}
-    if "why_acts" not in D or str(D["why_acts"]) != "deck-own":
-        return None
+def parts(a, b, let, made, keep=(SHAPE, NAME, LIDAR)):
+    """O0's own work, step_tilt.py's too (6.107): two maps' folders, the squares the second let go of, who made them, and whose may never go -> what differs, and `bad`, what should not; None where the maps are not on the same squares"""
     (A, KA), (B, KB) = ([json.load(open(os.path.join(d, x))) for x in ("structures.json", "surfaces-map.json")] for d in (a, b)); size = ("i0", "j0", "w", "h")
     if any(X[k] != A[k] for X in (B, KA, KB) for k in size):
-        return "FAILS", "NOT TOLD", "O0: the two maps are not on the same squares: FAILS."
-    x, y, p, q, let, made = un(A, "kinds"), un(B, "kinds"), un(KA, "kinds"), un(KB, "kinds"), D["why_state"] == LET, D["why_made"]; bad = []; n = lambda m: int(m.sum())  # noqa: E731
-    lost = (x == 5) & (y != 5); away = lost & ~let; other = (x != y) & ~lost; tops = (un(A, "tops") != un(B, "tops")) & ~lost; own = lost & np.isin(made, (SHAPE, NAME, LIDAR)); turned = lost & ~np.isin(y, (0, 6, 255))
+        return None
+    x, y, p, q = un(A, "kinds"), un(B, "kinds"), un(KA, "kinds"), un(KB, "kinds"); bad = []; n = lambda m: int(m.sum())  # noqa: E731
+    lost = (x == 5) & (y != 5); away = lost & ~let; other = (x != y) & ~lost; tops = (un(A, "tops") != un(B, "tops")) & ~lost; own = lost & np.isin(made, keep); turned = lost & ~np.isin(y, (0, 6, 255))
     more = [k for k in sorted(set(A) | set(B)) if k not in (*size, "kinds", "tops", "seenTops", "what", "enc", "unitDm", "cellM", "notSeen") and A.get(k) != B.get(k)] + [k for k in sorted(set(KA) | set(KB)) if k not in ("kinds", "detail") and KA.get(k) != KB.get(k)]
     if "seenTops" in A and "seenTops" in B and ((un(A, "seenTops") != un(B, "seenTops")) & ~lost).any():
         more.append("seenTops")
@@ -162,9 +159,21 @@ def against(a, b):
     for nm, m in (("open decks gone that were not let go of", away), ("squares turned into something else than none", turned), ("other squares changed", other), ("other tops", tops), ("boards with cells of their own, or the lidar's, lost", own), ("squares of the ground map changed that are no ground", hard), ("its ground changed over 10 ft off and in no gap beside", stray)):
         if m.any():
             bad.append(f"{nm} {n(m)}")
-    bad += [f"another layer: {k}" for k in more]; w0 = "FAILS" if bad else "HOLDS"; w3 = "HOLDS" if n(lost) <= O3_MOST and not own.any() else "FAILS"; g = lambda k: n((p == 5) & ch & np.isin(q, k))  # noqa: E731
+    bad += [f"another layer: {k}" for k in more]
+    return dict(x=x, y=y, lost=lost, own=own, bad=bad, ground=lambda k: n((p == 5) & ch & np.isin(q, k)), beside=ch & (p != 5))
+
+
+def against(a, b):
+    """O0: is the map made with deck-own (its folder, b) the one made without it (a) but for the squares let go of? And O3, what was lost of it -> (O0's word, O3's word, the line), or None where b was not made with the word"""
+    f = os.path.join(b, "square-tops.npz"); D = np.load(f) if os.path.exists(f) else {}
+    if "why_acts" not in D or str(D["why_acts"]) != "deck-own":
+        return None
+    P = parts(a, b, D["why_state"] == LET, D["why_made"])
+    if P is None:
+        return "FAILS", "NOT TOLD", "O0: the two maps are not on the same squares: FAILS."
+    x, y, lost, own, bad, g, near = (P[k] for k in ("x", "y", "lost", "own", "bad", "ground", "beside")); let = D["why_state"] == LET; n = lambda m: int(m.sum()); w0 = "FAILS" if bad else "HOLDS"; w3 = "HOLDS" if n(lost) <= O3_MOST and not own.any() else "FAILS"  # noqa: E731
     return w0, w3, (f"DECK-OWN BESIDE THE MAP WITHOUT IT (6.106 O0, built things for the fused model): solid {n(x == 4)} -> {n(y == 4)} sq ft, open {n(x == 5)} -> {n(y == 5)}: {n(lost)} let go of ({n(lost & (y == 255))} never looked at, {n(lost & (y == 6))} where the lidar's thing was seen not to be), {n((y == 5) & (x != 5))} new. In the ground map they are now turf {g((1, 9))}, paving {g((2, 10))}, porous {g((3,))}, nothing {g((0,))}; "
-                    f"ground kinds changed beside them {n(ch & (p != 5))}, {n(ch & (p != 5) & ndimage.binary_dilation(let, S8, iterations=3))} within 3 ft. O0: " + ("nothing else moved, HOLDS" if not bad else "FAILS, " + "; ".join(bad)[:260]) + f". O3, of the first lot alone: {n(lost)} lost ({O3_MOST} at most), {n(own)} with cells of their own (none): {w3}.")
+                    f"ground kinds changed beside them {n(near)}, {n(near & ndimage.binary_dilation(let, S8, iterations=3))} within 3 ft. O0: " + ("nothing else moved, HOLDS" if not bad else "FAILS, " + "; ".join(bad)[:260]) + f". O3, of the first lot alone: {n(lost)} lost ({O3_MOST} at most), {n(own)} with cells of their own (none): {w3}.")
 
 
 if __name__ == "__main__":

@@ -347,6 +347,7 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #                 (docs/TWIN-TUNING.md 6.104; ways back in TUNE_OLD deckunder and deckundercells). It changes no square, no top and no other file. deck-under-cells: only boards the walks' own cells show, by their shape or their name, not those of an ARCore floor plane alone
 #   deck-why      who made each open deck square, and what the walks' own cells and ground say of it: a print, no file of the map changes (deck_own.py; docs/TWIN-TUNING.md 6.106)
 #   deck-own      a square that is a deck by an ARCore floor plane ALONE stays one only where the walks' own cells bear that plane within 3 ft and it lies 1 ft or more over its own walk's ground (the same; way back in TUNE_OLD: deckown)
+#   step-tilt     an open deck the ground was seen through stays no more for "the walks' ground stands a deck's height over the yard" where that is a slope: held against the yard as it slopes, not its middle (step_tilt.py; docs/TWIN-TUNING.md 6.107; way back in TUNE_OLD: steptilt)
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
 #   surface       ONE SURFACE OF THE WALKS (one_surface.py; docs/TWIN-TUNING.md 6.105): where three spells or more saw the same ground or wall, their raw depth fused into one patch a 3 in cube, in a file of its own, surface.npz, for tune_dots.py. Bench only; it
 #                 changes no file and needs asked-share
@@ -3687,6 +3688,7 @@ def main():
     # says there are none there (cloud_study.ground_through; DECK_SEEN lines from 2 pictures or more). Boards lying
     # flat by their SHAPE in the square are believed over it (a line through a railing's foot, a walk set a foot off).
     # It needs the 3D cells' cameras, so it speaks only when the together file is being made (--cloud).
+    tilt_j = None
     let_sq = let_sq & ~solid_sq & ~deck_sq      # (deck-own: what would be open in the map without it)
     if CLOUD_MAP and (deck_sq | let_sq).any() and "deck-thru-asis" not in STUDY and any("ce" in w_ for w_ in CLOUD_MAP):
         import cloud_study as CS
@@ -3702,6 +3704,8 @@ def main():
         # ground stands half the deck's top or more (and 8 in or more) over the yard within 10 ft is kept as boards.
         st_ = CS.ground_step(CLOUD_MAP, i0, j0, W, H, CELL, deck_sq | solid_sq | let_sq)
         raised_ = np.isfinite(st_) & (st_ >= np.maximum(0.2, 0.5 * top_deck))
+        if "step-tilt" in STUDY:      # (off; docs/TWIN-TUNING.md 6.107: beside a house on a slope plain ground stands feet over the MIDDLE of the yard. Where the yard as it slopes says there is no step, and no cells of the walks' own made the boards, the square is spared no more)
+            tilt_j = __import__("step_tilt").ask({**globals(), **locals()}); raised_ = raised_ & ~tilt_j["free"]
         boards_ = boards_ | raised_
         cut_ = deck_sq & thr_ & ~boards_
         kn_ = deck_sq & thr_ & np.isfinite(st_)
@@ -3715,6 +3719,10 @@ def main():
                           f"taken off {int(cut_.sum() * SQ):,} (one line or more, not enough to take off, on {int((deck_sq & ~thr_ & (gl_[lv_, yy_, xx_] >= 1)).sum() * SQ):,} more); open structure then {int((deck_sq & ~cut_).sum() * SQ):,} sq ft. "
                           f"THE SOLID SQUARES, the same test counted and not applied: {int(sol_.sum() * SQ):,} of {int(solid_sq.sum() * SQ):,} sq ft.")
         deck_sq = deck_sq & ~cut_; let_sq = let_sq & ~(thr_ & ~boards_); bstat["_cut"] = cut_
+        if tilt_j is not None:
+            let_sq = let_sq | tilt_j["free"]      # (nothing solid in its place: beside the hot tub and the trial fences it is what it was)
+    elif "step-tilt" in STUDY:
+        print("  A SLOPE TAKEN FOR A STEP (step-tilt; built things for the fused model): not asked, no open deck, or no cells are kept (no --cloud), or the ground is not asked through them (deck-thru-asis): the map as it was.")
     bstat["_let"] = let_sq
     # A HOT TUB IS SOLID (2026-12-01, the owner: "the hot tub is marked as deck. It should be solid or build"): squares
     # where the cells the yard labeller names a hot tub (HOT_LABEL) are 3 or more, half or more of the built cells off

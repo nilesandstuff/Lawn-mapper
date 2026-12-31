@@ -577,6 +577,10 @@ def told(made, beside, twin, evidence, other, G, ground, ids, say, lockbox=False
         import deck_own_judge as DJ
         import tune_shapes as TS
         O["own_decks"] = DJ.judge(a, b, L.tw, (lambda: TS.Twin(*evidence, *twin, box="lock box")) if lockbox else None, (beside, made), say)
+    if b.dump and "tilt_free" in np.load(os.path.join(made, "square-tops.npz")):      # (surfaces.py's word step-tilt: 6.107)
+        import step_tilt_judge as SJ
+        import tune_shapes as TS
+        O["tilt"] = SJ.judge(a, b, L.tw, (lambda: TS.Twin(*evidence, *twin, box="lock box")) if lockbox else None, (beside, made), say)
     lid = AREA * float(L(b.roof)["false"].sum()); O["lidar"] = lid
     if other:
         X = Lines(fr, (twin[0], other[0]), other[1:], b.roof, say); O["other"] = {}; r = []

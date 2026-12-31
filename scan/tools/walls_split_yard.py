@@ -149,6 +149,25 @@ def own_decks(d, say):
     say(f"  the open decks by who made them: {n0} false boards on five planes and true ones beside them; the causes, O0, O1 and O2 hold; one plane alone let go of, true boards lost, a square gone that was not let go of, a layer moved, a deck of the twin's let go of that the map had at another height: each fails by its own word; no true board that the word could have taken, or too few told: not told; the lock box stays shut till the others hold")
 
 
+def tilted(d, say):
+    """The open decks that step-tilt lets go of (6.107): planes over ground alone and a true deck beside them, and the rows on maps by hand"""
+    import deck_own as DO
+    import step_tilt as ST
+    os.makedirs(d); b = made(f"{d}/was", True); J, K = (json.load(open(f"{b}/{f}.json")) for f in ("structures", "surfaces-map")); s0, g0 = WS.un(J, "kinds"), WS.un(K, "kinds"); strips = [mask(-24 + 10 * i, 16, -18 + 10 * i, 21) & (s0 == 0) for i in range(5)]; true = mask(-24, 23.5, -18, 27) & (s0 == 0); lie = sum(strips) > 0; every = lie | true; D = dict(np.load(f"{b}/square-tops.npz")); no = lie & False; sheet = sum(i * q for i, q in enumerate(strips))
+
+    def lay(nm, deck, free=None, m="HOLDS", new=no, one=None):
+        os.makedirs(f"{d}/{nm}"); [open(f"{d}/{nm}/{f}", "wb").write(open(f"{b}/{f}", "rb").read()) for f in ("lidar-built.json", "walks.txt")]; json.dump(dict(J, kinds=WY.pack(np.where(deck, 5, s0)), tops=WY.pack(np.where(deck, 6, WS.un(J, "tops")))), open(f"{d}/{nm}/structures.json", "w")); json.dump(dict(K, kinds=WY.pack(np.where(deck, 5, g0))), open(f"{d}/{nm}/surfaces-map.json", "w")); f = lambda a: a.astype(np.float32)  # noqa: E731
+        W = {} if free is None else dict(tilt_free=free, tilt_reach=every, tilt_seen=every, tilt_new=new, tilt_borne=no, tilt_word=np.where(every, np.where(free, ST.NONE, ST.UNSURE), 0).astype(np.uint8), tilt_made=np.where(every, DO.PLANE, 0).astype(np.uint8), tilt_plane=np.where(every, sheet if one is None else one, -1).astype(np.int16), tilt_up=f(every * 2.), tilt_m=np.array(m), tilt_table=np.array([(300, 90, 60), (300, 200, 3), (300, 200, 1), (300, 200, 9), (300, 200, 5)])); np.savez_compressed(f"{d}/{nm}/square-tops.npz", **D, **W); return f"{d}/{nm}"
+
+    def ask(a, m, T, lockbox=False):
+        log = []; O = WS.told(m, a, T[:2], T[2:], None, None, None, list(IDS), log.append, lockbox); return O.get("tilt"), clean_log(log)
+    T = levels(d, "t-tilt", lambda u, v: np.where(v > 22.5, 2., 0.)); was, new = lay("plain", every), lay("tilt", true, lie); W, s = ask(was, new, T); assert (W["O0"], W["O1"], W["O2"], W["M"]) == ("HOLDS",) * 4 and "O5" not in W and "shut" in s, (W, s[-2500:]); W, s = ask(was, new, T, True); assert W["O5"] in ("HOLDS", "NOT TOLD") and "opened, FRESH" in s, W; n0 = int(s.split("Of all of today's, false ")[1].split()[0])
+    assert ask(None, was, T)[0] is None and ask(None, new, T)[0]["O1"] == "NOT TOLD"; W, _ = ask(was, lay("few", every & ~strips[0], strips[0]), T, True); assert W["O1"] == "FAILS" and W["O5"] == "NOT OPENED", W; W, s = ask(was, lay("lost", no, every), T); assert W["O2"] == "FAILS" and W["O1"] == "HOLDS", W; W, s = ask(was, lay("astray", true & ~mask(-24, 23.5, -22, 27), lie), T); assert W["O0"] == "FAILS" and "not let go of" in s, W
+    W, s = ask(was, lay("one-plane", true, lie, one=0), T, True); assert W["O1"] == "FAILS" and W["O5"] == "NOT OPENED", W; W, s = ask(was, lay("kept", every, lie), T); assert W["O0"] == "FAILS" and "open all the same" in s, W
+    W, _ = ask(was, lay("made-up", true, lie, m="FAILS"), T, True); assert W["M"] == "FAILS" and W["O5"] == "NOT OPENED"; W, s = ask(was, lay("anew", true, lie, new=true), T); assert "calls a step; the twin has there a deck's boards" in s; W, s = ask(was, new, levels(d, "t-tall", lambda u, v: np.where(v > 22.5, 2., 5.))); assert W["O2"] == "FAILS", W
+    say(f"  the open decks that step-tilt lets go of: {n0} false squares and a true deck beside them; O0, O1, O2 and M hold; one plane's squares alone let go of, true boards lost, a square gone that was not let go of, squares said to be let go of and open all the same, boards at another height, the made-up boards' own word: each fails by its own; the lock box stays shut till the others hold")
+
+
 def decks(d, say):
     """A deck's boards under ceilings (6.104): the words on both sides of every number; then a ceiling of 104 sq ft with boards 2 ft up in the layer, by the cells on one half and by a plane alone on the other, against a twin whose levels and cells say it, and say it not"""
     import tune_clean as TC
@@ -261,7 +280,7 @@ def selftest(what="", say=print):
     import time
     t0 = time.time(); rules(say); eyes(say); fronts(say)
     with tempfile.TemporaryDirectory(prefix="walls-split-") as d:
-        yard(d, say); cured(d, say); decks(d, say); own_decks(f"{d}/own-decks", say)
+        yard(d, say); cured(d, say); decks(d, say); own_decks(f"{d}/own-decks", say); tilted(f"{d}/tilted", say)
         if what == "whole":
             squares(f"{d}/squares", say); hidden(f"{d}/hidden", say); files(f"{d}/files", say)
     say(f"walls_split: ok ({time.time() - t0:.0f} s)")

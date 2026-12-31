@@ -78,3 +78,5 @@ if __name__ == "__main__":
         print(said(beside(J(a, "structures.json"), J(b, "structures.json"), lid, ways_of(b)), os.path.basename(b.rstrip("/")).replace("maps-", "")))
         if (r := __import__("deck_own").against(a, b)):      # (the second made with deck-own, 6.106: O0 and O3 last, which is the line the bench prints)
             print("  " + r[2])
+        if (r := __import__("step_tilt").against(a, b)):      # (the same of a map made with step-tilt, 6.107)
+            print("  " + r[2])

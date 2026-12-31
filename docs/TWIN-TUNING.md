@@ -5726,3 +5726,126 @@ HARD (mky 52960278950, spy 52962271809; second lot, live-like map nm1v = nm1u to
 - WHERE THE TWIN HAS A DECK'S BOARDS (34 sq ft outside the lock box) the map has open 5, solid 7, turf 9, paving 4, porous 2, nothing said 7. So the map hardly shows the true boards either.
 THE WORD `deck-own` WOULD FAIL, AND THE PRINT ITSELF SAYS SO, square by square, by the very rule: it lets go of 16 of the 106 false (O1 asks 53) and of 6 of the 8 yes (O2 allows 1). So runs 3 to 7 were not made. Closed as built; it gained nothing worth a row by itself.
 WHY SO FEW GO: 130 of the 288 are spared because "the walks' ground itself stands a deck's height over the yard" (cloud_study.ground_step). That step is a square's ground less the MEAN of the yard's within 10 ft. On a slope the yard lies to one side of a house, so plain ground uphill stands feet over that mean. THE SAME SPARING IS IN THE LIVE MAP'S OWN TEST: where the walks saw the ground through the boards' height the deck is taken off, but not where ground_step says so; and 155 of the 288 have 3 lines or more seen through to the ground and are decks all the same. That is 6.107.
+
+
+### 6.107 A slope taken for a step (2026-12-31: designed, built and attacked, OFF; no run made yet. Study word `step-tilt`; scan/tools/step_tilt.py, step_tilt_judge.py, step_tilt_yard.py)
+
+#### (1) THE MATTER
+HARD, from 6.106 (11) and the code:
+- An open deck is taken off where the walks saw the GROUND down through its boards' height (3 lines, 2 pictures). On the second lot that test takes 1,012 sq ft off. 155 of the 288 sq ft that a floor plane alone keeps open have such lines too, and stay.
+- They stay for one test: "the walks' own ground stands a deck's height over the yard beside it" (cloud_study.ground_step). It is there for a walk that took a deck's BOARDS for its ground (SCAN-PLAN 148; 16 sq ft kept by it on the first lot that day). It holds a square against the plain MEAN of the yard within 10 ft.
+- Beside a house the yard lies to one side, 3 ft off at the least. On a fall of 20% the yard's middle lies 8 to 13 ft away and 2 ft lower or higher: plain ground reads as a step.
+
+#### (2) WHAT TODAY'S TEST SAYS OF MADE-UP GROUND, AND WHAT THE NEW ONE SAYS
+A house, a deck's squares 12 ft deep before it, the yard beyond; five walks; bumps of 1.8 in over 3 ft, half an inch a square, each walk leaning by up to 1% or so of its own, 15% of the ground not seen, and each walk's ground in cells of 1 m at one height each, as surfaces.py gives it. Shares of ALL the squares, %: those today's test SPARES, and those of them the new one lets go. "One side": the house's whole length is deck. "Three sides": a deck 16 ft wide. A plane 0.9 ft up is asked over plain ground. (`ALL=1 python -I scan/tools/step_tilt_yard.py hand` prints it.)
+| ground | one side: spared today | let go | three sides: spared today | let go |
+|---|---|---|---|---|
+| plain, level; rising 5% to the house | 0; 1 | 0 | 0 | 0 |
+| plain, rising 12% | 75 | 49 | 49 | 43 |
+| rising 20% | 99 | 63 | 96 | 81 |
+| rising 30% | 100 | 31 | 99 | 77 |
+| falling 12% or 30% to the house | 0 | 0 | 0 | 0 |
+| falling 20% along the wall | 12 | 6 | 31 | 23 |
+| rising 20%, one walk alone | 97 | 54 | 82 | 69 |
+| rising 20%, twice the bumps | 97 | 30 | 93 | 52 |
+| a patio 4 in up, on level ground; on 12% | 0; 91 | 0; 45 | 0; 74 | 0; 61 |
+| a level pad at the top of a 30% bank | 49 | 16 | 29 | 1 |
+| a bank 3 ft high over 6 ft | 70 | 0 | 43 | 0 |
+| a terrace 2.5 ft up, its wall 6 ft off | 32 | 2 | 20 | 0 |
+| a retaining wall 2.5 ft high, 1 ft off | 85 | 0 | 64 | 0 |
+| A TRUE DECK taken for ground, 1, 2 or 3 ft up, level ground | 91 to 93 | 0 | 88 to 90 | 0 |
+| the same 2 ft up: one walk; twice the bumps; its edge smeared over 4 ft; a ramp of 7 ft for an edge | 89 to 94 | 0 | 84 to 91 | 0; 0; 0; 1 |
+| the same 1 or 2 ft over ground rising 5% or 12% | 95 to 97 | 0 | 92 to 96 | 0 |
+| the same 1 ft over ground falling 12% to the house; along the wall | 27; 86 | 0 | 70; 72 | 0 |
+| the same 1, 2 or 3 ft up on a level pad, the yard rising 12, 20 or 30% to it | 95 to 98 | 0 | 91 to 95 | 0 |
+| that, 30%, 1 ft, painted 4 ft past its edge; 2 ft, its edge smeared; 1 ft, one walk | 94; 98; 96 | 3; 0; 0 | 89; 95; 92 | 0 |
+| 1 or 2 ft up on level ground, the map's deck stopping 4 ft short of its edge | 55; 71 | 1; 0 | 89; 93 | 0 |
+| 2 ft up at the top of a terrace | 98 | 0 | 93 | 0 |
+WHY NOT A TILTED PLANE AND NO MORE: carried on under the deck, it read a yard that rises 30% to a level pad as rising still, and let go of 46, 24 and 2% of a TRUE deck 1, 2 and 3 ft up there (9% at 12% and 1 ft); and of plain ground where the yard falls 30% to a pad it said "a step" on 33% (measured on the same ground before the cells of 1 m were drawn). So:
+
+#### (3) WHAT IS BUILT
+For each square, and each walk by itself (a walk's heights are its own):
+- THE YARD AS IT SLOPES: a plane through that walk's own ground on the yard's squares within 10 ft, the ones today's mean takes. Squares far off it count less. Its lean starts from level and is moved by what was seen: where the squares lie in a line, or are few, the lean across them is simply not known, and that goes into the doubt.
+- FROM THE YARD'S NEAR EDGE TO THE SQUARE nobody can say from the yard how the ground runs. Two ways are asked: it leans on as the yard does; or it leans as that walk's own ground does round the square itself (within 3 ft, under the boards asked; as level, where it saw too little there or that ground lies 1.4 in or more off one sheet; and never climbing more than the yard does, for a walk that slid up onto the boards climbs too). Boards are level, a lawn that goes on is not.
+- FIRST the steps of our own making go: every cell of a walk carries the middle height of its 1 m of ground, so a lawn at 30% comes in flats 3 ft wide a foot apart. Each square is the mean of the 3 by 3 about it, yard with yard and boards with boards.
+- NO STEP: by BOTH ways the square stands, with the doubt added, less than half the boards' height over (8 in at the least: today's number). A STEP: by both, with the doubt taken off, that much or more. Else CANNOT TELL.
+- A RAMP IS NOT A SLOPE: a true deck's edge that a walk ran out into the yard leans next to the deck and nowhere else; a lawn leans farther off as well. So the same is asked of the yard WITHOUT its 4 ft next to the structures. Where that says "a step" at the square, or on more squares within 6 ft of it than it says "no step", that walk's "no step" becomes "cannot tell". (Put in by the second reader, (8).)
+- THE WALKS TOGETHER: no step where half or more of those that can be asked say none and a quarter at most a step; a step the other way round; else cannot tell.
+WHAT EACH ANSWER DOES: only NO STEP does anything, and only where the ground was seen through, today's test spares, and no cells of the walks' own made the boards (a plane alone, or a shape of the lidar's): the square is no deck. A STEP and CANNOT TELL leave today's answer. So a doubt never frees and never makes a deck.
+A square today's test takes off that the new one would call a step (a yard that lies uphill hides one) is COUNTED AND NOT DONE: 93% of the map's open decks are false by the twin already.
+The word reads no lidar and no twin, so docs/LIDAR-GATES.md has no row; a lidar's shape is not asked how high it is but as every open deck is today.
+A FREED SQUARE is nothing, not solid: the fillings between walls are made before this test, and the hot tub and the trial fences are kept off it as if the deck still stood (`let_sq`, 6.106 (3)(b)).
+THE OTHER CALLERS OF ground_step KEEP TODAY'S STEP: the sight lines (surfaces.py `sight_lines`: what stands over the lidar's low shapes is read that much higher; "cannot tell" there would have to mean 0, as nan does today); the boards under a ceiling (6.104, off) and deck-own (6.106, off, closed). How many of the lidar's low shapes' squares the first reads as raised for a slope alone is told in the log, and is the next thing asked if it is many.
+THE PRINT (built with the word, five lines, and a sixth where the map has a lidar): what was seen through and spared; what goes, what stays and what would be spared anew, by maker; the freed squares' numbers; the ones it cannot tell; the new test on the lot's OWN OPEN YARD, below; the sight lines' squares.
+THE LOT'S OWN YARD AS A CHECK, no twin needed: up to 300 squares of open yard, and for each the yard on one side of it hidden to 3 ft past it, as a house would. (a) as it is, under a plane 0.9 ft up: how often today says a step, how often the new one lets go. (b) with MADE-UP BOARDS laid on the walks' real ground, level, 1 and 2 ft over the highest of it within 3 ft, each walk's own bumps left in: how many of those today spares the new one would let go of. Each height twice: the boards' edge sharp, 2 ft out; and past that a ramp of 3 ft more. Each square is asked by itself there, without the 6 ft round it, so the ramp's number is if anything too high.
+
+#### (4) THE PASS RULES, WRITTEN BEFORE THE CODE, TIGHTENED ONCE BEFORE ANY RUN; NONE IS MOVED AFTER
+| | asked of | holds at |
+|---|---|---|
+| O0 | the map beside the one without (as 6.106's) | solid +0, -0; no new deck; every freed square loses its deck and no other does, to nothing, or to 6 where the lidar's thing was seen not to be; no other top; ground kinds within 10 ft of a freed square or in a gap it lies in; none lost that the walks' own cells made. Else stop |
+| O1 | second lot, lock box out: the false squares the word CAN reach (seen through, spared by today's test, no cells of their own) | 20 told or more; half or more of them go; 5 or more on each of 2 floor planes, and 5 or more in each of 2 places of 8 m |
+| O2 | the same | of the yes squares that are a deck's BOARDS (3 today) 1 lost at most; of what goes and is told (10 asked) the twin has a deck's boards at ANY height on 10% at most. Yes squares that are "raised, no deck" (5 today): 2 lost at most, more is NOT TOLD until they are looked at. NOT TOLD too if the word can reach fewer than 4 of the 8 yes: nothing true was at stake |
+| O3 | first lot, its 978 sq ft of open decks | 20 sq ft lost at most, and a quarter at most of those the word could take there (10 or more asked, else NOT TOLD); on 3 at most of the lost do two pictures or more have 3 built cells within 6 in of the boards' height |
+| M | both lots: made-up boards on the walks' own ground | 100 squares or more that today spares, at each height; the new one lets go of 5% at most at 2 ft and 10% at 1 ft; with the ramp 10% and 20% |
+| O4 | the light, June and April | as in 6.106: lawn "farther" no more than "nearer"; a cell's error not up by 0.1 |
+| O5 FRESH | the lock box, once, when earned | 10 let go of and told, on 2 planes; no deck or raised level within a foot, and no deck's boards at another height, on 80%; 2 yes lost at most |
+
+EARNED: O0, O1, M (both lots) and O4 hold; O2 and O3 do not fail, and ONE of the two HOLDS. LIVE asks O5 as well. Fewer than asked is NOT TOLD: no pass, no fail.
+WHY O1, O2 AND O3 ARE NOT 6.106's: O1 asked for 53 or fewer false of 106, over all makers; this word can reach only what was seen through, at most 155 of 371 sq ft, so half of THAT is asked, and the 106 are told beside. O2's "15% yes of what is kept" went with that O1. O2 parts boards from "raised, no deck", for 5 of the 8 yes are the second, which a terrace or chance gives as well (6.106 (11)). O3 was 6 sq ft of the walks' alone; this word asks the lidar's shapes there too, and that yard is nearly level, where today's mean is right: a word that changes much there invents.
+TIGHTENED BY THE SECOND READER, before any run: as first written (a) O3 could not fail: today's test spared 16 sq ft on the first lot when that was last counted (SCAN-PLAN 148), and 20 were allowed; (b) O2 could hold with nothing true at stake; (c) O1 could be met by one plane and one odd square in a second place, and O5 by one plane; (d) M had no ramp, which is where the word is weakest; its two numbers for the ramp were chosen after the drawn yards and before any real one; (e) a square "let go of" and open all the same passed O0 and counted for O1: O0 now fails.
+CAN EACH BE MET: O1 is the hard one. On drawn lawns half or more goes at 12 and 20%, and a third at 30% with the yard on one side ((2)); less where a walk saw little ((9)). O2 needs four of the eight yes among the squares seen through, not known. O3 needs 10 at stake on the first lot; 16 were.
+NOT FRESH: the 371, 114, 106 and 8 squares, the 155, the 978. FRESH: M on both lots (nobody has looked), the lock box, and the light.
+TOLD, IN NO RULE: false told before and after; yes before and after; what stays because it cannot be told; what would be spared anew, and the twin's word on it; (a) of the yard check; the sight lines' squares.
+
+#### (5) THE RUNS (free runner, one after another within a task)
+W is `mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops`; F the same without `far=`. SEVEN is 1798666624082,1798409126535,1796846156385,1796674435810,1796506957481,1796332044737,1796247961444; M is 1798666624082.
+| # | task | run | words | walks | pack | needs |
+|---|---|---|---|---|---|---|
+| 1 | make | mkl2 | graph=lm1 nm2t:W+step-tilt | SEVEN | M | the commit |
+| 2 | make | mktb | graph=ly5 u12a:F u12t:F+step-tilt | (empty) | 1796420902873 | the commit; its last line has O0 and O3 |
+| 3 | shapes | sptb | why=split made=nm2t beside=nm1v clean=c2 tie=tlm evidence=s7a looks=no | SEVEN | M | 1 |
+| 4 | score | s7t | clean=c2 tie=tlm placed=p3 made=nm2t now=no | (empty) | 1796674435810 | 1 to 3 READ: O0, O1, M (both) hold, O2 and O3 do not fail, one of the two holds. Beside s7a |
+| 5 | shapes | sptl | 3 with lockbox=yes | SEVEN | M | 4 READ, and earned; ONCE |
+`deck-why` is not put with step-tilt: 6.106's judge would then call the map "not the same", as it is not. nm1v (deck-why) is today's map to the byte.
+
+#### (6) WHAT EACH OUTCOME LEADS TO
+| outcome | then |
+|---|---|
+| live by (4) | live in the study default, way back `old=steptilt`; both maps updated; then the sight lines, a section of their own, if their print says 50 sq ft or more |
+| earned, O5 NOT TOLD | off; a SMALL-GAINS row; the next walk is the fresh piece |
+| O1 NOT TOLD (under 20) | off; a SMALL-GAINS row with the square feet that went |
+| O1 FAILS, "cannot tell" on most that stay | not tuned on these squares. The question becomes another: the walks' ground UNDER such a deck, lawn or boards by its own lean alone |
+| O2 or O5 FAILS | closed as built; the squares lost are looked at |
+| O2 and O3 both NOT TOLD | off, nothing said of true decks: the next walk over one is asked |
+| O3 FAILS | not live; the first lot's freed squares are looked at first |
+| M FAILS on either lot | closed as built, whatever the twin says |
+| O4 alone FAILS | off; where the lawn moved is looked at |
+
+#### (7) BEFORE IT GOES LIVE
+The features session is told: fewer 5s, no new layer. The water session is asked how it reads a 5. docs/MAPS.md: no change of format. COST PER NEW WALK: no picture and no depth more; the seconds are in the first log line. The phone could do it: planes through a few hundred numbers; not tried.
+
+#### (8) WHAT WAS CHECKED
+- OFF IS THE SAME, HARD: against the commit's own surfaces.py, on made-up yards through the whole of it: a lawn rising 20% with no lidar and with one, and a level one with one; each with no study word given, as the hourly update runs, and with `default asked-share tops`; Python 3.11 and 3.12. Every file and every line of the log the same to the byte (but the time of making and the seconds), 12 of 12. `BESIDE=<that surfaces.py>` in step_tilt_yard.py asks it again.
+- ON, THE LAWN RISING 20% (a floor plane 0.9 ft up over it, the same between two garden walls 7 ft apart, a true deck beside them): of 366 sq ft of open deck 191 were seen through; today spares 89; the word lets go of 58, a step on 4, cannot tell on 26, one stays for its own cells. The true deck keeps all it had (126 of 140 squares, with and without). No square turned solid (146 and 146; with the lidar 209 and 209), between the two walls too; nothing else moved.
+- ON, LEVEL: nothing let go of, all the same. O0 holds in all three. Python 3.11 and 3.12 say the same.
+- O3's line said FAILS on the rising yard, as it must: 58 squares, 31 with built cells near the boards' height.
+- THE JUDGE, on maps by hand: 125 false squares let go of and a true deck beside them pass O0, O1, O2 and M; one plane's squares alone let go of, true boards lost, a square gone that was not let go of, squares said to be let go of and open all the same, boards at another height, and the made-up boards' own word each fail by their own; the lock box is shut without lockbox=yes, and not opened where O0, O1, M or O2 fails.
+- deck_own.py's O0 was split so that both words use it; 6.106's self-test gives what it gave. All of `npm test`, and the self-tests of surfaces, walls-split, solids-beside, deck-own and deck-under pass on 3.11.
+- CHANGED AFTER THE FIRST DRAWINGS, BEFORE ANY RUN: the ground was first drawn smooth; in cells of 1 m, as it really comes, the word freed about a quarter of what it frees now on 30%, and up to 8% of a true deck a foot up. Hence the 3 by 3 mean, the "never climbing more than the yard", and the one sheet at 1.4 in (it stood at 2.4). The pass rules of (4) did not move for that.
+- READ AGAIN BY ANOTHER, before any run (2026-12-31). Against a fresh copy of the commit, off is the same to the byte again, 12 of 12. Drawn besides: a house's corner, a hollow, a hill top, two slopes, a yard seen only as a strip near by or far off, a deck 24 ft deep, a stoop of 6 by 8 ft, a deck taken for ground on half its boards, the map's deck smaller than the true one, and the phone's own columns (scan/lib/locate.js: a 1 m column with under 12 points takes the LOWEST of the nine round it). A bank, a hollow, a corner or a yard seen as a strip gives "a step" or "cannot tell" and stays as today; no square becomes a deck for it. Found and mended: the ramp (3), the rules (4). With the ramp's question a deck in the map 4 ft smaller than the true one loses 0 to 5% of its squares where it lost up to 13; a lawn rising 30% to a wall gives 31% where it gave 55.
+
+#### (9) LIMITS
+- MADE-UP GROUND PROVES THE CODE AND NO NUMBER OF A LOT. How many of the 155 sq ft lie on a slope is not known; nobody has looked.
+- WHERE IT CAN STILL TAKE A TRUE DECK: where every walk smeared the deck's edge into a long ramp, on made-up ground, the yard on one side; of all its squares, for a deck 1, 2 and 3 ft up. A ramp of about 7 ft: level 0, 0, 0%; the yard rising 12% 20, 0, 0%; 30% 3, 0, 0%. A ramp of about 10 ft: level 0, 6, 3%; 12% 31, 23, 12%; 30% 12, 20, 11%. With the yard on three sides 1% at most under 7 ft and 10% at most under 10. Such ground looks like a lawn that goes on. How long the real walks' ramps are is not known. By the code a walk's ground is one height for each 1 m column, so one edge smears over 3 to 7 ft and not over 10; not measured. M asks 3 ft past the sharp edge, O2 and O3 the real decks.
+- A STOOP: 6 by 8 ft, 1 ft up on a pad with the yard rising 20% to it, loses 9 or 10% of its squares; 2 or 3 ft up 0 to 4%. A deck 1 ft up that the walks took for ground on half its boards, the yard rising 20%, 7 to 13%.
+- WHERE A WALK SAW LITTLE it frees little: with a quarter of the 1 m columns on the lowest of the nine round them, a lawn rising 12, 20 or 30% gives 34, 18 and 7% (yard on one side), 26, 41 and 13% (three). How many of the real columns are so is not known; O1 may well fail for this alone, and the print's fifth line, the lot's own yard with no boards, says how much is to be hoped for.
+- A freed square may have built cells at the boards' height (told in the print's third line; O3 asks it of the first lot). Today's test takes such squares off elsewhere all the same.
+- WHERE IT DOES NOT HELP: a bank, a terrace or a retaining wall just before the house stays spared (a step in plain ground is a step); so does a third of a 20% lawn and two thirds of a 30% one with the yard on one side, "cannot tell".
+- A STAIR OR A RAMP to a door, taken for ground, is not drawn here.
+- "The yard" is what is neither solid nor open in the map, two squares off, as today: ground across a wall, or through a house, counts as today.
+- M on a lot without 100 squares of open yard that today spares is NOT TOLD (the made-up level yard has 21).
+- The word changes one made map. The deck that a later map carries over is not asked.
+
+#### (10) SPECULATION
+- Most of the 155 are plain ground on a slope (106 of the 114 open squares told outside the lock box are false, 6.106); the word would then take 30 to 100 sq ft. A guess.
+- If "cannot tell" is large, the reason is the doubt of a yard seen 8 ft and more away, and the walks' lean under the deck is the better question ((6)).
