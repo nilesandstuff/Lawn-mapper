@@ -248,3 +248,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 20:46 UTC: SMALL-GAINS cut (5f3d4141); as3/as4 = gentler photo batches; NEXT: box must hold lidar shapes (surfaces.py 2699-2701, after wt10 is committed), then bundle nj0/nj1 (SCAN-PLAN 220 end)
 - 20:58 UTC: tip ba7c4020 (6.110, 6.111, 6.112 built off). Owner was sent /ask.html (6 places). RUNNING: runbdl.sh (bdl2 second lot nj0/nj1 bundle/nj2 sheet+box only; bdl1 first lot uj0..uj2; words in bdl1.txt bdl2.txt), runk.sh (sgk1, dkk1, dkk2, spk1-7 -> own_heights_judge.py table). mkk1 done: B0 holds for own-heights, against, one.
 - AFTER: score nj1+nj2 against nj0 (+ set=roof_over_air=2,itself=1), eyes pair + questions nj0/nj1, both lots.
+- 21:17 UTC: 6.109 read and written ((18)). dkk3 = why thin things lost. NEXT after bdl2+bdl1: make bdl3 nj3 (= nj1 words + own-heights) & uj3 first lot, then dots nk-less nj0+nj1+nj2+nj3, score, eyes pairs/questions
