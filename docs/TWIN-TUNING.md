@@ -6076,6 +6076,7 @@ STEP B, THE MAP MADE ON THE SHEET (second lot): NOT PASSED.
 | M5 decks: 8 yes, 106 false | 7 of 8 lost, 7 yes now; 106 | 2 lost, 14 yes now; 128 |
 | M6 lawn's light nearer / farther | June 0.3 / 0.5, April 0.4 / 0.5: FAILS | not better either |
 | M7 the walks' grounds on each other | nearer on 10 of the 11 told, one farther (8.9 to 13.1) | as today |
+| M8 the FIRST lot (mkg4 52998589657): open decks lose 20 sq ft at most; M0 there | 855 sq ft, 55 lost and 55 new; solid 6,469 to 6,429; M0 as told: FAILS on the decks (one small walk of nine, 1795742769217, saw too little ground from near and was read as today, so M0's map is NOT TOLD in full) | not made |
 So it stays OFF; SMALL-GAINS G27. No rule is moved. The lock box was not opened.
 THE NULL TEACHES MORE THAN THE CURE (HARD): moving the metre grid by half a metre, which is neither better nor worse as ground, changes 1,876 fused cells, makes 57 more of them false and 18 more right, loses 9% of the thin things, and takes away 136 of the 371 sq ft of open deck while drawing 126 others. So
   (a) THE MAP'S OWN CHANCE IS LARGE. A change that moves heights is not told from chance by M2, M3, M4 or M5 at these sizes. A later rule on such a change is to be written against what a shift of the grid does, and more than one shift.
