@@ -4874,6 +4874,7 @@ IN THIS ORDER:
 | passed over | no more than the moved | never |
 Else BETWEEN, and that is the end for this net: no second cure.
 BESIDE, in no word: places held by 8 to 16; 15 and 24 in of leeway; places that beat all eight of their own moved ones; (13)'s teller on each find.
+BUILT 2026-12-31, no picture and no depth of the walk read: scan/tools/trunk_cure.py, its self-test inside; `lay` with the walks and keepback=2, without start=live; then `trunks cure=count graph=<that run> new=<walk>` (1 to 3) and, only where the kept count says 8 or more, `trunks cure=ask` (4). Its stricter readings stand in its head and code; the teller is left out, by (15).
 WHAT A GO PROVES: uprights found again by a walk made for it. Not trees, and not a walk as people make them.
 | (13) says | then |
 |---|---|
@@ -4900,3 +4901,83 @@ So it hardly ever says trunk where there is none, and it misses more than half o
 TWO READINGS, not told apart (SPECULATION): the teller is too strict for a real fused stem; or many of c1's seeds are no trunks (pillars, wall ends, corners), and c1's seeds were never looked at by an eye.
 SAID TOO: 106 low columns stand on 29,130 sq ft of ground near the photos.
 NO BAR IS MOVED AND THE TELLER IS NOT RUN AGAIN on these finds: its numbers have now been seen. What this means for (14) is its own table's last row (NOT TOLD): no walk is asked of the owner for it; it may still run on one that comes; no net is taught on it alone. What the 14 finds are is left to the eye of (5), which the owner is asked for only after a GO.
+
+### 6.99 THE NEW WALK 1798666624082: WHAT IT IS ASKED, IN WHAT ORDER (written before it was read)
+Written 2026-12-31. Nobody here has read a picture, a depth or a point of it. One wrote the plan, one attacked it; this is the settled text. No bar below is new or softened: each is named by the place where it was written. Two things that FOLLOW a word were not written before; they are marked SET NOW.
+#### (1) WHAT IS KNOWN OF IT
+HARD, from the phone's own summary and the store's count: 15 minutes, 1,812 ft, begun 2026-12-30 21:37 UTC (4:37 pm Eastern); tracked 100%; three corners marked, twice each; 34 of 37 stretches matched while walking; it closed within 10 in; 44% of what its pictures were named is building; 796 pictures, of which 513 had come up by 00:18 UTC.
+HARD: the phone has already put it into its own reference for the second lot, at the walk's end. The live map does not have it yet.
+SNOW, the owner that evening: "There were a few patches of snow that added negligible depth" (SCAN-PLAN 217). So it counts. NOT KNOWN: whether the graph will lay it with the others: the last map update's laying was not believed, and walk 1798409126535 stands by the reference.
+It was asked of the owner for the buildings' WALLS. It is for the walls first, for all else after.
+#### (2) BEFORE ANY RUN
+1. DONE: all of it is up (4,360 files, and the walk has said it ended, 2026-12-31 00:42 UTC).
+2. DONE: the owner's word, above.
+3. The hold on the hourly update that was planned here is not needed any more. The update by hand was begun at 00:46 UTC, before this text was pushed, WITHOUT study=keep (nobody here had read a line of the walk from it when this was written); a second one with study=keep follows it, for the pack alone.
+4. ONE COMMIT for all of (4) and (5). `locked=` wants three runs today and is to take one to three (eave_show.py does already). No change to eave_*, edges, held_twin, eaves, photo_ties, sky_open, surfaces, walls_why or tune_* between the first run and the last.
+5. THE PHOTOS. 6.89's row 7 needs an eye on up to 40 locked photos of this walk. The owner's yes of December was for one batch. A NEW YES IS ASKED, and a new certificate made. With no yes: rows 1 to 6 are read, row 7 is not told, and no GO is possible.
+#### (3) THE LIVE MAP, AND THE PACK
+The update by hand, the seven named, this walk first, study=keep. It is the one thing here that changes the live map, and it is what every new walk gets. Its log is read before anything else is started.
+GATES: no fit, or the walk not on the reference: stop, and it is found out why. Laid by the graph, or standing by the reference: the second is enough for (4) and (5), not for (6) and (7).
+TOLD, with no word on it, beside the update before (52851967767): photo ties 1,154 (607 between walks); ground 8,115 squares, 4,372 by two passes, 3,108 believed; walls against each other 0.2 ft of shift at most, 0.3 to 0.6 left; false-solid list 8,393 sq ft of solid; walls' points 36.2 in, under 10 ft 11.6, with all three cures 7.6; edges 153 ft measured, 181 carried, 13 bridged.
+A plan of some twenty rows of BETTER / SAME / WORSE on that log was dropped: nobody had written those bars, and more walks move those numbers whether the map is better or not.
+THE BENCH THEN HOLDS THE SAME THINGS APART FROM THE LIVE MAP: the pack; one graph lm1 of the seven; the twin tied to it by the FIVE (ties 8 in at most, 6.87 (18); over that nothing the twin judges is read); three makings: nm1, nm1t (with tops), nm1o (without this walk).
+The one pair worth a judge is nm1 against nm1o, for walk 1798409126535 ADDED false solid (0.89 to 1.06, 6.90 (11)). Told only. It takes nothing out of the live map: one walk is not thrown out for a number.
+#### (4) FIRST QUESTION: THE WALLS, WHERE A FACE STANDS
+6.90's three runs again, with this walk in: the second lot's seven, its five, the first lot, then together. Bars: 6.90 (4)'s table as it stands. The two old runs are made again because eave_edges.py has changed since, and three codes make it VOID.
+LAST TIME (6.90 (11)): faces were told at 4% of 226 sq ft of the false solid, 9 ft on 2 faces: STOP by rows 1 and 2; where told they lay 2.6 / 4.3 in off the twin (row 3: GO). Most was silent for want of a look. This walk was made to give those looks.
+ROWS 1 OR 2 STOP AGAIN: it stays closed. 6.90 (5) then asks for a walk that passes each wall at 6 to 12 ft, twice; SET NOW: if this one stops there too, no further walk is asked of the owner for it. GO: a mend is written up as a section of its own, on the bench, by the words of 6.90 (6), and then asked of another walk nobody has read. This one is then used up for it.
+HELD WALLS AGAINST THE TWIN (`held=twin`) go beside it. They are told, by their own rows (held_twin.py), and move nothing.
+`thinwall=0.55` is asked again only if ww7 tells that the walls WERE looked at (its rows 1 and 2 not STOP). It cost walls found when last tried (6.17) and drops squares a walk saw: bench only, by 6.90 (6)'s words. It is never tried together with `wallin`.
+#### (5) SECOND QUESTION: IS THE ROOF'S EDGE WHERE IT IS CARRIED TO (6.89, ITS ONE FAIR ASKING)
+6.89 (6): "Asked once more by the same commit's rule of the next walk nobody has looked at." Bars: 6.89 (5), the column of ONE run (row 1: 10, STOP under 5; row 2: 5, STOP under 2; the rest as they stand; rows 3 and 7 must be told).
+THE ORDER IS PART OF THE RULE: the edges carried (ecm); the 40 photos (shm), locked (lkm); the eye's heights written down and closed; ONLY THEN the pooled run (pcm). Whoever reads the photos opens no log of pcm. Afterwards the photos go everywhere, as 6.88 (18) has it.
+LAST TIME, walk 1798409126535 alone: row 1 31 of 99 ft, row 2 16, row 3 0 of 52, row 4 3 of 28 (BETWEEN), row 5 12 of 30, row 6 not told (12 ft), row 7 0 of 11: STOP.
+GO: the owner is shown those feet in a stroke of their own; nothing goes live by it. STOP: closed as 6.89 (6) says for the row that stops it. BETWEEN: stays where it is.
+#### (6) THIRD: THE PHONE'S PLACE WHILE WALKING (6.96, LIVE)
+Only if the graph laid this walk with the others. 6.96 (4)'s rows, read on the second lot with this walk in, and its own line told. 6.96 set no bar for one walk and none is made up here: one walk turns nothing back by itself. SET NOW: if a row fails on the lot, that is said to the owner with the number, and the first lot is asked again before a switch is touched.
+#### (7) LAST: THE TRUNKS (6.98 (14)), FOR WHICH THIS WALK IS THEN USED UP
+Last, because (14) says a walk read for it "proves nothing later". A graph of this walk and the FIVE only, NOT begun from the live places (they were laid with walk 1798409126535 in), two photos in ten kept back; then `trunks cure=count` (scan/tools/trunk_cure.py, (14) steps 1 to 3), and `cure=ask` only if it counts 8 places or more. If the laying stands down, or under 8 of its ties are kept back: once more with keepback=3, run cu2; not after any other VOID.
+NEVER lm1, AND NEVER WALK 1798409126535: lm1 holds that walk; the tool refuses any graph that does.
+After (15) the twin tells nothing of trunks; no walk was asked for them, and if the count is under 8 it is NOT TOLD and waits.
+#### (8) WHAT IT MAY NOT DO
+- The twin says where to ask and judges. No point, wall or place of this walk is moved or dropped by the twin or by the lidar. Read through for that, step by step: none found.
+- 6.89's count of edges and the twin's tables of ground and shapes come last and are told only. No Modal.
+- What an eye has seen of its photos in (5) is seen: for a later rule judged by eye it is no longer an unread walk.
+- No bar moves after a log is open. A run that fails for a machine's reason is run again by the same commit, and said.
+- docs/SMALL-GAINS.md the same day: the rows of the pooled look, the wall's face, held walls, thinwall and 6.96 each get this walk's number, whatever it is.
+#### (9) SPECULATION, SO IT CAN BE CHECKED AFTER
+That it helps (4) more than (5): walls were what it was asked for, 44% of its names are building, and a roof's edge needs the camera turned up from close by. That its own drift is small, by its closing within 10 in; a phone's own word on itself is weak.
+COSTS: free runners only. The map update some 40 minutes, the makings some 45, the rest under 20 each, one at a time within a task.
+
+#### (10) THE RUN LIST
+All on the bench (S12), but step 1. One at a time within a task (only one more may wait).
+M = 1798666624082. N = 1798409126535. FIVE = 1796674435810,1796846156385,1796506957481,1796332044737,1796247961444. SEVEN = M,N,1796846156385,1796674435810,1796506957481,1796332044737,1796247961444. L1 = the first lot's ten.
+MW = mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share    B = made=nm1 graph=lm1 clean=c2 tie=tlm stands=M
+
+| # | task | run | words | walks | pack | needs |
+|---|---|---|---|---|---|---|
+| 0 | - | - | `locked=` for one to three (done); the certificate | - | - | the owner: yes to photos |
+| 1 | S4 | - | inputs[walks]=SEVEN, inputs[study]=keep (s4.sh sends study empty: not by it) | SEVEN | makes M | 0; all 796 pictures up |
+| 2 | pack | pkm | (none) | M | M | 1 |
+| 3 | live | lm1 | depth=yes | SEVEN | M | 2; must say 7 walks |
+| 4 | tie | tlm | clean=c2 placed=p3 graph=lm1 | FIVE | 1796674435810 | 3; 8 in at most |
+| 5 | make | mkm | graph=lm1 nm1:MW nm1t:MW+tops nm1o:MW,only=N+1796846156385+1796674435810+1796506957481+1796332044737+1796247961444 | SEVEN | M | 3; must say 7, 7, 6 walks, never "NOTHING MADE" nor "no mended grids here" |
+| 6 | score | s7a | clean=c2 tie=tlm placed=p3 made=nm1o+nm1 against=nm1o now=no | (empty) | 1796674435810 | 4, 5 |
+| 7 | shapes | ww7 | why=walls made=nm1t was=nm1 graph=lm1 clean=c2 tie=tlm evidence=s7a stands=M | SEVEN | M | 4, 5, 6 |
+| 8 | shapes | ww5b | why=walls made=v12t was=v12 graph=g9a clean=c2 tie=tg9a evidence=s19 | FIVE | 1796674435810 | 0 (the commit) |
+| 9 | shapes | ww1b | why=walls lot=first made=u11 graph=ly5 | L1 | 1796420902873 | 0 (the commit) |
+| 10 | shapes | ww7t | why=walls together=ww7+ww5b+ww1b | (empty) | 1796674435810 | 7, 8, 9 |
+| 11 | edges | ht7 | held=twin B | SEVEN | M | 4, 5 |
+| 12 | undersides | ecm | carry=yes B | SEVEN | M | 4, nm1 of 5 (put first, so it may start before 5 ends) |
+| 13 | undersides | shm | carry=yes missed=ecm show=40 B | SEVEN | M | 12; the owner's yes |
+| 14 | undersides | lkm | carry=yes locked=shm | (empty) | M | 13; `locked=` mended, the certificate in the repository |
+| 15 | by eye | - | the heights written into eye.json under the run key `n`, and closed | - | - | 14 |
+| 16 | undersides | pcm | carry=yes missed=ecm pooled=yes B | SEVEN | M | 12, 15 (or a no from the owner); then row 7 |
+| 17 | list | drm | drop=shm; the locked file off GitHub, the certificate off the branch, opened photos off the machine | - | - | 16 |
+| 18 | bears | su7 | why=last sure=yes graph=lm1 | SEVEN (one left out is VOID) | M | 3; only if the graph laid M |
+| 19 | lay | cu1 | keepback=2 | FIVE,M | M | 2; never N, never start=live |
+| 20 | trunks | cc1 | cure=count graph=cu1 new=M; then, only if it says so, run ca1: cure=ask graph=cu1 new=M | (empty) | M | 19 |
+| 21 | undersides | ccm | carry=yes missed=ecm count=yes B | SEVEN | M | 12; told only |
+| 22 | ground | gn7 | clean=c2 tie=tlm placed=p3 graph=lm1 made=nm1 | FIVE | 1796674435810 | 4, 5; told only |
+| 23 | shapes | sha7 | clean=c2 tie=tlm placed=p3 graph=lm1 made=nm1 evidence=s7a | FIVE | 1796674435810 | 4, 5, 6; told only |
+| later | make | mkw | graph=lm1 nm1w:MW,new=thinwall=0.55 | SEVEN | M | only if ww7's rows 1 and 2 do not stop |
