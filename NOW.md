@@ -228,3 +228,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 6.104 pushed (off). /tmp/claude-0/s/403355641628/scratchpad/run6104.sh: mkt then spv; read split FIRST; under 20 sq ft left = stop. mkv (first lot) and scores s7h/s7i after.
 - 12:0x UTC: surface-of-the-walks design done: /tmp/claude-0/s/403355641628/scratchpad/srf/final.txt; building stage A in wt9 (workflow), 6.105; names msf/nm1p, msh/u11p, dots ds1
 - 11:0x UTC: 6.104 read, closed. Next: live open decks 7% true (6.106) workflow in wt10
+- 12:0x UTC: 6.106 pushed (off). run6106.sh: mky, spy. Then mkz (nm1y:W+deck-own) only if SAME and C1-C3 hold
