@@ -194,3 +194,5 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - snow rule pushed (217).
 - ~22:35 UTC: ol2 judged: 14 finds, 11 places, shown 55%, moved 19%, passed over 0 (alone BETWEEN: 2.9x, needs 3x). run698b.sh = ol1 then olb (both). Then: GO -> ask owner for photo-crop batch yes (up to 50 places x2 crops, 6.98 (5)); else write up + SMALL-GAINS rows (T section)
 - 22:20 UTC: 6.98 word BETWEEN (olb), written (12). Next: workflow trunk-finds-against-twin (what stands at the 14 finds by the twin; one cure for an unread walk)
+- 00:10 UTC Dec 31: NEW WALK 1798666624082 (15 min, 3 corners x2, wall walk, second lot) + a 90 s one 1798666528496 (no corners). S4 by hand 52866907560. ASK owner: snow? (13)/(14) pushed; tt1 = trunks told= run. New walk UNREAD for trunks till (14) step 1-3.
+- 00:20 UTC Dec 31: tt1 VOID (6.98 (15) pushed). New walk 1798666624082 upload stopped partway (2794 files, ~23:35 UTC), owner told to open app; settles after end word + 30 min; check S4 log line 'not taken yet'.
