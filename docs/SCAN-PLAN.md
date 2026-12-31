@@ -11213,3 +11213,33 @@ NOT KNOWN: how true the outlines are on the real lots, how many places will be l
 whether the phone holds both maps at once (if not, the page says so and shows them one after the other); on the bench a map of 3.7 million
 dots leaves 0.7 MB in the page once it is on the graphics card, where it takes about 52).
 COST PER NEW WALK: nothing; it runs only when it is asked to, on the free runner, and a pair takes about 60 MB a lot while it stands.
+
+THE FIRST BUNDLE OF SMALL GAINS (2026-12-31; not made yet: the map's box is to hold the lidar's shapes first, docs/TWIN-TUNING.md 6.108 (14), and all its words together are to be tried on
+a made-up yard). Eight switches that each helped a little, in one map beside today's, to be shown in 3D and as questions on the photos.
+
+    SECOND LOT, walks 1798666624082,1798409126535,1796846156385,1796674435810,1796506957481,1796332044737,1796247961444, pack 1798666624082 (2 x 17 min):
+    graph=lm1 nj0:mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops nj1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green
+    FIRST LOT, walks empty, pack 1796420902873 (2 x 10 min, more with far=):
+    graph=ly5 uj0:mend=yes,far=25:1:never,sky=2:15:30,study=default+asked-share+tops uj1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green
+    SCORE, pack 1796674435810, walks empty:
+    clean=c2 tie=tlm placed=p3 made=nj1 against=nj0 now=no
+    and once more with set=roof_over_air=2,itself=1 (roof-open is read by nothing without it)
+    
+    WHAT EACH WORD IS FOR, WHERE IT SHOWS, AND WHAT TAKES IT OUT (six study words and one more for the pines, and the far trees' switch: eight)
+    1 ground-under=sheet    ground and all that stands on it at its true height on slopes. Shows in the 3D dots. OUT if the owner sees a building gone or ground worse, or false cells pass the draws' mean by more than their C (6.109 (5))
+    2 step-tilt             fewer patches of deck that are only sloping lawn. Shows in the squares: a question on the photos. OUT if the owner calls one of the places it drops a deck
+    3 ceil-agree            fewer blocks where there is only air under a roof edge that is not there. A question. OUT if the owner says a real roof was overhead at its lost places
+    4 ceil-asked            the same, by looking up through it. A question. OUT if one place it drops has a roof, or if the new walls it lets out are called no wall
+    5 roof-open             under an eave is open air and not a wall. Shows only in the fused model, with ROOF_OVER_AIR 2. OUT if a wall is under one of them
+    6 built-on-map-plants   posts, rails and wall edges keep their colour in 3D. OUT if the owner sees more loose dots than things
+    7 tree-green            the pines' upper parts in 3D. OUT if they hang beside the pines
+    8 far=25:-1:never with plantfar=33   fewer far branches drawn in clear sky. OUT if right cells fall by more than false ones do, or the first lot's photos say farther
+    
+    WHERE ROWS CONTRADICT ONE ANOTHER
+    - G27 and W47 read the same ground: W47's 32 sq ft were counted on the stepped heights. On the sheet it may be nothing, or more.
+    - W43, W44 and W45 share the same 371 sq ft: what the first two drop the third cannot open. W45's 20 cells will be fewer.
+    - W43/W44: the mend that comes with either lets out 63 sq ft of hidden walls; at the 20 walls 8.2 of 8.9 of it is where the twin has empty air. G16 and W37 failed for like reasons.
+    - T1 takes far plant away in the map while T7 adds far green points in the 3D view: the two will then differ. Say so to the owner, or leave T7 for its own look.
+    - G27 and own-heights (6.109) both move the dots: with own-heights on, a dot's height no longer holds the metre ground at all. Do not count both as gains. own-heights joins only if its own run says GOES ON.
+    - W47 and 6.110/6.111 (the other builder: small-seen, deck-level) touch the same decks and small solids: they join the NEXT bundle.
+    - G26 would dull lone dots, O4 brings some back.

@@ -550,6 +550,8 @@ because it didn't meet a certain bar. I'd suggest writing those things down spec
 so you can pick them back up if needed... Small gains could be useful, never know, and maybe those small gains could
 cover edge cases that are yet undiscovered."
 
+(SHORTENED ON THE OWNER'S WORD OF 2026-12-31, "the small gains list is growing too quickly": the rules at the head of docs/SMALL-GAINS.md now stand over the paragraph below. A gain within the map's own chance stays in its own section of the notes; five rows ready, or a new walk, are made into one map and shown to the owner.)
+
 So: whatever is put away and gained anything gets a row in docs/SMALL-GAINS.md THE SAME DAY (what it gained and on
 what, why it was put away, where its switch and code are, when to try it again); its switch and code are kept when that
 costs nothing; the list is read BEFORE a new idea in the same field is designed, and again when a new walk, lot or
