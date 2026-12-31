@@ -5531,7 +5531,7 @@ So there is hardly a deck there to be lost: a plane that is no floor lies under 
 THE FINDING, OF THE LIVE MAP: beside it the same question was asked of TODAY'S OPEN DECKS, those the map shows and hands on as decks. **The twin has a deck or a raised level within a foot of them on 8 of the 114 sq ft it tells, 7%** (371 sq ft in all). How much of that is a true deck told at a wrong height, a patio, a stair or nothing is not in this print. That is asked next, by (8)'s own row: 6.106.
 
 
-### 6.106 Open decks that only an outline of ARCore's made (2026-12-31: designed, attacked and built, everything OFF; no run made yet. Study words `deck-why`, a print, and `deck-own`; scan/tools/deck_own.py, deck_own_judge.py)
+### 6.106 Open decks that only an outline of ARCore's made (2026-12-31: designed, attacked and built, everything OFF; runs 1 and 2 read the same day, (11). Study words `deck-why`, a print, and `deck-own`; scan/tools/deck_own.py, deck_own_judge.py)
 
 (6.105 is another matter, written beside this one.)
 
@@ -5636,3 +5636,13 @@ Also run: npm test; surfaces_selftest.py, walls_split.py, solids_beside.py, squa
 - That most of the 1,928 sq ft are false is not established: it is C1 to C3's to say, and only for what the twin tells.
 - The larger fault may be the other way: true decks shown solid. The judge's second table says how much.
 - Planes seem to have grown with the seventh walk because each outline's evidence is any walk's. Not measured.
+
+#### (11) WHAT CAME OF IT (runs 1 and 2 read, 2026-12-31; 3 to 7 not made, see below)
+HARD (mky 52960278950, spy 52962271809; second lot, live-like map nm1v = nm1u to the byte):
+- SAME: yes. C1 HOLDS: 89 of 106 false squares told are by a plane ALONE (84%). C2 HOLDS: 86 of those (97%). C3 HOLDS: 4 planes, 4 places.
+- Of the 371 sq ft open in the map 288 are by an ARCore floor plane alone, 68 by name, 15 by shape. The planes lie ON THE GROUND: -0.3 / 0.1 / 0.8 ft over their own walk's ground at 20 / 50 / 80%; borne by the walks' own cells on 0 sq ft, within 3 ft of such a place on 9. The larger ones are level where the ground under them leans 28 to 32%.
+- By name: the twin has a deck or a raised level there on 15 of 18 told, but 1.4 ft higher than the map says. Few, and another matter.
+- WHERE THE TWIN HAS A DECK'S BOARDS (34 sq ft outside the lock box) the map has open 5, solid 7, turf 9, paving 4, porous 2, nothing said 7. So the map hardly shows the true boards either.
+THE WORD `deck-own` WOULD FAIL, AND THE PRINT ITSELF SAYS SO, square by square, by the very rule: it lets go of 16 of the 106 false (O1 asks 53) and of 6 of the 8 yes (O2 allows 1). So runs 3 to 7 were not made. Closed as built; it gained nothing worth a row by itself.
+WHY SO FEW GO: 130 of the 288 are spared because "the walks' ground itself stands a deck's height over the yard" (cloud_study.ground_step). That step is a square's ground less the MEAN of the yard's within 10 ft. On a slope the yard lies to one side of a house, so plain ground uphill stands feet over that mean. THE SAME SPARING IS IN THE LIVE MAP'S OWN TEST: where the walks saw the ground through the boards' height the deck is taken off, but not where ground_step says so; and 155 of the 288 have 3 lines or more seen through to the ground and are decks all the same. That is 6.107.
+
