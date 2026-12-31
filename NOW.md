@@ -214,3 +214,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - ccm ended: all 6.99 runs done; tools may change again
 - ccm = NO WORD (tool knows only the old stretches; told only; add to 6.99 (12))
 - 04:30 UTC: 6.100 pushed; run6100.sh = sp75, sp76 (shapes) | mks (make) -> spu, spf. Read order 4,1,3,2,5
+- 04:30 UTC sp75 READ: words 1 YES(100%), 2 CEILINGS(74%), 3 PHANTOM(5/76), under PHANTOM(6/24), 4 STANDS(5%), 5 CAN(78 v 16). mks runs, then spu/spf. Next: design cure A (ceilings asked of all looks up) + cure B (solid square looked through, vs W35/W36), section 6.101, wt10
