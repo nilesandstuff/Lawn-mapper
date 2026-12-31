@@ -205,3 +205,6 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 02:55 UTC: lay mended (pack's mended grids -> the update's lag/mend tar); rerun as cu1m (cu1 = no depth, machine reason). then trunks cc1 cure=count graph=cu1m new=M (walks empty, pack M)
 - 02:57 UTC: cu1m BELIEVED (151 kept back); cc1 count running on graph=cu1m
 - 03:00 UTC RESULTS of 6.99: ww7t STOP (rows 1,2: 3% of 285 sq ft, 13 ft on 2 faces; row 3 GO 2.0/3.3 in) -> 6.90 closed, no further walk asked. ht7: held lines TOO FAR OUT +9.4 in (60 ft, 10 faces), planes 12 ft +2.6. su7: 90 m sure 0 = 213/9 against 204/18, but ROW 4 FAILS (a spot moves 13.0 -> 17.7 in at 80, bar +2) on lm1; new walk 28/0 both ways. By 6.99 (6): tell the owner the number, ask first lot again: su1b (graph=lv11), su2b (graph=ln1, same code as now). NO switch touched before.
+- 03:15 UTC: cc1 VOID (8.2 in kept-back, 8 at most; not rerun). Photos opened in look2/batch, deleted on GitHub, cert off. NEXT: eye.json key n in look2, THEN pcm, row7, drop=shm, delete photos
+- 03:15 UTC: replay-crash release committed; scan deploy + android publish=no dispatched; then publish=yes
+- 03:18 UTC: app 1.38 published (bridge 17). eye.json (look2, key n) CLOSED sha efa4660d4f400b57 BEFORE pcm; photos deleted here. pcm running; then row7.py --eye look2/eye.json --index look2/index.json; then list drm drop=shm
