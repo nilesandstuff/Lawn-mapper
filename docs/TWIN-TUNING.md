@@ -5518,3 +5518,15 @@ COST PER NEW WALK: next to nothing (no picture, no model, no card; some hundred 
 
 #### (11) SPECULATION, SO IT CAN BE CHECKED AFTER
 Most of the 117 lie by the lidar's largest building and are boards by a plane alone; the cells carry perhaps 20 to 50 sq ft. D3 holds. D1 is told, but thinly. The pair still misses R1's 30 and R2's 60, for low blocks lie mostly in the boards' own metre. The lawn's light does not move.
+
+#### (12) WHAT CAME OF IT (runs 1 and 3 read, 2026-12-31; 2, 4, 5 and 6 not made: nothing is left to ask them of, and the lock box stays shut)
+HARD (mkt 52947267174, spv): of the 117 sq ft 78 are let go because the walks saw the GROUND through the boards' height; 39 are left, 5 by the walks' own cells, 34 by an ARCore floor plane alone.
+| | all 39 | by cells, 5 | by a plane alone, 34 |
+|---|---|---|---|
+| D0 | holds | | |
+| D1, the twin has boards there | **FAILS**: 2 of 36 | NOT TOLD: 0 of 5 | **FAILS**: 2 of 31 |
+| D2 | NOT TOLD: built 3, empty 16 | NOT TOLD | NOT TOLD: 3, 15 |
+| D3 | NOT TOLD: 38 of 39 gone through (40 asked) | | |
+So there is hardly a deck there to be lost: a plane that is no floor lies under a plane that is no ceiling. `deck-under` stays off and is closed. It gained nothing, so it has no row in SMALL-GAINS. 6.102 (12)'s "a deck was seen" was WRONG.
+THE FINDING, OF THE LIVE MAP: beside it the same question was asked of TODAY'S OPEN DECKS, those the map shows and hands on as decks. **The twin has a deck or a raised level within a foot of them on 8 of the 114 sq ft it tells, 7%** (371 sq ft in all). How much of that is a true deck told at a wrong height, a patio, a stair or nothing is not in this print. That is asked next, by (8)'s own row: 6.106.
+
