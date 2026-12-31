@@ -241,7 +241,12 @@ def twin_ground(tw, i0, j0, W, H, cell):
     import tune_shapes as TS
     E, N = np.meshgrid((np.arange(W) + i0 + .5) * cell, (np.arange(H) + j0 + .5) * cell); P = np.c_[E.ravel(), N.ravel()]; g = tw.g[np.maximum(tw.square(*P.T), 0)]; Q = tw.to_twin(np.c_[P, np.where(np.isfinite(g), g, np.nanmedian(tw.g))]); a = tw.C.ground_at(Q); i = np.maximum(a["id"], 0); T = tw.C.T["g"]; ok = a["ok"] & ((T["fold"][i] == TS.TU.LOCK_BOX) == bool(tw.box))
     f = Q[:, [0, 2]] - (np.floor(Q[:, [0, 2]] / TS.TC.SQ) + .5) * TS.TC.SQ; up = np.nan_to_num(T["gx"][i]) * f[:, 0] + np.nan_to_num(T["gz"][i]) * f[:, 1]; put = lambda y: np.where(ok, tw.to_map(np.c_[Q[:, 0], y + up, Q[:, 2]])[:, 2], np.nan).reshape(H, W); y = put(T["y"][i]); step = T["step"][i].reshape(H, W).astype(bool)  # noqa: E731
-    return y, np.where(step, put(T["lo"][i]) - 1 / IN, y), np.where(step, put(T["hi"][i]) + 1 / IN, y), T["zone"][i].reshape(H, W)
+    return y, np.where(step, put(T["lo"][i]) - 1 / IN, y), np.where(step, put(T["hi"][i]) + 1 / IN, y), places(T["zone"])[i].reshape(H, W)
+
+
+def places(z):
+    """The clean twin's place 8 m wide of each square, two numbers (tune_clean.py fold_of), told as one"""
+    z = np.asarray(z).astype(np.int64); return z if z.ndim == 1 else z[:, 0] * 100000 + z[:, 1]
 
 
 def steps(Y):
