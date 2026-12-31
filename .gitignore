@@ -22,3 +22,6 @@ scan/wrangler.toml
 
 # the water builder image layout (water/builder/prepare.mjs), made at deploy time
 water/builder/app/
+
+# Written at deploy time by coop/tools/prepare.mjs
+coop/wrangler.toml

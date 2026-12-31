@@ -1,0 +1,114 @@
+-- The co-op maintenance site. Safe to run again.
+-- A column added to a table that has shipped needs an ALTER in migrations.sql as well.
+
+CREATE TABLE IF NOT EXISTS houses (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+-- The real names are typed in on the site. They are not kept in this repository.
+INSERT OR IGNORE INTO houses (id, name) VALUES (1, 'House 1'), (2, 'House 2');
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  pass TEXT NOT NULL,
+  house_id INTEGER NOT NULL REFERENCES houses(id),
+  officer INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  created INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+
+-- kind: 'join' makes an account, 'reset' sets a new password for user_id,
+-- 'first' makes the first officer and names the houses
+CREATE TABLE IF NOT EXISTS invites (
+  id INTEGER PRIMARY KEY,
+  hash TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL,
+  house_id INTEGER REFERENCES houses(id),
+  officer INTEGER NOT NULL DEFAULT 0,
+  user_id INTEGER REFERENCES users(id),
+  max_uses INTEGER,
+  uses INTEGER NOT NULL DEFAULT 0,
+  expires INTEGER NOT NULL,
+  created_by INTEGER REFERENCES users(id),
+  created INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS attempts (
+  who TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS attempts_who ON attempts(who, at);
+
+-- house_id NULL means both houses, here and below
+CREATE TABLE IF NOT EXISTS notices (
+  id INTEGER PRIMARY KEY,
+  house_id INTEGER REFERENCES houses(id),
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  photo TEXT,
+  pinned INTEGER NOT NULL DEFAULT 0,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS purchases (
+  id INTEGER PRIMARY KEY,
+  house_id INTEGER REFERENCES houses(id),
+  item TEXT NOT NULL,
+  store TEXT NOT NULL DEFAULT '',
+  cents INTEGER NOT NULL,
+  bought TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  photo TEXT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS chores (
+  id INTEGER PRIMARY KEY,
+  house_id INTEGER REFERENCES houses(id),
+  title TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  assignee INTEGER REFERENCES users(id),
+  due TEXT,
+  repeats TEXT NOT NULL DEFAULT '',
+  done INTEGER,
+  done_by INTEGER REFERENCES users(id),
+  next_id INTEGER,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS polls (
+  id INTEGER PRIMARY KEY,
+  house_id INTEGER REFERENCES houses(id),
+  question TEXT NOT NULL,
+  multi INTEGER NOT NULL DEFAULT 0,
+  show_names INTEGER NOT NULL DEFAULT 0,
+  closes TEXT,
+  closed INTEGER NOT NULL DEFAULT 0,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS poll_options (
+  id INTEGER PRIMARY KEY,
+  poll_id INTEGER NOT NULL REFERENCES polls(id),
+  label TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS options_poll ON poll_options(poll_id);
+CREATE TABLE IF NOT EXISTS votes (
+  poll_id INTEGER NOT NULL REFERENCES polls(id),
+  option_id INTEGER NOT NULL REFERENCES poll_options(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  PRIMARY KEY (option_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS votes_poll ON votes(poll_id, user_id);
