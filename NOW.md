@@ -1,3 +1,9 @@
+## 2027-01-01 23:00 UTC
+- 6.122 DONE: choice live on trial pages, nj3/uj3 hold. Owner told with links. NOW: 6.123 the pines print (workflow), reserve-pines.md.
+
+## 2027-01-01 22:50 UTC
+- page choice pushed and scan deploy dispatched; then tell the owner (links together.html?lot=second&trial=1). NEXT job after: pines print ($S/reserve-pines.md).
+
 ## 2027-01-01 21:00 UTC
 - 6.122 gs2/gs1: HOLDS for the bundle on both lots (ground 5.74 -> 2.37 in at 80), not for live maps. NEXT: the page choice (workflow, wt10), on trial page too for the new map, default off; then scan deploy; tell the owner with the link.
 
