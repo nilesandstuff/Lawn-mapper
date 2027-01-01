@@ -54,6 +54,7 @@ if [ "$FROZEN" != yes ]; then
   for D in $DIRS; do
     W="${D#m1-}"; M=""
     if [[ "$MEND" == new* ]]; then
+      [ "$MEND" != newhush ] || [ ! -d "mend2-$W" ] || python -I scan/tools/tune_lag.py --hush "mend2-$W" || exit 1      # (as new, by empty grids, which is how the live map would have it)
       [ -d "mend2-$W" ] && M="--mend mend2-$W" || { echo "  $W: no mend2 here"; exit 1; }
     elif [ "$MEND" != no ]; then [ -d "mend-$W" ] && M="--mend mend-$W" || echo "  $W: no mended grids here"; [ "$MEND" = drop ] && M="$M --drop"; fi
     echo -n "$W"; node scan/tools/tune-move.mjs "$D" "raw-$W" $M || { echo "  $W: left as the pack has it"; [[ "$MEND" != new* ]] || exit 1; }

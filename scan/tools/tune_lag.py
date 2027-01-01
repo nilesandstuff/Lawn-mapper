@@ -773,6 +773,20 @@ def tries(raw, grids, rows, out, beside=False):
     json.dump(W, open(os.path.join(out, "ways.json"), "w"))
 
 
+def hush(out):
+    """In a mended folder, every grid that is "unlike every moment" written EMPTY (no depth anywhere), a raw one with all of its picture's, a smoothed one alone: a weak look by the walk's own numbers (docs/TWIN-TUNING.md 6.117 (9), (11)).
+    Empty and not taken away: what lays a mended folder on a walk copies what it finds there, and the old grid would stand. -> pictures without any depth, pictures without their smoothed depth"""
+    NO = "unlike every moment"; a = b = 0
+    for name, k in json.load(open(os.path.join(out, "ways.json"))).items():
+        raw = k.get("rdepth") == NO; kinds = ("rdepth", "depth", "sdepth", "sem") if raw else ("sdepth",) if k.get("sdepth") == NO else ()
+        a += raw; b += bool(kinds) and not raw
+        for kind in kinds:
+            p = os.path.join(out, f"{name.rsplit('.', 1)[0]}.{kind}")
+            if os.path.exists(p):
+                d = np.fromfile(p, "u1"); d[4:] = 0; d.tofile(p)               # (both kinds of file: four bytes of head, then the cells)
+    return a, b
+
+
 def mend(raw, grids, z, out):
     """A walk's old grids written once more as today's page writes them: put into the PICTURE's frame (as intoPicture does),
     the keys saying re = 1 (its .rdepth, or its .depth when it has no other, was moved), dms (the depth's frame after the
@@ -1029,12 +1043,24 @@ writeFileSync(T + '/out.json', JSON.stringify(JSON.parse(readFileSync(T + '/in.j
     assert n > 20000 and off <= 2, "the port is not keyframe.js"                    # a point on a cell's very edge may fall either way
 
 
+def hushed(out):
+    """(the self-test's: on a copy, a raw grid and a smoothed one called unlike are empty afterwards, with what goes with them, and nothing else has moved)"""
+    import shutil
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        t = shutil.copytree(out, f"{t}/m"); p = f"{t}/ways.json"; W = json.load(open(p)); q = [n for n, k in W.items() if "rdepth" in k and "sdepth" in k][:2]; W = {n: {} for n in W}; W[q[0]]["rdepth"] = W[q[1]]["sdepth"] = "unlike every moment"; json.dump(W, open(p, "w")); was = {f: open(f"{t}/{f}", "rb").read() for f in os.listdir(t)}
+        assert hush(t) == (1, 1); stems = [n.rsplit(".", 1)[0] for n in q]; gone = {f"{stems[0]}.{k}" for k in ("rdepth", "depth", "sdepth", "sem")} | {f"{stems[1]}.sdepth"}
+        for f, b in was.items():
+            n = open(f"{t}/{f}", "rb").read(); assert len(n) == len(b) and n[:4] == b[:4] and (not any(n[4:]) if f in gone else n == b), f
+        d, c = read_grid(f"{t}/{stems[0]}.rdepth"); assert not (d > 0).any()
+
+
 def selftest():
     import tempfile
     t0 = time.time(); quiet = lambda *a, **k: None; _against_js()
     with tempfile.TemporaryDirectory() as t:
         # 1. THE LAG PLANTED: found, and undone
-        d = f"{t}/old"; W = _made_up(d, 4); B, rows, S = run(d, d, f"{t}/old.npz", f"{t}/mended", beside=True); assert os.path.exists(f"{t}/mended/ways.json"); z = load(f"{t}/old.npz"); bt = np.array([b[0] for b in W["batches"]]); wrong = 0
+        d = f"{t}/old"; W = _made_up(d, 4); B, rows, S = run(d, d, f"{t}/old.npz", f"{t}/mended", beside=True); assert os.path.exists(f"{t}/mended/ways.json"); hushed(f"{t}/mended"); z = load(f"{t}/old.npz"); bt = np.array([b[0] for b in W["batches"]]); wrong = 0
         for i in B["good"]:
             b = W["batches"][int(np.argmin(np.abs(bt - B["t"][i])))]; wrong += degs(b[1], z["b_gl"][i][:3, :3]) > .1 or np.linalg.norm(b[2] - z["b_gl"][i][:3, 3]) > .006
         by = dict(zip(W["names"], W["keys"])); right = {}; off, back, n, late = [], [], 0, []
@@ -1070,6 +1096,8 @@ def main():
     a = sys.argv[1:]
     if "--selftest" in a:
         return selftest()
+    if a[:1] == ["--hush"]:
+        x, y = hush(a[1]); return print(f"    unlike every moment: {x} pictures whose depth is written empty, {y} more their smoothed depth alone")
     mended = a[a.index("--mend") + 1] if "--mend" in a else None
     a = [x for x in a if not x.startswith("--") and x != mended]
     if len(a) != 3:
