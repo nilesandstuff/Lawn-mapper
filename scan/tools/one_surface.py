@@ -434,6 +434,15 @@ def in_lines(v, most=840):
     return out + [v]
 
 
+def looks_kept(walks):
+    """-> look_range (tenths of a metre), look_fill, look_spell (-1 not known), look_cam (cm from the dot, east north up), a row a dot in the file's order"""
+    R = dict(look_range=[], look_fill=[], look_spell=[], look_cam=[])
+    for w in walks:
+        n = len(w["e"]); u, i = np.unique(np.asarray(w["pic"]), return_inverse=True) if n else (np.zeros(0, int), np.zeros(0, int)); of = w.get("spell", {}); R["look_range"].append(np.clip(np.round(np.asarray(w["rng"], float) * 10), 0, 65535).astype(np.uint16)); R["look_fill"].append((np.asarray(w["fill"]) > 0).astype(np.uint8)); R["look_spell"].append(np.array([of.get(int(p), -1) for p in u], np.int16)[i.ravel()] if n else np.zeros(0, np.int16))
+        R["look_cam"].append(np.clip(np.round(np.stack([np.asarray(w[a], float) - np.asarray(w[b], float) for a, b in (("ce", "e"), ("cn", "n"), ("ch", "h"))], 1) * 100), -32767, 32767).astype(np.int16) if n else np.zeros((0, 3), np.int16))
+    return {k: np.concatenate(v) for k, v in R.items()}
+
+
 def of_walks(path, walks, E, N, H, share, say, leave=True):
     """What surfaces.py's write_cloud calls. Reads and changes nothing: one file more, surface.npz beside `path`, and lines that begin ONE SURFACE"""
     to = os.path.join(os.path.dirname(os.path.abspath(path)), "surface.npz")
@@ -451,6 +460,10 @@ def of_walks(path, walks, E, N, H, share, say, leave=True):
     ok = np.isfinite(D["P"]).all(1) & np.isfinite(D["z"]); assert ok.all(), "a dot with no place"
     out = build(D, [w.get("ask") or [] for w in walks], [w.get("surf", ([], 1.))[0] for w in walks], [w["name"] for w in walks], [bool(w["built"]) for w in walks], tell, leave)
     if out is not None:
+        try:      # EACH DOT'S OWN LOOK, for wall_dots_why.py (6.114, W7): how far the camera stood, whether its depth was filled in, its spell of 10 s, and where the camera stood from it. mapcloud.bin holds none of them; nothing else reads them
+            out.update(looks_kept(walks))
+        except Exception as e_:
+            tell(f"each dot's own look: not kept ({type(e_).__name__}: {str(e_)[:120]}).")
         with open(to + ".part", "wb") as f:
             np.savez_compressed(f, **out)
         os.replace(to + ".part", to); tell(f"kept as surface.npz ({os.path.getsize(to) / 1e6:.1f} MB): {len(out['P']):,} strong patches, and a byte a dot for {len(E):,} dots.")
