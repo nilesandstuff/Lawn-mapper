@@ -1,6 +1,6 @@
 # Small gains: what helped a little, and is waiting its turn
 
-COUNT, 2026-12-31: 12 ready to be tried together, 73 waiting for 20 named events. (It was 224 rows in one list that morning.)
+COUNT, 2027-01-01: 11 ready to be tried together, 73 waiting for 20 named events. (It was 224 rows in one list that morning.)
 
 The owner, 2026-12-30: "I've noticed a lot of things that you mentioned made some type of gain, but you switched off or discarded completely because it didn't meet a certain bar. I'd suggest writing those things down specifically in their own section somewhere so you can pick them back up if needed... Small gains could be useful, never know, and maybe those small gains could cover edge cases that are yet undiscovered." And 2026-12-31: "the small gains list is growing too quickly".
 
@@ -27,10 +27,9 @@ Two more files: docs/SMALL-GAINS-ROWS.md, every row still here in full, and how 
 | T7 | Far tree depth kept where the picture is green | tree-green | 9% more far tree cells; nobody could say if right; the owner asked for the pines and was shown it 2026-12-09, no answer noted; 3D view only |
 | W1 | Roof edge by pooled depth | pooled=yes (undersides) | by itself: lines on photos, not a map word. 35 + 12 new ft, 0 of 108 ft of bare wall; 11 of 23 within a foot of the eye. Show it as questions on edges.html |
 | W7 | How unsure a carried edge is, in inches | doubt in eave_missed.py | goes with W1: how unsure a line is, as a word beside it |
-| G26 | Dots nobody else saw drawn faint where borne-out ones stand by | quiet-near | NOT BUILT. 3D view only: walls 9.0/20.1/30.9 to 6.8/15.6/28.8 in; 6% of wall squares lose their last bold dot unless spared. Next bundle, once built |
 | G13 | Ground's kind named out to 16 m | reach-m=16 (a study word) | by itself, first lot: 5% more ground named. NOT in the bundle: measured 2026-11-26 on the old depth, and the same number now also says how far looks are counted (surfaces.py 1854), so it would move everything |
 
-TOGETHER IN ONE MAP (all but W1, W7, G26 and G13): made as `nj1` beside `nj0` on the second lot and `uj1` beside `uj0` on the first; the words are in docs/SCAN-PLAN.md 220. W1 with W7 are lines on photos and are shown there. First the map's box must hold the lidar's shapes, or the truer ground shows a building gone (TT 6.108 (14)).
+TOGETHER IN ONE MAP (all but W1, W7 and G13): made as `nj1` beside `nj0` on the second lot and `uj1` beside `uj0` on the first; the words are in docs/SCAN-PLAN.md 220. W1 with W7 are lines on photos and are shown there. First the map's box must hold the lidar's shapes, or the truer ground shows a building gone (TT 6.108 (14)).
 
 ## 2. Waiting for something named
 
@@ -72,7 +71,7 @@ TOGETHER IN ONE MAP (all but W1, W7, G26 and G13): made as `nj1` beside `nj0` on
 - P33 (The lawn and drive edge): the owner ruled it out.
 - P34 (A walk fixed afterwards in overlapping pieces): worse, then equal, on the real walk.
 - G1 (Each point moved to where the looks that agree have it): by the twin almost nothing (6.5 to 6.3 in); own-heights (6.109) asks the same more gently.
-- G2 (How many other looks agree): live for the 3D view; what is left of it is G26.
+- G2 (How many other looks agree): live for the 3D view; G26 left the list on 2027-01-01: its gain is the 3D page's choice "only confirmed dots" (TT 6.115 (11)).
 - G3 (The first walks' unmendable depth pictures left out); G4 (Those pictures put back by likeness): only the oldest walks; tenths of an inch, half the deck lost; the believed ground is asked square by square now.
 - G5 (Trusting a depth point less at a slant): a reading, no rule.
 - G6 (Pictures' ground heights tied to each other); G7 (A picture's ground from within 6.6 ft); G9 (A walk's slow wander held over 10 ft); G11 (A walk's heights pinned to the lidar): replaced by near looks and square by square belief (live.

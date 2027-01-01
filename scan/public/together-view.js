@@ -121,6 +121,9 @@ function layer(T, { free = false } = {}) {
         bool weak = asked < 99.5; if (weak && doubt < 0.5) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.28);
         bool once = asked > 200.5 && heard > 0.5 && doubt < 0.5; if (once) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.62);
         gone = gone || (weak && doubt > 1.5);
+        // ONLY WHAT A SECOND LOOK CONFIRMS (doubt 3; 2027-01-01, docs/TWIN-TUNING.md 6.115 (11)): of ground, walls and things also the ones nobody else looked at are left out. Walls are then less than half as thick, with holes where
+        // one look alone was had. Trees and low plants stay: nine in ten of a tree's dots were only ever seen once
+        gone = gone || (doubt > 2.5 && asked > 200.5 && heard > 0.5 && k != 6 && k != 12 && k != 2);
         // A SLICE (the switch's places alone): only what stands within 1.5 ft of an upright plane, 12 ft to either side
         if (cutOn > 0.5) { vec3 q = (modelMatrix * vec4(p, 1.0)).xyz - cutAt; gone = gone || abs(q.x * cutDir.z - q.z * cutDir.x) > 0.4572 || abs(dot(q, cutDir)) > 3.6576; }
         gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
@@ -258,7 +261,7 @@ function controlsUi(T) {
   if (T.hdr.asked) {
     $('#doubt-row').hidden = false; $('#doubt').addEventListener('change', (e) => each((u) => { u.doubt.value = Number(e.target.value); }));
     let k = 0; for (let i = 0; i < (T.asked?.length || 0); i++) if (T.asked[i] < 100) k++;
-    if (T.asked) $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots; the ones only one look ever saw are drawn half way${T.hdr.line ? '. Faint: other looks did not see it there, or a better place stands on its own line of sight' : ''}`;
+    if (T.asked) $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots are ones most other looks don't agree with; the ones only one look ever saw are drawn half way, and "only confirmed dots" leaves those of walls and ground out too${T.hdr.line ? '. Faint: other looks did not see it there, or a better place stands on its own line of sight' : ''}`;
   }
 }
 

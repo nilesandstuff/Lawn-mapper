@@ -6607,7 +6607,7 @@ THE GUESS BEFORE THE RUN was right on R1, R3, R4 and R6, wrong on R2 (few other 
 
 WHAT FOLLOWS, by (8): not a shift of any kind. The cure R4 allows is that a far or filled dot is drawn quieter where a better look stands within the same foot, which drops and moves nothing. And from 6.105, R8 and W5: the old 80 and 95 of this judge are never again a pass rule by themselves.
 
-### 6.115 HOW STRONGLY THE 3D VIEW DRAWS A DOT: HOW IT STANDS ON ITS OWN LINE OF SIGHT (`own-line`; OFF)
+### 6.115 HOW STRONGLY THE 3D VIEW DRAWS A DOT: HOW IT STANDS ON ITS OWN LINE OF SIGHT (`own-line`; CLOSED, (11))
 
 2027-01-01. Everything down to (9) was written, built and tried on made-up yards BEFORE any run on a lot; no number is moved after one. The twin judges and no map reads it; no number of the rule is fitted on it. No lidar and no picture is read. NOTHING IS DROPPED, MOVED OR RENAMED: a dot is drawn strongly or faintly, and every dot's share stays in the file.
 
@@ -6729,3 +6729,22 @@ COST PER NEW WALK, were it live: 3 s on four cores for 3.8 million dots half of 
 - With the haze behind them, the places nobody else looked at show as darker patches beside those others bore out (half way beside full, as today; on a made-up yard, looked at in the page). (3)(h) chose that over drawing them full: it is the true word, and whether it reads as blotches is for the owner's eyes.
 
 (9) THE GUESS BEFORE THE RUN. (Made again after the attack; it was 65 in 100 for L1 and L2 both.) Walls at 80 from 19.3 to 16 or 17 in, a fifth to a quarter thinner, ground a little better. L1 holds 55 in 100, L2 45, both 40, one of them at the least 60; every mark 30; the line HELPS 75; the owner picks it in most places 55 if it is shown. "Better, still somewhat blobby" is likelier than "clear shapes". What sharpens walls for good is near looks: a slow pass at 6 to 10 ft along them.
+
+(11) THE RUN, old2 on nj5, 2027-01-01. HARD, second lot. V HOLDS (100% with a camera; 17.0% of pictures that are no witness, 74% of those filled against 73% of the rest).
+
+| | a square foot of wall thick, in | walls off the twin 50 / 80 / 95 | wall, ground squares kept | thin things kept |
+|---|---|---|---|---|
+| today | 28.5 | 8.4 / 19.3 / 31.4 | | |
+| the rule | 23.4 (0.82; asked 0.80) | 7.1 / 17.6 / 31.1 (0.91; asked 0.85; bad end 0.95) | 99.6, 99.9% | 92.6% (asked 95) |
+| as many by lot | 28.2 | 19.3 at 80 | 99.9, 100 | 98.3 |
+| N2, the line laid along the wall | 26.8 (0.94) | 19.0 | | |
+| as many of the poorest looks | 26.5 | 18.2 | 99.7, 98.9 | 92.6 |
+| neighbours alone (G26) | 18.0 (0.62) | 14.3 (0.74) | 94.4, 98.3 | 69.6 |
+| the line, a reach of 60 in | 21.4 (0.75) | 16.5 (0.85) | | |
+| only dots that others bear out | 12.9 (0.46) | 11.2 (0.58) | not asked | not asked |
+
+Ground at 50 / 80 / 95 2.7 / 5.7 / 9.9 to 2.4 / 4.9 / 8.8. L1 FAILS, L2 FAILS, L3 HOLDS, L4 HOLDS, L5 FAILS. (4b) is not met either: N2 leaves 0.94 of the thickness and not 0.97, and L5 is missed. SO IT IS NOT MADE, its word stays off, and it gets no row in docs/SMALL-GAINS.md. It does help beyond chance and beyond "the poorest looks"; it does not help enough to be seen, and a thin thing in fourteen goes faint for it. The marks are not moved because a reach of 60 in would have met them: that arm was told beside, in no rule.
+
+WHAT THE RUN DOES SAY: the haze is in the dots NOBODY ELSE LOOKED AT (half of the strong ones) and those few bear out. Dots that others bear out make a wall 12.9 in thick and not 28.5. No rule about neighbours can have that without hiding what one look alone saw, so it is not a rule for the map or the file but a CHOICE FOR THE EYE: the 3D page's list "Doubtful dots" has one more, "only confirmed dots", which leaves out of ground, walls and things also what was seen only once (holes where one look was had; trees and low plants stay, nine in ten of their dots having been seen once). The page's own drawing is as it was until it is chosen. It reads what the files already hold, on both lots. G26 leaves the list: its gain is had by this choice, and as a rule it costs three thin things in ten.
+
+WHAT WOULD MAKE WALLS TRULY CLEARER is then not in the drawing: more places looked at twice, near, and less filled depth.
