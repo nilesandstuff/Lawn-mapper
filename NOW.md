@@ -1,3 +1,7 @@
+## 2027-01-01 18:10 UTC
+- tip 6a3e50a1: 6.119 (14) fill= step, 6.120 roof edge questions (run pcn left OUT: walk kept unread). Scan deploy running; then S12 eyes ev2 (pack 1798666624082) 'ask=eaves lot=second from=pc2:g9a:v12+pcm:lm1:nm1 most=5', then ev1 (pack 1796420902873) 'ask=eaves lot=first from=pc1:ly5:u11 most=8'; when the owner answered all: evj 'judge=eaves lot=second'.
+- fn1 = run 53163467425 (five older walks' nets), then fj1 once; then ft1/fa1/fb1/fc1 maps only if THE MAPS or A TRIAL VIEW. wt10, wt6 free again.
+
 # NOW (2026-12-28 05:55 UTC)
 xf1 READ, in 6.79 (pushed 144ecee4): stays off for reach alone on both lots; XFeat NOT closed; nothing running on GitHub.
 Two workflows building: wd1xd5kf2 `trueother` in wt3 (attack, then mend), wwr24lsrj `edges` in wt4 (checks, then mend). Do not start again; read when they end, review the diff, AS BUILT into 6.81 / 6.82, push (both touch scan-tune.yml and tune-measure.sh).
