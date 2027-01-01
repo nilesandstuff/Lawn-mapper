@@ -7609,3 +7609,26 @@ Not checked: any real dot file. D4's bar is near what a yard with no fault in it
 - D1 NOT TOLD is not a hold: no page for that kind of file until it is told, whatever the last line prints.
 - The told lines on loose dots left over the floor are read and written down here before a page is built. They stop nothing by themselves.
 
+#### (13) RUN ONCE (gs2, S12 53197075614, and gs1, 53197273838; 2027-01-01, a minute each, $0). THE WORD OF (6): IT HOLDS FOR THE BUNDLE ONLY, ON BOTH LOTS
+HARD, walk 1798409126535 left out of the count. Every bar by the first form, joined within 8 in; neither the second form nor the 4 in try was asked for.
+| step 0 | S1 pressed; squares with a piece | S2 at 80 / 95, in; cracks | S3 | word |
+|---|---|---|---|---|
+| nj0, as live | 95.4%; 84.6% | 2.16 / 9.39; 12.1% | .77, 3 of 6 walks | FAILS (S2, S3) |
+| nj4, the bundle | 96.2%; 84.8% | .48 / 1.38; 2.3% | .62, 6 of 6 | HOLDS |
+| nj8, told | 97.5%; 84.1% | .44 / 1.08; 1.7% | .62, 6 of 6 | holds |
+| uj0, as live, first lot | 94.0%; 74.1% | 1.78 / 7.68; 11.5% | .79, 1 of 8 | FAILS (all) |
+| uj4, the bundle, first lot | 95.3%; 76.1% | .50 / 1.54; 2.4% | .64, 8 of 8 | HOLDS |
+| uj9, told, first lot | 96.1%; 74.5% | .43 / 1.00; 1.5% | .63, 8 of 8 | fails S1 by half a point |
+
+| step 1, second lot | as the page draws today, in at 50 / 80 / 95 | as one surface | of it | D2 | D3, points | D4 |
+|---|---|---|---|---|---|---|
+| nj4 | 2.75 / 5.74 / 9.94 | 1.03 / 2.37 / 5.26 | .41 (bad end .45) | .47 | 0.0 | up .26 in |
+| nj8 | 2.36 / 4.96 / 8.39 | 0.99 / 2.25 / 4.71 | .45 (.49) | .56 | -0.9 | up .21 in |
+- D5 holds on both: nothing but ground dots moved, the farthest 11.8 in. D4 is near its bar, and as near as a yard without fault comes (11).
+- SO THE TRUER GROUND IS WHAT MAKES IT POSSIBLE: on today's maps the walks lie on floors too far apart to be drawn as one. Nothing of 6.122 shows for a map without it.
+- uj9 (the depth repair and the walks joined) misses S1's second half, 74.5 of 75: it has fewer ground dots at the far edge, and every other number is the best of the three. When that map is to go live the choice is asked of it again by this section, with the number as it stands.
+- THE LOOSE DOTS, read as (12) asks: of all dots named turf, porous or paved within 24 in of a piece 20 in 100 stay off it (nj4; 16 uj4, 13 nj8, 10 uj9), and under half the pieces (13,657 of some 28,800, nj4) no plate may lie, for 5 ground dots or more lie over a foot beneath. So as ruled, a haze in the ground's colours would hang over and under a clean floor.
+- DECIDED FROM THAT, a matter of drawing that no bar reads: with "one surface" on, a loose dot named turf, porous or paved (left as it lies) is drawn in the page's own faint style, small and dark, never hidden, and the page says so. TODAY's bold or faint is untouched with the choice off.
+- AND (5) IS CHANGED IN ONE THING: the two-map switch gets the choice too, off by default, for the NEW map alone. No live map has the truer ground yet, so else nobody could look at it before the bundle goes live.
+- GUESSES: S1 70, right; S2 75, right for the bundle, wrong for nj0; S3 85, the same; D1 85 on nj4, right; D2 85, right; D3 60, right.
+
