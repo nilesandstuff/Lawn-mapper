@@ -1,3 +1,6 @@
+## 2027-01-01 19:30 UTC
+- workflow wf_45dd5d60-253 running: (a) wt6: W7 questions of the LIVE roof edge lines (6.121), not to be shown until the earlier 12 are answered; (b) survey + pick of the next AR work (read-only). Owner asked again for the go-live yes.
+
 ## 2027-01-01 19:15 UTC
 - fj1: CLOSED (K2 1.49, K6 .88). Written 6.119 (15), W48 moved. No maps T/A/B. NEXT: choose the next AR work that does not wait on the owner (owner answers pending: go-live yes, 7 floor + 5 roof edge questions, replay try).
 
