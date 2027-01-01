@@ -1,0 +1,1192 @@
+diff --git a/.github/workflows/scan-after-walk.yml b/.github/workflows/scan-after-walk.yml
+index 6af67b31..01ba1545 100644
+--- a/.github/workflows/scan-after-walk.yml
++++ b/.github/workflows/scan-after-walk.yml
+@@ -110,6 +110,9 @@ jobs:
+           SOLVE_ON: ${{ inputs.solve || 'yes' }}
+           # and the walks' roof edges, as lines beside the lidar's outline (6.87): ON since 2026-12-28, its (8) read as GO and both lots made once by hand (6.87 (19)). With 'no' not one command of theirs is run below. The way back is that word: the next update leaves the lines out of the map, and what is kept of them (roof-edges/ in the bucket) stays
+           EDGES_ON: ${{ inputs.edges || 'yes' }}
++          # and of those lines, what the owner has said on the page of questions has no roof edge (6.121 (4)): `no` (OFF, and not one command of it is run): every line is drawn; `said`: those feet are not; `measured`: nor is any foot carried on, but
++          # where the owner said "here". The lines' home (roof-edges/ in the bucket) keeps them all. The way back is the word `no`
++          EDGES_NO: 'no'
+           # and the reference the phone fixes itself to, made again from them (6.24)
+           LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
+         run: |
+@@ -320,7 +323,7 @@ jobs:
+             # then lets the edges the map had serve again (--edges and tonight's pool: only an update that asks for the edges says so)
+             KEEP=()
+             if [ "$EDGES_ON" = yes ]; then
+-              KEEP=(--edges "$LINE"); OUT="m$n-$FIRST/roof-edges.json"; rm -f "$OUT" || true
++              KEEP=(--edges "$LINE"); case "${EDGES_NO:-no}" in said|measured) KEEP+=(--edges-no "$EDGES_NO") ;; esac; OUT="m$n-$FIRST/roof-edges.json"; rm -f "$OUT" || true
+               if [ -n "$EDGE" ]; then
+                 NOEDGE="the lidar's model or the walls are not there"
+                 if mkdir -p "$EDGE/made" && cp "m$n-$FIRST/structures.json" "$EDGE/made/structures.json" 2> /dev/null && cp "m$n-lidar.json" "$EDGE/made/lidar-built.json" 2> /dev/null; then
+diff --git a/.github/workflows/scan-deploy.yml b/.github/workflows/scan-deploy.yml
+index 6b4e0246..9b0b6548 100644
+--- a/.github/workflows/scan-deploy.yml
++++ b/.github/workflows/scan-deploy.yml
+@@ -95,6 +95,7 @@ jobs:
+           node scan/test/together.test.js
+           node scan/test/eyes.test.js
+           node scan/test/ask-page.test.js
++          node scan/test/roof-no.test.js
+           node scan/test/prepare.test.js
+           node scan/test/align.test.js
+           node scan/test/locate.test.js
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index bd642a6e..a848b9cd 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -7375,3 +7375,71 @@ FIVE PLACES, 24 ft, each with more than one photo: three on the second lot (5, 4
+ - pc2's 5 ft ARE ON THE MAP BY NOW: all of it lies along lines the live map has had since the later walks. HARD, and in the tool's favour (two ways found the same edge), but 5 ft, and no place to ask.
+ - WITH FIVE, ONE "can't tell" ENDS W1 AS NOT TOLD, and none of five may be "no roof edge" for LIVE. Both follow from (3), which is not moved.
+ 
++### 6.121 THE ROOF EDGE LINES THE LIVE MAP SHOWS, TO BE CHECKED BY THE OWNER'S EYE (row W7 of docs/SMALL-GAINS.md; written 2027-01-01, BEFORE IT IS BUILT AND BEFORE ANY QUESTION IS SHOWN; scan/tools/eyes_lines.py, owner_lines.py, roof-no.mjs, the page /ask.html; no live step reads it)
++
++In short: the walks' roof edges have been on both live maps since 2026-12-28 (6.87), and no tape and no eye of the owner has checked one. Eight one-tap places at most, drawn by lot and not by how good they look: two stretches the phone measured, four it carried on, two lines put where no roof edge is, ON PURPOSE. A line the owner says is not there can stop being drawn by one word. Not shown before the questions already up are answered.
++
++WHAT AN EYE HAS SEEN SO FAR (6.88 (19), this session's, 2026-12-28, not the owner's): photos chosen for the feet the tool MISSED. By the way, over 30 ft of them one of its lines lay on the true edge; and where the edge was plain the names gave the top of the edge board and the lines its foot, a foot apart. So some lines are known to be right, none was looked for to be wrong, and a line may lie at the foot of a board a foot high.
++
++#### (1) WHAT IS ASKED
++- The question and the four answers of 6.120 (1), word for word, on the same page after the other two batches, in files of its own (lines.json, lines-said.json). No tool here writes the other batches' files.
++- THE LINES: roof-edges.json as the map's last update left it, each line's stretches as they are drawn: measured (the phone's own depth) and carried (by where the photos' name "building" ends).
++- LEFT OUT, AND COUNTED IN FEET BY KIND:
++  - every line of the walk kept unread, as 6.120 kept out the run told by it alone. IT COSTS MUCH: that walk had 181 of the second lot's 383 ft (6.87 (19)). They stay on the map, and whatever is answered here says nothing of them. Whether its photos helped to carry ANOTHER walk's line the file does not say, so that cannot be kept out;
++  - GREY LINES, whose walk's place is not sure: off on a photo they would tell of the walk's place and not of the edge. They stay drawn, grey, and as unproved as they were;
++  - lines kept from an earlier update (drawn half as strong): the walks may have been laid anew since;
++  - bridged stretches, and stretches under 3 ft.
++- THE DRAW. Each lot: 1 measured, 2 carried, 1 on purpose. Four of the six real ones are carried because more of the map is (222 and 207 ft against 144 and 153, 6.87 (19)), because nothing but the photos' names holds them, and because W7 is about them. A FOOT IS DRAWN BY LOT from all the feet of that kind on that lot, so a line twice as long is twice as likely; the place is the 5 ft round it (3 to 5, never past its stretch's end). The lot's numbers start from a seed in the tool (6121 and which lot), so the same file gives the same places however often it is run. No look at how well a line was seen, how many photos or walks bear it, or whether two lines dispute it. Two walks' lines along one eave count twice, as they are drawn twice; one place is asked once. What one kind cannot fill goes to the carried, then to the measured.
++- WHAT A PHOTO MUST SHOW: 6.120's own rule by the same code; only photos that were laid. A place no photo shows well is passed over and COUNTED, with its feet: of those nothing will be known, and they may well be the worse ones.
++- WHOSE PHOTOS: the walk's own whose line it is, where one shows it; another's only where none does (counted). So an inch is the line's and not two walks' places on one another (3 to 5 in). WHAT THAT HIDES: a line right on its own walk's photo and off on the map because its WALK is off is called "here".
++- WHERE THE PHOTOS STAND: where today's map has the walks (the place each update keeps with a walk), and not a bench laying. The lidar's ground sets the one zero of the heights, as in the step that made the lines, and nothing else of it is read. CHECKED BEFORE ANYTHING IS DRAWN: each line's height over its own walk's ground, worked out again, against the height the file has; over 3 in apart in the middle, or nothing to check by, and nothing is asked.
++
++#### (2) THE DASHES, which are W7 tried
++- CARRIED: the line's own inches by 6.88 (4): root(2 x 2 + (3.46 / measured ft x ft from the middle of the measured part)^2), worked out at each end of the stretch, so they may open toward one end. No 8 in as in 6.120, and nothing added for the photo's own placing.
++- MEASURED: the map's own word beside each line (`doubt_in`, out and high; never under 3 in). W7 would say 2 to 2.6; it is not tried there.
++- In and out shows as up and down by how steeply one looks; 6.120's sum for that, out and high each by its own.
++- THE PAGE SAYS: "The dashes are how far off the tool thinks it may be (5 to 9 in each way). An edge inside them counts as here. Some of these lines may be wrong, a few on purpose."
++- ONE TIMES THE INCHES IS A HARD ASKING. By its own claim a true edge lies inside 62 times in 100 in height (made-up), so about 4 in 10 "off the line" are to be expected of a W7 that is right, and more where the dashes are only 2 or 3 in: with a photo placed 2 in off, 49 to 55 in 100 lie inside. So ONE "off" says nothing against a line.
++
++#### (3) THE LINES PUT WRONG ON PURPOSE
++One a lot, two in all. WORTH THEIR TAPS: all the other answers could be "yes, here" by habit, and nobody could tell; 6.120 (4) says so of its own five. Who says "here" to every other wrong line is found out by two 75 times in 100, by one 50; who says it always, each time. They cost a quarter of the taps.
++- WHERE: on the wall 3 ft straight under a stretch the phone measured (drawn by lot too), in by as far as the walks hold the wall behind it, 4.5 ft up at least; no line of the map within 2 ft over or under. And on every photo used the phone's own distance must go to that wall, at the line and a foot and a half over and under it, and the name be building. A porch roof or an awning there would stand nearer, a roof's slope farther back: then it is not used. None to be had: none is planted, and the tap goes to a carried stretch.
++- IS IT HONEST? The page says before every answer that a few are wrong on purpose. Not which, neither then nor after the tap ("Thank you", as for all). The places are mixed by lot, and their dashes are those of a real one. When all is judged the owner is told which two they were. Their answers touch no line of the map.
++- IT CAN BE WRONG ITSELF: trim or a belt board at just that height is no roof edge, and might be taken for one. So a "here" there ends no line; it only takes the weight from the yeses, and the place is then shown to the owner openly.
++
++#### (4) WHAT THE ANSWERS DO (judge=lines; no word until both lots have been asked and every place has an answer)
++"Can't tell" counts neither way. T = here + off + none, of one kind, on both lots together.
++1. A LINE THE OWNER SAYS IS NOT THERE STOPS BEING DRAWN, whatever word its kind gets: the owner's word outranks the tool's. Built, and OFF: `EDGES_NO` in .github/workflows/scan-after-walk.yml, `no` today; with `said` the map's next update takes those feet out of what both pages draw.
++   - Out go the feet asked; a measured stretch goes WHOLE where half of what was asked lies on it (it is one straight piece of depth, and no edge there says it is fitted to something else); and every carried or bridged foot that then hangs on no measured foot of its line.
++   - Found again by PLACE, for the lines are made anew each update: a line facing alike within 18 in out and 12 high of what was asked. A walk laid more than that elsewhere since brings the line back; the log counts what was taken.
++   - The home of the lines (roof-edges/<map>.json) keeps them whole. The way back is the word `no`, or the owner's Undo on the page.
++2. "YES, BUT OFF THE LINE": the line stays as it is. Nothing moves it: no tap says which way.
++3. CARRIED, as a kind. T under 3: NOT TOLD. FAIL: half or more are "no roof edge". MIXED: one is. NOTHING AGAINST THEM: none is.
++   - FAIL: the carried and bridged feet go off both maps, but where the owner said "here" (`EDGES_NO` = `measured`, built and OFF; the core session tells the owner the count and the feet before it turns it). The home keeps them. No step may be built on a carried foot (6.87 (9) has one on the bench) until the carrying is mended and asked about again. W7 then has nothing to stand beside and waits with it.
++   - MIXED: that line goes by 1, the rest stay drawn; eight more carried places before any step is built on them.
++   - NOTHING AGAINST THEM: drawn as today. It is no leave to cut a roof by them.
++4. MEASURED, as a kind. T under 2: NOT TOLD. None "no": NOTHING AGAINST THEM. One "no" of two: MIXED, that stretch goes, and eight measured ones are asked before they serve in any step. Both "no": FAIL: no step may use them, and the owner is asked whether they shall stay drawn at all. (Two places switch nothing off by themselves.)
++5. W7, THE INCHES, by the carried places that have an edge (here + off). Under 3: NOT TOLD. MAY BE SHOWN: half or more "here": its inches may go beside the carried lines in the 3D view, as a thin band, never as a cut (not built). TOO SMALL: none "here": it is not to be shown as it stands, and its row says so. BETWEEN: anything else; the row stays as it is. The measured ones' inches are printed and get no word.
++6. THE TWO ON PURPOSE. "No roof edge" or "can't tell": as it should be. A "HERE" THERE: the yeses of the batch count for nothing; of 3, 4 and 5 only FAIL can then be given, and every "no" still takes its line, for a no from one who leans to yes is worth more. 6.120's yeses are then read with that said beside them. AN "OFF THE LINE" THERE: an edge 3 ft away was meant, so "off" may mean as much on the others: W7 gets no TOO SMALL and no BETWEEN, and it is said beside the rest.
++
++#### (5) HOW WEAK IT IS, SAID BEFORE
++- CARRIED, four places. If 1 in 10 of all carried feet were made up: FAIL 5 times in 100, none "no" 66. If 3 in 10: FAIL 35, MIXED 41, NOTHING AGAINST THEM 24. If half: FAIL 69, none "no" 6. So a clean four says "not half of them", no more; and a FAIL is no fluke of a good tool.
++- MEASURED, two places: with 3 in 10 made up both pass 49 times in 100. It can show a plain failure and can prove nothing.
++- W7, four real edges: if it is right (62 in 100 inside) MAY BE SHOWN 84, BETWEEN 14, TOO SMALL 2. If true errors are twice what it says: 42, 39, 19. Three times: 23, 42, 35. So it can hardly be refuted here, and MAY BE SHOWN is weak; only TOO SMALL is strong. With three, TOO SMALL comes 5 times in 100 of a right one.
++- The owner judges 3 to 5 ft by two or three photos, and a whole stretch must lie inside: two ends, not one foot, so harder than W7's own 62.
++- What no photo shows is not asked, and what is asked is on photos of the kind the tool itself read: an edge that fools the names (a beam, an awning) is for the owner's eye to tell, but a place the walks looked at badly is not here at all.
++- Two lots, both walked by one person with one phone; not one place of the walk that looked at roofs the most.
++
++#### (6) GUESSES, written before
++Measured: 2 of 2 have an edge. Carried: 3 of 4, one "no roof edge". Of the real carried ones half "here". Both on purpose told as such. So MIXED, and W7 MAY BE SHOWN or NOT TOLD.
++
++#### (7) THE RUNS (S12, task eyes, walks empty; $0, the free runner; the scan site deployed first, or the page does not know these questions)
++| run | pack | words |
++|---|---|---|
++| lq2 | the second lot's newest, 1798666624082 | ask=lines lot=second made=nm1 |
++| lq1, after lq2 | the first lot's, 1796420902873 | ask=lines lot=first made=u11 |
++| lqj, when all are answered | either, with its lot | judge=lines lot=second |
++- `made=` is any made map of that lot with its newest walk in it: only the lidar's ground is taken from it, for the zero. The lines, the walks and their places come from the live map.
++- THE MAKER REFUSES while a floor question or one of 6.120's has no answer, on either lot, and says how many; `now=yes` is the core session's word to ask all the same.
++- ONE BATCH FOR BOTH LOTS, as 6.120 (2): with an answer on either lot no lot that has been asked is asked anew.
++- A newer walk than these packs': its map's pack is named instead, or today's lines would not be the ones read.
+diff --git a/package.json b/package.json
+index 7c6dc025..0f637d06 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+   "scripts": {
+     "dev": "wrangler dev",
+     "deploy": "wrangler deploy",
+-    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/py311.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/together.test.js && node scan/test/eyes.test.js && node scan/test/ask-page.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/apart.test.js && node scan/test/last-stretch.test.js && node scan/test/last-sure.test.js && node scan/test/replay-read.test.js && node scan/test/shape-witness.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/closings.test.js && node scan/test/keyframe.test.js && node scan/test/roof-over-air.test.js",
++    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/py311.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/together.test.js && node scan/test/eyes.test.js && node scan/test/ask-page.test.js && node scan/test/roof-no.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/apart.test.js && node scan/test/last-stretch.test.js && node scan/test/last-sure.test.js && node scan/test/replay-read.test.js && node scan/test/shape-witness.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/closings.test.js && node scan/test/keyframe.test.js && node scan/test/roof-over-air.test.js",
+     "test:area": "node tools/area.test.js",
+     "test:mask": "node tools/mask.test.js",
+     "test:edges": "node tools/edges.test.js",
+diff --git a/scan/public/ask-view.js b/scan/public/ask-view.js
+index 61ddba5e..6deed13e 100644
+--- a/scan/public/ask-view.js
++++ b/scan/public/ask-view.js
+@@ -4,7 +4,7 @@
+  * place."
+  *
+  * One place at a time, outlined on the walks' own photos (scan/tools/eyes_ask.py chose them), and after all of those the lines
+- * along a roof's edge (scan/tools/eyes_eaves.py; ?ask=eaves shows these alone); one tap answers, is kept, and
++ * along a roof's edge (scan/tools/eyes_eaves.py; ?ask=eaves shows these alone), then those the map shows today (eyes_lines.py; ?ask=lines); one tap answers, is kept, and
+  * goes on. What the maps have there is told AFTER the answer and never before it. (Of a roof's edge nothing is told: what each place was drawn for would lean on the next.) Left and opened again, the page goes on at
+  * the first place without an answer. No answer is taken before a photo of the place was on the stage, and a place can be
+  * skipped (its photos may not come): that is no answer, and it is asked again another time. Nothing said is ever written over (eyes-tools.js keeper).
+@@ -14,7 +14,7 @@ import { photoStage } from '/photo-stage.js';
+ 
+ const $ = (s) => document.querySelector(s), P_ = new URLSearchParams(location.search), only = P_.get('lot');
+ /** The batches, in the order they are asked; each in files of its own, so that neither takes the place of the other. */
+-const SETS = [{ ask: 'floor', file: 'questions.json', said: 'answers.json', name: 'eyes-answers' }, { ask: 'eaves', file: 'eaves.json', said: 'eaves-said.json', name: 'eyes-eaves-said' }];
++const SETS = [{ ask: 'floor', file: 'questions.json', said: 'answers.json', name: 'eyes-answers' }, { ask: 'eaves', file: 'eaves.json', said: 'eaves-said.json', name: 'eyes-eaves-said' }, { ask: 'lines', file: 'lines.json', said: 'lines-said.json', name: 'eyes-lines-said' }];
+ const YARD = { second: 'the new property', first: 'the old property' }, SHOWN_MS = 3500;
+ const L = [];                               // the lots: { lot, file, asks, keep }
+ const all = () => L.flatMap((l) => l.asks.map((ask) => ({ l, ask })));
+@@ -120,7 +120,7 @@ async function begin() {
+         // (another page of this phone, or another phone, may have answered the place shown)
+         l.keep = keeper({ name: `${set.name}:${lot}`, list: 'answers', fetchIt: (init) => at(lot, set.said, init), tell, changed: () => { if (S.cur?.l === l && !S.after && said(l).has(S.cur.ask.id)) next(); } });
+         await l.keep.open(); L.push(l);       // (what was said before has to be known first, or a place would be asked twice)
+-      } catch (e) { if (set.ask === 'eaves' && all().length) { tell('Some more places could not be read. Open this page again for them.', true); continue; } throw e; }      // (the first batch does not wait for the second)
++      } catch (e) { if (set.ask !== 'floor' && all().length) { tell('Some more places could not be read. Open this page again for them.', true); continue; } throw e; }      // (a batch does not wait for one after it)
+     }
+     next();
+   } catch (e) {
+diff --git a/scan/public/eyes-tools.js b/scan/public/eyes-tools.js
+index 6fd053b0..72ef69d6 100644
+--- a/scan/public/eyes-tools.js
++++ b/scan/public/eyes-tools.js
+@@ -106,19 +106,25 @@ export const ANSWERS = {
+   floor: [['deck', 'Deck or boards'], ['paving', 'Patio or paving'], ['lawn', 'Lawn'], ['loose', 'Dirt, mulch, stones'], ['steps', 'Steps'], ['thing', 'No floor: a plant or object'], ['mixed', 'Part one, part another'], ['either', 'Deck or not: either is fair'], ['cant', "Can't tell"]],
+   eave: [['here', 'Yes, here'], ['off', 'Yes, but off the line'], ['none', 'No roof edge here'], ['cant', "Can't tell"]],
+ };
++/** The same question of a line the map shows today (docs/TWIN-TUNING.md 6.121). */
++ANSWERS.line = ANSWERS.eave;
++/** A roof's edge is asked of a line on the photo, not of a floor's outline. */
++const LINES = ['eave', 'line'];
+ /** What is asked, by kind, the word for what is drawn, and one line more under the question ('' none). `here` is on the line or inside its dashes: the bench reads it so (scan/tools/owner_eaves.py). */
+ export const ASKED = {
+   floor: () => ({ q: 'What is the ground or floor in the outline?', mark: 'outline', more: '' }),
+   eave: (a) => ({ q: 'Is there a roof edge (or gutter) along this line?', mark: 'line', more: `Inside the dashes (${Math.round(a.doubt)} in each way) still counts as here. Some of these lines may be wrong.` }),
++  // (how far off differs from one end to the other; and that a few are wrong on purpose is told of all of them, and of none which: 6.121 (3))
++  line: (a) => { const [lo, hi] = (a.doubts || [a.doubt]).map(Math.round).sort((p, q) => p - q); return { q: 'Is there a roof edge (or gutter) along this line?', mark: 'line', more: `The dashes are how far off the tool thinks it may be (${hi > lo ? `${lo} to ${hi}` : lo} in each way). An edge inside them counts as here. Some of these lines may be wrong, a few on purpose.` }; },
+ };
+ const ring = (r, least = 2) => Array.isArray(r) && r.length >= least && r.every((q) => num(q, 2));
+-const okPhoto = (p, kind) => p && typeof p.walk === 'string' && /^key-\d{4}\.jpg$/.test(p.key) && (kind === 'eave' ? ring(p.line) && ring(p.band, 3) : Array.isArray(p.out) && p.out.length > 0 && p.out.every((r) => ring(r)));
+-const okPlace = (a) => (a.kind === 'eave' ? a.line && num(a.line.a, 3) && num(a.line.b, 3) && Number.isFinite(a.doubt) : Array.isArray(a.sq));
+-/** A lot's questions (scan/tools/eyes_ask.py, eyes_eaves.py), those that can be shown; [] when there are none. */
++const okPhoto = (p, kind) => p && typeof p.walk === 'string' && /^key-\d{4}\.jpg$/.test(p.key) && (LINES.includes(kind) ? ring(p.line) && ring(p.band, 3) : Array.isArray(p.out) && p.out.length > 0 && p.out.every((r) => ring(r)));
++const okPlace = (a) => (LINES.includes(a.kind) ? a.line && num(a.line.a, 3) && num(a.line.b, 3) && Number.isFinite(a.doubt) : Array.isArray(a.sq));
++/** A lot's questions (scan/tools/eyes_ask.py, eyes_eaves.py, eyes_lines.py), those that can be shown; [] when there are none. */
+ export function readAsks(j) {
+   return (Array.isArray(j?.asks) ? j.asks : []).filter((a) => a && typeof a.id === 'string' && a.id && Object.hasOwn(ANSWERS, a.kind) && okPlace(a)).map((a) => ({ ...a, photos: (Array.isArray(a.photos) ? a.photos : [])
+     .filter((p) => okPhoto(p, a.kind)), after: String(a.after || '') })).filter((a) => a.photos.length);
+ }
+ /** An answer with all that it takes to read it later: the next batch of questions, or a later laying of the walks, takes nothing from it. */
+-export const answerOf = (file, ask, say, note = '') => ({ ask: ask.id, run: file.run, kind: ask.kind, say, ...(note ? { note } : {}), ...(ask.kind === 'eave' ? { line: ask.line, doubt: ask.doubt, ft: ask.ft, of: ask.of, graph: ask.graph } : { sq: ask.sq, up: ask.up, cellM: file.cellM, graph: file.graph }),
++export const answerOf = (file, ask, say, note = '') => ({ ask: ask.id, run: file.run, kind: ask.kind, say, ...(note ? { note } : {}), ...(LINES.includes(ask.kind) ? { line: ask.line, doubt: ask.doubt, ft: ask.ft, of: ask.of, graph: ask.graph, ...(ask.kind === 'line' ? { cls: ask.cls, doubts: ask.doubts } : {}) } : { sq: ask.sq, up: ask.up, cellM: file.cellM, graph: file.graph }),
+   photos: ask.photos.map((p) => ({ walk: p.walk, key: p.key, cam: p.cam })) });
+diff --git a/scan/src/eyes.js b/scan/src/eyes.js
+index 03540931..4d36f870 100644
+--- a/scan/src/eyes.js
++++ b/scan/src/eyes.js
+@@ -9,10 +9,11 @@
+  *   answers.json                                     what the owner answered
+  *   eaves.json, eaves-said.json                      the same two for lines along a roof's edge (the same page; files of their own, so that
+  *                                                    neither batch takes the place of the other)
++ *   lines.json, lines-said.json                      and for lines the map shows today (docs/TWIN-TUNING.md 6.121)
+  *
+  *   GET /api/scan/eyes                    what waits, a lot at a time (the start page); a trial too small to see is not told
+  *   GET /api/scan/eyes?lot=&file=         one file
+- *   PUT /api/scan/eyes?lot=&file=         looks.json, answers.json or eaves-said.json alone; the rest is the bench's (scan/tools/eyes-r2.mjs)
++ *   PUT /api/scan/eyes?lot=&file=         looks.json, answers.json, eaves-said.json or lines-said.json alone; the rest is the bench's (scan/tools/eyes-r2.mjs)
+  *
+  * NOTHING THE OWNER SAID IS EVER LOST. The server itself holds to it, whatever a page thinks: X-If-Version is wanted (the
+  * X-Version its reading gave, or "none"; 412 when it changed since), a file that lacks or alters any entry of the kept
+@@ -22,9 +23,9 @@
+ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+ 
+ export const LOTS = ['second', 'first'];
+-export const FILE = /^(trial|looks|questions|answers|eaves|eaves-said)\.json$|^trial-[a-z0-9]{1,40}-[ab]\.bin$/;
++export const FILE = /^(trial|looks|questions|answers|eaves|eaves-said|lines|lines-said)\.json$|^trial-[a-z0-9]{1,40}-[ab]\.bin$/;
+ /** The files the page writes, and the name of the list in each. */
+-export const SAID = { 'looks.json': 'looks', 'answers.json': 'answers', 'eaves-said.json': 'answers' };
++export const SAID = { 'looks.json': 'looks', 'answers.json': 'answers', 'eaves-said.json': 'answers', 'lines-said.json': 'answers' };
+ export const MAX_SAID = 2 * 1024 * 1024;
+ export const keyOf = (lot, file) => `eyes/${lot}/${file}`;
+ 
+@@ -55,9 +56,9 @@ export async function eyes(request, env, url, { isAdmin }) {
+   const read = async (l, f) => { const o = await env.TWIN.get(keyOf(l, f)); if (!o) return null; try { return JSON.parse(await new Response(o.body).text()); } catch { return null; } };
+   if (request.method === 'GET' && lot === null) {
+     const lots = await Promise.all(LOTS.map(async (l) => {
+-      const [t, k, ...qa] = await Promise.all(['trial.json', 'looks.json', 'questions.json', 'answers.json', 'eaves.json', 'eaves-said.json'].map((f) => read(l, f)));
++      const [t, k, ...qa] = await Promise.all(['trial.json', 'looks.json', 'questions.json', 'answers.json', 'eaves.json', 'eaves-said.json', 'lines.json', 'lines-said.json'].map((f) => read(l, f)));
+       const open = (q, a) => { const done = new Set(standing(a?.answers).map((e) => e.ask)); return (Array.isArray(q?.asks) ? q.asks : []).filter((x) => x?.photos?.length && !done.has(x.id)).length; };
+-      return { lot: l, trial: t?.id && !t.hard ? { id: t.id, said: standing(k?.looks).filter((e) => e.trial === t.id).length } : null, asks: open(qa[0], qa[1]) + open(qa[2], qa[3]) };
++      return { lot: l, trial: t?.id && !t.hard ? { id: t.id, said: standing(k?.looks).filter((e) => e.trial === t.id).length } : null, asks: open(qa[0], qa[1]) + open(qa[2], qa[3]) + open(qa[4], qa[5]) };
+     }));
+     return json({ lots });
+   }
+diff --git a/scan/test/ask-page.test.js b/scan/test/ask-page.test.js
+index 662ac17a..74e54d19 100644
+--- a/scan/test/ask-page.test.js
++++ b/scan/test/ask-page.test.js
+@@ -25,6 +25,7 @@ assert.deepEqual(ANSWERS.floor.map(([k]) => k), ['deck', 'paving', 'lawn', 'loos
+ assert.match(read('../tools/owner_truth.py'), /WORD = dict\(deck=YES, paving=NO, lawn=NO, loose=NO, thing=NO\)/);
+ assert.deepEqual(ANSWERS.eave.map(([k]) => k), ['here', 'off', 'none', 'cant'], 'as the bench reads them (scan/tools/owner_eaves.py)'); assert.match(read('../tools/owner_eaves.py'), /SAYS = dict\(here="yes, here", off="yes, but off the line", none="no roof edge here", cant="can't tell"\)/);
+ assert.deepEqual(Object.keys(ASKED), Object.keys(ANSWERS)); assert.equal(ASKED.floor({}).q, 'What is the ground or floor in the outline?'); assert.match(ASKED.eave({ doubt: 9.4 }).more, /9 in each way.*may be wrong/);
++assert.deepEqual(ANSWERS.line, ANSWERS.eave, 'the same question of the lines the map shows (6.121)'); assert.match(read('../tools/owner_lines.py'), /from owner_eaves import .*SAYS/); { const m = (doubts) => ASKED.line({ doubts, doubt: 7 }).more; assert.match(m([9, 5]), /\(5 to 9 in each way\).*inside them counts as here.*a few on purpose/); assert.match(m([3, 3]), /\(3 in each way\)/); assert.match(m(undefined), /\(7 in/); assert.equal(ASKED.line({ doubts: [3, 3], cls: 'planted' }).more, m([3, 3]), 'which is never told'); assert.ok(!/planted|cls/.test(js + page)); }
+ { const line = [[.4, .3], [.6, .3]], a = restAt(stage, photo, [line], 2.2); assert.ok(a.s * photo[0] <= 2.2 * stage[0] + 1e-6 && a.s * photo[0] > stage[0], 'a line is brought near, with the wall about it'); }
+ const two = read('together.html'), tj = read('together-trial.js'); for (const id of tj.matchAll(/\$\('#([a-z-]+)'\)/g)) assert.ok(two.includes(`id="${id[1]}"`), `the switch's page has #${id[1]}`);
+ assert.ok(read('index.html').includes('id="eyes-wait" hidden') && read('index.html').includes('/eyes-wait.js'));
+diff --git a/scan/test/eyes.test.js b/scan/test/eyes.test.js
+index b9ae4167..5cba7c2e 100644
+--- a/scan/test/eyes.test.js
++++ b/scan/test/eyes.test.js
+@@ -46,6 +46,9 @@ const asker = (R2, admin = true) => (method, q, body, h = {}) => { const u = `ht
+   // the lines along a roof's edge: files of their own, held to the same rules, and waiting beside the others
+   const E = '?lot=first&file=eaves-said.json'; await R2.put('eyes/first/eaves.json', JSON.stringify({ asks: ['e-1', 'e-2'].map((id) => ({ id, photos: [{}] })) })); assert.equal((await ask('PUT', E, { answers: [{ id: 'z', ask: 'e-1', say: 'here' }] }, { 'X-If-Version': 'none' })).status, 200); assert.equal((await ask('PUT', E, { answers: [] }, { 'X-If-Version': (await ask('GET', E)).headers.get('X-Version') })).status, 409, 'nothing said of them is lost either');
+   assert.equal((await ask('PUT', '?lot=first&file=eaves.json', {}, { 'X-If-Version': 'none' })).status, 403); assert.deepEqual((await (await ask('GET', '')).json()).lots.map((l) => l.asks), [1, 1]); assert.ok(!R2.m.has('eyes/first/answers.json'));
++  // the lines the map shows today (6.121): a third pair of files, which leaves the other two as they are
++  { const l = '?lot=first&file=lines-said.json', was = R2.m.get('eyes/first/eaves-said.json'); await R2.put('eyes/first/lines.json', JSON.stringify({ asks: ['l-1', 'l-2'].map((id) => ({ id, photos: [{}] })) })); assert.deepEqual((await (await ask('GET', '')).json()).lots.map((x) => x.asks), [1, 3]); assert.equal((await ask('PUT', l, { answers: [{ id: 'y', ask: 'l-1', say: 'none' }] }, { 'X-If-Version': 'none' })).status, 200); assert.deepEqual((await (await ask('GET', '')).json()).lots.map((x) => x.asks), [1, 2]);
++    assert.equal((await ask('PUT', l, { answers: [] }, { 'X-If-Version': (await ask('GET', l)).headers.get('X-Version') })).status, 409); assert.equal((await ask('PUT', '?lot=first&file=lines.json', {}, { 'X-If-Version': 'none' })).status, 403); assert.equal(R2.m.get('eyes/first/eaves-said.json'), was); }
+   await R2.put('eyes/second/trial-t1-a.bin', 'abcd'); const b = await ask('GET', '?lot=second&file=trial-t1-a.bin'); assert.equal(b.headers.get('Content-Length'), '4'); assert.match(b.headers.get('Cache-Control'), /private/);
+   assert.ok(FILE.test('trial-nm3gabc-b.bin') && !FILE.test('trial-a.bin') && !FILE.test('xtrial.json'));
+   assert.ok(same({ a: [1, { b: null }] }, { a: [1, { b: null }] }) && !same({ a: 1 }, { a: 1, b: undefined }) && !same([1], { 0: 1 }) && !same(null, {})); assert.equal(whyNot(null, { l: [{ id: '1' }] }, 'l'), ''); assert.deepEqual(standing([{ id: '1' }, { id: '2', undo: '1' }]), []);
+@@ -87,6 +90,7 @@ const asker = (R2, admin = true) => (method, q, body, h = {}) => { const u = `ht
+   const ln = { a: [1, 2, 3], b: [2, 2, 3], n: [0, 1] }, ep = { walk: '1', key: 'key-0002.jpg', line: [[0.1, 0.2], [0.3, 0.2]], band: [[0.1, 0.1], [0.3, 0.1], [0.3, 0.3], [0.1, 0.3]], cam: [2] }, eq = { id: 'e-1', kind: 'eave', line: ln, doubt: 9, ft: 5, of: 'p1', graph: 'g1', photos: [ep, { ...ep, line: [[0, 1]] }, { ...ep, band: null }, p] };
+   const B = readAsks({ asks: [eq, { ...eq, line: null }, { ...eq, doubt: undefined }, { ...eq, photos: [p] }, { ...eq, kind: 'floor' }] }); assert.equal(B.length, 1); assert.equal(B[0].photos.length, 1);
+   assert.deepEqual(answerOf({ run: 'r' }, B[0], 'off', ''), { ask: 'e-1', run: 'r', kind: 'eave', say: 'off', line: ln, doubt: 9, ft: 5, of: 'p1', graph: 'g1', photos: [{ walk: '1', key: 'key-0002.jpg', cam: [2] }] }, 'no squares: what reads the floor answers (owner_truth.py) never takes one of these');
++  const lq = { ...eq, kind: 'line', cls: 'planted', doubts: [4, 7], of: '1:2', graph: 'live' }, C = readAsks({ asks: [lq, { ...lq, line: null }] }); assert.equal(C.length, 1); assert.deepEqual(answerOf({ run: 'r' }, C[0], 'none'), { ask: 'e-1', run: 'r', kind: 'line', say: 'none', line: ln, doubt: 9, ft: 5, of: '1:2', graph: 'live', cls: 'planted', doubts: [4, 7], photos: [{ walk: '1', key: 'key-0002.jpg', cam: [2] }] }, 'what it was is kept with the answer, so the next batch takes nothing from it');
+ }
+ /* ---- the bench's way in ---- */
+ {
+@@ -96,7 +100,7 @@ const asker = (R2, admin = true) => (method, q, body, h = {}) => { const u = `ht
+   await go('put', 'second', T, a, b); assert.equal(order[2], 'eyes/second/trial.json', 'the file that names the others goes last'); assert.ok(!m.has('eyes/second/trial-old-a.bin') && m.has('eyes/first/trial-old-a.bin') && m.get('eyes/second/looks.json') === 'L');
+   await assert.rejects(go('put', 'second', T, a), /not put with it/); await assert.rejects(go('put', 'second', a, b), /trial\.json/); await assert.rejects(go('put', 'third', T), /which lot/); for (const n of ['answers.json', 'looks.json']) await assert.rejects(go('put', 'second', f(n, '{}')), /never written from here/); for (const n of ['x.json', 'mapcloud.bin', 'mapcloud-trial.bin', 'structures.json']) await assert.rejects(go('put', 'second', f(n, '{}')), /not a file of these/, 'the live map\'s own files least of all');
+   await go('put', 'second', f('questions.json', 'Q2')); assert.equal(m.get('eyes/second/questions.json'), 'Q2'); assert.ok([...m].some(([k, v]) => k.startsWith('eyes-backup/second/questions-') && v === 'Q1'));
+-  await go('put', 'second', f('eaves.json', 'E1')); await go('put', 'second', f('eaves.json', 'E2')); assert.ok([...m].some(([k, v]) => k.startsWith('eyes-backup/second/eaves-') && v === 'E1') && m.get('eyes/second/questions.json') === 'Q2', 'neither batch takes the place of the other'); await assert.rejects(go('put', 'second', f('eaves-said.json', '{}')), /never written from here/); m.delete('eyes/second/eaves.json');
++  await go('put', 'second', f('eaves.json', 'E1')); await go('put', 'second', f('eaves.json', 'E2')); assert.ok([...m].some(([k, v]) => k.startsWith('eyes-backup/second/eaves-') && v === 'E1') && m.get('eyes/second/questions.json') === 'Q2', 'neither batch takes the place of the other'); await assert.rejects(go('put', 'second', f('eaves-said.json', '{}')), /never written from here/); m.delete('eyes/second/eaves.json'); await go('put', 'second', f('lines.json', 'L1')); await go('put', 'second', f('lines.json', 'L2')); assert.ok([...m].some(([k, v]) => k.startsWith('eyes-backup/second/lines-') && v === 'L1') && m.get('eyes/second/questions.json') === 'Q2'); await assert.rejects(go('put', 'second', f('lines-said.json', '{}')), /never written from here/); m.delete('eyes/second/lines.json');
+   await go('get', 'second', join(d, 'got'), 'answers.json', 'trial-zz-a.bin'); assert.equal(readFileSync(join(d, 'got', 'answers.json'), 'utf8'), 'A'); assert.ok(!existsSync(join(d, 'got', 'trial-zz-a.bin')) && said.includes('  not there: trial-zz-a.bin'));
+   await go('drop', 'second'); assert.deepEqual([...m.keys()].filter((k) => k.startsWith('eyes/second/')).sort(), ['eyes/second/answers.json', 'eyes/second/looks.json', 'eyes/second/questions.json']); assert.ok(!mayDrop('answers.json') && !mayDrop('looks.json') && !mayDrop('questions.json') && !mayPut('answers.json') && mayPut('trial-n-a.bin'));
+   await assert.rejects(go('wipe', 'second'), /put\|get\|drop/); rmSync(d, { recursive: true });
+diff --git a/scan/tools/eyes-r2.mjs b/scan/tools/eyes-r2.mjs
+index 99d900da..90c79ea6 100644
+--- a/scan/tools/eyes-r2.mjs
++++ b/scan/tools/eyes-r2.mjs
+@@ -2,18 +2,18 @@
+  * WHAT THE BENCH PUTS BEFORE THE OWNER'S EYES (core session, 2026-12-31; scan/src/eyes.js, docs/SCAN-PLAN.md, the last
+  * section): private files under eyes/<lot>/ in the twin bucket.
+  *
+- *   node scan/tools/eyes-r2.mjs put <first|second> <file>...    trial.json with its two maps, or questions.json, or eaves.json
++ *   node scan/tools/eyes-r2.mjs put <first|second> <file>...    trial.json with its two maps, or questions.json, eaves.json, lines.json
+  *   node scan/tools/eyes-r2.mjs get <first|second> <dir> <name>...    (one that is not there is said, and no error)
+  *   node scan/tools/eyes-r2.mjs drop <first|second>             the two maps on trial, and nothing else
+  *
+- * WHAT THE OWNER SAID (looks.json, answers.json, eaves-said.json) CAN BE READ HERE AND NEITHER WRITTEN NOR TAKEN AWAY.
++ * WHAT THE OWNER SAID (looks.json, answers.json, eaves-said.json, lines-said.json) CAN BE READ HERE AND NEITHER WRITTEN NOR TAKEN AWAY.
+  * Counts and sizes only are printed.
+  */
+ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+ import { basename, join } from 'node:path';
+ 
+ const LOTS = ['first', 'second'], MAP = /^trial-[a-z0-9]{1,40}-[ab]\.bin$/;
+-export const mayPut = (n) => /^(trial|questions|eaves)\.json$/.test(n) || MAP.test(n);
++export const mayPut = (n) => /^(trial|questions|eaves|lines)\.json$/.test(n) || MAP.test(n);
+ export const mayDrop = (n) => n === 'trial.json' || MAP.test(n);
+ 
+ /** store: { list(prefix) -> [names], read(key) -> bytes or null, write(key, bytes), drop(key) } */
+@@ -22,14 +22,14 @@ export async function run([cmd, lot, ...rest], store, say = console.log) {
+   const pre = `eyes/${lot}/`, have = async () => (await store.list(pre)).map((k) => k.slice(pre.length));
+   if (cmd === 'put') {
+     const names = rest.map((f) => basename(f)); let bytes = 0;
+-    for (const n of names) if (!mayPut(n)) throw new Error(`${/^(looks|answers|eaves-said)/.test(n) ? 'what the owner said is never written from here' : 'not a file of these'}: ${n}`);
++    for (const n of names) if (!mayPut(n)) throw new Error(`${/^(looks|answers|eaves-said|lines-said)/.test(n) ? 'what the owner said is never written from here' : 'not a file of these'}: ${n}`);
+     const at = names.indexOf('trial.json'), T = at < 0 ? null : JSON.parse(readFileSync(rest[at], 'utf8'));
+     if (names.some((n) => MAP.test(n)) && !T) throw new Error('two maps go with their trial.json');
+     if (T) for (const k of ['a', 'b']) if (!names.includes(T[k]?.file)) throw new Error('trial.json names a map that is not put with it');
+     // (the file that names the others goes last: a page opened in between finds the old pair whole)
+     for (const f of [...rest].sort((a, b) => basename(a).endsWith('.json') - basename(b).endsWith('.json'))) {
+       const b = readFileSync(f), n = basename(f);
+-      if (/^(questions|eaves)\.json$/.test(n)) { const was = await store.read(pre + n); if (was) await store.write(`eyes-backup/${lot}/${n.slice(0, -5)}-${Date.now()}.json`, was); }
++      if (/^(questions|eaves|lines)\.json$/.test(n)) { const was = await store.read(pre + n); if (was) await store.write(`eyes-backup/${lot}/${n.slice(0, -5)}-${Date.now()}.json`, was); }
+       await store.write(pre + n, b); bytes += b.length;
+     }
+     if (T) for (const n of await have()) if (MAP.test(n) && !names.includes(n)) await store.drop(pre + n);
+diff --git a/scan/tools/eyes.sh b/scan/tools/eyes.sh
+index 89cc3703..faeb2b1d 100644
+--- a/scan/tools/eyes.sh
++++ b/scan/tools/eyes.sh
+@@ -5,13 +5,15 @@
+ #   ask=floor lot= maps=<today's>+<another>[+..] graph=<their laying> [most=12]      places to ask the owner about, drawn on the walks' photos: /ask.html (eyes_ask.py)
+ #   ask=eaves lot= from=<run>:<its laying>:<its made map>[+..] [most=8]      lines along a roof's edge that the walks' own distances found and nothing else has (kept as eave-pooled-<run>.json; docs/TWIN-TUNING.md 6.89), asked about on the same page, eight at most on both lots together, none that the map shows today (eyes_eaves.py; the rule of what becomes of the answers: 6.120)
+ #   judge=eaves lot= (either)                                  what the owner answered of those, and the word it gives once both lots have been asked and every place has an answer (owner_eaves.py), a print
++#   ask=lines lot= made=<a made map of that lot, for its one zero of the heights> [now=yes]      the lines along roofs' edges that the live map shows today: four places a lot, drawn by lot, one of them put wrong on purpose (eyes_lines.py; docs/TWIN-TUNING.md 6.121). Refused while a question asked earlier has no answer, but with now=yes
++#   judge=lines lot= (either)                                  what the owner answered of those, the words, and how many feet of this lot's map would stop being drawn (owner_lines.py, roof-no.mjs), a print
+ #   judge=<map>+<map>.. lot= graph=<their laying>              the maps beside what the owner answered (owner_truth.py), a print
+ # The log is public: counts, square feet and inches. No photo is opened by any of it.
+ set -euo pipefail
+ stop() { echo "$1"; exit 1; }
+-SHOW=""; WAS=""; TAKE=""; ASK=""; MAPS=""; JUDGE=""; GRAPH=""; FROM=""; LOT=""; KEY=""; BY=ground; MOST=12
+-for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes) TAKE=yes ;; ask=floor|ask=eaves) ASK="${w#*=}" ;; from=*) FROM="${w#*=}" ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares|by=drawn) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
+-for w in "${SHOW:-x}" "${WAS:-x}" "${KEY:-x}" "${GRAPH:-x}" ${MAPS//+/ } ${JUDGE//+/ } ${FROM//[+:]/ }; do [[ "$w" =~ ^[a-z0-9]{1,20}$ ]] || stop "a name: small letters and figures, not $w"; done
++SHOW=""; WAS=""; TAKE=""; ASK=""; MAPS=""; JUDGE=""; GRAPH=""; FROM=""; MADE=""; NOW=""; LOT=""; KEY=""; BY=ground; MOST=12
++for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes) TAKE=yes ;; ask=floor|ask=eaves|ask=lines) ASK="${w#*=}" ;; made=*) MADE="${w#*=}" ;; now=yes) NOW=yes ;; from=*) FROM="${w#*=}" ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares|by=drawn) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
++for w in "${SHOW:-x}" "${WAS:-x}" "${KEY:-x}" "${GRAPH:-x}" "${MADE:-x}" ${MAPS//+/ } ${JUDGE//+/ } ${FROM//[+:]/ }; do [[ "$w" =~ ^[a-z0-9]{1,20}$ ]] || stop "a name: small letters and figures, not $w"; done
+ [ "$(( ${#SHOW} > 0 )) $(( ${#TAKE} > 0 )) $(( ${#ASK} > 0 )) $(( ${#JUDGE} > 0 ))" != "0 0 0 0" ] && [ $(( (${#SHOW} > 0) + (${#TAKE} > 0) + (${#ASK} > 0) + (${#JUDGE} > 0) )) = 1 ] || stop "eyes: one of show=, take=yes, ask= and judge="
+ [[ "$MOST" =~ ^[1-9][0-9]?$ ]] || stop "most=<how many places, under 100>"; [[ "${PACK:-}" =~ ^[0-9]{13}$ ]] && [[ "${RUN:-}" =~ ^[a-z0-9]{1,20}$ ]] || stop "pack= and run= are wanted"
+ FIRST=1796420902873; [ -n "$LOT" ] && { [ "$LOT" = first ] && [ "$PACK" = "$FIRST" ] || { [ "$LOT" = second ] && [ "$PACK" != "$FIRST" ]; }; } || stop "lot=first goes with the first lot's pack, lot=second with the second's"
+@@ -41,7 +43,7 @@ need() {      # <walk>: its photos, its points and its mended depth, into raw-,
+   P="pics/m1-$N"; [ -d "$P" ] || P="raw-$N"; [ -z "$Y" ] || [ -f "$P/yard-kinds.json" ] || cp "$Y" "$P/"
+   G="mend-$N"; if HAVE=$(node scan/tools/tune-r2.mjs get got-mend "mend-$N.tar" 2>&1); then tar -xf "got-mend/mend-$N.tar"; elif [[ "$HAVE" != *"not kept yet: mend-$N.tar"* ]]; then stop "  $N: its mended depth could not be fetched, which does not say that it has none: run it again"; else G="own-$N"; mkdir -p "$G"; find "$P" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "raw-$N"/keys-*.json "$G/"; fi; rm -rf got-mend
+   W=("raw-$N" "$P" "$G"); }
+-KEPT=1798409126535      # the one walk kept unread (docs/TWIN-TUNING.md 6.118 (8)): ask=eaves does not fetch it. Its pictures lie in the newest walks' pack, which is fetched whole: they are not unpacked, and not read
++KEPT=1798409126535      # the one walk kept unread (docs/TWIN-TUNING.md 6.118 (8)): ask=eaves and ask=lines do not fetch it. Its pictures lie in the newest walks' pack, which is fetched whole: they are not unpacked, and not read
+ pics() {      # [what of the pack to leave in it]
+   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics ${1:+--exclude "*$1*"} --wildcards '*/key-*.jpg' '*/key-*.sem' '*/key-*.yk' '*/key-*.rdepth' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1 || true); }
+ 
+@@ -50,13 +52,35 @@ if [ "$JUDGE" = eaves ]; then
+   for l in second first; do node scan/tools/eyes-r2.mjs get "$l" "eaves-$l" eaves.json eaves-said.json; done; python -I scan/tools/owner_eaves.py word eaves-second eaves-first 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
+ fi
+ 
++edges() {     # the roof edges the map shows today, as its last update put them beside its newest walk -> live/roof-edges.json, and at/mapwalks.json: the walks of that map
++  node scan/tools/twin-r2.mjs parts "$PACK" at mapwalks.json > /dev/null 2>&1 || true; local EW; EW=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("edgesWalk") or "")' at/mapwalks.json 2> /dev/null || true)
++  [[ "$EW" =~ ^[0-9]{13}$ ]] && node scan/tools/twin-r2.mjs parts "$EW" live roof-edges.json > /dev/null 2>&1 && [ -s live/roof-edges.json ]; }
++if [ "$JUDGE" = lines ]; then
++  python -I scan/tools/owner_lines.py --selftest 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || stop "THE SELF-TEST FAILED"
++  for l in second first; do node scan/tools/eyes-r2.mjs get "$l" "lines-$l" lines.json lines-said.json; done; python -I scan/tools/owner_lines.py word lines-second lines-first 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1
++  if edges; then echo "WHAT WOULD STOP BEING DRAWN ON THE $LOT LOT'S MAP OF TODAY:"; node scan/tools/roof-no.mjs told live/roof-edges.json lines-second/lines-said.json lines-first/lines-said.json; else echo "The map's lines of today could not be had: how many feet would go is not told."; fi; exit 0
++fi
++
++if [ "$ASK" = lines ]; then
++  [ -n "$MADE" ] || stop "ask=lines lot= made=<a made map of that lot>"; python -I scan/tools/eyes_lines.py --selftest 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || stop "THE SELF-TEST FAILED: nothing asked"
++  for l in second first; do node scan/tools/eyes-r2.mjs get "$l" "said-$l" questions.json answers.json eaves.json eaves-said.json lines.json lines-said.json; done; OTHER=$([ "$LOT" = first ] && echo second || echo first)
++  [ -n "$NOW" ] || python -I scan/tools/eyes_lines.py left said-second said-first || stop "NOTHING ASKED."
++  edges || stop "the map's roof edges of today could not be had: nothing asked. Run it again"; made "$MADE" lidar-built.json; pics "$KEPT"; A=()
++  for I in $(python3 -I -c 'import json, sys; print(*json.load(open(sys.argv[1]))["walks"])' at/mapwalks.json); do [[ "$I" =~ ^[0-9]{13}$ ]] || stop "the map's own list of its walks could not be read"; [ "$I" != "$KEPT" ] || { echo "  One walk of the map is kept unread: it is not fetched, and its lines are not asked about."; continue; }
++    need "$I"; [ ${#W[@]} -gt 0 ] || continue
++    # (each walk where the map has it TODAY: the onref.json its last update kept with it, as tune-measure.sh has it for start=live. None: the map has no place for that walk. The store does not answer: nothing is asked)
++    rm -f "raw-$I/onref.json"; SAID="$(node scan/tools/twin-r2.mjs parts "$I" "live-$I" onref.json 2>&1)" || true; if [ -f "live-$I/refused.txt" ] || { [ ! -s "live-$I/onref.json" ] && [[ "$SAID" != *"none of the parts asked for is there"* ]]; }; then stop "$I: where the live map has it could not be read: nothing asked"; fi
++    [ -s "live-$I/onref.json" ] && cp "live-$I/onref.json" "raw-$I/onref.json" || { echo "  $I: the live map kept no place of it: left out"; continue; }; A+=(--walk "${W[@]}"); done; [ ${#A[@]} -gt 0 ] || stop "none of the map's walks could be had"; echo "=============================================================="
++  timeout 3600 python -I -u scan/tools/eyes_lines.py ask lines.json --lot "$LOT" --run "$RUN" --live live/roof-edges.json --made "maps-$MADE" --there "said-$LOT/lines.json" --answers "said-$LOT/lines-said.json" --elsewhere "said-$OTHER/lines-said.json" "${A[@]}" 2>&1 | sed -u -E 's/key-[0-9]{4}/a photo/g' | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s lines.json ] || stop "NOTHING CAME OF IT: nothing asked"
++  node scan/tools/eyes-r2.mjs put "$LOT" lines.json; exit 0
++fi
++
+ if [ "$ASK" = eaves ]; then
+   [ -n "$FROM" ] || stop "ask=eaves lot= from=<run>:<its laying>:<its made map>[+..]"; for F in ${FROM//+/ }; do [[ "$F" =~ ^[a-z0-9]+:[a-z0-9]+:[a-z0-9]+$ ]] || stop "from=<run>:<its laying>:<its made map>, and not $F"; done
+   [ "$MOST" -le 8 ] || MOST=8; python -I scan/tools/eyes_eaves.py --selftest 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || stop "THE SELF-TEST FAILED: nothing asked"
+   OTHER=$([ "$LOT" = first ] && echo second || echo first); node scan/tools/eyes-r2.mjs get "$LOT" said eaves.json eaves-said.json; node scan/tools/eyes-r2.mjs get "$OTHER" other eaves.json eaves-said.json
+   # the roof edges the map shows today, and the lines of every run named: a place by one of them is no news. They cannot be had: nothing is asked
+-  node scan/tools/twin-r2.mjs parts "$PACK" at mapwalks.json > /dev/null 2>&1 || true; EW=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("edgesWalk") or "")' at/mapwalks.json 2> /dev/null || true)
+-  [[ "$EW" =~ ^[0-9]{13}$ ]] && node scan/tools/twin-r2.mjs parts "$EW" live roof-edges.json > /dev/null 2>&1 && [ -s live/roof-edges.json ] || stop "the map's roof edges of today could not be had, and without them a place may be asked that is no news: nothing asked. Run it again"
++  edges || stop "the map's roof edges of today could not be had, and without them a place may be asked that is no news: nothing asked. Run it again"
+   ALSO=(); for F in ${FROM//+/ }; do R="${F%%:*}"
+     node scan/tools/tune-r2.mjs get kept "eave-pooled-$R.json" > /dev/null || stop "not kept, or it could not be fetched: eave-pooled-$R.json"; OF=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["of"])' "kept/eave-pooled-$R.json"); [[ "$OF" =~ ^[a-z0-9]{1,20}$ ]] || stop "$R does not say which lines it stands on"
+     node scan/tools/tune-r2.mjs get kept "eave-carry-$OF.json" > /dev/null || stop "not kept, or it could not be fetched: eave-carry-$OF.json"; ALSO+=(--also "kept/eave-carry-$OF.json"); done
+diff --git a/scan/tools/eyes_eaves.py b/scan/tools/eyes_eaves.py
+index e4ac6486..8f4f0767 100644
+--- a/scan/tools/eyes_eaves.py
++++ b/scan/tools/eyes_eaves.py
+@@ -84,6 +84,11 @@ def stretches(J, E, now=()):
+ 
+ # ---------------------------------------------------------------- which photos
+ 
++def cells(p, Y, f):
++    """What one photo's own depth (f) or names (l) has at these places -> its value (0: none, or outside it), and how far off each place is"""
++    d = Y - p["C"]; rr = np.linalg.norm(d, axis=1); i = np.round(((np.arctan2(d[:, 0], d[:, 1]) - p["az"][0] + math.pi) % (2 * math.pi) - math.pi) / (p["az"][1] - p["az"][0])).astype(int); j = np.round((np.arcsin(d[:, 2] / rr) - p["els"][0]) / (p["els"][1] - p["els"][0])).astype(int); ok = (i >= 0) & (j >= 0) & (i < len(p["az"])) & (j < len(p["els"])); return np.where(ok, p[f][np.clip(i, 0, len(p["az"]) - 1), np.clip(j, 0, len(p["els"]) - 1)], 0), rr
++
++
+ def look(p, s, back=False):
+     """One photo's look at a stretch -> (how good, ft off), or the place in NOT of why it is no good"""
+     B = BACK if back else NEAR; a, b, n = np.array(s["a"]), np.array(s["b"]), np.array(s["n"]); m = (a + b) / 2; d = p["C"] - m; r = np.linalg.norm(d) / FT; q = d[:2] @ n
+@@ -100,12 +105,10 @@ def look(p, s, back=False):
+     if p["turn"] > EA.TURN or p["thin"] < EA.THIN:
+         return 4
+     # what this photo's own depth and names have there: on the line, and on the wall just under it
+-    def cells(Y, f):
+-        d = Y - p["C"]; rr = np.linalg.norm(d, axis=1); i = np.round(((np.arctan2(d[:, 0], d[:, 1]) - p["az"][0] + math.pi) % (2 * math.pi) - math.pi) / (p["az"][1] - p["az"][0])).astype(int); j = np.round((np.arcsin(d[:, 2] / rr) - p["els"][0]) / (p["els"][1] - p["els"][0])).astype(int); ok = (i >= 0) & (j >= 0) & (i < len(p["az"])) & (j < len(p["els"])); return np.where(ok, p[f][np.clip(i, 0, len(p["az"]) - 1), np.clip(j, 0, len(p["els"]) - 1)], 0), rr
+-    Y = np.concatenate([X - [0, 0, h * FT] for h in (.3, 1., 1.8)]); f, rr = cells(Y, "f"); told = f > 0; before = (told & (f < rr - np.maximum(1.5 * FT, .12 * rr))).sum()
++    Y = np.concatenate([X - [0, 0, h * FT] for h in (.3, 1., 1.8)]); f, rr = cells(p, Y, "f"); told = f > 0; before = (told & (f < rr - np.maximum(1.5 * FT, .12 * rr))).sum()
+     if before > .35 * max(3, told.sum()):
+         return 3
+-    l = cells(Y, "l")[0]
++    l = cells(p, Y, "l")[0]
+     if (np.where(told, f >= rr - np.maximum(1.5 * FT, .12 * rr), np.isin(l, (1, 4, 5, 6)))).mean() < SEEN:      # (its distance goes by the line to what is behind it, or its name is a building, sky, ground or a deck. Sky stays in: to leave such photos out would leave out the places where the tool is wrong)
+         return 5
+     l = l[(l > 0) & (l < 8)]; house = (l == 1).mean() if len(l) else .5      # noqa: E741
+@@ -113,9 +116,9 @@ def look(p, s, back=False):
+ 
+ 
+ def drawn(p, s, r, far=False):
+-    """What the page is told of one photo: the line and, round it, how far off it may be, 0-1 of the photo"""
+-    a, b = np.array(s["a"]), np.array(s["b"]); e = [0, 0, s["doubt"] * IN]; f = lambda *q: EA.on_photo(p, np.array(q))[0].round(4).tolist()  # noqa: E731
+-    return {"walk": p["walk"], "key": p["name"], "cam": [round(float(v), 6) for v in (*p["C"], *p["R"].ravel(), *p["lens"], p["w"], p["h"])], "line": f(a, b), "band": f(a + e, b + e, b - e, a - e), "ft": round(float(r), 1), "far": bool(far)}
++    """What the page is told of one photo: the line and, round it, how far off it may be (doubts: at its two ends, 6.121), 0-1 of the photo"""
++    a, b = np.array(s["a"]), np.array(s["b"]); e, o = ([0, 0, v * IN] for v in s.get("doubts") or (s["doubt"],) * 2); f = lambda *q: EA.on_photo(p, np.array(q))[0].round(4).tolist()  # noqa: E731
++    return {"walk": p["walk"], "key": p["name"], "cam": [round(float(v), 6) for v in (*p["C"], *p["R"].ravel(), *p["lens"], p["w"], p["h"])], "line": f(a, b), "band": f(a + e, b + o, b - o, a - e), "ft": round(float(r), 1), "far": bool(far)}
+ 
+ 
+ def dashes(s, G):
+@@ -134,7 +137,10 @@ def photos_of(G, s):
+     far = [(p, *v) for p in G if not any(p is o[0] for o in out) and isinstance(v := look(p, s, True), tuple) and v[1] > 1.4 * one[2]]
+     if far:
+         q = max(far, key=lambda q: q[1]); out.append((q[0], s, q[2], True))
+-    s["doubt"] = dashes(s, [o[0] for o in out]); return [drawn(*o) for o in out], ""
++    s["doubt"] = dashes(s, [o[0] for o in out])
++    if s.get("both"):                             # (6.121: how far off it may be in height, and in and out, at each of its ends)
++        s["doubts"] = [dashes(dict(s, high=h, apart=q), [o[0] for o in out]) for h, q in s["both"]]
++    return [drawn(*o) for o in out], ""
+ 
+ 
+ def lidar_ground(made):
+@@ -147,23 +153,28 @@ def lidar_ground(made):
+     return at
+ 
+ 
+-def find(out, kept, lines, made, graph, walks, live, also=(), say=say):
++def laid_photos(walks, up):
++    """The laid photos of these walks [(raw, photos, grids)], each walk at the height the lidar's ground gives it -> them, and {walk: (its folder, how much it was raised)}. The walk kept unread is refused"""
+     import eave_edges as EE
+     import sky_open as SO
+-    J, C, D, A = json.load(open(kept)), json.load(open(lines)), json.load(open(live)), [json.load(open(x)) for x in also]; name = os.path.basename(kept).replace("eave-pooled-", "").replace(".json", "")
+-    if J.get("tool") != "pooled" or "feet" not in J or C.get("edges") is None or os.path.basename(lines) != f"eave-carry-{J['of']}.json":
+-        raise SystemExit(f"{name}: not a kept run of pooled=yes with its feet, or not the lines it stands on")
+-    if not isinstance(D.get("lines"), list) or any(x.get("edges") is None for x in A):
+-        raise SystemExit("the map's roof edges of today, or another run's lines, could not be read: a place may be asked that is no news")
+-    S, live, bench, short = stretches(J, [e for x in (C, *A) for e in bench_lines(x)], live_lines(D)); up = lidar_ground(made); G = []; used = 0
++    G, at = [], {}
+     for raw, photos, grids in walks:
+         w = os.path.basename(os.path.normpath(raw)).replace("raw-", "")
+         if w == KEPT:
+             raise SystemExit("that walk is kept unread: REFUSED")
+         o = SO.ground_offset(raw, up)
+-        if o is None:
+-            continue
+-        g = [p for p in EE.read(raw, photos, grids, o[0], True)[0] if p["laid"]]; used += bool(g); G += EA.ready(g, w, [os.path.getsize(p["path"]) for p in g])
++        if o is not None:
++            g = [p for p in EE.read(raw, photos, grids, o[0], True)[0] if p["laid"]]; at[w] = raw, o[0]; G += EA.ready(g, w, [os.path.getsize(p["path"]) for p in g])
++    return G, at
++
++
++def find(out, kept, lines, made, graph, walks, live, also=(), say=say):
++    J, C, D, A = json.load(open(kept)), json.load(open(lines)), json.load(open(live)), [json.load(open(x)) for x in also]; name = os.path.basename(kept).replace("eave-pooled-", "").replace(".json", "")
++    if J.get("tool") != "pooled" or "feet" not in J or C.get("edges") is None or os.path.basename(lines) != f"eave-carry-{J['of']}.json":
++        raise SystemExit(f"{name}: not a kept run of pooled=yes with its feet, or not the lines it stands on")
++    if not isinstance(D.get("lines"), list) or any(x.get("edges") is None for x in A):
++        raise SystemExit("the map's roof edges of today, or another run's lines, could not be read: a place may be asked that is no news")
++    S, live, bench, short = stretches(J, [e for x in (C, *A) for e in bench_lines(x)], live_lines(D)); G, _ = laid_photos(walks, lidar_ground(made)); used = len({p["walk"] for p in G})
+     why = {}
+     for s in S:
+         s["run"], s["graph"], s["lot"] = name, graph, J["lot"]; s["shown"], no = photos_of(G, s)
+@@ -181,22 +192,27 @@ def one_place(s, q):
+     return bool(u[0] < half + SAME[0] and u[1] > -half - SAME[0] and abs(d[:2] @ n) < SAME[1] * FT and abs(d[2]) < SAME[2] * FT and n @ o > .5)
+ 
+ 
+-def standing(J):
+-    """The answers that stand: none taken back, and only the last word on each place asked"""
++def standing(J, of="line"):
++    """The answers that stand: none taken back, and only the last word on each place asked. of: what such an answer has (a floor's: sq)"""
+     A = (J or {}).get("answers", []); gone = {x["undo"] for x in A if x.get("undo")}; last = {}
+     for x in A:
+-        if not x.get("undo") and x["id"] not in gone and x.get("line"):
++        if not x.get("undo") and x["id"] not in gone and x.get(of):
+             last.pop(x["ask"], None); last[x["ask"]] = x
+     return list(last.values())
+ 
+ 
+-def ask(found, lot, run, most=MOST, answers=None, other=None, elsewhere=None, there=None, say=say):
+-    """found: what `find` left, by run; answers, there: what the owner said on this lot, and the questions it has; elsewhere, other: the same of the other lot -> the questions, the longest first"""
+-    S = [s for f in found for s in f["stretches"]]; L = {s["lot"] for s in S}; asks, same, hid, over = [], 0, 0, 0
++def one_batch(answers, elsewhere, there, rule):
++    """ONE BATCH FOR BOTH LOTS: with an answer on either, no lot that has been asked is asked anew"""
+     if standing(answers):
+-        raise SystemExit("the owner has answered some of the batch that is there: it is judged as it is (docs/TWIN-TUNING.md 6.120 (3)), and no other is made in its place")
++        raise SystemExit(f"the owner has answered some of the batch that is there: it is judged as it is (docs/TWIN-TUNING.md {rule}), and no other is made in its place")
+     if standing(elsewhere) and there is not None:
+         raise SystemExit("the owner has answered some of the other lot's: the batch is one for both lots, this lot has its part of it already, and that is not made again")
++
++
++def ask(found, lot, run, most=MOST, answers=None, other=None, elsewhere=None, there=None, say=say):
++    """found: what `find` left, by run; answers, there: what the owner said on this lot, and the questions it has; elsewhere, other: the same of the other lot -> the questions, the longest first"""
++    S = [s for f in found for s in f["stretches"]]; L = {s["lot"] for s in S}; asks, same, hid, over = [], 0, 0, 0
++    one_batch(answers, elsewhere, there, "6.120 (3)")
+     other = len((other or {}).get("asks", []))
+     if any((v == "first") != (lot == "first") for v in L):
+         raise SystemExit("a run of the other lot is among them: nothing asked, or the owner would be shown one lot under the other's name")
+@@ -262,10 +278,8 @@ def selftest(say=say):
+     say(f"eyes_eaves: ok ({time.time() - t0:.0f} s); the line off the true edge as each photo has it, in: {np.median(far):.1f} / {max(far):.1f} (the middle / the most of {len(far)})")
+ 
+ 
+-def on_files(d, say=say):
+-    """`find` and `ask` on files as the store leaves them (eave_edges.py's own folder: a walk with a turn, a shift, a size and a height of its own) -> the questions and the walk's photos. The walk kept unread and a run with other lines are refused"""
+-    import re
+-
++def stored(d):
++    """Two made-up walks round a house in files as the store leaves them (eave_edges.py's own folder: each with a turn, a shift, a size and a height of its own) -> the made map's folder, [[raw, photos, grids]]"""
+     import eave_edges as EE
+     kept, was = [], EE.main
+ 
+@@ -276,14 +290,23 @@ def on_files(d, say=say):
+         kept.append(a); raise Found
+     EE.main = catch
+     try:
+-        EE.on_files(d, quiet := lambda s: None)
++        EE.on_files(d, lambda s: None)
+     except Found:
+         pass
+     finally:
+         EE.main = was
+-    a = kept[0]; W = [a[i + 1:i + 4] for i, v in enumerate(a) if v == "--walk"]; Y = EE.yard(5); e = [e for e in Y["E"] if e[2] == "eave"][0]; u = (e[1] - e[0]) / np.linalg.norm(e[1] - e[0]); J = dict(tool="pooled", of="e1", lot="lot", feet=made_up([(e[0] + u * 6 * FT, e[0] + u * 11 * FT, e[3])], np.random.default_rng(3)))
++    a = kept[0]; return a[2], [a[i + 1:i + 4] for i, v in enumerate(a) if v == "--walk"]
++
++
++def on_files(d, say=say):
++    """`find` and `ask` on files as the store leaves them -> the questions and the walk's photos. The walk kept unread and a run with other lines are refused"""
++    import re
++
++    import eave_edges as EE
++    quiet = lambda s: None; made, W = stored(d); Y = EE.yard(5)  # noqa: E731
++    e = [e for e in Y["E"] if e[2] == "eave"][0]; u = (e[1] - e[0]) / np.linalg.norm(e[1] - e[0]); J = dict(tool="pooled", of="e1", lot="lot", feet=made_up([(e[0] + u * 6 * FT, e[0] + u * 11 * FT, e[3])], np.random.default_rng(3)))
+     json.dump(J, open(f"{d}/eave-pooled-p1.json", "w")); json.dump(dict(edges=[]), open(f"{d}/eave-carry-e1.json", "w")); json.dump(dict(edges=[]), open(f"{d}/eave-carry-e2.json", "w")); json.dump(dict(lines=[]), open(f"{d}/roof-edges.json", "w")); L = [e[0] + u * 5 * FT, e[0] + u * 12 * FT]; L = [v.tolist() for v in (L[0] + [0, 0, 200], L[1] + [0, 0, 200])]; json.dump(dict(edges=[dict(kind="depth", borne=True, ends=L, n=e[3].tolist())]), open(f"{d}/eave-carry-e3.json", "w")); json.dump(dict(lines=[dict(a=L[0], b=L[1], out=e[3].tolist())]), open(f"{d}/today.json", "w")); log = []
+-    main(["find", f"{d}/f.json", "--kept", f"{d}/eave-pooled-p1.json", "--lines", f"{d}/eave-carry-e1.json", "--live", f"{d}/roof-edges.json", "--made", a[2], "--graph", "g1", *[x for w in W for x in ("--walk", *w)]], log.append); main(["ask", f"{d}/eaves.json", "--lot", "second", "--run", "q1", f"{d}/f.json"], log.append); Q = json.load(open(f"{d}/eaves.json")); assert len(Q["asks"]) == 1 and Q["asks"][0]["photos"] and all(os.path.exists(f"{d}/raw-{p['walk']}/{p['key']}") for p in Q["asks"][0]["photos"]), log
++    main(["find", f"{d}/f.json", "--kept", f"{d}/eave-pooled-p1.json", "--lines", f"{d}/eave-carry-e1.json", "--live", f"{d}/roof-edges.json", "--made", made, "--graph", "g1", *[x for w in W for x in ("--walk", *w)]], log.append); main(["ask", f"{d}/eaves.json", "--lot", "second", "--run", "q1", f"{d}/f.json"], log.append); Q = json.load(open(f"{d}/eaves.json")); assert len(Q["asks"]) == 1 and Q["asks"][0]["photos"] and all(os.path.exists(f"{d}/raw-{p['walk']}/{p['key']}") for p in Q["asks"][0]["photos"]), log
+     # the line lies on the eave where the photo truly was
+     off = []
+     for p in Q["asks"][0]["photos"]:
+@@ -291,10 +314,10 @@ def on_files(d, say=say):
+     assert max(off) < 12, np.round(off, 1); assert not re.search(r"key-|raw-|\d\.\d{4}|/tmp", "\n".join(log)) and all(len(v) < 890 for v in log), log; [say("    " + v) for v in log]
+     # an edge the map shows today, or that another run has: nothing to ask, and the file says so for the judge
+     for more, say_ in ((["--live", f"{d}/today.json"], "5 ft by a line the map shows today (it has 1), 0 ft"), (["--live", f"{d}/roof-edges.json", "--also", f"{d}/eave-carry-e3.json"], "5 ft by one that another run has")):
+-        got = []; main(["find", f"{d}/f2.json", "--kept", f"{d}/eave-pooled-p1.json", "--lines", f"{d}/eave-carry-e1.json", "--made", a[2], "--graph", "g1", "--walk", *W[0], *more], got.append); assert say_ in got[0], got; main(["ask", f"{d}/none.json", "--lot", "second", "--run", "q1", f"{d}/f2.json"], got.append); assert json.load(open(f"{d}/none.json"))["asks"] == [] and "Nothing to ask" in got[-1]
++        got = []; main(["find", f"{d}/f2.json", "--kept", f"{d}/eave-pooled-p1.json", "--lines", f"{d}/eave-carry-e1.json", "--made", made, "--graph", "g1", "--walk", *W[0], *more], got.append); assert say_ in got[0], got; main(["ask", f"{d}/none.json", "--lot", "second", "--run", "q1", f"{d}/f2.json"], got.append); assert json.load(open(f"{d}/none.json"))["asks"] == [] and "Nothing to ask" in got[-1]
+     for bad in (["--lines", f"{d}/eave-carry-e2.json", "--walk", *W[0]], ["--lines", f"{d}/eave-carry-e1.json", "--walk", f"{d}/raw-{KEPT}", *W[0][1:]]):
+         try:
+-            main(["find", f"{d}/no.json", "--kept", f"{d}/eave-pooled-p1.json", "--live", f"{d}/roof-edges.json", "--made", a[2], "--graph", "g1", *bad], quiet); raise AssertionError("not refused")
++            main(["find", f"{d}/no.json", "--kept", f"{d}/eave-pooled-p1.json", "--live", f"{d}/roof-edges.json", "--made", made, "--graph", "g1", *bad], quiet); raise AssertionError("not refused")
+         except SystemExit:
+             assert not os.path.exists(f"{d}/no.json")
+     return Q
+diff --git a/scan/tools/surfaces-keep.mjs b/scan/tools/surfaces-keep.mjs
+index ca2591e3..d6d7166b 100644
+--- a/scan/tools/surfaces-keep.mjs
++++ b/scan/tools/surfaces-keep.mjs
+@@ -5,16 +5,18 @@
+  * owner's eyes on where the trace and the walk disagree (the goal's "refine the lawn trace"). The one it replaces is
+  * kept as a backup. Counts and sizes only are printed.
+  *
+- *   node scan/tools/surfaces-keep.mjs <walk> <twin dir> [--edges <walk,walk,...>]
++ *   node scan/tools/surfaces-keep.mjs <walk> <twin dir> [--edges <walk,walk,...> [--edges-no <said|measured>]]
+  *
+  * --edges (docs/TWIN-TUNING.md 6.87 (5); given only when the update's EDGES_ON is yes): the walks' roof edges as lines go with the map too, the walks named being
+- * tonight's pool. Without it nothing here reads or writes one.
++ * tonight's pool. Without it nothing here reads or writes one. --edges-no (6.121; the update's EDGES_NO, and never while that is `no`): what the owner said has no roof
++ * edge is left out of what the pages draw, and stays in the lines' home (roof-no.mjs).
+  */
+ import { readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { snowWaits } from '../lib/snow.js';
+ import { inflateSync, deflateSync } from 'node:zlib';
+ import { BUCKET, readObject, writeObject, walkOk } from './twin-r2.mjs';
++import { shown } from './roof-no.mjs';
+ 
+ export const RECORD_MAX = 480000;   // bytes the plants, the built things, the cover, the solve and the roof edges may take of the map's record (the scan part is 512 KB since 2026-12-02; 180000 of 192 KB until then)
+ const COVER_KEYS = ['cellM', 'i0', 'j0', 'w', 'h', 'enc', 'kinds', 'what', 'detail', 'detailKinds', 'detailWhat', 'standing', 'standingKinds', 'standingWhat', 'ground', 'groundNotSeen', 'groundWhat', 'groundFix', 'groundTrust'];
+@@ -118,7 +120,7 @@ export function mergedEdges(old, now, pool, waits = snowWaits) {
+  * page (the update puts it there). Tonight's lines are that very file as eave_carry.py left it; it is taken away first, so that what stands there afterwards is always
+  * the whole. NOTHING IN HERE MAY COST THE MAP ANYTHING: whatever fails is said, and the ground, the walls and the solve go on. -> what goes with the plants, or null
+  */
+-async function keptEdges(map, walk, dir, pool) {
++async function keptEdges(map, walk, dir, pool, no = null) {
+   try {
+     const f = join(dir, 'roof-edges.json'), key = `roof-edges/${map}.json`, read = (b) => { try { const d = JSON.parse(Buffer.from(b).toString('utf8')); return edgesOk(d) ? d : null; } catch { return null; } };
+     const now = existsSync(f) ? read(readFileSync(f)) : null; rmSync(f, { force: true });
+@@ -135,18 +137,25 @@ async function keptEdges(map, walk, dir, pool) {
+     const n = all?.lines.length || 0, e = n ? all.lines.filter((l) => l.earlier).length : 0;
+     console.log(`Roof edges of the map: ${n} lines${e ? `, ${e} of them from an earlier update` : ''}; ${home}.`);
+     if (!n) return null;
+-    writeFileSync(f, JSON.stringify(all)); return all;
++    const draw = no ? await lessNo(all, no) : all; if (!draw.lines.length) return null;
++    writeFileSync(f, JSON.stringify(draw)); return draw;
+   } catch { console.log('Roof edges: could not be kept tonight; the map goes without them.'); return null; }
+ }
++/** The lines less what the owner said is not there. What the owner said cannot be read: all of them, and that is said. */
++async function lessNo(all, word) {
++  try { return shown(all, await Promise.all(['second', 'first'].map(async (l) => { const b = await readObject(BUCKET, `eyes/${l}/lines-said.json`); return b ? JSON.parse(Buffer.from(b).toString('utf8')) : null; })), word); }
++  catch { console.log('What the owner said of the roof edges could not be read tonight: every line is drawn.'); return all; }
++}
+ 
+ async function main() {
+-  const args = process.argv.slice(2), ei = args.indexOf('--edges'), pool = ei >= 0 ? (args.splice(ei, 2)[1] || '').split(',').filter(Boolean) : null, [walk, dir] = args;
++  const args = process.argv.slice(2), ni = args.indexOf('--edges-no'), no = ni >= 0 ? args.splice(ni, 2)[1] : null, ei = args.indexOf('--edges'), pool = ei >= 0 ? (args.splice(ei, 2)[1] || '').split(',').filter(Boolean) : null, [walk, dir] = args;
++  if (no && no !== 'said' && no !== 'measured') throw new Error('--edges-no: said or measured');
+   if (!walkOk(walk) || !dir) throw new Error('which walk, and which twin directory?');
+   const f = join(dir, 'surfaces-map.json');
+   if (!existsSync(f)) {
+     console.log('Ground NOT kept with the map: the walk has no ground on the map (no fit by three agreeing corners).' + (existsSync(join(dir, 'solved.json')) ? ' How dense the photos show the plant to be goes in with it, so that is NOT kept either.' : ''));
+     // (the edges are kept and shown all the same: an edge needs no ground of tonight's, and the plants were made anew without the ones the map had)
+-    const map = pool && JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'))?.map, edges = map && await keptEdges(map, walk, dir, pool);
++    const map = pool && JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'))?.map, edges = map && await keptEdges(map, walk, dir, pool, no);
+     if (edges) await intoPlants(map, walk, { edges });
+     return;
+   }
+@@ -174,7 +183,7 @@ async function main() {
+   const vf = join(dir, 'solved.json');
+   let solved = null; try { solved = existsSync(vf) ? JSON.parse(readFileSync(vf, 'utf8')) : null; } catch { solved = null; }
+   /* THE WALKS' ROOF EDGES, AS LINES (docs/TWIN-TUNING.md 6.87; docs/MAPS.md plants.roofEdges): last of all, and only when the update asks for them */
+-  const edges = pool ? await keptEdges(meta.map, walk, dir, pool) : null;
++  const edges = pool ? await keptEdges(meta.map, walk, dir, pool, no) : null;
+   if (!structures && !cover && !solved && !edges) return;
+   await intoPlants(meta.map, walk, { structures, cover, solved, edges });
+ }
+diff --git a/tools/roof-edges.test.js b/tools/roof-edges.test.js
+index 159d3781..d24cea91 100644
+--- a/tools/roof-edges.test.js
++++ b/tools/roof-edges.test.js
+@@ -83,11 +83,11 @@ function setUp() {
+   writeFileSync(join(ONCE, 'fake.mjs'), FAKE);
+ }
+ /** One update: plan (its lines), mode (what goes wrong), edges ('yes' or 'no'), store (a folder that is the bucket, kept from one night to the next) -> { code, calls, said, bucket: name -> text } */
+-function night({ plan = ['11,12'], mode = '', edges = 'no', store = mkdtempSync(join(ONCE, 's-')), at = 'tonight', yml = YML, keeper = KEEPER, noread = '' } = {}) {
++function night({ plan = ['11,12'], mode = '', edges = 'no', store = mkdtempSync(join(ONCE, 's-')), at = 'tonight', yml = YML, keeper = KEEPER, noread = '', no } = {}) {
+   const dir = mkdtempSync(join(ONCE, 'n-')), real = process.env.PATH; writeFileSync(join(dir, 'step.sh'), shellOf(yml)); writeFileSync(join(dir, 'after-plan.txt'), plan.join('\n') + '\n');
+   const which = (n) => spawnSync('/bin/bash', ['-c', `command -v ${n}`], { encoding: 'utf8' }).stdout.trim();
+   const r = spawnSync('/bin/bash', ['-e', 'step.sh'], { cwd: dir, encoding: 'utf8', env: { PATH: `${BIN}:${real}`, REALPATH: real, HOME: dir, TIMEOUT: which('timeout'), NODE: process.execPath, FAKE: pathToFileURL(join(ONCE, 'fake.mjs')).href, KEEPER: keeper, CALLS: join(dir, 'calls.txt'), STORE: store, MODE: mode, NIGHT: at, NOREAD: noread,
+-    CLOUDFLARE_API_TOKEN: 'x', CLOUDFLARE_ACCOUNT_ID: 'y', NO_S3: '1', YARD_LABELLER: 'l', STUDY: '', BIG: 'no', TUNE_OLD: '', TRIAL: '', LAY: 'yes', LAY_FRESH: '', SKY_ON: 'yes', FAR_ON: '25.1.0', SOLVE_ON: 'yes', LAY_REF: 'yes', EDGES_ON: edges } });
++    CLOUDFLARE_API_TOKEN: 'x', CLOUDFLARE_ACCOUNT_ID: 'y', NO_S3: '1', YARD_LABELLER: 'l', STUDY: '', BIG: 'no', TUNE_OLD: '', TRIAL: '', LAY: 'yes', LAY_FRESH: '', SKY_ON: 'yes', FAR_ON: '25.1.0', SOLVE_ON: 'yes', LAY_REF: 'yes', EDGES_ON: edges, ...(no ? { EDGES_NO: no } : {}) } });
+   const bucket = Object.fromEntries(readdirSync(store).sort().map((f) => [decodeURIComponent(f), readFileSync(join(store, f), 'utf8')]));
+   return { code: r.status, err: r.stderr, calls: readFileSync(join(dir, 'calls.txt'), 'utf8').trim().split('\n'), said: existsSync(join(dir, 'after.txt')) ? readFileSync(join(dir, 'after.txt'), 'utf8') : '', bucket, store, left: readdirSync(dir).filter((f) => /^(m\d|edge-|solve-)/.test(f)) };
+ }
+@@ -182,6 +182,12 @@ try {
+     { const s = mkdtempSync(join(ONCE, 's-')); cpSync(store, s, { recursive: true }); const d = join(ONCE, 'bare'); mkdirSync(d); writeFileSync(join(d, 'meta.json'), '{"map":"mapA"}'); writeFileSync(join(s, 'plants%2FmapA-record.json'), '{"v":1,"boxes":[]}');
+       const k = (...a) => spawnSync(process.execPath, ['--import', pathToFileURL(join(ONCE, 'fake.mjs')).href, KEEPER, '11', d, ...a], { encoding: 'utf8', env: { ...process.env, STORE: s, CLOUDFLARE_API_TOKEN: 'x', CLOUDFLARE_ACCOUNT_ID: 'y', NO_S3: '1' } }), get = () => JSON.parse(readFileSync(join(s, 'plants%2FmapA-record.json'), 'utf8'));
+       assert.equal(k().status, 0); assert.equal(get().roofEdges, undefined); const r = k('--edges', '11,12'); assert.equal(r.status, 0, r.stderr); assert.deepEqual(ids(get().roofEdges), ['11:0 of monday', '12:0 of monday']); }
++    // WHAT THE OWNER SAID HAS NO ROOF EDGE (6.121 (4); EDGES_NO): with `no`, or with the edges off, not one thing is other; with `said` the keeper is told, and the home keeps the line
++    { const n = night({ edges: 'yes', no: 'no', at: 'monday' }), o = night({ no: 'said' }), m = night({ edges: 'yes', no: 'said', at: 'monday' }); assert.deepEqual([n.calls, still(n.bucket)], [on.calls, still(on.bucket)]); assert.deepEqual([o.calls, still(o.bucket)], [off.calls, still(off.bucket)]); okay(m, 'said'); assert.deepEqual(m.calls.map((c) => c.replace(' --edges-no said', '')), on.calls); assert.ok(m.calls.some((c) => c.endsWith('--edges 11,12 --edges-no said'))); assert.deepEqual(still(m.bucket), still(on.bucket), 'nothing said yet: every line'); assert.match(m.said, /0 places with no roof edge/);
++      const s = mkdtempSync(join(ONCE, 's-')), d = join(ONCE, 'noed'); mkdirSync(d); writeFileSync(join(d, 'meta.json'), '{"map":"mapA"}'); writeFileSync(join(s, 'plants%2FmapA-record.json'), '{"v":1,"boxes":[]}'); const gone = { id: 's1', ask: 'q', kind: 'line', say: 'none', of: '11:0', ft: 5, line: { a: [1, 0, 100], b: [2.5, 0, 100], n: [0, 1] } }, L2 = file('monday', [line('11'), line('12', 20)]);
++      const k = (word, noread = '') => { writeFileSync(join(d, 'roof-edges.json'), JSON.stringify(L2)); const r = spawnSync(process.execPath, ['--import', pathToFileURL(join(ONCE, 'fake.mjs')).href, KEEPER, '11', d, '--edges', '11,12', ...word], { encoding: 'utf8', env: { ...process.env, STORE: s, NOREAD: noread, CLOUDFLARE_API_TOKEN: 'x', CLOUDFLARE_ACCOUNT_ID: 'y', NO_S3: '1' } }); assert.equal(r.status, word[1] === 'all' ? 1 : 0, r.stderr); return [ids(JSON.parse(readFileSync(join(s, 'plants%2FmapA-record.json'), 'utf8')).roofEdges), ids(JSON.parse(readFileSync(join(d, 'roof-edges.json'), 'utf8'))), ids(JSON.parse(readFileSync(join(s, 'roof-edges%2FmapA.json'), 'utf8')))]; };
++      const both = ['11:0', '12:20'], less = ['12:20']; writeFileSync(join(s, 'eyes%2Ffirst%2Flines-said.json'), JSON.stringify({ v: 1, answers: [gone] })); assert.deepEqual(k([]), [both, both, both]); assert.deepEqual(k(['--edges-no', 'said']), [less, less, both], 'not drawn, and kept in its home'); assert.deepEqual(k(['--edges-no', 'said'], 'eyes/'), [both, both, both], 'what was said cannot be read: all are drawn'); assert.deepEqual(k([]), [both, both, both], 'the way back'); k(['--edges-no', 'all']);
++      writeFileSync(join(s, 'eyes%2Ffirst%2Flines-said.json'), JSON.stringify({ v: 1, answers: [gone, { id: 'u', undo: 's1' }] })); assert.deepEqual(k(['--edges-no', 'said']), [both, both, both], 'taken back by the owner'); }
+     // TWO MAPS IN ONE RUN: the second's folders and its home are its own
+     { const n = night({ edges: 'yes', plan: ['11,12', '91,92|90'], at: 'monday' }), was = night({ plan: ['11,12', '91,92|90'] }); okay(n, 'two maps'); asOff(n, was, 'two maps'); assert.equal(n.calls.filter((c) => /^python .*eave_carry/.test(c)).length, 2); assert.ok(n.calls.some((c) => c.includes('--walk edge-2/raw-91 m2-91 edge-2/mend-91 --walk edge-2/raw-92 m2-92 edge-2/mend-92 --graph edge-2/graph-stiff --graph edge-2/graph-loose --jobs 4'))); assert.deepEqual([walks(n, '12').edgesWalk, walks(n, '92').edgesWalk], ['11', '91']); assert.deepEqual([ids(home(n)), ids(JSON.parse(n.bucket['roof-edges/mapB.json'])), ids(JSON.parse(n.bucket['plants/mapB-record.json']).roofEdges)], [['11:0', '12:0'], ['91:0', '92:0'], ['91:0', '92:0']]); }
+     // TEN WALKS, AND AN ELEVENTH PUTS ONE OUT: its line stays, and says since when; the night after, still
+diff --git a/scan/test/roof-no.test.js b/scan/test/roof-no.test.js
+new file mode 100644
+index 00000000..d8db5c92
+--- /dev/null
++++ b/scan/test/roof-no.test.js
+@@ -0,0 +1,32 @@
++// WHAT THE OWNER SAYS HAS NO ROOF EDGE IS NOT DRAWN (scan/tools/roof-no.mjs; docs/TWIN-TUNING.md 6.121 (4)). Core session, 2027-01-01. Made-up lines; the update's own road with the switch: tools/roof-edges.test.js.
++import assert from 'node:assert/strict';
++import { answersOf, shown, struck } from '../tools/roof-no.mjs';
++
++const FT = 0.3048, run = (cls, from, to, m = {}) => ({ cls, from, to, photos: 5, walks: 1, past: 'sky', wall_in: null, beside: null, ...m });
++const line = (id, runs, m = {}) => ({ id, walk: id.split(':')[0], laid: true, borne: true, a: [0, 0, 100], b: [30 * FT, 0, 100], over: [2.6, 2.6], out: [0, 1], slope: 0, ends: ['ends', 'reach'], doubt_in: [3, 3], runs, ...m });
++let k = 0; const at = (say, from, to, m = {}) => ({ id: `s${k++}`, ask: `q${k}`, kind: 'line', say, line: { a: [from * FT, 0, 100], b: [to * FT, 0, 100], n: [0, 1] }, ft: to - from, of: '11:0', ...m });
++const doc = (...lines) => ({ v: 1, at: 'x', lines }), runs = (r) => r.doc.lines.map((l) => l.runs.map((q) => `${q.cls} ${q.from}-${q.to}`).join(', '));
++const L = line('11:0', [run('depth', 0, 5), run('depth', 5, 10, { past: 'tree' }), run('between', 10, 12), run('depth', 12, 16), run('carried', 16, 30)]), D = doc(L), was = JSON.stringify(D);
++
++// nothing said, or nothing it speaks of: the very file
++for (const A of [[], [at('here', 0, 5), at('off', 16, 21), at('cant', 16, 21)], [at('none', 31, 36)]]) assert.equal(struck(D, A).doc, D);
++// A CARRIED PLACE: the feet asked, and what then hangs on no measured foot; what lies on the measured side stays
++{ const r = struck(D, [at('none', 20, 25)]); assert.deepEqual(runs(r), ['depth 0-5, depth 5-10, between 10-12, depth 12-16, carried 16-20']); assert.deepEqual([r.ft, r.lines], [{ depth: 0, carried: 10, between: 0 }, 1]); assert.deepEqual([r.doc.lines[0].a, r.doc.lines[0].b], [L.a, L.b], 'its feet are counted from the same end'); }
++// A MEASURED PLACE: the whole stretch whatever lies past it, the bridge that lost an end, and no more
++{ const r = struck(D, [at('none', 2, 7)]); assert.deepEqual(runs(r), ['depth 12-16, carried 16-30']); assert.deepEqual(r.ft, { depth: 10, carried: 0, between: 2 }); }
++{ const r = struck(D, [at('none', 12, 16)]); assert.deepEqual(runs(r), ['depth 0-5, depth 5-10']); assert.deepEqual(r.ft, { depth: 4, carried: 14, between: 2 }, 'and what was carried on from it'); }
++{ const r = struck(D, [at('none', 15, 20)]); assert.deepEqual(runs(r), ['depth 0-5, depth 5-10, between 10-12, depth 12-15'], 'one foot of five on it: that foot alone'); }
++assert.deepEqual(struck(doc(line('11:0', [run('depth', 0, 5)])), [at('none', 0, 5)]).doc.lines, [], 'nothing left of a line: no line');
++// BY PLACE: another walk's line there, and one numbered anew; not one over it, farther in, or facing the other way
++{ const M = [line('12:4', [run('depth', 0, 10)], { a: [0, 1.4 * FT, 100.2], b: [30 * FT, 1.4 * FT, 100.2] }), line('11:7', [run('depth', 0, 10)], { a: [30 * FT, 0, 100], b: [0, 0, 100] }), line('11:8', [run('depth', 0, 10)], { a: [0, 0, 100.4], b: [30 * FT, 0, 100.4] }), line('11:9', [run('depth', 0, 10)], { a: [0, 0.5, 100], b: [30 * FT, 0.5, 100] }), line('11:5', [run('depth', 0, 10)], { out: [0, -1] })];
++  assert.deepEqual(struck(doc(...M), [at('none', 0, 10)]).doc.lines.map((l) => l.id), ['11:7', '11:8', '11:9', '11:5']); assert.deepEqual(struck(doc(...M), [at('none', 20, 30)]).doc.lines.map((l) => l.id), ['12:4', '11:8', '11:9', '11:5']); }
++// THE CARRIED AS A KIND: all go but where the owner said "here"; the measured stay
++{ const A = [at('here', 24, 29), at('none', 16, 21)], r = struck(D, A, 'measured'); assert.deepEqual(runs(r), ['depth 0-5, depth 5-10, depth 12-16, carried 24-29']); assert.deepEqual(runs(struck(doc(line('11:0', [run('carried', 0, 9)])), A, 'measured')), []); assert.deepEqual(struck(D, [], 'measured').ft, { depth: 0, carried: 14, between: 2 }); }
++// A line that had no measured foot before loses only what was asked
++assert.deepEqual(runs(struck(doc(line('11:0', [run('carried', 0, 12)])), [at('none', 0, 5)])), ['carried 5-12']);
++// WHOSE ANSWERS: the last word that stands; none of another lot's walks, of another kind of question, or of a line put wrong on purpose
++{ const a = at('none', 0, 5), b = { ...at('here', 0, 5), ask: a.ask }, u = { id: 'u', undo: b.id }, p = at('none', 0, 5, { cls: 'planted' }), o = at('none', 0, 5, { of: '91:0' }), e = at('none', 0, 5, { kind: 'eave' }), says = (...x) => answersOf([{ answers: x }, null, {}], ['11', 12]).map((v) => v.id);
++  assert.deepEqual(says(a, p, o, e), [a.id]); assert.deepEqual(says(a, b), [b.id]); assert.deepEqual(says(a, b, u), [a.id]); const log = []; assert.deepEqual(shown(D, [{ answers: [p, o, e] }], 'said', (s) => log.push(s)), D); assert.match(log[0], /0 places .*0 ft measured/);
++  shown(D, [null, { answers: [a] }], 'said', (s) => log.push(s)); assert.match(log[1], /1 place with no roof edge; not drawn: 10 ft measured, 0 carried on, 2 over a gap, of 1 lines/); assert.ok(log.every((s) => s.length < 890 && !/11:0|100/.test(s))); }
++assert.equal(JSON.stringify(D), was, 'what is handed in is not written');
++console.log('roof-no: what the owner says is not there goes, found by its place, with what hung on it; nothing else does: ok');
+diff --git a/scan/tools/eyes_lines.py b/scan/tools/eyes_lines.py
+new file mode 100644
+index 00000000..110f1481
+--- /dev/null
++++ b/scan/tools/eyes_lines.py
+@@ -0,0 +1,210 @@
++#!/usr/bin/env python3
++"""THE ROOF EDGE LINES THE LIVE MAP SHOWS, ASKED OF THE OWNER ON THE WALKS' OWN PHOTOS (core session, 2027-01-01; docs/TWIN-TUNING.md 6.121, written before one was shown): the bench's part of the page /ask.html?ask=lines.
++
++    python -I scan/tools/eyes_lines.py ask <lines.json> --lot <first|second> --run <run> --live <roof-edges.json of the map today> --made <a made map's folder> --walk <raw, with its onref.json as the map has it today> <photos> <grids> [--walk ..] [--there <lines.json of this lot>] [--answers <lines-said.json>] [--elsewhere <the other lot's lines-said.json>]
++    python -I scan/tools/eyes_lines.py left <a lot's folder: questions.json, answers.json, eaves.json, eaves-said.json>..      ends red while a question asked earlier has no answer
++    python -I scan/tools/eyes_lines.py --selftest
++
++WHICH PLACES is drawn by lot, a foot as likely as any other of its kind: 1 stretch the phone measured, 2 it carried on, a lot; 3 to 5 ft each. Not by how well they look. What no photo shows well enough is passed over and its feet are counted.
++ONE A LOT IS PUT WRONG ON PURPOSE: 3 ft down the wall under a measured line, where the photos' own distances go to the wall over and under it. `cls` in the file says which; the page says that there are some, and never which.
++THE DASHES are the line's own inches: of a carried stretch by eave_missed.py's sum (6.88 (4)) at each of its ends, of a measured one what the map's file has beside it.
++How a photo is chosen, and what it must show: eyes_eaves.py, whose code this is. The photos of the line's own walk first, so that two walks' places on one another are not taken for the line's.
++LEFT OUT, counted: lines of the walk kept unread; grey lines (nobody can say where their walk stands); lines of an earlier update; bridged and short stretches. They stay on the map, and nothing is learnt of them.
++NO PICTURE IS OPENED. The lidar's ground sets the heights on one zero, as in the step that made the lines, and nothing else of it is read. The log: counts, feet, inches, and never which place was put on purpose.
++"""
++import json
++import math
++import os
++import sys
++import time
++import zlib
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np  # noqa: E402
++
++import eyes_eaves as RE  # noqa: E402
++
++FT, IN = RE.FT, RE.IN
++SEED = 6121
++EACH = dict(depth=1, carried=2, planted=1)   # places a lot: four, eight on both
++PIECE = 3, 5                                 # ft of a place
++DROP, LOW = 3., 4.5                          # ft under a measured line that one is put on purpose; ft it must lie over the ground
++BARE = dict(rows=(-1.5, 0., 1.5), told=.5, on=.8, house=.7, sky=.05)      # the wall goes on there, by the photo itself: ft over and under; share of it told; of that, on the wall; of the names, a building; sky at most
++STANDS = 3.                                  # in the lines' heights over the ground may have moved in the middle since the file was made
++NAMES = dict(depth="measured", carried="carried on", between="bridged")
++say = RE.say
++
++
++# ---------------------------------------------------------------- the lines, and the lot drawn
++
++def grey(x):
++    """A line whose walk nobody can place for certain (as both pages colour it: scan/public/roof-edges.js grey)"""
++    return x.get("laid") is False and x.get("stands") != "ties"
++
++
++def stretches(x):
++    """A line's runs with those that touch and are of one kind as one (roof-edges.js strokes) -> [(kind, from, to, its runs)]"""
++    out = []
++    for r in x["runs"]:
++        if out and out[-1][0] == r["cls"] and out[-1][2] == r["from"]:
++            out[-1] = (*out[-1][:2], r["to"], [*out[-1][3], r])
++        elif r["to"] > r["from"]:
++            out.append((r["cls"], r["from"], r["to"], [r]))
++    return out
++
++
++def sorted_out(D):
++    """The map's file -> its lines that may be asked about, and the ft of each kind in those, and in those left out, by why"""
++    L, n = [], {}
++    for x in sorted(D["lines"], key=lambda x: x["id"]):
++        why = "of the walk kept unread" if str(x["walk"]) == RE.KEPT else "grey, their walk's place not sure" if grey(x) else "of an earlier update" if x.get("earlier") else ""
++        for cls, a, b, _ in stretches(x):
++            k = why or ("bridged" if cls == "between" else f"in stretches under {PIECE[0]} ft" if b - a < PIECE[0] else ""); q = n.setdefault(k, {}); q[cls] = q.get(cls, 0) + b - a
++        if not why:
++            L.append(x)
++    return L, n
++
++
++def piece(x, cls, at, to, u):
++    """The place round foot u of a stretch -> as eyes_eaves.py has one, and how far off it may be, [(high, out)] in at its two ends"""
++    import eave_missed as MS
++    a, b = np.array(x["a"], float), np.array(x["b"], float); d = (b - a) / np.linalg.norm(b - a) * FT; w = min(PIECE[1], to - at); f = int(np.clip(u - w // 2, at, to - w)); known = [q for c, i, j, _ in stretches(x) if c == "depth" for q in range(i, j)]
++    both = [(v, v) for v in map(float, MS.doubt([f, f + w - 1], known))] if cls == "carried" else [tuple(map(float, x["doubt_in"][::-1]))] * 2
++    return dict(a=(a + d * f).tolist(), b=(a + d * (f + w)).tolist(), n=list(map(float, x["out"])), ft=w, cls=cls, of=x["id"], foot=(x["id"], f, f + w), **far_off(both))
++
++
++def far_off(both):
++    return dict(both=[list(v) for v in both], high=max(h for h, _ in both), apart=max(o for _, o in both))
++
++
++def drawn(L, cls, G, g, want, have, ready=lambda s, r: s, fit=lambda p, s: True):
++    """Feet of one kind by lot until so many places are had -> the places, ft passed over by why. G: the photos; have: places that are had already. ready: a place as it is to be asked, or None; fit: whether a photo may be used for it"""
++    F = [(x, a, b, r, u) for x in L for c, a, b, r in stretches(x) if c == cls and b - a >= PIECE[0] for u in range(a, b)]; out, no, done = [], {}, set()
++    for i in g.permutation(len(F)):
++        x, a, b, r, u = F[i]
++        if len(out) == want:
++            break
++        if (x["id"], u) in done:                  # (a foot of a place that was drawn already)
++            continue
++        if cls == "carried" and not any(q["cls"] == "depth" for q in x["runs"]):      # (nothing to reckon its inches from)
++            no["on a line with no measured foot"] = no.get("on a line with no measured foot", 0) + 1; continue
++        s = piece(x, cls, a, b, u); done |= {(x["id"], q) for q in range(*s["foot"][1:])}; s = ready(s, r)
++        if s is None:
++            continue
++        if any(RE.one_place(s, q) for q in have + out):
++            no["by a place drawn already"] = no.get("by a place drawn already", 0) + s["ft"]; continue
++        H = [p for p in G if fit(p, s)]; own = [p for p in H if p["walk"] == str(x["walk"])]; s["shown"], why = RE.photos_of(own, s) if own else ([], ""); s["own"] = bool(s["shown"])
++        if not s["own"]:
++            s["shown"], why = RE.photos_of(H, s)
++        if s["shown"]:
++            out.append(s)
++        else:
++            no[why] = no.get(why, 0) + s["ft"]
++    return out, no
++
++
++# ---------------------------------------------------------------- the one put wrong on purpose
++
++def bare(p, s):
++    """Whether this photo itself says that the wall goes on past the line, over it and under it: no edge of a roof there"""
++    a, b = np.array(s["a"]), np.array(s["b"]); d = p["C"] - (a + b) / 2
++    if np.linalg.norm(d) > RE.BACK["ft"][1] * FT or d[:2] @ np.array(s["n"]) < 2 * FT:
++        return False
++    X = a + np.linspace(0, 1, 2 * s["ft"] + 1)[:, None] * (b - a)
++    for h in BARE["rows"]:
++        Y = X + [0, 0, h * FT]; f, r = RE.cells(p, Y, "f"); l = RE.cells(p, Y, "l")[0]; t = f > 0; l = l[(l > 0) & (l < 8)]      # noqa: E741
++        if t.mean() < BARE["told"] or (np.abs(f - r)[t] < np.maximum(1 * FT, .08 * r[t])).mean() < BARE["on"] or not len(l) or (l == 1).mean() < BARE["house"] or (l == 4).mean() > BARE["sky"]:
++            return False
++    return True
++
++
++def under(lines, by, both, have=()):
++    """-> what drawn() asks of a place on a measured line: the same place 3 ft down and in on the wall the walks hold, or None. lines: ALL the map's, of whatever walk or colour; by: {id: line}; have: places asked about, whose own line is not to be seen over it"""
++    E = RE.live_lines(dict(lines=lines))
++
++    def put(s, runs):
++        x = by[s["of"]]; w = [r.get("wall_in") for r in runs if r["from"] < s["foot"][2] and r["to"] > s["foot"][1]]
++        if not x["borne"] or any(r.get("wallOver") for r in runs) or None in w or None in x["over"] or any(RE.one_place(s, q) for q in have) or min(x["over"]) < (DROP + LOW) * FT:
++            return None
++        n = np.array(s["n"]); q = np.r_[-n * float(np.median(w)), -DROP * FT]; a, b = np.array(s["a"]) + q, np.array(s["b"]) + q; P = a + np.linspace(0, 1, s["ft"] + 1)[:, None] * (b - a); N = np.tile(n, (len(P), 1)); T = np.c_[N[:, 1], -N[:, 0]]
++        return None if any(RE.near_line(P + [0, 0, h * FT], T, N, E).any() for h in (-1, 0, 1)) else dict(s, a=a.tolist(), b=b.tolist(), cls="planted", **far_off(both))
++    return put
++
++
++# ---------------------------------------------------------------- are the photos where the lines are
++
++def moved(L, at):
++    """How far the lines' own heights over their walks' ground have moved since the file was made, in: (the middle, how many ends); (nan, 0): nothing to tell by"""
++    import eaves as EV
++    import sky_open as SO
++    d = []
++    for w, (raw, up) in at.items():
++        X = [x for x in L if str(x["walk"]) == w and x["laid"] and not x.get("earlier")]; g = SO.own_ground(raw) if X else None
++        if g is not None:
++            P = np.array([x[k] for x in X for k in "ab"], float); o = np.array([v if v is not None else np.nan for x in X for v in x["over"]], float); d += np.abs(P[:, 2] - o - EV.grounds(g[0], g[1], g[2] + up)(P[:, :2])).tolist()
++    d = np.array(d); d = d[np.isfinite(d)] / IN; return (float(np.median(d)), len(d)) if len(d) else (math.nan, 0)
++
++
++# ---------------------------------------------------------------- the questions
++
++def choose(D, G, lot, say=say):
++    """-> the places to ask of this lot, mixed"""
++    g = np.random.default_rng([SEED, ("second", "first").index(lot)]); L, n = sorted_out(D); by = {x["id"]: x for x in L}; total = lambda q: ", ".join(f"{NAMES[k]} {q[k]}" for k in NAMES if k in q) or "none"      # noqa: E731
++    say(f"  The map's {len(D['lines'])} roof edge lines of today; ft to draw from: {total(n.pop('', {}))}. Left out: " + ("; ".join(f"{k}: {total(v)}" for k, v in sorted(n.items())) or "none") + ".")
++    got, no = [], {}
++    for cls, want in (("depth", EACH["depth"]), ("carried", EACH["carried"])):
++        s, no[cls] = drawn(L, cls, G, g, want, got); got += s
++    both = [[min(v, 15.) for v in e] for e in got[g.integers(len(got))]["both"]] if got else None      # (the dashes of a real one, or they would tell; 15 in at most, to stay off the edge over it)
++    wrong, _ = drawn(L, "depth", G, g, EACH["planted"], [], under(D["lines"], by, both, got), bare) if got else ([], 0); got += wrong
++    for cls in ("carried", "depth"):              # (a tap nothing filled)
++        if len(got) < sum(EACH.values()) and got:
++            s, q = drawn(L, cls, G, g, sum(EACH.values()) - len(got), got); got += s; no[cls] = {k: max(no[cls].get(k, 0), q.get(k, 0)) for k in {*no[cls], *q}}
++    for cls, q in no.items():
++        say(f"  {NAMES[cls].capitalize()}: {sum(s['cls'] == cls for s in got)} places; drawn and passed over, ft: " + (", ".join(f"{v} {k}" for k, v in q.items()) or "none") + ".")
++    return [got[i] for i in g.permutation(len(got))], len(wrong)
++
++
++def ask(out, lot, run, live, made, walks, there=None, answers=None, elsewhere=None, say=say):
++    RE.one_batch(answers, elsewhere, there, "6.121 (4)"); D = json.load(open(live))
++    if not isinstance(D.get("lines"), list):
++        raise SystemExit("the map's roof edges of today could not be read: nothing asked")
++    G, at = RE.laid_photos(walks, RE.lidar_ground(made)); off, ends = moved(D["lines"], at)
++    say(f"  {len(G):,} photos laid where the map has them today, of {len({p['walk'] for p in G})} walks of {len(walks)}. The lines' heights over their walks' ground, worked out again at {ends} ends: {off:.1f} in from the file's in the middle.")
++    if not off <= STANDS:
++        raise SystemExit("the walks do not stand where the file's lines were drawn, or nothing tells that they do: nothing asked")
++    S, wrong = choose(D, G, lot, say); A = [{"id": f"{run}-{i + 1}-{zlib.crc32(json.dumps([s['a'], s['b']]).encode()):08x}", "kind": "line", "cls": s["cls"], "line": {k: [round(v, 3) for v in s[k]] for k in "abn"}, "ft": s["ft"], "doubt": int(round(s["doubt"])), "doubts": [int(round(v)) for v in s["doubts"]],
++                                                "of": s["of"], "graph": "live", "own": s["own"], "after": "", "photos": s["shown"]} for i, s in enumerate(S)]
++    say(f"ROOF EDGES THE MAP SHOWS, TO ASK THE OWNER ABOUT, lot {lot}: {len(A)} places" + (f", {wrong} of them put wrong on purpose. Of the real ones, ft and how far off (in, at their two ends): " + "; ".join(f"{NAMES[c]} " + (", ".join(f"{s['ft']} ft {s['doubts'][0]}-{s['doubts'][1]}" for s in sorted((a for a in A if a["cls"] == c), key=lambda s: s["doubts"])) or "none") for c in ("depth", "carried")) + f". The best photo of each from {', '.join(str(v) for v in sorted(round(a['photos'][0]['ft']) for a in A))} ft; {sum(len(a['photos']) > 1 for a in A)} have more than one; {sum(not a['own'] for a in A)} on another walk's photos alone." if A else ". Nothing to ask: its file says so, and the judge then waits for the other lot's alone."))
++    json.dump({"v": 1, "lot": lot, "run": run, "made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "lines": D.get("at"), "asks": A}, open(out, "w")); return A
++
++
++def left(folders, say=say):
++    """How many questions asked earlier, on the floor and on possible new roof edges, have no answer yet"""
++    n = {}
++    J = lambda d, f: json.load(open(os.path.join(d, f))) if os.path.exists(os.path.join(d, f)) else None  # noqa: E731
++    for d in folders:
++        for what, q, a, of in (("floor", "questions.json", "answers.json", "sq"), ("new roof edges", "eaves.json", "eaves-said.json", "line")):
++            done = {x["ask"] for x in RE.standing(J(d, a), of)}; n[what] = n.get(what, 0) + sum(bool(x.get("photos")) and x["id"] not in done for x in (J(d, q) or {}).get("asks", []))
++    say("Questions put before the owner earlier and not answered yet: " + ", ".join(f"{k} {v}" for k, v in n.items()) + "."); return sum(n.values())
++
++
++def main(a, say=say):
++    import argparse
++    if a[:1] == ["--selftest"]:
++        import eyes_lines_yard as Y
++        return Y.selftest(say)
++    p = argparse.ArgumentParser(); s = p.add_subparsers(dest="do", required=True); q, f = s.add_parser("ask"), s.add_parser("left"); f.add_argument("folders", nargs="+"); q.add_argument("out"); q.add_argument("--lot", choices=("first", "second"), required=True); q.add_argument("--walk", nargs=3, action="append", required=True)
++    for k in ("run", "live", "made"):
++        q.add_argument(f"--{k}", required=True)
++    for k in ("there", "answers", "elsewhere"):
++        q.add_argument(f"--{k}")
++    v = p.parse_args(a)
++    if v.do == "left":
++        if left(v.folders, say):
++            raise SystemExit("These come after those (docs/TWIN-TUNING.md 6.121 (7)): nothing asked. now=yes asks all the same.")
++        return None
++    J = lambda x: json.load(open(x)) if x and os.path.exists(x) else None; return ask(v.out, v.lot, v.run, v.live, v.made, v.walk, J(v.there), J(v.answers), J(v.elsewhere), say)  # noqa: E731
++
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
+diff --git a/scan/tools/eyes_lines_yard.py b/scan/tools/eyes_lines_yard.py
+new file mode 100644
+index 00000000..5e8f634c
+--- /dev/null
++++ b/scan/tools/eyes_lines_yard.py
+@@ -0,0 +1,89 @@
++#!/usr/bin/env python3
++"""THE SELF-TEST OF eyes_lines.py ON A MADE-UP HOUSE (core session, 2027-01-01; docs/TWIN-TUNING.md 6.121). Run by `eyes_lines.py --selftest`; no number of a lot is here."""
++import json
++import math
++import os
++import re
++import sys
++import tempfile
++import time
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np  # noqa: E402
++
++import eyes_eaves as RE  # noqa: E402
++import eyes_lines as EL  # noqa: E402
++
++FT, IN = RE.FT, RE.IN
++
++
++def run_(cls, a, b, **m):
++    return {"cls": cls, "from": a, "to": b, "photos": 9, "walks": 1, "past": "sky", "wall_in": .45 if cls == "depth" else None, "beside": None, **m}
++
++
++def line(e, u, v, runs, id, top=0., more=None):  # noqa: A002
++    """A line of the map's file along a true edge (a, b, _, out) from foot u to foot v"""
++    d = (e[1] - e[0]) / np.linalg.norm(e[1] - e[0]); a, b = (e[0] + d * q * FT + [0, 0, top] for q in (u, v))
++    return dict(dict(id=id, walk=id.split(":")[0], laid=True, borne=True, a=a.tolist(), b=b.tolist(), over=[float(e[0][2]), float(e[1][2])], out=list(map(float, e[3])), slope=0., ends=["ends", "reach"], doubt_in=[4., 3.], runs=runs), **(more or {}))
++
++
++def selftest(say=RE.say):
++    import eave_edges as EE
++    import eave_missed as MS
++    t0 = time.time(); quiet = lambda s: None; g = lambda n=0: np.random.default_rng(n); Y = EE.yard(5); G = EE.walked(Y, 105); RE.EA.ready(G, "1000000000001", np.full(len(G), 1e5)); [p.update(turn=10.) for p in G]; eave = [e for e in Y["E"] if e[2] == "eave"]  # noqa: E731
++    a = line(eave[0], 10, 30, [run_("depth", 0, 4), run_("depth", 4, 8, past="plant"), run_("between", 8, 9), run_("carried", 9, 20)], "1000000000001:1"); short = line(eave[1], 20, 26, [run_("depth", 0, 2), run_("carried", 2, 6)], "1000000000001:2")
++    others = [line(eave[1], 2, 8, [run_("depth", 0, 6)], i, more=m) for i, m in ((f"{RE.KEPT}:1", {}), ("1000000000003:1", dict(laid=False)), ("1000000000004:1", dict(earlier="2026-12-29")))]; ties = line(eave[1], 10, 14, [run_("carried", 0, 4)], "1000000000005:1", more=dict(laid=False, stands="ties"))
++    L, n = EL.sorted_out(dict(lines=[*others, a, short, ties])); assert [x["id"] for x in L] == [a["id"], short["id"], ties["id"]] and n == {"": dict(depth=8, carried=19), "bridged": dict(between=1), "in stretches under 3 ft": dict(depth=2), "of the walk kept unread": dict(depth=6), "grey, their walk's place not sure": dict(depth=6), "of an earlier update": dict(depth=6)}, n; assert [q[:3] for q in EL.stretches(a)] == [("depth", 0, 8), ("between", 8, 9), ("carried", 9, 20)], "runs that touch and are alike are one stretch"
++    # the inches: of a carried place W7's own sum at its two ends, over the line's measured feet; of a measured one the map's own word, high and out
++    s = EL.piece(a, "carried", 9, 20, 19); assert s["foot"][1:] == (15, 20) and s["ft"] == 5 and s["both"][0][0] == s["both"][0][1] and np.allclose([e[0] for e in s["both"]], [math.sqrt(4 + (math.sqrt(12) / 8 * (f + .5 - 4)) ** 2) for f in (15, 19)]) and s["high"] == s["both"][1][0]; m = EL.piece(a, "depth", 0, 8, 0); assert m["foot"][1:] == (0, 5) and m["both"] == [[3., 4.]] * 2 and min(MS.doubt([0], [0, 1])) >= 2; u = (eave[0][1] - eave[0][0]) / np.linalg.norm(eave[0][1] - eave[0][0]); assert np.allclose(s["a"], eave[0][0] + u * 25 * FT) and np.allclose(s["b"], eave[0][0] + u * 30 * FT)
++    # BY LOT: a stretch twice as long is drawn twice as often, wherever on it, and however few photos bear it; the same seed draws the same
++    was = RE.photos_of; RE.photos_of = lambda G, s: ([dict(ft=9.)], "")
++    try:
++        two = [line(eave[0], 0, 20, [run_("carried", 0, 12, photos=1), run_("depth", 12, 20)], "1000000000001:1"), line(eave[1], 0, 20, [run_("carried", 0, 6, photos=99), run_("depth", 6, 20)], "1000000000001:2")]; d = [EL.drawn(two, "carried", [dict(walk="1000000000001")], g(i), 1, [])[0][0] for i in range(1500)]; of = np.mean([s["of"][-1] == "1" for s in d]); at = np.bincount([s["foot"][1] for s in d if s["of"][-1] == "1"]); assert abs(of - 2 / 3) < .04 and at.min() > .07 * at.sum() and len(at) == 8, (of, at); assert EL.drawn(two, "carried", [dict(walk="1000000000001")], g(3), 2, [])[0] == EL.drawn(two, "carried", [dict(walk="1000000000001")], g(3), 2, [])[0]
++        # two walks' lines of one eave are one place, and what photo is no good is counted
++        twin = dict(two[0], id="1000000000002:1", walk="1000000000002"); s, no = EL.drawn([two[0], twin], "carried", [dict(walk="1")], g(1), 9, []); assert no.get("by a place drawn already", 0) >= 9 and len(s) <= 3, (len(s), no); RE.photos_of = lambda G, s: ([], RE.NOT[0]); s, no = EL.drawn(two, "carried", [dict(walk="1")], g(1), 2, []); assert s == [] and no == {RE.NOT[0]: no[RE.NOT[0]]} and no[RE.NOT[0]] >= 18
++    finally:
++        RE.photos_of = was
++    # THE LINE PUT WRONG ON PURPOSE lies on the wall, 3 ft under, where its photos see wall over and under it; and the same asked ON the true edge, or over it, is seen through by every photo
++    by = {a["id"]: a}; both = [[5., 5.], [7., 7.]]; put = EL.under([a], by, both); s = EL.piece(a, "depth", 0, 8, 4); q = put(s, EL.stretches(a)[0][3]); assert q["cls"] == "planted" and q["both"] == both and abs(q["a"][2] - s["a"][2] + 3 * FT) < 1e-9 and abs((np.array(q["a"]) - s["a"])[:2] @ np.array(s["n"]) + .45) < 1e-9
++    good = [p for p in G if EL.bare(p, q)]; assert len(good) >= 5 and RE.photos_of(good, dict(q))[0], len(good); near = [p for p in G if EL.bare(p, dict(q, a=(np.array(s["a"]) + [0, 0, .5 * FT]).tolist(), b=(np.array(s["b"]) + [0, 0, .5 * FT]).tolist())) or EL.bare(p, dict(q, a=s["a"], b=s["b"]))]; assert not near, f"{len(near)} photos take the true edge for bare wall"
++    low = line(eave[0], 0, 30, [run_("carried", 0, 30)], f"{RE.KEPT}:9", top=-2.5 * FT); assert EL.under([a, low], by, both)(s, EL.stretches(a)[0][3]) is None, "a line of the map near it, whoever's: not there"; assert EL.under([a], by, both, [s])(s, EL.stretches(a)[0][3]) is None
++    for bad in (dict(over=[2., 2.]), dict(over=[None, 2.6]), dict(borne=False), dict(runs=[run_("depth", 0, 8, wall_in=None)]), dict(runs=[run_("depth", 0, 8, wallOver=True)])):
++        x = dict(a, **bad); assert EL.under([x], {a["id"]: x}, both)(s, EL.stretches(x)[0][3]) is None, bad
++    # THE WHOLE CHOICE: four places a lot, two of them carried; with no carried line the measured take the taps; nothing to draw from: none
++    far = line(eave[1], 2, 36, [run_("depth", 0, 10), run_("carried", 10, 34)], "1000000000001:3"); log = []; S, w = EL.choose(dict(lines=[*others, a, far]), G, "second", log.append); k = sorted(x["cls"] for x in S); assert k == ["carried", "carried", "depth", "planted"] and w == 1, (k, log); assert all(len(x["doubts"]) == 2 and x["doubts"][0] >= 2 for x in S); again = EL.choose(dict(lines=[far, a, *others]), G, "second", quiet)[0]; assert [x["foot"] for x in again] == [x["foot"] for x in S], "the order of the file changes nothing"
++    S, w = EL.choose(dict(lines=[line(eave[0], 0, 38, [run_("depth", 0, 38)], "1000000000001:1")]), G, "first", quiet); assert {x["cls"] for x in S} == {"depth", "planted"} and 3 <= len(S) <= 4; assert EL.choose(dict(lines=others), G, "first", quiet) == ([], 0)
++    # a dash that opens to one end is drawn so
++    s = [x for x in again if x["cls"] == "carried"][0]; v = s["shown"][0]["band"]; h = [abs(v[0][1] - v[3][1]), abs(v[1][1] - v[2][1])]; assert s["doubts"][0] != s["doubts"][1] and (np.diff(h)[0] > 0) == (np.diff(s["doubts"])[0] > 0) or abs(np.diff(s["doubts"])[0]) < 1, (s["doubts"], h)
++    with tempfile.TemporaryDirectory(prefix="lines-") as d:
++        on_files(d, say)
++    say(f"eyes_lines: ok ({time.time() - t0:.0f} s)")
++
++
++def on_files(d, say=RE.say):
++    """The whole command on files as the store leaves them, for the first of two made-up walks (the other is not laid) -> the questions"""
++    import eave_edges as EE
++    made, W = RE.stored(d); e = [x for x in EE.yard(5)["E"] if x[2] == "eave"]; J = lambda n, v: (json.dump(v, open(f"{d}/{n}", "w")), f"{d}/{n}")[1]; log = []  # noqa: E731
++    D = dict(v=1, at="2027-01-01T00:00:00Z", lines=[line(e[0], 1, 38, [run_("depth", 0, 12), run_("carried", 12, 37)], "1000000000001:1", 200.), line(e[1], 1, 38, [run_("depth", 0, 12), run_("carried", 12, 37)], "1000000000001:2", 200.), line(e[1], 1, 30, [run_("depth", 0, 29)], f"{RE.KEPT}:1", 200.), line(e[0], 1, 30, [run_("carried", 0, 29)], "1000000000002:1", 200., dict(laid=False))])
++    go = lambda out, D, w=W, more=(), lot="second": EL.main(["ask", f"{d}/{out}", "--lot", lot, "--run", "q1", "--live", J("roof-edges.json", D), "--made", made, *[x for q in w for x in ("--walk", *q)], *more], log.append)  # noqa: E731
++    go("lines.json", D); Q = json.load(open(f"{d}/lines.json")); s = "\n".join(log); k = sorted(a["cls"] for a in Q["asks"]); assert k.count("carried") >= 1 and len(k) >= 3 and all(a["kind"] == "line" and a["of"].startswith("1000000000001") and a["after"] == "" and len(a["doubts"]) == 2 for a in Q["asks"]), (k, log); assert all(os.path.exists(f"{d}/raw-{p['walk']}/{p['key']}") and p["walk"] == "1000000000001" for a in Q["asks"] for p in a["photos"])
++    assert not re.search(r"key-|raw-|/tmp|\d\.\d{4}|planted", s) and all(len(v) < 890 for v in log), log; [say("    " + v) for v in log]
++    # the real lines lie on the true eave where the photo truly was; the one on purpose does not
++    for a in Q["asks"]:
++        x = min(e, key=lambda x: np.linalg.norm(np.cross(x[1] - x[0], np.array(a["line"]["a"]) - [0, 0, 200] - x[0]))); far = float(np.linalg.norm(np.cross((x[1] - x[0]) / np.linalg.norm(x[1] - x[0]), np.array(a["line"]["a"]) - [0, 0, 200] - x[0]))); assert (far < .01) == (a["cls"] != "planted"), (a["cls"], far)
++    # refused: lines drawn when the walks stood otherwise; nothing to tell where they stand by; the walk kept unread; a batch with answers. No line that may be asked about: a file that says so
++    for D2, w, more, why in ((dict(D, lines=[dict(x, over=[v + .2 for v in x["over"]]) for x in D["lines"]]), W, (), "do not stand where"), (dict(D, lines=D["lines"][2:]), W, (), "do not stand where"), (D, [[f"{d}/raw-{RE.KEPT}", *W[0][1:]]], (), "kept unread"), (dict(lines=None), W, (), "could not be read"),
++                             (D, W, ("--answers", J("said.json", dict(answers=[dict(id="1", ask="x", say="here", line={})]))), None), (D, W, ("--answers", J("said2.json", dict(answers=[dict(id="1", ask="x", say="here", line=dict(a=[0]))]))), "6.121 (4)")):
++        try:
++            go("no.json", D2, w, more); got = ""
++        except SystemExit as x:
++            got = str(x)
++        assert (why is None and got == "") or (why and why in got), (why, got)
++    go("none.json", dict(D, lines=[dict(D["lines"][0], runs=[run_("depth", 0, 2)])])); assert json.load(open(f"{d}/none.json"))["asks"] == [] and "Nothing to ask" in log[-1]
++    # what was asked earlier comes first
++    os.makedirs(f"{d}/a"); q = lambda *i: dict(asks=[dict(id=v, photos=[1]) for v in i] + [dict(id="z", photos=[])]); J("a/questions.json", q("1", "2")); J("a/answers.json", dict(answers=[dict(id="p", ask="1", say="deck", sq=[[1, 2]])])); J("a/eaves.json", q("3")); assert EL.left([f"{d}/a", f"{d}/nobody"], log.append) == 2 and "floor 1, new roof edges 1" in log[-1]  # noqa: E731
++    try:
++        EL.main(["left", f"{d}/a"], log.append); raise AssertionError("not refused")
++    except SystemExit as x:
++        assert "come after those" in str(x)
++    J("a/answers.json", dict(answers=[dict(id=f"p{i}", ask=i, say="cant", sq=[[1, 2]]) for i in "12"])); J("a/eaves-said.json", dict(answers=[dict(id="r", ask="3", say="off", line=dict(a=[0]))])); EL.main(["left", f"{d}/a"], log.append); assert log[-1].endswith("floor 0, new roof edges 0."); return Q
+diff --git a/scan/tools/owner_lines.py b/scan/tools/owner_lines.py
+new file mode 100644
+index 00000000..99a92048
+--- /dev/null
++++ b/scan/tools/owner_lines.py
+@@ -0,0 +1,86 @@
++#!/usr/bin/env python3
++"""WHAT THE OWNER SAID OF THE ROOF EDGE LINES THE MAP SHOWS, AND THE WORDS IT GIVES (core session, 2027-01-01; docs/TWIN-TUNING.md 6.121, whose rule was written before one was shown; no number of it is a word here).
++
++    python -I scan/tools/owner_lines.py word <folder of the second lot: lines.json, lines-said.json> <the first lot's>
++    python -I scan/tools/owner_lines.py --selftest
++
++A kind's word is of both lots together, and none is given until both have been asked and every place has an answer. "Can't tell" counts neither way. A "here" on a line put wrong on purpose takes the weight from every yes, and never from a no. Which those were is told only with the words, and no place is named. What stops being drawn: roof-no.mjs.
++"""
++import json
++import os
++import sys
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++from owner_eaves import LOTS, SAYS, chance, read, say  # noqa: E402
++
++KINDS = dict(carried="CARRIED ON BY THE PHOTOS", depth="MEASURED BY THE PHONE")
++
++
++def kind(cls, here, off, none, fooled=False):
++    """6.121 (4) 3, 4 and 6 -> the word on a kind of line"""
++    n = here + off + none
++    if n < (3 if cls == "carried" else 2):
++        return "NOT TOLD"
++    if (none * 2 >= n if cls == "carried" else none == n):
++        return "FAIL"
++    return "NOT TOLD" if fooled else "MIXED" if none else "NOTHING AGAINST THEM"
++
++
++def inches(here, off, fooled="none"):
++    """6.121 (4) 5 and 6 -> the word on W7. fooled: the yes that a line put wrong on purpose was given: here, off, or none"""
++    if here + off < 3 or fooled == "here":
++        return "NOT TOLD"
++    w = "MAY BE SHOWN" if here * 2 >= here + off else "BETWEEN" if here else "TOO SMALL"
++    return w if fooled == "none" or w == "MAY BE SHOWN" else "NOT TOLD"
++
++
++DOES = {("carried", "FAIL"): "The carried and bridged feet go off both maps, but where the owner said \"here\" (EDGES_NO: measured), once the owner has been told how many; no step is built on a carried foot.", ("carried", "MIXED"): "That line goes (EDGES_NO: said), the rest stay drawn; eight more carried places before any step is built on them.", ("carried", "NOTHING AGAINST THEM"): "Drawn as today. It is no leave to cut a roof by them.",
++        ("depth", "FAIL"): "No step may use the measured lines, and the owner is asked whether they shall stay drawn.", ("depth", "MIXED"): "That stretch goes (EDGES_NO: said); eight measured places before they serve in any step.", ("depth", "NOTHING AGAINST THEM"): "Drawn as today."}
++
++
++def word(lots, say=say):
++    A = read(lots); left = sum(v not in SAYS for _, v in A); out = [l for l, (q, _) in zip(LOTS, lots) if q is None]  # noqa: E741
++    say(f"THE OWNER ON THE ROOF EDGES THE MAP SHOWS (docs/TWIN-TUNING.md 6.121): {len(A)} places asked, {len(A) - left} answered.")
++    if out or not A or left:
++        say("NO WORD YET: " + (f"the {' and the '.join(out)} lot has not been asked, and the batch is one for both (S12, ask=lines)." if out else "nothing was found to ask on either lot." if not A else "the words are given when every place has an answer; can't tell is one.")); return None
++    N = {c: {k: sum(a["cls"] == c and v == k for a, v in A) for k in SAYS} for c in (*KINDS, "planted")}; p = N["planted"]; fooled = "here" if p["here"] else "off" if p["off"] else "none"
++    t = sum(p.values()); say(f"  Put wrong on purpose: {t}" + (": " + ", ".join(f"{SAYS[k]} {n}" for k, n in p.items() if n) + "." if t else ".") + {"here": " A YES WAS GIVEN WHERE NO EDGE WAS MEANT: the yeses of this batch count for nothing, and the noes stand. That place is to be shown to the owner openly: there may be a board there.", "off": " \"Off\" may mean an edge 3 ft away on the others too.", "none": " None was taken for an edge." if t else " So nobody can tell whether the yeses are habit."}[fooled])
++    W = {}
++    for c, name in KINDS.items():
++        n = N[c]; W[c] = kind(c, n["here"], n["off"], n["none"], fooled == "here"); T = n["here"] + n["off"] + n["none"]
++        say(f"THE LINES {name}: {W[c]}. " + ", ".join(f"{s} {n[k]} ({sum(a['ft'] for a, v in A if a['cls'] == c and v == k)} ft)" for k, s in SAYS.items()) + f". {DOES.get((c, W[c]), '')}" + (f" If 3 in 10 of all such feet were made up, {n['none']} or fewer wrong of {T} would still come {100 * chance(T, n['none'], .3):.0f} times in 100." if T and not fooled == "here" and W[c] not in ("FAIL", "NOT TOLD") else ""))
++    n = N["carried"]; W["w7"] = inches(n["here"], n["off"], fooled); d = lambda c, k: ", ".join("-".join(map(str, sorted(a["doubts"]))) for a, v in A if a["cls"] == c and v == k) or "none"  # noqa: E731
++    say(f"W7, HOW UNSURE A CARRIED EDGE IS, IN INCHES: {W['w7']}. Of {n['here'] + n['off']} carried places with an edge {n['here']} have it inside the line's own inches; if those were right, 62 in 100 would. Inside (in): {d('carried', 'here')}; outside: {d('carried', 'off')}. Of the measured ones, no word: inside {d('depth', 'here')}; outside {d('depth', 'off')}.")
++    say("WHAT THIS CANNOT SAY: nothing of the lines left out (of the walk kept unread, grey, bridged, seen well by no photo); nor whether a walk stands right, for a line was asked on its own walk's photos."); return W
++
++
++def selftest(say=say):
++    for (c, *n), v in {("carried", 4, 0, 0): "NOTHING AGAINST THEM", ("carried", 2, 1, 1): "MIXED", ("carried", 1, 1, 1): "MIXED", ("carried", 1, 1, 2): "FAIL", ("carried", 2, 0, 0): "NOT TOLD", ("carried", 0, 0, 3): "FAIL", ("depth", 1, 1, 0): "NOTHING AGAINST THEM", ("depth", 1, 0, 1): "MIXED", ("depth", 0, 0, 2): "FAIL", ("depth", 0, 0, 1): "NOT TOLD"}.items():
++        assert kind(c, *n) == v, (c, n, v)
++    R = {"FAIL": 0, "MIXED": 1, "NOTHING AGAINST THEM": 2}
++    for c in KINDS:                                # (one more "no" never makes a word better; and a yes given to a line put wrong on purpose leaves only FAIL standing)
++        for h in range(6):
++            for o in range(6):
++                for x in range(6):
++                    a, b, f = kind(c, h, o, x), kind(c, h, o, x + 1), kind(c, h, o, x, True); assert a == "NOT TOLD" or R[b] <= R[a]; assert f == (a if a == "FAIL" else "NOT TOLD")
++    assert [inches(*q) for q in ((2, 0), (2, 1), (2, 2), (1, 2), (0, 3), (0, 3, "off"), (1, 3, "off"), (3, 1, "off"), (4, 0, "here"))] == ["NOT TOLD", "MAY BE SHOWN", "MAY BE SHOWN", "BETWEEN", "TOO SMALL", "NOT TOLD", "NOT TOLD", "MAY BE SHOWN", "NOT TOLD"]
++    q = lambda p: dict(asks=[dict(id=f"{p}{i}", cls=c, ft=5, doubts=[7, 4]) for i, c in enumerate(("depth", "carried", "planted", "carried"))])  # noqa: E731
++    x = lambda p, *s: dict(answers=[dict(id=f"s{p}{i}", ask=f"{p}{i}", say=v, line=dict(a=[0])) for i, v in enumerate(s) if v]); log = []  # noqa: E731
++    go = lambda s, f: word([(q("a"), x("a", *s)), (q("b"), x("b", *f))], log.append)  # noqa: E731
++    assert go(("here", "here", "none", "off"), ("off", "none", "cant", "here")) == dict(carried="MIXED", depth="NOTHING AGAINST THEM", w7="MAY BE SHOWN"); s = "\n".join(log); assert "Inside (in): 4-7, 4-7; outside: 4-7" in s and "None was taken for an edge" in s, s
++    assert go(("here", "here", "here", "here"), ("here", "here", "none", "here")) == dict(carried="NOT TOLD", depth="NOT TOLD", w7="NOT TOLD") and go(("none", "none", "here", "none"), ("here", "here", "none", "here"))["carried"] == "FAIL"; n = len(log); assert go(("here", "", "none", "off"), ("off", "none", "cant", "here")) is None and not any("purpose" in v for v in log[n:]), "nothing of those put wrong is told while a place waits"
++    assert word([(q("a"), x("a", *["here"] * 4)), (None, None)], log.append) is None and "the first lot has not been asked" in log[-1] and word([(dict(asks=[]), None)] * 2, log.append) is None; one = word([(q("a"), x("a", "here", "here", "none", "off")), (dict(asks=[]), None)], log.append); assert one == dict(carried="NOT TOLD", depth="NOT TOLD", w7="NOT TOLD"); assert all(len(v) < 890 for v in log)
++    say("owner_lines: ok; one more wrong place never makes a word better, a yes to a line put wrong on purpose leaves only FAIL standing, no word while a place or a lot waits")
++
++
++def main(a):
++    if a[:1] == ["--selftest"]:
++        return selftest()
++    if a[:1] != ["word"] or len(a) != 3:
++        raise SystemExit(__doc__)
++    J = lambda d, f: json.load(open(os.path.join(d, f))) if os.path.exists(os.path.join(d, f)) else None  # noqa: E731
++    word([(J(d, "lines.json"), J(d, "lines-said.json")) for d in a[1:]])
++
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
+diff --git a/scan/tools/roof-no.mjs b/scan/tools/roof-no.mjs
+new file mode 100644
+index 00000000..8d20a727
+--- /dev/null
++++ b/scan/tools/roof-no.mjs
+@@ -0,0 +1,73 @@
++/**
++ * A ROOF EDGE THE OWNER SAYS IS NOT THERE STOPS BEING DRAWN (core session, 2027-01-01; docs/TWIN-TUNING.md 6.121 (4)).
++ *
++ *   node scan/tools/roof-no.mjs told <roof-edges.json> <lines-said.json>...      how many feet would go, by either word; nothing is written
++ *
++ * The map's update asks for it with EDGES_NO (.github/workflows/scan-after-walk.yml; surfaces-keep.mjs --edges-no), which is `no`: then no command of this runs.
++ *   said       what the owner said "no roof edge here" of
++ *   measured   that, and every foot carried on or bridged but where the owner said "yes, here"
++ * ONLY WHAT IS DRAWN LOSES ANYTHING: the home of the lines (roof-edges/<map>.json) keeps them whole, so the word `no`, or the owner's Undo on the page, brings them back.
++ * Found again by PLACE, since every update makes its lines anew: facing alike, within 18 in out and 12 high of what was asked. NO LIDAR IS READ.
++ */
++import { readFileSync } from 'node:fs';
++import { latest } from '../public/eyes-tools.js';
++
++const FT = 0.3048, IN = FT / 12, OUT = 18 * IN, HIGH = 12 * IN;
++export const WORDS = ['no', 'said', 'measured'];
++
++/** What the owner last said of each of the map's own lines asked about, of the walks named (the two lots lie apart, and each has walks of its own). One put wrong on purpose says nothing of a line. */
++export const answersOf = (files, walks) => { const W = new Set([...walks].map(String));
++  return files.flatMap((f) => [...latest(f?.answers, (e) => e.ask).values()]).filter((e) => e.kind === 'line' && e.cls !== 'planted' && e.line && W.has(String(e.of).split(':')[0])); };
++
++/** The feet of a line (from a) that lie where that question was asked. */
++function feetAt(l, e) {
++  const { a, b, n } = e.line, long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
++  if (l.out[0] * n[0] + l.out[1] * n[1] < 0.5) return [];
++  const L = Math.hypot(...l.b.map((v, i) => v - l.a[i])), out = [];
++  for (let u = 0, end = Math.max(...l.runs.map((r) => r.to)); u < end; u++) {
++    const p = l.a.map((v, i) => v + ((l.b[i] - v) / L) * (u + 0.5) * FT), x = p[0] - a[0], y = p[1] - a[1], t = x * d[0] + y * d[1];
++    if (t >= 0 && t <= long && Math.abs(x * n[0] + y * n[1]) <= OUT && Math.abs(p[2] - (a[2] + ((b[2] - a[2]) * t) / long)) <= HIGH) out.push(u);
++  }
++  return out;
++}
++
++/** -> { doc, ft: { depth, carried, between }, lines }: the file less what goes, how many feet of each kind went, and from how many lines. What is handed in is not written. Pure. */
++export function struck(doc, answers, word = 'said') {
++  const ft = { depth: 0, carried: 0, between: 0 }, lines = []; let touched = 0;
++  for (const l of doc.lines) {
++    const cls = []; for (const r of l.runs) for (let u = r.from; u < r.to; u++) cls[u] = r.cls;
++    const is = (u) => cls[u] !== undefined, go = new Set(), here = new Set(), stretch = (u, same) => { let a = u, b = u; while (is(a - 1) && same(a - 1)) a--; while (is(b + 1) && same(b + 1)) b++; return [a, b]; }, feet = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
++    for (const e of answers) {
++      const F = e.say === 'none' || e.say === 'here' ? feetAt(l, e).filter(is) : []; if (e.say === 'here') { F.forEach((u) => here.add(u)); continue; }
++      F.forEach((u) => go.add(u));
++      // (a measured stretch is one straight piece of depth: half of what was asked lies on it, and it goes whole)
++      for (const u of F) if (cls[u] === 'depth') { const [a, b] = stretch(u, (q) => cls[q] === 'depth'); if (2 * F.filter((q) => q >= a && q <= b).length >= (e.ft || F.length)) feet(a, b).forEach((q) => go.add(q)); }
++    }
++    if (word === 'measured') cls.forEach((c, u) => { if (c !== 'depth' && !here.has(u)) go.add(u); });
++    if (!go.size) { lines.push(l); continue; }
++    if (word !== 'measured') {
++      // a bridge that has lost one of its two ends goes; then what hangs on no measured foot, where it did before
++      for (let more = true; more;) { more = false; cls.forEach((c, u) => { if (c === 'between' && !go.has(u) && (go.has(u - 1) || go.has(u + 1))) { go.add(u); more = true; } }); }
++      const on = (F) => F.some((u) => cls[u] === 'depth');
++      cls.forEach((_, u) => { if (go.has(u)) return; const now = feet(...stretch(u, (q) => !go.has(q))); if (!on(now) && on(feet(...stretch(u, () => true)))) now.forEach((q) => go.add(q)); });
++    }
++    touched++; for (const u of go) ft[cls[u]]++;
++    const runs = l.runs.flatMap((r) => { const out = []; for (let u = r.from; u < r.to; u++) if (!go.has(u)) { const z = out[out.length - 1]; if (z && z.to === u) z.to = u + 1; else out.push({ ...r, from: u, to: u + 1 }); } return out; });
++    if (runs.length) lines.push({ ...l, runs });
++  }
++  return { doc: touched ? { ...doc, lines } : doc, ft, lines: touched };
++}
++
++const walksOf = (doc) => new Set(doc.lines.map((l) => String(l.walk)));
++/** What goes to the pages of a map's lines; the home is not asked. files: lines-said.json of both lots (null: nothing said there) */
++export function shown(doc, files, word, say = console.log) {
++  const A = answersOf(files, walksOf(doc)), no = A.filter((e) => e.say === 'none').length, r = struck(doc, A, word);
++  say(`What the owner said of the roof edges (docs/TWIN-TUNING.md 6.121, ${word}): ${no} ${no === 1 ? 'place' : 'places'} with no roof edge; not drawn: ${r.ft.depth} ft measured, ${r.ft.carried} carried on, ${r.ft.between} over a gap, of ${r.lines} lines. They stay in the map's own home.`);
++  return r.doc;
++}
++
++if (process.argv[1]?.endsWith('roof-no.mjs')) {
++  const [cmd, edges, ...said] = process.argv.slice(2), J = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
++  const doc = J(edges); if (cmd !== 'told' || !Array.isArray(doc?.lines)) { console.log('roof-no: told <roof-edges.json> <lines-said.json>...'); process.exit(1); }
++  for (const w of WORDS.slice(1)) shown(doc, said.map(J), w, (s) => console.log(`  IF IT WERE TURNED ON. ${s}`));
++}
