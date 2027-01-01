@@ -25,6 +25,11 @@ export function standing(entries) {
 }
 /** What stands of a list, by key: the last said and not taken back. -> Map(key -> entry) */
 export const latest = (entries, keyOf) => new Map(standing(entries).map((e) => [keyOf(e), e]));
+/**
+ * What stands of the looks at a pair of maps, by place, for ONE WAY OF DRAWING: '' every dot, 'surface' with the ground as one surface on
+ * (docs/TWIN-TUNING.md 6.122 (14)). The ways are told apart BEFORE the latest is taken: a word on the one never hides a word on the other.
+ */
+export const looksOf = (entries, trial, way = '') => latest((entries || []).filter((e) => e && (e.undo || (e.trial === trial && (e.ground || '') === way))), (e) => e.place);
 
 /**
  * What the owner says, kept: put into the file on the site, and until then held on this phone, each entry under a name of

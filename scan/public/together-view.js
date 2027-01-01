@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 import { parseTogether, readTogether } from '/together-file.js';
+import { groundChoice } from '/together-ground.js';
 import { edgeLines, along, strokes, inOrder, besides, looks, grey, edgeSays, edgeHeights, FOOT } from '/roof-edges.js';
 
 const $ = (s) => document.querySelector(s);
@@ -33,12 +34,12 @@ const SQUARE_NAME = { 4: 'walls', 7: 'roof past the walls', 5: 'deck', 6: 'pool'
 const hex = (h) => new THREE.Color(h);
 const east = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-let renderer, scene, camera, controls;
-const layers = [];      // each map: { group, walks: [{ id, pts, planes }], floor, lidar }; one, but for the switch
+let renderer, scene, camera, controls, ground = null;      // ground: the choice between every dot and one surface (together-ground.js)
+const layers = [];      // each map: { group, walks: [{ id, pts, planes }], floor, lidar, sheet, plates }; one, but for the switch
 const uni = { size: { value: 4 }, px: { value: 1 }, mode: { value: 0 }, usedOnly: { value: 0 }, hmax: { value: 1e6 }, smin: { value: 0 }, doubt: { value: 0 }, kindCol: { value: KIND_COL.map(hex) }, cutOn: { value: 0 }, cutAt: { value: new THREE.Vector3() }, cutDir: { value: new THREE.Vector3(1, 0, 0) } };
 
 async function main() {
-  if (lot) { await (await import('/together-trial.js')).trial({ lot, THREE, stageUp, layer, walkList, controlsUi, legend, readTogether, parseTogether, uni, layers, view: () => ({ scene, camera, controls, renderer }) }); return; }
+  if (lot) { await (await import('/together-trial.js')).trial({ lot, THREE, stageUp, layer, gone, walkList, controlsUi, legend, readTogether, parseTogether, uni, layers, groundUp, view: () => ({ scene, camera, controls, renderer }) }); return; }
   if (!walk) { $('#status').textContent = 'Which walk? Open this from a walk\'s twin page or the map.'; return; }
   $('#walk-link').href = `/cloud.html?walk=${encodeURIComponent(walk)}`;
   const tp = (wk, name, init) => fetch(`/api/scan/twin?walk=${encodeURIComponent(wk)}&part=${encodeURIComponent(name)}`, { credentials: 'same-origin', ...init });
@@ -56,14 +57,17 @@ async function main() {
   $('#bar').style.width = '0';
   const T = parseTogether(buf);
   stageUp();
-  layer(T);
+  const L = layer(T); let said = '';
   walkList(T);
   controlsUi(T);
   legend();
+  groundUp((t) => { $('#status').textContent = t || said; }).offer(L, T.hdr, { file: T, free: gone }); ground.show(L);
   if (mw.edgesWalk) roofEdges(T, tp, mw.edgesWalk).catch(() => { /* the points stand without them */ });
   const zipped = Number(res.headers.get('Content-Length')) || 0;
-  $('#status').textContent = `${T.hdr.n.toLocaleString()} points from ${T.walks.filter((w) => w.n).length} walks, made with the map's update of ${east(Date.parse(T.hdr.at))}${zipped ? `; ${(zipped / 1e6).toFixed(1)} MB` : ''}, read in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
+  $('#status').textContent = said = `${T.hdr.n.toLocaleString()} points from ${T.walks.filter((w) => w.n).length} walks, made with the map's update of ${east(Date.parse(T.hdr.at))}${zipped ? `; ${(zipped / 1e6).toFixed(1)} MB` : ''}, read in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
 }
+
+const groundUp = (tell, changed) => (ground = groundChoice({ THREE, uni, tell, changed }));
 
 /** The stage: the canvas, the camera and the fingers. Once. */
 function stageUp() {
@@ -72,6 +76,7 @@ function stageUp() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   renderer.setPixelRatio(dpr); uni.px.value = dpr;
   stage.prepend(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextlost', () => ground?.lost());
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x05080f);
   camera = new THREE.PerspectiveCamera(60, 1, 0.05, 3000);
   camera.position.set(0, 28, 26);
@@ -88,18 +93,21 @@ function gone() { this.array = null; }
 
 /** One map on the stage. free: its arrays are let go of once they are on the graphics card (two maps at once on a phone). -> its layer, put into `layers` */
 function layer(T, { free = false } = {}) {
-  const group = new THREE.Group(), L = { group, walks: [], floor: null, lidar: null };
+  const group = new THREE.Group(), L = { group, walks: [], floor: null, lidar: null, sheet: { value: 0 }, plates: null };
   scene.add(group); layers.push(L);
   // ONE SET OF ARRAYS, every walk a run of it: uploaded to the card once, drawn by each walk's own object
   const pos = new THREE.BufferAttribute(T.pos, 3), col = new THREE.BufferAttribute(T.col, 4, true), used = new THREE.BufferAttribute(T.used, 1), over = new THREE.BufferAttribute(T.over, 1), seen = new THREE.BufferAttribute(T.seen, 1), asked = new THREE.BufferAttribute(T.asked, 1);
   if (free) { for (const a of [pos, col, used, over, seen, asked]) a.onUpload(gone); T.pos = T.col = T.used = T.over = T.seen = T.asked = null; }
   const shader = {
     vertexShader: `
-      attribute vec4 col; attribute float used; attribute float over; attribute float seen; attribute float asked;
-      uniform float size, px, mode, usedOnly, hmax, smin, doubt, heard, back, cutOn; uniform vec3 wcol, cutAt, cutDir; uniform vec3 kindCol[13];
+      attribute vec4 col; attribute float used; attribute float over; attribute float seen; attribute float asked; attribute float lay;
+      uniform float size, px, mode, usedOnly, hmax, smin, doubt, heard, back, cutOn, sheet; uniform vec3 wcol, cutAt, cutDir; uniform vec3 kindCol[13];
       varying vec3 vC;
       void main() {
-        vec3 p = vec3(position.x, position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
+        // THE GROUND AS ONE SURFACE (together-ground.js; never but when it is picked): a dot pressed on it stands at the surface's height, and whole, for its doubt was of its height; loose ground is left
+        // to a second drawing of its own (sheet 2), in which it lies faint over whatever is behind it
+        bool onIt = sheet > 0.5 && lay < 32765.5, loose = sheet > 0.5 && !onIt && lay < 32766.5;
+        vec3 p = vec3(position.x, onIt ? lay : position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         float d = -mv.z;
         int k = int(col.a * 255.0 + 0.5);
@@ -108,7 +116,7 @@ function layer(T, { free = false } = {}) {
         // "only points the map used" hid every tree and every roof edge; kept now by their label
         bool kept = used > 0.5 || k == 6 || k == 12 || k == 8 || k == 9 || k == 10;
         // hide above: the height over the ground; seen by fewer pictures than smin (the 1 ft block's pictures, every walk)
-        bool gone = (usedOnly > 0.5 && !kept) || over * 0.1 > hmax || seen < smin || d < 0.05;
+        bool gone = (usedOnly > 0.5 && !kept) || (sheet > 1.5 ? !loose : loose) || over * 0.1 > hmax || seen < smin || d < 0.05;
         vec3 u = used < 0.5 ? vec3(0.28, 0.33, 0.41) : used < 1.5 ? vec3(0.13, 0.77, 0.37) : used < 2.5 ? vec3(0.94, 0.27, 0.27) : used < 3.5 ? vec3(0.5, 0.11, 0.11) : used < 4.5 ? vec3(0.66, 0.33, 0.97) : vec3(0.22, 0.74, 0.97);
         // TREES ONLY (2026-12-01; the owner: '"What the map used it for" doesn't have a color for trees. And "what the
         // labeller called it" tree color is too dark to make out'): a tree point with the phone's own depth bright
@@ -118,8 +126,8 @@ function layer(T, { free = false } = {}) {
         vC = mode < 0.5 ? col.rgb : mode < 1.5 ? wcol : mode < 2.5 ? kindCol[k < 13 ? k : 0] : mode < 3.5 ? u : t;
         // A DOT THE OTHER LOOKS AT ITS PLACE DO NOT BEAR OUT (scan/tools/asked.py): under half of them have anything there. Small and dark unless asked for
         // whole (doubt 1) or not at all (doubt 2). One nobody else looked at (255) is half way: neither borne out nor spoken against
-        bool weak = asked < 99.5; if (weak && doubt < 0.5) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.28);
-        bool once = asked > 200.5 && heard > 0.5 && doubt < 0.5; if (once) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.62);
+        bool weak = asked < 99.5; weak = weak && !onIt; if (weak && !loose && doubt < 0.5) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.28);
+        bool once = asked > 200.5 && heard > 0.5 && doubt < 0.5 && !onIt && !loose; if (once) vC = mix(vec3(0.02, 0.031, 0.059), vC, 0.62);
         gone = gone || (weak && doubt > 1.5);
         // ONLY WHAT A SECOND LOOK CONFIRMS (doubt 3; 2027-01-01, docs/TWIN-TUNING.md 6.115 (11)): of ground, walls and things also the ones nobody else looked at are left out. Walls are then less than half as thick, with holes where
         // one look alone was had. Trees and low plants stay: nine in ten of a tree's dots were only ever seen once
@@ -129,13 +137,13 @@ function layer(T, { free = false } = {}) {
         gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
         // A FAINT DOT OF GROUND OR BUILT NEVER COVERS THE PLACE THAT OUTDID IT (a file with own-line alone; docs/TWIN-TUNING.md 6.115): its depth is taken as if it stood 3 ft farther off, the farthest that place can be behind it; where it is drawn stays the same. From some 40 ft every dot is
         // one pixel, and the haze in front would hide the wall. Drawn whole (doubt 1), it stands where it is
-        if (weak && !gone && back > 0.0 && doubt < 0.5 && used > 0.5 && used < 3.5) { vec4 f = projectionMatrix * vec4(mv.xy, mv.z - back, 1.0); gl_Position.z = f.z / f.w * gl_Position.w; }
-        gl_PointSize = clamp(size * px * (weak && doubt < 0.5 ? 1.0 : once ? 1.9 : 3.0) / max(d, 0.4), 1.0 * px, 14.0 * px);
+        if (weak && !loose && !gone && back > 0.0 && doubt < 0.5 && used > 0.5 && used < 3.5) { vec4 f = projectionMatrix * vec4(mv.xy, mv.z - back, 1.0); gl_Position.z = f.z / f.w * gl_Position.w; }
+        gl_PointSize = clamp(size * px * (weak && doubt < 0.5 || loose && abs(doubt - 1.0) > 0.5 ? 1.0 : once ? 1.9 : 3.0) / max(d, 0.4), 1.0 * px, 14.0 * px);
       }`,
     fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }',
   };
   T.walks.forEach((w, q) => {
-    const mat = new THREE.ShaderMaterial({ ...shader, uniforms: { ...uni, heard: { value: T.hdr.asked ? 1 : 0 }, back: { value: T.hdr.line ? 3 / FT : 0 }, wcol: { value: hex(WALK_COL[q % WALK_COL.length]) } } });
+    const mat = new THREE.ShaderMaterial({ ...shader, uniforms: { ...uni, sheet: L.sheet, heard: { value: T.hdr.asked ? 1 : 0 }, back: { value: T.hdr.line ? 3 / FT : 0 }, wcol: { value: hex(WALK_COL[q % WALK_COL.length]) } } });
     let pts = null;
     if (w.n) {
       const geo = new THREE.BufferGeometry();
@@ -238,7 +246,7 @@ function walkList(T) {
   });
 }
 const planesOn = () => $('#planes').checked;
-function show(id, on) { for (const L of layers) for (const o of L.walks) if (o.id === id) { if (o.pts) o.pts.visible = on; o.planes.visible = on && planesOn(); } }
+function show(id, on) { for (const L of layers) for (const o of L.walks) if (o.id === id) { if (o.pts) o.pts.visible = on; o.planes.visible = on && planesOn(); } ground?.refresh(); }
 
 function controlsUi(T) {
   const each = (f) => f(uni);      // (one set for every walk of every map)
@@ -255,11 +263,11 @@ function controlsUi(T) {
   $('#hmax').addEventListener('input', hm);
   // SEEN BY (the owner, 2026-11-30: "the consensus gets clearer the more dots accumulate in the same spot"): a point
   // stays only if at least this many pictures, of any walk, put a point in its 1 ft block
-  const sm = () => { const v = Number($('#smin').value); each((u) => { u.smin.value = v; }); $('#smin-say').textContent = v <= 1 ? 'every point' : `${v} photos or more`; };
+  const sm = () => { const v = Number($('#smin').value); each((u) => { u.smin.value = v; }); ground?.refresh(); $('#smin-say').textContent = v <= 1 ? 'every point' : `${v} photos or more`; };
   if (!T.hdr.seen) { $('#smin').disabled = true; $('#smin-say').textContent = 'not in this file yet'; } else $('#smin').addEventListener('input', sm);
   // what the other looks at a dot's place do not bear out (v4 of the file): only offered where the file says it
   if (T.hdr.asked) {
-    $('#doubt-row').hidden = false; $('#doubt').addEventListener('change', (e) => each((u) => { u.doubt.value = Number(e.target.value); }));
+    $('#doubt-row').hidden = false; $('#doubt').addEventListener('change', (e) => each((u) => { u.doubt.value = Number(e.target.value); ground?.refresh(); }));
     let k = 0; for (let i = 0; i < (T.asked?.length || 0); i++) if (T.asked[i] < 100) k++;
     if (T.asked) $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots are ones most other looks don't agree with; the ones only one look ever saw are drawn half way, and "only confirmed dots" leaves those of walls and ground out too${T.hdr.line ? '. Faint: other looks did not see it there, or a better place stands on its own line of sight' : ''}`;
   }

@@ -28,6 +28,11 @@
   .two #stage { height: max(230px, 100svh - 372px); }
   #two-say { position: absolute; left: 8px; top: 8px; padding: 5px 10px; border-radius: 8px; background: #000b; border: 1px solid #64748b; font-size: .9rem; pointer-events: none; }
   #two-say b { color: #fff; }
+  /* the switch's own place for "Ground": on the stage, by the thumb, and only while the new map is on it */
+  #stage #ground-box { position: absolute; left: 8px; bottom: 8px; padding-left: 9px; border-radius: 8px; background: #000b; } #stage #ground { padding: 10px 6px; font-size: .88rem; background: #000; border-color: #64748b; }
+  #ground-say > :not(.on) { display: none; } .two #ground-say { display: grid; margin: 2px; min-height: 2.6em; font-size: .9rem; } .two #ground-say > * { display: block; grid-area: 1 / 1; } .two #ground-say > :not(.on) { visibility: hidden; }      /* (its texts one over another: as high on either map) */
+  #ground-say:not([hidden]) + #two-what { display: none; }      /* (one line of words at a time, or what is answered with is pushed off the phone) */
+  @media (max-width: 352px) { #stage #ground-box { bottom: 56px; } }      /* (there is no room for it beside the slice's button) */
   #slice { position: absolute; right: 8px; bottom: 8px; padding: 10px 11px; font-size: .88rem; background: #000b; border-color: #64748b; }
   #again { position: absolute; inset: 0; margin: auto; width: 240px; height: 74px; }
   #two button { touch-action: manipulation; }
@@ -66,6 +71,12 @@
     <div id="note-box" hidden><textarea id="note" rows="3" maxlength="2000" placeholder="Anything you want to say about it"></textarea><button type="button" id="note-keep">Keep the note</button></div>
     <details id="two-more"><summary>More ways to look</summary></details>
   </div>
+  <div class="row" id="ground-row" hidden>
+    <label id="ground-box">Ground <select id="ground">
+      <option value="dots">every dot</option>
+      <option value="one">one surface</option>
+    </select></label> <span class="dim" id="ground-say" hidden></span>
+  </div>
   <div id="edges-say" class="dim" hidden></div>
   <div class="row" id="walks"></div>
   <div class="row">
@@ -99,6 +110,7 @@
       <option value="1">drawn like the rest</option>
     </select></label> <span class="dim" id="doubt-say"></span>
   </div>
+  <div class="row dim" id="ground-more" hidden></div>
   <div id="legend" class="dim"></div>
   <details>
     <summary>How to use this</summary>

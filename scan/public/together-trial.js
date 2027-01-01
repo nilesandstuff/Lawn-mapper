@@ -8,16 +8,16 @@
  * SLICE of the yard is shown from the side, level with the ground, because a ground a few inches off cannot be seen from
  * above. What the owner says is kept (eyes-tools.js keeper), and is a word beside the measures, not a number in them.
  */
-import { keeper, latest, readTrial } from '/eyes-tools.js';
+import { keeper, looksOf, readTrial } from '/eyes-tools.js';
 
 const $ = (s) => document.querySelector(s), FT = 0.3048;
 const SAYS = [['today', 'Today'], ['trial', 'On trial'], ['same', 'The same'], ['cant', "Can't tell"]];
 const NAME = { a: "TODAY'S MAP", b: 'THE ONE ON TRIAL' };
 const other = (k) => (k === 'a' ? 'b' : 'a');
 
-export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi, legend, readTogether, parseTogether, uni, layers, view }) {
+export async function trial({ lot, THREE, stageUp, layer, gone, walkList, controlsUi, legend, readTogether, parseTogether, uni, layers, groundUp, view }) {
   const Q = new URLSearchParams(location.search), only = ['a', 'b'].includes(Q.get('only')) ? Q.get('only') : null;
-  const at = (file, init) => fetch(`/api/scan/eyes?lot=${encodeURIComponent(lot)}&file=${encodeURIComponent(file)}`, { credentials: 'same-origin', ...init });
+  const fileOf = (file) => `/api/scan/eyes?lot=${encodeURIComponent(lot)}&file=${encodeURIComponent(file)}`, at = (file, init) => fetch(fileOf(file), { credentials: 'same-origin', ...init });
   const status = (t) => { $('#status').textContent = t; };
   document.body.classList.add('two'); document.title = 'Two maps of your yard'; $('strong').textContent = 'Two maps of your yard'; $('#walk-link').hidden = true; $('#walk-link').previousSibling.textContent = '';
   const res = await at('trial.json', { cache: 'no-store' }).catch(() => null);
@@ -28,7 +28,11 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi, 
   // everything the page had goes under "More ways to look"
   for (const el of [$('#walks'), ...document.querySelectorAll('main > .row, main > #legend, main > details')]) $('#two-more').append(el);
   $('#two').hidden = false; $('#two-what').textContent = `${T.say}${T.live ? '' : " (Today's map is made anew here and may differ a little.)"}`;
+  // "Ground" stands on the stage, within the thumb's reach, and its line with the trial's own
+  $('#stage').append($('#ground-box')); $('#two-what').before($('#ground-say'));
   stageUp();
+  let way = '';      // how the ground is drawn: 'surface' while one surface is on, whichever map is on the stage. A word is of the one way or of the other, and each place has its own of both
+  const ground = groundUp(status, () => { noted(); way = ground.on() ? 'surface' : ''; if (on !== 'b') seen.delete('b'); words(); });      // (a note begun is kept as of the way it was begun in; and the new map, when it was off the stage, was not looked at in this way yet)
   const { scene, camera, controls, renderer } = view(), have = {};
   let seen = new Set();      // which of the two were on the stage at the place that is on now
   let on = only || 'a', place = null, sliced = true, reading = false, ready = false;
@@ -44,12 +48,14 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi, 
   async function read(k) {
     reading = true; label(); let over = false;      // (bytes still on their way when the reading failed must not write over what is said of it)
     try {
-      const r = await fetch(`/api/scan/eyes?lot=${encodeURIComponent(lot)}&file=${encodeURIComponent(T[k].file)}`, { credentials: 'same-origin' });
+      const r = await at(T[k].file);
       if (!r.ok) throw new Error(r.status === 404 ? 'newer' : String(r.status));
       const say = (got, total) => { if (over) return; const t = `Reading ${(got / 1e6).toFixed(0)}${total ? ` of ${(total / 1e6).toFixed(0)}` : ''} MB…`; status(t); flip.textContent = t; if (total) $('#bar').style.width = `${Math.min(100, (100 * got) / total)}%`; };
       const M = parseTogether(await readTogether(r, say));
       if (!layers.length) { walkList(M); controlsUi(M); legend(); if (!place) whole(M.pos, k === 'b' ? T.shift : [0, 0, 0]); }
       const L = layer(M, { free: true });
+      // the one surface is offered for the new map alone; its dots have gone to the graphics card, so the file is read again for it, by the address the phone kept it under
+      if (k === 'b') ground.offer(L, M.hdr, { file: fileOf(T.b.file), free: gone, trial: true });
       if (k === 'b') L.group.position.set(T.shift[0], T.shift[2], -T.shift[1]);
       L.floor.visible = $('#floor').checked && !(place && sliced); L.lidar.visible = $('#lidar').checked && !(place && sliced);
       have[k] = L; status('');
@@ -69,7 +75,7 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi, 
     if (reading) return;
     if (!have[k]) { if (only) { const u = new URL(location.href); u.searchParams.set('only', k); if (place) u.searchParams.set('at', place.id); location.href = u; return; } if (!(await read(k))) { label(); return; } }
     on = k; seen.add(k); for (const [n, L] of Object.entries(have)) L.group.visible = n === k;
-    label(); words();
+    ground.show(have[k]); label(); words();
   }
 
   /* ---- where the camera stands: only a chip or the owner's fingers move it, never the switch ---- */
@@ -116,7 +122,7 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi, 
   /* ---- what the owner says ---- */
   const keep = keeper({ name: `eyes-looks:${lot}`, list: 'looks', fetchIt: (init) => at('looks.json', init), tell: (t, bad = false) => { $('#two-kept').textContent = t; $('#two-kept').classList.toggle('bad', bad); }, changed: () => words() });
   const key = () => (place ? place.id : 'yard');
-  const mine = () => latest(keep.entries().filter((e) => e.undo || e.trial === T.id), (e) => e.place);
+  const mine = () => looksOf(keep.entries(), T.id, way);
   function chips() {
     const box = $('#chips'), done = mine(); box.textContent = '';
     for (const p of [null, ...T.places]) {
@@ -135,7 +141,7 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi, 
   /** The note in the box, when it is open: a word given, or another place looked at, before `Keep the note` loses nothing. */
   const typed = () => ($('#note-box').hidden ? null : $('#note').value.trim());
   const noted = () => { const t = typed(), e = mine().get(key()); $('#note-box').hidden = true; if (t !== null && t !== (e?.note || '')) put({ say: e?.say || '', note: t }); };
-  const put = (o) => { keep.add({ trial: T.id, place: key(), both: only ? null : seen.size > 1, ...o }); words(); };
+  const put = (o) => { keep.add({ trial: T.id, place: key(), both: only ? null : seen.size > 1, ...(way ? { ground: way } : {}), ...o }); words(); };
   for (const [k, t] of SAYS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.say = k; b.textContent = t; b.addEventListener('click', () => { const e = mine().get(key()), note = typed() ?? (e?.note || ''); $('#note-box').hidden = true; if (e?.say !== k || note !== (e?.note || '')) put({ say: k, note }); }); $('#said').append(b); }
   $('#two-undo').addEventListener('click', () => { const e = mine().get(key()); if (e) { keep.add({ undo: e.id }); words(); } });
   $('#two-note').addEventListener('click', () => { const b = $('#note-box'); b.hidden = !b.hidden; if (!b.hidden) { $('#note').value = mine().get(key())?.note || ''; $('#note').focus(); b.scrollIntoView({ block: 'end' }); } });

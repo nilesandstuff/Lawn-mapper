@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'no
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { eyes, same, whyNot, standing, FILE, MAX_SAID } from '../src/eyes.js';
-import { ANSWERS, answerOf, entryOf, joined, keeper, latest, readAsks, readTrial, standing as kept_ } from '../public/eyes-tools.js';
+import { ANSWERS, answerOf, entryOf, joined, keeper, latest, looksOf, readAsks, readTrial, standing as kept_ } from '../public/eyes-tools.js';
 import { waiting } from '../public/eyes-wait.js';
 import { run, mayPut, mayDrop } from '../tools/eyes-r2.mjs';
 
@@ -63,6 +63,9 @@ const asker = (R2, admin = true) => (method, q, body, h = {}) => { const u = `ht
   const e = entryOf({ say: 'deck' }, 5); assert.ok(e.id && e.at === '1970-01-01T00:00:00.005Z'); assert.notEqual(entryOf({}, 5).id, e.id);
   const f = joined({ v: 1, other: 7, l: [{ id: 'a' }] }, 'l', [{ id: 'a', x: 1 }, { id: 'b' }]); assert.deepEqual(f, { v: 1, other: 7, l: [{ id: 'a' }, { id: 'b' }] }, 'what is there stays as it is'); assert.deepEqual(joined(null, 'l', []), { v: 1, l: [] });
   const L = [{ id: '1', k: 'p', s: 1 }, { id: '2', k: 'p', s: 2 }, { id: '3', k: 'q', s: 3 }, { id: '4', undo: '2' }, null]; const m = latest(L, (x) => x.k); assert.equal(m.get('p').s, 1, 'the last taken back, the one before it stands'); assert.equal(m.get('q').s, 3); assert.equal(latest(null, String).size, 0);
+  // a look with the ground drawn as one surface is of that drawing: neither way hides or takes back the other's word, whichever was said last (docs/TWIN-TUNING.md 6.122 (14))
+  const W = [{ id: 'a', trial: 't', place: '1', say: 'today' }, { id: 'b', trial: 't', place: '1', say: 'trial', ground: 'surface' }, { id: 'c', trial: 't', place: '2', say: 'same', ground: 'surface' }, { id: 'd', trial: 'older', place: '2', say: 'same' }], of = (e, w) => [...looksOf(e, 't', w)].map(([k, v]) => k + v.say).join();
+  assert.equal(of(W), '1today'); assert.equal(of(W, 'surface'), '1trial,2same'); assert.equal(of([...W, { id: 'e', undo: 'b' }]), '1today'); assert.equal(of([...W, { id: 'e', undo: 'b' }], 'surface'), '2same'); assert.equal(of([...W, { id: 'e', trial: 't', place: '1', say: 'trial' }]), '1trial'); assert.equal(looksOf(null, 't').size, 0);
 }
 /* ---- held on the phone until the site has it ---- */
 {
