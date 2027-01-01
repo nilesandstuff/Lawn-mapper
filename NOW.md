@@ -280,3 +280,5 @@ Review findings of wf_b5b58f6a all mended, pushed 0a7249cf, scan deploy 53100548
 lt1 READ: CLOSED by the table, K2 .89 (must .85) alone; K1 66%, K3 .28, K4 .45, K6 .70 (.80 with today's middles), K5 1.6x. Floor: raw sure cells' looks 11.7 in apart on the same walls (net 12.6, as is 14.2): K2 may be reading the cameras' PLACE. Next: 6.118 (15) docs + row; 6.119 = why K2 (signed, raw beside), then five older walks by rule frozen first; owner's rule 2026-12-31 (not closed for a side count, shown).
 
 2027-01-01 ~16:05 UTC: 6.119 pushed (dd7b830a; judge sum 2ce2127b…). Running wy1 (why=lt1, log wy1.log). Then fn1 (five=net), then fj1 (five=judge): exact words at the end of tasks/w1ugwz228.output. THE NET = stop. fill= and maps (7) not built; build only if the five's word says maps.
+- 16:10 UTC: wy1 READ: THE GATE (R 1.15, F1 .74, F2 .39), 6.119 (13) pushed. fn1 (five=net) running, log fn1.log, ~3 h; then fj1.
+- 16:20 UTC: workflow fill-maps-and-roof-edge-questions running: wt10 = fill= (6.119 (8) 4; judge files must not change), wt6 = W1/W7 as one-tap questions on ask.html (6.120). wt9 free for docs.
