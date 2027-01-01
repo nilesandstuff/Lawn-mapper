@@ -1,0 +1,598 @@
+"""
+CAN A WALK'S OWN PHOTOS SAY HOW FAR ITS WALLS STAND, BETTER THAN THE PHONE'S FILLED DEPTH? A PRINT, NOT A STEP OF ANY MAP (core session, 2027-01-01; docs/TWIN-TUNING.md 6.116; bench task `edges`, the word marks=yes).
+
+    python -I scan/tools/wall_marks.py run <out.json> <made map's folder> --walk <raw walk dir> <photos dir> <grids dir> [--twin <clean.npz> <twin-map.json>] [--jobs n]
+    python -I scan/tools/wall_marks.py --selftest
+    python -I scan/tools/wall_marks.py --big [photos]          how long and how much memory, on made-up photos of a walk's number
+
+WHAT IT ASKS. Marks that a walk's kept photos share are placed by crossing their sight lines from the phone's own cameras (mended a little). Each photo's FILLED depth is then stretched, place by place, to fit
+the marks (the hold), and the same filled cells are asked before and after: do two looks at one piece of wall agree better, do marks that were left out agree better, does the clean twin. Nothing is made, nothing is
+kept but numbers, raw depth is never touched. The phone's depth has no part in where a mark stands: that is what makes the two a check on each other. The lidar sets heights on one zero (edges.held) and drops, names
+or moves nothing; the map's walls give a FACING to measure along and which cells look at them, never a place. The twin judges and is read last. No number of KNOBS or BARS moves after the run.
+Feet inside, metres on the files. Photos and keys stay in the run; the log holds counts, sizes and distances alone.
+"""
+import json
+import math
+import multiprocessing as mp
+import os
+import resource
+import sys
+import time
+
+for v_ in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+    os.environ.setdefault(v_, "1")
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+FT, NX, NY = 3.28084, 72, 128
+
+KNOBS = dict(                                       # docs/TWIN-TUNING.md 6.116 (2): a to e of the plan; what the plan left open is said there
+    tall=640, bend=.05,                             # a. px: the photo at the camera's own size; the lens' bend beside the phone's own length
+    marks=2500, ratio=.8, each=6, within=20., base=(1., 10.), facing=55.,          # marks a photo, alike both ways, the 6 best others within 20 s, cameras so many ft and under so many degrees apart
+    sight=14., pair=2.,                             # px: a pair of marks lies this near the line the phone's cameras give it, then this near the line the pair itself fits
+    window=20., step=10.,                           # b. s: cameras are mended together over so long, a new window every so often; each photo takes its answer from the window whose middle is nearest
+    wander=(2.6 / 12, .24, .5 / 12, .06, 20.),      # what the phone's path was measured to be off: slow, ft and degrees; each photo's own, ft and degrees; s over which the slow part turns
+    views=3, fit=2., doubt=(.04, .5), reach=30.,    # c. a told mark: photos, px in all of them, its doubt along the line (a share, and ft), ft away at most
+    parts=(7, 12), flat=.05, off=.35, like=.25, need=3,      # d. the hold: parts across and down; one surface; mark against the depth round it; the cells it speaks for; marks a part wants
+    astray=.1,                                      # N1: a mark told with the wrong cameras counts as chance when it stands this share of its distance from where the right ones put it
+    sure=.3, least=.4,                              # the map's own word for a raw cell that counts (surfaces.py: sureness, and over .4 m); a hole with filled depth in it is a FILLED cell
+    aside=8., tile=12., look=10., apart=10., cells=30, own=5,       # e. ft off the wall's line a cell may lie and still be this wall's; a look: one spell of so many s at so many ft of wall, its cells (or marks) at least; s between two looks
+    wall_cells=100, near=10., twin=5.)              # held cells that make a wall count; ft: near raw cells (V1, N4); ft off the clean wall within which a cell, as it was or as it is held, is that wall's
+BARS = dict(                                        # goes on, kills; then the least there must be
+    K1=(.35, .20, 8, 6), K2=(.65, .85), K3=(.60, .80), K4=(.75, .90), pairs=(30, 6), spots=1000, cells=(2000, 8), photos=300, raw=(3., 30), N1=.1, N2=1 / 3, N3=2 / 3, N4=.9, own=.85, draws=(100, 95))
+GO, BETWEEN, KILLS, NONE = "GOES ON", "BETWEEN", "KILLS", "NOT TOLD"
+VARIANTS = ("held", "untouched", "other", "one", "near", "each")      # the hold; the same from cameras as the phone has them; N2; N3; N4; one stretch a photo
+SAID = dict(untouched="cameras as the phone has them", other="N2 another photo's stretch", one="N3 one stretch for the walk", near="N4 the photo's own near raw cells", each="one stretch a photo")
+CLASSES = {1: "building", 6: "deck", 5: "ground", 3: "fence", 2: "plants"}
+_G = {}
+
+
+def say(s):
+    print(s if len(s) < 890 else s[:885] + " ...", flush=True)
+
+
+pct = lambda v, q: float(np.percentile(v, q)) if len(v) else math.nan  # noqa: E731
+r1 = lambda x, d=1: "-" if x is None or not np.isfinite(x) else f"{x:.{d}f}"  # noqa: E731
+pc = lambda a, b: f"{100 * a / b:.0f}%" if b else "-"  # noqa: E731
+
+
+# ---------------------------------------------------------------- the camera
+
+def straight(u, v, k):
+    """Bent places (over the lens' length) -> as a straight lens has them"""
+    a, b = u, v
+    for _ in range(6 if k else 0):
+        q = 1 + k * (a * a + b * b); a, b = u / q, v / q
+    return a, b
+
+
+def rays(uv, L):
+    """px -> where the camera looks there, its own axes (right, down, ahead), length 1. L: (.., 5) length x, y, middle x, y, bend"""
+    a, b = straight((uv[..., 0] - L[..., 2]) / L[..., 0], (uv[..., 1] - L[..., 3]) / L[..., 1], KNOBS["bend"] if L.shape[-1] > 4 else 0.); d = np.stack([a, b, np.ones_like(a)], -1); return d / np.linalg.norm(d, axis=-1, keepdims=True)
+
+
+def project(c, L):
+    """Places in the camera's axes -> px, by the bent lens"""
+    z = np.where(c[..., 2] > .05, c[..., 2], .05); x, y = c[..., 0] / z, c[..., 1] / z; q = 1 + L[..., 4] * (x * x + y * y); return np.stack([L[..., 2] + L[..., 0] * x * q, L[..., 3] + L[..., 1] * y * q], -1)
+
+
+def turn(v):
+    """(n, 3) radians -> (n, 3, 3)"""
+    a = np.linalg.norm(v, axis=-1)[:, None, None]; u = v / np.maximum(a[:, 0], 1e-12); O = np.zeros(len(u)); X = np.stack([O, -u[:, 2], u[:, 1], u[:, 2], O, -u[:, 0], -u[:, 1], u[:, 0], O], 1).reshape(-1, 3, 3); return np.eye(3) + np.sin(a) * X + (1 - np.cos(a)) * X @ X
+
+
+# ---------------------------------------------------------------- a. marks, and which are the same
+
+def marks_of(path):
+    """One photo -> its marks (px of the 640 px picture), what each looks like (a byte a figure)"""
+    import cv2
+    cv2.setNumThreads(1); g = cv2.imread(path, cv2.IMREAD_GRAYSCALE) if isinstance(path, str) else path
+    if g is None:
+        return None
+    T = KNOBS["tall"]; g = cv2.resize(g, (int(round(g.shape[1] * T / g.shape[0])), T), interpolation=cv2.INTER_AREA) if g.shape[0] != T else g; g_ = cv2.createCLAHE(2.0, (6, 8)).apply(g)
+    k, d = cv2.SIFT_create(nfeatures=KNOBS["marks"], contrastThreshold=.015, edgeThreshold=12).detectAndCompute(g_, None)
+    if d is None or len(k) < 8:
+        return np.zeros((0, 2)), np.zeros((0, 128), np.uint8), g.shape[1]
+    uv = np.array([p.pt for p in k], float) + .5; _, u = np.unique(np.round(uv, 1), axis=0, return_index=True); return uv[u], np.clip(np.round(d[u]), 0, 255).astype(np.uint8), g.shape[1]
+
+
+def partners(S):
+    """Which photos are set beside which: for each the 6 best within 20 s, best being how much of the picture (at 15 ft) the two share, times how far apart they stand, up to 4 ft -> [(i, j)], i before j"""
+    K = KNOBS; out = set(); gx, gy = np.meshgrid(np.linspace(.1, .9, 5), np.linspace(.1, .9, 7)); n = len(S["t"])
+    for i in range(n):
+        j = np.flatnonzero((np.abs(S["t"] - S["t"][i]) <= K["within"]) & (S["part"] == S["part"][i]) & S["seen"]) if S["seen"][i] else []
+        if len(j):
+            b = np.linalg.norm(S["C"][j] - S["C"][i], axis=1); c = S["R"][j, 2] @ S["R"][i, 2]; k = (b >= K["base"][0]) & (b <= K["base"][1]) & (c > math.cos(math.radians(K["facing"]))); j, b = j[k], b[k]
+        if not len(j):
+            continue
+        W = S["wide"][i]; X = S["C"][i] + 15 * rays(np.stack([gx.ravel() * W, gy.ravel() * K["tall"]], 1), np.broadcast_to(S["L"][i], (35, 5))) @ S["R"][i]; c = np.einsum("nij,nkj->nki", S["R"][j], X[None] - S["C"][j][:, None]); p = project(c, S["L"][j][:, None])
+        share = ((c[..., 2] > 1) & (p[..., 0] > 0) & (p[..., 0] < W) & (p[..., 1] > 0) & (p[..., 1] < K["tall"])).mean(1); v = share * np.minimum(1, b / 4); o = np.lexsort((j, -v))[:K["each"]]; out |= {(min(i, int(j[q])), max(i, int(j[q]))) for q in o if share[q] > .2}
+    return sorted(out)
+
+
+def root(d):
+    d = d.astype(np.float32); return np.sqrt(d / np.maximum(d.sum(1, keepdims=True), 1e-6))
+
+
+def same(ij):
+    """Two photos' marks that are one mark -> rows of each"""
+    import cv2
+    import photo_ties as PT
+    cv2.setNumThreads(1); S = _G["S"]; i, j = ij; none = (np.zeros(0, np.int32),) * 2; A, B = S["uv"][i], S["uv"][j]
+    if len(A) < 8 or len(B) < 8:
+        return none
+    a, b = PT.alike(root(S["what"][i]), root(S["what"][j]), KNOBS["ratio"])
+    if len(a) < 8:
+        return none
+    # by the phone's own word of where the two stood, loosely; then by the line the two pictures fit themselves
+    d = rays(A[a], np.broadcast_to(S["L"][i], (len(a), 5))) @ S["R"][i]; p, q = (project((S["C"][i] + d * far - S["C"][j]) @ S["R"][j].T, np.broadcast_to(S["L"][j], (len(a), 5))) for far in (2., 200.)); e = q - p; n = np.linalg.norm(e, axis=1) + 1e-9; w = B[b] - p
+    g = (np.abs(e[:, 0] * w[:, 1] - e[:, 1] * w[:, 0]) / n < KNOBS["sight"]) & ((w * e).sum(1) / n > -20) & ((w * e).sum(1) / n < n + 20); a, b = a[g], b[g]
+    if len(a) < 8:
+        return none
+    try:
+        _, m = cv2.findFundamentalMat(A[a], B[b], cv2.USAC_MAGSAC, KNOBS["pair"], .999, 2000)
+    except cv2.error:
+        m = None
+    return none if m is None else (a[m.ravel() > 0].astype(np.int32), b[m.ravel() > 0].astype(np.int32))
+
+
+# ---------------------------------------------------------------- b. cameras mended, c. marks told
+
+def chains(k, rows):
+    """The same mark through the photos k of one window -> which photo (row of k), which chain, which mark; one that lands twice in a photo is no mark"""
+    S = _G["S"]; at = {p: n for n, p in enumerate(k)}; off = np.cumsum([0] + [len(S["uv"][p]) for p in k]); from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    e = [(a + off[at[i]], b + off[at[j]]) for (i, j), (a, b) in rows if i in at and j in at and len(a)]
+    if not e:
+        return (np.zeros(0, int),) * 3
+    a, b = (np.concatenate(v) for v in zip(*e)); _, c = connected_components(coo_matrix((np.ones(len(a), bool), (a, b)), (off[-1],) * 2), directed=False); m = np.unique(np.r_[a, b]); c = c[m]; ph = np.searchsorted(off, m, "right") - 1
+    _, c, n = np.unique(c, return_inverse=True, return_counts=True); key = c * len(k) + ph; u, first, many = np.unique(key, return_index=True, return_counts=True); bad = np.zeros(len(n), bool); bad[c[first[many > 1]]] = True; g = ~bad[c]
+    _, c2 = np.unique(c[g], return_inverse=True); o = np.lexsort((ph[g], c2)); return ph[g][o], c2[o], (m[g] - off[ph[g]])[o]
+
+
+def mend(C0, R0, L, t, ci, pi, uv, move=True, turns=12):
+    """Cameras (ft, rows right, down, ahead) and marks fitted together to what the photos show, the cameras held to the phone's path by what it was measured to be off. move False: the cameras as they are -> C, R, X, worst px of each mark, its doubt (its cov, cameras as they came out)"""
+    N, M, sig = len(t), int(pi.max()) + 1, .7; C, R, da = C0.copy(), R0.copy(), np.zeros((N, 3)); sp, sa, op, oa, tau = KNOBS["wander"]; E = np.exp(-np.abs(t[:, None] - t[None]) / tau); Wp, Wa = (np.linalg.inv(s * s * E + o * o * np.eye(N)) for s, o in ((sp, op), (math.radians(sa), math.radians(oa)))); lens = L[ci]; own = rays(uv, lens)
+    d = np.einsum("ni,nij->nj", own, R[ci]); A = np.eye(3) - d[:, :, None] * d[:, None]; H3, b3 = np.zeros((M, 3, 3)), np.zeros((M, 3)); np.add.at(H3, pi, A); np.add.at(b3, pi, np.einsum("nij,nj->ni", A, C[ci])); X = np.linalg.solve(H3 + 1e-9 * np.eye(3), b3[..., None])[..., 0]; W6 = np.zeros((6 * N, 6 * N)); k = 6 * np.arange(N)
+    for a in range(3):
+        W6[np.ix_(k + a, k + a)], W6[np.ix_(k + a + 3, k + a + 3)] = Wa, Wp
+    Hp = None
+    for n_ in range(turns):
+        v = X[pi] - C[ci]; c = np.einsum("nij,nj->ni", R[ci], v); z = np.maximum(c[:, 2], .3); x, y = c[:, 0] / z, c[:, 1] / z; k_ = lens[:, 4]; q = 1 + k_ * (x * x + y * y); e = np.stack([lens[:, 2] + lens[:, 0] * x * q, lens[:, 3] + lens[:, 1] * y * q], 1) - uv
+        J2 = np.stack([np.stack([q + 2 * k_ * x * x, 2 * k_ * x * y], 1) * lens[:, :1], np.stack([2 * k_ * x * y, q + 2 * k_ * y * y], 1) * lens[:, 1:2]], 1); J3 = np.zeros((len(uv), 2, 3)); J3[:, 0, 0] = J3[:, 1, 1] = 1 / z; J3[:, 0, 2], J3[:, 1, 2] = -x / z, -y / z; JX = J2 @ J3 @ R[ci]
+        w = (c[:, 2] > .5) / (1 + ((e * e).sum(1) / sig ** 2) / 9) ** 2 / sig ** 2; wJ = JX * w[:, None, None]; Hp, gp = np.zeros((M, 3, 3)), np.zeros((M, 3)); np.add.at(Hp, pi, wJ.transpose(0, 2, 1) @ JX); np.add.at(gp, pi, np.einsum("nki,nk->ni", wJ, e)); Hp += 1.1e-3 * np.eye(3); iH = np.linalg.inv(Hp); dx = np.zeros((N, 6))
+        if move:
+            s = np.zeros((len(uv), 3, 3)); s[:, 0, 1], s[:, 0, 2], s[:, 1, 0], s[:, 1, 2], s[:, 2, 0], s[:, 2, 1] = -v[:, 2], v[:, 1], v[:, 2], -v[:, 0], -v[:, 1], v[:, 0]; J = np.concatenate([JX @ s, -JX], 2); wj = J * w[:, None, None]; H, g = np.zeros((N, 6, 6)), np.zeros((N, 6)); np.add.at(H, ci, wj.transpose(0, 2, 1) @ J); np.add.at(g, ci, np.einsum("nki,nk->ni", wj, e))
+            B = np.zeros((N, M, 6, 3)); B[ci, pi] = wj.transpose(0, 2, 1) @ JX; BH = (B @ iH[None]).transpose(0, 2, 1, 3).reshape(6 * N, 3 * M); B_ = B.transpose(0, 2, 1, 3).reshape(6 * N, 3 * M); P = -BH @ B_.T
+            for i in range(N):
+                P[6 * i:6 * i + 6, 6 * i:6 * i + 6] += H[i]
+            dx = -np.linalg.solve(P + W6 + 1e-9 * np.eye(6 * N), g.ravel() + W6 @ np.concatenate([da, C - C0], 1).ravel() - BH @ gp.ravel()); dX = -np.einsum("mij,mj->mi", iH, gp + (B_.T @ dx).reshape(M, 3)); dx = dx.reshape(N, 6); da += dx[:, :3]; C = C + dx[:, 3:]; R = R0 @ turn(da).transpose(0, 2, 1)
+        else:
+            dX = -np.einsum("mij,mj->mi", iH, gp)
+        X = X + dX * np.minimum(1, 3 / np.maximum(np.linalg.norm(dX, axis=1), 1e-9))[:, None]
+        if n_ > 3 and np.abs(dx).max() < 1e-5 and np.percentile(np.abs(dX), 99) < 1e-3:
+            break
+    c = np.einsum("nij,nj->ni", R[ci], X[pi] - C[ci]); e = np.linalg.norm(project(c, lens) - uv, axis=1) + 99 * (c[:, 2] < .5); worst = np.zeros(M); np.maximum.at(worst, pi, e); return C, R, X, worst, np.linalg.inv(Hp)
+
+
+def told(C, X, worst, cov, ci, pi, first):
+    """Which marks are told: three photos or more, within 2 px in all, surely enough along the line from the first that has it, within 30 ft"""
+    K = KNOBS; v = X - C[ci[first]]; d = np.linalg.norm(v, axis=1); u = v / np.maximum(d, 1e-9)[:, None]; sd = np.sqrt(np.maximum(np.einsum("ni,nij,nj->n", u, cov, u), 0)); return (np.bincount(pi) >= K["views"]) & (worst <= K["fit"]) & (sd <= np.minimum(K["doubt"][1], K["doubt"][0] * d)) & (d < K["reach"])
+
+
+def window(a):
+    """One window of a walk -> [(photo, its told marks' px, how far each is by the mended camera, which mark, its half, how far by untouched cameras (nan: not told by them), the camera's place and turning)] for the photos that take their answer here; how many marks were told, and with each photo given the camera of the photo two on"""
+    k, mine, rows, salt = a; S = _G["S"]; ci, pi, mk = chains(k, rows); own = [i for i, p in enumerate(k) if p in mine]
+    if len(pi) < 24:
+        return [], (0,) * 5
+    C, R, L, t = S["C"][k], S["R"][k], S["L"][k], S["t"][k]; uv = np.array([S["uv"][k[c]][m] for c, m in zip(ci, mk)]); first = np.flatnonzero(np.r_[True, np.diff(pi) > 0]); G = mend(C, R, L, t, ci, pi, uv); T = told(G[0], *G[2:], ci, pi, first)
+    U = mend(C, R, L, t, ci, pi, uv, move=False); TU = told(U[0], *U[2:], ci, pi, first); two = S["two"][k]; Z = mend(S["C"][two], S["R"][two], L, t, ci, pi, uv); TZ = told(Z[0], *Z[2:], ci, pi, first); half = np.random.default_rng(salt).random(len(first)) < .5; out = []
+    # a mark told with the wrong cameras: where does it stand? On a steady walk the cameras two photos on stand to each other nearly as the right ones do, the photos turn them the rest of the way, and the mark comes out where the right cameras have it: no chance in that. Elsewhere is chance
+    f1 = ci[first]; dz, dg = (np.linalg.norm(Q[2] - Q[0][f1], axis=1) for Q in (Z, G)); TW = TZ & (np.abs(dz / np.maximum(dg, .01) - 1) > KNOBS["astray"])
+    seen = np.zeros(len(first), bool); seen[pi[np.isin(ci, own)]] = True      # (each mark is counted in the window its photos belong to)
+    for i in own:
+        q = np.flatnonzero((ci == i) & (T[pi] | TU[pi])); m = pi[q]; out.append((k[i], uv[q], np.where(T[m], np.linalg.norm(G[2][m] - G[0][i], axis=1), np.nan), salt * 100000 + m, half[m], np.where(TU[m], np.linalg.norm(U[2][m] - C[i], axis=1), np.nan), G[0][i], G[1][i]))
+    return out, (int((T & seen).sum()), int((TZ & seen).sum()), int((TU & seen).sum()), int(((np.bincount(pi) >= KNOBS["views"]) & seen).sum()), int((TW & seen).sum()))
+
+
+def windows(S):
+    """-> [(photos of the window, those that take their answer from it)]"""
+    K = KNOBS; out = []
+    for s in np.unique(S["part"][S["seen"]]):
+        k = np.flatnonzero((S["part"] == s) & S["seen"]); t = S["t"][k]; mid = np.arange(t[0] + min(K["window"], np.ptp(t)) / 2, max(t[-1] - K["window"] / 2, t[0] + min(K["window"], np.ptp(t)) / 2) + K["step"], K["step"]); w = np.abs(t[:, None] - mid[None]).argmin(1)
+        out += [(k[np.abs(t - m) <= K["window"] / 2 + 1e-6], k[w == i]) for i, m in enumerate(mid) if (w == i).any()]
+    return [(k, set(m.tolist())) for k, m in out if len(k) >= K["views"]]
+
+
+def place_marks(S, X, clock, say=say):
+    """S: the walk's photos (files or pictures) with their cameras -> each photo's told marks, and the counts. X: the pool, made after _G"""
+    # (a px or two of width is rounding, in the phone or here; over 2% is a picture turned or cut)
+    n = len(S["t"]); got = X.map(marks_of, S["files"], chunksize=8); S["uv"], S["what"] = [g[0] * [w / g[2], 1.] if g else np.zeros((0, 2)) for g, w in zip(got, S["wide"])], [g[1] if g else None for g in got]; S["seen"] = np.array([g is not None and abs(g[2] / w - 1) <= .02 and len(g[0]) >= 8 for g, w in zip(got, S["wide"])]); S["two"] = S["two"] if "two" in S else np.r_[np.arange(2, n), np.arange(max(0, n - 4), n - 2)] if n > 4 else np.arange(n); return partners(S)
+
+
+def crossed(S, jobs, clock, say=say):
+    """a, b and c of a whole walk -> (by photo: its told marks), counts"""
+    X = mp.get_context("fork").Pool(jobs); P = place_marks(S, X, clock, say); X.close(); X.join(); _G["S"] = S
+    say(f"{clock()} MARKS: {cuts([len(u) for u in S['uv']], d=0)} a photo (20 / 50 / 80%); {len(P):,} pairs of photos set beside each other; {int((~S['seen']).sum())} photos not to be read, or of another shape than their key says.")
+    with mp.get_context("fork").Pool(jobs) as X:
+        M = X.map(same, P, chunksize=16); W = windows(S); rows = list(zip(P, M)); J = []
+        for i, (k, mine) in enumerate(W):
+            s = set(k.tolist()); J.append((k, mine, [r for r in rows if r[0][0] in s and r[0][1] in s], i + 1))
+        out = X.map(window, J, chunksize=1)
+    by, N = {}, np.sum([o[1] for o in out], 0) if out else np.zeros(5, int)
+    for o, _ in out:
+        for p, uv, far, who, half, raw, C, R in o:
+            by[p] = dict(uv=uv, far=far, who=who, half=half, asis=raw, C=C, R=R)
+    b = np.linalg.norm(S["C"][S["two"]] - S["C"], axis=1); return by, dict(pairs=len(P), linked=int(sum(len(m[0]) for m in M)), windows=len(W), told=int(N[0]), null=int(N[1]), untouched=int(N[2]), three=int(N[3]), null_astray=int(N[4]), two_on=pct(b, 50), by=[(int(w[0][0]), *o[1]) for w, o in zip(W, out)])
+
+
+cuts = lambda v, q=(20, 50, 80), d=1: " / ".join(f"{x:.{d}f}" for x in np.percentile(np.asarray(v, float), q)) if len(v) else "-"  # noqa: E731
+
+
+# ---------------------------------------------------------------- d. the hold
+
+def _stretch(px, py, lz, lr, lD, PX, PY, like, need):
+    """Marks (their place over the picture 0 to 1, log of the filled distance under each, log of mark over filled) and a grid of log filled distance (nan none) -> the stretch (log) of each cell, nan where its part is not held.
+    A part's word for a cell: the middle of the marks in it and beside it whose own filled distance is within `like` of the cell's (asked in steps of 2% of distance), three or more. The cell takes its part's word, run over into the next parts' where they have one."""
+    h, w = lD.shape; out = np.full((h, w), np.nan); n = len(px); B = 260; val = np.full((PX * PY, B), np.nan); done = np.zeros((PX * PY, B), np.bool_); buf = np.empty(n); ix = np.minimum(PX - 1, (px * PX).astype(np.int64)); iy = np.minimum(PY - 1, (py * PY).astype(np.int64)); o = np.argsort(iy * PX + ix); key = (iy * PX + ix)[o]; lz = lz[o]; lr = lr[o]; at = np.searchsorted(key, np.arange(PX * PY + 1)); lo, hi = math.log(1 - like), math.log(1 + like)
+
+    def word(p, b):
+        if not done[p, b]:
+            done[p, b] = True; c = (b + .5) * .02 - .6; k = 0; x, y = p % PX, p // PX
+            for yy in range(max(0, y - 1), min(PY, y + 2)):
+                for xx in range(max(0, x - 1), min(PX, x + 2)):
+                    for i in range(at[yy * PX + xx], at[yy * PX + xx + 1]):
+                        if lo <= c - lz[i] <= hi:
+                            buf[k] = lr[i]; k += 1
+            if k >= need:
+                val[p, b] = np.median(buf[:k])
+        return val[p, b]
+    for j in range(h):
+        gy = (j + .5) / h * PY; py0 = int(gy); y0 = int(math.floor(gy - .5)); fy = gy - .5 - y0
+        for i in range(w):
+            d = lD[j, i]
+            if d != d:
+                continue
+            b = int((d + .6) / .02)
+            if b < 0 or b >= B:
+                continue
+            gx = (i + .5) / w * PX; v = word(py0 * PX + int(gx), b)
+            if v != v:
+                continue
+            x0 = int(math.floor(gx - .5)); fx = gx - .5 - x0; s = 0.; q = 0.
+            for yy, wy in ((y0, 1 - fy), (y0 + 1, fy)):
+                for xx, wx in ((x0, 1 - fx), (x0 + 1, fx)):
+                    if 0 <= yy < PY and 0 <= xx < PX:
+                        v = word(yy * PX + xx, b)
+                        if v == v:
+                            s += wy * wx * v; q += wy * wx
+            out[j, i] = s / q if q > 1e-9 else np.nan
+    return out
+
+
+def kernels():
+    if "stretch" not in _G:
+        import numba
+        _G["stretch"] = numba.njit(cache=False)(_stretch); _G["stretch"](np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3), np.zeros((2, 2)), 7, 12, .25, 3)
+    return _G["stretch"]
+
+
+def speaks(p, uv, far, K=KNOBS):
+    """Marks at px of a photo -> which may speak (one surface round it, within 35% of it), which stand on one surface at all, the log of the filled distance under each, its cell"""
+    i, j = np.clip((uv[:, 0] / p["wide"] * NX).astype(int), 0, NX - 1), np.clip((uv[:, 1] / K["tall"] * NY).astype(int), 0, NY - 1); S = np.pad(p["sm"], 1); d = p["sm"][j, i]; near = np.stack([S[j + 1 + a, i + 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)]); one = (d > 0) & (np.abs(near - d) <= K["flat"] * d).all(0)
+    with np.errstate(all="ignore"):
+        lz, lr = np.log(d), np.log(far / d)
+    return one & (np.abs(np.exp(lr) - 1) <= K["off"]), one, lz, lr, i, j
+
+
+def hold(p, uv, lz, lr, K=KNOBS):
+    """-> the stretch of every cell that has filled depth, nan where not held"""
+    if len(lr) < K["need"]:
+        return np.full((NY, NX), np.nan)
+    with np.errstate(all="ignore"):
+        lD = np.log(p["sm"])
+    lD[~np.isfinite(lD)] = np.nan; return kernels()(uv[:, 0] / p["wide"], uv[:, 1] / K["tall"], lz, lr, lD, *K["parts"], K["like"], K["need"])
+
+
+def wholly(f, lr, least):
+    """A stretch for every cell: where the place has no word of its own the middle over the whole photo, where that has enough"""
+    return np.where(np.isfinite(f), f, np.median(lr) if len(lr) >= least else np.nan)
+
+
+# ---------------------------------------------------------------- e. the cells that look at a wall
+
+def grid_rays(p):
+    """Each cell's sight line as the MAP has it (the phone's own straight lens), on the map's axes, and what of it runs along each"""
+    x, y = np.meshgrid((np.arange(NX) + .5) / NX * p["wh"][0], (np.arange(NY) + .5) / NY * p["wh"][1]); return rays(np.stack([x, y], -1), np.asarray(p["lens"], float)[:4])
+
+
+def meet(C, d, walls):
+    """Sight lines (n, 3) from C against the walls, whichever side they are seen from -> the first wall met (-1 none), which foot along it, which side, how far off its line the eye stands, and how much of a foot along the sight goes toward it"""
+    n = len(d); best = np.full(n, np.inf); who, x, side, a, b = np.full(n, -1), np.zeros(n), np.zeros(n, int), np.zeros(n), np.zeros(n)
+    for w, W in enumerate(walls):
+        off = float((C[:2] - W["q0"]) @ W["n"]); s = 1 if off > 0 else -1; toward = -s * (d[:, :2] @ W["n"])
+        with np.errstate(all="ignore"):
+            r = abs(off) / toward
+        k = np.flatnonzero((toward > .09) & (r < best) & (r > .5)); q = C[None] + r[k, None] * d[k]; u = (q[:, :2] - W["q0"]) @ W["a"]; k2 = (u >= 0) & (u <= W["L"]); k, q, u = k[k2], q[k2], u[k2]; f = np.clip(np.searchsorted(W["x"], u), 0, len(W["x"]) - 1); f = np.where((f > 0) & (np.abs(W["x"][np.maximum(f - 1, 0)] - u) < np.abs(W["x"][f] - u)), f - 1, f)
+        ok = (np.abs(W["x"][f] - u) <= .75) & (q[:, 2] > W["low"][f] - .5) & (q[:, 2] < W["top"][f] + .5); k, u = k[ok], u[ok]; best[k], who[k], x[k], side[k], a[k], b[k] = r[k], w, u, s, abs(off), toward[k]
+    return who, x, side, a, b
+
+
+LIES = {"as they are": (1, 1, 0, 0), "turned left for right": (-1, 1, 0, 0), "upside down": (1, -1, 0, 0), "three cells left": (1, 1, -3, 0), "three right": (1, 1, 3, 0), "three up": (1, 1, 0, -3), "three down": (1, 1, 0, 3)}
+
+
+def away(G, i, j, far, sx, sy, dx, dy):
+    """How far marks stand behind a grid laid on the picture one of LIES (log; nan: no depth there)"""
+    i, j = (i if sx > 0 else NX - 1 - i) + dx, (j if sy > 0 else NY - 1 - j) + dy; ok = (i >= 0) & (i < NX) & (j >= 0) & (j < NY); g = np.where(ok, G[np.clip(j, 0, NY - 1), np.clip(i, 0, NX - 1)], 0.)
+    with np.errstate(all="ignore"):
+        return np.where((g > 0) & (far < 2 * KNOBS["near"]), np.log(far / g), np.nan)
+
+
+def photo(i):
+    """Everything asked of one photo -> its rows"""
+    P, walls, one, K = _G["P"], _G["walls"], _G["one"], KNOBS; p = P[i]; m = p["marks"]; D = p["sm"]; out = {}; f = {}; near = D < K["reach"]; filled = p["hole"] & near & (D > 0); k = np.isfinite(m["far"]); ok, flat, lz, lr, ci, cj = speaks(p, m["uv"], m["far"]); ok &= k
+    f["held"] = hold(p, m["uv"][ok], lz[ok], lr[ok]); u, _, uz, ur, *_ = speaks(p, m["uv"], m["asis"]); u &= np.isfinite(m["asis"]); f["untouched"] = hold(p, m["uv"][u], uz[u], ur[u]); f["each"] = np.full((NY, NX), np.median(lr[ok]) if ok.sum() >= K["need"] else np.nan); f["one"] = np.full((NY, NX), one)
+    o = p["other"]; f["other"] = np.full((NY, NX), np.nan)
+    if o is not None:
+        q = P[o]; n = q["marks"]; v, _, vz, vr, *_ = speaks(q, n["uv"], n["far"]); v &= np.isfinite(n["far"]); f["other"] = wholly(hold(q, n["uv"][v], vz[v], vr[v]), vr[v], K["need"])
+    # N4: the photo's own raw cells under 10 ft in the marks' place, by the same guards
+    y, x = np.nonzero((p["raw"] > 0) & (p["raw"] < K["near"]) & (D > 0)); ruv = np.stack([(x + .5) / NX * p["wide"], (y + .5) / NY * K["tall"]], 1); v, _, vz, vr, *_ = speaks(p, ruv, p["raw"][y, x]); f["near"] = wholly(hold(p, ruv[v], vz[v], vr[v]), vr[v], K["cells"])
+    # V1: raw cells under 10 ft that lie under told marks (and under 20, told beside)
+    r = p["raw"][cj, ci]; v = k & flat & (r > 0) & (r < 2 * K["near"]); out["v1"] = np.stack([m["far"][v] - r[v], r[v]], 1)
+    # do the grids lie on the picture the right way round? V1's signed middle cannot say: a grid turned left for right errs to both sides alike
+    out["lie"] = np.stack([[away(G, ci[k], cj[k], m["far"][k], *w) for w in LIES.values()] for G in (D, p["raw"])]).transpose(2, 0, 1)
+    # K3: hold by half the marks, ask the other half, both ways; by what the cell is named
+    ask = ok & filled[cj, ci]; H = [hold(p, m["uv"][ok & (m["half"] == h)], lz[ok & (m["half"] == h)], lr[ok & (m["half"] == h)]) for h in (True, False)]; fh = np.where(m["half"], H[1][cj, ci], H[0][cj, ci]); out["k3"] = np.stack([D[cj, ci][ask], m["far"][ask], fh[ask], p["lab"][cj, ci][ask], m["who"][ask], f["each"][0, 0] + 0 * fh[ask]], 1)
+    out["class"] = np.array([[((p["lab"] == c) & filled).sum(), ((p["lab"] == c) & filled & np.isfinite(f["held"])).sum()] for c in CLASSES]); built = p["lab"] == 1; far = k & (D[cj, ci] > 0) & built[cj, ci]; out["behind"] = np.array([int((far & (lr > math.log(1 + K["off"]))).sum()), int(far.sum())])
+    out["lr"] = lr[ok & filled[cj, ci] & built[cj, ci]]
+    if not p["laid"]:
+        return out
+    R, s, C = p["Rm"], p["size"], p["Cm"]; d = p["rays"] = grid_rays(p) @ R.T; Cn, Rn = C + R @ (p["R"] @ (m["C"] - p["C"])) * s, R @ (p["R"] @ m["R"].T)      # (the mended camera, carried to the map by this photo's own placing)
+    for name, g, Z in (("cells", filled & built, D), ("raw", (p["raw"] > 0) & (p["raw"] < K["reach"]) & built, p["raw"])):
+        y, x = np.nonzero(g); dd = d[y, x]; w, u, side, a, b = meet(C, dd, walls); z = Z[y, x]; q = (w >= 0) & (np.abs(a - b * s * z) <= K["aside"]); y, x, dd = y[q], x[q], dd[q]; W = w[q]; V = [f[v][y, x] if name == "cells" else np.full(q.sum(), np.nan) for v in VARIANTS]
+        an, bn = np.zeros(len(W)), np.zeros(len(W))
+        if name == "cells" and len(W):
+            dn = (p["rays"][y, x] @ R) @ Rn.T; N = np.array([v["n"] for v in walls])[W]; Q = np.array([v["q0"] for v in walls])[W]; an, bn = ((Cn[:2] - Q) * N).sum(1) * side[q], -(dn[:, :2] * N).sum(1) * side[q]
+        out[name] = (np.stack([np.full(len(W), i), W, u[q], side[q], a[q], b[q] * s, z[q], an, bn * s, *V], 1).astype(np.float32), np.stack([x, y], 1).astype(np.int16))
+    v = far & flat & filled[cj, ci]; w, u, side, a, b = meet(C, d[cj[v], ci[v]], walls); q = (w >= 0) & (np.abs(a - b * s * D[cj, ci][v]) <= K["aside"]); out["own"] = np.stack([np.full(q.sum(), i), w[q], u[q], side[q], a[q], b[q] * s, D[cj, ci][v][q], m["far"][v][q], m["who"][v][q]], 1); return out
+
+
+# ---------------------------------------------------------------- what the numbers say
+
+COLS = ("photo", "wall", "x", "side", "a", "b", "z", "an", "bn", *VARIANTS)
+
+
+def looks(T, wall, x, side, t, off, least, K=KNOBS):
+    """Rows of cells with a list of offsets (ft) -> pairs of looks at one piece of wall 10 s apart or more: for each offset list how far apart the two looks' middles stand (in), and each pair's wall"""
+    n = np.maximum(1, np.round(T["L"][wall] / K["tile"])); tile = np.minimum(n - 1, np.floor(x / T["L"][wall] * n)).astype(int); spell = np.floor(t / K["look"]).astype(int); key = ((np.asarray(wall, np.int64) * 2 + (side > 0)) * 64 + tile) * 1000000 + spell; u, i, c = np.unique(key, return_inverse=True, return_counts=True); tm = np.bincount(i, t) / c; M = []
+    for o in off:
+        s = np.lexsort((o, i)); e = np.cumsum(c) - c; M.append(12 * .5 * (o[s][e + (c - 1) // 2] + o[s][e + c // 2]))
+    D, who = [], []; good = c >= least; g = np.flatnonzero(good); grp = u[g] // 1000000
+    for q in np.unique(grp):
+        a = g[grp == q]; r, s = np.triu_indices(len(a), 1); k = np.abs(tm[a[r]] - tm[a[s]]) >= K["apart"]; r, s = a[r[k]], a[s[k]]; D.append(np.stack([np.abs(m[r] - m[s]) for m in M])); who.append(u[r] // 128000000)
+    return (np.concatenate(D, 1), np.concatenate(who)) if D else (np.zeros((len(M), 0)), np.zeros(0, int))
+
+
+def word_of(x, bar, enough, yet=True):
+    return NONE if not enough or not np.isfinite(x) else KILLS if x > bar[1] else GO if x <= bar[0] and yet else BETWEEN
+
+
+ratio = lambda a, b: float(a / b) if b > 0 else math.nan  # noqa: E731
+
+
+def gathered(R, P, walls):
+    """The photos' rows in one"""
+    T = dict(L=np.array([w["L"] for w in walls]) if walls else np.zeros(0), t=np.array([p["t"] for p in P])); O = {}
+    for name in ("cells", "raw"):
+        g = [r[name] for r in R if name in r]; A = np.concatenate([x[0] for x in g]) if g else np.zeros((0, len(COLS)), np.float32); O[name] = {c: A[:, i] for i, c in enumerate(COLS)} | dict(at=np.concatenate([x[1] for x in g]) if g else np.zeros((0, 2), np.int16)); O[name]["wall"] = O[name]["wall"].astype(int); O[name]["photo"] = O[name]["photo"].astype(int)
+    O["own"] = np.concatenate([r["own"] for r in R if "own" in r] or [np.zeros((0, 9))]); O["k3"] = np.concatenate([r["k3"] for r in R] or [np.zeros((0, 6))]); O["v1"] = np.concatenate([r["v1"] for r in R] or [np.zeros((0, 2))]); O["lie"] = np.concatenate([r["lie"] for r in R] or [np.zeros((0, 2, len(LIES)))]); O["class"] = np.sum([r["class"] for r in R], 0); O["behind"] = np.sum([r["behind"] for r in R], 0); return T, O
+
+
+def gains(T, Q, k, least, K=KNOBS):
+    """K2's answer on the cells k by each variant that has a word there: {name: (before, after, pairs, walls, after by the hold on the same cells)}, mean in"""
+    out = {}; was = Q["a"] - Q["b"] * Q["z"]; at = lambda f: Q["a"] - Q["b"] * Q["z"] * np.exp(f)  # noqa: E731
+    for v in (*VARIANTS, "mended"):
+        f = Q["held"] if v == "mended" else Q[v]; j = k & np.isfinite(f); now = Q["an"] - Q["bn"] * Q["z"] * np.exp(f) if v == "mended" else at(f); D, w = looks(T, Q["wall"][j], Q["x"][j], Q["side"][j], T["t"][Q["photo"][j]], [was[j], now[j], at(Q["held"])[j]], least); m = D.mean(1) if D.shape[1] else np.full(3, math.nan); out[v] = dict(was=float(m[0]), now=float(m[1]), held=float(m[2]), pairs=int(D.shape[1]), walls=len(np.unique(w)), D=D, who=w)
+    return out
+
+
+def drawn(per, seed=0):
+    """per: [(before, after)] a wall, the 80 in 100 of walls drawn with replacement -> the share after / before of each of 100 draws"""
+    r = np.random.default_rng(seed); n = len(per); return np.array([ratio(pct(np.concatenate([per[i][1] for i in q]), 80), pct(np.concatenate([per[i][0] for i in q]), 80)) for q in r.integers(0, n, (BARS["draws"][0], n))]) if n else np.zeros(0)
+
+
+def share_of(x, true):
+    """How much of the true gain another way makes: both against the same cells as they were"""
+    return ratio(1 - x, 1 - true) if np.isfinite(x) and true < 1 else math.nan
+
+
+def lying(O):
+    """Marks nearer than 20 ft against the filled and the raw grid. Of those for which the grid laid on the picture a wrong way would say a distance over 10% another: how many, and what share stands nearer to the grid as it is -> [{way: (marks, share)}], and whether a grid sides with being turned over. (By the middles alone a wall seen head on fits either way)"""
+    out = []
+    for g in (0, 1):
+        L = O["lie"][:, g]; d = {}
+        for q, name in enumerate(LIES):
+            k = np.abs(L[:, 0] - L[:, q]) > .1; d[name] = (int(k.sum()), 100 * ratio((np.abs(L[k, 0]) < np.abs(L[k, q])).sum(), k.sum()))
+        d.pop("as they are"); out.append(d)
+    return out, any(d[w][0] >= 300 and d[w][1] < 45 for d in out for w in ("turned left for right", "upside down"))
+
+
+def by_itself(T, O, P, count, say=say):
+    """V1, V2, K1 to K3 and the nulls that need no twin. -> dict"""
+    B, K, Q = BARS, KNOBS, O["cells"]; A = {}; v, v2 = (O["v1"][q] for q in (O["v1"][:, 1] < K["near"], O["v1"][:, 1] >= K["near"])); A["V1"] = dict(off=12 * pct(np.abs(v[:, 0]), 50), lean=12 * pct(v[:, 0], 50), share=100 * pct(v[:, 0] / v[:, 1], 50) if len(v) else math.nan, n=len(v)); A["V2"] = sum(p["laid"] for p in P); A["lie"], wrong = lying(O); A["void"] = [s for s, bad in (("the middle difference is over 3 in", abs(A["V1"]["lean"]) > B["raw"][0]), ("too few raw cells under marks (that can be few marks as well as a broken tool: see K1)", len(v) < B["raw"][1]), ("too few photos with sound grids", A["V2"] < B["photos"]), ("the marks side with a depth grid turned over", wrong)) if bad]
+    say(f"IS THE TOOL IN ORDER. V1: raw depth under 10 ft beneath told marks, {len(v):,} spots: the marks stand {r1(A['V1']['lean'])} in farther in the middle (must: 3.0 or less either way, {B['raw'][1]} spots), {r1(A['V1']['share'])}% of the distance (a lens 2% off is under 3 in at 10 ft: the inches cannot see it, this share can; in no rule); each by itself is {r1(A['V1']['off'])} in off; over raw depth 10 to 20 ft off, {len(v2):,} spots, {r1(100 * pct(v2[:, 0] / v2[:, 1], 50) if len(v2) else math.nan)}%. V2: {A['V2']} photos laid, with sound grids (must: {B['photos']}).{' VOID: ' + '; '.join(A['void']) + '.' if A['void'] else ' IN ORDER.'}")
+    say("DO THE GRIDS LIE RIGHT ON THE PICTURES (V1's middle cannot see one turned over). Of the marks under 20 ft for which a grid laid wrong would say a distance over 10% another, the share that stands with the grid as it is (a tool in order: well over half; VOID: under 45% against either grid turned over, of 300 marks or more): " + "; ".join(f"{n} against it " + ", ".join(f"{w} {r1(x[1], 0)}% of {x[0]:,}" for w, x in d.items()) for n, d in zip(("FILLED", "RAW"), A["lie"])) + ".")
+    z = count["null_astray"]; A["N1_all"], A["N1"] = ratio(count["null"], count["told"]), ratio(z, count["told"]); h = lambda x: f"{100 * x:.1f}%" if np.isfinite(x) else "-"  # noqa: E731
+    say(f"THE MARKS: {count['three']:,} seen in three photos or more, {count['told']:,} of them told ({count['untouched']:,} with the cameras as the phone has them). N1, each photo given the camera of the photo two on ({r1(count['two_on'])} ft away in the middle): {z:,} told that stand over {100 * K['astray']:.0f}% of their distance from where the right cameras put them, {h(A['N1'])} (must: 10% or less); told in all {count['null']:,}, {h(A['N1_all'])} (on a steady walk the cameras two on are nearly right ones to each other, and the photos mend the rest: a mark that comes out at its right place is no chance).")
+    held = np.isfinite(Q["held"]); n = np.bincount(Q["wall"][held], minlength=len(T["L"])); m = np.bincount(Q["wall"], minlength=len(T["L"])); w = int((n >= K["wall_cells"]).sum()); x = ratio(held.sum(), len(held)); A["K1"] = dict(share=x, walls=w, cells=len(held), word=NONE if not len(held) else KILLS if x < B["K1"][1] or w < B["K1"][3] else GO if x >= B["K1"][0] and w >= B["K1"][2] else BETWEEN)
+    say(f"K1, REACH: {int(held.sum()):,} of {len(held):,} filled wall cells are held, {pc(held.sum(), len(held))}, on {w} walls with {K['wall_cells']} held cells or more (of {int((m > 0).sum())} looked at; {int((n >= np.maximum(1, B['K1'][0] * m)).sum() if len(m) else 0)} held over 35% of their own). Goes on: 35% on 8 walls; kills: under 20%, or under 6 walls. {A['K1']['word']}.")
+    G = A["gains"] = gains(T, Q, held, K["cells"]); g = G["held"]; x = ratio(g["now"], g["was"]); enough = g["pairs"] >= B["pairs"][0] and g["walls"] >= B["pairs"][1]; A["K2"] = dict(ratio=x, was=g["was"], now=g["now"], pairs=g["pairs"], walls=g["walls"], word=word_of(x, B["K2"], enough)); per = [(g["D"][0][g["who"] == w], g["D"][1][g["who"] == w]) for w in np.unique(g["who"])]; r = np.random.default_rng(1); z = [ratio(np.concatenate([per[i][1] for i in q]).mean(), np.concatenate([per[i][0] for i in q]).mean()) for q in r.integers(0, len(per), (100, len(per)))] if per else []
+    say(f"K2, THE WALK ALONE: {g['pairs']} pairs of looks 10 s apart or more at one 12 ft of wall, on {g['walls']} walls: {r1(g['was'])} in apart as it is, {r1(g['now'])} held: {r1(x, 2)} of it ({cuts(z, (5, 95), 2)} over 100 draws of the walls). Goes on: 0.65 or less; kills: over 0.85; wants 30 pairs on 6 walls. {A['K2']['word']}.")
+    f = gains(T, Q, held, K["cells"], dict(K, apart=40.))["held"]; D, w = g["D"], g["who"]; mine = [D[1][w == i].mean() / max(D[0][w == i].mean(), 1e-9) for i in np.unique(w)]; A["K2_far"] = {q: f[q] for q in ("was", "now", "pairs", "walls")}
+    say(f"K2 TAKEN APART, in no rule: looks 40 s apart or more, which share no photo and no mark: {f['pairs']} pairs on {f['walls']} walls, {r1(f['was'])} -> {r1(f['now'])} in, {r1(ratio(f['now'], f['was']), 2)} of it (looks nearer in time may hang on the same marks and agree though these are wrong; looks farther apart have the walk's own wander in them, which no hold mends). Wall by wall, each counted once: the middle wall {r1(pct(mine, 50), 2)} of it, better on {sum(x < 1 for x in mine)} of {len(mine)}.")
+    k = O["k3"]; b = (k[:, 3] == 1) & np.isfinite(k[:, 2]); e0, e1 = (12 * np.abs(k[:, 0] * np.exp(f) - k[:, 1]) for f in (0., k[:, 2])); x = ratio(pct(e1[b], 80), pct(e0[b], 80)); spots = len(np.unique(k[b, 4])); A["K3"] = dict(ratio=x, was=pct(e0[b], 80), now=pct(e1[b], 80), marks=spots, word=word_of(x, B["K3"], spots >= B["spots"]))
+    say(f"K3, MARKS LEFT OUT: {spots:,} marks asked at {int(b.sum()):,} spots, the hold made by the other half: off at 50 / 80%: {cuts(e0[b], (50, 80))} in as it is, {cuts(e1[b], (50, 80))} held: {r1(x, 2)} at 80. Goes on: 0.60 or less; kills: over 0.80; wants 1,000 marks. {A['K3']['word']}. (Marks of one photo share its camera's fault: this flatters.)")
+    o = O["own"]; c = [o[:, 4] - o[:, 5] * o[:, i] for i in (6, 7)] if len(o) else [np.zeros(0)] * 2; D, w = looks(T, o[:, 1].astype(int), o[:, 2], o[:, 3], T["t"][o[:, 0].astype(int)], c, K["own"]) if len(o) else (np.zeros((2, 0)), np.zeros(0)); m = D.mean(1) if D.shape[1] else (math.nan,) * 2; A["own"] = dict(ratio=ratio(m[1], m[0]), was=float(m[0]), now=float(m[1]), pairs=D.shape[1], walls=len(np.unique(w)))
+    say(f"THE MARKS AT THEIR OWN SPOTS: two looks' marks {r1(m[1])} in apart, the filled depth at the same spots {r1(m[0])}: {r1(A['own']['ratio'], 2)} ({D.shape[1]} pairs, {A['own']['walls']} walls). Over 0.85, with K2 or K3 killed, the photos cannot place a wall.")
+    A["N_K2"] = {v: share_of(ratio(G[v]["now"], G[v]["was"]), ratio(G[v]["held"], G[v]["was"])) for v in VARIANTS[1:]}; say("THE NULLS BY THE WALK ALONE (K2's pairs, each on the held cells it has a word for; was -> it | the hold): " + "; ".join(f"{SAID[v]} {r1(G[v]['was'])} -> {r1(G[v]['now'])} | {r1(G[v]['held'])}, {G[v]['pairs']} pairs" for v in VARIANTS[1:]) + f"; the cells set down from the mended cameras {r1(G['mended']['was'])} -> {r1(G['mended']['now'])}. Of the hold's gain they make " + ", ".join(f"{SAID[v].split()[0] if v != 'each' else 'one a photo'} {r1(100 * A['N_K2'][v], 0)}%" for v in ("other", "one", "near", "each")) + "."); return A
+
+
+def beside(T, O, count, feet, say=say):
+    """Told, in no rule"""
+    K, Q, R = KNOBS, O["cells"], O["raw"]; s = []; tell = lambda q, k, f=None: looks(T, q["wall"][k], q["x"][k], q["side"][k], T["t"][q["photo"][k]], [(q["a"] - q["b"] * q["z"])[k]] + ([] if f is None else [(q["a"] - q["b"] * q["z"] * np.exp(f))[k]]), K["cells"])[0]  # noqa: E731
+    for lo, hi in ((0, 10), (10, 20), (20, 30)):
+        g, e = (v["a"] / np.maximum(v["b"], 1e-6) for v in (Q, R)); k = (g >= lo) & (g < hi); h = k & np.isfinite(Q["held"]); D = tell(Q, h, Q["held"]); r = (e >= lo) & (e < hi); E, F = tell(R, r), tell(Q, k); m = lambda v: r1(v.mean()) if v.size else "-"; s.append(f"{lo} to {hi} ft: {pc(h.sum(), k.sum())} of {int(k.sum()):,} held, looks {m(D[0])} -> {m(D[1])} in apart; all its raw cells' looks {m(E[0])}, all its filled {m(F[0])}")  # noqa: E731
+    say("TOLD, IN NO RULE. By how far the wall's line is along the sight: " + "; ".join(s) + "."); k = O["k3"]; s = []
+    for i, (c, name) in enumerate(CLASSES.items()):
+        b = (k[:, 3] == c) & np.isfinite(k[:, 2]); e = [12 * pct(np.abs(k[b, 0] * np.exp(f) - k[b, 1]), 80) for f in (0., k[b, 2])]; n = O["class"][i]; s.append(f"{name} {pc(n[1], n[0])} of {int(n[0]):,}, {r1(e[0])} -> {r1(e[1])}")
+    say("By what the cell is named, filled cells held and the marks left out at 80, in: " + "; ".join(s) + f". A fence's repeats can be matched one over all along and still agree: its figures count for nothing. Told marks over 35% behind the filled depth in a building's cells (a window's mirror, or a wall set too near): {pc(*O['behind'])} of {int(O['behind'][1]):,}. Feet of wall with three told marks within 2 ft of its line: {feet}.")
+
+
+def feet_of(T, O):
+    o = O["own"]; k = np.abs(o[:, 4] - o[:, 5] * o[:, 7]) < 2 if len(o) else np.zeros(0, bool); q = np.unique(np.c_[o[k, 1], o[k, 3], np.floor(o[k, 2]), o[k, 8]], axis=0); return int((np.unique(q[:, :3], axis=0, return_counts=True)[1] >= 3).sum()) if len(q) else 0
+
+
+def by_the_twin(P, O, twin, A, say=say):
+    """K4, read last: the same cells off the clean wall their sight line meets"""
+    from tune_clean import Clean
+    B, K, Q = BARS, KNOBS, O["cells"]; J = json.load(open(twin[1])); M = np.array(J["M"], float).reshape(4, 4); I = np.linalg.inv(M); size = float(np.cbrt(np.linalg.det(M[:3, :3]))); assert J.get("ok") is not False and .5 < size < 2, "the twin's placing says of itself that it is not to be trusted"; T = Clean(twin[0])
+    dirs, eye = np.zeros((len(Q["photo"]), 3)), np.zeros((len(Q["photo"]), 3))
+    for i in np.unique(Q["photo"]):
+        k = Q["photo"] == i; d = grid_rays(P[i]) @ P[i]["Rm"].T; dirs[k] = d[Q["at"][k, 1], Q["at"][k, 0]] * P[i]["size"]; eye[k] = P[i]["Cm"]
+    d, o = dirs / FT @ I[:3, :3].T, eye / FT @ I[:3, :3].T + I[:3, 3]; H = T.wall_hits(o, d); ok = H["ok"]
+    off = lambda z: 12 * FT * size * T.wall_error(H["face"][ok], H["cell"][ok], o[ok] + d[ok] * z[ok][:, None])  # noqa: E731
+    z = Q["z"].astype(float); E = {"was": off(z)} | {v: np.abs(off(z * np.exp(np.nan_to_num(Q[v].astype(float))))) for v in VARIANTS}; lean = E["was"]; E["was"] = np.abs(lean); f = H["face"][ok]; h = np.isfinite(Q["held"][ok]) & ((E["was"] <= 12 * K["twin"]) | (E["held"] <= 12 * K["twin"])); w = np.unique(f[h]); per = [(E["was"][h & (f == i)], E["held"][h & (f == i)]) for i in w]; r = ratio(pct(E["held"][h], 80), pct(E["was"][h], 80)); near = pct(E["held"][h], 50) <= pct(E["was"][h], 50); draws = drawn(per); under = int((draws < 1).sum()); yet = near and under >= B["draws"][1]
+    A["K4"] = dict(ratio=r, cells=int(h.sum()), walls=len(w), was=[pct(E["was"][h], q) for q in (50, 80)], now=[pct(E["held"][h], q) for q in (50, 80)], draws=under, word=word_of(r, B["K4"], h.sum() >= B["cells"][0] and len(w) >= B["cells"][1], yet))
+    say(f"K4, THE TWIN, read last: {int(h.sum()):,} held cells on {len(w)} clean walls, off it at 50 / 80%: {cuts(E['was'][h], (50, 80))} in as they are, {cuts(E['held'][h], (50, 80))} held: {r1(r, 2)} at 80; under 1 in {under} of 100 draws of the walls. Goes on: 0.75 or less, no farther at 50, under 1 in 95; kills: over 0.90; wants 2,000 cells on 8 walls. {A['K4']['word']}. (The walk's own place on the map is in both alike: that draws the share toward 1, so a pass is worth more and a kill less.)")
+    u = [lean[h], off(z * np.exp(np.nan_to_num(Q["held"].astype(float))))[h]]; fh = f[h]; u = [np.concatenate([np.abs(x[fh == i] - np.median(x[fh == i])) for i in w] or [np.zeros(0)]) for x in u]; A["K4"]["middles_out"] = [pct(x, 80) for x in u]
+    say(f"K4 WITH EACH WALL'S OWN MIDDLE TAKEN OUT OF BOTH, in no rule (so the walk's place, and any one error of a whole wall, is not in it: how thick the walls are): at 80 {r1(pct(u[0], 80))} -> {r1(pct(u[1], 80))} in, {r1(ratio(pct(u[1], 80), pct(u[0], 80)), 2)} of it.")
+    s = []; A["N_K4"] = {}; tk = Q["photo"][ok]
+    for v in VARIANTS[1:]:
+        j = h & np.isfinite(Q[v][ok]); a = [pct(E[e][j], 80) for e in ("was", v, "held")]; A["N_K4"][v] = share_of(ratio(a[1], a[0]), ratio(a[2], a[0])); s.append(f"{SAID[v]} {r1(a[0])} -> {r1(a[1])} | {r1(a[2])} on {int(j.sum()):,}, {r1(100 * A['N_K4'][v], 0)}% of the gain")
+    say("THE NULLS BY THE TWIN, at 80, each on the held cells it has a word for (was -> it | the hold): " + "; ".join(s) + "."); near_ = lambda q, k: cuts(q[k], (50, 80)); s = []  # noqa: E731
+    any_ = h | (E["was"] <= 12 * K["twin"])
+    for lo, hi in ((0, 10), (10, 20), (20, 30)):
+        g = H["t"][ok]; b = (g >= lo) & (g < hi); s.append(f"{lo} to {hi} ft: held cells {near_(E['was'], h & b)} -> {near_(E['held'], h & b)}, cells not held {near_(E['was'], b & ~h & (E['was'] <= 12 * K['twin']))}")
+    say("Beside it, in no rule, off the clean wall at 50 / 80%, in: " + "; ".join(s) + f". Which way, as they are: {r1(pct(lean[h], 50))} (+ before the wall). {len(np.unique(tk[h]))} photos in it. ALL the filled wall cells together, those held as held and the rest as they are: {near_(E['was'], any_)} -> {near_(np.where(h, E['held'], E['was']), any_)}."); return A
+
+
+def verdict(A):
+    """docs/TWIN-TUNING.md 6.116 (5), the plan's own table -> what follows, in its words"""
+    B = BARS; w = {k: A.get(k, {}).get("word", NONE) for k in ("K1", "K2", "K3", "K4")}; over = lambda v, bar: [q for q in (A["N_K2"].get(v, math.nan), A.get("N_K4", {}).get(v, math.nan)) if np.isfinite(q) and q >= bar]  # noqa: E731
+    if A["void"]:
+        return "VOID", "mend the tool, same marks, once"
+    if not A["N1"] <= B["N1"]:
+        return "AS VOID", "N1 leaves over a tenth: the told rule lets chance through; mend the tool, same marks, once"
+    if KILLS in (w["K2"], w["K3"]):
+        return ("CLOSED TOGETHER", "the photos cannot place a wall with these cameras: this way, the sheet and the learnt model are closed for walks like these") if not A["own"]["ratio"] <= B["own"] else ("STEP 3, ONCE", "the marks are good at their own spots, the held depth is not: the filled depth's shape inside a photo is bad")
+    if w["K1"] == KILLS:
+        return "CLOSED FOR REACH", "this way and the sheet; step 3 may be asked once, for it does not hang on marks on the wall"
+    if w["K4"] == KILLS:
+        return "NOTHING IS BUILT", "the photos agree with each other and not with the twin: the lens and the trim are looked at first" if w["K2"] == w["K3"] == GO else "the twin says no, and the photos do not clearly agree with each other either"
+    if NONE in w.values():
+        return "CLOSED FOR REACH", f"{', '.join(k for k, v in w.items() if v == NONE)} not told: too little of it; step 3 may be asked once"
+    if over("other", B["N2"]) or over("one", B["N3"]):
+        return "CLOSED", "a null wins too much: the gain is not the marks'" + ("; one number for the whole walk does as much" if over("one", B["N3"]) else "")
+    if len(over("near", B["N4"])) == 2:
+        return "STEP 2, WITHOUT PHOTOS", "the photo's own near raw cells do as well"
+    b = [k for k, v in w.items() if v == BETWEEN]
+    return ("STEP 2", "all four go on, the nulls hold") if not b else ("THE SECOND WALK, ONCE", f"{b[0]} between, none kills: the walk kept unread, same marks") if len(b) == 1 else ("CLOSED", f"{' and '.join(b)} between: more than the one the table allows")
+
+
+def judge(P, walls, count, twin=None, jobs=4, clock=lambda: "", say=say):
+    """P: photos with their told marks, grids, names and places; walls: the map's, in ft -> the answers, and the word"""
+    global _G
+    K = KNOBS; kernels(); r = np.random.default_rng(7); t = np.array([p["t"] for p in P]); rich = np.array([np.isfinite(p["marks"]["far"]).sum() >= 10 for p in P]); part = np.array([p["part"] for p in P])
+    for i, p in enumerate(P):
+        o = np.flatnonzero(rich & (np.abs(t - t[i]) <= K["within"]) & (part == part[i]) & (np.arange(len(P)) != i)); p["other"] = int(r.choice(o)) if len(o) else None
+    L = np.concatenate([(lambda g: g[3][g[0] & np.isfinite(p["marks"]["far"]) & p["hole"][g[5], g[4]] & (p["lab"][g[5], g[4]] == 1)])(speaks(p, p["marks"]["uv"], p["marks"]["far"])) for p in P]); one = float(np.median(L)) if len(L) else math.nan; _G.update(P=P, walls=walls, one=one)
+    if jobs > 1:
+        with mp.get_context("fork").Pool(jobs) as X:
+            R = X.map(photo, range(len(P)), chunksize=8)
+    else:
+        R = [photo(i) for i in range(len(P))]
+    T, O = gathered(R, P, walls); R = None; A = by_itself(T, O, P, count, say); A["one"] = math.exp(one) if np.isfinite(one) else None; A["feet"] = feet_of(T, O); beside(T, O, count, A["feet"], say); say(f"One stretch for the whole walk would be {r1(A['one'], 3) if A['one'] else '-'}. {clock()} ALL OF THIS WAS SAID BEFORE THE TWIN WAS OPENED.")
+    if twin:
+        by_the_twin(P, O, twin, A, say)
+    else:
+        A["K4"] = dict(word=NONE); A["N_K4"] = {}; say("K4: no twin was given. NOT TOLD.")
+    A["verdict"], why = verdict(A); say(f"THE WORD (docs/TWIN-TUNING.md 6.116 (5)): K1 {A['K1']['word']}, K2 {A['K2']['word']}, K3 {A['K3']['word']}, K4 {A['K4']['word']} -> {A['verdict']}: {why}."); [g.pop("D") is None or g.pop("who") for g in A["gains"].values()]; return A
+
+
+# ---------------------------------------------------------------- a real walk
+
+def grid(path, n=1):
+    """(nx, ny, then n layers) -> [(NY, NX)], or None"""
+    if not os.path.exists(path):
+        return None
+    a = np.fromfile(path, "<u2"); m = NX * NY; return [a[2 + i * m:2 + (i + 1) * m].reshape(NY, NX).astype(np.float32) for i in range(n)] if len(a) >= 2 + n * m and a[0] == NX and a[1] == NY else None
+
+
+def load(raw, photos, grids, up):
+    """The walk's photos with both grids in the picture's own frame -> S (every photo, for the marks), P (those with sound grids), what is to be said"""
+    import eave_edges as EE
+    import eaves as EV
+    import photo_ties as PT
+    K = KNOBS; W = PT.read_walk(raw, photos, grids, dict(PT.KNOBS, step=0., longer=1., jobs=1)); n = len(W["t"])
+    if not n:
+        raise SystemExit("none of its photos is here")
+    kinds = next((json.load(open(f)) for f in (os.path.join(d, "yard-kinds.json") for d in (photos, raw)) if os.path.exists(f)), None); kinds = kinds.get("kinds") if isinstance(kinds, dict) else kinds; laid = EV.laid_at(raw, W["t"]); wide = np.round(W["wh"][:, 0] * K["tall"] / W["wh"][:, 1]).astype(int); f = np.stack([wide / W["wh"][:, 0], K["tall"] / W["wh"][:, 1]], 1)
+    S = dict(t=W["t"], C=W["C"] * FT, R=W["R"].transpose(0, 2, 1), L=np.c_[W["lens"][:, 0] * f[:, 0], W["lens"][:, 1] * f[:, 1], W["lens"][:, 2] * f[:, 0], W["lens"][:, 3] * f[:, 1], np.full(n, K["bend"])], wide=wide, part=np.searchsorted(np.sort(W["bounds"]), W["t"]), files=[j[0] for j in W["jobs"]]); P = []; lost = dict(grids=0, smooth=0, names=0, laid=0)
+    for i, (path, stem, left, w, h, _) in enumerate(W["jobs"]):
+        a, b = (grid(f"{stem}.rdepth", 2), grid(f"{stem}.sdepth")) if stem and not {"rdepth", "sdepth"} & set(left) else (None, None)
+        if a is None or b is None:
+            lost["grids"] += 1; continue
+        if (a[0] > 0).any() and (a[1][a[0] > 0] == 255).all():
+            lost["smooth"] += 1; continue                    # (the filled depth held for the raw: no raw in it)
+        s = path.rsplit(".", 1)[0]; L = EV.names_in(s, kinds, EE.group_of(kinds), None) if kinds else None
+        if L is None:
+            lost["names"] += 1; continue
+        sure = np.ones((NY, NX), bool)                       # the phone's own word that the cell is no sky and no blur, as the map asks it of a filled cell
+        if "sem" not in left and os.path.exists(f"{stem}.sem"):
+            q = np.fromfile(f"{stem}.sem", np.uint8); m = NX * NY
+            if len(q) >= 4 + m and q[0] == NX and q[2] == NY:
+                sure = q[4:4 + m].reshape(NY, NX) < 12; sure &= q[4 + m:4 + 2 * m].reshape(NY, NX) >= 128 if len(q) >= 4 + 2 * m else True
+        L = L[((np.arange(NY) + .5) / NY * L.shape[0]).astype(int)][:, ((np.arange(NX) + .5) / NX * L.shape[1]).astype(int)]; r, c = a[0] / 1000, a[1] / 255; good = (r > K["least"]) & (c >= K["sure"]); d = b[0] / 1000; ok = bool(laid[i]) and bool(np.isfinite(W["place"][i]).all()); lost["laid"] += not ok; z = W["turn"][i] if ok else 0.; Z = np.array([[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1.]])
+        P.append(dict(row=i, t=float(W["t"][i]), part=int(S["part"][i]), C=S["C"][i], R=S["R"][i], wide=int(wide[i]), lens=W["lens"][i], wh=(w, h), sm=np.where(d > K["least"], d * FT, 0).astype(np.float32), raw=np.where(good, r * FT, 0).astype(np.float32), hole=~good & (d > K["least"]) & sure, lab=L, laid=ok, size=float(W["size"][i]) if ok else 1., Cm=(W["place"][i] + [0, 0, up]) * FT if ok else None, Rm=Z @ W["R"][i] if ok else None))
+    return S, P, f"{n} photos; {lost['grids']} without both depth grids in their own frame, {lost['smooth']} that hold the filled depth for the raw, {lost['names']} without the yard labeller's names: left out; {lost['laid']} of the {len(P)} others not laid (asked for their marks alone)"
+
+
+def run(out, made, walk, twin=None, jobs=0, say=say):
+    import eaves as EV
+    import edges as ED
+    t0 = time.time(); clock = lambda: f"[{time.time() - t0:4.0f} s]"; jobs = jobs or os.cpu_count() or 1; raw, photos, grids = walk; EV.STANDS.add(os.path.basename(os.path.normpath(raw)).replace("raw-", ""))  # noqa: E731
+    say("CAN A WALK'S OWN PHOTOS HOLD ITS FILLED DEPTH TO ITS WALLS? (docs/TWIN-TUNING.md 6.116.) One walk, nothing made; the lidar sets heights on one zero and drops or moves nothing; the twin is opened last.")
+    got = ED.held(made, [(raw, photos)], dict(EV.KNOBS, jobs=jobs), lambda s: say("   " + s), t0)
+    if got is None:
+        raise SystemExit("no wall is held: nothing to ask")
+    _, up, F, _ = got; walls = []
+    for w in range(int(F["wall"].max()) + 1 if len(F["wall"]) else 0):
+        V, f, B = ED.frame_of(F, w)
+        if (F["word"][f] == 1).mean() > .5:
+            walls.append(dict(q0=np.array(B["q0"]) * FT, a=np.array(B["a"]), n=np.array(B["n"]), L=float(V.L), x=V.x, low=V.low + B["base"] * FT, top=V.top + B["base"] * FT))
+    S, P, s = load(raw, photos, grids, up.get(raw) or 0.); say(f"{clock()} {len(walls)} walls named a building, {sum(len(w['x']) for w in walls)} ft of them. {s}.")
+    _G["S"] = S; by, count = crossed(S, jobs, clock, say); none = dict(uv=np.zeros((0, 2)), far=np.zeros(0), who=np.zeros(0), half=np.zeros(0, bool), asis=np.zeros(0), C=np.zeros(3), R=np.eye(3))
+    for p in P:
+        p["marks"] = by.get(p["row"]) or dict(none, C=p["C"], R=p["R"])
+    S["what"] = None; say(f"{clock()} {count['linked']:,} marks found in two photos, {count['windows']} windows of cameras mended. Told marks a photo: {cuts([np.isfinite(p['marks']['far']).sum() for p in P], d=0)} (20 / 50 / 80%).")
+    if not P:
+        raise SystemExit("no photo with sound grids")
+    A = judge(P, walls, count, twin, jobs, clock, say); m = max(resource.getrusage(w).ru_maxrss for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)) / 1e6; say(f"{clock()} done; the largest of its processes held {m:.1f} GB.")
+    json.dump(plain(dict(v=1, count={k: v for k, v in count.items() if k != "by"}, photos=len(P), walls=len(walls), knobs=KNOBS, bars=BARS, **A)), open(out, "w"), sort_keys=True); return A
+
+
+def plain(o):
+    return {k: plain(v) for k, v in o.items()} if isinstance(o, dict) else [plain(v) for v in o] if isinstance(o, (list, tuple, np.ndarray)) else None if isinstance(o, (float, np.floating)) and not np.isfinite(o) else round(float(o), 4) if isinstance(o, (float, np.floating)) else int(o) if isinstance(o, np.integer) else bool(o) if isinstance(o, np.bool_) else o
+
+
+def main(a):
+    import argparse
+    if a[:1] in (["--selftest"], ["--big"]):
+        import wall_marks_yard as WY
+        return WY.selftest() if a[0] == "--selftest" else WY.big(int(a[1]) if len(a) > 1 else 800)
+    p = argparse.ArgumentParser(prog="wall_marks.py", description="see the head of this file"); r = p.add_subparsers(dest="do", required=True).add_parser("run"); r.add_argument("out"); r.add_argument("made"); r.add_argument("--walk", nargs=3, required=True); r.add_argument("--twin", nargs=2); r.add_argument("--jobs", type=int, default=0); o = p.parse_args(a)
+    import eave_show
+    return eave_show.quietly(lambda: run(o.out, o.made, o.walk, o.twin, o.jobs, say), say)      # (a failure says its class and its lines)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

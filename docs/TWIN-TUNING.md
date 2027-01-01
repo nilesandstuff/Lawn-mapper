@@ -6748,3 +6748,116 @@ Ground at 50 / 80 / 95 2.7 / 5.7 / 9.9 to 2.4 / 4.9 / 8.8. L1 FAILS, L2 FAILS, L
 WHAT THE RUN DOES SAY: the haze is in the dots NOBODY ELSE LOOKED AT (half of the strong ones) and those few bear out. Dots that others bear out make a wall 12.9 in thick and not 28.5. No rule about neighbours can have that without hiding what one look alone saw, so it is not a rule for the map or the file but a CHOICE FOR THE EYE: the 3D page's list "Doubtful dots" has one more, "only confirmed dots", which leaves out of ground, walls and things also what was seen only once (holes where one look was had; trees and low plants stay, nine in ten of their dots having been seen once). The page's own drawing is as it was until it is chosen. It reads what the files already hold, on both lots. G26 leaves the list: its gain is had by this choice, and as a rule it costs three thin things in ten.
 
 WHAT WOULD MAKE WALLS TRULY CLEARER is then not in the drawing: more places looked at twice, near, and less filled depth.
+
+### 6.116 THE PHOTOS' OWN MARKS AGAINST THE FILLED DEPTH ON WALLS (written 2027-01-01, before any run; bench task `edges`, the word marks=yes; scan/tools/wall_marks.py; no map reads it)
+In short: 72% of the wall dots are the phone's FILLED depth (6.114, 6.115), which is where the walls blur. Marks that a walk's kept photos share can be placed by crossing their sight lines, without that depth. If they can, each photo's filled depth may be stretched to fit them. This print asks one walk, once, whether that would help; it makes nothing. Everything below was fixed before a real photo was asked. HARD = measured here before; MADE-UP = made-up walls, no lot; GUESS = ours.
+
+(1) THE MATTER
+- HARD (6.114 (2)): on a wall one photo alone is 12.8 in thick, one walk alone 29.1, and its photos' middles lie 24.4 in apart from nearest to farthest. The fault is mostly BETWEEN photos, so a stretch a photo, or a place in it, could mend much of it.
+- HARD (6.82): photos of one wall lie 2.0 and 1.4 in off one another by the phone's own path, while near looks 10 s apart stand 9.8 in apart by its depth. So the path is better than the depth.
+- HARD (docs/SCAN-PLAN.md, held_locally): the twin's own depth was held to matched points place by place, and with the fuse gave half its faces under 1.2 to 1.5 in thick. Which of the two did it was not measured apart.
+- New in it: every mark used here before took its distance FROM the phone's depth (6.19). These do not.
+- AGAINST IT: two in three wall photos of the second lot could not be lined up at all (6.82). Reach is the likely killer, not inches. And setting each photo onto the wall by ONE shift gave nothing once (docs/SCAN-PLAN.md 138).
+
+(2) THE WAY, as the plan has it
+a. Photos at their real 288 x 640. Lens: the phone's length with the +0.05 bend. SIFT, 2,500 marks, each other's nearest, both ways at 0.8. Each photo against the 6 best within 20 s, cameras 1 to 10 ft apart, under 55 degrees apart.
+b. Cameras mended over 20 s windows on everything in view, held to what the phone's path was measured to be (about 2.6 in and 0.24 degree of slow wander). Untouched cameras are told beside.
+c. A mark is TOLD if 3 photos or more hold it, it fits within 2 px in all of them, its own doubt along the line is at most 4% and 6 in, and it lies within 30 ft.
+d. THE HOLD: picture cut in 7 x 12. A mark speaks for filled cells only where the depth round it is one surface (within 5%) and the mark lies within 35% of it, and only for cells within 25% of its own filled distance. A part is HELD with 3 such marks in it or beside it; it takes their middle, as a stretch, smoothed with its neighbours. Not held: as today.
+e. Only FILLED cells named a building count, nearer than 30 ft, each one by its own before and after.
+The map's walls give only the facing to measure along and which cells look at a wall, never a place. Some of them are the lidar's; were it ten years old the print would ask fewer walls and throw nothing away. The lidar sets heights on one zero (edges.held) and nothing else. No point, wall or dot of any map is touched. (docs/LIDAR-GATES.md was not to be changed in this step: this is the line it wants.)
+
+(3) IS THE TOOL IN ORDER (else VOID, nothing is read), AND THE MARKS, as the plan has them
+V1. Raw cells under 10 ft that lie under told marks: the middle difference within 3 in.
+V2. 300 photos or more with sound grids, and its own self-test on made-up walls passes.
+V3 (added when the print was attacked, before any run; it can only void). Of the marks under 20 ft for which a depth grid laid on the picture turned left for right, or upside down, would say a distance over 10% another, under 45% stand with the grid as it is laid (of 300 marks or more).
+| | what | goes on | KILLS |
+|---|---|---|---|
+| K1 reach | filled wall cells that are held | 35% or more, on 8 walls | under 20%, or under 6 walls |
+| K2 the walk alone | two looks 10 s apart or more, same 12 ft of wall: how far apart (mean), held against as it was | 0.65 or less | over 0.85 |
+| K3 marks left out | hold by half the marks, ask the other half, at 80 in 100 | 0.60 or less | over 0.80 |
+| K4 the twin, read last | the same cells off the clean wall, at 80 | 0.75 or less, and not farther at 50; still under 1 in 95 of 100 draws of the walls | over 0.90 |
+At least 30 pairs of looks on 6 walls for K2, 1,000 marks for K3, 2,000 cells on 8 walls for K4. Fewer is NOT TOLD, which does not go on. K1 to K3 need no twin and are printed first. The walk's place on the map is in both sides of K4 alike: that draws the share toward 1, so a pass is worth more and a kill less.
+
+(4) THE NULLS, AND WHAT IS TOLD BESIDE
+- N1: each photo given the camera of the photo two on. Told marks must fall to a tenth or less (MADE-UP: 0 to 5%). HOW IT IS COUNTED was mended before any run, see (7): those that stand over 10% of their distance from where the right cameras put them; all of them are told beside.
+- N2: each photo given another photo's stretch from the same 20 s. It must win less than a third of the true gain in K2 and K4.
+- N3: one stretch for the whole walk. If it gives two thirds of the gain, that one number is the cure (6.14 says it is not).
+- N4: held to the photo's own near raw cells, without marks. If it does as well, take that: no photo is needed.
+TOLD, IN NO RULE: by range band; by mended and untouched cameras; one stretch a photo beside place by place; raw beside filled for this walk alone (is filled depth still 20 in off where the lag was never there?); the marks' own error at their own spots; feet of wall with marks, beside the 13 ft pooled depth told; decks, ground and fences; marks far behind a wall. Added in the attack: K2 by looks 40 s apart or more, and wall by wall; K4 with each wall's own middle taken out of both; all filled wall cells together, the held as held and the rest as they are.
+
+(5) WHAT FOLLOWS, as the plan has it
+| the print says | then |
+|---|---|
+| all four go on, N1 and N2 hold | step 2 |
+| one between, none kills | the second unread walk, once, same marks; then go on or closed |
+| K2 or K3 kills, and the marks at their OWN spots are no better than the filled depth (over 0.85) | the photos cannot place a wall with these cameras. This way, the sheet and the learnt model are closed together for walks like these |
+| the marks are good at their own spots, but the held depth is not | the filled depth's shape inside a photo is bad. Step 3, once |
+| K1 kills alone | this way and the sheet are closed for reach. Step 3 may be asked once, for it does not hang on marks on the wall. This print cannot kill it |
+| K4 kills though K2 and K3 go on | the photos agree with each other and not with the twin: nothing is built, and the lens and the trim are looked at first |
+| N1 leaves over a tenth | the told rule lets chance through: as VOID |
+| NOT TOLD in K2 to K4 | as K1 under its mark: too little of it |
+| N4 does as well | the same step without photos goes to step 2 in its place |
+| N2 or N3 wins too much | the gain is not the marks'. Closed |
+| VOID | mend the tool, same marks, once |
+No mark moves after the run.
+
+(6) MADE-UP TESTS (wall_marks.py --selftest, 42 s on four cores, run before every asking; the same numbers on Python 3.11 and 3.12)
+- NUMBERS, 17 yards of nine walls with one fault planted in each. K1, K2 and K3 each came out GOES ON, BETWEEN, KILLS and NOT TOLD, K4 all but BETWEEN; N1 to N4 each held and each won somewhere; every line of (5) is reached. Good yard: K2 0.06, K3 0.30, K4 0.27. Every camera in the wrong place: K2 0.94, own spots 0.99, CLOSED TOGETHER. Depth that is out foot by foot: K3 0.95, STEP 3. All marks 13% too far: K2 and K3 go on, K4 1.65, NOTHING IS BUILT. A fence, not a wall: nothing of it counts.
+- PICTURES, as the phone keeps them, one to three looks each:
+| | told marks a photo | each mark off, % of its distance, 50 / 80 | wall cells held | those cells off, %, 50 / 80 |
+|---|---|---|---|---|
+| windows, 15 and 24 ft | 44 | 1.7 / 2.2 | 66% | 8.8 / 15.5 -> 2.8 / 5.6 |
+| brick, 15 ft | 166 | 1.4 / 1.7 | 83% | 6.1 / 15.9 -> 2.8 / 5.5 |
+| bare siding, 15 and 24 ft | 10 | 1.6 / 4.3 | 5% | too few to matter |
+| low hedges 7 ft before the wall | 62 | 0.8 / 1.3 | 49% | 9.5 / 17.0 -> 2.4 / 5.5 |
+| a picket fence, a wall behind | 20 | 3.4 / 3.4 | 66% | 4.4 / 13.5 -> 2.3 / 4.5 |
+| windows that mirror what stands 9 ft before them | 24 | 1.1 / 1.3 | 34% | 14.6 / 20.3 -> 3.7 / 11.9 |
+| windows, the lens 2% longer than thought | 44 | 3.2 / 3.9 (1.6% nearer than the same looks with the right lens) | 69% | 8.8 / 15.6 -> 3.7 / 6.6 |
+  N1 on all of these: 0 told for some 950. With each photo given its OWN camera all come through, none elsewhere; with a told rule that lets anything through 44 of 57 stand elsewhere, so it can fail. Marks paired at random along their own sight lines: not one is told. 76% of the marks in the mirror were dropped by the 35% guard.
+- HOW WELL ONE PASSING CAN DO: over 40 looks of 11 ft at brick, a look's marks stood -0.1% off in the middle of the looks and 1.5% (sd) each, and that follows the phone's own error in how far it walked (0.98 of 1). So one look sets a wall 15 ft away to about 3 in, two looks to some 4 in of each other: no better, whatever the pictures.
+- FILES: one walk on disk through the whole of `run`, its frame turned, moved, 4% larger and 1.5 ft lower than the map's; and the bench's own branch once with a stand-in store: it fetched, ran and came out VOID, as 21 photos must.
+
+(6b) THE ATTACK, 2027-01-01, before any run (MADE-UP; each of these was wrong as first built, or was asked and held)
+- ONE CELL FOLLOWED BY HAND through the app's own code (scan/lib/keyframe.js writes the grids, 4 degrees and 5 in late, a lens whose middle is off, the map's turn, shift, size and height): the wall's cells come out on its line (0.1 in off in the middle), marks at their true distance, V1 at 0.0 in. Poses, picture, grid and map fit.
+- V1 WAS NO CHECK OF THE WHOLE CHAIN. Its signed middle hardly sees a grid turned over, for it errs to both sides alike: on a walk of 330 photos K1 to K4 all said GOES ON with the grids turned left for right, and with them upside down; V1 came to only 3.8 and 5.5 in, and on a yard of plain walls seen head on to 0.6 in and STEP 2. So V3: 70 and 74% stand with the grid as it is when right; 30 and 26% when turned over.
+- N1 WOULD HAVE VOIDED A TOOL IN ORDER on a steady walk. Where the hand shakes about 1 degree from photo to photo and not 3, the cameras two photos on stand to each other nearly as the right ones, the mending turns them the rest of the way, and up to 56% of the told marks came through: every one of them where the right cameras put it. So what is counted is those that stand elsewhere.
+- MARKS THAT KNOW NOTHING (the filled depth itself and 5 or 15% of chance): K2, K3 and K4 kill, 6 of 6. Marks shuffled inside each photo still go on, for they keep the photo's one number: that is `one stretch a photo`, told beside. If it does nearly as well on the walk, step 2 is that simpler thing.
+- EVERY MARK OF A WALL WRONG ALIKE (15% from wall to wall): K2 and K3 go on, K4 kills in 2 of 3. K2 and K3 do not know where a wall is. Only the twin does.
+- THE WALK'S OWN PLACE, different at each look by 3, 5 and 8 in (sd), marks good: K2 0.30 to 0.42, 0.43 to 0.65, 0.60 to 0.93. So a loosely laid walk can KILL K2 and bring `the photos cannot place a wall` though they can. The words of the table stand. Where K3 and K4 go on beside a K2 that kills, it is the walk's place that is to be looked at, and the line of raw cells' looks says how loose it is.
+- THE LENS with no bend, twice the bend, or 2% long and no bend: marks 0.3 to 2.6% off in the middle, the held cells no more than 1% worse at 80. No bend fault kills here.
+
+(7) WHERE THE PLAN WAS MENDED, OR LEFT SOMETHING OPEN, AND HOW IT IS READ
+- V1 IS READ AS WHICH WAY THE MARKS LEAN, the signed middle. By the middle of the misses a walk whose cameras are simply too poor would be called a broken tool, and the table's line for that (the photos cannot place a wall) could never be reached. Each mark's own miss is printed beside it. It wants 30 spots.
+- V1 CANNOT SEE THE LENS FAULT IT WAS MEANT FOR: 2% is 2.4 in at 10 ft at the most. Nor can K2 or K3, which see only the photos among themselves. The lean is therefore printed as a share too, and over raw depth 10 to 20 ft off; it is in no rule. K4 is the one mark that can see it.
+- "THE 6 BEST" photos: how much of the picture, at 15 ft, the two share, times how far apart they stand, counted up to 4 ft. WINDOWS of 20 s, one every 10 s; each photo takes its answer from the one whose middle is nearest; none runs over a place where the phone lost its tracking.
+- N1 COUNTS the marks told with the wrong cameras that stand over 10% of their distance from where the right ones put them (6b). The tenth is the plan's. The count of all of them, which was its first reading, is printed beside.
+- N1's wrong cameras are put in after the marks are matched, as in the trial: the harder null, for matching with wrong cameras would throw most out by itself.
+- THE HOLD: a part's word for a cell is the middle of the marks in it and the parts round it whose own filled distance is within 25% of the cell's, asked in steps of 2%. The cell takes its part's word run over into the next parts'. Cells are set down from the camera where the map has it; only the distance changes.
+- A FILLED CELL is the map's own (surfaces.py: no sure raw depth there, filled depth over 1.3 ft, the phone's label sure and no sky), nearer than 30 ft, named a building by the yard labeller. It is a wall's when its sight line meets that wall first and its depth as it was lies within 8 ft of the wall's line. So which cells are asked never hangs on the hold.
+- K1 counts cells, so a wall seen from near weighs more; its walls are those with 100 held cells or more. A LOOK in K2 is 10 s of the walk at one 12 ft of wall with 30 held cells; the mean is over all pairs. K3 holds by each half in turn and counts each mark once. K4 takes a cell within 5 ft of the clean wall its sight line meets, as it was or as it is held, so that neither side is trimmed.
+- N2 AND N3 WIN when they do so in K2 or in K4; N4 "does as well" at nine tenths of the gain in both. Each is asked on the held cells it has a word for, the hold beside it on the same cells. N2's photo is drawn by lot from the same 20 s. N4 uses the place's own raw cells where it has them, else the middle over the photo's.
+- THE TABLE HAS NO LINE for two marks between: read as CLOSED. For a K4 that kills while K2 or K3 is between: nothing is built. Its order: VOID, N1, K2 or K3 killed, K1, K4, not told, N2 and N3, N4, then between.
+- K1 AND K4 DO NOT FIT EACH OTHER: 6 or 7 walls is BETWEEN for K1, but K4 wants 8 clean walls. Such a walk ends at "not told". Both numbers stay as they are.
+
+(8) LIMITS, said before
+- V1 WANTS 30 RAW CELLS UNDER MARKS. A walk with hardly a mark has not got them and comes out VOID, where the truth is reach: K1's line then says it.
+- LOOKS 10 TO 40 S APART may hang on the same marks: K2 flatters there. The line beside it has those farther apart.
+- K2 is a mean over pairs, so a wall passed often weighs most. The middle wall is told beside.
+- One walk, and the best case: walked for the walls, its grids sound. A pass is no pass for older walks, whose depth was never put back after the lag fault; those would not be held at all.
+- No yard here has real light, trim that stands 1 to 4 in out, walls that are not flat, names that are wrong at an edge. Real walls will do worse.
+- A REPEAT MATCHED ONE OVER ALL ALONG passes every test on the picture. It was not seen in these yards and was in the trial's (33 in off at 15 ft). That is why a fence counts for nothing. On a wall of boards all alike it could still happen.
+- A MIRROR of a thing within about 5 ft of the window stays under the 35% guard. The share beyond it is printed.
+- K3 flatters: both halves of a photo's marks share that camera's fault. K2 and K4 do not.
+- Marks are no second witness: a held cell stays one vote, its photo's own.
+- The walk's place on the map is in both sides of K4, and its inches are not the depth's alone.
+
+(9) WHAT IT COSTS. The print, on a made-up walk of 803 photos and 20 walls, four cores here: 102 s for all of it, about 3 GB of memory in all (the runner has 16). Of that the marks took 18 s, matching and mending 15. The bench's 60 minutes are far off; fetching will take longer than asking. GUESS, if it ever went live: one to two minutes more of the free runner for a new walk, no paid part, nothing of the 10 cents; it is ordinary picture matching that a phone could do (not tried).
+
+(10) GUESSES, written before the run: the tool in order 75 in 100; the marks at their own spots clearly better than the filled depth 75; K1 goes on 35, kills 40; all of it goes on 25. A visible change to bare siding by this way: near none.
+
+(11) THE RUN. ONE. Nothing of it has been asked.
+| # | task | run | words | walks | pack | needs |
+|---|---|---|---|---|---|---|
+| 1 | edges | wm1 | marks=yes made=nj5 graph=lm1 clean=c2 tie=tlm stands=1798666624082 | 1798666624082 | 1798666624082 | the commit |
+The pack named must be the one that holds that walk's photos; with another the run stops and says so. The branch fetches photos, both depth grids, names and keys itself, so scan-tune.yml is as it was; the walks' own mended grids are taken where kept, else the phone's own. VOID ends red. Kept as wall-marks-wm1.json, private, numbers alone. The walk kept for a second asking is refused without again=yes.
