@@ -33,51 +33,116 @@ index 6b4e0246..9b0b6548 100644
            node scan/test/prepare.test.js
            node scan/test/align.test.js
            node scan/test/locate.test.js
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index bb171918..6780818e 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -65,8 +65,8 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #   names    a replay's pictures shrunk by area to the width the walks' own have, and named by the update's yard labeller, on this runner (replay-names.sh; docs/TWIN-TUNING.md 6.92 (2)): walks=<replay>[,<replay>], pack=<the lot's>; kept as small-<replay>.tar
+ #   replays  the two video captures replayed through the app, read by their own video (replay_read.py; the frozen text docs/TWIN-TUNING.md 6.92): walks=<replay>, words step=cameras (once; reads the kept solves from Modal's volume, runs nothing there) | step=a clean=<run> [beside=<depth run>] (one replay: does it hold, its table and word) |
+ #            step=judge later=<run> tie=<run> [arm=shape] (both: where the photos put them, against the video) | step=vp graph=<run> tie=<run>, run named vp.. (a bench print: only undersides, edges and eaves of a run so named may read that graph)
+-#   eyes     what is put before the owner's own eyes (scan/tools/eyes.sh; docs/SCAN-PLAN.md, the last section), walks empty: words show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> (two maps one over the other in the 3D view); take=yes lot= (taken away again); ask=floor lot= maps=<today's>+<another>.. graph=<their laying> [most=12] (places asked about on the walks' photos); ask=eaves lot= from=<run>:<its laying>:<its made map>[+..] [most=8] (lines along a roof's edge, on the same page; docs/TWIN-TUNING.md 6.120);
+-#            judge=<map>+<map>.. lot= graph= (the maps beside what the owner answered); judge=eaves lot= (what the owner said of the roof edges, both lots together). No photo is opened, and what the owner said is read and never written
++#   eyes     what is put before the owner's own eyes (scan/tools/eyes.sh; docs/SCAN-PLAN.md, the last section), walks empty: words show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> (two maps one over the other in the 3D view); take=yes lot= (taken away again); ask=floor lot= maps=<today's>+<another>.. graph=<their laying> [most=12] (places asked about on the walks' photos); ask=eaves lot= from=<run>:<its laying>:<its made map>[+..] [most=8] (lines along a roof's edge, on the same page; docs/TWIN-TUNING.md 6.120); ask=lines lot= made=<a made map of it> [now=yes] (the roof edges the live map shows, after the others are answered; 6.121);
++#            judge=<map>+<map>.. lot= graph= (the maps beside what the owner answered); judge=eaves lot=, judge=lines lot= (what the owner said of the roof edges, both lots together). No photo is opened, and what the owner said is read and never written
+ #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
+ #   list     what is kept
+ on:
+diff --git a/docs/LIDAR-GATES.md b/docs/LIDAR-GATES.md
+index e699a2d3..d34db54f 100644
+--- a/docs/LIDAR-GATES.md
++++ b/docs/LIDAR-GATES.md
+@@ -136,6 +136,7 @@ Letters in the first column are the readers' own (S surfaces, P plants and groun
+ - eave_missed.py (2026-12-28, the bench only; docs/TWIN-TUNING.md 6.88), the edges that run missed: one walk's own edge by the building's name where its own depth points or measured edge bear it out, a carried edge stopped at a corner with another edge of the walks', and how far off a carried foot may lie. It takes the lidar's ground for one zero of the heights and the made map's solid for the walls to ask, as eave_carry.py does and through it; the lidar's roof edge is told beside each class, in no rule. No edge is found, stopped, moved, named or dropped by it, or by the twin; what lies past a corner is kept, and in no count. Were the lidar ten years old and wrong there, this would throw away nothing.
+ - eave_pooled.py (2026-12-29, the bench only; docs/TWIN-TUNING.md 6.89), how far out a thing stands, inside one photo, added up over the photos: each photo's own depth at every height up every foot of held wall. The heights are over the walks' own ground, set on the lidar's one zero, and over the lidar's ground where no walk saw any; the walls to ask are the made map's solid with ARCore's planes, as eave_carry.py has them and through it; nothing else of the lidar's is read. Its roof edge is told beside what is told, in no rule, and its own test asks that with the lidar left out the same feet are told. No point, wall or edge of a walk is dropped, moved or named by the lidar or the twin. Were the lidar ten years old and wrong there, this would throw away nothing.
+ - eyes_eaves.py (2027-01-01, the bench only; docs/TWIN-TUNING.md 6.120), eave_pooled.py's new edges asked of the owner on the walks' photos: the lidar's ground sets the walks' heights on one zero, as in the run that found them, and nothing else of it is read. A place is left out for the walks' own lines (the map's of today, the runs') and never for the lidar's outline. Were the lidar ten years old and wrong here, the lines would be drawn at the same wrong height on every photo of that lot, which the owner would see.
++- eyes_lines.py and roof-no.mjs (2027-01-01; docs/TWIN-TUNING.md 6.121), the roof edges the map shows asked of the owner, and those the owner says are not there left out of what is drawn (a switch, off). The lidar's ground sets the walks' heights on one zero, as in the step that made the lines, and nothing else of it is read; what stops being drawn goes by the owner's word and its place alone. Were the lidar ten years old and wrong here, this would throw away nothing.
+ - walls_why.py (2026-12-29, the bench only; docs/TWIN-TUNING.md 6.90), which way of surfaces.py made the false solid past the twin's walls, and where the walks' own depth has the wall's face. A PRINT: it moves, names and drops nothing. It reads the lidar's roof outline and shape to say how much of the false solid lies past it or came of it, and the lidar's ground for one zero of the heights and where no walk saw any. Were the lidar ten years old and wrong here, this would throw away nothing. OF A MEND BY IT, IF ONE IS EVER WRITTEN: "a face over 2.5 ft behind the drawing's end is not believed" can let an old outline silence good depth of the walks (the drawing follows the lidar's shape where the walks saw no wall). It would drop nothing: the wall stays as drawn. The print counts these feet apart and tells the rows with them in.
+ - walls_split.py (2026-12-31, the bench only; docs/TWIN-TUNING.md 6.100), which step, which walks and which looks the false solid past the twin's walls comes of, and what grew between two made maps. A PRINT: it moves, names and drops nothing. It reads the lidar's roof outline to say how much lies past it and which ceilings lay under it (there surfaces.py takes one walk's ceiling, elsewhere two walks': a rule that was there before), and the lidar's ground for one zero of the heights and where no walk saw any. Its third word is asked of the ceilings elsewhere than the lidar's roof, and those under it are told apart: that says which rule put them there, not which are true. Were the lidar ten years old and wrong here, this would throw away nothing. The cure it may lead to is written to ask the walks' own looks, not the lidar.
+ - square_looks.py (2026-12-31, the study words ceil-agree and ceil-asked, both OFF; docs/TWIN-TUNING.md 6.101), an ARCore ceiling asked of the walks themselves. ceil-agree reads the lidar's roof outline for one thing: outside it (and a foot off it) two walks' ceilings must be of one height to count together; under it one walk's is enough, as today. That is row 5's old rule asked more strictly, by the walks' own levels. ceil-asked reads nothing of the lidar's: more looks went through than stopped, under its roof as elsewhere. Neither takes any of the lidar's solid, a square nobody looked at stays, and a wall of the walks' own that such a ceiling hid comes back whole. Were the lidar ten years old and wrong here: a real new roof it lacks, whose two outlines lie over a foot apart in height, would be let go of by ceil-agree though a walk saw it from under; that harm is told by the looks that stopped there, and is why the word is judged by them. walls_split.py's print of walls drawn too thick (thick=yes, the same day) reads the lidar's outline only to name a square's step, and drops nothing.
+diff --git a/docs/SCAN-PLAN.md b/docs/SCAN-PLAN.md
+index b56e660c..1356f89e 100644
+--- a/docs/SCAN-PLAN.md
++++ b/docs/SCAN-PLAN.md
+@@ -11188,6 +11188,7 @@ A new batch takes the place of the last one; what was not answered of it comes a
+ 
+ AND LINES ALONG A ROOF'S EDGE (2027-01-01; ask=eaves, judge=eaves; docs/TWIN-TUNING.md 6.120): on the same page after the floor questions, or alone at /ask.html?ask=eaves. In files of their own
+ (eaves.json, eaves-said.json), kept by the same rules, so that neither batch takes the place of the other.
++AND THE ROOF EDGES THE MAP ALREADY SHOWS (2027-01-01; ask=lines, judge=lines; docs/TWIN-TUNING.md 6.121; built, not shown yet): the same question after those, or alone at /ask.html?ask=lines; lines.json and lines-said.json.
+ 
+ HOW WHAT THE OWNER SAYS IS KEPT. Private, in the walks' bucket: eyes/<lot>/looks.json and answers.json, beside no walk, so deleting a walk takes
+ nothing. Only ever added to: taking back is an entry too. The server (scan/src/eyes.js) refuses a file that lacks or alters an entry, wants the
+diff --git a/docs/SMALL-GAINS-ROWS.md b/docs/SMALL-GAINS-ROWS.md
+index ed3427f8..3f546e88 100644
+--- a/docs/SMALL-GAINS-ROWS.md
++++ b/docs/SMALL-GAINS-ROWS.md
+@@ -61,7 +61,7 @@ The rows docs/SMALL-GAINS.md still holds (its tables say what each waits for). A
+ | **W4. Roof edges from lines many photos share** over a wall | 30 ft (second lot) and 12 ft (first). Photos agree on a line along 144 of 166 ft. | 40 ft asked; false lines on bare wall in 7 of 46 runs. | Bench `edges`; edges.py. Its line finder is used live. | As one more witness where the live tool is silent; photos near and square on. (TT 6.82, 6.88) |
+ | **W5. Photos lined up on a wall's own face** | On wall it never saw: 2.0 / 4.3 to 0.7 / 1.5 in, and 1.4 / 3.2 to 0.6 / 2.1. | Works on too few: 132 of 417 photos and 91 of 512. | true_up in edges.py, inside W4. | Walks close to a house and square on; larger kept photos (guess). (TT 6.82) |
+ | **W6. A carried edge stops at a corner** | MADE-UP: 89 wrong ft taken for 22 right. Real: 2 ft; 1 of 108 true pieces lost. | NOT TOLD: 2 ft where 8 were asked. | Bench; eave_missed.py. | Houses with many gables; a drawn line running past its corner. (TT 6.88) |
+-| **W7. How unsure a carried edge is, in inches** | MADE-UP, 4,560 ft: within one of it 62 to 74%, within two 89 to 95%. | Nothing against it; never put in the live file. | `doubt` in eave_missed.py; bench and edges page. | The map or 3D view should show it; never as a cut-off. W1's questions do not try it: it adds a quarter of an inch to their 8 in (TT 6.120). To try it, the same question of carried lines. (TT 6.88) |
++| **W7. How unsure a carried edge is, in inches** | MADE-UP, 4,560 ft: within one of it 62 to 74%, within two 89 to 95%. | Nothing against it; never put in the live file. | `doubt` in eave_missed.py; bench and edges page. | The map or 3D view should show it; never as a cut-off. W1's questions do not try it: it adds a quarter of an inch to their 8 in (TT 6.120). The same question of the lines the map shows is built, not shown yet (ask=lines, TT 6.121). (TT 6.88) |
+ | **W9. A carried edge stops where the roof bends** | MADE-UP: 78 wrong ft taken for 45 right. | 3 to 1 was the bar. | Trial script on the session's machine only. | Roofs of two slopes. (TT 6.88) |
+ | **W15. How far a gutter stands out, against a line on the wall** in the same photo | By sums 2 to 4 in off, not 8 to 20. MADE-UP finder: 8 of 20 told. | Both lines must be known in 8 photos or more. | Session's machine only. | Edge and wall line already named; may stand in for the tape W16 waits for (guess). (TT 6.88, 6.89) |
+ | **W16. The composed roof:** the lidar's planes, ended by the walks' edges | MADE-UP, 24 houses a kind, sq ft wrong: plain 97 to 69, porch 112 to 82, under trees 991 to 791, no house in lidar 1,152 to 935. Never worse. | Not failed: no gutter or tape here can prove it. A wrong line undoes it. | Not in the repository; kept on branch core-scratch (roofmap-settle files). | A taped drip line at three eaves; a new house or storey the lidar lacks. (TT 6.87) |
+diff --git a/docs/SMALL-GAINS.md b/docs/SMALL-GAINS.md
+index c6ba8ec0..7dc8fe57 100644
+--- a/docs/SMALL-GAINS.md
++++ b/docs/SMALL-GAINS.md
+@@ -28,7 +28,7 @@ Two more files: docs/SMALL-GAINS-ROWS.md, every row still here in full, and how
+ | O4 | A small built thing keeps its name | built-on-map-plants | made-up only, never run on a lot; 3D view only; lidar gate row 8 |
+ | T7 | Far tree depth kept where the picture is green | tree-green | 9% more far tree cells; nobody could say if right; the owner asked for the pines and was shown it 2026-12-09, no answer noted; 3D view only |
+ | W1 | Roof edge by pooled depth | pooled=yes (undersides) | by itself: lines on photos, not a map word. 35 + 12 new ft, 0 of 108 ft of bare wall; 11 of 23 within a foot of the eye. BEFORE THE OWNER since 2027-01-01: five questions on /ask.html (ask=eaves, TT 6.120); the owner's answers will say LIVE, ASKED EACH TIME, CLOSED or NOT TOLD |
+-| W7 | How unsure a carried edge is, in inches | doubt in eave_missed.py | NOT settled by W1's questions: it adds a quarter of an inch to their 8 in dashes. To try it, the same question of lines the map carries (not built; TT 6.120 (3) 3) |
++| W7 | How unsure a carried edge is, in inches | doubt in eave_missed.py | NOT settled by W1's questions: it adds a quarter of an inch to their 8 in dashes. The same question of the lines the map shows is BUILT 2027-01-01 and not shown yet (ask=lines; TT 6.121): it comes after the five; the answers will say MAY BE SHOWN, BETWEEN, TOO SMALL or NOT TOLD |
+ | G13 | Ground's kind named out to 16 m | reach-m=16 (a study word) | by itself, first lot: 5% more ground named. NOT in the bundle: measured 2026-11-26 on the old depth, and the same number now also says how far looks are counted (surfaces.py 1854), so it would move everything |
+ 
+ TOGETHER IN ONE MAP (all but W1, W7 and G13): made as `nj1` beside `nj0` on the second lot and `uj1` beside `uj0` on the first; the words are in docs/SCAN-PLAN.md 220. W1 is lines on photos, for /ask.html (TT 6.120). First the map's box must hold the lidar's shapes, or the truer ground shows a building gone (TT 6.108 (14)).
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index bd642a6e..a848b9cd 100644
+index bd642a6e..ebfcc2dd 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
-@@ -7375,3 +7375,71 @@ FIVE PLACES, 24 ft, each with more than one photo: three on the second lot (5, 4
+@@ -7375,3 +7375,76 @@ FIVE PLACES, 24 ft, each with more than one photo: three on the second lot (5, 4
  - pc2's 5 ft ARE ON THE MAP BY NOW: all of it lies along lines the live map has had since the later walks. HARD, and in the tool's favour (two ways found the same edge), but 5 ft, and no place to ask.
  - WITH FIVE, ONE "can't tell" ENDS W1 AS NOT TOLD, and none of five may be "no roof edge" for LIVE. Both follow from (3), which is not moved.
  
-+### 6.121 THE ROOF EDGE LINES THE LIVE MAP SHOWS, TO BE CHECKED BY THE OWNER'S EYE (row W7 of docs/SMALL-GAINS.md; written 2027-01-01, BEFORE IT IS BUILT AND BEFORE ANY QUESTION IS SHOWN; scan/tools/eyes_lines.py, owner_lines.py, roof-no.mjs, the page /ask.html; no live step reads it)
++### 6.121 THE ROOF EDGE LINES THE LIVE MAP SHOWS, TO BE CHECKED BY THE OWNER'S EYE (row W7 of docs/SMALL-GAINS.md; written 2027-01-01, BEFORE IT IS BUILT AND BEFORE ANY QUESTION IS SHOWN; scan/tools/eyes_lines.py, owner_lines.py, roof-no.mjs, the page /ask.html; no live step reads it while its switch is `no`)
 +
 +In short: the walks' roof edges have been on both live maps since 2026-12-28 (6.87), and no tape and no eye of the owner has checked one. Eight one-tap places at most, drawn by lot and not by how good they look: two stretches the phone measured, four it carried on, two lines put where no roof edge is, ON PURPOSE. A line the owner says is not there can stop being drawn by one word. Not shown before the questions already up are answered.
 +
-+WHAT AN EYE HAS SEEN SO FAR (6.88 (19), this session's, 2026-12-28, not the owner's): photos chosen for the feet the tool MISSED. By the way, over 30 ft of them one of its lines lay on the true edge; and where the edge was plain the names gave the top of the edge board and the lines its foot, a foot apart. So some lines are known to be right, none was looked for to be wrong, and a line may lie at the foot of a board a foot high.
++WHAT AN EYE HAS SEEN SO FAR (6.88 (19), this session's, 2026-12-28, not the owner's): photos chosen for the feet the tool MISSED. By the way, over 30 ft of them one of its lines lay on the true edge; and where the edge was plain the names gave the top of the edge board and the lines its foot, a foot apart. So some lines were seen to be right, by this session and in passing; none was looked at to ask whether it is wrong, and a line may lie at the foot of a board a foot high.
 +
 +#### (1) WHAT IS ASKED
 +- The question and the four answers of 6.120 (1), word for word, on the same page after the other two batches, in files of its own (lines.json, lines-said.json). No tool here writes the other batches' files.
 +- THE LINES: roof-edges.json as the map's last update left it, each line's stretches as they are drawn: measured (the phone's own depth) and carried (by where the photos' name "building" ends).
 +- LEFT OUT, AND COUNTED IN FEET BY KIND:
-+  - every line of the walk kept unread, as 6.120 kept out the run told by it alone. IT COSTS MUCH: that walk had 181 of the second lot's 383 ft (6.87 (19)). They stay on the map, and whatever is answered here says nothing of them. Whether its photos helped to carry ANOTHER walk's line the file does not say, so that cannot be kept out;
++  - every line of the walk kept unread, as 6.120 kept out the run told by it alone. IT COSTS MUCH: that walk had 181 of the second lot's 383 ft (6.87 (19)). They stay on the map, and no answer speaks for them (but one drawn at a place the owner says has no roof edge goes with the rest there, (4) 1). Whether its photos helped to carry ANOTHER walk's line the file does not say, so that cannot be kept out;
 +  - GREY LINES, whose walk's place is not sure: off on a photo they would tell of the walk's place and not of the edge. They stay drawn, grey, and as unproved as they were;
 +  - lines kept from an earlier update (drawn half as strong): the walks may have been laid anew since;
 +  - bridged stretches, and stretches under 3 ft.
 +- THE DRAW. Each lot: 1 measured, 2 carried, 1 on purpose. Four of the six real ones are carried because more of the map is (222 and 207 ft against 144 and 153, 6.87 (19)), because nothing but the photos' names holds them, and because W7 is about them. A FOOT IS DRAWN BY LOT from all the feet of that kind on that lot, so a line twice as long is twice as likely; the place is the 5 ft round it (3 to 5, never past its stretch's end). The lot's numbers start from a seed in the tool (6121 and which lot), so the same file gives the same places however often it is run. No look at how well a line was seen, how many photos or walks bear it, or whether two lines dispute it. Two walks' lines along one eave count twice, as they are drawn twice; one place is asked once. What one kind cannot fill goes to the carried, then to the measured.
 +- WHAT A PHOTO MUST SHOW: 6.120's own rule by the same code; only photos that were laid. A place no photo shows well is passed over and COUNTED, with its feet: of those nothing will be known, and they may well be the worse ones.
 +- WHOSE PHOTOS: the walk's own whose line it is, where one shows it; another's only where none does (counted). So an inch is the line's and not two walks' places on one another (3 to 5 in). WHAT THAT HIDES: a line right on its own walk's photo and off on the map because its WALK is off is called "here".
-+- WHERE THE PHOTOS STAND: where today's map has the walks (the place each update keeps with a walk), and not a bench laying. The lidar's ground sets the one zero of the heights, as in the step that made the lines, and nothing else of it is read. CHECKED BEFORE ANYTHING IS DRAWN: each line's height over its own walk's ground, worked out again, against the height the file has; over 3 in apart in the middle, or nothing to check by, and nothing is asked.
++- WHERE THE PHOTOS STAND: where today's map has the walks (the place each update keeps with a walk), and not a bench laying. The lidar's ground sets the one zero of the heights, as in the step that made the lines, and nothing else of it is read. CHECKED BEFORE ANYTHING IS DRAWN: each line's height over its own walk's ground, worked out again, against the height the file has; over 3 in apart in the middle, or nothing to check by, and nothing is asked. That tells of heights alone: on flat ground a walk moved sideways since would pass. The map's update writes both files in one go, so that should not come.
 +
 +#### (2) THE DASHES, which are W7 tried
 +- CARRIED: the line's own inches by 6.88 (4): root(2 x 2 + (3.46 / measured ft x ft from the middle of the measured part)^2), worked out at each end of the stretch, so they may open toward one end. No 8 in as in 6.120, and nothing added for the photo's own placing.
 +- MEASURED: the map's own word beside each line (`doubt_in`, out and high; never under 3 in). W7 would say 2 to 2.6; it is not tried there.
 +- In and out shows as up and down by how steeply one looks; 6.120's sum for that, out and high each by its own.
-+- THE PAGE SAYS: "The dashes are how far off the tool thinks it may be (5 to 9 in each way). An edge inside them counts as here. Some of these lines may be wrong, a few on purpose."
++- THE PAGE SAYS: "The dashes are how far off the tool thinks it may be (5 to 9 in each way). An edge inside them counts as here. Some of these lines may be wrong, one or two perhaps on purpose."
 +- ONE TIMES THE INCHES IS A HARD ASKING. By its own claim a true edge lies inside 62 times in 100 in height (made-up), so about 4 in 10 "off the line" are to be expected of a W7 that is right, and more where the dashes are only 2 or 3 in: with a photo placed 2 in off, 49 to 55 in 100 lie inside. So ONE "off" says nothing against a line.
 +
 +#### (3) THE LINES PUT WRONG ON PURPOSE
 +One a lot, two in all. WORTH THEIR TAPS: all the other answers could be "yes, here" by habit, and nobody could tell; 6.120 (4) says so of its own five. Who says "here" to every other wrong line is found out by two 75 times in 100, by one 50; who says it always, each time. They cost a quarter of the taps.
 +- WHERE: on the wall 3 ft straight under a stretch the phone measured (drawn by lot too), in by as far as the walks hold the wall behind it, 4.5 ft up at least; no line of the map within 2 ft over or under. And on every photo used the phone's own distance must go to that wall, at the line and a foot and a half over and under it, and the name be building. A porch roof or an awning there would stand nearer, a roof's slope farther back: then it is not used. None to be had: none is planted, and the tap goes to a carried stretch.
-+- IS IT HONEST? The page says before every answer that a few are wrong on purpose. Not which, neither then nor after the tap ("Thank you", as for all). The places are mixed by lot, and their dashes are those of a real one. When all is judged the owner is told which two they were. Their answers touch no line of the map.
++- IS IT HONEST? The page says before every answer that one or two may be wrong on purpose (may: where no fit place is found none is put). Not which, neither then nor after the tap ("Thank you", as for all). The places are mixed by lot, and their dashes are those of a real one of that lot (15 in at most, to stay clear of the edge over them). When all is judged the owner is told which two they were. Their answers touch no line of the map.
 +- IT CAN BE WRONG ITSELF: trim or a belt board at just that height is no roof edge, and might be taken for one. So a "here" there ends no line; it only takes the weight from the yeses, and the place is then shown to the owner openly.
 +
 +#### (4) WHAT THE ANSWERS DO (judge=lines; no word until both lots have been asked and every place has an answer)
 +"Can't tell" counts neither way. T = here + off + none, of one kind, on both lots together.
 +1. A LINE THE OWNER SAYS IS NOT THERE STOPS BEING DRAWN, whatever word its kind gets: the owner's word outranks the tool's. Built, and OFF: `EDGES_NO` in .github/workflows/scan-after-walk.yml, `no` today; with `said` the map's next update takes those feet out of what both pages draw.
-+   - Out go the feet asked; a measured stretch goes WHOLE where half of what was asked lies on it (it is one straight piece of depth, and no edge there says it is fitted to something else); and every carried or bridged foot that then hangs on no measured foot of its line.
-+   - Found again by PLACE, for the lines are made anew each update: a line facing alike within 18 in out and 12 high of what was asked. A walk laid more than that elsewhere since brings the line back; the log counts what was taken.
++   - Out go the feet asked; where the place asked was a measured one, its stretch goes WHOLE (it is one straight piece of depth, and no edge there says it is fitted to something else), if half of what was asked lies on it; and every carried or bridged foot that then hangs on no measured foot of its line.
++   - Found again by PLACE, for the lines are made anew each update: any line, whosever walk's, facing alike within 18 in out and 12 high of what was asked. A walk laid more than that elsewhere since brings the line back; the log counts what was taken.
 +   - The home of the lines (roof-edges/<map>.json) keeps them whole. The way back is the word `no`, or the owner's Undo on the page.
 +2. "YES, BUT OFF THE LINE": the line stays as it is. Nothing moves it: no tap says which way.
 +3. CARRIED, as a kind. T under 3: NOT TOLD. FAIL: half or more are "no roof edge". MIXED: one is. NOTHING AGAINST THEM: none is.
@@ -109,6 +174,11 @@ index bd642a6e..a848b9cd 100644
 +- THE MAKER REFUSES while a floor question or one of 6.120's has no answer, on either lot, and says how many; `now=yes` is the core session's word to ask all the same.
 +- ONE BATCH FOR BOTH LOTS, as 6.120 (2): with an answer on either lot no lot that has been asked is asked anew.
 +- A newer walk than these packs': its map's pack is named instead, or today's lines would not be the ones read.
++
++#### (8) BUILT (2027-01-01, the same day; NOT RUN on either lot, nothing shown to the owner)
++- eyes_lines.py (the maker; its self-test on a made-up house is eyes_lines_yard.py), owner_lines.py (the judge), roof-no.mjs (what stops being drawn), the words ask=lines and judge=lines of eyes.sh, the third pair of files on the page and its route, `EDGES_NO` in the map's update (`no`).
++- ON MADE-UP DATA: a stretch twice as long is drawn twice as often; the same file gives the same places; the real lines lie on the true eave and the one on purpose does not; bare wall is told from the eave by every photo. The whole of eyes.sh with stand-ins for the store: nothing of the walk kept unread is fetched or unpacked, and 6.120's maker, which now shares some code, makes the very same file as before. The page at 360 x 640 and 412 x 800: four answers in sight without scrolling, the floor and 6.120's questions first and as they were.
++- NOT KNOWN UNTIL THE RUN: how many places of the real lines a photo shows well enough, whether a fit wall for the ones on purpose is found on either lot, and whether the heights agree within the 3 in.
 diff --git a/package.json b/package.json
 index 7c6dc025..0f637d06 100644
 --- a/package.json
@@ -154,7 +224,7 @@ index 61ddba5e..6deed13e 100644
      next();
    } catch (e) {
 diff --git a/scan/public/eyes-tools.js b/scan/public/eyes-tools.js
-index 6fd053b0..72ef69d6 100644
+index 6fd053b0..8c623d48 100644
 --- a/scan/public/eyes-tools.js
 +++ b/scan/public/eyes-tools.js
 @@ -106,19 +106,25 @@ export const ANSWERS = {
@@ -169,8 +239,8 @@ index 6fd053b0..72ef69d6 100644
  export const ASKED = {
    floor: () => ({ q: 'What is the ground or floor in the outline?', mark: 'outline', more: '' }),
    eave: (a) => ({ q: 'Is there a roof edge (or gutter) along this line?', mark: 'line', more: `Inside the dashes (${Math.round(a.doubt)} in each way) still counts as here. Some of these lines may be wrong.` }),
-+  // (how far off differs from one end to the other; and that a few are wrong on purpose is told of all of them, and of none which: 6.121 (3))
-+  line: (a) => { const [lo, hi] = (a.doubts || [a.doubt]).map(Math.round).sort((p, q) => p - q); return { q: 'Is there a roof edge (or gutter) along this line?', mark: 'line', more: `The dashes are how far off the tool thinks it may be (${hi > lo ? `${lo} to ${hi}` : lo} in each way). An edge inside them counts as here. Some of these lines may be wrong, a few on purpose.` }; },
++  // (how far off differs from one end to the other; and that one or two may be wrong on purpose is told of all of them, and of none which: 6.121 (3))
++  line: (a) => { const [lo, hi] = (a.doubts || [a.doubt]).map(Math.round).sort((p, q) => p - q); return { q: 'Is there a roof edge (or gutter) along this line?', mark: 'line', more: `The dashes are how far off the tool thinks it may be (${hi > lo ? `${lo} to ${hi}` : lo} in each way). An edge inside them counts as here. Some of these lines may be wrong, one or two perhaps on purpose.` }; },
  };
  const ring = (r, least = 2) => Array.isArray(r) && r.length >= least && r.every((q) => num(q, 2));
 -const okPhoto = (p, kind) => p && typeof p.walk === 'string' && /^key-\d{4}\.jpg$/.test(p.key) && (kind === 'eave' ? ring(p.line) && ring(p.band, 3) : Array.isArray(p.out) && p.out.length > 0 && p.out.every((r) => ring(r)));
@@ -229,14 +299,14 @@ index 03540931..4d36f870 100644
      return json({ lots });
    }
 diff --git a/scan/test/ask-page.test.js b/scan/test/ask-page.test.js
-index 662ac17a..74e54d19 100644
+index 662ac17a..0cfca8ab 100644
 --- a/scan/test/ask-page.test.js
 +++ b/scan/test/ask-page.test.js
 @@ -25,6 +25,7 @@ assert.deepEqual(ANSWERS.floor.map(([k]) => k), ['deck', 'paving', 'lawn', 'loos
  assert.match(read('../tools/owner_truth.py'), /WORD = dict\(deck=YES, paving=NO, lawn=NO, loose=NO, thing=NO\)/);
  assert.deepEqual(ANSWERS.eave.map(([k]) => k), ['here', 'off', 'none', 'cant'], 'as the bench reads them (scan/tools/owner_eaves.py)'); assert.match(read('../tools/owner_eaves.py'), /SAYS = dict\(here="yes, here", off="yes, but off the line", none="no roof edge here", cant="can't tell"\)/);
  assert.deepEqual(Object.keys(ASKED), Object.keys(ANSWERS)); assert.equal(ASKED.floor({}).q, 'What is the ground or floor in the outline?'); assert.match(ASKED.eave({ doubt: 9.4 }).more, /9 in each way.*may be wrong/);
-+assert.deepEqual(ANSWERS.line, ANSWERS.eave, 'the same question of the lines the map shows (6.121)'); assert.match(read('../tools/owner_lines.py'), /from owner_eaves import .*SAYS/); { const m = (doubts) => ASKED.line({ doubts, doubt: 7 }).more; assert.match(m([9, 5]), /\(5 to 9 in each way\).*inside them counts as here.*a few on purpose/); assert.match(m([3, 3]), /\(3 in each way\)/); assert.match(m(undefined), /\(7 in/); assert.equal(ASKED.line({ doubts: [3, 3], cls: 'planted' }).more, m([3, 3]), 'which is never told'); assert.ok(!/planted|cls/.test(js + page)); }
++assert.deepEqual(ANSWERS.line, ANSWERS.eave, 'the same question of the lines the map shows (6.121)'); assert.match(read('../tools/owner_lines.py'), /from owner_eaves import .*SAYS/); { const m = (doubts) => ASKED.line({ doubts, doubt: 7 }).more; assert.match(m([9, 5]), /\(5 to 9 in each way\).*inside them counts as here.*one or two perhaps on purpose/); assert.match(m([3, 3]), /\(3 in each way\)/); assert.match(m(undefined), /\(7 in/); assert.equal(ASKED.line({ doubts: [3, 3], cls: 'planted' }).more, m([3, 3]), 'which is never told'); assert.ok(!/planted|cls/.test(js + page)); }
  { const line = [[.4, .3], [.6, .3]], a = restAt(stage, photo, [line], 2.2); assert.ok(a.s * photo[0] <= 2.2 * stage[0] + 1e-6 && a.s * photo[0] > stage[0], 'a line is brought near, with the wall about it'); }
  const two = read('together.html'), tj = read('together-trial.js'); for (const id of tj.matchAll(/\$\('#([a-z-]+)'\)/g)) assert.ok(two.includes(`id="${id[1]}"`), `the switch's page has #${id[1]}`);
  assert.ok(read('index.html').includes('id="eyes-wait" hidden') && read('index.html').includes('/eyes-wait.js'));
@@ -568,10 +638,10 @@ index e4ac6486..8f4f0767 100644
              assert not os.path.exists(f"{d}/no.json")
      return Q
 diff --git a/scan/tools/surfaces-keep.mjs b/scan/tools/surfaces-keep.mjs
-index ca2591e3..d6d7166b 100644
+index ca2591e3..d607eb42 100644
 --- a/scan/tools/surfaces-keep.mjs
 +++ b/scan/tools/surfaces-keep.mjs
-@@ -5,16 +5,18 @@
+@@ -5,10 +5,11 @@
   * owner's eyes on where the trace and the walk disagree (the goal's "refine the lawn trace"). The one it replaces is
   * kept as a backup. Counts and sizes only are printed.
   *
@@ -585,14 +655,7 @@ index ca2591e3..d6d7166b 100644
   */
  import { readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
  import { join } from 'node:path';
- import { snowWaits } from '../lib/snow.js';
- import { inflateSync, deflateSync } from 'node:zlib';
- import { BUCKET, readObject, writeObject, walkOk } from './twin-r2.mjs';
-+import { shown } from './roof-no.mjs';
- 
- export const RECORD_MAX = 480000;   // bytes the plants, the built things, the cover, the solve and the roof edges may take of the map's record (the scan part is 512 KB since 2026-12-02; 180000 of 192 KB until then)
- const COVER_KEYS = ['cellM', 'i0', 'j0', 'w', 'h', 'enc', 'kinds', 'what', 'detail', 'detailKinds', 'detailWhat', 'standing', 'standingKinds', 'standingWhat', 'ground', 'groundNotSeen', 'groundWhat', 'groundFix', 'groundTrust'];
-@@ -118,7 +120,7 @@ export function mergedEdges(old, now, pool, waits = snowWaits) {
+@@ -118,7 +119,7 @@ export function mergedEdges(old, now, pool, waits = snowWaits) {
   * page (the update puts it there). Tonight's lines are that very file as eave_carry.py left it; it is taken away first, so that what stands there afterwards is always
   * the whole. NOTHING IN HERE MAY COST THE MAP ANYTHING: whatever fails is said, and the ground, the walls and the solve go on. -> what goes with the plants, or null
   */
@@ -601,7 +664,7 @@ index ca2591e3..d6d7166b 100644
    try {
      const f = join(dir, 'roof-edges.json'), key = `roof-edges/${map}.json`, read = (b) => { try { const d = JSON.parse(Buffer.from(b).toString('utf8')); return edgesOk(d) ? d : null; } catch { return null; } };
      const now = existsSync(f) ? read(readFileSync(f)) : null; rmSync(f, { force: true });
-@@ -135,18 +137,25 @@ async function keptEdges(map, walk, dir, pool) {
+@@ -135,18 +136,25 @@ async function keptEdges(map, walk, dir, pool) {
      const n = all?.lines.length || 0, e = n ? all.lines.filter((l) => l.earlier).length : 0;
      console.log(`Roof edges of the map: ${n} lines${e ? `, ${e} of them from an earlier update` : ''}; ${home}.`);
      if (!n) return null;
@@ -612,7 +675,7 @@ index ca2591e3..d6d7166b 100644
  }
 +/** The lines less what the owner said is not there. What the owner said cannot be read: all of them, and that is said. */
 +async function lessNo(all, word) {
-+  try { return shown(all, await Promise.all(['second', 'first'].map(async (l) => { const b = await readObject(BUCKET, `eyes/${l}/lines-said.json`); return b ? JSON.parse(Buffer.from(b).toString('utf8')) : null; })), word); }
++  try { const { shown } = await import('./roof-no.mjs'); return shown(all, await Promise.all(['second', 'first'].map(async (l) => { const b = await readObject(BUCKET, `eyes/${l}/lines-said.json`); return b ? JSON.parse(Buffer.from(b).toString('utf8')) : null; })), word); }
 +  catch { console.log('What the owner said of the roof edges could not be read tonight: every line is drawn.'); return all; }
 +}
  
@@ -630,7 +693,7 @@ index ca2591e3..d6d7166b 100644
      if (edges) await intoPlants(map, walk, { edges });
      return;
    }
-@@ -174,7 +183,7 @@ async function main() {
+@@ -174,7 +182,7 @@ async function main() {
    const vf = join(dir, 'solved.json');
    let solved = null; try { solved = existsSync(vf) ? JSON.parse(readFileSync(vf, 'utf8')) : null; } catch { solved = null; }
    /* THE WALKS' ROOF EDGES, AS LINES (docs/TWIN-TUNING.md 6.87; docs/MAPS.md plants.roofEdges): last of all, and only when the update asks for them */
@@ -640,7 +703,7 @@ index ca2591e3..d6d7166b 100644
    await intoPlants(meta.map, walk, { structures, cover, solved, edges });
  }
 diff --git a/tools/roof-edges.test.js b/tools/roof-edges.test.js
-index 159d3781..d24cea91 100644
+index 159d3781..3640264d 100644
 --- a/tools/roof-edges.test.js
 +++ b/tools/roof-edges.test.js
 @@ -83,11 +83,11 @@ function setUp() {
@@ -663,7 +726,7 @@ index 159d3781..d24cea91 100644
        assert.equal(k().status, 0); assert.equal(get().roofEdges, undefined); const r = k('--edges', '11,12'); assert.equal(r.status, 0, r.stderr); assert.deepEqual(ids(get().roofEdges), ['11:0 of monday', '12:0 of monday']); }
 +    // WHAT THE OWNER SAID HAS NO ROOF EDGE (6.121 (4); EDGES_NO): with `no`, or with the edges off, not one thing is other; with `said` the keeper is told, and the home keeps the line
 +    { const n = night({ edges: 'yes', no: 'no', at: 'monday' }), o = night({ no: 'said' }), m = night({ edges: 'yes', no: 'said', at: 'monday' }); assert.deepEqual([n.calls, still(n.bucket)], [on.calls, still(on.bucket)]); assert.deepEqual([o.calls, still(o.bucket)], [off.calls, still(off.bucket)]); okay(m, 'said'); assert.deepEqual(m.calls.map((c) => c.replace(' --edges-no said', '')), on.calls); assert.ok(m.calls.some((c) => c.endsWith('--edges 11,12 --edges-no said'))); assert.deepEqual(still(m.bucket), still(on.bucket), 'nothing said yet: every line'); assert.match(m.said, /0 places with no roof edge/);
-+      const s = mkdtempSync(join(ONCE, 's-')), d = join(ONCE, 'noed'); mkdirSync(d); writeFileSync(join(d, 'meta.json'), '{"map":"mapA"}'); writeFileSync(join(s, 'plants%2FmapA-record.json'), '{"v":1,"boxes":[]}'); const gone = { id: 's1', ask: 'q', kind: 'line', say: 'none', of: '11:0', ft: 5, line: { a: [1, 0, 100], b: [2.5, 0, 100], n: [0, 1] } }, L2 = file('monday', [line('11'), line('12', 20)]);
++      const s = mkdtempSync(join(ONCE, 's-')), d = join(ONCE, 'noed'); mkdirSync(d); writeFileSync(join(d, 'meta.json'), '{"map":"mapA"}'); writeFileSync(join(s, 'plants%2FmapA-record.json'), '{"v":1,"boxes":[]}'); const gone = { id: 's1', ask: 'q', kind: 'line', cls: 'depth', say: 'none', of: '11:0', ft: 5, line: { a: [1, 0, 100], b: [2.5, 0, 100], n: [0, 1] } }, L2 = file('monday', [line('11'), line('12', 20)]);
 +      const k = (word, noread = '') => { writeFileSync(join(d, 'roof-edges.json'), JSON.stringify(L2)); const r = spawnSync(process.execPath, ['--import', pathToFileURL(join(ONCE, 'fake.mjs')).href, KEEPER, '11', d, '--edges', '11,12', ...word], { encoding: 'utf8', env: { ...process.env, STORE: s, NOREAD: noread, CLOUDFLARE_API_TOKEN: 'x', CLOUDFLARE_ACCOUNT_ID: 'y', NO_S3: '1' } }); assert.equal(r.status, word[1] === 'all' ? 1 : 0, r.stderr); return [ids(JSON.parse(readFileSync(join(s, 'plants%2FmapA-record.json'), 'utf8')).roofEdges), ids(JSON.parse(readFileSync(join(d, 'roof-edges.json'), 'utf8'))), ids(JSON.parse(readFileSync(join(s, 'roof-edges%2FmapA.json'), 'utf8')))]; };
 +      const both = ['11:0', '12:20'], less = ['12:20']; writeFileSync(join(s, 'eyes%2Ffirst%2Flines-said.json'), JSON.stringify({ v: 1, answers: [gone] })); assert.deepEqual(k([]), [both, both, both]); assert.deepEqual(k(['--edges-no', 'said']), [less, less, both], 'not drawn, and kept in its home'); assert.deepEqual(k(['--edges-no', 'said'], 'eyes/'), [both, both, both], 'what was said cannot be read: all are drawn'); assert.deepEqual(k([]), [both, both, both], 'the way back'); k(['--edges-no', 'all']);
 +      writeFileSync(join(s, 'eyes%2Ffirst%2Flines-said.json'), JSON.stringify({ v: 1, answers: [gone, { id: 'u', undo: 's1' }] })); assert.deepEqual(k(['--edges-no', 'said']), [both, both, both], 'taken back by the owner'); }
@@ -672,29 +735,30 @@ index 159d3781..d24cea91 100644
      // TEN WALKS, AND AN ELEVENTH PUTS ONE OUT: its line stays, and says since when; the night after, still
 diff --git a/scan/test/roof-no.test.js b/scan/test/roof-no.test.js
 new file mode 100644
-index 00000000..d8db5c92
+index 00000000..49f0f537
 --- /dev/null
 +++ b/scan/test/roof-no.test.js
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,33 @@
 +// WHAT THE OWNER SAYS HAS NO ROOF EDGE IS NOT DRAWN (scan/tools/roof-no.mjs; docs/TWIN-TUNING.md 6.121 (4)). Core session, 2027-01-01. Made-up lines; the update's own road with the switch: tools/roof-edges.test.js.
 +import assert from 'node:assert/strict';
 +import { answersOf, shown, struck } from '../tools/roof-no.mjs';
 +
 +const FT = 0.3048, run = (cls, from, to, m = {}) => ({ cls, from, to, photos: 5, walks: 1, past: 'sky', wall_in: null, beside: null, ...m });
 +const line = (id, runs, m = {}) => ({ id, walk: id.split(':')[0], laid: true, borne: true, a: [0, 0, 100], b: [30 * FT, 0, 100], over: [2.6, 2.6], out: [0, 1], slope: 0, ends: ['ends', 'reach'], doubt_in: [3, 3], runs, ...m });
-+let k = 0; const at = (say, from, to, m = {}) => ({ id: `s${k++}`, ask: `q${k}`, kind: 'line', say, line: { a: [from * FT, 0, 100], b: [to * FT, 0, 100], n: [0, 1] }, ft: to - from, of: '11:0', ...m });
++let k = 0; const at = (say, from, to, m = {}) => ({ id: `s${k++}`, ask: `q${k}`, kind: 'line', say, line: { a: [from * FT, 0, 100], b: [to * FT, 0, 100], n: [0, 1] }, ft: to - from, of: '11:0', cls: 'depth', ...m });
 +const doc = (...lines) => ({ v: 1, at: 'x', lines }), runs = (r) => r.doc.lines.map((l) => l.runs.map((q) => `${q.cls} ${q.from}-${q.to}`).join(', '));
 +const L = line('11:0', [run('depth', 0, 5), run('depth', 5, 10, { past: 'tree' }), run('between', 10, 12), run('depth', 12, 16), run('carried', 16, 30)]), D = doc(L), was = JSON.stringify(D);
 +
 +// nothing said, or nothing it speaks of: the very file
 +for (const A of [[], [at('here', 0, 5), at('off', 16, 21), at('cant', 16, 21)], [at('none', 31, 36)]]) assert.equal(struck(D, A).doc, D);
 +// A CARRIED PLACE: the feet asked, and what then hangs on no measured foot; what lies on the measured side stays
-+{ const r = struck(D, [at('none', 20, 25)]); assert.deepEqual(runs(r), ['depth 0-5, depth 5-10, between 10-12, depth 12-16, carried 16-20']); assert.deepEqual([r.ft, r.lines], [{ depth: 0, carried: 10, between: 0 }, 1]); assert.deepEqual([r.doc.lines[0].a, r.doc.lines[0].b], [L.a, L.b], 'its feet are counted from the same end'); }
++{ const r = struck(D, [at('none', 20, 25, { cls: 'carried' })]); assert.deepEqual(runs(r), ['depth 0-5, depth 5-10, between 10-12, depth 12-16, carried 16-20']); assert.deepEqual([r.ft, r.lines], [{ depth: 0, carried: 10, between: 0 }, 1]); assert.deepEqual([r.doc.lines[0].a, r.doc.lines[0].b], [L.a, L.b], 'its feet are counted from the same end'); }
 +// A MEASURED PLACE: the whole stretch whatever lies past it, the bridge that lost an end, and no more
 +{ const r = struck(D, [at('none', 2, 7)]); assert.deepEqual(runs(r), ['depth 12-16, carried 16-30']); assert.deepEqual(r.ft, { depth: 10, carried: 0, between: 2 }); }
 +{ const r = struck(D, [at('none', 12, 16)]); assert.deepEqual(runs(r), ['depth 0-5, depth 5-10']); assert.deepEqual(r.ft, { depth: 4, carried: 14, between: 2 }, 'and what was carried on from it'); }
 +{ const r = struck(D, [at('none', 15, 20)]); assert.deepEqual(runs(r), ['depth 0-5, depth 5-10, between 10-12, depth 12-15'], 'one foot of five on it: that foot alone'); }
 +assert.deepEqual(struck(doc(line('11:0', [run('depth', 0, 5)])), [at('none', 0, 5)]).doc.lines, [], 'nothing left of a line: no line');
++{ const r = struck(D, [at('none', 2, 7, { cls: 'carried' })]); assert.deepEqual(runs(r), ['depth 0-2, depth 7-10, between 10-12, depth 12-16, carried 16-30'], "a carried place asked about, and another walk's measured line there: the feet the owner was shown, no more"); }
 +// BY PLACE: another walk's line there, and one numbered anew; not one over it, farther in, or facing the other way
 +{ const M = [line('12:4', [run('depth', 0, 10)], { a: [0, 1.4 * FT, 100.2], b: [30 * FT, 1.4 * FT, 100.2] }), line('11:7', [run('depth', 0, 10)], { a: [30 * FT, 0, 100], b: [0, 0, 100] }), line('11:8', [run('depth', 0, 10)], { a: [0, 0, 100.4], b: [30 * FT, 0, 100.4] }), line('11:9', [run('depth', 0, 10)], { a: [0, 0.5, 100], b: [30 * FT, 0.5, 100] }), line('11:5', [run('depth', 0, 10)], { out: [0, -1] })];
 +  assert.deepEqual(struck(doc(...M), [at('none', 0, 10)]).doc.lines.map((l) => l.id), ['11:7', '11:8', '11:9', '11:5']); assert.deepEqual(struck(doc(...M), [at('none', 20, 30)]).doc.lines.map((l) => l.id), ['12:4', '11:8', '11:9', '11:5']); }
@@ -1113,7 +1177,7 @@ index 00000000..99a92048
 +    main(sys.argv[1:])
 diff --git a/scan/tools/roof-no.mjs b/scan/tools/roof-no.mjs
 new file mode 100644
-index 00000000..8d20a727
+index 00000000..e896c8a7
 --- /dev/null
 +++ b/scan/tools/roof-no.mjs
 @@ -0,0 +1,73 @@
@@ -1159,8 +1223,8 @@ index 00000000..8d20a727
 +    for (const e of answers) {
 +      const F = e.say === 'none' || e.say === 'here' ? feetAt(l, e).filter(is) : []; if (e.say === 'here') { F.forEach((u) => here.add(u)); continue; }
 +      F.forEach((u) => go.add(u));
-+      // (a measured stretch is one straight piece of depth: half of what was asked lies on it, and it goes whole)
-+      for (const u of F) if (cls[u] === 'depth') { const [a, b] = stretch(u, (q) => cls[q] === 'depth'); if (2 * F.filter((q) => q >= a && q <= b).length >= (e.ft || F.length)) feet(a, b).forEach((q) => go.add(q)); }
++      // (a measured stretch is one straight piece of depth: it was asked about, half of what was asked lies on it, and it goes whole. Of a place carried on, only the feet the owner was shown)
++      if (e.cls === 'depth') for (const u of F) if (cls[u] === 'depth') { const [a, b] = stretch(u, (q) => cls[q] === 'depth'); if (2 * F.filter((q) => q >= a && q <= b).length >= (e.ft || F.length)) feet(a, b).forEach((q) => go.add(q)); }
 +    }
 +    if (word === 'measured') cls.forEach((c, u) => { if (c !== 'depth' && !here.has(u)) go.add(u); });
 +    if (!go.size) { lines.push(l); continue; }
