@@ -167,7 +167,7 @@ index 7c6dc025..0a2bc832 100644
      "test:mask": "node tools/mask.test.js",
      "test:edges": "node tools/edges.test.js",
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index e17bda77..bc3822f8 100755
+index e17bda77..33354f3d 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -54,6 +54,8 @@
@@ -175,7 +175,7 @@ index e17bda77..bc3822f8 100755
  #                         turning down what nobody else saw would show clearer shapes (the rule, frozen: docs/TWIN-TUNING.md 6.103; no number of it is a word)
  #                         surface=yes instead: ONE SURFACE OF THE WALKS (the map made with the study word surface): its patches, and the seeds they began from, against today's bold dots by the rules T0 to T6 of docs/TWIN-TUNING.md 6.105 (frozen there), and what follows by them. One map a run
 +#                         sheet=yes made=<as live>+<the bundle>[+<told alone>..] [clean=<run> tie=<run>] [leave=<walk>[+<walk>..]] instead: THE GROUND DRAWN AS ONE SURFACE (ground-sheet.mjs, ground_sheet_judge.py; the rule, frozen: docs/TWIN-TUNING.md 6.122; no number of it is a word): how much of it the surface
-+#                         reaches, its bumps and a walk left out, by the dot files alone; then by the twin. The order of made= says what each map stands for. With no clean= (the first lot) step 0 alone. leave=: walks taken out before anything is counted. A print: nothing is kept, no map reads it. Its self-tests first, under a minute
++#                         reaches, its bumps and a walk left out, by the dot files alone; then by the twin. The order of made= says what each map stands for. With no clean= (the first lot, which has no twin) step 0 alone, and its last line speaks for that lot only. leave=: walks taken out before anything is counted. A print: nothing is kept, no map reads it. Its self-tests first, under a minute
  #   tune-measure.sh trunks graph=<run> clean=<run> [tie=<run>] [taps=<walk>] [selftest=no]    does the phone's raw depth hold a tree trunk at all? Asked where one is KNOWN to stand (trunk_probe.py; the rule, frozen: docs/TWIN-TUNING.md 6.83; no number of it is a word): the clean twin's uprights,
  #                         on the lot's walks where that graph has them, and the trunks the owner tapped on the walk taps= names, in its own frame (fetched as the phone sent it, its old grids put right by tune_lag.py and kept: lag-<walk>.npz, mend-<walk>.tar). Nothing is searched for, no lidar is read. Kept as trunkprobe-<run>.json (private: places)
  #                         blind=yes: 6.83's step 2 (trunk_blind.py): trunks looked for in each walk by itself, nobody saying where, and each find asked of every other walk. No taps= with it; the twin is told beside, in no rule. Kept as trunkblind-<run>.json, and each walk's
@@ -193,8 +193,8 @@ index e17bda77..bc3822f8 100755
 +    if [ -n "$CLEAN" ]; then python -I scan/tools/ground_sheet_judge.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt; fi; F=()
 +    [ -z "$CLEAN" ] || node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "the twin $CLEAN or its tie $TIE is not kept: NOTHING READ"; exit 1; }
 +    for M in ${MADE//+/ }; do { node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" 2> /dev/null; } || { echo "not kept, or without its 3D view: $M. NOTHING READ"; exit 1; }; rm -f "got/maps-$M.tar"; F+=("$M=maps-$M/mapcloud.bin"); done
-+    node scan/tools/ground-sheet.mjs sheet ${LEAVE:+--leave "$LEAVE"} "${F[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1
-+    [ -n "$CLEAN" ] || { echo "NO TWIN IS NAMED: step 0 alone. What it does is the table of 6.122 (6)'s, with the second lot's run."; exit 0; }
++    ALONE=(); [ -n "$CLEAN" ] || ALONE=(--alone); node scan/tools/ground-sheet.mjs sheet "${ALONE[@]}" ${LEAVE:+--leave "$LEAVE"} "${F[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1
++    [ -n "$CLEAN" ] || exit 0      # (no twin: step 0 is all, and its last line says what follows)
 +    python -I scan/tools/ground_sheet_judge.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" sheet "${F[@]}" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
 +  fi
    [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "made=<map>+<map>.. clean=<run> tie=<run>"; exit 1; }
@@ -202,10 +202,10 @@ index e17bda77..bc3822f8 100755
    python -I scan/tools/tune_dots.py --selftest | tail -1; node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; F=()
 diff --git a/scan/public/ground-sheet.js b/scan/public/ground-sheet.js
 new file mode 100644
-index 00000000..58171684
+index 00000000..64a9407a
 --- /dev/null
 +++ b/scan/public/ground-sheet.js
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,146 @@
 +/**
 + * THE GROUND OF THE 3D VIEW DRAWN AS ONE SURFACE (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122). The rule of that
 + * surface has its one home here: the bench (scan/tools/ground-sheet.mjs, ground_sheet_judge.py) asks it, and the page
@@ -274,7 +274,7 @@ index 00000000..58171684
 +
 +/**
 + * THE PIECES. A square foot has one where `least` dots make it and `most` of them lie within `near` of their middle height:
-+ * two floors make none, for no height between them is true.
++ * two floors well apart make none, for no height between them is true (how near they may be: docs/TWIN-TUNING.md 6.122 (2)).
 + * runs: [[from, to], ...], the dots asked (every one, if not said). wide: the second form of 6.122 (2), the middle over 3 x 3 ft; the square's own dots must still be enough.
 + * -> mid (cm, NaN where there is no piece), many (its own dots that make pieces), thick (cm, its dots' 10th to 90th in 100; NaN under `least`)
 + */
@@ -325,10 +325,16 @@ index 00000000..58171684
 +  return z;
 +}
 +
-+/** THE SHEET: the pieces, joined, and which ground dots are pressed on it: those within `near` of it at their own place. out: walks that are not asked; join: another than the rule's; wide: the second form */
-+export function groundSheet(T, { out = [], join = RULE.join, wide = false } = {}) {
-+  const sort = sortDots(T, out), S = { sort, ...squaresOf(T, sort) }, { w, h } = T.hdr.grid, M = middles(T, S, { wide }), corner = joined(M.mid, w, h, join), on = new Uint8Array(sort.length), near = RULE.near * IN;
++/** Which ground dots are pressed on a surface: those within `near` of IT at their own place. Asked of each surface afresh: dots picked by one and laid on another could move farther than `near` */
++export function pressed(T, S, corner) {
++  const on = new Uint8Array(S.sort.length), near = RULE.near * IN;
 +  for (let i = 0; i < on.length; i++) if (S.sq[i] >= 0 && Math.abs(T.pos[i * 3 + 2] - heightAt(corner, S.sq[i], S.u[i], S.v[i])) <= near) on[i] = 1;      // (no piece: NaN, never near)
++  return on;
++}
++
++/** THE SHEET: the pieces, joined, and which ground dots are pressed on it. out: walks that are not asked; join: another than the rule's; wide: the second form */
++export function groundSheet(T, { out = [], join = RULE.join, wide = false } = {}) {
++  const sort = sortDots(T, out), S = { sort, ...squaresOf(T, sort) }, { w, h } = T.hdr.grid, M = middles(T, S, { wide }), corner = joined(M.mid, w, h, join), on = pressed(T, S, corner);
 +  return { ...S, ...M, w, h, corner, on, z: drawn(T, S, on, corner) };
 +}
 +
@@ -348,10 +354,10 @@ index 00000000..58171684
 +}
 diff --git a/scan/test/ground-sheet.test.js b/scan/test/ground-sheet.test.js
 new file mode 100644
-index 00000000..0ab44235
+index 00000000..a3d6c495
 --- /dev/null
 +++ b/scan/test/ground-sheet.test.js
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,112 @@
 +// THE GROUND OF THE 3D VIEW DRAWN AS ONE SURFACE (docs/TWIN-TUNING.md 6.122): the rule of the surface (public/ground-sheet.js) and step 0
 +// of its bench (tools/ground-sheet.mjs), on a made-up yard. Step 1, by a made-up twin, is tried by tools/ground_sheet_yard.py.
 +//   node scan/test/ground-sheet.test.js
@@ -444,40 +450,48 @@ index 00000000..0ab44235
 +  const lines = (nm) => say.filter((v) => v.startsWith(`  ${nm}, `)).map(strip); assert.deepEqual(lines('a'), lines('b'), 'left out, or never there: the same to the last figure');
 +  const npy = (nm, f) => { const b = readFileSync(join(d, 'o', nm, `${f}.npy`)), h = b.readUInt16LE(8); assert.equal((10 + h) % 64, 0); return b.subarray(10 + h); }, z = (nm, f) => { const b = npy(nm, f); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 +  assert.ok(npy('a', 'sort').subarray(k).every((v) => v === 255) && !npy('a', 'on').subarray(k).some(Boolean)); assert.deepEqual(z('a', 'z8').subarray(0, k), z('b', 'z8')); assert.deepEqual(z('a', 'null8').subarray(0, k), z('b', 'null8')); assert.deepEqual([...z('b', 'z8')], [...groundSheet(readDots(less)).z], 'what the page would draw');
++  // the second try within 4 in is the module's own surface too, its dots picked afresh: none moved over a foot, and not the same ones as within 8 in
++  { const V = readDots(less), G = groundSheet(V, { join: BARS.narrow }), y = z('b', 'z4'), on = npy('b', 'on4'); assert.deepEqual([...y], [...G.z]); assert.deepEqual([...on], [...G.on]); assert.ok(y.every((v, i) => Math.abs(v - V.pos[i * 3 + 2]) <= RULE.near * IN)); assert.ok(z('b', 'null4').every((v, i) => on[i] || v === V.pos[i * 3 + 2])); assert.equal(R.said[1].join4.reach, G.on.reduce((s, v, i) => s + (G.sort[i] === 1 ? v : 0), 0) / G.sort.filter((v) => v === 1).length); }
 +  // a map that fails is not written out, and both failing closes it
-+  const bad = put('bad.bin', file(made(...lot(() => 0, { per: 0.5 })))), s2 = [], Q = main(join(d, 'q'), [], [['a', bad], ['b', bad]], (v) => s2.push(v)); assert.ok(!Q.ask && /CLOSED \(6\.122 \(3\)\): the twin is not asked/.test(s2.at(-1))); assert.throws(() => readFileSync(join(d, 'q', 'a', 'on.npy')));
++  const bad = put('bad.bin', file(made(...lot(() => 0, { per: 0.5 })))), s2 = [], Q = main(join(d, 'q'), [], [['a', bad], ['b', bad]], (v) => s2.push(v)); assert.ok(!Q.ask && /CLOSED \(6\.122 \(3\)\): the twin is not asked/.test(s2.at(-1))); assert.throws(() => readFileSync(join(d, 'q', 'a', 'on8.npy')));
++  // A LOT WITH NO TWIN: two maps that fail close nothing, for the page hangs on the other lot; one that holds is named by the kind of file it is
++  const s3 = [], lone = (a, b) => { s3.length = 0; main(join(d, 'l'), [], [['a', a], ['b', b]], (v) => s3.push(v), true); return s3.at(-1); }; assert.ok(/This lot does not get the choice/.test(lone(bad, bad)) && !/CLOSED|no page is built/.test(s3.at(-1)) && /hangs on the other lot's run alone/.test(s3.at(-1))); assert.match(lone(bad, less), /the choice shows on this lot for a file made with the truer ground \(/);
++  // S2 FAILING BESIDE S3: that map is ended, and the second form is not asked. S2 failing alone: it is, and D3's plain middles are still those of the single square foot
++  const J = Array.from({ length: N * N }, () => bell()), rough1 = (own, sd, s) => lot((x, y) => J[Math.floor(y) * N + Math.floor(x)] * sd, { s, own, per: 5 }), two = (L) => { const f = put('j.bin', file(made(...L))), s = []; const q = main(join(d, 'j'), [], [['a', f]], (v) => s.push(v)).said[0]; return [q, s.filter((v) => / S2 SMOOTH/.test(v)).length, f]; };
++  { const [q, n] = two(rough1(4.5, 6, 0.7)); assert.ok(q.bars.S2 === 'FAILS' && q.bars.S3 === 'FAILS' && q.word === 'FAILS' && n === 1, JSON.stringify(q.bars)); }
++  { const [q, n, f] = two(rough1(0.5, 5, 2)), g = readDots(f), b = readFileSync(join(d, 'j', 'a', 'mid.npy')), h = 10 + b.readUInt16LE(8), m = new Float32Array(b.buffer.slice(b.byteOffset + h, b.byteOffset + b.length)); assert.ok(q.wide && q.word === 'HOLDS' && n === 2, JSON.stringify(q.bars)); assert.deepEqual([...m], [...groundSheet(g).mid]); assert.notDeepEqual([...m], [...groundSheet(g, { wide: true }).mid]); }
 +  for (const [b, why] of [[file(U, { walks: U.hdr.walks.map((w) => ({ n: w.n })) }), /which walk's|which dots are/], [file(U, { walks: [] }), /which dots are/], [file(U, { walks: [{ id: '1', n: 3 }] }), /which dots are/], [file(U, { asked: undefined }), /never asked of the other looks/], [file(U, { grid: { ...U.hdr.grid, cellM: 0.1 } }), /not in feet/], [file(U, {}, 9000), /ends too soon/], [gzipSync(Buffer.from('MCL1, and then nothing that is right')), /no header/], [Buffer.from('not zipped'), /not there, or not zipped/]]) assert.throws(() => readDots(put('no.bin', b)), (e) => e.message.startsWith('NOT A FILE THIS CAN READ') && why.test(e.message), String(why));
 +  assert.throws(() => readDots(join(d, 'none.bin')), /not there/);
 +} finally { rmSync(d, { recursive: true, force: true }); }
 +{
 +  // one home: the module is pure and the bench asks it; the page's own word for a faint dot is the one the bench takes; nothing that makes or keeps a map reads it
 +  const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8'), mod = src('../public/ground-sheet.js'); assert.ok(!/\b(document|window|fetch|THREE)\b|^import/m.test(mod.replace(/\/\*[\s\S]*?\*\//g, ''))); assert.match(src('../public/together-view.js'), /bool weak = asked < 99\.5;/); assert.match(src('../tools/ground-sheet.mjs'), /const FAINT = 100;/);
-+  for (const p of ['../tools/surfaces.py', '../public/app.js', '../../public/lib/walk-ground.js', '../../public/shade/fuse.js']) assert.ok(!/ground-sheet/.test(src(p)), p); assert.ok(!/RULE|12 \* IN|\bjoin(ed)?\(mid/.test(src('../tools/ground_sheet_judge.py')), 'no second copy of the rule in Python');
++  for (const p of ['../tools/surfaces.py', '../public/app.js', '../../public/lib/walk-ground.js', '../../public/shade/fuse.js']) assert.ok(!/ground-sheet/.test(src(p)), p); assert.ok(!/RULE|12 \* IN|\bjoin(ed)?\(mid/.test(src('../tools/ground_sheet_judge.py')), 'no second copy of the surface in Python (D5 reads anew which dots are ground, and how far one may move, as a check)');
 +}
 +assert.deepEqual([...joined(Float32Array.of(0, 20, NaN, 10), 2, 2, 8)].slice(0, 8).map((v) => +v.toFixed(3)), [0, 10, 0, 10, 10, 20, 10, 15], 'corners by hand');
 +console.log('ground-sheet.test.js: ok');
 diff --git a/scan/tools/ground-sheet.mjs b/scan/tools/ground-sheet.mjs
 new file mode 100644
-index 00000000..fe751106
+index 00000000..801cb473
 --- /dev/null
 +++ b/scan/tools/ground-sheet.mjs
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,171 @@
 +/**
 + * THE GROUND OF THE 3D VIEW AS ONE SURFACE: STEP 0, by the kept maps' dot files alone (core session, 2027-01-01; the rule,
 + * frozen before any run: docs/TWIN-TUNING.md 6.122 (3)). Bench only. The rule of the surface itself is scan/public/ground-sheet.js's
 + * and is not said again here; no lidar is read, and no map's file is written.
 + *
-+ *   node scan/tools/ground-sheet.mjs <folder for what is drawn> [--leave <walk>[+<walk>..]] <name>=<mapcloud.bin> [...]
++ *   node scan/tools/ground-sheet.mjs <folder for what is drawn> [--alone] [--leave <walk>[+<walk>..]] <name>=<mapcloud.bin> [...]
 + *
 + * The first map named stands for the live one, the second for the bundle, any after them are told and decide nothing.
 + * Of a map that holds, the heights its dots are drawn at are written out for the twin to be asked of (ground_sheet_judge.py), with
-+ * said.json. Printed: counts, shares and inches; no place, no walk's name.
++ * said.json. --alone: the lot has no twin, so step 0 is all it is asked, and whether a page is built hangs on the other lot. Printed: counts, shares and inches; no place, no walk's name.
 + */
 +import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 +import { join as path } from 'node:path';
 +import { gunzipSync } from 'node:zlib';
 +import { parseTogether } from '../public/together-file.js';
-+import { RULE, MAKES, NAMED, LEFT, sortDots, squaresOf, middles, joined, heightAt, drawn, groundSheet, plates } from '../public/ground-sheet.js';
++import { RULE, MAKES, NAMED, LEFT, sortDots, squaresOf, middles, joined, heightAt, pressed, drawn, groundSheet, plates } from '../public/ground-sheet.js';
 +
 +const IN = 2.54;
 +// 6.122 (3)
@@ -557,12 +571,12 @@ index 00000000..fe751106
 +  return { G, N, seen, holds, pieces, two, bare: pieces - P.reduce((s, x) => s + x, 0), thick: quantiles(thick, [0.5])[0], a, b, R, plain, L, W, walks: asked.length, wide, word: v.includes('FAILS') ? 'FAILS' : S1 === 'NOT TOLD' ? 'NOT TOLD' : 'HOLDS' };
 +}
 +
-+/** THE NULL of D2: every piece at the height of ONE of its square's dots, drawn by lot, joined alike; the same dots pressed on it */
-+export function byLot(T, G, join) {
++/** THE NULL of D2: every piece at the height of ONE of its square's dots, drawn by lot, joined alike; the same dots pressed on it (on: those of the surface it stands beside) */
++export function byLot(T, G, join, on) {
 +  let s = BARS.seed >>> 0; const lot = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 +  const one = new Float32Array(G.mid.length).fill(NaN), k = new Int32Array(G.mid.length);
 +  for (let i = 0; i < G.sort.length; i++) { const c = G.sq[i]; if (G.sort[i] === MAKES && c >= 0 && !Number.isNaN(G.mid[c]) && lot() * ++k[c] < 1) one[c] = T.pos[i * 3 + 2]; }
-+  return drawn(T, G, G.on, joined(one, G.w, G.h, join));
++  return drawn(T, G, on, joined(one, G.w, G.h, join));
 +}
 +
 +/** A file of dots, or why it cannot be read, in plain words */
@@ -593,13 +607,13 @@ index 00000000..fe751106
 +  say(`${at}: S1 REACH: ${beside(r.a, BARS.pressed, true, 1, 100)}% of the ground dots that make pieces are pressed (must: ${100 * BARS.pressed} or more), a piece on ${beside(r.b, BARS.squares, true, 1, 100)}% of the square feet holding one (must: ${100 * BARS.squares} or more; ${num(r.holds)} squares, ${num(BARS.enough)} asked): ${W.S1}`);
 +  say(`${at}: S2 SMOOTH, as drawn: a piece off its neighbours ${beside(R.b80, BARS.bump80)} in at 80 (must: ${BARS.bump80} or less) and ${beside(R.b95, BARS.bump95)} at 95 (must: ${BARS.bump95} or less), ${num(R.asked)} pieces; sides drawn over ${BARS.crack} in apart ${beside(R.cracks, BARS.cracks, false, 1, 100)}% of ${num(R.sides)} (must: ${100 * BARS.cracks} or less): ${W.S2}. In no rule, the same before joining: ${f(p.b80)}, ${f(p.b95)}, ${pc(p.cracks)}.`);
 +  say(`${at}: S3 A WALK LEFT OUT: the others' surface ${f(L.surf)} in off that walk's own middles at 80, their single dots, those the surface would move, ${f(L.dots)}: ${beside(L.ratio, BARS.left)} of it (must: ${BARS.left} or less); walks with ${BARS.each} shared squares that hold by themselves ${L.good} of ${L.has} (must: two thirds, of ${BARS.least} or more): ${W.S3}. By walk, in the file's order: ${L.each.map((e) => (e.squares >= BARS.each ? e.ratio.toFixed(2) : `(${e.squares} squares)`)).join(', ') || 'one walk alone'}. In no rule: against those of them that are not faint (${f(L.bold)} in) ${f(L.surf / L.bold)}.`);
-+  say(`${at}: TOLD, in no rule: squares with two floors, so no piece ${num(r.two)} (${pc(rate(r.two, r.holds))}); ground dots left as they lie: over ${RULE.near} in above a piece ${num(N.over)}, below ${num(N.under)}, in a square with no piece ${num(N.none)} (${num(N.outside)} of them off the grid). Pressed, by how many pictures saw the foot round it: ${r.seen.map((b) => `${b.a}${b.b === 255 ? ' or more' : ` to ${b.b}`} ${pc(rate(b.on, b.n))} of ${num(b.n)}`).join('; ')}. Pieces with no plate, for 5 ground dots or more lie a foot under them: ${num(r.bare)}.`);
++  say(`${at}: TOLD, in no rule: squares with dots enough and no piece, for they lie on two floors or scatter too widely ${num(r.two)} (${pc(rate(r.two, r.holds))}); ground dots left as they lie: over ${RULE.near} in above a piece ${num(N.over)}, below ${num(N.under)}, in a square with no piece ${num(N.none)} (${num(N.outside)} of them off the grid). Pressed, by how many pictures saw the foot round it: ${r.seen.map((b) => `${b.a}${b.b === 255 ? ' or more' : ` to ${b.b}`} ${pc(rate(b.on, b.n))} of ${num(b.n)}`).join('; ')}. Pieces with no plate, for 5 ground dots or more lie a foot under them: ${num(r.bare)}.`);
 +  say(`${at}: TOLD, in no rule: of the dots named ground and not used, pressed ${pc(rate(N.namedPressed, N.named))}; of all dots named turf, porous or paved within 24 in over or under a piece, pressed ${pc(rate(N.nearPressed, N.near))} of ${num(N.near)}: the rest hang over the clean floor or lie under it.`);
 +  say(`${at}: STEP 0: ${r.word}${W.S3 === 'NOT TOLD' && r.word === 'HOLDS' ? ' (S3 not told: it neither passes nor stops, and is said beside the choice)' : ''}.`);
 +}
 +
 +/** The whole of step 0 -> what it says, map by map */
-+export function main(dir, leave, maps, say = console.log) {
++export function main(dir, leave, maps, say = console.log, alone = false) {
 +  say('THE GROUND DRAWN AS ONE SURFACE, STEP 0, by the dot files alone (docs/TWIN-TUNING.md 6.122 (3), frozen before this run; no lidar and no twin is read, and no map changes):');
 +  if (new Set(maps.map((m) => m[0])).size < maps.length) throw new Error('REFUSED: a map is named twice');
 +  // every header before any count
@@ -608,34 +622,37 @@ index 00000000..fe751106
 +    const T = readDots(file), role = k === 0 ? 'AS LIVE' : k === 1 ? 'THE BUNDLE' : 'TOLD ALONE';
 +    say(`  ${name}: taken ${k === 0 ? 'as the live map' : k === 1 ? 'as the bundle' : 'as told alone'}; its header says it was made with ${truer ? 'the truer ground' : 'today\'s ground'}${(k === 0 && truer) || (k === 1 && !truer) ? ', WHICH IS NOT WHAT THAT PLACE IS FOR: are the maps named in their order?' : ''}. Left out before anything is counted: ${out.length} of ${T.walks.length} walks${leave.length > out.length ? ' (a walk named in leave= is not in this map)' : ''}.`);
 +    let r = stepZero(T, out); told(name, role, r, say);
-+    if (r.W.S2 === 'FAILS') { r = stepZero(T, out, true); told(name, role, r, say); }
++    if (r.W.S2 === 'FAILS' && r.W.S1 !== 'FAILS' && r.W.S3 !== 'FAILS') { r = stepZero(T, out, true); told(name, role, r, say); }
 +    const o = { name, role, truer, word: r.word, wide: r.wide, bars: r.W, grid: T.hdr.grid, middle: T.hdr.middle }; said.push(o);
 +    if (r.word === 'FAILS' || r.word === 'NOT TOLD') return;
 +    const { G } = r, C = G.w * G.h, d = path(dir, name); mkdirSync(d, { recursive: true }); const put = (nm, a, s) => npy(path(d, `${nm}.npy`), a, s), faint = new Uint8Array(G.sort.length); for (let i = 0; i < faint.length; i++) faint[i] = T.asked[i] < FAINT ? 1 : 0;
-+    put('sort', G.sort); put('on', G.on); put('faint', faint); put('mid', G.mid, [G.h, G.w]);
++    put('sort', G.sort); put('faint', faint);
++    put('mid', r.wide ? middles(T, G).mid : G.mid, [G.h, G.w]);      // (D3's plain middles are those of the single square foot in BOTH forms: the 3 x 3 ft ones have smoothed a step away already, and held to them no form could be seen to swallow one)
 +    for (const j of [RULE.join, BARS.narrow]) {
-+      const co = j === RULE.join ? G.corner : joined(G.mid, G.w, G.h, j), ce = new Float32Array(C); for (let c = 0; c < C; c++) ce[c] = heightAt(co, c, 0.5, 0.5);
-+      const q = rough(co, G.w, G.h); o[`join${j}`] = { b80: q.b80, b95: q.b95, cracks: q.cracks, holds: q.b80 <= BARS.bump80 + 1e-9 && q.b95 <= BARS.bump95 + 1e-9 && q.cracks <= BARS.cracks + 1e-9 };
-+      put(`z${j}`, j === RULE.join ? G.z : drawn(T, G, G.on, co)); put(`null${j}`, byLot(T, G, j)); put(`centre${j}`, ce, [G.h, G.w]);
++      const co = j === RULE.join ? G.corner : joined(G.mid, G.w, G.h, j), on = j === RULE.join ? G.on : pressed(T, G, co), ce = new Float32Array(C); for (let c = 0; c < C; c++) ce[c] = heightAt(co, c, 0.5, 0.5);
++      let makes = 0, laid = 0; for (let i = 0; i < on.length; i++) if (G.sort[i] === MAKES) { makes++; laid += on[i]; }
++      const q = rough(co, G.w, G.h), reach = rate(laid, makes); o[`join${j}`] = { b80: q.b80, b95: q.b95, cracks: q.cracks, reach, holds: reach >= BARS.pressed - 1e-9 && q.b80 <= BARS.bump80 + 1e-9 && q.b95 <= BARS.bump95 + 1e-9 && q.cracks <= BARS.cracks + 1e-9 };
++      put(`on${j}`, on); put(`z${j}`, j === RULE.join ? G.z : drawn(T, G, on, co)); put(`null${j}`, byLot(T, G, j, on)); put(`centre${j}`, ce, [G.h, G.w]);
 +    }
 +  });
 +  const two = said.slice(0, 2), ask = two.some((o) => o.word === 'HOLDS'), f = (x) => two.find((o) => o.role === x)?.word;
-+  say(`STEP 0, THE WORD: as live ${f('AS LIVE')}${two[1] ? `, the bundle ${f('THE BUNDLE')}` : ', no bundle named'}. ${ask ? 'A map that holds goes on.' : two.every((o) => o.word === 'FAILS') ? 'CLOSED (6.122 (3)): the twin is not asked and no page is built.' : 'NOTHING GOES ON: the twin is not asked.'}`);
-+  writeFileSync(path(dir, 'said.json'), JSON.stringify({ rule: '6.122', ask, join: RULE.join, narrow: BARS.narrow, maps: said }));
++  const here = two.filter((o) => o.word === 'HOLDS').map((o) => (o.role === 'AS LIVE' ? 'a file made as the live map is' : 'a file made with the truer ground')).join(' and for ');
++  say(`STEP 0, THE WORD: as live ${f('AS LIVE')}${two[1] ? `, the bundle ${f('THE BUNDLE')}` : ', no bundle named'}. ${alone ? `NO TWIN IS NAMED, so this is read as the lot that has none: whether a page is built hangs on the other lot's run alone. ${here ? `If that run lets it, the choice shows on this lot for ${here}` : 'This lot does not get the choice'} (6.122 (6)).` : ask ? 'A map that holds goes on.' : two.every((o) => o.word === 'FAILS') ? 'CLOSED (6.122 (3)): the twin is not asked and no page is built.' : 'NOTHING GOES ON: the twin is not asked.'}`);
++  writeFileSync(path(dir, 'said.json'), JSON.stringify({ rule: '6.122', alone, ask, join: RULE.join, narrow: BARS.narrow, maps: said }));
 +  return { ask, said };
 +}
 +
 +if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-+  const [dir, ...a] = process.argv.slice(2), leave = [], maps = []; for (let i = 0; i < a.length; i++) { if (a[i] === '--leave') leave.push(...a[++i].split('+')); else maps.push([a[i].slice(0, a[i].indexOf('=')), a[i].slice(a[i].indexOf('=') + 1)]); }
-+  if (!dir || !maps.length) { console.log('ground-sheet.mjs <folder> [--leave <walk>] <name>=<mapcloud.bin> ...'); process.exit(1); }
-+  try { main(dir, leave, maps); } catch (e) { console.log(/^(NOT A FILE|REFUSED)/.test(e.message) ? e.message : `IT STOPPED: ${e.name}, line ${(e.stack.match(/ground-sheet\.mjs:(\d+)/) || [])[1] || '?'}`); process.exit(1); }
++  const [dir, ...a] = process.argv.slice(2), leave = [], maps = []; let alone = false; for (let i = 0; i < a.length; i++) { if (a[i] === '--leave') leave.push(...a[++i].split('+')); else if (a[i] === '--alone') alone = true; else maps.push([a[i].slice(0, a[i].indexOf('=')), a[i].slice(a[i].indexOf('=') + 1)]); }
++  if (!dir || !maps.length) { console.log('ground-sheet.mjs <folder> [--alone] [--leave <walk>] <name>=<mapcloud.bin> ...'); process.exit(1); }
++  try { main(dir, leave, maps, console.log, alone); } catch (e) { console.log(/^(NOT A FILE|REFUSED)/.test(e.message) ? e.message : `IT STOPPED: ${e.name}, line ${(e.stack.match(/ground-sheet\.mjs:(\d+)/) || [])[1] || '?'}`); process.exit(1); }
 +}
 diff --git a/scan/tools/ground_sheet_judge.py b/scan/tools/ground_sheet_judge.py
 new file mode 100644
-index 00000000..8eedbc5b
+index 00000000..9ac67a8d
 --- /dev/null
 +++ b/scan/tools/ground_sheet_judge.py
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,153 @@
 +#!/usr/bin/env python3
 +"""
 +THE GROUND OF THE 3D VIEW DRAWN AS ONE SURFACE: STEP 1, BY THE TWIN (core session, 2027-01-01; the rule, frozen before any run: docs/TWIN-TUNING.md 6.122 (4) and (6)). Bench only; the second lot only, for the first has no twin.
@@ -643,7 +660,7 @@ index 00000000..8eedbc5b
 +    python -I scan/tools/ground_sheet_judge.py clean.npz twin-map.json <what ground-sheet.mjs wrote> <name>=<mapcloud.bin> [..]
 +    python -I scan/tools/ground_sheet_judge.py --selftest
 +
-+Which dot is ground, which is pressed and how high it is then drawn is scan/public/ground-sheet.js's to say: it comes here as ground-sheet.mjs wrote it out, and no part of that rule is said again. How far a dot is off the twin is tune_dots.py's
++Which dot is ground, which is pressed and how high it is then drawn is scan/public/ground-sheet.js's to say: it comes here as ground-sheet.mjs wrote it out. Only D5 says two parts of it again, which dots are ground and how far one may move, for a check that took the code's own word could not find the code wrong. How far a dot is off the twin is tune_dots.py's
 +`held` (a middle taken out a 12 ft tile), what is a real step own_ground_judge.py's `steps`. Judges, never an input: no map's file is written. Printed: counts, shares, inches.
 +"""
 +import json
@@ -657,6 +674,8 @@ index 00000000..8eedbc5b
 +
 +IN, TILE = TD.IN, TD.TILE
 +D1, D2, D3_MORE, D4 = .70, .75, .05, .3                 # of TODAY at 80; of NULL at 80; points over the plain middles; in
++FAR = 12                                                # D5, in: no dot is moved farther
++THING, NAMED = (6, 12, 8, 10, 11), (1, 3, 4)            # D5, from the words of 6.122 (2): tree, evergreen, built, roof from under, pool; turf, porous, paved
 +DOTS, TILES, SQUARES, PLACES, TIMES = 3000, 30, 100, 3, 400
 +WHY = {"D1": "nearer", "D2": "not thinning", "D3": "real steps", "D4": "level", "D5": "nothing else moved"}
 +
@@ -683,9 +702,9 @@ index 00000000..8eedbc5b
 +
 +
 +def at_steps(mid, drawn, twin, grid):
-+    """Of the square feet with a piece at a real step: the share of them off by over half the step, the plain middles and as drawn; the lot's middle is out already, and here one a 12 ft tile, the plain middles' own, out of both"""
-+    Y, lo, hi, zone, step = twin; k = np.flatnonzero((np.isfinite(mid) & np.isfinite(Y)).ravel()); r, c = np.divmod(k, grid["w"]); t = np.unique(np.floor(r * grid["cellM"] / TILE) * 100003 + np.floor(c * grid["cellM"] / TILE), return_inverse=True)[1].ravel(); off = lambda v: v.ravel()[k] - np.clip(v.ravel()[k], lo.ravel()[k], hi.ravel()[k]); a, b = off(mid), off(drawn)  # noqa: E731
-+    m = TD.middles(t, a)[0] if len(k) else a; s = step.ravel()[k]; q = s > 0; return [float((np.abs(x - m)[q] > s[q] / 2).mean()) if q.any() else np.nan for x in (a, b)], int(q.sum()), len(np.unique(zone.ravel()[k][q])), float(np.median(s[q]) / IN) if q.any() else np.nan
++    """Of the square feet at a real step that have a piece both ways: the share of them off by over half the step, the plain middles (of the single square foot, in both forms) and as drawn; the lot's middle is out already, and here one a 12 ft tile, the plain middles' own, out of both"""
++    Y, lo, hi, zone, step = twin; one = (np.isfinite(mid) ^ np.isfinite(drawn)) & np.isfinite(Y) & (step > 0); k = np.flatnonzero((np.isfinite(mid) & np.isfinite(drawn) & np.isfinite(Y)).ravel()); r, c = np.divmod(k, grid["w"]); t = np.unique(np.floor(r * grid["cellM"] / TILE) * 100003 + np.floor(c * grid["cellM"] / TILE), return_inverse=True)[1].ravel(); off = lambda v: v.ravel()[k] - np.clip(v.ravel()[k], lo.ravel()[k], hi.ravel()[k]); a, b = off(mid), off(drawn)  # noqa: E731
++    m = TD.middles(t, a)[0] if len(k) else a; s = step.ravel()[k]; q = s > 0; return [float((np.abs(x - m)[q] > s[q] / 2).mean()) if q.any() else np.nan for x in (a, b)], int(q.sum()), len(np.unique(zone.ravel()[k][q])), float(np.median(s[q]) / IN) if q.any() else np.nan, int(one.sum())
 +
 +
 +def of_sets(T, M, P, rows):
@@ -701,7 +720,7 @@ index 00000000..8eedbc5b
 +def judge(nm, D, S, T, M, join, say=print):
 +    """D1 to D5 of one map, its neighbours joined within `join` in -> {bar: word}. D: tune_dots `read`; S: what ground-sheet.mjs wrote of it"""
 +    z, null, centre = (S[f"{k}{join}"] for k in ("z", "null", "centre")); kept = S["sort"] != 255; assert len(z) == len(kept) == len(D["used"]), "what was drawn is not of this file's dots"
-+    on, faint = S["on"] > 0, S["faint"] > 0; u = kept & (D["used"] == 1); own = np.round(D["P"][:, 2] * 100).astype(np.int64); W = {}; at = f"  {nm}, joined within {join} in"; p3 = lambda v: " / ".join(f"{x:.2f}" for x in v)  # noqa: E731
++    on, faint = S[f"on{join}"] > 0, S["faint"] > 0; u = kept & (D["used"] == 1); own = np.round(D["P"][:, 2] * 100).astype(np.int64); W = {}; at = f"  {nm}, joined within {join} in"; p3 = lambda v: " / ".join(f"{x:.2f}" for x in v)  # noqa: E731
 +    put = lambda h: np.c_[D["P"][:, :2], h / 100.]; rows = dict(today=np.flatnonzero(u & ~faint), drawn=np.flatnonzero(u & (on | ~faint)), every=np.flatnonzero(u))  # noqa: E731
 +    E = dict(today=of_sets(T, M, D["P"], rows["today"]), drawn=of_sets(T, M, put(z), rows["drawn"]), null=of_sets(T, M, put(null), rows["drawn"]), every=of_sets(T, M, D["P"], rows["every"])); n = {k: len(v[0]) for k, v in E.items()}
 +    if min(n.values()) < 50:
@@ -710,25 +729,28 @@ index 00000000..8eedbc5b
 +        a, b, end, tiles = nearer(E["today"], E["drawn"]); enough = min(n["today"], n["drawn"]) >= DOTS and tiles >= TILES; x = b[1] / max(a[1], 1e-9); W["D1"] = TD.word(x <= D1 + 1e-9 and b[0] <= a[0] + 1e-9 and b[2] <= a[2] + 1e-9 and end < 1, enough); d = next((k for k in range(2, 7) if all((round(b[j], k) <= round(a[j], k)) == (b[j] <= a[j] + 1e-9) for j in (0, 2))), 6)
 +        say(f"{at}: D1 NEARER: off the twin's ground at 50 / 80 / 95, in: TODAY {' / '.join(f'{v:.{d}f}' for v in a)} ({n['today']:,} dots), DRAWN {' / '.join(f'{v:.{d}f}' for v in b)} ({n['drawn']:,}): at 80 {beside(x, D1)} of it (must: {D1:.2f} or less, not farther at 50 or 95), the bad end of {TIMES} drawings of whole tiles {beside(end, 1)} (must: under 1); {tiles} tiles ({DOTS:,} dots and {TILES} tiles asked): {W['D1']}. Every dot used as ground, the faint ones too: {p3(np.percentile(E['every'][0], (50, 80, 95)))} ({n['every']:,}).")
 +        c = np.percentile(E["null"][0], (50, 80, 95)); y = b[1] / max(c[1], 1e-9); W["D2"] = TD.word(y <= D2 + 1e-9, enough); say(f"{at}: D2 NOT THINNING: pieces at the height of one dot of their square, drawn by lot and joined alike: {p3(c)}; DRAWN at 80 is {beside(y, D2)} of it (must: {D2:.2f} or less): {W['D2']}.")
-+        zero = E["today"][2]; twin = twin_on(T, M, S["grid"], S["mid"] / 100. - zero); (p, q), m, where, usual = at_steps(S["mid"] / 100. - zero, centre / 100. - zero, twin, S["grid"]); W["D3"] = TD.word(q - p <= D3_MORE + 1e-9, m >= SQUARES and where >= PLACES)
-+        say(f"{at}: D3 REAL STEPS of 6 in or more in the twin ({m:,} square feet with a piece, in {where} places 8 m wide; {SQUARES} and {PLACES} asked; the usual step {usual:.0f} in): off by over half the step, the plain middles {100 * p:.1f}%, as drawn {100 * q:.1f}%: {beside(q - p, D3_MORE, 1, 100)} points more (must: {100 * D3_MORE:.0f} or less): {W['D3']}.")
++        zero = E["today"][2]; twin = twin_on(T, M, S["grid"], S["mid"] / 100. - zero); (p, q), m, where, usual, one = at_steps(S["mid"] / 100. - zero, centre / 100. - zero, twin, S["grid"]); W["D3"] = TD.word(q - p <= D3_MORE + 1e-9, m >= SQUARES and where >= PLACES)
++        say(f"{at}: D3 REAL STEPS of 6 in or more in the twin ({m:,} square feet with a piece both ways, in {where} places 8 m wide; {SQUARES} and {PLACES} asked; the usual step {usual:.0f} in; {one:,} more with a piece one way only, not compared): off by over half the step, the plain middles of the single square foot {100 * p:.1f}%, as drawn {100 * q:.1f}%: {beside(q - p, D3_MORE, 1, 100)} points more (must: {100 * D3_MORE:.0f} or less): {W['D3']}.")
 +        up = (E["drawn"][2] - zero) / IN; W["D4"] = TD.word(abs(up) <= D4 + 1e-9, True); say(f"{at}: D4 LEVEL: the lot's own middle moved {'up' if up > 0 else 'down'} {beside(abs(up), D4)} in (must: {D4} or less): {W['D4']}.")
 +        t = np.flatnonzero(kept & (D["used"] != 1) & on); e, f = (of_sets(T, M, P, t)[0] for P in (D["P"], put(z))) if len(t) else (np.zeros(0),) * 2; say(f"{at}: in no rule: the {len(t):,} dots pressed that the map had not used (named turf, porous or paved), at 50 / 80 / 95: as they lay " + (f"{p3(np.percentile(e, (50, 80, 95)))}, as drawn {p3(np.percentile(f, (50, 80, 95)))}." if min(len(e), len(f)) >= 50 else "too few in the twin's reach."))
-+    moved = z != own; bad = int((moved & ~np.isin(S["sort"], (1, 2))).sum()); left = int((moved & ~on).sum()); other = int((moved & ~np.isin(D["used"], (0, 1))).sum()); W["D5"] = "HOLDS" if not bad + left + other else "FAILS"
-+    say(f"{at}: D5 NOTHING ELSE: dots that are not ground dots by (2) moved {bad} (must: 0); ground dots moved that are not pressed {left} (0); dots the map used for anything but ground moved {other} (0); pressed {int(on.sum()):,}, the farthest by {np.abs(z - own)[kept].max(initial=0) / 2.54:.1f} in: {W['D5']}."); return W
++    ground = ((D["used"] == 1) & ~np.isin(D["kind"], THING)) | ((D["used"] == 0) & np.isin(D["kind"], NAMED)); moved = z != own; wrong = int((kept & (ground != np.isin(S["sort"], (1, 2)))).sum()); bad = int((moved & ~(ground & kept)).sum()); far = np.abs(z - own).max(initial=0) / 2.54; left = int((moved & ~on).sum()); other = int((moved & ~np.isin(D["used"], (0, 1))).sum()); W["D5"] = "HOLDS" if not wrong + bad + left + other and far <= FAR + 1e-9 else "FAILS"
++    say(f"{at}: D5 NOTHING ELSE, which dots are ground read here anew from their names and uses: sorted otherwise by the drawing {wrong} (must: 0); dots that are not ground dots, or not asked, moved {bad} (0); ground dots moved that are not pressed {left} (0); dots the map used for anything but ground moved {other} (0); pressed {int(on.sum()):,}, the farthest by {beside(far, FAR, 1)} in (must: {FAR} or less): {W['D5']}."); return W
++
++
++MOVED = "D5 fails: a dot sorted or moved otherwise than the rule says, a fault of the code"
 +
 +
 +def one_map(nm, D, S, T, M, said, say=print):
 +    """All of D, the second try within 4 in where D3 fails -> (the word, the words of each try, what is to be said beside the choice)"""
 +    wide, narrow = said["join"], said["narrow"]; W = judge(nm, D, S, T, M, wide, say); tries = {wide: W}; note = []
 +    if W["D5"] == "FAILS":
-+        return "VOID", tries, ["a dot moved that was not to: a fault of the code"]
++        return "VOID", tries, [MOVED]
 +    if W["D1"] == "FAILS":
 +        return "CLOSED", tries, ["D1 fails: the middle as drawn is not what the table promised"]
 +    if W["D3"] == "FAILS":
-+        V = tries[narrow] = judge(nm, D, S, T, M, narrow, say); own = said["maps"][nm][f"join{narrow}"]; say(f"  {nm}, joined within {narrow} in: S2 asked again of it: {own['b80']:.2f} in at 80, {own['b95']:.2f} at 95, sides over 2 in apart {100 * own['cracks']:.1f}%: {'HOLDS' if own['holds'] else 'FAILS'}.")
++        V = tries[narrow] = judge(nm, D, S, T, M, narrow, say); own = said["maps"][nm][f"join{narrow}"]; say(f"  {nm}, joined within {narrow} in: S1's dots and S2 asked again of it: {100 * own['reach']:.1f}% pressed, {own['b80']:.2f} in at 80, {own['b95']:.2f} at 95, sides over 2 in apart {100 * own['cracks']:.1f}%: {'HOLDS' if own['holds'] else 'FAILS'}.")
 +        if V["D5"] == "FAILS":
-+            return "VOID", tries, ["a dot moved that was not to: a fault of the code"]
++            return "VOID", tries, [MOVED]
 +        if V["D3"] != "FAILS" and V["D1"] != "FAILS" and V["D4"] != "FAILS" and own["holds"]:
 +            W = V; note.append(f"neighbours are joined within {narrow} in, not {wide}")
 +        else:
@@ -744,14 +766,14 @@ index 00000000..8eedbc5b
 +def table(words, say=print):
 +    """6.122 (6), as far as the second lot says it. words: {role: word}"""
 +    live, bundle = words.get("AS LIVE"), words.get("THE BUNDLE")
-+    if "VOID" in (live, bundle):
-+        s = "VOID: nothing of this is read, no page is built"
++    if "VOID" in words.values():      # (of a map told alone too: the code is one)
++        s = "VOID: a fault of the code. Nothing of this is read and no page is built; it is mended and run again"
++    elif "WAITS" in (live, bundle):   # (either of the two: what moves a whole floor may be in the drawing, and that is one for both)
++        s = f"NOTHING IS BUILT YET (as live {live}, the bundle {bundle}): the shift in height is looked into first, on whichever map it was"
 +    elif "HOLDS" == live:
 +        s = "STEPS 0 AND 1 HOLD AS LIVE: the page is built and the scan site deployed, the choice off by default, one line to the owner. For both lots if the first lot's map as live holds step 0; else for this lot alone, the other's reason written in 6.122" + ("" if bundle == "HOLDS" else f". THE BUNDLE: {bundle or 'not named'}, so a file made with the truer ground does not show the choice")
 +    elif bundle == "HOLDS":
 +        s = f"THEY HOLD FOR THE BUNDLE ONLY (as live: {live}): the page is built, and the choice shows only for a file made with the truer ground (its header says so)"
-+    elif "WAITS" in (live, bundle):
-+        s = f"NOTHING IS BUILT YET (as live {live}, the bundle {bundle}): the shift in height is looked into first"
 +    else:
 +        s = f"CLOSED (as live {live}, the bundle {bundle}): no page, no row"
 +    say(f"THE WORD OF THE TABLE OF OUTCOMES (6.122 (6)), by this lot: {s}."); return s
@@ -786,10 +808,10 @@ index 00000000..8eedbc5b
 +    __import__("ground_sheet_yard").selftest() if "--selftest" in sys.argv else main()
 diff --git a/scan/tools/ground_sheet_yard.py b/scan/tools/ground_sheet_yard.py
 new file mode 100644
-index 00000000..29c2d04c
+index 00000000..a00022b0
 --- /dev/null
 +++ b/scan/tools/ground_sheet_yard.py
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,105 @@
 +#!/usr/bin/env python3
 +"""
 +THE MADE-UP YARDS THAT TRY 6.122 (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122 (9)): a clean twin and a file of dots beside it, put through ground-sheet.mjs and ground_sheet_judge.py whole, each bar shown to fail when it should. No lot's numbers are in it; how errors spread from foot to foot is a guess.
@@ -825,8 +847,8 @@ index 00000000..29c2d04c
 +    return np.where(x < 30, 0, np.minimum(x - 30, 20) * 2.4) + np.where(z >= 48, 5., 0) + np.where(x >= 72, 30., 0) + t
 +
 +
-+def yard(d, kind="yard", walks=7, per=2.6, s=3.6, own=2.2, reach=6, shared=0., shared_reach=6, angle=.5, known=1., extra=True, high=True, seed=1, name="made"):
-+    """-> the folder's clean.npz, map.json and <name>.bin. s: each dot's own scatter (in); own: how each walk wanders by itself; shared: what all walks have wrong alike; known: the part of the yard the twin may judge; extra: a rock and low plants named ground, trunks' feet, loose dots named turf, a walk 5 ft too high over a third of it"""
++def yard(d, kind="yard", walks=7, per=2.6, s=3.6, own=2.2, reach=6, shared=0., shared_reach=6, shared_from=0., angle=.5, known=1., extra=True, high=True, seed=1, name="made"):
++    """-> the folder's clean.npz, map.json and <name>.bin. s: each dot's own scatter (in); own: how each walk wanders by itself; shared: what all walks have wrong alike, from that part of the yard on; known: the part of the yard the twin may judge; extra: a rock and low plants named ground, trunks' feet, loose dots named turf, a walk 5 ft too high over a third of it"""
 +    import tune_clean as TC
 +    import tune_dots as TD
 +    r = np.random.default_rng(seed); g = np.arange(SIDE); ix, iz = np.repeat(g, SIDE), np.tile(g, SIDE); k = len(ix); z0 = np.zeros(k); y = truth(ix + .5, iz + .5, kind) * IN; sl = np.where((ix >= 30) & (ix < 50) & (kind == "yard"), .2, 0.)
@@ -834,7 +856,7 @@ index 00000000..29c2d04c
 +    if not os.path.exists(f"{d}/clean.npz"):
 +        TC.write_clean(f"{d}/clean.npz", dict(g=dict(ix=ix, iz=iz, y=y, gx=sl, gz=z0, lo=y, hi=y, step=np.zeros(k, bool), kind=np.zeros(k, "u1"), e_rand=z0, e_shared=z0, judges=np.where(ix < known * SIDE, TC.BIT["ground_height"], 0).astype(np.uint32), fold=np.zeros(k, "u1"), zone=np.c_[np.floor(ix * FT / 8), np.floor(iz * FT / 8)].astype(np.int64)), f=F, c=dict(face=np.zeros(100, int), state=np.full(100, TC.FACE, "u1"), lo=np.zeros(100), hi=np.zeros(100))), dict(v=1))
 +    a = angle; M = np.eye(4); M[:3, :3] = [[np.cos(a), 0, np.sin(a)], [np.sin(a), 0, -np.cos(a)], [0, 1, 0]]; M[:3, 3] = 13 * FT, 23 * FT, 50; json.dump(dict(M=M.ravel().tolist()), open(f"{d}/map.json", "w"))
-+    both = field(r, SIDE, shared_reach, shared) if shared else np.zeros((SIDE, SIDE)); X, K, U, A, C = [], [], [], [], []; W = []
++    both = field(r, SIDE, shared_reach, shared) if shared else np.zeros((SIDE, SIDE)); both[:int(shared_from * SIDE)] = 0; X, K, U, A, C = [], [], [], [], []; W = []
 +    for w in range(walks):
 +        n = r.poisson(per * SIDE * SIDE); p = r.random((n, 2)) * SIDE; c = tuple(np.floor(p).astype(int).T); f = field(r, SIDE, reach, own); e = r.normal(0, s, n); h = f[c] + both[c] + e; q = np.abs(f[c] + e) < 7.9; p, h = p[q], h[q]; n = len(h); hh = truth(*p.T, kind) + h + (60 * (p[:, 1] < 30) if high and w == 5 and extra else 0); kd, us = r.choice([1, 2, 3, 4], n, p=[.7, .1, .1, .1]), np.ones(n, int)
 +        if extra:
@@ -855,6 +877,7 @@ index 00000000..29c2d04c
 +
 +def selftest(say=print):
 +    import ground_sheet_judge as GJ
++    import tune_dots as TD
 +
 +    def go(what, role="made", **kw):
 +        with tempfile.TemporaryDirectory() as d:
@@ -863,22 +886,29 @@ index 00000000..29c2d04c
 +    # each bar of step 0 by itself
 +    o, *_, log, out, row = go("too few dots", per=.55, extra=False); assert o["bars"]["S1"] == "FAILS" and row is None and "CLOSED" in log[-1] and "not printed" in out[-1].lower(), (o, log[-1])
 +    o, *_, log, _, _ = go("a jumble, every foot its own height", own=2, shared=6, shared_reach=.6, s=2, extra=False); two = [v for v in log if "S2 SMOOTH" in v]; assert o["wide"] and len(two) == 2 and ": FAILS. In no rule" in two[0] and "THE SECOND FORM" in two[1], (o, log)
++    o, *_, log, _, row = go("a worse jumble, which fails S3 beside S2: that ends it, and the second form is not asked", own=3, shared=7, shared_reach=.6, s=1, extra=False); assert o["bars"] == dict(S1="HOLDS", S2="FAILS", S3="FAILS") and not o["wide"] and o["word"] == "FAILS" and not any("THE SECOND FORM" in v for v in log) and row is None, (o, log)
 +    o, *_ = go("walks on floors of their own", own=7, reach=9, s=1, walks=3, extra=False, per=5); assert o["bars"]["S3"] == "FAILS", o
 +    # of step 1
 +    o, w, W, _, out, row = go("one error all walks share, and little scatter", shared=4, shared_reach=7, s=1.5, own=1, extra=False); assert w == "CLOSED" and W[8]["D1"] == W[8]["D2"] == "FAILS" and row.startswith("CLOSED"), (o, w, W, out)
 +    o, w, W, _, out, row = go("scatter and a shared error, both small", shared=2.2, shared_reach=5, s=2.6, own=.3, extra=False); assert w == "HOLDS" and W[8]["D1"] == "HOLDS" and W[8]["D2"] == "FAILS" and any("D2 fails alone" in v for v in out), (o, w, W, out)
 +    o, w, W, _, out, _ = go("pegs of 7 in over a fifth of it, which joining swallows", kind="pegs", s=2, own=1.5, angle=0, extra=False); assert W[8]["D3"] == "FAILS" and W[4]["D3"] == "HOLDS" and w == "HOLDS" and any("within 4 in, not 8" in v for v in out), (o, w, W, out)
 +    o, w, W, _, out, _ = go("the same pegs over half of it", kind="pegs half", s=2, own=1.5, angle=0, extra=False); assert W[8]["D3"] == "FAILS" and w == "HOLDS" and any("small steps are smoothed" in v for v in out), (o, w, W, out)
++    o, w, W, _, out, _ = go("pegs in one half and a jumble in the other, so the second form, whose own middles swallow the pegs", kind="pegs", s=3, own=1, shared=6, shared_reach=.6, shared_from=.5, known=.5, angle=0, extra=False); assert o["wide"] and W[8]["D3"] == W[4]["D3"] == "FAILS" and w == "HOLDS" and any("small steps are smoothed" in v for v in out), (o, w, W, out)
 +    o, w, W, _, out, _ = go("a twin that knows a tenth of it", known=.1, extra=False); assert W[8]["D1"] == W[8]["D2"] == W[8]["D3"] == "NOT TOLD" and W[8]["D5"] == "HOLDS" and any("D1 (nearer) is NOT TOLD" in v for v in out), (w, W, out)
 +    # what was written out, spoiled by hand: a floor put up, and a dot moved that was not to be; and the bundle alone
 +    with tempfile.TemporaryDirectory() as d:
 +        yard(d, name="live", per=.55, extra=False); m = yard(d, name="bundle", high="unread"); ms = dict(live=f"{d}/live.bin", bundle=m); ok, log = step0(d, *ms.values()); assert not ok and log[-1].startswith("REFUSED") and len(log) == 2, log
 +        ok, log = step0(d, *ms.values(), leave=UNREAD); assert ok and "Left out before anything is counted: 1 of 7" in "".join(log) and UNREAD not in "".join(log), log; ask = lambda: GJ.run(f"{d}/clean.npz", f"{d}/map.json", f"{d}/sheet", ms, out.append); O, W, row = ask(); assert O == dict(live="FAILS step 0", bundle="HOLDS") and "BUNDLE ONLY" in row, (O, row)  # noqa: E731
-+        S = {k: np.load(f"{d}/sheet/bundle/{k}.npy") for k in ("sort", "on", "z8")}; assert (S["sort"] == 255).sum() == json.loads(gzip.open(m).read(3000)[8:].split(b', "grid"')[0] + b"}")["walks"][-1]["n"] and not S["on"][S["sort"] == 255].any()
-+        np.save(f"{d}/sheet/bundle/z8.npy", (S["z8"] + S["on"] * 2).astype("<i2")); O, W, row = ask(); assert W["bundle"][8]["D4"] == "FAILS" and W["bundle"][8]["D5"] == "HOLDS" and O["bundle"] == "WAITS" and row.startswith("NOTHING IS BUILT YET"), (O, W)
-+        z = S["z8"].copy(); z[np.flatnonzero(S["sort"] == 0)[7]] += 1; np.save(f"{d}/sheet/bundle/z8.npy", z); O, W, row = ask(); assert O["bundle"] == "VOID" and W["bundle"][8]["D5"] == "FAILS" and row.startswith("VOID"), (O, W)
++        S = {k: np.load(f"{d}/sheet/bundle/{k}.npy") for k in ("sort", "on8", "z8", "on4", "z4")}; assert (S["sort"] == 255).sum() == json.loads(gzip.open(m).read(3000)[8:].split(b', "grid"')[0] + b"}")["walks"][-1]["n"] and not S["on8"][S["sort"] == 255].any() and (S["on8"] != S["on4"]).any()
++        D, put = TD.read(m), lambda nm, a, kind: np.save(f"{d}/sheet/bundle/{nm}.npy", a.astype(kind)); own = np.round(D["P"][:, 2] * 100).astype(int); on = S["on8"] > 0; put("z8", np.where(on, own + np.minimum(S["z8"] - own + 2, 30), own), "<i2"); O, W, row = ask(); assert W["bundle"][8]["D4"] == "FAILS" and W["bundle"][8]["D5"] == "HOLDS" and O["bundle"] == "WAITS" and row.startswith("NOTHING IS BUILT YET"), (O, W)
++        # D5 by the judge's own reading of which dots are ground: a dot moved that is not pressed; trunks' feet the drawing itself called ground, pressed and moved; the same, not moved; a ground dot moved too far
++        def spoil(rows, by, sort=None, press=False):
++            q, z, o = S["sort"].copy(), S["z8"].copy(), S["on8"].copy(); z[rows] = own[rows] + by; o[rows] |= press; q[rows] = q[rows] if sort is None else sort; put("z8", z, "<i2"); put("on8", o, "u1"); put("sort", q, "u1"); O, W, row = ask(); return O["bundle"] == "VOID" and W["bundle"][8]["D5"] == "FAILS" and row.startswith("VOID") and "no page is built" in row
++        foot = np.flatnonzero((D["kind"] == 6) & (D["used"] == 1) & (S["sort"] == 0))[:200]; assert len(foot) == 200 and spoil(foot[:1], 1) and spoil(foot, 9, 1, True) and spoil(foot, 0, 1) and spoil(np.flatnonzero(on & (S["sort"] == 1))[:1], 31) and not spoil(foot[:0], 0), (O, W)
 +    assert (GJ.beside(.7004, .7), GJ.beside(.69, .7), GJ.beside(.0503, .05, 1, 100)) == ("0.7004", "0.69", "5.03"), "a bar missed by a hair shows it"
-+    L = []; [GJ.table(dict(zip(("AS LIVE", "THE BUNDLE"), v)), L.append) for v in (("HOLDS", "CLOSED"), ("CLOSED", "CLOSED"), ("WAITS", "CLOSED"), ("CLOSED", "VOID"), ("FAILS step 0", "FAILS step 0"))]; assert [next(k for k in ("does not show the choice", "CLOSED (", "NOTHING IS BUILT YET", "VOID") if k in v) for v in L] == ["does not show the choice", "CLOSED (", "NOTHING IS BUILT YET", "VOID", "CLOSED ("], L
++    rows = [("HOLDS", "HOLDS", "HOLDS", "STEPS 0 AND 1 HOLD AS LIVE"), ("HOLDS", "CLOSED", "CLOSED", "does not show the choice"), ("CLOSED", "HOLDS", "WAITS", "BUNDLE ONLY"), ("CLOSED", "CLOSED", "HOLDS", "CLOSED ("), ("FAILS step 0", "FAILS step 0", "-", "CLOSED ("), ("WAITS", "CLOSED", "HOLDS", "NOTHING IS BUILT YET"), ("WAITS", "HOLDS", "HOLDS", "NOTHING IS BUILT YET"), ("HOLDS", "WAITS", "HOLDS", "NOTHING IS BUILT YET"), ("CLOSED", "VOID", "HOLDS", "VOID"), ("HOLDS", "HOLDS", "VOID", "VOID")]
++    for *v, must in rows:
++        s = GJ.table(dict(zip(("AS LIVE", "THE BUNDLE", "TOLD ALONE"), v)), lambda _: 0); assert must in s and ("is built and the" in s or "the page is built," in s) == (must in ("STEPS 0 AND 1 HOLD AS LIVE", "does not show the choice", "BUNDLE ONLY")), (v, s)
 +    print("ground_sheet_judge selftest: ok")
 +
 +
