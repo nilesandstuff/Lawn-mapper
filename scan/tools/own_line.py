@@ -27,6 +27,7 @@ NEAR10 = 30                           # tenths of a metre: a raw look from no fa
 NOBODY = 100                          # two hundredths: the worth, as a witness AGAINST another place, of a dot nobody else looked at; and the share from which a dot is borne out
 WHOLE = 200                           # the worth, FOR the place it stands in, of a raw look nobody else had a word on (filled depth keeps a half)
 LIGHT = (.28, 1.9 ** 2 * .62, 9.)     # what a faint, a half way and a full dot give the eye from near: the page's own sizes, squared, and colours (together-view.js)
+SPELLS = 100_000                      # the numbers a walk has for its 10 s; the first is "not known"
 _K = None
 
 
@@ -92,6 +93,7 @@ def levels(P, cam, used, share, fill, rng, spell, turned="", reach=REACH):
     from one_surface import grid, shared
     X, C = np.round(np.asarray(P, float) * 100), np.round(np.asarray(cam, float) * 100); used = np.asarray(used); n = len(X); none = np.isnan(share); s = np.where(none, NOBODY, np.round(np.nan_to_num(share) * 200)).astype(np.int64); spell = np.asarray(spell, np.int64)
     raw = ~(np.asarray(fill) > 0); own = np.where(none & raw, WHOLE, s).astype(np.int64)
+    against = np.where(spell % SPELLS == 0, 0, s)      # (4c): of a picture asked.py does not hear (its depth put back at a wrong moment, or a part of the walk nothing tied) a dot counts for the place it stands in and against no other
     weak = ~none & (s < NOBODY); near = raw & (np.round(np.asarray(rng, float) * 10) <= NEAR10); strong, lev = np.ones(n, np.float32), np.full(n, 3, np.uint8)
     U = np.c_[-C[:, 1], C[:, 0], 0 * C[:, 0]] if turned else C
     if turned == "along":
@@ -101,7 +103,7 @@ def levels(P, cam, used, share, fill, rng, spell, turned="", reach=REACH):
         k = np.flatnonzero(used == 1 if z == 0 else (used == 2) | (used == 3))
         if not len(k):
             continue
-        o, (g, nx, ny, col, kz) = grid(X[k] / 100); k = k[o]; here, rival = np.zeros(len(k), np.int64), np.zeros(len(k), np.int64); shared(K, len(k), X[k], U[k], s[k], own[k], spell[k], g * 100, nx, ny, col, kz, float(reach), here, rival)
+        o, (g, nx, ny, col, kz) = grid(X[k] / 100); k = k[o]; here, rival = np.zeros(len(k), np.int64), np.zeros(len(k), np.int64); shared(K, len(k), X[k], U[k], against[k], own[k], spell[k], g * 100, nx, ny, col, kz, float(reach), here, rival)
         best = np.maximum(here, rival); strong[k] = np.where(best > 0, here / np.maximum(best, 1), 1.); stands = ~weak[k] & ((HALF * here >= rival) | near[k]); lev[k] = np.where(~stands, 0, np.where(none[k], 1, 2))      # (one nobody else looked at stays half way, as today: no dot is ever drawn stronger than it was)
     return strong, lev
 
@@ -121,7 +123,7 @@ def today(used, share):
 
 def spells(walk, spell):
     """One number a 10 s of a walk; the ones not known are one of their walk's"""
-    return np.asarray(walk, np.int64) * 100_000 + np.asarray(spell, np.int64) + 1
+    return np.asarray(walk, np.int64) * SPELLS + np.asarray(spell, np.int64) + 1
 
 
 def table(used, a, b):
@@ -226,7 +228,9 @@ def looks_right(D, S):
     counts = {len(S[k]) for k in ("look_range", "look_fill", "look_spell", "look_cam")} | {len(D["share"])} | ({json.loads(str(S["said"]))["n"]} if "said" in S else set())
     if counts != {n}:
         return "FAILS", "share, looks and dots are not of one file"
-    k = (D["used"] >= 1) & (D["used"] <= 3); ok = (S["look_cam"] != 0).any(1) & (S["look_spell"] >= 0); part = float(ok[k].mean()) if k.any() else 0.; return "HOLDS" if part >= .99 else "FAILS", f"{n:,} dots, shares and looks; {100 * part:.1f}% of the {int(k.sum()):,} asked have a camera and a spell (99)"
+    k = (D["used"] >= 1) & (D["used"] <= 3); c = (S["look_cam"] != 0).any(1); part = float(c[k].mean()) if k.any() else 0.; no = k & (S["look_spell"] < 0); f = S["look_fill"] > 0
+    return "HOLDS" if part >= .99 else "FAILS", (f"{n:,} dots, shares and looks; {100 * part:.1f}% of the {int(k.sum()):,} asked have a camera (99); {100 * no.sum() / max(1, k.sum()):.1f}% are of pictures whose depth is no witness in asked.py either, and speak against no other place (4c): "
+                                                f"ground {int((no & (D['used'] == 1)).sum()):,}, built {int((no & (D['used'] > 1)).sum()):,}, {100 * f[no].mean() if no.any() else 0:.0f}% filled (the rest {100 * f[k & ~no].mean() if (k & ~no).any() else 0:.0f}%)")
 
 
 def judge(nm, D, S, T, M, A, stands, say=print):

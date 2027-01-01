@@ -57,7 +57,7 @@ def yard(seed=1):
             look(on(-1.5 + u(-.05, .05, 60), 9., u(0, 1.3, 60)), np.array([-1.5 + u(-1, 1), 9 - u(1.5, 2.9), 1.4]), POST, 2, sp, 0.)
     look(on(u(12, 16, 900), 4., u(0, 1.2, 900)), np.array([14., 1.5, 1.4]), FENCE, 2, 1009, 0., True); look(on(u(-12, 16, 60), u(14, 30, 60), u(1, 4, 60)), np.array([2., 12., 1.5]), STRAY, 2, 2009, 0., True)
     P, C, e, f, R, what, used, spell, lone = (np.concatenate([v[i] for v in out]) for i in range(9)); sh = np.where(lone | (what == FENCE), np.nan, _share(r, P, e)); sh = np.where((what == POST), np.where(r.random(len(P)) < .3, np.nan, .8), sh); sh[(what == TRUNK) & (sh > .6)] = .7
-    P, sh, C, e, f, R, what, used, spell = _thinned(P, sh, C, e, f, R, what, used, spell); return dict(P=P, cam=C - P, used=used, share=np.round(sh * 200) / 200, fill=f, rng=R, spell=spell, what=what, e=e)
+    P, sh, C, e, f, R, what, used, spell = _thinned(P, sh, C, e, f, R, what, used, spell); return dict(P=P, cam=C - P, used=used, share=np.round(sh * 200) / 200, fill=f, rng=R, spell=spell + 1, what=what, e=e)      # (1 and up: 0 is "not known")
 
 
 def _ask(D, **k):
@@ -66,7 +66,7 @@ def _ask(D, **k):
 
 def _slow(D, i):
     """The rule of 6.115 (2) for one dot, as it is written and with nothing clever"""
-    X, C = np.round(D["P"] * 100), np.round(D["cam"] * 100); n = np.isnan(D["share"]); b = D["used"] >= 2; k = np.flatnonzero((b == b[i]) & (D["used"] > 0)); u = C[i] / np.linalg.norm(C[i]); d = X[k] - X[i]; h = d @ u; t = np.floor(h / 2.54 / 1.5).astype(int); ok = ((d * d).sum(1) - h * h < (4.5 * 2.54) ** 2) & (t >= -24) & (t < 24); w = np.where(np.isnan(D["share"][k]), 100, np.round(np.nan_to_num(D["share"][k]) * 200)).astype(int); other = D["spell"][k] != D["spell"][i]
+    X, C = np.round(D["P"] * 100), np.round(D["cam"] * 100); n = np.isnan(D["share"]); b = D["used"] >= 2; k = np.flatnonzero((b == b[i]) & (D["used"] > 0)); u = C[i] / np.linalg.norm(C[i]); d = X[k] - X[i]; h = d @ u; t = np.floor(h / 2.54 / 1.5).astype(int); ok = ((d * d).sum(1) - h * h < (4.5 * 2.54) ** 2) & (t >= -24) & (t < 24); w = np.where(np.isnan(D["share"][k]), 100, np.round(np.nan_to_num(D["share"][k]) * 200)).astype(int); other = (D["spell"][k] != D["spell"][i]) & (D["spell"][k] % OL.SPELLS != 0)
     here, best = np.where(n[k] & ~D["fill"][k], 200, w)[ok & (t >= -2) & (t < 2)].sum(), max(w[ok & other & (t >= q) & (t < q + 4)].sum() for q in range(-24, 21)); s = D["share"][i]; weak = s < .5; stands = not weak and (2 * here >= best or not D["fill"][i] and round(D["rng"][i] * 10) <= 30); return 0 if not stands else 1 if np.isnan(s) else 2
 
 
@@ -102,12 +102,14 @@ def rule(say=print):
     A = alone(); say(f"  a picket fence, a rail and a post that one 10 s alone saw raw from 16 ft, 18 in before a wall that others bore out: {A[1]:.0f}, {A[2]:.0f} and {A[3]:.0f}% of their dots go faint (by filled depth {', '.join(f'{q:.0f}' for q in alone(True)[1:])})"); assert max(A[1:]) < 20, ("what one walk alone saw well goes quiet", A)
     o = np.random.default_rng(5).permutation(len(v)); E = {k: x[o] for k, x in D.items()}; E["spell"] = (E["spell"] * 7919) % 100_003; assert np.array_equal(_ask(E)[1], v[o]), "the walks in another order, another answer"
     bare = {**D, "cam": D["cam"] * 0}; assert np.array_equal(_ask(bare)[1], t), "no camera: as today"; one = {**D, "spell": D["spell"] * 0}; assert np.array_equal(_ask(one)[1], t), "nothing of a dot's own 10 s speaks against it"
+    mute = {**D, "spell": (D["spell"] // OL.SPELLS) * OL.SPELLS}; assert np.array_equal(_ask(mute)[1], t), "pictures asked.py does not hear speak against no place (4c)"
+    some = {**D, "spell": np.where(np.random.default_rng(9).random(len(v)) < .17, 0, D["spell"])}; q = _ask(some)[1]; assert [int(q[j]) for j in i[:200]] == [_slow(some, j) for j in i[:200]] and (q != v).any(), "the same, with 17 in 100 of them such, as on the lot"
     assert _ask({k: x[:0] for k, x in D.items()})[1].shape == (0,)
 
 
 def twin_yard(M, B, seed=2, haze=14 * IN, bad=.6, many=.35, wire=2.4, hidden=False, sheet=0., lost=0.):
     """tune_dots._hang_yard's lawn, 14 walls and thin things, seen by five walks along their own lines. haze: how far filled depth is off; wire: the thin things' cameras stand so far; hidden: they are seen from afar by filled depth, and a hedge of better dots stands a foot and a half behind each on its line;
-    sheet: on half of every wall that share of the looks agrees on a place 14 in behind it; lost: that share of the dots has no spell -> D as tune_dots.read has it, and S as surface.npz"""
+    sheet: on half of every wall that share of the looks agrees on a place 14 in behind it; lost: that share of the dots has no camera -> D as tune_dots.read has it, and S as surface.npz"""
     import tune_dots as TD
     r = np.random.default_rng(seed); u = r.uniform; cx, cz = np.tile(np.linspace(-15, 15, 7), 2), np.repeat([-9., 9.], 7); out = []; FT = TD.FT; on = lambda x, y, z: np.c_[np.broadcast_arrays(x, y, z)]  # noqa: E731
 
@@ -128,7 +130,7 @@ def twin_yard(M, B, seed=2, haze=14 * IN, bad=.6, many=.35, wire=2.4, hidden=Fal
                     if hidden:
                         look(S[None] + (S - c) / k * .45 + r.normal(0, .08, (70, 3)), c, 2, w, s + 2, 0., IN)
     P, e, f, R, C, used, walk, spell = (np.concatenate([v[i] for v in out]) for i in range(8)); sh = _share(r, P, e + 0, .35); P, sh, f, R, C, used, walk, spell = _thinned(P, sh, f, R, C, used, walk, spell)
-    o = np.argsort(walk, kind="stable"); P, sh, f, R, C, used, walk, spell = (v[o] for v in (P, sh, f, R, C, used, walk, spell)); n = len(P); J = M[:3, :3]; spell = np.where(r.random(n) < lost, -1, spell); X = P @ J.T + M[:3, 3]; mid = [*np.median(X, 0)[:2], 0.]; X = np.round((X - mid) * 100) / 100 + mid
+    o = np.argsort(walk, kind="stable"); P, sh, f, R, C, used, walk, spell = (v[o] for v in (P, sh, f, R, C, used, walk, spell)); n = len(P); J = M[:3, :3]; C = np.where((r.random(n) < lost)[:, None], 0., C); X = P @ J.T + M[:3, 3]; mid = [*np.median(X, 0)[:2], 0.]; X = np.round((X - mid) * 100) / 100 + mid
     return (dict(P=X, mid=mid[:2], line=None, kind=np.where(used == 1, 1, 8), used=used, share=np.round(sh * 200) / 200, over=np.zeros(n), seen=np.full(n, 12), walks=[(str(w), int((walk == w).sum())) for w in range(5)]),
             dict(look_range=np.round(R * 10).astype(np.uint16), look_fill=f.astype(np.uint8), look_spell=spell.astype(np.int16), look_cam=np.round(C @ J.T * 100).astype(np.int16), said=np.array(json.dumps(dict(n=n)))))
 
@@ -147,7 +149,7 @@ def the_judge(say=print):
 
         def wrong(D, S):      # (fewer dots lie there, but the others speak for them: today's middle is right and the rule's is not)
             z = ((D["P"] - M[:3, 3]) @ M[:3, :3])[:, 2]; b = (D["used"] == 2) & (np.abs(np.abs(z) - 9) < .6); D["share"][b] = np.where(np.abs(z[b]) > 9.2, 1., .5)
-        for nm, want, k in (("no haze", dict(L1="FAILS", L2="FAILS", next="NOT MADE"), dict(haze=1.3 * IN)), ("the thin things hidden", dict(L1="HOLDS", L2="HOLDS", L5="FAILS", next="NOT SHOWN"), dict(hidden=True)), ("the looks bear out the wrong place on half of every wall", dict(L3="FAILS", next="NOT SHOWN"), dict(sheet=.4, more=wrong)), ("too little", dict(L1="NOT TOLD", L2="NOT TOLD", next="NOT TOLD"), dict(many=.03)), ("one dot in twenty of no known spell", dict(V="FAILS", next="NOTHING READ"), dict(lost=.05))):
+        for nm, want, k in (("no haze", dict(L1="FAILS", L2="FAILS", next="NOT MADE"), dict(haze=1.3 * IN)), ("the thin things hidden", dict(L1="HOLDS", L2="HOLDS", L5="FAILS", next="NOT SHOWN"), dict(hidden=True)), ("the looks bear out the wrong place on half of every wall", dict(L3="FAILS", next="NOT SHOWN"), dict(sheet=.4, more=wrong)), ("too little", dict(L1="NOT TOLD", L2="NOT TOLD", next="NOT TOLD"), dict(many=.03)), ("one dot in twenty of no known camera", dict(V="FAILS", next="NOTHING READ"), dict(lost=.05))):
             O, D, S = go(nm, **k); said[nm] = O; say(f"  {nm}: " + ", ".join(f"{a} {b}" for a, b in O.items())); assert all(O[a] == b for a, b in want.items()), (nm, O, log)
         for nm, f in (("a row missing", lambda D, S: S.update(look_spell=S["look_spell"][1:])), ("an older map", lambda D, S: S.pop("look_cam"))):
             assert go(nm, f, many=.03)[0] == {"V": "FAILS", "next": "NOTHING READ"}, nm

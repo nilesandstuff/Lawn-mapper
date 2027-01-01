@@ -6677,6 +6677,8 @@ G26 leaves the list of small gains when the judging is read, whichever way.
 
 (4b) ADDED BEFORE RUN 1 (2027-01-01), for the owner's word of 2026-12-31 that a clearly better change is not put away over a mark: if NEITHER L1 nor L2 is met, but a square foot is 0.90 of today's thickness or less AND the 80 is 0.92 of today's or less, both with a bad end under 1, and N1 and N2 each leave 0.97 or more of both, and L4 and L5 are not missed, then it is still made and shown, told to the owner as a small gain. The print's own WORDS do not know this line; it is read by hand from its numbers. Nothing else of (4) changes.
 
+(4c) AFTER RUN old1 (2027-01-01), WHICH READ NOTHING: V failed, 83.0% of 2,059,472 asked dots had a camera AND a 10 s, and by (4) the print stopped there; no other line of it was printed or seen. THE CAUSE: every dot has its camera, but 17% are of pictures that asked.py leaves out of the looks (their depth was put back at a wrong moment, or they lie in a part of the walk nothing tied), and only the pictures it hears are given their 10 s. MENDED, before anything else is read: V asks that 99% have a CAMERA; and a dot of such a picture, "no witness" there, is none here: it counts for the place it stands in and speaks against no other. It can go faint like any other dot. (spells() already gave those of one walk one number.) No mark of (4) or (4b) is moved.
+
 (5) WHAT IT SAID ON MADE-UP YARDS (own_line_yard.py table: eight yards of one_surface_yard.py, 7 walks, 42 in 100 places nobody else looked at; inches off the true surface at 50 / 80 / 95). NOT A LOT.
 | | wall | sq ft thick | its middle at 80 | sq ft kept | ground | thick | middle | kept | box / post / slats / panel |
 |---|---|---|---|---|---|---|---|---|---|
